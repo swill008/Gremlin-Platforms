@@ -197,7 +197,7 @@ pub trait ModuleStoreOwner: FileOwner {
     /// once it is gone, 08 S12). A missing file is fine; an `Io` error is the OS error.
     fn delete_path(&self, path: &Path, who: &str) -> Result<()>;
     /// `store.delete(name, guid, pictures=, who=)`: deletes the device's module file, or with
-    /// `pictures` its whole folder. The reason it failed, or "" (Python's own text).
+    /// `pictures` its whole folder. The reason it failed, or "" (the system's own text).
     fn delete(&self, name: &str, guid: &str, pictures: bool, who: &str) -> String;
     /// `store.ensure_device_dir(name, guid)`: the device's folder, made when missing, with its
     /// `device.json` (id and shown name). An `Io` error is the OS error.
@@ -254,7 +254,7 @@ pub trait OscFilesOwner: FileOwner {
         Err(crate::osc_files::OscError::Hook(NOT_HELD.to_owned()))
     }
     /// `write_server(settings, who)`. Every method here is Err when a hook or the write
-    /// failed, where Python raised (J1-E, user 2026-12-12).
+    /// failed, where the old program raised (J1-E, user 2026-12-12).
     fn write_server(&self, settings: &Doc, who: &str) -> OscResult<bool>;
     /// `write_targets(targets, who)`.
     fn write_targets(&self, targets: &[Doc], who: &str) -> OscResult<bool>;
@@ -288,7 +288,7 @@ pub trait OscFilesOwner: FileOwner {
     fn reloaded(&self, _warnings: &[String]) {}
     /// `ensure_companion_target(who)`: the Companion target, added (127.0.0.1:12321) when
     /// there is none (J2-W3A: the Feedback section and the OSC page ask the owner, as
-    /// Python's `osc_device_file.ensure_companion_target` did).
+    /// the old `ensure_companion_target` did).
     fn ensure_companion_target(&self, who: &str) -> OscResult<Doc> {
         let targets = self.read_targets()?;
         if let Some(found) = crate::osc_files::find_companion_target(&targets) {

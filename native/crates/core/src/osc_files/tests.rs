@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The OSC file owner: the cleaners against what Python made of the same values
+//! The OSC file owner: the cleaners against what the old program made of the same values
 //! (`testdata/cleaners.json`, saved answers, kept by hand),
 //! and the order of a write's steps over fakes.
 
@@ -59,7 +59,7 @@ impl ModuleStoreOwner for FakeStore {
         }
         if *self.fail.lock().unwrap() {
             return Err(crate::error::GremlinError::Gremlin(
-                // UNLOGGED: a fake store failing as Python's OSError does.
+                // UNLOGGED: a fake store failing as the old program's OSError does.
                 crate::error::ErrorText::unlogged("write failed"),
             ));
         }
@@ -362,7 +362,7 @@ fn the_companion_target_is_added_once() {
 
 #[test]
 fn a_raising_trace_stops_the_write_where_python_stopped() {
-    // Python: the trace line is written after the file and before the notice, so a trace
+    // The old program: the trace line is written after the file and before the notice, so a trace
     // that raises leaves the file written and says no notice and tells no engine.
     let (files, store, log, fails) = owner_with_trace_switch();
     fails.store(true, std::sync::atomic::Ordering::SeqCst);
@@ -399,7 +399,7 @@ fn a_failed_write_gives_the_store_s_python_text_and_nothing_after_it() {
         context: python.to_owned(),
         source: std::io::Error::from(std::io::ErrorKind::PermissionDenied),
     };
-    // `Display` adds the OS's words (`context: source`); Python printed only its own text.
+    // `Display` adds the OS's words (`context: source`); the old program printed only its own text.
     assert_ne!(io.to_string(), python);
     assert_eq!(store_failure_text(&io), python);
     assert_eq!(

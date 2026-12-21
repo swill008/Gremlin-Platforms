@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Configure Module's input list (03 S23-S52, S90a): the rules of `DriverInputModel` in
-//! `gremlin/ui/module_model.py` that need no Qt, no hardware and no module file. The rows of a
+//! Configure Module's input list (03 S23-S52, S90a): the rules of `DriverInputModel`
+//! that need no Qt, no hardware and no module file. The rows of a
 //! stick, of Keyboard and of OSC from what the module file claims; the ticks, names and
 //! lit row with their Undo / Redo; which press ticks which row; and the claim a Save writes
-//! into the module file's document. Moved from `module_model.py`, names kept.
+//! into the module file's document.
 //!
-//! No Qt. What stays behind the backend (Python until the model is ported): the module file
+//! No Qt. What stays behind the backend: the module file
 //! reads and the store writes (`_load_module_doc`, `store.update_path` / `commit_edit`,
 //! `ensure_device_dir`), `hardware.device_info`, the plugged-in check, the keyboard tables
 //! (`gremlin.keyboard`), OSC's input rows, the device list (`_same_device`: a re-plugged
@@ -14,7 +14,7 @@
 //! persist log lines (`_plog`: "open module", "save claim ...", which the model keeps
 //! writing with the same texts).
 //!
-//! Python's slots emit signals in the middle of a slot. Here a slot records [`Effect`]s in
+//! A slot can emit signals in the middle of a slot. Here a slot records [`Effect`]s in
 //! order in [`Input::take_effects`]; the model runs them in that order when the slot returns.
 
 use std::collections::{BTreeMap, BTreeSet};
@@ -56,7 +56,7 @@ pub struct InputRow {
     pub hw_id: i64,
     pub label: String,
     pub claimed: bool,
-    /// As Python's row held it: the module file's value as read (a number, a bool, null...),
+    /// As the row holds it: the module file's value as read (a number, a bool, null...),
     /// text once edited or put back by Undo.
     pub friendly: Value,
     pub lit: bool,
@@ -77,7 +77,7 @@ impl InputRow {
         }
     }
 
-    /// `data(index, role)` as Python's dict row gives it.
+    /// `data(index, role)` as the dict row gives it.
     pub fn value(&self, role: &str) -> Value {
         match role {
             "kind" => json!(self.kind),
@@ -115,7 +115,7 @@ impl DeviceInfo {
     }
 }
 
-/// A friendly name as Python's row held it: `claim["friendly"].get(key, "")`, the module
+/// A friendly name as the row holds it: `claim["friendly"].get(key, "")`, the module
 /// file's value as it is (a hand-edited file may hold a number, a bool or null).
 fn friendly_of(claim: &Claim, key: &str) -> Value {
     claim
@@ -222,10 +222,10 @@ pub fn key_id(scan_code: i64, extended: bool) -> i64 {
     (scan_code & 0xFFFF) | (i64::from(extended) << 16)
 }
 
-/// Keyboard's rows (`_load_keyboard`). `listed` are the table's keys in the order Python
-/// walks them (the named keys but `noname`, `eraseeof` and `zoom`, then the typed characters
+/// Keyboard's rows (`_load_keyboard`). `listed` are the table's keys in the order
+/// they are walked (the named keys but `noname`, `eraseeof` and `zoom`, then the typed characters
 /// that have a key); `saved_extra` is the claim's keys in set order, `resolve(scan, ext)` the
-/// table's key for a code (`key_from_code`) or `None` where Python raised.
+/// table's key for a code (`key_from_code`) or `None` where the lookup failed.
 pub fn keyboard_rows(
     claim: &Claim,
     listed: &[Key],
@@ -282,7 +282,7 @@ pub enum JoyType {
     Other,
 }
 
-/// An event's value as Python holds it.
+/// An event's value as it is held.
 #[derive(Debug, Clone, PartialEq)]
 pub enum JoyValue {
     None,
@@ -297,12 +297,12 @@ pub struct JoyEvent {
     pub event_type: JoyType,
     pub value: JoyValue,
     pub is_pressed: Option<bool>,
-    /// `int(event.identifier)`; `None` where Python raised.
+    /// `int(event.identifier)`; `None` where the identifier is not a number.
     pub identifier: Option<i64>,
 }
 
 /// `_on_joy` after the device check: the (kind, hardware id) a press ticks, or `None`
-/// where Python returned (a synthetic event, an axis under 0.35, a hat at rest, a release).
+/// where it returned (a synthetic event, an axis under 0.35, a hat at rest, a release).
 pub fn joy_press(event: &JoyEvent) -> Option<(&'static str, i64)> {
     if event.synthetic {
         return None;
@@ -343,7 +343,7 @@ pub fn joy_press(event: &JoyEvent) -> Option<(&'static str, i64)> {
 }
 
 /// `_on_key` before the row is found: the (scan code, extended) a key press ticks, or `None`
-/// where Python returned (a key the program sent, a release, a text box has the focus, an
+/// where it returned (a key the program sent, a release, a text box has the focus, an
 /// identifier that is not (scan, extended)). The model has already checked the event exists
 /// and the loaded device is Keyboard.
 #[cfg(test)]
@@ -359,7 +359,7 @@ pub fn key_event_press(
     identifier
 }
 
-/// What a slot asks the model to do, in Python's order.
+/// What a slot asks the model to do, in order.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Effect {
     /// `beginResetModel()`.
@@ -421,7 +421,7 @@ pub struct Input {
     effects: Vec<Effect>,
 }
 
-/// Python `guid_key` compare.
+/// `guid_key` compare.
 fn same_guid(a: &str, b: &str) -> bool {
     modules::guid_key(a) == modules::guid_key(b)
 }
@@ -464,7 +464,7 @@ impl Input {
     }
 
     /// `_device_list_changed`: the stick came or went while its setup is open. `connected`
-    /// is `_device_connected(guid)` (asked only where Python asked). Unplugged: everything on
+    /// is `_device_connected(guid)` (asked only where it was asked before). Unplugged: everything on
     /// screen stays and Save still works (03 S150). Plugged in with rows from its folder: the
     /// live list comes in around the work on screen.
     pub fn device_list_changed(&mut self, connected: &dyn Fn(&str) -> bool) -> DeviceListAction {
@@ -884,7 +884,7 @@ pub struct SaveParams {
     pub name: String,
     pub direction: String,
     pub guid: String,
-    /// `_device_connected(guid, name)`, asked only where Python asked: a device with an id
+    /// `_device_connected(guid, name)`, asked only where it was asked before: a device with an id
     /// that is not an output.
     pub connected: bool,
     pub keyboard: bool,
@@ -893,7 +893,7 @@ pub struct SaveParams {
     pub remove_image: bool,
 }
 
-/// `str(value)` of a JSON value as Python prints it.
+/// `str(value)` of a JSON value as it is printed.
 fn py_str(value: &Value) -> String {
     match value {
         Value::String(s) => s.clone(),

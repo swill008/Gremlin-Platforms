@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Parity with Python `gremlin.log_level.normalize_level` over a wider list than the debug
+//! Parity with the old program's `normalize_level` over a wider list than the debug
 //! golden (Unicode case and white space edges).
 
 use super::normalize_level;

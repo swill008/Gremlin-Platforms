@@ -2,7 +2,7 @@
 
 //! The Xbox page, Rust backend (J2-W6; 06): [`XboxBackend`] (the Output View's profile reads,
 //! the pads' live values, the ViGEmBus line, the two places the page opens) over the open
-//! profile and the output module's pads. Python: `rust_install._XboxBackend`
+//! profile and the output module's pads.
 //! (`_xbox_input_text`, `xbox_maps_for_item`, `output.xbox_*`, `vigem.xbox.XboxProxy.snapshot`).
 //!
 //! What this file holds is the rule: which inputs have a Map to Xbox and how they are named
@@ -79,7 +79,7 @@ pub struct RustXboxBackend {
     world: Arc<dyn XboxPageWorld>,
 }
 
-/// `str(value)` of an input id as Python holds it (a number, a key's (scan code, extended)).
+/// `str(value)` of an input id as the page holds it (a number, a key's (scan code, extended)).
 fn id_text(id: &IdKey) -> String {
     match id {
         IdKey::Num(n) => n.to_string(),
@@ -181,7 +181,7 @@ impl RustXboxBackend {
 
     /// The page hears these notices: each tells the models what changed (`kind`: "bindings",
     /// "names", "logical", "pads"). The handlers run where the hub delivers (the main thread,
-    /// as Python's signal slots did).
+    /// as the signal slots did).
     pub fn subscribe(
         hub: &Arc<dyn NoticeHub>,
         changed: Arc<dyn Fn(&str) + Send + Sync>,

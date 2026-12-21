@@ -102,7 +102,7 @@ impl Tracer {
         ))
     }
 
-    /// Reads the saved ticks (bad entries are skipped, like Python).
+    /// Reads the saved ticks (bad entries are skipped).
     pub fn load_ticks_json(&self, text: &str) {
         let mut ticks = HashMap::new();
         if let Ok(Json::Object(data)) = crate::pyjson::parse(text) {

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The Keyboard page's Qt-side core (05 S128, S131; moved from the Qt parts of
-//! `gremlin/ui/keyboard_layout.py`): the page over its [`Driver`], the live tint, the key
+//! The Keyboard page's Qt-side core (05 S128, S131): the page over its [`Driver`], the
+//! live tint, the key
 //! events and the unsaved-layout notices. No Qt: the `QObject` ([`crate::keyboard_layout_model`])
 //! passes its [`QtSink`] in, so the order of what is sent is tested with a fake sink.
 //!
@@ -9,7 +9,7 @@
 //! that arrives while a step runs (the pane's commit) is counted at once and its signals go
 //! out with the step's own, in order, when the step ends. A pending-layout notice that
 //! arrives during a step reloads the store at the next point it is free and skips only the
-//! rebuild, as Python's `_writing` guard did.
+//! rebuild.
 
 use std::rc::Rc;
 
@@ -26,8 +26,8 @@ pub struct KeyboardCore<B: KeyboardBackend> {
 
 impl<B: KeyboardBackend> KeyboardCore<B> {
     /// Makes the page over `b` (it sends into `queue`; `hooks` is the backend's handle for
-    /// key events) and loads the key list: the unsaved layout, else the file's. Python's
-    /// module-level store stayed loaded across models; a new model reads what the store holds.
+    /// key events) and loads the key list: the unsaved layout, else the file's. The
+    /// module-level store stays loaded across models; a new model reads what the store holds.
     pub fn new(b: B, queue: EventQueue, hooks: Rc<dyn KeyHooks>, live: Rc<KeyLive>) -> Self {
         let mut page = KeyboardPage::with_live(b, live.clone());
         page.load();
@@ -59,7 +59,7 @@ impl<B: KeyboardBackend> KeyboardCore<B> {
     /// steps (`_on_reloaded`). One step; while another runs only the store reloads.
     pub fn pending_reloaded(&self, sink: &mut dyn QtSink) {
         if self.driver.busy() {
-            // Python loaded the store at once and only the model's re-read was skipped
+            // The store loads at once and only the model's re-read is skipped
             // (`_writing`): the store reads the layout again as soon as the step lets it.
             self.live.reload.set(true);
             return;

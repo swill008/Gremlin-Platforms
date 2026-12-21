@@ -1,10 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The Input Monitor's tap in the program's input path (MONITOR-TAP; Python
-//! `EventHandler.process_event`: `input_monitor.record(event, callbacks, paused)` while it is
-//! on, and `input_monitor.callback_text`): each binding the wiring matched is named by its
-//! actions, Map to vJoy / Map to Xbox with where they send (`dest_label(action, short=True)`,
-//! read when recorded: the output module's claims then).
+//! The Input Monitor's tap in the program's input path (MONITOR-TAP): while the monitor is on, each
+//! event, its callbacks and the paused state are recorded. Each binding the wiring matched is named
+//! by its actions, Map to vJoy / Map to Xbox with where they send (`dest_label(action,
+//! short=True)`, read when recorded: the output module's claims then).
 
 use std::sync::Arc;
 

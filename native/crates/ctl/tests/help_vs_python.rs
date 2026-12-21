@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Help text and usage errors against what `python -m gremlin_ctl` printed
+//! Help text and usage errors against what the old CLI printed
 //! (captured at 80 columns into tests/fixtures/help_*.txt; the error texts
-//! below were captured from the same Python CLI).
+//! below were captured from the same old program CLI).
 
 #![allow(clippy::unwrap_used, reason = "test code")]
 
@@ -156,7 +156,7 @@ fn usage_errors_match_python() {
         WINDOW_USAGE,
         "window type takes 3 argument(s)",
     );
-    // The window tools (13 S39-S44), captured from the Python CLI.
+    // The window tools (13 S39-S44), captured from the old program.
     wrong(
         &["window", "key", "W"],
         WINDOW_USAGE,
@@ -240,7 +240,7 @@ fn json_mode_writes_the_error_as_json_too() {
     assert!(out.starts_with("{\"ok\": false, \"code\": \"bad_args\""));
 }
 
-/// The batch 1 words (control API batch 1): their usage errors. There is no Python twin, so
+/// The batch 1 words (control API batch 1): their usage errors. There is no old-program twin, so
 /// these texts are the ones the parser prints for the new fixtures.
 #[test]
 fn the_new_words_refuse_a_mistyped_line() {

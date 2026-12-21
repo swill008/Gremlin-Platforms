@@ -45,7 +45,7 @@ impl SearchWindow {
                 _ => 3,
             }
         }
-        // Profiles and their devices in the order first met (Python's dicts).
+        // Profiles and their devices in the order first met (insertion order).
         let mut profiles: Vec<ProfileGroup> = Vec::new();
         for pair in &self.matched {
             let row = &pair.0;

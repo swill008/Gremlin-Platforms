@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The Keyboard page's backend on Rust (PG-K; Python `gremlin/ui/rust_install.py`
-//! `_KeyboardBackend`): the [`KeyboardBackend`] the page's rules ([`KeyboardPage`]) ask, over
+//! The Keyboard page's backend on Rust (PG-K): the [`KeyboardBackend`] the page's rules ([`KeyboardPage`]) ask, over
 //! the held layouts ([`HeldLayouts`], the module store's unsaved layouts and names, the same
 //! owner the Device Bindings page uses), the key tables ([`KeyTables`] over the program's
 //! [`CoreKeyLayout`], never the real Windows layout in a test), the open profile
@@ -157,7 +156,7 @@ impl<P: ProfileAccess> KeyboardEnv for RustKeyboardBackend<P> {
             .unwrap_or_else(|| format!("Key {}", code.0))
     }
 
-    /// `keyboard.key_from_code(*code).virtual_code`; `None` where Python raises.
+    /// `keyboard.key_from_code(*code).virtual_code`; `None` where the code is not a key.
     fn virtual_code(&self, code: Code) -> Option<i64> {
         self.key(code, |k| i64::from(k.virtual_code()))
     }
@@ -221,8 +220,8 @@ pub struct KeyboardPageParts {
     pub follow: FollowSource,
 }
 
-/// The backend of one new `KeyboardLayoutModel` (what `keyboard_python::new_parts` did over
-/// Python): `profile` is the page's `ProfileAccess` (PG-P's `backends/layout_profile.rs`, made
+/// The backend of one new `KeyboardLayoutModel` (`keyboard_python::new_parts` over
+/// the page): `profile` is the page's `ProfileAccess` (PG-P's `backends/layout_profile.rs`, made
 /// for the Keyboard's id), `notes` its notes over the open profile
 /// ([`super::hardware_layout::ProfileNotes`]), `queue` the model's event queue. The model
 /// builds `KeyboardCore::new(backend, queue, backend.hooks(), live)` over it.

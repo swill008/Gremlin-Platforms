@@ -75,7 +75,7 @@ fn buttons_and_hats() {
     assert!(!s.should_process(&key, secs(1)));
 }
 
-/// The program has one instance: what one asker saw, the other knows (Python's singleton).
+/// The program has one instance: what one asker saw, the other knows (the old program's singleton).
 #[test]
 fn the_program_has_one_instance() {
     let (a, b) = (program(), program());

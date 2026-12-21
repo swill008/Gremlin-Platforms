@@ -94,7 +94,7 @@ pub(super) fn controls_of(
 
 // ---- reading a pack ---------------------------------------------------------------
 
-/// The pack's pictures, or its sounds, by plain name, in zip order (a Python dict's order).
+/// The pack's pictures, or its sounds, by plain name, in zip order.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Pictures(Vec<(String, Vec<u8>)>);
 
@@ -304,7 +304,7 @@ pub fn read_zip(bytes: &[u8]) -> Result<Loaded, String> {
         first_text(&[label.get("note")]).trim().to_owned().into(),
     );
     doc.insert("pack".into(), Value::Object(pack_label));
-    // Python's dicts keep the zip's order: pictures, then output modules and theirs.
+    // The maps keep the zip's order: pictures, then output modules and theirs.
     let members = PackMembers::read(bytes).map_err(error_text)?;
     let mut files = Pictures::default();
     let mut sounds = Pictures::default();

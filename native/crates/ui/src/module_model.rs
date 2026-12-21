@@ -1,24 +1,22 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Home's status cards and Configure Module's input list (03), made by QML with
-//! `import Gremlin.Backend`: `ModuleListModel {}` (Main.qml), `DriverInputModel {}`
-//! (DialogConfigureModule.qml), `ModuleFileWatch {}` (DialogDeviceMappingEditor.qml) and
-//! `CardSizes {}` (OptionStatusCards.qml). Moved from `gremlin/ui/module_model.py`; the rules
-//! are in [`crate::module_window`] and [`crate::driver_input_window`]. Every QML-facing name
-//! is kept.
+//! Home's status cards and Configure Module's input list (03), made by QML with `import
+//! Gremlin.Backend`: `ModuleListModel {}` (Main.qml), `DriverInputModel {}`
+//! (DialogConfigureModule.qml), `ModuleFileWatch {}` (DialogDeviceMappingEditor.qml) and `CardSizes
+//! {}` (OptionStatusCards.qml). The rules are in [`crate::module_window`] and
+//! [`crate::driver_input_window`].
 //!
-//! What stays behind the backend ([`ModulesBackend`], Python's `_ModulesBackend` in
-//! `gremlin/ui/rust_install.py`): the options and the Home divider, the module store (reads,
-//! Save, Delete Device, Start Fresh, imports, pictures), hardware and vJoy reads, the
-//! keyboard tables, OSC's rows, the text box focus check, the claim caches of the last-input
-//! line and the `_plog` lines (formatted here with Python's repr).
+//! What stays behind the backend ([`ModulesBackend`]): the options and the Home divider, the module
+//! store (reads, Save, Delete Device, Start Fresh, imports, pictures), hardware and vJoy reads, the
+//! keyboard tables, OSC's rows, the text box focus check, the claim caches of the last-input line
+//! and the `_plog` lines (formatted here as quoted-text reprs, for the log's format).
 //!
-//! Order: a slot runs its rules, then their effects in order. Where Python read the list in
-//! the middle of a slot after a reload (`dropSlugBefore`, `deleteDevice`) the effects run
-//! there too. the program's notices (`signal.configChanged` and the rest) reach every model at once
-//! through the C++ registry (`module_model_live.cpp`); one that comes while a model's rules
-//! hold it waits for them to let go ([`Gate`]). Timers (reload 200 ms, refresh 50 ms, output
-//! poll 50 ms) run on the program clock and queue to the model's thread.
+//! Order: a slot runs its rules, then their effects in order. Where a slot reads the list in the
+//! middle of a slot after a reload (`dropSlugBefore`, `deleteDevice`) the effects run there too.
+//! The program's notices (`signal.configChanged` and the rest) reach every model at once through
+//! the C++ registry (`module_model_live.cpp`); one that comes while a model's rules hold it waits
+//! for them to let go ([`Gate`]). Timers (reload 200 ms, refresh 50 ms, output poll 50 ms) run on
+//! the program clock and queue to the model's thread.
 
 // cxx-qt's generated bridge code holds `unsafe` blocks, `extern` blocks and `export_name`;
 // this file has no hand-written unsafe.
@@ -55,8 +53,8 @@ pub mod qobject {
         fn register_watch(model: &ModuleFileWatch, id: u64);
         #[cxx_name = "gremlin_ui_modules_clear"]
         fn modules_clear();
-        /// Throws a JavaScript error into the QML call running this model's slot (Python's
-        /// slot raised there).
+        /// Throws a JavaScript error into the QML call running this model's slot (the slot
+        /// raised there).
         #[cxx_name = "gremlin_ui_modules_throw"]
         fn modules_throw(model: &ModuleListModel);
         /// A text box of this program has the keyboard focus (`_typing_in_a_text_box`).
@@ -301,7 +299,7 @@ pub mod qobject {
             device_name: &QString,
         ) -> QString;
         /// Test seam (not for QML): the Undo and Redo steps' labels, oldest first, as
-        /// `{undo: [...], redo: [...]}` (Python's `_undo_steps` / `_redo_steps`).
+        /// `{undo: [...], redo: [...]}` (`_undo_steps` / `_redo_steps`).
         #[qinvokable]
         #[cxx_name = "_stepLabels"]
         fn step_labels(self: &ModuleListModel) -> QVariant;
@@ -570,7 +568,7 @@ static LIVE_HOME: Live<qobject::ModuleListModel> = Mutex::new(Vec::new());
 static LIVE_INPUT: Live<qobject::DriverInputModel> = Mutex::new(Vec::new());
 static LIVE_WATCH: Live<qobject::ModuleFileWatch> = Mutex::new(Vec::new());
 
-/// A notice from Python: (kind, a, b, n).
+/// A notice from the program: (kind, a, b, n).
 #[derive(Debug, Clone)]
 pub struct Notice {
     kind: String,
@@ -585,7 +583,7 @@ pub fn typing_in_a_text_box() -> bool {
     qobject::modules_typing()
 }
 
-/// Delivers a Python notice to every live model of `cls` (0 Home, 1 Configure Module list,
+/// Delivers a program notice to every live model of `cls` (0 Home, 1 Configure Module list,
 /// 2 module file watch): at once on the models' thread unless `queued`, else queued to it.
 pub fn notice(cls: i32, kind: &str, a: &str, b: &str, n: f64, queued: bool) {
     let (qk, qa, qb) = (QString::from(kind), QString::from(a), QString::from(b));
@@ -703,7 +701,7 @@ fn roles_list(roles: &[i32]) -> QList<i32> {
     list
 }
 
-/// `_plog(action, **parts)`: parts are already Python reprs.
+/// `_plog(action, **parts)`: parts are already reprs.
 fn plog(be: &dyn ModulesBackend, action: &str, parts: &[(&str, String)]) {
     let detail: Vec<String> = parts.iter().map(|(k, v)| format!("{k}={v}")).collect();
     be.plog(&format!("Persist {action} {}", detail.join(" ")));
@@ -733,8 +731,8 @@ pub fn save_input_json(input: &din::SaveInput) -> Value {
 
 pub use crate::driver_input_window::save_input_of;
 
-/// `saveClaim`'s `change(doc)` for Python's store write: the document after the Save and
-/// whether an output's photo must still be set (`store.set_device_photo`, Python's).
+/// `saveClaim`'s `change(doc)` for the store write: the document after the Save and
+/// whether an output's photo must still be set (`store.set_device_photo`).
 pub fn apply_claim_json(doc: &Value, input: &Value, params: &Value) -> (Value, bool) {
     let mut doc = doc.as_object().cloned().unwrap_or_default();
     let p = din::SaveParams {

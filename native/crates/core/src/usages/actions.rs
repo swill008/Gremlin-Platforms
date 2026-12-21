@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! What each action type says about itself, read from its XML as Python's loaded action
+//! What each action type says about itself, read from its XML as the loaded action
 //! data would answer: `references()` (the action plugins, the macro steps, the
-//! conditions), `search_texts()`, and the Bindings text of `binding_summary.py`
+//! conditions), `search_texts()`, and the Bindings text
 //! (`summarize_action`, `collect_leaves`).
 
 use super::UsageFacts;
@@ -217,11 +217,11 @@ fn map_to_vjoy(facts: &dyn Facts, action: &Element) -> Vec<Reference> {
     )]
 }
 
-/// The Map to Xbox target as Python's action holds it: `XboxTarget.from_string` (trimmed,
+/// The Map to Xbox target as the action holds it (trimmed,
 /// lower case, `-` read as `_`) of the saved `xbox-target`; a missing, empty or unknown one
 /// is the default, `a` (`MapToXboxData._from_xml`). The default is `a` for every binding
-/// type: Python builds an action read from a file as a button action and only afterwards
-/// gives it the binding's type (`Library._parse_xml_action`, `Library.bind_behavior` ->
+/// type: an action read from a file is first built as a button action and only afterwards
+/// given the binding's type (`bind_behavior` ->
 /// `load_behavior_type`, which doesn't re-pick the target), so `_default_target`'s axis
 /// (Left Stick X) and hat (DPad) answers are never reached from a file.
 pub(crate) fn xbox_target_of(action: &Element) -> String {
@@ -560,7 +560,7 @@ pub(crate) fn unlinked(action: &Element) -> Option<super::Unlinked> {
     })
 }
 
-// ---- Bindings text (binding_summary.py) ----------------------------------------------------
+// ---- Bindings text ----------------------------------------------------
 
 /// `wiring.vjoy_dest` (long form).
 fn vjoy_dest(facts: &dyn UsageFacts, device: i64, input_type: InputType, id: i64) -> String {

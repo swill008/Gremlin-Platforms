@@ -1,21 +1,18 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! A binding's action tree as the action editors see it (Python
-//! `InputItemBindingModel._create_action_models`, `get_child_actions`, `move_action`,
-//! `can_move_action`, `remove_action`, `append_action`, `is_last_action_in_container`
-//! in `gremlin/ui/profile.py`) and the containers of an action by the editors' selector
-//! names (Python `AbstractActionData.get_actions`, `insert_action`, `remove_action`,
-//! `_valid_selectors`), over the open profile ([`ProfileModel`]).
+//! A binding's action tree as the action editors see it (nodes, children, moves, removes,
+//! appends) and the containers of an action by the editors' selector names (`get_actions`,
+//! `insert_action`, `remove_action`), over the open profile ([`ProfileModel`]).
 //!
-//! Python's selectors are names (`children`, `true`, `short`, `0`, `North`); the profile
+//! The selectors are names (`children`, `true`, `short`, `0`, `North`); the profile
 //! keeps the containers as XML elements (`<actions>`, `<true-actions>`,
 //! `<short-actions>`, `<chain-0>`, `<North>`). [`selectors`] gives an action's selectors in
-//! Python's order (a Tempo's `long` before `short`, a Chain's sequences by number, Hat
+//! the editors' order (a Tempo's `long` before `short`, a Chain's sequences by number, Hat
 //! Buttons' directions in compass order), which is the order the tree lists children in.
 //! A container holds the ids of actions in the library; an entry whose action is not in the
-//! library is not counted (Python's lists hold the action objects themselves).
+//! library is not counted (the editors' lists hold the action objects themselves).
 //!
-//! The tree is built breadth first, as Python's queue: node 0 is the root, every node
+//! The tree is built breadth first, as a queue: node 0 is the root, every node
 //! knows its parent's node number, its container's selector and its place in that
 //! container. A tree is rebuilt after every edit ([`ActionTree::rebuild`]).
 
@@ -29,7 +26,7 @@ use crate::profile_xml::{Element, Node as XmlNode};
 #[cfg(test)]
 mod tests;
 
-/// Hat Buttons' directions for 4 and 8 buttons (Python `HatButtonsData.name_list`).
+/// Hat Buttons' directions for 4 and 8 buttons.
 const HAT_4: [&str; 5] = ["North", "East", "South", "West", "Center"];
 const HAT_8: [&str; 9] = [
     "North",
@@ -43,8 +40,8 @@ const HAT_8: [&str; 9] = [
     "Center",
 ];
 
-/// The action types this program has (Python's plugin tags); any other type is kept as
-/// raw XML (Python `UnknownAction`, whose one container `children` lists every action id
+/// The action types this program has (the plugin tags); any other type is kept as
+/// raw XML (its one container `children` lists every action id
 /// in it, in file order).
 pub const KNOWN_TAGS: [&str; 28] = [
     "axis-delta",
@@ -123,7 +120,7 @@ fn chain_slots(action: &Element) -> Vec<usize> {
 }
 
 /// Hat Buttons' direction names: the button count's list, then any other element holding
-/// action ids, in the file's order (Python's `direction` dict).
+/// action ids, in the file's order (the `direction` dict).
 fn hat_names(action: &Element) -> Vec<String> {
     let count = action
         .elements()
@@ -146,7 +143,7 @@ fn hat_names(action: &Element) -> Vec<String> {
     names
 }
 
-/// The action's selectors in Python's `_valid_selectors()` order.
+/// The action's selectors in the editors' order.
 pub fn selectors(action: &Element) -> Vec<String> {
     let tag = tag_of(action);
     if let Some(pairs) = fixed(tag) {
@@ -197,7 +194,7 @@ fn all_ids(element: &Element, out: &mut Vec<String>) {
 }
 
 /// The ids in the container `selector` of `action` that are in the library, in order; None
-/// when the action has no such selector (Python raises "provided selector is invalid").
+/// when the action has no such selector (an error "provided selector is invalid").
 pub fn container_ids(
     model: &ProfileModel,
     action: &Element,
@@ -258,7 +255,7 @@ fn container_place(action: &Element, selector: &str) -> Option<usize> {
     })
 }
 
-/// Python `get_actions()`: every child id with its selector, selector by selector.
+/// Every child id with its selector, selector by selector.
 pub fn get_actions(model: &ProfileModel, id: &str) -> Vec<(String, String)> {
     let Some(action) = model.action(id) else {
         return Vec::new();
@@ -274,7 +271,7 @@ pub fn get_actions(model: &ProfileModel, id: &str) -> Vec<(String, String)> {
         .collect()
 }
 
-/// Where `insert_action` puts the action (Python `DataInsertionMode`).
+/// Where `insert_action` puts the action.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Insertion {
     Append,
@@ -292,10 +289,10 @@ fn missing_action(id: &str) -> GremlinError {
     gremlin(format!("Invalid key for library action: {id}"))
 }
 
-/// Python `AbstractActionData.insert_action(child, selector, mode, anchor)`: without an
+/// Without an
 /// anchor Append goes to the end and Prepend to the front; with one, Append goes after the
 /// anchor and Prepend before it. An action type the program doesn't have takes none (its
-/// raw XML has no place for one; Python kept it in memory only and lost it at a save).
+/// raw XML has no place for one; the old program kept it in memory only and lost it at a save).
 pub fn insert_action(
     model: &mut ProfileModel,
     parent: &str,
@@ -351,7 +348,7 @@ pub fn insert_action(
             let place = match container_place(action, &selector) {
                 Some(p) => p,
                 None => {
-                    // A container the file left out (Python made it empty).
+                    // A container the file left out (it is empty).
                     action
                         .children
                         .push(XmlNode::Element(Element::new(&container_tag(
@@ -386,7 +383,7 @@ pub fn insert_action(
         .ok_or_else(|| missing_action(parent))
 }
 
-/// Python `AbstractActionData.remove_action(index, selector)`: the action at `index` of the
+/// The action at `index` of the
 /// container leaves it (it stays in the library); returns its id.
 pub fn remove_action(
     model: &mut ProfileModel,
@@ -471,7 +468,7 @@ fn drop_nth_id(element: &mut Element, nth: usize, count: &mut usize) -> bool {
     false
 }
 
-/// One action of the tree (Python `SequenceIndex` and its container index).
+/// One action of the tree (its sequence index and container index).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct TreeNode {
     /// The sequence index: 0 is the root, numbered breadth first.
@@ -499,7 +496,7 @@ fn no_node(sidx: impl std::fmt::Display) -> GremlinError {
 }
 
 impl ActionTree {
-    /// The tree of the binding whose root action is `root` (Python `_create_action_models`).
+    /// The tree of the binding whose root action is `root`.
     pub fn build(model: &ProfileModel, root: &str) -> Self {
         let mut tree = Self {
             root: root.to_owned(),
@@ -510,9 +507,9 @@ impl ActionTree {
         tree
     }
 
-    /// Builds the tree again from the profile (after an edit; Python `sync_data` without
+    /// Builds the tree again from the profile (after an edit; without
     /// the signal). An action inside itself (only a damaged file can hold one) is listed
-    /// once and not entered again (Python's queue never ended).
+    /// once and not entered again (the old queue never ended).
     pub fn rebuild(&mut self, model: &ProfileModel) {
         self.nodes.clear();
         self.children.clear();
@@ -560,12 +557,12 @@ impl ActionTree {
         &self.nodes
     }
 
-    /// Python `get_action_model_by_sidx`.
+    /// The node with the sequence index `sidx`.
     pub fn node(&self, sidx: usize) -> Result<&TreeNode> {
         self.nodes.get(sidx).ok_or_else(|| no_node(sidx))
     }
 
-    /// Python `get_child_actions(index, container)`: the nodes in that container of that
+    /// The nodes in that container of that
     /// node, in order (empty for none).
     pub fn child_actions(&self, sidx: usize, container: &str) -> Vec<usize> {
         self.children
@@ -574,7 +571,7 @@ impl ActionTree {
             .unwrap_or_default()
     }
 
-    /// Python `is_last_action_in_container`. The root raises in Python (`AttributeError:
+    /// True when the node is the last in its container. The root is an error (`AttributeError:
     /// 'NoneType' object has no attribute 'index'`): Err with that text.
     pub fn is_last_in_container(&self, sidx: usize) -> std::result::Result<bool, String> {
         let node = self.node(sidx).map_err(|e| e.to_string())?;
@@ -590,7 +587,7 @@ impl ActionTree {
         Ok(node.container_index >= last)
     }
 
-    /// Python `_is_descendant_of(index, ancestor)`.
+    /// True when `index` is below `ancestor`.
     fn is_descendant_of(&self, index: usize, ancestor: usize) -> bool {
         let ancestor_action = &self.nodes[ancestor].action;
         let mut current = Some(index);
@@ -603,7 +600,7 @@ impl ActionTree {
         false
     }
 
-    /// Python `can_move_action(source, target, container)`: both exist, the target is not
+    /// Both exist, the target is not
     /// the source or inside it, and the named container exists on the target (05 S144).
     pub fn can_move(
         &self,
@@ -635,7 +632,7 @@ impl ActionTree {
             .filter(|i| *i < self.nodes.len())
     }
 
-    /// The parent node of `sidx`, as Python looks it up (`None` raises).
+    /// The parent node of `sidx`, a missing parent is an error.
     fn parent_node(&self, sidx: usize) -> Result<&TreeNode> {
         match self.nodes[sidx].parent {
             Some(p) => self.node(p),
@@ -643,10 +640,10 @@ impl ActionTree {
         }
     }
 
-    /// Python `remove_action(index, perform_sync, drop_unused)`: the action leaves its
+    /// The action leaves its
     /// container; with `drop_unused` it and everything in it leave the library unless used
     /// elsewhere (`Library.release`); with `sync` the tree is built again. The root has no
-    /// parent: Python's "No action with sequence index None exists".
+    /// parent: the error "No action with sequence index None exists".
     pub fn remove_action(
         &mut self,
         model: &mut ProfileModel,
@@ -671,7 +668,7 @@ impl ActionTree {
         Ok(())
     }
 
-    /// Python `append_action(action, target, container)`: after the target in its
+    /// After the target in its
     /// container, or at the front of the target's container `container`; a target that is
     /// the root takes it at the front of its own children.
     pub fn append_action(
@@ -714,11 +711,11 @@ impl ActionTree {
         }
     }
 
-    /// Python `move_action(source, target, container)` (after `_edit_refused`, which the
+    /// Moves `source` after `target` in `container` (after `_edit_refused`, which the
     /// caller asks): nothing when [`can_move`](Self::can_move) refuses; else the source goes
     /// after the target (or to the front of the target's `container`), and the tree is
     /// built again. A move that would put an action inside itself through an action used
-    /// twice is refused with an error (Python made the loop and its tree build never ended).
+    /// twice is refused with an error (the old program made the loop and its tree build never ended).
     pub fn move_action(
         &mut self,
         model: &mut ProfileModel,

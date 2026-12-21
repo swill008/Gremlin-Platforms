@@ -3,7 +3,7 @@
 use super::*;
 use serde_json::Value;
 
-/// What the real Python list model gave for fake rows (saved answers, `testdata/golden.json`,
+/// What the real old program list model gave for fake rows (saved answers, `testdata/golden.json`,
 /// kept by hand).
 const GOLDEN: &str = include_str!("testdata/golden.json");
 

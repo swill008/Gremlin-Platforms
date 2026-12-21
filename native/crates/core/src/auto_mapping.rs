@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! The Auto Mapping Tool's mapper (08 S90-S99): Map to vJoy actions from input modules onto
-//! output modules, in the open profile. Ports `gremlin/auto_mapping_tool.py`
-//! (`AutoMappingTool.generate_module_mappings`), the one owner of the mapping and of the
+//! output modules, in the open profile. The one owner of the mapping and of the
 //! result line (D-J3-GATE-2026-12-13-B, answer 11).
 //!
 //! The profile work is [`generate`] over a [`ProfileModel`]; what the program knows besides the

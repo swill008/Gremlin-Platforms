@@ -2,9 +2,8 @@
 
 //! The Output tab's Companion setup check, Rust backend (J2-W3A; 09 D-09-OSC-COMPANION, S144):
 //! [`CompanionBackend`] over OSC's file owner, the OSC manager's open state, the port's
-//! holder and the tracer. Python: `rust_install._OscCompanionBackend` over
-//! `gremlin.osc_companion_check` (`check()` read OSC's file, `OscRuntime().is_open` and
-//! `osc.port_holder`).
+//! holder and the tracer. It checks
+//! OSC's file, whether OSC is open and the port holder.
 
 use std::sync::Arc;
 

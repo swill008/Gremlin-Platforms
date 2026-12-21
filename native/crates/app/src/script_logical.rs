@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The Logical Device's controls for a script's `LogicalDeviceVariable` (Python
-//! `LogicalDevice()`): `value` and `is_missing` look the control up by its permanent id or the
-//! number last known, and the constructor starts from the first control of the variable's
-//! types (a new one when there is none). Over the program's one `LogicalDeviceRows`.
+//! The Logical Device's controls for a script's `LogicalDeviceVariable`: `value` and `is_missing`
+//! look the control up by its permanent id or the number last known, and the constructor starts
+//! from the first control of the variable's types (a new one when there is none). Over the
+//! program's one `LogicalDeviceRows`.
 
 use std::sync::Arc;
 

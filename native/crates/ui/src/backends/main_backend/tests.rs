@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The Rust link against the Python program's own behaviour
+//! The Rust link against the old program's own behaviour
 //! (`test/golden_files/main_backend_expected.json`, saved answers, kept by hand from
-//! `gremlin/ui/backend_host.py` and `gremlin/ui/backend.py`), plus races of the link's calls.
+//! the old program's backend), plus races of the link's calls.
 
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
@@ -213,7 +213,7 @@ impl ProgramPort for Program {
         lock(&self.log).push(format!("script_path_insert:{folder}"));
     }
     fn profile_changed(&self) {
-        // Python's two steps: the shared current profile, then the other scripts forgotten.
+        // The old program's two steps: the shared current profile, then the other scripts forgotten.
         let mut log = lock(&self.log);
         log.push("current_profile".into());
         log.push("forget_other_scripts".into());
@@ -385,7 +385,7 @@ fn the_pure_steps_match_python() {
     }
 }
 
-/// Python's events for a Restore that was done: its own `profileChanged` reaches the
+/// The old program's events for a Restore that was done: its own `profileChanged` reaches the
 /// connected profile change handler first (it was connected before QML's handlers).
 fn with_handler(events: &[String], handler: &[String]) -> Vec<String> {
     let mut out = Vec::new();
@@ -580,7 +580,7 @@ fn the_rules_settings_round_trip_through_the_owner() {
         json!(["C:\\a.xml", "C:\\b.xml"])
     );
     assert_eq!(host.config_value("ui.general.dark-mode"), json!(false));
-    // A setting that does not exist is reported and reads as nothing (Python: excepthook,
+    // A setting that does not exist is reported and reads as nothing (the old program: excepthook,
     // the host's default).
     assert_eq!(host.config_value("no.such.key"), Value::Null);
 }

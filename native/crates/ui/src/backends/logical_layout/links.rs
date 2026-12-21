@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The `Map to Logical Device` links in the open profile's bindings (Python
-//! `_LogicalPageBackend._links_for`, `links_for`, `_link_record`, `_add_link`, `_remove_link`,
+//! The `Map to Logical Device` links in the open profile's bindings (the page's
+//! `links_for`, `_link_record`, `_add_link`, `_remove_link`,
 //! `detach_links`, `_action_by_id` and the writers' settings), over [`ProfileModel`].
 //!
 //! A link's control is the one its saved uid names now (a uid the Logical Device lacks keeps
-//! the saved type and number), as Python's `_from_xml` read it. A link's action XML is what
-//! Python's `to_xml(True)` writes (`ActionRules::write`), so an Undo puts back exactly the
+//! the saved type and number). A link's action XML is what
+//! the action writes (`ActionRules::write`), so an Undo puts back exactly the
 //! action that was taken out, under a new id.
 
 use std::cell::RefCell;
@@ -30,7 +30,7 @@ use crate::binding_pages::control_layout::{PageError, Res};
 use crate::binding_pages::logical_layout::{LinkSource, SrcId};
 
 const TAG: &str = "map-to-logical-device";
-/// The Root action's list (Python's selector "children").
+/// The Root action's list.
 const ROOT_LIST: &str = "actions";
 
 /// The open profile, for the links (`ProfileHost::with_open`; `None` with no profile).
@@ -118,7 +118,7 @@ struct Found {
     action: String,
 }
 
-/// What a link's action says (Python's object state after `_from_xml`).
+/// What a link's action says.
 struct LinkState {
     kind: InputType,
     id: i64,
@@ -161,8 +161,8 @@ fn set_property(action: &mut Element, name: &str, value: &str) -> bool {
     false
 }
 
-/// The element without the white space a pretty file put between its children (Python
-/// writes a virtual button from its values, with none).
+/// The element without the white space a pretty file put between its children (a virtual
+/// button is written from its values, with none).
 fn compact(element: &Element) -> Element {
     let mut out = element.clone();
     let has_elements = out.elements().next().is_some();
@@ -356,8 +356,8 @@ impl ProfileLinks {
         }
     }
 
-    /// Python's `to_xml()` of the action as it loads (`ActionRules::write`); `None`: no rules
-    /// or Python couldn't load it.
+    /// The XML the action writes as it loads (`ActionRules::write`); `None`: no rules
+    /// or the action couldn't load.
     fn written(&self, model: &ProfileModel, action: &Element) -> Option<Element> {
         let rules = model.rules()?;
         let has = |id: &str| model.action(id).is_some();
@@ -394,7 +394,7 @@ impl ProfileLinks {
     }
 
     /// The input a record names (`uuid.UUID(guid)`, the OSC input by its uid); `None` where
-    /// Python gave up.
+    /// the lookup failed.
     fn record_key(&self, record: &Value) -> Option<(ProfileKey, Option<String>)> {
         let guid = record["guid"]
             .as_str()
@@ -498,7 +498,7 @@ impl ProfileLinks {
     }
 
     fn add(&self, model: &mut ProfileModel, record: &Value) -> bool {
-        // An OSC input takes its uid at once (Python's `item.osc_uid = osc_uid`).
+        // An OSC input takes its uid at once.
         let Some((key, osc_uid)) = self.record_key(record) else {
             return false;
         };
@@ -648,8 +648,7 @@ impl ProfileLinks {
         found
     }
 
-    /// One setting of a link's action; nothing when the action lacks it (Python set an
-    /// attribute its XML never writes).
+    /// One setting of a link's action; nothing when the action lacks it (an attribute its XML never writes).
     fn set(&self, id: &str, name: &str, value: &str) {
         with(&*self.profile, |model| {
             let Some(model) = model else { return };

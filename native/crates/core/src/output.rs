@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! What actions write through (the layer rule: actions reach outputs only here, never a
-//! driver). Python `gremlin/modules/output.py` (`write_vjoy`, `write_xbox`),
-//! `gremlin/keyboard.py` (`send_key_down` / `send_key_up`, the key sender),
-//! `gremlin/sendinput.py` (mouse) and the held keys and buttons of `gremlin/run_scope.py`.
+//! driver). The old `write_vjoy` and `write_xbox`,
+//! the key sender (`send_key_down` / `send_key_up`),
+//! the mouse sender and the held keys and buttons of a Run.
 //!
 //! Each output is a trait; the app implements them over the output module, `drivers` and
 //! `os_win`. [`Recorder`] is the fake: one ordered log of every write.
@@ -18,7 +18,7 @@ use crate::event::{HatDirection, InputType, InputValue};
 use crate::sync::lock;
 use crate::voice::VoiceSettings;
 
-/// One vJoy write: axis -1..1, button pressed, hat direction (Python `write_vjoy` kinds).
+/// One vJoy write: axis -1..1, button pressed, hat direction.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum VJoyWrite {
     Axis(u32, f64),
@@ -26,7 +26,7 @@ pub enum VJoyWrite {
     Hat(u32, HatDirection),
 }
 
-/// An Xbox pad control (Python `vigem.xbox.XboxTarget`).
+/// An Xbox pad control.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum XboxTarget {
     LeftStickX,
@@ -54,7 +54,7 @@ pub enum XboxTarget {
 }
 
 impl XboxTarget {
-    /// The name in the profile (Python `XboxTarget.value`).
+    /// The name in the profile.
     pub fn name(self) -> &'static str {
         match self {
             Self::LeftStickX => "left_stick_x",
@@ -91,7 +91,7 @@ pub enum XboxValue {
     Hat(HatDirection),
 }
 
-/// A keyboard key (Python `keyboard.Key`); held keys are told apart by scan code and
+/// A keyboard key; held keys are told apart by scan code and
 /// extended flag, as `run_scope.hold` does.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct Key {
@@ -100,7 +100,7 @@ pub struct Key {
     pub virtual_code: u32,
 }
 
-/// A mouse button (Python `gremlin.types.MouseButton`, same numbers).
+/// A mouse button (the numbers the Python program used).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum MouseButton {
     Left = 1,
@@ -370,13 +370,13 @@ pub trait XboxWriter: Send {
 }
 
 /// Keys in order on the app's key sender thread (keybd_event on the input thread stopped
-/// real keys reaching the program, `keyboard.py` gap B4-KBD-INPUT-THREAD). Must not block.
+/// real keys reaching the program, gap B4-KBD-INPUT-THREAD). Must not block.
 pub trait KeySender: Send {
     fn send_key(&mut self, key: Key, down: bool);
 }
 
-/// The mouse (Python `sendinput.mouse_press` / `mouse_release` / `mouse_wheel` /
-/// `mouse_relative_motion`).
+/// The mouse (press, release, wheel and
+/// relative motion).
 pub trait MouseSender: Send {
     fn button(&mut self, button: MouseButton, pressed: bool);
     fn wheel(&mut self, motion: i32);
@@ -387,10 +387,10 @@ pub trait MouseSender: Send {
 // Each is the request an action hands to the app; the app's implementation does the work
 // (audio device, main-thread speech engine, UDP, process start). Nothing here opens a socket,
 // plays audio or starts a process. The implementations drop requests while no Run is on
-// (Python `AudioPlayer._is_ready`, `TTSManager._running`: 06 Q8).
+// (06 Q8: whether the audio player and the speech manager are ready).
 
 /// How Play Sound treats a sound while another plays (option `action/play-sound/playback-mode`,
-/// Python `AudioPlayer._playback_mode`).
+/// the audio player's playback mode).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum PlaybackMode {
     /// Waits for the previous sound to finish.
@@ -422,7 +422,7 @@ impl PlaybackMode {
     }
 }
 
-/// One sound to play (Python `AudioPlayer.enqueue(file_name, volume)`).
+/// One sound to play.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct SoundRequest {
     pub file: String,
@@ -443,7 +443,7 @@ pub trait SoundPlayer: Send {
     fn play(&mut self, request: SoundRequest) -> std::result::Result<(), String>;
 }
 
-/// Where Text to Speech puts a request (Python `tts.TTSQueueMode`).
+/// Where Text to Speech puts a request.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum SpeechQueueMode {
     QueueBack,
@@ -471,7 +471,7 @@ impl SpeechQueueMode {
     }
 }
 
-/// Words to say (Python `tts.TTSRequest`).
+/// One request to speak: the text and the rate, volume and pitch of the voice.
 #[derive(Clone, Debug, PartialEq)]
 pub struct SpeechRequest {
     pub text: String,
@@ -489,7 +489,7 @@ pub trait SpeechService: Send {
     fn speak(&mut self, request: SpeechRequest, mode: SpeechQueueMode);
 }
 
-/// An OSC value's type (Python `osc_output.VALUE_TYPES`).
+/// An OSC value's type.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum OscType {
     Auto,
@@ -526,7 +526,7 @@ pub struct OscArg {
     pub kind: OscType,
 }
 
-/// One OSC message to send (Python `osc_output.send(target_id, address, values, types, source)`).
+/// One OSC message to send.
 #[derive(Clone, Debug, PartialEq)]
 pub struct OscRequest {
     /// A target's id, or "reply" for the last sender.
@@ -548,8 +548,8 @@ pub trait OscSender: Send {
     }
 }
 
-/// The OSC runtime's rows and macro playback, which actions reach (Python
-/// `osc_persist.osc_rows()` and `OscRuntime().play`): the macro OSC step plays an input,
+/// The OSC runtime's rows and macro playback, which actions reach
+/// (the rows and the play call): the macro OSC step plays an input,
 /// a Condition resolves its OSC input by the input's permanent id (09 S159).
 pub trait OscRuntime: Send + Sync {
     /// `osc_rows().identifier_of_uid(uid)`: the input's current type and number; None when
@@ -557,7 +557,7 @@ pub trait OscRuntime: Send + Sync {
     fn identifier_of_uid(&self, uid: &str) -> Option<(InputType, u32)>;
     /// `osc_rows().by_number(type, id)`: the uid of the input with that number.
     fn uid_of_number(&self, input_type: InputType, id: u32) -> Option<String>;
-    /// `OscAction.__call__` (gremlin/macro.py:1010): plays input `uid` as if it had received
+    /// `OscAction.__call__`: plays input `uid` as if it had received
     /// a message (an axis step as -1..1, a button step pressed when `value` is not 0). A
     /// missing input (or none chosen) is traced and not played. False when not played.
     fn play_step(&self, uid: Option<&str>, value: f64) -> bool;
@@ -565,7 +565,7 @@ pub trait OscRuntime: Send + Sync {
     fn condition_missing(&self, uid: Option<&str>);
 }
 
-/// Starts programs (Python `QProcess.startDetached`).
+/// Starts programs.
 pub trait CommandLauncher: Send {
     /// True when the program started.
     fn start_detached(&mut self, executable: &str, arguments: &[String]) -> bool;
@@ -1131,7 +1131,7 @@ impl Outputs {
         trace_mouse(|| (format!("{button:?} button"), "released".to_owned()));
     }
 
-    /// Positive is down (Python `mouse_wheel`).
+    /// Positive is down.
     pub fn mouse_wheel(&mut self, motion: i32) {
         self.mouse.wheel(motion);
         trace_mouse(|| ("wheel".to_owned(), motion.to_string()));
@@ -1429,7 +1429,7 @@ mod tests {
         }
     }
 
-    /// `test_audit3_run_stop.py::test_a_macro_ending_early_lets_go_of_its_own_keys`: what
+    /// A macro ending early lets go of its own keys: what
     /// one owner holds goes up, last pressed first; the rest stays down.
     #[test]
     fn release_owner_lets_go_of_what_that_owner_holds() {

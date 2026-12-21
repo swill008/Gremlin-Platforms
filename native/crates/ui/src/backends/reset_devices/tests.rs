@@ -461,7 +461,7 @@ fn the_real_restart_refuses_under_test() {
     assert!(matches!(result, Err(RunError::Blocked(_))), "{result:?}");
 }
 
-/// The window lists devices on its worker while a reset runs on another, and Python's device
+/// The window lists devices on its worker while a reset runs on another, and the old program's device
 /// watch can ask again: one backend answers every thread the same, every time.
 #[test]
 fn threads_asking_together_get_the_same_answers() {

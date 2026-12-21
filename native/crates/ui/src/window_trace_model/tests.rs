@@ -2,7 +2,7 @@
 
 //! `memoryRelease` and `windowTrace` on the off-screen application (the platform is set inside
 //! Qt and asserted first): QML calls both objects, a real window is attached and shown, and the
-//! hosts hear what Python's objects told `window_state`. One test, run in its own process: Qt
+//! hosts hear what the old program's objects told `window_state`. One test, run in its own process: Qt
 //! allows one application per process and every call from the thread that made it.
 
 use std::sync::{Arc, Mutex};

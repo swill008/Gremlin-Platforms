@@ -253,7 +253,7 @@ impl WindowsApi for NoWindows {
     }
 }
 
-/// `signal.configChanged`'s connections as Python's fake signal recorded them.
+/// `signal.configChanged`'s connections as the old program's fake signal recorded them.
 struct RecordingHub {
     hub: Arc<Hub>,
     calls: Calls,
@@ -280,7 +280,7 @@ impl NoticeHub for RecordingHub {
     }
 }
 
-/// `device_change_event`, recording as Python's fake signal did.
+/// `device_change_event`, recording as the old program's fake signal did.
 struct Arrival {
     calls: Calls,
     next: AtomicU64,
@@ -339,7 +339,7 @@ fn rig_with(disabler: Arc<dyn HelperDisabler>, world: Arc<World>) -> Rig {
     let tracer = Tracer::new(clock.clone(), None);
     let calls = world.calls.clone();
     let hub = Arc::new(Hub::new(TestMain::new()));
-    // Python's fake signal recorded each emit before calling the slots.
+    // The old program's fake signal recorded each emit before calling the slots.
     let emits = calls.clone();
     hub.subscribe(
         Topic::ConfigChanged,
@@ -507,7 +507,7 @@ fn every_program_call_of_the_python_model_leaves_the_same_calls_in_the_same_orde
             .collect();
         assert_eq!(*lock(&r.world.calls), want, "{what}: calls");
         for line in step["log"].as_array().expect("log") {
-            // Python's level name WARNING is the log crate's WARN.
+            // The old program's level name WARNING is the log crate's WARN.
             let line = s(line).replacen("WARNING:", "WARN:", 1);
             if line.contains("Screen Saver Mode") {
                 assert!(logged(&line), "{what}: logged {line}");

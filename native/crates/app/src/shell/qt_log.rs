@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! `logs/qt.log`: Qt's own messages (QML warnings, binding notices, plugin errors) with the
-//! time (01 S101, S98a; Python `gremlin/qt_log.py`).
+//! time (01 S101, S98a).
 //!
 //! The rules, held to saved answers (`test/golden_files/shell_expected.json`, kept by hand):
 //! * qt.log moves to qt.log.1 at start once it is over [`MAX_BYTES`] (the old qt.log.1 goes);
@@ -12,7 +12,7 @@
 //! * each start writes [`MARKER`] through Qt's own message path, so a qt.log with no marker
 //!   after a start means the capture is broken.
 //!
-//! The capture is Python's: the error stream (file 2 of the C library) goes into a pipe and a
+//! The capture works like this: the error stream (file 2 of the C library) goes into a pipe and a
 //! thread copies each read to the console and to qt.log (`os_win::stderr_pipe`), so what a
 //! native library writes with `stderr` is kept too. Qt's messages reach the stream through
 //! Qt's message handler (`ui_shim`), which writes them there as Qt does itself.
@@ -84,7 +84,7 @@ pub(crate) fn recent() -> Arc<Recent> {
     Arc::clone(RECENT.get_or_init(Arc::default))
 }
 
-/// Python `_rotate`: the file moves to `<name>.1` when it is over `limit` bytes.
+/// The file moves to `<name>.1` when it is over `limit` bytes.
 pub(crate) fn rotate(path: &Path, limit: u64) {
     let over = std::fs::metadata(path).is_ok_and(|m| m.len() > limit);
     if over {
@@ -107,7 +107,7 @@ pub(crate) struct QtLog {
 
 impl QtLog {
     /// Moves an old file aside, then opens `folder/qt.log` for appending. A file that
-    /// can't be opened leaves the console copy only (as Python).
+    /// can't be opened leaves the console copy only.
     pub(crate) fn open(folder: &Path, cap: usize, limit: u64, clock: Arc<dyn Clock>) -> QtLog {
         let path = folder.join(NAME);
         rotate(&path, limit);
@@ -127,7 +127,7 @@ impl QtLog {
         }
     }
 
-    /// `YYYY-MM-DD HH:MM:SS ` for now: the stamp of every line (Python `time.strftime`).
+    /// `YYYY-MM-DD HH:MM:SS ` for now: the stamp of every line.
     fn stamp(&self) -> Vec<u8> {
         let line = format_line(self.clock.now(), ::log::Level::Info, "");
         let mut stamp = line.as_bytes()[..19].to_vec();
@@ -135,7 +135,7 @@ impl QtLog {
         stamp
     }
 
-    /// One read of the stream (Python `_copy`'s loop body, without the console copy the
+    /// One read of the stream (without the console copy the
     /// reader makes): each complete line goes to the file with the time, until the session
     /// cap.
     pub(crate) fn write_chunk(&mut self, chunk: &[u8]) {
@@ -200,7 +200,7 @@ static ACTIVE: Mutex<Option<Active>> = Mutex::new(None);
 /// How long [`uninstall`] waits for the reading thread.
 const STOP_WAIT: Duration = Duration::from_secs(2);
 
-/// Python `install`: the error stream goes into a pipe; a thread copies each read to the
+/// Installs the capture: the error stream goes into a pipe; a thread copies each read to the
 /// console the stream had and to `folder/qt.log` with the time. Qt's message handler writes
 /// its messages to the error stream (the caller installs it after this); so do native
 /// libraries that write with the C library's `stderr`. Err when the stream can't be moved
@@ -242,7 +242,7 @@ pub(crate) fn install(folder: &Path, clock: Arc<dyn Clock>) -> Result<(), String
     }
 }
 
-/// Python `_stop`: the error stream goes back, the pipe closes and the thread ends (its
+/// Stops the capture: the error stream goes back, the pipe closes and the thread ends (its
 /// last line written).
 pub(crate) fn uninstall() {
     let active = lock(&ACTIVE).take();
@@ -253,7 +253,7 @@ pub(crate) fn uninstall() {
 }
 
 /// What Qt's message handler does with each formatted message: writes it, and a newline, to
-/// the error stream, as Qt does itself (Python set `QT_FORCE_STDERR_LOGGING`). One write, so
+/// the error stream, as Qt does itself (`QT_FORCE_STDERR_LOGGING` is set). One write, so
 /// lines from several threads don't mix.
 pub(crate) fn write_to_error_stream(message: &str) {
     let mut line = String::with_capacity(message.len() + 1);

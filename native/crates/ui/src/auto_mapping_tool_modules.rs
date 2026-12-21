@@ -2,7 +2,7 @@
 
 //! `AutoMappingToolInputModel` and `AutoMappingToolOutputModel`: the Auto Mapping Tool's lists
 //! of input modules and vJoy output modules (08 S90, S91), made by QML (`DialogAutoMappingTool.qml`,
-//! `import Gremlin.Backend`). Moved from `gremlin/ui/auto_mapping_tool_modules.py`; the rules are
+//! `import Gremlin.Backend`). The rules are
 //! in [`crate::auto_mapping_tool_window`]. Every QML-facing name is kept: the roles `name`,
 //! `slug`, `guid` and `vjoyId`, the property `count` with `countChanged`, and the slot `reload`.
 //! the program's notices (`profileChanged`, `configChanged`, `moduleFilesChanged`, the device change
@@ -128,7 +128,7 @@ fn roles() -> QHash<QHashPair_i32_QByteArray> {
 }
 
 /// Reads one list again; a loader that raised is logged and the rows stay (a Rust slot cannot
-/// raise into Python, RUST-H8-SLOT-RAISE). Whether it changed anything is the result.
+/// raise, RUST-H8-SLOT-RAISE). Whether it changed anything is the result.
 fn read(list: &mut ModuleList) -> bool {
     let Some(be) = win::backend() else {
         return false;

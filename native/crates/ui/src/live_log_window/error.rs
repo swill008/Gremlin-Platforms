@@ -4,7 +4,7 @@
 //! wrong, in the program's own words. It is written to the log as
 //! `<call> raised: <what>: <detail>`; the window shows nothing of it.
 //!
-//! Replaced the Python class name the log line carried (`GremlinError`, `UnicodeDecodeError`,
+//! Replaced the old class name the log line carried (`GremlinError`, `UnicodeDecodeError`,
 //! `RuntimeError`) on 2026-12-21 (user, question 13 a).
 
 use std::fmt;

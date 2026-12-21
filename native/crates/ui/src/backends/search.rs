@@ -5,15 +5,15 @@
 //! `rust_install._SearchBackend`:
 //!
 //! - **rows and status**: the index's snapshot, each row with a handle ([`Snapshots`]), and
-//!   where the index stands;
+//! where the index stands;
 //! - **remembered state**: the window's state in the settings, as `window_placement` keeps it
-//!   (`tool_row_state("search")`, over the settings owner);
+//! (`tool_row_state("search")`, over the settings owner);
 //! - **device facts** for Open: plugged in or has a module, a device's name, the modes a mode inherits
-//!   from (the open profile's);
+//! from (the open profile's);
 //! - **fixing a binding**: Remove and Change target on the open profile, each one Undo step
-//!   ([`Edits`]);
+//! ([`Edits`]);
 //! - **the index**: the open profile indexed again, the other sources read again when a
-//!   window opens;
+//! window opens;
 //! - **Listen**: the input listener and OSC, as the [`ListenPort`].
 //!
 //! The window's rules are `search_window.rs`; the index is `gremlin_core::search_index`. The
@@ -282,7 +282,7 @@ impl SearchBackend for RustSearchBackend {
     }
 }
 
-/// Subscribes the window's model to the four notices Python connected (`profileChanged`,
+/// Subscribes the window's model to the four notices (`profileChanged`,
 /// `bindingsChanged`, `actionsChanged`, `modesChanged`: lambdas, called at once on the main
 /// thread). Returns the subscriptions, for [`NoticeHub::unsubscribe`].
 pub fn follow(hub: &dyn NoticeHub, sink: Arc<dyn SearchSink>) -> Vec<SubscriptionId> {

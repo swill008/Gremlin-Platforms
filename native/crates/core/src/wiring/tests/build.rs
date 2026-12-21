@@ -115,7 +115,7 @@ pub(super) fn build_holder(e: &Element, ctx: &BuildContext<'_>) -> Result<Option
     )))))
 }
 
-/// Python's `properties` argument: what a parent adds reaches every action below it,
+/// The old program's `properties` argument: what a parent adds reaches every action below it,
 /// nested parents add up, and the actions after the parent see none of it.
 #[test]
 fn properties_pass_down_to_the_children_only() {

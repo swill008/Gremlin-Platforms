@@ -8,7 +8,7 @@ use gremlin_core::keys::Key;
 
 use super::*;
 
-/// What `gremlin.ui.util.to_local_path` answered (Python, 2026-12-12).
+/// What `gremlin.ui.util.to_local_path` answered (the old program, 2026-12-12).
 #[cfg(feature = "qt_base")] // used only by the tests that read `file:` text (Qt)
 const TO_LOCAL_PATH: &[(&str, &str)] = &[
     (

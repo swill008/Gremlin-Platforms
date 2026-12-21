@@ -1,13 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The Update window's rules (01 S115-S118, S121, S133, S183): what the model shows for the
-//! check, the offer, the download, the install and a failed update. Moved from
-//! `gremlin/ui/update_model.py`; the decisions themselves (release parsing, version
-//! compare, the check, the download verdict, the pending install) are `gremlin_core::updater`.
-//! Everything that touches the outside world comes through [`UpdateBackend`], which is
-//! installed once (`set_update_backend`): the settings, the HTTP calls (no HTTP
-//! client is in the workspace, so Python's `urllib` fetches and downloads), starting the
-//! installer and opening the release page. No Qt: the QObject is `update_model.rs`.
+//! The Update window's rules (01 S115-S118, S121, S133, S183): what the model shows for the check,
+//! the offer, the download, the install and a failed update. The decisions themselves (release
+//! parsing, version compare, the check, the download verdict, the pending install) are
+//! `gremlin_core::updater`. Everything that touches the outside world comes through
+//! [`UpdateBackend`], which is installed once (`set_update_backend`): the settings, the HTTP calls
+//! (no HTTP client is in the workspace, so the program's own code fetches and downloads), starting
+//! the installer and opening the release page. No Qt: the QObject is `update_model.rs`.
 
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
@@ -30,7 +29,7 @@ pub type Cancelled = Arc<dyn Fn() -> bool + Send + Sync>;
 pub trait UpdateBackend: Send + Sync {
     /// The running version (`version.json`).
     fn running_version(&self) -> String;
-    /// "installed", "portable" or "source" (Python `updater.install_kind`).
+    /// "installed", "portable" or "source".
     fn install_kind(&self) -> String;
     /// The folder the installer is downloaded to.
     fn updates_dir(&self) -> PathBuf;
@@ -72,12 +71,12 @@ pub trait UpdateBackend: Send + Sync {
 
 static BACKEND: Mutex<Option<Arc<dyn UpdateBackend>>> = Mutex::new(None);
 
-/// Installs the program's side (Python at start-up); replaces an earlier one.
+/// Installs the program's side (the program at start-up); replaces an earlier one.
 pub fn set_backend(backend: Arc<dyn UpdateBackend>) {
     *BACKEND.lock().unwrap_or_else(|e| e.into_inner()) = Some(backend);
 }
 
-/// The installed backend, `None` before Python installs one.
+/// The installed backend, `None` before the program installs one.
 pub fn backend() -> Option<Arc<dyn UpdateBackend>> {
     BACKEND.lock().unwrap_or_else(|e| e.into_inner()).clone()
 }
@@ -115,9 +114,9 @@ impl FoundReleases {
             .push(listener);
     }
 
-    /// Keeps `found` as the list and tells the listeners, unless it is empty (a check that
-    /// asked for no notes found nothing new to say) or the same as before. The listeners are
-    /// called on the calling thread, with no lock held.
+    /// Keeps `found` as the list and tells the listeners, unless it is empty (a check that asked
+    /// for no notes found nothing new to say) or the same as the list already kept. The listeners
+    /// are called on the calling thread, with no lock held.
     fn replace(&self, mut found: Vec<FoundRelease>) {
         found.truncate(MAX_FOUND);
         if found.is_empty() {
@@ -514,7 +513,7 @@ impl UpdateState {
         self.notes.clear();
         // Tests and off-screen checks set this: nothing goes out.
         if backend.offline() {
-            // A failed check ends a Try Again (update_model.py:229 kept it: a later plain
+            // A failed check ends a Try Again (a later plain
             // check would have downloaded without asking).
             self.retry = false;
             return Begin::Done(self.fail(updater::OFFLINE_TEXT));

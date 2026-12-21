@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The OSC page against saved answers of the old Python `OscLayoutModel` (golden.json, saved answers, kept by hand; first recorded over an old copy): OSC's inputs and their settings lines, the
+//! The OSC page against saved answers of the old program's `OscLayoutModel` (golden.json, saved answers, kept by hand; first recorded over an old copy): OSC's inputs and their settings lines, the
 //! layout, the filters and Patterns, live values and follow, Send Test, Edit Settings, Feedback
 //! rows and the pane's editor, step by step.
 

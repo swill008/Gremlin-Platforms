@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! The Scripts page's Rust owner (`core::script_list`, the scripts crate's loader, the UI
-//! crate's host and backend) against what Python's `_ScriptsBackend` over `ScriptManager` and
+//! crate's host and backend) against what the old program's `_ScriptsBackend` over `ScriptManager` and
 //! `Script` did (`test/golden_files/scripts_owner_expected.json`, saved answers, kept by hand): 202 calls over eight scripts (the fixtures of
 //! `test/golden_files/scripts_owner_fixtures`), each with the answer, the scripts as the page
 //! shows them while the starts are held and once they ended, and the `<scripts>` element a
 //! save writes. An error is saved as the text of a `ScriptsError` (`<what>: <detail>`), not as
-//! Python's class and message.
+//! The old program's class and message.
 //!
 //! The fixture scripts load through the real scripting crate (their top-level code only
 //! declares variables), so `python313.dll` must be on `PATH` when these run.
@@ -505,7 +505,7 @@ fn call(be: &RustScriptsBackend, step: &[Value], folder: &str) -> Value {
 
 // -- the tests ----------------------------------------------------------------------------
 
-/// Python's answers and pages for the golden's calls.
+/// The old program's answers and pages for the golden's calls.
 #[test]
 fn every_call_gives_python_s_answer_pages_and_saved_scripts() {
     let golden = golden();

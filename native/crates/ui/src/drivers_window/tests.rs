@@ -773,7 +773,7 @@ fn versions_compare_like_python() {
     assert_eq!(hd::version_tuple("2.2.2.0 beta 7"), vec![2, 2, 2, 0, 7]);
 }
 
-// -- what Python's DriversModel did with a failing read (H8-FIX) --------------------------
+// -- what the old program's DriversModel did with a failing read (H8-FIX) --------------------------
 
 #[test]
 fn a_failing_status_read_is_logged_as_python_logged_it() {
@@ -799,7 +799,7 @@ fn a_failing_layout_read_and_busy_read_are_logged_as_python_logged_them() {
     *fake.devices.lock().unwrap() = Some(vec![dev(1, &ALL, 8, 0)]);
     fake.fail_with("busy_ids", BackendError::new("no busy list"));
     let (w, _) = window(&fake);
-    // Python kept the layout and read the busy ids as none.
+    // The old program kept the layout and read the busy ids as none.
     assert_eq!(w.current().len(), 1);
     assert!(logged(
         "WARN: vJoy busy devices could not be read: no busy list"
@@ -842,7 +842,7 @@ fn a_pending_entry_without_a_file_raises_as_python_did() {
     .unwrap();
     assert!(!w.finish_hidhide(&fake));
     assert!(logged("ERROR: finishHidHide raised: not found: 'file'"));
-    // Python had set the step before the entry failed.
+    // The old program had set the step before the entry failed.
     assert_eq!(w.hidhide_step, "install");
     assert!(fake.launched.lock().unwrap().is_empty());
 }
@@ -865,15 +865,15 @@ fn the_job_file_error_reads_in_plain_words() {
     assert!(!text.contains("WinError") && !text.contains("Errno"), "{text}");
 }
 
-// -- the file errors the Drivers window logs read as Python's OSError (ERR-TEXT) -----------
+// -- the file errors the Drivers window logs read as the old program's OSError (ERR-TEXT) -----------
 
-/// `str(OSError)` of a path as Python repr shows it in the text.
+/// `str(OSError)` of a path as the old program repr shows it in the text.
 fn shown(path: &std::path::Path) -> String {
     gremlin_core::py_repr::str_repr(&path.to_string_lossy())
 }
 
-/// `drivers_model.py` `_got_current`: `_log.warning(f"vjoy_lost.json could not be pruned:
-/// {exc}")`. Python's `open(tmp, "w")` on a folder says `[Errno 13] Permission denied: 'p'`.
+/// the old program's Drivers model `_got_current`: `_log.warning(f"vjoy_lost.json could not be pruned:
+/// {exc}")`. The old program's `open(tmp, "w")` on a folder says `[Errno 13] Permission denied: 'p'`.
 #[test]
 fn a_prune_that_cannot_write_logs_pythons_oserror_text() {
     capture_logs();
@@ -891,7 +891,7 @@ fn a_prune_that_cannot_write_logs_pythons_oserror_text() {
     )));
 }
 
-/// `drivers_model.py` `_hidhide_done`: `_log.warning(f"pending.json could not be written:
+/// the old program's Drivers model `_hidhide_done`: `_log.warning(f"pending.json could not be written:
 /// {exc}")` for the write (`_atomic_write_json`) and for the clear (`Path.unlink`, a Windows
 /// call: `[WinError 5] Access is denied: 'p'`).
 #[test]

@@ -88,7 +88,7 @@ fn xbox_dest_short_matches_python_and_logs_unknown_targets() {
             case["target"].as_str().unwrap(),
         );
         assert_eq!(Value::String(text), case["text"], "{case}");
-        // Python's one ERROR line per unknown target (the double-log guard: made once).
+        // The old program's one ERROR line per unknown target (the double-log guard: made once).
         let logged: Vec<String> = crate::error::LOGGED
             .with(|l| l.borrow().clone())
             .iter()

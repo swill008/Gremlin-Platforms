@@ -8,7 +8,7 @@ use super::*;
 impl ProfileModel {
     // ---- saved state -------------------------------------------------------------
 
-    /// The profile as Python's `_xml_text` writes it: only the actions inputs use.
+    /// The profile as it is saved: only the actions inputs use.
     pub fn xml_text(&self) -> String {
         // `write_filtered` leaves out the actions no input uses (doc.inputs is kept in
         // step) and the ones that are not valid (`Library.to_xml`).
@@ -16,14 +16,14 @@ impl ProfileModel {
         profile_xml::write_filtered(&self.writable(), &|a| !invalid(a))
     }
 
-    /// Python `_xml_text(keep_unfinished=True)`: with the unfinished actions inputs use,
+    /// With the unfinished actions inputs use,
     /// so the text reads back whole (a recovery copy, the Run's copy;
     /// J1D2-RECOVERY-UNFINISHED).
     pub fn xml_text_keeping_unfinished(&self) -> String {
         profile_xml::write_filtered(&self.writable(), &|_| true)
     }
 
-    /// The document as Python's `_xml_text` writes it: an OSC input's uid worked out from
+    /// The document as it is saved: an OSC input's uid worked out from
     /// its type and number (`InputItem.to_xml`) is applied on a copy.
     pub(super) fn writable(&self) -> Cow<'_, Profile> {
         let osc_fill = self.osc.is_some()
@@ -64,8 +64,7 @@ impl ProfileModel {
         self.set_saved(text);
     }
 
-    /// A profile restored from a recovery copy (Python `ProfileRecovery.restore`:
-    /// `_set_saved(base or "")`, then `_saved_snapshot = base`): unsaved against `base`, the
+    /// A profile restored from a recovery copy: unsaved against `base`, the
     /// open profile's saved text when it is the same profile, else against nothing.
     pub fn set_saved_base(&mut self, base: Option<String>) {
         self.unsaved_seen = Some((self.edit_count(), false));
@@ -99,7 +98,7 @@ impl ProfileModel {
         }
     }
 
-    /// Writes the profile (Python `Profile.to_xml`): device names of the profile's inputs
+    /// Writes the profile: device names of the profile's inputs
     /// are filled in first (`name_of` gives a connected device's name), then `write` gets
     /// the file's bytes (UTF-8 with a byte order mark), then the profile counts as saved.
     pub fn save(
@@ -111,7 +110,7 @@ impl ProfileModel {
         self.save_with(path, true, name_of, write)
     }
 
-    /// [`save`](Self::save) with Python's `to_xml(prune=...)`: `prune` takes the unfinished
+    /// [`save`](Self::save) with `prune`: `prune` takes the unfinished
     /// actions out of the open profile first ([`prune_for_save`](Self::prune_for_save)).
     pub fn save_with(
         &mut self,

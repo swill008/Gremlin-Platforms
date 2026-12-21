@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The window state store (`gremlin/window_state.py`): the plain values, the pages, the window
+//! The window state store (the old program's window state): the plain values, the pages, the window
 //! event lines and the readers. The tracer is its own (a virtual clock, memory only).
 
 use std::sync::Arc;

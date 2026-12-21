@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The main window's facts over a fake [`World`], against what Python answered
+//! The main window's facts over a fake [`World`], against what the old program answered
 //! (`testdata/golden.json`, saved answers, kept by hand) and the Scripts page's labels over them.
 
 use gremlin_core::logical_rows::LogicalRow;
@@ -137,7 +137,7 @@ fn input_labels_are_what_python_wrote() {
             case["id"].as_i64().unwrap(),
         );
         let want = case["label"].as_str().unwrap();
-        // A device Python gave no mapping, or the device's own (`Device` keeps it).
+        // A device the old program gave no mapping, or the device's own (`Device` keeps it).
         let got = if case["mapping"].as_bool().unwrap() {
             facts.mapped_input_label(t, id, STICK).unwrap()
         } else {
@@ -171,7 +171,7 @@ fn a_key_is_named_by_the_key_table_and_no_database_name_applies() {
     };
     assert_eq!(key(30, false), "A");
     assert_eq!(key(72, true), "Up");
-    // A key the layout cannot name: `InputType.Keyboard (1, True)`-style text, as Python's
+    // A key the layout cannot name: `InputType.Keyboard (1, True)`-style text, as the old program's
     // `input_label` writes when `input_to_ui_string` raises.
     assert!(key(1, true).starts_with("InputType.Keyboard"));
 }

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Bulk capture against what Python's `osc_bulk` did over the same messages
+//! Bulk capture against what the old program's `osc_bulk` did over the same messages
 //! (`osc_tosc_bulk_expected.json`, kept by hand):
 //! the debounce, the skipped addresses, the inputs made, the notices, the Setup trace lines.
 
@@ -39,7 +39,7 @@ fn bulk_capture_gives_pythons_skips_inputs_notices_and_traces() {
     let mut checked = 0;
     for (name, sc) in golden["bulk"].as_object().unwrap() {
         let fx = model_fixture();
-        // Python's golden lists every trace call; the tracer's own rate limit (one line per
+        // The old program's golden lists every trace call; the tracer's own rate limit (one line per
         // key a second) would drop some, so this tracer's clock is stepped well past it after
         // each message (the limit itself is the tracer's tests').
         let trace_clock = VirtualClock::starting_now();
@@ -128,7 +128,7 @@ fn bulk_capture_gives_pythons_skips_inputs_notices_and_traces() {
 
 #[test]
 fn a_repeat_inside_the_debounce_is_judged_on_the_first_time_not_the_last() {
-    // Python keeps the time of the message that was let through: a stream every 0.2 s lets
+    // The old program keeps the time of the message that was let through: a stream every 0.2 s lets
     // every second message through (0 s taken, 0.2 s repeat, 0.4 s taken).
     let fx = model_fixture();
     let clock = VirtualClock::starting_now();

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The module store's device folders (`gremlin/modules/store.py`: `ensure_device_dir`,
+//! The module store's device folders (`ensure_device_dir`,
 //! `rename_device_dir`, `sync_dir_name`, `delete`): what writes a device's folder, over the
 //! lookup rules of [`crate::modules`] (`find_device_dir`) and the store's one writer
 //! ([`ModuleStore`]). What only the app knows (the connected devices, the twin names and
@@ -321,7 +321,7 @@ pub(crate) struct RmtreeFailure {
 /// file); in each folder the sub-folders go first (`os.rmdir`), then its files (`os.unlink`),
 /// last the folder itself. A name already gone is skipped. The first other failure ends it, so
 /// the text names the inner file or folder that failed and what came before it is gone, as
-/// Python leaves it. (The standard library's `remove_dir_all` would also take a read-only
+/// `rmtree` leaves it. (The standard library's `remove_dir_all` would also take a read-only
 /// file away, which `os.unlink` refuses.)
 pub(crate) fn py_rmtree(path: &Path) -> Result<(), RmtreeFailure> {
     let text = |p: &Path, e: &std::io::Error| RmtreeFailure {

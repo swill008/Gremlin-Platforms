@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! J1-D1: `gremlin/pairing.py`, what drives what: an input's bindings read as refs, Map to
+//! J1-D1: what drives what: an input's bindings read as refs, Map to
 //! vJoy / Xbox destinations and labels, device labels, and the one "bindings changed" notice
 //! (`Topic::BindingsChanged`, D-01-OWNER-NOTICES).
 //!
@@ -12,7 +12,7 @@
 //! thread, at the event loop's next turn, after the notices already queued (the zero-length
 //! timer; d3368926's viewer fix rests on that order).
 //!
-//! Golden: `test/golden_files/pairing_expected.json`, made by the frozen Python module.
+//! Golden: `test/golden_files/pairing_expected.json`, made by the frozen old module.
 
 use std::sync::{Arc, Weak};
 
@@ -61,7 +61,7 @@ pub trait PairingPort: DestFacts + Send + Sync {
     /// A device's shown name by the one naming rule for the open profile (02 S151), from any
     /// spelling of its id (a text that is no id: its own text).
     fn device_name(&self, guid: &str) -> String;
-    /// The failure the owner just handled (Python caught it) is not raised to the caller.
+    /// The failure the owner just handled (the old program caught it) is not raised to the caller.
     fn handled(&self) {}
 }
 

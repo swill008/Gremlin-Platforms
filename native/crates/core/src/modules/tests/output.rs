@@ -210,7 +210,7 @@ impl Drop for Rig {
     }
 }
 
-// test_output_guards.py: a vJoy write after Stop sends nothing; during a Run it is
+// A vJoy write after Stop sends nothing; during a Run it is
 // sent; an Xbox write after Stop plugs no pad, during a Run reaches it.
 #[test]
 fn nothing_is_sent_while_stopped() {
@@ -451,7 +451,6 @@ fn a_busy_vjoy_is_tried_again_after_a_few_seconds() {
     assert!(r.module.write_vjoy(1, VJoyWrite::Button(1, true)));
 }
 
-// test_xbox_pads.py::test_only_pads_that_are_on_are_sent_to
 #[test]
 fn only_pads_that_are_on_are_sent_to() {
     let mut r = rig("pads");
@@ -491,7 +490,7 @@ fn a_pad_is_named_by_its_module_else_by_its_name_to_be() {
     assert_eq!(r.module.xbox_pads_on(), vec![1, 2]);
 }
 
-// test_vjoy_keep_alive_option.py: off arms nothing and never resets; on, an idle held
+// Off arms nothing and never resets; on, an idle held
 // vJoy is reset after 60 s; the option applies at the next Run.
 #[test]
 fn the_keep_alive_follows_the_option() {

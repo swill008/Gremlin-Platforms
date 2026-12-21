@@ -144,7 +144,7 @@ pub fn class_of(kind: Option<DeviceKind>) -> DeviceClass {
     kind.map_or(DeviceClass::External, DeviceKind::class)
 }
 
-/// What a device can do (Python `device_class.CAN`); [`can`] answers by its kind and class.
+/// What a device can do; [`can`] answers by its kind and class.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Can {
     /// A device row in the Device Library (input module files only): external devices.
@@ -221,7 +221,7 @@ pub fn fixed_ids_that(action: Can) -> impl Iterator<Item = &'static str> {
         .filter_map(DeviceKind::fixed_id)
 }
 
-/// Which built-in device this is (Python `device_class.device_kind`, id and name, no module
+/// Which built-in device this is (id and name, no module
 /// file).
 ///
 /// A built-in id decides; then a live vJoy device's id (`is_live_vjoy`, given the

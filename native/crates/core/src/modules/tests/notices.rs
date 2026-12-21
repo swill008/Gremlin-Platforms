@@ -35,8 +35,6 @@ pub(super) fn errors(notices: &Arc<Mutex<Vec<Notice>>>) -> Vec<(String, String)>
         .collect()
 }
 
-// test_device_fixes.py: test_busy_vjoy_is_told_once_and_retried_every_few_seconds,
-// test_a_new_run_tells_again.
 #[test]
 fn a_busy_vjoy_is_told_once_per_run() {
     let mut r = rig("busy-notice");
@@ -61,7 +59,7 @@ fn a_busy_vjoy_is_told_once_per_run() {
     assert_eq!(errors(&notices).len(), 2, "a new Run tells again");
 }
 
-// test_device_fixes.py::test_other_vjoy_failures_are_not_called_in_use: no window notice.
+// Other vJoy failures are not called "in use": no window notice.
 #[test]
 fn other_failures_send_no_error_notice() {
     let r = rig("fail-notice");
@@ -148,7 +146,7 @@ pub(super) fn lines_of(tracer: &Tracer, point: &str) -> Vec<(String, String)> {
         .collect()
 }
 
-// test_trace_taps_in.py / trace.output: the OUTPUT and BLOCKED lines follow a ticked input.
+// The OUTPUT and BLOCKED lines follow a ticked input.
 #[test]
 fn a_vjoy_write_is_traced_for_a_ticked_input() {
     let (mut r, tracer, device) = tracing_rig("trace-output");
@@ -284,7 +282,6 @@ fn the_first_output_write_ends_the_end_to_end_hop() {
     assert!(line.contains("1 events"), "{line}");
 }
 
-// test_trace_additions.py::test_a_keep_alive_reset_writes_an_output_trace_line.
 #[test]
 fn a_keep_alive_reset_is_traced() {
     let (r, tracer, _) = tracing_rig("trace-keep-alive");
@@ -302,8 +299,7 @@ fn a_keep_alive_reset_is_traced() {
     );
 }
 
-// test_trace_rest_on_stop.py::test_stop_rest_is_not_out_of_step: the rest on Stop counts
-// as written.
+// The rest on Stop counts as written.
 #[test]
 fn stop_rests_the_trace_of_released_devices() {
     let (mut r, tracer, device) = tracing_rig("trace-rested");
@@ -319,7 +315,6 @@ fn stop_rests_the_trace_of_released_devices() {
     assert_eq!(tracer.last_written(1, trace::Kind::Axis, 1).unwrap().0, 0.0);
 }
 
-// test_trace_taps_in.py::test_an_unclaimed_ticked_input_is_traced_as_dropped.
 #[test]
 fn an_unclaimed_ticked_input_is_traced_as_dropped() {
     let base = temp_folder("trace-dropped");
@@ -350,8 +345,6 @@ fn an_unclaimed_ticked_input_is_traced_as_dropped() {
     let _ = fs::remove_dir_all(&base);
 }
 
-// test_output_guards.py: test_linear_axis_write_unclaimed_opens_no_device,
-// test_linear_axis_write_claimed_is_sent.
 #[test]
 fn a_linear_axis_write_opens_a_device_only_for_a_claimed_axis() {
     let r = rig("linear");
@@ -374,8 +367,8 @@ fn a_linear_axis_write_opens_a_device_only_for_a_claimed_axis() {
     assert_eq!(*lock(&r.devices.writes), vec![(1, VJoyWrite::Axis(1, 0.5))]);
 }
 
-// test_vjoy_keep_alive_option.py: a device held when the option is turned on arms its
-// keep-alive at its next write (Python re-arms on every open call).
+// A device held when the option is turned on arms its
+// keep-alive at its next write (the old program re-arms on every open call).
 #[test]
 fn the_option_turned_on_mid_run_arms_at_the_next_write() {
     let mut r = rig("keep-mid");

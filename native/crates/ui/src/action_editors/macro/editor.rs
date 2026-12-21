@@ -91,8 +91,8 @@ impl MacroEditor {
         (self.exclusive, self.preemptive) = flags;
     }
 
-    /// The Configuration's axis settings as they are now (Python read them each time it
-    /// made an axis's tracker).
+    /// The Configuration's axis settings as they are now (read each time an
+    /// axis's tracker is made).
     pub fn set_record_config(&mut self, config: RecordConfig) {
         self.rec.config = config;
     }
@@ -122,7 +122,7 @@ impl MacroEditor {
         self.rec.last_event_ns
     }
 
-    /// Puts back the time of the last recorded step (a step Python never appended).
+    /// Puts back the time of the last recorded step (a step that was never appended).
     pub fn set_last_event_ns(&mut self, ns: i64) {
         self.rec.last_event_ns = ns;
     }
@@ -416,7 +416,7 @@ impl MacroEditor {
     }
 
     /// `ActionListModel.move_from_to`: Qt's `beginMoveRows` refuses a move to the same place
-    /// (and Python's `list.insert` clamps a position past the end).
+    /// (and a list insert clamps a position past the end).
     fn move_from_to(&mut self, source: i64, destination: i64) {
         let len = self.steps.len() as i64;
         if !(0 <= source && source < len) {
@@ -524,7 +524,7 @@ impl MacroEditor {
         self.record_event_with(event, &mut Fixed(now_ns), world)
     }
 
-    /// [`Self::record_event`] reading the clocks only where Python did: the program clock
+    /// [`Self::record_event`] reading the clocks only where the recorder does: the program clock
     /// for an axis's tracker, `time.monotonic_ns()` when a step is appended.
     pub fn record_event_with(
         &mut self,
@@ -586,7 +586,7 @@ impl MacroEditor {
         self.record_osc_with(uid, kind, value, &mut Fixed(now_ns))
     }
 
-    /// [`Self::record_osc`] reading the clocks only where Python did.
+    /// [`Self::record_osc`] reading the clocks only where the recorder does.
     pub fn record_osc_with(
         &mut self,
         uid: &str,

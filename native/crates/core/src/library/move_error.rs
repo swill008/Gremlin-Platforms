@@ -4,7 +4,7 @@
 //! It is written to the log as `<what>: <detail>`; the detail alone is the text the Library
 //! window shows.
 //!
-//! Replaced the Python-style `(class name, text)` pair (`ValueError`, `OSError`) on 2026-12-21
+//! Replaced the `(class name, text)` pair (`ValueError`, `OSError`) on 2026-12-21
 //! (user, question 13 a).
 
 use std::fmt;

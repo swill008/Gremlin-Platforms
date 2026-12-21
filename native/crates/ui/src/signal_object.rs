@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! MAIN-HOSTS (`qt_base`): the `signal` QML context property, `gremlin.signal.signal`
-//! (`gremlin/signal.py`'s `Signal`, 28 Qt signals) as a QObject over the program's notice hub.
+//! (28 Qt signals) as a QObject over the program's notice hub.
 //!
 //! - hub to Qt: [`install`] subscribes every topic ([`Delivery::Auto`], so on the main
-//!   thread, as the Python signal's slots ran) and each notice is emitted as the Qt signal of
+//!   thread, as slots always ran) and each notice is emitted as the Qt signal of
 //!   the same name with the same arguments (`signal_object.cpp`, `GremlinSignal::emitNotice`);
 //! - Qt to hub: QML emits signals too (`signal.openOscPage()` ...). Every emit, QML's or the
 //!   hub's, passes the signal's first slot, which calls [`signal_forward`]: the notice goes to
@@ -64,7 +64,7 @@ thread_local! {
     static FORWARDING: Cell<Option<Topic>> = const { Cell::new(None) };
 }
 
-/// A notice from the arguments of a signal (the ones its Python signal takes; the others are
+/// A notice from the arguments of a signal (the ones its signal takes; the others are
 /// ignored). `inputItemChanged` and `setInputIndex` take `number`; the text signals `a`, and
 /// `b` for the second.
 pub fn notice_of(topic: Topic, number: i32, a: &str, b: &str) -> Notice {

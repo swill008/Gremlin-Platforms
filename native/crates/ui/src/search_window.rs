@@ -1,21 +1,19 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The Search window's rules (D-01-SEARCH-INDEX layer 3, 01 S157-S170, S195; moved from
-//! `gremlin/ui/search_model.py`): the typed text and toggles, Look in, the quick filters and
-//! their counts, results grouped profile -> device as one flat list (header rows and result
-//! rows), sort, folds, the detail pane's facts, Copy as text, Recent, suggestions, the
-//! nothing-found hints, Listen's state and the fixing calls (Remove binding, Change target,
-//! Undo).
+//! The Search window's rules (D-01-SEARCH-INDEX layer 3, 01 S157-S170, S195): the typed text and
+//! toggles, Look in, the quick filters and their counts, results grouped profile -> device as one
+//! flat list (header rows and result rows), sort, folds, the detail pane's facts, Copy as text,
+//! Recent, suggestions, the nothing-found hints, Listen's state and the fixing calls (Remove
+//! binding, Change target, Undo).
 //!
 //! No Qt. Matching, scoring, spans, "Did you mean" and suggestions are
-//! `gremlin_core::search_query`'s; the rows are `gremlin_core::search_index`'s (the window
-//! reads them as [`WindowRow`], which is built from a core `SearchRow` or from the JSON of
-//! a `SearchRow`). What stays with the program
-//! comes through [`SearchBackend`]: the rows and the index status, the remembered state, the
-//! clipboard, device facts (plugged in, device name, the open profile's mode chain), the
-//! binding edits with their Undo records (`gremlin.binding_edit`) and Listen's listeners.
-//! A change to the model is returned as [`Changes`]: which signals to emit, whether the list
-//! reset, and how to arm the two timers (the model owns the timers, as Python's `QTimer`s).
+//! `gremlin_core::search_query`'s; the rows are `gremlin_core::search_index`'s (the window reads
+//! them as [`WindowRow`], which is built from a core `SearchRow` or from the JSON of a
+//! `SearchRow`). What stays with the program comes through [`SearchBackend`]: the rows and the
+//! index status, the remembered state, the clipboard, device facts (plugged in, device name, the
+//! open profile's mode chain), the binding edits with their Undo records (`gremlin.binding_edit`)
+//! and Listen's listeners. A change to the model is returned as [`Changes`]: which signals to emit,
+//! whether the list reset, and how to arm the two timers (the model owns the timers, as Qt timers).
 
 use std::collections::{BTreeSet, HashMap, HashSet};
 
@@ -181,7 +179,7 @@ pub fn is_descending(order: &Value) -> bool {
     }
 }
 
-/// `InputType.to_string(InputType(n))` for the numbers Python's `InputType` has.
+/// `InputType.to_string(InputType(n))` for the numbers `InputType` has.
 pub(crate) fn input_type_name(number: i64) -> Option<&'static str> {
     Some(match number {
         1 => "key",
@@ -195,7 +193,7 @@ pub(crate) fn input_type_name(number: i64) -> Option<&'static str> {
     })
 }
 
-/// The window's state (the Python model's fields).
+/// The window's state (the model's fields).
 pub struct SearchWindow {
     pub text: String,
     pub case: bool,

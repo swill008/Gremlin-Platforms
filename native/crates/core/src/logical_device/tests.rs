@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The Logical Device rows' owner against what Python's `LogicalRows` / `LogicalDevice` and
+//! The Logical Device rows' owner against what the old program's `LogicalRows` / `LogicalDevice` and
 //! `logical_device_file` did (`test/golden_files/logical_rows_expected.json`, made by
 //! saved answers, kept by hand), and races: edits against the Run's reads, a reload
 //! against edits, the burst notice against hand-sent notices.
@@ -167,7 +167,7 @@ impl Fixture {
             Arc::new(Hooks(path)),
         ));
         let owner = LogicalDeviceRows::new(counting_ids(), file, hub, turns.clone());
-        // The notice starts on the main thread (Python's first `watch()`), as in the program.
+        // The notice starts on the main thread (the old program's first `watch()`), as in the program.
         owner.notify_rows();
         turns.run();
         modified.store(0, Ordering::SeqCst);
@@ -242,7 +242,7 @@ fn value_of(op: &Value) -> InputValue {
 fn answer<T>(result: RowsResult<T>, ok: impl FnOnce(T) -> Value) -> Value {
     match result {
         Ok(v) => json!({"ok": ok(v)}),
-        // The golden file (made by the Python program) names the Python class.
+        // The golden file (made by the old program) names the old program class.
         Err(e) => json!({"error": [
             match e {
                 RowsError::Gremlin(_) => "GremlinError",
@@ -529,7 +529,7 @@ fn the_file_steps_give_python_s_file_rows_and_notices() {
         );
         assert_eq!(json!(notices), step["notices"], "{label}: notices");
         assert_eq!(file_now(), step["file"], "{label}: file");
-        // The steps that changed the file by hand, between Python's steps.
+        // The steps that changed the file by hand, between the old program's steps.
         match label {
             "save_if_dirty" => {
                 let mut doc = read_json(&path).unwrap();
@@ -583,7 +583,7 @@ fn the_contract_calls_name_controls_by_label() {
     take_logs();
 }
 
-/// R20: `LogicalDevice.changed()` calls `note_edit()`, Python's one global edit count, so a
+/// R20: `LogicalDevice.changed()` calls `note_edit()`, the old program's one global edit count, so a
 /// Logical Device edit moves the open profile's count (the title's "*" and the recovery tick);
 /// an edit that changes no row does not.
 #[test]
@@ -845,7 +845,7 @@ fn race_a_reload_against_edits_lands_whole() {
     assert!(fx.owner.dirty() || fx.owner.read(|r| r.count_of(InputType::JoystickHat)) == 0);
 }
 
-/// A save that started before an edit leaves the edit to save (Python had one thread).
+/// A save that started before an edit leaves the edit to save (the old program had one thread).
 #[test]
 fn an_edit_during_a_save_stays_to_save() {
     let fx = Fixture::new();

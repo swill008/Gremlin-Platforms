@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Parity with Python `gremlin/device_helpers.py` `JoystickInputSignificant`
+//! Parity with the old program's ``JoystickInputSignificant`
 //! Golden: `test/golden_files/parity2_expected.json`
 //! (saved answers, kept by hand: each script played through the old class with a fake clock).
 
@@ -70,7 +70,7 @@ fn event_of(step: &serde_json::Value) -> Event {
     }
 }
 
-/// Every step of every script gives Python's answer: the first sight of an axis only starts
+/// Every step of every script gives the old program's answer: the first sight of an axis only starts
 /// its record, a move of more than 0.33 counts (0.33 itself does not), 5 s without a sight
 /// starts over (exactly 5 s does not), axes and devices are told apart, a button always
 /// counts, a hat unless centred, a key never.

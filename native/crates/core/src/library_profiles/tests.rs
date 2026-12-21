@@ -107,7 +107,7 @@ fn left_keys(profile: &ProfileModel) -> Vec<InputKey> {
         .collect()
 }
 
-/// The change Python's generator makes: every LEFT input moves to OTHER.
+/// The change the old program's generator makes: every LEFT input moves to OTHER.
 fn move_left(profile: &mut ProfileModel, _open: bool) -> BatchAnswer {
     let keys = left_keys(profile);
     let with_actions = profile.move_inputs(&keys, LEFT_ID, OTHER_ID);
@@ -164,7 +164,6 @@ fn a_change_in_a_never_saved_profile_is_not_looked_for_in_the_next_one() {
     assert!(!r.profiles.got_change("", &mark));
 }
 
-// Mirrors test_device_library_LP_profiles.py::test_profiles_using_lists_open_saved_and_recent
 #[test]
 fn profiles_using_lists_open_saved_and_recent() {
     let files = FakeFiles {
@@ -259,7 +258,7 @@ fn the_open_profile_is_seen_as_it_is_in_memory() {
         .is_empty());
 }
 
-// Mirrors test_device_library_FM_profiles.py (the open profile is always offered)
+// The open profile is always offered.
 #[test]
 fn the_open_profile_is_offered_with_no_bindings_for_the_sticks() {
     let files = FakeFiles::default();
@@ -463,7 +462,7 @@ fn inside_responsive_saved_profiles_file_work_runs_while_the_event_loop_turns() 
         "the event loop didn't turn while the file steps ran"
     );
 
-    // Outside responsive() the step runs where it is called (as Python's background()).
+    // Outside responsive() the step runs where it is called (as the old program's background()).
     lock(&files.ran_on).clear();
     release.set();
     assert!(profiles.read_profile("profiles/good.xml").is_ok());
@@ -714,7 +713,7 @@ fn read_gives_the_open_profile_as_it_is() {
     );
 }
 
-/// Python's own bytes for one batch edit (saved answers, kept by hand): the
+/// The old program's own bytes for one batch edit (saved answers, kept by hand): the
 /// saved profile is the same meaning, byte for byte, and the rows and result match.
 #[test]
 fn one_batch_edit_saves_the_bytes_python_saves() {
@@ -736,7 +735,7 @@ fn one_batch_edit_saves_the_bytes_python_saves() {
         Arc::new(OpenSlot::new(None)),
         history.clone(),
     );
-    // Rows as Python lists them (the damaged file is left out).
+    // Rows as the old program lists them (the damaged file is left out).
     let found = profiles.profiles_using(&guids(&[LEFT_ID]), false);
     let want: Vec<(String, bool, i64)> = expected["rows"]
         .as_array()
@@ -772,7 +771,7 @@ fn one_batch_edit_saves_the_bytes_python_saves() {
     );
     assert_eq!(result.changed, vec![p.clone()]);
     assert_eq!(result.failed, vec![damaged.clone()]);
-    // Python names the file and says it was left as it was; the parser's words differ.
+    // The old program names the file and says it was left as it was; the parser's words differ.
     assert!(result.warnings[0].starts_with("damaged.xml couldn't be read: "));
     assert!(result.warnings[0].ends_with(" It was left as it was."));
     assert_eq!(expected["failed"][0], "damaged.xml");

@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! `history_modules` against Python's own entries (`testdata/expected.json`, made by
+//! `history_modules` against the old program's own entries (`testdata/expected.json`, made by
 //! `testdata/make_history_modules.py` from `gremlin/history_modules.py`): a list of module
 //! file edits is replayed, and the History entries each one made (area, title, subject, the
-//! texts and kept pictures before and after, kind) must be the ones Python made. The one
-//! thing Python reads from the module store, `store.named_refs`, is answered with what
-//! Python answered for each document.
+//! texts and kept pictures before and after, kind) must be the ones the old program made. The one
+//! thing the old program reads from the module store, `store.named_refs`, is answered with what
+//! the old program answered for each document.
 
 #![allow(clippy::unwrap_used, clippy::expect_used, reason = "test code")]
 
@@ -74,7 +74,7 @@ impl HistoryHost for Host {
     }
 }
 
-/// The module store's answers: `store.named_refs` as Python gave them.
+/// The module store's answers: `store.named_refs` as the old program gave them.
 struct Env {
     modules: PathBuf,
     refs: Vec<(Value, Vec<String>)>,

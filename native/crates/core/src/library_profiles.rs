@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Profiles that aren't open, for the Device Library (10 S33-S34;
-//! `gremlin/library_profiles.py`). No UI.
+//! Profiles that aren't open, for the Device Library (10 S33-S34). No UI.
 //!
 //! [`Profiles::profiles_using`] finds the profiles with bindings for some devices: the
 //! saved ones in the profiles folder, the Recent list and the open one.
@@ -25,7 +24,7 @@
 //! shows it is busy, user input waits. Anywhere else (a program thread, no pump, already
 //! waiting) [`background`] simply runs the step where it is called.
 //!
-//! Left to the app: Python's `profile.library.prune_for_save()` (unfinished actions
+//! Left to the app: `profile.library.prune_for_save()` (unfinished actions
 //! leave a profile before it is saved) and `update_for_uuids` (device names, given here
 //! as `name_of`).
 
@@ -58,7 +57,7 @@ const LOOK: Duration = Duration::from_millis(10);
 
 /// One turn of the event loop without user input (Qt's
 /// `processEvents(ExcludeUserInputEvents)`: repaints, timers, queued calls). False: the
-/// program is closing, stop waiting (Python's nested loop answering -1).
+/// program is closing, stop waiting (the old nested loop answering -1).
 pub type Pump = Arc<dyn Fn() -> bool + Send + Sync>;
 
 /// The pump and the thread it belongs to (the Qt thread that installed it).
@@ -213,7 +212,7 @@ pub trait ProfileHistory: Send + Sync {
     fn record_save(&self, path: &str, before: Option<&str>, text: &str, by_api: &[InputKey]);
 }
 
-/// The open profile, owned by the main thread's side of the app. Python touches it on
+/// The open profile, owned by the main thread's side of the app. The old program touched it on
 /// the main thread only; the app's implementation does the same.
 pub trait OpenProfile: Send + Sync {
     /// `f` gets the open profile (None: there is none).
@@ -792,7 +791,7 @@ fn key_of(input: &crate::profile_xml::Input) -> InputKey {
 
 /// `_put_back`: after a change that failed, the open profile's inputs go back to what
 /// they were: inputs the change added leave, inputs it removed or edited get their
-/// snapshots back. (Python also has `Library.change` put the structure back; here the
+/// snapshots back. (The old `Library.change` also put the structure back; here the
 /// inputs carry their actions, so putting them back is the whole way back.)
 fn put_back(
     profile: &mut ProfileModel,

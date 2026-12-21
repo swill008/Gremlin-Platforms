@@ -113,7 +113,7 @@ pub mod qobject {
         #[qinvokable]
         fn remove_action(self: Pin<&mut MapToKeyboardModel>, index: i32);
 
-        /// The binding's `behaviorChanged` (Python connects it).
+        /// The binding's `behaviorChanged`.
         #[qinvokable]
         fn behavior_changed(self: Pin<&mut MapToKeyboardModel>);
 
@@ -219,7 +219,7 @@ pub mod qobject {
         #[qinvokable]
         fn remove_action(self: Pin<&mut SendOscModel>, index: i32);
 
-        /// The binding's `behaviorChanged` (Python connects it).
+        /// The binding's `behaviorChanged`.
         #[qinvokable]
         fn behavior_changed(self: Pin<&mut SendOscModel>);
 
@@ -374,7 +374,7 @@ pub mod qobject {
         #[qinvokable]
         fn remove_action(self: Pin<&mut MergeAxisModel>, index: i32);
 
-        /// The binding's `behaviorChanged` (Python connects it).
+        /// The binding's `behaviorChanged`.
         #[qinvokable]
         fn behavior_changed(self: Pin<&mut MergeAxisModel>);
 
@@ -505,7 +505,7 @@ pub mod qobject {
         #[qinvokable]
         fn remove_action(self: Pin<&mut DualAxisDeadzoneModel>, index: i32);
 
-        /// The binding's `behaviorChanged` (Python connects it).
+        /// The binding's `behaviorChanged`.
         #[qinvokable]
         fn behavior_changed(self: Pin<&mut DualAxisDeadzoneModel>);
 

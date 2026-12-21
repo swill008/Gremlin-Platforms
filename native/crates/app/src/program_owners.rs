@@ -1,26 +1,23 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The program's single instances of the owners the binding pages, Scripts, the Viewer,
-//! Feedback, the Device Library and the Device Mapping Editor wait on, made once by [`build`]
-//! over what the runtime already holds (the module store, OSC's file owner, the notice hub, the
-//! engine):
+//! The program's single instances of the owners the binding pages, Scripts, the Viewer, Feedback,
+//! the Device Library and the Device Mapping Editor wait on, made once by [`build`] over what the
+//! runtime already holds (the module store, OSC's file owner, the notice hub, the engine):
 //!
-//! - the Logical Device's rows (`core::logical_device::LogicalDeviceRows`, Python
-//!   `gremlin.logical_device.LogicalDevice()` with `logical_device_file`),
-//! - OSC's rows (`core::osc_device::OscDevice`, Python `OscDevice().rows` with
-//!   `osc_device_file`), over the one OSC file owner the runtime made (`OscFiles`), which now
-//!   also holds the rows for `save_if_dirty`,
-//! - the one program key table and key layout (Python's `keyboard.key_from_code` tables and
-//!   the Windows layout): `os_win`'s `WinKeyLayout` in every mode (D-J3-TEST-KEY-LAYOUT; reading
-//!   the layout asks no key press), through `program_key_layout::key_layout`, which the engine and History read too.
+//! - the Logical Device's rows (`core::logical_device::LogicalDeviceRows`, with its file),
+//! - OSC's rows (`core::osc_device::OscDevice`, with its file), over the one OSC file owner the
+//!   runtime made (`OscFiles`), which now also holds the rows for `save_if_dirty`,
+//! - the one program key table and key layout (the key-code tables and the Windows layout):
+//!   `os_win`'s `WinKeyLayout` in every mode (D-J3-TEST-KEY-LAYOUT; reading the layout asks no key
+//!   press), through `program_key_layout::key_layout`, which the engine and History read too.
 //!
-//! The Logical Device and OSC read their file again when the module store replaced it as a
-//! whole (`store._reload_internal`: Restore, Import, Undo, History Restore); the Logical
-//! Device first, then OSC. Both are filled from their files here, as Python's `Backend`
-//! fills them when the profile opens (the profile's open reads them again).
+//! The Logical Device and OSC read their file again when the module store replaced it as a whole
+//! (`store._reload_internal`: Restore, Import, Undo, History Restore); the Logical Device first,
+//! then OSC. Both are filled from their files here, as the Backend fills them when the profile
+//! opens (the profile's open reads them again).
 //!
-//! The device-change and run-time owners (the engine's own `wiring::LogicalDevice` the Run
-//! reads, OSC's run-time rows `osc_host`) are not these: they stay the engine's.
+//! The device-change and run-time owners (the engine's own `wiring::LogicalDevice` the Run reads,
+//! OSC's run-time rows `osc_host`) are not these: they stay the engine's.
 
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, Weak};
@@ -238,9 +235,8 @@ pub(crate) fn build(runtime: &Runtime, inputs: OwnerInputs) -> Option<ProgramOwn
     store_host.on_file_replaced(reload(|path, _, device| {
         device.file_replaced(path);
     }));
-    // Python's `Backend` fills them at the profile's open; they are filled from the start.
-    // A file that can't be read at all is logged and says nothing more (Python's
-    // `_load_logical_device` / `_load_osc_device` returned no warnings then).
+    // The Backend fills them at the profile's open; they are filled from the start.
+    // A file that can't be read at all is logged and says nothing more (no warnings are shown then).
     let logical_warnings = logical.load_file().unwrap_or_else(|error| {
         ::log::error!(target: "system", "Could not read the Logical Device file\n{error}");
         Vec::new()

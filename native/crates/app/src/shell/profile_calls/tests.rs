@@ -79,7 +79,7 @@ fn the_profile_fields_of_state_come_from_the_window() {
     w.finish();
 }
 
-/// R31: `run`, `paused` and `mode` of `state` are the main window's (Python reads
+/// R31: `run`, `paused` and `mode` of `state` are the main window's (read from
 /// `backend.gremlinStarting`, `gremlinPaused` and `currentMode`). On the old code they came
 /// from the engine: `run` never said "starting", and `paused` and `mode` were the engine's.
 #[test]

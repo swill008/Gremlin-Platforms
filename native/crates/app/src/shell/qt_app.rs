@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! The shell's Qt side over `ui_shim` (feature `qt`): the application, its names and font,
-//! the tear-down steps and `logs/qt.log` (Python `JoystickGremlinApp.initialize_qt`,
-//! `release_qt`, `gremlin.qt_log.install`; D-RUST-J-TRAY: Qt6Widgets stays in the package).
+//! the tear-down steps and `logs/qt.log` (D-RUST-J-TRAY: Qt6Widgets stays in the package).
 //!
 //! The QML engine and the windows belong to the screens; the shell holds the engine's
 //! address only to queue its deletion at the right step of the tear-down.
@@ -42,7 +41,7 @@ impl QtApplication {
         app_shim::app_platform_name()
     }
 
-    /// Names, icon, font and native text (Python `initialize_qt`). `Err` names what failed
+    /// Names, icon, font and native text. `Err` names what failed
     /// (the icon font); the rest is set.
     pub(crate) fn setup(
         &self,

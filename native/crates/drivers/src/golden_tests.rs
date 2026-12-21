@@ -44,7 +44,7 @@ impl_signature!(A);
 impl_signature!(B, A);
 impl_signature!(C, B, A);
 
-/// Where Rust declares a 4-byte `BOOL` and Python declared `c_bool`: (DLL, function,
+/// Where Rust declares a 4-byte `BOOL` and the old program declared `c_bool`: (DLL, function,
 /// argument index or `None` for the return value).
 const BOOL_WIDENED: &[(&str, &str, Option<usize>)] = &[
     ("vjoy", "vJoyEnabled", None),
@@ -336,7 +336,7 @@ fn loaders_refuse_while_real_mode_is_off() {
     }
 }
 
-/// RUST-DRV-VJOY-NAME: Python's guard (test/vjoy_guard.py `_is_vjoy_dll`) decides by the
+/// RUST-DRV-VJOY-NAME: the old program's guard decides by the
 /// lower-cased base name alone, in any folder, so Rust does the same: a copy under another
 /// name is not "the real DLL" to either (a renamed copy cannot be told apart by name).
 #[test]
@@ -380,7 +380,7 @@ fn vjoy_loader_refuses_the_real_dll_without_the_variable() {
     assert!(GremlinError::from(err).is_vjoy());
 }
 
-/// D-14-ERRORS-LOG-WHEN-MADE: a refused or failed DLL load is Rust-only (Python prints an
+/// D-14-ERRORS-LOG-WHEN-MADE: a refused or failed DLL load is Rust-only (the old program prints an
 /// `OSError`), so turning it into a `GremlinError` writes no line. Fails on the old code,
 /// where the conversion went through the logging constructors.
 #[test]

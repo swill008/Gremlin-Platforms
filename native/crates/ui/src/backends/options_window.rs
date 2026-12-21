@@ -6,14 +6,14 @@
 //! `MetaConfigOption` and `process_monitor`. The speech voices are not here: Voice Settings
 //! has its own backend ([`super::voice_settings`]).
 //!
-//! - The sections, groups, titles and shown words are `gremlin/settings_layout.py`, ported in
-//!   [`layout`]; its golden is `test/golden_files/options_backend.json`, made from Python's
-//!   own answers (saved answers, kept by hand).
+//! - The sections, groups, titles and shown words are `settings_layout`, ported in
+//! [`layout`]; its golden is `test/golden_files/options_backend.json`, made from the earlier
+//! own answers (saved answers, kept by hand).
 //! - The settings: [`ConfigOwner`] (`core::config::Config` in the program).
 //! - The rows that are not stored settings (`MetaConfigOption`): [`RowOption`], given by
-//!   J1-F's option registry.
+//! J1-F's option registry.
 //! - Ports to owners that are not Rust yet: [`StartupEntry`] (Start with Windows, J1-G's
-//!   `startup_entry`), [`ProcessList`] (J1-G's `process_paths`).
+//! `startup_entry`), [`ProcessList`] (J1-G's `process_paths`).
 //!
 //! A call that fails is logged as `Options: <call> raised: <what>: <detail>` and reads as
 //! nothing there, as `PyOptionsWindowBackend` did.
@@ -112,7 +112,7 @@ fn json_value(json: &Json) -> Value {
     }
 }
 
-/// A stored setting as the models carry it (what PySide made of the Python value).
+/// A stored setting as the models carry it.
 fn setting_value(value: &Setting) -> Value {
     match value {
         Setting::Text(t) | Setting::Path(t) => Value::Text(t.clone()),
@@ -327,7 +327,7 @@ impl RustOptionsWindowBackend {
             match value {
                 Value::Text(text) => Setting::path(text),
                 other => {
-                    // UNLOGGED: Python's `Path(value)` refused a non-text value here, not as a Gremlin
+                    // UNLOGGED: a non-text value is refused here, not as a Gremlin
                     // error.
                     return Err(GremlinError::Gremlin(ErrorText::unlogged(format!(
                         "a path setting needs text, not {}",
@@ -554,7 +554,7 @@ impl OptionsBackend for RustOptionsWindowBackend {
 
 impl RustOptionsWindowBackend {
     /// The rows of a list setting; one row `parse` refuses fails the whole call, as the
-    /// Python adapter's extract did.
+    /// old extract did.
     fn rows_of<T>(
         &self,
         key: (&str, &str, &str),

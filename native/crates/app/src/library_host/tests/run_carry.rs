@@ -332,7 +332,7 @@ fn restore_reads_during_the_run_and_replaces_the_profile_after_its_stop() {
         "reading the copy does not stop the Run"
     );
     assert_eq!(rig.run.engine.state()["run"], "running");
-    // Python stops the Run between the read and `self.profile = restored`.
+    // The old program stops the Run between the read and `self.profile = restored`.
     rig.stop();
     rig.host().adopt_restored();
     let restored = rig.reads();

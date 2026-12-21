@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Health (Python `gremlin/health.py`, 01 S197, D-01-HEALTH), UI-free: the four checks
+//! Health, UI-free: the four checks
 //! over the rows of a profile, and the Health count the control API's `state` reports.
 //!
-//! Python reads the search index's rows (`gremlin/search_index.py` `SearchRow`, built by
-//! `gremlin/usages.py` from what each action declares in `references()`). Here
+//! The old program read the search index's rows (built
+//! from what each action declares in `references()`). Here
 //! [`rows_of`] builds the same rows from the profile document ([`profile_xml::Profile`]);
 //! what each action type declares comes from the shared owners ([`crate::usages`],
 //! [`crate::references`]: every action type, Map to Keyboard and Map to Mouse included).
@@ -71,7 +71,7 @@ pub struct Finding {
     pub fix: &'static str,
 }
 
-/// What a reference points at (the target shapes of `gremlin/references.py`).
+/// What a reference points at (the target shapes).
 #[derive(Clone, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub enum Target {
     /// vJoy device, input type name, control number.
@@ -201,7 +201,7 @@ pub trait Facts {
     fn key_name(&self, scan_code: u32, extended: bool) -> String;
 }
 
-// ---- Texts (output.py cant_send_*) --------------------------------------------------------
+// ---- Texts (the `cant_send` texts) --------------------------------------------------------
 
 /// `output._ranges`: [1..20, 25, 30..56] as "1–20, 25, 30–56".
 fn ranges(ids: &[u32]) -> String {
@@ -249,7 +249,7 @@ fn axis_long_name(number: i64) -> String {
         .map_or_else(|| format!("Axis {number}"), |name| (*name).to_owned())
 }
 
-/// Python `str.capitalize`.
+/// The text with its first letter upper case and the rest lower case.
 fn capitalize(text: &str) -> String {
     let mut chars = text.chars();
     chars.next().map_or_else(String::new, |first| {
@@ -275,7 +275,7 @@ fn input_label(input_type: &str, id: i64) -> String {
 pub type UidOf<'a> = &'a dyn Fn(Kind, u32) -> Option<String>;
 
 /// `output.control_label`: a vJoy control as the Map to vJoy drop-down names it. `None` is
-/// a kind no claim covers (Python's `""`): the plain "Button N".
+/// a kind no claim covers: the plain "Button N".
 pub fn control_label(claim: &Claim, kind: Option<Kind>, control: i64, uid_of: UidOf<'_>) -> String {
     let custom = kind
         .zip(u32::try_from(control).ok())
@@ -468,7 +468,7 @@ pub struct DeviceRef {
     pub number: u128,
 }
 
-/// An action type's name as Python's `name` class attribute (the label of its warnings);
+/// An action type's name as the old class's `name` attribute (the label of its warnings);
 /// the tag itself for a type that has none.
 pub fn action_name(tag: &str) -> String {
     match tag {
@@ -505,7 +505,7 @@ pub fn action_name(tag: &str) -> String {
     .to_owned()
 }
 
-/// A control number as Python's `int(input_id)` gives it: an integer, or a UUID saved
+/// A control number as `int(input_id)` gave it: an integer, or a UUID saved
 /// where an axis id may be one (Merge Axis, Macro steps), as the UUID's 128-bit number.
 fn wide_number(text: &str) -> Option<u128> {
     if let Some(number) = crate::pyfloat::PyInt::parse(text) {
@@ -533,11 +533,11 @@ fn input_target(
     Some((device, input_type, wide_number(&property(element, id)?)?))
 }
 
-/// How deep Python's reflective walk goes (`_refs_in`: `depth > 6` stops).
+/// How deep the reflective walk of the old program went (`_refs_in`: `depth > 6` stops).
 const WALK_DEPTH: usize = 6;
 
 /// The stick controls an action keeps in its own data, each with how deep below the action
-/// Python's walk finds the object that holds it: a Macro's joystick steps (action, list,
+/// the walk finds the object that holds it: a Macro's joystick steps (action, list,
 /// step), a Merge Axis' and Dual Axis Deadzone's two axes (action, `AxisRef`), a
 /// Condition's input states (action, conditions, condition, states, state). Script
 /// variables hold theirs in `_device_guid`, which the walk does not read; they are listed
@@ -586,8 +586,8 @@ fn own_inputs(action: &Element) -> Vec<(usize, String, InputType, u128)> {
     found
 }
 
-/// `swap_devices._refs_in` over one library action: its own controls and, through its
-/// children (two levels of Python objects each), theirs, as deep as the walk goes.
+/// `_refs_in` over one library action: its own controls and, through its
+/// children (two levels of objects each), theirs, as deep as the walk goes.
 fn walk_inputs(
     profile: &ProfileModel,
     action: &Element,
@@ -616,7 +616,7 @@ fn walk_inputs(
             }
         }
     };
-    // The order the Python class sets its attributes in: a Condition's true and false
+    // The order the old class set its attributes in: a Condition's true and false
     // actions come before its conditions; the others' own data comes first.
     if action.attribute("type") == Some("condition") {
         children(seen, found);
@@ -628,7 +628,7 @@ fn walk_inputs(
 }
 
 /// The rows for script variables bound to a stick control (D-10-SWAP-SCRIPT-REFS), as
-/// Python's `device_references` makes them: "Script <name>: <variable>", in the script
+/// the old `device_references` made them: "Script <name>: <variable>", in the script
 /// and variable order of the profile.
 fn script_rows(profile: &ProfileModel) -> Vec<DeviceRef> {
     let mut out = Vec::new();
@@ -822,7 +822,7 @@ pub fn rows_of(
     rows
 }
 
-/// The input's id as Python holds it: a keyboard key is (scan code, extended).
+/// The input's id as the old program held it: a keyboard key is (scan code, extended).
 fn row_input_id(item: &Input) -> String {
     match (item.input_type.as_str(), item.input_id.parse::<u32>()) {
         ("key", Ok(id)) => format!(

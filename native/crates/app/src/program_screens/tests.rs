@@ -228,7 +228,7 @@ fn the_device_names_and_the_viewer_are_installed_over_the_programs_owners() {
     w.finish();
 }
 
-/// An input module event reaches `DeviceLiveState` as Python's `live_event_args` read it.
+/// An input module event reaches `DeviceLiveState` as the old program's `live_event_args` read it.
 /// (Old code had no feed and no such mapping.)
 #[test]
 fn a_module_event_is_read_for_the_live_device_state_as_python_reads_it() {
@@ -263,7 +263,7 @@ fn a_module_event_is_read_for_the_live_device_state_as_python_reads_it() {
     assert_eq!((other.kind, other.pressed), ("other", false));
 }
 
-/// The vJoy Viewer's cards take an input module event as Python's `viewer_event_args` reads it.
+/// The vJoy Viewer's cards take an input module event as the old program's `viewer_event_args` reads it.
 /// (Old code had no feed and no mapping.)
 #[test]
 fn a_module_event_is_read_for_the_viewer_cards_as_python_reads_it() {
@@ -299,7 +299,7 @@ fn a_module_event_is_read_for_the_viewer_cards_as_python_reads_it() {
 }
 
 /// The profile and input-item notices (and the bindings, config and device-name ones) reach the
-/// Viewer's models as Python's numbers 5, 6, 0, 1 and 2. (Old code followed none of them.)
+/// Viewer's models as the old program's numbers 5, 6, 0, 1 and 2. (Old code followed none of them.)
 #[test]
 fn the_viewers_models_follow_the_hubs_notices_by_python_numbers() {
     use gremlin_core::notices::{Notice, Origin};

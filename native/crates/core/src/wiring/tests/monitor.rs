@@ -92,7 +92,7 @@ fn an_unticked_input_writes_no_wiring_line_and_is_not_current() {
     assert!(wiring_lines(&tracer).is_empty());
 }
 
-/// With no binding the line says so, and a paused Run says "paused" (Python's wording).
+/// With no binding the line says so, and a paused Run says "paused" (the old program's wording).
 /// Fails on the old code: no line.
 #[test]
 fn the_wiring_line_names_no_actions_and_paused() {

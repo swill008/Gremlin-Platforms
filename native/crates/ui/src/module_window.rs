@@ -1,24 +1,22 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Home's status cards (03 S34-S90, 01 S143): the rules of `ModuleListModel` in
-//! `gremlin/ui/module_model.py` that need no Qt, no hardware and no module file. The saved
-//! card layout (hidden cards, order, stacks, sizes, split, compact view), its Undo / Redo
-//! steps, which card shows, the target text of each card, the can't-send line and tip, and
-//! the card status. Moved from `module_model.py`, names kept (`merged_order` is
-//! `_merged_order`, `Home::stack_selected` is `ModuleListModel._stack_selected`).
+//! Home's status cards (03 S34-S90, 01 S143): the rules of `ModuleListModel` that need no Qt, no
+//! hardware and no module file. The saved card layout (hidden cards, order, stacks, sizes, split,
+//! compact view), its Undo / Redo steps, which card shows, the target text of each card, the
+//! can't-send line and tip, and the card status.
 //!
-//! No Qt. What stays behind the backend (Python until the model is ported): reading and
-//! writing the layout options ([`Status`]: `config.Configuration` under display/status and
-//! `window_placement`'s Home divider), the Logical Device picture and a device image kept
-//! for Undo, the module files (through the closure of [`renamed_cards`]), the profile's wires
-//! and can't-send bindings, hardware and vJoy checks, the card rows' own reload, the
-//! joystick polling, and the module file watch (`ModuleFileWatch.mapParts` stats the file, so
-//! it stays with the store reads; [`map_parts`] is its text rule).
+//! No Qt. What stays behind the backend: reading and writing the layout options ([`Status`]:
+//! `config.Configuration` under display/status and `window_placement`'s Home divider), the Logical
+//! Device picture and a device image kept for Undo, the module files (through the closure of
+//! [`renamed_cards`]), the profile's wires and can't-send bindings, hardware and vJoy checks, the
+//! card rows' own reload, the joystick polling, and the module file watch
+//! (`ModuleFileWatch.mapParts` stats the file, so it stays with the store reads; [`map_parts`] is
+//! its text rule).
 //!
-//! Python's slots call `self._reload()`, `panesChanged.emit()` and the like in the middle of a
-//! slot. Here a slot records [`Effect`]s in order in [`Home::take_effects`]; the model runs
-//! them in that order when the slot returns (the rows are replaced at a reload, so a slot
-//! never relies on rows replaced inside itself).
+//! A slot may reload the list or announce a change in the middle of its work. Here a slot records
+//! [`Effect`]s in order in [`Home::take_effects`]; the model runs them in that order when the slot
+//! returns (the rows are replaced at a reload, so a slot never relies on rows replaced inside
+//! itself).
 
 use std::collections::{BTreeMap, BTreeSet};
 

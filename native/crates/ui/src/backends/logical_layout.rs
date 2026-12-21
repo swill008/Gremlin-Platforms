@@ -1,14 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The Logical Device page's backend on Rust (J2-W7; Python `gremlin/ui/rust_install.py`
-//! `_LogicalPageBackend`): the [`LogicalBackend`] the page's rules ([`LogicalPage`]) ask, over
+//! The Logical Device page's backend on Rust (J2-W7): the [`LogicalBackend`] the page's rules ([`LogicalPage`]) ask, over
 //! the Logical Device rows' owner ([`LogicalDeviceRows`]), the open profile ([`ProfileAccess`],
 //! PG-P's `backends/layout_profile.rs` in the program), the `Map to Logical Device` links in the
 //! profile's bindings ([`LogicalLinks`]) and what only the program knows ([`LogicalPageEnv`]).
 //!
 //! The page names a control by its identifier text (`"axis-3"`, `_ident`); the Undo memento
 //! carries types as `InputType` values (2, 3, 4), as `store_memento` did. A store call that
-//! raised in Python comes back as its [`PageError`] (what happened, then the detail).
+//! raised comes back as its [`PageError`] (what happened, then the detail).
 //!
 //! [`LogicalPage`]: crate::binding_pages::logical_layout::LogicalPage
 
@@ -69,7 +68,7 @@ pub trait LogicalLinks {
 pub trait LogicalPageEnv {
     /// `device_name(guid)`: the device's name from the one naming rule (02 S151), or "Keyboard".
     fn device_name(&self, guid: &str) -> String;
-    /// `keyboard.key_from_code(scan, extended).name`; `None` where Python raised.
+    /// `keyboard.key_from_code(scan, extended).name`; `None` where the code is not a key.
     fn key_name(&self, scan: i64, extended: bool) -> Option<String>;
     /// `assign_modules()`: the saved source input modules with their claims.
     fn assign_modules(&self) -> Vec<AssignModule>;
@@ -122,7 +121,7 @@ fn ident(text: &str) -> Res<Ident> {
         .ok()
         .filter(|_| kind.trim() == kind)
         .ok_or_else(|| {
-            // Made, the GremlinError logs (as Python's did).
+            // Made, the GremlinError logs.
             let made = gremlin_core::osc_rows::RowError::new("Invalid type in lookup".to_owned());
             PageError::Refused(made.to_string())
         })?;
@@ -419,8 +418,8 @@ pub struct LogicalPageParts {
     pub hub: Arc<dyn NoticeHub>,
 }
 
-/// The backend of one new `LogicalLayoutModel` (what `logical_python::make` does over
-/// Python): `profile` is the page's `ProfileAccess` (PG-P's `backends/layout_profile.rs`),
+/// The backend of one new `LogicalLayoutModel` (`logical_python::make` over
+/// the page): `profile` is the page's `ProfileAccess` (PG-P's `backends/layout_profile.rs`),
 /// `queue` the model's event queue. `logical_layout_model.rs` builds its page as
 /// `LogicalPage::new(install(..))` and feeds it the hub's `logicalDeviceModified` /
 /// `logicalDeviceReloaded` and the input events, as `_LogicalRelay` did.

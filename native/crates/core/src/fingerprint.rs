@@ -3,10 +3,10 @@
 //! The exact fingerprint recipes saved files depend on (user decision 3a in
 //! `claude/plans/rust-port.md`: same meaning plus exact fingerprints).
 //!
-//! Each function mirrors one Python recipe, input normalisation, hash,
+//! Each function mirrors one recipe of the old program, input normalisation, hash,
 //! truncation and prefix included, so a name or key made here equals the one
-//! today's program saved. The values are pinned by
-//! `test/unit/test_golden_stores.py` (section "FINGERPRINTS").
+//! today's program saved. The values are pinned by the golden stores test (section
+//! "FINGERPRINTS").
 
 use std::collections::{BTreeMap, HashMap};
 use std::sync::OnceLock;
@@ -26,7 +26,7 @@ pub fn sha1_hex(data: &[u8], len: usize) -> String {
 
 /// A device GUID in the form the module store and per-device settings use as
 /// keys: upper case, no braces, no dashes. Mirrors `stored_guid_key` in
-/// `gremlin/modules/ids.py`.
+/// The stored form of a device GUID.
 pub fn stored_guid_key(value: &str) -> String {
     value
         .to_uppercase()
@@ -35,7 +35,7 @@ pub fn stored_guid_key(value: &str) -> String {
 }
 
 /// Whitespace collapsed to single spaces, trimmed, lower-cased. Mirrors
-/// `_collapsed` in `gremlin/device_library.py` (`str.split()` splits on
+/// Collapses white space (`str.split()` splits on
 /// Unicode white space, as `char::is_whitespace` does).
 fn collapsed(value: &str) -> String {
     value
@@ -49,7 +49,7 @@ fn collapsed(value: &str) -> String {
 /// `dev-` plus the first 8 hex characters of the SHA-1 of the basis, where
 /// the basis is the stored GUID key when the GUID is not empty, else
 /// `name:` plus the collapsed, lower-cased name. Mirrors `_derived_key` in
-/// `gremlin/device_library.py`.
+/// The key of a device in the Device Library.
 pub fn library_device_key(name: &str, guid: &str) -> String {
     let stored = stored_guid_key(guid);
     let basis = if stored.is_empty() {
@@ -72,7 +72,7 @@ fn windows_suffix(path: &str) -> &str {
 
 /// The name a History picture is kept under: the 40 hex characters of the
 /// SHA-1 over the file's bytes plus the file's extension lower-cased (none
-/// for a file without one). Mirrors `keep_file` in `gremlin/history.py`.
+/// for a file without one).
 pub fn history_picture_name(content: &[u8], file_name: &str) -> String {
     format!(
         "{}{}",
@@ -171,7 +171,7 @@ pub fn windows_lower(text: &str) -> String {
 
 // ------------------------------------------------------------------ device keys
 
-/// Python `ids.guid_key`: trimmed, braces and dashes removed, lower case.
+/// Trimmed, braces and dashes removed, lower case.
 /// For comparing two ids, never saved.
 pub fn guid_key(value: &str) -> String {
     value
@@ -181,7 +181,7 @@ pub fn guid_key(value: &str) -> String {
         .to_lowercase()
 }
 
-/// Python `registry.plain_slug`: file-name form of a device name (lower
+/// File-name form of a device name (lower
 /// case, runs of other characters become one underscore, a trailing `.json`
 /// is dropped).
 pub fn plain_slug(device_name: &str) -> String {
@@ -198,7 +198,7 @@ pub fn plain_slug(device_name: &str) -> String {
     out.trim_matches('_').to_owned()
 }
 
-/// Python `registry.is_gremlin_xbox_name`: the name of Gremlin's own Xbox
+/// The name of Gremlin's own Xbox
 /// output module (`xbox`, `xbox_360_controller`, `xbox_360_1`..`4`,
 /// `xbox_pad_1`..`4` once slugged).
 fn is_gremlin_xbox_name(name: &str) -> bool {
@@ -214,7 +214,7 @@ fn is_gremlin_xbox_name(name: &str) -> bool {
         })
 }
 
-/// Python `registry.is_output_name`: vJoy and Gremlin's Xbox modules.
+/// True for the vJoy and Gremlin's Xbox modules.
 fn is_output_name(name: &str) -> bool {
     plain_slug(name).starts_with("vjoy") || is_gremlin_xbox_name(name)
 }
@@ -235,7 +235,7 @@ fn device_kind(guid: &str, name: &str, is_live_vjoy: &dyn Fn(&str) -> bool) -> &
     device_class::device_kind(guid, name, is_live_vjoy, &output_kind).map_or("", DeviceKind::slug)
 }
 
-/// Python `store.id_key`: the key a device's folder is found by (device.json
+/// The key a device's folder is found by (device.json
 /// `id`): the device's id; the fixed id of Keyboard, OSC, the Logical Device
 /// and the program's Xbox pad; `name:<slug>` for a device known by its name
 /// only (vJoy N: `name:vjoy_1`). `is_live_vjoy` as in [`device_kind`].
@@ -302,7 +302,7 @@ fn split_root(path: &str) -> (String, String) {
 /// (UTF-8) and the stem is the file name without its last extension, any
 /// character that is not alphanumeric, `-` or `_` as `_`, 40 characters at
 /// most. The copy's file is `<key>.json`. Mirrors `profile_key` in
-/// `gremlin/profile_recovery.py` (Windows; `cwd` is the working directory
+/// The key of a recovery copy (Windows; `cwd` is the working directory
 /// for a relative path).
 pub fn profile_recovery_key(path: &str, cwd: &str) -> String {
     if path.is_empty() || path == "." {
@@ -329,7 +329,7 @@ pub fn profile_recovery_key(path: &str, cwd: &str) -> String {
     format!("profile-{cleaned}-{digest}")
 }
 
-/// Python's `json.dumps(value, sort_keys=True)` with the default separators
+/// Compact JSON text as `json.dumps(value, sort_keys=True)` writes it, with the default separators
 /// `", "` and `": "` and `ensure_ascii=True`.
 pub fn python_json_dumps_sorted(value: &Value) -> String {
     let mut out = String::new();
@@ -364,7 +364,7 @@ fn write_json(value: &Value, out: &mut String) {
         }
         Value::Object(map) => {
             let mut keys: Vec<&String> = map.keys().collect();
-            // Python sorts str keys by code point; UTF-8 byte order is the same.
+            // The old program sorted text keys by code point; UTF-8 byte order is the same.
             keys.sort();
             out.push('{');
             for (i, key) in keys.iter().enumerate() {
@@ -405,7 +405,7 @@ fn write_json_string(s: &str, out: &mut String) {
     out.push('"');
 }
 
-/// Python's `repr(float)` (what `json.dumps` writes for a float).
+/// A float as `repr` writes it (what `json.dumps` writes for a float).
 fn python_float_repr(f: f64) -> String {
     if f.is_nan() {
         return "NaN".to_string();
@@ -432,7 +432,7 @@ fn python_float_repr(f: f64) -> String {
 /// background nodes with the screen-only keys (`srcUrl`, `lookUrl`,
 /// `selected`, and any key starting with `_`) already left out; `sizes` maps
 /// each picture reference to its byte size, -1 when missing. Mirrors the text
-/// built in `background_key` in `gremlin/modules/store.py`.
+/// The background key text of a device.
 pub fn background_key_text(
     render_version: u32,
     nodes: &Value,
@@ -451,7 +451,7 @@ pub fn background_key_text(
 
 /// The device background key: the first 20 hex characters of the SHA-1 of
 /// [`background_key_text`]. Mirrors `background_key` in
-/// `gremlin/modules/store.py` (the caller returns `""` itself for a device
+/// The background key (the caller returns `""` itself for a device
 /// with no visible background).
 pub fn background_key(render_version: u32, nodes: &Value, sizes: &BTreeMap<String, i64>) -> String {
     sha1_hex(
@@ -626,7 +626,7 @@ mod tests {
     fn json_dumps_matches_python() {
         let value = json!({"b": [1, 2.5, 1e16, 1e-5, 0.1, -0.0, null, true],
             "a": "é\"\\\n\u{1}日😀", "é": {"z": 1, "y": 2}});
-        // From json.dumps(..., sort_keys=True) in Python.
+        // As `json.dumps(..., sort_keys=True)` writes it.
         assert_eq!(
             python_json_dumps_sorted(&value),
             "{\"a\": \"\\u00e9\\\"\\\\\\n\\u0001\\u65e5\\ud83d\\ude00\", \
@@ -652,7 +652,7 @@ mod tests {
         assert_eq!(background_key(2, &nodes, &sizes), "1a7adbe9809186f3a3f0");
     }
 
-    // ---- Gap fixes: values below come from the Python code (store.id_key with
+    // ---- Gap fixes: values below come from the old program (store.id_key with
     // `store.live_devices` faked to one virtual device 1A2B3C4D-5E6F-1A2B-3C4D-5E6F1A2B3C4D,
     // registry.plain_slug, ntpath.normcase), run on this Windows and kept by hand.
 

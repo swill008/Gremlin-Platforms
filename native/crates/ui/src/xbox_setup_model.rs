@@ -1,10 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! `XboxSetupModel`: the Xbox Setup window's pad count (06, D-XBOX-PADS), made by QML
-//! (`XboxSetupModel {}` in `DialogXboxSetup.qml`, `import Gremlin.Backend`). Moved from
-//! `gremlin/ui/xbox_setup.py`; the rules are in [`crate::xbox_setup`]. When the pad count
-//! changes (Python's signal hub `xboxPadsChanged`, forwarded by `gremlin_ui.
-//! xbox_pads_changed()`), every live model re-reads it and emits `padCountChanged`.
+//! (`XboxSetupModel {}` in `DialogXboxSetup.qml`, `import Gremlin.Backend`). The rules are in
+//! [`crate::xbox_setup`]. When the pad count changes (the signal hub's `xboxPadsChanged`, forwarded
+//! by `gremlin_ui.xbox_pads_changed()`), every live model re-reads it and emits `padCountChanged`.
 
 // cxx-qt's generated bridge code holds `unsafe` blocks, `extern` blocks and `export_name`;
 // this file has no hand-written unsafe.
@@ -96,7 +95,7 @@ impl qobject::XboxSetupModel {
         if count != self.pad_count {
             self.as_mut().rust_mut().pad_count = count;
         }
-        // Emitted even when equal: the Python model emitted on every hub signal, and a
+        // Emitted even when equal: the model emitted on every hub signal, and a
         // SpinBox bound to the count must re-read after a refused or clamped apply.
         self.pad_count_changed();
     }

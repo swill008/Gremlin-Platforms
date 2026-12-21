@@ -7,7 +7,7 @@ use serde_json::Value;
 
 pub use gremlin_core::json_value::truthy_opt as truthy;
 
-/// Python `float(text)`: surrounding whitespace, a sign, `nan` / `inf` / `infinity` in any
+/// Surrounding whitespace, a sign, `nan` / `inf` / `infinity` in any
 /// case, digits with single underscores between them, a point and an exponent.
 pub fn float_of_str(text: &str) -> Option<f64> {
     let t = gremlin_core::pytext::strip(text);

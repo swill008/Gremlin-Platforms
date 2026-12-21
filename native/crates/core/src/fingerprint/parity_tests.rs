@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Parity with Python `device_class.device_kind` (id and name, no module file) over the
+//! Parity with the old program's `device_class.device_kind` (id and name, no module file) over the
 //! built-in ids, the fixed names, vJoy and Xbox output names, and the live vJoy list.
 
 use super::device_kind;

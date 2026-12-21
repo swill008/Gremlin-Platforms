@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! The status card rules against `testdata/golden.json`, kept by hand
-//! by running the real `gremlin/ui/module_model.py` (over fakes for the option store, the
+//! by running the real old program Module model (over fakes for the option store, the
 //! Home divider, the module store, the wires and the can't-send bindings). Every case there is
 //! replayed here and must come out the same, including the order of the model's calls.
 
@@ -1385,7 +1385,7 @@ fn a_vjoy_that_is_fine_and_every_other_card_read_nothing_extra() {
     assert!(rows.iter().all(|r| r.vjoy_state.is_empty()));
 }
 
-/// The keys the Rust card map has that Python's golden doesn't (the vJoy state of a card,
+/// The keys the Rust card map has that the old program's golden doesn't (the vJoy state of a card,
 /// `the_card_map_carries_the_vjoy_state_to_qml`): left out of the golden comparison only.
 const NEW_CARD_KEYS: [&str; 3] = ["vjoyState", "vjoyCount", "vjoyTip"];
 

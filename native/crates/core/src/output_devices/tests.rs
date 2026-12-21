@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The vJoy selector's rules against the Python program's `OutputModuleDevices`
+//! The vJoy selector's rules against the old program's `OutputModuleDevices`
 //! (`test/golden_files/output_module_devices_expected.json`, made by
 //! saved answers, kept by hand): every step's signals, in order, and every
 //! property.
@@ -155,10 +155,10 @@ fn every_step_sends_and_answers_as_python_does() {
 /// CHECK-BC finding B (J3-SMOKE2): a pane opened on a Map to vJoy inside Axis Delta starts
 /// the picker with the action's behaviour (button) and the saved output (vJoy 1, id 3); the
 /// picker answers with that output as a button, so the pane's QML writes the type "button"
-/// into its copy. Python's run (the real `VJoySelector.qml` over `OutputModuleDevices`,
+/// into its copy. The old program's run (the real `VJoySelector.qml` over `OutputModuleDevices`,
 /// `initialize(1, behaviour, 3)`) answered `selectionChanged(1, "button", 3)` for a button
 /// behaviour and `(1, "axis", 3)` for an axis one, with vJoy 1 claiming axes 1-4 and buttons
-/// 1-32. Matches Python.
+/// 1-32. Matches the old program.
 #[test]
 fn the_picker_answers_the_saved_output_in_the_panes_behaviour_as_python_does() {
     let module = json!({

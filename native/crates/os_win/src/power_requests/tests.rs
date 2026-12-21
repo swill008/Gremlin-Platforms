@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Golden tests against `test/golden_files/ssm_scan.json` (made by today's Python,
+//! Golden tests against `test/golden_files/ssm_scan.json` (made by the old program,
 //! saved answers, kept by hand) plus the seam's own checks. Nothing here runs powercfg or
 //! elevates: the runner is a fake and the real one is checked to refuse.
 
@@ -227,7 +227,7 @@ fn list_requests_split_trace_and_log_match_python() {
         }
         let mut want_trace = strings(&case["trace"]);
         let got = lines.borrow().clone();
-        // Python's split() runs after the trace of list_requests; the case records both.
+        // The old program's split() runs after the trace of list_requests; the case records both.
         if !result.ok {
             want_trace.truncate(got.len());
         }

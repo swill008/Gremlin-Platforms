@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The device's photo as every screen shows it (`hardware_profile.py`: `profilePhotoUrl`,
+//! The device's photo as every screen shows it (`profilePhotoUrl`,
 //! `generatedPhotoUrl`, `_photo_url`, `_want_device_photo`) and the look cache of
 //! `adjustedPhotoUrl`, with the module store's background-plane rules they stand on
-//! (`gremlin/modules/store.py`: `is_background`, `visible_background`, `device_photo_ref`,
+//! (`is_background`, `visible_background`, `device_photo_ref`,
 //! `shown_photo_ref`, `device_image_ref`). The three plane questions that need the store's
 //! device lookup (`makes_device_photo`, `device_photo_current`) and the request to make the
 //! picture ([`PlaneStore::want_device_photo`]) are reached through [`PlaneStore`]; they move

@@ -33,7 +33,7 @@ use crate::device_pack_window::{Assembled, Finish, PackBackend, PackError, R};
 
 type Doc = Map<String, Value>;
 
-/// What an import or a Restore Import changed, for the signals Python emitted after it.
+/// What an import or a Restore Import changed, for the signals sent after it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Changed {
     /// `configChanged` and `profileChanged` (a finished import).
@@ -69,7 +69,7 @@ pub trait PackOwners: Send + Sync {
     fn drop_preview(&self);
     /// `QDesktopServices.openUrl(QUrl(folder_url))`.
     fn show_folder(&self, folder_url: &str);
-    /// The signals Python emitted after an import or a Restore Import.
+    /// The signals sent after an import or a Restore Import.
     fn announce(&self, changed: Changed);
     /// The program's one Undo Import book (08 gap #22), shared with Module Setup.
     fn import_undo(&self) -> Arc<Mutex<ImportUndo>>;
@@ -184,7 +184,7 @@ impl RustPackBackend {
             .ok_or_else(|| PackError::NotFound(format!("nothing is held under {number}")))
     }
 
-    /// A result dict of the import functions: Python's `{"ok", "device", "report",
+    /// A result dict of the import functions: `{"ok", "device", "report",
     /// "canUndo"}` or `{"ok": False, "error"}`.
     fn applied(out: &gremlin_core::device_pack::ApplyOutcome, can: bool) -> Doc {
         let mut d = Doc::new();
@@ -287,7 +287,7 @@ impl PackBackend for RustPackBackend {
         self.with_open(|p| pack_mode_inputs(p.as_ref().map(|(_, m)| &**m), guid))
     }
     fn describe_zip(&self, path: &str) -> R<Value> {
-        // A refusal is the string Python returns, not an exception.
+        // A refusal is answered as a string, not an exception.
         Ok(match self.importer().describe(path) {
             Ok(doc) => Value::Object(doc),
             Err(text) => Value::String(text),

@@ -509,7 +509,7 @@ fn ctrl_c_during_a_call_stops_it_with_the_python_text_and_exit_1() {
         "gremlin-ctl: Stopped. The call may have run.\n"
     );
     assert!(out.is_empty());
-    // --json: same text and code, as Python's _Fail(..., "stopped_answering").
+    // --json: same text and code, as the old program's _Fail(..., "stopped_answering").
     let (mut out, mut err) = (Vec::new(), Vec::new());
     let code = main_with_interrupt(
         &argv(&["--json", "call", "slow"]),
@@ -532,7 +532,7 @@ fn connect_interrupt_pressed() -> bool {
     CONNECT_INTERRUPT.load(Ordering::SeqCst)
 }
 
-/// Python's `KeyboardInterrupt` ends a connect at once; the Rust client noticed Ctrl-C only after
+/// The old program's `KeyboardInterrupt` ends a connect at once; the Rust client noticed Ctrl-C only after
 /// the connect returned (up to 5 s). The server here accepts the pipe but never says hello, so
 /// the client sits in the handshake; the interrupt flag (the seam Ctrl-C sets) turns true after
 /// 300 ms and the connect must end within a second, as `Interrupted`.

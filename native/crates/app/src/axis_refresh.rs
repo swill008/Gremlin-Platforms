@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The axes sent again at Run start and at a mode change (`CodeRunner._refresh_axes`,
-//! `_refresh_on_mode_change`, `gremlin/input_refresh.py`; 06 S8, 02 S42): the profile's
+//! The axes sent again at Run start and at a mode change (06 S8, 02 S42): the profile's
 //! vJoy Initial Values first, always, through the output module; then, when the Options
 //! switch is on, every input device's axes at their current value, as synthetic events
 //! through the input modules (only what a module claims enters the wiring).
@@ -21,7 +20,7 @@ pub const ON_RUN_START: &str = "refresh-axis-on-activation";
 pub const ON_MODE_CHANGE: &str = "refresh-axis-on-mode-change";
 
 /// Whether the switch is on (`Configuration().value("global", "general", name)`); both
-/// are registered on by default (`joystick_gremlin.py`), so a missing or unreadable value
+/// are registered on by default, so a missing or unreadable value
 /// counts as on.
 pub fn switched_on(config: &Config, name: &str) -> bool {
     match config.value("global", "general", name) {

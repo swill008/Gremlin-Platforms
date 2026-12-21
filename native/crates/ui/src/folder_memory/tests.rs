@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! `FolderMemory`'s rules against the Python program's `gremlin/ui/folder_memory.py`
+//! `FolderMemory`'s rules against the old program's folder memory
 //! (`test/golden_files/folder_memory_expected.json`, saved answers, kept by hand).
 
 use std::sync::Mutex;

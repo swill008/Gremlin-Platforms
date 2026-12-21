@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! DEV-DB: the device database of `gremlin/input_cache.py` (`DeviceDatabase`,
+//! DEV-DB: the device database (`DeviceDatabase`,
 //! `DeviceMapping`, `layout_of`): the names a few known sticks (WinWing panels and the like)
 //! give their axes, buttons and hats, read from `device_db.json` next to the program.
 //!
-//! Python reads the file once, on the first lookup, validates it against a JSON schema and
+//! The old program reads the file once, on the first lookup, validates it against a JSON schema and
 //! keeps the whole database empty (every lookup answers "no mapping") when the file is
 //! missing, unreadable, not JSON or not valid; an error is logged to the system log. A
 //! device is matched by vendor and product id: the first listed device that matches decides;
@@ -15,19 +15,19 @@
 //! label (or a blank one) the base name.
 //!
 //! Golden: `test/golden_files/device_database_expected.json`
-//! (saved answers, kept by hand, the Python class over the real file and made-up ones),
+//! (saved answers, kept by hand, the old class over the real file and made-up ones),
 //! replayed by `device_database/tests.rs`.
 //!
-//! Differences from Python (accepted, user 2026-12-12; page 14 DEV-DB):
+//! Differences from the old program (accepted, user 2026-12-12; page 14 DEV-DB):
 //! - The text of the "error loading device database" line after the path is serde_json's
 //!   (the JSON library's error), not jsonschema's multi-line report; the level and the start
-//!   of the line are Python's, and what the file makes of the database is the same (the
+//!   of the line are the old program's, and what the file makes of the database is the same (the
 //!   golden covers 40 files).
 //! - A JSON string with a lone surrogate escape (`"\ud800"`) is an error for serde_json and
-//!   loads in Python; no shipped or sensible file holds one.
+//!   loaded in the old program; no shipped or sensible file holds one.
 //! - The lookup by device id (`get_mapping_by_uuid`, `DILL.get_device_information_by_guid`)
 //!   is the program's device list's job (app `device_names`), not this owner's.
-//! - `DeviceMapping::input_name` answers `None` for a keyboard input (Python would look the
+//! - `DeviceMapping::input_name` answers `None` for a keyboard input (the old program looked the
 //!   key's name up; the database has no keyboard entries and no caller asks).
 
 use std::collections::HashMap;
@@ -55,7 +55,7 @@ pub enum DisplayMode {
 }
 
 impl DisplayMode {
-    /// The mode a stored value means (Python compares the value with the three texts; any
+    /// The mode a stored value means (the old program compared the value with the three texts; any
     /// other value, a non-text one too, formats like the base name).
     pub fn of(value: &Json) -> Self {
         match value.as_str() {
@@ -381,7 +381,7 @@ pub type Layout = (Vec<i64>, i64, i64);
 /// `layout_of(info)`: a device's layout as the reader reports it, which a layout change
 /// under the same id is told by (02 S143). `axis_map` is the driver's whole axis map (eight
 /// entries, `axis_map[i].axis_index`); the first `axis_count` of it count. `None` when
-/// `axis_count` is more than the map holds (Python's `IndexError`).
+/// `axis_count` is more than the map holds.
 pub fn layout_of(
     axis_map: &[i64],
     axis_count: i64,

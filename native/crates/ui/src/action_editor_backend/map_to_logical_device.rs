@@ -1,14 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Map to Logical Device's own backend calls
-//! (`action_plugins/map_to_logical_device/model.py`), typed: the control picker object
+//! Map to Logical Device's own backend calls, typed: the control picker object
 //! ([`MapToLogicalDeviceCalls::control_picker`]), the identifier of the target
 //! (`identifier`) and the two calls that read and take an identifier object
 //! (`identifier_fields`, `set_identifier`).
 //! The type, number, axis mode, scaling and inversion are table fields (`fields.rs`).
 //!
-//! The picker's rules (its choices, the "this control" mark, the can't-send text; Python
-//! `ControlPicker`) are [`picker_state`], answered to the Qt object
+//! The picker's rules (its choices, the "this control" mark, the can't-send text) are
+//! [`picker_state`], answered to the Qt object
 //! (`control_picker_model`) by [`MapToLogicalDeviceCalls::picker`]; the object itself (whose
 //! address QML gets) is the program's ([`Identifiers::control_picker`]).
 
@@ -31,7 +30,7 @@ pub struct MapToLogicalDeviceCalls {
     ids: Arc<dyn Identifiers>,
 }
 
-/// Registers Map to Logical Device's calls with the backend (Python `register_tag`).
+/// Registers Map to Logical Device's calls with the backend.
 pub fn register(backend: &RustEditorBackend, ids: Arc<dyn Identifiers>) {
     backend.set_family(Arc::new(MapToLogicalDeviceCalls { ids }));
 }

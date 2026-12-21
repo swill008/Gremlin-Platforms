@@ -2,7 +2,7 @@
 
 //! OSC's Module Setup Server section, Rust backend (J2-W3A; 09 S96, S97, S160,
 //! D-09-OSC-FILE, D-09-OSC-DISCOVERY): [`ServerBackend`] over OSC's file owner, discovery,
-//! this PC's addresses, the clipboard and the tracer. Python: `rust_install._OscServerBackend`
+//! this PC's addresses, the clipboard and the tracer.
 //! (with `osc_option.add_sender`, `remove_sender` and `read_pc_addresses`).
 //!
 //! The hub's `oscServerSettingsChanged`, `oscDeviceReloaded` and `oscDevicesFound` notices
@@ -27,8 +27,8 @@ const WHO: &str = "OSC Module Setup";
 
 /// What the Server section asks of discovery (`gremlin.osc_discovery`).
 pub trait DiscoveryPort: Send + Sync {
-    /// `set_announce(on, port)`: the host is left out, as the Python backend did. An Err is
-    /// Python's exception from the call.
+    /// `set_announce(on, port)`: the host is left out. An Err is
+    /// the error of the call.
     fn set_announce(&self, on: bool, port: i64) -> Result<(), String>;
     fn set_find(&self, on: bool) -> Result<(), String>;
     /// `found()`: the devices found, sorted by name.
@@ -68,7 +68,7 @@ pub type TakeNotices = Arc<dyn Fn() -> Vec<Notice> + Send + Sync>;
 /// Tells every live model (`reload_all` / `found_all`).
 pub type Tell = Arc<dyn Fn(Notice) + Send + Sync>;
 
-/// `_failed(what, exc)` of the Python backends: the log line and the Setup trace line of a
+/// `_failed(what, exc)`: the log line and the Setup trace line of a
 /// write that did not go through (shared with the Feedback section).
 pub fn write_failed(tracer: &Tracer, what: &str, why: &str) {
     log::error!(target: "system", "OSC: {what} not written: {why}");

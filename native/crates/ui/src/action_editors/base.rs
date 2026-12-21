@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The base of every action editor (`gremlin/ui/action_model.py`, `ActionModel`): the
+//! The base of every action editor: the
 //! activation switches, the label, the menu of compatible actions, the "shared with" note
 //! and the append, drop and remove flows. No Qt: [`Effect`]s as in the other editors. What
 //! the editor asks of its binding and library comes as [`Effect::Backend`] lines in the order
-//! Python calls them, and what they answer is passed in.
+//! they are made, and what they answer is passed in.
 
 use std::collections::HashMap;
 
@@ -284,7 +284,7 @@ impl ActionBase {
     }
 }
 
-/// The Python type name for "unhashable type" errors, or None for a hashable value.
+/// The type name for "unhashable type" errors, or None for a hashable value.
 fn unhashable(v: &Value) -> Option<&'static str> {
     match v {
         Value::Array(_) => Some("list"),
@@ -316,7 +316,7 @@ pub fn compatible_actions(
             .collect(),
         _ => Vec::new(),
     };
-    // Python keys a dict and a set by name: a list or dict name can't be one.
+    // A dict and a set key by name: a list or dict name can't be one.
     let mut position: HashMap<String, usize> = HashMap::new();
     let mut hidden: Vec<String> = Vec::new();
     let key = |v: &Value| -> Result<String, SlotError> {

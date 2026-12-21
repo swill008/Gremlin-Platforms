@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! UNKNOWN-ACTION: an action of a type this program doesn't have gets the unknown editor
-//! model whatever its tag (Python `model_for`: `UnknownActionData.tag`), and QML reads its
+//! model whatever its tag (the old program's `model_for`: `UnknownActionData.tag`), and QML reads its
 //! `note`, `qmlPath` and `name` from the editors' backend. Off-screen, in a child copy of
 //! the test program (Qt allows one application per process). Before,
 //! `new_editor("future-thing", ..)` answered 0 (no model) and the editor's page failed.

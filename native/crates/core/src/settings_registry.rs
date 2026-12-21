@@ -1,22 +1,22 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The one owner of every registered setting: the Rust twin of everything Python registers
+//! The one owner of every registered setting: the Rust twin of everything the old program registered
 //! with `Configuration().register(...)` (the modules' import-time registrations, the action
 //! plug-ins', and `joystick_gremlin.register_config_options` with the functions it calls), so
 //! Options lists them and a read finds a registered type and default (gaps WIRE5-SETTINGS-REGISTRY
 //! and WIRE4-OPTIONS-REGISTER).
 //!
-//! [`TABLE`] holds each setting in the order Python first registers it; [`register_all`] adds
+//! [`TABLE`] holds each setting in the order the old program first registered it; [`register_all`] adds
 //! them to a [`Config`] once at start, before `purge_unused`. `test/golden_files/
-//! settings_registry_expected.json` (from saved answers, kept by hand) is Python's own
+//! settings_registry_expected.json` (from saved answers, kept by hand) is the old program's own
 //! registry; the test `table_equals_python_golden` keeps the table equal to it.
 //!
 //! Folder settings are written as the golden writes them: `<PROFILE>` is the Gremlin Platforms
 //! folder in the user profile, `<DATA>` the data folder; [`register_with`] fills them in.
 //!
-//! The subsystems that re-register their own settings with the saved value (Python's `ensure_*`
+//! The subsystems that re-register their own settings with the saved value (the old `ensure_*`
 //! functions: trace, HidHide, Screen Saver Mode, the update keys, the Device Mapping Editor's)
-//! keep doing so, as Python does; registering the same option again changes nothing.
+//! keep doing so, as the old program did; registering the same option again changes nothing.
 
 use std::path::Path;
 
@@ -57,7 +57,7 @@ pub struct Spec {
     pub expose: bool,
 }
 
-/// Every setting, in the order Python registers them.
+/// Every setting, in the order the old program registered them.
 pub static SPECS: &[Spec] = TABLE;
 
 /// The settings of one section and group, in table order.
@@ -113,7 +113,7 @@ impl Spec {
     }
 }
 
-/// Registers every setting (Python `register_config_options` and what it calls, plus what the
+/// Registers every setting (the old `register_config_options` and what it called, plus what the
 /// modules register when imported). `folders` gives the data folder as chosen in Options and the
 /// user-profile folder. Run once at start, before `Config::purge_unused`; the caller makes the
 /// data folders (`DataFolders::ensure_data_folders`).

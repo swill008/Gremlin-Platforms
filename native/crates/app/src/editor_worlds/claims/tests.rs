@@ -65,7 +65,7 @@ const BUTTON: InputType = InputType::JoystickButton;
 const AXIS: InputType = InputType::JoystickAxis;
 const HAT: InputType = InputType::JoystickHat;
 
-// output.py first_claimed_output: "modules by vJoy number, kinds in the order given, ids
+// The old program's first_claimed_output: "modules by vJoy number, kinds in the order given, ids
 // ascending".
 #[test]
 fn the_first_claim_is_by_vjoy_number_then_the_kind_asked_first_then_the_lowest_id() {

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! J1-D1: `gremlin/device_aliases.py`, the names the user gives devices (the Home card name,
+//! J1-D1: the names the user gives devices (the Home card name,
 //! 10 S7), kept in the settings and read by every screen; and the "device names changed"
 //! notice (`Topic::DeviceNamesChanged`, D-01-OWNER-NOTICES): a rename, a forget, a History
 //! put-back of the names, an Options > Input names change and a device scan send it, once
@@ -10,11 +10,11 @@
 //! What only the program knows comes through [`AliasPort`] (the settings, the device list,
 //! the module store's folders, the system log); the notice goes through the notice hub and
 //! the burst timer ([`crate::burst`]). The order of the port calls and of the notices is
-//! Python's (`test/golden_files/device_aliases_expected.json`). No lock is held across a
+//! the old program's (`test/golden_files/device_aliases_expected.json`). No lock is held across a
 //! port call or a notice: a port call may send `ConfigChanged`, which comes back here.
 //!
-//! Difference from Python (accepted, user 2026-12-12): the log lines Python wrote with
-//! `exception()` carry no Python traceback.
+//! Difference from the old program (accepted, user 2026-12-12): the log lines it wrote with
+//! `exception()` carry no traceback.
 
 use std::sync::{Arc, Mutex, Weak};
 
@@ -79,11 +79,11 @@ pub trait AliasPort: Send + Sync {
     fn connect_device_change(&self) -> std::result::Result<(), String>;
     /// A line of the system log.
     fn log(&self, level: Level, text: &str);
-    /// The failure the owner just handled (Python caught it) is not raised to the caller.
+    /// The failure the owner just handled (the old program caught it) is not raised to the caller.
     fn handled(&self) {}
 }
 
-/// Python's `uuid.UUID(text)`: the id as a number, or `None` for a `ValueError`.
+/// `uuid.UUID(text)`: the id as a number, or `None` for a `ValueError`.
 /// `int(hex, 16)` accepts surrounding white space, a sign, `0x` and single underscores.
 pub fn python_uuid(text: &str) -> Option<u128> {
     let hex = text.replace("urn:", "").replace("uuid:", "");
@@ -500,7 +500,7 @@ impl DeviceAliases {
     }
 
     /// `_sync_folders(before, after)`: names put back from outside (History Restore): the
-    /// folders of the devices whose alias changed follow. Python walked a set of keys (hash
+    /// folders of the devices whose alias changed follow. The old program walked a set of keys (hash
     /// order, different each run); here: the old keys in order, then the new ones.
     fn sync_folders(&self, before: Json, after: &Json) -> Result<()> {
         fn as_dict(rows: &Json) -> Vec<(String, String)> {
@@ -570,7 +570,7 @@ impl DeviceAliases {
         Ok(true)
     }
 
-    /// The cached state (the Python module's `_CACHE`, `_CACHE_RAW`, `_ANNOUNCED_RAW`,
+    /// The cached state (the old module's `_CACHE`, `_CACHE_RAW`, `_ANNOUNCED_RAW`,
     /// `_SCAN_NAMES`), for a test that keeps and restores it.
     pub fn snapshot(&self) -> Snapshot {
         let state = lock(&self.state);

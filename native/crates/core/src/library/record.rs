@@ -10,8 +10,8 @@
 //! Library's folder goes through it and is noted into the action open on that thread (the
 //! list's text, or a kept copy of the pack from History) before it happens. An action is
 //! opened around each change ([`RecordingFs::action`]); actions nest (an inner one is part of
-//! the outer, its title offered to it) and run one at a time across threads, as Python's
-//! `_LOCK` (an `RLock`) held them. A quiet action (when sticks were seen, Undo's last change,
+//! the outer, its title offered to it) and run one at a time across threads, held by a
+//! reentrant lock. A quiet action (when sticks were seen, Undo's last change,
 //! a configuration's own log) writes no entry. Nothing changed: no entry.
 
 use std::collections::{BTreeMap, HashSet};
@@ -277,8 +277,8 @@ impl RecordingFs {
         held.act.as_mut().map(f)
     }
 
-    /// `_list_text`: the list's text, `None` when it can't be read (newlines as Python's
-    /// `read_text` gives them).
+    /// `_list_text`: the list's text, `None` when it can't be read (newlines as the file
+    /// has them).
     fn list_text(&self) -> Option<String> {
         let bytes = self.inner.read(LIST_NAME).ok().flatten()?;
         let text = String::from_utf8(bytes).ok()?;
@@ -309,7 +309,7 @@ impl RecordingFs {
                 exists: false,
                 kept_file: String::new(),
             },
-            // There but not readable: Python's `keep_file` answered "".
+            // There but not readable: the kept copy is "".
             Err(_) => Kept {
                 exists: self.inner.exists(rel),
                 kept_file: String::new(),
@@ -334,8 +334,8 @@ impl RecordingFs {
 
     /// `_note_file`: a pack about to be written or removed, kept as it is now.
     pub fn note_file(&self, rel: &str) {
-        // A setup whose `file` is empty is the folder itself: Python's `_rel` gave "." and
-        // `_kept` (not a file) gave "not there", so "." is noted and nothing is kept.
+        // A setup whose `file` is empty is the folder itself: the path is ".", which is not a
+        // file, so "." is noted and nothing is kept.
         let rel = if rel.is_empty() {
             ".".to_owned()
         } else {

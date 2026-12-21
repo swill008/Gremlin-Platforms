@@ -328,7 +328,7 @@ fn texts(value: &Value) -> Vec<String> {
         .collect()
 }
 
-/// Runs scenario `name` and compares the engine calls and warnings with Python's.
+/// Runs scenario `name` and compares the engine calls and warnings with the old program's.
 fn check(name: &str, body: impl FnOnce(&Rig)) {
     let (want, voice, listed) = golden(name);
     let rig = Rig::new(&voice, listed);
@@ -376,7 +376,7 @@ fn interrupt_with_an_empty_queue_stops_and_speaks_with_its_own_numbers() {
     });
 }
 
-/// Python's quirk, kept: the stop's Ready signal speaks the next queued request (B), and
+/// The old program's quirk, kept: the stop's Ready signal speaks the next queued request (B), and
 /// the interrupt then speaks over it.
 #[test]
 fn interrupt_with_a_queue_says_the_queued_request_first() {

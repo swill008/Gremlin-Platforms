@@ -3,14 +3,14 @@
 //! Tools > Screen Saver Mode window (12 S1-S43), Rust backend (J2-W5):
 //! [`RustScreenSaverBackend`] is [`ScreenSaverBackend`] over the settings owner, the Screen
 //! Saver Mode core (`core::screen_saver::ScreenSaverMode`), the device disabler and its
-//! helper, the tracer and the device scans. Python: `rust_install._ScreenSaverBackend`, which
+//! helper, the tracer and the device scans., which
 //! called `gremlin.ui.screen_saver_mode_model` (the settings, the saved Devices and Wake PC
 //! lists, applying the settings to the manager, the helper's start state, the state
 //! snapshot), `gremlin.screen_saver_mode`, `hid_report_scan` and `power_requests`.
 //!
 //! The window's rules (what a saved row is, the snapshot text, the helper's messages and
 //! log texts, the clamps) are `screen_saver_window.rs` / `screen_saver_state.rs`; this file
-//! is the wiring the Python model did: read and write the settings, hand them to the manager,
+//! is the wiring: read and write the settings, hand them to the manager,
 //! start the helper once, answer the scans.
 //!
 //! Ports, so every call can be faked: [`SsmManager`] (the core; implemented for
@@ -19,14 +19,14 @@
 //! [`OptionRegistrar`] (registering the twelve settings, implemented for `Config`). The
 //! trace line sink is a function the app gives (the tracer's `screen_saver`).
 //!
-//! The program's calls of the same Python module (`start`, `shutdown`, the device hooks, the
+//! The program's calls (`start`, `shutdown`, the device hooks, the
 //! arrival retry, the tray's calls, the helper's stop and the recovery at start) are in
 //! [`program`] (SSM-REAL): they share this backend's helper state and last apply, as the one
-//! Python module did.
+//! module did.
 //!
-//! Differences from Python: a core call that cannot fail here (the manager's `apply`, the
+//! Notes: a core call that cannot fail here (the manager's `apply`, the
 //! disabler's reads, the keyboard and mouse list) has no "raised" path; a failure of the
-//! settings owner is logged as `Screen Saver Mode: <call> raised: <what>: <detail>` with no Python
+//! settings owner is logged as `Screen Saver Mode: <call> raised: <what>: <detail>` with no
 //! traceback (accepted, user 2026-12-12).
 
 use std::collections::HashMap;
@@ -507,7 +507,7 @@ impl Inner {
 
     fn ensure_helper(self: &Arc<Self>) {
         // "Starting" is taken first, in the same step as the check, so two threads asking at
-        // once start the helper once (Python asked from the main thread only).
+        // once start the helper once.
         {
             let mut state = lock(&self.helper);
             if state.0 || state.1 {
@@ -572,7 +572,7 @@ impl Inner {
 }
 
 impl RustScreenSaverBackend {
-    /// The state snapshot's lines (what the trace's section shows; the Python model's
+    /// The state snapshot's lines (what the trace's section shows; the model's
     /// `snapshot_lines`).
     pub fn snapshot_lines(&self) -> Vec<String> {
         self.inner.snapshot_text()

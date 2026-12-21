@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! `DeviceMapSpaceKey`'s rule (`gremlin/ui/device_map_options.py`): whether Space is held down,
+//! `DeviceMapSpaceKey`'s rule: whether Space is held down,
 //! for Space + left-drag panning in Edit (07 S14). It only watches; every event still goes
 //! where it went (the filter never accepts one). The Qt event filter that feeds it stays in
 //! `src/space_key.cpp`, which hands in the event's type, key and auto-repeat flag.
@@ -26,7 +26,7 @@ impl SpaceKey {
         self.held
     }
 
-    /// `_set_held`: true when the value changed (Python then sent `heldChanged`).
+    /// `_set_held`: true when the value changed.
     fn set_held(&mut self, value: bool) -> bool {
         if value == self.held {
             return false;

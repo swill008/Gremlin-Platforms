@@ -2,7 +2,7 @@
 
 //! The Device Library's answers as the JSON the Device Library window's backend gives
 //! (LIB-VIEW): a device row (`_view`), a configuration (`_setup_out`), and the answers of
-//! the operations (`_result(ok, error, **extra)`), each as the dict Python built, so the
+//! the operations (`_result(ok, error, **extra)`), each as the dict the old program built, so the
 //! backend over the Rust owners answers in that form.
 //! Spec: `claude/program-map/10-device-library.md`.
 //!

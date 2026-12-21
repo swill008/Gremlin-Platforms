@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Python-shaped value helpers (`bool(x)`, `str(x)`, `int(x)`, names and the module text).
+//! Value helpers (`bool(x)`, `str(x)`, `int(x)`, names and the module text).
 
 use serde_json::Value;
 
@@ -8,9 +8,9 @@ use super::*;
 
 use crate::json_value::truthy;
 
-// ---- small Python-shaped helpers --------------------------------------------------
+// ---- small value helpers --------------------------------------------------
 
-/// Python `str(x)`.
+/// The text of a JSON value.
 pub(super) fn py_str(v: &Value) -> String {
     match v {
         Value::Null => "None".to_owned(),
@@ -30,7 +30,7 @@ pub(super) fn first_text(vals: &[Option<&Value>]) -> String {
         .unwrap_or_default()
 }
 
-/// Python `int(x)` for a JSON value (None: it raises).
+/// The whole number of a JSON value (None: it has none).
 pub(super) fn py_int(v: &Value) -> Option<i64> {
     match v {
         Value::Bool(b) => Some(i64::from(*b)),
@@ -44,7 +44,7 @@ pub(super) fn py_int(v: &Value) -> Option<i64> {
     }
 }
 
-/// Python `int(x)` that raises: the plain reason the window gives (`the number 'x1' in the
+/// The whole number of a JSON value, or the plain reason it has none (`the number 'x1' in the
 /// file isn't a whole number`).
 pub(super) fn py_int_strict(v: &Value) -> Result<i64, String> {
     py_int(v).ok_or_else(|| match v {
@@ -91,7 +91,7 @@ pub(super) fn stem_of(name: &str) -> &str {
     &name[..name.len() - suffix_of(name).len()]
 }
 
-/// `json.dumps(doc, indent=2) + "\n"` (non-ASCII as `\uXXXX`, as Python writes it).
+/// `json.dumps(doc, indent=2) + "\n"` (non-ASCII as `\uXXXX`).
 pub fn module_text(doc: &Doc) -> String {
     let mut out = crate::device_zip::dumps_indent2(&Value::Object(doc.clone()));
     out.push('\n');

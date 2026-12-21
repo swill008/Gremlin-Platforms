@@ -251,7 +251,7 @@ fn test_shutdown_detaches_tracker() {
 
 #[test]
 fn test_hold_program_unknown_is_empty() {
-    // Rust's `foreground_program` answers "" where Python's raises.
+    // Rust's `foreground_program` answers "" where the old program's raises.
     let e = Env::new();
     e.mode.apply(&both());
     e.api.s().busy = true;

@@ -125,7 +125,7 @@ struct ProgramAround {
     /// Whether the watch wants the device-change notice (one listener, switched).
     hooked: Arc<AtomicBool>,
     /// DirectInput's answer for a device id: the real reader in the program, none in test
-    /// mode (fake device ids; Python `device_paths._real_reader`).
+    /// mode (fake device ids).
     hid_reader: Option<HidReader>,
 }
 

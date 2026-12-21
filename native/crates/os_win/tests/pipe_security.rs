@@ -2,7 +2,7 @@
 
 //! The pipe's access list as Windows holds it: read back from the pipe instance
 //! (GetSecurityInfo), not only the SDDL text we asked for. The Rust twin of the
-//! DACL tests in test/unit/test_pipe_wire.py.
+//! DACL tests of the pipe wire.
 
 #![allow(
     clippy::unwrap_used,

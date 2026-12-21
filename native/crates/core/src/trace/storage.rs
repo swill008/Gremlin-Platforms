@@ -72,12 +72,12 @@ impl Tracer {
         ""
     }
 
-    // --- the settings (Python `register_options`, `_load`, `_save`, `keep_on`) ---
+    // --- the settings ---
 
     /// Hands the tracer the settings it keeps its ticks in: registers the `debug/trace/*`
     /// options (and `global/trace/keep-on`), then reads the saved ticks, out-of-step devices,
-    /// rows, max size and axis rate (Python `_load`, `max_mb`, `axis_rate`). From now on every
-    /// tick, row, size and rate change is saved (Python `_save`). Call it after the settings are
+    /// rows, max size and axis rate. From now on every
+    /// tick, row, size and rate change is saved. Call it after the settings are
     /// loaded and before `purge_unused`.
     pub fn attach_config(&self, config: Arc<Config>) {
         if let Err(e) = register_options(&config) {
@@ -89,8 +89,8 @@ impl Tracer {
         };
         let or = |t: String, empty: &str| if t.is_empty() { empty.to_owned() } else { t };
         let valid = |t: &str| serde_json::from_str::<Json>(t).is_ok();
-        // A saved text that is not JSON stops the read there; what came before stays (Python
-        // `_load` gives up at the first exception and keeps what it had gathered).
+        // A saved text that is not JSON stops the read there; what came before stays
+        // (the read gives up at the first bad entry and keeps what it had gathered).
         'read: {
             let ticks = or(text(CFG_TICKS), "{}");
             if !valid(&ticks) {
@@ -157,7 +157,7 @@ impl Tracer {
         }
     }
 
-    /// Python `_save`: the ticks, the out-of-step devices and the rows go to the settings.
+    /// The ticks, the out-of-step devices and the rows go to the settings.
     pub(super) fn persist(&self) {
         let Some(config) = self.state().config.clone() else {
             return;
@@ -203,7 +203,7 @@ impl Tracer {
         }
     }
 
-    /// Python `_save_value`: one setting, a failure is logged.
+    /// One setting, a failure is logged.
     pub(super) fn save_value(&self, name: &str, value: Setting) {
         let Some(config) = self.state().config.clone() else {
             return;
@@ -213,7 +213,7 @@ impl Tracer {
         }
     }
 
-    /// Keep tracing on after a restart (`global/trace/keep-on`, off at first; Python `keep_on`).
+    /// Keep tracing on after a restart (`global/trace/keep-on`, off at first).
     pub fn keep_on(&self) -> bool {
         let Some(config) = self.state().config.clone() else {
             return false;
@@ -225,7 +225,7 @@ impl Tracer {
             )
     }
 
-    /// Saves Keep tracing on and writes the Program section again (Python `set_keep_on`).
+    /// Saves Keep tracing on and writes the Program section again.
     pub fn set_keep_on(&self, on: bool) {
         // Own statement: an `if let` head would keep the Tracer lock for the whole body
         // (edition 2021), and `config.set` runs the `on_change` hook (LOCK-AUDIT item 2).
@@ -242,7 +242,7 @@ impl Tracer {
 
     /// At start: with Keep tracing on, tracing and the ticked rows come back (the rows are
     /// saved); tracing turning on writes the snapshot. With tracing already on, the snapshot is
-    /// written (reason "start") (Python `restore_at_start`).
+    /// written (reason "start").
     pub fn restore_at_start(&self) {
         if self.enabled() {
             self.write_snapshot("start");

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The keyboard key tables and lookups (Python `gremlin/keyboard.py`: `Key`, `key_from_code`,
+//! The keyboard key tables and lookups (`Key`, `key_from_code`,
 //! `key_from_name`, `modifier_keys`, and the `gremlin.keyboard` functions of the script API).
 //!
 //! The three layout-dependent Windows calls (`MapVirtualKeyExW`, `ToUnicodeEx`,
@@ -23,12 +23,12 @@ pub trait KeyLayout {
     /// `VkKeyScanExW(character, layout)`: the virtual key in the low byte, shift state above;
     /// -1 when the layout has no key for it.
     fn vk_key_scan(&self, character: char) -> i16;
-    /// `ToUnicodeEx(vk, 0, no keys down, .., flags 0)`; `None` when it gives no text. Python
-    /// calls it three times (dead keys); the implementation must do the same.
+    /// `ToUnicodeEx(vk, 0, no keys down, .., flags 0)`; `None` when it gives no text. It is
+    /// called three times (dead keys); the implementation must do the same.
     fn to_unicode(&self, virtual_code: u32) -> Option<String>;
 }
 
-/// A single key on the keyboard (Python `keyboard.Key`).
+/// A single key on the keyboard.
 #[derive(Debug, Clone)]
 pub struct Key {
     name: String,
@@ -70,12 +70,12 @@ impl Key {
         self.virtual_code
     }
 
-    /// The lookup name if set, else the name (Python `Key.lookup_name`).
+    /// The lookup name if set, else the name.
     pub fn lookup_name(&self) -> &str {
         self.lookup_name.as_deref().unwrap_or(&self.name)
     }
 
-    /// Sets the lookup name; once only (Python raises `KeyboardError`).
+    /// Sets the lookup name; once only (a second set is an error).
     #[cfg(test)]
     pub fn set_lookup_name(&mut self, name: &str) -> Result<()> {
         if self.lookup_name.is_some() {
@@ -87,7 +87,7 @@ impl Key {
         Ok(())
     }
 
-    /// Python `hash(key)`, which is also what its `==` compares: the scan code, plus
+    /// The hash of the key, which is also what its `==` compares: the scan code, plus
     /// `0x0E << 8` when extended (so a scan code above 0xFF can collide; kept as is).
     pub fn key_hash(&self) -> u32 {
         if self.is_extended {
@@ -112,7 +112,7 @@ impl Hash for Key {
     }
 }
 
-/// The built-in keys: (table name, name, scan code, extended, virtual code), in Python's
+/// The built-in keys: (table name, name, scan code, extended, virtual code), in the old
 /// dictionary order (a later entry with the same scan code and flag wins the code lookup).
 const STATIC_KEYS: &[(&str, &str, u32, bool, u32)] = &[
     // Function keys
@@ -199,7 +199,7 @@ const STATIC_KEYS: &[(&str, &str, u32, bool, u32)] = &[
     ("f24", "F24", 0x76, false, 0x87),
 ];
 
-/// The table names `modifier_keys` returns, in Python's order.
+/// The table names `modifier_keys` returns, in the old order.
 const MODIFIER_NAMES: [&str; 9] = [
     "leftshift",
     "leftcontrol",
@@ -212,7 +212,7 @@ const MODIFIER_NAMES: [&str; 9] = [
     "rightwin",
 ];
 
-/// Python `g_name_to_key` and `g_scan_code_to_key`: the built-in keys plus every key found
+/// The name and scan code lookups: the built-in keys plus every key found
 /// through the layout so far.
 #[derive(Debug, Clone)]
 pub struct KeyTables {
@@ -247,7 +247,7 @@ impl KeyTables {
             .map(|&(table_name, ..)| (table_name, &self.by_name[table_name]))
     }
 
-    /// Python `modifier_keys()`: the nine modifier keys.
+    /// The nine modifier keys.
     pub fn modifier_keys(&self) -> Vec<Key> {
         MODIFIER_NAMES
             .iter()
@@ -255,7 +255,7 @@ impl KeyTables {
             .collect()
     }
 
-    /// Python `key_from_name`: the key for a name (case and spaces ignored), else the key a
+    /// The key for a name (case and spaces ignored), else the key a
     /// single character is on in the current layout.
     ///
     /// # Errors
@@ -278,7 +278,7 @@ impl KeyTables {
         Ok(key)
     }
 
-    /// Python `key_from_code`: the key for a scan code and extended flag.
+    /// The key for a scan code and extended flag.
     ///
     /// # Errors
     /// `KeyboardError` ("Invalid scan code specified: (<scan>, <True|False>)") when Windows
@@ -314,7 +314,7 @@ impl KeyTables {
     }
 }
 
-/// Python `_virtual_input_to_unicode`: the upper-case text of the key, or its virtual code
+/// The upper-case text of the key, or its virtual code
 /// as `0x..` (and an error in the log) when the layout gives none.
 fn virtual_input_to_unicode(layout: &dyn KeyLayout, virtual_code: u32) -> String {
     match layout.to_unicode(virtual_code) {
@@ -329,8 +329,8 @@ fn virtual_input_to_unicode(layout: &dyn KeyLayout, virtual_code: u32) -> String
     }
 }
 
-/// Python `_unicode_to_key`: (scan code, extended) of the key a single character is on.
-/// Extended is always false, as in Python: its test `code_value << 8 & 0xE0` looks at bits
+/// (scan code, extended) of the key a single character is on.
+/// Extended is always false, as in the old program: its test `code_value << 8 & 0xE0` looks at bits
 /// the shift just cleared.
 fn unicode_to_key(layout: &dyn KeyLayout, character: &str) -> Option<(u32, bool)> {
     let mut chars = character.chars();
@@ -442,7 +442,7 @@ mod tests {
         );
     }
 
-    /// Every built-in key's fields, in Python's table order.
+    /// Every built-in key's fields, in the old table order.
     #[test]
     fn static_table_matches_python() {
         let doc = golden();
@@ -532,7 +532,7 @@ mod tests {
         assert!(ok > 80 && errors >= 8, "ok {ok}, errors {errors}");
     }
 
-    /// test_keyboard_layout.py::test_key_names_do_not_depend_on_which_lookup_ran_first.
+    /// Key names do not depend on which lookup ran first.
     #[test]
     fn name_lookup_first_gives_the_code_name() {
         let doc = golden();
@@ -562,7 +562,7 @@ mod tests {
         ));
     }
 
-    /// Python equality is its hash: same scan code and flag, whatever the name.
+    /// Equality is the hash: same scan code and flag, whatever the name.
     #[test]
     fn equality_is_scan_code_and_flag() {
         assert_eq!(Key::new("x", 0x1C, true, 1), Key::new("y", 0x1C, true, 2));

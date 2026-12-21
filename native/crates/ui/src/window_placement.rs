@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! `WindowPlacement` (01 S145 and the list pages' Appearance; moved from the class in
-//! `gremlin/ui/window_placement.py`): where windows reopen, the pane and panel settings and the
-//! list pages' Appearance, all kept in the program's settings (`global/internal`).
+//! `WindowPlacement` (01 S145 and the list pages' Appearance): where windows reopen, the pane and
+//! panel settings and the list pages' Appearance, all kept in the program's settings
+//! (`global/internal`).
 //!
 //! No Qt. The settings, the screens and the window are reached through [`Store`], [`Host`] and
-//! [`Window`]; the calls are made in the order the Python class made them (`tests.rs` checks
-//! them, call by call, against saved answers over fakes).
+//! [`Window`]; the calls are made in a fixed order (`tests.rs` checks them, call by call, against
+//! saved answers over fakes).
 
 use std::sync::{Arc, Mutex};
 
@@ -92,9 +92,9 @@ pub struct Screen {
 
 /// The program's settings (`Configuration`, section `global`, group `internal`).
 pub trait Store {
-    /// `_ensure()`: registers the settings (every call, as Python did).
+    /// `_ensure()`: registers the settings (every call).
     fn ensure(&self);
-    /// `cfg.value(...)` of a key, as the value Python holds.
+    /// `cfg.value(...)` of a key, as the value held.
     fn get(&self, key: &str) -> Value;
     /// `cfg.set(...)`.
     fn set(&self, key: &str, value: Value);
@@ -178,9 +178,9 @@ fn dumps_sorted(value: &Value) -> String {
     pyjson::dumps(value, &Style::DEFAULT.sorted())
 }
 
-// ---- Python's value rules ----------------------------------------------------------------
+// ---- The old program's value rules ----------------------------------------------------------------
 
-/// `int(v)`: `None` when Python refuses the value (a wrong kind or a bad number).
+/// `int(v)`: `None` when the value is refused (a wrong kind or a bad number).
 fn py_int_of(v: &Value) -> Option<i64> {
     match v {
         Value::Bool(b) => Some(i64::from(*b)),

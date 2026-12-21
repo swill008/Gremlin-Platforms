@@ -5,7 +5,7 @@
 //! (`xml_error::plain_read_reason` reads the XML parser's reason, "no element found" and the
 //! "This profile is of version N" text out of it), so those details keep their words.
 //!
-//! Replaced the Python-style `PyFailure` (a class name such as `ValueError` and its text) on
+//! Replaced the `PyFailure` (a class name such as `ValueError` and its text) on
 //! 2026-12-21 (user, question 13 a).
 
 use std::fmt;

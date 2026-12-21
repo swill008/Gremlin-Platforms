@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The pictures and staged edits against the Python store's own results
+//! The pictures and staged edits against the old program store's own results
 //! (saved answers, kept by hand): each case's results, the events
 //! in order (trace lines, History's calls, log lines, claims refresh, refused-save dialog,
 //! folder index resets) and the files afterwards (real PNGs, as SHA-1 and size); then the
@@ -42,7 +42,7 @@ fn posix(path: &Path) -> String {
     path.to_string_lossy().replace('\\', "/")
 }
 
-/// The hooks the store calls, recording what the Python run recorded.
+/// The hooks the store calls, recording what the old program run recorded.
 struct Hooks {
     events: Events,
     shown: Shown,
@@ -316,7 +316,7 @@ fn io_text(result: Result<String, WriteError>) -> Value {
     json!(result.unwrap())
 }
 
-/// One op of a case, as the generator's `_do` runs it. `produced` collects what the Python
+/// One op of a case, as the generator's `_do` runs it. `produced` collects what the old program
 /// run recorded for ops whose bytes it made (the background picture written for a key).
 fn run_op(rig: &Rig, world: &PictureWorld<'_>, op: &Value, recorded: &Value) -> Value {
     let shown = |p: &Path| json!(rig.shown.text(&p.to_string_lossy()));
@@ -373,7 +373,7 @@ fn run_op(rig: &Rig, world: &PictureWorld<'_>, op: &Value, recorded: &Value) -> 
         }
         "current" => json!(world.device_photo_current(&rig.abs(s(op, 1)), None)),
         "write_current_photo" => {
-            // The PNG the Python run wrote carries the key it computed: Rust computes the
+            // The PNG the old program run wrote carries the key it computed: Rust computes the
             // same key and writes the recorded bytes.
             let folder = rig.abs(s(op, 1));
             let doc = Value::Object(world.read_path(&module_file_in(&folder)));

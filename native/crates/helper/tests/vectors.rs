@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The helper against the answers of today's Python code
+//! The helper against the answers of the old program
 //! (`test/golden_files/helper_vectors.json`): the request checks, the answer to each
 //! request, the driver jobs (commands issued and results) and the parsers.
 

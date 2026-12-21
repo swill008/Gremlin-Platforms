@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Tools > History, the list rules (08 S12, S12b; moved from `gremlin/ui/history_model.py`): every
+//! Tools > History, the list rules (08 S12, S12b): every
 //! saved change newest first under day headings, repeated changes to one thing folded into one
 //! row, rows that never change under the user (a restore tags its entry in place; changes
 //! recorded meanwhile wait as "N new changes" until Show).
@@ -50,7 +50,7 @@ pub struct Item {
     pub danger: bool,
 }
 
-/// What the window needs from the History owner (Python's `history` and `history_restore`).
+/// What the window needs from the History owner.
 pub trait HistoryBackend: Send + Sync {
     /// Reads History again (`history.entries()`); `replace` forgets what was read before
     /// (a reload), otherwise ids read earlier stay known to the other calls.
@@ -204,7 +204,7 @@ pub enum Cell {
     Int(i64),
 }
 
-/// The window's state (the Python model's lists and caches).
+/// The window's state.
 #[derive(Default)]
 pub struct HistoryWindow {
     view: View,

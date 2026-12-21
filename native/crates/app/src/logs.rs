@@ -1,14 +1,14 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The program's three log files (Python `joystick_gremlin.configure_loggers`):
+//! The program's three log files:
 //! `system.log` and `user.log` (rotated at 1 MB, one backup) and `event.log` (new each
-//! session) in the logs folder, each with Python's line format. The loggers' levels, the
+//! session) in the logs folder, each with the old program's line format. The loggers' levels, the
 //! Diagnostic logs level and the Live feed are `core::log_feed` (`LiveFeed`, J2W5-FEED-OWNER):
 //! its `FeedLog` is the process logger and hands each record that passes a file's gate to
 //! [`ProgramLogs`]. A record's `target` names its logger ("system", "user", "event"); a record
-//! of any other target goes to the system log when it is a WARNING or worse (Python's other
-//! loggers had no handler of their own). Before the files open, a WARNING or worse goes to
-//! the error stream (Python's `lastResort`).
+//! of any other target goes to the system log when it is a WARNING or worse (the other
+//! loggers have no handler of their own). Before the files open, a WARNING or worse goes to
+//! the error stream.
 
 use std::path::Path;
 use std::sync::{Arc, Mutex, OnceLock};
@@ -98,7 +98,7 @@ impl ProgramLogs {
     }
 
     /// `configure_loggers`: the three files in `folder`. The first that fails to open is the
-    /// error (Python raised there); the ones before it stay open.
+    /// error; the ones before it stay open.
     pub(crate) fn open(&self, folder: &Path) -> std::io::Result<()> {
         for file in [&self.system, &self.user, &self.event] {
             let opened = LogFile::open(folder.join(file.name), file.mode)?;
@@ -131,7 +131,7 @@ impl Log for ProgramLogs {
 
     #[allow(
         clippy::print_stderr,
-        reason = "Python's lastResort: before the files open a warning goes to the error stream"
+        reason = "before the log files open, a warning must still reach the error stream"
     )]
     fn log(&self, record: &Record<'_>) {
         if !self.enabled(record.metadata()) {
@@ -236,7 +236,7 @@ pub(crate) fn feed() -> Option<Arc<LiveFeed>> {
 
 /// `gremlin.error_report.install` (01 S100): a hard crash in native code leaves a minidump and
 /// a line in `crash.log` ([`gremlin_os_win::crash_dump`]), and a Rust panic is appended there
-/// with its place and backtrace. Called once the log files are open (Python's order), with
+/// with its place and backtrace. Called once the log files are open, with
 /// the logs folder. The panic is already in the system log (the hook `main` installs first),
 /// so this hook only adds the `crash.log` line and runs the hook that was there.
 #[cfg_attr(

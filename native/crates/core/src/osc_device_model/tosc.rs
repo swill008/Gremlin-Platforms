@@ -1,9 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The model's TouchOSC import (Python `gremlin/ui/osc_device_model.py` `touchosc_rows`,
-//! `touchosc_preview`, `import_touchosc` and the slots `previewTouchOsc`, `importTouchOsc`,
-//! 09 S162): the reader's rows ([`crate::osc_tosc`]) shown as a ticked list, then added
-//! through `add_input` like Import's lines.
+//! The model's TouchOSC import (the preview, the import and the slots `previewTouchOsc`,
+//! `importTouchOsc`, 09 S162): the reader's rows ([`crate::osc_tosc`]) shown as a ticked list, then
+//! added through `add_input` like Import's lines.
 
 use std::path::Path;
 

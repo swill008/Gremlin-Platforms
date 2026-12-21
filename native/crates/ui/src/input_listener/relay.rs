@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The input listener over the program's events (screen 25; Python
-//! `rust_install._ListenerRelay` with `InputListenerModel`): the rules of
+//! The input listener over the program's events (screen 25;
+//! `ListenerRelay` with `InputListenerModel`): the rules of
 //! [`super::ListenerRules`] plus the stateful input-thread filters, the Esc hold timer and
-//! the connections to the program's event streams. No Qt, no Python: the Record Inputs
+//! the connections to the program's event streams. No Qt: the Record Inputs
 //! model (`input_listener_model.rs`) and Search's Listen share it.
 //!
 //! The program gives [`ListenerSource`]: its event streams, input highlighting, the shared
@@ -11,9 +11,9 @@
 //! program's input threads; each is handled under the listener's own lock and what it ends
 //! with is handed to `done` after the lock is let go, so `done` may post to the Qt thread.
 //!
-//! Differences from the Python relay: events are handled on the thread the program
-//! delivers them on (Python queued them to the Qt thread); the Esc timer runs on the
-//! program clock's timer thread (Python's was a main-thread timer).
+//! Notes: events are handled on the thread the program
+//! delivers them on; the Esc timer runs on the
+//! program clock's timer thread.
 
 use std::sync::{Arc, Mutex, Weak};
 use std::time::Duration;
@@ -185,7 +185,7 @@ impl InputListener {
         lock(&self.state).rules.event_types().to_vec()
     }
 
-    /// `eventTypes = names`: `Err` is Python's error text for a name it does not know;
+    /// `eventTypes = names`: `Err` is the error text for a name it does not know;
     /// `Ok(changed)`.
     pub fn set_event_types(&self, names: &[String]) -> Result<bool, String> {
         let mut state = lock(&self.state);
@@ -329,7 +329,7 @@ impl InputListener {
         let heard = heard_of(event);
         let done = {
             let mut state = lock(&self.state);
-            // A late event after the connection went (Python's queued ones got through).
+            // A late event after the connection went.
             if !state.listening {
                 return;
             }

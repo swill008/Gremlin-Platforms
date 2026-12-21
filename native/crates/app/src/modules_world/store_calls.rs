@@ -176,7 +176,7 @@ impl DeleteEnv for DeleteWorld<'_> {
                 for (device, keys) in &empty {
                     model.drop_inputs(device, keys);
                 }
-                // Python pops a device's key once it has no inputs left.
+                // A device's key is dropped once it has no inputs left.
                 model.drop_empty_devices();
                 Ok(())
             });

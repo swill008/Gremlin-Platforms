@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The OSC page's backend on Rust (J2-W7, PG-O; Python `gremlin/ui/rust_install.py`
-//! `_OscLayoutBackend`): the [`OscBackend`] the page's rules ([`OscPage`]) ask, over OSC's rows
+//! The OSC page's backend on Rust (J2-W7, PG-O): the [`OscBackend`] the page's rules ([`OscPage`]) ask, over OSC's rows
 //! and their file ([`OscDevice`], `core::osc_device`), OSC's module file ([`OscFilesOwner`]), the
 //! Feedback section's backend (`osc_feedback.rs`: the new row, the address check, the vJoy ids
 //! and the pickers' choices are asked of it, not built twice), OSC's live state ([`OscRuntime`]),
@@ -10,11 +9,11 @@
 //! [`ProfileAccess`] (PG-P's `backends/layout_profile.rs` in the program), forwarded as they are.
 //!
 //! A call that failed is logged as `Binding page: <name> raised: <text>` and gives the
-//! default the Python adapter (`PyOscBackend`) gave; a file error comes back as its text.
+//! default the old adapter gave; a file error comes back as its text.
 //!
 //! Notices: the hub tells the page's model through [`follow`]; one that comes in while the
 //! page's own call runs is kept in [`Notices`] for [`OscBackend::take_notices`] (the model does
-//! that; Python's handlers ran nested in the call).
+//! that; handlers ran nested in the call before).
 
 use std::cell::RefCell;
 use std::rc::Rc;
@@ -159,7 +158,7 @@ fn raised(name: &str, why: &str) {
     log::error!("Binding page: {name} raised: {why}");
 }
 
-/// The text a file error carries (Python's `str(exc)`).
+/// The text a file error carries.
 fn why(error: &OscError) -> String {
     match error {
         OscError::Overflow(text) | OscError::Hook(text) => text.clone(),
@@ -174,7 +173,7 @@ fn quietly<T>(name: &str, result: OscResult<T>, default: T) -> T {
     })
 }
 
-/// The input as the page reads it (`inputs`): `None` for a row whose uid is not text (Python's
+/// The input as the page reads it (`inputs`): `None` for a row whose uid is not text (the
 /// adapter drops those too).
 fn input_of(row: &OscRow) -> Option<OscInput> {
     Some(OscInput {

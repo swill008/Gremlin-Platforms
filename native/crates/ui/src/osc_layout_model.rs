@@ -1,16 +1,16 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! `OscLayoutModel`: the OSC page's row model (09 S122, S134, S141, S145-S164; moved from
-//! `gremlin/ui/osc_layout.py`), made by QML (`OscLayoutModel {}`, `import Gremlin.Backend`). A
-//! subclass of [`ControlLayoutModel`](crate::control_layout_model): the roles, rows, Undo, the
-//! pane and the 30 base slots are the base's; this file adds the page's own names, all kept.
+//! `OscLayoutModel`: the OSC page's row model (09 S122, S134, S141, S145-S164), made by QML
+//! (`OscLayoutModel {}`, `import Gremlin.Backend`). A subclass of
+//! [`ControlLayoutModel`](crate::control_layout_model): the roles, rows, Undo, the pane and the 30
+//! base slots are the base's; this file adds the page's own names, all kept.
 //!
 //! The page's rules are [`OscPage`] over [`RustOscBackend`], one backend per model (made by the
-//! program's makers, [`crate::layout_pages`]). The program's notices reach the model through `_onNotice`, sent by
-//! the one C++ list of live page models: at once on the Qt thread, queued from any other. An OSC
-//! notice that arrives while the page's own step runs (its write made Python's signal fire) is
-//! kept for the page to run nested in the step; the other notices that arrive then are
-//! skipped silently, as Python's `_writing` guards did.
+//! program's makers, [`crate::layout_pages`]). The program's notices reach the model through
+//! `_onNotice`, sent by the one C++ list of live page models: at once on the Qt thread, queued from
+//! any other. An OSC notice that arrives while the page's own step runs (its write made the
+//! program's signal fire) is kept for the page to run nested in the step; the other notices that
+//! arrive then are skipped silently, so a write is not answered twice.
 
 #![allow(unsafe_code)]
 
@@ -217,7 +217,7 @@ fn strings_of(list: &cxx_qt_lib::QStringList) -> Vec<String> {
         .collect()
 }
 
-/// QML's value as the rules read it: Python's `str(value)` and `bool(value)`.
+/// QML's value as the rules read it: `str(value)` and `bool(value)`.
 fn arg_of(variant: &QVariant) -> Arg {
     let value = json_of(variant);
     Arg {

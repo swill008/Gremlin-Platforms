@@ -1,9 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The `.gmap` build chain (R-GMAP): `gremlin/modules/device_zip.py` `build_gmap` and its
-//! helpers, `gremlin/device_pack.py` `_collect_wires`, and the first half of the Device
-//! Library's `_keep` (`_build`, `_with_folder`, `_contents`) in
-//! `gremlin/device_library.py`. No UI, no disk, no Windows calls: everything outside the
+//! The `.gmap` build chain (R-GMAP): `build_gmap` and its helpers,
+//! `_collect_wires`, and the first half of the Device Library's `_keep` (`_build`,
+//! `_with_folder`, `_contents`). No UI, no disk, no Windows calls: everything outside the
 //! profile comes through [`GmapEnv`] (the module store and the output modules) and
 //! [`WireEnv`] (what the wires' labels and permanent ids read), which the app implements
 //! and tests fake.
@@ -11,16 +10,16 @@
 //! Spec: `claude/program-map/10-device-library.md` (D-03-DEVICE-FOLDERS, D-10-GMAP-SETUPS;
 //! S18, S20a, S60, S63) and 08 S111 (Export makes the same zip).
 //!
-//! What is the same as Python: the entries (names, JSON text with `indent=2`, the
+//! What is the same as the old program: the entries (names, JSON text with `indent=2`, the
 //! final newline, `ensure_ascii`), the label's keys and their order, the wires (modes,
 //! lines, input blocks, actions, outputs, tree, OSC rows), the damaged-module path, the
 //! `exact/` copy of the folder and `_contents`.
 //!
 //! What differs (reported on page 14):
 //! - Zip timestamps and compression bytes are the Rust zip writer's; the entries' contents
-//!   are the same. Pictures are written in sorted order (Python iterates a set, so its
+//!   are the same. Pictures are written in sorted order (the old program iterated a set, so its
 //!   order is not fixed).
-//! - Actions are written as Python's `to_xml()` does through the write hooks the actions
+//! - Actions are written as the old `to_xml()` did through the write hooks the actions
 //!   crate registers with `ActionRules` (`gmap_write/`); a type with no hook is written as
 //!   far as [`normal_action`]'s XML-only fallback goes. The hooks have no environment: a
 //!   Logical Device or OSC reference is kept as saved (see RUST-GMAP-DIFFS on page 14).
@@ -169,7 +168,7 @@ pub trait GmapEnv: WireEnv {
         None
     }
     /// Every file of the device folder: (path in it with `/`, bytes); `Err` is the
-    /// message Python gives. Order does not matter, [`build_setup`] sorts.
+    /// message the old program gave. Order does not matter, [`build_setup`] sorts.
     fn folder_files(&self, name: &str, guid: &str) -> Result<Members, String>;
     /// `registry.is_output_name`.
     fn is_output_name(&self, name: &str) -> bool;
@@ -181,7 +180,7 @@ pub trait GmapEnv: WireEnv {
     fn output_picture(&self, name: &str, rel: &str) -> Option<Vec<u8>>;
 }
 
-// ---- Python values -------------------------------------------------------------------
+// ---- JSON text -------------------------------------------------------------------
 
 fn str_of(value: Option<&Value>) -> String {
     match value {
@@ -197,12 +196,13 @@ fn str_of(value: Option<&Value>) -> String {
     }
 }
 
-/// Python `json.dumps(value, indent=2)` (`ensure_ascii`, keys in insertion order).
+/// JSON text with a two-space indent, as `json.dumps(value, indent=2)` writes it (`ensure_ascii`,
+/// keys in insertion order).
 pub fn dumps_indent2(value: &Value) -> String {
     dumps_indent(value, 2)
 }
 
-/// Python `json.dumps(value, indent=step)` (`ensure_ascii`, keys in insertion order).
+/// JSON text with `step` spaces of indent (`ensure_ascii`, keys in insertion order).
 pub fn dumps_indent(value: &Value, step: usize) -> String {
     crate::pyjson::dumps(value, &crate::pyjson::Style::indent(step))
 }
@@ -351,7 +351,7 @@ pub fn device_photo_ref(doc: &Value) -> String {
 }
 
 /// `store.named_refs`: the pictures a module document names, as stored, with
-/// `store.makes_device_photo` given as a function. A sorted set (Python's is a hash set).
+/// `store.makes_device_photo` given as a function. A sorted set (the old program's was a hash set).
 pub fn named_refs_with(doc: &Value, makes_photo: &dyn Fn(&Value) -> bool) -> BTreeSet<String> {
     let mut refs = BTreeSet::new();
     if !doc.is_object() {

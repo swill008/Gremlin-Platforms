@@ -149,7 +149,7 @@ fn profile(bindings: &[(u32, &str)], library: &[String], delay: &str) -> String 
 
 type VJoyValues = HashMap<(u32, InputType, u32), InputValue>;
 
-/// vJoy writes kept as state (what the Python harness reads) and logged in order.
+/// vJoy writes kept as state (what the old program reads) and logged in order.
 #[derive(Clone, Default)]
 struct VJoyState {
     values: Arc<Mutex<VJoyValues>>,
@@ -348,7 +348,7 @@ impl Run {
         pressed
     }
 
-    /// vJoy 1's axis, to two places as the Python tests round it.
+    /// vJoy 1's axis, to two places as the old program's tests round it.
     fn axis(&self, id: u32) -> f64 {
         match self.value(InputType::JoystickAxis, id) {
             Some(InputValue::Axis(v)) => (v * 100.0).round() / 100.0,
@@ -363,7 +363,7 @@ impl Run {
         }
     }
 
-    /// test/behaviour/timed.py `watch`: the state now and after each 10 ms step for
+    /// `watch`: the state now and after each 10 ms step for
     /// `ms` of program time, a state the same as the one before left out.
     fn watch<T: PartialEq>(&self, ms: u64, read: impl Fn(&Self) -> T) -> Vec<T> {
         let mut seen = vec![read(self)];
@@ -420,7 +420,7 @@ fn changes<T: PartialEq + Clone>(first: T, seen: &[T]) -> Vec<T> {
     out
 }
 
-// ---- test/behaviour/test_macro.py (profiles/macro.xml) ------------------------
+// ---- Macro behaviour (profiles/macro.xml) ------------------------
 
 const SIMPLE: u32 = 1;
 const REPEAT: u32 = 2;
@@ -520,7 +520,7 @@ fn macro_profile() -> String {
     profile(&refs, &library, "0.05")
 }
 
-/// Mirrors test_macro.py `test_simple`: seven steps, one at a time.
+/// seven steps, one at a time.
 #[test]
 fn simple() {
     let r = Run::new(&macro_profile());
@@ -668,7 +668,7 @@ fn non_preemptive_exclusive_waits_for_running_macro() {
     );
 }
 
-// ---- test/behaviour/test_macro_scheduling.py (profiles/macro_scheduling.xml) ---
+// ---- Macro scheduling (profiles/macro_scheduling.xml) ---
 
 const HOLD: u32 = 1;
 const TOGGLE: u32 = 2;
@@ -914,7 +914,7 @@ fn macro_runs_twice_when_triggered_while_running() {
     runs_back_to_back(&r, 23);
 }
 
-/// Mirrors `test_count_macro_restarts_after_finishing` (an xfail in Python, which
+/// Mirrors `test_count_macro_restarts_after_finishing` (an xfail in the old program, which
 /// reads only states): the writes show the second press. No repeat delay after the
 /// last count (S147).
 #[test]
@@ -983,7 +983,7 @@ fn running_macro_aborted_on_profile_stop() {
     assert_eq!(r.watch_buttons(QUIET_MS), [after]);
 }
 
-/// `test_a_held_hold_macro_ignores_another_press` (test_macro_manager_b4.py): a
+/// `test_a_held_hold_macro_ignores_another_press`: a
 /// second press while it is on is ignored.
 #[test]
 fn a_held_hold_macro_ignores_another_press() {
@@ -999,7 +999,7 @@ fn a_held_hold_macro_ignores_another_press() {
 
 // ---- Reading, the step kinds, and a failing step ---------------------------------
 
-/// Mirrors test/unit/test_action_macro.py `test_from_xml`.
+/// Reading a Macro from XML.
 #[test]
 fn reads_the_unit_test_macro() {
     let text = include_str!("../../../../../test/unit/xml/action_macro.xml");
@@ -1266,7 +1266,7 @@ fn a_logical_device_step_sets_and_sends_its_control() {
 }
 
 /// An OSC step plays the input the uid names, as the kind its row has (09 S159,
-/// gremlin/macro.py `OscAction.__call__`): an axis clamped to -1..1 by the host, a
+/// the old program's macro code `OscAction.__call__`): an axis clamped to -1..1 by the host, a
 /// button pressed or not. A uid OSC's file lacks, or none chosen, is handed over as
 /// missing (the host traces it); the macro goes on.
 #[test]
@@ -1322,7 +1322,7 @@ impl KeySender for Boom {
     }
 }
 
-/// test_macro_manager_b4.py `test_a_failing_step_ends_only_its_macro`.
+/// A failing step ends only its own macro.
 #[test]
 fn a_failing_step_ends_only_its_macro() {
     let key = format!(
@@ -1370,7 +1370,7 @@ fn the_options_default_delay_spaces_the_steps() {
     assert_eq!(r.watch_buttons(100).last().unwrap(), &[1, 2]);
 }
 
-/// `_execute`'s finally (macro.py:337-342; test_audit3_run_stop.py
+/// `_execute`'s finally (the Run-stop audit
 /// `test_a_macro_ending_early_lets_go_of_its_own_keys`): a macro whose step fails
 /// while the Run goes on lets go of the keys it still holds at once, not at Stop.
 #[test]
@@ -1423,7 +1423,7 @@ fn keep_handle(ctx: &BuildContext<'_>) {
     HANDLES.with(|h| h.borrow_mut().push(handle));
 }
 
-/// RUST-MACRO-SHARED: one scheduler per wiring (Python's `MacroManager()` of a Run):
+/// RUST-MACRO-SHARED: one scheduler per wiring (the old program's `MacroManager()` of a Run):
 /// build hooks and builders of one wiring share it, a second wiring built from the same
 /// profile has its own.
 #[test]

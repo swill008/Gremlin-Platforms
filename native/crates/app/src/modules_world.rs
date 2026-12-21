@@ -3,8 +3,7 @@
 //! Feature `qt`: what Home's cards and Configure Module's list ask of the program
 //! (`gremlin_ui::backends::modules::ModulesWorld`): the device list and its names, the open
 //! profile's wires, the Output module, the OSC and keyboard tables and the program's own seams
-//! (the activity log, the settings notice, the error dialog). Python:
-//! `rust_install._ModulesBackend` over `gremlin.ui.module_model`.
+//! (the activity log, the settings notice, the error dialog).
 
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, Weak};

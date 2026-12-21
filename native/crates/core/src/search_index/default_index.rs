@@ -4,7 +4,7 @@
 
 use super::*;
 
-/// A source's rows; its error (or panic) logged as Python logs the exception.
+/// A source's rows; its error (or panic) logged.
 pub(super) fn call_lister(name: &str, lister: &Lister) -> Result<Vec<Arc<SearchRow>>, String> {
     let result = match panic::catch_unwind(AssertUnwindSafe(|| lister())) {
         Ok(result) => result,
@@ -29,8 +29,8 @@ static DEFAULT: Mutex<Option<Arc<SearchIndex>>> = Mutex::new(None);
 
 /// The program's one index (`default_index`), made by `make` and built (with the open
 /// profile from its holder) on the first call. The app sends its profile, binding,
-/// action, mode and can't-send notices to [`SearchIndex::profile_notice`] (Python's
-/// `_follow_program`), so the toolbar's Health count stays current from start-up.
+/// action, mode and can't-send notices to [`SearchIndex::profile_notice`], so the
+/// toolbar's Health count stays current from start-up.
 pub fn default_index(make: impl FnOnce() -> Arc<SearchIndex>) -> Arc<SearchIndex> {
     let (index, made) = {
         let mut held = lock(&DEFAULT);

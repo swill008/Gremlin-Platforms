@@ -28,7 +28,7 @@ pub(crate) fn resource_root(exe: &Path) -> Option<PathBuf> {
     None
 }
 
-/// Python `util.get_code_version`: `version.json`'s version, "0.0.0" when unreadable.
+/// The code version: `version.json`'s version, "0.0.0" when unreadable.
 pub(crate) fn code_version(root: &Path) -> String {
     std::fs::read(root.join("version.json"))
         .ok()
@@ -53,7 +53,7 @@ pub(crate) fn release_name(root: &Path) -> String {
         .unwrap_or_default()
 }
 
-/// Python `ui_scale_option.dp`: pixels at the active UI scale (the saved scale only when
+/// Gives pixels at the active UI scale (the saved scale only when
 /// Windows scaling is off).
 pub(crate) fn dp(pixels: f64, scaling_off: bool, config: Option<&Config>) -> i32 {
     let scale = if scaling_off {
@@ -76,7 +76,7 @@ pub(crate) fn dp(pixels: f64, scaling_off: bool, config: Option<&Config>) -> i32
     pixels
 }
 
-/// The settings over their file, saving the way Python's `Configuration.save` does: one write
+/// The settings over their file, saving the usual way: one write
 /// about a second after the last change (`deferred_write.schedule`, 1000 ms), and always at
 /// quit (`flush_deferred_writes`, S17).
 pub(crate) fn open_config(path: PathBuf, clock: Arc<dyn Clock>) -> Arc<Config> {

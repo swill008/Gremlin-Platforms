@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The device-folder writers against the Python store's own results
-//! (saved answers, kept by hand, made by 4cb9187a's Python): each
+//! The device-folder writers against the old program store's own results
+//! (saved answers, kept by hand, made by 4cb9187a's the old program): each
 //! case's result, the events in order (trace line, folder index reset, burst notice, claims
 //! refresh) and the folder's files afterwards.
 
@@ -301,7 +301,7 @@ fn a_twin_never_writes_its_numbers_into_the_other_sticks_folder() {
 }
 
 /// R9 (J1-E): a folder that can't be removed gives the text `shutil.rmtree` gives, naming
-/// the inner file that failed, and leaves what Python leaves (a read-only file and a file
+/// the inner file that failed, and leaves what the old program leaves (a read-only file and a file
 /// held open are refused; the files of folders walked before are gone).
 #[test]
 fn a_failed_folder_delete_names_the_inner_file_as_rmtree_does() {
@@ -326,7 +326,7 @@ fn a_failed_folder_delete_names_the_inner_file_as_rmtree_does() {
             permissions.set_readonly(true);
             std::fs::set_permissions(&file, permissions).unwrap();
         }
-        // Python's `open()` shares read and write, not delete.
+        // The old program's `open()` shares read and write, not delete.
         let held = case["held"].as_str().unwrap();
         let handle = (!held.is_empty()).then(|| {
             std::fs::OpenOptions::new()

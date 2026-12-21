@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! The system log: every `log` record as one line in a file and a ring buffer of recent
-//! lines, in the Python system log's format (`%(asctime)s %(levelname)10s %(message)s`).
+//! lines, in the old system log's format (`%(asctime)s %(levelname)10s %(message)s`).
 //! Also the panic hook, which logs a panic with its thread, place and backtrace.
 
 use std::any::Any;
@@ -24,7 +24,7 @@ use crate::clock::{Clock, SystemClock};
 use crate::error::{GremlinError, Result};
 use crate::sync::lock;
 
-/// The level's name as Python's logging writes it.
+/// The level's name as the system log writes it.
 pub fn level_name(level: Level) -> &'static str {
     match level {
         Level::Error => "ERROR",
@@ -40,7 +40,7 @@ pub fn format_line(time: SystemTime, level: Level, message: &str) -> String {
     format!("{} {:>10} {message}", stamp(time), level_name(level))
 }
 
-/// How a line is written: the system log's own format, or Python's default
+/// How a line is written: the system log's own format, or the default
 /// `%(asctime)s %(levelname)s %(message)s` (what the device helper's logger writes:
 /// `2026-12-11 13:09:00,123 WARNING message`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -49,7 +49,7 @@ pub enum LineStyle {
     HelperPlain,
 }
 
-/// One line in Python's default logging format: milliseconds after a comma, the level
+/// One line in the default logging format: milliseconds after a comma, the level
 /// not padded.
 pub fn format_line_plain(time: SystemTime, level: Level, message: &str) -> String {
     let millis = OffsetDateTime::from(time).millisecond();
@@ -64,7 +64,7 @@ const STAMP_FORMAT: &[FormatItem<'static>] =
     format_description!("[year]-[month]-[day] [hour]:[minute]:[second]");
 
 /// `YYYY-MM-DD HH:MM:SS` in local time. `time` can fail to read the local offset (it
-/// refuses in some multithreaded processes); then the stamp falls back to UTC. Python's
+/// refuses in some multithreaded processes); then the stamp falls back to UTC. Same as
 /// `%(asctime)s` with the program's `"%Y-%m-%d %H:%M:%S"`.
 pub fn stamp(time: SystemTime) -> String {
     let utc = OffsetDateTime::from(time);
@@ -72,7 +72,7 @@ pub fn stamp(time: SystemTime) -> String {
     local.format(STAMP_FORMAT).unwrap_or_default()
 }
 
-/// `HH:MM:SS` in local time (Python's `time.strftime("%H:%M:%S")`), with the same UTC
+/// `HH:MM:SS` in local time, with the same UTC
 /// fallback as the stamp.
 pub(crate) fn time_of_day(time: SystemTime) -> String {
     let utc = OffsetDateTime::from(time);

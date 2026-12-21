@@ -234,7 +234,7 @@ fn out_of_range(text: &str) -> GremlinError {
 }
 
 /// `_Rules.items`: an input as the port reads it: its `InputType` value and `int(input_id)`
-/// (a keyboard key's id is a tuple in Python, so it has no number).
+/// (a keyboard key's id is a tuple, so it has no number).
 fn item_row(item: &Input) -> ItemRow {
     let input_type = InputType::from_name(&item.input_type).ok();
     let number = match input_type {
@@ -248,7 +248,7 @@ fn item_row(item: &Input) -> ItemRow {
 }
 
 /// `_ref_row`: one use as the port reads it. Only the sends of Map actions have their target
-/// read. An Xbox target is text in Python's refs too (`references.xbox` makes `str(value)`),
+/// read. An Xbox target is text in the refs too,
 /// so `labelled` is false there as well.
 fn ref_row(r: &Ref) -> RefRow {
     const MAP_TAGS: [&str; 2] = ["map-to-vjoy", "map-to-xbox"];
@@ -337,7 +337,7 @@ impl DestFacts for AppViewerOwners {
         let Ok(id) = u32::try_from(vjoy_id) else {
             return json!({});
         };
-        // No output module drives it: Python's `{}`.
+        // No output module drives it: an empty map.
         if self.output.vjoy_module_name(id).is_empty() {
             return json!({});
         }

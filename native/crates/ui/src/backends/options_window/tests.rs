@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The Options window backend against what Python's `OptionsWindowBackend` answered for the
+//! The Options window backend against what the old program's `OptionsWindowBackend` answered for the
 //! program's real settings (`test/golden_files/options_backend.json`), and the changes it
 //! makes through the owners.
 

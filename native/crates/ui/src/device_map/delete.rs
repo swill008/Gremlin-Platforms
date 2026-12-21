@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Delete File and Delete Device (`gremlin/ui/hardware_profile.py`: `_autosave`,
-//! `_open_profile_paths`, `delete_module_file`, `delete_preview`, `delete_device`): the order of
+//! Delete File and Delete Device (`_autosave`, `_open_profile_paths`, `delete_module_file`,
+//! `delete_preview`, `delete_device`): the order of
 //! the steps and the texts. What the program owns (the Device Library's autosave, the module
 //! store's delete, the open profile) is reached through [`DeleteEnv`].
 

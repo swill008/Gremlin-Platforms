@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Tools > Device Library (10 Device Library): the window's rules. Moved from
-//! `gremlin/ui/device_library_model.py` (`DeviceLibraryModel` and its helpers): everything in
+//! Tools > Device Library (10 Device Library): the window's rules, covering
+//! `DeviceLibraryModel` and its helpers: everything in
 //! it that has no Qt, thread or file work. No Qt.
 //!
 //! What is here ("rules"): the text helpers (`size_text`, `count_text`, `inputs_text`,
@@ -16,9 +16,9 @@
 //! from Library, Undo and Redo steps, the size measure thread, the signals and the owner calls
 //! behind [`Reads`].
 //!
-//! Library dicts (`devices()`) are `serde_json::Value` objects, exactly the shapes Python has;
-//! every map QML reads keeps Python's key names, key order and value forms (a `str` is a JSON
-//! string, an `int` a JSON integer). Python's `dict.get(k, default)` is [`get_or`], `or` is
+//! Library dicts (`devices()`) are `serde_json::Value` objects with fixed shapes;
+//! every map QML reads keeps its key names, key order and value forms (a `str` is a JSON
+//! string, an `int` a JSON integer). A dictionary `get(k, default)` is [`get_or`], `or` is
 //! [`truthy`], `str(x)` is [`py_str`], `int(x)` is [`py_int`].
 
 pub use gremlin_core::json_value::truthy_opt as truthy;

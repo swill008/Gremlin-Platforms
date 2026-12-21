@@ -37,7 +37,7 @@ pub(crate) use install::install_program;
 #[cfg(test)]
 mod tests;
 
-/// `_VIGEM_INSTALL` (`gremlin/modules/output.py`): what to do when ViGEmBus is missing.
+/// What to do when ViGEmBus is missing.
 const VIGEM_INSTALL: &str = "Install ViGEmBus 1.22 from the Nefarius releases page, then \
 restart the program. This program doesn't download or bundle that installer.";
 

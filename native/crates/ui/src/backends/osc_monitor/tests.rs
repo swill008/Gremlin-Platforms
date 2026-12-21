@@ -212,7 +212,7 @@ fn allow_sender_adds_a_normal_form_entry_once() {
     );
     assert_eq!(lock(&f.files.writes).len(), 1);
     assert_eq!(lock(&f.files.writes)[0].1, "OSC Module Setup");
-    // Already there: ok, and no second write (Python returned (True, "... already ...")).
+    // Already there: ok, and no second write (the old program returned (True, "... already ...")).
     assert_eq!(f.backend.allow_sender("192.168.1.0/24"), "");
     assert_eq!(lock(&f.files.writes).len(), 1);
 }

@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! H24 part a: the rules of the action editors' models (05, `action_plugins/*/model.py` and
-//! `gremlin/ui/action_model.py`). No Qt: a model (part b) calls these and turns the
+//! H24 part a: the rules of the action editors' models (05). No Qt: a model (part b)
+//! calls these and turns the
 //! [`Effect`]s into Qt signals, program notices and trace lines in the order given, and a
 //! [`SlotError`] into the log line the slot's raise gave (RUST-H8-SLOT-RAISE: the
 //! effects before the error were already emitted; state changed before it stays changed).
 //!
-//! One module per model, named after the action's tag. Golden tests drive the real Python
-//! model over fakes (`testdata/gen_*.py`) and compare every step's effects and properties.
+//! One module per model, named after the action's tag. Golden tests replay the saved
+//! answers of the old program's model over fakes and compare every step's effects and properties.
 
 use gremlin_core::py_repr::float_repr;
 
@@ -24,7 +24,7 @@ pub mod send_osc;
 pub mod simple;
 pub mod slot_error;
 
-/// What one slot call did, in the order Python did it.
+/// What one slot call did, in the order it did it.
 #[derive(Clone, Debug, PartialEq)]
 pub enum Effect {
     /// A Qt signal of the model (or of an object it owns, `object.signal`) was emitted.
@@ -74,7 +74,7 @@ impl Effect {
 }
 
 /// The result of a slot, setter or property read: the effects in order, and the error if
-/// Python raised after them.
+/// the slot raised after them.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Outcome<T = ()> {
     pub effects: Vec<Effect>,
@@ -87,7 +87,7 @@ impl<T> Outcome<T> {
     }
 }
 
-/// Python's `f"{value:.{digits}f}"`.
+/// A number as fixed-point text with `digits` decimals (`f"{value:.{digits}f}"`).
 pub fn fixed(value: f64, digits: usize) -> String {
     if value.is_nan() {
         "nan".to_owned()
@@ -98,7 +98,7 @@ pub fn fixed(value: f64, digits: usize) -> String {
     }
 }
 
-/// A Python number the editors keep: a float, or the int zero some code writes
+/// A number the editors keep: a float, or the int zero some code writes
 /// (`Point2D(0, 0)`), which differs from `0.0` only in how `* -1` and `repr` treat it.
 #[derive(Clone, Copy, Debug)]
 pub struct Num {

@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Every action type writes itself as Python's `to_xml()` does (RUST-GMAP-DIFFS): the
+//! Every action type writes itself as the old program's `to_xml()` does (RUST-GMAP-DIFFS): the
 //! write hook of each tag, run on the cases in `testdata/gmap_in/<tag>.xml`, gives the
-//! bytes Python wrote (`testdata/gmap_out/<tag>.json`, made by
-//! saved answers, kept by hand). A null expectation: Python leaves
+//! bytes the old program wrote (`testdata/gmap_out/<tag>.json`, made by
+//! saved answers, kept by hand). A null expectation: the old program leaves
 //! the action out (unfinished, fails to load, or `_to_xml` raises).
 
 use std::cell::RefCell;
@@ -27,7 +27,7 @@ fn data(kind: &str, tag: &str, ext: &str) -> String {
 }
 
 /// The keyboard layout of `test/golden_files/key_tables.json` (what the generator's
-/// `install_fake` gives Python's `keyboard`).
+/// `install_fake` gives the old program's `keyboard`).
 struct FakeLayout {
     scan_to_vk: HashMap<u32, u32>,
     vk_to_scan: HashMap<u32, u32>,
@@ -86,7 +86,7 @@ impl KeyLayout for FakeLayout {
 }
 
 /// The Logical Device, OSC rows and OSC targets of `testdata/gmap_env.json` (the files
-/// the generator loads into Python), and the fake layout's keys.
+/// the generator loads into the old program), and the fake layout's keys.
 struct GoldenEnv {
     logical: Vec<(String, String, i64)>,
     osc: Vec<(String, String, i64)>,
@@ -205,7 +205,7 @@ fn check(tag: &str) {
     };
     let actions: Vec<&Element> = cases.elements().filter(|e| e.tag == "action").collect();
     assert_eq!(actions.len(), want.len(), "{tag}: case count");
-    // What Python's library holds when each action loads: the actions before it that
+    // What the old program's library holds when each action loads: the actions before it that
     // loaded (`loaded` in the golden, unfinished ones included).
     let mut loaded: HashSet<String> = HashSet::new();
     for (i, (action, expected)) in actions.iter().zip(want).enumerate() {
@@ -221,9 +221,9 @@ fn check(tag: &str) {
         };
         let expected_loaded = expected["loaded"].as_bool() == Some(true);
         let mut expected = expected["xml"].as_str().map(str::to_owned);
-        // On purpose different from Python (05 S45, decision 2a, full check 2026-12-14): a
+        // On purpose different from the old program (05 S45, decision 2a, full check 2026-12-14): a
         // Condition action holding an unfinished condition (a Keyboard one with no key, a test
-        // not set) is unfinished, so its save drops it. Python's golden writes it.
+        // not set) is unfinished, so its save drops it. The old program's golden writes it.
         if tag == "condition" && !gremlin_actions::validity::rules().is_valid(action) {
             expected = None;
         }

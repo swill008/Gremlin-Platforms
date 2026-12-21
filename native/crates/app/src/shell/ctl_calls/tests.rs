@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The control API's option, trace, log, dialog and tray calls against Python's answers
-//! (saved answers, kept by hand) and its rules.
+//! The control API's option, trace, log, dialog and tray calls against the saved answers
+//! of the earlier program (kept by hand) and its rules.
 
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -178,8 +178,8 @@ fn the_option_calls_answer_as_python_does() {
         let want = same_shape(&case["answer"]);
         let changed = &case["answer"]["changed"];
         if changed.is_array() {
-            // Python's fake settings never changed: its answer shows the old value. The Rust
-            // answer shows the new one, which is what the setting was changed to.
+            // The saved answer comes from fake settings that never changed, so it shows the old
+            // value. The Rust answer shows the new one, which is what the setting was changed to.
             assert_eq!(
                 without_value(got["result"].clone()),
                 without_value(want["result"].clone()),

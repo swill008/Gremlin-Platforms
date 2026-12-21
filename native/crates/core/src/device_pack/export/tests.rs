@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The export side against Python (`testdata/export.json`, made by `export_gen.py` from
+//! The export side against the old program (`testdata/export.json`, made by `export_gen.py` from
 //! `gremlin/device_pack.py` over the device folders and the profile of
 //! `device_zip/testdata`). Compared: every plan, every `.gmap`'s entry names (the pictures
-//! sorted among themselves: Python's order is a set's), each entry's text and compression
+//! sorted among themselves: the old program's order is a set's), each entry's text and compression
 //! method, the info, the save results, the traces, the device list and the mode counts.
 //! Zip timestamps are not compared.
 
@@ -23,7 +23,7 @@ fn golden() -> Value {
     json_of(include_str!("../testdata/export.json"))
 }
 
-/// The device folders as Python's run had them, under one scratch folder.
+/// The device folders as the old program's run had them, under one scratch folder.
 struct Fixture {
     modules: Dir,
     out: Dir,
@@ -172,14 +172,14 @@ impl ExportPort for Port {
     }
 }
 
-/// `info` against Python's, exactly: the bytes (the zlib backend gives Python's deflate
+/// `info` against the old program's, exactly: the bytes (the zlib backend gives the old program's deflate
 /// output) and the size text.
 fn check_info(what: &str, got: Value, want: &Value) {
     if what == "left_profile_names" {
         return;
     }
     // What Export now says it left out (an image outside the folder that can't be read) and
-    // that no profile was open are not in Python's info.
+    // that no profile was open are not in the old program's info.
     let mut got = got;
     if let Some(info) = got.as_object_mut() {
         info.remove("leftOut");
@@ -192,7 +192,7 @@ fn is_picture(name: &str) -> bool {
     name.contains("pictures/")
 }
 
-/// The entries of a built `.gmap` against Python's: names, order, texts, compression.
+/// The entries of a built `.gmap` against the old program's: names, order, texts, compression.
 fn check_gmap(what: &str, data: &[u8], want: &Value) {
     let mut zip = zip::ZipArchive::new(std::io::Cursor::new(data)).unwrap();
     let mut order: Vec<String> = Vec::new();
@@ -212,7 +212,7 @@ fn check_gmap(what: &str, data: &[u8], want: &Value) {
         let mut text = String::new();
         entry.read_to_string(&mut text).unwrap();
         // The test environment's id key is by device, not by (name, ""): this one case
-        // (an export by name alone) has Python's `name:left_stick` there.
+        // (an export by name alone) has the old program's `name:left_stick` there.
         if what == "left_profile_names" && name == "gmap.json" {
             order.push(name);
             continue;
@@ -235,7 +235,7 @@ fn check_gmap(what: &str, data: &[u8], want: &Value) {
         .iter()
         .map(|v| v.as_str().unwrap().to_owned())
         .collect();
-    // The compressed bytes of every member, as Python's zlib made them.
+    // The compressed bytes of every member, as the old program's zlib made them.
     for i in 0..zip.len() {
         let mut raw = zip.by_index_raw(i).unwrap();
         let name = raw.name().unwrap().to_string();
@@ -428,7 +428,7 @@ fn write_pack_saves_reads_back_and_traces_as_python_does() {
     };
     let plan_ok = plan_of(&fx, &golden["left"]["args"]).0.unwrap();
     let (mut result, traces) = written(&fx, &good, &plan_ok, "left.gmap");
-    // Not in Python: an image that can't be read is said (D-XI-FIXES 9).
+    // Not in the old program: an image that can't be read is said (D-XI-FIXES 9).
     let left_out = result.as_object_mut().unwrap().remove("leftOut").unwrap();
     assert!(
         left_out[0].as_str().unwrap().contains("skip.png"),
@@ -530,7 +530,7 @@ fn pack_devices_marks_damaged_files_and_labels() {
             .collect(),
     );
     assert_eq!(got, golden["pack_devices"]["result"]);
-    // Python's key order is the same too.
+    // The old program's key order is the same too.
     assert_eq!(
         serde_json::to_string(&got).unwrap(),
         serde_json::to_string(&golden["pack_devices"]["result"]).unwrap()

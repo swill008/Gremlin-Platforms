@@ -1,11 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! What Save Diagnostics reads from the program (Python `gremlin/diagnostics.py`
-//! `collect`, `devices`, `versions`, `_profile`, `_window_state`, `_recent_events`,
-//! `_state_text`): the logs folder, the settings file, the Input Tester's folder, the device
-//! list and the module files, the open profile, the trace's recent lines and snapshot. The
-//! window state is the window plumbing's store text; the version facts
-//! are D-J3-DIAG-VERSIONS (Qt and the embedded Python; no PySide6).
+//! What Save Diagnostics reads from the program (the devices, versions, profile, window state,
+//! recent events, `_state_text`): the logs folder, the settings file, the Input Tester's folder,
+//! the device list and the module files, the open profile, the trace's recent lines and snapshot.
+//! The window state is the window plumbing's store text; the version facts are D-J3-DIAG-VERSIONS
+//! (Qt and the embedded Python; no PySide6).
 
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Weak};
@@ -28,11 +27,11 @@ use crate::pack_owners::AppPackOwners;
 use crate::runtime::devices::{DeviceInfo, DeviceList};
 use crate::test_mode::Engine;
 
-/// `window_state.state_text()` (main thread); an `Err` is what Python caught.
+/// `window_state.state_text()` (main thread); an `Err` is a failed read, which the report notes.
 pub(crate) type WindowStateFn = Arc<dyn Fn() -> Result<String, DiagError> + Send + Sync>;
 
 /// `window_state.state_text()`: the store's reader, which the window trace's install sets;
-/// Python raised this error when no window trace was installed.
+/// The error given when no window trace was installed.
 pub(crate) fn window_state() -> WindowStateFn {
     Arc::new(|| {
         gremlin_ui::window_plumbing::state::global()

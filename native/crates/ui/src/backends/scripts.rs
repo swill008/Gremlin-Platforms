@@ -8,7 +8,7 @@
 //! The scripts, their variables and the manager that adds, removes and renames them are the
 //! script host's ([`ScriptHost`]; the program's is [`owner::OwnerHost`] over
 //! `gremlin_core::script_list::ScriptList`, the open profile's scripts). What this file does is
-//! what the Python class did on top of them: the text a script row shows, the model class a
+//! what the backend does on top of them: the text a script row shows, the model class a
 //! variable gets, a chosen file's `file:` address as a local path (`to_local_path`), a
 //! keyboard key from its scan code (`keyboard.key_from_code`), the input type names
 //! (`InputType.to_string` / `to_enum`), the Logical Device control check, the device id's
@@ -48,7 +48,7 @@ pub struct ScriptRow {
 pub trait ScriptHost: Send + Sync {
     /// `len(manager.scripts)`.
     fn script_count(&self) -> usize;
-    /// The script in a row; `None` for a row outside the list (Python's `IndexError`).
+    /// The script in a row; `None` for a row outside the list.
     fn script(&self, row: usize) -> Option<ScriptRow>;
     /// The model class a variable has; `None` for a class without one (`KeyError`).
     fn kind(&self, var: Handle) -> Option<Kind>;
@@ -122,7 +122,7 @@ pub trait KeyLookup: Send + Sync {
     fn key_from_code(&self, scan_code: u32, is_extended: bool) -> Result<Key, GremlinError>;
 }
 
-/// The Logical Device model's `InputIdentifier` QObjects (Python's today).
+/// The Logical Device model's `InputIdentifier` QObjects.
 pub trait IdentifierObjects: Send + Sync {
     /// A new identifier for the control, a child of the QObject at `parent`; its address.
     fn create(&self, parent: usize, input_type: InputType, input_id: i64) -> Res<usize>;
@@ -146,7 +146,7 @@ fn input_type(text: &str) -> Res<InputType> {
     InputType::from_name(text).map_err(|e| ScriptsError::from(&e))
 }
 
-/// Python's `uuid.UUID(text)`: the canonical text, a bad value for anything but 32 hex digits
+/// The canonical text, a bad value for anything but 32 hex digits
 /// once `urn:uuid:`, braces and hyphens are taken out.
 fn python_uuid(text: &str) -> Res<String> {
     let lower = text.to_lowercase();

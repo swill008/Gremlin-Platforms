@@ -1,18 +1,18 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! `InputListenerModel`: the Record Inputs prompt's listener (screen 25; moved from
-//! `gremlin/ui/util.py`, the same name and signals; `InputListenerModel {}` in
+//! `InputListenerModel`: the Record Inputs prompt's listener (screen 25;
+//! `InputListenerModel {}` in
 //! `InputListener.qml` and `KeyboardPage.qml`, `import Gremlin.Backend`, and
-//! `gremlin_ui.new_input_listener_model()` for Python's Search backend). The rules are
+//! `gremlin_ui.new_input_listener_model()` for Search's backend). The rules are
 //! [`crate::input_listener`]; what the program does (connecting to its event signals, the
 //! mouse hook, input highlighting, the 1 s Esc timer and the stateful input-thread filters)
-//! is Python's `rust_install._ListenerRelay`, made per model by the factory installed with
+//! is the `ListenerRelay`, made per model by the factory installed with
 //! `gremlin_ui.set_input_listener_backend` and a child of this object. The relay forwards
 //! each event that passed its filters by calling `heard(kind, spec)` on the Qt thread.
 //!
 //! `listeningTerminated` carries the inputs as plain maps (`deviceGuid`, `eventType`,
-//! `identifier`), the form `InputListener.qml`'s `plain` slot made (Python's carried events).
-//! `currentInput` reads the way Python's list of events did in a QML label: one U+FFFF per
+//! `identifier`), the form `InputListener.qml`'s `plain` slot made.
+//! `currentInput` reads as a list of events did in a QML label: one U+FFFF per
 //! input.
 
 // cxx-qt's generated bridge code holds `unsafe` blocks, `extern` blocks and `export_name`;
@@ -99,7 +99,7 @@ pub trait Core: Send + Sync {
     fn input_count(&self) -> usize;
     /// The pointer is on (or left) the prompt's Cancel button: its clicks are not recorded.
     fn set_pointer_on_cancel(&self, on: bool);
-    /// The Python relay's event hand-over (`heard`); the Rust relay has no such caller.
+    /// The relay's event hand-over (`heard`); the Rust relay has no such caller.
     fn heard(&self, _kind: &str, _spec: &str) {
         log::error!(target: "system", "InputListenerModel: heard() has no caller in the Rust program");
     }
@@ -228,7 +228,7 @@ impl qobject::InputListenerModel {
     }
 
     fn get_current_input(&self) -> QString {
-        // Python's list of events read in a QML label as one U+FFFF each.
+        // A list of events reads in a QML label as one U+FFFF each.
         let count = self.core().map_or(0, |c| c.input_count());
         QString::from("\u{ffff}".repeat(count).as_str())
     }

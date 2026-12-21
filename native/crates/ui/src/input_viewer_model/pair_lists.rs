@@ -17,7 +17,7 @@ pub struct ModulePairDeviceModelRust {
 impl cxx_qt::Initialize for qobject::ModulePairDeviceModel {
     fn initialize(self: Pin<&mut Self>) {
         qobject::viewer_register_devices(&self);
-        // Python read once when the model was made.
+        // Read once when the model was made.
         self.reload();
     }
 }
@@ -36,7 +36,7 @@ impl qobject::ModulePairDeviceModel {
     }
 
     pub(super) fn reload(mut self: Pin<&mut Self>) {
-        // Python cleared the rows at the start of the reset and read the sources after.
+        // The rows are cleared at the start of the reset and the sources read after.
         self.as_mut().begin_reset_model();
         self.as_mut().rust_mut().list.set(Vec::new());
         let rows = backend().map(|be| DeviceList::read(be.as_ref()));
@@ -98,7 +98,7 @@ macro_rules! mapped_model {
                 self.count_changed();
             }
 
-            /// A notice came: read once for the burst (Python's zero-length single-shot timer).
+            /// A notice came: read once for the burst.
             pub(super) fn reload_soon(mut self: Pin<&mut Self>) {
                 if self.soon {
                     return;

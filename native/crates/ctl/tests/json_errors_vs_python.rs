@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The endpoint file's error texts against Python's: the JSON parse error
+//! The endpoint file's error texts against the old program's: the JSON parse error
 //! (`tests/fixtures/json_errors.json`, saved answers, kept by hand from `json.loads`), the
 //! UTF-8 problem and the plain reason of an unreadable file (question 22 a), all through the real
 //! `client::connect` path.

@@ -1,21 +1,21 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! `Backend` (H25 part b): the main window's context property `backend`, as a Rust QObject.
-//! Moved from `gremlin/ui/backend.py`; the rules are [`crate::main_window::backend::BackendRules`]
-//! (golden-tested against the Python class) and everything the rules call out to is the object's
+//! The rules are [`crate::main_window::backend::BackendRules`]
+//! (golden-tested) and everything the rules call out to is the object's
 //! [`BackendLink`] (MAIN-HOSTS): the Rust program's (`backends::main_backend`, over the
 //! owners).
 //!
 //! Every slot takes `&self`: the rules and this object's state are `Cell`/`RefCell` fields held
 //! only for single reads and writes, so a handler that runs from a signal this object sent (a
-//! QML binding reading `gremlinActive`, a Python handler calling `loadProfile`) can read and
-//! call this object again, as it could the Python class. Signals are sent in the order the rules
-//! ask: by the link through [`BackendObject::emit_own`] (`src/backend.cpp`), or by Python's host
+//! QML binding reading `gremlinActive`, a script handler calling `loadProfile`) can read and
+//! call this object again. Signals are sent in the order the rules
+//! ask: by the link through [`BackendObject::emit_own`] (`src/backend.cpp`), or by the host
 //! (`QMetaObject.invokeMethod` on the signal).
 //!
 //! `setCommandBridge(list, run)` keeps the two JavaScript functions (as QVariants of QJSValue)
 //! here and calls them through C++ (`src/backend.cpp`); `setActionBridge(list, run)` keeps the
-//! action list's two (`qml/action_bridge.js`, 13 S118), called with the request's JSON text.
+//! action list's two, called with the request's JSON text.
 
 // cxx-qt's generated bridge code holds `unsafe` blocks, `extern` blocks and `export_name`;
 // this file has no hand-written unsafe.
@@ -293,7 +293,7 @@ fn js_call(function: &QVariant, argument: Option<&str>) -> JsResult {
     js_result(&qobject::js_call(function, &text, argument.is_some()).to_string())
 }
 
-/// Sends the signal `name` of the QObject at `address` now, the arguments as Python wrote them.
+/// Sends the signal `name` of the QObject at `address` now, with the arguments given.
 fn emit_signal(address: usize, name: &str, args: &[String]) {
     if address == 0 {
         return;
@@ -400,7 +400,7 @@ impl qobject::Backend {
         Some(f(&*inner.link, &*inner))
     }
 
-    /// A slot QML calls: an error is reported like a Python slot that raised.
+    /// A slot QML calls: an error is reported as a failed slot is.
     fn slot(&self, f: impl FnOnce(&BackendRules, &mut dyn BackendHost) -> Result<(), MainError>) {
         if let Some(Err(e)) = self.with(f) {
             report(&e);
@@ -775,7 +775,7 @@ fn call_inner(inner: Option<&Inner>, name: &str, args: &Value) -> Value {
     }
 }
 
-/// What Python's own `threads.assert_main` said first in each of these calls.
+/// The calls that must run on the main thread, each with the text it answers when it does not.
 fn main_only(name: &str) -> Option<&'static str> {
     match name {
         "activate_gremlin" => Some("Backend.activate_gremlin"),
@@ -803,7 +803,7 @@ fn dispatch(
     let flag = |i: usize| args.get(i).and_then(Value::as_bool).unwrap_or(false);
     match name {
         // `{"refused": true}` when the input thread refused it (the control API's Stop ends
-        // at once, 06 section 12, question 15 a); nothing otherwise, as Python's slot.
+        // at once, 06 section 12, question 15 a); nothing otherwise.
         "activate_gremlin" => rules.activate_gremlin(host, flag(0)).map(|()| {
             if rules.last_run_command_refused() {
                 json!({"refused": true})
@@ -954,7 +954,7 @@ fn dispatch(
             rules.flush_ui(host);
             Ok(Value::Null)
         }
-        // The program's start (Python's constructor ends with `profileChanged.emit()`).
+        // The program's start.
         "profile_changed" => {
             host.emit("profileChanged", &[]);
             Ok(Value::Null)
@@ -990,8 +990,8 @@ fn lock_followers() -> std::sync::MutexGuard<'static, Vec<ActivityFollower>> {
         .unwrap_or_else(std::sync::PoisonError::into_inner)
 }
 
-/// `Backend.activityChanged` connected to `follower` (Python: `Backend.instance.activityChanged
-/// .connect(..)`), for the program's life.
+/// `Backend.activityChanged` connected to `follower` (the main window's `Backend` object
+/// signal), for the program's life.
 pub fn follow_activity(follower: ActivityFollower) {
     lock_followers().push(follower);
 }
@@ -1017,8 +1017,8 @@ pub fn call_address(address: usize, name: &str, args: &Value) -> Value {
 }
 
 /// Sends the signal `name` of the `Backend` at `address` now (a program-wide notice the
-/// Python constructor connected: `uiScaleChanged`, `unsavedChanged`, `activityChanged`,
-/// `healthChanged`), the arguments as Python wrote them.
+/// `Backend` constructor connected: `uiScaleChanged`, `unsavedChanged`, `activityChanged`,
+/// `healthChanged`), with the arguments given.
 pub fn emit_address(address: usize, name: &str, args: &[String]) {
     let live = LIVE.with(|live| {
         live.borrow()

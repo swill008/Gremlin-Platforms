@@ -55,7 +55,8 @@ impl Module {
             .map(|axes| {
                 axes.iter()
                     .filter_map(|(axis, curve)| {
-                        // Python looks the curve up as `str(int(axis))`: "01" or " 1" never match.
+                        // The curve is looked up as the axis number in plain digits: "01" or " 1"
+                        // never match.
                         let id: u32 = axis.parse().ok()?;
                         (id.to_string() == *axis).then_some(())?;
                         Some((id, Curve::from_value(curve)?))
@@ -197,7 +198,7 @@ pub(super) fn numbered(base: &str, number: u32) -> String {
     format!("{}{suffix}", fix_end(&cut))
 }
 
-/// Spaces collapsed (Python `" ".join(text.split())`).
+/// The text with runs of spaces collapsed.
 pub(super) fn collapsed(text: &str) -> String {
     text.split_whitespace().collect::<Vec<_>>().join(" ")
 }

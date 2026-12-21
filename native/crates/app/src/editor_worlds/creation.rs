@@ -2,7 +2,7 @@
 
 //! What a new action's defaults take from the rest of the program (`ProfileEnv::logical_first`,
 //! `vjoy_first`, `osc_first_target`): the Logical Device's first control of a type, the first
-//! vJoy output device and its first axis, OSC's first target. Python read them from singletons
+//! vJoy output device and its first axis, OSC's first target. The old program read them from singletons
 //! (`LogicalDevice()`, `device_initialization.output_vjoy_devices()`, OSC's file) when an
 //! action was made.
 
@@ -21,8 +21,7 @@ use super::claims::ClaimSource;
 pub(crate) trait CreationFacts: Send + Sync {
     /// The Logical Device's first control of this type: (number, uid).
     fn logical_first(&self, kind: InputType) -> Option<(i64, String)>;
-    /// The Logical Device's first control of this type, made first when it has none (Python
-    /// `MapToLogicalDeviceData.create`: `logical.create(input_type)`).
+    /// The Logical Device's first control of this type, made first when it has none.
     fn ensure_logical(&self, kind: InputType) -> Option<(i64, String)>;
     /// The first vJoy output device and its first axis number (None: no axis).
     fn vjoy_first(&self) -> Option<(i64, Option<i64>)>;

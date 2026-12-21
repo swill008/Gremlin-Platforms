@@ -38,7 +38,7 @@ impl Ops {
     }
 
     /// `self._group = begin_group(title)`, `self._since = started()`, then the time limit.
-    /// Python raised out of the slot when either raised (the group stays as far as it got).
+    /// The slot fails when either failed (the group stays as far as it got).
     fn begin_group(&mut self, be: &dyn Backend, title: &str) -> Result<(), Failure> {
         let token = py_str(&be.call("begin_group", vec![json!(title)])?);
         self.group = token.clone();
@@ -79,8 +79,8 @@ impl Ops {
         self.end(be, &token)
     }
 
-    /// `_end(token)`: the group's end (a stale token is ignored). Python let `end_group`'s
-    /// raise escape (the group is already let go then, no step is taken).
+    /// `_end(token)`: the group's end (a stale token is ignored). `end_group`'s
+    /// failure escapes (the group is already let go then, no step is taken).
     pub fn end(&mut self, be: &dyn Backend, token: &str) -> Result<(), Failure> {
         if token.is_empty() || token != self.group || !has(be, "history") {
             return Ok(());

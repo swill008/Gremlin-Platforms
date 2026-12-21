@@ -11,7 +11,7 @@ use super::filter::{default_filtering, default_matches, Filter};
 use super::rows::{count_text, InputKey, InputScan, Item, Leaf, Res, Row, TYPE_ORDER};
 use super::rows_build::{counts, default_child_rows, take_own_items};
 
-/// What the rows ask of the open profile (Python reads it through
+/// What the rows ask of the open profile (read through
 /// `shared_state.current_profile`): inputs by mode, their actions, copies for Undo, and the
 /// pane's draft. One owner for every page.
 pub trait ProfileAccess {
@@ -112,7 +112,7 @@ pub trait Page: ProfileAccess {
     /// `setattr(item, "hide_system", hide)`; only called for items that have the attribute.
     fn set_hide_system(&mut self, identifier: &str, hide: bool);
 
-    // --- Optional hooks (defaults as Python's).
+    // --- Optional hooks (with defaults).
     fn type_order(&self) -> Vec<InputType> {
         TYPE_ORDER.to_vec()
     }
@@ -147,11 +147,11 @@ pub trait Page: ProfileAccess {
         self.rows_at_end(base)
     }
     /// Child rows a page adds to a parent's `childCount` besides its actions (the OSC page's
-    /// feedback rows, Python's `_row` override).
+    /// feedback rows, the `_row` override).
     fn extra_child_count(&self, _item: &Item) -> i64 {
         0
     }
-    /// The profile's input behind a parent row in `mode` (Python `_real_item` with the
+    /// The profile's input behind a parent row in `mode` (`_real_item` with the
     /// shown mode set to `mode`).
     fn real_item(&self, item: &Item, mode: &str) -> Option<InputKey> {
         if !self.has_profile() {

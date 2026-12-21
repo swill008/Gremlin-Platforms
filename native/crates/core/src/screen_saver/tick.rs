@@ -44,7 +44,7 @@ impl ScreenSaverMode {
             if i.hooked {
                 i.hooked = false;
                 if let Some(hook) = &i.after_input {
-                    // LOCK-OK: Python runs it here, before the new period and the hold, and its
+                    // LOCK-OK: it runs here, before the new period and the hold, and its
                     // trace line sits between theirs; contract: fast, never calls the mode.
                     self.call_hook("after input", hook);
                 }
@@ -243,8 +243,8 @@ impl ScreenSaverMode {
         }
         i.hooked = true;
         let record = match &i.before_power_off {
-            // LOCK-OK: its record decides the rest of this power-off in the same tick
-            // (Python); contract: fast, never calls the mode.
+            // LOCK-OK: its record decides the rest of this power-off in the same tick;
+            // contract: fast, never calls the mode.
             Some(hook) => self.call_hook("before power off", hook).flatten(),
             None => None,
         };

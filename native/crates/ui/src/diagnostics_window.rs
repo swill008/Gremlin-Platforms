@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Save Diagnostics (01 S132) and red debug mode (moved from `gremlin/ui/diagnostics.py` and
-//! `gremlin/ui/debug_mode.py`).
+//! Save Diagnostics (01 S132) and red debug mode (see `debug_mode`).
 //!
 //! No Qt. [`Diagnostics`] is the Save Diagnostics rules: one zip at a time (`saveAsync`
 //! refuses while one is being written), the `.zip` ending, the collect on the calling thread,
@@ -19,7 +18,7 @@ use crate::trace_window::path_name;
 use gremlin_core::pytext;
 use std::sync::Arc;
 
-/// A collected zip plan (Python's `diagnostics.Plan`), kept until the worker writes it.
+/// A collected zip plan, kept until the worker writes it.
 pub type Plan = Box<dyn std::any::Any + Send>;
 
 /// What Save Diagnostics needs from the program (`gremlin.diagnostics`). Moved here from
@@ -60,12 +59,12 @@ pub enum Event {
     Saved { ok: bool, message: String },
 }
 
-/// What Save Diagnostics needs from Python.
+/// What Save Diagnostics needs from the program.
 pub trait DiagnosticsEnv: Send + Sync {
     /// `to_local_path(url)` as text (an empty path is ".").
     fn to_local_path(&self, url: &str) -> String;
     /// `diagnostics.collect` for the ticked parts (ids as `DiagPart.id`) on the calling thread; false when it raised
-    /// (the backend logs "Diagnostics: collect failed" with the traceback, as Python did).
+    /// (the backend logs "Diagnostics: collect failed" with the traceback).
     fn collect(&self, ticked: &[String]) -> bool;
     /// `diagnostics.failure_text(dest)`.
     fn failure_text(&self, dest: &str) -> String;
@@ -73,7 +72,7 @@ pub trait DiagnosticsEnv: Send + Sync {
     /// not start (the backend logs "Diagnostics: could not start"). The worker's result goes
     /// back through [`Diagnostics::finish`] on the model's thread.
     fn start_save(&self, dest: &str) -> bool;
-    /// A slot that raised in Python: logged, nothing else (RUST-H8-SLOT-RAISE).
+    /// A slot that failed: logged, nothing else (RUST-H8-SLOT-RAISE).
     fn log_error(&self, text: &str);
 }
 
@@ -125,7 +124,7 @@ impl Diagnostics {
         let mut dest = self.env.to_local_path(url);
         let name = path_name(&dest);
         if name.is_empty() {
-            // Python: `with_name` refused the empty name and the error left the slot.
+            // An empty name is refused and the slot ends there.
             self.env
                 .log_error("saveAsync raised: bad value: the file name is empty");
             return false;
@@ -162,7 +161,7 @@ impl Diagnostics {
     }
 }
 
-/// Python `str.title()` for the letters a level name can hold.
+/// `str.title()` for the letters a level name can hold.
 fn title(text: &str) -> String {
     let mut out = String::with_capacity(text.len());
     let mut previous_cased = false;
@@ -181,7 +180,7 @@ fn title(text: &str) -> String {
 }
 
 /// `gremlin.log_level.normalize_level`: "Off", "ALL", "Info", "Warning" or "Error"; anything
-/// else (and nothing) is "Warning". `None` is a value Python would see as false.
+/// else (and nothing) is "Warning". `None` reads as false.
 pub fn normalize_level(value: Option<&str>) -> String {
     let raw = pytext::strip(value.filter(|v| !v.is_empty()).unwrap_or("Warning"));
     if matches!(pytext::lower(raw).as_str(), "debug" | "all") {

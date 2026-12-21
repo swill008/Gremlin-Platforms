@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! "Did you mean" and the suggestion list (Python `search_query.distance`,
-//! `did_you_mean`, `suggestions`).
+//! "Did you mean" and the suggestion list (the distance, `did_you_mean`, `suggestions`).
 
 use std::collections::{BTreeSet, HashMap};
 
@@ -9,7 +8,7 @@ use super::pychars;
 use super::{tokens, PREFIXES};
 use crate::pytext;
 
-/// Edit distance (adjacent swaps count 1), stopping past `limit` (Python `distance`).
+/// Edit distance (adjacent swaps count 1), stopping past `limit`.
 pub fn distance(a: &str, b: &str, limit: usize) -> usize {
     let a: Vec<char> = a.chars().collect();
     let b: Vec<char> = b.chars().collect();
@@ -39,7 +38,7 @@ pub fn distance(a: &str, b: &str, limit: usize) -> usize {
 }
 
 /// The vocabulary's words by their folded form, first one kept, in first-seen order
-/// (Python `_words`: runs of `[\w./+-]`).
+/// (the words: runs of `[\w./+-]`).
 fn words<S: AsRef<str>>(vocabulary: &[S]) -> Vec<(String, String)> {
     let mut out: Vec<(String, String)> = Vec::new();
     let mut seen: HashMap<String, usize> = HashMap::new();
@@ -61,7 +60,7 @@ fn words<S: AsRef<str>>(vocabulary: &[S]) -> Vec<(String, String)> {
 }
 
 /// The text with misspelt words replaced by the nearest known word, or `None` when every
-/// word is known or nothing is near (Python `did_you_mean`).
+/// word is known or nothing is near.
 pub fn did_you_mean<S: AsRef<str>>(text: &str, vocabulary: &[S]) -> Option<String> {
     let words = words(vocabulary);
     if words.is_empty() {
@@ -110,7 +109,7 @@ pub fn did_you_mean<S: AsRef<str>>(text: &str, vocabulary: &[S]) -> Option<Strin
     changed.then(|| out.join(" "))
 }
 
-/// Characters `from..to` of `text` with Python's slice rules for a negative `to`.
+/// Characters `from..to` of `text` where a negative `to` counts from the end.
 fn slice_to(text: &str, to: isize) -> String {
     let len = text.chars().count() as isize;
     let end = if to < 0 {
@@ -122,8 +121,8 @@ fn slice_to(text: &str, to: isize) -> String {
 }
 
 /// Whole-text completions: recent searches first, then prefix names, then known names
-/// starting with the last word (Python `suggestions`). `vocabulary` entries that fold to
-/// the same text are listed in text order (Python's order for them depends on its hash
+/// starting with the last word. `vocabulary` entries that fold to
+/// the same text are listed in text order (the old program's order for them depended on its hash
 /// seed).
 pub fn suggestions<S: AsRef<str>, R: AsRef<str>>(
     text: &str,

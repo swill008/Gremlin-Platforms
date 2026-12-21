@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The Auto Mapping Tool backend: golden rows from Python's `auto_mapping_tool.input_modules` /
+//! The Auto Mapping Tool backend: golden rows from the old program's `auto_mapping_tool.input_modules` /
 //! `output_modules` (saved answers, kept by hand), the error channel, and the hub subscriptions.
 
 use std::collections::{BTreeMap, BTreeSet};
@@ -213,7 +213,7 @@ fn the_lists_read_again_on_the_three_hub_notices_and_no_others() {
         hub.send(Notice::Plain(topic), Origin::Rust);
         assert_eq!(sink.0.load(Ordering::SeqCst), i + 1, "{topic:?}");
     }
-    // The topics the old Python screen did not follow are not followed now.
+    // The topics the old program screen did not follow are not followed now.
     for topic in [
         Topic::BindingsChanged,
         Topic::ModesChanged,

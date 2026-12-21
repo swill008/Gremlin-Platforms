@@ -160,7 +160,7 @@ fn the_installed_editors_have_their_recorder_bound_and_their_notices_wired() {
     installed.close();
     assert_eq!(*hub.removed.lock().unwrap(), [1, 2, 3, 4, 5, 6]);
     assert!(hub.subscribers.lock().unwrap().is_empty());
-    // Python's rule is kept on the same world: nothing claimed outside the output module.
+    // The old program's rule is kept on the same world: nothing claimed outside the output module.
     let claims = AppOutputClaims::new(Arc::new(EngineClaims::new(engine)));
     let used: Vec<VjoyInput> = Vec::new();
     assert!(crate::editor_world::OutputClaims::first_claimed_output(
@@ -172,7 +172,7 @@ fn the_installed_editors_have_their_recorder_bound_and_their_notices_wired() {
     kit.finish();
 }
 
-// Send OSC and Map to Xbox follow the program's notices while open (Python's `init` of the
+// Send OSC and Map to Xbox follow the program's notices while open (the old program's `init` of the
 // two models: D-05-CANT-SEND-LIVE, D-09-SENDOSC-TARGET-NAME, D-XBOX-PADS). The old code had
 // no subscription for them, so a notice reached no editor.
 #[test]

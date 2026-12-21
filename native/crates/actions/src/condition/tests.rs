@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Condition's tests: test/behaviour/test_condition.py, the condition part of
-//! test_condition_tempo.py, and test/unit/test_condition_branch_memory.py,
-//! test_condition_unplugged.py, test_action_condition.py (reading).
+//! Condition's tests: the Condition behaviour, the condition part of
+//! the tempo behaviour, branch memory,
+//! unplugged inputs, and reading a Condition.
 
 use std::cell::RefCell;
 
@@ -224,7 +224,7 @@ fn current_input() {
 
 #[test]
 fn condition_in_front_of_a_timed_action_keeps_the_press_list() {
-    // test_condition_tempo.py, the condition part: button 2's Condition (button 4
+    // The tempo behaviour, the condition part: button 2's Condition (button 4
     // pressed); button 4 let go before button 2 still sends the release to the true list.
     // The Tempo itself is P-TIMED's.
     let p = profile(
@@ -372,7 +372,7 @@ fn axis_evaluates_every_event_and_a_branch_change_resets_the_old_list() {
 }
 
 // A Condition read from a profile works as its binding's input type (05 S164), as
-// test/behaviour/test_condition_axis_hat.py checks on the Python program.
+// the axis and hat Condition checks, as the old program ran them.
 #[test]
 fn a_loaded_condition_on_an_axis_switches_lists_mid_move() {
     let (mut w, table) = memory("axis", "condition");
@@ -420,7 +420,7 @@ fn a_loaded_condition_on_a_hat_rechecks_on_every_push() {
 
 #[test]
 fn an_error_runs_neither_list() {
-    // A vJoy test on a key: "Invalid InputType" (condition.py:676), logged, no list.
+    // A vJoy test on a key: "Invalid InputType", logged, no list.
     let bad = check(
         "vjoy",
         &format!(
@@ -449,7 +449,7 @@ fn an_error_runs_neither_list() {
 
 #[test]
 fn a_check_on_an_unplugged_stick_is_false() {
-    // test_condition_unplugged.py: "Button 1 is Released" is true while plugged in,
+    // Unplugged input: "Button 1 is Released" is true while plugged in,
     // false once unplugged, whatever it checks (05 S146).
     let p = profile(
         &[(STICK, "button", "1", "r")],
@@ -686,7 +686,7 @@ fn range_comparator() -> String {
     )
 }
 
-/// `RangeComparator` on a hat input raises a TypeError in Python (comparator.py:62), which
+/// `RangeComparator` on a hat input raises a TypeError in the old program, which
 /// the Condition does not catch (it catches `GremlinError` only, `_select_functors`): the
 /// call ends with the error and no list runs. Not the same as a `GremlinError` (below),
 /// which is caught and logged by the Condition itself.
@@ -720,7 +720,7 @@ fn a_range_test_on_a_hat_is_raised_as_python_does() {
             "a range can't be tested against a hat direction".to_owned()
         ))
     );
-    // `states[0]` of no states is an IndexError (comparator.py:62, 155).
+    // `states[0]` of no states is an IndexError.
     for comp in [
         Comparator::Range {
             lower: -1.0,
@@ -758,7 +758,7 @@ fn a_range_test_on_a_hat_is_raised_as_python_does() {
     ));
 }
 
-/// `select` panics with Python's text for a raised error, and picks no list and keeps the
+/// `select` panics with the old program's text for a raised error, and picks no list and keeps the
 /// last list for a `GremlinError`; through the wiring the binding ends and nothing runs.
 #[test]
 fn a_raised_test_ends_the_binding_and_runs_neither_list() {
@@ -775,7 +775,7 @@ fn a_raised_test_ends_the_binding_and_runs_neither_list() {
     let table = InputStateTable::new();
     table.set_connected(STICK, true);
     let (mut w, _) = setup(&p, &table);
-    // Python's exception is logged by the event handler; the loop goes on.
+    // The old program's exception is logged by the event handler; the loop goes on.
     w.process_event(button(STICK, 1, true));
     w.process_event(button(STICK, 1, false));
     assert!(seen().is_empty());
@@ -894,7 +894,7 @@ fn a_condition_on_a_failing_vjoy_pauses_the_profile_once() {
     }
 }
 
-// ---- An OSC input by its uid (09 S159; condition.py JoystickCondition.State) -------------
+// ---- An OSC input by its uid (09 S159) -------------
 
 /// A Joystick test on an OSC input: saved as `kind` number `id`, with `uid` when given.
 fn osc_check(kind: &str, id: u32, uid: Option<&str>, comp: &str) -> String {

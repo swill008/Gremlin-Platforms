@@ -6,7 +6,7 @@
 //! writes a module file goes through [`StoreHost::update_path`] or the store's `write`.
 //!
 //! Sends [`Topic::ModuleFilesChanged`], the only owner that may, once per burst on the main
-//! thread: [`StoreEnv::notify_module_files`] is where the app's burst timer sits (Python's
+//! thread: [`StoreEnv::notify_module_files`] is where the app's burst timer sits (the old
 //! `BurstNotice`), so a save and a delete in one burst say it once.
 //!
 //! History is a trait ([`ModuleHistoryPort`]) that `core::history` implements through
@@ -50,7 +50,7 @@ pub trait StoreEnv: Send + Sync {
     fn refresh_output(&self) -> Result<(), String> {
         Ok(())
     }
-    /// `syslog.exception` (an error line; no Python traceback, user 2026-12-12).
+    /// `syslog.exception` (an error line; no traceback, user 2026-12-12).
     fn error(&self, _message: &str) {}
     /// `notify_module_files()`: sends `ModuleFilesChanged` once for a burst, on the main
     /// thread.
@@ -80,7 +80,7 @@ pub trait StoreEnv: Send + Sync {
 /// Who reads a replaced file again (`_reload_internal`: the Logical Device and OSC).
 type ReloadListener = Arc<dyn Fn(&Path) + Send + Sync>;
 
-/// The listeners of `_reload_internal`, in the order they were added (Python: the Logical
+/// The listeners of `_reload_internal`, in the order they were added (the Logical
 /// Device first, then OSC); the env's own step runs before them.
 #[derive(Default)]
 struct Reloads {
@@ -220,7 +220,7 @@ pub struct StoreHost {
     reloads: Arc<Reloads>,
     folder: PathBuf,
     /// One edit at a time: begin, stage, commit, cancel, recover and the unused-picture
-    /// clean-up run one after the other (Python ran them on the main thread). Readers of a
+    /// clean-up run one after the other (the old program ran them on the main thread). Readers of a
     /// module file never wait for it: a write swaps the file whole.
     edits: EditLock,
 }
@@ -416,7 +416,7 @@ impl ModuleStoreOwner for StoreHost {
         read_doc(path, self.env.as_ref())
     }
 
-    /// The error of a failed write carries Python's `str(OSError)` as its context.
+    /// The error of a failed write carries the `str(OSError)` text as its context.
     fn update_path(
         &self,
         path: &Path,

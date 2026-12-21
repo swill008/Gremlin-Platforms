@@ -1,19 +1,19 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Response Curve's own backend calls (`action_plugins/response_curve/model.py`), typed: the
-//! action's curve and deadzone for the editor ([`ResponseCurveCalls::state`], Python
-//! `rc_state`), the editor's changes back into the action (`write`, `rc_write`), and the
+//! Response Curve's own backend calls, typed: the
+//! action's curve and deadzone for the editor ([`ResponseCurveCalls::state`], `rc_state`),
+//! the editor's changes back into the action (`write`, `rc_write`), and the
 //! live dot's input feed (`connect_feed`, `dispose`). The editor model reaches them through
 //! [`RustEditorBackend::curve_editor_state`], `curve_editor_write` and
 //! `curve_editor_connect_feed`, which answer a detached editor's handle from `detached.rs`.
 //!
 //! The data is the action's XML (`deadzone`, `control-points`, `curve-type`, `symmetric`),
-//! read as `_from_xml` reads it (the curve built and fitted by `action_editors::curve`, the
-//! same rules as `spline.py`) and written as `_to_xml` writes it. What Python knew from
-//! object identity is kept here per action and editor:
+//! read as `_from_xml` reads it (the curve built and fitted by `action_editors::curve`)
+//! and written as `_to_xml` writes it. What depends on object identity is kept here per
+//! action and editor:
 //! - `state` answers None while the editor has seen what the data holds now; a curve
-//!   object replaced by `rc_write(replace)` counts as another object (`new_object`), a
-//!   Bezier fit as a new lookup (Python's `is` tests);
+//! object replaced by `rc_write(replace)` counts as another object (`new_object`), a
+//! Bezier fit as a new lookup;
 //! - the editors' snapshots live in the calls, by handle, and go with `dispose`.
 //!
 //! Not here: the input feed itself (`CurveWorld`). The detached editor (the Sensitivity
@@ -60,7 +60,7 @@ pub struct RcState {
     /// The curve as the editor reads it ([`curve_state`] with the lookup).
     pub curve: Value,
     pub deadzone: [f64; 4],
-    /// Another curve object than the one the editor last saw (Python's `is` test).
+    /// Another curve object than the one the editor last saw.
     pub new_object: bool,
     /// The editor is a detached one (the Sensitivity window's private data).
     pub detached: bool,
@@ -82,7 +82,7 @@ struct Seen {
     /// The editors whose input feed is connected.
     feeds: std::collections::HashSet<Handle>,
     /// Per action object (profile, action id, object generation): the curve the last write
-    /// put in, which keeps the int `0`s Python's data kept (a file holds them as text only).
+    /// put in, which keeps the int `0`s the curve data kept (a file holds them as text only).
     written: HashMap<(u64, String, u64), Curve>,
 }
 
@@ -92,7 +92,7 @@ pub struct ResponseCurveCalls {
     seen: Mutex<Seen>,
 }
 
-/// Registers Response Curve's calls (Python `register_tag`).
+/// Registers Response Curve's calls.
 pub fn register(backend: &RustEditorBackend, world: Arc<dyn CurveWorld>) {
     backend.set_family(Arc::new(ResponseCurveCalls {
         world,
@@ -287,7 +287,7 @@ fn nums_of(curve: &Curve) -> Vec<Num> {
     out
 }
 
-/// A curve read from the file, given the int `0`s of the curve object Python still held
+/// A curve read from the file, given the int `0`s of the curve object still held
 /// since the last write (`written`), when the file holds the same numbers. Another
 /// object (the profile loaded again, the action replaced) or other numbers keep the floats
 /// `_from_xml` reads.
@@ -310,8 +310,8 @@ pub(crate) struct Filled {
     pub error: Option<EditorError>,
 }
 
-/// `_fill`: the editor's points into a curve of `kind`, as Python's own edits of it left it
-/// (the lookup rebuilt only when it can be).
+/// `_fill`: the editor's points into a curve of `kind`, as the editor's own edits of it left
+/// it (the lookup rebuilt only when it can be).
 pub(crate) fn fill(kind: Kind, state: &Value) -> Filled {
     let symmetric = state
         .get("symmetric")
@@ -433,7 +433,7 @@ pub(crate) fn write_data(action: &mut Element, curve: Option<&Curve>, deadzone: 
     );
 }
 
-/// `a == b` as Python compares the lists of numbers (an int equals the float of its value).
+/// `a == b` for lists of numbers (an int equals the float of its value).
 fn same(a: &Value, b: &Value) -> bool {
     match (a, b) {
         (Value::Number(x), Value::Number(y)) => x.as_f64() == y.as_f64(),
@@ -497,7 +497,7 @@ impl ResponseCurveCalls {
         }))
     }
 
-    /// The curve a write put into the action: the object Python's data went on holding.
+    /// The curve a write put into the action: the object the data went on holding.
     fn remember(&self, m: &ProfileModel, id: &str, curve: &Curve) {
         let key = (m.id(), id.to_owned(), m.object_generation(id));
         self.seen().written.insert(key, curve.clone());
@@ -574,7 +574,7 @@ impl ResponseCurveCalls {
     }
 
     /// `rc_connect_feed`: an editor of an axis input follows its input's values, once
-    /// (Python: `rec.extra["feed"]`).
+    /// per editor.
     pub fn connect_feed(&self, cx: &CallCx<'_>) -> Result<(), EditorError> {
         let item = cx.record.at.item.clone();
         let axis = cx.with_action(|m, _| {

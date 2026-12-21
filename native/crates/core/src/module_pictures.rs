@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The module store's pictures and staged edits (`gremlin/modules/store.py`: `put_picture`,
+//! The module store's pictures and staged edits (`put_picture`,
 //! `find_picture`, `picture_size`, `device_dirs`, `background_key`, `device_photo_key`,
 //! `write_device_photo`, `stage_picture`, `stage_copied`, `begin_edit`, `commit_edit`,
 //! `cancel_edit`, `recover_edit`, `remove_unused_pictures` and what they stand on).
@@ -10,7 +10,7 @@
 //! [`ModuleStore::replace`] (History hooked there), and a picture change tells History first
 //! ([`ModuleStore::history`]: `before_change`). The picture header facts come through
 //! [`PictureProbe`] (no Qt in core). `StoreHost` implements [`ModulePicturesOwner`] over this
-//! and serialises the edit functions with one lock (Python ran them on the main thread).
+//! and serialises the edit functions with one lock (the old program ran them on the main thread).
 
 mod device_image;
 mod probe;
@@ -66,10 +66,10 @@ pub enum PictureSrc {
 }
 
 /// The picture and staged-edit half of the module store as the app and the screens see it
-/// (J0 contract: a sibling of [`ModuleStoreOwner`]; an `Io` error carries Python's
+/// (J0 contract: a sibling of [`ModuleStoreOwner`]; an `Io` error carries the old
 /// `str(OSError)`).
 pub trait ModulePicturesOwner: ModuleStoreOwner {
-    /// `store.device_dirs()`: `{normalized id key: device folder}`, in Python's dict order.
+    /// `store.device_dirs()`: `{normalized id key: device folder}`, in the old dict order.
     fn device_dirs(&self) -> Vec<(String, PathBuf)>;
     /// `store.find_picture(path, stored, staged)`.
     fn find_picture(&self, dir: &Path, stored: &str, staged: Option<&Path>) -> Option<PathBuf>;
@@ -1084,7 +1084,7 @@ impl<'a> PictureWorld<'a> {
     /// the device's `pictures/`, `change(doc)` is written into `module.json`, the pictures
     /// nothing names are removed (S106) and the temporary folder goes. The error text, or "".
     /// A failed write keeps the edit (phase "editing") so Save can be tried again. `Err` is
-    /// what Python let through as an `OSError` (the edit folder could not be made).
+    /// what the old program let through as an `OSError` (the edit folder could not be made).
     pub fn commit_edit(
         &self,
         name: &str,

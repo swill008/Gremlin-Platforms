@@ -1,20 +1,19 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The warnings of a binding's whole action sequence (Python `gremlin/action_analysis.py`,
-//! `action_sequence_feedback`), over the open profile ([`ProfileModel`]): a Map to Mouse or
-//! Map to vJoy action followed by a Response Curve or Dual Axis Deadzone on an axis (the
-//! later action does not change what was already sent), and a Response Curve together with a
+//! The warnings of a binding's whole action sequence, over the open profile ([`ProfileModel`]): a
+//! Map to Mouse or Map to vJoy action followed by a Response Curve or Dual Axis Deadzone on an axis
+//! (the later action does not change what was already sent), and a Response Curve together with a
 //! Dual Axis Deadzone.
 //!
 //! Every path from the binding's root through the actions' containers is listed
-//! ([`extract_sequences`], Python `_extract_sequences`: an action's containers in selector
-//! order, the actions after a container continuing each of its paths), then three analyses
-//! run over the paths' action types. Only an axis binding is looked at. A warning that two
-//! paths share is shown once (Python compared warnings by their message).
+//! ([`extract_sequences`], an action's containers in selector order, the actions after a container
+//! continuing each of its paths), then three analyses run over the paths' action types. Only an
+//! axis binding is looked at. A warning that two paths share is shown once (warnings are compared
+//! by their message).
 //!
-//! Differences from Python, on purpose (page 14 ACTANALYSIS-DIFFERENCES): no 0.25 s cache
-//! (the answer is always current); the warnings come in the order the analyses and paths
-//! found them (Python's came from a `set`, so their order changed from run to run).
+//! Differences from the old program, on purpose (page 14 ACTANALYSIS-DIFFERENCES): no 0.25 s cache
+//! (the answer is always current); the warnings come in the order the analyses and paths found them
+//! (the old program's came from a `set`, so their order changed from run to run).
 
 use crate::action_tree::{container_ids, selectors};
 use crate::event::InputType;
@@ -28,7 +27,7 @@ const TAG_MAP_TO_MOUSE: &str = "map-to-mouse";
 const TAG_RESPONSE_CURVE: &str = "response-curve";
 const TAG_VJOY: &str = "map-to-vjoy";
 
-/// Python `UserFeedback.FeedbackType` (the numbers are what the QML reads as severity).
+/// The kind of warning (the numbers are what the QML reads as severity).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum FeedbackKind {
     Info = 1,
@@ -37,20 +36,20 @@ pub enum FeedbackKind {
 }
 
 impl FeedbackKind {
-    /// Python's `.value`.
+    /// The number the QML reads as severity.
     pub fn value(self) -> i64 {
         self as i64
     }
 }
 
-/// Python `UserFeedback`: two are the same when their messages are.
+/// Two are the same when their messages are.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Feedback {
     pub kind: FeedbackKind,
     pub message: String,
 }
 
-/// Python `action_sequence_feedback(binding)` for the binding with root action `root` and
+/// The warnings for the binding with root action `root` and
 /// `behavior` (the binding's `<behavior>` text: what it treats the input as; text that is
 /// no input type, or none, is no axis).
 pub fn sequence_feedback(model: &ProfileModel, root: &str, behavior: &str) -> Vec<Feedback> {
@@ -141,8 +140,8 @@ struct Step {
     siblings: Vec<String>,
 }
 
-/// Python `_extract_sequences(root)`: every path of action ids from the root to the end of
-/// a container or of the actions after it, in Python's order. (A profile never holds an
+/// Every path of action ids from the root to the end of
+/// a container or of the actions after it, in selector order. (A profile never holds an
 /// action inside itself: the loader leaves such actions out and the editors refuse the
 /// move, so the walk ends.)
 pub fn extract_sequences(model: &ProfileModel, root: &str) -> Vec<Vec<String>> {

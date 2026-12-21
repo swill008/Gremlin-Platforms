@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-// The two small tables of Python 3.13's html module (saved answers, kept by hand).
+// The two small tables of the 3.13 `html` module (saved answers, kept by hand).
 // Do not edit by hand without checking them against that module.
 
 /// `html._invalid_charrefs`, sorted by number.

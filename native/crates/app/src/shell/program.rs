@@ -2,7 +2,7 @@
 
 //! The whole program over the shell (feature `qt`): [`AppProgram`] is the shell's
 //! [`Program`] over the real Qt application, the QML engine, the owners and the runtime, in
-//! Python `main()`'s order (`shell::startup::run`; `claude/plans/rust-port-j3-assembly.md`
+//! the order of `main()` (`shell::startup::run`; `claude/plans/rust-port-j3-assembly.md`
 //! section 3). Test mode (D-RUST-J-TESTMODE) is this same program over the fakes: the runtime
 //! is built by `Runtime::build_test_mode` and the control API is on.
 
@@ -85,14 +85,14 @@ pub(crate) struct AppProgram {
     main_window: Option<crate::main_window::MainWindow>,
     /// `Backend.restart_on_exit` (`setRestartOnExit`), read after the event loop.
     restart_on_exit: Arc<std::sync::atomic::AtomicBool>,
-    /// The main window's address once `Main.qml` is up (Python's `app.main_window`).
+    /// The main window's address once `Main.qml` is up.
     main_window_address: Arc<std::sync::atomic::AtomicUsize>,
     /// The module store (the control API's `devices` call reads it), set by `install_screens`.
     library_store: std::sync::OnceLock<Arc<crate::library_store::LibraryStore>>,
     /// The Device Library's owners (the control API's library calls), set by `install_screens`.
     library_owners:
         std::sync::OnceLock<Arc<dyn gremlin_ui::backends::device_library::LibraryOwners>>,
-    /// Log When Not Responding (`watchdog.py`): the beat, the option and the input heartbeat.
+    /// Log When Not Responding: the beat, the option and the input heartbeat.
     watchdog: Option<crate::watchdog::Wired>,
     /// The foreground-program watcher (auto-load, 02 Q19).
     process_watch: Option<crate::process_watch::Wired>,
@@ -255,8 +255,8 @@ impl AppProgram {
         }
     }
 
-    /// Python's engine steps: import path, the Style singleton, the search paths, the
-    /// `QT_QUICK_CONTROLS_STYLE` and `QT_FILE_SELECTORS` it set at import.
+    /// The engine steps: import path, the Style singleton, the search paths, the
+    /// `QT_QUICK_CONTROLS_STYLE` and `QT_FILE_SELECTORS` set at import.
     fn make_engine(&self) -> usize {
         let path = |p: &Path| p.display().to_string();
         app_shim::engine_create(
@@ -270,7 +270,7 @@ impl AppProgram {
     }
 }
 
-/// Python's environment set before Qt starts (`QT_QUICK_CONTROLS_STYLE`, the Universal file
+/// The environment set before Qt starts (`QT_QUICK_CONTROLS_STYLE`, the Universal file
 /// selector).
 fn set_qt_environment() {
     let style = std::env::var("QT_QUICK_CONTROLS_STYLE").unwrap_or_else(|_| "GremlinStyle".into());
@@ -359,7 +359,7 @@ impl Program for AppProgram {
         if let Err(error) = crate::logs::install_crash_records(&logs_dir) {
             ::log::error!(target: "system", "Could not open the crash log: {error}");
         }
-        // Keep tracing on (01 S186), then the saved HidHide setup (Python's order after
+        // Keep tracing on (01 S186), then the saved HidHide setup (after
         // `apply_log_level`); not in test mode, whose driver is a fake.
         // The Program section of the state snapshot, before the snapshot "start" writes it.
         crate::trace_program::register(
@@ -512,10 +512,10 @@ impl Program for AppProgram {
             let window = app_shim::engine_root_window(engine);
             self.main_window_address
                 .store(window, std::sync::atomic::Ordering::SeqCst);
-            // Python's order: the command line, the update check, the start notices and the vJoy
+            // The order is: the command line, the update check, the start notices and the vJoy
             // notice come before the window trace, the debug frame and the tray (a window that
             // did not load ends the start below). A failed call of the command line ends the
-            // start, as the exception ended Python's.
+            // start.
             if roots > 0 {
                 if let Err(error) = self.after_main_loaded(&config, &notices, &start_args) {
                     self.runtime = Some(runtime);

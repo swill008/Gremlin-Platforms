@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The axis half of Merge Axis and Dual Axis Deadzone (`gremlin/ui/axis_pair_view.py`,
-//! `AxisView`, `switch_instance`, and the two models' axis properties): the QML view of each
+//! The axis half of Merge Axis and Dual Axis Deadzone (`AxisView`, `switch_instance`, and the
+//! two models' axis properties): the QML view of each
 //! axis, setting an axis, and switching to another instance of the action. The label,
 //! operation and dead zone limits are `simple.rs`.
 

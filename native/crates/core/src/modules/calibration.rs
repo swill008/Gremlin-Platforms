@@ -17,8 +17,7 @@ use crate::sync::lock;
 
 // ---- Calibration ---------------------------------------------------------------------------
 
-/// One axis's calibration (`calibration.py` tuples: low, center low, center high, high,
-/// with center).
+/// One axis's calibration: low, center low, center high, high, with center.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Curve {
     pub low: i64,
@@ -114,10 +113,10 @@ pub struct Calibrations {
     pub(super) curves: HashMap<String, BTreeMap<u32, Curve>>,
     pub(super) fallback: Option<CalibrationFallback>,
     /// The older data's curve of each (device, axis) asked so far: read once, then kept
-    /// (Python `calibration.py` caches its curves); a reload builds a new, empty one.
+    /// (the curves are cached); a reload builds a new, empty one.
     resolved: Arc<Mutex<HashMap<(String, u32), Curve>>>,
-    /// The (device, axis) pairs already logged as having no calibration data (Python
-    /// `log_once`, "calibration" key); a reload builds a new, empty set.
+    /// The (device, axis) pairs already logged as having no calibration data;
+    /// a reload builds a new, empty set.
     no_data_logged: Arc<Mutex<HashSet<(String, u32)>>>,
 }
 
@@ -193,8 +192,7 @@ impl Calibrations {
         curve
     }
 
-    /// The default centred curve is used: say so once per axis, at Info (Python
-    /// `_apply_calibration` with `log_once`).
+    /// The default centred curve is used: say so once per axis, at Info.
     fn log_no_data(&self, device_guid: &str, axis: u32) {
         let first = lock(&self.no_data_logged).insert((guid_key(device_guid), axis));
         if first {

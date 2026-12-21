@@ -171,7 +171,7 @@ pub(crate) fn replace_open(made: &Made, open: Vec<SearchRow>) {
     assert!(made.index.wait(Duration::from_secs(30)), "built again");
 }
 
-/// Python's count over the same rows: the open rows with a reference missing.
+/// The old program's count over the same rows: the open rows with a reference missing.
 fn expected_not_found(rows: &[SearchRow]) -> usize {
     rows.iter()
         .filter(|r| r.source == "open" && r.references.iter().any(|x| x.missing()))
@@ -238,7 +238,7 @@ fn a_change_is_told_once_on_the_main_thread_and_following_again_replaces() {
         })
     };
     // The results' own change notices, counted on the changing thread: one rebuild of the
-    // index is two of them (it starts, then it is ready), as Python's `health.on_changed`.
+    // index is two of them (it starts, then it is ready), as the old program's `health.on_changed`.
     let direct = Arc::new(AtomicUsize::new(0));
     made.results.on_changed(&emit(&direct));
     made.count

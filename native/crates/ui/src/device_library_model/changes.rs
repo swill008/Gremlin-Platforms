@@ -345,8 +345,8 @@ fn win_suffix(name: &str) -> String {
     }
 }
 
-/// `_moves(moves)` as `[[from, to], ...]` for the backend (Python's `{int: int}`); `None`
-/// after logging how Python's slot raised.
+/// `_moves(moves)` as `[[from, to],...]` for the backend; `None`
+/// after logging how the slot failed.
 fn moves_json(slot: &str, moves: &VariantMap) -> Option<Value> {
     match ops::moves(&json_map(moves)) {
         Ok(pairs) => Some(Value::Array(

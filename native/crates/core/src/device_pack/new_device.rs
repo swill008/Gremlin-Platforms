@@ -1,8 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! A pack imported as a new device (`gremlin/device_pack.py`: `_new_target`,
-//! `preview_new`, `import_as_new`; `gremlin/modules/device_zip.py`: `has_folder`,
-//! `import_device`).
+//! A pack imported as a new device: the preview, the import itself and the folder it makes.
 
 use super::undo::remove_made_dir;
 use super::*;
@@ -89,7 +87,7 @@ impl<'a> PackImport<'a> {
     /// taken by another device gets "(2)" (03 S132); a device that already has a module
     /// file is refused (nothing is replaced).
     ///
-    /// History names the module file's write "Device Export", as Python does.
+    /// History names the module file's write "Device Export".
     pub fn import_device(
         &self,
         bytes: &[u8],
@@ -359,7 +357,7 @@ impl<'a> PackImport<'a> {
     /// that device), then the ticked pieces go in as on a device with no file (`apply_zip`
     /// fresh). Restore Import removes the folder it made, the files and the wires.
     ///
-    /// Returns the outcome and the folder name Python puts in `result["folder"]` (empty
+    /// Returns the outcome and the folder name it made (empty
     /// when the import failed).
     pub fn import_as_new(
         &self,

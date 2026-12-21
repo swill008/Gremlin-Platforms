@@ -1,24 +1,23 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The live log feed and the loggers' levels. Python: `gremlin/log_feed.py` (the feed: while it
-//! runs, every line the program logs on System, Scripts and Events is caught in memory at full
-//! detail) and `gremlin/log_level.py::apply_log_level` (the Diagnostic logs level, which the
-//! feed's `reassert` interlocks with).
+//! The live log feed and the loggers' levels. The feed: while it runs, every line the program
+//! logs on System, Scripts and Events is caught in memory at full detail. The levels:
+//! `apply_log_level` (the Diagnostic logs level, which the feed's `reassert` interlocks with).
 //!
-//! Python had three named loggers (`system`, `user`, `event`), each with a level, a `disabled`
+//! The old program had three named loggers (`system`, `user`, `event`), each with a level, a `disabled`
 //! flag, a file handler with its own level, and, while the feed runs, one more handler that
 //! catches everything. Rust has one `log` facade whose records carry those names as their
 //! target. [`LiveFeed`] keeps the three loggers' gates (logger level and `disabled`, file level)
 //! and the feed; [`FeedLog`] is the process logger that applies them: a record of one of the
 //! three targets must pass its logger's gate; the feed catches it (when running) and the inner
 //! writer (system.log and friends) gets it when it also passes the file level. Records of any
-//! other target go straight to the inner writer, as before.
+//! other target go straight to the inner writer.
 //!
 //! The global `log` maximum level follows the gates (the lowest level any open gate lets
 //! through; Debug while the feed runs), set through the owner's level sink so a test does not
 //! touch process state.
 //!
-//! Differences from Python: the line of a record with an exception has no traceback (accepted,
+//! Differences from the old program: the line of a record with an exception has no traceback (accepted,
 //! user 2026-12-12); a listener can be removed again ([`LiveFeed::remove_listener`]); the feed
 //! only catches records whose target is `system`, `user` or `event`.
 

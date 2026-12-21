@@ -12,7 +12,7 @@ pub(super) use crate::json_value::truthy as py_truthy;
 
 // ---- Ids and claims -----------------------------------------------------------------------
 
-/// Python `ids.guid_key`: lower case, no braces or dashes; compare with it, never save it.
+/// A GUID as a key: lower case, no braces or dashes; compare with it, never save it.
 pub fn guid_key(value: &str) -> String {
     value
         .trim()
@@ -21,7 +21,7 @@ pub fn guid_key(value: &str) -> String {
         .to_lowercase()
 }
 
-/// Python `ids.stored_guid_key`: upper case, no braces or dashes (the files' form).
+/// A GUID as the files store it: upper case, no braces or dashes.
 pub fn stored_guid_key(value: &str) -> String {
     value.to_uppercase().replace(['{', '}', '-'], "")
 }
@@ -46,7 +46,7 @@ impl Kind {
     }
 }
 
-/// Python `claim.kind_of`: `None` for an input type no claim covers.
+/// The kind of an input type: `None` for an input type no claim covers.
 pub fn kind_of(input_type: InputType) -> Option<Kind> {
     match input_type {
         InputType::JoystickButton => Some(Kind::Button),
@@ -57,7 +57,7 @@ pub fn kind_of(input_type: InputType) -> Option<Kind> {
     }
 }
 
-/// Python `int(x)` for the values a hand-edited file may hold; `None` where it raises.
+/// A whole number from the values a hand-edited file may hold; `None` where it has none.
 pub(super) fn py_int(value: &Value) -> Option<i64> {
     match value {
         Value::Bool(b) => Some(i64::from(*b)),
@@ -72,7 +72,7 @@ pub(super) fn py_int(value: &Value) -> Option<i64> {
     }
 }
 
-/// Python `claim._ints`: the positive whole numbers, in order.
+/// The positive whole numbers of a claim's list, in order.
 pub(super) fn positive_ints(values: Option<&Value>) -> Vec<u32> {
     values
         .and_then(Value::as_array)

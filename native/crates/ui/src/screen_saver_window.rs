@@ -1,19 +1,20 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Tools > Screen Saver Mode, the window's rules (12 S1-S43): the saved settings and how a typed value is cleaned, the status texts and the status table,
-//! the remembered Devices list (cleaning, merging after Refresh Devices, "Not found" texts, the
-//! device key), the Wake PC list (cleaning, merging, ticking, the "in use now" highlight), the
-//! Refresh Programs / Refresh System rows and the Ignore outcome, the helper messages and the
-//! trace and log lines of each step. No Qt, no Windows calls, no settings store.
+//! Tools > Screen Saver Mode, the window's rules (12 S1-S43): the saved settings and how a typed
+//! value is cleaned, the status texts and the status table, the remembered Devices list (cleaning,
+//! merging after Refresh Devices, "Not found" texts, the device key), the Wake PC list (cleaning,
+//! merging, ticking, the "in use now" highlight), the Refresh Programs / Refresh System rows and
+//! the Ignore outcome, the helper messages and the trace and log lines of each step. No Qt, no
+//! Windows calls, no settings store.
 //!
 //! What stays behind the window's backend (`backends/screen_saver.rs`, driven by `app/src/ssm`):
 //! the settings store (the program's configuration reads and writes and its change notice), the
 //! core manager calls (`status()`, `apply`, `start_test`, `set_wake_devices` ...), the device
-//! disabler and its helper, the HID report scan, the power requests, the program threads and
-//! queued hand-back, the timers, and the Screen Saver Mode trace. Every function here takes
-//! what it needs as arguments and returns the text, row, list or decision, so the window can be
-//! driven by a fake in tests. Texts, key names and value forms are those of the old Python
-//! model, whose saved answers are in `testdata/golden.json`.
+//! disabler and its helper, the HID report scan, the power requests, the program threads and queued
+//! hand-back, the timers, and the Screen Saver Mode trace. Every function here takes what it needs
+//! as arguments and returns the text, row, list or decision, so the window can be driven by a fake
+//! in tests. Texts, key names and value forms are those of the old model, whose saved answers are
+//! in `testdata/golden.json`.
 
 mod devices;
 mod options;

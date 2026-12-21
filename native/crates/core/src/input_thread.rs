@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The input thread (Python `gremlin/input_thread.py`, spec 06 S100-S105): one named thread
+//! The input thread: one named thread
 //! with its own loop, where input reaches the profile.
 //!
 //! Work goes in through one bounded queue, run in the order it was put there: calls
@@ -131,7 +131,7 @@ impl<E: Send + 'static> Shared<E> {
             if self.stopping.load(Ordering::SeqCst) {
                 break;
             }
-            // Real time, as Python's loop blocks in Qt's event loop: waiting for the next
+            // Real time, as the old loop blocked in Qt's event loop: waiting for the next
             // event is not time the program measures, so the Clock is not involved.
             self.wake.wait_timeout(BEAT);
         }
@@ -264,7 +264,7 @@ impl<E: Send + 'static> InputThread<E> {
         drop(handle_slot);
         if !self.shared.ready.wait_timeout(START_LIMIT) {
             self.shared.request_stop();
-            // UNLOGGED: Python raises RuntimeError (input_thread.py:148), not a GremlinError.
+            // UNLOGGED: a `RuntimeError`, not a GremlinError.
             return Err(GremlinError::Gremlin(ErrorText::unlogged(format!(
                 "The input thread did not start within {:.1} s",
                 START_LIMIT.as_secs_f64()
@@ -278,7 +278,7 @@ impl<E: Send + 'static> InputThread<E> {
     /// a call is left running and logged.
     pub fn stop(&self, timeout: Duration) -> Result<bool> {
         if self.shared.is_input_thread() {
-            // UNLOGGED: Python raises RuntimeError (input_thread.py:164), not a GremlinError.
+            // UNLOGGED: a `RuntimeError`, not a GremlinError.
             return Err(GremlinError::Gremlin(ErrorText::unlogged(
                 "The input thread cannot stop itself",
             )));
@@ -389,7 +389,7 @@ impl<E: Send + 'static> InputThread<E> {
     }
 
     /// [`deliver`](Self::deliver), except that on the input thread, outside the handler, the
-    /// handler runs at once, before anything still queued (Python: a signal emitted on the
+    /// handler runs at once, before anything still queued (the old program: a signal emitted on the
     /// input thread reaches the profile before the emit returns, `osc.release_held`). Inside
     /// the handler (it is busy) the event is queued as `deliver` does.
     pub fn deliver_now(&self, event: E) -> Result<()> {
@@ -416,7 +416,7 @@ impl<E: Send + 'static> InputThread<E> {
         self.shared.dropped.load(Ordering::Relaxed)
     }
 
-    /// Calls `f` on the input thread after `delay` on the clock (Python `threads.thread_timer`
+    /// Calls `f` on the input thread after `delay` on the clock (like `threads.thread_timer`
     /// on the input thread).
     pub fn timer<F>(&self, name: &str, delay: Duration, f: F) -> InputTimer
     where
@@ -453,7 +453,7 @@ impl<E: Send + 'static> InputThread<E> {
     }
 
     /// Calls `f` on the input thread every `period` on the clock until the timer is
-    /// cancelled (Python: a `QTimer` living on the input thread). One clock timer for its
+    /// cancelled (the old program: a `QTimer` living on the input thread). One clock timer for its
     /// whole life ([`Clock::call_every`]): the real clock waits on one thread, never a new
     /// thread per call. Each call waits (within [`TIMER_LIMIT`]) for `f` to have run here
     /// before the next period starts, so calls never pile up in the queue.
@@ -516,7 +516,7 @@ fn run_for_result<T, F: FnOnce() -> T>(f: F) -> Result<T> {
     panic::catch_unwind(AssertUnwindSafe(f)).map_err(|payload| {
         let text = panic_text(payload.as_ref());
         ::log::error!(target: "system", "A call on the input thread failed: {text}");
-        // UNLOGGED: the line above is Python's `_log.exception` (input_thread.py:71); no GremlinError is made there.
+        // UNLOGGED: the line above is a logged exception; no GremlinError is made there.
         GremlinError::Gremlin(ErrorText::unlogged(format!(
             "A call on the input thread failed: {text}"
         )))

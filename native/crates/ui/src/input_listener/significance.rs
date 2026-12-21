@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! `JoystickInputSignificant` (`gremlin/device_helpers.py`): whether a hardware event is
-//! significant enough to act on. Python has one instance for the whole program (a singleton);
+//! `JoystickInputSignificant`: whether a hardware event is
+//! significant enough to act on. There is one instance for the whole program (a singleton);
 //! the input listener and the main window's input highlight both ask it, so an axis one of them
 //! has seen is known to the other. [`program`] is that instance.
 //!
@@ -28,7 +28,7 @@ pub struct Significance {
     seen: Mutex<HashMap<InputKey, (f64, Duration)>>,
 }
 
-/// The program's one instance (Python's singleton).
+/// The program's one instance.
 pub fn program() -> Arc<Significance> {
     static ONE: OnceLock<Arc<Significance>> = OnceLock::new();
     Arc::clone(ONE.get_or_init(Arc::default))

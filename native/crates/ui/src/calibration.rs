@@ -2,12 +2,12 @@
 
 //! The Calibration window's rules (03, `DialogCalibration.qml`): the list of sticks, one
 //! stick's axes with their limits, the capture of centre and range from live values, Undo
-//! and Redo, and what may be saved. Moved from `gremlin/ui/device.py` (`AxisCalibration`)
-//! and `gremlin/ui/module_calibration.py` (`CalibrationModuleModel`). No Qt.
+//! and Redo, and what may be saved. The rules for the axes are in `AxisCalibration`
+//! and `CalibrationModuleModel`. No Qt.
 //!
 //! The curve maths and its validity check are core's ([`gremlin_core::modules::Curve`]), so
 //! the window and the run-time share one owner. The module files (which sticks, a stick's
-//! axes, the saved curves, the write with its History entry) are Python-side still: they come
+//! axes, the saved curves, the write with its History entry) belong to the program: they come
 //! through a [`CalibrationBackend`] installed once (`set_calibration_backend`).
 
 use std::sync::{Arc, Mutex};
@@ -76,7 +76,7 @@ pub trait CalibrationBackend: Send + Sync {
     fn log(&self, message: &str);
 }
 
-/// A backend with nothing in it: before Python installs one.
+/// A backend with nothing in it: used before the program installs one.
 struct NoBackend;
 
 impl CalibrationBackend for NoBackend {
@@ -107,12 +107,12 @@ impl CalibrationBackend for NoBackend {
 
 static BACKEND: Mutex<Option<Arc<dyn CalibrationBackend>>> = Mutex::new(None);
 
-/// Installs the module files' side (Python at start-up); replaces an earlier one.
+/// Installs the module files' side; replaces an earlier one.
 pub fn set_backend(backend: Arc<dyn CalibrationBackend>) {
     *BACKEND.lock().unwrap_or_else(|e| e.into_inner()) = Some(backend);
 }
 
-/// The installed backend (an empty one before Python installs one).
+/// The installed backend (an empty one before the program installs one).
 pub fn backend() -> Arc<dyn CalibrationBackend> {
     BACKEND
         .lock()
@@ -200,7 +200,7 @@ pub enum Role {
 }
 
 impl Role {
-    /// Role names in the order of `UserRole + 1 ..` (device.py `AxisCalibration.roles`).
+    /// Role names in the order of `UserRole + 1 ..` (`AxisCalibration.roles`).
     pub const ALL: [(Role, &'static str); 10] = [
         (Role::Identifier, "identifier"),
         (Role::CalibratedValue, "calibratedValue"),
@@ -273,8 +273,8 @@ struct AxisRow {
 impl AxisRow {
     fn calibrated(&self, raw: i64) -> i64 {
         let value = self.curve.apply(raw) * HALF_RANGE;
-        // Python `math.floor`; a NaN or infinite value (a zero-width range while it is
-        // being captured) reads 0 here where Python raised.
+        // `math.floor`; a NaN or infinite value (a zero-width range while it is
+        // being captured) reads 0 here.
         if value.is_finite() {
             value.floor() as i64
         } else {
@@ -652,7 +652,7 @@ impl AxisList {
         notices
     }
 
-    /// A live value of an axis of the stick shown (`_event_callback`; Python filters out
+    /// A live value of an axis of the stick shown (`_event_callback`; it filters out
     /// the events the program made itself). Nothing for another stick or axis.
     pub fn axis_event(&mut self, guid: &str, axis_id: u32, raw: i64) -> Vec<Notice> {
         let Some(device) = &self.device else {

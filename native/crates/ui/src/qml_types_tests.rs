@@ -9,7 +9,7 @@
 //! `OscDeviceManagementModel` (`ModelFactory: unknown type`, and `DeviceNames is not a type`
 //! at the type name of the property), so the Device Mapping Editor and the OSC page's Add,
 //! Import and Bulk capture windows did nothing. The rules behind the OSC model (adding,
-//! importing, TouchOSC, Bulk capture's skips) are tested against Python's answers in
+//! importing, TouchOSC, Bulk capture's skips) are tested against the old program's answers in
 //! `gremlin_core::osc_device_model::tests`, `gremlin_core::osc_bulk::tests` and
 //! `os_win::osc_manager`'s Listen tests; here are the objects' QML surface and the names.
 
@@ -227,7 +227,7 @@ fn the_three_types_work_in_qml_off_screen() {
     device_names_model::set_source(Arc::new(Aliases));
     assert_eq!(qml_check(NAMES_QML, &[]), "Left Wing|Pedals");
 
-    // No rows installed in this process: the surface answers as Python's did with no rows.
+    // No rows installed in this process: the surface answers as the old program's did with no rows.
     let osc = qml_check(OSC_QML, &[]);
     assert_eq!(
         osc,

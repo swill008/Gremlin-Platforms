@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The one owner answers as Python `device_class` did (the saved answers), and as each copy
+//! The one owner answers as the old program's `device_class` did (the saved answers), and as each copy
 //! it replaced did (03 S90b): every kind word, every fixed id form, every fixed name form.
 
 use super::*;
@@ -22,7 +22,7 @@ fn class_word(class: DeviceClass) -> &'static str {
     }
 }
 
-/// Python's `device_kind`, `device_class` and `CAN` for every saved row (id and name, no
+/// The old program's `device_kind`, `device_class` and `CAN` for every saved row (id and name, no
 /// module file), through the decision and the module layer's output-name rule.
 #[test]
 fn kind_class_and_can_are_what_python_answered() {

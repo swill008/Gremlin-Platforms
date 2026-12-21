@@ -69,7 +69,7 @@ impl SearchWindow {
         let rows = self.in_scope(&be.rows());
         let text = py_strip(&self.text).to_owned();
         let mut matched: Vec<Pair> = Vec::new();
-        // Python's `parse` gives a bad pattern as `Query.error` and never raises, so
+        // `parse` gives a bad pattern as `Query.error` and never raises, so
         // `_query_error` stays empty (every row then fails to match).
         self.query_error = String::new();
         if !text.is_empty() {
@@ -134,7 +134,7 @@ impl SearchWindow {
             }
         }
         let mut words: Vec<String> = words.into_iter().collect();
-        // Python's sort is stable over a set (hash order for equal keys); here equal keys
+        // A set has no order for equal keys; here equal keys
         // stay in text order.
         words.sort_by_cached_key(|w| casefold(w));
         words

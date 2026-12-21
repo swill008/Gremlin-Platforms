@@ -211,7 +211,7 @@ impl Mb {
 }
 
 /// The value a step keeps: a pressed flag, a float, or a hat direction. Equality is
-/// Python's: `True == 1.0`, and a direction equals only itself.
+/// by value: `True == 1.0`, and a direction equals only itself.
 #[derive(Clone, Copy, Debug)]
 pub enum Pv {
     Bool(bool),
@@ -274,7 +274,7 @@ impl Pv {
     }
 }
 
-/// A key as the key table resolved it (Python's cached `Key`: the same scan code and
+/// A key as the key table resolved it (a cached `Key`: the same scan code and
 /// extended flag are the same key).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Key {
@@ -321,7 +321,7 @@ pub trait World {
 }
 
 /// The clocks the recorder reads: `gremlin.clock.monotonic()` (an axis's tracker) and
-/// `time.monotonic_ns()` (the time of a recorded step), each read only where Python read it.
+/// `time.monotonic_ns()` (the time of a recorded step), each read only where the recorder reads it.
 pub trait Clocks {
     fn monotonic(&mut self) -> f64;
     fn monotonic_ns(&mut self) -> i64;

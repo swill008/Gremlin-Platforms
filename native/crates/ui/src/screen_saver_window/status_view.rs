@@ -55,7 +55,7 @@ pub struct View<'a> {
     /// The devices the journal lists as still to be enabled, by name.
     pub pending_devices: &'a [String],
     /// `trace.recent_lines()` (`None` when it can't be read), read each time Last time away
-    /// is built, as Python read it.
+    /// is built.
     pub trace_lines: &'a dyn Fn() -> Option<Vec<String>>,
     pub second_of_day: &'a dyn Fn(f64) -> i64,
 }

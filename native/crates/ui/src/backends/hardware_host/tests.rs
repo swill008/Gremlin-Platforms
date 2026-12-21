@@ -443,7 +443,7 @@ fn print_and_export_settings_read_as_page_layout_reads_them() {
         (a3.paper.as_str(), a3.landscape, a3.margin),
         ("a3", true, 0.0)
     );
-    // Python truthiness for the orientation; anything unknown is fit / quarter.
+    // The old program truthiness for the orientation; anything unknown is fit / quarter.
     assert!(read(json!({"landscape": "yes"})).landscape);
     assert!(!read(json!({"landscape": 0})).landscape);
     assert!(!read(json!({"landscape": ""})).landscape);
@@ -724,7 +724,7 @@ fn the_qt_cases_match_python() {
 
 /// `hardware_profile.save_area_async` logs `Could not start the export` with `.exception`,
 /// whose traceback ends `RuntimeError: can't start new thread` (`threading.Thread.start()`
-/// through `gremlin/threads.py:78`).
+/// through the old program's threads code).
 #[test]
 fn an_export_thread_that_did_not_start_reads_in_plain_words() {
     let error = gremlin_core::error::GremlinError::ThreadStart {

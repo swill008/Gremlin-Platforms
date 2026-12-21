@@ -1,17 +1,18 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Python's numbers as the OSC pages hold them in JSON values: an `int` of any size (the core's
-//! wide int, `"\0py-int:<digits>"` once it is past 64 bits, see `gremlin_core::pyjson`), a float
-//! that is `inf` or `nan` (`"\0py-float:Infinity"`), and the texts `str()` makes of them. No Qt.
+//! The old program's number rules, as the OSC pages hold them in JSON values: an `int` of any size
+//! (the core's wide int, `"\0py-int:<digits>"` once it is past 64 bits, see
+//! `gremlin_core::pyjson`), a float that is `inf` or `nan` (`"\0py-float:Infinity"`), and the texts
+//! `str()` makes of them. No Qt.
 
 use gremlin_core::py_repr::float_repr;
 use gremlin_core::pyjson::{held_literal, json_float, non_finite_of};
 use serde_json::{json, Value};
 
-/// The most digits Python turns into an `int` (`sys.get_int_max_str_digits()`).
+/// The most digits the old program turns into an `int` (`sys.get_int_max_str_digits()`).
 const MAX_DIGITS: usize = 4300;
 
-/// A Python `int`: held as a number up to 64 bits, as its digits (with a `-` when negative)
+/// An `int` of any size: held as a number up to 64 bits, as its digits (with a `-` when negative)
 /// past that.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum PyInt {
@@ -58,9 +59,9 @@ impl std::fmt::Display for PyInt {
     }
 }
 
-/// Python `int(text)` for a string: surrounding white space, a sign, decimal digits of any
-/// script with single underscores between them, no more than 4300 digits. `None` when Python
-/// raises `ValueError`.
+/// The old program's `int(text)` rule for a string: surrounding white space, a sign, decimal digits
+/// of any script with single underscores between them, no more than 4300 digits. `None` where that
+/// rule raises `ValueError`.
 pub fn py_int(text: &str) -> Option<PyInt> {
     let parsed = gremlin_core::pyfloat::PyInt::parse(text)?;
     if parsed.text().trim_start_matches('-').len() > MAX_DIGITS {
@@ -122,7 +123,7 @@ pub fn plain_number(v: &Value) -> Option<f64> {
     float_of(v)
 }
 
-/// Python `str(value)` of a JSON value.
+/// The old program's `str(value)` rule for a JSON value.
 pub fn py_str(v: &Value) -> String {
     match v {
         Value::String(s) => {
@@ -147,7 +148,7 @@ pub fn py_str(v: &Value) -> String {
 }
 
 /// A number that has no whole number (`int()` of it fails): a NaN or an infinity. Logged as
-/// "bad value: <detail>" (replaced Python's `ValueError`/`OverflowError` on 2026-12-21, user,
+/// "bad value: <detail>" (replaced the `ValueError`/`OverflowError` class names on 2026-12-21, user,
 /// question 13 a).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum NumberError {

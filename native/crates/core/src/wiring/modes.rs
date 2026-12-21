@@ -100,7 +100,7 @@ pub enum ResolutionMode {
     Newest,
 }
 
-/// The mode history (`mode_manager.ModeManager`). Each change returns true when Python
+/// The mode history (`mode_manager.ModeManager`). Each change returns true when the old program
 /// emits `mode_changed`.
 #[derive(Clone, Debug)]
 pub struct ModeStack {
@@ -150,7 +150,7 @@ impl ModeStack {
         self.cycle_sequence(&mut ModeSequence::new(modes.to_vec()))
     }
 
-    /// `ModeManager.cycle(sequence)` (gremlin/mode_manager.py:429): the sequence steps on
+    /// Cycles through `sequence`: the sequence steps on
     /// from the current mode; only the current mode left to go to, nothing changes.
     pub fn cycle_sequence(&mut self, sequence: &mut ModeSequence) -> bool {
         let current = self.current().to_owned();

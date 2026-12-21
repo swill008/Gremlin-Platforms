@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The Macro editor's data conversions (the Qt flows run in test/unit/test_macro_rust.py).
+//! The Macro editor's data conversions (the Qt flows are tested elsewhere).
 
 use super::*;
 

@@ -92,8 +92,7 @@ impl AppDeviceEnv {
 }
 
 /// `vigem.own_pads` over the settings: known pads from `own-xbox-pads`, the devices with the
-/// Xbox ID from the driver's list, the known list saved back sorted (failures ignored, as
-/// Python's `except: pass`).
+/// Xbox ID from the driver's list, the known list saved back sorted (failures ignored).
 pub(crate) fn own_pads(
     config: Arc<dyn ConfigOwner>,
     clock: Arc<dyn Clock>,

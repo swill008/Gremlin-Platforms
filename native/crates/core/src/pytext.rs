@@ -221,7 +221,7 @@ enum NaturalPart {
     Num(usize, String),
 }
 
-/// Python's `natural_key(text)` (`gremlin/common.py`): the text split by `re.split(r"(\d+)")`,
+/// Python's `natural_key(text)`: the text split by `re.split(r"(\d+)")`,
 /// numbers compared by value, text casefolded, then the text itself breaks ties. Digits are
 /// Python's `\d`: every script's decimal digits.
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]

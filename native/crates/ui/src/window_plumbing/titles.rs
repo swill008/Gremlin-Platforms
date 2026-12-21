@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Every window's title bar starts with the program name and version (01 S57; moved from
-//! `gremlin/ui/window_titles.py`). A window keeps its own title ("Device Library",
+//! Every window's title bar starts with the program name and version (01 S57).
+//! A window keeps its own title ("Device Library",
 //! "* Flight.xml"); the bar Windows draws shows "Gremlin-Platforms R2 1.0.30 - Device
 //! Library". The application-wide Show filter that writes it is `TitleBars` in
 //! `src/window_plumbing.cpp`.

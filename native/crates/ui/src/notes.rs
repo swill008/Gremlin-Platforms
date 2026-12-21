@@ -1,9 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! Release notes Markdown to the small safe HTML the Update window (01 S133) and the What's
-//! New window (01 S203) show. Moved from `gremlin/updater.py` (`safe_notes`, `whats_new`,
-//! `_inline_html`, `_section_html`, `notes_html`); Python's `updater.notes_html` calls
-//! [`notes_html`] through the `gremlin_ui` module. The patterns are Python `re` patterns,
+//! New window (01 S203) show. The program calls
+//! [`notes_html`] through the `gremlin_ui` module. The patterns are the old program's `re` patterns,
 //! run by `fancy-regex` for the same lookaround and backtracking results. No Qt.
 
 use std::borrow::Cow;
@@ -28,7 +27,7 @@ fn pattern(re: &str) -> Regex {
 }
 
 static CODE_SPAN: LazyLock<Regex> = LazyLock::new(|| pattern(r"`[^`\n]*`"));
-// Python's `$` without MULTILINE also matches before a final newline.
+// The old program's `re` rule: `$` without MULTILINE also matches before a final newline.
 static COMMENT: LazyLock<Regex> = LazyLock::new(|| pattern(r"(?s)<!--.*?(?:-->|(?=\n?\z))"));
 static RUNNABLE: LazyLock<Regex> = LazyLock::new(|| {
     let alternatives: Vec<String> = ["script", "style", "iframe", "object", "embed"]
@@ -74,7 +73,7 @@ fn group<'t>(caps: &Caps<'t>, i: usize) -> &'t str {
     caps.get(i).map_or("", |m| m.as_str())
 }
 
-/// Python's `re.split` on a one-group pattern: plain text and code spans alternate, plain
+/// The old program's `re.split` rule on a one-group pattern: plain text and code spans alternate, plain
 /// first (`parts[odd]` are the spans with their backticks).
 fn split_code(text: &str) -> Vec<&str> {
     let mut parts = Vec::new();
@@ -89,7 +88,7 @@ fn split_code(text: &str) -> Vec<&str> {
     parts
 }
 
-/// Python `html.escape(text, quote)`.
+/// The old program's `html.escape(text, quote)` rule.
 fn escape(text: &str, quote: bool) -> String {
     let mut out = String::with_capacity(text.len());
     for c in text.chars() {
@@ -124,9 +123,9 @@ static NAMED: LazyLock<Vec<(&'static str, String)>> = LazyLock::new(|| {
         .collect()
 });
 
-/// Python `html.unescape` (3.13): numeric references (with its invalid-charref table, the
-/// surrogate and out-of-range replacement and the dropped invalid code points) and the full
-/// HTML5 named table, including the legacy names without `;` and the longest-prefix rule.
+/// The old program's `html.unescape` rule (3.13): numeric references (with its invalid-charref
+/// table, the surrogate and out-of-range replacement and the dropped invalid code points) and the
+/// full HTML5 named table, including the legacy names without `;` and the longest-prefix rule.
 fn unescape(text: &str) -> String {
     let mut out = String::with_capacity(text.len());
     let mut rest = text;
@@ -141,7 +140,7 @@ fn unescape(text: &str) -> String {
 }
 
 /// Decode the reference at the start of `text` (which starts with `&`) into `out`, as
-/// Python's `&(#[0-9]+;?|#[xX][0-9a-fA-F]+;?|[^\t\n\f <&#;]{1,32};?)` and its replacer do;
+/// the old program's `&(#[0-9]+;?|#[xX][0-9a-fA-F]+;?|[^\t\n\f <&#;]{1,32};?)` and its replacer do;
 /// returns the bytes used (1 when nothing matches, leaving the `&`).
 fn reference(text: &str, out: &mut String) -> usize {
     let body = &text[1..];
@@ -191,7 +190,7 @@ fn reference(text: &str, out: &mut String) -> usize {
     1 + end
 }
 
-/// Python's `_replace_charref` for a number (already clamped to at most 0x110000).
+/// The old program's `_replace_charref` rule for a number (already clamped to at most 0x110000).
 fn numeric(value: u32) -> String {
     if let Ok(at) = INVALID_CHARREFS.binary_search_by_key(&value, |(num, _)| *num) {
         return INVALID_CHARREFS[at].1.to_owned();
@@ -214,7 +213,7 @@ fn named(name: &str) -> Option<&'static str> {
 }
 
 /// The longest proper prefix of `name` (at least 2 characters) that is a table name, with
-/// its byte length (Python tries prefix lengths len-1 down to 2, in characters).
+/// its byte length (the rule tries prefix lengths len-1 down to 2, in characters).
 fn longest_prefix(name: &str) -> Option<(&'static str, usize)> {
     let cuts: Vec<usize> = name.char_indices().map(|(at, _)| at).collect();
     (2..cuts.len())
@@ -340,7 +339,7 @@ fn inline_html(text: &str) -> String {
     out
 }
 
-/// Python `expandtabs(4)` width of a run of spaces and tabs.
+/// The old program's `expandtabs(4)` width of a run of spaces and tabs.
 fn indent_width(lead: &str) -> usize {
     lead.chars().fold(0, |col, c| match c {
         '\t' => col + 4 - col % 4,
@@ -443,8 +442,8 @@ pub fn notes_html(entries: &[(String, String)]) -> String {
 
 #[cfg(test)]
 mod tests {
-    //! Expected values are the outputs of the Python functions this module replaces
-    //! (`gremlin/updater.py` before the move), recorded 2026-12-11.
+    //! Expected values are the outputs of the old program's functions this module copies,
+    //! recorded 2026-12-11.
     use super::*;
 
     fn one(version: &str, body: &str) -> String {
@@ -463,7 +462,7 @@ mod tests {
 
     #[test]
     fn entities_keep_their_exact_values() {
-        // (name, value) pairs of Python 3.13 `html.entities.html5`.
+        // (name, value) pairs of the 3.13 `html.entities.html5` table.
         let spot: [(&str, &str); 14] = [
             ("AElig", "\u{c6}"),
             ("AMP;", "&"),
@@ -647,7 +646,7 @@ mod tests {
         assert_eq!(py_strip("\u{1c} x \u{a0}"), "x");
     }
 
-    /// Every case in `unescape_golden.txt` (saved answers, kept by hand from Python 3.13's
+    /// Every case in `unescape_golden.txt` (saved answers, kept by hand from the 3.13
     /// `html.unescape`) gives the same bytes.
     #[test]
     fn unescape_matches_python_golden() {

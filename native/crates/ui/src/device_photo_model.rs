@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! `DevicePhotoMaker`: makes each device's background picture again when it is stale (07
-//! S157). Moved from `gremlin/ui/device_photo.py`; the decisions are
-//! [`crate::device_map::photo::PhotoMaker`], the store through Python
-//! (`rust_install._PhotoBackend`), the picture from the two renders (`_with_key`, Qt's
-//! picture work) through Python as well. Every QML-facing name is kept: the property
+//! S157). The decisions are
+//! [`crate::device_map::photo::PhotoMaker`], the store through the photo backend
+//! (`_PhotoBackend`), the picture from the two renders (`_with_key`, Qt's
+//! picture work) through it as well. Every QML-facing name is kept: the property
 //! `hostReady`, the signals `renderWanted(token, nodes, pictures, side, out)` and
 //! `hostReadyChanged`, the slots `check_all`, `rendered`, `_timed_out`, and `request` /
 //! `close`.
@@ -12,8 +12,7 @@
 //! The program makes it with `rust_install.new_device_photo_maker` (the context property
 //! `devicePhotoMaker`, held by `DevicePhotoHost.qml`); a registered QML type as well.
 //! Its two single-shot timers are the clock's, each tick queued to the main thread and
-//! ignored when the timer was stopped or started again meanwhile (Python's QTimer children
-//! ended with the maker: a tick for a deleted maker does nothing).
+//! ignored when the timer was stopped or started again meanwhile (a tick for a deleted maker does nothing).
 //!
 //! Slots take `&self`; the maker's state is borrowed only while its rules run. A call that
 //! arrives while they run (the module-files notice the maker's own write sends, a request from
@@ -119,10 +118,10 @@ use serde_json::Value;
 
 use crate::device_map::photo::{Effect, PhotoMaker, PhotoStore};
 
-/// The store and the picture work, over Python (`rust_install._PhotoBackend`).
+/// The store and the picture work (the photo backend).
 pub trait PhotoHost: PhotoStore + Send + Sync {
     /// `device_photo.START_DELAY` and `JOB_TIMEOUT` in milliseconds, read at each start
-    /// (the program's values; a test may set others, as it did for the Python maker).
+    /// (the program's values; a test may set others).
     fn start_delay_ms(&self) -> Option<u64>;
     fn job_timeout_ms(&self) -> Option<u64>;
     /// `_with_key(on_black, on_white, key)`: the PNG made from the two renders with the key in

@@ -2,16 +2,16 @@
 
 //! J2-W1A: the Health window's Rust backend (01 S197), the [`HealthBackend`] over the Search
 //! index, `gremlin_core::health`, the binding edits and the notice hub. It replaces
-//! `rust_install._HealthBackend` and the stateful half of `gremlin/health.py` (the one cached
+//! the stateful half of the health check (the one cached
 //! copy of the results, its listeners and its reset on an index or device change):
 //!
 //! - **rows**: the index's snapshot, each row with a handle ([`Snapshots`]);
 //! - **results** ([`HealthResults`]): the four rules over every row of the index, worked out
-//!   once per snapshot and kept until the index or a device changes; a row's findings are
-//!   looked up by its key, the counts are over the rows asked for;
+//! once per snapshot and kept until the index or a device changes; a row's findings are
+//! looked up by its key, the counts are over the rows asked for;
 //! - **edits and Undo** ([`Edits`]): a change to several lines is one Undo step;
 //! - **follow**: the first window follows plugging in and out, every window follows the
-//!   index and Health's results; the last one to close lets go of the results.
+//! index and Health's results; the last one to close lets go of the results.
 //!
 //! The rules themselves are `gremlin_core::health` (two row types: the index's rows reach it
 //! through [`health_row`]). The open profile is the [`EditHost`] port, the clipboard and the
@@ -114,7 +114,7 @@ pub fn key_of(row: &SearchRow) -> String {
     core_health::row_key(&health_row(row))
 }
 
-// ---- the results (gremlin/health.py's one cached copy) ---------------------------------------
+// ---- the results (the one cached copy) ---------------------------------------
 
 type Found = Arc<HashMap<String, Vec<Finding>>>;
 
@@ -216,7 +216,7 @@ impl HealthResults {
         let mut state = lock(&self.state);
         // A reset while the rules ran (a device came or went) means what they read may be
         // old: the answer goes to this caller only, the next read works it out again.
-        // (`gremlin/health.py` kept it, and then served it until the next reset.)
+        // (The earlier health check kept it, and then served it until the next reset.)
         if state.generation == generation {
             state.rows = Some(snapshot);
             state.found = Arc::clone(&worked);
@@ -465,7 +465,7 @@ impl HealthBackend for RustHealthBackend {
     }
 }
 
-/// Subscribes the window's model to the four notices Python connected
+/// Subscribes the window's model to the four notices
 /// (`profileChanged`, `bindingsChanged`, `actionsChanged`, `modesChanged`: lambdas, called at
 /// once on the main thread). Returns the subscriptions.
 pub fn follow(hub: &dyn NoticeHub, sink: Arc<dyn HealthSink>) -> Vec<SubscriptionId> {

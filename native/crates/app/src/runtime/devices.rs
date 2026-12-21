@@ -1,16 +1,15 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The device list owner: the port of Python's `gremlin/device_initialization.py` (the
-//! device list, twin names, the vJoy checks and their notice, forgetting unplugged devices)
-//! and of `event_handler.EventListener`'s hot-plug handling (`_joystick_device_handler`,
-//! `_run_device_list_update`, start-up steps 37-39).
+//! The device list owner: the device list, twin names, the vJoy checks and their notice,
+//! forgetting unplugged devices, and the hot-plug handling of the event listener (start-up steps
+//! 37-39).
 //!
 //! Golden: `test/golden_files/device_init_expected.json` (saved answers,
 //! kept by hand); `runtime/tests.rs` replays it.
 //!
 //! The drivers and every other owner are reached through [`DeviceDriver`], [`VJoySetup`]
 //! and [`DeviceEnv`]; notices go through the notice hub; settings and folder work run on
-//! the main thread (Python `_on_main_thread`). No lock of this module is held while any of
+//! the main thread. No lock of this module is held while any of
 //! them is called.
 
 use std::collections::{BTreeMap, BTreeSet};
@@ -117,7 +116,7 @@ pub(crate) trait DeviceDriver: Send + Sync {
     fn devices(&self) -> Vec<DeviceInfo>;
 
     /// `dill.DILL.get_device_name(guid)`: the driver's own name of a device, also one that is
-    /// not in the list; "" when it can't tell (Python's `except Exception: return ""`).
+    /// not in the list; "" when it can't tell.
     fn device_name(&self, _guid: &str) -> String {
         String::new()
     }
@@ -327,7 +326,7 @@ impl DeviceList {
         lock(&self.state).layout_changed.clone()
     }
 
-    /// `_vjoy_problems` (the tests compare it with Python's golden file).
+    /// `_vjoy_problems` (the tests compare it with a golden file).
     #[cfg(test)]
     pub(crate) fn vjoy_problems(&self) -> Vec<(u32, String)> {
         lock(&self.state).problems.clone()
@@ -412,14 +411,14 @@ impl DeviceList {
                         "The device scan is still busy after {:.0} s.",
                         self.scan_wait.as_secs_f64()
                     );
-                    // Python `joystick_devices_initialization` raises a GremlinError here;
+                    // The old program raised an error here;
                     // making it logs the text (once).
                     return Err(GremlinError::gremlin(text));
                 }
             }
             *busy = true;
         }
-        // Always released, also when a step panics (the Python `finally`).
+        // Always released, also when a step panics.
         struct Release<'a>(&'a DeviceList);
         impl Drop for Release<'_> {
             fn drop(&mut self) {
@@ -591,7 +590,7 @@ impl DeviceList {
             lookup.insert(counts, index);
         }
         let mut problems: Vec<(u32, String)> = Vec::new();
-        // In first-seen order, as Python's dict.
+        // In first-seen order, as a map would.
         let mut alike: Vec<(Counts, Vec<u32>)> = Vec::new();
         let mut alike_add = |counts: Counts, ids: &[u32]| {
             if let Some((_, list)) = alike.iter_mut().find(|(c, _)| *c == counts) {
@@ -752,7 +751,7 @@ impl DeviceList {
                 changed = true;
             }
         }
-        // Groups by name, in first-seen order (Python's dict).
+        // Groups by name, in first-seen order.
         let mut groups: Vec<(String, Vec<usize>)> = Vec::new();
         for (index, dev) in devices.iter().enumerate() {
             if dev.is_virtual() {
@@ -1003,7 +1002,7 @@ fn describe(dev: &DeviceInfo) -> String {
     )
 }
 
-/// A Python tuple of three ints: `(8, 32, 4)`.
+/// A tuple of three ints: `(8, 32, 4)`.
 fn tuple((a, b, c): (u32, u32, u32)) -> String {
     format!("({a}, {b}, {c})")
 }

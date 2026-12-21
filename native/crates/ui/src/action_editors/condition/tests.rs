@@ -274,7 +274,7 @@ fn matches_the_python_model_step_by_step() {
             it(ini["behavior"].as_str().unwrap()),
             conds,
         );
-        // Python read every property once before the first step.
+        // The old program read every property once before the first step.
         assert_eq!(e.state(&table), sc["state0"], "{label}: start");
         for (n, (step, want)) in sc["steps"]
             .as_array()

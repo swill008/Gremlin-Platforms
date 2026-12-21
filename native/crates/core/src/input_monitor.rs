@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The Input Monitor capture. Python: `gremlin/input_monitor.py`. While it is on, every input
+//! The Input Monitor capture. While it is on, every input
 //! the running profile handles is recorded with the actions it ran (Live Log Reader, Input
 //! Monitor tab).
 //!
@@ -12,7 +12,7 @@
 //! What the names are made from comes through [`MonitorNames`] (the one device naming rule
 //! and the key names); the callbacks an event ran come as [`Callback`]s.
 //!
-//! Differences from Python: the time of one entry is read once (Python read it twice, so the
+//! Differences from the old program: the time of one entry is read once (it was read twice, so the
 //! milliseconds could belong to the next second); an event that cannot be described does not
 //! exist in Rust (`record` has no failure path).
 
@@ -245,7 +245,7 @@ impl InputMonitor {
     }
 }
 
-/// Python `str.capitalize`.
+/// The text with its first letter upper case and the rest lower case.
 fn capitalize(text: &str) -> String {
     let mut chars = text.chars();
     chars.next().map_or_else(String::new, |first| {
@@ -257,7 +257,7 @@ fn capitalize(text: &str) -> String {
 }
 
 /// `value_text`: an axis as a signed number, a button or key as pressed or released, any
-/// other value as Python's `str` (a hat is `HatDirection.North`; a mouse or virtual button
+/// other value as its `str` text (a hat is `HatDirection.North`; a mouse or virtual button
 /// has no value: `None`).
 pub fn value_text(event: &Event) -> String {
     match (event.event_type, event.value) {
@@ -273,7 +273,7 @@ pub fn value_text(event: &Event) -> String {
     }
 }
 
-/// Python's `f"{value:+.3f}"`.
+/// The value with a sign and three decimals (`+0.500`).
 fn signed_3(value: f64) -> String {
     if value.is_nan() {
         return "+nan".to_owned();

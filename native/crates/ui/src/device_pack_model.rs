@@ -2,9 +2,9 @@
 
 //! `DevicePackModel`: the Export / Import Device window's model (08 S49-S51, S72-S79, S106-S107),
 //! made by QML (`DevicePackModel {}` in `DialogDevicePack.qml`, `import Gremlin.Backend`). Moved
-//! from the Device Pack slots of `HardwareProfile` (`gremlin/ui/hardware_profile.py`); the
+//! from the Device Pack slots of `HardwareProfile`; the
 //! rules are in [`crate::device_pack_window`] and the owners they call come from the backend
-//! the app installs (`backends::device_pack::install`, J2-W8; no Python adapter inside). Every QML-facing name is kept.
+//! the app installs (`backends::device_pack::install`, J2-W8). Every QML-facing name is kept.
 //! A slot that fails logs what went wrong and gives QML no value.
 
 // cxx-qt's generated bridge code holds `unsafe` blocks, `extern` blocks and `export_name`;

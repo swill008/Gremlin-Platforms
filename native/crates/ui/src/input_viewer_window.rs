@@ -1,12 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The vJoy Viewer window's rules (02 S122, D-01-OWNER-NOTICES; moved from
-//! `gremlin/ui/module_pairing.py` and `gremlin/ui/pair_live.py`): the list of source modules
+//! The vJoy Viewer window's rules (02 S122, D-01-OWNER-NOTICES): the list of source modules
 //! that have vJoy wires, each card's mapped axis and button rows, and the live values a card
 //! draws (the 50 ms axis repaint step, the vJoy output poll, the hat rule).
 //!
 //! No Qt. What a row says (the shown names, claims, labels) and which wires exist stay with
-//! Python's pairing and module store; the window reaches them through [`ViewerBackend`].
+//! the pairing and module store; the window reaches them through [`ViewerBackend`].
 
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
@@ -130,7 +129,7 @@ pub enum EventKind {
     Other,
 }
 
-/// One input module event, read by the program's side: a field Python could not read (a number
+/// One input module event, read by the program's side: a field that could not be read (a number
 /// that is not one) is `None`.
 #[derive(Debug, Clone, PartialEq)]
 pub struct LiveEvent {
@@ -143,9 +142,9 @@ pub struct LiveEvent {
     pub hat: Option<HatValue>,
 }
 
-/// What the window needs from Python's pairing, module store and output module.
+/// What the window needs from the pairing, module store and output module.
 pub trait ViewerBackend: Send + Sync {
-    /// Every source module that has vJoy wires, in Python's order (unsorted).
+    /// Every source module that has vJoy wires, in the pairing's order (unsorted).
     fn device_rows(&self) -> Vec<DeviceRow>;
     /// The wired inputs of one kind of a source module (unsorted, one row per input).
     fn mapped_rows(&self, guid: &str, device_name: &str, kind: Kind) -> Vec<MappedRow>;
@@ -153,7 +152,7 @@ pub trait ViewerBackend: Send + Sync {
     /// (`pairing._guid`).
     fn hardware_key(&self, guid: &str) -> Option<String>;
     /// The vJoy devices the source's wires send to, as (`guid_key` of the device, vJoy
-    /// number), in Python's order.
+    /// number), in the pairing's order.
     fn watched_vjoy(&self, guid: &str) -> Vec<(String, i64)>;
     /// Whether the program is running (`event_handler...gremlin_active`).
     fn gremlin_running(&self) -> bool;
@@ -211,8 +210,8 @@ pub trait ViewerBackend: Send + Sync {
 pub mod claimed;
 pub mod live_state;
 
-/// Owners (claimed lists) that were dropped: Python forgets what it kept for them at its
-/// next call, which already holds the GIL (no Python call in `Drop`).
+/// Owners (claimed lists) that were dropped: the backend forgets what it kept for them at its
+/// next call (no backend call in `Drop`).
 static DROPPED: Mutex<Vec<u64>> = Mutex::new(Vec::new());
 
 /// A claimed list was dropped.
@@ -490,7 +489,7 @@ fn sign(value: f64) -> i64 {
 /// Off centre, direction not known: the middle cell's code.
 pub const HAT_ON: f64 = 5.0;
 
-/// What happens in a step, in the order Python did it: the signal or timer action at the
+/// What happens in a step, in order: the signal or timer action at the
 /// point it came (a reader of the model sees the state of that point).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Note {
@@ -511,7 +510,7 @@ fn lock<T>(m: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
 }
 
 /// One card's live values (`PairLiveThrottle`). Steps are free functions over the shared
-/// state so that no lock is held while a signal is sent or Python is called.
+/// state so that no lock is held while a signal is sent or the backend is called.
 #[derive(Debug, Clone, Default)]
 pub struct PairLive {
     guid: String,

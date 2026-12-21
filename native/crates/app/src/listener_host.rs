@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The input listener's program side (LISTEN-TRAY; screen 25, Python
-//! `rust_install._ListenerRelay` and `_SearchBackend.listen_start`): what the Record Inputs
+//! The input listener's program side (LISTEN-TRAY; screen 25): what the Record Inputs
 //! prompt, the Keyboard page's Add Key and Search's Listen ask of the program.
 //!
 //! - the event streams for listeners (`EventListener().joystick_event`, `keyboard_event`,

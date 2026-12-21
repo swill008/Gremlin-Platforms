@@ -1,14 +1,14 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! MH-OUTDEV: `OutputModuleDevices` (`gremlin/ui/output_modules.py`), the vJoy
+//! MH-OUTDEV: `OutputModuleDevices`, the vJoy
 //! selector's model (`VJoySelector.qml`), registered in `Gremlin.Device` by `program_types`
-//! and made by `ModelFactory` only (Python's `FACTORY_ONLY`). The rules are
+//! and made by `ModelFactory` only (`FACTORY_ONLY`). The rules are
 //! [`gremlin_core::output_devices`]; this file holds the Qt object, the installed
 //! [`OutputDevicesPort`] (the app's adapter over the output module and the vJoy driver) and
 //! the notice that makes every live object read its list again (`signal.cantSendChanged`,
 //! D-05-CANT-SEND-LIVE).
 //!
-//! Difference from Python: the notice reaches an object through the Qt event loop (a queued
+//! The notice reaches an object through the Qt event loop (a queued
 //! call), not at once on the sending thread; the list is read again when the main thread
 //! is next free.
 
@@ -83,7 +83,7 @@ pub mod qobject {
             input_type: &QString,
             input_id: i32,
         );
-        /// Python's `_update_choices` slot: the list is read again.
+        /// `_update_choices` slot: the list is read again.
         #[qinvokable]
         #[cxx_name = "_update_choices"]
         fn update_choices(self: Pin<&mut OutputModuleDevices>);
@@ -174,7 +174,7 @@ impl qobject::OutputModuleDevices {
     }
 
     /// Runs `call` on the rules' owner and sends what it answers; an `Err` is logged as
-    /// `what` (Python raised into Qt, which printed it).
+    /// `what` (the call raised into Qt, which printed it).
     fn run(
         mut self: Pin<&mut Self>,
         what: &str,
@@ -218,8 +218,8 @@ impl qobject::OutputModuleDevices {
     }
 
     fn valid_types_set(self: Pin<&mut Self>, value: &QList<QVariant>) {
-        // A value that isn't a text is refused as an unknown type name (Python's
-        // `item.lower()` raised).
+        // A value that isn't a text is refused as an unknown type name (the type name's
+        // `lower()` is refused).
         let names: Vec<String> = value
             .iter()
             .map(|v| {

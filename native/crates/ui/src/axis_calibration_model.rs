@@ -1,10 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! `AxisCalibration`: the Calibration window's axes of one stick (03), made by QML
-//! (`AxisCalibration {}` in `DialogCalibration.qml`, `import Gremlin.Backend`). Moved from
-//! `AxisCalibration` in `gremlin/ui/device.py`; the rules are in [`crate::calibration`].
-//! Live axis values reach every live model through `gremlin_ui.calibration_axis_event`
-//! (Python's `joystick_event`), and the stick list through `calibration_devices_changed`.
+//! (`AxisCalibration {}` in `DialogCalibration.qml`, `import Gremlin.Backend`). The rules are in [`crate::calibration`].
+//! Live axis values reach every live model through `gremlin_ui.calibration_axis_event`, and the stick list through `calibration_devices_changed`.
 
 // cxx-qt's generated bridge code holds `unsafe` blocks, `extern` blocks and `export_name`;
 // this file has no hand-written unsafe.

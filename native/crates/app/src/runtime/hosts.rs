@@ -1,28 +1,25 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The host services the actions reach (RUST-HOST-TRAITS): sound (Python
-//! `gremlin/audio_player.py` `AudioPlayer`), text to speech (`gremlin/tts.py`
-//! `TTSManager`), the program launcher (`QProcess.startDetached`) and the OSC sender
-//! (`gremlin/osc_output.py`).
+//! The host services the actions reach (RUST-HOST-TRAITS): sound (the audio player), text to speech
+//! (`TTSManager`), the program launcher (`QProcess.startDetached`) and the OSC sender.
 //!
-//! The services are `core::output`'s traits (`SoundPlayer`, `SpeechService`,
-//! `CommandLauncher`, `OscSender`). Each is made per call from a cheap handle ([`Make`]: the
-//! real hosts are `Arc` clones, `os_win::{sound, speech, launcher}`, J1-C2), so no lock is
-//! held while a host works. Their Run and quit calls are [`RunLifecycle`] and
-//! [`SpeechLifecycle`]: `AudioPlayer.start` then `TTSManager.start` at each Run's start
-//! (`code_runner._start`), sound then speech at its Stop (the NEUTRAL stage), and the
-//! speech engine's `close` at quit (S8).
+//! The services are `core::output`'s traits (`SoundPlayer`, `SpeechService`, `CommandLauncher`,
+//! `OscSender`). Each is made per call from a cheap handle ([`Make`]: the real hosts are `Arc`
+//! clones, `os_win::{sound, speech, launcher}`, J1-C2), so no lock is held while a host works.
+//! Their Run and quit calls are [`RunLifecycle`] and [`SpeechLifecycle`]: `AudioPlayer.start` then
+//! `TTSManager.start` at each Run's start (`code_runner._start`), sound then speech at its Stop
+//! (the NEUTRAL stage), and the speech engine's `close` at quit (S8).
 //!
-//! Voice Settings (09 S181-S193): normal mode's speech host speaks with the engine chosen
-//! there ([`ProgramEngines`]: Windows, Piper, Kokoro, Microsoft online), its voice files kept
-//! by one [`VoiceDownloads`] under `<data folder>\voices`; [`VoiceParts`] is what the Options
-//! panel (`options_host::ProgramVoice`) asks them. Test mode has none (nothing speaks).
+//! Voice Settings (09 S181-S193): normal mode's speech host speaks with the engine chosen there
+//! ([`ProgramEngines`]: Windows, Piper, Kokoro, Microsoft online), its voice files kept by one
+//! [`VoiceDownloads`] under `<data folder>\voices`; [`VoiceParts`] is what the Options panel
+//! (`options_host::ProgramVoice`) asks them. Test mode has none (nothing speaks).
 //!
-//! `app::host::Host` keeps the rules of the Run every program has (sound and OSC are dropped
-//! while no Run is on; a command has no Run check). Speech's rules are `TTSManager`'s and so
-//! the speech host's own (dropped while stopped, handed to the main thread, dropped there if
-//! the Run ended on the way). Test mode installs [`Hosts::recording`]: every request is
-//! recorded and nothing plays, speaks, starts or is sent.
+//! `app::host::Host` keeps the rules of the Run every program has (sound and OSC are dropped while
+//! no Run is on; a command has no Run check). Speech's rules are `TTSManager`'s and so the speech
+//! host's own (dropped while stopped, handed to the main thread, dropped there if the Run ended on
+//! the way). Test mode installs [`Hosts::recording`]: every request is recorded and nothing plays,
+//! speaks, starts or is sent.
 
 use std::path::Path;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -345,7 +342,7 @@ impl gremlin_os_win::speech::MainThread for SpeechMain {
     }
 }
 
-/// A text setting, "" when missing or not text (Python `Configuration().value`).
+/// A text setting, "" when missing or not text.
 fn text_setting(config: &Config, section: &str, group: &str, name: &str) -> String {
     match config.value(section, group, name) {
         Ok(ConfigValue::Text(text)) => text,
@@ -417,7 +414,7 @@ impl Hosts {
 /// The routes OSC output sends by, read from OSC's module file now (`osc_output._settings`).
 pub(crate) type RoutesFn = Arc<dyn Fn() -> OscRoutes + Send + Sync>;
 
-/// Normal mode's OSC output (Python `osc_output`): one UDP sender over the OSC manager's
+/// Normal mode's OSC output: one UDP sender over the OSC manager's
 /// shared state (the last sender, the types received), its routes read again at each Run's
 /// start and when OSC's file changes; sends only while a Run is on, sockets closed at Stop.
 #[derive(Clone)]
@@ -445,7 +442,7 @@ impl LiveOsc {
         }
     }
 
-    /// Reads the routes and writes the settings line (`osc_output._settings`, osc_output.py:163).
+    /// Reads the routes and writes the settings line.
     fn read_routes(&self) -> OscRoutes {
         let routes = (self.routes)();
         trace_settings_read(&self.tracer, &routes);
@@ -732,8 +729,8 @@ mod tests {
         fn post(&self, _job: Box<dyn FnOnce() + Send>) {}
     }
 
-    /// Python writes "settings read from OSC/module.json (N targets)" each time osc_output
-    /// reads the file (osc_output.py:163): at a Run's start and when the file changes. Fails
+    /// The old program wrote "settings read from OSC/module.json (N targets)" each time OSC output
+    /// reads the file: at a Run's start and when the file changes. Fails
     /// on the old code: `LiveOsc` read the routes and wrote no line (nothing called
     /// `trace_settings_read`).
     #[test]

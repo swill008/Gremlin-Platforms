@@ -15,7 +15,7 @@ const STEP: Duration = Duration::from_millis(25);
 
 /// Whether an error says the file is held open (a permission or sharing refusal). Windows
 /// reports a file another program has open as a sharing violation (error 32), which Rust
-/// does not call `PermissionDenied`; Python's mapping does (`PermissionError`), so that is used.
+/// does not call `PermissionDenied`; the old mapping did (`PermissionError`), so that is used.
 pub fn is_held_open(error: &io::Error) -> bool {
     error.kind() == io::ErrorKind::PermissionDenied
         || crate::os_errors::os_error_class(error) == "PermissionError"

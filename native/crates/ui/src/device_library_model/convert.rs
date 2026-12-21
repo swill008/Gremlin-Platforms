@@ -8,7 +8,7 @@ fn text(value: &str) -> QVariant {
     QVariant::from(&QString::from(value))
 }
 
-/// A JSON value as Python's value reached QML (an int fits 32 bits where it can).
+/// A JSON value as it reaches QML (an int fits 32 bits where it can).
 pub(crate) fn variant_of(value: &Value) -> QVariant {
     match value {
         Value::Null => QVariant::default(),
@@ -56,7 +56,7 @@ pub(super) fn list_value(value: &Value) -> QList<QVariant> {
     }
 }
 
-/// What QML handed in, as JSON (Python got the same values from PySide6).
+/// What QML handed in, as JSON.
 pub(crate) fn json_of(variant: &QVariant) -> Value {
     match variant.type_name() {
         "" | "std::nullptr_t" => Value::Null,

@@ -1,12 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! How a wire's destination is described in short, for chips (`gremlin/modules/wiring.py`:
-//! `vjoy_dest(..., short=True)`, `xbox_dest(..., short=True)`, `XBOX_SHORT`, `_input_short`)
-//! and the claim reads they stand on (`gremlin/modules/claim.py`: `_ints`, `claim_ids`,
-//! `claim_allows`, `kind_of`; `gremlin/axis_names.py`: `short_name`).
+//! How a wire's destination is described in short, for chips (`vjoy_dest(..., short=True)`,
+//! `xbox_dest(..., short=True)`, `XBOX_SHORT`, `_input_short`) and the claim reads they
+//! stand on (`_ints`, `claim_ids`, `claim_allows`, `kind_of`, `short_name`).
 //!
-//! The claim is the plain dict Python holds, so a bucket that is no list reads the way
-//! Python's `for raw in values or []` reads it: a string's characters, a dict's keys, and a
+//! The claim is the plain dict the old program held, so a bucket that is no list reads the way
+//! a `for raw in values or []` loop reads it: a string's characters, a dict's keys, and
 //! an error for a bare number. The output module facts (`output.vjoy_module_name`,
 //! `output.vjoy_claim`) come through [`DestFacts`].
 
@@ -22,7 +21,7 @@ pub const NOT_CLAIMED: &str = "(not claimed)";
 /// `wiring.NO_MODULE`.
 pub const NO_MODULE: &str = "(no output module)";
 
-/// What the output modules hold (`gremlin/modules/output.py`).
+/// What the output modules hold.
 pub trait DestFacts {
     /// `output.vjoy_module_name(vjoy_id)`: "" when no module drives it.
     fn vjoy_module_name(&self, vjoy_id: i64) -> String;
@@ -38,7 +37,7 @@ fn found_word(v: &Value) -> &'static str {
     }
 }
 
-/// Python `int(text)`: blanks around, one sign, decimal digits of any script with single `_`
+/// Blanks around, one sign, decimal digits of any script with single `_`
 /// between them. None for `ValueError` (and past the core wide int, `i128`, where Python's
 /// int keeps going).
 pub fn int_of_str(text: &str) -> Option<i128> {
@@ -67,7 +66,7 @@ pub fn int_of_str(text: &str) -> Option<i128> {
     Some(if negative { -value } else { value })
 }
 
-/// Python `int(v)` of one JSON value as `crate::pyjson` reads it (a held big integer is its
+/// The whole number in one JSON value as `crate::pyjson` reads it (a held big integer is its
 /// digits, `NaN` / `Infinity` are floats). Ok(None) for a value that is no whole number; Err for
 /// an infinite float, which `_ints` does not catch.
 pub fn int_of(v: &Value) -> Result<Option<i128>, DestError> {
@@ -138,8 +137,8 @@ fn bucket_of(kind: &str) -> Option<&'static str> {
 }
 
 /// `claim.claim_ids(claim, kind)`: claimed ids of one kind, sorted without repeats; `[]` for
-/// an unknown kind or an empty claim. `claim` is the dict (any other value reads as Python's
-/// falsy / missing `get`).
+/// an unknown kind or an empty claim. `claim` is the dict (any other value reads as an empty
+/// claim, as a missing `get` did).
 pub fn claim_ids(claim: &Value, kind: &str) -> Result<Vec<i128>, DestError> {
     let Some(bucket) = bucket_of(kind) else {
         return Ok(Vec::new());
@@ -244,14 +243,14 @@ pub fn xbox_short_name(value: &str) -> Option<&'static str> {
 }
 
 /// `wiring.xbox_dest(pad, target, short=True)` for a text target: "Xbox 1 LT"; an unknown
-/// target shows its first three characters (lower case), "xb" when empty. Python first asks
+/// target shows its first three characters (lower case), "xb" when empty. The old program first asked
 /// `XboxTarget.from_string` for the long label, whose `XboxError` for an unknown target is
 /// made (so logged) though the short form doesn't use it.
 pub fn xbox_dest_short(pad: i64, target: &str) -> String {
     let value = crate::pytext::lower(target);
     let key = crate::pytext::lower(crate::pytext::strip(&value)).replace('-', "_");
     if xbox_short_name(&key).is_none() {
-        // The text is made where Python raises it; the error itself is dropped.
+        // The text is made where the old program raised it; the error itself is dropped.
         let _ = ErrorText::made(format!("Unknown Xbox target '{value}'"));
     }
     xbox_dest_text(pad, &value)

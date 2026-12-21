@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! What a change, a plan or a step runs: [`Work`] (Python's `fn(*args)` and its wrappers),
+//! What a change, a plan or a step runs: [`Work`] (a function with arguments and its wrappers),
 //! the [`Job`] and [`PlanJob`] that carry it to a thread, and the Redo rule that follows
 //! the profiles an Undo changed.
 
@@ -56,7 +56,7 @@ pub(super) fn followed(be: &dyn Backend, work: Work, undone: &PutBack) -> Work {
     Work::Call { method, args }
 }
 
-/// What a change, a plan or a step runs (Python's `fn(*args)` and its wrappers).
+/// What a change, a plan or a step runs (a function with arguments and its wrappers).
 #[derive(Clone)]
 pub enum Work {
     /// `backend.method(*args)`.
@@ -122,7 +122,7 @@ pub fn grouped(be: &dyn Backend, title: &str, work: Work) -> Work {
 }
 
 impl Work {
-    /// Runs it; a raise ends it there (the caller logs it once, as Python's `work()` did).
+    /// Runs it; a raise ends it there (the caller logs it once).
     pub fn run(&self, be: &dyn Backend) -> Result<Value, Failure> {
         match self {
             Work::Call { method, args } => be.call(method, args.clone()),

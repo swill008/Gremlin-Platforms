@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The real command runner refuses in the integration tests too (Python
+//! The real command runner refuses in the integration tests too (the old program
 //! `RealRunnerBlocked`). The command here is harmless (`cmd /c exit 0`), so a missing
 //! guard shows up as a failed test, never as a real pnputil or device change.
 

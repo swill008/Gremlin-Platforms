@@ -218,8 +218,8 @@ impl ProcessApi for WinApi {
     }
 }
 
-/// The real [`CommandLauncher`] of the normal program. The old launcher had no Run check
-/// (a program asked for is started whenever the action runs).
+/// The real [`CommandLauncher`] of the normal program. It has no Run check: a
+/// program asked for is started whenever the action runs.
 pub struct Launcher {
     api: Box<dyn ProcessApi>,
 }

@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Paths and URLs as Python's `WindowsPath` shows them, and the export file's name.
+//! Paths and URLs as the Windows path text shows them, and the export file's name.
 
 use gremlin_core::pytext;
 
 use crate::device_library_window::SETUP_SUFFIX;
 
-/// A path as Python's `WindowsPath` shows it (`str(Path(text))`): "\" separators, doubled and
+/// A path as the Windows path text shows it (`str(Path(text))`): "\" separators, doubled and
 /// trailing separators gone, "." parts dropped, "." for an empty path. Returns the text and the
 /// last part's name ("" for a root or an empty path).
 fn windows_path(text: &str) -> (String, String) {
@@ -43,7 +43,7 @@ fn windows_path(text: &str) -> (String, String) {
     (out, name)
 }
 
-/// `str(to_local_path(url))`: a path, or a "file:" URL, as Python's `Path` shows it. Also
+/// `str(to_local_path(url))`: a path, or a "file:" URL, in the same text form. Also
 /// returns the last part's name.
 pub fn to_local_path(path_or_url: &str) -> (String, String) {
     let text = path_or_url.trim();
@@ -57,7 +57,7 @@ pub fn to_local_path(path_or_url: &str) -> (String, String) {
 }
 
 /// S14, S44: where an export goes. A picked ".gmap" stays; any other name gets ".gmap" added
-/// (`_export_dest`). `None` where Python raises (a path with no name).
+/// (`_export_dest`). `None` where the path has no name.
 pub fn export_dest(url: &str) -> Option<String> {
     let (path, name) = to_local_path(url);
     // Path.suffix: the last "." of the name, unless it is the first or last character.

@@ -2,10 +2,9 @@
 
 //! The rules behind the Options window's list models (01 Options): the sections, groups and
 //! settings it lists, its search, the Add Action menu's order, the profile auto-loading
-//! rows and the running-process list. Moved from
-//! `ConfigSectionModel`, `ConfigGroupModel`, `ConfigEntryModel`, `ActionSequenceOrdering`,
-//! `ProfileAutoLoadingModel` (`gremlin/ui/option.py`) and
-//! `ProcessListModel` (`gremlin/ui/util.py`). The settings themselves live in Python's
+//! rows and the running-process list. They back `ConfigSectionModel`, `ConfigGroupModel`,
+//! `ConfigEntryModel`, `ActionSequenceOrdering`, `ProfileAutoLoadingModel` and
+//! `ProcessListModel`. The settings themselves live in
 //! `Configuration` (the program's live configuration) and the option registry
 //! (`MetaConfigOption`) and the processes in `process_monitor`,
 //! so reading and writing them comes through an [`OptionsBackend`] installed once
@@ -30,7 +29,7 @@ pub struct DisplayGroup {
     pub keys: Vec<Key>,
 }
 
-/// One section the Options window lists (Python `main_layout()`).
+/// One section the Options window lists.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Section {
     /// The section's name.
@@ -39,7 +38,7 @@ pub struct Section {
     pub groups: Option<Vec<DisplayGroup>>,
 }
 
-/// One group of an Options page (Python `_combined_groups`).
+/// One group of an Options page.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct GroupRow {
     /// The group's heading.
@@ -50,10 +49,10 @@ pub struct GroupRow {
     pub stored: String,
 }
 
-/// A value that crosses between Python and the models (a setting, its text, its properties).
+/// A value that crosses between the program and the models (a setting, its text, its properties).
 #[derive(Clone, Debug, Default, PartialEq)]
 pub enum Value {
-    /// Python `None`.
+    /// No value (`None`).
     #[default]
     None,
     /// A switch.
@@ -66,12 +65,12 @@ pub enum Value {
     Text(String),
     /// A list.
     List(Vec<Value>),
-    /// A mapping, in the order Python gave it.
+    /// A mapping, in the order it was given.
     Map(Vec<(String, Value)>),
 }
 
 impl Value {
-    /// The text a search sees: `None` is empty (Python `value or ""`), text as it is.
+    /// The text a search sees: `None` is empty, text as it is.
     pub fn display(&self) -> String {
         match self {
             Value::None => String::new(),
@@ -133,7 +132,7 @@ impl EntryRole {
             .find(|r| r.id() == id)
     }
 
-    /// The role's name (what the Python data function is asked for).
+    /// The role's name (what the data function is asked for).
     pub fn name(self) -> &'static str {
         EntryRole::ALL
             .iter()
@@ -150,7 +149,7 @@ pub trait OptionsBackend: Send + Sync {
     fn group_rows(&self, section: &str, groups: Option<&[DisplayGroup]>) -> Vec<GroupRow>;
     /// The settings of a group, hidden ones left out; `keys` given are used as they are.
     fn entry_keys(&self, section: &str, group: &str, keys: Option<&[Key]>) -> Vec<Key>;
-    /// One role of one setting (`None` when Python raises).
+    /// One role of one setting (`None` when the call raises).
     fn entry_value(&self, key: &Key, role: EntryRole) -> Value;
     /// A setting's description for the search ("" when it has none).
     fn entry_description(&self, key: &Key) -> String;
@@ -159,7 +158,7 @@ pub trait OptionsBackend: Send + Sync {
     fn full_title(&self, key: &Key) -> String;
     /// Search text as the search compares it: trimmed as JavaScript trims, lower case.
     fn search_text(&self, text: &str) -> String;
-    /// Changes a setting; `None` when Python refused (not a stored setting).
+    /// Changes a setting; `None` when the backend refused (not a stored setting).
     fn set_entry(&self, key: &Key, value: Value) -> Option<bool>;
     /// `settings_layout.change_setting` as the control API calls it: the owner's error is
     /// returned, not logged and swallowed as `set_entry` does. `Ok(false)`: not changed
@@ -193,7 +192,7 @@ pub fn set_backend(backend: Arc<dyn OptionsBackend>) {
     *BACKEND.lock().unwrap_or_else(|e| e.into_inner()) = Some(backend);
 }
 
-/// The installed backend, `None` before Python installs one.
+/// The installed backend, `None` before the program installs one.
 pub fn backend() -> Option<Arc<dyn OptionsBackend>> {
     BACKEND.lock().unwrap_or_else(|e| e.into_inner()).clone()
 }
@@ -316,7 +315,7 @@ pub fn moved(rows: &[(String, bool)], source: i32, target: i32) -> Option<Vec<(S
     let source = usize::try_from(source).ok().filter(|s| *s < rows.len())?;
     let mut out = rows.to_vec();
     let item = out.remove(source);
-    // Python list.insert: a negative index counts from the end, a large one appends.
+    // Like `list.insert`: a negative index counts from the end, a large one appends.
     let at = if target < 0 {
         usize::try_from(out.len() as i64 + i64::from(target)).unwrap_or(0)
     } else {
@@ -392,7 +391,7 @@ mod tests {
         let rows = pairs(&[("a", true), ("b", true), ("c", true)]);
         assert!(moved(&rows, 1, 1).is_none());
         assert!(moved(&rows, 1, 2).is_none());
-        // Out of range: nothing is written (Python refused a place outside the list).
+        // Out of range: nothing is written (the backend refused a place outside the list).
         assert!(moved(&rows, 7, 0).is_none());
         assert!(moved(&rows, -1, 0).is_none());
     }

@@ -5,7 +5,7 @@
 //! model logs it as `<slot> raised: <error>`; the texts that reach the screen are read with
 //! [`PageError::detail`] (Rename Group's notification, the Undo warning).
 //!
-//! Replaced the Python-style `Raise` (a class name such as `KeyError` and `str(exception)`) on
+//! Replaced the old `Raise` (a class name such as `KeyError` and `str(exception)`) on
 //! 2026-12-21 (user, question 13 a). One type serves every binding page, because the pages
 //! share the engine ([`ControlLayout`](super::ControlLayout)), whose slots all return
 //! [`Res`](super::Res).

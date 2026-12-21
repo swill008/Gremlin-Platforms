@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Screen Saver Mode's one instance in the program (Python `screen_saver_mode.manager()` and
-//! `device_disable.manager()`) and its place in the start and quit order (SSM-REAL).
+//! Screen Saver Mode's one instance in the program (its manager and the device-disable manager) and
+//! its place in the start and quit order (SSM-REAL).
 //!
 //! [`Ssm`] holds the mode (`core::screen_saver::ScreenSaverMode`), the device disabler with its
 //! Device Helper link (`core::screen_saver::disabler::DeviceDisabler`), the Windows reads and the
@@ -13,10 +13,10 @@
 //!   display off, starts the screen saver, registers raw input or starts the elevated helper
 //!   (`a_test_never_gets_the_real_windows_layer`).
 //! - Test mode: fakes (no screen saver, waits of "never", nothing in front, a listener that never
-//!   listens, a helper that never starts), as Python's test mode ran with its hooks off.
+//!   listens, a helper that never starts), as the old program's test mode ran with its hooks off.
 //!
-//! The program's calls (`start`, `shutdown`, the device hooks, the arrival retry, the tray) are
-//! the window backend's ([`SsmProgram`], set by the Qt shell: `gremlin_ui::backends::screen_saver`
+//! The program's calls (`start`, `shutdown`, the device hooks, the arrival retry, the tray) are the
+//! window backend's ([`SsmProgram`], set by the Qt shell: `gremlin_ui::backends::screen_saver`
 //! `program`); without one (the headless test mode) the mode stays off and quit only ends it.
 //! Order: [`Ssm::recover_at_start`] at the runtime's build (S24), [`Ssm::start`] at start-up step
 //! 85, [`Ssm::shutdown`] at S9, [`Ssm::stop_helper`] at S11.
@@ -116,7 +116,7 @@ impl DisablerSeams for NoHelper {
     }
 }
 
-/// Python `threads.main_timer`: one shot of the given delay; when it fires the mode's
+/// One shot of the given delay; when it fires the mode's
 /// `on_timer` runs on the main thread.
 struct MainTick {
     mode: Mutex<Weak<ScreenSaverMode>>,
@@ -157,8 +157,8 @@ impl MainTimer for MainTick {
     }
 }
 
-/// The output module's facts for the wake line (Python `screen_saver_mode._output_ids`,
-/// `_output_write_age_s`: `output.held_vjoy_ids`, `plugged_xbox_pads`, `last_write_age_s`).
+/// The output module's facts for the wake line (`held_vjoy_ids`, `plugged_xbox_pads`,
+/// `last_write_age_s`).
 struct OwnOutput(OutputModule);
 
 impl OutputInfo for OwnOutput {
@@ -193,13 +193,13 @@ fn directinput_reader() -> HidReader {
     })
 }
 
-/// vJoy's vendor and product id (Python `dill.DeviceSummary.is_virtual`).
+/// vJoy's vendor and product id.
 const VJOY_VENDOR: u32 = 0x1234;
 const VJOY_PRODUCT: u32 = 0xBEAD;
 
-/// What the tracker asks about a device once (Python `controller_activity._describe`: the
-/// driver's summary through `hardware.device_info`; `own` for vJoy, then for a pad Gremlin
-/// plugged in, `vigem.ids.is_vigem_xbox_summary`). None when the device isn't listed now.
+/// What the tracker asks about a device once: the driver's summary through the hardware info;
+/// `own` for vJoy, then for a pad Gremlin plugged in, the ViGEm Xbox summary check. None when the
+/// device isn't listed now.
 pub(crate) fn describer(
     devices: DeviceList,
     own_pads: Option<Arc<OwnPads>>,
@@ -232,8 +232,8 @@ pub(crate) fn describer(
     })
 }
 
-/// One joystick event as the tracker's slot sees it (Python `_on_event`: an axis with a
-/// number and a value, a button, a hat; keyboard and other events are not the tracker's).
+/// One joystick event as the tracker's slot sees it: an axis with a
+/// number and a value, a button, or a hat. Keyboard and other events are not the tracker's.
 fn controller_event(event: &Event) -> Option<ControllerEvent> {
     match (event.event_type, &event.value) {
         (InputType::JoystickAxis, InputValue::Axis(value)) => {
@@ -317,7 +317,7 @@ impl Feeds {
 /// The one Screen Saver Mode and its device disabler.
 pub(crate) struct Ssm {
     mode: Arc<ScreenSaverMode>,
-    /// The game controller tracker (Python `controller_activity.tracker()`).
+    /// The game controller tracker.
     activity: Arc<ControllerActivity>,
     disabler: DeviceDisabler,
     windows: Arc<dyn WindowsApi>,
@@ -418,8 +418,8 @@ impl Ssm {
         })
     }
 
-    /// `EventListener().joystick_event` for the controller tracker (Python `attach` connects its
-    /// slot, `detach` disconnects it): every joystick event the driver sent, calibrated, before
+    /// `EventListener().joystick_event` for the controller tracker (attaching connects its
+    /// slot, detaching disconnects it): every joystick event the driver sent, calibrated, before
     /// any input module's gate, on the pump thread. Does nothing while the tracker isn't
     /// attached (the mode is off or Hold while a game controller is in use is off).
     pub(crate) fn joystick_event(&self, event: &Event) {
@@ -555,7 +555,7 @@ impl Ssm {
         }
     }
 
-    /// `state.screen_saver_mode`: the mode's status as Python's `dataclasses.asdict`.
+    /// `state.screen_saver_mode`: the mode's status as a plain record.
     pub(crate) fn state(&self) -> Value {
         self.mode.status().to_json()
     }
@@ -581,7 +581,7 @@ pub(crate) fn part(ssm: &Arc<Ssm>) -> Arc<dyn crate::runtime::Part> {
 }
 
 /// The real listener's thread calls the mode: display state, the keep-off re-send timer and
-/// the device-wait poll (Python's `InputClock` handlers). Weak: the mode holds the listener.
+/// the device-wait poll. Weak: the mode holds the listener.
 fn set_listener_handlers(raw: &RawListener, mode: &Arc<ScreenSaverMode>) {
     let (a, b, c) = (
         Arc::downgrade(mode),

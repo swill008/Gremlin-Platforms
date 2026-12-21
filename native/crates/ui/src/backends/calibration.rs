@@ -4,13 +4,13 @@
 //! files' owner ([`ModuleStoreOwner`]: the write with its History entry), the settings owner
 //! ([`ConfigOwner`]: the older program data's curves) and [`CalibrationWorld`], what only the
 //! program knows (the module files' folder, the connected sticks and their axes, applying a
-//! saved curve at once). Python: `rust_install._CalibrationBackend` over
-//! `gremlin.modules.calibration`, `store`, `hardware` and `event_handler`.
+//! saved curve at once). It sits over
+//! the calibration modules, the module store, the hardware list and the event handler.
 //!
 //! The rules of which sticks are listed (`calibration._source_modules`) are core's module
-//! lookup ([`gremlin_core::modules`]) read fresh on every call, as the Python module did.
+//! lookup ([`gremlin_core::modules`]) read fresh on every call.
 //!
-//! The live feed (Python's `joystick_event` and `device_change_event` connections) is
+//! The live feed is
 //! [`CalibrationFeed`]: the runtime hands it each joystick event and each device change, and
 //! it passes on what the Calibration models show (hardware axes only, GL-244).
 
@@ -167,7 +167,7 @@ impl RustCalibrationBackend {
     }
 }
 
-/// `str(uuid.UUID(text))`: lower case with dashes; `None` where Python raises `ValueError`.
+/// `str(uuid.UUID(text))`: lower case with dashes; `None` where the text is not a valid GUID.
 pub fn canonical_guid(text: &str) -> Option<String> {
     let hex = text
         .replace("urn:", "")

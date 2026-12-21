@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! The Device Helper's start, its pipe link and the disable / enable job thread of Screen
-//! Saver Mode (12 S21-S27, S34, S38). Python `gremlin/device_disable.py`
-//! (`DeviceDisabler`, `helper_command`).
+//! Saver Mode (12 S21-S27, S34, S38): `DeviceDisabler` and `helper_command`.
 //!
 //! All the Windows work runs on one program thread, one job at a time, so a re-enable
 //! always comes after the disable it undoes. One queued enable covers every pending device
@@ -46,15 +45,15 @@ pub const ARRIVAL_SECOND_TRY_S: f64 = 2.0;
 pub const REFUSED_TEXT: &str = "Administrator rights were refused.";
 pub const NO_CONNECTION_TEXT: &str = "The helper didn't connect in time.";
 pub const HELPER_ENDED_TEXT: &str = "The helper ended before it connected.";
-/// `stop_helper` (quit) came while the helper was starting: it is not kept (SSM-REAL; Python
-/// kept a helper that connected after its stop, python-bug-log PYBUG-SSM-STOP-WHILE-STARTING).
+/// `stop_helper` (quit) came while the helper was starting: it is not kept (SSM-REAL; the old program
+/// kept a helper that connected after its stop, PYBUG-SSM-STOP-WHILE-STARTING).
 pub const STOPPED_TEXT: &str = "The helper was stopped before it connected.";
 pub use super::device_disable::HELPER_NOT_RUNNING_TEXT;
-/// The connection wait's slice (Python `got.wait(0.25)`).
+/// The connection wait's slice.
 const CONNECT_SLICE_S: f64 = 0.25;
-/// After the helper ended: the last look for a connection (Python `got.wait(0.5)`).
+/// After the helper ended: the last look for a connection.
 const ENDED_GRACE_S: f64 = 0.5;
-/// The job thread ends after this long with no job (Python `_jobs.get(timeout=1.0)`).
+/// The job thread ends after this long with no job.
 const WORKER_IDLE_S: f64 = 1.0;
 /// stop_helper's wait for running jobs.
 const STOP_IDLE_S: f64 = 5.0;
@@ -69,7 +68,7 @@ pub fn key_path(data_folder: &Path) -> PathBuf {
     data_folder.join(FOLDER_NAME).join(KEY_NAME)
 }
 
-/// (file, parameters) of the helper (Python `helper_command`): the helper exe in
+/// (file, parameters) of the helper: the helper exe in
 /// `helper_dir` (the program's own folder); `pipe` is the pipe's name after [`PIPE_PREFIX`],
 /// `parent` the program's process id.
 pub fn helper_command(
@@ -112,7 +111,7 @@ pub trait HelperProcess: Send + Sync {
     fn close(&self);
 }
 
-/// The watch on devices not plugged in (Python `DeviceWatch`): `set_ids` returns the ids
+/// The watch on devices not plugged in: `set_ids` returns the ids
 /// newly watched.
 pub trait DeviceWatch: Send + Sync {
     fn set_ids(&self, ids: &[String]) -> Vec<String>;
@@ -149,7 +148,7 @@ pub trait DisablerSeams: Send + Sync {
     /// "enabled" | "disabled" | "not present" from Windows; Err when unreadable.
     fn status(&self, device_id: &str) -> Result<String, String>;
     fn watch(&self, on_arrival: ArrivalFn) -> Result<Arc<dyn DeviceWatch>, String>;
-    /// `n` random bytes (Python `secrets`).
+    /// `n` random bytes.
     fn random_bytes(&self, n: usize) -> Vec<u8>;
 }
 
@@ -225,7 +224,7 @@ struct Shared {
     jobs_ready: Event,
 }
 
-/// The helper's connection and the disable / enable flows (Python `DeviceDisabler`).
+/// The helper's connection and the disable / enable flows.
 #[derive(Clone)]
 pub struct DeviceDisabler {
     shared: Arc<Shared>,
@@ -388,7 +387,7 @@ impl Shared {
     }
 
     fn wait_idle(&self, timeout: Duration) -> bool {
-        // Real time, as Python's `_idle.wait`: a bound on the job thread, not program timing.
+        // Real time, a bound on the job thread, not program timing.
         self.idle.wait_timeout(timeout)
     }
 
@@ -613,7 +612,7 @@ impl Shared {
         (true, String::new())
     }
 
-    /// Python `_write_key`: a fresh file (an old one is removed) only the user can open.
+    /// A fresh file (an old one is removed) only the user can open.
     fn write_key(&self, path: &Path, key: &[u8]) -> Result<(), String> {
         if let Some(dir) = path.parent() {
             std::fs::create_dir_all(dir).map_err(|e| e.to_string())?;
@@ -721,7 +720,7 @@ impl Shared {
                 job
             };
             let Some(job) = job else {
-                // Real time, as Python's `_jobs.get(timeout=1.0)`.
+                // Real time: a bound on the job wait.
                 self.jobs_ready
                     .wait_timeout(Duration::from_secs_f64(WORKER_IDLE_S));
                 let mut st = lock(&self.state);
@@ -969,7 +968,7 @@ impl DeviceHelper for Shared {
 
     fn ask(&self, op: &str, ids: &[String], timeout: Duration) -> Option<HashMap<String, String>> {
         if op == "enable" {
-            // Python `_enable` counts the job just before it asks (an arrival retry counts
+            // The enable counts the job just before it asks (an arrival retry counts
             // only now); an undo inside a disable job is counted already.
             self.count_switch();
         }
@@ -978,7 +977,7 @@ impl DeviceHelper for Shared {
     }
 }
 
-/// Python `_results`: the answer's `results` as text, {} when missing.
+/// The answer's `results` as text, {} when missing.
 fn results(answer: &Frame) -> HashMap<String, String> {
     match answer.get("results") {
         Some(Value::Object(map)) => map

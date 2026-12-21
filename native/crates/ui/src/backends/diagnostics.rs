@@ -2,15 +2,15 @@
 
 //! Save Diagnostics (01 S132), Rust backend (J2-W5): [`RustDiagnosticsBackend`] is
 //! [`DiagnosticsBackend`] over the zip owner (`gremlin_os_win::diagnostics`: what a zip holds,
-//! writing it, the failure texts). Python: `rust_install._DiagnosticsBackend`, which called
+//! writing it, the failure texts)., which called
 //! `gremlin.diagnostics` (`collect`, `save`, `failure_text`, `desktop_folder`, `default_name`).
 //!
 //! What stays a port: the running program's facts (`DiagSource`: logs folder, settings file,
 //! devices, versions, the open profile, window state, recent events, the trace's state) and
 //! this PC's user names and Desktop folder (`DiagHost`), because their owners are the app's.
 //!
-//! Differences from Python: a failed collect is logged as the plain message
-//! "Diagnostics: collect failed" (no Python traceback, accepted by the user 2026-12-12).
+//! Failure logging: a failed collect is logged as the plain message
+//! "Diagnostics: collect failed" (no traceback, accepted by the user 2026-12-12).
 
 use std::path::Path;
 use std::sync::Arc;
@@ -145,7 +145,7 @@ impl RustDiagnosticsBackend {
     }
 
     /// `datetime.fromtimestamp(clock.now())`: the program clock's time as a local time
-    /// (microseconds rounded to the nearest, halves to even, as Python does).
+    /// (microseconds rounded to the nearest, halves to even).
     fn now(&self) -> Option<LocalTime> {
         let since = self
             .clock
@@ -267,7 +267,7 @@ impl DiagnosticsBackend for RustDiagnosticsBackend {
     }
 
     fn log_start_failed(&self, error: &str) {
-        // Python: `syslog.exception("Diagnostics: could not start")` when the worker can't start.
+        // The log line `Diagnostics: could not start` when the worker can't start.
         let _ = error;
         log::error!("Diagnostics: could not start");
     }

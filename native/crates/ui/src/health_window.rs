@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The Health window's rules (D-01-HEALTH layer 3, 01 S197; moved from
-//! `gremlin/ui/health_model.py`): Look in (All profiles / This profile only), the four checks
+//! The Health window's rules (D-01-HEALTH layer 3, 01 S197):
+//! Look in (All profiles / This profile only), the four checks
 //! as tick boxes with counts, the rows with a ticked problem grouped profile -> device as
 //! one flat list (header rows and result rows), the picked lines (Ctrl/Shift), the Why
 //! panel's facts, Copy as text, and Remove binding... / Change target... / Undo.
@@ -79,7 +79,7 @@ pub fn roles() -> Vec<&'static str> {
     out
 }
 
-/// Python `html.escape(text, quote=False)`.
+/// `html.escape(text, quote=False)`.
 fn escape(text: &str) -> String {
     text.replace('&', "&amp;")
         .replace('<', "&lt;")
@@ -165,7 +165,7 @@ fn row_id(row: &WindowRow) -> String {
 
 // ---------------------------------------------------------------- backend
 
-/// What the Health window needs from the program (Python's index, `gremlin.health`,
+/// What the Health window needs from the program (the index, `gremlin.health`,
 /// `shared_state`, `binding_edit` and the clipboard).
 pub trait HealthBackend: Send + Sync {
     /// `search_index().rows()` (nothing when there is no index yet).
@@ -225,7 +225,7 @@ pub fn backend() -> Option<Arc<dyn HealthBackend>> {
 
 // ---------------------------------------------------------------- results
 
-/// What the model emits, in the order the Python model emitted it.
+/// What the model emits, in order.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Sig {
     LookIn,
@@ -371,7 +371,7 @@ type ProfileGroup = (
     Vec<((String, String), Vec<Pair>)>,
 );
 
-/// The window's state (the Python model's fields).
+/// The window's state.
 pub struct HealthWindow {
     pub look_in: String,
     checks_on: BTreeSet<String>,
@@ -556,7 +556,7 @@ impl HealthWindow {
     }
 
     fn layout(&mut self, shown: Vec<Pair>) -> Changes {
-        // Groups keep the order their first line came in (Python dicts).
+        // Groups keep the order their first line came in.
         let mut groups: Vec<ProfileGroup> = Vec::new();
         for pair in shown {
             let row = pair.0.clone();
@@ -1035,7 +1035,7 @@ impl HealthWindow {
 }
 
 /// `_refused`'s box: the reason when the edit had one, else the general text. (The log
-/// line, a warning with the traceback, is the Python backend's.)
+/// line, a warning with the traceback, is the backend's.)
 fn refused_box(why: EditFailure) -> Refused {
     let text = match why {
         Some(text) if !text.is_empty() => text,
