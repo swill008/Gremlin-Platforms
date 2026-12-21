@@ -175,7 +175,6 @@ drivers.vjoy.add
 drivers.vjoy.axis
 drivers.vjoy.remove
 drivers.vjoy.repair
-edit.cut
 edit.pasteHere
 edit.pasteImage
 edit.redo
