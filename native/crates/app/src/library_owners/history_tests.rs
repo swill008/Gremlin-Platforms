@@ -692,7 +692,7 @@ fn undo_of_a_rename_in_the_window_puts_the_old_name_back_and_redo_renames_again(
     assert_eq!(shown(), "Epsilon Stick");
 
     rig.set_time(20);
-    let out = steps.undo(be).unwrap();
+    let out = steps.undo(be, false).unwrap();
     assert_eq!(out["ok"], true, "{out}");
     assert_eq!(
         out["notes"],
