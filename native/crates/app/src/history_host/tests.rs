@@ -1087,3 +1087,32 @@ fn an_import_backup_is_not_put_over_a_newer_file_of_its_name() {
     assert_eq!(std::fs::read(&dest).unwrap(), b"newer");
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+#[test]
+fn a_bad_saved_setting_value_is_described_in_plain_words() {
+    let r = rig("settings-plain");
+    register_settings(&r);
+    let one = |key: &str, text: &str| {
+        let mut side = serde_json::Map::new();
+        side.insert(key.to_owned(), json!(text));
+        r.host.settings_values(Some(&side)).unwrap_err()
+    };
+    let float = one("global/ui/ui-scale", "abc");
+    assert_eq!(
+        float,
+        "It couldn't be restored: the saved value 'abc' of 'UI scale' isn't a decimal number."
+    );
+    assert!(!float.contains("could not convert"));
+    let int = one("global/history/keep-days", "x");
+    assert!(!int.contains("invalid literal"), "{int}");
+    assert!(int.ends_with("isn't a whole number."), "{int}");
+    let flag = one("global/ui/flag", "7");
+    assert!(!flag.contains("Invalid bool"), "{flag}");
+    assert!(flag.ends_with("isn't yes or no."), "{flag}");
+    let key = one("nonsense", "1");
+    assert!(!key.contains("unpack"), "{key}");
+    assert_eq!(
+        key,
+        "It couldn't be restored: the saved setting name 'nonsense' isn't in the form section/group/name."
+    );
+}
