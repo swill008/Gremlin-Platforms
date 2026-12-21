@@ -381,7 +381,7 @@ Duplicated logic
 ## 8. Behaviour spec
 
 ### Start-up
-- S1 It should read "Ignore Windows display scaling" from the program's own settings file before Qt starts, and run without Windows scaling when it is on. [help: Options] [test: rs:app::shell::tests::the_scaling_pre_read_matches_python, rs:app::shell::program::tests::dp_follows_the_saved_scale_only_with_windows_scaling_off]
+- S1 It should read "Ignore Windows display scaling" from the program's own settings file before Qt starts, and run without Windows scaling when it is on. [help: Options] [test: rs:app::shell::tests::the_scaling_pre_read_matches_python, rs:app::shell::program::paths::tests::dp_follows_the_saved_scale_only_with_windows_scaling_off]
 - S2 It should start with Windows scaling on when the settings file is missing or can't be read. [user confirmed 2026-10-06; was code only]
 - S3 It should give the original scaling environment back before a restart, so the new copy reads the setting afresh. [user confirmed 2026-10-06; was code only]
 - S4 (retired) ~~It should load its modules in the fixed order in `joystick_gremlin.py` (never re-sorted), and every gremlin module should also import on its own. [test-plan: PROGRAM-STARTS-1019, NO-IMPORT-LOOPS]~~ [changed 2026-12-21, user question 22 a] retired: the subject was removed with the Python program; the Rust program has no Python module import order.

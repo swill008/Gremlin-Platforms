@@ -51,7 +51,7 @@ _GUARDED = {
     "os_win/src/sendinput.rs": 1,  # SendInput
     "os_win/src/event_hook.rs": 1,  # keyboard and mouse hooks
     "os_win/src/http.rs": 1,  # network beyond loopback
-    "drivers/src/hidhide.rs": 1,  # HidHide driver
+    "drivers/src/hidhide/win.rs": 1,  # HidHide driver
     "drivers/src/xbox_output.rs": 2,  # ViGEm bus
     "app/src/shell/startup.rs": 1,  # program restart
     "input_tester/src/app.rs": 1,  # starts Gremlin
