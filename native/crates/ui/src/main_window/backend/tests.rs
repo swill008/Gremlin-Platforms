@@ -155,6 +155,12 @@ impl BackendHost for Host {
             InputCommand::SwitchMode(name) => ("_switch_mode", name.clone()),
         };
         self.note(format!("call:{name}:{args}"));
+        if self.flag("queue_full") {
+            return Err(PyError::new(
+                "RuntimeError",
+                "The input thread's queue is full",
+            ));
+        }
         if self.flag("thread_inline") {
             return self.run_now(command);
         }
@@ -1420,3 +1426,5 @@ fn after_the_queued_answers_a_single_run_shows_its_answer() {
     assert_eq!(activity_emits(&host), 1, "{:?}", host.log);
     assert!(!rules.starting());
 }
+
+mod run_queue;

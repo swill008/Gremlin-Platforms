@@ -502,7 +502,9 @@ fn a_run_writes_its_start_restart_mode_and_stop_trace_lines() {
         vec![format!("Profile started (mode {mode})")]
     );
     // The window's Run pressed again: the Run going ends first, then starts again.
-    engine.run_snapshot(KEY_LOOPBACK.to_owned(), None, mode.clone());
+    engine
+        .run_snapshot(KEY_LOOPBACK.to_owned(), None, mode.clone())
+        .unwrap();
     assert!(engine.wait_input(RUN_WAIT));
     assert_eq!(
         events(&tracer),
