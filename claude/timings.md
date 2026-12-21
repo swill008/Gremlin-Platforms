@@ -3057,3 +3057,8 @@ progress updates). Log those from now on so whole-batch quotes are measured.
 | 2026-12-21 | SCOUT-OSERR2: trace six OS-error callers to the screen (read-only) | review | 5-10 min | ~4 min | 08:21–08:25 |
 | 2026-12-21 | REVIEW-3: review of the error-word change on merge-pyerr (read-only) | review | 5-10 min | ~7.5 min | 08:18–08:26 |
 | 2026-12-21 | OSERR-CALLERS-A: five places to plain_reason (no cargo) | fix | 3-8 min | 3 min | 08:24–08:27 |
+| 2026-12-21 | COMMENTS-ACTIONS: 19 a comment rewording, actions crate, 66 files (Sonnet, no cargo) | agent docs | 3-8 min | 5 min | 08:24–08:29 |
+| 2026-12-21 | FIX-REVIEW3: REVIEW-3's four low findings + 3 tests (Sonnet, no cargo) | agent fix | 3-8 min | 1 min | 08:28–08:29 |
+| 2026-12-21 | REVIEW-OSERR: review of plain_reason helper + five callers (Sonnet, read-only) | review | 5-10 min | 3 min | 08:28–08:31 |
+| 2026-12-21 | COMMENTS-OS: 19 a comments, 90 files in 6 crates (Sonnet, no cargo) | agent docs | 3-8 min | 7 min | 08:24–08:31 |
+| 2026-12-21 | COMMENTS-ELITE: 19 a comments, scripting 8 files (Sonnet, no cargo) | agent docs | ~6 min | <1 min | 08:30–08:31 |

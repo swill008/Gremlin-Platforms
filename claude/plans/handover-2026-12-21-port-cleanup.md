@@ -91,3 +91,14 @@ gap fixes (gf-*, fu-*), tag-retag, tag-honest, 8 splits (by subject), FIX-UIQT/F
 merge all → fmt + 3 clippy + crate tests → build (stage2-build.sh) → open every window (script) → full run → CI mirror → picture compare (script) → map/README recount + living docs → installer → ask the user to install → push only with the user.
 ### Rules added today
 keep-files-split (CLAUDE.md + test_file_sizes.py), keep-ten-agents-busy (CLAUDE.md, 3-min SLOT-CHECK re-armed every 30 min), full status form, commit only named paths while agents work in act-stage2 (`git commit -- <paths>`).
+
+## 08:32 update
+- Merged since 08:25: comments-actions, comments-os, comments-elite (19 a comments for actions, os_win, drivers, input_tester, helper, ctl, ui_shim, scripting; comment lines only, checked). Records 11be33809.
+- Full check (check7) finished: fmt + 3 clippy clean; tests pass in core, drivers, elite, actions, helper, ui (1,318); os_win 1 fail (fixed on fix-oswin-diag); app 3 fails → FIX-APPTESTS (branch fix-apptests).
+- Picture scripts: all 5 modules collect (27+4+10+5+9 tests) with `-p conftest` and PYTHONPATH "test;tools/gremlin_mcp;repo" (Windows `;`).
+- Done, waiting to merge AFTER merge-pyerr (they are based on it): fix-review3 93d742fe6 (REVIEW-3 findings 2-5), oserr-callers-b (running).
+  Based on act/stage2: oserr-callers-a 51f8ec984 → oserr-fixup (running: REVIEW-OSERR findings, plain_reason_named, power_requests/http/mbcs texts), oserr-helper (running; told: code 15/1314 words, code-5 wording without inner parentheses, plain_reason_named).
+- Running: MERGE-PYERR, OSERR-HELPER, FIX-APPTESTS, OSERR-CALLERS-B, OSERR-FIXUP, COMMENTS-POLISH.
+- **23 a (user, 08:31): the "could not start" box shows the message alone ("Run isn't available. Restart the program and try again."); kind and code go to the details and the log; correct the page 01 "program's own error words" decision text (it said nothing on screen changed).** Do it in the 18/20 wave.
+- Still blocked on merge-pyerr: 18 a + 20 a + 23 a texts, 19 a comments for core/ui/app, spec tidy ([decided 2026-12-21] lines on 02/04/08/05 → section 12; page 01 row for 16 a).
+- Records: review/REVIEW-3.md, review/SCOUT-OSERR2.md. REVIEW-OSERR findings went straight to OSERR-HELPER and OSERR-FIXUP.
