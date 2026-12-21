@@ -683,7 +683,7 @@ ApplicationWindow {
                 var m = _openMap
                 m[area + "|" + groups[gi].name] = true
                 _openMap = m
-                rebuild()
+                _doRebuild()
                 pick(JSON.stringify(groups[gi].commands[ci]), groups[gi].name)
                 for (var ri = 0; ri < _rows.count; ri++)
                     if (_rows.get(ri).cmdId === g.id) { _list.positionViewAtIndex(ri, ListView.Center); break }
@@ -1116,7 +1116,12 @@ ApplicationWindow {
 
     property string _rebuiltArea: ""   // the area the list was last built for
 
-    function rebuild() {
+    // Never rebuild inside a list delegate's own handler: clearing the model deletes the clicked
+    // heading or row while its onClicked still runs (Qt aborts). Every caller goes through this
+    // one deferred, coalesced call.
+    function rebuild() { Qt.callLater(_doRebuild) }
+
+    function _doRebuild() {
         // A fold, Find or reload in the same area keeps the list where it was (M17); another
         // area starts at the top.
         var keepY = _rebuiltArea === area ? _list.contentY : -1
@@ -2011,6 +2016,7 @@ ApplicationWindow {
                                     }
                                     RowLayout {
                                         Layout.preferredWidth: _root._colTail
+                                        Layout.fillWidth: false  // else this tail takes the spare width and squeezes the name
                                         spacing: Style.dp(6)
                                         StatePill {
                                             visible: _rowItem.mapped
