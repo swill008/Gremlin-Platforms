@@ -93,13 +93,13 @@ changed, and the lint; CI runs everything after the push.
 
 ### Splitting a big window's QML
 
-(The lead may change this section once the method is decided.)
-
 - Visible parts go into their own `Name*.qml` files next to the window.
-- Window logic moves into helper parts. The Device Mapping Editor uses `QtObject` helper files
-  declared in the window with an id (`DeviceMap*.qml`, for example `DeviceMapPool { id: _dmPool }`
-  in `qml/DialogDeviceMappingEditor.qml`). `qml/Main.qml` uses code-behind JS files
-  (`main_*.js`, without `.pragma library`).
+- Window logic moves into `QtObject` helper parts, the one method for every window: a `Name*.qml` file
+  whose root is a `QtObject` holding the functions, declared in the window with an id and called by it
+  (`DeviceMapPool { id: _dmPool }`, `_dmPool.refreshReservoir()` in `qml/DialogDeviceMappingEditor.qml`;
+  `MainDevices { id: _mainDevices }` in `qml/Main.qml`). The part uses the window's ids, properties and
+  functions through the window's context. Don't hand a part's function to a caller that compares it
+  with `===` (it may not be the same object each time); keep the object you handed out.
 - Functions that other code calls by name from outside the window stay on the window itself;
   don't leave forwarders behind.
 

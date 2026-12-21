@@ -20,14 +20,6 @@ import Gremlin.Menus
 import "helpers.js" as Helpers
 import "window_registry.js" as Registry
 import "main_commands.js" as MainCommands
-// The window's code by job (code-behind: they use its ids and functions).
-import "main_devices.js" as MainDevices
-import "main_panes.js" as MainPanes
-import "main_profile.js" as MainProfile
-import "main_quit.js" as MainQuit
-import "main_plugins.js" as MainPlugins
-import "main_search.js" as MainSearch
-import "main_help.js" as MainHelp
 import "device_library_open.js" as DeviceLibraryOpen
 import "help_links.js" as HelpLinks
 import "control_menu.js" as ControlMenu
@@ -40,27 +32,37 @@ ApplicationWindow {
     // "Gremlin-Platforms R2 1.0.30 - * name" (window_plumbing/titles.rs, 01 S57).
     title: (profileDirty ? "* " : "") + (backend ? backend.windowTitle : "Untitled")
 
+    // The window's code by job, one QtObject part each (they use its ids and
+    // functions; the same method as the Device Mapping Editor's parts).
+    MainDevices { id: _mainDevices }
+    MainPanes { id: _mainPanes }
+    MainProfile { id: _mainProfile }
+    MainQuit { id: _mainQuit }
+    MainPlugins { id: _mainPlugins }
+    MainSearch { id: _mainSearch }
+    MainHelp { id: _mainHelp }
+
     // Unsaved changes, checked while the window is in front (edits only
-    // happen then) and right after a load or save (main_profile.js).
+    // happen then) and right after a load or save (MainProfile.qml).
     property bool profileDirty: false
     Timer {
         interval: 1500
         repeat: true
         running: Qt.application.state === Qt.ApplicationActive
-        onTriggered: MainProfile.refreshProfileDirty()
+        onTriggered: _mainProfile.refreshProfileDirty()
     }
     Connections {
         target: backend
-        function onWindowTitleChanged() { Qt.callLater(MainProfile.refreshProfileDirty) }
-        function onProfileChanged() { Qt.callLater(MainProfile.refreshProfileDirty) }
+        function onWindowTitleChanged() { Qt.callLater(_mainProfile.refreshProfileDirty) }
+        function onProfileChanged() { Qt.callLater(_mainProfile.refreshProfileDirty) }
         // A Logical Device edit (its file is saved with the profile, 04 S2).
-        function onUnsavedChanged() { Qt.callLater(MainProfile.refreshProfileDirty) }
+        function onUnsavedChanged() { Qt.callLater(_mainProfile.refreshProfileDirty) }
     }
 
-    // Unsaved profile edits a crash left (04 S94, main_profile.js).
+    // Unsaved profile edits a crash left (04 S94, MainProfile.qml).
     Connections {
         target: backend
-        function onRecoveryOfferChanged() { Qt.callLater(MainProfile.offerProfileRecovery) }
+        function onRecoveryOfferChanged() { Qt.callLater(_mainProfile.offerProfileRecovery) }
     }
     DismissibleDialog {
         id: _profileRecoveryGate
@@ -215,8 +217,8 @@ ApplicationWindow {
         }
         Commands.defineAll(MainCommands.commandList(), "main")
         _pluginsModel.refresh()
-        MainPlugins.refreshPluginCommands()
-        MainPlugins.refreshPluginNotices()
+        _mainPlugins.refreshPluginCommands()
+        _mainPlugins.refreshPluginNotices()
         shortcutCommands = Commands.withShortcuts()
         // The control API lists and runs these commands by id, through the
         // same Commands.trigger the menus and the palette use.
@@ -234,8 +236,9 @@ ApplicationWindow {
         refreshSourceModuleCount()
         // Tool windows reach closeActionPanes() through Helpers.
         Helpers.setMainWindow(_root)
-        Style.helpLinks = { check: MainHelp.linkCheck, reveal: MainHelp.linkReveal }
-        Qt.callLater(MainProfile.offerProfileRecovery)
+        _helpLinksBridge = { check: _mainHelp.linkCheck, reveal: _mainHelp.linkReveal }
+        Style.helpLinks = _helpLinksBridge
+        Qt.callLater(_mainProfile.offerProfileRecovery)
         Qt.callLater(offerHidHideFinish)
         Qt.callLater(function() { _root._startAsked = true })
         Qt.callLater(declareMainActions)
@@ -243,14 +246,15 @@ ApplicationWindow {
 
     Component.onDestruction: () => {
         Commands.closeWindow(String(_actions))
-        if (Style.helpLinks && Style.helpLinks.check === MainHelp.linkCheck)
+        if (Style.helpLinks === _helpLinksBridge)
             Style.helpLinks = null
     }
 
     // Help's "Open ›" and "Show me ›" links (01 S139, D-01-HELP-LINKS) are
-    // checked and shown by main_help.js. Options' settings by label, without
+    // checked and shown by MainHelp.qml. Options' settings by label, without
     // opening Options (findSetting ignores case; a repeated label also
     // matches with its group).
+    property var _helpLinksBridge: null
     readonly property ConfigSectionModel _helpOptionLabels: ConfigSectionModel {}
 
     U.Universal.theme: Style.theme
@@ -281,7 +285,7 @@ ApplicationWindow {
     function rememberDisplayPanel() {
         if (!_panelReady || configDirection !== "dest")
             return
-        var id = _panelDevice.length ? _panelDevice : MainDevices.panelDeviceId()
+        var id = _panelDevice.length ? _panelDevice : _mainDevices.panelDeviceId()
         if (!id.length)
             return
         _windowPlacement.setDisplayPanelOpen("output", id, outputViewPanel)
@@ -303,10 +307,10 @@ ApplicationWindow {
             return
         // Home has no unsaved device pane. Do not wait on hidden leave dialogs.
         if (!uiState || uiState.currentRoom !== "configuration") {
-            MainDevices.openLogicalDeviceNow()
+            _mainDevices.openLogicalDeviceNow()
             return
         }
-        leaveDisplayThen(function() { MainDevices.openLogicalDeviceNow() })
+        leaveDisplayThen(function() { _mainDevices.openLogicalDeviceNow() })
     }
 
     // Counts the card list's reloads, so a binding that asks for a card follows
@@ -318,7 +322,7 @@ ApplicationWindow {
     }
 
     function _cardForGuid(guid) {
-        var want = MainDevices.plainGuid(guid)
+        var want = _mainDevices.plainGuid(guid)
         if (!want.length)
             return null
         var rev = _cardsRev
@@ -327,11 +331,11 @@ ApplicationWindow {
     }
 
     // The open Device Bindings page follows its device when that changes
-    // without a card click (02 S33, 05 S105; main_devices.js).
+    // without a card click (02 S33, 05 S105; MainDevices.qml).
     Connections {
         target: uiState
-        function onDeviceChanged() { Qt.callLater(MainDevices.followShownDevice) }
-        function onTabChanged() { Qt.callLater(MainDevices.followShownDevice) }
+        function onDeviceChanged() { Qt.callLater(_mainDevices.followShownDevice) }
+        function onTabChanged() { Qt.callLater(_mainDevices.followShownDevice) }
     }
 
     property var _afterDisplayLeave: null
@@ -371,7 +375,7 @@ ApplicationWindow {
         if (!uiState)
             return
         var card = _cardForGuid(uiState.oscDeviceGuid) || _moduleModel.cardMap("osc")
-        var page = MainPanes.oscPane()
+        var page = _mainPanes.oscPane()
         if (page && uiState.currentRoom === "configuration" && uiState.currentTab === "osc") {
             page.showMonitor()
             return
@@ -388,10 +392,10 @@ ApplicationWindow {
     }
 
     function continueDisplayLeave() {
-        var output = MainPanes.outputPane()
+        var output = _mainPanes.outputPane()
         if (output)
             output.leaveMessage = _quitPending ? "You haven't saved your Appearance changes. If you quit now, they'll be lost." : ""
-        var pages = MainPanes.leavePages()
+        var pages = _mainPanes.leavePages()
         for (var i = 0; i < pages.length; ++i) {
             var page = pages[i]
             if (page && page.hasUnsaved && page.hasUnsaved()) {
@@ -409,14 +413,14 @@ ApplicationWindow {
     // are not saved asks first: Discard closes them and goes on, Cancel
     // keeps them open and then() is not called.
     function closeActionPanes(then) {
-        var panes = MainPanes.actionPanes()
+        var panes = _mainPanes.actionPanes()
         var changed = false
         for (var i = 0; i < panes.length; ++i)
-            changed = changed || MainPanes.paneChanged(panes[i])
+            changed = changed || _mainPanes.paneChanged(panes[i])
         var go = function() {
-            var open = MainPanes.actionPanes()
+            var open = _mainPanes.actionPanes()
             for (var j = 0; j < open.length; ++j)
-                MainPanes.closeActionPane(open[j])
+                _mainPanes.closeActionPane(open[j])
             if (typeof then === "function")
                 then()
         }
@@ -440,10 +444,10 @@ ApplicationWindow {
             backend.toggleActiveState()
             return
         }
-        var panes = MainPanes.actionPanes()
+        var panes = _mainPanes.actionPanes()
         var changed = false
         for (var i = 0; i < panes.length; ++i)
-            changed = changed || MainPanes.paneChanged(panes[i])
+            changed = changed || _mainPanes.paneChanged(panes[i])
         if (!changed) {
             _closeActionPanesThenRun()
             return
@@ -457,9 +461,9 @@ ApplicationWindow {
     }
 
     function _closeActionPanesThenRun() {
-        var open = MainPanes.actionPanes()
+        var open = _mainPanes.actionPanes()
         for (var j = 0; j < open.length; ++j)
-            MainPanes.closeActionPane(open[j])
+            _mainPanes.closeActionPane(open[j])
         if (backend && !backend.gremlinActive)
             backend.toggleActiveState()
     }
@@ -467,10 +471,10 @@ ApplicationWindow {
     // Save in each pane with changes; false (the pane stays open and Run
     // waits) when one could not be saved, for example an unfinished action.
     function _saveChangedPanes() {
-        var panes = MainPanes.actionPanes()
+        var panes = _mainPanes.actionPanes()
         for (var i = 0; i < panes.length; ++i) {
             var pane = panes[i]
-            if (!MainPanes.paneChanged(pane))
+            if (!_mainPanes.paneChanged(pane))
                 continue
             if (typeof pane.savePane !== "function" || !pane.savePane())
                 return false
@@ -493,7 +497,7 @@ ApplicationWindow {
     // Unsaved Output View display options or an edited action pane on the
     // Device Bindings, Keyboard, Logical or OSC page.
     function displayUnsaved() {
-        var pages = MainPanes.leavePages()
+        var pages = _mainPanes.leavePages()
         for (var i = 0; i < pages.length; ++i) {
             var page = pages[i]
             if (page && page.hasUnsaved && page.hasUnsaved())
@@ -505,13 +509,13 @@ ApplicationWindow {
     function openDeviceBindingsForCard(card) {
         if (!uiState || !card)
             return
-        var name = MainDevices.cardDeviceName(card)
+        var name = _mainDevices.cardDeviceName(card)
         var direction = card.direction || "source"
         if (uiState.currentRoom === "configuration" && configTitleName === name && configDirection === direction) {
-            MainDevices.applyDisplayPanel()
+            _mainDevices.applyDisplayPanel()
             return
         }
-        leaveDisplayThen(function() { MainDevices.openDeviceBindingsNow(card) })
+        leaveDisplayThen(function() { _mainDevices.openDeviceBindingsNow(card) })
     }
 
     function refreshSourceModuleCount() {
@@ -532,11 +536,11 @@ ApplicationWindow {
     function openDeviceListData() {
         if (!deviceListOffered)
             return false
-        var list = MainDevices.deviceStepList("source")
+        var list = _mainDevices.deviceStepList("source")
         // The pile's leader stands for its members, as < and > count them.
         var current = "logical"
         if (configDirection !== "logical" && list.length)
-            current = String(list[MainDevices.moduleIndex(list.map(function(e) { return e.slug }),
+            current = String(list[_mainDevices.moduleIndex(list.map(function(e) { return e.slug }),
                                                           String(_moduleModel.focusedSlug || ""))].slug)
         // The Logical Device is a choice here; < and > still step through the list only.
         if (!list.some(function(e) { return e.slug === "logical" }))
@@ -579,7 +583,7 @@ ApplicationWindow {
     }
 
     function toggleOutputAppearance() {
-        var output = MainPanes.outputPane()
+        var output = _mainPanes.outputPane()
         if (outputViewPanel && output && output.requestClose) {
             output.requestClose()
             return
@@ -647,11 +651,11 @@ ApplicationWindow {
     }
 
     function cycleDeviceBindings(step) {
-        MainDevices.cycleModules("source", step)
+        _mainDevices.cycleModules("source", step)
     }
 
     function cycleOutput(step) {
-        MainDevices.cycleModules("dest", step)
+        _mainDevices.cycleModules("dest", step)
     }
 
     // 03 S159: the Home vJoy card's Claim link runs the same claim step as the Output View's
@@ -699,7 +703,7 @@ ApplicationWindow {
             want = "dest"
         if (!want)
             want = "source"
-        var name = card ? MainDevices.cardDeviceName(card) : ""
+        var name = card ? _mainDevices.cardDeviceName(card) : ""
         var guid = card ? (card.guid || "") : ""
         if (configureWin) {
             var old = configureWin
@@ -866,14 +870,14 @@ ApplicationWindow {
     }
 
     function closeWorkRoom() {
-        leaveDisplayThen(function() { MainDevices.closeWorkRoomNow() })
+        leaveDisplayThen(function() { _mainDevices.closeWorkRoomNow() })
     }
 
     function closeDeletedDevice(card) {
         var name = card ? String(card.rawName || card.name || "").trim() : ""
         var guid = card ? String(card.guid || "") : ""
         if (name && (configTitleName === name || (uiState && String(uiState.currentDevice || "") === guid)))
-            MainDevices.closeWorkRoomNow()
+            _mainDevices.closeWorkRoomNow()
         // Its windows close without asking: Save would write the deleted
         // device's module file again (07 Q7).
         var dropped = false
@@ -936,7 +940,7 @@ ApplicationWindow {
             doSave()
             return
         }
-        _dialogs.unfinishedGate.confirmThen("Unfinished Actions", MainProfile.unfinishedMessage(unfinished),
+        _dialogs.unfinishedGate.confirmThen("Unfinished Actions", _mainProfile.unfinishedMessage(unfinished),
                                     "Save without them", doSave, onCancel || null, true)
     }
 
@@ -986,8 +990,8 @@ ApplicationWindow {
     // The Plugins window's list and the Plugins menu's (15 S3, S4). One model for both, so a
     // plugin enabled in the window shows in the menu at once.
     readonly property PluginsModel _pluginsModel: PluginsModel {
-        onChanged: MainPlugins.refreshPluginCommands()
-        onNoticesChanged: MainPlugins.refreshPluginNotices()
+        onChanged: _mainPlugins.refreshPluginCommands()
+        onNoticesChanged: _mainPlugins.refreshPluginNotices()
     }
     // [{id, name}] of the plugins that are on, in the order the menu lists them.
     property var enabledPlugins: []
@@ -1038,9 +1042,9 @@ ApplicationWindow {
             })
             return JSON.stringify({ "ok": true })
         }
-        if (action === "editBindings" && MainDevices.deviceKindOf(target.guid) === "logical") {
+        if (action === "editBindings" && _mainDevices.deviceKindOf(target.guid) === "logical") {
             openLogicalDevice()
-            MainDevices.comeToFront()
+            _mainDevices.comeToFront()
             return JSON.stringify({ "ok": true })
         }
         if (!card || !card.slug)
@@ -1050,10 +1054,10 @@ ApplicationWindow {
         else if (action === "deviceMappingEditor")
             _root.openDeviceMappingEditorForCard(card)
         else if (action === "home")
-            MainDevices.showCardOnHome(card)
+            _mainDevices.showCardOnHome(card)
         else if (action === "editBindings") {
             openDeviceBindingsForCard(card)
-            MainDevices.comeToFront()
+            _mainDevices.comeToFront()
         } else
             return JSON.stringify({ "ok": false, "error": "Unknown action " + action })
         return JSON.stringify({ "ok": true })
@@ -1129,7 +1133,7 @@ ApplicationWindow {
     // restart: start Gremlin again once it has shut down. update: run the
     // downloaded installer once it has shut down. Any other quit clears both.
     function quitGremlin(restart, update) {
-        if (MainQuit.stopQuitForToolWindow())
+        if (_mainQuit.stopQuitForToolWindow())
             return
         if (backend)
             backend.setRestartOnExit(!!restart)
@@ -1139,7 +1143,7 @@ ApplicationWindow {
         _quitPending = true
         leaveDisplayThen(function() {
             _quitPending = false
-            guardUnsavedChanges(MainQuit.deactivateThenQuit, true)
+            guardUnsavedChanges(_mainQuit.deactivateThenQuit, true)
         })
     }
 
@@ -1209,9 +1213,9 @@ ApplicationWindow {
 
     // The device's name as Search knows it (device:"<name>"), by guid.
     function searchDeviceName(guid) {
-        if (uiState && MainDevices.plainGuid(guid) === MainDevices.plainGuid(uiState.logicalDeviceGuid))
+        if (uiState && _mainDevices.plainGuid(guid) === _mainDevices.plainGuid(uiState.logicalDeviceGuid))
             return "Logical Device"
-        return MainDevices.cardDeviceName(_cardForGuid(guid))
+        return _mainDevices.cardDeviceName(_cardForGuid(guid))
     }
 
     // Going to a Search result, by device kind (the card's page tab): one
@@ -1219,11 +1223,11 @@ ApplicationWindow {
     // D-01-SEARCH-INDEX). Each takes (card, deviceGuid) and opens the
     // device's page; the card is null for the Logical Device.
     readonly property var goToHandlers: ({
-        "logical": function(card, guid) { MainDevices.openLogicalDeviceNow() },
-        "physical": function(card, guid) { MainDevices.openDeviceBindingsNow(card) },
-        "keyboard": function(card, guid) { MainDevices.openDeviceBindingsNow(card) },
-        "osc": function(card, guid) { MainDevices.openDeviceBindingsNow(card) },
-        "xbox": function(card, guid) { MainDevices.openDeviceBindingsNow(card) }
+        "logical": function(card, guid) { _mainDevices.openLogicalDeviceNow() },
+        "physical": function(card, guid) { _mainDevices.openDeviceBindingsNow(card) },
+        "keyboard": function(card, guid) { _mainDevices.openDeviceBindingsNow(card) },
+        "osc": function(card, guid) { _mainDevices.openDeviceBindingsNow(card) },
+        "xbox": function(card, guid) { _mainDevices.openDeviceBindingsNow(card) }
     })
 
     // A Search result (a SearchRow's fields, core search_index.rs) shown
@@ -1253,7 +1257,7 @@ ApplicationWindow {
         var path = String(row.source_path || "")
         if (!path.length)
             return false
-        if (MainSearch.samePath(path, backend.profilePath())) {
+        if (_mainSearch.samePath(path, backend.profilePath())) {
             go()
             return true
         }
@@ -1262,7 +1266,7 @@ ApplicationWindow {
                 backend.loadProfile(path)
                 // Only once that file is the open profile (a file that
                 // didn't load leaves the old one, and its error).
-                if (MainSearch.samePath(path, backend.profilePath()))
+                if (_mainSearch.samePath(path, backend.profilePath()))
                     Qt.callLater(go)
             })
         })
@@ -1280,7 +1284,7 @@ ApplicationWindow {
         if (!uiState)
             return
         var guid = String(deviceGuid || "")
-        var kind = MainDevices.deviceKindOf(guid)
+        var kind = _mainDevices.deviceKindOf(guid)
         if (!kind.length) {
             var named = String(deviceName || "").trim()
             if (named.length)
@@ -1307,7 +1311,7 @@ ApplicationWindow {
                 _tellNoInputModule(card)
                 return
             }
-            _goTo = { key: MainSearch.rowKeyOf(inputType, inputId), mode: name,
+            _goTo = { key: _mainSearch.rowKeyOf(inputType, inputId), mode: name,
                       title: String(title || ""), tries: 0, shown: 0 }
             _goToTimer.restart()
         })
@@ -1316,7 +1320,7 @@ ApplicationWindow {
     // A Search result's device has no input module (a stub card, or no
     // card at all): says so, with Open Device Mapping Editor on that device.
     function _tellNoInputModule(card) {
-        var name = MainDevices.cardDeviceName(card) || "This device"
+        var name = _mainDevices.cardDeviceName(card) || "This device"
         _dialogs.noModuleGate.confirmThen("No Input Module",
             name + " has no input module, so its bindings can't be shown here.",
             "Open Device Mapping Editor",
@@ -1344,7 +1348,7 @@ ApplicationWindow {
                 return
             if (go.shown > 0 && go.tries < go.shown + 3)
                 return
-            var tree = MainSearch.treeIn(page)
+            var tree = _mainSearch.treeIn(page)
             if (!tree || !tree.showKey(go.key))
                 return
             if (go.shown > 0) {
@@ -1462,10 +1466,10 @@ ApplicationWindow {
             if (!uiState) {
                 return
             }
-            var logi = MainPanes.logicalPane()
+            var logi = _mainPanes.logicalPane()
             if (logi)
                 logi.setMode(uiState.currentMode)
-            var osc = MainPanes.oscPane()
+            var osc = _mainPanes.oscPane()
             if (osc)
                 osc.setMode(uiState.currentMode)
             _modeBar.selector.currentIndex = _modeBar.selector.find(uiState.currentMode)
@@ -1476,7 +1480,7 @@ ApplicationWindow {
     Connections {
         target: backend
         ignoreUnknownSignals: true
-        function onRecentProfileFailed(path, why) { MainProfile.offerForgetRecent(path, why) }
+        function onRecentProfileFailed(path, why) { _mainProfile.offerForgetRecent(path, why) }
     }
 
     Connections {
@@ -1495,8 +1499,8 @@ ApplicationWindow {
 
         // Open action panes belong to the old profile; nothing unsaved is left by now.
         function onProfileChanged() {
-            var pages = [_root.deviceBindingsPane(), MainPanes.keyboardPane(),
-                         MainPanes.logicalPane(), MainPanes.oscPane()]
+            var pages = [_root.deviceBindingsPane(), _mainPanes.keyboardPane(),
+                         _mainPanes.logicalPane(), _mainPanes.oscPane()]
             for (var i = 0; i < pages.length; ++i) {
                 var pane = _root._paneOf(pages[i])
                 if (pane && pane.closePaneNow)
@@ -1578,7 +1582,7 @@ ApplicationWindow {
             }
             if (!r)
                 return
-            MainHelp.front()
+            _mainHelp.front()
             goToBinding(r.device, r.mode, r.inputType, r.inputId, r.bindingIndex,
                         r.title, r.deviceName)
         }
@@ -1603,9 +1607,9 @@ ApplicationWindow {
             updater.setInstallOnExit(false)
         // Same order as File > Exit: tool windows, panels, then the profile,
         // then quit.
-        if (MainQuit.toolWindowWithUnsavedWork()) {
+        if (_mainQuit.toolWindowWithUnsavedWork()) {
             close.accepted = false
-            MainQuit.stopQuitForToolWindow()
+            _mainQuit.stopQuitForToolWindow()
             return
         }
         if (displayUnsaved() || (backend && backend.profileContainsUnsavedChanges)) {
@@ -1614,7 +1618,7 @@ ApplicationWindow {
             return
         }
         if (deviceMappingEditorNeedsLeave()) {
-            MainQuit.offerDeviceMappingEditorLeaveThenQuit()
+            _mainQuit.offerDeviceMappingEditorLeaveThenQuit()
             close.accepted = false
             return
         }
