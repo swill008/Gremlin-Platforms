@@ -506,6 +506,7 @@ impl AppProgram {
             settings: self.user_folder.join("configuration.json"),
             tester: crate::diag_source::tester_dir(Path::new(&folders.data_folder())),
             modules: self.user_folder.join("modules"),
+            library: folders.library_dir(),
             devices: Arc::clone(devices),
             engine: Arc::downgrade(engine),
             window_state: crate::diag_source::window_state(),

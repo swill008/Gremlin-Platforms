@@ -907,3 +907,88 @@ fn the_user_name_is_replaced_in_the_new_parts() {
     );
     assert!(!names.iter().any(|n| n.contains("Zed")), "{names:?}");
 }
+
+// ------------------------------------------------------------------ folder paths (01 S132)
+
+fn mine() -> Vec<Folder> {
+    let mut folders = user_folders(r"C:\Users\Zed");
+    folders.extend(folder_pairs(&[
+        (r"C:\Users\Zed\Documents\Gremlin Platforms", DATA_FOLDER),
+        (r"E:\Pads\Device Library", LIBRARY_FOLDER),
+    ]));
+    folders
+}
+
+/// Fails on the old code: a path in a log came out as `C:\Users\<user>\Documents\...` (only the
+/// name was replaced; `scrub_folders` and `user_folders` did not exist, so it does not compile).
+#[test]
+fn the_user_folder_in_a_path_becomes_user_folder() {
+    let got = scrub_folders(r"opened C:\Users\Zed\Documents\notes.txt now", &mine());
+    assert_eq!(got, r"opened <user folder>\Documents\notes.txt now");
+}
+
+/// Fails on the old code (it does not compile).
+#[test]
+fn a_path_outside_the_user_folder_is_kept() {
+    let text = r"loaded C:\Program Files\Gremlin\app.exe and D:\Users\Other\x";
+    assert_eq!(scrub_folders(text, &mine()), text);
+}
+
+/// Fails on the old code (it does not compile).
+#[test]
+fn the_data_and_library_folders_have_their_own_marks_and_the_longest_wins() {
+    let got = scrub_folders(
+        r"a C:\Users\Zed\Documents\Gremlin Platforms\logs\x.log b E:\Pads\Device Library\setup.json",
+        &mine(),
+    );
+    assert_eq!(
+        got,
+        r"a <data folder>\logs\x.log b <library folder>\setup.json"
+    );
+}
+
+/// Fails on the old code (it does not compile).
+#[test]
+fn any_case_slash_or_json_escape_of_the_folder_is_found() {
+    let got = scrub_folders(
+        r#"c:/users/ZED/x and "C:\\Users\\Zed\\y" and C:\USERS\zed"#,
+        &mine(),
+    );
+    assert_eq!(got, r#"<user folder>/x and "<user folder>\\y" and <user folder>"#);
+}
+
+/// Fails on the old code (it does not compile).
+#[test]
+fn a_longer_name_is_not_the_folder() {
+    let text = r"C:\Users\Zedd\x and XC:\Users\Zed\y";
+    assert_eq!(scrub_folders(text, &mine()), text);
+}
+
+/// Fails on the old code: every text file of the zip kept `C:\Users\<user>\...`.
+#[test]
+fn every_text_of_the_zip_is_scrubbed_of_folders_and_the_name() {
+    let plan = Plan {
+        names: user_names("Zed", r"C:\Users\Zed"),
+        folders: mine(),
+        window_state: r"file C:\Users\Zed\Documents\a.txt in C:\Program Files\X".into(),
+        recent_events: r"E:\Pads\Device Library\b.json".into(),
+        state: r"C:\Users\Zed\Documents\Gremlin Platforms\c".into(),
+        versions: serde_json::json!({"path": r"C:\Users\Zed\v"}),
+        ..Plan::default()
+    };
+    let all = entries(&plan, MAX_LOG_BYTES).expect("entries");
+    let text = |name: &str| -> String {
+        all.iter()
+            .find(|(n, _)| n == name)
+            .map(|(_, t)| t.clone())
+            .unwrap_or_else(|| panic!("{name} in {all:?}"))
+    };
+    assert_eq!(
+        text("window-state.txt"),
+        r"file <user folder>\Documents\a.txt in C:\Program Files\X"
+    );
+    assert_eq!(text("recent-window-events.txt"), r"<library folder>\b.json");
+    assert_eq!(text("state.txt"), r"<data folder>\c");
+    assert!(text("versions.json").contains(r"<user folder>\\v"));
+    assert!(!all.iter().any(|(_, t)| t.contains("Zed")), "{all:?}");
+}

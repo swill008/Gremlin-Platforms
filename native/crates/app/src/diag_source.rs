@@ -168,6 +168,8 @@ pub(crate) struct ProgramDiagSource {
     /// `input_tester_link.tester_dir()`: `<data folder>/tester`.
     pub tester: PathBuf,
     pub modules: PathBuf,
+    /// The Device Library's folder (hidden in the zip's texts as `<library folder>`).
+    pub library: PathBuf,
     pub devices: Arc<DeviceList>,
     pub engine: Weak<Engine>,
     pub window_state: WindowStateFn,
@@ -198,6 +200,15 @@ impl DiagSource for ProgramDiagSource {
 
     fn settings_path(&self) -> Result<PathBuf, PyError> {
         Ok(self.settings.clone())
+    }
+
+    fn folders(&self) -> Vec<diagnostics::Folder> {
+        // The settings file lies in the user data folder.
+        let data = self.settings.parent().map(|p| p.display().to_string());
+        diagnostics::folder_pairs(&[
+            (data.as_deref().unwrap_or(""), diagnostics::DATA_FOLDER),
+            (&self.library.display().to_string(), diagnostics::LIBRARY_FOLDER),
+        ])
     }
 
     fn tester_dir(&self) -> Result<PathBuf, PyError> {
