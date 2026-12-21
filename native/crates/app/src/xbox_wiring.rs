@@ -162,7 +162,9 @@ pub(crate) fn xbox_driver_problem(bus: &dyn XboxOutput, driver_file: &Path) -> (
 /// the facts read (05, fix 2): Map to Xbox shows "not Found" while ViGEmBus can't be used. The
 /// check talks to the driver, so the facts never run it: it is read at start on a worker
 /// thread ([`XboxBusState::check_in_background`]) and again by every Xbox Setup driver check
-/// and every Tools > Drivers read. False until the first check.
+/// and every Tools > Drivers read. Until the first check ends it answers "available", as
+/// before: the profile loads at start, and an unknown driver state must not list every Map to
+/// Xbox as not found in the load notice.
 pub(crate) struct XboxBusState {
     bus: Arc<dyn XboxOutput>,
     driver_file: PathBuf,
@@ -174,7 +176,7 @@ impl XboxBusState {
         Arc::new(Self {
             bus,
             driver_file,
-            available: AtomicBool::new(false),
+            available: AtomicBool::new(true),
         })
     }
 
@@ -371,7 +373,7 @@ impl XboxPageWorld for AppXboxWorld {
         pad_label(&self.folder, pad)
     }
 
-    /// Xbox output (03 S147), as pad 1's module file holds it now.
+    /// Xbox output (03 S161), as pad 1's module file holds it now.
     fn output_on(&self) -> bool {
         gremlin_core::modules::xbox_output_enabled(&self.folder)
     }
@@ -558,7 +560,10 @@ mod bus_state_tests {
         let bus = Arc::new(SetBus::default());
         let missing = std::env::temp_dir().join("gremlin-xo-c-no-such-vigem-driver.sys");
         let state = XboxBusState::new(Arc::clone(&bus) as Arc<dyn XboxOutput>, missing);
-        assert!(!state.answer(false), "nothing checked yet: not available");
+        assert!(
+            state.answer(false),
+            "nothing checked yet: available, so the start-up load notice lists nothing"
+        );
         assert_eq!(state.check().0, "ViGEmBus isn't installed.");
         assert!(!state.answer(false), "the real program: not available");
         assert!(state.answer(true), "test mode keeps its fake 'available'");

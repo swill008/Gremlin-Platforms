@@ -207,7 +207,7 @@ impl Cards for RustModulesBackend {
         self.world.vjoy_uses(vjoys)
     }
 
-    /// Pad 1's module file holds the switch (03 S147); the modules folder is two levels up.
+    /// Pad 1's module file holds the switch (03 S161); the modules folder is two levels up.
     fn xbox_output_on(&self) -> bool {
         let file = self.module_file("Xbox 360 Controller", &crate::module_window::xbox_guid());
         match file.parent().and_then(Path::parent) {

@@ -386,7 +386,7 @@ fn what_it_needs_is_looked_up_on_this_pc() {
 
 use crate::health::Facts;
 
-/// [`facts`] with Xbox output off (03 S147).
+/// [`facts`] with Xbox output off (03 S161).
 struct XboxOff(Fake);
 
 impl Facts for XboxOff {
@@ -439,7 +439,7 @@ impl Facts for XboxOff {
 
 impl UsageFacts for XboxOff {}
 
-/// Device Library: "needs Xbox n" isn't met while Xbox output is off (03 S147). Fails on the
+/// Device Library: "needs Xbox n" isn't met while Xbox output is off (03 S161). Fails on the
 /// old code: the check read only the driver and the pad count.
 #[test]
 fn a_needed_xbox_pad_is_missing_while_xbox_output_is_off() {

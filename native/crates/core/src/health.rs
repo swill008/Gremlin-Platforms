@@ -186,7 +186,7 @@ pub trait Facts {
     fn xbox_pad_label(&self, pad: u32) -> String;
     /// ViGEm can be used.
     fn xbox_available(&self) -> bool;
-    /// Xbox Setup's Xbox output switch is on (03 S147).
+    /// Xbox Setup's Xbox output switch is on (03 S161).
     fn xbox_output_on(&self) -> bool {
         true
     }

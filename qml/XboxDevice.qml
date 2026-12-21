@@ -213,7 +213,7 @@ Item {
                 }
 
                 // Only when the driver is missing: the pads can't be sent. While Xbox
-                // output is off (03 S147) the muted off line takes its place.
+                // output is off (03 S161) the muted off line takes its place.
                 RowLayout {
                     objectName: "xboxDriverMissingRow"
                     visible: _driver.outputOff || !_driver.ready

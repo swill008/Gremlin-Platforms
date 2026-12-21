@@ -417,7 +417,7 @@ mod tests {
         let _ = fs::remove_dir_all(&dir);
     }
 
-    /// 13: `xbox.pads` answers `output`, Xbox output as pad 1's module file holds it (03 S147):
+    /// 13: `xbox.pads` answers `output`, Xbox output as pad 1's module file holds it (03 S161):
     /// on with no file, off once the file says so and the output module has read it. Fails on
     /// the old code: the answer had no `output`.
     #[test]

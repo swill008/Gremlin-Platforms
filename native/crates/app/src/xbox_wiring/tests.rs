@@ -710,7 +710,7 @@ impl Switch {
     }
 }
 
-/// 03 S147, S142; 06 S99. Off at one OK is one History entry; the module file keeps
+/// 03 S161, S142; 06 S99. Off at one OK is one History entry; the module file keeps
 /// `output_enabled: false`; a plugged pad is unplugged at once, during the Run; and a Map to
 /// Xbox write after that sends nothing. The old code had no switch: the file kept no key, the
 /// pad stayed plugged and the write went through.
@@ -730,7 +730,7 @@ fn xbox_output_off_through_the_real_store_blocks_writes_and_unplugs() {
     assert!(r.fake.plugged().is_empty(), "and no pad was plugged in again");
 }
 
-/// 03 S147: on again, each pad is plugged in at its next write; the count was kept. The old
+/// 03 S161: on again, each pad is plugged in at its next write; the count was kept. The old
 /// code never wrote the key, so the Off step of this test already fails on it.
 #[test]
 fn turning_xbox_output_on_again_sends_at_the_next_write() {

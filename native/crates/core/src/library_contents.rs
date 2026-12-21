@@ -102,7 +102,7 @@ pub fn need_state(need: &Need, facts: &dyn UsageFacts, world: &dyn PackWorld) ->
             return NeedState::Unlinked;
         }
         Need::Vjoy(n) => world.vjoy_driver_problem().0.is_empty() && world.vjoy_exists(*n),
-        // Xbox output off (03 S147) sends to no pad, so the need isn't met.
+        // Xbox output off (03 S161) sends to no pad, so the need isn't met.
         Need::Xbox(n) => {
             facts.xbox_output_on()
                 && world.xbox_driver_problem().0.is_empty()

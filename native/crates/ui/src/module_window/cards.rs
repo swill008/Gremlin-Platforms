@@ -126,7 +126,7 @@ pub trait Cards {
     /// What sends to each given vJoy (id, device id) and which of its used outputs the output
     /// module doesn't claim (03 S159; the count is `bound_unclaimed`).
     fn vjoy_uses(&self, vjoys: &[(i64, String)]) -> Vec<VJoyUse>;
-    /// `core::modules::xbox_output_enabled` (03 S147): the Xbox card reads Off while false.
+    /// `core::modules::xbox_output_enabled` (03 S161): the Xbox card reads Off while false.
     fn xbox_output_on(&self) -> bool {
         true
     }

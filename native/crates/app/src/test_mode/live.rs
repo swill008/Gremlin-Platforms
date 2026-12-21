@@ -260,7 +260,7 @@ impl Engine {
 
     /// `xbox.pads`: the pads the output module sends to (1 to the highest with its own Xbox
     /// output module; pad 1 always), each with its name, whether it is plugged in now and
-    /// the XInput slot the bus gave it, and whether Xbox output is on (03 S147). Never probes
+    /// the XInput slot the bus gave it, and whether Xbox output is on (03 S161). Never probes
     /// the bus and never plugs a pad.
     pub(crate) fn live_xbox_pads(&self) -> Value {
         let plugged = self.output.plugged_xbox_pads();

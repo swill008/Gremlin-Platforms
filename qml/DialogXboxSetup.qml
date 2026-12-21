@@ -17,7 +17,7 @@ import "helpers.js" as Helpers
 import Gremlin.Menus
 import "window_actions.js" as WindowActions
 
-// Xbox Setup (D-XBOX-PADS): the ViGEmBus check, the Xbox output switch (03 S147)
+// Xbox Setup (D-XBOX-PADS): the ViGEmBus check, the Xbox output switch (03 S161)
 // and how many Xbox pads the program sends to (1-4). OK applies, Cancel leaves it. Lowering the count
 // while a removed pad still has Map to Xbox bindings asks first; the
 // bindings are kept either way.

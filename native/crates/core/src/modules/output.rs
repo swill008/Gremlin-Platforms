@@ -114,7 +114,7 @@ pub(super) struct OutputState {
     /// Each pad with its own Xbox output module, and that module's name (the first one
     /// read for the pad, `output._xbox_modules`).
     xbox_pads: BTreeMap<u32, String>,
-    /// Xbox Setup's Xbox output switch is off (03 S147): nothing is sent to any pad.
+    /// Xbox Setup's Xbox output switch is off (03 S161): nothing is sent to any pad.
     xbox_off: bool,
     pub(super) sending: bool,
     pub(super) keep_alive_on: bool,
@@ -277,7 +277,7 @@ impl OutputModule {
     }
 
     /// Unplugs at once, also during a Run, every pad no longer sent to: all of them while
-    /// Xbox output is off (03 S147), else those above the number of pads (S142). Unplugging
+    /// Xbox output is off (03 S161), else those above the number of pads (S142). Unplugging
     /// counts as a write (12 S42), as at Stop.
     fn unplug_pads_not_on(&self, xbox_off: bool, pad_count: u32) {
         let gone: Vec<u32> = self
@@ -380,7 +380,7 @@ impl OutputModule {
         (1..=count).collect()
     }
 
-    /// Xbox Setup's Xbox output switch is on (03 S147): the program sends to the pads that
+    /// Xbox Setup's Xbox output switch is on (03 S161): the program sends to the pads that
     /// are on. Read with the pad modules.
     pub fn xbox_output_on(&self) -> bool {
         self.refresh_if_old();

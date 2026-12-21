@@ -593,7 +593,7 @@ impl XboxPads for XboxOut {
         self.fake.user_index(pad_id)
     }
 
-    /// One pad unplugged at once (03 S142, S147); nothing when it is not in.
+    /// One pad unplugged at once (03 S142, S161); nothing when it is not in.
     fn remove(&self, pad: u8) {
         self.fake.remove_pad(u32::from(pad));
     }
@@ -1060,7 +1060,7 @@ mod tests {
         let _ = std::fs::remove_dir_all(&dir);
     }
 
-    /// 03 S142 fix 1, S147: the output module unplugs one pad through the bus's own unplug,
+    /// 03 S142 fix 1, S161: the output module unplugs one pad through the bus's own unplug,
     /// and the other pads stay in. Fails on the old code: `XboxOut` had no `remove`.
     #[test]
     fn xbox_out_remove_unplugs_one_pad() {

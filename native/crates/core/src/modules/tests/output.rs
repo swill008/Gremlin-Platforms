@@ -554,7 +554,7 @@ fn write_xbox_output(folder: &Path, on: bool) {
     );
 }
 
-// 03 S147, 06 S99: turning Xbox output off during a Run unplugs the plugged pads at once,
+// 03 S161, 06 S99: turning Xbox output off during a Run unplugs the plugged pads at once,
 // counts as a write, and the next Xbox write sends nothing. Fails on old code: the switch
 // wasn't read, so pad 1 stayed plugged in and the write after it reached the pad.
 #[test]
@@ -614,7 +614,7 @@ fn lowering_the_pad_count_unplugs_the_pads_above_it() {
     assert_eq!(r.pads.plugged(), vec![1], "pad 1 stays plugged in");
 }
 
-// 03 S147: on again, a pad is plugged in at its next write, as at a Run start; the
+// 03 S161: on again, a pad is plugged in at its next write, as at a Run start; the
 // "Xbox output is off" line is said once per Run. Fails on old code: the switch wasn't
 // read (it never went off, and `xbox_output_on` didn't exist).
 #[test]
@@ -641,7 +641,7 @@ fn turning_xbox_output_on_again_plugs_a_pad_at_its_next_write() {
     assert_eq!(r.pads.plugged(), vec![1]);
 }
 
-// 03 S147: the switch is on when pad 1's module file or its key is missing, or the file
+// 03 S161: the switch is on when pad 1's module file or its key is missing, or the file
 // can't be read; off only for `false`. Fails on old code: `xbox_output_enabled` didn't
 // exist.
 #[test]

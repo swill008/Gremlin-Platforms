@@ -3,7 +3,7 @@
 //! The Xbox Setup window's Rust backend (06, D-XBOX-PADS), the [`PadBackend`] over
 //! the output module's Xbox pads. It covers the calls (`output.xbox_pad_count`,
 //! `output.set_xbox_pad_count`, `output.xbox_bindings_on_pads`) and the **Xbox output** switch
-//! (03 S147), line by line:
+//! (03 S161), line by line:
 //!
 //! - the count is the highest pad that has its own Xbox output module, 1 when none
 //!   (`xbox_pad_count`);

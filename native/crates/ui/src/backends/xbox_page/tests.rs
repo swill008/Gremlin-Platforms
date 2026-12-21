@@ -31,7 +31,7 @@ struct World {
     pads: Vec<i64>,
     report: Option<PadReport>,
     installed: bool,
-    /// Xbox output is switched off (03 S147).
+    /// Xbox output is switched off (03 S161).
     output_off: bool,
     version: String,
     problem: (String, String),

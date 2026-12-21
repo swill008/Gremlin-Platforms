@@ -14,7 +14,7 @@ pub const MAX_PADS: i32 = 4;
 pub trait PadBackend: Send + Sync {
     /// Xbox pads that are on (`output.xbox_pad_count`), 1 to [`MAX_PADS`].
     fn pad_count(&self) -> i32;
-    /// Whether the program sends to Xbox pads at all (the **Xbox output** switch, 03 S147;
+    /// Whether the program sends to Xbox pads at all (the **Xbox output** switch, 03 S161;
     /// on when never set).
     fn output_on(&self) -> bool;
     /// OK: turn pads 1 to `n` on and the switch to `output_on`, as one History group

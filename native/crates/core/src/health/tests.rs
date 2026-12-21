@@ -518,7 +518,7 @@ fn the_cant_send_texts() {
     );
 }
 
-// 05, 03 S147: while Xbox output is off every Map to Xbox says "Xbox output is Off.", before
+// 05, 03 S161: while Xbox output is off every Map to Xbox says "Xbox output is Off.", before
 // the count check, and counts as Binding output not found, as OSC off does. Fails on old
 // code: the switch wasn't asked, so pad 1 could be sent to and pad 3 said "off in Xbox Setup".
 #[test]

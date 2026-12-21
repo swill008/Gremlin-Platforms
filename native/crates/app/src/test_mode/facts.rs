@@ -75,7 +75,7 @@ impl Facts for TestFacts<'_> {
         self.engine.xbox_state.answer(self.engine.test_mode())
     }
 
-    /// Xbox output (03 S147), as the output module read it.
+    /// Xbox output (03 S161), as the output module read it.
     fn xbox_output_on(&self) -> bool {
         self.engine.output.xbox_output_on()
     }
