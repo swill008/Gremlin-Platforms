@@ -3028,3 +3028,5 @@ progress updates). Log those from now on so whole-batch quotes are measured.
 | 2026-12-21 | SCOUT-G12: two label producers compared, design proposed (read-only, Sonnet) | review / read-only study | 5-10 min | ~3 min | 07:00-07:03 |
 | 2026-12-21 | TAG-HONEST: honest tags pages 01-13 (partly 291, UI only 120, none+to-do 35) + 79 missed retags (Sonnet) | agent docs | ~10 min | 5 + ~4 min | 06:59-07:04, 07:05-07:09 |
 | 2026-12-21 | FIX-SIDEPANEL / FIX-TYPED / FIX-DIAG / FIX-EXPORT: 4 test fixes after the compile check (Sonnet/Haiku, shared warm build folder) | agent fix (test) | 5-10 min | 2-6 min each | 07:01-07:07 |
+| 2026-12-21 | GF-G12: one mode chain + one binding text owner (core binding_text.rs), pool search text, 10 new tests; not compiled (2c7b2aa19) (Opus) | refactor (shared owner) | rough guess 15-25 min | 10 min | 07:04-07:14 |
+| 2026-12-21 | FIX-DIAG follow-up: diagnostics backend saved texts scrubbed (Haiku) | agent fix (test) | ~5 min | 4 min | 07:07-07:11 |
