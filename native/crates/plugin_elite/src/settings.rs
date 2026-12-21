@@ -640,6 +640,7 @@ pub fn dismiss_report(ctx: &Ctx, args: &Value) -> Result<Value, SettingsError> {
 pub fn save_settings(ctx: &Ctx, args: &Value) -> Result<Value, SettingsError> {
     let mut stored = ctx.stored();
     apply_window_keys(&mut stored, args)?;
+    apply_allow_write(&mut stored, args)?;
     stored.save(ctx.data).map_err(|e| {
         serr(
             "save_failed",
