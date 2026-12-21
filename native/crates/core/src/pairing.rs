@@ -48,7 +48,7 @@ pub struct ItemRow {
 pub type Mapping = (Json, Option<i64>, i64);
 
 /// What pairing reads outside itself.
-pub trait PairingPort: DestFacts + Send + Sync {
+pub trait PairingPort: DestFacts {
     /// The open profile's inputs of device `guid`: none when no profile
     /// is open or `guid` is not an id.
     fn items(&self, guid: &str) -> Result<Vec<ItemRow>>;
