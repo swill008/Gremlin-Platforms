@@ -17,11 +17,12 @@ GREMLIN_RESOURCE_DIR naming one built program, like test_plugins_window.py."""
 from __future__ import annotations
 
 import json
+import re
 import shutil
 import time
 
 from . import wtools
-from .harness import Item, has_text, texts
+from .harness import Item, has_text, named, texts
 from .test_plugins_window import (  # noqa: F401  (rig is the module fixture)
     ELITE_WINDOW,
     FIXTURES,
@@ -184,3 +185,38 @@ def test_clicking_group_headings_across_tabs_keeps_the_program_up(rig: Rig) -> N
     click_headings(rig, 3)
     alive(rig)
     assert wtools.geometry(rig.ui, ELITE_WINDOW)["width"] > 0
+
+
+def test_conflicts_tab_has_the_sentence_and_card_parts(rig: Rig) -> None:
+    """15 S34: the Conflicts tab opens with one sentence ("N keys do two things at the same
+    moment. Pressing one does both." / "No key does ...") and the grey note; the first
+    card has the key chip, the situation, Keep Both, and per command a Go to link and a
+    Change button. Failed on the old build: no sentence, no key chip, one row of buttons."""
+    open_real_general(rig)
+    click_tab(rig, "Conflicts")
+    items = rig.wait(
+        ELITE_WINDOW,
+        lambda i: named(i, "eliteConflictsSummary") is not None,
+        "the Conflicts sentence",
+    )
+    summary = str(named(items, "eliteConflictsSummary")["text"])
+    assert re.fullmatch(
+        r"(\d+ keys do|1 key does) two things at the same moment\. Pressing one does both\."
+        r"|No key does two things at the same moment\.",
+        summary,
+    ), summary
+    note = str(named(items, "eliteConflictsNote")["text"])
+    assert "are normal in Elite and are not listed" in note, note
+    if summary.startswith("No key"):
+        return
+    for name in (
+        "eliteConflictKey_0",
+        "eliteConflictContext_0",
+        "eliteConflictKeep_0",
+        "eliteConflictGoA_0",
+        "eliteConflictGoB_0",
+        "eliteConflictChangeA_0",
+        "eliteConflictChangeB_0",
+    ):
+        assert named(items, name) is not None, (name, texts(items))
+    assert str(named(items, "eliteConflictChangeA_0")["text"]).startswith("Change "), items

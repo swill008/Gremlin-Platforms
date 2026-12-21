@@ -1,12 +1,12 @@
 // -*- coding: utf-8; -*-
 // SPDX-License-Identifier: GPL-3.0-only
 
-// The Conflicts tab (15, gripe list 2 item 10): every control used by two commands that can be
-// active together. Each row names the control, both commands with their area, an Expected tag
-// when the overlap is meant (for instance a button that is a different thing in two modes), and
-// the quick fixes Change <A>, Change <B> and Keep Both. Go to jumps to a command in its list.
+// The Conflicts tab (15 S34): every key that does two things at the same moment. A sentence at
+// the top, then one card per pair: the key as a chip with the shared situation beside it and
+// Keep Both at the top right, then the two commands one per line (name, its area in grey, a
+// Go to link and its own Change <name> button).
 //
-//   ConflictsView { pairs: [{control, a: {command, name, area}, b: {...}, expected}]
+//   ConflictsView { pairs: [{control, context, a: {command, name, area, areaName}, b: {...}}]
 //                   onGoTo: (commandId) => ...; onChange: (commandId) => ... }
 //
 // Keep Both just hides the pair here for this session (it is a choice, not a change to Elite).
@@ -52,125 +52,181 @@ Item {
 
     readonly property var _rows: (pairs || []).filter(p => !_kept[_key(p)])
 
-    function _who(side) {
-        return side.name + (side.area ? qsTr(" (%1)").arg(side.area) : "")
+    function _area(side) {
+        return side.areaName || side.area || ""
     }
+
+    // The shared situation in plain words: the pair's context, else the two areas' names.
+    function _context(p) {
+        if (p.context)
+            return p.context
+        var x = _area(p.a), y = _area(p.b)
+        return x === y || !y ? x : (!x ? y : qsTr("%1 and %2").arg(x).arg(y))
+    }
+
+    readonly property string _summary: _rows.length === 0
+        ? qsTr("No key does two things at the same moment.")
+        : _rows.length === 1
+            ? qsTr("1 key does two things at the same moment. Pressing one does both.")
+            : qsTr("%1 keys do two things at the same moment. Pressing one does both.").arg(_rows.length)
 
     implicitHeight: Style.dp(200)
 
-    EmptyState {
+    ColumnLayout {
         anchors.fill: parent
-        visible: _rows.length === 0
-        text: qsTr("No control is used by two commands that can be active together.")
-    }
+        spacing: Style.dp(14)
 
-    ListView {
-        id: _list
-        objectName: "eliteConflictsList"
-        anchors.fill: parent
-        visible: _root._rows.length > 0
-        clip: true
-        spacing: Style.dp(6)
-        boundsBehavior: Flickable.StopAtBounds
-        model: _root._rows
-        ScrollBar.vertical: ScrollBar {}
+        ColumnLayout {
+            Layout.fillWidth: true
+            spacing: Style.dp(2)
+            Label {
+                objectName: "eliteConflictsSummary"
+                Layout.fillWidth: true
+                text: _root._summary
+                textFormat: Text.PlainText
+                wrapMode: Text.WordWrap
+                color: Style.fgStrong
+            }
+            Label {
+                objectName: "eliteConflictsNote"
+                Layout.fillWidth: true
+                text: qsTr("Keys shared between different situations (W for UI Panel Up and Move Forward) are normal in Elite and are not listed.")
+                textFormat: Text.PlainText
+                wrapMode: Text.WordWrap
+                color: Style.fgMuted
+            }
+        }
 
-        delegate: Rectangle {
-            id: _item
-            required property var modelData
-            required property int index
-            objectName: "eliteConflictRow_" + index
-            width: _list.width - Style.dp(14)
-            implicitHeight: _col.implicitHeight + Style.dp(20)
-            height: implicitHeight
-            color: Style.bgCard
-            border.color: Style.line
+        ListView {
+            id: _list
+            objectName: "eliteConflictsList"
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+            visible: _root._rows.length > 0
+            clip: true
+            spacing: Style.dp(16)
+            boundsBehavior: Flickable.StopAtBounds
+            model: _root._rows
+            ScrollBar.vertical: ScrollBar {}
 
-            ColumnLayout {
-                id: _col
-                anchors.fill: parent
-                anchors.margins: Style.dp(10)
-                spacing: Style.dp(6)
+            delegate: Rectangle {
+                id: _item
+                required property var modelData
+                required property int index
+                objectName: "eliteConflictRow_" + index
+                width: _list.width - Style.dp(14)
+                implicitHeight: _col.implicitHeight + Style.dp(28)
+                height: implicitHeight
+                color: Style.bgCard
+                border.color: Style.line
+                radius: Style.dp(4)
 
-                RowLayout {
-                    Layout.fillWidth: true
+                ColumnLayout {
+                    id: _col
+                    anchors.fill: parent
+                    anchors.margins: Style.dp(14)
                     spacing: Style.dp(10)
-                    Label {
+
+                    RowLayout {
                         Layout.fillWidth: true
-                        text: _item.modelData.control
-                        textFormat: Text.PlainText
-                        elide: Text.ElideRight
-                        font.bold: true
-                        color: Style.fgStrong
+                        spacing: Style.dp(12)
+                        Rectangle {
+                            objectName: "eliteConflictKey_" + _item.index
+                            implicitWidth: _keyLabel.implicitWidth + Style.dp(20)
+                            implicitHeight: _keyLabel.implicitHeight + Style.dp(10)
+                            color: Style.bgWell
+                            border.color: Style.fgStrong
+                            radius: Style.dp(4)
+                            Label {
+                                id: _keyLabel
+                                anchors.centerIn: parent
+                                text: _item.modelData.control
+                                textFormat: Text.PlainText
+                                font.bold: true
+                                color: Style.fgStrong
+                            }
+                        }
+                        Label {
+                            objectName: "eliteConflictContext_" + _item.index
+                            Layout.fillWidth: true
+                            text: _root._context(_item.modelData)
+                            textFormat: Text.PlainText
+                            elide: Text.ElideRight
+                            color: Style.fgMuted
+                        }
+                        Button {
+                            objectName: "eliteConflictKeep_" + _item.index
+                            actionId: "plugin.eliteDangerous.conflict.keepBoth"
+                            text: qsTr("Keep Both")
+                            onClicked: _root.keepBoth(_root._key(_item.modelData))
+                        }
                     }
-                    StatePill {
-                        objectName: "eliteConflictExpected_" + _item.index
-                        visible: !!_item.modelData.expected
-                        text: qsTr("Expected")
-                        tone: "ok"
-                    }
-                }
-                RowLayout {
-                    Layout.fillWidth: true
-                    spacing: Style.dp(10)
-                    Label {
-                        Layout.fillWidth: true
-                        Layout.preferredWidth: 1
-                        text: _root._who(_item.modelData.a)
-                        textFormat: Text.PlainText
-                        elide: Text.ElideRight
-                        color: Style.fg
-                    }
-                    Label {
-                        text: qsTr("and")
-                        color: Style.fgMuted
-                    }
-                    Label {
-                        Layout.fillWidth: true
-                        Layout.preferredWidth: 1
-                        text: _root._who(_item.modelData.b)
-                        textFormat: Text.PlainText
-                        elide: Text.ElideRight
-                        color: Style.fg
-                    }
-                }
-                Flow {
-                    Layout.fillWidth: true
-                    spacing: Style.dp(10)
-                    Button {
-                        objectName: "eliteConflictGoA_" + _item.index
-                        actionId: "plugin.eliteDangerous.conflict.goTo"
-                        text: qsTr("Go to %1").arg(_item.modelData.a.name)
-                        onClicked: _root.goTo(_item.modelData.a.command)
-                    }
-                    Button {
-                        objectName: "eliteConflictGoB_" + _item.index
-                        actionId: "plugin.eliteDangerous.conflict.goTo"
-                        text: qsTr("Go to %1").arg(_item.modelData.b.name)
-                        onClicked: _root.goTo(_item.modelData.b.command)
-                    }
-                    Button {
-                        objectName: "eliteConflictChangeA_" + _item.index
-                        actionId: "plugin.eliteDangerous.conflict.change"
-                        text: qsTr("Change %1").arg(_item.modelData.a.name)
-                        onClicked: _root.change(_item.modelData.a.command)
-                    }
-                    Button {
-                        objectName: "eliteConflictChangeB_" + _item.index
-                        actionId: "plugin.eliteDangerous.conflict.change"
-                        text: qsTr("Change %1").arg(_item.modelData.b.name)
-                        onClicked: _root.change(_item.modelData.b.command)
-                    }
-                    Button {
-                        objectName: "eliteConflictKeep_" + _item.index
-                        actionId: "plugin.eliteDangerous.conflict.keepBoth"
-                        text: qsTr("Keep Both")
-                        onClicked: {
-                            _root.keepBoth(_root._key(_item.modelData))
+
+                    Repeater {
+                        model: [
+                            {side: _item.modelData.a, tag: "A"},
+                            {side: _item.modelData.b, tag: "B"}
+                        ]
+                        delegate: RowLayout {
+                            id: _cmd
+                            required property var modelData
+                            Layout.fillWidth: true
+                            Layout.leftMargin: Style.dp(8)
+                            spacing: Style.dp(10)
+                            RowLayout {
+                                Layout.preferredWidth: _col.width * 0.5
+                                Layout.maximumWidth: _col.width * 0.5
+                                spacing: Style.dp(8)
+                                Label {
+                                    Layout.fillWidth: false
+                                    Layout.maximumWidth: parent.width * 0.7
+                                    text: _cmd.modelData.side.name
+                                    textFormat: Text.PlainText
+                                    elide: Text.ElideRight
+                                    color: Style.fg
+                                }
+                                Label {
+                                    objectName: "eliteConflictArea" + _cmd.modelData.tag + "_" + _item.index
+                                    Layout.fillWidth: true
+                                    visible: text !== ""
+                                    text: _root._area(_cmd.modelData.side)
+                                          ? qsTr("(%1)").arg(_root._area(_cmd.modelData.side)) : ""
+                                    textFormat: Text.PlainText
+                                    elide: Text.ElideRight
+                                    color: Style.fgMuted
+                                }
+                            }
+                            Button {
+                                objectName: "eliteConflictGo" + _cmd.modelData.tag + "_" + _item.index
+                                actionId: "plugin.eliteDangerous.conflict.goTo"
+                                flat: true
+                                text: qsTr("Go to")
+                                Accessible.name: qsTr("Go to %1").arg(_cmd.modelData.side.name)
+                                contentItem: Label {
+                                    text: parent.text
+                                    color: Style.link
+                                    horizontalAlignment: Text.AlignHCenter
+                                    verticalAlignment: Text.AlignVCenter
+                                }
+                                onClicked: _root.goTo(_cmd.modelData.side.command)
+                            }
+                            Button {
+                                objectName: "eliteConflictChange" + _cmd.modelData.tag + "_" + _item.index
+                                actionId: "plugin.eliteDangerous.conflict.change"
+                                text: qsTr("Change %1").arg(_cmd.modelData.side.name)
+                                onClicked: _root.change(_cmd.modelData.side.command)
+                            }
+                            Item { Layout.fillWidth: true }
                         }
                     }
                 }
             }
+        }
+
+        Item {
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+            visible: _root._rows.length === 0
         }
     }
 }
