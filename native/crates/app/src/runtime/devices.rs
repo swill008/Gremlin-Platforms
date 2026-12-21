@@ -188,6 +188,9 @@ struct State {
     own_pads: Vec<DeviceInfo>,
     /// `_layout_changed`.
     layout_changed: BTreeSet<String>,
+    /// Each stick's own name from its driver, before a twin's number, by upper-case id (the
+    /// Input Tester's Windows name, 02 TW-TWIN-NAME).
+    driver_names: BTreeMap<String, String>,
 }
 
 /// The device list (`device_initialization`'s module state), one per program.
@@ -275,6 +278,22 @@ impl DeviceList {
             .filter(|d| !d.is_virtual())
             .cloned()
             .collect()
+    }
+
+    /// The name the stick's driver gives it, before Gremlin numbered a twin ("Pilot" for
+    /// "Pilot (2)"); None for a device the last scan didn't see.
+    #[cfg_attr(
+        not(feature = "qt"),
+        allow(
+            dead_code,
+            reason = "the Qt program's Input Tester link reads it (feature qt)"
+        )
+    )]
+    pub(crate) fn driver_name(&self, guid: &str) -> Option<String> {
+        lock(&self.state)
+            .driver_names
+            .get(&guid.to_uppercase())
+            .cloned()
     }
 
     /// `information_devices`: the list (left-out vJoy devices noted), then the own pads.
@@ -442,7 +461,14 @@ impl DeviceList {
             }
             devices.push(info);
         }
-        lock(&self.state).own_pads.clone_from(&own_pads);
+        {
+            let mut state = lock(&self.state);
+            state.own_pads.clone_from(&own_pads);
+            state.driver_names = devices
+                .iter()
+                .map(|d| (d.guid.to_uppercase(), d.name.clone()))
+                .collect();
+        }
         self.name_twins(&mut devices);
 
         let old = lock(&self.state).devices.clone();

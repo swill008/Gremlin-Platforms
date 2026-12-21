@@ -170,6 +170,32 @@ impl Tracer {
         self.state().input_add(cur, OUTPUT, key, detail, control);
     }
 
+    /// An Xbox pad write (06 S86, 09 S166): `<pad> <control> = value · result`, an OUTPUT
+    /// line, or BLOCKED when it was not sent (`blocked (...)`), for a ticked current input
+    /// (or an OSC input with the Inputs area ticked), like [`Tracer::output`].
+    pub fn xbox_output(
+        &self,
+        pad: &str,
+        control: &str,
+        shown: &str,
+        result: &str,
+        label: impl FnOnce() -> String,
+    ) {
+        if !self.enabled() {
+            return;
+        }
+        let Some(cur) = current_input() else { return };
+        let point = if result.starts_with("blocked") {
+            BLOCKED
+        } else {
+            OUTPUT
+        };
+        let key = format!("xbox {pad} {control}");
+        let detail = format!("{pad} {control} = {shown} · {result}");
+        let column = self.input_label(cur, label);
+        self.state().input_add(cur, point, &key, &detail, column);
+    }
+
     /// The current input's control column when it is ticked: `label()` is the caller's code,
     /// so it runs with the state lock free.
     pub(super) fn input_label(

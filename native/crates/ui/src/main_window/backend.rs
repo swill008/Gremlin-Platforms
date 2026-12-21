@@ -267,6 +267,10 @@ pub struct BackendRules {
     ui_state: Rc<RefCell<UiStateRules>>,
     starting: Cell<bool>,
     wanted_active: Cell<bool>,
+    /// Run and Stop commands queued on the input thread whose answer is not back yet: an
+    /// answer while a later one is still queued is stale and doesn't change the status
+    /// (06 THR-QUICK-STOP).
+    queued_runs: Cell<u32>,
     autoload_held: RefCell<Option<String>>,
     autoload_missing: RefCell<BTreeSet<String>>,
     /// The (profile, program) an auto-load start is waiting on, and the one whose start
@@ -316,6 +320,7 @@ impl BackendRules {
             ui_state,
             starting: Cell::new(false),
             wanted_active: Cell::new(false),
+            queued_runs: Cell::new(0),
             autoload_held: RefCell::new(None),
             autoload_missing: RefCell::new(BTreeSet::new()),
             autoload_start: RefCell::new(None),
@@ -444,13 +449,31 @@ impl BackendRules {
     // ---- Run and Stop (01 S95) -----------------------------------------------------------
 
     /// `_to_input(fn, *args)`: to the input thread as a command (no wait); before it runs
-    /// (start-up, a test without it), here.
-    fn to_input(host: &mut dyn BackendHost, command: &InputCommand) -> Result<(), PyError> {
-        if host.input_is_running() || host.input_is_inline() {
-            host.input_call(command)
+    /// (start-up, a test without it), here. True when it was queued on the running thread
+    /// (its answer comes later).
+    fn to_input(host: &mut dyn BackendHost, command: &InputCommand) -> Result<bool, PyError> {
+        if host.input_is_running() {
+            host.input_call(command).map(|()| true)
+        } else if host.input_is_inline() {
+            host.input_call(command).map(|()| false)
         } else {
-            host.run_direct(command)
+            host.run_direct(command).map(|()| false)
         }
+    }
+
+    /// A Run or Stop went to the input thread: one more answer to wait for.
+    fn note_queued(&self, queued: bool) {
+        if queued {
+            self.queued_runs.set(self.queued_runs.get().saturating_add(1));
+        }
+    }
+
+    /// A Run or Stop answer arrived: true when a later command is still queued, so this
+    /// answer is stale (the status waits for the last one; 06 THR-QUICK-STOP).
+    fn answer_is_stale(&self) -> bool {
+        let left = self.queued_runs.get().saturating_sub(1);
+        self.queued_runs.set(left);
+        left > 0
     }
 
     /// `_sync_run_highlight_hold(runner)`: Run holds input highlighting off while it runs.
@@ -477,7 +500,8 @@ impl BackendRules {
         host.assert_main("Backend.activate_gremlin");
         let body = self.activate_body(host, activate);
         if !host.input_is_running() || host.input_is_inline() {
-            // Done already, on this thread: show it now.
+            // Done already, on this thread: show it now (nothing is left queued).
+            self.queued_runs.set(0);
             self.starting.set(false);
             let running = host.runner_is_running();
             self.wanted_active.set(running);
@@ -496,12 +520,16 @@ impl BackendRules {
             self.wanted_active.set(true);
             let mode = self.ui_state.borrow().current_mode().to_owned();
             // Inline: logged and shown by the runner, which has stopped.
-            let _ = Self::to_input(host, &InputCommand::Start { snapshot, mode });
+            if let Ok(queued) = Self::to_input(host, &InputCommand::Start { snapshot, mode }) {
+                self.note_queued(queued);
+            }
             Ok(())
         } else {
             self.starting.set(false);
             self.wanted_active.set(false);
-            Self::to_input(host, &InputCommand::Stop)
+            let queued = Self::to_input(host, &InputCommand::Stop)?;
+            self.note_queued(queued);
+            Ok(())
         }
     }
 
@@ -509,9 +537,12 @@ impl BackendRules {
     /// stopped.
     /// Returns whether the start-failed error box is to be shown: not for an auto-load start
     /// that fails again with the same profile, program and error text (gripe 22).
+    /// A stale answer (a Stop or Run pressed after it is still queued) leaves the status to
+    /// the last answer (06 THR-QUICK-STOP).
     pub fn on_run_started(&self, host: &mut dyn BackendHost, ok: bool, error: &str) -> bool {
         host.assert_main("Backend._on_run_started");
-        if !ok && self.starting.get() {
+        let stale = self.answer_is_stale();
+        if !ok && self.starting.get() && !stale {
             self.wanted_active.set(false);
         }
         let by_auto_load = self.autoload_start.borrow_mut().take();
@@ -527,9 +558,11 @@ impl BackendRules {
         } else {
             by_auto_load.map(|key| (key, error.to_owned()))
         };
-        self.starting.set(false);
-        Self::sync_run_highlight_hold(host);
-        host.emit("activityChanged", &[]);
+        if !stale {
+            self.starting.set(false);
+            Self::sync_run_highlight_hold(host);
+            host.emit("activityChanged", &[]);
+        }
         host.emit(
             "runStartHandled",
             &[py_bool(ok).to_owned(), error.to_owned()],
@@ -540,9 +573,10 @@ impl BackendRules {
     /// `_on_run_stopped()`.
     pub fn on_run_stopped(&self, host: &mut dyn BackendHost) {
         host.assert_main("Backend._on_run_stopped");
-        if self.starting.get() {
+        let stale = self.answer_is_stale();
+        if self.starting.get() || stale {
             // Stop then Run pressed quickly: the Stop's answer came first; the Run's
-            // runStarted still follows.
+            // runStarted still follows. Or a later Run or Stop is still queued.
             host.emit("runStopHandled", &[]);
             return;
         }
@@ -625,7 +659,7 @@ impl BackendRules {
         self.flush_ui(host);
         // The stack changes on the input thread; mode_changed comes back. The command may
         // run here; Python does not catch what it raises.
-        Self::to_input(host, &InputCommand::SwitchMode(name.to_owned()))
+        Self::to_input(host, &InputCommand::SwitchMode(name.to_owned())).map(|_| ())
     }
 
     // ---- auto-load (02 S89, S90) ---------------------------------------------------------

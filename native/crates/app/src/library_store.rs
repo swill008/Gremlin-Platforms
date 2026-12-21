@@ -218,6 +218,60 @@ fn resolve(path: &Path) -> PathBuf {
     fs::canonicalize(path).unwrap_or_else(|_| path.to_path_buf())
 }
 
+/// The start of the pack preview's temporary folder names (`stage_images`:
+/// `gremlin-pack-<process id>-<n>` in the temp folder).
+const PACK_TEMP: &str = "gremlin-pack-";
+/// At most this many old pack folders are removed at one start.
+const PACK_TEMP_LIMIT: usize = 64;
+
+/// Removes the pack preview folders in `temp` that a program which has ended left behind (it
+/// was killed or crashed before its Drop removed them): only folders named
+/// `gremlin-pack-<pid>-<n>` whose process id is not this program's and that `alive` says is
+/// gone; never a link; at most [`PACK_TEMP_LIMIT`]. The number removed (08 "Pack preview
+/// pictures").
+#[cfg_attr(
+    not(feature = "qt"),
+    allow(dead_code, reason = "the Qt program's start-up calls it (feature qt)")
+)]
+pub(crate) fn remove_stale_pack_folders(temp: &Path, alive: &dyn Fn(u32) -> bool) -> usize {
+    let Ok(entries) = fs::read_dir(temp) else {
+        return 0;
+    };
+    let me = std::process::id();
+    let mut removed = 0;
+    for entry in entries.flatten() {
+        if removed >= PACK_TEMP_LIMIT {
+            break;
+        }
+        let name = entry.file_name();
+        let Some(pid) = name.to_str().and_then(pack_folder_pid) else {
+            continue;
+        };
+        if pid == me || alive(pid) {
+            continue;
+        }
+        // The entry's own type: a link to a folder is not a folder here.
+        if !entry.file_type().is_ok_and(|t| t.is_dir()) {
+            continue;
+        }
+        if fs::remove_dir_all(entry.path()).is_ok() {
+            removed += 1;
+        }
+    }
+    removed
+}
+
+/// The process id in a pack folder's name `gremlin-pack-<pid>-<n>` (both whole numbers);
+/// None for any other name.
+fn pack_folder_pid(name: &str) -> Option<u32> {
+    let (pid, n) = name.strip_prefix(PACK_TEMP)?.split_once('-')?;
+    let digits = |t: &str| !t.is_empty() && t.bytes().all(|b| b.is_ascii_digit());
+    if !digits(pid) || !digits(n) {
+        return None;
+    }
+    pid.parse().ok()
+}
+
 /// The module store's port set over the module folders.
 pub struct LibraryStore {
     folder: PathBuf,

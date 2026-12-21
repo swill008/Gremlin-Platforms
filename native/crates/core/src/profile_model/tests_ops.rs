@@ -1129,3 +1129,67 @@ fn a_copy_takes_its_originals_input_type_and_an_unnoted_edit_notes_nothing() {
     assert!(model.edit_action(&dup, |_| ()).is_some());
     assert_eq!(model.edit_count(), before + 1);
 }
+
+/// 04 gap 22 (to-do 55): Undo Delete Mode after the mode its Change Mode names was renamed.
+/// Every mode edit is one Manage Modes step, so Undo takes the rename back first and the
+/// restored action names the mode as it is then; Redo and Undo again keep them in step.
+/// Passes on today's code (the gap was checked, not fixed): a stale name needs a rename
+/// outside Manage Modes' steps, and no program path makes one.
+#[test]
+fn undo_delete_mode_after_a_rename_names_the_mode_as_it_is() {
+    let text = OPS_IN.replace(
+        "<modes><mode>Default</mode></modes>",
+        "<modes><mode>Default</mode><mode>Combat</mode><mode>Spare</mode></modes>",
+    );
+    let text = text.replacen(
+        "<mode>Default</mode><input-id>1</input-id>",
+        "<mode>Spare</mode><input-id>1</input-id>",
+        1,
+    );
+    let text = text.replace(
+        &format!("<action-id>{}</action-id></actions>", fid(5)),
+        &format!(
+            "<action-id>{}</action-id><action-id>{}</action-id></actions>",
+            fid(5),
+            fid(50)
+        ),
+    );
+    let change = format!(
+        "<action id=\"{}\" type=\"change-mode\"><property type=\"string\"><name>change-type</name><value>Switch</value></property><target-mode><property type=\"string\"><name>name</name><value>Combat</value></property></target-mode><property type=\"string\"><name>action-label</name><value/></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>",
+        fid(50)
+    );
+    let text = text.replace("</library>", &format!("{change}</library>"));
+    let mut model = ProfileModel::load(&text, None, &ctx()).unwrap();
+    let spare = InputKey::new(STICK, InputType::JoystickButton, 1, "Spare");
+    assert!(model.input(&spare).is_some());
+
+    model
+        .edit_modes(&ModeEdit::Delete {
+            name: "Spare".to_owned(),
+            led_to: None,
+        })
+        .unwrap();
+    model
+        .edit_modes(&ModeEdit::Rename {
+            old: "Combat".to_owned(),
+            new: "Fight".to_owned(),
+        })
+        .unwrap();
+    // Undo: the rename first, then the delete.
+    model.undo_modes().unwrap().1.unwrap();
+    assert!(model.mode_exists("Combat"));
+    model.undo_modes().unwrap().1.unwrap();
+    assert!(model.input(&spare).is_some(), "the mode's binding is back");
+    let text = model.xml_text();
+    assert!(text.contains("<value>Combat</value>"), "{text}");
+    assert!(!text.contains("Fight"));
+    // Redo both, then Undo both again: the restored action follows the rename.
+    model.redo_modes().unwrap().1.unwrap();
+    model.redo_modes().unwrap().1.unwrap();
+    assert!(model.mode_exists("Fight") && !model.mode_exists("Spare"));
+    model.undo_modes().unwrap().1.unwrap();
+    model.undo_modes().unwrap().1.unwrap();
+    let text = model.xml_text();
+    assert!(model.input(&spare).is_some());
+    assert!(text.contains("<value>Combat</value>") && !text.contains("Fight"), "{text}");
+}

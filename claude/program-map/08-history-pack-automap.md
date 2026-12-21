@@ -83,7 +83,7 @@ Mapped against code at 4f6bdfa4 (6 Oct). Line numbers drift; re-check them befor
 | Backups of replaced module files and pictures | `<modules>\<Device Folder>\imported\` (module file with a dated name; overwritten pictures in `imported\pictures\<stem> <stamp><ext>`; S73, 2026-10-11; was `<modules>\imported\`) | Device Pack `_write_module`, `_write_pictures`; Module Setup `import_module_file` | Listed by Module Setup "Import from"; never cleaned |
 | Device files `.gmap` (S49, S111; the only device file, D-FIXLIST-B2) and template files `.gtemplate` (07 S80) | anywhere outside the modules folder, through a Save dialog (default "<name>.gmap") | `device_zip.build_gmap` (Export / Import Device's `save_pack`, the Device Library) / `build_gtemplate` | The user |
 | Autosaves before Delete Device, Delete File and an import onto an existing device ("Autosave: before Import Device {stem}"; none for As a new device) | the Device Library (10 S16-S21); the deleted devices folder is gone (D-10-NO-DELETED-FOLDER) | `hardware_profile._autosave` → `device_library.autosave` | The Device Library (limit, Tidy) |
-| Pack preview pictures | `%TEMP%\gremlin-pack-*` | `device_pack._stage_images`; the previous one is removed when the next pack is opened | Never removed at quit |
+| Pack preview pictures | `%TEMP%\gremlin-pack-<pid>-<n>` | `app/src/library_store/pack.rs` `stage_images`; the previous one is removed when the next pack is opened, the last one at a clean quit (`LibraryStore` Drop) | Changed 2026-12-21 (user, question 32, bug 32.16): at start-up `library_store::remove_stale_pack_folders` (called by `library_wiring::build`) removes the ones a killed or crashed program left: only folders named `gremlin-pack-<pid>-<n>` whose process has ended, never a link, at most 64 per start |
 
 **In memory**
 
@@ -528,7 +528,7 @@ Mapped against code at 4f6bdfa4 (6 Oct). Line numbers drift; re-check them befor
 - Profile copies written by Restore (next to the profile): no list, no clean-up.
 - `<Device Folder>\imported\` backups (module files and pictures; S73, 2026-10-11): grow until the device is deleted (they go with its folder); Module Setup lists them as import sources.
 - `history\files\` is cleaned only by `prune`; a picture referenced only by an entry in a moved history folder is lost to the new one.
-- The pack's `%TEMP%\gremlin-pack-*` folder.
+- ~~The pack's `%TEMP%\gremlin-pack-*` folder.~~ Owned since 2026-12-21: `app/src/library_store.rs` removes those of ended programs at start-up (table above).
 - ~~History of the module-file binding store (`module-file-bindings`)~~: gone with the file bindings (2026-10-11, D-03-DEVICE-FOLDERS); a device folder's id is in its device.json, which History carries with the folder.
 - ~~J2W1A-INSTALL~~ (2026-12-12; Closed 2026-12-13 (pre-release map check): `mapper_wiring.rs` installs `RustAutoMappingBackend`; the Python `_AutoMappingToolBackend` was deleted at J3), see page 14, block J2-W1A. It was installed by the hybrid; the device change event is not a hub topic, so the app's event handler calls `AutoMappingSink::changed`.
 - J1-F2 (2026-12-12): History's writer is Rust's (`core::history`). ACCEPTED (user, 2026-12-12): a History entry made by a queued job is stamped when queued, not when the writer runs it (milliseconds; the same under the test clock).
@@ -588,6 +588,7 @@ Mapped against code at 4f6bdfa4 (6 Oct). Line numbers drift; re-check them befor
 
 - Auto Mapping Tool run (2026-12-20, S97, S140, S119): `rs:core::history_profile::tests::` (one group entry, no repeat at Save, an input edited after the run, Undo puts back every input once), `ui::backends::auto_mapping::tests::the_output_list_has_every_vjoy_also_one_with_no_module`, `actions::auto_mapping_golden::a_vjoy_with_no_module_gets_its_module_and_the_run_is_recorded`, `test/parity_ui/test_auto_mapping_undo.py`.
 - G216-PACK (Device Pack, to-do 216, S119-S123; branch act/g216-pack, lands after 2.0.7): new actions `devicePack.export.device`, `devicePack.export.mode`, `devicePack.import.device`, `devicePack.import.section`, `devicePack.import.row` (the export-mode ticks, the import-list section and row ticks and the two device boxes; the ticks' clicks call them through `_win.act`); `test/parity_ui/test_actions_216_pack.py` runs each through `action.run` and reads the same result a click gives; each fails on the 2.0.7 build (`not_found`).
+- Pack preview folders at start-up (2026-12-21, GF-RUNTIME, bug 32.16; each fails on the old code, which had no `remove_stale_pack_folders`): `rs:app::library_store::tests::an_ended_programs_pack_folder_is_removed_at_start` (only an ended program's `gremlin-pack-<pid>-<n>` folder goes; this program's, a running one's, other names and a file stay), `rs:app::library_store::tests::a_start_removes_at_most_64_pack_folders`.
 
 ## 12. Review (user, 2026-10-06)
 
@@ -616,6 +617,7 @@ Approved by the user as recommended (2026-10-06, blanket approval of the remaini
 | S59a, S132, S136-S139 | 2026-12-18 (D-SHARE-DEVICES; user: "approve all" (1-6, all a; "nothing personal leaves the PC", "programs with their arguments, network addresses, typed keys") and "approve all as recommend": the stick is chosen for the user, a device file is complete and holds nothing personal, and the question before an import lists programs, keys, addresses and sounds. Built 2026-12-18. |
 | S97, S140 | 2026-12-20 (D-08-AUTOMAP-ONE-STEP; user: "ok add that", question 6 a, then "approve all as recommended"): one Auto Mapping Tool run is one Undo step and one History group entry, "Auto Mapping Tool: made N actions in <mode>", whose Restore to before puts back every input it touched and the claims it added. Was: no Undo step and no History entry; History showed one entry per input at the next save and the "Saved ..." entry could be grey ("Not kept."). Built 2026-12-20 (VIEWER-COMPLAINT, to-do 211). |
 | S140 | 2026-12-20 (D-08-AUTOMAP-ONE-STEP; user: "all as recommended", the two open points): the run's group entry is the one point to go back to; a later Save adds its usual "Saved ..." entry but no per-input entries for the run's changes; the group entry offers Restore to before and Restore to after. Built 2026-12-20 (VIEWER-COMPLAINT, to-do 211). |
+| Pack preview folders | 2026-12-21 (user: "approved as recommended", question 32, bug 32.16): the pack preview folders a killed or crashed program left in the temp folder are removed at the next start (only the program's own `gremlin-pack-<pid>-<n>` folders of ended processes, at most 64 per start) |
 
 The section 8 statements (with the changes above) are now the definition
 of correct for this subsystem.

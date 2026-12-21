@@ -154,15 +154,6 @@ impl InputStateTable {
         lock(&self.0).inputs.insert(event.key(), event.value);
     }
 
-    pub fn set_switched(&self, key: InputKey, on: bool) {
-        let mut table = lock(&self.0);
-        if on {
-            table.switched.insert(key);
-        } else {
-            table.switched.remove(&key);
-        }
-    }
-
     /// The last value of each axis of a device, by axis number (the state the events kept).
     pub fn axes_of(&self, device_guid: &str) -> Vec<(u32, f64)> {
         let guid = normalize_guid(device_guid);

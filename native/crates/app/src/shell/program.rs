@@ -894,6 +894,7 @@ impl AppProgram {
                         |e| e.running_check(),
                     ),
                     devices: runtime.devices().cloned(),
+                    shown_mode: Arc::new(crate::program_screens::shown_mode),
                 });
             // Gripe list 2 item 16: plugins that list "devices" hear what was plugged in or
             // out, window open or not (the port keeps the host; this only follows it).

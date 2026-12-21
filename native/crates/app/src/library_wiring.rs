@@ -855,6 +855,11 @@ pub(crate) fn build(parts: LibraryParts<'_>) -> ProgramLibrary {
             Arc::clone(&parts.osc_files),
         ),
     ));
+    // Pack preview folders a killed or crashed program left in the temp folder (08).
+    crate::library_store::remove_stale_pack_folders(
+        &std::env::temp_dir(),
+        &gremlin_os_win::process::process_alive,
+    );
     let store = Arc::new(LibraryStore::new(
         parts.modules.clone(),
         parts.store_host,

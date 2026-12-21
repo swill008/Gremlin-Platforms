@@ -193,8 +193,13 @@ impl Sources for FakeSources {
                         if s.get("bad").and_then(Value::as_bool) == Some(true) {
                             return None;
                         }
+                        let name = s["name"].as_str().unwrap_or_default().to_owned();
                         Some(Stick {
-                            name: s["name"].as_str().unwrap_or_default().to_owned(),
+                            windows_name: s
+                                .get("windows_name")
+                                .and_then(Value::as_str)
+                                .map_or_else(|| name.clone(), str::to_owned),
+                            name,
                             vendor_id: s["vid"].as_i64().unwrap_or(0),
                             product_id: s["pid"].as_i64().unwrap_or(0),
                             guid: s["guid"].as_str().unwrap_or_default().to_owned(),
@@ -340,6 +345,8 @@ impl Host for FakeHost {
 struct FakeChild {
     pid: u32,
     code: AtomicBool,
+    /// Runs once at the next `running()` (a start made at that moment).
+    on_poll: Mutex<Option<Box<dyn FnOnce() + Send>>>,
 }
 
 impl Child for FakeChild {
@@ -347,6 +354,10 @@ impl Child for FakeChild {
         self.pid
     }
     fn running(&self) -> bool {
+        let hook = lock(&self.on_poll).take();
+        if let Some(hook) = hook {
+            hook();
+        }
         !self.code.load(Ordering::SeqCst)
     }
 }
@@ -378,6 +389,7 @@ impl Launcher for FakeLauncher {
         let child = Arc::new(FakeChild {
             pid: 1000 + children.len() as u32 + 1,
             code: AtomicBool::new(false),
+            on_poll: Mutex::new(None),
         });
         children.push(Arc::clone(&child));
         Ok(Some(child))
@@ -988,4 +1000,53 @@ fn many_threads_hook_and_unhook_the_signal_once_each() {
     }
     assert_eq!(*lock(&world.host.signal), vec![true], "hooked once");
     assert_eq!(world.clock.live(), 1);
+}
+
+/// 02 TW-TWIN-NAME: a twin's row in `expected.json` keeps its numbered shown name, and its
+/// Windows name is the driver's own name. Fails on the old code: `windows_name` was written
+/// from the shown name, so the tester showed "Pilot (2)" as the name Windows uses.
+#[test]
+fn a_twins_windows_name_is_the_drivers_own_name() {
+    let uuid = "7e570002-0002-7e57-7e57-000000000002";
+    let mut names = serde_json::Map::new();
+    names.insert(uuid.to_owned(), json!("Pilot (2)"));
+    let world = World::new(json!({
+        "managed": false,
+        "saved": {"cloak": false, "block": false, "hidden": [], "games": []},
+        "physical": [{
+            "name": "Pilot (2)", "windows_name": "Pilot", "vid": 0x7E57, "pid": 1,
+            "guid": "{7E570002-0002-7E57-7E57-000000000002}", "uuid": uuid,
+        }],
+        "vjoy": [],
+        "names": names,
+    }));
+    std::fs::write(world.exe(), b"x").expect("exe");
+    assert_eq!(world.link.launch(false), "");
+    let text = std::fs::read_to_string(world.link.expected_file()).expect("expected.json");
+    let expected: Value = serde_json::from_str(&text).expect("json");
+    let stick = &expected["sticks"][0];
+    assert_eq!(stick["name"], "Pilot (2)", "{expected}");
+    assert_eq!(stick["windows_name"], "Pilot", "{expected}");
+}
+
+/// 02 AUD-THREADS-09: the watch's look finds the old tester closed while Restart Input
+/// Tester starts a new one; the look's stop leaves the new tester's watch alone. Fails on the
+/// old code: `tick` called `stop_watch()` without checking its run was still current, so it
+/// cancelled the new tester's timer (no live watch left).
+#[test]
+fn a_stale_look_does_not_stop_a_newer_testers_watch() {
+    let world = World::new(json!({"managed": false}));
+    std::fs::write(world.exe(), b"x").expect("exe");
+    assert_eq!(world.link.launch(false), "");
+    assert_eq!(world.clock.live(), 1);
+    let old = Arc::clone(&lock(&world.launcher.children)[0]);
+    old.code.store(true, Ordering::SeqCst);
+    let link = world.link.clone();
+    *lock(&old.on_poll) = Some(Box::new(move || {
+        assert_eq!(link.launch(true), "");
+    }));
+    world.clock.inner.step(POLL);
+    assert_eq!(lock(&world.launcher.starts).len(), 2, "the new tester started");
+    assert_eq!(world.clock.live(), 1, "the new tester keeps its watch");
+    assert!(world.link.running());
 }

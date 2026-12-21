@@ -25,6 +25,7 @@ use std::sync::{Arc, Mutex};
 
 use gremlin_core::binding_summary::{action_name, binding_note};
 use gremlin_core::event::InputType;
+use gremlin_core::keys::KeyTables;
 use gremlin_core::library_profiles::OpenProfile;
 use gremlin_core::modules::Kind;
 use gremlin_core::plugins::{
@@ -74,9 +75,38 @@ pub(crate) struct ApplyWorld {
     /// The shown name of a key (scan code, extended).
     pub key_name: Arc<dyn Fn(u16, bool) -> String + Send + Sync>,
     /// The mode shown in Device Bindings; None: the profile's first mode.
-    pub current_mode: Arc<dyn Fn() -> Option<String> + Send + Sync>,
+    pub current_mode: ShownMode,
     /// An action pane has edits not applied (05 S31-S34).
     pub pane_dirty: Arc<dyn Fn() -> bool + Send + Sync>,
+}
+
+/// The mode Device Bindings shows; None: none (the profile's first mode is used).
+pub(crate) type ShownMode = Arc<dyn Fn() -> Option<String> + Send + Sync>;
+
+impl ApplyWorld {
+    /// The world over the running program: the open profile, the vJoy output modules'
+    /// `claims`, this PC's key names, the mode the main window shows (15 S16, PLG-MODE) and
+    /// the action panes' check.
+    pub(crate) fn program(
+        open: Arc<dyn OpenProfile>,
+        claims: Arc<dyn ClaimPort>,
+        shown_mode: ShownMode,
+    ) -> Self {
+        let layout = crate::program_key_layout::key_layout();
+        let tables = Arc::new(Mutex::new(KeyTables::new()));
+        Self {
+            open,
+            claims,
+            key_name: Arc::new(move |scan, extended| {
+                lock(&tables)
+                    .key_from_code(&*layout, u32::from(scan), extended)
+                    .map(|k| k.name().to_owned())
+                    .unwrap_or_else(|_| format!("Scan code {scan}"))
+            }),
+            current_mode: shown_mode,
+            pane_dirty: Arc::new(gremlin_ui::plugins_port::pane_has_changes),
+        }
+    }
 }
 
 /// One add, as it can be taken back.
