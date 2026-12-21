@@ -3010,3 +3010,5 @@ progress updates). Log those from now on so whole-batch quotes are measured.
 | 2026-12-20 | SPLIT-CORETESTS: 6 core files' inline tests to <name>/tests.rs; core 1771 tests (Sonnet, warm build folder) | agent split (Rust tests move) | no data; guess 45-75 min | 3 min | 22:27-22:30 |
 | 2026-12-20 | FIX-HWJUMP: Elite Show in Hardware scroll target (real bug, old-code proof) (Sonnet) | agent fix | 20-30 min (agent fix) | 13 min | 22:30-22:43 |
 | 2026-12-20 | Lead: 11 merges (1 conflict), one-card test retarget, gremlin_ui qt_base lib tests (~5 min warm) | lead merge | no data | ~15 min | 22:30-22:46 |
+| 2026-12-21 | GF-LIBRARY: 32.5 picture digest, gripe 38, 08 AU-64 export name with id, 33d one pack version, dup helpers, 2 QML + 4 Rust tests; not compiled (a4a433acb) | agent fix (several gaps, no cargo) | no data; not quoted | 15.5 min | 06:26-06:41 |
+| 2026-12-21 | GF-RUNTIME: 32.2 plugin mode, 32.9 quick Stop/Run, 32.10 Xbox trace, 32.11 twin name, stale tester watch, pack temp folders, 32.15 test, 33k spec, set_switched removed; 9 new tests; not compiled (de4a62558) | agent fix (several gaps, no cargo) | no data; not quoted | 16 min | 06:26-06:42 |
