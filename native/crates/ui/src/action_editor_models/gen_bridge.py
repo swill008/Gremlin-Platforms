@@ -5,6 +5,7 @@ Run (from the repo root, with the Poetry Python; offscreen Qt):
     python native/crates/ui/src/action_editor_models/gen_bridge.py
 then
     rustfmt --edition 2021 native/crates/ui/src/action_editor_models.rs
+    rustfmt --edition 2021 native/crates/ui/src/action_editor_models/simple_editors.rs
 
 What it writes
 --------------
@@ -14,8 +15,8 @@ What it writes
   cxx-qt cannot share QObject members between Rust types, so every model repeats
   them.
 * For each editor in EDITORS: its whole bridge (`// BEGIN EDITOR <Model>` inside the
-  bridge's `extern "RustQt"` block), its Rust impl (`// BEGIN IMPL <Model>` at
-  the end of the file) and its line in the C++ factory (`// BEGIN FACTORY` in
+  bridge's `extern "RustQt"` block), its Rust impl (`// BEGIN IMPL <Model>` in
+  simple_editors.rs) and its line in the C++ factory (`// BEGIN FACTORY` in
   ../action_editors.cpp). The QML-facing members come from the frozen Python
   model's own metaobject: every property (type, writable, notify signal), signal
   (argument types) and slot (argument and return types) the Python class added
@@ -71,6 +72,7 @@ from types import ModuleType
 
 HERE = Path(__file__).resolve().parent
 MODELS_RS = HERE.with_suffix(".rs")
+IMPLS_RS = HERE / "simple_editors.rs"
 CPP = HERE.parent / "action_editors.cpp"
 FROZEN = HERE.parent / "action_editors" / "testdata" / "frozen_models"
 ROOT = HERE.parents[4]
@@ -498,6 +500,7 @@ def main() -> None:
     os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
     sys.path.insert(0, str(ROOT))
     text = MODELS_RS.read_text(encoding="utf-8")
+    impls = IMPLS_RS.read_text(encoding="utf-8")
     cpp = CPP.read_text(encoding="utf-8")
     factory = []
     for model, folder, kind in EDITORS:
@@ -518,8 +521,8 @@ def main() -> None:
             "        // EDITORS END (gen_bridge.py)",
         )
         if kind == "simple":
-            text = replace_block(
-                text,
+            impls = replace_block(
+                impls,
                 "IMPL",
                 model,
                 impl_block(model, folder, members),
@@ -538,6 +541,7 @@ def main() -> None:
     if not count:
         raise SystemExit("no BEGIN BASE blocks found")
     MODELS_RS.write_text(text, encoding="utf-8", newline="\n")
+    IMPLS_RS.write_text(impls, encoding="utf-8", newline="\n")
     CPP.write_text(cpp, encoding="utf-8", newline="\n")
     print(f"{count} base blocks, {len(EDITORS)} generated editors written")
 
