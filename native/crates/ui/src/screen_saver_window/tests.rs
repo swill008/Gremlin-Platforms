@@ -851,3 +851,84 @@ fn golden_python_int_matches_python() {
         assert_eq!(python_int(&input), pair[1].as_i64(), "{input:?}");
     }
 }
+
+// Twins on the Devices list (12 S43, user 2026-12-21, question 33h option a) ------------------
+
+const TWIN_1: &str = "HID\\VID_044F&PID_B10A\\7&AAA&0&0000";
+const TWIN_2: &str = "HID\\VID_044F&PID_B10A\\7&BBB&0&0000";
+
+fn found(list: &[(&str, &str, f64)]) -> Vec<(String, String, f64)> {
+    list.iter()
+        .map(|(n, i, r)| ((*n).to_owned(), (*i).to_owned(), *r))
+        .collect()
+}
+
+/// Two sticks of one model found together get a row each, keyed by their Windows ids. Fails
+/// on the old code, which put both in one `044F|B10A|||Stick` row.
+#[test]
+fn two_same_model_sticks_get_two_rows() {
+    let rows = merge_devices(
+        &[],
+        &found(&[("Stick", TWIN_1, 120.0), ("Stick", TWIN_2, 200.0)]),
+        &NOW,
+    );
+    let keys: Vec<&str> = rows.iter().map(|r| r.key.as_str()).collect();
+    assert_eq!(keys, [TWIN_2, TWIN_1]);
+    assert_eq!(rows[0].instance_ids, [TWIN_2]);
+    assert_eq!(rows[1].instance_ids, [TWIN_1]);
+}
+
+/// One stick moved to another USB port is still the same row, with its choice.
+#[test]
+fn one_stick_in_another_port_keeps_its_row() {
+    let first = merge_devices(&[], &found(&[("Stick", TWIN_1, 120.0)]), &NOW);
+    let mut saved = first.clone();
+    set_device_choice(&mut saved, &first[0].key, MANUAL);
+    let moved = merge_devices(&saved, &found(&[("Stick", TWIN_2, 90.0)]), &NOW);
+    assert_eq!(moved.len(), 1);
+    assert_eq!(moved[0].key, "044F|B10A|||Stick");
+    assert_eq!(moved[0].instance_ids, [TWIN_2]);
+    assert_eq!(moved[0].choice, MANUAL);
+}
+
+/// A second stick of the model joins: both twins take the shared row's choice, the shared row
+/// lets go of their ids, and later one twin found alone stays on its own row. Fails on the old
+/// code (one row).
+#[test]
+fn twins_split_from_a_shared_row_and_stay_split() {
+    let mut saved = merge_devices(&[], &found(&[("Stick", TWIN_1, 120.0)]), &NOW);
+    let shared = saved[0].key.clone();
+    set_device_choice(&mut saved, &shared, MANUAL);
+    let split = merge_devices(
+        &saved,
+        &found(&[("Stick", TWIN_1, 120.0), ("Stick", TWIN_2, 200.0)]),
+        &NOW,
+    );
+    let row = |k: &str| split.iter().find(|r| r.key == k).expect(k).clone();
+    assert_eq!(row(TWIN_1).choice, MANUAL);
+    assert_eq!(row(TWIN_2).choice, MANUAL);
+    assert!(row(&shared).instance_ids.is_empty());
+    assert_eq!(row(&shared).rate, 0.0);
+    let alone = merge_devices(&split, &found(&[("Stick", TWIN_2, 200.0)]), &NOW);
+    let found_keys: Vec<&str> = alone
+        .iter()
+        .filter(|r| r.rate > 0.0)
+        .map(|r| r.key.as_str())
+        .collect();
+    assert_eq!(found_keys, [TWIN_2]);
+}
+
+/// At the power-off each twin is found by its exact Windows id, and only the Automatic one is
+/// switched off. Fails on the old code (one row for both, so both were switched off).
+#[test]
+fn each_twin_is_switched_off_by_its_own_row() {
+    let mut rows = merge_devices(
+        &[],
+        &found(&[("Stick", TWIN_1, 120.0), ("Stick", TWIN_2, 200.0)]),
+        &NOW,
+    );
+    set_device_choice(&mut rows, TWIN_2, MANUAL);
+    let present = [TWIN_1.to_owned(), TWIN_2.to_owned()];
+    let pairs = saved_pairs(&rows, &present, &|_| "Stick".to_owned());
+    assert_eq!(pairs, [("Stick".to_owned(), TWIN_1.to_owned())]);
+}

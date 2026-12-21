@@ -211,9 +211,17 @@ pub fn stored_devices(rows: &[DeviceRow]) -> Vec<Value> {
         .collect()
 }
 
+/// A device's own key: its full Windows id, upper case (a twin's row, S43).
+fn instance_key(instance_id: &str) -> String {
+    py_strip(instance_id).to_uppercase()
+}
+
 /// `merge_devices`: the remembered rows after a Refresh Devices that found `(name, instance
 /// id, rate)` devices. New devices are Automatic; a row not found stays with its choice and
-/// last seen, without a rate. Found rows first, highest rate first.
+/// last seen, without a rate. Found rows first, highest rate first. Two or more devices found
+/// at once with the same numbers, part and name (twins) each get a row of their own, keyed by
+/// their Windows id; a twin's new row takes the choice of the row they shared, which lets go
+/// of its id (S43).
 pub fn merge_devices(
     saved: &[DeviceRow],
     found: &[(String, String, f64)],
@@ -232,24 +240,57 @@ pub fn merge_devices(
         .enumerate()
         .map(|(i, r)| (r.key.clone(), i))
         .collect();
+    let mut by_key: HashMap<String, HashSet<String>> = HashMap::new();
+    for (name, instance_id, _) in found {
+        if !instance_id.is_empty() {
+            by_key
+                .entry(device_key(name, instance_id))
+                .or_default()
+                .insert(instance_key(instance_id));
+        }
+    }
+    let twins: HashSet<String> = by_key
+        .into_iter()
+        .filter(|(_, ids)| ids.len() > 1)
+        .map(|(key, _)| key)
+        .collect();
     let mut fresh: HashSet<String> = HashSet::new();
     for (name, instance_id, rate) in found {
         if instance_id.is_empty() {
             continue;
         }
-        let key = device_key(name, instance_id);
-        let at = *index.entry(key.clone()).or_insert_with(|| {
-            rows.push(DeviceRow {
-                key: key.clone(),
-                name: String::new(),
-                instance_ids: Vec::new(),
-                rate: 0.0,
-                choice: AUTOMATIC.into(),
-                virtual_: false,
-                last_seen: String::new(),
-            });
-            rows.len() - 1
-        });
+        let shared = device_key(name, instance_id);
+        let own = instance_key(instance_id);
+        let key = if index.contains_key(&own) || twins.contains(&shared) {
+            own.clone()
+        } else {
+            shared.clone()
+        };
+        let at = match index.get(&key) {
+            Some(&at) => at,
+            None => {
+                let choice = match index.get(&shared) {
+                    Some(&was) if key != shared => rows[was].choice.clone(),
+                    _ => AUTOMATIC.into(),
+                };
+                rows.push(DeviceRow {
+                    key: key.clone(),
+                    name: String::new(),
+                    instance_ids: Vec::new(),
+                    rate: 0.0,
+                    choice,
+                    virtual_: false,
+                    last_seen: String::new(),
+                });
+                index.insert(key.clone(), rows.len() - 1);
+                rows.len() - 1
+            }
+        };
+        if key != shared {
+            if let Some(&was) = index.get(&shared) {
+                rows[was].instance_ids.retain(|i| instance_key(i) != own);
+            }
+        }
         let row = &mut rows[at];
         if fresh.insert(key) {
             row.name = name.clone();
@@ -342,14 +383,21 @@ pub fn automatic_rows(rows: &[DeviceRow]) -> Vec<&DeviceRow> {
         .collect()
 }
 
-/// `_row_of`: the remembered row a connected device belongs to (S43). `name_of` reads the
-/// device's name (called only when rows with different names share its numbers; "" when it
-/// can't be read).
+/// `_row_of`: the remembered row a connected device belongs to (S43): the row that holds its
+/// exact Windows id first, then by its numbers. `name_of` reads the device's name (called only
+/// when rows with different names share its numbers; "" when it can't be read).
 pub fn row_of<'a>(
     instance_id: &str,
     rows: &'a [DeviceRow],
     name_of: &dyn Fn(&str) -> String,
 ) -> Option<&'a DeviceRow> {
+    let upper = instance_id.to_uppercase();
+    if let Some(row) = rows
+        .iter()
+        .find(|r| r.instance_ids.iter().any(|i| i.to_uppercase() == upper))
+    {
+        return Some(row);
+    }
     let numbers = device_numbers(instance_id);
     if !has_numbers(&numbers) {
         let key = device_key("", instance_id);
@@ -363,20 +411,11 @@ pub fn row_of<'a>(
         return same.first().copied();
     }
     let name = name_of(instance_id);
-    if !name.is_empty() {
-        let key = device_key(&name, instance_id);
-        return same.into_iter().find(|r| r.key == key);
+    if name.is_empty() {
+        return None;
     }
-    let upper = instance_id.to_uppercase();
-    let known: Vec<&DeviceRow> = same
-        .into_iter()
-        .filter(|r| r.instance_ids.iter().any(|i| i.to_uppercase() == upper))
-        .collect();
-    if known.len() == 1 {
-        Some(known[0])
-    } else {
-        None
-    }
+    let key = device_key(&name, instance_id);
+    same.into_iter().find(|r| r.key == key)
 }
 
 /// `_saved_pairs`: the connected devices of the Automatic rows as `(name, id)` for
