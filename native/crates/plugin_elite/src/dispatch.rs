@@ -195,6 +195,7 @@ impl Plugin {
             "tick" | "files_changed" => snapshots::tick(self, args),
             "snapshots" => snapshots::list(self, args),
             "restore_plan" => snapshots::restore_plan(self, args),
+            "delete_snapshot" => snapshots::delete_snapshot(self, args),
             "conflicts" => conflicts::run(self, args),
             "accepted_unbound" => accepted_unbound::list(self, args),
             "accept_unbound" => accepted_unbound::change(self, args, true),

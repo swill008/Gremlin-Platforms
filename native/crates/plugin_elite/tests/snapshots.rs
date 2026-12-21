@@ -446,3 +446,59 @@ fn snapshot_folders_are_complete_and_a_failed_write_leaves_no_temporary_file() {
         "no temporary file left"
     );
 }
+
+/// `delete_snapshot` removes that one snapshot folder and answers the list that is left. It
+/// refuses a name that isn't a snapshot (a path, `_last`, an unknown stamp) and touches nothing
+/// else. Fails on the old code: no `delete_snapshot` method (`unknown_method`).
+#[test]
+fn delete_snapshot_removes_only_that_one() {
+    let (mut p, bindings, data) = setup("snap_delete");
+    tick(&mut p);
+    put(&bindings.join(FILE), &binds("edit one"), 60);
+    let first = settle(&mut p)["snapshot"].as_str().unwrap().to_string();
+    put(&bindings.join(FILE), &binds("edit two"), 120);
+    let second = settle(&mut p)["snapshot"].as_str().unwrap().to_string();
+    let before = items(&mut p).len();
+    assert!(before >= 2);
+
+    // A file next to the snapshot folder, and the bindings file, must survive.
+    let bait = data.join("keep-me.txt");
+    fs::write(&bait, "x").unwrap();
+    let bind_bytes = fs::read(bindings.join(FILE)).unwrap();
+
+    for bad in [
+        "../keep-me.txt",
+        "..",
+        "_last",
+        "snapshots",
+        "2020-01-01_00-00-00",
+        "",
+        "C:\\Windows",
+    ] {
+        let reply = call(&mut p, "delete_snapshot", json!({"snapshot": bad}));
+        assert!(
+            reply.get("error").is_some(),
+            "{bad} must be refused: {reply}"
+        );
+    }
+    assert!(call(&mut p, "delete_snapshot", json!({}))
+        .get("error")
+        .is_some());
+    assert_eq!(items(&mut p).len(), before, "refusals delete nothing");
+    assert!(bait.is_file());
+
+    let reply = call(&mut p, "delete_snapshot", json!({"snapshot": first}));
+    let left = result(&reply)["items"].as_array().unwrap().clone();
+    assert_eq!(left.len(), before - 1, "{reply}");
+    assert!(left.iter().all(|i| i["name"] != json!(first)));
+    assert!(left.iter().any(|i| i["name"] == json!(second)));
+    assert!(!data.join("snapshots").join(&first).exists());
+    assert!(data.join("snapshots").join(&second).is_dir());
+    assert!(bait.is_file());
+    assert_eq!(fs::read(bindings.join(FILE)).unwrap(), bind_bytes);
+    assert_eq!(items(&mut p).len(), before - 1, "the list after");
+
+    // Deleting it twice: unknown now.
+    let again = call(&mut p, "delete_snapshot", json!({"snapshot": first}));
+    assert!(again.get("error").is_some(), "{again}");
+}
