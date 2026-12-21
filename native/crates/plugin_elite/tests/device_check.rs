@@ -372,3 +372,162 @@ fn the_current_check_lists_a_used_device_that_is_not_plugged_in_with_count_and_e
         .unwrap()
         .contains("4 commands use it"));
 }
+
+// ---- S47-S49: sticks behind vJoy (`feeds`). Each fails on the old code: `device_check` returned
+// no `missingSticks` or `presentChecked` and `hardware` no `feedsFrom`, whatever `feeds` said.
+
+/// One `vjoyFeeds` output: vJoy `vjoy` `kind` `id` is fed by `stick` (name, guid, plugged).
+fn out(vjoy: u32, kind: &str, id: Value, stick: (&str, &str, bool)) -> Value {
+    json!({"vjoy": vjoy, "kind": kind, "id": id, "feeds": [{
+        "device": stick.1, "deviceName": stick.0, "vid": "231D", "pid": "0200",
+        "plugged": stick.2, "kind": "button", "id": 1, "label": "Button 1", "mode": "Default"}]})
+}
+
+/// Names of the elements of the real fixture with a vJoy `index` control whose key is in `keys`
+/// (counted straight from the file text, one per top-level element; the file is tab indented).
+fn real_commands_keys(index: u32, keys: &[String]) -> Vec<String> {
+    let text = fs::read_to_string(fixture("real_bindings").join("Custom.4.2.binds")).unwrap();
+    let dev = format!("Device=\"vJoy\" DeviceIndex=\"{index}\"");
+    let wanted: Vec<String> = keys.iter().map(|k| format!("Key=\"{k}\"")).collect();
+    let (mut hits, mut name, mut hit) = (Vec::new(), String::new(), false);
+    for line in text.lines() {
+        let top = line.starts_with('\t') && !line[1..].starts_with(['\t', ' ']);
+        if top && !line.trim_start().starts_with("</") && !line.trim_end().ends_with("/>") {
+            name = line
+                .trim()
+                .trim_start_matches('<')
+                .trim_end_matches('>')
+                .to_string();
+            hit = false;
+        }
+        if line.contains(&dev) && wanted.iter().any(|w| line.contains(w.as_str())) {
+            hit = true;
+        }
+        if top && line.trim_start().starts_with("</") && hit {
+            hits.push(name.clone());
+            hit = false;
+        }
+    }
+    hits
+}
+
+fn real_commands_on(index: u32, buttons: &[u32]) -> Vec<String> {
+    let keys: Vec<String> = buttons.iter().map(|b| format!("Joy_{b}")).collect();
+    real_commands_keys(index, &keys)
+}
+
+#[test]
+fn an_unplugged_stick_counts_only_the_commands_on_the_buttons_it_feeds() {
+    let mut p = real_setup("dc_feeds_real", T0 + 3600, T0 + 3600);
+    let stick = ("VKBsim Gladiator EVO R", "G-VKB", false);
+    let buttons = [4u32, 5, 11, 12, 13, 14];
+    let feeds = json!({"ok": true, "building": false, "outputs":
+        buttons.iter().map(|b| out(1, "button", json!(b), stick)).collect::<Vec<_>>()});
+    let reply = call(
+        &mut p,
+        "device_check",
+        json!({"devices": [], "feeds": feeds}),
+    );
+    let r = result(&reply);
+    let want = real_commands_on(0, &buttons);
+    assert!(!want.is_empty());
+    let m = r["missingSticks"].as_array().unwrap();
+    assert_eq!(m.len(), 1, "{r}");
+    assert_eq!(m[0]["name"], json!("VKBsim Gladiator EVO R"));
+    assert_eq!(m[0]["guid"], json!("G-VKB"));
+    assert_eq!(m[0]["vid"], json!("231D"));
+    assert_eq!(m[0]["vjoys"], json!([1]));
+    assert_eq!(m[0]["commands"], json!(want.len()), "{r}");
+    assert_eq!(m[0]["row"], json!("vJoy:0"));
+    assert_eq!(
+        m[0]["examples"].as_array().unwrap().len(),
+        3.min(want.len())
+    );
+    let present: Vec<&str> = r["presentChecked"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|v| v.as_str().unwrap())
+        .collect();
+    assert!(
+        present.contains(&"vJoy 1") && present.contains(&"vJoy 2"),
+        "{r}"
+    );
+}
+
+#[test]
+fn two_sticks_on_one_vjoy_are_counted_separately_and_a_plugged_one_is_not_missing() {
+    let mut p = real_setup("dc_feeds_split", T0 + 3600, T0 + 3600);
+    let (a, b) = (("Stick A", "G-A", false), ("Stick B", "G-B", true));
+    let feeds = json!({"outputs": [
+        out(1, "button", json!(4), a), out(1, "button", json!(5), a),
+        out(1, "button", json!(11), b), out(1, "button", json!(12), b),
+        out(1, "axis", json!("X"), a)]});
+    let reply = call(
+        &mut p,
+        "device_check",
+        json!({"devices": [], "feeds": feeds}),
+    );
+    let r = result(&reply);
+    let m = r["missingSticks"].as_array().unwrap();
+    assert_eq!(m.len(), 1, "only the unplugged one: {r}");
+    assert_eq!(m[0]["name"], json!("Stick A"));
+    let a_buttons = real_commands_on(0, &[4, 5]);
+    let a_axis = real_commands_keys(0, &["Joy_XAxis".to_string()]);
+    let mut both = a_buttons.clone();
+    both.extend(a_axis.into_iter().filter(|c| !a_buttons.contains(c)));
+    assert_eq!(m[0]["commands"], json!(both.len()), "{r}");
+    let present = r["presentChecked"].to_string();
+    assert!(
+        present.contains("Stick B") && !present.contains("Stick A"),
+        "{r}"
+    );
+}
+
+#[test]
+fn a_stick_feeding_nothing_the_keybinds_use_is_not_listed_and_no_feeds_means_no_fields() {
+    let mut p = real_setup("dc_feeds_none", T0 + 3600, T0 + 3600);
+    let feeds = json!({"outputs": [out(1, "button", json!(30), ("Far", "G-F", false)),
+        out(3, "button", json!(1), ("Other", "G-O", false))]});
+    let reply = call(
+        &mut p,
+        "device_check",
+        json!({"devices": [], "feeds": feeds}),
+    );
+    assert!(result(&reply)["missingSticks"]
+        .as_array()
+        .unwrap()
+        .is_empty());
+    let reply = call(&mut p, "device_check", json!({"devices": []}));
+    let r = result(&reply);
+    assert!(
+        r.get("missingSticks").is_none() && r.get("presentChecked").is_none(),
+        "{r}"
+    );
+}
+
+#[test]
+fn hardware_names_the_sticks_feeding_each_vjoy() {
+    let mut p = real_setup("dc_feeds_hw", T0 + 3600, T0 + 3600);
+    let feeds = json!({"outputs": [
+        out(1, "button", json!(4), ("Stick A", "G-A", true)),
+        out(1, "axis", json!("Y"), ("Stick B", "G-B", false)),
+        out(1, "button", json!(5), ("Stick A", "G-A", true))]});
+    let reply = call(
+        &mut p,
+        "hardware",
+        json!({"keybinds": "", "devices": [], "feeds": feeds}),
+    );
+    let r = result(&reply);
+    let rows = r["devices"].as_array().unwrap();
+    let vj = |k: &str| rows.iter().find(|d| d["key"] == json!(k)).unwrap();
+    assert_eq!(vj("vJoy:0")["feedsFrom"], json!(["Stick A", "Stick B"]));
+    assert_eq!(vj("vJoy:1")["feedsFrom"], json!([]));
+    let keyboard = rows
+        .iter()
+        .find(|d| d["kind"] == json!("keyboard"))
+        .unwrap();
+    assert!(keyboard.get("feedsFrom").is_none());
+    let reply = call(&mut p, "hardware", json!({"keybinds": "", "devices": []}));
+    assert!(result(&reply)["devices"][0].get("feedsFrom").is_none());
+}

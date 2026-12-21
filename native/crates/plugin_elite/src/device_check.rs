@@ -178,7 +178,8 @@ pub fn run(plugin: &mut Plugin, args: &Value) -> Result<Value, PluginError> {
             parts.join("; ")
         )
     };
-    Ok(json!({
+    let sticks = feeds_check(args.get("feeds"), &all, &order);
+    let mut reply = json!({
         "missing": missing,
         "missingNow": missing_now,
         "unknown": unknown,
@@ -189,7 +190,270 @@ pub fn run(plugin: &mut Plugin, args: &Value) -> Result<Value, PluginError> {
         "stale": stale,
         "notFoundRows": not_found_rows,
         "text": text,
-    }))
+    });
+    if let Some((missing_sticks, present)) = sticks {
+        reply["missingSticks"] = Value::Array(missing_sticks);
+        reply["presentChecked"] = json!(present);
+    }
+    Ok(reply)
+}
+
+/// One vJoy output a keybinds control names, in the shape of the host's `vjoyFeeds` outputs.
+#[derive(Debug, Clone, PartialEq, Eq)]
+enum Output {
+    Button(u32),
+    /// Upper-case axis name without "Axis": "X", "RZ", "U".
+    Axis(String),
+    Hat(u32, String),
+}
+
+const AXIS_ORDER: [&str; 8] = ["X", "Y", "Z", "RX", "RY", "RZ", "U", "V"];
+
+fn axis_name(text: &str) -> String {
+    let mut t = text.trim();
+    for p in ["Pos_", "Neg_"] {
+        t = t.strip_prefix(p).unwrap_or(t);
+    }
+    t = t.strip_prefix("Joy_").unwrap_or(t);
+    let upper = t.to_ascii_uppercase();
+    let name = upper
+        .strip_suffix("AXIS")
+        .unwrap_or(&upper)
+        .trim()
+        .to_string();
+    match name.parse::<usize>() {
+        Ok(n) if (1..=AXIS_ORDER.len()).contains(&n) => AXIS_ORDER[n - 1].to_string(),
+        _ => name,
+    }
+}
+
+/// `Joy_5`, `Joy_YAxis`, `Pos_Joy_RXAxis`, `Joy_POV1Up` -> the vJoy output; None for other keys.
+fn output_of(key: &str) -> Option<Output> {
+    if let Some(n) = key.strip_prefix("Joy_").and_then(|r| r.parse::<u32>().ok()) {
+        return Some(Output::Button(n));
+    }
+    if let Some(rest) = key.strip_prefix("Joy_POV") {
+        let digits: String = rest.chars().take_while(char::is_ascii_digit).collect();
+        let dir = rest[digits.len()..].to_ascii_lowercase();
+        return Some(Output::Hat(digits.parse().ok()?, dir));
+    }
+    if key.to_ascii_lowercase().ends_with("axis") {
+        return Some(Output::Axis(axis_name(key)));
+    }
+    None
+}
+
+fn id_text(id: &Value) -> String {
+    match id {
+        Value::String(s) => s.clone(),
+        other => other.to_string(),
+    }
+}
+
+/// Does one `vjoyFeeds` output (kind, id) name this output?
+fn output_matches(o: &Value, out: &Output) -> bool {
+    let kind = o.get("kind").and_then(Value::as_str).unwrap_or("");
+    let id = id_text(o.get("id").unwrap_or(&Value::Null));
+    match out {
+        Output::Button(n) => kind == "button" && id.trim().parse::<u32>() == Ok(*n),
+        Output::Axis(a) => kind == "axis" && axis_name(&id) == *a,
+        Output::Hat(h, dir) => {
+            if kind != "hat" {
+                return false;
+            }
+            let digits: String = id.chars().filter(char::is_ascii_digit).collect();
+            let low = id.to_ascii_lowercase();
+            let id_dir = ["up", "down", "left", "right"]
+                .iter()
+                .find(|d| low.contains(**d));
+            digits.parse::<u32>() == Ok(*h) && id_dir.is_none_or(|d| d == dir)
+        }
+    }
+}
+
+/// A physical stick behind vJoy, collected while counting.
+struct Behind {
+    guid: String,
+    name: String,
+    vid: String,
+    pid: String,
+    plugged: bool,
+    vjoys: Vec<u32>,
+    /// (index of the command in the list, its shown name), once per command.
+    commands: Vec<(usize, String)>,
+    row: Option<(u32, String)>,
+}
+
+/// The physical sticks behind the vJoy outputs the commands use. Per stick, only the commands
+/// bound to the buttons, axes and hats that stick feeds count (a modifier counts). None when the
+/// call carried no usable `feeds`.
+fn behind_sticks(
+    feeds: &Value,
+    all: &[(crate::commands::CommandInfo, crate::binds::Command)],
+    order: &VjoyOrder,
+) -> Vec<Behind> {
+    let outputs = feeds.get("outputs").and_then(Value::as_array);
+    let mut sticks: Vec<Behind> = Vec::new();
+    for (at, (info, cmd)) in all.iter().enumerate() {
+        for (_, slot) in cmd.bound_slots() {
+            for c in std::iter::once(&slot.control).chain(slot.modifiers.iter()) {
+                if hardware::kind_of(&c.device) != Kind::Vjoy {
+                    continue;
+                }
+                let Some(out) = output_of(&c.key) else {
+                    continue;
+                };
+                let vjoy = order.vjoy_for(c.device_index);
+                for o in outputs.into_iter().flatten() {
+                    if o.get("vjoy").and_then(Value::as_u64) != Some(u64::from(vjoy))
+                        || !output_matches(o, &out)
+                    {
+                        continue;
+                    }
+                    for f in o
+                        .get("feeds")
+                        .and_then(Value::as_array)
+                        .into_iter()
+                        .flatten()
+                    {
+                        let text = |k: &str| f.get(k).and_then(Value::as_str).unwrap_or("");
+                        let (guid, name) = (text("device"), text("deviceName"));
+                        let id = if guid.is_empty() { name } else { guid };
+                        let pos = sticks.iter().position(|s| {
+                            if guid.is_empty() {
+                                s.name == id
+                            } else {
+                                s.guid == id
+                            }
+                        });
+                        let pos = pos.unwrap_or_else(|| {
+                            sticks.push(Behind {
+                                guid: guid.to_string(),
+                                name: name.to_string(),
+                                vid: hex4(f.get("vid")),
+                                pid: hex4(f.get("pid")),
+                                plugged: f.get("plugged").and_then(Value::as_bool).unwrap_or(true),
+                                vjoys: Vec::new(),
+                                commands: Vec::new(),
+                                row: None,
+                            });
+                            sticks.len() - 1
+                        });
+                        let s = &mut sticks[pos];
+                        if !s.vjoys.contains(&vjoy) {
+                            s.vjoys.push(vjoy);
+                        }
+                        if s.row.is_none() {
+                            s.row =
+                                Some((vjoy, crate::import::device_key(&c.device, c.device_index)));
+                        }
+                        if !s.commands.iter().any(|(i, _)| *i == at) {
+                            s.commands.push((at, info.name.clone()));
+                        }
+                    }
+                }
+            }
+        }
+    }
+    sticks
+}
+
+/// `(missingSticks, presentChecked)` for the call's `feeds`; None without `feeds`.
+fn feeds_check(
+    feeds: Option<&Value>,
+    all: &[(crate::commands::CommandInfo, crate::binds::Command)],
+    order: &VjoyOrder,
+) -> Option<(Vec<Value>, Vec<String>)> {
+    let feeds = feeds.filter(|f| f.is_object())?;
+    let sticks = behind_sticks(feeds, all, order);
+    let mut present: Vec<String> = Vec::new();
+    let (mut keyboard, mut mouse) = (false, false);
+    let mut vjoys: Vec<u32> = Vec::new();
+    for (_, cmd) in all {
+        for (_, slot) in cmd.bound_slots() {
+            for c in std::iter::once(&slot.control).chain(slot.modifiers.iter()) {
+                match hardware::kind_of(&c.device) {
+                    Kind::Keyboard => keyboard = true,
+                    Kind::Mouse => mouse = true,
+                    Kind::Vjoy => {
+                        let n = order.vjoy_for(c.device_index);
+                        if !vjoys.contains(&n) {
+                            vjoys.push(n);
+                        }
+                    }
+                    _ => {}
+                }
+            }
+        }
+    }
+    vjoys.sort_unstable();
+    if keyboard {
+        present.push("Keyboard".to_string());
+    }
+    if mouse {
+        present.push("Mouse".to_string());
+    }
+    present.extend(vjoys.iter().map(|n| format!("vJoy {n}")));
+    let mut missing: Vec<Value> = Vec::new();
+    for mut s in sticks {
+        if s.plugged {
+            if !present.contains(&s.name) {
+                present.push(s.name.clone());
+            }
+            continue;
+        }
+        s.vjoys.sort_unstable();
+        let examples: Vec<&String> = s.commands.iter().take(3).map(|(_, n)| n).collect();
+        missing.push(json!({
+            "name": s.name, "guid": s.guid, "vid": s.vid, "pid": s.pid,
+            "vjoys": s.vjoys, "commands": s.commands.len(), "examples": examples,
+            "row": s.row.map(|(_, k)| k),
+        }));
+    }
+    missing.sort_by_key(|r| std::cmp::Reverse(r["commands"].as_u64().unwrap_or(0)));
+    Some((missing, present))
+}
+
+/// S49: adds `feedsFrom` (the names of the sticks the open profile sends to it, plugged or not)
+/// to each vJoy row of a `hardware` reply, when the call carries `feeds`.
+pub fn add_feeds_from(rows: &mut [Value], args: &Value, order: &VjoyOrder) {
+    let Some(outputs) = args
+        .get("feeds")
+        .and_then(|f| f.get("outputs"))
+        .and_then(Value::as_array)
+    else {
+        return;
+    };
+    for row in rows.iter_mut() {
+        if row["kind"] != json!("vjoy") {
+            continue;
+        }
+        let index = row["key"]
+            .as_str()
+            .and_then(|k| k.rsplit(':').next())
+            .and_then(|i| i.parse::<u32>().ok());
+        let Some(index) = index else { continue };
+        let vjoy = u64::from(order.vjoy_for(index));
+        let mut names: Vec<String> = Vec::new();
+        for o in outputs {
+            if o.get("vjoy").and_then(Value::as_u64) != Some(vjoy) {
+                continue;
+            }
+            for f in o
+                .get("feeds")
+                .and_then(Value::as_array)
+                .into_iter()
+                .flatten()
+            {
+                if let Some(n) = f.get("deviceName").and_then(Value::as_str) {
+                    if !names.iter().any(|x| x == n) {
+                        names.push(n.to_string());
+                    }
+                }
+            }
+        }
+        row["feedsFrom"] = json!(names);
+    }
 }
 
 /// "41 commands: Ship 38, General 3".
