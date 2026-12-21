@@ -139,7 +139,7 @@ fn nested_changes_are_one_entry_named_by_their_titles() {
 
 #[test]
 fn a_setup_with_an_empty_file_is_noted_as_dot_with_nothing_kept() {
-    // The old program: `_rel(folder / "")` is ".", `_kept` of the folder says not a file.
+    // The old program: `_rel(folder / "")` is ".", kept of the folder says not a file.
     let (_dir, fs, rec) = rig();
     fs.write(LIST_NAME, b"{\"devices\": []}\n").unwrap();
     {
@@ -175,7 +175,7 @@ fn quiet_changes_and_changes_that_changed_nothing_write_no_entry() {
         fs.write("D/y.gmap", b"y").unwrap();
         fs.remove_file("D/y.gmap").unwrap();
     }
-    // No action open: nothing is noted (the old program's `_note_file` with no `_current`).
+    // No action open: nothing is noted (the old program's note file with no current).
     fs.write("D/z.gmap", b"z").unwrap();
     assert!(titles(&rec).is_empty());
 }

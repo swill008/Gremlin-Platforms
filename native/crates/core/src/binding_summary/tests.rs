@@ -2,7 +2,7 @@
 
 //! `binding_summary` against the old program it ports: `testdata/expected.json` holds saved answers, kept
 //! by hand, from commit 4cb9187a's `gremlin/
-//! binding_summary.py` and `gremlin/sensitivity_shape.py`, over the usages fixtures and
+//! binding_summary.py` and the old sensitivity shape module, over the usages fixtures and
 //! `testdata/shapes.xml` (written by that the old program from its own action objects), under the
 //! usages generator's faked program states.
 

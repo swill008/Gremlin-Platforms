@@ -22,7 +22,7 @@ use crate::profile_qml::fake::FakePort;
 
 const FIXTURE: &str = include_str!("../../../core/src/action_tree/testdata/expected.json");
 
-/// `gremlin.unknown_action.unknown_note("future-thing")`, as the old program's text reads.
+/// The old unknown-action note for "future-thing", as the old program's text reads.
 pub(crate) const NOTE: &str =
     "This program has no 'future-thing' action. It is kept as it is and saved \
                     with the profile, but does nothing.";

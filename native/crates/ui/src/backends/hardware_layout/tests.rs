@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The Device Bindings page's Rust backend: its calls against what the old program's `_HardwareBackend`
+//! The Device Bindings page's Rust backend: its calls against what the old program's HardwareBackend
 //! answered over the real module store (`test/golden_files/hardware_page_backend_expected.json`,
 //! saved answers, kept by hand), the notes over the open profile, the
 //! page's rules over the Rust backend (journey j11's random walk) and two races: a device

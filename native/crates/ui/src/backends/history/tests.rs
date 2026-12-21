@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The History backend against the old program: every call of `rust_install._HistoryBackend`
+//! The History backend against the old program: every call of the old history backend
 //! saved answers, kept by hand; first recorded over 69 planted
 //! entries (the describe golden's cases and restore lists), replayed in order over a real
 //! History owner on a temporary folder, with a host that answers what the old program's other owners

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The binding edits against what the old program's `gremlin/binding_edit.py` does on the same
+//! The binding edits against what the old program's binding edit module does on the same
 //! profile: `testdata/expected.json.gz` (every edit kind, each refusal, an undo after each)
 //! is saved answers, kept by hand; the profile, the text
 //! of each refusal, the unsaved flag and the notices sent must match exactly after every

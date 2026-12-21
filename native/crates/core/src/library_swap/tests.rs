@@ -246,7 +246,7 @@ fn not_references(list: Vec<String>) -> Vec<String> {
         .collect()
 }
 
-// ---- the swap, as the old program does it ----
+// ---- the swap, as the Python program did it ----
 
 #[test]
 fn swap_exchanges_parts_and_bindings_as_python_does() {

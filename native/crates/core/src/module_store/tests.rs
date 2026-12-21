@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! `module_store` against the old program's own results (`testdata/expected.json`, saved answers
-//! kept by hand, from `gremlin/modules/store.py`): `update_path` and
+//! kept by hand, from the old store module): `update_path` and
 //! `write_file` steps are replayed, and what each returned, the hooks it reached the app
 //! through (in order), the History entries it made and every file left in the modules folder
 //! must be the old program's, byte for byte.

@@ -187,10 +187,10 @@ fn the_name_filter_asks_for_the_wanted_exe_names_only() {
         ("Sim.EXE".into(), (r"C:\Games\Sim.exe".into(), at)),
         ("other.exe".into(), (r"C:\x\other.exe".into(), None)),
     ]);
-    // Names compare as the old program's `_name`: base name, case-folded.
+    // Names compare as the old program's name: base name, case-folded.
     let got = running_programs(&source, Some(&[r"D:\any\sim.exe", ""]));
     assert_eq!(got, vec![(r"C:\Games\Sim.exe".to_owned(), at)]);
-    // An empty list asks for nothing (the old program returns [] without a walk).
+    // An empty list asks for nothing (it returns [] without a walk).
     assert!(running_programs(&source, Some(&[])).is_empty());
     assert!(running_programs(&source, Some(&[""])).is_empty());
     assert_eq!(running_images(&source).len(), 2);

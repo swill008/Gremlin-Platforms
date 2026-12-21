@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The Device Map pairing backend against `rust_install._DeviceMapBackend.items_for_guid`
+//! The Device Map pairing backend against the old device map backend's `items_for_guid`
 //! (saved answers, kept by hand), and the reads that go through
 //! the module files' owner and the program's world.
 

@@ -223,7 +223,7 @@ fn checks(rows: &[Row], found: &[RowFindings], index: usize) -> Vec<&'static str
         .unwrap_or_default()
 }
 
-/// test_tables_cover_every_check
+/// Tables cover every check
 #[test]
 fn tables_cover_every_check() {
     for check in CHECKS {
@@ -235,7 +235,7 @@ fn tables_cover_every_check() {
     assert_eq!(label("notFound"), "Binding output not found");
 }
 
-/// test_not_found_takes_the_reference_reason
+/// Not found takes the reference reason
 #[test]
 fn not_found_takes_the_reference_reason() {
     let why = "vJoy 9 isn't set up.";
@@ -268,7 +268,7 @@ fn not_found_takes_the_reference_reason() {
     assert!(checks(&rows, &found, 2).is_empty());
 }
 
-/// test_used_twice_same_output_same_mode_same_source
+/// Used twice same output same mode same source
 #[test]
 fn used_twice_same_output_same_mode_same_source() {
     let a = row_to(1, 5);
@@ -303,7 +303,7 @@ fn used_twice_same_output_same_mode_same_source() {
     }
 }
 
-/// test_no_bindings_and_not_plugged
+/// No bindings and not plugged
 #[test]
 fn no_bindings_and_not_plugged() {
     let empty = Row {
@@ -329,7 +329,7 @@ fn no_bindings_and_not_plugged() {
     assert!(checks(&rows, &found, 2).is_empty());
 }
 
-/// test_findings_are_in_check_order
+/// Findings are in check order
 #[test]
 fn findings_are_in_check_order() {
     let target = Target::Vjoy(9, "button".to_owned(), 1);
@@ -358,7 +358,7 @@ fn findings_are_in_check_order() {
     );
 }
 
-/// test_counts_broken_count_and_findings
+/// Counts broken count and findings
 #[test]
 fn counts_and_broken_count() {
     let gone = Reference {
@@ -450,7 +450,7 @@ fn ranges_read_as_runs() {
 
 // ---- Texts against the old program ----------------------------------------------------------------
 
-/// `gremlin.modules.output.cant_send_words` and the other cant_send texts, as the old program words
+/// the old output module's cant send words and the other cant_send texts, as the old program words
 /// them for the case in each line.
 #[test]
 fn the_cant_send_texts() {
@@ -521,7 +521,7 @@ const EXPECTED: &str = include_str!("testdata/expected.json");
 
 /// Every row of `actions_all.xml` (actions, macro steps, conditions, inherited copies) in
 /// three situations: its findings and texts, and the Health count, are what the old program
-/// computes (`gremlin.health.compute` over `search_index.profile_rows`).
+/// computes (the old compute module over `search_index.profile_rows`).
 #[test]
 fn rows_findings_and_count_match_python() {
     let expected: Value = serde_json::from_str(EXPECTED).unwrap();

@@ -133,7 +133,7 @@ impl gremlin_ui::main_window::hosts::BackendObject for Object {
     }
 }
 
-/// 02 S32 (`EventListener().device_change_event.connect(self._relay.device_change)`): a stick
+/// 02 S32 (the old device-change listener): a stick
 /// plugged in or unplugged through the fake driver reaches the hot-plug, which tells the window
 /// on the main thread once per change; the Backend's rule then follows Options > Device change
 /// behavior over the real Run: Reload stops the Run and runs it again, Ignore leaves it, Stop

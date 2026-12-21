@@ -307,7 +307,7 @@ fn the_tester_port_is_the_shared_link() {
     assert!(port.last_hidhide_change().unwrap().is_some());
 }
 
-/// `rust_install._module_photo`: the host's picture for the name; a "vJoy N" module without one
+/// the old module photo: the host's picture for the name; a "vJoy N" module without one
 /// takes the generic "vJoy" picture; an empty name or no host is "". The old stand-in answered ""
 /// for every module.
 #[test]

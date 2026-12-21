@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! The Server section's backend over a fake OSC file, a fake discovery and the in-memory
-//! tracer. Expected values come from `rust_install._OscServerBackend` over the real OSC file
+//! tracer. Expected values come from the old osc server backend over the real OSC file
 //! (saved answers, kept by hand).
 
 use std::path::PathBuf;

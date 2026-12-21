@@ -536,7 +536,7 @@ fn live_rows_for_a_deleted_debug_view_log_python_s_raise_and_stop_the_step() {
         fake.state.lock().unwrap().errors,
         ["refresh raised: gone: the log view was already deleted"]
     );
-    // The row was still taken into what is shown (the old program extended `_shown` first).
+    // The row was still taken into what is shown (the old program extended shown first).
     assert!(log.shown_text().contains("new line"));
 }
 

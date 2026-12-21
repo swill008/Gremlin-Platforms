@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Parity with the old program's `gremlin.common.natural_key`: sorting the golden's strings gives
+//! Parity with the old program's natural key module: sorting the golden's strings gives
 //! the old program's order.
 
 use crate::pytext::natural_key;

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! The per-Run script-folder `sys.path` (`CodeRunner._setup_user_scripts` and
-//! `_end_scripts`). Its own test binary: it changes the process's `sys.path`.
+//! end scripts). Its own test binary: it changes the process's `sys.path`.
 
 use std::path::PathBuf;
 

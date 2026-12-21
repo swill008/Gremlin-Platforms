@@ -493,7 +493,7 @@ fn an_alias_names_the_devices_folder() {
     let _ = fs::remove_dir_all(&base);
 }
 
-// test_device_folders (id_key / shown_name_of): the built-ins have fixed ids and names.
+// Device folders (id_key / shown_name_of): the built-ins have fixed ids and names.
 #[test]
 fn built_in_devices_have_fixed_ids_and_names() {
     let ctx = DeviceContext::default();

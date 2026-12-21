@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! `module_import` against `gremlin/modules/store.py`'s rules (read from the old program source
+//! `module_import` against the old store module's rules (read from the old program source
 //! line by line: the texts, the order of the steps and what each step leaves). Each test fails
 //! on the old code, which had no `module_import` (the store's import and undo half answered
 //! null in the program).

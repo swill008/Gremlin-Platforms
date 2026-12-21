@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Golden: `testdata/expected.json`, made by the old program's `gremlin.history_profile`
+//! Golden: `testdata/expected.json`, made by the old program's history profile module
 //! (saved answers, kept by hand): for each pair of profile texts,
 //! `changes()`, the entries `_record()` writes and `pack_text()` of both sides.
 

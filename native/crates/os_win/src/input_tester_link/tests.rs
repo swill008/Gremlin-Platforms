@@ -304,7 +304,7 @@ impl Host for FakeHost {
     fn local_now(&self) -> LocalTime {
         *lock(&self.now)
     }
-    /// The saved setup as `_setup_fingerprint` reads it: "" when any call raises.
+    /// The saved setup as setup fingerprint reads it: "" when any call raises.
     fn setup_fingerprint(&self) -> String {
         let read = || -> Result<Value, String> {
             let managed = fact(&self.facts, "managed")?.as_bool().unwrap_or(false);

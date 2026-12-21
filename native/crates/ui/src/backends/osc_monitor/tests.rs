@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! The Monitor backend over a real OSC manager (traffic log and port holder), a fake OSC
-//! file owner and an in-memory tracer. Expected values follow `rust_install._OscMonitorBackend`
+//! file owner and an in-memory tracer. Expected values follow the old osc monitor backend
 //! and `osc_entry_json`.
 
 use std::time::Duration;

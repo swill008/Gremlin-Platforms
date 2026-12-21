@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! The held layouts against the old program's `store.py` rules (`normalize_layout`, `set_pending_layout`,
-//! `layout_for`, `discard_pending`, `save_pending`, `_held_parts_of`, `_drop_replaced`); the
+//! `layout_for`, `discard_pending`, `save_pending`, held parts of, drop replaced); the
 //! page's backend golden (`ui::backends::hardware_layout`) replays the old program's calls over this
 //! owner as well.
 

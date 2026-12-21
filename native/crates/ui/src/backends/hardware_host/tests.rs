@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! The Device Mapping Editor's host against saved answers
-//! (kept by hand; first recorded from `rust_install._ProfileHardwareBackend`
+//! (kept by hand; first recorded from the old profile hardware backend
 //! over a temporary modules folder). The cases without Qt run here over a fake picture port;
 //! the Qt cases (the look cache, the models' pictures, the area export, the clipboard) run in
 //! a child copy of this test program on Qt's off-screen platform, asserted before any picture,
@@ -266,7 +266,7 @@ fn sha(data: &[u8]) -> String {
     hex::encode(Sha1::digest(data))[..16].to_owned()
 }
 
-/// `_tree`: the folder's files; a `.gtemplate` as its members and their SHA-1s.
+/// tree: the folder's files; a `.gtemplate` as its members and their SHA-1s.
 fn tree(top: &Path, qt: bool) -> serde_json::Map<String, Value> {
     fn walk(dir: &Path, top: &Path, qt: bool, out: &mut Vec<(String, String)>) {
         for entry in std::fs::read_dir(dir).unwrap() {

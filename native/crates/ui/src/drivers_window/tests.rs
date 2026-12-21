@@ -872,7 +872,7 @@ fn shown(path: &std::path::Path) -> String {
     gremlin_core::py_repr::str_repr(&path.to_string_lossy())
 }
 
-/// the old program's Drivers model `_got_current`: `_log.warning(f"vjoy_lost.json could not be pruned:
+/// the old program's Drivers model got current: `_log.warning(f"vjoy_lost.json could not be pruned:
 /// {exc}")`. The old program's `open(tmp, "w")` on a folder says `[Errno 13] Permission denied: 'p'`.
 #[test]
 fn a_prune_that_cannot_write_logs_pythons_oserror_text() {
@@ -891,8 +891,8 @@ fn a_prune_that_cannot_write_logs_pythons_oserror_text() {
     )));
 }
 
-/// the old program's Drivers model `_hidhide_done`: `_log.warning(f"pending.json could not be written:
-/// {exc}")` for the write (`_atomic_write_json`) and for the clear (`Path.unlink`, a Windows
+/// the old program's Drivers model hidhide done: `_log.warning(f"pending.json could not be written:
+/// {exc}")` for the write (atomic write json) and for the clear (`Path.unlink`, a Windows
 /// call: `[WinError 5] Access is denied: 'p'`).
 #[test]
 fn a_pending_file_that_cannot_be_written_or_cleared_logs_pythons_oserror_text() {

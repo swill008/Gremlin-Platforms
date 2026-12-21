@@ -88,7 +88,7 @@ fn logical_device_controls_read_by_uid_or_number() {
     assert_eq!(seen(), ["0.25 0.25 true false north 0"]);
 }
 
-// --- Logical Device file loading (gremlin/logical_device.py load_dict, _load_entry,
+// --- Logical Device file loading (the old logical device module load_dict, _load_entry,
 // create); expected values are what the old program prints for the same rows.
 
 pub(super) fn load_rows(rows: serde_json::Value) -> (LogicalDevice, Vec<String>) {

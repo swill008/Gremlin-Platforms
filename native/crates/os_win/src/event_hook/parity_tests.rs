@@ -2,7 +2,7 @@
 
 //! Parity with the old program's (J3 checklist item 3). Golden:
 //! `test/golden_files/parity2_expected.json` (saved answers, kept by hand, taken from the old program's own
-//! `_keyboard_event` and `_mouse_event` on real `KBDLLHOOKSTRUCT` / `MSLLHOOKSTRUCT` memory
+//! keyboard event and mouse event on real `KBDLLHOOKSTRUCT` / `MSLLHOOKSTRUCT` memory
 //! and records the event each call hands to its callbacks).
 //!
 //! Not covered: installing a hook, the message loop, the re-hook timer and the late-key

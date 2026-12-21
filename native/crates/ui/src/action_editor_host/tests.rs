@@ -277,7 +277,7 @@ fn a_detached_label_edit_says_edited_then_raises_python_s_attribute_error() {
         .open_detached("d1".to_owned(), curve, [-1.0, 0.0, 0.0, 1.0]);
     let mut sink = rec();
     set_action_label(handle, "new", &mut sink);
-    // `_action_edited` is the editor's `edited`, then QML's actionChanged; the label is
+    // action edited is the editor's `edited`, then QML's actionChanged; the label is
     // already written when the root read raises.
     assert_eq!(sink.seen, ["sig:edited", "sig:actionChanged"]);
     let state = o.backend.base_state(handle).unwrap().unwrap();

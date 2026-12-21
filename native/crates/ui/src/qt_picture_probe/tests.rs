@@ -6,7 +6,7 @@
 //!
 //! The Qt application is the off-screen one, and the platform is asserted before any file is
 //! read. A case whose format needs a plugin this machine's Qt lacks (the golden was made with
-//! PySide6's, which carries `qtimageformats`) must answer "not a picture", as Qt does.
+//! Qt for Python's, which carries `qtimageformats`) must answer "not a picture", as Qt does.
 
 use std::path::{Path, PathBuf};
 

@@ -22,7 +22,7 @@ fn seen() -> Vec<String> {
     SEEN.with(|s| std::mem::take(&mut *s.borrow_mut()))
 }
 
-/// Records "label value" for every value, and "label reset" (`_BranchRecorder`).
+/// Records "label value" for every value, and "label reset" (BranchRecorder).
 struct Rec(String);
 
 impl Action for Rec {
@@ -687,7 +687,7 @@ fn range_comparator() -> String {
 }
 
 /// `RangeComparator` on a hat input raises a TypeError in the old program, which
-/// the Condition does not catch (it catches `GremlinError` only, `_select_functors`): the
+/// the Condition does not catch (it catches `GremlinError` only, select functors): the
 /// call ends with the error and no list runs. Not the same as a `GremlinError` (below),
 /// which is caught and logged by the Condition itself.
 #[test]

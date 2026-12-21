@@ -2,7 +2,7 @@
 
 //! The Live Log Reader backend over a temporary logs folder, a settings owner over a map,
 //! the real activity log and log files, and stand-ins for the feed and the Input Monitor.
-//! Expected values come from `rust_install._LiveLogBackend` / `_InputMonitorBackend`
+//! Expected values come from the old live log backend / InputMonitorBackend
 //! (saved answers, kept by hand).
 
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -319,7 +319,7 @@ fn the_remembered_choices_start_empty_and_the_log_level_match_python() {
     assert!(lines()
         .iter()
         .any(|l| l.starts_with("ERROR: Live Log Reader: save_choice raised: refused: ")));
-    // `_set_start_empty` (the old program's Live Log code) lets the same error out.
+    // set start empty (the old program's Live Log code) lets the same error out.
     bare.backend.set_start_empty(true);
     assert!(lines()
         .iter()

@@ -8,7 +8,7 @@ use gremlin_core::keys::Key;
 
 use super::*;
 
-/// What `gremlin.ui.util.to_local_path` answered (the old program, 2026-12-12).
+/// What the old util module's to local path answered (the old program, 2026-12-12).
 #[cfg(feature = "qt_base")] // used only by the tests that read `file:` text (Qt)
 const TO_LOCAL_PATH: &[(&str, &str)] = &[
     (
@@ -411,7 +411,7 @@ fn values_pass_through_to_the_host_unchanged() {
 }
 
 /// A `file:` URL reads as Qt's `QUrl(url).toLocalFile()` (the 45 URLs of the golden file made
-/// by PySide6's `QUrl`, odd forms included): the path is the golden's local file through the
+/// by Qt for Python's `QUrl`, odd forms included): the path is the golden's local file through the
 /// module's own path rules, "." where Qt names no file.
 #[cfg(feature = "qt_base")]
 #[test]

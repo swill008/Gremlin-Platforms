@@ -2,8 +2,8 @@
 
 //! What a save leaves out of an action the editor holds half made (the old program keeps these as
 //! objects, the Rust profile holds the action's XML): a draft Condition (`is_valid` false:
-//! no comparator, or no states: the old program's __init__ code `_to_xml`), a Macro
-//! step marked `unfinished="true"` (`_never_filled_in`, the old program's __init__ code)
+//! no comparator, or no states: the old program's __init__ code to xml), a Macro
+//! step marked `unfinished="true"` (never filled in, the old program's __init__ code)
 //! and Merge Axis / Dual Axis Deadzone with an axis not chosen (`is_valid` false, so the
 //! action is left out). Each case is compared with the action written without the draft.
 

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The live log feed and the loggers' levels: the golden from `gremlin/log_feed.py` and
+//! The live log feed and the loggers' levels: the golden from the old log feed module and
 //! `log_level.apply_log_level` (saved answers, kept by hand) replayed over
 //! `FeedLog`, and the races (many threads logging while the feed starts, stops, clears and
 //! listeners come and go).

@@ -149,7 +149,7 @@ fn ids_reach_the_device_list_as_it_keys_them() {
     assert_eq!(port.is_virtual(&VJOY.to_lowercase()).unwrap(), Some(true));
     assert_eq!(port.is_virtual(STICK).unwrap(), Some(false));
     assert_eq!(port.is_virtual("no-such-device").unwrap(), None);
-    // Text that is no id goes on as it is (`_uid`).
+    // Text that is no id goes on as it is (uid).
     assert_eq!(port.shown_name("keyboard").unwrap(), "keyboard");
     assert_eq!(
         *lock(&devices.asked),

@@ -217,7 +217,7 @@ fn the_reload_triggers_read_the_files_and_devices_again() {
     let _ = fs::remove_dir_all(&base);
 }
 
-// event_handler.axis_value (D-02-Q7): an axis that hasn't moved is read from the driver
+// The old axis-value read (D-02-Q7): an axis that hasn't moved is read from the driver
 // once; one that has is not.
 #[test]
 fn an_axis_that_has_not_moved_is_read_from_the_driver_once() {

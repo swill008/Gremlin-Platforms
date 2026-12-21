@@ -2,7 +2,7 @@
 
 //! The rule checks themselves: each rule fires on a hand-damaged profile, module folder or
 //! stopped Run, and the good ones stay quiet. The codes and texts are the old program's
-//! `gremlin/validate.py` ones; no golden file is replayed, since the old program's checks run over
+//! the old validate module ones; no golden file is replayed, since the old program's checks run over
 //! its object graph and these over the plain profile data.
 
 use std::sync::Arc;

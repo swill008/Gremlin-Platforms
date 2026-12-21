@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! The Companion check backend over OSC's file in memory. Expected values come from
-//! `rust_install._OscCompanionBackend` over the real OSC file
+//! the old osc companion backend over the real OSC file
 //! (saved answers, kept by hand).
 
 use std::sync::Mutex;

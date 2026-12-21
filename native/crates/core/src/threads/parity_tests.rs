@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Parity with the old program's `gremlin/threads.py` (J3 checklist item 3). Golden:
+//! Parity with the old program's threads module (J3 checklist item 3). Golden:
 //! `test/golden_files/parity2_expected.json` (saved answers, kept by hand, which starts real
-//! the old program threads through `gremlin.threads` and records `running()` and `shutdown()`).
+//! the old program threads through the old threads module and records `running()` and `shutdown()`).
 //!
 //! Not covered (needs the Qt event loop or is old-program-only): `QtTimer`, `main_timer`,
 //! `main_call`, `assert_main`, `Tracked`/`track`, the "Could not ask X to stop" log line

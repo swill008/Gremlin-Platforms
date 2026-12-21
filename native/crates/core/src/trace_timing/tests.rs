@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Timing probes. The text goldens are what the old program's `gremlin/trace_timing.py` makes from
+//! Timing probes. The text goldens are what the old program's trace timing module makes from
 //! the same samples (run once under a temp profile folder, hooks off).
 
 use super::*;
