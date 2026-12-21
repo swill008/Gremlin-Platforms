@@ -16,6 +16,16 @@
 // picks     {key: swap} the unsaved choices of own keybinds (owned by the window, passed in).
 // swapChosen(key, swap): swap is {guid, name} for one of mine or {empty: true} for nothing.
 // resetToDefault(): the window clears its picks. apply(): the window plans and writes.
+//
+// The vJoy order (15 S19, folded in 2026-12-20): each "vJoy (Elite's vJoy N)" line also says
+// "is vJoy device M", with its Confirmed mark, Check and the help mark; the notes of a Check sit
+// under the lines. The window passes:
+//   vjoyOrder    [{eliteIndex, vjoy, confirmed}] (the plugin's vjoy_order devices)
+//   orderCheck   {index, text, picks} or null: the Check reply being shown (index = place in vjoyOrder)
+//   orderWarnings [string]: "Elite's vJoy 1 was matched to ..." lines
+//   checkEnabled false while the profile runs
+// checkRequested(index, eliteIndex): the window runs its Check (act "order.check" with the row).
+// useVjoyChosen(vjoy): the window runs act "order.useVjoy".
 
 import QtQuick
 import QtQuick.Controls
@@ -38,6 +48,26 @@ ColumnLayout {
     readonly property bool feedsKnown: !!feeds
     // The line Show in Hardware points at (-1: none), and where a line sits in this section.
     property int highlightRow: -1
+    property var vjoyOrder: []
+    property var orderCheck: null
+    property var orderWarnings: []
+    property bool checkEnabled: true
+    signal checkRequested(int index, int eliteIndex)
+    signal useVjoyChosen(int vjoy)
+
+    // The place in vjoyOrder of a line named "vJoy (Elite's vJoy N)", else -1.
+    function orderIndexOf(line) {
+        if (!line || line.kind !== "vjoy")
+            return -1
+        var m = /Elite's vJoy (\d+)/.exec(line.name || "")
+        if (!m)
+            return -1
+        var order = vjoyOrder || []
+        for (var i = 0; i < order.length; i++)
+            if (order[i].eliteIndex + 1 === parseInt(m[1]))
+                return i
+        return -1
+    }
     function rowY(index) {
         var it = _rows.itemAt(index)
         return it ? it.mapToItem(_root, 0, 0).y : 0
@@ -191,6 +221,7 @@ ColumnLayout {
             required property var modelData
             required property int index
             objectName: "eliteHardwareRow_" + index
+            readonly property int orderIdx: _root.orderIndexOf(modelData)
             Layout.fillWidth: true
             Rectangle {
                 anchors.fill: parent
@@ -221,9 +252,36 @@ ColumnLayout {
             }
             Label {
                 visible: _root._noSwap(_line.modelData.kind)
-                Layout.fillWidth: true
+                Layout.fillWidth: _line.orderIdx < 0
+                Layout.preferredWidth: _line.orderIdx < 0 ? -1 : Style.dp(200)
                 text: _root._note(_line.modelData.kind)
                 color: Style.fgMuted
+            }
+            RowLayout {
+                visible: _line.orderIdx >= 0
+                spacing: Style.dp(12)
+                Label {
+                    color: Style.fg
+                    text: _line.orderIdx < 0 ? ""
+                        : qsTr("is vJoy device %1").arg(_root.vjoyOrder[_line.orderIdx].vjoy)
+                }
+                StatePill {
+                    text: _line.orderIdx >= 0 && _root.vjoyOrder[_line.orderIdx].confirmed
+                        ? qsTr("Confirmed") : qsTr("Not confirmed")
+                    tone: _line.orderIdx >= 0 && _root.vjoyOrder[_line.orderIdx].confirmed ? "ok" : "warn"
+                }
+                Button {
+                    objectName: "eliteCheck_" + _line.orderIdx
+                    actionId: "plugin.eliteDangerous.order.check"
+                    text: qsTr("Check")
+                    enabled: _root.checkEnabled
+                    onClicked: _root.checkRequested(_line.orderIdx,
+                        _root.vjoyOrder[_line.orderIdx].eliteIndex)
+                }
+                HelpMark {
+                    noAction: "Only shows its help text; nothing to run"
+                    text: qsTr("Move a control that sends to this vJoy device. Gremlin checks it matches the order Elite expects.")
+                }
             }
             ComboBox {
                 id: _box
@@ -239,6 +297,37 @@ ColumnLayout {
             Item {
                 visible: !_root._noSwap(_line.modelData.kind)
                 Layout.fillWidth: true
+            }
+        }
+    }
+
+    LibraryWarnings {
+        objectName: "eliteVjoyWarnings"
+        Layout.fillWidth: true
+        title: qsTr("Check your vJoy devices")
+        lines: _root.orderWarnings || []
+    }
+
+    // The notes of a Check, under the lines (yellow), with the choices when it sends elsewhere.
+    RowLayout {
+        visible: !!_root.orderCheck
+        Layout.fillWidth: true
+        spacing: Style.dp(10)
+        Label {
+            objectName: "eliteCheckResult"
+            Layout.fillWidth: true
+            wrapMode: Text.Wrap
+            color: Style.warn
+            text: _root.orderCheck ? _root.orderCheck.text : ""
+        }
+        Repeater {
+            model: _root.orderCheck ? _root.orderCheck.picks : []
+            delegate: Button {
+                required property var modelData
+                objectName: "eliteUseVjoy_" + modelData
+                actionId: "plugin.eliteDangerous.order.useVjoy"
+                text: qsTr("Use vJoy device %1").arg(modelData)
+                onClicked: _root.useVjoyChosen(modelData)
             }
         }
     }
