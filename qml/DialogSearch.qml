@@ -285,6 +285,14 @@ ApplicationWindow {
         _model.setSort(column, sortOrder)
     }
 
+    // The "?" list: the mark's own click toggles it (HelpMark._activate); the action sets it.
+    function showHelp(on) {
+        if (on && !_helpButton.popupOpen)
+            _helpButton._activate()
+        else if (!on && _helpButton.popupOpen)
+            _helpButton.closePopup()
+    }
+
     // Esc: a menu or popup closes, then Listen stops, then the box clears
     // (its text and tags), then the window closes.
     function escapePressed() {
@@ -460,6 +468,11 @@ ApplicationWindow {
                         about: "The column to sort by; again reverses.",
                         choices: () => ["input", "mode", "action"] } ],
               run: (a) => { self.setSort(String(a.value)) } },
+            { id: "search.help", text: qsTr("How to search"),
+              args: [ { name: "checked", type: "bool", required: false,
+                        about: "True to show the how-to-search list, false to close it; without it the list toggles." } ],
+              checked: () => _helpButton.popupOpen,
+              run: (a) => { self.showHelp(a && a.checked !== undefined ? a.checked : !_helpButton.popupOpen) } },
             { id: "search.foldAll", text: qsTr("Fold all"),
               run: () => { self.allFolded = !self.allFolded; _model.foldAll(self.allFolded) } },
             { id: "search.select", text: qsTr("Pick a result"), args: [_rowArg(true)],
@@ -647,6 +660,7 @@ ApplicationWindow {
             HelpMark {
                 id: _helpButton
                 objectName: "searchHelp"
+                property string actionId: "search.help"
                 text: "How to search"
                 richContent: _helpContent
             }
