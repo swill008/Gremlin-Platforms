@@ -4,6 +4,7 @@
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
+import QtQuick.Window
 
 import Gremlin.Style
 
@@ -57,6 +58,29 @@ Item {
         warnings = []
         askProfiles()
     }
+
+    // The window's actions for this page (library.page.target / part / profile).
+    function targetNames() { return sticks.map(s => s.label) }
+    function setTarget(label) {
+        var want = String(label).trim().toLowerCase()
+        var at = targetNames().findIndex(n => n.toLowerCase() === want)
+        if (at < 0)
+            return { error: "No stick called '" + label + "'.", code: "not_found" }
+        _other.currentIndex = at
+        dirty = true
+        askProfiles()
+        return {}
+    }
+    function setPart(key, on) {
+        var p = Object.assign({}, parts)
+        p[key] = on
+        parts = p
+        dirty = true
+        replan()
+        return {}
+    }
+    function profileNames() { return _profiles.names() }
+    function setProfile(name, on) { return _profiles.setChecked(name, on) }
 
     function askProfiles() {
         _profiles.clear()
@@ -116,7 +140,8 @@ Item {
                     objectName: "librarySwapOther"
                     Layout.fillWidth: true
                     model: _page.sticks.map(s => s.label)
-                    onActivated: { _page.dirty = true; _page.askProfiles() }
+                    property string actionId: "library.page.target"
+                    onActivated: (i) => Window.window.act(actionId, { value: model[i] })
                 }
             }
             Label {
@@ -134,18 +159,12 @@ Item {
                 Repeater {
                     model: _page.lib ? _page.lib.partList : []
                     delegate: CheckBox {
-                        noAction: "A value choice read when the page is accepted."
+                        property string actionId: "library.page.part"
                         required property var modelData
                         objectName: "librarySwapPart_" + modelData.key
                         text: modelData.label
                         checked: (_page.parts || {})[modelData.key] === true
-                        onToggled: {
-                            var p = Object.assign({}, _page.parts)
-                            p[modelData.key] = checked
-                            _page.parts = p
-                            _page.dirty = true
-                            _page.replan()
-                        }
+                        onToggled: Window.window.act(actionId, { part: modelData.label, checked: checked })
                     }
                 }
             }

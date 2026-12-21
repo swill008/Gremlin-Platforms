@@ -30,6 +30,24 @@ ColumnLayout {
         _root.profiles = _root.profiles.map(p => Object.assign({}, p, { checked: p.problem.length === 0 }))
         _root.changed()
     }
+    // library.page.profile: a profile's tick, by its shown name; {} or {error, code}.
+    function names() { return profiles.map(p => p.name) }
+    function setChecked(name, on) {
+        var at = -1, n = 0
+        for (var i = 0; i < profiles.length; i++)
+            if (profiles[i].name.toLowerCase() === String(name).trim().toLowerCase()) { at = i; n++ }
+        if (n === 0)
+            return { error: "No profile called '" + name + "'.", code: "not_found" }
+        if (n > 1)
+            return { error: n + " profiles are called '" + name + "'.", code: "bad_args" }
+        if (profiles[at].problem.length > 0)
+            return { error: "That profile can't be read, so it stays as it is.", code: "refused" }
+        var list = profiles.slice()
+        list[at] = Object.assign({}, list[at], { checked: on })
+        profiles = list
+        changed()
+        return {}
+    }
     readonly property var notes: profiles.filter(p => p.problem.length > 0)
                                          .map(p => p.name + " can't be read, so it stays as it is.")
 
@@ -71,7 +89,7 @@ ColumnLayout {
     Repeater {
         model: _root.profiles
         delegate: CheckBox {
-            noAction: "A value choice read when the page is accepted."
+            property string actionId: "library.page.profile"
             required property var modelData
             required property int index
             Layout.fillWidth: true
@@ -80,12 +98,7 @@ ColumnLayout {
             ToolTip.visible: hovered && modelData.problem.length > 0
             ToolTip.text: modelData.problem
             checked: modelData.checked
-            onToggled: {
-                var list = _root.profiles.slice()
-                list[index] = Object.assign({}, list[index], { checked: checked })
-                _root.profiles = list
-                _root.changed()
-            }
+            onToggled: Window.window.act(actionId, { profile: modelData.name, checked: checked })
         }
     }
     Label {

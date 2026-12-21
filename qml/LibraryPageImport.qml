@@ -4,6 +4,7 @@
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
+import QtQuick.Window
 
 import Gremlin.Style
 
@@ -55,6 +56,17 @@ Item {
         _description.text = ""
         _stick.currentIndex = sticks.length
         lookTicket = lib.lookAtFile(url)
+    }
+    // library.page.name / description / madeBy (the window declares them).
+    function hasField(which) { return which === "name" || which === "description" || which === "madeBy" }
+    function setField(which, text) {
+        var f = which === "name" ? _name : which === "description" ? _description : which === "madeBy" ? _madeBy : null
+        if (f === null)
+            return { error: "This page has no such box.", code: "bad_args" }
+        if (f.text !== text)
+            f.text = text
+        dirty = true
+        return {}
     }
     function accept() {
         var stickKey = _stick.currentIndex >= 0 && _stick.currentIndex < sticks.length ? sticks[_stick.currentIndex].key : ""
@@ -166,10 +178,11 @@ Item {
                 TextField {
                     id: _name
                     objectName: "libraryPageName"
+                    property string actionId: "library.page.name"
                     Layout.fillWidth: true
                     maximumLength: 40
                     rightPadding: _count.implicitWidth + Style.dp(16)
-                    onTextEdited: _page.dirty = true
+                    onTextEdited: Window.window.act(actionId, { text: text })
                     Label {
                         id: _count
                         anchors.right: parent.right
@@ -185,8 +198,9 @@ Item {
                 TextField {
                     id: _madeBy
                     objectName: "libraryPageMadeBy"
+                    property string actionId: "library.page.madeBy"
                     Layout.fillWidth: true
-                    onTextEdited: _page.dirty = true
+                    onTextEdited: Window.window.act(actionId, { text: text })
                 }
 
                 Label { text: "Description"; font.bold: true; color: Style.fgStrong; Layout.alignment: Qt.AlignTop; Layout.topMargin: Style.dp(10) }
@@ -199,8 +213,9 @@ Item {
                         id: _description
                         rightPadding: Style.dp(18)
                         objectName: "libraryPageDescription"
+                        property string actionId: "library.page.description"
                         wrapMode: TextEdit.Wrap
-                        onTextChanged: if (activeFocus) _page.dirty = true
+                        onTextChanged: if (activeFocus) Window.window.act(actionId, { text: text })
                     }
                 }
 

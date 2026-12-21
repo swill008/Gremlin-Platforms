@@ -173,6 +173,19 @@ ApplicationWindow {
             spec[k] = extra[k]
         return spec
     }
+    // An action of the open page: it needs page[fn]; run returns what that gives ({} or {error, code}).
+    function _pageSet(id, text, fn, args, rule, why, run) {
+        return { id: id, text: text, args: args,
+                 enabled: function() { return pageOpen && typeof page[fn] === "function" && rule() },
+                 reason: function() { return !pageOpen ? "No page is open." : typeof page[fn] !== "function" ? "This page has no such box." : why },
+                 run: function(a) { var r = run(a); return r && r.error ? r : {} } }
+    }
+    function _pageField(id, text, which) {
+        return _pageSet(id, text, "setField",
+                        [{ name: "text", type: "string", required: true, about: "The new text." }],
+                        function() { return page.hasField(which) }, "This page has no such box.",
+                        function(a) { return page.setField(which, String(a.text)) })
+    }
     function _filterAction(id, text, key) {
         return _plain(id, text, function() { return true }, "", function() { lib.setFilter(key, !(lib.filters[key] === true)) },
                       { checked: function() { return lib ? lib.filters[key] === true : true } })
@@ -252,6 +265,65 @@ ApplicationWindow {
                    "This page has no list of profiles.", function() { page.profilesTickAll() }),
             _plain("library.page.accept", "OK", function() { return pageOpen && page.mainEnabled && !busy }, "Nothing to accept.", acceptPage),
             _plain("library.page.cancel", "Cancel", function() { return pageOpen }, "No page is open.", leavePage),
+            _plain("library.page.back", "Back", function() { return pageOpen }, "No page is open.", leavePage),
+            // The open page's own boxes and ticks (to-do 216): each asks the page, which does what
+            // its control does.
+            _pageField("library.page.name", "Name", "name"),
+            _pageField("library.page.description", "Description", "description"),
+            _pageField("library.page.madeBy", "Made by", "madeBy"),
+            _pageSet("library.page.edits", "What to do with your edits", "setEdits",
+                     [{ name: "value", type: "choice", required: true, about: "What to do with the edits made since the configuration was saved.",
+                        choices: ["new", "replace", "drop"] }],
+                     function() { return page.edited !== null }, "The active configuration has no edits.",
+                     function(a) { return page.setEdits(a.value) }),
+            _pageSet("library.page.target", "To", "setTarget",
+                     [{ name: "value", type: "choice", required: true, about: "The stick, as the box shows it.",
+                        choices: function() { return pageOpen && typeof page.targetNames === "function" ? page.targetNames() : [] } }],
+                     function() { return true }, "",
+                     function(a) { return page.setTarget(a.value) }),
+            _pageSet("library.page.part", "What to copy or swap", "setPart",
+                     [{ name: "part", type: "choice", required: true, about: "The part, as its tick shows it.",
+                        choices: function() { return lib ? lib.partList.map(function(p) { return p.label }) : [] } },
+                      { name: "checked", type: "bool", required: true, about: "Ticked or not." }],
+                     function() { return true }, "",
+                     function(a) {
+                         var m = Commands.matchRow(lib.partList, a.part, function(p) { return p.label }, function(p) { return p.key })
+                         return page.setPart(m.key, a.checked === true)
+                     }),
+            _pageSet("library.page.mode", "Mode", "setMode",
+                     [{ name: "mode", type: "choice", required: true, about: "The mode's name.",
+                        choices: function() { return pageOpen && typeof page.modeNames === "function" ? page.modeNames() : [] } },
+                      { name: "checked", type: "bool", required: true, about: "Ticked or not." }],
+                     function() { return true }, "",
+                     function(a) { return page.setMode(a.mode, a.checked === true) }),
+            _pageSet("library.page.profile", "Profile", "setProfile",
+                     [{ name: "profile", type: "choice", required: true, about: "The profile's shown name.",
+                        choices: function() { return pageOpen && typeof page.profileNames === "function" ? page.profileNames() : [] } },
+                      { name: "checked", type: "bool", required: true, about: "Ticked or not." }],
+                     function() { return true }, "",
+                     function(a) { return page.setProfile(a.profile, a.checked === true) }),
+            _pageSet("library.page.create", "Create the missing Logical Device inputs", "setCreate",
+                     [{ name: "checked", type: "bool", required: true, about: "Ticked or not." }],
+                     function() { return page.createShown() }, "Nothing is missing.",
+                     function(a) { return page.setCreate(a.checked === true) }),
+            _pageSet("library.page.swapOther", "Swap with the other stick too", "setSwapOther",
+                     [{ name: "checked", type: "bool", required: true, about: "Ticked or not." }],
+                     function() { return page.swapOtherShown() }, "No other stick is affected.",
+                     function(a) { return page.setSwapOther(a.checked === true) }),
+            _pageSet("library.page.item", "Item to tidy", "setItem",
+                     [{ name: "item", type: "choice", required: true, about: "The line, as it is shown.",
+                        choices: function() { return pageOpen && typeof page.itemNames === "function" ? page.itemNames() : [] } },
+                      { name: "checked", type: "bool", required: true, about: "Ticked or not." }],
+                     function() { return true }, "",
+                     function(a) { return page.setItem(a.item, a.checked === true) }),
+            _plain("library.compare.onlyDifferent", "Only what's different",
+                   function() { return hasSel && !pageOpen && !several && _details.tab === "compare" }, "Open the Compare tab first.",
+                   function() {}, { args: [{ name: "checked", type: "bool", required: true, about: "Ticked or not." }],
+                                    run: function(a) { _details.setOnlyDifferent(a.checked === true); return {} } }),
+            _plain("library.bindings.find", "Find an input or action",
+                   function() { return hasSel && !pageOpen && !several && _details.tab === "bindings" }, "Open the Bindings tab first.",
+                   function() {}, { args: [{ name: "text", type: "string", required: true, about: "What to find; empty clears it." }],
+                                    run: function(a) { _details.setFind(String(a.text)); return {} } }),
             // The row menu's own items (S43-S50).
             _rowAction("library.editDescription", "Edit Description", function() { return hasSel && free && !several }, one,
                        function() { _details.editDescription() }),
@@ -1580,7 +1652,8 @@ ApplicationWindow {
                                     color: Style.fg
                                 }
                             }
-                            onClicked: _lib.leavePage()
+                            property string actionId: "library.page.back"
+                            onClicked: _lib.act(actionId)
                         }
                         Label {
                             objectName: "libraryPageCrumb"
