@@ -177,6 +177,7 @@ function topics() {
                     "In the <b>Hardware</b> section, pick which of your devices each device in the keybinds should be. Choose <b>Reset to Default</b> to put the drop-downs back, then <b>Apply</b>."
                 ])
                 + _see([
+                    "For each missing device, <b>Missing devices</b> says what kind of device it is, names your matching device and says how many commands use it. <b>Show in Hardware</b> opens it in Hardware.",
                     "Under <b>Missing devices</b>, Elite's own error log in plain words. A line Gremlin doesn't know shows as Elite wrote it.",
                     "For your own keybinds, <b>Apply</b> shows what will change. Then choose <b>Apply</b> or <b>Cancel</b>."
                 ])
