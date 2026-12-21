@@ -277,8 +277,7 @@ fn a_missing_property_fails_the_build() {
     let props = [("vjoy-device-id", "int", "1")];
     let p = single("button", "1", "map-to-vjoy", &props);
     assert!(
-        gremlin_core::wiring::Wiring::build(&p, &crate::props::testkit::factory(register))
-            .is_err()
+        gremlin_core::wiring::Wiring::build(&p, &crate::props::testkit::factory(register)).is_err()
     );
 }
 

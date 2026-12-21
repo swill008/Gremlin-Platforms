@@ -191,4 +191,3 @@ pub(crate) fn property_text(action: &Element, name: &str) -> Option<String> {
         .and_then(|p| p.child("value"))
         .map(|v| v.text().unwrap_or_default())
 }
-

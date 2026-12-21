@@ -1122,8 +1122,7 @@ fn the_default_delay_is_the_profiles_or_the_options() {
 #[test]
 fn default_pauses_go_between_steps_that_are_not_pauses() {
     let k = Step::MouseMotion { dx: 1, dy: 0 };
-    let spaced =
-        with_default_pauses(&[k.clone(), k.clone(), Step::Pause(1.0), k.clone()], 0.05);
+    let spaced = with_default_pauses(&[k.clone(), k.clone(), Step::Pause(1.0), k.clone()], 0.05);
     assert_eq!(
         spaced,
         [k.clone(), Step::Pause(0.05), k.clone(), Step::Pause(1.0), k]

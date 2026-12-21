@@ -36,6 +36,8 @@ pub mod qobject {
         include!("gremlin_ui_device.h");
         include!("gremlin_ui_ui_state.h");
 
+        #[cxx_name = "gremlin_ui_new_device"]
+        fn new_device(parent: usize) -> *mut Device;
         #[cxx_name = "gremlin_ui_device_register"]
         fn device_register(device: &Device);
         #[cxx_name = "gremlin_ui_device_deliver"]

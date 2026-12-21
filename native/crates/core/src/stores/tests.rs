@@ -5,11 +5,11 @@ use std::collections::BTreeMap;
 use serde_json::json;
 
 use super::*;
-use crate::profile_xml::py_bool;
-use crate::py_repr::float_repr;
 use crate::fingerprint::{
     background_key, history_picture_name, library_device_key, profile_recovery_key, stored_guid_key,
 };
+use crate::profile_xml::py_bool;
+use crate::py_repr::float_repr;
 
 macro_rules! sample {
     ($rel:literal) => {

@@ -21,7 +21,7 @@ use std::collections::{HashMap, HashSet};
 use std::sync::OnceLock;
 
 use fancy_regex::Regex;
-use gremlin_core::pyfloat::{python_float, python_int};
+use gremlin_core::pyfloat::python_float;
 use gremlin_core::pytext::casefold;
 use gremlin_core::pytime::datetime_fromisoformat;
 use gremlin_core::screen_saver::{LastAway, Status};

@@ -529,7 +529,10 @@ impl BackendRules {
         self.starting.set(false);
         Self::sync_run_highlight_hold(host);
         host.emit("activityChanged", &[]);
-        host.emit("runStartHandled", &[py_bool(ok).to_owned(), error.to_owned()]);
+        host.emit(
+            "runStartHandled",
+            &[py_bool(ok).to_owned(), error.to_owned()],
+        );
         !repeat
     }
 

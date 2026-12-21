@@ -95,7 +95,11 @@ fn device_name_opens_the_list_the_arrows_step_through() {
     // One owner of the order and the names: the arrows and the list both read it.
     // The order and the steps are the main window's device code (MainDevices.qml, to-do 224).
     let devices = qml(include_str!("../../../../qml/MainDevices.qml"));
-    let step = cut(&devices, "function deviceStepList(direction) {", "\n    }\n");
+    let step = cut(
+        &devices,
+        "function deviceStepList(direction) {",
+        "\n    }\n",
+    );
     assert!(step.contains("pileLeaders(direction)"));
     assert!(step.contains("shownName("));
     let cycle = cut(

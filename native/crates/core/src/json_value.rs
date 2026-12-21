@@ -108,7 +108,10 @@ mod tests {
         assert!(py_eq(&json!([1, 0.0, true]), &json!([true, 0, 1.0])));
         assert!(!py_eq(&json!([1]), &json!([1, 2])));
         assert!(!py_eq(&json!("1"), &json!(1)));
-        assert!(py_eq(&json!({"a": 1, "b": [2]}), &json!({"b": [2.0], "a": true})));
+        assert!(py_eq(
+            &json!({"a": 1, "b": [2]}),
+            &json!({"b": [2.0], "a": true})
+        ));
         assert!(!py_eq(&json!({"a": 1}), &json!({"a": 1, "b": 2})));
         assert!(py_eq(&json!(null), &json!(null)));
         assert!(!py_eq(&json!(null), &json!(0)));

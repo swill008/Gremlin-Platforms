@@ -781,7 +781,12 @@ pub fn companion_actions(row: &OscRow, address: Option<&str>) -> Vec<String> {
     }
     if row.mode == "axis" {
         let mut span = String::new();
-        let _ = write!(span, "{}..{}", format_g(row.range_min), format_g(row.range_max));
+        let _ = write!(
+            span,
+            "{}..{}",
+            format_g(row.range_min),
+            format_g(row.range_max)
+        );
         return vec![format!("Press: Send float {addr} <value {span}>")];
     }
     if row.mode == "encoder" {
