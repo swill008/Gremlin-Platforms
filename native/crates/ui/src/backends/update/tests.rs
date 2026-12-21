@@ -273,6 +273,28 @@ fn a_json_false_zero_or_empty_setting_reads_as_false() {
     }
 }
 
+/// A raw JSON string or number in an update setting reads as its own text, as `str(value)` does.
+/// Fails on the old code, which wrote a JSON value in Rust's Debug form (`Json(String("x"))`),
+/// so a hand-edited feed address was a nonsense URL.
+#[test]
+fn a_json_text_or_number_setting_reads_as_its_text() {
+    for (raw, want) in [("\"https://example.test/feed\"", "https://example.test/feed"), ("42", "42")] {
+        let entry = |name: &str| {
+            format!(
+                "\"{name}\": {{\"data_type\": \"axis_value\", \"value\": {raw}, \"properties\": {{}}, \"expose\": false}}"
+            )
+        };
+        let file = format!(
+            "{{\"global\": {{\"internal\": {{{}, {}}}}}}}",
+            entry("update-feed-url"),
+            entry("skipped-update-version"),
+        );
+        let rig = rig_with(true, Some(&file));
+        assert_eq!(rig.backend.feed_url(), want, "{raw}");
+        assert_eq!(rig.backend.skipped_version(), want, "{raw}");
+    }
+}
+
 #[test]
 fn a_setting_that_is_not_registered_reads_as_its_default() {
     let rig = rig(false);
