@@ -112,6 +112,27 @@ pub struct StepFailure {
     pub class: String,
 }
 
+impl StepFailure {
+    /// A save error as the Save's "not written" line reads it: a file error is its plain reason
+    /// (the file's name comes from `failed_file`), Windows' full text goes to the log
+    /// (question 22 a).
+    pub fn from_error(error: &gremlin_core::error::GremlinError) -> Self {
+        let text = match error {
+            gremlin_core::error::GremlinError::Io { source, .. } => {
+                ::log::info!(target: "system", "A file couldn't be written: {error}");
+                gremlin_core::os_errors::plain_reason(source).into_owned()
+            }
+            other => other.to_string(),
+        };
+        Self {
+            filename: None,
+            strerror: None,
+            text,
+            class: "OSError".to_owned(),
+        }
+    }
+}
+
 /// `profile._failed_file(label, where, error)`: "<label> (<file name>): <reason>".
 pub fn failed_file(label: &str, place: Option<&Path>, error: &StepFailure) -> String {
     let name = error

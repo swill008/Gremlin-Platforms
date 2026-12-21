@@ -146,7 +146,17 @@ impl LogicalFile {
                 if who.is_empty() { WHO } else { who },
                 true,
             )
-            .map_err(|e| OscError::Hook(e.to_string()))
+            .map_err(|e| {
+                // Plain words on screen (it shows in the Save's "not written" line), Windows'
+                // full text in the log (question 22 a).
+                log::info!(target: "system", "The Logical Device's file couldn't be saved: {e}");
+                OscError::Hook(match &e {
+                    crate::error::GremlinError::Io { source, .. } => {
+                        crate::os_errors::plain_reason(source).into_owned()
+                    }
+                    other => other.to_string(),
+                })
+            })
     }
 
     /// `store._reload_logical_device` after the file was read again: the notification for

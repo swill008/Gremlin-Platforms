@@ -197,11 +197,34 @@ fn dir_of_name(dir: &Path) -> String {
         .unwrap_or_default()
 }
 
-/// "<folder> could not be read (<strerror>)." (`device_library._with_folder`).
+/// "<folder> couldn't be read (<plain reason>)." (`device_library._with_folder`; the reason is
+/// in plain words, question 22 a).
 fn unreadable(base: &Path, error: &io::Error) -> String {
     format!(
         "{} couldn't be read ({}).",
         dir_of_name(base),
-        os_strerror(error, OsStyle::Errno)
+        gremlin_core::os_errors::plain_reason(error)
     )
+}
+
+#[cfg(test)]
+mod tests {
+    #![allow(clippy::unwrap_used, reason = "test code")]
+    use super::*;
+
+    /// Question 22 a: a folder that can't be read says so in the plain words every window
+    /// shares, not `strerror`. Fails on the old code: it said "Permission denied".
+    #[test]
+    fn an_unreadable_folder_is_said_in_plain_words() {
+        let error = io::Error::from_raw_os_error(5);
+        let said = unreadable(Path::new("D:/Library/Stick A"), &error);
+        assert_eq!(
+            said,
+            format!(
+                "Stick A couldn't be read ({}).",
+                gremlin_core::os_errors::plain_reason(&error)
+            )
+        );
+        assert!(!said.contains("Permission denied") && !said.contains("Errno"), "{said}");
+    }
 }

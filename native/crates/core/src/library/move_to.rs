@@ -224,10 +224,17 @@ impl Library {
         let made = !target.exists();
         let mut before = HashSet::new();
         let os = |e: io::Error| -> MoveError {
-            MoveError::Disk(os_error_text(
-                &e,
-                &target.display().to_string(),
-                OsStyle::WinError,
+            // Plain words on screen, Windows' full text in the log (question 22 a).
+            log::info!(
+                target: "system",
+                "The Device Library couldn't be moved to {}: {}",
+                target.display(),
+                os_error_text(&e, &target.display().to_string(), OsStyle::WinError)
+            );
+            MoveError::Disk(format!(
+                "The Device Library couldn't be moved to {}: {}.",
+                target.display(),
+                crate::os_errors::plain_reason(&e)
             ))
         };
         let copied = (|| -> Result<(), MoveError> {

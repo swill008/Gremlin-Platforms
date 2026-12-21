@@ -3,7 +3,7 @@
 //! Restore from History, the Library's size, search (S5) and reading a pack.
 
 use super::*;
-use crate::os_errors::{os_error_text, os_strerror, OsStyle};
+use crate::os_errors::{os_error_text, os_strerror, plain_file_problem, OsStyle};
 
 impl Library {
     /// `restore_history(entry, side)` (S41, D-TESTLIST-1 item 14): only that entry's
@@ -55,13 +55,25 @@ impl Library {
                         continue;
                     };
                     if let Err(e) = self.fs.write(&rel, &bytes) {
-                        let why = os_error_text(&e, &self.fs.display(&rel), OsStyle::Errno);
-                        return (false, format!("{name} couldn't be put back. {why}"));
+                        let full = os_error_text(&e, &self.fs.display(&rel), OsStyle::Errno);
+                        log::info!(target: "system", "{name} couldn't be put back. {full}");
+                        let said = plain_file_problem(
+                            &format!("{name} couldn't be put back"),
+                            &e,
+                            Path::new(&rel),
+                        );
+                        return (false, said);
                     }
                 } else if self.fs.exists(&rel) {
                     if let Err(e) = self.fs.remove_file(&rel) {
-                        let why = os_error_text(&e, &self.fs.display(&rel), OsStyle::WinError);
-                        return (false, format!("{name} couldn't be put back. {why}"));
+                        let full = os_error_text(&e, &self.fs.display(&rel), OsStyle::WinError);
+                        log::info!(target: "system", "{name} couldn't be put back. {full}");
+                        let said = plain_file_problem(
+                            &format!("{name} couldn't be put back"),
+                            &e,
+                            Path::new(&rel),
+                        );
+                        return (false, said);
                     }
                 }
             }
@@ -106,11 +118,14 @@ impl Library {
                         .map_err(|e| (e, OsStyle::Errno)),
                 };
                 if let Err((e, style)) = done {
-                    let why = os_error_text(&e, &self.fs.display(LIST_NAME), style);
-                    return (
-                        false,
-                        format!("The Device Library list couldn't be put back. {why}"),
+                    let full = os_error_text(&e, &self.fs.display(LIST_NAME), style);
+                    log::info!(target: "system", "The Device Library list couldn't be put back. {full}");
+                    let said = plain_file_problem(
+                        "The Device Library list couldn't be put back",
+                        &e,
+                        Path::new(LIST_NAME),
                     );
+                    return (false, said);
                 }
             }
         }

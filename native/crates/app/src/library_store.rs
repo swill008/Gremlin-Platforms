@@ -54,7 +54,6 @@ use gremlin_core::modules::{
     self, folder_name_for, guid_key, is_output_name, stored_guid_key, DeviceContext, KnownControls,
     MODULE_FILE, RESERVED,
 };
-use gremlin_core::os_errors::{os_strerror, OsStyle};
 use gremlin_core::owners::{Doc, ModuleStoreOwner};
 use gremlin_core::profile_model::{normalize_uuid, Controls};
 use gremlin_core::store_host::StoreHost;

@@ -482,6 +482,7 @@ Approved by the user as recommended (2026-10-06, blanket approval of the remaini
 |---|---|
 | S38 changed, S23 | 2026-12-15 (D-04-LOAD-READ-FIRST; user, gripe 1: "Wait and show notice"; gripe 24: "Keep current running"): Load Profile waits with the notice over unsaved changes, reads the new file first, an unreadable file keeps the current Run; "asks first" of D-04-LOAD-VIA-WINDOW is replaced; "missing child action" leaves S23's list (D-05-MISSING-ACTION-OPENS); built 2026-12-15 in gripe batch 1 |
 | All | As recommended in section 9 |
+| S23, S41 | 2026-12-21: error texts, a Save's "this was not written" line for the Logical Device's or OSC's file or a Device Bindings layout names the file and gives a plain reason ("another program has it open", "access was refused ..."), never Windows' text or the file's name twice; Windows' full text goes to the log (user, question 22 a) |
 | Q13 | 2026-10-07: D-04-Q13-TIMELIMIT and D-04-Q13-RUNLIMIT (time limit at load, add and Run) |
 | S41, S52 | 2026-10-07: D-04-ALPHA-CASEFOLD (alphabetical ignores capitals) |
 | S86 | 2026-10-07: D-04-S86-RELATIVE |

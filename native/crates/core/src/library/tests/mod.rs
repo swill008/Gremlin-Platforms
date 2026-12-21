@@ -9,6 +9,7 @@ mod keeping_autosave;
 mod keys;
 mod list_disk;
 mod list_merge;
+mod move_plain_text;
 mod names;
 mod restore_history;
 mod search_misc;
