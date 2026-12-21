@@ -570,6 +570,29 @@ pub fn list(plugin: &mut Plugin, _args: &Value) -> Result<Value, PluginError> {
     Ok(json!({"items": items}))
 }
 
+/// `delete_snapshot {snapshot}` -> the new `snapshots` answer. Removes that one snapshot folder
+/// from the plugin's own snapshot folder; nothing else. Errors: `bad_snapshot` (not a snapshot
+/// name: no path, no `_last`, no temporary folder), `no_snapshot` (no such snapshot).
+pub fn delete_snapshot(plugin: &mut Plugin, args: &Value) -> Result<Value, PluginError> {
+    let ctx = plugin.ctx()?;
+    let name = args.get("snapshot").and_then(Value::as_str).unwrap_or("");
+    if !is_stamp(name) {
+        return Err(perr("bad_snapshot", "That is not the name of a snapshot."));
+    }
+    let root = ctx.data.join(SNAP_DIR);
+    let dir = root.join(name);
+    if !dir.is_dir() || read_meta(&dir).is_none() {
+        return Err(perr("no_snapshot", "That snapshot was not found."));
+    }
+    fs::remove_dir_all(&dir).map_err(|e| {
+        perr(
+            "delete_failed",
+            format!("The snapshot could not be deleted ({e})."),
+        )
+    })?;
+    list(plugin, &json!({}))
+}
+
 fn read_meta(dir: &Path) -> Option<Value> {
     let text = read_text_limited(&dir.join(META_FILE), 1024 * 1024).ok()?;
     serde_json::from_str(&text).ok()
