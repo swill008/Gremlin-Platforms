@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! ENGINE-RUN: the engine's side of the main window's Run against the old program's Run control
-//! (06 S102, S104, Q3 R3; 04 S54), on the fakes: the events
-//! come back on the main thread (the test thread runs `MainJobs`) in the old program's order, the Run
+//! ENGINE-RUN: the engine's side of the main window's Run against the old program's Run
+//! control (06 S102, S104, Q3 R3; 04 S54), on the fakes: the events come back on the main
+//! thread (the test thread runs `MainJobs`) in the old program's order, the Run
 //! runs the window's copy of its one open profile (`ProfileHost`), and Stop / start / mode
 //! commands queued back to back keep their order. Every wait is bounded.
 

@@ -806,8 +806,9 @@ impl Runtime {
         }
     }
 
-    /// One of the steps after the window on its own (the shell's order, `shell::startup::run`): its failure
-    /// (an error or a panic) comes back for the shell to log; a step not built does nothing.
+    /// Starts one of the [`Step::AFTER_WINDOW`] steps (OSC discovery, OSC listening, Screen Saver
+    /// Mode, the control API), as the shell asks for it in its own order. Its failure (an error
+    /// or a panic) comes back for the shell to log; a step not built does nothing.
     #[cfg_attr(
         not(feature = "qt"),
         allow(dead_code, reason = "the Qt shell starts them")

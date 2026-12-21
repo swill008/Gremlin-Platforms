@@ -1001,22 +1001,25 @@ impl ProfileHost {
         });
     }
 
-    /// The recovery's `saved(path)`: after a Save.
+    /// After a Save (or Save As to `path`): drops this session's recovery copies and the copy kept
+    /// for `path`, since the edits are in the file now.
     pub fn recovery_saved(&self, path: Option<&str>) {
         lock(&self.recovery).saved(path);
     }
 
-    /// The recovery's `forget_session()`: the profile was replaced, or a clean close.
+    /// Drops the recovery copies this session wrote: the profile was replaced, or the program closed
+    /// cleanly. A copy put off with Not now stays.
     pub fn recovery_forget_session(&self) {
         lock(&self.recovery).forget_session();
     }
 
-    /// The recovery's `offer_for(path)`.
+    /// The recovery copy kept for the profile at `path` (None: Untitled), or None when there is no
+    /// copy or this session wrote it itself, since that one is no crash's copy.
     pub fn recovery_offer_for(&self, path: Option<&str>) -> Option<Offer> {
         lock(&self.recovery).offer_for(path)
     }
 
-    /// The recovery's `discard(path)`: the offer's Discard.
+    /// Deletes the recovery copy kept for `path`: the offer's Discard.
     pub fn discard_recovery(&self, path: Option<&str>) {
         lock(&self.recovery).discard(path);
     }

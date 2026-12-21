@@ -309,8 +309,8 @@ fn profile_load_reads_once_and_the_engine_does_not_pick_up_another_file() {
 }
 
 /// 06 S102: Stop and Start tell the Backend (which emits `activityChanged`) and then answer the
-/// control API's waiters (`runStartHandled`, `runStopHandled`), in the old program's order, each once per
-/// request: the mode change, the start's answer, the stop's answer; a Run pressed twice
+/// control API's waiters (`runStartHandled`, `runStopHandled`), in the old program's order,
+/// each once per request: the mode change, the start's answer, the stop's answer; a Run pressed twice
 /// restarts without a Stop being told; a Stop with nothing running still answers.
 #[test]
 fn start_and_stop_fire_the_backend_then_the_waiters_in_pythons_order() {

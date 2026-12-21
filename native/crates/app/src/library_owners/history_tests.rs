@@ -400,8 +400,8 @@ fn answer(op: &str, out: &Value) -> Value {
     }
 }
 
-/// Every Library change of the old program's run, made again (`today` names the call the program has
-/// now), is a step Undo and Redo put back, and what it leaves is what was recorded when this
+/// Every Library change of the old program's run, made again (`today` names the call the
+/// program has now), is a step Undo and Redo put back, and what it leaves is what was recorded when this
 /// was last reviewed: the answer, Edit's Undo and Redo texts, the History entries it added and
 /// the Library and profiles folders. To record again run this test once with
 /// `GREMLIN_RECORD_GOLDEN=1` and read the diff of `library_history_expected.json` against the

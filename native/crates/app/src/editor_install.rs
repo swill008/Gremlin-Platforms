@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The action editors over the running program (WIRE-ACT): [`install_program`] makes the program's one
-//! profile port ([`AppProfileQmlPort`]), the input feed, the editors' sources and inputs from the
+//! The action editors over the running program (WIRE-ACT): [`install_program`] makes the
+//! program's one profile port ([`AppProfileQmlPort`]), the input feed, the editors' sources and inputs from the
 //! runtime's owners, registers every family's calls (`editor_worlds::install_editors`) and
 //! fills the slot a new action's first controls are read from. [`close`] is the program's end.
 //!

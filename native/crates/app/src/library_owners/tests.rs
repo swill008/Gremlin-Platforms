@@ -4,8 +4,8 @@
 //! the module store on a temporary modules folder, History, the open profile owner), replayed
 //! against `library_backend_expected.json`: every method the window calls, the refusals
 //! included, each answer as JSON, with the list's text and the files under the Library, the
-//! modules and the profiles folders after each write. The file was first made by the old program's own
-//! backend class (since removed) and is recorded again by this test after a change by design
+//! modules and the profiles folders after each write. The file was first made by the old
+//! program's own backend class (since removed) and is recorded again by this test after a change by design
 //! (10 S72-S82; `GREMLIN_RECORD_GOLDEN=1`, the diff read against the spec). Races: two changes
 //! at once, and a change while another thread reads the list.
 
@@ -509,8 +509,8 @@ fn skipped(method: &str) -> bool {
     matches!(method, "recorded_since" | "begin_group")
 }
 
-/// Every call the old program's backend was asked, made again through the program's backend in order
-/// (`today` names the call the program has now), and compared with what the program answered
+/// Every call the old program's backend was asked, made again through the program's backend in
+/// order (`today` names the call the program has now), and compared with what the program answered
 /// when this was last recorded and reviewed: each answer, the Library folder, the modules
 /// folder and the profiles folder after each write. Where behaviour changed by design
 /// (10 S72-S82) the recorded answer is the new one; to record again run this test once with

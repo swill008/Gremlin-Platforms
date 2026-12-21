@@ -296,8 +296,8 @@ fn module_files_read_in_the_device_packs_words_as_python_does() {
             let got = r
                 .host
                 .module_text(&entry_of(&case["doc"]), shown.as_deref());
-            // The old program showed the stored number; it is a factor (1.2 is 120 %), as the editor
-            // shows it (D-XI-FIXES, gripe 11).
+            // The old program showed the stored number; it is a factor (1.2 is 120 %), as the
+            // editor shows it (D-XI-FIXES, gripe 11).
             let want = case["out"]
                 .as_str()
                 .unwrap()
