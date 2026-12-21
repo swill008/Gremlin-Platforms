@@ -15,7 +15,7 @@ Only valid concerns are tracked here (user, 2026-12-11: "I want to track only va
 
 ## Open concerns
 
-226. OPEN (checked 2026-12-21) Tools › Output Module Setup opens nothing, with no message, when the Xbox 360 Controller card is the selected card.
+226. OPEN (checked 2026-12-21) Tools › Device Setup › Output Module Setup opens nothing, with no message, when the Xbox 360 Controller card is the selected card.
     Found by HANG-CHECK in a random-order window run (the Xbox page test left the Xbox card selected). qml/MainWindows.qml openConfigureModule("dest") keeps a selected output card, and the Xbox card has no Module Setup (03 S39), so it returns. 03 S38 covers only a selected card of the other kind. Needs the user's decision: open the first vJoy card's Module Setup, or say why nothing opens. The window test now selects vJoy 1 first.
     Proof: qml/MainWindows.qml openConfigureModule; claude/program-map/03-modules.md S38, S39; gap OUTPUT-SETUP-XBOX-SELECTED.
 
