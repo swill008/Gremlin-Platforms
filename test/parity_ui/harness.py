@@ -145,6 +145,38 @@ class Ui:
                     raise
                 time.sleep(POLL_S)
 
+    # actions (13 S119-S123): what a click does, without a click
+
+    def actions(self, window: str, page: str | None = None) -> list[dict[str, Any]]:
+        """The window's action list (`action.list`): id, text, enabled, args, ..."""
+        args: dict[str, Any] = {"window": window}
+        if page is not None:
+            args["page"] = page
+        answer = self.call("action.list", **args)
+        return list(answer["actions"] if isinstance(answer, dict) else answer)
+
+    def act(
+        self,
+        window: str,
+        action: str,
+        /,
+        *,
+        confirm: bool | None = None,
+        wait: bool | None = None,
+        **args: Any,  # noqa: ANN401
+    ) -> Any:  # noqa: ANN401
+        """Runs one declared action (`action.run`), as its button or menu row would.
+        `confirm=True` answers a destructive action's question with yes."""
+        call: dict[str, Any] = {"window": window, "action": action}
+        if args:
+            call["args"] = args
+        if confirm is not None:
+            call["confirm"] = confirm
+        if wait is not None:
+            call["wait"] = wait
+        self.transcript.append({"act": action, "window": window, "args": args})
+        return self.call("action.run", **call)
+
     def titles(self) -> list[str]:
         return [w["title"] for w in self.call("window.list")]
 
