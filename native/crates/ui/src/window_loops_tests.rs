@@ -61,7 +61,9 @@ fn editor_keys_here_is_kept_not_bound() {
         "keysHere must not be a binding"
     );
     assert!(qml.contains("property bool keysHere: true"));
-    assert!(qml.contains("function refreshKeysHere()"));
+    // The refresh itself is in the editor's command-menus part (to-do 224).
+    let commands = src(include_str!("../../../../qml/DeviceMapCommandMenus.qml"));
+    assert!(commands.contains("function refreshKeysHere()"));
     for target in ["target: _shortcutsWin\n", "target: _optionsWin\n"] {
         assert!(
             qml.contains(target),

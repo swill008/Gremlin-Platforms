@@ -6,11 +6,6 @@
 // Part of DialogDeviceMappingEditor.qml (_dmPlanes); names it uses are the editor's.
 
 import QtQuick
-import Gremlin.Backend
-import Gremlin.Device
-import Gremlin.Style
-import Gremlin.Menus
-import Gremlin.UI
 import "rig_commands.js" as RigCommands
 
 QtObject {
@@ -108,5 +103,14 @@ QtObject {
             return false
         return !(e.drawTool && e.drawTool.length) && !e.printAreaArm && !e.renameId
                && !e.selectedId && !(e.selectedIds && e.selectedIds.length)
+    }
+
+    // Move to Background / Foreground (07 S121): the message line says so,
+    // with Undo.
+    function notePlaneMoved(plane, count) {
+        if (!(count > 0))
+            return
+        showStatus("Moved to " + (plane === "background" ? "Background" : "Foreground"),
+                   false, "Undo", function() { var e = _ed(); if (e) e.undo() })
     }
 }

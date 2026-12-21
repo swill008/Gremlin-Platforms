@@ -6,11 +6,7 @@
 // Part of DialogDeviceMappingEditor.qml (_dmCommands); names it uses are the editor's.
 
 import QtQuick
-import Gremlin.Backend
-import Gremlin.Device
 import Gremlin.Style
-import Gremlin.Menus
-import Gremlin.UI
 import "helpers.js" as Helpers
 import "rig_commands.js" as RigCommands
 
@@ -37,13 +33,6 @@ QtObject {
             return
         }
         propsOn = !propsOn
-    }
-
-    // Edit > Cut (07 S135): Copy then Delete; Copy is no undo step, so the
-    // Delete is the one step.
-    // Through rig_commands.js (07 S137: Repeat sees it; one Undo step).
-    function cutNow() {
-        runEdit("edit.cut")
     }
 
     // The store's list and count to the editor (its right-click menu).
@@ -221,31 +210,7 @@ QtObject {
             return
         f.zoomAt(NaN, NaN, factor)
         _dmView.captureView()
-        persistUi()
-    }
-
-    // Edit > Select All (07 S133): every item on the edited plane that a
-    // band drag could take (not hidden, not locked).
-    function selectAllNow() {
-        var e = _ed()
-        if (!editing || !e)
-            return
-        if (typeof e.selectAll === "function") {
-            e.selectAll()
-            return
-        }
-        var ids = []
-        var list = e.nodes || []
-        for (var i = 0; i < list.length; i++) {
-            var n = list[i]
-            if (!n || e.isHidden(n) || e.isLocked(n) || !e.inEditPlane(n))
-                continue
-            if (ids.indexOf(n.id) < 0)
-                ids.push(n.id)
-            if (n.packId && ids.indexOf(n.packId) < 0)
-                ids.push(n.packId)
-        }
-        e.setSelection(ids)
+        _dmView.persistUi()
     }
 
     // File > History: this map's saved versions (Tools > History).
@@ -269,7 +234,7 @@ QtObject {
         var e = _ed()
         if (e)
             e.guidesOn = on
-        persistUi()
+        _dmView.persistUi()
     }
 
     // A text field or a name being typed has the keys.
@@ -296,5 +261,58 @@ QtObject {
     function showProperties() {
         propsOn = true
         _layersSide.unfold()
+    }
+
+    function isFavourite(id) {
+        var list = favouriteIds || []
+        for (var i = 0; i < list.length; i++) {
+            if (list[i] === id)
+                return true
+        }
+        return false
+    }
+
+    function toggleFavourite(id) {
+        if (favouritesReady && id)
+            _opts.toggleFavourite(id)
+    }
+
+    function removeFavourite(id) {
+        if (typeof _opts.removeFavourite === "function" && id)
+            _opts.removeFavourite(id)
+    }
+
+    function refreshKeysHere() {
+        var here = !(_shortcutsWin.visible && _shortcutsWin.contentItem.activeFocus)
+                   && !(_optionsWin.visible && _optionsWin.contentItem.activeFocus)
+        if (keysHere !== here)
+            keysHere = here
+    }
+
+    function cmdOk(id) {
+        var e = _ed()
+        return editing && !!e && !!RigCommands.enabled(e, id)
+    }
+
+    function runCmd(id) {
+        var e = _ed()
+        if (editing && e && RigCommands.enabled(e, id)) {
+            statusActed(true)
+            RigCommands.run(e, id)
+        }
+    }
+
+    // The rows' texts again (the rotate step follows Device Map Options).
+    function refreshCommandTexts() {
+        cmdRev++
+        var entries = RigCommands.list(_ed()) || []
+        var byId = {}
+        for (var i = 0; i < entries.length; i++)
+            byId[entries[i].id] = entries[i]
+        for (var j = 0; j < _cmdRows.length; j++) {
+            var c = byId[_cmdRows[j].id]
+            if (c)
+                _cmdRows[j].item.text = c.text
+        }
     }
 }

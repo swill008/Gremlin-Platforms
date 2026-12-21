@@ -6,11 +6,7 @@
 // Part of DialogDeviceMappingEditor.qml (_dmPool); names it uses are the editor's.
 
 import QtQuick
-import Gremlin.Backend
-import Gremlin.Device
 import Gremlin.Style
-import Gremlin.Menus
-import Gremlin.UI
 
 QtObject {
     function poolHaystack(row) {
@@ -91,5 +87,39 @@ QtObject {
             return
         ed.addChiplet(kind, hw, local.x, local.y, _opts.values["chip-only"] === true)
         refreshReservoir()
+    }
+
+    function findInPool(label, kind, hwId) {
+        if (_opts.values["find-filters-pool"] === true) {
+            poolFilter = label
+            return
+        }
+        var e = _ed()
+        var leaf = (e && e.leafKind) ? e.leafKind : function(k) { return k }
+        var at = -1
+        for (var i = 0; i < resItems.length; i++) {
+            var row = resItems[i]
+            if (row && row.hwId === hwId && leaf(row.kind) === leaf(kind)) {
+                at = i
+                break
+            }
+        }
+        if (at < 0) {
+            if (e && (poolFilter || "").trim().length)
+                e.showFindMessage(label + " isn't on the map yet. It's in the pool. Clear the filter to see it.")
+            return
+        }
+        poolFlashKey = resItems[at].key
+        _poolFlashTimer.restart()
+        scrollPoolTo(at)
+    }
+
+    // Brings the pool entry at index i into view.
+    function scrollPoolTo(i) {
+        var item = _resRep.itemAt(i)
+        if (!item)
+            return
+        var top = item.y - Style.dp(4)
+        _resFlick.contentY = Math.max(0, Math.min(top, _resFlick.contentHeight - _resFlick.height))
     }
 }

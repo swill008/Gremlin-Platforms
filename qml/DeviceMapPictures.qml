@@ -6,11 +6,6 @@
 // Part of DialogDeviceMappingEditor.qml (_dmPictures); names it uses are the editor's.
 
 import QtQuick
-import Gremlin.Backend
-import Gremlin.Device
-import Gremlin.Style
-import Gremlin.Menus
-import Gremlin.UI
 
 QtObject {
     // An edit ended (saved, cancelled or the window closed): its temporary
@@ -96,5 +91,75 @@ QtObject {
         if (!editing || !e)
             return
         addPictures(_hw.pasteClipboardPictures(targetName), undefined)
+    }
+
+    // Background > Add Picture to Background… (07 S40): the top background
+    // layer, fitted to the photo frame; the file waits in the edit's
+    // temporary folder until Save. One Undo step.
+    function addBackgroundPicture(fileUrl) {
+        var e = _ed()
+        if (!editing || !e || !targetName.length)
+            return ""
+        _hw.notePictureFolder(fileUrl)
+        var why = _hw.pictureRefusal(fileUrl)
+        if (why.length) {
+            say(why, true)
+            return ""
+        }
+        var rel = _hw.copyOverlay(fileUrl, targetName)
+        if (!rel.length) {
+            say("The background image couldn't be added.", true)
+            return ""
+        }
+        var id = e.addOverlay(rel, _hw.imageUrl(rel),
+                              { plane: "background", fitFrame: true, aspect: _hw.imageAspect(rel) })
+        say("Added to the background. Undo takes it away.")
+        return id
+    }
+
+    // New picture layers, each sized to its picture; a drop point centres
+    // them there (several step down and right). One undo step for all.
+    function addPictures(rels, at) {
+        var e = _ed()
+        if (!e || !rels || !rels.length) {
+            say("There's no image here to add.", true)
+            return
+        }
+        var ids = []
+        for (var i = 0; i < rels.length; i++) {
+            var opts = { aspect: _hw.imageAspect(rels[i]), noBump: true }
+            if (at) {
+                opts.fx = at.fx + i * 0.03
+                opts.fy = at.fy + i * 0.03
+            }
+            ids.push(e.addOverlay(rels[i], _hw.imageUrl(rels[i]), opts))
+        }
+        e.setSelection(ids)
+        e.bump()
+    }
+
+    // Picture files dropped on the map (from Explorer or another program).
+    function dropPictures(urls, x, y, from) {
+        var e = _ed()
+        if (!e)
+            return false
+        if (!editing) {
+            e.showFindMessage("Click Edit Mapping first, then drop the image again.")
+            return false
+        }
+        var p = e.mapFromItem(from, x, y)
+        var rels = _hw.importPictureFiles(urls, targetName)
+        if (!rels || rels.length === 0) {
+            // Nothing was an image: the store's own words for the first refused file (32).
+            for (var i = 0; i < urls.length; i++) {
+                var why = String(_hw.pictureRefusal(urls[i]) || "")
+                if (why.length) {
+                    say(why, true)
+                    return false
+                }
+            }
+        }
+        addPictures(rels, { fx: e.xToFx(p.x), fy: e.yToFy(p.y) })
+        return rels.length > 0
     }
 }

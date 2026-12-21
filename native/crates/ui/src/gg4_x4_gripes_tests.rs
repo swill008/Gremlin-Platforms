@@ -5,7 +5,8 @@
 
 const LIBRARY: &str = include_str!("../../../../qml/WindowDeviceLibrary.qml");
 const SAVE_PAGE: &str = include_str!("../../../../qml/LibraryPageSave.qml");
-const EDITOR: &str = include_str!("../../../../qml/DialogDeviceMappingEditor.qml");
+// The editor's picture code, split out of the window (to-do 224).
+const PICTURES: &str = include_str!("../../../../qml/DeviceMapPictures.qml");
 // The editor's status line, split out of the window (to-do 224).
 const STATUS_BAR: &str = include_str!("../../../../qml/DeviceMapStatusBar.qml");
 const HOME: &str = include_str!("../../../../qml/StatusPage.qml");
@@ -69,7 +70,7 @@ fn gripe_38_the_save_page_names_a_profile_that_cannot_be_read() {
 
 #[test]
 fn gripe_32_a_dropped_non_image_says_the_stores_refusal_and_so_does_home() {
-    let drop = span(EDITOR, "function dropPictures(", "addPictures(rels, { fx");
+    let drop = span(PICTURES, "function dropPictures(", "addPictures(rels, { fx");
     assert!(
         drop.contains("_hw.pictureRefusal(urls[i])") && drop.contains("say(why, true)"),
         "{drop}"

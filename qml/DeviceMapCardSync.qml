@@ -6,11 +6,6 @@
 // Part of DialogDeviceMappingEditor.qml (_dmSync); names it uses are the editor's.
 
 import QtQuick
-import Gremlin.Backend
-import Gremlin.Device
-import Gremlin.Style
-import Gremlin.Menus
-import Gremlin.UI
 
 QtObject {
     function guidesFromEditor() {
@@ -19,7 +14,7 @@ QtObject {
             return
         guidesX = e.rulerGuidesX.slice()
         guidesY = e.rulerGuidesY.slice()
-        persistUi()
+        _dmView.persistUi()
         noteEditStep()
     }
 
@@ -41,7 +36,7 @@ QtObject {
 
     function deferFace() {
         Qt.callLater(function() {
-            applyGridToEditor()
+            _dmView.applyGridToEditor()
             _dmPool.refreshReservoir()
         })
     }

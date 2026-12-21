@@ -10,11 +10,7 @@ import QtQuick.Controls.Universal as U
 import QtQuick.Layouts
 import QtQuick.Window
 
-import Gremlin.Backend
-import Gremlin.Device
 import Gremlin.Style
-import Gremlin.Menus
-import Gremlin.UI
 
 Dialog {
     id: _templateNameDlg

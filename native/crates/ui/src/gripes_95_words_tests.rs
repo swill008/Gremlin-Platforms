@@ -108,6 +108,10 @@ const FILES: &[(&str, &str)] = &[
         include_str!("../../../../qml/DeviceMapCardSync.qml"),
     ),
     (
+        "DeviceMapExport.qml",
+        include_str!("../../../../qml/DeviceMapExport.qml"),
+    ),
+    (
         "DeviceMapColorPopup.qml",
         include_str!("../../../../qml/DeviceMapColorPopup.qml"),
     ),

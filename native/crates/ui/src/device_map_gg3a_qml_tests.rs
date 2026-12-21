@@ -30,6 +30,11 @@ fn menu_bar() -> String {
     include_str!("../../../../qml/DeviceMapMenuBar.qml").replace("\r\n", "\n")
 }
 
+/// The editor's plane code, split out of the window (to-do 224).
+fn planes() -> String {
+    include_str!("../../../../qml/DeviceMapPlanes.qml").replace("\r\n", "\n")
+}
+
 fn status_bar() -> String {
     include_str!("../../../../qml/DeviceMapStatusBar.qml").replace("\r\n", "\n")
 }
@@ -217,7 +222,11 @@ Item {
     property int cmdRev: 0
     // What the editor's state says without telling anyone (a plain value in a plain object).
     property var plain: ({ ok: false })
-    function cmdOk(id) { return plain.ok }
+    // The command-menus part's `cmdOk`, which the row calls through its id.
+    QtObject {
+        id: _dmCommands
+        function cmdOk(id) { return plain.ok }
+    }
 
     Item {
         id: row
@@ -356,7 +365,7 @@ fn status_qml() -> String {
         "    property string statusText: \"\"",
         "    function say(text, failed) {\n        showStatus(text, failed === true)\n    }\n",
     );
-    let moved = method(&ed, "notePlaneMoved");
+    let moved = method(&planes(), "notePlaneMoved");
     let on_key = cut(&ed, "onCardKeyChanged:", "\n");
     let tpl = r##"
 import QtQml

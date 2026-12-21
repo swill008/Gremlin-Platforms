@@ -30,5 +30,5 @@ def test_size_menu_starts_at_one() -> None:
 
 
 def test_a_saved_size_of_one_loads() -> None:
-    qml = _QML.read_text(encoding="utf-8")
+    qml = _QML.with_name("DeviceMapViewState.qml").read_text(encoding="utf-8")
     assert "if (ui.gridSize >= 1)" in qml
