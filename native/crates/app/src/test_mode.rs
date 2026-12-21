@@ -536,7 +536,7 @@ mod osc; // OSC Feedback, OSC's module file and script targets
 #[cfg(test)]
 pub(crate) mod tests;
 
-pub use calls::{control_api, register_calls};
+pub use calls::control_api;
 pub(crate) use facts::EngineFacts;
 
 /// The names the Input Monitor shows: the device as every screen shows it, the key's name.

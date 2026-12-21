@@ -3,6 +3,7 @@
 
 use super::{err, is_active_name, path_text, tagged, text_arg, Plugin, PluginError, Res, Set};
 use crate::binds::{self, Command};
+use crate::commands::AREAS;
 use crate::hardware;
 use crate::import;
 use crate::settings;

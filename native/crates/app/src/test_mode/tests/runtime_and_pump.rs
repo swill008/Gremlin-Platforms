@@ -2,7 +2,7 @@
 
 //! The program's runtime over test mode, the test calls, hot plug, the pump thread, tracing and the vJoy driver's refusals.
 
-use super::seed_and_hooks::{hook_key, key};
+use super::seed_and_hooks::hook_key;
 use super::*;
 
 const VJOY_MODULE: &str = r#"{"device": "vJoy 1", "direction": "dest",
@@ -1194,7 +1194,8 @@ fn a_vjoy_another_program_holds_is_told_once() {
 /// same as `test/behaviour/test_scripts.py` asks of the whole program.
 #[test]
 fn a_run_reads_and_writes_a_scripts_load_error_by_id_in_the_one_owner() {
-    const COUNTS_RUNS: &str = include_str!("../../../../test/behaviour/scripts/counts_runs.py");
+    const COUNTS_RUNS: &str =
+        include_str!("../../../../../../test/behaviour/scripts/counts_runs.py");
     const FIRST: &str = "5d2e3f4a-6b7c-4d8e-9f0a-1b2c3d4e5f60";
     const SECOND: &str = "7f4a5b6c-8d9e-4fa0-b1c2-3d4e5f607182";
     let dir =

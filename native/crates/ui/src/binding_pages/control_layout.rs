@@ -45,7 +45,6 @@ include!("control_layout/edit.rs");
 
 include!("control_layout/pane.rs");
 
-
 /// `_item_for`.
 pub fn item_for<P: Page + ?Sized>(page: &P, key: &str) -> Option<Item> {
     let (kind, id) = parse_parent_with(key, || page.event(&invalid_type_log()))?;

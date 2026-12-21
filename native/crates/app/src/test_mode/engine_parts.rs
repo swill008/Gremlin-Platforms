@@ -2,7 +2,6 @@
 
 //! The engine's parts and helpers: what the runtime and the screens ask of it (the open profile, the output module, the rules checks), `shutdown`, the tracer.
 
-use super::osc::read_osc_doc;
 use super::*;
 
 impl Engine {

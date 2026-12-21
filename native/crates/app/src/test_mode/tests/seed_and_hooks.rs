@@ -415,7 +415,7 @@ fn listeners_and_the_recorder_hear_through_one_bus_before_the_module_gate() {
 fn a_logical_device_loop_raises_its_notice_once_per_run() {
     const LOGICAL_ROOT: &str = "df3f0bc6-58f0-5d76-bd01-c995c2e7dc6d";
     let profile =
-        include_str!("../../../../test/behaviour/profiles/amore_map_to_logical_device.xml");
+        include_str!("../../../../../../test/behaviour/profiles/amore_map_to_logical_device.xml");
     // The Logical Device's button 1 sends to its own button 1 again.
     let at = profile
         .find(&format!("<action id=\"{LOGICAL_ROOT}\""))
@@ -1001,12 +1001,13 @@ fn the_idle_input_thread_does_not_sleep_on_the_test_clock() {
 /// cut to the fake driver (the behaviour suite's user folder).
 #[test]
 fn health_counts_the_bindings_whose_output_is_not_found() {
-    const PROFILE: &str = include_str!("../../../../test/behaviour/profiles/avjoy_map_to_vjoy.xml");
+    const PROFILE: &str =
+        include_str!("../../../../../../test/behaviour/profiles/avjoy_map_to_vjoy.xml");
     const MODULE: &str = include_str!(
-        "../../../../test/behaviour/user/Gremlin Platforms/modules/vJoy 1/module.json"
+        "../../../../../../test/behaviour/user/Gremlin Platforms/modules/vJoy 1/module.json"
     );
     const DEVICE: &str = include_str!(
-        "../../../../test/behaviour/user/Gremlin Platforms/modules/vJoy 1/device.json"
+        "../../../../../../test/behaviour/user/Gremlin Platforms/modules/vJoy 1/device.json"
     );
     let (engine, dir) = engine("health");
     let module = dir.join("modules").join("vJoy 1");
@@ -1045,18 +1046,19 @@ fn health_counts_the_bindings_whose_output_is_not_found() {
 /// (`EventHandler.process_event` -> `input_monitor.record`).
 #[test]
 fn the_input_monitor_records_each_input_with_its_bindings_actions() {
-    const PROFILE: &str = include_str!("../../../../test/behaviour/profiles/avjoy_map_to_vjoy.xml");
+    const PROFILE: &str =
+        include_str!("../../../../../../test/behaviour/profiles/avjoy_map_to_vjoy.xml");
     const MODULE: &str = include_str!(
-        "../../../../test/behaviour/user/Gremlin Platforms/modules/vJoy 1/module.json"
+        "../../../../../../test/behaviour/user/Gremlin Platforms/modules/vJoy 1/module.json"
     );
     const DEVICE: &str = include_str!(
-        "../../../../test/behaviour/user/Gremlin Platforms/modules/vJoy 1/device.json"
+        "../../../../../../test/behaviour/user/Gremlin Platforms/modules/vJoy 1/device.json"
     );
     const STICK_MODULE: &str = include_str!(
-        "../../../../test/behaviour/user/Gremlin Platforms/modules/Test Stick/module.json"
+        "../../../../../../test/behaviour/user/Gremlin Platforms/modules/Test Stick/module.json"
     );
     const STICK_DEVICE: &str = include_str!(
-        "../../../../test/behaviour/user/Gremlin Platforms/modules/Test Stick/device.json"
+        "../../../../../../test/behaviour/user/Gremlin Platforms/modules/Test Stick/device.json"
     );
     let (engine, dir) = engine("monitor");
     for (folder, module_json, device_json) in [

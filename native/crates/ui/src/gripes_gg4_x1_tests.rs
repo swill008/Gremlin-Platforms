@@ -68,7 +68,11 @@ fn the_device_list_holds_the_logical_device_and_is_offered_there() {
     assert!(open.contains("label: \"Logical Device\""), "{open}");
     // The steps are the main window's device code (main_devices.js, to-do 224).
     let devices = qml(include_str!("../../../../qml/main_devices.js"));
-    let cycle = cut(&devices, "function cycleModules(direction, step) {", "\n}\n");
+    let cycle = cut(
+        &devices,
+        "function cycleModules(direction, step) {",
+        "\n}\n",
+    );
     assert!(!cycle.contains("Logical Device"));
     let offered = cut(&main, "readonly property bool deviceListOffered:", "\n\n");
     assert!(offered.contains("\"logical\""), "{offered}");

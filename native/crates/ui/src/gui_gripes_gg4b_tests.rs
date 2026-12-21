@@ -98,7 +98,11 @@ fn device_name_opens_the_list_the_arrows_step_through() {
     let step = cut(&devices, "function deviceStepList(direction) {", "\n}\n");
     assert!(step.contains("pileLeaders(direction)"));
     assert!(step.contains("shownName("));
-    let cycle = cut(&devices, "function cycleModules(direction, step) {", "\n}\n");
+    let cycle = cut(
+        &devices,
+        "function cycleModules(direction, step) {",
+        "\n}\n",
+    );
     assert!(cycle.contains("deviceStepList(direction)"));
     assert!(!cycle.contains("pileLeaders"));
     let data = cut(&main, "function openDeviceListData() {", "\n    }\n");
