@@ -124,6 +124,14 @@ def stick(program: Program, ui: Ui) -> Iterator[Stick]:
     doc = made.doc()
     doc["nodes"] = [BG, CHIP]
     made.module.write_text(json.dumps(doc, indent=2), encoding="utf-8")
+    if not (made.pictures / "device-photo.png").is_file():
+        # An earlier test's teardown (nodes emptied) made the program remove the
+        # picture, and it does not watch the file written back by hand: a change
+        # through the card menu (Add, then Remove) tells it to look again.
+        picked(ui, program, made, "Add Device Image\u2026", RED)
+        until("the image", lambda: made.which() == "red")
+        home_item(ui, program, "Remove Device Image")
+        until("the image removed", lambda: made.ref() == "")
     yield made
     ui.close_all()
     clear()
