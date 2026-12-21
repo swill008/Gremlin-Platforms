@@ -3160,3 +3160,12 @@ progress updates). Log those from now on so whole-batch quotes are measured.
 | 2026-12-21 | FIX-ELITE-TICK: Elite Allow-writing race in ReplyHandler.qml (Opus, QML only) | agent fix | 10-16 min | 3 min | 11:28–11:31 |
 | 2026-12-21 | Window suite re-run (GREMLIN_TEST_PART_LIMIT=2400, deployed program): 442 passed, 1 failed (Elite tick), 2 skipped | full run (windows) | 11-12 min | 10.5 min | 11:27–11:38 |
 | 2026-12-21 | FIX-ELITE-TICK round 2: same-object reassign never re-read the binding; new object each time (Opus, QML only, live diagnostics) | agent fix | 10-16 min | ~3 min | 11:39–11:41 |
+| 2026-12-21 | Elite fix merged + redeployed; Elite and Plugins window tests 29 passed | lead check | ~3 min | 1 min | 11:41–11:42 |
+| 2026-12-21 | DOC-LIVING: living documents check (1 Help quote, plans status, 2 to-do items, 1 What s New line) (Sonnet) | agent docs | 10-15 min | 3 min | 11:39–11:42 |
+| 2026-12-21 | CI mirror first try: env slip (temp USERPROFILE broke cargo, no deployed program for window tests) | lead slip | - | 1 min | 11:41–11:42 |
+| 2026-12-21 | CI mirror 2nd try: Python check job ok (unit 1-3, behaviour 214), parity_ui random order 8 failed/435 passed (order-dependent tests); Rust steps exit 101 = mirror script bug (relative log path inside native/), script fixed | CI mirror | ~25 min | 11 min | 11:43–11:54 |
+| 2026-12-21 | CI mirror Rust: clippy x3 (dev profile) clean, cargo deny ok | CI mirror | ~10 min | 4 min | 11:58–12:02 |
+| 2026-12-21 | CI mirror Rust: cargo test workspace + ui/shim (dev profile) all passed | CI mirror | rough guess 10-15 min | 6 min | 12:02–12:08 |
+| 2026-12-21 | Picture compare shots (56 sheets; 7 recipes failed, never run before) | picture compare | rough guess 10-15 min | 2 min | 12:09–12:11 |
+| 2026-12-21 | FIX-PICS: 7 picture recipes repaired, 6 shots added (Sonnet) | agent fix | ~12 min | 2 min | 12:11–12:13 |
+| 2026-12-21 | Package + manifest check (46 passed) + installer 24 s | installer | 1-3 min | under 1 min | 12:13–12:13 |
