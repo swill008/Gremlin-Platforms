@@ -11,6 +11,7 @@ mod list_disk;
 mod list_merge;
 mod move_plain_text;
 mod names;
+mod pack_read_plain;
 mod restore_history;
 mod search_misc;
 mod states;

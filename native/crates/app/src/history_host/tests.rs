@@ -596,19 +596,13 @@ fn restoring_a_module_file_leaves_what_python_leaves() {
         let want = &case["result"];
         assert_eq!(ok, want[0].as_bool().unwrap(), "{name}: ok ({message})");
         let want_message = want[1].as_str().unwrap();
-        if name.contains("can't be written") {
-            // Gripe 93: the file's own name and the reason in plain words; the OS's own
-            // words (they carry a temporary file's name) go to the log.
-            assert!(
-                message.starts_with("module.json wasn't saved: ")
-                    && message.ends_with('.')
-                    && !message.contains("WinError")
-                    && !message.contains("still open"),
-                "{name}: {message}"
-            );
-        } else {
-            assert_eq!(message, want_message, "{name}");
-        }
+        // Question 22 a: the file's own name and the reason in plain words; the OS's own words
+        // (they carry a temporary file's name) go to the log.
+        assert_eq!(message, want_message, "{name}");
+        assert!(
+            !message.contains("WinError") && !message.contains("Errno"),
+            "{name}: {message}"
+        );
         trees_equal(&tree(&r.modules), &case["tree"], &format!("{name}: after"));
         let heard = r.heard.lock().unwrap().clone();
         if ok {

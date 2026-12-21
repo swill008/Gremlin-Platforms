@@ -244,15 +244,26 @@ impl Library {
     }
 
     /// A configuration's pack as `export_setup` reads it: `None` when the setup is gone,
-    /// `Err` the `strerror` Python's `read_bytes` gives when the file can't be read.
+    /// `Err` the plain reason (question 22 a) when the file can't be read; Windows' full text
+    /// goes to the log.
     pub fn pack_read(&self, setup_key: &str) -> Option<Result<Vec<u8>, String>> {
         let doc = self.read();
         let (d, s) = find_setup(&doc, setup_key)?;
         let file = st(&setups_of(&devices_of(&doc)[d])[s], "file");
         Some(match self.fs.read(&file) {
             Ok(Some(bytes)) => Ok(bytes),
-            Ok(None) => Err("No such file or directory".to_owned()),
-            Err(e) => Err(os_strerror(&e, OsStyle::Errno)),
+            Ok(None) => Err(crate::os_errors::plain_reason(&std::io::Error::from(
+                std::io::ErrorKind::NotFound,
+            ))
+            .into_owned()),
+            Err(e) => {
+                log::info!(
+                    target: "system",
+                    "The device file of {setup_key} couldn't be read: {}",
+                    os_strerror(&e, OsStyle::WinError)
+                );
+                Err(crate::os_errors::plain_reason(&e).into_owned())
+            }
         })
     }
 
