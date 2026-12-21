@@ -294,11 +294,12 @@ ApplicationWindow {
         _level.currentIndex = Math.max(0, _level.find(_debug.level))
         _file.currentIndex = _file.indexOfValue(_debug.file)
         _choicesBack = true
+        // Each view is drawn by its model's change signal (restoreChoices and
+        // the first refreshes always send one), not drawn again here: a big
+        // log took most of a second for each draw.
         _log.refresh()
         _debug.refresh()
-        _debugView.show(_debug.html)
         _monitor.refresh()
-        _monitorView.show(_monitor.html)
     }
 
     // A red on/off button (Live, Monitor): dark red with ○ when off, bright
@@ -355,16 +356,26 @@ ApplicationWindow {
     // A read-only log area that keeps to the end while it is scrolled there.
     // While text is selected it isn't redrawn (that would drop the
     // selection): it shows the latest text from source() once the selection
-    // is cleared.
+    // is cleared. A view on a tab that isn't shown is drawn when its tab
+    // shows, from source(): a big log took most of a second to draw.
     component LogView: Rectangle {
         id: _area
 
+        // The tab's name, for the Response Times trace.
+        property string name: ""
         property bool follow: true
         property int textFormat: TextEdit.PlainText
         // The text to show after a held redraw.
         property var source: null
         readonly property var document: _view.textDocument
         property bool _held: false
+        // A draw waits until the tab shows.
+        property bool _waiting: false
+
+        onVisibleChanged: {
+            if (_area.visible && _area._waiting && _area.source)
+                _area.show(_area.source())
+        }
 
         function show(text) {
             if (_view.selectedText.length > 0) {
@@ -372,8 +383,15 @@ ApplicationWindow {
                 return
             }
             _held = false
+            if (!_area.visible && _area.source) {
+                _waiting = true
+                return
+            }
+            _waiting = false
             var at = _view.cursorPosition
+            windowTrace.responseBegin("list.live_log_draw", _area.name)
             _view.text = text
+            windowTrace.responseEnd("list.live_log_draw")
             if (follow) {
                 _view.cursorPosition = _view.length
                 Qt.callLater(_flick.scrollToEnd)
@@ -539,6 +557,7 @@ ApplicationWindow {
 
                 LogView {
                     id: _configView
+                    name: "Config"
                     Layout.fillWidth: true
                     Layout.fillHeight: true
                     source: () => _log.text
@@ -703,6 +722,7 @@ ApplicationWindow {
 
                 LogView {
                     id: _debugView
+                    name: "Debug"
                     Layout.fillWidth: true
                     Layout.fillHeight: true
                     textFormat: TextEdit.RichText
@@ -833,6 +853,7 @@ ApplicationWindow {
 
                 LogView {
                     id: _monitorView
+                    name: "Input Monitor"
                     Layout.fillWidth: true
                     Layout.fillHeight: true
                     textFormat: TextEdit.RichText

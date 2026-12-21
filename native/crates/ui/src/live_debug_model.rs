@@ -7,8 +7,9 @@
 //! the program's behind [`LogEnv`] and [`MonitorEnv`] (the live log backend).
 //! The window's 400 ms refresh timer stays in the QML.
 //!
-//! Each step's [`Event`]s are delivered in order. Live's new rows go straight into
-//! the Debug view's document (`attachView`): the rows are inserted after its end (after a new
+//! Each step's [`Event`]s are delivered in order, a signal repeated in one step only once
+//! ([`rules::signals_once`]: each `changed` redraws the whole view). Live's new rows go
+//! straight into the Debug view's document (`attachView`): the rows are inserted after its end (after a new
 //! block when rows were there) and the oldest blocks removed, before `appended` is emitted.
 //! The document is held weakly; once its view has gone, Live redraws through `changed`
 //! instead (a `textDocument()` on the deleted view would raise out of the slot).
@@ -290,7 +291,7 @@ impl qobject::LiveLog {
             };
             let Some(st) = st.as_mut() else { return };
             f(st);
-            st.take_events()
+            rules::signals_once(st.take_events())
         };
         for event in events {
             if event == Event::TextChanged {
@@ -375,7 +376,7 @@ impl qobject::DebugLog {
             st.attach_view(view);
             st.set_view_deleted(deleted);
             let out = f(st);
-            (out, st.take_events())
+            (out, rules::signals_once(st.take_events()))
         };
         for event in events {
             match event {
@@ -581,7 +582,7 @@ impl qobject::InputMonitor {
             };
             let Some(st) = st.as_mut() else { return };
             f(st);
-            st.take_events()
+            rules::signals_once(st.take_events())
         };
         for event in events {
             if event == Event::Changed {

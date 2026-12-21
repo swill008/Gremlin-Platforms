@@ -606,3 +606,99 @@ fn find_takes_tags() {
     assert_eq!(count("Gladiator\u{1}butt"), 2);
     assert_eq!(count("Gladiator\u{1}axis"), 0);
 }
+
+/// The window opens on a saved log (the user's: about 910 KB, the Run going). The open
+/// reads only the file's end and the Debug view is drawn once: the model layer sends each
+/// step's signals through `signals_once`, and every `changed` redraws the whole view (a
+/// big log took most of a second each time; 2.5 s to open on the user's PC, 2026-12-21).
+/// Old code: there was no `signals_once`; the restore step sent `changed` three times
+/// (the Run check, the read, the restored Show level), each one a full draw.
+#[test]
+fn opening_a_big_saved_log_reads_its_end_and_draws_it_once() {
+    let fake = Arc::new(Fake::default());
+    {
+        let mut st = fake.state.lock().unwrap();
+        let text: String = (0..50_000)
+            .map(|i| format!("2026-12-01 10:00:00 INFO line {i}\n"))
+            .collect();
+        assert!(text.len() as u64 > 2 * TAIL_BYTES);
+        st.files.insert("system.log".into(), (text.into_bytes(), 7));
+        st.cfg.insert("live-log-file".into(), json!("system"));
+        st.cfg.insert("live-log-level".into(), json!("All"));
+        st.running = true;
+    }
+    let mut log = DebugLog::new(fake.clone());
+    log.attach_view(true);
+    // DialogLiveLog.qml's open: restoreChoices, then refresh.
+    log.restore_choices();
+    let restore = log.take_events();
+    log.refresh();
+    let refresh = log.take_events();
+    let draws = |events: Vec<Event>| {
+        signals_once(events)
+            .iter()
+            .filter(|e| **e == Event::Changed)
+            .count()
+    };
+    assert!(
+        restore.iter().filter(|e| **e == Event::Changed).count() > 1,
+        "the rules still report each change (the golden file pins them)"
+    );
+    assert_eq!(draws(restore) + draws(refresh), 1, "the Debug view is drawn once");
+    // Only the end of the file was read: the last lines, not all 50,000.
+    assert!(log.truncated());
+    let total = log.total_count();
+    assert!(total > 0 && (total as u64) * 30 <= TAIL_BYTES, "{total} entries");
+    assert!(log.shown_text().ends_with("line 49999"));
+}
+
+#[test]
+fn signals_once_keeps_document_edits_and_the_last_of_each_signal() {
+    let append = Event::DocAppend {
+        had: true,
+        html: "<p>x</p>".into(),
+    };
+    assert_eq!(
+        signals_once(vec![
+            Event::Changed,
+            Event::CountsChanged,
+            Event::Changed,
+            Event::CountsChanged,
+        ]),
+        [Event::Changed, Event::CountsChanged]
+    );
+    // Live's rows: the edits come before the signals that follow them, as before.
+    let live = vec![
+        Event::Changed,
+        append.clone(),
+        Event::DocDrop(2),
+        Event::Appended,
+        Event::CountsChanged,
+    ];
+    assert_eq!(signals_once(live.clone()), live);
+    // A signal on each side of a document edit is sent both times.
+    assert_eq!(
+        signals_once(vec![Event::Changed, append.clone(), Event::Changed]),
+        [Event::Changed, append, Event::Changed]
+    );
+}
+
+/// The window's open draws each view through its model's signal only; the view on a tab
+/// that isn't shown waits until the tab shows. Old code: `Component.onCompleted` drew the
+/// Debug and Input Monitor views again after their models had already drawn them.
+#[test]
+fn the_window_open_does_not_draw_the_views_a_second_time() {
+    let qml = include_str!("../../../../../qml/DialogLiveLog.qml");
+    let start = qml
+        .find("Component.onCompleted: {")
+        .expect("DialogLiveLog.qml's Component.onCompleted");
+    let end = start + qml[start..].find("\n    }").expect("its end");
+    let open = &qml[start..end];
+    assert!(open.contains("_debug.restoreChoices()"), "{open}");
+    for view in ["_debugView.show(", "_monitorView.show(", "_configView.show("] {
+        assert!(!open.contains(view), "the open draws {view} itself:\n{open}");
+    }
+    let view = &qml[qml.find("component LogView:").expect("LogView")..];
+    assert!(view.contains("if (!_area.visible && _area.source) {"));
+    assert!(view.contains("_area.show(_area.source())"));
+}
