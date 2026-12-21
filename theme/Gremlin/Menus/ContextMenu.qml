@@ -349,7 +349,25 @@ Popup {
     }
 
     function _shown(item) {
-        return !hideUnavailable || item.enabled || !!item.shownOff
+        return item.kind === "separator" || !hideUnavailable || item.enabled || !!item.shownOff
+    }
+
+    // A divider is a row of type "sep" (no item). None at the start or end of the list, and
+    // never two in a row.
+    function _tidy(out) {
+        var res = []
+        for (var i = 0; i < out.length; i++) {
+            if (out[i].type === "sep" && (!res.length || res[res.length - 1].type === "sep"))
+                continue
+            res.push(out[i])
+        }
+        while (res.length && res[res.length - 1].type === "sep")
+            res.pop()
+        return res
+    }
+
+    function _item(item, indent) {
+        return item.kind === "separator" ? { type: "sep" } : { type: "item", item: item, indent: indent }
     }
 
     // Visible rows, top to bottom: quick rows, then each section header and,
@@ -371,7 +389,7 @@ Popup {
         var q = m.quick || []
         for (var i = 0; i < q.length; i++) {
             if (_shown(q[i]))
-                out.push({ type: "item", item: q[i], indent: false })
+                out.push(_item(q[i], false))
         }
         var s = m.sections || []
         for (var k = 0; k < s.length; k++) {
@@ -383,9 +401,9 @@ Popup {
             if (!isOpen)
                 continue
             for (var j = 0; j < items.length; j++)
-                out.push({ type: "item", item: items[j], indent: true })
+                out.push(_item(items[j], true))
         }
-        return out
+        return _tidy(out)
     }
 
     // Plain text of what is shown, for tests.
@@ -401,6 +419,8 @@ Popup {
                 out.push("Favourites:")
                 continue
             }
+            if (r.type === "sep")
+                continue
             var it = r.item
             var t = (r.type === "fav" ? "fav: " : "") + (r.indent ? "  " : "") + it.text
             if (it.kind === "toggle")
@@ -426,7 +446,7 @@ Popup {
     function rowIndexOf(text) {
         for (var i = 0; i < rows.length; i++) {
             var r = rows[i]
-            if (r.type === "favLabel")
+            if (r.type === "favLabel" || r.type === "sep")
                 continue
             if ((r.type === "header" ? r.title : r.item.text) === text)
                 return i
@@ -461,7 +481,7 @@ Popup {
 
     function _selectable(i) {
         var r = rows[i]
-        return !!r && r.type !== "favLabel" && (r.type === "header" || r.item.enabled)
+        return !!r && r.type !== "favLabel" && r.type !== "sep" && (r.type === "header" || r.item.enabled)
     }
 
     function _move(step) {
@@ -493,6 +513,8 @@ Popup {
 
         Keys.onPressed: (e) => {
             var r = _menu.rows[_menu.focusRow]
+            if (r && r.type === "sep")
+                r = null
             if (e.key === Qt.Key_Down) {
                 _menu._move(1)
             } else if (e.key === Qt.Key_Up) {
@@ -701,6 +723,7 @@ Popup {
                 sourceComponent: modelData.type === "header" ? _header
                     : modelData.type === "favLabel" ? _favLabel
                     : modelData.type === "fav" ? _favRow
+                    : modelData.type === "sep" ? _sep
                     : ({ choice: _choice, number: _number, entry: _entry })[modelData.item.kind] || _plain
                 onLoaded: {
                     item.row = Qt.binding(function() { return modelData })
@@ -708,6 +731,23 @@ Popup {
                     _menu._relayout()
                 }
                 onHeightChanged: _menu._relayout()
+            }
+        }
+    }
+
+    // A divider between groups of rows: a thin line, nothing to click.
+    Component {
+        id: _sep
+        Item {
+            property var row: null
+            property int rowIndex: -1
+            implicitHeight: Style.dp(7)
+            Rectangle {
+                anchors.verticalCenter: parent.verticalCenter
+                x: Style.dp(6)
+                width: parent.width - Style.dp(12)
+                height: 1
+                color: Style.menuDivider
             }
         }
     }
