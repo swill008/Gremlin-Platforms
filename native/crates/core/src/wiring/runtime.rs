@@ -26,7 +26,7 @@ use crate::profile_xml::Profile;
 use crate::run_scope::RunScope;
 use crate::trace::{self, Tracer};
 
-/// The Logical Device controls a send has come through, in order (Python `logical_loop.Chain`).
+/// The Logical Device controls a send has come through, in order.
 pub(super) type LdPath = Vec<(InputType, u32)>;
 
 pub(super) type Table = HashMap<String, HashMap<InputKey, usize>>;
@@ -150,7 +150,7 @@ impl Wiring {
         };
         for input in &profile.inputs {
             let input_type = InputType::from_name(&input.input_type).map_err(|_| {
-                // UNLOGGED: `from_name` already made (and logged) Python's "Invalid type in lookup".
+                // UNLOGGED: `from_name` already made (and logged) the "Invalid type in lookup" error.
                 GremlinError::Profile(ErrorText::unlogged(format!(
                     "Bad input type {}",
                     input.input_type
@@ -355,7 +355,7 @@ impl Wiring {
         held
     }
 
-    /// Where the "Logical Device Loop" notice goes (Python `signal.showNotification`: a title
+    /// Where the "Logical Device Loop" notice goes (a title
     /// and a text), once per Run. Without one it is only logged.
     pub fn set_notice_sink(&mut self, sink: NoticeFn) {
         self.dispatch.notice = Some(sink);
@@ -393,7 +393,7 @@ impl Wiring {
 
     /// The profile files Load Profile asked for since the last call, in order. The app
     /// hands the first to the main thread (Stop, open, Run: `profile_switch.run_profile`);
-    /// that Stop ends this Run, so Python drops the rest (`run_scope.alive`).
+    /// that Stop ends this Run, so the rest is dropped.
     pub fn take_profile_loads(&mut self) -> Vec<String> {
         std::mem::take(&mut self.dispatch.profile_loads)
     }
@@ -427,7 +427,7 @@ impl Wiring {
         self.dispatch.requests.clone()
     }
 
-    /// The modes changed to since the last call, in order (Python `mode_changed`).
+    /// The modes changed to since the last call, in order.
     /// How many mode changes wait for `drain_mode_changes`.
     pub fn pending_mode_changes(&self) -> usize {
         self.dispatch.mode_changes.len()

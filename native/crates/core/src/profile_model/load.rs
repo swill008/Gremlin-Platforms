@@ -6,7 +6,7 @@
 use super::*;
 
 impl ProfileModel {
-    /// A new, empty profile (Python `Profile()`): unsaved until [`mark_clean`](Self::mark_clean).
+    /// A new, empty profile: unsaved until [`mark_clean`](Self::mark_clean).
     pub fn new() -> Self {
         let doc = Profile::default();
         Self {
@@ -55,9 +55,9 @@ impl ProfileModel {
         model
     }
 
-    /// Reads a profile file's text (Python `Profile.from_xml`); counts as saved.
+    /// Reads a profile file's text; counts as saved.
     pub fn load(text: &str, fpath: Option<PathBuf>, ctx: &LoadContext) -> Result<Self> {
-        // Python `from_xml`: parsed, the version checked, then `_read_root` reads the
+        // Parsed, the version checked, then `_read_root` reads the
         // settings first (the elements it requires), then the library, then the inputs.
         let root = profile_xml::parse_element(text)?;
         let readable = root
@@ -112,7 +112,7 @@ impl ProfileModel {
         if let Some(text) = leave_out_missing_children(&mut doc) {
             model.load_warnings.push(text);
         }
-        // Python `Library.from_xml`: an action is read once every action it holds is;
+        // An action is read once every action it holds is;
         // one that holds an action the file doesn't have (or one of those) is left out
         // ("action resolution chain"), and a binding to it stops the load below.
         let library_ids = resolvable_actions(&doc.library);
@@ -124,7 +124,7 @@ impl ProfileModel {
             });
         }
         let inputs = doc.inputs.clone();
-        // Python `InputItemBinding.from_xml`: a binding whose root action the library doesn't
+        // A binding whose root action the library doesn't
         // have stops the load (a recovery copy or a Run copy of a profile with an unfinished
         // action inside another has one: `_xml_text` leaves the unfinished action out).
         for input in &inputs {
@@ -171,13 +171,13 @@ impl ProfileModel {
     }
 
     /// Files the profile's Save also writes (Logical Device, OSC, Device Bindings layouts)
-    /// have unsaved changes (Python `_logical_unsaved`).
+    /// have unsaved changes.
     pub fn set_other_unsaved(&mut self, check: Option<Box<dyn Fn() -> bool + Send>>) {
         self.other_unsaved = check;
     }
 
     /// The profile's end of THE one edit lock (04 S49, D-04-NO-PROFILE-EDITS-RUNNING): the
-    /// program's own `editing_locked` (Python `binding_summary.editing_locked`, owned by
+    /// program's own `editing_locked` (owned by
     /// `ProfileHost`), handed over by `ProfileHost::bind`; this is the same lock, not a second
     /// one. The edit surfaces read it through [`refuse_edit`](Self::refuse_edit): a binding's
     /// edits, an action's edits and the action tree, the modes, the scripts.
@@ -205,7 +205,7 @@ impl ProfileModel {
     /// callers log it).
     pub(crate) fn refused_error() -> GremlinError {
         // UNLOGGED: a refused edit is silent apart from the INFO "Edit refused" line
-        // `refuse_edit` writes (04 S49); Python has no error here.
+        // `refuse_edit` writes (04 S49).
         GremlinError::Profile(crate::error::ErrorText::unlogged(EDIT_REFUSED_TEXT))
     }
 
@@ -232,7 +232,7 @@ impl ProfileModel {
 
     // ---- OSC inputs ----------------------------------------------------------------
 
-    /// Python `InputItem.from_xml` + `refresh_osc` for one input read from a file: an OSC
+    /// Reads one input from a file and refreshes it from OSC: an OSC
     /// input takes the current type and number of its uid (or of its type and number when
     /// it has none); a uid OSC doesn't have leaves it as it was and returns its key (it is
     /// missing). `None`: not an OSC input, or found.
@@ -255,7 +255,7 @@ impl ProfileModel {
         }
     }
 
-    /// Python `Profile.refresh_osc_items`: every OSC input takes its uid's current number
+    /// Every OSC input takes its uid's current number
     /// (or is flagged missing); after OSC's rows change, and before a Run.
     pub fn refresh_osc_items(&mut self) {
         if self.osc.is_none() {
@@ -279,12 +279,12 @@ impl ProfileModel {
         self.sync();
     }
 
-    /// Python `InputItem.osc_missing`: OSC's file has no input with this OSC input's uid.
+    /// OSC's file has no input with this OSC input's uid.
     pub fn is_osc_missing(&self, key: &InputKey) -> bool {
         self.osc_missing.contains(key)
     }
 
-    /// Python `Profile._warn_missing_osc`: bindings on OSC inputs OSC's file doesn't have
+    /// Bindings on OSC inputs OSC's file doesn't have
     /// are kept (they point at their uid, never re-targeted) and named in a load warning
     /// (D-09-OSC-FILE decision 2).
     pub(super) fn warn_missing_osc(&mut self) {
@@ -314,7 +314,7 @@ impl ProfileModel {
         self.id
     }
 
-    /// This model's edits and the outside ones ([`note_outside_edit`]): Python's global
+    /// This model's edits and the outside ones ([`note_outside_edit`]): one
     /// count.
     pub fn edit_count(&self) -> u64 {
         self.edits + self.outside.count()

@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! The editor drafts, copies, `change` rollback, save-time pruning, OSC refresh and script
-//! editing of the profile model. Expected texts under `testdata/` were written by Python's
-//! `Profile._xml_text` after the same steps (saved answers, kept by hand,
-//! `uuid.uuid4` counting from 1 after the profile was loaded).
+//! editing of the profile model. Expected texts under `testdata/` were written by the old
+//! program's profile writer after the same steps (saved answers, kept by hand,
+//! ids counting from 1 after the profile was loaded).
 
 use std::sync::Mutex;
 
@@ -88,7 +88,7 @@ fn ops() -> ProfileModel {
     model
 }
 
-/// Ids as the Python run made them: `00000000-0000-4000-8000-<n>` from `first`.
+/// Ids as the old program made them: `00000000-0000-4000-8000-<n>` from `first`.
 fn python_ids(model: &mut ProfileModel, first: u64) {
     let mut n = first;
     model.set_id_source(move || {
@@ -158,8 +158,8 @@ fn first_child(model: &ProfileModel, root: &str) -> String {
 
 #[test]
 fn unfinished_actions_are_left_out_of_the_text_but_stay_in_the_profile() {
-    // test_library_invalid_children.py::test_library_check_does_not_drop_unfinished_actions
-    // and Library.to_xml: an invalid action isn't written, the open profile is untouched.
+    // The library check does not drop unfinished actions
+    // and the library's write: an invalid action isn't written, the open profile is untouched.
     let model = ops();
     same_text(
         "ops_filter",
@@ -173,7 +173,7 @@ fn unfinished_actions_are_left_out_of_the_text_but_stay_in_the_profile() {
 
 #[test]
 fn unfinished_actions_name_their_first_error() {
-    // test_data_safety.py::test_unfinished_actions_are_named_with_their_first_error: only
+    // Unfinished actions are named with their first error: only
     // what an input uses is listed (the unused 15 is not), in the library's order.
     let model = ops();
     let want = include_str!("testdata/ops_unfinished.txt");
@@ -222,7 +222,7 @@ fn a_save_without_prune_leaves_the_actions_in_the_containers() {
     assert_eq!(model.container(&fid(6), "actions").unwrap().len(), 2);
 }
 
-/// test_library_invalid_children.py::test_library_save_removes_every_invalid_child: removing
+/// A save removes every invalid child: removing
 /// the early one first used to crash on a position that no longer existed.
 #[test]
 fn dropping_invalid_children_removes_every_one() {
@@ -272,7 +272,7 @@ fn a_child_missing_from_the_library_goes_at_a_save() {
     assert_eq!(model.container(&root, "actions").unwrap(), [fid(40)]);
 }
 
-// ---- drafts (test_pane_draft.py) --------------------------------------------------------
+// ---- drafts --------------------------------------------------------
 
 #[test]
 fn drafts_follow_python() {
@@ -324,7 +324,7 @@ fn drafts_follow_python() {
     assert!(model.action(&root_copy).is_none());
     assert!(model.action(&copy).is_none());
 
-    // test_pane_draft.py: a blank draft is a new binding, written at the end.
+    // A blank draft is a new binding, written at the end.
     let d = model.open_draft(Some(&item4), None, None, true).unwrap();
     let root_copy = model.draft(d).unwrap().item().bindings[0]
         .root_action
@@ -526,7 +526,7 @@ fn first_chain_child(model: &ProfileModel, id: &str) -> String {
 
 #[test]
 fn a_reference_is_copied_with_its_label_and_one_new_id() {
-    // action_plugins/reference/__init__.py: copy_unfinished draws one id (a writable action
+    // Copying an unfinished Reference draws one id (a writable action
     // draws two: the map's and the new object's).
     let mut model = ProfileModel::new();
     let text = format!(
@@ -723,7 +723,7 @@ fn a_change_that_works_is_kept() {
 
 #[test]
 fn a_panic_in_a_change_also_puts_everything_back() {
-    // Python catches BaseException.
+    // Any panic in the change is caught.
     let mut model = ops();
     let before = model.xml_text();
     let caught = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
@@ -738,7 +738,7 @@ fn a_panic_in_a_change_also_puts_everything_back() {
 
 #[test]
 fn change_guards_put_back_what_the_model_doesnt_hold() {
-    // test_osc_profile.py::test_library_change_rollback_restores_osc_rows: OSC's and the
+    // A rollback restores OSC's rows: OSC's and the
     // Logical Device's rows come back with the profile.
     let rows = Arc::new(Mutex::new(vec!["/keep".to_owned()]));
     let mut model = ops();
@@ -767,7 +767,7 @@ fn change_guards_put_back_what_the_model_doesnt_hold() {
 
 #[test]
 fn edits_outside_the_profile_move_its_count_too() {
-    // Python's count is global: the Logical Device's and OSC's edits (logical_device.py:63)
+    // The count is global: the Logical Device's and OSC's edits
     // reach the open profile's "*" check and recovery tick.
     let _lock = GLOBAL_COUNT.lock().unwrap_or_else(|e| e.into_inner());
     let mut model = ops();
@@ -790,7 +790,7 @@ fn edits_outside_the_profile_move_its_count_too() {
 
 #[test]
 fn vjoy_outputs_used_follow_python() {
-    // test_usages.py / test_new_action_defaults.py: Map to vJoy inside others count, per mode.
+    // Map to vJoy inside others count, per mode.
     let model = ProfileModel::load(ACTIONS_ALL, None, &LoadContext::default()).unwrap();
     let want = include_str!("testdata/vjoy_used.txt");
     let got: Vec<String> = ["Default", "Combat", "Landing", "Nope"]
@@ -842,7 +842,7 @@ fn osc_rows(rows: Arc<Mutex<Vec<(String, InputType, i64)>>>) -> OscLookup {
 
 #[test]
 fn osc_inputs_follow_their_uid_and_missing_ones_are_kept() {
-    // test_osc_profile.py::test_binding_on_deleted_input_never_fires_on_its_number
+    // A binding on a deleted input never fires on its number.
     let rows = Arc::new(Mutex::new(vec![(
         OSC_UID.to_owned(),
         InputType::JoystickButton,
@@ -972,7 +972,7 @@ fn scripts_follow_python() {
     model
         .rename_script(r"C:\Scripts\aaa.py", "Instance 2", "Zed")
         .unwrap();
-    // A name the file already has: nothing happens (as in Python).
+    // A name the file already has: nothing happens.
     model
         .rename_script(r"C:\Scripts\aaa.py", "Instance 1", "Zed")
         .unwrap();
@@ -1113,7 +1113,7 @@ fn a_draft_tells_its_fingerprint_and_follows_a_renamed_mode() {
 
 #[test]
 fn a_copy_takes_its_originals_input_type_and_an_unnoted_edit_notes_nothing() {
-    // Python `type(action)(action.behavior_type)` / `ReferenceData(self.behavior_type)`.
+    // A copy takes its original's input type, and an unnoted edit notes nothing.
     let _one_at_a_time = GLOBAL_COUNT.lock().unwrap_or_else(|e| e.into_inner());
     let mut model = ops();
     let root = model.add_binding(&button(1));
@@ -1122,7 +1122,7 @@ fn a_copy_takes_its_originals_input_type_and_an_unnoted_edit_notes_nothing() {
     assert_eq!(model.behavior_of(&dup), Some(InputType::JoystickButton));
     let again = model.duplicate(&dup).unwrap();
     assert_eq!(model.behavior_of(&again), Some(InputType::JoystickButton));
-    // Macro's step lists: Python changed the list and noted no edit.
+    // Macro's step lists: a change to the list notes no edit.
     let before = model.edit_count();
     assert!(model.edit_action_unnoted(&dup, |_| ()).is_some());
     assert_eq!(model.edit_count(), before);

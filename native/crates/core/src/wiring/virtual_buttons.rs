@@ -148,13 +148,13 @@ impl VirtualButton {
             element
                 .child(tag)
                 .and_then(Element::text)
-                // Python `read_subelement` raises ProfileError here (logged when made).
+                // A missing element is a profile error here (logged when made).
                 .ok_or_else(|| GremlinError::profile(format!("<virtual-button> has no <{tag}>")))
         };
         let float = |tag: &str| -> Result<f64> {
             let t = text(tag)?;
             python_float(&t)
-                // UNLOGGED: Python's `float(x.text)` raises ValueError, not a GremlinError.
+                // UNLOGGED: The old program's number read raised a plain error, not a GremlinError.
                 .ok_or_else(|| {
                     GremlinError::Profile(ErrorText::unlogged(format!(
                         "<{tag}> '{t}' is not a number"
@@ -166,7 +166,7 @@ impl VirtualButton {
                 float("lower-limit")?,
                 float("upper-limit")?,
                 AxisButtonDirection::from_name(&text("axis-button-direction")?)
-                    // UNLOGGED: `e` is Python's GremlinError from `to_enum`, already logged when made.
+                    // UNLOGGED: `e` is the error from `to_enum`, already logged when made.
                     .map_err(|e| GremlinError::Profile(ErrorText::unlogged(e.to_string())))?,
             ))),
             InputType::JoystickHat => {
@@ -175,11 +175,11 @@ impl VirtualButton {
                     .filter(|e| e.tag == "hat-direction")
                     .map(|e| HatDirection::from_name(&e.text().unwrap_or_default()))
                     .collect::<Result<Vec<_>>>()
-                    // UNLOGGED: `e` is Python's GremlinError from `to_enum`, already logged when made.
+                    // UNLOGGED: `e` is the error from `to_enum`, already logged when made.
                     .map_err(|e| GremlinError::Profile(ErrorText::unlogged(e.to_string())))?;
                 Ok(Self::Hat(VirtualHatButton::new(directions)))
             }
-            // UNLOGGED: Rust-only guard; Python has no such text.
+            // UNLOGGED: Rust-only guard.
             other => Err(GremlinError::Profile(ErrorText::unlogged(format!(
                 "A {} input has no virtual button",
                 other.name()

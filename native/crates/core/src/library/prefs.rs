@@ -67,7 +67,7 @@ impl Library {
             }
         });
         // Only once the list without them is written (S19); outside the change's entry, as
-        // Python removed them after its `_editing` block.
+        // They are removed after the editing block.
         self.remove_files(&removed);
         out
     }

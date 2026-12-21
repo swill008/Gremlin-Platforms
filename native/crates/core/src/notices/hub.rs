@@ -1,9 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! J1 group B: [`Hub`], the program's [`NoticeHub`] (replaces the delivery of
-//! `gremlin/signal.py`'s Qt signals). Delivery follows what Qt and PySide 6 did for the
-//! `Signal` object on the main thread (checked against the program's PySide, see
-//! `notices/tests.rs`):
+//! J1 group B: [`Hub`], the program's [`NoticeHub`]. Delivery follows the old program's Qt signals on the
+//! main thread (see `notices/tests.rs`):
 //! - subscribers of a topic are called in subscription order; a [`Delivery::Direct`] or an
 //!   on-the-main-thread [`Delivery::Auto`] subscriber runs at once, inside `send`, and a
 //!   queued one gets its own main-thread job, posted in that same order (Qt posts one
@@ -12,7 +10,7 @@
 //!   removed during a send before its turn is not called (Qt checked each connection as it
 //!   reached it); a queued call already posted is still made after the subscriber is
 //!   removed, as PySide 6 delivered a queued slot call posted before `disconnect()` (lead
-//!   decision 2026-12-12, "match Python"; `tests.rs`, `queued_..._still_arrive`);
+//!   decision 2026-12-12, "match the old program"; `tests.rs`, `queued_..._still_arrive`);
 //! - a handler that sends again runs that notice through before the rest of the first
 //!   (depth first, as a nested emit);
 //! - no hub lock is held while a handler runs, and a handler's panic is logged and the

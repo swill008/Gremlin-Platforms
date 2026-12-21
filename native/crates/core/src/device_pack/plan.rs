@@ -279,7 +279,7 @@ pub(super) fn mode_or_default(input: &Input) -> &str {
     }
 }
 
-/// `Python InputItem.to_xml` as text.
+/// An input item as XML text.
 pub(super) fn input_xml(input: &Input) -> String {
     et_tostring(&crate::profile_xml::input_element(input))
 }

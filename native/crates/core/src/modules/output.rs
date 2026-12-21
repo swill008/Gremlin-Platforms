@@ -154,7 +154,7 @@ impl Taps {
     }
 }
 
-/// The output module (`gremlin/modules/output.py`): actions write through it (it is the
+/// The output module: actions write through it (it is the
 /// [`VJoyWriter`] and [`XboxWriter`] the app hands to `Outputs`), it reaches the drivers.
 /// Clones share it.
 #[derive(Clone)]

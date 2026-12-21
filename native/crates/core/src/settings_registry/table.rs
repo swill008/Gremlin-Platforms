@@ -2,7 +2,7 @@
 
 //! Generated from test/golden_files/settings_registry_expected.json (saved answers,
 //! kept by hand); the Rust test `table_equals_python_golden`
-//! keeps it equal. Registration order is Python's.
+//! keeps it equal. Registration order is the old program's.
 //!
 //! The table is kept in three parts, each a run of the settings in that order; [`TABLE`] joins
 //! them at compile time, so the order and contents are the same as one table.

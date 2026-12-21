@@ -7,12 +7,12 @@ use super::*;
 impl ProfileModel {
     // ---- snapshots, Device Pack and History --------------------------------------
 
-    /// An input and its actions as XML (Python `input_snapshot`); None without actions.
+    /// An input and its actions as XML; None without actions.
     pub fn input_snapshot(&self, key: &InputKey) -> Option<InputSnapshot> {
         self.snapshot_of(key, false)
     }
 
-    /// Python `Library.snapshot(item, keep_empty=True)`: None only for an input that is not in
+    /// None only for an input that is not in
     /// the profile; an input with no actions gives a snapshot with none, so a restore of it
     /// keeps the input (the pages' Undo steps, KBD-REDO-LAST-ACTION).
     pub fn input_snapshot_keeping_empty(&self, key: &InputKey) -> Option<InputSnapshot> {
@@ -35,8 +35,7 @@ impl ProfileModel {
         })
     }
 
-    /// Replaces an input's actions with a snapshot (None: no actions; Python
-    /// `put_input` / `Library.restore`). A snapshot that can't be read changes nothing.
+    /// Replaces an input's actions with a snapshot (None: no actions). A snapshot that can't be read changes nothing.
     /// An action still in the library keeps its place and takes the kept settings, so a
     /// shared action is restored for every input using it (decision A2).
     pub fn put_input(
@@ -84,7 +83,7 @@ impl ProfileModel {
                     .action(&id)
                     .is_some_and(|e| e.attribute("type") == fresh.attribute("type"));
                 if !same_type {
-                    // Python updates an action of the same type in place; another type is
+                    // An action of the same type in place; another type is
                     // a new object.
                     self.new_object(&id);
                 }
@@ -110,7 +109,7 @@ impl ProfileModel {
     }
 
     /// Adds inputs, and the actions they use, given as XML (a Device Pack, a History
-    /// entry; Python `add_inputs`). All or nothing. `remap`: ids the library already has
+    /// entry). All or nothing. `remap`: ids the library already has
     /// get new ones (the same actions added twice must not clash).
     pub fn add_inputs(
         &mut self,
@@ -141,7 +140,7 @@ impl ProfileModel {
             }
             new_actions.push(action);
         }
-        // Python `Library.from_xml`: actions already here stay first, the file's in order.
+        // Actions already here stay first, the file's in order.
         library.retain(|a| a.attribute("id").is_none_or(|id| !added_ids.contains(id)));
         library.extend(new_actions);
         let known: HashSet<&str> = library.iter().filter_map(|a| a.attribute("id")).collect();

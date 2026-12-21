@@ -15,7 +15,7 @@ pub(super) fn action_blocks(wires: &Doc) -> Vec<String> {
 
 /// `_needs`: the vJoy devices these actions send to, and whether one sends to Xbox: every
 /// action that names a vJoy or a pad counts, not only Map to vJoy (08 S117). `Err`: an action
-/// block that is not XML (Python raises).
+/// block that is not XML (the window shows an error for it).
 pub fn needs(action_xml: &[String]) -> Result<(BTreeSet<i64>, bool), String> {
     let mut vjoys = BTreeSet::new();
     let mut xbox = false;

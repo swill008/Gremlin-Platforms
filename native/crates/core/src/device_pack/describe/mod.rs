@@ -1,11 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! What the import window shows before it applies a pack (`gremlin/device_pack.py`:
-//! `describe_zip` / `_describe`, `_module_items` and the line builders, `_zip_pictures`,
-//! `_split_sections`, `_place_pictures`, `preview_import`, `preview_new`, `_titles`,
-//! `driver_notes`, `_needs`, `_pack_drivers`).
+//! What the import window shows before it applies a pack: the preview of an import, the lines
+//! for each part, the pictures, the driver notes and the drivers a pack needs.
 //!
-//! The answers are the Python dicts as JSON ([`Doc`]), so the window and the golden tests
+//! The answers are JSON documents ([`Doc`]), so the window and the golden tests
 //! read the same keys.
 //!
 //! Parts: `control_text` (control and settings lines), `wire_text` (wire, groups, logical and

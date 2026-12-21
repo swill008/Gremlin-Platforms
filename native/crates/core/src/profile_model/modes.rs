@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Modes of the open profile (Python `ModeHierarchy`). The document's mode list is kept
-//! in Python's saved order: a pre-order walk of the tree, each parent's children in the
+//! Modes of the open profile. The document's mode list is kept
+//! in the saved order: a pre-order walk of the tree, each parent's children in the
 //! order they joined it.
 
 use std::cmp::Ordering;
@@ -149,7 +149,7 @@ fn error(text: impl Into<String>) -> GremlinError {
     GremlinError::gremlin(text)
 }
 
-/// Python `str.casefold` for sorting (`core::pytext`).
+/// Case-folds text for sorting (`core::pytext`).
 fn fold(text: &str) -> String {
     crate::pytext::casefold(text)
 }
@@ -502,7 +502,7 @@ impl ProfileModel {
                 input.mode = new.to_owned();
             }
         }
-        // In an open pane's copy too (its OK still goes through): Python
+        // In an open pane's copy too (its OK still goes through).
         // `keeping_drafts_current`.
         let current = self.drafts_current();
         for action in &mut self.doc.library {

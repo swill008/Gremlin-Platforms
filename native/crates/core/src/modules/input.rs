@@ -79,8 +79,8 @@ impl InputModules {
         self.reload_configured();
     }
 
-    /// Reads everything again as [`InputModules::configure`] said (what Python's `reload`
-    /// slot does); false before `configure`.
+    /// Reads everything again as [`InputModules::configure`] said (the reload slot);
+    /// false before `configure`.
     pub fn reload_configured(&self) -> bool {
         let Some(configured) = lock(&self.configured).clone() else {
             return false;
@@ -110,7 +110,7 @@ impl InputModules {
         Arc::clone(&lock(&self.current))
     }
 
-    /// A raw axis value of the device as -1..1, calibrated (before the gate, as Python).
+    /// A raw axis value of the device as -1..1, calibrated (before the gate).
     /// The axis counts as seen from now on.
     pub fn calibrate(&self, device_guid: &str, axis: u32, raw: i64) -> f64 {
         lock(&self.seen).insert((guid_key(device_guid), axis));

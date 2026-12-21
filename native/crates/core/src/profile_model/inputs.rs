@@ -29,17 +29,17 @@ impl ProfileModel {
 
     // ---- inputs and bindings -----------------------------------------------------
 
-    /// Every input, per device in Python's order.
+    /// Every input, per device, in the saved order.
     pub fn inputs(&self) -> impl Iterator<Item = &Input> {
         self.groups.iter().flat_map(|(_, items)| items)
     }
 
-    /// The device ids in Python's `inputs` order (a device whose inputs all left stays).
+    /// The device ids in the order the inputs are kept (a device whose inputs all left stays).
     pub fn device_order(&self) -> Vec<&str> {
         self.groups.iter().map(|(d, _)| d.as_str()).collect()
     }
 
-    /// Python `get_input_item` without creating.
+    /// The input with this key, without creating one.
     pub fn input(&self, key: &InputKey) -> Option<&Input> {
         self.inputs().find(|i| key.matches(i))
     }
@@ -51,7 +51,7 @@ impl ProfileModel {
             .find(|i| key.matches(i))
     }
 
-    /// Python `get_input_item(..., create_if_missing=True)`: an empty input is added at
+    /// An empty input is added at
     /// the end of its device's inputs.
     pub fn get_or_create_input(&mut self, key: &InputKey) -> &Input {
         if self.input(key).is_none() {
@@ -72,7 +72,7 @@ impl ProfileModel {
             .unwrap_or_else(|| unreachable!("the input was just added"))
     }
 
-    /// Python `item.osc_uid = uid` on an input that is there: no edit is noted (the field is
+    /// Sets the OSC uid of an input that is there: no edit is noted (the field is
     /// set on the item, as the Logical Device page does when it links an OSC input).
     pub fn set_input_osc_uid(&mut self, key: &InputKey, uid: &str) {
         if let Some(input) = self.input_mut(key) {
@@ -94,7 +94,7 @@ impl ProfileModel {
         Ok(())
     }
 
-    /// Python `InputItem.add_item_binding`: a new binding with a new Root, the input's own
+    /// A new binding with a new Root, the input's own
     /// type as behaviour. Returns the root's id.
     pub fn add_binding(&mut self, key: &InputKey) -> String {
         if self.refuse_edit() {
@@ -116,7 +116,7 @@ impl ProfileModel {
         id
     }
 
-    /// Python `InputItem.remove_item_binding`. Its actions stay in the library (Undo) but
+    /// Removes a binding from the input. Its actions stay in the library (Undo) but
     /// are no longer saved.
     pub fn remove_binding(&mut self, key: &InputKey, index: usize) -> Result<()> {
         if self.refuse_edit() {
@@ -137,8 +137,7 @@ impl ProfileModel {
         Ok(())
     }
 
-    /// Puts a binding back at `index` (clamped to the end; Python `sequences.insert(min(index,
-    /// len), binding)`, the undo of [`remove_binding`](Self::remove_binding), `binding_edit`).
+    /// Puts a binding back at `index` (clamped to the end): the undo of [`remove_binding`](Self::remove_binding), `binding_edit`.
     pub fn insert_binding(&mut self, key: &InputKey, index: usize, binding: Binding) -> Result<()> {
         if self.refuse_edit() {
             return Err(Self::refused_error());
@@ -153,7 +152,7 @@ impl ProfileModel {
         Ok(())
     }
 
-    /// The binding header's behaviour change (Python `InputItemBindingModel._set_behavior`):
+    /// The binding header's behaviour change:
     /// a new virtual button when one is needed, and the root's actions removed.
     pub fn set_behavior(
         &mut self,
@@ -214,7 +213,7 @@ impl ProfileModel {
         Ok(())
     }
 
-    /// The root actions of every binding of these inputs (Python `roots_of`).
+    /// The root actions of every binding of these inputs.
     pub(super) fn roots_of<'a>(inputs: impl IntoIterator<Item = &'a Input>) -> Vec<String> {
         inputs
             .into_iter()
@@ -239,7 +238,7 @@ impl ProfileModel {
             .collect()
     }
 
-    /// The one removal rule (Python `Library.release`): these actions and everything in
+    /// The one removal rule: these actions and everything in
     /// them leave the library unless an input uses them.
     pub fn release(&mut self, roots: &[String]) {
         let mut keep = self.in_use();
@@ -275,8 +274,7 @@ impl ProfileModel {
         self.release(&roots);
     }
 
-    /// Python `inputs.pop(key)` for every device with no inputs left (`_drop_inputs` and
-    /// `_prune_empty_inputs` in `hardware_profile.py`): the empty groups leave the profile.
+    /// Removes every device with no inputs left: the empty groups leave the profile.
     pub fn drop_empty_devices(&mut self) {
         self.groups.retain(|(_, items)| !items.is_empty());
         self.sync();
@@ -300,7 +298,7 @@ impl ProfileModel {
         self.note_edit();
     }
 
-    /// Python `DeviceDatabase.update_for_uuids(self.inputs)`, at a save only (GL-153).
+    /// Updates the device names from the device database, at a save only (GL-153).
     pub fn update_device_names(&mut self, name_of: impl Fn(&str) -> Option<String>) {
         let order: Vec<String> = self.groups.iter().map(|(d, _)| d.clone()).collect();
         for device in order {

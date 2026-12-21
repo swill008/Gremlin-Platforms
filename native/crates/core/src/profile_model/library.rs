@@ -28,7 +28,7 @@ impl ProfileModel {
         Some(out)
     }
 
-    /// Changes one action in place and notes no edit: Python's list changes of a Macro's
+    /// Changes one action in place and notes no edit: list changes of a Macro's
     /// steps (`macro_insert` / `macro_remove` / `macro_move`) noted none; the editor's own
     /// `note_edit` follows.
     pub fn edit_action_unnoted<T>(
@@ -69,7 +69,7 @@ impl ProfileModel {
         Some(out)
     }
 
-    /// Stores an action made elsewhere (Python `Library.add_action`): one with the same id
+    /// Stores an action made elsewhere: one with the same id
     /// is replaced in its place, with a warning.
     pub fn add_action(&mut self, action: Element) {
         let id = action.attribute("id").unwrap_or_default().to_owned();
@@ -97,7 +97,7 @@ impl ProfileModel {
 
     /// Which "object" the library action `id` is: it changes when the action is replaced by
     /// another (`add_action`, `add_inputs`, a `put_input` of another type), not when it is
-    /// edited in place (Python's object identity; 0 for an action never replaced).
+    /// edited in place (0 for an action never replaced).
     pub fn object_generation(&self, id: &str) -> u64 {
         self.object_of(id)
     }
@@ -106,14 +106,14 @@ impl ProfileModel {
         self.obj_gen.get(id).copied().unwrap_or(0)
     }
 
-    /// A new empty Root action (Python `Library.create("Root", ...)`); returns its id.
+    /// A new empty Root action; returns its id.
     pub fn create_root(&mut self) -> String {
         let id = (self.new_id)();
         self.add_action(actions::new_root(&id));
         id
     }
 
-    /// Deletes an action, used or not (Python `Library.delete_action`).
+    /// Deletes an action, used or not.
     pub fn delete_action(&mut self, id: &str) {
         let before = self.doc.library.len();
         self.doc.library.retain(|a| a.attribute("id") != Some(id));
@@ -125,7 +125,7 @@ impl ProfileModel {
     }
 
     /// Puts `child` into `parent`'s container `selector` (its XML tag, e.g. `actions`,
-    /// `true-actions`) at `index` (None: the end; Python `insert_action`).
+    /// `true-actions`) at `index` (None: the end).
     pub fn insert_action(
         &mut self,
         parent: &str,
@@ -157,7 +157,7 @@ impl ProfileModel {
         })
     }
 
-    /// Takes the action at `index` out of `parent`'s container (Python `remove_action`);
+    /// Takes the action at `index` out of `parent`'s container;
     /// returns its id. The action stays in the library ([`release`](Self::release) removes).
     pub fn remove_action(&mut self, parent: &str, selector: &str, index: usize) -> Result<String> {
         self.with_container(parent, selector, |container| {
@@ -215,7 +215,7 @@ impl ProfileModel {
         Ok(out)
     }
 
-    /// Python `Library.bind_behavior` (05 S164): the root and its actions take the
+    /// Binds the behaviour (05 S164): the root and its actions take the
     /// binding's behaviour, a container's actions the type it declares; an action two
     /// bindings of different types share keeps the first and is logged once.
     pub fn bind_behavior(&mut self, root: &str, behavior: InputType, place: &str) {
@@ -256,7 +256,7 @@ impl ProfileModel {
         }
     }
 
-    /// The input type an action works as (Python `behavior_type`): the binding it was read
+    /// The input type an action works as: the binding it was read
     /// under, else the type it was made with or a copy took from its original (None: loaded
     /// and not under a binding read so far).
     pub fn behavior_of(&self, id: &str) -> Option<InputType> {

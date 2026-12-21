@@ -1,11 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Restore Import's own steps (`gremlin/device_pack.py`: `undo_import`,
-//! `_logical_has_actions`, `_osc_has_actions`): the wires, the Logical Device and OSC inputs
+//! Restore Import's own steps: the wires, the Logical Device and OSC inputs
 //! and OSC targets the import made, the sounds still played. The record and the file rules
 //! are the one Undo Import owner's, [`crate::import_undo`] (08 gap #22, question 33 e).
 //!
-//! The profile Python compares by identity (`profile is current_profile`) is compared by a
+//! The open profile is compared by a
 //! token the caller chooses when it records the import and passes again when it undoes it.
 
 use std::path::Path;
@@ -46,9 +45,9 @@ pub struct UndoOutcome {
     pub changed: Vec<String>,
     pub error: String,
     pub report: String,
-    /// The Logical Device lost inputs (Python emits `logicalDeviceModified`).
+    /// The Logical Device lost inputs (the app announces the change).
     pub logical_changed: bool,
-    /// OSC lost rows (Python emits `oscDeviceModified`).
+    /// OSC lost rows (the app announces the change).
     pub osc_changed: bool,
     /// Part of it could not be put back; the record is kept so it can be tried again.
     pub incomplete: bool,
@@ -72,9 +71,9 @@ impl ImportUndo {
     /// since the import is asked about first (08 Q5, GL-031): `ask` and nothing changes;
     /// `force` puts it back anyway. `profile`: the open profile and its token.
     ///
-    /// Differences from Python: the signals (`logicalDeviceModified`, `configChanged`,
+    /// The signals (`logicalDeviceModified`, `configChanged`,
     /// `profileChanged`) are for the app to send, from the answer's flags; `delete_mode`
-    /// is the profile model's (Python's `mode_delete.delete_mode` also closes running modes
+    /// is the profile model's (it does not close running modes
     /// and pages, which the app does).
     pub fn undo_import(
         &mut self,
@@ -307,7 +306,7 @@ impl ImportUndo {
 impl<'a> PackImport<'a> {
     /// `apply_zip` with `record_undo=True`: a new import keeps the one before it for good,
     /// and only an import that changed something is recorded. Returns the outcome and
-    /// whether it can be undone (Python's `canUndo`).
+    /// whether it can be undone.
     #[allow(clippy::too_many_arguments)]
     pub fn apply_recorded(
         &self,

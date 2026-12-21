@@ -65,7 +65,7 @@ pub(super) fn load_row(
     let not_number = LoadRefusal::Value("the control number isn't a number");
     let value: f64 = match entry.get("id") {
         Some(J::Number(n)) => n.as_f64().unwrap_or(f64::NAN),
-        // Python `float(text)`: surrounding whitespace is allowed.
+        // Surrounding whitespace is allowed.
         Some(J::String(text)) => python_float(text).ok_or(not_number)?,
         _ => return Err(LoadRefusal::Value("no control number")),
     };
@@ -77,7 +77,7 @@ pub(super) fn load_row(
             "the control number isn't a whole number from 1",
         ));
     }
-    // Python keeps any size of whole number; control numbers here are u32 (the profile
+    // The old program kept any size of whole number; control numbers here are u32 (the profile
     // and event types are too), so a larger one can't be held (RUST-LD-BIGID).
     if value > f64::from(u32::MAX) {
         return Err(LoadRefusal::Value(
@@ -160,8 +160,7 @@ pub struct LogicalControl {
     pub uid: String,
 }
 
-/// The Logical Device's controls and their values (`gremlin/logical_device.py`
-/// `LogicalDevice`). A shared handle: clones see the same values, so Map to Logical
+/// The Logical Device's controls and their values. A shared handle: clones see the same values, so Map to Logical
 /// Device's writes are what Condition reads. The app hands in the controls of the
 /// Logical Device module file (D-04-LD-FILE).
 #[derive(Clone, Default)]
@@ -239,7 +238,7 @@ impl LogicalDevice {
     /// The controls' labels from the module file, one per control in order (None or ""
     /// when the file gives none), as `create` makes them: the given label, else
     /// "{Type} {number}" with the lowest free " (2)", " (3)"... when that name is taken. A
-    /// given label already taken names nothing (Python refuses that control).
+    /// given label already taken names nothing (that control is refused).
     #[must_use]
     pub fn with_labels(mut self, given: &[Option<String>]) -> Self {
         let mut labels: HashMap<String, (InputType, u32)> = HashMap::new();
@@ -270,9 +269,9 @@ impl LogicalDevice {
     }
 
     /// The Logical Device from the module file's control rows, one at a time and in order
-    /// as `LogicalRows.load_dict` does (`_load_entry`, `create`): a row Python can't read, or
+    /// as `LogicalRows.load_dict` does (`_load_entry`, `create`): a row that can't be read, or
     /// refuses (a label already taken, a uid already there), is skipped and named in the
-    /// returned warnings (also logged, at the `system` target, as Python does); a number
+    /// returned warnings (also logged, at the `system` target); a number
     /// already used by that type becomes the lowest free one; no label is "Button 3" with
     /// the lowest free " (2)", " (3)"...
     pub fn from_rows(rows: &[serde_json::Value]) -> (Self, Vec<String>) {

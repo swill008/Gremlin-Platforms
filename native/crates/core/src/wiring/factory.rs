@@ -61,8 +61,8 @@ impl KeyLayout for NullKeyLayout {
     }
 }
 
-/// The keyboard layout service builders reach through [`BuildContext::keys`]: Python's
-/// `keyboard.key_from_code` with its tables (`g_scan_code_to_key`), which every key of a
+/// The keyboard layout service builders reach through [`BuildContext::keys`]: the key lookup
+/// by code, with its tables (`g_scan_code_to_key`), which every key of a
 /// profile is looked up through when the profile loads.
 pub struct KeyService {
     tables: Mutex<KeyTables>,
@@ -123,7 +123,7 @@ impl ActionFactory {
         self.build_hooks.push(hook);
     }
 
-    /// The action types registered, sorted (Python `PluginManager().tag_map`'s keys).
+    /// The action types registered, sorted.
     pub fn tags(&self) -> Vec<String> {
         let mut tags: Vec<String> = self.builders.keys().cloned().collect();
         tags.sort();
@@ -140,8 +140,7 @@ impl ActionFactory {
         self.keys = KeyService::new(layout);
     }
 
-    /// Sets the Options default macro delay (Python reads
-    /// `Configuration().value("action", "macro", "default-delay")` when the Run starts).
+    /// Sets the Options default macro delay (the Options value is read when the Run starts).
     pub fn set_options_macro_delay(&mut self, seconds: f64) {
         self.options_macro_delay = seconds;
     }
@@ -217,7 +216,7 @@ impl BuildContext<'_> {
         self.factory.osc_runtime.clone()
     }
 
-    /// The one `T` of this wiring, made on first ask: what Python keeps as a singleton for
+    /// The one `T` of this wiring, made on first ask: what is kept once for
     /// a Run (`MacroManager()`). Builders and build hooks of one wiring see the same one.
     pub fn slot<T: Default + Send + Sync + 'static>(&self) -> Arc<T> {
         let mut slots = self.slots.borrow_mut();
@@ -247,7 +246,7 @@ impl BuildContext<'_> {
         id
     }
 
-    /// The keyboard layout service: `key_from_code` as Python's profile load uses it.
+    /// The keyboard layout service: `key_from_code` as a profile load uses it.
     pub fn keys(&self) -> &KeyService {
         &self.factory.keys
     }
@@ -268,7 +267,7 @@ impl BuildContext<'_> {
         };
         let depth = self.depth.get();
         if depth >= BUILD_DEPTH_LIMIT {
-            // UNLOGGED: Rust-only depth limit; Python has none.
+            // UNLOGGED: Rust-only depth limit.
             return Err(GremlinError::Profile(ErrorText::unlogged(format!(
                 "Actions on {} nest deeper than {BUILD_DEPTH_LIMIT}",
                 self.place
@@ -344,7 +343,7 @@ impl BuildContext<'_> {
         built
     }
 
-    /// A binding's root action: not entered in the first-type map (Python binds the root
+    /// A binding's root action: not entered in the first-type map (the root is bound
     /// itself without it).
     pub(super) fn build_binding_root(&self, id: &str) -> Result<Option<Box<dyn Action>>> {
         self.build_id_unbound(id)
