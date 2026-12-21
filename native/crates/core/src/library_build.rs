@@ -20,7 +20,7 @@ use crate::library::{LabelTexts, LibResult, Library, SetupDraft, SetupRow, GMAP_
 use crate::library_contents::stick_digests;
 use crate::library_copy::{BuildPort, CurrentPack, ProfilePort};
 use crate::library_profiles::background;
-use crate::os_errors::{os_error_class, os_strerror, OsStyle};
+use crate::os_errors::plain_reason;
 use crate::profile_model::ProfileModel;
 use crate::share_file;
 use crate::stores::PackMembers;
@@ -257,10 +257,7 @@ pub fn write_problem(dest: &Path, fallback: &str) -> String {
             .write(true)
             .open(dest);
         if let Err(e) = open {
-            return match os_error_class(&e) {
-                "PermissionError" => "the file is read-only or open in another program".to_owned(),
-                _ => os_strerror(&e, OsStyle::WinError),
-            };
+            return plain_reason(&e).into_owned();
         }
     } else {
         let probe = folder.join(format!(".gremlin-probe-{}.tmp", std::process::id()));
@@ -277,10 +274,7 @@ pub fn write_problem(dest: &Path, fallback: &str) -> String {
             }
             Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => {}
             Err(e) => {
-                return match os_error_class(&e) {
-                    "PermissionError" => "the folder is read-only".to_owned(),
-                    _ => os_strerror(&e, OsStyle::WinError),
-                };
+                return plain_reason(&e).into_owned();
             }
         }
     }
