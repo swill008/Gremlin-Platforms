@@ -137,7 +137,7 @@ bool gremlin_ui_profile_notice(const QString& name, std::int32_t index)
                    list.end());
         copy = list;
     }
-    // Creation order, as the Python models' connections to the signal hub were made.
+    // Creation order, as the models' connections to the signal hub were made.
     for (const auto& entry : copy) {
         if (QObject* object = entry.data()) {
             QMetaObject::invokeMethod(object, "_onProfileNotice", Qt::DirectConnection,

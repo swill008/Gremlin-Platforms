@@ -27,7 +27,7 @@ fn keys_of(text: &str) -> Vec<String> {
 
 #[test]
 fn restoring_an_older_delete_brings_back_only_that_setup() {
-    // test_library_restore_one_change.py: test1 then test2 deleted;
+    // test_library_restore_one_change: test1 then test2 deleted;
     // restoring the first delete ("before" = to -> was reversed) brings
     // back test1 only.
     let both = list_with(&["test1", "test2"]);

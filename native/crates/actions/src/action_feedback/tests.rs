@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! `testdata/expected.json` holds saved answers, kept by hand:
-//! Python's `user_feedback()` of every action type in `actions_all.xml` and of variants made
+//! The old program's `user_feedback()` of every action type in `actions_all.xml` and of variants made
 //! for each warning and error branch (a mode that is gone, no steps, a bad address, a file
 //! that is not there, ...), with the facts outside the profile fixed per case. The same
 //! actions are asked here and must answer the same list of (severity, text).

@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The rest of Python's `Library`: the action pane's drafts (`draft`, `commit`, `discard`,
+//! The rest of the action library: the action pane's drafts (`draft`, `commit`, `discard`,
 //! `adopt`, `pick_list`), copying actions (`clone_action`, `duplicate`), the all-or-nothing
 //! `change`, what a save leaves out (`unfinished_actions`, `prune_for_save`), and the
 //! vJoy outputs inputs send to (`Profile.vjoy_outputs_used`). Actions are XML data
-//! ([`Element`]s), so "the object an action stands for" is its library id, and Python's
+//! ([`Element`]s), so "the object an action stands for" is its library id, and
 //! "the original takes the copy's content" is the original's element replaced in place.
 
 use std::collections::{HashMap, HashSet};
@@ -13,15 +13,15 @@ use std::panic::{catch_unwind, resume_unwind, AssertUnwindSafe};
 use super::*;
 
 /// The text of the error `commit` gives when the input changed under the open pane
-/// (Python `DraftOutdated`, 05 Q8).
+/// (05 Q8).
 pub const DRAFT_OUTDATED: &str = "This input was changed while its action editor was open.";
 
-/// True for Python's `DraftOutdated`.
+/// True for the draft-outdated error.
 pub fn is_draft_outdated(error: &GremlinError) -> bool {
     matches!(error, GremlinError::Gremlin(text) if text == DRAFT_OUTDATED)
 }
 
-/// An open draft (Python `Draft` object).
+/// An open draft: an action editor's working copy of an input, written back on OK.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct DraftId(u64);
 
@@ -32,7 +32,7 @@ pub enum ItemRef {
     Draft(DraftId),
 }
 
-/// What `clone_action` records about a copy (Python's `draft` argument).
+/// What `clone_action` records about a copy (the draft it was made in).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Mark {
     /// Nothing (a Reference > Duplicate).
@@ -43,7 +43,7 @@ pub enum Mark {
     Draft(DraftId),
 }
 
-/// Which bindings `commit` writes (Python's `index` argument, `...` by default).
+/// Which bindings `commit` writes (all of them by default).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum CommitAt {
     /// The bindings the draft covers (`draft.index`).
@@ -52,7 +52,7 @@ pub enum CommitAt {
     At(Option<i64>),
 }
 
-/// Python `VjoyInput`: a vJoy control.
+/// A vJoy control.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct VjoyInput {
     pub vjoy_id: i64,
@@ -60,7 +60,7 @@ pub struct VjoyInput {
     pub input_id: i64,
 }
 
-/// An action pane's copy of an input's actions (Python `Draft`). Nothing reaches the real
+/// An action pane's copy of an input's actions. Nothing reaches the real
 /// input until [`ProfileModel::commit`]; [`ProfileModel::discard`] throws it away. Every
 /// action the input had is copied; `originals` maps a copy to the action it stands in for,
 /// so OK writes an edit back into a shared action instead of splitting it (decision A1).
@@ -100,7 +100,7 @@ impl Draft {
         self.whole
     }
 
-    /// The action this copy stands in for (Python `Draft.original`).
+    /// The action this copy stands in for.
     pub fn original_of(&self, copy: &str) -> Option<&str> {
         self.originals.get(copy).map(String::as_str)
     }
@@ -115,7 +115,7 @@ impl Draft {
     }
 }
 
-/// Python `ElementTree.tostring` of a binding (`InputItemBinding.to_xml`).
+/// A binding as an XML element.
 fn binding_element(binding: &Binding) -> Element {
     let mut node = Element::new("action-configuration");
     node.children.push(Node::Element(Element::with_text(
@@ -132,7 +132,7 @@ fn binding_element(binding: &Binding) -> Element {
     node
 }
 
-/// Python `Library.remap_ids`: the action ids in this XML (attributes and text) swapped by
+/// The action ids in this XML (attributes and text) swapped by
 /// `map` (keys are normalized ids).
 fn remap_ids(node: &mut Element, map: &HashMap<String, String>) {
     if let Some(old) = node.attribute("id") {
@@ -156,8 +156,8 @@ fn remap_ids(node: &mut Element, map: &HashMap<String, String>) {
     }
 }
 
-/// `<action-id>` entries inside an action take the id `map` gives them (Python
-/// `_point_at`: a container holds the target instead of what it replaces).
+/// `<action-id>` entries inside an action take the id `map` gives them (a container
+/// holds the target instead of what it replaces).
 fn point_at(node: &mut Element, map: &HashMap<String, String>) {
     for child in &mut node.children {
         let Node::Element(e) = child else { continue };
@@ -195,7 +195,7 @@ fn property_value(action: &Element, name: &str) -> Option<String> {
         .and_then(Element::text)
 }
 
-/// A copy of an unfinished Reference (Python `ReferenceData.copy_unfinished`): its label
+/// A copy of an unfinished Reference: its label
 /// and activation mode, no children.
 fn reference_copy(action: &Element, id: &str) -> Element {
     let mut copy = Element::new("action");
@@ -236,14 +236,13 @@ impl ProfileModel {
         self.drafts.iter_mut().find(|d| d.id == id)
     }
 
-    /// Python `bindings_fingerprint(draft.item.action_sequences)`: what the draft holds now.
+    /// What the draft holds now.
     pub fn draft_fingerprint(&self, id: DraftId) -> Option<String> {
         let draft = self.draft(id)?;
         Some(self.bindings_fingerprint(&draft.item.bindings))
     }
 
-    /// The pane's input follows a renamed mode (Python `_on_mode_renamed` set the shadow's
-    /// `mode`).
+    /// The pane's input follows a renamed mode (the pane's copy takes the new `mode`).
     pub fn draft_set_mode(&mut self, id: DraftId, mode: &str) {
         if let Some(draft) = self.draft_mut(id) {
             mode.clone_into(&mut draft.item.mode);
@@ -255,8 +254,8 @@ impl ProfileModel {
         &self.drafts
     }
 
-    /// Actions an open draft holds: not users, but not removed under it (Python
-    /// `draft_held`, with the legacy copy marks).
+    /// Actions an open draft holds: not users, but not removed under it (with the legacy
+    /// copy marks).
     pub fn draft_held(&self) -> HashSet<String> {
         let mut roots: Vec<String> = self.drafts.iter().flat_map(Draft::roots).collect();
         let mut held: HashSet<String> = actions::reachable(&self.doc.library, &roots)
@@ -311,18 +310,18 @@ impl ProfileModel {
 
     // ---- copying -------------------------------------------------------------------
 
-    /// Python `Library.duplicate`: an independent copy of the action and everything
+    /// An independent copy of the action and everything
     /// inside it, under new ids. None: no such action.
     pub fn duplicate(&mut self, action: &str) -> Option<String> {
         self.clone_action(action, &mut HashMap::new(), Mark::None)
     }
 
-    /// Python `Library.clone_action`: copies an action, and every action inside it, into
+    /// Copies an action, and every action inside it, into
     /// the library under new ids (`id_map` collects old -> new, keyed by normalized id).
     /// Unfinished actions are copied too, so editing a copy never changes the original.
     /// None: no such action.
     ///
-    /// Python draws two ids for a copy of a writable action (`uuid4()` for the map, then the
+    /// Two ids are drawn for a copy of a writable action (`uuid4()` for the map, then the
     /// new object's own) and one for an unfinished Reference; the same draws are made here
     /// so ids made by a counting source match.
     pub fn clone_action(
@@ -345,12 +344,12 @@ impl ProfileModel {
         }
         let new_id = (self.new_id)();
         id_map.insert(key, new_id.clone());
-        // Python `type(action)(action.behavior_type)` / `ReferenceData(self.behavior_type)`.
+        // The copy's own object is made first, as for an action of this type.
         let behavior = self.behavior_of(action);
         let copy = if original.attribute("type") == Some("reference") {
             reference_copy(&original, &new_id)
         } else {
-            // Python builds the copy's object first, which draws an id of its own.
+            // The copy's object is built first, which draws an id of its own.
             let _object_id = (self.new_id)();
             let mut node = original;
             remap_ids(&mut node, id_map);
@@ -374,22 +373,22 @@ impl ProfileModel {
         Some(new_id)
     }
 
-    /// Python `Library.copy_marks`: the legacy copy -> original marks.
+    /// The legacy copy -> original marks.
     pub fn copy_marks(&self) -> HashMap<String, String> {
         self.copied_from.clone()
     }
 
-    /// Python `Library.put_copy_marks`.
+    /// Sets the copy -> original marks.
     pub fn put_copy_marks(&mut self, marks: HashMap<String, String>) {
         self.copied_from.extend(marks);
     }
 
-    /// Python `Library.entries`: a copy of the library's actions, in the saved file's order.
+    /// A copy of the library's actions, in the saved file's order.
     pub fn entries(&self) -> Vec<Element> {
         self.doc.library.clone()
     }
 
-    /// Python `Library.put_back` (the undo of a release): the released actions go back, each
+    /// The released actions go back, each
     /// in its place in `order` (the ids as `entries` listed them before); actions added since
     /// keep their place after them.
     pub fn put_back(&mut self, released: &[Element], order: &[String]) {
@@ -441,7 +440,7 @@ impl ProfileModel {
         }
     }
 
-    /// Python `binding_fingerprint`: a binding and every action in it as text.
+    /// A binding and every action in it as text.
     fn binding_fingerprint(&self, binding: &Binding) -> String {
         let mut chunks: Vec<String> = actions::reachable(
             &self.doc.library,
@@ -455,7 +454,7 @@ impl ProfileModel {
         chunks.join("\n")
     }
 
-    /// Python `bindings_fingerprint`.
+    /// The text that stands for these bindings and every action in them.
     fn bindings_fingerprint(&self, bindings: &[Binding]) -> String {
         bindings
             .iter()
@@ -464,7 +463,7 @@ impl ProfileModel {
             .join("\n--\n")
     }
 
-    /// Python `Library.draft`: a pane copy of an input: every binding (`index` None or < 0),
+    /// A pane copy of an input: every binding (`index` None or < 0),
     /// the binding at `index`, or one new empty binding (`blank`, or an input with none).
     /// `key` names the input when `real` doesn't exist yet; `real` is the input being
     /// edited, if it exists. [`Draft::whole`] tells whether it holds every binding the input
@@ -559,7 +558,7 @@ impl ProfileModel {
         }
     }
 
-    /// Python `InputItem.add_item_binding` on a draft's input: a new binding with a new Root.
+    /// Adds to a draft's input a new binding with a new Root.
     /// Returns the root's id.
     pub fn draft_add_binding(&mut self, draft: DraftId) -> Option<String> {
         let behavior = self.draft(draft)?.item.input_type.clone();
@@ -573,7 +572,7 @@ impl ProfileModel {
         Some(root)
     }
 
-    /// Python `InputItem.remove_item_binding` on a draft's input. Its actions stay in the
+    /// Removes a binding from a draft's input. Its actions stay in the
     /// library until the draft is committed or discarded.
     pub fn draft_remove_binding(&mut self, draft: DraftId, index: usize) -> bool {
         let Some(d) = self.draft_mut(draft) else {
@@ -587,9 +586,7 @@ impl ProfileModel {
         true
     }
 
-    /// A virtual button edit on a draft's binding (Python's `VirtualButtonModel` changed the
-    /// pane copy's `VirtualAxisButton` / `VirtualHatButton` in place): replaces its
-    /// `<virtual-button>`.
+    /// A virtual button edit on a draft's binding: replaces its `<virtual-button>` in the pane copy.
     ///
     /// # Errors
     /// No such draft or binding.
@@ -612,8 +609,7 @@ impl ProfileModel {
         Ok(())
     }
 
-    /// A binding moved on a draft's input (Python `InputItemModel.dropAction` on the pane
-    /// copy: `sequences.insert(to, sequences.pop(from))`).
+    /// A binding moved on a draft's input, in the pane copy.
     ///
     /// # Errors
     /// No such draft, or `from` / `to` outside its bindings.
@@ -634,7 +630,7 @@ impl ProfileModel {
         Ok(())
     }
 
-    /// Python `Library.adopt` / `Draft.adopt`: the action to put into the input being edited
+    /// The action to put into the input being edited
     /// for a picked one: in a pane a live action (one an input uses) comes in as a copy until
     /// OK (decision A4); a new action, or one already in the draft, comes back as it is.
     pub fn adopt(&mut self, draft: Option<DraftId>, action: &str) -> String {
@@ -673,7 +669,7 @@ impl ProfileModel {
         copy.unwrap_or_else(|| action.to_owned())
     }
 
-    /// The copies a draft made that are still in the library (Python `_copies_of`).
+    /// The copies a draft made that are still in the library.
     fn copies_of(&self, draft: &Draft) -> Vec<String> {
         draft
             .originals
@@ -683,7 +679,7 @@ impl ProfileModel {
             .collect()
     }
 
-    /// Python `Library.commit`: writes the draft onto the input (OK): every binding (index
+    /// Writes the draft onto the input (OK): every binding (index
     /// None), the binding at an index, or a new binding (index < 0); `CommitAt::Own`: the
     /// bindings the draft covers. `real` is the input (made here when the draft began
     /// without one). Returns the binding's index (0 for every binding). The draft is closed.
@@ -827,7 +823,7 @@ impl ProfileModel {
         Ok(result)
     }
 
-    /// Python `Library.discard`: throws a draft away (Cancel, close); nothing it made stays.
+    /// Throws a draft away (Cancel, close); nothing it made stays.
     pub fn discard(&mut self, draft: Option<DraftId>) {
         self.note_edit();
         let Some(draft) = draft else { return };
@@ -840,7 +836,7 @@ impl ProfileModel {
         self.release(&roots);
     }
 
-    /// The drafts that match their input now (the start of Python's `keeping_drafts_current`).
+    /// The drafts that match their input now (the start of keeping drafts current).
     pub(super) fn drafts_current(&self) -> Vec<DraftId> {
         self.drafts
             .iter()
@@ -855,7 +851,7 @@ impl ProfileModel {
             .collect()
     }
 
-    /// The end of Python's `keeping_drafts_current`: a draft that matched its input before
+    /// The end of keeping drafts current: a draft that matched its input before
     /// still matches after, so OK isn't refused for it.
     pub(super) fn keep_drafts_current(&mut self, current: &[DraftId]) {
         let bases: Vec<(DraftId, String)> = current
@@ -874,7 +870,7 @@ impl ProfileModel {
         }
     }
 
-    /// Python `Library.pick_list`: the actions an action's pick list offers: the current
+    /// The actions an action's pick list offers: the current
     /// one, those in the input being edited (`item`, the pane's draft), and those an input
     /// uses. A draft copy hides the action it stands in for, so it isn't listed twice.
     pub fn pick_list(
@@ -921,7 +917,7 @@ impl ProfileModel {
 
     // ---- creating ------------------------------------------------------------------
 
-    /// Python `Library.create`: a new action of this type, the only way one is made.
+    /// A new action of this type, the only way one is made.
     ///
     /// An action type that reuses by default (Merge Axis; `reuse`) hands back the first one
     /// an input of this profile uses; `item`: the input being edited, a pane's draft makes a
@@ -964,8 +960,7 @@ impl ProfileModel {
         Some(id)
     }
 
-    /// The binding header's behaviour change in a pane (Python `InputItemBindingModel.
-    /// _set_behavior` on the draft's input): a new virtual button when one is needed, and the
+    /// The binding header's behaviour change in a pane: a new virtual button when one is needed, and the
     /// root's actions removed.
     ///
     /// # Errors
@@ -1016,13 +1011,13 @@ impl ProfileModel {
         self.change_guards.push(Box::new(guard));
     }
 
-    /// Python `Library.change`: an all-or-nothing change. If `change` fails (an error, or
+    /// An all-or-nothing change. If `change` fails (an error, or
     /// a panic), the library, the profile's inputs and their bindings, the modes, the open
     /// drafts and the device list are put back as they were, then the failure goes on. What
     /// the change guards cover (Logical Device and OSC rows) is put back by them. Settings,
-    /// scripts and the Startup Mode are not (as in Python).
+    /// scripts and the Startup Mode are not.
     ///
-    /// As in Python, an action changed in place (an edit that keeps the action) is not put
+    /// An action changed in place (an edit that keeps the action) is not put
     /// back; one that was deleted, or replaced by another action under the same id, is.
     pub fn change<T>(&mut self, change: impl FnOnce(&mut Self) -> Result<T>) -> Result<T> {
         self.note_edit();
@@ -1085,7 +1080,7 @@ impl ProfileModel {
         self.in_use()
     }
 
-    /// Python `Library.unfinished_actions`: what a save would leave out, "<action>: <first
+    /// What a save would leave out, "<action>: <first
     /// error>" for each unfinished action an input uses, so the user can be asked first.
     pub fn unfinished_actions(&self) -> Vec<String> {
         let Some(rules) = &self.rules else {
@@ -1100,7 +1095,7 @@ impl ProfileModel {
             .collect()
     }
 
-    /// Python `Library.prune_for_save`: an explicit save: unfinished actions leave the
+    /// An explicit save: unfinished actions leave the
     /// actions inputs use. Drafts (an open pane) and actions kept for Undo are not touched
     /// (05 S34). Checking for unsaved work must not call this.
     pub fn prune_for_save(&mut self) {
@@ -1110,7 +1105,7 @@ impl ProfileModel {
         self.keep_drafts_current(&current);
     }
 
-    /// Python `Library.drop_invalid_actions`: removes unfinished children from every library
+    /// Removes unfinished children from every library
     /// action, drafts and unused ones included. A save uses
     /// [`prune_for_save`](Self::prune_for_save) instead.
     #[cfg(test)]
@@ -1119,7 +1114,7 @@ impl ProfileModel {
         self.drop_invalid(true);
     }
 
-    /// Python `Library._drop_invalid`: a child that is unfinished, or not in the library (a
+    /// A child that is unfinished, or not in the library (a
     /// file listing it couldn't be loaded), goes. Again until nothing changes.
     fn drop_invalid(&mut self, everything: bool) {
         let mut changed = true;
@@ -1163,7 +1158,7 @@ impl ProfileModel {
 
     // ---- vJoy outputs --------------------------------------------------------------
 
-    /// Python `Profile.vjoy_outputs_used`: the vJoy outputs inputs already send to in this
+    /// The vJoy outputs inputs already send to in this
     /// mode: every input of the profile (sticks not plugged in, the Logical Device), and Map
     /// to vJoy actions inside others (Condition, Chain, Tempo...) too (08 Q7, GL-189). A
     /// binding without a root action has none (GL-190). The one "used" rule for Auto Mapping

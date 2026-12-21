@@ -2,10 +2,9 @@
 
 //! Finding, checking and installing a newer release: the decisions only.
 //!
-//! Port of `gremlin/updater.py` (release parsing, version compare, install
-//! kind, SHA-256 check, setup arguments, feed URL rules) and the decision part
-//! of `gremlin/ui/update_model.py` (check, release notes list, download result,
-//! pending install, failed-update note). The network fetch, the download and
+//! Release parsing, version compare, install kind, SHA-256 check, setup arguments and feed
+//! URL rules, and the decisions of the update window (check, release notes list, download
+//! result, pending install, failed-update note). The network fetch, the download and
 //! starting the installer are traits ([`ReleaseFetcher`], [`SetupRunner`],
 //! [`PendingStore`], [`DirLister`]); this module opens no socket and starts no
 //! process, so tests use fakes. Rendering the notes as HTML is the ui crate's
@@ -13,7 +12,7 @@
 //! UI's.
 //!
 //! Left out on purpose: the "source" install kind (the Rust program has no
-//! running-from-source form; only installed and portable (zip) are kept). The Python code has
+//! running-from-source form; only installed and portable (zip) are kept). The old program had
 //! no check-interval setting: it checks once at start-up when
 //! `check-for-updates` is on ([`check_at_startup`]), and on request.
 
@@ -35,16 +34,16 @@ pub const RELEASES_PAGE_URL: &str = "https://github.com/swill008/Gremlin-Platfor
 pub const RELEASES_LIST_URL: &str =
     "https://api.github.com/repos/swill008/Gremlin-Platforms/releases?per_page=30";
 
-/// update_model.py:31, :32, :35.
+/// Time limits: the update check, a stalled download, and the wait for the notes list.
 pub const CHECK_TIMEOUT: Duration = Duration::from_millis(10_000);
 pub const DOWNLOAD_STALL: Duration = Duration::from_millis(30_000);
 pub const NOTES_WAIT: Duration = Duration::from_millis(5_000);
 
-/// Shown when GREMLIN_OFFLINE is set (update_model.py:202).
+/// Shown when GREMLIN_OFFLINE is set.
 pub const OFFLINE_TEXT: &str = "Offline: the update check is turned off here.";
 const NO_VERSION_TEXT: &str = "GitHub didn't report a release version.";
 
-/// How this copy was installed. Python also has SOURCE; not ported.
+/// How this copy was installed. A source install is not a kind here.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum InstallKind {
     /// The installer left its uninstaller next to the program.
@@ -84,12 +83,12 @@ pub struct FoundRelease {
     pub notes: String,
 }
 
-/// updater.py:57.
+/// The file name of the installer for `version`.
 pub fn setup_name(version: &str) -> String {
     format!("Gremlin-Platforms-R2-{version}-Setup.exe")
 }
 
-// --- small Python-compatible helpers ---------------------------------------
+// --- small helpers that read numbers and addresses as the Python program did ---------------
 
 /// `str(doc.get(key) or "")` for the keys whose value must be text to be of
 /// any use (a non-text value can never be an https URL, a digest with a colon
@@ -115,7 +114,7 @@ fn release_date(doc: &Value) -> Option<String> {
     (shape_ok && (1..=12).contains(&month) && (1..=31).contains(&date)).then(|| day.to_owned())
 }
 
-/// Python `int(x)` on a JSON value; None where Python raises.
+/// A whole number from a JSON value; None where there is none.
 fn py_int(value: Option<&Value>) -> Option<i128> {
     match value? {
         Value::Bool(b) => Some(i128::from(*b)),
@@ -134,7 +133,7 @@ fn py_int(value: Option<&Value>) -> Option<i128> {
     }
 }
 
-/// Python `int(str)`: surrounding whitespace, one sign, ASCII digits.
+/// Surrounding whitespace, one sign, ASCII digits.
 fn parse_py_int(s: &str) -> Option<i128> {
     let s = s.trim();
     let (negative, digits) = match s.as_bytes().first()? {
@@ -151,7 +150,7 @@ fn parse_py_int(s: &str) -> Option<i128> {
 
 // --- URLs -------------------------------------------------------------------
 
-/// What Python's `urlparse` gives for scheme and hostname (lowercased); the
+/// What `urlparse` gives for scheme and hostname (lowercased); the
 /// hostname is None when there is none.
 fn scheme_and_host(url: &str) -> (String, Option<String>) {
     // urlsplit drops leading control characters and spaces, and tabs and
@@ -191,7 +190,7 @@ fn scheme_and_host(url: &str) -> (String, Option<String>) {
     (scheme, host)
 }
 
-/// https anywhere, or http on this machine (a local test server). updater.py:208.
+/// https anywhere, or http on this machine (a local test server).
 pub fn allowed_url(url: &str) -> bool {
     let (scheme, host) = scheme_and_host(url);
     if scheme == "https" {
@@ -201,7 +200,7 @@ pub fn allowed_url(url: &str) -> bool {
 }
 
 /// The release feed: the hidden update-feed-url setting when it is allowed
-/// (used for testing), otherwise GitHub. updater.py:216.
+/// (used for testing), otherwise GitHub.
 pub fn feed_url(configured: &str) -> String {
     let url = configured.trim();
     if !url.is_empty() && allowed_url(url) {
@@ -212,7 +211,7 @@ pub fn feed_url(configured: &str) -> String {
 }
 
 /// The releases list next to a "latest release" feed; "" when the feed is not
-/// one (then only the latest release's own notes are shown). updater.py:138.
+/// one (then only the latest release's own notes are shown).
 pub fn notes_url(feed: &str) -> String {
     if feed == LATEST_RELEASE_URL {
         return RELEASES_LIST_URL.to_string();
@@ -227,7 +226,7 @@ pub fn notes_url(feed: &str) -> String {
 
 // --- versions ---------------------------------------------------------------
 
-/// The X.Y.Z at the end of a release tag (util.version_from_tag, util.py:1087).
+/// The X.Y.Z at the end of a release tag.
 pub fn version_from_tag(tag: &str) -> Option<String> {
     let tag = tag.trim();
     let b = tag.as_bytes();
@@ -260,7 +259,7 @@ pub fn version_tuple(value: &str) -> Option<Vec<i128>> {
     value.split('.').map(parse_py_int).collect()
 }
 
-/// updater.py:156. Tuples of different length compare as Python tuples do
+/// True when `latest` is newer than `running`. Tuples of different length compare as tuples do
 /// ("1.0.0" is newer than "1.0").
 pub fn is_newer(latest: &str, running: &str) -> bool {
     match (version_tuple(latest), version_tuple(running)) {
@@ -271,13 +270,13 @@ pub fn is_newer(latest: &str, running: &str) -> bool {
 
 /// True when the user should be asked about this release: a start-up check
 /// stays quiet about a skipped version; a check the user asked for always
-/// reports a newer one. updater.py:162.
+/// reports a newer one.
 pub fn should_offer(latest: &str, running: &str, skipped: &str, manual: bool) -> bool {
     is_newer(latest, running) && (manual || latest != skipped)
 }
 
 /// Start-up checks happen only when `check-for-updates` is on
-/// (update_model.py:190); there is no interval setting.
+/// (there is no interval setting).
 pub fn check_at_startup(check_for_updates: bool) -> bool {
     check_for_updates
 }
@@ -312,7 +311,7 @@ fn parse_asset(doc: &Value) -> Option<Asset> {
 /// The release described by a GitHub "latest release" reply. None when the tag
 /// has no X.Y.Z version. `setup` is None when the installer is missing or
 /// GitHub gave no usable size, https URL or SHA-256 digest for it, so nothing
-/// unverified is ever downloaded. updater.py:78.
+/// unverified is ever downloaded.
 pub fn parse_release(doc: &Value) -> Option<Release> {
     if !doc.is_object() {
         return None;
@@ -347,7 +346,7 @@ pub fn parse_release_bytes(bytes: &[u8]) -> Option<Release> {
 
 /// Each published release newer than `running` and no newer than `latest`, newest first, with
 /// its date and notes, from a GitHub releases list reply. Drafts and pre-releases are left
-/// out. updater.py:103.
+/// out.
 pub fn newer_releases(docs: &Value, running: &str, latest: &str) -> Vec<FoundRelease> {
     let Some(list) = docs.as_array() else {
         return Vec::new();
@@ -404,7 +403,6 @@ impl DirLister for StdDirLister {
 
 /// The installer leaves its uninstaller (`unins*.exe`) next to the program; a
 /// portable copy has none. Windows file names compare without case.
-/// updater.py:173 (minus the source kind).
 pub fn install_kind(lister: &dyn DirLister, exe_dir: &Path) -> InstallKind {
     let found = lister.file_names(exe_dir).iter().any(|n| {
         let n = n.to_ascii_lowercase();
@@ -442,7 +440,6 @@ fn digest_matches(reader: impl std::io::Read, size: u64, sha256: &str) -> bool {
 }
 
 /// True when the file has exactly the size and SHA-256 GitHub reported.
-/// updater.py:183.
 pub fn file_matches(path: &Path, size: u64, sha256: &str) -> bool {
     match std::fs::File::open(path) {
         Ok(f) => digest_matches(f, size, sha256),
@@ -450,7 +447,7 @@ pub fn file_matches(path: &Path, size: u64, sha256: &str) -> bool {
     }
 }
 
-/// Where downloaded updates are kept: `updates` in the data folder (updater.py:223). The data
+/// Where downloaded updates are kept: `updates` in the data folder. The data
 /// folder is [`DataFolders`]'s.
 pub fn updates_dir(folders: &DataFolders) -> PathBuf {
     folders.updates_dir()
@@ -458,7 +455,6 @@ pub fn updates_dir(folders: &DataFolders) -> PathBuf {
 
 /// Arguments for a silent update: progress window only, no questions, start the
 /// new version when done. With `log_path`, setup writes its log there.
-/// updater.py:197.
 pub fn setup_arguments(log_path: Option<&str>) -> Vec<String> {
     let mut args: Vec<String> = ["/SILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/LAUNCH=1"]
         .iter()
@@ -470,7 +466,7 @@ pub fn setup_arguments(log_path: Option<&str>) -> Vec<String> {
     args
 }
 
-// --- the check (update_model.py:194-300) ------------------------------------
+// --- the check ------------------------------------
 
 /// The one network call the check makes: GET `url` with the GitHub headers
 /// (`Accept: application/vnd.github+json`, `User-Agent: Gremlin-Platforms`),
@@ -493,9 +489,9 @@ pub struct CheckInput<'a> {
     /// The hidden `update-feed-url` setting.
     pub configured_feed: &'a str,
     /// The version whose notes the window already keeps for the session: no list is
-    /// asked for (update_model.py:249). "" for none.
+    /// asked for. "" for none.
     pub kept_notes_for: &'a str,
-    /// Try Again after a failed update (update_model.py:229): [`is_retry_target`] with
+    /// Try Again after a failed update: [`is_retry_target`] with
     /// `failed_version` and `kind` decides that the release is downloaded at once, and then
     /// no notes are asked for.
     pub retry: bool,
@@ -556,8 +552,7 @@ pub fn check(fetcher: &dyn ReleaseFetcher, input: &CheckInput) -> CheckOutcome {
 
 /// The notes of the offered version and of those in between, from the releases
 /// list; the release's own when there is no list (offline, not a GitHub feed,
-/// a failed or unreadable reply); true when they came from the list. update_model.py:243,
-/// :329.
+/// a failed or unreadable reply); true when they came from the list.
 fn fetch_notes(
     fetcher: &dyn ReleaseFetcher,
     input: &CheckInput,
@@ -587,13 +582,13 @@ fn fetch_notes(
     (entries, true)
 }
 
-/// True when this copy can update itself to the release (update_model.py:161).
+/// True when this copy can update itself to the release.
 pub fn can_install(kind: InstallKind, release: Option<&Release>) -> bool {
     kind == InstallKind::Installed && release.is_some_and(|r| r.setup.is_some())
 }
 
 /// Try Again after a failed update: download as soon as the check finds that
-/// same version and this copy can install (update_model.py:230).
+/// same version and this copy can install.
 pub fn is_retry_target(
     retry: bool,
     release: &Release,
@@ -603,7 +598,7 @@ pub fn is_retry_target(
     retry && release.version == failed_version && can_install(kind, Some(release))
 }
 
-// --- the download (update_model.py:379-479) ---------------------------------
+// --- the download ---------------------------------
 
 /// How the transfer into the ".part" file ended.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -647,7 +642,7 @@ pub fn download_decision(end: &TransferEnd, part_matches: bool, folder: &Path) -
     }
 }
 
-// --- installing (update_model.py:507-546, :548-581) --------------------------
+// --- installing --------------------------
 
 /// Starts the installer detached (a fake in tests); true when it started.
 pub trait SetupRunner {

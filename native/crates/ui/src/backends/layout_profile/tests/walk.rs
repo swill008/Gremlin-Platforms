@@ -4,7 +4,7 @@
 //! (`binding_pages/random_walk.rs`) with the shared engine ([`ControlLayout`]) over a page
 //! whose profile questions are [`RustLayoutProfile`] on a real [`ProfileModel`], not a fake.
 //! Every step checks the rows are consistent and Undo / Redo give the state back, so a
-//! snapshot, restore, draft or removal that differs from Python's shows here as a row or
+//! snapshot, restore, draft or removal that differs from the old program's shows here as a row or
 //! store that does not come back.
 
 use std::cell::RefCell;

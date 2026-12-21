@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Module Setup's "Import from" and Start Fresh (`gremlin/modules/store.py`: `import_choices`,
+//! Module Setup's "Import from" and Start Fresh (`import_choices`,
 //! `resolve_import_source`, `file_direction`, `filter_nodes`, `prepare_imported_doc`,
 //! `import_file`, `can_undo_file_import`, `drop_file_import_undo`, `undo_file_import`,
 //! `unique_archive`, `move_aside`): the module store's import and undo half ([`ModuleImport`],
@@ -206,7 +206,7 @@ fn is_osc_uid(raw: &str) -> bool {
             .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
 }
 
-/// `_filter_friendly`: the names of the controls that were kept.
+/// The names of the controls that were kept.
 fn filter_friendly(
     friendly: &Map<String, Value>,
     buttons: &BTreeSet<i64>,

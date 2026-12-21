@@ -1,11 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! OSC's Module Setup Feedback section, Rust backend (J2-W3A; 09 D-09-OSC-FEEDBACK, S149):
+//! OSC's Module Setup Feedback section, Rust backend (09 D-09-OSC-FEEDBACK, S149):
 //! [`FeedbackBackend`] over OSC's file owner, the address checker, and three ports for the
 //! owners the app supplies (the Logical Device's controls in memory, the
-//! vJoy driver's devices, the profile's stateful actions). Python:
-//! `rust_install._OscFeedbackBackend` with `osc_feedback_model.new_row`, `logical_choices`
-//! and `_vjoy_ids`.
+//! vJoy driver's devices, the profile's stateful actions). It builds the feedback rows,
+//! the Logical Device choices and the vJoy ids.
 
 use std::sync::Arc;
 
@@ -27,7 +26,7 @@ pub trait LogicalControls: Send + Sync {
     fn controls(&self) -> Vec<Doc>;
 }
 
-/// `gremlin.modules.output.vjoy_ids()`: the vJoy devices set up in the driver; an Err is
+/// The vJoy devices set up in the driver; an Err is
 /// the driver not answering.
 pub trait VjoyIds: Send + Sync {
     fn ids(&self) -> Result<Vec<i64>, String>;
@@ -99,10 +98,7 @@ impl RustOscFeedbackBackend {
 
     /// A call that raised something that is not a written-file error.
     fn raised(slot: &str, error: &OscError) {
-        match error {
-            OscError::Overflow(why) => log::error!("{slot} raised: OverflowError: {why}"),
-            OscError::Hook(why) => log::error!("{slot} raised: {why}"),
-        }
+        log::error!("{slot} raised: {}", super::osc_error::log_text(error));
     }
 
     /// Makes every live model read again on the hub's notices (`oscFeedbackChanged`,

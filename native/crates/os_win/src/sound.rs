@@ -29,7 +29,7 @@ use gremlin_core::threads::{self, ThreadHandle};
 const PACE: Duration = Duration::from_millis(10);
 /// How long `block` waits before it checks that the player still runs (`block`'s 0.5).
 const BLOCK_POLL: Duration = Duration::from_millis(500);
-/// All the time `_close_all` gives the audio threads at the end.
+/// All the time closing every device gives the audio threads at the end.
 const CLOSE_ALL_LIMIT: Duration = Duration::from_millis(500);
 /// How long `stop` waits for the playback thread (`join(timeout=2.0)`).
 const STOP_JOIN: Duration = Duration::from_secs(2);
@@ -41,11 +41,11 @@ pub trait Sample: Send + Sync {
     fn start(&self) -> Result<(), String>;
     /// Stops the playback; the sound ends within a moment (`cancel`).
     fn cancel(&self);
-    /// The sound has played out or was cancelled (`_stream_done`).
+    /// The sound has played out or was cancelled.
     fn is_done(&self) -> bool;
     /// Waits up to `timeout` for the sound to end; true if it has (`_stream_done.wait`).
     fn wait_done(&self, timeout: Duration) -> bool;
-    /// Closes the device; safe to call twice (`_close`).
+    /// Closes the device; safe to call twice.
     fn close(&self);
     /// Cancels the sound, waits up to `timeout` for it to end, then closes the device
     /// (`AudioSample.close(timeout)`).
@@ -63,9 +63,9 @@ pub trait SoundBackend: Send + Sync {
 }
 
 struct State {
-    /// (file, volume) waiting to play: decoded on the playback thread (`_play_list`).
+    /// (file, volume) waiting to play: decoded on the playback thread.
     play_list: Vec<(String, i32)>,
-    /// Started sounds whose device is still open (`_currently_playing`).
+    /// Started sounds whose device is still open.
     playing: Vec<Arc<dyn Sample>>,
     mode: PlaybackMode,
 }
@@ -73,7 +73,7 @@ struct State {
 struct Inner {
     backend: Arc<dyn SoundBackend>,
     state: Mutex<State>,
-    /// `_is_ready`: a Run is on.
+    /// A Run is on.
     ready: AtomicBool,
     /// The playback thread's pacing wait; real time, so a stop wakes it at once.
     wake: Arc<Event>,
@@ -252,7 +252,7 @@ impl Inner {
         }
     }
 
-    /// Closes the devices of sounds that ended (`_close_finished`). A sound leaves the list
+    /// Closes the devices of sounds that ended. A sound leaves the list
     /// before its device closes, so a stop arriving meanwhile cannot cancel it a second time.
     fn close_finished(&self) {
         let finished: Vec<Arc<dyn Sample>> = {
@@ -269,7 +269,7 @@ impl Inner {
     }
 
     /// At the playback thread's end: cancels and closes every sound, waiting at most 0.5 s in
-    /// all for the audio threads (`_close_all`).
+    /// all for the audio threads.
     fn close_all(&self) {
         let playing = std::mem::take(&mut lock(&self.state).playing);
         let program_clock = clock::program();

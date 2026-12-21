@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Golden tests: `testdata/golden.json` is what the old Python models answered over fakes
+//! Golden tests: `testdata/golden.json` is what the old program models answered over fakes
 //! (saved answers, kept by hand); every case is replayed through the Rust rules.
 
 use super::*;
@@ -319,7 +319,7 @@ fn list_live_matches_python() {
                     live.poll(&snap(arg));
                 }
             }
-            // Python reads the snapshot each step at the moment it is set; the fake state
+            // The old program reads the snapshot each step at the moment it is set; the fake state
             // for a step is the last "snap" argument, which the loop above has applied.
             assert_eq!(live.pad_id, step["pad"].as_i64().unwrap(), "{op} {arg}");
             assert_eq!(live.live_active, step["live"].as_bool().unwrap());

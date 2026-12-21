@@ -1,15 +1,14 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! J2 backend of the HidHide window (Tools > Device Setup > HidHide, 02 S60-S124):
-//! [`RustHidHideBackend`] is [`HidHideBackend`] over the J1-G owners, as
-//! `gremlin.ui.rust_install._HidHideBackend` was over `gremlin.hidhide_driver`,
-//! `gremlin.hidhide_setup`, `gremlin.process_paths`, `gremlin.device_reset` and the Input
+//! [`RustHidHideBackend`] is [`HidHideBackend`] over the owners of the HidHide
+//! driver, the saved setup, the process paths, the device reset and the Input
 //! Tester link.
 //!
 //! The owners: the driver client (`gremlin_drivers::hidhide::HidHide`), the saved setup
 //! (`gremlin_drivers::hidhide_setup::Setup` over a [`Settings`] seam and a [`SetupEnv`]),
 //! the process checks (`gremlin_os_win::process_paths`) and the Reset Devices listing. This
-//! file does what the Python class did on top of them: the argument and result shapes, the
+//! file does the work on top of them: the argument and result shapes, the
 //! try/except and the log line around each call (a call that raises is logged as
 //! `HidHide: <name> failed: <text>` and reads as its default), the programs list work
 //! (`add_game_rows`, `same_path`), the picture path, the Input Tester's result and
@@ -64,7 +63,7 @@ pub struct TesterFile {
     pub summary: String,
 }
 
-/// The Input Tester link (`gremlin.input_tester_link`). Every method is one call of the link;
+/// The Input Tester link. Every method is one call of the link;
 /// `Err` is the exception's text. The link being there at all is [`SetupEnv::tester_link`].
 pub trait TesterLink: Send + Sync {
     /// `tester_path()`: the tester exe, `None` when it is not there.
@@ -79,7 +78,7 @@ pub trait TesterLink: Send + Sync {
     fn watch(&self) -> Result<(), String>;
 }
 
-/// The controllers Gremlin knows (`joystick_devices()` as `_dill_matches` reads them).
+/// The controllers Gremlin knows (`joystick_devices()` as the dill match reads them).
 pub trait DillDevices: Send + Sync {
     fn devices(&self) -> Vec<DillDevice>;
 }
@@ -137,7 +136,7 @@ impl SplitShares for PlacementSplits {
 
     fn save(&self, name: &str, share: f64) {
         let mut map = self.map();
-        // Python's `round(share, 4)`: the shortest decimal of the exactly rounded double.
+        // The shortest decimal of the exactly rounded double.
         let rounded = format!("{share:.4}").parse::<f64>().unwrap_or(share);
         map.insert(name.to_owned(), serde_json::Value::from(rounded));
         let text = gremlin_core::pyjson::dumps(
@@ -151,12 +150,12 @@ impl SplitShares for PlacementSplits {
     }
 }
 
-/// Python `float(text)` for the plain decimal forms.
+/// `float(text)` for the plain decimal forms.
 fn py_float(text: &str) -> Option<f64> {
     pytext::strip(text).replace('_', "").parse().ok()
 }
 
-/// Python `int(value)` of a setting; `None` where Python raises `ValueError` or `TypeError`.
+/// `int(value)` of a setting; `None` where the value is not a number.
 fn py_int(value: &SettingValue) -> Option<i64> {
     match value {
         SettingValue::Int(i) => Some(*i),
@@ -180,7 +179,7 @@ pub struct RustHidHideBackend {
     shell: Arc<dyn Shell>,
     local_file: Arc<dyn Fn(&str) -> String + Send + Sync>,
     installed_version: Arc<dyn Fn() -> String + Send + Sync>,
-    /// Python's module global: the last setting that could not be saved.
+    /// The last setting that could not be saved (shared by the whole backend).
     error: Arc<Mutex<String>>,
     watching: AtomicBool,
 }
@@ -242,7 +241,7 @@ impl RustHidHideBackend {
         )
     }
 
-    /// A call that raised in Python: logged as the model logged it, reads as its default.
+    /// A call that failed: logged as the model logs it, reads as its default.
     fn done<T>(&self, name: &str, result: Result<T, String>, default: T) -> T {
         result.unwrap_or_else(|e| {
             log::warn!("HidHide: {name} failed: {e}");
@@ -361,8 +360,8 @@ fn stem(path: &str) -> String {
     }
 }
 
-/// `str(Path(path).resolve())`, in Python's spelling (backslashes, no `\?\` prefix, the dots
-/// and spaces Windows would strip from the end of a name kept, as Python keeps them).
+/// `str(Path(path).resolve())`, in the long-established spelling (backslashes, no `\?\` prefix, the dots
+/// and spaces Windows would strip from the end of a name kept).
 fn resolved(path: &str) -> String {
     let lexical = process_paths::nt_normpath(path);
     let mut real = process_paths::nt_normpath(&resolve(Path::new(path)).to_string_lossy());
@@ -646,7 +645,7 @@ impl HidHideBackend for RustHidHideBackend {
         if let Some(when) = datetime_fromisoformat(&result.written) {
             let local = local_time(&when);
             clock = local.hhmm();
-            // An aware time cannot be compared with a naive one: Python raised `TypeError`
+            // An aware time cannot be compared with a naive one: that failed
             // there, after the clock text was made.
             if when.tz_offset_us.is_none() {
                 stale = change.is_some_and(|changed| local < changed);
@@ -663,7 +662,7 @@ impl HidHideBackend for RustHidHideBackend {
             self.env.log_exception("Input Tester launch failed");
             return (
                 false,
-                "'NoneType' object has no attribute 'launch'".to_owned(),
+                gremlin_os_win::input_tester_link::NOT_BUILT.to_owned(),
             );
         };
         match link.launch(fresh) {

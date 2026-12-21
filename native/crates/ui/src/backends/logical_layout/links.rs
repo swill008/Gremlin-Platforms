@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The `Map to Logical Device` links in the open profile's bindings (Python
-//! `_LogicalPageBackend._links_for`, `links_for`, `_link_record`, `_add_link`, `_remove_link`,
-//! `detach_links`, `_action_by_id` and the writers' settings), over [`ProfileModel`].
+//! The `Map to Logical Device` links in the open profile's bindings (the page's
+//! `links_for`, `link_record`, `add_link`, `remove_link`,
+//! `detach_links`, action by id and the writers' settings), over [`ProfileModel`].
 //!
 //! A link's control is the one its saved uid names now (a uid the Logical Device lacks keeps
-//! the saved type and number), as Python's `_from_xml` read it. A link's action XML is what
-//! Python's `to_xml(True)` writes (`ActionRules::write`), so an Undo puts back exactly the
+//! the saved type and number). A link's action XML is what
+//! the action writes (`ActionRules::write`), so an Undo puts back exactly the
 //! action that was taken out, under a new id.
 
 use std::cell::RefCell;
@@ -26,11 +26,11 @@ use gremlin_core::wiring::property_text;
 use serde_json::{json, Map, Value};
 
 use super::{is_osc, LogicalLinks};
-use crate::binding_pages::control_layout::{Raise, Res};
+use crate::binding_pages::control_layout::{PageError, Res};
 use crate::binding_pages::logical_layout::{LinkSource, SrcId};
 
 const TAG: &str = "map-to-logical-device";
-/// The Root action's list (Python's selector "children").
+/// The Root action's list.
 const ROOT_LIST: &str = "actions";
 
 /// The open profile, for the links (`ProfileHost::with_open`; `None` with no profile).
@@ -118,7 +118,7 @@ struct Found {
     action: String,
 }
 
-/// What a link's action says (Python's object state after `_from_xml`).
+/// What a link's action says.
 struct LinkState {
     kind: InputType,
     id: i64,
@@ -161,8 +161,8 @@ fn set_property(action: &mut Element, name: &str, value: &str) -> bool {
     false
 }
 
-/// The element without the white space a pretty file put between its children (Python
-/// writes a virtual button from its values, with none).
+/// The element without the white space a pretty file put between its children (a virtual
+/// button is written from its values, with none).
 fn compact(element: &Element) -> Element {
     let mut out = element.clone();
     let has_elements = out.elements().next().is_some();
@@ -183,7 +183,7 @@ pub struct ProfileLinks {
     profile: Rc<dyn ProfileModels>,
     rows: Arc<LogicalDeviceRows>,
     osc: Rc<dyn OscRefs>,
-    /// The last `links_for` answer (`self._links`).
+    /// The last `links_for` answer.
     held: RefCell<Vec<Found>>,
 }
 
@@ -201,7 +201,7 @@ impl ProfileLinks {
         }
     }
 
-    /// The control a link's action writes, as `_from_xml` resolved it.
+    /// The control a link's action writes, as the XML reader resolved it.
     fn state(&self, action: &Element) -> Option<LinkState> {
         let saved_id: i64 = property_text(action, "logical-input-id")?
             .trim()
@@ -235,7 +235,7 @@ impl ProfileLinks {
         Some(state)
     }
 
-    /// `_links_for(kind, id)`: every input but the Logical Device's own, each binding, each
+    /// Every input but the Logical Device's own, each binding, each
     /// `Map to Logical Device` in its Root that writes this control.
     fn find(&self, model: &ProfileModel, kind: InputType, id: i64) -> Vec<Found> {
         let logical = normalize_uuid(gremlin_core::event::UUID_LOGICAL_DEVICE);
@@ -280,7 +280,7 @@ impl ProfileLinks {
         }
     }
 
-    /// `_link_record(item, action, op, binding)`, through `_record_out`.
+    /// Makes the link record for (item, action, op, binding) and passes it out.
     fn record(&self, model: &ProfileModel, found: &Found, op: &str) -> Value {
         let mut out = Map::new();
         let action = model.action(&found.action);
@@ -356,8 +356,8 @@ impl ProfileLinks {
         }
     }
 
-    /// Python's `to_xml()` of the action as it loads (`ActionRules::write`); `None`: no rules
-    /// or Python couldn't load it.
+    /// The XML the action writes as it loads (`ActionRules::write`); `None`: no rules
+    /// or the action couldn't load.
     fn written(&self, model: &ProfileModel, action: &Element) -> Option<Element> {
         let rules = model.rules()?;
         let has = |id: &str| model.action(id).is_some();
@@ -373,7 +373,7 @@ impl ProfileLinks {
     }
 
     /// Takes one link's action out of its Root; the Root's binding goes too when that was its
-    /// last action (`detach_links` / `_remove_link`).
+    /// last action (`detach_links` / `remove_link`).
     fn take_out(model: &mut ProfileModel, key: &ProfileKey, root: &str, index: usize) {
         let Ok(child) = model.remove_action(root, ROOT_LIST, index) else {
             return;
@@ -394,7 +394,7 @@ impl ProfileLinks {
     }
 
     /// The input a record names (`uuid.UUID(guid)`, the OSC input by its uid); `None` where
-    /// Python gave up.
+    /// the lookup failed.
     fn record_key(&self, record: &Value) -> Option<(ProfileKey, Option<String>)> {
         let guid = record["guid"]
             .as_str()
@@ -498,7 +498,7 @@ impl ProfileLinks {
     }
 
     fn add(&self, model: &mut ProfileModel, record: &Value) -> bool {
-        // An OSC input takes its uid at once (Python's `item.osc_uid = osc_uid`).
+        // An OSC input takes its uid at once.
         let Some((key, osc_uid)) = self.record_key(record) else {
             return false;
         };
@@ -627,7 +627,7 @@ impl ProfileLinks {
         false
     }
 
-    /// `_action_by_id(id)`: the action, else `None` (a GremlinError logged for an id the
+    /// The action, else `None` (a GremlinError logged for an id the
     /// library lacks).
     fn action_id(model: &ProfileModel, id: &str) -> Option<String> {
         if id.is_empty() || !is_uuid(id) {
@@ -648,8 +648,7 @@ impl ProfileLinks {
         found
     }
 
-    /// One setting of a link's action; nothing when the action lacks it (Python set an
-    /// attribute its XML never writes).
+    /// One setting of a link's action; nothing when the action lacks it (an attribute its XML never writes).
     fn set(&self, id: &str, name: &str, value: &str) {
         with(&*self.profile, |model| {
             let Some(model) = model else { return };
@@ -753,7 +752,7 @@ impl LogicalLinks for ProfileLinks {
         if mode != "absolute" && mode != "relative" {
             let made =
                 gremlin_core::osc_rows::RowError::new("Invalid AxisMode in lookup".to_owned());
-            return Err(Raise::new("GremlinError", &made.to_string()));
+            return Err(PageError::Refused(made.to_string()));
         }
         self.set(id, "axis-mode", &mode);
         Ok(())

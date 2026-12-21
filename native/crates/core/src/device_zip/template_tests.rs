@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The expected results come from Python (saved answers, kept by hand,
+//! The expected results come from the old program (saved answers, kept by hand,
 //! which runs `device_zip.import_gtemplate` and `store._local_path` on the input files in
 //! `testdata/gtemplate/inputs`). Compared: the answer and every file written under the
 //! templates folder, byte for byte.
@@ -203,7 +203,7 @@ fn local_path_matches_python() {
         let got = if got.as_os_str().is_empty() {
             ".".to_owned()
         } else {
-            // Python's Path shows a Windows path with "\\"; Rust keeps what was given.
+            // The old program's Path shows a Windows path with "\\"; Rust keeps what was given.
             got.to_string_lossy().replace('/', "\\")
         };
         assert_eq!(got, want.as_str().unwrap(), "{text:?}");
@@ -211,9 +211,9 @@ fn local_path_matches_python() {
 }
 
 // ---- build_gtemplate (RUST-GTEMPLATE-BUILD) -----------------------------------------
-// Expected results: saved answers, kept by hand. Python stamps
+// Expected results: saved answers, kept by hand. The old program stamps
 // every zip member with the time of the call, so names, order, contents and the
-// compression method are compared (not timestamps); Python lists the pictures in set
+// compression method are compared (not timestamps); the old program lists the pictures in set
 // order, so they are compared sorted, after `template.json`.
 
 fn latin1(text: &str) -> Vec<u8> {
@@ -344,7 +344,7 @@ fn a_build_reads_but_never_writes() {
 }
 
 /// RUST-GTEMPLATE-WIRE: the entries carry the call's local time and `writestr`'s
-/// `external_attr` (`0o600 << 16`), as Python's `build_gtemplate` writes them.
+/// `external_attr` (`0o600 << 16`), as the old program's `build_gtemplate` writes them.
 #[test]
 fn a_built_template_is_stamped_with_the_call_time() {
     let all = build_expected();

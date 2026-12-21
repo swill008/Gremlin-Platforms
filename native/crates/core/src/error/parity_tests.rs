@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Parity with Python `gremlin/error.py`: each Rust variant is the Python class of the same
-//! name (the vJoy family included) and shows the Python `.value` text.
+//! Parity with the old program's error module: each Rust variant is the old program class of the same
+//! name (the vJoy family included) and shows the old program's `.value` text.
 //! Golden: `test/golden_files/parity_helpers_expected.json` (saved answers, kept by hand).
-//! Known difference: Python's `str(error)` is `repr(value)` (quoted); Rust shows the bare text.
+//! Known difference: the old program's `str(error)` is `repr(value)` (quoted); Rust shows the bare text.
 
 use crate::error::GremlinError;
 

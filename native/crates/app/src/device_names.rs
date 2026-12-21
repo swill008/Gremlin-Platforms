@@ -1,9 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! DEV-DB: the names a known stick gives its inputs, for the screens that show them:
-//! Python's `DeviceDatabase().get_mapping_by_uuid(guid).input_name((type, id))`, over the
-//! core device database, the device list (the stick's vendor and product id, which Python
-//! read from the driver by id) and the setting Options > Input names.
+//! DEV-DB: the names a known stick gives its inputs, for the screens that show them. The name of
+//! one input comes from the core device database, the device list (the stick's vendor and product
+//! id, read from the driver by id) and the setting Options > Input names.
 //!
 //! The pages' own ports (`LayoutWorld::input_name`, the Hardware page's `DeviceFacts.names`,
 //! the viewer's `ViewerOwners::input_name`, `binding_summary::InputName`) are answered by
@@ -117,7 +116,7 @@ impl AppInputNames {
         self.database.get_mapping(vendor, product)
     }
 
-    /// Options > Input names, read now (Python reads it on each name). A setting that
+    /// Options > Input names, read now, on each name. A setting that
     /// can't be read formats like any other unknown value: the base name.
     fn mode(&self) -> DisplayMode {
         let (s, g, n) = DISPLAY_MODE;

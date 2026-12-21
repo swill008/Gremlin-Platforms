@@ -185,7 +185,7 @@ pub(crate) fn install_editors(
         Arc::new(move |_| wired.device_names_changed()),
     )];
     // Map to Logical Device's control picker follows the Logical Device's controls and what
-    // can't be sent (`ControlPicker.__init__`'s two connections).
+    // can't be sent (the control picker's two connections).
     for topic in [Topic::LogicalDeviceModified, Topic::CantSendChanged] {
         let objects = Arc::clone(&objects);
         subscriptions.push(notices.subscribe(
@@ -206,9 +206,9 @@ pub(crate) fn install_editors(
     }
 }
 
-/// Send OSC's action type tag (`action_plugins/send_osc/model.py`).
+/// Send OSC's action type tag.
 const SEND_OSC: &str = "send-osc";
-/// Map to Xbox's action type tag (`action_plugins/map_to_xbox/model.py`).
+/// Map to Xbox's action type tag.
 const MAP_TO_XBOX: &str = "map-to-xbox";
 /// The signal both editors' red warning (and Map to Xbox's pad list) is read again by.
 const CANT_SEND_TEXT: &str = "cantSendTextChanged";
@@ -216,12 +216,13 @@ const CANT_SEND_TEXT: &str = "cantSendTextChanged";
 /// The handles of the open editors of an action type (`RustEditorBackend::open_handles`).
 type OpenOfTag = Arc<dyn Fn(&str) -> Vec<Handle> + Send + Sync>;
 
-/// The notices the open Send OSC and Map to Xbox editors follow (Python's `init` of the two
-/// models, `D-05-CANT-SEND-LIVE`, `D-09-SENDOSC-TARGET-NAME`): a target renamed in OSC Setup
-/// (`oscServerSettingsChanged`, Send OSC: `_targets_changed`), what can't be sent
-/// (`cantSendChanged`, both: the warning is read again) and the Xbox pad count
-/// (`xboxPadsChanged`, Map to Xbox: the pad list and the warning). One program subscription
-/// each, walking the editors open at that moment; an editor closed since has no object.
+/// The notices the open Send OSC and Map to Xbox editors follow (`D-05-CANT-SEND-LIVE`,
+/// `D-09-SENDOSC-TARGET-NAME`): a target renamed in OSC Setup (`oscServerSettingsChanged`, Send
+/// OSC: its targets-changed notice), what can't be sent (`cantSendChanged`, both: the
+/// warning is read again) and the Xbox pad count (`xboxPadsChanged`, Map to Xbox: the pad list
+/// and the warning).
+/// One program subscription each, walking the editors open at that moment; an editor closed since
+/// has no object.
 fn follow_open_editors(
     notices: &Arc<dyn NoticeHub>,
     open: OpenOfTag,
@@ -267,7 +268,7 @@ fn follow_open_editors(
         .collect()
 }
 
-/// Send OSC's `_targets_changed` slot.
+/// Send OSC's targets-changed notice.
 fn targets_changed(objects: &dyn EditorObjects, address: u64) {
     objects.invoke(address, "_targets_changed", Vec::new());
 }

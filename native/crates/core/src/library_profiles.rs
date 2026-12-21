@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Profiles that aren't open, for the Device Library (10 S33-S34;
-//! `gremlin/library_profiles.py`). No UI.
+//! Profiles that aren't open, for the Device Library (10 S33-S34). No UI.
 //!
 //! [`Profiles::profiles_using`] finds the profiles with bindings for some devices: the
 //! saved ones in the profiles folder, the Recent list and the open one.
@@ -25,7 +24,7 @@
 //! shows it is busy, user input waits. Anywhere else (a program thread, no pump, already
 //! waiting) [`background`] simply runs the step where it is called.
 //!
-//! Left to the app: Python's `profile.library.prune_for_save()` (unfinished actions
+//! Left to the app: `profile.library.prune_for_save()` (unfinished actions
 //! leave a profile before it is saved) and `update_for_uuids` (device names, given here
 //! as `name_of`).
 
@@ -53,21 +52,21 @@ use serde_json::Value;
 /// A step in the background longer than this is given up (`BACKGROUND_LIMIT_S`); the
 /// program thread still ends by itself, and the caller names the step as not done.
 pub const BACKGROUND_LIMIT: Duration = Duration::from_secs(300);
-/// How often the waiting thread looks whether the step is done (`_LOOK_MS`).
+/// How often the waiting thread looks whether the step is done.
 const LOOK: Duration = Duration::from_millis(10);
 
 /// One turn of the event loop without user input (Qt's
 /// `processEvents(ExcludeUserInputEvents)`: repaints, timers, queued calls). False: the
-/// program is closing, stop waiting (Python's nested loop answering -1).
+/// program is closing, stop waiting (the old nested loop answering -1).
 pub type Pump = Arc<dyn Fn() -> bool + Send + Sync>;
 
 /// The pump and the thread it belongs to (the Qt thread that installed it).
 static PUMP: Mutex<Option<(ThreadId, Pump)>> = Mutex::new(None);
 
 thread_local! {
-    /// `_responsive`: how deep this thread is inside responsive().
+    /// How deep this thread is inside responsive().
     static RESPONSIVE: Cell<usize> = const { Cell::new(0) };
-    /// `_waiting`: this thread is inside a background() wait (a step started from what
+    /// This thread is inside a background() wait (a step started from what
     /// the pump ran meanwhile runs where it is called).
     static WAITING: Cell<bool> = const { Cell::new(false) };
 }
@@ -94,7 +93,7 @@ pub fn responsive_exit() {
     RESPONSIVE.with(|r| r.set(r.get().saturating_sub(1)));
 }
 
-/// `_can_wait_here`: the pump, when this thread is inside responsive(), not already
+/// The pump, when this thread is inside responsive(), not already
 /// waiting, and is the thread the pump belongs to.
 fn pump_here() -> Option<Pump> {
     if RESPONSIVE.with(Cell::get) == 0 || WAITING.with(Cell::get) {
@@ -213,7 +212,7 @@ pub trait ProfileHistory: Send + Sync {
     fn record_save(&self, path: &str, before: Option<&str>, text: &str, by_api: &[InputKey]);
 }
 
-/// The open profile, owned by the main thread's side of the app. Python touches it on
+/// The open profile, owned by the main thread's side of the app. The old program touched it on
 /// the main thread only; the app's implementation does the same.
 pub trait OpenProfile: Send + Sync {
     /// `f` gets the open profile (None: there is none).
@@ -330,7 +329,7 @@ pub struct ProfileRow {
     pub problem: String,
 }
 
-/// `_ids`: the device ids that are ids (normalised text), the others left out.
+/// The device ids that are ids (normalised text), the others left out.
 fn ids(guids: &[String]) -> HashSet<String> {
     guids.iter().filter_map(|g| uid(g)).collect()
 }
@@ -344,7 +343,7 @@ fn roots(input: &crate::profile_xml::Input) -> Vec<String> {
         .collect()
 }
 
-/// `_action_count`: actions bound to inputs of these devices (the binding containers
+/// Actions bound to inputs of these devices (the binding containers
 /// not counted).
 fn action_count(profile: &ProfileModel, wanted: &HashSet<String>) -> i64 {
     let mut count = 0i64;
@@ -369,7 +368,7 @@ fn file_name_of(path: &str) -> String {
     path.rsplit(['/', '\\']).next().unwrap_or(path).to_owned()
 }
 
-/// `_read_here`: `read_profile` on this thread (a file only: safe on a program thread).
+/// `read_profile` on this thread (a file only: safe on a program thread).
 fn load_here(
     files: &dyn ProfileFiles,
     ctx: &LoadContext,
@@ -460,7 +459,7 @@ impl Profiles {
         answer
     }
 
-    /// `_candidates`: the profiles folder (and its subfolders), then the Recent list,
+    /// The profiles folder (and its subfolders), then the Recent list,
     /// each file once.
     fn candidates(&self) -> Vec<String> {
         let mut found = Vec::new();
@@ -631,7 +630,7 @@ impl Profiles {
         rows
     }
 
-    /// `_read_here`: the profile at `path` read without opening it, or why it can't be
+    /// The profile at `path` read without opening it, or why it can't be
     /// (missing, damaged, a version this program can't read).
     pub fn read_profile(&self, path: &str) -> Result<ProfileModel, String> {
         self.load(path)
@@ -790,9 +789,9 @@ fn key_of(input: &crate::profile_xml::Input) -> InputKey {
     )
 }
 
-/// `_put_back`: after a change that failed, the open profile's inputs go back to what
+/// After a change that failed, the open profile's inputs go back to what
 /// they were: inputs the change added leave, inputs it removed or edited get their
-/// snapshots back. (Python also has `Library.change` put the structure back; here the
+/// snapshots back. (The old `Library.change` also put the structure back; here the
 /// inputs carry their actions, so putting them back is the whole way back.)
 fn put_back(
     profile: &mut ProfileModel,
@@ -972,7 +971,7 @@ impl ProfilePort for Profiles {
         result
     }
 
-    /// `_exists`: the open profile, or a file.
+    /// The open profile, or a file.
     fn exists(&self, stored: &str) -> bool {
         if stored.trim().is_empty() {
             return false;

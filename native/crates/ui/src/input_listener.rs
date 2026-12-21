@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The input listener's rules (screen 25; moved from `gremlin/ui/util.py`'s
+//! The input listener's rules (screen 25's
 //! `InputListenerModel`, the Record Inputs prompt of `InputListener.qml`, the Keyboard page's
 //! Add Key and Search's Listen): which events count, single or multiple inputs, the press and
 //! release rules, the Esc rules, and what ends listening.
 //!
-//! No Qt, no Python. What the program does stays with the program behind [`Effect`]s, which the model
+//! No Qt. What the program does stays with the program behind [`Effect`]s, which the model
 //! carries out in the order given: holding input highlighting, connecting to and
 //! disconnecting from the program's event signals (and the shared mouse hook), the 1 s Esc
 //! abort timer, and releasing highlighting. The stateful input-thread filters (the
@@ -82,7 +82,7 @@ impl Heard {
 /// What the program does for the listener, in the order the rules list it.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Effect {
-    /// `shared_state.hold_input_highlighting(holder)`.
+    /// Hold the input highlighting for the listener.
     Hold,
     /// Connect the program's event signals (and take the shared mouse hook for Mouse).
     Connect,
@@ -90,7 +90,7 @@ pub enum Effect {
     CancelAbort,
     /// Disconnect them (and let go of the hook); nothing when not listening.
     Disconnect,
-    /// `shared_state.release_input_highlighting(holder, LISTEN_RELEASE_DELAY)`.
+    /// Release the input highlighting after `LISTEN_RELEASE_DELAY`.
     Release,
     /// `listeningTerminated(inputs)`: each input once, in press order.
     Terminated(Vec<Heard>),
@@ -135,8 +135,8 @@ impl ListenerRules {
         &self.inputs
     }
 
-    /// `_set_event_types`: names as `InputType.to_enum` reads them (any case), kept sorted by
-    /// name. `Err` carries Python's error text for a name it does not know; `Ok(changed)`.
+    /// `set_event_types`: names as `InputType.to_enum` reads them (any case), kept sorted by
+    /// name. `Err` carries the error text for a name it does not know; `Ok(changed)`.
     pub fn set_event_types(&mut self, names: &[String]) -> Result<bool, String> {
         let mut types = Vec::with_capacity(names.len());
         for name in names {
@@ -154,14 +154,14 @@ impl ListenerRules {
         Ok(true)
     }
 
-    /// `_set_multiple_inputs`; true when it changed.
+    /// `set_multiple_inputs`; true when it changed.
     pub fn set_multiple_inputs(&mut self, value: bool) -> bool {
         let changed = value != self.multiple;
         self.multiple = value;
         changed
     }
 
-    /// `_set_is_enabled`: on holds highlighting, forgets the inputs and connects; off stops
+    /// On holds highlighting, forgets the inputs and connects; off stops
     /// the timer, disconnects and lets go of highlighting after a delay.
     pub fn set_enabled(&mut self, on: bool) -> Outcome {
         if on == self.enabled {
@@ -184,7 +184,7 @@ impl ListenerRules {
         self.event_types.iter().any(|t| t == event_type)
     }
 
-    /// `_listening_done`.
+    /// Listening is done.
     fn done(&self) -> Vec<Effect> {
         let mut once: Vec<Heard> = Vec::new();
         for input in &self.inputs {
@@ -199,7 +199,7 @@ impl ListenerRules {
         ]
     }
 
-    /// `_process_button`: a joystick button, a mouse button or a key that is not Esc.
+    /// A joystick button, a mouse button or a key that is not Esc.
     pub fn button(&mut self, heard: Heard, pressed: bool) -> Vec<Effect> {
         if !self.listens(&heard.event_type) {
             return Vec::new();
@@ -217,13 +217,13 @@ impl ListenerRules {
         }
     }
 
-    /// `_process_single_input_only`: an axis, a hat or the mouse wheel ends listening.
+    /// An axis, a hat or the mouse wheel ends listening.
     pub fn single(&mut self, heard: Heard) -> Vec<Effect> {
         self.inputs = vec![heard];
         self.done()
     }
 
-    /// The recording half of `_kb_event_cb` (the abort timer is the relay's): Esc records on
+    /// The recording half of the keyboard callback (the abort timer is the relay's): Esc records on
     /// press for several inputs, and for one input on release.
     pub fn key(&mut self, heard: Heard, pressed: bool, is_esc: bool) -> Vec<Effect> {
         if !is_esc {
@@ -245,7 +245,7 @@ impl ListenerRules {
         }
     }
 
-    /// `_abort_listening` after the relay cleared its timer and disconnected: no inputs.
+    /// Listening is aborted after the relay cleared its timer and disconnected: no inputs.
     pub fn aborted(&self) -> Vec<Effect> {
         vec![Effect::Terminated(Vec::new())]
     }

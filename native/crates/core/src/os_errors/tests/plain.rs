@@ -92,3 +92,31 @@ fn a_named_reason_is_reason_and_file_name() {
         "it isn't there (x.json)"
     );
 }
+
+#[test]
+fn an_hresult_over_i32_max_keeps_windows_words_not_success() {
+    // ERROR_CANCELLED as an HRESULT (0x800704C7): the old `i32::try_from(code).unwrap_or(0)`
+    // turned it into code 0, "the operation completed successfully".
+    let text = plain_reason_code(0x8007_04C7);
+    assert!(
+        !text.to_lowercase().contains("completed successfully"),
+        "{text}"
+    );
+    assert!(!text.is_empty());
+}
+
+#[test]
+fn a_carried_file_error_is_its_plain_reason_and_anything_else_its_own_text() {
+    use crate::error::{ErrorText, GremlinError};
+    let refused = GremlinError::Io {
+        context: r"[WinError 5] Access is denied: 'C:\x\module.json.tmp'".into(),
+        source: io::Error::from_raw_os_error(5),
+    };
+    assert_eq!(
+        plain_error_reason(&refused),
+        "access was refused, because it's read-only or the program isn't allowed to write there"
+    );
+    // UNLOGGED: a test text, not a made error.
+    let other = GremlinError::Gremlin(ErrorText::unlogged("write failed"));
+    assert_eq!(plain_error_reason(&other), "write failed");
+}

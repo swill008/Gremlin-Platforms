@@ -13,9 +13,8 @@ use crate::output::{VJoyHold, VJoyWrite, VJoyWriter};
 use crate::sync::lock;
 use crate::trace;
 
-// test_output_guards.py: test_script_axis_lookup_unclaimed_opens_no_device,
-// test_linear_axis_write_claimed_is_sent; ScriptVJoy reads and writes go through the
-// output module.
+// ScriptVJoy reads and writes go through the output module: an unclaimed axis opens no
+// device, a claimed one is sent.
 #[test]
 fn the_script_vjoy_goes_through_the_output_module() {
     let r = rig("script-vjoy");
@@ -227,8 +226,7 @@ fn hat_directions_and_axis_ends_held_by_buttons() {
     );
 }
 
-// trace.output: the last value written is kept for buttons too (a bool is a number in
-// Python), not for hats.
+// trace.output: the last value written is kept for buttons too (a bool counts as a number), not for hats.
 #[test]
 fn the_trace_keeps_the_last_button_written() {
     let (mut r, tracer, _) = tracing_rig("trace-button-last");

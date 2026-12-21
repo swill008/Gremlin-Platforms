@@ -51,7 +51,7 @@ impl Sent {
 }
 
 /// The calls the command line made on the main window, in order; `fail` names a call that
-/// raises (Python's `Backend._call` raising).
+/// raises.
 #[derive(Default)]
 struct Calls {
     seen: Vec<String>,
@@ -64,7 +64,7 @@ impl Calls {
         if self.fail == Some(call) {
             return Err(CallFailed {
                 call: call.to_owned(),
-                class: "RuntimeError".to_owned(),
+                what: "internal".to_owned(),
                 message: "boom".to_owned(),
             });
         }
@@ -153,7 +153,7 @@ fn the_command_line_is_read_the_way_argparse_reads_it() {
     );
 }
 
-/// Python: argparse prints its usage and exits with code 2 for these (fails on the old parser,
+/// The command-line parser prints its usage and exits with code 2 for these (fails on the old parser,
 /// which took no value and went on).
 #[test]
 fn a_command_line_argparse_refuses_is_an_error() {
@@ -231,8 +231,8 @@ fn a_refused_command_line_prints_usage_and_exits_with_code_2() {
     assert!(os.0.lock().unwrap().is_empty() && err.is_empty());
 }
 
-/// What Python's `ArgumentParser.format_help()` prints for these arguments (captured with
-/// COLUMNS=80 for `PROG = joystick_gremlin.py`).
+/// What the earlier program's help text printed for these arguments (captured with
+/// COLUMNS=80 for the program name the program's script name).
 const CAPTURED_HELP: &str = "usage: joystick_gremlin.py [-h] [--profile PROFILE] [--enable]
                            [--start-minimized] [--test-api]
 
@@ -313,7 +313,7 @@ fn with_no_profile_given_the_last_profile_opens_and_enable_and_minimize_follow()
         start_minimized: true,
     };
     process_cmd_args(&args, &dir, &config, &hub, &mut window).unwrap();
-    // Python's order: the profile, then Run, then minimize.
+    // The order is: the profile, then Run, then minimize.
     assert_eq!(window.seen, ["last L.xml", "activate true", "minimize"]);
     assert!(hub.all().is_empty());
     let _ = std::fs::remove_dir_all(&dir);
@@ -410,7 +410,7 @@ fn a_profile_that_is_not_there_says_so_and_the_last_profile_opens_instead() {
     let _ = std::fs::remove_dir_all(&dir);
 }
 
-/// Python: an exception out of a command-line call left `__init__`, so the start ended with the
+/// An error out of a command-line call ends the start, so the start ended with the
 /// "could not start" box (`Class: text`) and the later steps never ran (fails on the old code,
 /// which logged the failure and went on).
 #[test]
@@ -436,11 +436,11 @@ fn a_failed_call_ends_the_start_and_skips_the_rest() {
         ..StartArgs::default()
     };
     let error = process_cmd_args(&args, &dir, &config, &hub, &mut window).unwrap_err();
-    assert_eq!(error.summary, "RuntimeError: boom");
-    assert!(
-        error.details.contains("open_last_profile"),
-        "{}",
-        error.details
+    // The box's summary is the message alone; the kind of error is in the details.
+    assert_eq!(error.summary, "boom");
+    assert_eq!(
+        error.details,
+        "Start: open_last_profile failed (program error): boom"
     );
     // Run was not started and the window not minimized.
     assert_eq!(window.seen, ["last L.xml"]);
@@ -499,7 +499,7 @@ fn a_damaged_settings_file_and_an_unreachable_folder_are_told_once_at_start() {
     let _ = std::fs::remove_dir_all(&dir);
 }
 
-/// Python told "Settings Not Saved" the moment a write failed (`_tell_write_failure` emitted
+/// "Settings Not Saved" is told the moment a write failed (`_tell_write_failure` emitted
 /// `showNotification`), once per session. After the start the notice goes through the hub at
 /// once (fails on the old code: `take_notices` was read only at start, so a failure later in
 /// the session was never shown); a failure before the start waits for the start's hand-over.
@@ -625,17 +625,17 @@ fn the_programs_start_calls_each_step() {
     ] {
         assert!(program.contains(call), "{call}");
     }
-    // Python's order in the start: settings, trace, HidHide; then the command line, the
+    // The order in the start: settings, trace, HidHide; then the command line, the
     // update check and the notices.
     let at = |text: &str| program.find(text).unwrap_or_else(|| panic!("{text}"));
     assert!(at("start_steps::tidy_settings(") < at("start_steps::restore_trace("));
     assert!(at("start_steps::restore_trace(") < at("start_steps::apply_hidhide_on_start("));
     assert!(at("start_steps::process_cmd_args(") < at("invoke_json(updater, \"startup\""));
     assert!(at("invoke_json(updater, \"startup\"") < at("start_steps::announce_start_notices("));
-    // The command line is read before Qt starts (argparse ran first in `__init__`), a failed
+    // The command line is read before Qt starts (argparse runs first at the start), a failed
     // call ends the start, and the vJoy notice comes right after the start notices and before
-    // the window trace, the debug frame and the tray (Python: `announce_vjoy_problems` then
-    // `window_trace_install`, `debug_mode.install`, the tray).
+    // the window trace, the debug frame and the tray (the vJoy notice, then the
+    // window trace, the debug frame and the tray).
     assert!(at("start_steps::read_command_line(") < at("QtApplication::create("));
     assert!(program.contains("self.after_main_loaded(&config, &notices, &start_args)"));
     let vjoy = at("runtime.announce_vjoy()");
@@ -706,8 +706,8 @@ fn a_later_start_keeps_the_users_list_adds_new_types_and_drops_gone_ones() {
     let _ = std::fs::remove_dir_all(&dir);
 }
 
-/// The fill is part of the program's start: `tidy_settings` (after `purge_unused`, as Python's
-/// `update_action_priorities` follows it) makes it.
+/// The fill is part of the program's start: `tidy_settings` (after `purge_unused`, before
+/// `update_action_priorities`) makes it.
 #[test]
 fn tidying_the_settings_at_start_fills_the_list() {
     let dir = temp("priorities-tidy");

@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! JSON values as the `QVariant`s PySide6 made of the same Python values, and back: what a
-//! Python slot returned to QML (`list`, `dict`, numbers, text) and what QML hands a slot.
-//! A big integer held by `gremlin_core::pyjson` becomes a `double`, as PySide6 sent a Python
+//! JSON values as the `QVariant`s the old program's Qt layer made of the same values, and
+//! back: what a slot returned to QML (`list`, `dict`, numbers, text) and what QML hands a slot. A
+//! big integer held by `gremlin_core::pyjson` becomes a `double`, as the old Qt layer sent an
 //! int beyond 64 bits.
 
 use cxx_qt_lib::{QList, QMap, QMapPair_QString_QVariant, QString, QStringList, QVariant};
@@ -58,7 +58,7 @@ pub fn map_of(map: &Map<String, Value>) -> VariantMap {
     out
 }
 
-/// What QML handed a slot, as the Python value PySide6 made of it. A JavaScript object or
+/// What QML handed a slot, as the value the old Qt layer made of it. A JavaScript object or
 /// array given to a `QVariant` parameter arrives as a `QJSValue`; it is read as the plain
 /// value first, for every slot (one owner, not each slot).
 pub fn json_of(variant: &QVariant) -> Value {
@@ -78,7 +78,7 @@ pub fn json_of(variant: &QVariant) -> Value {
         "QString" => variant
             .value::<QString>()
             .map_or(Value::Null, |t| Value::String(t.to_string())),
-        // A dropped file's address: its text (Python made a QUrl of text again).
+        // A dropped file's address: its text (it becomes a QUrl of the text again).
         "QUrl" => variant
             .value::<cxx_qt_lib::QUrl>()
             .map_or(Value::Null, |u| Value::String(u.to_qstring().to_string())),

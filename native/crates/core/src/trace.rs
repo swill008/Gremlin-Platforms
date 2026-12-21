@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Control tracing (Python `gremlin/trace.py`, D-01-TRACE): while it is on, each ticked
+//! Control tracing: while it is on, each ticked
 //! control is followed from the driver (RAW) through the wiring (WIRING) to the output
 //! (OUTPUT/BLOCKED), with EVENT, HIDHIDE, SCREEN SAVER, OSC, WINDOW, TIMING, RESPONSE and OUT OF
 //! STEP lines. Lines go to a bounded ring the Trace tab reads and to `trace.log`.
@@ -80,7 +80,7 @@ pub const OSC_REPEAT_NOTE: &str = "(repeated; further lines not shown until the 
 pub const LOG_REPEAT_NOTE: &str = "(further lines like this not logged until the next Run)";
 /// Counter tables are cleared when they reach this size (memory bound).
 const MAX_KEYS: usize = 4096;
-/// The OSC module's device id (`gremlin/modules/ids.py` `OSC`).
+/// The OSC module's device id.
 pub const OSC_DEVICE: u128 = 0xa7c3_e91b_4d2f_4e18_9b06_2f8c_1d5a_6e70;
 
 /// A device: its UUID.
@@ -179,7 +179,7 @@ pub struct Line {
     pub warning: bool,
 }
 
-/// One switchable row (Python `Category`).
+/// One switchable row.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Category {
     pub name: String,
@@ -224,7 +224,7 @@ type InputKey = (DeviceKey, Kind, u32);
 type Pending = (String, String, String, Duration, u32);
 
 thread_local! {
-    /// The input being handled on this thread (Python `begin_input`).
+    /// The input being handled on this thread.
     static CURRENT: Cell<Option<InputKey>> = const { Cell::new(None) };
 }
 
@@ -308,7 +308,7 @@ fn between(n: u32) -> String {
     }
 }
 
-/// The name Python gives an output's control when the UI name is not known.
+/// The name used for an output's control when the UI name is not known.
 pub fn output_name(kind: Kind, index: u32) -> String {
     match kind {
         Kind::Axis => format!("axis {index}"),
@@ -385,7 +385,7 @@ const CFG_MAX_MB: &str = "max-mb";
 const CFG_AXIS_RATE: &str = "axis-rate";
 const CFG_KEEP_ON: &str = "keep-on";
 
-/// Clears [`Tracer::run_hint`] when the snapshot is done (Python's `finally`).
+/// Clears [`Tracer::run_hint`] when the snapshot is done.
 struct RunHintReset<'a>(&'a AtomicU8);
 
 impl Drop for RunHintReset<'_> {
@@ -401,7 +401,7 @@ pub(crate) struct Inner {
     pub(crate) timing: crate::trace_timing::Timing,
     /// The Response Times row (gripe 16): steps, freezes.
     response: Response,
-    /// Python `run_hint`: 0 none, 1 stopped, 2 started; set while the Program section of the
+    /// 0 none, 1 stopped, 2 started; set while the Program section of the
     /// snapshot is written after a Profile started/stopped line. Outside the state lock: a
     /// section provider reads it.
     run_hint: AtomicU8,

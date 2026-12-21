@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! `module_file_io` against Python's own answers (`testdata/expected.json`, made by
-//! `testdata/make_module_file_io.py` from `gremlin/modules/module_file.py`): the encoded
+//! `module_file_io` against the old program's own answers (`testdata/expected.json`, made by
+//! a generator script from the old module file code): the encoded
 //! bytes, the JSON and UTF-8 error texts, `damage_reason`, `load_for_update`, the refusal
 //! texts, `_long` and what `write_bytes` leaves behind and raises.
 
@@ -45,7 +45,7 @@ impl Drop for Temp {
 }
 
 /// The text with the temporary folder as `<TMP>`, as the golden file has it (also as
-/// Python's `repr` doubles the backslashes).
+/// the old program's `repr` doubles the backslashes).
 fn masked(text: &str, root: &Path) -> String {
     let root = root.to_string_lossy().into_owned();
     text.replace(&root.replace('\\', "\\\\\\\\"), "<TMP>")
@@ -223,7 +223,7 @@ fn sha256_hex(bytes: &[u8]) -> String {
 }
 
 /// The bytes of a value case: its hex, or rebuilt from its rule and checked against the
-/// SHA-256 of Python's bytes.
+/// SHA-256 of the saved bytes.
 fn case_input(case: &Value) -> Vec<u8> {
     if let Some(h) = case["hex"].as_str() {
         return hex::decode(h).unwrap();
@@ -246,9 +246,10 @@ fn case_input(case: &Value) -> Vec<u8> {
     bytes
 }
 
-/// What Python reads that `serde_json::Value` can't hold (NaN, Infinity, a number too big
-/// for a float or for 64 bits, a lone surrogate, nesting deeper than 128 levels): read as
-/// Python reads it, and written back as `json.dumps(doc, indent=2) + "\n"` writes it.
+/// Values the old program reads that `serde_json::Value` can't hold (NaN, Infinity, a number
+/// too big for a float or for 64 bits, a lone surrogate, nesting deeper than 128 levels): read
+/// as the old program reads them, and written back as `json.dumps(doc, indent=2) + "\n"`
+/// writes them.
 #[test]
 fn values_serde_cannot_hold_read_and_write_back_as_python_does() {
     let doc = expected();
@@ -544,7 +545,7 @@ fn a_failed_write_is_kept_for_the_save_notice_and_a_good_one_clears_it() {
     );
 }
 
-/// D-14-ERRORS-LOG-WHEN-MADE: a damaged module file logs once, with Python's text
+/// D-14-ERRORS-LOG-WHEN-MADE: a damaged module file logs once, with the old program's text
 /// (`<path>: <reason>`), through `ErrorText::made`. On the step-0 code the line came from a
 /// hand-written `log::error!` that `crate::error::LOGGED` doesn't see, so the capture was empty.
 #[test]
@@ -563,4 +564,75 @@ fn a_damaged_module_file_logs_one_error_line_with_pythons_text() {
         )]
     );
     assert_eq!(error.value(), lines[0].trim_start_matches("ERROR: "));
+}
+
+/// Whether a module file is "busy" (the disk's doing for now, not damaged: G14) comes from the
+/// I/O error, never from the words of the reason (questions 13 a / 22 a: those words may be
+/// made plain). Every read error with a Windows code is busy, as when the old program matched
+/// "it can't be read ([Errno" / "([WinError": a drive that isn't ready (21), a dropped network
+/// share (64), an offline cloud file (362), a missing drive or network path (15, 53, 67);
+/// only "not found" (2, 3) is not. Fails on the old code, which called only 32, 33 and
+/// PermissionDenied busy, so those read as damaged and offered Start Fresh.
+#[test]
+fn busy_is_decided_by_the_error_not_by_the_words() {
+    for code in [5, 15, 21, 32, 33, 53, 64, 67, 362] {
+        assert!(disk_busy(&io::Error::from_raw_os_error(code)), "{code}");
+    }
+    for code in [2, 3] {
+        assert!(!disk_busy(&io::Error::from_raw_os_error(code)), "{code}");
+    }
+    // Only codes 2 and 3 are a missing file, not ErrorKind::NotFound's wider set.
+    assert!(is_missing(2) && is_missing(3));
+    for code in [15, 53, 67] {
+        assert!(!is_missing(code), "{code}");
+    }
+    // An error with no Windows code is not the disk's.
+    assert!(!disk_busy(&io::Error::from(
+        io::ErrorKind::PermissionDenied
+    )));
+    assert!(!disk_busy(&io::Error::from(io::ErrorKind::InvalidData)));
+    // A file that reads but is not JSON, or not UTF-8, is damaged, never busy, whatever the
+    // words of its reason are.
+    let temp = Temp::new("busy-by-error");
+    let bad = temp.0.join("bad.json");
+    fs::write(&bad, b"not json").unwrap();
+    let state = damage_state(&bad);
+    assert!(!state.reason.is_empty() && !state.busy, "{state:?}");
+    fs::write(&bad, [0xffu8, 0xfe]).unwrap();
+    let state = damage_state(&bad);
+    assert!(
+        state.reason.starts_with("it can't be read") && !state.busy,
+        "{state:?}"
+    );
+}
+
+/// A file another program holds open without sharing is busy, not damaged (Windows: sharing
+/// violation, code 32). The same file read later is fine again.
+#[cfg(windows)]
+#[test]
+fn a_held_open_module_file_is_busy_and_then_readable() {
+    use std::os::windows::fs::OpenOptionsExt;
+    let temp = Temp::new("held-open");
+    let path = temp.0.join("module.json");
+    fs::write(&path, b"{}").unwrap();
+    let held = fs::OpenOptions::new()
+        .read(true)
+        .share_mode(0)
+        .open(&path)
+        .unwrap();
+    let state = damage_state(&path);
+    assert!(!state.reason.is_empty() && state.busy, "{state:?}");
+    drop(held);
+    assert_eq!(damage_state(&path), DamageState::default());
+}
+
+/// A file that vanishes between the `is_file` check and the read (a Library Move or Delete)
+/// reads as missing: not damaged, not busy, so no Start Fresh is offered. Fails on the old
+/// code, which said "it can't be read ([Errno 2] ...)".
+#[test]
+fn a_file_that_vanished_before_the_read_is_missing_not_damaged() {
+    let temp = Temp::new("vanished");
+    let gone = temp.0.join("gone.json");
+    assert_eq!(read_text(&gone).unwrap_err(), DamageState::default());
+    assert_eq!(damage_state(&gone), DamageState::default());
 }

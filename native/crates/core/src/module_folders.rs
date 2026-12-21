@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The module store's device folders (`gremlin/modules/store.py`: `ensure_device_dir`,
+//! The module store's device folders (`ensure_device_dir`,
 //! `rename_device_dir`, `sync_dir_name`, `delete`): what writes a device's folder, over the
 //! lookup rules of [`crate::modules`] (`find_device_dir`) and the store's one writer
 //! ([`ModuleStore`]). What only the app knows (the connected devices, the twin names and
@@ -308,7 +308,7 @@ fn unlink_like_windows(path: &Path, dir: bool) -> std::io::Result<()> {
     }
 }
 
-/// Why `py_rmtree` stopped: the plain words the window shows (question 22 a), and Python's
+/// Why `rmtree` stopped: the plain words the window shows (question 22 a), and Python's
 /// full text with the path, which goes to the log.
 #[derive(Debug)]
 pub(crate) struct RmtreeFailure {
@@ -316,12 +316,12 @@ pub(crate) struct RmtreeFailure {
     pub(crate) full: String,
 }
 
-/// `shutil.rmtree(path)` of Python 3.13 on Windows (`_rmtree_unsafe`), and its first error as
+/// `shutil.rmtree(path)` of Python 3.13 on Windows, and its first error as
 /// `str(exc)`: the folder is walked bottom up (`os.walk(topdown=False)`, a symlink counts as a
 /// file); in each folder the sub-folders go first (`os.rmdir`), then its files (`os.unlink`),
 /// last the folder itself. A name already gone is skipped. The first other failure ends it, so
 /// the text names the inner file or folder that failed and what came before it is gone, as
-/// Python leaves it. (The standard library's `remove_dir_all` would also take a read-only
+/// `rmtree` leaves it. (The standard library's `remove_dir_all` would also take a read-only
 /// file away, which `os.unlink` refuses.)
 pub(crate) fn py_rmtree(path: &Path) -> Result<(), RmtreeFailure> {
     let text = |p: &Path, e: &std::io::Error| RmtreeFailure {

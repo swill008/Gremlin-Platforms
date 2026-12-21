@@ -1,14 +1,14 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! MAIN-HOSTS (`qt_base`): the QML types the Rust program registers under the URIs
-//! Python's `@QmlElement` classes used (`Gremlin.UI`, `Gremlin.Device`, `Gremlin.Config`,
+//! `@QmlElement` classes used (`Gremlin.UI`, `Gremlin.Device`, `Gremlin.Config`,
 //! `Gremlin.Profile`'s 12 types from `profile_qml_model`), and
-//! `ModelFactory` (`gremlin/ui/model_factory.py`). Only the app calls [`install`].
+//! `ModelFactory`. Only the app calls [`install`].
 //!
 //! `ModelFactory.create("Type", parent, {props})` (a C++ singleton, `program_types.cpp`,
 //! `include/gremlin_ui_model_factory.h`) makes any type that put itself in the factory's list
 //! ([`factory_register`]: each type's own module, at install), with `parent` as its Qt parent,
-//! then sets the props in the literal's order, with Python's error texts.
+//! then sets the props in the literal's order, with the error texts the old program gave.
 //!
 //! The types' hosts are installed once ([`Hosts`]). The same call links the `signal` context
 //! property to the hub (`signal_object`) and starts the crate's Qt resources.
@@ -45,7 +45,7 @@ mod ffi {
         /// name not in the factory's list.
         #[cxx_name = "gremlin_ui_factory_make"]
         fn factory_make(name: &QString, parent: usize) -> usize;
-        /// Python's `repr(text)` of a `str`.
+        /// `repr(text)` of a `str`.
         #[cxx_name = "gremlin_ui_py_repr"]
         fn py_repr(text: &QString) -> QString;
         /// An error on the "system" log.
@@ -95,7 +95,7 @@ fn thread_name() -> QString {
     QString::from(std::thread::current().name().unwrap_or("unnamed"))
 }
 
-/// The Input Tester's link (`gremlin.input_tester_link`): where the tester is and its start.
+/// The Input Tester's link (the Input Tester link): where the tester is and its start.
 pub trait TesterLink: Send + Sync {
     /// `tester_path() is not None`.
     fn built(&self) -> bool;

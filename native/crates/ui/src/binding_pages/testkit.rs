@@ -12,7 +12,7 @@ use serde_json::{json, Value};
 
 use super::control_layout::{
     parent_key, ControlLayout, DraftInfo, Event, InputKey, InputScan, Item, Leaf, Link, Page,
-    ProfileAccess, Raise, Res, Row,
+    PageError, ProfileAccess, Res, Row,
 };
 
 /// A hook that runs once inside the next `emit_store_changed`.
@@ -40,7 +40,7 @@ pub(crate) fn kind_of(word: &str) -> InputType {
     }
 }
 
-/// Python's `fmt`: arguments joined by commas, `None` as `-`.
+/// Arguments joined by commas, `None` as `-`.
 pub(crate) fn fmt(args: &[Option<String>]) -> String {
     args.iter()
         .map(|a| a.clone().unwrap_or_else(|| "-".into()))
@@ -134,22 +134,22 @@ impl FakePage {
         self.log.borrow_mut().push(line);
     }
 
-    /// A raised `GremlinError`: Python logs the message when the error is made, and its text
+    /// A raised `GremlinError`: the message is logged when the error is made, and its text
     /// is the message's repr.
-    pub(crate) fn gremlin(&self, message: &str) -> Raise {
+    pub(crate) fn gremlin(&self, message: &str) -> PageError {
         self.put(format!("log|error|{message}"));
-        Raise::new("GremlinError", &gremlin_core::py_repr::str_repr(message))
+        PageError::Refused(gremlin_core::py_repr::str_repr(message))
     }
 
     fn ident(item: &Value) -> String {
         format!("{}-{}", item["kind"].as_str().unwrap(), item["id"])
     }
 
-    fn pos(&self, ident: &str) -> Result<usize, Raise> {
+    fn pos(&self, ident: &str) -> Result<usize, PageError> {
         self.items
             .iter()
             .position(|i| Self::ident(i) == ident)
-            .ok_or_else(|| Raise::new("KeyError", &gremlin_core::py_repr::str_repr(ident)))
+            .ok_or_else(|| PageError::NotFound(gremlin_core::py_repr::str_repr(ident)))
     }
 
     fn item_of(d: &Value) -> Item {
@@ -302,10 +302,7 @@ impl Page for FakePage {
     fn rename_group(&mut self, old: &str, new: &str) -> Res<()> {
         self.put(format!("store.rename_group({old},{new})"));
         let Some(at) = self.groups.iter().position(|g| g == old) else {
-            return Err(Raise::new(
-                "KeyError",
-                &gremlin_core::py_repr::str_repr(old),
-            ));
+            return Err(PageError::NotFound(gremlin_core::py_repr::str_repr(old)));
         };
         if new.is_empty() || (self.groups.iter().any(|g| g == new) && new != old) {
             return Err(self.gremlin(&format!("A group named {new} already exists")));
@@ -355,7 +352,7 @@ impl Page for FakePage {
             fmt(&[s(name), before.map(str::to_owned)])
         ));
         let Some(at) = self.groups.iter().position(|g| g == name) else {
-            return Err(Raise::new("ValueError", "list.remove(x): x not in list"));
+            return Err(PageError::NotFound("group is not in the list".into()));
         };
         self.groups.remove(at);
         let to = before
@@ -643,10 +640,9 @@ impl ProfileAccess for FakePage {
             .is_some_and(|v| v.get("damaged").and_then(Value::as_bool) == Some(true))
         {
             self.put("log|error|damaged copy".into());
-            return Err(Raise::new(
-                "ProfileError",
-                &gremlin_core::py_repr::str_repr("damaged copy"),
-            ));
+            return Err(PageError::ProfileData(gremlin_core::py_repr::str_repr(
+                "damaged copy",
+            )));
         }
         if check_only {
             return Ok(());
@@ -773,7 +769,7 @@ impl ProfileAccess for FakePage {
         ));
         if self.state.outdated {
             self.put("log|error|outdated".into());
-            return Err(Raise::new("DraftOutdated", "'outdated'"));
+            return Err(PageError::Outdated("'outdated'".into()));
         }
         let new: Vec<Value> = self
             .draft
@@ -798,7 +794,7 @@ impl ProfileAccess for FakePage {
                 let first = new
                     .first()
                     .cloned()
-                    .ok_or_else(|| Raise::new("IndexError", "list index out of range"))?;
+                    .ok_or_else(|| PageError::OutOfRange("no such row".into()))?;
                 self.inputs[at].seqs[n as usize] = first;
                 Ok(n)
             }

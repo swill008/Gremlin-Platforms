@@ -23,7 +23,7 @@ pub fn py_max(a: f64, b: f64) -> f64 {
     }
 }
 
-/// `gremlin.util.clamp`: swaps the limits if reversed; NaN passes through.
+/// Clamps a value to the limits: swaps the limits if reversed; NaN passes through.
 pub fn clamp(value: f64, min_val: f64, max_val: f64) -> f64 {
     let (lo, hi) = if min_val > max_val {
         (max_val, min_val)
@@ -39,7 +39,7 @@ pub fn clamp(value: f64, min_val: f64, max_val: f64) -> f64 {
     }
 }
 
-/// `gremlin.axis_shaping.deadzone`: low, low-center, high-center and high limits.
+/// The axis dead zone: low, low-center, high-center and high limits.
 pub fn deadzone(value: f64, low: f64, low_center: f64, high_center: f64, high: f64) -> f64 {
     if value >= 0.0 {
         py_min(
@@ -697,7 +697,7 @@ pub enum SplitSide {
     Upper,
 }
 
-/// `gremlin.util.linear_axis_value_interpolation`.
+/// Linear interpolation of an axis value between two ranges.
 pub fn linear_axis_value_interpolation(value: f64, min_value: f64, max_value: f64) -> f64 {
     let value = clamp(value, min_value, max_value);
     if max_value <= min_value {

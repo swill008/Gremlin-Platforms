@@ -16,7 +16,7 @@ fn random_walk_osc_over_the_real_owners() {
         "OSC (Rust backend)",
         || ControlLayout::new(OscPage::new(Rig::walking().backend)),
         |m, rng| {
-            // `add_input`, then the edit note and `oscDeviceModified` (`_changed`).
+            // `add_input`, then the edit note and `oscDeviceModified` (changed).
             let mode = ["button", "axis", "encoder"][rng.below(3)];
             let address = format!("/walk{}", rng.below(30));
             let settings = json!({"address": address, "mode": mode});

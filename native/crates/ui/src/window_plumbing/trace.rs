@@ -1,9 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Window tracing rules (01 S175-S178, D-01-WINDOW-TRACE; moved from
-//! `gremlin/ui/window_trace.py`): the texts of the main window's lines, the Save Window State
-//! block, the one-line-a-second gate for active changes and whether a page line is a tray
-//! event. No Qt: the window's state comes in as a [`WindowRead`]; the taps are C++
+//! Window tracing rules (01 S175-S178, D-01-WINDOW-TRACE): the texts of the main window's lines,
+//! the Save Window State block, the one-line-a-second gate for active changes and whether a page
+//! line is a tray event. No Qt: the window's state comes in as a [`WindowRead`]; the taps are C++
 //! (`src/window_plumbing.cpp`), the object is `WindowTrace`.
 
 /// Moves settle this long before their one line.
@@ -14,7 +13,7 @@ pub const ACTIVE_GAP_S: f64 = 1.0;
 pub const TRAY_PAGE_S: f64 = 3.0;
 pub const MAIN: &str = "Main window";
 
-/// Python's `round(x)` to an integer: halves to even.
+/// `round(x)` to an integer: halves to even.
 pub fn py_round(x: f64) -> i64 {
     let r = x.round();
     if (x - x.trunc()).abs() == 0.5 {
@@ -30,7 +29,7 @@ pub fn py_round(x: f64) -> i64 {
     r as i64
 }
 
-/// `QWindow::Visibility` as the lines name it (`_VISIBILITY`); None for another value.
+/// `QWindow::Visibility` as the lines name it; None for another value.
 pub fn visibility_text(value: i32) -> Option<&'static str> {
     Some(match value {
         0 => "hidden",
@@ -43,7 +42,7 @@ pub fn visibility_text(value: i32) -> Option<&'static str> {
     })
 }
 
-/// `Qt::WindowState` flags as the lines name them (`_state_name`).
+/// `Qt::WindowState` flags as the lines name them.
 pub fn state_name(flags: i32) -> &'static str {
     if flags & 0x4 != 0 {
         "full screen"
@@ -64,12 +63,12 @@ pub fn screen_text(screen: Option<(&str, f64)>) -> String {
     }
 }
 
-/// "DISPLAY1 2560x1440 at 0,0" (`_screen_place`).
+/// "DISPLAY1 2560x1440 at 0,0".
 pub fn screen_place(name: &str, w: i32, h: i32, x: i32, y: i32) -> String {
     format!("{name} {w}x{h} at {x},{y}")
 }
 
-/// `_yes`: "unknown", "yes" or "no".
+/// "unknown", "yes" or "no".
 pub fn yes(value: Option<bool>) -> &'static str {
     match value {
         None => "unknown",
@@ -114,7 +113,7 @@ impl WindowRead {
     }
 }
 
-/// The values `_remember_all` stores (in its order), `at` excluded.
+/// The values remembering all stores (in its order), `at` excluded.
 pub fn remembered(win: &WindowRead) -> Vec<(&'static str, RememberValue)> {
     vec![
         ("visible", RememberValue::Bool(Some(win.visible))),
@@ -133,7 +132,7 @@ pub fn remembered(win: &WindowRead) -> Vec<(&'static str, RememberValue)> {
     ]
 }
 
-/// A remembered value: a bool (None for Python's None) or a text.
+/// A remembered value: a bool (None for no value) or a text.
 #[derive(Clone, Debug, PartialEq)]
 pub enum RememberValue {
     Bool(Option<bool>),
@@ -153,7 +152,7 @@ pub fn page_is_tray_event(
         || window.is_some_and(|w| w.trayed != noted_page_trayed)
 }
 
-/// The one-line-a-second gate of the active lines (`_active_changed`, `_active_line`).
+/// The one-line-a-second gate of the active lines.
 #[derive(Clone, Debug, PartialEq)]
 pub struct ActiveGate {
     pub line_at: f64,
@@ -298,13 +297,13 @@ pub fn state_text(window: Option<&WindowRead>, inputs: &StateInputs) -> String {
     lines.join("\n")
 }
 
-/// The Save Window State block when reading the window raised (Python's
-/// `except Exception as exc` around the window, tray, pages, displays and Screen Saver Mode
-/// lines): the header, the error, then the recent events.
-pub fn state_text_unreadable(error_class: &str, error: &str, inputs: &StateInputs) -> String {
+/// The Save Window State block when reading the window failed (around the window, tray,
+/// pages, displays and Screen Saver Mode lines): the header, what went wrong, then the recent
+/// events.
+pub fn state_text_unreadable(error: &str, inputs: &StateInputs) -> String {
     let mut lines = vec![
         "Window state (asked for):".to_owned(),
-        format!("  (could not read all of it: {error_class}: {error})"),
+        format!("  (could not read all of it: {error})"),
     ];
     push_recent(&mut lines, inputs);
     lines.join("\n")

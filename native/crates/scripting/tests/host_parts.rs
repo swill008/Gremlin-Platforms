@@ -121,7 +121,7 @@ fn repr(host: &ScriptHost, name: &str) -> String {
 fn an_osc_variable_resolves_its_uid_against_oscs_inputs() {
     let _turn = TURN.lock().unwrap_or_else(|e| e.into_inner());
     let host = load(&Arc::new(App::default()), &Arc::new(Osc::default()));
-    // The row (a dataclass of gremlin.osc_rows), the missing and valid answers, the choices
+    // The row (a dataclass of the old osc rows module), the missing and valid answers, the choices
     // by address (any case), the axis variable's own choices and types, and a variable with
     // nothing chosen.
     assert_eq!(
@@ -219,7 +219,7 @@ fn mouse_button_and_axis_mode_are_gremlin_types_enums() {
     );
     assert_eq!(repr(&host, "default_mode"), "'Absolute'");
     // Python's texts: MouseError for a name where a MouseButton is wanted, GremlinError for
-    // a lookup that fails (`gremlin.error.GremlinError.__str__` is the repr of its text).
+    // a lookup that fails (the old error module is the repr of its text).
     assert_eq!(
         repr(&host, "errors"),
         "(('MouseError', \"'Invalid mouse button provided'\"), [('GremlinError', \"'Invalid type in lookup'\"), ('GremlinError', \"'Invalid type in lookup'\"), ('GremlinError', \"'Invalid AxisMode in lookup'\")])"

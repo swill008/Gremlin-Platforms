@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Discovery over a fake transport: golden against `gremlin/osc_discovery.py` over its
+//! Discovery over a fake transport: golden against the old program's OSC discovery over its
 //! stand-in zeroconf library (saved answers, kept by hand), plus
 //! races and the `mdns-sd` conversions. Nothing here opens a socket.
 
@@ -353,7 +353,7 @@ fn a_port_that_is_not_a_port_is_an_apply_error_not_a_crash() {
 }
 
 /// python-zeroconf's `ServiceInfo` refuses an instance name over 63 UTF-8 bytes or with an ASCII
-/// control character (`BadTypeInNameException`, an apply error in Python); a dot is fine. The
+/// control character (`BadTypeInNameException`, an apply error in the old program); a dot is fine. The
 /// cases were run through `zeroconf.ServiceInfo` (0.147.0) with the same names.
 #[test]
 fn a_pc_name_zeroconf_refuses_is_an_apply_error() {
@@ -429,7 +429,7 @@ fn a_change_after_find_is_off_is_dropped() {
     assert!(r.d.found().is_empty());
 }
 
-/// A browse that reports before `browse` returns is kept (Python drops it: gap G-OSC-DISC-RACE).
+/// A browse that reports before `browse` returns is kept (the old program drops it: gap G-OSC-DISC-RACE).
 #[test]
 fn a_change_during_browse_is_kept() {
     struct Eager(FakeNet);
@@ -611,7 +611,7 @@ mod mdns_conversions {
             !info.is_addr_auto(),
             "no automatic addresses: the list given is the list"
         );
-        // Empty TXT properties, as `properties={}` in Python.
+        // Empty TXT properties, as `properties={}` in the old program.
         assert!(info.get_properties().is_empty());
         // No addresses: announced without any (python-zeroconf does the same).
         let none = service_info(&Announcement {

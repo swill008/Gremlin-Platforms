@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! The Save Diagnostics backend over fake program facts and real files in a folder named
-//! `Zed`. Expected values come from `rust_install._DiagnosticsBackend`
+//! `Zed`. Expected values come from the old diagnostics backend
 //! (saved answers, kept by hand): each case's plan, the zip it
 //! wrote (names, text, compression), the messages and the log lines.
 
@@ -39,7 +39,7 @@ fn fresh(tag: &str) -> PathBuf {
     base
 }
 
-/// Python's `mark`: the folder written as `<ROOT>` (also its scrubbed form).
+/// The old program's `mark`: the folder written as `<ROOT>` (also its scrubbed form).
 fn mark(text: &str, base: &Path) -> String {
     let raw = base.display().to_string();
     let doubled = raw.replace('\\', "\\\\");

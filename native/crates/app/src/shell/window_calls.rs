@@ -1,14 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! The control API's window calls in the Rust program (13 S18, S25-S29, S38-S45; gap
-//! RUST-WINDOW-TOOLS; Python `rust_install.register_window_api_calls` and `test_api`'s
-//! `test.clipboard` / `test.fire_timers`). The rules and the Qt work are
-//! `gremlin_ui::window_plumbing::tools` over `ui_shim/src/window_tools.cpp`, shared with the
-//! Python program; every call runs on Qt's main thread through the API's main runner.
+//! RUST-WINDOW-TOOLS; includes `test.clipboard` / `test.fire_timers`). The rules and the Qt work
+//! are `gremlin_ui::window_plumbing::tools` over `ui_shim/src/window_tools.cpp`, every call runs on
+//! Qt's main thread through the API's main runner.
 //!
-//! `window.open` runs a main window command through the Backend's `command_list` /
-//! `run_command_id` (by the address `register` is given); `window.close`, `window.press`,
-//! `window.type`, `window.screenshot` and `window.read` (with or without details) are
+//! `window.open` runs a main window command through the Backend's `command_list` / `run_command_id`
+//! (by the address `register` is given); `window.close`, `window.press`, `window.type`,
+//! `window.screenshot` and `window.read` (with or without details) are
 //! `window_plumbing::tools::call` as well.
 
 use std::sync::atomic::{AtomicU8, Ordering};
@@ -26,7 +25,7 @@ use gremlin_ui::window_plumbing::tools::{self, Command, Commands};
 use gremlin_ui::window_plumbing::windows as cw;
 use serde_json::{json, Map, Value};
 
-/// The time each window call may take (Python's `timeout_s`).
+/// The time each window call may take.
 const WINDOW_TIMEOUT: Duration = Duration::from_secs(10);
 /// `window.screenshot`'s.
 const SCREENSHOT_TIMEOUT: Duration = Duration::from_secs(30);
@@ -620,7 +619,7 @@ fn register_batch1(api: &ControlApi, program: &Arc<str>) {
 }
 
 /// `test.clipboard`, `test.fire_timers`, `window.close_all` and `test.animations` (13 S45; test
-/// mode only; Python `test_api`).
+/// mode only).
 fn register_test_calls(api: &ControlApi, program: &Arc<str>) {
     api.register(
         "window.close_all",

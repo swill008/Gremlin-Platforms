@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The control pipe (Python `control_api._Server`, spec 13 S1-S12): `api/endpoint.json` in
+//! The control pipe (spec 13 S1-S12): `api/endpoint.json` in
 //! the user folder and a gremlin-pipe server whose requests `core::control` answers; and
 //! its switch ([`ControlSwitch`], `control_api.start` / `apply` / `stop`): the pipe is open
 //! while Options > General > "Allow control from other programs" is on (test mode: always,
@@ -25,7 +25,7 @@ use gremlin_core::wire::{self, PipeErrorCode, IO_TIMEOUT};
 use gremlin_os_win::pipe::{self, Connection, Listener};
 use serde_json::Value;
 
-/// The handshake's link name for control clients (`gremlin_ctl/client.py` LINK).
+/// The handshake's link name for control clients.
 pub const LINK: &str = "control";
 pub const ENDPOINT_FOLDER: &str = "api";
 pub const ENDPOINT_NAME: &str = "endpoint.json";
@@ -145,7 +145,7 @@ pub struct ControlSwitch {
     endpoint: PathBuf,
     /// Test mode counts as on (13 S32), the saved setting unchanged.
     test_mode: bool,
-    /// `_state_lock`: held while the pipe opens or closes, never while a notice is sent.
+    /// Held while the pipe opens or closes, never while a notice is sent.
     state: Mutex<SwitchState>,
     me: std::sync::Weak<ControlSwitch>,
 }
@@ -301,7 +301,7 @@ impl ControlSwitch {
 }
 
 impl crate::runtime::Part for ControlSwitch {
-    /// `control_api.start` (step 87).
+    /// Starts the control API.
     fn start(&self) -> std::result::Result<(), String> {
         ControlSwitch::start(self);
         Ok(())

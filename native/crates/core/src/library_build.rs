@@ -1,14 +1,14 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! [`BuildPort`] over the Device Library and the `.gmap` build chain: the glue
-//! `gremlin/device_library.py` has in `autosave`, `save_setup`, `_keep` and
-//! `current_pack`, and Save Configuration to Library (S75). The first half of `_keep` (build and read back each pack) is
-//! [`device_zip::keep_drafts`]; the second half (write, read back, list, limit) is
+//! the old Device Library had in `autosave`, `save_setup`, the keep and `current_pack`, and
+//! Save Configuration to Library (S75). The first half of the keep (build and read back each
+//! pack) is [`device_zip::keep_drafts`]; the second half (write, read back, list, limit) is
 //! [`Library::keep_setups`]. Nothing here touches the disk itself.
 //!
 //! Spec: `claude/program-map/10-device-library.md` (S12, S14, S16-S20, S22, S73, S75, S81).
 //!
-//! Python reads the list (`_load`) before it reads the profiles, so a damaged list is
+//! The old program read the list before it read the profiles, so a damaged list is
 //! reported before a profile that can't be read; `keep` checks it first the same way.
 
 use std::io;
@@ -20,7 +20,7 @@ use crate::library::{LabelTexts, LibResult, Library, SetupDraft, SetupRow, GMAP_
 use crate::library_contents::stick_digests;
 use crate::library_copy::{BuildPort, CurrentPack, ProfilePort};
 use crate::library_profiles::background;
-use crate::os_errors::{os_error_class, os_strerror, OsStyle};
+use crate::os_errors::plain_reason;
 use crate::profile_model::ProfileModel;
 use crate::share_file;
 use crate::stores::PackMembers;
@@ -33,7 +33,7 @@ pub struct LibraryBuild<'a> {
 }
 
 impl LibraryBuild<'_> {
-    /// `_keep` (the part autosaves and the user's saves share): drafts, then the list.
+    /// The keep (the part autosaves and the user's saves share): drafts, then the list.
     fn keep(
         &self,
         name: &str,
@@ -62,7 +62,7 @@ impl LibraryBuild<'_> {
             };
             format!("Saved {shown} to the Device Library")
         };
-        // Python reads the list first: a damaged one is reported before any profile.
+        // The list is read first: a damaged one is reported before any profile.
         let damaged = self.lib.list_error();
         if !damaged.is_empty() {
             return bad(damaged);
@@ -235,8 +235,8 @@ pub fn readable_pack(bytes: &[u8]) -> Result<(), String> {
 /// `write_failure._write_problem(dest, fallback)`: why a file can't be written at `dest`, in a
 /// few words (probes the folder; `fallback` when nothing is wrong). The one owner (J1-G(f)):
 /// the Library's export, the Device Mapping Editor and Save Diagnostics all ask it. A bare
-/// file name is in the current folder (Python's `Path("name").parent` is "."); an OS error
-/// other than a refusal is Windows' own text (D-WRITE-PROBLEM-ONE).
+/// file name is in the current folder (the parent of a bare name is "."); every OS error reads
+/// in `os_errors::plain_reason`'s words (D-WRITE-PROBLEM-ONE).
 pub fn write_problem(dest: &Path, fallback: &str) -> String {
     if dest.as_os_str().is_empty() {
         return "the folder doesn't exist".to_owned();
@@ -257,10 +257,7 @@ pub fn write_problem(dest: &Path, fallback: &str) -> String {
             .write(true)
             .open(dest);
         if let Err(e) = open {
-            return match os_error_class(&e) {
-                "PermissionError" => "the file is read-only or open in another program".to_owned(),
-                _ => os_strerror(&e, OsStyle::WinError),
-            };
+            return plain_reason(&e).into_owned();
         }
     } else {
         let probe = folder.join(format!(".gremlin-probe-{}.tmp", std::process::id()));
@@ -277,10 +274,7 @@ pub fn write_problem(dest: &Path, fallback: &str) -> String {
             }
             Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => {}
             Err(e) => {
-                return match os_error_class(&e) {
-                    "PermissionError" => "the folder is read-only".to_owned(),
-                    _ => os_strerror(&e, OsStyle::WinError),
-                };
+                return plain_reason(&e).into_owned();
             }
         }
     }
@@ -317,7 +311,7 @@ pub struct Exported {
     pub size_text: String,
 }
 
-/// `_export_name` (S60) for a name as typed: ".gmap" is added to it, never in place of what
+/// The export name (S60) for a name as typed: ".gmap" is added to it, never in place of what
 /// follows a dot ("Throttle v2.1" is "Throttle v2.1.gmap"); a name that ends in ".gmap" in any
 /// case stays. The one rule Export in the window and in the Library both use.
 pub fn gmap_name(typed: &str) -> String {
@@ -332,7 +326,7 @@ pub fn gmap_name(typed: &str) -> String {
     }
 }
 
-/// `_export_name` (S60): `dest` ending in ".gmap"; added when it is missing.
+/// The export name (S60): `dest` ending in ".gmap"; added when it is missing.
 pub fn export_name(dest: &Path) -> PathBuf {
     let name = dest
         .file_name()
@@ -386,7 +380,7 @@ pub fn export_failure(port: &dyn ExportPort, dest: &Path, reason: &str, fallback
     )
 }
 
-/// `Path.as_uri()` of an absolute path ("" for a relative one, where Python raises).
+/// `Path.as_uri()` of an absolute path ("" for a relative one, where there is no URI).
 pub fn as_uri(path: &Path) -> String {
     let text = path.display().to_string().replace('\\', "/");
     let bytes = text.as_bytes();

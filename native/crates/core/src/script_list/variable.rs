@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! One script variable as the program holds it (Python `gremlin.user_script`'s
-//! `AbstractVariable` and its 11 classes, the program's side: `value`, `is_valid`, `from_xml`,
-//! `to_xml`, the ranges, the options and the references to the Logical Device and OSC).
+//! One script variable as the program holds it (`AbstractVariable` and its 11 classes): its
+//! `value`, `is_valid`, `from_xml` and `to_xml`, the ranges, the options and the references to
+//! the Logical Device and OSC.
 //!
 //! What a script file declares comes from the scripting crate ([`Declared`]); the values live
 //! here, so the Scripts page reads and writes them without the interpreter.
@@ -19,34 +19,9 @@ use crate::profile_xml::{py_bool, Element, Node};
 use crate::py_repr::{float_repr, str_repr};
 use crate::pyfloat::{python_float, python_int};
 
-/// A Python exception the page raises: the class name and `str(error)`.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct PyFail {
-    pub class: String,
-    pub text: String,
-}
+use super::error::ScriptError;
 
-impl PyFail {
-    pub fn new(class: &str, text: impl Into<String>) -> Self {
-        Self {
-            class: class.to_owned(),
-            text: text.into(),
-        }
-    }
-}
-
-impl From<&GremlinError> for PyFail {
-    fn from(error: &GremlinError) -> Self {
-        let class = match error {
-            GremlinError::Profile(_) => "ProfileError",
-            GremlinError::Keyboard(_) => "KeyboardError",
-            _ => "GremlinError",
-        };
-        Self::new(class, error.to_string())
-    }
-}
-
-/// A value as the page passes it (the Python types a variable holds).
+/// A value as the page passes it (the types a variable holds).
 #[derive(Clone, Debug)]
 pub enum Value {
     Bool(bool),
@@ -56,7 +31,7 @@ pub enum Value {
 }
 
 impl Value {
-    /// The number Python compares it as (`bool` and `int` are numbers).
+    /// The number the old program compares it as (`bool` and `int` are numbers).
     fn number(&self) -> Option<f64> {
         match self {
             Value::Bool(b) => Some(f64::from(u8::from(*b))),
@@ -131,7 +106,24 @@ impl Class {
         }
     }
 
-    /// The Python class name.
+    /// What a value of this class is, in the words a reader knows ("a whole number").
+    pub fn words(self) -> &'static str {
+        match self {
+            Class::Bool => "a Yes or No value",
+            Class::Float => "a decimal number",
+            Class::Int => "a whole number",
+            Class::Keyboard => "a key",
+            Class::LogicalDevice => "a Logical Device control",
+            Class::OscInput => "an OSC input",
+            Class::Mode => "a mode",
+            Class::Selection => "a choice",
+            Class::String => "text",
+            Class::PhysicalInput => "a device input",
+            Class::VirtualInput => "a vJoy output",
+        }
+    }
+
+    /// The saved class name of the variable kind, as the profile file writes it.
     pub fn class_name(self) -> &'static str {
         match self {
             Class::Bool => "BoolVariable",
@@ -148,7 +140,7 @@ impl Class {
         }
     }
 
-    /// The class a saved `<variable type="...">` stands for (Python's `lookup`).
+    /// The class a saved `<variable type="...">` stands for.
     pub fn of_tag(tag: &str) -> Option<Class> {
         Some(match tag {
             "bool" => Class::Bool,
@@ -209,7 +201,8 @@ pub trait LogicalRefs: Send + Sync {
     fn identifier_of_uid(&self, uid: &str) -> Option<Ident>;
     fn uid_of(&self, kind: InputType, id: i64) -> Option<String>;
     fn exists(&self, ident: Ident) -> bool;
-    /// `self[ident].label`; the text of Python's `KeyError` for a control that is not there.
+    /// `self[ident].label`; the text of the old program's `KeyError` for a control that is not
+    /// there.
     ///
     /// # Errors
     /// No such control.
@@ -333,40 +326,32 @@ pub struct Var {
     pub data: Data,
 }
 
-fn no_attribute(class: Class, attribute: &str) -> PyFail {
-    PyFail::new(
-        "AttributeError",
-        format!(
-            "'{}' object has no attribute '{attribute}'",
-            class.class_name()
-        ),
-    )
+fn no_attribute(class: Class, attribute: &str) -> ScriptError {
+    ScriptError::NoSuchPart(format!("{} has no {attribute}", class.words()))
 }
 
 fn first_type(valid_types: &[InputType]) -> Result<InputType, String> {
     valid_types
         .first()
         .copied()
-        .ok_or_else(|| "IndexError: list index out of range".to_owned())
+        .ok_or_else(|| "This variable can't hold a button, axis or hat.".to_owned())
 }
 
-/// `clamp_value(value, min, max)` with Python's `max` and `min` picking (the first of equals).
-fn clamp(value: &Value, lo: Value, hi: Value) -> Result<Value, PyFail> {
+/// `clamp_value(value, min, max)` with the old program's `max` and `min` picking (the first of
+/// equals).
+fn clamp(value: &Value, lo: Value, hi: Value) -> Result<Value, ScriptError> {
     let (lo, hi) = match (lo.number(), hi.number()) {
         (Some(l), Some(h)) if l > h => (hi, lo),
         _ => (lo, hi),
     };
-    let above = |a: &Value, b: &Value| -> Result<bool, PyFail> {
+    let above = |a: &Value, b: &Value| -> Result<bool, ScriptError> {
         match (a.number(), b.number()) {
             (Some(x), Some(y)) => Ok(x > y),
-            _ => Err(PyFail::new(
-                "TypeError",
-                format!(
-                    "'>' not supported between instances of '{}' and '{}'",
-                    a.type_name(),
-                    b.type_name()
-                ),
-            )),
+            _ => Err(ScriptError::WrongType(format!(
+                "can't compare a {} with a {}",
+                a.type_name(),
+                b.type_name()
+            ))),
         }
     };
     // max(min_val, value): the later one only when it is larger.
@@ -399,7 +384,7 @@ impl Var {
 
     /// The variable a declaration makes with the script's own defaults. A Logical Device
     /// variable names the first control of its types, making one when there is none
-    /// (`LogicalDeviceVariable.__init__`).
+    /// (`LogicalDeviceVariable`).
     ///
     /// # Errors
     /// The Logical Device refused a new control (the text of the load error).
@@ -511,7 +496,7 @@ impl Var {
     // ---- values ------------------------------------------------------------------------
 
     /// `variable.value` of a bool, float, int, string, mode or selection variable.
-    pub fn value(&self) -> Result<Value, PyFail> {
+    pub fn value(&self) -> Result<Value, ScriptError> {
         match &self.data {
             Data::Bool(v) | Data::Text(v) => Ok(v.clone()),
             Data::Float { value, .. } | Data::Int { value, .. } => Ok(value.clone()),
@@ -526,7 +511,7 @@ impl Var {
     /// # Errors
     /// A text that is no option (`ValueError`), a text where a number is clamped
     /// (`TypeError`).
-    pub fn set_value(&mut self, value: Value) -> Result<(), PyFail> {
+    pub fn set_value(&mut self, value: Value) -> Result<(), ScriptError> {
         let class = self.class();
         match &mut self.data {
             Data::Bool(v) | Data::Text(v) => *v = value,
@@ -552,7 +537,7 @@ impl Var {
                     _ => None,
                 };
                 *index = found.ok_or_else(|| {
-                    PyFail::new("ValueError", format!("{} is not in list", value.repr()))
+                    ScriptError::BadValue(format!("{} is not one of the options", value.repr()))
                 })?;
             }
             _ => return Err(no_attribute(class, "value")),
@@ -561,7 +546,7 @@ impl Var {
     }
 
     /// `(min_value, max_value)` of a float or int variable.
-    pub fn range(&self) -> Result<(f64, f64), PyFail> {
+    pub fn range(&self) -> Result<(f64, f64), ScriptError> {
         match &self.data {
             Data::Float { min, max, .. } => Ok((*min, *max)),
             Data::Int { min, max, .. } => Ok((*min as f64, *max as f64)),
@@ -570,7 +555,7 @@ impl Var {
     }
 
     /// `SelectionVariable.options`.
-    pub fn options(&self) -> Result<Vec<String>, PyFail> {
+    pub fn options(&self) -> Result<Vec<String>, ScriptError> {
         match &self.data {
             Data::Selection { options, .. } => Ok(options.clone()),
             _ => Err(no_attribute(self.class(), "options")),
@@ -578,7 +563,7 @@ impl Var {
     }
 
     /// `variable.valid_types`.
-    pub fn valid_types(&self) -> Result<Vec<InputType>, PyFail> {
+    pub fn valid_types(&self) -> Result<Vec<InputType>, ScriptError> {
         match &self.data {
             Data::LogicalDevice { valid_types, .. }
             | Data::OscInput { valid_types, .. }
@@ -589,14 +574,14 @@ impl Var {
     }
 
     /// The chosen key, none when no key is chosen.
-    pub fn key(&self) -> Result<Option<Key>, PyFail> {
+    pub fn key(&self) -> Result<Option<Key>, ScriptError> {
         match &self.data {
             Data::Keyboard(key) => Ok(key.clone()),
             _ => Err(no_attribute(self.class(), "value")),
         }
     }
 
-    pub fn set_key(&mut self, key: Key) -> Result<(), PyFail> {
+    pub fn set_key(&mut self, key: Key) -> Result<(), ScriptError> {
         match &mut self.data {
             Data::Keyboard(held) => {
                 *held = Some(key);
@@ -608,18 +593,18 @@ impl Var {
 
     /// `variable.value.label` of a Logical Device variable (`KeyError` when the control is
     /// not there).
-    pub fn ld_label(&self, ctx: &Ctx<'_>) -> Result<String, PyFail> {
+    pub fn ld_label(&self, ctx: &Ctx<'_>) -> Result<String, ScriptError> {
         match &self.data {
             Data::LogicalDevice { ident, uid, .. } => ctx
                 .logical
                 .label_of(Self::current(*ident, uid, ctx))
-                .map_err(|e| PyFail::new("KeyError", e)),
+                .map_err(ScriptError::NotFound),
             _ => Err(no_attribute(self.class(), "value")),
         }
     }
 
     /// The control the variable shows now (`_shown_logical`).
-    pub fn ld_shown(&self, ctx: &Ctx<'_>) -> Result<(InputType, i64), PyFail> {
+    pub fn ld_shown(&self, ctx: &Ctx<'_>) -> Result<(InputType, i64), ScriptError> {
         match &self.data {
             Data::LogicalDevice { ident, uid, .. } => {
                 let shown = Self::current(*ident, uid, ctx);
@@ -630,7 +615,7 @@ impl Var {
     }
 
     /// Points the variable at the control and stores its permanent id.
-    pub fn ld_set(&mut self, kind: InputType, id: i64, ctx: &Ctx<'_>) -> Result<(), PyFail> {
+    pub fn ld_set(&mut self, kind: InputType, id: i64, ctx: &Ctx<'_>) -> Result<(), ScriptError> {
         let class = self.class();
         match &mut self.data {
             Data::LogicalDevice { ident, uid, .. } => {
@@ -643,7 +628,7 @@ impl Var {
     }
 
     /// `variable.choices()` as (permanent id, label), by label.
-    pub fn osc_choices(&self, ctx: &Ctx<'_>) -> Result<Vec<(String, String)>, PyFail> {
+    pub fn osc_choices(&self, ctx: &Ctx<'_>) -> Result<Vec<(String, String)>, ScriptError> {
         match &self.data {
             Data::OscInput { valid_types, .. } => {
                 let mut rows: Vec<OscRow> = ctx
@@ -667,21 +652,21 @@ impl Var {
         }
     }
 
-    pub fn osc_is_missing(&self, ctx: &Ctx<'_>) -> Result<bool, PyFail> {
+    pub fn osc_is_missing(&self, ctx: &Ctx<'_>) -> Result<bool, ScriptError> {
         match &self.data {
             Data::OscInput { uid, .. } => Ok(uid.is_some() && Self::osc_row(uid, ctx).is_none()),
             _ => Err(no_attribute(self.class(), "is_missing")),
         }
     }
 
-    pub fn osc_uid(&self) -> Result<Option<String>, PyFail> {
+    pub fn osc_uid(&self) -> Result<Option<String>, ScriptError> {
         match &self.data {
             Data::OscInput { uid, .. } => Ok(uid.clone()),
             _ => Err(no_attribute(self.class(), "uid")),
         }
     }
 
-    pub fn set_osc_uid(&mut self, text: &str) -> Result<(), PyFail> {
+    pub fn set_osc_uid(&mut self, text: &str) -> Result<(), ScriptError> {
         let class = self.class();
         match &mut self.data {
             Data::OscInput { uid, .. } => {
@@ -693,7 +678,7 @@ impl Var {
     }
 
     /// `(device guid, type, id)` of a physical input variable.
-    pub fn physical(&self) -> Result<(Option<String>, InputType, i64), PyFail> {
+    pub fn physical(&self) -> Result<(Option<String>, InputType, i64), ScriptError> {
         match &self.data {
             Data::PhysicalInput {
                 guid,
@@ -705,7 +690,12 @@ impl Var {
         }
     }
 
-    pub fn set_physical(&mut self, new_guid: &str, kind: InputType, id: i64) -> Result<(), PyFail> {
+    pub fn set_physical(
+        &mut self,
+        new_guid: &str,
+        kind: InputType,
+        id: i64,
+    ) -> Result<(), ScriptError> {
         let class = self.class();
         match &mut self.data {
             Data::PhysicalInput {
@@ -723,7 +713,7 @@ impl Var {
         }
     }
 
-    fn virtual_parts(&mut self) -> Result<(&mut i64, &mut InputType, &mut i64), PyFail> {
+    fn virtual_parts(&mut self) -> Result<(&mut i64, &mut InputType, &mut i64), ScriptError> {
         let class = self.class();
         match &mut self.data {
             Data::VirtualInput {
@@ -736,38 +726,38 @@ impl Var {
         }
     }
 
-    pub fn virtual_type(&self) -> Result<InputType, PyFail> {
+    pub fn virtual_type(&self) -> Result<InputType, ScriptError> {
         match &self.data {
             Data::VirtualInput { input_type, .. } => Ok(*input_type),
             _ => Err(no_attribute(self.class(), "_input_type")),
         }
     }
 
-    pub fn set_virtual_type(&mut self, kind: InputType) -> Result<(), PyFail> {
+    pub fn set_virtual_type(&mut self, kind: InputType) -> Result<(), ScriptError> {
         *self.virtual_parts()?.1 = kind;
         Ok(())
     }
 
-    pub fn virtual_input_id(&self) -> Result<i64, PyFail> {
+    pub fn virtual_input_id(&self) -> Result<i64, ScriptError> {
         match &self.data {
             Data::VirtualInput { input_id, .. } => Ok(*input_id),
             _ => Err(no_attribute(self.class(), "input_id")),
         }
     }
 
-    pub fn set_virtual_input_id(&mut self, id: i64) -> Result<(), PyFail> {
+    pub fn set_virtual_input_id(&mut self, id: i64) -> Result<(), ScriptError> {
         *self.virtual_parts()?.2 = id;
         Ok(())
     }
 
-    pub fn vjoy_id(&self) -> Result<i64, PyFail> {
+    pub fn vjoy_id(&self) -> Result<i64, ScriptError> {
         match &self.data {
             Data::VirtualInput { vjoy_id, .. } => Ok(*vjoy_id),
             _ => Err(no_attribute(self.class(), "vjoy_id")),
         }
     }
 
-    pub fn set_vjoy_id(&mut self, id: i64) -> Result<(), PyFail> {
+    pub fn set_vjoy_id(&mut self, id: i64) -> Result<(), ScriptError> {
         *self.virtual_parts()?.0 = id;
         Ok(())
     }
@@ -789,8 +779,8 @@ impl Var {
 
     /// `variable.to_xml()`: none for a variable that is not valid; a Logical Device or OSC
     /// variable whose control or input is gone is kept. A bool variable that holds 0 or 1
-    /// (valid in Python) is written as the bool it equals, where Python's `to_xml` raised a
-    /// `ProfileError` and the save failed (PY-BOOL-VARIABLE-NOT-BOOL).
+    /// (valid in the old program) is written as the bool it equals, where the old program's
+    /// `to_xml` raised a `ProfileError` and the save failed (PY-BOOL-VARIABLE-NOT-BOOL).
     pub fn to_xml(&self, ctx: &Ctx<'_>) -> Option<Element> {
         let missing = match &self.data {
             Data::LogicalDevice { uid, .. } => Self::logical_missing(uid, ctx),
@@ -884,30 +874,29 @@ impl Var {
         match &mut self.data {
             Data::Bool(value) => {
                 *value = Value::Bool(matches!(
-                    read(entry, "value", &[Prop::Bool])?,
+                    read(&name, entry, "value", &[Prop::Bool])?,
                     Parsed::Bool(true)
                 ));
             }
             Data::Float { value, .. } => {
-                *value = match read(entry, "value", &[Prop::Float, Prop::Int])? {
+                *value = match read(&name, entry, "value", &[Prop::Float, Prop::Int])? {
                     Parsed::Float(f) => Value::Float(f),
                     Parsed::Int(i) => Value::Int(i),
                     _ => return Ok(()),
                 };
             }
             Data::Int { value, .. } => {
-                if let Parsed::Int(i) = read(entry, "value", &[Prop::Int])? {
+                if let Parsed::Int(i) = read(&name, entry, "value", &[Prop::Int])? {
                     *value = Value::Int(i);
                 }
             }
             Data::Keyboard(key) => {
-                let scan = read_int(entry, "scan-code")?;
+                let scan = read_int(&name, entry, "scan-code")?;
                 let extended = matches!(
-                    read(entry, "is-extended", &[Prop::Bool])?,
+                    read(&name, entry, "is-extended", &[Prop::Bool])?,
                     Parsed::Bool(true)
                 );
-                let code = u32::try_from(scan)
-                    .map_err(|_| "OverflowError: can't convert negative int to unsigned")?;
+                let code = u32::try_from(scan).map_err(|_| "The saved key number is negative.")?;
                 *key = Some(
                     ctx.keys
                         .key_from_code(code, extended)
@@ -915,8 +904,8 @@ impl Var {
                 );
             }
             Data::LogicalDevice { ident, uid, .. } => {
-                let kind = read_type(entry, "input-type")?;
-                let id = read_int(entry, "input-id")?;
+                let kind = read_type(&name, entry, "input-type")?;
+                let id = read_int(&name, entry, "input-id")?;
                 let saved = entry.attribute("uid").filter(|u| !u.is_empty());
                 let (found, found_uid) = ctx.logical.resolve_reference(saved, kind, id);
                 *ident = found.unwrap_or_else(|| Ident::new(kind, id));
@@ -929,12 +918,12 @@ impl Var {
                     .map(str::to_owned);
             }
             Data::Mode(mode) => {
-                if let Parsed::Text(t) = read(entry, "value", &[Prop::String])? {
+                if let Parsed::Text(t) = read(&name, entry, "value", &[Prop::String])? {
                     *mode = t;
                 }
             }
             Data::Selection { options, index } => {
-                let saved = read_int(entry, "index")?;
+                let saved = read_int(&name, entry, "index")?;
                 match usize::try_from(saved).ok().filter(|i| *i < options.len()) {
                     Some(i) => *index = i,
                     None => log::warn!(
@@ -944,7 +933,7 @@ impl Var {
                 }
             }
             Data::Text(value) => {
-                if let Parsed::Text(t) = read(entry, "value", &[Prop::String])? {
+                if let Parsed::Text(t) = read(&name, entry, "value", &[Prop::String])? {
                     *value = Value::Text(t);
                 }
             }
@@ -954,13 +943,13 @@ impl Var {
                 input_id,
                 ..
             } => {
-                let new_guid = match read(entry, "device-guid", &[Prop::Uuid])? {
+                let new_guid = match read(&name, entry, "device-guid", &[Prop::Uuid])? {
                     Parsed::Uuid(g) => g,
                     _ => String::new(),
                 };
                 *guid = Some(new_guid);
-                *input_type = read_type(entry, "input-type")?;
-                *input_id = read_int(entry, "input-id")?;
+                *input_type = read_type(&name, entry, "input-type")?;
+                *input_id = read_int(&name, entry, "input-id")?;
             }
             Data::VirtualInput {
                 vjoy_id,
@@ -968,9 +957,9 @@ impl Var {
                 input_id,
                 ..
             } => {
-                *vjoy_id = read_int(entry, "vjoy-id")?;
-                *input_type = read_type(entry, "input-type")?;
-                *input_id = read_int(entry, "input-id")?;
+                *vjoy_id = read_int(&name, entry, "vjoy-id")?;
+                *input_type = read_type(&name, entry, "input-type")?;
+                *input_id = read_int(&name, entry, "input-id")?;
             }
         }
         Ok(())
@@ -990,14 +979,27 @@ enum Prop {
 }
 
 impl Prop {
-    fn member(self) -> &'static str {
+    /// What a value of this type is, in the words a reader knows ("a whole number").
+    fn words(self) -> &'static str {
         match self {
-            Prop::String => "PropertyType.String",
-            Prop::Int => "PropertyType.Int",
-            Prop::Float => "PropertyType.Float",
-            Prop::Bool => "PropertyType.Bool",
-            Prop::InputType => "PropertyType.InputType",
-            Prop::Uuid => "PropertyType.UUID",
+            Prop::String => "text",
+            Prop::Int => "a whole number",
+            Prop::Float => "a decimal number",
+            Prop::Bool => "a Yes or No value",
+            Prop::InputType => "a button, axis or hat",
+            Prop::Uuid => "an ID",
+        }
+    }
+
+    /// What a value that can't be read as this type isn't (`isn't a whole number`).
+    fn not_words(self) -> &'static str {
+        match self {
+            Prop::String => "text",
+            Prop::Int => "a whole number",
+            Prop::Float => "a number",
+            Prop::Bool => "Yes or No",
+            Prop::InputType => "a button, axis or hat",
+            Prop::Uuid => "an ID",
         }
     }
 
@@ -1024,15 +1026,15 @@ enum Parsed {
     Uuid(String),
 }
 
-fn read_int(node: &Element, name: &str) -> Result<i64, String> {
-    match read(node, name, &[Prop::Int])? {
+fn read_int(who: &str, node: &Element, name: &str) -> Result<i64, String> {
+    match read(who, node, name, &[Prop::Int])? {
         Parsed::Int(i) => Ok(i),
         _ => Ok(0),
     }
 }
 
-fn read_type(node: &Element, name: &str) -> Result<InputType, String> {
-    match read(node, name, &[Prop::InputType])? {
+fn read_type(who: &str, node: &Element, name: &str) -> Result<InputType, String> {
+    match read(who, node, name, &[Prop::InputType])? {
         Parsed::Type(t) => Ok(t),
         _ => Ok(InputType::Invalid),
     }
@@ -1057,7 +1059,7 @@ fn parse_bool(text: Option<&str>) -> Option<bool> {
     }
 }
 
-/// A UUID in Python's `str(uuid.UUID(text))` form, none for text that is no UUID.
+/// A UUID in the old program's `str(uuid.UUID(text))` form, none for text that is no UUID.
 fn python_uuid(text: &str) -> Option<String> {
     let lower = text.to_lowercase();
     let bare = lower.strip_prefix("urn:").unwrap_or(&lower);
@@ -1081,8 +1083,8 @@ fn python_uuid(text: &str) -> Option<String> {
 }
 
 /// `util.read_property(node, name, types)`: the value of the named property, or the text
-/// Python's `ProfileError` gave.
-fn read(node: &Element, name: &str, types: &[Prop]) -> Result<Parsed, String> {
+/// of the profile error it gave.
+fn read(who: &str, node: &Element, name: &str, types: &[Prop]) -> Result<Parsed, String> {
     let property = node
         .elements()
         .filter(|e| e.tag == "property")
@@ -1096,11 +1098,11 @@ fn read(node: &Element, name: &str, types: &[Prop]) -> Result<Parsed, String> {
         .ok_or("Property element is missing the 'type' attribute.")?;
     let p_type = Prop::of_attribute(kind).ok_or("Invalid PropertyType in lookup")?;
     if !types.contains(&p_type) {
-        let wanted: Vec<&str> = types.iter().map(|t| t.member()).collect();
+        let wanted: Vec<&str> = types.iter().map(|t| t.words()).collect();
         return Err(format!(
-            "Property type mismatch, got '{}' expected one of: [{}]",
-            p_type.member(),
-            wanted.join(", ")
+            "The saved value of '{who}' is {}, but {} was expected.",
+            p_type.words(),
+            wanted.join(" or ")
         ));
     }
     let text = value.text().filter(|t| !t.is_empty());
@@ -1115,11 +1117,11 @@ fn read(node: &Element, name: &str, types: &[Prop]) -> Result<Parsed, String> {
             .map(Parsed::Type),
         Prop::Uuid => text.as_deref().and_then(python_uuid).map(Parsed::Uuid),
     };
-    parsed.ok_or_else(|| {
-        format!(
-            "Failed parsing property value '{}' which should be of type '{}",
-            text.as_deref().unwrap_or("None"),
-            p_type.member()
-        )
+    parsed.ok_or_else(|| match text.as_deref() {
+        Some(text) => format!(
+            "The saved value '{text}' of '{who}' isn't {}.",
+            p_type.not_words()
+        ),
+        None => format!("The saved value of '{who}' is empty."),
     })
 }

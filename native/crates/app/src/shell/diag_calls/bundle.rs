@@ -51,13 +51,22 @@ pub(super) fn reserve_new(dest: &Path) -> Result<(), CallError> {
             ),
             Code::Refused,
         )),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
+            log::info!(target: "system", "Save Diagnostics couldn't make {}: {e}", dest.display());
+            // The file is new, so what is missing is its folder.
+            let folder = dest
+                .parent()
+                .and_then(Path::file_name)
+                .map_or_else(|| "the folder".into(), |n| n.to_string_lossy().into_owned());
+            Err(CallError::failed(format!(
+                "Could not make the file: the folder isn't there ({folder})."
+            )))
+        }
         Err(e) => {
             log::info!(target: "system", "Save Diagnostics couldn't make {}: {e}", dest.display());
-            Err(CallError::failed(gremlin_core::os_errors::plain_file_problem(
-                "Could not make the file",
-                &e,
-                dest,
-            )))
+            Err(CallError::failed(
+                gremlin_core::os_errors::plain_file_problem("Could not make the file", &e, dest),
+            ))
         }
     }
 }
@@ -130,15 +139,14 @@ pub(super) fn support_bundle(
     let profile_included = plan_has_profile(&plan);
     let shown = dest.display().to_string();
     // The folder is made only now that there is something to put in it.
-    std::fs::create_dir_all(&folder)
-        .map_err(|e| {
-            log::info!(target: "system", "Save Diagnostics couldn't make {}: {e}", folder.display());
-            CallError::failed(gremlin_core::os_errors::plain_file_problem(
-                "Could not make the folder",
-                &e,
-                &folder,
-            ))
-        })?;
+    std::fs::create_dir_all(&folder).map_err(|e| {
+        log::info!(target: "system", "Save Diagnostics couldn't make {}: {e}", folder.display());
+        CallError::failed(gremlin_core::os_errors::plain_file_problem(
+            "Could not make the folder",
+            &e,
+            &folder,
+        ))
+    })?;
     reserve_new(&dest)?;
     let saved = backend.save(plan, &shown);
     if !matches!(saved, Some((true, _))) {
@@ -152,7 +160,7 @@ pub(super) fn support_bundle(
             "files": files,
             "profile_included": profile_included,
             "profile": if profile_included { json!("open, with unsaved changes") } else { Value::Null },
-            "scrubbed": "The Windows user name is replaced by <user>, and the user's folder, the data folder and the Library folder by <user folder>, <data folder> and <library folder>; nothing else is removed.",
+            "scrubbed": "The Windows user name is replaced by <user name>, and the user's folder, the data folder and the Device Library folder by <user folder>, <data folder> and <Device Library folder>; nothing else is removed.",
             "text": text,
         })),
         Some((false, text)) => Err(CallError::failed(text)),

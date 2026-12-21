@@ -118,7 +118,7 @@ fn matches_the_python_base_model_step_by_step() {
             };
             let effects: Vec<String> = effects.iter().map(Effect::text).collect();
             assert_eq!(effects, texts(&want["effects"]), "effects: {ctx}");
-            let error = error.map(|e| format!("{}: {}", e.class, e.text));
+            let error = error.map(|e| e.to_string());
             assert_eq!(error.as_deref(), want["error"].as_str(), "error: {ctx}");
             assert_eq!(ret, want["ret"], "return: {ctx}");
             assert_eq!(state(&b), want["state"], "state: {ctx}");

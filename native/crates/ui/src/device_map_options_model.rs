@@ -2,19 +2,19 @@
 
 //! `DeviceMapOptions`: the Device Mapping Editor's options for QML (`import Gremlin.Backend`;
 //! DialogDeviceMappingEditor, DeviceMapOptionsWindow, RigOptionsPanel, OptionDeviceMapLibrary).
-//! Moved from `gremlin/ui/device_map_options.py`; the rules are [`crate::device_map::options`],
-//! over Python's `Configuration` through the backend ([`Settings`], one owner of
+//! The rules are [`crate::device_map::options`],
+//! over the `Configuration` through the backend ([`Settings`], one owner of
 //! `configuration.json`). Every QML-facing name is kept: the properties `favourites`,
 //! `favouritesShown`, `values`, `groups`, `entries`, `paneGroup`, `styles`; the signals
 //! `changed`, `panelsChanged`, `favouritesChanged`, `favouritesShownChanged`; the slots.
 //!
-//! What Python shared between the windows: `signal.configChanged` (forwarded by
-//! `gremlin_ui.options_config_changed()`) reaches every live model's `_on_config` at once, in
+//! What is shared between the windows: `signal.configChanged` (forwarded by
+//! `gremlin_ui.options_config_changed()`) reaches every live model's `on_config` at once, in
 //! the order they were made; the panels / favourites notice of one model reaches every model
 //! at once (`device_map_live.cpp`). A model whose own slot sent `configChanged` takes it at
 //! the end of that slot (its state can't be entered twice), before the slot returns.
 //!
-//! A raise of the settings (RUST-H8-SLOT-RAISE): logged as `<slot> raised: <Class>: <text>`;
+//! A raise of the settings (RUST-H8-SLOT-RAISE): logged as `<slot> raised: <what>: <detail>`;
 //! the slot returns its default.
 
 // cxx-qt's generated bridge code holds `unsafe` blocks, `extern` blocks and `export_name`;
@@ -37,7 +37,7 @@ pub mod qobject {
         /// Lists a model (an id above 0) for direct delivery (`device_map_live.cpp`).
         #[cxx_name = "gremlin_ui_options_register"]
         fn options_register(model: &DeviceMapOptions, id: u64);
-        /// `kind` 0: `_on_config`, 1: `panelsChanged`, 2: `favouritesChanged` on the listed
+        /// `kind` 0: `on_config`, 1: `panelsChanged`, 2: `favouritesChanged` on the listed
         /// models in the order they were made, now, stopping before `stop`: 1 when it
         /// stopped there, 0 when every model had it, -1 when this is not the models' thread.
         #[cxx_name = "gremlin_ui_options_deliver"]
@@ -78,7 +78,7 @@ pub mod qobject {
         fn set_pane_group(self: Pin<&mut DeviceMapOptions>, group: QString);
         fn get_styles(self: &DeviceMapOptions) -> QList_QVariant;
 
-        /// `_on_config`: `changed`, and `favouritesShownChanged` when the count moved.
+        /// `on_config`: `changed`, and `favouritesShownChanged` when the count moved.
         #[qinvokable]
         #[cxx_name = "_on_config"]
         fn on_config(self: Pin<&mut DeviceMapOptions>);
@@ -149,11 +149,11 @@ use cxx_qt::{CxxQtType, Threading};
 use cxx_qt_lib::{QList, QString, QVariant};
 use serde_json::Value as Json;
 
-use crate::device_map::options::{self as opts, Raise, Settings};
+use crate::device_map::options::{self as opts, OptionError, Settings};
 use crate::qjson::{self, VariantMap};
 
-/// What the options read and write (Python's `Configuration`), the settings' own titles,
-/// and Python's `signal.configChanged.emit()`.
+/// What the options read and write, the settings' own titles,
+/// and `signal.configChanged.emit()`.
 pub trait OptionsHost: Send + Sync {
     fn settings(&self) -> &dyn Settings;
     /// `settings_layout.group_title(key)`.
@@ -182,19 +182,19 @@ pub(crate) fn host() -> Option<Arc<dyn OptionsHost>> {
     HOST.lock().unwrap_or_else(|e| e.into_inner()).clone()
 }
 
-/// Logs a raise as the slot's traceback line (RUST-H8-SLOT-RAISE).
-fn log_raise(slot: &str, raise: &Raise) {
-    let (class, text) = match raise {
-        Raise::Key(k) => ("KeyError", gremlin_core::py_repr::str_repr(k)),
-        Raise::Gremlin(t) => ("GremlinError", gremlin_core::py_repr::str_repr(t)),
-    };
-    log::error!("{slot} raised: {class}: {text}");
+/// Logs a failed slot (RUST-H8-SLOT-RAISE): `<slot> raised: <what>: <detail>`.
+fn log_raise(slot: &str, raise: &OptionError) {
+    log::error!("{slot} raised: {raise}");
 }
 
-/// Runs a rule over the settings for model `id` (busy meanwhile: a `configChanged` Python
+/// Runs a rule over the settings for model `id` (busy meanwhile: a `configChanged`
 /// sends during the call reaches the other models at once and this one after it); None (and
 /// the raise logged) when it raised or no host.
-fn with<T>(id: u64, slot: &str, f: impl FnOnce(&dyn OptionsHost) -> Result<T, Raise>) -> Option<T> {
+fn with<T>(
+    id: u64,
+    slot: &str,
+    f: impl FnOnce(&dyn OptionsHost) -> Result<T, OptionError>,
+) -> Option<T> {
     let Some(host) = host() else {
         // A missing host is a start-up wiring fault: say so, never answer for it.
         log::error!("{slot}: no options host is installed");
@@ -228,7 +228,7 @@ static LIVE: Mutex<Vec<(u64, cxx_qt::CxxQtThread<qobject::DeviceMapOptions>)>> =
 
 /// Rust state behind `DeviceMapOptions`.
 pub struct DeviceMapOptionsRust {
-    /// `_shown`: the favourites count last told.
+    /// `shown`: the favourites count last told.
     shown: i64,
     id: u64,
 }
@@ -285,7 +285,7 @@ impl Drop for BusyGuard {
 }
 
 /// Sends `kind` (0 config, 1 panels, 2 favourites) to every live model in the order they were
-/// made, at once on the Qt thread, as Python's connected slots ran; queued from another
+/// made, at once on the Qt thread, as the connected slots run; queued from another
 /// thread. A model in the middle of its own step (`BUSY`) and every model made after it take
 /// it at the end of that step, in the same order.
 fn deliver(kind: i32) {
@@ -310,13 +310,13 @@ fn deliver(kind: i32) {
     });
 }
 
-/// Python's `signal.configChanged`: every live model runs `_on_config`.
+/// Every live model runs `on_config`.
 pub fn config_changed() {
     deliver(0);
 }
 
 impl qobject::DeviceMapOptions {
-    /// Python `signal.configChanged.emit()` from a slot of this model: the others take it
+    /// `signal.configChanged.emit()` from a slot of this model: the others take it
     /// at once, this one at the end of the call.
     fn emit_config(self: Pin<&mut Self>) {
         if let Some(h) = host() {
@@ -336,7 +336,7 @@ impl qobject::DeviceMapOptions {
         }
     }
 
-    /// `_notifier().<signal>.emit()` from this model's slot: every model in the order they
+    /// Tells the signal of kind `kind` from this model's slot: every model in the order they
     /// were made, this one in its place.
     fn tell(self: Pin<&mut Self>, kind: i32) {
         let id = self.id;
@@ -351,12 +351,12 @@ impl qobject::DeviceMapOptions {
         qobject::options_deliver_after(kind, id);
     }
 
-    /// `_notifier().changed.emit()`.
+    /// Tells `changed` to every model.
     fn tell_panels(self: Pin<&mut Self>) {
         self.tell(1);
     }
 
-    /// `_notifier().favouritesChanged.emit()`.
+    /// Tells `favouritesChanged` to every model.
     fn tell_favourites(self: Pin<&mut Self>) {
         self.tell(2);
     }
@@ -455,7 +455,7 @@ impl qobject::DeviceMapOptions {
         kind: &QString,
         fields_json: &QString,
     ) -> bool {
-        // json.loads: NaN, Infinity and big integers read as Python reads them.
+        // json.loads: NaN, Infinity and big integers read as they were read before.
         let Ok(fields) = gremlin_core::pyjson::parse(&fields_json.to_string()) else {
             return false;
         };

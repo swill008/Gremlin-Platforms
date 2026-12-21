@@ -48,6 +48,15 @@ _EXEMPT = {
         "records commit whose only code change is a use-line reorder by cargo fmt "
         "in os_win osc_net/tests.rs (no behaviour change)"
     ),
+    "af1c5898fb496069ca50bf7cf38c9038f6e82e95": (
+        "fmt-only merge fix on merge-big (cargo fmt, no behaviour change)"
+    ),
+    "98697b630d12013331b2f548e1ac8d01860de754": (
+        "comment-only merge fix on merge-big (rewording after a merge)"
+    ),
+    "b99da7c366212e4a3701abc0defb2db1b0045641": (
+        "merge-big compile fixes and pack_owners/qt_base comment indent: no behaviour change"
+    ),
 }
 
 

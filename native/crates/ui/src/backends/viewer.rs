@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! LIB-VIEW: the vJoy Viewer's and the Device Mapping Editor's device list's Rust backend
-//! (02 S122, D-01-OWNER-NOTICES), the [`ViewerBackend`] the models read through. It replaces
-//! `rust_install._ViewerBackend`.
+//! (02 S122, D-01-OWNER-NOTICES), the [`ViewerBackend`] the models read through. It is the whole viewer backend.
 //!
 //! The rules are `gremlin_core::module_pairing` (the source modules with vJoy wires, a
 //! module's wired inputs, the Device Mapping Editor's list) and `gremlin_core::pairing` (which
@@ -28,10 +27,10 @@ use crate::input_viewer_window::{DeviceRow, Kind, MappedRow, ViewerBackend, View
 
 /// What the viewer's backend takes from the program beyond the module lists.
 pub trait ViewerOwners: ModulePairingPort {
-    /// `_vjoy_ids_by_guid()`: (`guid_key` of the device, vJoy number) of each vJoy device, in
+    /// (`guid_key` of the device, vJoy number) of each vJoy device, in
     /// the device list's order.
     fn vjoy_ids_by_guid(&self) -> Vec<(String, i64)>;
-    /// `event_handler.EventListener().gremlin_active` (false when it can't be read).
+    /// Whether the program is active (false when it can't be read).
     fn gremlin_running(&self) -> bool;
     /// `output.vjoy_state(vjoy_id)` without the hats: (kind, number, value).
     fn vjoy_state(&self, vjoy_id: i64) -> Vec<(String, i64, f64)>;
@@ -54,7 +53,7 @@ pub trait ViewerOwners: ModulePairingPort {
     fn input_name(&self, guid: &str, kind: &str, id: i64) -> Option<String>;
     /// `common.input_to_ui_string(type, id)`.
     fn input_ui_string(&self, kind: &str, id: i64) -> String;
-    /// The open profile's description of an input in a mode (`_description_from_item`), ""
+    /// The open profile's description of an input in a mode, ""
     /// for none or no profile.
     fn input_description(&self, guid: &str, kind: &str, id: i64, mode: &str) -> String;
     /// What `DeviceLiveState` reads of a device (`incoming` its UUID text).
@@ -62,7 +61,7 @@ pub trait ViewerOwners: ModulePairingPort {
     /// `registry.resolve_vjoy_id` and the fallbacks `_ViewerBackend.resolve_vjoy` tried: the
     /// vJoy number of the device named so (0 when none).
     fn resolve_vjoy(&self, device_name: &str, guid: &str) -> i64;
-    /// `shared_state.runtime_active()`.
+    /// True while a profile runs.
     fn runtime_active(&self) -> bool;
     /// 03 S158: the outputs this vJoy's bindings send to that its output module does not
     /// claim (`bound_unclaimed` over the open profile and the module's claim; no module: none
@@ -82,7 +81,7 @@ pub trait ViewerOwners: ModulePairingPort {
 /// The viewer's backend over [`ViewerOwners`].
 pub struct RustViewerBackend {
     owners: Arc<dyn ViewerOwners>,
-    /// The device each claimed list read (`_claimed_devices`): its id, until the list is dropped.
+    /// The device each claimed list read: its id, until the list is dropped.
     claimed: Mutex<HashMap<u64, String>>,
 }
 

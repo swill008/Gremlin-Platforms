@@ -375,7 +375,7 @@ null
 },
 {
 "effects": [],
-"error": "ValueError: badly formed hexadecimal UUID string",
+"error": "bad value: not a valid device id",
 "ret": null,
 "inputs": null,
 "acts": null
@@ -474,7 +474,7 @@ null
 },
 {
 "effects": [],
-"error": "ValueError: badly formed hexadecimal UUID string",
+"error": "bad value: not a valid device id",
 "ret": null,
 "inputs": null,
 "acts": null
@@ -609,7 +609,7 @@ null
 "backend:library.get_action:00000000-0000-0000-0000-0000000003e7",
 "log:ERROR:Invalid key for library action: 00000000-0000-0000-0000-0000000003e7"
 ],
-"error": "GremlinError: 'Invalid key for library action: 00000000-0000-0000-0000-0000000003e7'",
+"error": "refused: Invalid key for library action: 00000000-0000-0000-0000-0000000003e7",
 "ret": null,
 "inputs": null,
 "acts": null
@@ -745,7 +745,7 @@ null
 "effects": [
 "log:ERROR:Invalid type in lookup"
 ],
-"error": "GremlinError: 'Invalid type in lookup'",
+"error": "refused: Invalid type in lookup",
 "ret": null,
 "inputs": null,
 "acts": null
@@ -1343,21 +1343,21 @@ null
 },
 {
 "effects": [],
-"error": "ValueError: badly formed hexadecimal UUID string",
+"error": "bad value: not a valid device id",
 "ret": null,
 "inputs": null,
 "acts": null
 },
 {
 "effects": [],
-"error": "ValueError: badly formed hexadecimal UUID string",
+"error": "bad value: not a valid device id",
 "ret": null,
 "inputs": null,
 "acts": null
 },
 {
 "effects": [],
-"error": "ValueError: badly formed hexadecimal UUID string",
+"error": "bad value: not a valid device id",
 "ret": null,
 "inputs": null,
 "acts": null
@@ -1753,7 +1753,7 @@ null
 "effects": [
 "log:ERROR:Invalid type in lookup"
 ],
-"error": "GremlinError: 'Invalid type in lookup'",
+"error": "refused: Invalid type in lookup",
 "ret": null,
 "inputs": null,
 "acts": null
@@ -1762,7 +1762,7 @@ null
 "effects": [
 "log:ERROR:Invalid type in lookup"
 ],
-"error": "GremlinError: 'Invalid type in lookup'",
+"error": "refused: Invalid type in lookup",
 "ret": null,
 "inputs": null,
 "acts": null
@@ -1911,7 +1911,7 @@ null
 "backend:library.get_action:00000000-0000-0000-0000-0000000003e7",
 "log:ERROR:Invalid key for library action: 00000000-0000-0000-0000-0000000003e7"
 ],
-"error": "GremlinError: 'Invalid key for library action: 00000000-0000-0000-0000-0000000003e7'",
+"error": "refused: Invalid key for library action: 00000000-0000-0000-0000-0000000003e7",
 "ret": null,
 "inputs": null,
 "acts": null
@@ -1985,7 +1985,7 @@ null
 "backend:library.get_action:00000000-0000-0000-0000-0000000003e7",
 "log:ERROR:Invalid key for library action: 00000000-0000-0000-0000-0000000003e7"
 ],
-"error": "GremlinError: 'Invalid key for library action: 00000000-0000-0000-0000-0000000003e7'",
+"error": "refused: Invalid key for library action: 00000000-0000-0000-0000-0000000003e7",
 "ret": null,
 "inputs": null,
 "acts": null
@@ -2064,7 +2064,7 @@ null
 "backend:library.get_action:12345678-1234-1234-1234-123456789abc",
 "log:ERROR:Invalid key for library action: 12345678-1234-1234-1234-123456789abc"
 ],
-"error": "GremlinError: 'Invalid key for library action: 12345678-1234-1234-1234-123456789abc'",
+"error": "refused: Invalid key for library action: 12345678-1234-1234-1234-123456789abc",
 "ret": null,
 "inputs": null,
 "acts": null
@@ -2081,14 +2081,14 @@ null
 "backend:library.get_action:30000000-0000-0000-0000-000000000005",
 "log:ERROR:Invalid key for library action: 30000000-0000-0000-0000-000000000005"
 ],
-"error": "GremlinError: 'Invalid key for library action: 30000000-0000-0000-0000-000000000005'",
+"error": "refused: Invalid key for library action: 30000000-0000-0000-0000-000000000005",
 "ret": null,
 "inputs": null,
 "acts": null
 },
 {
 "effects": [],
-"error": "ValueError: badly formed hexadecimal UUID string",
+"error": "bad value: not a valid device id",
 "ret": null,
 "inputs": null,
 "acts": null
@@ -2526,7 +2526,7 @@ null
 "backend:library.duplicate:00000000-0000-0000-0000-000000000002",
 "log:ERROR:Reference: this action can't be duplicated."
 ],
-"error": "GremlinError: \"Reference: this action can't be duplicated.\"",
+"error": "refused: Reference: this action can't be duplicated.",
 "ret": null,
 "inputs": null,
 "acts": null
@@ -2549,7 +2549,7 @@ null
 "backend:library.duplicate:00000000-0000-0000-0000-000000000004",
 "log:ERROR:Reference: this action can't be duplicated."
 ],
-"error": "GremlinError: \"Reference: this action can't be duplicated.\"",
+"error": "refused: Reference: this action can't be duplicated.",
 "ret": null,
 "inputs": null,
 "acts": null
@@ -2596,7 +2596,7 @@ null
 "backend:library.get_action:00000000-0000-0000-0000-0000000003e7",
 "log:ERROR:Invalid key for library action: 00000000-0000-0000-0000-0000000003e7"
 ],
-"error": "GremlinError: 'Invalid key for library action: 00000000-0000-0000-0000-0000000003e7'",
+"error": "refused: Invalid key for library action: 00000000-0000-0000-0000-0000000003e7",
 "ret": null,
 "inputs": null,
 "acts": null
@@ -2640,14 +2640,14 @@ null
 },
 {
 "effects": [],
-"error": "ValueError: badly formed hexadecimal UUID string",
+"error": "bad value: not a valid device id",
 "ret": null,
 "inputs": null,
 "acts": null
 },
 {
 "effects": [],
-"error": "ValueError: badly formed hexadecimal UUID string",
+"error": "bad value: not a valid device id",
 "ret": null,
 "inputs": null,
 "acts": null
@@ -3081,7 +3081,7 @@ null
 "backend:library.get_action:00000000-0000-0000-0000-0000000003e7",
 "log:ERROR:Invalid key for library action: 00000000-0000-0000-0000-0000000003e7"
 ],
-"error": "GremlinError: 'Invalid key for library action: 00000000-0000-0000-0000-0000000003e7'",
+"error": "refused: Invalid key for library action: 00000000-0000-0000-0000-0000000003e7",
 "ret": null,
 "inputs": null,
 "acts": null
@@ -3317,7 +3317,7 @@ null
 },
 {
 "effects": [],
-"error": "ValueError: badly formed hexadecimal UUID string",
+"error": "bad value: not a valid device id",
 "ret": null,
 "inputs": null,
 "acts": null
@@ -3548,7 +3548,7 @@ null
 "backend:library.get_action:00000000-0000-0000-0000-0000000003e7",
 "log:ERROR:Invalid key for library action: 00000000-0000-0000-0000-0000000003e7"
 ],
-"error": "GremlinError: 'Invalid key for library action: 00000000-0000-0000-0000-0000000003e7'",
+"error": "refused: Invalid key for library action: 00000000-0000-0000-0000-0000000003e7",
 "ret": null,
 "inputs": null,
 "acts": null
@@ -3603,7 +3603,7 @@ null
 },
 {
 "effects": [],
-"error": "ValueError: invalid literal for int() with base 16: 'gggggggggggggggggggggggggggggggg'",
+"error": "bad value: not a valid device id",
 "ret": null,
 "inputs": null,
 "acts": null
@@ -3745,7 +3745,7 @@ null
 },
 {
 "effects": [],
-"error": "ValueError: invalid literal for int() with base 16: 'gggggggggggggggggggggggggggggggg'",
+"error": "bad value: not a valid device id",
 "ret": null,
 "inputs": null,
 "acts": null
@@ -3945,7 +3945,7 @@ null
 "effects": [
 "log:ERROR:Invalid type in lookup"
 ],
-"error": "GremlinError: 'Invalid type in lookup'",
+"error": "refused: Invalid type in lookup",
 "ret": null,
 "inputs": null,
 "acts": null
@@ -4580,7 +4580,7 @@ null
 },
 {
 "effects": [],
-"error": "ValueError: badly formed hexadecimal UUID string",
+"error": "bad value: not a valid device id",
 "ret": null,
 "inputs": null,
 "acts": null
@@ -4843,7 +4843,7 @@ null
 },
 {
 "effects": [],
-"error": "ValueError: invalid literal for int() with base 16: '_0000000000000000000000000000004'",
+"error": "bad value: not a valid device id",
 "ret": null,
 "inputs": null,
 "acts": null
@@ -5128,7 +5128,7 @@ null
 },
 {
 "effects": [],
-"error": "ValueError: badly formed hexadecimal UUID string",
+"error": "bad value: not a valid device id",
 "ret": null,
 "inputs": null,
 "acts": null
@@ -5456,7 +5456,7 @@ null
 "effects": [
 "log:ERROR:Invalid type in lookup"
 ],
-"error": "GremlinError: 'Invalid type in lookup'",
+"error": "refused: Invalid type in lookup",
 "ret": null,
 "inputs": null,
 "acts": null
@@ -5552,7 +5552,7 @@ null
 "effects": [
 "log:ERROR:Invalid type in lookup"
 ],
-"error": "GremlinError: 'Invalid type in lookup'",
+"error": "refused: Invalid type in lookup",
 "ret": null,
 "inputs": null,
 "acts": null
@@ -5561,7 +5561,7 @@ null
 "effects": [
 "log:ERROR:Invalid type in lookup"
 ],
-"error": "GremlinError: 'Invalid type in lookup'",
+"error": "refused: Invalid type in lookup",
 "ret": null,
 "inputs": null,
 "acts": null
@@ -5589,7 +5589,7 @@ null
 "effects": [
 "log:ERROR:Invalid type in lookup"
 ],
-"error": "GremlinError: 'Invalid type in lookup'",
+"error": "refused: Invalid type in lookup",
 "ret": null,
 "inputs": null,
 "acts": null
@@ -5598,7 +5598,7 @@ null
 "effects": [
 "log:ERROR:Invalid type in lookup"
 ],
-"error": "GremlinError: 'Invalid type in lookup'",
+"error": "refused: Invalid type in lookup",
 "ret": null,
 "inputs": null,
 "acts": null
@@ -5663,7 +5663,7 @@ null
 "effects": [
 "log:ERROR:Invalid type in lookup"
 ],
-"error": "GremlinError: 'Invalid type in lookup'",
+"error": "refused: Invalid type in lookup",
 "ret": null,
 "inputs": null,
 "acts": null
@@ -5764,7 +5764,7 @@ null
 },
 {
 "effects": [],
-"error": "ValueError: badly formed hexadecimal UUID string",
+"error": "bad value: not a valid device id",
 "ret": null,
 "inputs": null,
 "acts": null
@@ -6032,14 +6032,14 @@ null
 },
 {
 "effects": [],
-"error": "ValueError: invalid literal for int() with base 16: '00000__0000000000000000000000002'",
+"error": "bad value: not a valid device id",
 "ret": null,
 "inputs": null,
 "acts": null
 },
 {
 "effects": [],
-"error": "ValueError: badly formed hexadecimal UUID string",
+"error": "bad value: not a valid device id",
 "ret": null,
 "inputs": null,
 "acts": null
@@ -6195,14 +6195,14 @@ null
 "backend:library.get_action:12345678-1234-1234-1234-123456789abc",
 "log:ERROR:Invalid key for library action: 12345678-1234-1234-1234-123456789abc"
 ],
-"error": "GremlinError: 'Invalid key for library action: 12345678-1234-1234-1234-123456789abc'",
+"error": "refused: Invalid key for library action: 12345678-1234-1234-1234-123456789abc",
 "ret": null,
 "inputs": null,
 "acts": null
 },
 {
 "effects": [],
-"error": "ValueError: invalid literal for int() with base 16: '0000000000000000000000000000000_'",
+"error": "bad value: not a valid device id",
 "ret": null,
 "inputs": null,
 "acts": null
@@ -6545,21 +6545,21 @@ null
 },
 {
 "effects": [],
-"error": "ValueError: badly formed hexadecimal UUID string",
+"error": "bad value: not a valid device id",
 "ret": null,
 "inputs": null,
 "acts": null
 },
 {
 "effects": [],
-"error": "ValueError: invalid literal for int() with base 16: '0000000000000000000000000000000_'",
+"error": "bad value: not a valid device id",
 "ret": null,
 "inputs": null,
 "acts": null
 },
 {
 "effects": [],
-"error": "ValueError: badly formed hexadecimal UUID string",
+"error": "bad value: not a valid device id",
 "ret": null,
 "inputs": null,
 "acts": null
@@ -6690,7 +6690,7 @@ null
 },
 {
 "effects": [],
-"error": "ValueError: invalid literal for int() with base 16: 'gggggggggggggggggggggggggggggggg'",
+"error": "bad value: not a valid device id",
 "ret": null,
 "inputs": null,
 "acts": null
@@ -7008,7 +7008,7 @@ null
 },
 {
 "effects": [],
-"error": "ValueError: invalid literal for int() with base 16: 'gggggggggggggggggggggggggggggggg'",
+"error": "bad value: not a valid device id",
 "ret": null,
 "inputs": null,
 "acts": null
@@ -7045,7 +7045,7 @@ null
 "backend:library.duplicate:00000000-0000-0000-0000-000000000002",
 "log:ERROR:Reference: this action can't be duplicated."
 ],
-"error": "GremlinError: \"Reference: this action can't be duplicated.\"",
+"error": "refused: Reference: this action can't be duplicated.",
 "ret": null,
 "inputs": null,
 "acts": null
@@ -7132,7 +7132,7 @@ null
 },
 {
 "effects": [],
-"error": "ValueError: invalid literal for int() with base 16: 'gggggggggggggggggggggggggggggggg'",
+"error": "bad value: not a valid device id",
 "ret": null,
 "inputs": null,
 "acts": null
@@ -7151,7 +7151,7 @@ null
 },
 {
 "effects": [],
-"error": "ValueError: invalid literal for int() with base 16: 'gggggggggggggggggggggggggggggggg'",
+"error": "bad value: not a valid device id",
 "ret": null,
 "inputs": null,
 "acts": null
@@ -7963,7 +7963,7 @@ null
 "backend:library.get_action:00000000-0000-0000-0000-0000000003e7",
 "log:ERROR:Invalid key for library action: 00000000-0000-0000-0000-0000000003e7"
 ],
-"error": "GremlinError: 'Invalid key for library action: 00000000-0000-0000-0000-0000000003e7'",
+"error": "refused: Invalid key for library action: 00000000-0000-0000-0000-0000000003e7",
 "ret": null,
 "inputs": null,
 "acts": null
@@ -8006,7 +8006,7 @@ null
 },
 {
 "effects": [],
-"error": "ValueError: badly formed hexadecimal UUID string",
+"error": "bad value: not a valid device id",
 "ret": null,
 "inputs": null,
 "acts": null
@@ -8079,7 +8079,7 @@ null
 },
 {
 "effects": [],
-"error": "ValueError: badly formed hexadecimal UUID string",
+"error": "bad value: not a valid device id",
 "ret": null,
 "inputs": null,
 "acts": null
@@ -8133,14 +8133,14 @@ null
 "backend:library.get_action:30000000-0000-0000-0000-000000000005",
 "log:ERROR:Invalid key for library action: 30000000-0000-0000-0000-000000000005"
 ],
-"error": "GremlinError: 'Invalid key for library action: 30000000-0000-0000-0000-000000000005'",
+"error": "refused: Invalid key for library action: 30000000-0000-0000-0000-000000000005",
 "ret": null,
 "inputs": null,
 "acts": null
 },
 {
 "effects": [],
-"error": "ValueError: badly formed hexadecimal UUID string",
+"error": "bad value: not a valid device id",
 "ret": null,
 "inputs": null,
 "acts": null
@@ -8163,7 +8163,7 @@ null
 "backend:library.get_action:12345678-1234-1234-1234-123456789abc",
 "log:ERROR:Invalid key for library action: 12345678-1234-1234-1234-123456789abc"
 ],
-"error": "GremlinError: 'Invalid key for library action: 12345678-1234-1234-1234-123456789abc'",
+"error": "refused: Invalid key for library action: 12345678-1234-1234-1234-123456789abc",
 "ret": null,
 "inputs": null,
 "acts": null
@@ -8265,7 +8265,7 @@ null
 "backend:library.get_action:00000000-0000-0000-0000-0000000003e7",
 "log:ERROR:Invalid key for library action: 00000000-0000-0000-0000-0000000003e7"
 ],
-"error": "GremlinError: 'Invalid key for library action: 00000000-0000-0000-0000-0000000003e7'",
+"error": "refused: Invalid key for library action: 00000000-0000-0000-0000-0000000003e7",
 "ret": null,
 "inputs": null,
 "acts": null
@@ -8285,7 +8285,7 @@ null
 },
 {
 "effects": [],
-"error": "ValueError: badly formed hexadecimal UUID string",
+"error": "bad value: not a valid device id",
 "ret": null,
 "inputs": null,
 "acts": null
@@ -8478,7 +8478,7 @@ null
 },
 {
 "effects": [],
-"error": "ValueError: badly formed hexadecimal UUID string",
+"error": "bad value: not a valid device id",
 "ret": null,
 "inputs": null,
 "acts": null
@@ -8838,7 +8838,7 @@ null
 },
 {
 "effects": [],
-"error": "ValueError: badly formed hexadecimal UUID string",
+"error": "bad value: not a valid device id",
 "ret": null,
 "inputs": null,
 "acts": null
@@ -9404,7 +9404,7 @@ null
 "backend:library.get_action:00000000-0000-0000-0000-0000000003e7",
 "log:ERROR:Invalid key for library action: 00000000-0000-0000-0000-0000000003e7"
 ],
-"error": "GremlinError: 'Invalid key for library action: 00000000-0000-0000-0000-0000000003e7'",
+"error": "refused: Invalid key for library action: 00000000-0000-0000-0000-0000000003e7",
 "ret": null,
 "inputs": null,
 "acts": null
@@ -9557,7 +9557,7 @@ null
 },
 {
 "effects": [],
-"error": "ValueError: invalid literal for int() with base 16: '00000__0000000000000000000000002'",
+"error": "bad value: not a valid device id",
 "ret": null,
 "inputs": null,
 "acts": null
@@ -9929,7 +9929,7 @@ null
 },
 {
 "effects": [],
-"error": "ValueError: badly formed hexadecimal UUID string",
+"error": "bad value: not a valid device id",
 "ret": null,
 "inputs": null,
 "acts": null
@@ -10063,7 +10063,7 @@ null
 },
 {
 "effects": [],
-"error": "ValueError: badly formed hexadecimal UUID string",
+"error": "bad value: not a valid device id",
 "ret": null,
 "inputs": null,
 "acts": null
@@ -10231,7 +10231,7 @@ null
 "backend:library.get_action:30000000-0000-0000-0000-000000000009",
 "log:ERROR:Invalid key for library action: 30000000-0000-0000-0000-000000000009"
 ],
-"error": "GremlinError: 'Invalid key for library action: 30000000-0000-0000-0000-000000000009'",
+"error": "refused: Invalid key for library action: 30000000-0000-0000-0000-000000000009",
 "ret": null,
 "inputs": null,
 "acts": null
@@ -10253,7 +10253,7 @@ null
 "backend:library.get_action:00000000-0000-0000-0000-000000000000",
 "log:ERROR:Invalid key for library action: 00000000-0000-0000-0000-000000000000"
 ],
-"error": "GremlinError: 'Invalid key for library action: 00000000-0000-0000-0000-000000000000'",
+"error": "refused: Invalid key for library action: 00000000-0000-0000-0000-000000000000",
 "ret": null,
 "inputs": null,
 "acts": null
@@ -10538,7 +10538,7 @@ null
 "effects": [
 "log:ERROR:Invalid type in lookup"
 ],
-"error": "GremlinError: 'Invalid type in lookup'",
+"error": "refused: Invalid type in lookup",
 "ret": null,
 "inputs": null,
 "acts": null
@@ -10583,7 +10583,7 @@ null
 },
 {
 "effects": [],
-"error": "ValueError: badly formed hexadecimal UUID string",
+"error": "bad value: not a valid device id",
 "ret": null,
 "inputs": null,
 "acts": null
@@ -10597,7 +10597,7 @@ null
 },
 {
 "effects": [],
-"error": "ValueError: badly formed hexadecimal UUID string",
+"error": "bad value: not a valid device id",
 "ret": null,
 "inputs": null,
 "acts": null
@@ -10803,7 +10803,7 @@ null
 },
 {
 "effects": [],
-"error": "ValueError: badly formed hexadecimal UUID string",
+"error": "bad value: not a valid device id",
 "ret": null,
 "inputs": null,
 "acts": null
@@ -10836,7 +10836,7 @@ null
 "effects": [
 "log:ERROR:Invalid type in lookup"
 ],
-"error": "GremlinError: 'Invalid type in lookup'",
+"error": "refused: Invalid type in lookup",
 "ret": null,
 "inputs": null,
 "acts": null
@@ -10847,7 +10847,7 @@ null
 "backend:library.duplicate:00000000-0000-0000-0000-000000000001",
 "log:ERROR:Reference: this action can't be duplicated."
 ],
-"error": "GremlinError: \"Reference: this action can't be duplicated.\"",
+"error": "refused: Reference: this action can't be duplicated.",
 "ret": null,
 "inputs": null,
 "acts": null
@@ -10897,7 +10897,7 @@ null
 "effects": [
 "log:ERROR:Invalid type in lookup"
 ],
-"error": "GremlinError: 'Invalid type in lookup'",
+"error": "refused: Invalid type in lookup",
 "ret": null,
 "inputs": null,
 "acts": null
@@ -11088,7 +11088,7 @@ null
 },
 {
 "effects": [],
-"error": "ValueError: invalid literal for int() with base 16: 'gggggggggggggggggggggggggggggggg'",
+"error": "bad value: not a valid device id",
 "ret": null,
 "inputs": null,
 "acts": null
@@ -11181,7 +11181,7 @@ null
 "effects": [
 "log:ERROR:Invalid type in lookup"
 ],
-"error": "GremlinError: 'Invalid type in lookup'",
+"error": "refused: Invalid type in lookup",
 "ret": null,
 "inputs": null,
 "acts": null
@@ -11190,7 +11190,7 @@ null
 "effects": [
 "log:ERROR:Invalid type in lookup"
 ],
-"error": "GremlinError: 'Invalid type in lookup'",
+"error": "refused: Invalid type in lookup",
 "ret": null,
 "inputs": null,
 "acts": null
@@ -11238,7 +11238,7 @@ null
 },
 {
 "effects": [],
-"error": "ValueError: badly formed hexadecimal UUID string",
+"error": "bad value: not a valid device id",
 "ret": null,
 "inputs": null,
 "acts": null
@@ -11248,7 +11248,7 @@ null
 "backend:library.get_action:30000000-0000-0000-0000-000000000002",
 "log:ERROR:Invalid key for library action: 30000000-0000-0000-0000-000000000002"
 ],
-"error": "GremlinError: 'Invalid key for library action: 30000000-0000-0000-0000-000000000002'",
+"error": "refused: Invalid key for library action: 30000000-0000-0000-0000-000000000002",
 "ret": null,
 "inputs": null,
 "acts": null
@@ -11257,7 +11257,7 @@ null
 "effects": [
 "log:ERROR:Invalid type in lookup"
 ],
-"error": "GremlinError: 'Invalid type in lookup'",
+"error": "refused: Invalid type in lookup",
 "ret": null,
 "inputs": null,
 "acts": null
@@ -11608,7 +11608,7 @@ null
 "effects": [
 "log:ERROR:Invalid type in lookup"
 ],
-"error": "GremlinError: 'Invalid type in lookup'",
+"error": "refused: Invalid type in lookup",
 "ret": null,
 "inputs": null,
 "acts": null
@@ -11618,14 +11618,14 @@ null
 "backend:library.get_action:00000000-0000-0000-0000-0000000003e7",
 "log:ERROR:Invalid key for library action: 00000000-0000-0000-0000-0000000003e7"
 ],
-"error": "GremlinError: 'Invalid key for library action: 00000000-0000-0000-0000-0000000003e7'",
+"error": "refused: Invalid key for library action: 00000000-0000-0000-0000-0000000003e7",
 "ret": null,
 "inputs": null,
 "acts": null
 },
 {
 "effects": [],
-"error": "ValueError: invalid literal for int() with base 16: 'gggggggggggggggggggggggggggggggg'",
+"error": "bad value: not a valid device id",
 "ret": null,
 "inputs": null,
 "acts": null
@@ -11634,7 +11634,7 @@ null
 "effects": [
 "log:ERROR:Invalid type in lookup"
 ],
-"error": "GremlinError: 'Invalid type in lookup'",
+"error": "refused: Invalid type in lookup",
 "ret": null,
 "inputs": null,
 "acts": null
@@ -11643,7 +11643,7 @@ null
 "effects": [
 "log:ERROR:Invalid type in lookup"
 ],
-"error": "GremlinError: 'Invalid type in lookup'",
+"error": "refused: Invalid type in lookup",
 "ret": null,
 "inputs": null,
 "acts": null
@@ -11653,7 +11653,7 @@ null
 "backend:library.get_action:00000000-0000-0000-0000-0000000003e7",
 "log:ERROR:Invalid key for library action: 00000000-0000-0000-0000-0000000003e7"
 ],
-"error": "GremlinError: 'Invalid key for library action: 00000000-0000-0000-0000-0000000003e7'",
+"error": "refused: Invalid key for library action: 00000000-0000-0000-0000-0000000003e7",
 "ret": null,
 "inputs": null,
 "acts": null
@@ -11755,7 +11755,7 @@ null
 "effects": [
 "log:ERROR:Invalid type in lookup"
 ],
-"error": "GremlinError: 'Invalid type in lookup'",
+"error": "refused: Invalid type in lookup",
 "ret": null,
 "inputs": null,
 "acts": null
@@ -11764,7 +11764,7 @@ null
 "effects": [
 "log:ERROR:Invalid type in lookup"
 ],
-"error": "GremlinError: 'Invalid type in lookup'",
+"error": "refused: Invalid type in lookup",
 "ret": null,
 "inputs": null,
 "acts": null
@@ -11821,7 +11821,7 @@ null
 "effects": [
 "log:ERROR:Invalid type in lookup"
 ],
-"error": "GremlinError: 'Invalid type in lookup'",
+"error": "refused: Invalid type in lookup",
 "ret": null,
 "inputs": null,
 "acts": null
@@ -11835,7 +11835,7 @@ null
 },
 {
 "effects": [],
-"error": "ValueError: badly formed hexadecimal UUID string",
+"error": "bad value: not a valid device id",
 "ret": null,
 "inputs": null,
 "acts": null
@@ -11849,7 +11849,7 @@ null
 },
 {
 "effects": [],
-"error": "ValueError: badly formed hexadecimal UUID string",
+"error": "bad value: not a valid device id",
 "ret": null,
 "inputs": null,
 "acts": null
@@ -11923,7 +11923,7 @@ null
 },
 {
 "effects": [],
-"error": "ValueError: invalid literal for int() with base 16: 'gggggggggggggggggggggggggggggggg'",
+"error": "bad value: not a valid device id",
 "ret": null,
 "inputs": null,
 "acts": null
@@ -11992,7 +11992,7 @@ null
 "effects": [
 "log:ERROR:Invalid type in lookup"
 ],
-"error": "GremlinError: 'Invalid type in lookup'",
+"error": "refused: Invalid type in lookup",
 "ret": null,
 "inputs": null,
 "acts": null
@@ -12001,7 +12001,7 @@ null
 "effects": [
 "log:ERROR:Invalid type in lookup"
 ],
-"error": "GremlinError: 'Invalid type in lookup'",
+"error": "refused: Invalid type in lookup",
 "ret": null,
 "inputs": null,
 "acts": null
@@ -12164,7 +12164,7 @@ null
 "backend:library.get_action:30000000-0000-0000-0000-000000000006",
 "log:ERROR:Invalid key for library action: 30000000-0000-0000-0000-000000000006"
 ],
-"error": "GremlinError: 'Invalid key for library action: 30000000-0000-0000-0000-000000000006'",
+"error": "refused: Invalid key for library action: 30000000-0000-0000-0000-000000000006",
 "ret": null,
 "inputs": null,
 "acts": null

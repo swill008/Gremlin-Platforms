@@ -117,7 +117,7 @@ fn a_calibration_that_cannot_be_used_is_left_out() {
 
 #[test]
 fn pictures_keep_the_zip_order() {
-    // Python's dicts keep the zip's order: the pictures, then each output's, and the
+    // The old program's dicts keep the zip's order: the pictures, then each output's, and the
     // output modules themselves (so the recorded file list is the same).
     let out = |n: &str| format!(r#"{{"device":"{n}","direction":"dest","nodes":[]}}"#);
     let (b, a) = (out("vJoy 2"), out("vJoy 1"));
@@ -162,7 +162,10 @@ fn a_hwid_that_is_not_a_number_fails_the_import_as_python_raises() {
         RIGHT,
     );
     assert!(!out.ok);
-    assert_eq!(out.error, "invalid literal for int() with base 10: 'x1'");
+    assert_eq!(
+        out.error,
+        "the number 'x1' in the file isn't a whole number"
+    );
     assert!(tree_files(&dir.0).is_empty());
     // A member's hwId raises the same; a missing or null one is skipped.
     let member = module.replace(
@@ -177,5 +180,8 @@ fn a_hwid_that_is_not_a_number_fails_the_import_as_python_raises() {
         false,
         RIGHT,
     );
-    assert_eq!(out.error, "invalid literal for int() with base 10: '7z'");
+    assert_eq!(
+        out.error,
+        "the number '7z' in the file isn't a whole number"
+    );
 }

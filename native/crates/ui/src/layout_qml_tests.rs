@@ -532,7 +532,7 @@ fn library_gripes() {
 
     // LIB-COPY-MODES-CUT (10 S23): 40 modes ask for no more width than 2 do, and all are
     // there (old source: one row, over 8,000 px wide). How they wrap and scroll in the real
-    // window: test/parity_ui/test_library_copy_undo_names.py.
+    // window.
     let few = numbers(&qml_check(&library_copy_qml(2), &[]));
     let many = numbers(&qml_check(&library_copy_qml(40), &[]));
     assert!(

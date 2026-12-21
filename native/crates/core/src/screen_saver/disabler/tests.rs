@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Mirrors the helper, recovery and seam tests of `test/unit/test_ssm_disable.py` (names
-//! kept), with every Windows seam faked: nothing is elevated, no helper starts, no device
+//! The helper, recovery and seam tests (names
+//! kept from the old program's tests), with every Windows seam faked: nothing is elevated, no helper starts, no device
 //! is switched. Time is a VirtualClock the tests step.
 
 use super::*;
@@ -22,7 +22,7 @@ const OTHER: &str = "HID\\VID_1234&PID_5678\\1&4444&0&0000";
 type Status = Arc<Mutex<HashMap<String, String>>>;
 
 /// The helper's side: applies allowed requests to the fake Windows status, recording the
-/// journal file as it was when each request came (Python `FakeConn`).
+/// journal file as it was when each request came (the old program's `FakeConn`).
 struct FakeConn {
     status: Status,
     journal_file: PathBuf,
@@ -187,7 +187,7 @@ struct WinState {
     on_arrival: Option<ArrivalFn>,
 }
 
-/// Windows (Python `FakeWindows`).
+/// Windows (the old program's `FakeWindows`).
 struct FakeWindows {
     status: Status,
     conn: Arc<FakeConn>,
@@ -318,7 +318,7 @@ impl Env {
         }
     }
 
-    /// start_helper until on_done (Python `_start`). The clock moves on only while the
+    /// start_helper until on_done (the old program's start). The clock moves on only while the
     /// accept thread waits for its stop flag (no connection is coming), so a slow accept
     /// thread on a busy PC never runs into the connect timeout.
     fn start(&self) -> (bool, String) {

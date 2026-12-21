@@ -16,7 +16,7 @@ use std::sync::{Arc, Condvar, Mutex};
 use std::time::Duration;
 
 use crate::props::{
-    find as find_property, read_bool, read_float, read_int, read_named, read_string,
+    find as find_property, read_bool, read_float, read_int, read_named, read_string, truthy,
 };
 use gremlin_core::error::{ErrorText, GremlinError, Result};
 use gremlin_core::event::{
@@ -212,13 +212,7 @@ fn read_step(entry: &Element, keys: &KeyService) -> std::result::Result<Step, St
             ));
         }
     };
-    step.map_err(|err| {
-        // `{err}` is the error's message as its `repr`.
-        format!(
-            "This {kind} step can't be read ({}). The program kept it as it was, and it does nothing.",
-            gremlin_core::py_repr::str_repr(&err.to_string())
-        )
-    })
+    step.map_err(|err| crate::props::unreadable_step(kind, &err.to_string()))
 }
 
 /// A joystick step, read from its XML element.
@@ -239,7 +233,13 @@ fn read_joystick(e: &Element) -> Result<Step> {
 fn read_key(e: &Element, keys: &KeyService) -> Result<Step> {
     let scan_code = read_u32(e, "scan-code")?;
     let extended = read_bool(e, "is-extended")?;
-    let key = keys.key_from_code(scan_code, extended)?;
+    // UNLOGGED: the keyboard error's own text is already in the system log; the warning shows
+    // a plain sentence instead (user 2026-12-21, 26 a).
+    let key = keys.key_from_code(scan_code, extended).map_err(|_| {
+        GremlinError::Profile(ErrorText::unlogged(format!(
+            "Windows has no key for scan code {scan_code} on this keyboard layout."
+        )))
+    })?;
     let pressed = read_bool(e, "is-pressed")?;
     Ok(Step::Key { key, pressed })
 }
@@ -1073,15 +1073,6 @@ impl MacroHandle {
 }
 
 // ---- The action --------------------------------------------------------
-
-/// Truthiness of `value.current` (a hat is an enum member: true).
-fn truthy(value: InputValue) -> bool {
-    match value {
-        InputValue::Button(pressed) => pressed,
-        InputValue::Axis(v) => v != 0.0,
-        InputValue::Hat(_) => true,
-    }
-}
 
 /// The action's functor.
 struct MacroAction {

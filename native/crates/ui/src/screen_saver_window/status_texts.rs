@@ -10,7 +10,7 @@ use super::options::{HOLD_NO_WAKE_DEVICE, WAITING_TEXT};
 use super::parse::duration_text;
 use super::py_strip;
 
-/// `_hold_text`: the On hold sentence for the status's hold ("" for none).
+/// The On hold sentence for the status's hold ("" for none).
 pub fn hold_text(status: &Status) -> String {
     match status.hold.as_str() {
         "display_request" => {
@@ -55,7 +55,7 @@ fn ago(status: &Status) -> String {
     }
 }
 
-/// `_last_reset_text` (S18): what last reset Gremlin's idle time; "" before the first input.
+/// The last-reset text (S18): what last reset Gremlin's idle time; "" before the first input.
 pub fn last_reset_text(status: &Status) -> String {
     match status.last_reset_kind.as_str() {
         "program" => {
@@ -84,7 +84,7 @@ pub fn last_reset_text(status: &Status) -> String {
     }
 }
 
-/// `_problem_text` (S9): the problem that stops both timers.
+/// The problem text (S9): the problem that stops both timers.
 pub fn problem_text(problem: &str) -> &'static str {
     if problem == "not_listening" {
         "Screen Saver Mode can't listen to the keyboard and mouse, so it does nothing."
@@ -93,7 +93,7 @@ pub fn problem_text(problem: &str) -> &'static str {
     }
 }
 
-/// `_saver_problem_text` (S5, S8).
+/// The Screen Saver problem text (S5, S8).
 pub fn saver_problem_text(problem: &str) -> &'static str {
     match problem {
         "no_screen_saver" => "No screen saver is chosen in Windows.",
@@ -102,7 +102,7 @@ pub fn saver_problem_text(problem: &str) -> &'static str {
     }
 }
 
-/// `_off_problem_text` (S5).
+/// The Off-time problem text (S5).
 pub fn off_problem_text(problem: &str) -> &'static str {
     if problem == "windows_never" {
         "Windows never turns the display off. Type a time to use this timer."
@@ -126,9 +126,9 @@ fn ring_time() -> &'static Regex {
     RE.get_or_init(|| pattern(r"^(\d\d):(\d\d):(\d\d)\.\d+\s"))
 }
 
-/// `_freeze_text`: "no freeze" or "window not responding N s": the watchdog's stall lines in
+/// "no freeze" or "window not responding N s": the watchdog's stall lines in
 /// the trace between the away's start and end. `lines` reads `trace.recent_lines()` (`None`
-/// when it can't be read: ""), once per call as Python did; `second_of_day` turns a time into
+/// when it can't be read: ""), once per call; `second_of_day` turns a time into
 /// its local second of the day (read for the start, then the end).
 pub fn freeze_text(
     start: f64,
@@ -177,7 +177,7 @@ pub fn freeze_text(
     }
 }
 
-/// `_last_away_text`: `(value, detail)` for Last time away from the core's `last_away`.
+/// `(value, detail)` for Last time away from the core's `last_away`.
 pub fn last_away_text(
     away: &LastAway,
     lines: &dyn Fn() -> Option<Vec<String>>,

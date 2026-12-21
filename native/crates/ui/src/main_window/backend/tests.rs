@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The rules against saved answers of the old Python `Backend` methods (golden.json, saved answers, kept by hand; first recorded over a stand-in `self`): the op list and each op's environment are
-//! in the file; the test replays them against a host that logs the same call texts, and
-//! compares the whole log (every call out, in order), the result or the exception, and the
-//! Backend's state after each op.
+//! The rules against saved answers of the old `Backend` methods (golden.json, saved answers, kept
+//! by hand; first recorded over a stand-in `self`): the op list and each op's environment are in
+//! the file; the test replays them against a host that logs the same call texts, and compares the
+//! whole log (every call out, in order), the result or the exception, and the Backend's state after
+//! each op.
 
 use super::*;
 use crate::main_window::device::{DeviceFacts, DeviceInfo};
@@ -17,7 +18,7 @@ fn golden() -> Value {
 
 const STICK: &str = "11111111-2222-3333-4444-555555555555";
 
-/// Python's `json.dumps` (", " and ": " separators).
+/// The old program's `json.dumps` (", " and ": " separators).
 fn py_json(value: &Value) -> String {
     match value {
         Value::Array(items) => {
@@ -71,19 +72,19 @@ impl Host {
         spec.clone().unwrap_or(Value::Null)
     }
 
-    fn run_now(&mut self, command: &InputCommand) -> Result<(), PyError> {
+    fn run_now(&mut self, command: &InputCommand) -> Result<(), MainError> {
         match command {
             InputCommand::Start { snapshot, mode } => {
                 self.note(format!("start:{snapshot}:{mode}"));
                 if self.flag("start_raises") {
-                    return Err(PyError::new("RuntimeError", "start failed"));
+                    return Err(MainError::Internal("start failed".to_owned()));
                 }
             }
             InputCommand::Stop => {
                 self.note("stop".to_owned());
                 self.path_at_stop.push(self.path.clone());
                 if self.flag("stop_raises") {
-                    return Err(PyError::new("RuntimeError", "stop failed"));
+                    return Err(MainError::Internal("stop failed".to_owned()));
                 }
             }
             InputCommand::SwitchMode(name) => self.note(format!("switch_mode:{name}")),
@@ -93,16 +94,16 @@ impl Host {
 }
 
 impl DeviceFacts for Host {
-    fn osc_label(&self, _t: InputType, _id: i64) -> Result<String, PyError> {
+    fn osc_label(&self, _t: InputType, _id: i64) -> Result<String, MainError> {
         unreachable!("the highlight uses linear_index only")
     }
-    fn shown_name(&self, _guid: &str) -> Result<String, PyError> {
+    fn shown_name(&self, _guid: &str) -> Result<String, MainError> {
         unreachable!()
     }
-    fn input_label(&self, _t: InputType, _id: &IdKey, _guid: &str) -> Result<String, PyError> {
+    fn input_label(&self, _t: InputType, _id: &IdKey, _guid: &str) -> Result<String, MainError> {
         unreachable!()
     }
-    fn device_info(&self, guid: &str) -> Result<DeviceInfo, PyError> {
+    fn device_info(&self, guid: &str) -> Result<DeviceInfo, MainError> {
         if guid_key(guid) == guid_key(STICK) {
             return Ok(DeviceInfo {
                 axis_count: 3,
@@ -112,9 +113,9 @@ impl DeviceFacts for Host {
                 ..Default::default()
             });
         }
-        Err(PyError::new("ValueError", "device not found"))
+        Err(MainError::BadValue("device not found".to_owned()))
     }
-    fn load_mapping(&self, _guid: &str) -> Result<(), PyError> {
+    fn load_mapping(&self, _guid: &str) -> Result<(), MainError> {
         unreachable!()
     }
 }
@@ -133,10 +134,10 @@ impl BackendHost for Host {
         self.note("suspend_input_highlighting".to_owned());
         self.flag("suspend_highlight")
     }
-    fn profile_snapshot(&mut self) -> Result<String, PyError> {
+    fn profile_snapshot(&mut self) -> Result<String, MainError> {
         self.note("profile_snapshot".to_owned());
         if self.flag("snapshot_raises") {
-            return Err(PyError::new("RuntimeError", "snapshot failed"));
+            return Err(MainError::Internal("snapshot failed".to_owned()));
         }
         Ok("SNAP".to_owned())
     }
@@ -148,7 +149,7 @@ impl BackendHost for Host {
         self.note("input_thread.is_inline".to_owned());
         self.flag("thread_inline")
     }
-    fn input_call(&mut self, command: &InputCommand) -> Result<(), PyError> {
+    fn input_call(&mut self, command: &InputCommand) -> Result<(), MainError> {
         let (name, args) = match command {
             InputCommand::Start { snapshot, mode } => ("start", format!("{snapshot},{mode}")),
             InputCommand::Stop => ("stop", String::new()),
@@ -156,9 +157,8 @@ impl BackendHost for Host {
         };
         self.note(format!("call:{name}:{args}"));
         if self.flag("queue_full") {
-            return Err(PyError::new(
-                "RuntimeError",
-                "The input thread's queue is full",
+            return Err(MainError::Refused(
+                "The input thread's queue is full".to_owned(),
             ));
         }
         if self.flag("thread_inline") {
@@ -166,7 +166,7 @@ impl BackendHost for Host {
         }
         Ok(())
     }
-    fn run_direct(&mut self, command: &InputCommand) -> Result<(), PyError> {
+    fn run_direct(&mut self, command: &InputCommand) -> Result<(), MainError> {
         self.run_now(command)
     }
     fn runner_is_running(&mut self) -> bool {
@@ -302,11 +302,18 @@ impl BackendHost for Host {
                 ),
                 failed: vec!["Device Library".to_owned(), "OSC.xml".to_owned()],
             }),
-            Some("error") => Err(SaveIssue::Failed(PyError::new(
-                "RuntimeError",
-                "disk full.",
-            ))),
-            Some("error_empty") => Err(SaveIssue::Failed(PyError::new("RuntimeError", ""))),
+            Some("error") => Err(SaveIssue::Failed {
+                class: "RuntimeError".to_owned(),
+                text: "disk full.".to_owned(),
+            }),
+            Some("error_empty") => Err(SaveIssue::Failed {
+                class: "RuntimeError".to_owned(),
+                text: String::new(),
+            }),
+            Some("refused") => Err(SaveIssue::Failed {
+                class: "PermissionError".to_owned(),
+                text: "[WinError 5] Access is denied: 'C:\\p\\a.xml'".to_owned(),
+            }),
             _ => Ok(()),
         }
     }
@@ -328,15 +335,15 @@ impl BackendHost for Host {
         self.note("Profile()".to_owned());
         self.pending = None;
     }
-    fn profile_from_xml(&mut self, path: &str) -> Result<(), PyError> {
+    fn profile_from_xml(&mut self, path: &str) -> Result<(), MainError> {
         self.note(format!("from_xml:{path}"));
         let mode = match &self.env["from_xml"] {
             Value::Object(by_path) => by_path.get(path).and_then(Value::as_str).map(str::to_owned),
             other => other.as_str().map(str::to_owned),
         };
         match mode.as_deref() {
-            Some("error") => return Err(PyError::new("ValueError", "bad xml")),
-            Some("error_empty") => return Err(PyError::new("RuntimeError", "")),
+            Some("error") => return Err(MainError::BadValue("bad xml".to_owned())),
+            Some("error_empty") => return Err(MainError::Internal("".to_owned())),
             _ => {}
         }
         self.pending = Some(path.to_owned());
@@ -365,10 +372,10 @@ impl BackendHost for Host {
         self.note(format!("sys.path.insert:0:{folder}"));
         self.sys_path.insert(0, folder.to_owned());
     }
-    fn cant_send_bindings(&mut self) -> Result<Vec<Value>, PyError> {
+    fn cant_send_bindings(&mut self) -> Result<Vec<Value>, MainError> {
         self.note("cant_send_bindings".to_owned());
         match &self.env["cant_send"] {
-            Value::String(_) => Err(PyError::new("RuntimeError", "no list")),
+            Value::String(_) => Err(MainError::Internal("no list".to_owned())),
             Value::Array(items) => Ok(items.clone()),
             _ => Ok(Vec::new()),
         }
@@ -401,11 +408,11 @@ fn js_result(spec: &Value) -> JsResult {
     }
 }
 
-fn error_json(error: &PyError) -> Value {
+fn error_json(error: &MainError) -> Value {
     let mut out = Map::new();
-    out.insert("error".to_owned(), json!(error.class));
-    out.insert("message".to_owned(), json!(error.message));
-    if let Some(code) = &error.code {
+    out.insert("error".to_owned(), json!(error.what()));
+    out.insert("message".to_owned(), json!(error.detail()));
+    if let Some(code) = error.code() {
         out.insert("code".to_owned(), json!(code));
     }
     Value::Object(out)
@@ -498,12 +505,13 @@ fn backend_matches_python_op_by_op() {
         host.set_keys.clear();
         host.bridge = bridge.clone();
         let mut result = Value::Null;
-        let mut error: Option<PyError> = None;
-        let keep =
-            |r: Result<Value, PyError>, result: &mut Value, error: &mut Option<PyError>| match r {
-                Ok(v) => *result = v,
-                Err(e) => *error = Some(e),
-            };
+        let mut error: Option<MainError> = None;
+        let keep = |r: Result<Value, MainError>,
+                    result: &mut Value,
+                    error: &mut Option<MainError>| match r {
+            Ok(v) => *result = v,
+            Err(e) => *error = Some(e),
+        };
         match name {
             "activate" => {
                 let r = rules.activate_gremlin(&mut host, args[0].as_bool().unwrap());
@@ -726,7 +734,7 @@ fn texts(v: &Value) -> Vec<String> {
         .collect()
 }
 
-// ---- the contract the golden run cannot show (the Python host's fake ignores the event) ----
+// ---- the contract the golden run cannot show (the old host's fake ignores the event) ----
 
 fn plain_host() -> Host {
     Host {
@@ -982,6 +990,36 @@ fn a_failed_profile_save_names_the_file_and_says_why() {
         .log
         .iter()
         .any(|l| l == "system.exception:Failed to save profile C:\\p\\a.xml: disk full"));
+    // Question 22 a: what last_save_problem says (the control API's answer) is plain words;
+    // the exact text stays in the log. Fails on the old code: it said the exact text.
+    let said = rules.last_save_problem();
+    assert_eq!(
+        said,
+        "a.xml wasn't saved: it couldn't be written. Check the folder and try again."
+    );
+    assert!(!said.contains("disk full"), "{said}");
+}
+
+/// Question 22 a: a refused write (Windows' own "[WinError 5] Access is denied") reads in
+/// plain words, never the old program's form. Fails on the old code: it said the exact text.
+#[test]
+fn a_refused_profile_save_says_it_in_plain_words() {
+    let rules = BackendRules::new();
+    let mut host = load_host(false, None);
+    host.env["to_xml"] = json!("refused");
+    assert!(!rules.save_profile(&mut host, Some("C:\\p\\a.xml")));
+    let said = rules.last_save_problem();
+    assert_eq!(
+        said,
+        "a.xml wasn't saved: access was refused, because it's read-only or the program isn't allowed to write there. Check the folder and try again."
+    );
+    for word in ["WinError", "Errno", "Permission denied", "Access is denied"] {
+        assert!(!said.contains(word), "{said}");
+    }
+    assert!(host
+        .log
+        .iter()
+        .any(|l| l.contains("[WinError 5] Access is denied")));
 }
 
 /// A file that reads: only then Stop, then Run.
@@ -1170,8 +1208,8 @@ fn actions_answering(answer: Value) -> (BackendRules, FakeActions) {
     (rules, js)
 }
 
-fn code_of(e: &PyError) -> &str {
-    e.code.as_deref().unwrap_or("")
+fn code_of(e: &MainError) -> &str {
+    e.code().unwrap_or("")
 }
 
 /// Before Main.qml hands the bridge over, both calls answer not_ready. Old code: no action
@@ -1253,7 +1291,7 @@ fn an_unknown_action_is_not_found() {
         .unwrap_err();
     assert_eq!(code_of(&e), "not_found");
     assert_eq!(
-        e.message,
+        e.detail(),
         "No action called 'library.nope' in Device Library."
     );
 }

@@ -146,7 +146,7 @@ impl<'a> PackImport<'a> {
         missing
     }
 
-    /// `_missing_osc`: the OSC rows the input blocks are on or the actions name that OSC's
+    /// The OSC rows the input blocks are on or the actions name that OSC's
     /// file lacks.
     pub(super) fn missing_osc(
         &self,
@@ -282,7 +282,7 @@ impl<'a> PackImport<'a> {
             .collect()
     }
 
-    /// `_resolve_osc_inputs`: OSC input blocks on their inputs' current type and number
+    /// OSC input blocks on their inputs' current type and number
     /// (by permanent id); ones OSC's file doesn't have are left out (named).
     pub(super) fn resolve_osc_inputs(&self, inputs: &[String]) -> (Vec<String>, Vec<String>) {
         let mut out = Vec::new();

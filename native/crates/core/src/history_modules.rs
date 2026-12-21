@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! History of module files: each save or delete of a device's module file
-//! (`gremlin/history_modules.py`).
+//! History of module files: each save or delete of a device's module file is recorded.
 //!
 //! Only the module store calls these: its writes call [`ModuleHistory::before_change`]
 //! first (the pictures the file names are kept before anything replaces them) and
@@ -17,7 +16,7 @@
 //! app gives the two facts this file reads from the module store through
 //! [`ModuleHistoryEnv`].
 //!
-//! The pending-layout part of the store (`_held_parts_of`, `_drop_replaced`) is not here:
+//! The pending-layout part of the store is not here:
 //! it belongs to the module store's pending changes (see `module_store`).
 
 use std::collections::{BTreeSet, HashMap};
@@ -49,7 +48,7 @@ pub const MAP_KEYS: [&str; 8] = [
     "device",
 ];
 
-/// What a change means in words (`_WORDS`), in this order.
+/// What a change means in words, in this order.
 const WORDS: [(&str, &str); 5] = [
     ("claim", "checked controls and names"),
     ("layout", "Device Bindings layout"),
@@ -66,7 +65,7 @@ pub trait ModuleHistoryEnv: Send + Sync {
     fn named_refs(&self, doc: &Value) -> BTreeSet<String>;
 }
 
-/// The pictures each side of a change names (`_picture_refs` of the old and new file);
+/// The pictures each side of a change names (of the old and new file);
 /// `None`: worked out from the side's document with the env when needed.
 #[derive(Debug, Clone, Default)]
 pub struct SideRefs {
@@ -88,8 +87,8 @@ pub struct DeleteBefore {
 pub struct ModuleHistory {
     env: Arc<dyn ModuleHistoryEnv>,
     /// The pictures kept with each file's last save, by file: the next save's "before"
-    /// (by then the pictures on disk may already be the new ones) (`_last_pictures`; its
-    /// lock is `_pictures_lock`: the save thread sets it, the History thread reads and
+    /// (by then the pictures on disk may already be the new ones) (the last-pictures cache; its
+    /// lock is the pictures lock: the save thread sets it, the History thread reads and
     /// replaces it, one at a time, GL-187).
     last: Arc<Mutex<HashMap<String, Vec<Value>>>>,
 }
@@ -128,7 +127,7 @@ pub fn resolve(path: &Path) -> PathBuf {
     }
 }
 
-/// Paths compared as Python's `WindowsPath` does: case ignored.
+/// Paths compared as `WindowsPath` does: case ignored.
 fn same_path(a: &Path, b: &Path) -> bool {
     let text = |p: &Path| {
         let text = py_path_text(p);
@@ -155,7 +154,8 @@ fn read(path: &Path) -> Option<String> {
         .map(|text| crate::module_file_io::universal_newlines(&text))
 }
 
-/// Python equality of two JSON values: `1 == 1.0 == True`, dicts without regard to order.
+/// Equality of two JSON values as the old program compared them: `1 == 1.0 == True`, dicts without
+/// regard to order.
 pub(crate) fn py_eq(a: &Value, b: &Value) -> bool {
     fn number(v: &Value) -> Option<f64> {
         match v {
@@ -185,7 +185,7 @@ pub(crate) fn py_eq(a: &Value, b: &Value) -> bool {
     }
 }
 
-/// `_changed_keys`: the top-level keys whose value differs (sorted).
+/// The top-level keys whose value differs (sorted).
 pub fn changed_keys(
     old: Option<&Map<String, Value>>,
     new: Option<&Map<String, Value>>,
@@ -205,7 +205,7 @@ pub fn changed_keys(
         .collect()
 }
 
-/// `" ".join(text.split())`: Python's whitespace.
+/// `" ".join(text.split())`: white space as `split()` sees it.
 fn squeezed(text: &str) -> String {
     text.split(|c: char| c.is_whitespace() || ('\u{1c}'..='\u{1f}').contains(&c))
         .filter(|part| !part.is_empty())
@@ -448,7 +448,7 @@ impl ModuleHistory {
         result
     }
 
-    /// The id key in the device folder's `device.json` ("" when none) (`_device_id`).
+    /// The id key in the device folder's `device.json` ("" when none).
     pub fn device_id(&self, path: &Path) -> String {
         let id_path = path.parent().map(|p| p.join(ID_FILE)).unwrap_or_default();
         doc_of(read(&id_path).as_deref())
@@ -458,7 +458,7 @@ impl ModuleHistory {
             .unwrap_or_default()
     }
 
-    /// `_picture_refs`: the pictures the file names, sorted, none of them `file:` URLs.
+    /// The pictures the file names, sorted, none of them `file:` URLs.
     fn picture_refs(&self, doc: Option<&Map<String, Value>>) -> Vec<String> {
         let Some(doc) = doc.filter(|d| !d.is_empty()) else {
             return Vec::new();
@@ -473,7 +473,7 @@ impl ModuleHistory {
         refs
     }
 
-    /// `_keep_pictures`: every picture the file names, kept or not (`keptFile` ""): Restore
+    /// Every picture the file names, kept or not (`keptFile` ""): Restore
     /// then names the ones it can't put back.
     fn keep_pictures(
         &self,
@@ -484,7 +484,7 @@ impl ModuleHistory {
         self.keep_refs(history, module_path, &self.picture_refs(doc))
     }
 
-    /// `_keep_pictures` for the pictures `refs` (already sorted, as `_picture_refs`).
+    /// Keeps the pictures `refs` (already sorted, as the picture refs are).
     pub fn keep_refs(&self, history: &History, module_path: &Path, refs: &[String]) -> Vec<Value> {
         refs.iter()
             .map(|reference| {
@@ -499,7 +499,7 @@ impl ModuleHistory {
             .collect()
     }
 
-    /// `_record`: one entry (runs on History's writer, from `later`).
+    /// One entry (runs on History's writer, from `later`).
     #[allow(
         clippy::too_many_arguments,
         reason = "the arguments of Python's _record"

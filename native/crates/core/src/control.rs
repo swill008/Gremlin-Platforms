@@ -2,7 +2,7 @@
 
 //! The control API's call layer, pure: the call registry with declared arguments, argument
 //! checking, dispatch and its answers, the switch-off refusal, the request size limit, the
-//! `API:` log line and `hello`. The Rust twin of the call half of `gremlin/control_api.py`
+//! `API:` log line and `hello`. The call half of the control API
 //! (spec 13 S9, S12, S24-S31); the pipe is served by the app. Held to
 //! `test/golden_files/control_answers.json`.
 
@@ -996,7 +996,7 @@ fn same_value(a: &Value, b: &Value) -> bool {
     }
 }
 
-/// Python `str()` of a JSON value, for the choices list.
+/// A JSON value as text, for the choices list.
 fn py_str(value: &Value) -> String {
     match value {
         Value::String(s) => s.clone(),
@@ -1016,7 +1016,7 @@ fn range_text(arg: &Arg) -> String {
     }
 }
 
-/// Python `json.dumps(value, ensure_ascii=False)`: `", "` and `": "` separators.
+/// `", "` and `": "` separators.
 fn py_dumps(value: &Value, out: &mut String) {
     match value {
         Value::Object(map) => {

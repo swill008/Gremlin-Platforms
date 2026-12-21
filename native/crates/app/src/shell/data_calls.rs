@@ -282,7 +282,11 @@ fn program_modes_edit(op: ModeOp) -> Result<(), String> {
     // mode the pages know of, which `modes.add` then takes back (one Manage Modes Undo).
     let made = match &op {
         ModeOp::Add { name, parent } => {
-            send(hierarchy.new_mode(&*port, name).map_err(|e| e.text)?);
+            send(
+                hierarchy
+                    .new_mode(&*port, name)
+                    .map_err(|e| e.detail().to_owned())?,
+            );
             match parent {
                 Some(parent) => hierarchy.set_parent(&*port, name, parent),
                 None => Ok(Vec::new()),
@@ -291,7 +295,7 @@ fn program_modes_edit(op: ModeOp) -> Result<(), String> {
         ModeOp::Rename { old, new } => hierarchy.rename_mode(&*port, old, new),
         ModeOp::Remove { name } => hierarchy.delete_mode(&*port, name),
     };
-    send(made.map_err(|e| e.text)?);
+    send(made.map_err(|e| e.detail().to_owned())?);
     Ok(())
 }
 

@@ -3,17 +3,19 @@
 //! J2 backend of the Options window's small setting rows (01 Options; the UI scale slider,
 //! the Windows scaling check box, the highlight speed and the diagnostic log level):
 //! [`RustOptionBackend`] is [`OptionBackend`] over the settings owner and the notice hub, as
-//! `gremlin/ui/{ui_scale_option,windows_scale_option,highlight_option,log_option}.py` did
-//! through `rust_install._OptionBackend`; the app installs this one.
+//! the setting modules did
+//! through the option backend; the app installs this one.
 //!
-//! What the Python modules also did and where it went:
-//! - registering the settings (`register`, `ensure_registered`) is J1-F's option registry;
+//! What the setting modules also did and where it went:
+//! - registering the settings (`register`, `ensure_registered`) is the option registry's;
 //!   the backend reads and writes registered settings, and a write to a missing one is
-//!   logged as `GremlinError`, as `Configuration.set` raised;
-//! - applying a log level to the loggers is the [`LogLevelApplier`] port (J1-F: `log_feed`
-//!   and the system log);
+//!   logged as a refusal (`OptionsError::Refused`), as `Configuration.set` raised;
+//! - applying a log level to the loggers is the [`LogLevelApplier`] port (`log_feed` and
+//!   the system log);
 //! - History's Restore of the scale and the level calls [`RustOptionBackend::put_back_ui_scale`]
-//!   and [`RustOptionBackend::put_back_log_level`] (`register_apply_now` in Python).
+//!   and [`RustOptionBackend::put_back_log_level`] (`register_apply_now`).
+
+pub mod error;
 
 use std::sync::Arc;
 
@@ -28,21 +30,21 @@ use gremlin_core::pyfloat::python_int;
 use gremlin_core::pytext;
 
 use crate::diagnostics_window::normalize_level;
-use crate::facade::python_exception;
 use crate::option_models::{
     clamp_scale, normalize_speed, OptionBackend, SCALE_DEFAULT, SPEED_DEFAULT,
 };
+use error::OptionsError;
 
 const SCALE_KEY: (&str, &str, &str) = ("ui", "general", "ui-scale");
 const WINDOWS_KEY: (&str, &str, &str) = ("ui", "general", "disable-windows-scaling");
 const SPEED_KEY: (&str, &str, &str) = ("ui", "general", "input-highlight-speed");
 const LEVEL_KEY: (&str, &str, &str) = ("global", "general", "log-level");
-/// `gremlin.log_level.DEFAULT_LEVEL`.
+/// The log level when none is saved.
 const LEVEL_DEFAULT: &str = "Warning";
 
-/// Applies a log level to the program's loggers (`gremlin.log_level.apply_log_level`, after
+/// Applies a log level to the program's loggers (after
 /// the name is normalised): Off keeps errors in the system log, the other logs follow the
-/// level, and the Live feed's own catcher keeps catching everything. J1-F's.
+/// level, and the Live feed's own catcher keeps catching everything.
 pub trait LogLevelApplier: Send + Sync {
     /// `level` is one of Off, ALL, Info, Warning, Error.
     fn apply(&self, level: &str);
@@ -69,7 +71,7 @@ pub struct RustOptionBackend {
     env: EnvReader,
 }
 
-/// Python truth of a setting value.
+/// Truth of a setting value as the settings treat it.
 fn falsy(value: &Value) -> bool {
     match value {
         Value::Text(t) | Value::Path(t) => t.is_empty(),
@@ -102,7 +104,7 @@ fn text_of(value: &Value) -> String {
     }
 }
 
-/// `int(round(float(value)))` with Python's errors read as `None` (`clamp_scale`'s except).
+/// `int(round(float(value)))` with errors read as `None` (`clamp_scale`'s except).
 fn scale_number(value: &Value) -> Option<i64> {
     let number = match value {
         Value::Int(i) => return Some(*i),
@@ -231,12 +233,9 @@ impl RustOptionBackend {
     }
 }
 
-/// `ERROR: Options: <slot> raised: <Type>: <text>` (RUST-H8-SLOT-RAISE).
+/// `ERROR: Options: <slot> raised: <what>: <detail>` (RUST-H8-SLOT-RAISE).
 fn log_raised(slot: &str, error: &GremlinError) {
-    log::error!(
-        "Options: {slot} raised: {}: {error}",
-        python_exception(error).1
-    );
+    log::error!("Options: {slot} raised: {}", OptionsError::from(error));
 }
 
 impl OptionBackend for RustOptionBackend {

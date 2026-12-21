@@ -55,7 +55,7 @@ pub struct Entry {
     pub direction: Direction,
     pub address: String,
     pub args: Vec<Value>,
-    /// "host:port", or "" when there is none (`_peer_text`).
+    /// "host:port", or "" when there is none.
     pub peer: String,
     /// The inputs it matched (in), [`BLOCKED`] or [`SYNC`]; empty for out.
     pub matched: Vec<String>,
@@ -170,7 +170,7 @@ fn failed_texts(what: &str, err: &str) -> (String, String) {
     )
 }
 
-/// A swallowed failure: a bounded debug line and a Setup trace line (`_failed`, E10).
+/// A swallowed failure: a bounded debug line and a Setup trace line (E10).
 fn failed(what: &str, err: &str) {
     let (log_text, trace_text) = failed_texts(what, err);
     let tracer = trace::global();

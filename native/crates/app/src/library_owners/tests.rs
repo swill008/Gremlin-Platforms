@@ -4,8 +4,8 @@
 //! the module store on a temporary modules folder, History, the open profile owner), replayed
 //! against `library_backend_expected.json`: every method the window calls, the refusals
 //! included, each answer as JSON, with the list's text and the files under the Library, the
-//! modules and the profiles folders after each write. The file was first made by Python's own
-//! backend class (since removed) and is recorded again by this test after a change by design
+//! modules and the profiles folders after each write. The file was first made by the old
+//! program's own backend class (since removed) and is recorded again by this test after a change by design
 //! (10 S72-S82; `GREMLIN_RECORD_GOLDEN=1`, the diff read against the spec). Races: two changes
 //! at once, and a change while another thread reads the list.
 
@@ -66,8 +66,10 @@ impl LibraryOs for Os {
             .unwrap()
             .insert(name.to_owned(), (value * 10_000.0).round() / 10_000.0);
     }
-    fn move_folder(&self, _target: &str) -> Result<(), (String, String)> {
-        Err(("ValueError".to_owned(), "not moved in a test".to_owned()))
+    fn move_folder(&self, _target: &str) -> Result<(), gremlin_core::library::MoveError> {
+        Err(gremlin_core::library::MoveError::FolderRefused(
+            "not moved in a test".to_owned(),
+        ))
     }
 }
 
@@ -158,7 +160,7 @@ impl Rig {
         }
     }
 
-    /// The clock `seconds` after where the Python run started.
+    /// The clock `seconds` after where the old program's run started.
     fn set_time(&self, seconds: u64) {
         let mut at = self.at.lock().unwrap();
         if seconds > *at {
@@ -461,7 +463,7 @@ fn golden() -> Value {
     serde_json::from_str(GOLDEN).unwrap()
 }
 
-/// The call the program makes now for one the Python backend answered (10 S72-S82): the
+/// The call the program makes now for one the old program's backend answered (10 S72-S82): the
 /// same work under its new name and arguments. None: the call has no counterpart (the thread
 /// list is the Rust program's own).
 pub(super) fn today(method: &str, args: Vec<Value>) -> Option<(String, Vec<Value>)> {
@@ -507,8 +509,8 @@ fn skipped(method: &str) -> bool {
     matches!(method, "recorded_since" | "begin_group")
 }
 
-/// Every call the Python backend was asked, made again through the program's backend in order
-/// (`today` names the call the program has now), and compared with what the program answered
+/// Every call the old program's backend was asked, made again through the program's backend in
+/// order (`today` names the call the program has now), and compared with what the program answered
 /// when this was last recorded and reviewed: each answer, the Library folder, the modules
 /// folder and the profiles folder after each write. Where behaviour changed by design
 /// (10 S72-S82) the recorded answer is the new one; to record again run this test once with
@@ -540,7 +542,7 @@ fn every_call_of_the_python_backend_gives_the_recorded_answer_and_leaves_the_rec
         let out = rig
             .backend
             .call(&now, args)
-            .unwrap_or_else(|f| json!({"raised": format!("{}: {}", f.kind, f.message)}));
+            .unwrap_or_else(|f| json!({"raised": f.to_string()}));
         let label = format!("call {i}: {method} {}", call["args"]);
         let mut got = rig.norm(&out);
         steady(method, &mut got);

@@ -2,7 +2,7 @@
 
 //! Which proxy a request uses, decided as `urllib.request` did (3.13, Windows):
 //! `getproxies_environment`, `getproxies_registry`, `proxy_bypass_environment`,
-//! `_proxy_bypass_winreg_override` and `ProxyHandler.proxy_open`. Pure functions over the
+//! the Windows registry bypass override and `ProxyHandler.proxy_open`. Pure functions over the
 //! environment and the Internet Settings values given, so tests need neither.
 //!
 //! On Windows `os.environ` names are upper case, so only the first pass of
@@ -38,7 +38,7 @@ pub enum Choice {
 /// Why the choice is not an answer: an error.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum ProxyError {
-    /// A `ValueError` (the text).
+    /// A value error (the text).
     Value(String),
     /// A `URLError` reason (`unknown url type: socks4`).
     Url(String),
@@ -106,7 +106,7 @@ pub fn from_registry(reg: &RegistryProxy) -> Vec<(String, String)> {
     };
     for p in server.split(';') {
         let Some((protocol, address)) = p.split_once('=') else {
-            // `ValueError` from the unpacking: what was filled so far stays, the rest is skipped.
+            // A value error from the unpacking: what was filled so far stays, the rest is skipped.
             return proxies;
         };
         let has_scheme = address
@@ -336,7 +336,7 @@ pub fn unquote(text: &str) -> String {
 type ParsedProxy = (Option<String>, Option<String>, Option<String>, String);
 
 fn parse_proxy(proxy: &str) -> Result<ParsedProxy, ProxyError> {
-    // `_splittype`: `^([^/:]+):(.*)` (DOTALL), scheme lower-cased.
+    // `^([^/:]+):(.*)` (DOTALL), scheme lower-cased.
     let (scheme, r_scheme) = match proxy.find(':') {
         Some(i) if i > 0 && !proxy[..i].contains('/') => {
             (Some(proxy[..i].to_lowercase()), &proxy[i + 1..])
@@ -358,7 +358,7 @@ fn parse_proxy(proxy: &str) -> Result<ParsedProxy, ProxyError> {
     } else {
         (None, proxy)
     };
-    // `_splituser`: `(.*)@(.*)` greedy, the last @.
+    // `(.*)@(.*)` greedy, the last @.
     let (userinfo, hostport) = match authority.rfind('@') {
         Some(i) => (Some(&authority[..i]), &authority[i + 1..]),
         None => (None, authority),

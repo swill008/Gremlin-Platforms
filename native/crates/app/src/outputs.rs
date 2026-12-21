@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The outputs (Python `gremlin/test_api.py` in test mode): the `core::output` traits over the
-//! vJoy and Xbox drivers (the fakes in test mode, `runtime::drivers`), and keys and mouse input remembered instead of sent. Each
-//! keeps what `test.read_outputs` answers.
+//! The outputs (test mode): the `core::output` traits over the vJoy and Xbox drivers (the fakes in
+//! test mode, `runtime::drivers`), and keys and mouse input remembered instead of sent. Each keeps
+//! what `test.read_outputs` answers.
 
 use std::collections::{BTreeMap, VecDeque};
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -161,7 +161,7 @@ impl RecentOutputs {
     }
 }
 
-/// A raw vJoy axis value as -1..1, 4 places (Python `_axis_unit`, the fake's `read`).
+/// A raw vJoy axis value as -1..1, 4 places (the fake's `read`).
 fn axis_unit(raw: i32) -> f64 {
     let half = f64::from(VJOY_AXIS_MAX) / 2.0;
     ((f64::from(raw) - half) / half * 1e4).round() / 1e4
@@ -259,7 +259,7 @@ impl VJoyDevices for VJoyOut {
     fn acquire(&self, vjoy_id: u32) -> Result<(), OpenError> {
         match self.fake.acquire(vjoy_id) {
             // Acquired: the device reset, then every control written with the value the
-            // program last left on it, which is rest (`VJoy.__init__` -> `VJoy.reset`; the
+            // program last left on it, which is rest (open, then reset; the
             // state cache is forgotten at each release at rest, 06 S17).
             Ok(()) => {
                 let state = self.fake.state(vjoy_id);
@@ -277,7 +277,7 @@ impl VJoyDevices for VJoyOut {
                     .chain(hats.map(|h| VJoyWrite::Hat(h, HatDirection::Center)))
                     .collect();
                 for write in writes {
-                    // A control that can't be written is skipped, as Python goes on.
+                    // A control that can't be written is skipped, and the rest go on.
                     let _ = VJoyDevices::write(self, vjoy_id, write);
                 }
                 Ok(())
@@ -290,7 +290,7 @@ impl VJoyDevices for VJoyOut {
     }
 
     /// Released at rest (06 S17): every button up, every hat centred, every axis centred,
-    /// each a write that `changes` keeps (`VJoy.rest`, `vjoy/vjoy.py:753`; spec 13 S34).
+    /// each a write that `changes` keeps (spec 13 S34).
     fn relinquish(&self, vjoy_id: u32) {
         if let Some(state) = self.fake.state(vjoy_id) {
             let buttons =
@@ -301,7 +301,7 @@ impl VJoyDevices for VJoyOut {
                 .map(|&h| VJoyWrite::Hat(h, HatDirection::Center));
             let axes = state.axes.keys().map(|&a| VJoyWrite::Axis(a, 0.0));
             for write in buttons.chain(hats).chain(axes) {
-                // A control that can't be written is skipped, as Python warns and goes on.
+                // A control that can't be written is skipped, with a warning, and the rest go on.
                 let _ = VJoyDevices::write(self, vjoy_id, write);
             }
         }
@@ -396,11 +396,11 @@ impl VJoyDevices for VJoyOut {
     }
 }
 
-/// What the fake joystick driver reads for an axis (Python `FakeDill.get_axis`).
+/// What the fake joystick driver reads for an axis.
 const FAKE_DRIVER_AXIS: i64 = 0;
 
 /// What actions read of other inputs and outputs: the input table through the input
-/// modules (an unclaimed input reads neutral, `gremlin/modules/inputs.py`), and vJoy
+/// modules (an unclaimed input reads neutral, the input modules' rule), and vJoy
 /// outputs through the output module (`output.vjoy_value`).
 pub struct AppInputs {
     pub table: InputStateTable,
@@ -459,7 +459,7 @@ impl InputState for AppInputs {
             return 0.0;
         }
         // An axis that has not moved since the program started is read from the driver once
-        // and kept (`EventListener.axis_value`, D-02-Q7).
+        // and kept (the axis value path, D-02-Q7).
         if let ControlId::Index(index) = axis {
             if let Some(value) = self
                 .modules
@@ -523,8 +523,7 @@ impl InputState for AppInputs {
     }
 }
 
-/// Xbox pads through the fake ViGEm, below the output module (Python `XboxPad.apply` on
-/// `FakeViGEm`).
+/// Xbox pads through the fake ViGEm, below the output module (the pad's apply on the fake ViGEm).
 #[derive(Clone)]
 pub struct XboxOut {
     fake: Arc<dyn XboxDriver>,
@@ -607,7 +606,7 @@ struct SentLists {
     mouse: Vec<Value>,
 }
 
-/// Keys and mouse input the program sent, in order (Python `SentInput`); nothing reaches
+/// Keys and mouse input the program sent, in order; nothing reaches
 /// the PC.
 #[derive(Clone, Default)]
 pub struct Sent(Arc<Mutex<SentLists>>);
@@ -649,9 +648,9 @@ impl KeySender for Sent {
     }
 }
 
-/// The program's key sender in test mode (Python's fake `win32api.keybd_event`, called by
-/// `keyboard._sender_loop`): the key is remembered, then heard by the keyboard hook's queue as
-/// an injected key that is not marked own (`test_api._install_input`: `KeyEvent(.., True)`).
+/// The program's key sender in test mode (the fake key event, called by the keyboard's sender
+/// loop): the key is remembered, then heard by the keyboard hook's queue as an injected key that is
+/// not marked own (`KeyEvent(.., True)`).
 pub fn fake_key_send(sent: Sent, heard: Arc<dyn Fn(KeyEvent) + Send + Sync>) -> SendFn {
     Arc::new(move |inputs: &[Input]| {
         for input in inputs {
@@ -734,7 +733,7 @@ impl MouseSender for RecordedMouse {
     }
 }
 
-/// `XBUTTON1` / `XBUTTON2` and `WHEEL_DELTA` (gremlin/sendinput.py).
+/// `XBUTTON1` / `XBUTTON2` and `WHEEL_DELTA`.
 const XBUTTON1: i32 = 0x0001;
 const XBUTTON2: i32 = 0x0002;
 const WHEEL_DELTA: i32 = 120;
@@ -752,7 +751,7 @@ impl MouseSender for Sent {
             (MouseButton::Back, false) => ("x_up", XBUTTON1),
             (MouseButton::Forward, true) => ("x_down", XBUTTON2),
             (MouseButton::Forward, false) => ("x_up", XBUTTON2),
-            // Python sends nothing for the wheel "buttons" here.
+            // Nothing is sent for the wheel "buttons" here.
             (MouseButton::WheelUp | MouseButton::WheelDown, _) => return,
         };
         self.mouse_input(&[event], 0, 0, data);
@@ -823,7 +822,7 @@ mod tests {
             "not running"
         );
         assert_eq!(module.run_started(RunScope::new()), vec![1]);
-        // Opened: every control written at rest first (`VJoy.__init__` -> `reset`).
+        // Opened: every control written at rest first (open, then reset).
         assert_eq!(
             out.read()["1"]["changes"].as_array().unwrap().len(),
             8 + 64 + 2

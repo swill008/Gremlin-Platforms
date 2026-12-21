@@ -1,26 +1,24 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! MAIN-RUN (feature `qt`): the main window's Run over the engine (TMP-83's Run, the
-//! modes and the input highlight). Python: `Backend.activate_gremlin`, `_to_input`,
-//! `_on_run_started` / `_on_run_stopped` / `_on_mode_changed` and `_highlight_input`
-//! (`gremlin/ui/backend.py`), `RunControl` (`gremlin/code_runner.py`).
+//! MAIN-RUN (feature `qt`): the main window's Run over the engine (TMP-83's Run, the modes and the
+//! input highlight).
 //!
-//! - [`MainRun`] is the window's [`RunPort`]: the Run's facts (running, paused, the mode) are
-//!   the engine's, Run / Stop / the toolbar's mode pick go to the engine's input thread as
-//!   commands (`input_call`, no wait; `run_direct` waits, bounded), and the highlight holds are
-//!   the program's one [`HighlightHolds`] (`shared_state`).
+//! - [`MainRun`] is the window's [`RunPort`]: the Run's facts (running, paused, the mode) are the
+//!   engine's, Run / Stop / the toolbar's mode pick go to the engine's input thread as commands
+//!   (`input_call`, no wait; `run_direct` waits, bounded), and the highlight holds are the
+//!   program's one [`HighlightHolds`].
 //! - What the Run did comes back through [`WindowEvents`] (the engine's `RunEvents`, on the main
-//!   thread): `on_run_started`, `on_run_stopped` and `on_mode_changed` are called on the
-//!   Backend, which tells QML (`activityChanged`) and the control API's waiters ([`RunWaits`],
+//!   thread): `on_run_started`, `on_run_stopped` and `on_mode_changed` are called on the Backend,
+//!   which tells QML (`activityChanged`) and the control API's waiters ([`RunWaits`],
 //!   `runStartHandled` / `runStopHandled`).
-//! - The highlight feed: every hardware event the engine heard (`ProgramBus::emit_joystick`, Python's
-//!   `EventListener().joystick_event`) goes to the main thread and then to the Backend's
-//!   `highlight_input` and the axis series. The Backend asks `should_process(event)` for the
-//!   event it is highlighting; the answer is the program's one `Significance`
+//! - The highlight feed: every hardware event the engine heard (`ProgramBus::emit_joystick`, the
+//!   event listener's joystick event) goes to the main thread and then to the Backend's
+//!   `highlight_input` and the axis series. The Backend asks `should_process(event)` for the event
+//!   it is highlighting; the answer is the program's one `Significance`
 //!   (`JoystickInputSignificant`, shared with the input listener).
 //!
-//! `RunEvents::run_profile` (a Load Profile action handed to the main window, port question 10, spec 04 row 104)
-//! calls `Backend.run_profile`, the window's own Stop, open and Run.
+//! `RunEvents::run_profile` (a Load Profile action handed to the main window, port question 10,
+//! spec 04 row 104) calls `Backend.run_profile`, the window's own Stop, open and Run.
 
 use std::sync::{Arc, Condvar, Mutex, OnceLock};
 use std::time::Duration;
@@ -34,7 +32,7 @@ use gremlin_ui::backends::main_backend::RunPort;
 use gremlin_ui::input_listener::relay::{Hear, Wants};
 use gremlin_ui::input_listener::significance::Significance;
 use gremlin_ui::main_window::backend::{HighlightEvent, InputCommand};
-use gremlin_ui::main_window::PyError;
+use gremlin_ui::main_window::MainError;
 use serde_json::{json, Value};
 
 use crate::listener_host::{Highlight, HighlightHolds};
@@ -60,7 +58,7 @@ pub(crate) trait BackendCalls: Send + Sync {
         self.call("on_run_started", &json!([ok, error]));
         true
     }
-    /// `EventListener().joystick_event`: the axis series, then the Backend's highlight.
+    /// The joystick event stream: the axis series, then the Backend's highlight.
     fn joystick(&self, event: &Event);
 }
 
@@ -263,7 +261,7 @@ impl RunEvents for WindowEvents {
         // The live device states ask again whether they are locked (`control.runStarted`).
         (self.run_watch)();
         if !ok && show_box {
-            // The box Python's `CodeRunner` showed: "Could not run the profile."
+            // The box the Run shows: "Could not run the profile."
             show_start_failed(&*self.notices, error);
         }
         if ok {
@@ -410,11 +408,10 @@ impl MainRun {
         })
     }
 
-    fn engine(&self) -> Result<&Arc<Engine>, PyError> {
+    fn engine(&self) -> Result<&Arc<Engine>, MainError> {
         self.engine.as_ref().ok_or_else(|| {
-            PyError::new(
-                "RuntimeError",
-                "Run isn't available. Restart the program and try again.",
+            MainError::Internal(
+                "Run isn't available. Restart the program and try again.".to_owned(),
             )
         })
     }
@@ -455,7 +452,7 @@ impl RunPort for MainRun {
         }
     }
 
-    /// `ModeManager().reset()`: the mode a Run of the open profile starts in (a named start-up
+    /// The mode manager's reset: the mode a Run of the open profile starts in (a named start-up
     /// mode, else Last Active), which the stopped program shows.
     fn reset_modes(&self) -> String {
         let mode = self.modes.reset(&self.profile);
@@ -474,7 +471,7 @@ impl RunPort for MainRun {
         false
     }
 
-    fn input_call(&self, command: &InputCommand) -> Result<(), PyError> {
+    fn input_call(&self, command: &InputCommand) -> Result<(), MainError> {
         let engine = self.engine()?;
         let queued = match command {
             InputCommand::Start { snapshot, mode } => {
@@ -484,22 +481,19 @@ impl RunPort for MainRun {
             InputCommand::SwitchMode(name) => engine.switch_mode(name.clone()),
         };
         // Not queued: no answer will come, so the Backend must not count it (06 THR-QUICK-STOP).
-        queued.map_err(|error| PyError::new("RuntimeError", error.to_string()))
+        queued.map_err(|error| MainError::Refused(error.to_string()))
     }
 
     /// The command, and wait (bounded) until the input thread has done it.
-    fn run_direct(&self, command: &InputCommand) -> Result<(), PyError> {
+    fn run_direct(&self, command: &InputCommand) -> Result<(), MainError> {
         self.input_call(command)?;
         if self.engine()?.wait_input(RUN_WAIT) {
             Ok(())
         } else {
-            Err(PyError::new(
-                "TimeoutError",
-                format!(
-                    "The Run didn't finish its command within {} s.",
-                    RUN_WAIT.as_secs()
-                ),
-            ))
+            Err(MainError::Internal(format!(
+                "The Run didn't finish its command within {} s.",
+                RUN_WAIT.as_secs()
+            )))
         }
     }
 

@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Import golden tests: the module and profile files Python writes for the same packs.
+//! Import golden tests: the module and profile files the old program writes for the same packs.
 
 use super::*;
 use std::fs;
 
-/// Runs one generator scenario and compares everything Python wrote.
+/// Runs one generator scenario and compares everything the old program wrote.
 fn run_golden(
     g: &Golden,
     target: &str,
@@ -30,7 +30,7 @@ fn run_golden(
         new_id: &next,
         places: Places::default(),
     };
-    // item_ids, device_limits and plan_wires agree with Python on the same pack.
+    // item_ids, device_limits and plan_wires agree with the saved answers on the same pack.
     let loaded = read_zip(g.pack).unwrap();
     let ids = item_ids(&loaded).unwrap();
     assert_eq!(
@@ -121,7 +121,7 @@ fn run_golden(
 
 #[test]
 fn golden_every_piece_onto_a_stick_with_a_file() {
-    // Python: apply_zip of imp1 (limits cut Button 5 and Axis 3, Combat is made, the
+    // The saved answer: apply_zip of imp1 (limits cut Button 5 and Axis 3, Combat is made, the
     // other device's actions keep their ids).
     run_golden(
         &golden!("imp1"),

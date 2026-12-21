@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! Export / Import Device's Rust backend over the app's real owners (the module store on a
-//! temporary modules folder, the open profile owner), replayed against what Python's own
+//! temporary modules folder, the open profile owner), replayed against what the old program's own
 //! backend class answered for the same layout and calls
 //! (`pack_backend_expected.json`, saved answers kept by hand): the
 //! reads, an export both ways, a describe and a preview, an import with its Restore Import,
 //! an import as a new device and the refusals, each with the files it leaves (sha1). The
-//! packs Python made are what the import side reads; the packs Rust made are checked by size.
+//! packs the old program made are what the import side reads; the packs Rust made are checked by size.
 //! Races: two imports at once, an import while the export thread writes.
 
 #![allow(clippy::unwrap_used, clippy::expect_used, reason = "test code")]
@@ -302,7 +302,7 @@ fn every_call_of_the_python_backend_gives_the_same_answer_and_leaves_the_same_fi
             "is_inside" => json!(b.is_inside(&s(0)).unwrap()),
             "file_size" => match b.file_size(&s(0)) {
                 Ok(n) => json!(n),
-                Err(e) => json!({"raised": format!("FileNotFoundError: {e}")}),
+                Err(e) => json!({"raised": format!("FileNotFoundError: {}", e.detail())}),
             },
             "export_refusal" => json!(b.export_refusal(&s(0)).unwrap()),
             "read_module" => json!(b.read_module(&s(0)).unwrap()),
@@ -351,7 +351,7 @@ fn every_call_of_the_python_backend_gives_the_same_answer_and_leaves_the_same_fi
                     b.write_pack(handle, &dest)
                 }
                 .unwrap();
-                // What the later calls read is the pack Python made.
+                // What the later calls read is the pack the old program made.
                 if let Some(name) = Path::new(&dest).file_stem().and_then(|n| n.to_str()) {
                     if let Some(hex) = packs.get(name) {
                         std::fs::write(&dest, unhex(hex.as_str().unwrap())).unwrap();
@@ -371,7 +371,7 @@ fn every_call_of_the_python_backend_gives_the_same_answer_and_leaves_the_same_fi
             other => panic!("unknown call {other}"),
         };
         if method == "known_devices" || method == "match_device" {
-            // `label` is on the rows of known_devices() only; compared as Python gave it.
+            // `label` is on the rows of known_devices() only; compared as the old program gave it.
         }
         // The rows the store answers otherwise on purpose now (`row_now` says which and why).
         let py = &match method {
@@ -384,17 +384,17 @@ fn every_call_of_the_python_backend_gives_the_same_answer_and_leaves_the_same_fi
             _ => py.clone(),
         };
         let (mut mine, mut theirs) = (without_urls(&rig.norm(&rust)), without_urls(py));
-        // The owner always has a profile open (Python's harness had none); and the `.gmap`
+        // The owner always has a profile open (the old program's harness had none); and the `.gmap`
         // written here has the rig's `app` and `exportedAt` ("test", a fixed time), not
         // the golden's real ones, so its size text differs; the bytes are proven against
-        // Python's in core `stores::pack_bytes_tests`.
+        // The old program's in core `stores::pack_bytes_tests`.
         for doc in [&mut mine, &mut theirs] {
             if let Some(map) = doc.as_object_mut() {
                 map.remove("profileOpen");
-                // Gripe 11 (08 S116): Python's answers have no "unchanged"; none of these
+                // Gripe 11 (08 S116): the old program's answers have no "unchanged"; none of these
                 // imports is one that changes nothing (checked below).
                 map.remove("unchanged");
-                // Not in Python's answers: what the window asks before and after (D-XI-FIXES).
+                // Not in the old program's answers: what the window asks before and after (D-XI-FIXES).
                 for key in [
                     "refused",
                     "missingOsc",
@@ -559,7 +559,9 @@ fn a_device_known_only_by_its_module_file_exports_and_previews_without_hanging()
         let planned = worker.plan_pack("OSC", None, &Map::new(), "");
         let written = match planned {
             Ok(Assembled::Built(plan)) => worker.write_pack(plan, &worker_dest),
-            other => Err(format!("the plan: {other:?}")),
+            other => Err(gremlin_ui::device_pack_window::PackError::Internal(
+                format!("the plan: {other:?}"),
+            )),
         };
         let selection = doc_of(&json!(
             r#"{"items": [], "outputs": {}, "createLogical": false}"#

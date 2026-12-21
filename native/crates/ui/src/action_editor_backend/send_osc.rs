@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Send OSC's own backend calls (`action_plugins/send_osc/model.py`), typed: the action's
+//! Send OSC's own backend calls, typed: the action's
 //! fields as `_from_xml` reads them ([`SendOscCalls::state`]), the targets of the OSC device
 //! file (`targets`), why the action can't send (`cant_send_text`) and writing what the
 //! editor's rule changed (`write`). Nothing is sent: the targets and the can't-send
 //! text come from [`OscWorld`].
 //!
 //! The two notices the editor follows while open (OSC Setup renaming a target, OSC output on
-//! or off; Python's `init`) are the Qt model's own connections, not backend calls.
+//! or off) are the Qt model's own connections, not backend calls.
 
 use std::sync::Arc;
 
@@ -51,7 +51,7 @@ pub struct SendOscCalls {
     world: Arc<dyn OscWorld>,
 }
 
-/// Registers Send OSC's calls with the backend (Python `register_tag`).
+/// Registers Send OSC's calls with the backend.
 pub fn register(backend: &RustEditorBackend, world: Arc<dyn OscWorld>) {
     backend.set_family(Arc::new(SendOscCalls { world }));
 }
@@ -63,7 +63,7 @@ impl RustEditorBackend {
     }
 }
 
-/// The action's data as Python's `_from_xml` reads it (`osc_state`).
+/// The action's data as `_from_xml` reads it (`osc_state`).
 #[derive(Clone, Debug, PartialEq)]
 pub struct OscState {
     pub target: String,
@@ -178,7 +178,7 @@ fn write_data(action: &mut Element, d: &OscState) {
     set_property(action, "input-max", "float", &float_repr(d.input_max));
 }
 
-/// A limit as Python's `float(...)` took it: a value with no JSON form (NaN, infinity)
+/// A limit as `float(...)` takes it: a value with no JSON form (NaN, infinity)
 /// crossed as null and raised.
 fn finite(value: f64) -> Result<f64, EditorError> {
     if value.is_finite() {
@@ -201,7 +201,7 @@ impl SendOscCalls {
         }
     }
 
-    /// The assignments of `_write`, in Python's order; the error stops the rest.
+    /// The assignments of `_write`, in their order; the error stops the rest.
     fn apply(
         d: &mut OscState,
         changed: &OscChanges,
@@ -254,7 +254,7 @@ impl SendOscCalls {
     }
 
     /// `osc_write`: what a rule changed, into the action's data (any change given is an
-    /// edit, as Python's assignments were).
+    /// edit).
     pub fn write(&self, cx: &CallCx<'_>, changed: &OscChanges) -> Result<(), EditorError> {
         // The device file is read before the profile is (the world never calls the port).
         let targets = if changed.target.is_some() {
@@ -275,7 +275,7 @@ impl SendOscCalls {
 
 /// This family's typed calls as golden steps (`tests::golden_call`): the recorded name's
 /// typed call with its answer in the recorded JSON shape; None for a name it doesn't answer.
-/// A recorded `osc_write` holds Python's values; the typed call takes them as the editor
+/// A recorded `osc_write` holds the recorded values; the typed call takes them as the editor
 /// sends them (a limit that is no number raises in the reading, as `float()` did).
 #[cfg(test)]
 pub(crate) fn golden(

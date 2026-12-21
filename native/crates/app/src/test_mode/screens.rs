@@ -47,7 +47,7 @@ impl Engine {
         self.modules_folder.clone()
     }
 
-    /// `EventListener.reload_calibration`: the curves are read again from the module files
+    /// Reload calibration: the curves are read again from the module files
     /// (the module layer swaps them whole).
     #[cfg_attr(
         not(feature = "qt"),
@@ -209,7 +209,7 @@ impl Engine {
                 }
             }
         }
-        // A stable sort by the label, as Python's `sorted(key=entry[1])`.
+        // A stable sort by the label.
         found.sort_by(|a, b| a.1.cmp(&b.1));
         Some(found)
     }

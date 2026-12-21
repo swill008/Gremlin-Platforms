@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Python-shaped value helpers (`bool(x)`, `str(x)`, `int(x)`, names and the module text).
+//! Value helpers (`bool(x)`, `str(x)`, `int(x)`, names and the module text).
 
 use serde_json::Value;
 
@@ -8,9 +8,9 @@ use super::*;
 
 use crate::json_value::truthy;
 
-// ---- small Python-shaped helpers --------------------------------------------------
+// ---- small value helpers --------------------------------------------------
 
-/// Python `str(x)`.
+/// The text of a JSON value.
 pub(super) fn py_str(v: &Value) -> String {
     match v {
         Value::Null => "None".to_owned(),
@@ -30,7 +30,7 @@ pub(super) fn first_text(vals: &[Option<&Value>]) -> String {
         .unwrap_or_default()
 }
 
-/// Python `int(x)` for a JSON value (None: it raises).
+/// The whole number of a JSON value (None: it has none).
 pub(super) fn py_int(v: &Value) -> Option<i64> {
     match v {
         Value::Bool(b) => Some(i64::from(*b)),
@@ -44,19 +44,14 @@ pub(super) fn py_int(v: &Value) -> Option<i64> {
     }
 }
 
-/// Python `int(x)` that raises: the exception's message.
+/// The whole number of a JSON value, or the plain reason it has none (`the number 'x1' in the
+/// file isn't a whole number`).
 pub(super) fn py_int_strict(v: &Value) -> Result<i64, String> {
     py_int(v).ok_or_else(|| match v {
-        Value::String(s) => format!("invalid literal for int() with base 10: '{s}'"),
-        Value::Array(_) => {
-            "int() argument must be a string, a bytes-like object or a real number, not 'list'"
-                .to_owned()
-        }
-        Value::Object(_) => {
-            "int() argument must be a string, a bytes-like object or a real number, not 'dict'"
-                .to_owned()
-        }
-        other => format!("cannot convert {other} to int"),
+        Value::String(s) => format!("the number '{s}' in the file isn't a whole number"),
+        Value::Number(n) => format!("the number {n} in the file isn't a whole number"),
+        // null, a Yes or No value, a list or a set of settings: no number to quote.
+        _ => "a value in the file isn't a whole number".to_owned(),
     })
 }
 
@@ -97,9 +92,31 @@ pub(super) fn stem_of(name: &str) -> &str {
     &name[..name.len() - suffix_of(name).len()]
 }
 
-/// `json.dumps(doc, indent=2) + "\n"` (non-ASCII as `\uXXXX`, as Python writes it).
+/// `json.dumps(doc, indent=2) + "\n"` (non-ASCII as `\uXXXX`).
 pub fn module_text(doc: &Doc) -> String {
     let mut out = crate::device_zip::dumps_indent2(&Value::Object(doc.clone()));
     out.push('\n');
     out
+}
+
+#[cfg(test)]
+mod strict_tests {
+    use super::py_int_strict;
+    use serde_json::json;
+
+    /// A null (or other non-number, non-text) value says "a value", not "the number null".
+    /// Fails on the old code: null read "the number null in the file isn't a whole number".
+    #[test]
+    fn a_value_that_is_not_a_number_is_not_quoted_as_one() {
+        for v in [json!(null), json!([1]), json!({})] {
+            assert_eq!(
+                py_int_strict(&v).unwrap_err(),
+                "a value in the file isn't a whole number"
+            );
+        }
+        assert_eq!(
+            py_int_strict(&json!("x1")).unwrap_err(),
+            "the number 'x1' in the file isn't a whole number"
+        );
+    }
 }

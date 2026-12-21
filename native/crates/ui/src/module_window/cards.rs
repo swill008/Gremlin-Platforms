@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Home's card list itself (`ModuleListModel._reload`, `_refresh_inplace`, the "Driven by" and
+//! Home's card list itself (the full reload, the in-place refresh, the "Driven by" and
 //! can't-send refreshes, the names, the focus, the last-input line, the card maps and the
-//! Output Configuration view text): moved from `gremlin/ui/module_model.py`. The layout and
+//! Output Configuration view text). The layout and
 //! its steps are in the parent module; the devices, module files, photos and vJoy checks are
 //! behind [`Cards`].
 
@@ -93,7 +93,7 @@ pub struct DisconnectedDevice {
     pub guid: String,
 }
 
-/// What the card list asks of the rest of the program (Python today).
+/// What the card list asks of the rest of the program.
 pub trait Cards {
     fn physical_devices(&self) -> Vec<PhysicalDevice>;
     fn vjoy_devices(&self) -> Vec<VJoyDevice>;
@@ -191,7 +191,7 @@ impl Home {
         self.fx(Effect::FocusChanged);
     }
 
-    /// `_row_map`: a card as the maps QML asks for hold it.
+    /// A card as the maps QML asks for hold it.
     pub fn row_map(&self, row: &Card) -> Map<String, Value> {
         let (last_f, last_h) = self
             .last
@@ -360,7 +360,7 @@ impl Home {
         )
     }
 
-    /// `_refresh_targets`: every card's "Driven by" again from the profile's actions.
+    /// Every card's "Driven by" again from the profile's actions.
     pub fn refresh_targets(&mut self, wires: &[Wire], bindings: &[CantSend]) {
         let before: Vec<String> = self.rows.iter().map(|r| r.target.clone()).collect();
         apply_bound_targets(&mut self.rows, wires);
@@ -388,7 +388,7 @@ impl Home {
         }
     }
 
-    /// `_refresh_cant_send`.
+    /// Applies the can't-send list to the rows and tells the views which rows changed.
     pub fn refresh_cant_send(&mut self, bindings: &[CantSend]) {
         let changed = apply_cant_send(&mut self.rows, bindings);
         for idx in &changed {
@@ -399,7 +399,7 @@ impl Home {
         }
     }
 
-    /// `_follow_names`: cards show the user's name for their device at once (10 S7).
+    /// Cards show the user's name for their device at once (10 S7).
     pub fn follow_names(&mut self, be: &dyn Cards) {
         let mut changed = false;
         for idx in 0..self.rows.len() {
@@ -433,7 +433,7 @@ impl Home {
         "Driven by: [nothing]".to_string()
     }
 
-    /// `_refresh_inplace`: every card read again without replacing the list.
+    /// Every card read again without replacing the list.
     pub fn refresh_inplace(&mut self, st: &dyn Status, be: &dyn Cards) {
         self.fx(Effect::ClearClaimCaches);
         if self.rows.is_empty() {
@@ -475,7 +475,7 @@ impl Home {
         self.fx(Effect::ClaimsChanged);
     }
 
-    /// `_set_last`: the card's last-input line. `claim_friendly` is `claim_friendly(claim,
+    /// The card's last-input line. `claim_friendly` is `claim_friendly(claim,
     /// kind, hid)` ("" when none), `osc_address` is `_osc_address(guid, kind, hid)`.
     pub fn set_last(
         &mut self,
@@ -509,9 +509,9 @@ impl Home {
         self.fx(Effect::LastChanged);
     }
 
-    /// `_apply_joy`: the card of the event's device shows the input. `kind` is
+    /// The card of the event's device shows the input. `kind` is
     /// `kind_of(event_type)` ("" for none: a button), `identifier` is
-    /// `int(identifier or 0)` or `None` where Python raised; `last_from_hid(direction)` is
+    /// `int(identifier or 0)` or `None` where the call raised; `last_from_hid(direction)` is
     /// `gate.status_last_from_hid`; `source_claim_friendly(row, kind, hid)` is the claim's
     /// friendly name for it (the claim is the backend's cached read).
     pub fn apply_joy(
@@ -545,7 +545,7 @@ impl Home {
         });
     }
 
-    /// `_reload`: the card list read from the devices, in the saved order. The kept-stub
+    /// The card list read from the devices, in the saved order. The kept-stub
     /// release, the saved order and a renamed stick's layout are written after the read.
     pub fn reload(&mut self, st: &dyn Status, be: &dyn Cards) {
         self.fx(Effect::ClearClaimCaches);
@@ -829,8 +829,7 @@ fn default_view_map() -> Map<String, Value> {
     }
 }
 
-/// `saveViewConfig`'s first checks: the text must be a JSON object. `None` where Python
-/// returned False.
+/// `saveViewConfig`'s first checks: the text must be a JSON object. `None` where the save answers false.
 pub fn parse_view_incoming(json_text: &str) -> Option<Map<String, Value>> {
     let text = if json_text.is_empty() {
         "{}"

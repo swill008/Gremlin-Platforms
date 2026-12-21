@@ -65,7 +65,7 @@ impl qobject::SensitivityWindowModel {
         self.as_mut().emit_live();
     }
 
-    /// `_sync_poll`'s timer: started or stopped only when it is not already so.
+    /// The poll sync's timer: started or stopped only when it is not already so.
     pub(super) fn poll_timer(self: Pin<&mut Self>, on: bool) {
         let handle = self.handle();
         let active = be_bool(
@@ -91,7 +91,7 @@ impl qobject::SensitivityWindowModel {
         }
     }
 
-    /// `_feed_editors`: each Advanced editor shows the other curve faint when Precision mode is
+    /// Each Advanced editor shows the other curve faint when Precision mode is
     /// on, then the live dot.
     pub(super) fn feed_editors(mut self: Pin<&mut Self>) {
         for slot in Slot::ALL {
@@ -120,7 +120,7 @@ impl qobject::SensitivityWindowModel {
         self.as_mut().feed_live();
     }
 
-    /// `_feed_live`: the filled dot on the curve in use, hollow on the other.
+    /// The filled dot on the curve in use, hollow on the other.
     pub(super) fn feed_live(self: Pin<&mut Self>) {
         let in_use = self.rust().rules.in_use();
         let live = self.rust().rules.live_value();
@@ -189,7 +189,7 @@ impl qobject::SensitivityWindowModel {
                     })
                     .collect();
                 if let Err(e) = editors_rs::rc_restore_kept(editor.handle, items) {
-                    log::error!("restoreKept raised: {}", e.text);
+                    log::error!("restoreKept raised: {e}");
                 }
             }
         }

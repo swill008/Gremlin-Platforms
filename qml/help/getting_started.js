@@ -603,7 +603,7 @@ function topics() {
             title: "The program doesn't start",
             body: "<p>The message you see tells you what went wrong.</p>"
                 + "<ul>"
-                + "<li>A failure at start, the controller reader included, shows the box \"Gremlin-Platforms could not start.\" with the reason, the last lines of the error and the logs folder.</li>"
+                + "<li>A failure at start, the controller reader included, shows the box \"Gremlin-Platforms could not start.\" with the reason alone. The details name the kind of error, show the last lines of the error and give the logs folder.</li>"
                 + "<li>In that box, press <b>Ctrl+C</b> to copy the message for a problem report.</li>"
                 + "<li>If nothing starts at all on a new PC, run setup again, or install the <b>Microsoft Visual C++ Runtime</b> yourself. Microsoft calls it the Visual C++ 2015-2022 Redistributable, x64.</li>"
                 + "<li>If it asks about another copy, see <a href=\"topic:getting-started-another-copy\">Another copy is already running</a>.</li>"
@@ -674,7 +674,7 @@ function topics() {
                 + "<h4>Good to know</h4>"
                 + "<ul>"
                 + "<li>The open profile and the window pictures start unticked. Tick <b>The open profile</b> to add it.</li>"
-                + "<li>Your user name is replaced by &lt;user&gt;, and your user, data and Library folders by &lt;user folder&gt;, &lt;data folder&gt; and &lt;library folder&gt;.</li>"
+                + "<li>Your user name is replaced by &lt;user name&gt;, and your user, data and Device Library folders by &lt;user folder&gt;, &lt;data folder&gt; and &lt;Device Library folder&gt;.</li>"
                 + "<li>The save dialog opens in the folder you last saved diagnostics to, or on the Desktop the first time.</li>"
                 + "<li>When it finishes, the program tells you where the zip went. If it can't write the file, it names the file and folder and says why.</li>"
                 + "</ul>",

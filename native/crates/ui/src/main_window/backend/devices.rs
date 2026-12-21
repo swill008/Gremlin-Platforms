@@ -7,7 +7,7 @@ use super::*;
 impl BackendRules {
     /// `_device_change`: what a device change does to a running profile
     /// (D-12-SWITCH-OFF-NO-RELOAD).
-    pub fn device_change(&self, host: &mut dyn BackendHost, what: &str) -> Result<(), PyError> {
+    pub fn device_change(&self, host: &mut dyn BackendHost, what: &str) -> Result<(), MainError> {
         if host.devices_switching() {
             host.trace_screen_saver(
                 "device change: profile kept running (devices being \
@@ -41,7 +41,7 @@ impl BackendRules {
         Ok(())
     }
 
-    /// `_on_mode_changed(name)`; `None` is Python's `None`.
+    /// `_on_mode_changed(name)`; `None` means no mode name.
     pub fn on_mode_changed(&self, host: &mut dyn BackendHost, name: Option<&str>) {
         host.assert_main("Backend._on_mode_changed");
         self.ui_state
@@ -67,7 +67,7 @@ impl BackendRules {
         &self,
         host: &mut dyn BackendHost,
         mode_name: Option<&str>,
-    ) -> Result<(), PyError> {
+    ) -> Result<(), MainError> {
         host.assert_main("Backend.selectMode");
         let name = mode_name.unwrap_or("");
         if !host.mode_names().iter().any(|n| n == name) {
@@ -76,7 +76,7 @@ impl BackendRules {
         self.ui_state.borrow_mut().set_current_mode(name);
         self.flush_ui(host);
         // The stack changes on the input thread; mode_changed comes back. The command may
-        // run here; Python does not catch what it raises.
+        // run here; what it raises is not caught.
         Self::to_input(host, &InputCommand::SwitchMode(name.to_owned())).map(|_| ())
     }
 }

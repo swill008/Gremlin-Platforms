@@ -287,8 +287,8 @@ impl crate::listener_host::Program for NoProgram {
 }
 
 // RUST-LISTEN-MOUSE end to end: a mouse click the hook queues travels through the host's
-// drain, the program bus and `ProgramSource` to a real input listener, as Python's
-// `_mouse_event_cb` feeds `InputListenerModel`: a button press or a wheel step is heard when
+// drain, the program bus and `ProgramSource` to a real input listener, as the old program's
+// mouse event cb feeds `InputListenerModel`: a button press or a wheel step is heard when
 // the listener wants "mouse"; a listener that does not want it hears nothing and never takes
 // the hook; an unknown button is dropped.
 #[allow(clippy::type_complexity, reason = "the parts of one test rig")]
@@ -362,7 +362,7 @@ fn a_mouse_wheel_step_reaches_a_listener_that_wants_the_mouse() {
     assert_eq!(done[0][0].identifier, vec![MouseButton::WheelUp as i64]);
 }
 
-// Search's Listen listens to axis, button, hat and key only (Python `listen_start`): it never
+// Search's Listen listens to axis, button, hat and key only (the old program's `listen_start`): it never
 // takes the mouse hook and a click is not heard.
 #[test]
 fn a_listener_that_does_not_want_the_mouse_never_hears_it_nor_takes_the_hook() {

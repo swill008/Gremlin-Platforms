@@ -2,8 +2,7 @@
 
 //! Tools > Screen Saver Mode, the window's state (12 S1-S43): what `ScreenSaverModeModel`
 //! (`screen_saver_model.rs`) holds between calls and what each QML call does to it, over the
-//! rules in [`crate::screen_saver_window`]. Moved from the Python model's methods
-//! (`gremlin/ui/screen_saver_mode_model.py`, `ScreenSaverModeModel`); no Qt, so the races are
+//! rules in [`crate::screen_saver_window`]. No Qt, so the races are
 //! tested here with a fake backend.
 //!
 //! Everything the window reads or changes outside itself goes through [`ScreenSaverBackend`]:
@@ -12,6 +11,8 @@
 //! the model must do next: the signals to send ([`Sig`]), the program-thread work to start
 //! ([`Job`]) and the "in use now" timer to arm or stop ([`TimerReq`]). Work results come back
 //! through the `take_*` methods on the Qt thread, in whatever order the threads finish.
+
+pub mod error;
 
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
@@ -27,20 +28,21 @@ use crate::screen_saver_window::{
 };
 
 /// What the window needs from the program (one call each).
-/// Methods that can fail log as the Python model did and return the fallback named.
+/// Methods that can fail log and return the fallback named.
 pub trait ScreenSaverBackend: Send + Sync {
     /// `_ensure_options()` and `register_snapshot()` (a new window).
     fn setup(&self);
     /// `_value(name)`: a saved setting (`Null` when it can't be read).
     fn value(&self, name: &str) -> Value;
-    /// `_set(name, value)`; `Err("Type: message")` when it raised. A Python slot that raised
-    /// let PySide print the traceback and went no further; the Rust slot logs
-    /// `<slot> raised: <Type>: <message>` and goes no further (RUST-H8-SLOT-RAISE).
+    /// `_set(name, value)`; `Err("<what>: <detail>")` (a [`error::ScreenSaverError`]'s text)
+    /// when it raised. A slot that raised let Qt print the traceback and went no
+    /// further; the Rust slot logs `<slot> raised: <what>: <detail>` and goes no further
+    /// (RUST-H8-SLOT-RAISE).
     fn set(&self, name: &str, value: &Value) -> Result<(), String>;
-    /// `_set(WAKE_PC, stored)` as `_save_wake` called it: false when it raised, after the
+    /// Stores the Wake PC list as the save does: false when it raised, after the
     /// backend logged "the Wake PC list could not be saved" with its traceback.
     fn save_wake(&self, stored: &Value) -> bool;
-    /// `_settings_changed()` then `snapshot_changed()` (the model's `_changed`).
+    /// The settings-changed notice, then `snapshot_changed()`.
     fn changed(&self);
     fn snapshot_changed(&self);
     /// `_ignored[which] = names` then `snapshot_changed()`.
@@ -66,7 +68,7 @@ pub trait ScreenSaverBackend: Send + Sync {
     fn second_of_day(&self, t: f64) -> i64;
     /// The local date and time now.
     fn now_local(&self) -> LocalTime;
-    /// `clock.monotonic()`.
+    /// The monotonic clock, in seconds.
     fn monotonic(&self) -> f64;
     /// `manager().start_test(5.0)` (logged on failure).
     fn start_test(&self);
@@ -138,7 +140,7 @@ pub enum Job {
 }
 
 impl Job {
-    /// The program thread's name, as Python's.
+    /// The program thread's name.
     pub fn thread_name(&self) -> String {
         match self {
             Job::Devices(_) => "Screen Saver Mode devices".into(),
@@ -188,7 +190,7 @@ impl Job {
         }
     }
 
-    /// What Python's `_start` failure hands to the take step ("couldn't start").
+    /// What a failed start hands to the take step ("couldn't start").
     pub fn no_start(&self) -> Done {
         match self {
             Job::Devices(_) => {
@@ -270,7 +272,7 @@ pub struct ScreenSaverState {
 }
 
 impl ScreenSaverState {
-    /// `__init__`: the remembered Devices list and the saved Wake PC list.
+    /// The start: the remembered Devices list and the saved Wake PC list.
     pub fn new(be: &dyn ScreenSaverBackend) -> Self {
         be.setup();
         let mut st = Self {
@@ -347,7 +349,7 @@ impl ScreenSaverState {
         w::minutes_text(w::saved_wait_s(&be.value(w::OFF_WAIT)))
     }
 
-    /// `_on_config`: History put settings back.
+    /// History put settings back.
     pub fn on_config(&mut self, be: &dyn ScreenSaverBackend) {
         let saved = w::saved_devices(&be.value(w::DEVICES));
         if saved != self.devices {
@@ -359,7 +361,7 @@ impl ScreenSaverState {
         self.refresh_status(be);
     }
 
-    /// `_changed`.
+    /// Tells the backend the settings changed, signals the views and refreshes the status.
     fn changed(&mut self, be: &dyn ScreenSaverBackend) {
         be.changed();
         self.emit(Sig::Settings);
@@ -433,7 +435,7 @@ impl ScreenSaverState {
         }
     }
 
-    /// `_set_wait` for the slot `slot`: false for text that isn't a time (or when the save
+    /// Sets the wait for the slot `slot`: false for text that isn't a time (or when the save
     /// raised).
     pub fn set_wait(
         &mut self,
@@ -485,8 +487,7 @@ impl ScreenSaverState {
         }
     }
 
-    /// The flag a devices check reads to stop early (any program thread's stop sets it, as
-    /// Python's `_stop_work` did).
+    /// The flag a devices check reads to stop early (any program thread's stop sets it).
     pub fn stop_flag(&self) -> Arc<AtomicBool> {
         self.stop.clone()
     }
@@ -539,7 +540,7 @@ impl ScreenSaverState {
     ) -> T {
         let live = Self::live(be);
         // Last time away reads the trace's lines and the local time each time its row is
-        // built (Python read them then), so the view holds the reads, not their results.
+        // built (they are read then), so the view holds the reads, not their results.
         let lines = || be.trace_lines();
         let seconds = |t| be.second_of_day(t);
         let view = self.view_of(&live, &lines, &seconds);
@@ -603,7 +604,7 @@ impl ScreenSaverState {
         &self.devices_message
     }
 
-    /// `_store_devices`: saves the list at once and shows it.
+    /// Saves the list at once and shows it.
     fn store_devices(&mut self, be: &dyn ScreenSaverBackend, rows: Vec<DeviceRow>) {
         let mut rows = rows;
         if be.save_devices(&w::stored_devices(&rows)) {
@@ -649,7 +650,7 @@ impl ScreenSaverState {
         self.jobs.push(Job::Devices(self.stop.clone()));
     }
 
-    /// `_take_devices`.
+    /// Takes the result of the device check: shows its message or merges the found devices.
     pub fn take_devices(&mut self, be: &dyn ScreenSaverBackend, result: DevicesResult) {
         self.scanning_devices = false;
         match result {
@@ -692,11 +693,11 @@ impl ScreenSaverState {
         }
     }
 
-    /// `_save_wake`: saves the list; the core gets the ticked set (S28).
+    /// Saves the list; the core gets the ticked set (S28).
     fn save_wake(&mut self, be: &dyn ScreenSaverBackend) {
         let stored = Value::Array(w::stored_wake_rows(&self.wake.rows));
         let changed = stored != be.value(w::WAKE_PC);
-        // The backend logs a failed save with its traceback, as `_save_wake` did.
+        // The backend logs a failed save with its traceback, as a failed Wake PC save always did.
         if changed && !be.save_wake(&stored) {
             return;
         }
@@ -722,7 +723,7 @@ impl ScreenSaverState {
         self.save_wake(be);
     }
 
-    /// `_on_activity` (S33; the core's activity listener). `now` is `clock.monotonic()` when
+    /// Activity (S33; the core's activity listener). `now` is the monotonic clock when
     /// the listener was called (the call reaches the window queued).
     pub fn on_activity(&mut self, be: &dyn ScreenSaverBackend, physical_id: &str, now: f64) {
         if !self.wake.open {
@@ -737,7 +738,7 @@ impl ScreenSaverState {
         }
     }
 
-    /// `_arm_in_use`.
+    /// Arms the in-use timer from the wake rules, or stops it when none is due.
     fn arm_in_use(&mut self, be: &dyn ScreenSaverBackend) {
         self.in_use_gen += 1;
         match self.wake.arm_ms(be.monotonic()) {
@@ -756,7 +757,7 @@ impl ScreenSaverState {
         }
     }
 
-    /// `_expire_in_use`: the timer fired (`generation` is the arming it belongs to; an older
+    /// The timer fired (`generation` is the arming it belongs to; an older
     /// one was stopped or restarted meanwhile and does nothing).
     pub fn expire_in_use(&mut self, be: &dyn ScreenSaverBackend, generation: u64) {
         if !self.in_use_active || generation != self.in_use_gen {
@@ -779,7 +780,7 @@ impl ScreenSaverState {
         self.in_use_gen
     }
 
-    /// `_clear_in_use`.
+    /// Stops the in-use timer and clears the in-use marks.
     fn clear_in_use(&mut self) {
         self.in_use_gen += 1;
         self.in_use_active = false;
@@ -789,7 +790,7 @@ impl ScreenSaverState {
         }
     }
 
-    /// `_on_press` (S30; the core's press listener); `now` as for [`Self::on_activity`].
+    /// A press (S30; the core's press listener); `now` as for [`Self::on_activity`].
     pub fn on_press(
         &mut self,
         be: &dyn ScreenSaverBackend,
@@ -850,7 +851,7 @@ impl ScreenSaverState {
         }
     }
 
-    /// `_read_input_devices`: one read at a time, one more if asked meanwhile.
+    /// One read at a time, one more if asked meanwhile.
     pub fn read_input_devices(&mut self) {
         if self.reading_inputs {
             self.read_again = true;
@@ -861,7 +862,7 @@ impl ScreenSaverState {
         self.jobs.push(Job::InputDevices);
     }
 
-    /// `_take_input_devices`.
+    /// Takes the list of input devices read for the Wake PC list and merges it.
     pub fn take_input_devices(
         &mut self,
         be: &dyn ScreenSaverBackend,
@@ -908,7 +909,7 @@ impl ScreenSaverState {
         }
     }
 
-    /// `_changed_list`.
+    /// Saves the ignored names of one list and signals its rows.
     fn changed_list(&mut self, be: &dyn ScreenSaverBackend, which: &str) {
         be.set_ignored_names(which, &self.lists.ignored_names(which));
         self.emit(if which == SYSTEM {
@@ -935,7 +936,7 @@ impl ScreenSaverState {
         self.jobs.push(Job::Requests(which));
     }
 
-    /// `_take_requests`.
+    /// Takes the result of a program or system request scan and shows its rows and message.
     pub fn take_requests(
         &mut self,
         be: &dyn ScreenSaverBackend,
@@ -944,7 +945,7 @@ impl ScreenSaverState {
     ) {
         *self.scanning(which) = false;
         if let RequestsResult::Raised(error) = &result {
-            // Python built the rows here, after the thread, and the slot raised: nothing
+            // The rows are built here, after the thread, and the slot raised: nothing
             // else was shown or sent (RUST-H8-SLOT-RAISE).
             be.log("error", &format!("_take_requests raised: {error}"));
             return;
@@ -992,7 +993,7 @@ impl ScreenSaverState {
         });
     }
 
-    /// `_take_ignore`.
+    /// Takes the result of an ignore or unignore request and shows its message.
     pub fn take_ignore(
         &mut self,
         be: &dyn ScreenSaverBackend,
@@ -1035,8 +1036,8 @@ pub fn clock_text(now: &LocalTime) -> String {
     format!("{:02}:{:02}", now.hour, now.minute)
 }
 
-/// The status as the Python backend hands it (`dataclasses.asdict` of the core's `Status`,
-/// read field by field with Python's defaults; `last_away` only when it is a dict).
+/// The status as the backend hands it (`dataclasses.asdict` of the core's `Status`,
+/// read field by field with defaults; `last_away` only when it is a dict).
 #[cfg(test)]
 pub fn status_from_json(v: &Value) -> Option<Status> {
     let o = v.as_object()?;
@@ -1099,12 +1100,12 @@ pub fn status_from_json(v: &Value) -> Option<Status> {
     })
 }
 
-/// `str(name)` of a QML argument, stripped where Python stripped it.
+/// `str(name)` of a QML argument, stripped where the old program stripped it.
 pub fn stripped(text: &str) -> &str {
     py_strip(text)
 }
 
-/// The Python slot that saved the setting `name` (the name in a "<slot> raised" log line).
+/// The slot that saved the setting `name` (the name in a "<slot> raised" log line).
 fn slot_of(name: &str) -> &'static str {
     match name {
         w::ENABLED => "setEnabled",

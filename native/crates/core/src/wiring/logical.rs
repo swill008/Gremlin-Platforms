@@ -13,9 +13,9 @@ use crate::sync::lock;
 
 /// Why a Logical Device file row was not kept.
 pub(super) enum LoadRefusal {
-    /// A `ValueError` of `_load_entry`: its text as is.
+    /// A row load error: its text as is.
     Value(&'static str),
-    /// A `GremlinError`: shown in its repr form (`'text'`); its text logs when made.
+    /// A `GremlinError`: its text logs when made; the note shows it bare (27 a).
     Gremlin(crate::error::ErrorText),
     /// A `ValueError` with a text made for the row.
     Text(String),
@@ -26,7 +26,8 @@ impl LoadRefusal {
         match self {
             Self::Value(t) => (*t).to_owned(),
             Self::Text(t) => t.clone(),
-            Self::Gremlin(t) => crate::py_repr::str_repr(t.as_str()),
+            // The note says the reason in plain words, as the OSC note does.
+            Self::Gremlin(t) => t.as_str().to_owned(),
         }
     }
 }
@@ -47,10 +48,16 @@ pub(super) fn load_row(
         Some(J::String(name)) => {
             // `to_enum` lower-cases but doesn't trim.
             let ty = (name.trim() == name)
-                .then(|| InputType::from_name(name).ok())
+                .then(|| {
+                    // Quiet: the one ERROR line is the refusal's below.
+                    let _quiet = crate::error::Quiet::enter();
+                    InputType::from_name(name).ok()
+                })
                 .flatten()
                 .ok_or_else(|| {
-                    LoadRefusal::Gremlin(crate::error::ErrorText::made("Invalid type in lookup"))
+                    LoadRefusal::Gremlin(crate::error::ErrorText::made(
+                        "the type isn't one the program knows",
+                    ))
                 })?;
             if !matches!(
                 ty,
@@ -65,7 +72,7 @@ pub(super) fn load_row(
     let not_number = LoadRefusal::Value("the control number isn't a number");
     let value: f64 = match entry.get("id") {
         Some(J::Number(n)) => n.as_f64().unwrap_or(f64::NAN),
-        // Python `float(text)`: surrounding whitespace is allowed.
+        // Surrounding whitespace is allowed.
         Some(J::String(text)) => python_float(text).ok_or(not_number)?,
         _ => return Err(LoadRefusal::Value("no control number")),
     };
@@ -77,7 +84,7 @@ pub(super) fn load_row(
             "the control number isn't a whole number from 1",
         ));
     }
-    // Python keeps any size of whole number; control numbers here are u32 (the profile
+    // The old program kept any size of whole number; control numbers here are u32 (the profile
     // and event types are too), so a larger one can't be held (RUST-LD-BIGID).
     if value > f64::from(u32::MAX) {
         return Err(LoadRefusal::Value(
@@ -160,15 +167,14 @@ pub struct LogicalControl {
     pub uid: String,
 }
 
-/// The Logical Device's controls and their values (`gremlin/logical_device.py`
-/// `LogicalDevice`). A shared handle: clones see the same values, so Map to Logical
-/// Device's writes are what Condition reads. The app hands in the controls of the
+/// The Logical Device's controls and their values. A shared handle: clones see the same values, so
+/// Map to Logical Device's writes are what Condition reads. The app hands in the controls of the
 /// Logical Device module file (D-04-LD-FILE).
 #[derive(Clone, Default)]
 pub struct LogicalDevice {
     pub(super) controls: Arc<Vec<LogicalControl>>,
     pub(super) values: LogicalValues,
-    /// Label -> control (`_label_lookup`), set by [`LogicalDevice::with_labels`].
+    /// Label -> control, set by [`LogicalDevice::with_labels`].
     labels: Arc<HashMap<String, (InputType, u32)>>,
     /// Per control, the user's name (empty: none) and the hide-system flag, as the module file
     /// gives them (`second_name`, `hide_system`); only [`LogicalDevice::from_rows`] sets them.
@@ -178,7 +184,7 @@ pub struct LogicalDevice {
 }
 
 /// The Logical Device's live values, one map shared by the rows' owner
-/// (`core::logical_device`) and every Run device made from it (`_VALUE_LOCK`).
+/// (`core::logical_device`) and every Run device made from it.
 pub type LogicalValues = Arc<Mutex<HashMap<(InputType, u32), InputValue>>>;
 
 /// `Input.system_name`: "Button 3".
@@ -202,7 +208,7 @@ impl LogicalDevice {
         }
     }
 
-    /// The Run's device over the rows' owner (J2-W7): its controls, labels and names as the
+    /// The Run's device over the rows' owner: its controls, labels and names as the
     /// rows hold them now, its values the owner's own map, so what the Run writes the
     /// Logical page reads and a Stop's reset reaches both.
     pub fn from_parts(
@@ -239,7 +245,7 @@ impl LogicalDevice {
     /// The controls' labels from the module file, one per control in order (None or ""
     /// when the file gives none), as `create` makes them: the given label, else
     /// "{Type} {number}" with the lowest free " (2)", " (3)"... when that name is taken. A
-    /// given label already taken names nothing (Python refuses that control).
+    /// given label already taken names nothing (that control is refused).
     #[must_use]
     pub fn with_labels(mut self, given: &[Option<String>]) -> Self {
         let mut labels: HashMap<String, (InputType, u32)> = HashMap::new();
@@ -270,9 +276,9 @@ impl LogicalDevice {
     }
 
     /// The Logical Device from the module file's control rows, one at a time and in order
-    /// as `LogicalRows.load_dict` does (`_load_entry`, `create`): a row Python can't read, or
+    /// as `LogicalRows.load_dict` does: a row that can't be read, or
     /// refuses (a label already taken, a uid already there), is skipped and named in the
-    /// returned warnings (also logged, at the `system` target, as Python does); a number
+    /// returned warnings (also logged, at the `system` target); a number
     /// already used by that type becomes the lowest free one; no label is "Button 3" with
     /// the lowest free " (2)", " (3)"...
     pub fn from_rows(rows: &[serde_json::Value]) -> (Self, Vec<String>) {
@@ -284,13 +290,9 @@ impl LogicalDevice {
             match load_row(row, &controls, &mut labels, &mut names) {
                 Ok(control) => controls.push(control),
                 Err(error) => {
-                    let mut short = crate::py_repr::value_repr(row);
-                    if short.chars().count() > 80 {
-                        short = short.chars().take(77).collect::<String>() + "...";
-                    }
                     let warning = format!(
-                        "Logical Device control {} skipped ({short}): {}. It is kept in the file as it is.",
-                        index + 1,
+                        "Logical Device control {} skipped: {}. It is kept in the file as it is.",
+                        crate::logical_rows::skipped_name(index, row),
                         error.shown()
                     );
                     log::warn!(target: "system", "{warning}");
@@ -313,7 +315,7 @@ impl LogicalDevice {
         self.labels.get(label).copied()
     }
 
-    /// A control's value by its uid, else its label (`_logical`); None: there is none.
+    /// A control's value by its uid, else its label; None: there is none.
     pub fn value_by_name(&self, key: &str) -> Option<InputValue> {
         let (input_type, id) = match self.controls.iter().find(|c| c.uid == key) {
             Some(control) => (control.input_type, control.id),

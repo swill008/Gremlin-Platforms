@@ -3,7 +3,7 @@
 // The bridge and Rust impl of the Condition editor on the rules in `action_editors/condition.rs`:
 // `ConditionModel` (the list), one editor for each kind of condition, one for each kind
 // of comparator and the hat list. Each call reads what it needs from the action's data
-// (`cond_list` / `cond_one` / `cond_cmp`: the Python model read them live), runs the rule
+// (`cond_list` / `cond_one` / `cond_cmp`, read live), runs the rule
 // on a one-condition copy (a list call on the whole list), writes what changed back
 // before anything is replayed (`ConditionCalls::apply`: the objects' own fields; the
 // counted edits the rule listed are noted once there) and then replays the effects in
@@ -74,7 +74,7 @@ fn kind_index(kind: cnd::Kind) -> i32 {
     }
 }
 
-/// The editor of the condition `key` (made on first use, as Python's `_condition_model`).
+/// The editor of the condition `key` (made on first use, as `_condition_model` does).
 fn ensure_editor(
     handle: Handle,
     shared: &CondShared,
@@ -217,7 +217,7 @@ fn list_editor(handle: Handle) -> Option<cnd::ConditionEditor> {
 }
 
 /// One condition as the rules read it (alone in its list, so its index is 0).
-/// The operator is `all` (2), as Python's one-condition model read it.
+/// The operator is `all` (2), as the one-condition model reads it.
 fn one_editor(handle: Handle, key: i64) -> Option<cnd::ConditionEditor> {
     let (behavior, view) = editor_call(handle, "condition", |cx| {
         cx.backend.condition()?.one(cx, key)
@@ -406,7 +406,7 @@ fn comparator_variant(handle: Handle, key: i64) -> QVariant {
     shims::editor_object_variant(ensure_cmp(handle, &shared, ckey, kind, parent))
 }
 
-/// A property that is `None` in Python: QML reads null.
+/// A property that has no object: QML reads null.
 pub(super) fn no_object() -> QVariant {
     shims::editor_object_variant(0)
 }
@@ -910,7 +910,7 @@ impl qobject::ConditionModel {
             });
             if let Some(key) = gone {
                 // Its editor no longer follows device names.
-                // (The editor itself lives on, as the Python one did: it still reads its
+                // (The editor itself lives on: it still reads its
                 // condition and its comparator.)
                 editor_call(h, "removeCondition", |cx| {
                     cx.backend.condition()?.dispose(cx, key);

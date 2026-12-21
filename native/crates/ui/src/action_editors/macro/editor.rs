@@ -91,8 +91,8 @@ impl MacroEditor {
         (self.exclusive, self.preemptive) = flags;
     }
 
-    /// The Configuration's axis settings as they are now (Python read them each time it
-    /// made an axis's tracker).
+    /// The Configuration's axis settings as they are now (read each time an
+    /// axis's tracker is made).
     pub fn set_record_config(&mut self, config: RecordConfig) {
         self.rec.config = config;
     }
@@ -122,7 +122,7 @@ impl MacroEditor {
         self.rec.last_event_ns
     }
 
-    /// Puts back the time of the last recorded step (a step Python never appended).
+    /// Puts back the time of the last recorded step (a step that was never appended).
     pub fn set_last_event_ns(&mut self, ns: i64) {
         self.rec.last_event_ns = ns;
     }
@@ -138,12 +138,8 @@ impl MacroEditor {
     }
 
     fn finish<T>(&mut self, result: Result<T, SlotError>) -> Outcome<T> {
-        if let Err(SlotError {
-            logged: Some(message),
-            ..
-        }) = &result
-        {
-            self.out.push(Effect::Log("ERROR", message.clone()));
+        if let Some(message) = result.as_ref().err().and_then(SlotError::logged) {
+            self.out.push(Effect::Log("ERROR", message.to_owned()));
         }
         Outcome {
             effects: std::mem::take(&mut self.out),
@@ -163,7 +159,7 @@ impl MacroEditor {
 
     // ---- the macro's own properties ----
 
-    /// The macro model's property, as text (errors as `ERR:class:text`).
+    /// The macro model's property, as text (an error as `ERR:<what>: <detail>`).
     pub fn macro_props(&self) -> BTreeMap<String, String> {
         let has = |t| self.events_to_record.contains(&t);
         let b = |v: bool| bool_text(v).to_owned();
@@ -257,7 +253,7 @@ impl MacroEditor {
                     self.recording_changed();
                 }
             }
-            _ => return Err(SlotError::new("AttributeError", "Attribute is read only")),
+            _ => return Err(SlotError::NoSuchPart("this value is read only".into())),
         }
         Ok(())
     }
@@ -307,8 +303,7 @@ impl MacroEditor {
     }
 
     fn add_action_inner(&mut self, name: &str, world: &dyn World) -> Result<(), SlotError> {
-        let kind =
-            Kind::lookup(name).ok_or_else(|| SlotError::new("KeyError", py_repr_str(name)))?;
+        let kind = Kind::lookup(name).ok_or_else(|| SlotError::NotFound(format!("'{name}'")))?;
         let mut step = match kind {
             Kind::Joystick => Step::joystick(UUID_INVALID, It::Button, 0, Pv::Bool(true)),
             Kind::Key => Step::key(None, true),
@@ -421,7 +416,7 @@ impl MacroEditor {
     }
 
     /// `ActionListModel.move_from_to`: Qt's `beginMoveRows` refuses a move to the same place
-    /// (and Python's `list.insert` clamps a position past the end).
+    /// (and a list insert clamps a position past the end).
     fn move_from_to(&mut self, source: i64, destination: i64) {
         let len = self.steps.len() as i64;
         if !(0 <= source && source < len) {
@@ -529,7 +524,7 @@ impl MacroEditor {
         self.record_event_with(event, &mut Fixed(now_ns), world)
     }
 
-    /// [`Self::record_event`] reading the clocks only where Python did: the program clock
+    /// [`Self::record_event`] reading the clocks only where the recorder does: the program clock
     /// for an axis's tracker, `time.monotonic_ns()` when a step is appended.
     pub fn record_event_with(
         &mut self,
@@ -566,11 +561,7 @@ impl MacroEditor {
                 Ok(key) => Step::key(Some(key), *pressed),
                 Err(message) => {
                     self.out.push(Effect::Log("WARNING", message.clone()));
-                    return Err(SlotError {
-                        class: "KeyboardError",
-                        text: py_repr_str(&message),
-                        logged: Some(message),
-                    });
+                    return Err(SlotError::Keyboard(message));
                 }
             },
             EventKind::Mouse { button, pressed } => Step::mouse_button(*button, *pressed),
@@ -595,7 +586,7 @@ impl MacroEditor {
         self.record_osc_with(uid, kind, value, &mut Fixed(now_ns))
     }
 
-    /// [`Self::record_osc`] reading the clocks only where Python did.
+    /// [`Self::record_osc`] reading the clocks only where the recorder does.
     pub fn record_osc_with(
         &mut self,
         uid: &str,
@@ -653,13 +644,13 @@ impl MacroEditor {
 
     // ---- the step models ----
 
-    /// A step model's properties, as text (an error as `ERR:class:text`).
+    /// A step model's properties, as text (an error as `ERR:<what>: <detail>`).
     pub fn step_props(&self, i: usize, world: &dyn World) -> BTreeMap<String, String> {
         let s = &self.steps[i];
         let mut m = BTreeMap::new();
         let b = |v: bool| bool_text(v).to_owned();
         let txt = |v: &str| py_repr_str(v);
-        let err = |e: SlotError| format!("ERR:{}:{}", e.class, e.text);
+        let err = |e: SlotError| format!("ERR:{e}");
         let mut put = |k: &str, v: String| {
             m.insert(k.to_owned(), v);
         };
@@ -829,7 +820,7 @@ impl MacroEditor {
         let kind = self.steps[i].kind;
         match (kind, name, value) {
             (Kind::Raw, "problem", _) => {
-                return Err(SlotError::new("AttributeError", "Attribute is read only"))
+                return Err(SlotError::NoSuchPart("this value is read only".into()))
             }
             // the joystick step: no type guards
             (Kind::Joystick, "isPressed", Prop::B(v)) => self.set_value(i, Pv::Bool(v), None),
@@ -933,7 +924,7 @@ impl MacroEditor {
                     self.set_value(i, Pv::F(v), None);
                 }
             }
-            _ => return Err(SlotError::new("AttributeError", "Attribute is read only")),
+            _ => return Err(SlotError::NoSuchPart("this value is read only".into())),
         }
         Ok(())
     }
@@ -1069,11 +1060,7 @@ impl MacroEditor {
                 }
                 Err(message) => {
                     self.out.push(Effect::Log("WARNING", message.clone()));
-                    Err(SlotError {
-                        class: "KeyboardError",
-                        text: py_repr_str(&message),
-                        logged: Some(message),
-                    })
+                    Err(SlotError::Keyboard(message))
                 }
             }
         } else {

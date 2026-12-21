@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Input events and values: Python `gremlin.types` (`InputType`, `HatDirection`,
-//! `AxisButtonDirection`, `ModeType`, `Event`) and `gremlin.base_classes.Value`.
+//! Input events and values: `InputType`, `HatDirection`, `AxisButtonDirection`, `ModeType`,
+//! `Event` and `Value`.
 
 use std::fmt;
 
@@ -12,7 +12,7 @@ pub const UUID_VIRTUAL: &str = "89d5e905-1e26-4c52-ad46-7bcc06df4c20";
 /// The Keyboard's and the Logical Device's device ids (owned by `device_class`, 03 S90b).
 pub use crate::device_class::{UUID_KEYBOARD, UUID_LOGICAL_DEVICE};
 
-/// The kind of input (Python `InputType`).
+/// The kind of input.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum InputType {
     Keyboard,
@@ -54,7 +54,7 @@ impl InputType {
     }
 }
 
-/// A hat position (Python `HatDirection`); `(x, y)` each -1, 0 or 1, north is `(0, 1)`.
+/// A hat position; `(x, y)` each -1, 0 or 1, north is `(0, 1)`.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
 pub enum HatDirection {
     #[default]
@@ -114,7 +114,7 @@ impl HatDirection {
     }
 }
 
-/// Where an axis range used as a button presses (Python `AxisButtonDirection`).
+/// Where an axis range used as a button presses.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum AxisButtonDirection {
     Anywhere,
@@ -131,7 +131,7 @@ impl AxisButtonDirection {
         }
     }
 
-    /// `AxisButtonDirection.to_enum`: exact, as Python's lookup is.
+    /// `AxisButtonDirection.to_enum`: exact, as the old lookup was.
     pub fn from_name(text: &str) -> Result<Self> {
         match text.trim() {
             "anywhere" => Ok(Self::Anywhere),
@@ -144,7 +144,7 @@ impl AxisButtonDirection {
     }
 }
 
-/// How a binding was reached (Python `ModeType`, spec 06 S38, S38a).
+/// How a binding was reached (spec 06 S38, S38a).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum ModeType {
     /// The binding belongs to the current mode.
@@ -162,11 +162,11 @@ pub enum InputId {
 }
 
 impl InputId {
-    /// The id as the profile stores it (`InputItem.from_xml`, gremlin/profile.py:2085-2096):
+    /// The id as the profile stores it:
     /// a key is `extended << 8 | scan_code`, extended when the high part is exactly 1.
     pub fn parse(input_type: InputType, text: &str) -> Result<Self> {
         let number: u32 = text.trim().parse().map_err(|_| {
-            // UNLOGGED: Python's int parser raises ValueError here (util.py read_subelement), not a GremlinError.
+            // UNLOGGED: the integer parser fails here with its own error, not a GremlinError.
             GremlinError::Profile(ErrorText::unlogged(format!("Invalid input id '{text}'")))
         })?;
         Ok(if input_type == InputType::Keyboard {
@@ -196,7 +196,7 @@ impl fmt::Display for InputId {
     }
 }
 
-/// A device GUID as Python's `str(uuid)`: lower case, no braces.
+/// A device GUID as `str(uuid)` writes it: lower case, no braces.
 pub fn normalize_guid(text: &str) -> String {
     text.trim()
         .trim_start_matches('{')
@@ -204,7 +204,7 @@ pub fn normalize_guid(text: &str) -> String {
         .to_lowercase()
 }
 
-/// Which input an event comes from: Python `Event.__hash__` (device, type, identifier),
+/// Which input an event comes from (device, type, identifier):
 /// the key of the binding table and of the pending table.
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub struct InputKey {
@@ -221,7 +221,7 @@ pub enum InputValue {
     Hat(HatDirection),
 }
 
-/// One input event (Python `gremlin.types.Event`).
+/// One input event.
 ///
 /// Not ported yet: `raw_value` (the uncalibrated axis), `osc_address`, `ld_chain`.
 #[derive(Clone, Debug)]
@@ -276,7 +276,7 @@ impl Event {
         }
     }
 
-    /// Python `Event.is_pressed` for buttons and keys.
+    /// Whether a button or key event is a press.
     pub fn is_pressed(&self) -> Option<bool> {
         match self.value {
             InputValue::Button(pressed) => Some(pressed),
@@ -286,7 +286,7 @@ impl Event {
 }
 
 impl fmt::Display for Event {
-    /// Python `Event.__str__`.
+    /// The event as text.
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         write!(
             f,
@@ -298,7 +298,7 @@ impl fmt::Display for Event {
     }
 }
 
-/// The value an action sees (Python `base_classes.Value`): the raw value, the current
+/// The value an action sees: the raw value, the current
 /// one an action may change for those after it, and how the binding was reached.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Value {

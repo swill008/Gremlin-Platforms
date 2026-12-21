@@ -25,7 +25,7 @@ pub(super) fn friendly_kind(kind: &str) -> &'static str {
     }
 }
 
-/// `_node_controls`: (kind, number) pairs a map node stands for.
+/// (kind, number) pairs a map node stands for.
 pub(super) fn node_controls(node: &Value) -> BTreeSet<(String, i64)> {
     let mut found = BTreeSet::new();
     let kind = node.get("kind").map(py_str).unwrap_or_default();
@@ -94,7 +94,7 @@ pub(super) fn controls_of(
 
 // ---- reading a pack ---------------------------------------------------------------
 
-/// The pack's pictures, or its sounds, by plain name, in zip order (a Python dict's order).
+/// The pack's pictures, or its sounds, by plain name, in zip order.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Pictures(Vec<(String, Vec<u8>)>);
 
@@ -131,7 +131,7 @@ impl Pictures {
     }
 }
 
-/// `_read_zip`'s answer: the module file with its pictures by plain name and its label
+/// The pack reader's answer: the module file with its pictures by plain name and its label
 /// in `doc["pack"]`, the bindings' wires and output modules, every picture.
 #[derive(Debug, Clone)]
 pub struct Loaded {
@@ -304,7 +304,7 @@ pub fn read_zip(bytes: &[u8]) -> Result<Loaded, String> {
         first_text(&[label.get("note")]).trim().to_owned().into(),
     );
     doc.insert("pack".into(), Value::Object(pack_label));
-    // Python's dicts keep the zip's order: pictures, then output modules and theirs.
+    // The maps keep the zip's order: pictures, then output modules and theirs.
     let members = PackMembers::read(bytes).map_err(error_text)?;
     let mut files = Pictures::default();
     let mut sounds = Pictures::default();
@@ -376,7 +376,7 @@ pub(super) fn collapse_or_trim(text: &str) -> String {
     collapse(text)
 }
 
-/// `_too_new`: why a pack from a newer program can't be read ("" when it can).
+/// Why a pack from a newer program can't be read ("" when it can).
 pub fn too_new(doc: &Doc) -> String {
     let label = dict_of(doc.get("pack"));
     let made = label
@@ -400,7 +400,7 @@ pub(super) fn pack_label(doc: &Doc) -> Doc {
     dict_of(doc.get("pack"))
 }
 
-/// The window's piece ids of a pack's input device (`_module_items` with prefix `in.`,
+/// The window's piece ids of a pack's input device (the module items with prefix `in.`,
 /// then the pictures): the Library's `pack_item_ids`.
 pub fn item_ids(loaded: &Loaded) -> Result<PackIds, String> {
     let doc = &loaded.doc;
@@ -569,7 +569,7 @@ pub fn device_limits(live: &[LiveDevice], guid: &str) -> Option<Controls> {
     Some(out)
 }
 
-/// `_vjoy_number`: N of "vJoy N" (0: not a vJoy name).
+/// N of "vJoy N" (0: not a vJoy name).
 pub(crate) fn vjoy_number(name: &str) -> i64 {
     let lower = name.trim().to_lowercase();
     let Some(rest) = lower.strip_prefix("vjoy") else {

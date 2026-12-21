@@ -1,11 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The system tray's rules (01 S63, S73, S85, S87, S173-S176, S194; was
-//! gremlin/ui/system_tray.py): the menu's texts, order and flags, which message does what,
-//! the native show filter's decision, the power records, the one "in the tray" decision
-//! (D-01-TRAY-TRUTH) and the log and trace texts. Qt-free; the Win32 and Qt parts are
-//! `src/system_tray.cpp`, the flow is the `SystemTray` object. The rules do not depend
-//! on how the icon is drawn, so a later QSystemTrayIcon front (D-RUST-J-TRAY) keeps them.
+//! The system tray's rules (01 S63, S73, S85, S87, S173-S176, S194): the menu's texts, order and
+//! flags, which message does what, the native show filter's decision, the power records, the one
+//! "in the tray" decision (D-01-TRAY-TRUTH) and the log and trace texts. Qt-free; the Win32 and Qt
+//! parts are `src/system_tray.cpp`, the flow is the `SystemTray` object. The rules do not depend on
+//! how the icon is drawn, so a later QSystemTrayIcon front (D-RUST-J-TRAY) keeps them.
 
 /// The private message the tray icon reports activity with (WM_USER + 20).
 pub const WM_TRAY: u32 = 0x0400 + 20;
@@ -22,7 +21,7 @@ pub const TASKBAR_CREATED_NAME: &str = "TaskbarCreated";
 /// The tray window's class and title, and the icon's tip.
 pub const CLASS_NAME: &str = "JoystickGremlinSystemTray";
 pub const PROGRAM: &str = "Gremlin-Platforms";
-/// The icon files (gremlin.util.resource_path).
+/// The icon files (resolved from the program's resource folder).
 pub const IDLE_ICON: &str = "gfx/icon.ico";
 pub const ACTIVE_ICON: &str = "gfx/icon_active.ico";
 
@@ -158,7 +157,7 @@ fn checked(on: bool) -> u32 {
     }
 }
 
-/// The first entry, read before the others (Python appended it before asking anything).
+/// The first entry, read before the others (it is added before anything is asked).
 pub fn show_hide_text(window_visible: bool) -> &'static str {
     if window_visible {
         "Hide Gremlin-Platforms"
@@ -225,7 +224,7 @@ pub fn menu(s: &MenuState) -> Vec<MenuItem> {
 }
 
 /// What the native show filter saw in one message (01 S174). It never takes a message:
-/// Qt always gets it (Python returned (False, 0) for every one).
+/// Qt always gets it (the filter answers (false, 0) for every one).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum FilterSeen {
     /// Not the main window's, not a show message, no main window, or no message.
@@ -236,7 +235,7 @@ pub enum FilterSeen {
     Shown,
 }
 
-/// Whether the WINDOWPOS behind a WM_WINDOWPOSCHANGED is read (Python read it only then).
+/// Whether the WINDOWPOS behind a WM_WINDOWPOSCHANGED is read (it is read only then).
 pub fn reads_window_pos(message: u32, lparam: i64) -> bool {
     message == WM_WINDOWPOSCHANGED && lparam != 0
 }

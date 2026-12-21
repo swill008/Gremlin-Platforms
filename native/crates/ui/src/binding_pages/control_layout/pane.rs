@@ -6,6 +6,7 @@
 use serde_json::{json, Value};
 
 use super::events::{Event, Link, Step};
+use super::page_error::PageError;
 use super::rows::{InputKey, Item, Res};
 use super::state::ControlLayout;
 use super::traits::Page;
@@ -140,7 +141,7 @@ impl<P: Page> ControlLayout<P> {
             )])
         });
         match applied {
-            Err(e) if e.kind == "DraftOutdated" => {
+            Err(PageError::Outdated(_)) => {
                 self.emit(Event::Notify(
                     "Action Editor".into(),
                     "This input was changed while its action editor was open, so OK didn't \

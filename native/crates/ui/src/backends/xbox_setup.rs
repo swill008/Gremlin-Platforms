@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! J2-W1A: the Xbox Setup window's Rust backend (06, D-XBOX-PADS), the [`PadBackend`] over
-//! the output module's Xbox pads. It replaces `rust_install._XboxSetup`'s three Python
-//! callables (`output.xbox_pad_count`, `output.set_xbox_pad_count`,
+//! The Xbox Setup window's Rust backend (06, D-XBOX-PADS), the [`PadBackend`] over
+//! the output module's Xbox pads. It covers three
+//! calls (`output.xbox_pad_count`, `output.set_xbox_pad_count`,
 //! `output.xbox_bindings_on_pads`), line by line:
 //!
 //! - the count is the highest pad that has its own Xbox output module, 1 when none
@@ -35,7 +35,7 @@ use crate::xbox_setup::{PadBackend, MAX_PADS};
 /// Who the module changes are made as (`output.set_xbox_pad_count`'s default `who`).
 pub const WHO: &str = "Xbox Setup";
 
-/// The open profile's uses (`usages.iter_usages(shared_state.current_profile)`), group D.
+/// The open profile's uses (every use in the current profile), group D.
 pub trait PadUsages: Send + Sync {
     /// Every use in the open profile, in the walk's order; none without a profile.
     fn usages(&self) -> Vec<Ref>;
@@ -100,15 +100,7 @@ impl RustPadBackend {
         let dir = self
             .store
             .ensure_device_dir(name, "")
-            .map_err(|e| {
-                log::info!(target: "system", "Xbox 360 output: the folder for {name} couldn't be made: {e}");
-                match &e {
-                    gremlin_core::error::GremlinError::Io { source, .. } => {
-                        gremlin_core::os_errors::plain_reason(source).into_owned()
-                    }
-                    other => other.to_string(),
-                }
-            })?;
+            .map_err(|e| gremlin_core::os_errors::plain_error_reason(&e))?;
         let mut made = |doc: &mut Doc| {
             doc.entry("kind")
                 .or_insert_with(|| "control.hardware".into());
@@ -140,7 +132,7 @@ impl RustPadBackend {
     }
 
     /// The steps of `set_xbox_pad_count` inside its History group. An error leaves the rest
-    /// undone, as the Python exception did.
+    /// undone.
     fn make_and_delete(&self, count: i32) -> Result<(), String> {
         let have = self.by_pad();
         for pad in 2..=count {
@@ -230,8 +222,8 @@ pub trait PadSink: Send + Sync {
     fn pads_changed(&self);
 }
 
-/// Subscribes the model to `xboxPadsChanged` (Python: `signal.xboxPadsChanged.connect(
-/// xbox_pads_changed)`, a plain function slot: called at once on the main thread). Returns the
+/// Subscribes the model to `xboxPadsChanged` (a plain function slot:
+/// called at once on the main thread). Returns the
 /// subscription, for [`NoticeHub::unsubscribe`].
 pub fn follow(hub: &dyn NoticeHub, sink: Arc<dyn PadSink>) -> SubscriptionId {
     let handler: Handler = Arc::new(move |_| sink.pads_changed());
@@ -251,7 +243,7 @@ impl PadSink for QtPadSink {
 
 /// Installs the Rust backend as the window's (replaces any earlier one) and follows the hub
 /// for the model; the app calls it once at start-up, before any QML loads (`install_xbox_setup`
-/// in the Python program).
+/// is the entry point).
 #[cfg(feature = "qt_base")]
 pub fn install(backend: RustPadBackend, hub: &dyn NoticeHub) -> SubscriptionId {
     crate::xbox_setup::set_backend(Arc::new(backend));

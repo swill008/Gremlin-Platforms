@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The Input Monitor capture: the golden from `gremlin/input_monitor.py`
+//! The Input Monitor capture: the golden from the old input monitor module
 //! (saved answers, kept by hand) replayed, and the races (input events
 //! from the input thread while the monitor starts and stops, the reader asking and clearing).
 

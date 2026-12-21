@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The Rust link against the Python program's own behaviour
+//! The Rust link against the old program's own behaviour
 //! (`test/golden_files/main_backend_expected.json`, saved answers, kept by hand from
-//! `gremlin/ui/backend_host.py` and `gremlin/ui/backend.py`), plus races of the link's calls.
+//! the old program's backend), plus races of the link's calls.
 
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
@@ -48,11 +48,11 @@ struct Profile {
     log: Log,
     restore: Mutex<Restored>,
     unsaved: Mutex<(bool, bool)>,
-    unfinished: Mutex<Result<Vec<String>, PyError>>,
+    unfinished: Mutex<Result<Vec<String>, MainError>>,
 }
 
 impl ProfilePort for Profile {
-    fn snapshot(&self) -> Result<String, PyError> {
+    fn snapshot(&self) -> Result<String, MainError> {
         Ok(String::new())
     }
     fn mode_names(&self) -> Vec<String> {
@@ -72,7 +72,7 @@ impl ProfilePort for Profile {
         Ok(())
     }
     fn create_pending(&self) {}
-    fn read_pending(&self, _: &str) -> Result<(), PyError> {
+    fn read_pending(&self, _: &str) -> Result<(), MainError> {
         Ok(())
     }
     fn adopt_pending(&self) {}
@@ -100,13 +100,13 @@ impl ProfilePort for Profile {
         }
         outcome
     }
-    fn cant_send_bindings(&self) -> Result<Vec<Value>, PyError> {
+    fn cant_send_bindings(&self) -> Result<Vec<Value>, MainError> {
         Ok(Vec::new())
     }
     fn binding_device_name(&self, _: &str) -> String {
         String::new()
     }
-    fn unfinished_actions(&self) -> Result<Vec<String>, PyError> {
+    fn unfinished_actions(&self) -> Result<Vec<String>, MainError> {
         lock(&self.unfinished).clone()
     }
 }
@@ -133,10 +133,10 @@ impl RunPort for Run {
     fn input_is_inline(&self) -> bool {
         false
     }
-    fn input_call(&self, _: &InputCommand) -> Result<(), PyError> {
+    fn input_call(&self, _: &InputCommand) -> Result<(), MainError> {
         Ok(())
     }
-    fn run_direct(&self, _: &InputCommand) -> Result<(), PyError> {
+    fn run_direct(&self, _: &InputCommand) -> Result<(), MainError> {
         Ok(())
     }
     fn hold_highlight(&self, _: &str) {}
@@ -213,7 +213,7 @@ impl ProgramPort for Program {
         lock(&self.log).push(format!("script_path_insert:{folder}"));
     }
     fn profile_changed(&self) {
-        // Python's two steps: the shared current profile, then the other scripts forgotten.
+        // The old program's two steps: the shared current profile, then the other scripts forgotten.
         let mut log = lock(&self.log);
         log.push("current_profile".into());
         log.push("forget_other_scripts".into());
@@ -385,7 +385,7 @@ fn the_pure_steps_match_python() {
     }
 }
 
-/// Python's events for a Restore that was done: its own `profileChanged` reaches the
+/// The old program's events for a Restore that was done: its own `profileChanged` reaches the
 /// connected profile change handler first (it was connected before QML's handlers).
 fn with_handler(events: &[String], handler: &[String]) -> Vec<String> {
     let mut out = Vec::new();
@@ -524,7 +524,7 @@ fn the_properties_match_python() {
     for case in flows["unfinished"].as_array().unwrap() {
         let rig = rig();
         *lock(&rig.profile.unfinished) = if case["fails"].as_bool().unwrap() {
-            Err(PyError::new("RuntimeError", "no library"))
+            Err(MainError::Internal("no library".to_owned()))
         } else {
             Ok(vec!["Map to vJoy".into(), "Macro".into()])
         };
@@ -580,7 +580,7 @@ fn the_rules_settings_round_trip_through_the_owner() {
         json!(["C:\\a.xml", "C:\\b.xml"])
     );
     assert_eq!(host.config_value("ui.general.dark-mode"), json!(false));
-    // A setting that does not exist is reported and reads as nothing (Python: excepthook,
+    // A setting that does not exist is reported and reads as nothing (the old program: excepthook,
     // the host's default).
     assert_eq!(host.config_value("no.such.key"), Value::Null);
 }

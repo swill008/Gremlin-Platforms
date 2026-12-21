@@ -175,7 +175,7 @@ impl Engine {
         })
     }
 
-    /// S3 (`EventListener.terminate`): the hooks stop and the driver calls nothing more.
+    /// S3 (the input listener's terminate): the hooks stop and the driver calls nothing more.
     pub(crate) fn close_listener(&self) {
         self.hooks.stop();
         self.hook_queue.close();
@@ -203,7 +203,7 @@ impl Engine {
                     gremlin_core::input_thread::NAME,
                     limit.as_secs_f64()
                 );
-                // The last mode is still saved at quit (Python's hourly write is held and
+                // The last mode is still saved at quit (the hourly write is held and
                 // written at quit, `deferred_write.schedule(..., hold=True)`).
                 self.flush_last_modes();
             }
@@ -268,7 +268,7 @@ impl Engine {
         self.load_requested(loads);
     }
 
-    /// `EventListener._let_go`: an unplugged stick's pressed buttons are let go and its hats
+    /// The input listener's let-go: an unplugged stick's pressed buttons are let go and its hats
     /// centred, as its own input would (axes stay where they were): each release passes its
     /// input module's claim check on the input thread, like any stick input (06 S100,
     /// question 18 a, 2026-12-21).

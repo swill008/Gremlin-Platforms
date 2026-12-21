@@ -110,7 +110,7 @@
    },
    "steps": [
     {
-     "ret": "The Input Tester isn't built. From the program folder run: python tools/build_input_tester.py",
+     "ret": "The Input Tester isn't available.",
      "files": null,
      "expected": null,
      "starts": [],

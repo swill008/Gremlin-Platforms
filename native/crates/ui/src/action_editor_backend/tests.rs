@@ -74,7 +74,7 @@ impl FeedbackFacts for GoldenFacts {
     }
 }
 
-/// The world the generators patched in (editor_backend_common.py).
+/// The world the generators patched in.
 pub(crate) struct FakeWorld {
     pub port: Arc<FakePort>,
     pub facts: Value,
@@ -126,7 +126,7 @@ impl EditorWorld for FakeWorld {
     }
 
     // The real owner answers (`gremlin_actions::action_feedback`); the golden's recorded
-    // `feedback` is Python's answer to compare against, in `the_feedback_is_pythons`.
+    // `feedback` is the old program's answer to compare against, in `the_feedback_is_pythons`.
     fn action_feedback(&self, model: &ProfileModel, action: &Element) -> Vec<Value> {
         feedback_json(model, action, &GoldenFacts::new())
     }
@@ -187,7 +187,7 @@ fn props(model: &ProfileModel, id: &str) -> Value {
     Value::Object(out)
 }
 
-/// One recorded call of a golden file over the typed backend: each name Python's backend
+/// One recorded call of a golden file over the typed backend: each name the old program's backend
 /// answered is the typed method that does its job now, its answer in the recorded JSON shape
 /// (`claude/plans/action-editor-typed-calls.md`); a name not moved yet is the string-named
 /// call.
@@ -393,7 +393,7 @@ pub(crate) fn golden_call(
 }
 
 /// A recorded line of a rule (`Effect::Backend`) the families' own `golden` didn't take: the
-/// switch lines of the axis pairs, else the base rules' lines; any other name was Python's
+/// switch lines of the axis pairs, else the base rules' lines; any other name was the old program's
 /// `KeyError`.
 fn rule_line(
     backend: &RustEditorBackend,
@@ -445,7 +445,7 @@ fn rule_line(
         }
         "binding.remove_action" => match arg.parse::<i64>() {
             Ok(index) => base(backend.remove_action(handle, index).map(|_| None)),
-            Err(_) => Err(EditorError::BadValue("invalid literal for int()".into())),
+            Err(_) => Err(EditorError::BadValue("not a whole number".into())),
         },
         other => Err(key_error(other)),
     }
@@ -522,7 +522,7 @@ pub(crate) fn replay_with(
     let expected: Value = serde_json::from_str(golden).unwrap();
     let mut model = fake::load("actions_all.xml");
     model.set_rules(Some(Arc::new(gremlin_actions::validity::rules())));
-    // The next id Python drew: the first library_create's.
+    // The next id the old program drew: the first library_create's.
     let first = expected["bindings"]
         .as_array()
         .unwrap()
@@ -605,7 +605,7 @@ pub(crate) fn replay_with(
                 name,
                 "binding.sync_data" | "binding.move_action" | "binding.remove_action"
             ) {
-                // Python made every editor of the binding again.
+                // The old program made every editor of the binding again.
                 handles.retain(|k, _| !k.starts_with(&format!("{root}#")));
             }
             calls += 1;
@@ -629,7 +629,7 @@ fn the_icons_are_the_action_types_own() {
 }
 
 /// The detached Response Curve editor (the Sensitivity window's private data): every call
-/// of `testdata/detached.json` answers as today's Python did, and the data after it is the
+/// of `testdata/detached.json` answers as the old program did, and the data after it is the
 /// same (deadzone, curve points or knots, a Bezier curve's lookup).
 #[test]
 fn a_detached_response_curve_editor_answers_as_python() {
@@ -696,7 +696,7 @@ fn a_detached_response_curve_editor_answers_as_python() {
 /// LOG-ERRS finding 1 (J3-SMOKE2): opening Button 1's pane (Map to Xbox in its tree) logged
 /// `xboxTarget raised: ... 'No action with sequence index None exists'` and `xboxDeviceId
 /// raised: KeyError`. The pane's draft was thrown away (the selection changed) while the
-/// editor object still lived, and the QML read it once more (`Qt.callLater`). Python's
+/// editor object still lived, and the QML read it once more (`Qt.callLater`). The old program's
 /// model held its own data object, so that read worked and logged nothing: the same read
 /// here answers nothing, with no error.
 #[test]

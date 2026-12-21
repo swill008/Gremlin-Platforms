@@ -23,7 +23,7 @@ fn ask_first(changed: &[String], make_active: bool) -> OpResult {
 }
 
 impl Copier<'_> {
-    /// `_put_module_back`: the stick's module file as the autosave kept it (S25, S41).
+    /// The stick's module file as the autosave kept it (S25, S41).
     /// "" when done, else why not.
     fn put_module_back(
         &self,
@@ -76,7 +76,7 @@ impl Copier<'_> {
         String::new()
     }
 
-    /// `_put_pictures_back`: the pictures an autosave kept with the whole folder (S18),
+    /// The pictures an autosave kept with the whole folder (S18),
     /// each back in the device's own folder as it was.
     fn put_pictures_back(&self, setup: &SetupRow, own: &str, guid: &str) -> String {
         let Some(bytes) = self.lib.pack_bytes(&setup.key) else {
@@ -98,7 +98,7 @@ impl Copier<'_> {
         String::new()
     }
 
-    /// `_restore`: a saved setup back onto its own stick: every part it holds, into the
+    /// A saved setup back onto its own stick: every part it holds, into the
     /// profiles its rows name. Its modes replace the stick's; modes it has no bindings in
     /// are emptied. An autosave also knows what the stick didn't have ("covers").
     pub(super) fn restore_one(
@@ -653,7 +653,7 @@ impl Copier<'_> {
         out
     }
 
-    /// `_undo_swap` (S28, S41): each stick's module file back exactly from its autosave,
+    /// Undo of a swap (S28, S41): each stick's module file back exactly from its autosave,
     /// then the bindings swapped back with the same profiles and controls.
     fn undo_swap(
         &self,

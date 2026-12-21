@@ -1,14 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The control API's `state`, `profile.load`, `run.start` and `run.stop` over the main window's
-//! one open profile (13 S20; Python `control_api._state`, `_profile_load` and `_run_set` read
-//! `Backend`): the profile's path and title and whether it has unsaved changes come from the
-//! window's `Backend`, the Run's state (run, paused, mode, tracing, Health) from the engine.
-//! `profile.load` refuses while the open profile has unsaved changes and loads the file through
-//! the window's `Backend` (the one profile the pages edit; the file is read once, and the
-//! window's profile change hands the engine the window's copy). `run.start` / `run.stop` ask
-//! the window (`Backend.activate_gremlin`, on the main thread) and wait here for its answer
-//! (`runStartHandled` / `runStopHandled`), bounded.
+//! The control API's `state`, `profile.load`, `run.start` and `run.stop` over the main window's one
+//! open profile (13 S20): the profile's path and title and whether it has unsaved changes come from
+//! the window's `Backend`, the Run's state (run, paused, mode, tracing, Health) from the engine.
+//! `profile.load` refuses while the open profile has unsaved changes and loads the file through the
+//! window's `Backend` (the one profile the pages edit; the file is read once, and the window's
+//! profile change hands the engine the window's copy). `run.start` / `run.stop` ask the window
+//! (`Backend.activate_gremlin`, on the main thread) and wait here for its answer (`runStartHandled`
+//! / `runStopHandled`), bounded.
 
 use std::path::Path;
 use std::sync::Arc;

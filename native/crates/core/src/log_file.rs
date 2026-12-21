@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! The writer of a program log file (system.log, user.log, event.log; trace.log reuses it):
-//! what Python's `logging.FileHandler` and `RotatingFileHandler` did to the file, byte for
-//! byte. The caller formats the line (Python's `Formatter`, or Rust's `log::format_line`);
+//! what the old `logging.FileHandler` and `RotatingFileHandler` did to the file, byte for
+//! byte. The caller formats the line (a formatter, or `log::format_line`);
 //! this appends it and ends it with a newline.
 //!
 //! - [`FileMode::Append`] (`FileHandler` default) opens the file for appending, made when it
@@ -12,11 +12,11 @@
 //!   written, when the file's size in bytes plus the line's length in characters (with its
 //!   newline) reaches `max_bytes`, the file is closed and renamed to `<name>.1` (an older
 //!   `.1` goes to `.2` and so on up to `backups`; the oldest is removed), then opened fresh.
-//!   With no backups nothing is renamed and the file keeps growing, as in Python. A
+//!   With no backups nothing is renamed and the file keeps growing. A
 //!   `max_bytes` of 0 never rotates.
 //!
-//! Python's text mode wrote every `\n` as `\r\n` on Windows; so does this (`cfg!(windows)`).
-//! The file is opened when the writer is made (Python's `delay=False`), so a folder that is
+//! The old text mode wrote every `\n` as `\r\n` on Windows; so does this (`cfg!(windows)`).
+//! The file is opened when the writer is made, so a folder that is
 //! not there fails at once, as `logging` did.
 
 use std::fs::{File, OpenOptions};
@@ -33,7 +33,7 @@ pub enum FileMode {
     Append,
     /// Emptied when opened (a new file each session).
     Session,
-    /// Appended to; rotated by size (Python's `RotatingFileHandler`).
+    /// Appended to; rotated by size.
     Rotate { max_bytes: u64, backups: u32 },
 }
 
@@ -59,7 +59,7 @@ fn open_for(path: &Path, truncate: bool) -> io::Result<File> {
     options.open(path)
 }
 
-/// `<path>.<n>` (Python's `rotation_filename`).
+/// `<path>.<n>`.
 fn numbered(path: &Path, n: u32) -> PathBuf {
     let mut name = path.as_os_str().to_os_string();
     name.push(format!(".{n}"));
@@ -88,7 +88,7 @@ impl LogFile {
         lock(&self.state).mode
     }
 
-    /// Changes the rotation size of a `Rotate` file from the next line on (Python code set
+    /// Changes the rotation size of a `Rotate` file from the next line on (the old code set
     /// `RotatingFileHandler.maxBytes` while the handler was in use: trace.log's Max size).
     /// Other modes are left as they are.
     #[cfg(test)]
@@ -131,7 +131,7 @@ impl LogFile {
         }
     }
 
-    /// Python's `doRollover` after the file is closed.
+    /// The rotation, done after the file is closed.
     fn rotate(&self, backups: u32) -> io::Result<()> {
         if backups == 0 {
             return Ok(());
@@ -155,10 +155,10 @@ impl LogFile {
         Ok(())
     }
 
-    /// Empties the file while it stays open (the Live Log Reader's Clear: Python took the
+    /// Empties the file while it stays open (the Live Log Reader's Clear: the old program took the
     /// handler's stream, flushed it, seeked to 0 and truncated it). Later lines start at the
     /// beginning because the writer appends. False when the file is closed or can't be emptied
-    /// (Python skipped such a handler).
+    /// (the old program skipped such a handler).
     pub fn truncate(&self) -> bool {
         let state = lock(&self.state);
         if state.file.is_none() {

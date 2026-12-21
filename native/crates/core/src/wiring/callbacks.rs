@@ -46,15 +46,15 @@ pub struct MonitorAction {
 
 /// What the Input Monitor shows for a binding: a profile binding's own actions (its root's
 /// children, `root_action.get_actions()[0]`), or nothing of its own (an axis or hat used as a
-/// button, Python's `VirtualButtonFunctor`, has no `_binding`: it reads as a script).
+/// button, has no binding: it reads as a script).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum MonitorBinding {
     Script,
     Actions(Vec<MonitorAction>),
 }
 
-/// The Input Monitor's tap in the event handler (Python `EventHandler.process_event`: the
-/// matching callbacks, then `input_monitor.record(event, callbacks, paused)` while it is on).
+/// The Input Monitor's tap in the event handler: the matching callbacks, then the record
+/// (event, callbacks, paused) while it is on.
 pub trait MonitorTap: Send + Sync {
     /// `input_monitor.enabled()`: one check per event while off.
     fn enabled(&self) -> bool;
@@ -89,7 +89,7 @@ pub(super) fn plain_texts(callbacks: &[MonitorBinding]) -> Vec<String> {
         .collect()
 }
 
-/// Python's `InputType` value (1 Keyboard ... 7 Invalid).
+/// The number of an input type (1 Keyboard ... 7 Invalid).
 pub(super) fn input_type_value(t: InputType) -> i64 {
     match t {
         InputType::Keyboard => 1,
@@ -164,7 +164,7 @@ impl Callback {
 }
 
 /// A binding reached by a Logical Device send while it is still running (a loop back to
-/// itself). Python runs it again inside itself; here it runs right after it returns.
+/// itself). The old program ran it again inside itself; here it runs right after it returns.
 pub(super) struct Reentry {
     pub(super) cb: usize,
     pub(super) event: Event,

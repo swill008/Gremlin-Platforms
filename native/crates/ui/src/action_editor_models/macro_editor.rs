@@ -1,10 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Macro's editor on Rust (05; `action_plugins/macro/model.py` before H24 part b, frozen in
-//! `action_editors/testdata/frozen_models/macro.py`): `MacroModel`, its step list
-//! (`MacroStepList`, Python's `ActionListModel`) and one `MacroStep` object for every step
-//! (Python's `JoystickActionModel` ... `RawStepModel`: one type with the properties of all
-//! of them; QML reads only its own kind's), on the rules in
+//! Macro's editor (05): `MacroModel`, its step list (`MacroStepList`) and one `MacroStep`
+//! object for every step (one type with the properties of all the step kinds; QML reads
+//! only its own kind's), on the rules in
 //! [`crate::action_editors::r#macro`].
 //!
 //! The macro's data is the action in the editors' backend (`action_editor_backend/macro_tag.rs`).
@@ -100,7 +98,7 @@ fn uid_json(v: Option<&String>) -> Value {
     v.map_or(Value::Null, |u| json!(u))
 }
 
-/// A step's fields under the Python attribute names (`step_read` gives them, `step_write`
+/// A step's fields under their attribute names (`step_read` gives them, `step_write`
 /// and `macro_write` take them).
 fn step_json(s: &Step) -> Map<String, Value> {
     let mut m = Map::new();
@@ -435,7 +433,7 @@ action_base!(MacroModel);
 
 thread_local! {
     /// The recorders of editors deleted while recording, by handle: their listeners are
-    /// still connected (as Python's were), so each queued event still runs the rules.
+    /// still connected, so each queued event still runs the rules.
     static ORPHANS: RefCell<HashMap<Handle, MacroEditor>> = RefCell::new(HashMap::new());
 }
 
@@ -448,7 +446,7 @@ impl Drop for MacroModelRust {
         if !editor.is_recording() {
             return;
         }
-        // Found by the Rust port (05 section 10): Python's model, deleted while recording,
+        // Found by the Rust port (05 section 10): the old model, deleted while recording,
         // kept the input highlighting held for ever. The hold goes with the editor.
         let holder = editor.holder().to_owned();
         editor_call(self.handle, "Macro", |cx| {
@@ -464,12 +462,12 @@ impl Drop for MacroModelRust {
     }
 }
 
-/// What Python's queued call raised when it reached the deleted step list.
+/// The error text a queued call raised when it reached the deleted step list.
 const LIST_DELETED: &str = "libshiboken: Internal C++ object (ActionListModel) already deleted.";
 
 /// A queued event for an editor deleted while recording (`kind` "event": the event as
 /// `recordEvent` takes it; "osc": `[uid, kind, value]`). The rules decide as before; where
-/// Python appended a step, its call raised on the deleted list instead (nothing appended,
+/// a step would be appended, its call raises on the deleted list instead (nothing appended,
 /// a pause not timed): that error's text. None: nothing was to be recorded.
 pub fn macro_orphan_record(handle: Handle, kind: &str, args: &Value) -> Option<String> {
     let mut editor = ORPHANS.with(|map| map.borrow_mut().remove(&handle))?;
@@ -510,7 +508,7 @@ pub fn macro_orphan_record(handle: Handle, kind: &str, args: &Value) -> Option<S
     if let Some(outcome) = outcome.map(|o| world.drop_logged(o)) {
         let appended = editor.steps().len() > steps;
         if appended {
-            // Python's first append raised: a pause first means the step's time was never
+            // The first append raised: a pause first means the step's time was never
             // kept either.
             if editor
                 .steps()
@@ -1057,7 +1055,7 @@ impl qobject::MacroStepList {
                 editor_call(handle, "remove", |cx| {
                     cx.backend.macro_tag()?.remove(cx, i64::from(a))
                 });
-                // The step model stays (a child of the list), as Python's wrapper did.
+                // The step model stays (a child of the list).
                 self.as_mut().rust_mut().rows.remove(row);
                 self.as_mut().end_remove_rows();
             }
@@ -1309,7 +1307,7 @@ impl qobject::MacroStep {
         let Some((t, id)) = fields.and_then(|(t, id)| Some((It::from_text(&t).ok()?, id))) else {
             host::log_raise(
                 "logicalInputIdentifier",
-                &SlotError::new("AttributeError", "not an InputIdentifier"),
+                &SlotError::NoSuchPart("not an InputIdentifier".into()),
             );
             return;
         };

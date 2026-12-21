@@ -6,7 +6,7 @@
 // `custom`); the rules are in `crate::action_editors::{map_to_keyboard, send_osc,
 // axis_pair}`. Each call reads the data through the backend's typed calls, runs the rule
 // with no borrow across a backend call, writes the changes back before anything is
-// replayed, then replays the rule's effects in Python's order (see `action_editor_host`).
+// replayed, then replays the rule's effects in their order (see `action_editor_host`).
 
 use super::qobject as shims;
 use super::*;
@@ -83,7 +83,7 @@ impl qobject::MapToKeyboardModel {
         let mut editor = MapToKeyboardEditor::new(current);
         let outcome = editor.update_inputs(&resolved);
         // `data.keys = ...` goes in before the signals (an assignment counts the edit when
-        // the keys differ, as Python's own did).
+        // the keys differ).
         let ordered: Vec<KeyCode> = editor
             .keys()
             .iter()
@@ -199,7 +199,7 @@ fn osc_targets(handle: Handle, what: &str) -> Option<Vec<Target>> {
 }
 
 /// What a rule changed, back into the action's data (before the effects are replayed): by
-/// assignment, which counts the edit as Python's own did; a target through the data's own
+/// assignment, which counts the edit; a target through the data's own
 /// setter, which clears and refreshes the saved name.
 fn osc_write(handle: Handle, what: &str, before: &OscFields, editor: &SendOscEditor) {
     let after = OscFields::of(editor);
@@ -241,7 +241,7 @@ impl qobject::SendOscModel {
             targets = osc_targets(handle, slot)?;
         }
         let mut editor = osc_editor(handle, slot)?;
-        // Python's `refresh_target_name` reads the file unless the target is "reply".
+        // `refresh_target_name` reads the file unless the target is "reply".
         if reads == Targets::UnlessReply && editor.target() != REPLY {
             targets = osc_targets(handle, slot)?;
         }
@@ -281,7 +281,7 @@ impl qobject::SendOscModel {
     fn target_set(self: Pin<&mut Self>, value: &QString) {
         let value = value.to_string();
         // The data's own setter reads the targets file (once, and only when the target
-        // changes and is not "reply"), as Python's did.
+        // changes and is not "reply").
         self.osc_step("target", Targets::Never, |e, targets| {
             e.set_target(&value, targets)
         });
@@ -367,7 +367,7 @@ fn ap_index(idx: usize) -> i64 {
 }
 
 /// Replays an axis flow. A raise in one of its backend lines (`library.get_action` ...)
-/// stops the rest, as Python's exception did; it is logged as `<slot> raised: ...`.
+/// stops the rest; it is logged as `<slot> raised: ...`.
 struct AxisSink {
     address: usize,
     slot: String,

@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The foreground-program watcher's wiring (Python `Backend._sync_process_monitor`,
-//! `_active_process_changed_cb`, `gremlin/process_monitor.py`): it runs only while
+//! The foreground-program watcher's wiring: it runs only while
 //! Options > Profiles > Automatic Profile Loading is on (02 Q19), starts and stops with that
 //! option (`ConfigChanged`), and hands each program that comes to the front to the Backend's
 //! `active_process_changed` on the main thread.
@@ -65,7 +64,7 @@ pub fn wire(
     }
 }
 
-/// `_sync_process_monitor`: watch the program in front only while auto-load is on.
+/// Watch the program in front only while auto-load is on.
 fn sync_monitor(monitor: &ProcessMonitor, config: &Config) {
     if auto_loading(config) {
         if let Err(error) = monitor.start() {

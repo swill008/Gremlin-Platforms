@@ -6,7 +6,7 @@ use super::*;
 use crate::profile_model::LoadContext;
 use std::fs;
 
-// ---- apply_zip's refusals and failures (test_device_pack_import.py) ---------------
+// ---- apply_zip's refusals and failures ---------------
 
 #[test]
 fn the_refusals_say_what_is_wrong() {

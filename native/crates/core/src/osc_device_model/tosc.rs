@@ -1,9 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The model's TouchOSC import (Python `gremlin/ui/osc_device_model.py` `touchosc_rows`,
-//! `touchosc_preview`, `import_touchosc` and the slots `previewTouchOsc`, `importTouchOsc`,
-//! 09 S162): the reader's rows ([`crate::osc_tosc`]) shown as a ticked list, then added
-//! through `add_input` like Import's lines.
+//! The model's TouchOSC import (the preview, the import and the slots `previewTouchOsc`,
+//! `importTouchOsc`, 09 S162): the reader's rows ([`crate::osc_tosc`]) shown as a ticked list, then
+//! added through `add_input` like Import's lines.
 
 use std::path::Path;
 
@@ -15,7 +14,7 @@ use crate::osc_rows::OscRow;
 use crate::osc_tosc::{self, ToscRow};
 use crate::trace::{OscArea, OscOpts, Tracer};
 
-/// What the window shows for each mode (`_KIND_TEXT`).
+/// What the window shows for each mode.
 fn kind_text(mode: &str) -> String {
     match mode {
         "axis" => "Axis".to_owned(),

@@ -39,7 +39,7 @@ pub(super) const STICK: &str = "7e570001-0001-7e57-7e57-000000000001";
 pub(super) const WAIT: Duration = Duration::from_secs(10);
 
 /// The Backend: what the Run told it, in order, and any answer the control API's waiters got
-/// before the Backend was told (Python tells `activityChanged` first, then `runStartHandled`).
+/// before the Backend was told.
 #[derive(Default)]
 pub(super) struct FakeBackend {
     calls: Mutex<Vec<String>>,
@@ -309,8 +309,8 @@ fn profile_load_reads_once_and_the_engine_does_not_pick_up_another_file() {
 }
 
 /// 06 S102: Stop and Start tell the Backend (which emits `activityChanged`) and then answer the
-/// control API's waiters (`runStartHandled`, `runStopHandled`), in Python's order, each once per
-/// request: the mode change, the start's answer, the stop's answer; a Run pressed twice
+/// control API's waiters (`runStartHandled`, `runStopHandled`), in the old program's order,
+/// each once per request: the mode change, the start's answer, the stop's answer; a Run pressed twice
 /// restarts without a Stop being told; a Stop with nothing running still answers.
 #[test]
 fn start_and_stop_fire_the_backend_then_the_waiters_in_pythons_order() {

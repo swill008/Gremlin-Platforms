@@ -14330,7 +14330,7 @@
       "axis",
       1
      ],
-     "error": "no such part: 'NoneType' object has no attribute 'input_name'",
+     "error": "no such part: the device has no mapping",
      "log": [],
      "edits": 0,
      "xml": [
@@ -38480,7 +38480,7 @@
       3,
       1
      ],
-     "error": "bad value: 3 is not a valid LogicalOperator",
+     "error": "bad value: 3 is not a valid logical operator",
      "log": [],
      "edits": 0,
      "xml": [
@@ -127400,7 +127400,7 @@
       99,
       1
      ],
-     "error": "out of range: list index out of range",
+     "error": "out of range: index out of range",
      "log": [],
      "edits": 0,
      "xml": [
@@ -141053,7 +141053,7 @@
      "args": [
       "noSuchSignal"
      ],
-     "error": "no such part: 'Signal' object has no attribute 'noSuchSignal'",
+     "error": "no such part: no signal named 'noSuchSignal'",
      "log": [],
      "edits": 0,
      "xml": [

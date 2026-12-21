@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The Device Bindings page against saved answers of the old Python `HardwareLayoutModel` and its store
+//! The Device Bindings page against saved answers of the old program's `HardwareLayoutModel` and its store
 //! (golden.json, saved answers, kept by hand): the device and its claimed inputs, the layout,
 //! the Type and Output filters, Delete with the pane open, the announcements, step by step.
 
@@ -77,7 +77,7 @@ impl HardwareEnv for HFake {
         None
     }
     fn claim(&self, _guid: &str, device_name: &str) -> Claim {
-        // By id only (no name): Python looks for a folder holding the id, and there is none.
+        // By id only (no name): the old program looks for a folder holding the id, and there is none.
         if device_name.is_empty() {
             return Claim::default();
         }
@@ -368,11 +368,7 @@ fn matches_the_python_device_bindings_page_step_by_step() {
             match (&result, step.get("raised")) {
                 (Ok(v), None) => assert_eq!(*v, step["ret"], "{at}: return"),
                 (Err(e), Some(r)) => {
-                    assert_eq!(
-                        format!("{}: {}", e.kind, e.message),
-                        r.as_str().unwrap(),
-                        "{at}"
-                    )
+                    assert_eq!(e.to_string(), r.as_str().unwrap(), "{at}")
                 }
                 (a, b) => panic!("{at}: got {a:?}, golden raised {b:?}"),
             }

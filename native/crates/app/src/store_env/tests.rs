@@ -124,7 +124,7 @@ fn the_history_env_names_the_modules_folder_and_the_pictures_of_a_document() {
 }
 
 /// R26: the program's store reads picture headers with Qt's reader. A GIF file is a picture to Qt
-/// (Python's `QImageReader`) and not to the Qt-free `HeaderProbe`, which the trait defaults to and
+/// (the old program's `QImageReader`) and not to the Qt-free `HeaderProbe`, which the trait defaults to and
 /// the store used before the app gave Qt's.
 #[cfg(feature = "qt")]
 #[test]

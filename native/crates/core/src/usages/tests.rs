@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The usages and references owners against Python: every row `gremlin.usages.iter_usages`
+//! The usages and references owners against the old program: every row the old iter usages module
 //! gives and every `usages.find` answer, over the profile fixtures and the program's
 //! state faked as the saved answers do (`testdata/expected.json`, kept by hand).
 
@@ -273,7 +273,7 @@ fn path_keys_read_as_python_does() {
     );
 }
 
-/// `MapToXboxData._from_xml` (action_plugins/map_to_xbox/__init__.py, `_read_xml_property`
+/// `MapToXboxData._from_xml` (action_plugins/map_to_xbox/__init__.py, read xml property
 /// then `XboxTarget.from_string`, falling back to `_default_target(self.behavior_type)`):
 /// a file's action is built as a button action, so every missing, empty, unknown or
 /// wrong-typed target reads as A whatever the binding is (the golden rows of

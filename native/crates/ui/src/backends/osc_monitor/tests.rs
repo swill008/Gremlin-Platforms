@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! The Monitor backend over a real OSC manager (traffic log and port holder), a fake OSC
-//! file owner and an in-memory tracer. Expected values follow `rust_install._OscMonitorBackend`
+//! file owner and an in-memory tracer. Expected values follow the old osc monitor backend
 //! and `osc_entry_json`.
 
 use std::time::Duration;
@@ -212,7 +212,7 @@ fn allow_sender_adds_a_normal_form_entry_once() {
     );
     assert_eq!(lock(&f.files.writes).len(), 1);
     assert_eq!(lock(&f.files.writes)[0].1, "OSC Module Setup");
-    // Already there: ok, and no second write (Python returned (True, "... already ...")).
+    // Already there: ok, and no second write (the answer is (True, "... already ...")).
     assert_eq!(f.backend.allow_sender("192.168.1.0/24"), "");
     assert_eq!(lock(&f.files.writes).len(), 1);
 }

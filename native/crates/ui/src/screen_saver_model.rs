@@ -1,18 +1,18 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! `ScreenSaverModeModel`: Tools > Screen Saver Mode (12), made by QML
-//! (`ScreenSaverModeModel {}` in `WindowScreenSaverMode.qml`, `import Gremlin.Backend`). Moved
-//! from `gremlin/ui/screen_saver_mode_model.py`; every QML-facing name is kept, including the
+//! (`ScreenSaverModeModel {}` in `WindowScreenSaverMode.qml`, `import Gremlin.Backend`). The
+//! QML-facing names are kept, including the
 //! overloaded `isIgnored(name[, kind])` and `setIgnored(name, ignored[, kind])`. The state is
 //! [`crate::screen_saver_state`], the rules [`crate::screen_saver_window`].
 //!
 //! Threads: Refresh Devices, the keyboards-and-mice read, Refresh Programs / System and Ignore
-//! run on program threads (`gremlin_core::threads`, named as Python named them); each calls the
+//! run on program threads (`gremlin_core::threads`, named by what they do); each calls the
 //! backend there (the GIL is taken only inside those calls) and queues its result back to the
 //! Qt thread, where it is applied (`take_*`). A result for a model that has gone is dropped.
-//! No Rust lock is held while Python runs. The 1 s status poll and the one-shot "in use now"
+//! No Rust lock is held while the backend runs. The 1 s status poll and the one-shot "in use now"
 //! timer are program-clock timers whose ticks are queued to the Qt thread and carry the arming
-//! they belong to, so a tick after a stop or restart does nothing. Python's `configChanged`,
+//! they belong to, so a tick after a stop or restart does nothing. `configChanged`,
 //! `device_change_event` and the core's press and activity listeners reach every live model
 //! through `screen_saver_*`.
 
@@ -230,8 +230,8 @@ pub mod qobject {
             kind: &QString,
         );
 
-        // Python's private slots, kept for the tests that drove them.
-        /// `_on_config`.
+        // The private slots, kept for the tests that drive them.
+        /// The settings changed: reads them again (kept for the tests).
         #[qinvokable]
         #[cxx_name = "_onConfig"]
         fn on_config(self: Pin<&mut ScreenSaverModeModel>);
@@ -252,7 +252,7 @@ pub mod qobject {
         #[qinvokable]
         #[cxx_name = "_onDevicesChanged"]
         fn devices_replugged(self: Pin<&mut ScreenSaverModeModel>);
-        /// `_expire_in_use`: the "in use now" timer fires now.
+        /// The "in use now" timer fires now.
         #[qinvokable]
         #[cxx_name = "_expireInUse"]
         fn expire_in_use_now(self: Pin<&mut ScreenSaverModeModel>);
@@ -264,7 +264,7 @@ pub mod qobject {
         #[qinvokable]
         #[cxx_name = "_inUseTimerInterval"]
         fn in_use_timer_interval(self: &ScreenSaverModeModel) -> i32;
-        /// `_reading_inputs`.
+        /// Whether the wake input devices are being read now (kept for the tests).
         #[qinvokable]
         #[cxx_name = "_readingInputs"]
         fn reading_inputs(self: &ScreenSaverModeModel) -> bool;
@@ -284,6 +284,7 @@ use gremlin_core::clock::{Clock, SystemClock};
 use gremlin_core::threads::{self, TimerHandle};
 use serde_json::Value;
 
+use crate::screen_saver_state::error::ScreenSaverError;
 use crate::screen_saver_state::{
     self as state, Done, Job, ScreenSaverBackend, ScreenSaverState, Sig, TimerReq,
 };
@@ -317,7 +318,7 @@ static LIVE: Mutex<Vec<(u64, cxx_qt::CxxQtThread<qobject::ScreenSaverModeModel>)
 
 static NEXT_ID: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(1);
 
-/// What the program tells every window (Python's signal handlers and the core's listeners).
+/// What the program tells every window (the notice handlers and the core's listeners).
 #[derive(Clone)]
 enum Core {
     Config,
@@ -401,7 +402,7 @@ impl qobject::ScreenSaverModeModel {
     ) -> T {
         match state::backend() {
             Some(be) => {
-                // An event that comes while Python is read here can't be taken at the end of
+                // An event that comes while the program is read here can't be taken at the end of
                 // a read: it is queued to this model (one pass later).
                 let before = BUSY.replace(Some(Busy {
                     model: self.id,
@@ -593,7 +594,7 @@ impl qobject::ScreenSaverModeModel {
         }));
         let out = step(&mut self.as_mut().rust_mut().st, be.as_ref());
         // What the program told the window during the step is taken now, at the end of the
-        // step and before its signals (Python's handlers ran at once, inside the call).
+        // step and before its signals (the handlers ran at once, inside the call).
         self.as_mut().take_core(&be);
         self.after(&be);
         BUSY.set(before);
@@ -650,7 +651,7 @@ impl qobject::ScreenSaverModeModel {
     }
 
     /// Starts `job` on a program thread; its result is queued back here. One that can't start
-    /// is logged and taken at once (Python's `_start`).
+    /// is logged and taken at once.
     fn start_job(mut self: Pin<&mut Self>, be: &std::sync::Arc<dyn ScreenSaverBackend>, job: Job) {
         let handle = self.qt_thread();
         let name = job.thread_name();
@@ -669,10 +670,10 @@ impl qobject::ScreenSaverModeModel {
             })),
         );
         if let Err(err) = started {
-            // Python's `threads.start` raised and `_log.exception` logged it with its traceback.
+            // `threads.start` raised and `_log.exception` logged it with its traceback.
             be.log_exception(
                 &format!("Screen Saver Mode: {name} could not start"),
-                &format!("RuntimeError: {err}"),
+                &ScreenSaverError::CouldNotStart(err.to_string()).to_string(),
             );
             let done = job.no_start();
             self.as_mut().rust_mut().st.take(be.as_ref(), done);
@@ -795,7 +796,7 @@ impl qobject::ScreenSaverModeModel {
         }
     }
 
-    /// Queues the next status read after 1 s (the Python `QTimer`'s interval).
+    /// Queues the next status read after 1 s (the poll interval).
     fn schedule_poll(self: Pin<&mut Self>, generation: u64) {
         let handle = self.qt_thread();
         let _ = SystemClock.call_after(
@@ -903,12 +904,11 @@ fn each(f: impl Fn(Pin<&mut qobject::ScreenSaverModeModel>) + Clone + Send + 'st
     });
 }
 
-/// Tells every window what the program told it, at once as Python's signal handlers and the
+/// Tells every window what the program told it, at once as the notice handlers and the
 /// core's listeners ran: on the Qt thread each model takes it in the call. A model in the
 /// middle of a changing step takes it at the end of that step, before the step's signals
 /// (the model's state can't be entered twice); one in the middle of a read has it queued to
-/// it (one event-loop pass later). From another thread it is queued to every model, as a
-/// Qt queued connection did for the Python model.
+/// it (one event-loop pass later). From another thread it is queued to every model.
 fn deliver(core: Core) {
     let (kind, id, what, now) = match &core {
         Core::Config => (0, String::new(), String::new(), 0.0),
@@ -938,12 +938,12 @@ fn deliver(core: Core) {
     }
 }
 
-/// Python's `signal.configChanged` (History put settings back): every live model reads again.
+/// `signal.configChanged` (History put settings back): every live model reads again.
 pub fn config_changed() {
     deliver(Core::Config);
 }
 
-/// Python's `device_change_event`: a model with the Wake PC tab open reads the keyboards and
+/// `device_change_event`: a model with the Wake PC tab open reads the keyboards and
 /// mice again.
 pub fn devices_changed() {
     deliver(Core::Devices);

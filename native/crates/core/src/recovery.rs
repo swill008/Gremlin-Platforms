@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Recovery copies of unsaved profile edits (Python `gremlin/profile_recovery.py`,
-//! 04 S94, Q14; no UI).
+//! Recovery copies of unsaved profile edits
+//! (04 S94, Q14; no UI).
 //!
 //! While the open profile has unsaved changes, a copy of it is kept about every minute in
 //! the data folder's `recovery` folder, one file per profile path (Untitled too). On the next
@@ -31,14 +31,14 @@ use crate::stores::RecoveryCopy;
 use crate::sync::lock;
 use crate::threads::TimerHandle;
 
-/// How often the copy is kept (Python `INTERVAL_SECONDS`; S94: "about every minute").
+/// How often the copy is kept (S94: "about every minute").
 pub const INTERVAL: Duration = Duration::from_secs(60);
 
 /// The file calls recovery copies need, over their folder.
 pub trait RecoveryFs: Send + Sync {
     fn read(&self, path: &Path) -> io::Result<String>;
     /// Writes `text`, making the folder first; a half-written file never shows under `path`
-    /// (Python: write `.tmp`, `os.replace`).
+    /// (write a `.tmp` file, then replace).
     fn write_atomic(&self, path: &Path, text: &str) -> io::Result<()>;
     /// Removes the file; one that isn't there is no error.
     fn remove(&self, path: &Path) -> io::Result<()>;
@@ -75,7 +75,7 @@ impl RecoveryFs for StdFs {
     }
 }
 
-/// What the offer shows (Python `offer_for`'s dict).
+/// What the offer shows (its fields).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Offer {
     /// The profile's path; empty for Untitled.
@@ -87,14 +87,14 @@ pub struct Offer {
 }
 
 /// A copy read back for Restore. The caller builds the profile from `xml` (as opened from
-/// `path`) and marks it unsaved against `saved_base` (Python `restore` after `from_xml`).
+/// `path`) and marks it unsaved against `saved_base` (after the XML is read).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Restored {
     pub xml: String,
     /// The profile's path; None for Untitled.
     pub path: Option<String>,
     /// The saved text to compare with: the current profile's when it is the same profile
-    /// (same key), else None (unsaved whatever it holds). Python `_saved_snapshot`.
+    /// (same key), else None (unsaved whatever it holds). The snapshot of the saved file.
     pub saved_base: Option<String>,
 }
 
@@ -179,7 +179,7 @@ impl ProfileRecovery {
 
     /// [`tick`](Self::tick) with the copy's own text: `build_xml` is the text the unsaved
     /// check compares, `build_copy` the one written, with the unfinished actions kept so it
-    /// reads back whole (Python `_xml_text(keep_unfinished=True)`, J1D2-RECOVERY-UNFINISHED).
+    /// reads back whole (unfinished actions kept, J1D2-RECOVERY-UNFINISHED).
     pub fn tick_copy(
         &mut self,
         profile_id: u64,
@@ -321,10 +321,10 @@ impl ProfileRecovery {
         })
     }
 
-    /// Python `restore` with the profile built by `build` (the copy's XML, written first
+    /// Restores with the profile built by `build` (the copy's XML, written first
     /// to the scratch file `<key>.restoring.xml` next to the copy, which `build` gets and
     /// which is removed after): None when the copy can't be read, the scratch file can't
-    /// be written or `build` gives None (each logged by Python as "The recovery copy ...
+    /// be written or `build` gives None (each logged as "The recovery copy ...
     /// could not be read."; `build` logs its own). Only a built profile carries the copy on
     /// (this session wrote it: Save or Discard removes it).
     pub fn restore_with<T>(
@@ -369,7 +369,7 @@ impl ProfileRecovery {
     }
 }
 
-/// The repeating timer behind the copy (Python `Backend._recovery_timer`): calls `tick`
+/// The repeating timer behind the copy: calls `tick`
 /// every [`INTERVAL`] on the clock until stopped.
 pub struct RecoveryTimer {
     stopped: Arc<AtomicBool>,
@@ -454,8 +454,8 @@ fn arm(
 
 #[cfg(test)]
 mod tests {
-    //! Mirror `test/unit/test_profile_recovery.py` (the module-level tests, not the
-    //! off-screen program ones) and the golden recovery file of `test_golden_stores.py`.
+    //! Mirror the old recovery tests (the module-level tests, not the
+    //! off-screen program ones) and the golden recovery file.
     use super::*;
     use crate::clock::VirtualClock;
     use std::time::SystemTime;
@@ -526,7 +526,7 @@ mod tests {
         assert!((30..=90).contains(&INTERVAL.as_secs()));
     }
 
-    // golden: test_golden_stores.py recovery name recipe
+    // golden: the recovery name recipe
     #[test]
     fn name_recipe_matches_golden() {
         let (_, _, keeper) = setup();
@@ -580,7 +580,7 @@ mod tests {
         assert!(!fs.is_file(&copy));
     }
 
-    // Debounce: nothing changed since the last tick means no work (Python `_seen`).
+    // Debounce: nothing changed since the last tick means no work.
     #[test]
     fn unchanged_profile_is_not_rebuilt_or_rewritten() {
         let (fs, _, mut keeper) = setup();
@@ -606,7 +606,7 @@ mod tests {
         assert!(fs.read(&copy).unwrap().contains("More"));
     }
 
-    // Same text again after an edit count change: not written twice (Python `_written`).
+    // Same text again after an edit count change: not written twice.
     #[test]
     fn same_text_with_the_copy_in_place_is_not_rewritten() {
         let (fs, _, mut keeper) = setup();
@@ -739,7 +739,7 @@ mod tests {
         assert!(!fs.is_file(&keeper.file_for(Some(A))));
     }
 
-    // Damaged copies are ignored: no offer, no restore (Python `_read` -> None).
+    // Damaged copies are ignored: no offer, no restore (reading gives None).
     #[test]
     fn a_damaged_copy_is_ignored() {
         let (fs, _, mut keeper) = setup();
@@ -764,7 +764,7 @@ mod tests {
     }
 
     // The golden file reads back as an offer and restore.
-    // Python `restore`: a copy that can't be built (from_xml raised) isn't carried on, so
+    // A copy that can't be built (from_xml raised) isn't carried on, so
     // it is still offered; the scratch file goes either way.
     #[test]
     fn a_copy_that_cant_be_built_stays_offered_and_leaves_no_scratch_file() {

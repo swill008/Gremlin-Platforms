@@ -49,7 +49,7 @@ pub struct Row {
     pub port: u16,
 }
 
-/// What this PC announces (the `ServiceInfo` of `_service_info`).
+/// What this PC announces (the service record the announcement is made from).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Announcement {
     pub service_type: String,
@@ -110,7 +110,7 @@ pub trait Transport: Send + Sync {
 pub trait HostInfo: Send + Sync {
     /// `_pc_name()`: the host name, or "this PC".
     fn pc_name(&self) -> String;
-    /// `gremlin.osc.local_ipv4_addresses()`: this PC's IPv4 addresses as text, the address of
+    /// This PC's IPv4 addresses as text, the address of
     /// the route out first, then the host name's addresses, then "127.0.0.1" and "0.0.0.0".
     fn local_ipv4_addresses(&self) -> Vec<String>;
 }
@@ -153,7 +153,7 @@ struct State {
     logged: Vec<&'static str>,
 }
 
-/// Worker-owned network objects (`_zc`, `_info_key`, `_browser`).
+/// Worker-owned network objects.
 #[derive(Default)]
 struct Net {
     session: Option<Box<dyn Session>>,
@@ -165,7 +165,7 @@ struct Inner {
     transport: Arc<dyn Transport>,
     host: Arc<dyn HostInfo>,
     read_settings: ReadSettings,
-    /// `signal.oscDevicesFound.emit()` on the main thread (`_emit`).
+    /// `signal.oscDevicesFound.emit()` on the main thread.
     changed: Arc<dyn Fn() + Send + Sync>,
     state: Mutex<State>,
     net: Mutex<Net>,
@@ -429,7 +429,7 @@ impl Discovery {
         Ok(())
     }
 
-    /// `_service_info`; Err when the port cannot be announced.
+    /// The service record to announce; Err when the port cannot be announced.
     fn announcement(&self, port: i64, host: &str) -> Result<Announcement, String> {
         let port = u16::try_from(port).map_err(|_| format!("port {port} is not a port"))?;
         let pc = self.inner.host.pc_name();
@@ -453,7 +453,7 @@ impl Discovery {
         })
     }
 
-    /// `_addresses`: the host given, or this PC's addresses less 0.0.0.0 and 127.0.0.1
+    /// The host given, or this PC's addresses less 0.0.0.0 and 127.0.0.1
     /// (127.0.0.1 when none are left); text that is no IPv4 address is skipped.
     fn addresses(&self, host: &str) -> Vec<Ipv4Addr> {
         let hosts: Vec<String> = if !host.is_empty() && host != "0.0.0.0" {
@@ -538,7 +538,7 @@ fn remove_found(s: &mut State, name: &str) -> bool {
     s.found.len() != before
 }
 
-/// `_lookup` after the transport resolved the service: None without a port or an IPv4
+/// The row for a service after the transport resolved the service: None without a port or an IPv4
 /// address; the row's host is the first IPv4 address, its name the label before the type.
 fn lookup(service_type: &str, name: &str, port: u16, addresses: &[IpAddr]) -> Option<Row> {
     if port == 0 {

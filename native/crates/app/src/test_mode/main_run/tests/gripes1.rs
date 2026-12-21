@@ -27,7 +27,7 @@ use gremlin_ui::backends::main_backend::{
 };
 use gremlin_ui::main_window::backend::{BackendRules, InputCommand, SaveIssue};
 use gremlin_ui::main_window::hosts::{BackendLink, BackendObject};
-use gremlin_ui::main_window::PyError;
+use gremlin_ui::main_window::MainError;
 use serde_json::{json, Map, Value};
 
 use super::e2e::{Rig, PROFILE, STICK, WAIT};
@@ -445,12 +445,10 @@ fn a_profile_with_a_script_that_cant_load_does_not_start() {
 /// The ports of the main window over the rig's open profile (as `main_window.rs` makes them).
 struct Profile(Arc<ProfileHost>);
 
-fn issue(issue: crate::profile_host::LoadIssue) -> PyError {
-    PyError::new(&issue.class, issue.text)
-}
+use crate::main_window::issue;
 
 impl ProfilePort for Profile {
-    fn snapshot(&self) -> Result<String, PyError> {
+    fn snapshot(&self) -> Result<String, MainError> {
         self.0.snapshot_text().map_err(issue)
     }
     fn mode_names(&self) -> Vec<String> {
@@ -474,14 +472,14 @@ impl ProfilePort for Profile {
                 SaveIssue::Incomplete { message, failed }
             }
             crate::profile_host::SaveIssue::Failed { class, text } => {
-                SaveIssue::Failed(PyError::new(&class, text))
+                SaveIssue::Failed { class, text }
             }
         })
     }
     fn create_pending(&self) {
         self.0.create_pending();
     }
-    fn read_pending(&self, path: &str) -> Result<(), PyError> {
+    fn read_pending(&self, path: &str) -> Result<(), MainError> {
         self.0.read_pending(Path::new(path)).map_err(issue)
     }
     fn adopt_pending(&self) {
@@ -520,13 +518,13 @@ impl ProfilePort for Profile {
     fn adopt_restored(&self) {
         self.0.adopt_restored();
     }
-    fn cant_send_bindings(&self) -> Result<Vec<Value>, PyError> {
+    fn cant_send_bindings(&self) -> Result<Vec<Value>, MainError> {
         Ok(Vec::new())
     }
     fn binding_device_name(&self, guid: &str) -> String {
         self.0.connected_name(guid).unwrap_or_default()
     }
-    fn unfinished_actions(&self) -> Result<Vec<String>, PyError> {
+    fn unfinished_actions(&self) -> Result<Vec<String>, MainError> {
         Ok(self.0.unfinished_actions())
     }
 }
@@ -803,7 +801,7 @@ fn a_profile_with_a_missing_action_opens_and_runs_the_rest() {
     rig.run.run_direct(&InputCommand::Stop).unwrap();
     let warnings = match rig.host.host.load(&path) {
         Ok(warnings) => warnings,
-        Err(error) => panic!("the profile did not open: {}: {}", error.class, error.text),
+        Err(error) => panic!("the profile did not open: {error}"),
     };
     let said = warnings
         .iter()

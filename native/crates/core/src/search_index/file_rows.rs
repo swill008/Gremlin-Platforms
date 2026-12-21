@@ -185,7 +185,7 @@ impl SearchIndex {
         self.notify();
     }
 
-    /// `_file`: a profile file's rows, or why it can't be read.
+    /// A profile file's rows, or why it can't be read.
     pub(super) fn read_file(&self, path: &Path) -> (Vec<Arc<SearchRow>>, Option<(String, String)>) {
         let shown = py_path(path);
         let mut reader = Profiles::new(

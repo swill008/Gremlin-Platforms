@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! History of profile saves (`gremlin/history_profile.py`): what each save changed, input
+//! History of profile saves: what each save changed, input
 //! by input. Every input whose actions changed (added, changed or removed) gets an entry,
 //! as does every other part of the profile that changed (Profile Settings, the modes, the
 //! scripts). Inputs are compared by what their actions are, not by the actions' ids (an
@@ -8,7 +8,7 @@
 //! (compressed), so a whole profile can be put back.
 //!
 //! The comparison runs on History's writer thread ([`record_save`] from a queued job). The
-//! profile texts are read as Python's `ElementTree` reads them: text and tails kept as they
+//! profile texts are read as `ElementTree` reads them: text and tails kept as they
 //! are, comments and processing instructions dropped; an element's XML is
 //! `ElementTree.tostring(element, encoding="unicode")`, which ends with the element's tail.
 
@@ -34,7 +34,7 @@ pub const SECTIONS: [(&str, &str); 3] = [
     ("scripts", "the scripts"),
 ];
 
-/// An input type in a title (`_WORDS`); any other is capitalized.
+/// An input type in a title; any other is capitalized.
 const WORDS: [(&str, &str); 4] = [
     ("button", "Button"),
     ("axis", "Axis"),
@@ -42,7 +42,7 @@ const WORDS: [(&str, &str); 4] = [
     ("key", "Key"),
 ];
 
-/// How deep an action may name another before it is left as its id (`_resolved`).
+/// How deep an action may name another before it is left as its id.
 const DEEPEST: usize = 50;
 
 /// One change a save made (`changes()` item): kind "input" or "section".
@@ -201,7 +201,7 @@ fn parse(text: Option<&str>) -> Option<XElem> {
     Some(convert(doc.root_element()))
 }
 
-// ---- Python's string helpers ---------------------------------------------------------
+// ---- String helpers ---------------------------------------------------------
 
 /// `" ".join(text.split())`.
 fn squeezed(text: &str) -> String {
@@ -297,7 +297,7 @@ fn resolved(node: &XElem, actions: &Actions<'_>, depth: usize) -> Element {
 }
 
 /// `_used_actions(node, actions)`: the XML of every action the input uses, children
-/// included, in the order Python finds them.
+/// included, in the order they are found.
 fn used_actions(node: &XElem, actions: &Actions<'_>) -> Vec<Value> {
     let mut found: Vec<String> = Vec::new();
     let mut pending = vec![node];

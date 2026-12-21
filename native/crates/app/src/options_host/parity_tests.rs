@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Parity with Python `gremlin/process_monitor.py` `list_current_processes`
+//! Parity with the old program's ``list_current_processes`
 //! Golden: `test/golden_files/parity2_expected.json`
 //! (saved answers, kept by hand: the old function's result for a fake process list: `os.path.normpath`, `\` to `/`, `sorted(set(...))`).
 //!

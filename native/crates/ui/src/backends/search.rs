@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! J2-W1A: the Search window's Rust backend (01 S157-S170, S195), the [`SearchBackend`] over
-//! the Search index, the settings, the binding edits and the notice hub. It replaces
-//! `rust_install._SearchBackend`:
+//! The Search window's Rust backend (01 S157-S170, S195), the [`SearchBackend`] over
+//! the Search index, the settings, the binding edits and the notice hub. It owns:
 //!
 //! - **rows and status**: the index's snapshot, each row with a handle ([`Snapshots`]), and
 //!   where the index stands;
@@ -219,7 +218,7 @@ impl SearchBackend for RustSearchBackend {
         match self.snapshots.row(row.handle) {
             Ok(found) => self.edits.describe(&row_ref(&found)),
             Err(_) => {
-                log::error!(target: "system", "Search: describe raised: LookupError: the row is gone");
+                log::error!(target: "system", "Search: describe raised: the row is gone");
                 String::new()
             }
         }
@@ -282,7 +281,7 @@ impl SearchBackend for RustSearchBackend {
     }
 }
 
-/// Subscribes the window's model to the four notices Python connected (`profileChanged`,
+/// Subscribes the window's model to the four notices (`profileChanged`,
 /// `bindingsChanged`, `actionsChanged`, `modesChanged`: lambdas, called at once on the main
 /// thread). Returns the subscriptions, for [`NoticeHub::unsubscribe`].
 pub fn follow(hub: &dyn NoticeHub, sink: Arc<dyn SearchSink>) -> Vec<SubscriptionId> {

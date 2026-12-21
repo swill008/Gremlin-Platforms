@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Macro's world (Python `action_plugins/macro/model.py`: `_world`, `_clock`, `_record_config`,
-//! `_listener`, `_osc_recorder`, `_config_set`, the highlight and mouse-hook hooks): what the
-//! step rules and the recorder read from the program, and the recorder's input: hardware
-//! events from the engine's input path, OSC messages from OSC's recorders, the keyboard,
-//! mouse and virtual-button events from the hooks the program passes ([`RecorderHooks`]).
-//! Events reach the editor through the [`MacroTag`] [`Registered`] returns ([`AppMacroWorld::bind`]).
+//! Macro's world (the world, clock, record config, listener, OSC recorder, config setter, highlight
+//! and mouse-hook hooks): what the step rules and the recorder read from the program, and the
+//! recorder's input: hardware events from the engine's input path, OSC messages from OSC's
+//! recorders, the keyboard, mouse and virtual-button events from the hooks the program passes
+//! ([`RecorderHooks`]). Events reach the editor through the [`MacroTag`] [`Registered`] returns
+//! ([`AppMacroWorld::bind`]).
 
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -46,7 +46,7 @@ pub(crate) trait OscRecording: Send + Sync {
 pub(crate) trait RecorderHooks: Send + Sync {
     /// `MouseHook().acquire()` / `release()`.
     fn mouse_hook(&self, acquire: bool);
-    /// `shared_state.hold_input_highlighting` / `release_input_highlighting`.
+    /// Hold or release input highlighting for `holder` ([`HighlightHolds`]).
     fn highlight(&self, hold: bool, holder: &str);
 }
 
@@ -105,7 +105,7 @@ fn lock<T>(m: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
     m.lock().unwrap_or_else(|e| e.into_inner())
 }
 
-/// A value as a step holds it (`_value`: a hat as `{"hat": name}`).
+/// A value as a step holds it (a hat as `{"hat": name}`).
 fn step_value(value: InputValue) -> Value {
     match value {
         InputValue::Axis(f) => json!(f),
@@ -309,7 +309,7 @@ impl MacroWorld for AppMacroWorld {
     fn listener(&self, connect: bool, kind: &str, handle: Handle) {
         let key = (handle, kind.to_owned());
         if !connect {
-            // A disconnect that finds nothing is ignored (Python's `RuntimeError`).
+            // A disconnect that finds nothing is ignored.
             // The guard drops here: the editor stops hearing that stream.
             let _ = lock(&self.listening).remove(&key);
             return;

@@ -6,6 +6,7 @@
 use gremlin_core::event::InputType;
 
 use super::events::{Event, Link, Step};
+use super::page_error::PageError;
 use super::rows::Res;
 use super::rows_build::take_own_items;
 use super::state::ControlLayout;
@@ -32,7 +33,7 @@ impl<P: Page> ControlLayout<P> {
     }
 
     /// [`Self::apply`] with the whole engine in `edit`: a notice the page's own write caused
-    /// (Python ran its handler inside the write) can be handled at that point, nested in the
+    /// can be handled at that point, nested in the
     /// step (the OSC page's `update_settings`).
     pub fn apply_engine(
         &mut self,
@@ -124,10 +125,10 @@ impl<P: Page> ControlLayout<P> {
         })();
         match result {
             Ok(()) => Ok(true),
-            Err(e) if e.kind == "ProfileError" => {
+            Err(PageError::ProfileData(text)) => {
                 self.emit(Event::Log(
                     "warning",
-                    format!("Undo step not played: {}", e.message),
+                    format!("Undo step not played: {text}"),
                 ));
                 self.emit(Event::Notify(
                     "Undo".into(),

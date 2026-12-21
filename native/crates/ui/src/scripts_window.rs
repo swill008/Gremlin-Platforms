@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Options > Scripts, the model rules (04 S84-S89, S96; moved from `gremlin/ui/script.py`): the
+//! Options > Scripts, the model rules (04 S84-S89, S96; moved from the old script code): the
 //! list of the profile's scripts (`ScriptListModel`) and the settings of one script, one
 //! model per variable (`BoolVariableModel` ... `VirtualInputVariableModel`).
 //!
@@ -9,10 +9,12 @@
 //! ([`Handle`]). What lives here is what the old models decided: which signal goes out
 //! after which write, that a value is only written when it differs, the "Record" label, the
 //! missing OSC entry shown last, the Esc-held (empty) events, and which errors pass through.
-//! Errors keep their Python form: [`PyError`] carries the exception class and its text, unchanged.
+//! Errors are a [`ScriptsError`] (its own small file): what happened and its detail, written to the log only.
 
-use std::fmt;
 use std::sync::{Arc, Mutex};
+
+mod error;
+pub use error::{log_raise, ScriptsError};
 
 /// Qt's `UserRole`.
 pub const USER_ROLE: i32 = 0x0100;
@@ -28,47 +30,8 @@ pub fn role_id(name: &str) -> Option<i32> {
         .map(|i| USER_ROLE + 1 + i as i32)
 }
 
-/// A Python exception: its class name and its text.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct PyError {
-    pub kind: String,
-    pub msg: String,
-}
-
-impl PyError {
-    pub fn new(kind: &str, msg: impl Into<String>) -> PyError {
-        PyError {
-            kind: kind.to_owned(),
-            msg: msg.into(),
-        }
-    }
-}
-
-impl PyError {
-    /// The refusal of a script variable edit during a Run (`script_list.rs` `edit()`, 04 S49,
-    /// D-04-NO-PROFILE-EDITS-RUNNING): the owner already wrote the INFO line, so it is not an
-    /// error to log.
-    pub fn is_edit_refusal(&self) -> bool {
-        self.kind == "GremlinError" && self.msg == gremlin_core::profile_model::EDIT_REFUSED_TEXT
-    }
-}
-
-/// What a failed backend call reads as: logged as `<what> raised: ...` at ERROR, except the
-/// refusal of an edit during a Run, which is only the owner's INFO line (04 S49).
-pub fn log_raise(what: &str, error: &PyError) {
-    if !error.is_edit_refusal() {
-        log::error!("{what} raised: {error}");
-    }
-}
-
-impl fmt::Display for PyError {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(f, "{}: {}", self.kind, self.msg)
-    }
-}
-
 /// What the backend calls return.
-pub type Res<T> = Result<T, PyError>;
+pub type Res<T> = Result<T, ScriptsError>;
 
 /// One variable of a script, as the backend knows it.
 pub type Handle = u64;
@@ -108,8 +71,8 @@ impl Kind {
     }
 }
 
-/// A variable's value as it crosses the backend (the Python types a model reads and writes).
-/// Numbers compare by value, as Python's `1 == 1.0`.
+/// A variable's value as it crosses the backend (the old types a model reads and writes).
+/// Numbers compare by value, as the old program's `1 == 1.0`.
 #[derive(Debug, Clone)]
 pub enum Val {
     Bool(bool),
@@ -207,7 +170,7 @@ pub enum Field {
     LoadError,
 }
 
-/// What the window needs from the Python scripts owner (`profile.ScriptManager`,
+/// What the window needs from the old scripts owner (`profile.ScriptManager`,
 /// `user_script`).
 pub trait ScriptsBackend: Send + Sync {
     // ---- the list (ScriptManager) ----
@@ -262,7 +225,7 @@ pub trait ScriptsBackend: Send + Sync {
     /// valid types and stores that control's permanent id; false (nothing written) for a
     /// type the variable doesn't take.
     fn ld_choose(&self, var: Handle, input_type: &str, input_id: i64) -> Res<bool>;
-    /// A new `InputIdentifier` (a Python QObject) for the Logical Device's control (type
+    /// A new `InputIdentifier` (a QObject) for the Logical Device's control (type
     /// name, number), a child of the QObject at address `parent`; its address.
     fn identifier_object(&self, parent: usize, input_type: &str, input_id: i64) -> Res<usize>;
     /// The (type name, number) of the `InputIdentifier` QObject at `address`.
@@ -335,8 +298,8 @@ pub fn row_count(be: &dyn ScriptsBackend) -> i32 {
     be.script_count() as i32
 }
 
-/// `ScriptListModel.data`: a role that isn't one of the five is a `GremlinError`; a row
-/// outside the list is Python's `IndexError`.
+/// `ScriptListModel.data`: a role that isn't one of the five is refused; a row outside the
+/// list is out of range.
 pub fn data(be: &dyn ScriptsBackend, row: usize, role: i32) -> Res<Option<Cell>> {
     let Some(name) = ROLES
         .iter()
@@ -344,10 +307,9 @@ pub fn data(be: &dyn ScriptsBackend, row: usize, role: i32) -> Res<Option<Cell>>
         .find(|(i, _)| USER_ROLE + 1 + *i as i32 == role)
         .map(|(_, n)| *n)
     else {
-        return Err(PyError::new(
-            "GremlinError",
-            format!("Invalid role {role} in ScriptListModel"),
-        ));
+        return Err(ScriptsError::Refused(format!(
+            "Invalid role {role} in ScriptListModel"
+        )));
     };
     Ok(Some(match name {
         "path" => Cell::Text(be.script_text(row, Field::Path)?),
@@ -437,11 +399,8 @@ pub struct Variable {
 }
 
 /// A read of a property that isn't one of the model's.
-fn no_prop(kind: Kind, prop: &str) -> PyError {
-    PyError::new(
-        "AttributeError",
-        format!("'{}' object has no attribute '{prop}'", kind.model_name()),
-    )
+fn no_prop(kind: Kind, prop: &str) -> ScriptsError {
+    ScriptsError::NoSuchPart(format!("{} has no '{prop}'", kind.model_name()))
 }
 
 impl Variable {

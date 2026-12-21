@@ -1484,7 +1484,7 @@
    "fresh": false,
    "answer": [
     false,
-    "'NoneType' object has no attribute 'launch'"
+    "The Input Tester isn't available."
    ],
    "log": [
     [

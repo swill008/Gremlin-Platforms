@@ -5,7 +5,7 @@
 //! `QtGui.QImageReader(str(path)).text(DEVICE_PHOTO_KEY)` in `store.device_photo_key`, as core's
 //! [`PictureProbe`]. It reads every format the Qt plugins in the program's folder read (PNG,
 //! JPEG, BMP, GIF, ICO, SVG, and WebP, TIFF, TGA and the rest when `qtimageformats`' plugins are
-//! deployed), exactly as Python did, where core's own `HeaderProbe` knows four.
+//! deployed), where core's own `HeaderProbe` knows four.
 //!
 //! The app gives it to the store (`app/src/store_env.rs`): in its `StoreEnv` impl
 //! `fn picture_probe(&self) -> &dyn PictureProbe { gremlin_ui::qt_picture_probe::qt_picture_probe() }`.

@@ -1,14 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! LIB-VIEW: the Device Library window's Rust backend (10 S1-S53), the
-//! [`Backend`] the `DeviceLibraryModel` calls by method name over the J1 owners. It replaces
-//! `rust_install._DeviceLibraryBackend` (which called `gremlin.device_library`,
-//! `library_copy`, `library_swap`, `library_profiles`, `library_undo`, `history` and
-//! `device_forget`).
+//! [`Backend`] the `DeviceLibraryModel` calls by method name over the J1 owners. It calls the
+//! Library owners (copy, swap, profiles, undo, history and forget).
 //!
 //! What it does itself: the dispatch by name, the arguments read as the model sends them
-//! (JSON), and each answer as the JSON dict Python built (`_result(ok, error, **extra)`,
-//! `_view`, `_setup_out`: [`gremlin_core::library_json`]). What it takes from the program is
+//! (JSON), and each answer as a JSON dict (`ok`, `error` and any extra fields,
+//! [`gremlin_core::library_json`]). What it takes from the program is
 //! [`LibraryOwners`], one method for each owner call the model makes, over the core owners
 //! ([`gremlin_core::library::Library`], `library_build`, `library_copy`, `library_swap`,
 //! `library_profiles`, History); the app implements it over its real owners
@@ -25,7 +23,7 @@ use gremlin_core::library_json::{device_json, profile_json, removal_json, setup_
 use gremlin_core::library_profiles::ProfileRow;
 use serde_json::{json, Map, Value};
 
-use crate::device_library_ops::{Backend, Failure};
+use crate::device_library_ops::{Backend, Failure, LibraryError};
 
 /// The folder of the Library and what `settings()` carries beyond the list's own settings.
 #[derive(Debug, Clone, PartialEq)]
@@ -46,7 +44,7 @@ pub struct SettingsChange {
 }
 
 /// The owners the Device Library window reads and changes through. Every method is the
-/// owner call Python's `_DeviceLibraryBackend` made, named alike.
+/// owner call the window's backend makes, named alike.
 pub trait LibraryOwners: Send + Sync {
     /// `getattr(api, name, None) is not None` for `history`, `forget`, `vjoy_ids`,
     /// `undo_change` (`copy.undo_change`) and the rest the backend names.
@@ -63,11 +61,11 @@ pub trait LibraryOwners: Send + Sync {
     fn begin_group(&self, title: &str) -> String;
     fn end_group(&self, token: &str);
 
-    // The Library (`gremlin.device_library`)
+    // The Library
     fn devices(&self) -> Vec<DeviceRow>;
     fn settings(&self) -> Settings;
-    /// `set_settings`: what could not be done, as Python raised it (`kind`, `message`).
-    fn set_settings(&self, change: &SettingsChange) -> Result<(), (String, String)>;
+    /// `set_settings`: what could not be done.
+    fn set_settings(&self, change: &SettingsChange) -> Result<(), LibraryError>;
     fn note_seen(&self, guids: &[String]);
     /// `inputs(key)`: `{"buttons", "axes", "hats", "from"}` or `{}`.
     fn inputs(&self, key: &str) -> Value;
@@ -259,7 +257,7 @@ fn stick(args: &[Value], at: usize) -> (String, String) {
     )
 }
 
-/// `_moves(pairs)`: `{int(a): int(b)}`.
+/// `{int(a): int(b)}`.
 fn moves(args: &[Value], at: usize) -> BTreeMap<i64, i64> {
     let int = |v: Option<&Value>| match v {
         Some(Value::Number(n)) => n.as_i64().or_else(|| n.as_f64().map(|f| f as i64)),
@@ -290,7 +288,7 @@ impl RustLibraryBackend {
         Arc::new(Self { owners })
     }
 
-    /// `device_pack.save_pack`'s answer added to `_result(ok, error)`.
+    /// `device_pack.save_pack`'s answer added to the `ok` / `error` answer.
     fn exported(out: &Exported) -> Value {
         let mut map = gremlin_core::library_json::result_map(out.ok, &out.error, &[], &[]);
         if out.ok {
@@ -601,8 +599,7 @@ impl RustLibraryBackend {
                         .map(|s| s.trim().to_owned())
                         .filter(|s| !s.is_empty()),
                 };
-                o.set_settings(&change)
-                    .map_err(|(kind, message)| Failure::raised(kind, message))?;
+                o.set_settings(&change)?;
                 Value::Null
             }
             "plan_copy" => Self::plan_of_copy(&o.plan_copy(
@@ -701,10 +698,10 @@ impl RustLibraryBackend {
                 Value::Null
             }
             _ => {
-                return Err(Failure::raised(
-                    "AttributeError",
-                    format!("'_DeviceLibraryBackend' object has no attribute '{method}'"),
+                return Err(LibraryError::NoSuchPart(format!(
+                    "the Library backend has no call '{method}'"
                 ))
+                .into())
             }
         })
     }
@@ -717,8 +714,7 @@ impl Backend for RustLibraryBackend {
 }
 
 /// A new `DeviceLibraryModel` over `owners` as a `QObject*` address, for
-/// `new_device_library_model` (each window makes its own model, as Python's
-/// `rust_install.new_device_library_model` did).
+/// `new_device_library_model` (each window makes its own model).
 #[cfg(feature = "qt_base")]
 pub fn new_model(owners: Arc<dyn LibraryOwners>) -> usize {
     crate::device_library_model::new_address(RustLibraryBackend::new(owners))

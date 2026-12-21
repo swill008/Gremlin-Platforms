@@ -1,18 +1,17 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! `LogicalLayoutModel`: the Logical Device page's row model (05 S131, S142; moved from
-//! `gremlin/ui/logical_layout.py`), made by QML (`LogicalLayoutModel {}`,
+//! `LogicalLayoutModel`: the Logical Device page's row model (05 S131, S142), made by QML (`LogicalLayoutModel {}`,
 //! `import Gremlin.Backend`). A `ControlLayoutModel` subclass: the shared roles, signals,
 //! properties and slots are the base's ([`crate::control_layout_model`]); this object adds the
 //! page's `liveIndex` role, `stamp` and `stampChanged`, `followInput`, `kindAt`, `valueAt`,
 //! `addMany`, `setAxisMode`, `setAxisScale`, `setInverted`, `hardware` and `setLinks`. The rules
 //! are [`LogicalPage`] over [`PyLogical`]; the contract is in [`crate::binding_pages::qt_base`].
 //!
-//! Python connects the program's signals to the new model when the page backend is made (the
-//! factory installed with `set_logical_layout_backend`, `rust_install._LogicalPageBackend`) and
+//! The program connects its signals to the new model when the page backend is made (the
+//! factory installed with `set_logical_layout_backend`) and
 //! calls these slots from there: the base's `notice`, `modeRenamed` and `modeDeleted`, and this
 //! object's `onInput` (an input event as JSON text) and the 33 ms axis timer's `axisTimerFired`.
-//! Input events arrive on the main thread and are handled at once, as in Python, even inside a
+//! Input events arrive on the main thread and are handled at once, even inside a
 //! step of the engine ([`InputHandle`] lives outside the engine's borrow); their signals join
 //! the step's own in the queue, in place.
 
@@ -97,8 +96,8 @@ pub mod qobject {
         /// The 33 ms axis timer ran out.
         #[qinvokable]
         fn axis_timer_fired(self: Pin<&mut LogicalLayoutModel>);
-        /// A notice from the program, by name (`_on_logical_external`, `_on_logical_reloaded`,
-        /// `_on_logical_input` with the event as JSON text); sent by the C++ hub.
+        /// A notice from the program, by name (on logical external, on logical reloaded,
+        /// on logical input with the event as JSON text); sent by the C++ hub.
         #[qinvokable]
         #[cxx_name = "_onNotice"]
         fn on_notice(
@@ -329,7 +328,7 @@ impl qobject::LogicalLayoutModel {
             log::error!("LogicalLayoutModel: unreadable input event");
             return;
         };
-        // At once, as Python's handler ran, even inside a step of the engine: its signals
+        // At once, even inside a step of the engine: its signals
         // join the step's own in the queue, in place.
         handle.on_input(&event);
         if !driver.busy() {
@@ -360,7 +359,7 @@ impl qobject::LogicalLayoutModel {
     }
 }
 
-/// An input event as the program sends it (`_on_logical_input`): `{"type": kind name, "id": int,
+/// An input event as the program sends it: `{"type": kind name, "id": int,
 /// "value": repr of the float or null, "pressed": bool, "hat_centered": bool,
 /// "synthetic": bool}` (only for this device's events).
 fn parse_event(text: &str) -> Option<InputEvent> {

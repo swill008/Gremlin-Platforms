@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! J2 backend of the Update window (01 S115-S118, S121, S133): [`RustUpdateBackend`] is
-//! [`UpdateBackend`] over the J1 owners, as `gremlin.ui.update_model.UpdateBackend` was over
-//! `Configuration`, `urllib`, `QProcess` and `QDesktopServices`.
+//! [`UpdateBackend`] over the J1 owners (the configuration, the download, the setup
+//! process and the desktop's URL opener).
 //!
 //! The owners: the settings file (`gremlin_core::config::Config`), the data folders
 //! (`DataFolders::updates_dir`), the install kind (`gremlin_core::updater::install_kind`) and
 //! the HTTP client (`gremlin_os_win::http::HttpClient`, whose texts and behaviour are held
-//! to saved answers from `urllib`). This file does what the Python class did on
+//! to saved answers from `urllib`). This file does the work on
 //! top of them: the settings it reads and writes (as text and flags), registering the two
 //! pending-update settings, the `GREMLIN_OFFLINE` switch read on every call, `save_now` that
 //! logs and carries on, and handing the installer and the release page to the shell.
@@ -16,9 +16,9 @@
 //! under any test run, so no test here starts a program. The release page is opened through
 //! [`OpenUrl`] (`QDesktopServices.openUrl`, the shell's).
 //!
-//! Differences from Python (recorded): the "source" install kind does not exist in the Rust
+//! Notes (recorded): the "source" install kind does not exist in the Rust
 //! program (`gremlin_core::updater` leaves it out on purpose), and the proxy and TLS words of
-//! a failed request are those of `os_win::http` (page 14, J1-I).
+//! a failed request are those of `os_win::http` (page 14).
 
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -36,7 +36,7 @@ use serde_json::Map;
 use crate::update::{Cancelled, Progress, UpdateBackend};
 
 /// The update being installed: set just before setup starts, read and cleared on the next
-/// start (`_PENDING`, `_PENDING_SETUP`).
+/// start of the program.
 const PENDING: (&str, &str, &str) = ("global", "internal", "update-pending-version");
 const PENDING_SETUP: (&str, &str, &str) = ("global", "internal", "update-pending-setup");
 
@@ -103,7 +103,9 @@ pub struct RustUpdateBackend {
     opener: Arc<dyn OpenUrl>,
 }
 
-/// Python's truthiness of a setting's value.
+/// Whether a setting's value counts as true (Python's `bool(value)`). A `Json` value reaches here
+/// when the settings file gave the entry a type the file keeps raw (registering keeps the
+/// file's value), so a JSON `false`, `0` or `""` is false, as `json_value::truthy` says.
 fn truthy(value: &Value) -> bool {
     match value {
         Value::Text(t) | Value::Path(t) => !t.is_empty(),
@@ -111,12 +113,7 @@ fn truthy(value: &Value) -> bool {
         Value::Float(f) => *f != 0.0,
         Value::Bool(b) => *b,
         Value::Hat(_) => true,
-        Value::Json(j) => match j {
-            serde_json::Value::Null => false,
-            serde_json::Value::Array(a) => !a.is_empty(),
-            serde_json::Value::Object(o) => !o.is_empty(),
-            _ => true,
-        },
+        Value::Json(j) => gremlin_core::json_value::truthy(j),
     }
 }
 
@@ -129,13 +126,17 @@ fn text_of(value: &Value) -> String {
         Value::Text(t) | Value::Path(t) => t.clone(),
         Value::Bool(_) => "True".to_owned(),
         Value::Int(i) => i.to_string(),
-        other => format!("{other:?}"),
+        // A raw JSON value as Python's `str()` says it (a string as itself, a number as its text).
+        Value::Json(j) => gremlin_core::py_repr::value_str(j),
+        // A float as Python's `str()` says it (1.5 as "1.5"), a hat by its saved word.
+        Value::Float(f) => gremlin_core::py_repr::float_repr(*f),
+        Value::Hat(h) => h.name().to_owned(),
     }
 }
 
 impl RustUpdateBackend {
     /// Registers the settings the update keeps between runs (registering again changes
-    /// nothing); `Err` is a settings file that refuses them, as Python raised.
+    /// nothing); `Err` is a settings file that refuses them.
     pub fn new(
         config: Arc<Config>,
         folders: Arc<DataFolders>,
@@ -174,7 +175,7 @@ impl RustUpdateBackend {
         })
     }
 
-    /// A setting that raised in Python is logged as the model logged it and reads as its
+    /// A setting that failed is logged as the model logs it and reads as its
     /// default.
     fn read<T>(
         &self,

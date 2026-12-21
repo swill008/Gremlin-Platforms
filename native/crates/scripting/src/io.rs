@@ -116,7 +116,7 @@ impl OscOutput for NullOsc {
     }
 }
 
-/// One of OSC's inputs as a script's `OscRow` shows it (`gremlin.osc_rows.OscRow`).
+/// One of OSC's inputs as a script's `OscRow` shows it.
 #[derive(Debug, Clone, PartialEq)]
 pub struct OscInput {
     pub uid: String,

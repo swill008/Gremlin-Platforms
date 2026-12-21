@@ -274,7 +274,7 @@ fn matches_the_python_model_step_by_step() {
             it(ini["behavior"].as_str().unwrap()),
             conds,
         );
-        // Python read every property once before the first step.
+        // The old program read every property once before the first step.
         assert_eq!(e.state(&table), sc["state0"], "{label}: start");
         for (n, (step, want)) in sc["steps"]
             .as_array()
@@ -361,7 +361,7 @@ fn matches_the_python_model_step_by_step() {
             };
             let effects: Vec<String> = o.effects.iter().map(Effect::text).collect();
             assert_eq!(effects, texts(&want["effects"]), "effects: {ctx}");
-            let error = o.result.err().map(|e| format!("{}: {}", e.class, e.text));
+            let error = o.result.err().map(|e| e.to_string());
             assert_eq!(error.as_deref(), want["error"].as_str(), "error: {ctx}");
             assert_eq!(ret, want["ret"], "return: {ctx}");
             assert_eq!(e.state(&table), want["state"], "state: {ctx}");
@@ -382,14 +382,8 @@ fn python_int_parsing() {
     assert_eq!(py_int("+1"), Ok(1));
     assert_eq!(py_int("1_0"), Ok(10));
     assert_eq!(py_int("-1"), Ok(-1));
-    assert_eq!(
-        py_int("2.0"),
-        Err("invalid literal for int() with base 10: '2.0'".to_owned())
-    );
-    assert_eq!(
-        py_int(""),
-        Err("invalid literal for int() with base 10: ''".to_owned())
-    );
+    assert_eq!(py_int("2.0"), Err("not a whole number: '2.0'".to_owned()));
+    assert_eq!(py_int(""), Err("not a whole number: ''".to_owned()));
     assert!(py_int("1__0").is_err());
     assert!(py_int("_1").is_err());
 }

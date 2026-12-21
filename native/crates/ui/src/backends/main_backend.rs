@@ -9,12 +9,12 @@
 //! its recovery copies: `ProfileHost`), [`RunPort`] (the Run, the modes, input highlighting:
 //! the runtime) and [`ProgramPort`] (program facts, folders, the shared Logical Device and OSC
 //! files); the settings are the [`ConfigOwner`] and every program-wide signal goes to the
-//! [`NoticeHub`]. What this file does is what Python did on top of them: the JSON form of a
+//! [`NoticeHub`]. What this file does on top of them is: the JSON form of a
 //! setting the rules read and write, the Recent list's update, a chosen file's local path, the
 //! folders' `file:` addresses, the properties and the Restore, Discard and profile change
 //! steps, with the same signals in the same order.
 //!
-//! Qt-free and Python-free: it builds and tests with no feature; the Qt objects are made by
+//! Qt-free and host-free: it builds and tests with no feature; the Qt objects are made by
 //! `install` (`qt_base`).
 
 use std::path::{Path, PathBuf};
@@ -33,7 +33,7 @@ use crate::main_window::device::{
     DeviceFacts, DeviceInfo, DeviceInputFacts, DeviceSource, LogicalFacts,
 };
 use crate::main_window::hosts::{BackendLink, BackendObject, MainWindowFacts};
-use crate::main_window::PyError;
+use crate::main_window::MainError;
 use gremlin_core::event::InputType;
 
 /// What Restore did (`ProfileHost::restore_recovery`).
@@ -50,7 +50,7 @@ pub enum Restored {
 /// The open profile and its recovery copies (`ProfileHost`).
 pub trait ProfilePort: Send + Sync {
     /// `code_runner.profile_snapshot(profile)`: the Run's copy, as text.
-    fn snapshot(&self) -> Result<String, PyError>;
+    fn snapshot(&self) -> Result<String, MainError>;
     /// `profile.modes.mode_names()`.
     fn mode_names(&self) -> Vec<String>;
     /// `str(profile.fpath)`; `None` when it has none.
@@ -66,7 +66,7 @@ pub trait ProfilePort: Send + Sync {
     /// `profile.Profile()` to read into.
     fn create_pending(&self);
     /// `pending.from_xml(Path(path))`.
-    fn read_pending(&self, path: &str) -> Result<(), PyError>;
+    fn read_pending(&self, path: &str) -> Result<(), MainError>;
     /// The pending profile becomes the open one.
     fn adopt_pending(&self);
     /// A new, empty profile is open.
@@ -88,11 +88,11 @@ pub trait ProfilePort: Send + Sync {
     /// `self.profile = restored`: the copy read becomes the open profile.
     fn adopt_restored(&self);
     /// `output.cant_send_bindings(profile)`: dictionaries with `device_guid`, `device_name`.
-    fn cant_send_bindings(&self) -> Result<Vec<Value>, PyError>;
+    fn cant_send_bindings(&self) -> Result<Vec<Value>, MainError>;
     /// `binding_edit.device_name(guid, profile)`.
     fn binding_device_name(&self, guid: &str) -> String;
     /// `profile.library.unfinished_actions()`.
-    fn unfinished_actions(&self) -> Result<Vec<String>, PyError>;
+    fn unfinished_actions(&self) -> Result<Vec<String>, MainError>;
 }
 
 /// The Run, the modes and input highlighting (the runtime).
@@ -110,14 +110,14 @@ pub trait RunPort: Send + Sync {
     /// `input_thread.is_inline()`.
     fn input_is_inline(&self) -> bool;
     /// `input_thread.call(fn, *args)`.
-    fn input_call(&self, command: &InputCommand) -> Result<(), PyError>;
+    fn input_call(&self, command: &InputCommand) -> Result<(), MainError>;
     /// `fn(*args)` on this thread.
-    fn run_direct(&self, command: &InputCommand) -> Result<(), PyError>;
-    /// `shared_state.hold_input_highlighting(holder)`.
+    fn run_direct(&self, command: &InputCommand) -> Result<(), MainError>;
+    /// `hold_input_highlighting(holder)`.
     fn hold_highlight(&self, holder: &str);
-    /// `shared_state.release_input_highlighting(holder)`.
+    /// `release_input_highlighting(holder)`.
     fn release_highlight(&self, holder: &str);
-    /// `shared_state.suspend_input_highlighting()`.
+    /// `suspend_input_highlighting()`.
     fn suspend_highlight(&self) -> bool;
     /// `device_disable.devices_switching()`.
     fn devices_switching(&self) -> bool;
@@ -128,7 +128,8 @@ pub trait RunPort: Send + Sync {
 /// Program facts, folders and the shared files (the shell and the stores).
 pub trait ProgramPort: Send + Sync {
     /// What reading the Logical Device and OSC files at start-up warned of (logical, osc),
-    /// handed over once (`Backend.__init__`'s `_load_logical_device()`, `_load_osc_device()`).
+    /// handed over once (read by the Backend's constructor: `_load_logical_device()`,
+    /// `_load_osc_device()`).
     fn take_start_warnings(&self) -> (Vec<String>, Vec<String>) {
         (Vec::new(), Vec::new())
     }
@@ -213,7 +214,7 @@ pub fn config_json(value: &ConfigValue) -> Value {
 }
 
 /// The value `Configuration().set` stores for a JSON value the rules hand over, by the
-/// setting's type; `None` when it does not fit (Python's set raised).
+/// setting's type; `None` when it does not fit (the old program's set raised).
 pub fn config_value_of(data_type: PropertyType, value: &Value) -> Option<ConfigValue> {
     Some(match (data_type, value) {
         (PropertyType::Bool, Value::Bool(b)) => ConfigValue::Bool(*b),
@@ -256,7 +257,7 @@ pub fn resolved_text(path: &str) -> String {
     }
 }
 
-/// A `\\?\` path as Python shows it: `\\?\C:\x` is `C:\x`, `\\?\UNC\s\x` is `\\s\x`.
+/// A `\\?\` path as the old program shows it: `\\?\C:\x` is `C:\x`, `\\?\UNC\s\x` is `\\s\x`.
 fn without_verbatim(text: &str) -> String {
     if let Some(unc) = text.strip_prefix("\\\\?\\UNC\\") {
         format!("\\\\{unc}")
@@ -319,7 +320,7 @@ pub fn updated_recent_profiles(recent: &[Value], path: &str, limit: i64) -> Vec<
             out.push(entry.clone());
         }
     }
-    // A negative limit cuts from the end, as a Python slice does.
+    // A negative limit cuts from the end, as a slice does.
     let len = out.len() as i64;
     let keep = if limit < 0 {
         (len + limit).max(0)
@@ -360,7 +361,7 @@ impl RustBackendLink {
         Self { ports }
     }
 
-    fn report(&self, error: &PyError) {
+    fn report(&self, error: &MainError) {
         self.ports.facts.report(error);
     }
 
@@ -378,20 +379,20 @@ impl RustBackendLink {
         match self.ports.config.value(section, group, name) {
             Ok(value) => config_json(&value),
             Err(e) => {
-                self.report(&PyError::gremlin(&e.to_string()));
+                self.report(&MainError::Refused(e.to_string()));
                 Value::Null
             }
         }
     }
 
-    /// `_tell_load_warnings(self._notes(logical, osc))`.
+    /// `_tell_load_warnings(notes(logical, osc))`.
     fn tell_load_warnings(&self, logical: &[String], osc: &[String]) {
         for (title, text) in BackendRules::load_notes(logical, osc) {
             self.send(Notice::ShowNotification { title, text });
         }
     }
 
-    /// `_profile_change_handler`, then the Backend's own `profileChanged` (Python's relay was
+    /// `_profile_change_handler`, then the Backend's own `profileChanged` (the relay to it is
     /// connected first, so it ran before QML's handlers).
     fn profile_changed(&self, object: &dyn BackendObject) {
         self.ports.program.profile_changed();
@@ -408,43 +409,40 @@ impl BackendLink for RustBackendLink {
         Box::new(RustHost { link: self, object })
     }
 
-    fn assert_main_checked(&self, what: &str) -> Result<(), PyError> {
+    fn assert_main_checked(&self, what: &str) -> Result<(), MainError> {
         if self.ports.program.is_main_thread() {
             return Ok(());
         }
-        Err(PyError::new(
-            "WrongThread",
-            format!(
-                "{what} must run on the main thread, not on {}",
-                self.ports.program.thread_name()
-            ),
-        ))
+        Err(MainError::Internal(format!(
+            "{what} must run on the main thread, not on {}",
+            self.ports.program.thread_name()
+        )))
     }
 
-    fn gremlin_version(&self) -> Result<String, PyError> {
+    fn gremlin_version(&self) -> Result<String, MainError> {
         Ok(self.ports.program.version())
     }
-    fn release_name(&self) -> Result<String, PyError> {
+    fn release_name(&self) -> Result<String, MainError> {
         Ok(self.ports.program.release_name())
     }
-    fn gremlin_paused(&self) -> Result<bool, PyError> {
+    fn gremlin_paused(&self) -> Result<bool, MainError> {
         Ok(self.ports.run.paused())
     }
-    fn gremlin_active(&self) -> Result<bool, PyError> {
+    fn gremlin_active(&self) -> Result<bool, MainError> {
         Ok(self.ports.run.is_running())
     }
-    fn use_dark_mode(&self) -> Result<bool, PyError> {
+    fn use_dark_mode(&self) -> Result<bool, MainError> {
         Ok(crate::main_window::py_truthy(
             &self.config("ui.general.dark-mode"),
         ))
     }
-    fn health_broken_count(&self) -> Result<i32, PyError> {
+    fn health_broken_count(&self) -> Result<i32, MainError> {
         Ok(self.ports.program.health_broken_count())
     }
-    fn ui_scale(&self) -> Result<i32, PyError> {
+    fn ui_scale(&self) -> Result<i32, MainError> {
         Ok(self.ports.program.ui_scale())
     }
-    fn recent_profiles(&self) -> Result<Vec<String>, PyError> {
+    fn recent_profiles(&self) -> Result<Vec<String>, MainError> {
         // `list(value or [])`: a list's items as they are (QML reads them as texts).
         Ok(match self.config("global.internal.recent-profiles") {
             Value::Array(items) => items
@@ -457,43 +455,43 @@ impl BackendLink for RustBackendLink {
             _ => Vec::new(),
         })
     }
-    fn profile_contains_unsaved_changes(&self) -> Result<bool, PyError> {
+    fn profile_contains_unsaved_changes(&self) -> Result<bool, MainError> {
         Ok(self.ports.profile.has_unsaved_changes()
             || self.ports.program.logical_unsaved()
             || self.ports.program.osc_unsaved())
     }
-    fn profile_looks_unsaved(&self) -> Result<bool, PyError> {
+    fn profile_looks_unsaved(&self) -> Result<bool, MainError> {
         Ok(self.ports.profile.looks_unsaved()
             || self.ports.program.logical_unsaved()
             || self.ports.program.osc_unsaved())
     }
 
-    fn open_program_folder(&self) -> Result<(), PyError> {
+    fn open_program_folder(&self) -> Result<(), MainError> {
         self.ports
             .program
             .open_folder(&self.ports.program.program_folder());
         Ok(())
     }
-    fn open_data_folder(&self) -> Result<(), PyError> {
+    fn open_data_folder(&self) -> Result<(), MainError> {
         self.ports
             .program
             .open_folder(&self.ports.program.data_folder());
         Ok(())
     }
-    fn request_restart(&self, object: &dyn BackendObject) -> Result<(), PyError> {
+    fn request_restart(&self, object: &dyn BackendObject) -> Result<(), MainError> {
         object.emit_own("restartRequested", &[]);
         Ok(())
     }
-    fn set_restart_on_exit(&self, restart: bool) -> Result<(), PyError> {
+    fn set_restart_on_exit(&self, restart: bool) -> Result<(), MainError> {
         self.ports.program.set_restart_on_exit(restart);
         Ok(())
     }
-    fn emit_config_changed(&self) -> Result<(), PyError> {
+    fn emit_config_changed(&self) -> Result<(), MainError> {
         self.send(Notice::Plain(Topic::ConfigChanged));
         self.ports.program.refresh_audio();
         Ok(())
     }
-    fn note_save(&self, object: &dyn BackendObject, text: &str) -> Result<(), PyError> {
+    fn note_save(&self, object: &dyn BackendObject, text: &str) -> Result<(), MainError> {
         object.emit_own("saveNoted", &[text.to_owned()]);
         Ok(())
     }
@@ -510,10 +508,11 @@ impl BackendLink for RustBackendLink {
             Restored::Done => {
                 let answer = object.call("activate_gremlin", &json!([false]));
                 if let Some(error) = answer.get("error") {
-                    // Python's slot raised here and answered nothing (read as False).
-                    self.report(&PyError::new(
-                        error["class"].as_str().unwrap_or("Exception"),
-                        error["message"].as_str().unwrap_or(""),
+                    // The slot answered nothing here (read as False).
+                    self.report(&MainError::from_answer(
+                        error["what"].as_str().unwrap_or_default(),
+                        error["message"].as_str().unwrap_or_default(),
+                        error["code"].as_str(),
                     ));
                     return false;
                 }
@@ -532,7 +531,7 @@ impl BackendLink for RustBackendLink {
             }
         }
     }
-    fn discard_logical_device(&self) -> Result<(), PyError> {
+    fn discard_logical_device(&self) -> Result<(), MainError> {
         if !self.ports.program.logical_unsaved() {
             return Ok(());
         }
@@ -542,7 +541,7 @@ impl BackendLink for RustBackendLink {
         self.send(Notice::Plain(Topic::LogicalDeviceModified));
         Ok(())
     }
-    fn discard_osc_device(&self) -> Result<(), PyError> {
+    fn discard_osc_device(&self) -> Result<(), MainError> {
         if !self.ports.program.osc_unsaved() {
             return Ok(());
         }
@@ -552,11 +551,11 @@ impl BackendLink for RustBackendLink {
         self.send(Notice::Plain(Topic::OscDeviceModified));
         Ok(())
     }
-    fn discard_device_bindings_layouts(&self) -> Result<(), PyError> {
+    fn discard_device_bindings_layouts(&self) -> Result<(), MainError> {
         self.ports.program.discard_pending_layouts();
         Ok(())
     }
-    fn discard_recovery(&self, fpath: &str) -> Result<(), PyError> {
+    fn discard_recovery(&self, fpath: &str) -> Result<(), MainError> {
         self.ports
             .profile
             .discard_recovery(Some(fpath).filter(|p| !p.is_empty()));
@@ -569,7 +568,7 @@ impl BackendLink for RustBackendLink {
                 &gremlin_core::pyjson::Style::DEFAULT,
             ),
             Err(e) => {
-                log::error!(target: "system", "Listing unfinished actions\n{}: {}", e.class, e.message);
+                log::error!(target: "system", "Listing unfinished actions\n{e}");
                 "[]".to_owned()
             }
         }
@@ -582,7 +581,7 @@ impl BackendLink for RustBackendLink {
     }
 }
 
-/// One call out of the rules (`gremlin/ui/backend_host.py`'s `BackendHost`, method by method).
+/// One call out of the rules (`BackendHost`, method by method).
 struct RustHost<'a> {
     link: &'a RustBackendLink,
     object: &'a dyn BackendObject,
@@ -595,10 +594,10 @@ impl RustHost<'_> {
 }
 
 impl DeviceFacts for RustHost<'_> {
-    fn osc_label(&self, input_type: InputType, input_id: i64) -> Result<String, PyError> {
+    fn osc_label(&self, input_type: InputType, input_id: i64) -> Result<String, MainError> {
         self.ports().facts.device().osc_label(input_type, input_id)
     }
-    fn shown_name(&self, guid: &str) -> Result<String, PyError> {
+    fn shown_name(&self, guid: &str) -> Result<String, MainError> {
         self.ports().facts.device().shown_name(guid)
     }
     fn input_label(
@@ -606,16 +605,16 @@ impl DeviceFacts for RustHost<'_> {
         input_type: InputType,
         input_id: &IdKey,
         guid: &str,
-    ) -> Result<String, PyError> {
+    ) -> Result<String, MainError> {
         self.ports()
             .facts
             .device()
             .input_label(input_type, input_id, guid)
     }
-    fn device_info(&self, guid: &str) -> Result<DeviceInfo, PyError> {
+    fn device_info(&self, guid: &str) -> Result<DeviceInfo, MainError> {
         self.ports().facts.device().device_info(guid)
     }
-    fn load_mapping(&self, guid: &str) -> Result<(), PyError> {
+    fn load_mapping(&self, guid: &str) -> Result<(), MainError> {
         self.ports().facts.device().load_mapping(guid)
     }
 }
@@ -635,7 +634,7 @@ impl BackendHost for RustHost<'_> {
     fn suspend_highlight(&mut self) -> bool {
         self.ports().run.suspend_highlight()
     }
-    fn profile_snapshot(&mut self) -> Result<String, PyError> {
+    fn profile_snapshot(&mut self) -> Result<String, MainError> {
         self.ports().profile.snapshot()
     }
     fn input_is_running(&mut self) -> bool {
@@ -644,10 +643,10 @@ impl BackendHost for RustHost<'_> {
     fn input_is_inline(&mut self) -> bool {
         self.ports().run.input_is_inline()
     }
-    fn input_call(&mut self, command: &InputCommand) -> Result<(), PyError> {
+    fn input_call(&mut self, command: &InputCommand) -> Result<(), MainError> {
         self.ports().run.input_call(command)
     }
-    fn run_direct(&mut self, command: &InputCommand) -> Result<(), PyError> {
+    fn run_direct(&mut self, command: &InputCommand) -> Result<(), MainError> {
         self.ports().run.run_direct(command)
     }
     fn runner_is_running(&mut self) -> bool {
@@ -665,10 +664,10 @@ impl BackendHost for RustHost<'_> {
         } else if name == "setInputIndex" {
             match arg(0).parse::<i32>() {
                 Ok(index) => self.link.send(Notice::SetInputIndex(index)),
-                Err(_) => self.link.report(&PyError::new(
-                    "ValueError",
-                    format!("invalid literal for int() with base 10: '{}'", arg(0)),
-                )),
+                Err(_) => self.link.report(&MainError::BadValue(format!(
+                    "not a whole number: '{}'",
+                    arg(0)
+                ))),
             }
         } else if name == "reloadCurrentInputItem" {
             self.link.send(Notice::Plain(Topic::ReloadCurrentInputItem));
@@ -701,7 +700,7 @@ impl BackendHost for RustHost<'_> {
                     .map_err(|e| e.to_string())
             });
         if let Err(text) = result {
-            self.link.report(&PyError::gremlin(&text));
+            self.link.report(&MainError::Refused(text));
         }
     }
     fn devices_switching(&mut self) -> bool {
@@ -737,9 +736,10 @@ impl BackendHost for RustHost<'_> {
     fn load_profile_slot(&mut self, path: &str) {
         let answer = self.object.call("load_profile", &json!([path]));
         if let Some(error) = answer.get("error") {
-            self.link.report(&PyError::new(
-                error["class"].as_str().unwrap_or("Exception"),
-                error["message"].as_str().unwrap_or(""),
+            self.link.report(&MainError::from_answer(
+                error["what"].as_str().unwrap_or_default(),
+                error["message"].as_str().unwrap_or_default(),
+                error["code"].as_str(),
             ));
         }
     }
@@ -756,8 +756,8 @@ impl BackendHost for RustHost<'_> {
         self.ports().program.persist_log(text);
     }
     fn log_system(&mut self, level: &str, text: &str) {
-        // "exception": an error; Python also printed the traceback (no Python traceback,
-        // user 2026-12-12).
+        // "exception": an error; the traceback is not printed here
+        // (user 2026-12-12).
         match level {
             "debug" => log::debug!(target: "system", "{text}"),
             "info" => log::info!(target: "system", "{text}"),
@@ -789,7 +789,7 @@ impl BackendHost for RustHost<'_> {
     fn profile_create_pending(&mut self) {
         self.ports().profile.create_pending();
     }
-    fn profile_from_xml(&mut self, path: &str) -> Result<(), PyError> {
+    fn profile_from_xml(&mut self, path: &str) -> Result<(), MainError> {
         self.ports().profile.read_pending(path)
     }
     fn profile_adopt_pending(&mut self) {
@@ -810,7 +810,7 @@ impl BackendHost for RustHost<'_> {
     fn sys_path_insert(&mut self, folder: &str) {
         self.ports().program.script_path_insert(folder);
     }
-    fn cant_send_bindings(&mut self) -> Result<Vec<Value>, PyError> {
+    fn cant_send_bindings(&mut self) -> Result<Vec<Value>, MainError> {
         self.ports().profile.cant_send_bindings()
     }
     fn binding_device_name(&mut self, guid: &str) -> String {
@@ -850,9 +850,8 @@ impl MainWindowFacts for RustFacts {
     fn logical(&self) -> &dyn LogicalFacts {
         &*self.logical
     }
-    fn report(&self, error: &PyError) {
-        // What PySide printed through `sys.excepthook` (no Python traceback, user 2026-12-12).
-        log::error!(target: "system", "{}: {}", error.class, error.message);
+    fn report(&self, error: &MainError) {
+        log::error!(target: "system", "{error}");
     }
     fn clock_now(&self) -> f64 {
         self.clock.monotonic().as_secs_f64()
@@ -872,7 +871,7 @@ pub struct Installed {
     subscriptions: Vec<gremlin_core::notices::SubscriptionId>,
 }
 
-/// `EventListener.device_change_event`, to everything Python connected to it, in Python's
+/// the device-change event, to everything connected to it, in the
 /// connection order: the UIState (02 S33), the device list, the device models, the Logical
 /// Device selector, then the Backend at `backend`'s `_device_change` (02 S32), given what
 /// changed ("Name was unplugged."). Main thread only (the app queues each device change here).
@@ -913,8 +912,8 @@ impl Drop for Installed {
 
 /// Makes the main window's `UIState` and `Backend` (owned by the QObject at `parent`, 0:
 /// none) over the Rust owners, installs the device models' facts, and connects the
-/// program-wide notices Python connected (`backend.py`'s constructor, `device_models.install`,
-/// `ui_state.py`, `input_identifier.py`), in Python's order. Main thread only. The caller sets
+/// program-wide notices the Backend's constructor connects (`device_models.install`, the UIState
+/// and InputIdentifier code), in that order. Main thread only. The caller sets
 /// the context properties `backend` and `uiState` to the two addresses, then sends the start's
 /// `profileChanged` (`installed.call("profile_changed", &json!([]))`) once QML is loaded.
 #[cfg(feature = "qt_base")]
@@ -942,7 +941,7 @@ pub fn install(ports: MainPorts, parent: usize) -> Installed {
     let mut on = |topic: Topic, handler: gremlin_core::notices::Handler| {
         subscriptions.push(notices.subscribe(topic, Delivery::Auto, handler));
     };
-    // `ui_state.py`, `device_models.install`: profileChanged, in that order.
+    // The old ui_state code, `device_models.install`: profileChanged, in that order.
     on(
         Topic::ProfileChanged,
         Arc::new(|_| {
@@ -951,7 +950,7 @@ pub fn install(ports: MainPorts, parent: usize) -> Installed {
             crate::device_model::deliver(1, 0);
         }),
     );
-    // `input_identifier.py`, `device_models.install`: deviceNamesChanged.
+    // The old input_identifier code, `device_models.install`: deviceNamesChanged.
     on(
         Topic::DeviceNamesChanged,
         Arc::new(|_| {

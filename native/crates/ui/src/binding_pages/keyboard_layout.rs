@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The Keyboard page's rules (05 S128, CF-Q7; moved from `gremlin/ui/keyboard_layout.py`): the
+//! The Keyboard page's rules (05 S128, CF-Q7): the
 //! key list's store (order, groups, your names), the page hooks (Delete rules, Add Key, live
 //! tint) and the texts. The shared rows, filters, Undo and pane are
 //! [`ControlLayout`](super::control_layout::ControlLayout); this page is a
@@ -19,7 +19,7 @@ use gremlin_core::search_tags;
 use serde_json::{json, Value};
 
 use super::control_layout::{
-    parent_key, py_int, Event, InputKey, Item, Link, Page, ProfileAccess, Raise, Res, Row,
+    parent_key, py_int, Event, InputKey, Item, Link, Page, PageError, ProfileAccess, Res, Row,
     RowChange,
 };
 use super::live_follow::{follows, FollowState, LiveInputs};
@@ -73,21 +73,21 @@ pub trait KeyboardEnv {
     /// `store.friendly_name`: the file's name for a key.
     fn friendly_name(&self, ident: i64) -> String;
     /// `store.set_pending_layout(GUID_TEXT, layout, names, "Keyboard")` (the layout is
-    /// normalised already; names are `(key:<id>, name)` in Python's dict order).
+    /// normalised already; names are `(key:<id>, name)` in dict order).
     fn set_pending(&mut self, layout: &KeyLayout, names: &[(String, String)]);
     /// The profile's keys in any mode, profile order (`profile.inputs[GUID]`).
     fn profile_codes(&self) -> Vec<Code>;
     /// `key_name(code)`.
     fn key_name(&self, code: Code) -> String;
-    /// `keyboard.key_from_code(*code).virtual_code`; `None` where Python raises.
+    /// `keyboard.key_from_code(*code).virtual_code`; `None` where it raises.
     fn virtual_code(&self, code: Code) -> Option<i64>;
 }
 
 /// `KeyboardLayoutStore`: order, groups and names of the keys.
 #[derive(Debug, Clone, Default)]
 pub struct KeyboardStore {
-    /// A "discarded" or "replaced" notice arrived while a step ran: Python loaded the store at
-    /// once, in the middle of the step. Here it loads at the next point the store is free:
+    /// A "discarded" or "replaced" notice arrived while a step ran: the store does not load
+    /// in the middle of the step. It loads at the next point the store is free:
     /// right after the layout is handed to the unsaved layouts (where the notice came from),
     /// else at the next rebuild. Shared with [`KeyLive`].
     pub reload: Rc<Cell<bool>>,
@@ -195,7 +195,7 @@ impl KeyboardStore {
             .collect();
         env.set_pending(&self.layout_doc(), &names);
         // A notice that came while it was handed over: the store reads the layout again now,
-        // as Python's listener did, and the rest of the step goes on with it.
+        // and the rest of the step goes on with it.
         if self.reload.take() {
             self.load(&*env);
         }
@@ -429,15 +429,12 @@ impl KeyboardStore {
         identifier: &str,
         group: Option<&str>,
         before: Option<&str>,
-    ) -> Result<(), Raise> {
+    ) -> Result<(), PageError> {
         let Some(ident) = py_int(identifier) else {
-            return Err(Raise::new(
-                "ValueError",
-                &format!(
-                    "invalid literal for int() with base 10: {}",
-                    gremlin_core::py_repr::str_repr(identifier)
-                ),
-            ));
+            return Err(PageError::BadValue(format!(
+                "not a whole number: {}",
+                gremlin_core::py_repr::str_repr(identifier)
+            )));
         };
         let folder = self.ensure(group.unwrap_or(""));
         if folder.is_empty() {
@@ -522,9 +519,9 @@ impl KeyboardStore {
         env: &mut dyn KeyboardEnv,
         identifier: &str,
         text: &str,
-    ) -> Result<(), Raise> {
+    ) -> Result<(), PageError> {
         let Some(ident) = py_int(identifier) else {
-            return Err(Raise::new("ValueError", "invalid literal for int()"));
+            return Err(PageError::BadValue("not a whole number".into()));
         };
         let mut cleaned = pytext::strip(text).to_owned();
         let codes = self.all_codes(env);
@@ -707,10 +704,10 @@ impl<B: KeyboardBackend> KeyboardPage<B> {
         self.live.len()
     }
 
-    /// A `GremlinError`: Python logs its message when it is made; its text is the repr.
-    fn gremlin(&self, message: &str) -> Raise {
+    /// A `GremlinError`: its message is logged when it is made; its text is the repr.
+    fn gremlin(&self, message: &str) -> PageError {
         self.b.event(&Event::Log("error", message.to_owned()));
-        Raise::new("GremlinError", &gremlin_core::py_repr::str_repr(message))
+        PageError::Refused(gremlin_core::py_repr::str_repr(message))
     }
 
     /// `_on_key`: `ident` is `key_id_of(event.identifier)`.

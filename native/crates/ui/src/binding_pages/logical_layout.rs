@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The Logical Device page's rules (05 S131, S142; moved from `gremlin/ui/logical_layout.py`,
+//! The Logical Device page's rules (05 S131, S142,
 //! `LogicalLayoutModel`): writer rows, the Assign Hardware list and its links, adding inputs,
 //! the writers' axis settings, the live tint and follow. The shared rows, filters, Undo and pane
 //! are [`ControlLayout`]; this page is a [`Page`] over a [`LogicalBackend`].
@@ -8,7 +8,7 @@
 //! No Qt. What stays with the backend (the Logical Device's own file, the profile's actions and
 //! their XML, the devices, the claims, the OSC rows and the keyboard table) comes through
 //! [`LogicalBackend`]; the rules here only decide what to ask, in which order, and what text
-//! and rows come out. Python's per-link primitives (`_add_link`, `_remove_link`, `_link_record`,
+//! and rows come out. The per-link primitives (`_add_link`, `_remove_link`, `_link_record`,
 //! `_detach_links`) are backend calls: they edit `Map to Logical Device` actions inside the
 //! profile's bindings, which the profile owner (stage G/J) holds.
 
@@ -22,8 +22,8 @@ use serde_json::{json, Value};
 
 use super::control_layout::{
     group_key, input_type_value, invalid_type_log, kind_word, parent_key, parse_parent_with,
-    py_int, take_own_items, type_of_name, ControlLayout, Item, Link, Page, ProfileAccess, Raise,
-    Res, Row,
+    py_int, take_own_items, type_of_name, ControlLayout, Item, Link, Page, PageError,
+    ProfileAccess, Res, Row,
 };
 use super::live_follow::{follows, FollowState, LiveInputs};
 
@@ -36,7 +36,7 @@ pub enum SrcId {
 }
 
 impl SrcId {
-    /// Python's `str(item.input_id)`.
+    /// `str(item.input_id)`.
     fn text(&self) -> String {
         match self {
             Self::Num(n) => n.to_string(),
@@ -47,7 +47,7 @@ impl SrcId {
     }
 }
 
-/// A `Map to Logical Device` action that writes a logical input (Python's `(item, binding,
+/// A `Map to Logical Device` action that writes a logical input (the `(item, binding,
 /// action)` triple from `_links_for`).
 #[derive(Debug, Clone, PartialEq)]
 pub struct LinkSource {
@@ -143,11 +143,11 @@ pub trait LogicalBackend: Page {
     fn detach_links(&mut self, kind: InputType, id: i64) -> Vec<Value>;
     /// `_device_name`.
     fn device_name(&self, guid: &str) -> String;
-    /// `keyboard.key_from_code(scan, extended).name`; `None` where Python raises.
+    /// `keyboard.key_from_code(scan, extended).name`; `None` where it raises.
     fn key_name(&self, scan: i64, extended: bool) -> Option<String>;
     /// `_action_by_id(id) is not None` for a non-empty id with a profile.
     fn action_exists(&self, id: &str) -> bool;
-    /// `action.axis_mode = AxisMode.to_enum(mode)`; `GremlinError` for an unknown mode.
+    /// `action.axis_mode = AxisMode.to_enum(mode)`; a refused mode is `PageError::Refused`.
     fn set_axis_mode(&mut self, id: &str, mode: &str) -> Res<()>;
     fn set_axis_scaling(&mut self, id: &str, scale: f64);
     fn set_button_inverted(&mut self, id: &str, inverted: bool);
@@ -171,7 +171,7 @@ pub struct InputEvent {
     pub same_device: bool,
     pub event_type: InputType,
     pub identifier: i64,
-    /// `float(event.value or 0.0)` for an axis; `None` where Python's `float()` raises.
+    /// `float(event.value or 0.0)` for an axis; `None` where `float()` raises.
     pub axis_value: Option<f64>,
     pub is_pressed: bool,
     /// A hat's value is `None` or `(0, 0)`.
@@ -189,7 +189,7 @@ fn live_kind(kind: InputType) -> Option<&'static str> {
 }
 
 /// `_live_value`: an axis -1..1, a button or a hat away from centre 1.0, else 0.0.
-// Python's `max(-1.0, min(1.0, v))` turns NaN into 1.0; `f64::clamp` would keep NaN.
+// `max(-1.0, min(1.0, v))` turns NaN into 1.0; `f64::clamp` would keep NaN.
 #[allow(clippy::manual_clamp)]
 pub fn live_value(event: &InputEvent) -> f64 {
     match event.event_type {
@@ -221,8 +221,8 @@ struct LiveState {
 }
 
 /// The live tint, the stamp and the axis timer's flag, outside the engine: an input event is
-/// handled at once even while a step of the engine runs (Python's `_on_input` ran at once too,
-/// and saw the half-written page). Its signals go into the page's queue in place, so they
+/// handled at once even while a step of the engine runs (`_on_input` runs at once too,
+/// and sees the half-written page). Its signals go into the page's queue in place, so they
 /// reach Qt in order with the step's own.
 #[derive(Clone)]
 pub struct InputHandle {
@@ -570,7 +570,7 @@ pub fn parse_control(key: &str, on_invalid: impl FnOnce()) -> Option<Control> {
     })
 }
 
-/// Python's `uuid.UUID(text)` text, `None` where it raises `ValueError`.
+/// The text of `uuid.UUID(text)`, `None` where it is not a valid id.
 pub fn uuid_text(text: &str) -> Option<String> {
     let t = text.replace("urn:", "").replace("uuid:", "");
     let t = t.trim_matches(|c| c == '{' || c == '}').replace('-', "");
@@ -608,7 +608,7 @@ impl<B: LogicalBackend> ControlLayout<LogicalPage<B>> {
     ) -> Res<()> {
         let Some(kind) = type_of_name(type_name) else {
             self.page.event(&invalid_type_log());
-            return Err(Raise::new("GremlinError", "'Invalid type in lookup'"));
+            return Err(PageError::Refused("'Invalid type in lookup'".into()));
         };
         let word = if count == 1 {
             capitalize(type_name)
@@ -644,7 +644,7 @@ impl<B: LogicalBackend> ControlLayout<LogicalPage<B>> {
         }
         match self.page.b.set_axis_mode(writer_id, mode) {
             Ok(()) => {}
-            Err(e) if e.kind == "GremlinError" => return Ok(()),
+            Err(PageError::Refused(_)) => return Ok(()),
             Err(e) => return Err(e),
         }
         self.rebuild();
@@ -842,10 +842,7 @@ impl<B: LogicalBackend> ControlLayout<LogicalPage<B>> {
                     };
                 }
                 let Some(guid_obj) = uuid_text(&spec.guid) else {
-                    return Err(Raise::new(
-                        "ValueError",
-                        "badly formed hexadecimal UUID string",
-                    ));
+                    return Err(PageError::BadValue("not a valid device id".into()));
                 };
                 let linked = page.b.links_for(logical_kind, logical_id).iter().any(|s| {
                     s.device_id == guid_obj

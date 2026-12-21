@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Map to Keyboard's own backend calls (`action_plugins/map_to_keyboard/model.py`), typed:
+//! Map to Keyboard's own backend calls, typed:
 //! the keys the action holds ([`MapToKeyboardCalls::keys`]), what the key table makes of
 //! recorded scan codes (`resolve`) and writing the new keys (`write`). The keys are the action's
 //! `<input>` elements (scan code, extended flag); their names come from the key table
@@ -48,7 +48,7 @@ pub struct MapToKeyboardCalls {
     layout: Arc<dyn SharedLayout>,
 }
 
-/// Registers Map to Keyboard's calls with the backend (Python `register_tag`).
+/// Registers Map to Keyboard's calls with the backend.
 pub fn register(backend: &RustEditorBackend, layout: Arc<dyn SharedLayout>) {
     backend.set_family(Arc::new(MapToKeyboardCalls {
         tables: Mutex::new(KeyTables::new()),
@@ -175,11 +175,11 @@ pub(crate) fn golden(
     args: &[serde_json::Value],
 ) -> Option<Result<serde_json::Value, crate::editor_error::EditorError>> {
     use serde_json::json;
-    // The recorded codes (a list that isn't one raised as Python's iteration did).
+    // The recorded codes (a value that is not a list is an error).
     let codes = || -> Result<Vec<KeyCode>, EditorError> {
         args.first()
             .and_then(Value::as_array)
-            .ok_or_else(|| EditorError::WrongType("'NoneType' object is not iterable".into()))?
+            .ok_or_else(|| EditorError::WrongType("the recorded codes are missing".into()))?
             .iter()
             .map(code_of)
             .collect()

@@ -36,7 +36,7 @@ impl Library {
         })
     }
 
-    /// `_view`: the list's records joined with the sticks set up here and the
+    /// The list's records joined with the sticks set up here and the
     /// ones plugged in now.
     pub(super) fn view(&self, doc: &Map<String, Value>) -> Vec<DeviceRow> {
         struct Build {

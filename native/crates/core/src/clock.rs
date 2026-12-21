@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The time the program runs on (Python `gremlin/clock.py` and the test mode's `FakeClock`
-//! in `gremlin/test_api.py`). The only module that reads real time or sleeps on it.
+//! The time the program runs on, and the test mode's fake clock. The only module that reads real
+//! time or sleeps on it.
 //!
 //! The program uses [`SystemClock`]; tests use a [`VirtualClock`], which only
-//! [`VirtualClock::step`] moves. Test mode's program clock is a [`ShiftedClock`]: real time
-//! whose wall-clock reading `test.clock.set` can move (13 S58).
+//! [`VirtualClock::step`] moves. Test mode's program clock is a [`ShiftedClock`]: real time whose
+//! wall-clock reading `test.clock.set` can move (13 S58).
 
 use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
@@ -26,12 +26,12 @@ pub const MIN_PERIOD: Duration = Duration::from_millis(1);
 
 /// Time, sleeps, waits and timers.
 pub trait Clock: Send + Sync {
-    /// Wall-clock time (Python `clock.now`).
+    /// Wall-clock time.
     fn now(&self) -> SystemTime;
     /// Time that only goes forward, from a fixed origin: for elapsed time.
     fn monotonic(&self) -> Duration;
     fn sleep(&self, duration: Duration);
-    /// Waits `duration`, or less when `event` is set; true if it was set (Python `clock.wait`).
+    /// Waits `duration`, or less when `event` is set; true if it was set.
     fn wait_timeout(&self, event: &Event, duration: Duration) -> bool;
     /// Calls `f` on a named thread after `delay`; `cancel()` on the handle stops it.
     fn call_after(&self, name: &str, delay: Duration, f: TimerFn) -> TimerHandle;
@@ -223,7 +223,7 @@ impl Clock for SystemClock {
 static PROGRAM: Mutex<Option<Arc<dyn Clock>>> = Mutex::new(None);
 
 /// The program clock: what timed code reads time and makes timers on, so a test can swap in
-/// a fake one (Python `gremlin.clock` functions, which tests replace). The real clock unless
+/// a fake one (which tests replace). The real clock unless
 /// [`set_program`] swapped another in. Read it each time; don't keep it across a swap.
 pub fn program() -> Arc<dyn Clock> {
     match &*lock(&PROGRAM) {
@@ -238,7 +238,7 @@ pub fn set_program(clock: Option<Arc<dyn Clock>>) {
     *lock(&PROGRAM) = clock;
 }
 
-/// Real-time bounds of a [`VirtualClock`] (Python `SLEEP_LIMIT_S`, `SETTLE_LIMIT_S`).
+/// Real-time bounds of a [`VirtualClock`] (sleep and settle limits).
 #[derive(Clone, Copy, Debug)]
 pub struct Limits {
     /// The longest a sleep waits for steps to reach it.
@@ -256,7 +256,7 @@ impl Default for Limits {
     }
 }
 
-/// Bound on wake/fire rounds in one step (Python `STEP_LIMIT`).
+/// Bound on wake/fire rounds in one step.
 const STEP_LIMIT: usize = 100_000;
 /// How often a sleep with an event looks at it, so a stop never waits for a step.
 const EVENT_POLL: Duration = Duration::from_millis(5);

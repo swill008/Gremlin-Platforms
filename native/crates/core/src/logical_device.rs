@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! The Logical Device's rows with their file, live values and change notice: the one owner of
-//! `LogicalDevice()` (Python `gremlin/logical_device.py` `LogicalRows` / `LogicalDevice`,
+//! `LogicalDevice()` (`LogicalRows` / `LogicalDevice`,
 //! `notify_rows`, `resolve_logical_reference`) and of the load, save and reload that fill
-//! and write them (`gremlin/logical_device_file.py` `load`, `save`, `save_if_dirty`;
-//! `gremlin/modules/store.py` `_reload_logical_device`). J2-W7; implements the J0
+//! and write them (`load`, `save`, `save_if_dirty`;
+//! the Logical Device reload). Implements the J0
 //! contract's [`LogicalStoreOwner`].
 //!
 //! The rules are [`crate::logical_rows`]. Here: one lock over the rows, so an edit from the
@@ -13,7 +13,7 @@
 //! or the reload said it by hand: `BurstNotice` with `sent_elsewhere`) and the edit note
 //! (`edits.note_edit`, [`note_outside_edit`]) after the lock is let go, since a handler may
 //! read the rows again. The live values the Run writes are one map shared with every
-//! [`LogicalDevice`] made by [`LogicalDeviceRows::run_device`] (`_VALUE_LOCK`, 06 RB11).
+//! [`LogicalDevice`] made by [`LogicalDeviceRows::run_device`] (06 RB11).
 
 use std::path::Path;
 use std::sync::{Arc, Mutex};
@@ -62,7 +62,7 @@ impl LogicalDeviceRows {
             Arc::new(move || {
                 send_hub.send(Notice::Plain(Topic::LogicalDeviceModified), Origin::Rust);
             }),
-            // `_listen_rows`: a page that sends logicalDeviceModified by hand after its change
+            // A page that sends logicalDeviceModified by hand after its change
             // has said it, so the pending send is dropped.
             Some(Arc::new(move |burst: &Arc<Burst>| {
                 let weak = Arc::downgrade(burst);
@@ -200,7 +200,7 @@ impl LogicalDeviceRows {
         self.read(LogicalRows::memento)
     }
 
-    /// `restore(memo)`; Python raised out of it when a label was taken by another control
+    /// `restore(memo)`; it raised when a label was taken by another control
     /// (GremlinError) or the memento named a control it couldn't make.
     pub fn restore_checked(&self, memo: &Doc) -> RowsResult<()> {
         self.edit(|rows| rows.restore(memo))

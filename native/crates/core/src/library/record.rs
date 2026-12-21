@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The Device Library's History entries (`device_library._action`, `_note_list`,
-//! `_note_file`, `_finish`; spec 10 S51, 08 S12a): one user action is one History entry
+//! The Device Library's History entries (the action, the list note,
+//! the file note, the finish; spec 10 S51, 08 S12a): one user action is one History entry
 //! (area "modules", kind "library") holding the list's text and each pack the action wrote or
 //! removed, as they were before and after, so History's Restore (and the window's Undo and
 //! Redo) put them back.
@@ -10,8 +10,8 @@
 //! Library's folder goes through it and is noted into the action open on that thread (the
 //! list's text, or a kept copy of the pack from History) before it happens. An action is
 //! opened around each change ([`RecordingFs::action`]); actions nest (an inner one is part of
-//! the outer, its title offered to it) and run one at a time across threads, as Python's
-//! `_LOCK` (an `RLock`) held them. A quiet action (when sticks were seen, Undo's last change,
+//! the outer, its title offered to it) and run one at a time across threads, held by a
+//! reentrant lock. A quiet action (when sticks were seen, Undo's last change,
 //! a configuration's own log) writes no entry. Nothing changed: no entry.
 
 use std::collections::{BTreeMap, HashSet};
@@ -29,7 +29,7 @@ use crate::sync::lock;
 
 use crate::json_value::truthy_opt as truthy;
 
-/// Where the Library's History entries go (`gremlin.history` as `device_library` uses it).
+/// Where the Library's History entries go (History as `device_library` uses it).
 pub trait LibraryRecorder: Send + Sync {
     /// `history.keep_file(path)`: a kept copy of a file's bytes; its name, "" when it can't
     /// be written.
@@ -74,14 +74,14 @@ const SLICE: Duration = Duration::from_millis(100);
 /// After this long waiting for another thread's change, the wait is logged (once).
 const SLOW: Duration = Duration::from_secs(10);
 
-/// A pack as an action saw it (`_kept`).
+/// A pack as an action saw it.
 #[derive(Debug, Clone, PartialEq, Eq)]
 struct Kept {
     exists: bool,
     kept_file: String,
 }
 
-/// The action being recorded (`_current`).
+/// The action being recorded.
 #[derive(Default)]
 struct Act {
     title: String,
@@ -149,10 +149,10 @@ pub struct RecordingFs {
     free: Condvar,
 }
 
-/// The way in, held by one thread (`_LOCK`); left on drop.
+/// The way in, held by one thread; left on drop.
 pub struct Gate<'a>(&'a RecordingFs);
 
-/// An open action; on drop the outermost one writes its History entry (`_finish`).
+/// An open action; on drop the outermost one writes its History entry.
 pub struct Action<'a> {
     fs: &'a RecordingFs,
     _gate: Gate<'a>,
@@ -222,7 +222,7 @@ impl RecordingFs {
     }
 
     /// `with _action(title, quiet):` one History entry for what the block changes. Nested:
-    /// part of the outer one (its title offered to it, `_name_action`).
+    /// part of the outer one (its title offered to it).
     pub fn action(&self, title: &str, quiet: bool) -> Action<'_> {
         let gate = self.gate();
         let mut held = lock(&self.held);
@@ -247,7 +247,7 @@ impl RecordingFs {
         }
     }
 
-    /// `_name_action`: what the action open on this thread did.
+    /// What the action open on this thread did.
     pub fn name(&self, titles: &[String]) {
         let me = thread::current().id();
         let mut held = lock(&self.held);
@@ -277,15 +277,15 @@ impl RecordingFs {
         held.act.as_mut().map(f)
     }
 
-    /// `_list_text`: the list's text, `None` when it can't be read (newlines as Python's
-    /// `read_text` gives them).
+    /// The list's text, `None` when it can't be read (newlines as the file
+    /// has them).
     fn list_text(&self) -> Option<String> {
         let bytes = self.inner.read(LIST_NAME).ok().flatten()?;
         let text = String::from_utf8(bytes).ok()?;
         Some(text.replace("\r\n", "\n").replace('\r', "\n"))
     }
 
-    /// `_kept`: a pack now; a kept copy in History when it is there.
+    /// A pack now; a kept copy in History when it is there.
     fn kept(&self, rel: &str) -> Kept {
         if rel == "." {
             // The library folder is not a file (`Path.is_file()`).
@@ -309,7 +309,7 @@ impl RecordingFs {
                 exists: false,
                 kept_file: String::new(),
             },
-            // There but not readable: Python's `keep_file` answered "".
+            // There but not readable: the kept copy is "".
             Err(_) => Kept {
                 exists: self.inner.exists(rel),
                 kept_file: String::new(),
@@ -317,7 +317,7 @@ impl RecordingFs {
         }
     }
 
-    /// `_note_list`: the list as it is before the action's first write of it.
+    /// The list as it is before the action's first write of it.
     pub fn note_list(&self) {
         if !self.noting() || self.with_act(|act| act.list.is_some()) != Some(false) {
             return;
@@ -332,10 +332,10 @@ impl RecordingFs {
         });
     }
 
-    /// `_note_file`: a pack about to be written or removed, kept as it is now.
+    /// A pack about to be written or removed, kept as it is now.
     pub fn note_file(&self, rel: &str) {
-        // A setup whose `file` is empty is the folder itself: Python's `_rel` gave "." and
-        // `_kept` (not a file) gave "not there", so "." is noted and nothing is kept.
+        // A setup whose `file` is empty is the folder itself: the path is ".", which is not a
+        // file, so "." is noted and nothing is kept.
         let rel = if rel.is_empty() {
             ".".to_owned()
         } else {
@@ -434,7 +434,7 @@ impl RecordingFs {
         }
     }
 
-    /// `_finish`: the entry, when anything changed.
+    /// The entry, when anything changed.
     fn finish(&self, act: Act) {
         if act.quiet {
             return;
@@ -584,7 +584,7 @@ fn text_of(rec: &Map<String, Value>, key: &str) -> String {
     }
 }
 
-/// `_records`: the list's device records.
+/// The list's device records.
 fn records(text: Option<&str>) -> Vec<Map<String, Value>> {
     let Some(text) = text.filter(|t| !t.is_empty()) else {
         return Vec::new();
@@ -601,7 +601,7 @@ fn records(text: Option<&str>) -> Vec<Map<String, Value>> {
     }
 }
 
-/// `_devices_changed` (S56: Show in History): each record the list changed, and each whose
+/// The devices changed (S56: Show in History): each record the list changed, and each whose
 /// configurations are the packs touched, as `{"guid", "name"}` (its own name).
 pub fn devices_changed(before: Option<&str>, after: Option<&str>, files: &[String]) -> Vec<Value> {
     let keyed = |text| {

@@ -5,7 +5,7 @@
 use super::*;
 
 impl MacroTag {
-    /// A step the spec makes (Python `_new_step`): the element and the edits its
+    /// A step the spec makes: the element and the edits its
     /// assignments noted.
     pub(super) fn new_step(
         &self,
@@ -42,7 +42,7 @@ impl MacroTag {
         }
     }
 
-    /// The step the recorder made of a queued event (Python `_recorded_step`).
+    /// The step the recorder made of a queued event.
     pub(super) fn recorded_step(&self, entry: Entry) -> Result<Element, EditorError> {
         let mut f = StepFields::new();
         let mut put = |k: &str, v: Value| {
@@ -116,7 +116,7 @@ impl MacroTag {
         Ok(step_element(tag, &f))
     }
 
-    /// `macro_write`: the macro's settings the editor changed (Python attribute names, in
+    /// `macro_write`: the macro's settings the editor changed (by attribute name, in
     /// the order sent), the new steps it made (kept until `insert` puts them in the list),
     /// and the rule's edit count (`_pad`: at least `expected` edits are noted).
     pub fn write(
@@ -256,15 +256,15 @@ impl MacroTag {
         Ok(made)
     }
 
-    /// `macro_insert`: the next new step `write` made goes into the list at `row` (Python
-    /// `list.insert`); its key and tag.
+    /// `macro_insert`: the next new step `write` made goes into the list at `row`
+    /// (a list insert); its key and tag.
     pub fn insert(&self, cx: &CallCx<'_>, row: i64) -> Result<(u64, String), EditorError> {
         let handle = cx.record.handle;
         let step = self.with_state(handle, |s| match s.pending.as_mut() {
             None => Err(key_error("pending")),
             Some(p) => p
                 .pop_front()
-                .ok_or_else(|| EditorError::OutOfRange("pop from empty list".into())),
+                .ok_or_else(|| EditorError::OutOfRange("the list is empty".into())),
         })?;
         let tag = step.attribute("type").unwrap_or_default().to_owned();
         let key = self.next_key();
@@ -292,9 +292,8 @@ impl MacroTag {
         let handle = cx.record.handle;
         let removed = cx.with_action(|m, id| {
             let len = step_positions(m.action(id).ok_or_else(|| key_error(id))?).len();
-            let place = index_of(row, len).ok_or_else(|| {
-                EditorError::OutOfRange("list assignment index out of range".into())
-            })?;
+            let place = index_of(row, len)
+                .ok_or_else(|| EditorError::OutOfRange("index out of range".into()))?;
             let mut taken = None;
             m.edit_action_unnoted(id, |a| {
                 let at = step_positions(a)[place];
@@ -329,7 +328,7 @@ impl MacroTag {
         let (from, to) = cx.with_action(|m, id| {
             let len = step_positions(m.action(id).ok_or_else(|| key_error(id))?).len();
             let from = index_of(source, len)
-                .ok_or_else(|| EditorError::OutOfRange("pop index out of range".into()))?;
+                .ok_or_else(|| EditorError::OutOfRange("index out of range".into()))?;
             let target = if destination > source {
                 destination - 1
             } else {

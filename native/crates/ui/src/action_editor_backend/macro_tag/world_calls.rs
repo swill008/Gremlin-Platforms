@@ -9,9 +9,9 @@ impl MacroTag {
     /// The rules' `config.set` line, `name=value`: a list of type names for
     /// "record-event-types" (`['axis', 'button']`), else `True` / `False`.
     pub fn config_set(&self, text: &str) -> Result<(), EditorError> {
-        let (name, value) = text.split_once('=').ok_or_else(|| {
-            EditorError::BadValue("not enough values to unpack (expected 2, got 1)".into())
-        })?;
+        let (name, value) = text
+            .split_once('=')
+            .ok_or_else(|| EditorError::BadValue("expected 2 values, got 1".into()))?;
         let value = if name == "record-event-types" {
             json!(literal_list(value)?)
         } else {
@@ -23,9 +23,9 @@ impl MacroTag {
 
     /// The rules' `showNotification` line, `title|text`.
     pub fn show_notification(&self, cx: &CallCx<'_>, text: &str) -> Result<(), EditorError> {
-        let (title, message) = text.split_once('|').ok_or_else(|| {
-            EditorError::BadValue("not enough values to unpack (expected 2, got 1)".into())
-        })?;
+        let (title, message) = text
+            .split_once('|')
+            .ok_or_else(|| EditorError::BadValue("expected 2 values, got 1".into()))?;
         cx.port()
             .send(gremlin_core::notices::Notice::ShowNotification {
                 title: title.to_owned(),
@@ -39,7 +39,7 @@ impl MacroTag {
     pub fn listener(&self, cx: &CallCx<'_>, connect: bool, kind: &str) -> Result<(), EditorError> {
         if !LISTENER_KINDS.contains(&kind) {
             return Err(EditorError::NoSuchPart(format!(
-                "'EventListener' object has no attribute '{kind}_event'"
+                "the event listener has no '{kind}_event'"
             )));
         }
         self.world.listener(connect, kind, cx.record.handle);

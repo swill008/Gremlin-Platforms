@@ -1,19 +1,19 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Tools > Device Setup > HidHide (02 S60-S124): the window's rules. Moved from
-//! `gremlin/ui/hidhide.py` (`HidHideModel` and its helpers). This module decides what the
+//! Tools > Device Setup > HidHide (02 S60-S124): the window's rules. It covers
+//! `HidHideModel` and its helpers. This module decides what the
 //! window shows and when: the reload (driver state, saved choices, the device rows with their
 //! module links and pictures, the sort), the setters (cloak, list mode, hidden devices, Gremlin
 //! control, programs, pictures), the Input Tester lines and the path checks. No Qt.
 //!
-//! What stays Python's, behind a [`HidHideBackend`] that Python installs once
-//! (`set_hidhide_backend`): the HidHide driver client (`gremlin/hidhide_driver.py`,
-//! not ported yet), the saved HidHide setup (`gremlin/hidhide_setup.py`, kept in the Python
+//! What the program supplies, behind a [`HidHideBackend`] that it installs once
+//! (`set_hidhide_backend`): the HidHide driver client
+//! the saved HidHide setup (kept in the
 //! config), the Input Tester link and its datetimes, the process lists (`process_paths`), the
 //! pathlib work on program and picture paths (`resolve`, `stem`, `is_file`), the device list
 //! (dill), `HardwareProfile` pictures, the Reset Devices list and `QDesktopServices`. Each
-//! backend call keeps the `try/except` and the log line Python had around it, so the log lines
-//! are Python's own.
+//! backend call keeps the `try/except` and the log line around it, so the log lines
+//! are the backend's own.
 
 use std::collections::{BTreeMap, HashSet};
 use std::sync::{Arc, Mutex};
@@ -22,23 +22,20 @@ use gremlin_core::profile_xml::py_bool;
 
 use crate::options_window::Value;
 
-/// The page where HidHide is downloaded (`_DOWNLOAD`).
+/// The page where HidHide is downloaded.
 pub const DOWNLOAD: &str = "https://github.com/nefarius/HidHide/releases";
 /// Appended to the Last Status line when the result is older than the last HidHide change.
 pub const STALE_RESULT: &str = " (before the last HidHide change: run the Input Tester again)";
-/// Python `logging.DEBUG`, `INFO`, `WARNING`.
+/// Logging levels `DEBUG`, `INFO`, `WARNING`.
 pub const LOG_DEBUG: i32 = 10;
 pub const LOG_INFO: i32 = 20;
 pub const LOG_WARNING: i32 = 30;
-/// Shown when the Input Tester program is not built (no link).
-pub const TESTER_NOT_BUILT: &str =
-    "The Input Tester isn't built. From the program folder run: python tools/build_input_tester.py";
 /// The name `addInputTesterToList` and `updateTesterPath` give the entry.
 pub const TESTER_ENTRY_NAME: &str = "Gremlin Input Tester";
 /// The error `setCloak` and friends show when the driver gave no text.
 pub const DRIVER_CALL_FAILED: &str = "HidHide's driver couldn't do that. Try again, and check Tools › Drivers if it keeps happening.";
 
-/// One device row (`list_hid_devices` plus what the window adds), keys in Python's order.
+/// One device row (`list_hid_devices` plus what the window adds), keys in their order.
 pub type Row = Vec<(String, Value)>;
 
 /// One program on the list.
@@ -48,13 +45,13 @@ pub struct Game {
     pub path: String,
 }
 
-/// One device Gremlin knows (`_dill_matches()`), as the window needs it.
+/// One device Gremlin knows, as the window needs it.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct DillDevice {
-    /// `_module_label(dev)`: "vJoy N" for a virtual device, else its name.
+    /// "vJoy N" for a virtual device, else its name.
     pub label: String,
     pub is_virtual: bool,
-    /// `int(dev.vjoy_id)`; `None` when Python could not read one.
+    /// `int(dev.vjoy_id)`; `None` when no number could be read.
     pub vjoy_id: Option<i64>,
     /// `int(dev.vendor_id)` and `int(dev.product_id)`; `None` when unreadable.
     pub vendor_id: Option<i64>,
@@ -74,9 +71,9 @@ pub struct TesterRead {
     pub stale: bool,
 }
 
-/// What the window needs from Python. Every method is one Python call with its guards.
+/// What the window needs from the program. Every method is one call with its guards.
 pub trait HidHideBackend: Send + Sync {
-    // The saved setup (gremlin.hidhide_setup)
+    // The saved setup
     fn clear_settings_error(&self);
     fn ensure_options(&self);
     fn settings_error(&self) -> String;
@@ -104,7 +101,7 @@ pub trait HidHideBackend: Send + Sync {
     /// `hidhide_setup.card_photo(stored)`.
     fn card_photo(&self, stored: &str) -> Option<String>;
     fn forget_unlisted_photos(&self, rows: &[Row]);
-    // The driver (gremlin.hidhide_driver)
+    // The driver
     fn driver_present(&self) -> bool;
     /// `last_open_error() == ERROR_ACCESS_DENIED`.
     fn access_denied(&self) -> bool;
@@ -117,13 +114,13 @@ pub trait HidHideBackend: Send + Sync {
     fn last_error(&self) -> String;
     /// `list_hid_devices(gaming_only)`; a raising walk is logged and reads as no rows.
     fn list_hid_devices(&self, gaming_only: bool) -> Vec<Row>;
-    /// `_vid_pid(instance)`.
+    /// The vendor and product ids of a device instance.
     fn vid_pid(&self, instance: &str) -> (Option<i64>, Option<i64>);
-    /// `_display_name("", "", row_name, device_name)`.
+    /// The name shown for a row and its device.
     fn display_name(&self, row_name: &str, device_name: &str) -> String;
-    /// `_hh_log(message, level)`.
+    /// Writes one line to the log at a level.
     fn hh_log(&self, message: &str, level: i32);
-    /// The "set hidden" line, whose lists Python prints with `repr`.
+    /// The "set hidden" line, whose lists are printed with `repr`.
     fn log_set_hidden(&self, hidden: bool, instance_id: &str, group: &[String], kept: &[String]);
     // Devices and pictures
     fn dill_devices(&self) -> Vec<DillDevice>;
@@ -170,12 +167,12 @@ pub fn set_backend(backend: Arc<dyn HidHideBackend>) {
     *BACKEND.lock().unwrap_or_else(|e| e.into_inner()) = Some(backend);
 }
 
-/// The installed backend, `None` before Python installs one.
+/// The installed backend, `None` before one is installed.
 pub fn backend() -> Option<Arc<dyn HidHideBackend>> {
     BACKEND.lock().unwrap_or_else(|e| e.into_inner()).clone()
 }
 
-// ---- helpers (Python's module functions) ----------------------------------------------------
+// ---- helpers ----------------------------------------------------
 
 fn row_get<'a>(row: &'a Row, key: &str) -> Option<&'a Value> {
     row.iter().find(|(k, _)| k == key).map(|(_, v)| v)
@@ -197,7 +194,7 @@ fn row_set(row: &mut Row, key: &str, value: Value) {
     }
 }
 
-/// An ordered text mapping (a Python dict of str to str): assignment keeps a key's place.
+/// An ordered text mapping (a dict of str to str): assignment keeps a key's place.
 fn map_get<'a>(map: &'a [(String, String)], key: &str) -> Option<&'a String> {
     map.iter().find(|(k, _)| k == key).map(|(_, v)| v)
 }
@@ -210,14 +207,14 @@ fn map_set(map: &mut Vec<(String, String)>, key: &str, value: &str) {
     }
 }
 
-/// `_module_label` for a name that is already read.
+/// The module label for a name that is already read.
 pub fn looks_vjoy(row: &Row) -> bool {
     let name = row_text(row, "name").to_lowercase();
     let instance = row_text(row, "instanceId").to_uppercase();
     name.contains("vjoy") || instance.contains("HIDCLASS")
 }
 
-/// `_collection_index(instance)`: the `&XXXX` hex tail, else `COLn` as n - 1.
+/// The `&XXXX` hex tail, else `COLn` as n - 1.
 pub fn collection_index(instance: &str) -> Option<i64> {
     let text = instance.to_uppercase();
     let bytes: Vec<char> = text.chars().collect();
@@ -243,7 +240,7 @@ pub fn collection_index(instance: &str) -> Option<i64> {
     None
 }
 
-/// `_sorted_devices`: by name like HidHide's device list; the instance id keeps equal names in
+/// `sorted_devices`: by name like HidHide's device list; the instance id keeps equal names in
 /// a fixed order.
 pub fn sorted_devices(mut rows: Vec<Row>) -> Vec<Row> {
     rows.sort_by_key(|row| {
@@ -255,7 +252,7 @@ pub fn sorted_devices(mut rows: Vec<Row>) -> Vec<Row> {
     rows
 }
 
-/// `_result_line`: the Last Status text and whether it is a Fail (02 S112).
+/// `result_line`: the Last Status text and whether it is a Fail (02 S112).
 pub fn result_line(read: &TesterRead) -> (String, bool) {
     let Some((verdict, summary)) = &read.result else {
         return ("never run".to_string(), false);
@@ -304,7 +301,7 @@ fn row_ids(row: &Row) -> Vec<String> {
         .collect()
 }
 
-/// `_enrich_devices`: names, module links and pictures; saves the links when they changed.
+/// `enrich_devices`: names, module links and pictures; saves the links when they changed.
 pub fn enrich_devices(be: &dyn HidHideBackend, mut rows: Vec<Row>) -> Vec<Row> {
     let photos = be.load_photos();
     let mut links = be.load_links();
@@ -417,7 +414,7 @@ pub fn enrich_devices(be: &dyn HidHideBackend, mut rows: Vec<Row>) -> Vec<Row> {
     rows
 }
 
-/// The window's state; every method that changes it counts the `changed` signals Python sent
+/// The window's state; every method that changes it counts the `changed` signals sent
 /// (the model takes them with [`HidHideWindow::take_emits`]).
 #[derive(Debug)]
 pub struct HidHideWindow {
@@ -474,7 +471,7 @@ impl Default for HidHideWindow {
 }
 
 impl HidHideWindow {
-    /// `HidHideModel.__init__`.
+    /// Opens the window: reads the setup and the devices.
     pub fn start(&mut self, be: &dyn HidHideBackend) {
         self.gaming_only = be.saved_gaming_only();
         // A new window starts clean; a failed setting write shows until then.
@@ -522,7 +519,7 @@ impl HidHideWindow {
     pub fn generation(&self) -> i32 {
         self.generation
     }
-    /// `self._last_error or hidhide_setup.settings_error()`.
+    /// The last error, else the saved setup's error.
     pub fn last_error(&self, be: &dyn HidHideBackend) -> String {
         if self.last_error.is_empty() {
             be.settings_error()
@@ -869,10 +866,10 @@ impl HidHideWindow {
         self.read_result(be);
     }
 
-    /// `_launch_tester`.
+    /// `launch_tester`.
     pub fn launch_tester(&mut self, be: &dyn HidHideBackend, fresh: bool) -> String {
         let message = if !be.tester_link_present() {
-            TESTER_NOT_BUILT.to_string()
+            gremlin_os_win::input_tester_link::NOT_BUILT.to_string()
         } else {
             match be.launch_tester(fresh) {
                 (true, text) => text,

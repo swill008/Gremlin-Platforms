@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Home's saved option strings and the small rules they use: Python's own text and number
+//! Home's saved option strings and the small rules they use: text and number
 //! rules, the hidden / order / stack / size options, and carrying a renamed card's layout.
 
 use super::*;
@@ -29,20 +29,20 @@ pub(super) fn squeeze(text: &str) -> String {
     py_split(text).join(" ")
 }
 
-/// Python `int(text)` for a str, of any size (the core reader): white space around, a sign,
-/// digits of any script with single underscores between them. `None` where Python raises
+/// The old program's `int(text)` rule for text of any size (the core reader): white space around, a
+/// sign, digits of any script with single underscores between them. `None` where the call raises
 /// `ValueError`.
 pub fn py_int(text: &str) -> Option<PyInt> {
     PyInt::parse(text)
 }
 
-/// `n > 0` for a Python int of any size.
+/// `n > 0` for an integer of any size.
 fn positive(n: &PyInt) -> bool {
     let text = n.text();
     !text.starts_with('-') && text != "0"
 }
 
-/// A card's size as saved: width and height, Python ints of any size.
+/// A card's size as saved: width and height, integers of any size.
 pub type Dim = (PyInt, PyInt);
 
 /// A size from two small ints (a clamped size, the tests).
@@ -50,12 +50,12 @@ pub fn dim(w: i64, h: i64) -> Dim {
     (PyInt::from_i64(w), PyInt::from_i64(h))
 }
 
-/// A comma separated list as a set (`_hidden_slugs`, `_kept_stubs`).
+/// A comma separated list as a set.
 pub fn slug_set(raw: &str) -> BTreeSet<String> {
     slug_list(raw).into_iter().collect()
 }
 
-/// A comma separated list in order (`_order_slugs`).
+/// A comma separated list in order.
 pub fn slug_list(raw: &str) -> Vec<String> {
     raw.split(',')
         .map(pytext::strip)
@@ -69,7 +69,7 @@ pub fn pack_slug_set(slugs: &BTreeSet<String>) -> String {
     slugs.iter().cloned().collect::<Vec<_>>().join(",")
 }
 
-/// Whether a device's card shows (`_show_unconfigured`). A kept card whose device has a
+/// Whether a device's card shows. A kept card whose device has a
 /// module again goes into `released`.
 pub fn show_unconfigured(
     slug: &str,
@@ -87,7 +87,7 @@ pub fn show_unconfigured(
     show_stubs || kept.contains(slug)
 }
 
-/// The card order to save (`_merged_order`): the showing cards in their given order, each
+/// The card order to save: the showing cards in their given order, each
 /// saved card that is not showing kept in its saved place, new showing cards last.
 pub fn merged_order(saved: &[String], showing: &[String]) -> Vec<String> {
     let here: BTreeSet<&String> = showing.iter().collect();
@@ -109,7 +109,7 @@ pub fn merged_order(saved: &[String], showing: &[String]) -> Vec<String> {
     out
 }
 
-/// A card's key in the order after its stick was renamed (`_renamed_into_order`).
+/// A card's key in the order after its stick was renamed.
 pub fn renamed_into_order(order: &[String], renamed: &[(String, String)]) -> Vec<String> {
     order
         .iter()
@@ -122,7 +122,7 @@ pub fn renamed_into_order(order: &[String], renamed: &[(String, String)]) -> Vec
         .collect()
 }
 
-/// The card sizes, in the order they are saved (a Python dict's insertion order).
+/// The card sizes, in the order they are saved (insertion order).
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct Sizes(pub Vec<(String, Dim)>);
 
@@ -150,7 +150,7 @@ impl Sizes {
     }
 }
 
-/// `_sizes`: "slug=WxH,..." as the sizes; a part that does not read is skipped.
+/// "slug=WxH,..." as the sizes; a part that does not read is skipped.
 pub fn parse_sizes(raw: &str) -> Sizes {
     let mut out = Sizes::default();
     for part in raw.split(',') {
@@ -176,7 +176,7 @@ pub fn parse_sizes(raw: &str) -> Sizes {
     out
 }
 
-/// `_set_sizes`: the sizes as they are saved.
+/// The sizes as they are saved.
 pub fn pack_sizes(sizes: &Sizes) -> String {
     sizes
         .0
@@ -186,7 +186,7 @@ pub fn pack_sizes(sizes: &Sizes) -> String {
         .join(",")
 }
 
-/// `_clamp_size`: a card's size kept within what Home can draw.
+/// A card's size kept within what Home can draw.
 pub fn clamp_size(w: i64, h: i64) -> (i64, i64) {
     (w.clamp(220, 1080), h.clamp(140, 780))
 }
@@ -203,7 +203,7 @@ fn stack_groups(raw: &str) -> Vec<Vec<String>> {
         .collect()
 }
 
-/// `_saved_stacks`: every saved stack of two or more.
+/// Every saved stack of two or more.
 pub fn saved_stacks(raw: &str) -> Vec<Vec<String>> {
     stack_groups(raw)
         .into_iter()
@@ -211,7 +211,7 @@ pub fn saved_stacks(raw: &str) -> Vec<Vec<String>> {
         .collect()
 }
 
-/// `_set_stacks`: the stacks as saved.
+/// The stacks as saved.
 pub fn pack_stacks(groups: &[Vec<String>]) -> String {
     groups
         .iter()
@@ -221,9 +221,9 @@ pub fn pack_stacks(groups: &[Vec<String>]) -> String {
         .join("|")
 }
 
-/// Each renamed stick's old card key and its new one (`_renamed_cards`), in the order the
+/// Each renamed stick's old card key and its new one, in the order the
 /// cards were found. `old_key_of(guid)` is the card key the stick's module folder was saved
-/// under: `None` where Python skipped the card (no folder, or a read that raised).
+/// under: `None` where the card is skipped (no folder, or a read that raised).
 pub fn renamed_cards(
     order: &[String],
     rows: &[Card],
@@ -256,7 +256,7 @@ pub fn renamed_cards(
     out
 }
 
-/// What `_carry_renamed_layout` writes: the new sizes and the new stacks, each only when
+/// What carrying a renamed stick's layout writes: the new sizes and the new stacks, each only when
 /// something moved.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct Carried {
@@ -264,7 +264,7 @@ pub struct Carried {
     pub stacks: Option<String>,
 }
 
-/// `_carry_renamed_layout`: a renamed stick keeps its old card's size and stack.
+/// A renamed stick keeps its old card's size and stack.
 pub fn carry_renamed_layout(
     renamed: &[(String, String)],
     sizes_raw: &str,

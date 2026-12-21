@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! The Scripts window's rules against `testdata/golden.json`, saved answers, kept by hand
-//! from the old Python models (`gremlin/ui/script.py`) over real variables and the real
+//! from the old models (the old script code) over real variables and the real
 //! `ScriptManager` with the Logical Device, OSC rows and modes faked. Each step of each
 //! scenario is replayed here through the rules over a fake backend that keeps the same state
-//! the Python variables keep; the result (or error), the signals with the variable's state
-//! at each one, and the state after must equal what the Python models gave.
+//! The old variables keep; the result (or error), the signals with the variable's state
+//! at each one, and the state after must equal what the old models gave. An error is saved
+//! as the text of a `ScriptsError` (`<what>: <detail>`), not as the saved class and message.
 
 use super::*;
 use serde_json::{json, Value};
@@ -261,8 +262,12 @@ fn kind_of(key: &str) -> Option<Kind> {
     })
 }
 
-fn py_err(kind: &str, msg: &str) -> PyError {
-    PyError::new(kind, msg)
+fn no_row() -> ScriptsError {
+    ScriptsError::OutOfRange("no such row".to_owned())
+}
+
+fn no_part(name: &str) -> ScriptsError {
+    ScriptsError::NoSuchPart(name.to_owned())
 }
 
 fn find_control(uid: &str) -> Option<(&'static str, i64)> {
@@ -347,9 +352,7 @@ impl ScriptsBackend for Fake {
     }
     fn script_text(&self, row: usize, field: Field) -> Res<String> {
         let all = self.scripts.lock().unwrap();
-        let sc = all
-            .get(row)
-            .ok_or_else(|| py_err("IndexError", "list index out of range"))?;
+        let sc = all.get(row).ok_or_else(no_row)?;
         Ok(match field {
             Field::Path => sc.0.clone(),
             Field::Name => sc.1.clone(),
@@ -358,10 +361,7 @@ impl ScriptsBackend for Fake {
     }
     fn script_starting(&self, row: usize) -> Res<bool> {
         let all = self.scripts.lock().unwrap();
-        Ok(all
-            .get(row)
-            .ok_or_else(|| py_err("IndexError", "list index out of range"))?
-            .4)
+        Ok(all.get(row).ok_or_else(no_row)?.4)
     }
     fn script_variables(&self, row: usize) -> Res<Vec<Handle>> {
         let keys = self
@@ -369,14 +369,15 @@ impl ScriptsBackend for Fake {
             .lock()
             .unwrap()
             .get(row)
-            .ok_or_else(|| py_err("IndexError", "list index out of range"))?
+            .ok_or_else(no_row)?
             .2
             .clone();
         Ok(keys.iter().map(|k| self.handle(k)).collect())
     }
     fn kind(&self, var: Handle) -> Res<Kind> {
         let key = self.keys.lock().unwrap()[var as usize].clone();
-        kind_of(&key).ok_or_else(|| py_err("KeyError", ""))
+        kind_of(&key)
+            .ok_or_else(|| ScriptsError::NotFound("no model for this kind of variable".to_owned()))
     }
     fn add_script(&self, qml_url: &str) -> Res<()> {
         let path = Fake::norm_path(qml_url.strip_prefix("file:///").unwrap_or(qml_url));
@@ -385,7 +386,7 @@ impl ScriptsBackend for Fake {
         let name = (0..=names.len())
             .map(|i| format!("Instance {}", i + 1))
             .find(|c| !names.contains(&c))
-            .ok_or_else(|| py_err("GremlinError", "default name"))?;
+            .ok_or_else(|| ScriptsError::Refused("default name".to_owned()))?;
         all.push((path, name, vec![], String::new(), false));
         all.sort_by(|a, b| (&a.0, &a.1).cmp(&(&b.0, &b.1)));
         Ok(())
@@ -399,10 +400,7 @@ impl ScriptsBackend for Fake {
             .position(|x| x.0 == path && x.1 == name)
             .map(|i| i as i32)
             .ok_or_else(|| {
-                py_err(
-                    "GremlinError",
-                    &format!("Unable to find script {path} with name '{name}'"),
-                )
+                ScriptsError::Refused(format!("Unable to find script {path} with name '{name}'"))
             })
     }
     fn remove_script(&self, path: &str, name: &str) -> Res<()> {
@@ -419,10 +417,7 @@ impl ScriptsBackend for Fake {
         let taken = all.iter().any(|x| x.0 == path && x.1 == new);
         if !taken {
             let Some(found) = all.iter_mut().find(|x| x.0 == path && x.1 == old) else {
-                return Err(py_err(
-                    "AttributeError",
-                    "'NoneType' object has no attribute 'name' and no __dict__ for setting new attributes",
-                ));
+                return Err(ScriptsError::NotFound("no such script".to_owned()));
             };
             found.1 = new.to_owned();
             all.sort_by(|a, b| (&a.0, &a.1).cmp(&(&b.0, &b.1)));
@@ -473,7 +468,7 @@ impl ScriptsBackend for Fake {
             State::Text(t) => Ok(Val::Text(t.clone())),
             State::Mode(m) => Ok(Val::Text(m.clone())),
             State::Selection { options, index } => Ok(Val::Text(options[*index].clone())),
-            _ => Err(py_err("AttributeError", "value")),
+            _ => Err(no_part("value")),
         })
     }
     fn set_value(&self, var: Handle, value: Val) -> Res<()> {
@@ -495,26 +490,25 @@ impl ScriptsBackend for Fake {
                 Ok(())
             }
             (State::Selection { options, index }, Val::Text(n)) => {
-                *index = options
-                    .iter()
-                    .position(|o| *o == n)
-                    .ok_or_else(|| py_err("ValueError", &format!("'{n}' is not in list")))?;
+                *index = options.iter().position(|o| *o == n).ok_or_else(|| {
+                    ScriptsError::BadValue(format!("'{n}' is not one of the options"))
+                })?;
                 Ok(())
             }
-            _ => Err(py_err("TypeError", "value")),
+            _ => Err(ScriptsError::WrongType("value".to_owned())),
         })
     }
     fn range(&self, var: Handle) -> Res<(f64, f64)> {
         self.with(var, |v| match &v.state {
             State::Float { lo, hi, .. } => Ok((*lo, *hi)),
             State::Int { lo, hi, .. } => Ok((*lo as f64, *hi as f64)),
-            _ => Err(py_err("AttributeError", "min_value")),
+            _ => Err(no_part("min_value")),
         })
     }
     fn options(&self, var: Handle) -> Res<Vec<String>> {
         self.with(var, |v| match &v.state {
             State::Selection { options, .. } => Ok(options.clone()),
-            _ => Err(py_err("AttributeError", "options")),
+            _ => Err(no_part("options")),
         })
     }
     fn valid_types(&self, var: Handle) -> Res<Vec<String>> {
@@ -523,14 +517,14 @@ impl ScriptsBackend for Fake {
             | State::Physical { valid, .. }
             | State::Virtual { valid, .. }
             | State::Osc { valid, .. } => Ok(valid.iter().map(|t| (*t).to_owned()).collect()),
-            _ => Err(py_err("AttributeError", "valid_types")),
+            _ => Err(no_part("valid_types")),
         })
     }
 
     fn key_name(&self, var: Handle) -> Res<Option<String>> {
         self.with(var, |v| match &v.state {
             State::Keyboard(k) => Ok(k.clone()),
-            _ => Err(py_err("AttributeError", "value")),
+            _ => Err(no_part("value")),
         })
     }
     fn set_key(&self, var: Handle, identifier: &[i64]) -> Res<()> {
@@ -539,7 +533,7 @@ impl ScriptsBackend for Fake {
             .key_names
             .get(&key)
             .cloned()
-            .ok_or_else(|| py_err("KeyError", &key))?;
+            .ok_or(ScriptsError::NotFound(key))?;
         self.with(var, |v| {
             v.state = State::Keyboard(Some(name));
             Ok(())
@@ -555,7 +549,7 @@ impl ScriptsBackend for Fake {
                     .unwrap_or((ty.as_str(), *id));
                 Ok(format!("LD {t} {i}"))
             }
-            _ => Err(py_err("AttributeError", "value")),
+            _ => Err(no_part("value")),
         })
     }
     fn ld_shown(&self, var: Handle) -> Res<(String, i64)> {
@@ -564,7 +558,7 @@ impl ScriptsBackend for Fake {
                 .as_deref()
                 .and_then(find_control)
                 .map_or((ty.clone(), *id), |c| (c.0.to_owned(), c.1))),
-            _ => Err(py_err("AttributeError", "_identifier")),
+            _ => Err(no_part("_identifier")),
         })
     }
     fn ld_choose(&self, var: Handle, input_type: &str, input_id: i64) -> Res<bool> {
@@ -581,15 +575,19 @@ impl ScriptsBackend for Fake {
                     .map(|c| c.0.to_owned());
                 Ok(true)
             }
-            _ => Err(py_err("AttributeError", "_identifier")),
+            _ => Err(no_part("_identifier")),
         })
     }
 
     fn identifier_object(&self, _parent: usize, _input_type: &str, _input_id: i64) -> Res<usize> {
-        Err(py_err("NotImplementedError", "the fake makes no QObjects"))
+        Err(ScriptsError::Internal(
+            "the fake makes no QObjects".to_owned(),
+        ))
     }
     fn identifier_fields(&self, _address: usize) -> Res<(String, i64)> {
-        Err(py_err("NotImplementedError", "the fake reads no QObjects"))
+        Err(ScriptsError::Internal(
+            "the fake reads no QObjects".to_owned(),
+        ))
     }
 
     fn osc_choices(&self, var: Handle) -> Res<Vec<(String, String)>> {
@@ -605,7 +603,7 @@ impl ScriptsBackend for Fake {
                     .map(|r| (r.0.to_owned(), r.1.to_owned()))
                     .collect())
             }
-            _ => Err(py_err("AttributeError", "choices")),
+            _ => Err(no_part("choices")),
         })
     }
     fn osc_is_missing(&self, var: Handle) -> Res<bool> {
@@ -613,13 +611,13 @@ impl ScriptsBackend for Fake {
             State::Osc { uid, .. } => Ok(uid
                 .as_deref()
                 .is_some_and(|u| !osc_rows().iter().any(|r| r.0 == u))),
-            _ => Err(py_err("AttributeError", "is_missing")),
+            _ => Err(no_part("is_missing")),
         })
     }
     fn osc_uid(&self, var: Handle) -> Res<Option<String>> {
         self.with(var, |v| match &v.state {
             State::Osc { uid, .. } => Ok(uid.clone()),
-            _ => Err(py_err("AttributeError", "uid")),
+            _ => Err(no_part("uid")),
         })
     }
     fn set_osc_uid(&self, var: Handle, new: &str) -> Res<()> {
@@ -628,7 +626,7 @@ impl ScriptsBackend for Fake {
                 *uid = Some(new.to_owned()).filter(|u| !u.is_empty());
                 Ok(())
             }
-            _ => Err(py_err("AttributeError", "uid")),
+            _ => Err(no_part("uid")),
         })
     }
 
@@ -638,7 +636,7 @@ impl ScriptsBackend for Fake {
                 "IDENT {} {ty} {id}",
                 guid.as_deref().unwrap_or("None")
             )),
-            _ => Err(py_err("AttributeError", "value")),
+            _ => Err(no_part("value")),
         })
     }
     fn set_physical(&self, var: Handle, event: &JoystickEvent) -> Res<()> {
@@ -649,7 +647,7 @@ impl ScriptsBackend for Fake {
                 *id = event.identifier;
                 Ok(())
             }
-            _ => Err(py_err("AttributeError", "value")),
+            _ => Err(no_part("value")),
         })
     }
 
@@ -658,13 +656,13 @@ impl ScriptsBackend for Fake {
             "axis" => Ok(s(AXIS)),
             "button" => Ok(s(BUTTON)),
             "hat" => Ok(s(HAT)),
-            _ => Err(py_err("GremlinError", "Invalid type in lookup")),
+            _ => Err(ScriptsError::Refused("Invalid type in lookup".to_owned())),
         }
     }
     fn virtual_type(&self, var: Handle) -> Res<String> {
         self.with(var, |v| match &v.state {
             State::Virtual { ty, .. } => Ok(ty.clone()),
-            _ => Err(py_err("AttributeError", "_input_type")),
+            _ => Err(no_part("_input_type")),
         })
     }
     fn set_virtual_type(&self, var: Handle, input_type: &str) -> Res<()> {
@@ -673,13 +671,13 @@ impl ScriptsBackend for Fake {
                 *ty = input_type.to_owned();
                 Ok(())
             }
-            _ => Err(py_err("AttributeError", "_input_type")),
+            _ => Err(no_part("_input_type")),
         })
     }
     fn virtual_input_id(&self, var: Handle) -> Res<i64> {
         self.with(var, |v| match &v.state {
             State::Virtual { id, .. } => Ok(*id),
-            _ => Err(py_err("AttributeError", "input_id")),
+            _ => Err(no_part("input_id")),
         })
     }
     fn set_virtual_input_id(&self, var: Handle, new: i64) -> Res<()> {
@@ -688,13 +686,13 @@ impl ScriptsBackend for Fake {
                 *id = new;
                 Ok(())
             }
-            _ => Err(py_err("AttributeError", "input_id")),
+            _ => Err(no_part("input_id")),
         })
     }
     fn vjoy_id(&self, var: Handle) -> Res<i64> {
         self.with(var, |v| match &v.state {
             State::Virtual { vjoy, .. } => Ok(*vjoy),
-            _ => Err(py_err("AttributeError", "vjoy_id")),
+            _ => Err(no_part("vjoy_id")),
         })
     }
     fn set_vjoy_id(&self, var: Handle, new: i64) -> Res<()> {
@@ -703,15 +701,15 @@ impl ScriptsBackend for Fake {
                 *vjoy = new;
                 Ok(())
             }
-            _ => Err(py_err("AttributeError", "vjoy_id")),
+            _ => Err(no_part("vjoy_id")),
         })
     }
 }
 
 // ---- replaying a scenario ---------------------------------------------------------------------
 
-fn error_json(e: &PyError) -> Value {
-    json!({"type": e.kind, "msg": e.msg})
+fn error_json(e: &ScriptsError) -> Value {
+    json!(e.to_string())
 }
 
 fn num(v: &Val) -> Value {
@@ -754,7 +752,7 @@ fn do_step(
     osc: &mut OscState,
     step: &Value,
     sink: &mut dyn FnMut(VarSignal),
-) -> (Value, Option<PyError>) {
+) -> (Value, Option<ScriptsError>) {
     let op = step["op"].as_str().unwrap();
     let ok = |r: Res<Value>| match r {
         Ok(v) => (v, None),
@@ -1062,19 +1060,16 @@ fn role_ids_follow_the_python_roles() {
 
 /// 04 S49: a script variable edit refused during a Run writes no ERROR line (the owner's INFO
 /// line is the only record); any other raise still logs once as `<what> raised: ...`. Fails on
-/// the old code, where `logged` wrote `ERROR: set value raised: GremlinError: Edit refused...`.
+/// The old code, where `logged` wrote `ERROR: set value raised: GremlinError: Edit refused...`.
 #[test]
 fn a_refused_edit_during_a_run_is_not_logged_as_an_error() {
     crate::test_log::capture_logs();
-    let refused = PyError::new(
-        "GremlinError",
-        gremlin_core::profile_model::EDIT_REFUSED_TEXT,
-    );
+    let refused = ScriptsError::Refused(gremlin_core::profile_model::EDIT_REFUSED_TEXT.to_owned());
     assert!(refused.is_edit_refusal());
     log_raise("errg5 refused edit", &refused);
     log_raise(
         "errg5 other raise",
-        &PyError::new("GremlinError", "errg5 boom"),
+        &ScriptsError::Refused("errg5 boom".to_owned()),
     );
     let lines = crate::test_log::lines();
     assert!(
@@ -1084,7 +1079,7 @@ fn a_refused_edit_during_a_run_is_not_logged_as_an_error() {
     assert_eq!(
         lines
             .iter()
-            .filter(|l| *l == "ERROR: errg5 other raise raised: GremlinError: errg5 boom")
+            .filter(|l| *l == "ERROR: errg5 other raise raised: refused: errg5 boom")
             .count(),
         1
     );

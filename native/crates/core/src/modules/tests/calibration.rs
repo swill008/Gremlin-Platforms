@@ -98,7 +98,7 @@ fn calibration_comes_from_the_sticks_input_module() {
 // calibration._as_tuple / values_for_device: the module's curve, else the older data's,
 // else the default; a curve is looked up as str(int(axis)).
 // HANG-FIX: the older data's curve is read once per (device, axis), not per event or per
-// watch poll (Python `calibration.py` caches them; its reach is any device and axis).
+// watch poll (the curves are cached; the cache covers any device and axis).
 // Fails on the old code: `curve` called the fallback on every call (one Config read each).
 #[test]
 fn the_older_data_is_read_once_per_device_and_axis() {
@@ -131,7 +131,7 @@ fn the_older_data_is_read_once_per_device_and_axis() {
         assert_eq!(inputs.calibrate(STICK, 1, 50), 0.0);
         assert_eq!(inputs.calibrated(STICK, 1, 100), 1.0);
         assert_eq!(inputs.calibrated(STICK, 2, 32767), 1.0);
-        // A device that is not a connected stick has the fallback too (Python's reach).
+        // A device that is not a connected stick has the fallback too.
         assert_eq!(inputs.calibrated(other, 1, 100), 1.0);
     }
     assert_eq!(
@@ -217,7 +217,7 @@ fn the_reload_triggers_read_the_files_and_devices_again() {
     let _ = fs::remove_dir_all(&base);
 }
 
-// event_handler.axis_value (D-02-Q7): an axis that hasn't moved is read from the driver
+// The old axis-value read (D-02-Q7): an axis that hasn't moved is read from the driver
 // once; one that has is not.
 #[test]
 fn an_axis_that_has_not_moved_is_read_from_the_driver_once() {

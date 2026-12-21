@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Undo and Redo steps (S53; `library_undo.py`).
+//! Undo and Redo steps (S53).
 
 use super::*;
 

@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! J2-W1A: fixing a binding from Search or Health (01 S195, S197), the part both windows
-//! share (`rust_install._SearchBackend` and `_HealthBackend` had the same code): the edits
+//! Fixing a binding from Search or Health (01 S195, S197), the part both windows
+//! share (Search and Health used the same code): the edits
 //! `gremlin_core::binding_edit` makes on the open profile, and the Undo records they keep for
 //! that profile.
 //!
 //! The open profile and the edit environment (what the profile's actions point at, the run
 //! lock, names) belong to the app (group D, `profile_host.rs`): [`EditHost`] is that port. This
-//! file holds the rules the Python backends held: which edits make one Undo step, how long
+//! file holds the rules of the backends: which edits make one Undo step, how long
 //! Undo lasts (until the profile is saved or closed), what is logged when an edit is refused,
 //! and how a Search row becomes the edit's row.
 //!
@@ -28,10 +28,10 @@ use gremlin_core::sync::lock;
 use crate::py_value::py_str;
 use crate::search_window::{input_type_name, EditFailure, UndoOutcome, REFUSED_GENERIC};
 
-/// The open profile and its edit environment (`shared_state.current_profile`, `binding_edit`'s
+/// The open profile and its edit environment (the current profile, the binding edit's
 /// view of the program). Implemented by the app.
 pub trait EditHost: Send + Sync {
-    /// Which profile is open: a number that changes when another is opened (Python compared
+    /// Which profile is open: a number that changes when another is opened (the profile
     /// the profile objects); `None` when none is open.
     fn profile_serial(&self) -> Option<u64>;
     /// Runs `f` with the open profile (`None`: there is none) and the environment. The host
@@ -39,7 +39,7 @@ pub trait EditHost: Send + Sync {
     fn with_profile(&self, f: &mut dyn FnMut(Option<&mut ProfileModel>, &dyn EditEnv));
 }
 
-/// The row an edit finds its binding by (Python's `row_ref`).
+/// The row an edit finds its binding by.
 pub fn row_ref(row: &SearchRow) -> RowRef {
     RowRef {
         device_guid: row.device_guid.clone(),
@@ -123,7 +123,7 @@ impl Edits {
     }
 
     /// The log line of a refused edit or undo: a warning "<label>: <why>" (the traceback
-    /// Python added is the error's own text here).
+    /// is added by the error's own text here).
     pub fn log_refused(&self, error: Option<&EditError>) {
         let text = match error {
             Some(error) if !error.0.is_empty() => error.0.as_str(),

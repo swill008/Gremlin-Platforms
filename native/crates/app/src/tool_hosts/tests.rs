@@ -119,7 +119,7 @@ fn open_devices() -> OpenDevices {
 
 // ---- Reset Devices -----------------------------------------------------------------------
 
-/// Python `_profile_device_names`: a device with actions and a name counts once; one with no
+/// The profile's device names: a device with actions and a name counts once; one with no
 /// action or no name is left out; then the plugged-in sticks the profile uses.
 #[test]
 fn profile_device_names_are_the_ones_with_actions_then_the_sticks_in_use() {
@@ -307,7 +307,7 @@ fn the_tester_port_is_the_shared_link() {
     assert!(port.last_hidhide_change().unwrap().is_some());
 }
 
-/// `rust_install._module_photo`: the host's picture for the name; a "vJoy N" module without one
+/// the old module photo: the host's picture for the name; a "vJoy N" module without one
 /// takes the generic "vJoy" picture; an empty name or no host is "". The old stand-in answered ""
 /// for every module.
 #[test]

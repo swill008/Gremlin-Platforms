@@ -1,14 +1,14 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The TouchOSC (Mk2) layout reader (Python `gremlin/osc_tosc.py`, 09 S162): a `.tosc` file
+//! The TouchOSC (Mk2) layout reader: a `.tosc` file
 //! into OSC input rows. Pure: it reads the one file; no rows, no Qt, no network.
 //!
 //! The file is zlib-compressed XML with a `<lexml>` root holding `<node type="...">`
 //! elements with `<properties>`, `<values>`, `<messages>` and `<children>`. Each row is the
 //! settings `osc_device_model::add_input` takes plus a display-only `label` ([`ToscRow`]).
 //!
-//! Differences from Python: the words of an XML parse failure are the parser's own
-//! (`roxmltree`, not expat); only a UTF-8 file is read (Python's expat also honours an
+//! Differences from the old program: the words of an XML parse failure are the parser's own
+//! (`roxmltree`, not expat); only a UTF-8 file is read (the old expat parser also honoured an
 //! encoding declaration).
 
 use std::io::Read;
@@ -50,7 +50,7 @@ pub struct ToscRow {
 }
 
 impl ToscRow {
-    /// The row as Python's dict (`add_input`'s settings plus `label`).
+    /// The row as a dict (`add_input`'s settings plus `label`).
     pub fn to_json(&self) -> Map<String, Value> {
         let mut out = Map::new();
         out.insert("address".into(), Value::from(self.address.clone()));
@@ -105,7 +105,7 @@ fn read(path: &Path) -> Result<Vec<u8>, ToscRefused> {
         .read_to_end(&mut data);
     match result {
         Ok(_) => {}
-        // A cut-off stream gives what it had, as Python's `decompress` does.
+        // A cut-off stream gives what it had, as the old `decompress` did.
         Err(e) if e.kind() == std::io::ErrorKind::UnexpectedEof => {}
         Err(_) => {
             return Err(ToscRefused(
@@ -135,7 +135,7 @@ fn unreadable(error: &std::io::Error, shown: &str, path: &Path) -> ToscRefused {
     ))
 }
 
-/// `_UNSAFE`: `<!` then DOCTYPE or ENTITY (any case, spaces allowed between).
+/// Unsafe markup: `<!` then DOCTYPE or ENTITY (any case, spaces allowed between).
 fn has_dtd(data: &[u8]) -> bool {
     let mut at = 0;
     while let Some(i) = data[at..].windows(2).position(|w| w == b"<!") {

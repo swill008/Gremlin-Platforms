@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! Feature `qt`: the live presses Home's cards and Configure Module's list show
-//! (03 S41). Python: `rust_install._home_joy`, `_joy_spec`, `_input_joy`, `_input_key` and
-//! `_ModulesFeed`. Home hears the input module feed (`InputModuleRuntime().event`, after the
+//! (03 S41). The home, joystick and key input feeds and
+//! the modules feed. Home hears the input module feed (the input module runtime's event, after the
 //! modules' gate); Configure Module's list hears the raw joystick and keyboard streams
-//! (`EventListener().joystick_event` / `keyboard_event`, before the gate). Both are handed to
+//! (the joystick and keyboard events, before the gate). Both are handed to
 //! the models queued to their thread: the models keep the newest press per device and drain it
 //! once per loop turn (Home's `"joy"` notice).
 
@@ -21,8 +21,8 @@ use crate::test_mode::{Engine, ModuleEventListener};
 /// list; the program passes `module_model::notice(.., queued = true)`.
 pub(crate) type Deliver = Arc<dyn Fn(i32, &str, &str, &str, f64) + Send + Sync>;
 
-/// `_home_joy`: the (guid, kind, hardware id) Home's card shows. The kind is the event type's
-/// ("button" when it has none); the id is `int(identifier)`, NaN where Python's `int` raised.
+/// The (guid, kind, hardware id) Home's card shows. The kind is the event type's
+/// ("button" when it has none); the id is `int(identifier)`, NaN where the id is not a number.
 pub(crate) fn home_joy(event: &Event) -> (String, &'static str, f64) {
     let kind = modules::kind_of(event.event_type).map_or("button", modules::Kind::name);
     let hid = match event.identifier {
@@ -32,7 +32,7 @@ pub(crate) fn home_joy(event: &Event) -> (String, &'static str, f64) {
     (event.device_guid.clone(), kind, hid)
 }
 
-/// `_joy_spec`: a joystick event as `DriverInputModel` reads it (JSON text).
+/// A joystick event as `DriverInputModel` reads it (JSON text).
 pub(crate) fn joy_spec(event: &Event) -> String {
     let kind = match event.event_type {
         InputType::JoystickAxis => "axis",
@@ -40,7 +40,7 @@ pub(crate) fn joy_spec(event: &Event) -> String {
         InputType::JoystickButton => "button",
         _ => "other",
     };
-    // A button's value is None in Python (its state is `is_pressed`).
+    // A button's value is none (its state is whether it is pressed).
     let value = match event.value {
         InputValue::Axis(v) => json!(v),
         InputValue::Hat(h) => {
@@ -64,7 +64,7 @@ pub(crate) fn joy_spec(event: &Event) -> String {
     .to_string()
 }
 
-/// `_input_key`: a keyboard event as `DriverInputModel` reads it (JSON text).
+/// A keyboard event as `DriverInputModel` reads it (JSON text).
 pub(crate) fn key_spec(event: &Event) -> String {
     let identifier = match event.identifier {
         InputId::Key {

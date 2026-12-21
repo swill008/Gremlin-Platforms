@@ -1,18 +1,18 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! QML-TYPES: `OscDeviceManagementModel` (`gremlin/ui/osc_device_model.py`) and
-//! `OscBulkCapture` (`gremlin/ui/osc_bulk.py`), registered in `Gremlin.Device` by
+//! QML-TYPES: `OscDeviceManagementModel` and
+//! `OscBulkCapture`, registered in `Gremlin.Device` by
 //! `program_types` and made by `ModelFactory` only. The OSC page's Add, Import, Listen and
 //! Bulk capture windows call them (`OscPage.qml`, `OscAddDialog.qml`, `OscImportDialog.qml`,
 //! `WindowOscMonitor.qml`). The rules are `gremlin_core::osc_device_model`,
 //! `gremlin_core::osc_bulk` and `gremlin_core::osc_device_model::tosc`; what the model reads
 //! is [`crate::osc_model_host`], installed by the app with [`install`].
 //!
-//! Differences from Python: a message the runtime's Listen caught reaches the model through
+//! A message the runtime's Listen caught reaches the model through
 //! the Qt event loop with the owner that started the Listen taken when it was caught, not read
-//! again afterwards. `inputIdentifier(index)` is not here: no QML file, Python model or the
+//! again afterwards. `inputIdentifier(index)` is not here: no QML file or the
 //! control API calls it on this model (`DeviceBindingsPage.qml` calls it on `Device`; the OSC
-//! page's inputs are the Rust `OscLayoutModel`'s); only Python's own unit test did.
+//! page's inputs are the Rust `OscLayoutModel`'s).
 
 // cxx-qt's generated bridge code holds `unsafe` blocks, `extern` blocks and `export_name`;
 // this file has no hand-written unsafe.
@@ -134,12 +134,12 @@ pub mod qobject {
             settings: &QMap_QString_QVariant,
         );
 
-        /// Python's `@Slot()` form: no settings, the capture settings stay as they are.
+        /// `@Slot()` form: no settings, the capture settings stay as they are.
         #[qinvokable]
         #[cxx_name = "listenForCommand"]
         fn listen_for_command_plain(self: Pin<&mut OscDeviceManagementModel>);
 
-        /// Python's `@Slot("QVariantMap")` form: the Add window's settings are kept first.
+        /// `@Slot("QVariantMap")` form: the Add window's settings are kept first.
         #[qinvokable]
         #[cxx_name = "listenForCommand"]
         fn listen_for_command(self: Pin<&mut OscDeviceManagementModel>, settings: &QVariant);
@@ -147,7 +147,7 @@ pub mod qobject {
         #[qinvokable]
         fn cancel_listen(self: Pin<&mut OscDeviceManagementModel>);
 
-        /// Bulk capture's start (`OscBulkCapture.start` calls it; Python's `start_bulk`).
+        /// Bulk capture's start (`OscBulkCapture.start` calls it; `start_bulk`).
         #[qinvokable]
         fn start_bulk(self: Pin<&mut OscDeviceManagementModel>, settings: &QVariant);
 
@@ -243,17 +243,17 @@ static LIVE: Mutex<Vec<cxx_qt::CxxQtThread<qobject::OscDeviceManagementModel>>> 
 
 /// Rust state behind `OscDeviceManagementModel`.
 pub struct OscDeviceManagementModelRust {
-    /// `_mode`: the profile mode the description role reads (`setMode`).
+    /// The profile mode the description role reads (`setMode`).
     mode: String,
-    /// `_capture_only`: the next message is only reported, not added.
+    /// The next message is only reported, not added.
     capture_only: bool,
-    /// `_capture`: the Add window's settings used by Listen and Bulk capture.
+    /// The Add window's settings used by Listen and Bulk capture.
     capture: Map<String, Value>,
-    /// `_bulk`: Bulk capture listens.
+    /// Whether Bulk capture is listening.
     bulk_active: bool,
     /// The last Bulk capture's state (kept after it stops: `bulkSkipped` still reads it).
     bulk: Option<BulkCapture>,
-    /// `_bulk_skipped`.
+    /// How many devices the last Bulk capture skipped (`bulkSkipped`).
     skipped: i32,
 }
 
@@ -315,7 +315,7 @@ fn text(value: &str) -> QString {
 }
 
 impl qobject::OscDeviceManagementModel {
-    /// The owner id a Listen of this model carries (Python passed `owner=self`).
+    /// The owner id a Listen of this model carries (the model itself).
     fn owner(&self) -> u64 {
         (self as *const Self) as usize as u64
     }
@@ -424,7 +424,7 @@ impl qobject::OscDeviceManagementModel {
             Ok(out) => {
                 self.as_mut().after_add(out);
             }
-            // Python let it rise into Qt, which printed it.
+            // The error rises into Qt, which prints it.
             Err(error) => log::error!(target: "system", "createMappedInput: {error}"),
         }
     }
@@ -669,7 +669,7 @@ impl qobject::OscDeviceManagementModel {
                     Ok(out) => {
                         self.as_mut().after_add(out);
                     }
-                    // Python let it rise out of `on_bulk_learned`.
+                    // The error rises out of `on_bulk_learned`.
                     Err(error) => log::error!(target: "system", "Bulk capture: {error}"),
                 }
             }

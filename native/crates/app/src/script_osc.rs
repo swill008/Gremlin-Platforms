@@ -1,15 +1,14 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! What a user script reaches of OSC: its output (`osc.send("target", "/address", 1.0)`, Python
-//! `gremlin.user_script.ScriptOsc`) and OSC's inputs (an `OscInputVariable` resolving its
-//! `uid`, Python `OscDevice().rows.by_uid`).
+//! What a user script reaches of OSC: its output (`osc.send("target", "/address", 1.0)`) and OSC's
+//! inputs (an `OscInputVariable` resolving its `uid` through OSC's rows).
 //!
-//! The output sends to a target by name only, through the program's OSC sender (the one the
-//! Send OSC action uses: the output switch, the Run check, the Monitor and the real or
-//! recording socket are the sender's), so a script never opens a socket of its own and a
-//! send goes out only where the sender allows it (test mode records, a real send refuses
-//! unless the real program enabled real mode). A problem is a blocked Inputs line in Trace
-//! and a warning in the user log, once per address or target name for the Run.
+//! The output sends to a target by name only, through the program's OSC sender (the one the Send
+//! OSC action uses: the output switch, the Run check, the Monitor and the real or recording socket
+//! are the sender's), so a script never opens a socket of its own and a send goes out only where
+//! the sender allows it (test mode records, a real send refuses unless the real program enabled
+//! real mode). A problem is a blocked Inputs line in Trace and a warning in the user log, once per
+//! address or target name for the Run.
 
 use std::collections::HashSet;
 use std::sync::{Arc, Mutex};

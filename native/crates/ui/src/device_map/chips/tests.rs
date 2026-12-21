@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Golden test: `testdata/chips_golden.json` was made by running the real `pairing.py`,
-//! `input_pairing.py` and `hardware_profile.py` (saved answers, kept by hand) over fake profile
+//! Golden test: `testdata/chips_golden.json` was made by running the real pairing,
+//! input pairing and hardware profile code (saved answers, kept by hand) over fake profile
 //! items and a fake store described in the same data this test reads. The chips' `dest` texts
 //! were re-recorded by hand on 2026-12-21 (07 G12, user question 5 a): they are the chips'
 //! binding text now, over the world's `label_profile` (the open profile as the chip labels read
@@ -233,14 +233,14 @@ fn chips_match_python() {
     for c in cases["chips"].as_array().unwrap() {
         match chips_for_guid(&world, c["guid"].as_str().unwrap(), Some(&profile)) {
             Ok(rows) => assert_eq!(Value::Array(rows), c["rows"], "{c}"),
-            Err(e) => assert_eq!(json!([e.class, e.text]), c["raised"], "{c}"),
+            Err(e) => assert_eq!(json!(e.to_string()), c["raised"], "{c}"),
         }
         logged(&world, c);
     }
     for c in cases["controls"].as_array().unwrap() {
         match device_controls(&world, c["guid"].as_str().unwrap()) {
             Ok(v) => assert_eq!(v, c["controls"], "{c}"),
-            Err(e) => assert_eq!(json!([e.class, e.text]), c["raised"], "{c}"),
+            Err(e) => assert_eq!(json!(e.to_string()), c["raised"], "{c}"),
         }
         logged(&world, c);
     }
@@ -279,17 +279,17 @@ fn the_chips_read_the_devices_inputs_once() {
 }
 
 #[test]
-fn a_claim_bucket_that_is_a_number_raises_like_python() {
+fn a_claim_bucket_that_is_a_number_is_an_error() {
     let golden: Value = gremlin_core::pyjson::parse(GOLDEN).unwrap();
     let world = World {
         w: golden["world"].clone(),
     };
     let err = chips_for_guid(&world, "44444444-0000-0000-0000-000000000004", None).unwrap_err();
     assert_eq!(
-        (err.class, err.text.as_str()),
-        ("TypeError", "'int' object is not iterable")
+        err.to_string(),
+        "wrong type: a list of ids was expected, found a number"
     );
-    // A string bucket is its characters, a dict its keys, 0 is empty (Python's iteration).
+    // A string bucket is its characters, a dict its keys, 0 is empty (the old program's iteration).
     let rows = chips_for_guid(&world, "55555555-0000-0000-0000-000000000005", None).unwrap();
     let ids: Vec<(String, i64)> = rows
         .iter()

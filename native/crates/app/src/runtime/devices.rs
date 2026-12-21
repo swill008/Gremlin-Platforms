@@ -1,16 +1,15 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The device list owner: the port of Python's `gremlin/device_initialization.py` (the
-//! device list, twin names, the vJoy checks and their notice, forgetting unplugged devices)
-//! and of `event_handler.EventListener`'s hot-plug handling (`_joystick_device_handler`,
-//! `_run_device_list_update`, start-up steps 37-39).
+//! The device list owner: the device list, twin names, the vJoy checks and their notice,
+//! forgetting unplugged devices, and the hot-plug handling of the event listener (start-up steps
+//! 37-39).
 //!
 //! Golden: `test/golden_files/device_init_expected.json` (saved answers,
 //! kept by hand); `runtime/tests.rs` replays it.
 //!
 //! The drivers and every other owner are reached through [`DeviceDriver`], [`VJoySetup`]
 //! and [`DeviceEnv`]; notices go through the notice hub; settings and folder work run on
-//! the main thread (Python `_on_main_thread`). No lock of this module is held while any of
+//! the main thread. No lock of this module is held while any of
 //! them is called.
 
 use std::collections::{BTreeMap, BTreeSet};
@@ -117,7 +116,7 @@ pub(crate) trait DeviceDriver: Send + Sync {
     fn devices(&self) -> Vec<DeviceInfo>;
 
     /// `dill.DILL.get_device_name(guid)`: the driver's own name of a device, also one that is
-    /// not in the list; "" when it can't tell (Python's `except Exception: return ""`).
+    /// not in the list; "" when it can't tell.
     fn device_name(&self, _guid: &str) -> String {
         String::new()
     }
@@ -146,7 +145,7 @@ pub(crate) trait DeviceEnv: Send + Sync {
     fn saved_twins(&self) -> BTreeMap<String, String>;
     /// Saves the twin names (main thread).
     fn save_twins(&self, twins: &BTreeMap<String, String>);
-    /// `_file_bound_guid`: the id (`ids.guid_key` form) the folder named `name` holds; "".
+    /// The id (`ids.guid_key` form) the folder named `name` holds; "".
     fn file_bound_guid(&self, name: &str) -> String;
     /// The name a stick takes from its own folder (02 S13, 03 S132): "<name> (N)" when its
     /// folder, found by its id, is numbered because another device's folder has the plain
@@ -154,9 +153,9 @@ pub(crate) trait DeviceEnv: Send + Sync {
     fn numbered_name(&self, _name: &str, _guid: &str) -> Option<String> {
         None
     }
-    /// `_has_module_file` (true when it can't be told).
+    /// Whether the module file exists (true when it can't be told).
     fn has_module_file(&self, name: &str, guid: &str) -> bool;
-    /// `_profile_names`: device id (upper case) -> name, of the open profile.
+    /// Device id (upper case) -> name, of the open profile.
     fn profile_names(&self) -> BTreeMap<String, String>;
     /// `device_aliases.forget(device_gone)` (main thread).
     fn forget_aliases(&self, device_gone: &dyn Fn(&str) -> bool);
@@ -174,19 +173,19 @@ pub(crate) trait DeviceEnv: Send + Sync {
 
 #[derive(Default)]
 struct State {
-    /// `_joystick_devices`, in its order.
+    /// The joystick devices, in their order.
     devices: Vec<DeviceInfo>,
-    /// `_left_out`: ids (`guid`) of vJoy devices left out.
+    /// Ids (`guid`) of vJoy devices left out.
     left_out: BTreeSet<String>,
-    /// `_vjoy_problems`.
+    /// The vJoy problems found by the last scan: (device number, text).
     problems: Vec<(u32, String)>,
-    /// `_told`.
+    /// The vJoy problems already told to the user, so each change is told once.
     told: Vec<(u32, String)>,
-    /// `_window_up`.
+    /// Whether the main window is up (notices wait for it).
     window_up: bool,
-    /// `_own_pads`.
+    /// The program's own virtual pads, listed beside the plugged-in sticks.
     own_pads: Vec<DeviceInfo>,
-    /// `_layout_changed`.
+    /// Ids the last scan found with another layout (02 S143).
     layout_changed: BTreeSet<String>,
     /// Each stick's own name from its driver, before a twin's number, by upper-case id (the
     /// Input Tester's Windows name, 02 TW-TWIN-NAME).
@@ -201,9 +200,9 @@ pub(crate) struct DeviceList {
     notices: Arc<dyn NoticeHub>,
     main: Arc<dyn MainThread>,
     state: Mutex<State>,
-    /// `_twins_unsaved`, behind `_twin_lock`.
+    /// The twins not saved yet, behind their lock.
     twins_unsaved: Arc<Mutex<Option<BTreeMap<String, String>>>>,
-    /// `_joystick_init_lock`: a scan is running.
+    /// A scan is running.
     scanning: Mutex<bool>,
     scan_done: Condvar,
     scan_wait: Duration,
@@ -327,7 +326,7 @@ impl DeviceList {
         lock(&self.state).layout_changed.clone()
     }
 
-    /// `_vjoy_problems` (the tests compare it with Python's golden file).
+    /// The vJoy problems (the tests compare it with a golden file).
     #[cfg(test)]
     pub(crate) fn vjoy_problems(&self) -> Vec<(u32, String)> {
         lock(&self.state).problems.clone()
@@ -412,14 +411,14 @@ impl DeviceList {
                         "The device scan is still busy after {:.0} s.",
                         self.scan_wait.as_secs_f64()
                     );
-                    // Python `joystick_devices_initialization` raises a GremlinError here;
+                    // The old program raised an error here;
                     // making it logs the text (once).
                     return Err(GremlinError::gremlin(text));
                 }
             }
             *busy = true;
         }
-        // Always released, also when a step panics (the Python `finally`).
+        // Always released, also when a step panics.
         struct Release<'a>(&'a DeviceList);
         impl Drop for Release<'_> {
             fn drop(&mut self) {
@@ -534,7 +533,7 @@ impl DeviceList {
         self.forget_unplugged(&seen_all);
     }
 
-    /// `_note_layout_changes`.
+    /// Notes the layout changes.
     fn note_layout_changes(&self, old: &[DeviceInfo], devices: &[DeviceInfo]) -> BTreeSet<String> {
         let mut changed = BTreeSet::new();
         for dev in devices {
@@ -591,7 +590,7 @@ impl DeviceList {
             lookup.insert(counts, index);
         }
         let mut problems: Vec<(u32, String)> = Vec::new();
-        // In first-seen order, as Python's dict.
+        // In first-seen order, as a map would.
         let mut alike: Vec<(Counts, Vec<u32>)> = Vec::new();
         let mut alike_add = |counts: Counts, ids: &[u32]| {
             if let Some((_, list)) = alike.iter_mut().find(|(c, _)| *c == counts) {
@@ -667,7 +666,7 @@ impl DeviceList {
         (problems, left_out)
     }
 
-    /// `_note_vjoy_problems`.
+    /// Notes the vJoy problems.
     fn note_vjoy_problems(&self, problems: Vec<(u32, String)>, left_out: BTreeSet<String>) {
         for (_, text) in &problems {
             self.env
@@ -691,7 +690,7 @@ impl DeviceList {
         self.tell_vjoy_problems();
     }
 
-    /// `_tell_vjoy_problems`: once per change, never for none.
+    /// Once per change, never for none.
     fn tell_vjoy_problems(&self) {
         let key = {
             let mut state = lock(&self.state);
@@ -730,7 +729,7 @@ impl DeviceList {
 
     // ---- Twin names (02 S16, 03 S132) ------------------------------------------------
 
-    /// `_name_twins`.
+    /// Names the twins.
     fn name_twins(&self, devices: &mut [DeviceInfo]) {
         let mut stored = self.stored_twins();
         let mut changed = false;
@@ -752,7 +751,7 @@ impl DeviceList {
                 changed = true;
             }
         }
-        // Groups by name, in first-seen order (Python's dict).
+        // Groups by name, in first-seen order.
         let mut groups: Vec<(String, Vec<usize>)> = Vec::new();
         for (index, dev) in devices.iter().enumerate() {
             if dev.is_virtual() {
@@ -855,7 +854,7 @@ impl DeviceList {
         true
     }
 
-    /// An imported setup moved from the id `old` to the plugged-in stick `new` (03 S153): the
+    /// An imported setup changed from the id `old` to the plugged-in stick `new` (03 S153): the
     /// name stored for the old id is the stick's now. With none, the number the stick had only
     /// because the setup's folder was there goes.
     pub(crate) fn note_id_moved(&self, old: &str, new: &str) {
@@ -897,7 +896,7 @@ impl DeviceList {
         self.sync_folder_names();
     }
 
-    /// `_save_twins`: kept as unsaved until the main thread writes them.
+    /// Kept as unsaved until the main thread writes them.
     fn save_twins(&self, stored: BTreeMap<String, String>) {
         *lock(&self.twins_unsaved) = Some(stored);
         let (unsaved, env) = (Arc::clone(&self.twins_unsaved), Arc::clone(&self.env));
@@ -919,7 +918,7 @@ impl DeviceList {
 
     // ---- After a scan -----------------------------------------------------------------
 
-    /// `_sync_folder_names`: each plugged-in stick's folder follows its shown name.
+    /// Each plugged-in stick's folder follows its shown name.
     fn sync_folder_names(&self) {
         let devices: Vec<(String, String)> = self
             .physical_devices()
@@ -935,7 +934,7 @@ impl DeviceList {
         }));
     }
 
-    /// `_forget_unplugged` (02 S13, S15; D-02-GL243-FORGET).
+    /// Forgets the unplugged (02 S13, S15; D-02-GL243-FORGET).
     fn forget_unplugged(&self, seen: &[DeviceInfo]) {
         let present: BTreeSet<String> = seen.iter().map(|d| d.guid.to_uppercase()).collect();
         let mut labels: BTreeSet<String> = BTreeSet::new();
@@ -993,7 +992,7 @@ fn list_id(plain: &str) -> String {
     )
 }
 
-/// `_describe`.
+/// A device described as text.
 fn describe(dev: &DeviceInfo) -> String {
     format!(
         "{} axes, {} buttons, {} hats",
@@ -1003,12 +1002,12 @@ fn describe(dev: &DeviceInfo) -> String {
     )
 }
 
-/// A Python tuple of three ints: `(8, 32, 4)`.
+/// A tuple of three ints: `(8, 32, 4)`.
 fn tuple((a, b, c): (u32, u32, u32)) -> String {
     format!("({a}, {b}, {c})")
 }
 
-/// `_base_name`: "T.16000M (2)" -> "T.16000M" (` (n)` at the end only).
+/// Base name: "T.16000M (2)" -> "T.16000M" (` (n)` at the end only).
 fn base_name(twin: &str) -> &str {
     if let Some(head) = twin.strip_suffix(')') {
         if let Some(open) = head.rfind(" (") {
@@ -1021,15 +1020,15 @@ fn base_name(twin: &str) -> &str {
     twin
 }
 
-// ---- Hot-plug (event_handler) ---------------------------------------------------------
+// ---- Hot-plug ---------------------------------------------------------
 
-/// What a device list update tells the rest of the program (`EventListener`'s side).
+/// What a device list update tells the rest of the program (the listener's side).
 pub(crate) trait HotPlugSink: Send + Sync {
-    /// `_let_go`: what an unplugged (or re-laid) stick held is released.
+    /// What an unplugged (or re-laid) stick held is released.
     fn let_go(&self, guid: &str);
     /// `_joystick.reconnected`: a stick that came back (or was re-laid).
     fn reconnected(&self, guid: &str);
-    /// `_init_joysticks`: the calibrations follow the new list.
+    /// The calibrations follow the new list.
     fn devices_read(&self);
     /// Told just before `device_change`: what changed, "Name was unplugged." or "Name was
     /// plugged in." ("" when only a layout changed).
@@ -1050,7 +1049,7 @@ pub(crate) struct Rescan {
     pub layout_changed: BTreeSet<String>,
 }
 
-/// `EventListener`'s hot-plug: a driver event starts (or restarts) a short timer; when it
+/// The listener's hot-plug: a driver event starts (or restarts) a short timer; when it
 /// fires the list is read again and the listeners are told.
 pub(crate) struct HotPlug {
     list: Arc<DeviceList>,
@@ -1082,7 +1081,7 @@ impl HotPlug {
         })
     }
 
-    /// `_joystick_device_handler`: on the driver's thread.
+    /// On the driver's thread.
     pub(crate) fn device_event(&self, device: &DeviceInfo, connected: bool) {
         if self.closed.load(Ordering::SeqCst) {
             return;
@@ -1141,7 +1140,7 @@ impl HotPlug {
         }
     }
 
-    /// `_run_device_list_update`.
+    /// Runs the device list update.
     pub(crate) fn run_update(&self) {
         if self.closed.load(Ordering::SeqCst) {
             return;

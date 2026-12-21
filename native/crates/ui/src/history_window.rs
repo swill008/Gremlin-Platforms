@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Tools > History, the list rules (08 S12, S12b; moved from `gremlin/ui/history_model.py`): every
+//! Tools > History, the list rules (08 S12, S12b): every
 //! saved change newest first under day headings, repeated changes to one thing folded into one
 //! row, rows that never change under the user (a restore tags its entry in place; changes
 //! recorded meanwhile wait as "N new changes" until Show).
@@ -50,7 +50,7 @@ pub struct Item {
     pub danger: bool,
 }
 
-/// What the window needs from the History owner (Python's `history` and `history_restore`).
+/// What the window needs from the History owner.
 pub trait HistoryBackend: Send + Sync {
     /// Reads History again (`history.entries()`); `replace` forgets what was read before
     /// (a reload), otherwise ids read earlier stay known to the other calls.
@@ -60,7 +60,7 @@ pub trait HistoryBackend: Send + Sync {
     /// The entries of the last read that show under `filter` (the normalised filter text)
     /// and `search`, newest first, restores left out.
     fn visible(&self, filter: &str, search: &str) -> Vec<Item>;
-    /// `(thing, day)` of each id (`history_restore._thing`, `_day`), same order.
+    /// `(thing, day)` of each id (`history_restore._thing`, day), same order.
     fn grouping(&self, ids: &[String]) -> Vec<(String, String)>;
     /// One text of an entry: "when", "areaName", "title", "day", "time" or "effect".
     fn text(&self, id: &str, name: &str) -> String;
@@ -108,7 +108,7 @@ pub struct View {
 }
 
 impl View {
-    /// `_set_shown` + `_row_list`: next to each other, the same day and the same thing fold
+    /// `set_shown` + `row_list`: next to each other, the same day and the same thing fold
     /// into one run keyed by its newest entry's id.
     fn build(be: &dyn HistoryBackend, shown: Vec<Item>, open: &HashSet<String>) -> View {
         let ids: Vec<String> = shown.iter().map(|i| i.id.clone()).collect();
@@ -159,7 +159,7 @@ impl View {
     }
 }
 
-/// `_row_list`: the first entry of each run, and the others of an open run.
+/// `row_list`: the first entry of each run, and the others of an open run.
 fn row_list(shown: &[Item], runs: &HashMap<String, Run>, open: &HashSet<String>) -> Vec<Item> {
     shown
         .iter()
@@ -204,7 +204,7 @@ pub enum Cell {
     Int(i64),
 }
 
-/// The window's state (the Python model's lists and caches).
+/// The window's state.
 #[derive(Default)]
 pub struct HistoryWindow {
     view: View,
@@ -291,14 +291,14 @@ impl HistoryWindow {
         be.tags().into_iter().collect()
     }
 
-    /// `reload`, step 1: reads History and works out the whole list (`_apply`). The model
+    /// `reload`, step 1: reads History and works out the whole list. The model
     /// resets, then calls [`HistoryWindow::commit`].
     pub fn reload(&mut self, be: &dyn HistoryBackend) -> Pending {
         be.read(true);
         self.prepare(be)
     }
 
-    /// The list for the current filter and search, over what was read last (`_apply`).
+    /// The list for the current filter and search, over what was read last.
     pub fn prepare(&self, be: &dyn HistoryBackend) -> Pending {
         let tags = Self::tag_map(be);
         let shown = be.visible(&self.filter, &self.search);
@@ -313,7 +313,7 @@ impl HistoryWindow {
         self.set_new(0)
     }
 
-    /// `_set_new`: true when the count changed.
+    /// `set_new`: true when the count changed.
     pub fn set_new(&mut self, count: i32) -> bool {
         if count == self.new {
             return false;

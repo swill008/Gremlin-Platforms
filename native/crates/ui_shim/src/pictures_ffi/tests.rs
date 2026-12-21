@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The picture work against `testdata/pictures.json`, saved answers, kept by hand from the old Python functions (same Qt
+//! The picture work against `testdata/pictures.json`, saved answers, kept by hand from the old program functions (same Qt
 //! version). Pictures compare as a SHA-256 of their format, size, pixel ratio and pixels; files
 //! by their bytes; a PDF without its dates, document id and cross-reference table.
 //!

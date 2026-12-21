@@ -1,20 +1,20 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! The timed and queued parts of the Home card list and Configure Module's list, without Qt:
-//! `ModuleListModel`'s single-shot timers (`_reload_timer` 200 ms, `_refresh_timer` 50 ms: a
+//! the Home model's single-shot timers (the reload timer 200 ms, the refresh timer 50 ms: a
 //! new start restarts them, as `QTimer.start` does), its 50 ms output poll, the input events
-//! kept per device and applied once per event-loop turn (`_joy_pending`), and the program
+//! kept per device and applied once per event-loop turn, and the program
 //! notices that reach a model while its rules hold it (delivered as soon as they let go).
 //! The models (`module_model.rs`) make the timers on the program clock and queue each firing
 //! to the model's Qt thread; a model that is gone takes nothing.
 
 use std::time::Duration;
 
-/// `_reload_timer`'s interval.
+/// The reload timer's interval.
 pub const RELOAD_DELAY: Duration = Duration::from_millis(200);
-/// `_refresh_timer`'s interval.
+/// The refresh timer's interval.
 pub const REFRESH_DELAY: Duration = Duration::from_millis(50);
-/// `_dest_timer`'s interval.
+/// The destination timer's interval.
 pub const DEST_POLL: Duration = Duration::from_millis(50);
 
 /// A single-shot timer that a new start restarts: each start is numbered and only the
@@ -48,7 +48,7 @@ impl Restart {
     }
 }
 
-/// The newest item per key, applied once per event-loop turn (`_joy_pending` and its 0 ms
+/// The newest item per key, applied once per event-loop turn (the pending joy items and their 0 ms
 /// timer): a key keeps its first place, its item is replaced.
 #[derive(Debug)]
 pub struct Pending<T> {
@@ -79,7 +79,7 @@ impl<T> Pending<T> {
         true
     }
 
-    /// `_drain_joy`: every kept item, in key order of arrival.
+    /// Every kept item, in key order of arrival.
     pub fn drain(&mut self) -> Vec<T> {
         self.queued = false;
         std::mem::take(&mut self.items)
@@ -89,8 +89,8 @@ impl<T> Pending<T> {
     }
 }
 
-/// Program notices for a model whose rules are running (a backend call reached Python, and
-/// Python told every model something): kept and delivered when the rules let go, in order.
+/// Program notices for a model whose rules are running (a backend call reached the program, and
+/// the program told every model something): kept and delivered when the rules let go, in order.
 #[derive(Debug)]
 pub struct Gate<T> {
     held: u32,
@@ -139,8 +139,8 @@ pub enum Step<E, N> {
 }
 
 /// Record and replay: a notice that came while the rules ran was recorded with the number of
-/// effects recorded before it, so it is handled at that point among them, where Python's
-/// nested handler ran (in the middle of the slot).
+/// effects recorded before it, so it is handled at that point among them, where the nested handler
+/// ran (in the middle of the slot).
 pub fn interleave<E, N>(effects: Vec<E>, waiting: Vec<(usize, N)>) -> Vec<Step<E, N>> {
     let mut out = Vec::with_capacity(effects.len() + waiting.len());
     let mut waiting = waiting.into_iter().peekable();

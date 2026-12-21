@@ -2,7 +2,7 @@
 
 //! The card backend over a real OSC manager (a fake host, 127.0.0.1 and OS-picked ports
 //! only). Expected values follow `OscRuntime.listenInfo` / `osc_listen_json` and the relay
-//! of `rust_install._OscCardBackend`.
+//! of the old osc card backend.
 
 use std::net::UdpSocket;
 use std::time::Duration;
@@ -148,7 +148,7 @@ fn a_message_arrives_with_its_first_value_and_the_sender_before_any_input_runs()
 
 #[test]
 fn a_blocked_sender_still_reaches_the_card_like_python() {
-    // Python emits `incoming` before the allow-list, so the card shows a blocked sender's
+    // `incoming` is emitted before the allow-list, so the card shows a blocked sender's
     // message too.
     let tracer = tracer();
     let host = Arc::new(crate::backends::osc_support::NoHost {

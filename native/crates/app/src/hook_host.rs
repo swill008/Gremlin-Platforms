@@ -1,24 +1,22 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The one owner of the keyboard and mouse hooks (HOOK-B; page 14 section 3, Python
-//! `gremlin/windows_event_hook.py` plus `EventListener.__init__/terminate` and
-//! `_mouse_handler`).
+//! The one owner of the keyboard and mouse hooks (HOOK-B; page 14 section 3, with the event
+//! listener's start and stop and the mouse handler).
 //!
-//! - [`HookPort`]: what the hooks give the program. [`RealHooks`] wraps `os_win`'s
-//!   `KeyboardHook` / `MouseHook` (built only in the real program, never in a test);
-//!   [`NoHooks`] starts nothing (off-screen, test mode); `FakeHooks` (tests only) hands out
-//!   queues a test pushes into.
-//! - [`HookHost`]: Python's rules. The keyboard hook starts once, where the event listener is
-//!   built, unless `no_hooks`; the mouse hook is counted (`acquire` / `release`, the last one
+//! - [`HookPort`]: what the hooks give the program. [`RealHooks`] wraps `os_win`'s `KeyboardHook` /
+//!   `MouseHook` (built only in the real program, never in a test); [`NoHooks`] starts nothing
+//!   (off-screen, test mode); `FakeHooks` (tests only) hands out queues a test pushes into.
+//! - [`HookHost`]: the old program's rules. The keyboard hook starts once, where the event listener
+//!   is built, unless `no_hooks`; the mouse hook is counted (`acquire` / `release`, the last one
 //!   out stops it); `stop` ends both at quit.
 //! - The hook callback wakes the input thread directly (`Wake`, D-HOOK-WAKE-DIRECT): no pump
 //!   thread, no polling. The input thread then calls [`HookHost::drain_keys`] and
-//!   [`HookHost::drain_mouse`]; a mouse event becomes a core `Event` (button as the id,
-//!   device `UUID_KEYBOARD`, as `_mouse_handler`) and goes to the program bus. Events with an
-//!   unknown button are dropped here too.
+//!   [`HookHost::drain_mouse`]; a mouse event becomes a core `Event` (button as the id, device
+//!   `UUID_KEYBOARD`, as the mouse handler) and goes to the program bus. Events with an unknown
+//!   button are dropped here too.
 //! - `no_hooks` is the one switch (D-HOOK-ONE-SWITCH): it keeps every hook off and is what the
-//!   program passes to Screen Saver Mode's raw input (its `hooks` flag; the answer "input hooks
-//!   are off" in `os_win::screen_saver_win`); the engine reads it from `Live.hooks`.
+//!   program passes to Screen Saver Mode's raw input (its `hooks` flag; the answer "input hooks are
+//!   off" in `os_win::screen_saver_win`); the engine reads it from `Live.hooks`.
 
 use std::sync::mpsc::Receiver;
 use std::sync::{Arc, Mutex, OnceLock};
@@ -188,7 +186,7 @@ impl HookHost {
         Self::new(port, feed, no_hooks, wake)
     }
 
-    /// `EventListener.__init__` / `restart`: starts the keyboard hook (once; false when it
+    /// Starts the keyboard hook (once; false when it
     /// is off, already on or did not start). Call where `Step::EventListener` is built.
     pub(crate) fn start(&self) -> bool {
         if self.no_hooks {
@@ -214,7 +212,7 @@ impl HookHost {
         }
     }
 
-    /// `EventListener.terminate()` (quit step S3): stops the keyboard hook and the mouse
+    /// Quit step S3: stops the keyboard hook and the mouse
     /// hook, whatever the count. Safe to call twice.
     pub(crate) fn stop(&self) {
         let mut state = lock(&self.state);
@@ -293,7 +291,7 @@ impl HookHost {
     }
 
     /// The input thread's side of a mouse wake: converts each queued event and emits it on
-    /// the program bus, with no Run gating (Python has none). Returns how many were emitted.
+    /// the program bus, with no Run gating. Returns how many were emitted.
     pub(crate) fn drain_mouse(&self) -> usize {
         let mut taken = Vec::new();
         {
@@ -329,10 +327,9 @@ pub(crate) fn program_hooks() -> Option<Arc<HookHost>> {
     PROGRAM.get().cloned()
 }
 
-/// The Macro recorder's [`RecorderHooks`] (Python `MouseHook().acquire()/release()` and
-/// `shared_state.hold_input_highlighting`): the one [`HookHost`] and the program's one
-/// [`Highlight`] holds. Both are read when asked for unless given (a test), so it can be made
-/// before the shell has kept them.
+/// The Macro recorder's [`RecorderHooks`] (the mouse hook's acquire and release, and the input
+/// highlight hold): the one [`HookHost`] and the program's one [`Highlight`] holds. Both are read
+/// when asked for unless given (a test), so it can be made before the shell has kept them.
 pub(crate) struct ProgramRecorderHooks {
     hooks: Option<Arc<HookHost>>,
     holds: Option<Arc<dyn Highlight>>,

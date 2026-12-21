@@ -1,9 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! `OscCardStatus`: the Home OSC card's second line (09 D-09-OSC-CARD-LINE) and
-//! `OscSettingsInfo`: the Add window's Listening text. Moved from
-//! `gremlin/ui/osc_card_status.py` and `osc_settings_info.py`; the rules are in
-//! [`crate::osc_monitor_window`]. Python's runtime signals reach the card through
+//! `OscSettingsInfo`: the Add window's Listening text. The rules are in
+//! [`crate::osc_monitor_window`]. The OSC runtime's signals reach the card through
 //! `gremlin_ui.osc_card_listen_changed` and `osc_card_message` (main thread); the two timers
 //! (back to "Listening on ..." after 3 s, the 250 ms throttle) run on `gremlin_core::clock`
 //! and come back to the model's thread.
@@ -39,12 +38,12 @@ pub mod qobject {
         #[qsignal]
         fn changed(self: Pin<&mut OscCardStatus>);
 
-        /// `_on_listen`: the runtime's listen state changed.
+        /// The runtime's listen state changed.
         #[qinvokable]
         #[cxx_name = "_onListen"]
         fn on_listen(self: Pin<&mut OscCardStatus>);
 
-        /// `_on_message`: a message arrived (the line it shows).
+        /// A message arrived (the line it shows).
         #[qinvokable]
         #[cxx_name = "_onMessage"]
         fn on_message(self: Pin<&mut OscCardStatus>, text: &QString);
@@ -121,7 +120,7 @@ fn direct(kind: i32, text: &str) -> bool {
         && qobject::osc_card_deliver(kind, &QString::from(text))
 }
 
-/// The runtime's listen state changed (Python's signal handler): on the Qt thread every card
+/// The runtime's listen state changed (the notice handlers): on the Qt thread every card
 /// reads it in the call; otherwise (or inside a backend call) it is queued.
 pub fn listen_changed() {
     if direct(0, "") {

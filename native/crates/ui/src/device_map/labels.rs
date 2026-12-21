@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Action labels for the Device Mapping Editor's chips (`gremlin/ui/device_map_labels.py`):
+//! Action labels for the Device Mapping Editor's chips:
 //! what each control does in a mode.
 //!
 //! A control's label is made from the actions the profile runs for it in that mode, or, when
@@ -64,7 +64,7 @@ pub struct LabelProfile {
 }
 
 /// `_guid`: `uuid.UUID(str(value or "").strip().strip("{}"))` as the 32 lower-case hex digits,
-/// None when Python's `UUID()` raises.
+/// None when `UUID()` raises.
 pub fn guid_key(value: &str) -> Option<String> {
     let text = pytext::strip(value).trim_matches(['{', '}']);
     let hex = text.replace("urn:", "").replace("uuid:", "");

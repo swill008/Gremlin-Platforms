@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The host's services: keyboard and periodic callbacks, mode requests, `gremlin.clock`,
-//! `gremlin.macro`, the top-level time limit and saved variable values.
+//! The host's services: keyboard and periodic callbacks, mode requests, the old clock module,
+//! the old macro module, the top-level time limit and saved variable values.
 
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};

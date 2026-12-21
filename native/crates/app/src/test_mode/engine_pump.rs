@@ -10,7 +10,7 @@ impl Engine {
     /// input thread, in order, while the control call that sent it waits (13 S36).
     ///
     /// It waits on the driver queue itself, so each event dill queues wakes it at once, as
-    /// Python handles each dill callback when it comes (`event_handler.py`, PUMP-WAKE); dill's
+    /// Each dill callback is handled when it comes (PUMP-WAKE); dill's
     /// thread still only enqueues. The engine's own wakes ([`Engine::wake_pump`]) go through
     /// the same queue. The wait is bounded by [`PUMP_IDLE`].
     pub(super) fn start_pump(&self) -> Result<(), String> {
@@ -70,7 +70,7 @@ impl Engine {
     }
 
     /// The Trace tab's RAW line: the value as the driver sent it, before the claim gate; one
-    /// check while Tracing is off (`EventListener._trace_raw`, D-01-TRACE). It is also what
+    /// check while Tracing is off (the listener's raw trace, D-01-TRACE). It is also what
     /// the out-of-step watch compares the stick's poll with.
     pub(super) fn trace_raw(&self, event: &Event, raw: i32) {
         use gremlin_core::trace::{Kind, Value as TraceValue};
@@ -160,7 +160,7 @@ impl Engine {
             return;
         }
         self.tell_module_listeners(&event);
-        // No Run on: dropped, as in Python (as a key is, `key_heard`).
+        // No Run on: dropped (as a key is, `key_heard`).
         if lock(&self.state).running {
             self.handle_event(event);
         }
@@ -168,7 +168,7 @@ impl Engine {
 
     /// OSC's inputs, from where they are made, to the listeners that asked for them (Home's
     /// OSC card). The module feed's screens never get them: `InputModuleRuntime().event` carries
-    /// the driver's events only, as in Python.
+    /// the driver's events only.
     pub(super) fn tell_osc_listeners(&self, event: &Event) {
         let listeners: Vec<ModuleEventListener> = lock(&self.osc_listeners).clone();
         for listener in listeners {
@@ -198,13 +198,13 @@ impl Engine {
         self.output.notify_cant_send();
     }
 
-    /// `EventListener().device_change_event`: the device list follows the driver's event,
+    /// The device-change event: the device list follows the driver's event,
     /// the input modules read again and what can't be sent may have changed.
     pub(super) fn device_changed(&self, device: DeviceSummary, action: u8) {
         let info = device_info(&device);
         // The driver's own list (`dill`) follows at once; the device list, the input modules
         // and what can't be sent follow the event listener's hot-plug update, once per burst
-        // (`device_change_event`), as Python's do.
+        // (`device_change_event`).
         self.sources.device_changed(device, action);
         let hot_plug = lock(&self.hot_plug).clone();
         if let Some(hot_plug) = hot_plug {

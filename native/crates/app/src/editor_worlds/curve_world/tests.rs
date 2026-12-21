@@ -90,8 +90,8 @@ fn an_axis_editor_hears_its_claimed_inputs_values_on_the_main_thread() {
     w.kit.finish();
 }
 
-// Fails on the old code: the dot listened to every hardware axis, claimed or not; Python's
-// `_connect_feed` follows `InputModuleRuntime().event`, which only has claimed inputs.
+// Fails on the old code: the dot listened to every hardware axis, claimed or not; the old program's
+// connect feed follows `InputModuleRuntime().event`, which only has claimed inputs.
 #[test]
 fn an_axis_no_input_module_claims_does_not_move_the_dot() {
     let w = world("curve-unclaimed");

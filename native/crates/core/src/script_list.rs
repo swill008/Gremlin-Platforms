@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The open profile's scripts as the Scripts page shows them (Python `profile.ScriptManager`
-//! and `user_script.Script`, the program's side): each script's file, name, whether it is
+//! The open profile's scripts as the Scripts page shows them (the program's side of
+//! the script manager and `Script`): each script's file, name, whether it is
 //! still starting, why it could not load, and its variables with their values.
 //!
 //! The scripts themselves are the profile's (`<script>` elements, edited through
@@ -10,7 +10,7 @@
 //! the values of its variables, and writes the `<variable>` elements back into the profile
 //! after every change, as `Script.to_xml` wrote them.
 //!
-//! A script starts on its own thread, as Python's top-level code does (the page shows the
+//! A script starts on its own thread, as the old program's top-level code does (the page shows the
 //! script as starting and does not wait); when it has started (or failed) the "started" hooks
 //! run on that thread. A script that is starting, or failed, is written as it was saved.
 //!
@@ -18,6 +18,7 @@
 //! is called from inside the profile's lock; a profile loaded or created calls
 //! [`ScriptList::reload`] afterwards.
 
+mod error;
 pub mod variable;
 
 use std::path::Path;
@@ -32,8 +33,9 @@ use crate::profile_xml::Element;
 use crate::sync::lock;
 use crate::threads;
 
+pub use error::ScriptError;
 pub use variable::{
-    Class, Ctx, Data, Declared, KeyFromCode, LogicalRefs, OscRefs, PyFail, Shape, Value, Var,
+    Class, Ctx, Data, Declared, KeyFromCode, LogicalRefs, OscRefs, Shape, Value, Var,
 };
 
 #[cfg(test)]
@@ -120,15 +122,12 @@ struct Shared {
 #[derive(Clone)]
 pub struct ScriptList(Arc<Shared>);
 
-fn index_error() -> PyFail {
-    PyFail::new("IndexError", "list index out of range")
+fn index_error() -> ScriptError {
+    ScriptError::OutOfRange("no script or variable at that place".to_owned())
 }
 
-fn no_profile() -> PyFail {
-    PyFail::new(
-        "AttributeError",
-        "'NoneType' object has no attribute 'scripts'",
-    )
+fn no_profile() -> ScriptError {
+    ScriptError::NoSuchPart("no profile is open".to_owned())
 }
 
 fn saved_variables(script: &Element) -> Vec<Element> {
@@ -144,7 +143,7 @@ const START_TIMEOUT: &str = "Its start didn't finish in time";
 
 /// `describe_load_error` for a thread that could not start.
 fn thread_failure() -> String {
-    "RuntimeError: can't start new thread".to_owned()
+    "The script couldn't start because Windows refused a new thread. Close other programs and try again.".to_owned()
 }
 
 impl ScriptList {
@@ -411,7 +410,7 @@ impl ScriptList {
     }
 
     /// `Script.load_error` of the script with this id: "" when it loaded, the reason when it
-    /// did not. It waits (at most `timeout`) for a start still going, as Python's
+    /// did not. It waits (at most `timeout`) for a start still going, as the old program's
     /// `_wait_started` does; a start that has not ended by then reads as failed. `None` when
     /// the profile has no such script.
     pub fn load_error(&self, id: &str, timeout: Duration) -> Option<String> {
@@ -547,7 +546,7 @@ impl ScriptList {
     ///
     /// # Errors
     /// No free default name.
-    pub fn add_script(&self, path: &str) -> Result<(), PyFail> {
+    pub fn add_script(&self, path: &str) -> Result<(), ScriptError> {
         let mut st = lock(&self.0.state);
         let added = self
             .with_ctx(|model, _| {
@@ -559,8 +558,8 @@ impl ScriptList {
                 }
                 let id = model
                     .add_script(path, Vec::new())
-                    .map_err(|e| PyFail::from(&e))?;
-                Ok::<_, PyFail>(model.scripts().into_iter().find(|s| s.id == id))
+                    .map_err(|e| ScriptError::from(&e))?;
+                Ok::<_, ScriptError>(model.scripts().into_iter().find(|s| s.id == id))
             })
             .ok_or_else(no_profile)??;
         if let Some(info) = added {
@@ -573,24 +572,24 @@ impl ScriptList {
     ///
     /// # Errors
     /// No such script.
-    pub fn index_of(&self, path: &str, name: &str) -> Result<i32, PyFail> {
+    pub fn index_of(&self, path: &str, name: &str) -> Result<i32, ScriptError> {
         self.with_ctx(|model, _| {
             let model = model.ok_or_else(no_profile)?;
             let at = model
                 .script_position(path, name)
-                .map_err(|e| PyFail::from(&e))?;
-            i32::try_from(at).map_err(|_| PyFail::new("OverflowError", "index too large"))
+                .map_err(|e| ScriptError::from(&e))?;
+            i32::try_from(at).map_err(|_| ScriptError::OutOfRange("index too large".to_owned()))
         })
         .ok_or_else(no_profile)?
     }
 
     /// `manager.remove_script(path, name)`: nothing for a script that is not there.
-    pub fn remove_script(&self, path: &str, name: &str) -> Result<(), PyFail> {
+    pub fn remove_script(&self, path: &str, name: &str) -> Result<(), ScriptError> {
         let mut st = lock(&self.0.state);
         let removed = self
             .with_ctx(|model, _| {
                 let model = model.ok_or_else(no_profile)?;
-                Ok::<_, PyFail>(model.remove_script(path, name))
+                Ok::<_, ScriptError>(model.remove_script(path, name))
             })
             .ok_or_else(no_profile)??;
         if let Some(id) = removed {
@@ -601,8 +600,13 @@ impl ScriptList {
     }
 
     /// `manager.rename_script(path, old_name, new_name)`: a name another script of the file
-    /// has is refused silently; a script that is not there is Python's `AttributeError`.
-    pub fn rename_script(&self, path: &str, old_name: &str, new_name: &str) -> Result<(), PyFail> {
+    /// has is refused silently; a script that is not there is the old program's `AttributeError`.
+    pub fn rename_script(
+        &self,
+        path: &str,
+        old_name: &str,
+        new_name: &str,
+    ) -> Result<(), ScriptError> {
         let _st = lock(&self.0.state);
         self.with_ctx(|model, _| {
             let model = model.ok_or_else(no_profile)?;
@@ -610,11 +614,11 @@ impl ScriptList {
             if model.refuse_edit() {
                 return Ok(());
             }
-            // Python raised an `AttributeError` out of `None.name = ..`
+            // The old program raised an `AttributeError` out of `None.name = ..`
             // (PY-RENAME-SCRIPT-NOT-FOUND); the page now hears what `index_of` says.
             model
                 .rename_script(path, old_name, new_name)
-                .map_err(|e| PyFail::from(&e))
+                .map_err(|e| ScriptError::from(&e))
         })
         .ok_or_else(no_profile)?
     }
@@ -635,8 +639,8 @@ impl ScriptList {
     fn read<R>(
         &self,
         handle: Handle,
-        f: impl FnOnce(&Var, &Ctx<'_>) -> Result<R, PyFail>,
-    ) -> Result<R, PyFail> {
+        f: impl FnOnce(&Var, &Ctx<'_>) -> Result<R, ScriptError>,
+    ) -> Result<R, ScriptError> {
         let st = lock(&self.0.state);
         let (e, v) = Self::locate(&st, handle).ok_or_else(index_error)?;
         let var = &st.entries[e].vars[v].1;
@@ -647,17 +651,16 @@ impl ScriptList {
     fn edit<R>(
         &self,
         handle: Handle,
-        f: impl FnOnce(&mut Var, &Ctx<'_>) -> Result<R, PyFail>,
-    ) -> Result<R, PyFail> {
+        f: impl FnOnce(&mut Var, &Ctx<'_>) -> Result<R, ScriptError>,
+    ) -> Result<R, ScriptError> {
         let mut st = lock(&self.0.state);
         let (e, v) = Self::locate(&st, handle).ok_or_else(index_error)?;
         self.with_ctx(|model, ctx| {
             // A script's settings are not edited while a Run is going (04 S49): the value
             // stays as it was, in the list and in the profile.
             if model.as_deref().is_some_and(ProfileModel::refuse_edit) {
-                return Err(PyFail::new(
-                    "GremlinError",
-                    crate::profile_model::EDIT_REFUSED_TEXT,
+                return Err(ScriptError::Refused(
+                    crate::profile_model::EDIT_REFUSED_TEXT.to_owned(),
                 ));
             }
             let result = f(&mut st.entries[e].vars[v].1, ctx)?;
@@ -678,7 +681,10 @@ impl ScriptList {
     }
 
     /// `(description, name, xml_tag, is_optional)`.
-    pub fn info(&self, handle: Handle) -> Result<(String, String, &'static str, bool), PyFail> {
+    pub fn info(
+        &self,
+        handle: Handle,
+    ) -> Result<(String, String, &'static str, bool), ScriptError> {
         self.read(handle, |v, _| {
             Ok((
                 v.description.clone(),
@@ -689,68 +695,71 @@ impl ScriptList {
         })
     }
 
-    pub fn is_valid(&self, handle: Handle) -> Result<bool, PyFail> {
+    pub fn is_valid(&self, handle: Handle) -> Result<bool, ScriptError> {
         self.read(handle, |v, ctx| Ok(v.is_valid(ctx)))
     }
 
-    pub fn value(&self, handle: Handle) -> Result<Value, PyFail> {
+    pub fn value(&self, handle: Handle) -> Result<Value, ScriptError> {
         self.read(handle, |v, _| v.value())
     }
 
-    pub fn set_value(&self, handle: Handle, value: Value) -> Result<(), PyFail> {
+    pub fn set_value(&self, handle: Handle, value: Value) -> Result<(), ScriptError> {
         self.edit(handle, |v, _| v.set_value(value))
     }
 
-    pub fn range(&self, handle: Handle) -> Result<(f64, f64), PyFail> {
+    pub fn range(&self, handle: Handle) -> Result<(f64, f64), ScriptError> {
         self.read(handle, |v, _| v.range())
     }
 
-    pub fn options(&self, handle: Handle) -> Result<Vec<String>, PyFail> {
+    pub fn options(&self, handle: Handle) -> Result<Vec<String>, ScriptError> {
         self.read(handle, |v, _| v.options())
     }
 
-    pub fn valid_types(&self, handle: Handle) -> Result<Vec<InputType>, PyFail> {
+    pub fn valid_types(&self, handle: Handle) -> Result<Vec<InputType>, ScriptError> {
         self.read(handle, |v, _| v.valid_types())
     }
 
-    pub fn key(&self, handle: Handle) -> Result<Option<Key>, PyFail> {
+    pub fn key(&self, handle: Handle) -> Result<Option<Key>, ScriptError> {
         self.read(handle, |v, _| v.key())
     }
 
-    pub fn set_key(&self, handle: Handle, key: Key) -> Result<(), PyFail> {
+    pub fn set_key(&self, handle: Handle, key: Key) -> Result<(), ScriptError> {
         self.edit(handle, |v, _| v.set_key(key))
     }
 
-    pub fn ld_label(&self, handle: Handle) -> Result<String, PyFail> {
+    pub fn ld_label(&self, handle: Handle) -> Result<String, ScriptError> {
         self.read(handle, |v, ctx| v.ld_label(ctx))
     }
 
-    pub fn ld_shown(&self, handle: Handle) -> Result<(InputType, i64), PyFail> {
+    pub fn ld_shown(&self, handle: Handle) -> Result<(InputType, i64), ScriptError> {
         self.read(handle, |v, ctx| v.ld_shown(ctx))
     }
 
-    pub fn ld_set(&self, handle: Handle, kind: InputType, id: i64) -> Result<(), PyFail> {
+    pub fn ld_set(&self, handle: Handle, kind: InputType, id: i64) -> Result<(), ScriptError> {
         self.edit(handle, |v, ctx| v.ld_set(kind, id, ctx))
     }
 
-    pub fn osc_choices(&self, handle: Handle) -> Result<Vec<(String, String)>, PyFail> {
+    pub fn osc_choices(&self, handle: Handle) -> Result<Vec<(String, String)>, ScriptError> {
         self.read(handle, |v, ctx| v.osc_choices(ctx))
     }
 
-    pub fn osc_is_missing(&self, handle: Handle) -> Result<bool, PyFail> {
+    pub fn osc_is_missing(&self, handle: Handle) -> Result<bool, ScriptError> {
         self.read(handle, |v, ctx| v.osc_is_missing(ctx))
     }
 
-    pub fn osc_uid(&self, handle: Handle) -> Result<Option<String>, PyFail> {
+    pub fn osc_uid(&self, handle: Handle) -> Result<Option<String>, ScriptError> {
         self.read(handle, |v, _| v.osc_uid())
     }
 
-    pub fn set_osc_uid(&self, handle: Handle, uid: &str) -> Result<(), PyFail> {
+    pub fn set_osc_uid(&self, handle: Handle, uid: &str) -> Result<(), ScriptError> {
         self.edit(handle, |v, _| v.set_osc_uid(uid))
     }
 
     /// `(device guid, type, id)` of a physical input variable.
-    pub fn physical(&self, handle: Handle) -> Result<(Option<String>, InputType, i64), PyFail> {
+    pub fn physical(
+        &self,
+        handle: Handle,
+    ) -> Result<(Option<String>, InputType, i64), ScriptError> {
         self.read(handle, |v, _| v.physical())
     }
 
@@ -760,31 +769,31 @@ impl ScriptList {
         guid: &str,
         kind: InputType,
         id: i64,
-    ) -> Result<(), PyFail> {
+    ) -> Result<(), ScriptError> {
         self.edit(handle, |v, _| v.set_physical(guid, kind, id))
     }
 
-    pub fn virtual_type(&self, handle: Handle) -> Result<InputType, PyFail> {
+    pub fn virtual_type(&self, handle: Handle) -> Result<InputType, ScriptError> {
         self.read(handle, |v, _| v.virtual_type())
     }
 
-    pub fn set_virtual_type(&self, handle: Handle, kind: InputType) -> Result<(), PyFail> {
+    pub fn set_virtual_type(&self, handle: Handle, kind: InputType) -> Result<(), ScriptError> {
         self.edit(handle, |v, _| v.set_virtual_type(kind))
     }
 
-    pub fn virtual_input_id(&self, handle: Handle) -> Result<i64, PyFail> {
+    pub fn virtual_input_id(&self, handle: Handle) -> Result<i64, ScriptError> {
         self.read(handle, |v, _| v.virtual_input_id())
     }
 
-    pub fn set_virtual_input_id(&self, handle: Handle, id: i64) -> Result<(), PyFail> {
+    pub fn set_virtual_input_id(&self, handle: Handle, id: i64) -> Result<(), ScriptError> {
         self.edit(handle, |v, _| v.set_virtual_input_id(id))
     }
 
-    pub fn vjoy_id(&self, handle: Handle) -> Result<i64, PyFail> {
+    pub fn vjoy_id(&self, handle: Handle) -> Result<i64, ScriptError> {
         self.read(handle, |v, _| v.vjoy_id())
     }
 
-    pub fn set_vjoy_id(&self, handle: Handle, id: i64) -> Result<(), PyFail> {
+    pub fn set_vjoy_id(&self, handle: Handle, id: i64) -> Result<(), ScriptError> {
         self.edit(handle, |v, _| v.set_vjoy_id(id))
     }
 }
@@ -801,7 +810,7 @@ fn build(
     let mut vars: Vec<(Handle, Var)> = Vec::new();
     for d in &declared {
         let var = Var::declared(d, ctx)?;
-        // A name made twice keeps its first place and the last one's data. Python meant to
+        // A name made twice keeps its first place and the last one's data. the old program meant to
         // log it and raised an `AttributeError` for a missing `label` instead
         // (PY-SCRIPT-DUPLICATE-LABEL): the script loads, with the line logged.
         match vars.iter_mut().find(|(_, v)| v.name == d.name) {
@@ -835,15 +844,15 @@ fn build(
         match wanted {
             None => {
                 return Err(format!(
-                    "KeyError: {}",
-                    tag.map_or_else(|| "None".to_owned(), crate::py_repr::str_repr)
+                    "Unknown variable type: {}",
+                    tag.unwrap_or("(none)")
                 ));
             }
             Some(class) if class != var.class() => {
                 return Err(format!(
-                    "Type mismatch, profile contains '{}' while script expects '<gremlin.user_script.{} object>'",
-                    tag.unwrap_or_default(),
-                    var.class().class_name()
+                    "The profile saved '{name}' as {}, but the script now wants {}.",
+                    class.words(),
+                    var.class().words()
                 ));
             }
             Some(_) => {}

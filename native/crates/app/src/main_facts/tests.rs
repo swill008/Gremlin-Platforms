@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The main window's facts over a fake [`World`], against what Python answered
+//! The main window's facts over a fake [`World`], against what the old program answered
 //! (`testdata/golden.json`, saved answers, kept by hand) and the Scripts page's labels over them.
 
 use gremlin_core::logical_rows::LogicalRow;
@@ -137,7 +137,7 @@ fn input_labels_are_what_python_wrote() {
             case["id"].as_i64().unwrap(),
         );
         let want = case["label"].as_str().unwrap();
-        // A device Python gave no mapping, or the device's own (`Device` keeps it).
+        // A device the old program gave no mapping, or the device's own (`Device` keeps it).
         let got = if case["mapping"].as_bool().unwrap() {
             facts.mapped_input_label(t, id, STICK).unwrap()
         } else {
@@ -171,7 +171,7 @@ fn a_key_is_named_by_the_key_table_and_no_database_name_applies() {
     };
     assert_eq!(key(30, false), "A");
     assert_eq!(key(72, true), "Up");
-    // A key the layout cannot name: `InputType.Keyboard (1, True)`-style text, as Python's
+    // A key the layout cannot name: `InputType.Keyboard (1, True)`-style text, as the old program's
     // `input_label` writes when `input_to_ui_string` raises.
     assert!(key(1, true).starts_with("InputType.Keyboard"));
 }
@@ -193,7 +193,7 @@ fn a_shown_name_is_the_one_rules_answer_with_the_alias_once() {
         vec![format!("name:{}", STICK.to_uppercase())]
     );
     let bad = facts.shown_name("not an id").unwrap_err();
-    assert_eq!(bad.class, "ValueError");
+    assert!(matches!(bad, MainError::BadValue(_)));
 }
 
 #[test]
@@ -211,10 +211,16 @@ fn hardware_counts_and_the_mapping_come_from_the_connected_device() {
     );
     assert_eq!(info.guid_text, STICK.to_uppercase());
     let gone = facts.device_info(GONE).unwrap_err();
-    assert_eq!(gone.class, "ValueError");
-    assert_eq!(gone.message, format!("Device {GONE} is not connected"));
-    assert_eq!(facts.load_mapping(GONE).unwrap_err().class, "ValueError");
-    assert_eq!(facts.device_info("zz").unwrap_err().class, "ValueError");
+    assert!(matches!(gone, MainError::BadValue(_)));
+    assert_eq!(gone.detail(), format!("Device {GONE} is not connected"));
+    assert!(matches!(
+        facts.load_mapping(GONE).unwrap_err(),
+        MainError::BadValue(_)
+    ));
+    assert!(matches!(
+        facts.device_info("zz").unwrap_err(),
+        MainError::BadValue(_)
+    ));
     // Without `load_mapping` the device has no mapping: the plain name.
     assert_eq!(
         facts

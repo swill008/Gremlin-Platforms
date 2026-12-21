@@ -1,18 +1,17 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! The OSC Monitor's list and the Home OSC card's line, and the Add window's Listening text
-//! (09 S138 D-09-OSC-MONITOR, D-09-OSC-CARD-LINE, D-09-OSC-FILE point 4). Moved from
-//! `gremlin/ui/osc_monitor_model.py`, `osc_card_status.py` and `osc_settings_info.py`.
+//! (09 S138 D-09-OSC-MONITOR, D-09-OSC-CARD-LINE, D-09-OSC-FILE point 4).
 //!
 //! No Qt. The traffic itself (the last 200 messages, its listeners), the OSC runtime (holding
 //! OSC's port open, the listen state), the Allowed senders file and the trace stay with
-//! their owners in Python until the OSC core is the program's (stage H/J); these rules reach
+//! their owners; these rules reach
 //! them through [`MonitorBackend`], [`CardBackend`] and [`InfoBackend`].
 //!
 //! Entries cross as JSON (`Entry::from_json`): `{"seq", "time", "utc_offset", "direction",
 //! "address", "args": [[tag, ...]...], "peer", "matched": []}`. An argument is `["b", bool]`,
 //! `["i", int]` (64 bit), `["f", "<repr of the float>"]`, `["s", text]`, `["y", length,
-//! float-of-the-bytes or null]` or `["o", str(value)]` (any other Python value).
+//! float-of-the-bytes or null]` or `["o", str(value)]` (any other value).
 
 use std::sync::{Arc, Mutex};
 
@@ -28,7 +27,7 @@ pub const LIMIT: usize = 200;
 /// The matched text of a row no input took.
 pub const NO_INPUT: &str = "no input";
 /// What the runtime notes as the matched input of a message from a sender not on the
-/// allow-list (`gremlin.osc.BLOCKED`, S160).
+/// allow-list (the blocked list, S160).
 pub const BLOCKED: &str = "blocked";
 
 /// The roles, in the order of their ids (`UserRole + 1 + index`).
@@ -53,16 +52,16 @@ pub fn role_id(name: &str) -> Option<i32> {
         .map(|i| USER_ROLE + 1 + i as i32)
 }
 
-/// One message value, as the Python entry holds it.
+/// One message value, as the entry holds it.
 #[derive(Debug, Clone, PartialEq)]
 pub enum Arg {
     Bool(bool),
     Int(i64),
     Float(f64),
     Str(String),
-    /// A bytes value: its length and `float(value)` when Python can make one.
+    /// A bytes value: its length and `float(value)` when one can be made.
     Bytes(usize, Option<f64>),
-    /// Any other Python value, as `str(value)`.
+    /// Any other value, as `str(value)`.
     Other(String),
 }
 
@@ -121,7 +120,7 @@ fn arg_of(v: &Value) -> Option<Arg> {
     })
 }
 
-/// `_value_text`.
+/// The text shown for one OSC argument.
 pub fn value_text(arg: &Arg) -> String {
     match arg {
         Arg::Bool(true) => "true".to_owned(),
@@ -138,12 +137,12 @@ pub fn values_text(args: &[Arg]) -> String {
     args.iter().map(value_text).collect::<Vec<_>>().join(", ")
 }
 
-/// `time_text`: "HH:MM:SS.mmm" in local time (the offset is Python's own).
+/// `time_text`: "HH:MM:SS.mmm" in local time (the offset is the stored one).
 pub fn time_text(stamp: f64, utc_offset: i64) -> String {
     let whole = stamp.floor();
     let local = whole as i64 + utc_offset;
     let day = local.rem_euclid(86_400);
-    // Python: `int((stamp % 1) * 1000)`; `%` keeps the sign of the divisor, so it is the
+    // The old program's `int((stamp % 1) * 1000)` rule: `%` keeps the sign of the divisor, so it is the
     // fraction above the floor.
     let millis = ((stamp - whole) * 1000.0) as i64;
     format!(
@@ -244,7 +243,7 @@ pub fn add_settings(entry: &Entry) -> Value {
     settings
 }
 
-/// What the Monitor needs from its owners in Python.
+/// What the Monitor needs from its owners.
 pub trait MonitorBackend: Send + Sync {
     /// `osc_traffic.recent()`: the messages kept, oldest first.
     fn recent(&self) -> Vec<Entry>;
@@ -342,7 +341,7 @@ impl Monitor {
         self.shown.len()
     }
 
-    /// `_role`.
+    /// The cell text or value for a column or role name, none for an unknown name.
     pub fn role(entry: &Entry, name: &str) -> Option<Cell> {
         let text = |s: String| Some(Cell::Text(s));
         match name {
@@ -367,7 +366,7 @@ impl Monitor {
         Self::role(self.shown.get(row)?, name)
     }
 
-    /// `_wanted`: whether an entry shows under Show outgoing and the filter.
+    /// Whether an entry shows under Show outgoing and the filter.
     pub fn wanted(&self, entry: &Entry) -> bool {
         if !self.show_out && entry.outgoing {
             return false;
@@ -386,7 +385,7 @@ impl Monitor {
         search.tags_in(&hay) && casefold(&hay).contains(&casefold(strip(&search.text)))
     }
 
-    /// `_rebuild`: the shown rows again from every message held.
+    /// The shown rows again from every message held.
     pub fn rebuild(&mut self) {
         self.shown = self
             .all
@@ -396,7 +395,7 @@ impl Monitor {
             .collect();
     }
 
-    /// Switching on or off (`_set_active`): the change, `None` when nothing changes.
+    /// Switching on or off: the change, `None` when nothing changes.
     /// On: the traffic log's messages become the held ones (the caller rebuilds).
     pub fn set_active(&mut self, on: bool, recent: impl FnOnce() -> Vec<Entry>) -> bool {
         if on == self.active {
@@ -409,14 +408,14 @@ impl Monitor {
         true
     }
 
-    /// `_set_paused`: whether it changed.
+    /// Pauses or resumes the monitor; returns whether the state changed.
     pub fn set_paused(&mut self, on: bool) -> bool {
         let changed = on != self.paused;
         self.paused = on;
         changed
     }
 
-    /// `_set_filter`: whether it changed (the caller rebuilds).
+    /// Whether it changed (the caller rebuilds).
     pub fn set_filter(&mut self, text: &str) -> bool {
         let changed = text != self.filter;
         if changed {
@@ -425,7 +424,7 @@ impl Monitor {
         changed
     }
 
-    /// `_set_show_out`: whether it changed (the caller rebuilds).
+    /// Whether it changed (the caller rebuilds).
     pub fn set_show_outgoing(&mut self, on: bool) -> bool {
         let changed = on != self.show_out;
         self.show_out = on;
@@ -437,7 +436,7 @@ impl Monitor {
         self.all.clear();
     }
 
-    /// `_on_note`: keeps a message and says what the shown rows must do, in order; `None`
+    /// Keeps a message and says what the shown rows must do, in order; `None`
     /// while paused (the message is dropped).
     pub fn note(&mut self, entry: Entry) -> Option<Vec<Step>> {
         if self.paused {
@@ -568,7 +567,7 @@ pub fn parse_first(text: &str) -> Option<First> {
     }
 }
 
-/// `_first_value`; `None` is no value.
+/// The first value; `None` is no value.
 pub fn first_value(value: Option<&First>) -> String {
     let text = match value {
         None => return String::new(),
@@ -631,7 +630,7 @@ impl CardStatus {
         self.warn
     }
 
-    /// `_set`: whether the shown line changed.
+    /// Whether the shown line changed.
     fn set(&mut self, text: &str, warn: bool) -> bool {
         let changed = (text, warn) != (self.text.as_str(), self.warn);
         if changed {
@@ -648,7 +647,7 @@ impl CardStatus {
         out.push(Effect::StopTimers);
     }
 
-    /// `_on_listen`: the listen state changed (or the start). Returns whether the line
+    /// The listen state changed (or the start). Returns whether the line
     /// changed and the timer effects.
     pub fn on_listen(&mut self, info: &ListenInfo) -> (bool, Vec<Effect>) {
         self.listen = listen_text(info);
@@ -662,7 +661,7 @@ impl CardStatus {
         (self.set(&text, warn), out)
     }
 
-    /// `_on_message`: a message arrived at `now` (monotonic seconds).
+    /// A message arrived at `now` (monotonic seconds).
     pub fn on_message(&mut self, text: String, now: f64) -> (bool, Vec<Effect>) {
         self.pending = Some(text);
         self.showing_message = true;
@@ -684,7 +683,7 @@ impl CardStatus {
         (false, out)
     }
 
-    /// `_flush`: the throttle timer ran out (or at once): the pending message shows.
+    /// The throttle timer ran out (or at once): the pending message shows.
     pub fn flush(&mut self, now: f64) -> bool {
         let Some(text) = self.pending.take() else {
             return false;
@@ -699,7 +698,7 @@ impl CardStatus {
         self.flush(now)
     }
 
-    /// `_back_to_listening`.
+    /// Stops the message shown and goes back to the listening text; returns the change and effects.
     pub fn back_to_listening(&mut self) -> (bool, Vec<Effect>) {
         let mut out = Vec::new();
         self.stop_message(&mut out);
@@ -708,7 +707,7 @@ impl CardStatus {
     }
 }
 
-/// What the card needs from the OSC runtime in Python.
+/// What the card needs from the OSC runtime.
 pub trait CardBackend: Send + Sync {
     /// `OscRuntime().listenInfo()`.
     fn listen_info(&self) -> ListenInfo;
@@ -785,7 +784,7 @@ pub fn summary(s: &Settings) -> String {
     )
 }
 
-/// What the Add window needs from OSC's file in Python.
+/// What the Add window needs from OSC's file.
 pub trait InfoBackend: Send + Sync {
     /// `read_server()` and `read_targets()`.
     fn settings(&self) -> Settings;

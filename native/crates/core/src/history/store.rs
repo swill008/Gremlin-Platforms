@@ -14,7 +14,7 @@ impl History {
         let Some(now) = self.files.area_stat(area) else {
             return self.lines_fresh(area);
         };
-        // By the file's full name, as Python's `_read` (the folder can change).
+        // By the file's full name, as the old program's `_read` (the folder can change).
         let key = self.files.area_file(area);
         let mut reads = lock(&self.reads);
         let known = reads.get(&key).map(|k| (k.stat, k.offset, k.tail.clone()));
@@ -27,7 +27,7 @@ impl History {
             }
         }
         let (mut start, mut found) = (0usize, Vec::new());
-        // The same file (Python's `known["stat"][:2] == now[:2]`), grown or not shrunk.
+        // The same file, grown or not shrunk.
         if let Some((_, offset, _)) = &known {
             if now.1 as usize >= *offset {
                 start = *offset;
@@ -177,7 +177,7 @@ impl History {
     }
 
     /// `history.prune()` with its limits worked out: stops at the first file it can't
-    /// write, as Python's raised (no kept file is removed then).
+    /// write, as the old program's raised (no kept file is removed then).
     pub fn prune_with(&self, oldest: f64, limit: Limit) -> Result<(), PruneError> {
         let mut needed: HashSet<String> = lock(&self.kept_now).clone();
         let _w = lock(&self.write);
@@ -234,15 +234,14 @@ impl History {
             Ok(result) => result,
             Err(e) => {
                 log::error!("History: Clear History failed: {}", e.text());
-                (false, e.text(), 0, 0)
+                (false, e.plain(), 0, 0)
             }
         }
     }
 
     /// `clear_all()` with whether a profile runs known: waits for the writer as long as it
-    /// takes (Python's lock), deletes History's own files only, keeps the earlier "History
-    /// cleared" entries, then records one. An entry Python couldn't encode stops it there
-    /// (Python raised `UnicodeEncodeError`).
+    /// takes, deletes History's own files only, keeps the earlier "History
+    /// cleared" entries, then records one. An entry that can't be encoded stops it there.
     pub fn clear_all_now(&self, running: bool) -> Result<(bool, String, u64, u64), Unwritable> {
         if running {
             return Ok((false, REFUSED_RUNNING.to_string(), 0, 0));

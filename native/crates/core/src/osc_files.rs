@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! OSC's own module file (`gremlin/osc_device_file.py`, D-09-OSC-FILE; J1 group E,
+//! OSC's own module file (D-09-OSC-FILE; J1 group E,
 //! RUST-OSC-FILE-WRITERS): the one owner that writes it. The address list under "inputs",
 //! the server and behaviour settings under "server", the "targets" and "feedback" lists and
 //! the layout and names the OSC page keeps, all inside `<modules>/OSC/module.json`; every
@@ -13,8 +13,8 @@
 //! [`NoticeHub`]. No lock is held across a hook, a store call or a notice.
 //!
 //! The cleaners (`clean_server`, `clean_targets`, `clean_feedback`, `clean_senders`) keep
-//! Python's rules for every value the file may hold: `str()` of anything, `int()` and
-//! `float()` of text, truthiness, key order, which key stays where. A value Python would
+//! the old program's rules for every value the file may hold: `str()` of anything, `int()` and
+//! `float()` of text, truthiness, key order, which key stays where. A value the old program would
 //! fail on (`int(float("inf"))`) is an [`OscError::Overflow`].
 
 use std::path::PathBuf;
@@ -25,6 +25,7 @@ use sha1::{Digest, Sha1};
 
 use crate::history_modules::truthy;
 use crate::notices::{Notice, NoticeHub, Origin, Topic};
+use crate::os_errors::plain_error_reason;
 use crate::owners::{Doc, FileOwner, ModuleStoreOwner, OscFilesOwner};
 use crate::py_repr::value_str as repr_str;
 use crate::pyfloat::{python_float, python_int};
@@ -70,12 +71,12 @@ const BOOL_KEYS: [&str; 9] = [
     "sync_enabled",
 ];
 
-/// Why an owner call failed where Python raised something other than a written-file error.
+/// Why an owner call failed where the old program raised something other than a written-file error.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum OscError {
-    /// `int(float("inf"))`: Python's `OverflowError` with this text.
+    /// `int(float("inf"))`: the `OverflowError` text.
     Overflow(String),
-    /// A hook or the store failed (the facade holds the Python exception and raises it).
+    /// A hook or the store failed (the facade holds the exception and raises it).
     Hook(String),
 }
 
@@ -93,10 +94,10 @@ pub type OscResult<T> = Result<T, OscError>;
 
 const INF_TEXT: &str = "cannot convert float infinity to integer";
 
-// -- Python values ---------------------------------------------------------------------
+// -- Values as the Python program made them --------------------------------------------------
 
 /// `str(value)` of a parsed value: a held NaN, infinity or big integer reads as the
-/// number Python made of it.
+/// number the old program made of it.
 pub(crate) fn value_str(value: &Json) -> String {
     if let Json::String(s) = value {
         match pyjson::non_finite_of(s) {
@@ -135,7 +136,7 @@ fn is_held(text: &str) -> bool {
     pyjson::held_literal(text).is_some()
 }
 
-/// Whether the value is a Python `int` or `float` (not a bool).
+/// Whether the value is an integer or a float (not a bool).
 fn is_number(value: &Json) -> bool {
     match value {
         Json::Number(_) => true,
@@ -144,7 +145,7 @@ fn is_number(value: &Json) -> bool {
     }
 }
 
-/// Python's float as a JSON value (a held text for NaN and the infinities).
+/// A float as a JSON value (a held text for NaN and the infinities).
 pub fn float_value(f: f64) -> Json {
     if f.is_nan() {
         return Json::String("\u{0}py-float:NaN".to_owned());
@@ -160,7 +161,7 @@ fn int_value(n: i64) -> Json {
     Json::Number(n.into())
 }
 
-/// An integer-valued float as the Python `int` it makes (held as text when over 64 bits).
+/// An integer-valued float as the integer it makes (held as text when over 64 bits).
 fn big_int_value(f: f64) -> Json {
     if f.abs() < 9.0e18 {
         return Json::Number((f as i64).into());
@@ -168,7 +169,7 @@ fn big_int_value(f: f64) -> Json {
     Json::String(format!("\u{0}py-int:{f:.0}"))
 }
 
-/// Python `a == b` over parsed JSON values.
+/// Equality (`a == b`) of two parsed JSON values.
 fn py_eq(a: &Json, b: &Json) -> bool {
     fn number(v: &Json) -> Option<f64> {
         match v {
@@ -300,7 +301,7 @@ pub fn mask_v6(prefix: u8) -> u128 {
     u128::MAX.checked_shl(128 - u32::from(prefix)).unwrap_or(0)
 }
 
-/// The prefix length of a dotted mask: a netmask, else a hostmask, as Python's `ip_network`
+/// The prefix length of a dotted mask: a netmask, else a hostmask, as `ip_network`
 /// reads them.
 pub fn dotted_prefix(text: &str) -> Option<u8> {
     let bits = u32::from(text.parse::<std::net::Ipv4Addr>().ok()?);
@@ -468,7 +469,7 @@ pub fn clean_server(raw: Option<&Json>) -> OscResult<Doc> {
     Ok(out)
 }
 
-/// Fixed: the "Default" target keeps one id everywhere (`_ORIGIN`).
+/// Fixed: the "Default" target keeps one id everywhere.
 const ORIGIN: [u8; 16] = [
     0x0b, 0x8e, 0x6a, 0x52, 0x3f, 0x4d, 0x4c, 0x1e, 0xa7, 0xd9, 0x91, 0xc2, 0xf5, 0xe8, 0x3b, 0x47,
 ];
@@ -918,7 +919,7 @@ impl OscFiles {
         let written = self
             .store
             .update_path(&path, &mut change, non_empty(who), true)
-            .map_err(|e| OscError::Hook(store_failure_text(&e)))?;
+            .map_err(|e| OscError::Hook(plain_error_reason(&e)))?;
         if !written {
             if same {
                 self.hooks.trace(
@@ -981,7 +982,7 @@ impl OscFiles {
         let written = self
             .store
             .update_path(&path, &mut change, non_empty(who), true)
-            .map_err(|e| OscError::Hook(store_failure_text(&e)))?;
+            .map_err(|e| OscError::Hook(plain_error_reason(&e)))?;
         if !written {
             if same {
                 self.hooks.trace(
@@ -1025,7 +1026,7 @@ impl OscFiles {
         let written = self
             .store
             .update_path(&path, &mut change, non_empty(who), true)
-            .map_err(|e| OscError::Hook(store_failure_text(&e)))?;
+            .map_err(|e| OscError::Hook(plain_error_reason(&e)))?;
         if !written {
             self.hooks.trace(
                 "OSC/module.json not saved: the file is damaged (refused)",
@@ -1156,7 +1157,7 @@ impl OscFiles {
             String::new()
         };
         let inputs = raw_inputs(doc.get(KEY)).len().saturating_sub(unreadable);
-        // Python subtracts without a floor; a count below zero cannot happen (the rows
+        // The old program subtracted without a floor; a count below zero cannot happen (the rows
         // report only entries of this list).
         let text = format!(
             "OSC/module.json loaded ({inputs} inputs, {} targets{skipped})",
@@ -1191,36 +1192,16 @@ impl OscFiles {
     }
 }
 
-/// `_WHY.search(warning).group(1)`: the reason in a skipped-input warning, the text between
-/// `"): "` and `". It is kept in the file"` (regex `\): (.*?)\.? It is kept in the file`).
+/// The reason in a skipped-input note ("OSC input N (address /x) skipped: <why>. It is kept in the
+/// file as it is."): the text between `" skipped: "` and `" It is kept in the file"`, without
+/// the final full stop.
 fn why_of(warning: &str) -> Option<&str> {
+    const HEAD: &str = " skipped: ";
     const TAIL: &str = " It is kept in the file";
-    let mut from = 0;
-    while let Some(at) = warning[from..].find("): ") {
-        let start = from + at + 3;
-        if let Some(end) = warning[start..].find(TAIL) {
-            let end = start + end;
-            let cut = if end > start && warning.as_bytes()[end - 1] == b'.' {
-                end - 1
-            } else {
-                end
-            };
-            return Some(&warning[start..cut]);
-        }
-        from = start;
-    }
-    None
-}
-
-/// The text of a store error that stopped a write: Python raised the `OSError` and printed
-/// `str(error)` (`"[Errno 13] Permission denied: 'path'"`); the store's error carries that
-/// text as its context, so it is the whole text (the OS's own words after it are not
-/// Python's).
-pub fn store_failure_text(error: &crate::error::GremlinError) -> String {
-    match error {
-        crate::error::GremlinError::Io { context, .. } => context.clone(),
-        other => other.to_string(),
-    }
+    let start = warning.find(HEAD)? + HEAD.len();
+    let end = start + warning[start..].find(TAIL)?;
+    let why = &warning[start..end];
+    Some(why.strip_suffix('.').unwrap_or(why))
 }
 
 fn non_empty(who: &str) -> &str {

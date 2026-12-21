@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The Device Bindings page's notes over the open profile (Python
-//! `_HardwareBackend.item_note`, `sequence_leaves`, `sequence_is_simple`): the shared rules are
+//! The Device Bindings page's notes over the open profile (`item_note`,
+//! `sequence_leaves`, `sequence_is_simple`): the shared rules are
 //! `core::binding_summary`'s; this finds the input the page's key names.
 
 use std::rc::Rc;
@@ -56,7 +56,7 @@ impl HardwareNotes for ProfileNotes {
     }
 
     fn sequence_leaves(&self, real: &InputKey, index: usize) -> Vec<Leaf> {
-        // Python: `sequences[index]` raises IndexError (logged by the caller, `[]` answered).
+        // An index past the last binding fails the lookup (logged by the caller, `[]` answered).
         let mut found = true;
         let leaves = self.with_item(
             Some(real),
@@ -74,7 +74,7 @@ impl HardwareNotes for ProfileNotes {
             },
         );
         if !found {
-            log::error!("Device Bindings page: sequence_leaves raised: list index out of range");
+            log::error!("Device Bindings page: sequence_leaves raised: out of range: no binding at that place");
         }
         leaves
     }

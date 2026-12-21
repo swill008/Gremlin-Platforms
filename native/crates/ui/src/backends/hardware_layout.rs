@@ -1,15 +1,14 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The Device Bindings page's backend on Rust (PG-H; Python `gremlin/ui/rust_install.py`
-//! `_HardwareBackend`): the [`HardwareBackend`] the page's rules ([`HardwarePage`]) ask, over
+//! The Device Bindings page's backend on Rust (PG-H): the [`HardwareBackend`] the page's rules ([`HardwarePage`]) ask, over
 //! the held layouts ([`HeldLayouts`], the module store's unsaved layout changes), the module
 //! files' claims ([`LayoutFiles`]), the open profile ([`ProfileAccess`], PG-P's
 //! `backends/layout_profile.rs` in the program) and what only the program knows
 //! ([`HardwareDevices`]: the connected device and the device database's names).
 //!
-//! The page names a control by its key text (`"axis:1"`). A store call that raised in Python is
+//! The page names a control by its key text (`"axis:1"`). A store call that failed is
 //! logged by the caller as before; a question about an input the profile has not answers as
-//! Python's `_item(key)` of `None` did. The page's signals go into the model's
+//! the same as asking about no input. The page's signals go into the model's
 //! [`EventQueue`]; the announcement `signal.inputItemChanged.emit(index)` waits in
 //! [`AnnouncedInputs`] until the model sends it (its own listener ignores it then).
 
@@ -71,8 +70,8 @@ pub trait HardwareDevices {
 pub trait HardwareNotes {
     /// `item_note(item, indices)`; "" with no input.
     fn item_note(&self, real: Option<&InputKey>, indices: Option<&[usize]>) -> String;
-    /// `collect_leaves(sequences[index].root_action)`; `[]` when there is none or Python
-    /// raised (`IndexError`, logged).
+    /// `collect_leaves(sequences[index].root_action)`; `[]` when there is none or the lookup
+    /// raised (an out-of-range place, logged).
     fn sequence_leaves(&self, real: &InputKey, index: usize) -> Vec<Leaf>;
     /// `sequence_is_simple(item, index)`; simple for no input.
     fn sequence_is_simple(&self, real: Option<&InputKey>, index: usize) -> bool;
@@ -122,7 +121,7 @@ pub fn forget_page_edit(address: usize) {
     });
 }
 
-/// Python's `backend.pending_edit = edit` for the page model at `address` (`_hardware_backend_of`
+/// The `pending_edit` of the backend for the page model at `address` (hardware backend of
 /// of the layout the window holds). False: no such page model.
 pub fn set_page_pending_edit(address: usize, edit: Option<PendingEdit>) -> bool {
     PAGE_EDITS.with(|pages| match pages.borrow().get(&address) {
@@ -144,7 +143,7 @@ pub struct RustHardwareBackend<P: ProfileAccess + FollowsDevice> {
     hub: Arc<dyn NoticeHub>,
     queue: EventQueue,
     inputs: AnnouncedInputs,
-    /// `self._device` and its mapping: what the last `device_info` found.
+    /// The device and its mapping: what the last `device_info` found.
     device: RefCell<Option<DeviceFacts>>,
     pending_edit: RefCell<Option<PendingEdit>>,
 }
@@ -190,8 +189,8 @@ impl<P: ProfileAccess + FollowsDevice> RustHardwareBackend<P> {
         &self.held
     }
 
-    /// The Sensitivity window's edit for the next `applyEdit` (Python's `pending_edit`; it
-    /// stays set, as there).
+    /// The Sensitivity window's edit for the next `applyEdit` (`pending_edit`; it
+    /// stays set).
     pub fn set_pending_edit(&self, edit: Option<PendingEdit>) {
         *self.pending_edit.borrow_mut() = edit;
     }
@@ -396,8 +395,8 @@ pub struct HardwarePageParts {
     pub hub: Arc<dyn NoticeHub>,
 }
 
-/// The backend of one new `HardwareLayoutModel` (what `hardware_python::make_backend` did over
-/// Python): `profile` is the page's `ProfileAccess` (PG-P's `backends/layout_profile.rs`),
+/// The backend of one new `HardwareLayoutModel` (`hardware_python::make_backend` over
+/// the page): `profile` is the page's `ProfileAccess` (PG-P's `backends/layout_profile.rs`),
 /// `notes` its notes over the open profile ([`ProfileNotes`]), `queue` the model's event queue,
 /// `inputs` the model's announced indices. `hardware_layout_model.rs` builds its page as
 /// `HardwarePage::new(install(..))`, calls [`RustHardwareBackend::emit_next_announced`] on the
@@ -424,11 +423,11 @@ pub fn install<P: ProfileAccess + FollowsDevice>(
 
 /// What the page's model hears (the Qt side: `hardware_layout_model`'s `_onNotice`).
 pub trait HardwareSink: Send + Sync {
-    /// `_on_pending(what, guid)`: the module store held, discarded or replaced a change.
+    /// The module store held, discarded or replaced a change.
     fn pending(&self, what: &str, guid: &str);
-    /// `_on_input_changed`: `signal.inputItemChanged` (the model's own is ignored by it).
+    /// `signal.inputItemChanged` (the model's own is ignored by it).
     fn input_changed(&self, index: i64);
-    /// `_on_config_changed`: `signal.configChanged` (the page reloads).
+    /// `signal.configChanged` (the page reloads).
     fn config_changed(&self);
 }
 

@@ -39,7 +39,7 @@ pub fn button_mask(target: XboxTarget) -> u16 {
     }
 }
 
-/// The D-pad bits of a hat direction (`_HAT_BITS`).
+/// The D-pad bits of a hat direction.
 pub fn dpad_bits(direction: HatDirection) -> u16 {
     let (x, y) = direction.xy();
     let horizontal = match x {
@@ -64,7 +64,7 @@ fn number(value: XboxValue) -> f64 {
     }
 }
 
-/// `_stick_to_short`.
+/// A stick value (-1.0..=1.0) as the 16-bit stick value.
 pub fn stick(value: f64) -> i16 {
     // In -32767..=32767 after the clamp.
     (value.clamp(-1.0, 1.0) * 32767.0).round_ties_even() as i16

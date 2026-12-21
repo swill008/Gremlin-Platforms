@@ -2,7 +2,7 @@
 
 //! `events.tail` (13, control API batch 1): what happened in the program, numbered, for a
 //! script to follow. One owner: the ring here, filled by the notice hub's topics (every
-//! [`Topic`], by its Python signal name: the QML signals and the program events of
+//! [`Topic`], by its signal name: the QML signals and the program events of
 //! [`Topic::EVENTS`], 13 S62: the Run's starts and stops, devices plugged and unplugged,
 //! windows opened and closed, and the plugin events) and by `log.mark`. The marker idiom is `qt.log`'s
 //! (13 S54): each event has a number; `next` is the marker to pass back, `first` the oldest

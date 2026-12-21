@@ -2,7 +2,7 @@
 
 //! The Trace tab backend over the real tracer (its settings in a temporary profile, its file
 //! in a temporary logs folder, a virtual program clock). Expected values come from
-//! `rust_install._TraceBackend` over `gremlin.trace`
+//! the old trace backend over the old trace module
 //! (saved answers, kept by hand).
 
 use std::path::PathBuf;

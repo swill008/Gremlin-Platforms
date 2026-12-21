@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! What a save leaves out of an action the editor holds half made (Python keeps these as
+//! What a save leaves out of an action the editor holds half made (the old program keeps these as
 //! objects, the Rust profile holds the action's XML): a draft Condition (`is_valid` false:
-//! no comparator, or no states: action_plugins/condition/__init__.py `_to_xml`), a Macro
-//! step marked `unfinished="true"` (`_never_filled_in`, action_plugins/macro/__init__.py)
+//! no comparator, or no states: the old program's __init__ code to xml), a Macro
+//! step marked `unfinished="true"` (never filled in, the old program's __init__ code)
 //! and Merge Axis / Dual Axis Deadzone with an axis not chosen (`is_valid` false, so the
 //! action is left out). Each case is compared with the action written without the draft.
 

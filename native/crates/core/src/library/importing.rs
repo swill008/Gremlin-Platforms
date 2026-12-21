@@ -8,7 +8,7 @@ impl Library {
     /// A device file read on a program thread inside the Device Library's changes (10 section
     /// 6), or why it can't be read.
     pub(super) fn read_device_file(file_name: &str, data: &[u8]) -> Result<DevicePack, String> {
-        // Not a zip at all: `zipfile.BadZipFile`'s own words, as `_read_pack` shows them.
+        // Not a zip at all: `zipfile.BadZipFile`'s own words, as the pack reader shows them.
         if !data.starts_with(b"PK") {
             // Gripe 92: plain words in the window, the exact cause in the log.
             log::warn!(target: "system", "{file_name} could not be read (File is not a zip file).");

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! What the module layer (`gremlin_core::modules`) asks the program for, in test mode:
-//! the connected devices with their twin names, aliases and vJoy names as Python's store
+//! the connected devices with their twin names, aliases and vJoy names as the store
 //! knows them (`store._twin_names`, `device_aliases`), the older calibration data, the
 //! trace's and Input Monitor's device and control names (the one naming rule, 02 S151, through
 //! the namer the engine sets: [`ModuleSources::set_namer`]), the OSC rows' input uids and the notices
@@ -124,7 +124,7 @@ impl ModuleSources {
         &self.config
     }
 
-    /// The open profile's vJoy numbers read back as an input (`_vjoy_as_input_ids`).
+    /// The open profile's vJoy numbers read back as an input.
     pub fn set_vjoy_as_input(&self, ids: BTreeSet<u32>) {
         *lock(&self.as_input) = ids;
         self.forget_names();
@@ -380,8 +380,8 @@ impl ModuleSources {
 
 /// What the module layer told the program (the app has no window in test mode).
 ///
-/// Python sends `signal.cantSendChanged` once per burst of asks, on the main thread's next
-/// turn (`_CantSendNotice`: a zero-interval single-shot timer). Test mode has no such
+/// The can't-send change is signalled once per burst of asks, on the main thread's next
+/// turn (the can't-send notice: a zero-interval single-shot timer). Test mode has no such
 /// thread: the asks only set a flag and wake the turn ([`Told::set_turn`]); the pump thread
 /// runs [`Told::turn`] after each pass, which sends the one notice for all asks since.
 #[derive(Default)]
@@ -504,7 +504,7 @@ impl Told {
     /// The sink for `OutputModule::set_notice_sink`: an error is shown as the program's
     /// error box (`signal.display_error`: `showError` through the hub) and logged, the
     /// can't-send notice is asked for (sent at the
-    /// next turn; with no turn set it is sent at once, as Python does without a Qt
+    /// next turn; with no turn set it is sent at once, as when there is no Qt
     /// application).
     pub fn sink(self: &Arc<Self>) -> NoticeSink {
         let told = Arc::clone(self);
@@ -837,7 +837,7 @@ mod tests {
             detail: "Its outputs won't move.".into(),
         });
         assert_eq!(told.errors().len(), 1);
-        // No turn set: sent at once (Python without a Qt application).
+        // No turn set: sent at once (no Qt application).
         sink(&Notice::CantSendChanged);
         sink(&Notice::CantSendChanged);
         assert_eq!(told.cant_send_changes(), 2);

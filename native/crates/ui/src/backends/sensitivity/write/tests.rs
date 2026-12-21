@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Replays the golden's Save and Remove steps (`testdata/expected.json`, saved answers, kept by hand; first
-//! recorded from Python's `_SensitivityBackend`) over the Rust write and compares the answer, the asks of the page
-//! and the profile as it would be saved. The profile's ids are compared by order of first
-//! appearance: Python's counter also counted uuids it drew and dropped, the Rust ids do not.
+//! Replays the golden's Save and Remove steps (`testdata/expected.json`, saved answers, kept by
+//! hand; first recorded from the host's `_SensitivityBackend`) over the Rust write and compares the
+//! answer, the asks of the page and the profile as it would be saved. The profile's ids are
+//! compared by order of first appearance: the saved counter also counted uuids it drew and dropped,
+//! the Rust ids do not.
 
 use std::cell::RefCell;
 use std::collections::HashMap;
@@ -73,7 +74,7 @@ impl WritePage for FakePage {
         self.ask("applyEdit", &[key, label]);
         let edit = self.pending.borrow().clone();
         if let Some(edit) = edit {
-            edit().map_err(|e| EditorError::Refused(e.message))?;
+            edit().map_err(|e| EditorError::Refused(e.detail().to_owned()))?;
         }
         Ok(true)
     }

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! What the out-of-step watch reads from the program (`gremlin/trace_watch.py`, 01 S150,
+//! What the out-of-step watch reads from the program (01 S150,
 //! 06 S87): the connected devices, the driver's axes with the input module's calibration,
 //! the vJoy output's read-back and the Trace tab's control names. Reading only; layer rule:
 //! the driver through its source, vJoy through the output module.
@@ -29,7 +29,7 @@ impl WatchEnv for AppWatchEnv {
     fn device(&self, device: DeviceKey) -> Option<WatchDevice> {
         let summary = self.sources.summary_of(device)?;
         let count = usize::try_from(summary.axis_count).unwrap_or(0);
-        // `_axis_indices`: the axis map's indices above 0.
+        // The axis map's indices above 0.
         let axes = summary
             .axis_map
             .iter()

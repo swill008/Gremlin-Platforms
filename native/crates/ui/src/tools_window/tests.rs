@@ -3,7 +3,7 @@
 use super::*;
 use serde_json::{json, Value};
 
-/// What the real Python `Tools` did over fake collaborators (saved answers,
+/// What the real old program's `Tools` did over fake collaborators (saved answers,
 /// kept by hand): its result and every call it made, in order.
 const GOLDEN: &str = include_str!("testdata/golden.json");
 
@@ -39,7 +39,7 @@ impl ToolsBackend for Fake {
         toolbar_mode: &str,
     ) -> Result<String, String> {
         self.push("mapper".into());
-        // Python's `json.dumps` escapes non-ASCII as \uXXXX
+        // The old program's `json.dumps` escapes non-ASCII as \uXXXX
         let text = json!([
             sources,
             dests,
@@ -196,7 +196,7 @@ fn a_mapper_that_raised_stops_before_the_notices_and_the_setting() {
             _: bool,
             _: &str,
         ) -> Result<String, String> {
-            Err("KeyError: 'x'".into())
+            Err("not found: 'x'".into())
         }
         fn emit_changed(&self) {
             panic!("notices after a raise");
@@ -210,5 +210,5 @@ fn a_mapper_that_raised_stops_before_the_notices_and_the_setting() {
         }
     }
     let got = create_mappings(&Raises, "m", &[], &[], false, false, false, "");
-    assert_eq!(got, Err("KeyError: 'x'".to_string()));
+    assert_eq!(got, Err("not found: 'x'".to_string()));
 }

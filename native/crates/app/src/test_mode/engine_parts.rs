@@ -104,7 +104,7 @@ impl Engine {
         Arc::clone(&self.hooks)
     }
 
-    /// Step 55 (`EventListener.__init__`): the keyboard hook starts, unless `no_hooks`. Once.
+    /// the keyboard hook starts, unless `no_hooks`. Once.
     pub(crate) fn start_listener(&self) {
         self.hooks.start();
     }
@@ -422,7 +422,7 @@ impl Engine {
         Arc::new(EngineFacts(Arc::downgrade(self)))
     }
 
-    /// The input listener's event streams (what `EventListener()`'s signals are for it).
+    /// The input listener's event streams (what the listener's signals are for it).
     pub(crate) fn program_bus(&self) -> Arc<crate::program_bus::ProgramBus> {
         Arc::clone(&self.listen)
     }
@@ -539,7 +539,7 @@ impl Engine {
         Arc::clone(&self.main)
     }
 
-    /// OSC's module file was written, replaced or restored (Python's oscFeedbackChanged,
+    /// OSC's module file was written, replaced or restored (oscFeedbackChanged,
     /// oscServerSettingsChanged, oscDeviceReloaded): Feedback reads its rows and settings
     /// again, mid-Run too (09 S155). Any thread; OSC's file owner calls it.
     pub fn osc_file_changed(&self) {

@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The Precision button of the Sensitivity window (PACK-SENS piece D; Python
+//! The Precision button of the Sensitivity window (PACK-SENS piece D; the old
 //! `_SensButton` and `c_make_button`, `c_button_name`, `c_button_test`): a stick button or
-//! a keyboard key, told apart by its ident (JSON text as Python's `json.dumps` writes it),
+//! a keyboard key, told apart by its ident (JSON text as `json.dumps` writes it),
 //! its shown name, its state now, and the Condition's test it becomes when the axis is
 //! written (05 S157, S160, S161).
 
@@ -37,13 +37,15 @@ impl Button {
             .ok_or_else(|| EditorError::NotFound("'kind'".into()))?;
         if kind == "key" {
             let key = spec.get("key").and_then(Value::as_array).ok_or_else(|| {
-                EditorError::WrongType("cannot unpack non-iterable NoneType object".into())
+                EditorError::WrongType("the key spec has no [scan code, extended] pair".into())
             })?;
             let scan = key.first().and_then(Value::as_i64);
             let extended = key.get(1).and_then(Value::as_bool);
             return match (scan, extended) {
                 (Some(scan), Some(extended)) => Ok(Button::Key { scan, extended }),
-                _ => Err(EditorError::BadValue("not enough values to unpack".into())),
+                _ => Err(EditorError::BadValue(
+                    "the key spec needs a scan code and an extended flag".into(),
+                )),
             };
         }
         let device = spec
@@ -51,11 +53,11 @@ impl Button {
             .and_then(Value::as_str)
             .map(normalize_uuid)
             .filter(|text| is_uuid(text))
-            .ok_or_else(|| EditorError::BadValue("badly formed hexadecimal UUID string".into()))?;
+            .ok_or_else(|| EditorError::BadValue("not a valid device id".into()))?;
         let input_id = spec
             .get("input_id")
             .and_then(Value::as_i64)
-            .ok_or_else(|| EditorError::WrongType("int() argument must be a number".into()))?;
+            .ok_or_else(|| EditorError::WrongType("the input id is not a whole number".into()))?;
         Ok(Button::Stick { device, input_id })
     }
 

@@ -119,7 +119,7 @@ fn the_program_wires_write_keyboard_conditions_and_send_osc_names() {
     );
     // The program's own action rules carry the write hooks (no rules: the XML is copied as is).
     // Every action carries its label and activation mode, as the program saves them: the
-    // hooks read both (Python's `from_xml`), and an action without them is left out.
+    // hooks read both (the old program's `from_xml`), and an action without them is left out.
     let context = LoadContext {
         rules: Some(Arc::new(gremlin_actions::validity::rules())),
         ..LoadContext::default()
@@ -199,7 +199,7 @@ use gremlin_ui::backends::device_pack::PackOwners;
 const HIDDEN: (&str, &str, &str) = ("display", "status", "hidden-slugs");
 
 /// Forget on a Device Library row forgets the device's Home card settings and records one
-/// settings entry in History (Python: `device_forget.forget_device`). Fails on the old code:
+/// settings entry in History (the old program: `device_forget.forget_device`). Fails on the old code:
 /// `ProgramLibraryOs::forget` only logged an error, so the card stayed hidden and History held
 /// nothing.
 #[test]
@@ -269,11 +269,12 @@ fn moving_the_library_switches_its_folder() {
         default_parts: None,
         folder: Some(inside.display().to_string()),
     });
-    let (kind, message) = refused.unwrap_err();
-    assert_eq!(kind, "ValueError");
+    let error = refused.unwrap_err();
     assert!(
-        message.contains("is inside the Device Library's folder"),
-        "{message}"
+        error
+            .detail()
+            .contains("is inside the Device Library's folder"),
+        "{error}"
     );
 
     let target = w.dir.join("moved library");
@@ -319,7 +320,7 @@ fn moving_the_library_switches_its_folder() {
     w.finish();
 }
 
-/// Export / Import Device's automatic copy goes through the Library's autosave (Python:
+/// Export / Import Device's automatic copy goes through the Library's autosave (the old program:
 /// `hardware_profile._autosave(name, guid, "pack", label, ...)`). Fails on the old code: the
 /// answer was always the stub's "The automatic copy cannot be made here yet." and no copy was
 /// made.

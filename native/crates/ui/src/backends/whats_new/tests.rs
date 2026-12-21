@@ -4,7 +4,7 @@
 //! answers, kept by hand).
 //! Each case's "show" (the switch **Show What's New after an update**, `null` when it is not
 //! registered) and "banner_last_run" (what the banner is decided from), and the two last cases,
-//! were added by hand for 01 S204 (D-WN-CHANGELOG): Python has no such switch.
+//! were added by hand for 01 S204 (D-WN-CHANGELOG): the old program has no such switch.
 
 use std::sync::Mutex;
 
@@ -70,7 +70,7 @@ fn the_model_is_made_with_what_python_made_it_with() {
             case["show"]
         );
         assert_eq!(start.show_after_update, case["show"] != false, "{setting}");
-        // The lines of Python's own settings read are the settings owner's; this screen's line
+        // The lines of the old program's own settings read are the settings owner's; this screen's line
         // is the one that starts with its name.
         let ours: Vec<String> = case["log"]
             .as_array()

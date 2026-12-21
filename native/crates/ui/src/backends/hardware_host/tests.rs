@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! The Device Mapping Editor's host against saved answers
-//! (kept by hand; first recorded from `rust_install._ProfileHardwareBackend`
+//! (kept by hand; first recorded from the old profile hardware backend
 //! over a temporary modules folder). The cases without Qt run here over a fake picture port;
 //! the Qt cases (the look cache, the models' pictures, the area export, the clipboard) run in
 //! a child copy of this test program on Qt's off-screen platform, asserted before any picture,
@@ -266,7 +266,7 @@ fn sha(data: &[u8]) -> String {
     hex::encode(Sha1::digest(data))[..16].to_owned()
 }
 
-/// `_tree`: the folder's files; a `.gtemplate` as its members and their SHA-1s.
+/// tree: the folder's files; a `.gtemplate` as its members and their SHA-1s.
 fn tree(top: &Path, qt: bool) -> serde_json::Map<String, Value> {
     fn walk(dir: &Path, top: &Path, qt: bool, out: &mut Vec<(String, String)>) {
         for entry in std::fs::read_dir(dir).unwrap() {
@@ -443,7 +443,7 @@ fn print_and_export_settings_read_as_page_layout_reads_them() {
         (a3.paper.as_str(), a3.landscape, a3.margin),
         ("a3", true, 0.0)
     );
-    // Python truthiness for the orientation; anything unknown is fit / quarter.
+    // Truthiness decides the orientation; anything unknown is fit / quarter.
     assert!(read(json!({"landscape": "yes"})).landscape);
     assert!(!read(json!({"landscape": 0})).landscape);
     assert!(!read(json!({"landscape": ""})).landscape);
@@ -724,15 +724,15 @@ fn the_qt_cases_match_python() {
 
 /// `hardware_profile.save_area_async` logs `Could not start the export` with `.exception`,
 /// whose traceback ends `RuntimeError: can't start new thread` (`threading.Thread.start()`
-/// through `gremlin/threads.py:78`).
+/// through the old program's threads code).
 #[test]
-fn an_export_thread_that_did_not_start_reads_as_pythons_runtime_error() {
+fn an_export_thread_that_did_not_start_reads_in_plain_words() {
     let error = gremlin_core::error::GremlinError::ThreadStart {
         name: "gremlin: Device Map export".into(),
         source: std::io::Error::other("no memory"),
     };
     assert_eq!(
         export_start_failure(&error),
-        "Device Map export: RuntimeError: can't start new thread"
+        "Device Map export: could not start: can't start new thread"
     );
 }

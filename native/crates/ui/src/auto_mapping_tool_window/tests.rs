@@ -3,7 +3,7 @@
 use super::*;
 use serde_json::Value;
 
-/// What the real Python list model gave for fake rows (saved answers, `testdata/golden.json`,
+/// What the real old program list model gave for fake rows (saved answers, `testdata/golden.json`,
 /// kept by hand).
 const GOLDEN: &str = include_str!("testdata/golden.json");
 
@@ -15,7 +15,7 @@ struct Fake {
 impl AutoMappingBackend for Fake {
     fn modules(&self, _kind: Kind) -> Result<Vec<RawRow>, String> {
         if *self.fail.lock().unwrap() {
-            return Err("KeyError: 'slug'".to_string());
+            return Err("not found: 'slug'".to_string());
         }
         Ok(self.rows.clone())
     }
@@ -144,6 +144,6 @@ fn a_loader_that_raised_leaves_the_rows_and_returns_its_text() {
     let mut list = ModuleList::new(Kind::Output);
     list.reload(&fake).unwrap();
     *fake.fail.lock().unwrap() = true;
-    assert_eq!(list.reload(&fake), Err("KeyError: 'slug'".to_string()));
+    assert_eq!(list.reload(&fake), Err("not found: 'slug'".to_string()));
     assert_eq!(list.count(), 1);
 }

@@ -1,18 +1,18 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The file texts the clean-up and Clear History write: lone surrogates Python can't
+//! The file texts the clean-up and Clear History write: lone surrogates the old program can't
 //! encode, `prune_area`, `clear_area`, and the kept-file names.
 
 use super::*;
 
-/// A History line Python can't write: `json.dumps(ensure_ascii=False)` keeps a lone
+/// A History line the old program can't write: `json.dumps(ensure_ascii=False)` keeps a lone
 /// surrogate, and encoding the line as UTF-8 raises `UnicodeEncodeError` at it.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Unwritable {
     /// The line (the held surrogates shown as their escapes).
     pub line: String,
-    /// Code point index of the first lone surrogate in Python's line, and the end of
-    /// the run of surrogates that follow it (exclusive), as Python's error names them.
+    /// Code point index of the first lone surrogate in the old program's line, and the end of
+    /// the run of surrogates that follow it (exclusive), as the old program's error names them.
     pub start: usize,
     pub end: usize,
     /// The surrogates of the run (`0xD800`...).
@@ -20,7 +20,13 @@ pub struct Unwritable {
 }
 
 impl Unwritable {
-    /// `str(UnicodeEncodeError)` as Python words it.
+    /// The words the user sees for this refusal.
+    pub fn plain(&self) -> String {
+        UNWRITABLE_PLAIN.to_owned()
+    }
+
+    /// `str(UnicodeEncodeError)` as the old program words it: for the log only, never shown to the
+    /// user or a caller (questions 13 a / 22 a); the shown words are [`Unwritable::plain`].
     pub fn text(&self) -> String {
         if self.end - self.start == 1 {
             format!(
@@ -37,6 +43,10 @@ impl Unwritable {
         }
     }
 }
+
+/// What Clear History shows when an entry can't be saved (the detail is in the log).
+pub const UNWRITABLE_PLAIN: &str =
+    "History couldn't be cleared: one entry holds a character that can't be saved.";
 
 /// A character no History text holds: where a held lone surrogate stands while its
 /// position in the line is found.
@@ -88,7 +98,7 @@ fn marked(value: &Value, units: &mut Vec<u32>) -> Value {
     }
 }
 
-/// `json.dumps(entry, ensure_ascii=False) + "\n"`, or where Python's `.encode("utf-8")`
+/// `json.dumps(entry, ensure_ascii=False) + "\n"`, or where the old program's `.encode("utf-8")`
 /// of it fails.
 pub fn writable_line(entry: &Entry) -> Result<String, Unwritable> {
     let line = history_line(entry);
@@ -119,8 +129,8 @@ pub fn writable_line(entry: &Entry) -> Result<String, Unwritable> {
     })
 }
 
-/// Why the clean-up stopped: a file it could not write (Python's `OSError`), or an entry
-/// Python could not encode.
+/// Why the clean-up stopped: a file it could not write, or an entry
+/// that could not be encoded.
 #[derive(Debug)]
 pub enum PruneError {
     Os(io::Error),
@@ -128,7 +138,7 @@ pub enum PruneError {
 }
 
 impl PruneError {
-    /// `str(exception)` as Python words it.
+    /// `str(exception)` as the old program words it.
     pub fn text(&self) -> String {
         match self {
             PruneError::Os(e) => e.to_string(),
@@ -144,11 +154,11 @@ pub enum PruneStep {
     Same(HashSet<String>),
     /// The file is rewritten with this text; the kept files its entries need.
     Write(String, HashSet<String>),
-    /// Python's clean-up raised here: nothing more is written, no kept file removed.
+    /// The old program's clean-up raised here: nothing more is written, no kept file removed.
     Fail(Unwritable),
 }
 
-/// The size an area file may have (`megabytes * 1024 * 1024`): Python's int, or a
+/// The size an area file may have (`megabytes * 1024 * 1024`): the old program's int, or a
 /// float when the limit came as one (a float Options value or a test's).
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum Limit {
@@ -157,7 +167,7 @@ pub enum Limit {
 }
 
 impl Limit {
-    /// `total <= limit` as Python compares an int with an int or a float.
+    /// `total <= limit` as the old program compares an int with an int or a float.
     fn holds(self, total: i128) -> bool {
         match self {
             Limit::Int(limit) => total <= limit,

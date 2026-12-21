@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Macro: small shared helpers (the mutex lock, JSON number and type names, Python
+//! Macro: small shared helpers (the mutex lock, JSON number and type names, value
 //! equality, the error makers).
 
 use super::*;
@@ -15,7 +15,7 @@ pub(super) fn num(f: f64) -> Value {
 
 pub(super) fn type_name(v: &Value) -> &'static str {
     match v {
-        Value::Null => "NoneType",
+        Value::Null => "nothing",
         Value::Bool(_) => "bool",
         Value::Number(n) if n.is_f64() => "float",
         Value::Number(_) => "int",
@@ -25,14 +25,14 @@ pub(super) fn type_name(v: &Value) -> &'static str {
     }
 }
 
-/// `GremlinError(text)`: Python logs the text at ERROR when it is made, and this raise stands
+/// `GremlinError(text)`: the text is logged at ERROR when the error is made, and this raise stands
 /// for it (D-14-ERRORS-LOG-WHEN-MADE), so it is made once here and never logged again.
 pub(super) fn gremlin_error(text: &str) -> EditorError {
     let made = gremlin_core::error::GremlinError::gremlin(text);
     EditorError::Refused(made.to_string())
 }
 
-/// Python equality of two JSON values (`1 == 1.0 == True`).
+/// Equality of two JSON values with numbers and booleans compared by value (`1 == 1.0 == True`).
 pub(super) fn py_eq(a: &Value, b: &Value) -> bool {
     let number = |v: &Value| match v {
         Value::Bool(b) => Some(f64::from(u8::from(*b))),

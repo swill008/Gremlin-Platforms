@@ -1,14 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! The Device Mapping Editor's `HardwareProfile` host, Rust backend (MAIN-HOSTS; DME-HOST; 07):
-//! [`RustHardwareHost`] is [`HardwareHost`] over the module store ([`RustMapStore`], the J2-W9B
-//! backend, reused as it is), the module files' owner ([`ModulePicturesOwner`]), the template
+//! [`RustHardwareHost`] is [`HardwareHost`] over the module store ([`RustMapStore`], the Device Map
+//! store backend, reused as it is), the module files' owner ([`ModulePicturesOwner`]), the template
 //! files (`core::device_zip::template`), and two ports: [`HardwareWorld`] (what only the program
 //! knows: the clock, the folders, the open profile's labels, the photo maker, the clipboard
 //! hook, the test mode's print answer) and [`HardwarePictures`] (the pictures Qt makes; the app's
-//! [`QtPictures`] is `ui_shim::pictures_ffi`, golden-tested there). Python:
-//! `rust_install._ProfileHardwareBackend` (the "what the HardwareProfile model reads" half) over
-//! `gremlin/ui/hardware_profile.py`.
+//! [`QtPictures`] is `ui_shim::pictures_ffi`, golden-tested there). It is the half of the
+//! backend that the HardwareProfile model reads from.
 //!
 //! Every Qt call that touches a clipboard, printer or window goes through [`HardwarePictures`]:
 //! the tests run over a fake, and the real [`QtPictures`] asserts the off-screen platform in its
@@ -45,7 +44,7 @@ pub enum PrintMode {
 pub trait HardwareWorld: Send + Sync {
     /// `datetime.now().isoformat(timespec="seconds")` (local time).
     fn now(&self) -> String;
-    /// `_install_root()`: the program's folder, `os.path.normcase`d.
+    /// The program's folder, `os.path.normcase`d.
     fn install_root(&self) -> PathBuf;
     /// `Path.home()`.
     fn home(&self) -> PathBuf;
@@ -56,7 +55,7 @@ pub trait HardwareWorld: Send + Sync {
     /// The open profile's modes and, for `guid`, that device's inputs as plain JSON
     /// (`labels::profile_from_json`'s form); `null` for no profile.
     fn label_profile(&self, guid: &str) -> Value;
-    /// `_hook_profile_generation()`: the chips' profile generation follows the profile.
+    /// The chips' profile generation follows the profile.
     fn hook_profile_generation(&self);
     /// `clipboard.dataChanged` reaches `hardware_profile_model::clipboard_changed` (once).
     fn hook_clipboard(&self);
@@ -195,7 +194,7 @@ impl HardwareHost for RustHardwareHost {
     fn install_root(&self) -> PathBuf {
         self.world.install_root()
     }
-    /// Python's `persist_log` prints only while its module switch is on, and nothing turns
+    /// The persist log prints only while its module switch is on, and nothing turns
     /// the switch on: nothing to do.
     fn persist_log(&self, _message: &str) {}
     fn to_local_path(&self, url: &str) -> PathBuf {
@@ -219,7 +218,7 @@ impl HardwareHost for RustHardwareHost {
     fn plane(&self) -> &dyn PlaneStore {
         self
     }
-    /// `_image_files(_as_urls(urls))`: the local picture files among the addresses.
+    /// The local picture files among the addresses.
     fn picture_files(&self, urls: &Value) -> Vec<PathBuf> {
         let Value::Array(items) = urls else {
             return Vec::new();
@@ -292,7 +291,7 @@ impl HardwareHost for RustHardwareHost {
     fn import_template(&self, url: &str) -> String {
         let path = Self::local(url);
         if std::fs::read(&path).is_err() {
-            // Python's `syslog.exception`; no Python traceback (user, 2026-12-12).
+            // No traceback is logged (user, 2026-12-12).
             log::error!(target: "system", "Template import of {url} failed");
             return String::new();
         }
@@ -346,7 +345,7 @@ impl HardwareHost for RustHardwareHost {
             Ok(_) => true,
             Err(e) => {
                 log::error!(target: "system", "Could not start the export");
-                // Python's `.exception(...)` ends its traceback with `RuntimeError: can't start
+                // The failure log ends with `RuntimeError: can't start
                 // new thread` (`hardware_profile.save_area_async`, `threads.start`).
                 log::debug!("{}", export_start_failure(&e));
                 false
@@ -536,11 +535,7 @@ impl HardwarePictures for QtPictures {
 #[cfg(test)]
 mod tests;
 
-/// The debug line for an export thread that did not start: `<class>: <text>` as the end of
-/// Python's traceback reads.
+/// The debug line for an export thread that did not start.
 fn export_start_failure(e: &gremlin_core::error::GremlinError) -> String {
-    format!(
-        "Device Map export: {}: {e}",
-        crate::facade::python_exception(e).1
-    )
+    format!("Device Map export: could not start: {e}")
 }

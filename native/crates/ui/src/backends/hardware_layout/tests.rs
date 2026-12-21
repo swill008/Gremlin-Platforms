@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The Device Bindings page's Rust backend: its calls against what Python's `_HardwareBackend`
+//! The Device Bindings page's Rust backend: its calls against what the old program's HardwareBackend
 //! answered over the real module store (`test/golden_files/hardware_page_backend_expected.json`,
 //! saved answers, kept by hand), the notes over the open profile, the
 //! page's rules over the Rust backend (journey j11's random walk) and two races: a device
@@ -20,7 +20,7 @@ use serde_json::{json, Value};
 use super::*;
 use crate::backends::held_test_files::{pairs, pairs_json, pending_json, MemFiles};
 use crate::backends::test_support::{hub, NoFacts};
-use crate::binding_pages::control_layout::{ControlLayout, Raise};
+use crate::binding_pages::control_layout::{ControlLayout, PageError};
 use crate::binding_pages::hardware_layout::HardwarePage;
 use crate::binding_pages::random_walk::{exact, run_all};
 use crate::binding_pages::testkit::{FakePage, Log};
@@ -148,7 +148,7 @@ fn plain_profile() -> FakePage {
     )
 }
 
-// -- the calls against Python ------------------------------------------------------------
+// -- the calls against the old program ------------------------------------------------------------
 
 fn golden() -> Value {
     gremlin_core::pyjson::parse(include_str!(
@@ -349,12 +349,12 @@ fn the_sensitivity_edit_runs_inside_apply_edit_and_its_raise_is_the_edit_s() {
         if r.fetch_add(1, Ordering::SeqCst) == 0 {
             Ok(())
         } else {
-            Err(Raise::new("GremlinError", "no"))
+            Err(PageError::Refused("no".into()))
         }
     })));
     assert!(b.run_edit().is_ok());
-    // It stays set, as Python's `pending_edit` did.
-    assert_eq!(b.run_edit().unwrap_err().kind, "GremlinError");
+    // It stays set, as the old program's `pending_edit` did.
+    assert_eq!(b.run_edit().unwrap_err(), PageError::Refused("no".into()));
     assert_eq!(ran.load(Ordering::SeqCst), 2);
 }
 
@@ -491,7 +491,7 @@ mod notes_over_the_profile {
                     binding_summary::sequence_is_simple(&direct, item, index as i64)
                 );
             }
-            // Past the last binding: Python's IndexError, logged, nothing answered; simple.
+            // Past the last binding: the old program's out-of-range error, logged, nothing answered; simple.
             let past = item.bindings.len();
             assert!(notes.sequence_leaves(&real, past).is_empty());
             assert!(notes.sequence_is_simple(Some(&real), past));
@@ -500,7 +500,7 @@ mod notes_over_the_profile {
         assert!(crate::test_log::lines()
             .iter()
             .any(|l| l
-                == "ERROR: Device Bindings page: sequence_leaves raised: list index out of range"));
+                == "ERROR: Device Bindings page: sequence_leaves raised: out of range: no binding at that place"));
     }
 
     #[test]

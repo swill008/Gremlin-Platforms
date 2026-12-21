@@ -134,8 +134,8 @@ pub fn date_time(at: Option<&Value>) -> String {
     chars_prefix(at.and_then(Value::as_str).unwrap_or(""), 16).replace('T', " ")
 }
 
-/// S8: "32 buttons, 6 axes, 1 hat" ("" when not known) (`inputs_text`). A count Python's
-/// `int()` can't read gives "" (the model's `try` around the call).
+/// S8: "32 buttons, 6 axes, 1 hat" ("" when not known) (`inputs_text`). A count
+/// that is not a whole number gives "" (the model's `try` around the call).
 pub fn inputs_text(counts: Option<&Value>) -> String {
     let Some(counts) = counts.filter(|c| truthy(Some(c))) else {
         return String::new();

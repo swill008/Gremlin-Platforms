@@ -20,7 +20,7 @@ use crate::editor_error::EditorError;
 const LIVE_MS: u64 = 33;
 /// The Precision button's check (`QTimer.setInterval(100)`, repeating).
 const POLL_MS: u64 = 100;
-/// The window's two curve colours (`_SENS_COLORS`): each curve editor is of the slot its colour
+/// The window's two curve colours: each curve editor is of the slot its colour
 /// names.
 const COLORS: [(&str, &str); 2] = [("normal", "#3e65ff"), ("precision", "#ff7f0e")];
 
@@ -86,7 +86,7 @@ pub enum FeedEvent {
     },
 }
 
-/// `_sens_ident`: `json.dumps([kind, device, id, code])`.
+/// `json.dumps([kind, device, id, code])`.
 fn ident(kind: &str, device: Option<&str>, id: Option<i64>, code: Option<(i64, bool)>) -> String {
     let device = device.map_or_else(|| "null".to_owned(), |d| json!(d).to_string());
     let id = id.map_or_else(|| "null".to_owned(), |i| i.to_string());

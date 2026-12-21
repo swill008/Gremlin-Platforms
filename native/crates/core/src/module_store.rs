@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The module store's write path (`gremlin/modules/store.py`: `_write`, `write_file`,
-//! `_sync_id_file`, `_write_id`, `update_path`): the one place a module file is written,
+//! The module store's write path (`write_file`,
+//! `update_path`): the one place a module file is written,
 //! with History hooked here only.
 //!
 //! A write is atomic ([`module_file_io::write_bytes`]); for a module file History keeps the
@@ -26,8 +26,8 @@ use crate::module_file_io::{self, Encoding, ModuleFileDamaged, Newline, WriteErr
 use crate::modules::{guid_key, plain_slug, stored_guid_key, ID_FILE};
 use crate::py_repr::value_str;
 
-/// The pending layout changes of one module file (`_held_parts_of`): each held change's key
-/// and the file's layout and claim now (`_parts`), as Python's `json.dumps(sort_keys=True)`
+/// The pending layout changes of one module file: each held change's key
+/// and the file's layout and claim now, as `json.dumps(sort_keys=True)`
 /// texts. The app owns them; the store only hands them back after the write.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct HeldParts(pub Vec<(String, (String, String))>);
@@ -81,7 +81,7 @@ pub trait ModuleStoreHooks: Send + Sync {
     /// A log line the store writes (`syslog.warning`).
     fn warn(&self, _message: &str) {}
 
-    /// A log line the store writes at error level (`syslog.exception`; no Python traceback,
+    /// A log line the store writes at error level (`syslog.exception`; no traceback,
     /// user 2026-12-12).
     fn error(&self, _message: &str) {}
 
@@ -93,9 +93,9 @@ pub trait ModuleStoreHooks: Send + Sync {
 /// Why [`ModuleStore::replace`] wrote nothing.
 #[derive(Debug)]
 pub enum ReplaceError {
-    /// The module file there is damaged (Python's `ModuleFileDamaged`).
+    /// The module file there is damaged.
     Damaged(ModuleFileDamaged),
-    /// The write failed (Python's `OSError`).
+    /// The write failed.
     Io(WriteError),
 }
 
@@ -146,7 +146,7 @@ fn text_or_empty(value: Option<&Value>) -> String {
     }
 }
 
-/// What a write needs of History (the four calls `_write` makes on `history_modules`). The
+/// What a write needs of History (the four calls a write makes on `history_modules`). The
 /// store never holds the History owner itself: [`FolderModuleHistory`] is the Rust
 /// implementation over `core::history::History`; a test, or test mode, gives its own.
 pub trait ModuleHistoryPort: Send + Sync {
@@ -308,7 +308,7 @@ impl ModuleStore {
         }
     }
 
-    /// `_write`: the one writer: atomic, with History for a module file (other files, such
+    /// The one writer: atomic, with History for a module file (other files, such
     /// as the backups in `imported`, are not kept). An `Err` is a write that failed: no
     /// History entry (08 S13).
     pub fn write(&self, path: &Path, data: &[u8], text: Option<&str>) -> Result<(), WriteError> {
@@ -349,7 +349,7 @@ impl ModuleStore {
         self.write(path, data, None)
     }
 
-    /// `_sync_id_file`: `device.json` follows the module file: made when missing, and its id
+    /// `device.json` follows the module file: made when missing, and its id
     /// set to a non-empty `boundGuidLocal` that differs (the lookup authority).
     fn sync_id_file(&self, path: &Path, text: &str) {
         let doc = match crate::pyjson::parse(text) {
@@ -384,7 +384,7 @@ impl ModuleStore {
     }
 
     /// `delete_path`: deletes one file (a module file is kept by History once it is gone,
-    /// 08 S12). A missing file is fine; `Err` is the OS error (Python's `OSError`).
+    /// 08 S12). A missing file is fine; `Err` is the OS error.
     pub fn delete_path(&self, path: &Path, who: &str) -> std::io::Result<()> {
         if !path.exists() {
             return Ok(());
@@ -473,7 +473,7 @@ impl ModuleStore {
         Ok(())
     }
 
-    /// `_write_id`: a device folder's `device.json`.
+    /// A device folder's `device.json`.
     pub fn write_id(&self, folder: &Path, key: &str, shown: &str) -> Result<(), WriteError> {
         let mut doc = json!({"format": 1, "id": key, "name": shown});
         // The stick's real control numbers (03 S109, list 10) and the mark of an imported
@@ -583,7 +583,7 @@ impl ModuleStore {
     }
 }
 
-/// `_doc_bytes`: the file's bytes (the system's line ends) and its text.
+/// The file's bytes (the system's line ends) and its text.
 pub fn doc_bytes(doc: &Map<String, Value>) -> (Vec<u8>, String) {
     let mut text = dumps_indent2(&Value::Object(doc.clone()));
     text.push('\n');

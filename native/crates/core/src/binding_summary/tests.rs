@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! `binding_summary` against the Python it ports: `testdata/expected.json` holds saved answers, kept
+//! `binding_summary` against the old program it ports: `testdata/expected.json` holds saved answers, kept
 //! by hand, from commit 4cb9187a's `gremlin/
-//! binding_summary.py` and `gremlin/sensitivity_shape.py`, over the usages fixtures and
-//! `testdata/shapes.xml` (written by that Python from its own action objects), under the
+//! binding_summary.py` and the old sensitivity shape module, over the usages fixtures and
+//! `testdata/shapes.xml` (written by that the old program from its own action objects), under the
 //! usages generator's faked program states.
 
 use serde_json::{json, Value};

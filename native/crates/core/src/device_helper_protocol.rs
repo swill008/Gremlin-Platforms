@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! The messages between Gremlin and Gremlin Device Helper (spec 12 S25), the Rust twin of
-//! `gremlin/device_helper_protocol.py`. The one owner for both sides: the helper crate
+//! The one owner for both sides: the helper crate
 //! re-exports it and Screen Saver Mode's device flows use it.
 //!
 //! Gremlin listens on `PIPE_PREFIX` + a random name (link "helper"); the helper answers
@@ -69,7 +69,7 @@ pub fn make_request(op: &str, ids: &[&str]) -> Option<Map<String, Value>> {
     Some(map)
 }
 
-/// Python's `repr` of a JSON value, the key a refused non-text id is reported under.
+/// The `repr` text of a JSON value, the key a refused non-text id is reported under.
 pub use crate::py_repr::value_repr as py_repr;
 
 /// The answer to a disable or enable request: the ids allowed and, in order, the ids

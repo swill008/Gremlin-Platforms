@@ -2,20 +2,19 @@
 
 //! J2 backend of the Options window's list models (01 Options): [`RustOptionsWindowBackend`]
 //! is [`OptionsBackend`] over the settings owner, the option rows, the notice hub and two
-//! ports, as `gremlin.ui.option.OptionsWindowBackend` was over `Configuration`,
-//! `MetaConfigOption` and `process_monitor`. The speech voices are not here: Voice Settings
-//! has its own backend ([`super::voice_settings`]).
+//! ports (the configuration, the option metadata and the process monitor). The speech voices
+//! are not here: Voice Settings has its own backend ([`super::voice_settings`]).
 //!
-//! - The sections, groups, titles and shown words are `gremlin/settings_layout.py`, ported in
-//!   [`layout`]; its golden is `test/golden_files/options_backend.json`, made from Python's
+//! - The sections, groups, titles and shown words are `settings_layout`, ported in
+//!   [`layout`]; its golden is `test/golden_files/options_backend.json`, made from the earlier
 //!   own answers (saved answers, kept by hand).
 //! - The settings: [`ConfigOwner`] (`core::config::Config` in the program).
 //! - The rows that are not stored settings (`MetaConfigOption`): [`RowOption`], given by
-//!   J1-F's option registry.
-//! - Ports to owners that are not Rust yet: [`StartupEntry`] (Start with Windows, J1-G's
-//!   `startup_entry`), [`ProcessList`] (J1-G's `process_paths`).
+//!   the option registry.
+//! - Ports to owners that are not Rust yet: [`StartupEntry`] (Start with Windows, the
+//!   `startup_entry` owner), [`ProcessList`] (the `process_paths` owner).
 //!
-//! A call that fails is logged as `Options: <call> raised: <Type>: <text>` and reads as
+//! A call that fails is logged as `Options: <call> raised: <what>: <detail>` and reads as
 //! nothing there, as `PyOptionsWindowBackend` did.
 
 pub mod layout;
@@ -29,7 +28,7 @@ use gremlin_core::notices::{Notice, NoticeHub, Origin, Topic};
 use gremlin_core::owners::ConfigOwner;
 use serde_json::Value as Json;
 
-use crate::facade::python_exception;
+use super::option::error::OptionsError;
 use crate::options_window::{
     AutoLoad, DisplayGroup, EntryRole, GroupRow, Key, OptionsBackend, Section, Value,
 };
@@ -112,7 +111,7 @@ fn json_value(json: &Json) -> Value {
     }
 }
 
-/// A stored setting as the models carry it (what PySide made of the Python value).
+/// A stored setting as the models carry it.
 fn setting_value(value: &Setting) -> Value {
     match value {
         Setting::Text(t) | Setting::Path(t) => Value::Text(t.clone()),
@@ -150,16 +149,13 @@ fn json_truthy(json: &Json) -> bool {
     }
 }
 
-/// `ERROR: Options: <call> raised: <Type>: <text>` (RUST-H8-SLOT-RAISE).
+/// `ERROR: Options: <call> raised: <what>: <detail>` (RUST-H8-SLOT-RAISE).
 fn log_raised(call: &str, error: &GremlinError) {
-    log::error!(
-        "Options: {call} raised: {}: {error}",
-        python_exception(error).1
-    );
+    log_failed(call, &OptionsError::from(error));
 }
 
-fn log_failed(call: &str, kind: &str, text: &str) {
-    log::error!("Options: {call} raised: {kind}: {text}");
+fn log_failed(call: &str, error: &OptionsError) {
+    log::error!("Options: {call} raised: {error}");
 }
 
 fn tuple(key: (&str, &str, &str)) -> Key {
@@ -204,7 +200,7 @@ impl RustOptionsWindowBackend {
         self.config.value(key.0, key.1, key.2)
     }
 
-    /// Every setting that can show in an Options window (`_shown_keys`).
+    /// Every setting that can show in an Options window.
     fn shown_keys(&self) -> BTreeSet<Key> {
         let mut keys: BTreeSet<Key> = self.rows.iter().map(|r| r.key.clone()).collect();
         for section in self.config.sections() {
@@ -330,10 +326,11 @@ impl RustOptionsWindowBackend {
             match value {
                 Value::Text(text) => Setting::path(text),
                 other => {
-                    // UNLOGGED: Python's `Path(value)` raises a TypeError here, not a GremlinError.
+                    // UNLOGGED: a non-text value is refused here, not as a Gremlin
+                    // error.
                     return Err(GremlinError::Gremlin(ErrorText::unlogged(format!(
-                        "expected str, bytes or os.PathLike object, not {}",
-                        python_kind(other)
+                        "a path setting needs text, not {}",
+                        kind_word(other)
                     ))));
                 }
             }
@@ -372,16 +369,16 @@ impl RustOptionsWindowBackend {
     }
 }
 
-/// The Python type name of a model value, for the error text.
-fn python_kind(value: &Value) -> &'static str {
+/// What kind of value a model value is, in plain words, for the error text.
+fn kind_word(value: &Value) -> &'static str {
     match value {
-        Value::None => "NoneType",
-        Value::Bool(_) => "bool",
-        Value::Int(_) => "int",
-        Value::Float(_) => "float",
-        Value::Text(_) => "str",
-        Value::List(_) => "list",
-        Value::Map(_) => "dict",
+        Value::None => "nothing",
+        Value::Bool(_) => "a yes/no value",
+        Value::Int(_) => "a whole number",
+        Value::Float(_) => "a number with a fraction",
+        Value::Text(_) => "text",
+        Value::List(_) => "a list",
+        Value::Map(_) => "a table",
     }
 }
 
@@ -556,7 +553,7 @@ impl OptionsBackend for RustOptionsWindowBackend {
 
 impl RustOptionsWindowBackend {
     /// The rows of a list setting; one row `parse` refuses fails the whole call, as the
-    /// Python adapter's extract did.
+    /// old extract did.
     fn rows_of<T>(
         &self,
         key: (&str, &str, &str),
@@ -566,7 +563,10 @@ impl RustOptionsWindowBackend {
         let value = match self.stored(key) {
             Ok(Setting::Json(Json::Array(rows))) => rows,
             Ok(_) => {
-                log_failed(call, "TypeError", "the setting is not a list");
+                log_failed(
+                    call,
+                    &OptionsError::WrongType("the setting is not a list".into()),
+                );
                 return None;
             }
             Err(error) => {
@@ -578,7 +578,7 @@ impl RustOptionsWindowBackend {
         for row in &value {
             let parsed = row.as_array().and_then(&parse);
             let Some(parsed) = parsed else {
-                log_failed(call, "ValueError", "a row does not fit");
+                log_failed(call, &OptionsError::BadValue("a row does not fit".into()));
                 return None;
             };
             out.push(parsed);

@@ -82,7 +82,7 @@ impl qobject::MapToVjoyModel {
         let (h, a) = (self.handle(), self.rust().address);
         simple_set(h, a, "map_to_vjoy", "buttonInverted", Val::B(value));
     }
-    // 05 S185, S186 (hand-written: the frozen Python model has neither).
+    // 05 S185, S186 (hand-written: the frozen model has neither).
     fn vjoy_hat_direction_get(&self) -> QString {
         let (h, _a) = (self.handle(), self.rust().address);
         val_qstring(simple_get(h, "map_to_vjoy", "vjoyHatDirection"))

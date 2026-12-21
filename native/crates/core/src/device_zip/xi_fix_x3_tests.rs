@@ -289,13 +289,14 @@ fn the_chosen_modes_keep_the_osc_rows_and_targets_their_actions_use() {
 fn a_module_file_that_is_only_locked_is_not_called_damaged() {
     // Old code said "damaged" and pointed to Start Fresh, which would replace a healthy file.
     let env = Env::new();
-    *env.damage.borrow_mut() =
-        Some("it can't be read ([Errno 13] Permission denied: 'module.json')".to_owned());
+    *env.damage.borrow_mut() = Some("it can't be read (access was refused)".to_owned());
+    env.busy.set(true);
     let why = gmap_members(&env, LEFT, BRACED, None, &GmapOptions::default()).unwrap_err();
     assert!(why.contains("can't be read right now"), "{why}");
     assert!(!why.contains("Start Fresh"), "{why}");
     // A file that really is damaged still says so.
     *env.damage.borrow_mut() = Some("it is not valid JSON (line 1)".to_owned());
+    env.busy.set(false);
     let why = gmap_members(&env, LEFT, BRACED, None, &GmapOptions::default()).unwrap_err();
     assert!(why.contains("Start Fresh"), "{why}");
 }
@@ -314,7 +315,7 @@ fn a_percent_before_a_multibyte_letter_does_not_end_the_program() {
 
 #[test]
 fn a_file_nested_too_deeply_is_refused_with_a_reason() {
-    // Old code parsed it (Python's limit is 2998 levels) and everything that walks it after
+    // Old code parsed it (the nesting limit is 2998 levels) and everything that walks it after
     // could end the program.
     let deep = format!("{{\"nodes\": {}{}}}", "[".repeat(150), "]".repeat(150));
     let zip = crate::stores::PackMembers {

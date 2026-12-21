@@ -25,7 +25,7 @@
 //!   (`TEXT_SEPARATOR` splits the two). Other arguments: tell the lead first.
 //! - The profile questions (`ProfileAccess`) come from [`crate::binding_pages`]'s profile
 //!   backend for the page's device; a page's own backend may wrap it and add its own calls
-//!   (Hardware: `item_note`; Logical: `links_for` ...), through the same object.
+//!   (Hardware: `item_note`; Logical: `links_for`...), through the same object.
 //!
 //! **The page's QObject.** `LogicalLayoutModel`, `KeyboardLayoutModel`, `HardwareLayoutModel`
 //! are cxx-qt objects with `#[base = ControlLayoutModel]` (`include!` the generated
@@ -44,21 +44,21 @@
 //! 3. runs its first rebuild through the base: `base.call(BaseCall::Rebuild)`.
 //!
 //! Its own slots run as one step each: `driver.step("<qtSlotName>", Call::Slot, sink, |e|
-//! ...)` (or [`Driver::slot`] for a `Res` with the Python slot's default), where `sink` is
+//! ...)` (or [`Driver::slot`] for a `Res` with the slot's default), where `sink` is
 //! the base's sink (`ControlLayoutModel::sink(self.upcast_pin())`). The program's change
 //! notices (store changed elsewhere, profile reloaded, mode renamed ...) use `Call::Notice`:
-//! a notice that arrives while a step runs is skipped silently, as Python's `_writing` did;
+//! a notice that arrives while a step runs is skipped silently;
 //! any other call that arrives during a step is skipped and logged. Properties read through
 //! [`Driver::read`].
 //!
-//! **The pane.** The pane's `InputItemModel` stays Python: on the engine's
+//! **The pane.** The pane's `InputItemModel` is made by the profile backend: on the engine's
 //! `PaneModelCreated` the sink asks the profile backend (`make_pane_model(model address)`)
 //! for `InputItemModel(draft.item, 0, model)` and keeps its pointer; `paneModel` reads it;
-//! `PaneModelDeleted` hands the old one back (`drop_pane_model`, `deleteLater`). As in
-//! Python, `paneModel` already reads the new model (or none, for a closed pane) when
+//! `PaneModelDeleted` hands the old one back (`drop_pane_model`, `deleteLater`).
+//! `paneModel` already reads the new model (or none, for a closed pane) when
 //! `paneModelChanged` is sent.
 //!
-//! **E (test helper `test/rust_layout.py`).** The 62 Python tests read the old model's
+//! **E (test helper).** Tests read the old model's
 //! private fields; they get them from these reads, through the base model's
 //! `layoutState()` slot (JSON text): `_rows` (the engine's rows, [`Row::to_json`] per row),
 //! `_undo`/`_redo` (step labels and depth: [`ControlLayout::undo_depth`] plus labels),
@@ -74,7 +74,7 @@ use gremlin_core::event::InputType;
 use serde_json::{json, Value};
 
 use super::control_layout::{
-    ControlLayout, Event, InputKey, Item, Page, ProfileAccess, Raise, Res, Row, RowChange,
+    ControlLayout, Event, InputKey, Item, Page, PageError, ProfileAccess, Res, Row, RowChange,
     USER_ROLE,
 };
 
@@ -140,7 +140,7 @@ pub enum BaseSignal {
 }
 
 /// What the Qt object does for the driver (the generated `QAbstractListModel` calls, its
-/// signals, the program's notification and `actionsChanged`, and the Python pane model).
+/// signals, the program's notification and `actionsChanged`, and the pane model).
 pub trait QtSink {
     fn begin_insert_rows(&mut self, first: usize, last: usize);
     fn end_insert_rows(&mut self);
@@ -166,7 +166,7 @@ pub trait QtSink {
     fn drop_pane_model(&mut self, model: usize);
 }
 
-/// The program's side of a page model (Python's, through the profile backend): the pane's
+/// The program's side of a page model: the pane's
 /// `InputItemModel`, the notification and `actionsChanged`.
 pub trait LayoutHost {
     /// `InputItemModel(draft.item, 0, model)` over the open draft, `model` the page model's
@@ -178,8 +178,8 @@ pub trait LayoutHost {
     fn notify(&self, title: &str, text: &str);
     /// `signal.actionsChanged.emit()`.
     fn actions_changed(&self);
-    /// A mode was renamed: the open pane's item follows the new name (Python's
-    /// `_on_mode_renamed` set `_pane_shadow.mode`); the engine's steps follow it themselves.
+    /// A mode was renamed: the open pane's item follows the new name (`_on_mode_renamed`
+    /// sets `_pane_shadow.mode`); the engine's steps follow it themselves.
     fn mode_renamed(&self, _old: &str, _new: &str) {}
 }
 
@@ -188,7 +188,7 @@ pub trait LayoutHost {
 pub enum Call {
     /// A QML slot or a page's own call: skipped and logged.
     Slot,
-    /// A change notice from the rest of the program: skipped silently (Python's `_writing`).
+    /// A change notice from the rest of the program: skipped silently.
     Notice,
 }
 
@@ -236,7 +236,7 @@ pub enum BaseCall {
 }
 
 impl BaseCall {
-    /// The Qt slot name (the log line's name), or the notice's Python name.
+    /// The Qt slot name (the log line's name), or the notice's name.
     pub fn name(&self) -> &'static str {
         match self {
             Self::Undo => "undo",
@@ -317,7 +317,7 @@ pub trait LayoutDriver {
     /// `data(index, role)` from the shown rows; `None`: no such row or role.
     fn data(&self, row: i64, role: i32) -> Option<Value>;
     /// A base slot or notice as one step; the slot's value (`Null` for none). A slot that
-    /// raised is logged (`<slot> raised: <Kind>: <message>`) and returns its default.
+    /// failed is logged (`<slot> raised: <what>: <detail>`) and returns its default.
     fn call(&self, call: BaseCall, sink: &mut dyn QtSink) -> Value;
     /// A base property (`Null` while a step runs, logged).
     fn property(&self, property: BaseProperty) -> Value;
@@ -415,7 +415,7 @@ impl<P: Page> Driver<P> {
     }
 
     /// [`Self::step`] for a slot that may raise: the raise is logged in its place in the
-    /// stream and the slot returns `default`, as Python's model did.
+    /// stream and the slot returns `default`.
     pub fn slot<T>(
         &self,
         slot: &'static str,
@@ -426,8 +426,8 @@ impl<P: Page> Driver<P> {
         let queue = self.queue.clone();
         self.step(slot, Call::Slot, sink, move |e| match f(e) {
             Ok(v) => Some(v),
-            Err(raise) => {
-                queue.event(&Event::Log("error", raise_line(&raise, slot)));
+            Err(error) => {
+                queue.event(&Event::Log("error", error.slot_line(slot)));
                 None
             }
         })
@@ -539,7 +539,7 @@ impl<P: Page> Driver<P> {
                 self.created_since_changed.set(true);
             }
             Event::PaneModelChanged => {
-                // `_clear_pane`: Python set the model to None before the signal; the engine
+                // `_clear_pane`: the model is set to None before the signal; the engine
                 // says so with the delete that follows the signal.
                 if !self.created_since_changed.get() && self.queue.next_is(&Event::PaneModelDeleted)
                 {
@@ -582,10 +582,6 @@ impl<P: Page> Driver<P> {
     pub fn shown_rows(&self) -> Vec<Row> {
         self.shown.borrow().clone()
     }
-}
-
-fn raise_line(raise: &Raise, slot: &str) -> String {
-    raise.slot_line(slot)
 }
 
 /// An Undo or Redo list for the test helper: each step's label and links (`op`, `key` as
@@ -765,7 +761,7 @@ impl<P: Page> LayoutDriver for Driver<P> {
     }
 }
 
-// ---- A page over an in-memory store (the Python smoke and the tests) --------------------------
+// ---- A page over an in-memory store --------------------------
 
 /// A page whose layout store is a plain list (groups, then items in order), its profile
 /// questions answered by `profile`, its engine stream sent into `queue`. The smoke test's page
@@ -806,7 +802,7 @@ impl<A: ProfileAccess> MemoryPage<A> {
         self.items
             .iter()
             .position(|i| i.identifier == identifier)
-            .ok_or_else(|| Raise::new("KeyError", &format!("'{identifier}'")))
+            .ok_or_else(|| PageError::NotFound(format!("'{identifier}'")))
     }
 }
 
@@ -900,7 +896,7 @@ impl<A: ProfileAccess> Page for MemoryPage<A> {
     }
     fn ensure_group(&mut self, name: &str) -> Res<()> {
         if name.is_empty() {
-            return Err(Raise::new("GremlinError", "'Give the group a name'"));
+            return Err(PageError::Refused("'Give the group a name'".into()));
         }
         if !self.groups.iter().any(|g| g == name) {
             self.groups.push(name.to_owned());
@@ -909,7 +905,7 @@ impl<A: ProfileAccess> Page for MemoryPage<A> {
     }
     fn rename_group(&mut self, old: &str, new: &str) -> Res<()> {
         if new.is_empty() || self.groups.iter().any(|g| g == new) {
-            return Err(Raise::new("GremlinError", "'That name is taken'"));
+            return Err(PageError::Refused("'That name is taken'".into()));
         }
         for g in &mut self.groups {
             if g == old {

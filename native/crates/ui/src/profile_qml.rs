@@ -1,20 +1,20 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The rules of the QML module `Gremlin.Profile` (`gremlin/ui/profile.py`), with no Qt: the mode lists and Manage Modes, the profile
-//! settings and vJoy lists, the label/value lists, the virtual button and hat direction
-//! models, and an input's bindings. The Qt objects (`profile_qml_model.rs`, feature
-//! `qt_base`) are thin shells that call these rules and replay their [`Out`]s.
+//! The rules of the QML module `Gremlin.Profile`, with no Qt: the mode lists and Manage Modes, the
+//! profile settings and vJoy lists, the label/value lists, the virtual button and hat direction
+//! models, and an input's bindings. The Qt objects (`profile_qml_model.rs`, feature `qt_base`) are
+//! thin shells that call these rules and replay their [`Out`]s.
 //!
-//! The open profile is the J1-D2 owner's ([`ProfileModel`] inside the app's `ProfileHost`);
+//! The open profile is the profile owner's ([`ProfileModel`] inside the app's `ProfileHost`);
 //! what lives outside it (the notice hub, the run lock, the running mode stack, the main
 //! window's mode, the vJoy output module's devices, Options' macro delay) comes through one
-//! port, [`ProfilePort`], which the app installs ([`install`]). Python read all of it
-//! through `shared_state.current_profile`, `gremlin.signal`, `ModeManager()`, `Backend()`,
-//! `gremlin.modules.output.vjoy_axes()` and `Configuration`.
+//! port, [`ProfilePort`], which the app installs ([`install`]). It reaches the open
+//! profile, the notice hub, the mode manager, the Backend, the vJoy axes and `Configuration`
+//! only through that port.
 //!
-//! Rule: no call into the port is made while [`ProfilePort::with_profile`] runs (the app's
-//! profile lock is held then, and a notice handler may read the profile again); every rule
-//! reads or edits inside the closure and sends afterwards.
+//! Rule: no call into the port is made while [`ProfilePort::with_profile`] runs (the app's profile
+//! lock is held then, and a notice handler may read the profile again); every rule reads or edits
+//! inside the closure and sends afterwards.
 
 use std::sync::{Arc, Mutex};
 
@@ -27,17 +27,19 @@ pub mod buttons; // VirtualButtonModel, HatDirectionModel
 pub mod modes; // ModeListModel, ModeHierarchyModel, every mode edit and its Undo
 pub mod selection; // LabelValueSelectionModel
 pub mod settings; // StartupModeModel, ProfileSettingsModel, the vJoy models
+mod slot_error; // SlotError: what a slot's failure was
+
+pub use slot_error::SlotError;
 
 #[cfg(test)]
 pub(crate) mod fake; // the test port
 #[cfg(test)]
 mod tests; // golden tests against the Python classes
 
-/// The QML module the types register in (Python's `QML_IMPORT_NAME`).
+/// The QML module the types register in (`QML_IMPORT_NAME`).
 pub const QML_URI: &str = "Gremlin.Profile";
 
-/// The type names registered in [`QML_URI`], as Python registered them. Python's
-/// `ActionModel` (the action editors' abstract base, `gremlin/ui/action_model.py`) is not
+/// The type names registered in [`QML_URI`]. `ActionModel` (the action editors' abstract base) is not
 /// one: no QML names it, and each Rust editor carries its surface itself.
 pub const TYPE_NAMES: [&str; 12] = [
     "HatDirectionModel",
@@ -57,9 +59,9 @@ pub const TYPE_NAMES: [&str; 12] = [
 /// What the models need from the rest of the program.
 pub trait ProfilePort: Send + Sync {
     /// Runs `f` over the open profile; false when none is open (Python
-    /// `shared_state.current_profile is None`: tests and tools only).
+    /// no open profile: tests and tools only).
     fn with_profile(&self, f: &mut dyn FnMut(&mut ProfileModel)) -> bool;
-    /// Sends a notice through the hub (Python `signal.<name>.emit`), as a Rust owner.
+    /// Sends a notice through the hub, as a Rust owner.
     fn send(&self, notice: Notice);
     /// `binding_summary.editing_locked()`: bindings are not edited while the profile runs.
     fn editing_locked(&self) -> bool;
@@ -67,9 +69,9 @@ pub trait ProfilePort: Send + Sync {
     fn options_macro_delay(&self) -> f64;
     /// Every vJoy device with its axis ids, by vJoy id (`output.vjoy_axes()`, sorted).
     fn vjoy_axes(&self) -> Vec<(i64, Vec<i64>)>;
-    /// `ModeManager().rename_mode(old, new)`: the running mode stack follows a rename.
+    /// Renames a mode (old, new): the running mode stack follows a rename.
     fn rename_running_mode(&self, old: &str, new: &str);
-    /// `ModeManager().drop_mode(name)`: the running mode stack lets go of a deleted mode.
+    /// Drops a mode (name): the running mode stack lets go of a deleted mode.
     fn drop_running_mode(&self, name: &str);
     /// `_follow_editor(old, new)`: the main window's mode follows a renamed or deleted mode
     /// (when it shows `old` and `new` is not empty; nothing without a main window).
@@ -81,7 +83,7 @@ pub trait ProfilePort: Send + Sync {
 pub enum Out {
     /// The object's own Qt signal (its Python `Signal` name).
     Signal(&'static str),
-    /// A notice for the hub (Python `signal.<name>.emit`).
+    /// A notice for the hub.
     Notice(Notice),
     /// `beginResetModel()` ... `endResetModel()` around the change.
     Reset,
@@ -89,34 +91,6 @@ pub enum Out {
     RowsRemoved(usize, usize),
     /// `beginMoveRows(src, src, destination)` ... `endMoveRows()`.
     RowsMoved { source: usize, destination: usize },
-}
-
-/// A slot's failure as Python raised it (the Qt object logs it as
-/// `<slot> raised: <class>: <text>`, RUST-H8-SLOT-RAISE).
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct SlotError {
-    pub class: &'static str,
-    pub text: String,
-}
-
-impl SlotError {
-    /// The Gremlin error Python raised, with its class (`GremlinError`, `ProfileError`).
-    pub fn gremlin(error: &gremlin_core::error::GremlinError) -> Self {
-        use gremlin_core::error::GremlinError as E;
-        Self {
-            class: match error {
-                E::Profile(_) => "ProfileError",
-                _ => "GremlinError",
-            },
-            text: error.to_string(),
-        }
-    }
-}
-
-impl std::fmt::Display for SlotError {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        write!(f, "{}: {}", self.class, self.text)
-    }
 }
 
 /// Reads or edits the open profile; `None` when there is none.

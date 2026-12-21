@@ -10,9 +10,9 @@ use serde_json::{json, Map, Value};
 
 use super::{py_str, quoted, ROLES, ROW_FIELDS};
 
-/// One result row's facts: every field of Python's `SearchRow` the window shows (the health
-/// fields are Health's, 01 S196). `input_id` and `target_keys` keep the JSON shape Python's
-/// `_qml` gives them (a key as `[scan, extended]`, a target as a list).
+/// One result row's facts: every field of `SearchRow` the window shows (the health
+/// fields are Health's, 01 S196). `input_id` and `target_keys` keep the JSON shape the QML side
+/// gives them (a key as `[scan, extended]`, a target as a list).
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct WindowRow {
     pub source: String,
@@ -33,11 +33,11 @@ pub struct WindowRow {
     pub role: String,
     pub binding_index: i64,
     pub path: Vec<String>,
-    /// Sorted, as `_qml` writes a frozenset.
+    /// Sorted, as the old program wrote a frozenset.
     pub kinds: Vec<String>,
     pub notes: Vec<String>,
     pub inherited_from: String,
-    /// Which row of the backend's snapshot this is (`_handle`; -1 when it has none): the
+    /// Which row of the backend's snapshot this is (-1 when it has none): the
     /// backend finds the program's own row again for an edit.
     pub handle: i64,
 }
@@ -58,7 +58,7 @@ fn texts_of(map: &Map<String, Value>, name: &str) -> Vec<String> {
 }
 
 impl WindowRow {
-    /// A row from the JSON of Python's `SearchRow` (tuples as lists, the kinds as a list).
+    /// A row from the JSON of `SearchRow` (tuples as lists, the kinds as a list).
     pub fn from_json(value: &Value) -> Option<WindowRow> {
         let map = value.as_object()?;
         let mut kinds = texts_of(map, "kinds");
@@ -166,7 +166,7 @@ impl QueryRow for WindowRow {
     }
 }
 
-/// `_tags`: "inherited" for a binding seen from a child mode.
+/// "inherited" for a binding seen from a child mode.
 pub fn tags(row: &WindowRow) -> Vec<String> {
     let mut tags = Vec::new();
     if !row.inherited_from.is_empty() {
@@ -175,7 +175,7 @@ pub fn tags(row: &WindowRow) -> Vec<String> {
     tags
 }
 
-/// `_spans`: a Match's highlight spans per field as `{qmlField: [[start, end], ...]}`.
+/// A Match's highlight spans per field as `{qmlField: [[start, end], ...]}`.
 pub fn spans_value(found: &Match) -> Value {
     let mut map = Map::new();
     for (field, spans) in &found.spans {
@@ -252,7 +252,7 @@ pub enum Item {
 }
 
 impl Item {
-    /// `_plain`: the row's roles as a map.
+    /// The row's roles as a map.
     pub fn plain(&self) -> Map<String, Value> {
         let mut map = Map::new();
         for name in ROLES {

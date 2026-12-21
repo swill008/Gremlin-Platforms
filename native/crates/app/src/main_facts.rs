@@ -3,10 +3,8 @@
 //! MAIN-FACTS: what the main window's identifiers, devices and Logical Device selector
 //! read from the program: the input labels, the OSC labels, the shown device names, the
 //! hardware counts, the device database's mapping and the profile's input descriptions.
-//! Python read them through `references.input_label`, `osc_persist.osc_label`,
-//! `device_aliases.display_name`, `hardware.device_info`, `DeviceDatabase().get_mapping`
-//! and `LogicalDevice()`; here they come from the owners of the Rust program, answering as
-//! Python did (spec page 14, the main window's labels and names).
+//! They come from the owners of the program and answer as the main window's labels and names
+//! did before (spec page 14).
 //!
 //! [`MainFacts`] implements the three ports `gremlin_ui` asks for ([`DeviceFacts`],
 //! [`DeviceInputFacts`], [`LogicalFacts`]) over a small private [`World`], so the tests drive
@@ -36,14 +34,14 @@ use gremlin_core::wiring::LogicalDevice;
 use gremlin_ui::main_window::device::{
     DeviceFacts, DeviceInfo, DeviceInputFacts, LogicalFacts, LogicalInput,
 };
-use gremlin_ui::main_window::PyError;
+use gremlin_ui::main_window::MainError;
 
 use crate::known_controls::DeviceControls;
 use crate::profile_host::ProfileHost;
 
 // ---- what the facts read ------------------------------------------------------------------
 
-/// The owners behind the facts: one method per thing Python asked of another module.
+/// The owners behind the facts: one method per thing the facts ask of another module.
 pub(crate) trait World: Send + Sync {
     /// `hardware.device_info(guid)` of a connected device (`guid`: any form of the id);
     /// `None` for a device that is not connected.
@@ -67,9 +65,9 @@ pub(crate) trait World: Send + Sync {
         -> Option<String>;
 }
 
-/// `ValueError` as `uuid.UUID(text)` raises it.
-fn bad_uuid() -> PyError {
-    PyError::new("ValueError", "badly formed hexadecimal UUID string")
+/// A text that is no device id.
+fn bad_uuid() -> MainError {
+    MainError::BadValue("not a valid device id".to_owned())
 }
 
 /// `str.capitalize` of an input type's name (ASCII words).
@@ -126,7 +124,7 @@ impl MainFacts {
         else {
             return plain;
         };
-        // A mapping that cannot name it shows the plain name (Python logs it on debug).
+        // A mapping that cannot name it shows the plain name (it is logged on debug).
         self.world
             .mapped_name(mapping, input_type, *id)
             .unwrap_or(plain)
@@ -135,7 +133,7 @@ impl MainFacts {
 
 impl DeviceFacts for MainFacts {
     /// `osc_persist.osc_label`: "OSC - <address>"; an input OSC's file lacks: "OSC - Button 3".
-    fn osc_label(&self, input_type: InputType, input_id: i64) -> Result<String, PyError> {
+    fn osc_label(&self, input_type: InputType, input_id: i64) -> Result<String, MainError> {
         Ok(match self.world.osc_row_label(input_type, input_id) {
             Some(label) => format!("OSC - {label}"),
             None => format!("OSC - {} {input_id}", capitalize(input_type.name())),
@@ -144,7 +142,7 @@ impl DeviceFacts for MainFacts {
 
     /// `device_names.shown_name`: the one naming rule's answer (02 S151; the user's name is
     /// part of it, added once).
-    fn shown_name(&self, guid: &str) -> Result<String, PyError> {
+    fn shown_name(&self, guid: &str) -> Result<String, MainError> {
         let upper = id_upper(guid).ok_or_else(bad_uuid)?;
         Ok(self.world.device_name(&upper))
     }
@@ -155,7 +153,7 @@ impl DeviceFacts for MainFacts {
         input_type: InputType,
         input_id: &IdKey,
         guid: &str,
-    ) -> Result<String, PyError> {
+    ) -> Result<String, MainError> {
         let mapping = if database_type(input_type) {
             self.world.mapping_of(guid)
         } else {
@@ -165,16 +163,16 @@ impl DeviceFacts for MainFacts {
     }
 
     /// `hardware.device_info(guid)`: `ValueError` for a device that is not connected.
-    fn device_info(&self, guid: &str) -> Result<DeviceInfo, PyError> {
+    fn device_info(&self, guid: &str) -> Result<DeviceInfo, MainError> {
         id_upper(guid).ok_or_else(bad_uuid)?;
         self.world
             .device_info(guid)
-            .ok_or_else(|| PyError::new("ValueError", format!("Device {guid} is not connected")))
+            .ok_or_else(|| MainError::BadValue(format!("Device {guid} is not connected")))
     }
 
     /// `DeviceDatabase().get_mapping(hardware.device_info(guid))`, kept for the device's
     /// input names.
-    fn load_mapping(&self, guid: &str) -> Result<(), PyError> {
+    fn load_mapping(&self, guid: &str) -> Result<(), MainError> {
         self.device_info(guid)?;
         let mapping = self.world.mapping_of(guid);
         lock(&self.mappings).insert(guid_key(guid), mapping);
@@ -189,7 +187,7 @@ impl DeviceInputFacts for MainFacts {
         input_type: InputType,
         input_id: i64,
         guid: &str,
-    ) -> Result<String, PyError> {
+    ) -> Result<String, MainError> {
         let mapping = lock(&self.mappings).get(&guid_key(guid)).cloned().flatten();
         Ok(self.label_with(input_type, &IdKey::Num(input_id), mapping.as_ref()))
     }
@@ -201,7 +199,7 @@ impl DeviceInputFacts for MainFacts {
         input_type: InputType,
         input_id: i64,
         mode: &str,
-    ) -> Result<Option<String>, PyError> {
+    ) -> Result<Option<String>, MainError> {
         Ok(self
             .world
             .input_action_name(guid, input_type, input_id, mode))

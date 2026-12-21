@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! J2-W9A: the Modules page's Rust backend ([`ModulesBackend`]: Home's cards, Configure
-//! Module's list and the module file watch), replacing `rust_install._ModulesBackend` and the
-//! page state of `gremlin/ui/module_model.py` (`_image_state`, `_put_image_state`,
-//! `_logical_picture`, `_put_logical_picture`, `import_photo`, `_load_module_doc`,
-//! `_local_file`, `_takes_image`) line by line.
+//! The Modules page's Rust backend ([`ModulesBackend`]: Home's cards, Configure
+//! Module's list and the module file watch), covering the
+//! page state (`image_state`, `put_image_state`,
+//! `logical_picture`, `put_logical_picture`, `import_photo`, `load_module_doc`,
+//! `local_file`, takes image) line by line.
 //!
 //! What this file holds is the rule over the owners: the module store and its pictures
 //! ([`ModulePicturesOwner`], the one writer), the settings ([`ConfigOwner`]: the `display` /
@@ -21,7 +21,7 @@ mod status;
 mod status_options;
 mod world;
 
-pub use python_text::{as_uri, os_error_repr, py_int_set_order};
+pub use python_text::{as_uri, os_error_words, py_int_set_order};
 pub use status_options::{status_options, StatusOption};
 pub use world::ModulesWorld;
 
@@ -46,7 +46,7 @@ use serde_json::Value;
 use helpers::{file_name, stamp_of};
 use python_text::{collapsed, repr_of};
 
-/// `module_model._CFG_SECTION` and `_CFG_GROUP`.
+/// The config section and group of the module cards' status.
 pub const SECTION: &str = "display";
 pub const GROUP: &str = "status";
 /// `module_model.LOGICAL_GUID`.
@@ -56,7 +56,7 @@ pub const LOGICAL_NAME: &str = "Logical Device";
 /// `module_model._SETUP_EDIT`: Module Setup's edit (`HardwareProfile.beginEditFor(name,
 /// "setup")`).
 pub const SETUP_EDIT: &str = "setup";
-/// `rust_install._ModulesBackend.CLAIM_CHECK_S`: how often an input card looks at its module
+/// How often an input card looks at its module
 /// file for a newer save.
 pub const CLAIM_CHECK: Duration = Duration::from_millis(500);
 /// `module_model._PHOTO_EXT`.
@@ -102,7 +102,7 @@ impl RustModulesBackend {
     }
 
     /// `module_model._plog(action, **parts)`: `Persist <action> k=v ...`, each value as its
-    /// Python repr.
+    /// quoted text form.
     fn plog(&self, action: &str, parts: &[(&str, String)]) {
         let detail: Vec<String> = parts.iter().map(|(k, v)| format!("{k}={v}")).collect();
         self.world
@@ -200,7 +200,7 @@ impl RustModulesBackend {
         path.is_file().then_some(path)
     }
 
-    /// `_remove_pictures_soon(paths)`: deletes picture files through the one core owner of the
+    /// Deletes picture files through the one core owner of the
     /// wait for a file still open (`picture_delete`, 03 #42).
     fn remove_pictures_soon(&self, paths: &[PathBuf]) -> Result<(), GremlinError> {
         picture_delete::remove_files_soon(
@@ -274,7 +274,7 @@ impl RustModulesBackend {
         reference
     }
 
-    /// `rust_install._ModulesBackend.source_claim`: an input card's claim, read again only
+    /// An input card's claim, read again only
     /// when its module file changed (looked at no more than twice a second).
     fn source_claim(&self, model: u64, slug: &str, name: &str, guid: &str) -> Claim {
         let now = self.clock.monotonic();
@@ -313,7 +313,7 @@ impl RustModulesBackend {
         claim
     }
 
-    /// `rust_install._ModulesBackend.dest_target`: the vJoy id and claim of an output
+    /// The vJoy id and claim of an output
     /// card's output module, read once per reload.
     fn dest_target(&self, model: u64, slug: &str, name: &str, guid: &str) -> (i64, Claim) {
         let cached = lock(&self.caches)
@@ -343,7 +343,7 @@ impl RustModulesBackend {
     }
 
     /// The notices the page follows (`install_modules`' signal connections), delivered to
-    /// `sink` as the Python slots were: at once on the main thread. `Home` is class 0,
+    /// `sink`: at once on the main thread. `Home` is class 0,
     /// Configure Module's list 1 and the module file watch 2 (`module_model::notice`). The
     /// device-change event is not a hub topic: the app calls [`ModulesSink::notice`] with
     /// `(0, "devices")` and `(1, "devices")` for it.

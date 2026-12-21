@@ -5,7 +5,7 @@
 use super::*;
 
 impl Copier<'_> {
-    /// `_unclaimed`: bindings that would send to an output the target vJoy's output
+    /// Bindings that would send to an output the target vJoy's output
     /// module doesn't claim (S31).
     pub(super) fn unclaimed(
         &self,
@@ -34,7 +34,7 @@ impl Copier<'_> {
         lines
     }
 
-    /// `_scripts`: user scripts whose variables or code name one of these vJoys.
+    /// User scripts whose variables or code name one of these vJoys.
     pub(super) fn scripts(&self, profile: &ProfileModel, numbers: &[i64]) -> Vec<String> {
         let mut lines = Vec::new();
         for node in profile
@@ -219,7 +219,7 @@ impl Copier<'_> {
         out
     }
 
-    /// `_retarget_inputs`: the device's inputs that send to a moved vJoy are put back
+    /// The device's inputs that send to a moved vJoy are put back
     /// with every action that names a moved vJoy renumbered (Map to vJoy, Macro steps, vJoy
     /// Conditions, nested ones too). Returns how many.
     fn retarget_inputs(

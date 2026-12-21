@@ -48,7 +48,7 @@ pub(super) fn uuid_spans(text: &str) -> Vec<(usize, &str)> {
     out
 }
 
-/// `_swap_ids`: the blocks with each moved action id replaced.
+/// The blocks with each moved action id replaced.
 pub(super) fn swap_ids(blocks: &[String], moves: &[(String, String)]) -> Vec<String> {
     if moves.is_empty() {
         return blocks.to_vec();
@@ -90,7 +90,7 @@ pub(super) fn find_text(node: &Element, tag: &str) -> Option<String> {
     node.child(tag).map(|c| c.text().unwrap_or_default())
 }
 
-/// A number the Python reads with `int(...)` of an `input-id`: digits, or a UUID's value.
+/// A number read from an `input-id`: digits, or a UUID's value.
 pub(super) fn parse_id(text: &str) -> Option<u128> {
     if !text.is_empty() && text.chars().all(|c| c.is_ascii_digit()) {
         return text.parse().ok();
@@ -122,7 +122,7 @@ pub(super) fn capitalize(text: &str) -> String {
     }
 }
 
-// ---- picture references and document helpers (store.py) ---------------------------
+// ---- picture references and document helpers ---------------------------
 
 /// `store.device_image_ref`.
 pub(super) fn device_image_ref(doc: &Doc) -> String {
@@ -155,7 +155,7 @@ pub(super) fn named_refs(doc: &Doc) -> BTreeSet<String> {
     refs
 }
 
-/// `_gmap_ref`: a device folder's `pictures/x` as the import's `x`.
+/// A device folder's `pictures/x` as the import's `x`.
 pub(super) fn gmap_ref(r: &str) -> String {
     let plain = r.replace('\\', "/");
     match plain.strip_prefix("pictures/") {

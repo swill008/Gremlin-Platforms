@@ -1,15 +1,15 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Reading a shared template (`.gtemplate`, or an old plain `.json` one): `device_zip.py`
+//! Reading a shared template (`.gtemplate`, or an old plain `.json` one):
 //! `_read_template_doc`, `_old_picture`, `_free_template_name` and `import_gtemplate`; and
 //! writing one: `build_gtemplate` (RUST-GTEMPLATE-BUILD).
 //!
-//! What differs in the written zip: Python's `zipfile` stamps each member with the time of
+//! What differs in the written zip: the old program's `zipfile` stamps each member with the time of
 //! the call and Rust's writer with its own; names, order, contents and the compression
 //! method (deflated) are the same. The pictures follow `template.json` in sorted order of
-//! the refs they were named by (Python iterates a set, so its order varies between runs).
+//! the refs they were named by (the old program iterated a set, so its order varied between runs).
 //!
-//! Like Python's, the import answers the template's name, or "" when the file is not a
+//! Like the old program's, the import answers the template's name, or "" when the file is not a
 //! template (every failure is the same "": no error text exists to port). The program's
 //! store is behind [`TemplateEnv`]: what is read from the module store and written to it.
 
@@ -37,7 +37,7 @@ pub trait TemplateEnv {
     /// `store.template_dir(name)`: a template's folder (it may not exist yet).
     fn template_dir(&self, name: &str) -> PathBuf;
     /// `module_file.write_bytes`: the whole file, safely (parents made). An error is
-    /// Python's `OSError`.
+    /// the OS error of the failed write.
     fn write_file(&self, path: &Path, data: &[u8]) -> io::Result<()>;
 }
 
@@ -275,7 +275,7 @@ pub fn import_gtemplate(path: &Path, env: &dyn TemplateEnv) -> String {
 
 /// `build_gtemplate`: the `.gtemplate` of a saved template: `template.json` (`indent=1`, a
 /// final newline) and the pictures it names that exist in the template's `pictures/`.
-/// The error is Python's `OSError`: the template could not be read, or is not a template.
+/// The error is the old program's `OSError`: the template could not be read, or is not a template.
 pub fn build_gtemplate(name: &str, env: &dyn TemplateEnv) -> io::Result<Vec<u8>> {
     let base = env.template_dir(name);
     let path = base.join(TEMPLATE_JSON);

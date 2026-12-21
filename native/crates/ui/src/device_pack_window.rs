@@ -1,17 +1,17 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! Export / Import Device, the model's rules (08 S49-S51, S72-S79, S106-S107; moved from the
-//! Device Pack slots of `gremlin/ui/hardware_profile.py`: `packDevices`,
+//! Device Pack slots of the hardware profile code: `packDevices`,
 //! `peekPackDeviceById`, `peekPackZip`, `exportPack`, `exportPackAsync`, `importPack`,
 //! `previewPackImport`, `undoPackImport`, `keepPackImport`, `dropPackPreview`,
 //! `canUndoPackImport`, `defaultExportUrl`, `exportFolderUrl`, `_pack_options`, `_pack_dest`,
 //! `_import_pack`, `_autosave_before_pack`, `_pack_in_background`, `_pack_done`).
 //!
-//! No Qt. Every slot returns the JSON text Python returns (`json.dumps` of the same dict,
+//! No Qt. Every slot returns the JSON text the saved answers hold (`json.dumps` of the same dict,
 //! same key order). What the slots decide lives here: the options and selection reading,
 //! the destination rule, the default selection of a plain import, the order of the owner
 //! calls, the exporting flag and its signals, the error texts, and what is logged. Where
-//! Python raises, the slot returns [`SlotRaise`] with the exception's text; the model layer
+//! the old slot raises, the slot returns a [`PackError`]; the model layer
 //! turns it into what a failing QML slot does (a message on the log; the QML call yields
 //! `undefined`) (RUST-H8-SLOT-RAISE).
 //!
@@ -27,7 +27,7 @@
 //! `DialogDevicePack.qml` gets its own `ModelFactory.create("DevicePackModel", ...)`;
 //! the QML changes `_hw` to that object, nothing else in the window changes). It owns a
 //! `DevicePackRules<RealBackend>`. Slots, all `QString` in and out, same names and
-//! argument order as Python: `packDevices()`, `peekPackDeviceById(name, guid)`,
+//! argument order as the old program: `packDevices()`, `peekPackDeviceById(name, guid)`,
 //! `peekPackZip(url)`, `exportPack(name, destUrl, options)`,
 //! `exportPackAsync(name, destUrl, options)`, `importPack(url, targetName, selection)`,
 //! `previewPackImport(url, targetName, selection)`, `undoPackImport()` and
@@ -38,17 +38,16 @@
 //! `packExported(QString)`.
 //!
 //! - After every slot call `take_events()`: `PackExportingChanged` and `PackExported(text)`
-//!   become the signals in that order; `LogException(text, why)` becomes
-//!   `logging.getLogger("system").exception(text)` (error level, then the exception line
-//!   `why`, as the traceback ends).
-//! - A slot returning `Err(SlotRaise(text))` is an uncaught exception: log it the way
+//!   become the signals in that order; `LogException(text, why)` becomes an error line on
+//!   target `system` (the text, then `why` as `<what>: <detail>`).
+//! - A slot returning `Err(PackError)` is an uncaught failure: log it the way
 //!   a failing slot is logged (the model layer's `RUST-H8-SLOT-RAISE` handler) and
 //!   return an empty string / `false` / nothing. No result text is invented.
 //! - `exportPackAsync`: `PackBackend::start_export(plan, dest)` starts a program thread
 //!   (`gremlin_core::threads`) that runs `write_pack(plan, dest)`, then calls
 //!   `worker_result(written, dest, &mut log)` for the text (push the `log` events to the
-//!   Python log from that thread) and hands the text to the main thread by a queued
-//!   signal that calls `pack_done(text)`. If the window closed, drop the text (Python's
+//!   log from that thread) and hands the text to the main thread by a queued
+//!   signal that calls `pack_done(text)`. If the window closed, drop the text (the old program's
 //!   `except RuntimeError`).
 //! - `RealBackend` is the only place that touches owners: `Path.is_file`, the module store
 //!   (`known_devices`, `module_file`, `damage_of`, `match_known_device`, `read_path`,
@@ -71,30 +70,21 @@ use gremlin_core::pyjson::{self, Style};
 use gremlin_core::pytext;
 use serde_json::{json, Map, Value};
 
+mod error;
 pub mod paths;
 
+pub use error::PackError;
+
 type Doc = Map<String, Value>;
-/// A owner call: `Err` is the exception Python raises (its `str()`).
-pub type R<T> = Result<T, String>;
+/// An owner call: `Err` is what went wrong (a slot that gets one stops and logs it).
+pub type R<T> = Result<T, PackError>;
 
-/// Python raised in a slot with no handler: the exception's `str()`.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct SlotRaise(pub String);
-
-impl From<String> for SlotRaise {
-    fn from(text: String) -> Self {
-        SlotRaise(text)
-    }
-}
-
-/// A line for the Python log (logger "system"), in order with the signals.
+/// A line for the log (target `system`), in order with the signals.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Event {
-    /// `syslog.exception(text)`: the line, then the exception that was being handled
-    /// (`Type: message`, as Python's traceback ends; no frames, it happened in Rust).
-    LogException(String, String),
-    /// `syslog.exception(text)` for `threads.start`'s failure (why it could not start).
-    LogStartFailed(String, String),
+    /// An error line: the text, then what went wrong (`<what>: <detail>`). Also an export
+    /// worker that could not start ([`PackError::Thread`]).
+    LogException(String, PackError),
     PackExportingChanged,
     /// `packExported(result JSON)`.
     PackExported(String),
@@ -107,15 +97,15 @@ pub enum Assembled {
     Built(u64),
 }
 
-/// The owners the slots call. `Err(text)` is an exception Python raises (its `str()`).
 /// What the worker does with `write_pack`'s answer (`_pack_in_background` after the write):
 /// the backend calls it on its program thread with itself and the answer or the exception.
-pub type Finish = Box<dyn FnOnce(&dyn PackBackend, Result<Value, String>) + Send>;
+pub type Finish = Box<dyn FnOnce(&dyn PackBackend, Result<Value, PackError>) + Send>;
 
 /// What the model does with the worker's log lines, after the backend holds its result:
 /// every open window is told on the Qt thread and calls [`DevicePackRules::pack_done`].
 pub type Done = Box<dyn FnOnce(Vec<Event>) + Send>;
 
+/// The owners the slots call. `Err` is what went wrong in the owner.
 pub trait PackBackend: Send + Sync {
     /// `Path.is_file()`.
     fn is_file(&self, path: &str) -> R<bool>;
@@ -139,8 +129,8 @@ pub trait PackBackend: Send + Sync {
     fn export_refusal(&self, path: &str) -> R<String>;
     /// `store.read_path(path)` ({} when there is none).
     fn read_module(&self, path: &str) -> R<Doc>;
-    /// `path.stat().st_size` (Err: `OSError`).
-    fn file_size(&self, path: &str) -> Result<u64, String>;
+    /// `path.stat().st_size` (Err: the system's message).
+    fn file_size(&self, path: &str) -> R<u64>;
     /// `store.shown_photo_ref(doc, exists)` for the device's own resolver.
     fn shown_photo_ref(&self, name: &str, guid: &str, doc: &Doc) -> R<String>;
     /// `store.named_refs(doc)`.
@@ -150,29 +140,17 @@ pub trait PackBackend: Send + Sync {
     /// The open profile's inputs for the device: (mode, has actions); `None` when there is no
     /// profile or `guid` is not an id.
     fn profile_inputs(&self, guid: &str) -> R<Option<Vec<(String, bool)>>>;
-    /// `device_pack.describe_zip(path)`: the dict, or the string Python returns.
-    fn describe_zip(&self, path: &str) -> Result<Value, String>;
-    fn apply_zip(
-        &self,
-        path: &str,
-        target: &str,
-        chosen: &Doc,
-        guid: &str,
-    ) -> Result<Value, String>;
-    fn import_as_new(&self, path: &str, target: &str, chosen: &Doc) -> Result<Value, String>;
-    fn preview_import(
-        &self,
-        path: &str,
-        target: &str,
-        chosen: &Doc,
-        guid: &str,
-    ) -> Result<Value, String>;
-    fn preview_new(&self, path: &str, target: &str, chosen: &Doc) -> Result<Value, String>;
+    /// `device_pack.describe_zip(path)`: the dict, or the string the old program returns.
+    fn describe_zip(&self, path: &str) -> R<Value>;
+    fn apply_zip(&self, path: &str, target: &str, chosen: &Doc, guid: &str) -> R<Value>;
+    fn import_as_new(&self, path: &str, target: &str, chosen: &Doc) -> R<Value>;
+    fn preview_import(&self, path: &str, target: &str, chosen: &Doc, guid: &str) -> R<Value>;
+    fn preview_new(&self, path: &str, target: &str, chosen: &Doc) -> R<Value>;
     /// `store.direction_for(name, guid)`.
     fn direction_for(&self, name: &str, guid: &str) -> R<String>;
     /// `_autosave(name, guid, "pack", label, _open_profile_paths())`: why not kept, or "".
     fn autosave(&self, name: &str, guid: &str, label: &str) -> R<String>;
-    fn undo_import(&self, force: bool) -> Result<Value, String>;
+    fn undo_import(&self, force: bool) -> R<Value>;
     fn drop_import_undo(&self) -> R<()>;
     fn drop_preview(&self) -> R<()>;
     fn can_undo_import(&self) -> R<bool>;
@@ -183,9 +161,9 @@ pub trait PackBackend: Send + Sync {
         modes: Option<&[String]>,
         notes: &Doc,
         guid: &str,
-    ) -> Result<Assembled, String>;
+    ) -> R<Assembled>;
     /// `save_pack(data, info, dest)` of what [`assemble`](Self::assemble) built.
-    fn save_pack(&self, built: u64, dest: &str) -> Result<Value, String>;
+    fn save_pack(&self, built: u64, dest: &str) -> R<Value>;
     /// `plan_pack(...)` (same arguments as assemble).
     fn plan_pack(
         &self,
@@ -193,16 +171,16 @@ pub trait PackBackend: Send + Sync {
         modes: Option<&[String]>,
         notes: &Doc,
         guid: &str,
-    ) -> Result<Assembled, String>;
+    ) -> R<Assembled>;
     /// `threads.start(...)` of the background export.
-    fn start_export(&self, plan: u64, dest: &str, finish: Finish) -> Result<(), String>;
+    fn start_export(&self, plan: u64, dest: &str, finish: Finish) -> R<()>;
     /// `QDesktopServices.openUrl(QUrl(folder_url))` (Show Folder after Export).
     fn show_folder(&self, folder_url: &str) -> R<()>;
     /// `write_pack(plan, dest)`: builds, writes and reads back the `.gmap` (the worker's
-    /// body; `Err` is the exception).
-    fn write_pack(&self, plan: u64, dest: &str) -> Result<Value, String>;
+    /// body; `Err` is what went wrong).
+    fn write_pack(&self, plan: u64, dest: &str) -> R<Value>;
     /// `write_failure.export_failure(dest, fallback=...)`.
-    fn export_failure(&self, dest: &str, fallback: &str) -> Result<String, String>;
+    fn export_failure(&self, dest: &str, fallback: &str) -> R<String>;
     /// Whether a file is already at `path` (Export asks before replacing one the Save
     /// dialog did not show).
     fn dest_exists(&self, path: &str) -> R<bool>;
@@ -239,7 +217,7 @@ pub trait PackBackend: Send + Sync {
 }
 
 /// `repr(value)` of a parsed JSON value, held values included (a big integer is its digits,
-/// NaN and the infinities are Python's `nan`, `inf`, `-inf`).
+/// NaN and the infinities are the old program's `nan`, `inf`, `-inf`).
 fn value_repr(value: &Value) -> String {
     match value {
         Value::Null => "None".to_owned(),
@@ -385,25 +363,8 @@ pub fn pack_modes(inputs: Option<Vec<(String, bool)>>) -> Value {
     )
 }
 
-/// `type(value).__name__` of a parsed JSON value.
-fn py_type_name(value: &Value) -> &'static str {
-    match value {
-        Value::Null => "NoneType",
-        Value::Bool(_) => "bool",
-        Value::Number(n) if n.is_f64() => "float",
-        Value::Number(_) => "int",
-        Value::String(s) => match pyjson::held_literal(s) {
-            Some("NaN" | "Infinity" | "-Infinity") => "float",
-            Some(_) => "int",
-            None => "str",
-        },
-        Value::Array(_) => "list",
-        Value::Object(_) => "dict",
-    }
-}
-
-/// `for x in (value or [])`: what Python iterates; `Err` is the `TypeError` text.
-fn iterate(value: Option<&Value>) -> Result<Vec<Value>, String> {
+/// `for x in (value or [])`: what the old program iterates; `Err` is a value that is not a list.
+fn iterate(value: Option<&Value>) -> R<Vec<Value>> {
     if !gremlin_core::device_zip::truthy(value) {
         return Ok(Vec::new());
     }
@@ -413,26 +374,28 @@ fn iterate(value: Option<&Value>) -> Result<Vec<Value>, String> {
         Value::String(s) if pyjson::held_literal(s).is_none() => {
             Ok(s.chars().map(|c| Value::String(c.to_string())).collect())
         }
-        other => Err(format!("'{}' object is not iterable", py_type_name(other))),
+        // The text reaches the Import window (inside "The program can't read this file").
+        _ => Err(PackError::WrongType(NOT_IN_FORM.to_owned())),
     }
 }
 
-/// `value.get(key)` where Python raises `AttributeError` for what is not a dict.
-fn get_of<'a>(value: &'a Value, key: &str) -> Result<Option<&'a Value>, String> {
+/// What the Import window says when the file holds a different kind of value than a part needs.
+const NOT_IN_FORM: &str = "the file's contents are not in the expected form";
+
+/// `value.get(key)` where what is not a dict has no such part.
+fn get_of<'a>(value: &'a Value, key: &str) -> R<Option<&'a Value>> {
     match value {
         Value::Object(map) => Ok(map.get(key)),
-        other => Err(format!(
-            "'{}' object has no attribute 'get'",
-            py_type_name(other)
-        )),
+        // The text reaches the Import window (inside "The program can't read this file").
+        _ => Err(PackError::NoSuchPart(NOT_IN_FORM.to_owned())),
     }
 }
 
 /// What a plain import takes when the window sends no selection: every piece the file
-/// has onto the target (`_import_pack`). `Err`: the text of the exception Python raises
-/// there (`KeyError` of an item with no id, `AttributeError` of a section or an item that
-/// is not a dict, `TypeError` of a list that is not one).
-pub fn default_selection(described: &Value) -> Result<Doc, String> {
+/// has onto the target (`_import_pack`). `Err`: the text of the exception the old program raises
+/// there (an item with no id is not found, a section or an item that is not a dict has no such
+/// part, a list that is not one is the wrong type).
+pub fn default_selection(described: &Value) -> R<Doc> {
     let mut items: Vec<Value> = Vec::new();
     let mut outputs = Doc::new();
     let sections = iterate(get_of(described, "sections")?)?;
@@ -457,7 +420,7 @@ pub fn default_selection(described: &Value) -> Result<Doc, String> {
             }
             match get_of(&item, "id")? {
                 Some(value) => items.push(value.clone()),
-                None => return Err("'id'".to_owned()),
+                None => return Err(PackError::NotFound("'id'".to_owned())),
             }
         }
     }
@@ -505,23 +468,19 @@ impl<B: PackBackend + ?Sized> DevicePackRules<B> {
     }
 
     /// `hasOpenProfile`: Export with none writes no wires.
-    pub fn has_profile(&self) -> Result<bool, SlotRaise> {
-        Ok(self.backend.has_profile()?)
+    pub fn has_profile(&self) -> R<bool> {
+        self.backend.has_profile()
     }
 
     /// `exportFolderUrl`.
-    pub fn export_folder_url(&self) -> Result<String, SlotRaise> {
+    pub fn export_folder_url(&self) -> R<String> {
         let dir = self.backend.export_dir()?;
-        Ok(paths::as_uri(&paths::win_path(&dir))?)
+        paths::as_uri(&paths::win_path(&dir))
     }
 
     /// `defaultExportUrl`: `<export folder>/<the name the program shows>.gmap`; the device's id
     /// brings its alias or twin name (08 AU-64).
-    pub fn default_export_url(
-        &self,
-        device_name: &str,
-        device_guid: &str,
-    ) -> Result<String, SlotRaise> {
+    pub fn default_export_url(&self, device_name: &str, device_guid: &str) -> R<String> {
         let folded = paths::fold_spaces(device_name);
         let name = if folded.is_empty() {
             "Device".to_owned()
@@ -532,11 +491,11 @@ impl<B: PackBackend + ?Sized> DevicePackRules<B> {
         let stem = self.backend.folder_name_for(&shown)?;
         let dir = paths::win_path(&self.backend.export_dir()?);
         let path = paths::join(&dir, &format!("{stem}.gmap"));
-        Ok(paths::as_uri(&path)?)
+        paths::as_uri(&path)
     }
 
     /// `packDevices`: the list with damaged, canExport and label (08 S106).
-    pub fn pack_devices(&self) -> Result<String, SlotRaise> {
+    pub fn pack_devices(&self) -> R<String> {
         let mut rows = self.backend.known_devices()?;
         for row in rows.iter_mut() {
             let name = row.get("name").map(text_or_empty).unwrap_or_default();
@@ -566,11 +525,7 @@ impl<B: PackBackend + ?Sized> DevicePackRules<B> {
     }
 
     /// `peekPackDeviceById`.
-    pub fn peek_pack_device_by_id(
-        &self,
-        device_name: &str,
-        device_guid: &str,
-    ) -> Result<String, SlotRaise> {
+    pub fn peek_pack_device_by_id(&self, device_name: &str, device_guid: &str) -> R<String> {
         let name = paths::fold_spaces(device_name);
         if name.is_empty() {
             return Ok(dumps(
@@ -645,7 +600,7 @@ impl<B: PackBackend + ?Sized> DevicePackRules<B> {
     }
 
     /// `peekPackZip`.
-    pub fn peek_pack_zip(&self, zip_url: &str) -> Result<String, SlotRaise> {
+    pub fn peek_pack_zip(&self, zip_url: &str) -> R<String> {
         let src = paths::to_local_path(zip_url);
         if !self.backend.is_file(&src)? {
             return Ok(fail(
@@ -682,12 +637,7 @@ impl<B: PackBackend + ?Sized> DevicePackRules<B> {
     }
 
     /// `exportPack` (the calling thread).
-    pub fn export_pack(
-        &self,
-        device_name: &str,
-        dest_url: &str,
-        options: &str,
-    ) -> Result<String, SlotRaise> {
+    pub fn export_pack(&self, device_name: &str, dest_url: &str, options: &str) -> R<String> {
         let (modes, notes, guid) = pack_options(options);
         let handle = match self
             .backend
@@ -715,7 +665,7 @@ impl<B: PackBackend + ?Sized> DevicePackRules<B> {
         dest_url: &str,
         options: &str,
         done: Done,
-    ) -> Result<String, SlotRaise> {
+    ) -> R<String> {
         if self.backend.export_running() {
             return Ok(busy_text());
         }
@@ -747,7 +697,7 @@ impl<B: PackBackend + ?Sized> DevicePackRules<B> {
             done(log);
         });
         if let Err(why) = self.backend.start_export(handle, &dest, finish) {
-            self.events.push(Event::LogStartFailed(
+            self.events.push(Event::LogException(
                 "Could not start the export".to_owned(),
                 why,
             ));
@@ -760,12 +710,7 @@ impl<B: PackBackend + ?Sized> DevicePackRules<B> {
     }
 
     /// `peekPackSize`: the size of what Export would write now for the ticked modes.
-    pub fn peek_pack_size(
-        &self,
-        device_name: &str,
-        device_guid: &str,
-        options: &str,
-    ) -> Result<String, SlotRaise> {
+    pub fn peek_pack_size(&self, device_name: &str, device_guid: &str, options: &str) -> R<String> {
         let name = paths::fold_spaces(device_name);
         if name.is_empty() {
             return Ok(fail("Choose a device."));
@@ -802,12 +747,7 @@ impl<B: PackBackend + ?Sized> DevicePackRules<B> {
     }
 
     /// `importPack`.
-    pub fn import_pack(
-        &mut self,
-        zip_url: &str,
-        target_name: &str,
-        selection: &str,
-    ) -> Result<String, SlotRaise> {
+    pub fn import_pack(&mut self, zip_url: &str, target_name: &str, selection: &str) -> R<String> {
         let src = paths::to_local_path(zip_url);
         if !self.backend.is_file(&src)? {
             return Ok(fail(
@@ -821,18 +761,16 @@ impl<B: PackBackend + ?Sized> DevicePackRules<B> {
                     format!("Export / Import Device: import of {src} failed"),
                     why.clone(),
                 ));
-                Ok(fail(format!("The program can't read this file ({why}). Check that it's a device file (.gmap).")))
+                Ok(fail(format!(
+                    "The program can't read this file ({}). Check that it's a device file (.gmap).",
+                    why.detail()
+                )))
             }
         }
     }
 
-    /// `_import_pack`; `Err`: an exception text for `importPack`'s handler.
-    fn import_inner(
-        &self,
-        src: &str,
-        target_name: &str,
-        selection: &str,
-    ) -> Result<String, String> {
+    /// `_import_pack`; `Err`: what went wrong, for `importPack`'s handler.
+    fn import_inner(&self, src: &str, target_name: &str, selection: &str) -> R<String> {
         let chosen: Value =
             if !pytext::strip(selection).is_empty() {
                 match pyjson::parse(selection) {
@@ -920,7 +858,7 @@ impl<B: PackBackend + ?Sized> DevicePackRules<B> {
         zip_url: &str,
         target_name: &str,
         selection: &str,
-    ) -> Result<String, SlotRaise> {
+    ) -> R<String> {
         let src = paths::to_local_path(zip_url);
         let chosen = if pytext::strip(selection).is_empty() {
             Value::Object(Doc::new())
@@ -952,35 +890,30 @@ impl<B: PackBackend + ?Sized> DevicePackRules<B> {
     }
 
     /// `undoPackImport(force)`.
-    pub fn undo_pack_import(&self, force: bool) -> Result<String, SlotRaise> {
+    pub fn undo_pack_import(&self, force: bool) -> R<String> {
         Ok(dumps(&self.backend.undo_import(force)?))
     }
 
     /// `keepPackImport`.
-    pub fn keep_pack_import(&self) -> Result<(), SlotRaise> {
-        Ok(self.backend.drop_import_undo()?)
+    pub fn keep_pack_import(&self) -> R<()> {
+        self.backend.drop_import_undo()
     }
 
     /// `dropPackPreview`.
-    pub fn drop_pack_preview(&self) -> Result<(), SlotRaise> {
-        Ok(self.backend.drop_preview()?)
+    pub fn drop_pack_preview(&self) -> R<()> {
+        self.backend.drop_preview()
     }
 
     /// `canUndoPackImport`.
-    pub fn can_undo_pack_import(&self) -> Result<bool, SlotRaise> {
-        Ok(self.backend.can_undo_import()?)
+    pub fn can_undo_pack_import(&self) -> R<bool> {
+        self.backend.can_undo_import()
     }
 }
 
 impl<B: PackBackend> DevicePackRules<B> {
     /// `_pack_in_background`: the text the worker announces (see [`worker_text`]).
     #[cfg(test)]
-    pub fn worker_result(
-        &self,
-        written: Result<Value, String>,
-        dest: &str,
-        log: &mut Vec<Event>,
-    ) -> String {
+    pub fn worker_result(&self, written: R<Value>, dest: &str, log: &mut Vec<Event>) -> String {
         worker_text(&*self.backend, written, dest, log)
     }
 }
@@ -989,7 +922,7 @@ impl<B: PackBackend> DevicePackRules<B> {
 /// answer, or the exception it raised; the log line goes to `log`.
 pub fn worker_text(
     backend: &dyn PackBackend,
-    written: Result<Value, String>,
+    written: R<Value>,
     dest: &str,
     log: &mut Vec<Event>,
 ) -> String {

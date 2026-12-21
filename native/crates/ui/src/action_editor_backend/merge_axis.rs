@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Merge Axis' own backend calls (`action_plugins/merge_axis/model.py`), typed: its operation
+//! Merge Axis' own backend calls, typed: its operation
 //! list ([`MergeAxisCalls::operation_list`]) and its table write ([`simple_write`]), which
 //! keeps the operation by the name profiles store (`MergeOperation.to_string`) and refuses a
 //! name that isn't an operation. The axis pair

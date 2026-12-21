@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! gremlin-pipe 1 over a real named pipe in this process (Rust to Rust); the
-//! Rust twin of the loopback part of test/unit/test_pipe_wire.py.
+//! Loopback tests of the pipe wire.
 
 #![allow(
     clippy::unwrap_used,
@@ -253,7 +253,7 @@ fn accept_stop_timeout_and_close() {
     assert!(rx.recv_timeout(Duration::from_millis(200)).is_err());
     l.close();
     assert!(rx.recv_timeout(WAIT).unwrap().unwrap().is_none());
-    // An accept that starts after the close fails at once, as in Python.
+    // An accept that starts after the close fails at once.
     let e = l.accept(&go, None, None).unwrap_err();
     assert_eq!(e.code, PipeErrorCode::Closed);
 }

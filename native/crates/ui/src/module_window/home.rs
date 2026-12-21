@@ -79,7 +79,7 @@ impl Home {
     }
 
     /// `hiddenCards`: each hidden card as (slug, name), by name; a card whose device is not
-    /// here now shows its stored id. Equal names keep slug order (Python's set order there
+    /// here now shows its stored id. Equal names keep slug order (a set's order there
     /// is unspecified).
     pub fn hidden_cards(&self, st: &dyn Status) -> Vec<(String, String)> {
         let mut cards: Vec<(String, String)> = hidden_slugs(st)

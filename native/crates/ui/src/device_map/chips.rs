@@ -1,20 +1,20 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! What drives what, for the Device Mapping Editor's chips and the mapped-control models
-//! (`gremlin/pairing.py`: `map_refs`, `_maps_of`, `_labels_of`, `_mapped_rows`;
-//! `gremlin/ui/hardware_profile.py`: `chips_for_guid`, `chips_key`, `deviceControls`;
-//! `gremlin/ui/input_pairing.py`: the `_MappedModel` rows and `destLabel`). A pool row's
+//! (`map_refs`, `_maps_of`, `_labels_of`, `_mapped_rows`, `chips_for_guid`, `chips_key`,
+//! `deviceControls`, the mapped-model rows and `destLabel`). A pool row's
 //! `dest` text is the chips' binding text ([`labels::pool_text`], 07 G12).
 //!
-//! The uses of an input are `gremlin_core::usages::Ref`s (the core owner of
-//! `gremlin/usages.py`). What the program holds live is reached through [`Pairing`]: the open
+//! The uses of an input are `gremlin_core::usages::Ref`s (owned by the core usages
+//! module). What the program holds live is reached through [`Pairing`]: the open
 //! profile's inputs of a device, the device names, the output modules' facts the vJoy and Xbox
-//! short destination texts are made from (`gremlin/modules/wiring.py`, ported to
-//! `gremlin_core::dest_text`), the module file's stamp and the OSC addresses.
+//! short destination texts are made from (`gremlin_core::dest_text`), the module file's
+//! stamp and the OSC addresses.
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use gremlin_core::dest_text::{self, DestFacts, PyRaise};
+use gremlin_core::dest_error::DestError;
+use gremlin_core::dest_text::{self, DestFacts};
 use gremlin_core::py_repr::str_repr;
 use gremlin_core::usages::Ref;
 use serde_json::{json, Map, Value};
@@ -98,7 +98,7 @@ pub fn map_refs(refs: &[Ref]) -> Vec<&Ref> {
 /// One entry of `_maps_of`: (vJoy id or pad, input type name for a vJoy, control).
 pub type MapEntry = (i64, Option<i64>, i64);
 
-/// `InputType(number)` succeeds for the seven values Python has.
+/// `InputType(number)` succeeds for the seven values it has.
 fn known_type(number: i64) -> bool {
     (1..=7).contains(&number)
 }
@@ -255,20 +255,20 @@ pub fn profile_input_ids(items: &[ItemView]) -> (Vec<i64>, Vec<i64>, Vec<i64>) {
 }
 
 /// `claim.claim_ids(claim, kind)` (`gremlin_core::dest_text::claim_ids`): a bucket that is no
-/// list reads as Python reads it, and a bare number is Python's `TypeError`. Ids beyond 64 bits
-/// are kept (the core wide int), as Python's int keeps them.
-pub fn claim_ids(claim: &Value, kind: &str) -> Result<Vec<i128>, PyRaise> {
+/// list reads as a list of its items would, and a bare number is a type error. Ids beyond 64 bits
+/// are kept (the core wide int).
+pub fn claim_ids(claim: &Value, kind: &str) -> Result<Vec<i128>, DestError> {
     dest_text::claim_ids(claim, kind)
 }
 
 /// `chips_for_guid`: one chip per input this device's module reports, its `dest` what the
 /// open profile's bindings of it do (`profile`: the open profile as the chip labels read it,
-/// [`labels::pool_text`]). Err: the claim's `TypeError`, raised out of the slot as Python did.
+/// [`labels::pool_text`]). Err: the claim's list is a bare number, raised out of the slot.
 pub fn chips_for_guid(
     p: &dyn Pairing,
     guid: &str,
     profile: Option<&LabelProfile>,
-) -> Result<Vec<Value>, PyRaise> {
+) -> Result<Vec<Value>, DestError> {
     let text = gremlin_core::pytext::strip(guid);
     if text.is_empty() {
         return Ok(Vec::new());
@@ -388,7 +388,7 @@ pub fn chips_key(p: &dyn Pairing, guid: &str) -> String {
 
 /// `deviceControls(guid)`: the controls a device has, `{"known", "btn", "axis", "hat"}`.
 /// Err: [`chips_for_guid`]'s raise.
-pub fn device_controls(p: &dyn Pairing, guid: &str) -> Result<Value, PyRaise> {
+pub fn device_controls(p: &dyn Pairing, guid: &str) -> Result<Value, DestError> {
     let text = gremlin_core::pytext::strip(guid);
     let reported = if text.is_empty() {
         None

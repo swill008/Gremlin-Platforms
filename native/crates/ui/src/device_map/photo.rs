@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The device's background picture maker's decisions (`gremlin/ui/device_photo.py`,
-//! `DevicePhotoMaker`): which folders need their picture made again, one job at a time, a
+//! The device's background picture maker's decisions (`DevicePhotoMaker`): which folders
+//! need their picture made again, one job at a time, a
 //! failed job retried once, a job that took too long dropped, and the picture made from the
 //! same drawing on black and on white ([`matte`]).
 //!
@@ -41,7 +41,7 @@ pub enum Effect {
     StartTimerStop,
 }
 
-/// The module store's calls the maker makes (names as in `gremlin.modules.store`).
+/// The module store's calls the maker makes (names as in `modules.store`).
 pub trait PhotoStore {
     /// `store.device_dir(name, guid)`; Err when the lookup fails (logged, the page goes on).
     fn device_dir(&self, name: &str, guid: &str) -> Result<PathBuf, String>;

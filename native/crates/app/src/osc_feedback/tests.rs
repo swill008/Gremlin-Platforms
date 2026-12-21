@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! OSC Feedback against `gremlin/osc_feedback.py` and `osc_device_file.clean_feedback`: the
+//! OSC Feedback against the old program's OSC Feedback and `clean_feedback`: the
 //! rows, the values, and the running feedback on a real input thread driven by the fake
 //! clock (the poll, the rate limit, resends, the sync address, Stop's races).
 
@@ -708,7 +708,7 @@ fn the_manager_hands_the_sync_to_feedback_and_notes_the_traffic() {
 
 /// S155: an edit while the profile runs takes effect at once: OSC's file changed
 /// (`oscFeedbackChanged` etc. -> `reload` on the feedback's thread) reads the rows and the
-/// settings again; the sync address follows the file at once, Run or not (`_invalidate`).
+/// settings again; the sync address follows the file at once, Run or not (invalidate).
 #[test]
 fn an_edit_mid_run_is_read_again_when_the_file_changes() {
     let rig = Rig::new(one_button());
@@ -770,7 +770,7 @@ fn a_file_change_that_arrives_after_stop_starts_no_poll() {
     assert!(rig.sent.take().is_empty());
 }
 
-/// `_read_server` / `_read_rows`: a reader that fails gives the defaults and no rows, each
+/// read server / read rows: a reader that fails gives the defaults and no rows, each
 /// said once in the log at ERROR (`trace.log_limited`).
 #[test]
 fn a_reader_that_fails_is_logged_and_gives_defaults() {
@@ -793,7 +793,7 @@ fn a_reader_that_fails_is_logged_and_gives_defaults() {
     assert_eq!(rig.sent.take(), vec![("/btn".into(), "0".into())]);
 }
 
-/// `_logical`: a source names a Logical Device control by uid, else by its label (the
+/// logical: a source names a Logical Device control by uid, else by its label (the
 /// file's, else "Button 2" as `create` makes it).
 #[test]
 fn a_logical_device_source_is_found_by_uid_or_label() {
@@ -831,7 +831,7 @@ fn a_logical_device_source_is_found_by_uid_or_label() {
     );
     assert_eq!(sources.logical("Button 2"), Some(InputValue::Button(false)));
     assert_eq!(sources.logical("Axis 1"), Some(InputValue::Axis(0.5)));
-    // Python refuses a control whose label is taken (`create` raises): no name finds it.
+    // A control whose label is taken is refused: no name finds it.
     assert_eq!(
         sources.logical("Button 3"),
         None,
@@ -898,7 +898,7 @@ impl Clock for Counting {
     }
 }
 
-/// On the real clock the poll is one timer for the whole Run (Python's one QTimer), not a
+/// On the real clock the poll is one timer for the whole Run (one timer), not a
 /// new timer thread per 10 ms tick: many ticks, one timer, and no thread per tick.
 #[test]
 fn the_poll_is_one_timer_on_the_real_clock() {

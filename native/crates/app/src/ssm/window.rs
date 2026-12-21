@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Screen Saver Mode's window and program calls in the Qt program (feature `qt`): the J2-W5
+//! Screen Saver Mode's window and program calls in the Qt program (feature `qt`): the
 //! window backend (`gremlin_ui::backends::screen_saver`) over the one mode, its disabler and the
 //! settings, installed before any QML loads; its program calls become the runtime's Screen
-//! Saver Mode part ([`super::SsmProgram`]): `start` after the window (step 85), `shutdown` at S9.
-//! An open window's models follow `configChanged` and the device list's changes as Python's
-//! model did (`screen_saver_model::config_changed`, `devices_changed`).
+//! Saver Mode part ([`super::SsmProgram`]): `start` after the window, `shutdown` at S9.
+//! An open window's models follow `configChanged` and the device list's changes
+//! (`screen_saver_model::config_changed`, `devices_changed`).
 
 use std::sync::Arc;
 
@@ -95,7 +95,7 @@ struct Program {
 impl SsmProgram for Program {
     fn start(&self) {
         // The mode is given the settings first (`apply_saved`, its own config subscription),
-        // then the window's models follow the config and the device list, as Python's model
+        // then the window's models follow the config and the device list, as the model
         // connected when the window opened (D51).
         self.backend.start(&self.ports);
         self.ports.hub.subscribe(

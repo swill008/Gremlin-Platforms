@@ -72,7 +72,7 @@ pub(crate) mod unknown_tests;
 #[cfg(test)]
 mod vjoy_button_targets_tests;
 
-/// What the editors need from outside the profile (Python read these from singletons).
+/// What the editors need from outside the profile.
 pub trait EditorWorld: Send + Sync {
     /// `input_monitor.device_name(guid)`.
     fn device_name(&self, guid: &str) -> String;
@@ -93,8 +93,8 @@ pub trait EditorWorld: Send + Sync {
     fn create_env_for(&self, _tag: &str, behavior: InputType) -> CreateEnv {
         self.create_env(behavior)
     }
-    /// A new action's own start (Python `action.start_new(profile, item)`, Map to vJoy and
-    /// the axis pairs; 05 S115), inside the profile lock: the world must not call the port.
+    /// A new action's own start (Map to vJoy and the axis pairs; 05 S115), inside the profile
+    /// lock: the world must not call the port.
     fn start_new(&self, model: &mut ProfileModel, tag: &str, action: &str, item: &ItemRef);
     /// `data.user_feedback()` of one action: `{"type": ..., "message": ...}` entries. The
     /// owner is `gremlin_actions::action_feedback::feedback_json(model, action, facts)`; the
@@ -109,7 +109,7 @@ pub trait EditorWorld: Send + Sync {
     /// current slot has returned.
     fn later(&self, name: &str, arg: i64);
     /// The binding's tree changed: its editors are made again and the binding model sends
-    /// `rootActionChanged` (Python `_create_action_models` + the signal).
+    /// `rootActionChanged`.
     fn binding_redrawn(&self, at: &BindingAt);
     /// The editor objects' addresses of these nodes of the binding (QML gets their
     /// `QObject`s from `getActions`).
@@ -167,7 +167,7 @@ pub fn editor_call<T>(
     }
 }
 
-/// One open editor (Python `_Record`).
+/// One open editor: the binding, node and action it edits, and the work it has pending.
 #[derive(Debug, Clone)]
 pub struct Record {
     pub handle: Handle,
@@ -186,7 +186,7 @@ pub struct Record {
     pub released: Vec<String>,
 }
 
-/// What an action type's own calls get (Python's `rec` and the program around it).
+/// What an action type's own calls get: the backend and the record of the editor called.
 pub struct CallCx<'a> {
     pub backend: &'a RustEditorBackend,
     pub record: Record,
@@ -201,7 +201,7 @@ impl CallCx<'_> {
         &*self.backend.world
     }
 
-    /// Runs `f` over the open profile and this editor's action (Python `rec.data`).
+    /// Runs `f` over the open profile and this editor's action.
     pub fn with_action<T>(
         &self,
         f: impl FnOnce(&mut ProfileModel, &str) -> Result<T, EditorError>,
@@ -210,23 +210,21 @@ impl CallCx<'_> {
         with_open(self.port(), |m| f(m, &action)).unwrap_or_else(|| Err(EditorError::NoProfile))
     }
 
-    /// The editor's action behavior (its own or its parent's, Python `_behavior`).
+    /// The editor's action behavior (its own or its parent's).
     pub fn behavior(&self) -> Result<String, EditorError> {
         self.backend.behavior_of(&self.record)
     }
 }
 
-/// An action type's hooks on its editors' opening and closing (Python `register_tag`'s
-/// record handling); its calls are typed methods of its family object.
+/// An action type's hooks on its editors' opening and closing; its calls are typed
+/// methods of its family object.
 pub trait TagCalls: Send + Sync {
-    /// An editor of this action type was opened (what Python's `model.__call__` did after
-    /// the record was made: Macro keeps its record settings and recorder). No backend lock
-    /// is held.
+    /// An editor of this action type was opened, after its record was made (Macro keeps its
+    /// record settings and recorder). No backend lock is held.
     fn opened(&self, _cx: &CallCx<'_>) {}
 
-    /// The editor was closed (Python `_released`; Condition lets its per-editor state go here, which
-    /// Python kept in the record's `extra`). True keeps its record, as Macro's
-    /// `_keep_orphan` did for an editor deleted while recording (its listeners still reach
+    /// The editor was closed (Condition lets its per-editor state go here). True keeps its
+    /// record, as Macro does for an editor deleted while recording (its listeners still reach
     /// the record).
     fn closed(&self, _record: &Record) -> bool {
         false
@@ -240,7 +238,7 @@ pub struct RustEditorBackend {
     records: Mutex<HashMap<Handle, Record>>,
     trees: Mutex<HashMap<String, BindingTree>>,
     tags: Mutex<HashMap<String, Arc<dyn TagCalls>>>,
-    /// The properties `_to_xml` leaves out but Python's object kept, per action id
+    /// The properties the XML writer leaves out but the action keeps, per action id
     /// (`fields` module docs).
     hidden: Mutex<HashMap<String, fields::Hidden>>,
     /// The Sensitivity window's private Response Curve data, by editor handle ([`detached`]).
@@ -327,7 +325,7 @@ pub fn icon(tag: &str) -> &'static str {
     }
 }
 
-/// An action of a type this program doesn't have (Python `UnknownActionData`): not one of
+/// An action of a type this program doesn't have: not one of
 /// the plugin tags and not the binding's root.
 pub fn is_unknown(tag: &str) -> bool {
     tag != "root" && !KNOWN_TAGS.contains(&tag)
@@ -364,7 +362,7 @@ const ACTIVATIONS: [(&str, &str); 5] = [
     ("disallowed", "Disallowed"),
 ];
 
-/// Python's value of an `InputType` (`Keyboard = 1` ... `Invalid = 7`).
+/// The numeric value of an `InputType` (`Keyboard = 1` ... `Invalid = 7`).
 fn input_type_value(t: InputType) -> i64 {
     match t {
         InputType::Keyboard => 1,
@@ -492,7 +490,7 @@ impl RustEditorBackend {
         lock(&self.trees).insert(tree.at().root.clone(), tree);
     }
 
-    /// Opens an editor for the node `node` of the binding `at` (Python `RustModel(...)`):
+    /// Opens an editor for the node `node` of the binding `at`:
     /// its handle, or None when the binding's tree has no such node.
     pub fn open_editor(
         &self,
@@ -530,7 +528,7 @@ impl RustEditorBackend {
         Some(handle)
     }
 
-    /// The editor is gone (Python `_released`), unless its action type keeps the record.
+    /// The editor is gone, unless its action type keeps the record.
     pub fn close_editor(&self, handle: Handle) {
         let Some(record) = self.record(handle) else {
             lock(&self.detached).remove(&handle);
@@ -570,7 +568,7 @@ impl RustEditorBackend {
         lock(&self.tags).get(tag).cloned()
     }
 
-    /// Python `_behavior`: the tag's own (Axis Delta, Hat Buttons: "button"; Root: the
+    /// The tag's own (Axis Delta, Hat Buttons: "button"; Root: the
     /// binding's), else the parent editor's.
     pub fn behavior_of(&self, record: &Record) -> Result<String, EditorError> {
         match record.tag.as_str() {
@@ -628,14 +626,14 @@ impl RustEditorBackend {
     /// The editor's binding is no longer in the profile (its pane's draft was discarded or
     /// committed, the input lost the binding) while the editor object still lives: Qt frees
     /// it a moment later, and its QML may read it once more in between (`Qt.callLater` in
-    /// `MapToXboxAction.qml`). Python's model held its own data object, so those reads
-    /// worked and logged nothing; here they answer nothing, also without a log line.
+    /// `MapToXboxAction.qml`). The model holds its own data object, so those reads
+    /// work and log nothing; here they answer nothing, also without a log line.
     fn outlived_binding(&self, record: &Record) -> bool {
         with_open(&*self.port, |m| record.at.binding(m).is_none()).unwrap_or(false)
     }
 }
 
-/// Hat Buttons' `actionsDroppedBy(count)` (`action_plugins/hat_buttons/model.py`): how many
+/// Hat Buttons' `actionsDroppedBy(count)`: how many
 /// of its actions a change to `count` buttons would drop.
 pub fn hat_actions_dropped_by(cx: &CallCx<'_>, count: i64) -> Result<i64, EditorError> {
     cx.with_action(|m, id| {
@@ -659,8 +657,8 @@ pub fn hat_set_button_count(cx: &CallCx<'_>, count: i64) -> Result<bool, EditorE
     })
 }
 
-/// Map to Mouse's recorded events as button names (`action_plugins/map_to_mouse/model.py`:
-/// `MouseButton(event["identifier"][0]).name` for each).
+/// Map to Mouse's recorded events as button names (the button of each event's first
+/// identifier).
 pub fn mouse_button_names(events: &[Value]) -> Result<Vec<String>, EditorError> {
     events
         .iter()
@@ -670,7 +668,9 @@ pub fn mouse_button_names(events: &[Value]) -> Result<Vec<String>, EditorError> 
                 .iter()
                 .find(|(v, _)| *v == value)
                 .map(|(_, n)| (*n).to_owned())
-                .ok_or_else(|| EditorError::BadValue(format!("{value} is not a valid MouseButton")))
+                .ok_or_else(|| {
+                    EditorError::BadValue(format!("{value} is not a valid mouse button"))
+                })
         })
         .collect()
 }

@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! The Auto Mapping Tool's mapper (08 S90-S99): Map to vJoy actions from input modules onto
-//! output modules, in the open profile. Ports `gremlin/auto_mapping_tool.py`
-//! (`AutoMappingTool.generate_module_mappings`), the one owner of the mapping and of the
+//! output modules, in the open profile. The one owner of the mapping and of the
 //! result line (D-J3-GATE-2026-12-13-B, answer 11).
 //!
 //! The profile work is [`generate`] over a [`ProfileModel`]; what the program knows besides the
@@ -108,7 +107,7 @@ pub trait MapperWorld {
     fn create_env(&self, behavior: InputType) -> CreateEnv;
 }
 
-/// `_ranges`: 1, 2, 3, 7 -> "1-3, 7".
+/// Number ranges: 1, 2, 3, 7 -> "1-3, 7".
 pub fn ranges(numbers: &[u32]) -> String {
     let values: BTreeSet<u32> = numbers.iter().copied().collect();
     let mut out: Vec<String> = Vec::new();
@@ -162,7 +161,7 @@ fn parse_uuid(text: &str) -> Option<String> {
     shaped.then_some(id)
 }
 
-/// `_source_uuid`: the input module's device by id, never by its name (twins share a name,
+/// The input module's device by id, never by its name (twins share a name,
 /// 03 S90a): its bound id; else the id its folder holds, so a device that is not plugged in
 /// gets its bindings under its own id (03 S150); else the one plugged-in device whose folder
 /// is this module's.
@@ -291,7 +290,7 @@ impl Run {
     }
 }
 
-/// `_create_new_mapping`: a Map to vJoy action on the input, in its own library (GL-102). False:
+/// A Map to vJoy action on the input, in its own library (GL-102). False:
 /// no such action can be made here (no vJoy output).
 fn create_mapping(
     model: &mut ProfileModel,

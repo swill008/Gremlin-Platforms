@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The screens' Rust backends (Python `install_defaults`), installed in order before any QML
+//! The screens' Rust backends, installed in order before any QML
 //! loads, and the small ports they take (log level, device names, clipboard).
 
 use super::AppProgram;
@@ -15,7 +15,7 @@ use std::path::Path;
 use std::sync::Arc;
 
 impl AppProgram {
-    /// The screens' Rust backends (Python `install_defaults`), before any QML loads. Each one
+    /// The screens' Rust backends, before any QML loads. Each one
     /// is installed here, in order (`claude/plans/rust-port-j3-assembly.md` section 4).
     pub(super) fn install_screens(
         &self,
@@ -495,7 +495,7 @@ impl AppProgram {
             tracer,
         );
         // Screen Saver Mode (12): the window's backend over the one mode and its disabler; its
-        // program calls (start at step 85, shutdown at S9) go to the runtime's part.
+        // program calls (start, and shutdown at S9) go to the runtime's part.
         crate::ssm::window::install(engine.screen_saver(), config, notices, &self.clock);
         profile
     }
@@ -507,7 +507,7 @@ struct LogLevels;
 impl backends::option::LogLevelApplier for LogLevels {
     fn apply(&self, level: &str) {
         crate::logs::apply(level);
-        // Python's level signal: the red debug frame reads the level again.
+        // The level changed: the red debug frame reads the level again.
         gremlin_ui::debug_mode_model::debug_mode_changed();
     }
 }

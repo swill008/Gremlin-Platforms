@@ -116,7 +116,7 @@ fn the_alias_list_is_registered_stored_and_read_back_as_json() {
     let rows = json!([[STICK, "Mine"], ["keyboard", "K"]]);
     port.set(&rows).unwrap();
     assert_eq!(port.value().unwrap(), rows);
-    // Not exposed: Options does not list it (Python: expose False).
+    // Not exposed: Options does not list it (expose is false).
     assert!(!config.expose(SECTION, GROUP, NAME).unwrap());
 }
 
@@ -149,7 +149,7 @@ fn ids_reach_the_device_list_as_it_keys_them() {
     assert_eq!(port.is_virtual(&VJOY.to_lowercase()).unwrap(), Some(true));
     assert_eq!(port.is_virtual(STICK).unwrap(), Some(false));
     assert_eq!(port.is_virtual("no-such-device").unwrap(), None);
-    // Text that is no id goes on as it is (`_uid`).
+    // Text that is no id goes on as it is (uid).
     assert_eq!(port.shown_name("keyboard").unwrap(), "keyboard");
     assert_eq!(
         *lock(&devices.asked),

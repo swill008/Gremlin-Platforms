@@ -5,7 +5,7 @@
 use super::*;
 
 impl Config {
-    /// Registers an axis's calibration (Python `init_calibration`; the id is upper-cased).
+    /// Registers an axis's calibration (the id is upper-cased).
     pub fn init_calibration(&self, device_uuid: &str, axis_id: u32) -> Result<()> {
         let uuid = device_uuid.to_uppercase();
         let axis = axis_id.to_string();
@@ -29,7 +29,7 @@ impl Config {
     pub fn get_calibration(&self, device_uuid: &str, axis_id: u32) -> (i64, i64, i64, i64, bool) {
         const DEFAULT: (i64, i64, i64, i64, bool) = (-32768, 0, 0, 32767, true);
         let uuid = device_uuid.to_uppercase();
-        // Python `get_calibration`: `exists` first, so a missing key is not an error line.
+        // `exists` first, so a missing key is not an error line.
         if !self.exists("calibration", &uuid, &axis_id.to_string()) {
             return DEFAULT;
         }

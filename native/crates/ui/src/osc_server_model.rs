@@ -1,12 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! `OscServerModel`: the Server section of OSC's Module Setup (09 S96, S97, S160), made by
-//! QML (`OscServerModel {}`, `import Gremlin.Backend`). Moved from `gremlin/ui/osc_option.py`;
-//! the rules are in [`crate::osc_server_window`]. OSC's file, discovery and the clipboard stay
-//! with Python (`rust_install._OscServerBackend`); Python's `oscServerSettingsChanged`,
-//! `oscDeviceReloaded` and `oscDevicesFound` signals reach every live model through
-//! `gremlin_ui.osc_server_reload` and `osc_server_found` (queued: they often come from a
-//! write the model itself is making).
+//! `OscServerModel`: the Server section of OSC's Module Setup (09 S96, S97, S160), made by QML
+//! (`OscServerModel {}`, `import Gremlin.Backend`). The rules are in [`crate::osc_server_window`].
+//! OSC's file, discovery and the clipboard stay with their owners; the program's
+//! `oscServerSettingsChanged`, `oscDeviceReloaded` and `oscDevicesFound` signals reach every live
+//! model through `gremlin_ui.osc_server_reload` and `osc_server_found` (queued: they often come
+//! from a write the model itself is making).
 
 // cxx-qt's generated bridge code holds `unsafe` blocks, `extern` blocks and `export_name`;
 // this file has no hand-written unsafe.
@@ -168,7 +167,7 @@ static LIVE: Mutex<Live> = Mutex::new(Vec::new());
 
 thread_local! {
     /// The models in the middle of a step on this thread, outermost first. A step calls into
-    /// Python, whose signal handlers run inside the call: the notice for the model that made
+    /// the program, whose notice handlers run inside the call: the notice for the model that made
     /// the call waits in [`PENDING`], and that model runs it right after the call.
     static MIDSTEP: RefCell<Vec<u64>> = const { RefCell::new(Vec::new()) };
     static PENDING: RefCell<Vec<win::Notice>> = const { RefCell::new(Vec::new()) };
@@ -237,12 +236,12 @@ fn notify(notice: win::Notice) {
     }
 }
 
-/// Python's `oscServerSettingsChanged` / `oscDeviceReloaded`: every model reads OSC's file again.
+/// `oscServerSettingsChanged` / `oscDeviceReloaded`: every model reads OSC's file again.
 pub fn reload_all() {
     notify(win::Notice::Reload);
 }
 
-/// Python's `oscDevicesFound`: every model reads the found list again.
+/// `oscDevicesFound`: every model reads the found list again.
 pub fn found_all() {
     notify(win::Notice::Found);
 }
@@ -287,6 +286,7 @@ fn text_of(v: &QVariant) -> String {
     }
 }
 
+/// `bool()` of a `QVariant`; takes no JSON, so `json_value::truthy` (the JSON rule) does not apply.
 fn truthy(v: &QVariant) -> bool {
     match v.type_name() {
         "bool" => v.value_or_default::<bool>(),

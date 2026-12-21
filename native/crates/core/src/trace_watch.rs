@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Out-of-step check for control tracing (Python `gremlin/trace_watch.py`, D-01-TRACE; 06
+//! Out-of-step check for control tracing (D-01-TRACE; 06
 //! S87, 01 S150).
 //!
 //! While tracing is on, once a second, for every device ticked for the check: (a) each
@@ -26,7 +26,7 @@ pub const STICK_TOLERANCE: f64 = 0.05;
 pub const VJOY_TOLERANCE: f64 = 0.02;
 pub const QUIET_S: f64 = 4.0;
 
-/// The vJoy axes by number, with their short names (`gremlin.axis_names.AXES`).
+/// The vJoy axes by number, with their short names (the axis name table).
 const AXES: [(u32, &str); 8] = [
     (1, "X"),
     (2, "Y"),

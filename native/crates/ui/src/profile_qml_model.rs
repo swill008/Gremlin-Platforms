@@ -1,16 +1,14 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The QML module `Gremlin.Profile` (Python `gremlin/ui/profile.py`): 12 Qt objects registered under their Python names by
-//! [`register_types`] (`profile_qml.cpp`), thin shells over the rules in
-//! [`crate::profile_qml`]. The open profile and the program around it come through the
-//! installed [`ProfilePort`]; the program's notices reach the models through
-//! [`install_notices`] (one hub subscription per topic, delivered to every live model in
-//! creation order, as Python's per-model connections ran).
+//! The QML module `Gremlin.Profile` (the profile's QML types): 12 Qt objects registered under their
+//! QML names by [`register_types`] (`profile_qml.cpp`), thin shells over the rules in
+//! [`crate::profile_qml`]. The open profile and the program around it come through the installed
+//! [`ProfilePort`]; the program's notices reach the models through [`install_notices`] (one hub
+//! subscription per topic, delivered to every live model in creation order).
 //!
-//! Made by: `ModelFactory.create` for the six that need only a parent ([`make`]); the
-//! program for the rest ([`new_input_item`], [`new_selection`], [`new_hat_directions`];
-//! the binding and virtual button models are an input model's children, the initial value
-//! models the vJoy list's).
+//! Made by: `ModelFactory.create` for the six that need only a parent ([`make`]); the program for
+//! the rest ([`new_input_item`], [`new_selection`], [`new_hat_directions`]; the binding and virtual
+//! button models are an input model's children, the initial value models the vJoy list's).
 
 // cxx-qt's generated bridge code holds `unsafe` blocks, `extern` blocks and `export_name`;
 // this file has no hand-written unsafe.
@@ -544,7 +542,7 @@ fn port() -> Option<Arc<dyn ProfilePort>> {
     rules::port()
 }
 
-/// Logs a slot's failure as `<slot> raised: <class>: <text>` (RUST-H8-SLOT-RAISE).
+/// Logs a slot's failure as `<slot> raised: <what>: <detail>` (RUST-H8-SLOT-RAISE).
 fn raised(slot: &str, e: &SlotError) {
     log::error!(target: "system", "{slot} raised: {e}");
 }
@@ -661,7 +659,7 @@ const FOLLOWED: [Topic; 4] = [
 ];
 
 /// The program's wiring: one hub subscription per followed topic, delivered to every live
-/// model on the main thread, in creation order. Queued (page 14, J1-D2 follow-up rule): the
+/// model on the main thread, in creation order. Queued (page 14, follow-up rule): the
 /// models read the open profile when a notice comes, so they run after the sender has let
 /// go of it (Python's slots ran at once; a model now catches up when the main thread is
 /// next free).

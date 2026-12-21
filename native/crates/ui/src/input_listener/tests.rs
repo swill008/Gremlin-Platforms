@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The rules against saved answers of the old Python `InputListenerModel` (golden.json, saved answers, kept by hand; first recorded over an old copy): every scripted call's program calls, emitted
+//! The rules against saved answers of the old program's `InputListenerModel` (golden.json, saved answers, kept by hand; first recorded over an old copy): every scripted call's program calls, emitted
 //! inputs, signals and properties.
 
 use super::*;

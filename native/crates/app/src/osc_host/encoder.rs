@@ -26,10 +26,10 @@ impl AppOscHost {
         ENC_ACCEL_MAX.min(1.0 + factor * (in_window - 1.0).max(0.0))
     }
 
-    /// `_encoder` (D-09-OSC-ENCODER).
+    /// The encoder input (D-09-OSC-ENCODER).
     #[allow(
         clippy::too_many_arguments,
-        reason = "mirrors Python _button / _encoder"
+        reason = "one argument per OSC field; the button takes the same set"
     )]
     pub(super) fn encoder(
         &self,
@@ -114,7 +114,7 @@ impl AppOscHost {
             );
             return;
         }
-        // Python's round() is half-to-even.
+        // Rounding is half to even.
         let wanted = round_half_even(turn.abs()).max(1);
         let ticks = MAX_ENC_TICKS.min(wanted);
         if inner.state.timers.contains_key(key) {
@@ -142,7 +142,7 @@ impl AppOscHost {
     }
 }
 
-/// Python's `round()` of a non-negative number: half to even.
+/// The rounding of a non-negative number: half to even.
 fn round_half_even(value: f64) -> i64 {
     let floor = value.floor();
     let diff = value - floor;

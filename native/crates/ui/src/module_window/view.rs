@@ -105,7 +105,7 @@ impl Home {
         self.fx(Effect::PanesChanged);
     }
 
-    /// `_ratio_now`: the divider's place as a step keeps it (`round(x, 4)`).
+    /// The divider's place as a step keeps it (`round(x, 4)`).
     pub(super) fn ratio_now(&self, st: &dyn Status) -> f64 {
         format!("{:.4}", self.split_ratio(st))
             .parse()

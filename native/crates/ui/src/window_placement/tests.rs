@@ -5,7 +5,7 @@ use std::cell::RefCell;
 use super::*;
 use serde_json::json;
 
-/// What the real Python `WindowPlacement` did over fake settings, screens and windows
+/// What the real old program's `WindowPlacement` did over fake settings, screens and windows
 /// (saved answers, kept by hand): its
 /// result, every call on the settings and the window, in order, and the settings afterwards.
 const GOLDEN: &str = include_str!("testdata/golden.json");
@@ -178,7 +178,7 @@ fn fake_of(case: &Value) -> Fake {
     }
 }
 
-/// Runs the slot of a case; the value it gives, as Python's `json.dumps` of it would show.
+/// Runs the slot of a case; the value it gives, as the old program's `json.dumps` of it would show.
 fn call(fake: &Fake, fn_name: &str, args: &[Value]) -> Value {
     let text = |i: usize| args[i].as_str().unwrap();
     match fn_name {

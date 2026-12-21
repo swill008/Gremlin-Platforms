@@ -7,6 +7,7 @@ use std::io;
 use std::path::Path;
 
 use super::win_message;
+use crate::error::GremlinError;
 
 /// Why a file call failed, in a few plain words, by Windows error code. A code with no plain
 /// words here is Windows' own message, first letter lowercased and no closing full stop; an
@@ -44,6 +45,25 @@ pub fn plain_reason(e: &io::Error) -> Cow<'static, str> {
         }
     };
     Cow::Borrowed(words)
+}
+
+/// A failed file call carried in a [`GremlinError`], as the user reads it: an OS error is its
+/// [`plain_reason`] (Windows' full text goes to the log, question 22 a), anything else its own
+/// text. The one rule every "couldn't be written" line uses; callers add their lead-in.
+pub fn plain_error_reason(error: &GremlinError) -> String {
+    match error {
+        GremlinError::Io { source, .. } => {
+            ::log::info!(target: "system", "A file call failed: {error}");
+            plain_reason(source).into_owned()
+        }
+        other => other.to_string(),
+    }
+}
+
+/// [`plain_reason`] for a Windows code as the system returned it: an HRESULT above `i32::MAX`
+/// (such as 0x800704C7) is bit-cast, so Windows' own words for it appear, never "success".
+pub fn plain_reason_code(code: u32) -> Cow<'static, str> {
+    plain_reason(&io::Error::from_raw_os_error(code as i32))
 }
 
 /// "reason (file name)": [`plain_reason`] with the file's name only, never the whole path.

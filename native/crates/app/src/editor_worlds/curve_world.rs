@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Response Curve's world: the live dot's input feed (`rc_connect_feed`,
-//! `action_plugins/response_curve/model.py` `_FeedHandler`). An attached editor on an axis
+//! Response Curve's world: the live dot's input feed (`rc_connect_feed`). An attached editor on an axis
 //! input hears that input's axis values from the input module feed (`InputModuleRuntime().event`:
 //! only what an input module claims, not the raw hardware stream); each goes, on the main
 //! thread, to the editor's live dot.
@@ -30,7 +29,7 @@ pub(crate) struct AppCurveWorld {
 
 impl AppCurveWorld {
     /// Hears the input module feed (`InputModuleRuntime().event`: the events the input modules
-    /// claim, after their gate), as Python's `_connect_feed` does. The engine's feed cannot
+    /// claim, after their gate), as the editor's feed handler does. The engine's feed cannot
     /// drop a listener, so the one listener lives as long as the engine and finds the open
     /// editors in `feeds`; a let-go editor's entry is removed.
     pub(crate) fn new(
@@ -77,7 +76,7 @@ impl AppCurveWorld {
     }
 }
 
-/// `_on_event`: this input's axis value, not one the program made itself.
+/// This input's axis value, not one the program made itself.
 fn axis_value(event: &Event, device: &str, number: u32) -> Option<f64> {
     if event.synthetic || event.event_type != InputType::JoystickAxis {
         return None;

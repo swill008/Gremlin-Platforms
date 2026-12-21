@@ -15,8 +15,8 @@
 //!   for [`RUN_TIMEOUT_S`]. Unless the real program enabled `gremlin_core::real_mode` (never in
 //!   a test or test mode) it refuses with [`RunError::Blocked`] and never creates a process.
 //!
-//! A [`RunError::Blocked`] (a `RuntimeError`
-//! that escapes `_run`) comes back as a failed result with its text, and logs an error; the
+//! A [`RunError::Blocked`] (an error
+//! that escapes the run) comes back as a failed result with its text, and logs an error; the
 //! temp folder is made inside the user's temp folder (it inherits that folder's access
 //! rights) instead of by `tempfile.mkdtemp`.
 
@@ -30,7 +30,7 @@ use windows::Win32::UI::Shell::{
     ShellExecuteExW, SEE_MASK_NOCLOSEPROCESS, SEE_MASK_NO_CONSOLE, SHELLEXECUTEINFOW,
 };
 
-use gremlin_core::os_errors::{os_error_text, plain_reason, plain_reason_named, OsStyle};
+use gremlin_core::os_errors::{os_error_text, plain_reason_code, plain_reason_named, OsStyle};
 
 use crate::codepage::decode_oem;
 
@@ -81,7 +81,7 @@ const LIST_OVERRIDES: &str = "powercfg /requestsoverride";
 /// tracer's, tests a collector.
 pub type TraceFn<'a> = &'a dyn Fn(&str);
 
-/// Why a run failed (refused, timed out, `OSError` / `ValueError`, and
+/// Why a run failed (refused, timed out, an OS or value error, and
 /// blocked in a test).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum RunError {
@@ -802,10 +802,9 @@ fn elevated_cmd(parameters: &str, folder: &str) -> Result<Option<i64>, RunError>
             return Err(RunError::Refused);
         }
         log::info!(target: "system", "[Errno {code}] ShellExecuteExW failed");
-        let io = std::io::Error::from_raw_os_error(i32::try_from(code).unwrap_or(0));
         return Err(RunError::Os(format!(
             "Windows couldn't start the elevated step: {}",
-            plain_reason(&io)
+            plain_reason_code(code)
         )));
     }
     let process: HANDLE = info.hProcess;

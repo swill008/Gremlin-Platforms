@@ -1,23 +1,22 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The Live Log Reader (Config, Debug and Input Monitor tabs), Rust backend (J2-W5):
-//! [`RustLogBackend`] is [`LogEnv`] and [`RustMonitorBackend`] is [`MonitorEnv`]. Python:
-//! `rust_install._LiveLogBackend` and `_InputMonitorBackend`, which called `gremlin.util`,
-//! `gremlin.ui.live_debug`, `gremlin.log_feed`, `gremlin.activity_log`, `gremlin.input_monitor`
+//! The Live Log Reader (Config, Debug and Input Monitor tabs), Rust backend:
+//! [`RustLogBackend`] is [`LogEnv`] and [`RustMonitorBackend`] is [`MonitorEnv`]. They use
+//! the utility helpers, the live debug options, the log feed, the activity log, the input monitor
 //! and the logging handlers.
 //!
 //! Owners used: the settings owner (the three remembered choices, Start empty and the
 //! Diagnostic logs level), `core::activity_log::ActivityLog` (`logs.txt`), `core::log_file`
 //! (a log file's own handle, emptied by `truncate`), the program clock for the time.
 //!
-//! Ports: [`LogFeed`] (`gremlin/log_feed.py`: the caught lines of the Live session and its
+//! Ports: [`LogFeed`] (the caught lines of the Live session and its
 //! start and stop; the owner is `core::log_feed::LiveFeed`), [`InputMonitorFeed`]
-//! (`gremlin/input_monitor.py`; the owner is `core::input_monitor::InputMonitor`),
+//! (the owner is `core::input_monitor::InputMonitor`),
 //! [`LogHandlers`] (the open log files by logger name; [`OpenLogFiles`] over `LogFile`s) and
 //! the running-profile check. The app passes them in.
 //!
-//! Differences from Python: none known. The three remembered choices and Start empty are
-//! settings the option registry registers at start (Python registered them on first use,
+//! Notes: none. The three remembered choices and Start empty are
+//! settings the option registry registers at start (not on first use,
 //! `live_debug.register_options`), so a write to one that is missing is the settings owner's
 //! error, logged by the model as a slot that raised.
 
@@ -33,10 +32,10 @@ use gremlin_core::py_repr::value_str;
 use gremlin_os_win::process_paths;
 
 use crate::diagnostics_window::normalize_level;
-use crate::facade::python_exception;
+use crate::live_log_window::error::LiveLogError;
 use crate::live_log_window::{FeedEntry, LogEnv, MonitorEnv, Stamp};
 
-/// The Live session's source of caught lines (`gremlin.log_feed`).
+/// The Live session's source of caught lines.
 pub trait LogFeed: Send + Sync {
     /// `log_feed.active()`: the feed is catching lines.
     fn active(&self) -> bool;
@@ -52,7 +51,7 @@ pub trait LogFeed: Send + Sync {
     fn add_listener(&self, callback: Box<dyn Fn() + Send + Sync>);
 }
 
-/// `gremlin.input_monitor`: the capture of every input the profile handled.
+/// The Input Monitor: the capture of every input the profile handled.
 pub trait InputMonitorFeed: Send + Sync {
     fn enabled(&self) -> bool;
     fn set_enabled(&self, on: bool);
@@ -157,7 +156,7 @@ impl LogHandlers for OpenLogFiles {
 pub struct LogPorts {
     pub feed: Arc<dyn LogFeed>,
     pub handlers: Arc<dyn LogHandlers>,
-    /// `EventListener.instance is not None and listener.gremlin_active`.
+    /// True while the input listener exists and the program is active.
     pub profile_running: Arc<dyn Fn() -> bool + Send + Sync>,
     /// `QUrl(url).toLocalFile()`.
     pub local_file: Arc<dyn Fn(&str) -> String + Send + Sync>,
@@ -287,8 +286,8 @@ impl LogEnv for RustLogBackend {
         };
         if let Err(error) = self.config.set(s, g, n, Value::Text(value.to_owned())) {
             log::error!(
-                "Live Log Reader: save_choice raised: {}: {error}",
-                python_exception(&error).1
+                "Live Log Reader: save_choice raised: {}",
+                LiveLogError::from(&error)
             );
         }
     }
@@ -308,8 +307,8 @@ impl LogEnv for RustLogBackend {
         let (s, g, n) = START_EMPTY;
         if let Err(error) = self.config.set(s, g, n, Value::Bool(value)) {
             log::error!(
-                "Live Log Reader: set_start_empty raised: {}: {error}",
-                python_exception(&error).1
+                "Live Log Reader: set_start_empty raised: {}",
+                LiveLogError::from(&error)
             );
         }
     }
@@ -367,7 +366,7 @@ impl LogEnv for RustLogBackend {
     }
 
     fn write_empty(&self, path: &str) {
-        // `if Path(path).is_file(): Path(path).write_bytes(b"")`, an `OSError` ignored.
+        // `if Path(path).is_file(): Path(path).write_bytes(b"")`, a write error ignored.
         if Path::new(path).is_file() {
             let _ = std::fs::write(path, b"");
         }
@@ -393,7 +392,7 @@ impl LogEnv for RustLogBackend {
 }
 
 /// `str(value)` of a setting. Only the settings read here (text, bool) matter; the rest are
-/// shown as Python's `str` shows them.
+/// shown as the program's text form shows them.
 pub(crate) fn setting_text(value: &Value) -> String {
     match value {
         Value::Text(t) | Value::Path(t) => t.clone(),
@@ -405,7 +404,7 @@ pub(crate) fn setting_text(value: &Value) -> String {
     }
 }
 
-/// Python's falsy values for a setting: `0`, `0.0`, `False`, `""`, `None`.
+/// The falsy values for a setting: `0`, `0.0`, `False`, `""`, `None`.
 fn value_is_false(value: &Value) -> bool {
     match value {
         Value::Text(t) | Value::Path(t) => t.is_empty(),

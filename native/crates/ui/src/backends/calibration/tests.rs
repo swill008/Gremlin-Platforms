@@ -2,7 +2,7 @@
 
 //! The Calibration backend over real module folders in a temporary directory, a fake world
 //! (sticks, axes), a module store that reads and writes those files and a settings map.
-//! Expected values follow `gremlin.modules.calibration` and `rust_install._CalibrationBackend`
+//! Expected values follow the old calibration module and the old calibration backend
 //! (the old program's code, kept as history).
 
 use std::collections::HashMap;
@@ -139,7 +139,7 @@ impl ModuleStoreOwner for Store {
 struct Settings {
     data: Mutex<HashMap<(String, String, String), ConfigValue>>,
     /// The keys `value` was asked for that do not exist (each is an ERROR line in the real
-    /// Config: "No parameter with key ... exists.").
+    /// Config: "There is no setting \"a/b/c\".").
     missing_reads: Mutex<Vec<String>>,
 }
 
@@ -161,7 +161,7 @@ impl ConfigOwner for Settings {
         if found.is_none() {
             lock(&self.missing_reads).push(format!("{section}/{group}/{name}"));
         }
-        // UNLOGGED: a missing entry is a KeyError in Python's config, not a GremlinError.
+        // UNLOGGED: a missing entry is a KeyError in the old program's config, not a GremlinError.
         found.ok_or_else(|| GremlinError::Gremlin(ErrorText::unlogged("no such entry")))
     }
     fn set(&self, section: &str, group: &str, name: &str, value: ConfigValue) -> Result<()> {
@@ -309,7 +309,7 @@ fn no_module_an_output_module_and_the_built_in_inputs_are_not_listed() {
 
 #[test]
 fn two_sticks_on_one_file_are_both_listed_each_by_its_own_name() {
-    // `test_calibration_lists_both_sticks_that_share_a_file` (GL-088, 03 S100): a folder
+    // Two sticks that share a file (GL-088, 03 S100): a folder
     // with no id is used by every stick of its name.
     let f = fixture();
     let path = f.module(
@@ -453,7 +453,7 @@ fn a_saved_curve_comes_from_the_module_then_the_older_data_then_the_default() {
     );
     assert_eq!(saved(5), Curve::default(), "nothing stored");
     // 02 S38 (F-UI17): an axis with no older data is asked about first (`exists`), never read
-    // as a missing key: the real Config logged six "No parameter with key" ERROR lines for
+    // as a missing key: the real Config logged six "There is no setting" ERROR lines for
     // each open of Calibration. On the old code axes 5 and the unknown stick's were read.
     assert_eq!(
         *lock(&f.settings.missing_reads),
@@ -469,7 +469,7 @@ fn a_saved_curve_comes_from_the_module_then_the_older_data_then_the_default() {
 
 #[test]
 fn each_twin_keeps_its_own_calibration() {
-    // `test_each_twin_keeps_its_own_calibration`: two folders, two ids, two curves.
+    // Two folders, two ids, two curves.
     let f = fixture();
     f.module(
         "pJoy Pro",
@@ -566,7 +566,7 @@ fn write_axes_refuses_what_the_next_load_would_drop_and_what_it_cannot_find() {
 
 #[test]
 fn a_calibration_entry_that_is_not_a_table_is_left_alone() {
-    // Python: `dict(doc["calibration"])` raised, so nothing was written.
+    // The old program: `dict(doc["calibration"])` raised, so nothing was written.
     let f = fixture();
     let path = f.module(
         "pJoy Pro",
@@ -582,7 +582,7 @@ fn a_calibration_entry_that_is_not_a_table_is_left_alone() {
 
 #[test]
 fn the_id_key_is_the_stores() {
-    // `test_device_id_of_gives_the_rows_id_key`; expected from Python's `store.id_key`.
+    // The row's id key; expected from the old program's `store.id_key`.
     let f = fixture();
     assert_eq!(
         f.backend.device_id_key("pJoy Pro", A),
@@ -631,7 +631,7 @@ impl CalibrationSink for Seen {
 
 #[test]
 fn only_hardware_axis_events_with_a_raw_value_reach_the_models() {
-    // `_calibration_axis_event` (GL-244).
+    // calibration axis event (GL-244).
     let seen = Arc::new(Seen::default());
     let feed = CalibrationFeed::new(seen.clone());
     let event = |is_axis, synthetic, raw| JoystickEvent {
@@ -650,10 +650,10 @@ fn only_hardware_axis_events_with_a_raw_value_reach_the_models() {
     assert_eq!(*lock(&seen.devices), 1);
 }
 
-// ---- the Python program's answers -------------------------------------------------------
+// ---- the old program's answers -------------------------------------------------------
 
 /// `test/golden_files/calibration_expected.json`, saved answers, kept by hand
-/// from Python's `rust_install._CalibrationBackend` over temp module folders and fakes.
+/// from the old program's calibration backend over temp module folders and fakes.
 const GOLDEN: &str = include_str!(concat!(
     env!("CARGO_MANIFEST_DIR"),
     "/../../../test/golden_files/calibration_expected.json"
@@ -672,7 +672,7 @@ fn relative(path: &str, root: &Path) -> String {
         .to_owned()
 }
 
-/// Python's module path (under its own temp folder) as `<folder>/module.json`; "" stays "".
+/// The old program's module path (under its own temp folder) as `<folder>/module.json`; "" stays "".
 fn python_path(path: &str) -> String {
     let path = path.replace('\\', "/");
     path.rsplit("/modules/").next().unwrap_or("").to_owned()

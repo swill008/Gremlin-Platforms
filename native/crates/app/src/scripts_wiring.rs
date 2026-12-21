@@ -1,17 +1,15 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! WIRE-SCRIPTS: the program's side of Options > Scripts and of a script's OSC. One
-//! [`ScriptList`] (the open profile's scripts and their variables, Python `profile.ScriptManager`
-//! and `user_script.Script`) over the program's one `ProfileHost`, the scripts crate's loader,
-//! the Logical Device's rows, OSC's rows and the program's key table; the Scripts page's
-//! backend over it ([`install_program`]); and OSC's targets for a Run's `osc.send` from the
-//! program's OSC file owner.
+//! WIRE-SCRIPTS: the program's side of Options > Scripts and of a script's OSC. One [`ScriptList`]
+//! (the open profile's scripts and their variables) over the program's one `ProfileHost`, the
+//! scripts crate's loader, the Logical Device's rows, OSC's rows and the program's key table; the
+//! Scripts page's backend over it ([`install_program`]); and OSC's targets for a Run's `osc.send`
+//! from the program's OSC file owner.
 //!
 //! The list starts every script again when another profile became the open one (a load, a new
-//! profile, a Restore: [`follow_profile`] on the profile's `profileChanged`, as Python's
-//! `_profile_change_handler` called `scripts_changed`) and shows the page's rows again after
-//! every `profileChanged`. A Run's own scripts (`scripts::load`) are the engine's, not this
-//! list's.
+//! profile, a Restore: [`follow_profile`] on the profile's `profileChanged`, as the profile
+//! change handler called the scripts-changed notice) and shows the page's rows again after every
+//! `profileChanged`. A Run's own scripts (`scripts::load`) are the engine's, not this list's.
 
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
@@ -29,7 +27,7 @@ use gremlin_scripting::ScriptDeclarer;
 use gremlin_ui::backends::scripts::owner::DeviceLabels;
 use gremlin_ui::backends::scripts::{IdentifierObjects, RustScriptsBackend, ScriptsParts};
 use gremlin_ui::main_window::device::{DeviceFacts, DeviceInfo};
-use gremlin_ui::main_window::{hosts, PyError};
+use gremlin_ui::main_window::{hosts, MainError};
 
 use crate::profile_host::ProfileHost;
 
@@ -104,10 +102,10 @@ impl DeviceFacts for InstalledFacts {
         &self,
         input_type: gremlin_core::event::InputType,
         input_id: i64,
-    ) -> Result<String, PyError> {
+    ) -> Result<String, MainError> {
         hosts::facts().identifier().osc_label(input_type, input_id)
     }
-    fn shown_name(&self, guid: &str) -> Result<String, PyError> {
+    fn shown_name(&self, guid: &str) -> Result<String, MainError> {
         hosts::facts().identifier().shown_name(guid)
     }
     fn input_label(
@@ -115,15 +113,15 @@ impl DeviceFacts for InstalledFacts {
         input_type: gremlin_core::event::InputType,
         input_id: &gremlin_core::references::IdKey,
         guid: &str,
-    ) -> Result<String, PyError> {
+    ) -> Result<String, MainError> {
         hosts::facts()
             .identifier()
             .input_label(input_type, input_id, guid)
     }
-    fn device_info(&self, guid: &str) -> Result<DeviceInfo, PyError> {
+    fn device_info(&self, guid: &str) -> Result<DeviceInfo, MainError> {
         hosts::facts().identifier().device_info(guid)
     }
-    fn load_mapping(&self, guid: &str) -> Result<(), PyError> {
+    fn load_mapping(&self, guid: &str) -> Result<(), MainError> {
         hosts::facts().identifier().load_mapping(guid)
     }
 }
@@ -135,11 +133,11 @@ pub(crate) struct ProfileFollow {
     pub serial: Arc<dyn Fn() -> u64 + Send + Sync>,
     /// `ScriptList::reload`.
     pub reload: Arc<dyn Fn() + Send + Sync>,
-    /// `scripts_model::changed` (Python's `scripts_changed`).
+    /// `scripts_model::changed`.
     pub refresh: Arc<dyn Fn() + Send + Sync>,
 }
 
-/// `_profile_change_handler`'s `scripts_changed`, on `profileChanged`: the scripts of a
+/// The scripts-changed notice, on `profileChanged`: the scripts of a
 /// profile that just became the open one start again (after the profile's lock is let go: the
 /// notice is sent after the change); the page shows its rows again every time. The profile
 /// open now is the one the list starts from (the caller reloads once).

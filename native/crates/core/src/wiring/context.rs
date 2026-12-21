@@ -22,7 +22,7 @@ pub struct ActionContext<'a> {
     pub(super) dispatch: &'a mut Dispatch,
     /// False for the timers fired at Stop: input is cut, their sends are dropped.
     pub(super) live: bool,
-    /// What the parents pass down (Python's `properties` argument).
+    /// What the parents pass down.
     pub(super) properties: Vec<ActionProperty>,
 }
 
@@ -41,18 +41,17 @@ impl<'a> ActionContext<'a> {
         self.dispatch.run_scope.clock()
     }
 
-    /// Python `clock.monotonic()` on the Run's clock.
+    /// The monotonic time on the Run's clock.
     pub fn monotonic(&self) -> Duration {
         self.clock().monotonic()
     }
 
-    /// Python `clock.now()` on the Run's clock.
+    /// The wall-clock time on the Run's clock.
     pub fn now(&self) -> SystemTime {
         self.clock().now()
     }
 
-    /// The properties the parents passed down; a binding starts with none, so does a timer
-    /// (Python passes `[]` there).
+    /// The properties the parents passed down; a binding starts with none, and so does a timer.
     pub fn properties(&self) -> &[ActionProperty] {
         &self.properties
     }
@@ -75,9 +74,9 @@ impl<'a> ActionContext<'a> {
         result
     }
 
-    /// Calls `f` at every mode change of this Run until it returns true (Python
-    /// `ModeChangeActions.register`; 06 S88). A key already watched gets the new `f` in its
-    /// place. Run start and Stop forget every watch; Stop's own mode change calls none.
+    /// Calls `f` at every mode change of this Run until it returns true (06 S88). A key already
+    /// watched gets the new `f` in its place. Run start and Stop forget every watch; Stop's own
+    /// mode change calls none.
     pub fn watch_mode_change<F>(&mut self, key: ModeWatchKey, f: F)
     where
         F: FnMut(&ModeChange<'_>) -> bool + Send + 'static,
@@ -94,7 +93,7 @@ impl<'a> ActionContext<'a> {
         self.dispatch.mode_watchers.retain(|(k, _)| k != key);
     }
 
-    /// Calls `f` on the input thread after `delay` (Python `run_scope.timer`); Stop cancels
+    /// Calls `f` on the input thread after `delay`; Stop cancels
     /// it, or runs it at once with [`AtStop::Fire`].
     pub fn timer<F>(&self, name: &str, delay: Duration, at_stop: AtStop, f: F) -> ActionTimer
     where
@@ -118,7 +117,7 @@ impl<'a> ActionContext<'a> {
     }
 
     /// Like [`timer`](Self::timer), but `f` runs with the properties the parents pass down
-    /// now: Python's closure keeps `properties` (`_pulse_event`'s release). Other timers
+    /// now: the release keeps `properties`. Other timers
     /// start with none.
     pub fn timer_keeping_properties<F>(
         &self,
@@ -154,7 +153,7 @@ impl<'a> ActionContext<'a> {
     }
 
     /// Sends `event` (a Logical Device input) into dispatch at once: its bindings run before
-    /// this returns, as Python's emit on the input thread does (`modules/runtime.py`, 06
+    /// this returns, as an emit on the input thread does (06
     /// S100); requests made so far are applied first. Leave `event.mode` empty for the
     /// current mode.
     ///
@@ -188,7 +187,7 @@ impl<'a> ActionContext<'a> {
     }
 }
 
-/// What an action passes down to its children (Python `ActionProperty`, gremlin/types.py:542).
+/// What an action passes down to its children.
 /// Only the ones read at Run time are here.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum ActionProperty {
@@ -200,7 +199,7 @@ pub enum ActionProperty {
     OneEnd,
 }
 
-/// What a mode-change watch is kept under (Python's `Hashable` key): an owner (the action's
+/// What a mode-change watch is kept under: an owner (the action's
 /// id) and an input.
 pub type ModeWatchKey = (String, InputKey);
 
@@ -220,7 +219,7 @@ impl ModeChange<'_> {
     }
 }
 
-/// `EventHandler.is_same_binding` (gremlin/event_handler.py:689): an inheriting mode shares
+/// Whether two modes share a binding: an inheriting mode shares
 /// its parent's list; no binding in either mode is not the same binding.
 pub(super) fn same_binding(lookup: &Table, key: &InputKey, old_mode: &str, new_mode: &str) -> bool {
     let list = |mode: &str| lookup.get(mode).and_then(|t| t.get(key)).copied();

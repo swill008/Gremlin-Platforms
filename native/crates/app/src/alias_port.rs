@@ -1,17 +1,17 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! DEV-DB: the program's [`AliasPort`], what `gremlin_core::device_aliases::DeviceAliases`
-//! asks of the other owners, answered over the Rust ones: the settings (`Config`), the device
-//! list (`DeviceList`: names, plugged-in sticks) and the module store (`StoreHost`: the
-//! device's folder). It is the Rust form of `gremlin/device_aliases._Hooks`.
+//! DEV-DB: the program's [`AliasPort`], what `gremlin_core::device_aliases::DeviceAliases` asks of
+//! the other owners, answered over the Rust ones: the settings (`Config`), the device list
+//! (`DeviceList`: names, plugged-in sticks) and the module store (`StoreHost`: the device's
+//! folder). It holds the hooks the alias store calls.
 //!
-//! The seams the owner's own tests fake are the traits [`AliasDevices`] and [`AliasStore`];
-//! the settings are a real `Config` over a temporary folder in the tests.
+//! The seams the owner's own tests fake are the traits [`AliasDevices`] and [`AliasStore`]; the
+//! settings are a real `Config` over a temporary folder in the tests.
 //!
 //! Hooking up: the device scan's end calls `DeviceAliases::scanned()`
-//! ([`AppAliasPort::connect_device_change`] only notes that the owner listens), and the
-//! settings' change notice calls `settings_changed()` (Python's `Configuration` change
-//! signal reached `_settings_changed`); see page 14 DEV-DB.
+//! ([`AppAliasPort::connect_device_change`] only notes that the owner listens), and the settings'
+//! change notice calls `settings_changed()` (the settings' change signal reaches it); see page 14
+//! DEV-DB.
 
 #![cfg_attr(
     not(any(test, feature = "qt")),

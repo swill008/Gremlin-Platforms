@@ -1,10 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The Output tab's Companion setup check (09 D-09-OSC-COMPANION; moved from
-//! `gremlin/ui/osc_companion_model.py`): `run()` makes
+//! The Output tab's Companion setup check (09 D-09-OSC-COMPANION): `run()` makes
 //! the check's lines, writes them to Trace's Setup area and tells the page.
 //!
-//! No Qt. The check itself (`gremlin.osc_companion_check`: OSC's file, the runtime, the
+//! No Qt. The check itself (the companion check: OSC's file, the runtime, the
 //! port's holder) and the trace lines stay with their owners; the model reaches them
 //! through [`CompanionBackend`]. A line is `{label, ok, warn, fix}`.
 
@@ -12,7 +11,7 @@ use std::sync::{Arc, Mutex};
 
 use serde_json::Value;
 
-/// What the check needs from Python.
+/// What the check needs from the program.
 pub trait CompanionBackend: Send + Sync {
     /// `osc_companion_check.check()`: the lines (a JSON array of objects).
     fn check(&self) -> Vec<Value>;

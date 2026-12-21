@@ -1,12 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The Options window's small setting rows, made by QML (`import Gremlin.Backend`):
-//! `UiScaleModel`, `WindowsScaleModel`, `HighlightSpeedModel` and `LogLevelModel`. Moved
-//! from `gremlin/ui/{ui_scale_option,windows_scale_option,highlight_option,log_option}.py`
-//! under the same QML names; the rules are in [`crate::option_models`]. Every setter
-//! re-reads all live models (a log level set in Options shows in the Live Log Reader at
-//! once, as the Python notifier did), and Python's `options_changed()` does the same for
-//! changes made elsewhere (History's Restore, Debug mode).
+//! The Options window's small setting rows, made by QML (`import Gremlin.Backend`): `UiScaleModel`,
+//! `WindowsScaleModel`, `HighlightSpeedModel` and `LogLevelModel`; the rules
+//! are in [`crate::option_models`]. Every setter re-reads all live models (a log level set in
+//! Options shows in the Live Log Reader at once), and `options_changed()` does the same for changes
+//! made elsewhere (History's Restore, Debug mode).
 
 // cxx-qt's generated bridge code holds `unsafe` blocks, `extern` blocks and `export_name`;
 // this file has no hand-written unsafe.
@@ -190,7 +188,7 @@ impl qobject::UiScaleModel {
 
     fn refresh(mut self: Pin<&mut Self>) {
         self.as_mut().rust_mut().scale = rules::ui_scale();
-        // Emitted even when equal: the Python model emitted on every change.
+        // Emitted even when equal: the model emitted on every change.
         self.scale_changed();
     }
 }

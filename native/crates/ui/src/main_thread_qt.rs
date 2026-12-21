@@ -45,8 +45,8 @@ mod ffi {
     }
 }
 
-/// Leaving a text box (01 S134, Python `leave_text.LeaveTextFilter`, installed by
-/// `JoystickGremlinApp`): Esc or a press outside the text box being typed in takes the focus
+/// Leaving a text box (01 S134, the app-wide text-box focus filter, installed by
+/// the app): Esc or a press outside the text box being typed in takes the focus
 /// off it, keeping what was typed. Installed once on the running application, which owns it;
 /// call on the main thread after the application exists.
 pub fn install_leave_text() {
@@ -76,7 +76,7 @@ fn run_main_job(job: Box<MainJob>) {
     }
 }
 
-/// Runs `job` on the main thread at the event loop's next turn (J1-D1: the burst notice's
+/// Runs `job` on the main thread at the event loop's next turn (the burst notice's
 /// zero-length timer, `gremlin_core::burst::Turns::next_turn`). Called on the main thread.
 /// Without an application the job is dropped, not run.
 pub fn next_turn(job: Box<dyn FnOnce() + Send>) {

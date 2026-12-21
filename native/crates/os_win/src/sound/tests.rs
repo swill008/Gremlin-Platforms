@@ -325,7 +325,7 @@ fn the_mode_option_changes_what_the_next_sound_does() {
     rig.host.stop();
 }
 
-/// The text Python's `decode_file` raises, for the files the rodio backend cannot decode
+/// The text the old program's `decode_file` raises, for the files the rodio backend cannot decode
 /// (the open fails before any device is touched).
 #[test]
 fn decode_failures_read_like_miniaudios() {

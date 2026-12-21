@@ -42,7 +42,7 @@ pub(super) fn read_macro(action: &Element) -> Result<MacroData, EditorError> {
     })
 }
 
-/// Python `list.insert(row, x)`'s place.
+/// The list place an insert at `row` takes.
 pub(super) fn insert_place(row: i64, len: usize) -> usize {
     let len = i64::try_from(len).unwrap_or(i64::MAX);
     let at = if row < 0 {
@@ -53,7 +53,7 @@ pub(super) fn insert_place(row: i64, len: usize) -> usize {
     usize::try_from(at).unwrap_or(0)
 }
 
-/// Python's list index (negative from the end); None when out of range.
+/// A list index (negative counts from the end); None when out of range.
 pub(super) fn index_of(row: i64, len: usize) -> Option<usize> {
     let len = i64::try_from(len).ok()?;
     let at = if row < 0 { len + row } else { row };

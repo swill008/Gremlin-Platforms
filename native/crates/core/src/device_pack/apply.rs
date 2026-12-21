@@ -527,7 +527,7 @@ pub(super) enum OutputJob {
     },
 }
 
-/// `_feedback_moved`: the pack's module file with its action_state feedback rows naming
+/// The pack's module file with its action_state feedback rows naming
 /// the moved ids.
 pub(super) fn feedback_moved(doc: &Doc, moves: &[(String, String)]) -> Doc {
     if moves.is_empty() || !doc.get("feedback").is_some_and(Value::is_array) {

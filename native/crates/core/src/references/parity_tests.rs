@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Parity with Python `gremlin.common.input_to_ui_string` for the inputs that need no key
+//! Parity with the old program's input to ui string module for the inputs that need no key
 //! table (axes, buttons, hats, ...). A keyboard key's name comes from the layout, not tested here.
 
 use std::collections::BTreeSet;

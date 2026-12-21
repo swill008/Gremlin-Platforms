@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Search query tests: every answer of Python's `gremlin/search_query.py` for a broad
+//! Search query tests: every answer of the old program's search query module for a broad
 //! corpus (`testdata/expected.json`, kept by hand: queries x
 //! flags x rows for parse and match, tokens, display, prefix texts, distance, did you
 //! mean, suggestions), compared exactly (scores as the same `f64`), then a few direct

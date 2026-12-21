@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! MAIN-HOSTS: what the main window's Qt objects read from outside, as installed hosts,
-//! so the objects themselves need no Python (`qt_base`). Two kinds:
+//! so the objects themselves need no Qt base class (`qt_base`). Two kinds:
 //!
 //! - [`MainWindowFacts`]: the device lists, the identifier and device facts, the Logical
 //!   Device's inputs, the clock and the error report every device model reads (`DeviceListModel`,
@@ -24,7 +24,7 @@ use super::backend::{BackendHost, JsResult};
 use super::device::{
     DeviceFacts, DeviceInfo, DeviceInputFacts, DeviceRow, DeviceSource, LogicalFacts, LogicalInput,
 };
-use super::PyError;
+use super::MainError;
 
 /// What the device models read (one per process, see the module doc).
 pub trait MainWindowFacts: Send + Sync {
@@ -37,8 +37,8 @@ pub trait MainWindowFacts: Send + Sync {
     /// The Logical Device's inputs (`LogicalDeviceSelectorModel`).
     fn logical(&self) -> &dyn LogicalFacts;
     /// An error a model method, slot or getter raised, reported as the program reports one
-    /// (Python: `sys.excepthook`; Rust: the system log).
-    fn report(&self, error: &PyError);
+    /// (the old program: `sys.excepthook`; Rust: the system log).
+    fn report(&self, error: &MainError);
     /// `clock.monotonic()` in seconds.
     fn clock_now(&self) -> f64;
     /// A warning on the "system" log.
@@ -53,7 +53,7 @@ pub fn install_facts(facts: Arc<dyn MainWindowFacts>) {
 }
 
 /// The installed facts; before any install, facts that raise "not installed" on every call
-/// (what the Python models did before their backend was installed).
+/// (what the old models did before their backend was installed).
 pub fn facts() -> Arc<dyn MainWindowFacts> {
     FACTS
         .read()
@@ -65,33 +65,32 @@ pub fn facts() -> Arc<dyn MainWindowFacts> {
 /// The facts before any install.
 struct NotInstalled;
 
-fn not_installed<T>() -> Result<T, PyError> {
-    Err(PyError::new(
-        "RuntimeError",
-        "the main window's facts are not installed",
+fn not_installed<T>() -> Result<T, MainError> {
+    Err(MainError::Internal(
+        "the main window's facts are not installed".to_owned(),
     ))
 }
 
 impl DeviceFacts for NotInstalled {
-    fn osc_label(&self, _: InputType, _: i64) -> Result<String, PyError> {
+    fn osc_label(&self, _: InputType, _: i64) -> Result<String, MainError> {
         not_installed()
     }
-    fn shown_name(&self, _: &str) -> Result<String, PyError> {
+    fn shown_name(&self, _: &str) -> Result<String, MainError> {
         not_installed()
     }
-    fn input_label(&self, _: InputType, _: &IdKey, _: &str) -> Result<String, PyError> {
+    fn input_label(&self, _: InputType, _: &IdKey, _: &str) -> Result<String, MainError> {
         not_installed()
     }
-    fn device_info(&self, _: &str) -> Result<DeviceInfo, PyError> {
+    fn device_info(&self, _: &str) -> Result<DeviceInfo, MainError> {
         not_installed()
     }
-    fn load_mapping(&self, _: &str) -> Result<(), PyError> {
+    fn load_mapping(&self, _: &str) -> Result<(), MainError> {
         not_installed()
     }
 }
 
 impl DeviceInputFacts for NotInstalled {
-    fn mapped_input_label(&self, _: InputType, _: i64, _: &str) -> Result<String, PyError> {
+    fn mapped_input_label(&self, _: InputType, _: i64, _: &str) -> Result<String, MainError> {
         not_installed()
     }
     fn input_description(
@@ -100,28 +99,28 @@ impl DeviceInputFacts for NotInstalled {
         _: InputType,
         _: i64,
         _: &str,
-    ) -> Result<Option<String>, PyError> {
+    ) -> Result<Option<String>, MainError> {
         not_installed()
     }
 }
 
 impl DeviceSource for NotInstalled {
-    fn input_devices(&self) -> Result<Vec<DeviceRow>, PyError> {
+    fn input_devices(&self) -> Result<Vec<DeviceRow>, MainError> {
         not_installed()
     }
-    fn physical_devices(&self) -> Result<Vec<DeviceRow>, PyError> {
+    fn physical_devices(&self) -> Result<Vec<DeviceRow>, MainError> {
         not_installed()
     }
-    fn vjoy_devices(&self) -> Result<Vec<DeviceRow>, PyError> {
+    fn vjoy_devices(&self) -> Result<Vec<DeviceRow>, MainError> {
         not_installed()
     }
-    fn joystick_devices(&self) -> Result<Vec<DeviceRow>, PyError> {
+    fn joystick_devices(&self) -> Result<Vec<DeviceRow>, MainError> {
         not_installed()
     }
-    fn information_devices(&self) -> Result<Vec<(DeviceRow, String)>, PyError> {
+    fn information_devices(&self) -> Result<Vec<(DeviceRow, String)>, MainError> {
         not_installed()
     }
-    fn shown_name(&self, _: &str) -> Result<String, PyError> {
+    fn shown_name(&self, _: &str) -> Result<String, MainError> {
         not_installed()
     }
 }
@@ -151,8 +150,8 @@ impl MainWindowFacts for NotInstalled {
     fn logical(&self) -> &dyn LogicalFacts {
         self
     }
-    fn report(&self, error: &PyError) {
-        log::error!(target: "system", "{}: {}", error.class, error.message);
+    fn report(&self, error: &MainError) {
+        log::error!(target: "system", "{error}");
     }
     fn clock_now(&self) -> f64 {
         0.0
@@ -172,7 +171,7 @@ pub trait BackendObject {
     /// `run_fn.call([command_id])`.
     fn js_call_run(&self, command_id: &str) -> JsResult;
     /// Sends one of the object's own signals now (`Backend.emit_own`): the arguments as
-    /// Python writes them ("True"/"False" for a bool).
+    /// The old program writes them ("True"/"False" for a bool).
     fn emit_own(&self, name: &str, args: &[String]);
     /// Sends a signal of the object's `UIState` now ("deviceChanged", "inputChanged",
     /// "modeChanged", "tabChanged", "roomChanged").
@@ -185,43 +184,41 @@ pub trait BackendObject {
 }
 
 /// Everything one `Backend` object calls besides its rules (see the module doc). Each method
-/// is one Python call of `gremlin/ui/backend_host.py` (the properties and slots Python owned).
+/// is one call the Backend makes outside its rules (the properties and slots it owns).
 pub trait BackendLink {
     /// The host the rules call out to, for one call.
     fn host<'a>(&'a self, object: &'a dyn BackendObject) -> Box<dyn BackendHost + 'a>;
     /// `threads.assert_main(what)` with its error given back.
-    fn assert_main_checked(&self, what: &str) -> Result<(), PyError>;
-    /// Keeps the error a `call` answered with, for the caller to raise again (Python's).
-    fn keep_error(&self, _error: &PyError) {}
+    fn assert_main_checked(&self, what: &str) -> Result<(), MainError>;
 
     // ---- properties ----
-    fn gremlin_version(&self) -> Result<String, PyError>;
+    fn gremlin_version(&self) -> Result<String, MainError>;
     /// The release line from `version.json`'s name ("R2"), shown by About before the version.
-    fn release_name(&self) -> Result<String, PyError>;
-    fn gremlin_paused(&self) -> Result<bool, PyError>;
-    fn gremlin_active(&self) -> Result<bool, PyError>;
-    fn use_dark_mode(&self) -> Result<bool, PyError>;
-    fn health_broken_count(&self) -> Result<i32, PyError>;
-    fn ui_scale(&self) -> Result<i32, PyError>;
-    fn recent_profiles(&self) -> Result<Vec<String>, PyError>;
-    fn profile_contains_unsaved_changes(&self) -> Result<bool, PyError>;
-    fn profile_looks_unsaved(&self) -> Result<bool, PyError>;
+    fn release_name(&self) -> Result<String, MainError>;
+    fn gremlin_paused(&self) -> Result<bool, MainError>;
+    fn gremlin_active(&self) -> Result<bool, MainError>;
+    fn use_dark_mode(&self) -> Result<bool, MainError>;
+    fn health_broken_count(&self) -> Result<i32, MainError>;
+    fn ui_scale(&self) -> Result<i32, MainError>;
+    fn recent_profiles(&self) -> Result<Vec<String>, MainError>;
+    fn profile_contains_unsaved_changes(&self) -> Result<bool, MainError>;
+    fn profile_looks_unsaved(&self) -> Result<bool, MainError>;
 
     // ---- slots ----
-    fn open_program_folder(&self) -> Result<(), PyError>;
-    fn open_data_folder(&self) -> Result<(), PyError>;
+    fn open_program_folder(&self) -> Result<(), MainError>;
+    fn open_data_folder(&self) -> Result<(), MainError>;
     /// `requestRestart`: the Backend's `restartRequested` (sent through `object`).
-    fn request_restart(&self, object: &dyn BackendObject) -> Result<(), PyError>;
-    fn set_restart_on_exit(&self, restart: bool) -> Result<(), PyError>;
-    fn emit_config_changed(&self) -> Result<(), PyError>;
+    fn request_restart(&self, object: &dyn BackendObject) -> Result<(), MainError>;
+    fn set_restart_on_exit(&self, restart: bool) -> Result<(), MainError>;
+    fn emit_config_changed(&self) -> Result<(), MainError>;
     /// `noteSave(text)`: the Backend's `saveNoted(text)` (sent through `object`).
-    fn note_save(&self, object: &dyn BackendObject, text: &str) -> Result<(), PyError>;
+    fn note_save(&self, object: &dyn BackendObject, text: &str) -> Result<(), MainError>;
     /// `restoreRecovery(fpath)`; a failure reads False.
     fn restore_recovery(&self, object: &dyn BackendObject, fpath: &str) -> bool;
-    fn discard_logical_device(&self) -> Result<(), PyError>;
-    fn discard_osc_device(&self) -> Result<(), PyError>;
-    fn discard_device_bindings_layouts(&self) -> Result<(), PyError>;
-    fn discard_recovery(&self, fpath: &str) -> Result<(), PyError>;
+    fn discard_logical_device(&self) -> Result<(), MainError>;
+    fn discard_osc_device(&self) -> Result<(), MainError>;
+    fn discard_device_bindings_layouts(&self) -> Result<(), MainError>;
+    fn discard_recovery(&self, fpath: &str) -> Result<(), MainError>;
     /// `unfinishedActions()` as JSON text (a list of texts; "[]" on a failure).
     fn unfinished_actions(&self) -> String;
     /// `profilesFolderUrl()` ("" on a failure).

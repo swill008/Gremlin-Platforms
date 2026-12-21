@@ -6,7 +6,7 @@ use super::*;
 
 // ---- the Device Library's configurations ------------------------------------------------
 
-/// Python `uuid.uuid5(uuid.NAMESPACE_URL, name)`.
+/// The name-based (version 5, URL namespace) UUID of `name`.
 fn uuid5_url(name: &str) -> String {
     const NAMESPACE_URL: [u8; 16] = [
         0x6b, 0xa7, 0xb8, 0x11, 0x9d, 0xad, 0x11, 0xd1, 0x80, 0xb4, 0x00, 0xc0, 0x4f, 0xd4, 0x30,
@@ -23,7 +23,7 @@ fn uuid5_url(name: &str) -> String {
     normalize_uuid(&hex::encode(bytes))
 }
 
-/// `_setup_uid`: a configuration's device id, or one made from its name.
+/// A configuration's device id, or one made from its name.
 pub fn setup_uid(guid: &str, name: &str) -> String {
     // `uuid.UUID(text)`: braces, "urn:" / "uuid:" and hyphens are dropped.
     let text = guid.trim().trim_matches(['{', '}']);
@@ -36,7 +36,7 @@ pub fn setup_uid(guid: &str, name: &str) -> String {
     }
 }
 
-/// `_setup_profile`: a configuration's wires as a profile that is never opened, filled
+/// A configuration's wires as a profile that is never opened, filled
 /// through the Library's own path (`add_inputs`, as a Device Pack import does).
 pub fn setup_profile(wires: &Value, uid: &str) -> Result<ProfileModel, String> {
     let text = |block: &Value| match block {
@@ -68,8 +68,8 @@ pub fn setup_profile(wires: &Value, uid: &str) -> Result<ProfileModel, String> {
     Ok(made)
 }
 
-/// `device_library.setup_wires`: a configuration's wires (`{}` when it holds none), or why
-/// they can't be read, in Python's words.
+/// A configuration's wires (`{}` when it holds none), or why
+/// they can't be read, in the old program's words.
 fn setup_wires(library: &Library, key: &str) -> Result<Value, String> {
     let bytes = match library.pack_read(key) {
         None => return Err("The configuration is gone.".to_owned()),
@@ -86,7 +86,7 @@ fn setup_wires(library: &Library, key: &str) -> Result<Value, String> {
     pack_wires(&bytes)
 }
 
-/// `_read_pack`'s reason for a pack file that can't be opened.
+/// The pack reader's reason for a pack file that can't be opened.
 pub(super) fn missing_pack_text(e: &std::io::Error, path: &str) -> String {
     format!(
         "It couldn't be read ({}).",
@@ -94,9 +94,9 @@ pub(super) fn missing_pack_text(e: &std::io::Error, path: &str) -> String {
     )
 }
 
-/// `device_library._read_pack(data)["wires"]` (`{}` when it holds none), or why the pack
-/// can't be read, in Python's words and order: the zip, its size, gmap.json, the parts
-/// `_gmap_parts` reads (module.json, wires.json, the outputs), then `testzip`.
+/// The wires of a pack (`{}` when it holds none), or why the pack
+/// can't be read, in the old program's words and order: the zip, its size, gmap.json, the parts
+/// The part reader reads (module.json, wires.json, the outputs), then `testzip`.
 pub fn pack_wires(data: &[u8]) -> Result<Value, String> {
     use std::io::Read;
     let cant = |why: &str| format!("It couldn't be read ({why}).");
@@ -138,13 +138,13 @@ pub fn pack_wires(data: &[u8]) -> Result<Value, String> {
             return Err("This file is too big to read.".to_owned());
         }
         read.map_err(|e| {
-            // A stream cut short inside its declared sizes reads to a bad CRC in Python.
+            // A stream cut short inside its declared sizes reads to a bad CRC.
             if e.kind() == std::io::ErrorKind::UnexpectedEof
                 || e.to_string().contains("Invalid checksum")
             {
                 cant(&format!("Bad CRC-32 for file {}", str_repr(name)))
             } else {
-                // Python's zlib.error out of the deflate stream: a damaged member.
+                // A damaged member of the deflate stream.
                 "It is damaged.".to_owned()
             }
         })?;

@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The editable curve of the Response Curve editor: `gremlin/spline.py`'s three curve classes
+//! The editable curve of the Response Curve editor: the three curve classes
 //! as the editor changes them in place (add, remove, move, mirror, invert, fit). The
-//! evaluation is `gremlin_actions::math`'s. Python's exceptions come back as
-//! [`SlotError`]s; state changed before an error stays changed, as in Python.
+//! evaluation is `gremlin_actions::math`'s. Errors come back as
+//! [`SlotError`]s; state changed before an error stays changed.
 
 use gremlin_actions::math::{
     self, BezierEvalError, BezierPoint, CubicBezierSpline, CubicSpline, PiecewiseLinear,
@@ -106,7 +106,7 @@ pub struct Curve {
     fitted: Option<CubicBezierSpline>,
 }
 
-/// Python list indexing: negative counts from the end.
+/// List indexing: negative counts from the end.
 pub fn py_index(len: usize, index: i64) -> Option<usize> {
     let len = i64::try_from(len).ok()?;
     let i = if index < 0 { index + len } else { index };
@@ -166,9 +166,9 @@ impl Curve {
         Ok(curve)
     }
 
-    /// A curve exactly as Python holds it: the points in their order, untouched, and the
+    /// A curve exactly as the data holds it: the points in their order, untouched, and the
     /// Symmetric flag. A Bezier curve's lookup is built from its points (none when that
-    /// fails: Python's data then holds no usable lookup either).
+    /// fails: the data then holds no usable lookup either).
     pub fn from_parts(kind: Kind, symmetric: bool, points: Vec<P>, knots: Vec<Knot>) -> Curve {
         let fitted = if kind == Kind::CubicBezierSpline {
             to_math(&knots).and_then(|c| CubicBezierSpline::from_controls(&c).ok())
@@ -184,9 +184,8 @@ impl Curve {
         }
     }
 
-    /// [`Curve::from_parts`] with the lookup the Python curve object holds (`_lookup`, each
-    /// segment's `(x, y)` points), which a failed fit left as it was: evaluation reads it, as
-    /// Python's `__call__` did.
+    /// [`Curve::from_parts`] with the lookup the curve object holds (`_lookup`, each
+    /// segment's `(x, y)` points), which a failed fit left as it was: evaluation reads it.
     pub fn from_parts_with_lookup(
         kind: Kind,
         symmetric: bool,
@@ -349,9 +348,8 @@ impl Curve {
         if self.symmetric {
             let len = self.points.len();
             if len.is_multiple_of(2) {
-                return Err(SlotError::new(
-                    "AssertionError",
-                    "Symmetric curves must have odd number of points",
+                return Err(SlotError::Internal(
+                    "Symmetric curves must have odd number of points".into(),
                 ));
             }
             self.points[len - idx - 1].x = Num::f(-x);
@@ -425,9 +423,7 @@ impl Curve {
                 if count % 2 == 1 {
                     let mid = &mut self.knots[count / 2];
                     mid.center = P::new(0.0, 0.0);
-                    let none = || {
-                        SlotError::new("AttributeError", "'NoneType' object has no attribute 'x'")
-                    };
+                    let none = || SlotError::NoSuchPart("the middle point has no handles".into());
                     let right = mid.right.ok_or_else(none)?;
                     let left = mid.left.as_mut().ok_or_else(none)?;
                     left.x = right.x.negated();
@@ -489,7 +485,7 @@ impl Curve {
             Kind::CubicBezierSpline => self.knots.iter().map(|k| k.center.xy()).collect(),
             _ => self.xy(),
         };
-        // Python sorts the (x, y) tuples; only the x order matters to the callers, and NaN
+        // The (x, y) tuples are sorted; only the x order matters to the callers, and NaN
         // lands where CPython's sort puts it (`<` is false both ways).
         py_sort(&mut found, |p| p.0);
         found
@@ -541,17 +537,15 @@ pub fn bezier_through(points: &[(f64, f64)], slopes: Option<&[f64]>) -> Result<C
     let mut pts = points.to_vec();
     py_sort(&mut pts, |p| p.0);
     if pts.len() < 2 {
-        return Err(SlotError::new(
-            "ValueError",
-            "bezier_through needs at least 2 points",
+        return Err(SlotError::BadValue(
+            "bezier_through needs at least 2 points".into(),
         ));
     }
     let slopes: Vec<f64> = match slopes {
         None => estimated_slopes(&pts),
         Some(s) if s.len() != pts.len() => {
-            return Err(SlotError::new(
-                "ValueError",
-                "bezier_through needs one slope per point",
+            return Err(SlotError::BadValue(
+                "bezier_through needs one slope per point".into(),
             ))
         }
         Some(s) => s.to_vec(),

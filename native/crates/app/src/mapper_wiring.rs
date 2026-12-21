@@ -55,7 +55,7 @@ impl MapperSlot {
         *lock(&self.0) = Some(port);
     }
 
-    /// `AutoMappingTool(shared_state.current_profile).generate_module_mappings`.
+    /// The auto-mapping tool's `generate_module_mappings` over the open profile.
     pub(crate) fn run(
         &self,
         sources: &[String],
@@ -66,7 +66,7 @@ impl MapperSlot {
         let port = lock(&self.0).clone();
         match port {
             Some(port) => port.run(sources, dests, options),
-            None => Err("RuntimeError: the program's open profile is not available".to_owned()),
+            None => Err("No profile is open, so Auto Mapping can't run.".to_owned()),
         }
     }
 
@@ -81,7 +81,7 @@ impl MapperSlot {
         let port = lock(&self.0).clone();
         match port {
             Some(port) => port.undo(),
-            None => Err("RuntimeError: the program's open profile is not available".to_owned()),
+            None => Err("No profile is open, so the run can't be undone.".to_owned()),
         }
     }
 }

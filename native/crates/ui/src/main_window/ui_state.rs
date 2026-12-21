@@ -1,20 +1,20 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! `UIState` (`gremlin/ui/backend.py:65`, the context property `uiState`) as Qt-free rules
+//! `UIState` (the old backend code, the context property `uiState`) as Qt-free rules
 //! (H25 part a; spec 02 S33, S-current-input). The current device, input per device, mode,
 //! tab and room, the "selection no longer valid" move (`_device_change`) and the text form.
 //!
 //! Identifiers the pages hand in are QObjects; the rules keep a [`Handle`] (the model's
 //! number for the object) next to the three fields they compare, and give the handle back
 //! from `current_input`, so the getter returns the very object that was set. With no input
-//! set for the device Python returns a new empty `InputIdentifier()` on every read
+//! set for the device the getter returns a new empty `InputIdentifier()` on every read
 //! ([`CurrentInput::Fresh`]; the model makes it).
 //!
-//! Signals come back in order from [`UiStateRules::take_emits`]. Where Python raises the
-//! rules return a [`PyError`].
+//! Signals come back in order from [`UiStateRules::take_emits`]. Where the old UIState raises the
+//! rules return a [`MainError`].
 
 use super::device::{uuid_text, InputIdentifier};
-use super::{py_uuid_text, PyError};
+use super::{py_uuid_text, MainError};
 use gremlin_core::event::UUID_KEYBOARD;
 use gremlin_core::modules::guid_key;
 use gremlin_core::references::IdKey;
@@ -47,15 +47,16 @@ pub enum CurrentInput {
 /// What `UIState` reads from outside.
 pub trait UiFacts {
     /// `device_initialization.physical_devices()`: their `str(device_guid)`.
-    fn physical_devices(&self) -> Result<Vec<String>, PyError>;
+    fn physical_devices(&self) -> Result<Vec<String>, MainError>;
     /// The device has a module here, so it can be edited while it isn't plugged in (02 S33,
     /// 03 S150).
-    fn has_module(&self, guid: &str) -> Result<bool, PyError>;
+    fn has_module(&self, guid: &str) -> Result<bool, MainError>;
 }
 
 #[derive(Debug, Clone)]
 struct Entry {
-    /// `input.device_guid` of the object (the dictionary's key); `None` is Python's `None`.
+    /// `input.device_guid` of the object (the dictionary's key); `None` when the input has no
+    /// device.
     key: Option<String>,
     handle: Handle,
     identifier: InputIdentifier,
@@ -106,7 +107,7 @@ impl UiStateRules {
     /// a physical device that is gone, the page stays on it while the device has a module;
     /// a device with none moves the page to the first physical device, or to the Logical tab
     /// when there is none (02 S33).
-    pub fn device_change(&mut self, facts: &dyn UiFacts) -> Result<(), PyError> {
+    pub fn device_change(&mut self, facts: &dyn UiFacts) -> Result<(), MainError> {
         if self.room == "status" {
             return Ok(());
         }
@@ -146,7 +147,7 @@ impl UiStateRules {
         }
     }
 
-    /// `setCurrentInput(input, index)`; `None` is Python's `None` (ignored).
+    /// `setCurrentInput(input, index)`; `None` is ignored.
     pub fn set_current_input(&mut self, input: Option<(Handle, InputIdentifier)>, index: i64) {
         let Some((handle, identifier)) = input else {
             return;
@@ -156,7 +157,7 @@ impl UiStateRules {
             .current_input
             .iter()
             .position(|e| same_key(&e.key, &key));
-        // `value != self._current_input.get(key, None)`: the tuple compares the identifier
+        // `value != current_input.get(key, None)`: the tuple compares the identifier
         // by its three fields, then the index.
         let differs = match existing {
             Some(at) => {

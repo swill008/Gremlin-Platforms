@@ -24,7 +24,7 @@ fn action_id(block: &str) -> String {
         .unwrap_or_default()
 }
 
-/// Every `8-4-4-4-12` hex id in the text (Python `_UUID_RE.findall`), lower case.
+/// Every `8-4-4-4-12` hex id in the text, lower case.
 pub(super) fn uuid_matches(text: &str) -> Vec<String> {
     const PATTERN: [usize; 5] = [8, 4, 4, 4, 12];
     let bytes = text.as_bytes();
@@ -232,8 +232,7 @@ fn xbox_short(value: &str) -> Option<&'static str> {
 }
 
 /// Where a Map to vJoy action sends to: the vJoy, the kind of control ("axis", "hat",
-/// "button"), its number and the words "vJoy 2 X"; None when its properties can't be read
-/// (Python `except (TypeError, ValueError): continue`).
+/// "button"), its number and the words "vJoy 2 X"; None when its properties can't be read.
 fn vjoy_target(action: &Element) -> Option<(i64, &'static str, i64, String)> {
     let id = crate::pyfloat::python_int(&property_text(action, "vjoy-device-id")?)?;
     let number = crate::pyfloat::python_int(&property_text(action, "vjoy-input-id")?)?;

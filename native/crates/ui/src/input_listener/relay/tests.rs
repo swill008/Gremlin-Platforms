@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! The relay over a fake program: the filters, the Esc hold on the virtual clock, the
-//! connections and the highlighting calls. The rules themselves are compared with Python in
+//! connections and the highlighting calls. The rules themselves are compared with the old program in
 //! `tests.rs`.
 
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -201,7 +201,7 @@ fn an_axis_counts_after_a_move_of_a_third_and_not_after_silence() {
 }
 
 /// The relay asks the shared `Significance`, not a record of its own: an axis the main window's
-/// highlight saw first is already "seen" when the listener hears it (Python's singleton).
+/// highlight saw first is already "seen" when the listener hears it (the old program's singleton).
 #[test]
 fn the_listener_uses_the_shared_significance() {
     let shared = Arc::new(significance::Significance::default());

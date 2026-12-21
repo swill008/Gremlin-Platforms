@@ -9,7 +9,7 @@ use serde_json::{Map, Value};
 /// The words that mark a file as an output module (`registry._OUTPUT_WORDS`).
 pub(super) const OUTPUT_WORDS: [&str; 3] = ["dest", "target", "output"];
 
-/// Python `registry.plain_slug`: lower case, runs of other characters as one "_".
+/// A plain slug of a name: lower case, runs of other characters as one "_".
 pub fn plain_slug(name: &str) -> String {
     let mut raw = name.trim().to_lowercase();
     if raw.ends_with(".json") {

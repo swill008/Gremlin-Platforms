@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The Qt probe against `testdata/expected.json`, saved answers, kept by hand from the old Python store (`picture_size`
+//! The Qt probe against `testdata/expected.json`, saved answers, kept by hand from the old program store (`picture_size`
 //! and `device_photo_key` over Qt 6.11.2's `QImageReader`). The cases are pictures of every
 //! format Qt reads, PNG text chunks of all three kinds, and broken files.
 //!
 //! The Qt application is the off-screen one, and the platform is asserted before any file is
 //! read. A case whose format needs a plugin this machine's Qt lacks (the golden was made with
-//! PySide6's, which carries `qtimageformats`) must answer "not a picture", as Qt does.
+//! a Qt that carries `qtimageformats`) must answer "not a picture", as Qt does.
 
 use std::path::{Path, PathBuf};
 
@@ -53,7 +53,7 @@ fn probe_matches(case: &Value, path: &Path, probe: &dyn PictureProbe, plugin_the
     }
 }
 
-/// Every case of the Python store, replayed on the Rust probe from a real file.
+/// Every case of the old program store, replayed on the Rust probe from a real file.
 #[test]
 fn the_probe_gives_the_size_and_key_python_gave() {
     offscreen_app();

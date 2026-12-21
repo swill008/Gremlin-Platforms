@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! The wiring: the run-time bindings of a profile and the dispatch of one input event to
-//! them. Python `gremlin/code_runner.py` (`CallbackObject`, the virtual buttons,
-//! `_setup_profile`), `gremlin/event_handler.py` (`EventHandler`: lookup with mode
-//! inheritance, pause, the pending table of spec 06 S38), `gremlin/mode_manager.py`
-//! (the mode stack) and `gremlin/base_classes.py` (`AbstractFunctor`).
+//! them. The old code runner (`CallbackObject`, the virtual buttons,
+//! the profile setup), the event handler (`EventHandler`: lookup with mode
+//! inheritance, pause, the pending table of spec 06 S38), the mode manager
+//! (the mode stack) and the action base (`AbstractFunctor`).
 //!
 //! Actions plug in through [`ActionFactory`]: one builder per action tag. The contract for
 //! porting an action is `claude/plans/rust-action-contract.md`.

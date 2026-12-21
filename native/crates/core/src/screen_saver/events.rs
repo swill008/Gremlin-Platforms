@@ -6,8 +6,7 @@ use super::*;
 
 impl ScreenSaverMode {
     /// The time away's base and record as they are under the lock; the counts are read after
-    /// it is released (`away_counts`; Python `_away_now`, "not under _keep_lock",
-    /// `gremlin/screen_saver_mode.py` line 2834).
+    /// it is released (`away_counts`; read while the keep lock is not held).
     pub(super) fn away_held(i: &Inner) -> Option<(AwayBase, Option<Arc<dyn PowerOffWait>>)> {
         i.last_away.clone()
     }

@@ -179,7 +179,7 @@ impl OscRows {
         Self::from_rows(rows)
     }
 
-    /// The rows indexed (`_reindex`).
+    /// The rows indexed.
     pub fn from_rows(rows: Vec<Row>) -> Self {
         let mut exact: BTreeMap<String, Vec<usize>> = BTreeMap::new();
         let mut patterns = Vec::new();
@@ -283,7 +283,7 @@ impl OscRows {
     }
 }
 
-// ---- Maths (osc.py, axis_shaping.py) -------------------------------------------------------
+// ---- Maths -------------------------------------------------------
 
 /// `scale_axis`: value from [low, high] to -1..1, clamped.
 pub(super) fn scale_axis(value: f64, low: f64, high: f64) -> f64 {
@@ -344,7 +344,7 @@ pub(super) fn clamp_delay(ms: i64) -> u64 {
     u64::try_from(ms.clamp(0, MAX_DELAY_MS)).unwrap_or(0)
 }
 
-/// Python's `format(value, "g")` (six significant digits).
+/// The "g" format of a value (six significant digits).
 pub(crate) fn g(value: f64) -> String {
     if value == 0.0 || !value.is_finite() {
         return if value.is_nan() {

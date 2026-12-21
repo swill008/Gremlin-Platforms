@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! Forgetting a device over fakes: every case of
-//! `test/golden_files/device_forget_expected.json` (made by the frozen Python module,
+//! `test/golden_files/device_forget_expected.json` (made by the frozen old program module,
 //! saved answers, kept by hand) must give the same calls in the same order,
 //! with the same History entry. Plus the pure list rules and a failing port.
 
@@ -30,7 +30,7 @@ impl FakePort {
 
     fn check(&self, call: &'static str) -> Result<()> {
         if self.fail_at == Some(call) {
-            // UNLOGGED: a fake hook raising whatever exception Python's hook raised.
+            // UNLOGGED: a fake hook raising an exception.
             return Err(GremlinError::Gremlin(crate::error::ErrorText::unlogged(
                 format!("{call} raised"),
             )));
@@ -71,8 +71,8 @@ impl ForgetPort for FakePort {
             .unwrap()
             .get(&text(key))
             .cloned()
-            // UNLOGGED: Python's KeyError, not a GremlinError.
-            .ok_or_else(|| GremlinError::Gremlin(crate::error::ErrorText::unlogged("KeyError")))
+            // UNLOGGED: a setting missing in a fake world, not a GremlinError.
+            .ok_or_else(|| GremlinError::Gremlin(crate::error::ErrorText::unlogged("not found")))
     }
 
     fn entries(&self, section: &str, group: &str) -> Result<Vec<String>> {

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The Search index (Python `gremlin/search_index.py`; 01 S157-S164, D-01-SEARCH-INDEX):
+//! The Search index:
 //! one row per action in every profile in the profiles folder, the open profile (its
 //! unsaved changes, in place of its file's rows) and the Device Library's configurations.
 //! Rows come from [`crate::usages`], so each action's references say what it uses;
@@ -13,7 +13,7 @@
 //! Threads. Every change to the parts and the snapshot happens under one lock, and the
 //! snapshot is swapped whole, so a reader sees either the old rows or the new ones. A
 //! build bumps the generation; anything an older build or a source refresh finds is
-//! dropped when the generation has moved on. Beyond Python (which runs these on the Qt
+//! dropped when the generation has moved on. Beyond the old program (which ran these on the Qt
 //! main thread or never overlaps them), two writes of the same part are ordered by when
 //! they started reading: the open profile's rows carry a ticket taken while the profile is
 //! held, and each file read a ticket taken before the file is read, so a slower, older
@@ -85,17 +85,17 @@ pub use state::{Callback, IndexConfig, Lister, Rows, Status};
 
 /// The Bindings text's can't-send mark (`wiring.CANT_SEND`).
 pub const CANT_SEND: &str = "\u{26a0}";
-/// Progress notices while files are read, at most this often (`_NOTIFY_EVERY_S`).
+/// Progress notices while files are read, at most this often.
 pub const NOTIFY_EVERY: Duration = Duration::from_millis(250);
-/// The open profile's rows are rebuilt this long after the last notice (`_follow_program`).
+/// The open profile's rows are rebuilt this long after the last notice.
 pub const FOLLOW_DELAY: Duration = Duration::from_millis(300);
 
-/// The parts of a device folder file `_gmap_parts` reads (`device_library` constants).
+/// The parts of a device folder file the part reader reads.
 const GMAP_MODULE: &str = "module.json";
 const GMAP_WIRES: &str = "bindings/wires.json";
 const GMAP_OUTPUTS: &str = "bindings/outputs/";
 
-/// Roles that belong to the binding, not to one action (`_BINDING_ROLES`).
+/// Roles that belong to the binding, not to one action.
 const BINDING_ROLES: [&str; 3] = ["reads-input", "runs-in-mode", "inherited"];
 
 /// What the rows need of the program (the usages walk's facts), shareable with the

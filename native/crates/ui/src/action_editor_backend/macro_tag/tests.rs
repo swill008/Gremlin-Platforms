@@ -144,7 +144,7 @@ impl FakeMacroWorld {
     }
 }
 
-/// Python `repr` of a configuration value.
+/// The old program's `repr` of a configuration value.
 fn py_repr(v: &Value) -> String {
     match v {
         Value::Bool(b) => if *b { "True" } else { "False" }.to_owned(),
@@ -430,10 +430,9 @@ fn a_step_kept_as_saved_reads_with_its_problem_and_can_be_moved_and_removed() {
         "Unknown step type 'teleport'. The program kept it as it was, and it does nothing."
     );
     let (_, bad) = on(&backend, h, |cx, t| t.step_read(cx, keys[n - 1].0));
-    assert!(bad["problem"]
-        .as_str()
-        .unwrap()
-        .starts_with("This key step can't be read (\"A property named 'scan-code' is missing.\")"));
+    assert!(bad["problem"].as_str().unwrap().starts_with(
+        "This key step can't be read: A property named 'scan-code' is missing. The program"
+    ));
     // A write to a step kept as saved changes nothing in it.
     on(&backend, h, |cx, t| {
         t.step_write(cx, keys[n - 2].0, &no_fields(), 0)
@@ -556,7 +555,7 @@ fn events_queued_from_other_threads_reach_the_editor_in_order_on_the_qt_thread_o
     tokens.dedup();
     assert_eq!(tokens.len(), 80, "every event has its own token");
     // Each queued event's token is gone once delivered (the editor took it or it was not
-    // wanted), so a late macro_write for it fails as Python's did.
+    // wanted), so a late macro_write for it fails as the old program's did.
     let late = [NewStep::Recorded { token: tokens[0] }];
     let late = try_on(&backend, h, |cx, t| t.write(cx, &no_fields(), &late, 0));
     assert!(late.is_err());
@@ -583,7 +582,7 @@ fn osc_events_are_delivered_as_numbers_and_taken_by_token() {
 
 #[test]
 fn the_step_list_calls_note_no_edit_as_python_changed_the_list_unnoted() {
-    // Python `_macro_insert` / `_macro_remove` / `_macro_move` only change the list; the
+    // The old program's macro insert / macro remove / macro move only change the list; the
     // editor's own `note_edit` follows.
     let (backend, port, _world, _tag, h) = macro_editor();
     let new = [
@@ -601,7 +600,7 @@ fn the_step_list_calls_note_no_edit_as_python_changed_the_list_unnoted() {
 }
 
 /// ERR-G5 double-log test: a macro lookup that raises `GremlinError` writes exactly one ERROR
-/// line with its text (Python's `GremlinError.__init__`). Fails on the old code, where the
+/// line with its text (the old program's `GremlinError.__init__`). Fails on the old code, where the
 /// raise was a bare error value and wrote none.
 #[test]
 fn a_macro_gremlin_error_logs_once_when_made() {

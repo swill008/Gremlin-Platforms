@@ -19,7 +19,7 @@ pub struct ModeChange {
     /// What made the change; None at Run start, at Stop and for the Mode box while stopped
     /// (no pill then).
     pub cause: Option<ModeCause>,
-    /// `gremlin.clock` monotonic time of the change, in milliseconds.
+    /// The program clock's monotonic time of the change, in milliseconds.
     pub at_ms: u64,
 }
 
@@ -44,7 +44,7 @@ pub enum ModeCause {
     ModeList,
 }
 
-/// `gremlin.clock` monotonic time now, in milliseconds: a record's `at_ms`.
+/// The program clock's monotonic time now, in milliseconds: a record's `at_ms`.
 pub fn now_ms() -> u64 {
     u64::try_from(crate::clock::program().monotonic().as_millis()).unwrap_or(u64::MAX)
 }

@@ -2,24 +2,24 @@
 
 //! Fixing a binding from Search (01 S195, D-01-SEARCH-FIX-BINDING): remove it, or point a
 //! Map to vJoy at another vJoy output, on the open profile directly, so it works for a
-//! device that isn't plugged in and has no card. Python `gremlin/binding_edit.py`.
+//! device that isn't plugged in and has no card.
 //!
 //! Each edit is noted as an unsaved change and announced ([`EditEnv::actions_changed`],
-//! Python's `actionsChanged` signal), and returns an [`Undo`] that puts it back exactly.
+//! the `actionsChanged` signal), and returns an [`Undo`] that puts it back exactly.
 //! Data only: nothing here touches a device or a driver. What lives outside the profile
 //! (the run lock, device names from other sources, input names, what an action points at)
-//! comes through [`EditEnv`]. Python's History is not written by these edits (Python's
+//! comes through [`EditEnv`]. The old program's History is not written by these edits (its
 //! `binding_edit` makes no History note), so there is no History hook.
 //!
 //! A [`RowRef`] is a Search result row; actions are found by their id in the profile's
-//! library (Python holds the action objects, which the library's ids stand for).
+//! library (the old program held the action objects, which the library's ids stand for).
 //!
-//! Python keeps action objects, the library keeps ids and data. Two things Python's objects
+//! The old program kept action objects, the library keeps ids and data. Two things its objects
 //! do are kept here by small registries, per profile: an action released from the library
 //! stays editable (an Undo of a removed action can reach its parent after the parent's
 //! binding was removed), and a Map to vJoy keeps the settings of a type it was changed away
 //! from (a button's "inverted" survives a trip through an axis). Both live as long as the
-//! program runs, as the Python objects live as long as a record holds them. Both are keyed by
+//! program runs, as the old objects lived as long as a record holds them. Both are keyed by
 //! the model's object generation of the action, so an action replaced by another object (a
 //! History restore, an import, a different-type replace) starts with nothing.
 
@@ -34,10 +34,10 @@ use crate::profile_xml::{Binding, Element, Node};
 const ROOT: &str = "root";
 const VJOY: &str = "map-to-vjoy";
 
-/// What a reference points at, each part as text (Python `Reference.target`).
+/// What a reference points at, each part as text.
 pub type Target = Vec<String>;
 
-/// An input's number as a Search row holds it (Python `id_key`): a joystick number, a key
+/// An input's number as a Search row holds it: a joystick number, a key
 /// as (scan code, extended), or anything else (text that is not a number).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum InputId {
@@ -47,7 +47,7 @@ pub enum InputId {
 }
 
 impl InputId {
-    /// Python `id_key(str)`: text that reads as a number is the number.
+    /// Text that reads as a number is the number.
     pub fn from_text(text: &str) -> Self {
         text.trim()
             .parse()
@@ -89,7 +89,7 @@ impl From<i64> for InputId {
 }
 
 impl fmt::Display for InputId {
-    /// Python `str(id)`.
+    /// The id as text.
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Self::Number(n) => write!(f, "{n}"),
@@ -101,7 +101,7 @@ impl fmt::Display for InputId {
     }
 }
 
-/// The edit can't be made; the text says why, for the user (Python `EditError`).
+/// The edit can't be made; the text says why, for the user.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct EditError(pub String);
 
@@ -123,7 +123,7 @@ fn model_error(error: &crate::error::GremlinError) -> EditError {
 
 /// What the edits need from the rest of the program.
 pub trait EditEnv {
-    /// Python `binding_summary.editing_locked()`: nothing is edited while the profile runs.
+    /// Nothing is edited while the profile runs.
     fn editing_locked(&self) -> bool;
 
     /// What the action points at (`[ref.target for ref in action.references()]`).
@@ -172,7 +172,7 @@ pub trait EditEnv {
     fn actions_changed(&self) {}
 }
 
-/// A Search result row, or any object with its fields (Python `row_ref`).
+/// A Search result row, or any object with its fields.
 #[derive(Debug, Clone, Default)]
 pub struct RowRef {
     pub device_guid: String,
@@ -216,7 +216,7 @@ pub enum UndoKind {
 }
 
 impl UndoKind {
-    /// Python's `kind` text.
+    /// The kind as text.
     pub fn name(&self) -> &'static str {
         match self {
             Self::RemoveAction => "remove-action",
@@ -226,7 +226,7 @@ impl UndoKind {
     }
 }
 
-/// Python `Undo`.
+/// Puts an edit back.
 #[derive(Debug, Clone)]
 pub struct Undo {
     pub kind: UndoKind,
@@ -268,7 +268,7 @@ impl Undo {
     }
 }
 
-// --- what Python's objects keep ----------------------------------------------------
+// --- what the old objects kept ----------------------------------------------------
 
 /// Actions released from a profile's library, as the last record that released them saw
 /// them, by (profile id, action id, object generation); an Undo edits them, and the restore puts them back.
@@ -317,7 +317,7 @@ fn check_editable(row: &RowRef, env: &dyn EditEnv) -> Result<(), EditError> {
 }
 
 /// The ids and containers directly inside an action: `(child id, its container's tag)`, in
-/// the order Python's `get_actions()` lists them.
+/// the order the editors list them.
 fn children_of(action: &Element) -> Vec<(String, String)> {
     let mut out = Vec::new();
     for container in action.elements() {
@@ -336,7 +336,7 @@ fn children_of(action: &Element) -> Vec<(String, String)> {
 /// One action found by the walk: `(id, parent id, its container, path)`.
 type Found = (String, Option<String>, String, Vec<String>);
 
-/// Every action and everything inside it, depth first, as `gremlin.usages` walks (the
+/// Every action and everything inside it, depth first, as the usages owner walks (the
 /// root's name is not in its children's paths).
 struct Walk<'a> {
     model: &'a ProfileModel,
@@ -390,7 +390,7 @@ fn item_of(model: &ProfileModel, row: &RowRef) -> Result<InputKey, String> {
     Err(String::new())
 }
 
-/// What `_locate` found: the input, the binding's index and its root, the action, its
+/// What the lookup found: the input, the binding's index and its root, the action, its
 /// parent (None: the action is the root) and the parent's container.
 struct Located {
     key: InputKey,
@@ -454,7 +454,7 @@ fn locate(model: &ProfileModel, env: &dyn EditEnv, row: &RowRef) -> Result<Locat
 
 // --- names ------------------------------------------------------------------------
 
-/// A UUID as Python's `uuid.UUID(text)` reads it, in `str()` form; None when it isn't one.
+/// A UUID as `uuid.UUID(text)` reads it, in `str()` form; None when it isn't one.
 fn parse_uuid(text: &str) -> Option<String> {
     let normalized = normalize_uuid(text);
     let ok = normalized.len() == 36
@@ -739,8 +739,8 @@ fn is_property(node: &Node, names: &[&str]) -> bool {
         && e.child("name").and_then(Element::text).is_some_and(|n| names.contains(&n.as_str())))
 }
 
-/// Writes the three Map to vJoy values and the settings of the new type as Python's
-/// `_to_xml` does: device, input, type, then an axis' mode and scaling or a button's
+/// Writes the three Map to vJoy values and the settings of the new type as the old
+/// The old XML writer did: device, input, type, then an axis' mode and scaling or a button's
 /// "inverted"; settings the action already holds are kept, the rest start at the
 /// defaults.
 fn set_vjoy_target(
@@ -924,7 +924,7 @@ pub fn undo(
                     .insert_action(&record.parent, &record.selector, place, &record.action)
                     .map_err(|e| model_error(&e))?;
             } else {
-                // The parent's binding was removed since: Python edits the parent where it
+                // The parent's binding was removed since: the old program edited the parent where it
                 // is held; here that is the detached copy.
                 let key = (
                     model.id(),

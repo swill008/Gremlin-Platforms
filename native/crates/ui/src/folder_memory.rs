@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! MAIN-HOSTS: the last folder used for each kind of file (`gremlin/ui/folder_memory.py`,
-//! 01 S143, D-01-SHARED-PIECES) as Qt-free rules. Every file and folder chooser
-//! (`qml/FilePicker.qml`) opens where the user last picked that kind of file; the map of kind
+//! MAIN-HOSTS: the last folder used for each kind of file (01 S143, D-01-SHARED-PIECES) as Qt-free rules. Every file and folder chooser
+//! opens where the user last picked that kind of file; the map of kind
 //! to local folder is the setting global/internal/last-folders, through a [`FolderStore`].
 //! The `FolderMemory` QML object (`folder_memory_model.rs`) adds Qt's URL handling.
 
@@ -76,7 +75,7 @@ pub fn normpath(path: &str) -> String {
     }
 }
 
-/// `_local_path(url)`: a local path from a file URL or a plain path; "" for another URL.
+/// A local path from a file URL or a plain path; "" for another URL.
 /// `local_file` is Qt's `QUrl(url).toLocalFile()` when the URL is a local file, else `None`.
 pub fn local_path(url: &str, local_file: &dyn Fn(&str) -> Option<String>) -> String {
     let url = gremlin_core::pytext::strip(url);
@@ -92,7 +91,7 @@ pub fn local_path(url: &str, local_file: &dyn Fn(&str) -> Option<String>) -> Str
     normpath(url)
 }
 
-/// `_folder_of(path)`: the folder itself, or the folder a (possibly new) file goes in.
+/// The folder itself, or the folder a (possibly new) file goes in.
 pub fn folder_of(path: &str) -> String {
     let is_dir = |p: &str| !p.is_empty() && std::path::Path::new(p).is_dir();
     if is_dir(path) {

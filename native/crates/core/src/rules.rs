@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Rule checks over the program's state, as test support (Python `gremlin/validate.py`,
-//! ported 2026-12-13, decision D-TEST-RULES-FAIL): report only, with the same codes and
+//! Rule checks over the program's state, as test support
+//! (ported 2026-12-13, decision D-TEST-RULES-FAIL): report only, with the same codes and
 //! texts. A test world runs them when it ends, so a test that left the profile, the module
 //! files or the Run damaged fails with the rule's code. Never part of the shipped program:
 //! built for tests, or with the `test-rules` feature that only dev-dependencies turn on.
@@ -12,9 +12,9 @@
 //!   S7, S22, S64, S130).
 //! - [`after_stop`]: a stopped Run left nothing behind (06 S17-S29).
 //!
-//! Where Python's data is an object graph the Rust model is plain data, so a rule that
+//! Where the old program's data was an object graph, the Rust model is plain data, so a rule that
 //! needs object identity maps to the data form: PROFILE-LIBRARY-ID covers an action stored
-//! twice or without an id (Python: stored under another id, or another object under that
+//! twice or without an id (in the old program: stored under another id, or another object under that
 //! id); PROFILE-NOT-LIBRARY-COPY, PROFILE-ITEM-LIBRARY and PROFILE-MODE-ROOT have no Rust
 //! data to go wrong (one library, no hidden root mode) and are not raised. PROFILE-MODE-PARENT
 //! is a mode whose parent is no mode of the profile.
@@ -96,7 +96,7 @@ pub type LogicalHas<'a> = &'a dyn Fn(Option<&str>, Option<InputType>, Option<i64
 /// Why each step of a macro action can't be read.
 pub type MacroProblems<'a> = &'a dyn Fn(&Element) -> Vec<String>;
 
-/// What the profile rules ask of the rest of the program (Python reads singletons).
+/// What the profile rules ask of the rest of the program (the old program read singletons).
 #[derive(Default)]
 pub struct ProfileEnv<'a> {
     /// Whether the Logical Device has this input: (saved uid, saved type, saved number);

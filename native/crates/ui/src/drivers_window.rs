@@ -1,17 +1,17 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Tools > Drivers (06 S185-S188): the window's rules. Moved from `gremlin/ui/drivers_model.py`
+//! Tools > Drivers (06 S185-S188): the window's rules. Moved from the old drivers_model code
 //! (`DriversModel`). The driver facts, the vJoy checks, the box texts and the job, results,
 //! lost-devices and pending files are `gremlin_helper::drivers`, the one owner Gremlin Device
 //! Helper shares; this module decides what the window shows and sends: the rows and their
 //! ticks, the vJoy device layout, the plan of jobs, the prompts before Apply, and the run
 //! (start, poll, finish) with its two-half HidHide update. No Qt.
 //!
-//! What stays Python's, behind a [`DriversBackend`] that Python installs once
+//! What stays with the host, behind a [`DriversBackend`] that the host installs once
 //! (`set_drivers_backend`): starting the elevated helper (`device_disable`'s
 //! "runas" launch, its process handle and its `Refused` error), the vJoyConfig reads (the
 //! command runner with its test guard), the Windows restart, and the paths (the program's
-//! folder, the temp folder, the data folder), because they need Python-only state.
+//! folder, the temp folder, the data folder), because they need host-only state.
 
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
@@ -55,13 +55,13 @@ pub enum LaunchError {
     /// The administrator prompt was declined (`device_disable.Refused`).
     Refused,
     Failed(String),
-    /// A test guard stopped a real elevation (`RealCallBlocked`): the Python model let it
+    /// A test guard stopped a real elevation (`RealCallBlocked`): the old model let it
     /// propagate, so a guard here does too.
     Guard(String),
 }
 
-/// A backend call that raised: Python's `str(exc)`, and whether it was a test guard
-/// (`RealCallBlocked`, `RealRunnerBlocked`), which the Python model never swallowed.
+/// A backend call that raised: the old program's `str(exc)`, and whether it was a test guard
+/// (`RealCallBlocked`, `RealRunnerBlocked`), which the old model never swallowed.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct BackendError {
     pub text: String,
@@ -84,7 +84,7 @@ impl BackendError {
     }
 }
 
-/// What the window needs from Python.
+/// What the window needs from the host.
 pub trait DriversBackend: Send + Sync {
     /// `(key, installed version)` of every driver the window lists; the version is empty when
     /// it is not installed.
@@ -107,7 +107,7 @@ pub trait DriversBackend: Send + Sync {
 }
 
 /// A test guard fired in a vJoy read: loud (a panic) when the reads run inline, as when a
-/// test gave the Python model its own `background`; on a worker the Python model's
+/// test gave the old model its own `background`; on a worker the old model's
 /// `_real_background` logged it as `<name> failed` and went on with nothing read.
 fn guard_fired(name: &str, e: &BackendError) {
     if inline_reads() {
@@ -116,7 +116,7 @@ fn guard_fired(name: &str, e: &BackendError) {
     log::warn!("{name} failed: {}", e.text);
 }
 
-/// Python truthiness of a JSON value (`not entry`).
+/// The old program truthiness of a JSON value (`not entry`).
 fn is_falsy(v: &Value) -> bool {
     match v {
         Value::Null => true,
@@ -129,7 +129,7 @@ fn is_falsy(v: &Value) -> bool {
 }
 
 /// The vJoy ids another program holds; what was read (nothing when the read failed,
-/// logged as Python did); `None` only for a test guard, already reported.
+/// logged as the old program did); `None` only for a test guard, already reported.
 pub fn read_busy(be: &dyn DriversBackend) -> Option<Vec<i64>> {
     match be.busy_ids() {
         Ok(ids) => Some(ids),
@@ -145,7 +145,7 @@ pub fn read_busy(be: &dyn DriversBackend) -> Option<Vec<i64>> {
 }
 
 /// The worker's whole read: the layout vJoy has and the busy ids; `None` when the layout
-/// read failed (`vJoy layout read failed: ...`, as Python logged it).
+/// read failed (`vJoy layout read failed: ...`, as the old program logged it).
 pub fn read_layout(be: &dyn DriversBackend) -> Option<(Vec<VJoyDevice>, Vec<i64>)> {
     match be.vjoy_devices() {
         Ok(devices) => match be.busy_ids() {
@@ -171,7 +171,7 @@ pub fn read_busy_refresh(be: &dyn DriversBackend) -> Vec<i64> {
     read_busy(be).unwrap_or_default()
 }
 
-/// Restarts Windows; a failure is logged as Python did (a guard is not swallowed).
+/// Restarts Windows; a failure is logged as the old program did (a guard is not swallowed).
 pub fn restart_now(be: &dyn DriversBackend) {
     match be.restart() {
         Ok(()) => {}
@@ -182,7 +182,7 @@ pub fn restart_now(be: &dyn DriversBackend) {
 
 static BACKEND: Mutex<Option<Arc<dyn DriversBackend>>> = Mutex::new(None);
 
-// The seam tests use (the Python model had `poll_ms` and `background` arguments for it):
+// The seam tests use (the old model had `poll_ms` and `background` arguments for it):
 // a shorter poll, and the vJoyConfig reads on the Qt thread so a test needs no waiting.
 static POLL_MS_NOW: AtomicU64 = AtomicU64::new(POLL_MS);
 static INLINE_READS: AtomicBool = AtomicBool::new(false);
@@ -209,7 +209,7 @@ pub fn set_backend(backend: Arc<dyn DriversBackend>) {
     *BACKEND.lock().unwrap_or_else(|e| e.into_inner()) = Some(backend);
 }
 
-/// The installed backend, `None` before Python installs one.
+/// The installed backend, `None` before the host installs one.
 pub fn backend() -> Option<Arc<dyn DriversBackend>> {
     BACKEND.lock().unwrap_or_else(|e| e.into_inner()).clone()
 }
@@ -938,7 +938,7 @@ impl DriversWindow {
         }
         let app = be.app_dir();
         self.read_pending(be);
-        // Python: `entry = (self._pending or {}).get("hidhide")`; `not entry` leaves.
+        // The old program: `entry = (pending or {}).get("hidhide")`; `not entry` leaves.
         let entry = self
             .pending
             .as_ref()
@@ -948,17 +948,17 @@ impl DriversWindow {
         let (Some(app), Some(entry)) = (app, entry) else {
             return false;
         };
-        // Python set the step before it used the entry, so a bad entry leaves it set.
+        // The old program set the step before it used the entry, so a bad entry leaves it set.
         self.hidhide_step = "install";
         let Some(object) = entry.as_object() else {
-            // `dict(entry)` raised in Python and the slot returned false.
+            // `dict(entry)` raised in the old program and the slot returned false.
             log::error!("finishHidHide raised: the HidHide entry is not a dict");
             return false;
         };
         self.hidhide_new = Some(object.clone());
         let Some(file) = object.get("file").and_then(Value::as_str) else {
-            // `entry["file"]` raised KeyError in Python and the slot returned false.
-            log::error!("finishHidHide raised: KeyError: 'file'");
+            // The entry has no "file": the slot logs it and returns false.
+            log::error!("finishHidHide raised: not found: 'file'");
             return false;
         };
         let kind = object
@@ -989,7 +989,7 @@ impl DriversWindow {
         let stem = format!("gremlin-driver-jobs-{}-{}", std::process::id(), self.runs);
         let jobs_path = folder.join(format!("{stem}.json"));
         let results_path = folder.join(format!("{stem}-results.json"));
-        // The window shows the plain reason and the file's name (question 22 a); Python's
+        // The window shows the plain reason and the file's name (question 22 a); the old program's
         // OSError text goes to the log: `results_path.unlink()` is a Windows call, then the
         // writer's own steps.
         let written = match std::fs::remove_file(&results_path) {
@@ -1300,7 +1300,7 @@ impl DriversWindow {
     }
 }
 
-/// A JSON value as Python's `str()` would show it ("" for a missing one).
+/// A JSON value as the old program's `str()` would show it ("" for a missing one).
 fn text_of(value: Option<&Value>) -> String {
     match value {
         None => String::new(),

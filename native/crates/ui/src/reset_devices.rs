@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! Reset Devices (D-02-RESET-DEVICES, page 02 S124-S133, S144-S145): the window's rules.
-//! Moved from `gremlin/ui/device_reset_model.py`. Here: the rows (ticked when hidden, except
+//! Here: the rows (ticked when hidden, except
 //! Xbox pads), the live list that follows plug and unplug, rows that wait for a result or
 //! for the device to come back (S144 RW2a/RW3), the footer counts and the per-row results.
 //! The device work itself (listing the USB game controllers, the elevated `pnputil`
-//! restart, the running games, system.log, Trace and `expected.json`) is Python's
-//! `gremlin.device_reset` and `gremlin.device_reset_log`, which come through a
+//! restart, the running games, system.log, Trace and `expected.json`) is the program's
+//! device reset code and its log, which come through a
 //! [`ResetBackend`] installed once (`set_reset_devices_backend`).
 //! No Qt.
 
@@ -34,7 +34,7 @@ pub fn game_line(exe: &str) -> String {
     format!("{exe} is running and will lose these devices for a moment.")
 }
 
-/// One USB game controller as `gremlin.device_reset.list_devices` lists it.
+/// One USB game controller as the device reset code lists it.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct Device {
     pub usb_id: String,
@@ -48,7 +48,7 @@ pub struct Device {
     pub in_profile: bool,
 }
 
-/// One device's result as `gremlin.device_reset.reset` reports it.
+/// One device's result as the device reset code reports it.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Entry {
     pub usb_id: String,
@@ -60,7 +60,7 @@ pub struct Entry {
     pub back_after: Option<f64>,
 }
 
-/// What Reset Devices needs from Python's device work.
+/// What Reset Devices needs from the program's device work.
 pub trait ResetBackend: Send + Sync {
     /// The plugged-in USB game controllers (`device_reset.list_devices`, with the open
     /// profile's device names); `None` when they cannot be read (logged by the backend).
@@ -85,7 +85,7 @@ pub fn set_backend(backend: Arc<dyn ResetBackend>) {
     *BACKEND.lock().unwrap_or_else(|e| e.into_inner()) = Some(backend);
 }
 
-/// The installed backend, `None` before Python installs one.
+/// The installed backend, `None` before the program installs one.
 pub fn backend() -> Option<Arc<dyn ResetBackend>> {
     BACKEND.lock().unwrap_or_else(|e| e.into_inner()).clone()
 }
@@ -144,7 +144,7 @@ pub struct Outcome {
     pub await_back: &'static str,
 }
 
-/// The result colour of an outcome (`_kind`).
+/// The result colour of an outcome.
 fn kind_of(outcome: &str) -> &'static str {
     match outcome {
         "ok" => "ok",
@@ -153,7 +153,7 @@ fn kind_of(outcome: &str) -> &'static str {
     }
 }
 
-/// What a result's row waits for (`_await_back`): a restart waits for the device to go and
+/// What a result's row waits for: a restart waits for the device to go and
 /// come back; a reset that was not back in time waits for it to be plugged in again.
 fn await_of(outcome: &str, back_after: Option<f64>) -> &'static str {
     if outcome == "restart" {
@@ -177,7 +177,7 @@ impl From<&Entry> for Outcome {
 }
 
 /// The worker's job: resets the devices through the backend. A failure shows on every
-/// device as `failed: <text>` (Python `startReset`'s `work`).
+/// device as `failed: <text>` (`startReset`'s `work`).
 pub fn run_reset(backend: &dyn ResetBackend, devices: &[Device]) -> Vec<Outcome> {
     match backend.reset(devices) {
         Ok(done) => done.iter().map(Outcome::from).collect(),
@@ -201,7 +201,7 @@ pub fn failed(devices: &[Device], text: &str) -> Vec<Outcome> {
         .collect()
 }
 
-/// Python's `str.casefold` for the sort (the one owner is `gremlin_core::pytext`).
+/// `str.casefold` for the sort (the one owner is `gremlin_core::pytext`).
 fn casefold(s: &str) -> String {
     gremlin_core::pytext::casefold(s)
 }
@@ -270,7 +270,7 @@ impl ResetWindow {
             return;
         };
         // Keyed by upper-case usb id, in listing order; a repeated id keeps its first
-        // place and the last device (a Python dict).
+        // place and the last device (a map).
         let mut fresh: Vec<(String, Device)> = Vec::new();
         for d in devices {
             let key = d.usb_id.to_uppercase();
@@ -472,7 +472,7 @@ mod tests {
         ]
     }
 
-    /// Fake `gremlin.device_reset`: a plugged list, the hidden ids it marks, canned reset
+    /// Fake device reset: a plugged list, the hidden ids it marks, canned reset
     /// results.
     struct Fake {
         plugged: Mutex<Vec<String>>,
@@ -724,7 +724,7 @@ mod tests {
     #[test]
     fn a_not_back_result_for_a_device_still_there_waits_for_it_to_return() {
         // "ok" with no back time while the device is already listed again: the next change
-        // reads it as back (Python: awaitBack == "notback").
+        // reads it as back (`awaitBack == "notback"`).
         let fake = Fake::new(&[STICK_USB, PEDAL_USB]);
         let mut w = open(&fake, &[STICK_HID]);
         w.start_reset();

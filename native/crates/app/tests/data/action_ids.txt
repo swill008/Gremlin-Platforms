@@ -633,6 +633,7 @@ plugin.eliteDangerous.conflict.undoKeep
 plugin.eliteDangerous.filter.notBound
 plugin.eliteDangerous.findUses.close
 plugin.eliteDangerous.findUses.goTo
+plugin.eliteDangerous.folder.allowWrite
 plugin.eliteDangerous.folder.browse
 plugin.eliteDangerous.folder.open
 plugin.eliteDangerous.folder.readAgain

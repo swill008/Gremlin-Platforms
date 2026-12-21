@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The timers a Run hands to actions (Python `gremlin/run_scope.py` `timer`, `Timer`, the
+//! The timers a Run hands to actions (`timer`, `Timer`, the
 //! CANCEL and FIRE_PENDING stages of Stop): Tempo, Double Tap, Smart Toggle, pulse
 //! releases, the vJoy keep-alive.
 //!
@@ -12,7 +12,7 @@
 //! and hands back those made with [`AtStop::Fire`], so none runs after its Run.
 //!
 //! The scope also gives the Run's clock (the host's, [`RunScope::clock`]) and one shared
-//! value per type for the Run ([`RunScope::shared`]: Python's per-program singletons such
+//! value per type for the Run ([`RunScope::shared`]: the old per-program singletons such
 //! as `sendinput.MouseMotionManager`).
 
 use std::any::{Any, TypeId};
@@ -33,7 +33,7 @@ pub type ActionTimerFn = Box<dyn FnOnce(&mut ActionContext<'_>) + Send>;
 /// `Weak`: the scope keeps the runner.
 pub type Runner = Arc<dyn Fn() + Send + Sync>;
 
-/// What Stop does with a timer that has not run (Python `at_stop`).
+/// What Stop does with a timer that has not run.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum AtStop {
     /// Tempo, Double Tap, Smart Toggle, keep-alive.
@@ -103,7 +103,7 @@ struct Inner {
     due: VecDeque<u64>,
     /// One value per type for the Run, dropped at Run start and Stop.
     shared: HashMap<TypeId, Arc<dyn Any + Send + Sync>>,
-    /// One value per type that Stop keeps: dropped at Run start only (Python's
+    /// One value per type that Stop keeps: dropped at Run start only (like the old
     /// `log_once`, reset when a Run starts).
     kept: HashMap<TypeId, Arc<dyn Any + Send + Sync>>,
 }
@@ -131,7 +131,7 @@ pub struct RunScope {
     inner: Arc<Mutex<Inner>>,
 }
 
-/// A Run timer (Python `run_scope.Timer`): `cancel` / `is_alive`.
+/// A Run timer: `cancel` / `is_alive`.
 #[derive(Clone)]
 pub struct ActionTimer {
     id: u64,
@@ -181,7 +181,7 @@ impl RunScope {
         host.map_or_else(|| Arc::new(SystemClock) as Arc<dyn Clock>, |h| h.clock())
     }
 
-    /// The Run's one value of type `T`, made with `T::default()` on first use (Python's
+    /// The Run's one value of type `T`, made with `T::default()` on first use (like the old
     /// singletons, e.g. one `MouseMotionManager` for every Map to Mouse). Run start and
     /// Stop drop it: a later Run gets a fresh one. Take it again rather than keep it past
     /// the Run.
@@ -190,7 +190,7 @@ impl RunScope {
     }
 
     /// Like [`RunScope::shared`], but Stop keeps it: only the next Run start drops it
-    /// (Python `log_once.reset()` runs at Run start, so a problem logged before Stop
+    /// (`log_once.reset()` ran at Run start, so a problem logged before Stop
     /// stays quiet until the next Run).
     pub fn kept_until_next_run<T: Default + Send + 'static>(&self) -> Arc<Mutex<T>> {
         slot_value(&mut lock(&self.inner).kept)
@@ -230,7 +230,7 @@ impl RunScope {
             .collect()
     }
 
-    /// Calls `f` on the input thread after `delay` (Python `run_scope.timer`). Without a
+    /// Calls `f` on the input thread after `delay`. Without a
     /// host the timer is dead at once (logged).
     pub fn timer<F>(&self, name: &str, delay: Duration, at_stop: AtStop, f: F) -> ActionTimer
     where
@@ -336,7 +336,7 @@ mod tests {
     use crate::clock::VirtualClock;
     use std::time::SystemTime;
 
-    /// Python's per-program singletons: one value per type for the Run, fresh after Stop
+    /// The per-program singletons: one value per type for the Run, fresh after Stop
     /// and at the next Run start.
     #[test]
     fn shared_values_last_one_run() {
@@ -353,7 +353,7 @@ mod tests {
         assert!(lock(&scope.shared::<Vec<u32>>()).is_empty());
     }
 
-    /// Python's `log_once` set: cleared at Run start only, so Stop keeps it.
+    /// The `log_once` set: cleared at Run start only, so Stop keeps it.
     #[test]
     fn kept_values_survive_stop_and_drop_at_run_start() {
         let scope = RunScope::new();

@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! Golden tests against `test/golden_files/input_tester_link_expected.json` (made by today's
-//! Python module, saved answers, kept by hand): every scenario is replayed over fakes
+//! The old program module, saved answers, kept by hand): every scenario is replayed over fakes
 //! (a fake launcher, a recording clock, fake facts) and a temporary folder, and each step is
-//! compared with what Python answered, wrote and noticed. Nothing here starts a process, reads
+//! compared with what the old program answered, wrote and noticed. Nothing here starts a process, reads
 //! a device or touches the real data folder.
 
 use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
@@ -38,7 +38,7 @@ fn temp_root() -> PathBuf {
     root
 }
 
-/// The root as Python's `norm` writes it: `<ROOT>` for the folder, `<ROOT2>` for it without
+/// The root as the old program's `norm` writes it: `<ROOT>` for the folder, `<ROOT2>` for it without
 /// its drive; the JSON-escaped forms too.
 fn norm(root: &str, text: &str) -> String {
     let bare = &root[2..];
@@ -304,7 +304,7 @@ impl Host for FakeHost {
     fn local_now(&self) -> LocalTime {
         *lock(&self.now)
     }
-    /// The saved setup as `_setup_fingerprint` reads it: "" when any call raises.
+    /// The saved setup as setup fingerprint reads it: "" when any call raises.
     fn setup_fingerprint(&self) -> String {
         let read = || -> Result<Value, String> {
             let managed = fact(&self.facts, "managed")?.as_bool().unwrap_or(false);
@@ -832,7 +832,7 @@ fn every_scenario_replays_as_python_did() {
     for sc in scenarios {
         let name = sc["name"].as_str().expect("name");
         let mut replay = Replay::new(sc["base_facts"].clone());
-        // The steps stay as Python wrote them (`<ROOT>`); what is sent in names this folder.
+        // The steps stay as the old program wrote them (`<ROOT>`); what is sent in names this folder.
         let mut ops = sc["ops"].clone();
         fill(&replay.world.root, &mut ops);
         let ops = ops.as_array().expect("ops").clone();

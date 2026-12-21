@@ -343,7 +343,7 @@ fn a_scale_set_on_a_worker_thread_refreshes_the_models_on_the_main_thread() {
     assert_eq!(r.refreshes.load(Ordering::SeqCst), 1);
 }
 
-/// `str(value)` of a hat setting is Python's enum text, the member's name
+/// `str(value)` of a hat setting is the old program's enum text, the member's name
 /// (`str(HatDirection.NorthEast)` is "HatDirection.NorthEast"), not the stored name.
 #[test]
 fn a_hat_value_reads_as_pythons_enum_text() {

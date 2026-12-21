@@ -34,7 +34,7 @@ pub mod qobject {
         #[cxx_name = "gremlin_ui_identifier_register"]
         fn identifier_register(identifier: &InputIdentifier);
         /// A failed property read: throws `message` as a JavaScript error into the QML
-        /// binding that is reading it and warns as PySide did (`input_identifier.cpp`).
+        /// binding that is reading it and warns (`input_identifier.cpp`).
         #[cxx_name = "gremlin_ui_identifier_raise"]
         fn identifier_raise(identifier: &InputIdentifier, property: &QString, message: &QString);
         /// Writes the `fields` property of the identifier at `address`.
@@ -144,14 +144,14 @@ impl qobject::InputIdentifier {
         match self.rust().rules.label(facts().identifier()) {
             Ok(text) => QString::from(text.as_str()),
             Err(e) => {
-                // What PySide did for a Python property getter that raised: the exception
-                // went to `sys.excepthook` (the traceback), Qt got a warning, QML's binding got the exception
-                // as a JavaScript error, and a read from Python gave an empty text.
+                // What Qt does for a property getter that fails: the exception
+                // goes to the error hook (the traceback), Qt gets a warning, QML's binding gets the exception
+                // as a JavaScript error, and a read from script code gives an empty text.
                 facts().report(&e);
                 qobject::identifier_raise(
                     self,
                     &QString::from("label"),
-                    &QString::from(e.message.as_str()),
+                    &QString::from(e.detail()),
                 );
                 QString::default()
             }
@@ -174,7 +174,7 @@ impl qobject::InputIdentifier {
     fn get_linear_index_error(&self) -> QString {
         match self.rust().rules.linear_index(facts().identifier()) {
             Ok(_) => QString::default(),
-            Err(e) => QString::from(format!("{}\n{}", e.class, e.message).as_str()),
+            Err(e) => QString::from(e.to_string().as_str()),
         }
     }
 
@@ -227,7 +227,7 @@ pub fn set_rules_at(address: usize, rules: &Rules) {
 }
 
 /// The identifier objects the Scripts page's Logical Device model hands to QML
-/// (`rust_install._ScriptsBackend.identifier_object` / `identifier_fields`): a new
+/// (the Scripts backend's identifier object and fields): a new
 /// `InputIdentifier` of the Logical Device's control, owned by the QObject at `parent`, and
 /// the type and number of one. Main thread only.
 pub struct QtIdentifiers;
@@ -259,13 +259,12 @@ impl crate::backends::scripts::IdentifierObjects for QtIdentifiers {
             .map(|s| s.to_string())
             .collect();
         let rules = decode_fields(&parts).ok_or_else(|| {
-            crate::scripts_window::PyError::new("ValueError", "not an input identifier")
+            crate::scripts_window::ScriptsError::BadValue("not an input identifier".to_owned())
         })?;
         match (rules.input_type(), rules.input_id()) {
             (Some(kind), Some(IdKey::Num(id))) => Ok((kind, *id)),
-            _ => Err(crate::scripts_window::PyError::new(
-                "TypeError",
-                "the identifier has no type or number",
+            _ => Err(crate::scripts_window::ScriptsError::WrongType(
+                "the identifier has no type or number".to_owned(),
             )),
         }
     }

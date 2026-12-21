@@ -4,7 +4,7 @@
 //! saved answers, kept by hand): each scenario's steps are replayed over fakes
 //! (the driver, the trace, the saved setup, the processes, the Input Tester link, the plugged
 //! sticks) and a virtual clock, and every step's lines, timers, reads and calls are compared
-//! with what Python's `gremlin.hidhide_watch` did. Then a run over [`FakeHidHide`], and the
+//! with what the old program's HidHide watch did. Then a run over [`FakeHidHide`], and the
 //! device change that arrives during a check. No driver, process list or device is touched.
 
 use std::sync::atomic::{AtomicBool, Ordering};

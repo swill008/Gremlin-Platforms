@@ -1,9 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The `.gmap` build chain (R-GMAP): `gremlin/modules/device_zip.py` `build_gmap` and its
-//! helpers, `gremlin/device_pack.py` `_collect_wires`, and the first half of the Device
-//! Library's `_keep` (`_build`, `_with_folder`, `_contents`) in
-//! `gremlin/device_library.py`. No UI, no disk, no Windows calls: everything outside the
+//! The `.gmap` build chain (R-GMAP): `build_gmap` and its helpers,
+//! the wire collector, and the first half of the Device Library's keep (the build,
+//! the folder copy, the contents). No UI, no disk, no Windows calls: everything outside the
 //! profile comes through [`GmapEnv`] (the module store and the output modules) and
 //! [`WireEnv`] (what the wires' labels and permanent ids read), which the app implements
 //! and tests fake.
@@ -11,16 +10,16 @@
 //! Spec: `claude/program-map/10-device-library.md` (D-03-DEVICE-FOLDERS, D-10-GMAP-SETUPS;
 //! S18, S20a, S60, S63) and 08 S111 (Export makes the same zip).
 //!
-//! What is the same as Python: the entries (names, JSON text with `indent=2`, the
+//! What is the same as the old program: the entries (names, JSON text with `indent=2`, the
 //! final newline, `ensure_ascii`), the label's keys and their order, the wires (modes,
 //! lines, input blocks, actions, outputs, tree, OSC rows), the damaged-module path, the
-//! `exact/` copy of the folder and `_contents`.
+//! `exact/` copy of the folder and the contents.
 //!
 //! What differs (reported on page 14):
 //! - Zip timestamps and compression bytes are the Rust zip writer's; the entries' contents
-//!   are the same. Pictures are written in sorted order (Python iterates a set, so its
+//!   are the same. Pictures are written in sorted order (the old program iterated a set, so its
 //!   order is not fixed).
-//! - Actions are written as Python's `to_xml()` does through the write hooks the actions
+//! - Actions are written as the old `to_xml()` did through the write hooks the actions
 //!   crate registers with `ActionRules` (`gmap_write/`); a type with no hook is written as
 //!   far as [`normal_action`]'s XML-only fallback goes. The hooks have no environment: a
 //!   Logical Device or OSC reference is kept as saved (see RUST-GMAP-DIFFS on page 14).
@@ -48,7 +47,7 @@ pub const TEMPLATE_JSON: &str = "template.json";
 pub const PICTURES: &str = "pictures/";
 pub const WIRES_ENTRY: &str = "bindings/wires.json";
 pub const OUTPUTS: &str = "bindings/outputs/";
-/// An autosave's whole folder, exactly (`device_library.EXACT_ENTRY`).
+/// An autosave's whole folder, exactly (the exact entry).
 pub const EXACT_ENTRY: &str = "exact/";
 /// The device's background picture the map composite makes (`store.DEVICE_PHOTO`).
 pub const DEVICE_PHOTO: &str = "device-photo.png";
@@ -68,6 +67,9 @@ pub struct ModuleSource {
     pub doc: Value,
     /// `store.damage_of`: "" or why it can't be read.
     pub damaged: String,
+    /// The read failed because another program holds the file (decided from the I/O error,
+    /// not from `damaged`'s words): not damaged, only busy for a moment (G14).
+    pub busy: bool,
 }
 
 /// An output module the wires send to (`device_zip._output_doc`'s inputs).
@@ -136,7 +138,7 @@ pub struct OscTargetInfo {
     pub port: i64,
 }
 
-/// The module store and the program, for `build_gmap` and the library's `_build`.
+/// The module store and the program, for `build_gmap` and the library's build.
 pub trait GmapEnv: WireEnv {
     /// `store.shown_name_of`.
     fn shown_name_of(&self, name: &str, guid: &str) -> String;
@@ -166,7 +168,7 @@ pub trait GmapEnv: WireEnv {
         None
     }
     /// Every file of the device folder: (path in it with `/`, bytes); `Err` is the
-    /// message Python gives. Order does not matter, [`build_setup`] sorts.
+    /// message the old program gave. Order does not matter, [`build_setup`] sorts.
     fn folder_files(&self, name: &str, guid: &str) -> Result<Members, String>;
     /// `registry.is_output_name`.
     fn is_output_name(&self, name: &str) -> bool;
@@ -178,7 +180,7 @@ pub trait GmapEnv: WireEnv {
     fn output_picture(&self, name: &str, rel: &str) -> Option<Vec<u8>>;
 }
 
-// ---- Python values -------------------------------------------------------------------
+// ---- JSON text -------------------------------------------------------------------
 
 fn str_of(value: Option<&Value>) -> String {
     match value {
@@ -194,12 +196,13 @@ fn str_of(value: Option<&Value>) -> String {
     }
 }
 
-/// Python `json.dumps(value, indent=2)` (`ensure_ascii`, keys in insertion order).
+/// JSON text with a two-space indent, as `json.dumps(value, indent=2)` writes it (`ensure_ascii`,
+/// keys in insertion order).
 pub fn dumps_indent2(value: &Value) -> String {
     dumps_indent(value, 2)
 }
 
-/// Python `json.dumps(value, indent=step)` (`ensure_ascii`, keys in insertion order).
+/// JSON text with `step` spaces of indent (`ensure_ascii`, keys in insertion order).
 pub fn dumps_indent(value: &Value, step: usize) -> String {
     crate::pyjson::dumps(value, &crate::pyjson::Style::indent(step))
 }
@@ -348,7 +351,7 @@ pub fn device_photo_ref(doc: &Value) -> String {
 }
 
 /// `store.named_refs`: the pictures a module document names, as stored, with
-/// `store.makes_device_photo` given as a function. A sorted set (Python's is a hash set).
+/// `store.makes_device_photo` given as a function. A sorted set (the old program's was a hash set).
 pub fn named_refs_with(doc: &Value, makes_photo: &dyn Fn(&Value) -> bool) -> BTreeSet<String> {
     let mut refs = BTreeSet::new();
     if !doc.is_object() {
@@ -443,7 +446,7 @@ mod setup;
 mod wires;
 
 pub use actions::read_back;
-pub use build::{gmap_members_report, module_busy_now, GmapOptions};
+pub use build::{gmap_members_report, GmapOptions};
 pub use collect::{collect_wires, collect_wires_report, Collected};
 pub use setup::{build_setup, contents, current_pack, keep_drafts, KeepRequest};
 pub use wires::mode_name;

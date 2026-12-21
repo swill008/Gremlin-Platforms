@@ -346,7 +346,7 @@ fn mode_sequence_steps_as_python() {
     assert_eq!(ModeSequence::new(Vec::new()).next(Some("A"), &known), None);
 }
 
-/// `ModeManager.cycle(sequence)` through a [`Request::Cycle`]: the action's sequence
+/// The old mode manager's cycle call, through a [`Request::Cycle`]: the action's sequence
 /// keeps its position; a cycle left with only the current mode stays put.
 #[test]
 fn a_cycle_request_steps_the_actions_own_sequence() {

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The foreground-program watcher (Python `gremlin/process_monitor.py` `ProcessMonitor`): one
+//! The foreground-program watcher: one
 //! thread polls the program in front once a second and calls the sink with its path when the
 //! program changes (02 Q19: it runs only while auto-load is on). The Windows reads are behind
 //! [`ForegroundSource`]; the real one is `gremlin_os_win::foreground_watch::WinForeground`.
@@ -18,9 +18,9 @@ use crate::error::Result;
 use crate::sync::{lock, Event};
 use crate::threads::{self, ThreadHandle};
 
-/// The poll interval (Python `stop.wait(1.0)`).
+/// The poll interval.
 pub const POLL: Duration = Duration::from_secs(1);
-/// The longest `stop` waits for the loop to end (Python `join(timeout=2.0)`).
+/// The longest `stop` waits for the loop to end.
 pub const STOP_WAIT: Duration = Duration::from_secs(2);
 /// The thread's name.
 pub const THREAD_NAME: &str = "process monitor";
@@ -100,7 +100,8 @@ impl ProcessMonitor {
     }
 }
 
-/// `_update`: the loop.
+/// The monitor loop: on every tick, tells `sink` the path of the foreground program when it
+/// changes.
 fn watch(source: &dyn ForegroundSource, sink: &Sink, period: Duration, stop: &Event) {
     let mut last: Option<u32> = None;
     while !stop.is_set() {

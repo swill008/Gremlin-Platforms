@@ -7,17 +7,17 @@
 //!
 //! A page (Logical Device, Device Bindings, Keyboard, OSC) is a [`Page`]: the layout store, the
 //! hooks the pages override, and the profile questions the rows ask ([`ProfileAccess`]). The
-//! engine is [`ControlLayout`]; its slots return `Result`: an `Err(Raise)` is where the old
-//! Python slot raised (the model logs `ERROR: <slot> raised: <Kind>: <message>` and returns the
+//! engine is [`ControlLayout`]; its slots return `Result`: an `Err(PageError)` is where a
+//! slot raises (the model logs `ERROR: <slot> raised: <what>: <detail>` and returns the
 //! slot's default). Everything the engine tells the outside (the program's signals, row
 //! changes, notifications, log lines) goes through [`Page::event`], in the old order, so one
 //! stream shows the order of signals and backend calls together.
 //!
 //! The parts: `rows` (the row vocabulary), `filter`, `events` (events and Undo steps), `traits`
 //! (the two page traits), `state` (the engine's state and signals), `undo`, `rows_build`,
-//! `edit` (slots) and `pane`.
+//! `edit` (slots), `pane` and `page_error` (the error a slot gives).
 //!
-//! Behaviours kept from the old Python model on purpose (each is pinned by the golden test):
+//! Behaviours kept from the old model on purpose (each is pinned by the golden test):
 //! - `_clear_pane` emits `paneModelChanged` even when no pane model was open, so `endPane`
 //!   always emits it.
 //! - `setFilter` strips the search with Python's `str.strip`; `_matches` lower-cases with
@@ -29,6 +29,7 @@
 mod edit;
 mod events;
 mod filter;
+mod page_error;
 mod pane;
 mod rows;
 mod rows_build;
@@ -38,10 +39,11 @@ mod undo;
 
 pub use events::{DraftInfo, Event, Link, RowChange, Step};
 pub use filter::{default_filtering, default_matches, default_visible_parent, Filter};
+pub use page_error::PageError;
 pub use rows::{
     action_types, binding_targets, count_text, group_key, input_type_value, invalid_type_log,
     kind_word, parent_cant_text, parent_key, parse_parent, parse_parent_with, py_int, type_of_name,
-    GroupCount, InputKey, InputScan, Item, Leaf, Raise, Res, Row, ROLES, TYPE_ORDER, USER_ROLE,
+    GroupCount, InputKey, InputScan, Item, Leaf, Res, Row, ROLES, TYPE_ORDER, USER_ROLE,
 };
 pub use rows_build::{default_child_rows, item_for, take_own_items};
 pub use state::ControlLayout;

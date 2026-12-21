@@ -17,7 +17,7 @@
 //! own scope (its ids, functions and the stand-ins). What a script reads is returned as text.
 //!
 //! What the script needs from the window, so a change there is known to break these tests:
-//! the ids `_hw`, `_importPage` (`.saveAs`), `_message`, `_warn` (`.warnText`, `.links`), `_ignored`, `_ignoredText`; the
+//! the ids `_hw`, `_importPage` (`.saveAs`), `_message`, `_warn` (`.warnText`, `.links`), `_ignored`, ignoredText; the
 //! functions `openFile`, `askImport`, `runImport`, `selectionJson`, `reloadDevices`,
 //! `refreshExport`; the object names `packImport`, `packUndo`, `packReplace`,
 //! `packExportButton`; the backend calls `packDevices`, `peekPackDeviceById`, `peekPackZip`,

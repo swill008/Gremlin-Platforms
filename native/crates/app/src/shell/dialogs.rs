@@ -24,7 +24,7 @@ const ID_YES: i32 = 6;
 const ID_NO: i32 = 7;
 /// The answer given when no box is shown.
 pub(crate) const ID_CANCEL: i32 = 2;
-/// The last lines of the error the box shows (Python `lines[-12:]`).
+/// The last lines of the error the box shows.
 const DETAIL_LINES: usize = 12;
 
 /// What the user chose at the second-copy question.
@@ -50,7 +50,7 @@ impl SecondChoice {
     }
 }
 
-/// Python `_message_box`: the box, or off-screen a log line and Cancel.
+/// The message box: the box, or off-screen a log line and Cancel.
 pub(crate) fn message_box(
     os: &dyn ShellOs,
     off_screen: bool,
@@ -111,7 +111,7 @@ pub(crate) fn second_instance_text(
     )
 }
 
-/// The answer of the box as a choice (Python `_confirm_second_instance`).
+/// The answer of the box as a choice.
 pub(crate) fn choice_from_answer(answer: i32) -> SecondChoice {
     match answer {
         ID_YES => SecondChoice::CloseOthers,
@@ -120,7 +120,7 @@ pub(crate) fn choice_from_answer(answer: i32) -> SecondChoice {
     }
 }
 
-/// Python `_confirm_second_instance`: asks, and says what was chosen.
+/// Asks about the second instance, and says what was chosen.
 pub(crate) fn confirm_second_instance(
     os: &dyn ShellOs,
     off_screen: bool,
@@ -156,7 +156,7 @@ pub(crate) fn could_not_start_text(summary: &str, details: &str, logs_folder: &s
     )
 }
 
-/// Python `tell_could_not_start`: shows why the program could not start.
+/// Shows why the program could not start.
 pub(crate) fn tell_could_not_start(
     os: &dyn ShellOs,
     off_screen: bool,
@@ -168,7 +168,7 @@ pub(crate) fn tell_could_not_start(
     message_box(os, off_screen, &text, BOX_TITLE, FLAGS_ERROR);
 }
 
-/// The system log's message for a start failure (Python `_log_startup_failure`).
+/// The system log's message for a start failure.
 pub(crate) fn start_failure_message(summary: &str, details: &str) -> String {
     format!("{summary}\n{details}")
 }

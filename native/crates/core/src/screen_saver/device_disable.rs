@@ -1,11 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The device-disable decisions of Screen Saver Mode (12 S21-S24, S34, S38): the journal,
-//! the helper's request check, the time away's switch record and the disable / enable flows
-//! per journal state. Python `gremlin/device_disable.py` (the decision parts) and
-//! `gremlin/device_helper_protocol.py`. The helper's link and Windows' device status are
-//! traits ([`DeviceHelper`], [`JobEnv::status`]); the job thread, the helper's start and
-//! the device watch are not here (they stay with the program's wiring).
+//! The device-disable decisions of Screen Saver Mode (12 S21-S24, S34, S38): the journal, the
+//! helper's request check, the time away's switch record and the disable / enable flows per journal
+//! state: the decision parts of disabling and the helper's protocol. The helper's link and Windows'
+//! device status are traits ([`DeviceHelper`], [`JobEnv::status`]); the job thread, the helper's
+//! start and the device watch are not here (they stay with the program's wiring).
 
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
@@ -86,7 +85,7 @@ pub struct Journal {
     entries: Vec<(String, JournalEntry)>,
 }
 
-/// Python's `datetime.now().isoformat(timespec="seconds")` at `offset`.
+/// The time as ISO text in whole seconds, at `offset`.
 pub fn journal_time_text(now: SystemTime, offset: UtcOffset) -> String {
     let t = OffsetDateTime::from(now).to_offset(offset);
     format!(
@@ -242,7 +241,7 @@ impl Journal {
             .collect()
     }
 
-    /// Any device "to be enabled" (an arrival should retry: `_waits`).
+    /// Any device "to be enabled" (an arrival should retry).
     pub fn waits(&self) -> bool {
         self.entries.iter().any(|(_, e)| e.state == TO_BE_ENABLED)
     }
@@ -344,7 +343,7 @@ impl JobEnv<'_> {
     }
 }
 
-/// The disable job (`_disable`): journals each listed device "to be disabled" before one
+/// The disable job: journals each listed device "to be disabled" before one
 /// request, then records what Windows reports. A device already disabled outside Gremlin,
 /// a bad id or an absent device is skipped; a "restart needed" answer is undone at once.
 pub fn disable_devices(
@@ -461,8 +460,8 @@ fn undo_restart(journal: &mut Journal, names: &[(String, String)], env: &JobEnv<
     env.save(journal);
 }
 
-/// The enable job (`_enable`): every journal device not "enabled", never any other.
-/// Returns true when it asked the helper to switch a device on (`_count_switch`).
+/// The enable job: every journal device not "enabled", never any other.
+/// Returns true when it asked the helper to switch a device on.
 pub fn enable_pending(
     journal: &mut Journal,
     env: &JobEnv<'_>,
@@ -594,7 +593,7 @@ impl SwitchState {
 
 #[cfg(test)]
 mod tests {
-    //! Mirrors `test/unit/test_ssm_disable.py` (the flows, with the helper faked).
+    //! The disable flows, with the helper faked.
     use super::*;
     use crate::clock::VirtualClock;
     use std::sync::atomic::{AtomicUsize, Ordering};
@@ -618,7 +617,7 @@ mod tests {
         said: Mutex<HashMap<(String, String), String>>,
         silent: Mutex<bool>,
         down: Mutex<bool>,
-        /// The journal file as it was when each request came (Python `journal_at_request`).
+        /// The journal file as it was when each request came.
         journals: Mutex<Vec<Journal>>,
         /// Windows still says "enabled" after a "done" disable (a lying helper).
         lie: Mutex<bool>,
@@ -1099,7 +1098,7 @@ mod tests {
     #[test]
     #[cfg(debug_assertions)]
     fn test_journal_states_are_the_protocol_states_reject_others() {
-        // Python raises ValueError on a state outside `protocol.STATES`; Rust asserts
+        // A state outside the protocol's states asserts
         // (debug builds only).
         let mut journal = Journal::in_memory();
         let bad = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {

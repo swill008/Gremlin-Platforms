@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The Search window rules against saved answers of the old Python `SearchModel`: `testdata/expected.json` is
+//! The Search window rules against saved answers of the old program's `SearchModel`: `testdata/expected.json` is
 //! its state after each operation, saved answers, kept by hand; first recorded over a
 //! stand-in index and fakes for what the program supplies. The same operations run here over
 //! the same fakes and every state must be equal (rows, counts, hints, status, filters,
@@ -200,7 +200,7 @@ fn arg_bool(op: &Value) -> bool {
     op["arg"].as_bool().unwrap()
 }
 
-/// Runs one operation; returns what the Python call returned (`null` for none).
+/// Runs one operation; returns what the old program call returned (`null` for none).
 fn run_op(win: &mut SearchWindow, be: &Fake, op: &Value, refused: &mut Vec<Value>) -> Value {
     let row = op["row"].as_i64().unwrap_or(-1);
     let mut note = |r: Option<Refused>| {
@@ -336,7 +336,7 @@ fn snapshot(win: &SearchWindow, be: &Fake, refused: &[Value]) -> Value {
     let rows: Vec<Value> = (0..win.row_count() as i64)
         .map(|i| {
             let mut plain = win.plain(i);
-            // Python's headings had no matched letters (01 S159, gripe 42).
+            // Headings have no matched letters (01 S159, gripe 42).
             if plain["rowKind"] != "result" {
                 plain.remove("highlights");
             }
@@ -535,7 +535,7 @@ fn constants_match_python() {
 
 #[test]
 fn the_index_rows_read_the_same_as_python_rows() {
-    // Rows as the core index writes them (Python's field order and shapes): the window's
+    // Rows as the core index writes them (the old program's field order and shapes): the window's
     // QML values equal them field for field.
     let data: Value = serde_json::from_str(INDEX_EXPECTED).unwrap();
     let mut seen = 0;

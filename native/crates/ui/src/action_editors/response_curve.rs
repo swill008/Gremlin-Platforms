@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! `ResponseCurveModel` (`action_plugins/response_curve/model.py`) and its `Deadzone`: the
+//! `ResponseCurveModel` and its `Deadzone`: the
 //! editor of one Response Curve (05 S155 and the Curve screens). The point and handle moves,
 //! Shift + drag scaling, kept curves per type, the live dot, the cached control-point objects
 //! and the order of every signal. No Qt: see [`Effect`] and [`SlotError`].
@@ -9,7 +9,7 @@ use gremlin_actions::math;
 use serde_json::Value;
 
 use super::curve::{default_curve, py_index, Curve, Kind, Knot, P};
-use super::{fixed, py_max, py_min, py_repr_str, Effect, Num, Outcome, SlotError};
+use super::{fixed, py_max, py_min, Effect, Num, Outcome, SlotError};
 
 /// Shift + drag scaling: the smallest factor (1 %) and the smallest |y| at the press that
 /// can be scaled from.
@@ -73,7 +73,7 @@ fn same_view(a: &PointView, b: &PointView) -> bool {
     point_eq(a.center, b.center) && opt_eq(a.left, b.left) && opt_eq(a.right, b.right)
 }
 
-/// Python `==` of two JSON values where an int and a float of the same size are equal.
+/// `==` of two JSON values where an int and a float of the same size are equal.
 pub fn py_json_eq(a: &Value, b: &Value) -> bool {
     match (a, b) {
         (Value::Number(x), Value::Number(y)) => match (x.as_f64(), y.as_f64()) {
@@ -104,7 +104,7 @@ pub struct ResponseCurveEditor {
     /// `trace.window_on()`: set by the caller before each call.
     pub trace_on: bool,
     curve: Curve,
-    /// Bumped whenever the data's curve object is replaced (Python's `is not` test).
+    /// Bumped whenever the data's curve object is replaced.
     curve_gen: u64,
     deadzone: [f64; 4],
     deadzone_made: bool,
@@ -178,7 +178,7 @@ impl ResponseCurveEditor {
 
     /// The data was changed by someone else (the Sensitivity window, Undo): the editor takes
     /// it in without an edit of its own. `new_object`: the data holds another curve object
-    /// (Python's `is not` test), so the dots are made anew.
+    /// (by identity), so the dots are made anew.
     pub fn adopt(&mut self, curve: Curve, deadzone: [f64; 4], new_object: bool) {
         self.curve = curve;
         self.deadzone = deadzone;
@@ -200,12 +200,8 @@ impl ResponseCurveEditor {
     fn run<T>(&mut self, f: impl FnOnce(&mut Self) -> Result<T, SlotError>) -> Done<T> {
         self.out.clear();
         let result = f(self);
-        if let Err(SlotError {
-            logged: Some(message),
-            ..
-        }) = &result
-        {
-            self.out.push(Effect::Log("ERROR", message.clone()));
+        if let Some(message) = result.as_ref().err().and_then(SlotError::logged) {
+            self.out.push(Effect::Log("ERROR", message.to_owned()));
         }
         Outcome {
             effects: std::mem::take(&mut self.out),
@@ -221,7 +217,7 @@ impl ResponseCurveEditor {
         }
     }
 
-    /// One signal of the model as Python delivers it: the program's `_action_edited` (every
+    /// One signal of the model as it is delivered: the program's `_action_edited` (every
     /// notify signal but the display-only ones), then `liveChanged` after the curve ones,
     /// then whoever listens (QML).
     fn emit(&mut self, name: &'static str) {
@@ -513,12 +509,7 @@ impl ResponseCurveEditor {
         let i = idx as usize;
         let is_bezier = self.curve.kind == Kind::CubicBezierSpline;
         // A point curve's points have no `.center` / `.handle_left` / `.handle_right`.
-        let no_attr = |name: &str| {
-            SlotError::new(
-                "AttributeError",
-                format!("'Point2D' object has no attribute '{name}'"),
-            )
-        };
+        let no_attr = |name: &str| SlotError::NoSuchPart(format!("a point has no {name}"));
         let mirror = n - i - 1;
         if handle == "center" {
             let Some((x, y)) = self.allowed_move(x, y, idx) else {
@@ -839,7 +830,7 @@ impl ResponseCurveEditor {
     pub fn set_curve_type(&mut self, name: &str) -> Done {
         self.run(|s| {
             let Some(kind) = Kind::from_name(name) else {
-                return Err(SlotError::new("KeyError", py_repr_str(name)));
+                return Err(SlotError::NotFound(format!("'{name}'")));
             };
             if kind != s.curve.kind {
                 let old = s.curve.kind.name();
@@ -887,7 +878,7 @@ impl ResponseCurveEditor {
     }
 
     /// `keptCurves()`: copies of every type's kept curve, the current one included, in
-    /// Python's dict order.
+    /// insertion order.
     pub fn kept_curves(&self) -> Vec<(&'static str, Curve)> {
         let mut found: Vec<(Kind, Curve)> = self.kept.clone();
         set_kept(&mut found, self.curve.kind, self.curve.clone());
@@ -898,8 +889,8 @@ impl ResponseCurveEditor {
     pub fn restore_kept(&mut self, kept: Vec<(String, Curve)>) -> Result<(), SlotError> {
         let mut found = Vec::new();
         for (name, curve) in kept {
-            let kind = Kind::from_name(&name)
-                .ok_or_else(|| SlotError::new("KeyError", py_repr_str(&name)))?;
+            let kind =
+                Kind::from_name(&name).ok_or_else(|| SlotError::NotFound(format!("'{name}'")))?;
             set_kept(&mut found, kind, curve);
         }
         self.kept = found;
@@ -1018,11 +1009,11 @@ fn move_center(knot: &mut Knot, dx: f64, dy: f64) {
     knot.center.y = knot.center.y.add_f(dy);
 }
 
-/// `_move_control_handle`: a missing handle (a mirror end point) is Python's AttributeError.
+/// `_move_control_handle`: a missing handle (a mirror end point) is an AttributeError.
 fn move_handle(handle: &mut Option<P>, dx: f64, dy: f64) -> Result<(), SlotError> {
-    let h = handle.as_mut().ok_or_else(|| {
-        SlotError::new("AttributeError", "'NoneType' object has no attribute 'x'")
-    })?;
+    let h = handle
+        .as_mut()
+        .ok_or_else(|| SlotError::NoSuchPart("this end point has no handle".into()))?;
     h.x = h.x.add_f(dx);
     h.y = h.y.add_f(dy);
     Ok(())

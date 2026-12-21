@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! `MacroModel` and its step models (`action_plugins/macro/model.py`), the list model of the
-//! steps (`ActionListModel`) and the recorder (`MacroRecorder`, `gremlin/ui/util.py`): the step
+//! `MacroModel` and its step models, the list model of the
+//! steps (`ActionListModel`) and the recorder (`MacroRecorder`): the step
 //! list (add, remove, move), each step kind's properties and setters, the repeat settings,
 //! the record settings and the whole recording flow: which captured event becomes which
 //! step, the pause between steps, which axis changes count, Esc held (no inputs, nothing
@@ -22,7 +22,7 @@
 //!   `NoteEdit` is the list model's explicit `note_edit()` (append, remove, move);
 //!   `EditNoted` is an `EditNoted` attribute of a step or of the macro data set to another
 //!   value.
-//! * Other backends, as `Backend(name, text)` lines in Python's order: `config.set`
+//! * Other backends, as `Backend(name, text)` lines in their order: `config.set`
 //!   (`record-event-types=['key', 'mouse']`, `record-timings=True`: `Configuration().set`),
 //!   `highlight.hold` / `highlight.release` (the recorder's holder name),
 //!   `listener.connect` / `listener.disconnect` (`keyboard`, `mouse`, `joystick`; a
@@ -32,7 +32,7 @@
 //! * What the model reads from outside comes through [`World`]: the Logical Device's
 //!   controls and permanent ids, the OSC rows, the first claimed vJoy output, the joystick's
 //!   label and the key table (`key_from_code`, with the layout). The caller reads them at
-//!   the call, as Python did.
+//!   the call.
 //! * The event hook: a hardware event is given to [`MacroEditor::queue_event`] (false: the
 //!   event was synthetic and is dropped); when it returns true the caller calls
 //!   [`MacroEditor::record_event`] on the next zero-delay timer turn (`QTimer.singleShot(0)`),

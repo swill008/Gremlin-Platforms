@@ -8,7 +8,7 @@
 //! - [`AppXboxWorld`] (`XboxPageWorld`): the open profile ([`ProfileHost`]), the program's
 //!   facts, the device names, the Xbox bus's pads (`output.xbox_*`, `XboxProxy.snapshot`), the
 //!   ViGEmBus file checks and the two places the page opens ([`Desktop`]);
-//! - [`AppPadUsages`] (`PadUsages`): `usages.iter_usages(shared_state.current_profile)` and
+//! - [`AppPadUsages`] (`PadUsages`): the usages of the current profile, and
 //!   `output._usage_device_name`;
 //! - [`AppModules`] (`ModuleRegistry`): the module files in the modules folder, the store's
 //!   folder rules and the output module's vJoy modules.
@@ -37,7 +37,7 @@ pub(crate) use install::install_program;
 #[cfg(test)]
 mod tests;
 
-/// `_VIGEM_INSTALL` (`gremlin/modules/output.py`): what to do when ViGEmBus is missing.
+/// What to do when ViGEmBus is missing.
 const VIGEM_INSTALL: &str = "Install ViGEmBus 1.22 from the Nefarius releases page, then \
 restart the program. This program doesn't download or bundle that installer.";
 
@@ -298,7 +298,7 @@ impl AppPadUsages {
 }
 
 impl PadUsages for AppPadUsages {
-    /// `usages.iter_usages(shared_state.current_profile)`.
+    /// The usages of the current profile.
     fn usages(&self) -> Vec<Ref> {
         self.profile
             .with_open(|model| iter_usages(model.document(), self.facts.as_ref()))

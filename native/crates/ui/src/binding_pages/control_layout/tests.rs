@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The engine against saved answers of the old Python `ControlLayoutModel` (golden.json, saved answers, kept by hand): every scripted step must give the same return value or raise,
+//! The engine against saved answers of the old program's `ControlLayoutModel` (golden.json, saved answers, kept by hand): every scripted step must give the same return value or raise,
 //! the same signals, notifications, log lines and backend calls in the same order, and the
 //! same properties and rows.
 
@@ -20,7 +20,7 @@ fn golden() -> Value {
     serde_json::from_str(include_str!("testdata/golden.json")).unwrap()
 }
 
-fn run_op(m: &mut ControlLayout<FakePage>, op: &Value) -> Result<Value, Raise> {
+fn run_op(m: &mut ControlLayout<FakePage>, op: &Value) -> Result<Value, PageError> {
     let name = op["op"].as_str().unwrap();
     let args: Vec<Value> = op
         .get("args")
@@ -167,11 +167,7 @@ fn matches_the_python_model_step_by_step() {
             match (&result, step.get("raised")) {
                 (Ok(v), None) => assert_eq!(*v, step["ret"], "{at}: return"),
                 (Err(e), Some(r)) => {
-                    assert_eq!(
-                        format!("{}: {}", e.kind, e.message),
-                        r.as_str().unwrap(),
-                        "{at}"
-                    )
+                    assert_eq!(e.to_string(), r.as_str().unwrap(), "{at}")
                 }
                 (a, b) => panic!("{at}: got {a:?}, golden raised {b:?}"),
             }

@@ -172,10 +172,9 @@ impl DisablerSeams for RealDisablerSeams {
                 h
             };
             log::info!(target: "system", "[Errno {code}] ShellExecuteExW failed");
-            let io = std::io::Error::from_raw_os_error(i32::try_from(code).unwrap_or(0));
             return Err(LaunchError::Failed(format!(
                 "Windows couldn't start the elevated step: {}",
-                gremlin_core::os_errors::plain_reason(&io)
+                gremlin_core::os_errors::plain_reason_code(code)
             )));
         }
         let handle = (!info.hProcess.0.is_null()).then_some(info.hProcess.0 as isize);

@@ -15,7 +15,6 @@ use crate::modules::{
     Direction, GateSources, InputGate, Kind, UUID_OSC,
 };
 
-// test_module_claim.py::test_read_claim_gives_clean_ids
 #[test]
 fn read_claim_gives_clean_ids() {
     let claim = Claim::read(&doc(json!({"claim": {
@@ -32,7 +31,6 @@ fn read_claim_gives_clean_ids() {
     assert_eq!(claim.friendly(Kind::Button, 4), "");
 }
 
-// test_module_claim.py::test_missing_claim_reads_as_empty, test_keys_alone_are_not_empty
 #[test]
 fn missing_claim_reads_as_empty_and_keys_count() {
     assert!(Claim::read(&doc(json!({}))).is_empty());
@@ -40,7 +38,6 @@ fn missing_claim_reads_as_empty_and_keys_count() {
     assert!(!Claim::read(&doc(json!({"claim": {"keys": [30]}}))).is_empty());
 }
 
-// test_module_claim.py::test_allows_and_ids_by_kind, test_kind_of_input_types_and_names
 #[test]
 fn allows_and_kinds() {
     let claim = Claim::read(&doc(
@@ -56,7 +53,7 @@ fn allows_and_kinds() {
     assert_eq!(kind_of(InputType::Mouse), None);
 }
 
-// test_keyboard_gate.py (key id, claimed / unclaimed, no saved claim, bare scan codes)
+// Keyboard claims (key id, claimed / unclaimed, no saved claim, bare scan codes)
 #[test]
 fn keyboard_claims() {
     assert_eq!(key_id(0x1D, true), 0x1001D);
@@ -105,8 +102,8 @@ fn names_and_directions() {
     );
 }
 
-// test_input_module_gate.py: claimed axis passes, unclaimed button dropped, dest vJoy
-// never enters, OSC passes, unknown device dropped; test_logical_events_pass_gate.py.
+// The gate: claimed axis passes, unclaimed button dropped, dest vJoy
+// never enters, OSC passes, unknown device dropped; logical events pass it too.
 #[test]
 fn the_gate_passes_only_what_input_modules_claim() {
     let folder = temp_folder("gate");

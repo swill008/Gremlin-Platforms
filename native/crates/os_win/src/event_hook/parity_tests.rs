@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Parity with Python `gremlin/windows_event_hook.py` (J3 checklist item 3). Golden:
-//! `test/golden_files/parity2_expected.json` (saved answers, kept by hand, taken from Python's own
-//! `_keyboard_event` and `_mouse_event` on real `KBDLLHOOKSTRUCT` / `MSLLHOOKSTRUCT` memory
+//! Parity with the old program's (J3 checklist item 3). Golden:
+//! `test/golden_files/parity2_expected.json` (saved answers, kept by hand, taken from the old program's own
+//! keyboard event and mouse event on real `KBDLLHOOKSTRUCT` / `MSLLHOOKSTRUCT` memory
 //! and records the event each call hands to its callbacks).
 //!
 //! Not covered: installing a hook, the message loop, the re-hook timer and the late-key
@@ -36,7 +36,7 @@ fn the_constants_are_python_s() {
     assert_eq!(u64::from(WM_REHOOK), g["wm_rehook"].as_u64().unwrap());
 }
 
-/// Every key call Python made: the event it built (scan code masked to a byte, extended and
+/// Every key call the old program made: the event it built (scan code masked to a byte, extended and
 /// injected from the flags, own only when injected with the mark, pressed for the two
 /// key-down messages), or none (negative code, scan code 0, AltGr's control key 541).
 #[test]
@@ -86,7 +86,7 @@ fn key_events_match_python_for_every_call() {
     }
 }
 
-/// Every mouse call Python made: none for a move or a code other than 0; otherwise the
+/// Every mouse call the old program made: none for a move or a code other than 0; otherwise the
 /// button (left, right, middle, back and forward by the high word's bits, wheel up and down
 /// only for exactly 120 and 65416 in the high word, else no name) and pressed (true unless
 /// the message is a button-up).

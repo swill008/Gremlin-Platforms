@@ -1,18 +1,18 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Bulk capture in the Add window (Python `gremlin/ui/osc_bulk.py`, D-09-OSC-INPUT, S19, S151):
+//! Bulk capture in the Add window:
 //! every new address heard while Bulk capture listens becomes an input with the window's
 //! settings. A message that repeats within [`DEBOUNCE_S`] (same address, any case, and same
 //! values) is ignored, and so is an address an input already answers (counted, and shown as
 //! "skipped" by the window).
 //!
-//! [`BulkCapture`] is the page-only state the model kept (`_bulk_settings`, `_bulk_mode`,
-//! `_last_bulk_addr`, `_last_bulk_time`, `_bulk_skipped`); [`OscDevice::bulk_learned`] is
+//! [`BulkCapture`] is the page-only state the model kept (the bulk settings, mode,
+//! last address, last time and skipped count); [`OscDevice::bulk_learned`] is
 //! `on_bulk_learned`. The Listen itself (`OscRuntime().listen_bulk(owner=model)`, one message
 //! per packet, only for the window that started it) is the manager's
 //! (`gremlin_os_win::osc_manager::OscManager::listen_bulk`); the model that owns this state
 //! starts it, hands each message heard here, and shows `commandCaptured` and `bulkSkipped`.
-//! Time is the clock the caller gives (Python `clock.monotonic`).
+//! Time is the clock the caller gives.
 
 use serde_json::{Map, Value};
 
@@ -27,7 +27,7 @@ use crate::py_repr::format_g;
 use crate::pytext;
 use crate::trace::{OscArea, OscOpts};
 
-/// `_DEBOUNCE_S`.
+/// The debounce time in seconds.
 pub const DEBOUNCE_S: f64 = 0.3;
 
 /// What one message heard by Bulk capture came to.
@@ -39,7 +39,7 @@ pub enum BulkOutcome {
     Answered,
     /// `commandCaptured(address, shown)` is said, and the input is asked for (`created`: the
     /// model's `createConfiguredInput` / `createMappedInput` answer; an error is a type name the
-    /// program does not know, which Python let rise out of `on_bulk_learned`).
+    /// program does not know, which the old program let rise out of `on_bulk_learned`).
     Captured {
         shown: String,
         created: Result<AddOutcome, RowError>,
@@ -58,7 +58,7 @@ pub struct BulkCapture {
     skipped: i64,
 }
 
-/// Python's `==` on two received values: numbers (and bools) by value, the rest as they are.
+/// Equality of two received values: numbers (and bools) by value, the rest as they are.
 fn same_value(a: &osc::Value, b: &osc::Value) -> bool {
     let num = |v: &osc::Value| match v {
         osc::Value::True => Some(1.0),

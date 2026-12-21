@@ -1,15 +1,15 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! MAIN-HOSTS (feature `qt`): the main window's `backend` and `uiState` over the app's
-//! owners. [`build`] makes the open profile's owner ([`ProfileHost`], Python `Backend.__init__`'s
-//! `Profile()` and `ProfileRecovery()`), implements the ports `gremlin_ui::backends::main_backend`
-//! asks for, and installs the two objects (`main_backend::install`); the shell sets them as the
-//! engine's context properties before `Main.qml` loads.
+//! MAIN-HOSTS (feature `qt`): the main window's `backend` and `uiState` over the app's owners.
+//! [`build`] makes the open profile's owner ([`ProfileHost`], with its profile recovery),
+//! implements the ports `gremlin_ui::backends::main_backend` asks for, and installs the two objects
+//! (`main_backend::install`); the shell sets them as the engine's context properties before
+//! `Main.qml` loads.
 //!
 //! The Run, the modes and input highlighting are `main_run::MainRun` over the engine; Health's
-//! count and the can't-send list are `main_health`'s; the device facts are `main_facts`'.
-//! The Auto Mapping Tool's mapper is `gremlin_core::auto_mapping` over the open profile, put in
-//! the Tools dialog's slot by `mapper_wiring` (MAPPER); nothing in this file answers a `TODO`.
+//! count and the can't-send list are `main_health`'s; the device facts are `main_facts`'. The Auto
+//! Mapping Tool's mapper is `gremlin_core::auto_mapping` over the open profile, put in the Tools
+//! dialog's slot by `mapper_wiring` (MAPPER); nothing in this file answers a `TODO`.
 
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
@@ -19,13 +19,14 @@ use gremlin_core::config::Config;
 use gremlin_core::data_folder::DataFolders;
 use gremlin_core::notices::NoticeHub;
 use gremlin_core::owners::ConfigOwner;
+use gremlin_core::profile_model::ProfileLoadError;
 use gremlin_core::sync::lock;
 use gremlin_ui::backends::main_backend::{
     self, Installed, MainPorts, ProfilePort, ProgramPort, Restored, RustFacts,
 };
 use gremlin_ui::main_window::backend::SaveIssue;
 use gremlin_ui::main_window::device::{DeviceRow, DeviceSource};
-use gremlin_ui::main_window::PyError;
+use gremlin_ui::main_window::MainError;
 use serde_json::Value;
 
 use crate::listener_host::HighlightHolds;
@@ -36,12 +37,23 @@ use crate::runtime::devices::{DeviceInfo, DeviceList};
 
 struct AppProfile(Arc<ProfileHost>);
 
-fn issue(issue: crate::profile_host::LoadIssue) -> PyError {
-    PyError::new(&issue.class, issue.text)
+/// A profile that didn't load, as the main window's error for what happened.
+pub(crate) fn issue(error: ProfileLoadError) -> MainError {
+    let text = error.detail().to_owned();
+    match error {
+        ProfileLoadError::FileMissing(_) => MainError::NotFound(text),
+        ProfileLoadError::MissingNumber(_) => MainError::WrongType(text),
+        ProfileLoadError::BadNumber(_) => MainError::BadValue(text),
+        ProfileLoadError::Refused(_) => MainError::Refused(text),
+        ProfileLoadError::NotXml(_) => MainError::NotXml(text),
+        // A disk error is the profile's data not read as it should be (not a program error).
+        ProfileLoadError::Profile(_) | ProfileLoadError::Disk(_) => MainError::ProfileData(text),
+        ProfileLoadError::Other(_) => MainError::Internal(text),
+    }
 }
 
 impl ProfilePort for AppProfile {
-    fn snapshot(&self) -> Result<String, PyError> {
+    fn snapshot(&self) -> Result<String, MainError> {
         self.0.snapshot_text().map_err(issue)
     }
     fn mode_names(&self) -> Vec<String> {
@@ -65,14 +77,14 @@ impl ProfilePort for AppProfile {
                 SaveIssue::Incomplete { message, failed }
             }
             crate::profile_host::SaveIssue::Failed { class, text } => {
-                SaveIssue::Failed(PyError::new(&class, text))
+                SaveIssue::Failed { class, text }
             }
         })
     }
     fn create_pending(&self) {
         self.0.create_pending();
     }
-    fn read_pending(&self, path: &str) -> Result<(), PyError> {
+    fn read_pending(&self, path: &str) -> Result<(), MainError> {
         self.0.read_pending(Path::new(path)).map_err(issue)
     }
     fn adopt_pending(&self) {
@@ -112,7 +124,7 @@ impl ProfilePort for AppProfile {
         self.0.adopt_restored();
     }
     /// `output.cant_send_bindings(loaded)`: the open profile's uses that can't be sent.
-    fn cant_send_bindings(&self) -> Result<Vec<Value>, PyError> {
+    fn cant_send_bindings(&self) -> Result<Vec<Value>, MainError> {
         let Some(engine) = crate::listener_host::program_engine() else {
             return Ok(Vec::new());
         };
@@ -127,7 +139,7 @@ impl ProfilePort for AppProfile {
     fn binding_device_name(&self, guid: &str) -> String {
         self.0.connected_name(guid).unwrap_or_default()
     }
-    fn unfinished_actions(&self) -> Result<Vec<String>, PyError> {
+    fn unfinished_actions(&self) -> Result<Vec<String>, MainError> {
         Ok(self.0.unfinished_actions())
     }
 }
@@ -230,7 +242,7 @@ impl ProgramPort for AppProgram {
         lock(&self.script_path).insert(0, folder.to_owned());
     }
     fn profile_changed(&self) {
-        // `user_script.forget_other_scripts`: Python's script registries (callbacks, timers,
+        // Forgetting other scripts: the script registries (callbacks, timers,
         // saved variables of a profile before) are the Run's and the Scripts list's here; the
         // list starts the new profile's scripts when its `profileChanged` is heard
         // (`scripts_wiring::follow_profile`), and a Run has its own callbacks and timers.
@@ -243,9 +255,7 @@ impl ProgramPort for AppProgram {
             Ok(text) => engine.follow_open_profile(text, self.profile.profile_path()),
             Err(error) => ::log::warn!(
                 target: "system",
-                "The Run could not follow the open profile: {}: {}",
-                error.class,
-                error.text
+                "The Run could not follow the open profile: {error}"
             ),
         }
     }
@@ -311,7 +321,7 @@ struct AppDevices {
 }
 
 impl DeviceSource for AppDevices {
-    fn input_devices(&self) -> Result<Vec<DeviceRow>, PyError> {
+    fn input_devices(&self) -> Result<Vec<DeviceRow>, MainError> {
         // `input_devices`: the physical devices and the vJoy devices the open profile marks as
         // inputs; a new profile marks none.
         let as_input: std::collections::BTreeSet<i64> = self
@@ -327,22 +337,22 @@ impl DeviceSource for AppDevices {
             .map(row)
             .collect())
     }
-    fn physical_devices(&self) -> Result<Vec<DeviceRow>, PyError> {
+    fn physical_devices(&self) -> Result<Vec<DeviceRow>, MainError> {
         Ok(self.list.physical_devices().iter().map(row).collect())
     }
-    fn has_module(&self, guid: &str) -> Result<bool, PyError> {
+    fn has_module(&self, guid: &str) -> Result<bool, MainError> {
         Ok(self
             .controls
             .as_ref()
             .is_some_and(|c| c.of(guid, "").is_some()))
     }
-    fn vjoy_devices(&self) -> Result<Vec<DeviceRow>, PyError> {
+    fn vjoy_devices(&self) -> Result<Vec<DeviceRow>, MainError> {
         Ok(self.list.vjoy_devices().iter().map(row).collect())
     }
-    fn joystick_devices(&self) -> Result<Vec<DeviceRow>, PyError> {
+    fn joystick_devices(&self) -> Result<Vec<DeviceRow>, MainError> {
         Ok(self.list.joystick_devices().iter().map(row).collect())
     }
-    fn information_devices(&self) -> Result<Vec<(DeviceRow, String)>, PyError> {
+    fn information_devices(&self) -> Result<Vec<(DeviceRow, String)>, MainError> {
         Ok(self
             .list
             .information_devices()
@@ -351,7 +361,7 @@ impl DeviceSource for AppDevices {
             .collect())
     }
     /// The one naming rule's answer for the open profile (02 S151).
-    fn shown_name(&self, guid: &str) -> Result<String, PyError> {
+    fn shown_name(&self, guid: &str) -> Result<String, MainError> {
         Ok(self.profile.device_name(guid, ""))
     }
 }
@@ -451,8 +461,8 @@ pub(crate) fn build(inputs: Inputs<'_>) -> MainWindow {
     };
     let installed = main_backend::install(ports, 0);
     backend_at.set(installed.backend);
-    // `EventListener().device_change_event.connect(self._relay.device_change)` (backend.py)
-    // and the device models' connections: each device change reaches the window (02 S32, S33).
+    // The device-change event and the device models' connections: each device change reaches the
+    // window (02 S32, S33).
     let backend = installed.backend;
     wire_device_change(
         engine.as_ref(),
@@ -468,7 +478,7 @@ pub(crate) fn build(inputs: Inputs<'_>) -> MainWindow {
             &serde_json::json!([old, new]),
         );
     }));
-    // Health's number and its change notice (`health.on_changed(self._healthPoked.emit)`);
+    // Health's number and its change notice (the health change hook);
     // `state.health` reads the same count.
     if let Some(health) = crate::main_health::program_health() {
         let backend = installed.backend;
@@ -491,7 +501,7 @@ pub(crate) fn build(inputs: Inputs<'_>) -> MainWindow {
 }
 
 /// Health's number for the engine's `state` and its change notice for the Backend
-/// (`health.on_changed(self._healthPoked.emit)`): each change of the results is queued to `main`
+/// (the health change hook): each change of the results is queued to `main`
 /// and `emit` (`healthChanged`) runs there.
 fn wire_health(
     health: &Arc<crate::main_health::HealthCount>,
@@ -534,22 +544,22 @@ fn wire_device_change(
 struct NoDevices;
 
 impl DeviceSource for NoDevices {
-    fn input_devices(&self) -> Result<Vec<DeviceRow>, PyError> {
+    fn input_devices(&self) -> Result<Vec<DeviceRow>, MainError> {
         Ok(Vec::new())
     }
-    fn physical_devices(&self) -> Result<Vec<DeviceRow>, PyError> {
+    fn physical_devices(&self) -> Result<Vec<DeviceRow>, MainError> {
         Ok(Vec::new())
     }
-    fn vjoy_devices(&self) -> Result<Vec<DeviceRow>, PyError> {
+    fn vjoy_devices(&self) -> Result<Vec<DeviceRow>, MainError> {
         Ok(Vec::new())
     }
-    fn joystick_devices(&self) -> Result<Vec<DeviceRow>, PyError> {
+    fn joystick_devices(&self) -> Result<Vec<DeviceRow>, MainError> {
         Ok(Vec::new())
     }
-    fn information_devices(&self) -> Result<Vec<(DeviceRow, String)>, PyError> {
+    fn information_devices(&self) -> Result<Vec<(DeviceRow, String)>, MainError> {
         Ok(Vec::new())
     }
-    fn shown_name(&self, _: &str) -> Result<String, PyError> {
+    fn shown_name(&self, _: &str) -> Result<String, MainError> {
         Ok(String::new())
     }
 }
@@ -632,7 +642,7 @@ pub(crate) fn window_trace_objects(
     (release as usize, trace as usize)
 }
 
-/// The `devicePhotoMaker` context property (`rust_install.new_device_photo_maker`): the maker
+/// The `devicePhotoMaker` context property (the install step's photo maker): the maker
 /// works through the module files' owner and Qt's picture code, follows the module-files
 /// notice, and is a child of the engine at `engine`. The `QObject*` address.
 pub(crate) fn device_photo_maker(
@@ -687,11 +697,11 @@ pub(crate) fn install_program_types(
 
 // ---- WindowPlacement ---------------------------------------------------------------------
 
-/// `gremlin.ui.window_placement`'s settings (global/internal) and the main window, for the
-/// Rust `WindowPlacement` (`rust_install._PlacementBackend`).
+/// The window placement settings (global/internal) and the main window, for the
+/// Rust `WindowPlacement`.
 pub(crate) struct AppPlacement {
     pub config: Arc<Config>,
-    /// The main window's address once `Main.qml` is up (Python's `app.main_window`).
+    /// The main window's address once `Main.qml` is up.
     pub main_window: Arc<std::sync::atomic::AtomicUsize>,
 }
 
@@ -791,7 +801,7 @@ impl gremlin_ui::window_placement::PlacementBackend for AppPlacement {
 
 // ---- Tools (the Auto Mapping Tool dialog) ------------------------------------------------
 
-/// `rust_install._ToolsBackend` over the app: the settings auto-mapping-tool/mapper, the hub and
+/// The Tools backend over the app: the settings auto-mapping-tool/mapper, the hub and
 /// the mapper (`AutoMappingTool.generate_module_mappings`, `gremlin_core::auto_mapping`) in the
 /// slot `mapper_wiring` fills once the runtime is up.
 pub(crate) struct AppTools {
@@ -812,7 +822,7 @@ impl AppTools {
 
 impl gremlin_ui::tools_window::ToolsBackend for AppTools {
     fn profile_open(&self) -> bool {
-        // `shared_state.current_profile is not None`: the program always has one open.
+        // The program always has a profile open.
         true
     }
     fn run_mapper(

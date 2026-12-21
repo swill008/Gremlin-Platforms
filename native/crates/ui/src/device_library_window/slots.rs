@@ -43,7 +43,7 @@ pub fn clamp_split(share: f64) -> f64 {
 }
 
 /// What `setSettings` hands the Library: "keep" at least 1, the known parts, the folder as a
-/// local path (`""` for none). `None` where Python raises (a "keep" that is not a number).
+/// local path (`""` for none). `None` where the "keep" is not a number.
 pub fn clean_settings(values: &Value) -> Option<Map<String, Value>> {
     let mut clean = Map::new();
     if let Some(keep) = get(values, "keep") {
@@ -68,8 +68,8 @@ pub fn clean_settings(values: &Value) -> Option<Map<String, Value>> {
     Some(clean)
 }
 
-/// `{int(k): int(v)}` (`_moves`), in Python's dict order (a repeated key keeps its first place,
-/// the last value). `None` where Python raises.
+/// `{int(k): int(v)}` (`_moves`), in dict order (a repeated key keeps its first place,
+/// the last value). `None` where a key or value is not a number.
 pub fn moves(moves: &Value) -> Option<Vec<(i64, i64)>> {
     let mut out: Vec<(i64, i64)> = Vec::new();
     if let Some(map) = moves.as_object() {

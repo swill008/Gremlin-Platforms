@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The module store's picture rules, as the Library's ports use them (the Rust twins of
-//! `gremlin/modules/store.py`: `picture_path`, `find_picture`, `_free_picture_name`,
-//! `_copy_into`, `copy_pictures`, `background_key`, `device_photo_key`). Pure functions over
-//! the disk; the writes go through [`super::LibraryStore`], which is the one writer.
+//! The module store's picture rules, as the Library's ports use them (`picture_path`,
+//! `find_picture`, a free picture name, copying into the store, `copy_pictures`, `background_key`,
+//! `device_photo_key`). Pure functions over the disk; the writes go through
+//! [`super::LibraryStore`], which is the one writer.
 
 use std::collections::BTreeMap;
 use std::fs;

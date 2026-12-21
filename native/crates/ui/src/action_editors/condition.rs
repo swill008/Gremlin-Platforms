@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The Condition editor (`action_plugins/condition/model.py` with the tests and comparators
-//! it edits, `condition.py` / `comparator.py`, and the hat toggles of
-//! `gremlin/ui/profile.py:HatDirectionModel`): the list of tests, each test's type model
+//! The Condition editor (with the tests and comparators it edits and the hat toggles of
+//! `HatDirectionModel`): the list of tests, each test's type model
 //! (vJoy, Keyboard, Joystick, Current Input, Logical Device) and each comparator's model
 //! (range, pressed, direction).
 //!
@@ -34,9 +33,9 @@
 //!   happen there) and emit `statesChanged(names)` with the names read at the same time;
 //! - make a condition's editor and its comparator's editor before the first edit of it, and
 //!   connect `deviceNamesChanged` to [`ConditionEditor::follow_names`] of each Joystick
-//!   condition in list order (Python's editor of a removed Joystick condition keeps
+//!   condition in list order (the old program's editor of a removed Joystick condition keeps
 //!   following names and logging; Rust does not: a removed condition has no editor);
-//! - turn [`SlotError`] into the Python exception (the `GremlinError` log line is already
+//! - turn [`SlotError`] into the slot's raise (the `GremlinError` log line is already
 //!   an [`Effect::Log`]).
 
 use serde_json::{json, Value};
@@ -110,33 +109,18 @@ impl It {
         }
     }
 
-    fn value(self) -> i64 {
-        match self {
-            It::Key => 1,
-            It::Axis => 2,
-            It::Button => 3,
-            It::Hat => 4,
-            It::Mouse => 5,
-            It::VirtualButton => 6,
-            It::Invalid => 7,
-        }
-    }
-
     /// `str(InputType.X)`.
     fn py_str(self) -> String {
         format!("InputType.{}", self.member())
     }
 
-    /// `str(KeyError(InputType.X))`.
+    /// The error for an input type that has no comparator or condition.
     fn key_error(self) -> SlotError {
-        SlotError::new(
-            "KeyError",
-            format!("<InputType.{}: {}>", self.member(), self.value()),
-        )
+        SlotError::NotFound(format!("input type {}", self.member()))
     }
 }
 
-/// The comparators (`comparator.py`).
+/// The comparators.
 #[derive(Clone, Debug, PartialEq)]
 pub enum Comparator {
     Range {
@@ -153,7 +137,7 @@ pub enum Comparator {
 
 impl Comparator {
     /// `comparator_map[input_type]()`: the comparator a new test of this input type gets;
-    /// `None` is Python's `KeyError`.
+    /// `None` when the input type has no comparator.
     fn for_input(it: It) -> Option<Comparator> {
         match it {
             It::Axis => Some(Comparator::Range {
@@ -364,15 +348,11 @@ pub trait Env {
     fn osc_rows(&self) -> Vec<OscRow>;
 }
 
-/// Python's `int(text, base)` for a string (base 10 or 16; core `pyfloat` reads it). The
-/// error is Python's `ValueError` text. Results are limited to 128 bits.
+/// `int(text, base)` for a string (base 10 or 16; core `pyfloat` reads it). The
+/// error says what was not a number. Results are limited to 128 bits.
 pub fn py_int_base(text: &str, base: u32) -> Result<i128, String> {
-    pyfloat::python_int_radix(text, base).ok_or_else(|| {
-        format!(
-            "invalid literal for int() with base {base}: {}",
-            py_repr_str(text)
-        )
-    })
+    pyfloat::python_int_radix(text, base)
+        .ok_or_else(|| format!("not a whole number: {}", py_repr_str(text)))
 }
 
 /// `int(text)`.
@@ -473,7 +453,7 @@ impl ConditionEditor {
         self.run(|s| {
             let parsed = py_int(value).and_then(|n| match n {
                 1 | 2 => Ok(n),
-                n => Err(format!("{n} is not a valid LogicalOperator")),
+                n => Err(format!("{n} is not a valid logical operator")),
             });
             match parsed {
                 Ok(n) => {
@@ -496,10 +476,7 @@ impl ConditionEditor {
     pub fn add_condition(&mut self, condition: i64, env: &dyn Env) -> Outcome {
         self.run(|s| {
             let kind = Kind::from_value(condition).ok_or_else(|| {
-                SlotError::new(
-                    "ValueError",
-                    format!("{condition} is not a valid ConditionType"),
-                )
+                SlotError::BadValue(format!("{condition} is not a valid condition type"))
             })?;
             if kind == Kind::LogicalDevice && env.logical_controls().is_empty() {
                 s.out.push(Effect::Program(
@@ -588,7 +565,7 @@ impl ConditionEditor {
             }
             let at = if index < 0 { index + len } else { index };
             if at < 0 {
-                return Err(SlotError::index_text("list assignment index out of range"));
+                return Err(SlotError::index_text("index out of range"));
             }
             s.conds.remove(at as usize);
             s.out.push(Effect::NoteEdit);
@@ -639,7 +616,7 @@ impl ConditionEditor {
         self.changed(i, "states", env)
     }
 
-    /// The names of the condition's states (`states`), logging as Python does.
+    /// The names of the condition's states (`states`), logging.
     fn names_of(&mut self, i: usize, env: &dyn Env) -> Result<Vec<String>, SlotError> {
         let mut names = Vec::new();
         for n in 0..self.conds[i].states.len() {
@@ -782,7 +759,7 @@ impl ConditionEditor {
         c.comparator.is_some() && (c.kind == Kind::CurrentInput || !c.states.is_empty())
     }
 
-    /// `states`: the names, or the error Python raised reading them (the effects are the
+    /// `states`: the names, or the error raised reading them (the effects are the
     /// log lines made on the way).
     pub fn states(&mut self, i: usize, env: &dyn Env) -> Outcome<Vec<String>> {
         self.run(|s| s.names_of(i, env))
@@ -1088,7 +1065,7 @@ impl ConditionEditor {
                 "states".into(),
                 match names {
                     Ok(n) => json!(n),
-                    Err(e) => json!(format!("!{}: {}", e.class, e.text)),
+                    Err(e) => json!(format!("!{e}")),
                 },
             );
             d.insert(
@@ -1117,7 +1094,7 @@ impl ConditionEditor {
                     "logical".into(),
                     match self.logical_input(i, env) {
                         Ok((g, it, id)) => json!([it.name(), id, g]),
-                        Err(e) => json!(format!("!{}: {}", e.class, e.text)),
+                        Err(e) => json!(format!("!{e}")),
                     },
                 );
             }

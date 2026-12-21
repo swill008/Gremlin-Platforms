@@ -2,8 +2,7 @@
 
 //! The shell's Windows calls: the instance lock file, the second-copy scan, closing another
 //! copy, Windows message boxes and the emergency exit (the shell's
-//! `acquire_instance_lock`, `_this_process_tree`, `_process_image_name`, `_gremlin_windows`,
-//! `_lock_owner_pid`, `_terminate_other_gremlin`, `_message_box`, `_end_at_once`; decision
+//! `acquire_instance_lock` and the scan, terminate, message box and emergency-exit functions below; decision
 //! D-RUST-J-SECOND-COPY: the retired old program is no longer looked for,
 //! 01 decision 2026-12-21).
 //!
@@ -13,7 +12,7 @@
 //!   Qt's layout (`pid`, application name, host name, boot id, one per line), the format the
 //!   old program wrote; only this program reads it now. A leftover file whose process
 //!   is gone (or runs under another name: the id was reused), or that is older than the stale
-//!   time, is removed and the lock taken (the rules were checked against PySide6's
+//!   time, is removed and the lock taken (the rules were checked against Qt's
 //!   `QLockFile`; the golden cases are in `test/golden_files/shell_expected.json`).
 //! * The scan functions read the process list (ToolHelp: [`gremlin_process_ids`] finds every
 //!   `gremlin_platforms.exe`), the image names (`QueryFullProcessImageNameW`) and the

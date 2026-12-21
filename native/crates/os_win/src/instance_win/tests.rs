@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Golden tests against `test/golden_files/shell_expected.json` (made by today's Python and
-//! PySide6's `QLockFile`: `make_shell_expected.py`). The lock tests use real lock files in a
+//! Golden tests against `test/golden_files/shell_expected.json` (made by the old program and
+//! Qt's `QLockFile`: the generator). The lock tests use real lock files in a
 //! temporary folder and processes this test starts; nothing here shows a box or touches
 //! another program's process.
 

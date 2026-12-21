@@ -3,21 +3,20 @@
 //! The four layout pages' questions to the open profile, Rust implementation (J2 wave 3,
 //! PG-P; 05 S142): [`RustLayoutProfile`] is [`ProfileAccess`] and [`LayoutHost`] for the
 //! Device Bindings (hardware), Keyboard, Logical Device and OSC pages, over the open profile
-//! ([`ProfileModel`], through [`LayoutWorld`]'s `OpenProfile`). Python:
-//! `gremlin.ui.rust_install._LayoutProfileBackend` (one call per question, named as the Rust
-//! side calls it), .
+//! ([`ProfileModel`], through [`LayoutWorld`]'s `OpenProfile`). Each method answers one
+//! question of the pages and is named as the Rust side calls it.
 //!
 //! What the pages need from the model is the model's own rules: an input by (device, type,
 //! number, mode), its bindings' rows and leaves (`core::binding_summary`), the pane's draft
 //! (`ProfileModel::open_draft`, `commit`, `discard`), the kept copy for Undo
 //! (`input_snapshot_keeping_empty`, `put_input`) and the one removal rule (`release`). This
 //! file only maps the page's key and answers onto them, and adds `input_scan` (the one walk
-//! of an input's uses, `gremlin/ui/control_layout.py`).
+//! of an input's uses, the old control_layout code).
 //!
 //! A keyboard key's id is the page's `key_id` (scan code, extended flag in bit 16); the
 //! profile holds `extended << 8 | scan code`, so the id is converted at this edge. Scan codes
 //! are 8 bits in the profile file, so a key with a scan code over 255 reads back as its low
-//! byte (Python kept the wider number in memory until the next save).
+//! byte (the page keeps the wider number in memory until the next save).
 //!
 //! The pane's `InputItemModel` stays behind [`PaneModels`]; QML-PROFILE (fu21-qmlprof) ports
 //! that model and implements the port (its `make` gets the page model's `QObject*` address and
@@ -42,7 +41,7 @@ use gremlin_core::usages::{item_usages_alone, Ref, UsageFacts};
 use serde_json::{json, Value};
 
 use crate::binding_pages::control_layout::{
-    DraftInfo, InputKey, InputScan, Leaf, ProfileAccess, Raise, Res,
+    DraftInfo, InputKey, InputScan, Leaf, PageError, ProfileAccess, Res,
 };
 use crate::binding_pages::qt_base::LayoutHost;
 
@@ -51,7 +50,7 @@ pub(crate) mod test_world;
 #[cfg(test)]
 mod tests;
 
-/// The pane's Python `InputItemModel` (`InputItemModel(draft.item, 0, model)`), made and
+/// The pane's `InputItemModel` (`InputItemModel(draft.item, 0, model)`), made and
 /// dropped by the program; the profile owner of the pane model is QML-PROFILE's port.
 pub trait PaneModels: Send + Sync {
     /// A pane model over the open draft; `page_model` is the page model's `QObject*` address.
@@ -123,7 +122,7 @@ fn to_page(key: &CoreKey) -> InputKey {
     }
 }
 
-/// Python's `repr` of the key tuple `_no_input` names, or `None`.
+/// The old program's `repr` of the key tuple `_no_input` names, or `None`.
 fn key_repr(key: Option<&InputKey>) -> String {
     match key {
         None => "None".to_owned(),
@@ -137,55 +136,60 @@ fn key_repr(key: Option<&InputKey>) -> String {
     }
 }
 
-/// A `GremlinError` made here: Python's constructor logs it (`logging.getLogger("system")`,
-/// no traceback: the accepted difference of 2026-12-12) and `str(exc)` is `repr(value)`.
-fn gremlin_error(kind: &str, text: &str) -> Raise {
+/// A refused step made here: the error constructor logs it to the system log (no traceback:
+/// the accepted difference of 2026-12-12), and the error's text is `repr(value)`.
+fn gremlin_error(make: fn(String) -> PageError, text: &str) -> PageError {
     log::error!(target: "system", "{text}");
-    Raise::new(kind, &str_repr(text))
+    make(str_repr(text))
 }
 
-fn no_input(key: Option<&InputKey>) -> Raise {
+fn no_input(key: Option<&InputKey>) -> PageError {
     gremlin_error(
-        "GremlinError",
+        PageError::Refused,
         &format!("No input {} in the open profile", key_repr(key)),
     )
 }
 
-/// The Python exception a program error of the core owners stands for.
-fn raise(error: &GremlinError) -> Raise {
-    let kind = if is_draft_outdated(error) {
-        "DraftOutdated"
+/// What a program error of the core owners stands for: an out-of-date action editor copy,
+/// bad profile data, a failed step of the program's own code (keyboard, mouse, vJoy, plug-in
+/// errors: logged, never shown) or a refused step (every other error).
+fn raise(error: &GremlinError) -> PageError {
+    let make = if is_draft_outdated(error) {
+        PageError::Outdated
+    } else if matches!(error, GremlinError::Profile(_)) {
+        PageError::ProfileData
+    } else if matches!(
+        error,
+        GremlinError::Keyboard(_)
+            | GremlinError::Mouse(_)
+            | GremlinError::MissingImplementation(_)
+            | GremlinError::VJoy(_)
+            | GremlinError::VJoyBusy(_)
+            | GremlinError::VJoyConcurrency(_)
+            | GremlinError::Plugin(_)
+    ) {
+        PageError::Failed
     } else {
-        match error {
-            GremlinError::Profile(_) => "ProfileError",
-            GremlinError::Keyboard(_) => "KeyboardError",
-            GremlinError::Mouse(_) => "MouseError",
-            GremlinError::MissingImplementation(_) => "MissingImplementationError",
-            GremlinError::VJoy(_) => "VJoyError",
-            GremlinError::VJoyBusy(_) => "VJoyBusyError",
-            GremlinError::VJoyConcurrency(_) => "VJoyConcurrencyError",
-            GremlinError::Plugin(_) => "PluginError",
-            _ => "GremlinError",
-        }
+        PageError::Refused
     };
-    gremlin_error(kind, &error.to_string())
+    gremlin_error(make, &error.to_string())
 }
 
 fn snapshot_json(snapshot: &InputSnapshot) -> Value {
     json!({"input": snapshot.input, "actions": snapshot.actions})
 }
 
-/// The kept copy as the page held it (`json.loads` of Python's `json.dumps`).
+/// The kept copy as the page held it (the JSON text parsed back to a value).
 fn snapshot_of(side: &Value) -> Res<InputSnapshot> {
     let text = |v: &Value| v.as_str().map(str::to_owned);
     let input = side
         .get("input")
         .and_then(text)
-        .ok_or_else(|| Raise::new("KeyError", "'input'"))?;
+        .ok_or_else(|| PageError::NotFound("'input'".into()))?;
     let actions = side
         .get("actions")
         .and_then(Value::as_array)
-        .ok_or_else(|| Raise::new("KeyError", "'actions'"))?
+        .ok_or_else(|| PageError::NotFound("'actions'".into()))?
         .iter()
         .filter_map(text)
         .collect();
@@ -338,9 +342,9 @@ impl RustLayoutProfile {
         .unwrap_or_default()
     }
 
-    /// The leaves of the binding `index` of an input (`collect_leaves(root)`); the Python
-    /// call raised `IndexError` for an input or binding that is not there, which reads as no
-    /// leaves here (logged).
+    /// The leaves of the binding `index` of an input (`collect_leaves(root)`); the old program
+    /// call raised for an input or binding that is not there, which reads as no leaves here
+    /// (logged).
     pub fn sequence_leaves(&self, real: &InputKey, index: usize) -> Vec<Leaf> {
         let Some(facts) = self.world.facts() else {
             return Vec::new();
@@ -356,7 +360,7 @@ impl RustLayoutProfile {
         });
         found.flatten().unwrap_or_else(|| {
             log::error!(
-                "Binding page: sequence_leaves raised: IndexError: list index out of range"
+                "Binding page: sequence_leaves raised: out of range: no binding at that place"
             );
             Vec::new()
         })
@@ -486,7 +490,7 @@ impl ProfileAccess for RustLayoutProfile {
                 .input(key)
                 .and_then(|i| i.bindings.get(index))
                 .map(|b| b.root_action.clone())
-                .ok_or_else(|| Raise::new("IndexError", "list index out of range"))?;
+                .ok_or_else(|| PageError::OutOfRange("no binding at that place".into()))?;
             model.remove_binding(key, index).map_err(|e| raise(&e))?;
             model.release(&[root]);
             Ok(())
@@ -563,7 +567,7 @@ impl ProfileAccess for RustLayoutProfile {
         let done = self.run(|model| {
             if model.id() != open.profile {
                 return Err(gremlin_error(
-                    "GremlinError",
+                    PageError::Refused,
                     "That action editor copy is closed.",
                 ));
             }
@@ -573,7 +577,7 @@ impl ProfileAccess for RustLayoutProfile {
         });
         match done {
             None => Err(no_input(Some(real))),
-            // DraftOutdated leaves the draft open, as the Python model's did.
+            // DraftOutdated leaves the draft open, as the old model's did.
             Some(Err(raised)) => Err(raised),
             Some(Ok(index)) => {
                 *lock(&self.draft) = None;

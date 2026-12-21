@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! Reading an axis back from the open profile for the Sensitivity window (PACK-SENS piece
-//! B; Python `c_read`, `_ours`, `_read_curve`, `_left_out_names`, `_sens_adv`
+//! B; the read functions `c_read`, `_ours`, `_read_curve`, `_left_out_names`, `_sens_adv`
 //! and `_sens_data`; 05 S157, S160): the window's pieces on the axis's binding (found by
 //! `core::binding_summary::recognise`), each slot as Basic values or an Advanced curve
 //! copy, the other actions the window leaves out, and the device's axes.
@@ -239,9 +239,9 @@ fn float_of(value: &Value) -> Result<f64, EditorError> {
             "nan" => Ok(f64::NAN),
             "inf" | "+inf" | "infinity" => Ok(f64::INFINITY),
             "-inf" | "-infinity" => Ok(f64::NEG_INFINITY),
-            other => other.parse().map_err(|_| {
-                EditorError::BadValue(format!("could not convert string to float: '{text}'"))
-            }),
+            other => other
+                .parse()
+                .map_err(|_| EditorError::BadValue(format!("'{text}' isn't a number"))),
         },
         other => Err(EditorError::WrongType(format!(
             "float() argument must be a string or a real number, not '{other}'"
@@ -277,9 +277,10 @@ pub(crate) fn curve_of_adv(adv: &Value) -> Result<(Curve, [f64; 4]), EditorError
         .and_then(Value::as_array)
         .ok_or_else(|| EditorError::NotFound("'points'".into()))?
     {
-        let pair = point.as_array().filter(|p| p.len() == 2).ok_or_else(|| {
-            EditorError::BadValue("not enough values to unpack (expected 2)".into())
-        })?;
+        let pair = point
+            .as_array()
+            .filter(|p| p.len() == 2)
+            .ok_or_else(|| EditorError::BadValue("a curve point is not an [x, y] pair".into()))?;
         points.push((float_of(&pair[0])?, float_of(&pair[1])?));
     }
     let as_point = |(x, y): (f64, f64)| Value::Array(vec![fill_number(x), fill_number(y)]);

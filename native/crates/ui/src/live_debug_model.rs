@@ -1,17 +1,17 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The Live Log Reader's Config, Debug and Input Monitor tabs (01 S125; moved from
-//! `gremlin/ui/live_debug.py` under the same names): `LiveLog`, `DebugLog` and `InputMonitor`,
+//! The Live Log Reader's Config, Debug and Input Monitor tabs (01 S125):
+//! `LiveLog`, `DebugLog` and `InputMonitor`,
 //! made by `DialogLiveLog.qml` (`import Gremlin.Backend`). The rules are
 //! [`crate::live_log_window`]; the files, settings, log feed and Input Monitor capture stay
-//! Python's behind [`LogEnv`] and [`MonitorEnv`] (`gremlin.ui.rust_install.install_live_log`).
+//! the program's behind [`LogEnv`] and [`MonitorEnv`] (the live log backend).
 //! The window's 400 ms refresh timer stays in the QML.
 //!
-//! Each step's [`Event`]s are delivered in Python's order. Live's new rows go straight into
+//! Each step's [`Event`]s are delivered in order. Live's new rows go straight into
 //! the Debug view's document (`attachView`): the rows are inserted after its end (after a new
 //! block when rows were there) and the oldest blocks removed, before `appended` is emitted.
 //! The document is held weakly; once its view has gone, Live redraws through `changed`
-//! instead (Python's `textDocument()` on the deleted view raised out of the slot).
+//! instead (a `textDocument()` on the deleted view would raise out of the slot).
 
 // cxx-qt's generated bridge code holds `unsafe` blocks, `extern` blocks and `export_name`;
 // this file has no hand-written unsafe.
@@ -360,7 +360,7 @@ impl qobject::DebugLog {
     }
 
     /// Runs a rules step, then delivers what it did (the document edits before the
-    /// signals that follow them, in Python's order).
+    /// signals that follow them, in order).
     fn step<T: Default>(mut self: Pin<&mut Self>, f: impl FnOnce(&mut rules::DebugLog) -> T) -> T {
         let view = self.doc_ok();
         let deleted = self.doc_deleted();
@@ -398,7 +398,7 @@ impl qobject::DebugLog {
         out
     }
 
-    // A property read while a step runs (Python code the step called reached QML) reads as
+    // A property read while a step runs reads as
     // the default instead of panicking across the FFI boundary.
     fn read<T: Default>(&self, f: impl FnOnce(&rules::DebugLog) -> T) -> T {
         let Ok(st) = self.st.try_borrow() else {
@@ -492,7 +492,7 @@ impl qobject::DebugLog {
         (rules::TAIL_BYTES / 1024) as i32
     }
     fn get_logging_on(&self) -> bool {
-        // Python's starts True before the first refresh.
+        // It starts True before the first refresh.
         self.st
             .try_borrow()
             .map_or(true, |st| st.as_ref().is_none_or(|st| st.logging_on()))
@@ -544,13 +544,10 @@ impl qobject::DebugLog {
     fn open_folder(self: Pin<&mut Self>) {
         let folder = self.read_mut(|st| st.folder());
         if let Err(e) = std::fs::create_dir_all(&folder) {
-            // Python: the OSError of `mkdir` left the slot (`[WinError n] ...: 'folder'`).
+            // The error of `mkdir` left the slot.
             if let Some(env) = log_backend() {
-                use gremlin_core::os_errors::{os_error_class, os_error_text, OsStyle};
                 env.log_error(&format!(
-                    "openFolder raised: {}: {}",
-                    os_error_class(&e),
-                    os_error_text(&e, &folder, OsStyle::WinError)
+                    "openFolder raised: file: the folder '{folder}' can't be made: {e}"
                 ));
             }
             return;

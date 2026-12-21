@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Expected texts under `testdata/` were written by Python's `Profile._xml_text` after the
+//! Expected texts under `testdata/` were written by the old program's `Profile._xml_text` after the
 //! same edits (R-PROFILE's script: golden samples loaded, `uuid.uuid4` counting from 1).
 
 use super::*;
@@ -23,7 +23,7 @@ fn load(text: &str) -> ProfileModel {
     ProfileModel::load(text, None, &LoadContext::default()).unwrap()
 }
 
-/// Ids as the Python run made them: `00000000-0000-4000-8000-<n>` from `first`.
+/// Ids as the old program's run made them: `00000000-0000-4000-8000-<n>` from `first`.
 fn python_ids(model: &mut ProfileModel, first: u64) {
     let mut n = first;
     model.set_id_source(move || {
@@ -55,7 +55,7 @@ fn same_text(name: &str, got: &str, want: &str) {
     );
 }
 
-// ---- load, save, snapshot (test_golden_profile.py, test_profile_unsaved.py) ----------
+// ---- load, save, snapshot ----------
 
 #[test]
 fn golden_profiles_round_trip_byte_for_byte() {
@@ -84,7 +84,7 @@ fn golden_profiles_round_trip_byte_for_byte() {
 
 #[test]
 fn raw_xml_keeps_its_meaning_without_growing() {
-    // Python grows mixed content on every save (to-do 168, quirk Q1); the reader's
+    // The old program grows mixed content on every save (to-do 168, quirk Q1); the reader's
     // writer doesn't, so the model gives profile_xml's text.
     let model = load(RAW_XML);
     assert_eq!(model.xml_text(), write(&read(RAW_XML).unwrap()));
@@ -165,7 +165,7 @@ fn an_edit_undone_is_not_unsaved() {
 
 #[test]
 fn looks_unsaved_reuses_its_answer_until_an_edit_is_noted() {
-    // test_handson_Q19_unsaved_cache.py: no rebuild while the count stands still.
+    // No rebuild while the count stands still.
     let _lock = super::tests_ops::GLOBAL_COUNT
         .lock()
         .unwrap_or_else(|e| e.into_inner());
@@ -197,7 +197,7 @@ fn every_model_has_its_own_id() {
 
 #[test]
 fn settings_follow_python() {
-    // test_profile_settings.py: defaults, own delay, clamped initial values, Use Heuristic.
+    // Defaults, own delay, clamped initial values, Use Heuristic.
     let mut model = ProfileModel::new();
     model.set_options_macro_delay(0.2);
     assert!(model
@@ -284,7 +284,7 @@ fn duplicate_or_incomplete_actions_are_refused() {
 
 #[test]
 fn inputs_are_grouped_per_device_as_python_holds_them() {
-    // Python's inputs dict: a device's inputs together, devices in first-seen order.
+    // The old program's inputs dict: a device's inputs together, devices in first-seen order.
     let model = load(ACTIONS_ALL);
     let mut input = model.document().inputs[0].clone();
     input.device_id = THROTTLE.into();
@@ -300,7 +300,7 @@ fn inputs_are_grouped_per_device_as_python_holds_them() {
     );
 }
 
-// ---- modes (test_modes.py TestModeHierarchy, test_undo_delete_mode.py) ----------------
+// ---- modes ----------------
 
 #[test]
 fn mode_hierarchy_basics() {
@@ -743,7 +743,7 @@ fn rename_reaches_change_mode_and_script_settings() {
     assert_eq!(written(&model), after);
 }
 
-// ---- bindings and behaviour (test_input_item_binding_model.py) -------------------------
+// ---- bindings and behaviour -------------------------
 
 #[test]
 fn binding_edits_write_what_python_writes() {
@@ -795,7 +795,7 @@ fn action_name_is_saved() {
     assert!(model.xml_text().contains("<action-name>Gear</action-name>"));
 }
 
-// ---- library (test_profile.py, test_profile_unused_actions.py) -------------------------
+// ---- library -------------------------
 
 fn tiny() -> ProfileModel {
     let mut model = ProfileModel::new();
@@ -805,7 +805,7 @@ fn tiny() -> ProfileModel {
 
 #[test]
 fn release_removes_unused_actions_recursively() {
-    // test_library_remove_unused_recursive.
+    // Library remove-unused, recursive.
     let mut model = tiny();
     let top = model.create_root();
     let middle = model.create_root();
@@ -901,7 +901,7 @@ fn loaded_actions_take_their_bindings_input_type() {
     assert_eq!(model.behavior_of("missing"), None);
 }
 
-// ---- swaps, drops, snapshots (test_swap_devices.py, Device Pack, History) -------------
+// ---- swaps, drops, snapshots -------------
 
 #[test]
 fn swap_devices_writes_what_python_writes() {
@@ -1066,7 +1066,7 @@ fn uuid_helpers() {
     );
 }
 
-/// RUST-PROFILE-SECTIONS: Python's `Profile.from_xml` then `to_xml`
+/// RUST-PROFILE-SECTIONS: the old program's `Profile.from_xml` then `to_xml`
 /// (saved answers, kept by hand) drops every unknown top-level
 /// section, root attribute, namespace, comment and unknown child of `<settings>`.
 #[test]
@@ -1111,8 +1111,8 @@ fn load_error(text: &str) -> String {
     }
 }
 
-/// Python `InputItemBinding.from_xml`, and its UUID compare: the message names the device
-/// as `str(UUID)` and a key's id as `(scan, extended)` (test_golden: `profile_host`'s
+/// The old program's `InputItemBinding.from_xml`, and its UUID compare: the message names the device
+/// as `str(UUID)` and a key's id as `(scan, extended)` (`profile_host`'s
 /// `dangling_*` steps).
 #[test]
 fn a_binding_to_an_action_the_library_lacks_stops_the_load_in_pythons_words() {
@@ -1135,7 +1135,7 @@ fn a_binding_to_an_action_the_library_lacks_stops_the_load_in_pythons_words() {
     .unwrap();
 }
 
-/// 05 S67 (list 25), was Python's "action resolution chain": a link to an action the file
+/// 05 S67 (list 25), was the old program's "action resolution chain": a link to an action the file
 /// doesn't have is left out, the profile opens, one message counts and names it, and the
 /// model counts as saved (the file changes only at Save).
 #[test]
@@ -1181,14 +1181,14 @@ fn several_missing_links_are_counted_in_the_plural() {
     );
 }
 
-/// Python `Settings.from_xml`: a profile with no `<settings>` is refused.
+/// The old program's `Settings.from_xml`: a profile with no `<settings>` is refused.
 #[test]
 fn a_profile_without_settings_is_refused() {
     let text = bound_to("x", "", "button", 1).replace(SETTINGS, "");
     assert_eq!(load_error(&text), "Missing settings node in profile.");
 }
 
-/// Python `Settings.from_xml` requires `startup-mode` and `macro-default-delay`.
+/// The old program's `Settings.from_xml` requires `startup-mode` and `macro-default-delay`.
 #[test]
 fn the_settings_python_requires_are_required() {
     let text = bound_to("x", "", "button", 1).replace(SETTINGS, "<settings/>");
@@ -1207,7 +1207,7 @@ fn the_settings_python_requires_are_required() {
 }
 
 /// R14 (PGP-PARSE-TEXT): a kept copy of an input that can't be read back is refused in the
-/// words and order of Python's `_check_snapshot` (expat's text for bad XML, every block parsed
+/// words and order of the old program's check snapshot (expat's text for bad XML, every block parsed
 /// before any is checked, a block that is not an `<action>` skipped).
 #[test]
 fn a_kept_copy_that_cannot_be_read_is_refused_as_python_refuses_it() {
@@ -1235,7 +1235,7 @@ fn a_kept_copy_that_cannot_be_read_is_refused_as_python_refuses_it() {
             Err(other) => format!("{other:?}"),
         };
         let python = case["error"].as_str().unwrap();
-        // Gripe 92: Python's words after "can't be read:" are the log's, the window says only
+        // Gripe 92: the old program's words after "can't be read:" are the log's, the window says only
         // the plain sentence (this golden pins the old words, so it is compared as changed).
         let want = if python.contains("The kept copy of the input can't be read:") {
             format!(

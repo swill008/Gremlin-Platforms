@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! `HealthModel`: the Health window's lines (01 S197, D-01-HEALTH), made by QML
-//! (`HealthModel {}` in `DialogHealth.qml`, `import Gremlin.Backend`). Moved from
-//! `gremlin/ui/health_model.py`; the rules are in [`crate::health_window`]. Every QML-facing
+//! (`HealthModel {}` in `DialogHealth.qml`, `import Gremlin.Backend`).
+//! The rules are in [`crate::health_window`]. Every QML-facing
 //! name is kept. The model's one timer (open-profile notices wait 300 ms before the index
 //! reads the open profile again; a newer start replaces an older one, as `QTimer.start`) is a
 //! `SystemClock.call_after` job queued back to the model's thread.
@@ -246,7 +246,7 @@ impl cxx_qt::Initialize for qobject::HealthModel {
             live.push(self.qt_thread());
         }
         let Some(be) = win::backend() else { return };
-        // `__init__`: follow the program, then show the results.
+        // Follow the program, then show the results.
         let changes = self.as_mut().rust_mut().st.start(be.as_ref());
         self.as_mut().apply(changes);
     }

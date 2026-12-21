@@ -125,7 +125,7 @@ QtObject {
         out.push("label=" + picker.missingLabel)
         picker.refresh()
         out.push("changes=" + root.changes)
-        // Out of range: nothing happens (Python returned).
+        // Out of range: nothing happens (the pick is ignored).
         picker.pick(-1)
         picker.pick(2)
         picker.pick(0)

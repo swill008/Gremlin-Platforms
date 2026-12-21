@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! Golden tests against `test/golden_files/device_paths_expected.json` (saved answers,
-//! kept by hand, from `gremlin/device_paths.py` alone). The reader
+//! kept by hand, from the old program's device paths alone). The reader
 //! is a stub that records the GUID asked; no Windows call is made.
 
 use std::cell::RefCell;
@@ -38,7 +38,7 @@ fn instance_id_matches_python() {
     let cases = golden["instance_id"].as_array().expect("cases");
     assert!(cases.len() >= 10);
     for case in cases {
-        // Python's `None` is "nothing to read".
+        // The old program's `None` is "nothing to read".
         let input = case["input"].as_str().unwrap_or("");
         assert_eq!(
             instance_id(input),
@@ -57,7 +57,7 @@ fn hid_instance_matches_python() {
         let text = case["guid"].as_str().expect("guid");
         let answer = case["answer"].as_str().expect("answer");
         let asked: RefCell<Option<String>> = RefCell::new(None);
-        // A reader that raises in Python answers "" here (the call cannot fail, it says "").
+        // A reader that raises in the old program answers "" here (the call cannot fail, it says "").
         let raises = case["raises"].as_bool().expect("raises");
         let read = |g: Guid| {
             *asked.borrow_mut() = Some(hex(g));
@@ -72,7 +72,7 @@ fn hid_instance_matches_python() {
         } else {
             None
         };
-        // Python also reads `urn:uuid:` text; the program only ever holds parsed keys.
+        // The old program also reads `urn:uuid:` text; the program only ever holds parsed keys.
         let Some(key) = parse_uuid(text) else {
             assert!(
                 text.contains("urn:") || case["result"] == "",
@@ -82,7 +82,7 @@ fn hid_instance_matches_python() {
         };
         let got = hid_instance(key, reader);
         assert_eq!(got, case["result"].as_str().expect("result"), "{text:?}");
-        // The gate closed: Python never asks DirectInput, and neither do we.
+        // The gate closed: DirectInput is never asked.
         let expect_asked = case["asked"].as_str().expect("asked");
         let real = case["real"].as_bool().expect("real");
         let asked = asked.into_inner().unwrap_or_default();

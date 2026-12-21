@@ -4,30 +4,30 @@
 
 use super::*;
 
-/// Everything the Backend calls out to. Each method is one Python call; the host does it
+/// Everything the Backend calls out to. Each method is one call the Backend makes; the host does it
 /// (and the golden test's host logs it).
 pub trait BackendHost: DeviceFacts {
     /// `threads.assert_main(what)`.
     fn assert_main(&mut self, what: &str);
-    /// `shared_state.hold_input_highlighting(holder)`.
+    /// `hold_input_highlighting(holder)`.
     fn hold_highlight(&mut self, holder: &str);
-    /// `shared_state.release_input_highlighting(holder)`.
+    /// `release_input_highlighting(holder)`.
     fn release_highlight(&mut self, holder: &str);
-    /// `shared_state.suspend_input_highlighting()`.
+    /// `suspend_input_highlighting()`.
     fn suspend_highlight(&mut self) -> bool;
     /// `code_runner.profile_snapshot(self.profile)`: a copy of the open profile to run.
-    fn profile_snapshot(&mut self) -> Result<String, PyError>;
+    fn profile_snapshot(&mut self) -> Result<String, MainError>;
     /// `input_thread.is_running()`.
     fn input_is_running(&mut self) -> bool;
     /// `input_thread.is_inline()`.
     fn input_is_inline(&mut self) -> bool;
     /// `input_thread.call(fn, *args)`: queued (or run at once when the thread is inline).
-    fn input_call(&mut self, command: &InputCommand) -> Result<(), PyError>;
+    fn input_call(&mut self, command: &InputCommand) -> Result<(), MainError>;
     /// `fn(*args)` on this thread.
-    fn run_direct(&mut self, command: &InputCommand) -> Result<(), PyError>;
+    fn run_direct(&mut self, command: &InputCommand) -> Result<(), MainError>;
     /// `self.runner.is_running()`.
     fn runner_is_running(&mut self) -> bool;
-    /// A Backend or global signal: `emit(name, args)`, the args as Python writes them.
+    /// A Backend or global signal: `emit(name, args)`, the args as the old program writes them.
     fn emit(&mut self, name: &str, args: &[String]);
     /// `self.config.value(section, group, name)`, the key written "section.group.name".
     fn config_value(&mut self, key: &str) -> Value;
@@ -37,7 +37,7 @@ pub trait BackendHost: DeviceFacts {
     fn devices_switching(&mut self) -> bool;
     /// `trace.screen_saver(text)`.
     fn trace_screen_saver(&mut self, text: &str);
-    /// `util.same_path(a, b)`; `None` is Python's `None`.
+    /// `util.same_path(a, b)`; `None` is an absent path.
     fn same_path(&mut self, a: Option<&str>, b: Option<&str>) -> bool;
     /// `sys.executable`.
     fn executable(&self) -> String;
@@ -69,16 +69,16 @@ pub trait BackendHost: DeviceFacts {
     fn profile_to_xml(&mut self, path: &str) -> Result<(), SaveIssue>;
     /// `self.profile.fpath = path`.
     fn set_profile_path(&mut self, path: &str);
-    /// `self._recovery.saved(path)`.
+    /// `recovery.saved(path)`.
     fn recovery_saved(&mut self, path: &str);
-    /// `self._recovery.forget_session()`.
+    /// `recovery.forget_session()`.
     fn recovery_forget_session(&mut self);
-    /// `self._recovery.offer_for(path)`.
+    /// `recovery.offer_for(path)`.
     fn recovery_offer_for(&mut self, path: Option<&str>) -> Option<Value>;
     /// `profile.Profile()` made to be read into (not the open one yet).
     fn profile_create_pending(&mut self);
     /// `new_profile.from_xml(Path(path))`; the pending profile has that path after it.
-    fn profile_from_xml(&mut self, path: &str) -> Result<(), PyError>;
+    fn profile_from_xml(&mut self, path: &str) -> Result<(), MainError>;
     /// `self.profile = new_profile`: the pending profile becomes the open one.
     fn profile_adopt_pending(&mut self);
     /// `self.profile = profile.Profile()`: a new, empty profile is open (no path).
@@ -92,7 +92,7 @@ pub trait BackendHost: DeviceFacts {
     /// `sys.path.insert(0, folder)`.
     fn sys_path_insert(&mut self, folder: &str);
     /// `output.cant_send_bindings(loaded)`: dictionaries with `device_guid`, `device_name`.
-    fn cant_send_bindings(&mut self) -> Result<Vec<Value>, PyError>;
+    fn cant_send_bindings(&mut self) -> Result<Vec<Value>, MainError>;
     /// `binding_edit.device_name(guid, loaded)`: a device's name even when unplugged.
     fn binding_device_name(&mut self, guid: &str) -> String;
     /// Whether the JavaScript function (`list` or `run`) is callable (`isCallable()`).

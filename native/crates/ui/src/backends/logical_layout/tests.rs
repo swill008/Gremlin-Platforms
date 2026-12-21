@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The Logical Device page's Rust backend: its store calls against what Python's
-//! `_LogicalPageBackend` answered (`test/golden_files/logical_page_backend_expected.json`, saved answers
+//! The Logical Device page's Rust backend: its store calls against what the old program's
+//! LogicalPageBackend answered (`test/golden_files/logical_page_backend_expected.json`, saved answers
 //! kept by hand), the page's rules over the real rows' owner
 //! (journey j11's random walk), and a race of the page's edits against the Run.
 
@@ -199,7 +199,7 @@ fn backend(rows: Arc<LogicalDeviceRows>, hub: Arc<dyn NoticeHub>) -> RustLogical
     )
 }
 
-// -- the store calls against Python ------------------------------------------------------
+// -- the store calls against the old program ------------------------------------------------------
 
 fn golden() -> Value {
     gremlin_core::pyjson::parse(include_str!(
@@ -208,7 +208,7 @@ fn golden() -> Value {
     .expect("the golden file reads")
 }
 
-/// `_item_tuple`.
+/// item tuple.
 fn tuple(item: &Item) -> Value {
     json!([
         item.kind.name(),
@@ -226,7 +226,7 @@ fn tuple(item: &Item) -> Value {
 fn res(result: Res<()>) -> Value {
     match result {
         Ok(()) => json!({"ok": null}),
-        Err(e) => json!({"error": [e.kind, e.message]}),
+        Err(e) => json!({"error": e.to_string()}),
     }
 }
 
@@ -258,7 +258,7 @@ fn every_store_call_gives_python_s_answer_and_rows() {
                     res(b.create_many(kind, call[2].as_i64().unwrap(), &text(3), &text(4)))
                 }
                 "store_items" => json!({"ok": b.ordered().iter().map(tuple).collect::<Vec<_>>()}),
-                // Python's model logged what these raised and read nothing.
+                // The old program's model logged what these raised and read nothing.
                 "store_item" => {
                     let item = b.item(&text(1)).as_ref().map_or(Value::Null, tuple);
                     if raised {
@@ -369,7 +369,7 @@ fn random_walk_over_the_real_rows() {
     );
 }
 
-// -- the links against Python ------------------------------------------------------------
+// -- the links against the old program ------------------------------------------------------------
 
 mod links_golden {
     use std::collections::HashMap;
@@ -559,7 +559,7 @@ mod links_golden {
                 "set_axis_mode" => {
                     let got = match links.set_axis_mode(&id_arg(1), call[2].as_str().unwrap()) {
                         Ok(()) => json!({"ok": null}),
-                        Err(e) => json!({"error": [e.kind, e.message]}),
+                        Err(e) => json!({"error": e.to_string()}),
                     };
                     let want = if step.get("error").is_some() {
                         json!({"error": step["error"]})
@@ -589,8 +589,8 @@ mod links_golden {
     }
 }
 
-/// An Assign Hardware link from an OSC input sets the input's `osc_uid` at once, as Python's
-/// `_add_link` did (`item.osc_uid = osc_uid`), not only when the profile is saved.
+/// An Assign Hardware link from an OSC input sets the input's `osc_uid` at once, as the old program's
+/// add link did (`item.osc_uid = osc_uid`), not only when the profile is saved.
 #[test]
 fn a_link_from_an_osc_input_sets_its_uid_at_once() {
     use gremlin_core::profile_model::{InputKey, LoadContext, ProfileModel};
@@ -714,7 +714,7 @@ fn race_page_edits_against_the_run() {
         let _ = b.delete("axis-3");
         b.restore_memento(&before).unwrap();
         let mut after = b.memento();
-        // The uids of controls made again by the restore are new (Python's too).
+        // The uids of controls made again by the restore are new (the old program's too).
         for memo in [&mut after] {
             if let Some(Value::Array(inputs)) = memo.get_mut("inputs") {
                 for e in inputs {

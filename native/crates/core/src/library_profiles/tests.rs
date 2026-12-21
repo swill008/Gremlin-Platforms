@@ -107,7 +107,7 @@ fn left_keys(profile: &ProfileModel) -> Vec<InputKey> {
         .collect()
 }
 
-/// The change Python's generator makes: every LEFT input moves to OTHER.
+/// The change the recorded run made: every LEFT input moves to OTHER.
 fn move_left(profile: &mut ProfileModel, _open: bool) -> BatchAnswer {
     let keys = left_keys(profile);
     let with_actions = profile.move_inputs(&keys, LEFT_ID, OTHER_ID);
@@ -164,7 +164,6 @@ fn a_change_in_a_never_saved_profile_is_not_looked_for_in_the_next_one() {
     assert!(!r.profiles.got_change("", &mark));
 }
 
-// Mirrors test_device_library_LP_profiles.py::test_profiles_using_lists_open_saved_and_recent
 #[test]
 fn profiles_using_lists_open_saved_and_recent() {
     let files = FakeFiles {
@@ -228,7 +227,7 @@ fn a_damaged_profile_that_names_the_stick_is_listed_with_its_problem() {
     );
 }
 
-// Mirrors ...::test_profiles_using_sees_the_open_profile_as_it_is_in_memory
+// Profiles using sees the open profile as it is in memory
 #[test]
 fn the_open_profile_is_seen_as_it_is_in_memory() {
     let files = FakeFiles::default();
@@ -259,7 +258,7 @@ fn the_open_profile_is_seen_as_it_is_in_memory() {
         .is_empty());
 }
 
-// Mirrors test_device_library_FM_profiles.py (the open profile is always offered)
+// The open profile is always offered.
 #[test]
 fn the_open_profile_is_offered_with_no_bindings_for_the_sticks() {
     let files = FakeFiles::default();
@@ -339,7 +338,7 @@ fn a_folder_that_cant_be_read_still_lists_the_recent_list() {
     assert_eq!(rows(&found), vec![("recent".to_owned(), false, 23)]);
 }
 
-// Mirrors ...::test_read_profile_reasons_and_shared_logical_device_kept
+// Read profile reasons and shared logical device kept
 #[test]
 fn read_profile_says_why_it_cant_be_read() {
     let files = FakeFiles::default();
@@ -463,7 +462,7 @@ fn inside_responsive_saved_profiles_file_work_runs_while_the_event_loop_turns() 
         "the event loop didn't turn while the file steps ran"
     );
 
-    // Outside responsive() the step runs where it is called (as Python's background()).
+    // Outside responsive() the step runs where it is called (as a plain background call does).
     lock(&files.ran_on).clear();
     release.set();
     assert!(profiles.read_profile("profiles/good.xml").is_ok());
@@ -489,7 +488,7 @@ fn background_runs_here_without_a_pump_and_brings_a_panic_back() {
     assert!(!WAITING.with(Cell::get), "the wait ended");
 }
 
-// Mirrors ...::test_batch_changes_each_and_names_the_ones_it_cant
+// Batch changes each and names the ones it cant
 #[test]
 fn batch_changes_each_and_names_the_ones_it_cant() {
     let mut files = FakeFiles::default();
@@ -555,8 +554,8 @@ fn batch_changes_each_and_names_the_ones_it_cant() {
     assert_eq!(*lock(&r.history.saved), vec!["profiles/good.xml"]);
 }
 
-// Mirrors ...::test_a_change_that_raises_leaves_the_file_as_it_was and
-// ...::test_a_refused_change_counts_as_failed (a change that fails answers failed)
+// A change that raises leaves the file as it was and
+// A refused change counts as failed (a change that fails answers failed)
 #[test]
 fn a_refused_change_leaves_files_as_they_were_and_counts_as_failed() {
     let files = FakeFiles::default();
@@ -616,7 +615,7 @@ fn a_refused_change_leaves_files_as_they_were_and_counts_as_failed() {
     let _ = open_text;
 }
 
-// Mirrors ...::test_a_change_that_raises_leaves_the_open_profile_as_it_was
+// A change that raises leaves the open profile as it was
 #[test]
 fn a_change_that_fails_puts_the_open_profile_back() {
     let files = FakeFiles::default();
@@ -714,7 +713,7 @@ fn read_gives_the_open_profile_as_it_is() {
     );
 }
 
-/// Python's own bytes for one batch edit (saved answers, kept by hand): the
+/// The old program's own bytes for one batch edit (saved answers, kept by hand): the
 /// saved profile is the same meaning, byte for byte, and the rows and result match.
 #[test]
 fn one_batch_edit_saves_the_bytes_python_saves() {
@@ -736,7 +735,7 @@ fn one_batch_edit_saves_the_bytes_python_saves() {
         Arc::new(OpenSlot::new(None)),
         history.clone(),
     );
-    // Rows as Python lists them (the damaged file is left out).
+    // Rows as the recorded answer lists them (the damaged file is left out).
     let found = profiles.profiles_using(&guids(&[LEFT_ID]), false);
     let want: Vec<(String, bool, i64)> = expected["rows"]
         .as_array()
@@ -772,7 +771,7 @@ fn one_batch_edit_saves_the_bytes_python_saves() {
     );
     assert_eq!(result.changed, vec![p.clone()]);
     assert_eq!(result.failed, vec![damaged.clone()]);
-    // Python names the file and says it was left as it was; the parser's words differ.
+    // The old program names the file and says it was left as it was; the parser's words differ.
     assert!(result.warnings[0].starts_with("damaged.xml couldn't be read: "));
     assert!(result.warnings[0].ends_with(" It was left as it was."));
     assert_eq!(expected["failed"][0], "damaged.xml");

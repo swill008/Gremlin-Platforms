@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Device Pack import (`gremlin/device_pack.py`, the import side; 08 S72-S79, S106;
+//! Device Pack import (the import side; 08 S72-S79, S106;
 //! 10 S23-S24, S35, S60-S64). No UI.
 //!
-//! Ported here, function for function: `_read_zip` ([`read_zip`]), `pack_item_ids`
-//! ([`item_ids`]), `_plan_wires` ([`PackImport::plan_wires`]), `_device_limits`
-//! ([`device_limits`]), `_merge_module`, `_write_pictures`, `_apply_wires` and
+//! Function for function: [`read_zip`], `pack_item_ids`
+//! ([`item_ids`]), [`PackImport::plan_wires`],
+//! [`device_limits`], the module merge, the picture writer, the wires apply and
 //! `apply_zip` ([`PackImport::apply_zip`]). [`PackImport`] implements
 //! [`PackPort`](crate::library_copy::PackPort), the port Copy to Another Stick and
 //! Restore use.
@@ -13,12 +13,12 @@
 //! What is not in Rust yet is behind two small traits the app implements (tests fake
 //! them), as `library_copy` does:
 //!
-//! - [`PackStore`]: the module store (`gremlin.modules.store`: device folders, damage
+//! - [`PackStore`]: the module store (device folders, damage
 //!   checks, the History-recording writes, known and live devices).
 //! - [`PackWorld`]: the Logical Device's and OSC's own files (`LogicalDevice`,
 //!   `osc_persist`), which an import can add inputs to. [`NoWorld`] has neither.
 //!
-//! Differences from Python are listed on page 14 and in the doc of the function.
+//! Differences from the old program are listed on page 14 and in the doc of the function.
 
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::io;
@@ -98,7 +98,7 @@ type Doc = Map<String, Value>;
 /// A file an import wrote: its path and what it held before (None: it was new).
 pub type Written = (PathBuf, Option<Vec<u8>>);
 
-/// A pack that could not be opened: "This file can't be read." (gripe 92); Python's own
+/// A pack that could not be opened: "This file can't be read." (gripe 92); the system's own
 /// words (`[Errno 2] No such file or directory: 'path'`) go to the log.
 pub fn read_failure(e: &std::io::Error, path: &str) -> String {
     plain_pack_problem(&crate::os_errors::os_error_text(
@@ -111,7 +111,7 @@ pub fn read_failure(e: &std::io::Error, path: &str) -> String {
 /// Who an import's writes name in History and the logs.
 pub const WHO: &str = "Export / Import Device";
 
-/// `_shown_path`: `<device folder>\module.json`.
+/// The shown path: `<device folder>\module.json`.
 pub fn shown_path(path: &Path) -> String {
     let name = path
         .file_name()

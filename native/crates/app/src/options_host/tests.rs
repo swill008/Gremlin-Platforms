@@ -240,7 +240,7 @@ fn the_rows_are_the_registered_option_rows_of_the_python_program() {
 
 #[test]
 fn the_qml_search_path_names_are_resolved_to_the_programs_qml_folder() {
-    // Python resolves `qml:Name.qml` through the `qml` search path; Qt in the Rust program
+    // The old program resolves `qml:Name.qml` through the `qml` search path; Qt in the Rust program
     // needs the file URL itself ("file:///qml:Name.qml" fails to load).
     let rows = rows_in(Path::new("C:\\prog dir"));
     let log = rows
@@ -267,7 +267,7 @@ fn the_window_backend_over_test_mode_reads_and_writes_only_fakes() {
         Arc::new(SystemClock) as Arc<dyn Clock>,
     ));
     // The program registers no settings yet (page 14, WIRE-5 gap); this test registers the one
-    // it touches, as Python's modules do.
+    // it touches, as the old program's modules do.
     config
         .register(
             "global",

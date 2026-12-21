@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The Modules page's backend against the Python program's own results
+//! The Modules page's backend against the old program's own results
 //! (saved answers, kept by hand): each case's results, the events in
 //! order (trace lines, `Persist ...` lines, History's calls, log lines, refused-save dialog,
 //! folder index resets) and the files afterwards (real PNGs, as SHA-1 and size); the small
@@ -67,7 +67,7 @@ fn push(events: &Events, event: Value) {
     events.lock().unwrap().push(event);
 }
 
-/// What the store asks of the app: every callback is an event, as Python's patched ones were.
+/// What the store asks of the app: every callback is an event, as the old program's patched ones were.
 struct Env {
     events: Events,
     shown: Shown,
@@ -200,7 +200,7 @@ impl ModuleHistoryPort for History {
     }
 }
 
-/// The program around the page: records what Python's patched seams recorded; the devices
+/// The program around the page: records what the old program's patched seams recorded; the devices
 /// are none, the open profile has no wires.
 struct World {
     events: Events,
@@ -213,7 +213,7 @@ struct World {
     uid: Mutex<Option<String>>,
     /// The sticks plugged in (none unless a test plugs one in).
     plugged: Mutex<Vec<PhysicalDevice>>,
-    /// Every id with a name counts as plugged in for a Save (the Python golden saved plugged-in
+    /// Every id with a name counts as plugged in for a Save (the old program golden saved plugged-in
     /// sticks; an unplugged one keeps its stored id, D-OFFLINE-EDIT, and has its own test).
     saves_plugged: AtomicBool,
 }
@@ -517,7 +517,7 @@ fn card_of(row: &Value) -> Card {
     }
 }
 
-/// One op of a case, as the generator's `_do` runs it.
+/// One op of a case, as the generator's do runs it.
 fn run_op(rig: &Rig, op: &Value, kept: &mut BTreeMap<String, Value>) -> Value {
     let be = &rig.backend;
     let shown = |text: &str| json!(rig.shown.text(text));
@@ -607,7 +607,7 @@ fn expected() -> Value {
 }
 
 /// A value's text with each new background layer's random id (`d_bg` and 12 hex digits)
-/// blanked: Python and Rust each make their own.
+/// blanked: the old program and Rust each make their own.
 fn same(value: &Value) -> String {
     let text = value.to_string();
     let mut out = String::new();
@@ -697,20 +697,24 @@ fn the_set_order_is_the_one_cpython_iterates_in() {
 }
 
 #[test]
-fn windows_errors_are_the_classes_and_numbers_python_raises() {
+fn windows_errors_are_the_words_for_the_kinds_python_raises() {
     for case in expected()["os_error_repr"].as_array().unwrap() {
         let code = case["winerror"].as_i64().unwrap() as i32;
-        let text = os_error_repr(&io::Error::from_raw_os_error(code));
-        let want = format!(
-            "{}({}, ",
-            case["cls"].as_str().unwrap(),
-            case["errno"].as_i64().unwrap()
-        );
+        let text = os_error_words(&io::Error::from_raw_os_error(code));
+        let what = match case["cls"].as_str().unwrap() {
+            "FileNotFoundError" => "file not found",
+            "PermissionError" => "no permission",
+            "FileExistsError" => "already exists",
+            "NotADirectoryError" => "not a folder",
+            "OSError" => "system error",
+            other => panic!("no words for {other}"),
+        };
+        let want = format!("{what}: ");
         assert!(text.starts_with(&want), "{code}: {text}");
     }
     assert_eq!(
-        os_error_repr(&io::Error::from_raw_os_error(5)),
-        "PermissionError(13, 'Access is denied')"
+        os_error_words(&io::Error::from_raw_os_error(5)),
+        "no permission: Access is denied"
     );
 }
 
@@ -738,7 +742,7 @@ fn the_card_layout_options_read_their_defaults_and_write_through() {
     assert_eq!(st.value("card-order"), json!("b,a"));
     assert_eq!(st.value("compact-view"), json!(true));
     assert_eq!(rig.config.set_count(), 2);
-    // An option nobody registered reads its default and refuses a write (Python logged it).
+    // An option nobody registered reads its default and refuses a write (it is logged).
     let bare = RustModulesBackend::new(
         rig.host.clone(),
         FakeConfig::with(&[]),

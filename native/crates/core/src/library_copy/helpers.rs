@@ -41,7 +41,7 @@ pub(super) fn damaged(setup: &SetupRow) -> bool {
     setup.holds.iter().any(|p| p.ends_with(DAMAGED_SUFFIX))
 }
 
-/// `_uid`: a device id as a normalised UUID (None: not one).
+/// A device id as a normalised UUID (None: not one).
 pub fn uid(guid: &str) -> Option<String> {
     let n = normalize_uuid(guid);
     let b = n.as_bytes();
@@ -56,7 +56,7 @@ pub fn uid(guid: &str) -> Option<String> {
     ok.then_some(n)
 }
 
-/// `_profile_name`: the file's stem, "Untitled" for none.
+/// The file's stem, "Untitled" for none.
 pub fn profile_name(path: &str) -> String {
     if never_saved(path) {
         return "Untitled".to_owned();
@@ -152,7 +152,7 @@ pub(super) fn dedupe(list: Vec<String>) -> Vec<String> {
     out
 }
 
-/// `_module_items`: the pack items for parts. `everything`: the Library's own
+/// The pack items for parts. `everything`: the Library's own
 /// put-back (Undo); `image`: the device image too (Make Active); Copy to
 /// Another Stick never takes it (10 S62).
 pub fn module_items(
@@ -181,7 +181,7 @@ pub fn module_items(
     ids.iter().filter(|i| wanted.contains(i)).cloned().collect()
 }
 
-/// `_wire_items`.
+/// The wire items (`wire:<mode>`) for the pack modes, when the parts include bindings.
 pub fn wire_items(
     pack_modes: &[String],
     parts: &[String],
@@ -300,7 +300,7 @@ fn prop_text(element: &Element, name: &str) -> Option<String> {
         .and_then(Element::text)
 }
 
-/// `_vjoy_number_ids`: the `vjoy-id` properties anywhere inside an element.
+/// The `vjoy-id` properties anywhere inside an element.
 pub(super) fn vjoy_number_ids(node: &Element, found: &mut Vec<i64>) {
     for child in node.elements() {
         if child.tag == "property"
@@ -318,7 +318,7 @@ pub(super) fn vjoy_number_ids(node: &Element, found: &mut Vec<i64>) {
     }
 }
 
-/// One use of a vJoy by an action on an input (`_vjoy_actions`, widened by 10 S30): a Map to
+/// One use of a vJoy by an action on an input (widened by 10 S30): a Map to
 /// vJoy action, a Macro vJoy step or a vJoy Condition, at any depth.
 pub(super) struct VjoyUse {
     pub(super) item: Input,
@@ -551,9 +551,9 @@ pub fn exact_module_bytes(pack: &[u8], entry: &str) -> Option<Vec<u8>> {
         .map(<[u8]>::to_vec)
 }
 
-/// `device_library._with_folder`: a `.gmap` with every file of the device folder added
+/// The folder copy: a `.gmap` with every file of the device folder added
 /// exactly under `exact/` + its path in the folder (S18). `files` are the folder's files
-/// (path in the folder with `/`, bytes) in the order to add them (Python sorts the paths).
+/// (path in the folder with `/`, bytes) in the order to add them (sorted by path).
 /// The second answer is the module file's `(entry, bytes)` for the read-back.
 #[allow(clippy::type_complexity)]
 pub fn with_folder(
@@ -610,7 +610,7 @@ pub(super) fn nothing_put_back(mut out: OpResult) -> OpResult {
     out
 }
 
-/// `_controls`: `{kind: [numbers]}` as a [`Controls`].
+/// `{kind: [numbers]}` as a [`Controls`].
 pub(super) fn controls_of(raw: &Value) -> Option<Controls> {
     let mut found = Controls::new();
     if let Some(map) = raw.as_object() {

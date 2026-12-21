@@ -5,7 +5,7 @@
 use serde_json::Value;
 
 /// What the model reads from the Library's owner (`api.library`). Each returns `None` where
-/// the owner has no such function, gave nothing or raised (Python logs and goes on with "").
+/// the owner has no such function, gave nothing or raised.
 pub trait Reads {
     /// `library.search(text)`: the keys of the matching devices and saved setups. `None`: it
     /// failed (the matches are then empty).
@@ -17,7 +17,7 @@ pub trait Reads {
     /// `library.device_photo(folder)`: a module's shown picture, a path or a URL.
     fn device_photo(&mut self, folder: &str) -> Option<String>;
     /// `library.note_seen(changed)` (`_note_seen`): told in `refresh` before the rows are
-    /// rebuilt, as Python tells it. The default tells nothing.
+    /// rebuilt. The default tells nothing.
     fn note_seen(&mut self, _changed: &[String]) {}
     /// `library.edited(device_key)` (10 S82): `{setup, module, bindings}` of the device's
     /// active configuration when the stick was edited since, `{}` when not. The default

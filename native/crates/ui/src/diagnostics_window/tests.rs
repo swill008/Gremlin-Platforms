@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The Save Diagnostics and red debug mode rules against golden.json: what the old Python
-//! models (`gremlin/ui/diagnostics.py` and `debug_mode.py`)
+//! The Save Diagnostics and red debug mode rules against golden.json: what the old program
+//! models (the old program's diagnostics and debug mode)
 //! did over fakes (the file is kept by hand).
 
 use super::*;
@@ -90,7 +90,7 @@ fn diagnostics_matches_python() {
                     ));
                     let errors = fake.state.lock().unwrap().errors.clone();
                     if errors.len() > before {
-                        // Python raised ValueError; the Rust slot logs it and returns false.
+                        // The old program refused the empty name; the Rust slot logs it and returns false.
                         let text = errors.last().unwrap().replace("saveAsync raised", "raised");
                         assert_eq!(result, json!(false));
                         result = json!(text);

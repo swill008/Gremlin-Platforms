@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The OSC Add window's Listening text, Rust backend (J2-W2A; 09 S96): [`InfoBackend`] over
-//! OSC's file owner. Python: `rust_install._OscInfoBackend.settings` read `read_server()`
-//! and `read_targets()` from `gremlin.osc_device_file`.
+//! The OSC Add window's Listening text, Rust backend (09 S96): [`InfoBackend`] over
+//! OSC's file owner. It reads the server and the targets
+//! from the OSC device file.
 
 use std::sync::Arc;
 
@@ -43,13 +43,13 @@ impl RustOscInfoBackend {
     }
 }
 
-/// `f"{t['name']} {t['host']}:{t['port']}"`; a missing key is Python's `KeyError`.
+/// `f"{t['name']} {t['host']}:{t['port']}"`; a missing key is "not found: '<key>'".
 fn target_text(target: &Doc) -> Result<String, String> {
     let part = |key: &str| {
         target
             .get(key)
             .map(py_str)
-            .ok_or_else(|| format!("KeyError: '{key}'"))
+            .ok_or_else(|| format!("not found: '{key}'"))
     };
     Ok(format!(
         "{} {}:{}",

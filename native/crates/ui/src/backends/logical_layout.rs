@@ -1,14 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The Logical Device page's backend on Rust (J2-W7; Python `gremlin/ui/rust_install.py`
-//! `_LogicalPageBackend`): the [`LogicalBackend`] the page's rules ([`LogicalPage`]) ask, over
+//! The Logical Device page's backend on Rust: the [`LogicalBackend`] the page's rules ([`LogicalPage`]) ask, over
 //! the Logical Device rows' owner ([`LogicalDeviceRows`]), the open profile ([`ProfileAccess`],
 //! PG-P's `backends/layout_profile.rs` in the program), the `Map to Logical Device` links in the
 //! profile's bindings ([`LogicalLinks`]) and what only the program knows ([`LogicalPageEnv`]).
 //!
-//! The page names a control by its identifier text (`"axis-3"`, `_ident`); the Undo memento
+//! The page names a control by its identifier text (`"axis-3"`, `ident`); the Undo memento
 //! carries types as `InputType` values (2, 3, 4), as `store_memento` did. A store call that
-//! raised in Python comes back as its [`Raise`] (class name, `str(exc)`).
+//! raised comes back as its [`PageError`] (what happened, then the detail).
 //!
 //! [`LogicalPage`]: crate::binding_pages::logical_layout::LogicalPage
 
@@ -22,7 +21,7 @@ use gremlin_core::notices::{Notice, NoticeHub, Origin, Topic};
 use serde_json::{Map, Value};
 
 use crate::binding_pages::control_layout::{
-    Event, Item, Page, ProfileAccess, Raise, Res, RowChange,
+    Event, Item, Page, PageError, ProfileAccess, Res, RowChange,
 };
 use crate::binding_pages::live_follow::FollowState;
 use crate::binding_pages::logical_layout::{
@@ -41,8 +40,8 @@ pub const KEYBOARD_GUID: &str = gremlin_core::event::UUID_KEYBOARD;
 /// `ids.OSC` (`ui.module_model.OSC_GUID`).
 pub const OSC_GUID: &str = gremlin_core::device_class::UUID_OSC;
 
-/// The `Map to Logical Device` actions inside the profile's bindings (`_links_for`,
-/// `_link_record`, `_add_link`, `_remove_link`, `detach_links`, `_action_by_id` and the
+/// The `Map to Logical Device` actions inside the profile's bindings (`links_for`,
+/// `link_record`, `add_link`, `remove_link`, `detach_links`, action by id and the
 /// writers' settings). The program's is over the open profile.
 pub trait LogicalLinks {
     /// `links_for(kind, id)`: the writers of a logical input, profile order; each keeps its
@@ -50,13 +49,13 @@ pub trait LogicalLinks {
     fn links_for(&self, kind: InputType, id: i64) -> Vec<LinkSource>;
     /// `link_record(handle, op)`.
     fn link_record(&self, handle: usize, op: &str) -> Value;
-    /// `_add_link(record) is not None`.
+    /// Adds the link; true when it was made.
     fn add_link(&mut self, record: &Value) -> bool;
-    /// `_remove_link(record)`.
+    /// Removes the link; true when it was found.
     fn remove_link(&mut self, record: &Value) -> bool;
     /// `detach_links(kind, id)`: the `"remove"` records of what it took out.
     fn detach_links(&mut self, kind: InputType, id: i64) -> Vec<Value>;
-    /// `_action_by_id(id) is not None`.
+    /// True when an action with that id exists.
     fn action_exists(&self, id: &str) -> bool;
     /// `action.axis_mode = AxisMode.to_enum(mode)`; `GremlinError` for an unknown mode.
     fn set_axis_mode(&mut self, id: &str, mode: &str) -> Res<()>;
@@ -69,7 +68,7 @@ pub trait LogicalLinks {
 pub trait LogicalPageEnv {
     /// `device_name(guid)`: the device's name from the one naming rule (02 S151), or "Keyboard".
     fn device_name(&self, guid: &str) -> String;
-    /// `keyboard.key_from_code(scan, extended).name`; `None` where Python raised.
+    /// `keyboard.key_from_code(scan, extended).name`; `None` where the code is not a key.
     fn key_name(&self, scan: i64, extended: bool) -> Option<String>;
     /// `assign_modules()`: the saved source input modules with their claims.
     fn assign_modules(&self) -> Vec<AssignModule>;
@@ -106,12 +105,15 @@ fn type_of_value(value: i64) -> Option<InputType> {
     }
 }
 
-/// A store error as the slot sees it.
-fn raise(error: &RowsError) -> Raise {
-    Raise::new(error.class_name(), &error.to_string())
+/// A store error as the slot sees it: an identifier that isn't there, or a refused step.
+fn raise(error: &RowsError) -> PageError {
+    match error {
+        RowsError::Key(_) => PageError::NotFound(error.to_string()),
+        RowsError::Gremlin(_) => PageError::Refused(error.to_string()),
+    }
 }
 
-/// `_ident(text)`: `"axis-3"` as the control's type and number.
+/// `"axis-3"` as the control's type and number.
 fn ident(text: &str) -> Res<Ident> {
     let (kind, number) = text.rsplit_once('-').unwrap_or(("", text));
     // `InputType.to_enum` lower-cases but doesn't trim.
@@ -119,23 +121,20 @@ fn ident(text: &str) -> Res<Ident> {
         .ok()
         .filter(|_| kind.trim() == kind)
         .ok_or_else(|| {
-            // Made, the GremlinError logs (as Python's did).
+            // Made, the GremlinError logs.
             let made = gremlin_core::osc_rows::RowError::new("Invalid type in lookup".to_owned());
-            Raise::new("GremlinError", &made.to_string())
+            PageError::Refused(made.to_string())
         })?;
     let id = gremlin_core::pyfloat::python_int(number).ok_or_else(|| {
-        Raise::new(
-            "ValueError",
-            &format!(
-                "invalid literal for int() with base 10: {}",
-                gremlin_core::py_repr::str_repr(number)
-            ),
-        )
+        PageError::BadValue(format!(
+            "not a whole number: {}",
+            gremlin_core::py_repr::str_repr(number)
+        ))
     })?;
     Ok(Ident::new(kind, id))
 }
 
-/// `_item_tuple(item)` as the engine's [`Item`].
+/// The row as the engine's [`Item`].
 fn item_of(row: &LogicalRow) -> Item {
     Item {
         kind: row.kind,
@@ -249,17 +248,17 @@ impl<P: ProfileAccess> Page for RustLogicalBackend<P> {
     fn restore_memento(&mut self, memento: &Value) -> Res<()> {
         let mut memo: Map<String, Value> = memento.as_object().cloned().unwrap_or_default();
         let Some(Value::Array(inputs)) = memo.get_mut("inputs") else {
-            return Err(Raise::new("KeyError", "'inputs'"));
+            return Err(PageError::NotFound("'inputs'".into()));
         };
         for entry in inputs {
             let kind = entry["type"].as_i64().and_then(type_of_value);
             match kind {
                 Some(kind) => entry["type"] = Value::from(kind.name()),
                 None => {
-                    return Err(Raise::new(
-                        "ValueError",
-                        &format!("{} is not a valid InputType", entry["type"]),
-                    ))
+                    return Err(PageError::BadValue(format!(
+                        "{} is not an input type",
+                        entry["type"]
+                    )))
                 }
             }
         }
@@ -275,7 +274,7 @@ impl<P: ProfileAccess> Page for RustLogicalBackend<P> {
         match ident(identifier) {
             Ok(at) => self.rows.exists(Ref::Ident(at)),
             Err(e) => {
-                log::error!("Logical Device page: store_exists raised: {}", e.message);
+                log::error!("Logical Device page: store_exists raised: {e}");
                 false
             }
         }
@@ -328,10 +327,7 @@ impl<P: ProfileAccess> Page for RustLogicalBackend<P> {
         if let Err(e) = self.edit_at(identifier, |rows, at| {
             rows.set_hide_system(Ref::Ident(at), hide)
         }) {
-            log::error!(
-                "Logical Device page: store_set_hide_system raised: {}",
-                e.message
-            );
+            log::error!("Logical Device page: store_set_hide_system raised: {e}");
         }
     }
 }
@@ -422,11 +418,11 @@ pub struct LogicalPageParts {
     pub hub: Arc<dyn NoticeHub>,
 }
 
-/// The backend of one new `LogicalLayoutModel` (what `logical_python::make` does over
-/// Python): `profile` is the page's `ProfileAccess` (PG-P's `backends/layout_profile.rs`),
+/// The backend of one new `LogicalLayoutModel` (`logical_python::make` over
+/// the page): `profile` is the page's `ProfileAccess` (PG-P's `backends/layout_profile.rs`),
 /// `queue` the model's event queue. `logical_layout_model.rs` builds its page as
 /// `LogicalPage::new(install(..))` and feeds it the hub's `logicalDeviceModified` /
-/// `logicalDeviceReloaded` and the input events, as `_LogicalRelay` did.
+/// `logicalDeviceReloaded` and the input events, forwarded to the page's rules.
 pub fn install<P: ProfileAccess>(
     parts: &LogicalPageParts,
     profile: P,

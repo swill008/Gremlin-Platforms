@@ -20,12 +20,12 @@ impl ScreenSaverMode {
         });
     }
 
-    /// The 1 s main-thread timer the mode arms while it is on (Python `_arm`).
+    /// The 1 s main-thread timer the mode arms while it is on.
     pub fn set_main_timer(&self, timer: Option<Arc<dyn MainTimer>>) {
         self.with(|i| i.main_timer = timer);
     }
 
-    /// Python `_arm`: one shot of [`TICK_S`]; the call runs after the lock is let go.
+    /// One shot of [`TICK_S`]; the call runs after the lock is let go.
     pub(super) fn arm(i: &mut Inner) {
         if let Some(timer) = i.main_timer.clone() {
             i.timer_armed = true;
@@ -33,7 +33,7 @@ impl ScreenSaverMode {
         }
     }
 
-    /// The main timer fired (Python `_on_timer`): ticks, then arms again while the mode is
+    /// The main timer fired: ticks, then arms again while the mode is
     /// on. A panic in the tick is logged and the timer goes on.
     pub fn on_timer(&self) {
         let running = self.with(|i| {
@@ -58,7 +58,7 @@ impl ScreenSaverMode {
         });
     }
 
-    /// Python `_call_hook`: runs a device hook; a panic is logged and traced, never passed on.
+    /// Runs a device hook; a panic is logged and traced, never passed on.
     pub(super) fn call_hook<R>(&self, name: &str, hook: impl FnOnce() -> R) -> Option<R> {
         self.trace(&format!("device hook: {name}"));
         match catch_unwind(AssertUnwindSafe(hook)) {
@@ -157,7 +157,7 @@ impl ScreenSaverMode {
             return self.listener.listening();
         }
         // The listener starts with the mode's lock let go: its thread may call the mode
-        // (LOCK-AUDIT item 3). Python's order of effects is kept.
+        // (LOCK-AUDIT item 3). The order of effects is kept.
         self.input.restart();
         match self.listener.start() {
             Ok(()) => {
@@ -208,7 +208,7 @@ impl ScreenSaverMode {
             .clamp(DEVICES_WAIT_MIN_S, DEVICES_WAIT_MAX_S);
         // Under the lock up to the listener's start; the start runs with the lock let go (its
         // thread may call the mode, LOCK-AUDIT item 3), then the rest under the lock again.
-        // Python's order of effects is kept.
+        // The order of effects is kept.
         let start = self.with(|i| {
             i.settings = settings.clone();
             i.off_read = None;

@@ -187,7 +187,7 @@ impl Engine {
         wiring.set_outputs(self.outputs());
         wiring.set_input_state(Box::new(self.app_inputs()));
         // The Logical Device Loop notice, once per Run (logged and kept: test mode has no
-        // notifications, as in Python).
+        // notifications).
         wiring.set_notice_sink(self.told.wiring_sink());
         // A script or Condition that meets a failing vJoy driver: the error box (06 Q10).
         wiring.set_error_sink(self.told.wiring_error_sink());

@@ -4,7 +4,7 @@
 //!
 //! It decides when the port is open: the program is open ([`OscManager::open_always`] until
 //! [`OscManager::close_always`]), a Run whose profile uses OSC inputs, a Listen, or a holder
-//! such as the Monitor ([`OscManager::hold_open`]); [`OscManager::needs_port`] is `_needs_port`.
+//! such as the Monitor ([`OscManager::hold_open`]); [`OscManager::needs_port`] says whether any of these holds.
 //! It binds an [`OscListener`] from the module file's server settings, names who needs the
 //! port in the trace ([`OscManager::who`]), reports a bind failure with
 //! `bind_error_detail`, and turns each received message into input rows: Listen capture,
@@ -16,10 +16,10 @@
 //! `gremlin_core::threads`) or the caller's [`OscManager::poll`] drains the listener's queue
 //! in order and plays the main thread (sync answer, Listen, live values, the Monitor).
 //! While a Run started on the input thread ([`OscHost::on_input_thread`]), each message's
-//! inputs part is queued there first ([`OscHost::post_inputs`], `_on_input`), so it is
+//! inputs part is queued there first ([`OscHost::post_inputs`]), so it is
 //! serialized with the Run's start and stop and Trace reads receive, match, event. The
 //! main thread is a Qt thread in the app; here it is the pump. The sender allow-list is applied by the listener itself. The
-//! `_note_live`, recorders and `osc_traffic` taps are the host's, through [`OscHost`].
+//! Live-value notes, recorders and `osc_traffic` taps are the host's, through [`OscHost`].
 
 use std::collections::BTreeSet;
 use std::net::SocketAddr;
@@ -120,11 +120,11 @@ pub trait OscHost: Send + Sync {
     fn matches(&self, address: &str, args: &[Value]) -> Vec<OscRow>;
     /// The inputs that answer an address whatever the data (`OscRows.answered_by`).
     fn answered_by(&self, address: &str) -> Vec<OscRow>;
-    /// The current mode's name (`ModeManager().current.name`).
+    /// The current mode's name (as the mode list names it).
     fn current_mode(&self) -> String;
     /// One matched row: make its event (`OscRuntime._apply`).
     fn apply(&self, row: &OscRow, args: &[Value], mode: &str, address: &str);
-    /// A row was matched by `address`: live value and last address (`_note_live`).
+    /// A row was matched by `address`: live value and last address.
     fn note_matched(&self, _row: &OscRow, _args: &[Value], _address: &str) {}
     /// Feedback's sync address: answered there, true when it was one
     /// (`osc_feedback.handle_incoming`); `peer` is who sent it.
@@ -161,7 +161,7 @@ pub trait OscHost: Send + Sync {
         false
     }
     /// Runs a message's inputs part on the Run's thread, after what is queued there; dropped
-    /// when that thread has ended (`input_thread.call(self._on_input, ...)`).
+    /// when that thread has ended (the input thread's call queue).
     fn post_inputs(&self, job: Box<dyn FnOnce() + Send>) {
         job();
     }
@@ -199,8 +199,8 @@ enum Note {
     ListenChanged,
     PortChanged(ListenInfo),
     ShowError(String, String),
-    /// A listener opened: its messages need the pump (`OscListener(host, port,
-    /// self._from_thread)` hands every packet on from the moment it binds).
+    /// A listener opened: its messages need the pump (it hands every packet on from the
+    /// moment it binds).
     Bound,
 }
 
@@ -221,7 +221,7 @@ struct State {
     info_sent: Option<ListenInfo>,
     holders: BTreeSet<String>,
     notes: Vec<Note>,
-    /// The Run runs on the input thread: each message's inputs go there (`_input_here`).
+    /// The Run runs on the input thread: each message's inputs go there.
     input_here: bool,
 }
 
@@ -245,7 +245,7 @@ pub struct OscManager {
     inner: Arc<Inner>,
 }
 
-/// A hold token as the trace names it (`_holder_name`).
+/// A hold token as the trace names it.
 fn holder_name(token: &str) -> &'static str {
     if token == RECORDER_TOKEN {
         "recording"
@@ -353,12 +353,12 @@ impl OscManager {
         lock(&self.inner.state).running
     }
 
-    /// `_needs_port`: with `always`, `bind` itself closes the port when OSC is Off.
+    /// With `always`, `bind` itself closes the port when OSC is Off.
     fn needs_port(s: &State) -> bool {
         s.always || s.loopback || s.learn || !s.holders.is_empty() || (s.running && s.uses_osc)
     }
 
-    /// `_who`: who needs the port now.
+    /// Who needs the port now.
     pub fn who(&self) -> String {
         Self::who_of(&lock(&self.inner.state))
     }
@@ -417,7 +417,7 @@ impl OscManager {
         }
     }
 
-    /// `_port_changed`: tells the host only when `listenInfo` differs from what it was told.
+    /// Tells the host only when `listenInfo` differs from what it was told.
     fn port_changed(&self, s: &mut State) {
         let saved = self.inner.host.settings();
         let info = Self::info_of(s, &saved);
@@ -705,7 +705,7 @@ impl OscManager {
         self.flush();
     }
 
-    /// `_bind`: opens the port with the current settings (rebinds when they differ). A failure
+    /// Opens the port with the current settings (rebinds when they differ). A failure
     /// is logged and returned as (title, detail), and shown only with `report`.
     fn bind(&self, s: &mut State, report: bool) -> Option<(String, String)> {
         if self.inner.test_mode && !s.loopback {
@@ -850,7 +850,7 @@ impl OscManager {
     // -- Run ------------------------------------------------------------------------
 
     /// A profile starts running: listen until [`stop`](Self::stop) when it uses OSC inputs
-    /// (`start` and `_start_here`).
+    /// (`start` and its helper that runs on the input thread).
     pub fn start(&self) {
         let uses = self.inner.host.profile_uses_osc();
         let here = self.inner.host.on_input_thread();
@@ -996,7 +996,7 @@ impl OscManager {
         ended
     }
 
-    /// One received message to its rows (`_on_main`, `_handle` and `_on_input`, in that order
+    /// One received message to its rows (the window part, the whole-message handling and the inputs part, in that order
     /// of checks). The sender allow-list was applied by the listener. Every message is noted
     /// in the Monitor's traffic log with what it matched (`osc_traffic.note`).
     pub fn dispatch(&self, received: &Received) {
@@ -1026,12 +1026,12 @@ impl OscManager {
 
     /// `dispatch` without the traffic note: the rows matched, None for a sync message.
     ///
-    /// While a Run runs on the input thread (`_route`, read once per message), the message is
-    /// split as `_from_thread` splits it: its inputs part is queued to that thread
-    /// first ([`inputs_part`](Self::inputs_part), `_on_input`), so it is serialized with the
+    /// While a Run runs on the input thread (read once per message), the message is
+    /// split in two: its inputs part is queued to that thread
+    /// first ([`inputs_part`](Self::inputs_part)), so it is serialized with the
     /// Run's start and stop there; the window's part (sync answer, Listen, live values, the
-    /// Monitor) runs here ([`window_part`](Self::window_part), `_on_main` when routed).
-    /// Otherwise the whole message is handled here (`_on_main`, `_handle`).
+    /// Monitor) runs here ([`window_part`](Self::window_part) when routed).
+    /// Otherwise the whole message is handled here.
     fn handle(&self, received: &Received) -> Option<Vec<OscRow>> {
         // Send test message's own message (09 S180): shown in the Monitor and the trace, and
         // it reaches no input, Listen or Learn. Checked before the host is told, so the test
@@ -1099,7 +1099,7 @@ impl OscManager {
         Some(rows)
     }
 
-    /// A routed message's window part (`_on_main` and `_handle` with `to_input` true): the
+    /// A routed message's window part (`to_input` true): the
     /// sync answer, Listen, then the rows matched with their live values, for the Monitor.
     /// Its Receive and match lines are the inputs part's.
     fn window_part(&self, received: &Received) -> Option<Vec<OscRow>> {
@@ -1121,7 +1121,7 @@ impl OscManager {
         Some(rows)
     }
 
-    /// A routed message's inputs part, on the Run's thread (`_on_input`): the same checks as
+    /// A routed message's inputs part, on the Run's thread: the same checks as
     /// the window part in the same order (sync, bad pattern), its Receive and match lines
     /// before the event, so Trace reads receive, match, event, output. No running check: the
     /// host refuses a button when the Run stopped meanwhile.
@@ -1219,7 +1219,7 @@ impl OscManager {
         }
     }
 
-    /// `_handle`'s Listen step: the capture, then a single Listen ends and the port closes
+    /// The Listen step of `handle`: the capture, then a single Listen ends and the port closes
     /// when nothing else needs it.
     fn listen_capture(&self, address: &str, args: &[Value]) {
         let (owner, hold) = {
@@ -1301,7 +1301,7 @@ impl OscManager {
         }
     }
 
-    /// `_trace_match`: the inputs one message reaches and how, or why none does.
+    /// The inputs one message reaches and how, or why none does.
     fn trace_match(&self, address: &str, rows: &[OscRow]) {
         if !rows.is_empty() {
             let incoming_pattern = osc::is_pattern(address);

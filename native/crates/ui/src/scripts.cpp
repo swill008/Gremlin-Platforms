@@ -9,7 +9,7 @@ template <typename Model>
 QVariant made(const ScriptListModel& parent, std::uint64_t handle)
 {
     auto* model = new Model();
-    // Qt frees it with the list model, as a Python model with a parent was freed.
+    // Qt frees it with the list model.
     model->setParent(const_cast<ScriptListModel*>(&parent));
     model->setHandle(handle);
     return QVariant::fromValue(static_cast<QObject*>(model));

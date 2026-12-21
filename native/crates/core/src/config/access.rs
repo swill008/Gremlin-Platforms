@@ -43,15 +43,11 @@ impl Config {
         let outcome: std::result::Result<bool, String> = {
             let mut inner = lock(&self.inner);
             match inner.data.get_mut(&key) {
-                None => Err(format!(
-                    "No parameter with key '{}' exists.",
-                    key_repr(&key)
-                )),
+                None => Err(missing_text(&key)),
                 Some(entry) if !value.fits(entry.data_type) => Err(format!(
-                    // Python's text, typo included (`gremlin/config.py` `set`).
-                    "Value has wrong data type, expted: 'PropertyType.{}' got '{}'",
-                    entry.data_type.python_member(),
-                    value.python_type_text()
+                    "The setting needs {} but got {}.",
+                    entry.data_type.kind_phrase(),
+                    value.kind_phrase()
                 )),
                 Some(entry) => {
                     let changed = entry.value != value;
@@ -84,7 +80,7 @@ impl Config {
         // The guard is a statement of its own: the error is made (and logged) after it is
         // released (D-14, logging outside locks).
         let found = lock(&self.inner).data.get(&key).map(f);
-        found.ok_or_else(|| err(format!("No parameter with key {} exists.", key_repr(&key))))
+        found.ok_or_else(|| err(missing_text(&key)))
     }
 
     pub fn exists(&self, section: &str, group: &str, name: &str) -> bool {

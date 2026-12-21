@@ -168,7 +168,7 @@ fn matches_the_python_model_step_by_step() {
             };
             let effects: Vec<String> = o.effects.iter().map(Effect::text).collect();
             assert_eq!(effects, strs(&want["effects"]), "effects: {ctx}");
-            let error = o.result.err().map(|e| format!("{}: {}", e.class, e.text));
+            let error = o.result.err().map(|e| e.to_string());
             assert_eq!(error.as_deref(), want["error"].as_str(), "error: {ctx}");
             assert_eq!(ret, want["ret"], "return: {ctx}");
             if ret["labels"].as_array().is_some_and(|l| l.len() >= 2) {

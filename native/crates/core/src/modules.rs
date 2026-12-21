@@ -2,14 +2,14 @@
 
 //! The module layer: hardware -> input module -> wiring -> output module -> driver.
 //!
-//! - Module files (`gremlin/modules/registry.py`, `claim.py`, `store.py` lookup):
+//! - Module files:
 //!   [`Module`], [`read_modules`], [`for_device`], [`Claim`].
-//! - Input modules (`gremlin/modules/runtime.py`, `gate.py`): [`InputGate`], the claim
+//! - Input modules: [`InputGate`], the claim
 //!   check the input thread makes before the wiring (06 S100); [`Calibrations`], the
-//!   curve applied to a raw axis on the way in (`gremlin/modules/calibration.py`,
-//!   `event_handler._apply_calibration`, `util.with_center_calibration`).
+//!   curve applied to a raw axis on the way in (calibration,
+//!   the old calibration apply and the center-calibration helper).
 //!   [`InputModules`] holds both for the input thread.
-//! - The output module (`gremlin/modules/output.py`): [`OutputModule`] between the actions
+//! - The output module: [`OutputModule`] between the actions
 //!   ([`VJoyWriter`], [`XboxWriter`]) and the drivers ([`VJoyDevices`], [`XboxPads`]): vJoy
 //!   claims, opening and holding devices, the keep-alive Run timer (06 S54), the Xbox
 //!   pads that are on, nothing sent while stopped (06 S4).

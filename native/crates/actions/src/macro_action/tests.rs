@@ -149,7 +149,7 @@ fn profile(bindings: &[(u32, &str)], library: &[String], delay: &str) -> String 
 
 type VJoyValues = HashMap<(u32, InputType, u32), InputValue>;
 
-/// vJoy writes kept as state (what the Python harness reads) and logged in order.
+/// vJoy writes kept as state (what the macro reads back) and logged in order.
 #[derive(Clone, Default)]
 struct VJoyState {
     values: Arc<Mutex<VJoyValues>>,
@@ -348,7 +348,7 @@ impl Run {
         pressed
     }
 
-    /// vJoy 1's axis, to two places as the Python tests round it.
+    /// vJoy 1's axis, to two places as the old program's tests round it.
     fn axis(&self, id: u32) -> f64 {
         match self.value(InputType::JoystickAxis, id) {
             Some(InputValue::Axis(v)) => (v * 100.0).round() / 100.0,
@@ -363,7 +363,7 @@ impl Run {
         }
     }
 
-    /// test/behaviour/timed.py `watch`: the state now and after each 10 ms step for
+    /// `watch`: the state now and after each 10 ms step for
     /// `ms` of program time, a state the same as the one before left out.
     fn watch<T: PartialEq>(&self, ms: u64, read: impl Fn(&Self) -> T) -> Vec<T> {
         let mut seen = vec![read(self)];
@@ -409,7 +409,7 @@ impl Drop for Run {
     }
 }
 
-/// `_changes`: first, then each state that differs from the one before.
+/// changes: first, then each state that differs from the one before.
 fn changes<T: PartialEq + Clone>(first: T, seen: &[T]) -> Vec<T> {
     let mut out = vec![first];
     for state in seen {
@@ -420,7 +420,7 @@ fn changes<T: PartialEq + Clone>(first: T, seen: &[T]) -> Vec<T> {
     out
 }
 
-// ---- test/behaviour/test_macro.py (profiles/macro.xml) ------------------------
+// ---- Macro behaviour (profiles/macro.xml) ------------------------
 
 const SIMPLE: u32 = 1;
 const REPEAT: u32 = 2;
@@ -520,7 +520,7 @@ fn macro_profile() -> String {
     profile(&refs, &library, "0.05")
 }
 
-/// Mirrors test_macro.py `test_simple`: seven steps, one at a time.
+/// seven steps, one at a time.
 #[test]
 fn simple() {
     let r = Run::new(&macro_profile());
@@ -544,7 +544,7 @@ fn simple() {
     assert_eq!(last.3, [0.2, 0.7, -0.5, -0.1]);
 }
 
-/// Mirrors `test_repeat`: Count 3, the sequence three times, then nothing.
+/// Count 3, the sequence three times, then nothing.
 #[test]
 fn repeat() {
     let r = Run::new(&macro_profile());
@@ -566,7 +566,7 @@ fn repeat() {
     assert_eq!(seen, expected);
 }
 
-/// Mirrors `test_trigger_on_release`.
+/// Trigger on release.
 #[test]
 fn trigger_on_release() {
     let r = Run::new(&macro_profile());
@@ -579,7 +579,7 @@ fn trigger_on_release() {
     );
 }
 
-/// Mirrors `test_hat_single`.
+/// Hat single.
 #[test]
 fn hat_single() {
     let r = Run::new(&macro_profile());
@@ -587,7 +587,7 @@ fn hat_single() {
     assert_eq!(changes(0.0, &r.watch(500, |r| r.axis(1))), [0.0, 0.05]);
 }
 
-/// Mirrors `test_hat_count`.
+/// Hat count.
 #[test]
 fn hat_count() {
     let r = Run::new(&macro_profile());
@@ -611,7 +611,7 @@ fn until_axis_04(r: &Run) -> Vec<f64> {
     seen
 }
 
-/// Mirrors `test_hat_toggle`: +0.1 each repetition, nothing more once toggled off.
+/// Hat toggle: +0.1 each repetition, nothing more once toggled off.
 #[test]
 fn hat_toggle() {
     let r = Run::new(&macro_profile());
@@ -621,7 +621,7 @@ fn hat_toggle() {
     assert_eq!(r.watch(1000, |r| r.axis(1)), [0.4]);
 }
 
-/// Mirrors `test_hat_hold`: +0.1 each repetition while held, nothing after release.
+/// Hat hold: +0.1 each repetition while held, nothing after release.
 #[test]
 fn hat_hold() {
     let r = Run::new(&macro_profile());
@@ -631,7 +631,7 @@ fn hat_hold() {
     assert_eq!(r.watch(1000, |r| r.axis(1)), [0.4]);
 }
 
-/// Mirrors `test_preemptive_exclusive_pauses_and_resumes_macro`.
+/// Preemptive exclusive pauses and resumes macro.
 #[test]
 fn preemptive_exclusive_pauses_and_resumes_macro() {
     let r = Run::new(&macro_profile());
@@ -650,7 +650,7 @@ fn preemptive_exclusive_pauses_and_resumes_macro() {
     r.release(INTERRUPTIBLE);
 }
 
-/// Mirrors `test_non_preemptive_exclusive_waits_for_running_macro`.
+/// Non preemptive exclusive waits for running macro.
 #[test]
 fn non_preemptive_exclusive_waits_for_running_macro() {
     let r = Run::new(&macro_profile());
@@ -668,7 +668,7 @@ fn non_preemptive_exclusive_waits_for_running_macro() {
     );
 }
 
-// ---- test/behaviour/test_macro_scheduling.py (profiles/macro_scheduling.xml) ---
+// ---- Macro scheduling (profiles/macro_scheduling.xml) ---
 
 const HOLD: u32 = 1;
 const TOGGLE: u32 = 2;
@@ -758,14 +758,14 @@ fn scheduling_profile() -> String {
     )
 }
 
-/// `_runs_back_to_back`: the first run's release and the second's press come at the
+/// runs back to back: the first run's release and the second's press come at the
 /// same program time, so the button reads down through both Pauses.
 fn runs_back_to_back(r: &Run, button: u32) {
     assert_eq!(r.watch_buttons(PAUSE_MS * 2 - 10), [vec![button]]);
     assert_eq!(r.watch_buttons(20), [vec![button], vec![]]);
 }
 
-/// Mirrors `test_hold_macro_restarts_after_release`: released and pressed again in
+/// Released and pressed again in
 /// the 5 s repeat delay, the delay ends and the new run starts at once (S147).
 #[test]
 fn hold_macro_restarts_after_release() {
@@ -777,7 +777,7 @@ fn hold_macro_restarts_after_release() {
     assert_eq!(r.watch_buttons(SOON_MS), [vec![21], vec![]]);
 }
 
-/// Mirrors `test_hold_macro_finishes_repetition_before_restarting`.
+/// Hold macro finishes repetition before restarting.
 #[test]
 fn hold_macro_finishes_repetition_before_restarting() {
     let r = Run::new(&scheduling_profile());
@@ -789,7 +789,7 @@ fn hold_macro_finishes_repetition_before_restarting() {
     runs_back_to_back(&r, 21);
 }
 
-/// Mirrors `test_hold_macro_never_runs_during_exclusive_macro`.
+/// Hold macro never runs during exclusive macro.
 #[test]
 fn hold_macro_never_runs_during_exclusive_macro() {
     let r = Run::new(&scheduling_profile());
@@ -800,7 +800,7 @@ fn hold_macro_never_runs_during_exclusive_macro() {
     assert_eq!(r.watch_buttons(PAUSE_MS + QUIET_MS), [vec![23], vec![]]);
 }
 
-/// Mirrors `test_hold_macro_runs_after_exclusive_macro`.
+/// Hold macro runs after exclusive macro.
 #[test]
 fn hold_macro_runs_after_exclusive_macro() {
     let r = Run::new(&scheduling_profile());
@@ -813,7 +813,7 @@ fn hold_macro_runs_after_exclusive_macro() {
     );
 }
 
-/// Mirrors `test_toggle_macro_never_runs_during_exclusive_macro` (S148).
+/// Toggle macro never runs during exclusive macro (S148).
 #[test]
 fn toggle_macro_never_runs_during_exclusive_macro() {
     let r = Run::new(&scheduling_profile());
@@ -824,7 +824,7 @@ fn toggle_macro_never_runs_during_exclusive_macro() {
     assert_eq!(r.watch_buttons(PAUSE_MS + QUIET_MS), [vec![23], vec![]]);
 }
 
-/// Mirrors `test_toggle_macro_runs_after_exclusive_macro`.
+/// Toggle macro runs after exclusive macro.
 #[test]
 fn toggle_macro_runs_after_exclusive_macro() {
     let r = Run::new(&scheduling_profile());
@@ -837,7 +837,7 @@ fn toggle_macro_runs_after_exclusive_macro() {
     );
 }
 
-/// Mirrors `test_toggle_macro_restarts_after_toggling_off` (S147).
+/// Toggle macro restarts after toggling off (S147).
 #[test]
 fn toggle_macro_restarts_after_toggling_off() {
     let r = Run::new(&scheduling_profile());
@@ -848,7 +848,7 @@ fn toggle_macro_restarts_after_toggling_off() {
     assert_eq!(r.watch_buttons(SOON_MS), [vec![22], vec![]]);
 }
 
-/// Mirrors `test_toggle_macro_finishes_repetition_before_restarting`.
+/// Toggle macro finishes repetition before restarting.
 #[test]
 fn toggle_macro_finishes_repetition_before_restarting() {
     let r = Run::new(&scheduling_profile());
@@ -859,7 +859,7 @@ fn toggle_macro_finishes_repetition_before_restarting() {
     runs_back_to_back(&r, 22);
 }
 
-/// Mirrors `test_release_macro_runs_in_parallel_with_hold_macro`.
+/// Release macro runs in parallel with hold macro.
 #[test]
 fn release_macro_runs_in_parallel_with_hold_macro() {
     let r = Run::new(&scheduling_profile());
@@ -870,7 +870,7 @@ fn release_macro_runs_in_parallel_with_hold_macro() {
     assert_eq!(r.watch_buttons(PAUSE_MS + 50), [vec![26, 27], vec![27]]);
 }
 
-/// Mirrors `test_map_to_keyboard_runs_during_exclusive_macro` (S85), with a stand-in
+/// Map to keyboard runs during exclusive macro (S85), with a stand-in
 /// for Map to Keyboard.
 #[test]
 fn map_to_keyboard_runs_during_exclusive_macro() {
@@ -885,7 +885,7 @@ fn map_to_keyboard_runs_during_exclusive_macro() {
     assert!(!r.k_down());
 }
 
-/// Mirrors `test_hold_macro_activated_on_press_and_release_stops_on_release`.
+/// Hold macro activated on press and release stops on release.
 #[test]
 fn hold_macro_activated_on_press_and_release_stops_on_release() {
     let r = Run::new(&scheduling_profile());
@@ -895,7 +895,7 @@ fn hold_macro_activated_on_press_and_release_stops_on_release() {
     assert_eq!(r.watch(QUIET_MS, |r| r.axis(5)), [0.1]);
 }
 
-/// Mirrors `test_empty_macro_does_not_block_next_macro`.
+/// Empty macro does not block next macro.
 #[test]
 fn empty_macro_does_not_block_next_macro() {
     let r = Run::new(&scheduling_profile());
@@ -905,7 +905,7 @@ fn empty_macro_does_not_block_next_macro() {
     assert_eq!(r.buttons(), [28]);
 }
 
-/// Mirrors `test_macro_runs_twice_when_triggered_while_running`.
+/// Macro runs twice when triggered while running.
 #[test]
 fn macro_runs_twice_when_triggered_while_running() {
     let r = Run::new(&scheduling_profile());
@@ -914,7 +914,7 @@ fn macro_runs_twice_when_triggered_while_running() {
     runs_back_to_back(&r, 23);
 }
 
-/// Mirrors `test_count_macro_restarts_after_finishing` (an xfail in Python, which
+/// Count macro restarts after finishing (an xfail in the old program, which
 /// reads only states): the writes show the second press. No repeat delay after the
 /// last count (S147).
 #[test]
@@ -929,7 +929,7 @@ fn count_macro_restarts_after_finishing() {
     assert_eq!(r.presses_of(29), 2);
 }
 
-/// Mirrors `test_macro_waits_for_exclusive_macro_after_preemptive_macro_ends` (S149).
+/// Macro waits for exclusive macro after preemptive macro ends (S149).
 #[test]
 fn macro_waits_for_exclusive_macro_after_preemptive_macro_ends() {
     let r = Run::new(&scheduling_profile());
@@ -945,7 +945,7 @@ fn macro_waits_for_exclusive_macro_after_preemptive_macro_ends() {
     );
 }
 
-/// Mirrors `test_waiting_macro_is_dropped_on_profile_stop` (05 S92).
+/// Waiting macro is dropped on profile stop (05 S92).
 #[test]
 fn waiting_macro_is_dropped_on_profile_stop() {
     let r = Run::new(&scheduling_profile());
@@ -957,7 +957,7 @@ fn waiting_macro_is_dropped_on_profile_stop() {
     assert!(!r.buttons().contains(&28));
 }
 
-/// Mirrors `test_running_macro_ends_at_once_on_profile_stop` (05 S92).
+/// Running macro ends at once on profile stop (05 S92).
 #[test]
 fn running_macro_ends_at_once_on_profile_stop() {
     let r = Run::new(&scheduling_profile());
@@ -968,7 +968,7 @@ fn running_macro_ends_at_once_on_profile_stop() {
     assert_eq!(r.watch_buttons(QUIET_MS), [after]);
 }
 
-/// Mirrors `test_running_macro_aborted_on_profile_stop`: Stop returns before the
+/// Stop returns before the
 /// 1.5 s Pause is over (the only real time measured).
 #[test]
 fn running_macro_aborted_on_profile_stop() {
@@ -983,7 +983,7 @@ fn running_macro_aborted_on_profile_stop() {
     assert_eq!(r.watch_buttons(QUIET_MS), [after]);
 }
 
-/// `test_a_held_hold_macro_ignores_another_press` (test_macro_manager_b4.py): a
+/// A
 /// second press while it is on is ignored.
 #[test]
 fn a_held_hold_macro_ignores_another_press() {
@@ -999,7 +999,7 @@ fn a_held_hold_macro_ignores_another_press() {
 
 // ---- Reading, the step kinds, and a failing step ---------------------------------
 
-/// Mirrors test/unit/test_action_macro.py `test_from_xml`.
+/// Reading a Macro from XML.
 #[test]
 fn reads_the_unit_test_macro() {
     let text = include_str!("../../../../../test/unit/xml/action_macro.xml");
@@ -1052,7 +1052,7 @@ fn unknown_and_unreadable_steps_are_left_out() {
         data.problems[0],
         "Unknown step type 'teleport'. The program kept it as it was, and it does nothing."
     );
-    assert!(data.problems[1].starts_with("This vjoy step can't be read ("));
+    assert!(data.problems[1].starts_with("This vjoy step can't be read: "));
 
     let r = Run::new(&profile(&[(1, "r")], &[xml, root("r", &["m"])], "0.0"));
     r.press(1);
@@ -1078,7 +1078,7 @@ fn a_key_step_with_an_unknown_key_is_left_out() {
     assert_eq!(data.steps.len(), 1);
     assert_eq!(
         data.problems,
-        ["This key step can't be read ('Invalid scan code specified: (127, False)'). The program kept it as it was, and it does nothing."]
+        ["This key step can't be read: Windows has no key for scan code 127 on this keyboard layout. The program kept it as it was, and it does nothing."]
     );
     // The built-in keys need no layout at all.
     let none = KeyService::new(Arc::new(crate::testkit::FakeKeyLayout));
@@ -1266,7 +1266,7 @@ fn a_logical_device_step_sets_and_sends_its_control() {
 }
 
 /// An OSC step plays the input the uid names, as the kind its row has (09 S159,
-/// gremlin/macro.py `OscAction.__call__`): an axis clamped to -1..1 by the host, a
+/// the old program's macro code `OscAction.__call__`): an axis clamped to -1..1 by the host, a
 /// button pressed or not. A uid OSC's file lacks, or none chosen, is handed over as
 /// missing (the host traces it); the macro goes on.
 #[test]
@@ -1322,7 +1322,7 @@ impl KeySender for Boom {
     }
 }
 
-/// test_macro_manager_b4.py `test_a_failing_step_ends_only_its_macro`.
+/// A failing step ends only its own macro.
 #[test]
 fn a_failing_step_ends_only_its_macro() {
     let key = format!(
@@ -1370,8 +1370,7 @@ fn the_options_default_delay_spaces_the_steps() {
     assert_eq!(r.watch_buttons(100).last().unwrap(), &[1, 2]);
 }
 
-/// `_execute`'s finally (macro.py:337-342; test_audit3_run_stop.py
-/// `test_a_macro_ending_early_lets_go_of_its_own_keys`): a macro whose step fails
+/// The cleanup after a failed step (Run-stop audit): a macro whose step fails
 /// while the Run goes on lets go of the keys it still holds at once, not at Stop.
 #[test]
 fn a_failing_macro_lets_go_of_its_keys_at_once() {
@@ -1423,7 +1422,7 @@ fn keep_handle(ctx: &BuildContext<'_>) {
     HANDLES.with(|h| h.borrow_mut().push(handle));
 }
 
-/// RUST-MACRO-SHARED: one scheduler per wiring (Python's `MacroManager()` of a Run):
+/// RUST-MACRO-SHARED: one scheduler per wiring (the old program's `MacroManager()` of a Run):
 /// build hooks and builders of one wiring share it, a second wiring built from the same
 /// profile has its own.
 #[test]

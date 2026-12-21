@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Golden tests: `testdata/golden.json` is what the old Python model
-//! (`gremlin/ui/screen_saver_mode_model.py`) answered over fakes, saved answers, kept by hand. Every case calls the Rust rule with the same input and compares.
+//! Golden tests: `testdata/golden.json` is what the old program model
+//! (the old program's Screen Saver model) answered over fakes, saved answers, kept by hand. Every case calls the Rust rule with the same input and compares.
 
 use super::*;
 use gremlin_core::screen_saver::{LastAway, Status};
@@ -421,7 +421,7 @@ fn golden_problem_traces_match_python() {
     }
 }
 
-/// The saved values a window setter reads and writes (the Python test's `STORE`).
+/// The saved values a window setter reads and writes (the old program's `STORE`).
 struct Store(HashMap<String, Value>);
 
 impl Store {
@@ -532,7 +532,7 @@ fn golden_typed_settings_match_python() {
     }
 }
 
-/// `_store_devices`: saves when the cleaned list differs from the stored one; the shown list
+/// store devices: saves when the cleaned list differs from the stored one; the shown list
 /// is the stored one read again.
 fn store_devices(store: &mut Value, rows: &[DeviceRow], saved: &mut Vec<Value>) -> Vec<DeviceRow> {
     let stored = Value::Array(stored_devices(rows));

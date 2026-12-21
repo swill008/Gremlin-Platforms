@@ -91,7 +91,7 @@ impl SearchWindow {
         self.edited(be, result)
     }
 
-    /// `_edited`: after an edit, show the results again; a failure says why.
+    /// After an edit, show the results again; a failure says why.
     fn edited(
         &mut self,
         be: &dyn SearchBackend,
@@ -103,7 +103,7 @@ impl SearchWindow {
         }
     }
 
-    /// `_refresh_now`: index the open profile again and search (results and counts).
+    /// Index the open profile again and search (results and counts).
     fn refresh_now(&mut self, be: &dyn SearchBackend) -> Changes {
         be.rebuild_open();
         let mut changes = Changes {
@@ -115,7 +115,7 @@ impl SearchWindow {
         changes
     }
 
-    /// The index changed (`_on_index_changed`): search again; a save or another profile ends
+    /// The index changed: search again; a save or another profile ends
     /// Undo.
     pub fn on_index_changed(&mut self, be: &dyn SearchBackend) -> Changes {
         let mut changes = self.run(be);
@@ -147,8 +147,8 @@ impl SearchWindow {
     }
 }
 
-/// `_refused`: an edit or Undo that can't be made; the box says why (01 S195). The log line
-/// (a warning with the traceback) is the Python backend's, which has the exception.
+/// An edit or Undo that can't be made; the box says why (01 S195). The log line
+/// (a warning with the traceback) is the backend's, which has the exception.
 pub fn refused(why: EditFailure) -> Refused {
     let text = match why {
         Some(text) if !text.is_empty() => text,

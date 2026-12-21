@@ -124,7 +124,7 @@ pub mod qobject {
         #[qinvokable]
         fn remove_action(self: Pin<&mut ResponseCurveModel>, index: i32);
 
-        /// The binding's `behaviorChanged` (Python connects it).
+        /// The binding's `behaviorChanged`.
         #[qinvokable]
         fn behavior_changed(self: Pin<&mut ResponseCurveModel>);
 
@@ -235,7 +235,7 @@ pub mod qobject {
         /// Called on a point's or handle's release: a drag has ended.
         #[qinvokable]
         fn redraw_elements(self: Pin<&mut ResponseCurveModel>);
-        /// The live dot's 33 ms timer fired (`_flush_live`).
+        /// The live dot's 33 ms timer fired.
         #[qinvokable]
         fn flush_live(self: Pin<&mut ResponseCurveModel>);
 

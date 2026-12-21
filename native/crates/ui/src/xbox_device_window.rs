@@ -1,14 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The Xbox page's rules (06; moved from `gremlin/ui/xbox_device_model.py`, `xbox_output_list.py`,
-//! `xbox_viewer.py` and `xbox_maps.py`): the ViGEmBus check line, the Output View's list (one
+//! The Xbox page's rules (06): the ViGEmBus check line, the Output View's list (one
 //! parent row per pad control, one child row per bound source), the pad sections, the chip rows
 //! of one pad and the live values of a pad. No Qt and no timers: a model calls these and owns
 //! the timers (50 ms live poll, the axis repaint step), the signals.
 //!
 //! What the backend supplies ([`XboxBackend`]): reading
-//! the open profile (which input maps to which pad control, `gremlin.usages`), the readable
-//! device and input names (`gremlin.pairing`, the Logical Device registry), the output module
+//! the open profile (which input maps to which pad control, the usages), the readable
+//! device and input names (the pairing, the Logical Device registry), the output module
 //! (`output.xbox_state`, `xbox_pads_on`, the driver checks) and opening the download page.
 //! The backend hands the rules plain data ([`Device`], [`Item`], [`MapRef`]); the rules are
 //! checked against saved answers over fakes (`xbox_device_window/testdata`).
@@ -114,7 +113,7 @@ pub fn role_id(name: &str) -> Option<i32> {
         .map(|i| USER_ROLE + 1 + i as i32)
 }
 
-/// The value a row has for a role it does not set (`_ROLES`).
+/// The value a row has for a role it does not set.
 pub fn role_default(name: &str) -> Value {
     match name {
         "axisScale" => json!(1.0),
@@ -168,7 +167,7 @@ pub fn set_backend(backend: std::sync::Arc<dyn XboxBackend>) {
     *BACKEND.lock().unwrap_or_else(|e| e.into_inner()) = Some(backend);
 }
 
-/// The installed backend, `None` before Python installs one.
+/// The installed backend, `None` before the program installs one.
 pub fn backend() -> Option<std::sync::Arc<dyn XboxBackend>> {
     BACKEND.lock().unwrap_or_else(|e| e.into_inner()).clone()
 }
@@ -290,7 +289,7 @@ pub struct Item {
     pub kind: InputKind,
     /// The input's number; `None` when it is not a number.
     pub id: Option<i64>,
-    /// The readable name ("Button 1", "Button 1 — Name"; `_input_text`).
+    /// The readable name ("Button 1", "Button 1 — Name").
     pub text: String,
     pub maps: Vec<MapRef>,
 }
@@ -357,7 +356,7 @@ impl DriverStatus {
     }
 }
 
-/// Where the ViGEmBus releases are (`_VIGEM_DOWNLOAD`).
+/// Where the ViGEmBus releases are.
 pub const VIGEM_DOWNLOAD: &str = "https://github.com/nefarius/ViGEmBus/releases";
 
 // ---- The Output View's list ----
@@ -394,7 +393,7 @@ impl Filter {
         }
     }
 
-    /// `_matches`.
+    /// Whether a target row passes the type filter, the sending-only filter and the search text.
     fn matches(&self, target: &str, sources: &[String]) -> bool {
         if !matches!(self.type_filter.as_str(), "" | "all") && type_of(target) != self.type_filter {
             return false;
@@ -463,7 +462,7 @@ impl ListRow {
     }
 }
 
-/// `_rebuild`: the rows for a pad, controls in pad order.
+/// The rows for a pad, controls in pad order.
 pub fn build_rows(devices: &[Device], pad: i64, filter: &Filter) -> Vec<ListRow> {
     let mut rows = Vec::new();
     for (index, (value, label)) in TARGETS.iter().enumerate() {
@@ -533,7 +532,7 @@ pub struct Changes {
     pub property: bool,
     /// The poll timer: `Some(true)` start, `Some(false)` stop.
     pub poll: Option<bool>,
-    /// Read the live values at once (`_poll_once`).
+    /// Read the live values at once.
     pub poll_now: bool,
 }
 
@@ -558,7 +557,7 @@ impl Default for ListLive {
 }
 
 impl ListLive {
-    /// `_set_pad_id`: clamped 1..=4; the same pad changes nothing.
+    /// Clamped 1..=4; the same pad changes nothing.
     pub fn set_pad_id(&mut self, pad_id: i64) -> Changes {
         let ident = pad_id.clamp(1, MAX_PADS);
         if ident == self.pad_id {
@@ -575,7 +574,7 @@ impl ListLive {
         }
     }
 
-    /// `_set_live_active`.
+    /// Turns the Live view on or off; reports the property change and the polling to start or stop.
     pub fn set_live_active(&mut self, on: bool) -> Changes {
         if on == self.live_active {
             return Changes::default();
@@ -603,7 +602,7 @@ impl ListLive {
         }
     }
 
-    /// `_poll_once` with the output module's snapshot; true when the stamp moved.
+    /// A poll with the output module's snapshot; true when the stamp moved.
     pub fn poll(&mut self, snap: &HashMap<String, f64>) -> bool {
         if *snap != self.values {
             self.values = snap.clone();
@@ -916,7 +915,7 @@ impl Default for PadLive {
 }
 
 impl PadLive {
-    /// `_on_event`.
+    /// A live input event: updates the shown values while the window is active.
     pub fn on_event(&mut self, ev: &LiveEvent) -> LiveEmit {
         let mut out = LiveEmit::default();
         if !self.active {
@@ -945,7 +944,7 @@ impl PadLive {
         out
     }
 
-    /// The axis timer fired (`_flush_axes`).
+    /// The axis timer fired.
     pub fn flush_axes(&mut self) -> LiveEmit {
         self.axis_timer_active = false;
         let mut out = LiveEmit::default();
@@ -973,7 +972,7 @@ impl PadLive {
             .unwrap_or(0.0)
     }
 
-    /// `_poll_once` with the output module's snapshot.
+    /// A poll with the output module's snapshot.
     pub fn poll(&mut self, snap: &HashMap<String, f64>) -> LiveEmit {
         let mut out = LiveEmit::default();
         if *snap != self.xbox {
@@ -1005,7 +1004,7 @@ impl PadLive {
         out.xbox_stamp = true;
     }
 
-    /// `_set_pad_id` (no clamp here: the pad sections ask for the pad they show).
+    /// Sets the pad id (no clamp here: the pad sections ask for the pad they show).
     pub fn set_pad_id(&mut self, pad_id: i64) -> LiveEmit {
         let mut out = LiveEmit::default();
         if pad_id == self.pad_id {
@@ -1018,7 +1017,7 @@ impl PadLive {
         out
     }
 
-    /// `_set_active`.
+    /// Makes the window active or inactive; polling follows, and going inactive clears the values.
     pub fn set_active(&mut self, on: bool) -> LiveEmit {
         let mut out = LiveEmit::default();
         if on == self.active {

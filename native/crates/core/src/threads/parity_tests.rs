@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Parity with Python `gremlin/threads.py` (J3 checklist item 3). Golden:
+//! Parity with the old program's threads module (J3 checklist item 3). Golden:
 //! `test/golden_files/parity2_expected.json` (saved answers, kept by hand, which starts real
-//! Python threads through `gremlin.threads` and records `running()` and `shutdown()`).
+//! the old program threads through the old threads module and records `running()` and `shutdown()`).
 //!
-//! Not covered (needs the Qt event loop or is Python-only): `QtTimer`, `main_timer`,
+//! Not covered (needs the Qt event loop or is old-program-only): `QtTimer`, `main_timer`,
 //! `main_call`, `assert_main`, `Tracked`/`track`, the "Could not ask X to stop" log line
 //! (the Rust text is the same; no log capture here).
 
@@ -39,7 +39,7 @@ fn the_name_prefix_is_python_s() {
     assert_eq!(PREFIX, golden()["prefix"].as_str().unwrap());
 }
 
-/// Each scenario starts the same threads as Python did: `running()` lists the live ones
+/// Each scenario starts the same threads as the old program did: `running()` lists the live ones
 /// sorted by name, and `shutdown()` returns the ones that did not stop (a stop request that
 /// does nothing or fails leaves its thread, a thread with no stop request is only waited
 /// for, one that ended by itself is not listed).
@@ -107,7 +107,7 @@ fn running_and_shutdown_match_python_for_every_scenario() {
     }
 }
 
-/// The time limit shows as `{timeout:.0f}` in Python's "Still running after N s: ..." line;
+/// The time limit shows as `{timeout:.0f}` in the old program's "Still running after N s: ..." line;
 /// Rust's `{:.0}` of the same number (half to even: 0.5 -> 0, 2.5 -> 2, 1.5 -> 2, 3.5 -> 4).
 #[test]
 fn the_still_running_line_rounds_the_time_limit_like_python() {

@@ -5,7 +5,7 @@
 use super::*;
 
 impl qobject::SensitivityWindowModel {
-    /// `_on_pane_changed`: a pane the write waited on closed.
+    /// A pane the write waited on closed.
     pub(super) fn on_pane_changed(mut self: Pin<&mut Self>) {
         let handle = self.handle();
         let held: Vec<String> = self.rust().rules.pane_held().to_vec();
@@ -19,7 +19,7 @@ impl qobject::SensitivityWindowModel {
         self.emit_changed();
     }
 
-    /// `_on_curve_edited`: an Advanced editor changed its curve.
+    /// An Advanced editor changed its curve.
     pub(super) fn on_curve_edited(self: Pin<&mut Self>, curve: &QString) {
         let curve = curve.to_string();
         let Some(slot) = Slot::parse(&curve) else {
@@ -43,7 +43,7 @@ impl qobject::SensitivityWindowModel {
         self.quiet(|rules| rules.curve_edited(&curve, data));
     }
 
-    /// `_flush_live`: the pending stick value is shown.
+    /// The pending stick value is shown.
     pub(super) fn flush_live(mut self: Pin<&mut Self>) {
         let Some(value) = self.as_mut().rust_mut().live_pending.take() else {
             return;
@@ -51,7 +51,7 @@ impl qobject::SensitivityWindowModel {
         self.quiet(|rules| rules.flush_live(value));
     }
 
-    /// `_poll_precision`.
+    /// Runs the rules' precision poll.
     pub(super) fn poll_precision(self: Pin<&mut Self>) {
         self.quiet(|rules| rules.poll_precision());
     }

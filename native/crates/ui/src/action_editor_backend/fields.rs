@@ -1,21 +1,20 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! A table-driven editor's fields over the action's XML (Python `_simple_state` and
-//! `_simple_write` over the data object: the attribute `_from_xml` read from a
-//! `<property>`, written back as `_to_xml` writes it).
+//! A table-driven editor's fields over the action's XML: each is read from a `<property>`
+//! and written back as `_to_xml` writes it.
 //!
-//! The pattern (each action type is one [`FIELDS`] entry): a field (the Python attribute
+//! The pattern (each action type is one [`FIELDS`] entry): a field (the attribute
 //! the editor's table names) is a `<property>` of the action, read as `read_property`
 //! reads it and given to the editor as `_field_value` gives it (an enum kept by its stored
 //! text, a text enum by its value, another enum by its name: [`Kind::Named`]).
 //!
-//! Hidden values: Python's object keeps every attribute, but `_to_xml` writes some only in
+//! Hidden values: the action keeps every attribute, but `_to_xml` writes some only in
 //! one state (Map to vJoy's axis mode only for an axis, Map to Mouse's speeds only for
 //! motion). A write therefore works on the action with every field present (from the
 //! XML, else the values kept aside, else `__init__`'s default), then the action is written
 //! back as `_to_xml` writes it (the action type's write hook, `ActionRules::write`), and
 //! the properties that layout leaves out are kept aside ([`Hidden`]) for the next read, as
-//! Python's object kept them. The saved file is then Python's.
+//! the action keeps them, so the saved file stays the same.
 
 use serde_json::{json, Map, Value};
 
@@ -54,7 +53,7 @@ pub enum Kind {
 /// One field of an action type.
 #[derive(Debug, Clone, Copy)]
 pub struct Field {
-    /// The Python attribute (the editor table's `field`).
+    /// The action's attribute name (the editor table's `field`).
     pub field: &'static str,
     /// The `<property>` name.
     pub property: &'static str,
@@ -326,7 +325,7 @@ pub fn fields_of(tag: &str) -> Option<&'static [Field]> {
     FIELDS.iter().find(|(t, _)| *t == tag).map(|(_, f)| *f)
 }
 
-/// The properties `_to_xml` left out but Python's object still holds, per action.
+/// The properties `_to_xml` leaves out but the action still holds, per action.
 pub type Hidden = Vec<Element>;
 
 fn bad_value(field: &Field) -> EditorError {
@@ -423,7 +422,7 @@ fn read_one(
     value_of(field, &text)
 }
 
-/// Python `_simple_state`'s `fields`: each wanted field the action has.
+/// The `fields` of the editor's state: each wanted field the action has.
 pub fn read(
     model: &ProfileModel,
     tag: &str,
@@ -443,7 +442,7 @@ pub fn read(
     Ok(out)
 }
 
-/// Python `property_to_string` of an editor value.
+/// An editor value as the text of a `<property>` (`property_to_string`).
 fn text_of(field: &Field, value: &Value) -> Result<String, EditorError> {
     let wrong = || {
         EditorError::ProfileData(format!(
@@ -548,7 +547,7 @@ fn whole(action: &Element, hidden: &[Element], table: &[Field]) -> Element {
     out
 }
 
-/// One field written into the whole action (Python's attribute assignment and setter).
+/// One editor value written into the action's `<property>` for the field.
 fn write_one(
     action: &mut Element,
     field: &Field,
@@ -630,7 +629,7 @@ fn write_one(
     Ok(Vec::new())
 }
 
-/// Python `_simple_write`: the changed fields into the action, in order (an assignment
+/// The changed fields into the action, in order (an assignment
 /// that raises stops the rest; the ones before it stay), then the action as `_to_xml`
 /// writes it. Gives the new action, the properties to keep aside, the ids a list field
 /// took out (for `library.release`) and the error, if one was raised.
@@ -656,7 +655,7 @@ pub fn write(
     for (name, value) in values {
         let Some(field) = table.iter().find(|f| f.field == name) else {
             error = Some(EditorError::NoSuchPart(format!(
-                "object has no attribute '{name}'"
+                "the action has no field '{name}'"
             )));
             break;
         };

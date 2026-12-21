@@ -1,16 +1,15 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Tools > Screen Saver Mode window (12 S1-S43), Rust backend (J2-W5):
+//! Tools > Screen Saver Mode window (12 S1-S43), Rust backend:
 //! [`RustScreenSaverBackend`] is [`ScreenSaverBackend`] over the settings owner, the Screen
 //! Saver Mode core (`core::screen_saver::ScreenSaverMode`), the device disabler and its
-//! helper, the tracer and the device scans. Python: `rust_install._ScreenSaverBackend`, which
-//! called `gremlin.ui.screen_saver_mode_model` (the settings, the saved Devices and Wake PC
-//! lists, applying the settings to the manager, the helper's start state, the state
-//! snapshot), `gremlin.screen_saver_mode`, `hid_report_scan` and `power_requests`.
+//! helper, the tracer and the device scans, plus the model's side (the settings, the saved
+//! Devices and Wake PC lists, applying the settings to the manager, the helper's start state, the state
+//! snapshot), `hid_report_scan` and `power_requests`.
 //!
 //! The window's rules (what a saved row is, the snapshot text, the helper's messages and
 //! log texts, the clamps) are `screen_saver_window.rs` / `screen_saver_state.rs`; this file
-//! is the wiring the Python model did: read and write the settings, hand them to the manager,
+//! is the wiring: read and write the settings, hand them to the manager,
 //! start the helper once, answer the scans.
 //!
 //! Ports, so every call can be faked: [`SsmManager`] (the core; implemented for
@@ -19,14 +18,14 @@
 //! [`OptionRegistrar`] (registering the twelve settings, implemented for `Config`). The
 //! trace line sink is a function the app gives (the tracer's `screen_saver`).
 //!
-//! The program's calls of the same Python module (`start`, `shutdown`, the device hooks, the
+//! The program's calls (`start`, `shutdown`, the device hooks, the
 //! arrival retry, the tray's calls, the helper's stop and the recovery at start) are in
 //! [`program`] (SSM-REAL): they share this backend's helper state and last apply, as the one
-//! Python module did.
+//! module did.
 //!
-//! Differences from Python: a core call that cannot fail here (the manager's `apply`, the
+//! Notes: a core call that cannot fail here (the manager's `apply`, the
 //! disabler's reads, the keyboard and mouse list) has no "raised" path; a failure of the
-//! settings owner is logged as `Screen Saver Mode: <call> raised: <error>` with no Python
+//! settings owner is logged as `Screen Saver Mode: <call> raised: <what>: <detail>` with no
 //! traceback (accepted, user 2026-12-12).
 
 use std::collections::HashMap;
@@ -48,6 +47,7 @@ use gremlin_os_win::power_requests::{self, ElevatedRunner, ProgramRequest};
 use gremlin_os_win::process_paths;
 use serde_json::Value;
 
+use crate::screen_saver_state::error::ScreenSaverError;
 use crate::screen_saver_state::ScreenSaverBackend;
 use crate::screen_saver_window::{
     self as w, DeviceRow, DevicesResult, InputDevice, LocalTime, ProgramInfo, RequestsResult,
@@ -414,15 +414,16 @@ impl Inner {
         }
     }
 
-    /// `_value(name)`.
+    /// One setting by name.
     fn value(&self, name: &str) -> Result<Value, String> {
         self.ensure_options();
         self.config
             .value(w::SECTION, w::GROUP, name)
             .map(|v| json_of(&v))
-            .map_err(|e| e.to_string())
+            .map_err(|e| ScreenSaverError::from(&e).to_string())
     }
 
+    /// `bool()` of a saved setting; the rule is `json_value::truthy`'s.
     fn truthy(&self, name: &str) -> Result<bool, String> {
         Ok(w::py_truthy(&self.value(name)?))
     }
@@ -456,7 +457,7 @@ impl Inner {
         })
     }
 
-    /// `_send_controller_ignored`: controllers on the Devices tab never hold.
+    /// `send_controller_ignored`: controllers on the Devices tab never hold.
     fn send_controller_ignored(&self) -> Result<(), String> {
         let ids: Vec<String> = self
             .saved_devices()?
@@ -505,7 +506,7 @@ impl Inner {
 
     fn ensure_helper(self: &Arc<Self>) {
         // "Starting" is taken first, in the same step as the check, so two threads asking at
-        // once start the helper once (Python asked from the main thread only).
+        // once start the helper once.
         {
             let mut state = lock(&self.helper);
             if state.0 || state.1 {
@@ -570,7 +571,7 @@ impl Inner {
 }
 
 impl RustScreenSaverBackend {
-    /// The state snapshot's lines (what the trace's section shows; the Python model's
+    /// The state snapshot's lines (what the trace's section shows; the model's
     /// `snapshot_lines`).
     pub fn snapshot_lines(&self) -> Vec<String> {
         self.inner.snapshot_text()
@@ -599,7 +600,7 @@ impl ScreenSaverBackend for RustScreenSaverBackend {
         self.inner
             .config
             .set(w::SECTION, w::GROUP, name, setting_of(name, value))
-            .map_err(|e| format!("GremlinError: {e}"))
+            .map_err(|e| ScreenSaverError::from(&e).to_string())
     }
 
     fn save_wake(&self, stored: &Value) -> bool {
@@ -619,7 +620,7 @@ impl ScreenSaverBackend for RustScreenSaverBackend {
     }
 
     fn changed(&self) {
-        // `_settings_changed()`: apply, then the helper when it is now wanted.
+        // Apply, then the helper when it is now wanted.
         self.inner.apply_saved();
         self.inner.ensure_helper();
         self.snapshot_changed();

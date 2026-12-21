@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! OSC's Module Setup Server section, Rust backend (J2-W3A; 09 S96, S97, S160,
+//! OSC's Module Setup Server section, Rust backend (09 S96, S97, S160,
 //! D-09-OSC-FILE, D-09-OSC-DISCOVERY): [`ServerBackend`] over OSC's file owner, discovery,
-//! this PC's addresses, the clipboard and the tracer. Python: `rust_install._OscServerBackend`
+//! this PC's addresses, the clipboard and the tracer.
 //! (with `osc_option.add_sender`, `remove_sender` and `read_pc_addresses`).
 //!
 //! The hub's `oscServerSettingsChanged`, `oscDeviceReloaded` and `oscDevicesFound` notices
@@ -25,10 +25,10 @@ use crate::py_value::py_int;
 /// `osc_device_file.write_*`'s `who` for this section.
 const WHO: &str = "OSC Module Setup";
 
-/// What the Server section asks of discovery (`gremlin.osc_discovery`).
+/// What the Server section asks of discovery.
 pub trait DiscoveryPort: Send + Sync {
-    /// `set_announce(on, port)`: the host is left out, as the Python backend did. An Err is
-    /// Python's exception from the call.
+    /// `set_announce(on, port)`: the host is left out. An Err is
+    /// the error of the call.
     fn set_announce(&self, on: bool, port: i64) -> Result<(), String>;
     fn set_find(&self, on: bool) -> Result<(), String>;
     /// `found()`: the devices found, sorted by name.
@@ -68,7 +68,7 @@ pub type TakeNotices = Arc<dyn Fn() -> Vec<Notice> + Send + Sync>;
 /// Tells every live model (`reload_all` / `found_all`).
 pub type Tell = Arc<dyn Fn(Notice) + Send + Sync>;
 
-/// `_failed(what, exc)` of the Python backends: the log line and the Setup trace line of a
+/// The log line and the Setup trace line of a
 /// write that did not go through (shared with the Feedback section).
 pub fn write_failed(tracer: &Tracer, what: &str, why: &str) {
     log::error!(target: "system", "OSC: {what} not written: {why}");
@@ -111,7 +111,7 @@ impl RustOscServerBackend {
         }
     }
 
-    /// `_failed`: a failed write is logged and traced.
+    /// `failed`: a failed write is logged and traced.
     fn failed(&self, what: &str, why: &str) {
         write_failed(&self.tracer, what, why);
     }
@@ -119,10 +119,7 @@ impl RustOscServerBackend {
     /// A call that raised something that is not a written-file error: the slot logs it
     /// and the call reads as nothing.
     fn raised(slot: &str, error: &OscError) {
-        match error {
-            OscError::Overflow(why) => log::error!("{slot} raised: OverflowError: {why}"),
-            OscError::Hook(why) => log::error!("{slot} raised: {why}"),
-        }
+        log::error!("{slot} raised: {}", super::osc_error::log_text(error));
     }
 
     fn quietly<T>(slot: &str, result: Result<T, OscError>, default: T) -> T {
@@ -269,10 +266,7 @@ impl ServerBackend for RustOscServerBackend {
         // Discovery trouble never stops a save: it is logged, traced and reads false.
         let attempt = || -> Result<bool, String> {
             if matches!(key, "announce" | "port") {
-                // `int(str(port))`
-                let number = py_int(port)
-                    .and_then(|n| n.small())
-                    .ok_or_else(|| format!("invalid literal for int(): {port:?}"))?;
+                let number = announce_port(port)?;
                 discovery.set_announce(announce, number)?;
             }
             if key == "find_devices" {
@@ -360,6 +354,13 @@ pub fn install(
         Notice::Found => crate::osc_server_model::found_all(),
     });
     RustOscServerBackend::subscribe(hub, tell)
+}
+
+/// The port to announce on, read as `int(str(port))` read it; why not, in plain words.
+fn announce_port(port: &str) -> Result<i64, String> {
+    py_int(port)
+        .and_then(|n| n.small())
+        .ok_or_else(|| format!("the port '{port}' isn't a whole number"))
 }
 
 #[cfg(test)]

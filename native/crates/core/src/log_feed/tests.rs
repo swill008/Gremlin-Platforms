@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The live log feed and the loggers' levels: the golden from `gremlin/log_feed.py` and
+//! The live log feed and the loggers' levels: the golden from the old log feed module and
 //! `log_level.apply_log_level` (saved answers, kept by hand) replayed over
 //! `FeedLog`, and the races (many threads logging while the feed starts, stops, clears and
 //! listeners come and go).
@@ -268,8 +268,8 @@ fn the_buffer_keeps_the_newest_ten_thousand_and_numbers_go_on() {
     let rig = rig();
     rig.feed.apply_level("ALL");
     rig.feed.start();
-    // The script's first ten lines come before the wrap in Python; here the wrap starts at 0,
-    // so numbers are shifted by what Python had caught already.
+    // The script's first ten lines come before the wrap in the recorded run; here the wrap starts at 0,
+    // so numbers are shifted by what the recorded run had caught already.
     let shift = wrap["first_seq_before"].as_u64().unwrap();
     rig.clock.set(1_000_000_100.0);
     let max = wrap["max"].as_u64().unwrap() as usize;

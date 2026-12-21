@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! `ControlPicker`: Map to Logical Device's control list, a child object of the editor's model
-//! (Python `action_plugins/map_to_logical_device/model.py`, `editor.controlPicker`). QML reads
-//! `choices`, `index`, `cantSendText` and `missingLabel` (all notify `changed`) and calls
+//! `ControlPicker`: Map to Logical Device's control list, a child object of the editor's model.
+//! QML reads `choices`, `index`, `cantSendText` and `missingLabel` (all notify `changed`) and calls
 //! `pick(row)`; `refresh()` sends `changed`.
 //!
 //! The rules are the family's [`MapToLogicalDeviceCalls::picker`] (over
@@ -45,7 +44,7 @@ pub mod qobject {
         #[qsignal]
         fn changed(self: Pin<&mut ControlPicker>);
 
-        /// The list changed (Python's slot of the same name).
+        /// The list changed.
         #[qinvokable]
         fn refresh(self: Pin<&mut ControlPicker>);
         /// The row chosen: the action drives that control.

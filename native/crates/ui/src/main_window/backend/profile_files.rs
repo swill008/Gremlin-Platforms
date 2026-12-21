@@ -51,14 +51,14 @@ impl BackendRules {
         match host.profile_to_xml(&path) {
             Ok(()) => {}
             Err(SaveIssue::Incomplete { message, failed }) => incomplete = Some((message, failed)),
-            Err(SaveIssue::Failed(error)) => {
+            Err(SaveIssue::Failed { class, text }) => {
                 host.persist_log(&format!(
                     "Persist profile save failed path={}",
                     qml_url.map_or("None".to_owned(), str_repr)
                 ));
-                let reason = error.message.trim().trim_end_matches('.').to_owned();
+                let reason = text.trim().trim_end_matches('.').to_owned();
                 let exact = if reason.is_empty() {
-                    error.class.clone()
+                    class.clone()
                 } else {
                     reason
                 };
@@ -69,9 +69,13 @@ impl BackendRules {
                     &format!("Failed to save profile {path}: {exact}"),
                 );
                 *self.save_notice.borrow_mut() =
-                    gremlin_core::stores::plain_save_failure(&path, &error.class, &error.message);
-                *self.save_failure.borrow_mut() =
-                    format!("The profile wasn't saved. {exact}. Check the folder and try again.");
+                    gremlin_core::stores::plain_save_failure(&path, &class, &text);
+                // Question 22 a: what last_save_problem says is plain words too; the exact
+                // text above stays in the log.
+                *self.save_failure.borrow_mut() = format!(
+                    "{} Check the folder and try again.",
+                    gremlin_core::stores::plain_save_failure_closed(&path, &class, &text)
+                );
                 return false;
             }
         }
@@ -181,7 +185,7 @@ impl BackendRules {
 
     /// `_read_profile(fpath)`: makes the profile at fpath the open one; raises when it can't
     /// be read (the open profile stays then).
-    pub fn read_profile(&self, host: &mut dyn BackendHost, fpath: &str) -> Result<(), PyError> {
+    pub fn read_profile(&self, host: &mut dyn BackendHost, fpath: &str) -> Result<(), MainError> {
         self.read_pending(host, fpath)?;
         self.adopt_pending(host, fpath);
         Ok(())
@@ -189,7 +193,7 @@ impl BackendRules {
 
     /// The first half of `_read_profile`: reads the file into the pending profile and
     /// changes nothing else, so the open profile (and a Run of it) stays whole.
-    fn read_pending(&self, host: &mut dyn BackendHost, fpath: &str) -> Result<(), PyError> {
+    fn read_pending(&self, host: &mut dyn BackendHost, fpath: &str) -> Result<(), MainError> {
         host.profile_create_pending();
         gremlin_core::trace_response::timed("profile.read", || host.profile_from_xml(fpath))?;
         Ok(())
@@ -237,7 +241,7 @@ impl BackendRules {
         host: &mut dyn BackendHost,
         fpath: &str,
         report: bool,
-    ) -> Result<bool, PyError> {
+    ) -> Result<bool, MainError> {
         gremlin_core::trace_response::timed("profile.load", || {
             self.load_profile_file_steps(host, fpath, report)
         })
@@ -245,11 +249,11 @@ impl BackendRules {
 
     /// Gripe 92: a profile that didn't load, as the window says it: a plain sentence. The
     /// exact cause (the parser's own words) goes to the log.
-    fn plain_load_failure(host: &mut dyn BackendHost, fpath: &str, error: PyError) -> String {
-        let exact = if error.message.is_empty() {
-            error.class
+    fn plain_load_failure(host: &mut dyn BackendHost, fpath: &str, error: MainError) -> String {
+        let exact = if error.detail().is_empty() {
+            error.to_string()
         } else {
-            error.message
+            error.detail().to_owned()
         };
         host.log_system(
             "exception",
@@ -266,7 +270,7 @@ impl BackendRules {
         host: &mut dyn BackendHost,
         fpath: &str,
         report: bool,
-    ) -> Result<bool, PyError> {
+    ) -> Result<bool, MainError> {
         *self.load_problem.borrow_mut() = String::new();
         if !host.isfile(fpath) {
             *self.load_problem.borrow_mut() = "That file isn't there anymore.".to_owned();
@@ -313,7 +317,7 @@ impl BackendRules {
     }
 
     /// `newProfile()` (slot).
-    pub fn new_profile(&self, host: &mut dyn BackendHost) -> Result<(), PyError> {
+    pub fn new_profile(&self, host: &mut dyn BackendHost) -> Result<(), MainError> {
         self.activate_gremlin(host, false)?;
         // The open profile's edits were saved or discarded (or there were none): this
         // session's recovery copies go.
@@ -339,7 +343,7 @@ impl BackendRules {
     }
 
     /// `loadProfile(fpath)` (slot; the real one, not the auto-load seam).
-    pub fn load_profile(&self, host: &mut dyn BackendHost, fpath: &str) -> Result<(), PyError> {
+    pub fn load_profile(&self, host: &mut dyn BackendHost, fpath: &str) -> Result<(), MainError> {
         let local = host.to_local_path(Some(fpath));
         if self.load_profile_file(host, &local, true)? {
             self.record_profile_use(host, &local);
@@ -356,7 +360,7 @@ impl BackendRules {
         &self,
         host: &mut dyn BackendHost,
         fpath: &str,
-    ) -> Result<(), PyError> {
+    ) -> Result<(), MainError> {
         let local = host.to_local_path(Some(fpath));
         if self.load_profile_file(host, &local, false)? {
             self.record_profile_use(host, &local);
@@ -378,7 +382,7 @@ impl BackendRules {
         &self,
         host: &mut dyn BackendHost,
         fpath: &str,
-    ) -> Result<(), PyError> {
+    ) -> Result<(), MainError> {
         let local = host.to_local_path(Some(fpath));
         if self.load_profile_file(host, &local, false)? {
             self.record_profile_use(host, &local);
@@ -403,7 +407,7 @@ impl BackendRules {
     /// didn't open. Nothing stops before the new file is read (04 S38): over unsaved
     /// changes nothing is loaded and a notice says so; a file that is missing or can't be
     /// read shows its error and the current Run goes on.
-    pub fn run_profile(&self, host: &mut dyn BackendHost, fpath: &str) -> Result<bool, PyError> {
+    pub fn run_profile(&self, host: &mut dyn BackendHost, fpath: &str) -> Result<bool, MainError> {
         host.assert_main("Backend.run_profile");
         // A Run of a profile leaves no earlier load problem behind.
         *self.load_problem.borrow_mut() = String::new();

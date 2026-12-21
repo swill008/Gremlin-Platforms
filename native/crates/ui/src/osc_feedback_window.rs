@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! The Feedback section of OSC's Module Setup (09 D-09-OSC-FEEDBACK, D-09-OSC-COMPANION,
-//! S149-S158; moved from `OscFeedbackModel` in `gremlin/ui/osc_feedback_model.py`): the feedback switches and the feedback rows, checked, then written
-//! at once.
+//! S149-S158; moved from `OscFeedbackModel`): the feedback switches and the feedback rows,
+//! checked, then written at once.
 //!
 //! No Qt. OSC's file, the OSC address checker, the vJoy list, the Logical Device and the
-//! profile's stateful actions stay with their owners in Python; the model reaches them
+//! profile's stateful actions stay with their owners in the host; the model reaches them
 //! through [`FeedbackBackend`]. The app's feedback engine (`app/osc_feedback`) reads the same
 //! file and is not touched by this window.
 
@@ -18,7 +18,8 @@ use gremlin_core::pytext::strip;
 use serde_json::{json, Map, Value};
 
 use crate::py_value::{
-    float_of, float_value, int_of_float, int_of_non_finite, plain_number, py_str, PyInt, Raise,
+    float_of, float_value, int_of_float, int_of_non_finite, plain_number, py_str, NumberError,
+    PyInt,
 };
 
 pub const WHO: &str = "OSC Module Setup";
@@ -75,8 +76,8 @@ pub enum Event {
     Changed,
     Message,
     /// Not a signal: the model's own handler for this notice comes next, so the models made
-    /// before it hear the notice first (Python ran every model's handler in the order they
-    /// were made, the writer's nested among them).
+    /// before it hear the notice first (every model's handler runs in the order the models were
+    /// made, the writer's nested among them).
     NoticeStart,
     /// Not a signal: the model's own handler for this notice is done, so the models made
     /// after it hear the notice.
@@ -100,9 +101,9 @@ pub fn number(text: &str) -> Option<f64> {
     python_float(&text.replace(',', ""))
 }
 
-/// `_whole(text)`: a whole number of any size; `None` when it isn't one. Python raises when the
-/// text is `inf` or `nan` (`int()` of an infinity or a `nan`): that is the `Err`.
-pub fn whole(text: &str) -> Result<Option<PyInt>, Raise> {
+/// `_whole(text)`: a whole number of any size; `None` when it isn't one. The text `inf` or
+/// `nan` has no whole number: that is the `Err`.
+pub fn whole(text: &str) -> Result<Option<PyInt>, NumberError> {
     let Some(n) = number(text) else {
         return Ok(None);
     };
@@ -129,7 +130,7 @@ pub fn show(n: f64) -> String {
     }
 }
 
-/// A number as JSON the way Python writes `int(n) if n.is_integer() else n`.
+/// A number as JSON the way the old program writes `int(n) if n.is_integer() else n`.
 fn int_or_float(n: f64) -> Value {
     if n.is_finite() && n == n.trunc() {
         int_of_float(n).value()
@@ -217,9 +218,9 @@ pub enum Notice {
     Reload,
 }
 
-/// What the page needs from OSC's file and Python's other owners.
+/// What the page needs from OSC's file and its other owners.
 pub trait FeedbackBackend: Send + Sync {
-    /// The notices that came in during the last call (Python ran its handlers inside the
+    /// The notices that came in during the last call (the old handlers ran inside the
     /// call; the model runs them right after it, before anything else).
     fn take_notices(&self) -> Vec<Notice> {
         Vec::new()
@@ -278,11 +279,11 @@ pub fn check_address(be: &dyn FeedbackBackend, text: &str) -> String {
     be.check_pattern(address)
 }
 
-/// Why a template row or an edit stops: a text for the page, or what Python raises.
+/// Why a template row or an edit stops: a text for the page, or a number with no whole number.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Fail {
     Why(String),
-    Raise(Raise),
+    Number(NumberError),
 }
 
 impl From<String> for Fail {
@@ -297,9 +298,9 @@ impl From<&str> for Fail {
     }
 }
 
-impl From<Raise> for Fail {
-    fn from(r: Raise) -> Fail {
-        Fail::Raise(r)
+impl From<NumberError> for Fail {
+    fn from(r: NumberError) -> Fail {
+        Fail::Number(r)
     }
 }
 
@@ -391,9 +392,9 @@ pub fn template_row(
 /// A value from QML as the rules read it.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Arg {
-    /// Python's `str(value)`.
+    /// The old program's `str(value)`.
     pub text: String,
-    /// Python's `bool(value)`.
+    /// The old program's `bool(value)`.
     pub truthy: bool,
 }
 
@@ -449,7 +450,7 @@ impl Feedback {
         }
     }
 
-    /// `str(self._get(key))`.
+    /// `str(get(key))`.
     pub fn text(&self, key: &str) -> String {
         py_str(&self.get(key))
     }
@@ -492,7 +493,7 @@ impl Feedback {
         vec![Event::Changed]
     }
 
-    /// The handlers Python ran inside the call that just ended, in their order.
+    /// The handlers the old program ran inside the call that just ended, in their order.
     pub fn drain(&mut self, be: &dyn FeedbackBackend, out: &mut Vec<Event>) {
         for notice in be.take_notices() {
             let Notice::Reload = notice;
@@ -515,7 +516,7 @@ impl Feedback {
         be: &dyn FeedbackBackend,
         key: &str,
         value: &Arg,
-    ) -> Result<(bool, Vec<Event>), Raise> {
+    ) -> Result<(bool, Vec<Event>), NumberError> {
         let mut out = Vec::new();
         let new = if FLAGS.contains(&key) {
             json!(value.truthy)
@@ -589,7 +590,7 @@ impl Feedback {
         be: &dyn FeedbackBackend,
         kind: &str,
         params: &Map<String, Value>,
-    ) -> Result<(String, Vec<Event>), Raise> {
+    ) -> Result<(String, Vec<Event>), NumberError> {
         if kind == "blank" {
             let (ok, out) = self.add_row(be);
             return Ok((
@@ -610,7 +611,7 @@ impl Feedback {
                 self.say(&why, &mut out);
                 return Ok((why, out));
             }
-            Err(Fail::Raise(raise)) => return Err(raise),
+            Err(Fail::Number(e)) => return Err(e),
             Ok(_) => {}
         }
         let target = be.companion_target(&self.targets);
@@ -662,7 +663,7 @@ impl Feedback {
         index: i64,
         key: &str,
         value: &Arg,
-    ) -> Result<(bool, Vec<Event>), Raise> {
+    ) -> Result<(bool, Vec<Event>), NumberError> {
         let mut out = Vec::new();
         let Some(i) = usize::try_from(index).ok().filter(|i| *i < self.rows.len()) else {
             return Ok((false, out));

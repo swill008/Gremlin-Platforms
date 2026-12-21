@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! HidHide: the control codes and the encoded lists match Python's.
+//! HidHide: the control codes and the encoded lists match the old program's.
 
 use super::*;
 use std::sync::Arc;
@@ -20,7 +20,7 @@ fn from_hex(text: &str) -> Vec<u8> {
         .collect()
 }
 
-// Expected values below come from gremlin/hidhide_driver.py (_encode_multi_sz,
+// Expected values below come from the old program's HidHide code (_encode_multi_sz,
 // _decode_multi_sz, IOCTL_*), run 2026-12-11.
 
 #[test]
@@ -304,7 +304,7 @@ fn fake_absent_and_failing_cases() {
     assert!(!fake.in_use_once());
 }
 
-// Expected values below come from running gremlin/hidhide_driver.py's helpers.
+// Expected values below come from running the old program's hidhide_driver code's helpers.
 #[test]
 fn instance_path_parsing_matches_python() {
     assert_eq!(
@@ -420,7 +420,7 @@ fn utf16_bytes(text: &str) -> Vec<u8> {
     text.encode_utf16().flat_map(u16::to_le_bytes).collect()
 }
 
-/// `str(value or "")` of Python's `winreg.QueryValueEx`, for each registry type.
+/// `str(value or "")` of the old program's `winreg.QueryValueEx`, for each registry type.
 #[test]
 fn registry_version_text_matches_python() {
     assert_eq!(
@@ -429,7 +429,7 @@ fn registry_version_text_matches_python() {
     );
     assert_eq!(registry_version_text(1, &utf16_bytes("")), "");
     assert_eq!(registry_version_text(4, &5u32.to_le_bytes()), "5");
-    // A DWORD of 0 is falsy in Python: no version, so the file version is the answer.
+    // A DWORD of 0 is falsy: no version, so the file version is the answer.
     assert_eq!(registry_version_text(4, &0u32.to_le_bytes()), "");
     assert_eq!(registry_version_text(11, &7u64.to_le_bytes()), "7");
     assert_eq!(
@@ -661,7 +661,7 @@ fn session_blacklist_uses_its_ioctls_and_an_absent_walk_is_empty() {
     assert_eq!(hh.driver_version(), "");
 }
 
-// --- the trace tap (texts from `_tap` in gremlin/hidhide_driver.py) ---
+// --- the trace tap (texts of the old program's tap) ---
 
 fn traced() -> (ControlHidHide<FakeControl>, FakeControl, Tracer) {
     use gremlin_core::clock::VirtualClock;

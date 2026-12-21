@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! The Sensitivity window's rules (05 S155-S160, S126, S127; moved from
-//! `gremlin/ui/sensitivity_window.py`): what one axis's Normal and Precision curves are, how
+//! The old sensitivity_window code): what one axis's Normal and Precision curves are, how
 //! each setter changes them, the Stick at table and graph lines, the window's own Undo/Redo,
 //! the save problem and the Output now line.
 //!
 //! No Qt. The curve maths are the owners' in `gremlin_actions::math` (Axis Sensitivity,
 //! Response Curve with its Cubic Bezier Spline); this file only ports `basic_to_bezier`
-//! (`gremlin/axis_shaping.py`) and `bezier_through` (`gremlin/spline.py`, with slopes given).
+//! (`the old axis_shaping code) and `bezier_through` (`the old spline code, with slopes given).
 //!
 //! What the window's model and the program's owners hold (see the contract in the report):
 //! reading the axis back from the profile (`recognise`), writing it (Save, Remove, one Undo

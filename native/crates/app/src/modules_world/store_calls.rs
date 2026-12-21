@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! GAP-IMPORT (TMP-319 ends here): the store-only slots of Home's model that stand on the
-//! module store's import and undo half and on the deletes (`rust_install._ModulesBackend.
+//! module store's import and undo half and on the deletes (the Modules backend.
 //! store_call`): Import from, Undo import, Delete Device, Delete File and Start Fresh. The
 //! rules live in their owners (`core::module_import`, `ui::device_map::delete`); this file
 //! reaches them over the program's owners: the module store (`LibraryStore`), the Device
@@ -117,7 +117,7 @@ impl DeleteEnv for DeleteWorld<'_> {
         self.parts.library.delete_files(name, guid, pictures, who)
     }
 
-    /// `run_scope.running() or shared_state.runtime_active()`.
+    /// Whether a Run is on.
     fn profile_running(&self) -> bool {
         gremlin_ui::backends::modules::ModulesWorld::runtime_active(self.world)
     }
@@ -165,7 +165,7 @@ impl DeleteEnv for DeleteWorld<'_> {
                         .collect();
                     model.drop_inputs(uid, &own);
                 }
-                // `_prune_empty_inputs`: an input with no actions leaves, on every device.
+                // An input with no actions leaves, on every device.
                 let mut empty: Vec<(String, Vec<InputKey>)> = Vec::new();
                 for input in model.inputs().filter(|i| i.bindings.is_empty()) {
                     match empty.iter_mut().find(|(d, _)| *d == input.device_id) {
@@ -176,7 +176,7 @@ impl DeleteEnv for DeleteWorld<'_> {
                 for (device, keys) in &empty {
                     model.drop_inputs(device, keys);
                 }
-                // Python pops a device's key once it has no inputs left.
+                // A device's key is dropped once it has no inputs left.
                 model.drop_empty_devices();
                 Ok(())
             });

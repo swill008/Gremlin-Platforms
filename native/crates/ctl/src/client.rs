@@ -131,9 +131,11 @@ pub fn read_endpoint(path: &Path) -> Result<Map<String, Value>, ClientError> {
         }
         Err(e) => {
             // Plain words on the screen (question 22 a); no Python form, no "os error".
+            // A command-line tool with no log: the path stays in the text, after the reason.
             let detail = gremlin_core::os_errors::plain_reason(&e);
             return Err(ClientError::Off(off_text(&format!(
-                "endpoint file unreadable: {detail}"
+                "endpoint file unreadable: {detail} ({})",
+                path.display()
             ))));
         }
     };

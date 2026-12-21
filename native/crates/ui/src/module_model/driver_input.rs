@@ -32,7 +32,7 @@ impl cxx_qt::Initialize for qobject::DriverInputModel {
     }
 }
 
-/// A joystick event as Python sends it (JSON): see `rust_install._joy_event`.
+/// A joystick event as the program sends it (JSON).
 fn joy_of(spec: &Value) -> JoyEvent {
     JoyEvent {
         synthetic: spec["synthetic"].as_bool().unwrap_or(false),
@@ -71,7 +71,7 @@ impl qobject::DriverInputModel {
         let waiting = self.as_mut().rust_mut().gate.release();
         let effects = self.as_mut().rust_mut().input.take_effects();
         // Record and replay: each notice at the point among the effects where it came,
-        // where Python's nested handler ran.
+        // where a nested handler ran.
         for step in interleave(effects, waiting) {
             match step {
                 Step::Effect(effect) => self.as_mut().run(vec![effect]),
@@ -138,7 +138,7 @@ impl qobject::DriverInputModel {
         }
     }
 
-    /// `_device_list_changed`.
+    /// Merges a device that was plugged in while the setup is open.
     fn device_list_changed(mut self: Pin<&mut Self>) {
         let action = self.as_mut().rules(|m, be| {
             let name = m.device_name.clone();
@@ -155,7 +155,7 @@ impl qobject::DriverInputModel {
         }
     }
 
-    /// `_on_joy`.
+    /// A joystick event: marks the pressed input on this setup's device.
     fn on_joy(mut self: Pin<&mut Self>, spec: &Value) {
         if self.input.rows.is_empty() {
             return;
@@ -176,7 +176,7 @@ impl qobject::DriverInputModel {
         }
     }
 
-    /// `_on_key`.
+    /// A keyboard event: marks the pressed key on a keyboard setup.
     fn on_key(self: Pin<&mut Self>, spec: &Value) {
         if !self.input.is_keyboard() {
             return;

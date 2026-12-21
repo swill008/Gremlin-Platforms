@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The rules against saved answers of the old Python `InputIdentifier`, `DeviceListModel` and `Device`
+//! The rules against saved answers of the old `InputIdentifier`, `DeviceListModel` and `Device`
 //! (golden.json, saved answers, kept by hand; first recorded over fakes): every label, linear index
 //! and error text, the signals in order, every cell of every role, and the fake calls the
-//! Python made, in order. The fakes here repeat the generator's formulas.
+//! The old program made, in order. The fakes here repeat the generator's formulas.
 
 use super::*;
 use serde_json::Value;
@@ -39,7 +39,7 @@ fn id_of(v: &Value) -> Option<IdKey> {
     }
 }
 
-/// Python's `f"{id}"` for the ids the golden uses.
+/// The old program's `f"{id}"` for the ids the golden uses.
 fn show(id: &IdKey) -> String {
     match id {
         IdKey::Num(n) => n.to_string(),
@@ -90,20 +90,20 @@ impl Fake {
 }
 
 impl DeviceFacts for Fake {
-    fn osc_label(&self, t: InputType, id: i64) -> Result<String, PyError> {
+    fn osc_label(&self, t: InputType, id: i64) -> Result<String, MainError> {
         self.note(format!("osc_label:{}:{id}", t.name()));
         Ok(format!("OSC - {} {id}", t.name()))
     }
 
-    fn shown_name(&self, guid: &str) -> Result<String, PyError> {
+    fn shown_name(&self, guid: &str) -> Result<String, MainError> {
         self.note(format!("shown_name:{}", uuid_text(guid)));
         if is(guid, BAD_NAME) {
-            return Err(PyError::new("ValueError", "no name"));
+            return Err(MainError::BadValue("no name".to_owned()));
         }
         Ok(format!("Stick {}", first8(guid)))
     }
 
-    fn input_label(&self, t: InputType, id: &IdKey, guid: &str) -> Result<String, PyError> {
+    fn input_label(&self, t: InputType, id: &IdKey, guid: &str) -> Result<String, MainError> {
         self.note(format!(
             "input_label:{}:{}:{}:None",
             t.name(),
@@ -111,13 +111,13 @@ impl DeviceFacts for Fake {
             uuid_text(guid)
         ));
         if *id == IdKey::Num(77) {
-            return Err(PyError::new("RuntimeError", "boom"));
+            return Err(MainError::Internal("boom".to_owned()));
         }
         Ok(format!("{} {} on {}", t.name(), show(id), first8(guid)))
     }
 
-    fn device_info(&self, guid: &str) -> Result<DeviceInfo, PyError> {
-        // Python records the text it was given (the raw string from QML, or a uuid text).
+    fn device_info(&self, guid: &str) -> Result<DeviceInfo, MainError> {
+        // The old program records the text it was given (the raw string from QML, or a uuid text).
         self.note(format!("device_info:{guid}"));
         if is(guid, STICK) {
             return Ok(DeviceInfo {
@@ -140,20 +140,20 @@ impl DeviceFacts for Fake {
                 ..Default::default()
             });
         }
-        Err(PyError::new("ValueError", "device not found"))
+        Err(MainError::BadValue("device not found".to_owned()))
     }
 
-    fn load_mapping(&self, _guid: &str) -> Result<(), PyError> {
+    fn load_mapping(&self, _guid: &str) -> Result<(), MainError> {
         self.note("get_mapping".to_owned());
         Ok(())
     }
 }
 
 impl DeviceInputFacts for Fake {
-    fn mapped_input_label(&self, t: InputType, id: i64, _guid: &str) -> Result<String, PyError> {
+    fn mapped_input_label(&self, t: InputType, id: i64, _guid: &str) -> Result<String, MainError> {
         self.note(format!("input_label:{}:{id}:None:MAP", t.name()));
         if id == 77 {
-            return Err(PyError::new("RuntimeError", "boom"));
+            return Err(MainError::Internal("boom".to_owned()));
         }
         Ok(format!("{} {id} on MAP", t.name()))
     }
@@ -164,7 +164,7 @@ impl DeviceInputFacts for Fake {
         t: InputType,
         id: i64,
         mode: &str,
-    ) -> Result<Option<String>, PyError> {
+    ) -> Result<Option<String>, MainError> {
         self.note(format!("item:{}:{}:{id}:{mode}", uuid_text(guid), t.name()));
         Ok(self
             .items
@@ -204,14 +204,10 @@ fn identifier_label_linear_index_and_calls_match_python() {
         match got {
             Ok(text) => assert_eq!(want.as_str(), Some(text.as_str()), "{at}: label"),
             Err(e) => {
-                assert_eq!(
-                    want["error"].as_str(),
-                    Some(e.class.as_str()),
-                    "{at}: label class"
-                );
+                assert_eq!(want["error"].as_str(), Some(e.what()), "{at}: label class");
                 assert_eq!(
                     want["message"].as_str(),
-                    Some(e.message.as_str()),
+                    Some(e.detail()),
                     "{at}: label text"
                 );
             }
@@ -225,14 +221,10 @@ fn identifier_label_linear_index_and_calls_match_python() {
         match made.linear_index(&fake) {
             Ok(i) => assert_eq!(want.as_i64(), Some(i), "{at}: linear"),
             Err(e) => {
-                assert_eq!(
-                    want["error"].as_str(),
-                    Some(e.class.as_str()),
-                    "{at}: linear class"
-                );
+                assert_eq!(want["error"].as_str(), Some(e.what()), "{at}: linear class");
                 assert_eq!(
                     want["message"].as_str(),
-                    Some(e.message.as_str()),
+                    Some(e.detail()),
                     "{at}: linear text"
                 );
             }
@@ -300,7 +292,7 @@ struct Source {
 }
 
 impl Source {
-    fn list(&self, key: &str) -> Result<Vec<DeviceRow>, PyError> {
+    fn list(&self, key: &str) -> Result<Vec<DeviceRow>, MainError> {
         self.calls.borrow_mut().push(format!("list:{key}"));
         if key == "joystick" {
             if let Some(rows) = &*self.joystick_override.borrow() {
@@ -312,28 +304,28 @@ impl Source {
 }
 
 impl DeviceSource for Source {
-    fn input_devices(&self) -> Result<Vec<DeviceRow>, PyError> {
+    fn input_devices(&self) -> Result<Vec<DeviceRow>, MainError> {
         self.list("input")
     }
-    fn physical_devices(&self) -> Result<Vec<DeviceRow>, PyError> {
+    fn physical_devices(&self) -> Result<Vec<DeviceRow>, MainError> {
         self.list("physical")
     }
-    fn vjoy_devices(&self) -> Result<Vec<DeviceRow>, PyError> {
+    fn vjoy_devices(&self) -> Result<Vec<DeviceRow>, MainError> {
         self.list("vjoy")
     }
-    fn joystick_devices(&self) -> Result<Vec<DeviceRow>, PyError> {
+    fn joystick_devices(&self) -> Result<Vec<DeviceRow>, MainError> {
         self.list("joystick")
     }
-    fn information_devices(&self) -> Result<Vec<(DeviceRow, String)>, PyError> {
+    fn information_devices(&self) -> Result<Vec<(DeviceRow, String)>, MainError> {
         self.calls.borrow_mut().push("list:information".to_owned());
         Ok(self.information.clone())
     }
-    fn shown_name(&self, guid: &str) -> Result<String, PyError> {
+    fn shown_name(&self, guid: &str) -> Result<String, MainError> {
         self.calls
             .borrow_mut()
             .push(format!("shown_name:{}", uuid_text(guid)));
         if is(guid, BAD_NAME) {
-            return Err(PyError::new("ValueError", "no name"));
+            return Err(MainError::BadValue("no name".to_owned()));
         }
         Ok(format!("Stick {}", first8(guid)))
     }
@@ -362,11 +354,11 @@ fn emit_json(emits: Vec<Emit>) -> Value {
     )
 }
 
-fn cell_json(got: Result<Cell, PyError>) -> Value {
+fn cell_json(got: Result<Cell, MainError>) -> Value {
     match got {
         Ok(Cell::Text(t)) => serde_json::json!({ "value": t }),
         Ok(Cell::Int(n)) => serde_json::json!({ "value": n }),
-        Err(e) => serde_json::json!({ "error": e.class, "message": e.message }),
+        Err(e) => serde_json::json!({ "error": e.what(), "message": e.detail() }),
     }
 }
 
@@ -465,7 +457,7 @@ fn device_list_matches_python_step_by_step() {
             }
             other => panic!("unknown step {other}"),
         }
-        // The Python step order: the action, then the snapshot (events first, then reads).
+        // The old program step order: the action, then the snapshot (events first, then reads).
         let emits = emit_json(model.take_emits());
         assert_eq!(emits, step["events"], "{at}: signals");
         assert_eq!(
@@ -561,14 +553,14 @@ fn device_model_matches_python_step_by_step() {
                 format!("kind:{r}"),
                 match model.kind_at(r) {
                     Ok(k) => serde_json::json!({ "value": k }),
-                    Err(e) => serde_json::json!({ "error": e.class, "message": e.message }),
+                    Err(e) => serde_json::json!({ "error": e.what(), "message": e.detail() }),
                 },
             );
             kinds.insert(
                 format!("hw:{r}"),
                 match model.hw_id_at(r) {
                     Ok(k) => serde_json::json!({ "value": k }),
-                    Err(e) => serde_json::json!({ "error": e.class, "message": e.message }),
+                    Err(e) => serde_json::json!({ "error": e.what(), "message": e.detail() }),
                 },
             );
         }
@@ -609,16 +601,12 @@ fn device_model_matches_python_step_by_step() {
                     );
                 }
                 Err(e) => {
-                    assert_eq!(want["error"].as_str(), Some(e.class.as_str()), "{at}: {r}");
-                    assert_eq!(
-                        want["message"].as_str(),
-                        Some(e.message.as_str()),
-                        "{at}: {r}"
-                    );
+                    assert_eq!(want["error"].as_str(), Some(e.what()), "{at}: {r}");
+                    assert_eq!(want["message"].as_str(), Some(e.detail()), "{at}: {r}");
                 }
             }
         }
-        // The fake calls from the action and every read, in the order Python made them:
+        // The fake calls from the action and every read, in the order the old program made them:
         // the generator reads cells, kinds and identifiers after the action.
         assert_eq!(fake.take(), texts(&step["calls"]), "{at}: calls");
     }
@@ -626,7 +614,7 @@ fn device_model_matches_python_step_by_step() {
 
 // ---- LogicalDeviceSelectorModel ----------------------------------------------------------
 
-/// Python's `InputType.name` (the enum member name the generator logs).
+/// The old program's `InputType.name` (the enum member name the generator logs).
 fn member(t: InputType) -> &'static str {
     match t {
         InputType::Keyboard => "Keyboard",
@@ -689,8 +677,8 @@ impl LogicalFacts for Logical {
     }
 }
 
-fn error_value(e: &PyError) -> Value {
-    serde_json::json!({ "error": e.class, "message": e.message })
+fn error_value(e: &MainError) -> Value {
+    serde_json::json!({ "error": e.what(), "message": e.detail() })
 }
 
 #[test]
@@ -708,7 +696,7 @@ fn logical_selector_matches_python_step_by_step() {
         let name = step["step"].as_str().unwrap();
         let at = format!("selector step {name}");
         logical.calls.borrow_mut().clear();
-        let result: Result<(), PyError> = if name == "construct" {
+        let result: Result<(), MainError> = if name == "construct" {
             Ok(())
         } else if let Some(list) = name.strip_prefix("validTypes ") {
             let kinds: Vec<String> = match list {
@@ -851,7 +839,7 @@ fn axis_series_matches_python_step_by_step() {
             now
         };
         let mut result: Value = Value::Null;
-        let mut error: Option<PyError> = None;
+        let mut error: Option<MainError> = None;
         let mut warnings: Vec<String> = Vec::new();
         match name {
             "construct" => {}
@@ -955,7 +943,7 @@ trait ReprFloat {
 }
 
 impl ReprFloat for f64 {
-    /// Python's `repr(float)`.
+    /// The old program's `repr(float)`.
     fn to_string_repr(&self) -> String {
         gremlin_core::py_repr::float_repr(*self)
     }

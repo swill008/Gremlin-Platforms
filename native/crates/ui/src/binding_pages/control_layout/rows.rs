@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The rows' vocabulary: [`Raise`] and [`Res`] (an error a slot raises), the parent and group keys,
+//! The rows' vocabulary: [`Res`] (a slot's answer or its [`PageError`]), the parent and group keys,
 //! the input kinds and their texts, [`Item`], [`InputKey`], [`GroupCount`] and [`Row`] with its
 //! roles (`get`, `set`, `to_json`).
 
@@ -10,32 +10,13 @@ use serde_json::{json, Value};
 use std::collections::BTreeMap;
 
 use super::events::Event;
+use super::page_error::PageError;
 
 /// Qt's `UserRole`.
 pub const USER_ROLE: i32 = 0x0100;
 
-/// Python's exception reaching a slot: the class name (`GremlinError`, `ProfileError`,
-/// `DraftOutdated`, `KeyError`, ...) and `str(exception)`.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Raise {
-    pub kind: String,
-    pub message: String,
-}
-
-impl Raise {
-    pub fn new(kind: &str, message: &str) -> Self {
-        Self {
-            kind: kind.into(),
-            message: message.into(),
-        }
-    }
-    /// The log line the model writes for a slot that raised.
-    pub fn slot_line(&self, slot: &str) -> String {
-        format!("{slot} raised: {}: {}", self.kind, self.message)
-    }
-}
-
-pub type Res<T> = Result<T, Raise>;
+/// What a slot gives: its answer, or the error where the slot raises.
+pub type Res<T> = Result<T, PageError>;
 
 /// The page's button, axis and hat order.
 pub const TYPE_ORDER: [InputType; 3] = [
@@ -67,7 +48,7 @@ pub fn input_type_value(kind: InputType) -> i64 {
 }
 
 /// `InputType.to_enum` for a profile name (case-insensitive, no trimming); `None` where
-/// Python raises `GremlinError`.
+/// it raises `GremlinError`.
 pub fn type_of_name(name: &str) -> Option<InputType> {
     match pytext::lower(name).as_str() {
         "axis" => Some(InputType::JoystickAxis),
@@ -104,7 +85,7 @@ pub fn py_int(text: &str) -> Option<i64> {
     Some(if neg { -value } else { value })
 }
 
-/// `parse_parent`: `"parent:<word>:<id>"` or `"<word>:<id>"`. Python's `InputType.to_enum`
+/// `parse_parent`: `"parent:<word>:<id>"` or `"<word>:<id>"`. `InputType.to_enum`
 /// logs an ERROR line (`Invalid type in lookup`) when the word is unknown; `on_invalid` is
 /// called then, before the number is read.
 pub fn parse_parent_with(key: &str, on_invalid: impl FnOnce()) -> Option<(InputType, i64)> {
@@ -227,7 +208,7 @@ pub struct Item {
     pub label: String,
     pub row_title: String,
     pub choice_label: String,
-    /// `None`: the store's items have no such attribute (Python `getattr` default).
+    /// `None`: the store's items have no such attribute.
     pub hide_system: Option<bool>,
     /// The Keyboard page's key as the profile holds it: (scan code, extended).
     pub code: Option<(i64, bool)>,
@@ -239,7 +220,7 @@ impl Item {
     }
 }
 
-/// An input in a mode (Python `(device_id, input_type, input_id, mode)`).
+/// An input in a mode: device, type, number and mode.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct InputKey {
     pub device: String,
@@ -292,8 +273,8 @@ pub struct Row {
     pub group_custom_names: i64,
     pub group_other_modes: Vec<String>,
     pub extra: BTreeMap<String, Value>,
-    /// Roles this row does not have at all (a page's own plain row: Python built it as a
-    /// dict without them, so the QML side reads `undefined`, not a default).
+    /// Roles this row does not have at all (a page's own plain row is a dict without
+    /// them, so the QML side reads `undefined`, not a default).
     pub absent: Vec<String>,
 }
 
@@ -378,7 +359,7 @@ impl Row {
         }
     }
 
-    /// A row that has only these roles (Python built it from a dict literal): every other
+    /// A row that has only these roles: every other
     /// role, the page's own included, reads as missing.
     pub fn only(extra_defaults: &[(String, Value)], present: &[&str]) -> Self {
         let mut row = Self::new(extra_defaults);

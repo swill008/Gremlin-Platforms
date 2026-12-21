@@ -470,14 +470,20 @@ fn path_checks_log_only_new_lines() {
 fn launching_the_tester_texts() {
     let be = Fake::default();
     let mut w = HidHideWindow::default();
-    assert_eq!(w.launch_tester(&be, false), TESTER_NOT_BUILT);
-    assert_eq!(w.tester_message(), TESTER_NOT_BUILT);
+    assert_eq!(
+        w.launch_tester(&be, false),
+        gremlin_os_win::input_tester_link::NOT_BUILT
+    );
+    assert_eq!(
+        w.tester_message(),
+        gremlin_os_win::input_tester_link::NOT_BUILT
+    );
 }
 
 #[test]
 fn layout_numbers() {
     let be = Fake::default();
-    // 0.6005 * 1000 is 600.5 less a hair, as in Python's round().
+    // 0.6005 * 1000 is 600.5 less a hair, as in the old program's round().
     assert_eq!(HidHideWindow::split_ratio(&be), 600);
     HidHideWindow::save_split_ratio(&be, 5000);
     HidHideWindow::save_window_size(&be, 100, 99999);

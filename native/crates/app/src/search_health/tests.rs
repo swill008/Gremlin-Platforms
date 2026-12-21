@@ -407,7 +407,7 @@ fn both_backends_are_installed_and_search_reads_the_open_profile() {
     w.finish();
 }
 
-/// 04 S-profile-save (`profile.py` `trace("READ"/"SAVE", "Profile", ...)`): a read and a save
+/// 04 S-profile-save (`trace("READ"/"SAVE", "Profile", ...)`): a read and a save
 /// are lines in the activity log. Fails on the old env: `trace` was the trait's empty default.
 #[test]
 fn the_profiles_read_and_save_are_traced_in_the_activity_log() {
@@ -508,7 +508,7 @@ fn a_loaded_osc_input_follows_its_uid_in_oscs_rows() {
     w.finish();
 }
 
-/// `Profile._osc_changed` (profile.py:98-99): when OSC's rows change (`oscDeviceModified`,
+/// `Profile._osc_changed`: when OSC's rows change (`oscDeviceModified`,
 /// `oscDeviceReloaded`) the open profile's OSC bindings are refreshed: a binding whose input
 /// is gone is missing. Fails on the old code: nothing subscribed, so the model kept its
 /// old state until it was reloaded.

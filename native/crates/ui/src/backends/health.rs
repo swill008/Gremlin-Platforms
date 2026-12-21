@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! J2-W1A: the Health window's Rust backend (01 S197), the [`HealthBackend`] over the Search
-//! index, `gremlin_core::health`, the binding edits and the notice hub. It replaces
-//! `rust_install._HealthBackend` and the stateful half of `gremlin/health.py` (the one cached
+//! The Health window's Rust backend (01 S197), the [`HealthBackend`] over the Search
+//! index, `gremlin_core::health`, the binding edits and the notice hub. It holds
+//! the stateful half of the health check (the one cached
 //! copy of the results, its listeners and its reset on an index or device change):
 //!
 //! - **rows**: the index's snapshot, each row with a handle ([`Snapshots`]);
@@ -38,7 +38,7 @@ use crate::search_window::{input_type_name, EditFailure, UndoOutcome, WindowRow}
 pub trait HealthFacts: Facts + Send + Sync {}
 impl<T: Facts + Send + Sync> HealthFacts for T {}
 
-/// Plugging in and out (`event_handler.EventListener().device_change_event`, group C).
+/// Plugging in and out (the program's device change event, group C).
 pub trait DeviceChanges: Send + Sync {
     /// Calls `callback` whenever a device is plugged in or out (any thread). `Err` is the
     /// reason it can't be followed (tests, early start): the window tries again next time.
@@ -114,7 +114,7 @@ pub fn key_of(row: &SearchRow) -> String {
     core_health::row_key(&health_row(row))
 }
 
-// ---- the results (gremlin/health.py's one cached copy) ---------------------------------------
+// ---- the results (the one cached copy) ---------------------------------------
 
 type Found = Arc<HashMap<String, Vec<Finding>>>;
 
@@ -216,7 +216,7 @@ impl HealthResults {
         let mut state = lock(&self.state);
         // A reset while the rules ran (a device came or went) means what they read may be
         // old: the answer goes to this caller only, the next read works it out again.
-        // (`gremlin/health.py` kept it, and then served it until the next reset.)
+        // (The earlier health check kept it, and then served it until the next reset.)
         if state.generation == generation {
             state.rows = Some(snapshot);
             state.found = Arc::clone(&worked);
@@ -375,7 +375,7 @@ impl HealthBackend for RustHealthBackend {
         match self.row_of(row) {
             Some(found) => self.edits.describe(&row_ref(&found)),
             None => {
-                log::error!(target: "system", "Health: describe raised: LookupError: the row is gone");
+                log::error!(target: "system", "Health: describe raised: the row is gone");
                 String::new()
             }
         }
@@ -465,7 +465,7 @@ impl HealthBackend for RustHealthBackend {
     }
 }
 
-/// Subscribes the window's model to the four notices Python connected
+/// Subscribes the window's model to the four notices
 /// (`profileChanged`, `bindingsChanged`, `actionsChanged`, `modesChanged`: lambdas, called at
 /// once on the main thread). Returns the subscriptions.
 pub fn follow(hub: &dyn NoticeHub, sink: Arc<dyn HealthSink>) -> Vec<SubscriptionId> {

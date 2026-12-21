@@ -14,12 +14,12 @@ use crate::sync::lock;
 
 // ---- Actions ---------------------------------------------------------------------------
 
-/// A run-time action (Python `AbstractFunctor`).
+/// A run-time action.
 pub trait Action: Send {
-    /// Runs the action for one event. `value.current` may be changed for the actions after
-    /// this one (Python passes the same `Value` on). True when the action acted; a parent
-    /// still runs every child either way (`base_classes.py` `_process_event`, upstream
-    /// e30732f8). Outputs, Run timers, requests and Logical Device sends go through `ctx`.
+    /// Runs the action for one event. `value.current` may be changed for the actions after this one
+    /// (the same `Value` is passed on). True when the action acted; a parent still runs every child
+    /// either way (upstream e30732f8). Outputs, Run timers, requests and Logical Device sends go
+    /// through `ctx`.
     fn process(&mut self, event: &Event, value: &mut Value, ctx: &mut ActionContext<'_>) -> bool;
 
     /// True while this action or a child still needs the event that ends the activation, so
@@ -74,7 +74,7 @@ pub fn work_out_readers(
     }
 }
 
-/// Children run in order with the same value (Python `RootFunctor`, `_process_event`).
+/// Children run in order with the same value.
 #[derive(Default)]
 pub struct ActionSequence {
     pub(super) children: Vec<Box<dyn Action>>,
@@ -111,7 +111,7 @@ impl Action for ActionSequence {
         }
     }
 
-    /// Any direct child (Python `CallbackObject.always_execute` reads the root's children).
+    /// Any direct child (the root's children are read).
     fn always_execute(&self) -> bool {
         self.children.iter().any(|c| c.always_execute())
     }
@@ -132,7 +132,7 @@ impl Action for ActionSequence {
 }
 
 /// An action type this program does not know: kept in the file, does nothing at Run, its
-/// children never run (Python `gremlin/unknown_action.py` `UnknownFunctor`).
+/// children never run.
 pub struct UnknownAction {
     pub tag: String,
 }
@@ -143,7 +143,7 @@ impl Action for UnknownAction {
     }
 }
 
-/// An action's activation mode (Python `ActionActivationMode`).
+/// An action's activation mode.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ActivationMode {
     Deactivated,
@@ -169,7 +169,7 @@ impl ActivationMode {
 }
 
 /// The value that ends an activation: a release (a press when inverted) or a hat centre;
-/// never an axis (`base_classes.py` `_is_end_value`).
+/// never an axis.
 pub fn is_end_value(current: InputValue, inverted: bool) -> bool {
     match current {
         InputValue::Hat(direction) => direction == HatDirection::Center,
@@ -178,7 +178,7 @@ pub fn is_end_value(current: InputValue, inverted: bool) -> bool {
     }
 }
 
-/// `AbstractFunctor._should_execute` and `_awaiting_end`: whether an action runs for a
+/// Whether an action runs for a
 /// value, and whether it is waiting for the ending event (06 S38, S38a).
 #[derive(Clone, Copy, Debug)]
 pub struct Activation {
@@ -206,7 +206,7 @@ impl Activation {
     }
 
     /// A Foreign value runs only activation Both with the end value; a Native run that
-    /// starts a press and release pair waits for the end. Disallowed is an error in Python
+    /// starts a press and release pair waits for the end. Disallowed is an error
     /// (raised and logged); here it does not run.
     pub fn should_execute(&mut self, value: &Value, inverted: bool) -> bool {
         if value.mode_type() == ModeType::Foreign {
@@ -235,7 +235,7 @@ impl Activation {
     }
 }
 
-/// Python truthiness of `value.current` for Press / Release: an axis is true unless 0.0,
+/// Whether `value.current` is true for Press / Release: an axis is true unless 0.0,
 /// a hat unless centred.
 pub(super) fn is_pressed(current: InputValue) -> bool {
     match current {
@@ -255,7 +255,7 @@ pub fn property_text(element: &Element, name: &str) -> Option<String> {
         .map(|v| v.text().unwrap_or_default())
 }
 
-/// Every `action-id` below `element`, in file order (Python `util.read_action_ids`).
+/// Every `action-id` below `element`, in file order.
 pub fn action_ids(element: &Element) -> Vec<String> {
     let mut ids = Vec::new();
     collect_ids(element, &mut ids);
@@ -285,7 +285,7 @@ pub enum Request {
     ReleaseTemporary(String),
     /// A cycle through these modes from the current one (a one-off sequence).
     CycleModes(Vec<String>),
-    /// A Cycle change through the action's own sequence (`ModeManager.cycle(sequence)`).
+    /// A Cycle change through the action's own sequence (the mode history's cycle).
     Cycle(SharedModeSequence),
     Pause,
     Resume,

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! What the control pages say about a binding (Python `gremlin/binding_summary.py` with the
-//! row summary of `gremlin/sensitivity_shape.py`, 05 S14, S43, S121, S142, S155-S160): an
+//! What the control pages say about a binding (with the
+//! row summary of the Sensitivity shape, 05 S14, S43, S121, S142, S155-S160): an
 //! action's type label and destination, the leaves of a binding (walking through the
 //! wrappers), one row per binding of an input, the bindings' Notes, whether a binding is one
 //! plain map, the Type box's names, and the Sensitivity window's pieces recognised on an
@@ -74,7 +74,7 @@ pub fn collect_leaves(facts: &dyn UsageFacts, profile: &Profile, action: &Elemen
     out
 }
 
-/// The library action a binding's `root-action` names (Python keeps the action object).
+/// The library action a binding's `root-action` names (a lookup by id).
 fn find_action<'a>(profile: &'a Profile, id: &str) -> Option<&'a Element> {
     // A loaded profile has one spelling of every id: the other ones are looked for after it.
     profile.action(id).or_else(|| {
@@ -274,7 +274,7 @@ pub fn sequence_is_simple(profile: &Profile, item: &Input, index: i64) -> bool {
 }
 
 /// The Device Bindings page's `sequence_leaves`: `collect_leaves(sequences[index].root_action)`
-/// of one binding; `[]` when it has no root action, `None` where Python raised `IndexError`
+/// of one binding; `[]` when it has no root action, `None` where there is no binding
 /// (no binding at `index`).
 pub fn binding_leaves(
     facts: &dyn UsageFacts,
@@ -318,7 +318,7 @@ pub fn action_types(leaves: &[Leaf]) -> Vec<String> {
     names
 }
 
-// ---- the Sensitivity window's pieces (sensitivity_shape.py) ------------------------------
+// ---- the Sensitivity window's pieces (the Sensitivity shape) ------------------------------
 
 /// "basic" (Axis Sensitivity) or "advanced" (Response Curve) for an action that fills a
 /// curve slot.
@@ -330,7 +330,7 @@ fn kind(action: &Element) -> Option<&'static str> {
     }
 }
 
-/// The tested input of a Precision condition (`_button_test`).
+/// The tested input of a Precision condition.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Tested {
     /// "button" or "key".

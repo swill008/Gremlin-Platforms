@@ -151,7 +151,7 @@ impl DllVJoy {
     }
 
     /// A `VJoyError` that is logged twice: `fail` writes the system log's `error(msg)`
-    /// itself and then raises, and `GremlinError.__init__` logs the text again. This line is
+    /// itself and then raises, and the error's constructor logs the text again. This line is
     /// the explicit call; the constructor writes the second. Errors that are only raised
     /// use `GremlinError::vjoy` alone.
     fn fail(message: String) -> GremlinError {
@@ -484,9 +484,9 @@ mod tests {
     }
 
     /// D-14-ERRORS-LOG-WHEN-MADE: `fail` is the explicit `.error(msg)` line plus the line
-    /// `GremlinError.__init__` writes (two lines); an error that is only raised
+    /// the error's constructor writes (two lines); an error that is only raised
     /// (`GremlinError::vjoy`) is one line. Pins the rule after the sweep (the axis-minimum
-    /// error moved from `fail` to the plain constructor; `DllVJoy` needs the real DLL, so
+    /// error went from `fail` to the plain constructor; `DllVJoy` needs the real DLL, so
     /// that path is not driven here).
     #[test]
     fn explicit_log_calls_and_made_errors_each_log_once() {

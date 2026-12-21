@@ -144,7 +144,7 @@ impl World {
 
     /// What `Backend.activate_gremlin(True)` sends: a copy of the window's open profile and the
     /// toolbar's mode.
-    pub(crate) fn start(&self, mode: &str) -> Result<(), PyError> {
+    pub(crate) fn start(&self, mode: &str) -> Result<(), MainError> {
         let snapshot = self.host.host.snapshot_text().unwrap();
         self.run.input_call(&InputCommand::Start {
             snapshot,
@@ -217,7 +217,7 @@ fn a_run_that_fails_tells_its_error() {
     );
     let (ok, error) = w.waits.wait_started(mark, WAIT).unwrap();
     assert!(!ok && !error.is_empty());
-    // And the box Python showed: "The profile couldn't start." with the error.
+    // And the box shown: "The profile couldn't start." with the error.
     assert_eq!(
         *lock(&w.shown),
         [("The profile couldn't start.".to_owned(), error)]
@@ -254,7 +254,7 @@ fn stop_before_a_load_is_not_an_error() {
     assert!(none
         .input_call(&InputCommand::Stop)
         .unwrap_err()
-        .message
+        .detail()
         .contains("Run isn't available"));
 }
 
@@ -382,7 +382,7 @@ fn the_highlight_feed_reaches_the_backend_with_the_significance_check() {
 
 /// `should_process(event)` is asked about the event it is given, with no feed in between, and
 /// answers from the shared `Significance`: an axis the input listener saw first is already
-/// known to the window (Python's one `JoystickInputSignificant`).
+/// known to the window (the old program's one `JoystickInputSignificant`).
 #[test]
 fn should_process_takes_its_event_and_shares_the_significance() {
     let w = World::new("shared");
@@ -450,7 +450,7 @@ fn the_window_events_hand_a_load_profile_to_the_backends_run_profile() {
     assert_eq!(w.heard(), [r#"run_profile ["C:/profiles/other.xml"]"#]);
 }
 
-/// The live device states are told after every Run start and stop (Python: `control.runStarted`
+/// The live device states are told after every Run start and stop (the old program: `control.runStarted`
 /// / `runStopped` -> `viewer_run_changed`), so their `locked` is read again. The old code never
 /// told them: a state locked by a Run stayed locked after Stop.
 #[test]

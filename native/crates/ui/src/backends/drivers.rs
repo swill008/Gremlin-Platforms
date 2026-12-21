@@ -2,17 +2,15 @@
 
 //! J2 backend of Tools > Drivers (06 S185-S188): [`RustDriversBackend`] is
 //! [`DriversBackend`] over the helper crate's owners (`gremlin_helper::drivers` for the driver
-//! facts, `gremlin_helper::jobs` for the vJoyConfig reads), as
-//! `gremlin.ui.rust_install._DriversBackend` was over `gremlin.drivers`,
-//! `gremlin.driver_jobs` and `gremlin.device_disable`.
+//! facts, `gremlin_helper::jobs` for the vJoyConfig reads).
 //!
-//! The window's rules are `drivers_window.rs`; this file does what the Python class did:
+//! The window's rules are `drivers_window.rs`; this file does the work on top of them:
 //! the installed version of each driver, the program's, the temp and the data folders, the
 //! vJoy layout and the ids another program holds (vJoyConfig through a bounded command
 //! runner), starting the helper elevated, and restarting Windows.
 //!
 //! Every action that changes the machine goes through a port, and the real ones refuse under
-//! any test run, as Python's did (`RealCallBlocked`, `RealRunnerBlocked`): [`ElevatedLaunch`]
+//! any test run (`RealCallBlocked`, `RealRunnerBlocked`): [`ElevatedLaunch`]
 //! and [`ShutdownRestart`] answer a guard error, and the real command runner
 //! (`gremlin_helper::runner::RealCommands`) panics. No test here installs, resets, elevates
 //! or restarts anything.
@@ -83,7 +81,7 @@ impl Process for Started {
 }
 
 /// [`Launch`] over the program's elevated start (the disabler's `launch`); under any test
-/// run it answers a guard error and never starts a process (Python's `RealCallBlocked`).
+/// run it answers a guard error and never starts a process.
 pub struct ElevatedLaunch {
     start: StartFn,
 }

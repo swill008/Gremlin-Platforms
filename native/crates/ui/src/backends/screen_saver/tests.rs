@@ -4,7 +4,7 @@
 //! temporary folder) and fakes for everything that touches Windows: the core manager, the
 //! device disabler, the device scan, the power request list and the keyboard and mouse list.
 //! Nothing here turns a display off, changes a power setting, locks the PC or reads a real
-//! device. Expected values come from `rust_install._ScreenSaverBackend` over the Python model
+//! device. Expected values come from the old screen saver backend over the old program model
 //! (saved answers, kept by hand), replayed step by step.
 
 use std::sync::atomic::AtomicBool;
@@ -309,10 +309,10 @@ fn request(
     }
 }
 
-/// What a step recorded as the Python backend's answer, as the Rust trait gives it.
+/// What a step recorded as the old program's answer, as the Rust trait gives it.
 fn ret_json(op: &str, r: &Rig, args: &[Json]) -> Option<Json> {
     let b = &r.backend;
-    // Calls whose Python "raised" path cannot happen here: the core manager, the disabler's
+    // Calls whose "raised" path in the old program cannot happen here: the core manager, the disabler's
     // reads and the keyboard and mouse list have no failure to report.
     let cannot_raise = matches!(
         op,
@@ -380,7 +380,7 @@ fn ret_json(op: &str, r: &Rig, args: &[Json]) -> Option<Json> {
         "test_remaining" => json!(b.test_remaining()),
         "pending_device_names" => json!(b.pending_device_names()),
         "trace_lines" => {
-            // Python's stand-in gave fixed lines; the real ring's text is the tracer's.
+            // The old program's stand-in gave fixed lines; the real ring's text is the tracer's.
             assert!(b.trace_lines().is_some());
             return None;
         }
@@ -575,11 +575,11 @@ fn every_call_of_the_python_backend_gives_the_same_answer_and_leaves_the_same_ca
             *lock(&r.world.running) = false;
         }
         let what = format!("{op} {}", step["args"]);
-        // The answer. The Python backend gave settings and the status as JSON text.
+        // The answer. The old program backend gave settings and the status as JSON text.
         let want = match op.as_str() {
             "status" => {
                 let mut got = got.clone();
-                // Python left a missing `last_away` out; the Rust status carries a null.
+                // The old program left a missing `last_away` out; the Rust status carries a null.
                 if got["last_away"].is_null() {
                     got.as_object_mut().expect("object").remove("last_away");
                 }

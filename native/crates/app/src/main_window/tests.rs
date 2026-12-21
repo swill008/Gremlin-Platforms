@@ -68,7 +68,7 @@ fn health_count_reaches_the_engine_and_a_change_reaches_the_backend() {
     let _ = std::fs::remove_dir_all(&dir);
 }
 
-/// `input_devices` (Python `device_initialization.input_devices`): the physical devices and the
+/// `input_devices` (the old program's `device_initialization.input_devices`): the physical devices and the
 /// vJoy devices the open profile marks as inputs; a device that is not plugged in is named by
 /// the one naming rule, not "".
 #[test]
@@ -133,7 +133,7 @@ impl gremlin_ui::main_window::hosts::BackendObject for Object {
     }
 }
 
-/// 02 S32 (`EventListener().device_change_event.connect(self._relay.device_change)`): a stick
+/// 02 S32 (the old device-change listener): a stick
 /// plugged in or unplugged through the fake driver reaches the hot-plug, which tells the window
 /// on the main thread once per change; the Backend's rule then follows Options > Device change
 /// behavior over the real Run: Reload stops the Run and runs it again, Ignore leaves it, Stop
@@ -283,6 +283,26 @@ fn a_plug_or_unplug_reaches_the_window_and_the_run_follows_device_change_behavio
     assert!(!run.is_running());
 
     w.finish();
+}
+
+/// A profile that isn't XML reads as "not XML" (so the "could not start" details say "unreadable
+/// file", 20 a #2), and a disk error as the profile's data, not a program error. Fails on the
+/// old code: both were `MainError::Internal` ("internal").
+#[test]
+fn a_broken_or_unreadable_profile_is_not_a_program_error() {
+    use gremlin_core::profile_model::ProfileLoadError;
+    assert_eq!(
+        issue(ProfileLoadError::NotXml("x".into())).what(),
+        "not XML"
+    );
+    assert_eq!(
+        issue(ProfileLoadError::Disk("x".into())).what(),
+        "profile data"
+    );
+    assert_eq!(
+        issue(ProfileLoadError::Other("x".into())).what(),
+        "internal"
+    );
 }
 
 /// PLG-RUNNING: the Run's start/stop hook tells the plugins' windows (`RunningChanged`), so a

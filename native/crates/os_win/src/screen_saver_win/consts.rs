@@ -28,7 +28,7 @@ pub(super) const RETRY_TIMER_ID: usize = 1;
 pub(super) const POLL_TIMER_ID: usize = 2;
 pub(super) const CLASS_NAME: &str = "GremlinPlatformsScreenSaverModeInput";
 pub(super) const THREAD_NAME: &str = "screen saver mode input";
-/// `_START_WAIT_S` and `_STOP_WAIT_S` of the input clock.
+/// How long the input clock waits for its thread to start and to stop.
 pub const START_WAIT: Duration = Duration::from_secs(2);
 pub const STOP_WAIT: Duration = Duration::from_secs(2);
 pub(super) const ERROR_CLASS_ALREADY_EXISTS: u32 = 1410;

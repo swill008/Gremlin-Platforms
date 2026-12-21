@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! H24 part a: the rules of the action editors' models (05, `action_plugins/*/model.py` and
-//! `gremlin/ui/action_model.py`). No Qt: a model (part b) calls these and turns the
+//! H24 part a: the rules of the action editors' models (05). No Qt: a model (part b)
+//! calls these and turns the
 //! [`Effect`]s into Qt signals, program notices and trace lines in the order given, and a
-//! [`SlotError`] into what the Python slot would have raised (RUST-H8-SLOT-RAISE: the
+//! [`SlotError`] into the log line the slot's raise gave (RUST-H8-SLOT-RAISE: the
 //! effects before the error were already emitted; state changed before it stays changed).
 //!
-//! One module per model, named after the action's tag. Golden tests drive the real Python
-//! model over fakes (`testdata/gen_*.py`) and compare every step's effects and properties.
+//! One module per model, named after the action's tag. Golden tests replay the saved
+//! answers of the old program's model over fakes and compare every step's effects and properties.
 
 use gremlin_core::py_repr::float_repr;
 
@@ -22,19 +22,20 @@ pub mod reference;
 pub mod response_curve;
 pub mod send_osc;
 pub mod simple;
+pub mod slot_error;
 
-/// What one slot call did, in the order Python did it.
+/// What one slot call did, in the order it did it.
 #[derive(Clone, Debug, PartialEq)]
 pub enum Effect {
     /// A Qt signal of the model (or of an object it owns, `object.signal`) was emitted.
     Signal(&'static str),
     /// A signal of a numbered sub-object (`point[3].changed`).
     ItemSignal(&'static str, usize),
-    /// The program-wide `signal.actionsChanged` (an attached editor's `_action_edited`).
+    /// The program-wide `signal.actionsChanged` (an attached editor's `action_edited`).
     ActionsChanged,
-    /// `gremlin.edits.note_edit()`.
+    /// The edit note that a changed attribute makes.
     NoteEdit,
-    /// An `EditNoted` object had an attribute set to another value (`gremlin.edits`): moves the
+    /// An `EditNoted` object had an attribute set to another value: moves the
     /// edit count like [`Effect::NoteEdit`].
     EditNoted,
     /// One WINDOW trace line: control "Response Curve" etc., then the text. Only produced
@@ -72,55 +73,8 @@ impl Effect {
     }
 }
 
-/// The Python exception a slot would have raised.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct SlotError {
-    /// Python's class name: `IndexError`, `GremlinError`, `KeyError`, `AssertionError`,
-    /// `AttributeError`, `ZeroDivisionError`.
-    pub class: &'static str,
-    /// `str(exception)`.
-    pub text: String,
-    /// A `GremlinError` logs its message at ERROR when it is made: the raw message.
-    pub logged: Option<String>,
-}
-
-impl SlotError {
-    pub fn new(class: &'static str, text: impl Into<String>) -> Self {
-        SlotError {
-            class,
-            text: text.into(),
-            logged: None,
-        }
-    }
-
-    /// `GremlinError(value)`: `str()` is `repr(value)`; making it logs `value` at ERROR on
-    /// the "system" logger. The slot is pure, so the outcome carries that line as an
-    /// [`Effect::Log`] (the recorded Python effect lists compare it) and the replay writes it
-    /// once; nothing here makes a logging `GremlinError` (ERR-G5: no second copy exists).
-    pub fn gremlin(value: impl Into<String>) -> Self {
-        let value = value.into();
-        SlotError {
-            class: "GremlinError",
-            text: py_repr_str(&value),
-            logged: Some(value),
-        }
-    }
-
-    pub fn index() -> Self {
-        Self::new("IndexError", "list index out of range")
-    }
-
-    pub fn index_text(text: &str) -> Self {
-        Self::new("IndexError", text)
-    }
-
-    pub fn zero_division() -> Self {
-        Self::new("ZeroDivisionError", "float division by zero")
-    }
-}
-
 /// The result of a slot, setter or property read: the effects in order, and the error if
-/// Python raised after them.
+/// the slot raised after them.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Outcome<T = ()> {
     pub effects: Vec<Effect>,
@@ -133,7 +87,7 @@ impl<T> Outcome<T> {
     }
 }
 
-/// Python's `f"{value:.{digits}f}"`.
+/// A number as fixed-point text with `digits` decimals (`f"{value:.{digits}f}"`).
 pub fn fixed(value: f64, digits: usize) -> String {
     if value.is_nan() {
         "nan".to_owned()
@@ -144,7 +98,7 @@ pub fn fixed(value: f64, digits: usize) -> String {
     }
 }
 
-/// A Python number the editors keep: a float, or the int zero some code writes
+/// A number the editors keep: a float, or the int zero some code writes
 /// (`Point2D(0, 0)`), which differs from `0.0` only in how `* -1` and `repr` treat it.
 #[derive(Clone, Copy, Debug)]
 pub struct Num {
@@ -206,6 +160,7 @@ impl Num {
 }
 
 pub use gremlin_actions::math::{py_max, py_min};
+pub use slot_error::SlotError;
 
 /// `repr(str)` (core `py_repr` owns it).
 pub use gremlin_core::py_repr::str_repr as py_repr_str;

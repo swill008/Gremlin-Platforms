@@ -1,14 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! J2 backend of Options > Scripts (04 S84-S89, S96): [`RustScriptsBackend`] is
-//! [`ScriptsBackend`] over the script host and two small ports, as
-//! `gremlin.ui.rust_install._ScriptsBackend` was over `profile.ScriptManager`, `user_script`,
-//! `keyboard`, `logical_device` and `InputType`.
+//! [`ScriptsBackend`] over the script host and two small ports (the script manager, user scripts,
+//! keyboard, logical device and input types).
 //!
 //! The scripts, their variables and the manager that adds, removes and renames them are the
 //! script host's ([`ScriptHost`]; the program's is [`owner::OwnerHost`] over
 //! `gremlin_core::script_list::ScriptList`, the open profile's scripts). What this file does is
-//! what the Python class did on top of them: the text a script row shows, the model class a
+//! what the backend does on top of them: the text a script row shows, the model class a
 //! variable gets, a chosen file's `file:` address as a local path (`to_local_path`), a
 //! keyboard key from its scan code (`keyboard.key_from_code`), the input type names
 //! (`InputType.to_string` / `to_enum`), the Logical Device control check, the device id's
@@ -24,9 +23,8 @@ use gremlin_core::error::GremlinError;
 use gremlin_core::event::InputType;
 use gremlin_core::keys::Key;
 
-use crate::facade::python_exception;
 use crate::scripts_window::{
-    Field, Handle, JoystickEvent, Kind, PyError, Res, ScriptsBackend, Val, VarInfo,
+    Field, Handle, JoystickEvent, Kind, Res, ScriptsBackend, ScriptsError, Val, VarInfo,
 };
 
 /// One script of the profile as the page shows it.
@@ -45,11 +43,11 @@ pub struct ScriptRow {
 }
 
 /// The script host: the profile's scripts, their variables and the manager. Every call
-/// raises as Python did: [`PyError`] holds the class name and text.
+/// fails with a [`ScriptsError`]: what happened and its detail.
 pub trait ScriptHost: Send + Sync {
     /// `len(manager.scripts)`.
     fn script_count(&self) -> usize;
-    /// The script in a row; `None` for a row outside the list (Python's `IndexError`).
+    /// The script in a row; `None` for a row outside the list.
     fn script(&self, row: usize) -> Option<ScriptRow>;
     /// The model class a variable has; `None` for a class without one (`KeyError`).
     fn kind(&self, var: Handle) -> Option<Kind>;
@@ -86,7 +84,7 @@ pub trait ScriptHost: Send + Sync {
     /// `variable.value.label`.
     fn ld_label(&self, var: Handle) -> Res<String>;
     /// The control the variable shows now: its stored uid's control, else the saved type and
-    /// number (`_shown_logical`).
+    /// number (the logical device's variable).
     fn ld_shown(&self, var: Handle) -> Res<(InputType, i64)>;
     /// Points the variable at the control and stores that control's permanent id.
     fn ld_set(&self, var: Handle, input_type: InputType, input_id: i64) -> Res<()>;
@@ -123,7 +121,7 @@ pub trait KeyLookup: Send + Sync {
     fn key_from_code(&self, scan_code: u32, is_extended: bool) -> Result<Key, GremlinError>;
 }
 
-/// The Logical Device model's `InputIdentifier` QObjects (Python's today).
+/// The Logical Device model's `InputIdentifier` QObjects.
 pub trait IdentifierObjects: Send + Sync {
     /// A new identifier for the control, a child of the QObject at `parent`; its address.
     fn create(&self, parent: usize, input_type: InputType, input_id: i64) -> Res<usize>;
@@ -138,21 +136,16 @@ pub struct RustScriptsBackend {
     identifiers: Arc<dyn IdentifierObjects>,
 }
 
-fn row_error() -> PyError {
-    PyError::new("IndexError", "list index out of range")
-}
-
-/// A Python exception for an error of the program.
-pub fn py_error(error: &GremlinError) -> PyError {
-    PyError::new(python_exception(error).1, error.to_string())
+fn no_row(row: usize) -> ScriptsError {
+    ScriptsError::OutOfRange(format!("no row {row}"))
 }
 
 /// `InputType.to_enum(text)`.
 fn input_type(text: &str) -> Res<InputType> {
-    InputType::from_name(text).map_err(|e| py_error(&e))
+    InputType::from_name(text).map_err(|e| ScriptsError::from(&e))
 }
 
-/// Python's `uuid.UUID(text)`: the canonical text, `ValueError` for anything but 32 hex digits
+/// The canonical text, a bad value for anything but 32 hex digits
 /// once `urn:uuid:`, braces and hyphens are taken out.
 fn python_uuid(text: &str) -> Res<String> {
     let lower = text.to_lowercase();
@@ -164,10 +157,7 @@ fn python_uuid(text: &str) -> Res<String> {
         .filter(|c| *c != '-')
         .collect();
     if hex.len() != 32 || !hex.bytes().all(|b| b.is_ascii_hexdigit()) {
-        return Err(PyError::new(
-            "ValueError",
-            "badly formed hexadecimal UUID string",
-        ));
+        return Err(ScriptsError::BadValue("not a valid device id".to_owned()));
     }
     Ok(format!(
         "{}-{}-{}-{}-{}",
@@ -179,7 +169,7 @@ fn python_uuid(text: &str) -> Res<String> {
     ))
 }
 
-/// `gremlin.ui.util.to_local_path(text)` as the path text `str(Path(...))` gives: a `file:`
+/// A local path from a URL text, as the path text `str(Path(...))` gives: a `file:`
 /// address becomes its local file, anything else is the path as written; nothing is ".".
 pub fn to_local_path(path_or_url: &str) -> String {
     let text = gremlin_core::pytext::strip(path_or_url);
@@ -211,7 +201,7 @@ impl RustScriptsBackend {
     }
 
     fn row(&self, row: usize) -> Res<ScriptRow> {
-        self.host.script(row).ok_or_else(row_error)
+        self.host.script(row).ok_or_else(|| no_row(row))
     }
 }
 
@@ -238,9 +228,9 @@ impl ScriptsBackend for RustScriptsBackend {
     }
 
     fn kind(&self, var: Handle) -> Res<Kind> {
-        self.host
-            .kind(var)
-            .ok_or_else(|| PyError::new("KeyError", "kind"))
+        self.host.kind(var).ok_or_else(|| {
+            ScriptsError::NotFound("no settings for this kind of variable".to_owned())
+        })
     }
 
     fn add_script(&self, qml_url: &str) -> Res<()> {
@@ -299,14 +289,16 @@ impl ScriptsBackend for RustScriptsBackend {
 
     fn set_key(&self, var: Handle, identifier: &[i64]) -> Res<()> {
         let (Some(scan), Some(extended)) = (identifier.first(), identifier.get(1)) else {
-            return Err(row_error());
+            return Err(ScriptsError::OutOfRange(
+                "a key needs a scan code and an extended flag".to_owned(),
+            ));
         };
         let scan = u32::try_from(*scan)
-            .map_err(|_| PyError::new("OverflowError", "can't convert negative int to unsigned"))?;
+            .map_err(|_| ScriptsError::BadValue("a scan code can't be negative".to_owned()))?;
         let key = self
             .keys
             .key_from_code(scan, *extended != 0)
-            .map_err(|e| py_error(&e))?;
+            .map_err(|e| ScriptsError::from(&e))?;
         self.host.set_key(var, &key)
     }
 

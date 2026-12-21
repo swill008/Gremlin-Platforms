@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The action editors over the running program (WIRE-ACT; Python `rust_install`'s
-//! `install_action_editors`): [`install_program`] makes the program's one profile port
-//! ([`AppProfileQmlPort`]), the input feed, the editors' sources and inputs from the
+//! The action editors over the running program (WIRE-ACT): [`install_program`] makes the
+//! program's one profile port ([`AppProfileQmlPort`]), the input feed, the editors' sources and inputs from the
 //! runtime's owners, registers every family's calls (`editor_worlds::install_editors`) and
 //! fills the slot a new action's first controls are read from. [`close`] is the program's end.
 //!
@@ -45,7 +44,7 @@ pub(crate) struct EditorInstallParts<'a> {
     pub owners: Arc<ProgramOwners>,
     /// The names a stick gives its inputs (`device_names`' `AppInputNames`).
     pub names: Arc<dyn InputNamesPort>,
-    /// The program's `action_plugins` folder (Python's `core_plugins:` search path).
+    /// The program's `action_plugins` folder.
     pub plugins_dir: PathBuf,
 }
 
@@ -75,7 +74,7 @@ fn later(hub: Arc<dyn NoticeHub>) -> LaterFn {
 }
 
 /// `tts.TTSManager().speech_available()` for the editors' warnings: asked of the speech host
-/// each time (it caches its first answer, as Python's manager did).
+/// each time (it caches its first answer).
 fn speech_source(host: Host) -> Arc<dyn Fn() -> bool + Send + Sync> {
     Arc::new(move || host.speech_available())
 }
@@ -101,7 +100,8 @@ fn sound_keeper(
                 .unwrap_or_default(),
         };
         let folder = store.ensure_device_dir(&name, device).map_err(|e| {
-            format!("The device's folder couldn't be made: {e}. Nothing was changed.")
+            let why = gremlin_core::os_errors::plain_error_reason(&e);
+            format!("The device's folder couldn't be made: {why}. Nothing was changed.")
         })?;
         gremlin_core::device_sounds::keep(&folder, source, &*clock)
     })
@@ -109,7 +109,7 @@ fn sound_keeper(
 
 /// Installs the action editors over the program. `None` (logged) when the runtime has no
 /// engine or OSC file owner (the start has failed). Otherwise the program's profile port,
-/// which the main window's `Gremlin.Profile` models take through `profile_qml::install`.
+/// which the main window's profile models take through `profile_qml::install`.
 pub(crate) fn install_program(parts: EditorInstallParts<'_>) -> Option<Arc<AppProfileQmlPort>> {
     let EditorInstallParts {
         runtime,

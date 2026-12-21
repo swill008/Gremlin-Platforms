@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! What changed between two texts, line by line and word by word, for the History window's
-//! Before and After (08 S104, D-08-HISTORY-DIFF). Port of `gremlin/text_diff.py`, with its
+//! Before and After (08 S104, D-08-HISTORY-DIFF). With its
 //! `difflib.SequenceMatcher(autojunk=False)` (no junk function) written out so the rows
-//! pair up exactly as Python's do. Ranges are in characters (Python's code points).
+//! pair up exactly as the old ones did. Ranges are in characters (code points).
 
 use std::collections::HashMap;
 use std::hash::Hash;
@@ -24,7 +24,7 @@ pub struct Row {
 }
 
 impl Row {
-    /// The row as Python's dict (JSON).
+    /// The row as a dict (JSON).
     pub fn to_json(&self) -> Value {
         json!({
             "kind": self.kind,
@@ -126,7 +126,7 @@ fn is_word(c: char) -> bool {
     c.is_alphanumeric() || c == '_'
 }
 
-/// `_tokens`: words, runs of spaces and single other characters, with their character range.
+/// Words, runs of spaces and single other characters, with their character range.
 fn tokens(line: &str) -> Vec<(usize, usize, String)> {
     let chars: Vec<char> = line.chars().collect();
     let mut out = Vec::new();
@@ -157,7 +157,7 @@ fn add_span(spans: &mut Vec<[usize; 2]>, start: usize, end: usize) {
     }
 }
 
-/// `_range`: the character range of `tokens[first..last]` without spaces at its ends.
+/// The character range of `tokens[first..last]` without spaces at its ends.
 fn range(tokens: &[(usize, usize, String)], mut first: usize, mut last: usize) -> (usize, usize) {
     let space = |t: &(usize, usize, String)| !t.2.is_empty() && t.2.chars().all(is_space);
     while first < last && space(&tokens[first]) {
@@ -280,7 +280,7 @@ pub fn blocks(diff_rows: &[Row]) -> Vec<usize> {
 mod tests {
     use super::*;
 
-    /// `gremlin.text_diff` on 57 texts (saved answers, kept by hand): every row, its spans,
+    /// The text diff on 57 texts (saved answers, kept by hand): every row, its spans,
     /// its block and the block starts.
     #[test]
     fn every_case_lines_up_as_python_does() {

@@ -1,17 +1,17 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! How a wire's destination is described in short, for chips (`gremlin/modules/wiring.py`:
-//! `vjoy_dest(..., short=True)`, `xbox_dest(..., short=True)`, `XBOX_SHORT`, `_input_short`)
-//! and the claim reads they stand on (`gremlin/modules/claim.py`: `_ints`, `claim_ids`,
-//! `claim_allows`, `kind_of`; `gremlin/axis_names.py`: `short_name`).
+//! How a wire's destination is described in short, for chips (`vjoy_dest(..., short=True)`,
+//! `xbox_dest(..., short=True)`, `XBOX_SHORT`) and the claim reads they
+//! stand on (`claim_ids`, `claim_allows`, `kind_of`, `short_name`).
 //!
-//! The claim is the plain dict Python holds, so a bucket that is no list reads the way
-//! Python's `for raw in values or []` reads it: a string's characters, a dict's keys, and a
-//! `TypeError` for a bare number. The output module facts (`output.vjoy_module_name`,
+//! The claim is the plain dict the old program held, so a bucket that is no list reads the way
+//! a `for raw in values or []` loop reads it: a string's characters, a dict's keys, and
+//! an error for a bare number. The output module facts (`output.vjoy_module_name`,
 //! `output.vjoy_claim`) come through [`DestFacts`].
 
 use serde_json::Value;
 
+use crate::dest_error::DestError;
 use crate::error::ErrorText;
 
 use crate::json_value::truthy;
@@ -21,23 +21,7 @@ pub const NOT_CLAIMED: &str = "(not claimed)";
 /// `wiring.NO_MODULE`.
 pub const NO_MODULE: &str = "(no output module)";
 
-/// What Python raised: its class name and `str(exc)`.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct PyRaise {
-    pub class: &'static str,
-    pub text: String,
-}
-
-impl PyRaise {
-    fn type_error(text: String) -> Self {
-        Self {
-            class: "TypeError",
-            text,
-        }
-    }
-}
-
-/// What the output modules hold (`gremlin/modules/output.py`).
+/// What the output modules hold.
 pub trait DestFacts {
     /// `output.vjoy_module_name(vjoy_id)`: "" when no module drives it.
     fn vjoy_module_name(&self, vjoy_id: i64) -> String;
@@ -45,25 +29,15 @@ pub trait DestFacts {
     fn vjoy_claim(&self, vjoy_id: i64) -> Value;
 }
 
-/// Python's type name of a JSON value, as `TypeError` texts give it (a held big integer is
-/// an int, a held `NaN` / `Infinity` a float).
-fn type_name(v: &Value) -> &'static str {
+/// What a claim's list of ids is when it is no list (a true / false value or a number).
+fn found_word(v: &Value) -> &'static str {
     match v {
-        Value::Null => "NoneType",
-        Value::Bool(_) => "bool",
-        Value::Number(n) if n.is_f64() => "float",
-        Value::Number(_) => "int",
-        Value::String(s) => match crate::pyjson::held_literal(s) {
-            Some("NaN" | "Infinity" | "-Infinity") => "float",
-            Some(_) => "int",
-            None => "str",
-        },
-        Value::Array(_) => "list",
-        Value::Object(_) => "dict",
+        Value::Bool(_) => "a true / false value",
+        _ => "a number",
     }
 }
 
-/// Python `int(text)`: blanks around, one sign, decimal digits of any script with single `_`
+/// Blanks around, one sign, decimal digits of any script with single `_`
 /// between them. None for `ValueError` (and past the core wide int, `i128`, where Python's
 /// int keeps going).
 pub fn int_of_str(text: &str) -> Option<i128> {
@@ -92,10 +66,10 @@ pub fn int_of_str(text: &str) -> Option<i128> {
     Some(if negative { -value } else { value })
 }
 
-/// Python `int(v)` of one JSON value as `crate::pyjson` reads it (a held big integer is its
-/// digits, `NaN` / `Infinity` are floats). Ok(None) for `TypeError` / `ValueError`; Err for
-/// the `OverflowError` of an infinite float, which `_ints` does not catch.
-pub fn int_of(v: &Value) -> Result<Option<i128>, PyRaise> {
+/// The whole number in one JSON value as `crate::pyjson` reads it (a held big integer is its
+/// digits, `NaN` / `Infinity` are floats). Ok(None) for a value that is no whole number; Err for
+/// an infinite float, which the integer reader does not catch.
+pub fn int_of(v: &Value) -> Result<Option<i128>, DestError> {
     Ok(match v {
         Value::Number(n) => match n.as_i64() {
             Some(i) => Some(i128::from(i)),
@@ -108,12 +82,7 @@ pub fn int_of(v: &Value) -> Result<Option<i128>, PyRaise> {
         Value::Bool(b) => Some(i128::from(*b)),
         Value::String(s) => match crate::pyjson::held_literal(s) {
             Some("NaN") => None,
-            Some("Infinity" | "-Infinity") => {
-                return Err(PyRaise {
-                    class: "OverflowError",
-                    text: "cannot convert float infinity to integer".to_owned(),
-                })
-            }
+            Some("Infinity" | "-Infinity") => return Err(DestError::InfiniteId),
             Some(digits) => digits.parse::<i128>().ok(),
             None => int_of_str(s),
         },
@@ -134,8 +103,8 @@ pub fn int_json(n: i128) -> Value {
 }
 
 /// `claim._ints(values)`: the positive whole numbers of `for raw in values or []`, in order.
-/// Err: the `TypeError` of iterating a bare number, the `OverflowError` of an infinite float.
-pub fn ints(values: Option<&Value>) -> Result<Vec<i128>, PyRaise> {
+/// Err: a bare number where the list should be, an infinite float.
+pub fn ints(values: Option<&Value>) -> Result<Vec<i128>, DestError> {
     let Some(values) = values.filter(|v| truthy(v)) else {
         return Ok(Vec::new());
     };
@@ -145,12 +114,7 @@ pub fn ints(values: Option<&Value>) -> Result<Vec<i128>, PyRaise> {
             s.chars().map(|c| Value::String(c.to_string())).collect()
         }
         Value::Object(o) => o.keys().map(|k| Value::String(k.clone())).collect(),
-        other => {
-            return Err(PyRaise::type_error(format!(
-                "'{}' object is not iterable",
-                type_name(other)
-            )))
-        }
+        other => return Err(DestError::NotAList(found_word(other))),
     };
     let mut out = Vec::new();
     for raw in &raws {
@@ -173,9 +137,9 @@ fn bucket_of(kind: &str) -> Option<&'static str> {
 }
 
 /// `claim.claim_ids(claim, kind)`: claimed ids of one kind, sorted without repeats; `[]` for
-/// an unknown kind or an empty claim. `claim` is the dict (any other value reads as Python's
-/// falsy / missing `get`).
-pub fn claim_ids(claim: &Value, kind: &str) -> Result<Vec<i128>, PyRaise> {
+/// an unknown kind or an empty claim. `claim` is the dict (any other value reads as an empty
+/// claim, as a missing `get` did).
+pub fn claim_ids(claim: &Value, kind: &str) -> Result<Vec<i128>, DestError> {
     let Some(bucket) = bucket_of(kind) else {
         return Ok(Vec::new());
     };
@@ -192,7 +156,7 @@ pub fn claim_ids(claim: &Value, kind: &str) -> Result<Vec<i128>, PyRaise> {
 }
 
 /// `claim.claim_allows(claim, kind, hid)` for a whole number.
-pub fn claim_allows(claim: &Value, kind: &str, hid: i64) -> Result<bool, PyRaise> {
+pub fn claim_allows(claim: &Value, kind: &str, hid: i64) -> Result<bool, DestError> {
     Ok(claim_ids(claim, kind)?.contains(&i128::from(hid)))
 }
 
@@ -228,13 +192,13 @@ fn input_short(input_type: i64, input_id: i64) -> String {
 
 /// `wiring.vjoy_dest(vjoy_id, InputType(input_type), input_id, short=True)`: "vJoy 3 B5",
 /// with " (no output module)" or " (not claimed)" when it can't be sent. `input_type` is an
-/// `InputType` value (1-7). Err: the claim's `TypeError`.
+/// `InputType` value (1-7). Err: the claim's list is a bare number.
 pub fn vjoy_dest_short(
     facts: &dyn DestFacts,
     vjoy_id: i64,
     input_type: i64,
     input_id: i64,
-) -> Result<String, PyRaise> {
+) -> Result<String, DestError> {
     // Map to vJoy treats keys as buttons.
     let input_type = if input_type == 1 { 3 } else { input_type };
     let kind = kind_of_type(input_type);
@@ -279,14 +243,14 @@ pub fn xbox_short_name(value: &str) -> Option<&'static str> {
 }
 
 /// `wiring.xbox_dest(pad, target, short=True)` for a text target: "Xbox 1 LT"; an unknown
-/// target shows its first three characters (lower case), "xb" when empty. Python first asks
+/// target shows its first three characters (lower case), "xb" when empty. The old program first asked
 /// `XboxTarget.from_string` for the long label, whose `XboxError` for an unknown target is
 /// made (so logged) though the short form doesn't use it.
 pub fn xbox_dest_short(pad: i64, target: &str) -> String {
     let value = crate::pytext::lower(target);
     let key = crate::pytext::lower(crate::pytext::strip(&value)).replace('-', "_");
     if xbox_short_name(&key).is_none() {
-        // The text is made where Python raises it; the error itself is dropped.
+        // The text is made where the old program raised it; the error itself is dropped.
         let _ = ErrorText::made(format!("Unknown Xbox target '{value}'"));
     }
     xbox_dest_text(pad, &value)

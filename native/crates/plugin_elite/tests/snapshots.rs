@@ -448,7 +448,7 @@ fn snapshot_folders_are_complete_and_a_failed_write_leaves_no_temporary_file() {
 }
 
 /// `delete_snapshot` removes that one snapshot folder and answers the list that is left. It
-/// refuses a name that isn't a snapshot (a path, `_last`, an unknown stamp) and touches nothing
+/// refuses a name that isn't a snapshot (a path, last, an unknown stamp) and touches nothing
 /// else. Fails on the old code: no `delete_snapshot` method (`unknown_method`).
 #[test]
 fn delete_snapshot_removes_only_that_one() {

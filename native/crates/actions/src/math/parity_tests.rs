@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Parity with Python `util.clamp`.
+//! Parity with the old program's `util.clamp`.
 
 use super::clamp;
 

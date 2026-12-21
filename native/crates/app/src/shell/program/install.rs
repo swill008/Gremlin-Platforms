@@ -17,9 +17,9 @@ use std::path::Path;
 use std::sync::Arc;
 
 impl AppProgram {
-    /// The QML modules Python registered by importing its `@QmlElement` files, and the main
+    /// The QML modules the program registers, and the main
     /// window's `backend` and `uiState` over the owners (`Backend(engine)` then the context
-    /// properties, `joystick_gremlin.py` steps 58-66); the constructor's last step,
+    /// properties); the constructor's last step,
     /// `profileChanged`, before `Main.qml` loads.
     pub(super) fn install_main_window(
         &mut self,
@@ -36,8 +36,8 @@ impl AppProgram {
         ) else {
             return;
         };
-        // `Gremlin.Device` (DeviceModuleMarker's only job, TMP-40), `Gremlin.UI`,
-        // `Gremlin.Config` and the types Python registered in them, `ModelFactory`.
+        // the `Gremlin.Device` (DeviceModuleMarker's only job, TMP-40), `Gremlin.UI`,
+        // and `Gremlin.Config` modules and the types registered in them, `ModelFactory`.
         crate::main_window::install_program_types(
             config,
             &self.main_window_address,
@@ -66,7 +66,7 @@ impl AppProgram {
         });
         app_shim::engine_set_context_object(engine, "backend", window.installed.backend);
         app_shim::engine_set_context_object(engine, "uiState", window.installed.ui_state);
-        // `gremlin.signal.signal`: the hub as a QObject (made by `install_program_types`).
+        // The signal hub as a QObject (made by `install_program_types`).
         app_shim::engine_set_context_object(engine, "signal", gremlin_ui::signal_object::address());
         // `whatsNew` was made first, in `install_screens`: before the Update model records the
         // running version (01 S121).
@@ -196,7 +196,7 @@ impl AppProgram {
         }
     }
 
-    /// Python's steps once `Main.qml` is up (`process_cmd_args`, the update check, the settings
+    /// The steps once `Main.qml` is up (`process_cmd_args`, the update check, the settings
     /// and folder notices; the vJoy notice follows in `build_app`): HYBRID-AUDIT G2-G4.
     pub(super) fn after_main_loaded(
         &self,
@@ -221,7 +221,7 @@ impl AppProgram {
             )?;
         }
         // `update_model.startup(self.updater)`: said after a failed update, then the check when
-        // the user wants one (01 S11); called at once, as Python's was.
+        // the user wants one (01 S11); called at once.
         let updater = self
             .updater_address
             .load(std::sync::atomic::Ordering::SeqCst);

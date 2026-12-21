@@ -232,7 +232,7 @@ pub(crate) fn load_context() -> LoadContext {
     }
 }
 
-/// Ids as the Python generators made them: `00000000-0000-4000-8000-<n>` from `first`.
+/// Ids as the old generators made them: `00000000-0000-4000-8000-<n>` from `first`.
 pub(crate) fn python_ids(model: &mut ProfileModel, first: u64) {
     let mut n = first;
     model.set_id_source(move || {
@@ -313,7 +313,7 @@ impl TestWorld {
         lock(&self.model).as_mut().map(f)
     }
 
-    /// The open profile's XML text (Python `Profile._xml_text()`), empty when none is open.
+    /// The open profile's XML text (`Profile._xml_text()`), empty when none is open.
     pub(crate) fn xml(&self) -> String {
         lock(&self.model)
             .as_ref()

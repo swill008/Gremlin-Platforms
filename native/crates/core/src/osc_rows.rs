@@ -1,17 +1,19 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! OSC's input rows, the one owner of the data (`gremlin/osc_rows.py`: `OscRows` and `OscRow`
+//! OSC's input rows, the one owner of the data (`OscRows` and `OscRow`
 //! with `create`, `delete`, `set_label`, `update`, `to_dict`, `load_dict`, `set_layout`,
 //! `mark_dirty`, the uid and number rules, `check_settings` and `check_address`). The rows
 //! are pure data: no file, no notices; [`crate::osc_device::OscDevice`] holds them and says
 //! what changed. An entry the file's `"inputs"` list holds that can't be read is skipped,
 //! named in `load_warnings` and kept in `unreadable` with its place, for Save to write back.
-//! Addresses fold with `core::pytext::casefold`, as Python's `casefold`.
+//! Addresses fold with `core::pytext::casefold`, as the old program's `casefold`.
 //!
-//! A `GremlinError` Python makes is a [`RowError`]: its text is made by `ErrorText::made`, which logs
-//! unless the thread is [`Quiet`] (the Python `quiet()`), and reads as `repr(value)` as Python's
-//! `str(error)` does. A load that fails for another reason (`AttributeError`, `ValueError`
-//! of `int(...)`) is a [`Fail::Python`] with Python's text.
+//! A `GremlinError` the old program makes is a [`RowError`]: its text is made by
+//! `ErrorText::made`, which logs unless the thread is [`Quiet`] (the old `quiet()`), and reads as
+//! `repr(value)` as the old program's `str(error)` does. A load that fails for another reason
+//! (an entry that isn't an object, an id that isn't a whole number) is a [`Fail::Unreadable`];
+//! its text is told to the user in the load warning, in plain words (the note names the input
+//! and says why).
 
 use std::sync::Arc;
 
@@ -91,16 +93,17 @@ fn err<T>(text: String) -> Result<T, RowError> {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Fail {
     Gremlin(RowError),
-    /// Another Python exception the load catches (`AttributeError`, `TypeError`,
-    /// `ValueError`): its text.
-    Python(String),
+    /// An entry the load can't read for another reason: the text the load warning says.
+    Unreadable(String),
 }
 
 impl std::fmt::Display for Fail {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
-            Fail::Gremlin(e) => e.fmt(f),
-            Fail::Python(text) => f.write_str(text),
+            // The note says the reason in plain words, not as the `repr` the old program's error
+            // gives.
+            Fail::Gremlin(e) => f.write_str(&e.value),
+            Fail::Unreadable(text) => f.write_str(text),
         }
     }
 }
@@ -141,7 +144,7 @@ pub fn to_enum(text: &str) -> Option<InputType> {
 }
 
 /// The kind an entry asks for: a real type, or something else a file held in "type" (named
-/// as Python's f-string writes it).
+/// as the old program's f-string writes it).
 #[derive(Clone, Debug, PartialEq)]
 pub enum Kind {
     Type(InputType),
@@ -149,15 +152,31 @@ pub enum Kind {
 }
 
 impl Kind {
-    fn shown(&self) -> String {
+    /// What the kind is, in the words of the "it should be an axis or a button" note.
+    fn described(&self) -> &'static str {
         match self {
-            Kind::Type(t) => py_type_name(*t).to_owned(),
-            Kind::Other(v) => value_str(v),
+            Kind::Type(t) => match t {
+                InputType::Keyboard => "a keyboard key",
+                InputType::JoystickAxis => "an axis",
+                InputType::JoystickButton => "a button",
+                InputType::JoystickHat => "a hat",
+                InputType::Mouse => "a mouse button",
+                InputType::VirtualButton => "a virtual button",
+                InputType::Invalid => "an unknown type",
+            },
+            Kind::Other(v) => match v {
+                Value::Null => "nothing",
+                Value::Bool(_) => "a Yes or No value",
+                Value::Number(_) => "a number",
+                Value::String(_) => "text",
+                Value::Array(_) => "a list",
+                Value::Object(_) => "a set of settings",
+            },
         }
     }
 }
 
-/// One input: Python's `OscRow`.
+/// One OSC input: its address, kind, number, label and permanent id.
 #[derive(Clone, Debug, PartialEq)]
 pub struct OscRow {
     /// The permanent id: text when made here; a file's `uid` is kept as it is, any truthy
@@ -348,7 +367,7 @@ fn norm(text: &str) -> Norm {
 }
 
 /// `repr(value)` of a parsed JSON value, a held NaN, infinity or big integer as the number
-/// Python made of it.
+/// the old program made of it.
 pub fn value_repr(value: &Value) -> String {
     match value {
         Value::String(s) => match pyjson::held_literal(s) {
@@ -396,7 +415,7 @@ fn py_type_of(value: &Value) -> &'static str {
     }
 }
 
-/// Python `float(value)` of a JSON value (not a bool): numbers, numeric text, held values.
+/// A float of a JSON value (not a bool): numbers, numeric text, held values.
 pub fn float_of(value: &Value) -> Option<f64> {
     match value {
         Value::Number(n) => n.as_f64(),
@@ -421,36 +440,44 @@ fn int_value(value: &Value) -> Option<i64> {
     }
 }
 
-/// `int(value)` of a file's id; Err: the exception's text (`ValueError`, `TypeError`,
-/// `OverflowError`: the load catches them all).
+/// The id as a whole number, as the file gives it. Err: the plain reason the note names
+/// (`the id 'x1' isn't a whole number`).
 pub fn py_int(value: &Value) -> Result<i64, String> {
     const TOO_BIG: &str = "OSC id too large for this program";
+    let not_whole = || format!("the id {} isn't a whole number", value_repr(value));
     match value {
         Value::Bool(b) => Ok(i64::from(*b)),
         Value::Number(n) if !n.is_f64() => n.as_i64().ok_or_else(|| TOO_BIG.to_owned()),
-        Value::Number(n) => float_to_int(n.as_f64().unwrap_or_default()),
+        Value::Number(n) => float_to_int(n.as_f64().unwrap_or_default()).map_err(|big| {
+            if big {
+                TOO_BIG.to_owned()
+            } else {
+                not_whole()
+            }
+        }),
         Value::String(_) if pyjson::json_float(value).is_some() => {
-            float_to_int(pyjson::json_float(value).unwrap_or_default())
+            float_to_int(pyjson::json_float(value).unwrap_or_default()).map_err(|big| {
+                if big {
+                    TOO_BIG.to_owned()
+                } else {
+                    not_whole()
+                }
+            })
         }
         Value::String(s) if pyjson::held_literal(s).is_some() => Err(TOO_BIG.to_owned()),
-        Value::String(s) => pyfloat::python_int(s)
-            .ok_or_else(|| format!("invalid literal for int() with base 10: {}", str_repr(s))),
-        other => Err(format!(
-            "int() argument must be a string, a bytes-like object or a real number, not '{}'",
-            py_type_of(other)
-        )),
+        Value::String(s) => pyfloat::python_int(s).ok_or_else(not_whole),
+        _ => Err(not_whole()),
     }
 }
 
-fn float_to_int(f: f64) -> Result<i64, String> {
-    if f.is_nan() {
-        return Err("cannot convert float NaN to integer".to_owned());
-    }
-    if f.is_infinite() {
-        return Err("cannot convert float infinity to integer".to_owned());
+/// A float as a whole number. Err(true): too big for this program; Err(false): not a
+/// number a whole number can come from (not-a-number, infinity).
+fn float_to_int(f: f64) -> Result<i64, bool> {
+    if f.is_nan() || f.is_infinite() {
+        return Err(false);
     }
     if f.abs() >= 9.0e18 {
-        return Err("OSC id too large for this program".to_owned());
+        return Err(true);
     }
     Ok(f.trunc() as i64)
 }
@@ -501,22 +528,20 @@ pub fn check_address(label: &Value) -> Result<String, RowError> {
 /// `check_settings(settings)`: validated copies of the per-input settings given, in the order
 /// given; refuses unknown keys.
 pub fn check_settings(settings: &Map<String, Value>) -> Result<Map<String, Value>, RowError> {
-    let mut unknown: Vec<&str> = settings
-        .keys()
-        .map(String::as_str)
-        .filter(|k| !SETTING_KEYS.contains(k))
-        .collect();
-    if !unknown.is_empty() {
-        unknown.sort_unstable();
-        return err(format!(
-            "Unknown OSC input setting(s): {}",
-            unknown.join(", ")
-        ));
+    if settings.keys().any(|k| !SETTING_KEYS.contains(&k.as_str())) {
+        return err("it has settings the program doesn't know".to_owned());
     }
     let mut out = Map::new();
     for (key, raw) in settings {
         let bad = |what: &str| -> Result<Value, RowError> {
-            err(format!("Invalid {what}: {}", value_repr(raw)))
+            let shown = value_repr(raw);
+            err(match what {
+                "OSC input mode" => format!("the mode {shown} isn't a known mode"),
+                "OSC delay" => format!("the delay {shown} isn't allowed"),
+                "OSC value index" => format!("the value number {shown} isn't allowed"),
+                "OSC encoder output" => format!("the encoder output {shown} isn't a known output"),
+                _ => format!("Invalid {what}: {shown}"),
+            })
         };
         let one_of = |allowed: &[&str], what: &str| -> Result<Value, RowError> {
             if raw.as_str().is_some_and(|s| allowed.contains(&s)) {
@@ -603,7 +628,7 @@ pub fn check_settings(settings: &Map<String, Value>) -> Result<Map<String, Value
 
 /// `_deadzone`: (low, high) with -1 < low <= 0 <= high < 1.
 fn deadzone(value: &Value) -> Result<Value, RowError> {
-    let bad = || RowError::new(format!("Invalid OSC deadzone: {}", value_repr(value)));
+    let bad = || RowError::new(format!("the dead zone {} isn't allowed", value_repr(value)));
     let Some([low, high]) = value.as_array().map(Vec::as_slice).and_then(|a| match a {
         [x, y] => Some([x, y]),
         _ => None,
@@ -625,21 +650,30 @@ fn deadzone(value: &Value) -> Result<Value, RowError> {
     Ok(Value::Array(vec![finite_number(l), finite_number(h)]))
 }
 
-/// `_short(entry)`: an entry as text for a warning, cut short.
-fn short(entry: &Value) -> String {
-    let text = value_repr(entry);
-    if text.chars().count() <= 80 {
-        text
-    } else {
-        let cut: String = text.chars().take(77).collect();
-        format!("{cut}...")
+/// How a note names a skipped entry after its place: ` (address /x)` when the entry has an
+/// address (its `label`), nothing when it has none.
+fn address_note(entry: &Value) -> String {
+    match entry.get("label") {
+        Some(Value::String(text)) if !text.trim().is_empty() => format!(" (address {text})"),
+        _ => String::new(),
+    }
+}
+
+/// What a skipped entry is, in plain words (`it should be a set of settings but it is ...`).
+fn what_it_is(entry: &Value) -> &'static str {
+    match py_type_of(entry) {
+        "int" | "float" => "a number",
+        "str" => "text",
+        "bool" => "a Yes or No value",
+        "NoneType" => "empty",
+        _ => "a series of values",
     }
 }
 
 /// Where fresh uids come from (`uuid.uuid4().hex`).
 pub type IdSource = Arc<dyn Fn() -> String + Send + Sync>;
 
-/// The OSC inputs: Python's `OscRows`.
+/// The OSC inputs, in their saved order, with the rules for creating, renaming and loading them.
 pub struct OscRows {
     rows: Vec<OscRow>,
     dirty: bool,
@@ -920,8 +954,8 @@ impl OscRows {
             Kind::Type(t @ (InputType::JoystickAxis | InputType::JoystickButton)) => *t,
             other => {
                 return err(format!(
-                    "OSC inputs must be axis or button, got {}",
-                    other.shown()
+                    "it should be an axis or a button, but it is {}",
+                    other.described()
                 ))
             }
         };
@@ -1046,10 +1080,12 @@ impl OscRows {
         for (index, entry) in entries.iter().enumerate() {
             if let Err(fail) = self.load_entry(entry) {
                 skipped.push((index, entry.clone()));
+                let reason = fail.to_string();
+                let stop = if reason.ends_with('.') { "" } else { "." };
                 warnings.push(format!(
-                    "OSC input {} skipped ({}): {fail}. It is kept in the file as it is.",
+                    "OSC input {}{} skipped: {reason}{stop} It is kept in the file as it is.",
                     index + 1,
-                    short(entry)
+                    address_note(entry)
                 ));
             }
         }
@@ -1060,9 +1096,9 @@ impl OscRows {
 
     fn load_entry(&mut self, entry: &Value) -> Result<(), Fail> {
         let Some(map) = entry.as_object() else {
-            return Err(Fail::Python(format!(
-                "'{}' object has no attribute 'get'",
-                py_type_of(entry)
+            return Err(Fail::Unreadable(format!(
+                "it should be a set of settings but it is {}",
+                what_it_is(entry)
             )));
         };
         let mut kind = match map.get("type") {
@@ -1072,7 +1108,7 @@ impl OscRows {
                     Some(t) => Kind::Type(t),
                     None => {
                         return Err(Fail::Gremlin(RowError::new(
-                            "Invalid type in lookup".to_owned(),
+                            "the type isn't one the program knows".to_owned(),
                         )))
                     }
                 }
@@ -1096,7 +1132,7 @@ impl OscRows {
             None | Some(Value::Null) => None,
             Some(v) => match py_int(v) {
                 Ok(n) => Some(n),
-                Err(text) => return Err(Fail::Python(text)),
+                Err(text) => return Err(Fail::Unreadable(text)),
             },
         };
         let label = map.get("label").cloned().unwrap_or_else(|| Value::from(""));
@@ -1111,12 +1147,12 @@ impl OscRows {
 /// it couldn't read.
 #[derive(Clone, Debug, PartialEq)]
 pub struct OscInput {
-    /// The permanent id as the file gave it (Python keeps any truthy value as it is, a
-    /// number too); None: the file gave none or a falsy one, so Python made a fresh
+    /// The permanent id as the file gave it (the old program keeps any truthy value as it is, a
+    /// number too); None: the file gave none or a falsy one, so the old program made a fresh
     /// `uuid4` that nothing can look up.
     pub uid: Option<Value>,
     pub input_type: InputType,
-    /// The number (any integer, as Python's `int`).
+    /// The number (any integer, as the old program's `int`).
     pub id: i64,
     pub address: String,
 }

@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The main window's `Backend` for the command line (Python `self.backend`): the start calls
+//! The main window's `Backend` for the command line: the start calls
 //! of `--profile`, `--enable` and the rest go through the Backend's own rules by name.
 
 use crate::shell::start_steps::{CallFailed, StartWindow};
 
 /// The main window's `Backend` for the command line: the calls go through the Backend's own
-/// rules by name, on the main thread (Python `self.backend`).
+/// rules by name, on the main thread.
 pub(super) struct MainBackend {
     /// The `Backend` object's address.
     pub(super) backend: usize,
@@ -15,7 +15,7 @@ pub(super) struct MainBackend {
 }
 
 impl MainBackend {
-    /// The call's answer; an error is Python's raised exception (`Backend._call`).
+    /// The call's answer; an error is the failure the call raised.
     fn call(&self, name: &str, args: serde_json::Value) -> Result<(), CallFailed> {
         let answer = gremlin_ui::backend_model::call_address(self.backend, name, &args);
         match answer.get("error") {
@@ -30,7 +30,7 @@ impl MainBackend {
                 };
                 Err(CallFailed {
                     call: name.to_owned(),
-                    class: text("class"),
+                    what: text("what"),
                     message: text("message"),
                 })
             }

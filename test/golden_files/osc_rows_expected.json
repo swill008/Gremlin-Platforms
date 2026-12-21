@@ -8431,8 +8431,8 @@
      {}
     ],
     "result": {
-     "error": "'OSC inputs must be axis or button, got InputType.JoystickHat'",
-     "value": "OSC inputs must be axis or button, got InputType.JoystickHat"
+     "error": "'it should be an axis or a button, but it is a hat'",
+     "value": "it should be an axis or a button, but it is a hat"
     },
     "state": {
      "inputs": [],
@@ -8443,7 +8443,7 @@
      "warnings": []
     },
     "logs": [
-     "ERROR: OSC inputs must be axis or button, got InputType.JoystickHat"
+     "ERROR: it should be an axis or a button, but it is a hat"
     ]
    },
    {
@@ -8456,8 +8456,8 @@
      {}
     ],
     "result": {
-     "error": "'OSC inputs must be axis or button, got InputType.Keyboard'",
-     "value": "OSC inputs must be axis or button, got InputType.Keyboard"
+     "error": "'it should be an axis or a button, but it is a keyboard key'",
+     "value": "it should be an axis or a button, but it is a keyboard key"
     },
     "state": {
      "inputs": [],
@@ -8468,7 +8468,7 @@
      "warnings": []
     },
     "logs": [
-     "ERROR: OSC inputs must be axis or button, got InputType.Keyboard"
+     "ERROR: it should be an axis or a button, but it is a keyboard key"
     ]
    },
    {
@@ -8481,8 +8481,8 @@
      {}
     ],
     "result": {
-     "error": "'OSC inputs must be axis or button, got InputType.Mouse'",
-     "value": "OSC inputs must be axis or button, got InputType.Mouse"
+     "error": "'it should be an axis or a button, but it is a mouse button'",
+     "value": "it should be an axis or a button, but it is a mouse button"
     },
     "state": {
      "inputs": [],
@@ -8493,7 +8493,7 @@
      "warnings": []
     },
     "logs": [
-     "ERROR: OSC inputs must be axis or button, got InputType.Mouse"
+     "ERROR: it should be an axis or a button, but it is a mouse button"
     ]
    },
    {
@@ -8683,8 +8683,8 @@
      }
     ],
     "result": {
-     "error": "'Unknown OSC input setting(s): bogus'",
-     "value": "Unknown OSC input setting(s): bogus"
+     "error": "\"it has settings the program doesn't know\"",
+     "value": "it has settings the program doesn't know"
     },
     "state": {
      "inputs": [],
@@ -8695,7 +8695,7 @@
      "warnings": []
     },
     "logs": [
-     "ERROR: Unknown OSC input setting(s): bogus"
+     "ERROR: it has settings the program doesn't know"
     ]
    },
    {
@@ -8711,8 +8711,8 @@
      }
     ],
     "result": {
-     "error": "'Unknown OSC input setting(s): bogus, other'",
-     "value": "Unknown OSC input setting(s): bogus, other"
+     "error": "\"it has settings the program doesn't know\"",
+     "value": "it has settings the program doesn't know"
     },
     "state": {
      "inputs": [],
@@ -8723,7 +8723,7 @@
      "warnings": []
     },
     "logs": [
-     "ERROR: Unknown OSC input setting(s): bogus, other"
+     "ERROR: it has settings the program doesn't know"
     ]
    },
    {
@@ -8738,8 +8738,8 @@
      }
     ],
     "result": {
-     "error": "\"Invalid OSC input mode: 'bogus'\"",
-     "value": "Invalid OSC input mode: 'bogus'"
+     "error": "\"the mode 'bogus' isn't a known mode\"",
+     "value": "the mode 'bogus' isn't a known mode"
     },
     "state": {
      "inputs": [],
@@ -8750,7 +8750,7 @@
      "warnings": []
     },
     "logs": [
-     "ERROR: Invalid OSC input mode: 'bogus'"
+     "ERROR: the mode 'bogus' isn't a known mode"
     ]
    },
    {
@@ -8765,8 +8765,8 @@
      }
     ],
     "result": {
-     "error": "'Invalid OSC input mode: 5'",
-     "value": "Invalid OSC input mode: 5"
+     "error": "\"the mode 5 isn't a known mode\"",
+     "value": "the mode 5 isn't a known mode"
     },
     "state": {
      "inputs": [],
@@ -8777,7 +8777,7 @@
      "warnings": []
     },
     "logs": [
-     "ERROR: Invalid OSC input mode: 5"
+     "ERROR: the mode 5 isn't a known mode"
     ]
    },
    {
@@ -8794,8 +8794,8 @@
      }
     ],
     "result": {
-     "error": "\"Invalid OSC input mode: ['axis']\"",
-     "value": "Invalid OSC input mode: ['axis']"
+     "error": "\"the mode ['axis'] isn't a known mode\"",
+     "value": "the mode ['axis'] isn't a known mode"
     },
     "state": {
      "inputs": [],
@@ -8806,7 +8806,7 @@
      "warnings": []
     },
     "logs": [
-     "ERROR: Invalid OSC input mode: ['axis']"
+     "ERROR: the mode ['axis'] isn't a known mode"
     ]
    },
    {
@@ -9256,8 +9256,8 @@
      }
     ],
     "result": {
-     "error": "'Invalid OSC value index: -1'",
-     "value": "Invalid OSC value index: -1"
+     "error": "\"the value number -1 isn't allowed\"",
+     "value": "the value number -1 isn't allowed"
     },
     "state": {
      "inputs": [
@@ -9322,7 +9322,7 @@
      "warnings": []
     },
     "logs": [
-     "ERROR: Invalid OSC value index: -1"
+     "ERROR: the value number -1 isn't allowed"
     ]
    },
    {
@@ -9337,8 +9337,8 @@
      }
     ],
     "result": {
-     "error": "'Invalid OSC value index: 1.0'",
-     "value": "Invalid OSC value index: 1.0"
+     "error": "\"the value number 1.0 isn't allowed\"",
+     "value": "the value number 1.0 isn't allowed"
     },
     "state": {
      "inputs": [
@@ -9403,7 +9403,7 @@
      "warnings": []
     },
     "logs": [
-     "ERROR: Invalid OSC value index: 1.0"
+     "ERROR: the value number 1.0 isn't allowed"
     ]
    },
    {
@@ -9418,8 +9418,8 @@
      }
     ],
     "result": {
-     "error": "\"Invalid OSC value index: '1'\"",
-     "value": "Invalid OSC value index: '1'"
+     "error": "\"the value number '1' isn't allowed\"",
+     "value": "the value number '1' isn't allowed"
     },
     "state": {
      "inputs": [
@@ -9484,7 +9484,7 @@
      "warnings": []
     },
     "logs": [
-     "ERROR: Invalid OSC value index: '1'"
+     "ERROR: the value number '1' isn't allowed"
     ]
    },
    {
@@ -9499,8 +9499,8 @@
      }
     ],
     "result": {
-     "error": "'Invalid OSC value index: True'",
-     "value": "Invalid OSC value index: True"
+     "error": "\"the value number True isn't allowed\"",
+     "value": "the value number True isn't allowed"
     },
     "state": {
      "inputs": [
@@ -9565,7 +9565,7 @@
      "warnings": []
     },
     "logs": [
-     "ERROR: Invalid OSC value index: True"
+     "ERROR: the value number True isn't allowed"
     ]
    },
    {
@@ -10719,8 +10719,8 @@
      }
     ],
     "result": {
-     "error": "'Invalid OSC delay: -1'",
-     "value": "Invalid OSC delay: -1"
+     "error": "\"the delay -1 isn't allowed\"",
+     "value": "the delay -1 isn't allowed"
     },
     "state": {
      "inputs": [
@@ -10785,7 +10785,7 @@
      "warnings": []
     },
     "logs": [
-     "ERROR: Invalid OSC delay: -1"
+     "ERROR: the delay -1 isn't allowed"
     ]
    },
    {
@@ -10800,8 +10800,8 @@
      }
     ],
     "result": {
-     "error": "'Invalid OSC delay: 10001'",
-     "value": "Invalid OSC delay: 10001"
+     "error": "\"the delay 10001 isn't allowed\"",
+     "value": "the delay 10001 isn't allowed"
     },
     "state": {
      "inputs": [
@@ -10866,7 +10866,7 @@
      "warnings": []
     },
     "logs": [
-     "ERROR: Invalid OSC delay: 10001"
+     "ERROR: the delay 10001 isn't allowed"
     ]
    },
    {
@@ -10962,8 +10962,8 @@
      }
     ],
     "result": {
-     "error": "'Invalid OSC delay: 1.5'",
-     "value": "Invalid OSC delay: 1.5"
+     "error": "\"the delay 1.5 isn't allowed\"",
+     "value": "the delay 1.5 isn't allowed"
     },
     "state": {
      "inputs": [
@@ -11028,7 +11028,7 @@
      "warnings": []
     },
     "logs": [
-     "ERROR: Invalid OSC delay: 1.5"
+     "ERROR: the delay 1.5 isn't allowed"
     ]
    },
    {
@@ -11043,8 +11043,8 @@
      }
     ],
     "result": {
-     "error": "\"Invalid OSC delay: '5'\"",
-     "value": "Invalid OSC delay: '5'"
+     "error": "\"the delay '5' isn't allowed\"",
+     "value": "the delay '5' isn't allowed"
     },
     "state": {
      "inputs": [
@@ -11109,7 +11109,7 @@
      "warnings": []
     },
     "logs": [
-     "ERROR: Invalid OSC delay: '5'"
+     "ERROR: the delay '5' isn't allowed"
     ]
    },
    {
@@ -11124,8 +11124,8 @@
      }
     ],
     "result": {
-     "error": "'Invalid OSC delay: True'",
-     "value": "Invalid OSC delay: True"
+     "error": "\"the delay True isn't allowed\"",
+     "value": "the delay True isn't allowed"
     },
     "state": {
      "inputs": [
@@ -11190,7 +11190,7 @@
      "warnings": []
     },
     "logs": [
-     "ERROR: Invalid OSC delay: True"
+     "ERROR: the delay True isn't allowed"
     ]
    },
    {
@@ -11367,8 +11367,8 @@
      }
     ],
     "result": {
-     "error": "\"Invalid OSC encoder output: 'bogus'\"",
-     "value": "Invalid OSC encoder output: 'bogus'"
+     "error": "\"the encoder output 'bogus' isn't a known output\"",
+     "value": "the encoder output 'bogus' isn't a known output"
     },
     "state": {
      "inputs": [
@@ -11433,7 +11433,7 @@
      "warnings": []
     },
     "logs": [
-     "ERROR: Invalid OSC encoder output: 'bogus'"
+     "ERROR: the encoder output 'bogus' isn't a known output"
     ]
    },
    {
@@ -12420,8 +12420,8 @@
      }
     ],
     "result": {
-     "error": "'Invalid OSC deadzone: 0.1'",
-     "value": "Invalid OSC deadzone: 0.1"
+     "error": "\"the dead zone 0.1 isn't allowed\"",
+     "value": "the dead zone 0.1 isn't allowed"
     },
     "state": {
      "inputs": [
@@ -12486,7 +12486,7 @@
      "warnings": []
     },
     "logs": [
-     "ERROR: Invalid OSC deadzone: 0.1"
+     "ERROR: the dead zone 0.1 isn't allowed"
     ]
    },
    {
@@ -12501,8 +12501,8 @@
      }
     ],
     "result": {
-     "error": "\"Invalid OSC deadzone: 'ab'\"",
-     "value": "Invalid OSC deadzone: 'ab'"
+     "error": "\"the dead zone 'ab' isn't allowed\"",
+     "value": "the dead zone 'ab' isn't allowed"
     },
     "state": {
      "inputs": [
@@ -12567,7 +12567,7 @@
      "warnings": []
     },
     "logs": [
-     "ERROR: Invalid OSC deadzone: 'ab'"
+     "ERROR: the dead zone 'ab' isn't allowed"
     ]
    },
    {
@@ -12584,8 +12584,8 @@
      }
     ],
     "result": {
-     "error": "'Invalid OSC deadzone: [0.1]'",
-     "value": "Invalid OSC deadzone: [0.1]"
+     "error": "\"the dead zone [0.1] isn't allowed\"",
+     "value": "the dead zone [0.1] isn't allowed"
     },
     "state": {
      "inputs": [
@@ -12650,7 +12650,7 @@
      "warnings": []
     },
     "logs": [
-     "ERROR: Invalid OSC deadzone: [0.1]"
+     "ERROR: the dead zone [0.1] isn't allowed"
     ]
    },
    {
@@ -12669,8 +12669,8 @@
      }
     ],
     "result": {
-     "error": "'Invalid OSC deadzone: [0.1, 0.2, 0.3]'",
-     "value": "Invalid OSC deadzone: [0.1, 0.2, 0.3]"
+     "error": "\"the dead zone [0.1, 0.2, 0.3] isn't allowed\"",
+     "value": "the dead zone [0.1, 0.2, 0.3] isn't allowed"
     },
     "state": {
      "inputs": [
@@ -12735,7 +12735,7 @@
      "warnings": []
     },
     "logs": [
-     "ERROR: Invalid OSC deadzone: [0.1, 0.2, 0.3]"
+     "ERROR: the dead zone [0.1, 0.2, 0.3] isn't allowed"
     ]
    },
    {
@@ -12753,8 +12753,8 @@
      }
     ],
     "result": {
-     "error": "'Invalid OSC deadzone: [True, 0.2]'",
-     "value": "Invalid OSC deadzone: [True, 0.2]"
+     "error": "\"the dead zone [True, 0.2] isn't allowed\"",
+     "value": "the dead zone [True, 0.2] isn't allowed"
     },
     "state": {
      "inputs": [
@@ -12819,7 +12819,7 @@
      "warnings": []
     },
     "logs": [
-     "ERROR: Invalid OSC deadzone: [True, 0.2]"
+     "ERROR: the dead zone [True, 0.2] isn't allowed"
     ]
    },
    {
@@ -12837,8 +12837,8 @@
      }
     ],
     "result": {
-     "error": "\"Invalid OSC deadzone: ['a', 0.2]\"",
-     "value": "Invalid OSC deadzone: ['a', 0.2]"
+     "error": "\"the dead zone ['a', 0.2] isn't allowed\"",
+     "value": "the dead zone ['a', 0.2] isn't allowed"
     },
     "state": {
      "inputs": [
@@ -12903,7 +12903,7 @@
      "warnings": []
     },
     "logs": [
-     "ERROR: Invalid OSC deadzone: ['a', 0.2]"
+     "ERROR: the dead zone ['a', 0.2] isn't allowed"
     ]
    },
    {
@@ -12921,8 +12921,8 @@
      }
     ],
     "result": {
-     "error": "\"Invalid OSC deadzone: ['nan', 0.2]\"",
-     "value": "Invalid OSC deadzone: ['nan', 0.2]"
+     "error": "\"the dead zone ['nan', 0.2] isn't allowed\"",
+     "value": "the dead zone ['nan', 0.2] isn't allowed"
     },
     "state": {
      "inputs": [
@@ -12987,7 +12987,7 @@
      "warnings": []
     },
     "logs": [
-     "ERROR: Invalid OSC deadzone: ['nan', 0.2]"
+     "ERROR: the dead zone ['nan', 0.2] isn't allowed"
     ]
    },
    {
@@ -13005,8 +13005,8 @@
      }
     ],
     "result": {
-     "error": "'Invalid OSC deadzone: [0.1, 0.2]'",
-     "value": "Invalid OSC deadzone: [0.1, 0.2]"
+     "error": "\"the dead zone [0.1, 0.2] isn't allowed\"",
+     "value": "the dead zone [0.1, 0.2] isn't allowed"
     },
     "state": {
      "inputs": [
@@ -13071,7 +13071,7 @@
      "warnings": []
     },
     "logs": [
-     "ERROR: Invalid OSC deadzone: [0.1, 0.2]"
+     "ERROR: the dead zone [0.1, 0.2] isn't allowed"
     ]
    },
    {
@@ -13173,8 +13173,8 @@
      }
     ],
     "result": {
-     "error": "'Invalid OSC deadzone: [-1.0, 0.2]'",
-     "value": "Invalid OSC deadzone: [-1.0, 0.2]"
+     "error": "\"the dead zone [-1.0, 0.2] isn't allowed\"",
+     "value": "the dead zone [-1.0, 0.2] isn't allowed"
     },
     "state": {
      "inputs": [
@@ -13239,7 +13239,7 @@
      "warnings": []
     },
     "logs": [
-     "ERROR: Invalid OSC deadzone: [-1.0, 0.2]"
+     "ERROR: the dead zone [-1.0, 0.2] isn't allowed"
     ]
    },
    {
@@ -13257,8 +13257,8 @@
      }
     ],
     "result": {
-     "error": "'Invalid OSC deadzone: [-0.5, 1.0]'",
-     "value": "Invalid OSC deadzone: [-0.5, 1.0]"
+     "error": "\"the dead zone [-0.5, 1.0] isn't allowed\"",
+     "value": "the dead zone [-0.5, 1.0] isn't allowed"
     },
     "state": {
      "inputs": [
@@ -13323,7 +13323,7 @@
      "warnings": []
     },
     "logs": [
-     "ERROR: Invalid OSC deadzone: [-0.5, 1.0]"
+     "ERROR: the dead zone [-0.5, 1.0] isn't allowed"
     ]
    },
    {
@@ -13422,8 +13422,8 @@
      }
     ],
     "result": {
-     "error": "'Invalid OSC deadzone: None'",
-     "value": "Invalid OSC deadzone: None"
+     "error": "\"the dead zone None isn't allowed\"",
+     "value": "the dead zone None isn't allowed"
     },
     "state": {
      "inputs": [
@@ -13488,7 +13488,7 @@
      "warnings": []
     },
     "logs": [
-     "ERROR: Invalid OSC deadzone: None"
+     "ERROR: the dead zone None isn't allowed"
     ]
    },
    {
@@ -16020,8 +16020,8 @@
      }
     ],
     "result": {
-     "error": "'Unknown OSC input setting(s): unknown'",
-     "value": "Unknown OSC input setting(s): unknown"
+     "error": "\"it has settings the program doesn't know\"",
+     "value": "it has settings the program doesn't know"
     },
     "state": {
      "inputs": [
@@ -16125,7 +16125,7 @@
      "warnings": []
     },
     "logs": [
-     "ERROR: Unknown OSC input setting(s): unknown"
+     "ERROR: it has settings the program doesn't know"
     ]
    },
    {
@@ -16137,8 +16137,8 @@
      }
     ],
     "result": {
-     "error": "\"Invalid OSC input mode: 'bogus'\"",
-     "value": "Invalid OSC input mode: 'bogus'"
+     "error": "\"the mode 'bogus' isn't a known mode\"",
+     "value": "the mode 'bogus' isn't a known mode"
     },
     "state": {
      "inputs": [
@@ -16242,7 +16242,7 @@
      "warnings": []
     },
     "logs": [
-     "ERROR: Invalid OSC input mode: 'bogus'"
+     "ERROR: the mode 'bogus' isn't a known mode"
     ]
    },
    {
@@ -19536,30 +19536,30 @@
       ]
      ],
      "warnings": [
-      "OSC input 3 skipped ({'uid': 'c', 'type': ' button ', 'label': '/c'}): 'Invalid type in lookup'. It is kept in the file as it is.",
-      "OSC input 4 skipped ({'uid': 'd', 'type': 'nope', 'label': '/d'}): 'Invalid type in lookup'. It is kept in the file as it is.",
-      "OSC input 5 skipped ({'uid': 'e', 'type': 5, 'label': '/e'}): 'OSC inputs must be axis or button, got 5'. It is kept in the file as it is.",
-      "OSC input 6 skipped ({'uid': 'f', 'type': None, 'label': '/f'}): 'OSC inputs must be axis or button, got None'. It is kept in the file as it is.",
-      "OSC input 7 skipped ({'uid': 'g', 'type': True, 'label': '/g'}): 'OSC inputs must be axis or button, got True'. It is kept in the file as it is.",
-      "OSC input 8 skipped ({'uid': 'h', 'type': ['button'], 'label': '/h'}): \"OSC inputs must be axis or button, got ['button']\". It is kept in the file as it is.",
-      "OSC input 9 skipped ({'uid': 'i', 'type': 'hat', 'label': '/i'}): 'OSC inputs must be axis or button, got InputType.JoystickHat'. It is kept in the file as it is.",
-      "OSC input 10 skipped ({'uid': 'j', 'type': 'key', 'label': '/j'}): 'OSC inputs must be axis or button, got InputType.Keyboard'. It is kept in the file as it is.",
-      "OSC input 15 skipped ({'uid': 'o', 'label': '/o', 'id': 'x'}): invalid literal for int() with base 10: 'x'. It is kept in the file as it is.",
-      "OSC input 17 skipped ({'uid': 'q', 'label': '/q', 'id': [1]}): int() argument must be a string, a bytes-like object or a real number, not 'list'. It is kept in the file as it is.",
-      "OSC input 18 skipped ({'uid': 'r', 'label': '/r', 'id': {}}): int() argument must be a string, a bytes-like object or a real number, not 'dict'. It is kept in the file as it is.",
-      "OSC input 24 skipped ({'uid': 'x', 'label': '/x', 'id': '1e3'}): invalid literal for int() with base 10: '1e3'. It is kept in the file as it is.",
-      "OSC input 25 skipped ({'uid': 'y', 'label': '/y', 'id': nan}): cannot convert float NaN to integer. It is kept in the file as it is."
+      "OSC input 3 (address /c) skipped: the type isn't one the program knows. It is kept in the file as it is.",
+      "OSC input 4 (address /d) skipped: the type isn't one the program knows. It is kept in the file as it is.",
+      "OSC input 5 (address /e) skipped: it should be an axis or a button, but it is a number. It is kept in the file as it is.",
+      "OSC input 6 (address /f) skipped: it should be an axis or a button, but it is nothing. It is kept in the file as it is.",
+      "OSC input 7 (address /g) skipped: it should be an axis or a button, but it is a Yes or No value. It is kept in the file as it is.",
+      "OSC input 8 (address /h) skipped: it should be an axis or a button, but it is a list. It is kept in the file as it is.",
+      "OSC input 9 (address /i) skipped: it should be an axis or a button, but it is a hat. It is kept in the file as it is.",
+      "OSC input 10 (address /j) skipped: it should be an axis or a button, but it is a keyboard key. It is kept in the file as it is.",
+      "OSC input 15 (address /o) skipped: the id 'x' isn't a whole number. It is kept in the file as it is.",
+      "OSC input 17 (address /q) skipped: the id [1] isn't a whole number. It is kept in the file as it is.",
+      "OSC input 18 (address /r) skipped: the id {} isn't a whole number. It is kept in the file as it is.",
+      "OSC input 24 (address /x) skipped: the id '1e3' isn't a whole number. It is kept in the file as it is.",
+      "OSC input 25 (address /y) skipped: the id nan isn't a whole number. It is kept in the file as it is."
      ]
     },
     "logs": [
-     "ERROR: Invalid type in lookup",
-     "ERROR: Invalid type in lookup",
-     "ERROR: OSC inputs must be axis or button, got 5",
-     "ERROR: OSC inputs must be axis or button, got None",
-     "ERROR: OSC inputs must be axis or button, got True",
-     "ERROR: OSC inputs must be axis or button, got ['button']",
-     "ERROR: OSC inputs must be axis or button, got InputType.JoystickHat",
-     "ERROR: OSC inputs must be axis or button, got InputType.Keyboard"
+     "ERROR: the type isn't one the program knows",
+     "ERROR: the type isn't one the program knows",
+     "ERROR: it should be an axis or a button, but it is a number",
+     "ERROR: it should be an axis or a button, but it is nothing",
+     "ERROR: it should be an axis or a button, but it is a Yes or No value",
+     "ERROR: it should be an axis or a button, but it is a list",
+     "ERROR: it should be an axis or a button, but it is a hat",
+     "ERROR: it should be an axis or a button, but it is a keyboard key"
     ]
    },
    {
@@ -19618,7 +19618,7 @@
       ]
      ],
      "warnings": [
-      "OSC input 1 skipped ({'label': '/inf', 'id': inf}): cannot convert float infinity to integer. It is kept in the file as it is."
+      "OSC input 1 (address /inf) skipped: the id inf isn't a whole number. It is kept in the file as it is."
      ]
     },
     "logs": []
@@ -20260,31 +20260,31 @@
       ]
      ],
      "warnings": [
-      "OSC input 1 skipped ('text'): 'str' object has no attribute 'get'. It is kept in the file as it is.",
-      "OSC input 2 skipped (5): 'int' object has no attribute 'get'. It is kept in the file as it is.",
-      "OSC input 3 skipped (5.5): 'float' object has no attribute 'get'. It is kept in the file as it is.",
-      "OSC input 4 skipped (None): 'NoneType' object has no attribute 'get'. It is kept in the file as it is.",
-      "OSC input 5 skipped (True): 'bool' object has no attribute 'get'. It is kept in the file as it is.",
-      "OSC input 6 skipped ([1]): 'list' object has no attribute 'get'. It is kept in the file as it is.",
-      "OSC input 7 skipped ([]): 'list' object has no attribute 'get'. It is kept in the file as it is.",
-      "OSC input 8 skipped ({}): 'Enter an address.'. It is kept in the file as it is.",
-      "OSC input 10 skipped ({'label': 5}): 'An OSC address must start with /. (5)'. It is kept in the file as it is.",
-      "OSC input 11 skipped ({'label': None}): 'Enter an address.'. It is kept in the file as it is.",
-      "OSC input 12 skipped ({'label': ['/a']}): \"An OSC address must start with /. (['/a'])\". It is kept in the file as it is.",
-      "OSC input 13 skipped ({'label': {'a': 1}}): \"An OSC address must start with /. ({'a': 1})\". It is kept in the file as it is.",
-      "OSC input 14 skipped ({'label': True}): 'An OSC address must start with /. (True)'. It is kept in the file as it is.",
-      "OSC input 15 skipped ({'label': 1.5}): 'An OSC address must start with /. (1.5)'. It is kept in the file as it is.",
-      "OSC input 16 skipped ({'label': ''}): 'Enter an address.'. It is kept in the file as it is.",
-      "OSC input 17 skipped ({'label': '  '}): 'Enter an address.'. It is kept in the file as it is.",
-      "OSC input 18 skipped ({'label': 'nope'}): 'An OSC address must start with /. (nope)'. It is kept in the file as it is.",
-      "OSC input 19 skipped ({'label': '/has space'}): \"An OSC address can't contain a space. (/has space)\". It is kept in the file as it is.",
-      "OSC input 22 skipped ({'uid': 5.0, 'label': '/n5b'}): 'OSC input id 5.0 already exists'. It is kept in the file as it is.",
-      "OSC input 26 skipped ({'uid': 1, 'label': '/one'}): 'OSC input id 1 already exists'. It is kept in the file as it is.",
-      "OSC input 28 skipped ({'uid': [1], 'label': '/listuid2'}): 'OSC input id [1] already exists'. It is kept in the file as it is.",
-      "OSC input 32 skipped ({'uid': 'dup', 'label': '/dup2'}): 'OSC input id dup already exists'. It is kept in the file as it is.",
-      "OSC input 34 skipped ({'label': '/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx...): \"Invalid OSC input mode: 'bogus'\". It is kept in the file as it is.",
-      "OSC input 35 skipped ({'label': '/short', 'mode': 'bogus'}): \"Invalid OSC input mode: 'bogus'\". It is kept in the file as it is.",
-      "OSC input 38 skipped ({'label': '/X'}): \"OSC address '/X' already exists\". It is kept in the file as it is."
+      "OSC input 1 skipped: it should be a set of settings but it is text. It is kept in the file as it is.",
+      "OSC input 2 skipped: it should be a set of settings but it is a number. It is kept in the file as it is.",
+      "OSC input 3 skipped: it should be a set of settings but it is a number. It is kept in the file as it is.",
+      "OSC input 4 skipped: it should be a set of settings but it is empty. It is kept in the file as it is.",
+      "OSC input 5 skipped: it should be a set of settings but it is a Yes or No value. It is kept in the file as it is.",
+      "OSC input 6 skipped: it should be a set of settings but it is a series of values. It is kept in the file as it is.",
+      "OSC input 7 skipped: it should be a set of settings but it is a series of values. It is kept in the file as it is.",
+      "OSC input 8 skipped: Enter an address. It is kept in the file as it is.",
+      "OSC input 10 skipped: An OSC address must start with /. (5). It is kept in the file as it is.",
+      "OSC input 11 skipped: Enter an address. It is kept in the file as it is.",
+      "OSC input 12 skipped: An OSC address must start with /. (['/a']). It is kept in the file as it is.",
+      "OSC input 13 skipped: An OSC address must start with /. ({'a': 1}). It is kept in the file as it is.",
+      "OSC input 14 skipped: An OSC address must start with /. (True). It is kept in the file as it is.",
+      "OSC input 15 skipped: An OSC address must start with /. (1.5). It is kept in the file as it is.",
+      "OSC input 16 skipped: Enter an address. It is kept in the file as it is.",
+      "OSC input 17 skipped: Enter an address. It is kept in the file as it is.",
+      "OSC input 18 (address nope) skipped: An OSC address must start with /. (nope). It is kept in the file as it is.",
+      "OSC input 19 (address /has space) skipped: An OSC address can't contain a space. (/has space). It is kept in the file as it is.",
+      "OSC input 22 (address /n5b) skipped: OSC input id 5.0 already exists. It is kept in the file as it is.",
+      "OSC input 26 (address /one) skipped: OSC input id 1 already exists. It is kept in the file as it is.",
+      "OSC input 28 (address /listuid2) skipped: OSC input id [1] already exists. It is kept in the file as it is.",
+      "OSC input 32 (address /dup2) skipped: OSC input id dup already exists. It is kept in the file as it is.",
+      "OSC input 34 (address /xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx) skipped: the mode 'bogus' isn't a known mode. It is kept in the file as it is.",
+      "OSC input 35 (address /short) skipped: the mode 'bogus' isn't a known mode. It is kept in the file as it is.",
+      "OSC input 38 (address /X) skipped: OSC address '/X' already exists. It is kept in the file as it is."
      ]
     },
     "logs": [
@@ -20303,8 +20303,8 @@
      "ERROR: OSC input id 1 already exists",
      "ERROR: OSC input id [1] already exists",
      "ERROR: OSC input id dup already exists",
-     "ERROR: Invalid OSC input mode: 'bogus'",
-     "ERROR: Invalid OSC input mode: 'bogus'",
+     "ERROR: the mode 'bogus' isn't a known mode",
+     "ERROR: the mode 'bogus' isn't a known mode",
      "ERROR: OSC address '/X' already exists"
     ]
    },
@@ -20700,7 +20700,7 @@
       ]
      ],
      "warnings": [
-      "OSC input 2 skipped ({'label': 'bad'}): 'An OSC address must start with /. (bad)'. It is kept in the file as it is."
+      "OSC input 2 (address bad) skipped: An OSC address must start with /. (bad). It is kept in the file as it is."
      ]
     },
     "logs": [
@@ -20761,7 +20761,7 @@
       ]
      ],
      "warnings": [
-      "OSC input 2 skipped ({'label': 'bad2'}): 'An OSC address must start with /. (bad2)'. It is kept in the file as it is."
+      "OSC input 2 (address bad2) skipped: An OSC address must start with /. (bad2). It is kept in the file as it is."
      ]
     },
     "logs": [
@@ -21248,23 +21248,23 @@
       ]
      ],
      "warnings": [
-      "OSC input 1 skipped ({'label': '/a', 'mode': 'bogus'}): \"Invalid OSC input mode: 'bogus'\". It is kept in the file as it is.",
-      "OSC input 2 skipped ({'label': '/b', 'mode': 'axis', 'range_min': 1, 'range_max': 1}): 'OSC range needs two different ends'. It is kept in the file as it is.",
-      "OSC input 5 skipped ({'label': '/e', 'mode': 'encoder', 'enc_output': 'bogus'}): \"Invalid OSC encoder output: 'bogus'\". It is kept in the file as it is.",
-      "OSC input 8 skipped ({'label': '/h', 'data': 'abc'}): 'OSC data must be a list of values'. It is kept in the file as it is.",
-      "OSC input 10 skipped ({'label': '/j', 'deadzone': [0.2, 0.2]}): 'Invalid OSC deadzone: [0.2, 0.2]'. It is kept in the file as it is.",
-      "OSC input 11 skipped ({'label': '/k', 'delay_ms': 20000}): 'Invalid OSC delay: 20000'. It is kept in the file as it is.",
-      "OSC input 15 skipped ({'label': '/o', 'source': -2}): 'Invalid OSC value index: -2'. It is kept in the file as it is."
+      "OSC input 1 (address /a) skipped: the mode 'bogus' isn't a known mode. It is kept in the file as it is.",
+      "OSC input 2 (address /b) skipped: OSC range needs two different ends. It is kept in the file as it is.",
+      "OSC input 5 (address /e) skipped: the encoder output 'bogus' isn't a known output. It is kept in the file as it is.",
+      "OSC input 8 (address /h) skipped: OSC data must be a list of values. It is kept in the file as it is.",
+      "OSC input 10 (address /j) skipped: the dead zone [0.2, 0.2] isn't allowed. It is kept in the file as it is.",
+      "OSC input 11 (address /k) skipped: the delay 20000 isn't allowed. It is kept in the file as it is.",
+      "OSC input 15 (address /o) skipped: the value number -2 isn't allowed. It is kept in the file as it is."
      ]
     },
     "logs": [
-     "ERROR: Invalid OSC input mode: 'bogus'",
+     "ERROR: the mode 'bogus' isn't a known mode",
      "ERROR: OSC range needs two different ends",
-     "ERROR: Invalid OSC encoder output: 'bogus'",
+     "ERROR: the encoder output 'bogus' isn't a known output",
      "ERROR: OSC data must be a list of values",
-     "ERROR: Invalid OSC deadzone: [0.2, 0.2]",
-     "ERROR: Invalid OSC delay: 20000",
-     "ERROR: Invalid OSC value index: -2"
+     "ERROR: the dead zone [0.2, 0.2] isn't allowed",
+     "ERROR: the delay 20000 isn't allowed",
+     "ERROR: the value number -2 isn't allowed"
     ]
    }
   ],
@@ -26258,7 +26258,7 @@
      ],
      "result": {
       "row": null,
-      "error": "'Invalid OSC delay: 20000'"
+      "error": "\"the delay 20000 isn't allowed\""
      },
      "state": {
       "inputs": [
@@ -26464,7 +26464,7 @@
      "traces": [
       [
        "setup",
-       "/delay not added: Invalid OSC delay: 20000",
+       "/delay not added: the delay 20000 isn't allowed",
        true,
        false
       ]
@@ -34293,7 +34293,7 @@
       }
      ],
      "result": {
-      "error": "'Invalid OSC delay: 20000'"
+      "error": "\"the delay 20000 isn't allowed\""
      },
      "state": {
       "inputs": [
@@ -34405,7 +34405,7 @@
      ],
      "traces": [],
      "logs": [
-      "ERROR: Invalid OSC delay: 20000"
+      "ERROR: the delay 20000 isn't allowed"
      ]
     },
     {
@@ -43210,9 +43210,9 @@
        ]
       ],
       "warnings": [
-       "OSC input 2 skipped ({'uid': 'b', 'label': 'bad address'}): 'An OSC address must start with /. (bad address)'. It is kept in the file as it is.",
-       "OSC input 3 skipped ({'uid': 'c', 'type': 'axis', 'label': '/c', 'range_min': 1, 'range_max': 1}): 'OSC range needs two different ends'. It is kept in the file as it is.",
-       "OSC input 4 skipped ('junk'): 'str' object has no attribute 'get'. It is kept in the file as it is."
+       "OSC input 2 (address bad address) skipped: An OSC address must start with /. (bad address). It is kept in the file as it is.",
+       "OSC input 3 (address /c) skipped: OSC range needs two different ends. It is kept in the file as it is.",
+       "OSC input 4 skipped: it should be a set of settings but it is text. It is kept in the file as it is."
       ]
      },
      "file": {
@@ -43272,24 +43272,24 @@
      "traces": [
       [
        "setup",
-       "row 2 unreadable: 'An OSC address must start with /. (bad address)' (kept in the file)",
+       "row 2 unreadable: An OSC address must start with /. (bad address) (kept in the file)",
        true
       ],
       [
        "setup",
-       "row 3 unreadable: 'OSC range needs two different ends' (kept in the file)",
+       "row 3 unreadable: OSC range needs two different ends (kept in the file)",
        true
       ],
       [
        "setup",
-       "row 4 unreadable: 'str' object has no attribute 'get' (kept in the file)",
+       "row 4 unreadable: it should be a set of settings but it is text (kept in the file)",
        true
       ]
      ],
      "logs": [
-      "WARNING: OSC input 2 skipped ({'uid': 'b', 'label': 'bad address'}): 'An OSC address must start with /. (bad address)'. It is kept in the file as it is.",
-      "WARNING: OSC input 3 skipped ({'uid': 'c', 'type': 'axis', 'label': '/c', 'range_min': 1, 'range_max': 1}): 'OSC range needs two different ends'. It is kept in the file as it is.",
-      "WARNING: OSC input 4 skipped ('junk'): 'str' object has no attribute 'get'. It is kept in the file as it is."
+      "WARNING: OSC input 2 (address bad address) skipped: An OSC address must start with /. (bad address). It is kept in the file as it is.",
+      "WARNING: OSC input 3 (address /c) skipped: OSC range needs two different ends. It is kept in the file as it is.",
+      "WARNING: OSC input 4 skipped: it should be a set of settings but it is text. It is kept in the file as it is."
      ]
     },
     {
@@ -43413,9 +43413,9 @@
        ]
       ],
       "warnings": [
-       "OSC input 2 skipped ({'uid': 'b', 'label': 'bad address'}): 'An OSC address must start with /. (bad address)'. It is kept in the file as it is.",
-       "OSC input 3 skipped ({'uid': 'c', 'type': 'axis', 'label': '/c', 'range_min': 1, 'range_max': 1}): 'OSC range needs two different ends'. It is kept in the file as it is.",
-       "OSC input 4 skipped ('junk'): 'str' object has no attribute 'get'. It is kept in the file as it is."
+       "OSC input 2 (address bad address) skipped: An OSC address must start with /. (bad address). It is kept in the file as it is.",
+       "OSC input 3 (address /c) skipped: OSC range needs two different ends. It is kept in the file as it is.",
+       "OSC input 4 skipped: it should be a set of settings but it is text. It is kept in the file as it is."
       ]
      },
      "file": {
@@ -43569,9 +43569,9 @@
        ]
       ],
       "warnings": [
-       "OSC input 2 skipped ({'uid': 'b', 'label': 'bad address'}): 'An OSC address must start with /. (bad address)'. It is kept in the file as it is.",
-       "OSC input 3 skipped ({'uid': 'c', 'type': 'axis', 'label': '/c', 'range_min': 1, 'range_max': 1}): 'OSC range needs two different ends'. It is kept in the file as it is.",
-       "OSC input 4 skipped ('junk'): 'str' object has no attribute 'get'. It is kept in the file as it is."
+       "OSC input 2 (address bad address) skipped: An OSC address must start with /. (bad address). It is kept in the file as it is.",
+       "OSC input 3 (address /c) skipped: OSC range needs two different ends. It is kept in the file as it is.",
+       "OSC input 4 skipped: it should be a set of settings but it is text. It is kept in the file as it is."
       ]
      },
      "file": {
@@ -43727,9 +43727,9 @@
        ]
       ],
       "warnings": [
-       "OSC input 2 skipped ({'uid': 'b', 'label': 'bad address'}): 'An OSC address must start with /. (bad address)'. It is kept in the file as it is.",
-       "OSC input 3 skipped ({'uid': 'c', 'type': 'axis', 'label': '/c', 'range_min': 1, 'range_max': 1}): 'OSC range needs two different ends'. It is kept in the file as it is.",
-       "OSC input 4 skipped ('junk'): 'str' object has no attribute 'get'. It is kept in the file as it is."
+       "OSC input 2 (address bad address) skipped: An OSC address must start with /. (bad address). It is kept in the file as it is.",
+       "OSC input 3 (address /c) skipped: OSC range needs two different ends. It is kept in the file as it is.",
+       "OSC input 4 skipped: it should be a set of settings but it is text. It is kept in the file as it is."
       ]
      },
      "file": {
@@ -43948,9 +43948,9 @@
        ]
       ],
       "warnings": [
-       "OSC input 2 skipped ({'uid': 'b', 'label': 'bad address'}): 'An OSC address must start with /. (bad address)'. It is kept in the file as it is.",
-       "OSC input 3 skipped ({'uid': 'c', 'type': 'axis', 'label': '/c', 'range_min': 1, 'range_max': 1}): 'OSC range needs two different ends'. It is kept in the file as it is.",
-       "OSC input 4 skipped ('junk'): 'str' object has no attribute 'get'. It is kept in the file as it is."
+       "OSC input 2 (address bad address) skipped: An OSC address must start with /. (bad address). It is kept in the file as it is.",
+       "OSC input 3 (address /c) skipped: OSC range needs two different ends. It is kept in the file as it is.",
+       "OSC input 4 skipped: it should be a set of settings but it is text. It is kept in the file as it is."
       ]
      },
      "file": {
@@ -44047,24 +44047,24 @@
      "traces": [
       [
        "setup",
-       "row 2 unreadable: 'An OSC address must start with /. (bad address)' (kept in the file)",
+       "row 2 unreadable: An OSC address must start with /. (bad address) (kept in the file)",
        true
       ],
       [
        "setup",
-       "row 3 unreadable: 'OSC range needs two different ends' (kept in the file)",
+       "row 3 unreadable: OSC range needs two different ends (kept in the file)",
        true
       ],
       [
        "setup",
-       "row 4 unreadable: 'str' object has no attribute 'get' (kept in the file)",
+       "row 4 unreadable: it should be a set of settings but it is text (kept in the file)",
        true
       ]
      ],
      "logs": [
-      "WARNING: OSC input 2 skipped ({'uid': 'b', 'label': 'bad address'}): 'An OSC address must start with /. (bad address)'. It is kept in the file as it is.",
-      "WARNING: OSC input 3 skipped ({'uid': 'c', 'type': 'axis', 'label': '/c', 'range_min': 1, 'range_max': 1}): 'OSC range needs two different ends'. It is kept in the file as it is.",
-      "WARNING: OSC input 4 skipped ('junk'): 'str' object has no attribute 'get'. It is kept in the file as it is."
+      "WARNING: OSC input 2 (address bad address) skipped: An OSC address must start with /. (bad address). It is kept in the file as it is.",
+      "WARNING: OSC input 3 (address /c) skipped: OSC range needs two different ends. It is kept in the file as it is.",
+      "WARNING: OSC input 4 skipped: it should be a set of settings but it is text. It is kept in the file as it is."
      ]
     },
     {
@@ -44183,9 +44183,9 @@
        ]
       ],
       "warnings": [
-       "OSC input 2 skipped ({'uid': 'b', 'label': 'bad address'}): 'An OSC address must start with /. (bad address)'. It is kept in the file as it is.",
-       "OSC input 3 skipped ({'uid': 'c', 'type': 'axis', 'label': '/c', 'range_min': 1, 'range_max': 1}): 'OSC range needs two different ends'. It is kept in the file as it is.",
-       "OSC input 4 skipped ('junk'): 'str' object has no attribute 'get'. It is kept in the file as it is."
+       "OSC input 2 (address bad address) skipped: An OSC address must start with /. (bad address). It is kept in the file as it is.",
+       "OSC input 3 (address /c) skipped: OSC range needs two different ends. It is kept in the file as it is.",
+       "OSC input 4 skipped: it should be a set of settings but it is text. It is kept in the file as it is."
       ]
      },
      "file": {
@@ -44282,24 +44282,24 @@
      "traces": [
       [
        "setup",
-       "row 2 unreadable: 'An OSC address must start with /. (bad address)' (kept in the file)",
+       "row 2 unreadable: An OSC address must start with /. (bad address) (kept in the file)",
        true
       ],
       [
        "setup",
-       "row 3 unreadable: 'OSC range needs two different ends' (kept in the file)",
+       "row 3 unreadable: OSC range needs two different ends (kept in the file)",
        true
       ],
       [
        "setup",
-       "row 4 unreadable: 'str' object has no attribute 'get' (kept in the file)",
+       "row 4 unreadable: it should be a set of settings but it is text (kept in the file)",
        true
       ]
      ],
      "logs": [
-      "WARNING: OSC input 2 skipped ({'uid': 'b', 'label': 'bad address'}): 'An OSC address must start with /. (bad address)'. It is kept in the file as it is.",
-      "WARNING: OSC input 3 skipped ({'uid': 'c', 'type': 'axis', 'label': '/c', 'range_min': 1, 'range_max': 1}): 'OSC range needs two different ends'. It is kept in the file as it is.",
-      "WARNING: OSC input 4 skipped ('junk'): 'str' object has no attribute 'get'. It is kept in the file as it is."
+      "WARNING: OSC input 2 (address bad address) skipped: An OSC address must start with /. (bad address). It is kept in the file as it is.",
+      "WARNING: OSC input 3 (address /c) skipped: OSC range needs two different ends. It is kept in the file as it is.",
+      "WARNING: OSC input 4 skipped: it should be a set of settings but it is text. It is kept in the file as it is."
      ]
     }
    ]
@@ -44573,7 +44573,7 @@
        ]
       ],
       "warnings": [
-       "OSC input 2 skipped ({'label': 'no'}): 'An OSC address must start with /. (no)'. It is kept in the file as it is."
+       "OSC input 2 (address no) skipped: An OSC address must start with /. (no). It is kept in the file as it is."
       ]
      },
      "file": {
@@ -44594,7 +44594,7 @@
       [
        "showNotification",
        "OSC",
-       "OSC input 2 skipped ({'label': 'no'}): 'An OSC address must start with /. (no)'. It is kept in the file as it is."
+       "OSC input 2 (address no) skipped: An OSC address must start with /. (no). It is kept in the file as it is."
       ],
       [
        "oscDeviceReloaded"
@@ -44612,12 +44612,12 @@
      "traces": [
       [
        "setup",
-       "row 2 unreadable: 'An OSC address must start with /. (no)' (kept in the file)",
+       "row 2 unreadable: An OSC address must start with /. (no) (kept in the file)",
        true
       ]
      ],
      "logs": [
-      "WARNING: OSC input 2 skipped ({'label': 'no'}): 'An OSC address must start with /. (no)'. It is kept in the file as it is."
+      "WARNING: OSC input 2 (address no) skipped: An OSC address must start with /. (no). It is kept in the file as it is."
      ]
     },
     {

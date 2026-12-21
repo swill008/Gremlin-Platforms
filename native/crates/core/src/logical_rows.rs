@@ -1,19 +1,20 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The Logical Device's rows as data (`gremlin/logical_device.py` `LogicalRows`, J2-W7): the
+//! The Logical Device's rows as data: the
 //! controls with their permanent uid, label, user name, group and hide flag, the groups and
 //! the saved order, the edit rules (create, rename, regroup, place, sort, Undo's memento and
 //! restore), the load of a `to_dict()` layout and the live values the Run writes.
 //!
 //! No lock, no notices, no file: [`crate::logical_device::LogicalDeviceRows`] holds one of
-//! these behind its lock and says the changes. Each edit that Python marked with
+//! these behind its lock and says the changes. Each edit that the old program marked with
 //! `_changed()` counts in [`LogicalRows::changes`], so the owner knows to note the edit and
 //! send `logicalDeviceModified`.
 //!
-//! Python's rules kept: the label lookup is an insertion-ordered dict (a rename moves the
-//! label to the end); `inputs` keep the order they were made in; `_changed()` runs before the
-//! checks, so an edit that raises still counts as a change; a `GremlinError` logs when made
-//! (`osc_rows::RowError`); a lookup by an identifier that isn't there is Python's `KeyError`.
+//! The old program's rules kept: the label lookup is an insertion-ordered dict (a rename moves
+//! the label to the end); `inputs` keep the order they were made in; `_changed()` runs before
+//! the checks, so an edit that raises still counts as a change; a `GremlinError` logs when made
+//! (`osc_rows::RowError`); a lookup by an identifier that isn't there is the old program's
+//! `KeyError`.
 
 use std::collections::HashMap;
 
@@ -47,9 +48,13 @@ impl Ident {
         Self { kind, id }
     }
 
-    /// `repr(Identifier(...))`, as a `KeyError` shows it.
-    pub fn repr(self) -> String {
-        format!("Identifier(type={}, id={})", enum_repr(self.kind), self.id)
+    /// The words the program shows when no control has this identifier.
+    fn missing(self) -> RowsError {
+        RowsError::Key(format!(
+            "No such control: {} {}",
+            kind_title(self.kind),
+            self.id
+        ))
     }
 
     /// The Run's key (control numbers are u32 there, RUST-LD-BIGID).
@@ -58,18 +63,26 @@ impl Ident {
     }
 }
 
-/// `repr(InputType.X)`: `<InputType.JoystickButton: 3>`.
-fn enum_repr(kind: InputType) -> String {
-    let (name, value) = match kind {
-        InputType::Keyboard => ("Keyboard", 1),
-        InputType::JoystickAxis => ("JoystickAxis", 2),
-        InputType::JoystickButton => ("JoystickButton", 3),
-        InputType::JoystickHat => ("JoystickHat", 4),
-        InputType::Mouse => ("Mouse", 5),
-        InputType::VirtualButton => ("VirtualButton", 6),
-        InputType::Invalid => ("Invalid", 7),
+/// How the start-up note names a control it skipped: "Axis 3" when its type and number can
+/// be read, else its place in the file ("5").
+pub(crate) fn skipped_name(index: usize, entry: &Value) -> String {
+    let kind = match entry.get("type").and_then(Value::as_str) {
+        Some(t) if t.eq_ignore_ascii_case("axis") => Some("Axis"),
+        Some(t) if t.eq_ignore_ascii_case("button") => Some("Button"),
+        Some(t) if t.eq_ignore_ascii_case("hat") => Some("Hat"),
+        _ => None,
     };
-    format!("<InputType.{name}: {value}>")
+    let number = match entry.get("id") {
+        Some(Value::Number(n)) => n.as_f64(),
+        Some(Value::String(text)) => python_float(text),
+        _ => None,
+    };
+    match (kind, number) {
+        (Some(kind), Some(n)) if n.fract() == 0.0 && (1.0..=f64::from(u32::MAX)).contains(&n) => {
+            format!("{kind} {n}")
+        }
+        _ => (index + 1).to_string(),
+    }
 }
 
 /// `InputType.to_string(kind).capitalize()`.
@@ -199,9 +212,9 @@ pub enum Ref<'a> {
 /// What an edit raised.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum RowsError {
-    /// `GremlinError` (logged when made).
+    /// The program refused the step (logged when made).
     Gremlin(RowError),
-    /// `KeyError`: an identifier that isn't there; its `repr`.
+    /// A control that isn't there, as the program shows it ("No such control: Button 3").
     Key(String),
 }
 
@@ -210,15 +223,7 @@ impl RowsError {
         Self::Gremlin(RowError::new(text))
     }
 
-    /// The Python exception's class name.
-    pub fn class_name(&self) -> &'static str {
-        match self {
-            Self::Gremlin(_) => "GremlinError",
-            Self::Key(_) => "KeyError",
-        }
-    }
-
-    /// The text the program shows (`GremlinError.value`, the key's repr).
+    /// The text the program shows (`GremlinError.value`, or the missing control's words).
     pub fn value(&self) -> &str {
         match self {
             Self::Gremlin(e) => &e.value,
@@ -241,7 +246,8 @@ impl std::error::Error for RowsError {}
 
 impl From<RowsError> for crate::error::GremlinError {
     fn from(error: RowsError) -> Self {
-        // UNLOGGED: a `RowError` was made (and logged) where Python raised it; this only carries it.
+        // UNLOGGED: a `RowError` was made (and logged) where the old program raised it; this
+        // only carries it.
         crate::error::GremlinError::Gremlin(crate::error::ErrorText::unlogged(error.value()))
     }
 }
@@ -259,7 +265,8 @@ impl LoadFail {
     fn shown(&self) -> String {
         match self {
             Self::Value(text) => text.clone(),
-            Self::Gremlin(e) => e.to_string(),
+            // The note says the reason in plain words, as the OSC note does.
+            Self::Gremlin(e) => e.value.clone(),
         }
     }
 }
@@ -349,8 +356,7 @@ impl LogicalRows {
     /// `self[identifier_or_label]`: the control's place.
     fn index(&self, what: Ref<'_>) -> RowsResult<usize> {
         let ident = self.resolve(what)?;
-        self.position(ident)
-            .ok_or_else(|| RowsError::Key(ident.repr()))
+        self.position(ident).ok_or_else(|| ident.missing())
     }
 
     /// `self[identifier_or_label]`.
@@ -359,7 +365,7 @@ impl LogicalRows {
         Ok(&self.inputs[at])
     }
 
-    /// `exists(identifier_or_label)`. An unknown label is Python's caught `GremlinError`,
+    /// `exists(identifier_or_label)`. An unknown label is the old program's caught `GremlinError`,
     /// which logged when it was made.
     pub fn exists(&self, what: Ref<'_>) -> bool {
         self.resolve(what)
@@ -567,7 +573,7 @@ impl LogicalRows {
             }
         }
         if !is_control_kind(kind) {
-            return Err(RowsError::Key(enum_repr(kind)));
+            return Err(RowsError::Key("there is no such control".to_owned()));
         }
         let id = match input_id {
             Some(id) if !self.inputs.iter().any(|r| r.kind == kind && r.id == id) => id,
@@ -585,7 +591,7 @@ impl LogicalRows {
                 label
             }
         };
-        // `Input.__init__` takes a fresh uid even when one is given.
+        // An `Input` takes a fresh uid even when one is given.
         let fresh = (self.ids)();
         let uid = uid.filter(|u| !u.is_empty()).map_or(fresh, str::to_owned);
         let group = strip(group).to_owned();
@@ -637,9 +643,7 @@ impl LogicalRows {
                 "Input with label '{new}' already exists"
             )));
         }
-        let at = self
-            .position(ident)
-            .ok_or_else(|| RowsError::Key(ident.repr()))?;
+        let at = self.position(ident).ok_or_else(|| ident.missing())?;
         new.clone_into(&mut self.inputs[at].label);
         self.labels.push((new.to_owned(), ident));
         self.labels.retain(|(l, _)| l != old);
@@ -823,7 +827,7 @@ impl LogicalRows {
 
     /// `sort_within(key_name)`: each group's controls by number ("system") or by the name
     /// shown ("user"), buttons, then axes, then hats; a control whose group isn't listed
-    /// drops out of the saved order (it shows after the others, as Python's did).
+    /// drops out of the saved order (it shows after the others, as the old program's did).
     pub fn sort_within(&mut self, key_name: &str) {
         self.changed();
         let mut folders = vec![String::new()];
@@ -984,13 +988,9 @@ impl LogicalRows {
         for (index, entry) in controls.iter().enumerate() {
             if let Err(error) = self.load_entry(entry) {
                 skipped.push((index, entry.clone()));
-                let mut short = value_repr(entry);
-                if short.chars().count() > 80 {
-                    short = short.chars().take(77).collect::<String>() + "...";
-                }
                 warnings.push(format!(
-                    "Logical Device control {} skipped ({short}): {}. It is kept in the file as it is.",
-                    index + 1,
+                    "Logical Device control {} skipped: {}. It is kept in the file as it is.",
+                    skipped_name(index, entry),
                     error.shown()
                 ));
             }
@@ -1011,13 +1011,15 @@ impl LogicalRows {
             Some(Value::String(name)) => {
                 let kind = (strip(name) == name && name.trim() == name)
                     .then(|| {
-                        // Quiet: the one ERROR line is the `RowError` below (Python logs once).
+                        // Quiet: the one ERROR line is the `RowError` below.
                         let _quiet = crate::error::Quiet::enter();
                         InputType::from_name(name).ok()
                     })
                     .flatten()
                     .ok_or_else(|| {
-                        LoadFail::Gremlin(RowError::new("Invalid type in lookup".to_owned()))
+                        LoadFail::Gremlin(RowError::new(
+                            "the type isn't one the program knows".to_owned(),
+                        ))
                     })?;
                 if !is_control_kind(kind) {
                     return Err(value_fail("unknown control type"));

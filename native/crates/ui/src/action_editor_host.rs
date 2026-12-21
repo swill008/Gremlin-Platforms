@@ -59,8 +59,8 @@ pub trait Sink {
     fn signal(&mut self, name: &'static str);
     fn item_signal(&mut self, name: &'static str, index: usize);
     /// The editor's data changed, so its feedback (the red icon) may have: the model's
-    /// `actionChanged` (05 S45; `action_model.py` connects every signal to
-    /// `feedbackChanged`). A sink with no such signal overrides it.
+    /// `actionChanged` (05 S45; every action-model signal also drives `feedbackChanged`). A
+    /// sink with no such signal overrides it.
     fn feedback_changed(&mut self) {
         self.signal("actionChanged");
     }
@@ -98,7 +98,7 @@ pub fn base_line(handle: Handle, name: &'static str, arg: &str) {
         }
         "binding.remove_action" => match arg.parse::<i64>() {
             Ok(index) => be.remove_action(handle, index),
-            Err(_) => Err(EditorError::BadValue("invalid literal for int()".into())),
+            Err(_) => Err(EditorError::BadValue("not a whole number".into())),
         },
         "binding.rootActionChanged" => {
             be.root_action_changed(handle);
@@ -156,7 +156,7 @@ pub fn replay(handle: Handle, effects: Vec<Effect>, sink: &mut dyn Sink) {
     }
 }
 
-/// Plays an outcome and logs its error the way the Rust slots report a Python raise.
+/// Plays an outcome and logs its error the way the Rust slots report a raise.
 /// Returns the result's value (None after an error).
 pub fn finish<T>(
     handle: Handle,
@@ -198,10 +198,10 @@ pub fn finish_changed<T>(
 
 /// `<slot> raised: <error>` at ERROR (RUST-H8-SLOT-RAISE).
 pub fn log_raise(slot: &str, e: &SlotError) {
-    log::error!("{slot} raised: {}", EditorError::from(e.clone()));
+    log::error!("{slot} raised: {e}");
 }
 
-/// A `Log` effect at its Python level name on the "system" logger.
+/// A `Log` effect at its level name on the "system" logger.
 pub fn log_at(level: &str, text: &str) {
     match level {
         "ERROR" | "CRITICAL" => log::error!("{text}"),
@@ -222,10 +222,10 @@ pub fn trace_on(handle: Handle) -> bool {
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct BaseExtra {
     /// Reading the binding's root action raises (a detached editor's stand-in binding has
-    /// none): Python's `AttributeError` text.
+    /// none): the error text.
     pub root_error: Option<String>,
     /// The editor is detached (Response Curve in the Sensitivity window): its
-    /// `_action_edited` emits `edited` instead of the program's `actionsChanged`.
+    /// edit emits `edited` instead of the program's `actionsChanged`.
     pub detached: bool,
 }
 
@@ -253,7 +253,7 @@ pub fn base_rules(handle: Handle, what: &str) -> Option<ActionBase> {
     base_state(handle, what).map(|(base, _)| base)
 }
 
-/// Plays a base flow's outcome: a detached editor's `_action_edited` is its `edited` signal.
+/// Plays a base flow's outcome: a detached editor's edit is its `edited` signal.
 fn finish_base(
     handle: Handle,
     slot: &str,
@@ -285,9 +285,9 @@ pub fn set_action_label(handle: Handle, value: &str, sink: &mut dyn Sink) {
     let mut outcome = base.set_action_label(value);
     if !outcome.effects.is_empty() {
         typed("actionLabel", |be| be.set_label(handle, value));
-        // `self._data == self._binding_model.root_action` raises after the signal.
+        // A root action that no longer matches the model's raises its error after the signal.
         if let Some(text) = &extra.root_error {
-            outcome.result = Err(SlotError::new("AttributeError", text.clone()));
+            outcome.result = Err(SlotError::NoSuchPart(text.clone()));
         }
     }
     finish_base(handle, "actionLabel", outcome, &extra, sink);

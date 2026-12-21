@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// Direct delivery to the module models (src/module_model.rs): a Python signal handler calls
-// the model slot at once, as Python's own connection did.
+// Direct delivery to the module models (src/module_model.rs): a notice handler of the program calls
+// the model slot at once, as connection did.
 #include "gremlin_ui_modules.h"
 #include "gremlin_ui_seen.h"
 #include "gremlin_ui/src/module_model.cxxqt.h"
@@ -80,7 +80,7 @@ void gremlin_ui_modules_register_watch(const ModuleFileWatch& model, uint64_t id
 
 void gremlin_ui_modules_throw(const ModuleListModel& model)
 {
-    // PySide's failed slot left QML a bare Error ("<Unknown File>:0: Error").
+    // A failed slot left QML a bare Error ("<Unknown File>:0: Error").
     if (QQmlEngine* engine = qmlEngine(&model)) {
         engine->throwError(QString());
     }

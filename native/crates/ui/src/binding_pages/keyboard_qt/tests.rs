@@ -313,8 +313,8 @@ fn a_key_during_a_write_is_counted_now_and_sent_with_the_steps_events() {
 
 #[test]
 fn a_replaced_layout_during_a_write_reloads_the_store_and_skips_only_the_rebuild() {
-    // Python: the listener loads the store at once (in the middle of the write); the model's
-    // re-read is skipped by `_writing`, so the Undo step stays.
+    // The old program: the listener loads the store at once (in the middle of the write); the model's
+    // re-read is skipped by writing, so the Undo step stays.
     let held: Rc<RefCell<Option<Rc<Rig>>>> = Rc::default();
     let nested = RecSink::default();
     let mut k = KFake::new(&setup(), log());

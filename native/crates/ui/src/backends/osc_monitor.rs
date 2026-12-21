@@ -1,14 +1,14 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The OSC Monitor, Rust backend (J2-W2A; 09 D-09-OSC-MONITOR, S138): [`MonitorBackend`] over
+//! The OSC Monitor, Rust backend (09 D-09-OSC-MONITOR, S138): [`MonitorBackend`] over
 //! the OSC manager (the traffic log and the port holder), OSC's file owner (Allowed senders)
-//! and the tracer. Python: `rust_install._OscMonitorBackend` read `osc_traffic`, `OscRuntime()`,
-//! `osc_option.add_sender` and `trace.osc`.
+//! and the tracer. It reads the traffic log, the OSC manager, the
+//! sender list and the trace.
 //!
 //! Each new message reaches the models through the sink, on the thread that noted it (the
 //! listener's or a sender's): `osc_monitor_model::note` takes it in the call on the Qt
 //! thread and queues it to every model from any other thread, so the models see the
-//! messages in the order they were noted. Listening is counted as the Python backend did
+//! messages in the order they were noted. Listening is counted
 //! (one traffic listener for any number of active models).
 
 use std::sync::{Arc, Mutex};
@@ -172,9 +172,12 @@ impl MonitorBackend for RustOscMonitorBackend {
         match add_sender(self.files.as_ref(), host) {
             Ok((true, _)) => String::new(),
             Ok((false, why)) => why,
-            Err(OscError::Overflow(why)) => {
-                // Python let an error that is not an OSError go up: the slot logs it.
-                log::error!("OscMonitorModel.allowSender raised: OverflowError: {why}");
+            Err(error @ OscError::Overflow(_)) => {
+                // An error that is not a written-file error goes up: the slot logs it.
+                log::error!(
+                    "OscMonitorModel.allowSender raised: {}",
+                    super::osc_error::log_text(&error)
+                );
                 String::new()
             }
             Err(OscError::Hook(_)) => not_written(),

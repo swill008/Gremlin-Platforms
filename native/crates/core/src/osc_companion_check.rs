@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The Companion setup check (09 S144, OX4): port of `gremlin/osc_companion_check.py`.
+//! The Companion setup check (09 S144, OX4).
 //! Line by line, what Bitfocus Companion needs from OSC's settings, each OK or what to
 //! change. Reads only what it is given (OSC's server settings, targets and feedback rows,
 //! whether the runtime has the port open, who holds the port); never changes any of them.
 //!
-//! [`check`] is `osc_companion_check.check` with the Python defaults left to the caller
+//! [`check`] is `osc_companion_check.check` with the defaults left to the caller
 //! (the file read and `OscRuntime().is_open` / `osc.port_holder` are closures). A line is
 //! `{label, ok, warn, fix}` ([`Line::to_value`]). [`trace_calls`] / [`trace_lines`] are
 //! `trace_lines`: the Setup-area Trace lines (D-09-OSC-TRACE).
@@ -49,7 +49,7 @@ impl Line {
         }
     }
 
-    /// `{label, ok, warn, fix}`, keys in Python's order.
+    /// `{label, ok, warn, fix}`, keys in the old order.
     pub fn to_value(&self) -> Value {
         json!({"label": self.label, "ok": self.ok, "warn": self.warn, "fix": self.fix})
     }

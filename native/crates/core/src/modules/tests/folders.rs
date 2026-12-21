@@ -335,10 +335,9 @@ fn a_folder_without_stored_numbers_is_refused_only_for_a_missing_control() {
     ));
 }
 
-// test_module_lookup_device_first.py: renamed_device_finds_its_folder_by_id,
-// stale_id_does_not_pull_in_another_devices_folder,
-// no_id_match_falls_back_to_the_shown_name,
-// a_folder_of_the_name_holding_another_id_is_not_taken.
+// A renamed device finds its folder by id; a stale id does not pull in another device's
+// folder; no id match falls back to the shown name; a folder of the name holding another id
+// is not taken.
 #[test]
 fn a_devices_folder_is_found_by_its_id_then_its_name() {
     let base = temp_folder("dir-first");
@@ -420,8 +419,6 @@ fn a_devices_folder_is_found_by_its_id_then_its_name() {
     let _ = fs::remove_dir_all(&base);
 }
 
-// test_device_folders_devices.py: test_twins_get_their_own_folders,
-// test_the_device_whose_id_the_folder_holds_keeps_the_plain_name.
 #[test]
 fn twins_find_their_own_folders() {
     let base = temp_folder("dir-twins");
@@ -468,7 +465,7 @@ fn twins_find_their_own_folders() {
     let _ = fs::remove_dir_all(&base);
 }
 
-// test_device_folders_devices.py::test_a_scan_after_an_outside_name_change_syncs_the_folder:
+// A scan after an outside name change syncs the folder:
 // a folder named after the device's alias is used while it holds no id.
 #[test]
 fn an_alias_names_the_devices_folder() {
@@ -496,7 +493,7 @@ fn an_alias_names_the_devices_folder() {
     let _ = fs::remove_dir_all(&base);
 }
 
-// test_device_folders (id_key / shown_name_of): the built-ins have fixed ids and names.
+// Device folders (id_key / shown_name_of): the built-ins have fixed ids and names.
 #[test]
 fn built_in_devices_have_fixed_ids_and_names() {
     let ctx = DeviceContext::default();

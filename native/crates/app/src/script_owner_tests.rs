@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! The Scripts page's Rust owner (`core::script_list`, the scripts crate's loader, the UI
-//! crate's host and backend) against what Python's `_ScriptsBackend` over `ScriptManager` and
+//! crate's host and backend) against what the old program's ScriptsBackend over `ScriptManager` and
 //! `Script` did (`test/golden_files/scripts_owner_expected.json`, saved answers, kept by hand): 202 calls over eight scripts (the fixtures of
 //! `test/golden_files/scripts_owner_fixtures`), each with the answer, the scripts as the page
 //! shows them while the starts are held and once they ended, and the `<scripts>` element a
-//! save writes.
+//! save writes. An error is saved as the text of a `ScriptsError` (`<what>: <detail>`), not as
+//! The old program's class and message.
 //!
 //! The fixture scripts load through the real scripting crate (their top-level code only
 //! declares variables), so `python313.dll` must be on `PATH` when these run.
@@ -30,7 +31,9 @@ use gremlin_core::sync::lock;
 use gremlin_scripting::ScriptDeclarer;
 use gremlin_ui::backends::scripts::owner::{OwnerHost, PhysicalLabels};
 use gremlin_ui::backends::scripts::{IdentifierObjects, RustScriptsBackend};
-use gremlin_ui::scripts_window::{Field, JoystickEvent, Kind, PyError, Res, ScriptsBackend, Val};
+use gremlin_ui::scripts_window::{
+    Field, JoystickEvent, Kind, Res, ScriptsBackend, ScriptsError, Val,
+};
 use serde_json::{json, Value};
 
 const GOLDEN: &str = include_str!("../../../../test/golden_files/scripts_owner_expected.json");
@@ -201,10 +204,10 @@ struct NoIdentifiers;
 
 impl IdentifierObjects for NoIdentifiers {
     fn create(&self, _: usize, _: InputType, _: i64) -> Res<usize> {
-        Err(PyError::new("RuntimeError", "no Qt here"))
+        Err(ScriptsError::Internal("no Qt here".to_owned()))
     }
     fn fields(&self, _: usize) -> Res<(InputType, i64)> {
-        Err(PyError::new("RuntimeError", "no Qt here"))
+        Err(ScriptsError::Internal("no Qt here".to_owned()))
     }
 }
 
@@ -413,7 +416,7 @@ fn val_json(v: &Val) -> Value {
 fn answer<T>(result: Res<T>, to_json: impl FnOnce(T) -> Value) -> Value {
     match result {
         Ok(v) => json!({"ok": to_json(v)}),
-        Err(e) => json!({"error": [e.kind, e.msg]}),
+        Err(e) => json!({"error": e.to_string()}),
     }
 }
 
@@ -502,7 +505,7 @@ fn call(be: &RustScriptsBackend, step: &[Value], folder: &str) -> Value {
 
 // -- the tests ----------------------------------------------------------------------------
 
-/// Python's answers and pages for the golden's calls.
+/// The old program's answers and pages for the golden's calls.
 #[test]
 fn every_call_gives_python_s_answer_pages_and_saved_scripts() {
     let golden = golden();
@@ -535,10 +538,7 @@ fn every_call_gives_python_s_answer_pages_and_saved_scripts() {
         // that is not there (PY-RENAME-SCRIPT-NOT-FOUND, Python: an `AttributeError` out of
         // `None.name = ..`).
         let expected = if step[0] == "rename_script" && step[2] == "Nobody" {
-            json!({"error": [
-                "GremlinError",
-                "Unable to find script $F\\second.py with name 'Nobody'"
-            ]})
+            json!({"error": "refused: Unable to find script $F\\second.py with name 'Nobody'"})
         } else {
             entry["result"].clone()
         };

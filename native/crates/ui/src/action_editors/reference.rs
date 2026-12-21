@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The Reference editor (`action_plugins/reference/model.py`): the list of actions it offers
+//! The Reference editor: the list of actions it offers
 //! (`actions`: ancestors left out, only the input's behaviour, each action once under the
 //! first input that holds it as "[mode] device - input › action", inputs sorted with numbers
 //! by value) and the two flows that replace the placeholder (`referenceAction`,
@@ -75,29 +75,18 @@ pub struct Listing {
 }
 
 /// `uuid.UUID(text)` then `str()`: lower-case with hyphens. The 32 characters go through
-/// Python's `int(hex, 16)` (sign, `0x`, spaces, underscores), then must fit 128 bits.
+/// `int(hex, 16)` (sign, `0x`, spaces, underscores), then must fit 128 bits.
 fn py_uuid(text: &str) -> Result<String, SlotError> {
     let hex = text.replace("urn:", "").replace("uuid:", "");
     let hex = hex.trim_matches(|c| c == '{' || c == '}').replace('-', "");
     if hex.chars().count() != 32 {
-        return Err(SlotError::new(
-            "ValueError",
-            "badly formed hexadecimal UUID string",
-        ));
+        return Err(SlotError::BadValue("not a valid device id".into()));
     }
-    let (negative, n) = pyfloat::python_int_magnitude(&hex, 16).ok_or_else(|| {
-        SlotError::new(
-            "ValueError",
-            format!(
-                "invalid literal for int() with base 16: {}",
-                super::py_repr_str(&hex)
-            ),
-        )
-    })?;
+    let (negative, n) = pyfloat::python_int_magnitude(&hex, 16)
+        .ok_or_else(|| SlotError::BadValue("not a valid device id".into()))?;
     if negative && n != 0 {
-        return Err(SlotError::new(
-            "ValueError",
-            "int is out of range (need a 128-bit value)",
+        return Err(SlotError::BadValue(
+            "device id out of range (needs a 128-bit value)".into(),
         ));
     }
     let h = format!("{n:032x}");

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The vJoy Viewer's rules against what the old Python models answered (`testdata/golden.json`,
-//! saved answers, kept by hand), and the rules Python's tests pinned.
+//! The vJoy Viewer's rules against what the old program models answered (`testdata/golden.json`,
+//! saved answers, kept by hand), and the rules the old program's tests pinned.
 
 use super::*;
 use serde_json::Value;
@@ -225,7 +225,7 @@ fn the_mapped_lists_are_python_s_order_and_cells() {
         let expected = case["expected"].as_array().unwrap();
         assert_eq!(list.row_count(), expected.len(), "{name}");
         for (row, want) in expected.iter().enumerate() {
-            // Python's seven roles; the mode roles (03 S154-S157) have their own tests.
+            // The old program's seven roles; the mode roles (03 S154-S157) have their own tests.
             for (i, role) in MAPPED_ROLES.iter().enumerate().take(7) {
                 let id = USER_ROLE + 1 + i as i32;
                 let cell = list.data(row, id).unwrap();
@@ -259,7 +259,7 @@ fn a_mapped_list_without_a_guid_or_a_name_is_empty_and_asks_nobody() {
     assert!(list.read(&fake).is_empty());
     assert!(list.set_device_name("Dev"));
     assert_eq!(list.read(&fake).len(), 1);
-    // Setting the same text again changes nothing (Python returned early).
+    // Setting the same text again changes nothing (the setter returns early).
     assert!(!list.set_guid("{g}"));
     assert!(!list.set_device_name("Dev"));
     assert_eq!(
@@ -605,7 +605,7 @@ fn the_editor_device_list_is_python_s_order() {
         assert_eq!(list.row_count(), expected.len(), "{name}");
         for (row, want) in expected.iter().enumerate() {
             for (i, role) in VIEWER_ROLES.iter().enumerate() {
-                // The golden is the old Python's: it has no "connected" or "label" (07 S5,
+                // The golden is the old program's: it has no "connected" or "label" (07 S5,
                 // D-OFFLINE-EDIT); `a_device_that_is_not_plugged_in_ends_the_list` covers them.
                 if want.get(*role).is_none() {
                     continue;

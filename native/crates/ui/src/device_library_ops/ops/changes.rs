@@ -40,7 +40,7 @@ impl Ops {
             self.emit(Effect::BusyChanged);
             if !NOT_STEPS.contains(&op) {
                 if self.since.is_none() {
-                    // Python raised here: busy stays on, nothing runs.
+                    // This fails the change: busy stays on, nothing runs.
                     self.since = Some(step_start(be)?);
                 }
                 if !title.is_empty() {
@@ -67,7 +67,7 @@ impl Ops {
     }
 
     /// `_finish`'s start: a Remove from Library's group ends, busy goes off. Returns the
-    /// Result map (Python raised out of `_finish` when the group's end raised).
+    /// Result map.
     pub fn finish_begin(
         &mut self,
         be: &dyn Backend,

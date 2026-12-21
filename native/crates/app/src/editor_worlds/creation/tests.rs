@@ -164,7 +164,7 @@ fn a_new_map_to_logical_device_makes_the_control_when_there_is_none() {
     kit.finish();
 }
 
-// Send OSC: `_first_target`: str(targets[0]["id"]), the reply target when there is none.
+// Send OSC: first target: str(targets[0]["id"]), the reply target when there is none.
 #[test]
 fn osc_starts_on_its_first_target() {
     let kit = kit("creation-osc", |_| {});

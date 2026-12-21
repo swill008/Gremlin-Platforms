@@ -5,7 +5,7 @@
 use super::*;
 
 impl Config {
-    /// Hands the settings what the layers above give (Python `use()`): the activity trace, the
+    /// Hands the settings what the layers above give: the activity trace, the
     /// names Options shows and the History the changed settings are recorded in. `None` keeps
     /// what was set.
     pub fn use_hooks(
@@ -26,15 +26,14 @@ impl Config {
         }
     }
 
-    /// Calls `hook` after every change, where Python's `Configuration.save()` is called
-    /// (register that changed something, a set that changed the value, a purge that removed
-    /// settings). It runs on the changing thread with no lock held.
+    /// Calls `hook` after every change: a register that changed something, a set that changed
+    /// the value, a purge that removed settings. It runs on the changing thread with no lock
+    /// held.
     pub fn use_on_change(&self, hook: Option<ChangeFn>) {
         lock(&self.inner).on_change = hook;
     }
 
-    /// Delivers the failed-write notice at the moment it is raised (Python's
-    /// `_tell_write_failure` emitted `showNotification` there and then). Without a sink the
+    /// Delivers the failed-write notice at the moment it is raised, not later. Without a sink the
     /// notice waits for [`Config::take_notices`]; the program sets the sink once the start
     /// notices are told. It runs on the saving thread with no lock held.
     pub fn use_on_notice(&self, sink: Option<NoticeFn>) {

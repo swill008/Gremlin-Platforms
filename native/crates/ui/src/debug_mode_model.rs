@@ -1,15 +1,15 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! `DebugMode`: whether red debug mode is on (01 S125; moved from `gremlin/ui/debug_mode.py`,
+//! `DebugMode`: whether red debug mode is on (01 S125,
 //! the same name, `DebugMode {}` in `DebugFrame.qml`, `import Gremlin.Backend`). The rule is
-//! [`crate::diagnostics_window::debug_mode_active`]; what it reads stays Python's behind
-//! [`DebugModeEnv`] (installed by `gremlin.ui.rust_install.install_live_log`).
+//! [`crate::diagnostics_window::debug_mode_active`]; what it reads stays behind
+//! [`DebugModeEnv`] (installed by the live log backend).
 //!
-//! `GremlinUiNotifier` carries Python's change notices to the models: `trace.on_change`
+//! `GremlinUiNotifier` carries the change notices to the models: `trace.on_change`
 //! (`gremlin_ui.trace_changed()`), and the log feed's listener and the log level notifier
 //! (`gremlin_ui.debug_mode_changed()`). The models follow it through Qt connections
 //! (`src/live_log.cpp`), so a notice on the Qt thread reaches them at once and one from
-//! another thread is queued to it, as Python's `_Signals` connections did.
+//! another thread is queued to it.
 //!
 //! Not here: adding `DebugFrame.qml` to every window (`debug_mode._Installer`, its 1500 ms scan)
 //! and `hidden_frames` are `ui_shim/src/debug_frame.cpp` and `include/gremlin_debug_frame.h`
@@ -44,7 +44,7 @@ pub mod qobject {
         #[qsignal]
         fn active_changed(self: Pin<&mut DebugMode>);
 
-        /// Python's change notices, on the Qt thread's object (see the module text).
+        /// The change notices, on the Qt thread's object (see the module text).
         #[qobject]
         type GremlinUiNotifier = super::NotifierRust;
 

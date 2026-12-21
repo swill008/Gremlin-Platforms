@@ -62,7 +62,7 @@ pub(crate) struct LayoutPagesParts<'a> {
     /// The same names for the pages' world (Options > Input names in the sequences); `None`:
     /// the pages show plain input names.
     pub world_names: Option<Arc<crate::device_names::AppInputNames>>,
-    /// `shared_state.suspend_input_highlighting()`; `None`: never held.
+    /// the highlighting suspend; `None`: never held.
     pub highlight_held: Option<Arc<dyn Fn() -> bool + Send + Sync>>,
 }
 
@@ -245,7 +245,7 @@ fn osc_notice_text(notice: &OscNotice) -> (&'static str, String) {
     }
 }
 
-/// `connect_layout_notices` and `_connect_logical_hub`: the hub's notices every page hears
+/// Connects the layout notices and the Logical hub: the hub's notices every page hears
 /// (profile, modes, what can be sent) and the Logical Device's own, to every live model.
 fn follow_hub(hub: &Arc<dyn NoticeHub>) {
     let say = |topic: Topic, f: Box<dyn Fn(&Notice) + Send + Sync>| {

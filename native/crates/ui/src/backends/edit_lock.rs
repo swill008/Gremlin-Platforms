@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The pages' edit lock, Rust backend (J2-W6; 06 S13): [`EditLockBackend`] over the Run's
-//! scope ([`RunScope`]). Python: `rust_install.install_edit_lock` handing the Rust `EditLock`
-//! `gremlin.binding_summary.editing_locked`, which is `run_scope.running()` ("nothing in a
+//! The pages' edit lock, Rust backend (06 S13): [`EditLockBackend`] over the Run's
+//! scope ([`RunScope`]). It gives the Rust `EditLock` the answer of
+//! `editing_locked`, which is `run_scope.running()` ("nothing in a
 //! profile is edited while it runs"), and `Backend.instance`'s address for the lock to follow
 //! `activityChanged`.
 //!
 //! The owner's address is the app's (the Rust `Backend` object); it is a closure so the
-//! lock made by QML before the backend exists reads 0 and follows nothing, as in Python.
+//! lock made by QML before the backend exists reads 0 and follows nothing.
 
 use std::sync::{Arc, RwLock};
 
@@ -15,7 +15,7 @@ use gremlin_core::run_scope::RunScope;
 
 /// What the lock reads (`EditLock` in `binding_catalog.rs` calls it).
 pub trait EditLockBackend: Send + Sync {
-    /// `gremlin.binding_summary.editing_locked()`.
+    /// True while the pages' editing is locked.
     fn locked(&self) -> bool;
     /// The `QObject*` address of `Backend.instance`, 0 when there is none yet.
     fn owner(&self) -> usize;

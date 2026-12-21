@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! What Merge Axis and Dual Axis Deadzone's editors share, built once
-//! (`gremlin/ui/axis_pair_view.py` `calls(data_cls, axes)`), typed: the two axes as the
+//! What Merge Axis and Dual Axis Deadzone's editors share, built once and typed: the two
+//! axes as the
 //! action keeps them and the QML views of them ([`AxisPairCalls::state`], `view_write`,
 //! `view_address`, `axis_of`, `axis_write`), switching to another instance (`switch_facts`;
 //! the lines of the switch rule, `library.used_elsewhere`, `library.get_action`,
@@ -13,7 +13,7 @@
 //! fields.
 //!
 //! An axis is the action's `axisN-guid` and `axisN-axis` properties. An axis not chosen is
-//! stored as empty properties (Python kept `None`s and left the invalid action out of the
+//! stored as empty properties (not as null values; the invalid action is left out of the
 //! saved file); it reads back as `[null, null, null]`. An input number that is not a whole
 //! number below 2^60 (a UUID of a Logical Device input) crosses to the editor as a number
 //! this module hands out (`_token`): the editor only compares them.
@@ -42,8 +42,8 @@ use super::{display_name, CallCx, RustEditorBackend};
 
 const TOKEN_BASE: i64 = 1 << 60;
 
-/// The numbers handed out for input ids that are not small whole numbers (Python
-/// `_tokens`), shared by every axis pair editor.
+/// The numbers handed out for input ids that are not small whole numbers (`_tokens`),
+/// shared by every axis pair editor.
 #[derive(Default)]
 pub struct Tokens(Mutex<Vec<Value>>);
 
@@ -72,7 +72,7 @@ impl Tokens {
                 usize::try_from(n - TOKEN_BASE)
                     .ok()
                     .and_then(|i| tokens.get(i).cloned())
-                    .ok_or_else(|| EditorError::OutOfRange("list index out of range".into()))
+                    .ok_or_else(|| EditorError::OutOfRange("index out of range".into()))
             }
             Some(n) => Ok(json!(n)),
             None => Ok(Value::Null),
@@ -87,7 +87,7 @@ pub struct AxisPairCalls {
     lists: Arc<dyn SelectionLists>,
     tokens: Arc<Tokens>,
     /// The instance `library.get_action` found, until `library.adopt` and
-    /// `binding.append_action` have put it in place (Python `rec.extra["picked"]`).
+    /// `binding.append_action` have put it in place.
     picked: Mutex<HashMap<Handle, String>>,
 }
 
@@ -400,8 +400,8 @@ impl AxisPairCalls {
 
     /// `ap_switch_facts`: what switching to the instance `text` needs to know.
     pub fn switch_facts(&self, cx: &CallCx<'_>, text: &str) -> Result<SwitchFacts, EditorError> {
-        let wanted = py_uuid(text)
-            .ok_or_else(|| EditorError::BadValue("badly formed hexadecimal UUID string".into()))?;
+        let wanted =
+            py_uuid(text).ok_or_else(|| EditorError::BadValue("not a valid device id".into()))?;
         let r = &cx.record;
         cx.with_action(|m, id| {
             if py_uuid(id).as_deref() == Some(wanted.as_str()) {
@@ -425,9 +425,8 @@ impl AxisPairCalls {
         match name {
             "library.used_elsewhere" => Ok(()),
             "library.get_action" => {
-                let key = py_uuid(arg).ok_or_else(|| {
-                    EditorError::BadValue("badly formed hexadecimal UUID string".into())
-                })?;
+                let key = py_uuid(arg)
+                    .ok_or_else(|| EditorError::BadValue("not a valid device id".into()))?;
                 let found = cx.with_action(|m, _| Ok(m.action(&key).is_some()))?;
                 if !found {
                     return Err(EditorError::Refused(format!(
@@ -502,7 +501,7 @@ pub(crate) fn golden(
     let idx = || {
         args.first()
             .and_then(Value::as_i64)
-            .ok_or_else(|| EditorError::WrongType("argument 0 must be int".into()))
+            .ok_or_else(|| EditorError::WrongType("the id must be a whole number".into()))
     };
     let second = || axis(args.get(1).unwrap_or(&Value::Null));
     let answer = |f: &dyn Fn(&CallCx<'_>, &AxisPairCalls) -> Result<Value, EditorError>| {

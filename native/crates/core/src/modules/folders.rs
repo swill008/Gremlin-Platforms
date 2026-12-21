@@ -134,7 +134,7 @@ pub(super) fn folder_index(folders: &[FolderEntry]) -> HashMap<String, usize> {
 }
 
 /// `store.device_dirs()`: `{normalized id key: device folder}` for every folder with an id,
-/// in the order the keys first appear (Python's dict order).
+/// in the order the keys first appear (first seen first).
 pub fn device_dirs(folders: &[FolderEntry]) -> Vec<(String, PathBuf)> {
     let index = folder_index(folders);
     let mut seen: Vec<String> = Vec::new();
@@ -166,7 +166,7 @@ pub(super) fn may_use(folder: &FolderEntry, key: &str) -> bool {
 /// A folder of the device's name that another stick's id holds may still be taken by a stick
 /// with a new id (03 S109), when its real numbers are known: [`fits_stick`] then decides, by
 /// the folder's stick being unplugged and the numbers of buttons, axes and hats being the same.
-/// Without numbers a folder of another id stays refused, as in Python. So does an imported
+/// Without numbers a folder of another id stays refused. So does an imported
 /// setup that waits for the user's answer (03 S153): no stick takes it by its name.
 pub(super) fn may_take(folder: &FolderEntry, key: &str, ctx: &DeviceContext, guid: &str) -> bool {
     let held = norm_id(&folder.id);

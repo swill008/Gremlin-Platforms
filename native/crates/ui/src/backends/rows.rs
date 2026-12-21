@@ -1,9 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! J2-W1A: the Search and Health windows' view of the index's rows: the snapshot the window
+//! The Search and Health windows' view of the index's rows: the snapshot the window
 //! was given, the handle of each row in it and the way back from a handle to the program's own
-//! row (`rust_install._SearchBackend.rows_json` and `_row`; Health's backend had the same
-//! code). A handle is the snapshot's number and the row's place in it; a number that moved on
+//! row (Search and Health share this code). A handle is the snapshot's number and the row's place in it; a number that moved on
 //! means the row is gone.
 
 use std::sync::{Arc, Mutex};
@@ -75,7 +74,7 @@ impl Snapshots {
         state.rows.clone()
     }
 
-    /// The program's own row of a handle (`_row`).
+    /// The program's own row of a handle.
     pub fn row(&self, handle: i64) -> Result<Arc<SearchRow>, RowGone> {
         let number = handle >> HANDLE_BITS;
         let place = handle & ((1 << HANDLE_BITS) - 1);

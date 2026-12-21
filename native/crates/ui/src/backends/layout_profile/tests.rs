@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! `RustLayoutProfile` against the Python it replaces
-//! (`rust_install._LayoutProfileBackend`): `testdata/expected.json` holds saved answers, kept by hand; first recorded over the profile fixtures and the
-//! usages generator's faked program states. Each run replays a script of calls and compares,
-//! after every call, the answer (or the exception's class and `str(exc)`), the pane's mode
-//! and the profile's XML text.
+//! `RustLayoutProfile` against the answers of the layout profile backend it replaces:
+//! `testdata/expected.json` holds saved answers, kept by hand; first recorded over the profile
+//! fixtures and the usages generator's faked program states. Each run replays a script of calls and
+//! compares, after every call, the answer (or the exception's class and `str(exc)`), the pane's
+//! mode and the profile's XML text.
 
 use std::collections::BTreeMap;
 
@@ -14,7 +14,7 @@ use serde_json::{json, Value};
 
 use super::test_world::{repo_file, ScenarioFacts, TestWorld};
 use super::*;
-use crate::binding_pages::control_layout::Raise;
+use crate::binding_pages::control_layout::PageError;
 use gremlin_core::profile_model::DraftId;
 
 mod walk;
@@ -38,8 +38,8 @@ fn opt_key(value: &Value) -> Option<InputKey> {
     (!value.is_null()).then(|| key_of(value))
 }
 
-fn raised(error: &Raise) -> Value {
-    json!([error.kind, error.message])
+fn raised(error: &PageError) -> Value {
+    json!(error.to_string())
 }
 
 fn info_json(info: &DraftInfo) -> Value {
@@ -52,7 +52,7 @@ fn call(
     held: &mut BTreeMap<String, Value>,
     name: &str,
     args: &[Value],
-) -> Result<Value, Raise> {
+) -> Result<Value, PageError> {
     let guid_arg = |layout: &RustLayoutProfile| layout.set_guid(args[0].as_str().unwrap());
     Ok(match name {
         "has_profile" => json!(layout.has_profile()),
@@ -158,7 +158,7 @@ fn call(
     })
 }
 
-/// The mode of the pane's open draft (Python `backend.pane_shadow.mode`).
+/// The mode of the pane's open draft (`backend.pane_shadow.mode`).
 fn pane_mode(world: &TestWorld, layout: &RustLayoutProfile) -> Value {
     let open = *lock(&layout.draft);
     open.and_then(|open| world.run_model(|m| m.draft(open.id).map(|d| d.item().mode.clone())))
@@ -202,9 +202,10 @@ fn every_call_gives_python_s_answer_pane_and_profile() {
                 (Ok(answer), None) => assert_eq!(answer, &step["result"], "{at}: answer"),
                 (Err(e), Some(want)) => assert_eq!(&raised(e), want, "{at}: raise"),
                 // The Device Bindings page's `sequence_leaves` has no way to raise: the
-                // IndexError reads as no leaves (and is logged).
+                // out-of-range place reads as no leaves (and is logged).
                 (Ok(answer), Some(want))
-                    if step["call"] == "sequence_leaves" && want[0] == "IndexError" =>
+                    if step["call"] == "sequence_leaves"
+                        && want == "out of range: no binding at that place" =>
                 {
                     assert_eq!(answer, &json!([]), "{at}");
                 }
@@ -219,9 +220,9 @@ fn every_call_gives_python_s_answer_pane_and_profile() {
             ) {
                 committed = false;
             }
-            // Python kept the pane's emptied shadow after OK until Cancel; the Rust pane has no
-            // draft then, so `make_pane_model` gives 0 (accepted: nothing makes a pane model
-            // between OK and the page's next `draft_reopen`).
+            // The saved answer has the pane's emptied shadow kept after OK until Cancel; the Rust
+            // pane has no draft then, so `make_pane_model` gives 0 (accepted: nothing makes a
+            // pane model between OK and the page's next `draft_reopen`).
             let mode = pane_mode(&world, &layout);
             let after_ok = mode.is_null() && step["call"] != "draft_discard" && committed;
             if !after_ok {
@@ -341,8 +342,10 @@ fn a_draft_of_a_profile_that_was_replaced_is_closed_and_cannot_touch_the_new_one
         "the pane's draft is not the new profile's"
     );
     let err = layout.draft_commit(&key, None).unwrap_err();
-    assert_eq!(err.kind, "GremlinError");
-    assert_eq!(err.message, "'That action editor copy is closed.'");
+    assert_eq!(
+        err,
+        PageError::Refused("'That action editor copy is closed.'".into())
+    );
     layout.draft_discard();
     assert_eq!(
         world.run_model(|m| m.drafts().len()),
@@ -394,4 +397,27 @@ fn without_the_program_s_facts_an_input_reads_as_having_no_actions() {
     assert!(layout.sequences(Some(&key)).is_empty());
     assert!(layout.leaves(Some(&key)).is_empty());
     assert_eq!(layout.scan(Some(&key)), InputScan::default());
+}
+
+/// A keyboard, mouse, vJoy or plug-in error is a failed step (logged, never shown: Rename
+/// Group's notification is for a refused name only); the plain program error stays refused.
+#[test]
+fn own_code_errors_are_failed_steps_not_refusals() {
+    use gremlin_core::error::ErrorText;
+    let text = || ErrorText::unlogged("x"); // UNLOGGED: a test value
+    for error in [
+        GremlinError::Keyboard(text()),
+        GremlinError::Mouse(text()),
+        GremlinError::MissingImplementation(text()),
+        GremlinError::VJoy(text()),
+        GremlinError::VJoyBusy("x".into()),
+        GremlinError::VJoyConcurrency(text()),
+        GremlinError::Plugin(text()),
+    ] {
+        assert!(matches!(raise(&error), PageError::Failed(_)), "{error:?}");
+    }
+    assert!(matches!(
+        raise(&GremlinError::Gremlin(text())),
+        PageError::Refused(_)
+    ));
 }

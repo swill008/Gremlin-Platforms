@@ -48,7 +48,7 @@ fn axes(rec: &gremlin_core::output::Recorder) -> Vec<f64> {
         .collect()
 }
 
-/// Mirrors test_map_to_vjoy.py `test_axis_absolute_follows_the_stick`.
+/// An absolute axis follows the stick.
 #[test]
 fn axis_absolute_follows_the_stick() {
     let (mut w, rec) = recorded(&single("axis", "1", "map-to-vjoy", AXIS_ABS), register);
@@ -58,7 +58,7 @@ fn axis_absolute_follows_the_stick() {
     assert_eq!(axes(&rec), [1.0, 0.4, -0.7, -1.0, 0.0]);
 }
 
-/// Mirrors `test_axis_absolute_leaves_other_outputs_alone`.
+/// Axis absolute leaves other outputs alone.
 #[test]
 fn axis_absolute_writes_only_its_axis() {
     let (mut w, rec) = recorded(&single("axis", "1", "map-to-vjoy", AXIS_ABS), register);
@@ -66,7 +66,7 @@ fn axis_absolute_writes_only_its_axis() {
     assert_eq!(rec.take(), [Write::VJoy(1, VJoyWrite::Axis(3, 0.6))]);
 }
 
-/// Mirrors `test_axis_relative_moves_the_output_while_the_stick_is_off_center`:
+/// Axis relative moves the output while the stick is off center:
 /// 05 S83, it moves at Speed 10 (0.01 per step at full deflection), not to the value.
 #[test]
 fn axis_relative_moves_while_off_centre() {
@@ -83,7 +83,7 @@ fn axis_relative_moves_while_off_centre() {
     assert!(second > 0.99, "{second}");
 }
 
-/// Mirrors `test_axis_relative_goes_the_other_way_for_a_negative_stick`.
+/// Axis relative goes the other way for a negative stick.
 #[test]
 fn axis_relative_goes_the_other_way() {
     let live = Live::new(&single("axis", "2", "map-to-vjoy", AXIS_REL), register);
@@ -93,7 +93,7 @@ fn axis_relative_goes_the_other_way() {
     assert!(-1.0 < last && last < 0.0, "{last}");
 }
 
-/// Mirrors `test_axis_relative_stays_where_it_is_when_the_stick_rests`: at rest the
+/// At rest the
 /// step is 0, and the loop ends after 1 s without input.
 #[test]
 fn axis_relative_stays_when_the_stick_rests() {
@@ -150,7 +150,7 @@ fn axis_relative_stops_at_the_end_of_the_range() {
     assert_eq!(*axes(&live.rec).last().unwrap(), 1.0);
 }
 
-/// Mirrors `test_button_follows_the_press_and_release`.
+/// Button follows the press and release.
 #[test]
 fn button_follows_press_and_release() {
     let (mut w, rec) = recorded(&button_profile("5", "False"), register);
@@ -165,7 +165,7 @@ fn button_follows_press_and_release() {
     );
 }
 
-/// Mirrors `test_inverted_button_is_on_after_a_release_and_off_on_a_press` (06 S38).
+/// Inverted button is on after a release and off on a press (06 S38).
 #[test]
 fn inverted_button_is_on_after_a_release() {
     let (mut w, rec) = recorded(&button_profile("6", "True"), register);
@@ -223,7 +223,7 @@ fn an_inverted_button_is_ended_by_a_press_in_another_mode() {
     );
 }
 
-/// Mirrors `test_hat_follows_the_direction`.
+/// Hat follows the direction.
 #[test]
 fn hat_follows_the_direction() {
     let props = [
@@ -290,7 +290,7 @@ fn register_with_holder(factory: &mut gremlin_core::wiring::ActionFactory) {
     crate::props::testkit::register_holder(factory);
 }
 
-/// `_release_on_end` is off under a parent that passes DisableAutoRelease (Smart Toggle,
+/// release on end is off under a parent that passes DisableAutoRelease (Smart Toggle,
 /// :114-117): the held button does not keep the binding pending, so a release in
 /// another mode does not reach it.
 #[test]
@@ -314,7 +314,7 @@ fn disable_auto_release_from_a_parent_keeps_the_binding_from_waiting() {
     assert_eq!(rec.take(), [Write::VJoy(1, VJoyWrite::Button(5, true))]);
 }
 
-/// `_relative_ok` (`output.vjoy_lost`): a device the program lost ends the loop, with
+/// relative ok (`output.vjoy_lost`): a device the program lost ends the loop, with
 /// no more writes.
 #[test]
 fn a_relative_loop_ends_when_the_vjoy_device_is_lost() {
@@ -328,7 +328,7 @@ fn a_relative_loop_ends_when_the_vjoy_device_is_lost() {
     assert_eq!(live.wiring.lock().unwrap().run_scope().pending(), 0);
 }
 
-/// RUST-VJOY-READBACK, `relative_axis_thread` (common.py:140-142): the axis was changed
+/// RUST-VJOY-READBACK, `relative_axis_thread`: the axis was changed
 /// by something else since the last step, so the loop ends.
 #[test]
 fn a_relative_loop_ends_when_the_axis_was_changed_by_something_else() {
@@ -343,7 +343,7 @@ fn a_relative_loop_ends_when_the_axis_was_changed_by_something_else() {
     assert_eq!(live.wiring.lock().unwrap().run_scope().pending(), 0);
 }
 
-/// The loop starts from the output's value now (`_relative_read`), not from what this
+/// The loop starts from the output's value now (relative read), not from what this
 /// action wrote before: another writer's value is the start.
 #[test]
 fn a_relative_loop_starts_from_the_value_the_output_has() {
@@ -416,8 +416,8 @@ fn a_hat_waits_while_the_output_reads_off_centre() {
     assert!(!action.waits_for_end());
 }
 
-/// RUST-VJOY-STOP-MEMORY: Python keeps no copy of the output and `reset` only stops the
-/// loop, so a Condition branch change (`reset`) leaves `_release_on_end` alone: the
+/// RUST-VJOY-STOP-MEMORY: a Run keeps no copy of the output and `reset` only stops the
+/// loop, so a Condition branch change (`reset`) leaves release on end alone: the
 /// held button still keeps the binding waiting.
 #[test]
 fn reset_leaves_a_held_button_waiting() {
@@ -438,11 +438,11 @@ impl gremlin_core::output::VJoyWriter for Refusing {
     }
 }
 
-/// RUST-LOG-ONCE-VJOY. Python's `except VJoyError` + `log_once("event", ("map-to-vjoy",
+/// RUST-LOG-ONCE-VJOY. The old program's `except VJoyError` + `log_once("event", ("map-to-vjoy",
 /// id, error))` (map_to_vjoy:121-131) never fires from `output.write_vjoy`, which catches
 /// every driver error itself and answers False. The once-per-Run lines ("vJoy write
 /// failed", "vJoy N has no axis M", "not claimed", "unavailable") belong to the output
-/// module (modules/output.rs `log_once`, cleared at Run start, keys as Python's). So the action
+/// module (modules/output.rs `log_once`, cleared at Run start, keys as the old program's). So the action
 /// logs nothing itself: a refused write is tried again on every input, and a button
 /// that was never sent is not held.
 #[test]

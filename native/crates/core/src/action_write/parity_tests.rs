@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Parity with Python `util.parse_bool(value, False)`: what it answers, or an error
+//! Parity with the old program's `util.parse_bool(value, False)`: what it answers, or an error
 //! (`ProfileError`, or `ValueError` for a "numeric" text `int()` cannot read).
 
 use super::parse_bool;

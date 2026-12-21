@@ -4,13 +4,13 @@
 //! and mouse only, the two timers (screen saver, displays off) that run from it, the holds,
 //! keeping the displays off with its wake count, the device wait before the power-off,
 //! Test now, Turn displays off now, the last time away and the status the control API
-//! reports as `state.screen_saver_mode`. Python `gremlin/screen_saver_mode.py` (the logic
-//! parts of `InputClock` and `ScreenSaverMode`).
+//! reports as `state.screen_saver_mode`. The logic
+//! parts of `InputClock` and `ScreenSaverMode`.
 //!
 //! No Windows calls: [`WindowsApi`] (waits, idle, holds, actions, device names) and
 //! [`Listener`] (the raw input thread, its timers and display-state reports) are traits the
 //! program fills from `os_win`; tests pass fakes. Time is the [`Clock`]. The program's
-//! 1 s main-thread timer ([`MainTimer`], armed by the mode as Python's `threads.main_timer`)
+//! 1 s main-thread timer ([`MainTimer`], armed by the mode as `threads.main_timer`)
 //! calls [`ScreenSaverMode::on_timer`], which ticks and re-arms while the mode is on;
 //! the listener thread calls [`ScreenSaverMode::on_display_state`],
 //! [`ScreenSaverMode::on_retry_timer`] and [`ScreenSaverMode::on_power_wait_timer`].
@@ -80,7 +80,7 @@ pub trait PowerOffWait: Send + Sync {
     fn counts(&self) -> (usize, usize);
 }
 
-/// Python `_record_busy`: a record whose `busy()` panics is logged and counts as not busy.
+/// A record whose `busy()` panics is logged and counts as not busy.
 fn record_busy(record: &dyn PowerOffWait) -> bool {
     match catch_unwind(AssertUnwindSafe(|| record.busy())) {
         Ok(busy) => busy,
@@ -95,7 +95,7 @@ fn record_busy(record: &dyn PowerOffWait) -> bool {
     }
 }
 
-/// Python `_record_counts`: (0, 0) when there is no record or its `counts()` panics (logged).
+/// (0, 0) when there is no record or its `counts()` panics (logged).
 fn record_counts(record: Option<&Arc<dyn PowerOffWait>>) -> (usize, usize) {
     let Some(record) = record else {
         return (0, 0);
@@ -113,7 +113,7 @@ fn record_counts(record: Option<&Arc<dyn PowerOffWait>>) -> (usize, usize) {
     }
 }
 
-/// The program's 1 s main-thread timer (Python `threads.main_timer`): one shot; when it
+/// The program's 1 s main-thread timer: one shot; when it
 /// fires the program calls [`ScreenSaverMode::on_timer`].
 pub trait MainTimer: Send + Sync {
     fn arm(&self, delay_s: f64);
@@ -165,7 +165,7 @@ pub struct LastAway {
     pub devices_back: usize,
 }
 
-/// Python `Status`; [`Status::to_json`] is `dataclasses.asdict(status)`.
+/// [`Status::to_json`] is `dataclasses.asdict(status)`.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Status {
     pub enabled: bool,
@@ -457,7 +457,7 @@ struct InputState {
     events: VecDeque<DeviceEvent>,
 }
 
-/// The time of the last keyboard or mouse input Gremlin counts (the logic of Python's
+/// The time of the last keyboard or mouse input Gremlin counts (the logic of the old
 /// `InputClock`; the raw input thread calls [`InputClock::note_input`]).
 pub struct InputClock {
     clock: Arc<dyn Clock>,
@@ -493,7 +493,7 @@ impl InputClock {
         self.clock.monotonic().as_secs_f64()
     }
 
-    /// The listener (re)starts: the idle clock counts from now (Python `start`).
+    /// The listener (re)starts: the idle clock counts from now.
     pub fn restart(&self) {
         lock(&self.state).last = self.now();
     }
@@ -786,7 +786,7 @@ struct Inner {
     activity_listener: Option<ActivityListener>,
     detecting: bool,
     main_timer: Option<Arc<dyn MainTimer>>,
-    /// A main timer is armed (Python `_timer is not None`).
+    /// A main timer is armed.
     timer_armed: bool,
     /// Listener calls run after the lock is let go (they may call back into the mode).
     deferred: Vec<Box<dyn FnOnce() + Send>>,
@@ -818,7 +818,7 @@ fn wall_s(t: SystemTime) -> f64 {
         .map_or(0.0, |d| d.as_secs_f64())
 }
 
-/// Python's `{x:g}` for the small values the trace uses.
+/// A small value in the shortest form, as the trace shows it.
 fn fmt_g(x: f64) -> String {
     if x.fract() == 0.0 && x.abs() < 1e15 {
         format!("{}", x as i64)

@@ -604,6 +604,11 @@
     "out": "Days to keep changes"
    },
    {
+    "name": "flag",
+    "key": "global/ui/flag",
+    "out": "Flag"
+   },
+   {
     "name": "debug",
     "key": "global/general/debug",
     "out": "Diagnostic logs"
@@ -865,7 +870,7 @@
    },
    "result": [
     false,
-    "Test Stick/module.json couldn't be put back. [WinError 5] Access is denied: {paths}"
+    "module.json wasn't saved: access was refused, because it's read-only or the program isn't allowed to write there."
    ],
    "before": {
     "Test Stick/device.json": "{\n  \"format\": 1,\n  \"id\": \"AAAAAAAA000000000000000000000001\",\n  \"name\": \"Test Stick\"\n}\n",
@@ -945,7 +950,7 @@
    },
    "result": [
     false,
-    "It couldn't be restored: invalid literal for int() with base 10: 'x'"
+    "It couldn't be restored: the saved value 'x' of 'Days to keep changes' isn't a whole number."
    ],
    "before": {
     "global/ui/ui-scale": "float:1.0",
@@ -969,7 +974,7 @@
    },
    "result": [
     false,
-    "It couldn't be restored: \"Invalid bool type/value used: <class 'str'>/maybe\""
+    "It couldn't be restored: the saved value 'maybe' of 'Flag' isn't yes or no."
    ],
    "before": {
     "global/ui/ui-scale": "float:1.0",
@@ -993,7 +998,7 @@
    },
    "result": [
     false,
-    "It couldn't be restored: could not convert string to float: 'abc'"
+    "It couldn't be restored: the saved value 'abc' of 'UI scale' isn't a decimal number."
    ],
    "before": {
     "global/ui/ui-scale": "float:1.0",
@@ -1017,7 +1022,7 @@
    },
    "result": [
     false,
-    "It couldn't be restored: not enough values to unpack (expected 3, got 2)"
+    "It couldn't be restored: the saved setting name 'global/ui' isn't in the form section/group/name."
    ],
    "before": {
     "global/ui/ui-scale": "float:1.0",
@@ -1187,7 +1192,7 @@
    "side": null,
    "result": [
     false,
-    "It couldn't be restored: invalid literal for int() with base 10: 'x'"
+    "It couldn't be restored: the saved value 'x' isn't a whole number"
    ],
    "xml": "<?xml version=\"1.0\" ?>\n<profile version=\"16\">\n    <inputs>\n        <input>\n            <device-id>11111111-1111-4111-8111-111111111111</device-id>\n            <input-type>button</input-type>\n            <mode>Default</mode>\n            <input-id>1</input-id>\n            <action-configuration>\n                <root-action>aaaaaaaa-0000-4000-8000-000000000001</root-action>\n                <behavior>button</behavior>\n            </action-configuration>\n        </input>\n        <input>\n            <device-id>11111111-1111-4111-8111-111111111111</device-id>\n            <input-type>button</input-type>\n            <mode>Default</mode>\n            <input-id>2</input-id>\n            <action-configuration>\n                <root-action>aaaaaaaa-0000-4000-8000-000000000006</root-action>\n                <behavior>button</behavior>\n            </action-configuration>\n        </input>\n        <input>\n            <device-id>11111111-1111-4111-8111-111111111111</device-id>\n            <input-type>button</input-type>\n            <mode>Default</mode>\n            <input-id>4</input-id>\n            <action-configuration>\n                <root-action>aaaaaaaa-0000-4000-8000-000000000009</root-action>\n                <behavior>button</behavior>\n            </action-configuration>\n        </input>\n        <input>\n            <device-id>11111111-1111-4111-8111-111111111111</device-id>\n            <input-type>button</input-type>\n            <mode>Default</mode>\n            <input-id>5</input-id>\n            <action-configuration>\n                <root-action>aaaaaaaa-0000-4000-8000-000000000011</root-action>\n                <behavior>button</behavior>\n            </action-configuration>\n        </input>\n        <input>\n            <device-id>11111111-1111-4111-8111-111111111111</device-id>\n            <input-type>button</input-type>\n            <mode>Default</mode>\n            <input-id>6</input-id>\n            <action-configuration>\n                <root-action>aaaaaaaa-0000-4000-8000-000000000014</root-action>\n                <behavior>button</behavior>\n            </action-configuration>\n        </input>\n    </inputs>\n    <settings>\n        <startup-mode>Last Active</startup-mode>\n        <macro-default-delay>0.05</macro-default-delay>\n        <macro-delay-source>options</macro-delay-source>\n    </settings>\n    <library>\n        <action id=\"aaaaaaaa-0000-4000-8000-000000000001\" type=\"root\">\n            <actions>\n                <action-id>aaaaaaaa-0000-4000-8000-000000000002</action-id>\n                <action-id>aaaaaaaa-0000-4000-8000-000000000005</action-id>\n            </actions>\n            <property type=\"string\">\n                <name>action-label</name>\n                <value/>\n            </property>\n            <property type=\"activation-mode\">\n                <name>activation-mode</name>\n                <value>disallowed</value>\n            </property>\n        </action>\n        <action id=\"aaaaaaaa-0000-4000-8000-000000000002\" type=\"chain\">\n            <chain-0>\n                <action-id>aaaaaaaa-0000-4000-8000-000000000003</action-id>\n            </chain-0>\n            <chain-1>\n                <action-id>aaaaaaaa-0000-4000-8000-000000000004</action-id>\n            </chain-1>\n            <chain-2/>\n            <property type=\"float\">\n                <name>timeout</name>\n                <value>2.0</value>\n            </property>\n            <property type=\"string\">\n                <name>action-label</name>\n                <value/>\n            </property>\n            <property type=\"activation-mode\">\n                <name>activation-mode</name>\n                <value>both</value>\n            </property>\n        </action>\n        <action id=\"aaaaaaaa-0000-4000-8000-000000000004\" type=\"run-command\">\n            <property type=\"string\">\n                <name>executable</name>\n                <value>ok.exe</value>\n            </property>\n            <property type=\"string\">\n                <name>arguments</name>\n                <value/>\n            </property>\n            <property type=\"string\">\n                <name>action-label</name>\n                <value/>\n            </property>\n            <property type=\"activation-mode\">\n                <name>activation-mode</name>\n                <value>both</value>\n            </property>\n        </action>\n        <action id=\"aaaaaaaa-0000-4000-8000-000000000005\" type=\"map-to-vjoy\">\n            <property type=\"int\">\n                <name>vjoy-device-id</name>\n                <value>1</value>\n            </property>\n            <property type=\"int\">\n                <name>vjoy-input-id</name>\n                <value>5</value>\n            </property>\n            <property type=\"input_type\">\n                <name>vjoy-input-type</name>\n                <value>button</value>\n            </property>\n            <property type=\"bool\">\n                <name>button-inverted</name>\n                <value>False</value>\n            </property>\n            <property type=\"string\">\n                <name>action-label</name>\n                <value>vj5</value>\n            </property>\n            <property type=\"activation-mode\">\n                <name>activation-mode</name>\n                <value>both</value>\n            </property>\n        </action>\n        <action id=\"aaaaaaaa-0000-4000-8000-000000000006\" type=\"root\">\n            <actions>\n                <action-id>aaaaaaaa-0000-4000-8000-000000000007</action-id>\n                <action-id>aaaaaaaa-0000-4000-8000-000000000008</action-id>\n            </actions>\n            <property type=\"string\">\n                <name>action-label</name>\n                <value/>\n            </property>\n            <property type=\"activation-mode\">\n                <name>activation-mode</name>\n                <value>disallowed</value>\n            </property>\n        </action>\n        <action id=\"aaaaaaaa-0000-4000-8000-000000000009\" type=\"root\">\n            <actions>\n                <action-id>aaaaaaaa-0000-4000-8000-000000000010</action-id>\n            </actions>\n            <property type=\"string\">\n                <name>action-label</name>\n                <value/>\n            </property>\n            <property type=\"activation-mode\">\n                <name>activation-mode</name>\n                <value>disallowed</value>\n            </property>\n        </action>\n        <action id=\"aaaaaaaa-0000-4000-8000-000000000010\" type=\"map-to-vjoy\">\n            <property type=\"int\">\n                <name>vjoy-device-id</name>\n                <value>1</value>\n            </property>\n            <property type=\"int\">\n                <name>vjoy-input-id</name>\n                <value>6</value>\n            </property>\n            <property type=\"input_type\">\n                <name>vjoy-input-type</name>\n                <value>button</value>\n            </property>\n            <property type=\"bool\">\n                <name>button-inverted</name>\n                <value>False</value>\n            </property>\n            <property type=\"string\">\n                <name>action-label</name>\n                <value>shared</value>\n            </property>\n            <property type=\"activation-mode\">\n                <name>activation-mode</name>\n                <value>both</value>\n            </property>\n        </action>\n        <action id=\"aaaaaaaa-0000-4000-8000-000000000011\" type=\"root\">\n            <actions>\n                <action-id>aaaaaaaa-0000-4000-8000-000000000010</action-id>\n                <action-id>aaaaaaaa-0000-4000-8000-000000000012</action-id>\n            </actions>\n            <property type=\"string\">\n                <name>action-label</name>\n                <value/>\n            </property>\n            <property type=\"activation-mode\">\n                <name>activation-mode</name>\n                <value>disallowed</value>\n            </property>\n        </action>\n        <action id=\"aaaaaaaa-0000-4000-8000-000000000012\" type=\"chain\">\n            <chain-0>\n                <action-id>aaaaaaaa-0000-4000-8000-000000000013</action-id>\n            </chain-0>\n            <property type=\"float\">\n                <name>timeout</name>\n                <value>2.0</value>\n            </property>\n            <property type=\"string\">\n                <name>action-label</name>\n                <value/>\n            </property>\n            <property type=\"activation-mode\">\n                <name>activation-mode</name>\n                <value>both</value>\n            </property>\n        </action>\n        <action id=\"aaaaaaaa-0000-4000-8000-000000000013\" type=\"map-to-vjoy\">\n            <property type=\"int\">\n                <name>vjoy-device-id</name>\n                <value>2</value>\n            </property>\n            <property type=\"int\">\n                <name>vjoy-input-id</name>\n                <value>7</value>\n            </property>\n            <property type=\"input_type\">\n                <name>vjoy-input-type</name>\n                <value>button</value>\n            </property>\n            <property type=\"bool\">\n                <name>button-inverted</name>\n                <value>False</value>\n            </property>\n            <property type=\"string\">\n                <name>action-label</name>\n                <value>inner</value>\n            </property>\n            <property type=\"activation-mode\">\n                <name>activation-mode</name>\n                <value>both</value>\n            </property>\n        </action>\n        <action id=\"aaaaaaaa-0000-4000-8000-000000000014\" type=\"root\">\n            <actions/>\n            <property type=\"string\">\n                <name>action-label</name>\n                <value/>\n            </property>\n            <property type=\"activation-mode\">\n                <name>activation-mode</name>\n                <value>disallowed</value>\n            </property>\n        </action>\n    </library>\n    <modes>\n        <mode>Default</mode>\n    </modes>\n    <scripts/>\n    <devices/>\n</profile>\n"
   },

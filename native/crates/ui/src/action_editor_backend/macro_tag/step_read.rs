@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Macro: reading a step's XML as the Python step object's attributes.
+//! Macro: reading a step's XML as the step's attributes.
 
 use super::*;
 
 // ---- the steps' XML ------------------------------------------------------------------------
 
-/// A step read from its element: Python's step object (its tag and `_fields`), or the
+/// A step read from its element (its tag and `_fields`), or the
 /// step kept as saved (tag "unreadable", the problem).
 pub(super) fn is_step(e: &Element) -> bool {
     e.tag == "macro-action"
@@ -30,26 +30,26 @@ pub(super) fn step_at(action: &Element, place: usize) -> Option<&Element> {
     }
 }
 
-/// Python's `str(GremlinError)` of an error of `util.read_property`: the message's `repr`.
-pub(super) fn py_text(e: gremlin_core::error::GremlinError) -> String {
-    gremlin_core::py_repr::str_repr(&e.to_string())
+/// The text of an error of `util.read_property`: its sentence (no Python quoting).
+pub(super) fn plain_text(e: gremlin_core::error::GremlinError) -> String {
+    e.to_string()
 }
 
 /// `util.read_property` (the shared reader, with its texts).
 pub(super) fn text_prop(e: &Element, name: &str, kind: &str) -> Result<String, String> {
-    gremlin_actions::props::read_named(e, name, kind).map_err(py_text)
+    gremlin_actions::props::read_named(e, name, kind).map_err(plain_text)
 }
 
 pub(super) fn int_prop(e: &Element, name: &str) -> Result<i64, String> {
-    gremlin_actions::props::read_int(e, name).map_err(py_text)
+    gremlin_actions::props::read_int(e, name).map_err(plain_text)
 }
 
 pub(super) fn float_prop(e: &Element, name: &str) -> Result<f64, String> {
-    gremlin_actions::props::read_float(e, name).map_err(py_text)
+    gremlin_actions::props::read_float(e, name).map_err(plain_text)
 }
 
 pub(super) fn bool_prop(e: &Element, name: &str) -> Result<bool, String> {
-    gremlin_actions::props::read_bool(e, name).map_err(py_text)
+    gremlin_actions::props::read_bool(e, name).map_err(plain_text)
 }
 
 pub(super) fn enum_prop(
@@ -62,13 +62,13 @@ pub(super) fn enum_prop(
     if table.contains(&text.as_str()) {
         Ok(text)
     } else {
-        Err(gremlin_core::py_repr::str_repr("Invalid type in lookup"))
+        Err("Invalid type in lookup".to_owned())
     }
 }
 
-/// The `value` (and `axis-mode`) of a step by its input type, as Python's `from_xml` reads
+/// The `value` (and `axis-mode`) of a step by its input type, as `from_xml` reads
 /// them: a type with no value keeps `create()`'s `True`; the axis mode of a button or hat
-/// step is the one the editor last set (kept in the element, Python kept it in the object).
+/// step is the one the editor last set (kept in the element).
 pub(super) fn read_value(e: &Element, input_type: &str, f: &mut StepFields) -> Result<(), String> {
     let mode_name = |e: &Element| enum_prop(e, "axis-mode", "axis_mode", &["absolute", "relative"]);
     // A step that isn't an axis step has an axis mode only when the editor set one
@@ -92,7 +92,7 @@ pub(super) fn read_value(e: &Element, input_type: &str, f: &mut StepFields) -> R
     Ok(())
 }
 
-/// A step's Python attributes (`_fields`) from its element; Err: Python could not read it
+/// A step's attributes (`_fields`) from its element; Err: it could not be read
 /// (the error text).
 pub(super) fn read_known(
     e: &Element,
@@ -104,7 +104,7 @@ pub(super) fn read_known(
     match tag {
         "joystick" => {
             let guid = text_prop(e, "device-guid", "uuid")?;
-            let guid = py_uuid(&guid).ok_or("badly formed hexadecimal UUID string")?;
+            let guid = py_uuid(&guid).ok_or("not a valid device id")?;
             let t = enum_prop(e, "input-type", "input_type", &INPUT_TYPES)?;
             f.insert("device_guid".into(), json!(guid));
             f.insert("input_type".into(), json!(t));
@@ -162,7 +162,7 @@ pub(super) fn read_known(
         "mouse-button" => {
             let button = text_prop(e, "button", "string")?;
             if !MOUSE_BUTTONS.contains(&button.as_str()) {
-                return Err(gremlin_core::py_repr::str_repr("Invalid type in lookup"));
+                return Err("Invalid type in lookup".to_owned());
             }
             f.insert("button".into(), json!(button));
             f.insert("is_pressed".into(), json!(bool_prop(e, "is-pressed")?));
@@ -193,9 +193,7 @@ pub(super) fn step_fields(e: &Element, world: &dyn MacroWorld) -> (String, StepF
     let problem = if KNOWN_STEPS.contains(&tag) {
         match read_known(e, tag, world) {
             Ok(f) => return (tag.to_owned(), f),
-            Err(err) => {
-                format!("This {tag} step can't be read ({err}). The program kept it as it was, and it does nothing.")
-            }
+            Err(err) => gremlin_actions::props::unreadable_step(tag, &err),
         }
     } else {
         format!("Unknown step type '{tag}'. The program kept it as it was, and it does nothing.")

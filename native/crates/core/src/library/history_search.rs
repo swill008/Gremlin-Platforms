@@ -3,14 +3,14 @@
 //! Restore from History, the Library's size, search (S5) and reading a pack.
 
 use super::*;
-use crate::os_errors::{os_error_text, os_strerror, OsStyle};
+use crate::os_errors::{os_error_text, os_strerror, plain_file_problem, OsStyle};
 
 impl Library {
     /// `restore_history(entry, side)` (S41, D-TESTLIST-1 item 14): only that entry's
     /// change is put back (`which` "before") or done again ("after"): each pack it
     /// touched as it was on that side (the kept copy from History, `keptFile`), and its
     /// change of the list undone in the list as it is now. Later changes stay.
-    /// Returns what Python does: (ok, the text History shows). The restore is a Device
+    /// Returns what the old program does: (ok, the text History shows). The restore is a Device
     /// Library History entry of its own ("Restored: <title>" / "Reapplied: <title>"), inside
     /// the Restore group History opened.
     pub fn restore_history(
@@ -55,13 +55,25 @@ impl Library {
                         continue;
                     };
                     if let Err(e) = self.fs.write(&rel, &bytes) {
-                        let why = os_error_text(&e, &self.fs.display(&rel), OsStyle::Errno);
-                        return (false, format!("{name} couldn't be put back. {why}"));
+                        let full = os_error_text(&e, &self.fs.display(&rel), OsStyle::Errno);
+                        log::info!(target: "system", "{name} couldn't be put back. {full}");
+                        let said = plain_file_problem(
+                            &format!("{name} couldn't be put back"),
+                            &e,
+                            Path::new(&rel),
+                        );
+                        return (false, said);
                     }
                 } else if self.fs.exists(&rel) {
                     if let Err(e) = self.fs.remove_file(&rel) {
-                        let why = os_error_text(&e, &self.fs.display(&rel), OsStyle::WinError);
-                        return (false, format!("{name} couldn't be put back. {why}"));
+                        let full = os_error_text(&e, &self.fs.display(&rel), OsStyle::WinError);
+                        log::info!(target: "system", "{name} couldn't be put back. {full}");
+                        let said = plain_file_problem(
+                            &format!("{name} couldn't be put back"),
+                            &e,
+                            Path::new(&rel),
+                        );
+                        return (false, said);
                     }
                 }
             }
@@ -106,11 +118,14 @@ impl Library {
                         .map_err(|e| (e, OsStyle::Errno)),
                 };
                 if let Err((e, style)) = done {
-                    let why = os_error_text(&e, &self.fs.display(LIST_NAME), style);
-                    return (
-                        false,
-                        format!("The Device Library list couldn't be put back. {why}"),
+                    let full = os_error_text(&e, &self.fs.display(LIST_NAME), style);
+                    log::info!(target: "system", "The Device Library list couldn't be put back. {full}");
+                    let said = plain_file_problem(
+                        "The Device Library list couldn't be put back",
+                        &e,
+                        Path::new(LIST_NAME),
                     );
+                    return (false, said);
                 }
             }
         }
@@ -229,15 +244,25 @@ impl Library {
     }
 
     /// A configuration's pack as `export_setup` reads it: `None` when the setup is gone,
-    /// `Err` the `strerror` Python's `read_bytes` gives when the file can't be read.
+    /// `Err` the plain reason (question 22 a) when the file can't be read; Windows' full text
+    /// goes to the log.
     pub fn pack_read(&self, setup_key: &str) -> Option<Result<Vec<u8>, String>> {
         let doc = self.read();
         let (d, s) = find_setup(&doc, setup_key)?;
         let file = st(&setups_of(&devices_of(&doc)[d])[s], "file");
         Some(match self.fs.read(&file) {
             Ok(Some(bytes)) => Ok(bytes),
-            Ok(None) => Err("No such file or directory".to_owned()),
-            Err(e) => Err(os_strerror(&e, OsStyle::Errno)),
+            Ok(None) => Err(
+                crate::os_errors::plain_reason(&std::io::Error::from_raw_os_error(2)).into_owned(),
+            ),
+            Err(e) => {
+                log::info!(
+                    target: "system",
+                    "The device file of {setup_key} couldn't be read: {}",
+                    os_strerror(&e, OsStyle::WinError)
+                );
+                Err(crate::os_errors::plain_reason(&e).into_owned())
+            }
         })
     }
 

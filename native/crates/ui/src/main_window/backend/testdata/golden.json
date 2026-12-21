@@ -403,7 +403,7 @@
    ],
    "result": null,
    "error": {
-    "error": "RuntimeError",
+    "error": "internal",
     "message": "snapshot failed"
    },
    "state": {
@@ -454,7 +454,7 @@
    ],
    "result": null,
    "error": {
-    "error": "RuntimeError",
+    "error": "internal",
     "message": "snapshot failed"
    },
    "state": {
@@ -663,7 +663,7 @@
    ],
    "result": null,
    "error": {
-    "error": "RuntimeError",
+    "error": "internal",
     "message": "stop failed"
    },
    "state": {
@@ -718,7 +718,7 @@
    ],
    "result": null,
    "error": {
-    "error": "RuntimeError",
+    "error": "internal",
     "message": "stop failed"
    },
    "state": {
@@ -3700,7 +3700,7 @@
    ],
    "result": null,
    "error": {
-    "error": "CallError",
+    "error": "not_ready",
     "message": "The menu commands aren't ready yet.",
     "code": "not_ready"
    },
@@ -3871,7 +3871,7 @@
    ],
    "result": null,
    "error": {
-    "error": "CallError",
+    "error": "not_ready",
     "message": "The menu commands aren't ready yet.",
     "code": "not_ready"
    },
@@ -4301,7 +4301,7 @@
    ],
    "result": null,
    "error": {
-    "error": "CallError",
+    "error": "failed",
     "message": "The command 'file.open' failed: TypeError: x is undefined.",
     "code": "failed"
    },
@@ -4424,7 +4424,7 @@
    ],
    "result": null,
    "error": {
-    "error": "CallError",
+    "error": "failed",
     "message": "The command 'x' failed: Something broke.",
     "code": "failed"
    },
@@ -4799,7 +4799,7 @@
    ],
    "result": null,
    "error": {
-    "error": "CallError",
+    "error": "not_found",
     "message": "No command called 'nope'.",
     "code": "not_found"
    },
@@ -4843,7 +4843,7 @@
    "log": [],
    "result": null,
    "error": {
-    "error": "CallError",
+    "error": "bad_args",
     "message": "command.run needs id.",
     "code": "bad_args"
    },
@@ -4885,7 +4885,7 @@
    "log": [],
    "result": null,
    "error": {
-    "error": "CallError",
+    "error": "bad_args",
     "message": "command.run needs id.",
     "code": "bad_args"
    },
@@ -4927,7 +4927,7 @@
    "log": [],
    "result": null,
    "error": {
-    "error": "CallError",
+    "error": "bad_args",
     "message": "command.run needs id.",
     "code": "bad_args"
    },
@@ -4971,7 +4971,7 @@
    "log": [],
    "result": null,
    "error": {
-    "error": "CallError",
+    "error": "bad_args",
     "message": "command.run needs id.",
     "code": "bad_args"
    },
@@ -5120,7 +5120,7 @@
    ],
    "result": null,
    "error": {
-    "error": "CallError",
+    "error": "not_ready",
     "message": "The menu commands aren't ready yet.",
     "code": "not_ready"
    },
@@ -5162,7 +5162,7 @@
    ],
    "result": null,
    "error": {
-    "error": "CallError",
+    "error": "not_ready",
     "message": "The menu commands aren't ready yet.",
     "code": "not_ready"
    },
@@ -5924,8 +5924,8 @@
    "log": [],
    "result": null,
    "error": {
-    "error": "ValueError",
-    "message": "badly formed hexadecimal UUID string"
+    "error": "bad value",
+    "message": "not a valid device id"
    },
    "state": {
     "starting": false,
@@ -5967,8 +5967,8 @@
    "log": [],
    "result": null,
    "error": {
-    "error": "ValueError",
-    "message": "badly formed hexadecimal UUID string"
+    "error": "bad value",
+    "message": "not a valid device id"
    },
    "state": {
     "starting": false,
@@ -6616,7 +6616,7 @@
     "autoload_held": null,
     "autoload_missing": [],
     "load_problem": "",
-    "save_failure": "The profile wasn't saved. disk full. Check the folder and try again.",
+    "save_failure": "a.xml wasn't saved: it couldn't be written. Check the folder and try again.",
     "save_problem": "",
     "ui_mode": "Alt",
     "ui_device": "11111111-2222-3333-4444-555555555555",
@@ -6666,7 +6666,7 @@
     "autoload_held": null,
     "autoload_missing": [],
     "load_problem": "",
-    "save_failure": "The profile wasn't saved. RuntimeError. Check the folder and try again.",
+    "save_failure": "a.xml wasn't saved: it couldn't be written. Check the folder and try again.",
     "save_problem": "",
     "ui_mode": "Alt",
     "ui_device": "11111111-2222-3333-4444-555555555555",
@@ -7318,7 +7318,7 @@
     "emit:activityChanged",
     "Profile()",
     "from_xml:C:\\p\\b.xml",
-    "system.exception:Failed to load profile C:\\p\\b.xml: RuntimeError",
+    "system.exception:Failed to load profile C:\\p\\b.xml: internal",
     "assert_main:Backend.activate_gremlin",
     "input_thread.is_running",
     "input_thread.is_inline",

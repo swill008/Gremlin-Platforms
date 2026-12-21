@@ -10,6 +10,7 @@ use gremlin_core::wiring::{Action, ActionContext, ActionFactory, Activation, Bui
 
 use crate::axis_common::{bool_property, float_property, required};
 use crate::math::{try_response_value, Curve};
+use crate::props::bad_value;
 
 /// What a Response Curve's curve is. A Piecewise Linear or Cubic Spline of
 /// any number of points builds without complaint and only fails when a value goes
@@ -43,7 +44,7 @@ impl Action for ResponseCurve {
                 return true;
             }
             // The evaluation fails: the call ends and the value stays as it was.
-            Shape::TooShort => panic!("list index out of range"),
+            Shape::TooShort => panic!("index out of range"),
         };
         match evaluate(&self.deadzone, curve, current) {
             Ok(shaped) => {
@@ -64,18 +65,14 @@ fn evaluate(
     curve: &Curve,
     value: f64,
 ) -> std::result::Result<f64, &'static str> {
-    // A division by zero in the Bezier lookup.
-    try_response_value(deadzone, curve, value).ok_or("float division by zero")
+    // A division by zero in the Bezier lookup; a log text (decision 13 a).
+    try_response_value(deadzone, curve, value).ok_or("the curve can't be worked out at this value")
 }
 
 /// A `point` property value.
-fn point(text: &str) -> Result<(f64, f64)> {
+fn point(name: &str, text: &str) -> Result<(f64, f64)> {
     let parts: Vec<&str> = text.split(',').collect();
-    let bad = || {
-        GremlinError::profile(format!(
-            "Failed parsing property value '{text}' which should be of type 'PropertyType.Point2D"
-        ))
-    };
+    let bad = || bad_value(name, Some(text), "point2d");
     if parts.len() != 2 {
         return Err(bad());
     }
@@ -107,7 +104,7 @@ fn build(element: &Element, _: &BuildContext<'_>) -> Result<Option<Box<dyn Actio
                 .child("value")
                 .and_then(Element::text)
                 .unwrap_or_default();
-            points.push(point(&text)?);
+            points.push(point("point", &text)?);
         }
     }
     let kind = required(element, "curve-type")?;
@@ -150,19 +147,19 @@ fn shape_of(kind: &str, points: &[(f64, f64)], symmetric: bool) -> Result<Shape>
             })
         }
         // Loading reads `points[0]` and `points[1]`: an index error at load.
-        "CubicBezierSpline" if points.len() < 2 => Err(fail("list index out of range")),
+        "CubicBezierSpline" if points.len() < 2 => Err(fail("index out of range")),
         "CubicBezierSpline" => Curve::from_profile(kind, points, symmetric)
             .map(Shape::Curve)
             .map_err(|text| {
                 // Symmetry of a middle knot without a handle.
                 if text == "Cubic Bezier Spline: the middle point has no handles" {
-                    fail("'NoneType' object has no attribute 'x'")
+                    fail("the middle point has no handles")
                 } else {
                     GremlinError::profile(text)
                 }
             }),
-        // `lookup[curve-type]` is a KeyError, whose text is the key's repr.
-        other => Err(fail(&format!("'{other}'"))),
+        // A damaged setting (decision 26 a).
+        other => Err(bad_value("curve-type", Some(other), "curve_type")),
     }
 }
 
@@ -353,8 +350,8 @@ mod tests {
         }
     }
 
-    /// A Bezier segment whose lookup has no width raises a division by zero
-    /// (`float division by zero`) at the value, which ends the call as a failure of the whole
+    /// A Bezier segment whose lookup has no width fails with a division by zero
+    /// (`the curve can't be worked out at this value`) at the value, which ends the call as a failure of the whole
     /// action (`An action for ... failed`), like every other exception of the functor: no
     /// output, and the binding answers the next value (which here raises again).
     #[test]
@@ -367,7 +364,7 @@ mod tests {
         assert!(got.is_empty(), "{got:?}");
         let curve = Curve::from_profile("CubicBezierSpline", &upright, false).unwrap();
         let error = evaluate(&[-1.0, 0.0, 0.0, 1.0], &curve, 0.3).expect_err("raises");
-        assert_eq!(error, "float division by zero");
+        assert_eq!(error, "the curve can't be worked out at this value");
     }
 
     /// Loading builds the curve before it reads `symmetric`: a too-short Bezier with a
@@ -392,10 +389,7 @@ mod tests {
         let error = crate::axis_common::harness::try_wiring(register, &["r"], &library)
             .err()
             .expect("the build fails");
-        assert!(
-            error.to_string().contains("list index out of range"),
-            "{error}"
-        );
+        assert!(error.to_string().contains("index out of range"), "{error}");
         // With a good curve the malformed value is still the failure.
         let body = body.replace("CubicBezierSpline", "PiecewiseLinear");
         let library = [
@@ -415,17 +409,17 @@ mod tests {
     }
 
     /// Where the old load failed, the build does with the old text: an unknown curve type
-    /// is a KeyError (`'Foo'`), a Bezier of fewer than two points an IndexError.
+    /// is a damaged-setting error, a Bezier of fewer than two points an out-of-range error.
     #[test]
     fn what_fails_at_load_fails_with_pythons_text() {
         for (kind, points, text) in [
-            ("Foo", &[(-1.0, -1.0), (1.0, 1.0)][..], "'Foo'"),
             (
-                "CubicBezierSpline",
-                &[(0.0, 0.0)][..],
-                "list index out of range",
+                "Foo",
+                &[(-1.0, -1.0), (1.0, 1.0)][..],
+                "The saved value 'Foo' of 'curve-type' isn't a known curve type.",
             ),
-            ("CubicBezierSpline", &[][..], "list index out of range"),
+            ("CubicBezierSpline", &[(0.0, 0.0)][..], "index out of range"),
+            ("CubicBezierSpline", &[][..], "index out of range"),
         ] {
             let library = [
                 root("r", &["c", "o"]),

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! Reading and writing the saved files other than the profile XML, with the
-//! same MEANING as the retired Python program (user decision 3a in
+//! same MEANING as the retired old program (user decision 3a in
 //! `claude/plans/rust-port.md`; layout may differ). Covered: settings
 //! (`configuration.json`), module files and `device.json`, History lines,
 //! the Device Library list and its index, recovery copies, the control
@@ -10,9 +10,9 @@
 //! Open shapes (settings, module files, History entries, the library list,
 //! the journal) are kept as `serde_json` objects in their file order, so a
 //! field this code does not know survives a round trip, as it does in
-//! Python, whose readers keep whole dicts. Closed shapes (endpoint, recovery
-//! copy, driver files) are typed; Python rewrites only their known fields and
-//! so does this module. [`same_json`] ports `test/golden_files/compare.py`.
+//! the old program, whose readers keep whole dicts. Closed shapes (endpoint, recovery
+//! copy, driver files) are typed; the old program rewrote only their known fields and
+//! so does this module. [`same_json`] ports the golden comparison.
 
 use std::collections::BTreeMap;
 
@@ -22,14 +22,14 @@ use crate::device_pack::xml_error::{plain_read_reason, FileKind};
 use crate::error::{ErrorText, GremlinError, Result};
 
 fn bad(what: &str, why: &str) -> GremlinError {
-    // UNLOGGED: Rust's reader of the store files; Python reads these with its own
+    // UNLOGGED: Rust's reader of the store files; the old program read these with its own
     // ValueError/returned reasons, no GremlinError is made there.
     GremlinError::Gremlin(ErrorText::unlogged(format!("{what}: {why}")))
 }
 
-/// A pack-reading reason text: Python `device_zip.read_gmap` returns it as a string.
+/// A pack-reading reason text: the old reader returned it as a string.
 fn pack_reason(text: impl Into<String>) -> GremlinError {
-    // UNLOGGED: Python returns these reasons as text, it makes no GremlinError.
+    // UNLOGGED: the old program returned these reasons as text, it made no GremlinError.
     GremlinError::Gremlin(ErrorText::unlogged(text))
 }
 
@@ -53,7 +53,7 @@ fn pretty(map: &Map<String, Value>) -> String {
     text
 }
 
-// ---- same_json (port of test/golden_files/compare.py) ----------------------
+// ---- same_json (the golden comparison) ----------------------
 
 #[cfg(test)]
 const MAX_DIFFS: usize = 50;
@@ -129,7 +129,7 @@ pub fn same_json(a: &Value, b: &Value) -> Vec<String> {
 // ---- Settings (configuration.json) -----------------------------------------
 
 /// One saved setting: `data_type`, `expose`, `properties` and the value as
-/// text in Python's `str()` form (`"True"`, `"1e-05"`, `"42"`).
+/// text in `str()` form (`"True"`, `"1e-05"`, `"42"`).
 #[derive(Debug, Clone, PartialEq)]
 pub struct Setting {
     pub data_type: String,
@@ -180,7 +180,7 @@ impl Setting {
         self.value.trim().parse().ok()
     }
 
-    /// The value of a `float` setting (Python's `float()` forms, `inf` too).
+    /// The value of a `float` setting (`float()` forms, `inf` too).
     #[cfg(test)]
     pub fn as_float(&self) -> Option<f64> {
         self.value.trim().parse().ok()
@@ -329,9 +329,9 @@ impl DeviceIdentity {
 
 // ---- History (JSON Lines) ---------------------------------------------------
 
-/// Times a History line may hold (`_LATEST` in `gremlin/history.py`).
+/// Times a History line may hold (the latest allowed time).
 const HISTORY_LATEST: f64 = 1e11;
-/// How deep a History line may nest (`_DEEPEST`).
+/// How deep a History line may nest.
 const HISTORY_DEEPEST: usize = 64;
 
 fn shallow(value: &Value) -> bool {
@@ -840,14 +840,14 @@ pub struct DevicePack {
 
 impl DevicePack {
     /// Reads a .gmap with `device_zip.read_gmap`'s checks; the error text is
-    /// the reason Python shows.
+    /// the reason the old program showed.
     pub fn read(bytes: &[u8]) -> Result<DevicePack> {
         Self::read_with(bytes, false)
     }
 
-    /// `device_library._read_pack` (+ `_too_new`) as the Library reads a pack: the same
+    /// The old pack reader as the Library reads a pack: the same
     /// pack, but a gmap.json with no `format` and a missing module.json are accepted
-    /// (Python reads the module as `{}`); the reasons it can't be read come from
+    /// (the module is read as `{}`); the reasons it can't be read come from
     /// [`read_pack_problem`], which the caller asks first.
     pub fn read_lenient(bytes: &[u8]) -> Result<DevicePack> {
         Self::read_with(bytes, true)
@@ -888,7 +888,7 @@ impl DevicePack {
                 "its gmap.json is not one",
             )));
         }
-        // `_too_new`: `int(head.get("version") or 1)`, 1 when it is no number.
+        // Too new: `int(head.get("version") or 1)`, 1 when it is no number.
         let version = match gmap.get("version") {
             Some(Value::Number(n)) => n
                 .as_i64()
@@ -994,7 +994,7 @@ impl DevicePack {
     }
 }
 
-/// Python's `UnicodeDecodeError` text for `data` as UTF-8, the way `bytes.decode` words it.
+/// The `UnicodeDecodeError` text for `data` as UTF-8, the way `bytes.decode` words it.
 fn py_utf8_error(data: &[u8], error: &std::str::Utf8Error) -> String {
     let start = error.valid_up_to();
     let first = data[start];
@@ -1025,33 +1025,67 @@ fn py_utf8_error(data: &[u8], error: &std::str::Utf8Error) -> String {
     }
 }
 
-/// The file's name and why it wasn't written, in plain words (gripe 93).
-fn save_failure_parts(path: &str, class: &str, text: &str) -> (String, &'static str) {
+/// The Windows error code behind Python's error class and text: `[WinError n]` as it is, a
+/// C-runtime `[Errno n]` as the Windows code it comes from, else the class's own code
+/// (refused 5, not found 2). `None` when nothing names a cause.
+///
+/// The errno numbers are the Windows C runtime's (`os_errors::errno_text`), not Linux's: only
+/// the five with one Windows code are mapped; any other errno (32 broken pipe, 12 not enough
+/// space, 22 invalid argument, ...) falls to the class, so it never borrows an unrelated
+/// Windows code's words.
+fn recovered_code(class: &str, text: &str) -> Option<i32> {
+    let number_after = |tag: &str| -> Option<i32> {
+        let rest = &text[text.find(tag)? + tag.len()..];
+        let digits: String = rest.chars().take_while(char::is_ascii_digit).collect();
+        digits.parse().ok()
+    };
+    if let Some(code) = number_after("[WinError ").or_else(|| number_after("(os error ")) {
+        return Some(code);
+    }
+    if text.contains("used by another process") {
+        return Some(32);
+    }
+    let from_errno = match number_after("[Errno ") {
+        Some(2) => Some(2),
+        Some(13) => Some(5),
+        Some(17) => Some(183),
+        Some(28) => Some(112),
+        Some(41) => Some(145),
+        _ => None,
+    };
+    if from_errno.is_some() {
+        return from_errno;
+    }
+    if text.contains("No space left") {
+        return Some(112);
+    }
+    match class {
+        "PermissionError" => Some(5),
+        "FileNotFoundError" => Some(2),
+        _ => None,
+    }
+}
+
+/// The file's name and why it wasn't written, in plain words (gripe 93). The words come from
+/// `os_errors::plain_reason`, the one owner (D-WRITE-PROBLEM-ONE), except "not found" (codes
+/// 2 and 3): on a save that is the folder, so it reads "its folder isn't there", as Save
+/// Diagnostics says "the folder isn't there", never "it isn't there".
+fn save_failure_parts(path: &str, class: &str, text: &str) -> (String, String) {
     let name = path.rsplit(['\\', '/']).next().unwrap_or(path);
     let name = if name.is_empty() { "The file" } else { name };
-    let reason = if text.contains("WinError 32") || text.contains("used by another process") {
-        "another program has the file open"
-    } else if class == "PermissionError" {
-        // "Read-only" only when the file really has that attribute; any other refusal is
-        // the program not being allowed to write there.
-        if std::fs::metadata(path).is_ok_and(|m| m.permissions().readonly()) {
-            "the file is read-only"
-        } else {
-            "the program isn't allowed to write there"
+    let reason = match recovered_code(class, text) {
+        Some(2 | 3) => "its folder isn't there".to_owned(),
+        Some(code) => {
+            crate::os_errors::plain_reason(&std::io::Error::from_raw_os_error(code)).into_owned()
         }
-    } else if class == "FileNotFoundError" {
-        "its folder isn't there"
-    } else if text.contains("Errno 28") || text.contains("No space left") {
-        "the disk is full"
-    } else {
-        "it couldn't be written"
+        None => "it couldn't be written".to_owned(),
     };
     (name.to_owned(), reason)
 }
 
 /// The box's sentence for a file that was not written (gripe 93): "name.xml wasn't saved:
-/// the file is read-only. Your changes are still open." The file's own name and the reason
-/// in plain words; `class` and `text` are Python's error class and text, which the caller
+/// another program has it open. Your changes are still open." The file's own name and the
+/// reason in `os_errors::plain_reason`'s words; `class` and `text` are the error class and text, which the caller
 /// logs as the exact cause.
 pub fn plain_save_failure(path: &str, class: &str, text: &str) -> String {
     let (name, reason) = save_failure_parts(path, class, text);
@@ -1086,7 +1120,7 @@ pub fn last_write_failure_notice_closed() -> String {
     }
 }
 
-/// The deepest nesting a document of a device file may have. Python's reader goes to 2998
+/// The deepest nesting a document of a device file may have. The old reader went to 2998
 /// levels, but everything that walks the document after it (describe, import) goes one stack
 /// frame deeper for each, so a hostile file could end the program (A2-14). A module or wires
 /// file is a few levels deep.
@@ -1124,8 +1158,8 @@ pub fn is_reserved_file_name(name: &str) -> bool {
             && matches!(stem.as_bytes()[3], b'1'..=b'9'))
 }
 
-/// Why `device_library._read_pack` can't read `bytes` as a device file, in its own words
-/// (`None`: it can). Python's order: the zip opens, the size, `gmap.json`, then each part
+/// Why the pack reader can't read `bytes` as a device file, in its own words
+/// (`None`: it can). The old order: the zip opens, the size, `gmap.json`, then each part
 /// it reads (module, wires, outputs), and last `testzip` for a member nothing read.
 pub fn read_pack_problem(bytes: &[u8]) -> Option<String> {
     use std::io::Read;
@@ -1187,7 +1221,7 @@ pub fn read_pack_problem(bytes: &[u8]) -> Option<String> {
             Err(_) => Err("It is damaged.".to_owned()),
         }
     };
-    // `_json_part`: the document, or the text of what went wrong with it.
+    // The document, or the text of what went wrong with it.
     let mut json = |name: &str| -> std::result::Result<Value, String> {
         let data = read(name)?;
         let text = std::str::from_utf8(&data).map_err(|e| {
@@ -1266,7 +1300,7 @@ fn strip_pack(e: GremlinError) -> String {
 }
 
 /// A History snapshot as stored: zlib level 9, then base64
-/// (`history_profile.pack_text`). The bytes differ from Python's zlib but
+/// (`history_profile.pack_text`). The bytes differ from the old zlib but
 /// decode to the same text.
 pub fn history_pack_text(text: &str) -> String {
     use base64::Engine;

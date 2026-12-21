@@ -1,16 +1,15 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The system tray's program side (LISTEN-TRAY; 01 S63, S73, S85, S87, S173-S176, S194; Python
-//! `rust_install._SystemTrayBackend`): [`TrayHost`] is the tray's [`TrayBackend`] over the
-//! program: the settings (Minimize to tray, the one-time notice), the Window trace and the
-//! system log, Start with Windows, Screen Saver Mode and what only the window and the
-//! Backend know ([`TrayProgram`], given by the program's wiring).
+//! The system tray's program side (LISTEN-TRAY; 01 S63, S73, S85, S87, S173-S176, S194):
+//! [`TrayHost`] is the tray's [`TrayBackend`] over the program: the settings (Minimize to tray, the
+//! one-time notice), the Window trace and the system log, Start with Windows, Screen Saver Mode and
+//! what only the window and the Backend know ([`TrayProgram`], given by the program's wiring).
 //!
-//! Differences from Python: a failed backend call is logged, not given to `sys.excepthook`
-//! (no Python traceback, user 2026-12-12); the error object of a failed Windows call is its
-//! text. A real tray icon is made by `gremlin_ui::system_tray::new_system_tray(.., native
-//! true, ..)` only in normal mode; test mode and tests make it without `native` (every tray
-//! call is recorded, nothing reaches Windows).
+//! Differences from the old program: a failed backend call is logged, not given to `sys.excepthook`
+//! (no traceback, user 2026-12-12); the error object of a failed Windows call is its text. A real
+//! tray icon is made by `gremlin_ui::system_tray::new_system_tray(.., native true, ..)` only in
+//! normal mode; test mode and tests make it without `native` (every tray call is recorded, nothing
+//! reaches Windows).
 
 use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
 use std::sync::Arc;
@@ -198,7 +197,7 @@ impl TrayBackend for TrayHost {
     fn report(&self, error: &BackendError, context: ErrorContext) {
         match context {
             ErrorContext::WndProc => {
-                log::error!(target: "system", "Python WNDPROC handler failed: {error}");
+                log::error!(target: "system", "The window-message handler failed: {error}");
             }
             _ => log::error!(target: "system", "Unhandled exception: {error}"),
         }
@@ -259,7 +258,7 @@ impl TrayBackend for TrayHost {
 
     fn set_tray_reader(&self, tray: u64) -> Reply {
         self.tray.store(tray, Ordering::SeqCst);
-        // `window_state.set_tray_state_reader(lambda: self._trayed)`: Save Window State and
+        // The tray state reader: Save Window State and
         // the Not responding dump show the tray's own flag (01 S100's dump, S87).
         window_state::global().set_tray_state_reader(Some(Arc::new(move || tray_trayed(tray))));
         Ok(())
@@ -328,16 +327,16 @@ pub(crate) struct WindowCalls {
     pub save_window: Arc<dyn Fn() + Send + Sync>,
     /// The main window's address (0 until it loaded), as the program's wiring keeps it.
     pub window: Arc<AtomicUsize>,
-    /// The main window's `QQmlApplicationEngine` address (Python's `Backend.engine`).
+    /// The main window's `QQmlApplicationEngine` address.
     pub engine: usize,
     /// The hidden window's memory release (01 S87, S199).
     pub memory: Arc<dyn TrayMemory>,
 }
 
-/// The Qt side of the memory while the window is hidden to the tray (01 S87, S199; Python
-/// `rust_install.enter_tray`, `leave_tray`, `let_hidden_window_release_graphics`). Windows and
-/// engines cross as `QObject*` addresses; Qt thread only. The program's is
-/// `tray_wiring::QtTrayMemory`; tests give a fake.
+/// The Qt side of the memory while the window is hidden to the tray (01 S87, S199; entering and
+/// leaving the tray, and letting the hidden window release its graphics). Windows and engines cross
+/// as `QObject*` addresses; Qt thread only. The program's is `tray_wiring::QtTrayMemory`; tests
+/// give a fake.
 pub(crate) trait TrayMemory: Send + Sync {
     /// The window went to the tray: it unloads its pages (`enterTray`), then
     /// `TRAY_SETTLE_MS` later Qt drops its graphics, the engine's unused QML memory (the
@@ -364,7 +363,7 @@ impl TrayProgram for WindowCalls {
     fn save_window(&self) {
         (self.save_window)();
     }
-    // Python's `enter_tray(window, backend.engine)`, `leave_tray(window)` and
+    // Entering the tray, leaving it and
     // `let_hidden_window_release_graphics(window)`. `gc.collect` has no Rust counterpart: the
     // Rust program has no garbage collector of its own, so the release's collection step is
     // the JavaScript one only (`MemoryReleaseHost::collect` is empty).

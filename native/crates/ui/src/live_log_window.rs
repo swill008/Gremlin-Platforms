@@ -1,24 +1,26 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The Live Log Reader's Config and Debug tabs and its Input Monitor tab (01 S125; moved from
-//! `gremlin/ui/live_debug.py`: `LiveLog`, `DebugLog`, `InputMonitor`).
+//! The Live Log Reader's Config and Debug tabs and its Input Monitor tab (01 S125):
+//! `LiveLog`, `DebugLog`, `InputMonitor`.
 //!
 //! No Qt. The rules: reading the log files (the stamp check, the 512 KB tail, Load Whole
 //! File), splitting them into entries and the Show/Find filters, All logs (every file read
 //! again only when it changed, merged by time), the Live session (rows kept, 20,000 at most,
 //! dividers, the source filter), and the HTML the view shows. What happens on the screen is
-//! returned as [`Event`]s in the order Python emitted them: the signals (`changed`,
+//! returned as [`Event`]s in order: the signals (`changed`,
 //! `appended`, `countsChanged`, `textChanged`) and the two edits of the view's document
 //! (`DocAppend`, `DocDrop`). The model layer delivers them at the end of the step, the way
-//! Python's emits ran inside the slot.
+//! slot emits run inside the slot.
 //!
 //! What the program's owners supply, behind [`LogEnv`] / [`MonitorEnv`]: the file system
-//! reads (plain, but the golden tests replay the model over a fake), the settings
-//! (`gremlin.config`), the log feed (`gremlin.log_feed`), the Input Monitor capture
-//! (`gremlin.input_monitor`), the activity log (`gremlin.activity_log`), the profile-running
+//! reads (plain, but the golden tests replay the model over a fake), the settings,
+//! the log feed, the Input Monitor capture, the activity log, the profile-running
 //! check and the logging handlers `clear()` empties.
 
-use gremlin_core::{pyfloat, pyjson, pytext, search_tags};
+pub mod error;
+
+use error::LiveLogError;
+use gremlin_core::{pyfloat, pytext, search_tags};
 
 pub use gremlin_core::pytext::splitlines;
 
@@ -212,7 +214,7 @@ pub struct Colors {
     pub muted: String,
 }
 
-/// Python `html.escape(text)` (quotes too).
+/// `html.escape(text)` (quotes too).
 pub fn html_escape(text: &str) -> String {
     let mut out = String::with_capacity(text.len());
     for c in text.chars() {
@@ -256,7 +258,7 @@ pub fn html_rows(rows: &[Entry], colors: &Colors) -> String {
     out
 }
 
-/// What the model layer has to do after a step, in Python's order.
+/// What the model layer has to do after a step, in order.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Event {
     Changed,
@@ -273,11 +275,6 @@ pub enum Event {
     DocDrop(usize),
 }
 
-/// Python's `str()` of the RuntimeError `textDocument()` raised on a Debug view whose C++
-/// object Qt had deleted.
-pub const VIEW_DELETED: &str =
-    "RuntimeError: Internal C++ object (PySide6.QtQuick.QQuickTextDocument) already deleted.";
-
 /// A line the log feed caught.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct FeedEntry {
@@ -290,12 +287,12 @@ pub struct FeedEntry {
 /// A file's `(size, mtime in ns)`.
 pub type Stamp = (u64, i64);
 
-/// What the Live Log Reader needs from Python (`gremlin.util.logs_dir`, `gremlin.config`,
-/// `gremlin.log_feed`, `gremlin.activity_log`, `gremlin.event_handler`, the logging module).
+/// What the Live Log Reader needs from the program (the logs folder, the configuration,
+/// the log feed, the activity log, the event handler, the logging module).
 pub trait LogEnv: Send + Sync {
-    /// The logs folder (`gremlin.util.logs_dir()`), asked once.
+    /// The logs folder, asked once.
     fn logs_dir(&self) -> String;
-    /// The activity log file (`gremlin.activity_log.log_path()`), asked once.
+    /// The activity log file, asked once.
     fn activity_path(&self) -> String;
     fn stat(&self, path: &str) -> Option<Stamp>;
     fn is_file(&self, path: &str) -> bool;
@@ -329,7 +326,7 @@ pub trait LogEnv: Send + Sync {
     fn activity_flush(&self);
     /// `activity_log.empty(path)`; false when the file can't be written (OSError).
     fn activity_empty(&self, path: &str) -> bool;
-    /// A slot that raised in Python: the Rust slot logs this and carries on (RUST-H8-SLOT-RAISE).
+    /// A slot that failed: the Rust slot logs this and carries on (RUST-H8-SLOT-RAISE).
     fn log_error(&self, text: &str);
 }
 
@@ -400,10 +397,12 @@ impl LiveLog {
                     // `read_text` reads in text mode: "\r\n" and "\r" end lines as "\n".
                     Ok(text) => text.replace("\r\n", "\n").replace('\r', "\n"),
                     Err(err) => {
-                        // Python: UnicodeDecodeError out of the slot.
-                        let why = pyjson::utf8_error_text(err.as_bytes()).unwrap_or_default();
-                        self.env
-                            .log_error(&format!("refresh raised: UnicodeDecodeError: {why}"));
+                        // The file's bytes are not valid text.
+                        let at = err.utf8_error().valid_up_to();
+                        let error = LiveLogError::BadValue(format!(
+                            "the log file is not valid text (byte {at} can't be read)"
+                        ));
+                        self.env.log_error(&format!("refresh raised: {error}"));
                         return;
                     }
                 },
@@ -584,7 +583,7 @@ impl DebugLog {
 
     // --- the setters -----------------------------------------------------------
 
-    /// `_set`: a changed text property redraws.
+    /// `set`: a changed text property redraws.
     fn set_text(&mut self, which: &str, value: &str) {
         let slot = match which {
             "level" => &mut self.level,
@@ -695,7 +694,7 @@ impl DebugLog {
     }
 
     /// The attached Debug view's document was deleted (the window's view went while the
-    /// model stayed): Python's `textDocument()` on it raised out of the slot.
+    /// model stayed): a `textDocument()` on it raised out of the slot.
     pub fn set_view_deleted(&mut self, deleted: bool) {
         self.view_deleted = deleted;
     }
@@ -754,9 +753,9 @@ impl DebugLog {
             self.shown.drain(..cut);
         }
         if self.view_deleted {
-            // Python raised out of `refresh` here: nothing else of the step followed.
-            self.env
-                .log_error(&format!("refresh raised: {VIEW_DELETED}"));
+            // `refresh` raised out here: nothing else of the step followed.
+            let error = LiveLogError::Gone("the log view was already deleted".into());
+            self.env.log_error(&format!("refresh raised: {error}"));
             return;
         }
         if !self.view || !self.drawn {
@@ -1033,7 +1032,7 @@ impl DebugLog {
     }
 }
 
-/// What the Input Monitor tab needs from Python (`gremlin.input_monitor`, the profile check).
+/// What the Input Monitor tab needs from the program (the Input Monitor feed, the profile check).
 pub trait MonitorEnv: Send + Sync {
     fn enabled(&self) -> bool;
     fn set_enabled(&self, on: bool);

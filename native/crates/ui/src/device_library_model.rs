@@ -2,15 +2,15 @@
 
 //! `DeviceLibraryModel`: Tools > Device Library's model (10), the context property
 //! `deviceLibrary` (`WindowDeviceLibrary.qml` and its dialogs). Moved from
-//! `gremlin/ui/device_library_model.py`; every QML-facing property, slot and signal keeps its
+//! the device library model; every QML-facing property, slot and signal keeps its
 //! name, arguments and value. The list rules are in [`crate::device_library_window`], the
 //! changes, plans and Undo steps in [`crate::device_library_ops`]; this file is the Qt shell:
 //! it hands QML's values to the state, performs the state's effects (signals, queued work,
 //! timers) and converts JSON to and from `QVariant`.
 //!
-//! Python start-up code makes it with `gremlin_ui.new_device_library_model(backend, watch)`
-//! (`gremlin.ui.rust_install.new_device_library_model`); the backend is that model's own
-//! (`_DeviceLibraryBackend`, one Python call per method). `deviceNamesChanged` reaches every
+//! The program's start-up code makes it with `gremlin_ui.new_device_library_model(backend, watch)`;
+//! the backend is that model's own
+//! (the device library backend, one call per method). `deviceNamesChanged` reaches every
 //! model, a device change only the ones made with `watch` (`device_library_names_changed`,
 //! `device_library_devices_changed`); History's Clear empties every model's Undo steps
 //! (`device_library_history_cleared`). Those arrive queued on the Qt thread.
@@ -277,7 +277,7 @@ pub mod qobject {
             guids: &QList_QVariant,
             always_open: bool,
         ) -> i32;
-        /// `profilesUsing(guids)`: Python's second slot, `alwaysOpen` false.
+        /// `profilesUsing(guids)`: the second slot, `alwaysOpen` false.
         #[qinvokable]
         #[cxx_name = "profilesUsing"]
         fn profiles_using_saved(self: Pin<&mut DeviceLibraryModel>, guids: &QList_QVariant) -> i32;
@@ -406,7 +406,7 @@ fn ticket(value: i64) -> i32 {
     i32::try_from(value).unwrap_or(i32::MAX)
 }
 
-/// A change's ticket, or 0 after logging how Python's slot raised.
+/// A change's ticket, or 0 after logging how the slot failed.
 fn started(slot: &str, value: Result<i64, Failure>) -> i32 {
     match value {
         Ok(t) => ticket(t),
@@ -431,7 +431,7 @@ fn slot_of(op: &str) -> &str {
     }
 }
 
-/// `_export_dest(url)`; `None` after logging how Python's slot raised.
+/// `None` after logging how the slot failed.
 fn export_dest(slot: &str, url: &QString) -> Option<String> {
     ops::export_dest(&url.to_string())
         .map_err(|f| raised(slot, &f))
@@ -455,15 +455,15 @@ fn for_each_live(job: impl Fn(Pin<&mut qobject::DeviceLibraryModel>) + Clone + S
     live.retain(|handle| handle.queue(job.clone()).is_ok());
 }
 
-/// Every model's Undo steps empty and each says so (History's Clear, any thread: Python's
-/// `_library_history_cleared` and each relay's `steps_cleared`).
+/// Every model's Undo steps empty and each says so (History's Clear, any thread:
+/// library history cleared and each relay's `steps_cleared`).
 pub fn history_cleared() {
     ops::history_cleared();
     for_each_live(|mut model| model.as_mut().steps_changed());
 }
 
 /// Every model reads the Library again (a device's shown name changed, or a device came or
-/// went: Python's `_LibraryRelay.refresh`). Any thread.
+/// went: `_LibraryRelay.refresh`). Any thread.
 pub fn refresh_all() {
     for_each_live(|model| model.refresh());
 }

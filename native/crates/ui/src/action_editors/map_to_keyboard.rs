@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! `MapToKeyboardModel` (`action_plugins/map_to_keyboard/model.py`): the key combination
+//! `MapToKeyboardModel`: the key combination
 //! the listener recorded. The caller resolves each recorded scan code to a key with core's
 //! key table ([`gremlin_core::keys`]) and says which are modifiers; the order rule and the
 //! signals are here.

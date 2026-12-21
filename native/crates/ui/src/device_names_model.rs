@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! QML-TYPES: `DeviceNames` (`gremlin/ui/device_names.py`), the shown name of a device
+//! QML-TYPES: `DeviceNames`, the shown name of a device
 //! for QML (`DialogDeviceMappingEditor.qml`), registered in `Gremlin.Device` by
 //! `program_types` and made by `ModelFactory` only. `display(key, default)` is the alias the
 //! user gave, else `default`; `changed` is the one "shown name changed" notice
 //! (`signal.deviceNamesChanged`, D-01-OWNER-NOTICES). The names' owner is
 //! `gremlin_core::device_aliases`; the app installs it as a [`NameSource`].
 //!
-//! Difference from Python: the notice reaches an object through the Qt event loop (a queued
+//! Note: the notice reaches an object through the Qt event loop (a queued
 //! call), not at once on the sending thread (as `output_devices_model`).
 
 // cxx-qt's generated bridge code holds `unsafe` blocks, `extern` blocks and `export_name`;

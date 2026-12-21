@@ -1,25 +1,24 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Profile files: reading and writing the XML of a profile (Python
-//! `gremlin.profile.Profile.from_xml` / `_xml_text`).
+//! Profile files: reading and writing the XML of a profile.
 //!
 //! User decision 3a (`claude/plans/rust-port.md`): the saved file keeps its
 //! MEANING, not its layout. Values are kept as the text they were read as, so
-//! Python's number spellings (`1e-05`, `inf`, `True`) survive a save; a value
+//! The old number spellings (`1e-05`, `inf`, `True`) survive a save; a value
 //! the program changes is written with [`crate::py_repr::float_repr`] / [`py_bool`].
 //!
 //! Every action is an [`Element`] tree kept as read until the actions are
-//! ported, so known and unknown action types (Python `unknown_action.py`)
+//! ported, so known and unknown action types
 //! both round-trip. Raw XML with mixed content is written without added
-//! indentation, so repeated saves do not grow it (to-do 168, Python quirk Q1).
+//! indentation, so repeated saves do not grow it (to-do 168, quirk Q1).
 
 use std::collections::HashSet;
 
 use crate::error::{ErrorText, GremlinError, Result};
 
-/// The version a new profile is written with (Python `Profile.current_version`).
+/// The version a new profile is written with.
 pub const CURRENT_VERSION: u32 = 16;
-/// The versions that can be read (Python `Profile.readable_versions`).
+/// The versions that can be read.
 pub const READABLE_VERSIONS: [u32; 3] = [14, 15, 16];
 
 const BOM: char = '\u{feff}';
@@ -103,12 +102,12 @@ impl Element {
         }
     }
 
-    /// Writes a changed float value in Python `str()` form.
+    /// Writes a changed float value in its `str()` form.
     pub fn set_float(&mut self, value: f64) {
         self.set_text(&crate::py_repr::float_repr(value));
     }
 
-    /// Writes a changed bool value in Python `str()` form.
+    /// Writes a changed bool value in its `str()` form.
     pub fn set_bool(&mut self, value: bool) {
         self.set_text(py_bool(value));
     }
@@ -119,7 +118,7 @@ impl Element {
 
     fn required_text(&self, tag: &str) -> Result<String> {
         self.child_text(tag)
-            // Python `read_subelement` raises ProfileError here (logged when made).
+            // A missing entry is a profile error here (logged when made).
             .ok_or_else(|| GremlinError::profile(format!("<{}> has no <{tag}> entry", self.tag)))
     }
 
@@ -174,7 +173,7 @@ pub struct Profile {
     pub settings: Element,
     /// The `<action>` elements of `<library>`, kept as read.
     pub library: Vec<Element>,
-    /// Modes in Python's saved order (each parent before its children).
+    /// Modes in the saved order (each parent before its children).
     pub modes: Vec<Mode>,
     /// `<scripts>` kept as read.
     pub scripts: Element,
@@ -182,7 +181,7 @@ pub struct Profile {
 }
 
 impl Default for Profile {
-    /// A new profile, as Python writes it (`test/golden_files/profile/empty.xml`).
+    /// A new profile, as the old program wrote it (`test/golden_files/profile/empty.xml`).
     fn default() -> Self {
         Self {
             version: CURRENT_VERSION,
@@ -252,7 +251,7 @@ fn default_settings() -> Element {
     settings
 }
 
-/// Python `str(value)` for a bool.
+/// A bool as its `str` text (`True` or `False`).
 pub fn py_bool(value: bool) -> &'static str {
     if value {
         "True"
@@ -268,7 +267,7 @@ pub fn read(text: &str) -> Result<Profile> {
     read_with_warnings(text).map(|(profile, _)| profile)
 }
 
-/// [`read`], and what Python's `Profile._read_root` puts in `load_warnings`
+/// [`read`], and what the old profile loader put in `load_warnings`
 /// from the mode list (`ModeHierarchy.from_xml`, 04 Q9): a mode with no name
 /// left out, a name listed twice kept once, "Default" added when there are no
 /// modes, a parent that isn't in the profile or makes a loop (gripe 87: said on screen, and
@@ -282,7 +281,7 @@ pub fn read_with_warnings(text: &str) -> Result<(Profile, Vec<String>)> {
     Ok((read_root(&root)?, warnings))
 }
 
-/// Python `ModeHierarchy.from_xml`'s returned warnings.
+/// The warnings of reading the mode list.
 pub fn mode_warnings(root: &Element) -> Vec<String> {
     let mut out = Vec::new();
     let mut names: Vec<String> = Vec::new();
@@ -369,7 +368,7 @@ fn read_root(root: &Element) -> Result<Profile> {
 pub fn parse_element(text: &str) -> Result<Element> {
     let text = text.strip_prefix(BOM).unwrap_or(text);
     let doc = roxmltree::Document::parse(text)
-        // UNLOGGED: Python's `ElementTree.parse` raises its own ParseError, not a GremlinError.
+        // UNLOGGED: the XML parser's own error, not a GremlinError.
         .map_err(|e| {
             GremlinError::Profile(ErrorText::unlogged(format!(
                 "The profile's XML can't be read: {e}"
@@ -437,7 +436,7 @@ pub(crate) fn read_input(node: &Element, known: &HashSet<String>) -> Result<Inpu
     let mut bindings = Vec::new();
     for entry in node.elements().filter(|e| e.tag == "action-configuration") {
         let root_action = entry.required_text("root-action")?;
-        // Python compares UUIDs (`library.has_action(uuid)`) and names them as
+        // UUIDs are compared (`library.has_action(uuid)`) and named as
         // `str(UUID)`, the input by `InputItem.descriptor()`.
         let wanted = crate::profile_model::normalize_uuid(&root_action);
         if !known.contains(&wanted) {
@@ -447,8 +446,8 @@ pub(crate) fn read_input(node: &Element, known: &HashSet<String>) -> Result<Inpu
             )));
         }
         let behavior = entry.required_text("behavior")?;
-        // Only an axis or hat used as a button has one (Python
-        // InputItemBinding._parse_virtual_button).
+        // Only an axis or hat used as a button has one
+        // (the virtual button).
         let needs_virtual_button =
             matches!(input_type.as_str(), "axis" | "hat") && behavior == "button";
         let virtual_button = if needs_virtual_button {
@@ -481,7 +480,7 @@ pub(crate) fn read_input(node: &Element, known: &HashSet<String>) -> Result<Inpu
     })
 }
 
-/// Python `ModeHierarchy.from_xml` then `to_xml`'s order: unnamed modes left
+/// The saved mode order: unnamed modes left
 /// out, a name listed twice kept once, Default added when there is none, a
 /// missing parent or a loop of parents makes a top-level mode; listed
 /// depth-first, roots and children in file order.
@@ -557,25 +556,25 @@ fn read_modes<'a>(nodes: impl Iterator<Item = &'a Element>) -> (Vec<Mode>, Vec<S
 
 // ---------------------------------------------------------------- writing
 
-/// The profile as XML text, in Python's layout (header, four-space indent);
+/// The profile as XML text, in the old layout (header, four-space indent);
 /// no byte order mark (see [`to_file_bytes`]).
 pub fn write(profile: &Profile) -> String {
     write_filtered(profile, &|_| true)
 }
 
-/// [`write`] leaving out the actions `keep` refuses (Python `Library.to_xml` leaves out
+/// [`write`] leaving out the actions `keep` refuses (as the old library writer left out
 /// what is not valid). What the refused actions hold is still written when an input
 /// reaches it: the file gets the actions an input uses, valid or not decided one by one.
 pub fn write_filtered(profile: &Profile, keep: &dyn Fn(&Element) -> bool) -> String {
     let mut root = Element::new("profile");
-    // Always the current version, whatever version was read (Python
-    // `_xml_text`: `root.set("version", str(Profile.current_version))`).
+    // Always the current version, whatever version was read
+    // (`version` is set to the current version).
     root.set_attribute("version", &CURRENT_VERSION.to_string());
     let mut inputs = Element::new("inputs");
     for input in profile.inputs.iter().filter(|i| !i.bindings.is_empty()) {
         inputs.children.push(Node::Element(input_element(input)));
     }
-    // Only what an input uses (Python `Library.to_xml(actions_in_use())`):
+    // Only what an input uses:
     // deleted, replaced and draft actions stay out of the file.
     let roots: Vec<String> = profile
         .inputs
@@ -627,8 +626,8 @@ pub fn write_filtered(profile: &Profile, keep: &dyn Fn(&Element) -> bool) -> Str
     out
 }
 
-/// The bytes of the saved file: UTF-8 with a byte order mark, as Python
-/// writes it (`utf-8-sig`).
+/// The bytes of the saved file: UTF-8 with a byte order mark, as the old program
+/// wrote it (`utf-8-sig`).
 #[cfg(test)]
 pub fn to_file_bytes(profile: &Profile) -> Vec<u8> {
     let mut text = String::from(BOM);
@@ -636,7 +635,7 @@ pub fn to_file_bytes(profile: &Profile) -> Vec<u8> {
     text.into_bytes()
 }
 
-/// What ElementTree's serializer does with namespaced names (`_namespaces`):
+/// What ElementTree's serializer does with namespaced names:
 /// each `{uri}local` becomes `prefix:local`, prefixes `ns0`, `ns1`, ... in the
 /// order the namespaces first appear (the well-known ones keep theirs, `xml`
 /// is never declared), and the `xmlns:` declarations go first on `root`,
@@ -717,7 +716,7 @@ fn push_text(parent: &mut Element, tag: &str, text: &str) {
         .push(Node::Element(Element::with_text(tag, text)));
 }
 
-/// One binding's input as the file writes it (Python `InputItem.to_xml`): the one writer
+/// One binding's input as the file writes it: the one writer
 /// the profile file, snapshots, Device Pack blocks and the `.gmap` wires all use.
 pub fn input_element(input: &Input) -> Element {
     let mut node = Element::new("input");
@@ -834,7 +833,7 @@ mod tests {
         ),
     ];
 
-    // ---- Port of test/golden_files/compare.py same_xml (ElementTree view:
+    // ---- The golden comparison `same_xml` (ElementTree view:
     // text before the first child, a tail after each child; comments and
     // processing instructions dropped, as ElementTree's default parser does).
 
@@ -969,7 +968,7 @@ mod tests {
 
     #[test]
     fn repeated_saves_do_not_grow() {
-        // To-do 168 / quirk Q1: Python's writer adds blank lines to raw XML
+        // To-do 168 / quirk Q1: the old writer added blank lines to raw XML
         // on every save. This writer gives the same bytes every time.
         for (name, text) in SAMPLES {
             let first = write(&read(text).unwrap());
@@ -1247,7 +1246,7 @@ mod tests {
     }
 
     // ---- Gap fixes: RUST-PROFILE-PRUNE, -VERSION, -SECTIONS, -LOAD-WARNINGS. Expected
-    // text is what Python's `_xml_text` (ElementTree + minidom) wrote for the same input.
+    // text is what the old writer (ElementTree + minidom) wrote for the same input.
 
     const GAP_FILE: &str = r#"<profile version="14" xmlns:x="urn:a" xmlns:y="urn:b">
     <extra>dropped</extra>

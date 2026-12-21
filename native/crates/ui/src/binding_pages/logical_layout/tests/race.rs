@@ -2,9 +2,9 @@
 
 //! The Logical Device page under the Qt driver (H24 part b): the races the QObject has to
 //! survive, made deterministic by a hook that runs inside the step. A change notice from the
-//! program that arrives while the page writes is skipped (Python's `_writing`); an input event
+//! program that arrives while the page writes is skipped (the old program's writing); an input event
 //! that arrives while a step runs is handled at once and its signals join the step's own, in
-//! place (golden.json's `input_during_a_write` compares the order against the Python model).
+//! place (golden.json's `input_during_a_write` compares the order against the old program model).
 
 use std::cell::RefCell;
 use std::rc::Rc;

@@ -3,7 +3,7 @@
 //! The 12 `Gremlin.Profile` types in a real QML engine on the off-screen application (the
 //! platform is set inside Qt and asserted before anything else): QML that imports the
 //! module and types properties with every type loads, and the objects answer, edit the
-//! profile and follow the program's notices through the hub as the Python models did.
+//! profile and follow the program's notices through the hub as the old program models did.
 //!
 //! One test, run in its own process: Qt allows one application per process and every call
 //! from the thread that made it.
@@ -253,7 +253,7 @@ fn the_types_load_in_qml_and_follow_the_program_off_screen() {
     ];
     assert!(objects.iter().all(|(_, a)| *a != 0), "{objects:?}");
     assert_eq!(make_bare("NoSuchModel"), 0);
-    // Python's ActionModel (the editors' abstract base) is not registered: no QML names it.
+    // The old program's ActionModel (the editors' abstract base) is not registered: no QML names it.
     assert_eq!(make_bare("ActionModel"), 0);
     let base = qml_check(
         "import QtQml\nimport Gremlin.Profile 1.0\nQtObject { property ActionModel a: null }",

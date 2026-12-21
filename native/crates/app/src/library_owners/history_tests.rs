@@ -2,7 +2,7 @@
 
 //! LIB-HIST: each Device Library change is one History entry, and the window's Undo and Redo put
 //! it back and do it again. Replayed against `library_history_expected.json` (first made by the
-//! Python program, since removed; recorded again by the test after a change by design, 10 S72-S82:
+//! old program, since removed; recorded again by the test after a change by design, 10 S72-S82:
 //! `GREMLIN_RECORD_GOLDEN=1`, the diff read against the spec), over the app's real owners: the
 //! Library's owner with History (its writer thread) whose host is the app's History host bound to
 //! the Library, the module store and the open profile. After each step: its answer, Edit's Undo
@@ -80,8 +80,10 @@ impl LibraryOs for Os {
         default
     }
     fn save_split(&self, _name: &str, _value: f64) {}
-    fn move_folder(&self, _target: &str) -> Result<(), (String, String)> {
-        Err(("ValueError".to_owned(), "not moved in a test".to_owned()))
+    fn move_folder(&self, _target: &str) -> Result<(), gremlin_core::library::MoveError> {
+        Err(gremlin_core::library::MoveError::FolderRefused(
+            "not moved in a test".to_owned(),
+        ))
     }
 }
 
@@ -392,14 +394,14 @@ fn answer(op: &str, out: &Value) -> Value {
             "error": out.get("error").cloned().unwrap_or(json!("")),
         }),
         "restore" => json!({"ok": out["ok"], "message": out["message"]}),
-        // set_settings answers nothing in Python (None).
+        // set_settings answers nothing (None).
         "set_settings" => Value::Null,
         _ => json!({"ok": out["ok"], "error": out.get("error").cloned().unwrap_or(json!(""))}),
     }
 }
 
-/// Every Library change of the Python run, made again (`today` names the call the program has
-/// now), is a step Undo and Redo put back, and what it leaves is what was recorded when this
+/// Every Library change of the old program's run, made again (`today` names the call the
+/// program has now), is a step Undo and Redo put back, and what it leaves is what was recorded when this
 /// was last reviewed: the answer, Edit's Undo and Redo texts, the History entries it added and
 /// the Library and profiles folders. To record again run this test once with
 /// `GREMLIN_RECORD_GOLDEN=1` and read the diff of `library_history_expected.json` against the
@@ -455,7 +457,7 @@ fn every_library_change_is_the_recorded_history_entry_and_undo_redo_put_it_back(
                 let out = rig
                     .backend
                     .call(&method, args)
-                    .unwrap_or_else(|f| json!({"raised": format!("{}: {}", f.kind, f.message)}));
+                    .unwrap_or_else(|f| json!({"raised": f.to_string()}));
                 let noted = steps.note(since, "", None, None);
                 (out, json!(noted))
             }

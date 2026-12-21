@@ -6,7 +6,7 @@
 use super::*;
 
 impl Rules {
-    /// `__init__` without the page: Basic Center, Normal and Precision 0 / 100, nothing open.
+    /// the constructor without the page: Basic Center, Normal and Precision 0 / 100, nothing open.
     pub fn new() -> Rules {
         let mut rules = Rules {
             shape: SensitivityShape::Center,
@@ -47,7 +47,7 @@ impl Rules {
         rules
     }
 
-    // Inputs the owner (Python today) keeps.
+    // Inputs the owner keeps.
 
     /// The Run state (`editing_locked()`); the model calls `refresh` after changing it.
     pub fn set_running(&mut self, running: bool) {
@@ -165,7 +165,7 @@ impl Rules {
         self.works = works;
     }
 
-    /// `self._gentle_none = self._basic_flat()` after the read-back.
+    /// `gentle_none = basic_flat()` after the read-back.
     pub fn finish_read(&mut self) {
         self.gentle_none = self.basic_flat();
         self.dirty = false;

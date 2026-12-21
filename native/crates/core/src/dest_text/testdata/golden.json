@@ -166,10 +166,7 @@
   {
    "claim": 2,
    "kind": "button",
-   "raised": [
-    "TypeError",
-    "'int' object is not iterable"
-   ]
+   "raised": "wrong type: a list of ids was expected, found a number"
   },
   {
    "claim": 2,
@@ -199,10 +196,7 @@
   {
    "claim": 3,
    "kind": "button",
-   "raised": [
-    "TypeError",
-    "'float' object is not iterable"
-   ]
+   "raised": "wrong type: a list of ids was expected, found a number"
   },
   {
    "claim": 3,
@@ -232,10 +226,7 @@
   {
    "claim": 4,
    "kind": "button",
-   "raised": [
-    "TypeError",
-    "'bool' object is not iterable"
-   ]
+   "raised": "wrong type: a list of ids was expected, found a true / false value"
   },
   {
    "claim": 4,
@@ -499,10 +490,7 @@
   {
    "claim": 12,
    "kind": "hat",
-   "raised": [
-    "TypeError",
-    "'int' object is not iterable"
-   ]
+   "raised": "wrong type: a list of ids was expected, found a number"
   },
   {
    "claim": 12,
@@ -591,10 +579,7 @@
   {
    "claim": 15,
    "kind": "button",
-   "raised": [
-    "OverflowError",
-    "cannot convert float infinity to integer"
-   ]
+   "raised": "out of range: an infinite number can't be an id"
   },
   {
    "claim": 15,
@@ -624,10 +609,7 @@
   {
    "claim": 16,
    "kind": "button",
-   "raised": [
-    "TypeError",
-    "'int' object is not iterable"
-   ]
+   "raised": "wrong type: a list of ids was expected, found a number"
   },
   {
    "claim": 16,
@@ -657,10 +639,7 @@
   {
    "claim": 17,
    "kind": "button",
-   "raised": [
-    "TypeError",
-    "'float' object is not iterable"
-   ]
+   "raised": "wrong type: a list of ids was expected, found a number"
   },
   {
    "claim": 17,
@@ -1365,73 +1344,49 @@
    "id": 3,
    "type": 1,
    "control": 0,
-   "raised": [
-    "TypeError",
-    "'int' object is not iterable"
-   ]
+   "raised": "wrong type: a list of ids was expected, found a number"
   },
   {
    "id": 3,
    "type": 1,
    "control": 1,
-   "raised": [
-    "TypeError",
-    "'int' object is not iterable"
-   ]
+   "raised": "wrong type: a list of ids was expected, found a number"
   },
   {
    "id": 3,
    "type": 1,
    "control": 2,
-   "raised": [
-    "TypeError",
-    "'int' object is not iterable"
-   ]
+   "raised": "wrong type: a list of ids was expected, found a number"
   },
   {
    "id": 3,
    "type": 1,
    "control": 3,
-   "raised": [
-    "TypeError",
-    "'int' object is not iterable"
-   ]
+   "raised": "wrong type: a list of ids was expected, found a number"
   },
   {
    "id": 3,
    "type": 1,
    "control": 4,
-   "raised": [
-    "TypeError",
-    "'int' object is not iterable"
-   ]
+   "raised": "wrong type: a list of ids was expected, found a number"
   },
   {
    "id": 3,
    "type": 1,
    "control": 8,
-   "raised": [
-    "TypeError",
-    "'int' object is not iterable"
-   ]
+   "raised": "wrong type: a list of ids was expected, found a number"
   },
   {
    "id": 3,
    "type": 1,
    "control": 9,
-   "raised": [
-    "TypeError",
-    "'int' object is not iterable"
-   ]
+   "raised": "wrong type: a list of ids was expected, found a number"
   },
   {
    "id": 3,
    "type": 1,
    "control": 12,
-   "raised": [
-    "TypeError",
-    "'int' object is not iterable"
-   ]
+   "raised": "wrong type: a list of ids was expected, found a number"
   },
   {
    "id": 3,
@@ -1485,73 +1440,49 @@
    "id": 3,
    "type": 3,
    "control": 0,
-   "raised": [
-    "TypeError",
-    "'int' object is not iterable"
-   ]
+   "raised": "wrong type: a list of ids was expected, found a number"
   },
   {
    "id": 3,
    "type": 3,
    "control": 1,
-   "raised": [
-    "TypeError",
-    "'int' object is not iterable"
-   ]
+   "raised": "wrong type: a list of ids was expected, found a number"
   },
   {
    "id": 3,
    "type": 3,
    "control": 2,
-   "raised": [
-    "TypeError",
-    "'int' object is not iterable"
-   ]
+   "raised": "wrong type: a list of ids was expected, found a number"
   },
   {
    "id": 3,
    "type": 3,
    "control": 3,
-   "raised": [
-    "TypeError",
-    "'int' object is not iterable"
-   ]
+   "raised": "wrong type: a list of ids was expected, found a number"
   },
   {
    "id": 3,
    "type": 3,
    "control": 4,
-   "raised": [
-    "TypeError",
-    "'int' object is not iterable"
-   ]
+   "raised": "wrong type: a list of ids was expected, found a number"
   },
   {
    "id": 3,
    "type": 3,
    "control": 8,
-   "raised": [
-    "TypeError",
-    "'int' object is not iterable"
-   ]
+   "raised": "wrong type: a list of ids was expected, found a number"
   },
   {
    "id": 3,
    "type": 3,
    "control": 9,
-   "raised": [
-    "TypeError",
-    "'int' object is not iterable"
-   ]
+   "raised": "wrong type: a list of ids was expected, found a number"
   },
   {
    "id": 3,
    "type": 3,
    "control": 12,
-   "raised": [
-    "TypeError",
-    "'int' object is not iterable"
-   ]
+   "raised": "wrong type: a list of ids was expected, found a number"
   },
   {
    "id": 3,
@@ -1653,73 +1584,49 @@
    "id": 3,
    "type": 6,
    "control": 0,
-   "raised": [
-    "TypeError",
-    "'int' object is not iterable"
-   ]
+   "raised": "wrong type: a list of ids was expected, found a number"
   },
   {
    "id": 3,
    "type": 6,
    "control": 1,
-   "raised": [
-    "TypeError",
-    "'int' object is not iterable"
-   ]
+   "raised": "wrong type: a list of ids was expected, found a number"
   },
   {
    "id": 3,
    "type": 6,
    "control": 2,
-   "raised": [
-    "TypeError",
-    "'int' object is not iterable"
-   ]
+   "raised": "wrong type: a list of ids was expected, found a number"
   },
   {
    "id": 3,
    "type": 6,
    "control": 3,
-   "raised": [
-    "TypeError",
-    "'int' object is not iterable"
-   ]
+   "raised": "wrong type: a list of ids was expected, found a number"
   },
   {
    "id": 3,
    "type": 6,
    "control": 4,
-   "raised": [
-    "TypeError",
-    "'int' object is not iterable"
-   ]
+   "raised": "wrong type: a list of ids was expected, found a number"
   },
   {
    "id": 3,
    "type": 6,
    "control": 8,
-   "raised": [
-    "TypeError",
-    "'int' object is not iterable"
-   ]
+   "raised": "wrong type: a list of ids was expected, found a number"
   },
   {
    "id": 3,
    "type": 6,
    "control": 9,
-   "raised": [
-    "TypeError",
-    "'int' object is not iterable"
-   ]
+   "raised": "wrong type: a list of ids was expected, found a number"
   },
   {
    "id": 3,
    "type": 6,
    "control": 12,
-   "raised": [
-    "TypeError",
-    "'int' object is not iterable"
-   ]
+   "raised": "wrong type: a list of ids was expected, found a number"
   },
   {
    "id": 3,

@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! OSC's Module Setup "Server" section (09 S96, S97, S160, D-09-OSC-FILE, D-09-OSC-OUTPUT,
-//! D-09-OSC-DISCOVERY, D-09-OSC-COMPANION; moved from `OscServerModel` in
-//! `gremlin/ui/osc_option.py`): checks every setting and target, keeps the state the page
+//! D-09-OSC-DISCOVERY, D-09-OSC-COMPANION): checks every setting and target, keeps the state the page
 //! shows and the message line.
 //!
 //! No Qt. OSC's file (read and write, with the "OSC file could not be saved" log and trace
@@ -32,7 +31,7 @@ pub enum Event {
     Found,
     PcAddresses,
     /// Not a signal: the model's own handler for this notice comes next, so the models made
-    /// before it hear the notice first (Python ran every model's handler in the order they
+    /// before it hear the notice first (every model's handler runs in the order they
     /// were made, the writer's nested among them).
     NoticeStart(Notice),
     /// Not a signal: the model's own handler for this notice is done, so the models made
@@ -180,9 +179,9 @@ pub enum Notice {
     Found,
 }
 
-/// What the page needs from OSC's file, discovery and the PC (Python).
+/// What the page needs from OSC's file, discovery and the PC.
 pub trait ServerBackend: Send + Sync {
-    /// The notices that came in during the last call (Python ran its handlers inside the
+    /// The notices that came in during the last call (the program runs its handlers inside the
     /// call; the model runs them right after it, before anything else).
     fn take_notices(&self) -> Vec<Notice> {
         Vec::new()
@@ -274,7 +273,7 @@ impl Server {
         &self.targets
     }
 
-    /// `_get`.
+    /// The server setting for `key`, its default if unset, or null if unknown.
     pub fn get(&self, key: &str) -> Value {
         self.server
             .get(key)
@@ -283,7 +282,7 @@ impl Server {
             .unwrap_or(Value::Null)
     }
 
-    /// Python truthiness of a setting.
+    /// The old program's truthiness rule for a setting.
     pub fn flag(&self, key: &str) -> bool {
         match self.get(key) {
             Value::Bool(b) => b,
@@ -295,7 +294,7 @@ impl Server {
         }
     }
 
-    /// `str(self._get(key))`.
+    /// The text of the setting `key`.
     pub fn text(&self, key: &str) -> String {
         py_str(&self.get(key))
     }
@@ -327,7 +326,7 @@ impl Server {
         vec![Event::Changed]
     }
 
-    /// The handlers Python ran inside the call that just ended, in their order.
+    /// The handlers that ran inside the call that just ended, in their order.
     pub fn drain(&mut self, be: &dyn ServerBackend, out: &mut Vec<Event>) {
         for notice in be.take_notices() {
             out.push(Event::NoticeStart(notice));
@@ -339,7 +338,7 @@ impl Server {
         }
     }
 
-    /// `_say`.
+    /// Shows a message (and whether it failed); raises the event only when it changed.
     fn say(&mut self, text: &str, failed: bool, out: &mut Vec<Event>) {
         if text != self.message || failed != self.failed {
             self.message = text.to_owned();
@@ -348,7 +347,7 @@ impl Server {
         }
     }
 
-    /// `setValue(key, value)`; `value` as Python's `str()` of it and as `bool()` of it.
+    /// `setValue(key, value)`; `value` as `str()` of it and as `bool()` of it.
     pub fn set_value(
         &mut self,
         be: &dyn ServerBackend,

@@ -1,20 +1,19 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The mode manager of the stopped program (04 S44, S46, S52; MODE-LOCK, 2026-12-13).
-//! Python: `gremlin/mode_manager.py`'s module-level last-mode store (`_pending_last`,
-//! `_stored_last_modes`, `flush_last_modes`, `_rewrite_stored_name`, `resolve_start_mode`) and
+//! The mode manager of the stopped program (04 S44, S46, S52; MODE-LOCK, 2026-12-13). The last-mode
+//! store (the pending and stored last modes, their flushing and renaming, `resolve_start_mode`) and
 //! the toolbar mode a stopped program keeps; the Run's own mode stack is `Wiring`'s.
 //!
-//! - The mode shown while stopped (the toolbar's pick; it persists while stopped) and the one
-//!   a Run starts in ([`ModeManager::resolve_start_mode`]: a named start-up mode, else Last
-//!   Active: the mode the profile was last on while running, when it still exists, else the top
-//!   row of the mode list).
-//! - The stored last mode per profile (setting `last-mode-per-profile`, one entry per file,
-//!   matched with `same_path`): kept in memory while a Run goes ([`ModeManager::note_mode`]:
-//!   only a mode that is not temporary) and saved at Run stop and quit ([`ModeManager::flush`]), and an hour after the last change at
-//!   the latest (S55, the safety net).
-//! - A rename or delete of a mode, which only happens while stopped (modes are not edited
-//!   while a Run is going, 04 S49, D-04-NO-PROFILE-EDITS-RUNNING), rewrites the stored last mode
+//! - The mode shown while stopped (the toolbar's pick; it persists while stopped) and the one a Run
+//!   starts in ([`ModeManager::resolve_start_mode`]: a named start-up mode, else Last Active: the
+//!   mode the profile was last on while running, when it still exists, else the top row of the mode
+//!   list).
+//! - The stored last mode per profile (setting `last-mode-per-profile`, one entry per file, matched
+//!   with `same_path`): kept in memory while a Run goes ([`ModeManager::note_mode`]: only a mode
+//!   that is not temporary) and saved at Run stop and quit ([`ModeManager::flush`]), and an hour
+//!   after the last change at the latest (S55, the safety net).
+//! - A rename or delete of a mode, which only happens while stopped (modes are not edited while a
+//!   Run is going, 04 S49, D-04-NO-PROFILE-EDITS-RUNNING), rewrites the stored last mode
 //!   ([`ModeManager::rename_stored`], [`ModeManager::drop_stored`]); the window's mode follows
 //!   ([`ModeManager::follow_editor`]).
 
@@ -53,7 +52,7 @@ type Follow = Arc<dyn Fn(&str, &str) + Send + Sync>;
 struct State {
     /// The mode the program shows while stopped (and the one a Run starts in).
     stopped_mode: String,
-    /// Last modes changed since the last flush, by profile file (`_pending_last`).
+    /// Last modes changed since the last flush, by profile file.
     pending: Vec<(String, String)>,
     /// The hour's safety flush, moved later by each change (`deferred_write` key "last-mode").
     flush_timer: Option<TimerHandle>,
@@ -197,7 +196,7 @@ impl ModeManager {
         self.rewrite(path, name, None);
     }
 
-    /// `_rewrite_stored_name`: only when the profile's stored last mode is `old`.
+    /// Only when the profile's stored last mode is `old`.
     fn rewrite(&self, path: &str, old: &str, new: Option<&str>) {
         if path.is_empty() {
             return;
@@ -286,7 +285,7 @@ fn last_of(stored: &BTreeMap<String, String>, path: &str) -> Option<String> {
         .map(|(_, mode)| mode.clone())
 }
 
-/// `_put_last_mode`: one entry per file, other spellings of it go.
+/// One entry per file, other spellings of it go.
 fn put(stored: &mut BTreeMap<String, String>, path: &str, mode: Option<&str>) {
     stored.retain(|key, _| !same_path(key, path));
     if let Some(mode) = mode.filter(|m| !m.is_empty()) {

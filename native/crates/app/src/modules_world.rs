@@ -3,8 +3,7 @@
 //! Feature `qt`: what Home's cards and Configure Module's list ask of the program
 //! (`gremlin_ui::backends::modules::ModulesWorld`): the device list and its names, the open
 //! profile's wires, the Output module, the OSC and keyboard tables and the program's own seams
-//! (the activity log, the settings notice, the error dialog). Python:
-//! `rust_install._ModulesBackend` over `gremlin.ui.module_model`.
+//! (the activity log, the settings notice, the error dialog).
 
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, Weak};
@@ -326,7 +325,7 @@ impl ModulesWorld for ProgramModulesWorld {
         engine.output_module().vjoy_in_use_elsewhere(id)
     }
 
-    /// `id(shared_state.current_profile)`: the open profile's serial.
+    /// The open profile's serial.
     fn profile_id(&self) -> u64 {
         self.profile.serial()
     }
@@ -422,7 +421,7 @@ impl ModulesWorld for ProgramModulesWorld {
             .collect()
     }
 
-    /// The keys `_load_keyboard` walks: the named keys the program's table holds.
+    /// The keys the keyboard load walks: the named keys the program's table holds.
     fn keyboard_listed(&self) -> Vec<Key> {
         lock(&self.owners.keys)
             .static_keys()

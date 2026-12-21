@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Delete File and Delete Device (`gremlin/ui/hardware_profile.py`: `_autosave`,
-//! `_open_profile_paths`, `delete_module_file`, `delete_preview`, `delete_device`): the order of
+//! Delete File and Delete Device (`_autosave`, `_open_profile_paths`, `delete_module_file`,
+//! `delete_preview`, `delete_device`): the order of
 //! the steps and the texts. What the program owns (the Device Library's autosave, the module
 //! store's delete, the open profile) is reached through [`DeleteEnv`].
 
@@ -36,7 +36,7 @@ pub trait DeleteEnv {
     fn in_one_library_change(&self, body: &mut dyn FnMut() -> String) -> String;
     /// `store.delete(name, guid, pictures=, who=)`: the error text, "" when it went.
     fn store_delete(&self, name: &str, guid: &str, pictures: bool, who: &str) -> String;
-    /// `run_scope.running() or shared_state.runtime_active()`.
+    /// `run_scope.running() or runtime_active()`.
     fn profile_running(&self) -> bool;
     /// `hardware.plugged_in(guid, name)`.
     fn plugged_in(&self, name: &str, guid: &str) -> bool;

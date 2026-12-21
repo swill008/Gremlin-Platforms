@@ -83,7 +83,7 @@ pub struct MouseEvent {
     pub is_pressed: bool,
 }
 
-/// `_keyboard_event`: the key event for a hook call, or `None` when it is not one to
+/// The key event for a hook call, or `None` when it is not one to
 /// handle (`n_code < 0`, scan code 0, or the AltGr control key).
 pub fn key_event(n_code: i32, w_param: u32, msg: &KBDLLHOOKSTRUCT) -> Option<KeyEvent> {
     if n_code < 0 || msg.scanCode == 0 || msg.scanCode == SCAN_ALTGR_CTRL {
@@ -121,7 +121,7 @@ pub fn drain_key_events(
     handed
 }
 
-/// `_mouse_event`: the mouse event for a hook call, or `None` for a move or a call that
+/// The mouse event for a hook call, or `None` for a move or a call that
 /// is not `HC_ACTION`.
 pub fn mouse_event(n_code: i32, w_param: u32, msg: &MSLLHOOKSTRUCT) -> Option<MouseEvent> {
     if n_code != HC_ACTION || w_param == WM_MOUSEMOVE {

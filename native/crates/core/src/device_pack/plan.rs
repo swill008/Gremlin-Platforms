@@ -28,7 +28,7 @@ use std::collections::HashSet;
 
 use super::*;
 
-/// `_plan_wires`'s answer: what importing the ticked modes would write.
+/// The wires plan's answer: what importing the ticked modes would write.
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct Plan {
     pub modes: Vec<String>,
@@ -92,7 +92,7 @@ pub(super) fn tree_get<'a>(tree: &'a Tree, name: &str) -> Option<&'a str> {
         .map(|(_, p)| p.as_str())
 }
 
-/// `_is_osc_block`.
+/// Whether an action block belongs to OSC: it has an `<osc-uid>` or names the OSC device.
 pub(super) fn is_osc_block(node: &Element) -> bool {
     node.child("osc-uid").is_some()
         || guid_key(&find_text(node, "device-id").unwrap_or_default()) == guid_key(UUID_OSC)
@@ -106,7 +106,7 @@ pub(super) fn osc_uid_of_block(node: &Element) -> Option<String> {
     (!text.is_empty()).then_some(text)
 }
 
-/// `_set_osc_ref`: the block's OSC input (type, number, `<osc-uid>` after `<input-id>`).
+/// The block's OSC input (type, number, `<osc-uid>` after `<input-id>`).
 pub(super) fn set_osc_ref(node: &mut Element, kind: &str, number: i64, uid: &str) {
     if let Some(t) = find_child_mut(node, "input-type") {
         t.set_text(kind);
@@ -145,7 +145,7 @@ pub(super) fn mode_here(profile: &ProfileModel, name: &str) -> String {
     name.to_owned()
 }
 
-/// `_match_modes`: the plan and mode tree with each pack mode under the name of the
+/// The plan and mode tree with each pack mode under the name of the
 /// look-alike mode this profile has (`add_mode` refuses look-alikes). A Change Mode goes to
 /// the same names, and the modes it can't reach are in `wrong_modes`.
 pub(super) fn match_modes(profile: &ProfileModel, plan: &Plan, tree: &Tree) -> (Plan, Tree) {
@@ -239,7 +239,7 @@ pub(super) fn modes_to_come(modes: &[String], tree: &Tree) -> HashSet<String> {
     coming
 }
 
-/// What a wires import changed, for Restore Import (`_apply_wires`'s second answer).
+/// What a wires import changed, for Restore Import (the wires apply's second answer).
 #[derive(Debug, Clone, Default)]
 pub struct WiresUndo {
     pub uid: String,
@@ -254,7 +254,7 @@ pub struct WiresUndo {
     pub osc_targets: Vec<String>,
 }
 
-/// What Restore Import needs to put a replaced input back (`_input_back`).
+/// What Restore Import needs to put a replaced input back.
 #[derive(Debug, Clone)]
 pub struct InputBack {
     pub key: InputKey,
@@ -279,7 +279,7 @@ pub(super) fn mode_or_default(input: &Input) -> &str {
     }
 }
 
-/// `Python InputItem.to_xml` as text.
+/// An input item as XML text.
 pub(super) fn input_xml(input: &Input) -> String {
     et_tostring(&crate::profile_xml::input_element(input))
 }
@@ -382,7 +382,7 @@ pub(super) fn number_moves(
     moves
 }
 
-/// `_vjoy_moves`: the vJoy device numbers the wires follow when an output is put on
+/// The vJoy device numbers the wires follow when an output is put on
 /// another vJoy.
 pub(super) fn vjoy_moves(
     outputs: &[Doc],

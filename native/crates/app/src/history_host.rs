@@ -278,8 +278,13 @@ fn stem_of(text: &str) -> String {
 // ---- the settings, as History puts them back -----------------------------------------
 
 /// `property_from_string(kind, text)` for a stored value (`_restore_settings`): the setting
-/// as Python converts it, or Python's error text.
-fn setting_of(kind: PropertyType, value: &Value) -> Result<Setting, String> {
+/// as Python converts it, or Python's error text. `subject` (the setting's title) is worked
+/// out only when the value can't be read.
+fn setting_of(
+    kind: PropertyType,
+    value: &Value,
+    subject: impl Fn() -> String,
+) -> Result<Setting, String> {
     use PropertyType as T;
     // A list or a dict (action priorities) is kept as itself; so is any type Python has no
     // string conversion for.
@@ -289,37 +294,38 @@ fn setting_of(kind: PropertyType, value: &Value) -> Result<Setting, String> {
     };
     match kind {
         T::String | T::Selection => Ok(Setting::Text(text)),
-        T::Int => python_int(&text).map(Setting::Int).ok_or_else(|| {
-            format!(
-                "invalid literal for int() with base 10: {}",
-                str_repr(&text)
-            )
-        }),
+        T::Int => python_int(&text)
+            .map(Setting::Int)
+            .ok_or_else(|| saved_value_is_not(&text, Some(&subject()), "a whole number")),
         T::Float => python_float(&text)
             .map(Setting::Float)
-            .ok_or_else(|| format!("could not convert string to float: {}", str_repr(&text))),
-        T::Bool => {
-            let numeric = !text.is_empty() && text.chars().all(char::is_numeric);
-            gremlin_core::action_write::parse_bool(Some(&text))
-                .map(Setting::Bool)
-                .ok_or_else(|| {
-                    // `ProfileError`: `str()` is the repr of its message.
-                    str_repr(&if numeric {
-                        format!("Invalid bool value used: {text}")
-                    } else {
-                        format!("Invalid bool type/value used: <class 'str'>/{text}")
-                    })
-                })
-        }
+            .ok_or_else(|| saved_value_is_not(&text, Some(&subject()), "a decimal number")),
+        T::Bool => gremlin_core::action_write::parse_bool(Some(&text))
+            .map(Setting::Bool)
+            .ok_or_else(|| saved_value_is_not(&text, Some(&subject()), "yes or no")),
         T::InputType => InputType::from_name(&text)
             .map(|_| Setting::Text(text))
             .map_err(|e| plain(&e)),
         T::HatDirection => gremlin_core::config::HatDirection::from_name(&text)
             .map(Setting::Hat)
-            .ok_or_else(|| str_repr(&format!("Invalid HatDirection lookup, {text}"))),
+            .ok_or_else(|| saved_value_is_not(&text, Some(&subject()), "a hat direction")),
         T::AxisMode | T::ActivationMode | T::Uuid | T::Point2D => Ok(Setting::Text(text)),
         T::Path => Ok(Setting::path(&text)),
         _ => Ok(Setting::Json(value.clone())),
+    }
+}
+
+/// The reason History gives when a saved value can't be put back: `the saved value 'abc' of
+/// 'Axis deadzone' isn't a decimal number.` (a setting: the subject is its title as Options
+/// shows it, or its key) or `the saved value 'x' isn't a whole number` (an input has none).
+fn saved_value_is_not(text: &str, subject: Option<&str>, what: &str) -> String {
+    match subject {
+        Some(subject) => format!(
+            "the saved value {} of {} isn't {what}.",
+            str_repr(text),
+            str_repr(subject)
+        ),
+        None => format!("the saved value {} isn't {what}", str_repr(text)),
     }
 }
 
@@ -618,12 +624,8 @@ impl AppHistoryHost {
         let kind =
             InputType::from_name(&text_of(subject.get("inputType"))).map_err(|e| plain(&e))?;
         let id_text = text_of(subject.get("inputId"));
-        let number = python_int(&id_text).ok_or_else(|| {
-            format!(
-                "invalid literal for int() with base 10: {}",
-                str_repr(&id_text)
-            )
-        })?;
+        let number = python_int(&id_text)
+            .ok_or_else(|| saved_value_is_not(&id_text, None, "a whole number"))?;
         let mode = text_or(subject.get("mode"), "Default");
         let snapshot = side.filter(|s| !s.is_empty()).map(|s| InputSnapshot {
             input: text_or_empty(s.get("input")),
@@ -810,9 +812,9 @@ impl HistoryHost for AppHistoryHost {
             let (Some(section), Some(group), Some(name)) =
                 (parts.next(), parts.next(), parts.next())
             else {
-                let got = key.split('/').count();
                 return Err(fail(format!(
-                    "not enough values to unpack (expected 3, got {got})"
+                    "the saved setting name {} isn't in the form section/group/name.",
+                    str_repr(key)
                 )));
             };
             if !t.config.exists(section, group, name) {
@@ -822,7 +824,11 @@ impl HistoryHost for AppHistoryHost {
                 .config
                 .data_type(section, group, name)
                 .map_err(|e| fail(plain(&e)))?;
-            let setting = setting_of(kind, value).map_err(fail)?;
+            let subject = || {
+                self.words
+                    .entry_title(name, &format!("{section}/{group}/{name}"))
+            };
+            let setting = setting_of(kind, value, subject).map_err(fail)?;
             values.push((
                 section.to_owned(),
                 group.to_owned(),

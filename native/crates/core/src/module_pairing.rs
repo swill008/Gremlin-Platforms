@@ -1,20 +1,20 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! LIB-VIEW: the lists of the vJoy Viewer and the Device Mapping Editor's device list
-//! (`gremlin/ui/module_pairing.py`: `device_rows`, `_module_pair_rows`;
-//! `gremlin/ui/viewer_devices.py`: `device_rows`). The rules live here; what only the program
+//! (`device_rows`, the module pair rows). The rules live here; what only the program
 //! knows (the device lists, the module files, the output modules' documents, the Home cards'
 //! names, the built-in inputs' own labels) comes through [`ModulePairingPort`], on top of
 //! [`PairingPort`] for the open profile's inputs and their refs.
 //!
-//! Golden: `test/golden_files/module_pairing_expected.json`, kept by hand (saved answers from the
-//! frozen Python modules), which records what each
+//! Golden: `test/golden_files/module_pairing_expected.json`, kept by hand (saved answers from
+//! the frozen Python modules), which records what each
 //! seam answered for each call; the Rust test answers the same calls from that record.
 
 use std::collections::HashSet;
 
 use serde_json::Value as Json;
 
+use crate::dest_error::DestError;
 use crate::dest_text::{axis_short, claim_allows, claim_ids, kind_of_type, vjoy_dest_short};
 use crate::error::{ErrorText, GremlinError, Result};
 use crate::modules::{always_forwarded, guid_key};
@@ -22,7 +22,7 @@ use crate::pairing::{device_name, identifier_of, maps_of, PairingPort};
 
 use crate::json_value::truthy_opt as truthy;
 
-/// What the lists read outside themselves, by the Python seam each answers.
+/// What the lists read outside themselves, by the seam each answers.
 pub trait ModulePairingPort: PairingPort {
     /// `device_initialization.physical_devices()`: (`str(device_guid)`, name).
     fn physical_devices(&self) -> Vec<(String, String)>;
@@ -165,9 +165,9 @@ pub const DIMMED_PREFIX: &str = "\u{2014} in ";
 /// (07 S5); the row's `name` stays the device's own.
 pub const NOT_CONNECTED_SUFFIX: &str = " (Not connected)";
 
-fn raised(class: &str, text: &str) -> GremlinError {
-    // UNLOGGED: `class` is a Python builtin exception (TypeError, ValueError, IndexError...), not a GremlinError.
-    GremlinError::Gremlin(ErrorText::unlogged(format!("{class}: {text}")))
+fn raised(error: &DestError) -> GremlinError {
+    // UNLOGGED: a destination that can't be read, not a GremlinError the program makes.
+    GremlinError::Gremlin(ErrorText::unlogged(error.to_string()))
 }
 
 /// `str(value)` of a document field that should be text.
@@ -214,7 +214,7 @@ pub fn claim_friendly(port: &dyn ModulePairingPort, claim: &Json, kind: &str, hi
     }
 }
 
-/// What `_dest_for_vjoy` gives: the output's shown name, its id and its claim.
+/// What the vJoy destination gives: the output's shown name, its id and its claim.
 struct Dest {
     name: String,
     guid: String,
@@ -241,7 +241,7 @@ fn dest_for_vjoy(port: &dyn ModulePairingPort, vjoy_id: i64) -> Dest {
 /// `_vjoy_maps_only(item)` for item `index` of the last `items()` answer.
 fn vjoy_maps(port: &dyn ModulePairingPort, index: usize) -> Result<Vec<(Json, i64, i64)>> {
     let refs = port.item_refs(index)?;
-    let maps = maps_of(&refs).map_err(|r| raised(r.class, &r.text))?;
+    let maps = maps_of(&refs).map_err(|r| raised(&r))?;
     Ok(maps
         .into_iter()
         .filter_map(|(target, kind, control)| kind.map(|k| (target, k, control)))
@@ -469,8 +469,7 @@ fn pair_row(
     row.vjoy_label = if dest_claimed && !dest_custom.is_empty() {
         dest_custom
     } else {
-        let short =
-            vjoy_dest_short(port, vjoy_id, kind, vinput).map_err(|r| raised(r.class, &r.text))?;
+        let short = vjoy_dest_short(port, vjoy_id, kind, vinput).map_err(|r| raised(&r))?;
         if kind == 4 {
             // The hats row reads "vJoy 3 Hat 1" (picture 12); other screens keep "H1".
             short.replacen(&format!(" H{vinput}"), &format!(" Hat {vinput}"), 1)
@@ -710,7 +709,7 @@ fn pair_label(port: &dyn ModulePairingPort, count: usize) -> Result<String> {
     let mut xbox: Vec<i64> = Vec::new();
     for index in 0..count {
         let refs = port.item_refs(index)?;
-        for (target, kind, _) in maps_of(&refs).map_err(|r| raised(r.class, &r.text))? {
+        for (target, kind, _) in maps_of(&refs).map_err(|r| raised(&r))? {
             let id = identifier_of(&target).unwrap_or(0);
             if kind.is_none() {
                 xbox.push(id);
@@ -752,10 +751,7 @@ fn has_wires(port: &dyn ModulePairingPort, guid: &str) -> Result<(usize, bool)> 
     let items = port.items(guid)?;
     for index in 0..items.len() {
         let refs = port.item_refs(index)?;
-        if !maps_of(&refs)
-            .map_err(|r| raised(r.class, &r.text))?
-            .is_empty()
-        {
+        if !maps_of(&refs).map_err(|r| raised(&r))?.is_empty() {
             return Ok((items.len(), true));
         }
     }

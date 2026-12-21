@@ -31,7 +31,7 @@ impl<'a> PackImport<'a> {
         found
     }
 
-    /// `_write_module`: writes one module file, keeping the previous one in its device
+    /// Writes one module file, keeping the previous one in its device
     /// folder's `imported/`. Returns the backup's name ("" for a new file).
     pub(super) fn write_module(
         &self,
@@ -60,7 +60,7 @@ impl<'a> PackImport<'a> {
         Ok(backup_name)
     }
 
-    /// `_write_pictures`: writes the ticked pictures the doc names into the device
+    /// Writes the ticked pictures the doc names into the device
     /// folder's `pictures/`, and points the doc's refs at them. An image here with the same
     /// name and other bytes is never replaced: the incoming one gets a free name
     /// ("name (2).png"), so the chips that use the image here keep it. The same image again
@@ -349,7 +349,7 @@ impl<'a> PackImport<'a> {
         (visible && self.store.photo_key_matches(data, doc, base)).then_some(data.as_slice())
     }
 
-    /// `_take_device_photo`: the pack's background picture goes in the device folder when
+    /// The pack's background picture goes in the device folder when
     /// it matches the background the import leaves (08 S75).
     pub(super) fn take_device_photo(
         &self,
@@ -371,7 +371,7 @@ impl<'a> PackImport<'a> {
         self.store.write_device_photo(base, data)
     }
 
-    /// `_put_back`: puts files back as they were before a failed import wrote them.
+    /// Puts files back as they were before a failed import wrote them.
     pub(super) fn put_back(&self, files: &[Written]) {
         for (path, previous) in files.iter().rev() {
             let _ = match previous {

@@ -1,15 +1,16 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Golden tests: `testdata/golden.json` is what the old Python `OscFeedbackModel` said and asked of OSC's file and its other owners for the same steps
-//! (saved answers, kept by hand). The backend here replays the recorded answers and fails when a
-//! call comes in another order or with other arguments.
+//! Golden tests: `testdata/golden.json` is what the old `OscFeedbackModel` said and asked of OSC's
+//! file and its other owners for the same steps (saved answers, kept by hand). The backend here
+//! replays the recorded answers and fails when a call comes in another order or with other
+//! arguments.
 
 use super::*;
 use std::collections::VecDeque;
 use std::sync::atomic::{AtomicBool, Ordering};
 
 fn golden() -> Value {
-    // Python's JSON: ints past 64 bits and `Infinity` are held the way the core holds them.
+    // The saved JSON: ints past 64 bits and `Infinity` are held the way the core holds them.
     gremlin_core::pyjson::parse(include_str!("testdata/golden.json")).unwrap()
 }
 
@@ -134,7 +135,7 @@ fn numbers_are_read_like_python() {
         let got = match whole(text) {
             Ok(Some(n)) => n.value(),
             Ok(None) => Value::Null,
-            Err(r) => json!({"raises": [r.kind, r.message]}),
+            Err(r) => json!({"raises": r.to_string()}),
         };
         assert_eq!(got, case["whole"], "whole {text:?}");
         if let (Some(n), Value::String(s)) = (n, &case["show"]) {
@@ -235,7 +236,7 @@ fn the_model_follows_the_python_model_step_by_step() {
         {
             let at = format!("{name} step {i}: {op}");
             be.set(&want["calls"]);
-            let done: Result<(Value, Vec<Event>), Raise> = match op["op"].as_str().unwrap() {
+            let done: Result<(Value, Vec<Event>), NumberError> = match op["op"].as_str().unwrap() {
                 "setting" => f
                     .set_setting(&be, op["key"].as_str().unwrap(), &arg_of(&op["value"]))
                     .map(|(ok, ev)| (json!(ok), ev)),
@@ -264,7 +265,7 @@ fn the_model_follows_the_python_model_step_by_step() {
             };
             let (ret, events, raised) = match done {
                 Ok((ret, events)) => (ret, events, Value::Null),
-                Err(r) => (Value::Null, Vec::new(), json!([r.kind, r.message])),
+                Err(r) => (Value::Null, Vec::new(), json!(r.to_string())),
             };
             assert_eq!(raised, want["raises"], "what Python raised, {at}");
             assert_eq!(json!(names(&events)), want["events"], "events, {at}");

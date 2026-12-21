@@ -21,7 +21,7 @@ use crate::history_host::{AppHistoryHost, SettingsWords, SystemWorld, Targets};
 use crate::library_host::LibraryHost;
 use crate::profile_host::ProfileHost;
 
-/// The names and choices Options shows (`gremlin/settings_layout.py`), from the Options
+/// The names and choices Options shows, from the Options
 /// window's own table.
 pub(crate) struct ProgramWords;
 

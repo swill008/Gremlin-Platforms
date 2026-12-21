@@ -35,7 +35,7 @@ type ProfileGroup = (
 );
 
 impl SearchWindow {
-    /// `_layout`: the flat list from the matches, the sort and the folds.
+    /// The flat list from the matches, the sort and the folds.
     pub(super) fn layout(&mut self) {
         fn order(source: &str) -> i32 {
             match source {
@@ -45,7 +45,7 @@ impl SearchWindow {
                 _ => 3,
             }
         }
-        // Profiles and their devices in the order first met (Python's dicts).
+        // Profiles and their devices in the order first met (insertion order).
         let mut profiles: Vec<ProfileGroup> = Vec::new();
         for pair in &self.matched {
             let row = &pair.0;

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! The Server section's backend over a fake OSC file, a fake discovery and the in-memory
-//! tracer. Expected values come from `rust_install._OscServerBackend` over the real OSC file
+//! tracer. Expected values come from the old osc server backend over the real OSC file
 //! (saved answers, kept by hand).
 
 use std::path::PathBuf;
@@ -392,10 +392,10 @@ fn an_overflow_is_logged_by_the_slot_and_reads_as_not_written() {
     let answer = be.add_sender("192.168.1.5");
     assert!(!answer.ok && !answer.error && answer.why.is_empty());
     assert!(logged(
-        "ERROR: OscServerModel.setValue raised: OverflowError: cannot convert float infinity to integer"
+        "ERROR: OscServerModel.setValue raised: bad value: cannot convert float infinity to integer"
     ));
     assert!(logged(
-        "ERROR: OscServerModel.addSender raised: OverflowError: cannot convert float infinity to integer"
+        "ERROR: OscServerModel.addSender raised: bad value: cannot convert float infinity to integer"
     ));
     // An overflow is not a written-file error: nothing is traced.
     assert!(f.traced().is_empty());
@@ -484,4 +484,15 @@ fn a_notice_from_a_worker_thread_reaches_the_models_on_the_main_thread_in_order(
         assert_eq!(pair[0].0, Notice::Found);
         assert_eq!(pair[1].0, Notice::Reload);
     }
+}
+
+#[test]
+fn a_port_that_is_not_a_number_is_said_in_plain_words() {
+    assert_eq!(announce_port("9000"), Ok(9000));
+    let why = announce_port("x").unwrap_err();
+    assert_eq!(why, "the port 'x' isn't a whole number");
+    assert!(
+        !why.contains("invalid literal") && !why.contains("int()"),
+        "{why}"
+    );
 }

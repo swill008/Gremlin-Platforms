@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! J2 backend of the What's New banner and window (01 S183, S203): [`RustWhatsNewBackend`]
-//! reads what the model is made with, as `gremlin.ui.rust_install.new_whats_new_model` did over
-//! `Configuration`, `util.get_code_version` and `util.resource_path`: the running version, the
+//! reads what the model is made with, over
+//! the configuration, the code version and the resource path: the running version, the
 //! version that ran last (`global/internal/last-run-version`, "" on a first start or when the
 //! read fails, which is logged), the switch **Show What's New after an update**
 //! (`global/general/show-whats-new-after-update`, S204; on when it can't be read, its default)

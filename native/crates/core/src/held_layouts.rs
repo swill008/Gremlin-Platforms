@@ -1,15 +1,15 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The Device Bindings page's held layout changes (PG-H; Python `gremlin/modules/store.py`
-//! `_pending`, `add_pending_listener`, `set_pending_layout`, `set_pending_name`,
-//! `pending_layout`, `layout_for`, `friendly_name_for`, `has_pending`, `discard_pending`,
-//! `normalize_layout`, `read_layout`): a device's groups, order and friendly names stay in
-//! memory, unsaved, until File > Save Profile writes them (05 S122, 05 S133).
+//! The Device Bindings page's held layout changes (PG-H; `add_pending_listener`,
+//! `set_pending_layout`, `set_pending_name`, `pending_layout`, `layout_for`, `friendly_name_for`,
+//! `has_pending`, `discard_pending`, `normalize_layout`, `read_layout`): a device's groups, order
+//! and friendly names stay in memory, unsaved, until File > Save Profile writes them (05 S122, 05
+//! S133).
 //!
-//! The module files are read through [`LayoutFiles`] (a device's module document by name and
-//! id) and written through the module store's owner ([`ModuleStoreOwner`]): File > Save Profile
-//! writes each device's layout and names in one write ([`HeldLayouts::save_pending`]), and a
-//! write by anything else drops the change it replaced ([`HeldLayouts::held_parts_of`] and
+//! The module files are read through [`LayoutFiles`] (a device's module document by name and id)
+//! and written through the module store's owner ([`ModuleStoreOwner`]): File > Save Profile writes
+//! each device's layout and names in one write ([`HeldLayouts::save_pending`]), and a write by
+//! anything else drops the change it replaced ([`HeldLayouts::held_parts_of`] and
 //! [`HeldLayouts::drop_replaced`] are the module store's hooks). The listeners hear "changed",
 //! "saved", "discarded" and "replaced".
 
@@ -39,7 +39,7 @@ pub struct Layout {
 }
 
 impl Layout {
-    /// Python's dict equality: the lists in order, `group_of` without regard to its order.
+    /// Dict equality: the lists in order, `group_of` without regard to its order.
     fn same_as(&self, other: &Layout) -> bool {
         let sorted = |l: &Layout| {
             let mut v = l.group_of.clone();
@@ -125,7 +125,7 @@ pub trait LayoutFiles: Send + Sync {
     /// `{}` for a missing or damaged file; `None` when the device has no path at all (a name
     /// with no folder and an id no folder holds).
     fn doc(&self, guid: &str, device_name: &str) -> Option<Map<String, Value>>;
-    /// `_file_exists`: the file is there.
+    /// The file is there.
     fn file_exists(&self, guid: &str, device_name: &str) -> bool;
 }
 
@@ -138,7 +138,7 @@ pub fn read_layout(files: &dyn LayoutFiles, guid: &str, device_name: &str) -> La
     }
 }
 
-/// `_file_names`: the file's friendly names, each `str(v or "").strip()`.
+/// The file's friendly names, each `str(v or "").strip()`.
 fn file_names(files: &dyn LayoutFiles, guid: &str, device_name: &str) -> Vec<(String, String)> {
     let Some(doc) = files.doc(guid, device_name) else {
         return Vec::new();
@@ -194,7 +194,7 @@ pub struct ListenerId(u64);
 
 #[derive(Default)]
 struct State {
-    /// `guid_key(guid)` to its entry, in Python's dict order.
+    /// `guid_key(guid)` to its entry, in the old dict order.
     pending: Vec<(String, Entry)>,
     listeners: Vec<(ListenerId, PendingListener)>,
     next: u64,
@@ -205,7 +205,7 @@ pub struct HeldLayouts {
     files: Arc<dyn LayoutFiles>,
     store: Arc<dyn ModuleStoreOwner>,
     hub: Arc<dyn NoticeHub>,
-    /// `_saving_pending`: the module store's hooks hold nothing while a save writes.
+    /// The module store's hooks hold nothing while a save writes.
     saving: AtomicBool,
     state: Mutex<State>,
 }
@@ -243,7 +243,7 @@ impl HeldLayouts {
         self.lock().listeners.retain(|(i, _)| *i != id);
     }
 
-    /// `_tell_pending`: every listener, outside the lock (a listener reads the layouts back);
+    /// Every listener, outside the lock (a listener reads the layouts back);
     /// while this thread has the open profile lent, right after the lend (a listener reads the
     /// profile too).
     pub fn tell(&self, what: &str, guid: &str) {

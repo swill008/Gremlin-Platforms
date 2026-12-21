@@ -1,14 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! A pack imported as a new device (`gremlin/device_pack.py`: `_new_target`,
-//! `preview_new`, `import_as_new`; `gremlin/modules/device_zip.py`: `has_folder`,
-//! `import_device`).
+//! A pack imported as a new device: the preview, the import itself and the folder it makes.
 
 use super::undo::remove_made_dir;
 use super::*;
 use crate::imported_setup::{Mark, IMPORT_MARK};
 
-/// Who `device_zip.import_device` names in History (`_WHO`).
+/// Who `device_zip.import_device` names in History.
 const IMPORT_WHO: &str = "Device Export";
 
 /// What `import_device` writes besides the folder (`pieces["module"]`).
@@ -80,7 +78,7 @@ fn guid_like(text: &str) -> bool {
     plain.len() == 32 && plain.chars().all(|c| c.is_ascii_hexdigit())
 }
 
-/// `_new_target`'s answer: the name and id of the new device.
+/// The new-device target's answer: the name and id of the new device.
 type NewTarget = (String, String);
 
 impl<'a> PackImport<'a> {
@@ -89,7 +87,7 @@ impl<'a> PackImport<'a> {
     /// taken by another device gets "(2)" (03 S132); a device that already has a module
     /// file is refused (nothing is replaced).
     ///
-    /// History names the module file's write "Device Export", as Python does.
+    /// History names the module file's write "Device Export".
     pub fn import_device(
         &self,
         bytes: &[u8],
@@ -290,7 +288,7 @@ impl<'a> PackImport<'a> {
         self.store.dirs_changed();
     }
 
-    /// `_new_target`: the "As a new device" target: (name, id); the file's device unless
+    /// The "As a new device" target: (name, id); the file's device unless
     /// `target_name` / the selection's `target_guid` name another (its id is the file's:
     /// the wires come along even when the device isn't connected).
     fn new_target(
@@ -359,7 +357,7 @@ impl<'a> PackImport<'a> {
     /// that device), then the ticked pieces go in as on a device with no file (`apply_zip`
     /// fresh). Restore Import removes the folder it made, the files and the wires.
     ///
-    /// Returns the outcome and the folder name Python puts in `result["folder"]` (empty
+    /// Returns the outcome and the folder name it made (empty
     /// when the import failed).
     pub fn import_as_new(
         &self,

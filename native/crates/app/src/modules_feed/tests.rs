@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Home's and Configure Module's live presses (03 S41, G1): Python's `_home_joy`,
-//! `_joy_spec` and `_input_key` as pure rules, and the whole path from the engine's pump and
+//! Home's and Configure Module's live presses (03 S41, G1): the old program's home joy,
+//! joy spec and input key as pure rules, and the whole path from the engine's pump and
 //! the program bus to the models' notice. The old code passed empty arguments, so none of
 //! these notices existed.
 
@@ -68,7 +68,7 @@ fn home_is_told_the_events_device_kind_and_hardware_id() {
         .1,
         "hat"
     );
-    // A kind no claim covers is a button; a key has no number (Python's `int(tuple)` raised).
+    // A kind no claim covers is a button; a key has no number.
     assert_eq!(
         home_joy(&joy(InputType::Mouse, 1, InputValue::Button(true))).1,
         "button"

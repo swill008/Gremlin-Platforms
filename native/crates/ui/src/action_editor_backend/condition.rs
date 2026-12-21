@@ -1,16 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The Condition editor's own backend calls (ACT-HOSTS part 2, family 2), typed: what
-//! `action_plugins/condition/model.py` registered with `register_tag("condition", ...)`,
-//! over the action's XML. Python read and wrote the live data objects (a `Condition`'s
-//! `conditions` list of condition objects, each with its comparator and states); here the
+//! The Condition editor's own backend calls (ACT-HOSTS part 2, family 2), typed, over the
+//! action's XML. No live data objects are kept: the
 //! conditions are the action's `<condition>` children, read as `from_xml` reads them and
-//! written as `to_xml` writes them (`condition.py`, `comparator.py`).
+//! written as `to_xml` writes them.
 //!
 //! The editor's side (`action_editor_models/condition_model.rs`) reaches the calls through
 //! [`RustEditorBackend::condition`] and names a condition by a key and a comparator by a
-//! key. In Python the keys were `id(object)` of the live objects, kept in the record's
-//! `extra` for as long as the editor lived. Here the keys are numbers this owner hands out
+//! key. The keys are numbers this owner hands out
 //! (1, 2, 3 ..., conditions and comparators alike, in the order they first appear in an
 //! answer), kept per editor in [`HState`]: the list's conditions by position, a removed
 //! condition's last state (its editor keeps working on it), and each comparator's last
@@ -19,7 +16,7 @@
 //!
 //! What lies outside the profile is the [`ConditionEnv`] the app gives (sticks, OSC rows,
 //! the Logical Device, vJoy modules, key names; the Qt objects of the editors): the same
-//! questions Python's `cond_env` answered.
+//! questions the editor's environment hook answers.
 //!
 //! Inside this module a condition is kept as JSON (`{"kind", "comparator", "states"}`, the
 //! shape [`cond_element`] writes, which the Sensitivity window's writer also uses); the
@@ -81,9 +78,9 @@ const PRESSED_TESTS: [&str; 2] = ["pressed", "switched"];
 /// control the reference names now, and its uid.
 pub type Resolved = (Option<(It, i64)>, Option<String>);
 
-/// What the Condition editor asks of the program around the profile (Python `_env(rec,
-/// name, *args)`, the `cond_env` hook, and the Qt objects of the editors). Each question
-/// may fail as Python's raised.
+/// What the Condition editor asks of the program around the profile (the `cond_env`
+/// hook and the Qt objects of the editors). Each question
+/// may fail.
 pub trait ConditionEnv: Send + Sync {
     /// `logical_controls`: (type, number) of every Logical Device control.
     fn logical_controls(&self) -> Result<Vec<(It, i64)>, EditorError>;
@@ -120,9 +117,9 @@ pub trait ConditionEnv: Send + Sync {
     /// `osc_rows`: every OSC row.
     fn osc_rows(&self) -> Result<Vec<OscRow>, EditorError>;
     /// A new identifier object of the Logical Device's control, owned by the `QObject`
-    /// at `parent`: its address (Python `input_identifier.make`).
+    /// at `parent`: its address.
     fn identifier_made(&self, parent: u64, it: It, number: i64) -> u64;
-    /// The type and number of an identifier object (Python `input_identifier.fields`);
+    /// The type and number of an identifier object;
     /// (`Invalid`, 0) for an address that holds none.
     fn identifier_read(&self, address: u64) -> (It, i64);
     /// The Joystick condition's editor at `address` follows the device names (`followNames`).
@@ -173,7 +170,7 @@ pub struct CondList {
     pub conds: Vec<CondView>,
 }
 
-/// One condition editor's watcher (Python `_Watcher`).
+/// Follows the device names for one Joystick condition's editor (by its address).
 struct Watcher {
     address: u64,
     /// Connected to the device-name notice (a Joystick condition's, until disposed).
@@ -187,7 +184,7 @@ struct CmpRef {
     json: Value,
 }
 
-/// What one editor keeps (Python `rec.extra`).
+/// What one editor keeps: the conditions' and comparators' keys, their last states and watchers.
 #[derive(Default)]
 struct HState {
     next: i64,
@@ -425,7 +422,7 @@ fn read_comparator(c: &Element) -> Result<Value, EditorError> {
     })
 }
 
-/// Registers the Condition's calls with the backend (Python `register_tag`): its typed calls
+/// Registers the Condition's calls with the backend: its typed calls
 /// ([`RustEditorBackend::condition`]) and its hook for a closed editor. The program keeps
 /// the answer for the notices it passes on ([`ConditionCalls::device_names_changed`]).
 pub fn register(backend: &RustEditorBackend, env: Arc<dyn ConditionEnv>) -> Arc<ConditionCalls> {
@@ -694,7 +691,7 @@ impl ConditionCalls {
 
     // ---- the calls ------------------------------------------------------------------
 
-    /// `conditions` (Python `cond_list`): the list as the editor reads it.
+    /// `conditions`: the list as the editor reads it.
     pub fn list(&self, cx: &CallCx<'_>) -> Result<CondList, EditorError> {
         let handle = cx.record.handle;
         let action = snapshot(cx)?;
@@ -882,7 +879,7 @@ impl ConditionCalls {
             2 => "all",
             other => {
                 return Err(EditorError::BadValue(format!(
-                    "{other} is not a valid LogicalOperator"
+                    "{other} is not a valid logical operator"
                 )))
             }
         };
@@ -930,7 +927,7 @@ impl ConditionCalls {
         let count = list.len() as i64;
         let at = if index < 0 { index + count } else { index };
         if at < 0 || at >= count {
-            return Err(EditorError::OutOfRange("list index out of range".into()));
+            return Err(EditorError::OutOfRange("index out of range".into()));
         }
         let at = at as usize;
         let removed = self.read_cond(list[at])?;
@@ -990,29 +987,27 @@ impl ConditionCalls {
         self.env.identifier_read(address)
     }
 
-    /// The rules' program line (`Effect::Program`): a notice by its Python signal name,
+    /// The rules' program line (`Effect::Program`): a notice by its signal name,
     /// or `showNotification:<title>:<text>`.
     pub fn program(&self, cx: &CallCx<'_>, name: &str) -> Result<(), EditorError> {
         if let Some(rest) = name.strip_prefix("showNotification:") {
             let mut parts = rest.splitn(2, ':');
             let (title, text) = (parts.next().unwrap_or_default(), parts.next());
-            let text = text.ok_or_else(|| {
-                EditorError::BadValue("not enough values to unpack (expected 3, got 2)".into())
-            })?;
+            let text =
+                text.ok_or_else(|| EditorError::BadValue("expected 3 values, got 2".into()))?;
             cx.port().send(Notice::ShowNotification {
                 title: title.to_owned(),
                 text: text.to_owned(),
             });
             return Ok(());
         }
-        let topic = Topic::from_name(name).ok_or_else(|| {
-            EditorError::NoSuchPart(format!("'Signal' object has no attribute '{name}'"))
-        })?;
+        let topic = Topic::from_name(name)
+            .ok_or_else(|| EditorError::NoSuchPart(format!("no signal named '{name}'")))?;
         cx.port().send(Notice::Plain(topic));
         Ok(())
     }
 
-    /// The device names changed (Python `signal.deviceNamesChanged`): each open Joystick
+    /// The device names changed: each open Joystick
     /// condition's editor follows them; a watcher whose editor is gone lets go.
     pub fn device_names_changed(&self, backend: &RustEditorBackend) {
         let mut open = Vec::new();

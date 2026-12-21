@@ -2,7 +2,7 @@
 
 //! `SensitivityWindowModel`: the Sensitivity window's model (05 S155-S160, S126, S127), made by
 //! QML (`SensitivityWindowModel {}` in `SensitivityWindow.qml`, `import Gremlin.Backend`).
-//! Moved from `gremlin/ui/sensitivity_window.py`; the rules are in
+//! Moved from the old sensitivity_window code; the rules are in
 //! [`crate::sensitivity_window`]. Every QML-facing name is kept.
 //!
 //! What the model does not own is behind one backend object ([`crate::sensitivity_backend`]; the
@@ -15,11 +15,11 @@
 //!
 //! Every slot runs its rule, takes what the rule recorded in order (trace lines, signals,
 //! editor changes: [`crate::sensitivity_window::Ev`]) out of the state, and only then plays
-//! it: no borrow of the state is held across a Python call or a signal, so a listener (QML,
+//! it: no borrow of the state is held across a call into the host or a signal, so a listener (QML,
 //! the page, an editor) may call back into the model while it plays. The one exception is the
 //! precision button's test, which the rules call while it reads the button; the backend call
-//! behind it reads the input state only and cannot reach the model. A rule that Python
-//! raised in (a Cubic Bezier Spline segment with the same x twice, `int(nan)`) is logged as
+//! behind it reads the input state only and cannot reach the model. A rule that raised in the
+//! old code (a Cubic Bezier Spline segment with the same x twice, `int(nan)`) is logged as
 //! `<name> raised: <class>: <text>` (RUST-H8-SLOT-RAISE) and gives no value.
 
 // cxx-qt's generated bridge code holds `unsafe` blocks, `extern` blocks and `export_name`;
@@ -232,7 +232,7 @@ pub mod qobject {
         #[qinvokable]
         fn remove(self: Pin<&mut SensitivityWindowModel>) -> bool;
 
-        // What the program's side and the tests call (they were private slots of the Python model).
+        // What the program's side and the tests call (they were private slots of the old model).
         #[qinvokable]
         fn on_pane_changed(self: Pin<&mut SensitivityWindowModel>);
         #[qinvokable]
@@ -280,7 +280,7 @@ use serde_json::{json, Value};
 use crate::action_editor_models as editors_rs;
 use crate::sensitivity_backend as backend_port;
 use crate::sensitivity_window::{
-    self as win, Advanced, EditorEvent, Ev, Kind, Parked, MathsError, Rules, Slot, Works,
+    self as win, Advanced, EditorEvent, Ev, Kind, MathsError, Parked, Rules, Slot, Works,
 };
 
 type VariantMap = QMap<QMapPair_QString_QVariant>;

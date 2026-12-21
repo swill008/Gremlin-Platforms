@@ -1,12 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The input listener's program side (LISTEN-TRAY; screen 25, Python
-//! `rust_install._ListenerRelay` and `_SearchBackend.listen_start`): what the Record Inputs
+//! The input listener's program side (LISTEN-TRAY; screen 25): what the Record Inputs
 //! prompt, the Keyboard page's Add Key and Search's Listen ask of the program.
 //!
-//! - the event streams for listeners (`EventListener().joystick_event`, `keyboard_event`,
+//! - the event streams for listeners (the joystick, keyboard,
 //!   `mouse_event`) are the program's one [`ProgramBus`] (`program_bus.rs`);
-//! - [`HighlightHolds`] (`shared_state.hold_input_highlighting` / `release_input_highlighting`):
+//! - [`HighlightHolds`] (hold and release of input highlighting):
 //!   the named holds that keep input highlighting off, with the delayed release;
 //! - [`ProgramSource`]: the listeners' [`ListenerSource`] over the bus, the holds and the
 //!   engine's own-output check; [`install`] gives it to `gremlin_ui` before any QML loads;
@@ -43,13 +42,13 @@ use crate::program_bus::ProgramBus;
 
 /// What the listeners ask of input highlighting.
 pub(crate) trait Highlight: Send + Sync {
-    /// `shared_state.hold_input_highlighting(holder)`.
+    /// Hold input highlighting off for `holder`.
     fn hold(&self, holder: &str);
-    /// `shared_state.release_input_highlighting(holder, delay)`.
+    /// Release `holder`'s hold, after `delay`.
     fn release(&self, holder: &str, delay: Duration);
 }
 
-/// The named holds on input highlighting (`shared_state`): highlighting returns only when no
+/// The named holds on input highlighting: highlighting returns only when no
 /// one holds it.
 pub(crate) struct HighlightHolds {
     clock: Arc<dyn Clock>,
@@ -206,7 +205,7 @@ struct Kept {
 
 static KEPT: Mutex<Option<Kept>> = Mutex::new(None);
 
-/// The program's one set of input highlighting holds (`shared_state`), once [`install`] ran.
+/// The program's one set of input highlighting holds, once [`install`] ran.
 #[cfg_attr(
     not(feature = "qt"),
     allow(dead_code, reason = "read by the main window (feature qt)")
@@ -294,7 +293,7 @@ pub(crate) struct ProgramListen {
     osc: Arc<dyn OscSource>,
     osc_report: HeardOsc,
     listener: Mutex<Option<Arc<InputListener>>>,
-    /// The `incoming` hook while Listen is open (`_osc_hooked`).
+    /// The `incoming` hook while Listen is open.
     osc_hook: Mutex<Option<Box<dyn Send>>>,
 }
 
@@ -315,7 +314,7 @@ impl ProgramListen {
         }
     }
 
-    /// `_on_listened`: the first input only.
+    /// The first input only.
     fn heard(words: &dyn Words, inputs: &[Heard]) -> Vec<SearchHeard> {
         inputs
             .iter()
@@ -370,13 +369,13 @@ impl ListenPort for ProgramListen {
             }
             None => log::error!(target: "system", "Search: no input listener installed"),
         }
-        // `runtime.incoming.connect(self._on_osc)`, only while OSC is listening.
+        // Connects the OSC runtime's incoming messages, only while OSC is listening.
         if !self.osc.listening() {
             return false;
         }
         let report = Arc::clone(&self.osc_report);
         let hook = self.osc.hook(Arc::new(move |address| {
-            // `if self._listening and address`.
+            // Only while listening, and only with an address.
             if !address.is_empty() {
                 report(address);
             }
@@ -391,7 +390,7 @@ impl ListenPort for ProgramListen {
             listener.set_enabled(false);
         }
         if unhook_osc {
-            // `incoming.disconnect(self._on_osc)`.
+            // Disconnects the incoming messages again.
             lock(&self.osc_hook).take();
         }
     }

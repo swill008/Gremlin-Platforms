@@ -2,7 +2,7 @@
 
 //! The Feedback backend over OSC's file in memory and stand-ins for the Logical Device, the
 //! vJoy driver and the profile's actions. Expected values come from
-//! `rust_install._OscFeedbackBackend` over the real OSC file
+//! the old osc feedback backend over the real OSC file
 //! (saved answers, kept by hand).
 
 use std::sync::Mutex;
@@ -170,7 +170,7 @@ fn every_call_of_the_python_backend_gives_the_same_answer() {
                 "companion_target" => {
                     let targets: Vec<Doc> = args[0].as_array().unwrap().iter().map(doc).collect();
                     if op["write_fails"].as_bool().unwrap_or(false) {
-                        // Python's `ensure_companion_target` raised; here it must write.
+                        // `ensure_companion_target` must write the target.
                         lock(&f.files.targets).clear();
                     }
                     let want = result.as_str().filter(|s| !s.is_empty());

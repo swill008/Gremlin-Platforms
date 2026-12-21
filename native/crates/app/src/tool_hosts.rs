@@ -69,7 +69,7 @@ pub(crate) struct OpenDevices {
     pub names: Vec<(String, String)>,
 }
 
-/// The open profile as Reset Devices asks of it (`shared_state.current_profile`).
+/// The open profile as Reset Devices asks of it (the current profile).
 pub(crate) trait OpenProfile: Send + Sync {
     fn open_devices(&self) -> OpenDevices;
 }

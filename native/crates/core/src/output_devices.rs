@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! `OutputModuleDevices` (`gremlin/ui/output_modules.py`, Qt-free): the vJoy choices the Map to
+//! `OutputModuleDevices`: the vJoy choices the Map to
 //! vJoy selector (`VJoySelector.qml`) offers, each vJoy output module's claim cut to the ids
 //! the vJoy driver has (05 S118), and the binding that can't be sent (D-05-CANT-SEND). The
 //! Qt object (`ui/src/output_devices_model.rs`) holds an [`OutputDevices`] and sends the
@@ -39,7 +39,7 @@ pub trait OutputDevicesPort: Send + Sync {
     fn osc_uid(&self, kind: Kind, number: u32) -> Option<String>;
 }
 
-/// What a call changed, in Python's emit order (the object's signals).
+/// What a call changed, in the order its signals are sent.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Event {
     ChoicesChanged,
@@ -105,7 +105,7 @@ impl InputOption {
 }
 
 /// `common.input_to_ui_string` for a number id: "X Axis", "Button 3". A keyboard key has no
-/// number id (Python asserts a tuple there): "".
+/// number id (the old program asserted a tuple there): "".
 fn input_to_ui_string(input_type: InputType, id: i64) -> String {
     match input_type {
         InputType::JoystickAxis => axis_long_name(&IdKey::Num(id)),
@@ -139,7 +139,7 @@ pub struct OutputDevices {
 }
 
 impl OutputDevices {
-    /// A picker over `port` with its list read (`__init__`; its `choicesChanged` has no
+    /// A picker over `port` with its list read (its `choicesChanged` has no
     /// listener yet).
     pub fn new(port: Arc<dyn OutputDevicesPort>) -> Self {
         let mut devices = Self {
@@ -154,7 +154,7 @@ impl OutputDevices {
         devices
     }
 
-    /// `_dest_modules`: the claim cut to the ids the vJoy device has; a vJoy the driver
+    /// The claim cut to the ids the vJoy device has; a vJoy the driver
     /// doesn't list is "available: False" and keeps its output module's own claim.
     fn dest_modules(&self) -> Vec<(i64, DestModule)> {
         let kinds = [Kind::Axis, Kind::Button, Kind::Hat];
@@ -195,7 +195,7 @@ impl OutputDevices {
         control_label(claim, kind_of(input_type), input_id, uid)
     }
 
-    /// `_reason`: why this binding can't be sent; "" when it can. Judged on this picker's
+    /// Why this binding can't be sent; "" when it can. Judged on this picker's
     /// own list, so the flag and the list agree.
     fn reason(&self, selection: &InputOption) -> String {
         let module = self.modules.get(&selection.vjoy_id);
@@ -221,7 +221,7 @@ impl OutputDevices {
         .unwrap_or_default()
     }
 
-    /// `_update_choices` (the slot behind `signal.cantSendChanged`).
+    /// Updates the choices (the slot behind the can't-send notice).
     pub fn update_choices(&mut self) -> Vec<Event> {
         self.modules.clear();
         self.choices.clear();
@@ -263,7 +263,7 @@ impl OutputDevices {
     }
 
     /// `setInitialState(vjoy_id, input_type, input_id)`: the saved binding. An input type
-    /// name Python's `InputType.to_enum` refuses is an `Err` (Python raised; the flagged
+    /// name `InputType.to_enum` refuses is an `Err` (the old program raised; the flagged
     /// binding was already dropped). Device -1 is "no output chosen" (a damaged vJoy condition,
     /// 05 S107): the boxes stay empty and nothing is picked for the user.
     pub fn set_initial_state(
@@ -499,7 +499,7 @@ impl OutputDevices {
             .collect()
     }
 
-    /// `validTypes = [...]`: an unknown name is an `Err` (Python raised before changing
+    /// `validTypes = [...]`: an unknown name is an `Err` (the old program raised before changing
     /// anything).
     pub fn set_valid_types(&mut self, names: &[String]) -> Result<Vec<Event>, String> {
         let types = names
@@ -521,7 +521,7 @@ impl OutputDevices {
     }
 }
 
-/// `InputType.to_enum`: the name as it is (Python lowercases, no trimming).
+/// `InputType.to_enum`: the name as it is (it is lower-cased, not trimmed).
 fn input_type_of(name: &str) -> Result<InputType, String> {
     if name.trim() != name {
         return Err("Invalid type in lookup".to_owned());

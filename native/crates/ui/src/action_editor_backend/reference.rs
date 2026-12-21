@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Reference's own backend calls (`action_plugins/reference/model.py`), typed: the library's
+//! Reference's own backend calls, typed: the library's
 //! actions, inputs and pick list for the editor's list ([`ReferenceCalls::state`], `pick`),
 //! the list handed to QML (`listing`, held per editor by [`SelectionLists`]), whether an id
 //! is an action of the library (`exists`), the copy a Duplicate makes (`prepare_duplicate`)
@@ -29,7 +29,7 @@ use crate::editor_error::EditorError;
 use super::rest_world::{action_of, SelectionLists};
 use super::{icon, CallCx, RustEditorBackend};
 
-/// What the flows keep between their lines (Python `rec.extra["found"]` and `["ref"]`).
+/// What the flows keep between their lines: the looked-up action, then the adopted one.
 #[derive(Default)]
 struct Flow {
     /// `library.get_action`'s answer: the action, or None for a missing one.
@@ -61,7 +61,7 @@ pub struct ReferenceCalls {
     flows: Mutex<HashMap<Handle, Flow>>,
 }
 
-/// Registers Reference's calls (Python `register_tag`).
+/// Registers Reference's calls.
 pub fn register(backend: &RustEditorBackend, lists: Arc<dyn SelectionLists>) {
     backend.set_family(Arc::new(ReferenceCalls {
         lists,
@@ -78,8 +78,7 @@ impl RustEditorBackend {
 
 /// `uuid.UUID(text)`.
 fn key_of(text: &str) -> Result<String, EditorError> {
-    py_uuid(text)
-        .ok_or_else(|| EditorError::BadValue("badly formed hexadecimal UUID string".into()))
+    py_uuid(text).ok_or_else(|| EditorError::BadValue("not a valid device id".into()))
 }
 
 /// `_act`: an action as the rules read it.
@@ -87,7 +86,7 @@ fn act(m: &ProfileModel, id: &str, editor: InputType) -> Result<Act, EditorError
     let a = action_of(m, id)?;
     let tag = a.attribute("type").unwrap_or_default();
     // An action under no binding yet was made for this editor's input; one made or copied
-    // here has its own type in the model (Python `behavior_type`).
+    // here has its own type in the model.
     let behavior = m.behavior_of(id).unwrap_or(editor);
     Ok(Act {
         id: id.to_owned(),
@@ -262,7 +261,7 @@ impl ReferenceCalls {
             .ok_or_else(|| EditorError::NotFound("'ref'".into()))?;
         let Some(made) = made else {
             return Err(EditorError::NoSuchPart(
-                "'NoneType' object has no attribute 'insert_action'".into(),
+                "there is no action to insert".into(),
             ));
         };
         let tree = cx.backend.tree(&cx.record.at);

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The activity log (Python `gremlin/activity_log.py`): one line per read or save, held in a
-//! buffer and appended to `logs.txt` in one write. The owner of the file's bytes: Python's
+//! The activity log: one line per read or save, held in a
+//! buffer and appended to `logs.txt` in one write. The owner of the file's bytes: the old
 //! text mode wrote `\n` as `\r\n` on Windows, so does this. When the lines are written
 //! (about a second after the last one, on quit, before the Config tab reads) is the caller's.
 
@@ -13,7 +13,7 @@ use std::sync::Mutex;
 use crate::sync::lock;
 
 /// The line `trace` makes: `action | window | function | path | result`, ended by `\n`
-/// (`path` is already as Python's `normcase(abspath(...))` shows it).
+/// (`path` is already as `normcase(abspath(...))` shows it).
 pub fn line(action: &str, window: &str, function: &str, path: &str, result: &str) -> String {
     format!("{action} | {window} | {function} | {path} | {result}\n")
 }
@@ -25,7 +25,7 @@ pub fn shown_path(path: &Path) -> String {
     full.display().to_string().replace('/', "\\").to_lowercase()
 }
 
-/// The text as Python's text-mode write puts it in the file.
+/// The text as a text-mode write puts it in the file.
 fn as_written(text: &str) -> String {
     if cfg!(windows) {
         text.replace('\n', "\r\n")
@@ -50,7 +50,7 @@ impl ActivityLog {
         lock(&self.buffer).push(line);
     }
 
-    /// Drops the waiting lines (Python `_buffer.clear()`).
+    /// Drops the waiting lines.
     pub fn clear(&self) {
         lock(&self.buffer).clear();
     }
@@ -60,7 +60,7 @@ impl ActivityLog {
     }
 
     /// Appends the waiting lines to `dest` in one write and forgets them. The lines are
-    /// taken first, so a failed write loses them (Python's `_write_buffer` did the same).
+    /// taken first, so a failed write loses them (the old program did the same).
     pub fn write_to(&self, dest: &Path) -> io::Result<()> {
         let lines = std::mem::take(&mut *lock(&self.buffer));
         if lines.is_empty() {

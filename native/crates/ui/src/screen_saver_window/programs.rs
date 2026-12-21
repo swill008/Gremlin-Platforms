@@ -50,7 +50,7 @@ impl ProgramRow {
     }
 }
 
-/// `_program_row`.
+/// Builds the shown row for one program.
 pub fn program_row(p: &ProgramInfo) -> ProgramRow {
     let kind = if p.kind.is_empty() {
         KIND_PROCESS.to_owned()
@@ -69,7 +69,7 @@ pub fn program_row(p: &ProgramInfo) -> ProgramRow {
     }
 }
 
-/// The words of one elevated list (`_LISTS`).
+/// The words of one elevated list.
 pub struct ListWords {
     /// Which half of `power_requests.split()` it keeps.
     pub half: usize,
@@ -118,12 +118,12 @@ pub enum RequestsResult {
     Rows(Vec<ProgramInfo>),
     /// The check was refused (`result.error`, "" when none).
     Refused(String),
-    /// Building the rows raised ("Type: message"): Python did that on the Qt thread, in the
+    /// Building the rows raised ("<what>: <detail>"): that happens on the Qt thread, in the
     /// result slot, and the slot raised.
     Raised(String),
 }
 
-/// What `_take_requests` decides.
+/// What taking the requests decides.
 #[derive(Debug, Clone, PartialEq)]
 pub struct RequestsStep {
     /// The new rows of the list; `None` keeps them.
@@ -135,7 +135,7 @@ pub struct RequestsStep {
     pub trace: String,
 }
 
-/// `_take_requests`: `clock` is the "%H:%M" now.
+/// `clock` is the "%H:%M" now.
 pub fn take_requests(which: &str, result: &RequestsResult, clock: &str) -> RequestsStep {
     let words = list_words(which);
     let (rows, message, log_warning) = match result {
@@ -201,7 +201,7 @@ impl Lists {
         }
     }
 
-    /// `_list_of`: which list holds the row (Programs when neither does).
+    /// Which list holds the row (Programs when neither does).
     pub fn list_of(&self, name: &str, kind: &str) -> &'static str {
         for which in [PROGRAMS, SYSTEM] {
             if self.rows(which).iter().any(|r| row_matches(r, name, kind)) {
@@ -219,7 +219,7 @@ impl Lists {
             .any(|r| row_matches(r, name, kind) && r.ignored)
     }
 
-    /// `_changed_list`'s names for the snapshot: the ignored rows of a list.
+    /// The names for the snapshot: the ignored rows of a list.
     pub fn ignored_names(&self, which: &str) -> Vec<String> {
         self.rows(which)
             .iter()
@@ -228,7 +228,7 @@ impl Lists {
             .collect()
     }
 
-    /// `_take_ignore`: applies Windows' answer; returns the list it touched, the message,
+    /// Applies Windows' answer; returns the list it touched, the message,
     /// and the warning for the log.
     pub fn take_ignore(
         &mut self,
@@ -281,7 +281,7 @@ pub fn ignore_busy_trace(name: &str, kind: &str) -> String {
 
 pub const IGNORE_NO_START_TEXT: &str = "The change couldn't start.";
 
-/// `_refresh`'s trace lines: the press, and the press while a check runs.
+/// The refresh's trace lines: the press, and the press while a check runs.
 pub fn refresh_pressed_trace(which: &str) -> String {
     format!("{} pressed", list_words(which).button)
 }

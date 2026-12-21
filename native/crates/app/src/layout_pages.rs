@@ -7,9 +7,7 @@
 //! `HeldLayouts` the Device Bindings and Keyboard pages share, hands the page models their
 //! makers, and routes the program's notices and key events to the live models.
 //!
-//! Python: `rust_install.install_hardware_layout`, `install_keyboard`, `install_logical_layout`,
-//! `install_osc_layout` and the `_HardwareBackend` / `_KeyboardBackend` / `_LogicalPageBackend` /
-//! `_OscLayoutBackend` objects.
+//! These install the hardware, keyboard, logical and OSC layout pages.
 
 use std::cell::RefCell;
 use std::collections::HashMap;
@@ -117,7 +115,7 @@ impl HeldSlot {
 
 // ---- the module files ------------------------------------------------------------------
 
-/// The module files the held layouts read (`store._layout_path`, `read_path`, `_file_exists`).
+/// The module files the held layouts read (the store's layout path, its read path and file check).
 pub(crate) struct AppLayoutFiles {
     store: Arc<StoreHost>,
     modules: PathBuf,
@@ -284,7 +282,7 @@ impl UsageFacts for SharedFacts {
 // ---- the state the pages follow ----------------------------------------------------------
 
 /// Options "Input highlighting", the hold on highlighting and a Run active
-/// (`shared_state.suspend_input_highlighting()`, `runtime_active()`).
+/// (the highlighting suspend, and whether a Run is on).
 pub(crate) fn follow_source(
     config: Arc<Config>,
     suspended: Arc<dyn Fn() -> bool + Send + Sync>,
@@ -396,7 +394,7 @@ impl LogicalPageEnv for AppLogicalEnv {
             .map(|k| k.name().to_owned())
     }
 
-    /// `_assign_input_modules`: the saved source modules (never the Logical Device), sorted by
+    /// The saved source modules (never the Logical Device), sorted by
     /// name.
     fn assign_modules(&self) -> Vec<AssignModule> {
         let sources = (self.sources)();
@@ -571,7 +569,7 @@ impl OscProfileActions for AppOscActions {
 }
 
 thread_local! {
-    /// Jobs waiting for their time on the main thread (`QTimer.singleShot` of Python).
+    /// Jobs waiting for their time on the main thread (a single-shot timer).
     static AFTER_JOBS: RefCell<HashMap<u64, Box<dyn FnOnce()>>> = RefCell::new(HashMap::new());
 }
 static AFTER_ID: AtomicU64 = AtomicU64::new(0);

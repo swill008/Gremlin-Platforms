@@ -68,9 +68,9 @@ pub(crate) trait ViewerWorld: Send + Sync {
     /// `DeviceDatabase().get_mapping(device).input_name((type, id))`: the name the device's
     /// own database gives an input.
     fn input_name(&self, guid: &str, kind: &str, id: i64) -> Option<String>;
-    /// `event_handler.EventListener().gremlin_active`.
+    /// The listener's Run-active flag.
     fn gremlin_running(&self) -> bool;
-    /// `shared_state.runtime_active()`.
+    /// Whether a Run is on.
     fn runtime_active(&self) -> bool;
     /// The mode the running profile is in ("" while nothing runs): what the vJoy Viewer's
     /// rows follow (03 S154).
@@ -228,13 +228,13 @@ fn claim_json(claim: &Claim) -> Json {
     doc
 }
 
-fn raised(class: &str, text: &str) -> GremlinError {
-    // UNLOGGED: `class` is a Python builtin exception (IndexError, TypeError...), not a GremlinError.
-    GremlinError::Gremlin(ErrorText::unlogged(format!("{class}: {text}")))
+fn out_of_range(text: &str) -> GremlinError {
+    // UNLOGGED: a step asked for a row that isn't there; the caller logs it as its slot's error.
+    GremlinError::Gremlin(ErrorText::unlogged(format!("out of range: {text}")))
 }
 
 /// `_Rules.items`: an input as the port reads it: its `InputType` value and `int(input_id)`
-/// (a keyboard key's id is a tuple in Python, so it has no number).
+/// (a keyboard key's id is a tuple, so it has no number).
 fn item_row(item: &Input) -> ItemRow {
     let input_type = InputType::from_name(&item.input_type).ok();
     let number = match input_type {
@@ -247,8 +247,8 @@ fn item_row(item: &Input) -> ItemRow {
     }
 }
 
-/// `_ref_row`: one use as the port reads it. Only the sends of Map actions have their target
-/// read. An Xbox target is text in Python's refs too (`references.xbox` makes `str(value)`),
+/// One use as the port reads it. Only the sends of Map actions have their target
+/// read. An Xbox target is text in the refs too,
 /// so `labelled` is false there as well.
 fn ref_row(r: &Ref) -> RefRow {
     const MAP_TAGS: [&str; 2] = ["map-to-vjoy", "map-to-xbox"];
@@ -337,7 +337,7 @@ impl DestFacts for AppViewerOwners {
         let Ok(id) = u32::try_from(vjoy_id) else {
             return json!({});
         };
-        // No output module drives it: Python's `{}`.
+        // No output module drives it: an empty map.
         if self.output.vjoy_module_name(id).is_empty() {
             return json!({});
         }
@@ -366,7 +366,7 @@ impl PairingPort for AppViewerOwners {
         let item = lock(&self.items)
             .get(index)
             .cloned()
-            .ok_or_else(|| raised("IndexError", "list index out of range"))?;
+            .ok_or_else(|| out_of_range("no such item"))?;
         let refs = self
             .profile
             .with_open(|model| item_usages_alone(model.document(), &*self.facts, &item));
@@ -610,7 +610,7 @@ impl ViewerOwners for AppViewerOwners {
         written
     }
 
-    /// `_vjoy_ids_by_guid`: a dict by the comparison id, so a repeated id keeps its first
+    /// A map by the comparison id, so a repeated id keeps its first
     /// place and its last number.
     fn vjoy_ids_by_guid(&self) -> Vec<(String, i64)> {
         let mut found: Vec<(String, i64)> = Vec::new();

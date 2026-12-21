@@ -9,7 +9,7 @@
 //!   (`OpenablePages`: plugged in or has a module here, 03 S151) over the one owner
 //!   [`DeviceControls`];
 //! - [`EngineDeviceChanges`] (`DeviceChanges`: `device_change_event`) over the engine's hot-plug;
-//! - [`AppEditHost`] (`EditHost`: `shared_state.current_profile` and the edit environment)
+//! - [`AppEditHost`] (`EditHost`: the open profile and the edit environment)
 //!   over the [`ProfileHost`] and its [`HostEditEnv`];
 //! - the search index (`default_index`: the profiles folder, the open profile, the program's
 //!   facts), following the profile, binding, action, mode and can't-send notices
@@ -86,7 +86,7 @@ impl OpenablePages for ProgramPages {
 
 // ---- device changes ---------------------------------------------------------------------------
 
-/// `event_handler.EventListener().device_change_event.connect(..)` over the engine's hot-plug.
+/// The device-change event hookup over the engine's hot-plug.
 pub(crate) struct EngineDeviceChanges(pub Weak<Engine>);
 
 impl DeviceChanges for EngineDeviceChanges {
@@ -337,12 +337,7 @@ impl ProfileEnv for ProgramProfileEnv {
         self.held
             .save_pending()
             .map(|_| ())
-            .map_err(|error| StepFailure {
-                filename: None,
-                strerror: None,
-                text: error.to_string(),
-                class: "OSError".to_owned(),
-            })
+            .map_err(|error| StepFailure::from_error(&error))
     }
 
     /// `osc_persist.resolve_osc_reference(uid, type, number)` over OSC's rows: a uid wins (one
@@ -607,7 +602,7 @@ fn follow_program(index: &Arc<SearchIndex>, hub: &dyn NoticeHub) -> Vec<Subscrip
     .collect()
 }
 
-/// `Profile._osc_changed` (`profile.py:98-99`): `oscDeviceModified` and `oscDeviceReloaded`
+/// The profile's OSC change: `oscDeviceModified` and `oscDeviceReloaded`
 /// make the open profile's OSC inputs take their uid's current number again, or go missing
 /// (D-09-OSC-FILE decision 2).
 pub(crate) fn follow_osc(profile: &Arc<ProfileHost>, hub: &dyn NoticeHub) -> Vec<SubscriptionId> {

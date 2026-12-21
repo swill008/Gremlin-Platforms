@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! One editor object per node of a binding's action tree (the Qt half of Python's
-//! `InputItemBindingModel._create_action_models`): each `InputItemBindingModel` holds the
+//! One editor object per node of a binding's action tree: each `InputItemBindingModel` holds the
 //! editors of its binding, children of it, made through the installed
 //! [`RustEditorBackend`](crate::action_editor_backend::RustEditorBackend) (a record per
 //! node) and the editor models' factory. The binding model's `rootAction` is node 0's
@@ -146,7 +145,7 @@ pub fn remake(model: usize) {
 }
 
 /// `EditorWorld::binding_redrawn`: every binding model of that binding makes its editors
-/// again and sends `rootActionChanged` (Python `_create_action_models` and the signal).
+/// again and sends `rootActionChanged`.
 pub fn redrawn(at: &BindingAt) {
     let models: Vec<usize> = entries()
         .iter()

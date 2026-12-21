@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! What-drives-what over fakes: every scenario of `test/golden_files/pairing_expected.json`
-//! (made by the frozen Python module, `make_pairing_expected.py --old`) is replayed and must
+//! (made by the frozen old program module, `make_pairing_expected.py --old`) is replayed and must
 //! give the same results and calls, in the same order, and the same notices. Plus the
 //! notice's order against a queued call and a race.
 
@@ -51,7 +51,7 @@ impl FakePort {
     }
 
     /// The error lines `ErrorText::made` wrote on this thread since the last event are the
-    /// golden's `["log", "ERROR", text]` events (Python's fact `gremlin_error`), in order.
+    /// golden's `["log", "ERROR", text]` events (the old program's fact `gremlin_error`), in order.
     fn drain_errors(&self) {
         let lines = crate::error::LOGGED.with(|l| std::mem::take(&mut *l.borrow_mut()));
         for line in lines {
@@ -85,9 +85,9 @@ impl DestFacts for FakePort {
 }
 
 fn missing(what: &str) -> GremlinError {
-    // UNLOGGED: Python's KeyError in a fake world, not a GremlinError.
+    // UNLOGGED: an entry missing in a fake world, not a GremlinError.
     GremlinError::Gremlin(crate::error::ErrorText::unlogged(format!(
-        "KeyError {what}"
+        "not found: {what}"
     )))
 }
 
@@ -150,7 +150,7 @@ impl PairingPort for FakePort {
             .ok_or_else(|| missing(uid))
     }
 
-    /// The recorded Python world's answer (`pairing.device_label`): a built-in's name, the
+    /// The recorded old program world's answer (`pairing.device_label`): a built-in's name, the
     /// device list's shown name (asked, a failure passed over), else the device's own name;
     /// the program's answer is the one rule's (02 S151).
     fn device_name(&self, guid: &str) -> String {
@@ -235,7 +235,7 @@ fn replay(scenario: &Json) -> Vec<Json> {
                                 .collect(),
                         )
                     })
-                    .map_err(|raise| raise.class.to_owned())
+                    .map_err(|raise| raise.to_string())
             }),
             "map_refs" => call(kind, args, &|| Ok(json!(map_refs(&refs_of(&op[1]))))),
             "watch" => call(kind, args, &|| {

@@ -102,7 +102,7 @@ impl OscHost for AppOscHost {
     fn post_inputs(&self, job: Box<dyn FnOnce() + Send>) {
         let input = lock(&self.input).clone();
         match input {
-            // Dropped when the input thread has ended (quit), as Python's RuntimeError.
+            // Dropped when the input thread has ended (quit).
             Some(input) => {
                 let _ = input.call(job);
             }
@@ -143,7 +143,7 @@ impl OscHost for AppOscHost {
             .len()
     }
 
-    /// `release_held` / `_take_held`: auto-releases cancelled, held buttons dropped, one
+    /// Releases what is held: auto-releases cancelled, held buttons dropped, one
     /// release per input however many addresses.
     fn release_held(&self) {
         let mut out = Out::default();

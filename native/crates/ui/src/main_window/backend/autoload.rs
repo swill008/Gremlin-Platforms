@@ -35,7 +35,7 @@ impl BackendRules {
         &self,
         host: &mut dyn BackendHost,
         path: &str,
-    ) -> Result<(), PyError> {
+    ) -> Result<(), MainError> {
         if !py_truthy(&host.config_value("profile.automation.enable-auto-loading")) {
             return Ok(());
         }

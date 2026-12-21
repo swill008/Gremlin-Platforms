@@ -180,7 +180,7 @@ fn undo_of_a_swap_swaps_the_bindings_back_with_the_recorded_controls() {
     );
     let r = rig.copier().undo_last();
     assert!(r.ok, "{}", r.error);
-    // As Python: the batch's notes aren't part of the answer, the changed profile is.
+    // The batch's notes aren't part of the answer, the changed profile is.
     assert_eq!(r.changed, vec![path.clone()]);
     assert_eq!(where_of(&fs::read(&path).unwrap(), LEFT_ID), before);
     // Both sticks autosaved first, and the redo detail names only the profile put back.

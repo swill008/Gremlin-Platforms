@@ -1,16 +1,15 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The Device Mapping Editor's reads of the program, Rust backend (J2-W6; 06): [`Pairing`]
+//! The Device Mapping Editor's reads of the program, Rust backend (06): [`Pairing`]
 //! (the open profile's inputs of a device and their uses, the device and vJoy names, the
 //! module file's document and stamp, the ids a device reports) over the open profile, the
-//! module files' owner ([`ModuleStoreOwner`]) and [`DeviceMapWorld`]. Python:
-//! `rust_install._DeviceMapBackend` over `gremlin.pairing`, `gremlin.usages`,
-//! `gremlin.modules.output` and `store`.
+//! module files' owner ([`ModuleStoreOwner`]) and [`DeviceMapWorld`]. It reads
+//! the pairing and usage rules, the output modules and the module store.
 //!
-//! The settings half of that Python class (`cfg_*`) needs no backend: `device_map::options`
+//! The settings half (`cfg_*`) needs no backend: `device_map::options`
 //! implements its `Settings` for the settings owner (`Config`) itself.
 //!
-//! Python hands the models a use's target as `(kind, n1, n2, n3, text)` (`_target_tuple`)
+//! The models get a use's target as `(kind, n1, n2, n3, text)`
 //! and `item_view` reads it back: a vJoy target, an Xbox target, or nothing; the same
 //! narrowing is done here so the models see the same refs.
 
@@ -73,7 +72,7 @@ fn kind_of(input_type: &str) -> ItemKind {
     }
 }
 
-/// A use as the models read it back from `_target_tuple`.
+/// A use as the models read it back from a target tuple.
 fn narrowed(found: Ref) -> Ref {
     let target = match found.target {
         Target::Vjoy(id, kind, control) => Target::Vjoy(id, kind, control),

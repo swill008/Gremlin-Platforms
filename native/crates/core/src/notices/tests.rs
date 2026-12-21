@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! J1 group B: the hub's rules, with the golden order taken from what the program's PySide 6
-//! did for `gremlin.signal`'s Qt signals (a `Signal` object on the main thread, slots
+//! J1 group B: the hub's rules, with the golden order taken from what Qt for Python
+//! did for the old signal module's Qt signals (a `Signal` object on the main thread, slots
 //! connected with Qt's default `AutoConnection`). Checked 2026-12-12 with the Poetry
-//! environment's PySide 6 (probe kept in `test/unit/test_notice_hub.py`, which also pins it
+//! environment's Qt for Python (probe kept in `test/unit/test_notice_hub.py`, which also pins it
 //! in Python):
 //! - every kind of slot the program connects (a QObject's method, a plain function, a
 //!   lambda, a signal) ran on the main thread: at once when emitted there, queued in
@@ -136,7 +136,7 @@ fn on_the_main_thread_auto_and_direct_run_at_once_in_subscription_order() {
         recorder(&seen, &main, "direct"),
     );
     hub.send(plain(Topic::ProfileChanged), Origin::Rust);
-    // Golden (PySide, emit on the main thread): every slot at once, in connection order.
+    // Golden (Qt for Python, emit on the main thread): every slot at once, in connection order.
     assert_eq!(
         seen.labels(),
         ["method", "function", "lambda", "signal", "direct"]
@@ -164,7 +164,7 @@ fn from_another_thread_auto_is_queued_to_main_in_order_and_direct_runs_on_the_se
         recorder(&seen, &main, "a2"),
     );
     send_from_worker(&hub, plain(Topic::ConfigChanged));
-    // Golden (PySide, emit from a worker): nothing on the main thread until its loop runs.
+    // Golden (Qt for Python, emit from a worker): nothing on the main thread until its loop runs.
     assert_eq!(seen.labels(), ["direct"]);
     assert!(!seen.rows()[0].1, "direct ran on the sender");
     assert_eq!(main.waiting(), 2);
@@ -248,7 +248,7 @@ fn a_subscriber_added_during_a_send_is_not_called_for_that_send() {
         }),
     );
     hub.send(plain(Topic::ModesChanged), Origin::Rust);
-    // Golden (PySide): ['method', 'adder'].
+    // Golden (Qt for Python): ['method', 'adder'].
     assert_eq!(seen.labels(), ["method", "adder"]);
     seen.clear();
     hub.send(plain(Topic::ModesChanged), Origin::Rust);
@@ -279,7 +279,7 @@ fn a_later_subscriber_removed_during_a_send_is_not_called() {
         recorder(&seen, &main, "g"),
     ));
     hub.send(plain(Topic::ActionsChanged), Origin::Rust);
-    // Golden (PySide): ['first'].
+    // Golden (Qt for Python): ['first'].
     assert_eq!(seen.labels(), ["first"]);
 }
 
@@ -306,7 +306,7 @@ fn a_handler_that_sends_again_runs_that_notice_through_first() {
         recorder(&seen, &main, "n2"),
     );
     hub.send(plain(Topic::ReloadCurrentInputItem), Origin::Rust);
-    // Golden (PySide nested emit).
+    // Golden (Qt for Python nested emit).
     assert_eq!(
         seen.labels(),
         ["n1-start", "n1-start", "n1-end", "n2", "n1-end", "n2"]
@@ -376,7 +376,7 @@ fn a_panicking_handler_is_logged_and_the_others_still_run() {
 
 #[test]
 fn queued_notices_posted_before_a_subscriber_is_removed_still_arrive() {
-    // Golden (PySide 6): a queued slot call posted before `disconnect()` was still made.
+    // Golden (Qt for Python): a queued slot call posted before `disconnect()` was still made.
     let (main, hub, seen) = setup();
     let gone = hub.subscribe(
         Topic::ConfigChanged,
@@ -539,7 +539,7 @@ fn race_a_worker_sends_while_the_main_thread_unsubscribes() {
         match kind {
             // At most the one call already past its check when the removal landed.
             Delivery::Direct => assert!(heard.len() <= heard_at_unsubscribe + 1),
-            // Every notice posted before the removal arrives (as PySide's posted calls
+            // Every notice posted before the removal arrives (as Qt for Python's posted calls
             // did); at most the one send in progress at the removal after it.
             Delivery::Auto | Delivery::Queued => {
                 assert!(heard.len() >= 10, "{kind:?}: {}", heard.len());

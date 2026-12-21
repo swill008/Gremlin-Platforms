@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Mirrors `test_device_library_LW_swap.py`. The module files and the profile in
-//! `library_copy/testdata/` are what Python's `library_swap.swap` wrote for the same two
+//! The module files and the profile in
+//! `library_copy/testdata/` are what the old program's `library_swap.swap` wrote for the same two
 //! sticks and the same profile.
 
 use super::*;
@@ -246,7 +246,7 @@ fn not_references(list: Vec<String>) -> Vec<String> {
         .collect()
 }
 
-// ---- the swap, as Python does it (test_swap_exchanges_parts_and_bindings) ----
+// ---- the swap, as the Python program did it ----
 
 #[test]
 fn swap_exchanges_parts_and_bindings_as_python_does() {
@@ -287,7 +287,7 @@ fn swap_exchanges_parts_and_bindings_as_python_does() {
         .iter()
         .all(|c| c.trigger == "swap" && c.profiles == vec![path.clone()]));
     assert_eq!(r.autosaves.len(), 2);
-    // The module files, the pictures and the profile are Python's.
+    // The module files, the pictures and the profile are the recorded ones.
     assert_eq!(as_json(&rig.store.read("Left stick")), as_json(LEFT_OUT));
     assert_eq!(as_json(&rig.store.read("Right stick")), as_json(RIGHT_OUT));
     assert_eq!(

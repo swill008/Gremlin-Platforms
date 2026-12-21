@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Tests: states (test_library_plugged_in.py, test_device_library_DD_delete.py).
+//! Tests of the Library's device states (connected, deleted, set up) as the list shows them.
 
 use super::*;
 

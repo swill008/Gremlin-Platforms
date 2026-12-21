@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The open profile's owner against the Python it replaces: `testdata/expected.json` holds
+//! The open profile's owner against the old program's saved answers: `testdata/expected.json` holds
 //! saved answers, kept by hand (first recorded from commit 4cb9187a's
-//! `gremlin.profile` and `gremlin.profile_recovery`, with the Backend's restore rule, over
+//! the old program's profile and recovery code, with the Backend's restore rule, over
 //! fakes); each scenario is replayed here step by step and every answer, event,
 //! file and recovery copy compared. Then the races: a save during a load, an outside edit
 //! while saving, a recovery tick during a save.
@@ -395,14 +395,14 @@ fn step(world: &World, op: &[Value]) -> Value {
         }
         "load" => match host.load(&world.dir.0.join(arg(1))) {
             Ok(warnings) => json!({"ok": true, "warnings": warnings}),
-            Err(LoadIssue { class, text }) => json!({"class": class, "text": text}),
+            Err(error) => json!(error.to_string()),
         },
         "profile_names" => json!(host.profile_names()),
         "mode_names" => json!(host.mode_names()),
         "unfinished" => json!(host.unfinished_actions()),
         "snapshot" => match host.snapshot_text() {
             Ok(text) => json!({"sha1": sha1_hex(text.as_bytes(), 40)}),
-            Err(LoadIssue { class, text }) => json!({"class": class, "text": text}),
+            Err(error) => json!(error.to_string()),
         },
         "recovery_saved" => {
             host.recovery_saved(text_of(full(world, &arg(1)).as_ref()).as_deref());
@@ -570,16 +570,15 @@ fn a_profile_that_cant_be_written_says_why_and_stays_unsaved() {
 }
 
 #[test]
-fn a_file_that_isnt_there_is_a_python_file_not_found() {
+fn a_file_that_isnt_there_is_a_missing_file_error() {
     let w = world("missing", 0);
     let issue = w.host.load(&w.dir.0.join("gone.xml")).unwrap_err();
-    assert_eq!(issue.class, "FileNotFoundError");
+    assert!(matches!(issue, ProfileLoadError::FileMissing(_)), "{issue}");
     assert!(
         issue
-            .text
+            .detail()
             .starts_with("[Errno 2] No such file or directory: '"),
-        "{}",
-        issue.text
+        "{issue}"
     );
     // The open profile stays.
     assert_eq!(w.host.profile_path(), None);
@@ -1092,7 +1091,7 @@ mod hooks {
     impl UsageFacts for Facts1 {}
 
     /// The binding fixes and Search read the program through the owner's env: an action's
-    /// targets as Python's `str(part)` tuples, an input's label, the actionsChanged notice.
+    /// targets as `str(part)` tuples, an input's label, the actionsChanged notice.
     #[test]
     fn the_edit_env_reads_the_program_through_the_owner() {
         struct WithFacts(Arc<TestEnv>);
@@ -1221,7 +1220,7 @@ mod hooks {
     }
 }
 
-/// The rule for hub subscribers during a Library change (page 14 J1-D2): a subscriber that
+/// The rule for hub subscribers during a Library change (page 14): a subscriber that
 /// reads the open profile subscribes with `Delivery::Queued`; it runs after the change has
 /// let go of the profile and reads the finished state. A notice sent from inside the change
 /// (as a Device Pack import may) reaches it the same way, never while the profile is held.
@@ -1329,5 +1328,30 @@ fn a_new_map_to_logical_device_has_the_logical_device_make_its_control() {
     assert_eq!(
         *lock(&w.env.ensured),
         [InputType::JoystickAxis, InputType::JoystickButton]
+    );
+}
+
+/// Question 22 a: a file error in the Save's "not written" line is the plain reason with the
+/// file's name once, never doubled text. Fails on the old code: the line
+/// carried "<context>: <context>: [WinError ...]".
+#[test]
+fn a_not_written_file_is_said_in_plain_words() {
+    let error = gremlin_core::error::GremlinError::Io {
+        context: "Couldn't write logical.json".into(),
+        source: std::io::Error::from_raw_os_error(5),
+    };
+    let said = failed_file(
+        "the Logical Device's file",
+        Some(Path::new("C:/m/Logical/module.json")),
+        &StepFailure::from_error(&error),
+    );
+    assert!(
+        said.starts_with("the Logical Device's file (module.json): "),
+        "{said}"
+    );
+    assert!(!said.contains("Couldn't write"), "{said}");
+    assert!(
+        !said.contains("WinError") && !said.contains("Errno"),
+        "{said}"
     );
 }

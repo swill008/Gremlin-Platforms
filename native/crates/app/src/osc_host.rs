@@ -1,35 +1,34 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! OSC in the test-mode app: the input rows of OSC's module file and the host the OSC
-//! manager (`gremlin_os_win::osc_manager`) calls for each message (Python `gremlin/osc.py`
-//! `OscRuntime._apply` and what hangs off it, `gremlin/osc_rows.py` `OscRows`).
+//! OSC in the test-mode app: the input rows of OSC's module file and the host the OSC manager
+//! (`gremlin_os_win::osc_manager`) calls for each message (applying a message, and the rows it
+//! reads).
 //!
-//! In test mode nothing listens on the network (13 S32), so no message arrives by itself and
-//! the control API has no call that injects one; the host is the same code the real program
-//! runs, and the tests drive `OscManager::dispatch` with a fake message. What an OSC input
-//! does is all here:
+//! In test mode nothing listens on the network (13 S32), so no message arrives by itself and the
+//! control API has no call that injects one; the host is the same code the real program runs, and
+//! the tests drive `OscManager::dispatch` with a fake message. What an OSC input does is all here:
 //!
-//! - the rows ([`OscRows`]): the file's inputs with their settings, and `matches` /
-//!   `answered_by` (`OscRows.matches`, `answered_by`);
-//! - `_apply`: button (press, release, auto-release pulse, held per address), Change, data
-//!   and trigger inputs, axes (scaled, deadzone, invert), encoders (format, step, clamp,
-//!   acceleration, pulses), as events on the input thread;
-//! - the OSC state conditions, scripts and macros read (`input_cache.OscState`), the live
-//!   values and last addresses (`_note_live`), the recorders (`_record`);
+//! - the rows ([`OscRows`]): the file's inputs with their settings, and `matches` / `answered_by`
+//!   (`OscRows.matches`, `answered_by`);
+//! - Apply: button (press, release, auto-release pulse, held per address), Change, data and
+//!   trigger inputs, axes (scaled, deadzone, invert), encoders (format, step, clamp, acceleration,
+//!   pulses), as events on the input thread;
+//! - the OSC state conditions, scripts and macros read (`input_cache.OscState`), the live values
+//!   and last addresses (live notes), the recorders;
 //! - Stop's releases (`release_held`), a macro step's `play` and Send Test (`send_test`).
 //!
-//! A Run started on the input thread ([`AppOscHost::set_input_thread`]) applies each
-//! message there, queued in arrival order (`_on_input`); the live values, last addresses and
-//! Listen are noted on the manager's thread (`_on_main`).
+//! A Run started on the input thread ([`AppOscHost::set_input_thread`]) applies each message there,
+//! queued in arrival order; the live values, last addresses and Listen are noted on
+//! the manager's thread.
 //!
-//! Differences from Python: events go to the input thread through a sink the engine gives
-//! ([`AppOscHost::set_sink`]; on the input thread the engine's sink hands them to the wiring
-//! at once, `InputThread::deliver_now`, as Python's emit there does). Recorders are called on
-//! the thread that made the event, not carried to a main thread; during Stop the engine collects them instead
-//! ([`AppOscHost::collect_begin`]) and runs them through the wiring before it stops. There
-//! are no Qt signals: the live value is read with [`AppOscHost::live`]. Feedback's sync
-//! address is answered by [`crate::osc_feedback`] ([`AppOscHost::set_feedback`]); the
-//! Monitor's traffic is noted by the manager, listener and sender (`osc_traffic`).
+//! Differences from the old program: events go to the input thread through a sink the engine gives
+//! ([`AppOscHost::set_sink`]; on the input thread the engine's sink hands them to the wiring at
+//! once, `InputThread::deliver_now`, as a direct emit does). Recorders are called on the thread
+//! that made the event, not carried to a main thread; during Stop the engine collects them instead
+//! ([`AppOscHost::collect_begin`]) and runs them through the wiring before it stops. There are no
+//! Qt signals: the live value is read with [`AppOscHost::live`]. Feedback's sync address is
+//! answered by [`crate::osc_feedback`] ([`AppOscHost::set_feedback`]); the Monitor's traffic is
+//! noted by the manager, listener and sender (`osc_traffic`).
 
 mod apply;
 mod button;
@@ -73,17 +72,17 @@ const MAX_DELAY_MS: i64 = 10_000;
 
 // ---- The host ----------------------------------------------------------------------------
 
-/// What a recorder hears (`_record`'s kind and value).
+/// What a recorder hears (the kind and value).
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Recorded {
     Button(bool),
     Axis(f64),
 }
 
-/// A recorder: (uid, what happened). Macro Record is the user in Python.
+/// A recorder: (uid, what happened). Macro Record is the user.
 pub type Recorder = Arc<dyn Fn(&str, Recorded) + Send + Sync>;
 
-/// An input's last value (`_note_live`).
+/// An input's last value.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Live {
     /// The value at its source; None for no value.
@@ -94,7 +93,7 @@ pub struct Live {
     pub synthetic: bool,
 }
 
-/// What a state key last held for Change (`_last`).
+/// What a state key last held for Change.
 #[derive(Clone, Debug, PartialEq)]
 enum Last {
     Num(f64),
@@ -129,7 +128,7 @@ struct State {
 }
 
 impl State {
-    /// `_reset_state`: Run-time input state dropped without any event.
+    /// Run-time input state dropped without any event.
     fn reset(&mut self) {
         self.enc_pending.clear();
         for (_, timer) in std::mem::take(&mut self.timers) {
@@ -155,9 +154,9 @@ struct Inner {
 struct Out {
     events: Vec<Event>,
     records: Vec<(String, Recorded)>,
-    /// Made on the Run's thread by a message or an auto-release (`_on_input`, a timer there):
-    /// to the wiring at once, as Python's emit there is direct. A macro's play and Send Test
-    /// are queued (`_playRequested`).
+    /// Made on the Run's thread by a message or an auto-release (a timer there):
+    /// to the wiring at once, as the emit there is direct. A macro's play and Send Test
+    /// are queued (the play request).
     now: bool,
 }
 
@@ -208,7 +207,7 @@ pub struct AppOscHost {
     /// OSC Feedback, which answers the sync address (`osc_feedback.handle_incoming`).
     feedback: Mutex<Weak<crate::osc_feedback::OscFeedback>>,
     /// The Run's thread: a Run started there gets each message's inputs part there
-    /// (`input_thread.call(self._on_input, ...)`); None: everything on the caller.
+    /// (a call on the input thread); None: everything on the caller.
     input: Mutex<Option<InputThread<Event>>>,
     /// Where a message's or an auto-release's events go when made (`Out::now`); None: the
     /// sink.
@@ -292,7 +291,7 @@ impl AppOscHost {
         self.reload();
     }
 
-    /// The hub an error to show goes to (`ui_signal.showError`, osc.py:755, 1026).
+    /// The hub an error to show goes to.
     #[cfg_attr(
         not(feature = "qt"),
         allow(dead_code, reason = "used by the Qt program (feature qt)")
@@ -309,7 +308,7 @@ impl AppOscHost {
 
     /// Where the events a message or an auto-release makes go (the engine: the input
     /// thread's `deliver_now`, to the wiring at once there); unset, they go to the sink.
-    /// A macro's play and Send Test always go to the sink (queued, `_playRequested`).
+    /// A macro's play and Send Test always go to the sink (queued, the play request).
     pub fn set_sink_now(&self, deliver: Arc<dyn Fn(Event) + Send + Sync>) {
         *lock(&self.sink_now) = Some(deliver);
     }
@@ -364,7 +363,7 @@ impl AppOscHost {
 
     /// A Feedback source's OSC input by uid, else the first row its address reaches
     /// (`osc_feedback._osc_row`): its name and the Run's last value, neutral before any
-    /// (`_osc_input`); None when it's gone.
+    /// (the input lookup); None when it's gone.
     pub fn feedback_input(&self, key: &str) -> Option<(String, InputValue)> {
         let inner = lock(&self.inner);
         let row = inner

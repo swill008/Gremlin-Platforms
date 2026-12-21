@@ -48,7 +48,7 @@ pub(crate) struct OwnerHooks {
     pub forget_hidhide: Option<Forget>,
     /// `store.sync_dir_name(name, guid)`.
     pub sync_dir_name: Option<ByNameAndId>,
-    /// `_profile_names`: the open profile's device names by id (upper case).
+    /// The open profile's device names by id (upper case).
     pub profile_names: Option<Names>,
     /// `store.module_file(name, guid).is_file()` by the store's folder rules.
     pub has_module_file: Option<NameAndIdCheck>,
@@ -92,8 +92,7 @@ impl AppDeviceEnv {
 }
 
 /// `vigem.own_pads` over the settings: known pads from `own-xbox-pads`, the devices with the
-/// Xbox ID from the driver's list, the known list saved back sorted (failures ignored, as
-/// Python's `except: pass`).
+/// Xbox ID from the driver's list, the known list saved back sorted (failures ignored).
 pub(crate) fn own_pads(
     config: Arc<dyn ConfigOwner>,
     clock: Arc<dyn Clock>,
@@ -125,7 +124,7 @@ pub(crate) fn own_pads(
     OwnPads::new(clock, known, present, save)
 }
 
-/// `_file_bound_guid`: the id kept in the folder named after `name` (`ids.guid_key`); "".
+/// The id kept in the folder named after `name` (`ids.guid_key`); "".
 fn file_bound_guid(modules_folder: &Path, name: &str) -> String {
     let path = modules_folder.join(folder_name_for(name)).join(ID_FILE);
     let Ok(text) = std::fs::read_to_string(path) else {
@@ -183,7 +182,7 @@ impl DeviceEnv for AppDeviceEnv {
         match self.hook(|h| h.has_module_file.clone()) {
             Some(check) => check(name, guid),
             // Without the store's rules it can't be told: true, so nothing is forgotten
-            // by mistake (`_has_module_file`'s fallback).
+            // by mistake (the module file check's fallback).
             None => true,
         }
     }

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Parity with Python `gremlin/device_helpers.py` `AxisChangeSignificanceTracker` with
+//! Parity with the old program's ``AxisChangeSignificanceTracker` with
 //! `record_crossings=True` (the Macro recorder's only use; J3 checklist item 3). Golden:
 //! `test/golden_files/parity2_expected.json` (saved answers over a fake clock; the tracker is
 //! made at time 0).

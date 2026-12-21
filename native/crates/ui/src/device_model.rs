@@ -1,15 +1,15 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! `Device` (H25 part b): the inputs of one device as a list, made by QML
-//! (`Device { }`, `import Gremlin.Backend`). Moved from `gremlin/ui/device.py`; the rules are
+//! (`Device { }`, `import Gremlin.Backend`). The rules are
 //! [`crate::main_window::device::DeviceRules`]. The device's counts, names, mapping and the
-//! profile's input names come from Python through `gremlin/ui/device_models.py`; Python's three
+//! profile's input names come from the backend `device_models`; the three
 //! signals (device change event, profile changed, input item changed) reach every live model
 //! through `gremlin_ui.device_deliver`. `inputIdentifier(index)` gives one identifier object per
 //! input, kept for the model's life (the model is its parent).
 //!
-//! A reset is sent around the change, as in the Python model. A Python slot that raised
-//! (`inputIdentifier` on no device) went to `sys.excepthook` and gave QML no value; so here.
+//! A reset is sent around the change. A slot that failed
+//! (`inputIdentifier` on no device) gave QML no value; so here.
 
 // cxx-qt's generated bridge code holds `unsafe` blocks, `extern` blocks and `export_name`;
 // this file has no hand-written unsafe.
@@ -85,7 +85,7 @@ pub mod qobject {
         #[qinvokable]
         fn refresh_input(self: Pin<&mut Device>, index: i32);
 
-        /// Python's `inputItemChanged` handler name.
+        /// The `inputItemChanged` handler name.
         #[qinvokable]
         fn input_item_changed(self: Pin<&mut Device>, index: i32);
 
@@ -138,10 +138,10 @@ use cxx_qt_lib::{
 use crate::input_identifier_model::encode_fields;
 use crate::main_window::device::{Cell, DeviceRules, Emit};
 use crate::main_window::hosts::facts;
-use crate::main_window::PyError;
+use crate::main_window::MainError;
 
 /// Reports an error as the program reports one (the installed facts).
-fn report(error: &PyError) {
+fn report(error: &MainError) {
     facts().report(error);
 }
 
@@ -157,7 +157,7 @@ pub struct DeviceRust {
 }
 
 /// One change of the rules, made between `beginResetModel` and `endResetModel`.
-type Change = Box<dyn FnOnce(&mut DeviceRules) -> Result<(), PyError>>;
+type Change = Box<dyn FnOnce(&mut DeviceRules) -> Result<(), MainError>>;
 
 impl cxx_qt::Initialize for qobject::Device {
     fn initialize(mut self: Pin<&mut Self>) {
@@ -195,13 +195,13 @@ impl qobject::Device {
     }
 
     /// `beginResetModel`, the change, `endResetModel`, the other signals. The reset is
-    /// always closed, also when the change raised (Python left it open, and Qt warned
+    /// always closed, also when the change failed (it was once left open, and Qt warned
     /// "beginResetModel called ... without calling endResetModel first" at the next one:
     /// MODEL-RESET); a change that arrives while a reset is open waits and runs after it, so
     /// resets never nest.
     fn reset_with(
         mut self: Pin<&mut Self>,
-        change: impl FnOnce(&mut DeviceRules) -> Result<(), PyError> + 'static,
+        change: impl FnOnce(&mut DeviceRules) -> Result<(), MainError> + 'static,
     ) {
         if self.rust().resetting {
             self.as_mut().rust_mut().queued.push_back(Box::new(change));
@@ -268,7 +268,7 @@ impl qobject::Device {
     }
 
     fn device_change_event(self: Pin<&mut Self>) {
-        // `_device_list_changed`: the device asked for comes back.
+        // `device_list_changed`: the device asked for comes back.
         let wanted = self.rules().is_some_and(DeviceRules::wants_device);
         if wanted {
             self.reset_with(|rules| rules.device_list_changed(facts().device()));
@@ -330,7 +330,7 @@ impl qobject::Device {
         let found = match lookup {
             Ok(found) => found,
             Err(e) => {
-                // A Python slot that raised: sys.excepthook, no value for the caller.
+                // A slot that failed: the error is reported, no value for the caller.
                 report(&e);
                 return QVariant::default();
             }
@@ -353,7 +353,7 @@ impl qobject::Device {
     }
 }
 
-/// Python's signal `kind` (0 device change event, 1 profile changed, 2 input item changed).
+/// The signal `kind` (0 device change event, 1 profile changed, 2 input item changed).
 pub fn deliver(kind: i32, index: i32) {
     qobject::device_deliver(kind, index);
 }

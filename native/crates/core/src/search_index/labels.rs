@@ -84,7 +84,7 @@ pub(super) fn name_key(guid: &str, input_type: i64, input_id: &IdKey, mode: &str
     )
 }
 
-/// `_custom_names`: the user's names for inputs, by device, type, id and mode.
+/// The user's names for inputs, by device, type, id and mode.
 pub(super) fn custom_names(profile: &Profile) -> HashMap<NameKey, String> {
     let mut names = HashMap::new();
     for item in &profile.inputs {

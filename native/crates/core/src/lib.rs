@@ -19,6 +19,7 @@ pub mod clock;
 pub mod config;
 pub mod control;
 pub mod data_folder;
+pub mod dest_error;
 pub mod dest_text;
 pub mod device_aliases; // J1-D1: the names users give devices
 pub mod device_class; // 03 S90b: a device's class, decided in one place

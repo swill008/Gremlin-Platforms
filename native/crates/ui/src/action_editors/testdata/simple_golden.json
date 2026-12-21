@@ -17668,7 +17668,7 @@
 "effects": [
 "log:ERROR:Received invalid activateOn value end"
 ],
-"error": "GremlinError: 'Received invalid activateOn value end'",
+"error": "refused: Received invalid activateOn value end",
 "ret": null,
 "state": {
 "props": {
@@ -17742,7 +17742,7 @@
 "effects": [
 "log:ERROR:Received invalid activateOn value Default"
 ],
-"error": "GremlinError: 'Received invalid activateOn value Default'",
+"error": "refused: Received invalid activateOn value Default",
 "ret": null,
 "state": {
 "props": {
@@ -17759,7 +17759,7 @@
 "effects": [
 "log:ERROR:Received invalid activateOn value a"
 ],
-"error": "GremlinError: 'Received invalid activateOn value a'",
+"error": "refused: Received invalid activateOn value a",
 "ret": null,
 "state": {
 "props": {
@@ -17791,7 +17791,7 @@
 "effects": [
 "log:ERROR:Received invalid activateOn value Combat"
 ],
-"error": "GremlinError: 'Received invalid activateOn value Combat'",
+"error": "refused: Received invalid activateOn value Combat",
 "ret": null,
 "state": {
 "props": {
@@ -17880,7 +17880,7 @@
 "effects": [
 "log:ERROR:Received invalid activateOn value Bogus"
 ],
-"error": "GremlinError: 'Received invalid activateOn value Bogus'",
+"error": "refused: Received invalid activateOn value Bogus",
 "ret": null,
 "state": {
 "props": {
@@ -17897,7 +17897,7 @@
 "effects": [
 "log:ERROR:Received invalid activateOn value "
 ],
-"error": "GremlinError: 'Received invalid activateOn value '",
+"error": "refused: Received invalid activateOn value ",
 "ret": null,
 "state": {
 "props": {
@@ -17914,7 +17914,7 @@
 "effects": [
 "log:ERROR:Received invalid activateOn value b c"
 ],
-"error": "GremlinError: 'Received invalid activateOn value b c'",
+"error": "refused: Received invalid activateOn value b c",
 "ret": null,
 "state": {
 "props": {
@@ -18045,7 +18045,7 @@
 "effects": [
 "log:ERROR:Received invalid activateOn value Combat"
 ],
-"error": "GremlinError: 'Received invalid activateOn value Combat'",
+"error": "refused: Received invalid activateOn value Combat",
 "ret": null,
 "state": {
 "props": {
@@ -18081,7 +18081,7 @@
 "effects": [
 "log:ERROR:Received invalid activateOn value b c"
 ],
-"error": "GremlinError: 'Received invalid activateOn value b c'",
+"error": "refused: Received invalid activateOn value b c",
 "ret": null,
 "state": {
 "props": {
@@ -18098,7 +18098,7 @@
 "effects": [
 "log:ERROR:Received invalid activateOn value press"
 ],
-"error": "GremlinError: 'Received invalid activateOn value press'",
+"error": "refused: Received invalid activateOn value press",
 "ret": null,
 "state": {
 "props": {
@@ -18134,7 +18134,7 @@
 "effects": [
 "log:ERROR:Received invalid activateOn value Resume"
 ],
-"error": "GremlinError: 'Received invalid activateOn value Resume'",
+"error": "refused: Received invalid activateOn value Resume",
 "ret": null,
 "state": {
 "props": {
@@ -18170,7 +18170,7 @@
 "effects": [
 "log:ERROR:Received invalid activateOn value Switch"
 ],
-"error": "GremlinError: 'Received invalid activateOn value Switch'",
+"error": "refused: Received invalid activateOn value Switch",
 "ret": null,
 "state": {
 "props": {
@@ -18187,7 +18187,7 @@
 "effects": [
 "log:ERROR:Received invalid activateOn value end"
 ],
-"error": "GremlinError: 'Received invalid activateOn value end'",
+"error": "refused: Received invalid activateOn value end",
 "ret": null,
 "state": {
 "props": {
@@ -18238,7 +18238,7 @@
 "effects": [
 "log:ERROR:Received invalid activateOn value Combat"
 ],
-"error": "GremlinError: 'Received invalid activateOn value Combat'",
+"error": "refused: Received invalid activateOn value Combat",
 "ret": null,
 "state": {
 "props": {
@@ -18255,7 +18255,7 @@
 "effects": [
 "log:ERROR:Received invalid activateOn value b c"
 ],
-"error": "GremlinError: 'Received invalid activateOn value b c'",
+"error": "refused: Received invalid activateOn value b c",
 "ret": null,
 "state": {
 "props": {
@@ -18291,7 +18291,7 @@
 "effects": [
 "log:ERROR:Received invalid activateOn value Bogus"
 ],
-"error": "GremlinError: 'Received invalid activateOn value Bogus'",
+"error": "refused: Received invalid activateOn value Bogus",
 "ret": null,
 "state": {
 "props": {
@@ -18635,7 +18635,7 @@
 "effects": [
 "log:ERROR:Received invalid activateOn value Bogus"
 ],
-"error": "GremlinError: 'Received invalid activateOn value Bogus'",
+"error": "refused: Received invalid activateOn value Bogus",
 "ret": null,
 "state": {
 "props": {
@@ -18709,7 +18709,7 @@
 "effects": [
 "log:ERROR:Received invalid activateOn value Switch"
 ],
-"error": "GremlinError: 'Received invalid activateOn value Switch'",
+"error": "refused: Received invalid activateOn value Switch",
 "ret": null,
 "state": {
 "props": {
@@ -18726,7 +18726,7 @@
 "effects": [
 "log:ERROR:Received invalid activateOn value one-end"
 ],
-"error": "GremlinError: 'Received invalid activateOn value one-end'",
+"error": "refused: Received invalid activateOn value one-end",
 "ret": null,
 "state": {
 "props": {
@@ -18743,7 +18743,7 @@
 "effects": [
 "log:ERROR:Received invalid activateOn value Button"
 ],
-"error": "GremlinError: 'Received invalid activateOn value Button'",
+"error": "refused: Received invalid activateOn value Button",
 "ret": null,
 "state": {
 "props": {
@@ -18760,7 +18760,7 @@
 "effects": [
 "log:ERROR:Received invalid activateOn value b c"
 ],
-"error": "GremlinError: 'Received invalid activateOn value b c'",
+"error": "refused: Received invalid activateOn value b c",
 "ret": null,
 "state": {
 "props": {
@@ -18777,7 +18777,7 @@
 "effects": [
 "log:ERROR:Received invalid activateOn value press"
 ],
-"error": "GremlinError: 'Received invalid activateOn value press'",
+"error": "refused: Received invalid activateOn value press",
 "ret": null,
 "state": {
 "props": {
@@ -18794,7 +18794,7 @@
 "effects": [
 "log:ERROR:Received invalid activateOn value a"
 ],
-"error": "GremlinError: 'Received invalid activateOn value a'",
+"error": "refused: Received invalid activateOn value a",
 "ret": null,
 "state": {
 "props": {
@@ -18811,7 +18811,7 @@
 "effects": [
 "log:ERROR:Received invalid activateOn value release"
 ],
-"error": "GremlinError: 'Received invalid activateOn value release'",
+"error": "refused: Received invalid activateOn value release",
 "ret": null,
 "state": {
 "props": {
@@ -18828,7 +18828,7 @@
 "effects": [
 "log:ERROR:Received invalid activateOn value Resume"
 ],
-"error": "GremlinError: 'Received invalid activateOn value Resume'",
+"error": "refused: Received invalid activateOn value Resume",
 "ret": null,
 "state": {
 "props": {
@@ -18864,7 +18864,7 @@
 "effects": [
 "log:ERROR:Received invalid activateOn value Default"
 ],
-"error": "GremlinError: 'Received invalid activateOn value Default'",
+"error": "refused: Received invalid activateOn value Default",
 "ret": null,
 "state": {
 "props": {
@@ -18881,7 +18881,7 @@
 "effects": [
 "log:ERROR:Received invalid activateOn value Resume"
 ],
-"error": "GremlinError: 'Received invalid activateOn value Resume'",
+"error": "refused: Received invalid activateOn value Resume",
 "ret": null,
 "state": {
 "props": {
@@ -18955,7 +18955,7 @@
 "effects": [
 "log:ERROR:Received invalid activateOn value b c"
 ],
-"error": "GremlinError: 'Received invalid activateOn value b c'",
+"error": "refused: Received invalid activateOn value b c",
 "ret": null,
 "state": {
 "props": {
@@ -18972,7 +18972,7 @@
 "effects": [
 "log:ERROR:Received invalid activateOn value "
 ],
-"error": "GremlinError: 'Received invalid activateOn value '",
+"error": "refused: Received invalid activateOn value ",
 "ret": null,
 "state": {
 "props": {
@@ -18989,7 +18989,7 @@
 "effects": [
 "log:ERROR:Received invalid activateOn value press"
 ],
-"error": "GremlinError: 'Received invalid activateOn value press'",
+"error": "refused: Received invalid activateOn value press",
 "ret": null,
 "state": {
 "props": {
@@ -19006,7 +19006,7 @@
 "effects": [
 "log:ERROR:Received invalid activateOn value b c"
 ],
-"error": "GremlinError: 'Received invalid activateOn value b c'",
+"error": "refused: Received invalid activateOn value b c",
 "ret": null,
 "state": {
 "props": {
@@ -19023,7 +19023,7 @@
 "effects": [
 "log:ERROR:Received invalid activateOn value Motion"
 ],
-"error": "GremlinError: 'Received invalid activateOn value Motion'",
+"error": "refused: Received invalid activateOn value Motion",
 "ret": null,
 "state": {
 "props": {
@@ -19040,7 +19040,7 @@
 "effects": [
 "log:ERROR:Received invalid activateOn value "
 ],
-"error": "GremlinError: 'Received invalid activateOn value '",
+"error": "refused: Received invalid activateOn value ",
 "ret": null,
 "state": {
 "props": {
@@ -19057,7 +19057,7 @@
 "effects": [
 "log:ERROR:Received invalid activateOn value Resume"
 ],
-"error": "GremlinError: 'Received invalid activateOn value Resume'",
+"error": "refused: Received invalid activateOn value Resume",
 "ret": null,
 "state": {
 "props": {
@@ -19074,7 +19074,7 @@
 "effects": [
 "log:ERROR:Received invalid activateOn value Bogus"
 ],
-"error": "GremlinError: 'Received invalid activateOn value Bogus'",
+"error": "refused: Received invalid activateOn value Bogus",
 "ret": null,
 "state": {
 "props": {
@@ -19174,7 +19174,7 @@
 "effects": [
 "log:ERROR:Received invalid activateOn value a"
 ],
-"error": "GremlinError: 'Received invalid activateOn value a'",
+"error": "refused: Received invalid activateOn value a",
 "ret": null,
 "state": {
 "props": {
@@ -19191,7 +19191,7 @@
 "effects": [
 "log:ERROR:Received invalid activateOn value Combat"
 ],
-"error": "GremlinError: 'Received invalid activateOn value Combat'",
+"error": "refused: Received invalid activateOn value Combat",
 "ret": null,
 "state": {
 "props": {
@@ -19265,7 +19265,7 @@
 "effects": [
 "log:ERROR:Received invalid activateOn value one-end"
 ],
-"error": "GremlinError: 'Received invalid activateOn value one-end'",
+"error": "refused: Received invalid activateOn value one-end",
 "ret": null,
 "state": {
 "props": {
@@ -19301,7 +19301,7 @@
 "effects": [
 "log:ERROR:Received invalid activateOn value Button"
 ],
-"error": "GremlinError: 'Received invalid activateOn value Button'",
+"error": "refused: Received invalid activateOn value Button",
 "ret": null,
 "state": {
 "props": {
@@ -19318,7 +19318,7 @@
 "effects": [
 "log:ERROR:Received invalid activateOn value start"
 ],
-"error": "GremlinError: 'Received invalid activateOn value start'",
+"error": "refused: Received invalid activateOn value start",
 "ret": null,
 "state": {
 "props": {
@@ -19738,7 +19738,7 @@
 "effects": [
 "log:ERROR:Received invalid activateOn value release"
 ],
-"error": "GremlinError: 'Received invalid activateOn value release'",
+"error": "refused: Received invalid activateOn value release",
 "ret": null,
 "state": {
 "props": {
@@ -19755,7 +19755,7 @@
 "effects": [
 "log:ERROR:Received invalid activateOn value start"
 ],
-"error": "GremlinError: 'Received invalid activateOn value start'",
+"error": "refused: Received invalid activateOn value start",
 "ret": null,
 "state": {
 "props": {
@@ -19810,7 +19810,7 @@
 "effects": [
 "log:ERROR:Received invalid activateOn value Pause"
 ],
-"error": "GremlinError: 'Received invalid activateOn value Pause'",
+"error": "refused: Received invalid activateOn value Pause",
 "ret": null,
 "state": {
 "props": {
@@ -19827,7 +19827,7 @@
 "effects": [
 "log:ERROR:Received invalid activateOn value one-end"
 ],
-"error": "GremlinError: 'Received invalid activateOn value one-end'",
+"error": "refused: Received invalid activateOn value one-end",
 "ret": null,
 "state": {
 "props": {
@@ -19844,7 +19844,7 @@
 "effects": [
 "log:ERROR:Received invalid activateOn value Motion"
 ],
-"error": "GremlinError: 'Received invalid activateOn value Motion'",
+"error": "refused: Received invalid activateOn value Motion",
 "ret": null,
 "state": {
 "props": {
@@ -19861,7 +19861,7 @@
 "effects": [
 "log:ERROR:Received invalid activateOn value start"
 ],
-"error": "GremlinError: 'Received invalid activateOn value start'",
+"error": "refused: Received invalid activateOn value start",
 "ret": null,
 "state": {
 "props": {
@@ -19878,7 +19878,7 @@
 "effects": [
 "log:ERROR:Received invalid activateOn value release"
 ],
-"error": "GremlinError: 'Received invalid activateOn value release'",
+"error": "refused: Received invalid activateOn value release",
 "ret": null,
 "state": {
 "props": {
@@ -19933,7 +19933,7 @@
 "effects": [
 "log:ERROR:Received invalid activateOn value a"
 ],
-"error": "GremlinError: 'Received invalid activateOn value a'",
+"error": "refused: Received invalid activateOn value a",
 "ret": null,
 "state": {
 "props": {
@@ -19950,7 +19950,7 @@
 "effects": [
 "log:ERROR:Received invalid activateOn value a"
 ],
-"error": "GremlinError: 'Received invalid activateOn value a'",
+"error": "refused: Received invalid activateOn value a",
 "ret": null,
 "state": {
 "props": {
@@ -19986,7 +19986,7 @@
 "effects": [
 "log:ERROR:Received invalid activateOn value start"
 ],
-"error": "GremlinError: 'Received invalid activateOn value start'",
+"error": "refused: Received invalid activateOn value start",
 "ret": null,
 "state": {
 "props": {
@@ -20075,7 +20075,7 @@
 "effects": [
 "log:ERROR:Received invalid activateOn value Switch"
 ],
-"error": "GremlinError: 'Received invalid activateOn value Switch'",
+"error": "refused: Received invalid activateOn value Switch",
 "ret": null,
 "state": {
 "props": {
@@ -20092,7 +20092,7 @@
 "effects": [
 "log:ERROR:Received invalid activateOn value a"
 ],
-"error": "GremlinError: 'Received invalid activateOn value a'",
+"error": "refused: Received invalid activateOn value a",
 "ret": null,
 "state": {
 "props": {
@@ -20109,7 +20109,7 @@
 "effects": [
 "log:ERROR:Received invalid activateOn value start"
 ],
-"error": "GremlinError: 'Received invalid activateOn value start'",
+"error": "refused: Received invalid activateOn value start",
 "ret": null,
 "state": {
 "props": {
@@ -20183,7 +20183,7 @@
 "effects": [
 "log:ERROR:Received invalid activateOn value Switch"
 ],
-"error": "GremlinError: 'Received invalid activateOn value Switch'",
+"error": "refused: Received invalid activateOn value Switch",
 "ret": null,
 "state": {
 "props": {
@@ -20200,7 +20200,7 @@
 "effects": [
 "log:ERROR:Received invalid activateOn value Default"
 ],
-"error": "GremlinError: 'Received invalid activateOn value Default'",
+"error": "refused: Received invalid activateOn value Default",
 "ret": null,
 "state": {
 "props": {
@@ -20274,7 +20274,7 @@
 "effects": [
 "log:ERROR:Received invalid activateOn value end"
 ],
-"error": "GremlinError: 'Received invalid activateOn value end'",
+"error": "refused: Received invalid activateOn value end",
 "ret": null,
 "state": {
 "props": {
@@ -20291,7 +20291,7 @@
 "effects": [
 "log:ERROR:Received invalid activateOn value Combat"
 ],
-"error": "GremlinError: 'Received invalid activateOn value Combat'",
+"error": "refused: Received invalid activateOn value Combat",
 "ret": null,
 "state": {
 "props": {
@@ -20308,7 +20308,7 @@
 "effects": [
 "log:ERROR:Received invalid activateOn value one-end"
 ],
-"error": "GremlinError: 'Received invalid activateOn value one-end'",
+"error": "refused: Received invalid activateOn value one-end",
 "ret": null,
 "state": {
 "props": {
@@ -20325,7 +20325,7 @@
 "effects": [
 "log:ERROR:Received invalid activateOn value Cycle"
 ],
-"error": "GremlinError: 'Received invalid activateOn value Cycle'",
+"error": "refused: Received invalid activateOn value Cycle",
 "ret": null,
 "state": {
 "props": {
@@ -20342,7 +20342,7 @@
 "effects": [
 "log:ERROR:Received invalid activateOn value end"
 ],
-"error": "GremlinError: 'Received invalid activateOn value end'",
+"error": "refused: Received invalid activateOn value end",
 "ret": null,
 "state": {
 "props": {
@@ -20667,7 +20667,7 @@
 "effects": [
 "log:ERROR:Received invalid activateOn value Combat"
 ],
-"error": "GremlinError: 'Received invalid activateOn value Combat'",
+"error": "refused: Received invalid activateOn value Combat",
 "ret": null,
 "state": {
 "props": {
@@ -20684,7 +20684,7 @@
 "effects": [
 "log:ERROR:Received invalid activateOn value one-end"
 ],
-"error": "GremlinError: 'Received invalid activateOn value one-end'",
+"error": "refused: Received invalid activateOn value one-end",
 "ret": null,
 "state": {
 "props": {
@@ -20720,7 +20720,7 @@
 "effects": [
 "log:ERROR:Received invalid activateOn value one-end"
 ],
-"error": "GremlinError: 'Received invalid activateOn value one-end'",
+"error": "refused: Received invalid activateOn value one-end",
 "ret": null,
 "state": {
 "props": {
@@ -20737,7 +20737,7 @@
 "effects": [
 "log:ERROR:Received invalid activateOn value Pause"
 ],
-"error": "GremlinError: 'Received invalid activateOn value Pause'",
+"error": "refused: Received invalid activateOn value Pause",
 "ret": null,
 "state": {
 "props": {
@@ -20754,7 +20754,7 @@
 "effects": [
 "log:ERROR:Received invalid activateOn value "
 ],
-"error": "GremlinError: 'Received invalid activateOn value '",
+"error": "refused: Received invalid activateOn value ",
 "ret": null,
 "state": {
 "props": {
@@ -20771,7 +20771,7 @@
 "effects": [
 "log:ERROR:Received invalid activateOn value Combat"
 ],
-"error": "GremlinError: 'Received invalid activateOn value Combat'",
+"error": "refused: Received invalid activateOn value Combat",
 "ret": null,
 "state": {
 "props": {
@@ -20807,7 +20807,7 @@
 "effects": [
 "log:ERROR:Received invalid activateOn value Bogus"
 ],
-"error": "GremlinError: 'Received invalid activateOn value Bogus'",
+"error": "refused: Received invalid activateOn value Bogus",
 "ret": null,
 "state": {
 "props": {
@@ -20824,7 +20824,7 @@
 "effects": [
 "log:ERROR:Received invalid activateOn value Motion"
 ],
-"error": "GremlinError: 'Received invalid activateOn value Motion'",
+"error": "refused: Received invalid activateOn value Motion",
 "ret": null,
 "state": {
 "props": {
@@ -20860,7 +20860,7 @@
 "effects": [
 "log:ERROR:Received invalid activateOn value Resume"
 ],
-"error": "GremlinError: 'Received invalid activateOn value Resume'",
+"error": "refused: Received invalid activateOn value Resume",
 "ret": null,
 "state": {
 "props": {
@@ -20877,7 +20877,7 @@
 "effects": [
 "log:ERROR:Received invalid activateOn value b c"
 ],
-"error": "GremlinError: 'Received invalid activateOn value b c'",
+"error": "refused: Received invalid activateOn value b c",
 "ret": null,
 "state": {
 "props": {
@@ -20894,7 +20894,7 @@
 "effects": [
 "log:ERROR:Received invalid activateOn value center"
 ],
-"error": "GremlinError: 'Received invalid activateOn value center'",
+"error": "refused: Received invalid activateOn value center",
 "ret": null,
 "state": {
 "props": {
@@ -20911,7 +20911,7 @@
 "effects": [
 "log:ERROR:Received invalid activateOn value Combat"
 ],
-"error": "GremlinError: 'Received invalid activateOn value Combat'",
+"error": "refused: Received invalid activateOn value Combat",
 "ret": null,
 "state": {
 "props": {
@@ -20928,7 +20928,7 @@
 "effects": [
 "log:ERROR:Received invalid activateOn value Button"
 ],
-"error": "GremlinError: 'Received invalid activateOn value Button'",
+"error": "refused: Received invalid activateOn value Button",
 "ret": null,
 "state": {
 "props": {
@@ -20945,7 +20945,7 @@
 "effects": [
 "log:ERROR:Received invalid activateOn value end"
 ],
-"error": "GremlinError: 'Received invalid activateOn value end'",
+"error": "refused: Received invalid activateOn value end",
 "ret": null,
 "state": {
 "props": {
@@ -20962,7 +20962,7 @@
 "effects": [
 "log:ERROR:Received invalid activateOn value Toggle"
 ],
-"error": "GremlinError: 'Received invalid activateOn value Toggle'",
+"error": "refused: Received invalid activateOn value Toggle",
 "ret": null,
 "state": {
 "props": {
@@ -20979,7 +20979,7 @@
 "effects": [
 "log:ERROR:Received invalid activateOn value Pause"
 ],
-"error": "GremlinError: 'Received invalid activateOn value Pause'",
+"error": "refused: Received invalid activateOn value Pause",
 "ret": null,
 "state": {
 "props": {
@@ -21015,7 +21015,7 @@
 "effects": [
 "log:ERROR:Received invalid activateOn value b c"
 ],
-"error": "GremlinError: 'Received invalid activateOn value b c'",
+"error": "refused: Received invalid activateOn value b c",
 "ret": null,
 "state": {
 "props": {
@@ -21047,7 +21047,7 @@
 "effects": [
 "log:ERROR:Received invalid activateOn value "
 ],
-"error": "GremlinError: 'Received invalid activateOn value '",
+"error": "refused: Received invalid activateOn value ",
 "ret": null,
 "state": {
 "props": {
@@ -21083,7 +21083,7 @@
 "effects": [
 "log:ERROR:Received invalid activateOn value Toggle"
 ],
-"error": "GremlinError: 'Received invalid activateOn value Toggle'",
+"error": "refused: Received invalid activateOn value Toggle",
 "ret": null,
 "state": {
 "props": {
@@ -21119,7 +21119,7 @@
 "effects": [
 "log:ERROR:Received invalid activateOn value start"
 ],
-"error": "GremlinError: 'Received invalid activateOn value start'",
+"error": "refused: Received invalid activateOn value start",
 "ret": null,
 "state": {
 "props": {
@@ -21193,7 +21193,7 @@
 "effects": [
 "log:ERROR:Received invalid activateOn value Switch"
 ],
-"error": "GremlinError: 'Received invalid activateOn value Switch'",
+"error": "refused: Received invalid activateOn value Switch",
 "ret": null,
 "state": {
 "props": {
@@ -21244,7 +21244,7 @@
 "effects": [
 "log:ERROR:Received invalid activateOn value center"
 ],
-"error": "GremlinError: 'Received invalid activateOn value center'",
+"error": "refused: Received invalid activateOn value center",
 "ret": null,
 "state": {
 "props": {
@@ -21261,7 +21261,7 @@
 "effects": [
 "log:ERROR:Received invalid activateOn value Resume"
 ],
-"error": "GremlinError: 'Received invalid activateOn value Resume'",
+"error": "refused: Received invalid activateOn value Resume",
 "ret": null,
 "state": {
 "props": {
@@ -21297,7 +21297,7 @@
 "effects": [
 "log:ERROR:Received invalid activateOn value center"
 ],
-"error": "GremlinError: 'Received invalid activateOn value center'",
+"error": "refused: Received invalid activateOn value center",
 "ret": null,
 "state": {
 "props": {
@@ -21314,7 +21314,7 @@
 "effects": [
 "log:ERROR:Received invalid activateOn value Cycle"
 ],
-"error": "GremlinError: 'Received invalid activateOn value Cycle'",
+"error": "refused: Received invalid activateOn value Cycle",
 "ret": null,
 "state": {
 "props": {
@@ -21331,7 +21331,7 @@
 "effects": [
 "log:ERROR:Received invalid activateOn value center"
 ],
-"error": "GremlinError: 'Received invalid activateOn value center'",
+"error": "refused: Received invalid activateOn value center",
 "ret": null,
 "state": {
 "props": {
@@ -21348,7 +21348,7 @@
 "effects": [
 "log:ERROR:Received invalid activateOn value Resume"
 ],
-"error": "GremlinError: 'Received invalid activateOn value Resume'",
+"error": "refused: Received invalid activateOn value Resume",
 "ret": null,
 "state": {
 "props": {
@@ -21692,7 +21692,7 @@
 "effects": [
 "log:ERROR:Received invalid activateOn value Toggle"
 ],
-"error": "GremlinError: 'Received invalid activateOn value Toggle'",
+"error": "refused: Received invalid activateOn value Toggle",
 "ret": null,
 "state": {
 "props": {
@@ -21709,7 +21709,7 @@
 "effects": [
 "log:ERROR:Received invalid activateOn value Combat"
 ],
-"error": "GremlinError: 'Received invalid activateOn value Combat'",
+"error": "refused: Received invalid activateOn value Combat",
 "ret": null,
 "state": {
 "props": {
@@ -21745,7 +21745,7 @@
 "effects": [
 "log:ERROR:Received invalid activateOn value Default"
 ],
-"error": "GremlinError: 'Received invalid activateOn value Default'",
+"error": "refused: Received invalid activateOn value Default",
 "ret": null,
 "state": {
 "props": {
@@ -21762,7 +21762,7 @@
 "effects": [
 "log:ERROR:Received invalid activateOn value b c"
 ],
-"error": "GremlinError: 'Received invalid activateOn value b c'",
+"error": "refused: Received invalid activateOn value b c",
 "ret": null,
 "state": {
 "props": {
@@ -21794,7 +21794,7 @@
 "effects": [
 "log:ERROR:Received invalid activateOn value Motion"
 ],
-"error": "GremlinError: 'Received invalid activateOn value Motion'",
+"error": "refused: Received invalid activateOn value Motion",
 "ret": null,
 "state": {
 "props": {
@@ -21830,7 +21830,7 @@
 "effects": [
 "log:ERROR:Received invalid activateOn value Resume"
 ],
-"error": "GremlinError: 'Received invalid activateOn value Resume'",
+"error": "refused: Received invalid activateOn value Resume",
 "ret": null,
 "state": {
 "props": {
@@ -21900,7 +21900,7 @@
 "effects": [
 "log:ERROR:Received invalid activateOn value Combat"
 ],
-"error": "GremlinError: 'Received invalid activateOn value Combat'",
+"error": "refused: Received invalid activateOn value Combat",
 "ret": null,
 "state": {
 "props": {
@@ -21936,7 +21936,7 @@
 "effects": [
 "log:ERROR:Received invalid activateOn value start"
 ],
-"error": "GremlinError: 'Received invalid activateOn value start'",
+"error": "refused: Received invalid activateOn value start",
 "ret": null,
 "state": {
 "props": {
@@ -21953,7 +21953,7 @@
 "effects": [
 "log:ERROR:Received invalid activateOn value Toggle"
 ],
-"error": "GremlinError: 'Received invalid activateOn value Toggle'",
+"error": "refused: Received invalid activateOn value Toggle",
 "ret": null,
 "state": {
 "props": {
@@ -21989,7 +21989,7 @@
 "effects": [
 "log:ERROR:Received invalid activateOn value Default"
 ],
-"error": "GremlinError: 'Received invalid activateOn value Default'",
+"error": "refused: Received invalid activateOn value Default",
 "ret": null,
 "state": {
 "props": {
@@ -22006,7 +22006,7 @@
 "effects": [
 "log:ERROR:Received invalid activateOn value start"
 ],
-"error": "GremlinError: 'Received invalid activateOn value start'",
+"error": "refused: Received invalid activateOn value start",
 "ret": null,
 "state": {
 "props": {
@@ -22023,7 +22023,7 @@
 "effects": [
 "log:ERROR:Received invalid activateOn value center"
 ],
-"error": "GremlinError: 'Received invalid activateOn value center'",
+"error": "refused: Received invalid activateOn value center",
 "ret": null,
 "state": {
 "props": {
@@ -22040,7 +22040,7 @@
 "effects": [
 "log:ERROR:Received invalid activateOn value Button"
 ],
-"error": "GremlinError: 'Received invalid activateOn value Button'",
+"error": "refused: Received invalid activateOn value Button",
 "ret": null,
 "state": {
 "props": {
@@ -22057,7 +22057,7 @@
 "effects": [
 "log:ERROR:Received invalid activateOn value start"
 ],
-"error": "GremlinError: 'Received invalid activateOn value start'",
+"error": "refused: Received invalid activateOn value start",
 "ret": null,
 "state": {
 "props": {
@@ -22150,7 +22150,7 @@
 "effects": [
 "log:ERROR:Received invalid activateOn value Button"
 ],
-"error": "GremlinError: 'Received invalid activateOn value Button'",
+"error": "refused: Received invalid activateOn value Button",
 "ret": null,
 "state": {
 "props": {
@@ -22167,7 +22167,7 @@
 "effects": [
 "log:ERROR:Received invalid activateOn value combined"
 ],
-"error": "GremlinError: 'Received invalid activateOn value combined'",
+"error": "refused: Received invalid activateOn value combined",
 "ret": null,
 "state": {
 "props": {
@@ -22184,7 +22184,7 @@
 "effects": [
 "log:ERROR:Received invalid activateOn value a"
 ],
-"error": "GremlinError: 'Received invalid activateOn value a'",
+"error": "refused: Received invalid activateOn value a",
 "ret": null,
 "state": {
 "props": {
@@ -22201,7 +22201,7 @@
 "effects": [
 "log:ERROR:Received invalid activateOn value Switch"
 ],
-"error": "GremlinError: 'Received invalid activateOn value Switch'",
+"error": "refused: Received invalid activateOn value Switch",
 "ret": null,
 "state": {
 "props": {
@@ -22252,7 +22252,7 @@
 "effects": [
 "log:ERROR:Received invalid activateOn value Cycle"
 ],
-"error": "GremlinError: 'Received invalid activateOn value Cycle'",
+"error": "refused: Received invalid activateOn value Cycle",
 "ret": null,
 "state": {
 "props": {
@@ -22345,7 +22345,7 @@
 "effects": [
 "log:ERROR:Received invalid activateOn value Switch"
 ],
-"error": "GremlinError: 'Received invalid activateOn value Switch'",
+"error": "refused: Received invalid activateOn value Switch",
 "ret": null,
 "state": {
 "props": {
@@ -22708,7 +22708,7 @@
 "effects": [
 "log:ERROR:Received invalid activateOn value Bogus"
 ],
-"error": "GremlinError: 'Received invalid activateOn value Bogus'",
+"error": "refused: Received invalid activateOn value Bogus",
 "ret": null,
 "state": {
 "props": {
@@ -22725,7 +22725,7 @@
 "effects": [
 "log:ERROR:Received invalid activateOn value a"
 ],
-"error": "GremlinError: 'Received invalid activateOn value a'",
+"error": "refused: Received invalid activateOn value a",
 "ret": null,
 "state": {
 "props": {
@@ -22833,7 +22833,7 @@
 "effects": [
 "log:ERROR:Received invalid activateOn value one-end"
 ],
-"error": "GremlinError: 'Received invalid activateOn value one-end'",
+"error": "refused: Received invalid activateOn value one-end",
 "ret": null,
 "state": {
 "props": {
@@ -22850,7 +22850,7 @@
 "effects": [
 "log:ERROR:Received invalid activateOn value one-end"
 ],
-"error": "GremlinError: 'Received invalid activateOn value one-end'",
+"error": "refused: Received invalid activateOn value one-end",
 "ret": null,
 "state": {
 "props": {
@@ -22867,7 +22867,7 @@
 "effects": [
 "log:ERROR:Received invalid activateOn value Combat"
 ],
-"error": "GremlinError: 'Received invalid activateOn value Combat'",
+"error": "refused: Received invalid activateOn value Combat",
 "ret": null,
 "state": {
 "props": {
@@ -22884,7 +22884,7 @@
 "effects": [
 "log:ERROR:Received invalid activateOn value b c"
 ],
-"error": "GremlinError: 'Received invalid activateOn value b c'",
+"error": "refused: Received invalid activateOn value b c",
 "ret": null,
 "state": {
 "props": {
@@ -22958,7 +22958,7 @@
 "effects": [
 "log:ERROR:Received invalid activateOn value a"
 ],
-"error": "GremlinError: 'Received invalid activateOn value a'",
+"error": "refused: Received invalid activateOn value a",
 "ret": null,
 "state": {
 "props": {
@@ -23146,7 +23146,7 @@
 "effects": [
 "log:ERROR:Received invalid activateOn value end"
 ],
-"error": "GremlinError: 'Received invalid activateOn value end'",
+"error": "refused: Received invalid activateOn value end",
 "ret": null,
 "state": {
 "props": {
@@ -23182,7 +23182,7 @@
 "effects": [
 "log:ERROR:Received invalid activateOn value Pause"
 ],
-"error": "GremlinError: 'Received invalid activateOn value Pause'",
+"error": "refused: Received invalid activateOn value Pause",
 "ret": null,
 "state": {
 "props": {
@@ -23218,7 +23218,7 @@
 "effects": [
 "log:ERROR:Received invalid activateOn value start"
 ],
-"error": "GremlinError: 'Received invalid activateOn value start'",
+"error": "refused: Received invalid activateOn value start",
 "ret": null,
 "state": {
 "props": {
@@ -23330,7 +23330,7 @@
 "effects": [
 "log:ERROR:Received invalid activateOn value center"
 ],
-"error": "GremlinError: 'Received invalid activateOn value center'",
+"error": "refused: Received invalid activateOn value center",
 "ret": null,
 "state": {
 "props": {
@@ -23385,7 +23385,7 @@
 "effects": [
 "log:ERROR:Received invalid activateOn value Button"
 ],
-"error": "GremlinError: 'Received invalid activateOn value Button'",
+"error": "refused: Received invalid activateOn value Button",
 "ret": null,
 "state": {
 "props": {
@@ -34040,7 +34040,7 @@
 "effects": [
 "log:ERROR:Unknown MapToMouseMode: Pause"
 ],
-"error": "GremlinError: 'Unknown MapToMouseMode: Pause'",
+"error": "refused: Unknown MapToMouseMode: Pause",
 "ret": null,
 "state": {
 "props": {
@@ -34065,7 +34065,7 @@
 "effects": [
 "log:ERROR:Unknown MapToMouseMode: a"
 ],
-"error": "GremlinError: 'Unknown MapToMouseMode: a'",
+"error": "refused: Unknown MapToMouseMode: a",
 "ret": null,
 "state": {
 "props": {
@@ -34302,7 +34302,7 @@
 "effects": [
 "log:ERROR:Unknown MapToMouseMode: Resume"
 ],
-"error": "GremlinError: 'Unknown MapToMouseMode: Resume'",
+"error": "refused: Unknown MapToMouseMode: Resume",
 "ret": null,
 "state": {
 "props": {
@@ -34354,7 +34354,7 @@
 "effects": [
 "log:ERROR:Unknown MapToMouseMode: Switch"
 ],
-"error": "GremlinError: 'Unknown MapToMouseMode: Switch'",
+"error": "refused: Unknown MapToMouseMode: Switch",
 "ret": null,
 "state": {
 "props": {
@@ -34406,7 +34406,7 @@
 "effects": [
 "log:ERROR:Unknown MapToMouseMode: Default"
 ],
-"error": "GremlinError: 'Unknown MapToMouseMode: Default'",
+"error": "refused: Unknown MapToMouseMode: Default",
 "ret": null,
 "state": {
 "props": {
@@ -34535,7 +34535,7 @@
 "effects": [
 "log:ERROR:Unknown MapToMouseMode: Cycle"
 ],
-"error": "GremlinError: 'Unknown MapToMouseMode: Cycle'",
+"error": "refused: Unknown MapToMouseMode: Cycle",
 "ret": null,
 "state": {
 "props": {
@@ -34637,7 +34637,7 @@
 "effects": [
 "log:ERROR:Unknown MapToMouseMode: release"
 ],
-"error": "GremlinError: 'Unknown MapToMouseMode: release'",
+"error": "refused: Unknown MapToMouseMode: release",
 "ret": null,
 "state": {
 "props": {
@@ -34716,7 +34716,7 @@
 "effects": [
 "log:ERROR:Unknown MapToMouseMode: start"
 ],
-"error": "GremlinError: 'Unknown MapToMouseMode: start'",
+"error": "refused: Unknown MapToMouseMode: start",
 "ret": null,
 "state": {
 "props": {
@@ -34768,7 +34768,7 @@
 "effects": [
 "log:ERROR:Unknown MapToMouseMode: Pause"
 ],
-"error": "GremlinError: 'Unknown MapToMouseMode: Pause'",
+"error": "refused: Unknown MapToMouseMode: Pause",
 "ret": null,
 "state": {
 "props": {
@@ -34954,7 +34954,7 @@
 "effects": [
 "log:ERROR:Unknown MapToMouseMode: a"
 ],
-"error": "GremlinError: 'Unknown MapToMouseMode: a'",
+"error": "refused: Unknown MapToMouseMode: a",
 "ret": null,
 "state": {
 "props": {
@@ -35006,7 +35006,7 @@
 "effects": [
 "log:ERROR:Unknown MapToMouseMode: start"
 ],
-"error": "GremlinError: 'Unknown MapToMouseMode: start'",
+"error": "refused: Unknown MapToMouseMode: start",
 "ret": null,
 "state": {
 "props": {
@@ -35489,7 +35489,7 @@
 "effects": [
 "log:ERROR:Unknown MapToMouseMode: a"
 ],
-"error": "GremlinError: 'Unknown MapToMouseMode: a'",
+"error": "refused: Unknown MapToMouseMode: a",
 "ret": null,
 "state": {
 "props": {
@@ -35914,7 +35914,7 @@
 "effects": [
 "log:ERROR:Unknown MapToMouseMode: a"
 ],
-"error": "GremlinError: 'Unknown MapToMouseMode: a'",
+"error": "refused: Unknown MapToMouseMode: a",
 "ret": null,
 "state": {
 "props": {
@@ -35993,7 +35993,7 @@
 "effects": [
 "log:ERROR:Unknown MapToMouseMode: b c"
 ],
-"error": "GremlinError: 'Unknown MapToMouseMode: b c'",
+"error": "refused: Unknown MapToMouseMode: b c",
 "ret": null,
 "state": {
 "props": {
@@ -36302,7 +36302,7 @@
 "effects": [
 "log:ERROR:Unknown MapToMouseMode: center"
 ],
-"error": "GremlinError: 'Unknown MapToMouseMode: center'",
+"error": "refused: Unknown MapToMouseMode: center",
 "ret": null,
 "state": {
 "props": {
@@ -36891,7 +36891,7 @@
 "effects": [
 "log:ERROR:Unknown MapToMouseMode: Cycle"
 ],
-"error": "GremlinError: 'Unknown MapToMouseMode: Cycle'",
+"error": "refused: Unknown MapToMouseMode: Cycle",
 "ret": null,
 "state": {
 "props": {
@@ -36916,7 +36916,7 @@
 "effects": [
 "log:ERROR:Unknown MapToMouseMode: Default"
 ],
-"error": "GremlinError: 'Unknown MapToMouseMode: Default'",
+"error": "refused: Unknown MapToMouseMode: Default",
 "ret": null,
 "state": {
 "props": {
@@ -37076,7 +37076,7 @@
 "effects": [
 "log:ERROR:Unknown MapToMouseMode: Toggle"
 ],
-"error": "GremlinError: 'Unknown MapToMouseMode: Toggle'",
+"error": "refused: Unknown MapToMouseMode: Toggle",
 "ret": null,
 "state": {
 "props": {
@@ -37101,7 +37101,7 @@
 "effects": [
 "log:ERROR:Unknown MapToMouseMode: Default"
 ],
-"error": "GremlinError: 'Unknown MapToMouseMode: Default'",
+"error": "refused: Unknown MapToMouseMode: Default",
 "ret": null,
 "state": {
 "props": {
@@ -37207,7 +37207,7 @@
 "effects": [
 "log:ERROR:Unknown MapToMouseMode: combined"
 ],
-"error": "GremlinError: 'Unknown MapToMouseMode: combined'",
+"error": "refused: Unknown MapToMouseMode: combined",
 "ret": null,
 "state": {
 "props": {
@@ -37567,7 +37567,7 @@
 "effects": [
 "log:ERROR:Unknown MapToMouseMode: Cycle"
 ],
-"error": "GremlinError: 'Unknown MapToMouseMode: Cycle'",
+"error": "refused: Unknown MapToMouseMode: Cycle",
 "ret": null,
 "state": {
 "props": {
@@ -37646,7 +37646,7 @@
 "effects": [
 "log:ERROR:Unknown MapToMouseMode: press"
 ],
-"error": "GremlinError: 'Unknown MapToMouseMode: press'",
+"error": "refused: Unknown MapToMouseMode: press",
 "ret": null,
 "state": {
 "props": {
@@ -37725,7 +37725,7 @@
 "effects": [
 "log:ERROR:Unknown MapToMouseMode: Switch"
 ],
-"error": "GremlinError: 'Unknown MapToMouseMode: Switch'",
+"error": "refused: Unknown MapToMouseMode: Switch",
 "ret": null,
 "state": {
 "props": {
@@ -37800,7 +37800,7 @@
 "effects": [
 "log:ERROR:Unknown MapToMouseMode: Toggle"
 ],
-"error": "GremlinError: 'Unknown MapToMouseMode: Toggle'",
+"error": "refused: Unknown MapToMouseMode: Toggle",
 "ret": null,
 "state": {
 "props": {
@@ -45198,7 +45198,7 @@
 "effects": [
 "log:ERROR:Attempting to change the value of mode at index 1 when only 1 entries exist."
 ],
-"error": "GremlinError: 'Attempting to change the value of mode at index 1 when only 1 entries exist.'",
+"error": "refused: Attempting to change the value of mode at index 1 when only 1 entries exist.",
 "ret": null,
 "state": {
 "props": {
@@ -45215,7 +45215,7 @@
 "effects": [
 "log:ERROR:Incorrect number of modes for change type"
 ],
-"error": "GremlinError: 'Incorrect number of modes for change type'",
+"error": "refused: Incorrect number of modes for change type",
 "ret": null,
 "state": {
 "props": {
@@ -45232,7 +45232,7 @@
 "effects": [
 "log:ERROR:Incorrect number of modes for change type"
 ],
-"error": "GremlinError: 'Incorrect number of modes for change type'",
+"error": "refused: Incorrect number of modes for change type",
 "ret": null,
 "state": {
 "props": {
@@ -45249,7 +45249,7 @@
 "effects": [
 "log:ERROR:Incorrect number of modes for change type"
 ],
-"error": "GremlinError: 'Incorrect number of modes for change type'",
+"error": "refused: Incorrect number of modes for change type",
 "ret": null,
 "state": {
 "props": {
@@ -45266,7 +45266,7 @@
 "effects": [
 "log:ERROR:Incorrect number of modes for change type"
 ],
-"error": "GremlinError: 'Incorrect number of modes for change type'",
+"error": "refused: Incorrect number of modes for change type",
 "ret": null,
 "state": {
 "props": {
@@ -45283,7 +45283,7 @@
 "effects": [
 "log:ERROR:Incorrect number of modes for change type"
 ],
-"error": "GremlinError: 'Incorrect number of modes for change type'",
+"error": "refused: Incorrect number of modes for change type",
 "ret": null,
 "state": {
 "props": {
@@ -45300,7 +45300,7 @@
 "effects": [
 "log:ERROR:Attempting to change the value of mode at index 3 when only 3 entries exist."
 ],
-"error": "GremlinError: 'Attempting to change the value of mode at index 3 when only 3 entries exist.'",
+"error": "refused: Attempting to change the value of mode at index 3 when only 3 entries exist.",
 "ret": null,
 "state": {
 "props": {
@@ -45317,7 +45317,7 @@
 "effects": [
 "log:ERROR:Incorrect number of modes for change type"
 ],
-"error": "GremlinError: 'Incorrect number of modes for change type'",
+"error": "refused: Incorrect number of modes for change type",
 "ret": null,
 "state": {
 "props": {
@@ -45334,7 +45334,7 @@
 "effects": [
 "log:ERROR:Incorrect number of modes for change type"
 ],
-"error": "GremlinError: 'Incorrect number of modes for change type'",
+"error": "refused: Incorrect number of modes for change type",
 "ret": null,
 "state": {
 "props": {
@@ -45351,7 +45351,7 @@
 "effects": [
 "log:ERROR:Incorrect number of modes for change type"
 ],
-"error": "GremlinError: 'Incorrect number of modes for change type'",
+"error": "refused: Incorrect number of modes for change type",
 "ret": null,
 "state": {
 "props": {
@@ -45386,7 +45386,7 @@
 "effects": [
 "log:ERROR:Attempting to remove mode at index 3 when only 3 entries exist."
 ],
-"error": "GremlinError: 'Attempting to remove mode at index 3 when only 3 entries exist.'",
+"error": "refused: Attempting to remove mode at index 3 when only 3 entries exist.",
 "ret": null,
 "state": {
 "props": {
@@ -45403,7 +45403,7 @@
 "effects": [
 "log:ERROR:Incorrect number of modes for change type"
 ],
-"error": "GremlinError: 'Incorrect number of modes for change type'",
+"error": "refused: Incorrect number of modes for change type",
 "ret": null,
 "state": {
 "props": {
@@ -45420,7 +45420,7 @@
 "effects": [
 "log:ERROR:Incorrect number of modes for change type"
 ],
-"error": "GremlinError: 'Incorrect number of modes for change type'",
+"error": "refused: Incorrect number of modes for change type",
 "ret": null,
 "state": {
 "props": {
@@ -45455,7 +45455,7 @@
 "effects": [
 "log:ERROR:Incorrect number of modes for change type"
 ],
-"error": "GremlinError: 'Incorrect number of modes for change type'",
+"error": "refused: Incorrect number of modes for change type",
 "ret": null,
 "state": {
 "props": {
@@ -45492,7 +45492,7 @@
 "effects": [
 "log:ERROR:Attempting to change the value of mode at index 5 when only 0 entries exist."
 ],
-"error": "GremlinError: 'Attempting to change the value of mode at index 5 when only 0 entries exist.'",
+"error": "refused: Attempting to change the value of mode at index 5 when only 0 entries exist.",
 "ret": null,
 "state": {
 "props": {
@@ -45620,7 +45620,7 @@
 "effects": [
 "log:ERROR:Attempting to remove mode at index 3 when only 1 entries exist."
 ],
-"error": "GremlinError: 'Attempting to remove mode at index 3 when only 1 entries exist.'",
+"error": "refused: Attempting to remove mode at index 3 when only 1 entries exist.",
 "ret": null,
 "state": {
 "props": {
@@ -45637,7 +45637,7 @@
 "effects": [
 "log:ERROR:Attempting to change the value of mode at index 1 when only 1 entries exist."
 ],
-"error": "GremlinError: 'Attempting to change the value of mode at index 1 when only 1 entries exist.'",
+"error": "refused: Attempting to change the value of mode at index 1 when only 1 entries exist.",
 "ret": null,
 "state": {
 "props": {
@@ -45654,7 +45654,7 @@
 "effects": [
 "log:ERROR:Incorrect number of modes for change type"
 ],
-"error": "GremlinError: 'Incorrect number of modes for change type'",
+"error": "refused: Incorrect number of modes for change type",
 "ret": null,
 "state": {
 "props": {
@@ -45671,7 +45671,7 @@
 "effects": [
 "log:ERROR:Incorrect number of modes for change type"
 ],
-"error": "GremlinError: 'Incorrect number of modes for change type'",
+"error": "refused: Incorrect number of modes for change type",
 "ret": null,
 "state": {
 "props": {
@@ -45688,7 +45688,7 @@
 "effects": [
 "log:ERROR:Attempting to remove mode at index 5 when only 2 entries exist."
 ],
-"error": "GremlinError: 'Attempting to remove mode at index 5 when only 2 entries exist.'",
+"error": "refused: Attempting to remove mode at index 5 when only 2 entries exist.",
 "ret": null,
 "state": {
 "props": {
@@ -45705,7 +45705,7 @@
 "effects": [
 "log:ERROR:Incorrect number of modes for change type"
 ],
-"error": "GremlinError: 'Incorrect number of modes for change type'",
+"error": "refused: Incorrect number of modes for change type",
 "ret": null,
 "state": {
 "props": {
@@ -45722,7 +45722,7 @@
 "effects": [
 "log:ERROR:Attempting to remove mode at index 3 when only 3 entries exist."
 ],
-"error": "GremlinError: 'Attempting to remove mode at index 3 when only 3 entries exist.'",
+"error": "refused: Attempting to remove mode at index 3 when only 3 entries exist.",
 "ret": null,
 "state": {
 "props": {
@@ -45739,7 +45739,7 @@
 "effects": [
 "log:ERROR:Incorrect number of modes for change type"
 ],
-"error": "GremlinError: 'Incorrect number of modes for change type'",
+"error": "refused: Incorrect number of modes for change type",
 "ret": null,
 "state": {
 "props": {
@@ -45756,7 +45756,7 @@
 "effects": [
 "log:ERROR:Attempting to remove mode at index 8 when only 2 entries exist."
 ],
-"error": "GremlinError: 'Attempting to remove mode at index 8 when only 2 entries exist.'",
+"error": "refused: Attempting to remove mode at index 8 when only 2 entries exist.",
 "ret": null,
 "state": {
 "props": {
@@ -45773,7 +45773,7 @@
 "effects": [
 "log:ERROR:Incorrect number of modes for change type"
 ],
-"error": "GremlinError: 'Incorrect number of modes for change type'",
+"error": "refused: Incorrect number of modes for change type",
 "ret": null,
 "state": {
 "props": {
@@ -45790,7 +45790,7 @@
 "effects": [
 "log:ERROR:Attempting to change the value of mode at index 5 when only 3 entries exist."
 ],
-"error": "GremlinError: 'Attempting to change the value of mode at index 5 when only 3 entries exist.'",
+"error": "refused: Attempting to change the value of mode at index 5 when only 3 entries exist.",
 "ret": null,
 "state": {
 "props": {
@@ -45807,7 +45807,7 @@
 "effects": [
 "log:ERROR:Incorrect number of modes for change type"
 ],
-"error": "GremlinError: 'Incorrect number of modes for change type'",
+"error": "refused: Incorrect number of modes for change type",
 "ret": null,
 "state": {
 "props": {
@@ -45824,7 +45824,7 @@
 "effects": [
 "log:ERROR:Attempting to change the value of mode at index 5 when only 3 entries exist."
 ],
-"error": "GremlinError: 'Attempting to change the value of mode at index 5 when only 3 entries exist.'",
+"error": "refused: Attempting to change the value of mode at index 5 when only 3 entries exist.",
 "ret": null,
 "state": {
 "props": {
@@ -45841,7 +45841,7 @@
 "effects": [
 "log:ERROR:Attempting to remove mode at index 3 when only 3 entries exist."
 ],
-"error": "GremlinError: 'Attempting to remove mode at index 3 when only 3 entries exist.'",
+"error": "refused: Attempting to remove mode at index 3 when only 3 entries exist.",
 "ret": null,
 "state": {
 "props": {
@@ -45876,7 +45876,7 @@
 "effects": [
 "log:ERROR:Incorrect number of modes for change type"
 ],
-"error": "GremlinError: 'Incorrect number of modes for change type'",
+"error": "refused: Incorrect number of modes for change type",
 "ret": null,
 "state": {
 "props": {
@@ -46233,7 +46233,7 @@
 "effects": [
 "log:ERROR:Attempting to change the value of mode at index 3 when only 1 entries exist."
 ],
-"error": "GremlinError: 'Attempting to change the value of mode at index 3 when only 1 entries exist.'",
+"error": "refused: Attempting to change the value of mode at index 3 when only 1 entries exist.",
 "ret": null,
 "state": {
 "props": {
@@ -46250,7 +46250,7 @@
 "effects": [
 "log:ERROR:Incorrect number of modes for change type"
 ],
-"error": "GremlinError: 'Incorrect number of modes for change type'",
+"error": "refused: Incorrect number of modes for change type",
 "ret": null,
 "state": {
 "props": {
@@ -46267,7 +46267,7 @@
 "effects": [
 "log:ERROR:Incorrect number of modes for change type"
 ],
-"error": "GremlinError: 'Incorrect number of modes for change type'",
+"error": "refused: Incorrect number of modes for change type",
 "ret": null,
 "state": {
 "props": {
@@ -46302,7 +46302,7 @@
 "effects": [
 "log:ERROR:Incorrect number of modes for change type"
 ],
-"error": "GremlinError: 'Incorrect number of modes for change type'",
+"error": "refused: Incorrect number of modes for change type",
 "ret": null,
 "state": {
 "props": {
@@ -46319,7 +46319,7 @@
 "effects": [
 "log:ERROR:Attempting to remove mode at index 5 when only 3 entries exist."
 ],
-"error": "GremlinError: 'Attempting to remove mode at index 5 when only 3 entries exist.'",
+"error": "refused: Attempting to remove mode at index 5 when only 3 entries exist.",
 "ret": null,
 "state": {
 "props": {
@@ -46336,7 +46336,7 @@
 "effects": [
 "log:ERROR:Incorrect number of modes for change type"
 ],
-"error": "GremlinError: 'Incorrect number of modes for change type'",
+"error": "refused: Incorrect number of modes for change type",
 "ret": null,
 "state": {
 "props": {
@@ -46353,7 +46353,7 @@
 "effects": [
 "log:ERROR:Incorrect number of modes for change type"
 ],
-"error": "GremlinError: 'Incorrect number of modes for change type'",
+"error": "refused: Incorrect number of modes for change type",
 "ret": null,
 "state": {
 "props": {
@@ -46388,7 +46388,7 @@
 "effects": [
 "log:ERROR:Incorrect number of modes for change type"
 ],
-"error": "GremlinError: 'Incorrect number of modes for change type'",
+"error": "refused: Incorrect number of modes for change type",
 "ret": null,
 "state": {
 "props": {
@@ -46423,7 +46423,7 @@
 "effects": [
 "log:ERROR:Incorrect number of modes for change type"
 ],
-"error": "GremlinError: 'Incorrect number of modes for change type'",
+"error": "refused: Incorrect number of modes for change type",
 "ret": null,
 "state": {
 "props": {
@@ -46456,7 +46456,7 @@
 },
 {
 "effects": [],
-"error": "IndexError: list assignment index out of range",
+"error": "out of range: index out of range",
 "ret": null,
 "state": {
 "props": {
@@ -46473,7 +46473,7 @@
 "effects": [
 "log:ERROR:Incorrect number of modes for change type"
 ],
-"error": "GremlinError: 'Incorrect number of modes for change type'",
+"error": "refused: Incorrect number of modes for change type",
 "ret": null,
 "state": {
 "props": {
@@ -46544,7 +46544,7 @@
 "effects": [
 "log:ERROR:Incorrect number of modes for change type"
 ],
-"error": "GremlinError: 'Incorrect number of modes for change type'",
+"error": "refused: Incorrect number of modes for change type",
 "ret": null,
 "state": {
 "props": {
@@ -46561,7 +46561,7 @@
 "effects": [
 "log:ERROR:Incorrect number of modes for change type"
 ],
-"error": "GremlinError: 'Incorrect number of modes for change type'",
+"error": "refused: Incorrect number of modes for change type",
 "ret": null,
 "state": {
 "props": {
@@ -46578,7 +46578,7 @@
 "effects": [
 "log:ERROR:Incorrect number of modes for change type"
 ],
-"error": "GremlinError: 'Incorrect number of modes for change type'",
+"error": "refused: Incorrect number of modes for change type",
 "ret": null,
 "state": {
 "props": {
@@ -46595,7 +46595,7 @@
 "effects": [
 "log:ERROR:Attempting to remove mode at index 8 when only 6 entries exist."
 ],
-"error": "GremlinError: 'Attempting to remove mode at index 8 when only 6 entries exist.'",
+"error": "refused: Attempting to remove mode at index 8 when only 6 entries exist.",
 "ret": null,
 "state": {
 "props": {
@@ -46612,7 +46612,7 @@
 "effects": [
 "log:ERROR:Incorrect number of modes for change type"
 ],
-"error": "GremlinError: 'Incorrect number of modes for change type'",
+"error": "refused: Incorrect number of modes for change type",
 "ret": null,
 "state": {
 "props": {
@@ -46629,7 +46629,7 @@
 "effects": [
 "log:ERROR:Incorrect number of modes for change type"
 ],
-"error": "GremlinError: 'Incorrect number of modes for change type'",
+"error": "refused: Incorrect number of modes for change type",
 "ret": null,
 "state": {
 "props": {
@@ -46646,7 +46646,7 @@
 "effects": [
 "log:ERROR:Incorrect number of modes for change type"
 ],
-"error": "GremlinError: 'Incorrect number of modes for change type'",
+"error": "refused: Incorrect number of modes for change type",
 "ret": null,
 "state": {
 "props": {
@@ -46663,7 +46663,7 @@
 "effects": [
 "log:ERROR:Incorrect number of modes for change type"
 ],
-"error": "GremlinError: 'Incorrect number of modes for change type'",
+"error": "refused: Incorrect number of modes for change type",
 "ret": null,
 "state": {
 "props": {
@@ -46680,7 +46680,7 @@
 "effects": [
 "log:ERROR:Incorrect number of modes for change type"
 ],
-"error": "GremlinError: 'Incorrect number of modes for change type'",
+"error": "refused: Incorrect number of modes for change type",
 "ret": null,
 "state": {
 "props": {
@@ -46697,7 +46697,7 @@
 "effects": [
 "log:ERROR:Incorrect number of modes for change type"
 ],
-"error": "GremlinError: 'Incorrect number of modes for change type'",
+"error": "refused: Incorrect number of modes for change type",
 "ret": null,
 "state": {
 "props": {
@@ -46714,7 +46714,7 @@
 "effects": [
 "log:ERROR:Incorrect number of modes for change type"
 ],
-"error": "GremlinError: 'Incorrect number of modes for change type'",
+"error": "refused: Incorrect number of modes for change type",
 "ret": null,
 "state": {
 "props": {
@@ -46731,7 +46731,7 @@
 "effects": [
 "log:ERROR:Incorrect number of modes for change type"
 ],
-"error": "GremlinError: 'Incorrect number of modes for change type'",
+"error": "refused: Incorrect number of modes for change type",
 "ret": null,
 "state": {
 "props": {
@@ -46748,7 +46748,7 @@
 "effects": [
 "log:ERROR:Incorrect number of modes for change type"
 ],
-"error": "GremlinError: 'Incorrect number of modes for change type'",
+"error": "refused: Incorrect number of modes for change type",
 "ret": null,
 "state": {
 "props": {
@@ -46765,7 +46765,7 @@
 "effects": [
 "log:ERROR:Incorrect number of modes for change type"
 ],
-"error": "GremlinError: 'Incorrect number of modes for change type'",
+"error": "refused: Incorrect number of modes for change type",
 "ret": null,
 "state": {
 "props": {
@@ -46782,7 +46782,7 @@
 "effects": [
 "log:ERROR:Incorrect number of modes for change type"
 ],
-"error": "GremlinError: 'Incorrect number of modes for change type'",
+"error": "refused: Incorrect number of modes for change type",
 "ret": null,
 "state": {
 "props": {
@@ -46799,7 +46799,7 @@
 "effects": [
 "log:ERROR:Incorrect number of modes for change type"
 ],
-"error": "GremlinError: 'Incorrect number of modes for change type'",
+"error": "refused: Incorrect number of modes for change type",
 "ret": null,
 "state": {
 "props": {
@@ -46816,7 +46816,7 @@
 "effects": [
 "log:ERROR:Incorrect number of modes for change type"
 ],
-"error": "GremlinError: 'Incorrect number of modes for change type'",
+"error": "refused: Incorrect number of modes for change type",
 "ret": null,
 "state": {
 "props": {
@@ -46833,7 +46833,7 @@
 "effects": [
 "log:ERROR:Incorrect number of modes for change type"
 ],
-"error": "GremlinError: 'Incorrect number of modes for change type'",
+"error": "refused: Incorrect number of modes for change type",
 "ret": null,
 "state": {
 "props": {
@@ -46909,7 +46909,7 @@
 "effects": [
 "log:ERROR:Attempting to change the value of mode at index 3 when only 1 entries exist."
 ],
-"error": "GremlinError: 'Attempting to change the value of mode at index 3 when only 1 entries exist.'",
+"error": "refused: Attempting to change the value of mode at index 3 when only 1 entries exist.",
 "ret": null,
 "state": {
 "props": {
@@ -47314,7 +47314,7 @@
 "effects": [
 "log:ERROR:Incorrect number of modes for change type"
 ],
-"error": "GremlinError: 'Incorrect number of modes for change type'",
+"error": "refused: Incorrect number of modes for change type",
 "ret": null,
 "state": {
 "props": {
@@ -47331,7 +47331,7 @@
 "effects": [
 "log:ERROR:Attempting to change the value of mode at index 2 when only 0 entries exist."
 ],
-"error": "GremlinError: 'Attempting to change the value of mode at index 2 when only 0 entries exist.'",
+"error": "refused: Attempting to change the value of mode at index 2 when only 0 entries exist.",
 "ret": null,
 "state": {
 "props": {
@@ -47348,7 +47348,7 @@
 "effects": [
 "log:ERROR:Attempting to remove mode at index 8 when only 0 entries exist."
 ],
-"error": "GremlinError: 'Attempting to remove mode at index 8 when only 0 entries exist.'",
+"error": "refused: Attempting to remove mode at index 8 when only 0 entries exist.",
 "ret": null,
 "state": {
 "props": {
@@ -47365,7 +47365,7 @@
 "effects": [
 "log:ERROR:Attempting to remove mode at index 1 when only 0 entries exist."
 ],
-"error": "GremlinError: 'Attempting to remove mode at index 1 when only 0 entries exist.'",
+"error": "refused: Attempting to remove mode at index 1 when only 0 entries exist.",
 "ret": null,
 "state": {
 "props": {
@@ -47382,7 +47382,7 @@
 "effects": [
 "log:ERROR:Attempting to change the value of mode at index 0 when only 0 entries exist."
 ],
-"error": "GremlinError: 'Attempting to change the value of mode at index 0 when only 0 entries exist.'",
+"error": "refused: Attempting to change the value of mode at index 0 when only 0 entries exist.",
 "ret": null,
 "state": {
 "props": {
@@ -47399,7 +47399,7 @@
 "effects": [
 "log:ERROR:Attempting to change the value of mode at index 5 when only 0 entries exist."
 ],
-"error": "GremlinError: 'Attempting to change the value of mode at index 5 when only 0 entries exist.'",
+"error": "refused: Attempting to change the value of mode at index 5 when only 0 entries exist.",
 "ret": null,
 "state": {
 "props": {
@@ -47416,7 +47416,7 @@
 "effects": [
 "log:ERROR:Incorrect number of modes for change type"
 ],
-"error": "GremlinError: 'Incorrect number of modes for change type'",
+"error": "refused: Incorrect number of modes for change type",
 "ret": null,
 "state": {
 "props": {
@@ -47431,7 +47431,7 @@
 },
 {
 "effects": [],
-"error": "IndexError: list index out of range",
+"error": "out of range: index out of range",
 "ret": null,
 "state": {
 "props": {
@@ -47466,7 +47466,7 @@
 "effects": [
 "log:ERROR:Attempting to change the value of mode at index 2 when only 0 entries exist."
 ],
-"error": "GremlinError: 'Attempting to change the value of mode at index 2 when only 0 entries exist.'",
+"error": "refused: Attempting to change the value of mode at index 2 when only 0 entries exist.",
 "ret": null,
 "state": {
 "props": {
@@ -47483,7 +47483,7 @@
 "effects": [
 "log:ERROR:Attempting to change the value of mode at index 3 when only 0 entries exist."
 ],
-"error": "GremlinError: 'Attempting to change the value of mode at index 3 when only 0 entries exist.'",
+"error": "refused: Attempting to change the value of mode at index 3 when only 0 entries exist.",
 "ret": null,
 "state": {
 "props": {
@@ -47500,7 +47500,7 @@
 "effects": [
 "log:ERROR:Incorrect number of modes for change type"
 ],
-"error": "GremlinError: 'Incorrect number of modes for change type'",
+"error": "refused: Incorrect number of modes for change type",
 "ret": null,
 "state": {
 "props": {
@@ -47534,7 +47534,7 @@
 },
 {
 "effects": [],
-"error": "IndexError: list index out of range",
+"error": "out of range: index out of range",
 "ret": null,
 "state": {
 "props": {
@@ -47551,7 +47551,7 @@
 "effects": [
 "log:ERROR:Incorrect number of modes for change type"
 ],
-"error": "GremlinError: 'Incorrect number of modes for change type'",
+"error": "refused: Incorrect number of modes for change type",
 "ret": null,
 "state": {
 "props": {
@@ -47568,7 +47568,7 @@
 "effects": [
 "log:ERROR:Attempting to change the value of mode at index 3 when only 2 entries exist."
 ],
-"error": "GremlinError: 'Attempting to change the value of mode at index 3 when only 2 entries exist.'",
+"error": "refused: Attempting to change the value of mode at index 3 when only 2 entries exist.",
 "ret": null,
 "state": {
 "props": {
@@ -47604,7 +47604,7 @@
 "effects": [
 "log:ERROR:Incorrect number of modes for change type"
 ],
-"error": "GremlinError: 'Incorrect number of modes for change type'",
+"error": "refused: Incorrect number of modes for change type",
 "ret": null,
 "state": {
 "props": {
@@ -47621,7 +47621,7 @@
 "effects": [
 "log:ERROR:Incorrect number of modes for change type"
 ],
-"error": "GremlinError: 'Incorrect number of modes for change type'",
+"error": "refused: Incorrect number of modes for change type",
 "ret": null,
 "state": {
 "props": {
@@ -47638,7 +47638,7 @@
 "effects": [
 "log:ERROR:Attempting to change the value of mode at index 2 when only 2 entries exist."
 ],
-"error": "GremlinError: 'Attempting to change the value of mode at index 2 when only 2 entries exist.'",
+"error": "refused: Attempting to change the value of mode at index 2 when only 2 entries exist.",
 "ret": null,
 "state": {
 "props": {
@@ -47655,7 +47655,7 @@
 "effects": [
 "log:ERROR:Incorrect number of modes for change type"
 ],
-"error": "GremlinError: 'Incorrect number of modes for change type'",
+"error": "refused: Incorrect number of modes for change type",
 "ret": null,
 "state": {
 "props": {
@@ -47672,7 +47672,7 @@
 "effects": [
 "log:ERROR:Incorrect number of modes for change type"
 ],
-"error": "GremlinError: 'Incorrect number of modes for change type'",
+"error": "refused: Incorrect number of modes for change type",
 "ret": null,
 "state": {
 "props": {
@@ -47689,7 +47689,7 @@
 "effects": [
 "log:ERROR:Attempting to change the value of mode at index 8 when only 3 entries exist."
 ],
-"error": "GremlinError: 'Attempting to change the value of mode at index 8 when only 3 entries exist.'",
+"error": "refused: Attempting to change the value of mode at index 8 when only 3 entries exist.",
 "ret": null,
 "state": {
 "props": {
@@ -47706,7 +47706,7 @@
 "effects": [
 "log:ERROR:Incorrect number of modes for change type"
 ],
-"error": "GremlinError: 'Incorrect number of modes for change type'",
+"error": "refused: Incorrect number of modes for change type",
 "ret": null,
 "state": {
 "props": {
@@ -47723,7 +47723,7 @@
 "effects": [
 "log:ERROR:Attempting to change the value of mode at index 8 when only 4 entries exist."
 ],
-"error": "GremlinError: 'Attempting to change the value of mode at index 8 when only 4 entries exist.'",
+"error": "refused: Attempting to change the value of mode at index 8 when only 4 entries exist.",
 "ret": null,
 "state": {
 "props": {
@@ -47740,7 +47740,7 @@
 "effects": [
 "log:ERROR:Incorrect number of modes for change type"
 ],
-"error": "GremlinError: 'Incorrect number of modes for change type'",
+"error": "refused: Incorrect number of modes for change type",
 "ret": null,
 "state": {
 "props": {
@@ -47775,7 +47775,7 @@
 "effects": [
 "log:ERROR:Incorrect number of modes for change type"
 ],
-"error": "GremlinError: 'Incorrect number of modes for change type'",
+"error": "refused: Incorrect number of modes for change type",
 "ret": null,
 "state": {
 "props": {
@@ -47792,7 +47792,7 @@
 "effects": [
 "log:ERROR:Incorrect number of modes for change type"
 ],
-"error": "GremlinError: 'Incorrect number of modes for change type'",
+"error": "refused: Incorrect number of modes for change type",
 "ret": null,
 "state": {
 "props": {
@@ -47828,7 +47828,7 @@
 "effects": [
 "log:ERROR:Attempting to remove mode at index 8 when only 1 entries exist."
 ],
-"error": "GremlinError: 'Attempting to remove mode at index 8 when only 1 entries exist.'",
+"error": "refused: Attempting to remove mode at index 8 when only 1 entries exist.",
 "ret": null,
 "state": {
 "props": {
@@ -47845,7 +47845,7 @@
 "effects": [
 "log:ERROR:Attempting to remove mode at index 8 when only 1 entries exist."
 ],
-"error": "GremlinError: 'Attempting to remove mode at index 8 when only 1 entries exist.'",
+"error": "refused: Attempting to remove mode at index 8 when only 1 entries exist.",
 "ret": null,
 "state": {
 "props": {
@@ -47895,7 +47895,7 @@
 "effects": [
 "log:ERROR:Incorrect number of modes for change type"
 ],
-"error": "GremlinError: 'Incorrect number of modes for change type'",
+"error": "refused: Incorrect number of modes for change type",
 "ret": null,
 "state": {
 "props": {
@@ -47912,7 +47912,7 @@
 "effects": [
 "log:ERROR:Incorrect number of modes for change type"
 ],
-"error": "GremlinError: 'Incorrect number of modes for change type'",
+"error": "refused: Incorrect number of modes for change type",
 "ret": null,
 "state": {
 "props": {
@@ -47945,7 +47945,7 @@
 },
 {
 "effects": [],
-"error": "IndexError: list assignment index out of range",
+"error": "out of range: index out of range",
 "ret": null,
 "state": {
 "props": {
@@ -47962,7 +47962,7 @@
 "effects": [
 "log:ERROR:Incorrect number of modes for change type"
 ],
-"error": "GremlinError: 'Incorrect number of modes for change type'",
+"error": "refused: Incorrect number of modes for change type",
 "ret": null,
 "state": {
 "props": {
@@ -47979,7 +47979,7 @@
 "effects": [
 "log:ERROR:Incorrect number of modes for change type"
 ],
-"error": "GremlinError: 'Incorrect number of modes for change type'",
+"error": "refused: Incorrect number of modes for change type",
 "ret": null,
 "state": {
 "props": {
@@ -48327,7 +48327,7 @@
 "effects": [
 "log:ERROR:Index 3 invalid as chain container"
 ],
-"error": "GremlinError: 'Index 3 invalid as chain container'",
+"error": "refused: Index 3 invalid as chain container",
 "ret": null,
 "state": {
 "props": {
@@ -48344,7 +48344,7 @@
 "effects": [
 "log:ERROR:Index 3 invalid as chain container"
 ],
-"error": "GremlinError: 'Index 3 invalid as chain container'",
+"error": "refused: Index 3 invalid as chain container",
 "ret": null,
 "state": {
 "props": {
@@ -48401,7 +48401,7 @@
 "effects": [
 "log:ERROR:Index 8 invalid as chain container"
 ],
-"error": "GremlinError: 'Index 8 invalid as chain container'",
+"error": "refused: Index 8 invalid as chain container",
 "ret": null,
 "state": {
 "props": {
@@ -48456,7 +48456,7 @@
 "effects": [
 "log:ERROR:Index -9 invalid as chain container"
 ],
-"error": "GremlinError: 'Index -9 invalid as chain container'",
+"error": "refused: Index -9 invalid as chain container",
 "ret": null,
 "state": {
 "props": {
@@ -48492,7 +48492,7 @@
 "effects": [
 "log:ERROR:Index -1 invalid as chain container"
 ],
-"error": "GremlinError: 'Index -1 invalid as chain container'",
+"error": "refused: Index -1 invalid as chain container",
 "ret": null,
 "state": {
 "props": {
@@ -48622,7 +48622,7 @@
 "effects": [
 "log:ERROR:Index -9 invalid as chain container"
 ],
-"error": "GremlinError: 'Index -9 invalid as chain container'",
+"error": "refused: Index -9 invalid as chain container",
 "ret": null,
 "state": {
 "props": {
@@ -48639,7 +48639,7 @@
 "effects": [
 "log:ERROR:Index -2 invalid as chain container"
 ],
-"error": "GremlinError: 'Index -2 invalid as chain container'",
+"error": "refused: Index -2 invalid as chain container",
 "ret": null,
 "state": {
 "props": {
@@ -48696,7 +48696,7 @@
 "effects": [
 "log:ERROR:Index 8 invalid as chain container"
 ],
-"error": "GremlinError: 'Index 8 invalid as chain container'",
+"error": "refused: Index 8 invalid as chain container",
 "ret": null,
 "state": {
 "props": {
@@ -48774,7 +48774,7 @@
 "effects": [
 "log:ERROR:Index -1 invalid as chain container"
 ],
-"error": "GremlinError: 'Index -1 invalid as chain container'",
+"error": "refused: Index -1 invalid as chain container",
 "ret": null,
 "state": {
 "props": {
@@ -49000,7 +49000,7 @@
 "effects": [
 "log:ERROR:Index -9 invalid as chain container"
 ],
-"error": "GremlinError: 'Index -9 invalid as chain container'",
+"error": "refused: Index -9 invalid as chain container",
 "ret": null,
 "state": {
 "props": {
@@ -49017,7 +49017,7 @@
 "effects": [
 "log:ERROR:Index -1 invalid as chain container"
 ],
-"error": "GremlinError: 'Index -1 invalid as chain container'",
+"error": "refused: Index -1 invalid as chain container",
 "ret": null,
 "state": {
 "props": {
@@ -49410,7 +49410,7 @@
 "effects": [
 "log:ERROR:Index 3 invalid as chain container"
 ],
-"error": "GremlinError: 'Index 3 invalid as chain container'",
+"error": "refused: Index 3 invalid as chain container",
 "ret": null,
 "state": {
 "props": {
@@ -49427,7 +49427,7 @@
 "effects": [
 "log:ERROR:Index 3 invalid as chain container"
 ],
-"error": "GremlinError: 'Index 3 invalid as chain container'",
+"error": "refused: Index 3 invalid as chain container",
 "ret": null,
 "state": {
 "props": {
@@ -49465,7 +49465,7 @@
 "effects": [
 "log:ERROR:Index 5 invalid as chain container"
 ],
-"error": "GremlinError: 'Index 5 invalid as chain container'",
+"error": "refused: Index 5 invalid as chain container",
 "ret": null,
 "state": {
 "props": {
@@ -49556,7 +49556,7 @@
 "effects": [
 "log:ERROR:Index 2 invalid as chain container"
 ],
-"error": "GremlinError: 'Index 2 invalid as chain container'",
+"error": "refused: Index 2 invalid as chain container",
 "ret": null,
 "state": {
 "props": {
@@ -49573,7 +49573,7 @@
 "effects": [
 "log:ERROR:Index -9 invalid as chain container"
 ],
-"error": "GremlinError: 'Index -9 invalid as chain container'",
+"error": "refused: Index -9 invalid as chain container",
 "ret": null,
 "state": {
 "props": {
@@ -49611,7 +49611,7 @@
 "effects": [
 "log:ERROR:Index 2 invalid as chain container"
 ],
-"error": "GremlinError: 'Index 2 invalid as chain container'",
+"error": "refused: Index 2 invalid as chain container",
 "ret": null,
 "state": {
 "props": {
@@ -49685,7 +49685,7 @@
 "effects": [
 "log:ERROR:Index 2 invalid as chain container"
 ],
-"error": "GremlinError: 'Index 2 invalid as chain container'",
+"error": "refused: Index 2 invalid as chain container",
 "ret": null,
 "state": {
 "props": {
@@ -49778,7 +49778,7 @@
 "effects": [
 "log:ERROR:Index -1 invalid as chain container"
 ],
-"error": "GremlinError: 'Index -1 invalid as chain container'",
+"error": "refused: Index -1 invalid as chain container",
 "ret": null,
 "state": {
 "props": {
@@ -50023,7 +50023,7 @@
 "effects": [
 "log:ERROR:Index -9 invalid as chain container"
 ],
-"error": "GremlinError: 'Index -9 invalid as chain container'",
+"error": "refused: Index -9 invalid as chain container",
 "ret": null,
 "state": {
 "props": {
@@ -50568,7 +50568,7 @@
 "effects": [
 "log:ERROR:Index -1 invalid as chain container"
 ],
-"error": "GremlinError: 'Index -1 invalid as chain container'",
+"error": "refused: Index -1 invalid as chain container",
 "ret": null,
 "state": {
 "props": {
@@ -50807,7 +50807,7 @@
 "effects": [
 "log:ERROR:Index -1 invalid as chain container"
 ],
-"error": "GremlinError: 'Index -1 invalid as chain container'",
+"error": "refused: Index -1 invalid as chain container",
 "ret": null,
 "state": {
 "props": {
@@ -50885,7 +50885,7 @@
 "effects": [
 "log:ERROR:Index -1 invalid as chain container"
 ],
-"error": "GremlinError: 'Index -1 invalid as chain container'",
+"error": "refused: Index -1 invalid as chain container",
 "ret": null,
 "state": {
 "props": {
@@ -50940,7 +50940,7 @@
 "effects": [
 "log:ERROR:Index 8 invalid as chain container"
 ],
-"error": "GremlinError: 'Index 8 invalid as chain container'",
+"error": "refused: Index 8 invalid as chain container",
 "ret": null,
 "state": {
 "props": {
@@ -51602,7 +51602,7 @@
 "effects": [
 "log:WARNING:Invalid button name lookup in HatButtons: (4, -1)"
 ],
-"error": "KeyError: (4, -1)",
+"error": "not found: hat button (4, -1)",
 "ret": null,
 "state": {
 "props": {
@@ -51662,7 +51662,7 @@
 "effects": [
 "log:WARNING:Invalid button name lookup in HatButtons: (4, 8)"
 ],
-"error": "KeyError: (4, 8)",
+"error": "not found: hat button (4, 8)",
 "ret": null,
 "state": {
 "props": {
@@ -51677,7 +51677,7 @@
 "effects": [
 "log:WARNING:Invalid button name lookup in HatButtons: (4, -9)"
 ],
-"error": "KeyError: (4, -9)",
+"error": "not found: hat button (4, -9)",
 "ret": null,
 "state": {
 "props": {
@@ -51692,7 +51692,7 @@
 "effects": [
 "log:WARNING:Invalid button name lookup in HatButtons: (4, -9)"
 ],
-"error": "KeyError: (4, -9)",
+"error": "not found: hat button (4, -9)",
 "ret": null,
 "state": {
 "props": {
@@ -51707,7 +51707,7 @@
 "effects": [
 "log:WARNING:Invalid button name lookup in HatButtons: (4, 8)"
 ],
-"error": "KeyError: (4, 8)",
+"error": "not found: hat button (4, 8)",
 "ret": null,
 "state": {
 "props": {
@@ -51782,7 +51782,7 @@
 "effects": [
 "log:WARNING:Invalid button name lookup in HatButtons: (4, 5)"
 ],
-"error": "KeyError: (4, 5)",
+"error": "not found: hat button (4, 5)",
 "ret": null,
 "state": {
 "props": {
@@ -51797,7 +51797,7 @@
 "effects": [
 "log:WARNING:Invalid button name lookup in HatButtons: (4, -9)"
 ],
-"error": "KeyError: (4, -9)",
+"error": "not found: hat button (4, -9)",
 "ret": null,
 "state": {
 "props": {
@@ -51827,7 +51827,7 @@
 "effects": [
 "log:WARNING:Invalid button name lookup in HatButtons: (4, 5)"
 ],
-"error": "KeyError: (4, 5)",
+"error": "not found: hat button (4, 5)",
 "ret": null,
 "state": {
 "props": {
@@ -51902,7 +51902,7 @@
 "effects": [
 "log:WARNING:Invalid button name lookup in HatButtons: (4, 5)"
 ],
-"error": "KeyError: (4, 5)",
+"error": "not found: hat button (4, 5)",
 "ret": null,
 "state": {
 "props": {
@@ -51917,7 +51917,7 @@
 "effects": [
 "log:WARNING:Invalid button name lookup in HatButtons: (4, -9)"
 ],
-"error": "KeyError: (4, -9)",
+"error": "not found: hat button (4, -9)",
 "ret": null,
 "state": {
 "props": {
@@ -51947,7 +51947,7 @@
 "effects": [
 "log:WARNING:Invalid button name lookup in HatButtons: (4, -9)"
 ],
-"error": "KeyError: (4, -9)",
+"error": "not found: hat button (4, -9)",
 "ret": null,
 "state": {
 "props": {
@@ -51992,7 +51992,7 @@
 "effects": [
 "log:WARNING:Invalid button name lookup in HatButtons: (4, 5)"
 ],
-"error": "KeyError: (4, 5)",
+"error": "not found: hat button (4, 5)",
 "ret": null,
 "state": {
 "props": {
@@ -52022,7 +52022,7 @@
 "effects": [
 "log:WARNING:Invalid button name lookup in HatButtons: (4, -9)"
 ],
-"error": "KeyError: (4, -9)",
+"error": "not found: hat button (4, -9)",
 "ret": null,
 "state": {
 "props": {
@@ -52037,7 +52037,7 @@
 "effects": [
 "log:WARNING:Invalid button name lookup in HatButtons: (4, -2)"
 ],
-"error": "KeyError: (4, -2)",
+"error": "not found: hat button (4, -2)",
 "ret": null,
 "state": {
 "props": {
@@ -52052,7 +52052,7 @@
 "effects": [
 "log:WARNING:Invalid button name lookup in HatButtons: (4, -2)"
 ],
-"error": "KeyError: (4, -2)",
+"error": "not found: hat button (4, -2)",
 "ret": null,
 "state": {
 "props": {
@@ -52067,7 +52067,7 @@
 "effects": [
 "log:WARNING:Invalid button name lookup in HatButtons: (4, -9)"
 ],
-"error": "KeyError: (4, -9)",
+"error": "not found: hat button (4, -9)",
 "ret": null,
 "state": {
 "props": {
@@ -52082,7 +52082,7 @@
 "effects": [
 "log:WARNING:Invalid button name lookup in HatButtons: (4, -2)"
 ],
-"error": "KeyError: (4, -2)",
+"error": "not found: hat button (4, -2)",
 "ret": null,
 "state": {
 "props": {
@@ -52127,7 +52127,7 @@
 "effects": [
 "log:WARNING:Invalid button name lookup in HatButtons: (4, -2)"
 ],
-"error": "KeyError: (4, -2)",
+"error": "not found: hat button (4, -2)",
 "ret": null,
 "state": {
 "props": {
@@ -52142,7 +52142,7 @@
 "effects": [
 "log:WARNING:Invalid button name lookup in HatButtons: (4, -1)"
 ],
-"error": "KeyError: (4, -1)",
+"error": "not found: hat button (4, -1)",
 "ret": null,
 "state": {
 "props": {
@@ -52157,7 +52157,7 @@
 "effects": [
 "log:WARNING:Invalid button name lookup in HatButtons: (4, 8)"
 ],
-"error": "KeyError: (4, 8)",
+"error": "not found: hat button (4, 8)",
 "ret": null,
 "state": {
 "props": {
@@ -52555,7 +52555,7 @@
 "effects": [
 "log:WARNING:Invalid button name lookup in HatButtons: (4, 5)"
 ],
-"error": "KeyError: (4, 5)",
+"error": "not found: hat button (4, 5)",
 "ret": null,
 "state": {
 "props": {
@@ -52585,7 +52585,7 @@
 "effects": [
 "log:WARNING:Invalid button name lookup in HatButtons: (4, -9)"
 ],
-"error": "KeyError: (4, -9)",
+"error": "not found: hat button (4, -9)",
 "ret": null,
 "state": {
 "props": {
@@ -52615,7 +52615,7 @@
 "effects": [
 "log:WARNING:Invalid button name lookup in HatButtons: (4, 5)"
 ],
-"error": "KeyError: (4, 5)",
+"error": "not found: hat button (4, 5)",
 "ret": null,
 "state": {
 "props": {
@@ -52630,7 +52630,7 @@
 "effects": [
 "log:WARNING:Invalid button name lookup in HatButtons: (4, -9)"
 ],
-"error": "KeyError: (4, -9)",
+"error": "not found: hat button (4, -9)",
 "ret": null,
 "state": {
 "props": {
@@ -52645,7 +52645,7 @@
 "effects": [
 "log:WARNING:Invalid button name lookup in HatButtons: (4, -9)"
 ],
-"error": "KeyError: (4, -9)",
+"error": "not found: hat button (4, -9)",
 "ret": null,
 "state": {
 "props": {
@@ -52660,7 +52660,7 @@
 "effects": [
 "log:WARNING:Invalid button name lookup in HatButtons: (4, -1)"
 ],
-"error": "KeyError: (4, -1)",
+"error": "not found: hat button (4, -1)",
 "ret": null,
 "state": {
 "props": {
@@ -52675,7 +52675,7 @@
 "effects": [
 "log:WARNING:Invalid button name lookup in HatButtons: (4, -2)"
 ],
-"error": "KeyError: (4, -2)",
+"error": "not found: hat button (4, -2)",
 "ret": null,
 "state": {
 "props": {
@@ -52690,7 +52690,7 @@
 "effects": [
 "log:WARNING:Invalid button name lookup in HatButtons: (4, -1)"
 ],
-"error": "KeyError: (4, -1)",
+"error": "not found: hat button (4, -1)",
 "ret": null,
 "state": {
 "props": {
@@ -52705,7 +52705,7 @@
 "effects": [
 "log:WARNING:Invalid button name lookup in HatButtons: (4, -1)"
 ],
-"error": "KeyError: (4, -1)",
+"error": "not found: hat button (4, -1)",
 "ret": null,
 "state": {
 "props": {
@@ -52720,7 +52720,7 @@
 "effects": [
 "log:WARNING:Invalid button name lookup in HatButtons: (4, 8)"
 ],
-"error": "KeyError: (4, 8)",
+"error": "not found: hat button (4, 8)",
 "ret": null,
 "state": {
 "props": {
@@ -52765,7 +52765,7 @@
 "effects": [
 "log:WARNING:Invalid button name lookup in HatButtons: (4, 5)"
 ],
-"error": "KeyError: (4, 5)",
+"error": "not found: hat button (4, 5)",
 "ret": null,
 "state": {
 "props": {
@@ -52795,7 +52795,7 @@
 "effects": [
 "log:WARNING:Invalid button name lookup in HatButtons: (4, -9)"
 ],
-"error": "KeyError: (4, -9)",
+"error": "not found: hat button (4, -9)",
 "ret": null,
 "state": {
 "props": {
@@ -52825,7 +52825,7 @@
 "effects": [
 "log:WARNING:Invalid button name lookup in HatButtons: (4, -1)"
 ],
-"error": "KeyError: (4, -1)",
+"error": "not found: hat button (4, -1)",
 "ret": null,
 "state": {
 "props": {
@@ -52840,7 +52840,7 @@
 "effects": [
 "log:WARNING:Invalid button name lookup in HatButtons: (4, 8)"
 ],
-"error": "KeyError: (4, 8)",
+"error": "not found: hat button (4, 8)",
 "ret": null,
 "state": {
 "props": {
@@ -52870,7 +52870,7 @@
 "effects": [
 "log:WARNING:Invalid button name lookup in HatButtons: (4, -1)"
 ],
-"error": "KeyError: (4, -1)",
+"error": "not found: hat button (4, -1)",
 "ret": null,
 "state": {
 "props": {
@@ -52885,7 +52885,7 @@
 "effects": [
 "log:WARNING:Invalid button name lookup in HatButtons: (4, -1)"
 ],
-"error": "KeyError: (4, -1)",
+"error": "not found: hat button (4, -1)",
 "ret": null,
 "state": {
 "props": {
@@ -52915,7 +52915,7 @@
 "effects": [
 "log:WARNING:Invalid button name lookup in HatButtons: (4, 8)"
 ],
-"error": "KeyError: (4, 8)",
+"error": "not found: hat button (4, 8)",
 "ret": null,
 "state": {
 "props": {
@@ -52945,7 +52945,7 @@
 "effects": [
 "log:WARNING:Invalid button name lookup in HatButtons: (4, -2)"
 ],
-"error": "KeyError: (4, -2)",
+"error": "not found: hat button (4, -2)",
 "ret": null,
 "state": {
 "props": {
@@ -52960,7 +52960,7 @@
 "effects": [
 "log:WARNING:Invalid button name lookup in HatButtons: (4, -1)"
 ],
-"error": "KeyError: (4, -1)",
+"error": "not found: hat button (4, -1)",
 "ret": null,
 "state": {
 "props": {
@@ -52990,7 +52990,7 @@
 "effects": [
 "log:WARNING:Invalid button name lookup in HatButtons: (4, 8)"
 ],
-"error": "KeyError: (4, 8)",
+"error": "not found: hat button (4, 8)",
 "ret": null,
 "state": {
 "props": {
@@ -53005,7 +53005,7 @@
 "effects": [
 "log:WARNING:Invalid button name lookup in HatButtons: (4, 5)"
 ],
-"error": "KeyError: (4, 5)",
+"error": "not found: hat button (4, 5)",
 "ret": null,
 "state": {
 "props": {
@@ -53080,7 +53080,7 @@
 "effects": [
 "log:WARNING:Invalid button name lookup in HatButtons: (4, -2)"
 ],
-"error": "KeyError: (4, -2)",
+"error": "not found: hat button (4, -2)",
 "ret": null,
 "state": {
 "props": {
@@ -53095,7 +53095,7 @@
 "effects": [
 "log:WARNING:Invalid button name lookup in HatButtons: (4, -9)"
 ],
-"error": "KeyError: (4, -9)",
+"error": "not found: hat button (4, -9)",
 "ret": null,
 "state": {
 "props": {
@@ -53110,7 +53110,7 @@
 "effects": [
 "log:WARNING:Invalid button name lookup in HatButtons: (4, 8)"
 ],
-"error": "KeyError: (4, 8)",
+"error": "not found: hat button (4, 8)",
 "ret": null,
 "state": {
 "props": {
@@ -53140,7 +53140,7 @@
 "effects": [
 "log:WARNING:Invalid button name lookup in HatButtons: (4, -9)"
 ],
-"error": "KeyError: (4, -9)",
+"error": "not found: hat button (4, -9)",
 "ret": null,
 "state": {
 "props": {
@@ -53538,7 +53538,7 @@
 "effects": [
 "log:WARNING:Invalid button name lookup in HatButtons: (8, 8)"
 ],
-"error": "KeyError: (8, 8)",
+"error": "not found: hat button (8, 8)",
 "ret": null,
 "state": {
 "props": {
@@ -53553,7 +53553,7 @@
 "effects": [
 "log:WARNING:Invalid button name lookup in HatButtons: (8, -9)"
 ],
-"error": "KeyError: (8, -9)",
+"error": "not found: hat button (8, -9)",
 "ret": null,
 "state": {
 "props": {
@@ -53583,7 +53583,7 @@
 "effects": [
 "log:WARNING:Invalid button name lookup in HatButtons: (8, -1)"
 ],
-"error": "KeyError: (8, -1)",
+"error": "not found: hat button (8, -1)",
 "ret": null,
 "state": {
 "props": {
@@ -53658,7 +53658,7 @@
 "effects": [
 "log:WARNING:Invalid button name lookup in HatButtons: (8, -1)"
 ],
-"error": "KeyError: (8, -1)",
+"error": "not found: hat button (8, -1)",
 "ret": null,
 "state": {
 "props": {
@@ -53688,7 +53688,7 @@
 "effects": [
 "log:WARNING:Invalid button name lookup in HatButtons: (8, -1)"
 ],
-"error": "KeyError: (8, -1)",
+"error": "not found: hat button (8, -1)",
 "ret": null,
 "state": {
 "props": {
@@ -53718,7 +53718,7 @@
 "effects": [
 "log:WARNING:Invalid button name lookup in HatButtons: (8, -2)"
 ],
-"error": "KeyError: (8, -2)",
+"error": "not found: hat button (8, -2)",
 "ret": null,
 "state": {
 "props": {
@@ -53763,7 +53763,7 @@
 "effects": [
 "log:WARNING:Invalid button name lookup in HatButtons: (8, -1)"
 ],
-"error": "KeyError: (8, -1)",
+"error": "not found: hat button (8, -1)",
 "ret": null,
 "state": {
 "props": {
@@ -53778,7 +53778,7 @@
 "effects": [
 "log:WARNING:Invalid button name lookup in HatButtons: (8, -9)"
 ],
-"error": "KeyError: (8, -9)",
+"error": "not found: hat button (8, -9)",
 "ret": null,
 "state": {
 "props": {
@@ -53808,7 +53808,7 @@
 "effects": [
 "log:WARNING:Invalid button name lookup in HatButtons: (8, -9)"
 ],
-"error": "KeyError: (8, -9)",
+"error": "not found: hat button (8, -9)",
 "ret": null,
 "state": {
 "props": {
@@ -53823,7 +53823,7 @@
 "effects": [
 "log:WARNING:Invalid button name lookup in HatButtons: (8, -2)"
 ],
-"error": "KeyError: (8, -2)",
+"error": "not found: hat button (8, -2)",
 "ret": null,
 "state": {
 "props": {
@@ -53868,7 +53868,7 @@
 "effects": [
 "log:WARNING:Invalid button name lookup in HatButtons: (8, -9)"
 ],
-"error": "KeyError: (8, -9)",
+"error": "not found: hat button (8, -9)",
 "ret": null,
 "state": {
 "props": {
@@ -53943,7 +53943,7 @@
 "effects": [
 "log:WARNING:Invalid button name lookup in HatButtons: (8, -1)"
 ],
-"error": "KeyError: (8, -1)",
+"error": "not found: hat button (8, -1)",
 "ret": null,
 "state": {
 "props": {
@@ -53988,7 +53988,7 @@
 "effects": [
 "log:WARNING:Invalid button name lookup in HatButtons: (8, -1)"
 ],
-"error": "KeyError: (8, -1)",
+"error": "not found: hat button (8, -1)",
 "ret": null,
 "state": {
 "props": {
@@ -54033,7 +54033,7 @@
 "effects": [
 "log:WARNING:Invalid button name lookup in HatButtons: (8, 8)"
 ],
-"error": "KeyError: (8, 8)",
+"error": "not found: hat button (8, 8)",
 "ret": null,
 "state": {
 "props": {
@@ -54078,7 +54078,7 @@
 "effects": [
 "log:WARNING:Invalid button name lookup in HatButtons: (8, -2)"
 ],
-"error": "KeyError: (8, -2)",
+"error": "not found: hat button (8, -2)",
 "ret": null,
 "state": {
 "props": {
@@ -54093,7 +54093,7 @@
 "effects": [
 "log:WARNING:Invalid button name lookup in HatButtons: (8, 8)"
 ],
-"error": "KeyError: (8, 8)",
+"error": "not found: hat button (8, 8)",
 "ret": null,
 "state": {
 "props": {
@@ -54567,7 +54567,7 @@
 "effects": [
 "log:ERROR:Invalid AxisMode in lookup"
 ],
-"error": "GremlinError: 'Invalid AxisMode in lookup'",
+"error": "refused: Invalid AxisMode in lookup",
 "ret": null,
 "state": {
 "props": {
@@ -54643,7 +54643,7 @@
 "effects": [
 "log:ERROR:Invalid type in lookup"
 ],
-"error": "GremlinError: 'Invalid type in lookup'",
+"error": "refused: Invalid type in lookup",
 "ret": null,
 "state": {
 "props": {
@@ -54723,7 +54723,7 @@
 "effects": [
 "log:ERROR:Invalid AxisMode in lookup"
 ],
-"error": "GremlinError: 'Invalid AxisMode in lookup'",
+"error": "refused: Invalid AxisMode in lookup",
 "ret": null,
 "state": {
 "props": {
@@ -54802,7 +54802,7 @@
 "effects": [
 "log:ERROR:Invalid type in lookup"
 ],
-"error": "GremlinError: 'Invalid type in lookup'",
+"error": "refused: Invalid type in lookup",
 "ret": null,
 "state": {
 "props": {
@@ -54855,7 +54855,7 @@
 "effects": [
 "log:ERROR:Invalid AxisMode in lookup"
 ],
-"error": "GremlinError: 'Invalid AxisMode in lookup'",
+"error": "refused: Invalid AxisMode in lookup",
 "ret": null,
 "state": {
 "props": {
@@ -54880,7 +54880,7 @@
 "effects": [
 "log:ERROR:Invalid type in lookup"
 ],
-"error": "GremlinError: 'Invalid type in lookup'",
+"error": "refused: Invalid type in lookup",
 "ret": null,
 "state": {
 "props": {
@@ -54933,7 +54933,7 @@
 "effects": [
 "log:ERROR:Invalid type in lookup"
 ],
-"error": "GremlinError: 'Invalid type in lookup'",
+"error": "refused: Invalid type in lookup",
 "ret": null,
 "state": {
 "props": {
@@ -54958,7 +54958,7 @@
 "effects": [
 "log:ERROR:Invalid type in lookup"
 ],
-"error": "GremlinError: 'Invalid type in lookup'",
+"error": "refused: Invalid type in lookup",
 "ret": null,
 "state": {
 "props": {
@@ -55066,7 +55066,7 @@
 "effects": [
 "log:ERROR:Invalid AxisMode in lookup"
 ],
-"error": "GremlinError: 'Invalid AxisMode in lookup'",
+"error": "refused: Invalid AxisMode in lookup",
 "ret": null,
 "state": {
 "props": {
@@ -55147,7 +55147,7 @@
 "effects": [
 "log:ERROR:Invalid AxisMode in lookup"
 ],
-"error": "GremlinError: 'Invalid AxisMode in lookup'",
+"error": "refused: Invalid AxisMode in lookup",
 "ret": null,
 "state": {
 "props": {
@@ -55222,7 +55222,7 @@
 "effects": [
 "log:ERROR:Invalid type in lookup"
 ],
-"error": "GremlinError: 'Invalid type in lookup'",
+"error": "refused: Invalid type in lookup",
 "ret": null,
 "state": {
 "props": {
@@ -55270,7 +55270,7 @@
 "effects": [
 "log:ERROR:Invalid AxisMode in lookup"
 ],
-"error": "GremlinError: 'Invalid AxisMode in lookup'",
+"error": "refused: Invalid AxisMode in lookup",
 "ret": null,
 "state": {
 "props": {
@@ -55295,7 +55295,7 @@
 "effects": [
 "log:ERROR:Invalid AxisMode in lookup"
 ],
-"error": "GremlinError: 'Invalid AxisMode in lookup'",
+"error": "refused: Invalid AxisMode in lookup",
 "ret": null,
 "state": {
 "props": {
@@ -55401,7 +55401,7 @@
 "effects": [
 "log:ERROR:Invalid type in lookup"
 ],
-"error": "GremlinError: 'Invalid type in lookup'",
+"error": "refused: Invalid type in lookup",
 "ret": null,
 "state": {
 "props": {
@@ -55859,7 +55859,7 @@
 "effects": [
 "log:ERROR:Invalid type in lookup"
 ],
-"error": "GremlinError: 'Invalid type in lookup'",
+"error": "refused: Invalid type in lookup",
 "ret": null,
 "state": {
 "props": {
@@ -55911,7 +55911,7 @@
 "effects": [
 "log:ERROR:Invalid AxisMode in lookup"
 ],
-"error": "GremlinError: 'Invalid AxisMode in lookup'",
+"error": "refused: Invalid AxisMode in lookup",
 "ret": null,
 "state": {
 "props": {
@@ -55964,7 +55964,7 @@
 "effects": [
 "log:ERROR:Invalid AxisMode in lookup"
 ],
-"error": "GremlinError: 'Invalid AxisMode in lookup'",
+"error": "refused: Invalid AxisMode in lookup",
 "ret": null,
 "state": {
 "props": {
@@ -55989,7 +55989,7 @@
 "effects": [
 "log:ERROR:Invalid type in lookup"
 ],
-"error": "GremlinError: 'Invalid type in lookup'",
+"error": "refused: Invalid type in lookup",
 "ret": null,
 "state": {
 "props": {
@@ -56014,7 +56014,7 @@
 "effects": [
 "log:ERROR:Invalid AxisMode in lookup"
 ],
-"error": "GremlinError: 'Invalid AxisMode in lookup'",
+"error": "refused: Invalid AxisMode in lookup",
 "ret": null,
 "state": {
 "props": {
@@ -56144,7 +56144,7 @@
 "effects": [
 "log:ERROR:Invalid AxisMode in lookup"
 ],
-"error": "GremlinError: 'Invalid AxisMode in lookup'",
+"error": "refused: Invalid AxisMode in lookup",
 "ret": null,
 "state": {
 "props": {
@@ -56197,7 +56197,7 @@
 "effects": [
 "log:ERROR:Invalid AxisMode in lookup"
 ],
-"error": "GremlinError: 'Invalid AxisMode in lookup'",
+"error": "refused: Invalid AxisMode in lookup",
 "ret": null,
 "state": {
 "props": {
@@ -56222,7 +56222,7 @@
 "effects": [
 "log:ERROR:Invalid AxisMode in lookup"
 ],
-"error": "GremlinError: 'Invalid AxisMode in lookup'",
+"error": "refused: Invalid AxisMode in lookup",
 "ret": null,
 "state": {
 "props": {
@@ -56386,7 +56386,7 @@
 "effects": [
 "log:ERROR:Invalid AxisMode in lookup"
 ],
-"error": "GremlinError: 'Invalid AxisMode in lookup'",
+"error": "refused: Invalid AxisMode in lookup",
 "ret": null,
 "state": {
 "props": {
@@ -56411,7 +56411,7 @@
 "effects": [
 "log:ERROR:Invalid type in lookup"
 ],
-"error": "GremlinError: 'Invalid type in lookup'",
+"error": "refused: Invalid type in lookup",
 "ret": null,
 "state": {
 "props": {
@@ -56519,7 +56519,7 @@
 "effects": [
 "log:ERROR:Invalid type in lookup"
 ],
-"error": "GremlinError: 'Invalid type in lookup'",
+"error": "refused: Invalid type in lookup",
 "ret": null,
 "state": {
 "props": {
@@ -56544,7 +56544,7 @@
 "effects": [
 "log:ERROR:Invalid type in lookup"
 ],
-"error": "GremlinError: 'Invalid type in lookup'",
+"error": "refused: Invalid type in lookup",
 "ret": null,
 "state": {
 "props": {
@@ -56569,7 +56569,7 @@
 "effects": [
 "log:ERROR:Invalid type in lookup"
 ],
-"error": "GremlinError: 'Invalid type in lookup'",
+"error": "refused: Invalid type in lookup",
 "ret": null,
 "state": {
 "props": {
@@ -56645,7 +56645,7 @@
 "effects": [
 "log:ERROR:Invalid AxisMode in lookup"
 ],
-"error": "GremlinError: 'Invalid AxisMode in lookup'",
+"error": "refused: Invalid AxisMode in lookup",
 "ret": null,
 "state": {
 "props": {
@@ -56698,7 +56698,7 @@
 "effects": [
 "log:ERROR:Invalid type in lookup"
 ],
-"error": "GremlinError: 'Invalid type in lookup'",
+"error": "refused: Invalid type in lookup",
 "ret": null,
 "state": {
 "props": {
@@ -56834,7 +56834,7 @@
 "effects": [
 "log:ERROR:Invalid AxisMode in lookup"
 ],
-"error": "GremlinError: 'Invalid AxisMode in lookup'",
+"error": "refused: Invalid AxisMode in lookup",
 "ret": null,
 "state": {
 "props": {
@@ -57326,7 +57326,7 @@
 "effects": [
 "log:ERROR:Invalid AxisMode in lookup"
 ],
-"error": "GremlinError: 'Invalid AxisMode in lookup'",
+"error": "refused: Invalid AxisMode in lookup",
 "ret": null,
 "state": {
 "props": {
@@ -57430,7 +57430,7 @@
 "effects": [
 "log:ERROR:Invalid AxisMode in lookup"
 ],
-"error": "GremlinError: 'Invalid AxisMode in lookup'",
+"error": "refused: Invalid AxisMode in lookup",
 "ret": null,
 "state": {
 "props": {
@@ -57564,7 +57564,7 @@
 "effects": [
 "log:ERROR:Invalid AxisMode in lookup"
 ],
-"error": "GremlinError: 'Invalid AxisMode in lookup'",
+"error": "refused: Invalid AxisMode in lookup",
 "ret": null,
 "state": {
 "props": {
@@ -57699,7 +57699,7 @@
 "effects": [
 "log:ERROR:Invalid AxisMode in lookup"
 ],
-"error": "GremlinError: 'Invalid AxisMode in lookup'",
+"error": "refused: Invalid AxisMode in lookup",
 "ret": null,
 "state": {
 "props": {
@@ -57752,7 +57752,7 @@
 "effects": [
 "log:ERROR:Invalid type in lookup"
 ],
-"error": "GremlinError: 'Invalid type in lookup'",
+"error": "refused: Invalid type in lookup",
 "ret": null,
 "state": {
 "props": {
@@ -57777,7 +57777,7 @@
 "effects": [
 "log:ERROR:Invalid type in lookup"
 ],
-"error": "GremlinError: 'Invalid type in lookup'",
+"error": "refused: Invalid type in lookup",
 "ret": null,
 "state": {
 "props": {
@@ -57884,7 +57884,7 @@
 "effects": [
 "log:ERROR:Invalid AxisMode in lookup"
 ],
-"error": "GremlinError: 'Invalid AxisMode in lookup'",
+"error": "refused: Invalid AxisMode in lookup",
 "ret": null,
 "state": {
 "props": {
@@ -57936,7 +57936,7 @@
 "effects": [
 "log:ERROR:Invalid type in lookup"
 ],
-"error": "GremlinError: 'Invalid type in lookup'",
+"error": "refused: Invalid type in lookup",
 "ret": null,
 "state": {
 "props": {
@@ -58067,7 +58067,7 @@
 "effects": [
 "log:ERROR:Invalid type in lookup"
 ],
-"error": "GremlinError: 'Invalid type in lookup'",
+"error": "refused: Invalid type in lookup",
 "ret": null,
 "state": {
 "props": {
@@ -58148,7 +58148,7 @@
 "effects": [
 "log:ERROR:Invalid type in lookup"
 ],
-"error": "GremlinError: 'Invalid type in lookup'",
+"error": "refused: Invalid type in lookup",
 "ret": null,
 "state": {
 "props": {
@@ -61922,7 +61922,7 @@
 "effects": [
 "log:ERROR:MergeOperation: invalid value in lookup 'center'"
 ],
-"error": "GremlinError: \"MergeOperation: invalid value in lookup 'center'\"",
+"error": "refused: MergeOperation: invalid value in lookup 'center'",
 "ret": null,
 "state": {
 "props": {
@@ -62034,7 +62034,7 @@
 "effects": [
 "log:ERROR:MergeOperation: invalid value in lookup 'b c'"
 ],
-"error": "GremlinError: \"MergeOperation: invalid value in lookup 'b c'\"",
+"error": "refused: MergeOperation: invalid value in lookup 'b c'",
 "ret": null,
 "state": {
 "props": {
@@ -62051,7 +62051,7 @@
 "effects": [
 "log:ERROR:MergeOperation: invalid value in lookup 'start'"
 ],
-"error": "GremlinError: \"MergeOperation: invalid value in lookup 'start'\"",
+"error": "refused: MergeOperation: invalid value in lookup 'start'",
 "ret": null,
 "state": {
 "props": {
@@ -62087,7 +62087,7 @@
 "effects": [
 "log:ERROR:MergeOperation: invalid value in lookup 'press'"
 ],
-"error": "GremlinError: \"MergeOperation: invalid value in lookup 'press'\"",
+"error": "refused: MergeOperation: invalid value in lookup 'press'",
 "ret": null,
 "state": {
 "props": {
@@ -62142,7 +62142,7 @@
 "effects": [
 "log:ERROR:MergeOperation: invalid value in lookup 'toggle'"
 ],
-"error": "GremlinError: \"MergeOperation: invalid value in lookup 'toggle'\"",
+"error": "refused: MergeOperation: invalid value in lookup 'toggle'",
 "ret": null,
 "state": {
 "props": {
@@ -62159,7 +62159,7 @@
 "effects": [
 "log:ERROR:MergeOperation: invalid value in lookup 'cycle'"
 ],
-"error": "GremlinError: \"MergeOperation: invalid value in lookup 'cycle'\"",
+"error": "refused: MergeOperation: invalid value in lookup 'cycle'",
 "ret": null,
 "state": {
 "props": {
@@ -62176,7 +62176,7 @@
 "effects": [
 "log:ERROR:MergeOperation: invalid value in lookup 'one-end'"
 ],
-"error": "GremlinError: \"MergeOperation: invalid value in lookup 'one-end'\"",
+"error": "refused: MergeOperation: invalid value in lookup 'one-end'",
 "ret": null,
 "state": {
 "props": {
@@ -62269,7 +62269,7 @@
 "effects": [
 "log:ERROR:MergeOperation: invalid value in lookup ''"
 ],
-"error": "GremlinError: \"MergeOperation: invalid value in lookup ''\"",
+"error": "refused: MergeOperation: invalid value in lookup ''",
 "ret": null,
 "state": {
 "props": {
@@ -62286,7 +62286,7 @@
 "effects": [
 "log:ERROR:MergeOperation: invalid value in lookup 'button'"
 ],
-"error": "GremlinError: \"MergeOperation: invalid value in lookup 'button'\"",
+"error": "refused: MergeOperation: invalid value in lookup 'button'",
 "ret": null,
 "state": {
 "props": {
@@ -62303,7 +62303,7 @@
 "effects": [
 "log:ERROR:MergeOperation: invalid value in lookup 'toggle'"
 ],
-"error": "GremlinError: \"MergeOperation: invalid value in lookup 'toggle'\"",
+"error": "refused: MergeOperation: invalid value in lookup 'toggle'",
 "ret": null,
 "state": {
 "props": {
@@ -62320,7 +62320,7 @@
 "effects": [
 "log:ERROR:MergeOperation: invalid value in lookup 'switch'"
 ],
-"error": "GremlinError: \"MergeOperation: invalid value in lookup 'switch'\"",
+"error": "refused: MergeOperation: invalid value in lookup 'switch'",
 "ret": null,
 "state": {
 "props": {
@@ -62375,7 +62375,7 @@
 "effects": [
 "log:ERROR:MergeOperation: invalid value in lookup 'center'"
 ],
-"error": "GremlinError: \"MergeOperation: invalid value in lookup 'center'\"",
+"error": "refused: MergeOperation: invalid value in lookup 'center'",
 "ret": null,
 "state": {
 "props": {
@@ -62411,7 +62411,7 @@
 "effects": [
 "log:ERROR:MergeOperation: invalid value in lookup 'motion'"
 ],
-"error": "GremlinError: \"MergeOperation: invalid value in lookup 'motion'\"",
+"error": "refused: MergeOperation: invalid value in lookup 'motion'",
 "ret": null,
 "state": {
 "props": {
@@ -62447,7 +62447,7 @@
 "effects": [
 "log:ERROR:MergeOperation: invalid value in lookup 'combat'"
 ],
-"error": "GremlinError: \"MergeOperation: invalid value in lookup 'combat'\"",
+"error": "refused: MergeOperation: invalid value in lookup 'combat'",
 "ret": null,
 "state": {
 "props": {
@@ -62502,7 +62502,7 @@
 "effects": [
 "log:ERROR:MergeOperation: invalid value in lookup 'toggle'"
 ],
-"error": "GremlinError: \"MergeOperation: invalid value in lookup 'toggle'\"",
+"error": "refused: MergeOperation: invalid value in lookup 'toggle'",
 "ret": null,
 "state": {
 "props": {
@@ -62538,7 +62538,7 @@
 "effects": [
 "log:ERROR:MergeOperation: invalid value in lookup 'default'"
 ],
-"error": "GremlinError: \"MergeOperation: invalid value in lookup 'default'\"",
+"error": "refused: MergeOperation: invalid value in lookup 'default'",
 "ret": null,
 "state": {
 "props": {
@@ -62555,7 +62555,7 @@
 "effects": [
 "log:ERROR:MergeOperation: invalid value in lookup 'combined'"
 ],
-"error": "GremlinError: \"MergeOperation: invalid value in lookup 'combined'\"",
+"error": "refused: MergeOperation: invalid value in lookup 'combined'",
 "ret": null,
 "state": {
 "props": {
@@ -62572,7 +62572,7 @@
 "effects": [
 "log:ERROR:MergeOperation: invalid value in lookup 'cycle'"
 ],
-"error": "GremlinError: \"MergeOperation: invalid value in lookup 'cycle'\"",
+"error": "refused: MergeOperation: invalid value in lookup 'cycle'",
 "ret": null,
 "state": {
 "props": {
@@ -62589,7 +62589,7 @@
 "effects": [
 "log:ERROR:MergeOperation: invalid value in lookup ''"
 ],
-"error": "GremlinError: \"MergeOperation: invalid value in lookup ''\"",
+"error": "refused: MergeOperation: invalid value in lookup ''",
 "ret": null,
 "state": {
 "props": {
@@ -62625,7 +62625,7 @@
 "effects": [
 "log:ERROR:MergeOperation: invalid value in lookup 'motion'"
 ],
-"error": "GremlinError: \"MergeOperation: invalid value in lookup 'motion'\"",
+"error": "refused: MergeOperation: invalid value in lookup 'motion'",
 "ret": null,
 "state": {
 "props": {
@@ -62950,7 +62950,7 @@
 "effects": [
 "log:ERROR:MergeOperation: invalid value in lookup 'default'"
 ],
-"error": "GremlinError: \"MergeOperation: invalid value in lookup 'default'\"",
+"error": "refused: MergeOperation: invalid value in lookup 'default'",
 "ret": null,
 "state": {
 "props": {
@@ -62967,7 +62967,7 @@
 "effects": [
 "log:ERROR:MergeOperation: invalid value in lookup 'motion'"
 ],
-"error": "GremlinError: \"MergeOperation: invalid value in lookup 'motion'\"",
+"error": "refused: MergeOperation: invalid value in lookup 'motion'",
 "ret": null,
 "state": {
 "props": {
@@ -63003,7 +63003,7 @@
 "effects": [
 "log:ERROR:MergeOperation: invalid value in lookup 'toggle'"
 ],
-"error": "GremlinError: \"MergeOperation: invalid value in lookup 'toggle'\"",
+"error": "refused: MergeOperation: invalid value in lookup 'toggle'",
 "ret": null,
 "state": {
 "props": {
@@ -63039,7 +63039,7 @@
 "effects": [
 "log:ERROR:MergeOperation: invalid value in lookup 'toggle'"
 ],
-"error": "GremlinError: \"MergeOperation: invalid value in lookup 'toggle'\"",
+"error": "refused: MergeOperation: invalid value in lookup 'toggle'",
 "ret": null,
 "state": {
 "props": {
@@ -63056,7 +63056,7 @@
 "effects": [
 "log:ERROR:MergeOperation: invalid value in lookup 'switch'"
 ],
-"error": "GremlinError: \"MergeOperation: invalid value in lookup 'switch'\"",
+"error": "refused: MergeOperation: invalid value in lookup 'switch'",
 "ret": null,
 "state": {
 "props": {
@@ -63073,7 +63073,7 @@
 "effects": [
 "log:ERROR:MergeOperation: invalid value in lookup 'one-end'"
 ],
-"error": "GremlinError: \"MergeOperation: invalid value in lookup 'one-end'\"",
+"error": "refused: MergeOperation: invalid value in lookup 'one-end'",
 "ret": null,
 "state": {
 "props": {
@@ -63219,7 +63219,7 @@
 "effects": [
 "log:ERROR:MergeOperation: invalid value in lookup 'cycle'"
 ],
-"error": "GremlinError: \"MergeOperation: invalid value in lookup 'cycle'\"",
+"error": "refused: MergeOperation: invalid value in lookup 'cycle'",
 "ret": null,
 "state": {
 "props": {
@@ -63236,7 +63236,7 @@
 "effects": [
 "log:ERROR:MergeOperation: invalid value in lookup 'release'"
 ],
-"error": "GremlinError: \"MergeOperation: invalid value in lookup 'release'\"",
+"error": "refused: MergeOperation: invalid value in lookup 'release'",
 "ret": null,
 "state": {
 "props": {
@@ -63253,7 +63253,7 @@
 "effects": [
 "log:ERROR:MergeOperation: invalid value in lookup 'a'"
 ],
-"error": "GremlinError: \"MergeOperation: invalid value in lookup 'a'\"",
+"error": "refused: MergeOperation: invalid value in lookup 'a'",
 "ret": null,
 "state": {
 "props": {
@@ -63270,7 +63270,7 @@
 "effects": [
 "log:ERROR:MergeOperation: invalid value in lookup 'pause'"
 ],
-"error": "GremlinError: \"MergeOperation: invalid value in lookup 'pause'\"",
+"error": "refused: MergeOperation: invalid value in lookup 'pause'",
 "ret": null,
 "state": {
 "props": {
@@ -63287,7 +63287,7 @@
 "effects": [
 "log:ERROR:MergeOperation: invalid value in lookup 'button'"
 ],
-"error": "GremlinError: \"MergeOperation: invalid value in lookup 'button'\"",
+"error": "refused: MergeOperation: invalid value in lookup 'button'",
 "ret": null,
 "state": {
 "props": {
@@ -63304,7 +63304,7 @@
 "effects": [
 "log:ERROR:MergeOperation: invalid value in lookup 'one-end'"
 ],
-"error": "GremlinError: \"MergeOperation: invalid value in lookup 'one-end'\"",
+"error": "refused: MergeOperation: invalid value in lookup 'one-end'",
 "ret": null,
 "state": {
 "props": {
@@ -63321,7 +63321,7 @@
 "effects": [
 "log:ERROR:MergeOperation: invalid value in lookup 'end'"
 ],
-"error": "GremlinError: \"MergeOperation: invalid value in lookup 'end'\"",
+"error": "refused: MergeOperation: invalid value in lookup 'end'",
 "ret": null,
 "state": {
 "props": {
@@ -63338,7 +63338,7 @@
 "effects": [
 "log:ERROR:MergeOperation: invalid value in lookup 'motion'"
 ],
-"error": "GremlinError: \"MergeOperation: invalid value in lookup 'motion'\"",
+"error": "refused: MergeOperation: invalid value in lookup 'motion'",
 "ret": null,
 "state": {
 "props": {
@@ -63355,7 +63355,7 @@
 "effects": [
 "log:ERROR:MergeOperation: invalid value in lookup 'center'"
 ],
-"error": "GremlinError: \"MergeOperation: invalid value in lookup 'center'\"",
+"error": "refused: MergeOperation: invalid value in lookup 'center'",
 "ret": null,
 "state": {
 "props": {
@@ -63372,7 +63372,7 @@
 "effects": [
 "log:ERROR:MergeOperation: invalid value in lookup 'pause'"
 ],
-"error": "GremlinError: \"MergeOperation: invalid value in lookup 'pause'\"",
+"error": "refused: MergeOperation: invalid value in lookup 'pause'",
 "ret": null,
 "state": {
 "props": {
@@ -63389,7 +63389,7 @@
 "effects": [
 "log:ERROR:MergeOperation: invalid value in lookup 'motion'"
 ],
-"error": "GremlinError: \"MergeOperation: invalid value in lookup 'motion'\"",
+"error": "refused: MergeOperation: invalid value in lookup 'motion'",
 "ret": null,
 "state": {
 "props": {
@@ -63463,7 +63463,7 @@
 "effects": [
 "log:ERROR:MergeOperation: invalid value in lookup 'release'"
 ],
-"error": "GremlinError: \"MergeOperation: invalid value in lookup 'release'\"",
+"error": "refused: MergeOperation: invalid value in lookup 'release'",
 "ret": null,
 "state": {
 "props": {
@@ -63480,7 +63480,7 @@
 "effects": [
 "log:ERROR:MergeOperation: invalid value in lookup 'default'"
 ],
-"error": "GremlinError: \"MergeOperation: invalid value in lookup 'default'\"",
+"error": "refused: MergeOperation: invalid value in lookup 'default'",
 "ret": null,
 "state": {
 "props": {
@@ -63497,7 +63497,7 @@
 "effects": [
 "log:ERROR:MergeOperation: invalid value in lookup 'cycle'"
 ],
-"error": "GremlinError: \"MergeOperation: invalid value in lookup 'cycle'\"",
+"error": "refused: MergeOperation: invalid value in lookup 'cycle'",
 "ret": null,
 "state": {
 "props": {
@@ -63533,7 +63533,7 @@
 "effects": [
 "log:ERROR:MergeOperation: invalid value in lookup 'exclusive'"
 ],
-"error": "GremlinError: \"MergeOperation: invalid value in lookup 'exclusive'\"",
+"error": "refused: MergeOperation: invalid value in lookup 'exclusive'",
 "ret": null,
 "state": {
 "props": {
@@ -63550,7 +63550,7 @@
 "effects": [
 "log:ERROR:MergeOperation: invalid value in lookup 'end'"
 ],
-"error": "GremlinError: \"MergeOperation: invalid value in lookup 'end'\"",
+"error": "refused: MergeOperation: invalid value in lookup 'end'",
 "ret": null,
 "state": {
 "props": {
@@ -63567,7 +63567,7 @@
 "effects": [
 "log:ERROR:MergeOperation: invalid value in lookup 'end'"
 ],
-"error": "GremlinError: \"MergeOperation: invalid value in lookup 'end'\"",
+"error": "refused: MergeOperation: invalid value in lookup 'end'",
 "ret": null,
 "state": {
 "props": {
@@ -63584,7 +63584,7 @@
 "effects": [
 "log:ERROR:MergeOperation: invalid value in lookup 'combat'"
 ],
-"error": "GremlinError: \"MergeOperation: invalid value in lookup 'combat'\"",
+"error": "refused: MergeOperation: invalid value in lookup 'combat'",
 "ret": null,
 "state": {
 "props": {
@@ -63601,7 +63601,7 @@
 "effects": [
 "log:ERROR:MergeOperation: invalid value in lookup 'motion'"
 ],
-"error": "GremlinError: \"MergeOperation: invalid value in lookup 'motion'\"",
+"error": "refused: MergeOperation: invalid value in lookup 'motion'",
 "ret": null,
 "state": {
 "props": {
@@ -63618,7 +63618,7 @@
 "effects": [
 "log:ERROR:MergeOperation: invalid value in lookup 'release'"
 ],
-"error": "GremlinError: \"MergeOperation: invalid value in lookup 'release'\"",
+"error": "refused: MergeOperation: invalid value in lookup 'release'",
 "ret": null,
 "state": {
 "props": {
@@ -63635,7 +63635,7 @@
 "effects": [
 "log:ERROR:MergeOperation: invalid value in lookup 'cycle'"
 ],
-"error": "GremlinError: \"MergeOperation: invalid value in lookup 'cycle'\"",
+"error": "refused: MergeOperation: invalid value in lookup 'cycle'",
 "ret": null,
 "state": {
 "props": {
@@ -63979,7 +63979,7 @@
 "effects": [
 "log:ERROR:MergeOperation: invalid value in lookup 'exclusive'"
 ],
-"error": "GremlinError: \"MergeOperation: invalid value in lookup 'exclusive'\"",
+"error": "refused: MergeOperation: invalid value in lookup 'exclusive'",
 "ret": null,
 "state": {
 "props": {
@@ -63996,7 +63996,7 @@
 "effects": [
 "log:ERROR:MergeOperation: invalid value in lookup 'switch'"
 ],
-"error": "GremlinError: \"MergeOperation: invalid value in lookup 'switch'\"",
+"error": "refused: MergeOperation: invalid value in lookup 'switch'",
 "ret": null,
 "state": {
 "props": {
@@ -64032,7 +64032,7 @@
 "effects": [
 "log:ERROR:MergeOperation: invalid value in lookup 'a'"
 ],
-"error": "GremlinError: \"MergeOperation: invalid value in lookup 'a'\"",
+"error": "refused: MergeOperation: invalid value in lookup 'a'",
 "ret": null,
 "state": {
 "props": {
@@ -64049,7 +64049,7 @@
 "effects": [
 "log:ERROR:MergeOperation: invalid value in lookup 'a'"
 ],
-"error": "GremlinError: \"MergeOperation: invalid value in lookup 'a'\"",
+"error": "refused: MergeOperation: invalid value in lookup 'a'",
 "ret": null,
 "state": {
 "props": {
@@ -64066,7 +64066,7 @@
 "effects": [
 "log:ERROR:MergeOperation: invalid value in lookup 'default'"
 ],
-"error": "GremlinError: \"MergeOperation: invalid value in lookup 'default'\"",
+"error": "refused: MergeOperation: invalid value in lookup 'default'",
 "ret": null,
 "state": {
 "props": {
@@ -64098,7 +64098,7 @@
 "effects": [
 "log:ERROR:MergeOperation: invalid value in lookup 'press'"
 ],
-"error": "GremlinError: \"MergeOperation: invalid value in lookup 'press'\"",
+"error": "refused: MergeOperation: invalid value in lookup 'press'",
 "ret": null,
 "state": {
 "props": {
@@ -64115,7 +64115,7 @@
 "effects": [
 "log:ERROR:MergeOperation: invalid value in lookup 'toggle'"
 ],
-"error": "GremlinError: \"MergeOperation: invalid value in lookup 'toggle'\"",
+"error": "refused: MergeOperation: invalid value in lookup 'toggle'",
 "ret": null,
 "state": {
 "props": {
@@ -64147,7 +64147,7 @@
 "effects": [
 "log:ERROR:MergeOperation: invalid value in lookup 'one-end'"
 ],
-"error": "GremlinError: \"MergeOperation: invalid value in lookup 'one-end'\"",
+"error": "refused: MergeOperation: invalid value in lookup 'one-end'",
 "ret": null,
 "state": {
 "props": {
@@ -64164,7 +64164,7 @@
 "effects": [
 "log:ERROR:MergeOperation: invalid value in lookup 'center'"
 ],
-"error": "GremlinError: \"MergeOperation: invalid value in lookup 'center'\"",
+"error": "refused: MergeOperation: invalid value in lookup 'center'",
 "ret": null,
 "state": {
 "props": {
@@ -64200,7 +64200,7 @@
 "effects": [
 "log:ERROR:MergeOperation: invalid value in lookup 'b c'"
 ],
-"error": "GremlinError: \"MergeOperation: invalid value in lookup 'b c'\"",
+"error": "refused: MergeOperation: invalid value in lookup 'b c'",
 "ret": null,
 "state": {
 "props": {
@@ -64217,7 +64217,7 @@
 "effects": [
 "log:ERROR:MergeOperation: invalid value in lookup 'bogus'"
 ],
-"error": "GremlinError: \"MergeOperation: invalid value in lookup 'bogus'\"",
+"error": "refused: MergeOperation: invalid value in lookup 'bogus'",
 "ret": null,
 "state": {
 "props": {
@@ -64291,7 +64291,7 @@
 "effects": [
 "log:ERROR:MergeOperation: invalid value in lookup 'exclusive'"
 ],
-"error": "GremlinError: \"MergeOperation: invalid value in lookup 'exclusive'\"",
+"error": "refused: MergeOperation: invalid value in lookup 'exclusive'",
 "ret": null,
 "state": {
 "props": {
@@ -64308,7 +64308,7 @@
 "effects": [
 "log:ERROR:MergeOperation: invalid value in lookup 'combined'"
 ],
-"error": "GremlinError: \"MergeOperation: invalid value in lookup 'combined'\"",
+"error": "refused: MergeOperation: invalid value in lookup 'combined'",
 "ret": null,
 "state": {
 "props": {
@@ -64363,7 +64363,7 @@
 "effects": [
 "log:ERROR:MergeOperation: invalid value in lookup 'toggle'"
 ],
-"error": "GremlinError: \"MergeOperation: invalid value in lookup 'toggle'\"",
+"error": "refused: MergeOperation: invalid value in lookup 'toggle'",
 "ret": null,
 "state": {
 "props": {
@@ -64380,7 +64380,7 @@
 "effects": [
 "log:ERROR:MergeOperation: invalid value in lookup 'default'"
 ],
-"error": "GremlinError: \"MergeOperation: invalid value in lookup 'default'\"",
+"error": "refused: MergeOperation: invalid value in lookup 'default'",
 "ret": null,
 "state": {
 "props": {
@@ -64530,7 +64530,7 @@
 "effects": [
 "log:ERROR:MergeOperation: invalid value in lookup 'button'"
 ],
-"error": "GremlinError: \"MergeOperation: invalid value in lookup 'button'\"",
+"error": "refused: MergeOperation: invalid value in lookup 'button'",
 "ret": null,
 "state": {
 "props": {
@@ -64547,7 +64547,7 @@
 "effects": [
 "log:ERROR:MergeOperation: invalid value in lookup 'center'"
 ],
-"error": "GremlinError: \"MergeOperation: invalid value in lookup 'center'\"",
+"error": "refused: MergeOperation: invalid value in lookup 'center'",
 "ret": null,
 "state": {
 "props": {
@@ -64621,7 +64621,7 @@
 "effects": [
 "log:ERROR:MergeOperation: invalid value in lookup 'toggle'"
 ],
-"error": "GremlinError: \"MergeOperation: invalid value in lookup 'toggle'\"",
+"error": "refused: MergeOperation: invalid value in lookup 'toggle'",
 "ret": null,
 "state": {
 "props": {
@@ -64638,7 +64638,7 @@
 "effects": [
 "log:ERROR:MergeOperation: invalid value in lookup 'toggle'"
 ],
-"error": "GremlinError: \"MergeOperation: invalid value in lookup 'toggle'\"",
+"error": "refused: MergeOperation: invalid value in lookup 'toggle'",
 "ret": null,
 "state": {
 "props": {
@@ -64655,7 +64655,7 @@
 "effects": [
 "log:ERROR:MergeOperation: invalid value in lookup 'default'"
 ],
-"error": "GremlinError: \"MergeOperation: invalid value in lookup 'default'\"",
+"error": "refused: MergeOperation: invalid value in lookup 'default'",
 "ret": null,
 "state": {
 "props": {
@@ -65118,7 +65118,7 @@
 "effects": [
 "log:ERROR:Invalid AxisMode in lookup"
 ],
-"error": "GremlinError: 'Invalid AxisMode in lookup'",
+"error": "refused: Invalid AxisMode in lookup",
 "ret": null,
 "state": {
 "props": {
@@ -65474,7 +65474,7 @@
 "effects": [
 "log:ERROR:Invalid AxisMode in lookup"
 ],
-"error": "GremlinError: 'Invalid AxisMode in lookup'",
+"error": "refused: Invalid AxisMode in lookup",
 "ret": null,
 "state": {
 "props": {
@@ -65567,7 +65567,7 @@
 "effects": [
 "log:ERROR:Invalid AxisMode in lookup"
 ],
-"error": "GremlinError: 'Invalid AxisMode in lookup'",
+"error": "refused: Invalid AxisMode in lookup",
 "ret": null,
 "state": {
 "props": {
@@ -65589,7 +65589,7 @@
 "effects": [
 "log:ERROR:Invalid AxisMode in lookup"
 ],
-"error": "GremlinError: 'Invalid AxisMode in lookup'",
+"error": "refused: Invalid AxisMode in lookup",
 "ret": null,
 "state": {
 "props": {
@@ -65661,7 +65661,7 @@
 "effects": [
 "log:ERROR:Invalid AxisMode in lookup"
 ],
-"error": "GremlinError: 'Invalid AxisMode in lookup'",
+"error": "refused: Invalid AxisMode in lookup",
 "ret": null,
 "state": {
 "props": {
@@ -65683,7 +65683,7 @@
 "effects": [
 "log:ERROR:Invalid AxisMode in lookup"
 ],
-"error": "GremlinError: 'Invalid AxisMode in lookup'",
+"error": "refused: Invalid AxisMode in lookup",
 "ret": null,
 "state": {
 "props": {
@@ -65730,7 +65730,7 @@
 "effects": [
 "log:ERROR:Invalid AxisMode in lookup"
 ],
-"error": "GremlinError: 'Invalid AxisMode in lookup'",
+"error": "refused: Invalid AxisMode in lookup",
 "ret": null,
 "state": {
 "props": {
@@ -65802,7 +65802,7 @@
 "effects": [
 "log:ERROR:Invalid AxisMode in lookup"
 ],
-"error": "GremlinError: 'Invalid AxisMode in lookup'",
+"error": "refused: Invalid AxisMode in lookup",
 "ret": null,
 "state": {
 "props": {
@@ -65914,7 +65914,7 @@
 "effects": [
 "log:ERROR:Invalid AxisMode in lookup"
 ],
-"error": "GremlinError: 'Invalid AxisMode in lookup'",
+"error": "refused: Invalid AxisMode in lookup",
 "ret": null,
 "state": {
 "props": {
@@ -66455,7 +66455,7 @@
 "effects": [
 "log:ERROR:Invalid AxisMode in lookup"
 ],
-"error": "GremlinError: 'Invalid AxisMode in lookup'",
+"error": "refused: Invalid AxisMode in lookup",
 "ret": null,
 "state": {
 "props": {
@@ -66503,7 +66503,7 @@
 "effects": [
 "log:ERROR:Invalid AxisMode in lookup"
 ],
-"error": "GremlinError: 'Invalid AxisMode in lookup'",
+"error": "refused: Invalid AxisMode in lookup",
 "ret": null,
 "state": {
 "props": {
@@ -66550,7 +66550,7 @@
 "effects": [
 "log:ERROR:Invalid AxisMode in lookup"
 ],
-"error": "GremlinError: 'Invalid AxisMode in lookup'",
+"error": "refused: Invalid AxisMode in lookup",
 "ret": null,
 "state": {
 "props": {
@@ -66648,7 +66648,7 @@
 "effects": [
 "log:ERROR:Invalid AxisMode in lookup"
 ],
-"error": "GremlinError: 'Invalid AxisMode in lookup'",
+"error": "refused: Invalid AxisMode in lookup",
 "ret": null,
 "state": {
 "props": {
@@ -66982,7 +66982,7 @@
 "effects": [
 "log:ERROR:Invalid AxisMode in lookup"
 ],
-"error": "GremlinError: 'Invalid AxisMode in lookup'",
+"error": "refused: Invalid AxisMode in lookup",
 "ret": null,
 "state": {
 "props": {
@@ -67024,7 +67024,7 @@
 "effects": [
 "log:ERROR:Invalid AxisMode in lookup"
 ],
-"error": "GremlinError: 'Invalid AxisMode in lookup'",
+"error": "refused: Invalid AxisMode in lookup",
 "ret": null,
 "state": {
 "props": {
@@ -67046,7 +67046,7 @@
 "effects": [
 "log:ERROR:Invalid AxisMode in lookup"
 ],
-"error": "GremlinError: 'Invalid AxisMode in lookup'",
+"error": "refused: Invalid AxisMode in lookup",
 "ret": null,
 "state": {
 "props": {
@@ -67190,7 +67190,7 @@
 "effects": [
 "log:ERROR:Invalid AxisMode in lookup"
 ],
-"error": "GremlinError: 'Invalid AxisMode in lookup'",
+"error": "refused: Invalid AxisMode in lookup",
 "ret": null,
 "state": {
 "props": {
@@ -67212,7 +67212,7 @@
 "effects": [
 "log:ERROR:Invalid AxisMode in lookup"
 ],
-"error": "GremlinError: 'Invalid AxisMode in lookup'",
+"error": "refused: Invalid AxisMode in lookup",
 "ret": null,
 "state": {
 "props": {
@@ -67286,7 +67286,7 @@
 "effects": [
 "log:ERROR:Invalid AxisMode in lookup"
 ],
-"error": "GremlinError: 'Invalid AxisMode in lookup'",
+"error": "refused: Invalid AxisMode in lookup",
 "ret": null,
 "state": {
 "props": {
@@ -68016,7 +68016,7 @@
 "effects": [
 "log:ERROR:Invalid AxisMode in lookup"
 ],
-"error": "GremlinError: 'Invalid AxisMode in lookup'",
+"error": "refused: Invalid AxisMode in lookup",
 "ret": null,
 "state": {
 "props": {
@@ -68440,7 +68440,7 @@
 "effects": [
 "log:ERROR:Invalid AxisMode in lookup"
 ],
-"error": "GremlinError: 'Invalid AxisMode in lookup'",
+"error": "refused: Invalid AxisMode in lookup",
 "ret": null,
 "state": {
 "props": {
@@ -68536,7 +68536,7 @@
 "effects": [
 "log:ERROR:Invalid AxisMode in lookup"
 ],
-"error": "GremlinError: 'Invalid AxisMode in lookup'",
+"error": "refused: Invalid AxisMode in lookup",
 "ret": null,
 "state": {
 "props": {
@@ -68558,7 +68558,7 @@
 "effects": [
 "log:ERROR:Invalid AxisMode in lookup"
 ],
-"error": "GremlinError: 'Invalid AxisMode in lookup'",
+"error": "refused: Invalid AxisMode in lookup",
 "ret": null,
 "state": {
 "props": {
@@ -68580,7 +68580,7 @@
 "effects": [
 "log:ERROR:Invalid AxisMode in lookup"
 ],
-"error": "GremlinError: 'Invalid AxisMode in lookup'",
+"error": "refused: Invalid AxisMode in lookup",
 "ret": null,
 "state": {
 "props": {

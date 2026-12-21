@@ -1,30 +1,31 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! J1-D1: `gremlin/pairing.py`, what drives what: an input's bindings read as refs, Map to
+//! J1-D1: what drives what: an input's bindings read as refs, Map to
 //! vJoy / Xbox destinations and labels, device labels, and the one "bindings changed" notice
 //! (`Topic::BindingsChanged`, D-01-OWNER-NOTICES).
 //!
 //! The rules live here. What only the program knows comes through [`PairingPort`]: the open
-//! profile's inputs of a device and each one's refs (`gremlin.usages` over the open profile,
+//! profile's inputs of a device and each one's refs (the usages owner over the open profile,
 //! which the profile owner keeps until stage D2), the vJoy claims, the device names. The
 //! notice goes through the notice hub and the burst timer ([`crate::burst`]): a burst of the
 //! nine signals that can change what drives what sends `BindingsChanged` once, on the main
 //! thread, at the event loop's next turn, after the notices already queued (the zero-length
 //! timer; d3368926's viewer fix rests on that order).
 //!
-//! Golden: `test/golden_files/pairing_expected.json`, made by the frozen Python module.
+//! Golden: `test/golden_files/pairing_expected.json`, made by the frozen old module.
 
 use std::sync::{Arc, Weak};
 
 use serde_json::Value as Json;
 
 use crate::burst::{Burst, Turns};
-use crate::dest_text::{int_of, DestFacts, PyRaise};
+use crate::dest_error::DestError;
+use crate::dest_text::{int_of, DestFacts};
 use crate::device_aliases::python_uuid;
 use crate::error::Result;
 use crate::notices::{Delivery, Notice, NoticeHub, Origin, Topic};
 
-/// One use of an input, as `gremlin.usages` gives it: `ref.usage.role`, `.own`,
+/// One use of an input, as the usages owner gives it: `ref.usage.role`, `.own`,
 /// `.action_tag` and `ref.target`.
 #[derive(Debug, Clone, PartialEq)]
 pub struct RefRow {
@@ -48,7 +49,7 @@ pub type Mapping = (Json, Option<i64>, i64);
 
 /// What pairing reads outside itself.
 pub trait PairingPort: DestFacts + Send + Sync {
-    /// The open profile's inputs of device `guid` (`_items_for_guid`): none when no profile
+    /// The open profile's inputs of device `guid`: none when no profile
     /// is open or `guid` is not an id.
     fn items(&self, guid: &str) -> Result<Vec<ItemRow>>;
     /// `item_refs(item)` of item `index` of the [`PairingPort::items`] answer.
@@ -60,11 +61,11 @@ pub trait PairingPort: DestFacts + Send + Sync {
     /// A device's shown name by the one naming rule for the open profile (02 S151), from any
     /// spelling of its id (a text that is no id: its own text).
     fn device_name(&self, guid: &str) -> String;
-    /// The failure the owner just handled (Python caught it) is not raised to the caller.
+    /// The failure the owner just handled (the old program caught it) is not raised to the caller.
     fn handled(&self) {}
 }
 
-/// `_MAP_TAGS`.
+/// The Map action tags.
 const MAP_TAGS: [&str; 2] = ["map-to-vjoy", "map-to-xbox"];
 
 /// `map_refs`: the sends of Map to vJoy and Map to Xbox actions themselves (not a macro's
@@ -79,9 +80,9 @@ pub fn map_refs(refs: &[RefRow]) -> Vec<usize> {
         .collect()
 }
 
-/// `_maps_of`: (vJoy id, input type, control) per Map to vJoy; (pad, None, 0) per Map to
-/// Xbox. Err: `InputType(target[2])` is not an input type (`ValueError`), or a short target.
-pub fn maps_of(refs: &[RefRow]) -> std::result::Result<Vec<Mapping>, PyRaise> {
+/// (vJoy id, input type, control) per Map to vJoy; (pad, None, 0) per Map to
+/// Xbox. Err: `InputType(target[2])` is not an input type, or a short target.
+pub fn maps_of(refs: &[RefRow]) -> std::result::Result<Vec<Mapping>, DestError> {
     let mut out = Vec::new();
     for index in map_refs(refs) {
         let target = &refs[index].target;
@@ -100,20 +101,16 @@ pub fn maps_of(refs: &[RefRow]) -> std::result::Result<Vec<Mapping>, PyRaise> {
     Ok(out)
 }
 
-fn input_type(value: Option<&Json>) -> std::result::Result<i64, PyRaise> {
+fn input_type(value: Option<&Json>) -> std::result::Result<i64, DestError> {
     let number = match value {
         Some(v) => int_of(v)?,
         None => None,
     };
     match number {
         Some(n) if (1..=7).contains(&n) => Ok(n as i64),
-        _ => Err(PyRaise {
-            class: "ValueError",
-            text: format!(
-                "{} is not a valid InputType",
-                value.map_or("None".to_owned(), crate::py_repr::value_repr)
-            ),
-        }),
+        _ => Err(DestError::NotAnInputType(
+            value.map_or("None".to_owned(), crate::py_repr::value_repr),
+        )),
     }
 }
 

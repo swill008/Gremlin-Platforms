@@ -2,9 +2,9 @@
 
 //! Help > Save Diagnostics (01 S132): one zip with the program's logs, its settings, the
 //! device list and the program and Windows versions, and the open profile only when asked for.
-//! The user's name in folder paths becomes `<user>` in everything written, file names
-//! included; the user's folder, the data folder and the Library folder become `<user folder>`,
-//! `<data folder>` and `<library folder>` (user 2026-12-21, question 33 j).
+//! The user's name in folder paths becomes `<user name>` in everything written, file names
+//! included; the user's folder, the data folder and the Device Library folder become `<user folder>`,
+//! `<data folder>` and `<Device Library folder>` (user 2026-12-21, question 33 j).
 //!
 //! [`collect`] runs on the main thread (it asks the program, through [`DiagSource`], for the
 //! devices and the open profile's text); [`write_zip`] only reads files and writes the zip, so
@@ -41,11 +41,11 @@ use crate::process_paths::{self, LocalTime};
 mod error;
 pub use error::DiagError;
 
-pub const USER: &str = "<user>";
+pub const USER: &str = "<user name>";
 /// What a folder prefix becomes in the zip's texts (see [`scrub_folders`]).
 pub const USER_FOLDER: &str = "<user folder>";
 pub const DATA_FOLDER: &str = "<data folder>";
-pub const LIBRARY_FOLDER: &str = "<library folder>";
+pub const LIBRARY_FOLDER: &str = "<Device Library folder>";
 /// In a file name: Windows can't make a file with < or > in its name, so the zip's own file
 /// names use this instead.
 pub const USER_IN_NAMES: &str = "(user)";
@@ -229,7 +229,7 @@ fn replace_name(
     out
 }
 
-/// text with the user's name in folder paths replaced by `<user>`: the name as a whole folder
+/// text with the user's name in folder paths replaced by `<user name>`: the name as a whole folder
 /// in a path, after a slash or backslash, up to the next one, a quote, a space, `:;,)]>` or the
 /// end of the line.
 pub fn scrub(text: &str, names: &[String]) -> String {
@@ -618,7 +618,7 @@ pub struct ProfileFacts {
 }
 
 /// What `collect` asks the running program (the program holds these in `util`, `trace`,
-/// `window_state`, `shared_state`, `input_tester_link`, the input side). A failing read is the
+/// `window_state`, the current profile, `input_tester_link`, the input side). A failing read is the
 /// error the program caught.
 pub trait DiagSource {
     fn logs_dir(&self) -> Result<PathBuf, DiagError>;
@@ -627,7 +627,7 @@ pub trait DiagSource {
     fn tester_dir(&self) -> Result<PathBuf, DiagError>;
     fn devices(&self) -> Value;
     fn versions(&self) -> Value;
-    /// `shared_state.current_profile`; `None` when none is open.
+    /// The current profile; `None` when none is open.
     fn profile(&self) -> Option<ProfileFacts>;
     fn window_state(&self) -> Result<String, DiagError>;
     fn recent_lines(&self) -> Result<Vec<String>, DiagError>;
@@ -903,7 +903,7 @@ fn readme(plan: &Plan, included: &[String]) -> String {
         "Gremlin-Platforms diagnostics".to_owned(),
         format!("Made: {}", plan.made),
         String::new(),
-        "Your user name in folder paths is replaced by <user>, and in file names by (user). Your user folder, data folder and Library folder are replaced by <user folder>, <data folder> and <library folder>."
+        "Your user name in folder paths is replaced by <user name>, and in file names by (user). Your user folder, data folder and Device Library folder are replaced by <user folder>, <data folder> and <Device Library folder>."
             .to_owned(),
         String::new(),
         "Contents:".to_owned(),

@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! Every use of an input, an output, a mode or an action type in a profile, for Search
-//! and the walkers built on it (Python `gremlin/usages.py`). Data only: one walk over the
+//! and the walkers built on it. Data only: one walk over the
 //! profile's inputs, bindings and actions, asking each action what it uses
 //! (`usages/actions.rs` is each action type's `references()`; a macro and a condition
 //! pass on their steps' and conditions'), plus mode inheritance.
 //!
-//! Python walks loaded action objects; here the walk reads the profile document
+//! The old program walked loaded action objects; here the walk reads the profile document
 //! ([`profile_xml::Profile`]) and answers what each action would. What the program knows
 //! now (devices, vJoy claims, Xbox pads, OSC, files, the Logical Device, key names) is
 //! behind [`UsageFacts`] (health's [`Facts`] plus the vJoy module name), supplied by the
@@ -149,7 +149,7 @@ fn tag_of(action: &Element) -> &str {
     action.attribute("type").unwrap_or("")
 }
 
-/// The actions inside an action, in the order Python's `get_actions()` gives them: the
+/// The actions inside an action, in the order the editors list them: the
 /// action type's own container order (a Tempo's long actions come before its short ones),
 /// not the document's.
 pub fn children_of<'a>(profile: &'a Profile, action: &'a Element) -> Vec<&'a Element> {
@@ -238,7 +238,7 @@ fn unordered_children<'a>(profile: &'a Profile, action: &'a Element) -> Vec<&'a 
         .collect()
 }
 
-/// `_action_text`: (name, "name: destination") as the Bindings list shows an action.
+/// (name, "name: destination") as the Bindings list shows an action.
 fn action_text(facts: &dyn UsageFacts, action: &Element) -> (String, String) {
     let (label, dest) = actions::summarize(facts, action);
     let text = if !dest.is_empty() && dest != label {
@@ -291,7 +291,7 @@ pub(crate) fn leaf_actions<'a>(
     }
 }
 
-/// `_binding_text`: the leaves of a binding's root, "; "-joined ("No actions" for none).
+/// The leaves of a binding's root, "; "-joined ("No actions" for none).
 fn binding_text(facts: &dyn UsageFacts, profile: &Profile, root: &Element) -> String {
     let mut leaves = Vec::new();
     collect_leaves(facts, profile, root, &mut leaves);
@@ -339,7 +339,7 @@ fn walk_from<'a>(
     }
 }
 
-/// `_walk` with the names of the actions above each one.
+/// The walk with the names of the actions above each one.
 fn walk_named<'a>(
     facts: &dyn UsageFacts,
     profile: &'a Profile,
@@ -361,7 +361,7 @@ fn walk_named<'a>(
     }
 }
 
-/// `_descendants`: each mode's child modes, in the profile's order.
+/// Each mode's child modes, in the profile's order.
 fn descendants(profile: &Profile) -> HashMap<&str, Vec<&str>> {
     let mut found: HashMap<&str, Vec<&str>> = HashMap::new();
     for mode in &profile.modes {
@@ -372,7 +372,7 @@ fn descendants(profile: &Profile) -> HashMap<&str, Vec<&str>> {
     found
 }
 
-/// `_inheriting`: the modes that run this mode's binding of an input: child modes
+/// The modes that run this mode's binding of an input: child modes
 /// without their own binding for it, and theirs.
 fn inheriting<'a>(
     mode: &str,
@@ -394,7 +394,7 @@ fn inheriting<'a>(
     found
 }
 
-/// The input's id as Python holds it: a keyboard key is (scan code, extended).
+/// The input's id as the old program held it: a keyboard key is (scan code, extended).
 pub fn input_id_of(item: &Input) -> IdKey {
     id_key(&item.input_type, &item.input_id)
 }
@@ -427,7 +427,7 @@ pub fn iter_usages(profile: &Profile, facts: &dyn UsageFacts) -> Vec<Ref> {
     let facts = &AskOnce::new(facts);
     let children = descendants(profile);
     let mut names: HashMap<String, String> = HashMap::new();
-    // Python's inputs are a dict by device: devices in the order they first appear.
+    // The inputs are a dict by device: devices in the order they first appear.
     let mut order: Vec<&str> = Vec::new();
     for item in &profile.inputs {
         if !order.contains(&item.device_id.as_str()) {
@@ -657,7 +657,7 @@ pub fn references_of(facts: &dyn Facts, action: &Element) -> Vec<Reference> {
     actions::references(facts, action, None)
 }
 
-/// `_declared`: what one action declares it uses, an empty text filled with the
+/// What one action declares it uses, an empty text filled with the
 /// action's Bindings text. `held`: the profile holding the action (see [`references_of`]).
 pub fn declared(
     facts: &dyn UsageFacts,
@@ -677,7 +677,7 @@ pub fn declared(
         .collect()
 }
 
-/// `_matches`.
+/// Whether a usage target is what the query asks for.
 fn matches(query: &Query, target: &Target) -> bool {
     match query.kind.as_str() {
         "mode" => return matches!(target, Target::Mode(name) if *name == query.mode),
@@ -761,7 +761,7 @@ type OrderKey = (
     Vec<String>,
 );
 
-/// `_order`.
+/// The sort key of a usage: role, device name, mode, input, binding, path.
 fn order(usage: &Usage) -> OrderKey {
     (
         ROLES

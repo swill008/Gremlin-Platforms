@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! `gremlin/ui/device.py` as Qt-free rules (H25 part a; spec 01 S-main-window, 02 S10, S-input
+//! The old device code as Qt-free rules (H25 part a; spec 01 S-main-window, 02 S10, S-input
 //! labels): `InputIdentifier`, `DeviceListModel` and `Device` (the per-device input list and
-//! its identifier cache). Each method has the same name in snake case as the old Python method; the file and
-//! line of the old code is named where it is not obvious.
+//! its identifier cache). Each method has the same name in snake case as the old method; the
+//! file and line of the saved code is named where it is not obvious.
 //!
 //! No Qt. What the rules read from outside the file comes in through two small traits, so the
 //! tests can drive the rules over fakes and the Qt model implements them over the
@@ -12,12 +12,12 @@
 //! - [`DeviceFacts`]: names, labels and hardware counts ([`InputIdentifier`], [`Device`]).
 //! - [`DeviceSource`]: the device lists ([`DeviceListRules`]).
 //!
-//! Signals and model resets the Python object emits come back in order from `take_emits`,
-//! so the Qt model can emit the same ones in the same order. Where Python raises, the rules
-//! return a [`PyError`] with the signals sent up to that point still queued (a
-//! `beginResetModel` without its `endResetModel` is what Python does too).
+//! Signals and model resets the old object emits come back in order from `take_emits`,
+//! so the Qt model can emit the same ones in the same order. Where the old model raised, the
+//! rules return a [`MainError`] with the signals sent up to that point still queued (a
+//! `beginResetModel` without its `endResetModel` is what the old program does too).
 
-use super::{py_index, PyError};
+use super::{py_index, MainError};
 use gremlin_core::event::{InputType, UUID_KEYBOARD, UUID_LOGICAL_DEVICE};
 use gremlin_core::modules::{guid_key, UUID_OSC};
 use gremlin_core::references::IdKey;
@@ -39,9 +39,9 @@ pub struct DeviceInfo {
 /// What `InputIdentifier` and `Device` read from the owners.
 pub trait DeviceFacts {
     /// `osc_persist.osc_label(input_type, input_id)`.
-    fn osc_label(&self, input_type: InputType, input_id: i64) -> Result<String, PyError>;
+    fn osc_label(&self, input_type: InputType, input_id: i64) -> Result<String, MainError>;
     /// `device_aliases.shown_name(guid)`: alias, twin name or vJoy number.
-    fn shown_name(&self, guid: &str) -> Result<String, PyError>;
+    fn shown_name(&self, guid: &str) -> Result<String, MainError>;
     /// `references.input_label(input_type, input_id, device_guid)`: the one input naming
     /// (core `references::input_label` with the device database name applied).
     fn input_label(
@@ -49,28 +49,28 @@ pub trait DeviceFacts {
         input_type: InputType,
         input_id: &IdKey,
         guid: &str,
-    ) -> Result<String, PyError>;
+    ) -> Result<String, MainError>;
     /// `hardware.device_info(guid)`: `Err` of class `ValueError` is "no such device".
-    fn device_info(&self, guid: &str) -> Result<DeviceInfo, PyError>;
+    fn device_info(&self, guid: &str) -> Result<DeviceInfo, MainError>;
     /// `DeviceDatabase().get_mapping(device)` (`Device` keeps the mapping for its input
     /// names); `Err` of class `ValueError` clears the device as `device_info` does.
-    fn load_mapping(&self, guid: &str) -> Result<(), PyError>;
+    fn load_mapping(&self, guid: &str) -> Result<(), MainError>;
 }
 
 // ---- InputIdentifier --------------------------------------------------------------------
 
-/// The identifier of one input item (`device.py:51`). The Qt object holds one of these and
+/// The identifier of one input item (the old device code). The Qt object holds one of these and
 /// emits `changed` whenever `signal.deviceNamesChanged` fires (the label carries the device's
 /// shown name).
 #[derive(Debug, Clone, PartialEq)]
 pub struct InputIdentifier {
-    /// `str(uuid)`, lower case with dashes; `None` is Python's `None`.
+    /// `str(uuid)`, lower case with dashes; `None` when there is no device.
     device_guid: Option<String>,
     input_type: Option<InputType>,
     input_id: Option<IdKey>,
 }
 
-/// Python's `uuid.UUID` text for a device id: lower case, dashes at 8-4-4-4-12.
+/// The old program's `uuid.UUID` text for a device id: lower case, dashes at 8-4-4-4-12.
 pub fn uuid_text(guid: &str) -> String {
     let key = guid_key(guid);
     if key.len() != 32 {
@@ -86,15 +86,22 @@ pub fn uuid_text(guid: &str) -> String {
     )
 }
 
-/// `int(value)` of an input id: a tuple (a key) is a `TypeError`.
-fn py_int(id: &IdKey) -> Result<i64, PyError> {
+/// `int(value)` of an input id: a key (scan code and flag) has no number.
+fn py_int(id: &IdKey) -> Result<i64, MainError> {
     match id {
         IdKey::Num(n) => Ok(*n),
-        _ => Err(PyError::new(
-            "TypeError",
-            "int() argument must be a string, a bytes-like object or a real number, not 'tuple'",
-        )),
+        _ => Err(no_number()),
     }
+}
+
+/// A key's id (scan code and flag) where an input number is needed.
+fn no_number() -> MainError {
+    MainError::WrongType("a key has no input number".to_owned())
+}
+
+/// A step that needs the device the pane shows, with none shown.
+fn no_device() -> MainError {
+    MainError::NotFound("no device is shown".to_owned())
 }
 
 impl Default for InputIdentifier {
@@ -141,7 +148,7 @@ impl InputIdentifier {
     }
 
     /// `label`: "No input", "OSC - /fire", or "<device> - <input>".
-    pub fn label(&self, facts: &dyn DeviceFacts) -> Result<String, PyError> {
+    pub fn label(&self, facts: &dyn DeviceFacts) -> Result<String, MainError> {
         let (Some(guid), Some(input_type), Some(input_id)) =
             (&self.device_guid, self.input_type, &self.input_id)
         else {
@@ -162,12 +169,12 @@ impl InputIdentifier {
     }
 
     /// `linear_index`: the input's place in the device's axes, buttons and hats.
-    pub fn linear_index(&self, facts: &dyn DeviceFacts) -> Result<i64, PyError> {
+    pub fn linear_index(&self, facts: &dyn DeviceFacts) -> Result<i64, MainError> {
         let (Some(guid), Some(input_type), Some(input_id)) =
             (&self.device_guid, self.input_type, &self.input_id)
         else {
-            return Err(PyError::gremlin(
-                "Cannot compute linear index of invalid input",
+            return Err(MainError::Refused(
+                "Cannot compute linear index of invalid input".to_owned(),
             ));
         };
         if self.is_device(UUID_OSC) {
@@ -177,10 +184,7 @@ impl InputIdentifier {
         let info = facts.device_info(guid)?;
         let minus_one = || match input_id {
             IdKey::Num(n) => Ok(n - 1),
-            _ => Err(PyError::new(
-                "TypeError",
-                "unsupported operand type(s) for -: 'tuple' and 'int'",
-            )),
+            _ => Err(no_number()),
         };
         match input_type {
             InputType::JoystickAxis => {
@@ -189,11 +193,13 @@ impl InputIdentifier {
                         return Ok(i as i64);
                     }
                 }
-                Err(PyError::gremlin("Invalid axis id for device"))
+                Err(MainError::Refused("Invalid axis id for device".to_owned()))
             }
             InputType::JoystickButton => Ok(info.axis_count + minus_one()?),
             InputType::JoystickHat => Ok(info.axis_count + info.button_count + minus_one()?),
-            _ => Err(PyError::gremlin("Invalid input type for device")),
+            _ => Err(MainError::Refused(
+                "Invalid input type for device".to_owned(),
+            )),
         }
     }
 }
@@ -216,22 +222,22 @@ pub struct DeviceRow {
     pub vjoy_id: i64,
 }
 
-/// `gremlin.device_initialization`: the device lists and the shown name.
+/// `device_initialization`: the device lists and the shown name.
 pub trait DeviceSource {
-    fn input_devices(&self) -> Result<Vec<DeviceRow>, PyError>;
-    fn physical_devices(&self) -> Result<Vec<DeviceRow>, PyError>;
-    fn vjoy_devices(&self) -> Result<Vec<DeviceRow>, PyError>;
-    fn joystick_devices(&self) -> Result<Vec<DeviceRow>, PyError>;
+    fn input_devices(&self) -> Result<Vec<DeviceRow>, MainError>;
+    fn physical_devices(&self) -> Result<Vec<DeviceRow>, MainError>;
+    fn vjoy_devices(&self) -> Result<Vec<DeviceRow>, MainError>;
+    fn joystick_devices(&self) -> Result<Vec<DeviceRow>, MainError>;
     /// Every device Windows reports, each with its note.
-    fn information_devices(&self) -> Result<Vec<(DeviceRow, String)>, PyError>;
-    fn shown_name(&self, guid: &str) -> Result<String, PyError>;
+    fn information_devices(&self) -> Result<Vec<(DeviceRow, String)>, MainError>;
+    fn shown_name(&self, guid: &str) -> Result<String, MainError>;
     /// The device has a module here: it can be edited while it isn't plugged in (02 S33).
-    fn has_module(&self, _guid: &str) -> Result<bool, PyError> {
+    fn has_module(&self, _guid: &str) -> Result<bool, MainError> {
         Ok(false)
     }
 }
 
-/// A signal or reset the Python model sends, in order.
+/// A signal or reset the old model sends, in order.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Emit {
     /// `beginResetModel()`.
@@ -261,7 +267,7 @@ pub enum Cell {
     Int(i64),
 }
 
-/// Python's `f"{value:04X}"`.
+/// The old program's `f"{value:04X}"`.
 fn hex4(value: i64) -> String {
     if value < 0 {
         format!("-{:03X}", value.unsigned_abs())
@@ -275,7 +281,7 @@ pub const LIST_ROLES: [&str; 10] = [
     "name", "axes", "buttons", "hats", "pid", "vid", "guid", "joy_id", "vjoy_id", "note",
 ];
 
-/// `DeviceListModel` (`device.py:152`).
+/// `DeviceListModel` (the old device code).
 pub struct DeviceListRules {
     selected_index: i64,
     devices: Vec<DeviceRow>,
@@ -286,8 +292,8 @@ pub struct DeviceListRules {
 
 impl DeviceListRules {
     /// The constructor: the input devices are read, then the "all" list (the constructor's
-    /// `_reload_devices`; the first read is dropped as in Python).
-    pub fn new(source: &dyn DeviceSource) -> Result<Self, PyError> {
+    /// `_reload_devices`; the first read is dropped).
+    pub fn new(source: &dyn DeviceSource) -> Result<Self, MainError> {
         let mut model = Self {
             selected_index: -1,
             devices: source.input_devices()?,
@@ -321,7 +327,7 @@ impl DeviceListRules {
     }
 
     /// `update_model` (slot): the connected devices or the profile changed.
-    pub fn update_model(&mut self, source: &dyn DeviceSource) -> Result<(), PyError> {
+    pub fn update_model(&mut self, source: &dyn DeviceSource) -> Result<(), MainError> {
         self.reload_devices(source)
     }
 
@@ -338,19 +344,19 @@ impl DeviceListRules {
     }
 
     /// `data(index, role)` with `index.row()` as `row`.
-    pub fn data(&self, source: &dyn DeviceSource, row: i64, role: i32) -> Result<Cell, PyError> {
+    pub fn data(&self, source: &dyn DeviceSource, row: i64, role: i32) -> Result<Cell, MainError> {
         let known = (USER_ROLE + 1..=USER_ROLE + 10).contains(&role);
         if !known {
             return Ok(Cell::Text("Unknown".to_owned()));
         }
-        let at = py_index(self.devices.len(), row).ok_or_else(PyError::index)?;
+        let at = py_index(self.devices.len(), row).ok_or_else(MainError::no_row)?;
         let device = &self.devices[at];
         match LIST_ROLES[(role - USER_ROLE - 1) as usize] {
             "name" => Ok(Cell::Text(source.shown_name(&device.guid)?)),
             "note" => {
-                // `self._notes[row] if row < len(self._notes) else ""`
+                // `notes[row] if row < len(notes) else ""`
                 if row < self.notes.len() as i64 {
-                    let note = py_index(self.notes.len(), row).ok_or_else(PyError::index)?;
+                    let note = py_index(self.notes.len(), row).ok_or_else(MainError::no_row)?;
                     Ok(Cell::Text(self.notes[note].clone()))
                 } else {
                     Ok(Cell::Text(String::new()))
@@ -368,7 +374,7 @@ impl DeviceListRules {
         }
     }
 
-    fn reload_devices(&mut self, source: &dyn DeviceSource) -> Result<(), PyError> {
+    fn reload_devices(&mut self, source: &dyn DeviceSource) -> Result<(), MainError> {
         self.emits.push(Emit::BeginReset);
         self.notes = Vec::new();
         match self.device_types.as_str() {
@@ -393,7 +399,7 @@ impl DeviceListRules {
         &mut self,
         source: &dyn DeviceSource,
         types: &str,
-    ) -> Result<(), PyError> {
+    ) -> Result<(), MainError> {
         if types == self.device_types {
             return Ok(());
         }
@@ -414,7 +420,7 @@ impl DeviceListRules {
     }
 
     /// `selectedIndex` setter: no signal is sent (`selectedIndexChanged` is declared but
-    /// never emitted in Python).
+    /// never emitted).
     pub fn set_selected_index(&mut self, index: i64) {
         if 0 <= index && index < self.devices.len() as i64 && index != self.selected_index {
             self.selected_index = index;
@@ -430,13 +436,13 @@ pub const DEVICE_ROLE_DESCRIPTION: i32 = USER_ROLE + 5;
 
 /// What `Device` reads from the profile and the device database.
 pub trait DeviceInputFacts: DeviceFacts {
-    /// `references.input_label(type, id, mapping=self._device_mapping)`.
+    /// `references.input_label(type, id, mapping=device_mapping)`.
     fn mapped_input_label(
         &self,
         input_type: InputType,
         input_id: i64,
         guid: &str,
-    ) -> Result<String, PyError>;
+    ) -> Result<String, MainError>;
     /// The profile's input item for the device, input and mode: `None` when there is none;
     /// else its `action_name` text (`""` when empty), the "description" role.
     fn input_description(
@@ -445,10 +451,10 @@ pub trait DeviceInputFacts: DeviceFacts {
         input_type: InputType,
         input_id: i64,
         mode: &str,
-    ) -> Result<Option<String>, PyError>;
+    ) -> Result<Option<String>, MainError>;
 }
 
-/// `Device` (`device.py:296`): the inputs of one device as a list.
+/// `Device` (the old device code): the inputs of one device as a list.
 pub struct DeviceRules {
     device: Option<(String, DeviceInfo)>,
     mode: String,
@@ -518,7 +524,7 @@ impl DeviceRules {
     }
 
     /// `guid` setter (`_set_guid`).
-    pub fn set_guid(&mut self, facts: &dyn DeviceFacts, guid: &str) -> Result<(), PyError> {
+    pub fn set_guid(&mut self, facts: &dyn DeviceFacts, guid: &str) -> Result<(), MainError> {
         if let Some((current, _)) = &self.device {
             if guid == current {
                 return Ok(());
@@ -540,7 +546,7 @@ impl DeviceRules {
                 };
                 self.device = Some((text, info));
             }
-            Err(e) if e.class == "ValueError" => self.device = None,
+            Err(MainError::BadValue(_)) => self.device = None,
             Err(e) => return Err(e),
         }
         self.emits.push(Emit::EndReset);
@@ -550,7 +556,7 @@ impl DeviceRules {
 
     /// `_device_list_changed` (slot): the device asked for while its stick was unplugged is
     /// read now it is back.
-    pub fn device_list_changed(&mut self, facts: &dyn DeviceFacts) -> Result<(), PyError> {
+    pub fn device_list_changed(&mut self, facts: &dyn DeviceFacts) -> Result<(), MainError> {
         if self.device.is_none() && !self.wanted.is_empty() {
             let wanted = self.wanted.clone();
             self.set_guid(facts, &wanted)?;
@@ -599,12 +605,12 @@ impl DeviceRules {
     }
 
     /// `_convert_index`: the input type and number of a linear index.
-    pub fn convert_index(&self, index: i64) -> Result<(InputType, i64), PyError> {
+    pub fn convert_index(&self, index: i64) -> Result<(InputType, i64), MainError> {
         let Some((_, info)) = &self.device else {
-            return Err(PyError::new("AssertionError", ""));
+            return Err(no_device());
         };
         if index < info.axis_count {
-            let at = py_index(info.axis_indices.len(), index).ok_or_else(PyError::index)?;
+            let at = py_index(info.axis_indices.len(), index).ok_or_else(MainError::no_row)?;
             Ok((InputType::JoystickAxis, info.axis_indices[at]))
         } else if index < info.axis_count + info.button_count {
             Ok((InputType::JoystickButton, index + 1 - info.axis_count))
@@ -617,7 +623,12 @@ impl DeviceRules {
     }
 
     /// `data(index, role)` with `index.row()` as `row`.
-    pub fn data(&self, facts: &dyn DeviceInputFacts, row: i64, role: i32) -> Result<Cell, PyError> {
+    pub fn data(
+        &self,
+        facts: &dyn DeviceInputFacts,
+        row: i64,
+        role: i32,
+    ) -> Result<Cell, MainError> {
         if role != DEVICE_ROLE_NAME && role != DEVICE_ROLE_DESCRIPTION {
             return Ok(Cell::Text("Unknown".to_owned()));
         }
@@ -635,7 +646,7 @@ impl DeviceRules {
 
     /// `kindAt(index)` (slot): "axis", "hat" or "button"; "" with no device or a negative
     /// index.
-    pub fn kind_at(&self, index: i64) -> Result<String, PyError> {
+    pub fn kind_at(&self, index: i64) -> Result<String, MainError> {
         if self.device.is_none() || index < 0 {
             return Ok(String::new());
         }
@@ -649,7 +660,7 @@ impl DeviceRules {
 
     /// `hwIdAt(index)` (slot): the input's number on the device; 0 with no device or a
     /// negative index.
-    pub fn hw_id_at(&self, index: i64) -> Result<i64, PyError> {
+    pub fn hw_id_at(&self, index: i64) -> Result<i64, MainError> {
         if self.device.is_none() || index < 0 {
             return Ok(0);
         }
@@ -659,12 +670,9 @@ impl DeviceRules {
     /// `inputIdentifier(index)` (slot). One identifier per input, kept for the model's
     /// life: the pane asks on every open, and the backend holds the current one per device,
     /// so one from an earlier device must stay valid after a switch.
-    pub fn input_identifier(&mut self, index: i64) -> Result<IdentifierLookup, PyError> {
+    pub fn input_identifier(&mut self, index: i64) -> Result<IdentifierLookup, MainError> {
         let Some((guid, _)) = &self.device else {
-            return Err(PyError::new(
-                "AttributeError",
-                "'NoneType' object has no attribute 'device_guid'",
-            ));
+            return Err(no_device());
         };
         let guid = guid.clone();
         let (input_type, input_id) = self.convert_index(index)?;
@@ -687,7 +695,7 @@ impl DeviceRules {
 
 // ---- the signals each model listens to (the constructors' `connect` calls) ---------------
 
-/// What `DeviceListModel` is connected to: `EventListener().device_change_event`,
+/// What `DeviceListModel` is connected to: the device-change event,
 /// `signal.profileChanged` (both `update_model`) and `signal.deviceNamesChanged`
 /// (`_names_changed`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -699,7 +707,11 @@ pub enum ListTrigger {
 
 impl DeviceListRules {
     /// The slot a signal calls.
-    pub fn trigger(&mut self, source: &dyn DeviceSource, what: ListTrigger) -> Result<(), PyError> {
+    pub fn trigger(
+        &mut self,
+        source: &dyn DeviceSource,
+        what: ListTrigger,
+    ) -> Result<(), MainError> {
         match what {
             ListTrigger::DeviceChangeEvent | ListTrigger::ProfileChanged => {
                 self.update_model(source)
@@ -724,7 +736,11 @@ pub enum DeviceTrigger {
 
 impl DeviceRules {
     /// The slot a signal calls.
-    pub fn trigger(&mut self, facts: &dyn DeviceFacts, what: DeviceTrigger) -> Result<(), PyError> {
+    pub fn trigger(
+        &mut self,
+        facts: &dyn DeviceFacts,
+        what: DeviceTrigger,
+    ) -> Result<(), MainError> {
         match what {
             DeviceTrigger::ProfileChanged => self.profile_changed(),
             DeviceTrigger::InputItemChanged(index) => self.refresh_input(index),
@@ -757,13 +773,13 @@ pub trait LogicalFacts {
 /// `LogicalDeviceSelectorModel.roles`: label, id, type (`USER_ROLE` + 1..=3).
 pub const LOGICAL_ROLES: [&str; 3] = ["label", "id", "type"];
 
-/// `InputType.to_string`: the type text of the Python enum.
+/// `InputType.to_string`: the type text of the old enum.
 fn type_text(t: InputType) -> &'static str {
     t.name()
 }
 
 /// `InputType.to_enum(text)`: case-insensitive; a `GremlinError` for anything else.
-pub(crate) fn type_from_text(text: &str) -> Result<InputType, PyError> {
+pub(crate) fn type_from_text(text: &str) -> Result<InputType, MainError> {
     let lower = gremlin_core::pytext::lower(text);
     for t in [
         InputType::JoystickAxis,
@@ -778,7 +794,7 @@ pub(crate) fn type_from_text(text: &str) -> Result<InputType, PyError> {
             return Ok(t);
         }
     }
-    Err(PyError::gremlin("Invalid type in lookup"))
+    Err(MainError::Refused("Invalid type in lookup".to_owned()))
 }
 
 /// `InputType.value` (the enum's number, used to sort the filter).
@@ -801,7 +817,7 @@ pub enum SelectorCell {
     Int(i64),
 }
 
-/// `LogicalDeviceSelectorModel` (`device.py:470`).
+/// `LogicalDeviceSelectorModel` (the old device code).
 pub struct LogicalSelectorRules {
     valid_types: Vec<InputType>,
     current_index: i64,
@@ -847,14 +863,14 @@ impl LogicalSelectorRules {
         logical: &dyn LogicalFacts,
         row: i64,
         role: i32,
-    ) -> Result<Option<SelectorCell>, PyError> {
+    ) -> Result<Option<SelectorCell>, MainError> {
         if !(USER_ROLE + 1..=USER_ROLE + 3).contains(&role) {
-            return Err(PyError::gremlin(&format!(
+            return Err(MainError::Refused(format!(
                 "Invalid role {role} in LogicalDeviceSelectorModel"
             )));
         }
         let inputs = logical.inputs_of_type(&self.valid_types);
-        let at = py_index(inputs.len(), row).ok_or_else(PyError::index)?;
+        let at = py_index(inputs.len(), row).ok_or_else(MainError::no_row)?;
         let input = &inputs[at];
         Ok(match LOGICAL_ROLES[(role - USER_ROLE - 1) as usize] {
             "label" => Some(SelectorCell::Text(input.choice_label.clone())),
@@ -878,8 +894,8 @@ impl LogicalSelectorRules {
     }
 
     /// Whether `validTypes = valid_types` changes the filter (and so resets the list); a type
-    /// that does not exist raises first, before anything is reset, as in Python.
-    pub fn types_change(&self, valid_types: &[String]) -> Result<bool, PyError> {
+    /// that does not exist raises first, before anything is reset, as in the old program.
+    pub fn types_change(&self, valid_types: &[String]) -> Result<bool, MainError> {
         let mut list = Vec::new();
         for entry in valid_types {
             list.push(type_from_text(entry)?);
@@ -893,7 +909,7 @@ impl LogicalSelectorRules {
         &mut self,
         logical: &dyn LogicalFacts,
         valid_types: &[String],
-    ) -> Result<(), PyError> {
+    ) -> Result<(), MainError> {
         let mut list = Vec::new();
         for entry in valid_types {
             list.push(type_from_text(entry)?);
@@ -927,7 +943,7 @@ impl LogicalSelectorRules {
         &mut self,
         logical: &dyn LogicalFacts,
         identifier: &InputIdentifier,
-    ) -> Result<(), PyError> {
+    ) -> Result<(), MainError> {
         if *identifier != self.current_identifier {
             for (i, input) in logical.inputs_of_type(&self.valid_types).iter().enumerate() {
                 if identifier.input_type() == Some(input.input_type)
@@ -950,10 +966,10 @@ impl LogicalSelectorRules {
         &mut self,
         logical: &dyn LogicalFacts,
         index: i64,
-    ) -> Result<(), PyError> {
+    ) -> Result<(), MainError> {
         if index != self.current_index {
             let inputs = logical.inputs_of_type(&self.valid_types);
-            let at = py_index(inputs.len(), index).ok_or_else(PyError::index)?;
+            let at = py_index(inputs.len(), index).ok_or_else(MainError::no_row)?;
             let guid = logical.device_guid();
             self.current_identifier = InputIdentifier::new(
                 Some(&guid),
@@ -991,12 +1007,12 @@ pub struct AxisEvent {
 pub enum SeriesUpdate {
     /// `series.replace(points)`: (x, y) pairs.
     Replace(Vec<(f64, f64)>),
-    /// The time series was empty while old points were dropped: Python logs this text
+    /// The time series was empty while old points were dropped: the old program logs this text
     /// as a warning on the system log and leaves the series alone.
     Warning(String),
 }
 
-/// `DeviceAxisSeries` (`device.py:579`): the last seconds of each axis of one device.
+/// `DeviceAxisSeries` (the old device code): the last seconds of each axis of one device.
 pub struct AxisSeriesRules {
     device: Option<(String, DeviceInfo)>,
     device_uuid: Option<String>,
@@ -1039,7 +1055,7 @@ impl AxisSeriesRules {
     }
 
     /// `guid` setter.
-    pub fn set_guid(&mut self, facts: &dyn DeviceFacts, guid: &str) -> Result<(), PyError> {
+    pub fn set_guid(&mut self, facts: &dyn DeviceFacts, guid: &str) -> Result<(), MainError> {
         if let Some((current, _)) = &self.device {
             if guid == current {
                 return Ok(());
@@ -1057,7 +1073,7 @@ impl AxisSeriesRules {
             Err(e) => Err(e),
         };
         let info = match found {
-            Err(e) if e.class == "ValueError" => {
+            Err(MainError::BadValue(_)) => {
                 self.device = None;
                 self.device_uuid = None;
                 self.emits.push(Emit::DeviceChanged);
@@ -1077,7 +1093,7 @@ impl AxisSeriesRules {
             }
         };
         for i in 0..info.axis_count.max(0) {
-            let at = py_index(info.axis_indices.len(), i).ok_or_else(PyError::index)?;
+            let at = py_index(info.axis_indices.len(), i).ok_or_else(MainError::no_row)?;
             let axis = info.axis_indices[at];
             self.identifier_map.retain(|(k, _)| *k != axis);
             self.identifier_map.push((axis, i as usize));
@@ -1089,7 +1105,7 @@ impl AxisSeriesRules {
 
     /// `_device_list_changed` (slot): the device asked for while its stick was unplugged is
     /// read now it is back.
-    pub fn device_list_changed(&mut self, facts: &dyn DeviceFacts) -> Result<(), PyError> {
+    pub fn device_list_changed(&mut self, facts: &dyn DeviceFacts) -> Result<(), MainError> {
         if self.device.is_none() && !self.wanted.is_empty() {
             let wanted = self.wanted.clone();
             self.set_guid(facts, &wanted)?;
@@ -1132,31 +1148,28 @@ impl AxisSeriesRules {
         }
     }
 
-    /// `axisCount` getter; raises on no device as Python does.
-    pub fn axis_count(&self) -> Result<i64, PyError> {
+    /// `axisCount` getter; raises on no device as the old program does.
+    pub fn axis_count(&self) -> Result<i64, MainError> {
         match &self.device {
             Some((_, info)) => Ok(info.axis_count),
-            None => Err(PyError::new(
-                "AttributeError",
-                "'NoneType' object has no attribute 'axis_count'",
-            )),
+            None => Err(no_device()),
         }
     }
 
     /// `axisIdentifier(index)` (slot).
-    pub fn axis_identifier(&self, index: i64) -> Result<i64, PyError> {
-        let at = py_index(self.state.len(), index).ok_or_else(PyError::index)?;
+    pub fn axis_identifier(&self, index: i64) -> Result<i64, MainError> {
+        let at = py_index(self.state.len(), index).ok_or_else(MainError::no_row)?;
         Ok(self.state[at].0)
     }
 
     /// `updateSeries(series, identifier)` (slot) with `now = clock.monotonic()` read after the
-    /// short-list check, as Python does (pass the clock as a closure).
+    /// short-list check, as the old program does (pass the clock as a closure).
     pub fn update_series(
         &mut self,
         identifier: i64,
         now: &mut dyn FnMut() -> f64,
-    ) -> Result<SeriesUpdate, PyError> {
-        let at = py_index(self.state.len(), identifier).ok_or_else(PyError::index)?;
+    ) -> Result<SeriesUpdate, MainError> {
+        let at = py_index(self.state.len(), identifier).ok_or_else(MainError::no_row)?;
         let window = self.window_size as f64;
         let data = &mut self.state[at].1;
         if data.len() < 2 {
@@ -1166,13 +1179,13 @@ impl AxisSeriesRules {
         while now - data.first().map_or(f64::NAN, |p| p.0) > window {
             if data.is_empty() {
                 return Ok(SeriesUpdate::Warning(
-                    "Unexpected exception: list index out of range".to_owned(),
+                    "no points left in the series".to_owned(),
                 ));
             }
             data.remove(0);
             if data.is_empty() {
                 return Ok(SeriesUpdate::Warning(
-                    "Unexpected exception: list index out of range".to_owned(),
+                    "no points left in the series".to_owned(),
                 ));
             }
         }

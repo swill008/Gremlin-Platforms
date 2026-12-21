@@ -1,12 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! J2 backend of the Reset Devices window (02, D-02-RESET-DEVICES): [`RustResetBackend`] is
-//! [`ResetBackend`] over the J1-G owners, as `gremlin.ui.rust_install._ResetDevicesBackend`
-//! was over `gremlin.device_reset` and `gremlin.device_reset_log`.
+//! [`ResetBackend`] over the device reset and its log, which core owns.
 //!
 //! The rules are `gremlin_os_win::device_reset` (the listing, the elevated restart with its
 //! bounded waits, the results text and the log of a reset) and `process_paths` (the running
-//! games); this file does what the Python class did on top of them: the argument and result
+//! games); this file does the work on top of them: the argument and result
 //! shapes, the profile's device names for the listing, the log line a failed listing leaves.
 //! What stays behind a port: the raw HID rows (the HidHide driver client walk,
 //! [`HidRows`]), the open profile's device names ([`ProfileDevices`]), the restart
@@ -14,7 +13,7 @@
 //! expected.json writes ([`ReportEnv`]). The real restart refuses under any test run
 //! (`RunError::Blocked`), and no test here touches a device.
 //!
-//! Python's `device_change_event` that makes the open windows list again is
+//! The device change event that makes the open windows list again is
 //! `reset_devices_model::devices_changed()`; the app calls it from its device watch.
 
 use std::collections::HashMap;
@@ -69,7 +68,7 @@ pub fn reset_rows_of(rows: Vec<gremlin_drivers::hidhide_setup::ResetRow>) -> Vec
         .collect()
 }
 
-/// Names of the devices the open profile has actions on (`_profile_device_names`).
+/// Names of the devices the open profile has actions on.
 pub trait ProfileDevices: Send + Sync {
     fn names(&self) -> Vec<String>;
 }
@@ -110,7 +109,7 @@ impl RustResetBackend {
     }
 }
 
-/// `_device_tuple` and `_reset_device`: the window's device as the owner's.
+/// The window's device as the owner's.
 fn owner_device(d: &Device) -> ResetDevice {
     ResetDevice {
         usb_id: d.usb_id.clone(),

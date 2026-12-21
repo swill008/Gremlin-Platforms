@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! The binding tree's lock, signals and races. The tree's answers themselves are golden
-//! tested against Python in `gremlin_core::action_tree::tests`.
+//! tested against the old program in `gremlin_core::action_tree::tests`.
 
 use std::sync::Arc;
 use std::time::Duration;
@@ -58,8 +58,8 @@ fn a_move_redraws_the_binding_and_a_refused_one_changes_nothing() {
     *port.locked.lock().unwrap() = false;
     // The root has no parent to leave.
     let err = tree.remove_action(&port, 0).unwrap_err();
-    assert_eq!(err.class, "GremlinError");
-    assert_eq!(err.text, "No action with sequence index None exists");
+    assert!(matches!(err, SlotError::Refused(_)), "{err}");
+    assert_eq!(err.detail(), "No action with sequence index None exists");
     assert_eq!(tree.sync_data(&port), [Out::Signal("rootActionChanged")]);
     assert!(tree.is_last_in_container(0).is_err());
 }

@@ -6,7 +6,7 @@
 QVariant gremlin_ui_group_variant(const ConfigSectionModel& parent)
 {
     auto* model = new ConfigGroupModel();
-    // Qt frees it with its section model, as a Python model with a parent was freed.
+    // Qt frees it with its section model.
     model->setParent(const_cast<ConfigSectionModel*>(&parent));
     return QVariant::fromValue(static_cast<QObject*>(model));
 }

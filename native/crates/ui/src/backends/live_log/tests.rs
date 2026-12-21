@@ -2,7 +2,7 @@
 
 //! The Live Log Reader backend over a temporary logs folder, a settings owner over a map,
 //! the real activity log and log files, and stand-ins for the feed and the Input Monitor.
-//! Expected values come from `rust_install._LiveLogBackend` / `_InputMonitorBackend`
+//! Expected values come from the old live log backend / InputMonitorBackend
 //! (saved answers, kept by hand).
 
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -314,16 +314,16 @@ fn the_remembered_choices_start_empty_and_the_log_level_match_python() {
     assert!(!bare.backend.start_empty());
     assert!(bare.backend.logging_on());
     bare.backend.save_choice("tab", "x");
-    // `live_debug._save_choice` lets `Configuration().set`'s `GremlinError` out of the slot
-    // (`gremlin/ui/live_debug.py:187-190`); the line names the class as Python's trace does.
+    // `live_debug._save_choice` lets the refusal of `Configuration().set` out of the slot
+    // (the old program's Live Log code); the line says it was refused.
     assert!(lines()
         .iter()
-        .any(|l| l.starts_with("ERROR: Live Log Reader: save_choice raised: GremlinError: ")));
-    // `_set_start_empty` (`gremlin/ui/live_debug.py:520-523`) lets the same error out.
+        .any(|l| l.starts_with("ERROR: Live Log Reader: save_choice raised: refused: ")));
+    // set start empty (the old program's Live Log code) lets the same error out.
     bare.backend.set_start_empty(true);
-    assert!(lines().iter().any(|l| {
-        l.starts_with("ERROR: Live Log Reader: set_start_empty raised: GremlinError: ")
-    }));
+    assert!(lines()
+        .iter()
+        .any(|l| { l.starts_with("ERROR: Live Log Reader: set_start_empty raised: refused: ") }));
     assert_eq!(key("a", "b", "c").0, "a");
 }
 

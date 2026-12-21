@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The start-up steps `JoystickGremlinApp.__init__` takes around the owners (HYBRID-AUDIT
-//! G2-G6; spec 01 S7-S11, S26, S85, S126, S186, S194; Python `joystick_gremlin.py`). Each step
-//! is one owner call, in Python's order:
+//! The start-up steps the app takes around the owners (HYBRID-AUDIT
+//! G2-G6; spec 01 S7-S11, S26, S85, S126, S186, S194). Each step
+//! is one owner call, in this order:
 //!
 //! * [`register_settings`], then [`tidy_settings`]: every setting registered and the data
 //!   folders made; the trace's own settings attached before `purge_unused` (or the saved ticks
@@ -14,8 +14,7 @@
 //!   settings owner and the folders owner (S11, S26, S126). The update check (S11) is the
 //!   program's own call of the Update model's `startup`. A command line `argparse` would refuse
 //!   ends the start with its usage text and exit code 2 ([`read_command_line`]); a failed call of
-//!   the command line ends it with the "could not start" box (Python let the exception out of
-//!   `__init__`).
+//!   the command line ends it with the "could not start" box (the error ends the start).
 
 use std::io::Write;
 use std::path::{Component, Path, PathBuf};
@@ -32,7 +31,7 @@ use gremlin_drivers::hidhide_setup::Setup;
 use super::{ShellOs, StartupError};
 use crate::runtime::device_env::HidHideLog;
 
-/// What the program was started with (Python's `argparse` over `--profile`, `--enable` and
+/// What the program was started with (the `argparse` rules over `--profile`, `--enable` and
 /// `--start-minimized`; every other argument is Qt's or `--test-api`'s).
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub(crate) struct StartArgs {
@@ -44,7 +43,7 @@ pub(crate) struct StartArgs {
     pub start_minimized: bool,
 }
 
-/// The long options Python's parser knows (`--test-api` is the program's own; `--help` is
+/// The long options the parser knows (`--test-api` is the program's own; `--help` is
 /// argparse's own).
 const OPTIONS: [&str; 5] = [
     "--profile",
@@ -102,7 +101,7 @@ fn option_like(arg: &str) -> bool {
 }
 
 impl StartArgs {
-    /// Python `parse_known_args`: `argv` is the whole command line, the program first. What
+    /// `parse_known_args`: `argv` is the whole command line, the program first. What
     /// argparse refuses is an error: `--profile` with no value (or an option where the value
     /// should be), and a value given to a switch (`--enable=1`).
     #[cfg(test)]
@@ -227,7 +226,7 @@ fn program_name(argv: &[String]) -> String {
         )
 }
 
-/// Python's `ArgumentParser.parse_known_args` at the top of `JoystickGremlinApp.__init__`: a
+/// `ArgumentParser.parse_known_args` at the top of the app's start: a
 /// command line argparse refuses prints the usage and `PROG: error: MESSAGE` to `err` and ends
 /// the process with exit code 2 (a `SystemExit`, which `main` does not catch), before Qt or the
 /// window exists. `-h` / `--help` prints the help to `out` and ends the process with exit code
@@ -257,7 +256,7 @@ pub(crate) fn read_command_line(
     }
 }
 
-/// Python `os.path.normpath`: `.` and `..` folded away, one separator.
+/// `os.path.normpath`: `.` and `..` folded away, one separator.
 pub(crate) fn normpath(path: &Path) -> PathBuf {
     let mut out = PathBuf::new();
     let mut rooted = false;
@@ -287,7 +286,7 @@ pub(crate) fn normpath(path: &Path) -> PathBuf {
     out
 }
 
-/// The main window's `Backend`, as the command line uses it (Python `self.backend`).
+/// The main window's `Backend`, as the command line uses it.
 pub(crate) trait StartWindow {
     /// `loadProfile(path)`.
     fn load_profile(&mut self, path: &str) -> Result<(), CallFailed>;
@@ -299,24 +298,41 @@ pub(crate) trait StartWindow {
     fn minimize(&mut self) -> Result<(), CallFailed>;
 }
 
-/// A Backend call of the command line that raised (Python: the exception left `__init__`).
+/// A Backend call of the command line that failed.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct CallFailed {
     /// The call's name.
     pub call: String,
-    /// The exception's class name.
-    pub class: String,
-    /// The exception's text.
+    /// What happened, in the program's words (`MainError::what`).
+    pub what: String,
+    /// The error's text.
     pub message: String,
 }
 
 impl From<CallFailed> for StartupError {
-    /// What `main` shows for an exception that is not a `StartupError`: `Class: text`.
+    /// What `main` shows for a call that failed: the message alone (user 2026-12-21, 23 a).
+    /// The kind of error goes to the details, which also go to the log.
     fn from(failed: CallFailed) -> Self {
         Self::new(
-            format!("{}: {}", failed.class, failed.message),
-            format!("Start: {} failed: {}", failed.call, failed.message),
+            failed.message.clone(),
+            format!(
+                "Start: {} failed ({}): {}",
+                failed.call,
+                kind_words(&failed.what),
+                failed.message
+            ),
         )
+    }
+}
+
+/// A kind of error as the details of "could not start" say it (user 2026-12-21, 20 a #2); the
+/// other kinds (a call's error code such as `not_ready`) keep their words.
+fn kind_words(what: &str) -> &str {
+    match what {
+        "not XML" => "unreadable file",
+        "profile data" => "profile",
+        "internal" => "program error",
+        other => other,
     }
 }
 
@@ -328,11 +344,11 @@ fn last_profile(config: &Config) -> String {
     }
 }
 
-/// Python `process_cmd_args` (S7-S10, S85, S194): `--profile` (a path relative to where the
+/// `process_cmd_args` (S7-S10, S85, S194): `--profile` (a path relative to where the
 /// program was launched) opens that profile; a path that is not a file says "Profile not found."
 /// and the last profile opens instead; with no `--profile` the last profile opens. Then
 /// `--enable` starts Run and `--start-minimized` minimizes. A call that fails ends the steps
-/// and the start (`Err`), as the exception did in Python.
+/// and the start (`Err`), as an exception does.
 pub(crate) fn process_cmd_args(
     args: &StartArgs,
     launch_dir: &Path,
@@ -393,7 +409,7 @@ fn show(notices: &dyn NoticeHub, notice: ConfigNotice) {
 
 /// `announce_damaged_settings()` then `announce_folder_fallbacks()` (S11, S26, S126): the
 /// settings reset and the folder that could not be reached, each told once, once the window is
-/// up. From here a failed settings write is told the moment it happens (Python's
+/// up. From here a failed settings write is told the moment it happens (the
 /// `_tell_write_failure` emitted the notice itself), through the same hub; the sink is set
 /// first, so a failure between the two steps is not lost.
 pub(crate) fn announce_start_notices(
@@ -435,7 +451,7 @@ pub(crate) fn tidy_settings(
     version: &str,
 ) -> Result<(), StartupError> {
     tracer.attach_config(Arc::clone(config));
-    // Python let an error here end the start (it raised inside the app's construction).
+    // An error here ends the start (it is raised inside the app's construction).
     config.purge_unused(version).map_err(|error| {
         StartupError::new(
             "The program couldn't tidy up its settings.",

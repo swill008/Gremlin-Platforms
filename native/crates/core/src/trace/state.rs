@@ -39,7 +39,7 @@ impl State {
         self.added += 1;
     }
 
-    /// Appends one line (Python `_add`): a date line first on a new day.
+    /// Appends one line: a date line first on a new day.
     pub(super) fn add(
         &mut self,
         point: &str,
@@ -114,7 +114,7 @@ impl State {
         self.add(EVENT, "", text, false, None);
     }
 
-    // --- the file (Python's RotatingFileHandler, one backup) ---
+    // --- the file (rotating, one backup) ---
 
     pub(super) fn open_file(&mut self) {
         if self.file.is_some() {
@@ -145,7 +145,7 @@ impl State {
         let Some(state) = self.file.as_mut() else {
             return;
         };
-        // Python's rotation check adds the line's length in characters (and its newline) to
+        // The rotation check adds the line's length in characters (and its newline) to
         // the file's size; its text mode writes the newline as CR LF on Windows.
         let bytes = text.chars().count() as u64 + 1;
         let written = if cfg!(windows) {
@@ -258,7 +258,7 @@ impl State {
         }
     }
 
-    /// The per-key rate (Python `_rate_limited`): None when the line is held back
+    /// The per-key rate: None when the line is held back
     /// (counted; the next line or the flush writes it), else the text to write.
     pub(super) fn rate_limited(
         &mut self,

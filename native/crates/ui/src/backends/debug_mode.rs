@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Red debug mode (01 S125), Rust backend (J2-W5): [`RustDebugModeBackend`] is
-//! [`DebugModeEnv`] over the tracer, the Live log feed port and the settings owner. Python:
-//! `rust_install._DebugModeBackend` (`log_feed.active()`, `trace.enabled()`, the saved
+//! Red debug mode (01 S125), Rust backend: [`RustDebugModeBackend`] is
+//! [`DebugModeEnv`] over the tracer, the Live log feed port and the settings owner. It reads
+//! (`log_feed.active()`, `trace.enabled()`, the saved
 //! Diagnostic logs value). The frame shows while Diagnostic logs is ALL, the Live feed runs
 //! or tracing is on (`diagnostics_window::debug_mode_active`).
 //!
-//! The change notices Python connected (`trace.on_change`, `log_feed.add_listener`, the log
+//! The change notices (`trace.on_change`, `log_feed.add_listener`, the log
 //! level's own signal) are [`install`]'s: the tracer's hook and the feed's listener call
 //! `debug_mode_changed`; whoever applies a new Diagnostic logs level (the option backend's
 //! `LogLevelApplier`) calls `debug_mode_model::debug_mode_changed` after it.

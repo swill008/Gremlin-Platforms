@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! `ControlLayoutModel`: the binding pages' shared base `QAbstractListModel` (05 S142; moved
-//! from `gremlin/ui/control_layout.py`'s Qt side). Every QML-facing name of the Python base is
+//! `ControlLayoutModel`: the binding pages' shared base `QAbstractListModel` (05 S142).
+//! Every QML-facing name of the base is
 //! kept: the roles (`ROLES` order, `UserRole + 1 + index`, then the page's own), the signals
 //! `revisionChanged`, `groupsChanged`, `selectionChanged`, `paneModelChanged`, `paneLost`,
 //! the properties `canUndo`, `canRedo`, `lastChange`, `undone`, `undoTip`, `redoTip`,
@@ -207,16 +207,16 @@ pub mod qobject {
         #[qinvokable]
         fn key_at(self: Pin<&mut ControlLayoutModel>, row: i32) -> QString;
 
-        /// The engine's state as JSON text, for the test helper (`test/rust_layout.py`).
+        /// The engine's state as JSON text, for the test helper.
         #[qinvokable]
         fn layout_state(self: &ControlLayoutModel) -> QString;
-        /// A notice from the program (`_rebuild`, `_on_external`, `_on_reloaded`,
-        /// `_on_profile`, `_on_cant_send`); skipped while a step runs.
+        /// A notice from the program (`rebuild`, `on_external`, `on_reloaded`,
+        /// `on_profile`, `on_cant_send`); skipped while a step runs.
         #[qinvokable]
         fn notice(self: Pin<&mut ControlLayoutModel>, name: &QString);
-        /// One of the program's change notices, as the signal hub's Python signals sent them
-        /// to every page model (`_on_profile`, `_on_mode_renamed(old, new)`,
-        /// `_on_mode_deleted(mode)`, `_on_cant_send`); called for every live model, in creation
+        /// One of the program's change notices, as the notice hub sends them
+        /// to every page model (`on_profile`, `on_mode_renamed(old, new)`,
+        /// `on_mode_deleted(mode)`, `on_cant_send`); called for every live model, in creation
         /// order, by [`deliver_notice`].
         #[qinvokable]
         fn on_program_notice(
@@ -703,7 +703,7 @@ pub(crate) fn strings_of(list: &QStringList) -> Vec<String> {
 
 // ---- JSON and QVariant ---------------------------------------------------------------------
 
-/// A JSON value as Python's value reached QML (an int fits 32 bits where it can).
+/// A JSON value as it reaches QML (an int fits 32 bits where it can).
 pub(crate) fn variant_of(value: &Value) -> QVariant {
     match value {
         Value::Null => QVariant::default(),
@@ -744,10 +744,10 @@ pub(crate) fn map_of(map: &Map<String, Value>) -> VariantMap {
 }
 
 /// One of the program's change notices for every live page model, in creation order, now (the
-/// signal hub's `profileChanged`, `modeRenamed`, `modeDeleted`, `cantSendChanged`): `name` is
-/// the Python hook's name, `a` and `b` its arguments. From another thread it is queued to the
-/// main thread. A page's own notice (the Device Bindings page's `_on_config_changed`,
-/// `_on_devices_changed`, `_on_input_changed`, `_on_pending`) goes to that page's `_onNotice`.
+/// notice hub's `profileChanged`, `modeRenamed`, `modeDeleted`, `cantSendChanged`): `name` is
+/// the hook's name, `a` and `b` its arguments. From another thread it is queued to the
+/// main thread. A page's own notice (the Device Bindings page's `on_config_changed`,
+/// `on_devices_changed`, `on_input_changed`, `on_pending`) goes to that page's `_onNotice`.
 pub fn deliver_notice(name: &str, a: &str, b: &str) {
     if !qobject::layout_notice(&QString::from(name), &QString::from(a), &QString::from(b)) {
         log::error!("ControlLayoutModel: a notice with no application");

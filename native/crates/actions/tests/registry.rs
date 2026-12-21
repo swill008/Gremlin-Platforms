@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Keeps the Rust action builders in step with the old Python action types (a frozen list):
+//! Keeps the Rust action builders in step with the old program action types (a frozen list):
 //! every tag has a builder, except the tags in PENDING.
 
 use std::collections::BTreeSet;
@@ -9,11 +9,11 @@ use gremlin_core::wiring::ActionFactory;
 
 mod common;
 
-/// Tags the Python program uses that have no Rust builder yet. Remove a tag once its builder
+/// Tags that have no Rust builder yet. Remove a tag once its builder
 /// is registered in `register_all`.
 const PENDING: &[&str] = &[];
 
-/// Every action tag the old Python program had, `root` excluded (the factory builds it).
+/// Every action tag the old program had, `root` excluded (the factory builds it).
 fn python_tags() -> BTreeSet<String> {
     common::ACTION_TAGS
         .iter()

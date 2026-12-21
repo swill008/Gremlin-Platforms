@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The endpoint file's error texts against Python's: the JSON parse error
+//! The endpoint file's error texts against the old program's: the JSON parse error
 //! (`tests/fixtures/json_errors.json`, saved answers, kept by hand from `json.loads`), the
 //! UTF-8 problem and the plain reason of an unreadable file (question 22 a), all through the real
 //! `client::connect` path.
@@ -21,7 +21,10 @@ fn unreadable(path: &std::path::Path) -> String {
     let e = client::connect(1.0, Some(path)).err().unwrap();
     assert_eq!(e.code(), "control_off");
     let t = e.text();
-    let from = t.find("(endpoint file unreadable: ").unwrap() + "(endpoint file unreadable: ".len();
+    // "(endpoint file unreadable: <reason> (<path>)). ..." for a file the OS refuses;
+    // "(endpoint file unreadable: <reason>). ..." for a file that reads but isn't JSON.
+    let marker = "(endpoint file unreadable: ";
+    let from = t.find(marker).unwrap() + marker.len();
     let to = t.rfind("). ").unwrap();
     t[from..to].to_string()
 }
@@ -95,9 +98,14 @@ fn bytes_that_are_not_utf8_show_plain_words() {
 fn an_endpoint_path_that_is_a_folder_shows_a_plain_reason() {
     let dir = temp_dir("oserr");
     let text = unreadable(&dir);
-    assert!(!text.is_empty());
-    for bad in ["Errno", "WinError", "os error", "Permission denied", "\\\\"] {
-        assert!(!text.contains(bad), "{text}");
+    // "<plain reason> (<path>)": the path is named once, after the reason.
+    let named = format!(" ({})", dir.display());
+    let reason = text
+        .strip_suffix(&named)
+        .unwrap_or_else(|| panic!("{text}"));
+    assert!(!reason.is_empty());
+    for bad in ["Errno", "WinError", "os error", "Permission denied", "\\"] {
+        assert!(!reason.contains(bad), "{text}");
     }
     let _ = std::fs::remove_dir_all(&dir);
 }

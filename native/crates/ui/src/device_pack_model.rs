@@ -2,10 +2,10 @@
 
 //! `DevicePackModel`: the Export / Import Device window's model (08 S49-S51, S72-S79, S106-S107),
 //! made by QML (`DevicePackModel {}` in `DialogDevicePack.qml`, `import Gremlin.Backend`). Moved
-//! from the Device Pack slots of `HardwareProfile` (`gremlin/ui/hardware_profile.py`); the
+//! from the Device Pack slots of `HardwareProfile`; the
 //! rules are in [`crate::device_pack_window`] and the owners they call come from the backend
-//! the app installs (`backends::device_pack::install`, J2-W8; no Python adapter inside). Every QML-facing name is kept.
-//! A slot whose Python original raised logs the exception text and gives QML no value.
+//! the app installs (`backends::device_pack::install`). Every QML-facing name is kept.
+//! A slot that fails logs what went wrong and gives QML no value.
 
 // cxx-qt's generated bridge code holds `unsafe` blocks, `extern` blocks and `export_name`;
 // this file has no hand-written unsafe.
@@ -137,7 +137,7 @@ use cxx_qt::{CxxQtThread, CxxQtType, Threading};
 use cxx_qt_lib::QString;
 
 use crate::device_pack_window::{
-    self as win, DevicePackRules, Done, Event, PackBackend, SlotRaise,
+    self as win, DevicePackRules, Done, Event, PackBackend, PackError,
 };
 
 /// Rust state behind `DevicePackModel`.
@@ -201,20 +201,14 @@ fn tell_windows() {
     }
 }
 
-/// `logging.getLogger("system").exception(text)`: the line, then the exception line `why`,
-/// by target `system`. No Python traceback (accepted difference, user 2026-12-12).
-fn log_exception(text: &str, why: &str) {
+/// An error line: the text, then what went wrong (`<what>: <detail>`), as one record by
+/// target `system`.
+fn log_exception(text: &str, why: &PackError) {
     log::error!(target: "system", "{text}\n{why}");
 }
 
-/// A program thread that could not start, as Python logged its `threads.start` failure: the
-/// line, then `RuntimeError: <why>`.
-fn log_start_failed(text: &str, why: &str) {
-    log::error!(target: "system", "{text}\nRuntimeError: {why}");
-}
-
-fn raised(slot: &str, why: &SlotRaise) {
-    log::error!(target: "system", "Export / Import Device: {slot} raised: {}", why.0);
+fn raised(slot: &str, why: &PackError) {
+    log::error!(target: "system", "Export / Import Device: {slot} raised: {why}");
 }
 
 impl qobject::DevicePackModel {
@@ -224,7 +218,7 @@ impl qobject::DevicePackModel {
         mut self: Pin<&mut Self>,
         slot: &str,
         default: T,
-        call: impl FnOnce(&mut DevicePackRules<dyn PackBackend>) -> Result<T, SlotRaise>,
+        call: impl FnOnce(&mut DevicePackRules<dyn PackBackend>) -> Result<T, PackError>,
     ) -> T {
         let (result, events, exporting) = {
             let mut rust = self.as_mut().rust_mut();
@@ -245,7 +239,6 @@ impl qobject::DevicePackModel {
         for event in events {
             match event {
                 Event::LogException(text, why) => log_exception(&text, &why),
-                Event::LogStartFailed(text, why) => log_start_failed(&text, &why),
                 Event::PackExportingChanged => {
                     self.as_mut().rust_mut().pack_exporting = exporting;
                     self.as_mut().pack_exporting_changed();
@@ -261,7 +254,7 @@ impl qobject::DevicePackModel {
     fn text(
         self: Pin<&mut Self>,
         slot: &str,
-        call: impl FnOnce(&mut DevicePackRules<dyn PackBackend>) -> Result<String, SlotRaise>,
+        call: impl FnOnce(&mut DevicePackRules<dyn PackBackend>) -> Result<String, PackError>,
     ) -> QString {
         QString::from(self.run(slot, String::new(), call).as_str())
     }
@@ -354,10 +347,8 @@ impl qobject::DevicePackModel {
         // every window open then (not only this one) takes it on the Qt thread.
         let done: Done = Box::new(move |log| {
             for event in log {
-                match event {
-                    Event::LogException(line, why) => log_exception(&line, &why),
-                    Event::LogStartFailed(line, why) => log_start_failed(&line, &why),
-                    _ => {}
+                if let Event::LogException(line, why) = event {
+                    log_exception(&line, &why);
                 }
             }
             tell_windows();
@@ -367,7 +358,7 @@ impl qobject::DevicePackModel {
         })
     }
 
-    /// `_pack_done`, on the Qt thread.
+    /// `pack_done`, on the Qt thread.
     fn finish_export(self: Pin<&mut Self>) {
         self.run("packDone", (), |r| {
             r.pack_done();
@@ -425,38 +416,40 @@ impl qobject::DevicePackModel {
 
     fn show_folder(self: Pin<&mut Self>, folder_url: &QString) {
         let url = folder_url.to_string();
-        self.run("showFolder", (), move |r| {
-            Ok(r.backend.show_folder(&url)?)
-        });
+        self.run("showFolder", (), move |r| r.backend.show_folder(&url));
     }
 }
 
 #[cfg(test)]
 mod tests {
-    use super::{log_exception, log_start_failed};
+    use super::log_exception;
+    use crate::device_pack_window::PackError;
     use crate::test_log::{capture_logs, logged};
 
-    /// The two log lines of an exception go out as one record on target `system` (Python's
-    /// `logger.exception(text)` without a traceback: accepted difference, user 2026-12-12).
+    /// The two log lines of an error go out as one record on target `system`: the text,
+    /// then `<what>: <detail>`.
     #[test]
-    fn an_exception_is_logged_as_the_text_then_the_exception_line() {
+    fn an_error_is_logged_as_the_text_then_what_went_wrong() {
         capture_logs();
         log_exception(
             "Export / Import Device: pack_done raised",
-            "OSError: disk full (pack-model-test)",
+            &PackError::Os("disk full (pack-model-test)".to_owned()),
         );
         assert!(logged(
-            "ERROR: Export / Import Device: pack_done raised\nOSError: disk full (pack-model-test)"
+            "ERROR: Export / Import Device: pack_done raised\nsystem error: disk full (pack-model-test)"
         ));
     }
 
-    /// A worker that could not start is logged as `RuntimeError: <why>` under the text.
+    /// A worker that could not start is logged under the text.
     #[test]
-    fn a_thread_that_could_not_start_is_logged_as_a_runtime_error() {
+    fn a_thread_that_could_not_start_is_logged_under_the_text() {
         capture_logs();
-        log_start_failed("Export: could not start (pack-model-test)", "no thread");
+        log_exception(
+            "Export: could not start (pack-model-test)",
+            &PackError::Thread("no thread".to_owned()),
+        );
         assert!(logged(
-            "ERROR: Export: could not start (pack-model-test)\nRuntimeError: no thread"
+            "ERROR: Export: could not start (pack-model-test)\ncould not start a thread: no thread"
         ));
     }
 }

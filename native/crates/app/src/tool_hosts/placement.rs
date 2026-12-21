@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The window placement settings over the program's settings (`gremlin/ui/window_placement.py`
-//! `_ensure`, `cfg.value`, `cfg.set`): [`AppPlacement`] is `window_placement::PlacementBackend`.
+//! The window placement settings over the program's settings (read, ensure and write):
+//! [`AppPlacement`] is `window_placement::PlacementBackend`.
 //! The HidHide window keeps its pane divider here (`pane-splits`). It registers the same
-//! twelve settings in the same order, keeping a value that exists already, as Python did on
+//! twelve settings in the same order, keeping a value that exists already, on
 //! every call.
 
 use std::sync::Arc;
@@ -71,7 +71,7 @@ impl PlacementBackend for AppPlacement {
                     Map::new(),
                 ),
             };
-            // A value that exists is kept, as `_ensure` read it before registering.
+            // A value that exists is kept, as the ensure step read it before registering.
             let initial = if self.config.exists(SECTION, GROUP, name) {
                 self.config.value(SECTION, GROUP, name).unwrap_or(initial)
             } else {

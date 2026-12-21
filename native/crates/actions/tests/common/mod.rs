@@ -3,7 +3,7 @@
 //! Shared by `tests/registry.rs` and the tests in `src/validity.rs` (the latter includes this
 //! file with `#[path]`).
 
-/// The action types the old Python program had, as (tag, name) (frozen 2026-12-21); every one
+/// The action types the old program had, as (tag, name) (frozen 2026-12-21); every one
 /// must have a Rust twin.
 pub const ACTION_TAGS: &[(&str, &str)] = &[
     ("axis-delta", "Axis Delta"),

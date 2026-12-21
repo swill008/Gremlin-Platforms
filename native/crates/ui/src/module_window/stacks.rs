@@ -5,12 +5,12 @@
 use super::*;
 
 impl Home {
-    /// `_saved_stacks`: every saved stack, with the cards that are not showing.
+    /// Every saved stack, with the cards that are not showing.
     pub fn saved_stacks(&self, st: &dyn Status) -> Vec<Vec<String>> {
         saved_stacks(&text_or_empty(&st.value(CFG_STACKS)))
     }
 
-    /// `_stacks`: the stacks as Home shows them, only cards that are showing.
+    /// The stacks as Home shows them, only cards that are showing.
     pub fn stacks(&self, st: &dyn Status) -> Vec<Vec<String>> {
         let visible: BTreeSet<&str> = self.rows.iter().map(|r| r.slug.as_str()).collect();
         self.saved_stacks(st)
@@ -33,7 +33,7 @@ impl Home {
         &self,
         st: &dyn Status,
     ) -> (BTreeMap<String, Vec<String>>, BTreeSet<String>) {
-        // Python builds `groups` first (a repeated leader overwrites) and takes `stacked`
+        // `groups` is built first (a repeated leader overwrites) and takes `stacked`
         // from what is left in it, so cards of an overwritten stack are not stacked.
         let mut groups = BTreeMap::new();
         for g in self.stacks(st) {
@@ -76,7 +76,7 @@ impl Home {
         });
     }
 
-    /// `_move_slug_before`.
+    /// Moves the card with `slug` (with its stack) in front of `before_slug`.
     pub fn move_slug_before(&mut self, st: &dyn Status, slug: &str, before_slug: &str) {
         let (groups, stacked) = self.leaders_and_members(st);
         let mut leaders: Vec<String> = Vec::new();

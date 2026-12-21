@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The expected entries come from Python (saved answers, kept by hand,
-//! which mirrors `test/unit/test_device_zip.py`, `test_b2_zip.py` and `test_ld_pack.py`).
-//! Compared: the entry names (pictures sorted, Python's order is a set's), every entry's
+//! The expected entries come from the old program (saved answers, kept by hand,
+//! which mirrors `test/unit/test_device_zip`, `test_b2_zip` and `test_ld_pack`).
+//! Compared: the entry names (pictures sorted, the old program's order is a set's), every entry's
 //! text exactly, and the wires as JSON. Zip timestamps and compression bytes are not
 //! compared.
 
@@ -60,13 +60,15 @@ pub(crate) fn profile() -> ProfileModel {
     .unwrap()
 }
 
-/// The module store and the program, as the Python run had them.
+/// The module store and the program, as the old run had them.
 pub(crate) struct Env {
     broken_device_json: String,
     /// An image outside the device's folder this PC can read: (how the module names it, bytes).
     pub(crate) outside: std::cell::RefCell<Option<(String, Vec<u8>)>>,
     /// Why Left stick's module file can't be read (None: it can).
     pub(crate) damage: std::cell::RefCell<Option<String>>,
+    /// The read failed only because another program holds the file (the module is busy).
+    pub(crate) busy: std::cell::Cell<bool>,
     /// The sounds this PC can read: (stored path, bytes).
     pub(crate) sounds: std::cell::RefCell<Vec<(String, Vec<u8>)>>,
     /// Left stick's `pictures/photo.png` after a test replaced it (None: the test file's).
@@ -82,6 +84,7 @@ impl Env {
                 .to_owned(),
             outside: std::cell::RefCell::new(None),
             damage: std::cell::RefCell::new(None),
+            busy: std::cell::Cell::new(false),
             sounds: std::cell::RefCell::new(Vec::new()),
             photo: std::cell::RefCell::new(None),
         }
@@ -171,12 +174,14 @@ impl GmapEnv for Env {
                     bytes,
                     doc,
                     damaged: self.damage.borrow().clone().unwrap_or_default(),
+                    busy: self.busy.get(),
                 })
             }
             BROKEN => Some(ModuleSource {
                 bytes: include_bytes!("testdata/inputs_broken_module.bin").to_vec(),
                 doc: json!({}),
                 damaged: Env::damaged_reason(),
+                busy: false,
             }),
             _ => None,
         }
@@ -210,7 +215,7 @@ impl GmapEnv for Env {
     }
     fn folder_files(&self, name: &str, _guid: &str) -> Result<Members, String> {
         match name {
-            // Not in Python's order: build_setup sorts.
+            // Not in the old program's order: build_setup sorts.
             LEFT => Ok(vec![
                 (
                     "pictures/unused.png".into(),
@@ -588,7 +593,7 @@ fn current_pack_is_the_exact_build_with_what_it_holds() {
     assert_eq!(damaged.holds, ["setup_damaged"]);
 }
 
-// ---- Logical Device and OSC ids (test_ld_pack.py: the export carries the permanent id) ----
+// ---- Logical Device and OSC ids ----
 
 struct IdEnv;
 

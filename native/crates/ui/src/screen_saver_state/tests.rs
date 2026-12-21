@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! The window's state over a fake backend: the program-thread results arrive in a chosen order
-//! (the races the Python model had to survive), the fake clock moves by hand.
+//! (the races the old program model had to survive), the fake clock moves by hand.
 
 use std::collections::HashMap;
 use std::sync::atomic::AtomicBool;
@@ -214,7 +214,7 @@ fn scan_finishing_after_the_window_closed_keeps_the_list() {
     };
     assert!(!stop.load(Ordering::SeqCst));
     // The window closes while the scan reads: the thread sees the stop and hands back
-    // Stopped (Python: None), after the close.
+    // Stopped (None), after the close.
     st.set_open(&be, false);
     assert!(stop.load(Ordering::SeqCst));
     st.take_emits();
@@ -470,7 +470,7 @@ fn away_status() -> Status {
 
 #[test]
 fn last_time_away_reads_the_trace_and_the_local_time_each_time_the_row_is_read() {
-    // Python read `trace.recent_lines()` and `_second_of_day` whenever the row was built,
+    // The old program read `trace.recent_lines()` and second of day whenever the row was built,
     // not once per status read.
     let be = Fake::default();
     *be.status.lock().unwrap() = Some(away_status());
@@ -493,7 +493,7 @@ fn last_time_away_reads_the_trace_and_the_local_time_each_time_the_row_is_read()
 #[test]
 fn a_failed_save_logs_the_slot_and_changes_nothing_else() {
     let be = Fake::default();
-    *be.set_error.lock().unwrap() = Some("OSError: disk full".into());
+    *be.set_error.lock().unwrap() = Some("file: disk full".into());
     let mut st = ScreenSaverState::new(&be);
     st.take_emits();
     let name = crate::screen_saver_window::ENABLED;
@@ -517,13 +517,13 @@ fn a_failed_save_logs_the_slot_and_changes_nothing_else() {
     assert_eq!(
         errors,
         vec![
-            "setEnabled raised: OSError: disk full",
-            "setHoldController raised: OSError: disk full",
-            "setDevicesWaitS raised: OSError: disk full",
-            "setSaverWaitText raised: OSError: disk full",
+            "setEnabled raised: file: disk full",
+            "setHoldController raised: file: disk full",
+            "setDevicesWaitS raised: file: disk full",
+            "setSaverWaitText raised: file: disk full",
         ]
     );
-    // Python raised before `_changed`: no change call, no signal.
+    // The old program raised before changed: no change call, no signal.
     assert!(!be.calls().contains(&"changed".to_string()));
     assert!(st.take_emits().is_empty());
 }
@@ -569,7 +569,7 @@ fn rows_that_cannot_be_built_raise_out_of_the_result_slot() {
         &be,
         Done::Requests(
             PROGRAMS,
-            RequestsResult::Raised("TypeError: bad row".into()),
+            RequestsResult::Raised("bad value: bad row".into()),
         ),
     );
     assert!(!st.scanning_programs());
@@ -577,10 +577,10 @@ fn rows_that_cannot_be_built_raise_out_of_the_result_slot() {
         be.logs.lock().unwrap().last().unwrap(),
         &(
             "error".to_string(),
-            "_take_requests raised: TypeError: bad row".to_string()
+            "_take_requests raised: bad value: bad row".to_string()
         )
     );
-    // Python's slot raised after clearing the flag: no message, no trace, no signal.
+    // The old program's slot raised after clearing the flag: no message, no trace, no signal.
     assert_eq!(st.message(PROGRAMS), "");
     assert!(st.take_emits().is_empty());
     assert_eq!(be.traces(), vec!["Refresh Programs pressed"]);

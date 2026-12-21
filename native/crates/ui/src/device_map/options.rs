@@ -1,17 +1,19 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The Device Mapping Editor's options (`gremlin/ui/device_map_options.py`): the option table,
+//! The Device Mapping Editor's options: the option table,
 //! the favourites, the side panels, the saved styles and the slot rules of `DeviceMapOptions`,
 //! over the settings ([`Settings`]): the program's `Configuration` through the model's backend in
 //! the app, a core [`Config`] in the tests. A slot raises where a setting is missing or the wrong
-//! type; here that is an `Err(String)` the model turns into the same raise
-//! (RUST-H8-SLOT-RAISE): `KeyError` for an unknown name (`Raise::Key`), the settings' own
-//! text otherwise (`Raise::Gremlin`).
+//! type; here that is an [`OptionError`] the model logs (RUST-H8-SLOT-RAISE): not found for an
+//! unknown name, the settings' own text otherwise (refused).
 
 use gremlin_core::config::{Config, PropertyType, Value};
 use serde_json::{json, Map, Value as Json};
 
 use super::pynum;
+
+mod error;
+pub use error::OptionError;
 
 pub const SECTION: &str = "device-mapping-editor";
 
@@ -52,19 +54,10 @@ pub const PANE_GROUP: (&str, &str, &str) = ("global", "internal", "device-map-op
 /// [`PANE_GROUP`], outside the window's own section.
 pub const LAST_DEVICE: (&str, &str, &str) = ("global", "internal", "device-map-last-device");
 
-/// What a failed setting call raises in Python.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum Raise {
-    /// `KeyError(key)`.
-    Key(String),
-    /// `GremlinError(text)`.
-    Gremlin(String),
-}
+type Res<T> = Result<T, OptionError>;
 
-type Res<T> = Result<T, Raise>;
-
-/// The settings the options are kept in: the calls of Python's `Configuration` these rules
-/// make. Errors carry the text Python's `GremlinError` had.
+/// The settings the options are kept in: the calls of `Configuration` these rules
+/// make. Errors carry the settings' own text.
 pub trait Settings {
     #[allow(clippy::too_many_arguments)]
     fn register(
@@ -140,7 +133,7 @@ impl Settings for Config {
 }
 
 fn gremlin<T>(r: gremlin_core::Result<T>) -> Res<T> {
-    r.map_err(|e| Raise::Gremlin(e.to_string()))
+    r.map_err(|e| OptionError::Refused(e.to_string()))
 }
 
 /// One row of the option table (`OPTIONS`): group, name, type, default, description,
@@ -190,7 +183,7 @@ fn text(s: &str) -> Value {
     Value::Text(s.to_owned())
 }
 
-/// `OPTIONS`, in Python's order.
+/// `OPTIONS`, in their order.
 pub fn options() -> Vec<OptionDef> {
     use PropertyType as T;
     vec![
@@ -413,7 +406,7 @@ fn register_last_device(cfg: &dyn Settings) -> Res<()> {
     ))
 }
 
-/// A setting's value as JSON (what Python code reading it sees).
+/// A setting's value as JSON (what code reading it sees).
 pub fn json_of(v: &Value) -> Json {
     match v {
         Value::Text(s) | Value::Path(s) => Json::String(s.clone()),
@@ -425,7 +418,7 @@ pub fn json_of(v: &Value) -> Json {
     }
 }
 
-/// A JSON value as a setting value of the registered type (Python passes the object on and
+/// A JSON value as a setting value of the registered type (the object is passed on and
 /// the settings check its type).
 fn value_for(kind: PropertyType, v: &Json) -> Value {
     match (kind, v) {
@@ -501,7 +494,7 @@ pub fn favourites_shown(cfg: &dyn Settings) -> i64 {
     let Ok(v) = value(cfg, "favourites-shown") else {
         return 5;
     };
-    // Python `int(x)`: whole numbers and whole-number text.
+    // Whole numbers and whole-number text.
     let n = match &v {
         Json::Number(n) => n.as_i64().or_else(|| n.as_f64().map(|f| f.trunc() as i64)),
         Json::Bool(b) => Some(i64::from(*b)),
@@ -823,9 +816,9 @@ pub fn entry(key: &str) -> Option<(String, String)> {
         .map(|o| (VIEW_GROUP.to_owned(), o.name.to_owned()))
 }
 
-/// `value(key)`: an option's current value by its QML name; `Raise::Key` for an unknown one.
+/// `value(key)`: an option's current value by its QML name; `OptionError::NotFound` for an unknown one.
 pub fn value(cfg: &dyn Settings, key: &str) -> Res<Json> {
-    let (group, name) = entry(key).ok_or_else(|| Raise::Key(key.to_owned()))?;
+    let (group, name) = entry(key).ok_or_else(|| OptionError::NotFound(key.to_owned()))?;
     if !cfg.exists(SECTION, &group, &name) {
         register(cfg)?;
     }
@@ -834,7 +827,7 @@ pub fn value(cfg: &dyn Settings, key: &str) -> Res<Json> {
 
 /// `set_value(key, new)`.
 pub fn set_value(cfg: &dyn Settings, key: &str, new: &Json) -> Res<()> {
-    let (group, name) = entry(key).ok_or_else(|| Raise::Key(key.to_owned()))?;
+    let (group, name) = entry(key).ok_or_else(|| OptionError::NotFound(key.to_owned()))?;
     if !cfg.exists(SECTION, &group, &name) {
         register(cfg)?;
     }
@@ -854,7 +847,7 @@ pub fn set_slot(cfg: &dyn Settings, key: &str, new: &Json) -> Res<bool> {
         let Some(f) = pynum::float_of(&new) else {
             return Ok(false);
         };
-        // Python `max(0.0, min(1.0, f))`: NaN stays NaN.
+        // NaN stays NaN.
         let clamped = if f.is_nan() { f } else { f.clamp(0.0, 1.0) };
         new = serde_json::Number::from_f64(clamped).map_or(Json::Null, Json::Number);
     }

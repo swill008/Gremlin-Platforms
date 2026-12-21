@@ -14,19 +14,13 @@ use std::path::{Path, PathBuf};
 
 use serde_json::Value;
 
+use super::move_error::MoveError;
 use super::{own_dirs, Library, LibraryRoot, LIST_NAME};
 use crate::error::{GremlinError, Result as CoreResult};
 use crate::library_profiles::background;
 use crate::os_errors::{os_error_text, OsStyle};
 use crate::sync::lock;
 use crate::threads;
-
-/// What Python raised: (exception name, `str(exc)`).
-pub type Raised = (String, String);
-
-fn value_error(text: String) -> Raised {
-    ("ValueError".to_owned(), text)
-}
 
 /// `util.path_key`: two spellings of one folder give one key.
 fn key_of(path: &Path) -> String {
@@ -180,7 +174,7 @@ fn remove_own(source: &Path) {
     let _ = fs::remove_dir(source);
 }
 
-/// Python's step name (`_bg("remove old Device Library", ...)`).
+/// The old program's step name (`_bg("remove old Device Library", ...)`).
 const REMOVE_STEP: &str = "remove old Device Library";
 
 /// Starts `remove_own(source)` as a named program thread (`threads::start`); the caller never
@@ -194,7 +188,7 @@ fn removal_failure_text(error: &GremlinError) -> String {
     format!("Device Library: {REMOVE_STEP} failed ({error})")
 }
 
-/// After the switch: the old folder's own files go on a background step (Python `_bg`), so the
+/// After the switch: the old folder's own files go on a background step, so the
 /// call returns without waiting for them. A failure is logged, never raised (the move is done).
 fn after_switch(source: &Path, target: &Path, start: &dyn Fn(PathBuf) -> CoreResult<()>) {
     if source.is_dir() && source != target {
@@ -213,42 +207,50 @@ impl Library {
         root: &LibraryRoot,
         target: &Path,
         remember: &dyn Fn(&Path) -> Result<(), String>,
-    ) -> Result<(), Raised> {
+    ) -> Result<(), MoveError> {
         let source = root.get();
         if is_inside(target, &source) {
-            return Err(value_error(format!(
+            return Err(MoveError::FolderRefused(format!(
                 "{} is inside the Device Library's folder: choose another folder.",
                 target.display()
             )));
         }
         if target.join(LIST_NAME).exists() {
-            return Err(value_error(format!(
+            return Err(MoveError::FolderRefused(format!(
                 "{} already holds a Device Library.",
                 target.display()
             )));
         }
         let made = !target.exists();
         let mut before = HashSet::new();
-        let os = |e: io::Error| -> Raised {
-            (
-                "OSError".to_owned(),
-                os_error_text(&e, &target.display().to_string(), OsStyle::WinError),
-            )
+        let os = |e: io::Error| -> MoveError {
+            // Plain words on screen, Windows' full text in the log (question 22 a).
+            log::info!(
+                target: "system",
+                "The Device Library couldn't be moved to {}: {}",
+                target.display(),
+                os_error_text(&e, &target.display().to_string(), OsStyle::WinError)
+            );
+            MoveError::Disk(format!(
+                "The Device Library couldn't be moved to {}: {}.",
+                target.display(),
+                crate::os_errors::plain_reason(&e)
+            ))
         };
-        let copied = (|| -> Result<(), Raised> {
+        let copied = (|| -> Result<(), MoveError> {
             fs::create_dir_all(target).map_err(os)?;
             before = below(target);
             // `_bg("copy Device Library", _sync, source, target)`: the whole copy on a program
             // thread while the window keeps going (10 section 6), without the Library's lock.
             let (from, to) = (source.clone(), target.to_path_buf());
             background("copy Device Library", move || sync(&from, &to))
-                .map_err(|why| ("OSError".to_owned(), why))?
+                .map_err(MoveError::Disk)?
                 .map_err(os)?;
             // Under the lock only what changed meanwhile, here: the event loop never turns
             // while the lock is held (LIB-BG-PACKS; a repaint that reads the list takes it).
             let _guard = lock(&self.lock);
             sync(&source, target).map_err(os)?;
-            remember(target).map_err(|why| ("OSError".to_owned(), why))?;
+            remember(target).map_err(MoveError::Disk)?;
             root.set(target);
             Ok(())
         })();
