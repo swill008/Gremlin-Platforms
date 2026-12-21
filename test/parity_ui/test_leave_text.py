@@ -90,7 +90,9 @@ def test_library_description_esc_leaves_saves_and_keeps_window(
     wt.key(ui, LIBRARY, "Esc")
     assert wt.focused(ui, LIBRARY) != "libraryDescription"
     text = str(field(ui, LIBRARY, "libraryDescription")["text"])
-    assert text == before + " esc"
+    # The Library keeps a description trimmed (naming.rs describe_now), so with an
+    # empty description the typed leading space is not kept.
+    assert text == (before + " esc").strip()
     assert LIBRARY in ui.titles()
     ui.close(LIBRARY)
     open_library(ui)

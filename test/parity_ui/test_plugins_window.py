@@ -207,6 +207,13 @@ def rig(tmp_path_factory: pytest.TempPathFactory) -> Iterator[Rig]:
         patch.undo()
 
 
+@pytest.fixture(autouse=True)
+def no_window_left_open(rig: Rig) -> None:
+    """Every test starts with no window open: an earlier test's Elite window (or its
+    popup) is not left for this one, whatever the order."""
+    rig.ui.close_all()
+
+
 # --- small tools --------------------------------------------------------------------
 
 
@@ -270,6 +277,21 @@ def turn_on(rig: Rig, plugin_id: str) -> None:
     wait_state(rig, plugin_id, "On")
 
 
+def ensure_state(rig: Rig, plugin_id: str, state: str) -> None:
+    """Leaves the plugin "On" or "Off", whatever an earlier test (any order) left."""
+    open_plugins(rig)
+    if row_state(rig, plugin_id) == state:
+        return
+    if state == "On":
+        turn_on(rig, plugin_id)
+        return
+    rig.ui.close_all()  # the plugin's own window shows "The plugin is off"
+    open_plugins(rig)
+    pick(rig, plugin_id)
+    rig.ui.act(PLUGINS, "plugins.disable", row=plugin_id)
+    wait_state(rig, plugin_id, "Off")
+
+
 def commands(rig: Rig) -> list[str]:
     answer = rig.program.call("commands")
     entries = answer["commands"] if isinstance(answer, dict) else answer
@@ -310,6 +332,8 @@ def no_load_error(rig: Rig, plugin_id: str) -> None:
 def test_the_plugins_window_lists_the_example_plugin_off(rig: Rig) -> None:
     """S4, S5: every plugin found is listed with its version and maker, and
     is Off until the user turns it on; the details say what it can do."""
+    ensure_state(rig, "example", "Off")
+    ensure_state(rig, "elite-dangerous", "Off")
     items = open_plugins(rig)
     assert has_text(items, EXAMPLE) and has_text(items, ELITE)
     assert row_state(rig, "example") == "Off"
@@ -337,6 +361,7 @@ def test_the_plugins_window_lists_the_example_plugin_off(rig: Rig) -> None:
 def test_turn_on_asks_first_and_cancel_keeps_it_off(rig: Rig) -> None:
     """S5: Enable asks, naming the plugin, its maker, version and DLL file;
     Cancel changes nothing."""
+    ensure_state(rig, "example", "Off")
     items = ask_turn_on(rig, "example")
     title = named(items, "confirmTitle")
     text = named(items, "confirmText")
@@ -360,6 +385,7 @@ def test_turn_on_asks_first_and_cancel_keeps_it_off(rig: Rig) -> None:
 def test_turn_on_and_confirm_turns_it_on(rig: Rig) -> None:
     """S3, S5: confirming turns it on: the state file says so (with the DLL's
     hash) and the Plugins menu gets its item."""
+    ensure_state(rig, "example", "Off")
     turn_on(rig, "example")
     state = rig.state_file()["example"]
     assert state["on"] is True
@@ -373,6 +399,7 @@ def test_turn_on_and_confirm_turns_it_on(rig: Rig) -> None:
 def test_the_example_window_opens_without_a_qml_error(rig: Rig) -> None:
     """S8: Open shows the plugin's own window, drawn from its QML, with the
     commands its DLL listed."""
+    ensure_state(rig, "example", "On")
     open_plugin_window(rig, "example", EXAMPLE)
     wait = rig.wait(
         EXAMPLE,
@@ -444,8 +471,21 @@ def use_folder_with_log(rig: Rig, log_text: str) -> Path:
 
 def set_elite_folder(rig: Rig) -> None:
     field = named(rig.read(ELITE_WINDOW), "eliteFolderField") or {}
-    if chip_text(rig) == "Folder found" and field.get("text") == str(rig.elite):
-        return
+    if field.get("text") == str(rig.elite):
+        # Already the fake folder: Use This Folder is off for the same path, so wait
+        # for the window's read of it to finish instead.
+        try:
+            rig.wait(
+                ELITE_WINDOW,
+                lambda i: (
+                    (named(i, "eliteFolderChip") or {}).get("text") == "Folder found"
+                ),
+                "the folder found",
+                5,
+            )
+            return
+        except AssertionError:
+            pass
     use_folder(rig, rig.elite)
     rig.wait(
         ELITE_WINDOW,
@@ -555,7 +595,12 @@ def test_the_elite_window_opens_on_general_not_compare(rig: Rig) -> None:
     Find shown), never on Compare, and with nothing picked Compare says what
     to do. Failed on the old build: the static Compare tab was index 0, so the
     window opened on Compare with "There's no difference between them."."""
-    rig.ui.close_all()
+    # The window remembers the last commands tab (Compare never): put it on General
+    # and close the window, whatever the earlier tests chose.
+    elite_ready(rig)
+    rig.ui.act(ELITE_WINDOW, EA + "tab.select", row="General")
+    rig.ui.close(ELITE_WINDOW)
+    wait_until("the window closed", lambda: ELITE_WINDOW not in rig.ui.titles())
     items = elite_ready(rig)
     items = rig.wait(ELITE_WINDOW, on_commands_tab, "a commands tab current")
     general = find_tab(items, "General")
@@ -637,6 +682,7 @@ def test_map_to_control_adds_a_keyboard_binding_with_its_note_and_link(
     Control adds a Map to Keyboard binding on that control, the command's name
     as its Note, and the plugin-command link on the binding's root."""
     elite_ready(rig)
+    set_elite_folder(rig)
     pick_command(rig)
     press_control(rig)
     map_it(rig)
@@ -650,18 +696,29 @@ def test_map_to_control_adds_a_keyboard_binding_with_its_note_and_link(
 
 def test_undo_takes_the_binding_away(rig: Rig) -> None:
     """S9: Undo removes what the plugin's last Map to Control added, link and all."""
+    # Maps one itself: Undo has something to take away whatever ran before.
     elite_ready(rig)
+    set_elite_folder(rig)
+    # An empty profile, so no earlier test's mapped binding is left to outlive Undo.
+    rig.profile.write_text(ph.profile_xml([]), encoding="utf-8")
+    rig.program.call("profile.load", path=str(rig.profile))
+    pick_command(rig)
+    press_control(rig)
+    map_it(rig)
     rig.wait(
         ELITE_WINDOW,
         lambda i: (named(i, "libraryButton_undo") or {}).get("enabled") is True,
         "Undo enabled",
     )
     rig.ui.act(ELITE_WINDOW, EA + "undo")
+    # Undo stays enabled when an earlier change of the plugin (its keybinds files)
+    # can still be taken back, so the proof is the profile, not the button.
     rig.wait(
         ELITE_WINDOW,
-        lambda i: (named(i, "libraryButton_undo") or {}).get("enabled") is False,
-        "Undo used",
+        lambda i: has_text(i, "The plugin's last change was taken back."),
+        "the undo note",
     )
+    wait_until("the link gone", lambda: LINK not in rig.saved_profile())
     xml = rig.saved_profile()
     assert LINK not in xml
     assert "plugin-command" not in xml
@@ -672,6 +729,7 @@ def test_the_link_survives_save_and_reload(rig: Rig) -> None:
     """S10: map again, Save Profile, load the file again: the link is still on
     the binding, and the Elite window shows the command as Mapped."""
     elite_ready(rig)
+    set_elite_folder(rig)
     pick_command(rig)
     press_control(rig)
     map_it(rig)
@@ -839,6 +897,7 @@ def test_press_to_bind_control_opens_a_popup_that_esc_closes(rig: Rig) -> None:
     Esc closes only the popup and the window stays open. Failed on the old
     build: the button said "Press a control now…" and Esc had no popup to close."""
     elite_ready(rig)
+    set_elite_folder(rig)
     pick_command(rig)
     button = named(rig.read(ELITE_WINDOW), "elitePressControl")
     assert button is not None and button.get("text") == "Press to Bind Control"
@@ -1026,8 +1085,8 @@ def test_a_call_over_its_limit_marks_the_plugin_not_answering(rig: Rig) -> None:
     """S7: a plugin call that takes longer than the manifest's limit is
     reported and the plugin shows Not answering; the program carries on."""
     rig.ui.close_all()
-    open_plugins(rig)
-    assert row_state(rig, "example-slow") == "Off"
+    ensure_state(rig, "example-slow", "Off")
+    ensure_state(rig, "example", "On")
     turn_on(rig, "example-slow")
     open_plugin_window(rig, "example-slow", SLOW)
     # real click: the plugin's own button has no action

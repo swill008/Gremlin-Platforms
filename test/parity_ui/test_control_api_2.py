@@ -135,7 +135,10 @@ def test_support_bundle_writes_a_zip_and_never_over_a_file(
     assert path.is_file() and path.name == name and answer["bytes"] > 0, answer
     assert answer["profile_included"] is False, answer
     names = [str(n).lower() for n in answer[BUNDLE_FILES_KEY]]
-    assert not any(PROFILE_IN_ZIP in n for n in names), names
+    # history/profile.jsonl is the History log of profile changes (a diagnostics part
+    # that exists once an earlier test changed the profile), not the profile file.
+    kept = [n for n in names if not n.startswith("history/")]
+    assert not any(PROFILE_IN_ZIP in n or n.endswith(".xml") for n in kept), kept
     assert refused(program, "support.bundle", name=name).code == "refused"
 
 

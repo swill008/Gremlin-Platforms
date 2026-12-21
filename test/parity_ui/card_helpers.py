@@ -10,6 +10,7 @@ imports the program's code."""
 from __future__ import annotations
 
 import json
+import time
 from pathlib import Path
 from typing import Any
 
@@ -43,7 +44,13 @@ def cards(ui: Ui, program: Program) -> dict[str, Item]:
 def wait_card(ui: Ui, program: Program, name: str) -> Item:
     main = main_title(program)
     ui.wait_for(main, text=name)
+    # `text=` matches a part of a name ("Act Map Stick" is in "Act Map Stick 3", a card
+    # an earlier test left until Home redraws), so wait for the card of exactly this name.
+    deadline = time.monotonic() + 10
     found = cards(ui, program)
+    while name not in found and time.monotonic() < deadline:
+        time.sleep(0.2)
+        found = cards(ui, program)
     assert name in found, f"no Home card '{name}': {list(found)}"
     return found[name]
 
