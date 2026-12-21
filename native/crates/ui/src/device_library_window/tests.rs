@@ -10,6 +10,8 @@
 #[cfg(feature = "qt_base")]
 use std::collections::HashMap;
 
+use serde_json::{json, Map, Value};
+
 use super::*;
 
 const GOLDEN: &str = include_str!("testdata/golden.json");
