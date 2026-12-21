@@ -208,7 +208,7 @@ fn program_object_check_sees_what_it_should() {
 }
 
 /// The pieces of the Elite plugin's window that are their own files (15 G8, U7, S23', S25).
-const ELITE_PIECES: [&str; 21] = [
+const ELITE_PIECES: [&str; 22] = [
     "HardwareSection",
     "CompareView",
     "MissingDevices",
@@ -231,6 +231,7 @@ const ELITE_PIECES: [&str; 21] = [
     "ChangedInElite",
     "MovePopup",
     "FindUsesPopup",
+    "WindowActions",
 ];
 
 /// The modules a plugin's window may import (study S-MENU: Gremlin.Menus works in a plugin window).
