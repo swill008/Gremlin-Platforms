@@ -2,6 +2,14 @@
 // Factory and pointer helpers for the action editor models (src/action_editor_models.rs).
 #include "gremlin_ui_action_editors.h"
 #include "gremlin_ui/src/action_editor_models.cxxqt.h"
+#include "gremlin_ui/src/action_editor_models/response_curve.cxxqt.h"
+#include "gremlin_ui/src/action_editor_models/condition_model.cxxqt.h"
+#include "gremlin_ui/src/action_editor_models/reference_model.cxxqt.h"
+#include "gremlin_ui/src/action_editor_models/group_b.cxxqt.h"
+#include "gremlin_ui/src/action_editor_models/simple_editors.cxxqt.h"
+#include "gremlin_ui/src/action_editor_models/effect_editors.cxxqt.h"
+#include "gremlin_ui/src/action_editor_models/map_editors.cxxqt.h"
+#include "gremlin_ui/src/action_editor_models/macro_editor/bridge.cxxqt.h"
 
 #include <QtCore/QPointer>
 #include <QtCore/QMetaMethod>
