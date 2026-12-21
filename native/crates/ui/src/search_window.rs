@@ -11,7 +11,7 @@
 //! them as [`WindowRow`], which is built from a core `SearchRow` or from the JSON of a
 //! `SearchRow`). What stays with the program comes through [`SearchBackend`]: the rows and the
 //! index status, the remembered state, the clipboard, device facts (plugged in, device name, the
-//! open profile's mode chain), the binding edits with their Undo records (`gremlin.binding_edit`)
+//! open profile's mode chain), the binding edits with their Undo records (the binding edit)
 //! and Listen's listeners. A change to the model is returned as [`Changes`]: which signals to emit,
 //! whether the list reset, and how to arm the two timers (the model owns the timers, as Qt timers).
 
@@ -265,7 +265,7 @@ impl Default for SearchWindow {
 }
 
 impl SearchWindow {
-    /// `__init__` up to the index: loads the remembered state (the caller then follows the
+    /// The start, up to the index: loads the remembered state (the caller then follows the
     /// index and calls [`SearchWindow::run`]).
     pub fn new(be: &dyn SearchBackend) -> SearchWindow {
         let mut window = SearchWindow::default();

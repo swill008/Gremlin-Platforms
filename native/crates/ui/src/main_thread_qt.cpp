@@ -36,7 +36,7 @@ bool gremlin_ui_next_turn(rust::Box<MainJob> job)
     if (app == nullptr) {
         return false;
     }
-    // A zero-length single-shot timer (gremlin.notice.NoticeTimer): it runs at the event
+    // A zero-length single-shot timer (the program's notice timer): it runs at the event
     // loop's next turn, after the calls already posted, whatever is posted meanwhile.
     auto holder = std::make_shared<rust::Box<MainJob>>(std::move(job));
     QTimer::singleShot(0, app, [holder] { gremlin_ui_run_main_job(std::move(*holder)); });

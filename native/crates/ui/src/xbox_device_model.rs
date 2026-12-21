@@ -136,7 +136,7 @@ pub mod qobject {
         #[qinvokable]
         fn reload(self: Pin<&mut XboxOutputListModel>);
 
-        /// `_reload_soon` slot: one read for a burst of notices.
+        /// Slot `_reload_soon`: one read for a burst of notices.
         #[qinvokable]
         #[cxx_name = "_reloadSoon"]
         fn reload_soon(self: Pin<&mut XboxOutputListModel>);
@@ -218,7 +218,7 @@ pub mod qobject {
         #[qinvokable]
         fn reload(self: Pin<&mut XboxPadSectionsModel>);
 
-        /// `_reload_soon` slot: one read for a burst of notices.
+        /// Slot `_reload_soon`: one read for a burst of notices.
         #[qinvokable]
         #[cxx_name = "_reloadSoon"]
         fn reload_soon(self: Pin<&mut XboxPadSectionsModel>);
@@ -616,7 +616,7 @@ impl qobject::XboxOutputListModel {
         roles_of(&win::ROLES)
     }
 
-    /// `_rebuild`: reads the profile and shows the rows again.
+    /// Reads the profile and shows the rows again.
     fn rebuild(mut self: Pin<&mut Self>) {
         let devices = devices_now();
         let rows = win::build_rows(&devices, self.live.pad_id, &self.filter);

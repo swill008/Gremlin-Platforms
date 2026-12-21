@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! MAIN-HOSTS (`qt_base`): the `signal` QML context property, `gremlin.signal.signal`
+//! MAIN-HOSTS (`qt_base`): the `signal` QML context property, the signal object
 //! (28 Qt signals) as a QObject over the program's notice hub.
 //!
 //! - hub to Qt: [`install`] subscribes every topic ([`Delivery::Auto`], so on the main

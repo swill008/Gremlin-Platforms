@@ -231,7 +231,7 @@ pub mod qobject {
         );
 
         // The private slots, kept for the tests that drive them.
-        /// `_on_config`.
+        /// On config.
         #[qinvokable]
         #[cxx_name = "_onConfig"]
         fn on_config(self: Pin<&mut ScreenSaverModeModel>);
@@ -252,7 +252,7 @@ pub mod qobject {
         #[qinvokable]
         #[cxx_name = "_onDevicesChanged"]
         fn devices_replugged(self: Pin<&mut ScreenSaverModeModel>);
-        /// `_expire_in_use`: the "in use now" timer fires now.
+        /// The "in use now" timer fires now.
         #[qinvokable]
         #[cxx_name = "_expireInUse"]
         fn expire_in_use_now(self: Pin<&mut ScreenSaverModeModel>);
@@ -264,7 +264,7 @@ pub mod qobject {
         #[qinvokable]
         #[cxx_name = "_inUseTimerInterval"]
         fn in_use_timer_interval(self: &ScreenSaverModeModel) -> i32;
-        /// `_reading_inputs`.
+        /// Reading inputs.
         #[qinvokable]
         #[cxx_name = "_readingInputs"]
         fn reading_inputs(self: &ScreenSaverModeModel) -> bool;
@@ -318,7 +318,7 @@ static LIVE: Mutex<Vec<(u64, cxx_qt::CxxQtThread<qobject::ScreenSaverModeModel>)
 
 static NEXT_ID: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(1);
 
-/// What the program tells every window (the signal handlers and the core's listeners).
+/// What the program tells every window (the notice handlers and the core's listeners).
 #[derive(Clone)]
 enum Core {
     Config,
@@ -651,7 +651,7 @@ impl qobject::ScreenSaverModeModel {
     }
 
     /// Starts `job` on a program thread; its result is queued back here. One that can't start
-    /// is logged and taken at once (`_start`).
+    /// is logged and taken at once.
     fn start_job(mut self: Pin<&mut Self>, be: &std::sync::Arc<dyn ScreenSaverBackend>, job: Job) {
         let handle = self.qt_thread();
         let name = job.thread_name();
@@ -904,7 +904,7 @@ fn each(f: impl Fn(Pin<&mut qobject::ScreenSaverModeModel>) + Clone + Send + 'st
     });
 }
 
-/// Tells every window what the program told it, at once as the signal handlers and the
+/// Tells every window what the program told it, at once as the notice handlers and the
 /// core's listeners ran: on the Qt thread each model takes it in the call. A model in the
 /// middle of a changing step takes it at the end of that step, before the step's signals
 /// (the model's state can't be entered twice); one in the middle of a read has it queued to

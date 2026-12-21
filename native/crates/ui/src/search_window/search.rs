@@ -26,7 +26,7 @@ impl SearchWindow {
         changes
     }
 
-    /// `_in_scope`.
+    /// In scope.
     fn in_scope(&self, rows: &[Arc<WindowRow>]) -> Vec<Arc<WindowRow>> {
         match self.look_in.as_str() {
             "this" => rows
@@ -54,7 +54,7 @@ impl SearchWindow {
         }
     }
 
-    /// `_passes`.
+    /// Passes.
     fn passes(&self, row: &WindowRow) -> bool {
         let kinds: Vec<&String> = self
             .filters_on
@@ -64,13 +64,13 @@ impl SearchWindow {
         kinds.is_empty() || kinds.iter().any(|k| row.kinds.contains(k))
     }
 
-    /// `_run`: match the in-scope rows, count the kinds, then lay the results out.
+    /// Match the in-scope rows, count the kinds, then lay the results out.
     pub fn run(&mut self, be: &dyn SearchBackend) -> Changes {
         let rows = self.in_scope(&be.rows());
         let text = py_strip(&self.text).to_owned();
         let mut matched: Vec<Pair> = Vec::new();
         // `parse` gives a bad pattern as `Query.error` and never raises, so
-        // `_query_error` stays empty (every row then fails to match).
+        // The query error stays empty (every row then fails to match).
         self.query_error = String::new();
         if !text.is_empty() {
             let query = search_query::parse(&text, self.case, self.word, self.regex);
@@ -113,7 +113,7 @@ impl SearchWindow {
         }
     }
 
-    /// `_vocabulary`: every name the rows hold, sorted by `casefold`.
+    /// Every name the rows hold, sorted by `casefold`.
     pub(super) fn vocabulary(rows: &[Arc<WindowRow>]) -> Vec<String> {
         let mut words: BTreeSet<String> = BTreeSet::new();
         for row in rows {
@@ -140,7 +140,7 @@ impl SearchWindow {
         words
     }
 
-    /// `_nothing_found`.
+    /// Nothing found.
     fn nothing_found(&mut self, text: &str, rows: &[Arc<WindowRow>]) {
         self.did_you_mean = String::new();
         self.hints = Vec::new();
@@ -218,7 +218,7 @@ impl SearchWindow {
         }
     }
 
-    /// `_update_status`: true when the status text or the unreadable list changed.
+    /// True when the status text or the unreadable list changed.
     fn update_status(&mut self, be: &dyn SearchBackend) -> bool {
         let status = be.status().unwrap_or_else(IndexStatus::building);
         let bad = status.unreadable;

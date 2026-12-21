@@ -273,7 +273,7 @@ impl Server {
         &self.targets
     }
 
-    /// `_get`.
+    /// Get.
     pub fn get(&self, key: &str) -> Value {
         self.server
             .get(key)
@@ -294,7 +294,7 @@ impl Server {
         }
     }
 
-    /// `str(self._get(key))`.
+    /// The text of the setting `key`.
     pub fn text(&self, key: &str) -> String {
         py_str(&self.get(key))
     }
@@ -338,7 +338,7 @@ impl Server {
         }
     }
 
-    /// `_say`.
+    /// Say.
     fn say(&mut self, text: &str, failed: bool, out: &mut Vec<Event>) {
         if text != self.message || failed != self.failed {
             self.message = text.to_owned();

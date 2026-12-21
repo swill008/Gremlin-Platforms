@@ -294,7 +294,7 @@ impl qobject::OscMonitorModel {
         self.count_changed();
     }
 
-    /// `_rebuild`.
+    /// Rebuild.
     fn rebuild(mut self: Pin<&mut Self>) {
         self.as_mut().begin_reset_model();
         self.as_mut().rust_mut().st.rebuild();
@@ -326,7 +326,7 @@ impl qobject::OscMonitorModel {
         }
     }
 
-    /// `_set_active`: on, the messages kept so far show and the port is held open.
+    /// On, the messages kept so far show and the port is held open.
     fn set_active(mut self: Pin<&mut Self>, on: bool) {
         let _call = InBackendCall::enter();
         let backend = win::monitor_backend();
@@ -351,7 +351,7 @@ impl qobject::OscMonitorModel {
         self.active_changed();
     }
 
-    /// `_on_note`.
+    /// On note.
     fn on_note(self: Pin<&mut Self>, entry: &QString) {
         if let Some(entry) = Entry::from_json(&entry.to_string()) {
             self.took(entry);
@@ -381,7 +381,7 @@ impl qobject::OscMonitorModel {
         QString::from(why.unwrap_or_default().as_str())
     }
 
-    /// `_on_note`: a message arrived (only while active).
+    /// A message arrived (only while active).
     fn took(mut self: Pin<&mut Self>, entry: Entry) {
         if !self.st.active() {
             return;

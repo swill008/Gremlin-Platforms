@@ -111,7 +111,7 @@ pub fn is_virtual_device(name: &str, instance_id: &str) -> bool {
     VIRTUAL_NAMES.iter().any(|m| n.contains(m)) || VIRTUAL_IDS.iter().any(|m| i.contains(m))
 }
 
-/// A remembered device (a cleaned `_device_row`).
+/// A remembered device (a cleaned saved row).
 #[derive(Debug, Clone, PartialEq)]
 pub struct DeviceRow {
     pub key: String,
@@ -140,7 +140,7 @@ impl DeviceRow {
     }
 }
 
-/// `_device_row`: a saved row, cleaned; `None` when it isn't one (no key).
+/// A saved row, cleaned; `None` when it isn't one (no key).
 pub fn device_row(row: &Value) -> Option<DeviceRow> {
     let row = row.as_object()?;
     if !row.get("key").is_some_and(py_truthy) {
@@ -326,7 +326,7 @@ pub fn found_text(row: &DeviceRow, now: &LocalTime) -> String {
     }
 }
 
-/// `_device_view`: a remembered device as the Devices tab shows it.
+/// A remembered device as the Devices tab shows it.
 pub fn device_view(row: &DeviceRow, now: &LocalTime) -> Value {
     json!({
         "key": row.key,
@@ -376,14 +376,14 @@ pub fn checked_text(rows: &[DeviceRow], clock: &str) -> String {
     format!("Checked {clock} \u{b7} {text}")
 }
 
-/// `_automatic_rows`: Automatic rows that aren't virtual.
+/// Automatic rows that aren't virtual.
 pub fn automatic_rows(rows: &[DeviceRow]) -> Vec<&DeviceRow> {
     rows.iter()
         .filter(|r| r.choice == AUTOMATIC && !r.virtual_)
         .collect()
 }
 
-/// `_row_of`: the remembered row a connected device belongs to (S43): the row that holds its
+/// The remembered row a connected device belongs to (S43): the row that holds its
 /// exact Windows id first, then by its numbers. `name_of` reads the device's name (called only
 /// when rows with different names share its numbers; "" when it can't be read).
 pub fn row_of<'a>(
@@ -418,7 +418,7 @@ pub fn row_of<'a>(
     same.into_iter().find(|r| r.key == key)
 }
 
-/// `_saved_pairs`: the connected devices of the Automatic rows as `(name, id)` for
+/// The connected devices of the Automatic rows as `(name, id)` for
 /// `DeviceDisabler.disable`, never a virtual one (S21, S35, S43). `present` are the connected
 /// HID devices' instance ids in order.
 pub fn saved_pairs(

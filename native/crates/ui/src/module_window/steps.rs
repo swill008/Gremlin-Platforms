@@ -4,7 +4,7 @@
 
 use super::*;
 
-/// A `_home_step` block open in the model ([`Home::open_step`]); an inner block has no
+/// A Home step block open in the model ([`Home::open_step`]); an inner block has no
 /// `before` and records nothing.
 #[derive(Debug, Default)]
 pub struct OpenStep {
@@ -15,7 +15,7 @@ pub struct OpenStep {
 }
 
 impl Home {
-    /// `_home_state`: the layout options, the divider, and optionally the Logical Device
+    /// The layout options, the divider, and optionally the Logical Device
     /// picture and one card's device image (slug, device name, guid).
     pub fn home_state(
         &self,
@@ -42,7 +42,7 @@ impl Home {
         state
     }
 
-    /// `_home_step`: records what `f` changes as one step (the outermost block only).
+    /// Records what `f` changes as one step (the outermost block only).
     pub fn step<R>(
         &mut self,
         st: &dyn Status,
@@ -63,7 +63,7 @@ impl Home {
         out
     }
 
-    /// The start of a `_home_step` block the model runs itself, when its slot must run
+    /// The start of a Home step block the model runs itself, when its slot must run
     /// effects inside the block (`dropSlugBefore` reloads between the unstack and the move).
     pub fn open_step(
         &mut self,
@@ -124,7 +124,7 @@ impl Home {
         self.add_step(label, undo, redo);
     }
 
-    /// `_add_step`: `undo` and `redo` are what `_apply_state` puts back or redoes.
+    /// `undo` and `redo` are what applying the state puts back or redoes.
     pub fn add_step(&mut self, label: &str, undo: Map<String, Value>, redo: Map<String, Value>) {
         self.undo_steps.push(Step {
             label: label.to_string(),
@@ -139,7 +139,7 @@ impl Home {
         self.fx(Effect::StepsChanged);
     }
 
-    /// `_apply_state`.
+    /// Apply state.
     fn apply_state(&mut self, st: &dyn Status, state: &Map<String, Value>) {
         for key in HOME_LAYOUT_KEYS {
             if let Some(value) = state.get(key) {
@@ -204,8 +204,8 @@ impl Home {
         self.fx(Effect::StepsChanged);
     }
 
-    /// `_forget_steps_on_switch`: another profile opened, its Home steps start empty.
-    /// `profile` is `id(shared_state.current_profile)`.
+    /// Another profile opened, its Home steps start empty.
+    /// `profile` is the id of the open profile.
     pub fn forget_steps_on_switch(&mut self, profile: u64) {
         if self.steps_profile == Some(profile) {
             return;

@@ -38,12 +38,12 @@ pub mod qobject {
         #[qsignal]
         fn changed(self: Pin<&mut OscCardStatus>);
 
-        /// `_on_listen`: the runtime's listen state changed.
+        /// The runtime's listen state changed.
         #[qinvokable]
         #[cxx_name = "_onListen"]
         fn on_listen(self: Pin<&mut OscCardStatus>);
 
-        /// `_on_message`: a message arrived (the line it shows).
+        /// A message arrived (the line it shows).
         #[qinvokable]
         #[cxx_name = "_onMessage"]
         fn on_message(self: Pin<&mut OscCardStatus>, text: &QString);
@@ -120,7 +120,7 @@ fn direct(kind: i32, text: &str) -> bool {
         && qobject::osc_card_deliver(kind, &QString::from(text))
 }
 
-/// The runtime's listen state changed (the signal handlers): on the Qt thread every card
+/// The runtime's listen state changed (the notice handlers): on the Qt thread every card
 /// reads it in the call; otherwise (or inside a backend call) it is queued.
 pub fn listen_changed() {
     if direct(0, "") {

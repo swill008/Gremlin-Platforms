@@ -112,7 +112,7 @@ QObject* GremlinModelFactory::create(const QString& typeName, QObject* parent)
 QObject* GremlinModelFactory::create(const QString& typeName, QObject* parent,
                                      const QJSValue& props)
 {
-    // `_props_from_js`: QVariantMap would sort the keys; the iterator keeps the literal's
+    // QVariantMap would sort the keys; the iterator keeps the literal's
     // order.
     std::vector<std::pair<QString, QVariant>> values;
     if (!props.isUndefined() && !props.isNull()) {

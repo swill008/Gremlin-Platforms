@@ -243,17 +243,17 @@ static LIVE: Mutex<Vec<cxx_qt::CxxQtThread<qobject::OscDeviceManagementModel>>> 
 
 /// Rust state behind `OscDeviceManagementModel`.
 pub struct OscDeviceManagementModelRust {
-    /// `_mode`: the profile mode the description role reads (`setMode`).
+    /// The profile mode the description role reads (`setMode`).
     mode: String,
-    /// `_capture_only`: the next message is only reported, not added.
+    /// The next message is only reported, not added.
     capture_only: bool,
-    /// `_capture`: the Add window's settings used by Listen and Bulk capture.
+    /// The Add window's settings used by Listen and Bulk capture.
     capture: Map<String, Value>,
-    /// `_bulk`: Bulk capture listens.
+    /// Bulk capture listens.
     bulk_active: bool,
     /// The last Bulk capture's state (kept after it stops: `bulkSkipped` still reads it).
     bulk: Option<BulkCapture>,
-    /// `_bulk_skipped`.
+    /// Default.
     skipped: i32,
 }
 

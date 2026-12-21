@@ -100,7 +100,7 @@ pub mod qobject {
         /// `signal.deviceChangeEvent`.
         #[qinvokable]
         fn device_change(self: Pin<&mut UIState>);
-        /// `signal.profileChanged`: `_device_change`, then `clearKeyboardInput`.
+        /// `signal.profileChanged`: the device change, then `clearKeyboardInput`.
         #[qinvokable]
         fn profile_changed(self: Pin<&mut UIState>);
     }
@@ -321,7 +321,7 @@ impl qobject::UIState {
     }
 
     fn profile_changed(mut self: Pin<&mut Self>) {
-        // Two slots in the order they were connected: `_device_change`, then
+        // Two slots in the order they were connected: the device change, then
         // `clearKeyboardInput`; the first raising does not stop the second.
         let result = self
             .as_mut()

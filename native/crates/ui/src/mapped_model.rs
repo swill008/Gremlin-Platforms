@@ -411,8 +411,8 @@ macro_rules! mapped_model {
                     // the call raised out of the slot after beginResetModel, before
                     // endResetModel: the same here (the rows and the stamp stay). Not
                     // reachable from a loaded profile: a Map to vJoy's input type is read
-                    // as an InputType (map_to_vjoy, PropertyType.InputType), so `_maps_of`'s
-                    // InputType(...) never raises.
+                    // as an InputType, so the maps lookup's InputType(...)
+                    // never raises.
                     return;
                 };
                 self.as_mut().rust_mut().get_mut().0.rows = rows;

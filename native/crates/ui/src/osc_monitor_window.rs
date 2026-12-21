@@ -27,7 +27,7 @@ pub const LIMIT: usize = 200;
 /// The matched text of a row no input took.
 pub const NO_INPUT: &str = "no input";
 /// What the runtime notes as the matched input of a message from a sender not on the
-/// allow-list (`gremlin.osc.BLOCKED`, S160).
+/// allow-list (the blocked list, S160).
 pub const BLOCKED: &str = "blocked";
 
 /// The roles, in the order of their ids (`UserRole + 1 + index`).
@@ -120,7 +120,7 @@ fn arg_of(v: &Value) -> Option<Arg> {
     })
 }
 
-/// `_value_text`.
+/// Value text.
 pub fn value_text(arg: &Arg) -> String {
     match arg {
         Arg::Bool(true) => "true".to_owned(),
@@ -341,7 +341,7 @@ impl Monitor {
         self.shown.len()
     }
 
-    /// `_role`.
+    /// Role.
     pub fn role(entry: &Entry, name: &str) -> Option<Cell> {
         let text = |s: String| Some(Cell::Text(s));
         match name {
@@ -366,7 +366,7 @@ impl Monitor {
         Self::role(self.shown.get(row)?, name)
     }
 
-    /// `_wanted`: whether an entry shows under Show outgoing and the filter.
+    /// Whether an entry shows under Show outgoing and the filter.
     pub fn wanted(&self, entry: &Entry) -> bool {
         if !self.show_out && entry.outgoing {
             return false;
@@ -385,7 +385,7 @@ impl Monitor {
         search.tags_in(&hay) && casefold(&hay).contains(&casefold(strip(&search.text)))
     }
 
-    /// `_rebuild`: the shown rows again from every message held.
+    /// The shown rows again from every message held.
     pub fn rebuild(&mut self) {
         self.shown = self
             .all
@@ -395,7 +395,7 @@ impl Monitor {
             .collect();
     }
 
-    /// Switching on or off (`_set_active`): the change, `None` when nothing changes.
+    /// Switching on or off: the change, `None` when nothing changes.
     /// On: the traffic log's messages become the held ones (the caller rebuilds).
     pub fn set_active(&mut self, on: bool, recent: impl FnOnce() -> Vec<Entry>) -> bool {
         if on == self.active {
@@ -408,14 +408,14 @@ impl Monitor {
         true
     }
 
-    /// `_set_paused`: whether it changed.
+    /// Whether it changed.
     pub fn set_paused(&mut self, on: bool) -> bool {
         let changed = on != self.paused;
         self.paused = on;
         changed
     }
 
-    /// `_set_filter`: whether it changed (the caller rebuilds).
+    /// Whether it changed (the caller rebuilds).
     pub fn set_filter(&mut self, text: &str) -> bool {
         let changed = text != self.filter;
         if changed {
@@ -424,7 +424,7 @@ impl Monitor {
         changed
     }
 
-    /// `_set_show_out`: whether it changed (the caller rebuilds).
+    /// Whether it changed (the caller rebuilds).
     pub fn set_show_outgoing(&mut self, on: bool) -> bool {
         let changed = on != self.show_out;
         self.show_out = on;
@@ -436,7 +436,7 @@ impl Monitor {
         self.all.clear();
     }
 
-    /// `_on_note`: keeps a message and says what the shown rows must do, in order; `None`
+    /// Keeps a message and says what the shown rows must do, in order; `None`
     /// while paused (the message is dropped).
     pub fn note(&mut self, entry: Entry) -> Option<Vec<Step>> {
         if self.paused {
@@ -567,7 +567,7 @@ pub fn parse_first(text: &str) -> Option<First> {
     }
 }
 
-/// `_first_value`; `None` is no value.
+/// The first value; `None` is no value.
 pub fn first_value(value: Option<&First>) -> String {
     let text = match value {
         None => return String::new(),
@@ -630,7 +630,7 @@ impl CardStatus {
         self.warn
     }
 
-    /// `_set`: whether the shown line changed.
+    /// Whether the shown line changed.
     fn set(&mut self, text: &str, warn: bool) -> bool {
         let changed = (text, warn) != (self.text.as_str(), self.warn);
         if changed {
@@ -647,7 +647,7 @@ impl CardStatus {
         out.push(Effect::StopTimers);
     }
 
-    /// `_on_listen`: the listen state changed (or the start). Returns whether the line
+    /// The listen state changed (or the start). Returns whether the line
     /// changed and the timer effects.
     pub fn on_listen(&mut self, info: &ListenInfo) -> (bool, Vec<Effect>) {
         self.listen = listen_text(info);
@@ -661,7 +661,7 @@ impl CardStatus {
         (self.set(&text, warn), out)
     }
 
-    /// `_on_message`: a message arrived at `now` (monotonic seconds).
+    /// A message arrived at `now` (monotonic seconds).
     pub fn on_message(&mut self, text: String, now: f64) -> (bool, Vec<Effect>) {
         self.pending = Some(text);
         self.showing_message = true;
@@ -683,7 +683,7 @@ impl CardStatus {
         (false, out)
     }
 
-    /// `_flush`: the throttle timer ran out (or at once): the pending message shows.
+    /// The throttle timer ran out (or at once): the pending message shows.
     pub fn flush(&mut self, now: f64) -> bool {
         let Some(text) = self.pending.take() else {
             return false;
@@ -698,7 +698,7 @@ impl CardStatus {
         self.flush(now)
     }
 
-    /// `_back_to_listening`.
+    /// Back to listening.
     pub fn back_to_listening(&mut self) -> (bool, Vec<Effect>) {
         let mut out = Vec::new();
         self.stop_message(&mut out);

@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! J2-W9A: what the module models (Home's cards, Configure Module's list, the module file
+//! What the module models (Home's cards, Configure Module's list, the module file
 //! watch) ask of the rest of the program, as a Qt-free trait: the Rust backend
 //! (`backends/modules.rs`) implements
-//! it, the models (`module_model.rs`) call it. Moved out of `module_model.rs` so the Rust
-//! backend and its tests build with no feature (as the edit lock's trait moved in J2-W6).
+//! it, the models (`module_model.rs`) call it. Kept out of `module_model.rs` so the Rust
+//! backend and its tests build with no feature.
 
 use std::sync::{Arc, Mutex};
 
@@ -21,7 +21,7 @@ pub trait ModulesBackend: Status + Cards + Send + Sync {
     fn plog(&self, line: &str);
     /// `signal.configChanged.emit()`.
     fn config_changed(&self);
-    /// `id(shared_state.current_profile)`.
+    /// The id of the open profile.
     fn profile_id(&self) -> u64;
     fn axis_short(&self, number: i64) -> String;
     /// The module file's document for the Output Configuration view (traced; {} when missing
@@ -29,7 +29,7 @@ pub trait ModulesBackend: Status + Cards + Send + Sync {
     fn view_doc(&self, name: &str, guid: &str) -> Map<String, Value>;
     /// `saveViewConfig`'s write; the path written, `None` where the backend returned false.
     fn save_view(&self, name: &str, guid: &str, incoming: &str) -> Option<String>;
-    /// The card's claim friendly name for an input (`_source_claim` cache, `claim_friendly`).
+    /// The card's claim friendly name for an input (cached, `claim_friendly`).
     fn source_friendly(
         &self,
         model: u64,
@@ -43,7 +43,7 @@ pub trait ModulesBackend: Status + Cards + Send + Sync {
     fn clear_claims(&self, model: u64);
     fn osc_address(&self, guid: &str, kind: &str, hid: i64) -> String;
     fn last_from_hid(&self, direction: &str) -> bool;
-    /// `_poll_dest_last`'s reads: each output card whose last output changed, as (slug,
+    /// The destination poll's reads: each output card whose last output changed, as (slug,
     /// kind, id, claim friendly name), in card order.
     fn dest_poll(
         &self,
@@ -60,7 +60,7 @@ pub trait ModulesBackend: Status + Cards + Send + Sync {
     fn remove_logical_image(&self) -> bool;
     fn store_call(&self, name: &str, args: &[&str]) -> Value;
     // Configure Module
-    /// `_load_module_doc` and the "open module" line.
+    /// Loading the module file, and the "open module" line.
     fn open_module(&self, name: &str, guid: &str) -> Map<String, Value>;
     /// The device's controls (03 S151): its live list when plugged in, else the folder's.
     /// `None` for a device that is neither plugged in nor set up here.
@@ -72,7 +72,7 @@ pub trait ModulesBackend: Status + Cards + Send + Sync {
     /// The keys in the order a set of them iterates.
     fn set_order(&self, keys: &[i64]) -> Vec<i64>;
     fn typing_in_a_text_box(&self) -> bool;
-    /// `_same_device`: `Some(guid)` (the loaded device's id, or a re-plugged stick's new one).
+    /// `Some(guid)` (the loaded device's id, or a re-plugged stick's new one).
     fn same_device(&self, event_guid: &str, guid: &str, name: &str) -> Option<String>;
     /// The module file Save writes (made with its folder); `Err` is the failure as the Persist
     /// log shows a value (its plain words in quotes).

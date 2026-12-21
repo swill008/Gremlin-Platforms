@@ -182,7 +182,7 @@ pub struct OscLayoutModelRust {
 
 impl cxx_qt::Initialize for qobject::OscLayoutModel {
     fn initialize(mut self: Pin<&mut Self>) {
-        // `__init__`: the page over its backend, its first rebuild through the base.
+        // The start: the page over its backend, its first rebuild through the base.
         let Some(makers) = crate::layout_pages::makers() else {
             log::error!("OscLayoutModel: no page makers installed");
             return;

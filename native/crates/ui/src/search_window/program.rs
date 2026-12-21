@@ -49,7 +49,7 @@ pub enum UndoOutcome {
 }
 
 /// What the Search window needs from the program (the index, `window_placement`,
-/// `shared_state`, `binding_edit`, `hardware` and the clipboard).
+/// the open profile, the binding edits, the hardware and the clipboard).
 pub trait SearchBackend: Send + Sync {
     /// `search_index().rows()` (nothing when there is no index yet).
     fn rows(&self) -> Vec<Arc<WindowRow>>;
@@ -85,7 +85,7 @@ pub trait SearchBackend: Send + Sync {
     /// Search's edits can be undone until the profile is saved or closed.
     fn can_undo(&self) -> bool;
     fn undo(&self) -> UndoOutcome;
-    /// Index the open profile again (`_rebuild_open`).
+    /// Index the open profile again.
     fn rebuild_open(&self);
     /// A window opens: follow the index (it may be older than the window, so the open
     /// profile and the Device Library's setups are read again).

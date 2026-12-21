@@ -207,7 +207,7 @@ pub trait WindowTraceHost: Send + Sync {
     fn note(&self, control: &str, text: &str, ring: bool);
     /// `window_state.remember(key=value)`.
     fn remember(&self, key: &str, value: Option<bool>);
-    /// `_remember_all`: the window's values, and the clock text as `at`.
+    /// The window's values, and the clock text as `at`.
     fn remember_all(&self, values: Vec<(&'static str, RememberValue)>);
     /// `window_state.set_page(name, what)`.
     fn set_page(&self, name: &str, what: &str);
@@ -448,7 +448,7 @@ fn read_window() -> Option<WindowRead> {
     })
 }
 
-/// `_remember_all`: the window's values with the clock text.
+/// The window's values with the clock text.
 fn remember_all(host: &dyn WindowTraceHost) {
     let Some(win) = read_window() else {
         return;
@@ -658,7 +658,7 @@ impl ffi::WindowTrace {
     }
 }
 
-/// `_active_changed`: at most one line a second.
+/// At most one line a second.
 fn active_changed_now() {
     let Some(host) = wt_host() else {
         return;
@@ -683,7 +683,7 @@ fn active_changed_now() {
     }
 }
 
-/// `_active_line`: the last state, with how many changes came between.
+/// The last state, with how many changes came between.
 fn active_line_now() {
     let win = match window_now() {
         WinNow::None => return,

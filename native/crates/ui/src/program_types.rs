@@ -95,7 +95,7 @@ fn thread_name() -> QString {
     QString::from(std::thread::current().name().unwrap_or("unnamed"))
 }
 
-/// The Input Tester's link (`gremlin.input_tester_link`): where the tester is and its start.
+/// The Input Tester's link (the Input Tester link): where the tester is and its start.
 pub trait TesterLink: Send + Sync {
     /// `tester_path() is not None`.
     fn built(&self) -> bool;

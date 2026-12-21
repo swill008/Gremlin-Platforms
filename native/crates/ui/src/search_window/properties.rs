@@ -15,7 +15,7 @@ use super::{
 };
 
 impl SearchWindow {
-    /// `_load_state`.
+    /// Load state.
     pub fn load_state(&mut self, state: &Value) {
         let get = |name: &str| state.get(name);
         self.text = get("text")
@@ -57,7 +57,7 @@ impl SearchWindow {
             .unwrap_or_default();
     }
 
-    /// `_save_state`'s value.
+    /// The value to save.
     pub fn state_value(&self) -> Value {
         json!({
             "text": self.text,
@@ -169,7 +169,7 @@ impl SearchWindow {
         )
     }
 
-    /// The row's roles as a map (`get`, `_plain`); empty for a row that isn't there.
+    /// The row's roles as a map (`get`); empty for a row that isn't there.
     pub fn plain(&self, row: i64) -> Map<String, Value> {
         self.item(row).map(Item::plain).unwrap_or_default()
     }
@@ -188,7 +188,7 @@ impl SearchWindow {
         self.item(row)?.result_row().cloned()
     }
 
-    /// `_editable`: the row's `SearchRow` when it is an action of the open profile.
+    /// The row's `SearchRow` when it is an action of the open profile.
     pub(super) fn editable(&self, row: i64) -> Option<Arc<WindowRow>> {
         self.found(row)
             .filter(|f| f.source == "open" && !f.action_tag.is_empty())
@@ -210,7 +210,7 @@ impl SearchWindow {
         changes
     }
 
-    /// matchCase (0), wholeWord (1) and regex (2): `_toggle`.
+    /// matchCase (0), wholeWord (1) and regex (2).
     pub fn set_toggle(&mut self, be: &dyn SearchBackend, which: usize, value: bool) -> Changes {
         let field = match which {
             0 => &mut self.case,
@@ -269,7 +269,7 @@ impl SearchWindow {
         }
     }
 
-    /// `_changed`: a toggle, scope or filter changed: search now and remember it.
+    /// A toggle, scope or filter changed: search now and remember it.
     pub(super) fn changed(&mut self, be: &dyn SearchBackend) -> Changes {
         let mut changes = Changes {
             debounce: Arm::Stop,

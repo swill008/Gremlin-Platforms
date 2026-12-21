@@ -190,7 +190,7 @@ fn reference(text: &str, out: &mut String) -> usize {
     1 + end
 }
 
-/// The old program's `_replace_charref` rule for a number (already clamped to at most 0x110000).
+/// The old program's character-reference rule for a number (already clamped to at most 0x110000).
 fn numeric(value: u32) -> String {
     if let Ok(at) = INVALID_CHARREFS.binary_search_by_key(&value, |(num, _)| *num) {
         return INVALID_CHARREFS[at].1.to_owned();

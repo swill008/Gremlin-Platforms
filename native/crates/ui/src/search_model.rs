@@ -335,7 +335,7 @@ impl cxx_qt::Initialize for qobject::SearchModel {
             live.push(self.qt_thread());
         }
         let Some(be) = win::backend() else { return };
-        // `__init__`: the remembered state, then follow the index and search.
+        // The start: the remembered state, then follow the index and search.
         let st = SearchWindow::new(be.as_ref());
         self.as_mut().rust_mut().st = st;
         be.follow();

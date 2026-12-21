@@ -31,7 +31,7 @@ impl qobject::InputItemModel {
         }
     }
 
-    /// The binding model of a row (`_binding_model`): made once per binding.
+    /// The binding model of a row: made once per binding.
     pub(super) fn data(&self, index: &QModelIndex, _role: i32) -> QVariant {
         let (Some(row), Some(p), Some(item)) = (row_of(index), port(), self.st.as_ref()) else {
             return QVariant::default();
@@ -178,7 +178,7 @@ impl qobject::InputItemBindingModel {
             Ok(outs) => {
                 if !outs.is_empty() {
                     // The tree changed: its editors are made again first (Python
-                    // `_create_action_models` ran before the signals).
+                    // the action models were made before the signals).
                     if let Some(backend) = crate::action_editor_backend::installed() {
                         backend.sync_tree(b.at());
                     }
