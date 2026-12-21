@@ -496,6 +496,72 @@ pub fn item_usages_alone(profile: &Profile, facts: &dyn UsageFacts, item: &Input
     found
 }
 
+/// `item_usages_alone` for several inputs of one build: one answer-once snapshot of the
+/// program's facts and one device-names map serve every item, so a question (a vJoy's claim,
+/// a device's name) is asked of the program once for the whole batch, not once per input.
+/// The answers are the same as asking per input, in the order of `items`. The snapshot is
+/// thrown away when the call returns, so the next build asks afresh.
+pub fn item_usages_for(
+    profile: &Profile,
+    facts: &dyn UsageFacts,
+    items: &[&Input],
+) -> Vec<Vec<Ref>> {
+    let facts = &AskOnce::new(facts);
+    let mut names: HashMap<String, String> = HashMap::new();
+    let no_children = HashMap::new();
+    let no_bound = HashMap::new();
+    items
+        .iter()
+        .map(|item| {
+            let mut found = Vec::new();
+            if !item.bindings.is_empty() {
+                item_usages_in(
+                    profile,
+                    facts,
+                    item,
+                    &mut names,
+                    &no_children,
+                    &no_bound,
+                    &mut found,
+                );
+            }
+            found
+        })
+        .collect()
+}
+
+/// The part of a profile the uses of some inputs are read from: the inputs `keep` accepts,
+/// the library's actions their bindings reach (in the library's order) and the device list,
+/// which is all `item_usages_for` and `item_usages_alone` read of a profile. Cheaper to copy
+/// out from under the profile's lock than the whole document; the rows over it are the rows
+/// over the whole profile (it holds no other modes, settings or scripts, which they don't read).
+pub fn slice_for_uses(profile: &Profile, keep: &dyn Fn(&Input) -> bool) -> Profile {
+    let inputs: Vec<Input> = profile.inputs.iter().filter(|i| keep(*i)).cloned().collect();
+    let mut reached: HashSet<&str> = HashSet::new();
+    for binding in inputs.iter().flat_map(|i| &i.bindings) {
+        let Some(root) = profile.action(&binding.root_action) else {
+            continue;
+        };
+        for action in walk_actions(profile, root) {
+            if let Some(id) = action.attribute("id") {
+                reached.insert(id);
+            }
+        }
+    }
+    Profile {
+        version: profile.version,
+        inputs,
+        library: profile
+            .library
+            .iter()
+            .filter(|a| a.attribute("id").is_some_and(|id| reached.contains(id)))
+            .cloned()
+            .collect(),
+        devices: profile.devices.clone(),
+        ..Profile::default()
+    }
+}
+
 fn item_usages_in(
     profile: &Profile,
     facts: &dyn UsageFacts,

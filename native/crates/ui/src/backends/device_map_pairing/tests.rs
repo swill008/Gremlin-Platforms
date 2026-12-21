@@ -65,7 +65,7 @@ impl DeviceMapWorld for World {
 }
 
 /// Module files read from the real folder; nothing else is asked of it here.
-struct Files(Mutex<u32>);
+pub(super) struct Files(pub(super) Mutex<u32>);
 
 impl FileOwner for Files {
     fn owner_name(&self) -> &'static str {

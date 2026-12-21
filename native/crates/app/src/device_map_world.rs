@@ -11,6 +11,7 @@ use std::sync::{Arc, Weak};
 use gremlin_core::dest_text::DestFacts;
 use gremlin_core::device_pack::PackStore;
 use gremlin_core::modules::{guid_key, KnownControls};
+use gremlin_core::pairing::guid_text;
 use gremlin_core::profile_xml::Profile;
 use gremlin_core::usages::UsageFacts;
 use gremlin_ui::backends::device_map_pairing::{DeviceMapWorld, IdSets};
@@ -88,6 +89,17 @@ impl DeviceMapWorld for ProgramDeviceMapWorld {
     fn with_profile(&self, read: &mut dyn FnMut(Option<&Profile>)) {
         let document = self.profile.with_open(|model| model.document().clone());
         read(Some(&document));
+    }
+
+    /// Only what the device's inputs' uses read is copied (`slice_for_uses`), not the whole
+    /// document: this runs for every card build.
+    fn with_device_profile(&self, uid: &str, read: &mut dyn FnMut(Option<&Profile>)) {
+        let slice = self.profile.with_open(|model| {
+            gremlin_core::usages::slice_for_uses(model.document(), &|input| {
+                guid_text(&input.device_id).as_deref() == Some(uid)
+            })
+        });
+        read(Some(&slice));
     }
 
     fn facts(&self) -> Arc<dyn UsageFacts> {

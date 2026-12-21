@@ -341,3 +341,184 @@ fn a_file_waiting_for_a_link_shows_its_name_and_is_no_missing_file() {
         "no missing-file reference"
     );
 }
+
+/// A fake that counts how often each question is asked.
+struct Counting {
+    inner: Fake,
+    asked: std::cell::RefCell<BTreeMap<String, usize>>,
+}
+
+impl Counting {
+    fn new(inner: Fake) -> Self {
+        Self {
+            inner,
+            asked: Default::default(),
+        }
+    }
+    fn note(&self, question: String) {
+        *self.asked.borrow_mut().entry(question).or_default() += 1;
+    }
+    fn most(&self) -> usize {
+        self.asked.borrow().values().copied().max().unwrap_or(0)
+    }
+}
+
+impl Facts for Counting {
+    fn plugged(&self, guid: &str, name: &str) -> bool {
+        self.note(format!("plugged {guid}"));
+        self.inner.plugged(guid, name)
+    }
+    fn device_name(&self, guid: &str, held: &str) -> String {
+        self.note(format!("name {guid} {held}"));
+        self.inner.device_name(guid, held)
+    }
+    fn vjoy_off(&self, vjoy_id: u32) -> bool {
+        self.note(format!("off {vjoy_id}"));
+        self.inner.vjoy_off(vjoy_id)
+    }
+    fn vjoy_claim(&self, vjoy_id: u32) -> Claim {
+        self.note(format!("claim {vjoy_id}"));
+        self.inner.vjoy_claim(vjoy_id)
+    }
+    fn vjoy_driver_ids(&self, vjoy_id: u32, kind: Kind) -> BTreeSet<u32> {
+        self.note(format!("driver {vjoy_id} {}", kind.name()));
+        self.inner.vjoy_driver_ids(vjoy_id, kind)
+    }
+    fn xbox_pad_count(&self) -> u32 {
+        self.note("pad count".to_owned());
+        self.inner.xbox_pad_count()
+    }
+    fn xbox_pad_label(&self, pad: u32) -> String {
+        self.note(format!("pad label {pad}"));
+        self.inner.xbox_pad_label(pad)
+    }
+    fn xbox_available(&self) -> bool {
+        self.note("xbox available".to_owned());
+        self.inner.xbox_available()
+    }
+    fn osc_target_ids(&self) -> Vec<String> {
+        self.note("osc targets".to_owned());
+        self.inner.osc_target_ids()
+    }
+    fn osc_output_enabled(&self) -> bool {
+        self.note("osc enabled".to_owned());
+        self.inner.osc_output_enabled()
+    }
+    fn osc_input(&self, uid: &str) -> Option<(InputType, i64)> {
+        self.note(format!("osc input {uid}"));
+        self.inner.osc_input(uid)
+    }
+    fn file_accessible(&self, path: &str) -> bool {
+        self.note(format!("file {path}"));
+        self.inner.file_accessible(path)
+    }
+    fn logical(&self) -> LogicalDevice {
+        self.note("logical".to_owned());
+        self.inner.logical()
+    }
+    fn key_name(&self, scan_code: u32, extended: bool) -> String {
+        self.note(format!("key {scan_code} {extended}"));
+        self.inner.key_name(scan_code, extended)
+    }
+}
+
+impl UsageFacts for Counting {
+    fn vjoy_module_name(&self, vjoy_id: u32) -> String {
+        self.note(format!("module name {vjoy_id}"));
+        self.inner.vjoy_module_name(vjoy_id)
+    }
+}
+
+/// One batch over a device's inputs gives the rows `item_usages_alone` gives per input and
+/// asks each question of the program once; a second batch asks afresh (so it sees a change).
+/// Fails on the old code: the per-input call has no snapshot, so a device's name or a vJoy's
+/// claim is asked again for every input (the `old` count below is above one), and
+/// `item_usages_for` did not exist.
+#[test]
+fn one_batch_asks_each_question_once_and_matches_per_input() {
+    let expected: Value = serde_json::from_str(EXPECTED).unwrap();
+    let mut old_most = 0;
+    let mut checked = 0;
+    for run in expected["runs"].as_array().unwrap() {
+        let spec = &expected["scenarios"][run["scenario"].as_str().unwrap()];
+        let text = repo_file(run["profile"].as_str().unwrap());
+        let profile = crate::profile_xml::read(&text).unwrap();
+        let items: Vec<&Input> = profile.inputs.iter().collect();
+
+        let old = Counting::new(fake_from(spec, &expected["key_names"]));
+        let alone: Vec<Vec<Ref>> = items
+            .iter()
+            .map(|i| item_usages_alone(&profile, &old, i))
+            .collect();
+        old_most = old_most.max(old.most());
+
+        let new = Counting::new(fake_from(spec, &expected["key_names"]));
+        let batch = item_usages_for(&profile, &new, &items);
+        assert_eq!(batch.len(), alone.len(), "{}", run["profile"]);
+        for (b, a) in batch.iter().zip(&alone) {
+            let b: Vec<Value> = b.iter().map(|r| r.usage.to_value()).collect();
+            let a: Vec<Value> = a.iter().map(|r| r.usage.to_value()).collect();
+            assert_eq!(b, a, "{}", run["profile"]);
+            checked += b.len();
+        }
+        // plugged / file questions are not cached by the snapshot (they are asked per
+        // action); every other question is asked once.
+        let repeated: Vec<_> = new
+            .asked
+            .borrow()
+            .iter()
+            .filter(|(q, n)| **n > 1 && !q.starts_with("plugged") && !q.starts_with("file"))
+            .map(|(q, n)| format!("{q} x{n}"))
+            .collect();
+        assert!(repeated.is_empty(), "{}: {repeated:?}", run["profile"]);
+
+        // A second batch asks again: the snapshot is gone, so a change shows.
+        let before = new.asked.borrow().len();
+        item_usages_for(&profile, &new, &items);
+        if before > 0 {
+            assert!(new.most() >= 2, "the second batch asked nothing afresh");
+        }
+    }
+    assert!(checked > 600, "{checked} rows");
+    assert!(
+        old_most > 1,
+        "the per-input path asks a question more than once"
+    );
+}
+
+/// The slice of a profile `slice_for_uses` hands out gives the same rows as the whole profile
+/// for the inputs it was cut for, and holds fewer inputs and library actions than the whole.
+/// Fails on the old code: there was no slice (the app copied the whole document per read).
+#[test]
+fn a_slice_for_one_device_reads_the_same_uses_as_the_whole_profile() {
+    let expected: Value = serde_json::from_str(EXPECTED).unwrap();
+    let mut smaller = false;
+    let mut rows = 0;
+    for run in expected["runs"].as_array().unwrap() {
+        let spec = &expected["scenarios"][run["scenario"].as_str().unwrap()];
+        let fake = fake_from(spec, &expected["key_names"]);
+        let text = repo_file(run["profile"].as_str().unwrap());
+        let profile = crate::profile_xml::read(&text).unwrap();
+        let devices: BTreeSet<String> =
+            profile.inputs.iter().map(|i| i.device_id.clone()).collect();
+        for device in devices {
+            let keep = |i: &Input| i.device_id == device;
+            let slice = slice_for_uses(&profile, &keep);
+            let whole_items: Vec<&Input> = profile.inputs.iter().filter(|i| keep(*i)).collect();
+            let slice_items: Vec<&Input> = slice.inputs.iter().collect();
+            let want = item_usages_for(&profile, &fake, &whole_items);
+            let got = item_usages_for(&slice, &fake, &slice_items);
+            assert_eq!(got.len(), want.len(), "{}: {device}", run["profile"]);
+            for (g, w) in got.iter().zip(&want) {
+                let g: Vec<Value> = g.iter().map(|r| r.usage.to_value()).collect();
+                let w: Vec<Value> = w.iter().map(|r| r.usage.to_value()).collect();
+                assert_eq!(g, w, "{}: {device}", run["profile"]);
+                rows += g.len();
+            }
+            smaller |= slice.inputs.len() < profile.inputs.len()
+                || slice.library.len() < profile.library.len();
+        }
+    }
+    assert!(rows > 300, "{rows} rows");
+    assert!(smaller, "the slice leaves something out");
+}
