@@ -85,6 +85,7 @@ def _open_copy(ui: Ui) -> list[Item]:
         for i in items
         if i["text"] == "Test Stick" and str(i["name"]).startswith("libraryRowName")
     )
+    # real click: selecting a list row has no action
     wtools.click_when_still(ui, LIBRARY, str(row["name"]))
     wtools.wait(
         ui,
@@ -92,7 +93,7 @@ def _open_copy(ui: Ui) -> list[Item]:
         lambda r: bool(wtools.named_all(r, "libraryButton_save")),
         "the pane's buttons of the chosen row",
     )
-    lh.press_button(ui, "copy")
+    ui.act(LIBRARY, "library.copy")
     return wtools.wait(
         ui,
         LIBRARY,
@@ -122,7 +123,7 @@ def test_many_modes_stay_inside_the_copy_window(program: Program, ui: Ui) -> Non
     combo = wtools.first(items, "libraryCopyTo")
     assert combo["x"] + combo["width"] <= right + 1, combo
     assert box["height"] <= 140 * max(1, program.call("state").get("scale", 1))
-    ui.press(LIBRARY, "libraryButton_cancel")
+    ui.act(LIBRARY, "library.page.cancel")
 
 
 def test_undo_follows_the_profile_to_its_new_name(program: Program, ui: Ui) -> None:
@@ -137,7 +138,7 @@ def test_undo_follows_the_profile_to_its_new_name(program: Program, ui: Ui) -> N
         )
     _open_profile(program, "undo", ph.MODES)
     _open_copy(ui)
-    ui.press(LIBRARY, "libraryButton_main")
+    ui.act(LIBRARY, "library.page.accept")
     wtools.wait(
         ui,
         LIBRARY,
@@ -146,7 +147,7 @@ def test_undo_follows_the_profile_to_its_new_name(program: Program, ui: Ui) -> N
     )
     new = _save_as(program, program.home / "profiles" / "undo new name.xml")
     assert _inputs(new, other) == 2
-    ui.press(LIBRARY, "undoBarUndo")
+    ui.act(LIBRARY, "library.undo")
     items = wtools.wait(
         ui,
         LIBRARY,
@@ -172,11 +173,11 @@ def _swap(program: Program, ui: Ui, name: str) -> tuple[Path, str]:
     other = _copy_stick(program)
     path = _open_profile(program, name, ph.MODES)
     _open_copy(ui)
-    ui.press(LIBRARY, "libraryButton_cancel")
+    ui.act(LIBRARY, "library.page.cancel")
     # Swap is under More in the pane's button row (10 S80).
-    lh.press_button(ui, "swap")
+    ui.act(LIBRARY, "library.swap")
     lh.wait_page(ui, "swap")
-    ui.press(LIBRARY, "libraryButton_main")
+    ui.act(LIBRARY, "library.page.accept")
     wtools.wait(
         ui, LIBRARY, lambda r: _says(r).startswith("Swapped."), "the swap's message"
     )
@@ -184,7 +185,7 @@ def _swap(program: Program, ui: Ui, name: str) -> tuple[Path, str]:
 
 
 def _undo(ui: Ui) -> str:
-    ui.press(LIBRARY, "undoBarUndo")
+    ui.act(LIBRARY, "library.undo")
     items = wtools.wait(
         ui, LIBRARY, lambda r: _says(r).startswith("Undone."), "the undo's message"
     )
@@ -203,7 +204,7 @@ def test_undo_of_a_swap_leaves_a_file_it_was_never_saved_in(
     assert (_inputs(new, STICK_ID), _inputs(new, other)) == (2, 0)
     assert old.read_bytes() == before, "the old file never had the swap"
     # Redo swaps only the profile that Undo changed.
-    ui.press(LIBRARY, "undoBarRedo")
+    ui.act(LIBRARY, "library.redo")
     wtools.wait(
         ui, LIBRARY, lambda r: not _says(r).startswith("Undone."), "the redo's message"
     )
@@ -221,6 +222,7 @@ def test_undo_of_a_discarded_swap_changes_no_file(program: Program, ui: Ui) -> N
     ui.wait(
         main, lambda r: any(i["text"] == "Discard" for i in r), "the question to save"
     )
+    # real click: the question to save has no action id
     ui.press(main, "Discard")
     deadline = time.monotonic() + WAIT_S
     while program.call("state").get("unsaved"):
@@ -253,14 +255,14 @@ def test_a_second_stick_imported_as_new_gets_its_own_card(
     ph.open_file(ui, program, files / "second.gmap")
     # One device here has the file's name, so Onto an existing device is
     # chosen at first (08 S59a); this test imports a second stick as new.
-    ui.press(ph.TITLE, "packTargetNew")
+    ui.act(ph.TITLE, "devicePack.target.new")
     ph.wait_rows(
         ui,
         lambda r: named(r, "packTargetNew")["checked"] is True,  # type: ignore[index]
         "As a new device",
     )
     ph.press_import(ui)
-    ui.press(ph.TITLE, "packReplace")
+    ui.act(ph.TITLE, "devicePack.warn.confirm")
     ph.wait_message(ui, "Saved")
     ui.close(ph.TITLE)
     deadline = time.monotonic() + WAIT_S
