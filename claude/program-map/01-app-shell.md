@@ -873,6 +873,7 @@ Obvious untested paths
 - SHARE-DEVICES (2026-12-18, S208): Rust tests in `core/src/health.rs` and `app/src/search_health.rs` (the check lists only what waits, is not in the red count, and the top line counts it by itself); the window test `test/parity_ui/test_share_devices.py` (Health after an import, Link…).
 
 - Save Diagnostics parts and dialog (vJoy Viewer batch, 2026-12-20, S132, S212, S213): `rs:os_win::diagnostics::tests::` (the nine parts, their labels and default ticks, sizes, the zip of the ticked parts, an unticked part left out, `<user>` replaced), `ui::diagnostics_window::choice_tests` (defaults, sizes like the picture, total, nothing ticked, minutes box, countdown, close during the countdown, dropping the dialog), `ui::backends::diagnostics::tests`, `app::shell::diag_calls::tests`, `app::diag_source` tests (the vJoy report, zip names), `test/parity_ui/test_diagnostics.py` (the window like picture 20, ticking changes the total).
+- G216-PACK (Live Log Reader and Search, to-do 216, S119-S123; branch act/g216-pack, lands after 2.0.7): new actions `liveLog.debug.file`, `liveLog.debug.level`, `liveLog.trace.show` (the Log and Show boxes; `DialogLiveLog.qml`, `LiveLogTrace.qml`) and `search.help` (the "?" mark's list; `DialogSearch.qml`); `test/parity_ui/test_actions_216_pack.py` runs each through `action.run` and reads the same result a click gives; each fails on the 2.0.7 build (`not_found`).
 
 ## 12. Review (user, 2026-10-06)
 
