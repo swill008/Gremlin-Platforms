@@ -17,7 +17,10 @@ pub fn plain_reason(e: &io::Error) -> Cow<'static, str> {
     };
     let words = match code {
         2 | 3 => "it isn't there",
-        5 | 1314 => "access was refused (read-only, or the program isn't allowed to write there)",
+        5 => {
+            "access was refused, because it's read-only or the program isn't allowed to write there"
+        }
+        1314 => "the program doesn't have the right to do that",
         32 | 33 => "another program has it open",
         39 | 112 => "the disk is full",
         19 => "the disk is write-protected",
@@ -25,9 +28,13 @@ pub fn plain_reason(e: &io::Error) -> Cow<'static, str> {
         145 => "the folder isn't empty",
         123 | 161 => "the name isn't valid",
         206 => "the path is too long",
-        21 | 15 => "the drive isn't ready",
+        21 => "the drive isn't ready",
+        15 => "the drive isn't there",
         _ => {
             let text = win_message(code);
+            if text.starts_with("Windows Error 0x") {
+                return Cow::Owned(text);
+            }
             let text = text.trim_end_matches('.');
             let mut chars = text.chars();
             return Cow::Owned(match chars.next() {
@@ -39,10 +46,15 @@ pub fn plain_reason(e: &io::Error) -> Cow<'static, str> {
     Cow::Borrowed(words)
 }
 
-/// "`what`: reason (file name)." The file's name only, never the whole path.
-pub fn plain_file_problem(what: &str, e: &io::Error, path: &Path) -> String {
+/// "reason (file name)": [`plain_reason`] with the file's name only, never the whole path.
+pub fn plain_reason_named(e: &io::Error, path: &Path) -> String {
     let name = path
         .file_name()
         .map_or_else(|| path.to_string_lossy(), |n| n.to_string_lossy());
-    format!("{what}: {} ({name}).", plain_reason(e))
+    format!("{} ({name})", plain_reason(e))
+}
+
+/// "`what`: reason (file name)."
+pub fn plain_file_problem(what: &str, e: &io::Error, path: &Path) -> String {
+    format!("{what}: {}.", plain_reason_named(e, path))
 }
