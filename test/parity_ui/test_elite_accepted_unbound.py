@@ -26,8 +26,8 @@ from .harness import Item, named
 from .test_elite_keep_both import open_tab, tab_count
 from .test_elite_real_keybinds import (  # noqa: F401  (rig is the module fixture)
     ELITE_WINDOW,
-    ROWS,
     HEADERS,
+    ROWS,
     Rig,
     alive,
     click_tab,

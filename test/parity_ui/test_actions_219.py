@@ -14,12 +14,12 @@ from . import card_helpers as ch
 from . import wtools
 from .harness import Ui
 from .test_edit_unplugged import (  # noqa: F401 - pytest fixture and helpers
+    SETUP,
     base,
     card_to_show,
     make_stick,
     open_setup,
     wire_profile,
-    SETUP,
 )
 
 

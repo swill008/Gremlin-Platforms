@@ -26,6 +26,7 @@ import shutil
 
 import pytest
 
+from . import wtools as wt
 from .harness import Item, named
 from .pack_helpers import popup_rows
 from .test_plugins_window import (  # noqa: F401  (rig is the module fixture)
@@ -36,7 +37,6 @@ from .test_plugins_window import (  # noqa: F401  (rig is the module fixture)
     rig,
     use_folder,
 )
-from . import wtools as wt
 
 SWAP = "eliteHardwareSwap_"
 

@@ -3,14 +3,7 @@
   "pyright": "1.1.414",
   "ruff": "0.15.22"
  },
- "pyright": [
-  {
-   "file": "tools/gremlin_mcp/server.py",
-   "rule": "reportReturnType",
-   "message": "Type \"Client\" is not assignable to return type \"_Client\"",
-   "count": 1
-  }
- ],
+ "pyright": [],
  "ruff": [
   {
    "file": "claude/audits/2026-12-13-export-hang/fexporthang_stacks.py",
@@ -187,6 +180,60 @@
    "count": 6
   },
   {
+   "file": "claude/audits/2026-12-19-plugins-gripes/research/conflicts-c2count.py",
+   "rule": "ANN001",
+   "message": "Missing type annotation for function argument `p`",
+   "count": 2
+  },
+  {
+   "file": "claude/audits/2026-12-19-plugins-gripes/research/conflicts-c2count.py",
+   "rule": "ANN201",
+   "message": "Missing return type annotation for public function `analyse`",
+   "count": 1
+  },
+  {
+   "file": "claude/audits/2026-12-19-plugins-gripes/research/conflicts-c2count.py",
+   "rule": "ANN201",
+   "message": "Missing return type annotation for public function `load`",
+   "count": 1
+  },
+  {
+   "file": "claude/audits/2026-12-19-plugins-gripes/research/conflicts-c2count.py",
+   "rule": "E501",
+   "message": "Line too long (N > N)",
+   "count": 7
+  },
+  {
+   "file": "claude/audits/2026-12-19-plugins-gripes/research/conflicts-c2count.py",
+   "rule": "E701",
+   "message": "Multiple statements on one line (colon)",
+   "count": 7
+  },
+  {
+   "file": "claude/audits/2026-12-19-plugins-gripes/research/conflicts-c2count.py",
+   "rule": "E702",
+   "message": "Multiple statements on one line (semicolon)",
+   "count": 9
+  },
+  {
+   "file": "claude/audits/2026-12-19-plugins-gripes/research/conflicts-c2count.py",
+   "rule": "F841",
+   "message": "Local variable `gen_only` is assigned to but never used",
+   "count": 1
+  },
+  {
+   "file": "claude/audits/2026-12-20-delegate-handler-crash-scan/probe.py",
+   "rule": "E402",
+   "message": "Module level import not at top of file",
+   "count": 1
+  },
+  {
+   "file": "claude/audits/2026-12-20-delegate-handler-crash-scan/probe.py",
+   "rule": "E501",
+   "message": "Line too long (N > N)",
+   "count": 14
+  },
+  {
    "file": "claude/plans/sensitivity-window-flow/mockup-1.py",
    "rule": "ANN001",
    "message": "Missing type annotation for function argument `bold`",
@@ -296,258 +343,6 @@
   },
   {
    "file": "claude/plans/sensitivity-window-flow/mockup-1.py",
-   "rule": "I001",
-   "message": "Import block is un-sorted or un-formatted",
-   "count": 1
-  },
-  {
-   "file": "native/crates/actions/tests/testdata/gen_auto_mapping.py",
-   "rule": "ANN001",
-   "message": "Missing type annotation for function argument `a`",
-   "count": 1
-  },
-  {
-   "file": "native/crates/actions/tests/testdata/gen_auto_mapping.py",
-   "rule": "ANN001",
-   "message": "Missing type annotation for function argument `axes`",
-   "count": 1
-  },
-  {
-   "file": "native/crates/actions/tests/testdata/gen_auto_mapping.py",
-   "rule": "ANN001",
-   "message": "Missing type annotation for function argument `b`",
-   "count": 1
-  },
-  {
-   "file": "native/crates/actions/tests/testdata/gen_auto_mapping.py",
-   "rule": "ANN001",
-   "message": "Missing type annotation for function argument `buttons`",
-   "count": 1
-  },
-  {
-   "file": "native/crates/actions/tests/testdata/gen_auto_mapping.py",
-   "rule": "ANN001",
-   "message": "Missing type annotation for function argument `case`",
-   "count": 1
-  },
-  {
-   "file": "native/crates/actions/tests/testdata/gen_auto_mapping.py",
-   "rule": "ANN001",
-   "message": "Missing type annotation for function argument `claim`",
-   "count": 3
-  },
-  {
-   "file": "native/crates/actions/tests/testdata/gen_auto_mapping.py",
-   "rule": "ANN001",
-   "message": "Missing type annotation for function argument `create_if_missing`",
-   "count": 1
-  },
-  {
-   "file": "native/crates/actions/tests/testdata/gen_auto_mapping.py",
-   "rule": "ANN001",
-   "message": "Missing type annotation for function argument `dest`",
-   "count": 1
-  },
-  {
-   "file": "native/crates/actions/tests/testdata/gen_auto_mapping.py",
-   "rule": "ANN001",
-   "message": "Missing type annotation for function argument `folder_devices`",
-   "count": 1
-  },
-  {
-   "file": "native/crates/actions/tests/testdata/gen_auto_mapping.py",
-   "rule": "ANN001",
-   "message": "Missing type annotation for function argument `guid`",
-   "count": 2
-  },
-  {
-   "file": "native/crates/actions/tests/testdata/gen_auto_mapping.py",
-   "rule": "ANN001",
-   "message": "Missing type annotation for function argument `hats`",
-   "count": 1
-  },
-  {
-   "file": "native/crates/actions/tests/testdata/gen_auto_mapping.py",
-   "rule": "ANN001",
-   "message": "Missing type annotation for function argument `input_id`",
-   "count": 1
-  },
-  {
-   "file": "native/crates/actions/tests/testdata/gen_auto_mapping.py",
-   "rule": "ANN001",
-   "message": "Missing type annotation for function argument `input_type`",
-   "count": 1
-  },
-  {
-   "file": "native/crates/actions/tests/testdata/gen_auto_mapping.py",
-   "rule": "ANN001",
-   "message": "Missing type annotation for function argument `item`",
-   "count": 1
-  },
-  {
-   "file": "native/crates/actions/tests/testdata/gen_auto_mapping.py",
-   "rule": "ANN001",
-   "message": "Missing type annotation for function argument `items`",
-   "count": 1
-  },
-  {
-   "file": "native/crates/actions/tests/testdata/gen_auto_mapping.py",
-   "rule": "ANN001",
-   "message": "Missing type annotation for function argument `key`",
-   "count": 1
-  },
-  {
-   "file": "native/crates/actions/tests/testdata/gen_auto_mapping.py",
-   "rule": "ANN001",
-   "message": "Missing type annotation for function argument `mode`",
-   "count": 2
-  },
-  {
-   "file": "native/crates/actions/tests/testdata/gen_auto_mapping.py",
-   "rule": "ANN001",
-   "message": "Missing type annotation for function argument `name`",
-   "count": 2
-  },
-  {
-   "file": "native/crates/actions/tests/testdata/gen_auto_mapping.py",
-   "rule": "ANN001",
-   "message": "Missing type annotation for function argument `self`",
-   "count": 3
-  },
-  {
-   "file": "native/crates/actions/tests/testdata/gen_auto_mapping.py",
-   "rule": "ANN001",
-   "message": "Missing type annotation for function argument `slug`",
-   "count": 2
-  },
-  {
-   "file": "native/crates/actions/tests/testdata/gen_auto_mapping.py",
-   "rule": "ANN001",
-   "message": "Missing type annotation for function argument `source`",
-   "count": 1
-  },
-  {
-   "file": "native/crates/actions/tests/testdata/gen_auto_mapping.py",
-   "rule": "ANN001",
-   "message": "Missing type annotation for function argument `target`",
-   "count": 1
-  },
-  {
-   "file": "native/crates/actions/tests/testdata/gen_auto_mapping.py",
-   "rule": "ANN001",
-   "message": "Missing type annotation for function argument `vid`",
-   "count": 1
-  },
-  {
-   "file": "native/crates/actions/tests/testdata/gen_auto_mapping.py",
-   "rule": "ANN001",
-   "message": "Missing type annotation for function argument `vjoy_id`",
-   "count": 1
-  },
-  {
-   "file": "native/crates/actions/tests/testdata/gen_auto_mapping.py",
-   "rule": "ANN201",
-   "message": "Missing return type annotation for public function `dst`",
-   "count": 1
-  },
-  {
-   "file": "native/crates/actions/tests/testdata/gen_auto_mapping.py",
-   "rule": "ANN201",
-   "message": "Missing return type annotation for public function `get_input_item`",
-   "count": 1
-  },
-  {
-   "file": "native/crates/actions/tests/testdata/gen_auto_mapping.py",
-   "rule": "ANN201",
-   "message": "Missing return type annotation for public function `lim`",
-   "count": 1
-  },
-  {
-   "file": "native/crates/actions/tests/testdata/gen_auto_mapping.py",
-   "rule": "ANN201",
-   "message": "Missing return type annotation for public function `main`",
-   "count": 1
-  },
-  {
-   "file": "native/crates/actions/tests/testdata/gen_auto_mapping.py",
-   "rule": "ANN201",
-   "message": "Missing return type annotation for public function `rng`",
-   "count": 1
-  },
-  {
-   "file": "native/crates/actions/tests/testdata/gen_auto_mapping.py",
-   "rule": "ANN201",
-   "message": "Missing return type annotation for public function `roots_of`",
-   "count": 1
-  },
-  {
-   "file": "native/crates/actions/tests/testdata/gen_auto_mapping.py",
-   "rule": "ANN201",
-   "message": "Missing return type annotation for public function `run_case`",
-   "count": 1
-  },
-  {
-   "file": "native/crates/actions/tests/testdata/gen_auto_mapping.py",
-   "rule": "ANN201",
-   "message": "Missing return type annotation for public function `src`",
-   "count": 1
-  },
-  {
-   "file": "native/crates/actions/tests/testdata/gen_auto_mapping.py",
-   "rule": "ANN201",
-   "message": "Missing return type annotation for public function `vjoy_outputs_used`",
-   "count": 1
-  },
-  {
-   "file": "native/crates/actions/tests/testdata/gen_auto_mapping.py",
-   "rule": "ANN202",
-   "message": "Missing return type annotation for private function `create_new_mapping`",
-   "count": 1
-  },
-  {
-   "file": "native/crates/actions/tests/testdata/gen_auto_mapping.py",
-   "rule": "ANN202",
-   "message": "Missing return type annotation for private function `merge`",
-   "count": 1
-  },
-  {
-   "file": "native/crates/actions/tests/testdata/gen_auto_mapping.py",
-   "rule": "ANN202",
-   "message": "Missing return type annotation for private function `source_uuid`",
-   "count": 1
-  },
-  {
-   "file": "native/crates/actions/tests/testdata/gen_auto_mapping.py",
-   "rule": "ANN202",
-   "message": "Missing return type annotation for private function `vjoy_limits`",
-   "count": 1
-  },
-  {
-   "file": "native/crates/actions/tests/testdata/gen_auto_mapping.py",
-   "rule": "ANN204",
-   "message": "Missing return type annotation for special method `__init__`",
-   "count": 2
-  },
-  {
-   "file": "native/crates/actions/tests/testdata/gen_auto_mapping.py",
-   "rule": "E501",
-   "message": "Line too long (N > N)",
-   "count": 41
-  },
-  {
-   "file": "native/crates/actions/tests/testdata/gen_auto_mapping.py",
-   "rule": "I001",
-   "message": "Import block is un-sorted or un-formatted",
-   "count": 2
-  },
-  {
-   "file": "native/crates/app/src/main_facts/testdata/gen_golden.py",
-   "rule": "E501",
-   "message": "Line too long (N > N)",
-   "count": 2
-  },
-  {
-   "file": "native/crates/core/src/binding_summary/testdata/make_binding_summary_expected.py",
    "rule": "I001",
    "message": "Import block is un-sorted or un-formatted",
    "count": 1
@@ -733,546 +528,6 @@
    "count": 6
   },
   {
-   "file": "native/crates/ui/src/action_editors/testdata/frozen_models/axis_delta.py",
-   "rule": "I001",
-   "message": "Import block is un-sorted or un-formatted",
-   "count": 1
-  },
-  {
-   "file": "native/crates/ui/src/action_editors/testdata/frozen_models/axis_sensitivity.py",
-   "rule": "I001",
-   "message": "Import block is un-sorted or un-formatted",
-   "count": 2
-  },
-  {
-   "file": "native/crates/ui/src/action_editors/testdata/frozen_models/chain.py",
-   "rule": "I001",
-   "message": "Import block is un-sorted or un-formatted",
-   "count": 1
-  },
-  {
-   "file": "native/crates/ui/src/action_editors/testdata/frozen_models/change_mode.py",
-   "rule": "I001",
-   "message": "Import block is un-sorted or un-formatted",
-   "count": 1
-  },
-  {
-   "file": "native/crates/ui/src/action_editors/testdata/frozen_models/condition.py",
-   "rule": "I001",
-   "message": "Import block is un-sorted or un-formatted",
-   "count": 1
-  },
-  {
-   "file": "native/crates/ui/src/action_editors/testdata/frozen_models/description.py",
-   "rule": "I001",
-   "message": "Import block is un-sorted or un-formatted",
-   "count": 1
-  },
-  {
-   "file": "native/crates/ui/src/action_editors/testdata/frozen_models/double_tap.py",
-   "rule": "I001",
-   "message": "Import block is un-sorted or un-formatted",
-   "count": 1
-  },
-  {
-   "file": "native/crates/ui/src/action_editors/testdata/frozen_models/dual_axis_deadzone.py",
-   "rule": "I001",
-   "message": "Import block is un-sorted or un-formatted",
-   "count": 1
-  },
-  {
-   "file": "native/crates/ui/src/action_editors/testdata/frozen_models/frozen_axis_pair_view.py",
-   "rule": "I001",
-   "message": "Import block is un-sorted or un-formatted",
-   "count": 1
-  },
-  {
-   "file": "native/crates/ui/src/action_editors/testdata/frozen_models/hat_buttons.py",
-   "rule": "I001",
-   "message": "Import block is un-sorted or un-formatted",
-   "count": 1
-  },
-  {
-   "file": "native/crates/ui/src/action_editors/testdata/frozen_models/load_profile.py",
-   "rule": "I001",
-   "message": "Import block is un-sorted or un-formatted",
-   "count": 1
-  },
-  {
-   "file": "native/crates/ui/src/action_editors/testdata/frozen_models/macro.py",
-   "rule": "I001",
-   "message": "Import block is un-sorted or un-formatted",
-   "count": 1
-  },
-  {
-   "file": "native/crates/ui/src/action_editors/testdata/frozen_models/map_to_keyboard.py",
-   "rule": "I001",
-   "message": "Import block is un-sorted or un-formatted",
-   "count": 1
-  },
-  {
-   "file": "native/crates/ui/src/action_editors/testdata/frozen_models/map_to_logical_device.py",
-   "rule": "I001",
-   "message": "Import block is un-sorted or un-formatted",
-   "count": 1
-  },
-  {
-   "file": "native/crates/ui/src/action_editors/testdata/frozen_models/map_to_mouse.py",
-   "rule": "I001",
-   "message": "Import block is un-sorted or un-formatted",
-   "count": 1
-  },
-  {
-   "file": "native/crates/ui/src/action_editors/testdata/frozen_models/map_to_vjoy.py",
-   "rule": "I001",
-   "message": "Import block is un-sorted or un-formatted",
-   "count": 1
-  },
-  {
-   "file": "native/crates/ui/src/action_editors/testdata/frozen_models/map_to_xbox.py",
-   "rule": "I001",
-   "message": "Import block is un-sorted or un-formatted",
-   "count": 1
-  },
-  {
-   "file": "native/crates/ui/src/action_editors/testdata/frozen_models/merge_axis.py",
-   "rule": "I001",
-   "message": "Import block is un-sorted or un-formatted",
-   "count": 1
-  },
-  {
-   "file": "native/crates/ui/src/action_editors/testdata/frozen_models/pause_resume.py",
-   "rule": "I001",
-   "message": "Import block is un-sorted or un-formatted",
-   "count": 1
-  },
-  {
-   "file": "native/crates/ui/src/action_editors/testdata/frozen_models/play_sound.py",
-   "rule": "I001",
-   "message": "Import block is un-sorted or un-formatted",
-   "count": 1
-  },
-  {
-   "file": "native/crates/ui/src/action_editors/testdata/frozen_models/reference.py",
-   "rule": "I001",
-   "message": "Import block is un-sorted or un-formatted",
-   "count": 1
-  },
-  {
-   "file": "native/crates/ui/src/action_editors/testdata/frozen_models/root.py",
-   "rule": "I001",
-   "message": "Import block is un-sorted or un-formatted",
-   "count": 1
-  },
-  {
-   "file": "native/crates/ui/src/action_editors/testdata/frozen_models/run_command.py",
-   "rule": "I001",
-   "message": "Import block is un-sorted or un-formatted",
-   "count": 1
-  },
-  {
-   "file": "native/crates/ui/src/action_editors/testdata/frozen_models/send_osc.py",
-   "rule": "I001",
-   "message": "Import block is un-sorted or un-formatted",
-   "count": 1
-  },
-  {
-   "file": "native/crates/ui/src/action_editors/testdata/frozen_models/smart_toggle.py",
-   "rule": "I001",
-   "message": "Import block is un-sorted or un-formatted",
-   "count": 1
-  },
-  {
-   "file": "native/crates/ui/src/action_editors/testdata/frozen_models/split_axis.py",
-   "rule": "I001",
-   "message": "Import block is un-sorted or un-formatted",
-   "count": 1
-  },
-  {
-   "file": "native/crates/ui/src/action_editors/testdata/frozen_models/tempo.py",
-   "rule": "I001",
-   "message": "Import block is un-sorted or un-formatted",
-   "count": 1
-  },
-  {
-   "file": "native/crates/ui/src/action_editors/testdata/frozen_models/text_to_speech.py",
-   "rule": "I001",
-   "message": "Import block is un-sorted or un-formatted",
-   "count": 1
-  },
-  {
-   "file": "native/crates/ui/src/action_editors/testdata/frozen_response_curve_model.py",
-   "rule": "I001",
-   "message": "Import block is un-sorted or un-formatted",
-   "count": 1
-  },
-  {
-   "file": "native/crates/ui/src/action_editors/testdata/gen_axis_pair.py",
-   "rule": "I001",
-   "message": "Import block is un-sorted or un-formatted",
-   "count": 2
-  },
-  {
-   "file": "native/crates/ui/src/action_editors/testdata/gen_base.py",
-   "rule": "I001",
-   "message": "Import block is un-sorted or un-formatted",
-   "count": 1
-  },
-  {
-   "file": "native/crates/ui/src/action_editors/testdata/gen_condition.py",
-   "rule": "I001",
-   "message": "Import block is un-sorted or un-formatted",
-   "count": 2
-  },
-  {
-   "file": "native/crates/ui/src/action_editors/testdata/gen_control_picker.py",
-   "rule": "ANN001",
-   "message": "Missing type annotation for function argument `data`",
-   "count": 1
-  },
-  {
-   "file": "native/crates/ui/src/action_editors/testdata/gen_control_picker.py",
-   "rule": "ANN001",
-   "message": "Missing type annotation for function argument `delete_after`",
-   "count": 1
-  },
-  {
-   "file": "native/crates/ui/src/action_editors/testdata/gen_control_picker.py",
-   "rule": "ANN001",
-   "message": "Missing type annotation for function argument `input_id`",
-   "count": 1
-  },
-  {
-   "file": "native/crates/ui/src/action_editors/testdata/gen_control_picker.py",
-   "rule": "ANN001",
-   "message": "Missing type annotation for function argument `input_type`",
-   "count": 1
-  },
-  {
-   "file": "native/crates/ui/src/action_editors/testdata/gen_control_picker.py",
-   "rule": "ANN001",
-   "message": "Missing type annotation for function argument `kind`",
-   "count": 1
-  },
-  {
-   "file": "native/crates/ui/src/action_editors/testdata/gen_control_picker.py",
-   "rule": "ANN001",
-   "message": "Missing type annotation for function argument `own`",
-   "count": 2
-  },
-  {
-   "file": "native/crates/ui/src/action_editors/testdata/gen_control_picker.py",
-   "rule": "ANN001",
-   "message": "Missing type annotation for function argument `target`",
-   "count": 1
-  },
-  {
-   "file": "native/crates/ui/src/action_editors/testdata/gen_control_picker.py",
-   "rule": "ANN201",
-   "message": "Missing return type annotation for public function `frozen_module`",
-   "count": 1
-  },
-  {
-   "file": "native/crates/ui/src/action_editors/testdata/gen_control_picker.py",
-   "rule": "ANN201",
-   "message": "Missing return type annotation for public function `map_data`",
-   "count": 1
-  },
-  {
-   "file": "native/crates/ui/src/action_editors/testdata/gen_control_picker.py",
-   "rule": "ANN201",
-   "message": "Missing return type annotation for public function `own_control`",
-   "count": 1
-  },
-  {
-   "file": "native/crates/ui/src/action_editors/testdata/gen_control_picker.py",
-   "rule": "I001",
-   "message": "Import block is un-sorted or un-formatted",
-   "count": 1
-  },
-  {
-   "file": "native/crates/ui/src/action_editors/testdata/gen_macro.py",
-   "rule": "I001",
-   "message": "Import block is un-sorted or un-formatted",
-   "count": 2
-  },
-  {
-   "file": "native/crates/ui/src/action_editors/testdata/gen_map_to_keyboard.py",
-   "rule": "I001",
-   "message": "Import block is un-sorted or un-formatted",
-   "count": 2
-  },
-  {
-   "file": "native/crates/ui/src/action_editors/testdata/gen_reference.py",
-   "rule": "I001",
-   "message": "Import block is un-sorted or un-formatted",
-   "count": 1
-  },
-  {
-   "file": "native/crates/ui/src/action_editors/testdata/gen_response_curve.py",
-   "rule": "I001",
-   "message": "Import block is un-sorted or un-formatted",
-   "count": 2
-  },
-  {
-   "file": "native/crates/ui/src/action_editors/testdata/gen_send_osc.py",
-   "rule": "I001",
-   "message": "Import block is un-sorted or un-formatted",
-   "count": 2
-  },
-  {
-   "file": "native/crates/ui/src/action_editors/testdata/gen_simple.py",
-   "rule": "I001",
-   "message": "Import block is un-sorted or un-formatted",
-   "count": 1
-  },
-  {
-   "file": "native/crates/ui/src/auto_mapping_tool_window/testdata/frozen_auto_mapping_tool_modules.py",
-   "rule": "I001",
-   "message": "Import block is un-sorted or un-formatted",
-   "count": 1
-  },
-  {
-   "file": "native/crates/ui/src/binding_pages/control_layout/testdata/gen_golden.py",
-   "rule": "I001",
-   "message": "Import block is un-sorted or un-formatted",
-   "count": 1
-  },
-  {
-   "file": "native/crates/ui/src/binding_pages/hardware_layout/testdata/gen_golden.py",
-   "rule": "I001",
-   "message": "Import block is un-sorted or un-formatted",
-   "count": 1
-  },
-  {
-   "file": "native/crates/ui/src/binding_pages/keyboard_layout/testdata/gen_golden.py",
-   "rule": "I001",
-   "message": "Import block is un-sorted or un-formatted",
-   "count": 1
-  },
-  {
-   "file": "native/crates/ui/src/binding_pages/logical_layout/testdata/frozen_logical_layout.py",
-   "rule": "I001",
-   "message": "Import block is un-sorted or un-formatted",
-   "count": 1
-  },
-  {
-   "file": "native/crates/ui/src/binding_pages/logical_layout/testdata/gen_golden.py",
-   "rule": "I001",
-   "message": "Import block is un-sorted or un-formatted",
-   "count": 1
-  },
-  {
-   "file": "native/crates/ui/src/binding_pages/osc_layout/testdata/gen_golden.py",
-   "rule": "I001",
-   "message": "Import block is un-sorted or un-formatted",
-   "count": 1
-  },
-  {
-   "file": "native/crates/ui/src/device_library_window/testdata/gen_golden.py",
-   "rule": "I001",
-   "message": "Import block is un-sorted or un-formatted",
-   "count": 1
-  },
-  {
-   "file": "native/crates/ui/src/device_map/testdata/frozen_device_map_options.py",
-   "rule": "I001",
-   "message": "Import block is un-sorted or un-formatted",
-   "count": 1
-  },
-  {
-   "file": "native/crates/ui/src/device_map/testdata/frozen_input_pairing.py",
-   "rule": "I001",
-   "message": "Import block is un-sorted or un-formatted",
-   "count": 1
-  },
-  {
-   "file": "native/crates/ui/src/device_pack_window/testdata/frozen_hardware_profile_pack.py",
-   "rule": "I001",
-   "message": "Import block is un-sorted or un-formatted",
-   "count": 1
-  },
-  {
-   "file": "native/crates/ui/src/diagnostics_window/testdata/frozen_debug_mode.py",
-   "rule": "I001",
-   "message": "Import block is un-sorted or un-formatted",
-   "count": 1
-  },
-  {
-   "file": "native/crates/ui/src/diagnostics_window/testdata/frozen_diagnostics.py",
-   "rule": "I001",
-   "message": "Import block is un-sorted or un-formatted",
-   "count": 1
-  },
-  {
-   "file": "native/crates/ui/src/health_window/testdata/make_health_window.py",
-   "rule": "I001",
-   "message": "Import block is un-sorted or un-formatted",
-   "count": 1
-  },
-  {
-   "file": "native/crates/ui/src/input_listener/testdata/frozen_input_listener.py",
-   "rule": "I001",
-   "message": "Import block is un-sorted or un-formatted",
-   "count": 1
-  },
-  {
-   "file": "native/crates/ui/src/input_listener/testdata/gen_golden.py",
-   "rule": "I001",
-   "message": "Import block is un-sorted or un-formatted",
-   "count": 1
-  },
-  {
-   "file": "native/crates/ui/src/live_log_window/testdata/frozen_live_debug.py",
-   "rule": "I001",
-   "message": "Import block is un-sorted or un-formatted",
-   "count": 1
-  },
-  {
-   "file": "native/crates/ui/src/main_window/device/testdata/gen_golden.py",
-   "rule": "I001",
-   "message": "Import block is un-sorted or un-formatted",
-   "count": 1
-  },
-  {
-   "file": "native/crates/ui/src/main_window/ui_state/testdata/gen_golden.py",
-   "rule": "I001",
-   "message": "Import block is un-sorted or un-formatted",
-   "count": 1
-  },
-  {
-   "file": "native/crates/ui/src/module_window/testdata/gen_golden.py",
-   "rule": "I001",
-   "message": "Import block is un-sorted or un-formatted",
-   "count": 1
-  },
-  {
-   "file": "native/crates/ui/src/osc_companion_window/testdata/frozen_osc_companion_model.py",
-   "rule": "I001",
-   "message": "Import block is un-sorted or un-formatted",
-   "count": 1
-  },
-  {
-   "file": "native/crates/ui/src/osc_feedback_window/testdata/frozen_osc_feedback_model.py",
-   "rule": "I001",
-   "message": "Import block is un-sorted or un-formatted",
-   "count": 1
-  },
-  {
-   "file": "native/crates/ui/src/osc_monitor_window/testdata/frozen_osc_card_status.py",
-   "rule": "I001",
-   "message": "Import block is un-sorted or un-formatted",
-   "count": 1
-  },
-  {
-   "file": "native/crates/ui/src/osc_monitor_window/testdata/frozen_osc_monitor_model.py",
-   "rule": "I001",
-   "message": "Import block is un-sorted or un-formatted",
-   "count": 1
-  },
-  {
-   "file": "native/crates/ui/src/osc_monitor_window/testdata/frozen_osc_settings_info.py",
-   "rule": "I001",
-   "message": "Import block is un-sorted or un-formatted",
-   "count": 1
-  },
-  {
-   "file": "native/crates/ui/src/osc_monitor_window/testdata/gen_golden.py",
-   "rule": "I001",
-   "message": "Import block is un-sorted or un-formatted",
-   "count": 1
-  },
-  {
-   "file": "native/crates/ui/src/screen_saver_window/testdata/gen_golden.py",
-   "rule": "I001",
-   "message": "Import block is un-sorted or un-formatted",
-   "count": 1
-  },
-  {
-   "file": "native/crates/ui/src/scripts_window/testdata/script_py_frozen.py",
-   "rule": "I001",
-   "message": "Import block is un-sorted or un-formatted",
-   "count": 1
-  },
-  {
-   "file": "native/crates/ui/src/search_window/testdata/make_search_window.py",
-   "rule": "I001",
-   "message": "Import block is un-sorted or un-formatted",
-   "count": 1
-  },
-  {
-   "file": "native/crates/ui/src/sensitivity_window/testdata/py_model.py",
-   "rule": "I001",
-   "message": "Import block is un-sorted or un-formatted",
-   "count": 3
-  },
-  {
-   "file": "native/crates/ui/src/tools_window/testdata/frozen_tools.py",
-   "rule": "I001",
-   "message": "Import block is un-sorted or un-formatted",
-   "count": 1
-  },
-  {
-   "file": "native/crates/ui/src/trace_window/testdata/frozen_trace_model.py",
-   "rule": "I001",
-   "message": "Import block is un-sorted or un-formatted",
-   "count": 1
-  },
-  {
-   "file": "native/crates/ui/src/window_placement/testdata/frozen_window_placement.py",
-   "rule": "I001",
-   "message": "Import block is un-sorted or un-formatted",
-   "count": 1
-  },
-  {
-   "file": "native/crates/ui/src/window_plumbing/testdata/frozen_control_windows.py",
-   "rule": "I001",
-   "message": "Import block is un-sorted or un-formatted",
-   "count": 1
-  },
-  {
-   "file": "native/crates/ui/src/window_plumbing/testdata/frozen_system_tray.py",
-   "rule": "I001",
-   "message": "Import block is un-sorted or un-formatted",
-   "count": 1
-  },
-  {
-   "file": "native/crates/ui/src/window_plumbing/testdata/frozen_tray_memory.py",
-   "rule": "I001",
-   "message": "Import block is un-sorted or un-formatted",
-   "count": 1
-  },
-  {
-   "file": "native/crates/ui/src/window_plumbing/testdata/frozen_window_titles.py",
-   "rule": "I001",
-   "message": "Import block is un-sorted or un-formatted",
-   "count": 1
-  },
-  {
-   "file": "native/crates/ui/src/window_plumbing/testdata/frozen_window_trace.py",
-   "rule": "I001",
-   "message": "Import block is un-sorted or un-formatted",
-   "count": 1
-  },
-  {
-   "file": "native/crates/ui/src/xbox_device_window/testdata/frozen/xbox_device_model.py",
-   "rule": "I001",
-   "message": "Import block is un-sorted or un-formatted",
-   "count": 1
-  },
-  {
-   "file": "native/crates/ui/src/xbox_device_window/testdata/frozen/xbox_viewer.py",
-   "rule": "I001",
-   "message": "Import block is un-sorted or un-formatted",
-   "count": 1
-  },
-  {
-   "file": "test/behaviour/harness.py",
-   "rule": "E501",
-   "message": "Line too long (N > N)",
-   "count": 3
-  },
-  {
    "file": "test/behaviour/osc_support.py",
    "rule": "I001",
    "message": "Import block is un-sorted or un-formatted",
@@ -1285,6 +540,12 @@
    "count": 1
   },
   {
+   "file": "test/child_env.py",
+   "rule": "E501",
+   "message": "Line too long (N > N)",
+   "count": 1
+  },
+  {
    "file": "test/conftest.py",
    "rule": "E501",
    "message": "Line too long (N > N)",
@@ -1294,7 +555,7 @@
    "file": "test/conftest.py",
    "rule": "I001",
    "message": "Import block is un-sorted or un-formatted",
-   "count": 2
+   "count": 1
   },
   {
    "file": "test/parity_ui/harness.py",
@@ -1303,25 +564,199 @@
    "count": 1
   },
   {
+   "file": "test/parity_ui/test_actions_216_lib.py",
+   "rule": "E501",
+   "message": "Line too long (N > N)",
+   "count": 2
+  },
+  {
+   "file": "test/parity_ui/test_actions_216_pack.py",
+   "rule": "ANN401",
+   "message": "Dynamically typed expressions (typing.Any) are disallowed in `**args`",
+   "count": 1
+  },
+  {
+   "file": "test/parity_ui/test_actions_216_pack.py",
+   "rule": "F811",
+   "message": "Redefinition of unused `pack` from line N: `pack` redefined here",
+   "count": 2
+  },
+  {
+   "file": "test/parity_ui/test_actions_219.py",
+   "rule": "F811",
+   "message": "Redefinition of unused `base` from line N: `base` redefined here",
+   "count": 2
+  },
+  {
+   "file": "test/parity_ui/test_actions_219_more.py",
+   "rule": "F811",
+   "message": "Redefinition of unused `pack` from line N: `pack` redefined here",
+   "count": 1
+  },
+  {
+   "file": "test/parity_ui/test_elite_accepted_unbound.py",
+   "rule": "E501",
+   "message": "Line too long (N > N)",
+   "count": 25
+  },
+  {
+   "file": "test/parity_ui/test_elite_accepted_unbound.py",
+   "rule": "F811",
+   "message": "Redefinition of unused `rig` from line N: `rig` redefined here",
+   "count": 14
+  },
+  {
+   "file": "test/parity_ui/test_elite_folder_browse.py",
+   "rule": "E501",
+   "message": "Line too long (N > N)",
+   "count": 8
+  },
+  {
+   "file": "test/parity_ui/test_elite_folder_browse.py",
+   "rule": "F811",
+   "message": "Redefinition of unused `rig` from line N: `rig` redefined here",
+   "count": 3
+  },
+  {
+   "file": "test/parity_ui/test_elite_keep_both.py",
+   "rule": "E501",
+   "message": "Line too long (N > N)",
+   "count": 12
+  },
+  {
+   "file": "test/parity_ui/test_elite_keep_both.py",
+   "rule": "F811",
+   "message": "Redefinition of unused `rig` from line N: `rig` redefined here",
+   "count": 9
+  },
+  {
+   "file": "test/parity_ui/test_elite_keybinds_menu.py",
+   "rule": "E501",
+   "message": "Line too long (N > N)",
+   "count": 31
+  },
+  {
+   "file": "test/parity_ui/test_elite_keybinds_menu.py",
+   "rule": "F811",
+   "message": "Redefinition of unused `rig` from line N: `rig` redefined here",
+   "count": 13
+  },
+  {
+   "file": "test/parity_ui/test_elite_keybinds_properties.py",
+   "rule": "E501",
+   "message": "Line too long (N > N)",
+   "count": 26
+  },
+  {
+   "file": "test/parity_ui/test_elite_keybinds_properties.py",
+   "rule": "F811",
+   "message": "Redefinition of unused `rig` from line N: `rig` redefined here",
+   "count": 12
+  },
+  {
+   "file": "test/parity_ui/test_elite_list_scroll_columns.py",
+   "rule": "E501",
+   "message": "Line too long (N > N)",
+   "count": 8
+  },
+  {
+   "file": "test/parity_ui/test_elite_list_scroll_columns.py",
+   "rule": "F811",
+   "message": "Redefinition of unused `rig` from line N: `rig` redefined here",
+   "count": 7
+  },
+  {
+   "file": "test/parity_ui/test_elite_real_keybinds.py",
+   "rule": "E501",
+   "message": "Line too long (N > N)",
+   "count": 4
+  },
+  {
+   "file": "test/parity_ui/test_elite_real_keybinds.py",
+   "rule": "F811",
+   "message": "Redefinition of unused `rig` from line N: `rig` redefined here",
+   "count": 9
+  },
+  {
+   "file": "test/parity_ui/test_elite_report_banner.py",
+   "rule": "E501",
+   "message": "Line too long (N > N)",
+   "count": 22
+  },
+  {
+   "file": "test/parity_ui/test_elite_report_banner.py",
+   "rule": "F811",
+   "message": "Redefinition of unused `rig` from line N: `rig` redefined here",
+   "count": 6
+  },
+  {
+   "file": "test/parity_ui/test_elite_show_in_hardware.py",
+   "rule": "E501",
+   "message": "Line too long (N > N)",
+   "count": 3
+  },
+  {
+   "file": "test/parity_ui/test_elite_show_in_hardware.py",
+   "rule": "F811",
+   "message": "Redefinition of unused `rig` from line N: `rig` redefined here",
+   "count": 5
+  },
+  {
+   "file": "test/parity_ui/test_elite_snapshot_delete.py",
+   "rule": "E501",
+   "message": "Line too long (N > N)",
+   "count": 20
+  },
+  {
+   "file": "test/parity_ui/test_elite_snapshot_delete.py",
+   "rule": "F811",
+   "message": "Redefinition of unused `rig` from line N: `rig` redefined here",
+   "count": 5
+  },
+  {
+   "file": "test/parity_ui/test_elite_sticks_behind_vjoy.py",
+   "rule": "E501",
+   "message": "Line too long (N > N)",
+   "count": 3
+  },
+  {
+   "file": "test/parity_ui/test_elite_sticks_behind_vjoy.py",
+   "rule": "F811",
+   "message": "Redefinition of unused `rig` from line N: `rig` redefined here",
+   "count": 3
+  },
+  {
+   "file": "test/parity_ui/test_elite_vjoy_order_in_hardware.py",
+   "rule": "E501",
+   "message": "Line too long (N > N)",
+   "count": 16
+  },
+  {
+   "file": "test/parity_ui/test_elite_vjoy_order_in_hardware.py",
+   "rule": "F811",
+   "message": "Redefinition of unused `rig` from line N: `rig` redefined here",
+   "count": 4
+  },
+  {
+   "file": "test/parity_ui/test_plugins_window.py",
+   "rule": "E501",
+   "message": "Line too long (N > N)",
+   "count": 2
+  },
+  {
    "file": "test/parity_ui/test_screen_saver_window.py",
    "rule": "E501",
    "message": "Line too long (N > N)",
    "count": 1
   },
   {
-   "file": "test/parity_ui/test_screen_saver_window.py",
-   "rule": "F841",
-   "message": "Local variable `items` is assigned to but never used",
+   "file": "test/parity_ui/test_value_boxes_dlg.py",
+   "rule": "F811",
+   "message": "Redefinition of unused `pack` from line N: `pack` redefined here",
    "count": 1
   },
   {
-   "file": "test/parity_ui/test_test_tools.py",
-   "rule": "I001",
-   "message": "Import block is un-sorted or un-formatted",
-   "count": 1
-  },
-  {
-   "file": "test/parity_ui/test_trace_tab.py",
+   "file": "test/parity_ui/test_value_boxes_rest.py",
    "rule": "E501",
    "message": "Line too long (N > N)",
    "count": 2
@@ -1417,10 +852,64 @@
    "count": 1
   },
   {
-   "file": "test/unit/test_installer_drivers.py",
-   "rule": "I001",
-   "message": "Import block is un-sorted or un-formatted",
+   "file": "test/unit/test_editor_load_error.py",
+   "rule": "E501",
+   "message": "Line too long (N > N)",
    "count": 1
+  },
+  {
+   "file": "test/unit/test_elite_catalog_additions.py",
+   "rule": "ANN202",
+   "message": "Missing return type annotation for private function `_tool`",
+   "count": 1
+  },
+  {
+   "file": "test/unit/test_elite_catalog_additions.py",
+   "rule": "E501",
+   "message": "Line too long (N > N)",
+   "count": 2
+  },
+  {
+   "file": "test/unit/test_elite_list_wheel.py",
+   "rule": "ANN201",
+   "message": "Missing return type annotation for public function `test_every_scrolling_list_in_the_elite_window_has_a_list_wheel`",
+   "count": 1
+  },
+  {
+   "file": "test/unit/test_elite_list_wheel.py",
+   "rule": "ANN201",
+   "message": "Missing return type annotation for public function `test_listwheel_piece_exists_and_accepts_every_event`",
+   "count": 1
+  },
+  {
+   "file": "test/unit/test_elite_list_wheel.py",
+   "rule": "E501",
+   "message": "Line too long (N > N)",
+   "count": 2
+  },
+  {
+   "file": "test/unit/test_elite_picture_fixes.py",
+   "rule": "ANN201",
+   "message": "Missing return type annotation for public function `test_conflicts_name_column_is_fixed_so_buttons_line_up`",
+   "count": 1
+  },
+  {
+   "file": "test/unit/test_elite_picture_fixes.py",
+   "rule": "ANN201",
+   "message": "Missing return type annotation for public function `test_the_picked_command_tab_has_a_blue_underline`",
+   "count": 1
+  },
+  {
+   "file": "test/unit/test_elite_picture_fixes.py",
+   "rule": "ANN201",
+   "message": "Missing return type annotation for public function `test_the_properties_hint_uses_the_pictures_wording`",
+   "count": 1
+  },
+  {
+   "file": "test/unit/test_elite_picture_fixes.py",
+   "rule": "E501",
+   "message": "Line too long (N > N)",
+   "count": 4
   },
   {
    "file": "test/unit/test_lock_callouts.py",
@@ -1429,10 +918,10 @@
    "count": 26
   },
   {
-   "file": "test/unit/test_package_manifest.py",
+   "file": "test/unit/test_osc_module_setup_text.py",
    "rule": "E501",
    "message": "Line too long (N > N)",
-   "count": 5
+   "count": 2
   },
   {
    "file": "test/unit/test_qt_fetch.py",
@@ -1519,10 +1008,10 @@
    "count": 7
   },
   {
-   "file": "tools/gremlin_mcp/server.py",
+   "file": "tools/elite_catalog_to_table.py",
    "rule": "E501",
    "message": "Line too long (N > N)",
-   "count": 1
+   "count": 7
   },
   {
    "file": "tools/package_native.py",
