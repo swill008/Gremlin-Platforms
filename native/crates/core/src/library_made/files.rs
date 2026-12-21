@@ -34,15 +34,30 @@ impl Made {
     /// The owner's record of these files and folders where they are now (those whose device's
     /// folder is still here).
     fn record(&self, store: &dyn PackStore) -> LastImport {
+        self.record_of(store, &|_, _| true)
+    }
+
+    /// [`record`](Self::record) of the files `keep` takes. A file with no mark of what the
+    /// change wrote (it couldn't be read then) is not checked for a later save.
+    fn record_of(
+        &self,
+        store: &dyn PackStore,
+        keep: &dyn Fn(&MadeFile, &Path) -> bool,
+    ) -> LastImport {
         let mut record = LastImport::default();
         for file in &self.files {
             let Some(path) = file.now(store) else {
                 continue;
             };
-            let wrote = (!file.wrote.is_empty()).then(|| file.wrote.clone());
-            record
-                .written
-                .insert(path.to_string_lossy().into_owned(), wrote);
+            if !keep(file, &path) {
+                continue;
+            }
+            if !file.wrote.is_empty() {
+                record.written.insert(
+                    path.to_string_lossy().into_owned(),
+                    Some(file.wrote.clone()),
+                );
+            }
             record.files.push((path, file.before.clone()));
         }
         record.dirs = self
@@ -54,9 +69,15 @@ impl Made {
     }
 
     /// Files the change wrote that were saved again since: Undo asks before it discards those
-    /// changes (10 S41, question 8 a). Shown names, each once.
-    pub fn changed_since(&self, store: &dyn PackStore) -> Vec<String> {
-        self.record(store).changed_since(&PackFiles(store))
+    /// changes (10 S41, question 8 a). Only files Undo will change are named: not the sounds
+    /// in `used` (an action that stays plays them), nor a file the change made that is gone
+    /// already. Shown names, each once.
+    pub fn changed_since(&self, store: &dyn PackStore, used: &BTreeSet<String>) -> Vec<String> {
+        let undone = |file: &MadeFile, path: &Path| {
+            !used.contains(&file.id()) && (file.before.is_some() || path.exists())
+        };
+        self.record_of(store, &undone)
+            .changed_since(&PackFiles(store))
     }
 
     /// Puts the files back as they were before the change, the last written first, but for

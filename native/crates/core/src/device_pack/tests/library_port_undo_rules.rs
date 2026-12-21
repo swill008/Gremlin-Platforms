@@ -163,12 +163,12 @@ fn a_file_saved_again_since_is_asked_about_then_put_back() {
         ..ApplyOutcome::default()
     };
     let made = kept(&Made::of(&out, &stick, ""));
-    assert!(PackPort::changed_since(&imp, &made).is_empty());
+    assert!(PackPort::changed_since(&imp, &made, &BTreeSet::new()).is_empty());
     write(&module, b"{\"saved\":1}");
     let renamed = dir.0.join("modules").join("vJoy one");
     fs::rename(&vjoy, &renamed).unwrap();
     assert_eq!(
-        PackPort::changed_since(&imp, &made),
+        PackPort::changed_since(&imp, &made, &BTreeSet::new()),
         ["vJoy one\\module.json"]
     );
     let back = PackPort::take_back(&imp, &made, &BTreeSet::new());
@@ -177,4 +177,51 @@ fn a_file_saved_again_since_is_asked_about_then_put_back() {
         fs::read(renamed.join("module.json")).unwrap(),
         b"{\"old\":1}"
     );
+}
+
+/// The question names only files Undo will change (review 2026-12-21). Fails on the old code:
+/// a file the change made that the user deleted since, a file whose mark couldn't be read,
+/// and a sound an action keeps playing were all named, though Undo leaves each as it is.
+#[test]
+fn the_question_names_only_files_undo_will_change() {
+    let dir = Dir::new();
+    let (store, stick) = store(&dir);
+    let world = FakeWorld::default();
+    let imp = PackImport::new(&store, &world);
+    let vjoy = dir.0.join("modules").join("vJoy 1");
+    device_folder(&vjoy, "name:vjoy_1");
+    let (module, sound) = (
+        vjoy.join("module.json"),
+        stick.join("sounds").join("beep.wav"),
+    );
+    write(&module, b"{\"new\":1}");
+    write(&sound, b"RIFF");
+    let out = ApplyOutcome {
+        ok: true,
+        files: vec![(module.clone(), None), (sound.clone(), None)],
+        ..ApplyOutcome::default()
+    };
+    let made = kept(&Made::of(&out, &stick, ""));
+    // Made by the change and deleted since: nothing for Undo to do.
+    fs::remove_file(&module).unwrap();
+    // Saved again since, and an action that stays plays it: Undo keeps it.
+    write(&sound, b"RIFF edited");
+    let sound_id = format!("{}/sounds/beep.wav", crate::modules::norm_id(STICK_ID));
+    let used: BTreeSet<String> = [sound_id].into_iter().collect();
+    assert!(PackPort::changed_since(&imp, &made, &used).is_empty());
+    assert_eq!(
+        PackPort::changed_since(&imp, &made, &BTreeSet::new()),
+        ["sounds\\beep.wav"]
+    );
+
+    // A file whose mark couldn't be read when the change wrote it is not checked.
+    write(&module, b"{\"saved\":1}");
+    let mut change = Map::new();
+    change.insert(
+        "detail".into(),
+        json!({"made": {"files": [{"device": "name:vjoy_1", "file": "module.json",
+            "folder": "vJoy 1", "before": "e30=", "wrote": ""}]}}),
+    );
+    let unread = Made::of_change(&change);
+    assert!(PackPort::changed_since(&imp, &unread, &BTreeSet::new()).is_empty());
 }

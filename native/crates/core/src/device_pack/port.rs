@@ -148,8 +148,8 @@ impl PackPort for PackImport<'_> {
         made.used_by(profile, self.world)
     }
 
-    fn changed_since(&self, made: &Made) -> Vec<String> {
-        made.changed_since(self.store)
+    fn changed_since(&self, made: &Made, used: &BTreeSet<String>) -> Vec<String> {
+        made.changed_since(self.store, used)
     }
 
     fn take_back(&self, made: &Made, used: &BTreeSet<String>) -> TakenBack {

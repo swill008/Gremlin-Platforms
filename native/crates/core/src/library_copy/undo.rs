@@ -390,18 +390,60 @@ impl Copier<'_> {
         if let Some(open) = self.profiles.open_path() {
             push_new(&mut look, open);
         }
+        let used = self.used_in(made, &look, &mut out.warnings);
+        let back = self.packs.take_back(made, &used);
+        out.notes.extend(back.notes);
+        out.logical_changed |= back.logical;
+    }
+
+    /// What of `made` these profiles use now; a profile that can't be read is a warning.
+    fn used_in(
+        &self,
+        made: &Made,
+        look: &[String],
+        warnings: &mut Vec<String>,
+    ) -> BTreeSet<String> {
         let mut used: BTreeSet<String> = BTreeSet::new();
-        for path in &look {
+        for path in look {
             let read = self.profiles.read(path, &mut |p| {
                 used.extend(self.packs.used_by(made, p));
             });
             if let Err(why) = read {
-                push_new(&mut out.warnings, why);
+                push_new(warnings, why);
             }
         }
-        let back = self.packs.take_back(made, &used);
-        out.notes.extend(back.notes);
-        out.logical_changed |= back.logical;
+        used
+    }
+
+    /// What of `made` stays used for certain after this Undo: what the open profile uses when
+    /// the Undo doesn't put bindings back into it (the change's own profiles get their
+    /// bindings back first, so what they use is known only then).
+    fn used_for_certain(
+        &self,
+        made: &Made,
+        by_device: &[(String, Vec<(DeviceRow, SetupRow)>)],
+        last: &Map<String, Value>,
+    ) -> BTreeSet<String> {
+        if made.files.is_empty() {
+            return BTreeSet::new();
+        }
+        let Some(open) = self.profiles.open_path() else {
+            return BTreeSet::new();
+        };
+        let mut restored: Vec<String> = Vec::new();
+        for (_, pairs) in by_device {
+            let paths: Vec<String> = pairs
+                .iter()
+                .flat_map(|(_, setup)| setup.profiles.iter().filter_map(row_path))
+                .collect();
+            for path in self.follow(paths, Some(last)) {
+                push_new(&mut restored, path);
+            }
+        }
+        if restored.iter().any(|p| p.eq_ignore_ascii_case(&open)) {
+            return BTreeSet::new();
+        }
+        self.used_in(made, &[open], &mut Vec::new())
     }
 
     fn undo_inner(&self, last: Option<Map<String, Value>>, anyway: bool) -> OpResult {
@@ -480,7 +522,8 @@ impl Copier<'_> {
         let made = Made::of_change(&last);
         let moved = ActiveMove::of_change(&last);
         if !anyway {
-            let changed = self.packs.changed_since(&made);
+            let used = self.used_for_certain(&made, &by_device, &last);
+            let changed = self.packs.changed_since(&made, &used);
             if !changed.is_empty() {
                 return ask_first(&changed, moved.is_some());
             }

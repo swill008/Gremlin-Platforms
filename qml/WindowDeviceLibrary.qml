@@ -496,11 +496,11 @@ ApplicationWindow {
         return text.indexOf(word + " ") === 0 ? text.slice(word.length + 1)
             : (text === word ? "" : text)
     }
+    // justUndid is set by the Undo's own result (onResult): an Undo that asks first and is
+    // cancelled, or fails, leaves the status bar as it was.
     function undo() {
-        if (lib && free && undoText.length) {
-            justUndid = true
+        if (lib && free && undoText.length)
             lib.undo()
-        }
     }
     // S41 (question 8 a): Undo would discard files saved again since the change.
     function askUndoAnyway(title, question) {
@@ -509,10 +509,8 @@ ApplicationWindow {
             text: question,
             action: "Undo",
             onAccept: function() {
-                if (lib && free) {
-                    justUndid = true
+                if (lib && free)
                     lib.undoAnyway()
-                }
             }
         })
     }
@@ -590,6 +588,8 @@ ApplicationWindow {
                 _lib.showMessage(res.error || "That didn't work.", true)
                 return
             }
+            if (op === "undo")
+                _lib.justUndid = true
             if (op === "rename" || op === "describe")
                 return
             var text = _lib.doneText[op] || "Done."

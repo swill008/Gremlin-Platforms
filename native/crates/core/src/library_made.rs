@@ -17,7 +17,7 @@ use serde_json::{json, Map, Value};
 use crate::device_pack::{has_actions, ApplyOutcome, PackStore, PackWorld};
 use crate::event::{InputType, UUID_LOGICAL_DEVICE};
 use crate::file_refs::{kept, SOUNDS};
-use crate::import_undo::{logical_kept_note, mark_of, osc_kept_note};
+use crate::import_undo::{logical_kept_note, mark_of as file_mark, osc_kept_note};
 use crate::library::Active;
 use crate::library_copy::Edited;
 use crate::module_folders::dir_id;
@@ -265,7 +265,7 @@ impl Made {
                     .map(|n| n.to_string_lossy().into_owned())
                     .unwrap_or_default(),
                 before: before.clone(),
-                wrote: std::fs::read(path).map_or_else(|_| String::new(), |b| mark_of(&b)),
+                wrote: std::fs::read(path).map_or_else(|_| String::new(), |b| file_mark(&b)),
             });
         }
         for dir in &out.made_dirs {

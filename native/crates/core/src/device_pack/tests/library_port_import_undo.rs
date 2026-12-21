@@ -513,7 +513,7 @@ fn a_replaced_output_module_is_put_back_also_after_a_later_save() {
     let made = put();
     fs::write(&module, b"{\"device\":\"vJoy 1\"}").unwrap();
     assert_eq!(
-        PackPort::changed_since(&imp, &made),
+        PackPort::changed_since(&imp, &made, &BTreeSet::new()),
         ["vJoy 1\\module.json"]
     );
     let back = PackPort::take_back(&imp, &made, &BTreeSet::new());

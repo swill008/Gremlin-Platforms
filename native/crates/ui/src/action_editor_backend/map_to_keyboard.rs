@@ -66,7 +66,7 @@ impl RustEditorBackend {
 /// A keyboard error in the program's words.
 fn key_error(e: GremlinError) -> EditorError {
     match e {
-        GremlinError::Keyboard(text) => EditorError::Keyboard(text),
+        GremlinError::Keyboard(text) => EditorError::Keyboard(text.to_string()),
         other => EditorError::Refused(other.to_string()),
     }
 }

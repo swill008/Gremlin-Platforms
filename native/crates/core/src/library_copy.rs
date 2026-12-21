@@ -629,8 +629,9 @@ pub trait PackPort {
     ) -> ApplyAnswer;
     /// What of `made` the profile uses now.
     fn used_by(&self, made: &Made, profile: &ProfileModel) -> BTreeSet<String>;
-    /// The files of `made` saved again since the change: Undo asks first (S41, question 8 a).
-    fn changed_since(&self, made: &Made) -> Vec<String>;
+    /// The files of `made` saved again since the change, but for what is `used`: Undo asks
+    /// first (S41, question 8 a).
+    fn changed_since(&self, made: &Made, used: &BTreeSet<String>) -> Vec<String>;
     /// Takes back what a change made (its modes go with the bindings), but for what is `used`.
     fn take_back(&self, made: &Made, used: &BTreeSet<String>) -> TakenBack;
 }

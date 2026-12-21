@@ -353,6 +353,8 @@ pub struct FakePacks {
     pub taken: Mutex<Vec<(Made, BTreeSet<String>)>>,
     /// The files of a change saved again since it (Undo asks first).
     pub changed: Vec<String>,
+    /// What was counted as used when Undo checked for later saves.
+    pub asked_used: Mutex<Vec<BTreeSet<String>>>,
 }
 
 impl FakePacks {
@@ -384,6 +386,7 @@ impl FakePacks {
             used: Vec::new(),
             taken: Mutex::new(Vec::new()),
             changed: Vec::new(),
+            asked_used: Mutex::new(Vec::new()),
         }
     }
     pub fn applied(&self) -> Vec<ApplyCall> {
@@ -464,7 +467,8 @@ impl PackPort for FakePacks {
     fn used_by(&self, _made: &Made, _profile: &ProfileModel) -> BTreeSet<String> {
         self.used.iter().cloned().collect()
     }
-    fn changed_since(&self, _made: &Made) -> Vec<String> {
+    fn changed_since(&self, _made: &Made, used: &BTreeSet<String>) -> Vec<String> {
+        lock(&self.asked_used).push(used.clone());
         self.changed.clone()
     }
     fn take_back(&self, made: &Made, used: &BTreeSet<String>) -> TakenBack {
