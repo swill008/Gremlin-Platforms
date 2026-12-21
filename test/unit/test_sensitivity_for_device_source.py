@@ -23,6 +23,18 @@ def _read(relative: str) -> str:
     return (_ROOT / relative).read_text(encoding="utf-8")
 
 
+def _window() -> str:
+    """The Sensitivity window's source: its shell and the pieces split out of it
+    (to-do 224), read as one text, since the pins below are about the window."""
+    names = sorted(
+        path.name
+        for path in (_ROOT / "qml").glob("Sensitivity*.qml")
+        if path.name != "SensitivityWindowGraph.qml"
+    )
+    names.remove("SensitivityWindow.qml")
+    return "\n".join(_read("qml/" + name) for name in ["SensitivityWindow.qml", *names])
+
+
 def test_sensitivity_open_offers_for_device_and_for_axis() -> None:
     """The shared open (contract name 1): a library script with forDevice(guid, name)."""
     text = _read("qml/sensitivity_open.js")
@@ -45,12 +57,12 @@ def test_the_row_menu_opens_one_axis_through_the_shared_open() -> None:
 
 def test_the_window_has_the_axis_list_for_a_whole_device() -> None:
     """The axis list on the left, a dot on axes with sensitivity, a click shows the axis."""
-    text = _read("qml/SensitivityWindow.qml")
+    text = _window()
     assert 'objectName: "sensitivityAxisList"' in text
     assert "visible: _root.deviceWide" in text
     assert "model: _model.axes" in text
     assert "visible: !!modelData.has" in text
-    assert 'onClicked: _root.act("axis.pick", { row: modelData.key })' in text
+    assert 'onClicked: win.act("axis.pick", { row: modelData.key })' in text
     assert "_root._pickAxis(row.key)" in text
     assert "_model.selectAxis(key)" in text
     assert "_model.openDevice(inputKey)" in text
@@ -62,7 +74,7 @@ def test_the_window_has_the_axis_list_for_a_whole_device() -> None:
 
 def test_the_window_makes_its_own_page_model_when_none_is_given() -> None:
     """D-NF2-UNDO: no Device Bindings page on the device, the window's own model."""
-    text = _read("qml/SensitivityWindow.qml")
+    text = _window()
     assert "HardwareLayoutModel {}" in text
     assert "_model.layout = _layoutFor()" in text
 
@@ -76,7 +88,7 @@ def test_help_explains_the_card_open() -> None:
 
 def test_the_axis_list_marks_unsaved_axes() -> None:
     """D-NF2-UNSAVED-MARK: the name in italics and the word "edited", with a key line."""
-    text = _read("qml/SensitivityWindow.qml")
+    text = _window()
     assert "font.italic: !!modelData.edited" in text
     assert "visible: !!modelData.edited" in text
     assert 'text: "edited"' in text
@@ -92,7 +104,7 @@ def test_the_axis_list_marks_unsaved_axes() -> None:
 def test_the_header_has_the_axis_name_summary_and_copy_button() -> None:
     """Header: axis name, a one-line summary that always matches the window (both curve
     kinds named when they differ), "Copy to other axes… ▾" (D-SENS-CLEANUP 4a)."""
-    text = _read("qml/SensitivityWindow.qml")
+    text = _window()
     assert 'objectName: "sensitivityAxisName"' in text
     assert 'objectName: "sensitivitySummary"' in text
     assert '"Center stick"' in text
@@ -109,7 +121,7 @@ def test_the_header_has_the_axis_name_summary_and_copy_button() -> None:
 
 def test_copy_to_other_axes_lists_the_other_axes_and_copies_into_kept_edits() -> None:
     """The tick list, its notes, and the model call (nothing written until Save)."""
-    text = _read("qml/SensitivityWindow.qml")
+    text = _window()
     assert '"\'s settings to:"' in text
     assert 'text: "● Its own settings will be replaced"' in text
     assert "visible: !!modelData.has" in text
@@ -123,7 +135,7 @@ def test_copy_to_other_axes_lists_the_other_axes_and_copies_into_kept_edits() ->
 
 def test_the_apply_to_other_axes_row_is_gone() -> None:
     """Copy to other axes… replaces the Apply to other axes ticks, in QML and in Rust."""
-    text = _read("qml/SensitivityWindow.qml")
+    text = _window()
     assert "Apply to other axes" not in text
     assert "alsoAxes" not in text
     assert "setAlsoAxis" not in text
@@ -141,7 +153,7 @@ def test_the_steps_are_numbered_with_a_visible_basic_advanced_switch_and_no_fold
     """D-SENS-CLEANUP 1a: 1 Control style, 2 Curve ([Basic][Advanced] always visible,
     "Editing [Normal][Precision]", Gentle at under the picks), 3 Precision mode (one
     switch on the step line). No Advanced curve fold, no Precision fold, no second switch."""
-    text = _read("qml/SensitivityWindow.qml")
+    text = _window()
     for number in ('number: "1"', 'number: "2"', 'number: "3"'):
         assert number in text
     assert 'text: "Control style"' in text
@@ -186,7 +198,7 @@ def test_the_steps_are_numbered_with_a_visible_basic_advanced_switch_and_no_fold
 
 def test_the_bottom_bar_texts() -> None:
     """Save writes every edited axis; Remove from <axis> (neutral, not red); Cancel; Save."""
-    text = _read("qml/SensitivityWindow.qml")
+    text = _window()
     assert ": \"Save saves every axis you've edited.\"" in text
     assert 'text: "Remove from " + ' in text
     assert "DangerButton" not in text
@@ -209,7 +221,7 @@ def test_the_response_curve_editor_defaults_to_the_full_editor() -> None:
     assert "pointBoxesLeft" not in text
     assert 'objectName: "responseCurvePointBoxes"' in text
     assert "Style.dp(360)" in text
-    window = _read("qml/SensitivityWindow.qml")
+    window = _window()
     for part in ("type", "grid", "values"):
         assert f'parts: "{part}"' in window
     assert "{ action: editor, partsShown: parts }" in window
@@ -224,7 +236,7 @@ def test_the_chart_is_one_fixed_size_and_the_window_never_resizes_itself_after_i
     """D-SENS-CLEANUP 1a: the chart is one size in every state (never follows the window's
     height), a scrollbar shows while the steps don't fit, and the window fits its content
     only the first time (no saved size) and keeps the size the user leaves it at."""
-    text = _read("qml/SensitivityWindow.qml")
+    text = _window()
     assert "readonly property real _chartSize: Style.dp(360)" in text
     assert "_scroll.availableHeight - _aroundChart" not in text
     assert "_aroundChart" not in text
@@ -241,7 +253,7 @@ def test_the_helper_notes_are_tooltips_and_the_save_reason_is_in_the_bottom_bar(
     """D-SENS-TOOLTIPS for the helper lines; D-SENS-CLEANUP 2a replaces D-SENS-GRIPES-2's
     tooltip-only Save reason: why Save is grey shows in the bottom bar (the model's
     saveProblem, naming the axis), amber, two lines of room so the bar keeps its height."""
-    text = _read("qml/SensitivityWindow.qml")
+    text = _window()
     assert 'objectName: "sensitivityLiveHint"' not in text
     assert "note:" not in text
     # The chart's tooltip says what the dot is.
@@ -251,7 +263,7 @@ def test_the_helper_notes_are_tooltips_and_the_save_reason_is_in_the_bottom_bar(
     assert 'objectName: "sensitivitySaveNote"' in text
     assert "readonly property string _saveNote: _model.saveProblem" in text
     assert "maximumLineCount: 2" in text
-    assert "text: _root._saveNote.length ? _root._saveNote : \"Save saves every axis you've edited.\"" in text
-    assert "color: _root._saveNote.length ? Style.warn : Style.fgMuted" in text
+    assert "text: win._saveNote.length ? win._saveNote : \"Save saves every axis you've edited.\"" in text
+    assert "color: win._saveNote.length ? Style.warn : Style.fgMuted" in text
     # The warning about a choice stays visible.
     assert 'text: "● Its own settings will be replaced"' in text
