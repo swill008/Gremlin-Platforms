@@ -21,6 +21,8 @@ Popup {
     objectName: "eliteKeybindsProperties"
 
     property var props: null
+    // Rename... (S51): the box opens with the Name box ready to type in.
+    property bool focusName: false
     // Saving the Name box: the new text (empty brings back the default name).
     signal renameRequested(string name)
     signal closeRequested()
@@ -52,6 +54,7 @@ Popup {
 
     background: Rectangle { color: Style.background; border.color: Style.line; border.width: 1 }
 
+    onOpened: if (focusName && !_own) { _name.forceActiveFocus(); _name.selectAll() }
     onAboutToShow: _name.text = _own ? qsTr("Your keybinds") : (_p.friendlyName || "")
 
     contentItem: ColumnLayout {

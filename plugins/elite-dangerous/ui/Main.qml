@@ -294,6 +294,10 @@ ApplicationWindow {
                 _request = null
             if (kind === "madeactive")
                 _afterMakeActive()
+            if (kind === "menufile" && _menuKb && _menuKb.id === ctx.id) {
+                _kbMenu.fileName = ""
+                _kbMenu.openAt(ctx.item, ctx.x, ctx.y)
+            }
             if (kind === "areas" || kind === "list") {
                 // The read failed: nothing from an earlier read stays on show.
                 _readOk = false
@@ -380,7 +384,25 @@ ApplicationWindow {
             _syncPicker()
         } else if (kind === "props") {
             _props = r
+            _kbProps.focusName = _renameNext
+            _renameNext = false
             _kbProps.open()
+        } else if (kind === "duplicated") {
+            _note = qsTr("Made %1.").arg(r.name || "")
+            ask("keybinds", {}, "keybinds")
+        } else if (kind === "exported") {
+            _note = qsTr("Exported to %1.").arg(r.path || "")
+        } else if (kind === "menufile") {
+            if (_menuKb && _menuKb.id === ctx.id) {
+                _kbMenu.fileName = _fileBase(r.path)
+                _kbMenu.openAt(ctx.item, ctx.x, ctx.y)
+            }
+        } else if (kind === "keybindsfile") {
+            var fp = String(r.path || "").replace(/\\/g, "/")
+            _openFolder(fp.substring(0, Math.max(0, fp.lastIndexOf("/"))))
+        } else if (kind === "deleted") {
+            _note = qsTr("Deleted %1.").arg(ctx || "")
+            ask("keybinds", {}, "keybinds")
         } else if (kind === "renamed") {
             if (_props) { var np = _props; np.friendlyName = r.friendlyName || ""; _props = np }
             ask("keybinds", {}, "keybinds")
@@ -657,6 +679,65 @@ ApplicationWindow {
     }
     function renameKeybinds(name) {
         ask("set_friendly_name", { keybinds: _kbId, name: name }, "renamed")
+    }
+
+    // ---- The Keybinds drop-down's right-click menu (S51) -----------------------------------
+    property bool _renameNext: false   // the next Properties box starts on its Name box
+    property var _menuKb: null         // the entry the menu was opened for
+
+    function _kbRowNames() {
+        return (_kb.items || []).map(function (it) { return _kbTitle(it) })
+    }
+    function _kbByRow(row) {
+        var want = String(row === undefined ? "" : row).toLowerCase()
+        var items = _kb.items || []
+        for (var i = 0; i < items.length; i++)
+            if (_kbTitle(items[i]).toLowerCase() === want || items[i].id.toLowerCase() === want
+                    || String(items[i].name).toLowerCase() === want)
+                return items[i]
+        return null
+    }
+    // The menu's actions work on the entry the row names: it becomes the one on show.
+    function _selectKb(it) {
+        if (it.id === _kbId) return
+        _kbId = it.id
+        _switchKeybinds()
+        _syncPicker()
+    }
+    // The menu opens for the entry; for Elite's own keybinds (which can use several presets) it
+    // first asks which file Duplicate and Export copy, to name it ("Export Custom.4.2.binds...").
+    function openKbMenu(it, item, x, y) {
+        _menuKb = it
+        _kbMenu.entry = it
+        _kbMenu.fileName = ""
+        _kbMenu.canUndo = _filesUndo
+        _kbMenu.busy = _filesBusy
+        if (it.source === "imported") {
+            _kbMenu.openAt(item, x, y)
+            return
+        }
+        ask("keybinds_file", { keybinds: it.id }, "menufile", { item: item, x: x, y: y, id: it.id })
+    }
+    function _fileBase(path) {
+        var f = String(path || "").replace(/\\/g, "/")
+        return f.substring(f.lastIndexOf("/") + 1)
+    }
+    function _exportName(it) {
+        if (it.source === "imported") return it.name + ".binds"
+        return _kbMenu.fileName.length ? _kbMenu.fileName : qsTr("Keybinds.binds")
+    }
+    function exportKeybinds(it, path) {
+        ask("export_keybinds", { keybinds: it.id, path: path }, "exported")
+    }
+    function deleteKeybinds(it) {
+        var shown = _kbTitle(it)
+        Commands.ask(_root, {
+            title: qsTr("Delete %1?").arg(shown),
+            text: qsTr("Gremlin's copy of these keybinds is removed. Elite's own files are not touched."),
+            undoable: false,
+            action: qsTr("Delete"),
+            onAccept: function () { ask("delete_keybinds", { id: it.id }, "deleted", shown) }
+        })
     }
 
     // Width of the widest keybinds name, so the picker shows its text in full.
@@ -967,6 +1048,10 @@ ApplicationWindow {
         var cmdWhy = qsTr("No command with that name in this tab.")
         var cmdArg = _rowArg(qsTr("The command's shown name."), function () { return _cmdNames() })
         var cmdRow = function (a) { return _cmdByRow(a.row).cmd }
+        var needKb = function (a) { return _kbByRow(a.row) !== null }
+        var kbWhy = qsTr("No keybinds with that name in the Keybinds drop-down.")
+        var kbRow = _rowArg(qsTr("The keybinds as the Keybinds drop-down shows them."),
+                            function () { return _kbRowNames() })
         return [
             { id: P + "import.keybinds", text: qsTr("Import Keybinds…"),
               args: [{ name: "path", type: "string", required: false,
@@ -984,6 +1069,49 @@ ApplicationWindow {
               enabled: function () { return _imported() },
               reason: function () { return qsTr("Your own keybinds keep their name.") },
               run: function (a) { renameKeybinds(String(a.name === undefined ? "" : a.name)) } },
+            { id: P + "keybinds.menu.properties", text: qsTr("Properties…"), args: kbRow,
+              enabled: needKb, reason: function () { return kbWhy },
+              run: function (a) { _selectKb(_kbByRow(a.row)); openProperties() } },
+            { id: P + "keybinds.menu.rename", text: qsTr("Rename…"), args: kbRow,
+              enabled: function (a) { return needKb(a) && _kbByRow(a.row).source === "imported" },
+              reason: function (a) { return needKb(a) ? qsTr("Your own keybinds keep their name.") : kbWhy },
+              run: function (a) { _selectKb(_kbByRow(a.row)); _renameNext = true; openProperties() } },
+            { id: P + "keybinds.menu.makeActive", text: qsTr("Make Active"), args: kbRow,
+              enabled: function (a) { return needKb(a) && !_kbByRow(a.row).active && !_filesBusy },
+              reason: function () { return qsTr("These keybinds are already active, or Elite's files are busy.") },
+              run: function (a) { _selectKb(_kbByRow(a.row)); makeActive() } },
+            { id: P + "keybinds.menu.undoInElite", text: qsTr("Undo in Elite"), undoable: true, args: kbRow,
+              enabled: function (a) { return needKb(a) && !!_kbByRow(a.row).active && _filesUndo && !_filesBusy },
+              reason: function () { return qsTr("These are not the active keybinds, or there is no change to Elite's files to undo.") },
+              run: function (a) { _selectKb(_kbByRow(a.row)); undoFiles() } },
+            { id: P + "keybinds.menu.compare", text: qsTr("Compare with Active"), args: kbRow,
+              enabled: function (a) { return needKb(a) && !_kbByRow(a.row).active },
+              reason: function () { return qsTr("These are the active keybinds.") },
+              run: function (a) {
+                  _selectKb(_kbByRow(a.row))
+                  _compareWith = _kb.active
+                  _tabs.currentIndex = 4
+                  _loadCompare() } },
+            { id: P + "keybinds.menu.duplicate", text: qsTr("Duplicate"), args: kbRow,
+              enabled: needKb, reason: function () { return kbWhy },
+              run: function (a) { ask("duplicate_keybinds", { keybinds: _kbByRow(a.row).id }, "duplicated") } },
+            { id: P + "keybinds.menu.export", text: qsTr("Export…"),
+              args: kbRow.concat([{ name: "path", type: "string", required: false,
+                                    about: qsTr("Where to save the .binds copy; without it a save dialog opens.") }]),
+              enabled: needKb, reason: function () { return kbWhy },
+              run: function (a) {
+                  var it = _kbByRow(a.row)
+                  if (a.path) { exportKeybinds(it, String(a.path)); return }
+                  _exportPick.target = it
+                  _exportPick.currentFile = "file:///" + _exportName(it)
+                  _exportPick.open() } },
+            { id: P + "keybinds.menu.showInFolder", text: qsTr("Show in Folder"), args: kbRow,
+              enabled: needKb, reason: function () { return kbWhy },
+              run: function (a) { ask("keybinds_file", { keybinds: _kbByRow(a.row).id }, "keybindsfile") } },
+            { id: P + "keybinds.menu.delete", text: qsTr("Delete"), destructive: true, args: kbRow,
+              enabled: function (a) { return needKb(a) && _kbByRow(a.row).source === "imported" },
+              reason: function (a) { return needKb(a) ? qsTr("Your own keybinds are Elite's files; Gremlin does not delete them.") : kbWhy },
+              run: function (a) { deleteKeybinds(_kbByRow(a.row)) } },
             { id: P + "make.active", text: qsTr("Make Active"),
               enabled: function () { return !!_kbItem() && !_kbItem().active && !_filesBusy },
               reason: function () { return qsTr("These keybinds are already active, or Elite's files are busy.") },
@@ -1815,6 +1943,16 @@ ApplicationWindow {
                             text: modelData.text
                             noAction: "Only picks a row of the Keybinds drop-down; the drop-down's chosen row is its value."
                             highlighted: _kbBox.highlightedIndex === index
+                            // Right-click: the menu of this entry (S51).
+                            MouseArea {
+                                objectName: "eliteKeybindsRow_" + index
+                                anchors.fill: parent
+                                acceptedButtons: Qt.RightButton
+                                property string noAction: "Opens the entry's right-click menu, whose rows are the actions."
+                                onClicked: function (mouse) {
+                                    _root.openKbMenu(_root._kb.items[index], parent, mouse.x, mouse.y)
+                                }
+                            }
                             contentItem: RowLayout {
                                 spacing: Style.dp(8)
                                 Label {
@@ -2881,6 +3019,26 @@ ApplicationWindow {
         title: qsTr("Import Keybinds")
         nameFilters: [qsTr("Elite keybinds (*.binds)")]
         onPicked: function (url) { _root.importKeybinds(_importPick.localPath(url)) }
+    }
+
+    // Export Keybinds: where to save the .binds copy (action keybinds.menu.export).
+    FilePicker {
+        id: _exportPick
+        property var target: null
+        kind: "export"
+        mode: "save"
+        title: qsTr("Export Keybinds")
+        defaultSuffix: "binds"
+        nameFilters: [qsTr("Elite keybinds (*.binds)")]
+        onPicked: function (url) { if (target) _root.exportKeybinds(target, _exportPick.localPath(url)) }
+    }
+
+    KeybindsMenu {
+        id: _kbMenu
+        onChosen: function (key) {
+            var it = _root._menuKb
+            if (it) _root.act("keybinds.menu." + key, { row: _root._kbTitle(it) })
+        }
     }
 
     // Hardware Apply: the check first, then Apply or Cancel.
