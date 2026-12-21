@@ -20,6 +20,7 @@ pub mod control;
 pub mod data_folder;
 pub mod dest_text;
 pub mod device_aliases; // J1-D1: the names users give devices
+pub mod device_class; // 03 S90b: a device's class, decided in one place
 pub mod device_database; // DEV-DB: the device database (names of known sticks' inputs)
 pub mod device_forget; // J1-D1: Remove from Library forgets a device's settings
 pub mod device_helper_protocol;

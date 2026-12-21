@@ -409,8 +409,8 @@ ApplicationWindow {
               args: [{ name: "row", type: "string", required: true, about: "The control's shown label.",
                        choices: function() { return _win._controlNames() } },
                      { name: "on", type: "bool", required: true, about: "True to claim the control." }],
-              enabled: function(a) { return _win._controlRow(a.row) >= 0 },
-              reason: function(a) { return "No control called " + a.row + "." },
+              enabled: function(a) { return !_driver.isOsc && _win._controlRow(a.row) >= 0 },
+              reason: function(a) { return _driver.isOsc ? "OSC inputs aren't claimed." : "No control called " + a.row + "." },
               run: function(a) {
                   claimDirty = true
                   _driver.setClaimed(_win._controlRow(a.row), !!a.on)
@@ -755,7 +755,10 @@ ApplicationWindow {
                             anchors.rightMargin: Style.dp(8)
                             spacing: Style.dp(8)
 
+                        // OSC is always let through at Run, so it has no claims (03 S42a).
                         CheckBox {
+                            objectName: "moduleClaimBox_" + index
+                            visible: !_driver.isOsc
                             actionId: "moduleSetup.claim"
                             checked: model.claimed
                             onClicked: _win._act("moduleSetup.claim", { row: model.label, on: checked })
@@ -784,7 +787,9 @@ ApplicationWindow {
                     anchors.centerIn: parent
                     visible: _list.count === 0
                     width: parent.width - Style.dp(24)
-                    text: deviceName.toLowerCase() === "keyboard"
+                    text: _driver.isOsc
+                          ? "Add inputs on the OSC page."
+                          : deviceName.toLowerCase() === "keyboard"
                           ? "Press a key to add it."
                           : "This device isn't reporting any controls. If it's a stick, check that Windows can see it in Set up USB game controllers."
                 }

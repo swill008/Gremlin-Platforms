@@ -90,9 +90,9 @@ impl SwapStore for LibraryStore {
         self.input_ids(guid)
     }
 
-    /// `device_class.can("swap", uid)`.
+    /// `Can::Swap`: external devices only (03 S90b).
     fn can_swap(&self, uid: &str) -> bool {
-        can_copy(&self.ctx(), uid, "")
+        can_kind(Can::Swap, kind_of(&self.ctx(), uid, ""))
     }
 
     /// `library_swap._refused_word`.
@@ -101,13 +101,7 @@ impl SwapStore for LibraryStore {
         if kind == "xbox" {
             return "the Xbox controller".to_owned();
         }
-        let name = match kind {
-            "keyboard" => "Keyboard",
-            "osc" => "OSC",
-            "logical_device" => "Logical Device",
-            "vjoy" => "vJoy",
-            _ => "",
-        };
+        let name = gremlin_core::device_class::display_name(kind);
         let upper =
             name.chars().any(char::is_alphabetic) && name.chars().all(|c| !c.is_lowercase());
         if kind == "vjoy" || upper {

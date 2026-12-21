@@ -14,7 +14,7 @@ use std::sync::OnceLock;
 use serde_json::Value;
 use sha1::{Digest, Sha1};
 
-use crate::modules::UUID_OSC;
+use crate::device_class::{self, DeviceKind};
 
 /// Lower-case hex of the SHA-1 of `data`, cut to the first `len` characters.
 pub fn sha1_hex(data: &[u8], len: usize) -> String {
@@ -171,11 +171,6 @@ pub fn windows_lower(text: &str) -> String {
 
 // ------------------------------------------------------------------ device keys
 
-/// The fixed ids of the built-in devices (`gremlin.modules.ids`).
-const ID_KEYBOARD: &str = "6f1d2b61-d5a0-11cf-bfc7-444553540000";
-const ID_LOGICAL_DEVICE: &str = "f0af472f-8e17-493b-a1eb-7333ee8543f2";
-const ID_XBOX: &str = "c8e4b6a1-3d92-4f17-9a50-7b2c4e8f1d60";
-
 /// Python `ids.guid_key`: trimmed, braces and dashes removed, lower case.
 /// For comparing two ids, never saved.
 pub fn guid_key(value: &str) -> String {
@@ -224,50 +219,20 @@ fn is_output_name(name: &str) -> bool {
     plain_slug(name).starts_with("vjoy") || is_gremlin_xbox_name(name)
 }
 
-/// Python `device_class.device_kind(guid, name)`: `keyboard`, `osc`,
-/// `logical_device`, `xbox`, `vjoy` or "" (an external device).
-/// `is_live_vjoy(guid_key)` says whether the id is a live virtual vJoy device
-/// (the driver's list; `device_class._is_vjoy_id`).
+/// [`device_class::device_kind`] with this file's output-name rule: `keyboard`, `osc`,
+/// `logical_device`, `xbox`, `vjoy` or "" (an external device). `is_live_vjoy(guid_key)` says
+/// whether the id is a live virtual vJoy device (the driver's list).
 fn device_kind(guid: &str, name: &str, is_live_vjoy: &dyn Fn(&str) -> bool) -> &'static str {
-    let key = guid_key(guid);
-    for (id, kind) in [
-        (ID_KEYBOARD, "keyboard"),
-        (UUID_OSC, "osc"),
-        (ID_LOGICAL_DEVICE, "logical_device"),
-        (ID_XBOX, "xbox"),
-    ] {
-        if guid_key(id) == key {
-            return kind;
-        }
-    }
-    if !key.is_empty() && is_live_vjoy(&key) {
-        return "vjoy";
-    }
-    if name.is_empty() {
-        return "";
-    }
-    if key.is_empty() {
-        // The fixed names, spaces collapsed, case ignored.
-        let plain = name
-            .split_whitespace()
-            .collect::<Vec<_>>()
-            .join(" ")
-            .to_lowercase();
-        match plain.as_str() {
-            "keyboard" => return "keyboard",
-            "osc" => return "osc",
-            "logical device" => return "logical_device",
-            _ => {}
-        }
-    }
-    if is_output_name(name) {
-        return if is_gremlin_xbox_name(name) {
-            "xbox"
+    let output_kind = |name: &str| {
+        if !is_output_name(name) {
+            None
+        } else if is_gremlin_xbox_name(name) {
+            Some(DeviceKind::Xbox)
         } else {
-            "vjoy"
-        };
-    }
-    ""
+            Some(DeviceKind::VJoy)
+        }
+    };
+    device_class::device_kind(guid, name, is_live_vjoy, &output_kind).map_or("", DeviceKind::slug)
 }
 
 /// Python `store.id_key`: the key a device's folder is found by (device.json
@@ -284,17 +249,10 @@ pub fn id_key(device_name: &str, guid: &str, is_live_vjoy: &dyn Fn(&str) -> bool
             format!("name:{slug}")
         }
     };
-    let fixed_id = match kind {
-        "keyboard" => Some(ID_KEYBOARD),
-        "osc" => Some(UUID_OSC),
-        "logical_device" => Some(ID_LOGICAL_DEVICE),
-        "xbox" => Some(ID_XBOX),
-        _ => None,
-    };
-    let is_input_kind = matches!(kind, "keyboard" | "osc" | "logical_device");
-    if is_input_kind
+    let fixed_id = DeviceKind::from_slug(kind).and_then(DeviceKind::fixed_id);
+    if device_class::is_input_kind(kind)
         || (kind == "xbox"
-            && (guid_key(guid) == guid_key(ID_XBOX)
+            && (guid_key(guid) == guid_key(device_class::UUID_XBOX_TAB)
                 || matches!(slug.as_str(), "" | "xbox" | "xbox_360_controller")))
     {
         return fixed_id.map(stored_guid_key).unwrap_or_default();

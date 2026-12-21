@@ -961,3 +961,43 @@ fn removing_unused_pictures_leaves_the_kept_sounds_alone() {
     assert!(!rig.abs("Stick A/pictures/old.png").exists());
     assert!(rig.abs("Stick A/sounds/beep.wav").is_file());
 }
+
+/// Remove Image tries a picture the card is still reading again, up to a second (03 #42). A
+/// picture held open for a moment is gone after the call. Fails on the old code, which tried
+/// once, skipped the file with a warning and left it behind (only Undo retried).
+#[cfg(windows)]
+#[test]
+fn remove_image_retries_a_picture_that_is_held_open_for_a_moment() {
+    use crate::clock::{Clock, SystemClock};
+    use std::os::windows::fs::OpenOptionsExt;
+    use std::time::Duration;
+
+    let rig = device_rig("remove-image-locked");
+    rig.write(
+        "Stick A/module.json",
+        b"{\n  \"device\": \"Stick A\",\n  \"boundGuidLocal\": \"AAAAAAAA-0000-4000-8000-000000000001\",\n  \"deviceImage\": \"pictures/old.png\",\n  \"nodes\": []\n}\n",
+    );
+    rig.write("Stick A/pictures/old.png", b"old");
+    let held = std::fs::OpenOptions::new()
+        .read(true)
+        .share_mode(0)
+        .open(rig.abs("Stick A/pictures/old.png"))
+        .unwrap();
+    crate::threads::start(
+        "test-release-picture",
+        move || {
+            SystemClock.sleep(Duration::from_millis(200));
+            drop(held);
+        },
+        None,
+    )
+    .unwrap();
+    let host = StoreHost::new(
+        rig.root.clone(),
+        Arc::new(rig.history(false)),
+        Arc::new(SystemClock),
+        Arc::new(rig.env()),
+    );
+    assert!(host.remove_device_image("Stick A", GUID, "Tester").unwrap());
+    assert!(!rig.abs("Stick A/pictures/old.png").exists());
+}

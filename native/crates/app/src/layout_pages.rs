@@ -512,7 +512,9 @@ impl OscRuntime for AppOscRuntime {
             .now()
             .duration_since(UNIX_EPOCH)
             .map_or(0.0, |d| d.as_secs_f64());
-        let age = self.clock.monotonic().saturating_sub(l.last_seen);
+        // The host stamped it on its clock, so the age is read on that clock (in test mode the
+        // program's clock is real time and the host's is the stepped test clock).
+        let age = self.host.age_of(l.last_seen);
         Some(LiveState {
             value: l.value,
             axis: l.axis,

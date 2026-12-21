@@ -27,10 +27,10 @@ use crate::device_pack::{
 use crate::device_zip::{
     collect_wires, contents, guid_hex, mode_name, normal_doc_with, read_back, GmapEnv,
 };
-use crate::event::{InputType, UUID_KEYBOARD, UUID_LOGICAL_DEVICE};
+use crate::event::{InputType, UUID_LOGICAL_DEVICE};
 use crate::file_refs::{is_unlinked, kept, shown};
 use crate::logical_store;
-use crate::modules::{guid_key, UUID_OSC};
+use crate::modules::guid_key;
 use crate::pack_refs::{refs_of, PackRef};
 use crate::profile_model::actions::child_ids;
 use crate::profile_model::{normalize_uuid, ProfileModel};
@@ -659,16 +659,7 @@ impl Reader<'_> {
     }
 
     fn sends(&self, input: &Input) -> BTreeSet<(u8, i64, String)> {
-        let built_in = |guid: &str| {
-            let found = [
-                (UUID_KEYBOARD, "Keyboard"),
-                (UUID_LOGICAL_DEVICE, "Logical Device"),
-                (UUID_OSC, "OSC"),
-            ]
-            .into_iter()
-            .find(|(id, _)| guid_key(id) == guid_key(guid));
-            found.map(|(_, name)| name)
-        };
+        let built_in = crate::device_class::internal_input_name;
         item_usages_alone(self.profile, self.facts, input)
             .into_iter()
             .filter(|found| found.usage.role == "sends-output")

@@ -25,10 +25,9 @@ use gremlin_core::config::{Config, PropertyType, Value};
 use gremlin_core::device_aliases::{
     python_uuid, uuid_text, AliasPort, Level, GROUP, NAME, SECTION,
 };
+use gremlin_core::device_class;
 use gremlin_core::device_database::DISPLAY_MODE;
 use gremlin_core::error::Result;
-use gremlin_core::event::{UUID_KEYBOARD, UUID_LOGICAL_DEVICE};
-use gremlin_core::modules::{guid_key, UUID_OSC, UUID_XBOX_TAB};
 use gremlin_core::store_host::StoreHost;
 use serde_json::{json, Map, Value as Json};
 
@@ -175,12 +174,7 @@ impl AliasPort for AppAliasPort {
     }
 
     fn is_fixed_id(&self, uid: &str) -> Result<bool> {
-        let key = guid_key(uid);
-        Ok(
-            [UUID_KEYBOARD, UUID_OSC, UUID_LOGICAL_DEVICE, UUID_XBOX_TAB]
-                .iter()
-                .any(|fixed| guid_key(fixed) == key),
-        )
+        Ok(device_class::is_fixed_id(uid))
     }
 
     fn joystick_uids(&self) -> Result<Vec<String>> {

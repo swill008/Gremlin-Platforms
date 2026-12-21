@@ -27,13 +27,14 @@ use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 
 use gremlin_core::dest_text::DestFacts;
+use gremlin_core::device_class;
 use gremlin_core::error::{ErrorText, GremlinError, Result};
-use gremlin_core::event::{HatDirection, InputType, UUID_KEYBOARD, UUID_LOGICAL_DEVICE};
+use gremlin_core::event::{HatDirection, InputType};
 use gremlin_core::module_folders;
 use gremlin_core::module_pairing::ModulePairingPort;
 use gremlin_core::modules::{
     guid_key, numbered_folder_name, read_folders, read_modules, vjoy_id_from_name, Claim,
-    DeviceContext, Kind, VJoyDevices, MODULE_FILE, UUID_OSC,
+    DeviceContext, Kind, VJoyDevices, MODULE_FILE,
 };
 use gremlin_core::owners::ModuleStoreOwner;
 use gremlin_core::pairing::{guid_text, ItemRow, PairingPort, RefRow};
@@ -433,27 +434,15 @@ impl ModulePairingPort for AppViewerOwners {
     }
 
     fn home_key(&self, kind: &str) -> String {
-        match kind {
-            "logical_device" => "logical".to_owned(),
-            "keyboard" | "osc" | "xbox" => kind.to_owned(),
-            _ => String::new(),
-        }
+        device_class::home_key(kind).to_owned()
     }
 
     fn is_internal_kind(&self, kind: &str) -> bool {
-        matches!(kind, "keyboard" | "osc" | "logical_device")
+        device_class::is_input_kind(kind)
     }
 
     fn kind_display_name(&self, kind: &str) -> String {
-        match kind {
-            "keyboard" => "Keyboard",
-            "osc" => "OSC",
-            "logical_device" => "Logical Device",
-            "xbox" => "Xbox 360 Controller",
-            "vjoy" => "vJoy",
-            _ => "",
-        }
-        .to_owned()
+        device_class::display_name(kind).to_owned()
     }
 
     /// Each input module's folder id with the one naming rule's name for it (02 S151, the
@@ -475,14 +464,13 @@ impl ModulePairingPort for AppViewerOwners {
     }
 
     fn internal_inputs(&self) -> Vec<(String, String)> {
-        [
-            (UUID_KEYBOARD, "Keyboard"),
-            (UUID_OSC, "OSC"),
-            (UUID_LOGICAL_DEVICE, "Logical Device"),
-        ]
-        .into_iter()
-        .map(|(guid, name)| (guid.to_owned(), name.to_owned()))
-        .collect()
+        device_class::INTERNAL_INPUTS
+            .into_iter()
+            .map(|k| {
+                let guid = k.fixed_id().unwrap_or_default();
+                (guid.to_owned(), k.display_name().to_owned())
+            })
+            .collect()
     }
 
     fn store_exists(&self, name: &str, guid: &str) -> bool {

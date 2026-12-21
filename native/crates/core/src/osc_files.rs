@@ -290,17 +290,19 @@ fn dict_of(value: Option<&Json>) -> Map<String, Json> {
 
 // -- allowed senders -------------------------------------------------------------------
 
-fn mask_v4(prefix: u8) -> u32 {
+/// The IPv4 netmask of a prefix length.
+pub fn mask_v4(prefix: u8) -> u32 {
     u32::MAX.checked_shl(32 - u32::from(prefix)).unwrap_or(0)
 }
 
-fn mask_v6(prefix: u8) -> u128 {
+/// The IPv6 netmask of a prefix length.
+pub fn mask_v6(prefix: u8) -> u128 {
     u128::MAX.checked_shl(128 - u32::from(prefix)).unwrap_or(0)
 }
 
 /// The prefix length of a dotted mask: a netmask, else a hostmask, as Python's `ip_network`
 /// reads them.
-fn dotted_prefix(text: &str) -> Option<u8> {
+pub fn dotted_prefix(text: &str) -> Option<u8> {
     let bits = u32::from(text.parse::<std::net::Ipv4Addr>().ok()?);
     if bits.leading_ones() + bits.trailing_zeros() == 32 {
         return u8::try_from(bits.leading_ones()).ok();

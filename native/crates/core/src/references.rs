@@ -12,6 +12,7 @@
 use serde_json::{json, Map, Value};
 use std::fmt;
 
+use crate::device_class::{can, internal_input_name, Can, DeviceKind};
 use crate::event::{InputType, UUID_KEYBOARD, UUID_LOGICAL_DEVICE, UUID_VIRTUAL};
 use crate::health::Facts;
 use crate::modules::{guid_key, UUID_OSC};
@@ -407,9 +408,7 @@ pub fn control_word(device_id: &str, kind: &str, id: &str) -> String {
     match (word.as_str(), id.trim().parse::<i64>()) {
         ("Axis", Ok(number)) => {
             let key = guid_key(device_id);
-            let numbered = [UUID_OSC, UUID_LOGICAL_DEVICE]
-                .iter()
-                .any(|own| guid_key(own) == key);
+            let numbered = can(Can::NumberedAxes, DeviceKind::of_fixed_id(&key));
             numbered_axis(numbered, number)
         }
         _ => format!("{word} {id}"),
@@ -451,16 +450,10 @@ pub fn input_label(facts: &dyn Facts, input_type: InputType, id: &IdKey) -> Stri
 
 /// The built-in inputs' fixed names (02 S151 step 1), any guid form; None for a device.
 pub fn builtin_name(guid: &str) -> Option<&'static str> {
-    let key = guid_key(guid);
-    [
-        (UUID_KEYBOARD, "Keyboard"),
-        (UUID_VIRTUAL, "Virtual button"),
-        (UUID_OSC, "OSC"),
-        (UUID_LOGICAL_DEVICE, "Logical Device"),
-    ]
-    .into_iter()
-    .find(|(id, _)| guid_key(id) == key)
-    .map(|(_, name)| name)
+    if guid_key(guid) == guid_key(UUID_VIRTUAL) {
+        return Some("Virtual button");
+    }
+    internal_input_name(guid)
 }
 
 /// `references.device_name`: a device's shown name by the one rule (02 S151). A built-in

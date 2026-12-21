@@ -8,7 +8,9 @@ use super::net_rules::{is_in_use, table_pids};
 use super::*;
 use gremlin_core::osc::{Message, Timestamp};
 use gremlin_core::output::{OscArg, OscRequest, OscSender, OscType, OscValue};
+use gremlin_core::osc_files::{clean_senders, sender_entry};
 use gremlin_core::stores::ModuleFile;
+use serde_json::json;
 
 const WAIT: Duration = Duration::from_secs(3);
 
@@ -322,13 +324,8 @@ fn sender_entries_are_normalised() {
     assert_eq!(sender_entry("10.0.0.0/"), None);
     assert_eq!(sender_entry(""), None);
     assert_eq!(sender_entry("host.example"), None);
-    let cleaned = clean_senders(&[
-        "10.0.0.5/8".to_owned(),
-        "bad".to_owned(),
-        "10.0.0.0/8".to_owned(),
-        "::1".to_owned(),
-    ]);
-    assert_eq!(cleaned, vec!["10.0.0.0/8".to_owned(), "::1".to_owned()]);
+    let cleaned = clean_senders(Some(&json!(["10.0.0.5/8", "bad", "10.0.0.0/8", "::1"])));
+    assert_eq!(cleaned, vec![json!("10.0.0.0/8"), json!("::1")]);
 }
 
 #[test]

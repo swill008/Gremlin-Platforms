@@ -39,7 +39,7 @@ pub use links::{OscRefs, ProfileLinks, ProfileModels};
 /// `dill.UUID_Keyboard`.
 pub const KEYBOARD_GUID: &str = gremlin_core::event::UUID_KEYBOARD;
 /// `ids.OSC` (`ui.module_model.OSC_GUID`).
-pub const OSC_GUID: &str = gremlin_core::modules::UUID_OSC;
+pub const OSC_GUID: &str = gremlin_core::device_class::UUID_OSC;
 
 /// The `Map to Logical Device` actions inside the profile's bindings (`_links_for`,
 /// `_link_record`, `_add_link`, `_remove_link`, `detach_links`, `_action_by_id` and the

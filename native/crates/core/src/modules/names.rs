@@ -81,13 +81,10 @@ pub fn xbox_pad_name(pad: u32) -> String {
     }
 }
 
-/// Keyboard, OSC and the Logical Device by folder name (`device_class.is_internal_input`).
+/// Keyboard, OSC and the Logical Device by folder name
+/// ([`crate::device_class::DeviceKind::input_by_name`]).
 pub fn is_internal_input_name(name: &str) -> bool {
-    let plain = name.split_whitespace().collect::<Vec<_>>().join(" ");
-    matches!(
-        plain.to_lowercase().as_str(),
-        "keyboard" | "osc" | "logical device"
-    )
+    crate::device_class::DeviceKind::input_by_name(name).is_some()
 }
 
 /// Input module or output module (`registry.module_direction`).

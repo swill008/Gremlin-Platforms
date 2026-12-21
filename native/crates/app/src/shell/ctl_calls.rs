@@ -27,6 +27,7 @@ use crate::library_store::{LibraryStore, OutsideDevice};
 use gremlin_core::config::{PropertyType, Value as Setting};
 use gremlin_core::control::{Arg, ArgType, CallError, CallSpec, Code, ControlApi, Handler};
 use gremlin_core::device_aliases::{python_uuid, uuid_text};
+use gremlin_core::device_class::{can_kind, Can};
 use gremlin_core::fingerprint::stored_guid_key;
 use gremlin_core::history::History;
 use gremlin_core::library_copy::StickPort;
@@ -59,7 +60,7 @@ pub(crate) trait DeviceSource: Send + Sync {
     /// `store.known_devices()`: one row per device the program knows (`name`, `guid`,
     /// `connected`, `hasFile`, `fileName`, `label`).
     fn known(&self) -> Vec<Map<String, Value>>;
-    /// What `device_class.device_kind` knows of the connected devices.
+    /// What `device_class::device_kind` knows of the connected devices.
     fn context(&self) -> DeviceContext;
 }
 
@@ -818,7 +819,7 @@ fn device_id(raw: &str) -> String {
 
 /// `_devices`: the devices plugged in now, then the other hardware the program knows (the open
 /// profile's, saved module files), each once with `plugged_in`. Known rows without an id and
-/// the built-in devices (`device_class.can("library_device")`: external devices only) are
+/// the built-in devices (`Can::LibraryDevice`: external devices only) are
 /// not listed; an unplugged one's counts are null.
 fn devices(p: &Parts) -> Result<Value, CallError> {
     let source = p.devices.clone().ok_or_else(|| {
@@ -867,8 +868,8 @@ fn devices(p: &Parts) -> Result<Value, CallError> {
         if connected || key.is_empty() || plugged.contains(&key) {
             continue;
         }
-        // `device_class.can("library_device", guid, name)`: an external device.
-        if !context.device_kind(&guid, &name).is_empty() {
+        // An external device only (03 S90b).
+        if !can_kind(Can::LibraryDevice, context.device_kind(&guid, &name)) {
             continue;
         }
         plugged.insert(key);

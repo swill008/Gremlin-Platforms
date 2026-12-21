@@ -33,18 +33,18 @@ pub trait ModulePairingPort: PairingPort {
     /// `str(device_id)` of each device of the open profile's inputs, in the profile's order
     /// (`None`: no profile is open).
     fn profile_devices(&self) -> Option<Vec<String>>;
-    /// `device_class.device_kind(guid, name)`.
+    /// `device_class::device_kind(guid, name)`.
     fn device_kind(&self, guid: &str, name: &str) -> String;
-    /// `device_class.home_key(kind)`: the Home card's key of a built-in kind, "" for none.
+    /// `device_class::home_key(kind)`: the Home card's key of a built-in kind, "" for none.
     fn home_key(&self, kind: &str) -> String;
-    /// `device_class.class_of_kind(kind) is DeviceClass.INTERNAL_INPUT`.
+    /// `device_class::is_input_kind(kind)`.
     fn is_internal_kind(&self, kind: &str) -> bool;
-    /// `device_class.display_name(kind)`.
+    /// `device_class::display_name(kind)`.
     fn kind_display_name(&self, kind: &str) -> String;
     /// Every input module that has its own folder: (id, shown name), in folder order. The ids
     /// are the folders' own, so a device that isn't plugged in is found by them (03 S150).
     fn module_devices(&self) -> Vec<(String, String)>;
-    /// `device_class.INTERNAL_INPUTS`: (`str(guid)`, name), in the order the dict holds.
+    /// `device_class::INTERNAL_INPUTS`: (`str(guid)`, name), in the order the dict holds.
     fn internal_inputs(&self) -> Vec<(String, String)>;
     /// `store.exists(name, guid)`.
     fn store_exists(&self, name: &str, guid: &str) -> bool;

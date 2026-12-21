@@ -55,8 +55,6 @@ pub const EXACT_ENTRY: &str = "exact/";
 pub const DEVICE_PHOTO: &str = "device-photo.png";
 const DEVICE_IMAGE_KEY: &str = "deviceImage";
 const NO_FILE: &str = "This device has no module file yet, so there's nothing to export.";
-/// `gremlin.modules.ids.OSC`.
-const OSC_DEVICE: &str = "a7c3e91b4d2f4e189b062f8c1d5a6e70";
 
 pub type Members = Vec<(String, Vec<u8>)>;
 

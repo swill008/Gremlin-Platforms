@@ -19,9 +19,11 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::io;
 use std::path::{Component, Path, PathBuf};
+use std::time::Duration;
 
 use serde_json::Value;
 
+use crate::device_class::{can_kind, Can};
 use crate::device_zip::{self, is_outside_ref, normal_ref, picture_ref};
 use crate::fingerprint;
 use crate::history_modules::truthy;
@@ -205,6 +207,10 @@ fn stem_suffix(name: &str) -> (String, String) {
         _ => (name.to_owned(), String::new()),
     }
 }
+
+/// How long a picture another thread still has open is retried (03 #42), and the pause between tries.
+const PICTURE_DELETE_WAIT: Duration = Duration::from_secs(1);
+const PICTURE_DELETE_STEP: Duration = Duration::from_millis(25);
 
 /// `str.casefold()` for the names compared in `remove_unused_pictures`.
 fn casefold(text: &str) -> String {
@@ -626,10 +632,7 @@ impl<'a> PictureWorld<'a> {
 
     /// The device is not an output or the Logical Device (`store._kind`).
     fn is_input(&self, name: &str, guid: &str) -> bool {
-        !matches!(
-            self.ctx.device_kind(guid, name),
-            "logical_device" | "vjoy" | "xbox"
-        )
+        can_kind(Can::DevicePhoto, self.ctx.device_kind(guid, name))
     }
 
     /// `store.makes_device_photo(doc, folder)`: input modules only (07 S157).
@@ -735,6 +738,21 @@ impl<'a> PictureWorld<'a> {
             }
         }
         Ok(())
+    }
+
+    /// Deletes one picture, trying again for up to a second while Windows refuses it: the card's
+    /// picture is read on another thread just after a change shows it (03 #42; the same wait as
+    /// the Undo path's `remove_pictures_soon`). Waits on the store's clock.
+    fn remove_picture_file_soon(&self, path: &Path) -> Result<(), WriteError> {
+        let clock = self.store.clock();
+        let deadline = clock.monotonic() + PICTURE_DELETE_WAIT;
+        loop {
+            match self.remove_picture_files(&[path.to_path_buf()]) {
+                Ok(()) => return Ok(()),
+                Err(error) if clock.monotonic() > deadline => return Err(error),
+                Err(_) => clock.sleep(PICTURE_DELETE_STEP),
+            }
+        }
     }
 
     /// `store.picture_size(folder, ref)`: a picture's size in pixels from its header;
@@ -884,10 +902,7 @@ impl<'a> PictureWorld<'a> {
             .collect();
         let mut removed = Vec::new();
         for path in unused {
-            if self
-                .remove_picture_files(std::slice::from_ref(&path))
-                .is_err()
-            {
+            if self.remove_picture_file_soon(&path).is_err() {
                 self.store.hooks().warn(&format!(
                     "Unused image {} could not be removed",
                     py_path_text(&path)

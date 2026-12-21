@@ -77,7 +77,7 @@ pub enum Before {
 pub trait SwapStore {
     /// `store.connected_input_ids(guid)`: what a connected stick has (None: not connected).
     fn controls(&self, guid: &str) -> Option<Controls>;
-    /// `device_class.can("swap", ident)` (a device id, normalised).
+    /// `device_class::can(Can::Swap, ..)` (a device id, normalised).
     fn can_swap(&self, uid: &str) -> bool;
     /// `_refused_word`: "the Keyboard", "the Logical Device", "OSC", "vJoy"...
     fn refused_word(&self, uid: &str) -> String;

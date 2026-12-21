@@ -160,8 +160,7 @@ fn is_osc_block(node: &Element) -> bool {
             .child("device-id")
             .and_then(Element::text)
             .and_then(|t| guid_hex(&t))
-            .as_deref()
-            == Some(OSC_DEVICE)
+            == guid_hex(crate::device_class::UUID_OSC)
 }
 
 /// `device_pack._with_osc_uids`: each OSC input block with its permanent id, and the OSC
