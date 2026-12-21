@@ -28,6 +28,7 @@ ColumnLayout {
     property var items: []
     property int maxShown: 10
     signal restore(string name)
+    signal deleted()   // after the plugin answered a delete
 
     // The list the plugin sent back after a delete; null while `items` is the newer one.
     property var _after: null
@@ -59,8 +60,10 @@ ColumnLayout {
     }
 
     property var _deleteId: -1
+    property var lastDeleteId: -1   // never reset: lets the window tell this reply from its own
     function _delete(name) {
         _deleteId = plugin.call("delete_snapshot", JSON.stringify({ snapshot: name }))
+        lastDeleteId = _deleteId
     }
 
     Connections {
@@ -71,6 +74,7 @@ ColumnLayout {
             var r = null
             try { r = JSON.parse(replyJson) } catch (e) { r = null }
             if (r && r.ok && r.result) _root._after = r.result.items || []
+            _root.deleted()
         }
     }
 

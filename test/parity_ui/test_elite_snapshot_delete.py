@@ -120,3 +120,26 @@ def test_snapshot_rows_show_local_time_and_file_count_and_delete_asks(rig: Rig) 
     assert (root / SECOND).is_dir()
     assert local_text(SECOND) in row_texts_of(rig.read(ELITE_WINDOW))
     assert existing <= {p.name for p in root.iterdir()} | {FIRST}
+
+
+def test_snapshot_delete_action_asks_and_confirm_removes_it(rig: Rig) -> None:
+    """The same through `action.run` (S33): without confirm the usual question is asked and the
+    snapshot stays; with confirm: true that snapshot's folder is removed and the row goes."""
+    elite_ready(rig)
+    root = snap_root(rig)
+    root.mkdir(exist_ok=True)
+    stamp = "2026-12-22_04-00-00"
+    make_snapshot(root, stamp, {"A.4.0.binds": b"<Root/>"}, 902)
+    rig.ui.call("window.close", window=ELITE_WINDOW)
+    wait_until("the window closed", lambda: ELITE_WINDOW not in rig.ui.titles())
+    elite_ready(rig)
+    rig.wait(ELITE_WINDOW, lambda i: local_text(stamp) in row_texts_of(i), "the new row")
+    act = "plugin.eliteDangerous.snapshot.delete"
+    answer = rig.ui.act(ELITE_WINDOW, act, row="2026-12-22T04:00:00Z")
+    assert answer.get("ran") is True and answer.get("asked"), answer
+    rig.ui.act(ELITE_WINDOW, "message.cancel")
+    rig.ui.wait_for(ELITE_WINDOW, stable=True)
+    assert (root / stamp).is_dir()
+    rig.ui.act(ELITE_WINDOW, act, row="2026-12-22T04:00:00Z", confirm=True)
+    wait_until("the snapshot folder removed", lambda: not (root / stamp).exists())
+    rig.wait(ELITE_WINDOW, lambda i: local_text(stamp) not in row_texts_of(i), "the row gone")
