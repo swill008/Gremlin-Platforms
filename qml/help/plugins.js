@@ -62,7 +62,7 @@ function topics() {
                     "Choose <b>Plugins › Elite Dangerous: Commands</b>.",
                     "Pick a tab: <b>General</b>, <b>Ship</b>, <b>SRV</b> or <b>On Foot</b>. The window opens on <b>General</b> the first time, then on the tab you used last.",
                     "Open a group to see its commands, or type in <b>Find</b>. Groups with a match open by themselves.",
-                    "Right-click a command for <b>Map to Control…</b>, <b>Find uses…</b>, <b>Go to Binding</b>, <b>Remove Binding</b>, <b>Copy Name</b>, <b>Copy Key</b>, <b>Rebind in Elite…</b> and <b>Undo</b>. Right-click a group heading for <b>Open All</b>, <b>Close All</b> and <b>Close Other Groups</b>."
+                    "Right-click a command for <b>Map to Control…</b>, <b>Find uses…</b>, <b>Go to Binding</b>, <b>Remove Binding</b>, <b>Copy Name</b>, <b>Copy Key</b>, <b>Rebind in Elite…</b>, \"Accept Unbound\" and <b>Undo</b>. Right-click a group heading for <b>Open All</b>, <b>Close All</b>, <b>Close Other Groups</b> and \"Accept All Unbound in This Group\"."
                 ])
                 + _see([
                     "Elite's own groups, in Elite's order. A closed group shows how many commands it holds.",
@@ -75,6 +75,7 @@ function topics() {
                 ])
                 + _good([
                     "<b>Elite's Bindings folder</b> is a setting of the plugin. It is the standard folder at first. <b>Folder found</b> sits on its row.",
+                    "<b>Browse…</b> next to <b>Elite's Bindings folder</b> and <b>Game folder</b> opens the folder chooser. The folder you pick fills the box. Then choose <b>Use This Folder</b> or <b>Use This Game Folder</b>.",
                     "<b>Open Folder</b> at the end of the <b>Elite's Bindings folder</b> row and the <b>Game folder</b> row opens that folder in Explorer. It is grayed out when the folder doesn't exist.",
                     "<b>Game folder</b> is where Elite is installed. Gremlin finds it in your Steam libraries, Epic and the Frontier launcher. A folder you type wins, and an empty box shows the folder it found in grey.",
                     "Each tab reads its own keybinds file. Elite's <b>StartPreset</b> file says which one.",
@@ -112,10 +113,10 @@ function topics() {
             id: "plugins-vjoy-order",
             section: section,
             title: "Tell Elite which vJoy device is which",
-            body: "<p>Elite numbers vJoy devices its own way. <b>vJoy Order…</b> checks that Elite's numbers match yours, so a command lands on the right device.</p>"
+            body: "<p>Elite numbers vJoy devices its own way. The vJoy rows in <b>Hardware</b> check that Elite's numbers match yours, so a command lands on the right device.</p>"
                 + _how([
-                    "Choose <b>vJoy Order…</b> in <b>Elite Dangerous: Commands</b>.",
-                    "For each of Elite's devices, choose <b>Check</b> and move a control that sends to that vJoy device."
+                    "Open <b>Elite Dangerous: Commands</b> and look at the <b>Hardware</b> section.",
+                    "On each vJoy row, choose <b>Check</b> and move a control that sends to that vJoy device. The row says <b>Confirmed</b> when it matches."
                 ])
                 + _good([
                     "You confirm this once. The plugin warns you when your vJoy devices change.",
@@ -133,17 +134,21 @@ function topics() {
                     "Pick the imported keybinds in the bar.",
                     "In the <b>Hardware</b> section, choose which of your devices stands for each of theirs, or <b>Nothing: leave these empty</b>. The same model of yours is chosen for you.",
                     "Look at the list. Each row shows <b>theirs → mine</b>. Change a single row with <b>Press to Bind Control</b>.",
-                    "Choose <b>Make Active</b>. The window shows what changes in your profile, then writes Elite's files."
+                    "Choose <b>Make Active</b>. The window shows what changes in your profile, then writes Elite's files.",
+                    "To name a keybinds or see what it holds, choose <b>Properties…</b> next to <b>Import Keybinds…</b>."
                 ])
                 + _see([
                     "<b>Active in Elite:</b> and the name of the keybinds Elite uses now. It shows only when it is not the keybinds you picked.",
                     "A <b>Compare</b> view that lists what differs between two keybinds, tagged Changed, Added or Removed. With nothing picked it says <b>Pick keybinds to compare with yours.</b>",
                     "<b>Recommended: Button 12</b> for a command, taken from your other profiles and configurations. Its <b>?</b> says how it was found.",
-                    "<b>Used in Ship</b> on a control that another command already uses in that area."
+                    "<b>Used in Ship</b> on a control that another command already uses in that area.",
+                    "In <b>Properties…</b>, a <b>Name</b> box, the file, its preset name, when it was imported, how many commands are bound, and each device it uses. A friendly name shows in the drop-down, with Elite's name in grey.",
+                    "Right-click a keybinds entry for <b>Properties…</b>, <b>Rename…</b>, <b>Make Active</b>, <b>Undo in Elite</b>, <b>Compare with Active</b>, <b>Duplicate</b>, <b>Export…</b>, <b>Show in Folder</b> and <b>Delete</b>. The list stays open."
                 ])
                 + _good([
                     "The swap of hardware applies to every command in every area, button for button. A keyboard needs none, and their vJoy stays vJoy.",
                     "Elite may be running. Gremlin keeps a backup of only the files it changes, and <b>Undo</b> puts them back. It is also in <b>History</b>.",
+                    "Your own keybinds can be named too, but <b>Delete</b> is greyed out for them. They are Elite's own files.",
                     "Make Active adds a new keybinds file and switches Elite to it last. Your own files are not overwritten."
                 ]),
             related: ["plugins-elite-commands", "plugins-rebind"]
@@ -174,10 +179,13 @@ function topics() {
                     "Tick the filter \"Not bound\" to list the commands that have nothing bound in the game. Each tab shows its own count.",
                     "Read <b>Missing devices</b> at the top. It checks your current keybinds against the devices plugged in now.",
                     "Open the <b>Conflicts</b> tab to see keys used by two commands that are active at the same moment. Each key has one card. Choose <b>Change</b> and the command's name, or <b>Keep Both</b>.",
+                    "The <b>Accepted</b> tab lists <b>Accepted conflicts</b> and <b>Accepted unbound</b>. Choose <b>Undo</b> on a line to bring it back.",
                     "In the <b>Hardware</b> section, pick which of your devices each device in the keybinds should be. Choose <b>Reset to Default</b> to put the drop-downs back, then <b>Apply</b>."
                 ])
                 + _see([
                     "For each device that isn't plugged in, <b>Missing devices</b> says what kind it is and names your matching device. It gives how many commands use it, with examples. <b>Show in Hardware</b> opens it in Hardware.",
+                    "A stick behind vJoy that isn't plugged in is listed too, with how many commands depend on it.",
+                    "Elite's load report has a <b>Dismiss</b> button. The line turns grey and says it was seen. It turns yellow again when Elite writes a new report.",
                     "Under that, <b>Elite's last load report</b> in plain words, with the date Elite wrote it. When it is older than your keybinds, it says so and may be out of date. A line Gremlin doesn't know shows as Elite wrote it.",
                     "Drag the line between two column headings to resize a column, or double-click it to reset. Drag the bar under the list to make it taller or shorter. Both are kept.",
                     "For your own keybinds, <b>Apply</b> shows what will change. Then choose <b>Apply</b> or <b>Cancel</b>."
@@ -204,12 +212,13 @@ function topics() {
                 + _see([
                     "A line at the bottom of the main window when a plugin has something to tell you, with the plugin's name. Click it to open <b>Health</b>.",
                     "A <b>Plugins</b> part in <b>Health</b> that keeps each notice until you choose <b>Dismiss</b>.",
-                    "<b>Snapshots</b>: a list of saved copies of Elite's keybinds files, with the date."
+                    "<b>Snapshots</b>: a list of saved copies of Elite's keybinds files, with the local date and time and how many files each holds."
                 ])
                 + _good([
                     "Gremlin takes a snapshot only when a keybinds file changes outside Gremlin. A change counts only once the file is complete and stays the same for two checks in a row.",
                     "The first copy Gremlin kept of each file is never removed. 30 copies are kept in all.",
                     "<b>Restore</b> keeps a backup first, and <b>Undo</b> puts things back.",
+                    "<b>Delete</b> on a snapshot asks first. Press Esc to keep it.",
                     "The red number on the <b>Health</b> button counts bindings only. Plugin notices are not in it."
                 ]),
             related: ["plugins-checks", "plugins-elite-commands"]
