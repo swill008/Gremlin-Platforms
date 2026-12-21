@@ -720,6 +720,8 @@ Popup {
                 color: Style.menuDivider
             }
             Label {
+                // 13 S127: the listed row is this text, so it carries the reason.
+                property string noAction: "Only opens its submenu; each row has its own action."
                 anchors.verticalCenter: parent.verticalCenter
                 x: Style.dp(6)
                 width: parent.width - Style.dp(12)
