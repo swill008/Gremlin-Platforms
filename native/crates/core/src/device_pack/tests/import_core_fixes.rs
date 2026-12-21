@@ -614,3 +614,24 @@ fn this_pcs_binding_is_not_a_difference() {
     assert!(same_document(&here, &merged));
     assert!(!same_document(&here, &doc(r#"{"device":"Stick B"}"#)));
 }
+
+// ---- 08 S59b / 07 S155 (user, question 43): the Width / Height link travels ---------------
+
+/// Fails on the old code: `linkSize` was not in `MAP_VIEW_KEYS`, so the map view row of a
+/// pack dropped it (and a file holding only `linkSize` was not seen as a map view at all).
+#[test]
+fn the_map_views_width_height_link_is_carried_by_the_map_view_row() {
+    let dir = Dir::new();
+    let store = FakeStore::new(&dir.0);
+    let imp = PackImport::new(&store, &NoWorld);
+    let incoming: Doc = serde_json::from_str(
+        r#"{"device":"Left stick","claim":{"buttons":[],"axes":[],"hats":[],"keys":[],"friendly":{}},"ui":{"gridOn":true,"linkSize":false},"nodes":[]}"#,
+    )
+    .unwrap();
+    let chosen: HashSet<String> = ["in.mapview".to_owned()].into();
+    let (merged, _) = imp
+        .merge_module(None, &incoming, &chosen, "in.", "Right stick", "", None)
+        .unwrap();
+    assert_eq!(merged["ui"]["linkSize"], serde_json::json!(false));
+    assert_eq!(merged["ui"]["gridOn"], serde_json::json!(true));
+}
