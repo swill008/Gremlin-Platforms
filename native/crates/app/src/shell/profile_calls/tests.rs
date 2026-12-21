@@ -216,8 +216,11 @@ impl Window for RunWindow {
                 Value::Null
             }
             "activate_gremlin" => {
-                self.world.run.input_call(&InputCommand::Stop).unwrap();
-                Value::Null
+                // Refused: the Backend logs it and answers so (no answer will come).
+                match self.world.run.input_call(&InputCommand::Stop) {
+                    Ok(()) => Value::Null,
+                    Err(_) => json!({"refused": true}),
+                }
             }
             other => panic!("unexpected call {other}"),
         })
@@ -305,6 +308,33 @@ fn a_refused_run_ends_the_call_at_once() {
     drop(open);
     assert!(engine.wait_input(Duration::from_secs(10)));
     assert!(!engine.run_active());
+}
+
+/// A Stop the input thread refused ends the call at once with its own answer; the Run goes
+/// on (06 section 12, question 15 a). Fails on the old code: `run_send` didn't read the
+/// refusal, so the call waited past the test's 30 s for a Stop answer that never came.
+#[test]
+fn a_refused_stop_ends_the_call_at_once() {
+    let (p, _window) = run_parts("ctl-stop-refused");
+    let engine = Arc::clone(&p.engine);
+    let q = Arc::clone(&p);
+    assert_eq!(
+        on_listener_thread(&engine, move || run_set(&q, true)).unwrap(),
+        json!({"run": "running"})
+    );
+    let open = engine.fill_input_queue();
+    let q = Arc::clone(&p);
+    let error = on_listener_thread(&engine, move || run_set(&q, false)).unwrap_err();
+    assert_eq!(error.code, Code::Failed);
+    assert_eq!(error.text, STOP_REFUSED);
+    drop(open);
+    assert!(engine.wait_input(Duration::from_secs(10)));
+    assert!(engine.run_active(), "the Run goes on");
+    let q = Arc::clone(&p);
+    assert_eq!(
+        on_listener_thread(&engine, move || run_set(&q, false)).unwrap(),
+        json!({"run": "stopped"})
+    );
 }
 
 #[test]

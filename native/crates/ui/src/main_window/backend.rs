@@ -75,6 +75,9 @@ pub struct BackendRules {
     /// answer while a later one is still queued is stale and doesn't change the status
     /// (06 THR-QUICK-STOP).
     queued_runs: Cell<u32>,
+    /// The input thread refused the last Run or Stop asked for (its queue full): the control
+    /// API's call ends at once instead of waiting for an answer (06 section 12, question 15 a).
+    refused: Cell<bool>,
     autoload_held: RefCell<Option<String>>,
     autoload_missing: RefCell<BTreeSet<String>>,
     /// The (profile, program) an auto-load start is waiting on, and the one whose start
@@ -115,6 +118,7 @@ impl BackendRules {
             starting: Cell::new(false),
             wanted_active: Cell::new(false),
             queued_runs: Cell::new(0),
+            refused: Cell::new(false),
             autoload_held: RefCell::new(None),
             autoload_missing: RefCell::new(BTreeSet::new()),
             autoload_start: RefCell::new(None),

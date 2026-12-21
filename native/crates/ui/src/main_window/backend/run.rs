@@ -55,10 +55,16 @@ impl BackendRules {
             "The {what} command was not sent to the input thread: {}",
             error.message
         );
+        self.refused.set(true);
         self.starting.set(false);
         let running = host.runner_is_running();
         self.wanted_active.set(running);
         Self::sync_run_highlight_hold(host);
+    }
+
+    /// The input thread refused the last Run or Stop `activate_gremlin` asked for.
+    pub fn last_run_command_refused(&self) -> bool {
+        self.refused.get()
     }
 
     /// A Run or Stop went to the input thread: one more answer to wait for.
@@ -99,6 +105,7 @@ impl BackendRules {
         activate: bool,
     ) -> Result<(), PyError> {
         host.assert_main("Backend.activate_gremlin");
+        self.refused.set(false);
         let body = self.activate_body(host, activate);
         if !host.input_is_running() || host.input_is_inline() {
             // Done already, on this thread: show it now (nothing is left queued).
