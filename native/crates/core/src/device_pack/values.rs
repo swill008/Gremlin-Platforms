@@ -49,9 +49,32 @@ pub(super) fn py_int(v: &Value) -> Option<i64> {
 pub(super) fn py_int_strict(v: &Value) -> Result<i64, String> {
     py_int(v).ok_or_else(|| match v {
         Value::String(s) => format!("the number '{s}' in the file isn't a whole number"),
-        Value::Array(_) | Value::Object(_) => "a value in the file isn't a whole number".to_owned(),
-        other => format!("the number {other} in the file isn't a whole number"),
+        Value::Number(n) => format!("the number {n} in the file isn't a whole number"),
+        // null, a Yes or No value, a list or a set of settings: no number to quote.
+        _ => "a value in the file isn't a whole number".to_owned(),
     })
+}
+
+#[cfg(test)]
+mod strict_tests {
+    use super::py_int_strict;
+    use serde_json::json;
+
+    /// A null (or other non-number, non-text) value says "a value", not "the number null".
+    /// Fails on the old code: null read "the number null in the file isn't a whole number".
+    #[test]
+    fn a_value_that_is_not_a_number_is_not_quoted_as_one() {
+        for v in [json!(null), json!([1]), json!({})] {
+            assert_eq!(
+                py_int_strict(&v).unwrap_err(),
+                "a value in the file isn't a whole number"
+            );
+        }
+        assert_eq!(
+            py_int_strict(&json!("x1")).unwrap_err(),
+            "the number 'x1' in the file isn't a whole number"
+        );
+    }
 }
 
 /// `" ".join(text.split())`.

@@ -265,7 +265,8 @@ impl LoadFail {
     fn shown(&self) -> String {
         match self {
             Self::Value(text) => text.clone(),
-            Self::Gremlin(e) => e.to_string(),
+            // The note says the reason in plain words, as the OSC note does.
+            Self::Gremlin(e) => e.value.clone(),
         }
     }
 }
@@ -1016,7 +1017,9 @@ impl LogicalRows {
                     })
                     .flatten()
                     .ok_or_else(|| {
-                        LoadFail::Gremlin(RowError::new("Invalid type in lookup".to_owned()))
+                        LoadFail::Gremlin(RowError::new(
+                            "the type isn't one the program knows".to_owned(),
+                        ))
                     })?;
                 if !is_control_kind(kind) {
                     return Err(value_fail("unknown control type"));

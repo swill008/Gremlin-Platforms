@@ -136,7 +136,7 @@ fn load_refuses_duplicate_labels_and_uids_and_renumbers_used_numbers() {
     assert_eq!(
         warnings,
         vec![
-            "Logical Device control Button 3 skipped: 'An input named Fire already exists'. It is kept in the file as it is.",
+            "Logical Device control Button 3 skipped: An input named Fire already exists. It is kept in the file as it is.",
             "Logical Device control Button 3 skipped: a control with the same uid is already there. It is kept in the file as it is.",
         ]
     );
@@ -169,7 +169,7 @@ fn load_skips_unreadable_rows_with_pythons_reasons() {
         ("4", "the control number isn't a whole number from 1"),
         ("5", "no control number"),
         ("6", "unknown control type"),
-        ("7", "'Invalid type in lookup'"),
+        ("7", "the type isn't one the program knows"),
         ("8", "no control number"),
         ("9", "not a control"),
         ("Hat 1", "label isn't text"),
@@ -210,7 +210,7 @@ fn load_names_a_skipped_control_by_its_type_and_number_or_else_its_place() {
         vec![
             format!("Logical Device control 1 skipped: the control number isn't a whole number from 1.{tail}"),
             format!("Logical Device control Axis 3 skipped: label isn't text.{tail}"),
-            format!("Logical Device control 3 skipped: 'Invalid type in lookup'.{tail}"),
+            format!("Logical Device control 3 skipped: the type isn't one the program knows.{tail}"),
             format!("Logical Device control 4 skipped: no control number.{tail}"),
         ]
     );

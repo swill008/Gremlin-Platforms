@@ -152,10 +152,26 @@ pub enum Kind {
 }
 
 impl Kind {
-    fn shown(&self) -> String {
+    /// What the kind is, in the words of the "it should be an axis or a button" note.
+    fn described(&self) -> &'static str {
         match self {
-            Kind::Type(t) => py_type_name(*t).to_owned(),
-            Kind::Other(v) => value_str(v),
+            Kind::Type(t) => match t {
+                InputType::Keyboard => "a keyboard key",
+                InputType::JoystickAxis => "an axis",
+                InputType::JoystickButton => "a button",
+                InputType::JoystickHat => "a hat",
+                InputType::Mouse => "a mouse button",
+                InputType::VirtualButton => "a virtual button",
+                InputType::Invalid => "an unknown type",
+            },
+            Kind::Other(v) => match v {
+                Value::Null => "nothing",
+                Value::Bool(_) => "a Yes or No value",
+                Value::Number(_) => "a number",
+                Value::String(_) => "text",
+                Value::Array(_) => "a list",
+                Value::Object(_) => "a set of settings",
+            },
         }
     }
 }
@@ -512,22 +528,20 @@ pub fn check_address(label: &Value) -> Result<String, RowError> {
 /// `check_settings(settings)`: validated copies of the per-input settings given, in the order
 /// given; refuses unknown keys.
 pub fn check_settings(settings: &Map<String, Value>) -> Result<Map<String, Value>, RowError> {
-    let mut unknown: Vec<&str> = settings
-        .keys()
-        .map(String::as_str)
-        .filter(|k| !SETTING_KEYS.contains(k))
-        .collect();
-    if !unknown.is_empty() {
-        unknown.sort_unstable();
-        return err(format!(
-            "Unknown OSC input setting(s): {}",
-            unknown.join(", ")
-        ));
+    if settings.keys().any(|k| !SETTING_KEYS.contains(&k.as_str())) {
+        return err("it has settings the program doesn't know".to_owned());
     }
     let mut out = Map::new();
     for (key, raw) in settings {
         let bad = |what: &str| -> Result<Value, RowError> {
-            err(format!("Invalid {what}: {}", value_repr(raw)))
+            let shown = value_repr(raw);
+            err(match what {
+                "OSC input mode" => format!("the mode {shown} isn't a known mode"),
+                "OSC delay" => format!("the delay {shown} isn't allowed"),
+                "OSC value index" => format!("the value number {shown} isn't allowed"),
+                "OSC encoder output" => format!("the encoder output {shown} isn't a known output"),
+                _ => format!("Invalid {what}: {shown}"),
+            })
         };
         let one_of = |allowed: &[&str], what: &str| -> Result<Value, RowError> {
             if raw.as_str().is_some_and(|s| allowed.contains(&s)) {
@@ -940,8 +954,8 @@ impl OscRows {
             Kind::Type(t @ (InputType::JoystickAxis | InputType::JoystickButton)) => *t,
             other => {
                 return err(format!(
-                    "OSC inputs must be axis or button, got {}",
-                    other.shown()
+                    "it should be an axis or a button, but it is {}",
+                    other.described()
                 ))
             }
         };
@@ -1094,7 +1108,7 @@ impl OscRows {
                     Some(t) => Kind::Type(t),
                     None => {
                         return Err(Fail::Gremlin(RowError::new(
-                            "Invalid type in lookup".to_owned(),
+                            "the type isn't one the program knows".to_owned(),
                         )))
                     }
                 }

@@ -260,7 +260,7 @@ fn whole_number_of(text: Option<String>) -> std::result::Result<i64, ProfileLoad
             "a whole number was expected, but the entry is empty".to_owned(),
         )),
         Some(t) => crate::pyfloat::python_int(&t)
-            .ok_or_else(|| ProfileLoadError::BadNumber(format!("'{t}' is not a whole number"))),
+            .ok_or_else(|| ProfileLoadError::BadNumber(format!("'{t}' isn't a whole number"))),
     }
 }
 
