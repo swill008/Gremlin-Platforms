@@ -438,7 +438,7 @@ function _leader() {
               function(w) { applyField("leaderWidth", w / 10) }, undefined, "deviceMap.leader.weight"),
         _cmdAct("addStraightSpine", "Add Straight Spine", function() { ensureMidSpine(nodeAt(selectedId)); bump() }),
         _cmdAct("addCurvedSpine", "Add Curved Spine", function() { addCurveSpine(nodeAt(selectedId)) }),
-        _act("Convert Spine", convertSelectedSpine, ctxHasSelectedSpine(), "", "deviceMap.leader.convertSpine"),
+        _cmdAct("leader.convertSpine", "Convert Spine", convertSelectedSpine, ctxHasSelectedSpine(), "", true),
         _pick("This Segment", [true, false], ["Curved", "Straight"], function() { return false },
               function(v) { setSeg(v) }, undefined, "deviceMap.leader.curveSegment"),
         _pick("All Segments", [true, false], ["Curved", "Straight"], function() { return false },
@@ -447,7 +447,7 @@ function _leader() {
         // Its own run: it branches from the leader right-clicked.
         _cmdAct("ends.branch", "Branch from This End", function() { selectedLeader = leader; addBranch() }, true, "", true),
         _cmdAct("ends.clearSpines", "Clear All Spines", function() { clearAllSpines(selectedId) }, !!(n && !isDraw(n))),
-        _act("Delete Spine", function() { selectedLeader = leader; deleteSelection() }, selectedSpine >= 0, "", "deviceMap.leader.deleteSpine"),
+        _cmdAct("leader.deleteSpine", "Delete Spine", function() { selectedLeader = leader; deleteSelection() }, selectedSpine >= 0, "", true),
         _deleteLeaderItem()
     ])
 }

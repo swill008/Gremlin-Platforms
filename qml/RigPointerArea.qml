@@ -570,7 +570,9 @@ MouseArea {
         if (ed.dragKind === "band") {
             ed.bandX1 = m.x
             ed.bandY1 = m.y
-            if (!ed.banding && Math.hypot(m.x - ed.bandX0, m.y - ed.bandY0) > 4)
+            // The dead zone is in window pixels, as the move's (07 S139), not map pixels.
+            var bs = ed.mapToItem(null, m.x, m.y)
+            if (!ed.banding && Math.hypot(bs.x - pressSceneX, bs.y - pressSceneY) > moveDeadZone)
                 ed.banding = true
             return
         }
@@ -693,6 +695,21 @@ MouseArea {
         return [Qt.SizeHorCursor, Qt.SizeFDiagCursor, Qt.SizeVerCursor, Qt.SizeBDiagCursor][k]
     }
 
+    // A handle's direction on screen once the item's skew has leaned its box
+    // (07 S152): the direction goes through the same matrix as the drawing
+    // (x + kx * y, y + ky * x); with no skew it is unchanged.
+    function skewedAngle(deg, n) {
+        var k = n ? n.skew : null
+        var kx = k ? Number(k[0]) || 0 : 0
+        var ky = k ? Number(k[1]) || 0 : 0
+        if (kx === 0 && ky === 0)
+            return deg
+        var r = deg * Math.PI / 180
+        var dx = Math.cos(r)
+        var dy = Math.sin(r)
+        return Math.atan2(dy + ky * dx, dx + kx * dy) * 180 / Math.PI
+    }
+
     // The cursor over (x, y) with no drag running (07 S152): a resize handle
     // shows the arrow along its on-screen direction (after flips and the
     // item's rotation); a rotate grip the open hand (Qt has no rotate cursor).
@@ -717,7 +734,7 @@ MouseArea {
             base = 180 - base
         if (n.flipV)
             base = -base
-        return sizeCursorFor(base + (n.rot || 0))
+        return sizeCursorFor(skewedAngle(base, n) + (n.rot || 0))
     }
 
     function releaseDrag(m) {

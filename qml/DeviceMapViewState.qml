@@ -44,6 +44,7 @@ QtObject {
             gridOn: gridOn,
             snapOn: snapOn,
             snapEntOn: snapEntOn,
+            linkSize: linkSize,
             gridSize: gridSize,
             viewPct: viewPctSave,
             panX: viewPanX,
@@ -155,6 +156,8 @@ QtObject {
             snapOn = ui.snapOn
         if (ui.snapEntOn === true || ui.snapEntOn === false)
             snapEntOn = ui.snapEntOn
+        if (ui.linkSize === true || ui.linkSize === false)
+            linkSize = ui.linkSize
         if (ui.gridSize >= 1)
             gridSize = ui.gridSize
         if (ui.viewPct > 0)
@@ -222,6 +225,7 @@ QtObject {
         e.gridOn = gridOn
         e.snapOn = snapOn
         e.snapEntOn = snapEntOn
+        e.linkSize = linkSize
         e.gridSize = gridSize
         e.rulerGuidesX = guidesX.slice()
         e.rulerGuidesY = guidesY.slice()
@@ -239,6 +243,7 @@ QtObject {
         if (key === "gridOn") gridOn = val
         else if (key === "snapOn") snapOn = val
         else if (key === "snapEntOn") snapEntOn = val
+        else if (key === "linkSize") linkSize = val
         else if (key === "gridSize") gridSize = val
         applyGridToEditor()
         persistUi()

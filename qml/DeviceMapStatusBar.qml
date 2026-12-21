@@ -117,19 +117,19 @@ ToolBar {
         }
         Shortcut {
             property string actionId: "deviceMap.edit.undo"
-            enabled: _editorWin.keysHere && (editing)
+            enabled: _dmCommands.keyOk(editing)
             sequence: "Ctrl+Z"
             onActivated: _editorWin.act("edit.undo")
         }
         Shortcut {
             property string actionId: "deviceMap.edit.redo"
-            enabled: _editorWin.keysHere && (editing)
+            enabled: _dmCommands.keyOk(editing)
             sequence: "Ctrl+Shift+Z"
             onActivated: _editorWin.act("edit.redo")
         }
         Shortcut {
             property string actionId: "deviceMap.edit.redo"
-            enabled: _editorWin.keysHere && (editing)
+            enabled: _dmCommands.keyOk(editing)
             sequence: "Ctrl+Y"
             onActivated: _editorWin.act("edit.redo")
         }
@@ -141,32 +141,32 @@ ToolBar {
         }
         Shortcut {
             property string actionId: "deviceMap.lock"
-            enabled: _editorWin.keysHere && (editing)
+            enabled: _dmCommands.keyOk(editing)
             sequence: "Ctrl+L"
             onActivated: _editorWin.act("lock")
         }
         Shortcut {
             property string actionId: "deviceMap.unlockAll"
-            enabled: _editorWin.keysHere && (editing)
+            enabled: _dmCommands.keyOk(editing)
             sequence: "Ctrl+Shift+L"
             onActivated: _editorWin.act("unlockAll")
         }
         Shortcut {
             property string actionId: "deviceMap.group"
-            enabled: _editorWin.keysHere && (editing)
+            enabled: _dmCommands.keyOk(editing)
             sequence: "Ctrl+G"
             // As Group Selected: only when it would do something.
             onActivated: _editorWin.act("group")
         }
         Shortcut {
             property string actionId: "deviceMap.breakGroup"
-            enabled: _editorWin.keysHere && (editing)
+            enabled: _dmCommands.keyOk(editing)
             sequence: "Ctrl+Shift+G"
             onActivated: _editorWin.act("breakGroup")
         }
         Shortcut {
             property string actionId: "deviceMap.edit.duplicate"
-            enabled: _editorWin.keysHere && (editing)
+            enabled: _dmCommands.keyOk(editing)
             sequence: "Ctrl+D"
             onActivated: _editorWin.act("edit.duplicate")
         }
@@ -223,14 +223,14 @@ ToolBar {
             property string actionId: "deviceMap.plane.move"
             // Move to Background / Move to Foreground (07 S121).
             sequence: "Ctrl+Shift+B"
-            enabled: _editorWin.keysHere && (editing)
+            enabled: _dmCommands.keyOk(editing)
             onActivated: _editorWin.act("plane.move")
         }
         Shortcut {
             property string actionId: "deviceMap.background.toggle"
             // Background mode in and out (07 S113).
             sequence: "Ctrl+B"
-            enabled: _editorWin.keysHere && (editing)
+            enabled: _dmCommands.keyOk(editing)
             onActivated: _editorWin.act("background.toggle")
         }
         Shortcut {

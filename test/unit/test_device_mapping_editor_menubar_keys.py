@@ -125,6 +125,7 @@ SPEC_COMMAND_MENUS: dict[str, str] = {
     "group": "Arrange",
     "breakGroup": "Arrange",
     "editGroup": "Arrange",
+    "doneGroup": "Arrange",  # G33: in S134 since 2026-12-21
     "hide": "Arrange",
     "rename": "Arrange",
     "lock": "Arrange",
@@ -136,12 +137,14 @@ SPEC_COMMAND_MENUS: dict[str, str] = {
     "addPointer": "Leader",
     "addStraightSpine": "Leader",
     "addCurvedSpine": "Leader",
+    "leader.convertSpine": "Leader",  # G33 (user 2026-12-21, question 33)
     "ends.detachChip": "Leader",
     "ends.detachHot": "Leader",
     "ends.toChip": "Leader",
     "ends.toHot": "Leader",
     "ends.branch": "Leader",
     "ends.clearSpines": "Leader",
+    "leader.deleteSpine": "Leader",
     "ends.deleteLeader": "Leader",
     "callout.detach": "Leader",
     "callout.remove": "Leader",

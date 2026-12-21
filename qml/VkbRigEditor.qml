@@ -168,8 +168,10 @@ Item {
     property int tableCol: -1
     property int tableExtra: -1
     property string packWarn: ""
-    // The page and its photo frame as hardware_profile.PAGE_SIZE (07 S68):
-    // the frame is the middle photoWellFraction of the page.
+    // The page and its photo frame as hardware.rs page_size() (07 S68); the
+    // Print and Export window reads the page's shape from here. These two
+    // numbers are the one QML copy (the Rust model does not expose page_size()).
+    // The frame is the middle photoWellFraction of the page.
     readonly property real worldPageW: 32000
     readonly property real worldPageH: 18000
     readonly property real photoWellFraction: 0.75
