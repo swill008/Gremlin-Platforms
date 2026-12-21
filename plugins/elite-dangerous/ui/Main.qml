@@ -349,6 +349,17 @@ ApplicationWindow {
             loadArea()
             // The window asked these before the folder was known: ask again now.
             _askExtras()
+        } else if (kind === "acceptedUnbound") {
+            _acceptedUnbound = r.acceptedUnbound || []
+        } else if (kind === "unboundchanged") {
+            // Accepted or undone: the lists and the Not bound counts are read again.
+            _acceptedUnbound = r.acceptedUnbound || []
+            _lists = ({})
+            ask("areas", _kbArgs({}), "areas")
+            loadArea()
+        } else if (kind === "unboundgroup") {
+            var ids = r.commands || []
+            if (ids.length) ask("accept_unbound", _kbArgs({ commands: ids }), "unboundchanged")
         } else if (kind === "areas") {
             var counts = ({})
             var unb = ({})
@@ -537,6 +548,7 @@ ApplicationWindow {
         ask("hardware", _kbArgs({}), "hardware")
         _askMissing()
         ask("conflicts", _kbArgs({}), "conflicts")
+        ask("accepted_unbound", _kbArgs({}), "acceptedUnbound")
         ask("snapshots", {}, "snapshots")
     }
 
@@ -773,6 +785,7 @@ ApplicationWindow {
     readonly property int _acceptedCount: _conflictsView.acceptedCount
     property var _accepted: []          // keys of the kept pairs, kept in the plugin's settings
     property bool _acceptedLoaded: false
+    property var _acceptedUnbound: []   // commands accepted as unbound (S53): {command, name, area, areaName, group}
     function _setAccepted(list) {
         _accepted = list
         askQuiet("save_settings", { acceptedConflicts: list }, "saved")
@@ -855,6 +868,34 @@ ApplicationWindow {
         return null
     }
 
+    function _unboundCmd(id) {
+        for (var i = 0; i < _acceptedUnbound.length; i++)
+            if (_acceptedUnbound[i].command === id) return _acceptedUnbound[i]
+        return null
+    }
+
+    // Accepted Not bound (S53): a command's id from its shown name (or its id) in the Accepted list.
+    function _unboundId(row) {
+        var key = String(row).toLowerCase()
+        for (var i = 0; i < _acceptedUnbound.length; i++)
+            if (_acceptedUnbound[i].command === row || String(_acceptedUnbound[i].name).toLowerCase() === key)
+                return _acceptedUnbound[i].command
+        return ""
+    }
+
+    function acceptUnbound(cmd) {
+        if (cmd) ask("accept_unbound", _kbArgs({ commands: [cmd.id] }), "unboundchanged")
+    }
+
+    function undoUnbound(id) {
+        if (id) ask("undo_unbound", _kbArgs({ commands: [id] }), "unboundchanged")
+    }
+
+    // Every command of the group with nothing bound goes in one go (the plugin names them).
+    function acceptGroupUnbound(group) {
+        ask("unbound_commands", _kbArgs({ area: area, group: group }), "unboundgroup")
+    }
+
     function _areaIndex(a) {
         var id = String(a || "").toLowerCase().replace(/ /g, "-")
         for (var i = 0; i < areas.length; i++)
@@ -863,7 +904,7 @@ ApplicationWindow {
     }
 
     function goToCommand(id) {
-        var c = _conflictCmd(id)
+        var c = _conflictCmd(id) || _unboundCmd(id)
         if (!c) return
         var ai = _areaIndex(c.area)
         if (ai < 0) return
@@ -1320,13 +1361,66 @@ ApplicationWindow {
               run: function (a) { _conflictsView.keepBoth(a.row) } },
             { id: P + "conflict.undoKeep", text: qsTr("Undo"),
               args: _rowArg(qsTr("The accepted pair as shown: first command / second command."), function () { return _conflictsView.acceptedNames() }),
-              run: function (a) { _conflictsView.undoKeep(a.row) } }
+              run: function (a) { _conflictsView.undoKeep(a.row) } },
+            { id: P + "unbound.accept", text: qsTr("Accept Not Bound"), args: cmdArg,
+              run: function (a) {
+                  var r = _cmdByRow(a.row)
+                  if (!r) return { error: cmdWhy, code: "bad_args" }
+                  if (!_isUnbound(r.cmd))
+                      return { error: qsTr("%1 already has a key or button, or is already accepted.").arg(r.cmd.name),
+                               code: "bad_args" }
+                  acceptUnbound(r.cmd)
+              } },
+            { id: P + "unbound.acceptGroup", text: qsTr("Accept All Not Bound in This Group"),
+              args: _rowArg(qsTr("The group's shown name."), function () { return _groupNames() }),
+              run: function (a) {
+                  if (_groupNames().indexOf(a.row) < 0)
+                      return { error: qsTr("No group with that name in this tab."), code: "bad_args" }
+                  acceptGroupUnbound(a.row)
+              } },
+            { id: P + "unbound.undo", text: qsTr("Undo"),
+              args: _rowArg(qsTr("The accepted unbound command's shown name."), function () { return _conflictsView.unboundNames() }),
+              run: function (a) {
+                  if (!_conflictsView.undoUnboundRow(a.row))
+                      return { error: qsTr("No accepted unbound command with that name."), code: "bad_args" }
+              } },
+            { id: P + "unbound.goTo", text: qsTr("Go to"),
+              args: _rowArg(qsTr("The accepted unbound command's shown name."), function () { return _conflictsView.unboundNames() }),
+              run: function (a) {
+                  var id = _unboundId(a.row)
+                  if (!id) return { error: qsTr("No accepted unbound command with that name."), code: "bad_args" }
+                  goToCommand(id)
+              } },
+            { id: P + "folder.browse", text: qsTr("Browse\u2026"),
+              args: [{ name: "path", type: "string", required: false,
+                       about: qsTr("A folder to put in the box without opening the chooser.") }],
+              run: function (a) { _browseFolder(false, a.path) } },
+            { id: P + "gameFolder.browse", text: qsTr("Browse\u2026"),
+              args: [{ name: "path", type: "string", required: false,
+                       about: qsTr("A folder to put in the box without opening the chooser.") }],
+              run: function (a) { _browseFolder(true, a.path) } }
         ]
     }
 
     function _folderOpenPath(game) {
         return game ? _folderPath(_gameField, _settings.detectedGame)
                     : _folderPath(_folderField, _settings.bindingsFolder || _settings.standardFolder)
+    }
+
+    // S54: Browse... opens the folder chooser at the folder in the box; the chosen folder fills the
+    // box (Use This Folder applies it). A `path` fills the box without the chooser.
+    function _browseFolder(game, path) {
+        var field = game ? _gameField : _folderField
+        if (path !== undefined && String(path).length) {
+            field.text = String(path)
+            field.edited = true
+            return
+        }
+        var start = String(field.text || (game ? _settings.gameFolder || _settings.detectedGame
+                                               : _settings.bindingsFolder || _settings.standardFolder) || "")
+        var pick = game ? _gamePick : _folderPick
+        pick.startIn = start.length ? "file:///" + start.replace(/\\/g, "/") : ""
+        pick.open()
     }
 
     function _conflictCmdNames() {
@@ -1390,6 +1484,7 @@ ApplicationWindow {
 
     // Nothing bound in Elite (an imported command: nothing in their file).
     function _isUnbound(c) {
+        if (c.acceptedUnbound) return false
         if (typeof c.theirs === "boolean") return !c.theirs
         var k = c.keyboard ? (c.keyboard.items || []).length : 0
         var t = c.controller ? (c.controller.items || []).length : 0
@@ -1452,7 +1547,7 @@ ApplicationWindow {
             if (toDo) summary += " · " + qsTr("%1 to update").arg(toDo)
             if (_notBound) summary += " · " + qsTr("%1 not bound").arg(unbound)
             info[g.name] = { count: g.commands.length, summary: summary, open: open,
-                             toDo: toDo, key: key }
+                             toDo: toDo, key: key, unbound: unbound }
             shown.push({ group: g, cmds: cmds })
         }
         // Nothing to do anywhere: open the first group that can be mapped, so the list isn't a
@@ -1670,6 +1765,7 @@ ApplicationWindow {
     // The context menus' choices run the same actions as the buttons (menu key -> action id).
     function _cmdAction(action, cmd, group) {
         var ids = { "bind": "command.map", "find": "command.findUses", "goto": "command.goTo",
+                    "accept-unbound": "unbound.accept",
                     "remove": "command.removeBinding", "copy-name": "command.copyName",
                     "copy-key": "command.copyKey", "rebind": "command.rebind", "undo": "undo" }
         if (action === "undo") act("undo")
@@ -1678,8 +1774,8 @@ ApplicationWindow {
 
     function _groupAction(action, group) {
         var ids = { "open-all": "groups.openAll", "close-all": "groups.closeAll",
-                    "close-others": "group.closeOthers" }
-        if (action === "close-others") act(ids[action], { row: group })
+                    "close-others": "group.closeOthers", "accept-unbound": "unbound.acceptGroup" }
+        if (action === "close-others" || action === "accept-unbound") act(ids[action], { row: group })
         else act(ids[action])
     }
 
@@ -2196,6 +2292,8 @@ ApplicationWindow {
                         onUndo: function (key) {
                             _root._setAccepted(_root._accepted.filter(function (k) { return k !== key }))
                         }
+                        unbound: _root._acceptedUnbound
+                        onUndoUnbound: function (commandId) { _root.undoUnbound(commandId) }
                     }
                     RowLayout {
                         visible: _root._commandsTab
@@ -2385,6 +2483,8 @@ ApplicationWindow {
                                             _root._menuGroup = _head.section
                                             _groupMenu.command = null
                                             _groupMenu.heading = true
+                                            _groupMenu.canAcceptGroup = !!(_root._groupInfo[_head.section]
+                                                                           && _root._groupInfo[_head.section].unbound > 0)
                                             _groupMenu.openAt(_head, mouse.x, mouse.y)
                                         } else {
                                             Qt.callLater(function (g) { _root.act("group.toggle", { row: g }) }, _head.section)
@@ -2496,6 +2596,7 @@ ApplicationWindow {
                                             _cmdMenu.mapped = _rowItem.mapped
                                             _cmdMenu.heading = false
                                             _cmdMenu.canUndo = _root._lastUndo !== "" || plugin.canUndo
+                                            _cmdMenu.canAcceptUnbound = _root._isUnbound(_rowItem.cmd)
                                             _cmdMenu.openAt(_rowItem, mouse.x, mouse.y)
                                         }
                                     }
@@ -2898,6 +2999,12 @@ ApplicationWindow {
                         onTextEdited: edited = true
                     }
                     Button {
+                        objectName: "eliteBrowseBindingsFolder"
+                        actionId: "plugin.eliteDangerous.folder.browse"
+                        text: qsTr("Browse\u2026")
+                        onClicked: _root.act("folder.browse")
+                    }
+                    Button {
                         objectName: "eliteUseBindingsFolder"
                         actionId: "plugin.eliteDangerous.folder.use"
                         text: qsTr("Use This Folder")
@@ -2955,6 +3062,12 @@ ApplicationWindow {
                             ? _root._settings.detectedGame : qsTr("Not found")
                         property bool edited: false     // typed in since the last saved value
                         onTextEdited: edited = true
+                    }
+                    Button {
+                        objectName: "eliteBrowseGameFolder"
+                        actionId: "plugin.eliteDangerous.gameFolder.browse"
+                        text: qsTr("Browse\u2026")
+                        onClicked: _root.act("gameFolder.browse")
                     }
                     Button {
                         objectName: "eliteUseGameFolder"
@@ -3060,6 +3173,23 @@ ApplicationWindow {
 
     function areaName() {
         return areas[Math.max(0, Math.min(_tabs.currentIndex, 3))].name
+    }
+
+    // S54: Browse... for the Bindings folder and the Game folder (actions folder.browse and
+    // gameFolder.browse); the chosen folder fills its box.
+    FilePicker {
+        id: _folderPick
+        objectName: "eliteFolderPicker"
+        mode: "folder"
+        title: qsTr("Elite's Bindings Folder")
+        onPicked: function (url) { _root._browseFolder(false, _folderPick.localPath(url)) }
+    }
+    FilePicker {
+        id: _gamePick
+        objectName: "eliteGameFolderPicker"
+        mode: "folder"
+        title: qsTr("Elite's Game Folder")
+        onPicked: function (url) { _root._browseFolder(true, _gamePick.localPath(url)) }
     }
 
     FilePicker {

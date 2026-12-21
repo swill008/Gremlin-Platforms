@@ -634,11 +634,13 @@ plugin.eliteDangerous.conflict.undoKeep
 plugin.eliteDangerous.filter.notBound
 plugin.eliteDangerous.findUses.close
 plugin.eliteDangerous.findUses.goTo
+plugin.eliteDangerous.folder.browse
 plugin.eliteDangerous.folder.open
 plugin.eliteDangerous.folder.readAgain
 plugin.eliteDangerous.folder.use
 plugin.eliteDangerous.game.open
 plugin.eliteDangerous.game.use
+plugin.eliteDangerous.gameFolder.browse
 plugin.eliteDangerous.group.closeOthers
 plugin.eliteDangerous.group.toggle
 plugin.eliteDangerous.groups.closeAll
@@ -673,6 +675,9 @@ plugin.eliteDangerous.preview.replace
 plugin.eliteDangerous.report.dismiss
 plugin.eliteDangerous.snapshot.restore
 plugin.eliteDangerous.tab.select
+plugin.eliteDangerous.unbound.accept
+plugin.eliteDangerous.unbound.acceptGroup
+plugin.eliteDangerous.unbound.undo
 plugin.eliteDangerous.undo
 plugin.eliteDangerous.undo.files
 plugin.eliteDangerous.update

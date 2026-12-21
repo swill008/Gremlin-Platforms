@@ -10,10 +10,14 @@
 //                   accepted: ["commandA|commandB|control|signA|signB", ...]
 //                   mode: "open" (the Conflicts tab) or "accepted" (the Accepted tab)
 //                   onGoTo: (commandId) => ...; onChange: (commandId) => ...
-//                   onKeep: (key) => ...; onUndo: (key) => ... }
+//                   onKeep: (key) => ...; onUndo: (key) => ...
+//                   unbound: [{command, name, area, areaName, group}]  (the Accepted tab, S53)
+//                   onUndoUnbound: (commandId) => ... }
 //
 // Keep Both asks the window to remember the pair (a choice, not a change to Elite); the pair
 // then shows on the Accepted tab with a blue Undo. A rebind changes its key, so it is open again.
+// The Accepted tab has two sections: ACCEPTED CONFLICTS (the pairs) and ACCEPTED NOT BOUND
+// (commands left without a key on purpose: name, area / group, Go to, Undo).
 
 import QtQuick
 import QtQuick.Controls
@@ -30,6 +34,9 @@ Item {
     // The keys of the pairs the user chose to keep.
     property var accepted: []
     property string mode: "open"
+    // The commands accepted as unbound (S53), shown on the Accepted tab.
+    property var unbound: []
+    signal undoUnbound(string commandId)
     readonly property bool _acceptedMode: mode === "accepted"
     signal goTo(string commandId)
     signal change(string commandId)
@@ -56,7 +63,10 @@ Item {
     readonly property var _open: (pairs || []).filter(p => !_isKept(p))
     readonly property var _kept: (pairs || []).filter(p => _isKept(p))
     readonly property int openCount: _open.length
-    readonly property int acceptedCount: _kept.length
+    readonly property int keptCount: _kept.length
+    readonly property int unboundCount: (unbound || []).length
+    // The Accepted tab's number: the kept pairs and the accepted unbound commands together.
+    readonly property int acceptedCount: keptCount + unboundCount
 
     // The pair named by its two commands' names ("A / B") or by its key, and keep it.
     function keepBoth(row) {
@@ -79,6 +89,20 @@ Item {
     function acceptedNames() {
         return _kept.map(_shownName)
     }
+    function unboundNames() {
+        return (unbound || []).map(u => u.name)
+    }
+    // Undo the accepted unbound command with this shown name (or id).
+    function undoUnboundRow(row) {
+        var key = String(row).toLowerCase()
+        var list = unbound || []
+        for (var i = 0; i < list.length; i++)
+            if (String(list[i].name).toLowerCase() === key || list[i].command === row) {
+                undoUnbound(list[i].command)
+                return true
+            }
+        return false
+    }
 
     readonly property var _rows: _acceptedMode ? _kept : _open
 
@@ -95,9 +119,7 @@ Item {
     }
 
     readonly property string _summary: _acceptedMode
-        ? (_rows.length === 0 ? qsTr("No pairs kept.")
-           : _rows.length === 1 ? qsTr("1 pair you chose to keep. Undo sends it back to Conflicts.")
-           : qsTr("%1 pairs you chose to keep. Undo sends it back to Conflicts.").arg(_rows.length))
+        ? qsTr("ACCEPTED CONFLICTS (%1)").arg(_rows.length)
         : _rows.length === 0
         ? qsTr("No key does two things at the same moment.")
         : _rows.length === 1
@@ -119,13 +141,14 @@ Item {
                 text: _root._summary
                 textFormat: Text.PlainText
                 wrapMode: Text.WordWrap
+                font.bold: _root._acceptedMode
                 color: Style.fgStrong
             }
             Label {
                 objectName: "eliteConflictsNote"
                 Layout.fillWidth: true
                 text: _root._acceptedMode
-                    ? (_root._rows.length > 0 ? qsTr("A pair comes back to Conflicts by itself if either of its binds changes.") : "")
+                    ? (_root._rows.length > 0 ? "" : qsTr("No accepted conflicts."))
                     : qsTr("Keys shared between different situations (W for UI Panel Up and Move Forward) are normal in Elite and are not listed.")
                 visible: text !== ""
                 textFormat: Text.PlainText
@@ -139,13 +162,133 @@ Item {
             objectName: "eliteConflictsList"
             Layout.fillWidth: true
             Layout.fillHeight: true
-            visible: _root._rows.length > 0
+            visible: _root._rows.length > 0 || _root._acceptedMode
             clip: true
             spacing: Style.dp(16)
             boundsBehavior: Flickable.StopAtBounds
             model: _root._rows
             ListWheel { target: _list }  // S44
             ScrollBar.vertical: ScrollBar {}
+
+            // The second section of the Accepted tab (S53): commands left without a key.
+            footer: Item {
+                id: _foot
+                objectName: "eliteUnboundSection"
+                visible: _root._acceptedMode
+                width: _list.width - Style.dp(14)
+                height: visible ? _ucol.implicitHeight + Style.dp(16) : 0
+                ColumnLayout {
+                    id: _ucol
+                    anchors.left: parent.left
+                    anchors.right: parent.right
+                    anchors.top: parent.top
+                    anchors.topMargin: Style.dp(16)
+                    spacing: Style.dp(8)
+                    Rectangle {
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: 1
+                        color: Style.line
+                    }
+                    RowLayout {
+                        Layout.fillWidth: true
+                        spacing: Style.dp(14)
+                        Label {
+                            objectName: "eliteUnboundHeading"
+                            text: qsTr("ACCEPTED NOT BOUND (%1)").arg(_root.unboundCount)
+                            textFormat: Text.PlainText
+                            font.bold: true
+                            color: Style.fgStrong
+                        }
+                        Label {
+                            objectName: "eliteUnboundNote"
+                            Layout.fillWidth: true
+                            text: qsTr("Commands you chose to leave without a key. They don't count in Not bound.")
+                            textFormat: Text.PlainText
+                            elide: Text.ElideRight
+                            color: Style.fgMuted
+                        }
+                    }
+                    Label {
+                        objectName: "eliteUnboundEmpty"
+                        visible: _root.unboundCount === 0
+                        text: qsTr("No commands accepted as Not bound.")
+                        textFormat: Text.PlainText
+                        color: Style.fgMuted
+                    }
+                    Repeater {
+                        model: _root.unbound || []
+                        delegate: Rectangle {
+                            id: _urow
+                            required property var modelData
+                            required property int index
+                            objectName: "eliteUnboundRow_" + index
+                            Layout.fillWidth: true
+                            implicitHeight: _urowLay.implicitHeight + Style.dp(16)
+                            color: Style.bgCard
+                            border.color: Style.line
+                            radius: Style.dp(4)
+                            RowLayout {
+                                id: _urowLay
+                                anchors.fill: parent
+                                anchors.leftMargin: Style.dp(14)
+                                anchors.rightMargin: Style.dp(14)
+                                spacing: Style.dp(10)
+                                RowLayout {
+                                    Layout.preferredWidth: parent.width * 0.5
+                                    Layout.maximumWidth: parent.width * 0.5
+                                    spacing: Style.dp(8)
+                                    Label {
+                                        objectName: "eliteUnboundName_" + _urow.index
+                                        text: _urow.modelData.name
+                                        textFormat: Text.PlainText
+                                        elide: Text.ElideRight
+                                        Layout.maximumWidth: parent.width * 0.7
+                                        color: Style.fg
+                                    }
+                                    Label {
+                                        objectName: "eliteUnboundArea_" + _urow.index
+                                        Layout.fillWidth: true
+                                        text: qsTr("(%1 / %2)").arg(_urow.modelData.areaName || _urow.modelData.area)
+                                                  .arg(_urow.modelData.group)
+                                        textFormat: Text.PlainText
+                                        elide: Text.ElideRight
+                                        color: Style.fgMuted
+                                    }
+                                }
+                                Button {
+                                    objectName: "eliteUnboundGo_" + _urow.index
+                                    actionId: "plugin.eliteDangerous.conflict.goTo"
+                                    flat: true
+                                    text: qsTr("Go to")
+                                    Accessible.name: qsTr("Go to %1").arg(_urow.modelData.name)
+                                    contentItem: Label {
+                                        text: parent.text
+                                        color: Style.link
+                                        horizontalAlignment: Text.AlignHCenter
+                                        verticalAlignment: Text.AlignVCenter
+                                    }
+                                    onClicked: _root.goTo(_urow.modelData.command)
+                                }
+                                Item { Layout.fillWidth: true }
+                                Button {
+                                    objectName: "eliteUnboundUndo_" + _urow.index
+                                    actionId: "plugin.eliteDangerous.unbound.undo"
+                                    flat: true
+                                    text: qsTr("Undo")
+                                    Accessible.name: qsTr("Undo accepting %1 as unbound").arg(_urow.modelData.name)
+                                    contentItem: Label {
+                                        text: parent.text
+                                        color: Style.link
+                                        horizontalAlignment: Text.AlignHCenter
+                                        verticalAlignment: Text.AlignVCenter
+                                    }
+                                    onClicked: _root.undoUnbound(_urow.modelData.command)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
 
             delegate: Rectangle {
                 id: _item

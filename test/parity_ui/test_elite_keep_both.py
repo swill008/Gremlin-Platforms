@@ -72,19 +72,10 @@ def assert_accepted_tab(rig: Rig, count: int) -> list[Item]:
     items = open_tab(rig, "Accepted", "eliteConflictsSummary")
     assert tab_count(rig, "Accepted") == count
     summary = str(named(items, "eliteConflictsSummary")["text"])
-    want = (
-        "No pairs kept."
-        if count == 0
-        else "1 pair you chose to keep. Undo sends it back to Conflicts."
-        if count == 1
-        else f"{count} pairs you chose to keep. Undo sends it back to Conflicts."
-    )
-    assert summary == want, summary
+    assert summary == f"ACCEPTED CONFLICTS ({count})", summary
+    if not count:
+        assert str(named(items, "eliteConflictsNote")["text"]) == "No accepted conflicts."
     if count:
-        assert (
-            str(named(items, "eliteConflictsNote")["text"])
-            == "A pair comes back to Conflicts by itself if either of its binds changes."
-        )
         assert named(items, "eliteConflictAccepted_0")["text"] == "Accepted: you keep both"
         assert named(items, "eliteConflictUndo_0")["text"] == "Undo"
         assert named(items, "eliteConflictGoA_0") is not None
@@ -98,7 +89,7 @@ def test_keep_both_moves_the_pair_to_accepted_and_undo_brings_it_back(rig: Rig) 
     forget_all(rig)
     assert tab_count(rig, "Accepted") == 0
     items = open_conflicts(rig)
-    assert "Accepted" not in str(named(items, "eliteConflictsSummary")["text"])
+    assert "ACCEPTED" not in str(named(items, "eliteConflictsSummary")["text"])
     rig.ui.press(ELITE_WINDOW, "eliteConflictKeep_0")
     wait_until("the pair to leave Conflicts", lambda: tab_count(rig, "Conflicts") == start - 1)
     assert_accepted_tab(rig, 1)
