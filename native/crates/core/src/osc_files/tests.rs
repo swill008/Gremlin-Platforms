@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! The OSC file owner: the cleaners against what Python made of the same values
-//! (`testdata/cleaners.json`, `test/golden_files/make_osc_files_facade_expected.py --rust`),
+//! (`testdata/cleaners.json`, saved answers, kept by hand),
 //! and the order of a write's steps over fakes.
 
 use std::path::{Path, PathBuf};

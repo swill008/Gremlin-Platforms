@@ -12,10 +12,10 @@
 //!   `PROCESS_QUERY_LIMITED_INFORMATION`).
 //! * The path keys are `ntpath.normcase(ntpath.normpath(path.strip()))` ([`key`]) and
 //!   `ntpath.basename(path.strip()).casefold()` ([`name`]), checked against Python over a
-//!   fixed set of paths (`test/golden_files/make_process_paths_expected.py`).
+//!   fixed set of paths (saved answers, kept by hand).
 //!
-//! A start time the local clock can't show (before 1970 or after the year 3000) is unknown, in
-//! Python as here (gap J1-G-2, fixed in both; Python's `astimezone` used to raise).
+//! A start time the local clock can't show (before 1970 or after the year 3000) is unknown
+//! (gap J1-G-2; `astimezone` used to raise).
 
 use gremlin_core::fingerprint::windows_lower;
 use gremlin_core::pytext;

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! Golden tests against `test/golden_files/ssm_scan.json` (made by today's Python,
-//! `make_ssm_scan_expected.py`) plus the seam's own checks. Nothing here runs powercfg or
+//! saved answers, kept by hand) plus the seam's own checks. Nothing here runs powercfg or
 //! elevates: the runner is a fake and the real one is checked to refuse.
 
 use std::cell::RefCell;

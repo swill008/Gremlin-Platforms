@@ -15,7 +15,7 @@
 //! label (or a blank one) the base name.
 //!
 //! Golden: `test/golden_files/device_database_expected.json`
-//! (`make_device_database_expected.py`, the Python class over the real file and made-up ones),
+//! (saved answers, kept by hand, the Python class over the real file and made-up ones),
 //! replayed by `device_database/tests.rs`.
 //!
 //! Differences from Python (accepted, user 2026-12-12; page 14 DEV-DB):

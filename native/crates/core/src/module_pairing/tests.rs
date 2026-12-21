@@ -2,7 +2,7 @@
 
 //! The vJoy Viewer's lists and the Device Mapping Editor's device list over a fake of every
 //! seam they read, answering what the frozen Python modules were answered in each of five
-//! worlds (`test/golden_files/make_module_pairing_expected.py`,
+//! worlds (saved answers, kept by hand,
 //! `module_pairing_expected.json`): a profile open or not, a stick gone, an alias, a claimed
 //! vJoy. Each world's rows, and every input list of every source module, must match.
 

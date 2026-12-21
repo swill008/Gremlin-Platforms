@@ -2,7 +2,7 @@
 
 //! The binding edits against what Python's `gremlin/binding_edit.py` does on the same
 //! profile: `testdata/expected.json.gz` (every edit kind, each refusal, an undo after each)
-//! was written by `test/golden_files/make_binding_edit_expected.py`; the profile, the text
+//! is saved answers, kept by hand; the profile, the text
 //! of each refusal, the unsaved flag and the notices sent must match exactly after every
 //! step.
 

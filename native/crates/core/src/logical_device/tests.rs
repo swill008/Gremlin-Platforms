@@ -2,7 +2,7 @@
 
 //! The Logical Device rows' owner against what Python's `LogicalRows` / `LogicalDevice` and
 //! `logical_device_file` did (`test/golden_files/logical_rows_expected.json`, made by
-//! `make_logical_rows_expected.py`), and races: edits against the Run's reads, a reload
+//! saved answers, kept by hand), and races: edits against the Run's reads, a reload
 //! against edits, the burst notice against hand-sent notices.
 
 use std::path::{Path, PathBuf};

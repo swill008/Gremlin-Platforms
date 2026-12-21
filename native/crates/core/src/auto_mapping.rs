@@ -3,7 +3,7 @@
 //! The Auto Mapping Tool's mapper (08 S90-S99): Map to vJoy actions from input modules onto
 //! output modules, in the open profile. Ports `gremlin/auto_mapping_tool.py`
 //! (`AutoMappingTool.generate_module_mappings`), the one owner of the mapping and of the
-//! result line (D-J3-GATE-2026-12-13-B, answer 11; TMP-83).
+//! result line (D-J3-GATE-2026-12-13-B, answer 11).
 //!
 //! The profile work is [`generate`] over a [`ProfileModel`]; what the program knows besides the
 //! profile (the module lists, the vJoy driver, the output module's file, the plugged-in

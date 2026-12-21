@@ -2,7 +2,7 @@
 
 //! Golden and logic tests for the devices check. Windows is faked: no test opens a HID
 //! device, and the real `Win32Hid` is checked to refuse. The golden file is made by today's
-//! Python (`test/golden_files/make_ssm_scan_expected.py`); Python's scripted clock carries
+//! Python (saved answers, kept by hand); Python's scripted clock carries
 //! float noise that this crate's nanosecond clock does not, so time-driven cases compare
 //! the result, the lifecycle calls and the trace with tolerances, and the cases with no
 //! time in them compare every call.

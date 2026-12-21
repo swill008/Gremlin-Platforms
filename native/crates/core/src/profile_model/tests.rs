@@ -1067,7 +1067,7 @@ fn uuid_helpers() {
 }
 
 /// RUST-PROFILE-SECTIONS: Python's `Profile.from_xml` then `to_xml`
-/// (`test/golden_files/profile_sections/make_sections.py`) drops every unknown top-level
+/// (saved answers, kept by hand) drops every unknown top-level
 /// section, root attribute, namespace, comment and unknown child of `<settings>`.
 #[test]
 fn unknown_sections_are_dropped_on_save_byte_for_byte_as_python_does() {

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! Parity with Python `unknown_action.unknown_note`, the text of the Unknown Action's warning
-//! (and of the editor's note, which has no Rust owner yet: the editor is still Python).
+//! (and of the editor's note).
 
 use super::unknown_note;
 

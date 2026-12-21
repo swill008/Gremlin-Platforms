@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! The Input Monitor capture: the golden from `gremlin/input_monitor.py`
-//! (`test/golden_files/make_input_monitor_expected.py`) replayed, and the races (input events
+//! (saved answers, kept by hand) replayed, and the races (input events
 //! from the input thread while the monitor starts and stops, the reader asking and clearing).
 
 use std::sync::atomic::{AtomicBool, AtomicU64};

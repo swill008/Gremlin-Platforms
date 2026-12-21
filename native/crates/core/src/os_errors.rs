@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 //! Python's `OSError` words for a Windows error code (D78 OS-ERROR-TABLE): the errno Python
 //! maps every Windows code to (`winerror_to_errno`, CPython's `PC/errmap.h`), that errno's
-//! `strerror`, and the class `OSError` becomes for it. The tables are printed by
-//! `tests/testdata/make_os_error_table.py` from the running Python; the winerror text itself is
+//! `strerror`, and the class `OSError` becomes for it. The tables are saved answers
+//! kept by hand in `tests/testdata`, taken from a running Python; the winerror text itself is
 //! never stored: Python asks `FormatMessageW` at run time and so does [`win_message`] (through
 //! the standard library's `io::Error`, the same call).
 

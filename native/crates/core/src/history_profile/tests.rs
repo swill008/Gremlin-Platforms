@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! Golden: `testdata/expected.json`, made by the Python `gremlin.history_profile`
-//! (`test/golden_files/make_history_profile_expected.py`): for each pair of profile texts,
+//! (saved answers, kept by hand): for each pair of profile texts,
 //! `changes()`, the entries `_record()` writes and `pack_text()` of both sides.
 
 use std::collections::HashMap;

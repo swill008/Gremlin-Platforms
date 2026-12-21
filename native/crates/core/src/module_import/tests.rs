@@ -3,7 +3,7 @@
 //! `module_import` against `gremlin/modules/store.py`'s rules (read from the Python source
 //! line by line: the texts, the order of the steps and what each step leaves). Each test fails
 //! on the old code, which had no `module_import` (the store's import and undo half answered
-//! null in the program, TMP-319).
+//! null in the program).
 
 #![allow(clippy::unwrap_used, clippy::expect_used, reason = "test code")]
 

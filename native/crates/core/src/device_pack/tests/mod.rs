@@ -5,7 +5,7 @@
 //! `test_library_pack_robust.py` (a pack read refuses what it can't read) and
 //! `test_device_zip.py` (`read_gmap`'s refusals), and compares the module files and
 //! the profile Python writes for the same import (`testdata/imp*`, made by
-//! `test/golden_files/make_pack_import_expected.py`).
+//! saved answers, kept by hand).
 
 use super::*;
 use crate::profile_model::Controls;

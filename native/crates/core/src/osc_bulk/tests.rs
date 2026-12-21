@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! Bulk capture against what Python's `osc_bulk` did over the same messages
-//! (`osc_tosc_bulk_expected.json`, written by `test/golden_files/make_osc_tosc_bulk_expected.py`):
+//! (`osc_tosc_bulk_expected.json`, kept by hand):
 //! the debounce, the skipped addresses, the inputs made, the notices, the Setup trace lines.
 
 use std::sync::Arc;

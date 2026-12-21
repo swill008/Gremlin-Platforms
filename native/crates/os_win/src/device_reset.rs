@@ -21,7 +21,7 @@
 //! the drivers crate. Python's `set_runner` / `set_enumerator` / `set_presence` globals are
 //! arguments here. A script that cannot be written in the ANSI code page raises in Python
 //! (`UnicodeEncodeError`); here it is [`RunError::Os`] with Python's text. Either way the temp
-//! folder is removed (gap J1-G-1, fixed in both). The temp folder is made by
+//! folder is removed (gap J1-G-1). The temp folder is made by
 //! the same private-folder call `power_requests` uses (Python 3.13's `mkdtemp` rights).
 
 use std::collections::HashMap;

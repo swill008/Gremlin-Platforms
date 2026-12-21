@@ -8,7 +8,7 @@
 //!
 //! [`TABLE`] holds each setting in the order Python first registers it; [`register_all`] adds
 //! them to a [`Config`] once at start, before `purge_unused`. `test/golden_files/
-//! settings_registry_expected.json` (from `make_settings_registry_expected.py`) is Python's own
+//! settings_registry_expected.json` (from saved answers, kept by hand) is Python's own
 //! registry; the test `table_equals_python_golden` keeps the table equal to it.
 //!
 //! Folder settings are written as the golden writes them: `<PROFILE>` is the Gremlin Platforms

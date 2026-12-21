@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! Parity with Python `gremlin/threads.py` (J3 checklist item 3). Golden:
-//! `test/golden_files/parity2_expected.json` (`make_parity2_expected.py`, which starts real
+//! `test/golden_files/parity2_expected.json` (saved answers, kept by hand, which starts real
 //! Python threads through `gremlin.threads` and records `running()` and `shutdown()`).
 //!
 //! Not covered (needs the Qt event loop or is Python-only): `QtTimer`, `main_timer`,

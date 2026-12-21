@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! `testdata/expected.json` was written by `test/golden_files/make_action_tree_expected.py`
+//! `testdata/expected.json` holds saved answers, kept by hand
 //! from Python's `InputItemBindingModel` over `actions_all.xml` and a fake profile: every
 //! binding's tree, children, containers, `can_move_action` answers, and a seeded run of
 //! moves, removals and insertions. The same steps run here over the Rust profile model.

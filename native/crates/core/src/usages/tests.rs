@@ -2,7 +2,7 @@
 
 //! The usages and references owners against Python: every row `gremlin.usages.iter_usages`
 //! gives and every `usages.find` answer, over the profile fixtures and the program's
-//! state faked as in `testdata/make_usages_expected.py` (`testdata/expected.json`).
+//! state faked as the saved answers do (`testdata/expected.json`, kept by hand).
 
 use std::collections::{BTreeMap, BTreeSet, HashSet};
 use std::path::PathBuf;

@@ -30,7 +30,7 @@ pub fn frame(v: Value) -> Frame {
     v.as_object().unwrap().clone()
 }
 
-/// The Python-made expected values (`test/golden_files/make_helper_vectors.py`).
+/// The expected values, saved answers kept by hand.
 pub fn vectors() -> Value {
     const TEXT: &str = include_str!("../../../../../test/golden_files/helper_vectors.json");
     serde_json::from_str(TEXT).unwrap()

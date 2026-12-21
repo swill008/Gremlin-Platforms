@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! Golden tests: the lines and Trace calls Python's `osc_companion_check` gives
-//! (`test/golden_files/make_osc_companion_check_expected.py`).
+//! (saved answers, kept by hand).
 
 use std::cell::RefCell;
 use std::sync::Arc;

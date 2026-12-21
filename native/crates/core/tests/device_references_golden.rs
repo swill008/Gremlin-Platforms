@@ -2,7 +2,7 @@
 
 //! `health::device_references` (Swap's reference warnings) against Python's
 //! `swap_devices.device_references` on the unit tests' profile files
-//! (`tests/testdata/device_references.json`, made by `make_device_references.py`).
+//! (`tests/testdata/device_references.json`, kept by hand).
 //! Same rows in the same order: what holds the control, the device, the kind, the number.
 
 #![allow(clippy::unwrap_used, clippy::expect_used, reason = "test code")]

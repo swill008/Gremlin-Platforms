@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Golden tests against `test/golden_files/device_paths_expected.json` (made by today's
-//! Python, `make_device_paths_expected.py`, from `gremlin/device_paths.py` alone). The reader
+//! Golden tests against `test/golden_files/device_paths_expected.json` (saved answers,
+//! kept by hand, from `gremlin/device_paths.py` alone). The reader
 //! is a stub that records the GUID asked; no Windows call is made.
 
 use std::cell::RefCell;

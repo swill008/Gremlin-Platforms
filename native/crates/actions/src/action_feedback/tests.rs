@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! `testdata/expected.json` was written by `test/golden_files/make_action_feedback_expected.py`:
+//! `testdata/expected.json` holds saved answers, kept by hand:
 //! Python's `user_feedback()` of every action type in `actions_all.xml` and of variants made
 //! for each warning and error branch (a mode that is gone, no steps, a bad address, a file
 //! that is not there, ...), with the facts outside the profile fixed per case. The same

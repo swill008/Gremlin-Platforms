@@ -4,8 +4,8 @@
 //! works on (Python `PluginManager`: the plugins' `tag`, `name` and `input_types`, the
 //! folders of `action_plugins/` in name order). `EditorWorld::actions_for` answers
 //! "Add Action" from it (`type_action_map`, minus what `can_create` refuses: Map to vJoy
-//! with no vJoy output). Equal to `test/golden_files/plugin_table_expected.json`, made by
-//! `make_plugin_table_expected.py` from Python's own registry.
+//! with no vJoy output). Equal to `test/golden_files/plugin_table_expected.json`, saved answers
+//! kept by hand, taken from Python's own registry.
 
 use gremlin_core::event::InputType;
 

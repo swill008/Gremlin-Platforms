@@ -2,7 +2,7 @@
 
 //! The vJoy selector's rules against the Python program's `OutputModuleDevices`
 //! (`test/golden_files/output_module_devices_expected.json`, made by
-//! `make_output_module_devices_expected.py`): every step's signals, in order, and every
+//! saved answers, kept by hand): every step's signals, in order, and every
 //! property.
 
 use std::sync::Mutex;

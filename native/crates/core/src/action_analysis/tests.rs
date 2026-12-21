@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! `testdata/expected.json` was written by `test/golden_files/make_action_analysis_expected.py`
+//! `testdata/expected.json` holds saved answers, kept by hand
 //! from Python's `action_analysis.action_sequence_feedback` over a crafted profile (every
 //! warning branch), the action tree's fake profile and `actions_all.xml`, each binding read as
 //! an axis, a button and a hat. The same bindings are asked here over the Rust profile model.

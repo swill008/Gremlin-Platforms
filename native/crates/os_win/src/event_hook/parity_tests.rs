@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! Parity with Python `gremlin/windows_event_hook.py` (J3 checklist item 3). Golden:
-//! `test/golden_files/parity2_expected.json` (`make_parity2_expected.py` runs Python's own
+//! `test/golden_files/parity2_expected.json` (saved answers, kept by hand, taken from Python's own
 //! `_keyboard_event` and `_mouse_event` on real `KBDLLHOOKSTRUCT` / `MSLLHOOKSTRUCT` memory
 //! and records the event each call hands to its callbacks).
 //!

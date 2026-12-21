@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! The Auto Mapping Tool's mapper (`gremlin_core::auto_mapping::generate`) against Python's
-//! `AutoMappingTool.generate_module_mappings` (`tests/testdata/auto_mapping.json`, made by
-//! `gen_auto_mapping.py`): the same result line, the same Map to vJoy actions, the same inputs
+//! `AutoMappingTool.generate_module_mappings` (`tests/testdata/auto_mapping.json`, saved answers, kept by
+//! hand): the same result line, the same Map to vJoy actions, the same inputs
 //! (with their numbers of actions) and the same claims written, for each case. The model is the
 //! real one with the real action rules; the lists, the driver and the plugged-in devices are the
 //! case's data.
@@ -277,7 +277,7 @@ fn slugs(list: &Value) -> Vec<String> {
 
 /// Every case: the mapper answers Python's result line and leaves the profile with the same
 /// inputs, the same Map to vJoy actions and the same claims written. Fails on the old code: the
-/// mapper did not exist in Rust (`AppTools::run_mapper` raised `TODO (TMP-83)`).
+/// mapper did not exist in Rust (`AppTools::run_mapper` raised a TODO).
 #[test]
 fn the_mapper_matches_the_python_mapper_case_by_case() {
     let golden: Value = serde_json::from_str(GOLDEN).unwrap();

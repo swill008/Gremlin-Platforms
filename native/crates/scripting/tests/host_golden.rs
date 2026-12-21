@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! The script host's answers against what today's Python answers
-//! (`test/golden_files/script_host_parts.json`, made by `make_script_host_parts.py`): the
+//! (`test/golden_files/script_host_parts.json`, kept by hand): the
 //! `MouseButton` and `AxisMode` lookups and their error texts, `MouseButtonAction`'s check,
 //! `OscRow`'s derived fields and `JoystickDecorator`'s fields for good and bad guids.
 //! The script only builds plain objects, plus the thread of one macro run the app plays

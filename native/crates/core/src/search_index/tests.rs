@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The Search index against Python (`testdata/make_search_index.py` ->
+//! The Search index against Python (saved answers, kept by hand, in
 //! `testdata/expected.json`: `search_index.profile_rows` over the profile fixtures, and one
 //! `SearchIndex` over a profiles folder, an open profile, two sources, a re-read and the
 //! open profile closed), then its threads: each race made to happen with gates and the

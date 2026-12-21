@@ -3,7 +3,7 @@
 //! Health tests. The first group mirrors test/unit/test_health.py (the four rules over
 //! rows, the counts); the second runs `test/golden_files/profile/actions_all.xml` through
 //! the row builder and compares every row's findings, the texts and `broken_count` with
-//! what Python computes (`test/golden_files/make_health_expected.py` ->
+//! what Python computed (saved answers, kept by hand, in
 //! `testdata/expected.json`).
 
 use std::collections::{BTreeMap, BTreeSet, HashSet};

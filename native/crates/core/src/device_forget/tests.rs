@@ -2,7 +2,7 @@
 
 //! Forgetting a device over fakes: every case of
 //! `test/golden_files/device_forget_expected.json` (made by the frozen Python module,
-//! `make_device_forget_expected.py --old`) must give the same calls in the same order,
+//! saved answers, kept by hand) must give the same calls in the same order,
 //! with the same History entry. Plus the pure list rules and a failing port.
 
 use std::sync::Mutex;

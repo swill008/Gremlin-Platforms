@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! The TouchOSC reader against what Python's `osc_tosc.parse` gave over the same files
-//! (`osc_tosc_bulk_expected.json`, written by `test/golden_files/make_osc_tosc_bulk_expected.py`).
+//! (`osc_tosc_bulk_expected.json`, kept by hand).
 
 use serde_json::{json, Value};
 

@@ -6,7 +6,7 @@ use super::*;
 
 #[test]
 fn os_errors_read_as_python_words_them() {
-    // str(OSError) from open() / os.unlink on Windows, run in Python (make_os_error_table.py).
+    // str(OSError) from open() / os.unlink on Windows, as Python ran it (saved answers, kept by hand).
     let path = r"C:\x\a.gmap";
     let err = |code| io::Error::from_raw_os_error(code);
     assert_eq!(

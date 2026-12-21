@@ -3,7 +3,7 @@
 //! Every action type writes itself as Python's `to_xml()` does (RUST-GMAP-DIFFS): the
 //! write hook of each tag, run on the cases in `testdata/gmap_in/<tag>.xml`, gives the
 //! bytes Python wrote (`testdata/gmap_out/<tag>.json`, made by
-//! `test/golden_files/make_gmap_actions_expected.py`). A null expectation: Python leaves
+//! saved answers, kept by hand). A null expectation: Python leaves
 //! the action out (unfinished, fails to load, or `_to_xml` raises).
 
 use std::cell::RefCell;

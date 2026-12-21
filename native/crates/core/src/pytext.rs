@@ -6,7 +6,7 @@
 //! Unicode and differ in places (`ß` stays `ß` when lowered, `ﬁ` folds to `fi`, `İ` lowers to two characters,
 //! combining marks count as alphanumeric, ...), so every place that mirrors a Python text
 //! rule calls this module instead. The tables in `pytext/*.txt` come from Python 3.13
-//! itself, written by `test/golden_files/make_pytext_tables.py`.
+//! itself, saved answers kept by hand.
 
 use std::collections::HashMap;
 use std::sync::OnceLock;
@@ -358,7 +358,7 @@ mod tests {
 
     #[test]
     fn tables_cover_python_counts() {
-        // Counts printed by make_pytext_tables.py for Python 3.13.15.
+        // Counts of the saved tables, taken for Python 3.13.15.
         assert_eq!(CASEFOLD.lines().count(), 1530);
         assert_eq!(LOWER.lines().count(), 1432);
     }

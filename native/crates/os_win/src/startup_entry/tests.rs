@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! Golden tests against `test/golden_files/startup_entry_expected.json` (made by today's
-//! Python, `make_startup_entry_expected.py`) with fake stores; the real registry and Windows
+//! saved answers, kept by hand) with fake stores; the real registry and Windows
 //! settings are checked to refuse. Nothing here reads or writes the registry.
 
 use std::cell::RefCell;

@@ -10,7 +10,7 @@ fn s(v: &str) -> Value {
     Value::String(v.to_string())
 }
 
-/// The test calls `make_control_answers.py` registers, with the same declarations.
+/// The test calls the saved answers register, with the same declarations.
 fn build(on: Arc<Mutex<bool>>, version: &str) -> Arc<ControlApi> {
     let api = ControlApi::new(Arc::new(SystemClock), move || *lock(&on), version);
     let echo: Handler = Arc::new(|args| Ok(json!({ "args": args })));
