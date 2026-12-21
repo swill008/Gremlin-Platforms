@@ -799,29 +799,28 @@ fn bind_errors_read_as_python_oserror_text() {
     let port = held.local_addr().expect("addr").port();
     let error = UdpSocket::bind(("127.0.0.1", port)).expect_err("second bind");
     let detail = bind_error_detail(port, &error);
+    // Plain words from one helper (question 22 a), never Python's "[WinError ...]" form.
     assert!(
-        detail.starts_with(
-            "[WinError 10048] Only one usage of each socket address (protocol/network address/port) is normally permitted. "
-        ),
+        detail.starts_with(gremlin_core::os_errors::plain_reason(&error).as_ref()),
         "{detail}"
     );
+    assert!(!detail.contains("WinError") && !detail.contains("Errno"), "{detail}");
     let error = UdpSocket::bind("192.0.2.1:0").expect_err("not this PC's address");
-    assert_eq!(
-        bind_error_detail(0, &error),
-        "[WinError 10049] The requested address is not valid in its context."
+    let detail = bind_error_detail(0, &error);
+    assert!(
+        detail.starts_with(gremlin_core::os_errors::plain_reason(&error).as_ref()),
+        "{detail}"
     );
+    assert!(!detail.contains("WinError") && !detail.contains("Errno"), "{detail}");
     assert_eq!(
         bind_error_reason("192.0.2.1", 0, &error),
         "192.0.2.1 isn't an address of this PC"
     );
-    // Any other code: Python's `strerror`, no code, no final period.
+    // Any other code: the helper's plain words, no code, no final period.
+    let other = io::Error::from_raw_os_error(10051);
     assert_eq!(
-        bind_error_reason("h", 1, &io::Error::from_raw_os_error(10051)),
-        "A socket operation was attempted to an unreachable network"
-    );
-    assert_eq!(
-        gremlin_core::os_errors::getaddrinfo_text(&io::Error::from_raw_os_error(11001)),
-        "[Errno 11001] getaddrinfo failed"
+        bind_error_reason("h", 1, &other),
+        gremlin_core::os_errors::plain_reason(&other).trim_end_matches('.')
     );
 }
 
@@ -852,12 +851,9 @@ fn a_failed_send_reads_as_python_oserror_text() {
         .iter()
         .find(|l| l.2.starts_with("send error"))
         .expect("a send error line");
-    assert_eq!(
-        failed.2,
-        format!(
-            "send error Sink 127.0.0.1:{port}: [WinError 10040] A message sent on a datagram socket was larger than the internal message buffer or some other network limit, or the buffer used to receive a datagram into was smaller than the datagram itself"
-        )
-    );
+    let reason = gremlin_core::os_errors::plain_reason(&io::Error::from_raw_os_error(10040));
+    assert_eq!(failed.2, format!("send error Sink 127.0.0.1:{port}: {reason}"));
+    assert!(!failed.2.contains("WinError") && !failed.2.contains("Errno"));
     assert!(failed.3, "a warning line");
 }
 

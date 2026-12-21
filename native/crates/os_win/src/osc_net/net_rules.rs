@@ -6,7 +6,7 @@
 use std::io::{self, ErrorKind};
 use std::net::{IpAddr, Ipv4Addr, Ipv6Addr};
 
-use gremlin_core::os_errors::{winerror_strerror, winerror_text};
+use gremlin_core::os_errors::{plain_reason, winerror_text};
 use gremlin_core::osc_files::{dotted_prefix, mask_v4, mask_v6};
 use gremlin_core::py_repr::str_repr as py_repr;
 
@@ -140,8 +140,9 @@ pub fn bind_error_detail(port: u16, error: &io::Error) -> String {
     } else {
         None
     };
+    log::info!(target: "system", "OSC bind failed: {}", winerror_text(error));
     format_bind_detail(
-        &winerror_text(error),
+        &plain_reason(error),
         is_in_use(error),
         port,
         holder.as_ref(),
@@ -184,7 +185,7 @@ pub fn bind_error_reason(host: &str, port: u16, error: &io::Error) -> String {
     } else if code == Some(ACCESS) {
         format!("Windows refused port {port}")
     } else {
-        winerror_strerror(error)
+        plain_reason(error)
             .trim()
             .trim_end_matches('.')
             .to_owned()

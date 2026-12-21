@@ -1260,10 +1260,7 @@ fn connect_reason(request: &Request, choice: &Choice, timeout: Duration) -> Stri
     }
     match last {
         Some(e) if e.kind() == io::ErrorKind::TimedOut => "timed out".to_owned(),
-        Some(e) => {
-            log::info!(target: "system", "The connection failed: {}", winerror_text(&e));
-            plain_reason(&e).into_owned()
-        }
+        Some(e) => plain_net_reason(&e, &winerror_text(&e)),
         None => socket_reason(
             10061,
             "[WinError 10061] No connection could be made because the target machine \
@@ -1274,9 +1271,15 @@ fn connect_reason(request: &Request, choice: &Choice, timeout: Duration) -> Stri
 
 /// A socket error shown in Windows' own plain words (question 22 a); Python's full text
 /// (`full`) goes to the log.
-fn socket_reason(code: i32, full: &str) -> String {
+pub(crate) fn socket_reason(code: i32, full: &str) -> String {
+    plain_net_reason(&io::Error::from_raw_os_error(code), full)
+}
+
+/// [`socket_reason`] for an error already in hand: Windows' plain words are returned, `full`
+/// goes to the log.
+pub(crate) fn plain_net_reason(e: &io::Error, full: &str) -> String {
     log::info!(target: "system", "The connection failed: {full}");
-    plain_reason(&io::Error::from_raw_os_error(code)).into_owned()
+    plain_reason(e).into_owned()
 }
 
 /// OpenSSL's words for a certificate problem (`ssl.SSLCertVerificationError`).
