@@ -1056,6 +1056,30 @@ fn a_library_speaks_requests_and_replies() {
     lib.shutdown();
 }
 
+/// 33b: `writesTyped` names the two settings keys of a typed folder and its permission.
+/// Fails on the old code: `Manifest` had no `writes_typed`.
+#[test]
+fn writes_typed_names_two_settings_keys() {
+    let mut m = manifest_json("x");
+    assert_eq!(parse(m.clone()).unwrap().writes_typed, None);
+    m["writesTyped"] = json!({"folder": "bindingsFolder", "allow": "allowWrite"});
+    assert_eq!(
+        parse(m).unwrap().writes_typed,
+        Some(("bindingsFolder".to_string(), "allowWrite".to_string()))
+    );
+    for bad in [
+        json!({"folder": "a"}),
+        json!({"folder": "a", "allow": "a"}),
+        json!({"folder": "a b", "allow": "c"}),
+        json!({"folder": "..", "allow": "c"}),
+        json!("bindingsFolder"),
+    ] {
+        let mut m = manifest_json("x");
+        m["writesTyped"] = bad.clone();
+        assert!(parse(m).is_err(), "{bad} should be refused");
+    }
+}
+
 /// 15 S27: the manifest's `writes` list (folders the host's file writer may change). Fails on
 /// the old code: `Manifest` had no `writes`.
 #[test]

@@ -93,6 +93,10 @@ ApplicationWindow {
     property string _note: ""
 
     property var _settings: ({ bindingsFolder: "", standardFolder: "", bindingsFound: false })
+    // A Bindings folder typed in (not the standard one): writing into it needs the user's permission (33b).
+    readonly property bool _typedFolder: !!_settings.bindingsFolder
+        && String(_settings.bindingsFolder).replace(/[\\\/]+$/, "").toLowerCase()
+            !== String(_settings.standardFolder).replace(/[\\\/]+$/, "").toLowerCase()
     property bool _readOk: false       // the last read of Elite's keybinds worked
     property bool _readKnown: false    // an answer to that read has come
     property bool _bindingsMissing: false

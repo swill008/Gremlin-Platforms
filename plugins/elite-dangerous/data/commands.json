@@ -1,6 +1,6 @@
 {
  "format": 1,
- "about": "Elite Dangerous commands: id -> area, group, order, shown name. Made by tools/elite_catalog_to_table.py from EliteIntel's ActionCatalog.json (GPL-3.0, generated 2026-05-10), whose data comes from ED:Bindings by ghorsey (MIT, licenses/edbindings.txt).",
+ "about": "Elite Dangerous commands: id -> area, group, order, shown name. Made by tools/elite_catalog_to_table.py from EliteIntel's ActionCatalog.json (GPL-3.0, generated 2026-05-10), whose data comes from ED:Bindings by ghorsey (MIT, licenses/edbindings.txt), plus the commands in tools/elite_catalog_additions.json.",
  "groupOrder": {"general": ["Interface Mode", "Galaxy Map", "Camera Suite", "Free Camera", "Holo-Me", "Playlist", "Store Camera", "System Colonisation Facility Placement"], "ship": ["Mouse Controls", "Flight Rotation", "Flight Thrust", "Alternate Flight Controls", "Flight Throttle", "Flight Landing Overrides", "Flight Miscellaneous", "Targeting", "Weapons", "Cooling", "Miscellaneous", "Mode Switches", "Headlook Mode", "Multi-crew", "Fighter Orders", "Full Spectrum System Scanner", "Detailed Surface Scanner"], "srv": ["Driving", "Driving Targeting", "Driving Turret Controls", "Drive Throttle", "Driving Miscellaneous", "Driving Mode Switches"], "on-foot": ["On Foot", "On Foot Mode Switches", "On Foot Emotes", "On Foot Miscellaneous"]},
  "commands": [
   {"id": "UI_Up", "area": "general", "group": "Interface Mode", "order": 1, "name": "UI Panel Up"},

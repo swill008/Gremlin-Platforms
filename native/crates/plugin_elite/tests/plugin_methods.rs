@@ -288,6 +288,42 @@ fn the_elite_folder_is_limited_in_test_mode() {
     assert!(s["standardFolder"].as_str().unwrap().ends_with("Bindings"));
 }
 
+/// 33b: "Allow writing to this folder" is a setting that is off by default, needs a typed
+/// folder, is kept in `settings.json` under the key the manifest's `writesTyped` names (the
+/// host checks it there), and is cleared when another folder is chosen. Fails on the old code:
+/// the plugin had no such setting.
+#[test]
+fn allow_writing_to_the_typed_folder_belongs_to_that_folder() {
+    let (mut p, bindings, data) = started("allow_write", &STANDARD);
+    let reply = call(&mut p, "settings", json!({}));
+    assert_eq!(result(&reply)["allowWriteBindingsFolder"], json!(false));
+    let reply = call(&mut p, "save_settings", json!({"allowWriteBindingsFolder": "yes"}));
+    assert_eq!(reply["error"]["code"], json!("bad_value"));
+
+    // Typed folder in use (the started plugin has one): allow it; the file holds the key.
+    let reply = call(&mut p, "save_settings", json!({"allowWriteBindingsFolder": true}));
+    assert_eq!(result(&reply)["allowWriteBindingsFolder"], json!(true), "{reply}");
+    let kept: Value =
+        serde_json::from_str(&fs::read_to_string(data.join("settings.json")).unwrap()).unwrap();
+    assert_eq!(kept["allowWriteBindingsFolder"], json!(true));
+    assert_eq!(kept["bindingsFolder"], json!(bindings.to_string_lossy()));
+
+    // The same folder again keeps it; another folder clears it.
+    call(&mut p, "set_settings", json!({"bindingsFolder": bindings.to_string_lossy()}));
+    let reply = call(&mut p, "settings", json!({}));
+    assert_eq!(result(&reply)["allowWriteBindingsFolder"], json!(true));
+    let other = bindings.join("Other");
+    fs::create_dir_all(&other).unwrap();
+    call(&mut p, "set_settings", json!({"bindingsFolder": other.to_string_lossy()}));
+    let reply = call(&mut p, "settings", json!({}));
+    assert_eq!(result(&reply)["allowWriteBindingsFolder"], json!(false));
+
+    // Clearing the folder, then asking to allow with none typed: refused.
+    call(&mut p, "set_settings", json!({"bindingsFolder": ""}));
+    let reply = call(&mut p, "save_settings", json!({"allowWriteBindingsFolder": true}));
+    assert_eq!(reply["error"]["code"], json!("no_folder"));
+}
+
 #[test]
 fn test_mode_without_a_folder_reads_nothing() {
     let root = common::test_root();

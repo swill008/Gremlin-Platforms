@@ -377,8 +377,10 @@ Item {
                             Layout.leftMargin: Style.dp(8)
                             spacing: Style.dp(10)
                             RowLayout {
-                                Layout.preferredWidth: _col.width * 0.5
-                                Layout.maximumWidth: _col.width * 0.5
+                                // One fixed column, so every Go to and Change button lines up (the approved picture).
+                                Layout.preferredWidth: _col.width * 0.4
+                                Layout.minimumWidth: _col.width * 0.4
+                                Layout.maximumWidth: _col.width * 0.4
                                 spacing: Style.dp(8)
                                 Label {
                                     Layout.fillWidth: false

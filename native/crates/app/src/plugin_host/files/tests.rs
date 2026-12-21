@@ -86,14 +86,23 @@ struct Rig {
 }
 
 fn rig_with(world: World, test_mode: bool, writes: &[&str]) -> Rig {
+    rig_manifest(world, test_mode, json!({ "writes": writes }))
+}
+
+/// A rig whose manifest also holds `extra` (`writes`, `writesTyped`).
+fn rig_manifest(world: World, test_mode: bool, extra: Value) -> Rig {
     let dir = TempDir::new("plugin-files");
     let user = dir.0.join("user");
     let folder = user.join(ID);
     std::fs::create_dir_all(folder.join("ui")).unwrap();
-    let manifest = json!({
+    let mut manifest = json!({
         "interface": 1, "id": ID, "name": "Files Test", "version": "1.0.0",
-        "dll": "p.dll", "qml": "ui/Main.qml", "writes": writes,
+        "dll": "p.dll", "qml": "ui/Main.qml",
     });
+    manifest
+        .as_object_mut()
+        .unwrap()
+        .extend(extra.as_object().unwrap().clone());
     std::fs::write(folder.join("plugin.json"), manifest.to_string()).unwrap();
     std::fs::write(folder.join("p.dll"), b"not a dll").unwrap();
     std::fs::write(
@@ -515,4 +524,69 @@ fn stamps_and_names() {
     assert_eq!(expand("%HOME%\\B", &env).as_deref(), Some("E:\\h\\B"));
     assert_eq!(expand("%NOPE%\\B", &env), None);
     assert_eq!(expand("%HOME\\B", &env), None);
+}
+
+/// 33b: a folder the user typed into the plugin's settings can be written only while the
+/// plugin's allow setting is on and names that folder (the manifest's `writesTyped`). Fails
+/// on the old code: only the manifest's `writes` folders were ever allowed, so a typed folder
+/// could be read but never written, and there was no setting to allow it.
+#[test]
+fn a_typed_folder_is_written_only_when_allowed() {
+    let rig = rig_manifest(
+        World::default(),
+        false,
+        json!({"writesTyped": {"folder": "bindingsFolder", "allow": "allowWrite"}}),
+    );
+    let manifest = rig.host.found(ID).unwrap().manifest;
+    assert!(manifest.writes_typed.is_some());
+    let data = data_folder(&rig.host.setup.user, ID);
+    std::fs::create_dir_all(&data).unwrap();
+    let typed = rig.binds.join("Typed");
+    std::fs::create_dir_all(&typed).unwrap();
+    let canon = std::fs::canonicalize(&typed).unwrap();
+    let write_settings = |settings: Value| {
+        std::fs::write(data.join("settings.json"), settings.to_string()).unwrap();
+    };
+    let allowed = |folder: &Path| {
+        let folders = allowed_write_folders(&manifest, &data);
+        checked_path(&folder.join("A.binds"), &Rule::In(folders), &manifest)
+    };
+    let typed_text = typed.display().to_string();
+
+    // No settings file, the folder typed but not allowed, allowed with no folder: refused.
+    assert!(allowed(&typed).is_err());
+    write_settings(json!({"bindingsFolder": typed_text}));
+    let refused = allowed(&typed).unwrap_err();
+    assert!(refused.contains("tick Allow writing to this folder"), "{refused}");
+    write_settings(json!({"allowWrite": true}));
+    assert!(allowed(&typed).is_err());
+    write_settings(json!({"bindingsFolder": typed_text, "allowWrite": "yes"}));
+    assert!(allowed(&typed).is_err());
+
+    // Allowed: that folder only, not its neighbour or its parent.
+    write_settings(json!({"bindingsFolder": typed_text, "allowWrite": true}));
+    assert_eq!(allowed(&typed).unwrap(), canon.join("A.binds"));
+    assert!(allowed(&rig.binds).is_err());
+    let other = rig.binds.join("Other");
+    std::fs::create_dir_all(&other).unwrap();
+    assert!(allowed(&other).is_err());
+
+    // Turned off again: refused again.
+    write_settings(json!({"bindingsFolder": typed_text, "allowWrite": false}));
+    assert!(allowed(&typed).is_err());
+}
+
+/// A manifest without `writesTyped` never allows a typed folder, whatever its settings say.
+#[test]
+fn a_plugin_without_writes_typed_allows_no_typed_folder() {
+    let rig = rig_manifest(World::default(), false, json!({}));
+    let manifest = rig.host.found(ID).unwrap().manifest;
+    let data = data_folder(&rig.host.setup.user, ID);
+    std::fs::create_dir_all(&data).unwrap();
+    std::fs::write(
+        data.join("settings.json"),
+        json!({"bindingsFolder": rig.binds.display().to_string(), "allowWrite": true}).to_string(),
+    )
+    .unwrap();
+    assert!(allowed_write_folders(&manifest, &data).is_empty());
 }

@@ -5,7 +5,8 @@
 //! plugin never writes such a file itself and every write gets the same care:
 //!
 //! 1. the file is directly in a folder the plugin's manifest lists under `writes` (`%VARS%`
-//!    expanded); in test mode only under the test folder (`GREMLIN_TEST_PLUGINS_DIR`, else the
+//!    expanded), or in the one folder the user typed into the plugin's settings and then
+//!    allowed (`writesTyped`; Elite's "Allow writing to this folder"); in test mode only under the test folder (`GREMLIN_TEST_PLUGINS_DIR`, else the
 //!    system temp folder), never in a `writes` folder; with real mode off, nothing;
 //! 2. the file still holds what the plugin read (`expectHash`, the lower-case hex SHA-256 of
 //!    its bytes; empty: the file must not be there yet), else nothing is written;
@@ -49,6 +50,8 @@ pub(crate) const MAX_FILE_BYTES: usize = 4 * 1024 * 1024;
 pub(crate) const MAX_FILES: usize = 16;
 /// The largest existing file read for the stale check and the backup.
 const MAX_READ_BYTES: u64 = 16 * 1024 * 1024;
+/// The largest `settings.json` read for the typed-folder permission.
+const MAX_SETTINGS_BYTES: u64 = 64 * 1024;
 /// Window Undo steps kept per plugin.
 const UNDO_STEPS: usize = 20;
 /// The backups' folder inside the plugin's data folder.
@@ -180,6 +183,31 @@ pub(crate) fn write_folders(manifest: &Manifest) -> Vec<PathBuf> {
         .collect()
 }
 
+/// The folder the user typed into the plugin's settings and allowed it to write (the
+/// manifest's `writesTyped`): the settings' folder key, only while the allow key is `true`,
+/// as the system names it. A missing, damaged or too big settings file allows nothing.
+fn typed_write_folder(manifest: &Manifest, data: &Path) -> Option<PathBuf> {
+    let (folder_key, allow_key) = manifest.writes_typed.as_ref()?;
+    let file = data.join("settings.json");
+    if std::fs::metadata(&file).ok()?.len() > MAX_SETTINGS_BYTES {
+        return None;
+    }
+    let root: Value = serde_json::from_slice(&std::fs::read(file).ok()?).ok()?;
+    if root.get(allow_key)?.as_bool() != Some(true) {
+        return None;
+    }
+    let folder = root.get(folder_key)?.as_str().filter(|f| !f.is_empty())?;
+    std::fs::canonicalize(folder).ok()
+}
+
+/// Every folder the host may write for this plugin outside test mode: the manifest's `writes`
+/// folders and the typed folder the user allowed (33b).
+pub(crate) fn allowed_write_folders(manifest: &Manifest, data: &Path) -> Vec<PathBuf> {
+    let mut folders = write_folders(manifest);
+    folders.extend(typed_write_folder(manifest, data));
+    folders
+}
+
 enum Rule {
     /// Directly in one of these folders.
     In(Vec<PathBuf>),
@@ -209,13 +237,14 @@ fn rule_for(host: &PluginHost, manifest: &Manifest) -> Result<Rule, String> {
             gremlin_core::real_mode::REFUSED_TEXT
         ));
     }
-    if manifest.writes.is_empty() {
+    if manifest.writes.is_empty() && manifest.writes_typed.is_none() {
         return Err(format!(
             "{} may not change files outside Gremlin's folders (its plugin.json lists none under \"writes\").",
             manifest.name
         ));
     }
-    Ok(Rule::In(write_folders(manifest)))
+    let data = data_folder(&host.setup.user, &manifest.id);
+    Ok(Rule::In(allowed_write_folders(manifest, &data)))
 }
 
 fn same(a: &Path, b: &Path) -> bool {
@@ -252,8 +281,13 @@ fn checked_path(path: &Path, rule: &Rule, manifest: &Manifest) -> Result<PathBuf
         }
     };
     if !allowed {
+        let hint = if manifest.writes_typed.is_some() {
+            " If you typed this folder in the plugin's window, tick Allow writing to this folder."
+        } else {
+            ""
+        };
         return Err(format!(
-            "{} may not change files in {}.",
+            "{} may not change files in {}.{hint}",
             manifest.name,
             folder.display()
         ));

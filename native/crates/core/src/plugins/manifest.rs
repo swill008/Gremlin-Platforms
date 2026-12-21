@@ -53,6 +53,11 @@ pub struct Manifest {
     /// writer (15 S27; `app/src/plugin_host/files.rs`): absolute, `%VARS%` allowed, no `..`
     /// and no wildcards. Only files directly in one of them are written.
     pub writes: Vec<String>,
+    /// A folder the user types into the plugin's own settings and then allows it to write
+    /// (15 S14, S27: Elite's Bindings folder): `(folder key, allow key)`, the names of two
+    /// keys of the plugin's `settings.json`. The host writes there only while the allow key is
+    /// `true` and the folder key holds that folder. Files directly in it, as `writes`.
+    pub writes_typed: Option<(String, String)>,
     /// The DLL's file name in the plugin folder.
     pub dll: String,
     /// The window's QML file, relative to the plugin folder.
@@ -143,6 +148,7 @@ pub fn parse_manifest(text: &str) -> Result<Manifest, String> {
     for folder in &writes {
         check_folder(folder, "writes")?;
     }
+    let writes_typed = typed_writes(obj)?;
     let watch = text_list(obj, "watch")?;
     for folder in &watch {
         check_folder(folder, "watch")?;
@@ -197,6 +203,7 @@ pub fn parse_manifest(text: &str) -> Result<Manifest, String> {
         can,
         reads,
         writes,
+        writes_typed,
         dll,
         qml,
         timeout_ms,
@@ -204,6 +211,31 @@ pub fn parse_manifest(text: &str) -> Result<Manifest, String> {
         tick_seconds,
         events,
     })
+}
+
+/// `"writesTyped": {"folder": "<key>", "allow": "<key>"}`: two settings key names
+/// (letters, digits, `_`, at most 40 characters), different from each other.
+fn typed_writes(obj: &serde_json::Map<String, Value>) -> Result<Option<(String, String)>, String> {
+    let (value, key) = match obj.get("writesTyped") {
+        None | Some(Value::Null) => return Ok(None),
+        Some(v) => (v, "writesTyped"),
+    };
+    let Some(map) = value.as_object() else {
+        return Err(format!("\"{key}\" must be {{\"folder\": ..., \"allow\": ...}}."));
+    };
+    let name = |field: &str| -> Result<String, String> {
+        let text = required_text(map, field, 40).map_err(|e| format!("\"{key}\": {e}"))?;
+        if text.chars().all(|c| c.is_ascii_alphanumeric() || c == '_') {
+            Ok(text)
+        } else {
+            Err(format!("\"{key}\": \"{field}\" is a settings key name (letters, digits, _)."))
+        }
+    };
+    let (folder, allow) = (name("folder")?, name("allow")?);
+    if folder == allow {
+        return Err(format!("\"{key}\": \"folder\" and \"allow\" must differ."));
+    }
+    Ok(Some((folder, allow)))
 }
 
 fn required_text(

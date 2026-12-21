@@ -243,6 +243,16 @@ QtObject {
               enabled: function () { return _filesCode.folderOpenPath(true).length > 0 && plugin.pathExists(_filesCode.folderOpenPath(true)) },
               reason: function () { return qsTr("The folder does not exist.") },
               run: function () { _filesCode.openFolder(_filesCode.folderOpenPath(true)) } },
+            { id: P + "folder.allowWrite", text: qsTr("Allow writing to this folder"),
+              args: [{ name: "value", type: "bool", required: true, about: qsTr("On or off.") }],
+              enabled: function () { return win._typedFolder },
+              reason: function () { return qsTr("Only a folder you typed needs this.") },
+              checked: function () { return win._settings.allowWriteBindingsFolder === true },
+              run: function (a) {
+                  var s = win._settings
+                  s.allowWriteBindingsFolder = !!a.value
+                  win._settings = s
+                  win.askQuiet("save_settings", { allowWriteBindingsFolder: !!a.value }, "saved") } },
             { id: P + "watch", text: qsTr("Watch Elite's keybinds in the background"),
               args: [{ name: "value", type: "bool", required: true, about: qsTr("On or off.") }],
               checked: function () { return win._settings.watch !== false },

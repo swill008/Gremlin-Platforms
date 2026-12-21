@@ -57,6 +57,7 @@ The folder's name and the plugin's `id` must be the same. An id uses lower-case 
 - `can`: what the plugin can do, one sentence each. The Plugins window shows them.
 - `reads`: the files and folders the plugin reads. List every one. `%VARIABLES%` are allowed. Say nothing here that the plugin doesn't do, and read nothing it doesn't say.
 - `writes`: the files and folders the plugin asks Gremlin to change (see "Changing a game's files" below). List every one, with `%VARIABLES%` as in `reads`; leave it out, or empty, when the plugin changes no files. The Plugins window shows it under "Files it can change", and the question that enables the plugin says "It can change: …".
+- `writesTyped`: `{"folder": "<settings key>", "allow": "<settings key>"}`, for a folder the user types into your plugin's own settings (kept in `settings.json` in your data folder). Gremlin writes files directly in that folder only while your settings hold `true` under the `allow` key and the folder under the `folder` key; offer the user a tick box for it, off at first, and clear it when the folder changes. Leave it out when `writes` names every folder you change.
 - `watch`: folders Gremlin watches for you, `%VARIABLES%` allowed; leave it out when you don't need it (see "Calls Gremlin makes by itself").
 - `tickSeconds`: call `tick` every this many seconds, for a plugin that needs a timer; leave it out for none.
 - `events`: which program events you want to hear: `running`, `devices` and `profile`; leave it out for none.
