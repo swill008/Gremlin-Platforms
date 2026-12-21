@@ -7,8 +7,10 @@
 //! recent, suggestions, remembered state, clipboard, refused boxes).
 
 use super::*;
-use gremlin_core::search_query::NoLabels;
+use gremlin_core::search_query::{self, Labels, NoLabels};
+use serde_json::{json, Value};
 use std::collections::{HashMap, HashSet};
+use std::sync::{Arc, Mutex};
 
 const EXPECTED: &str = include_str!("testdata/expected.json");
 const INDEX_EXPECTED: &str = include_str!("../../../core/src/search_index/testdata/expected.json");
