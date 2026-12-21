@@ -12,7 +12,7 @@ pub(super) fn version_key() -> Key {
     )
 }
 
-/// Python `updater.is_newer`: dotted integers compared as tuples; unreadable is not newer.
+/// Dotted integers compared as tuples; unreadable is not newer.
 pub(super) fn is_newer(latest: &str, running: &str) -> bool {
     fn tuple(text: &str) -> Option<Vec<i64>> {
         text.split('.').map(|p| p.trim().parse().ok()).collect()
@@ -20,7 +20,7 @@ pub(super) fn is_newer(latest: &str, running: &str) -> bool {
     matches!((tuple(latest), tuple(running)), (Some(l), Some(r)) if l > r)
 }
 
-/// Python `Configuration._validate`: names are lower-case letters, digits and `-`
+/// Names are lower-case letters, digits and `-`
 /// (calibration keys are free).
 pub(super) fn validate_names(section: &str, group: &str, name: &str) -> Result<()> {
     if section == "calibration" {
@@ -47,13 +47,13 @@ fn is_float(value: &Json) -> bool {
     json_float(value).is_some()
 }
 
-/// Python `_required_properties`.
+/// The types a property may be registered with.
 pub(super) fn check_properties(
     data_type: PropertyType,
     props: &Map<String, Json>,
     key: &Key,
 ) -> Result<()> {
-    // Python `_required_properties`: the property, the class `isinstance` is asked about.
+    // The property, the class `isinstance` is asked about.
     type Check = fn(&Json) -> bool;
     let int: (&str, Check) = ("<class 'int'>", |v| {
         v.is_i64() || v.is_u64() || v.is_boolean() || held_int(v)
@@ -89,12 +89,12 @@ pub(super) fn check_properties(
     Ok(())
 }
 
-/// A big integer a file or a caller held as text (an `int` in Python).
+/// A big integer a file or a caller held as text (an `int` in the old program).
 fn held_int(v: &Json) -> bool {
     matches!(v, Json::String(s) if pyjson::held_literal(s).is_some() && !is_float(v))
 }
 
-/// Python's `str(type(value))` for a JSON value.
+/// The type name shown for a JSON value, as `str(type(value))` prints it.
 fn json_type_text(v: &Json) -> &'static str {
     Value::Json(v.clone()).python_type_text()
 }

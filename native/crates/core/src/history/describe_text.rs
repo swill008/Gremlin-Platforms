@@ -6,7 +6,7 @@
 use super::*;
 
 impl History {
-    // ---- restore (history_restore.py) ----------------------------------------------
+    // ---- restore ----------------------------------------------
 
     /// Puts the setting back through `callback` (01 Q7, GL-115).
     pub fn register_apply_now(&self, key: (&str, &str, &str), callback: ApplyNow) {

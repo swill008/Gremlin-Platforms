@@ -6,7 +6,7 @@ use super::*;
 
 #[test]
 fn search_matches_names_contents_profiles_modes_vjoy_and_reasons() {
-    // test_device_library_LS_store.py::test_search_matches_names_contents_profiles_modes_vjoy_and_reasons
+    // test_device_library_LS_store::test_search_matches_names_contents_profiles_modes_vjoy_and_reasons
     let f = fx();
     f.module(NAME, GUID);
     let mut saved = draft("Flight", "user", true, "");
@@ -57,7 +57,7 @@ fn search_matches_names_contents_profiles_modes_vjoy_and_reasons() {
 
 #[test]
 fn tidy_lists_old_autosaves_and_empty_deleted_devices() {
-    // test_device_library_LS_store.py::test_tidy_lists_old_autosaves_and_empty_deleted_devices
+    // test_device_library_LS_store::test_tidy_lists_old_autosaves_and_empty_deleted_devices
     let f = fx();
     f.module(NAME, GUID);
     let old = autosave(&f, "before Copy");
@@ -129,7 +129,7 @@ fn settings_default_and_change() {
     assert_eq!(s.default_parts, ["calibration", "bindings"]);
     assert!(f.lib.set_settings(Some(0), None).ok);
     assert_eq!(f.lib.settings().keep, 1);
-    // A stored text number or a bad value reads as Python's int() does.
+    // A stored text number or a bad value reads as the old program's int() does.
     f.write_list(r#"{"settings": {"keep": "7"}, "devices": []}"#);
     assert_eq!(f.lib.settings().keep, 7);
     f.write_list(r#"{"settings": {"keep": "x", "default_parts": "no"}, "devices": []}"#);

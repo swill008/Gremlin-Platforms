@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! `module_file_io` against Python's own answers (`testdata/expected.json`, made by
-//! `testdata/make_module_file_io.py` from `gremlin/modules/module_file.py`): the encoded
+//! `module_file_io` against the old program's own answers (`testdata/expected.json`, made by
+//! a generator script from the old module file code): the encoded
 //! bytes, the JSON and UTF-8 error texts, `damage_reason`, `load_for_update`, the refusal
 //! texts, `_long` and what `write_bytes` leaves behind and raises.
 
@@ -45,7 +45,7 @@ impl Drop for Temp {
 }
 
 /// The text with the temporary folder as `<TMP>`, as the golden file has it (also as
-/// Python's `repr` doubles the backslashes).
+/// The old program's `repr` doubles the backslashes).
 fn masked(text: &str, root: &Path) -> String {
     let root = root.to_string_lossy().into_owned();
     text.replace(&root.replace('\\', "\\\\\\\\"), "<TMP>")
@@ -223,7 +223,7 @@ fn sha256_hex(bytes: &[u8]) -> String {
 }
 
 /// The bytes of a value case: its hex, or rebuilt from its rule and checked against the
-/// SHA-256 of Python's bytes.
+/// SHA-256 of the old program's bytes.
 fn case_input(case: &Value) -> Vec<u8> {
     if let Some(h) = case["hex"].as_str() {
         return hex::decode(h).unwrap();
@@ -246,9 +246,9 @@ fn case_input(case: &Value) -> Vec<u8> {
     bytes
 }
 
-/// What Python reads that `serde_json::Value` can't hold (NaN, Infinity, a number too big
+/// What the old program reads that `serde_json::Value` can't hold (NaN, Infinity, a number too big
 /// for a float or for 64 bits, a lone surrogate, nesting deeper than 128 levels): read as
-/// Python reads it, and written back as `json.dumps(doc, indent=2) + "\n"` writes it.
+/// The old program reads it, and written back as `json.dumps(doc, indent=2) + "\n"` writes it.
 #[test]
 fn values_serde_cannot_hold_read_and_write_back_as_python_does() {
     let doc = expected();
@@ -544,7 +544,7 @@ fn a_failed_write_is_kept_for_the_save_notice_and_a_good_one_clears_it() {
     );
 }
 
-/// D-14-ERRORS-LOG-WHEN-MADE: a damaged module file logs once, with Python's text
+/// D-14-ERRORS-LOG-WHEN-MADE: a damaged module file logs once, with the old program's text
 /// (`<path>: <reason>`), through `ErrorText::made`. On the step-0 code the line came from a
 /// hand-written `log::error!` that `crate::error::LOGGED` doesn't see, so the capture was empty.
 #[test]

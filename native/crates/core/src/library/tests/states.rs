@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Tests: states (test_library_plugged_in.py, test_device_library_DD_delete.py).
+//! Tests: states.
 
 use super::*;
 

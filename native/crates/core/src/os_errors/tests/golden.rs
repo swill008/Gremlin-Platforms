@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
-//! Every code of the golden: Python's words against ours.
+//! Every code of the golden: the old program's words against ours.
 
 use std::io;
 
@@ -7,7 +7,7 @@ use crate::os_errors::*;
 
 const GOLDEN: &str = include_str!("../../../tests/testdata/os_errors_expected.json");
 
-/// Every code of the golden: Python's text, errno and class, and `str()` of the error
+/// Every code of the golden: the old program's text, errno and class, and `str()` of the error
 /// in both styles, as the Library's `os_error_text` words them.
 #[test]
 fn every_code_reads_as_python_words_it() {
@@ -34,7 +34,7 @@ fn every_code_reads_as_python_words_it() {
             row[5].as_str().unwrap().to_owned(),
         );
         // The golden came from a PC whose Windows has message text for every code. A machine
-        // lacking the text for a code (a CI runner) gives "Windows Error 0x.." where Python's
+        // lacking the text for a code (a CI runner) gives "Windows Error 0x.." where the old program's
         // table has words; there the text cannot match, so only errno and class are checked.
         let want_text = want.0.clone();
         let machine_lacks_text = got.0 == format!("Windows Error 0x{code:x}") && want_text != got.0;

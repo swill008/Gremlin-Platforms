@@ -212,7 +212,7 @@ impl History {
                         .map_err(|e| e.to_string())
                 }
                 Err(mut e) => {
-                    // Python's write of "\n" + line: the position counts the line end.
+                    // The old program's write of "\n" + line: the position counts the line end.
                     if cut {
                         e.start += 1;
                         e.end += 1;

@@ -5,8 +5,8 @@
 use super::*;
 
 /// A setting's value. `Text` holds String, Selection and the other text-form types; `Path` holds
-/// a Path setting (Python's `Path`, as `str(Path(text))` prints it: see [`Value::path`]; a plain
-/// `str` is refused for one, as in Python); `Json` holds List, Dict and the types the file keeps raw.
+/// a Path setting (the old program's `Path`, as `str(Path(text))` prints it: see [`Value::path`]; a plain
+/// `str` is refused for one, as in the old program); `Json` holds List, Dict and the types the file keeps raw.
 #[derive(Clone, Debug, PartialEq)]
 pub enum Value {
     Text(String),
@@ -19,7 +19,7 @@ pub enum Value {
 }
 
 impl Value {
-    /// Python's `Path(text)`: the text as `str(Path(text))` prints it (see [`normalise_path`]).
+    /// The text as `str(Path(text))` prints it (see [`normalise_path`]).
     pub fn path(text: &str) -> Self {
         Self::Path(normalise_path(text))
     }
@@ -30,7 +30,7 @@ impl Value {
             (Self::Int(_), T::Int)
             | (Self::Float(_), T::Float)
             | (Self::Bool(_), T::Bool)
-            // Python: `isinstance(True, int)`; the bool is stored as it is.
+            // A bool counts as an int; the bool is stored as it is.
             | (Self::Bool(_), T::Int)
             | (Self::Path(_), T::Path)
             | (Self::Hat(_), T::HatDirection) => true,
@@ -53,7 +53,7 @@ impl Value {
 
     /// What kind of value this is, in the plain words an error shows (questions 13 a / 22 a):
     /// yes/no, whole number, number, text, path, list. Held NaN / big ints count as the float / int
-    /// Python reads them as.
+    /// The old program reads them as.
     pub(super) fn kind_phrase(&self) -> &'static str {
         match self {
             Self::Text(_) => "text",
@@ -76,8 +76,8 @@ impl Value {
         }
     }
 
-    /// Python's `str(type(value))` for this value (`<class 'int'>`), held NaN / big ints
-    /// counting as the float / int Python reads them as.
+    /// The old program's `str(type(value))` for this value (`<class 'int'>`), held NaN / big ints
+    /// counting as the float / int the old program reads them as.
     pub(super) fn python_type_text(&self) -> &'static str {
         match self {
             Self::Text(_) => "<class 'str'>",
@@ -100,8 +100,8 @@ impl Value {
         }
     }
 
-    /// The value as text: a text or path as is, a float as Python's `repr`, `True` /
-    /// `False`, a hat by its name, JSON as Python's `json.dumps` writes it.
+    /// The value as text: a text or path as is, a float as the old program's `repr`, `True` /
+    /// `False`, a hat by its name, JSON as the old program's `json.dumps` writes it.
     pub fn text(&self) -> String {
         match self {
             Self::Text(s) | Self::Path(s) => s.clone(),
@@ -148,9 +148,9 @@ pub struct Notice {
     pub message: String,
 }
 
-/// The activity trace hook: `(action, window, function, path, result)` (Python `use(trace=)`).
+/// The activity trace hook: `(action, window, function, path, result)`.
 pub type TraceFn = Arc<dyn Fn(&str, &str, &str, &str, &str) + Send + Sync>;
-/// The names Options shows: `(name, key)` to the title (Python `use(title=)`).
+/// The names Options shows: `(name, key)` to the title.
 pub type TitleFn = Arc<dyn Fn(&str, &str) -> String + Send + Sync>;
 
 /// Writes the settings file in place of the built-in safe write (tests replace it to make
@@ -161,5 +161,5 @@ pub type ChangeFn = Arc<dyn Fn() + Send + Sync>;
 /// Tells the user a notice at once (see [`Config::use_on_notice`]).
 pub type NoticeFn = Arc<dyn Fn(Notice) + Send + Sync>;
 
-/// The deferred save's delay (Python `deferred_write.schedule` default, 1000 ms).
+/// The deferred save's delay (1000 ms).
 pub const SAVE_DELAY: Duration = Duration::from_millis(1000);

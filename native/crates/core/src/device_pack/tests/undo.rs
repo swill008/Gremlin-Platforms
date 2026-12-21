@@ -14,7 +14,7 @@ fn touch(path: &Path) {
     fs::write(path, bytes).unwrap();
 }
 
-/// Applies one recorded import, then Restore Import, and compares each step with Python.
+/// Applies one recorded import, then Restore Import, and compares each step with the saved answers.
 fn run_undo(
     g: &Golden,
     target: &str,
@@ -525,7 +525,7 @@ fn driver_notes_use_the_output_modules_words() {
              work. Add it in Tools › Drivers."
         ]
     );
-    // A block that is not XML is an error (Python raises; describe says it can't read it).
+    // A block that is not XML is an error; describe says it can't read it.
     assert!(needs(&["<oops".to_owned()]).is_err());
 }
 

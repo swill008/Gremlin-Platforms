@@ -532,7 +532,7 @@ fn register_updates_changed_properties_type_and_expose_and_keeps_the_value() {
     )
     .unwrap_or_default();
     assert!(!cfg.is_dirty());
-    // Type changed: the old value is kept as it is (Python `register` only
+    // Type changed: the old value is kept as it is (a register only
     // replaces the type).
     cfg.register(
         "global",
@@ -646,7 +646,7 @@ fn python_value_forms_are_read() {
     assert_eq!(parse_py_int("+7"), Some(7));
     assert_eq!(parse_py_int("4__2"), None);
     assert_eq!(parse_py_int("1.5"), None);
-    // Full-width digits and non-breaking spaces: Python int() reads them.
+    // Full-width digits and non-breaking spaces: an integer read accepts them.
     assert_eq!(
         parse_value(PropertyType::Int, &json!("\u{ff14}\u{ff12}")),
         Ok(Value::Int(42))
@@ -709,7 +709,7 @@ fn file_text_escapes_like_python() {
     );
 }
 
-/// The golden sample written by the Python program (test/golden_files/stores/samples).
+/// The golden sample written by the old program (test/golden_files/stores/samples).
 fn sample() -> String {
     let path = concat!(
         env!("CARGO_MANIFEST_DIR"),
@@ -760,7 +760,7 @@ fn golden_sample_is_read_and_written_back_byte_for_byte() {
     assert_eq!(saved.trim_end(), text.trim_end());
 }
 
-// ---- Gap fixes (RUST-CFG-PATH, RUST-CFG-NAN): Python's values from `str(Path(text))` and
+// ---- Gap fixes (RUST-CFG-PATH, RUST-CFG-NAN): the old program's values from `str(Path(text))` and
 // `json.loads` / `json.dumps`.
 
 #[test]
@@ -789,7 +789,7 @@ fn path_values_are_normalised_as_python_does() {
         ),
         ("  spaced  ", "  spaced  "),
         ("a\\\\b", "a\\b"),
-        // UNC shares with a colon, recorded from Python's `str(Path(text))` (J2W1B-UNC-COLON).
+        // UNC shares with a colon, recorded from the old program's `str(Path(text))` (J2W1B-UNC-COLON).
         ("//localhost/C:/a.py", "\\\\localhost\\C:\\a.py"),
         ("//localhost/C:", "\\\\localhost\\C:\\"),
         ("//localhost/C:/", "\\\\localhost\\C:\\"),
@@ -817,7 +817,7 @@ fn path_values_are_normalised_as_python_does() {
 #[test]
 fn python_constants_in_a_setting_do_not_damage_the_file() {
     let dir = Dir::new();
-    // Python wrote: json.dumps({... "min": -inf, "max": nan, "list": [inf]})
+    // The old program wrote: json.dumps({... "min": -inf, "max": nan, "list": [inf]})
     let text = r#"{"g": {"o": {
         "f": {"data_type": "float", "value": "1.5", "expose": false,
               "properties": {"min": -Infinity, "max": NaN}},
@@ -837,7 +837,7 @@ fn python_constants_in_a_setting_do_not_damage_the_file() {
     assert_eq!(json_float(&list[0]), Some(f64::INFINITY));
     assert_eq!(list[2], json!("NaN"));
     assert_eq!(json_float(&list[3]), Some(f64::INFINITY));
-    // Saved again as Python writes them.
+    // Saved again as the old program writes them.
     cfg.set("g", "o", "f", Value::Float(2.0)).unwrap();
     cfg.save_if_dirty().unwrap();
     let written = std::fs::read_to_string(dir.file()).unwrap();
@@ -856,7 +856,7 @@ fn a_damaged_file_still_counts_as_damaged() {
     assert_eq!(dir.bad_copies().len(), 1);
 }
 
-// --- the hooks: History, trace, deferred save (Python `use()`, `save`, `_record_history`) ---
+// --- the hooks: History, trace, deferred save ---
 
 use crate::clock::VirtualClock;
 use crate::history::{Entry as HistoryEntry, FolderFiles, HistoryHost, KeptFiles};
@@ -939,7 +939,7 @@ fn bool_option(cfg: &Config, group: &str, name: &str, initial: bool, expose: boo
     .unwrap();
 }
 
-/// test_batch2_B1.py `test_a_change_before_a_new_settings_first_save_is_a_history_entry`.
+/// test_batch2_B1 `test_a_change_before_a_new_settings_first_save_is_a_history_entry`.
 #[test]
 fn a_change_before_a_new_settings_first_save_is_a_history_entry() {
     let dir = Dir::new();
@@ -988,7 +988,7 @@ fn a_program_filled_first_time_default_is_not_a_history_entry() {
     assert_eq!(history.entries(Some("settings")).len(), 1);
 }
 
-/// History is for configuration (config.py `_view_entry`): not window places, diagnostics,
+/// History is for configuration: not window places, diagnostics,
 /// Screen Saver Mode, the keep-on trace, an unexposed setting or an internal one.
 #[test]
 fn history_leaves_out_what_the_program_remembers_for_itself() {
@@ -1041,7 +1041,7 @@ fn history_leaves_out_what_the_program_remembers_for_itself() {
     );
 }
 
-/// config.py `settings_history_title`: the names Options shows, a repeated name once.
+/// The settings History title: the names Options shows, a repeated name once.
 #[test]
 fn history_titles_use_the_names_options_shows() {
     let keys: Vec<String> = ["a/b/ui-scale", "a/c/tempo", "a/d/tempo"]
@@ -1063,7 +1063,7 @@ fn history_titles_use_the_names_options_shows() {
     );
 }
 
-/// config.py `save()` through `deferred_write`: one write about a second after the last
+/// A save through the deferred write: one write about a second after the last
 /// change; a later change moves it later; flush writes at once.
 #[test]
 fn the_deferred_save_waits_a_second_after_the_last_change() {
@@ -1112,7 +1112,7 @@ fn the_deferred_save_waits_a_second_after_the_last_change() {
     assert_eq!(again.value("global", "g", "n").ok(), Some(Value::Int(4)));
 }
 
-/// Python `load` flushes the waiting save first, so the file read is current.
+/// A load flushes the waiting save first, so the file read is current.
 #[test]
 fn a_reload_writes_the_waiting_save_first() {
     let dir = Dir::new();
@@ -1159,7 +1159,7 @@ fn recorder() -> (TraceFn, Calls) {
     (hook, calls)
 }
 
-/// config.py `_trace("READ"/"SAVE", "Program Settings", ...)`.
+/// The READ and SAVE activity lines for "Program Settings".
 #[test]
 fn load_and_save_are_traced() {
     let dir = Dir::new();
@@ -1216,7 +1216,7 @@ fn auto_loading(cfg: &Config, rows: Json) {
     .unwrap();
 }
 
-/// test_autoload_and_mode_prompts.py `test_typed_path_matches_whatever_the_slashes_and_case`.
+/// test_autoload_and_mode_prompts `test_typed_path_matches_whatever_the_slashes_and_case`.
 #[test]
 fn a_typed_path_matches_whatever_the_slashes_and_case() {
     let dir = Dir::new();
@@ -1239,7 +1239,7 @@ fn a_typed_path_matches_whatever_the_slashes_and_case() {
     assert_eq!(get_profile(&cfg, "C:/Games/Sim/sim.exe").unwrap(), None);
 }
 
-/// test_autoload_and_mode_prompts.py `test_every_ticked_pattern_is_tried`.
+/// test_autoload_and_mode_prompts `test_every_ticked_pattern_is_tried`.
 #[test]
 fn every_ticked_pattern_is_tried() {
     let dir = Dir::new();
@@ -1273,7 +1273,7 @@ fn every_ticked_pattern_is_tried() {
     );
 }
 
-/// test_autoload_and_mode_prompts.py `test_blank_and_broken_patterns_match_nothing`.
+/// test_autoload_and_mode_prompts `test_blank_and_broken_patterns_match_nothing`.
 #[test]
 fn blank_and_broken_patterns_match_nothing() {
     let dir = Dir::new();
@@ -1290,7 +1290,7 @@ fn blank_and_broken_patterns_match_nothing() {
         get_profile_with_regex(&cfg, "C:/x/anything.exe").unwrap(),
         None
     );
-    // Not registered: Python's `value` raises, so does this.
+    // Not registered: the old program's `value` raises, so does this.
     let bare = Config::open(dir.0.join("none.json"), Arc::new(SystemClock));
     assert!(get_profile(&bare, "x").is_err());
     // Same program: blank never matches, normpath and case are ignored.
@@ -1299,10 +1299,9 @@ fn blank_and_broken_patterns_match_nothing() {
     assert!(!same_program("a.exe", "b.exe"));
 }
 
-/// The text for a setting that does not exist (plain words, the key as `a/b/c`, no Python
-/// tuple; questions 13 a / 22 a), and Python's
-/// `isinstance(True, int)`: a bool is accepted for an Int setting, kept as a bool and saved
-/// as `"True"` (all checked against the program's own Python, 2026-12-11).
+/// The text for a setting that does not exist (plain words, the key as `a/b/c`, no tuple;
+/// questions 13 a / 22 a), and a bool is accepted for an Int setting, kept as a bool and saved
+/// as `"True"` (all checked against the old program, 2026-12-11).
 #[test]
 fn missing_key_text_and_bool_in_an_int_setting_are_pythons() {
     let dir = Dir::new();
@@ -1337,8 +1336,8 @@ fn missing_key_text_and_bool_in_an_int_setting_are_pythons() {
 }
 
 /// The refusal texts of `Configuration.set`, one per refused (setting type, value kind): the
-/// kinds as the program's own Python refused them (87 cases), now worded in plain words with
-/// no Python class names or "expted" typo (user, questions 13 a / 22 a).
+/// kinds as the old program refused them (87 cases), now worded in plain words with
+/// no class names of the old program or "expted" typo (user, questions 13 a / 22 a).
 #[test]
 fn wrong_type_text_is_pythons() {
     const GOLDEN: [(&str, &str, &str); 87] = [

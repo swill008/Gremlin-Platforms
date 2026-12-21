@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! OSC 1.0 packets and address patterns, as python-osc and `gremlin.osc_pattern` do them.
+//! OSC 1.0 packets and address patterns, as the python-osc library does them.
 //!
 //! Pure: bytes in, values out. No sockets and no clock (callers pass `now`).
 
@@ -402,7 +402,7 @@ pub fn encode_bundle(timestamp: Timestamp, elements: &[Vec<u8>]) -> Result<Vec<u
     Ok(out)
 }
 
-// -- values as input values (gremlin.osc) --------------------------------------------
+// -- values as input values ---
 
 /// One argument as a float; `None` where it has none.
 fn float_of(value: &Value) -> Option<f64> {
@@ -502,7 +502,7 @@ pub fn norm_value(value: &Value) -> Norm {
     }
 }
 
-/// `gremlin.osc.is_pressed`: no values is pressed; else the first is non-zero.
+/// Is pressed: no values is pressed; else the first is non-zero.
 pub fn is_pressed(args: &[Value]) -> bool {
     match args.first() {
         None => true,
@@ -510,12 +510,12 @@ pub fn is_pressed(args: &[Value]) -> bool {
     }
 }
 
-/// `gremlin.osc._number`: the value as a finite number, else `None`.
+/// The number: the value as a finite number, else `None`.
 pub fn number(value: &Value) -> Option<f64> {
     float_of(value).filter(|n| n.is_finite())
 }
 
-/// What a message with no row yet looks like (`gremlin.osc.guess_input_type`).
+/// What a message with no row yet looks like.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum GuessedInput {
     Button,
@@ -533,7 +533,7 @@ pub fn guess_input_type(args: &[Value]) -> GuessedInput {
     }
 }
 
-// -- address patterns (gremlin.osc_pattern) ------------------------------------------
+// -- address patterns ------------------------------------------
 
 const BLANK: &str = "Enter an address.";
 const NO_SLASH: &str = "An OSC address must start with /.";

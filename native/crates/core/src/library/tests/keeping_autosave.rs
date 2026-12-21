@@ -46,7 +46,7 @@ fn an_autosave_file_is_named_autosave_and_keeps_its_covers() {
 
 #[test]
 fn the_limit_keeps_the_newest_autosaves_and_never_the_users_own() {
-    // test_device_library_LS_store.py::test_the_limit_keeps_the_newest_autosaves_and_never_the_users_own
+    // test_device_library_LS_store::test_the_limit_keeps_the_newest_autosaves_and_never_the_users_own
     let f = fx();
     f.module(NAME, GUID);
     let own = save(&f, "Mine").keys[0].clone();
@@ -148,7 +148,7 @@ fn a_change_that_failed_leaves_the_list_the_files_and_the_history_as_they_were()
 
 #[test]
 fn a_renamed_or_described_autosave_becomes_own_and_stays() {
-    // test_device_library_LS_store.py::test_a_renamed_or_described_autosave_becomes_own_and_stays
+    // test_device_library_LS_store::test_a_renamed_or_described_autosave_becomes_own_and_stays
     let f = fx();
     f.module(NAME, GUID);
     assert!(f.lib.set_settings(Some(2), None).ok);

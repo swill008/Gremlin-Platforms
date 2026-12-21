@@ -4,7 +4,7 @@
 
 use super::*;
 
-/// Python `PureWindowsPath(text)` printed again (`str(Path(value))`, what `Path` settings
+/// A Windows path as text, printed again (`str(Path(value))`, what `Path` settings
 /// hold after a load): slashes become backslashes, repeated and trailing separators and `.`
 /// parts go, an empty path is `.`; a drive, a root and a UNC share (`\\server\share\`) are kept.
 pub fn normalise_path(text: &str) -> String {
@@ -73,7 +73,7 @@ fn finish_unc(p: &str, rest: String) -> (String, String, String) {
     (p.to_owned(), root.to_owned(), rest)
 }
 
-/// Python `os.path.normpath` on Windows: slashes become backslashes, `.` and empty parts go,
+/// Path normalising on Windows: slashes become backslashes, `.` and empty parts go,
 /// `..` removes the part before it (above a root it is dropped, in a relative path it stays),
 /// an empty result is `.`.
 fn py_normpath(text: &str) -> String {
@@ -100,7 +100,7 @@ fn py_normpath(text: &str) -> String {
     format!("{drive}{root}{joined}")
 }
 
-/// Paths name the same program whichever slashes or case were typed (Python `_same_program`).
+/// Paths name the same program whichever slashes or case were typed.
 pub fn same_program(a: &str, b: &str) -> bool {
     fn clean(path: &str) -> String {
         windows_lower(&py_normpath(path.trim())).replace('\\', "/")

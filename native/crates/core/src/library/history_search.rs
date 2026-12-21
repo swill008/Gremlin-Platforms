@@ -10,7 +10,7 @@ impl Library {
     /// change is put back (`which` "before") or done again ("after"): each pack it
     /// touched as it was on that side (the kept copy from History, `keptFile`), and its
     /// change of the list undone in the list as it is now. Later changes stay.
-    /// Returns what Python does: (ok, the text History shows). The restore is a Device
+    /// Returns what the old program does: (ok, the text History shows). The restore is a Device
     /// Library History entry of its own ("Restored: <title>" / "Reapplied: <title>"), inside
     /// the Restore group History opened.
     pub fn restore_history(

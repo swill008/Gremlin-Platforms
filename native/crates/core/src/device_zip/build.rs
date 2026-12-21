@@ -215,7 +215,7 @@ fn module_unreadable_text(env: &dyn GmapEnv, name: &str, guid: &str, busy: bool)
     }
 }
 
-/// `device_zip.build_gmap` as the entries of the zip, in Python's order (pictures sorted).
+/// `device_zip.build_gmap` as the entries of the zip, in the old program's order (pictures sorted).
 /// An `Err` says why it can't be made.
 pub fn gmap_members(
     env: &dyn GmapEnv,

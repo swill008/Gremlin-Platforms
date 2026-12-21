@@ -6,7 +6,7 @@ use super::*;
 use crate::device_pack::{base_name, mouse_word};
 
 /// [`WireEnv`] as the actions' write hooks see it (`WriteEnv`), with the key tables
-/// Python keeps in `keyboard`'s globals (one set for the whole build).
+/// The old program keeps in `keyboard`'s globals (one set for the whole build).
 struct HookEnv<'a> {
     env: &'a dyn WireEnv,
     keys: std::cell::RefCell<crate::keys::KeyTables>,
@@ -94,7 +94,7 @@ pub(super) fn walk<'a>(
 }
 
 /// `device_pack._mode_tree`: each mode's parent ("" at the top), for these modes and
-/// their parents, in the order Python fills it.
+/// their parents, in the order the old program fills it.
 fn mode_tree(model: &ProfileModel, names: &[String]) -> Map<String, Value> {
     let mut tree: Vec<(String, String)> = Vec::new();
     let mut pending: Vec<String> = names.to_vec();
@@ -293,7 +293,7 @@ pub fn collect_wires_report(
     let Some(want) = guid_hex(text) else {
         return empty();
     };
-    // Each action as Python writes it; the walks below read these.
+    // Each action as the old program writes it; the walks below read these.
     let ids: HashSet<String> = profile
         .library()
         .iter()
@@ -308,7 +308,7 @@ pub fn collect_wires_report(
         has_action: &has_action,
         env: &hook_env,
     };
-    // Python walks every action object but writes only those whose `to_xml()` gives a node;
+    // The old program walks every action object but writes only those whose `to_xml()` gives a node;
     // the others (unfinished, or failing to load) are left out and said.
     let mut dropped: HashSet<String> = HashSet::new();
     let library: HashMap<String, Element> = profile
@@ -345,7 +345,7 @@ pub fn collect_wires_report(
         if only.is_some_and(|m| !m.contains(&mode)) {
             continue;
         }
-        // Every action the input reaches, each once, in the order Python walks them.
+        // Every action the input reaches, each once, in the order the old program walks them.
         let mut reached: Vec<&Element> = Vec::new();
         let mut shared: HashSet<String> = HashSet::new();
         for binding in &input.bindings {

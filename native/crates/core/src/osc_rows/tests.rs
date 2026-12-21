@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The load rules of `OscRows.load_dict` (the Python-checked case is
+//! The load rules of `OscRows.load_dict` (the old-checked case is
 //! `health::tests::rows_findings_and_count_match_python`, scenario `macro_osc_steps`).
 
 use serde_json::json;
@@ -110,7 +110,7 @@ fn skipped_entries_come_back_in_file_order_with_their_place() {
     );
 }
 
-// -- the editable rows against what Python's OscRows did (osc_rows_expected.json) ---------
+// -- the editable rows against what the old program's OscRows did (osc_rows_expected.json) ---------
 
 mod golden {
     use super::*;
@@ -120,7 +120,7 @@ mod golden {
         value.as_object().cloned().unwrap_or_default()
     }
 
-    /// Python's answer shape for a result of ours.
+    /// The old program's answer shape for a result of ours.
     fn answer<T>(result: Result<T, RowError>, ok: impl FnOnce(T) -> Value) -> Value {
         match result {
             Ok(value) => json!({"ok": ok(value)}),

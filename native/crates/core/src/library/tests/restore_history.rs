@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Tests: restore_history (test_library_restore_one_change.py).
+//! Tests: restore_history.
 
 use super::*;
 
@@ -154,7 +154,7 @@ fn a_list_the_entry_made_goes_when_the_entry_is_restored_and_nothing_changed_sin
 }
 
 /// Question 22 a: a file that can't be put back says why in plain words with the file's name,
-/// never Python's `[Errno ...]` text. Fails on the old code: the text carried it.
+/// never the old program's `[Errno ...]` text. Fails on the old code: the text carried it.
 #[test]
 fn a_file_that_cant_be_put_back_says_why_in_plain_words() {
     let f = fx();

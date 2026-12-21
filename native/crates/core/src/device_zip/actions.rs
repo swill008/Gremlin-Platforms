@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Actions as Python writes them.
+//! Actions as the old program writes them.
 
 use super::*;
 
-// ---- actions as Python writes them ----------------------------------------------------
+// ---- actions as the old program writes them ----------------------------------------------------
 
 /// The id lists of a container action in `get_actions()` order (`_valid_selectors`).
 fn container_names(tag: &str) -> Option<&'static [&'static str]> {
@@ -19,7 +19,7 @@ fn container_names(tag: &str) -> Option<&'static [&'static str]> {
     })
 }
 
-/// Hat Buttons' directions in the order Python builds them for 4 or 8 buttons.
+/// Hat Buttons' directions in the order the old program builds them for 4 or 8 buttons.
 fn hat_directions(count: &str) -> &'static [&'static str] {
     if count.trim() == "8" {
         &[
@@ -66,7 +66,7 @@ fn reorder_slots(action: &mut Element, rank: impl Fn(&Element) -> Option<usize>)
     }
 }
 
-/// A typed property's text as Python `read_property` reads it: the first property of that
+/// A typed property's text as the old program `read_property` reads it: the first property of that
 /// name, and None (the caller's default) unless it has that type.
 fn typed_property(action: &Element, name: &str, kind: &str) -> Option<String> {
     let found = action
@@ -137,7 +137,7 @@ fn xbox_rebuilt(action: &Element) -> Element {
 }
 
 /// A pack just built, read back as `device_library._read_pack` does: `Err` is why it
-/// can't be read (Python returns the wires' problem text as it is).
+/// can't be read (the wires' problem text is returned as it is).
 pub fn read_back(data: &[u8]) -> Result<DevicePack, String> {
     if let Some(problem) = crate::stores::read_pack_problem(data) {
         return Err(problem);
@@ -160,8 +160,8 @@ fn is_label_or_mode(property: &Element) -> bool {
         )
 }
 
-/// Float, int and bool properties as Python writes them back (`str(float)`, `str(int)`,
-/// `True`/`False`); a value Python could not have read stays as it is.
+/// Float, int and bool properties as the old program writes them back (`str(float)`, `str(int)`,
+/// `True`/`False`); a value the old program could not have read stays as it is.
 fn canonical_values(element: &mut Element) {
     if element.tag == "property" {
         let kind = element.attribute("type").map(str::to_owned);
@@ -203,13 +203,13 @@ fn canonical_values(element: &mut Element) {
 /// XML: Map to Xbox rebuilt; the id lists of a container in `get_actions()` order (Chain's
 /// numbered from 0 in number order, Hat Buttons' by direction); the `action-label` then
 /// `activation-mode` property written last, once each; and float, int and bool values in
-/// Python's text.
+/// The old program's text.
 pub fn normal_action(
     action: &Element,
     rules: Option<&ActionRules>,
     ctx: &WriteCtx<'_>,
 ) -> (Element, bool) {
-    // The action's own write hook (registered by `gremlin_actions`) is Python's
+    // The action's own write hook (registered by `gremlin_actions`) is the old program's
     // `_from_xml` then `_to_xml`; a type without one is written as far as the XML tells.
     if let Some(rules) = rules {
         match rules.write(action, ctx) {

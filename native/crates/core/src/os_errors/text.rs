@@ -20,7 +20,7 @@ pub fn win_message(code: i32) -> String {
 
 // ---- `str(OSError)` and its parts ---------------------------------------------------------
 
-/// Which way Python raised the error: a C-runtime call such as `open()` (`[Errno 13]
+/// Which way the old program raised the error: a C-runtime call such as `open()` (`[Errno 13]
 /// Permission denied: 'p'`) or a Windows call such as `os.unlink` (`[WinError 5] Access
 /// is denied: 'p'`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -29,8 +29,8 @@ pub enum OsStyle {
     WinError,
 }
 
-/// An error's `strerror` as Python gives it (no path): for a Windows call the message
-/// Windows has for the code, for a C-runtime call the text of the errno Python maps it to
+/// An error's `strerror` as the old program gives it (no path): for a Windows call the message
+/// Windows has for the code, for a C-runtime call the text of the errno the old program maps it to
 /// (`os_errors`: every code).
 pub fn os_strerror(e: &io::Error, style: OsStyle) -> String {
     let Some(code) = e.raw_os_error() else {
@@ -42,7 +42,7 @@ pub fn os_strerror(e: &io::Error, style: OsStyle) -> String {
     }
 }
 
-/// The Windows text of a socket error without its code or final period: Python's
+/// The Windows text of a socket error without its code or final period: the old program's
 /// `OSError.strerror` for a `WinError` (`Only one usage of each socket address ...`). Rust's
 /// own text is `<text>. (os error N)`; an error without an OS code keeps its own text.
 pub fn winerror_strerror(e: &io::Error) -> String {
@@ -73,7 +73,7 @@ pub fn getaddrinfo_text(e: &io::Error) -> String {
     )
 }
 
-/// The class Python raises for an error (`OSError` picks its subclass by errno):
+/// The class the old program raises for an error (`OSError` picks its subclass by errno):
 /// `FileNotFoundError`, `PermissionError`, `FileExistsError`, ... or plain `OSError`.
 pub fn os_error_class(e: &io::Error) -> &'static str {
     match e.raw_os_error() {

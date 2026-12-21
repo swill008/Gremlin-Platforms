@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! What a caller of `set` is told when it is refused: plain words, no Python tuple, class
+//! What a caller of `set` is told when it is refused: plain words, no tuple, class
 //! name or typo (user, questions 13 a / 22 a). The control API's `option.set` answer, the MCP
 //! tool and plugins show these texts as they are.
 
