@@ -4,13 +4,14 @@
 //! `test.clock.set` (13 S58) and `test.snapshot` / `test.restore` (13 S59), with the
 //! engine's own snapshot hooks.
 
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::{Arc, Weak};
 use std::time::{Duration, SystemTime};
 
 use gremlin_core::clock::{self, Clock};
 use gremlin_core::config::{Entry, Key};
 use gremlin_core::control::{Arg, ArgType, CallError, CallSpec, Code, ControlApi, LONG_TIMEOUT};
+use gremlin_core::data_folder::DataFolders;
 use serde_json::{json, Map, Value};
 
 use super::snapshots::{is_marked_test_home, valid_name, SnapshotOwner, Taken};
@@ -113,6 +114,39 @@ impl Engine {
         }))
     }
 
+    /// `test.paths` (13 S137): the folders this copy uses, all inside the test home, and the
+    /// chosen folders the fence refused with the folder used instead.
+    fn paths_call(&self, _args: &Map<String, Value>) -> Result<Value, CallError> {
+        let home = self
+            .user_folder
+            .parent()
+            .unwrap_or(&self.user_folder)
+            .to_path_buf();
+        let folders = DataFolders::new(home.clone(), Some(self.sources.config_shared()))
+            .with_test_home(home.clone());
+        let text = |path: PathBuf| path.display().to_string();
+        let fallbacks: Vec<Value> = folders
+            .fallbacks()
+            .into_iter()
+            .map(|(chosen, used)| json!({"chosen": chosen, "used": used}))
+            .collect();
+        Ok(json!({
+            "home": text(home.clone()),
+            "marker": is_marked_test_home(&self.user_folder),
+            "data": folders.data_folder(),
+            "logs": text(folders.logs_dir()),
+            "profiles": text(folders.profiles_dir()),
+            "modules": text(folders.modules_dir()),
+            "scripts": text(folders.scripts_dir()),
+            "export": text(folders.export_dir()),
+            "history": text(folders.history_dir()),
+            "plugins": text(folders.plugins_dir()),
+            "library": text(folders.library_dir()),
+            "updates": text(folders.updates_dir()),
+            "fallbacks": fallbacks,
+        }))
+    }
+
     /// Snapshots work only in a home the test harness marked, never any other folder.
     fn refuse_unmarked_home(&self) -> Result<(), CallError> {
         if !is_marked_test_home(&self.user_folder) {
@@ -164,6 +198,15 @@ pub(super) fn register(api: &ControlApi, engine: &Arc<Engine>) {
             Arg::new(ArgType::Bool).help("true: back to the real time."),
         ),
         Engine::clock_set,
+    );
+    add(
+        "test.paths",
+        CallSpec::new(
+            "Test mode: the folders in use, all inside the test home, and the chosen folders \
+             outside it that were not used.",
+        )
+        .reads(),
+        Engine::paths_call,
     );
     let name = || {
         Arg::new(ArgType::Str)

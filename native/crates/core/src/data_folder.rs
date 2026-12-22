@@ -31,6 +31,8 @@ struct State {
     /// were met: the default folder used instead.
     fallbacks: Vec<(String, String)>,
     told: HashSet<String>,
+    /// Paths the test-home fence refused, each said once.
+    told_fence: HashSet<String>,
 }
 
 /// The folder lookups of one program run.
@@ -38,6 +40,30 @@ pub struct DataFolders {
     profile: PathBuf,
     config: Option<Arc<Config>>,
     state: Mutex<State>,
+    /// Test mode (13 S137): the marked test home; nothing chosen outside it is used.
+    test_home: Option<PathBuf>,
+}
+
+/// `path` with `.` and `..` worked out, without touching the disk.
+fn lexical(path: &Path) -> PathBuf {
+    use std::path::Component;
+    let mut out = PathBuf::new();
+    for part in path.components() {
+        match part {
+            Component::CurDir => {}
+            Component::ParentDir => {
+                out.pop();
+            }
+            other => out.push(other.as_os_str()),
+        }
+    }
+    out
+}
+
+/// True when `path` is `home` or below it (letter case ignored, as on Windows).
+fn inside(home: &Path, path: &Path) -> bool {
+    let lower = |p: &Path| PathBuf::from(lexical(&resolved(p)).to_string_lossy().to_lowercase());
+    lower(path).starts_with(lower(home))
 }
 
 /// The resolved path of a folder that exists, without the `\\?\` form `canonicalize`
@@ -54,7 +80,62 @@ impl DataFolders {
             profile: user_profile.into(),
             config,
             state: Mutex::new(State::default()),
+            test_home: None,
         }
+    }
+
+    /// Fences these lookups to the test home `home` (13 S137): a folder setting outside it falls
+    /// back to the default inside it, said once in `system.log`.
+    #[must_use]
+    pub fn with_test_home(mut self, home: PathBuf) -> Self {
+        self.test_home = Some(lexical(&resolved(&home)));
+        self
+    }
+
+    /// The test home the lookups are fenced to; none outside test mode.
+    pub fn test_home(&self) -> Option<&Path> {
+        self.test_home.as_deref()
+    }
+
+    /// True when `path` may be used: always without a fence, else only inside the test home.
+    pub fn allows(&self, path: &Path) -> bool {
+        self.test_home
+            .as_deref()
+            .is_none_or(|home| inside(home, path))
+    }
+
+    /// The paths that sit inside the test home (all of them without a fence); each one left out
+    /// is said once in `system.log` (a Recent profile or the last profile outside the home is
+    /// not opened).
+    pub fn keep_inside(&self, paths: Vec<String>) -> Vec<String> {
+        paths
+            .into_iter()
+            .filter(|path| {
+                let keep = self.allows(Path::new(path));
+                if !keep {
+                    self.note_fence(path, "a profile");
+                }
+                keep
+            })
+            .collect()
+    }
+
+    /// The folders chosen in Options that were not used, with the folder used instead, in the
+    /// order they were met (`test.paths` answers them).
+    pub fn fallbacks(&self) -> Vec<(String, String)> {
+        lock(&self.state).fallbacks.clone()
+    }
+
+    /// Said once per path: the test home's fence refused it.
+    fn note_fence(&self, chosen: &str, what: &str) {
+        let mut state = lock(&self.state);
+        if !state.told_fence.insert(chosen.to_owned()) {
+            return;
+        }
+        log::warn!(
+            target: "system",
+            "Test mode: {what} {chosen} is outside the test home and is not used."
+        );
     }
 
     /// `%USERPROFILE%\Gremlin Platforms`.
@@ -144,10 +225,14 @@ impl DataFolders {
         if !chosen.is_empty() {
             let path = PathBuf::from(&chosen);
             if path.is_absolute() {
-                if std::fs::create_dir_all(&path).is_ok() && path.is_dir() {
+                if !self.allows(&path) {
+                    self.note_fence(&chosen, "the folder");
+                    self.note_fallback(&chosen, &root);
+                } else if std::fs::create_dir_all(&path).is_ok() && path.is_dir() {
                     return resolved(&path).display().to_string();
+                } else {
+                    self.note_fallback(&chosen, &root);
                 }
-                self.note_fallback(&chosen, &root);
             }
         }
         // Never an error: a profile folder that cannot be made is still the answer.
@@ -163,10 +248,14 @@ impl DataFolders {
         if !raw.is_empty() && raw != "." {
             let path = PathBuf::from(&raw);
             if path.is_absolute() {
-                if std::fs::create_dir_all(&path).is_ok() && path.is_dir() {
+                if !self.allows(&path) {
+                    self.note_fence(&raw, "the folder");
+                    self.note_fallback(&raw, &Path::new(&self.data_folder()).join(name));
+                } else if std::fs::create_dir_all(&path).is_ok() && path.is_dir() {
                     return resolved(&path);
+                } else {
+                    self.note_fallback(&raw, &Path::new(&self.data_folder()).join(name));
                 }
-                self.note_fallback(&raw, &Path::new(&self.data_folder()).join(name));
             }
         }
         let path = Path::new(&self.data_folder()).join(name);
@@ -448,5 +537,80 @@ mod tests {
             f.profiles_dir(),
             PathBuf::from(f.data_folder()).join("profiles")
         );
+    }
+
+    /// 13 S137: a copied configuration that points at folders outside the test home resolves
+    /// inside it (it fails on the old code: the folders were used as chosen).
+    #[test]
+    fn a_fenced_home_replaces_every_folder_outside_it() {
+        let dir = Dir::new();
+        let (f, config) = folders(&dir);
+        let f = f.with_test_home(dir.0.join("home"));
+        let outside = dir.0.join("outside");
+        for key in [
+            "data-folder",
+            "modules-folder",
+            "logs-folder",
+            "profiles-folder",
+            "scripts-folder",
+            "export-folder",
+            "history-folder",
+            "plugins-folder",
+        ] {
+            choose(&config, key, &outside.join(key));
+        }
+        let data = PathBuf::from(f.data_folder());
+        assert_eq!(data, resolved(&home(&dir)));
+        assert_eq!(f.modules_dir(), data.join("modules"));
+        assert_eq!(f.logs_dir(), data.join("logs"));
+        assert_eq!(f.profiles_dir(), data.join("profiles"));
+        assert_eq!(f.scripts_dir(), data.join("scripts"));
+        assert_eq!(f.export_dir(), data.join("export"));
+        assert_eq!(f.history_dir(), data.join("history"));
+        assert_eq!(f.plugins_dir(), data.join("plugins"));
+        assert!(!outside.exists(), "nothing was made outside the home");
+        assert_eq!(f.fallbacks().len(), 8);
+    }
+
+    /// A folder inside the home is kept; `..` and letter case do not get around the fence.
+    #[test]
+    fn the_fence_keeps_folders_inside_and_sees_through_dots_and_case() {
+        let dir = Dir::new();
+        let (f, config) = folders(&dir);
+        let f = f.with_test_home(dir.0.join("home"));
+        let mine = dir.0.join("home").join("mine");
+        choose(&config, "scripts-folder", &mine);
+        assert_eq!(f.scripts_dir(), resolved(&mine));
+        assert!(f.allows(&mine));
+        assert!(!f.allows(&dir.0.join("home").join("..").join("other")));
+        let upper = PathBuf::from(
+            dir.0
+                .join("home")
+                .join("X")
+                .to_string_lossy()
+                .to_uppercase(),
+        );
+        assert!(f.allows(&upper));
+        assert!(f.fallbacks().is_empty());
+    }
+
+    /// Without a fence everything is allowed; the Recent list outside the home is dropped
+    /// with one log line per path.
+    #[test]
+    fn without_a_fence_all_is_allowed_and_with_one_recent_profiles_outside_drop() {
+        let dir = Dir::new();
+        let (f, _) = folders(&dir);
+        assert!(f.test_home().is_none());
+        assert!(f.allows(Path::new(r"C:\anywhere")));
+        let inside_one = dir.0.join("home").join("a.xml").display().to_string();
+        let outside_one = dir.0.join("elsewhere").join("b.xml").display().to_string();
+        let list = vec![inside_one.clone(), outside_one.clone()];
+        assert_eq!(f.keep_inside(list.clone()), list);
+        let f = f.with_test_home(dir.0.join("home"));
+        assert_eq!(
+            f.test_home(),
+            Some(lexical(&resolved(&dir.0.join("home"))).as_path())
+        );
+        assert_eq!(f.keep_inside(list), vec![inside_one]);
     }
 }

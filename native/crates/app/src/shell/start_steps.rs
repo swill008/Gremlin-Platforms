@@ -336,11 +336,19 @@ fn kind_words(what: &str) -> &str {
     }
 }
 
-/// The profile last used, as the settings hold it ("" for none).
-fn last_profile(config: &Config) -> String {
-    match config.value("global", "internal", "last-profile") {
+/// The profile last used, as the settings hold it ("" for none). In test mode (13 S137) one
+/// outside the test home counts as none: a copied configuration never opens the user's own
+/// profile (said once in `system.log`).
+fn last_profile(config: &Config, folders: Option<&DataFolders>) -> String {
+    let last = match config.value("global", "internal", "last-profile") {
         Ok(Value::Text(text) | Value::Path(text)) => text,
         _ => String::new(),
+    };
+    match folders {
+        Some(folders) if !last.is_empty() => {
+            folders.keep_inside(vec![last]).pop().unwrap_or_default()
+        }
+        _ => last,
     }
 }
 
@@ -353,9 +361,11 @@ pub(crate) fn process_cmd_args(
     args: &StartArgs,
     launch_dir: &Path,
     config: &Config,
+    folders: Option<&DataFolders>,
     notices: &dyn NoticeHub,
     window: &mut dyn StartWindow,
 ) -> Result<(), StartupError> {
+    let last = || last_profile(config, folders);
     let mut profile: Option<String> = None;
     if let Some(given) = &args.profile {
         let path = normpath(&launch_dir.join(given));
@@ -365,7 +375,7 @@ pub(crate) fn process_cmd_args(
             let path = path.display().to_string();
             warn!(target: "system", "--profile not found: {path}");
             // No last profile: the new one stays open (04 Q16).
-            let instead = if last_profile(config).is_empty() {
+            let instead = if last().is_empty() {
                 "A new profile is open."
             } else {
                 "The program opened the last profile you used instead."
@@ -382,7 +392,7 @@ pub(crate) fn process_cmd_args(
     match profile {
         Some(path) => window.load_profile(&path)?,
         None => {
-            let last = last_profile(config);
+            let last = last();
             if !last.is_empty() {
                 window.open_last_profile(&last)?;
             }

@@ -509,7 +509,7 @@ pub(crate) fn program_profile(
         record,
         Arc::new(AppProfileFiles::new(
             folders.profiles_dir(),
-            recent_profiles(config),
+            folders.keep_inside(recent_profiles(config)),
             Arc::clone(clock),
         )),
         Arc::clone(notices),

@@ -124,6 +124,11 @@ impl ModuleSources {
         &self.config
     }
 
+    /// The settings as a shared owner, for `test.paths`' folder lookups (13 S137).
+    pub fn config_shared(&self) -> Arc<Config> {
+        Arc::clone(&self.config)
+    }
+
     /// The open profile's vJoy numbers read back as an input.
     pub fn set_vjoy_as_input(&self, ids: BTreeSet<u32>) {
         *lock(&self.as_input) = ids;

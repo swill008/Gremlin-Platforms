@@ -12,9 +12,18 @@ use std::sync::Arc;
 use std::time::Duration;
 
 /// The program folder: the one that holds `qml/Main.qml` (the install folder; from a build
-/// folder, the nearest parent that has it, or `GREMLIN_RESOURCE_DIR`).
+/// folder, the nearest parent that has it, or the `res` folder beside the exe's folder (13 S136:
+/// a test copy starts from a deploy folder), or `GREMLIN_RESOURCE_DIR`).
 pub(crate) fn resource_root(exe: &Path) -> Option<PathBuf> {
-    if let Some(folder) = std::env::var_os("GREMLIN_RESOURCE_DIR").map(PathBuf::from) {
+    find_root(
+        exe,
+        std::env::var_os("GREMLIN_RESOURCE_DIR").map(PathBuf::from),
+    )
+}
+
+/// [`resource_root`] with the environment's folder handed in.
+fn find_root(exe: &Path, chosen: Option<PathBuf>) -> Option<PathBuf> {
+    if let Some(folder) = chosen {
         return folder.join(MAIN_QML).is_file().then_some(folder);
     }
     let mut folder = exe.parent();
@@ -25,7 +34,21 @@ pub(crate) fn resource_root(exe: &Path) -> Option<PathBuf> {
         }
         folder = here.parent();
     }
-    None
+    let res = exe.parent()?.join("..").join("res");
+    res.join(MAIN_QML)
+        .is_file()
+        .then(|| std::path::absolute(&res).unwrap_or(res))
+}
+
+/// The line the program logs when [`resource_root`] found nothing: where it looked and how to
+/// point it at the folder (13 S136).
+pub(crate) fn resource_missing_line(exe: &Path) -> String {
+    format!(
+        "Could not start: {MAIN_QML} was not found in the folder of {} or any folder above it, \
+         or in ..\\res beside it. Set GREMLIN_RESOURCE_DIR to the folder that holds \
+         qml\\Main.qml.",
+        exe.display()
+    )
 }
 
 /// The code version: `version.json`'s version, "0.0.0" when unreadable.
@@ -180,5 +203,41 @@ mod tests {
         .unwrap();
         assert_eq!(release_name(&dir), "R2");
         std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    fn deploy(tag: &str) -> PathBuf {
+        let dir = std::env::temp_dir().join(format!("gremlin-paths-{tag}-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        dir
+    }
+
+    /// 13 S136: an exe in `bin` finds the program folder in `..\res`; fails on the old code,
+    /// which looked only in the exe's folder and above.
+    #[test]
+    fn the_resource_search_also_tries_the_res_folder_beside_the_exe_folder() {
+        let dir = deploy("res");
+        std::fs::create_dir_all(dir.join("res").join("qml")).unwrap();
+        std::fs::write(dir.join("res").join(MAIN_QML), "").unwrap();
+        std::fs::create_dir_all(dir.join("bin")).unwrap();
+        let exe = dir.join("bin").join("gremlin_platforms.exe");
+        let found = find_root(&exe, None).expect("found");
+        assert!(found.ends_with("res") && !found.to_string_lossy().contains(".."));
+        // The folder the environment names wins, and a wrong one is not searched around.
+        assert_eq!(
+            find_root(&exe, Some(dir.join("res"))),
+            Some(dir.join("res"))
+        );
+        assert_eq!(find_root(&exe, Some(dir.join("nope"))), None);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// 13 S136: the missing-resources line names the variable, the exe and `..\res`.
+    #[test]
+    fn the_missing_resources_line_names_the_variable() {
+        let line = resource_missing_line(Path::new(r"E:\x\gremlin_platforms.exe"));
+        assert!(line.contains("GREMLIN_RESOURCE_DIR"), "{line}");
+        assert!(line.contains(r"E:\x\gremlin_platforms.exe"), "{line}");
+        assert!(line.contains(r"..\res"), "{line}");
     }
 }
