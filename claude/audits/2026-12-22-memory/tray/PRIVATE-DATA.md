@@ -1,4 +1,4 @@
-# What the ~30 MiB "Private Data" is in the tray (M-PRIV, 2026-12-22 08:20-08:44)
+# What the ~30 MiB "Private Data" is in the tray (M-PRIV, 2026-12-22 08:20-08:41)
 
 Measured by M-PRIV on test copies of dev 2.0.7 (`E:\RustBuild\act-stage2-deploy\app\gremlin_app.exe`), each started through `tools/memory_parts.py` (which starts through `tools/test_copy.py --test-home`) with a fresh home under `E:\RustBuild\mem\measure\M-PRIV\rN\home`, the user's data copied from `E:\RustBuild\backup-2026-12-22-devinstall`, main window on DISPLAY5 (one run on DISPLAY6), "Minimize to tray" on. `program.paths` was checked at every start (all folders inside the run's own home); the real-data fingerprint guard raised nothing. Every copy was stopped by its own pid; at most 2 ran at once.
 
