@@ -20,6 +20,7 @@ pub mod input_tester_link; // INPUT-TESTER-LINK: gremlin/input_tester_link.py
 pub mod instance_win;
 pub mod key_layout;
 pub mod launcher;
+pub mod memory; // MEMORY: own memory for the Memory trace rows (01 S214-S217)
 pub mod osc_discovery;
 pub mod osc_manager;
 pub mod osc_net;
