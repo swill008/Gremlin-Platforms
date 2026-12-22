@@ -234,7 +234,7 @@ Mapped against code at 4f6bdfa4 (6 Oct). Line numbers drift; re-check them befor
 
 ### History: what is kept
 
-- **S1** It should keep every saved change in its own files in the data folder's history folder (profile saves, module files, Device Mapping Editor, settings), never as leftovers in the profile. [help: History] [glossary: History] [test-plan: HISTORY-A]
+- **S1** It should keep every saved change in its own files in the data folder's history folder (profile saves, module files, Device Mapping Editor, settings), never as leftovers in the profile. [help: History] [glossary: History] [test-plan: HISTORY-A] [changed 2026-12-22, user: "Approved", D-FUTURE-TOOLS] History's append-only files go through the guarded append in the one shared save owner (01 S242).
 - **S2** It should record a profile change when the profile is saved (not per edit), one entry per input whose actions were added, changed or removed, titled "Added/Changed/Removed the actions of <device> <Button 3> in <mode>". [help: History] [test-plan: HISTORY-B] [test: rs:core::history_profile::tests::changes_and_entries_match_python]
 - **S3** It should treat an input whose actions only got new ids (an editor's OK copies them) as unchanged. [test-plan: HISTORY-B] [test: rs:core::history_profile::tests::changes_and_entries_match_python]
 - **S4** It should record one entry for each other part of the profile that changed: Profile Settings, the modes, the scripts. The Logical Device and OSC are recorded as their own module files (S8), not as part of the profile. [changed 2026-10-09, user: D-04-LD-FILE] [changed 2026-10-09, user: D-09-OSC-FILE] (was: also "the OSC inputs") [help: History] [test: rs:core::history_profile::tests::changes_and_entries_match_python]

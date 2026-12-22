@@ -1,4 +1,4 @@
-# Spec text for the Future rows (draft for the user's OK, 2026-12-22)
+# Spec text for the Future rows (approved by the user, 2026-12-22 ("Approved"; all settings a))
 
 Written from the list of record (`2026-12-22-choices.md`, THE LIST): the 35 program rows with Status "Future (picked)", including the five that moved from "Future (to decide)" at 14:30 ("Let's add them"), plus the 7 repo scripts and WinDbg. WinDbg is already installed and needs nothing. Details come from the studies (`2026-12-22-diagnostics-tools/IDEAS.md` and `CHECK.md`, `2026-12-22-qml-tooling/QML-TOOLSET.md` and `QML-CHECK.md`) and the code on mem/tools. Nothing goes on the spec pages until the user approves this text; then each statement is copied to its page with the tag `[new 2026-12-22, user: <answer>, D-FUTURE-TOOLS]` and its test names. A number in square brackets, such as [30], is a limit the user can change (setting 23); "(setting N)" marks text that follows the recommended answer to setting N. Corrected 2026-12-22 after an independent four-lens check (numbers, the list, the code, safety).
 
