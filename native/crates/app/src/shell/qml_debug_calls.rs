@@ -9,8 +9,16 @@
 //! remembered (a later plain restart starts without it). It is refused in test mode (a test
 //! copy gets the flag from whoever starts it) and without `confirm: true` (a connected tool can
 //! run code in the program).
+//!
+//! `qml.debug.start {now: true}` (13 S157) starts the server in this running copy instead, with
+//! no restart: only in a copy started with `--qml-debug-ready` (else refused), still only with
+//! `confirm: true`, allowed in a test copy (setting 35), TCP on 127.0.0.1 only. It answers as
+//! `qml.debug.status`, plus the started sets that cannot see what was made before the start.
+//! The Debug menu's QML Debug Server item (01 S241) uses the restart form with the default
+//! services and connection, and `program.restart` to turn it off.
 
 use std::sync::Arc;
+use std::time::UNIX_EPOCH;
 
 use gremlin_core::control::{Arg, ArgType, CallError, CallSpec, Code, ControlApi, LONG_TIMEOUT};
 use serde_json::{json, Map, Value};
@@ -22,14 +30,47 @@ use crate::start_flags::{NextStart, QmlDebugAsk, Services, Transport};
 pub(crate) const MEASURING_NOTE: &str = "memory and speed figures: profiler set alone";
 /// Who asked, as the restarted copy's log line and status say it.
 pub(crate) const ASKED_BY: &str = "control API (qml.debug.start)";
+/// Who asked for a start in the running copy (`now`), as its log line and status say it.
+pub(crate) const NOW_ASKED_BY: &str = "control API (qml.debug.start now)";
 
 /// `program.restart` with the next start's flags: the call's `save` / `discard` arguments
 /// and the flags; its answer.
 pub(crate) type Restart =
     Arc<dyn Fn(&Map<String, Value>, NextStart) -> Result<Value, CallError> + Send + Sync>;
 
+/// A start in the running copy (13 S157): whether the copy was started ready, the server's state
+/// now, and the start itself (Qt's, on the window thread).
+pub(crate) struct Now {
+    pub ready: Arc<dyn Fn() -> bool + Send + Sync>,
+    pub status: Arc<dyn Fn() -> Option<QmlDebugStatus> + Send + Sync>,
+    pub start: Arc<dyn Fn(&Services) -> Result<QmlDebugStatus, String> + Send + Sync>,
+}
+
+impl Now {
+    /// The program's own: `qml_debug`'s flag, state and start, its time from the API's clock.
+    fn program(api: &ControlApi) -> Self {
+        let clock = api.clock();
+        Self {
+            ready: Arc::new(qml_debug::ready),
+            status: Arc::new(qml_debug::status),
+            start: Arc::new(move |services: &Services| {
+                let since = clock
+                    .now()
+                    .duration_since(UNIX_EPOCH)
+                    .map_or(0, |d| d.as_secs());
+                qml_debug::start_now(services, NOW_ASKED_BY, super::ctl_calls::iso_utc(since))
+            }),
+        }
+    }
+}
+
 /// Registers both calls; `restart` is `program.restart`'s own path (ctl_calls).
 pub(crate) fn register(api: &ControlApi, test_mode: bool, restart: Restart) {
+    register_with(api, test_mode, restart, Now::program(api));
+}
+
+/// [`register`] with the running copy's start given (the tests' fakes).
+pub(crate) fn register_with(api: &ControlApi, test_mode: bool, restart: Restart, now: Now) {
     api.register(
         "qml.debug.status",
         CallSpec::new(
@@ -47,9 +88,20 @@ pub(crate) fn register(api: &ControlApi, test_mode: bool, restart: Restart) {
              inspector, profiler, native, preview, messages, eventreplay; transport tcp (the \
              default: 127.0.0.1 at a port picked at start), local:<name> or native. The same \
              checks for unsaved work as program.restart; refused in test mode and without \
-             confirm: true.",
+             confirm: true. With now: true it starts the server in this running copy instead \
+             (13 S157): only in a copy started with --qml-debug-ready, still with confirm: \
+             true, allowed in a test copy, tcp on 127.0.0.1 only; it answers as \
+             qml.debug.status, plus cannot_see_earlier: the started sets that cannot see what \
+             was made before the start.",
         )
         .main_thread()
+        .arg(
+            "now",
+            Arg::new(ArgType::Bool).help(
+                "true: start the server in this running copy, without a restart (a copy \
+                 started with --qml-debug-ready).",
+            ),
+        )
         .arg(
             "services",
             Arg::new(ArgType::Str).help("all (the default) or a comma list of service sets."),
@@ -73,7 +125,7 @@ pub(crate) fn register(api: &ControlApi, test_mode: bool, restart: Restart) {
         )
         .timeout(LONG_TIMEOUT)
         .ends_program(),
-        Arc::new(move |args: &Map<String, Value>| start(args, test_mode, &restart)),
+        Arc::new(move |args: &Map<String, Value>| start(args, test_mode, &restart, &now)),
     );
 }
 
@@ -105,10 +157,15 @@ fn start(
     args: &Map<String, Value>,
     test_mode: bool,
     restart: &Restart,
+    now: &Now,
 ) -> Result<Value, CallError> {
+    if args.get("now") == Some(&Value::Bool(true)) {
+        return start_now(args, now);
+    }
     if test_mode {
         return Err(CallError::new(
-            "qml.debug.start is refused in test mode; start the test copy with --qml-debug.",
+            "qml.debug.start is refused in test mode (now: true is allowed); start the test copy \
+             with --qml-debug, or with --qml-debug-ready and use now: true.",
             Code::Refused,
         ));
     }
@@ -119,10 +176,12 @@ fn start(
             Code::Refused,
         ));
     }
-    let text = |key: &str| args.get(key).and_then(Value::as_str);
-    let services = Services::parse(text("services").unwrap_or("all"))
-        .map_err(|why| CallError::new(format!("services: {why}."), Code::BadArgs))?;
-    let transport = Transport::parse(text("transport").unwrap_or("tcp"))
+    let services = services_arg(args)?;
+    let transport = args
+        .get("transport")
+        .and_then(Value::as_str)
+        .unwrap_or("tcp");
+    let transport = Transport::parse(transport)
         .map_err(|why| CallError::new(format!("transport: {why}."), Code::BadArgs))?;
     let shown = json!({"services": services.names(), "transport": transport.text()});
     let next = NextStart {
@@ -136,6 +195,60 @@ fn start(
     let mut answer = restart(args, next)?;
     if let Value::Object(map) = &mut answer {
         map.insert("qml_debug".to_owned(), shown);
+    }
+    Ok(answer)
+}
+
+/// The `services` argument (all by default).
+fn services_arg(args: &Map<String, Value>) -> Result<Services, CallError> {
+    Services::parse(
+        args.get("services")
+            .and_then(Value::as_str)
+            .unwrap_or("all"),
+    )
+    .map_err(|why| CallError::new(format!("services: {why}."), Code::BadArgs))
+}
+
+/// `qml.debug.start {now: true}` (13 S157): the server in this running copy.
+fn start_now(args: &Map<String, Value>, now: &Now) -> Result<Value, CallError> {
+    if !(now.ready)() {
+        return Err(CallError::new(
+            "qml.debug.start {now: true} needs a copy started with --qml-debug-ready; without \
+             it, use the restart form (no now).",
+            Code::Refused,
+        ));
+    }
+    if args.get("confirm") != Some(&Value::Bool(true)) {
+        return Err(CallError::new(
+            "qml.debug.start needs confirm: true: the QML debug server starts in this copy, and \
+             a tool connected to it can run code in the program.",
+            Code::Refused,
+        ));
+    }
+    let services = services_arg(args)?;
+    let transport = args.get("transport").and_then(Value::as_str);
+    if transport.is_some_and(|given| given != "tcp") {
+        return Err(CallError::new(
+            "transport: now: true listens on 127.0.0.1 (tcp) only.",
+            Code::BadArgs,
+        ));
+    }
+    // Already on (this start's --qml-debug, or an earlier now): Qt has one server; it stays.
+    let status = match (now.status)().filter(|s| s.on) {
+        Some(on) => on,
+        None => (now.start)(&services).map_err(|why| {
+            CallError::new(
+                format!("The QML debug server couldn't start in this copy: {why}."),
+                Code::Failed,
+            )
+        })?,
+    };
+    let mut answer = status_answer(Some(&status));
+    if let Value::Object(map) = &mut answer {
+        map.insert(
+            "cannot_see_earlier".to_owned(),
+            json!(qml_debug::misses_earlier(&status.services)),
+        );
     }
     Ok(answer)
 }
