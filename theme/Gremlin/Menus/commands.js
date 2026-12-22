@@ -127,7 +127,11 @@ function trigger(id, kind) {
     var c = get(id)
     if (!c || !isAvailable(id))
         return false
-    _used(String(c.owner || "main"), isCheckable(id) ? "tick" : (kind || "button"), id, textOf(id))
+    if (_userTrace !== null && _userTrace.active()) {
+        var owner = String(c.owner || "main")
+        var w = _windowOf(_tokenOfOwner(owner))
+        _used(w ? _titleOf(w.win) : owner, isCheckable(id) ? "tick" : (kind || "button"), id, textOf(id))
+    }
     c.run()
     return true
 }
@@ -717,9 +721,11 @@ function runOwn(token, id, args, kind) {
     var given = args || {}
     if (!_ask(a.enabled, given, true))
         return undefined
-    var w = _windowOf(_tokenOfOwner(token))
-    _used(w ? _titleOf(w.win) : "", typeof a.checked === "function" ? "tick" : (kind || "button"),
-          id, String(a.text || ""))
+    if (_userTrace !== null && _userTrace.active()) {
+        var w = _windowOf(_tokenOfOwner(token))
+        _used(w ? _titleOf(w.win) : "", typeof a.checked === "function" ? "tick" : (kind || "button"),
+              id, String(a.text || ""))
+    }
     return a.run(given)
 }
 

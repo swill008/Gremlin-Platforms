@@ -5,7 +5,10 @@
 use super::*;
 use crate::clock::SystemClock;
 use crate::trace::Line;
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
+
+/// Tests that use the program's own tracer run one at a time.
+static GLOBAL_TRACER: Mutex<()> = Mutex::new(());
 
 fn tracer(row_on: bool) -> Tracer {
     let t = Tracer::new(Arc::new(SystemClock), None);
@@ -25,10 +28,8 @@ fn a_button_writes_one_user_line_with_its_action_id() {
     used_on(&t, "Device Library", UserKind::Button, "library.delete", "Delete");
     let lines = user_lines(&t);
     assert_eq!(lines.len(), 1, "{lines:?}");
-    assert_eq!(lines[0].control, "library.delete");
-    assert!(lines[0].detail.contains("Device Library"), "{}", lines[0].detail);
-    assert!(lines[0].detail.contains("button"), "{}", lines[0].detail);
-    assert!(lines[0].detail.contains("Delete"), "{}", lines[0].detail);
+    assert_eq!(lines[0].control, "Device Library");
+    assert_eq!(lines[0].detail, "button library.delete \"Delete\"");
     assert!(!lines[0].warning);
 }
 
@@ -39,8 +40,8 @@ fn a_shortcut_writes_its_command_id() {
     used_on(&t, "Main", UserKind::Shortcut, "file.save", "Save Profile");
     let lines = user_lines(&t);
     assert_eq!(lines.len(), 1);
-    assert_eq!(lines[0].control, "file.save");
-    assert!(lines[0].detail.contains("shortcut"), "{}", lines[0].detail);
+    assert_eq!(lines[0].control, "Main");
+    assert!(lines[0].detail.starts_with("shortcut file.save"), "{}", lines[0].detail);
 }
 
 /// S227 (setting 3): typing writes "changed" and never the text.
@@ -50,8 +51,8 @@ fn a_value_writes_changed_and_never_the_text() {
     used_on(&t, "Options", UserKind::Value, "profileName", "my secret password");
     let lines = user_lines(&t);
     assert_eq!(lines.len(), 1);
-    assert_eq!(lines[0].control, "profileName");
-    assert!(lines[0].detail.ends_with("profileName changed"), "{}", lines[0].detail);
+    assert_eq!(lines[0].control, "Options");
+    assert_eq!(lines[0].detail, "value profileName changed");
     let all = format!("{:?}", t.lines());
     assert!(!all.contains("secret"), "{all}");
 }
@@ -72,6 +73,7 @@ fn an_unticked_row_writes_nothing() {
 /// A control API run of an action or command is not the user; the scope ends with its guard.
 #[test]
 fn an_api_run_is_not_a_user_action() {
+    let _only = GLOBAL_TRACER.lock().unwrap_or_else(|e| e.into_inner());
     // `api_scope` reads the program's tracer, so this test ticks the row there. An unticked
     // row opens no scope, so a later tick is not blocked by it.
     global().set_row(Row::UserActions, false);
@@ -94,6 +96,7 @@ fn an_api_run_is_not_a_user_action() {
 /// The kind names QML sends; an unknown one writes nothing.
 #[test]
 fn kind_names_round_trip_and_unknown_does_nothing() {
+    let _only = GLOBAL_TRACER.lock().unwrap_or_else(|e| e.into_inner());
     for kind in UserKind::ALL {
         assert_eq!(UserKind::from_key(kind.key()), Some(kind));
     }

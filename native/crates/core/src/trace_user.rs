@@ -117,16 +117,16 @@ fn used_on(tracer: &Tracer, window: &str, kind: UserKind, id: &str, shown_text: 
     let window = clean(window);
     let id = clean(id);
     let detail = if kind == UserKind::Value {
-        format!("{window}: {id} changed")
+        format!("value {id} changed")
     } else {
         let text = clean(shown_text);
         if text.is_empty() {
-            format!("{window}: {}", kind.key())
+            format!("{} {id}", kind.key())
         } else {
-            format!("{window}: {} \"{text}\"", kind.key())
+            format!("{} {id} \"{text}\"", kind.key())
         }
     };
-    tracer.row_line(Row::UserActions, &id, &detail, false);
+    tracer.row_line(Row::UserActions, &window, &detail, false);
 }
 
 /// One line of text: line breaks and tabs become spaces, the ends trimmed, at most
