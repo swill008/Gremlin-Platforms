@@ -146,7 +146,9 @@ def test_the_hunt_reports_pass_rate_and_slowest_run(flake_hunt) -> None:  # noqa
     assert "4.50 s" in phase.line()
 
 
-def test_the_loaded_phase_is_skipped_when_refused(flake_hunt, monkeypatch, capsys) -> None:  # noqa: ANN001
+def test_the_loaded_phase_is_skipped_when_refused(  # noqa: ANN001
+    flake_hunt, monkeypatch, capsys,
+) -> None:
     monkeypatch.setattr(
         flake_hunt, "pytest_runner", lambda _limit: (lambda _t: (True, 0.1)))
     monkeypatch.setattr(
