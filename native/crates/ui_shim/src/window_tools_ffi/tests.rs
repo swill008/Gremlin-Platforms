@@ -9,7 +9,7 @@
 use super::*;
 use crate::app_ffi::app_shim::{
     app_exec, app_platform_name, app_send_deferred_deletes, engine_create, engine_load,
-    engine_root_window, engine_set_context_text, env_set, object_delete_later,
+    engine_root_window, engine_set_context_text, object_delete_later,
 };
 use crate::app_ffi::test_app::{before_app_removal, on_qt_thread, with_app};
 
@@ -166,7 +166,7 @@ fn drop_dialog_window() {
 /// A QML engine with the program's own style: its dialogs are what the watch meets.
 fn styled_engine() -> usize {
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../..");
-    env_set("QT_QUICK_CONTROLS_STYLE", "GremlinStyle");
+    gremlin_os_win::process_env::set_or_warn("QT_QUICK_CONTROLS_STYLE", "GremlinStyle");
     // The `Gremlin.Style` singleton is registered once per process.
     let style = if STYLED.swap(true, std::sync::atomic::Ordering::SeqCst) {
         String::new()

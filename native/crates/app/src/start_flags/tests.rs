@@ -286,7 +286,7 @@ fn every_rule_name_is_unique_and_only_one_is_slow() {
 }
 
 // 13 S135 "next start only": the restarted copy gets this start's Qt switches neither as
-// arguments nor in its environment (`env_set` reaches the process environment a child
+// arguments nor in its environment (`process_env::set` reaches the process environment a child
 // inherits). Fails on the old code: the restart kept argv as it was and had no env_remove.
 #[test]
 fn a_restart_keeps_this_starts_qt_switches_out_of_the_new_copy() {

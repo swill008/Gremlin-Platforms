@@ -118,3 +118,31 @@ fn test_paths_answers_the_folders_in_use_and_the_fenced_ones() {
     engine.shutdown();
     let _ = fs::remove_dir_all(&root);
 }
+
+/// 13 S136: every variable of the copy goes through the one setter that reaches the C runtime
+/// (where Qt reads QT_QPA_PLATFORM), and a refused one ends the start. Fails on the old code
+/// (plain `set_var`, which Qt never saw); does not compile on it (`prepare_with` is new).
+#[test]
+fn the_variables_go_through_the_setter_that_qt_sees() {
+    let dir = temp("setter");
+    let mut seen: Vec<(String, OsString)> = Vec::new();
+    prepare_with(&dir, None, |name, value| {
+        seen.push((name.to_owned(), value.to_owned()));
+        Ok(())
+    })
+    .unwrap();
+    assert!(seen
+        .iter()
+        .any(|(n, v)| n == "QT_QPA_PLATFORM" && v == "offscreen"));
+    assert!(seen.iter().any(|(n, v)| n == "USERPROFILE" && v == dir.as_os_str()));
+    let mut named: Vec<(String, OsString)> = Vec::new();
+    prepare_with(&dir, Some("left"), |name, value| {
+        named.push((name.to_owned(), value.to_owned()));
+        Ok(())
+    })
+    .unwrap();
+    assert!(!named.iter().any(|(n, _)| n == "QT_QPA_PLATFORM"));
+    let why = prepare_with(&dir, None, |_, _| Err("no".to_owned())).unwrap_err();
+    assert!(why.contains("could not be set"), "{why}");
+    let _ = fs::remove_dir_all(&dir);
+}

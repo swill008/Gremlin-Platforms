@@ -45,9 +45,21 @@ fn mark(folder: &Path) -> Result<(), String> {
 /// it, test mode is on, the network is off, and the windows are off-screen unless `screen` names
 /// one. Called once, before the program starts any thread.
 pub(crate) fn prepare(folder: &Path, screen: Option<&str>) -> Result<(), String> {
+    // The C runtime's copy too: Qt reads QT_QPA_PLATFORM from it, a Rust `set_var` alone never
+    // reached it (the copy showed its windows on the real screen).
+    prepare_with(folder, screen, gremlin_os_win::process_env::set)
+}
+
+/// [`prepare`] with the setter given (a test records what is set instead of changing this
+/// process).
+fn prepare_with(
+    folder: &Path,
+    screen: Option<&str>,
+    mut set: impl FnMut(&str, &std::ffi::OsStr) -> Result<(), String>,
+) -> Result<(), String> {
     mark(folder)?;
     for (name, value) in environment(folder, screen) {
-        std::env::set_var(name, value);
+        set(name, &value).map_err(|e| format!("{name} could not be set: {e}"))?;
     }
     Ok(())
 }

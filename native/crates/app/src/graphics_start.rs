@@ -110,7 +110,7 @@ pub(crate) fn before_qt(flags: &StartFlags) {
     let outside = std::env::var("QSG_RENDER_LOOP")
         .ok()
         .filter(|was| was != name);
-    gremlin_ui_shim::app_ffi::app_shim::env_set("QSG_RENDER_LOOP", name);
+    gremlin_os_win::process_env::set_or_warn("QSG_RENDER_LOOP", name);
     match outside {
         Some(was) => ::log::warn!(
             target: "system",

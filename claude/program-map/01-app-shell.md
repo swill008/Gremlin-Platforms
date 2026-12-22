@@ -1124,3 +1124,5 @@ of correct for this subsystem.
 44. Device history and start environment cap: the two files share about 200 KB (a).
 45. Name of the start tick: **Startup** (a).
 46. Name of the plugins row: **Plugin activity** (a).
+
+- FX-OFFSCREEN (2026-12-22; Spec: 13 S136): section 2: `native/crates/os_win/src/process_env.rs` (new; `set` / `set_or_warn` via `_wputenv_s`) is the one setter for variables Qt reads. The Qt shim's `env_set` is gone; the `--qt-env` switches, `QT_QUICK_CONTROLS_STYLE` and `QT_FILE_SELECTORS` (`shell/program.rs`), `QSG_RENDER_LOOP` (`graphics_start.rs`), `--test-home` (`test_mode/test_home.rs`) and the Input Tester use it. 01 S223 (Draw with the processor) calls Qt's own software switch (`gremlin_ui_gfx_use_software`), not an environment variable. Tests: page 13.
