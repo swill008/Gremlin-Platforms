@@ -15,9 +15,6 @@ use super::{bad, err, Done, WinInfo};
 use crate::window_plumbing::windows as cw;
 use crate::window_plumbing::windows::CallError;
 
-/// The placement calls' names.
-pub const PLACE_CALLS: [&str; 3] = ["window.move", "window.state", "screens.list"];
-
 /// The states `window.state` takes, in the order the call lists them.
 pub const STATES: [&str; 4] = ["normal", "minimized", "maximized", "hidden"];
 

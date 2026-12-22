@@ -61,6 +61,11 @@ pub(crate) trait TrayControl: Send + Sync {
 #[cfg(feature = "qt")]
 static CURRENT_TRAY: AtomicU64 = AtomicU64::new(0);
 
+/// Held while the API thread reads the tray and while `release_tray` frees it, so a read never
+/// runs on a tray that quit is freeing.
+#[cfg(feature = "qt")]
+static TRAY_GATE: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
 /// How long a request waits for Qt's thread to pick it up.
 #[cfg(feature = "qt")]
 const REQUEST_LIMIT: std::time::Duration = std::time::Duration::from_secs(5);
@@ -81,6 +86,7 @@ impl QtTrayControl {
     }
 
     fn state(&self, key: &str) -> bool {
+        let _gate = TRAY_GATE.lock().unwrap_or_else(|e| e.into_inner());
         let tray = (self.address)();
         tray != 0 && gremlin_ui::system_tray::system_tray_get(tray, key) == 1
     }
@@ -97,8 +103,12 @@ impl TrayControl for QtTrayControl {
     }
 
     fn tooltip(&self) -> String {
-        let tray = (self.address)();
         if !self.shown() {
+            return String::new();
+        }
+        let _gate = TRAY_GATE.lock().unwrap_or_else(|e| e.into_inner());
+        let tray = (self.address)();
+        if tray == 0 {
             return String::new();
         }
         // A tray made without its Windows icon (test mode) recorded the tip it was given; the
@@ -568,6 +578,7 @@ pub(crate) fn activity_changed(host: &TrayHost) {
 /// The program quit: the tray icon, its window and the native filter go.
 #[cfg(feature = "qt")]
 pub(crate) fn release_tray(tray: u64) {
+    let _gate = TRAY_GATE.lock().unwrap_or_else(|e| e.into_inner());
     CURRENT_TRAY.store(0, Ordering::SeqCst);
     // The reader holds the tray's address: it goes before the tray does.
     window_state::global().set_tray_state_reader(None);

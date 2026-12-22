@@ -5,7 +5,7 @@
 //! over a [`PlaceSeam`] (Qt's windows and screens, given by the program's wiring); this file is the
 //! registration, the `confirm` rule outside test mode and the "... by API" log line. The two
 //! writing calls run on Qt's main thread through the API's main runner; `screens.list` is a read.
-//! The facts owner's `screens` section is `place::screens_value` (the same answer).
+//! `register_facts` adds the facts `screens` section (the same answer; 01 S238).
 
 use std::sync::Arc;
 use std::time::Duration;
@@ -140,6 +140,30 @@ pub(crate) fn register(api: &ControlApi, program: &str, test_mode: bool, seam: A
         .reads()
         .timeout(PLACE_TIMEOUT),
         tool("screens.list", false, test_mode, program, seam),
+    );
+}
+
+/// Registers the facts `screens` section over `seam`. Qt's screens are read on the main thread:
+/// on it directly, otherwise through a bounded hop that gives an error when it times out.
+/// Call before `env_wiring::wire` so the environment record has the section.
+pub(crate) fn register_facts(seam: Arc<dyn PlaceSeam>) {
+    use gremlin_core::notices::MainThread;
+    let main = gremlin_ui::main_thread_qt::QtMainThread;
+    gremlin_core::facts::global().register(
+        "screens",
+        Arc::new(move || {
+            if main.is_main() {
+                return Ok(place::screens_value(seam.as_ref()));
+            }
+            let (send, answer) = std::sync::mpsc::channel();
+            let hop = Arc::clone(&seam);
+            main.post(Box::new(move || {
+                let _ = send.send(place::screens_value(hop.as_ref()));
+            }));
+            answer
+                .recv_timeout(PLACE_TIMEOUT)
+                .map_err(|_| "screens: Qt's main thread did not answer in time".to_owned())
+        }),
     );
 }
 
