@@ -15,11 +15,14 @@
 
 use gremlin_core::pytext;
 use gremlin_core::search_tags;
+use gremlin_core::trace::Row;
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 
-/// The Points filter: each choice and what it shows (Output takes Blocked too).
-pub const POINTS: [(&str, &[&str]); 12] = [
+/// The Points filter: each choice and what it shows (Output takes Blocked too). The seven
+/// rows of 01 S225 are named by their row's name (`Row::name`) and show its point
+/// (`Row::point`), after Memory and before Out of step.
+pub const POINTS: [(&str, &[&str]); 19] = [
     ("Raw", &["RAW"]),
     ("Wiring", &["WIRING"]),
     ("Output", &["OUTPUT", "BLOCKED"]),
@@ -31,12 +34,19 @@ pub const POINTS: [(&str, &[&str]); 12] = [
     ("Timing", &["TIMING"]),
     ("Response Times", &["RESPONSE"]),
     ("Memory", &["MEMORY"]),
+    ("API", &["API"]),
+    ("Redraws", &["FRAMES"]),
+    ("Path", &["PATH"]),
+    ("User actions", &["USER"]),
+    ("System", &["SYSTEM"]),
+    ("Plugin activity", &["PLUGIN"]),
+    ("Files", &["FILE"]),
     ("Out of step", &["OUT OF STEP"]),
 ];
 
 /// The Response Times parts, in the order of the tree: key and name
 /// (`gremlin_core::trace_response::Part`).
-pub const RESPONSE_PARTS: [(&str, &str); 7] = [
+pub const RESPONSE_PARTS: [(&str, &str); 9] = [
     ("device-maps", "Device maps"),
     ("windows-pages", "Windows and pages"),
     ("profiles-files", "Profiles and files"),
@@ -44,6 +54,8 @@ pub const RESPONSE_PARTS: [(&str, &str); 7] = [
     ("device-answers", "Device answers per build"),
     ("lists-cards", "Lists and cards"),
     ("live-log", "Live Log (read and draw)"),
+    ("calls-per-window-open", "Calls per window open"),
+    ("startup", "Startup"),
 ];
 
 /// The Memory parts, in the order of the tree: key and name
@@ -166,6 +178,10 @@ pub trait TraceEnv: Send + Sync {
     fn set_qt_categories_all(&self, on: bool);
     /// True while `QT_LOGGING_RULES` is set outside the program (01 S219).
     fn qt_rules_outside(&self) -> bool;
+    /// The ticked rows of 01 S225 by key (`Row::key`), in `Row::ALL` order.
+    fn rows_ticked(&self) -> Vec<String>;
+    /// Ticks or unticks the row with that key; an unknown key changes nothing.
+    fn set_row(&self, row: &str, on: bool);
     fn clear_view(&self);
     /// Empties trace.log: "" when done, else why not.
     fn clear_file(&self) -> String;
@@ -323,7 +339,8 @@ impl TreeRow {
 
 /// The left list: device rows, their Out-of-step check, and when opened their axes, buttons
 /// and hats; the HidHide, Screen Saver Mode and Window rows, then the OSC row and its five
-/// areas, then the Timing row and the Response Times row with its seven parts.
+/// areas, then the Timing row and the Response Times row with its nine parts, the Memory and
+/// Qt categories rows with theirs, and last the seven rows of 01 S225 (one tick each).
 #[derive(Default)]
 pub struct TraceTree {
     rows: Vec<TreeRow>,
@@ -513,6 +530,16 @@ impl TraceTree {
             &QT_CATEGORIES,
             &env.qt_categories_ticked(),
         );
+        let ticked = env.rows_ticked();
+        for row in Row::ALL {
+            let mut tick = flag(
+                "trace-row",
+                row.name(),
+                ticked.iter().any(|key| key == row.key()),
+            );
+            tick.control = row.key().into();
+            rows.push(tick);
+        }
         self.devices = devices;
         self.controls = controls;
         rows
@@ -999,6 +1026,11 @@ impl TraceView {
     /// True while the Qt categories row's ticks are overridden from outside (its tip says so).
     pub fn qt_rules_outside(&self) -> bool {
         self.env.qt_rules_outside()
+    }
+    /// One of the seven rows of 01 S225, by its key (`Row::key`).
+    pub fn set_row(&mut self, row: &str, on: bool) {
+        self.env.set_row(row, on);
+        self.reload_tree();
     }
 
     pub fn set_point(&mut self, name: &str, on: bool) {
