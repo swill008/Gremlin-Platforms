@@ -52,7 +52,7 @@ with test_copy.start(r"E:\RustBuild\mem\me\home") as copy:
 | `memory_parts.py` | Starts one test copy, runs a list of steps (open a window, go to the tray, wait, fake input) and records its memory after each step, one JSON line per step. It waits 30 seconds before each reading. It takes `--qt-env NAME=VALUE` sets, and the two graphics start options, and prints one table of savings per set. |
 | `qml_leak_check.py` | Opens and closes each window several times and compares. It reports the first round apart, because the program keeps windows hidden after the first open. Says per window which QML types stay alive and whether memory grows each round (a leak) or stays flat (a cache). |
 | `qml_profile.py` | Wraps Qt's `qmlprofiler`. It always uses the profiler set alone, with a time limit, and always writes an output file. Presets: `memory`, `speed` and `all`. |
-| `qtd_summary.py` | Reads a `.qtd` recording without Qt Creator: pictures by decoded size, the cost per QML file, the JavaScript heap, and `--diff a.qtd b.qtd` for before and after. |
+| `qtd_summary.py` | Reads a `.qtd` recording (the qmlprofiler 6.11.2 layout) without Qt Creator: pictures by decoded size, the cost per QML file, the JavaScript heap, and `--diff a.qtd b.qtd` for before and after. |
 
 Recipe for "what stays after I close a window":
 

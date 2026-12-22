@@ -65,26 +65,84 @@ def test_default_time_limit_is_bounded():
 
 # ---- qtd_summary -----------------------------------------------------------------------------
 
+# The shape qmlprofiler 6.11.2 writes: event fields are child elements, ranges carry the numbers.
 QTD = """<?xml version="1.0" encoding="UTF-8"?>
 <trace version="1.02" traceStart="0" traceEnd="3000000000">
  <eventData totalTime="1">
-  <event index="0" type="Creating" filename="file:///E:/q/qml/Card.qml" line="1" details="Card"/>
-  <event index="1" type="Creating" filename="file:///E:/q/qml/Inner.qml" line="1" details="Inner"/>
-  <event index="2" type="Compiling" filename="file:///E:/q/qml/Card.qml" line="1" details="Card"/>
-  <event index="3" type="Binding" filename="file:///E:/q/qml/Card.qml" line="9" details="width: parent.width"/>
-  <event index="4" type="PixmapCache" filename="file:///E:/q/img/big.png" line="0" details="big.png"/>
-  <event index="5" type="MemoryAllocation" filename="" line="0" details=""/>
+  <event index="0">
+   <displayname>x:1</displayname>
+   <type>Creating</type>
+   <filename>file:///E:/q/qml/Card.qml</filename>
+   <line>1</line>
+   <column>0</column>
+   <details>Card</details>
+  </event>
+  <event index="1">
+   <displayname>x:1</displayname>
+   <type>Creating</type>
+   <filename>file:///E:/q/qml/Inner.qml</filename>
+   <line>1</line>
+   <column>0</column>
+   <details>Inner</details>
+  </event>
+  <event index="2">
+   <displayname>x:1</displayname>
+   <type>Compiling</type>
+   <filename>file:///E:/q/qml/Card.qml</filename>
+   <line>1</line>
+   <column>0</column>
+   <details>Card</details>
+  </event>
+  <event index="3">
+   <displayname>x:9</displayname>
+   <type>Binding</type>
+   <filename>file:///E:/q/qml/Card.qml</filename>
+   <line>9</line>
+   <column>0</column>
+   <details>width: parent.width</details>
+  </event>
+  <event index="4">
+   <displayname>x:0</displayname>
+   <type>PixmapCache</type>
+   <filename>file:///E:/q/img/big.png</filename>
+   <line>0</line>
+   <column>0</column>
+   <cacheEventType>0</cacheEventType>
+  </event>
+  <event index="5">
+   <displayname>x:0</displayname>
+   <type>PixmapCache</type>
+   <filename>file:///E:/q/img/big.png</filename>
+   <line>0</line>
+   <column>0</column>
+   <cacheEventType>3</cacheEventType>
+  </event>
+  <event index="6">
+   <displayname>x:0</displayname>
+   <type>MemoryAllocation</type>
+   <memoryEventType>0</memoryEventType>
+  </event>
+  <event index="7">
+   <displayname>x:0</displayname>
+   <type>MemoryAllocation</type>
+   <memoryEventType>2</memoryEventType>
+  </event>
+  <event index="8">
+   <displayname>x:0</displayname>
+   <type>MemoryAllocation</type>
+   <memoryEventType>1</memoryEventType>
+  </event>
  </eventData>
  <profilerDataModel>
   <range startTime="1000000" duration="10000000" eventIndex="0"/>
   <range startTime="2000000" duration="4000000" eventIndex="1"/>
   <range startTime="30000000" duration="5000000" eventIndex="2"/>
   <range startTime="40000000" duration="2000000" eventIndex="3"/>
-  <range startTime="50000000" duration="1000000" eventIndex="4" pixmapEventType="PixmapSizeKnown" width="1408" height="1408"/>
-  <range startTime="51000000" duration="1000000" eventIndex="4" pixmapEventType="PixmapLoadingStarted"/>
-  <range startTime="1000000000" duration="0" eventIndex="5" memoryEventType="HeapPage" amount="1048576"/>
-  <range startTime="1100000000" duration="0" eventIndex="5" memoryEventType="SmallItem" amount="4096"/>
-  <range startTime="2100000000" duration="0" eventIndex="5" memoryEventType="LargeItem" amount="8192"/>
+  <range startTime="50000000" eventIndex="4" width="1408" height="1408"/>
+  <range startTime="51000000" eventIndex="5"/>
+  <range startTime="1000000000" eventIndex="6" amount="1048576"/>
+  <range startTime="1100000000" eventIndex="7" amount="4096"/>
+  <range startTime="2100000000" eventIndex="8" amount="8192"/>
  </profilerDataModel>
 </trace>
 """
@@ -100,6 +158,11 @@ def qtd(tmp_path):
 def test_pictures_by_decoded_size(qtd):
     pics = qtd_summary.summarize(qtd_summary.parse(qtd))["pictures"]
     assert pics[0]["file"] == "big.png" and pics[0]["bytes"] == 1408 * 1408 * 4 and pics[0]["loads"] == 1
+
+
+def test_summary_tables_are_not_empty_for_the_6_11_2_layout(qtd):
+    s = qtd_summary.summarize(qtd_summary.parse(qtd))
+    assert s["pictures"] and s["creation"] and s["compile"] and s["slowest_bindings"] and s["heap"]
 
 
 def test_creation_cost_per_file_with_self_time(qtd):
