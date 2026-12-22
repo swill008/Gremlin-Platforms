@@ -374,7 +374,13 @@ impl TrayProgram for WindowCalls {
         )
     }
     fn leave_tray(&self) -> bool {
-        self.memory.leave(self.window.load(Ordering::SeqCst) as u64)
+        let told = self.memory.leave(self.window.load(Ordering::SeqCst) as u64);
+        if told {
+            // The Memory row's "tray out" line (01 S215); the "tray in" line is written where
+            // the tray release ends (gremlin_ui window_trace.cpp).
+            gremlin_core::trace_memory::event(gremlin_core::trace_memory::MemoryEvent::TrayOut, "");
+        }
+        told
     }
     fn release_graphics(&self) {
         self.memory

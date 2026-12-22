@@ -26,7 +26,8 @@ bool gremlin_ui_mr_pending(const MemoryRelease& release);
 uint64_t gremlin_ui_mr_of(uint64_t engine);
 // release_unused(engine): false with no engine or while the program closes; else stops the
 // engine's waiting timer, runs the JavaScript garbage collection, then `collect` (Python's),
-// then the component cache trim, and is true.
+// then the component cache trim, raises the Memory row's "release" event
+// (`gremlin_ui_mem_event`, Rust), and is true.
 bool gremlin_ui_mr_release(uint64_t engine);
 // ---- Window tracing (01 S175-S178; was gremlin/ui/window_trace.py WindowTrace) ------------
 
@@ -57,8 +58,8 @@ bool gremlin_ui_tray_enter(uint64_t window, uint64_t engine, int32_t delay_ms,
 // The window is shown again: calls its `leaveTray`. False when it could not be told.
 bool gremlin_ui_tray_leave(uint64_t window);
 // Drops what a hidden window does not need (release_unused, the window's graphics, the
-// working set); notes "tray: release skipped" instead while the window is visible or the
-// program closes.
+// working set) and raises the Memory row's "tray-in" event; notes "tray: release skipped"
+// instead while the window is visible or the program closes.
 void gremlin_ui_tray_release(uint64_t window, uint64_t engine);
 // Lets Windows take back the process's unused memory pages (nothing off Windows).
 void gremlin_ui_trim_working_set();

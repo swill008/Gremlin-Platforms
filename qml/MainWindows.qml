@@ -112,6 +112,7 @@ QtObject {
             var painted = function() {
                 win.frameSwapped.disconnect(painted)
                 windowTrace.responseSince("window.first_frame", "Module Setup")
+                windowTrace.memoryEvent("window-opened", "Module Setup")
             }
             win.frameSwapped.connect(painted)
         }
@@ -127,6 +128,11 @@ QtObject {
                 if (_root.configureWin === win)
                     _root.configureWin = null
                 win.destroy()
+                // The Memory row's close line, written after the release (01 S215, S199).
+                if (typeof windowTrace !== "undefined" && windowTrace)
+                    windowTrace.memoryEvent("window-closed", "Module Setup")
+                if (typeof memoryRelease !== "undefined" && memoryRelease)
+                    memoryRelease.request()
                 if (next)
                     _root.openConfigureModule(next.direction, next.card)
             })

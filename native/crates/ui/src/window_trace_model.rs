@@ -18,6 +18,8 @@ use std::sync::{Arc, Mutex};
 
 use cxx_qt_lib::QString;
 
+mod memory_events;
+
 use crate::window_plumbing::state::Snapshot;
 use crate::window_plumbing::trace::{
     self, ActiveGate, ActiveStep, RememberValue, StateInputs, WindowRead,
@@ -184,6 +186,9 @@ pub mod ffi {
         /// `deleted`).
         #[cxx_name = "gremlin_ui_wp_deleted"]
         fn wp_deleted(type_name: &QString);
+        /// A Memory row event from the C++ side ("release", "tray-in").
+        #[cxx_name = "gremlin_ui_mem_event"]
+        fn mem_event(kind: &QString, label: &QString);
     }
 }
 
@@ -287,9 +292,11 @@ impl ffi::MemoryRelease {
     }
 
     fn run(&self) {
-        if ffi::mr_release(ffi::mr_engine(self)) {
+        let released = ffi::mr_release(ffi::mr_engine(self));
+        if released {
             wp_note(&QString::from("unused QML memory released"));
         }
+        memory_events::release_finished(released);
     }
 }
 
@@ -303,6 +310,10 @@ fn wp_note(text: &QString) {
     if let Some(host) = mr_host() {
         host.note(&String::from(text));
     }
+}
+
+fn mem_event(kind: &QString, label: &QString) {
+    memory_events::raise(&String::from(kind), &String::from(label));
 }
 
 fn wp_deleted(type_name: &QString) {
@@ -363,6 +374,12 @@ pub fn memory_release_of(engine: u64) -> u64 {
 /// `release_unused(engine)`: JavaScript collection, the host's, then the component cache trim.
 pub fn memory_release_unused(engine: u64) -> bool {
     ffi::mr_release(engine)
+}
+
+/// The release now, for `perf.memory {release}` (window thread): the same release; its end
+/// writes the Memory row's "memory release" line.
+pub fn release_now(engine: u64) -> bool {
+    memory_release_unused(engine)
 }
 
 // ---- Window tracing (01 S175-S178) ---------------------------------------------------------
@@ -544,6 +561,10 @@ impl ffi::WindowTrace {
 
     fn save_window_state(&self) {
         save_state();
+    }
+
+    fn memory_event(&self, kind: &QString, label: &QString) {
+        memory_events::raise(&String::from(kind), &String::from(label));
     }
 
     fn attached(&self, screen: &QString, has_screen: bool, state: i32) {

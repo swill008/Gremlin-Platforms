@@ -88,6 +88,9 @@ pub mod app_shim {
         fn engine_root_window(engine: usize) -> usize;
         /// MAIN-HOSTS: `QDesktopServices::openUrl(QUrl::fromLocalFile(folder))`.
         fn open_local_folder(folder: &str);
+        /// `QLoggingCategory::setFilterRules(rules)`: newline-separated `category=true|false`
+        /// rules, replacing those set before (the Trace tab's Qt categories; window thread).
+        fn qt_logging_rules(rules: &str);
         /// `qputenv`: a variable Qt reads, in the C library's environment.
         fn env_set(name: &str, value: &str);
         /// `QStandardPaths::writableLocation(DesktopLocation)`; "" when Qt knows none.

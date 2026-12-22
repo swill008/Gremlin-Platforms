@@ -110,6 +110,9 @@ function _createNew(componentSpec, properties, name, timing)
                 windowTrace.responseDrop("window.first_frame", name)
             Qt.callLater(function() {
                 window.destroy()
+                // The Memory row's line, written after the release below (01 S215).
+                if (timing)
+                    windowTrace.memoryEvent("window-closed", name)
                 // Unused QML memory released a moment later (01 S199).
                 if (typeof memoryRelease !== "undefined" && memoryRelease)
                     memoryRelease.request()
@@ -121,6 +124,7 @@ function _createNew(componentSpec, properties, name, timing)
             let painted = function() {
                 window.frameSwapped.disconnect(painted)
                 windowTrace.responseSince("window.first_frame", name)
+                windowTrace.memoryEvent("window-opened", name)
             }
             window.frameSwapped.connect(painted)
             windowTrace.responseBegin("window.show", "")

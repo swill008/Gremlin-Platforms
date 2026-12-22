@@ -294,3 +294,72 @@ fn the_tray_gives_the_window_state_its_trayed_flag() {
     assert_eq!(window_state::global().tray_says(), Some(false));
     window_state::global().set_tray_state_reader(None);
 }
+
+struct FixedProcess;
+
+impl gremlin_core::trace_memory::MemorySource for FixedProcess {
+    fn process(&self) -> Result<gremlin_core::trace_memory::ProcessMemory, String> {
+        Ok(gremlin_core::trace_memory::ProcessMemory {
+            private_bytes: 1 << 20,
+            private_ram_bytes: 1 << 20,
+            working_set_bytes: 1 << 20,
+            graphics: Vec::new(),
+            threads: 1,
+            handles: 1,
+            drivers: Vec::new(),
+            cpu_seconds: 0.0,
+            cpu_count: 1,
+            uptime_s: 1.0,
+        })
+    }
+    fn breakdown(
+        &self,
+        _top_files: usize,
+    ) -> Result<gremlin_core::trace_memory::Breakdown, String> {
+        Err("not asked".to_owned())
+    }
+    fn screen_cards(&self) -> Vec<gremlin_core::trace_memory::ScreenCard> {
+        Vec::new()
+    }
+}
+
+// Fails on the old code: showing the window again wrote no "tray out" line to the Memory row, and
+// a leave the window could not be told about must write none. One test: it uses the one global
+// tracer. The sampler writes the line at its next tick (one second, the real clock): bounded wait.
+#[test]
+fn showing_the_window_from_the_tray_writes_a_tray_out_memory_line() {
+    use gremlin_core::trace_memory::{MemoryPart, MemorySources};
+    let count = |tracer: &Tracer| {
+        tracer
+            .memory_lines(50)
+            .iter()
+            .filter(|line| line.detail.contains("tray out"))
+            .count()
+    };
+    let tracer = trace::global();
+    tracer.set_memory_sources(MemorySources {
+        process: Some(Arc::new(FixedProcess)),
+        windows: None,
+        census: None,
+    });
+    tracer.set_enabled(true);
+    tracer.set_memory(MemoryPart::Process, true);
+    let (calls, _memory) = window_calls(0x1000, true);
+    assert!(calls.leave_tray());
+    let mut written = 0;
+    for _ in 0..40 {
+        written = count(tracer);
+        if written > 0 {
+            break;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(250));
+    }
+    let (refused, _memory) = window_calls(0x1000, false);
+    assert!(!refused.leave_tray());
+    std::thread::sleep(std::time::Duration::from_millis(1500));
+    let after = count(tracer);
+    tracer.set_memory(MemoryPart::Process, false);
+    tracer.set_enabled(false);
+    assert!(written > 0, "no tray out line in the Memory row");
+    assert_eq!(after, written, "a refused leave wrote a tray out line");
+}
