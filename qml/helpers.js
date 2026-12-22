@@ -58,6 +58,8 @@ function createHere(componentSpec, properties)
     if (!timing)
         return _createNew(componentSpec, properties, name, false)
     windowTrace.responseMark("window.first_frame", name)
+    // Calls per window open (01 S229): the command, to the component, the window made, the first frame.
+    windowTrace.responseMark("open.command", name)
     windowTrace.responseBegin("window.open", name)
     try {
         return _createNew(componentSpec, properties, name, true)
@@ -71,14 +73,18 @@ function _createNew(componentSpec, properties, name, timing)
     if (timing)
         windowTrace.responseBegin("window.compile", "")
     let component = Qt.createComponent(componentSpec);
-    if (timing)
+    if (timing) {
         windowTrace.responseEnd("window.compile")
+        windowTrace.responseSince("open.command", name)
+    }
     // 3 = Component.Error, 1 = Component.Ready (QML types aren't visible in a
     // script that imports another script).
     if(component.status == 3) {
         console.log(component.errorString())
-        if (timing)
+        if (timing) {
             windowTrace.responseDrop("window.first_frame", name)
+            windowTrace.responseDrop("open.command", name)
+        }
         return null
     }
     else if(component.status == 1)
@@ -89,12 +95,18 @@ function _createNew(componentSpec, properties, name, timing)
         _applyProps(init, properties)
         if (timing)
             windowTrace.responseBegin("window.create", "")
-        let window = component.createObject(null, init);
         if (timing)
+            windowTrace.responseBegin("open.create", name)
+        let window = component.createObject(null, init);
+        if (timing) {
+            windowTrace.responseEnd("open.create")
             windowTrace.responseEnd("window.create")
+        }
         if (!window) {
-            if (timing)
+            if (timing) {
                 windowTrace.responseDrop("window.first_frame", name)
+                windowTrace.responseDrop("open.command", name)
+            }
             return null
         }
         window.transientParent = null
@@ -106,8 +118,10 @@ function _createNew(componentSpec, properties, name, timing)
             if (_openWindows[componentSpec] === window) {
                 delete _openWindows[componentSpec]
             }
-            if (timing)
+            if (timing) {
                 windowTrace.responseDrop("window.first_frame", name)
+                windowTrace.responseDrop("open.first_frame", name)
+            }
             Qt.callLater(function() {
                 window.destroy()
                 // The Memory row's line, written after the release below (01 S215).
@@ -124,9 +138,11 @@ function _createNew(componentSpec, properties, name, timing)
             let painted = function() {
                 window.frameSwapped.disconnect(painted)
                 windowTrace.responseSince("window.first_frame", name)
+                windowTrace.responseSince("open.first_frame", name)
                 windowTrace.memoryEvent("window-opened", name)
             }
             window.frameSwapped.connect(painted)
+            windowTrace.responseMark("open.first_frame", name)
             windowTrace.responseBegin("window.show", "")
         }
         window.show();
@@ -134,8 +150,10 @@ function _createNew(componentSpec, properties, name, timing)
             windowTrace.responseEnd("window.show")
         return window
     }
-    if (timing)
+    if (timing) {
         windowTrace.responseDrop("window.first_frame", name)
+        windowTrace.responseDrop("open.command", name)
+    }
     return null
 }
 

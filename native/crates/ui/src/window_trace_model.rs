@@ -17,8 +17,11 @@
 use std::sync::{Arc, Mutex};
 
 use cxx_qt_lib::QString;
+use gremlin_core::trace_response::Part as ResponsePart;
 
 mod memory_events;
+mod opens;
+mod trim;
 
 use crate::window_plumbing::state::Snapshot;
 use crate::window_plumbing::trace::{
@@ -387,6 +390,58 @@ pub fn release_now(engine: u64) -> bool {
     memory_release_unused(engine)
 }
 
+/// Trim RAM after a window closes (01 S232, the start flag `--trim-after-close`): on, the memory
+/// release that follows a tool window's close is followed by one working-set trim.
+pub fn set_trim_after_close(on: bool) {
+    trim::TRIM.set(on);
+}
+
+// ---- Calls per window open (01 S229) -------------------------------------------------------
+
+static OPENS: Mutex<opens::Opens> = Mutex::new(opens::Opens::new());
+
+/// A QML step event, kept for the open's one line when it is an open step and the part is ticked
+/// (one check per event: not an open step, nothing; Tracing off or the part unticked, nothing).
+fn open_event(id: &str, event: opens::Event<'_>) {
+    open_event_in(gremlin_core::trace::global(), &OPENS, id, event);
+}
+
+fn open_event_in(
+    tracer: &gremlin_core::trace::Tracer,
+    opens: &Mutex<opens::Opens>,
+    id: &str,
+    event: opens::Event<'_>,
+) {
+    if !opens::is_open_step(id) {
+        return;
+    }
+    if !tracer.enabled()
+        || !tracer
+            .response_ticked()
+            .contains(&ResponsePart::CallsPerWindowOpen)
+    {
+        return;
+    }
+    let now = tracer.clock().monotonic();
+    let line = opens
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
+        .apply(event, now);
+    if let Some(line) = line {
+        tracer.response_group(Some(ResponsePart::CallsPerWindowOpen), &[line], false);
+    }
+}
+
+/// What a page's `what` says for the Redraws row (01 S226): loaded is built, unloaded is torn
+/// down, anything else ("failed to load") neither.
+fn page_built(what: &str) -> Option<bool> {
+    match what {
+        "loaded" => Some(true),
+        "unloaded" => Some(false),
+        _ => None,
+    }
+}
+
 // ---- Window tracing (01 S175-S178) ---------------------------------------------------------
 
 /// What the one WindowTrace keeps between taps.
@@ -528,23 +583,43 @@ fn state_text(host: &dyn WindowTraceHost) -> String {
 
 impl ffi::WindowTrace {
     fn response_begin(&self, step: &QString, detail: &QString) {
-        gremlin_core::trace_response::begin_named_detail(&step.to_string(), &detail.to_string());
+        let (id, name) = (step.to_string(), detail.to_string());
+        if !opens::is_open_step(&id) {
+            gremlin_core::trace_response::begin_named_detail(&id, &name);
+        }
+        open_event(&id, opens::Event::Begin(&id, &name));
     }
 
     fn response_end(&self, step: &QString) {
-        gremlin_core::trace_response::end_named(&step.to_string());
+        let id = step.to_string();
+        if !opens::is_open_step(&id) {
+            gremlin_core::trace_response::end_named(&id);
+        }
+        open_event(&id, opens::Event::End(&id));
     }
 
     fn response_mark(&self, step: &QString, detail: &QString) {
-        gremlin_core::trace_response::mark_named_detail(&step.to_string(), &detail.to_string());
+        let (id, name) = (step.to_string(), detail.to_string());
+        if !opens::is_open_step(&id) {
+            gremlin_core::trace_response::mark_named_detail(&id, &name);
+        }
+        open_event(&id, opens::Event::Mark(&id, &name));
     }
 
     fn response_since(&self, step: &QString, detail: &QString) {
-        gremlin_core::trace_response::since_named_detail(&step.to_string(), &detail.to_string());
+        let (id, name) = (step.to_string(), detail.to_string());
+        if !opens::is_open_step(&id) {
+            gremlin_core::trace_response::since_named_detail(&id, &name);
+        }
+        open_event(&id, opens::Event::Since(&id, &name));
     }
 
     fn response_drop(&self, step: &QString, detail: &QString) {
-        gremlin_core::trace_response::drop_named_detail(&step.to_string(), &detail.to_string());
+        let (id, name) = (step.to_string(), detail.to_string());
+        if !opens::is_open_step(&id) {
+            gremlin_core::trace_response::drop_named_detail(&id, &name);
+        }
+        open_event(&id, opens::Event::Drop(&id, &name));
     }
 
     fn page(&self, name: &QString, what: &QString) {
@@ -553,6 +628,9 @@ impl ffi::WindowTrace {
         };
         let (name, what) = (String::from(name), String::from(what));
         host.set_page(&name, &what);
+        if let Some(built) = page_built(&what) {
+            gremlin_core::trace_frames::page_event(trace::MAIN, &name, built);
+        }
         let win = match window_now() {
             // `win.isVisible()` raised; its except drops the line.
             WinNow::Gone => return,

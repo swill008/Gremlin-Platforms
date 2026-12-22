@@ -23,7 +23,19 @@ Loader {
             windowTrace.memoryEvent("page-unloaded", traceName)
     }
 
+    // Calls per window open (01 S229): a page open is one line like a window's, named
+    // "<page> page"; the page's load is its command to component.
+    readonly property string _openName: traceName + " page"
+
+    function _openStep(call, id) {
+        if (traceName === "" || typeof windowTrace === "undefined" || !windowTrace)
+            return
+        windowTrace[call](id, _openName)
+    }
+
     onActiveChanged: {
+        if (active)
+            _openStep("responseMark", "open.command")
         if (!active) {
             _tell("unloaded")
             if (typeof memoryRelease !== "undefined" && memoryRelease)
@@ -36,23 +48,31 @@ Loader {
     function _firstFrame() {
         var win = Window.window
         if (traceName === "" || typeof windowTrace === "undefined" || !windowTrace
-                || !win || !win.visible || win.visibility === Window.Minimized)
+                || !win || !win.visible || win.visibility === Window.Minimized) {
+            _openStep("responseDrop", "open.command")
             return
+        }
         windowTrace.responseMark("page.first_frame", traceName)
+        windowTrace.responseMark("open.first_frame", _openName)
         var name = traceName
+        var openName = _openName
         var painted = function() {
             win.frameSwapped.disconnect(painted)
             windowTrace.responseSince("page.first_frame", name)
+            windowTrace.responseSince("open.first_frame", openName)
         }
         win.frameSwapped.connect(painted)
     }
 
     onLoaded: {
+        _openStep("responseSince", "open.command")
         _tell("loaded")
         _firstFrame()
     }
     onStatusChanged: {
-        if (status === Loader.Error)
+        if (status === Loader.Error) {
+            _openStep("responseDrop", "open.command")
             _tell("failed to load")
+        }
     }
 }
