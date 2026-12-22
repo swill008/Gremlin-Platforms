@@ -31,6 +31,20 @@ dll qt/plugins/imageformats/qtiff.dll
 dll qt/plugins/imageformats/qwbmp.dll
 dll qt/plugins/imageformats/qicns.dll
 dll qt/plugins/imageformats/qtga.dll
+# The QML debug server's plugins (01 S220: every install has them, off until --qml-debug);
+# copied from the Qt install when windeployqt leaves any out
+dll qt/plugins/qmltooling/qmldbg_debugger.dll
+dll qt/plugins/qmltooling/qmldbg_inspector.dll
+dll qt/plugins/qmltooling/qmldbg_local.dll
+dll qt/plugins/qmltooling/qmldbg_messages.dll
+dll qt/plugins/qmltooling/qmldbg_native.dll
+dll qt/plugins/qmltooling/qmldbg_nativedebugger.dll
+dll qt/plugins/qmltooling/qmldbg_preview.dll
+dll qt/plugins/qmltooling/qmldbg_profiler.dll
+dll qt/plugins/qmltooling/qmldbg_quickeventreplay.dll
+dll qt/plugins/qmltooling/qmldbg_quickprofiler.dll
+dll qt/plugins/qmltooling/qmldbg_server.dll
+dll qt/plugins/qmltooling/qmldbg_tcp.dll
 dll Qt6Core.dll
 dll Qt6Gui.dll
 dll Qt6Widgets.dll  # the tray icon and QApplication (ui_shim)

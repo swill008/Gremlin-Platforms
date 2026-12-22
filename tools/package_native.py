@@ -400,7 +400,8 @@ def deploy_qt(qt_dir: Path, out: Path, fetch: bool) -> None:
         )
     # windeployqt skips the offscreen platform plugin (the packaged tests run with
     # QT_QPA_PLATFORM=offscreen) and may skip the qtimageformats plugins (WebP, TIFF,
-    # WBMP, ICNS, TGA): copy in every plugin DLL required_files.txt names that is
+    # WBMP, ICNS, TGA) and the QML debug server's 12 qmltooling plugins (01 S220: every
+    # install has them): copy in every plugin DLL required_files.txt names that is
     # still missing (the folders are kept by trim_qt).
     for rel in required():
         if not (rel.startswith("qt/plugins/") and rel.endswith(".dll")):

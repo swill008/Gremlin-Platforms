@@ -37,6 +37,11 @@ fn main() {
             .files(["src/window_tools_ffi.rs"])
             .cpp_file("src/window_tools.cpp");
 
+        // The QML debug server (01 S220).
+        builder = builder
+            .files(["src/qml_debug_ffi.rs"])
+            .cpp_file("src/qml_debug.cpp");
+
         builder.include_dir("include").build().export();
     }
 }

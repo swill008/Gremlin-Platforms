@@ -24,6 +24,7 @@ use crate::shell::startup::{
     RestartCommand, HIGHDPI_VARIABLE, IDENTITY, USER_DATA_FOLDER,
 };
 use crate::shell::{start_steps, window_calls, Program, ShellOs, StartupError, WindowsOs};
+use crate::start_flags::StartFlags;
 use gremlin_core::clock::{Clock, SystemClock};
 use gremlin_core::config::Config;
 use gremlin_core::data_folder::DataFolders;
@@ -100,6 +101,9 @@ pub(crate) struct AppProgram {
     updater_address: std::sync::atomic::AtomicUsize,
     /// The folder the program was launched from (`--profile` paths are relative to it).
     launch_dir: PathBuf,
+    /// The start flags (`start_flags`): the QML debug server, Qt switches, the census, the
+    /// graphics switches, the test home.
+    flags: StartFlags,
 }
 
 impl AppProgram {
@@ -111,6 +115,7 @@ impl AppProgram {
         let user_folder = user_profile.join(USER_DATA_FOLDER);
         let scaling_off = windows_scaling_disabled(Some(user_profile.as_os_str()));
         let version = code_version(&root);
+        let flags = StartFlags::read(argv.get(1..).unwrap_or_default(), mode == Mode::Test);
         Self {
             mode,
             argv,
@@ -147,6 +152,7 @@ impl AppProgram {
             process_watch: None,
             updater_address: std::sync::atomic::AtomicUsize::new(0),
             launch_dir: std::env::current_dir().unwrap_or_default(),
+            flags,
         }
     }
 
@@ -192,6 +198,7 @@ impl AppProgram {
             quit: Arc::new(app_shim::app_exit_later),
             unsaved: Arc::new(super::ctl_calls::real_unsaved),
             exiting: std::sync::atomic::AtomicBool::new(false),
+            next_start: Arc::new(crate::start_flags::set_next_start),
         }
     }
 
@@ -256,8 +263,15 @@ impl AppProgram {
     }
 
     /// The engine steps: import path, the Style singleton, the search paths, the
-    /// `QT_QUICK_CONTROLS_STYLE` and `QT_FILE_SELECTORS` set at import.
+    /// `QT_QUICK_CONTROLS_STYLE` and `QT_FILE_SELECTORS` set at import. The QML debug server
+    /// (01 S220) starts first, when asked for, so the engine joins it when it is made.
     fn make_engine(&self) -> usize {
+        let since = self
+            .clock
+            .now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map_or(0, |d| d.as_secs());
+        crate::qml_debug::start(&self.flags, super::ctl_calls::iso_utc(since));
         let path = |p: &Path| p.display().to_string();
         app_shim::engine_create(
             &vec![path(&self.root.join("theme"))],
@@ -271,8 +285,12 @@ impl AppProgram {
 }
 
 /// The environment set before Qt starts (`QT_QUICK_CONTROLS_STYLE`, the Universal file
-/// selector).
-fn set_qt_environment() {
+/// selector), and the Qt switches this start was given (`--qt-env`, 13 S135; for this start
+/// only: a restart keeps them out of the new copy).
+fn set_qt_environment(flags: &StartFlags) {
+    for (name, value) in flags.qt_variables() {
+        app_shim::env_set(name, value);
+    }
     let style = std::env::var("QT_QUICK_CONTROLS_STYLE").unwrap_or_else(|_| "GremlinStyle".into());
     app_shim::env_set("QT_QUICK_CONTROLS_STYLE", &style);
     let selectors = std::env::var("QT_FILE_SELECTORS").unwrap_or_default();
@@ -413,8 +431,12 @@ impl Program for AppProgram {
                 "",
             ));
         };
-        set_qt_environment();
-        let qt = QtApplication::create(&self.argv, self.scaling_off, None).ok_or_else(|| {
+        // The refused start flags and the accepted Qt switches, with who asked.
+        self.flags.log_at_start();
+        set_qt_environment(&self.flags);
+        // Qt's own `-qmljsdebugger` reaches Qt only with `--qml-debug` (01 S220).
+        let qt_argv = self.flags.qt_argv(&self.argv);
+        let qt = QtApplication::create(&qt_argv, self.scaling_off, None).ok_or_else(|| {
             StartupError::new(
                 "The program couldn't start its window system.",
                 "an application exists already",
