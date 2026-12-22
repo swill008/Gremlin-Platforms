@@ -6,12 +6,12 @@ Only valid concerns are tracked here (user, 2026-12-11: "I want to track only va
 
 | Status | Items |
 |---|---|
-| OPEN | 14 |
+| OPEN | 15 |
 | PARTLY | 2 |
 | HANDS-ON | 7 |
 | PLANNED | 20 |
 | PARKED | 10 |
-| Total | 52 |
+| Total | 53 |
 
 ## Open concerns
 
@@ -288,3 +288,6 @@ Program behaviour on the spec pages with no Rust or Python test (audits AUDIT-TA
     Sixteen axes on one vJoy device don't reach games (DirectInput has 8 places), no other remapper offers them, and driver 2.1.9 can't make them. The program's axis table (gremlin/axis_names.py, used by gremlin/drivers.py VJOY_AXES) has the 8 original axes only.
     Study: claude/audits/2026-11-22-vjoy-new-axes/ (README.md first) and claude/audits/2026-11-21-vjoy-22-compat/.
     Kept: the user's choice (2026-11-22: 1a, parked after study).
+
+235. OPEN (checked 2026-12-22) test/parity_ui/test_plugins_window.py::test_an_older_report_says_elite_only_writes_it_on_rejects failed once in the Build now batch run ("Waited 10 s for Use This Folder enabled") and cannot be reproduced; it looks flaky under load, not broken by the batch.
+    Proof: on the batch build (E:\RustBuild\j3\release, merge 3bee3e905), the single test passed 3 of 3 runs and the whole file passed (27 passed, 12.8 s); `git diff 2bb6f06a3..HEAD` touches no Elite plugin window file (no qml/Elite*, no plugin crate; only qml/DeviceMapCard, DialogDeviceMappingEditor, LibraryListPane, LiveLogTrace, MainWindows, PageLoader, StatusCard, helpers.js). The wait is set_elite_folder at test/parity_ui/test_plugins_window.py:472 (use_folder). To find the cause: rerun while the PC is loaded.
