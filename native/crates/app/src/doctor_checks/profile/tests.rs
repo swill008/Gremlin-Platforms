@@ -29,18 +29,20 @@ fn element(text: &str) -> Element {
 /// Default and Landing; one binding switches nowhere, so Landing cannot be reached; one action
 /// of the binding has no vJoy output.
 fn faulty_profile() -> Profile {
-    let mut p = Profile::default();
-    p.modes = ["Default", "Landing"]
-        .iter()
-        .map(|n| Mode {
-            name: (*n).to_owned(),
-            parent: None,
-        })
-        .collect();
-    p.library = vec![
-        element("<action id=\"r1\" type=\"root\"><actions><action-id>m1</action-id></actions></action>"),
-        element("<action id=\"m1\" type=\"map-to-vjoy\"><property type=\"string\"><name>action-label</name><value>Fire</value></property></action>"),
-    ];
+    let mut p = Profile {
+        modes: ["Default", "Landing"]
+            .iter()
+            .map(|n| Mode {
+                name: (*n).to_owned(),
+                parent: None,
+            })
+            .collect(),
+        library: vec![
+            element("<action id=\"r1\" type=\"root\"><actions><action-id>m1</action-id></actions></action>"),
+            element("<action id=\"m1\" type=\"map-to-vjoy\"><property type=\"string\"><name>action-label</name><value>Fire</value></property></action>"),
+        ],
+        ..Profile::default()
+    };
     p.inputs.push(Input {
         device_id: "{4DCB3090-97EC-11EB-8003-444553540000}".to_owned(),
         input_type: "button".to_owned(),
