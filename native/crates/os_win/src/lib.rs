@@ -28,6 +28,7 @@ pub mod osc_traffic;
 pub mod pipe;
 pub mod power_requests;
 pub mod process;
+pub mod process_env; // ENV-QT: one setter for variables Qt reads (13 S136)
 pub mod process_paths;
 pub mod registry;
 pub mod screen_saver_win;
