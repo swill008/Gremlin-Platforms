@@ -158,6 +158,8 @@ Paths (2026-10-12, DUP-PATH): `device_library`, `library_copy` and `library_prof
 - D-LIB-CONFIGS review fixes (2026-12-19): the caches live in the app's `library_owners/configs.rs` (`Memo`) and the Library's `library_profiles` reads one saved profile at a time through `library_host.rs` `saved_profile_row`; the control connection (core `control.rs`) closes a connection silent for 2 minutes, which the behaviour tests' harness must not call on.
 - Files and questions: `file_refs`, `Facts` and `FileLinks.qml` (page 08, 05); the Logical Device and OSC owners for inputs and targets that are added (S69).
 
+Doctor checks: none, because the Device Library's folders are read by the folders check on page 01 and its profiles by the profile checks on page 04.
+
 ## 6. Threads and timers
 
 The owners run on the main thread, which owns the open profile, the device
