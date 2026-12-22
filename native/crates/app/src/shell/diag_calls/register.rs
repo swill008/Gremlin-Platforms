@@ -10,8 +10,9 @@ use super::trace_controls::{trace_controls, trace_set};
 use super::trace_read::{perf_response, trace_read};
 use super::updates::updates_status;
 use super::whatsnew::{whatsnew_get, whatsnew_list};
-use super::{Parts, NOTES_MAX, READ_MAX, ROUNDS_MAX};
+use super::{Parts, NOTES_MAX, POINTS, READ_MAX, ROUNDS_MAX};
 use gremlin_core::control::{Arg, ArgType, CallError, CallSpec, ControlApi, Handler};
+use gremlin_core::trace_response::Part;
 use serde_json::{Map, Value};
 use std::sync::Arc;
 
@@ -47,8 +48,7 @@ pub(crate) fn register(api: &Arc<ControlApi>, parts: Parts) {
         )
         .arg(
             "points",
-            Arg::new(ArgType::List)
-                .help("Only these points: RAW, WIRING, OUTPUT, BLOCKED, EVENT, HIDHIDE, SCREEN SAVER, OSC, WINDOW, TIMING, RESPONSE, OUT OF STEP, MEMORY."),
+            Arg::new(ArgType::List).help(&format!("Only these points: {}.", POINTS.join(", "))),
         )
         .arg("find", text("Only lines holding this text (any case)."))
         .arg(
@@ -69,7 +69,8 @@ pub(crate) fn register(api: &Arc<ControlApi>, parts: Parts) {
         CallSpec::new(
             "What the Trace tab shows {device?}: each connected device with its controls, \
              where each goes, and what is ticked; the rows (the Memory and Qt categories rows \
-             and their parts among them); the file's size and rate settings.",
+             and their parts, and the API, Redraws, Path, User actions, System, Plugin \
+             activity and Files rows among them); the file's size and rate settings.",
         )
         .main_thread()
         .reads()
@@ -105,7 +106,7 @@ pub(crate) fn register(api: &Arc<ControlApi>, parts: Parts) {
         .arg(
             "rows",
             Arg::new(ArgType::Object)
-                .help("{\"window\": true, \"response-times/devices\": false, ...} (trace.status lists the names; the unticked-by-default response-times/device-answers, response-times/lists-cards and response-times/live-log time the window-speed steps; memory, memory/process, memory/windows, memory/breakdown and memory/qml-objects are the Memory row, qt-categories, qt-categories/memory and qt-categories/speed the Qt categories row, all unticked by default)."),
+                .help("{\"window\": true, \"response-times/devices\": false, ...} (trace.status lists the names; the unticked-by-default response-times/device-answers, response-times/lists-cards and response-times/live-log time the window-speed steps, response-times/calls-per-window-open each window open's steps and response-times/startup the program's start (with keep_on), and these two start no freeze detection; memory, memory/process, memory/windows, memory/breakdown and memory/qml-objects are the Memory row, qt-categories, qt-categories/memory and qt-categories/speed the Qt categories row; api, redraws, path, user-actions, system, plugin-activity and files are one row each; all unticked by default)."),
         )
         .arg(
             "max_mb",
@@ -121,15 +122,20 @@ pub(crate) fn register(api: &Arc<ControlApi>, parts: Parts) {
         ),
         trace_set,
     );
+    let response_parts: Vec<&str> = Part::ALL.iter().map(|part| part.key()).collect();
     add(
         "perf.response",
-        CallSpec::new(
-            "The Response Times lines as data {after?, limit?}: how long windows, device maps, \
+        CallSpec::new(&format!(
+            "The Response Times lines as data {{after?, limit?}}: how long windows, device maps, \
              profile loads and saves, Run start and device steps took (a step of slow_ms or more \
              is a line), and freezes of the window. Measured only while tracing is on and a \
-             response-times part is ticked (trace.set rows); the answer says measuring. For \
-             press-to-output delay see perf.latency.",
-        )
+             response-times part is ticked (trace.set rows); the answer says measuring. The \
+             parts: {}; calls-per-window-open is each window open's steps, startup the \
+             program's start (every step, and the time from the process start to the logs \
+             opening), and these two start no freeze detection. For press-to-output delay see \
+             perf.latency.",
+            response_parts.join(", ")
+        ))
         .reads()
         .arg(
             "after",
@@ -149,9 +155,12 @@ pub(crate) fn register(api: &Arc<ControlApi>, parts: Parts) {
     add(
         "threads.list",
         CallSpec::new(
-            "The program's threads and timers now, and the input thread's and the window \
-             thread's heartbeats (silent_ms) and how many driver events the input queue dropped \
-             (dropped_events). Queue depth and other threads' beats are not kept.",
+            "The program's threads and timers now: each thread's processor time, each timer's \
+             runs and overruns, the input queue's depth and highest depth, the last 20 threads \
+             that ended (with reason and time), the input thread's and the window thread's \
+             heartbeats (silent_ms) and how many driver events the input queue dropped \
+             (dropped_events). Other threads' beats are not kept; thread stacks are \
+             program.stacks.",
         )
         .reads(),
         threads_list,
@@ -276,10 +285,12 @@ fn register_waiting(api: &Arc<ControlApi>, parts: &Arc<Parts>) {
                 "Saves the Save Diagnostics zip {name?, include_profile?, confirm?} into the \
                  program's data folder, diagnostics subfolder, never over an existing file. No \
                  profile unless include_profile with confirm: true (it is the open profile as \
-                 it is now, unsaved changes included). The Windows user name is replaced by \
-                 <user name>, and the user's folder, the data folder and the Device Library folder by \
-                 <user folder>, <data folder> and <Device Library folder>; nothing else is removed \
-                 (settings and logs may hold file names).",
+                 it is now, unsaved changes included). The Windows user name and the computer \
+                 name are replaced by <user name> and <computer name>, and the user's folder, the \
+                 data folder and the Device Library folder by <user folder>, <data folder> and \
+                 <Device Library folder>; nothing else is removed (settings and logs may hold \
+                 file names). The answer gives the privacy check's counts per kind, with file and \
+                 line, never the matched text.",
             )
             .waits()
             .timeout(LONG_TIMEOUT)

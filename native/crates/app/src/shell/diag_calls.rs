@@ -63,8 +63,9 @@ const SETTLE_LIMIT: Duration = Duration::from_secs(2);
 const NOTES_DEFAULT: usize = 20;
 const NOTES_MAX: usize = 200;
 
-/// The trace points `trace.read` can filter on.
-const POINTS: [&str; 13] = [
+/// The trace points `trace.read` can filter on (its help lists them): today's rows, then the
+/// seven rows of 01 S225.
+const POINTS: [&str; 20] = [
     trace::RAW,
     trace::WIRING,
     trace::OUTPUT,
@@ -78,6 +79,13 @@ const POINTS: [&str; 13] = [
     trace::RESPONSE,
     trace::OUT_OF_STEP,
     trace::MEMORY,
+    trace::API,
+    trace::FRAMES,
+    trace::PATH,
+    trace::USER,
+    trace::SYSTEM,
+    trace::PLUGIN,
+    trace::FILE,
 ];
 
 /// The Save Diagnostics backend, looked up when a call runs (the program installs it at start).
