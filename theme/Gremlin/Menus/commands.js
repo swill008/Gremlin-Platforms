@@ -120,11 +120,18 @@ function shortcutOf(id) {
     return c && c.shortcut ? c.shortcut : ""
 }
 
-// Runs a command if it can be used now. Returns whether it ran.
-function trigger(id) {
+// Runs a command if it can be used now. Returns whether it ran. kind says what the user
+// used, for the User actions row of Trace (01 S227): "button" (the default), "menu-item" or
+// "shortcut"; a checkable command is a "tick".
+function trigger(id, kind) {
     var c = get(id)
     if (!c || !isAvailable(id))
         return false
+    if (_userTrace !== null && _userTrace.active()) {
+        var owner = String(c.owner || "main")
+        var w = _windowOf(_tokenOfOwner(owner))
+        _used(w ? _titleOf(w.win) : owner, isCheckable(id) ? "tick" : (kind || "button"), id, textOf(id))
+    }
     c.run()
     return true
 }
@@ -705,7 +712,7 @@ function runAction(title, id, args, confirm) {
 
 // A click runs its window's own action (no title lookup, no confirm): the same rules as
 // action.run, so a disabled action does nothing. Returns what the action returned.
-function runOwn(token, id, args) {
+function runOwn(token, id, args, kind) {
     var a = _findAction(token, id)
     if (!a) {
         console.warn("Commands.runOwn: no action '" + id + "' in window " + token)
@@ -714,7 +721,85 @@ function runOwn(token, id, args) {
     var given = args || {}
     if (!_ask(a.enabled, given, true))
         return undefined
+    if (_userTrace !== null && _userTrace.active()) {
+        var w = _windowOf(_tokenOfOwner(token))
+        _used(w ? _titleOf(w.win) : "", typeof a.checked === "function" ? "tick" : (kind || "button"),
+              id, String(a.text || ""))
+    }
     return a.run(given)
+}
+
+// ---- User actions row of Trace (01 S227) -------------------------------------------
+//
+// Main.qml hands over the UserTrace object (setUserTrace); until then, and in a program
+// that has none (the Input Tester), nothing is reported. A click and a shortcut report from
+// here (runOwn and trigger above), so a new action is covered with no new code; the style's
+// value controls and tab buttons report through valueUsed and tabUsed. The control API's own
+// runs are not the user: the Backend wraps them (gremlin_core::trace_user::api_scope).
+
+var _userTrace = null
+
+function setUserTrace(trace) {
+    _userTrace = trace || null
+}
+
+function _titleOf(win) {
+    try {
+        return win ? String(win.title || "") : ""
+    } catch (e) {
+        return ""
+    }
+}
+
+function _used(window, kind, id, text) {
+    if (_userTrace === null || !_userTrace.active())
+        return
+    try {
+        _userTrace.used(String(window), kind, String(id), String(text))
+    } catch (e) {
+        console.warn("UserTrace.used failed: " + e)
+    }
+}
+
+// The name a value control goes by: its own objectName, else the nearest parent's with the
+// control's type after it.
+function _controlId(item) {
+    var kind = String(item).split("(")[0].split("_QMLTYPE")[0].split("_QML")[0]
+    var at = item
+    for (var depth = 0; at && depth < 8; depth++, at = at.parent) {
+        if (at.objectName)
+            return depth === 0 ? String(at.objectName) : String(at.objectName) + "/" + kind
+    }
+    return kind
+}
+
+// A text field, drop-down list, number box or slider changed by the user: writes "<id>
+// changed" and never the value (01 S227, setting 3). win is the control's Window.window.
+// Typing or dragging reports once, not per key or per step: the same control within a second
+// of its last report is not written again.
+var _lastValue = ""
+var _lastValueAt = 0
+
+function valueUsed(item, win) {
+    if (_userTrace === null || !_userTrace.active())
+        return
+    var id = _controlId(item)
+    var now = Date.now()
+    if (id === _lastValue && now - _lastValueAt < 1000) {
+        _lastValueAt = now
+        return
+    }
+    _lastValue = id
+    _lastValueAt = now
+    _used(_titleOf(win), "value", id, "")
+}
+
+// A tab button clicked that runs no action of its own (a tab with an actionId reports
+// through runOwn).
+function tabUsed(item, win) {
+    if (_userTrace === null || item.actionId || !_userTrace.active())
+        return
+    _used(_titleOf(win), "tab", _controlId(item), String(item.text || ""))
 }
 
 // A window's own menu item for one of its actions (ThemedMenuItem with actionId and

@@ -65,9 +65,9 @@ T.MenuItem {
     Component.onCompleted: refresh()
     onTriggered: {
         if (command.length)
-            Commands.trigger(command)
+            Commands.trigger(command, "menu-item")
         else if (owner.length && actionId.length)
-            Commands.runOwn(owner, actionId)
+            Commands.runOwn(owner, actionId, undefined, "menu-item")
     }
 
     implicitWidth: Math.max(implicitBackgroundWidth + leftInset + rightInset,

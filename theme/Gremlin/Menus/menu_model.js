@@ -120,9 +120,9 @@ function command(id, text) {
     if (!c || !Commands.isVisible(id))
         return null
     if (Commands.isCheckable(id))
-        return toggle(text || c.text, Commands.isChecked(id), function() { Commands.trigger(id) },
+        return toggle(text || c.text, Commands.isChecked(id), function() { Commands.trigger(id, "menu-item") },
                       Commands.isEnabled(id), { actionId: id })
-    return action(text || c.text, function() { Commands.trigger(id) }, Commands.isEnabled(id),
+    return action(text || c.text, function() { Commands.trigger(id, "menu-item") }, Commands.isEnabled(id),
                   { hint: c.shortcut || "", actionId: id })
 }
 
