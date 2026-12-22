@@ -20,6 +20,8 @@ struct Fake {
     fail: bool,
     entered: Mutex<Option<Sender<()>>>,
     release: Mutex<Option<Receiver<()>>>,
+    /// What a test build's lock records say (01 S243); empty like a release build's.
+    lock_waits: Vec<String>,
 }
 
 impl Fake {
@@ -30,6 +32,7 @@ impl Fake {
             fail: false,
             entered: Mutex::new(None),
             release: Mutex::new(None),
+            lock_waits: Vec::new(),
         }
     }
 }
@@ -60,6 +63,10 @@ impl Source for Fake {
                 )
             })
             .collect()
+    }
+
+    fn lock_waits(&self) -> Vec<String> {
+        self.lock_waits.clone()
     }
 
     fn stamp(&self) -> Stamp {
@@ -150,6 +157,28 @@ fn the_how_to_name_text_is_left_out_when_every_frame_has_a_name() {
     )]));
     let got = api(&source, &folder("named")).dispatch("program.stacks", None);
     assert!(got["result"].get("how_to_name").is_none(), "{got}");
+}
+
+/// 01 S243. Fails on the old code, where it does not compile (`Source` had no `lock_waits`)
+/// and the answer had no `lock_waits`.
+#[test]
+fn a_test_build_answer_names_the_lock_waits_and_a_release_build_answer_has_none() {
+    let release = Arc::new(Fake::new(vec![thread(Some("window"), 1, &["a!f+0x1"])]));
+    let got = api(&release, &folder("no_lock_waits")).dispatch("program.stacks", None);
+    assert!(got["result"].get("lock_waits").is_none(), "{got}");
+    let mut fake = Fake::new(vec![thread(Some("window"), 1, &["a!f+0x1"])]);
+    fake.lock_waits = vec![
+        "thread main (ThreadId(1)) waits at crates/app/src/x.rs:10:5 for the lock on u32 \
+         (0x10), held by thread input (ThreadId(4)), which took it at crates/app/src/y.rs:20:9"
+            .to_owned(),
+    ];
+    let test_build = Arc::new(fake);
+    let got = api(&test_build, &folder("lock_waits")).dispatch("program.stacks", None);
+    assert_eq!(
+        got["result"]["lock_waits"],
+        json!(test_build.lock_waits),
+        "{got}"
+    );
 }
 
 #[test]

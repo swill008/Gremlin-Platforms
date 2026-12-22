@@ -6,14 +6,18 @@
 //! every thread of the process with its name, the wait chain of each waiting thread and the
 //! exe's build id. It reads Windows directly (`stall_report`), so it works while the window
 //! thread is frozen and with Log When Not Responding off. A second call while one runs is
-//! `busy` at once (S154).
+//! `busy` at once (S154). A test build (`gremlin_core`'s `lock-owners` switch, 01 S243) adds
+//! `lock_waits`: one text per thread that waits for the program's own lock, naming the lock,
+//! where it waits, and the thread holding it and where that one took it. A release build keeps
+//! no lock records, so the key is never there.
 //!
 //! `program.dump {confirm}` (W, C) writes a memory dump of the running program into the
 //! diagnostics folder and answers its path and size. A dump can hold file names and profile
 //! data, so the answer says so, and the dump is never added to Save Diagnostics (S156; setting
 //! 8 a: the zip's collector reads no `*.dmp`).
 //!
-//! The Windows reads are behind [`Source`] so the tests drive the calls over a fake.
+//! The Windows reads and the lock records are behind [`Source`] so the tests drive the calls
+//! over a fake.
 
 use std::collections::HashMap;
 use std::path::PathBuf;
@@ -47,13 +51,16 @@ pub(crate) struct ThreadStack {
     pub frames: Vec<String>,
 }
 
-/// What the two calls read and do in Windows.
+/// What the two calls read and do in Windows, and the program's lock records.
 pub(crate) trait Source: Send + Sync {
     fn build_id(&self) -> String;
     /// Every thread of the process but the caller's own, sampled now.
     fn threads(&self) -> Vec<ThreadStack>;
     /// What each of these threads waits on: one text per thread that waits.
     fn wait_chain(&self, threads: &[ThreadStack]) -> Vec<String>;
+    /// The threads that wait for the program's own lock, one text each (01 S243: a test
+    /// build's records; always empty in a release build).
+    fn lock_waits(&self) -> Vec<String>;
     /// The local time, for the dump's file name.
     fn stamp(&self) -> Stamp;
     /// Writes a new dump file; its size in bytes.
@@ -95,6 +102,10 @@ impl Source for WindowsSource {
                 chain_entry(t, &block)
             })
             .collect()
+    }
+
+    fn lock_waits(&self) -> Vec<String> {
+        gremlin_core::sync::lock_waits()
     }
 
     fn stamp(&self) -> Stamp {
@@ -147,7 +158,9 @@ pub(crate) fn register(api: &ControlApi, diagnostics: PathBuf, source: Arc<dyn S
         CallSpec::new(
             "A stack sample of every thread of the program now: each thread's name, its frames, \
              the wait chain of the threads that wait, and the exe's build id. Works while the \
-             window thread is frozen; a second call while one runs is busy (13 S154).",
+             window thread is frozen; a second call while one runs is busy (13 S154). A test \
+             build also names each thread that waits for the program's own lock, the lock and \
+             the thread holding it (lock_waits, 01 S243).",
         )
         .waits()
         .reads(),
@@ -178,6 +191,7 @@ fn stacks(source: &dyn Source, running: &AtomicBool) -> Result<Value, CallError>
     let _running = Running(running);
     let threads = source.threads();
     let wait_chain = source.wait_chain(&threads);
+    let lock_waits = source.lock_waits();
     let unnamed_frames = threads
         .iter()
         .flat_map(|t| &t.frames)
@@ -200,6 +214,9 @@ fn stacks(source: &dyn Source, running: &AtomicBool) -> Result<Value, CallError>
     });
     if unnamed_frames {
         answer["how_to_name"] = json!(HOW_TO_NAME);
+    }
+    if !lock_waits.is_empty() {
+        answer["lock_waits"] = json!(lock_waits);
     }
     Ok(answer)
 }

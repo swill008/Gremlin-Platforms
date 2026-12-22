@@ -14,6 +14,11 @@ workspace = true
 # support (`gremlin_core::rules`). Never part of the shipped program: only the crates'
 # dev-dependencies turn it on.
 test-rules = []
+# LOCK-OWNERS (01 S243, setting 21 a): test builds only. `sync::lock` remembers which thread
+# holds each lock and where it took it, so a freeze report and `program.stacks` name the
+# owners. Release builds leave it out: without it the lock is the plain lock and nothing is
+# kept. A test build turns it on with `--features gremlin_core/lock-owners`.
+lock-owners = []
 
 [dependencies]
 time.workspace = true
