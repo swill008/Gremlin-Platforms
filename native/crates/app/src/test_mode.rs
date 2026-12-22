@@ -517,11 +517,11 @@ pub(crate) mod main_run; // ENGINE-RUN (J3): the engine's side of the main windo
 mod rig_calls; // CONTROL-API-1: test.clock.set, test.snapshot / test.restore (13 S58, S59)
 mod run_log; // LOG (J3): what a Run start and stop write to the logs (06 S190, 01 S184)
 mod screens;
-pub(crate) mod test_home; // TEST-HOME (13 S136, S137): `--test-home`, the marker check
 mod sensitivity_feed; // PACK-SENS (J3): the input cache's axis for the Sensitivity window
 pub(crate) mod snapshots; // CONTROL-API-1: the test home's snapshots and owners' hooks (13 S59)
 #[cfg(test)]
-mod ssm_feeds_tests; // SSM-GAPS: the engine's feeds into Screen Saver Mode // WIRE-6: what the Calibration, OSC Server and Feedback screens ask of the engine
+mod ssm_feeds_tests;
+pub(crate) mod test_home; // TEST-HOME (13 S136, S137): `--test-home`, the marker check // SSM-GAPS: the engine's feeds into Screen Saver Mode // WIRE-6: what the Calibration, OSC Server and Feedback screens ask of the engine
 
 mod calls; // `register_calls` and `control_api`: the test calls
 mod engine_build; // `Engine::new`, `with`, `over`, `build`

@@ -31,6 +31,7 @@ pub mod device_sounds;
 pub mod device_zip;
 pub mod error;
 pub mod event;
+pub mod facts; // 13 S132: the facts owner (named sections read now, kept and compared)
 pub mod file_refs;
 pub mod fingerprint;
 pub mod health;

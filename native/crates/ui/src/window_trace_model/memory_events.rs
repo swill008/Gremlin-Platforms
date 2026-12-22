@@ -32,7 +32,8 @@ impl HeldCloses {
 static HELD: Mutex<HeldCloses> = Mutex::new(HeldCloses(Vec::new()));
 
 fn held() -> std::sync::MutexGuard<'static, HeldCloses> {
-    HELD.lock().unwrap_or_else(std::sync::PoisonError::into_inner)
+    HELD.lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
 }
 
 /// One event by key. `tracing` is whether the tracer is on (an off tracer keeps nothing, not even

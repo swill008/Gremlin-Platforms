@@ -96,7 +96,7 @@ fn objects(census: &dyn Census, args: &Map<String, Value>) -> Result<Value, Call
     if !read.counting {
         return Err(off());
     }
-    let mut answer = serde_json::to_value(&read).map_err(|e| CallError::failed(e.to_string()))?;
+    let mut answer = read.to_json();
     answer["top"] = json!(top);
     Ok(answer)
 }

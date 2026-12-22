@@ -125,6 +125,10 @@ const QT_FILES: &[&str] = &[
     "src/plugin_bridge.rs",
     // 01 S218, 13 S133: the QML object census (Qt's object hooks)
     "src/qml_census.rs",
+    // 01 S216: the Trace tab's Memory › Windows walk
+    "src/memory_walk.rs",
+    // 01 S221-S223: the graphics options at start
+    "src/graphics_options.rs",
 ];
 
 /// C++ files of those models.
@@ -197,6 +201,10 @@ const QT_CPP: &[&str] = &[
     // 01 S218, 13 S133: the census declares Qt's exported `qtHookData` itself (no private
     // include path)
     "src/qml_census.cpp",
+    // 01 S216: the window walk (items, pictures, graphics device per window)
+    "src/memory_walk.cpp",
+    // 01 S221-S223: the window filter for hidden-window release and the shared device
+    "src/graphics_options.cpp",
 ];
 
 fn main() {

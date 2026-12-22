@@ -2,15 +2,25 @@
 
 use super::*;
 
-fn run(steps: impl FnOnce(&mut HeldCloses, &mut Vec<(MemoryEvent, String)>)) -> Vec<(MemoryEvent, String)> {
+fn run(
+    steps: impl FnOnce(&mut HeldCloses, &mut Vec<(MemoryEvent, String)>),
+) -> Vec<(MemoryEvent, String)> {
     let mut held = HeldCloses::default();
     let mut lines = Vec::new();
     steps(&mut held, &mut lines);
     lines
 }
 
-fn send(held: &mut HeldCloses, on: bool, kind: &str, label: &str, out: &mut Vec<(MemoryEvent, String)>) {
-    dispatch(held, on, kind, label, &mut |e, l| out.push((e, l.to_owned())));
+fn send(
+    held: &mut HeldCloses,
+    on: bool,
+    kind: &str,
+    label: &str,
+    out: &mut Vec<(MemoryEvent, String)>,
+) {
+    dispatch(held, on, kind, label, &mut |e, l| {
+        out.push((e, l.to_owned()))
+    });
 }
 
 // Fails on the old code: no event routing existed, a page load wrote nothing.
@@ -25,7 +35,10 @@ fn a_known_key_is_written_with_its_label() {
         lines,
         [
             (MemoryEvent::PageLoaded, "Home".to_owned()),
-            (MemoryEvent::WindowOpened, "Device Mapping Editor".to_owned()),
+            (
+                MemoryEvent::WindowOpened,
+                "Device Mapping Editor".to_owned()
+            ),
             (MemoryEvent::TrayOut, String::new()),
         ]
     );

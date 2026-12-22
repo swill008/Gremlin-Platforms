@@ -328,6 +328,7 @@ impl gremlin_core::trace_memory::MemorySource for FixedProcess {
 // tracer. The sampler writes the line at its next tick (one second, the real clock): bounded wait.
 #[test]
 fn showing_the_window_from_the_tray_writes_a_tray_out_memory_line() {
+    use gremlin_core::clock::{Clock, SystemClock};
     use gremlin_core::trace_memory::{MemoryPart, MemorySources};
     let count = |tracer: &Tracer| {
         tracer
@@ -352,11 +353,11 @@ fn showing_the_window_from_the_tray_writes_a_tray_out_memory_line() {
         if written > 0 {
             break;
         }
-        std::thread::sleep(std::time::Duration::from_millis(250));
+        SystemClock.sleep(std::time::Duration::from_millis(250));
     }
     let (refused, _memory) = window_calls(0x1000, false);
     assert!(!refused.leave_tray());
-    std::thread::sleep(std::time::Duration::from_millis(1500));
+    SystemClock.sleep(std::time::Duration::from_millis(1500));
     let after = count(tracer);
     tracer.set_memory(MemoryPart::Process, false);
     tracer.set_enabled(false);

@@ -37,6 +37,8 @@ pub(crate) mod info_calls; // control API batch 1: health, history, search, libr
 #[cfg(feature = "qt")]
 pub(crate) mod live_calls; // CTL-LIVE (control API batch 1): vjoy.read, inputs.read, outputs.*, input.simulate, run.pause
 #[cfg(feature = "qt")]
+pub(crate) mod memory_calls; // 13 S131, S132; 01 S224: perf.memory, facts.*, the diagnostics Memory section
+#[cfg(feature = "qt")]
 pub(crate) mod options_calls; // control API batch 2: options.changed, help.get, help.search
 #[cfg(feature = "qt")]
 pub(crate) mod pack_calls; // control API batch 2: device.export, device.import (undo scope pack)
@@ -48,6 +50,8 @@ pub(crate) mod profile_calls; // J3: the control API's `state` and `profile.load
 pub(crate) mod program; // J3: the shell's Program over the real pieces
 #[cfg(feature = "qt")]
 pub(crate) mod qml_debug_calls; // 13 S134: qml.debug.status, qml.debug.start
+#[cfg(feature = "qt")]
+pub(crate) mod qml_objects_calls; // 13 S133: qml.objects, qml.objects.now
 #[cfg(feature = "qt")]
 pub(crate) mod qt_app;
 #[cfg(feature = "qt")]

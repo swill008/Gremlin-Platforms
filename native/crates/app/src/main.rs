@@ -46,6 +46,11 @@ mod editor_world; // ACT-INSTALL: what the action editors' backend asks of the p
     allow(dead_code, reason = "installed by the Qt program (feature qt)")
 )]
 mod editor_worlds; // ACT-WORLDS: the editors' families' worlds over the program's owners
+#[cfg_attr(
+    not(feature = "qt"),
+    allow(dead_code, reason = "the Qt program's start calls it (feature qt)")
+)]
+mod graphics_start; // 01 S221-S223: software drawing, hidden-window release, shared device
 #[cfg(feature = "qt")]
 mod hardware_world; // J3: what the Device Mapping Editor's hardware host asks of the program
 mod history_host; // J3-ASM: History's host (what the History owner asks of the app)
@@ -117,6 +122,8 @@ mod main_window; // MAIN-HOSTS (J3): the main window's backend and uiState
     )
 )]
 mod mapper_wiring; // J3 MAPPER: the Auto Mapping Tool's mapper over the program
+#[cfg(feature = "qt")]
+mod memory_wiring; // 01 S214-S218, S224: the Memory row's three sources and the memory facts
 #[cfg_attr(
     not(feature = "qt"),
     allow(dead_code, reason = "used by the Qt program (feature qt)")
@@ -176,6 +183,11 @@ mod program_screens; // J3: History, Library, Export / Import, What's New, edit 
     allow(dead_code, reason = "the Qt program starts the server (feature qt)")
 )]
 mod qml_debug; // 01 S220: the QML debug server, its state and the freeze note
+#[cfg_attr(
+    not(feature = "qt"),
+    allow(dead_code, reason = "the Qt program's start wires it (feature qt)")
+)]
+mod qt_categories; // 01 S219: the Qt categories row's logging rules
 mod runtime; // J1 group C
 #[cfg(feature = "qt")]
 mod screen_ports; // J3 group 6: Calibration, OSC Server and Feedback over the program

@@ -17,7 +17,7 @@ use gremlin_core::control::{timeout_error, Arg, ArgType, CallError, CallSpec, Co
 use gremlin_core::facts::{self, Facts, FactsError, KEEP_MAX, NAME_MAX, NOW};
 use gremlin_core::notices::MainThread;
 use gremlin_core::trace::{self, Line, Tracer};
-use gremlin_core::trace_memory::MemoryRead;
+use gremlin_core::trace_memory::{JsonField, MemoryRead};
 use gremlin_ui::main_thread_qt::QtMainThread;
 use serde_json::{json, Map, Value};
 
@@ -156,15 +156,6 @@ fn text<'a>(args: &'a Map<String, Value>, key: &str) -> &'a str {
     args.get(key).and_then(Value::as_str).unwrap_or_default()
 }
 
-/// A read's answer: its JSON, or `{"error": why}`.
-fn or_error(read: Result<serde_json::Result<Value>, &String>) -> Value {
-    match read {
-        Ok(Ok(value)) => value,
-        Ok(Err(e)) => json!({ "error": e.to_string() }),
-        Err(why) => json!({ "error": why }),
-    }
-}
-
 /// One MEMORY line as `HH:MM:SS.mmm  control  MEMORY  detail`.
 fn line_text(line: &Line) -> String {
     format!(
@@ -191,7 +182,7 @@ pub(crate) fn read_answer(tracer: &Tracer, read: &MemoryRead) -> Value {
         "tracing": tracer.enabled(),
         "sampling": tracer.memory_sampling(),
         "ticked": ticked,
-        "process": or_error(read.process.as_ref().map(serde_json::to_value)),
+        "process": read.process.to_json(),
         "processor_percent": read.processor_percent,
         "lines": lines,
     })
@@ -210,13 +201,7 @@ pub(crate) fn diagnostics_lines(tracer: &Tracer) -> Vec<String> {
 
 fn perf_memory(env: &Env, args: &Map<String, Value>) -> Result<Value, CallError> {
     let release = if flag(args, "release") {
-        let before = or_error(
-            env.tracer
-                .memory_read(false)
-                .process
-                .as_ref()
-                .map(serde_json::to_value),
-        );
+        let before = env.tracer.memory_read(false).process.to_json();
         let run = Arc::clone(&env.release);
         let released = hop(env.main.as_ref(), env.hop_limit, move || run()).map_err(|started| {
             timeout_error("perf.memory's memory release", env.hop_limit, started)
@@ -248,11 +233,11 @@ fn perf_memory(env: &Env, args: &Map<String, Value>) -> Result<Value, CallError>
         answer["release"] = json!({ "before": before, "after": after, "released": released });
     }
     if let Some(breakdown) = &read.breakdown {
-        answer["breakdown"] = or_error(breakdown.as_ref().map(serde_json::to_value));
+        answer["breakdown"] = breakdown.to_json();
     }
     match windows {
         Some(Ok(walked)) => {
-            answer["windows"] = or_error(Ok(serde_json::to_value(&walked.windows)));
+            answer["windows"] = walked.windows.to_json();
             answer["windows_took_ms"] = json!(walked.took_ms);
         }
         Some(Err(why)) => answer["windows"] = json!({ "error": why }),

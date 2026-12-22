@@ -382,6 +382,12 @@ pub mod window_trace_model;
 // 01 S216: the Trace tab's Memory › Windows walk (core's `WindowSource` over Qt).
 #[cfg(feature = "qt_base")]
 pub mod memory_walk;
+// 01 S218, 13 S133: the QML object census (core's `CensusSource` over Qt's object hooks).
+#[cfg(feature = "qt_base")]
+pub mod qml_census;
+// 01 S221-S223: software drawing, hidden-window graphics release, one shared graphics device.
+#[cfg(feature = "qt_base")]
+pub mod graphics_options;
 
 /// URI of the QML module this crate registers (must match `build.rs`).
 pub const QML_URI: &str = "Gremlin.Backend";

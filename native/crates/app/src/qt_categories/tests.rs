@@ -35,18 +35,6 @@ fn the_program_rule_is_always_first_and_each_set_adds_its_rules() {
     );
 }
 
-// Fails on the old code: no start switch named the glyph-cache rule.
-#[test]
-fn the_glyph_cache_switch_adds_one_rule_and_other_names_add_none() {
-    let env = |n: &str, v: &str| (n.to_owned(), v.to_owned());
-    assert_eq!(
-        start_rules_from_env(&[env(GLYPH_CACHE_SWITCH, "1")]),
-        ["qt.scenegraph.text.glyphcache*=true"]
-    );
-    assert!(start_rules_from_env(&[env(GLYPH_CACHE_SWITCH, "0")]).is_empty());
-    assert!(start_rules_from_env(&[env("QSG_RENDER_LOOP", "basic")]).is_empty());
-}
-
 // The tracer is global-free here: the start rules are a process-wide static, so the tests that
 // touch it run as one.
 #[test]
@@ -82,7 +70,9 @@ fn ticks_turn_the_rules_on_and_unticking_restores_the_program_rule() {
     wire_with(&tracer, false, apply);
     assert_eq!(
         *lock(&seen),
-        [format!("{PROGRAM_RULE}\nqt.scenegraph.text.glyphcache*=true")]
+        [format!(
+            "{PROGRAM_RULE}\nqt.scenegraph.text.glyphcache*=true"
+        )]
     );
     set_start_rules(Vec::new());
 }

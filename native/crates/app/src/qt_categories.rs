@@ -35,10 +35,6 @@ const MEMORY_RULES: &[&str] = &[
 /// The Speed set: the scene graph's stage timings and the binding evaluation.
 const SPEED_RULES: &[&str] = &["qt.scenegraph.time.*=true", "qt.qml.propertybinding=true"];
 
-/// The program's own switch that adds the glyph-cache rule at start (`--qt-env`).
-pub(crate) const GLYPH_CACHE_SWITCH: &str = "GREMLIN_QT_GLYPH_CACHE_LOG";
-const GLYPH_CACHE_RULE: &str = "qt.scenegraph.text.glyphcache*=true";
-
 /// The outside variable Qt reads its own rules from.
 const OUTSIDE_VARIABLE: &str = "QT_LOGGING_RULES";
 
@@ -56,21 +52,10 @@ pub(crate) fn rules_text(memory: bool, speed: bool, start_rules: &[String]) -> S
     lines.join("\n")
 }
 
-/// The rules the start switches ask for: `GREMLIN_QT_GLYPH_CACHE_LOG=1` adds the glyph-cache
-/// rule. Other `--qt-env` names are environment variables for Qt (the shell sets them), not
-/// rules.
-pub(crate) fn start_rules_from_env(qt_env: &[(String, String)]) -> Vec<String> {
-    qt_env
-        .iter()
-        .filter(|(name, value)| name == GLYPH_CACHE_SWITCH && value == "1")
-        .map(|_| GLYPH_CACHE_RULE.to_owned())
-        .collect()
-}
-
 static START_RULES: Mutex<Vec<String>> = Mutex::new(Vec::new());
 
-/// The rules asked for at start (before the application is made); [`wire`] applies them with
-/// the program's rule once the application exists.
+/// The rules asked for at start (`StartFlags::qt_start_rules`, before the application is made);
+/// [`wire`] applies them with the program's rule once the application exists.
 pub(crate) fn set_start_rules(rules: Vec<String>) {
     *lock(&START_RULES) = rules;
 }

@@ -37,7 +37,7 @@ use gremlin_ui::main_thread_qt::{self, QtMainThread};
 use gremlin_ui::window_plumbing::titles;
 use gremlin_ui_shim::app_ffi::app_shim;
 pub(crate) use paths::release_name;
-use paths::{code_version, dp, open_config, resource_root, start_folder};
+use paths::{code_version, dp, open_config, resource_missing_line, resource_root, start_folder};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::Duration;
@@ -340,6 +340,15 @@ impl Program for AppProgram {
     }
 
     fn early_failure(&mut self) -> Option<StartupError> {
+        // Test mode runs only in a marked test home (13 S137), checked before anything is made.
+        if self.test_mode() {
+            if let Err(why) = crate::test_mode::test_home::check_marked(&self.user_profile) {
+                return Some(StartupError::new(
+                    "Test mode needs a marked test home.",
+                    why,
+                ));
+            }
+        }
         if let Err(error) = std::fs::create_dir_all(&self.user_folder) {
             return Some(StartupError::new(
                 "The program couldn't create your user folder.",
@@ -351,6 +360,12 @@ impl Program for AppProgram {
             Arc::clone(&self.clock),
         );
         let folders = DataFolders::new(self.user_profile.clone(), Some(Arc::clone(&config)));
+        // In test mode every data folder stays inside the test home (13 S137).
+        let folders = if self.test_mode() {
+            folders.with_test_home(self.user_profile.clone())
+        } else {
+            folders
+        };
         folders.freeze_start_folders();
         // `register_config_options` (every setting the program reads, SET-REG) and the data
         // folders; then the program's one tracer gets its logs folder (the folders read their
@@ -434,6 +449,10 @@ impl Program for AppProgram {
         // The refused start flags and the accepted Qt switches, with who asked.
         self.flags.log_at_start();
         set_qt_environment(&self.flags);
+        // The graphics start switches (01 S221, S222) and the Qt logging rules the switches ask
+        // for (01 S219), before the application exists.
+        crate::graphics_start::before_qt(&self.flags);
+        crate::qt_categories::set_start_rules(self.flags.qt_start_rules());
         // Qt's own `-qmljsdebugger` reaches Qt only with `--qml-debug` (01 S220).
         let qt_argv = self.flags.qt_argv(&self.argv);
         let qt = QtApplication::create(&qt_argv, self.scaling_off, None).ok_or_else(|| {
@@ -442,6 +461,8 @@ impl Program for AppProgram {
                 "an application exists already",
             )
         })?;
+        // Software drawing (01 S223) and the window filter, before any window is made.
+        crate::graphics_start::after_qt(self.config.as_deref(), &self.flags);
         ::log::info!(target: "system", "Qt platform: {}", qt.platform_name());
         let config = self
             .config
@@ -457,6 +478,8 @@ impl Program for AppProgram {
         ) {
             ::log::error!(target: "system", "{failed}");
         }
+        // The Qt categories row's rules (01 S219), after `app_setup` set the program's own rule.
+        crate::qt_categories::wire(trace::global());
         // Every title bar starts with the program's name (01 S57); off-screen nothing is written.
         if qt.platform_name() == "windows" {
             gremlin_ui::title_bars::start(&self.program_title());
@@ -506,6 +529,10 @@ impl Program for AppProgram {
             );
         }
         let mut app = App { qt, limit: None };
+        // `--qml-census` (01 S218): counting starts before the first QML engine.
+        if self.flags.qml_census {
+            crate::memory_wiring::census_from_start(trace::global());
+        }
         let engine = self.make_engine();
         if engine == 0 {
             return Err(StartupError::new(
@@ -513,6 +540,8 @@ impl Program for AppProgram {
                 "no QML engine",
             ));
         }
+        // The Memory row's three sources and the memory facts (01 S214-S218).
+        crate::memory_wiring::wire(trace::global(), gremlin_core::facts::global());
         app.qt.set_engine(engine);
         let mut errors = String::new();
         if let Some(error) = runtime.device_error() {
@@ -697,6 +726,9 @@ impl Program for AppProgram {
             );
             // The plugins (they read the plugin port when a call runs).
             super::plugin_calls::register(api);
+            // 13 S131-S133: perf.memory, facts.*, qml.objects and qml.objects.now.
+            super::memory_calls::register(api, super::memory_calls::Parts { qml_engine: engine });
+            super::qml_objects_calls::register(api);
             // Read-only calls registered elsewhere: `wait.until` may poll them.
             api.mark_reads(&["hello", "help", "state", "window.list", "window.read"]);
         }
@@ -849,7 +881,7 @@ pub(crate) fn run(mode: Mode) -> i32 {
     let argv: Vec<String> = std::env::args().collect();
     let exe = std::env::current_exe().unwrap_or_default();
     let Some(root) = resource_root(&exe) else {
-        ::log::error!(target: "system", "Could not start: qml/Main.qml was not found");
+        ::log::error!(target: "system", "{}", resource_missing_line(&exe));
         return 1;
     };
     let folder = start_folder(mode, &exe);

@@ -27,10 +27,9 @@ impl GraphicsQt for FakeQt {
     }
 
     fn follow_windows(&self, release_hidden: bool, shared_device: bool) {
-        self.calls
-            .lock()
-            .unwrap()
-            .push(format!("follow release={release_hidden} shared={shared_device}"));
+        self.calls.lock().unwrap().push(format!(
+            "follow release={release_hidden} shared={shared_device}"
+        ));
     }
 }
 

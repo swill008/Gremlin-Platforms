@@ -113,6 +113,11 @@ pub mod ffi {
         /// A page Loader's report: loaded, unloaded, failed to load.
         #[qinvokable]
         fn page(self: &WindowTrace, name: &QString, what: &QString);
+        /// A Memory row event (01 S215) from QML: `kind` is a `MemoryEvent` key (window opened
+        /// or closed, page loaded or unloaded), `label` the window's or page's name.
+        #[qinvokable]
+        #[cxx_name = "memoryEvent"]
+        fn memory_event(self: &WindowTrace, kind: &QString, label: &QString);
         #[qinvokable]
         #[cxx_name = "saveWindowState"]
         fn save_window_state(self: &WindowTrace);

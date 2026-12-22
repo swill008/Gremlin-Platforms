@@ -39,7 +39,7 @@ pub(crate) fn census_from_start(tracer: &Tracer) {
 /// The `memory` facts section: the Process numbers read now plus `processor_percent`.
 pub(crate) fn memory_fact(tracer: &Tracer) -> Result<Value, String> {
     let read = tracer.memory_read(false);
-    let mut fact = serde_json::to_value(read.process?).map_err(|e| e.to_string())?;
+    let mut fact = read.process?.to_json();
     fact["processor_percent"] = json!(read.processor_percent);
     Ok(fact)
 }
