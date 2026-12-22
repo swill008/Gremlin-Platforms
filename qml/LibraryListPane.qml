@@ -129,6 +129,9 @@ Pane {
                     required property var modelData
                     required property int index
                     readonly property bool isDev: modelData.kind === "device"
+                    // 01 S216: a device row's pieces belong to its device (the Trace tab's
+                    // Memory › Windows lines group them by it).
+                    readonly property string gremlinDevice: isDev ? (modelData.title || modelData.label || modelData.name || "") : ""
                     // "Autosaved Configurations (N)" (S74): a click opens or closes it.
                     readonly property bool isFold: modelData.kind === "fold"
                     readonly property bool isAutosave: modelData.autosave === true

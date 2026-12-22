@@ -194,6 +194,7 @@ Installer (S173, batch 7, changed in batch 8; built 2026-11-16)
 - vJoy Viewer batch (2026-12-20, to-do 211 VIEWER-COMPLAINT, built on branch vw/merge; spec: S212): the list of Save Diagnostics parts is declared once, in `diagnostics.rs` (`DiagPart`); the dialog, the sizes and the zip all read that list, and a guard test fails when a part has no label.
 - The main window's error (`MainError`, `native/crates/ui/src/main_window/error.rs`, 2026-12-21, question 13 a): what went wrong in the program's own words, logged as `<what>: <detail>` or `<what>` alone when there is no detail (test `main_window::error::tests::an_empty_detail_shows_only_what_happened`); the per-window errors are `OptionsError`, `LiveLogError`, `PageError` (this page), `ScriptsError` (04), `OptionError` (07), `PackError` (08), `NumberError` (09), `LibraryError` (10), `ScreenSaverError` (12).
 - Live Log's redraws (2026-12-21, WS-F, LIVE-DUP; Spec: none, no behaviour change): the window draws the Debug view once on open and a hidden tab waits (`holdView`); a growing log file adds only its new rows (`rows_moved_on`, `signals_once`), a cut or replaced file redraws whole; Live's rows in a step that already redraws are not added a second time.
+- MT-WALK (2026-12-22; Spec: 01 S216; built in the Build now batch): Memory › Windows lines (S216) come from one walk (`native/crates/ui/src/memory_walk.cpp`, page 14) at each memory event while Windows is ticked. QML contract: a per-device piece has `readonly property string gremlinDevice` (Home cards `StatusCard.qml`, Device Library device rows `LibraryListPane.qml`, the editor's map card `DeviceMapCard.qml`; device thumbs are grouped through the card or row they sit in); the Device Mapping Editor's root has `gremlinMemoryCopies()` (`DeviceMapWindowCalls.qml` `memoryCopies()`: live nodes, edit nodes, editor nodes, undo history, edit start, file parts, kept copy, editor copy, recovery copy, recovery waiting; each as characters of its text or JSON text, empty ones left out).
 
 ## 4. Entry points
 
@@ -350,6 +351,7 @@ Installer (S173, batch 7, changed in batch 8; built 2026-11-16)
 - Not linked (S208) talks to 05 S184 (the action editors' Link…, the same owner `file_refs`) and to 08 S137 (the import question's Link…).
 
 - vJoy Viewer batch (2026-12-20, to-do 211 VIEWER-COMPLAINT, built on branch vw/merge; spec: S132, S212, S213): the dialog talks to the tracer (the Trace tab's ticked devices, or every device) through the tracer control in `backends/diagnostics.rs`; the exports part calls Device Pack export (08, read only); the module files part reads the device folders (03); the window screenshots part uses the program's own window screenshot code on the main thread.
+- MT-WALK (2026-12-22; Spec: 01 S216; built in the Build now batch): the window walk (page 14 `memory_walk`) reads the QML pieces' `gremlinDevice` and the editor's `gremlinMemoryCopies()` only when asked.
 
 ## 6. Threads and timers
 
@@ -910,6 +912,7 @@ Obvious untested paths
 - LIVE-DUP (2026-12-21, fix, no behaviour change): `rs:ui::live_log_window::tests::live_rows_in_a_step_that_redraws_the_view_show_once` (Live on; the Run starts or stops, or logging goes off or on, in the same refresh as new rows, a short and a full 20,000-row session: the view's rows equal a whole draw). Old code: `extend` sent `DocAppend`/`DocDrop` after the step's `changed`, so the new rows showed twice.
 - WINDOW-SPEED Live Log follow-ups (2026-12-21; each new test fails on the old code): `rs:ui::live_log_window::tests::a_growing_log_file_adds_rows_to_the_view_instead_of_drawing_it_again`, `a_cut_or_replaced_log_file_draws_the_view_once`, `a_held_debug_view_is_redrawn_not_edited`, `rows_moved_on_finds_the_kept_rows`. Response Times rows: `rs:core::trace_response::tests` and `rs:ui::backends::trace::tests` (seven parts, three unticked; golden tree `trace_window/testdata/golden.json` +3 rows) for S205.
 - WINDOW-SPEED Home cards (2026-12-21, WS-D, to-do 228): `rs:app::modules_world::tests::the_cards_world_walks_the_usages_once_per_report`, `rs:ui::module_window::tests::a_card_build_reads_each_device_once_and_walks_the_usages_once`, `a_builds_reads_are_kept_for_that_build_only`, `rs:ui::backends::modules::tests::one_build_reads_a_module_file_once_and_the_next_build_sees_a_change`, `a_card_build_hands_its_one_read_to_the_picture`, `rs:ui::device_map::photo_url::tests::photo_url_from_reads_no_file_and_sees_the_next_document`.
+- MT-WALK (2026-12-22; Spec: 01 S216; built in the Build now batch): S216 walk: `rs:gremlin_ui::memory_walk::tests::*` (3; page 14 section 11). The line text is core's (MT-CORE).
 
 ## 12. Review (user, 2026-10-06)
 

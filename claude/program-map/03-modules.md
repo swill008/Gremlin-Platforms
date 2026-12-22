@@ -255,6 +255,7 @@ Every device has a module file that says which of its controls the program may u
 
 - vJoy Viewer batch (2026-12-20, to-do 211 VIEWER-COMPLAINT, built on branch vw/merge; spec: S154-S160): the vJoy card's **Claim** link claims every used output in one History entry; **Set up** makes the output module first (S159); the Output View's **Claim** button does the same for that vJoy (S158); a Change Mode chip's press changes the mode and the rows follow (S155).
 - Action list (to-do 214, D-13-ACTION-LIST, built 2026-12-20, 13 S118-S128): these pages and windows have window keys `home`, `outputView`, `xboxView` (pages of the main window), `moduleSetup`, `calibration`, `xboxSetup` (its Test ViGEmBus action runs `XboxDriverCheck.openTest()`); every control in it declares an action (`actionId`) or a reason (`noAction`), so `action.list` / `action.run` reach each one with no click (guard: `native/crates/app/tests/action_guard.rs`).
+- MT-WALK (2026-12-22; Spec: 01 S216; built in the Build now batch): `StatusCard.qml` `gremlinDevice` (the card's device: `rawName`, else `cardName`), read by the Trace tab's Memory › Windows walk (page 01 S216).
 
 ## 5. Talks to
 

@@ -9,6 +9,9 @@ Item {
 
     property string deviceGuid: ""
     property string title: ""
+    // 01 S216: the editor's pieces for this device (the Trace tab's Memory › Windows lines
+    // group them by it).
+    readonly property string gremlinDevice: title
     property string pairLabel: ""
     property bool editing: false
     property var editorNodes: []

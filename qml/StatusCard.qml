@@ -22,6 +22,9 @@ Rectangle {
     property string slug: ""
     property string cardName: ""
     property string rawName: ""
+    // 01 S216: the device this card's pieces belong to (the Trace tab's Memory › Windows lines
+    // group them by it; read only by that walk).
+    readonly property string gremlinDevice: rawName.length ? rawName : cardName
     property string guid: ""
     property string direction: "source"
     property string status: "Stub"

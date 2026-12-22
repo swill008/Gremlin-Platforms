@@ -379,6 +379,9 @@ pub mod signal_object;
 // MH-WIN: the `memoryRelease` and `windowTrace` context properties (hosts are traits).
 #[cfg(feature = "qt_base")]
 pub mod window_trace_model;
+// 01 S216: the Trace tab's Memory › Windows walk (core's `WindowSource` over Qt).
+#[cfg(feature = "qt_base")]
+pub mod memory_walk;
 
 /// URI of the QML module this crate registers (must match `build.rs`).
 pub const QML_URI: &str = "Gremlin.Backend";
