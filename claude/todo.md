@@ -6,12 +6,12 @@ Only valid concerns are tracked here (user, 2026-12-11: "I want to track only va
 
 | Status | Items |
 |---|---|
-| OPEN | 13 |
+| OPEN | 14 |
 | PARTLY | 2 |
 | HANDS-ON | 7 |
 | PLANNED | 19 |
 | PARKED | 10 |
-| Total | 50 |
+| Total | 51 |
 
 ## Open concerns
 
@@ -72,6 +72,9 @@ Only valid concerns are tracked here (user, 2026-12-11: "I want to track only va
 
 210. OPEN (checked 2026-12-19) In the installed program at the user's screen scale the Device Library pane's first tab reads "Overvi…": the tab is narrower than its word (D-LIB-CONFIGS, S78). The off-screen look check at 100 % and 150 % did not show it.
     Proof: screenshot of the installed 2.0.6 build, E:\RustBuild\cfg-shots\installed-library.png (2026-12-19 06:56); the tab row at qml/LibraryDetails.qml:310 (objectName "libraryTab_" + the tab id).
+
+233. OPEN (checked 2026-12-21) The control-tool pipe test `test_received_nan_or_infinity_text_refused_as_bad_frame[{"a":Infinity}]` failed once with "no frame arrived in time" (its 5 s limit) while all 6 unit parts ran together during the 2.0.7 release checks; it passed in 9 runs alone. Test code only (tools/gremlin_mcp), not the program.
+    Proof: test/unit/test_pipe_wire.py (the NaN/Infinity parametrize); tools/gremlin_mcp/pipe_wire.py:624 (the timeout raise); run log E:\Claude\gremlin-test-run.log 2026-12-21 20:00.
 
 ## Hands-on checks (the user)
 
