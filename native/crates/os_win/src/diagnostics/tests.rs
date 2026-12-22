@@ -447,6 +447,24 @@ fn the_zip_has_the_entries_python_writes() {
             .collect();
         assert_eq!(got.len(), want.len(), "{label}");
         for (g, w) in got.iter().zip(&want) {
+            if w.0 == "README.txt" {
+                // 01 S240: README.txt's contents list now gives sizes (and the doctor's
+                // list leads it, 01 S236): the names and their order are the golden's.
+                assert_eq!((&g.0, g.2), (&w.0, w.2), "{label}");
+                let names = |t: &str, sized: bool| -> Vec<String> {
+                    t.lines()
+                        .skip_while(|l| *l != "Contents:")
+                        .skip(1)
+                        .take_while(|l| l.starts_with("  "))
+                        .map(|l| match l.rsplit_once(" (").filter(|_| sized) {
+                            Some((name, _)) => name.to_owned(),
+                            None => l.to_owned(),
+                        })
+                        .collect()
+                };
+                assert_eq!(names(&g.1, true), names(&w.1, false), "{label}");
+                continue;
+            }
             assert_eq!(g, w, "{label}");
         }
         assert!(
