@@ -4,10 +4,10 @@
 
 """13 S143: every page and editor of the main window has an open id.
 
-The ids live in qml/open_ids.js, beside the one command list (main_commands.js). These
-read the QML source (the windows need the built program to run). Each check fails on the
-code before the change: there was no open_ids.js, no page had an open id and `window.open`
-took menu commands only.
+The ids live in qml/open_ids.js, beside the one command list (main_commands.js).
+These read the QML source (the windows need the built program to run). Each check
+fails on the code before the change: there was no open_ids.js, no page had an open
+id and `window.open` took menu commands only.
 """
 
 from __future__ import annotations
@@ -17,10 +17,13 @@ import re
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 QML = ROOT / "qml"
-RUST_WINDOW_CALLS = ROOT / "native" / "crates" / "app" / "src" / "shell" / "window_calls.rs"
+RUST_WINDOW_CALLS = (
+    ROOT / "native" / "crates" / "app" / "src" / "shell" / "window_calls.rs"
+)
 
 _ENTRY = re.compile(
-    r'\{\s*id:\s*"(?P<id>[\w.]+)",\s*kind:\s*"(?P<kind>page|editor)",\s*file:\s*"(?P<file>[\w.]*)",'
+    r'\{\s*id:\s*"(?P<id>[\w.]+)",\s*kind:\s*"(?P<kind>page|editor)",'
+    r'\s*file:\s*"(?P<file>[\w.]*)",'
     r"\s*args:\s*\[(?P<args>[^\]]*)\]"
 )
 
@@ -43,9 +46,10 @@ def declared(source: str) -> list[dict[str, object]]:
 
 
 def page_files(host: str) -> set[str]:
-    """The page files MainPageHost.qml loads (source: "X.qml" or sourceComponent: X {)."""
+    """The page files MainPageHost.qml loads (source: "X.qml" or sourceComponent)."""
     files = set(re.findall(r'\bsource:\s*"(\w+\.qml)"', host))
-    files |= {f"{name}.qml" for name in re.findall(r"\bsourceComponent:\s*(\w+)\s*\{", host)}
+    names = re.findall(r"\bsourceComponent:\s*(\w+)\s*\{", host)
+    files |= {f"{name}.qml" for name in names}
     return files
 
 
@@ -66,7 +70,9 @@ def test_the_guard_fails_on_a_page_with_no_open_id() -> None:
     without_keyboard = ids.replace('file: "KeyboardPage.qml"', 'file: ""')
     assert pages_without_open_id(host, without_keyboard) == ["KeyboardPage.qml"]
     # A new page loader with no entry is found too.
-    with_new = host.replace('source: "OscPage.qml"', 'source: "OscPage.qml"\n source: "NewPage.qml"')
+    with_new = host.replace(
+        'source: "OscPage.qml"', 'source: "OscPage.qml"\n source: "NewPage.qml"'
+    )
     assert pages_without_open_id(with_new, ids) == ["NewPage.qml"]
 
 
@@ -96,10 +102,12 @@ def test_the_menu_shortcuts_and_palette_never_read_the_open_ids() -> None:
     assert ".concat(OpenIds.rows())" in main
     assert "OpenIds.run(" in main
     assert main.count("OpenIds.") == 5
-    assert "shortcutCommands" not in main[main.index("_apiCommandList") : main.index("_apiRunCommand")]
+    start, end = main.index("_apiCommandList"), main.index("_apiRunCommand")
+    assert "shortcutCommands" not in main[start:end]
 
 
 def test_the_group_is_the_one_the_rust_side_reads() -> None:
     group = re.search(r'var OPEN_GROUP = "([^"]+)"', _text("open_ids.js"))
-    const = re.search(r'pub\(crate\) const OPEN_GROUP: &str = "([^"]+)"', RUST_WINDOW_CALLS.read_text(encoding="utf-8"))
+    rust = RUST_WINDOW_CALLS.read_text(encoding="utf-8")
+    const = re.search(r'pub\(crate\) const OPEN_GROUP: &str = "([^"]+)"', rust)
     assert group and const and group[1] == const[1]
