@@ -547,6 +547,21 @@ impl Engine {
             .and_then(|r| r.uid_text().map(str::to_owned))
     }
 
+    /// The same lookup for one picker build: OSC's module file is read and parsed once, when
+    /// the first label asks (none for a build with no OSC label), and every label of that
+    /// build shares it. The next build calls this again and reads fresh.
+    #[cfg(feature = "qt")]
+    pub(crate) fn osc_uids(&self) -> gremlin_core::output_devices::OscUids {
+        let folder = self.modules_folder.clone();
+        let read = std::sync::OnceLock::new();
+        Arc::new(move |kind, number| {
+            let lookup = read.get_or_init(|| {
+                super::osc::read_osc_doc(&folder).map(|doc| ModuleSources::osc_uid_of(&doc))
+            });
+            lookup.as_ref().and_then(|uid_of| uid_of(kind, number))
+        })
+    }
+
     /// What other threads hand to the main thread (speech); the loop in `main` runs it.
     pub fn main_thread(&self) -> Arc<MainJobs> {
         Arc::clone(&self.main)

@@ -78,6 +78,15 @@ impl OutputDevicesPort for World {
             .and_then(Value::as_str)
             .map(str::to_owned)
     }
+
+    fn osc_uids(&self) -> crate::output_devices::OscUids {
+        let osc = self.osc.clone();
+        Arc::new(move |kind, number| {
+            osc.get(&format!("{}:{number}", kind.name()))
+                .and_then(Value::as_str)
+                .map(str::to_owned)
+        })
+    }
 }
 
 fn events_json(events: &[Event]) -> Value {
@@ -298,6 +307,10 @@ impl OutputDevicesPort for Counting {
     fn osc_uid(&self, _: Kind, _: u32) -> Option<String> {
         None
     }
+
+    fn osc_uids(&self) -> crate::output_devices::OscUids {
+        Arc::new(|_, _| None)
+    }
 }
 
 /// One build with M modules asks the driver once for all of them (the old code asked three
@@ -433,4 +446,84 @@ fn one_notice_reads_the_modules_once_for_every_picker_and_the_next_sees_a_change
         assert_eq!(picker.vjoy_devices(), ["vJoy 1", "vJoy 2"]);
     }
     assert_eq!(port.modules_calls.load(SeqCst), 6);
+}
+
+/// An OSC output module (friendly names "osc:<uid>"); `file_reads` counts how often OSC's file
+/// is read, `lookups` how often the one-label port call is used.
+struct OscCounting {
+    file_reads: Arc<std::sync::atomic::AtomicUsize>,
+    lookups: std::sync::atomic::AtomicUsize,
+}
+
+impl OutputDevicesPort for OscCounting {
+    fn vjoy_modules(&self) -> Vec<OutputModuleInfo> {
+        let mut claim = Claim {
+            buttons: (1..=6).collect(),
+            ..Claim::default()
+        };
+        for n in 1..=6 {
+            claim
+                .friendly
+                .insert(format!("osc:row{n}"), Value::from(format!("Pad {n}")));
+        }
+        vec![OutputModuleInfo {
+            vjoy_id: 1,
+            name: "OSC".to_owned(),
+            claim,
+        }]
+    }
+
+    fn vjoy_driver_snapshot(&self, vjoy_ids: &[u32]) -> BTreeMap<u32, DriverIds> {
+        vjoy_ids
+            .iter()
+            .map(|&id| {
+                (
+                    id,
+                    DriverIds {
+                        buttons: (1..=6).collect(),
+                        ..DriverIds::default()
+                    },
+                )
+            })
+            .collect()
+    }
+
+    fn osc_uid(&self, _: Kind, _: u32) -> Option<String> {
+        self.lookups
+            .fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+        self.file_reads
+            .fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+        None
+    }
+
+    fn osc_uids(&self) -> crate::output_devices::OscUids {
+        let reads = Arc::clone(&self.file_reads);
+        let once = std::sync::OnceLock::new();
+        Arc::new(move |_, number| {
+            once.get_or_init(|| reads.fetch_add(1, std::sync::atomic::Ordering::SeqCst));
+            Some(format!("row{number}"))
+        })
+    }
+}
+
+/// To-do 231: a picker build over an OSC module of 6 labels reads OSC's file once (not once per
+/// label); the next build reads it again (fresh). Fails on the old code: every label called
+/// `osc_uid`, which read the file each time (6 reads), and the port had no `osc_uids`.
+#[test]
+fn a_picker_build_reads_the_osc_file_once_for_all_its_labels() {
+    use std::sync::atomic::Ordering::SeqCst;
+    let port = Arc::new(OscCounting {
+        file_reads: Arc::default(),
+        lookups: Default::default(),
+    });
+    let mut devices = OutputDevices::new(port.clone());
+    devices.set_valid_types(&["button".to_owned()]).unwrap();
+    // New (made, unused) + the types pass share one build: one read.
+    assert_eq!(port.file_reads.load(SeqCst), 1, "6 labels, one read");
+    devices.update_choices();
+    assert_eq!(
+        port.file_reads.load(SeqCst),
+        2,
+        "the next build reads again"
+    );
 }

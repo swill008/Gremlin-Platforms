@@ -116,6 +116,10 @@ impl OutputDevicesPort for Port {
     fn osc_uid(&self, _kind: Kind, _number: u32) -> Option<String> {
         None
     }
+
+    fn osc_uids(&self) -> gremlin_core::output_devices::OscUids {
+        std::sync::Arc::new(|_, _| None)
+    }
 }
 
 const QML: &str = r#"
