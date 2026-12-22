@@ -3213,3 +3213,6 @@ progress updates). Log those from now on so whole-batch quotes are measured.
 | 2026-12-22 | QML toolset study: 3 scouts + Opus design + Opus skeptic (5 agents) | review | 15–25 min | 22 min | 04:31–04:53 |
 | 2026-12-22 | Lead: choice list work (one list of record, sizes measured, web size lookups, picks recorded; many reshapes, see one-stable-list) | docs | – | ~60 min | 04:53–05:52 |
 | 2026-12-22 | Lead: hand-over and settings record | docs | ~3 min | 3 min | 05:52–05:55 |
+| 2026-12-22 | Build now batch: contract + 12 writers + merge + build + checks + picture compare (16 agents) | feature batch | rough guess 1.5–2.5 h | 80 min | 06:08–07:30 |
+| 2026-12-22 | Build now fix round: 7 fixers + rebuild + recheck + installer (8 agents) | fix batch | ~30–45 min | 50 min | 07:28–08:18 |
+| 2026-12-22 | Lead: dev install (backup, exit save, silent install, start, checks) + VMMap snapshot of the old copy | install | ~5 min | 4 min | 08:18–08:22 |
