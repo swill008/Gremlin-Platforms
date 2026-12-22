@@ -111,9 +111,16 @@ fn a_list_that_did_not_change_writes_nothing() {
     let dir = temp("same");
     let rec = recorder(&dir);
     rec.update(vec![dev(1)]);
-    let size = fs::metadata(start_records::path(&dir, Record::DeviceHistory)).unwrap().len();
+    let size = fs::metadata(start_records::path(&dir, Record::DeviceHistory))
+        .unwrap()
+        .len();
     rec.update(vec![dev(1)]);
-    assert_eq!(fs::metadata(start_records::path(&dir, Record::DeviceHistory)).unwrap().len(), size);
+    assert_eq!(
+        fs::metadata(start_records::path(&dir, Record::DeviceHistory))
+            .unwrap()
+            .len(),
+        size
+    );
 }
 
 // Fails on the old code: no function wrote a time in this form.

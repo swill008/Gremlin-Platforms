@@ -52,6 +52,17 @@ pub(super) fn osc_feedback(
     feedback
 }
 
+/// OSC output's routes (server and targets) from OSC's module file now (`osc_output._settings`);
+/// the defaults when there is no file.
+pub(super) fn read_osc_routes(modules_folder: &Path) -> gremlin_os_win::osc_net::OscRoutes {
+    read_osc_doc(modules_folder)
+        .and_then(|doc| match doc {
+            Value::Object(doc) => Some(OscManager::routes_of(&ModuleFile { doc })),
+            _ => None,
+        })
+        .unwrap_or_default()
+}
+
 pub(super) fn read_osc_doc(modules_folder: &Path) -> Option<Value> {
     let wanted = guid_key(UUID_OSC);
     fs::read_dir(modules_folder)

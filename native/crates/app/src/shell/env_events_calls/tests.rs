@@ -82,7 +82,11 @@ fn the_call_is_registered_as_a_waiting_read_and_unknown_without_it() {
     assert!(api.has_call("env.events"));
     assert!(api.is_read("env.events"));
     assert!(api.is_waiting_call("env.events"));
-    assert_eq!(reads.load(Ordering::SeqCst), 0, "nothing is read until asked");
+    assert_eq!(
+        reads.load(Ordering::SeqCst),
+        0,
+        "nothing is read until asked"
+    );
 }
 
 #[test]
@@ -106,13 +110,21 @@ fn a_display_driver_reset_is_answered_with_names_replaced() {
     assert_eq!(entry["level"], json!("warning"));
     assert_eq!(entry["time"], json!(iso_time(NOW - 600)));
     let text = entry["text"].as_str().unwrap();
-    assert!(text.contains("<computer name>") && text.contains("<user name>"), "{text}");
-    assert!(!text.contains("Stacie") && !text.contains("STACIE"), "{text}");
+    assert!(
+        text.contains("<computer name>") && text.contains("<user name>"),
+        "{text}"
+    );
+    assert!(
+        !text.contains("Stacie") && !text.contains("STACIE"),
+        "{text}"
+    );
 }
 
 #[test]
 fn since_and_limit_narrow_the_answer_and_a_cut_is_flagged() {
-    let system: Vec<String> = (1..=5).map(|n| xml(4101, NOW - 1000 * n, "reset")).collect();
+    let system: Vec<String> = (1..=5)
+        .map(|n| xml(4101, NOW - 1000 * n, "reset"))
+        .collect();
     let (api, _) = rig_with(system, false);
     let answer = api.dispatch("env.events", Some(&json!({"limit": 2})));
     let r = result(&answer);

@@ -35,10 +35,16 @@ fn a_window_open_gives_one_line_with_the_open_steps() {
 fn nothing_is_written_before_the_first_frame() {
     let mut opens = Opens::default();
     assert!(opens.apply(Event::Mark(COMMAND, "Options"), t(0)).is_none());
-    assert!(opens.apply(Event::Since(COMMAND, "Options"), t(30)).is_none());
-    assert!(opens.apply(Event::Begin(CREATE, "Options"), t(30)).is_none());
+    assert!(opens
+        .apply(Event::Since(COMMAND, "Options"), t(30))
+        .is_none());
+    assert!(opens
+        .apply(Event::Begin(CREATE, "Options"), t(30))
+        .is_none());
     assert!(opens.apply(Event::End(CREATE), t(90)).is_none());
-    assert!(opens.apply(Event::Mark(FIRST_FRAME, "Options"), t(90)).is_none());
+    assert!(opens
+        .apply(Event::Mark(FIRST_FRAME, "Options"), t(90))
+        .is_none());
 }
 
 // A page makes no window: that step is left out, and a page with no command seen still has a line.
@@ -69,7 +75,9 @@ fn a_dropped_open_writes_nothing() {
     opens.apply(Event::Mark(FIRST_FRAME, "Options"), t(10));
     opens.apply(Event::Drop(FIRST_FRAME, "Options"), t(20));
     assert_eq!(opens.waiting(), 0);
-    assert!(opens.apply(Event::Since(FIRST_FRAME, "Options"), t(30)).is_none());
+    assert!(opens
+        .apply(Event::Since(FIRST_FRAME, "Options"), t(30))
+        .is_none());
 }
 
 // A drop of another step's id is not an open's.

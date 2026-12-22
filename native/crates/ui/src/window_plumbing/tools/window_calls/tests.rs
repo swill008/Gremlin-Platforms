@@ -109,7 +109,10 @@ fn window_open_refuses_what_opens_no_window_and_not_ready_cases() {
     };
     assert_eq!(
         fail(&none, json!({"id": "tools.options"})),
-        ("The menu commands aren't ready yet.".to_owned(), "not_ready")
+        (
+            "The menu commands aren't ready yet.".to_owned(),
+            "not_ready"
+        )
     );
     let busy = commands(false);
     assert_eq!(
@@ -125,7 +128,10 @@ fn window_open_refuses_what_opens_no_window_and_not_ready_cases() {
 fn window_open_opens_a_page_by_its_open_id() {
     let c = commands(true);
     let done = open(&c, json!({"id": "page.keyboard"})).unwrap();
-    assert_eq!(done.result, json!({"opened": "page.keyboard", "kind": "page"}));
+    assert_eq!(
+        done.result,
+        json!({"opened": "page.keyboard", "kind": "page"})
+    );
     assert_eq!(done.log.as_deref(), Some("Opened page 'page.keyboard'"));
     assert_eq!(
         *c.runs.borrow(),
@@ -158,15 +164,30 @@ fn window_open_checks_the_arguments_of_an_open_id() {
     let c = commands(true);
     assert_eq!(
         fail(&c, json!({"id": "page.deviceBindings"})),
-        ("'page.deviceBindings' needs args.device.".to_owned(), "bad_args")
+        (
+            "'page.deviceBindings' needs args.device.".to_owned(),
+            "bad_args"
+        )
     );
     assert_eq!(
-        fail(&c, json!({"id": "page.deviceBindings", "args": {"device": "  "}})),
-        ("'page.deviceBindings' needs args.device.".to_owned(), "bad_args")
+        fail(
+            &c,
+            json!({"id": "page.deviceBindings", "args": {"device": "  "}})
+        ),
+        (
+            "'page.deviceBindings' needs args.device.".to_owned(),
+            "bad_args"
+        )
     );
     assert_eq!(
-        fail(&c, json!({"id": "page.keyboard", "args": {"device": "Stick"}})),
-        ("'page.keyboard' takes no args, not 'device'.".to_owned(), "bad_args")
+        fail(
+            &c,
+            json!({"id": "page.keyboard", "args": {"device": "Stick"}})
+        ),
+        (
+            "'page.keyboard' takes no args, not 'device'.".to_owned(),
+            "bad_args"
+        )
     );
     assert_eq!(
         fail(&c, json!({"id": "tools.options", "args": {"a": "b"}})),

@@ -269,12 +269,7 @@ impl BindingStats {
 }
 
 fn key(binding: &BindingId) -> (&str, &str, &str, u32) {
-    (
-        &binding.device,
-        &binding.control,
-        &binding.mode,
-        binding.n,
-    )
+    (&binding.device, &binding.control, &binding.mode, binding.n)
 }
 
 impl RunObserver for BindingStats {

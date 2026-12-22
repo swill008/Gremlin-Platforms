@@ -160,7 +160,8 @@ pub fn graphics_cards(
         .collect()
 }
 
-fn is_administrator() -> bool {
+/// Whether the program runs as administrator (also the doctor's access check, 01 S237).
+pub fn is_administrator() -> bool {
     // SAFETY: takes no arguments and only reads the caller's token.
     unsafe { IsUserAnAdmin() }.as_bool()
 }

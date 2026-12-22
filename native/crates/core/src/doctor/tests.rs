@@ -74,9 +74,7 @@ fn a_panicking_check_gives_one_problem_and_the_others_still_run() {
         page: "01",
         area: "logs",
         name: "Errors since this start",
-        run: Arc::new(|_: &Scope| -> Vec<CheckResult> {
-            panic!("the log could not be parsed")
-        }),
+        run: Arc::new(|_: &Scope| -> Vec<CheckResult> { panic!("the log could not be parsed") }),
     });
     doctor.register(check("01", "versions", "One version", Outcome::Ok));
     let report = doctor.run(None, &Scope::FULL);
@@ -85,7 +83,11 @@ fn a_panicking_check_gives_one_problem_and_the_others_still_run() {
     assert_eq!(failed.result, Outcome::Problem);
     assert_eq!(failed.area, "logs");
     assert_eq!(failed.check, "Errors since this start");
-    assert!(failed.detail.starts_with("check failed"), "{}", failed.detail);
+    assert!(
+        failed.detail.starts_with("check failed"),
+        "{}",
+        failed.detail
+    );
     assert!(failed.detail.contains("the log could not be parsed"));
     assert_eq!(failed.fix, FAILED_FIX);
     assert_eq!(report.checks[1].result, Outcome::Ok);
@@ -113,7 +115,11 @@ fn an_area_runs_only_its_own_checks() {
     let report = doctor.run(Some("folders"), &Scope::FULL);
     assert_eq!(report.checks.len(), 2);
     assert!(report.checks.iter().all(|c| c.area == "folders"));
-    assert_eq!(runs.load(Ordering::SeqCst), 0, "the drivers check did not run");
+    assert_eq!(
+        runs.load(Ordering::SeqCst),
+        0,
+        "the drivers check did not run"
+    );
     assert!(doctor.run(Some("nothing"), &Scope::FULL).checks.is_empty());
 }
 
@@ -168,7 +174,10 @@ fn the_text_starts_with_the_counts_then_each_line_with_its_fix() {
     assert_eq!(lines[1], "problem  folders · Inside: Inside found problem");
     assert_eq!(lines[2], "         fix: do this");
     assert_eq!(lines[3], "         read from: a fake");
-    assert_eq!(lines[4], "ok       versions · One version: One version found ok");
+    assert_eq!(
+        lines[4],
+        "ok       versions · One version: One version found ok"
+    );
     assert_eq!(lines[5], "         read from: a fake");
     assert_eq!(lines.len(), 6);
 }

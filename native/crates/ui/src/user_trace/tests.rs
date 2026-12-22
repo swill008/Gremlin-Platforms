@@ -6,7 +6,9 @@
 use crate::qml_text_tests::{cut, src};
 
 fn commands_js() -> String {
-    src(include_str!("../../../../../theme/Gremlin/Menus/commands.js"))
+    src(include_str!(
+        "../../../../../theme/Gremlin/Menus/commands.js"
+    ))
 }
 
 fn style(text: &str) -> String {
@@ -32,12 +34,18 @@ fn a_click_reports_from_the_one_action_list() {
 fn a_command_and_a_shortcut_report_with_their_command_id() {
     let js = commands_js();
     let trigger = cut(&js, "function trigger(", "\n}\n");
-    assert!(trigger.contains("_used(") && trigger.contains(", id, "), "{trigger}");
+    assert!(
+        trigger.contains("_used(") && trigger.contains(", id, "),
+        "{trigger}"
+    );
     assert!(trigger.contains("\"tick\"") && trigger.contains("kind || \"button\""));
     let item = src(include_str!(
         "../../../../../theme/Gremlin/Menus/ThemedMenuItem.qml"
     ));
-    assert!(item.contains("Commands.trigger(command, \"menu-item\")"), "{item}");
+    assert!(
+        item.contains("Commands.trigger(command, \"menu-item\")"),
+        "{item}"
+    );
     assert!(item.contains("\"menu-item\")"), "{item}");
 }
 
@@ -46,31 +54,61 @@ fn a_command_and_a_shortcut_report_with_their_command_id() {
 #[test]
 fn the_style_value_controls_report_changed_and_never_the_value() {
     let files = [
-        ("TextField", include_str!("../../../../../theme/GremlinStyle/TextField.qml"), "onTextEdited"),
-        ("SpinBox", include_str!("../../../../../theme/GremlinStyle/SpinBox.qml"), "onValueModified"),
-        ("ComboBox", include_str!("../../../../../theme/GremlinStyle/ComboBox.qml"), "onActivated"),
-        ("Slider", include_str!("../../../../../theme/GremlinStyle/Slider.qml"), "onMoved"),
-        ("RangeSlider", include_str!("../../../../../theme/GremlinStyle/RangeSlider.qml"), "onMoved"),
+        (
+            "TextField",
+            include_str!("../../../../../theme/GremlinStyle/TextField.qml"),
+            "onTextEdited",
+        ),
+        (
+            "SpinBox",
+            include_str!("../../../../../theme/GremlinStyle/SpinBox.qml"),
+            "onValueModified",
+        ),
+        (
+            "ComboBox",
+            include_str!("../../../../../theme/GremlinStyle/ComboBox.qml"),
+            "onActivated",
+        ),
+        (
+            "Slider",
+            include_str!("../../../../../theme/GremlinStyle/Slider.qml"),
+            "onMoved",
+        ),
+        (
+            "RangeSlider",
+            include_str!("../../../../../theme/GremlinStyle/RangeSlider.qml"),
+            "onMoved",
+        ),
     ];
     for (name, text, handler) in files {
         let text = style(text);
-        let at = text.find(handler).unwrap_or_else(|| panic!("{name} has no {handler}"));
+        let at = text
+            .find(handler)
+            .unwrap_or_else(|| panic!("{name} has no {handler}"));
         assert!(
-            text[at..].starts_with(handler) && text[at..].contains("Menus.Commands.valueUsed(control"),
+            text[at..].starts_with(handler)
+                && text[at..].contains("Menus.Commands.valueUsed(control"),
             "{name}"
         );
     }
-    let tab = style(include_str!("../../../../../theme/GremlinStyle/TabButton.qml"));
+    let tab = style(include_str!(
+        "../../../../../theme/GremlinStyle/TabButton.qml"
+    ));
     assert!(tab.contains("Menus.Commands.tabUsed(control"), "{tab}");
     let js = commands_js();
     let value_used = cut(&js, "function valueUsed(", "\n}\n");
-    assert!(value_used.contains("\"value\", id, \"\""), "no text is passed: {value_used}");
+    assert!(
+        value_used.contains("\"value\", id, \"\""),
+        "no text is passed: {value_used}"
+    );
 }
 
 /// The control API's runs are shielded where the Backend calls into QML.
 #[test]
 fn the_backend_shields_the_api_runs() {
     let cmd = src(include_str!("../main_window/backend/commands.rs"));
-    let at = cmd.find("trace_user::api_scope()").expect("run_command_id shields");
+    let at = cmd
+        .find("trace_user::api_scope()")
+        .expect("run_command_id shields");
     assert!(at < cmd.find("host.js_call_run(").unwrap());
 }

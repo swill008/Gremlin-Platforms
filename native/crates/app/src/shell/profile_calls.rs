@@ -154,6 +154,8 @@ fn state(p: &Parts) -> Value {
         let read = |name: &str| p.call(name, &json!([])).unwrap_or(Value::Null);
         map.insert("paused".into(), read("gremlin_paused"));
         map.insert("mode".into(), read("current_mode"));
+        // How the previous run ended (01 S233, 13 S140).
+        map.insert("previous_exit".into(), crate::previous_run::state_json());
     }
     state
 }

@@ -28,6 +28,8 @@ gremlin_scripting = { path = "../scripting" }
 gremlin_ui = { path = "../ui" }
 log.workspace = true
 serde_json.workspace = true
+# Log search (13 S155): `log.since {pattern}`.
+regex.workspace = true
 # OSC ids (`osc_files_env.rs`).
 getrandom.workspace = true
 # 15 S27: a plugin's file plan carries the bytes as base64 (plugin_host/files.rs).

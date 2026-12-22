@@ -13,10 +13,20 @@
 //!
 //! Each module's `checks` takes the parts it reads, so its closures hold them; nothing here
 //! runs until the doctor is asked.
+//!
+//! The checks of other pages (01 S237) read parts the program hands them once at start through
+//! their `install`: [`profile`] (page 04: Health's findings, modes no binding reaches, actions
+//! with no target), [`settings`], [`drivers`] (page 06), [`plugins`] (page 15: plugins and the
+//! profile's scripts) and [`access`] (the data and logs folders, administrator or not).
 
+pub(crate) mod access;
 mod copies;
+pub(crate) mod drivers;
 mod folders;
 mod logs;
+pub(crate) mod plugins;
+pub(crate) mod profile;
+pub(crate) mod settings;
 mod settings_switch;
 mod versions;
 
@@ -59,6 +69,21 @@ pub(crate) fn register_all(doctor: &Doctor, program: &Program) {
         doctor.register(c);
     }
     for c in settings_switch::checks(&program.config) {
+        doctor.register(c);
+    }
+    for c in profile::checks() {
+        doctor.register(c);
+    }
+    for c in settings::checks() {
+        doctor.register(c);
+    }
+    for c in drivers::checks() {
+        doctor.register(c);
+    }
+    for c in plugins::checks() {
+        doctor.register(c);
+    }
+    for c in access::checks() {
         doctor.register(c);
     }
 }

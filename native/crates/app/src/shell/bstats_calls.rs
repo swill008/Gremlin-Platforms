@@ -38,8 +38,14 @@ fn register_with(api: &ControlApi, stats: Arc<BindingStats>, bindings: Bindings)
              counts, the bindings that never ran and, per device, the events heard and dropped \
              (06 S197). Before a start it answers not counting.",
         )
-        .arg("start", flag("true: start counting (a profile must be running)."))
-        .arg("stop", flag("true: end the count; its numbers stay readable."))
+        .arg(
+            "start",
+            flag("true: start counting (a profile must be running)."),
+        )
+        .arg(
+            "stop",
+            flag("true: end the count; its numbers stay readable."),
+        )
         .arg("read", flag("true: answer the counts (the default).")),
         Arc::new(move |args: &Map<String, Value>| call(&stats, &bindings, args)),
     );

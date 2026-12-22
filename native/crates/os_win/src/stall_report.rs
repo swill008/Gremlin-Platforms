@@ -547,10 +547,7 @@ pub(crate) fn module_path(base: usize) -> String {
 }
 
 /// One sample of a thread's native stack, innermost first, named through the block's `cache`.
-fn sample_native_stack(
-    thread_id: u32,
-    cache: &mut ExportCache,
-) -> Result<Vec<String>, String> {
+pub fn sample_native_stack(thread_id: u32, cache: &mut ExportCache) -> Result<Vec<String>, String> {
     let pcs = walk(capture(thread_id)?);
     if pcs.is_empty() {
         return Err("no frames".to_owned());

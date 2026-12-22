@@ -79,7 +79,10 @@ fn a_display_driver_reset_is_answered_with_the_user_name_replaced() {
     let list = read(&fake, 200).unwrap();
     assert_eq!(list.len(), 1);
     let e = &list[0];
-    assert_eq!((e.source.as_str(), e.id, e.level.as_str()), ("Display", 4101, "warning"));
+    assert_eq!(
+        (e.source.as_str(), e.id, e.level.as_str()),
+        ("Display", 4101, "warning")
+    );
     assert_eq!(e.time, iso_time(NOW - 3600));
     assert!(e.text.contains("<user name>"), "{}", e.text);
     assert!(!e.text.contains("Stacie"), "{}", e.text);
@@ -115,16 +118,58 @@ fn a_device_instance_serial_becomes_serial() {
 fn only_the_listed_events_are_taken() {
     let fake = Fake {
         application: vec![
-            xml("Application Error", 1000, 2, NOW - 10, "Faulting application gremlin_platforms.exe"),
-            xml("Application Error", 1000, 2, NOW - 20, "Faulting application notepad.exe"),
+            xml(
+                "Application Error",
+                1000,
+                2,
+                NOW - 10,
+                "Faulting application gremlin_platforms.exe",
+            ),
+            xml(
+                "Application Error",
+                1000,
+                2,
+                NOW - 20,
+                "Faulting application notepad.exe",
+            ),
         ],
         system: vec![
             // A USB memory stick is not a HID or game device (setting 41 a).
-            xml("Microsoft-Windows-Kernel-PnP", 410, 4, NOW - 30, "Device USB\\VID_1&PID_2\\A was started"),
-            xml("Service Control Manager", 7000, 2, NOW - 40, "The vjoy service failed to start"),
-            xml("Service Control Manager", 7000, 2, NOW - 50, "The Spooler service failed to start"),
-            xml("Microsoft-Windows-WindowsUpdateClient", 19, 4, NOW - 60, "Installation Successful: KB1"),
-            xml("BugCheck", 1001, 2, NOW - 70, "The computer has rebooted from a bugcheck"),
+            xml(
+                "Microsoft-Windows-Kernel-PnP",
+                410,
+                4,
+                NOW - 30,
+                "Device USB\\VID_1&PID_2\\A was started",
+            ),
+            xml(
+                "Service Control Manager",
+                7000,
+                2,
+                NOW - 40,
+                "The vjoy service failed to start",
+            ),
+            xml(
+                "Service Control Manager",
+                7000,
+                2,
+                NOW - 50,
+                "The Spooler service failed to start",
+            ),
+            xml(
+                "Microsoft-Windows-WindowsUpdateClient",
+                19,
+                4,
+                NOW - 60,
+                "Installation Successful: KB1",
+            ),
+            xml(
+                "BugCheck",
+                1001,
+                2,
+                NOW - 70,
+                "The computer has rebooted from a bugcheck",
+            ),
             xml("Some Other Source", 4101, 2, NOW - 80, "no"),
         ],
         ..Fake::default()
@@ -153,7 +198,10 @@ fn entries_are_newest_first_capped_and_cut_to_the_window() {
     assert_eq!(list.len(), 5);
     assert_eq!(list[0].time, iso_time(NOW - 100));
     assert!(list.windows(2).all(|w| w[0].time >= w[1].time));
-    assert!(read(&fake, 200).unwrap().iter().all(|e| e.text != "too old"));
+    assert!(read(&fake, 200)
+        .unwrap()
+        .iter()
+        .all(|e| e.text != "too old"));
     let long = Fake {
         system: vec![xml("Display", 4101, 3, NOW - 1, &"x".repeat(900))],
         ..Fake::default()
@@ -174,7 +222,10 @@ fn one_unreadable_channel_is_skipped_and_all_unreadable_is_an_error() {
         ..Fake::default()
     };
     let error = read(&all, 200).unwrap_err();
-    assert!(error.contains("access denied") && error.contains("System"), "{error}");
+    assert!(
+        error.contains("access denied") && error.contains("System"),
+        "{error}"
+    );
 }
 
 #[test]
@@ -200,15 +251,24 @@ fn the_query_asks_only_for_the_listed_events_since_the_window_start() {
     let asked = fake.asked.lock().unwrap();
     assert_eq!(asked.len(), 2);
     let system = &asked.iter().find(|(c, _)| c == "System").unwrap().1;
-    assert!(system.contains("Provider[@Name='Display'] and (EventID=4101)"), "{system}");
-    assert!(system.contains(&format!("@SystemTime>='{}'", iso::format_query(NOW - 7 * 86_400))));
+    assert!(
+        system.contains("Provider[@Name='Display'] and (EventID=4101)"),
+        "{system}"
+    );
+    assert!(system.contains(&format!(
+        "@SystemTime>='{}'",
+        iso::format_query(NOW - 7 * 86_400)
+    )));
     assert!(!system.contains("Application Error"), "{system}");
 }
 
 #[test]
 fn the_computer_name_is_replaced_as_a_whole_word_only() {
     assert_eq!(
-        scrub_computer("on STACIE-PC and stacie-pcx and \\\\Stacie-PC\\share", "Stacie-PC"),
+        scrub_computer(
+            "on STACIE-PC and stacie-pcx and \\\\Stacie-PC\\share",
+            "Stacie-PC"
+        ),
         "on <computer name> and stacie-pcx and \\\\<computer name>\\share"
     );
     assert_eq!(scrub_computer("same", ""), "same");
@@ -225,7 +285,10 @@ fn the_part_text_lists_the_entries_or_says_none() {
         text: "reset".to_owned(),
     }]);
     assert!(text.starts_with("Windows errors: 1 entries"), "{text}");
-    assert!(text.contains("2026-12-22T10:00:00Z  warning  Display 4101  reset"), "{text}");
+    assert!(
+        text.contains("2026-12-22T10:00:00Z  warning  Display 4101  reset"),
+        "{text}"
+    );
 }
 
 #[test]

@@ -21,8 +21,18 @@ fn tracer(on: bool, part_ticked: bool) -> Tracer {
 fn open_a_window(tracer: &Tracer, opens: &Mutex<Opens>) {
     open_event_in(tracer, opens, COMMAND, Event::Mark(COMMAND, "Options"));
     open_event_in(tracer, opens, COMMAND, Event::Since(COMMAND, "Options"));
-    open_event_in(tracer, opens, FIRST_FRAME, Event::Mark(FIRST_FRAME, "Options"));
-    open_event_in(tracer, opens, FIRST_FRAME, Event::Since(FIRST_FRAME, "Options"));
+    open_event_in(
+        tracer,
+        opens,
+        FIRST_FRAME,
+        Event::Mark(FIRST_FRAME, "Options"),
+    );
+    open_event_in(
+        tracer,
+        opens,
+        FIRST_FRAME,
+        Event::Since(FIRST_FRAME, "Options"),
+    );
 }
 
 fn response_lines(tracer: &Tracer) -> Vec<String> {
@@ -64,7 +74,12 @@ fn unticked_or_tracing_off_keeps_and_writes_nothing() {
 fn a_step_of_another_part_is_not_an_open() {
     let tracer = tracer(true, true);
     let opens = Mutex::new(Opens::new());
-    open_event_in(&tracer, &opens, "window.open", Event::Mark(COMMAND, "Options"));
+    open_event_in(
+        &tracer,
+        &opens,
+        "window.open",
+        Event::Mark(COMMAND, "Options"),
+    );
     assert_eq!(opens.lock().unwrap().waiting(), 0);
 }
 

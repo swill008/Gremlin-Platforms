@@ -118,7 +118,13 @@ fn a_full_device_history_never_shrinks_the_environments() {
     let long = "x".repeat(1000);
     // The history fills the whole cap first.
     for n in 0..250 {
-        append(&dir.0, Record::DeviceHistory, &format!("{n:03} {long}"), &SystemClock).unwrap();
+        append(
+            &dir.0,
+            Record::DeviceHistory,
+            &format!("{n:03} {long}"),
+            &SystemClock,
+        )
+        .unwrap();
     }
     for n in 0..3 {
         append_start(&dir.0, &format!("t{n}"), &environment("1"), &SystemClock).unwrap();

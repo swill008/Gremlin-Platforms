@@ -4,8 +4,8 @@
 //! where `log.since` needed `after`, read one file and had no `pattern`, `since`, `context` or
 //! `which: "all"`; none compiles there (no `search` module, no `since_call`).
 
-use super::*;
 use super::super::{since_call, Markers};
+use super::*;
 
 fn temp(tag: &str) -> std::path::PathBuf {
     let dir = std::env::temp_dir().join(format!("gremlin-logsearch-{tag}-{}", std::process::id()));

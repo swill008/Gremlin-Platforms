@@ -195,26 +195,43 @@ pub fn device_lines(devices: &[Value]) -> Vec<String> {
     lines
 }
 
+/// One line per menu command: id, name and group; "none" for none.
+fn command_lines(list: &[Value]) -> Vec<String> {
+    let mut lines: Vec<String> = list
+        .iter()
+        .filter_map(Value::as_object)
+        .map(|c| {
+            let id = c.get("id").map_or_else(String::new, |v| py_str(Some(v)));
+            let text = c.get("text").map_or_else(String::new, |v| py_str(Some(v)));
+            let group = if truthy(c.get("group")) {
+                format!("  ({})", py_str(c.get("group")))
+            } else {
+                String::new()
+            };
+            format!("{id}  {text}{group}")
+        })
+        .collect();
+    if lines.is_empty() {
+        lines.push("none".into());
+    }
+    lines
+}
+
 /// The text printed for a call's result (without --json).
 pub fn result_text(call: &str, result: &Value) -> String {
     let lines = match result {
-        Value::Array(list) if call == "commands" => {
-            let mut lines: Vec<String> = list
-                .iter()
-                .filter_map(Value::as_object)
-                .map(|c| {
-                    let id = c.get("id").map_or_else(String::new, |v| py_str(Some(v)));
-                    let text = c.get("text").map_or_else(String::new, |v| py_str(Some(v)));
-                    let group = if truthy(c.get("group")) {
-                        format!("  ({})", py_str(c.get("group")))
-                    } else {
-                        String::new()
-                    };
-                    format!("{id}  {text}{group}")
-                })
-                .collect();
-            if lines.is_empty() {
-                lines.push("none".into());
+        Value::Array(list) if call == "commands" => command_lines(list),
+        // 13 S143: the menu commands, then the page and editor ids `window.open` also takes.
+        Value::Object(answer) if call == "commands" => {
+            let list = answer.get("commands").and_then(Value::as_array);
+            let mut lines = command_lines(list.map_or(&[][..], Vec::as_slice));
+            let ids = answer.get("open_ids").and_then(Value::as_array);
+            for row in ids.into_iter().flatten().filter_map(Value::as_object) {
+                let id = row.get("id").map_or_else(String::new, |v| py_str(Some(v)));
+                let kind = row
+                    .get("kind")
+                    .map_or_else(String::new, |v| py_str(Some(v)));
+                lines.push(format!("{id}  ({kind})"));
             }
             lines
         }

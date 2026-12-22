@@ -388,6 +388,15 @@ pub mod qml_census;
 // 01 S221-S223: software drawing, hidden-window graphics release, one shared graphics device.
 #[cfg(feature = "qt_base")]
 pub mod graphics_options;
+// 01 S226, 13 S146: the Redraws row's frame signals and window input (Qt's side).
+#[cfg(feature = "qt_base")]
+pub mod frame_counter;
+// 01 S227: `UserTrace`, the QML singleton the shared controls report a use to.
+#[cfg(feature = "qt_base")]
+pub mod user_trace;
+// 01 S231: Qt's graphics statistics per window (core's `GraphicsStatsSource` over Qt).
+#[cfg(feature = "qt_base")]
+pub mod graphics_stats;
 
 /// URI of the QML module this crate registers (must match `build.rs`).
 pub const QML_URI: &str = "Gremlin.Backend";

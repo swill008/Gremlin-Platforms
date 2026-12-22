@@ -78,8 +78,7 @@ impl Source for WindowsSource {
             .map(|os_id| ThreadStack {
                 name: stall_report::thread_name(os_id),
                 os_id,
-                frames: stall_report::sample_native_stack(os_id, &mut cache)
-                    .unwrap_or_default(),
+                frames: stall_report::sample_native_stack(os_id, &mut cache).unwrap_or_default(),
             })
             .collect()
     }

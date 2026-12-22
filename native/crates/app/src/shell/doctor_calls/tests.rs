@@ -39,7 +39,10 @@ fn doctor_run_answers_the_registered_checks_with_counts() {
     assert!(api.is_read("doctor.run"));
     let got = api.dispatch("doctor.run", None);
     let result = &got["result"];
-    assert_eq!(result["counts"], json!({"ok": 1, "warning": 1, "problem": 1}));
+    assert_eq!(
+        result["counts"],
+        json!({"ok": 1, "warning": 1, "problem": 1})
+    );
     let checks = result["checks"].as_array().unwrap();
     assert_eq!(checks.len(), 3);
     assert_eq!(

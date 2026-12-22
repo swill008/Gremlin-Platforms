@@ -199,7 +199,8 @@ ApplicationWindow {
     }
 
     // The start's last step (Response Times, 01 S205): the main window's first
-    // painted frame ends "start.first_frame", which startup.rs marked at main.
+    // painted frame ends "start.first_frame", which startup.rs marked at main, and
+    // "startup.first_frame" (01 S230), which program.rs marked after this file loaded.
     // A window started hidden (the tray) paints nothing: the step is given up.
     function _timeFirstFrame() {
         if (typeof windowTrace === "undefined" || !windowTrace)
@@ -208,11 +209,13 @@ ApplicationWindow {
         Qt.callLater(function() {
             if (!_root.visible) {
                 windowTrace.responseDrop("start.first_frame", "")
+                windowTrace.responseDrop("startup.first_frame", "")
                 return
             }
             var painted = function() {
                 _root.frameSwapped.disconnect(painted)
                 windowTrace.responseSince("start.first_frame", "")
+                windowTrace.responseSince("startup.first_frame", "")
             }
             _root.frameSwapped.connect(painted)
         })
@@ -237,6 +240,8 @@ ApplicationWindow {
         // title or key through MainCommands.openWindowByName.
         _actions = Commands.openWindow(_root, "main")
         Commands.setWindowOpener(MainCommands.openWindowByName)
+        // The User actions row of Trace (01 S227): the shared controls report a use to it.
+        Commands.setUserTrace(UserTrace)
         if (backend)
             backend.setActionBridge(ActionBridge.apiActionList, ActionBridge.apiActionRun)
         _windowPlacement.restore(_root)
@@ -716,7 +721,7 @@ ApplicationWindow {
         delegate: Shortcut {
             required property var modelData
             sequence: modelData.shortcut
-            onActivated: Commands.trigger(modelData.id)
+            onActivated: Commands.trigger(modelData.id, "shortcut")
         }
     }
 

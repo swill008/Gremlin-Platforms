@@ -102,7 +102,10 @@ fn after_start_three_presses_count_three_and_the_others_never_ran() {
         result["bindings"][0]["binding"],
         json!({"device": STICK, "control": "button 1", "mode": "Default", "n": 0})
     );
-    assert_eq!(result["bindings"][0]["last_run"].as_str().unwrap().len(), 20);
+    assert_eq!(
+        result["bindings"][0]["last_run"].as_str().unwrap().len(),
+        20
+    );
     assert_eq!(
         result["never_ran"],
         json!([
@@ -124,7 +127,10 @@ fn stop_ends_the_count_and_the_numbers_stay() {
     rig.stats.binding_ran(&binding("button 2"));
     let got = ask(&rig, json!({"stop": true}));
     assert_eq!(got["result"]["counting"], false);
-    assert!(got["result"]["note"].as_str().unwrap().contains("not counting"));
+    assert!(got["result"]["note"]
+        .as_str()
+        .unwrap()
+        .contains("not counting"));
     rig.stats.binding_ran(&binding("button 2"));
     let result = ask(&rig, json!({}))["result"].clone();
     assert_eq!(result["bindings"][0]["runs"], 1);

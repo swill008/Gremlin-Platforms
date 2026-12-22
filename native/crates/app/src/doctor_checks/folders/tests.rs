@@ -90,7 +90,11 @@ fn a_data_folder_outside_the_data_folder_is_a_problem() {
     let line = &lines[0];
     assert_eq!(line.result, Outcome::Problem);
     assert_eq!(line.area, "folders");
-    assert!(line.detail.starts_with("The profiles folder "), "{}", line.detail);
+    assert!(
+        line.detail.starts_with("The profiles folder "),
+        "{}",
+        line.detail
+    );
     assert!(line.detail.contains("is outside the data folder"));
     assert_eq!(line.fix, INSIDE_FIX);
     assert_eq!(line.source, SOURCE);
@@ -128,8 +132,17 @@ fn a_folder_that_cannot_be_written_gives_the_error() {
 #[test]
 fn inside_ignores_letter_case_and_dots() {
     let home = Path::new(r"C:\Users\Me\Gremlin Platforms");
-    assert!(is_inside(home, Path::new(r"c:\users\me\gremlin platforms\profiles")));
-    assert!(is_inside(home, Path::new(r"C:\Users\Me\Other\..\Gremlin Platforms\logs")));
-    assert!(!is_inside(home, Path::new(r"C:\Users\Me\Gremlin Platforms Old\logs")));
+    assert!(is_inside(
+        home,
+        Path::new(r"c:\users\me\gremlin platforms\profiles")
+    ));
+    assert!(is_inside(
+        home,
+        Path::new(r"C:\Users\Me\Other\..\Gremlin Platforms\logs")
+    ));
+    assert!(!is_inside(
+        home,
+        Path::new(r"C:\Users\Me\Gremlin Platforms Old\logs")
+    ));
     assert!(!is_inside(home, Path::new(r"D:\Profiles")));
 }

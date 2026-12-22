@@ -87,8 +87,7 @@ fn open_args(row: &Command, args: &Value) -> Result<Map<String, Value>, CallErro
         )));
     }
     for name in &row.args {
-        let ok =
-            matches!(given.get(name), Some(Value::String(s)) if !pytext::strip(s).is_empty());
+        let ok = matches!(given.get(name), Some(Value::String(s)) if !pytext::strip(s).is_empty());
         if !ok {
             return Err(bad(format!("{} needs args.{name}.", cw::q(&row.id))));
         }

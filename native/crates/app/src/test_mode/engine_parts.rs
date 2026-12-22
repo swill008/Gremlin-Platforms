@@ -512,6 +512,13 @@ impl Engine {
         self.osc_manager.clone()
     }
 
+    /// OSC output's routes (server and targets) from OSC's module file now (`osc.diagnose`,
+    /// 09 S194); the defaults when there is no file.
+    #[cfg(feature = "qt")]
+    pub(crate) fn osc_routes(&self) -> gremlin_os_win::osc_net::OscRoutes {
+        super::osc::read_osc_routes(&self.modules_folder)
+    }
+
     /// `output.vjoy_modules()`: the vJoy output modules (vJoy number, name, claim), read fresh.
     #[cfg_attr(
         not(any(test, feature = "qt")),

@@ -461,6 +461,7 @@ mod tests {
             process: Some(Arc::new(Fixed)),
             windows: None,
             census: None,
+            graphics: None,
         });
         assert!(!tracer.enabled());
         let text = state_text(&tracer);

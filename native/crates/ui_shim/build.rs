@@ -42,6 +42,12 @@ fn main() {
             .files(["src/qml_debug_ffi.rs"])
             .cpp_file("src/qml_debug.cpp");
 
+        // 13 S157: the QML debug server in a running copy (its C++ file includes the generated
+        // header of qml_debug_ffi above).
+        builder = builder
+            .files(["src/qml_debug_ready_ffi.rs"])
+            .cpp_file("src/qml_debug_ready.cpp");
+
         builder.include_dir("include").build().export();
     }
 }

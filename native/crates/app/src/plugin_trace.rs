@@ -79,7 +79,11 @@ pub(crate) fn step(tracer: &Tracer, plugin: &str, step: &Step<'_>) {
     if !tracer.row_on(Row::PluginActivity) {
         return;
     }
-    let mut text = format!("{} · {} ms", step_name(step.kind, step.method, step.detail), millis(step.took));
+    let mut text = format!(
+        "{} · {} ms",
+        step_name(step.kind, step.method, step.detail),
+        millis(step.took)
+    );
     if !step.ok {
         text.push_str(" · ");
         text.push_str(if step.code.is_empty() {
@@ -100,13 +104,7 @@ pub(crate) fn step(tracer: &Tracer, plugin: &str, step: &Step<'_>) {
 /// An event or periodic callback a script ran: `what` is "event JoystickButton 3" or
 /// "periodic"; a script's error text (its exception, with the file and line the script
 /// engine names) is written after it as `error: <text> (<script>)`.
-pub(crate) fn script(
-    tracer: &Tracer,
-    name: &str,
-    what: &str,
-    took: Duration,
-    error: Option<&str>,
-) {
+pub(crate) fn script(tracer: &Tracer, name: &str, what: &str, took: Duration, error: Option<&str>) {
     if !tracer.row_on(Row::PluginActivity) {
         return;
     }
@@ -124,12 +122,7 @@ pub(crate) fn script(
 /// A call or event the plugin did not get: `what` names it ("event devices", "tick"; built
 /// only when the row is ticked) and `reason` says why ("too many waiting", "a newer one
 /// replaced it").
-pub(crate) fn dropped(
-    tracer: &Tracer,
-    plugin: &str,
-    what: impl FnOnce() -> String,
-    reason: &str,
-) {
+pub(crate) fn dropped(tracer: &Tracer, plugin: &str, what: impl FnOnce() -> String, reason: &str) {
     if !tracer.row_on(Row::PluginActivity) {
         return;
     }

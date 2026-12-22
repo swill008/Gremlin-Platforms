@@ -40,7 +40,11 @@ fn counters() -> (VirtualClock, Arc<BindingStats>) {
 }
 
 fn all() -> Vec<BindingId> {
-    vec![binding("button 1"), binding("button 2"), binding("button 3")]
+    vec![
+        binding("button 1"),
+        binding("button 2"),
+        binding("button 3"),
+    ]
 }
 
 /// One press of `button`: the event heard, then the binding run.
@@ -72,7 +76,10 @@ fn one_button_pressed_three_times_counts_three_and_the_others_never_ran() {
     assert_eq!(got.bindings.len(), 1);
     assert_eq!(got.bindings[0].binding, binding("button 1"));
     assert_eq!(got.bindings[0].runs, 3);
-    assert_eq!(got.never_ran, vec![binding("button 2"), binding("button 3")]);
+    assert_eq!(
+        got.never_ran,
+        vec![binding("button 2"), binding("button 3")]
+    );
     stats.stop();
 }
 
@@ -151,7 +158,10 @@ fn counting_ends_by_itself_after_the_limit() {
     let (clock, stats) = counters();
     stats.start(all()).unwrap();
     let ends = stats.read().ends_at.unwrap();
-    assert_eq!(ends.duration_since(stats.read().since.unwrap()).unwrap(), LIMIT);
+    assert_eq!(
+        ends.duration_since(stats.read().since.unwrap()).unwrap(),
+        LIMIT
+    );
     clock.step(LIMIT - Duration::from_secs(1));
     assert!(stats.read().counting);
     clock.step(Duration::from_secs(1));

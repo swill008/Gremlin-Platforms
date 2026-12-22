@@ -340,6 +340,50 @@ impl Engine {
         }))
     }
 
+    /// `binding.explain` (13 S147): the Run's wiring's record for one input, read on the input
+    /// thread; runs nothing. No Run: `not_ready`; an unknown device or control: `not_found`.
+    pub(crate) fn live_explain(
+        &self,
+        device: &str,
+        control: &str,
+        value: Option<f64>,
+    ) -> Result<gremlin_core::wiring::PathRecord, CallError> {
+        let not_ready = || {
+            CallError::new(
+                "No profile is running: start the Run first.",
+                Code::NotReady,
+            )
+        };
+        if !self.run_active() {
+            return Err(not_ready());
+        }
+        let (device, control) = (device.to_owned(), control.to_owned());
+        self.on_input(
+            move |e: &Engine| {
+                lock(&e.wiring)
+                    .as_ref()
+                    .map(|w| w.explain(&device, &control, value))
+            },
+            INPUT_WAIT,
+        )?
+        .ok_or_else(not_ready)?
+        .map_err(|text| CallError::new(text, Code::NotFound))
+    }
+
+    /// `bindings.stats` (06 S197): every binding of the running profile, read on the input
+    /// thread; `None` when no profile runs (or the input thread did not answer).
+    pub(crate) fn live_binding_ids(&self) -> Option<Vec<gremlin_core::wiring::BindingId>> {
+        if !self.run_active() {
+            return None;
+        }
+        self.on_input(
+            |e: &Engine| lock(&e.wiring).as_ref().map(Wiring::binding_ids),
+            INPUT_WAIT,
+        )
+        .ok()
+        .flatten()
+    }
+
     /// `outputs.release_all`: lets go of every key and mouse button the Run holds, last
     /// pressed first, as Stop does (vJoy is not held state; Stop puts it at rest). One job on
     /// the input thread, so it is not in the middle of an action. No Run: nothing to release.

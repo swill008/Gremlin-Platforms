@@ -18,14 +18,23 @@ fn tracer(row_on: bool) -> Tracer {
 }
 
 fn user_lines(t: &Tracer) -> Vec<Line> {
-    t.lines().into_iter().filter(|l| l.point == "USER").collect()
+    t.lines()
+        .into_iter()
+        .filter(|l| l.point == "USER")
+        .collect()
 }
 
 /// S227: a button pressed through its action writes one USER line with its action id.
 #[test]
 fn a_button_writes_one_user_line_with_its_action_id() {
     let t = tracer(true);
-    used_on(&t, "Device Library", UserKind::Button, "library.delete", "Delete");
+    used_on(
+        &t,
+        "Device Library",
+        UserKind::Button,
+        "library.delete",
+        "Delete",
+    );
     let lines = user_lines(&t);
     assert_eq!(lines.len(), 1, "{lines:?}");
     assert_eq!(lines[0].control, "Device Library");
@@ -41,14 +50,24 @@ fn a_shortcut_writes_its_command_id() {
     let lines = user_lines(&t);
     assert_eq!(lines.len(), 1);
     assert_eq!(lines[0].control, "Main");
-    assert!(lines[0].detail.starts_with("shortcut file.save"), "{}", lines[0].detail);
+    assert!(
+        lines[0].detail.starts_with("shortcut file.save"),
+        "{}",
+        lines[0].detail
+    );
 }
 
 /// S227 (setting 3): typing writes "changed" and never the text.
 #[test]
 fn a_value_writes_changed_and_never_the_text() {
     let t = tracer(true);
-    used_on(&t, "Options", UserKind::Value, "profileName", "my secret password");
+    used_on(
+        &t,
+        "Options",
+        UserKind::Value,
+        "profileName",
+        "my secret password",
+    );
     let lines = user_lines(&t);
     assert_eq!(lines.len(), 1);
     assert_eq!(lines[0].control, "Options");

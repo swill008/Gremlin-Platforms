@@ -10,8 +10,8 @@ use std::time::Duration;
 
 use gremlin_core::clock::{SystemClock, VirtualClock};
 
-use gremlin_core::start_records::{self, Record};
 use crate::device_history::{Recorder, Seen, ARRIVED, PRESENT, REMOVED};
+use gremlin_core::start_records::{self, Record};
 
 /// A temp folder that goes when the test ends.
 struct TempDir(PathBuf);
@@ -112,7 +112,9 @@ fn it_answers_the_lines_oldest_first_with_the_file_size() {
     ] {
         assert!(first.get(key).is_some(), "{key} missing in {first}");
     }
-    let bytes = fs::metadata(start_records::path(&dir, Record::DeviceHistory)).unwrap().len();
+    let bytes = fs::metadata(start_records::path(&dir, Record::DeviceHistory))
+        .unwrap()
+        .len();
     assert_eq!(reply["result"]["file_bytes"], bytes);
 }
 

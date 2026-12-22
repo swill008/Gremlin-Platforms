@@ -255,12 +255,18 @@ fn input_args(device: &str, control: &str, value: f64) -> Result<(Value, Pressed
         "hat" => {
             // The recorded value is in degrees (north 0, east 90, -1 centred), as path
             // recording reports it; the hat table takes hundredths of a degree.
-            let hundredths = if value < 0.0 { -1 } else { (value * 100.0).round() as i32 };
+            let hundredths = if value < 0.0 {
+                -1
+            } else {
+                (value * 100.0).round() as i32
+            };
             let (x, y) = HatDirection::from_continuous(hundredths).xy();
             json!({"device": device, "kind": kind, "id": id, "value": [x, y]})
         }
         // A key's index is `extended << 8 | scan code`.
-        _ => json!({"kind": "key", "id": id & 0xFF, "extended": id >> 8 != 0, "value": value != 0.0}),
+        _ => {
+            json!({"kind": "key", "id": id & 0xFF, "extended": id >> 8 != 0, "value": value != 0.0})
+        }
     };
     let pressed = Pressed {
         device: device.to_owned(),

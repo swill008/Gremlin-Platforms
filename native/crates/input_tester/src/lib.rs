@@ -16,6 +16,7 @@ pub mod compare;
 pub mod devices;
 pub mod log;
 pub mod logfiles;
+pub mod memory_lines; // 02 S155: the tester's MEMORY lines (--memory-lines)
 pub mod pytext;
 pub mod result;
 pub mod state;

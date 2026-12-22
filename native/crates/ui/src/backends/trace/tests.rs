@@ -292,7 +292,9 @@ fn the_response_times_parts_tick_through_the_backend_and_the_tree() {
             "devices",
             "device-answers",
             "lists-cards",
-            "live-log"
+            "live-log",
+            "calls-per-window-open",
+            "startup"
         ]
     );
     r.backend.set_response_all(false);

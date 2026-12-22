@@ -383,6 +383,18 @@ impl Wiring {
         self.dispatch.explain(device, control, value)
     }
 
+    /// Every binding of the profile once, in the profile's order (`bindings.stats`'s list of
+    /// the bindings that never ran, 06 S197).
+    pub fn binding_ids(&self) -> Vec<BindingId> {
+        let mut seen = HashSet::new();
+        self.dispatch
+            .binding_ids
+            .iter()
+            .filter(|id| seen.insert(*id))
+            .cloned()
+            .collect()
+    }
+
     /// The outputs actions write to (the app sets the real ones before the Run).
     pub fn set_outputs(&mut self, outputs: Outputs) {
         self.outputs = outputs;

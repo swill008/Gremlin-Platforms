@@ -960,7 +960,7 @@ fn start() -> Result<Audit, Skip> {
         let ready = !shown.is_empty()
             && audit
                 .call("commands", &json!({}))
-                .is_ok_and(|v| v.as_array().is_some_and(|a| !a.is_empty()));
+                .is_ok_and(|v| v["commands"].as_array().is_some_and(|a| !a.is_empty()));
         if ready {
             audit.base = shown;
             return Ok(audit);
@@ -1002,7 +1002,7 @@ fn every_window_the_menu_reaches_opens_and_reads_clean() {
     }
 
     let rows = a.call("commands", &json!({})).expect("commands");
-    let commands: Vec<(String, bool)> = rows
+    let commands: Vec<(String, bool)> = rows["commands"]
         .as_array()
         .expect("commands is a list")
         .iter()

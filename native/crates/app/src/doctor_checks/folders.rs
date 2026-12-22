@@ -133,7 +133,10 @@ pub(super) fn written_lines(folders: &DataFolders) -> Vec<CheckResult> {
                     AREA,
                     WRITTEN,
                     Outcome::Problem,
-                    format!("The {kind} folder {} can't be written: {why}", path.display()),
+                    format!(
+                        "The {kind} folder {} can't be written: {why}",
+                        path.display()
+                    ),
                     WRITE_FIX,
                     SOURCE,
                 )

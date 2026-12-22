@@ -2,12 +2,7 @@ use super::*;
 
 extern "C" {
     /// The C runtime's own read, the one Qt's `qgetenv` ends in: 0 when it answered.
-    fn _wgetenv_s(
-        size: *mut usize,
-        buffer: *mut u16,
-        capacity: usize,
-        name: *const u16,
-    ) -> i32;
+    fn _wgetenv_s(size: *mut usize, buffer: *mut u16, capacity: usize, name: *const u16) -> i32;
 }
 
 /// The value the C runtime holds for `name`, None when it holds none.
@@ -17,7 +12,14 @@ fn c_runtime_value(name: &str) -> Option<String> {
     let mut size = 0usize;
     // SAFETY: the buffer and the name are valid for the call; `size` receives the length
     // with the NUL.
-    let code = unsafe { _wgetenv_s(&mut size, buffer.as_mut_ptr(), buffer.len(), name_w.as_ptr()) };
+    let code = unsafe {
+        _wgetenv_s(
+            &mut size,
+            buffer.as_mut_ptr(),
+            buffer.len(),
+            name_w.as_ptr(),
+        )
+    };
     (code == 0 && size > 0).then(|| String::from_utf16_lossy(&buffer[..size - 1]))
 }
 

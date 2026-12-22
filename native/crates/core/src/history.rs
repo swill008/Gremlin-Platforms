@@ -160,7 +160,7 @@ pub trait HistoryFiles: Send + Sync {
 }
 
 mod files;
-pub use files::{write_bytes as safe_write_bytes, FolderFiles};
+pub use files::FolderFiles;
 
 mod describe;
 mod describe_text;

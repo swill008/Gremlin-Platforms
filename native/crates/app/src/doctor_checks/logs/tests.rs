@@ -70,7 +70,9 @@ fn an_allowed_error_is_counted_with_its_to_do_and_is_not_a_warning() {
         "No errors in system.log since this start other than 2 on the allowed list (to-do 212)."
     );
     // Every allowed line names its to-do.
-    assert!(ALLOWED.iter().all(|(text, todo)| !text.is_empty() && !todo.is_empty()));
+    assert!(ALLOWED
+        .iter()
+        .all(|(text, todo)| !text.is_empty() && !todo.is_empty()));
 }
 
 /// More than [`SHOWN`] different errors: the rest are counted in one line.
@@ -101,9 +103,8 @@ fn the_check_reads_the_rotated_log_first_from_the_start_on() {
     std::fs::create_dir_all(&dir).unwrap();
     // The start's time as the log writes it, one minute before the lines below.
     let started = SystemTime::UNIX_EPOCH + Duration::from_secs(1_800_000_000);
-    let at = |secs: u64| {
-        gremlin_core::log::stamp(SystemTime::UNIX_EPOCH + Duration::from_secs(secs))
-    };
+    let at =
+        |secs: u64| gremlin_core::log::stamp(SystemTime::UNIX_EPOCH + Duration::from_secs(secs));
     std::fs::write(
         dir.join("system.log.1"),
         format!(

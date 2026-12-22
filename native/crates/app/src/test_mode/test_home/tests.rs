@@ -134,7 +134,9 @@ fn the_variables_go_through_the_setter_that_qt_sees() {
     assert!(seen
         .iter()
         .any(|(n, v)| n == "QT_QPA_PLATFORM" && v == "offscreen"));
-    assert!(seen.iter().any(|(n, v)| n == "USERPROFILE" && v == dir.as_os_str()));
+    assert!(seen
+        .iter()
+        .any(|(n, v)| n == "USERPROFILE" && v == dir.as_os_str()));
     let mut named: Vec<(String, OsString)> = Vec::new();
     prepare_with(&dir, Some("left"), |name, value| {
         named.push((name.to_owned(), value.to_owned()));

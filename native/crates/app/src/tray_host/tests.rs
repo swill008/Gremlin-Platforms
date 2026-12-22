@@ -330,6 +330,10 @@ impl gremlin_core::trace_memory::MemorySource for FixedProcess {
 fn showing_the_window_from_the_tray_writes_a_tray_out_memory_line() {
     use gremlin_core::clock::{Clock, SystemClock};
     use gremlin_core::trace_memory::{MemoryPart, MemorySources};
+    // The drills' tests turn the program's one tracer on and off: not while this one runs.
+    let _lock = crate::test_mode::tests::GLOBAL_TRACER_LOCK
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
     let count = |tracer: &Tracer| {
         tracer
             .memory_lines(50)
@@ -342,6 +346,7 @@ fn showing_the_window_from_the_tray_writes_a_tray_out_memory_line() {
         process: Some(Arc::new(FixedProcess)),
         windows: None,
         census: None,
+        graphics: None,
     });
     tracer.set_enabled(true);
     tracer.set_memory(MemoryPart::Process, true);

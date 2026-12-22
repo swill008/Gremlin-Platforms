@@ -149,7 +149,14 @@ pub(super) fn lines(
                 todos.join(", ")
             )
         };
-        return vec![CheckResult::new(AREA, CHECK, Outcome::Ok, detail, "", SOURCE)];
+        return vec![CheckResult::new(
+            AREA,
+            CHECK,
+            Outcome::Ok,
+            detail,
+            "",
+            SOURCE,
+        )];
     }
     let mut out: Vec<CheckResult> = errors
         .iter()

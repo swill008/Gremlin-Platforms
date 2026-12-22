@@ -31,3 +31,7 @@ pub mod window_tools_ffi;
 // The QML debug server (01 S220): its one Qt call, before the first QQmlEngine.
 #[cfg(feature = "qt")]
 pub mod qml_debug_ffi;
+
+// 13 S157: the QML debug server in a running copy (--qml-debug-ready, qml.debug.start {now}).
+#[cfg(feature = "qt")]
+pub mod qml_debug_ready_ffi;

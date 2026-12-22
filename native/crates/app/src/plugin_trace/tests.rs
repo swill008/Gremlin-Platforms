@@ -82,7 +82,13 @@ fn an_event_writes_a_plugin_line_naming_its_kind() {
 fn unticked_writes_nothing() {
     let off = tracer(false);
     step(&off, "p", &a_call("state", false, "bad"));
-    script(&off, "s.py", "periodic", Duration::from_millis(1), Some("x"));
+    script(
+        &off,
+        "s.py",
+        "periodic",
+        Duration::from_millis(1),
+        Some("x"),
+    );
     dropped(&off, "p", || panic!("built while unticked"), "why");
     assert!(plugin_lines(&off).is_empty());
     assert!(!off.row_on(Row::PluginActivity));

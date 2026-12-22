@@ -37,12 +37,20 @@ fn an_action_run_through_the_api_writes_no_user_line() {
     rules.set_action_bridge(true, true);
     let request = serde_json::json!({});
     let before = probe_lines();
-    rules.call_js(&mut Reporting, "action_run", &request).unwrap();
+    rules
+        .call_js(&mut Reporting, "action_run", &request)
+        .unwrap();
     assert_eq!(probe_lines(), before, "the API run is not the user");
-    rules.call_js(&mut Reporting, "action_list", &request).unwrap();
+    rules
+        .call_js(&mut Reporting, "action_list", &request)
+        .unwrap();
     assert_eq!(probe_lines(), before, "the list call opens windows");
     used("Main", UserKind::Button, "api.probe", "after");
-    assert_eq!(probe_lines(), before + 1, "a use outside the API is written");
+    assert_eq!(
+        probe_lines(),
+        before + 1,
+        "a use outside the API is written"
+    );
     global().set_row(Row::UserActions, false);
     global().set_enabled(false);
 }

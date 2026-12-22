@@ -20,6 +20,7 @@ pub const BUILD_DEPTH_LIMIT: usize = 64;
 pub const MAX_HOPS: usize = 8;
 
 mod actions;
+pub mod binding_stats; // 06 S197: the binding counters behind bindings.stats
 mod callbacks;
 mod context;
 mod dispatch;

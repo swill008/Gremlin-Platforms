@@ -18,6 +18,11 @@ mod alias_port; // DEV-DB: the device aliases' port over the settings, device li
     )
 )]
 mod api_journal; // control API batch 1: the API's own Undo and Redo of its binding changes
+#[cfg_attr(
+    not(feature = "qt"),
+    allow(dead_code, reason = "the Qt program's start wires it (feature qt)")
+)]
+mod api_row; // 13 S138: the Trace tab's API row over the control API's call observer
 mod axis_refresh;
 #[cfg_attr(
     not(feature = "qt"),
@@ -30,10 +35,20 @@ mod binding_builder; // 15 S9, control API batch 1: the one maker of a new bindi
 #[cfg(feature = "qt")]
 mod context; // the program's mode (normal or test)
 #[cfg(feature = "qt")]
+mod device_history; // 02 S154, 13 S141: the device history file and devices.history
+#[cfg(feature = "qt")]
 mod device_map_world; // J3: what the Device Mapping Editor's pairing reads of the program
 mod device_names; // DEV-DB: a stick's own input names
 #[cfg(feature = "qt")]
 mod diag_source; // J3: what Save Diagnostics reads from the program
+#[cfg_attr(
+    not(feature = "qt"),
+    allow(
+        dead_code,
+        reason = "the doctor's checks are registered by the Qt program (feature qt)"
+    )
+)]
+mod doctor_checks; // 01 S236, S237: the doctor's checks over the program's parts
 #[cfg(feature = "qt")]
 mod editor_install; // WIRE-ACT: the action editors' install over the program
 #[cfg_attr(
@@ -46,6 +61,13 @@ mod editor_world; // ACT-INSTALL: what the action editors' backend asks of the p
     allow(dead_code, reason = "installed by the Qt program (feature qt)")
 )]
 mod editor_worlds; // ACT-WORLDS: the editors' families' worlds over the program's owners
+#[cfg(feature = "qt")]
+mod env_wiring; // 01 S238: the start environment kept at each start (env.changes)
+#[cfg_attr(
+    not(feature = "qt"),
+    allow(dead_code, reason = "the Qt program's start wires it (feature qt)")
+)]
+mod frames_wiring; // 01 S226: the Redraws row's frame signals
 #[cfg_attr(
     not(feature = "qt"),
     allow(dead_code, reason = "the Qt program's start calls it (feature qt)")
@@ -136,6 +158,14 @@ mod modules_feed; // J3: the live presses on Home's cards and in Configure Modul
 mod modules_world; // J3: what Home's cards and Configure Module ask of the program
 mod monitor_tap; // J3: the Input Monitor's tap in the input path
 mod options_host; // J3 WIRE-5: what the Options window asks of the program
+#[cfg_attr(
+    not(feature = "qt"),
+    allow(
+        dead_code,
+        reason = "osc.diagnose and its doctor check run in the Qt program (feature qt)"
+    )
+)]
+mod osc_diagnose; // 09 S194: why a game may not hear OSC (osc.diagnose, the doctor)
 mod osc_feedback;
 mod osc_files_env; // J3: what OSC's file owner asks of the program
 mod osc_host;
@@ -152,6 +182,22 @@ mod pack_owners; // J2-W8: the Export / Import Device window's owners
     )
 )]
 mod plugin_host; // 15 S1-S10: the program plugins (found, run on their own threads, bindings)
+#[cfg_attr(
+    not(feature = "qt"),
+    allow(
+        dead_code,
+        reason = "the program plugins' host runs in the Qt program (feature qt)"
+    )
+)]
+mod plugin_trace; // 15 S55: the Trace tab's Plugins row
+#[cfg_attr(
+    not(feature = "qt"),
+    allow(
+        dead_code,
+        reason = "the Qt program's start and quit call it (feature qt)"
+    )
+)]
+mod previous_run; // 01 S233, 13 S140: how the previous run ended (state, crash.list)
 #[cfg_attr(
     not(feature = "qt"),
     allow(dead_code, reason = "wired by the Qt program (feature qt)")
@@ -205,6 +251,14 @@ mod sensitivity_wiring; // J3 PACK-SENS: the Sensitivity window's program side
 mod server;
 #[cfg_attr(
     not(feature = "qt"),
+    allow(
+        dead_code,
+        reason = "session.record runs in the Qt program (feature qt)"
+    )
+)]
+mod session_record; // 13 S148: the recording behind session.record
+#[cfg_attr(
+    not(feature = "qt"),
     allow(dead_code, reason = "the Qt program runs the shell (feature qt)")
 )]
 mod shell; // J1-A: the second-copy check, start, quit order and qt.log
@@ -218,6 +272,11 @@ mod ssm;
 )]
 mod start_flags; // 01 S218, S220-S222; 13 S135, S136: the start flags' one reader
 mod store_env; // J1-E finish: what the module store's owner asks of the app
+#[cfg_attr(
+    not(feature = "qt"),
+    allow(dead_code, reason = "the Qt program's start wires it (feature qt)")
+)]
+mod system_row; // 01 S228: the System row over Windows' sleep, session and display events
 #[cfg_attr(
     not(any(test, feature = "qt")),
     allow(dead_code, reason = "used by the Qt program (feature qt)")

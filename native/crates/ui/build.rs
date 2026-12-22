@@ -129,6 +129,12 @@ const QT_FILES: &[&str] = &[
     "src/memory_walk.rs",
     // 01 S221-S223: the graphics options at start
     "src/graphics_options.rs",
+    // 01 S226, 13 S146: the Redraws row's frame signals
+    "src/frame_counter.rs",
+    // 01 S227: the User actions row's QML singleton
+    "src/user_trace.rs",
+    // 01 S231: Qt's graphics statistics per window
+    "src/graphics_stats.rs",
 ];
 
 /// C++ files of those models.
@@ -205,6 +211,10 @@ const QT_CPP: &[&str] = &[
     "src/memory_walk.cpp",
     // 01 S221-S223: the window filter for hidden-window release and the shared device
     "src/graphics_options.cpp",
+    // 01 S226, 13 S146: the frame signals, connected only while the Redraws row is on
+    "src/frame_counter.cpp",
+    // 01 S231: `QRhi::statistics()` per window (needs QtGui's versioned include folder, below)
+    "src/graphics_stats.cpp",
 ];
 
 fn main() {
@@ -233,6 +243,33 @@ fn main() {
         builder = builder.qrc("../../../resources.qrc");
         println!("cargo:rerun-if-changed=../../../resources.qrc");
         println!("cargo:rerun-if-changed=../../../gfx/bootstrap-icons.otf");
+        // 01 S231: graphics_stats.cpp includes <rhi/qrhi.h>, which Qt ships only in QtGui's
+        // versioned include folder (`<headers>/QtGui/<version>/QtGui`); qt-build-utils has no
+        // switch for it. Qt is pinned, so the folder is stable for a build.
+        println!("cargo:rerun-if-env-changed=QMAKE");
+        builder = builder.include_dir(qt_gui_versioned_include());
         builder.include_dir("include").build();
     }
+}
+
+/// QtGui's versioned include folder of the Qt that `QMAKE` names (`qmake` on `PATH` without it).
+#[cfg(feature = "qt_base")]
+fn qt_gui_versioned_include() -> String {
+    let qmake = std::env::var("QMAKE").unwrap_or_else(|_| "qmake".to_owned());
+    let query = |name: &str| match std::process::Command::new(&qmake)
+        .args(["-query", name])
+        .output()
+    {
+        Ok(out) if out.status.success() => String::from_utf8_lossy(&out.stdout).trim().to_owned(),
+        Ok(out) => panic!(
+            "{qmake} -query {name} failed: {}",
+            String::from_utf8_lossy(&out.stderr)
+        ),
+        Err(error) => panic!("{qmake} -query {name} could not run: {error}"),
+    };
+    format!(
+        "{}/QtGui/{}/QtGui",
+        query("QT_INSTALL_HEADERS"),
+        query("QT_VERSION")
+    )
 }

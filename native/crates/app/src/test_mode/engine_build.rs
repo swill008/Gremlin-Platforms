@@ -2,7 +2,7 @@
 
 //! The engine's construction: `new`, `with`, `over`, `with_hook_port` and `build`.
 
-use super::osc::{osc_feedback, read_osc_doc};
+use super::osc::{osc_feedback, read_osc_doc, read_osc_routes};
 use super::*;
 
 impl Engine {
@@ -182,14 +182,7 @@ impl Engine {
         // through it only while loopback OSC is on (13 S55); otherwise it records (13 S32).
         let live_osc = {
             let folder = modules_folder.clone();
-            LiveOsc::new(Arc::new(move || {
-                read_osc_doc(&folder)
-                    .and_then(|doc| match doc {
-                        Value::Object(doc) => Some(OscManager::routes_of(&ModuleFile { doc })),
-                        _ => None,
-                    })
-                    .unwrap_or_default()
-            }))
+            LiveOsc::new(Arc::new(move || read_osc_routes(&folder)))
         };
         let loopback_of: Arc<OnceLock<OscManager>> = Arc::default();
         let (hosts, spoken_on) = if live.is_some() {

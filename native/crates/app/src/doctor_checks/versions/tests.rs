@@ -56,7 +56,10 @@ fn run(install: &Install, version: &str, versions: &[(&str, &str)]) -> Vec<Check
     let doctor = Doctor::new();
     let reader: VersionOf = Arc::new(move |file: &Path| {
         let name = file.file_name().unwrap().to_string_lossy().into_owned();
-        versions.get(&name).cloned().unwrap_or_else(|| "2.0.7.0".to_owned())
+        versions
+            .get(&name)
+            .cloned()
+            .unwrap_or_else(|| "2.0.7.0".to_owned())
     });
     for c in checks_with(&install.0, &install.exe(), version, reader) {
         doctor.register(c);
@@ -105,7 +108,9 @@ fn a_missing_file_or_version_is_named() {
         .collect();
     assert_eq!(found.len(), 2, "{found:?}");
     assert_eq!(found[0].0, Outcome::Warning);
-    assert!(found[0].1.starts_with("gremlin-ctl.exe is not beside the program"));
+    assert!(found[0]
+        .1
+        .starts_with("gremlin-ctl.exe is not beside the program"));
     assert_eq!(
         found[1],
         (

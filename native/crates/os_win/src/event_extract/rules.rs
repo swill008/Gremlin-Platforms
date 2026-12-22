@@ -66,7 +66,9 @@ const RULES: [Rule; 9] = [
     Rule {
         channel: "System",
         provider: "Service Control Manager",
-        ids: &[7000, 7001, 7009, 7011, 7022, 7023, 7024, 7026, 7031, 7032, 7034],
+        ids: &[
+            7000, 7001, 7009, 7011, 7022, 7023, 7024, 7026, 7031, 7032, 7034,
+        ],
         needs: Needs::Service,
     },
     // Windows Update installs (19 installed, 20 failed).
@@ -230,7 +232,9 @@ fn plain(xml: &str) -> String {
 pub(super) fn parse(xml: &str) -> Option<Raw> {
     let provider = attribute(open_tag(xml, "Provider")?, "Name")?;
     let id = element(xml, "EventID")?.parse().ok()?;
-    let level = element(xml, "Level").and_then(|l| l.parse().ok()).unwrap_or(4);
+    let level = element(xml, "Level")
+        .and_then(|l| l.parse().ok())
+        .unwrap_or(4);
     let stamp = attribute(open_tag(xml, "TimeCreated")?, "SystemTime")?;
     let secs = iso::parse(stamp.get(..19)?)?;
     let data = xml.split_once("</System>").map_or("", |(_, rest)| rest);

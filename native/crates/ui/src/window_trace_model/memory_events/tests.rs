@@ -108,7 +108,14 @@ fn a_close_then_its_release_trims_once_even_with_tracing_off() {
     let mut held = HeldCloses::default();
     let mut lines = Vec::new();
     let mut emit = |e: MemoryEvent, l: &str| lines.push((e, l.to_owned()));
-    note_event(&trim, &mut held, false, "window-closed", "Options", &mut emit);
+    note_event(
+        &trim,
+        &mut held,
+        false,
+        "window-closed",
+        "Options",
+        &mut emit,
+    );
     let mut trims = 0;
     finish_release(&trim, &mut held, true, &mut emit, &mut || trims += 1);
     assert_eq!(trims, 1);

@@ -505,6 +505,7 @@ impl HotPlugSink for EngineHotPlug {
     }
 }
 
+mod drill_calls; // 13 S144: fire drills
 mod live; // CTL-LIVE (control API batch 1): vjoy.read, inputs.read, outputs.*, input.simulate, run.pause
 #[cfg_attr(
     not(feature = "qt"),

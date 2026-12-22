@@ -10,13 +10,9 @@
 
 use std::sync::Arc;
 
-use gremlin_core::control::{
-    Arg, ArgType, CallError, CallSpec, Code, ControlApi, LONG_TIMEOUT,
-};
+use gremlin_core::control::{Arg, ArgType, CallError, CallSpec, Code, ControlApi, LONG_TIMEOUT};
 use gremlin_os_win::diagnostics::{self, Folder};
-use gremlin_os_win::event_extract::{
-    self, iso_time, parse_iso, EventEntry, DAYS, LIMIT,
-};
+use gremlin_os_win::event_extract::{self, iso_time, parse_iso, EventEntry, DAYS, LIMIT};
 use serde_json::{json, Map, Value};
 
 /// The most days back an answer reaches (a bound on the Event Log query).
@@ -30,8 +26,9 @@ pub(crate) struct Parts {
 }
 
 /// The reading: days back, most entries, the scrub; the tests give a fake log.
-type Reader =
-    Arc<dyn Fn(u32, usize, &dyn Fn(&str) -> String) -> Result<Vec<EventEntry>, String> + Send + Sync>;
+type Reader = Arc<
+    dyn Fn(u32, usize, &dyn Fn(&str) -> String) -> Result<Vec<EventEntry>, String> + Send + Sync,
+>;
 
 /// What the call works through.
 struct Env {

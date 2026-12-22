@@ -117,7 +117,11 @@ fn contains(haystack: &[u8], needle: &[u8]) -> bool {
 #[allow(clippy::print_stderr, reason = "a skipped test says why on stderr")]
 fn every_rule_names_a_category_in_the_qt_dll_strings() {
     let bin = std::env::var_os("QMAKE")
-        .and_then(|q| std::path::PathBuf::from(q).parent().map(std::path::Path::to_path_buf))
+        .and_then(|q| {
+            std::path::PathBuf::from(q)
+                .parent()
+                .map(std::path::Path::to_path_buf)
+        })
         .filter(|dir| dir.is_dir())
         .unwrap_or_else(|| std::path::PathBuf::from(r"C:\Qt\6.11.2\msvc2022_64\bin"));
     let Ok(entries) = std::fs::read_dir(&bin) else {
@@ -141,7 +145,9 @@ fn every_rule_names_a_category_in_the_qt_dll_strings() {
         eprintln!("skipped: no Qt6 DLLs in {}", bin.display());
         return;
     }
-    let all = std::iter::once(&PROGRAM_RULE).chain(MEMORY_RULES).chain(SPEED_RULES);
+    let all = std::iter::once(&PROGRAM_RULE)
+        .chain(MEMORY_RULES)
+        .chain(SPEED_RULES);
     for rule in all {
         let category = category_of(rule);
         // A wildcard stem ("qt.scenegraph.time") must start a name; a full name must end

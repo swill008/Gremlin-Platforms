@@ -384,7 +384,11 @@ fn a_replayed_hat_is_in_degrees_and_an_extended_key_is_split() {
     let file = write_session(
         &dir,
         "s.jsonl",
-        &[header(false), input(0, "hat 1", 90.0), input(1, "key 284", 1.0)],
+        &[
+            header(false),
+            input(0, "hat 1", 90.0),
+            input(1, "key 284", 1.0),
+        ],
     );
     let api = api_over(&dir, false, true);
     let rig = rig_on(&api, None);
