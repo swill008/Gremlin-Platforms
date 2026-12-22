@@ -306,3 +306,59 @@ fn a_restart_keeps_this_starts_qt_switches_out_of_the_new_copy() {
     assert_eq!(command.args, ["--enable"]);
     assert_eq!(command.env_remove, ["QSG_SAMPLES"]);
 }
+
+// 01 S232, 13 S157: the two test switches are read by this reader, off by default, and take no
+// value. Fails on the old code: StartFlags had no `trim_after_close` or `qml_debug_ready`
+// (does not compile).
+#[test]
+fn the_trim_and_debug_ready_switches_are_read_and_off_by_default() {
+    let flags = StartFlags::read(&args(&["--trim-after-close", "--qml-debug-ready"]), false);
+    assert!(flags.trim_after_close && flags.qml_debug_ready);
+    assert!(flags.refused.is_empty(), "{:?}", flags.refused);
+    let plain = StartFlags::read(&args(&["--enable"]), false);
+    assert!(!plain.trim_after_close && !plain.qml_debug_ready);
+    let valued = StartFlags::read(&args(&["--trim-after-close=1"]), false);
+    assert!(!valued.trim_after_close);
+    assert_eq!(valued.refused, ["--trim-after-close: takes no value"]);
+}
+
+// 02 S155: the program passes its QML debug, census and test-home flags on to the Input
+// Tester, as the tester's reader takes them; the program's own flags and the tester's own
+// `--memory-lines` are not passed. Fails on the old code: there was no `tester_args` (does not
+// compile; the tester was started with `--gremlin-dir` only).
+#[test]
+fn the_tester_gets_the_shared_flags_only() {
+    let flags = StartFlags::read(
+        &args(&[
+            "--qml-debug=inspector",
+            "--qml-census",
+            "--test-home",
+            r"E:\RustBuild\mem\x",
+            "--memory-lines",
+            "--trim-after-close",
+            "--qt-env",
+            "QSG_SAMPLES=4",
+            "--profile",
+            "a.xml",
+        ]),
+        false,
+    );
+    let passed = flags.tester_args();
+    assert_eq!(
+        passed,
+        args(&[
+            "--qml-debug=inspector",
+            "--qml-census",
+            "--test-home",
+            r"E:\RustBuild\mem\x",
+        ])
+    );
+    let read = gremlin_core::tool_flags::ToolFlags::read(&passed);
+    assert_eq!(read.qml_debug, flags.qml_debug);
+    assert_eq!(read.test_home, flags.test_home);
+    assert!(read.qml_census && !read.memory_lines);
+    // Without the flags nothing is passed on (setting 15).
+    assert!(StartFlags::read(&args(&["--enable"]), false)
+        .tester_args()
+        .is_empty());
+}

@@ -1054,3 +1054,32 @@ fn a_stale_look_does_not_stop_a_newer_testers_watch() {
     assert_eq!(world.clock.live(), 1, "the new tester keeps its watch");
     assert!(world.link.running());
 }
+
+/// 02 S155: the tester is started with `--gremlin-dir`, then the program's start flags passed
+/// on (a fake start). Fails on the old code: `launch` passed `--gremlin-dir` only and the link
+/// had no `set_pass_on` (does not compile).
+#[test]
+fn the_tester_gets_the_programs_flags_after_the_data_folder() {
+    let world = World::new(json!({"managed": false}));
+    std::fs::write(world.exe(), b"x").expect("exe");
+    world.link.set_pass_on(vec![
+        "--qml-debug=profiler".to_owned(),
+        "--qml-census".to_owned(),
+        "--test-home".to_owned(),
+        r"E:\h".to_owned(),
+    ]);
+    assert_eq!(world.link.launch(true), "");
+    let starts = lock(&world.launcher.starts);
+    assert_eq!(starts.len(), 1);
+    assert_eq!(
+        starts[0].1,
+        [
+            "--gremlin-dir",
+            r"<ROOT>\data",
+            "--qml-debug=profiler",
+            "--qml-census",
+            "--test-home",
+            r"E:\h",
+        ]
+    );
+}
