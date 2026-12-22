@@ -5,7 +5,7 @@
 """Read-only reader for a Save Diagnostics zip (a "support report").
 
     python tools/bundle_report.py <zip>                 one-page summary
-    python tools/bundle_report.py <zip> --search REGEX  matching lines, with file and line
+    python tools/bundle_report.py <zip> --search REGEX  matching lines (file, line)
     python tools/bundle_report.py <zip> --compare <zip2>  what differs between two zips
 
 The summary shows the doctor's list (the README.txt block that starts
@@ -38,7 +38,7 @@ Bundle = dict[str, str]
 
 
 def load(path: str | Path) -> Bundle:
-    """The text of every entry of the zip, by entry name (undecodable bytes replaced)."""
+    """The text of every entry of the zip, by entry name (bad bytes replaced)."""
     out: Bundle = {}
     with zipfile.ZipFile(path) as zf:
         for info in zf.infolist():
@@ -58,7 +58,7 @@ def _lines(bundle: Bundle, name: str) -> list[str]:
 
 
 def _log_names(bundle: Bundle, stem: str) -> list[str]:
-    """`logs/<stem>` and its rotated copies, oldest first (`.2`, `.1`, then the file)."""
+    """`logs/<stem>` and its rotated copies, oldest first (`.2`, `.1`, the file)."""
     base = f"logs/{stem}"
     rotated = sorted(
         (n for n in bundle if re.fullmatch(re.escape(base) + r"\.\d+", n)),
@@ -111,7 +111,8 @@ def _flatten(value: object, prefix: str = "") -> dict[str, str]:
 
 
 def environment(bundle: Bundle) -> dict[str, str]:
-    """The newest start's environment (the last readable line of start-environments.jsonl)."""
+    """The newest start's environment (last readable line of
+    start-environments.jsonl)."""
     newest: dict[str, str] = {}
     for line in _lines(bundle, "logs/start-environments.jsonl"):
         try:
@@ -139,7 +140,7 @@ def log_problems(bundle: Bundle) -> tuple[dict[str, int], list[str]]:
 
 
 def memory_lines(bundle: Bundle) -> list[str]:
-    """Every MEMORY line of trace.log (and its rotated copies), as `time control detail`."""
+    """Every MEMORY line of trace.log (and rotated copies), as `time control detail`."""
     out: list[str] = []
     for name in _log_names(bundle, "trace.log"):
         for line in _lines(bundle, name):
@@ -162,15 +163,23 @@ def summary(bundle: Bundle, errors_shown: int = 8, memory_shown: int = 5) -> str
 
     out += ["", "Previous run"]
     prev = previous_run(bundle)
-    out.append(f"  {prev}" if prev else "  no line about a run that did not end cleanly")
+    out.append(
+        f"  {prev}" if prev else "  no line about a run that did not end cleanly"
+    )
 
     out += ["", "Versions"]
     vers = versions(bundle)
-    out += [f"  {k}: {v}" for k, v in vers.items()] if vers else ["  versions.json not read"]
+    out += (
+        [f"  {k}: {v}" for k, v in vers.items()]
+        if vers
+        else ["  versions.json not read"]
+    )
 
     out += ["", "Environment (newest start)"]
     env = environment(bundle)
-    out += [f"  {k}: {v}" for k, v in sorted(env.items())] if env else ["  none recorded"]
+    out += (
+        [f"  {k}: {v}" for k, v in sorted(env.items())] if env else ["  none recorded"]
+    )
 
     counts, errors = log_problems(bundle)
     out += ["", "Log"]
@@ -186,14 +195,17 @@ def summary(bundle: Bundle, errors_shown: int = 8, memory_shown: int = 5) -> str
     out += ["", "Memory"]
     mem = memory_lines(bundle)
     if mem:
-        out.append(f"  {len(mem)} MEMORY lines in trace.log; the last {min(memory_shown, len(mem))}:")
+        shown = min(memory_shown, len(mem))
+        out.append(f"  {len(mem)} MEMORY lines in trace.log; the last {shown}:")
         out += [f"  {ln}" for ln in mem[-memory_shown:]]
     else:
         out.append("  no MEMORY lines in trace.log")
     return "\n".join(out) + "\n"
 
 
-def search(bundle: Bundle, pattern: str, ignore_case: bool = True) -> list[tuple[str, int, str]]:
+def search(
+    bundle: Bundle, pattern: str, ignore_case: bool = True
+) -> list[tuple[str, int, str]]:
     """(file, line number from 1, line) of every line matching the regular expression.
 
     A pattern that is not a valid regular expression is searched as plain text.
@@ -212,7 +224,7 @@ def search(bundle: Bundle, pattern: str, ignore_case: bool = True) -> list[tuple
 
 
 def compare(a: Bundle, b: Bundle) -> str:
-    """What differs between two zips: files, versions, environment, doctor and log levels."""
+    """What differs between two zips: files, versions, environment, doctor, levels."""
     out: list[str] = ["Compare (A -> B)"]
 
     only_a = sorted(set(a) - set(b))
@@ -243,15 +255,23 @@ def compare(a: Bundle, b: Bundle) -> str:
 
     ca, _ = log_problems(a)
     cb, _ = log_problems(b)
-    diff("Log lines per level", {k: str(v) for k, v in ca.items()}, {k: str(v) for k, v in cb.items()})
+    diff(
+        "Log lines per level",
+        {k: str(v) for k, v in ca.items()},
+        {k: str(v) for k, v in cb.items()},
+    )
     return "\n".join(out) + "\n"
 
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Read a Save Diagnostics zip.")
     parser.add_argument("zip", help="the diagnostics zip")
-    parser.add_argument("--search", metavar="REGEX", help="print matching lines with file and line number")
-    parser.add_argument("--case", action="store_true", help="make --search case sensitive")
+    parser.add_argument(
+        "--search", metavar="REGEX", help="print matching lines with file and line"
+    )
+    parser.add_argument(
+        "--case", action="store_true", help="make --search case sensitive"
+    )
     parser.add_argument("--compare", metavar="ZIP2", help="compare with a second zip")
     args = parser.parse_args(argv)
     try:
