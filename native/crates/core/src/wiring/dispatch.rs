@@ -3,11 +3,14 @@
 //! Dispatch of one input event through the wiring's bindings.
 
 use std::panic::{self, AssertUnwindSafe};
+use std::time::Duration;
 
 use super::actions::Request;
 use super::callbacks::{plain_texts, CallbackKind, MonitorBinding, Reentry};
 use super::context::{ActionContext, ModeChange};
 use super::modes::Mode;
+use super::observe::observers;
+use super::path_record::{self, PathBuilder};
 use super::runtime::Dispatch;
 use super::state::{ControlId, InputState};
 use super::MAX_HOPS;
@@ -74,6 +77,8 @@ impl Dispatch {
                     notice("Logical Device Loop", &text);
                 }
             }
+            observers()
+                .each(|o| o.dropped(&event.device_guid, "a Logical Device loop was stopped"));
             return false;
         }
         // Change Mode and Pause act at once, so they hold for the sent event.
@@ -327,10 +332,60 @@ impl Dispatch {
         if let Some((device, kind, index)) = traced {
             self.trace_wiring(&event, device, kind, index, &natives);
         }
-        self.run_callbacks(outputs, &event, &natives);
+        // Path row (06 S196): one check while unticked, nothing built.
+        let mut path = self.path_begin(traced);
+        self.run_callbacks(outputs, &event, &natives, path.as_mut());
+        if let Some(builder) = path {
+            self.path_end(builder, &event);
+        }
         if traced.is_some() {
             trace::end_input();
         }
+    }
+
+    /// A reason record for this input: while the Path row and the control are ticked (axes
+    /// at the axis rate limit), or while an observer wants every record.
+    pub(super) fn path_begin(
+        &mut self,
+        traced: Option<(trace::DeviceKey, trace::Kind, u32)>,
+    ) -> Option<PathBuilder> {
+        let line =
+            traced.is_some_and(|(device, kind, index)| self.path_row_due(device, kind, index));
+        if !line && !observers().wants_path() {
+            return None;
+        }
+        Some(PathBuilder::new(self.run_scope.clock(), line))
+    }
+
+    /// The Path row is ticked and, for an axis, its last PATH line is older than the axis
+    /// rate allows (01 S148).
+    fn path_row_due(&mut self, device: trace::DeviceKey, kind: trace::Kind, index: u32) -> bool {
+        let tracer = self.trace_tap.tracer();
+        if !tracer.row_on(trace::Row::Path) {
+            return false;
+        }
+        if kind != trace::Kind::Axis {
+            return true;
+        }
+        let interval = Duration::from_secs_f64(1.0 / tracer.axis_rate().max(0.1));
+        let now = self.run_scope.clock().monotonic();
+        match self.path_axis_last.get(&(device, index)) {
+            Some(last) if now.saturating_sub(*last) < interval => false,
+            _ => {
+                self.path_axis_last.insert((device, index), now);
+                true
+            }
+        }
+    }
+
+    /// The record built: its PATH line (when the row asked for it), then the observers.
+    fn path_end(&self, builder: PathBuilder, event: &Event) {
+        let line = builder.line();
+        let record = builder.finish(self, event);
+        if line {
+            path_record::write_line(&self.trace_tap.tracer(), &record);
+        }
+        observers().each(|o| o.path(&record));
     }
 
     /// `trace_ticked`: the stick input's (device, kind, index) when tracing is on and it is
@@ -406,7 +461,13 @@ impl Dispatch {
             .collect()
     }
 
-    fn run_callbacks(&mut self, outputs: &mut Outputs, event: &Event, natives: &[usize]) {
+    fn run_callbacks(
+        &mut self,
+        outputs: &mut Outputs,
+        event: &Event,
+        natives: &[usize],
+        mut path: Option<&mut PathBuilder>,
+    ) {
         let key = event.key();
         let mut still = Vec::new();
         for (mode, cb) in self.pending.remove(&key).unwrap_or_default() {
@@ -417,7 +478,12 @@ impl Dispatch {
                 still.push((mode, cb));
                 continue;
             }
-            match self.call(outputs, cb, event, ModeType::Foreign, &mode) {
+            let probe = path.as_deref().map(PathBuilder::call_begin);
+            let result = self.call(outputs, cb, event, ModeType::Foreign, &mode);
+            if let (Some(builder), Some(probe)) = (path.as_deref_mut(), probe) {
+                builder.call_end(self, cb, probe, &result);
+            }
+            match result {
                 Ok(true) => {
                     if self.callbacks[cb].waits_for_end() {
                         still.push((mode, cb));
@@ -431,7 +497,12 @@ impl Dispatch {
             }
         }
         for &cb in natives {
-            match self.call(outputs, cb, event, ModeType::Native, &event.mode) {
+            let probe = path.as_deref().map(PathBuilder::call_begin);
+            let result = self.call(outputs, cb, event, ModeType::Native, &event.mode);
+            if let (Some(builder), Some(probe)) = (path.as_deref_mut(), probe) {
+                builder.call_end(self, cb, probe, &result);
+            }
+            match result {
                 Ok(true) => {
                     if self.callbacks[cb].waits_for_end() {
                         still.push((event.mode.clone(), cb));
@@ -502,9 +573,14 @@ impl Dispatch {
             }))
         };
         self.ld_path = path;
+        let actions = matches!(kind, CallbackKind::Actions(_));
         self.callbacks[cb].kind = Some(kind);
         let result = match outcome {
             Ok(Ok(emitted)) => {
+                if actions {
+                    let binding = &self.binding_ids[cb];
+                    observers().each(|o| o.binding_ran(binding));
+                }
                 self.apply_requests(outputs);
                 for virtual_event in emitted {
                     self.process_event(outputs, virtual_event);

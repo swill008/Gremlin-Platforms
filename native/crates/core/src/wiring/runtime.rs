@@ -5,6 +5,7 @@
 use std::cell::{Cell, RefCell};
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
+use std::time::Duration;
 
 use super::actions::{ActionSequence, Request, Requests};
 use super::callbacks::{
@@ -15,6 +16,8 @@ use super::dispatch::{describe_input, device_name};
 use super::factory::{ActionFactory, BuildContext};
 use super::logical::LogicalDevice;
 use super::modes::ModeStack;
+use super::observe::{observers, BindingId};
+use super::path_record::{control_text, PathRecord};
 use super::state::{InputState, Inputs, NoInputState};
 use super::virtual_buttons::VirtualButton;
 use crate::error::{ErrorText, GremlinError, Result};
@@ -78,6 +81,12 @@ pub(super) struct Dispatch {
     /// The tracer and control names for the WIRING line and the current input (the app sets
     /// the module layer's; none: the program's own tracer).
     pub(super) trace_tap: TraceTap,
+    /// Each callback's binding (an axis or hat used as a button: both its callbacks).
+    pub(super) binding_ids: Vec<BindingId>,
+    /// Device id -> the profile's name for it.
+    pub(super) device_names: HashMap<String, String>,
+    /// The Path row's last line per axis (the axis rate limit, 01 S148).
+    pub(super) path_axis_last: HashMap<(trace::DeviceKey, u32), Duration>,
 }
 
 impl Wiring {
@@ -111,6 +120,7 @@ impl Wiring {
     ) -> Result<Self> {
         let requests = Requests::default();
         let mut callbacks = Vec::new();
+        let mut binding_ids: Vec<BindingId> = Vec::new();
         let mut lists: Vec<Vec<usize>> = Vec::new();
         let mut own: Table = HashMap::new();
         let next_virtual = Cell::new(1u32);
@@ -136,8 +146,14 @@ impl Wiring {
                 hook(&ctx);
             }
         }
-        let mut add = |callbacks: &mut Vec<Callback>, mode: &str, key: InputKey, cb: Callback| {
+        let mut add = |callbacks: &mut Vec<Callback>,
+                       ids: &mut Vec<BindingId>,
+                       id: &BindingId,
+                       key: InputKey,
+                       cb: Callback| {
+            let mode = id.mode.as_str();
             callbacks.push(cb);
+            ids.push(id.clone());
             let index = callbacks.len() - 1;
             let modes = own.entry(mode.to_owned()).or_default();
             match modes.get(&key) {
@@ -169,7 +185,13 @@ impl Wiring {
                 input_type,
                 identifier,
             };
-            for binding in &input.bindings {
+            for (n, binding) in input.bindings.iter().enumerate() {
+                let id = BindingId {
+                    device: device_guid.clone(),
+                    control: control_text(input_type, identifier),
+                    mode: input.mode.clone(),
+                    n: u32::try_from(n + 1).unwrap_or(u32::MAX),
+                };
                 let ctx = BuildContext {
                     profile,
                     factory,
@@ -205,7 +227,8 @@ impl Wiring {
                         let virtual_key = template.key();
                         add(
                             &mut callbacks,
-                            &input.mode,
+                            &mut binding_ids,
+                            &id,
                             virtual_key,
                             Callback {
                                 kind: Some(CallbackKind::Actions(root)),
@@ -215,7 +238,8 @@ impl Wiring {
                         );
                         add(
                             &mut callbacks,
-                            &input.mode,
+                            &mut binding_ids,
+                            &id,
                             key.clone(),
                             Callback {
                                 kind: Some(CallbackKind::Virtual { button, template }),
@@ -226,7 +250,8 @@ impl Wiring {
                     }
                     None => add(
                         &mut callbacks,
-                        &input.mode,
+                        &mut binding_ids,
+                        &id,
                         key.clone(),
                         Callback {
                             kind: Some(CallbackKind::Actions(root)),
@@ -251,6 +276,11 @@ impl Wiring {
             }
         }
         let known = profile.modes.iter().map(|m| m.name.clone()).collect();
+        let device_names = profile
+            .devices
+            .iter()
+            .map(|d| (normalize_guid(&d.device_id), d.device_name.clone()))
+            .collect();
         Ok(Self {
             dispatch: Dispatch {
                 callbacks,
@@ -279,6 +309,9 @@ impl Wiring {
                 monitor: None,
                 tracer: None,
                 trace_tap: TraceTap::default(),
+                binding_ids,
+                device_names,
+                path_axis_last: HashMap::new(),
             },
             outputs: Outputs::default(),
         })
@@ -295,6 +328,7 @@ impl Wiring {
         d.ld_loop_told.clear();
         d.ld_notified = false;
         d.mode_watchers.clear();
+        d.path_axis_last.clear();
         d.run_scope.begin();
         self.outputs.set_running(true);
         if d.modes.start_run(mode) {
@@ -332,6 +366,21 @@ impl Wiring {
         if d.modes.end_run() {
             d.note_mode_change(before, None);
         }
+        d.path_axis_last.clear();
+        observers().each(|o| o.run_stopped());
+    }
+
+    /// `binding.explain` (13 S147): whether `control` ("button 3") of `device` (its id or the
+    /// profile's name for it) would run each binding now at `value`, and what stops the
+    /// others; runs nothing (the record the Path row writes, 06 S196). An unknown device or
+    /// control is an error.
+    pub fn explain(
+        &self,
+        device: &str,
+        control: &str,
+        value: Option<f64>,
+    ) -> std::result::Result<PathRecord, String> {
+        self.dispatch.explain(device, control, value)
     }
 
     /// The outputs actions write to (the app sets the real ones before the Run).
@@ -490,6 +539,12 @@ impl Wiring {
         if let Some(tracer) = &timing {
             tracer.timing_dispatch(&event);
             tracer.timing_begin(&event);
+        }
+        // Run observers (06 S196): one check while none is added.
+        if observers().active() {
+            if let Some(seen) = self.dispatch.seen(&event) {
+                observers().each(|o| o.event(&seen));
+            }
         }
         self.dispatch.process_event(&mut self.outputs, event);
         if let Some(tracer) = &timing {
