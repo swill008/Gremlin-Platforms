@@ -3198,3 +3198,5 @@ progress updates). Log those from now on so whole-batch quotes are measured.
 | 2026-12-21 | TR-ROWS (3 trace rows) + LL-REFRESH (Live Log add-and-drop) + LIVE-DUP (double lines, real, fixed) + WS-C file fix | agents (parallel) | rough guess 20-30 min | 3-8 min each | 17:54–18:06 |
 | 2026-12-21 | Follow-ups FU-227..232 (6 agents) and test fixers FX-A/B/C | agents (parallel) | rough guess 15-30 min | 2-12 min each | 18:04–18:36 |
 | 2026-12-21 | Lead: merges, compile fixes, clippy x3 rounds, crate tests (5153 + 1369 passed), release build, window audit 8 | lead merge + checks + build | - | ~50 min with waits | 17:53–18:49 |
+| 2026-12-21 | Docs: DOC-LIVE (map + audit) and DOC-NOTES (What's New + Help) in parallel, lead to-do/timings | docs agents | rough guess 15-30 min | 4-5 min each | 18:53–18:59 |
+| 2026-12-21 | Window tests 445/1 (Elite folder helper race, fixed in the test), installer 28 s, backup, quit, install 6 s, start, re-time 27 windows | window suite + install + measurement | ~11 + 2 + 5 min | 11 + 1 + 2 + 2 min | 18:49–19:06 |
