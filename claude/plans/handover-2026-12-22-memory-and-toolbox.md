@@ -15,3 +15,8 @@ Newest state: 05:52. Worktree `E:\RustBuild\wt\act-stage2`, branch act/stage2 (l
 1. Open question: write the spec text for the 20 program rows in Build now (pages 01, 03, 07, 13) for the user's OK. Not answered yet.
 2. Then: one picture (Qt categories row, from a real screenshot) for OK; split table + contract; agents (max 10); one build; checks; picture compare; dev install; PC downloads asked one by one (Qt Creator 381 MB, RenderDoc, VMMap 7.6 MB, RAMMap 0.7 MB, Windows Performance Analyzer, UMDH and GFlags), all on E:.
 3. After the build: hidden-window graphics test, trace the modules ~90 MiB, explain the user's copy's extra 70-100 MiB, measure software drawing's processor cost, test the shared device; then fixes through the spec.
+
+## 06:20 state
+- Build running (workflow "build-now-memory-tools", started ~06:08): contract, 12 writers in E:\RustBuild\wt\mt-<name> on branches mem/<name>, merge into mem/tools (in act-stage2), one build, checks, picture compare.
+- PC tools installed on C: (user: "all pc software installs to c"): Qt Creator 21.0.1 (C:\Qt\qtcreator-21.0.1, the user signed in), RenderDoc 1.47, VMMap, RAMMap, Windows Performance Analyzer and UMDH/GFlags (Windows Kits), WinDbg. Installers kept in E:\Tools\Downloads.
+- User approval 06:20: "after you build the program you can install it on my pc and test it to look for why so much memory is used and how we can reduce the memory usage". So: dev install (2.0.7, no push), then measure on the user's copy with reads only (Memory row, perf.memory, census, VMMap; ticks put back afterwards) and on test copies for experiments (Qt switches, hidden-window release, shared device, software drawing); report causes and reduction options with savings and effort. No fixes without the user's yes.
