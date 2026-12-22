@@ -46,6 +46,7 @@ def dump_bytes(
     handles: list[str] | None = None,
     threads: list[dict] | None = None,
     names: dict[int, str] | None = None,
+    crash_context: tuple[int, int] | None = None,  # (rsp, rip) at the crash
 ) -> bytes:
     threads = threads if threads is not None else []
     names = names or {}
@@ -66,7 +67,10 @@ def dump_bytes(
         return at
 
     sysinfo = put(struct.pack("<HHHBB", arch, 0, 0, 0, 0) + b"\0" * 40)
-    mod_strings = [put(_str(r"C:\prog\gremlin_platforms.exe")), put(_str(r"C:\Windows\System32\ntdll.dll"))]
+    mod_strings = [
+        put(_str(r"C:\prog\gremlin_platforms.exe")),
+        put(_str(r"C:\Windows\System32\ntdll.dll")),
+    ]
     mods = struct.pack("<I", 2)
     for base, size, stamp, name_rva in (
         (EXE_BASE, EXE_SIZE, 0x1111, mod_strings[0]),
@@ -89,10 +93,24 @@ def dump_bytes(
         thread_blob += struct.pack("<II", len(ctx), ctx_rva)
     threadlist = put(thread_blob)
 
-    streams = [(7, 56, sysinfo), (4, len(mods), modlist), (3, len(thread_blob), threadlist)]
+    streams = [
+        (7, 56, sysinfo),
+        (4, len(mods), modlist),
+        (3, len(thread_blob), threadlist),
+    ]
     if exception:
         tid, code, address = exception
-        raw = struct.pack("<IIIIQQ", tid, 0, code, 0, 0, address) + b"\0" * 100
+        # MINIDUMP_EXCEPTION_STREAM: thread id, pad, 152-byte record, ThreadContext.
+        record = struct.pack("<IIQQ", code, 0, 0, address) + b"\0" * 128
+        raw = struct.pack("<II", tid, 0) + record
+        if crash_context:
+            ctx = bytearray(1232)
+            struct.pack_into("<Q", ctx, resolve_freeze.CTX_RSP, crash_context[0])
+            struct.pack_into("<Q", ctx, resolve_freeze.CTX_RIP, crash_context[1])
+            raw += struct.pack("<II", len(ctx), put(bytes(ctx)))
+        else:
+            raw += struct.pack("<II", 0, 0)
+        assert len(raw) == 168
         streams.append((6, len(raw), put(raw)))
     if handles is not None:
         type_rvas = {t: put(_str(t)) for t in sorted(set(handles))}
@@ -113,19 +131,29 @@ def dump_bytes(
 
 
 def sample_dump() -> bytes:
-    exe = lambda off: EXE_BASE + off  # noqa: E731
-    nt = lambda off: NTDLL_BASE + off  # noqa: E731
+    def exe(off: int) -> int:
+        return EXE_BASE + off
+
+    def nt(off: int) -> int:
+        return NTDLL_BASE + off
+
     return dump_bytes(
         exception=(11, 0xC0000005, exe(0x40)),
         handles=["Event", "Event", "Mutant"],
         names={11: "window", 22: "device-reader"},
         threads=[
             {  # the window thread: stuck in the exe, called from the exe
-                "tid": 11, "start": STACK_START, "rsp": STACK_START + 16, "rip": exe(0x40),
+                "tid": 11,
+                "start": STACK_START,
+                "rsp": STACK_START + 16,
+                "rip": exe(0x40),
                 "stack": [0x1234, 0, exe(0x100), 0xDEAD_BEEF, exe(0x200)],
             },
             {  # a thread in a wait
-                "tid": 22, "start": STACK_START, "rsp": STACK_START, "rip": nt(0x9000),
+                "tid": 22,
+                "start": STACK_START,
+                "rsp": STACK_START,
+                "rip": nt(0x9000),
                 "stack": [nt(0x9100), exe(0x300), 5],
             },
         ],
@@ -162,8 +190,12 @@ def test_frames_are_top_frame_then_module_addresses_from_the_stack_scan() -> Non
 
 
 def test_describe_names_frames_and_lists_the_waiting_thread() -> None:
-    text = resolve_freeze.describe(resolve_freeze.parse_dump(sample_dump()), FakeSymbols())
-    assert "Exception 0xc0000005 on thread 11 at gremlin_platforms.exe+0x40  crash_here" in text
+    dump = resolve_freeze.parse_dump(sample_dump())
+    text = resolve_freeze.describe(dump, FakeSymbols())
+    assert (
+        "Exception 0xc0000005 on thread 11 at gremlin_platforms.exe+0x40  crash_here"
+        in text
+    )
     assert "Handles: 3 (Event 2, Mutant 1)" in text
     assert 'Thread 11 "window"' in text
     assert "  gremlin_platforms.exe+0x100  poll_window (b.rs:9)" in text
@@ -178,7 +210,8 @@ def test_a_dump_without_names_says_how_to_get_them() -> None:
         def name_of(self, module: str, offset: int) -> None:
             return None
 
-    text = resolve_freeze.describe(resolve_freeze.parse_dump(sample_dump()), NoSymbols())
+    dump = resolve_freeze.parse_dump(sample_dump())
+    text = resolve_freeze.describe(dump, NoSymbols())
     assert "put the .pdb files beside the .exe" in text
 
 
@@ -198,7 +231,9 @@ def test_refuses_what_is_not_an_x64_dump() -> None:
         resolve_freeze.parse_dump(sample_dump()[:40])
 
 
-def test_system_module_is_used_only_when_stamp_and_size_match(tmp_path: pathlib.Path) -> None:
+def test_system_module_is_used_only_when_stamp_and_size_match(
+    tmp_path: pathlib.Path,
+) -> None:
     dump = resolve_freeze.parse_dump(sample_dump())
     pe = bytearray(0x200)
     struct.pack_into("<I", pe, 0x3C, 0x80)
@@ -215,7 +250,9 @@ def test_system_module_is_used_only_when_stamp_and_size_match(tmp_path: pathlib.
 
 
 def test_main_reads_a_dmp_file_by_its_signature(
-    tmp_path: pathlib.Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+    tmp_path: pathlib.Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
 ) -> None:
     class Fake(FakeSymbols):
         def __init__(self, folder: str) -> None:
@@ -235,3 +272,49 @@ def test_main_reads_a_dmp_file_by_its_signature(
     text_file = tmp_path / "trace.log"
     text_file.write_text("nothing here\n", encoding="utf-8")
     assert not resolve_freeze.is_dump_file(str(text_file))
+
+
+def test_crash_frames_come_from_the_exception_streams_context() -> None:
+    """The thread list holds the crash handler's context for the faulting thread;
+    the exception stream's ThreadContext is the crash site."""
+    handler = EXE_BASE + 0x900
+    crash = EXE_BASE + 0x40
+    dump = resolve_freeze.parse_dump(
+        dump_bytes(
+            exception=(11, 0xC0000005, crash),
+            crash_context=(STACK_START, crash),
+            threads=[
+                {
+                    "tid": 11,
+                    "start": STACK_START,
+                    "rsp": STACK_START + 8,
+                    "rip": handler,
+                    "stack": [0, EXE_BASE + 0x100],
+                }
+            ],
+        )
+    )
+    thread = dump.threads[0]
+    assert (thread.rip, thread.rsp) == (crash, STACK_START)
+    assert resolve_freeze.thread_frames(dump, thread)[:2] == [
+        ("gremlin_platforms.exe", 0x40),
+        ("gremlin_platforms.exe", 0x100),
+    ]
+
+
+def test_a_folder_module_of_another_build_is_not_named(
+    tmp_path: pathlib.Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    pe = bytearray(0x200)
+    struct.pack_into("<I", pe, 0x3C, 0x80)
+    pe[0x80:0x84] = b"PE\0\0"
+    struct.pack_into("<I", pe, 0x80 + 8, 0x9999)  # the dump says 0x1111
+    struct.pack_into("<I", pe, 0x80 + 80, EXE_SIZE)
+    (tmp_path / "gremlin_platforms.exe").write_bytes(pe)
+    symbols = resolve_freeze.Symbols.__new__(resolve_freeze.Symbols)
+    symbols.folder = str(tmp_path)
+    symbols.bases = {}
+    symbols.extra = {}
+    symbols.expected = {"gremlin_platforms.exe": (0x1111, EXE_SIZE)}
+    assert symbols.base_of("gremlin_platforms.exe") is None
+    assert "different build" in capsys.readouterr().err

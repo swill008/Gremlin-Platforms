@@ -32,8 +32,9 @@ import os
 import re
 import struct
 import sys
-from dataclasses import dataclass, field
 from ctypes import wintypes
+from dataclasses import dataclass, field
+from typing import Protocol
 
 FRAME = re.compile(
     r"^(?P<indent>(?:.*\s)?)(?P<module>[^\s+!]+\.(?:exe|dll))"
@@ -127,6 +128,9 @@ class Symbols:
         # file name (lower case) -> full path, for modules not in the folder (system
         # files that match a dump's module by build stamp and size).
         self.extra: dict[str, str] = {}
+        # file name (lower case) -> (TimeDateStamp, SizeOfImage) the dump recorded; a
+        # module of the folder with other values is a different build.
+        self.expected: dict[str, tuple[int, int]] = {}
 
     def base_of(self, module: str) -> int | None:
         key = module.lower()
@@ -138,7 +142,17 @@ class Symbols:
         if not os.path.isfile(path) and key in self.extra:
             path = self.extra[key]
             quiet = True
-        if os.path.isfile(path):
+        wrong_build = False
+        if os.path.isfile(path) and not quiet and key in self.expected:
+            found = _pe_stamp(path)
+            wrong_build = found is not None and found != self.expected[key]
+        if wrong_build:
+            print(
+                f"{module}: different build than the dump's (stamp or size differ); "
+                "frames stay unnamed",
+                file=sys.stderr,
+            )
+        elif os.path.isfile(path):
             wanted = self.next_base
             self.next_base += 0x1000_0000
             got = self.dbg.SymLoadModuleExW(
@@ -201,7 +215,7 @@ def resolve(text: str, symbols: Symbols) -> str:
     return "".join(out)
 
 
-# ---- .dmp files (the dump reader of the future spec, "Repo scripts") ------------------
+# ---- .dmp files (the dump reader of the future spec, "Repo scripts") ---------------
 
 MDMP = b"MDMP"
 ST_THREAD_LIST = 3
@@ -213,6 +227,8 @@ ST_THREAD_NAMES = 24
 ARCH_AMD64 = 9
 CTX_RSP = 0x98
 CTX_RIP = 0xF8
+EXC_CONTEXT_AT = 160  # ThreadContext location after the 152-byte exception record
+EXC_STREAM_SIZE = 168
 MAX_SCANNED = 48  # frames kept per thread
 WAIT_WORDS = ("wait", "sleep", "getmessage", "peekmessage", "acquire", "lock", "park")
 
@@ -259,6 +275,10 @@ class Dump:
             if m.base <= address < m.base + m.size:
                 return m.file, address - m.base
         return None
+
+
+class SymbolSource(Protocol):
+    def name_of(self, module: str, offset: int) -> str | None: ...
 
 
 def _string(data: bytes, rva: int) -> str:
@@ -327,6 +347,16 @@ def _parse_dump(data: bytes) -> Dump:
             "<IIIIQQ", data, rva
         )
         dump.exception = DumpException(tid, code, address)
+        # The thread list holds the crash handler's context for the faulting thread;
+        # the crash-time one is the exception stream's ThreadContext (as .ecxr).
+        if streams[ST_EXCEPTION][0] >= EXC_STREAM_SIZE:
+            ctx_size, ctx_rva = struct.unpack_from("<II", data, rva + EXC_CONTEXT_AT)
+            if ctx_size > CTX_RIP + 8:
+                (rsp,) = struct.unpack_from("<Q", data, ctx_rva + CTX_RSP)
+                (rip,) = struct.unpack_from("<Q", data, ctx_rva + CTX_RIP)
+                for thread in dump.threads:
+                    if thread.tid == tid:
+                        thread.rsp, thread.rip = rsp, rip
     if ST_HANDLE_DATA in streams:
         dump.handle_stream = True
         rva = streams[ST_HANDLE_DATA][1]
@@ -388,7 +418,7 @@ def system_modules(dump: Dump, system_dir: str) -> dict[str, str]:
     return found
 
 
-def describe(dump: Dump, symbols) -> str:
+def describe(dump: Dump, symbols: SymbolSource) -> str:
     """The report text. `symbols` has `name_of(module, offset) -> str | None`."""
 
     def named(frame: tuple[str, int]) -> tuple[str, str]:
@@ -434,13 +464,15 @@ def describe(dump: Dump, symbols) -> str:
                 break
     out.append("")
     out.append(
-        "Wait chain (threads with a wait among their first 8 frames; a dump does not "
-        "say who holds a lock):"
+        "Wait chain (threads with a wait among their first 8 frames; a dump does "
+        "not say who holds a lock):"
     )
     if waits:
         out.extend(f"  {w}" for w in waits)
     else:
-        out.append("  none named; put the .pdb files beside the .exe to name the frames")
+        out.append(
+            "  none named; put the .pdb files beside the .exe to name the frames"
+        )
     return "\n".join(out) + "\n"
 
 
@@ -466,6 +498,9 @@ def main_dump(source: str, folder: str) -> int:
     try:
         windir = os.environ.get("SystemRoot", r"C:\Windows")
         symbols.extra = system_modules(dump, os.path.join(windir, "System32"))
+        symbols.expected = {
+            m.file.lower(): (m.stamp, m.size) for m in dump.modules
+        }
         sys.stdout.write(describe(dump, symbols))
     finally:
         symbols.close()
