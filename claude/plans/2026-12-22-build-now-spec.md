@@ -18,7 +18,7 @@ Written from the list of record (`2026-12-22-choices.md`, THE LIST, Status "Buil
 
 ## Page 07, Device Mapping Editor
 
-- **S124** (changed) A picture is drawn on screen from a copy no bigger than the screen needs (the area it is shown in, times the screen's pixel ratio, with room for zoom up to the editor's limit), and printed and exported from the original at full size. (Was: only pictures over about 4000 pixels on a side were drawn from a screen-sized copy.)
+- **S124** unchanged (user 2026-12-22: "leave the editor as is. option b"); the "Editor pictures at shown size" row is not picked.
 
 ## Page 13, control API
 
