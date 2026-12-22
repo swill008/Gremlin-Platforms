@@ -32,6 +32,7 @@ use gremlin_core::output::{Key, MouseButton};
 use gremlin_core::profile_xml::{Binding, Element, Input, Profile};
 use gremlin_core::run_scope::AtStop;
 use gremlin_core::sync::lock;
+use gremlin_core::trace::{self, Row};
 use gremlin_core::wiring::{
     property_text, Action, ActionContext, ActionFactory, BuildContext, ControlId, InputState,
     LogicalDevice, Request,
@@ -44,6 +45,7 @@ use gremlin_scripting::{
 };
 
 use crate::outputs::AppInputs;
+use crate::plugin_trace;
 
 /// The library action type of a script callback's binding.
 pub const ACTION_TAG: &str = "script-callback";
@@ -761,10 +763,27 @@ impl Action for CallbackAction {
             self.held = held;
         }
         let script_event = script_event(event);
+        // One check while the Plugin activity row is unticked (15 S55).
+        let traced = trace::global().row_on(Row::PluginActivity);
+        let began = traced.then(|| ctx.monotonic());
         let outcome = match self.target {
             Target::Input => loaded.host.call(self.id, &script_event),
             Target::Key => loaded.host.call_key(self.id, &script_event),
         };
+        if let Some(began) = began {
+            let what = format!(
+                "event {} {}",
+                script_event.input_type, script_event.identifier
+            );
+            let error = outcome.as_ref().err().map(ToString::to_string);
+            plugin_trace::script(
+                trace::global(),
+                &loaded.name,
+                &what,
+                ctx.monotonic().saturating_sub(began),
+                error.as_deref(),
+            );
+        }
         if let Err(error) = outcome {
             log::error!(target: "system", "Script '{}': {error}", loaded.name);
         }
@@ -815,7 +834,21 @@ fn fire(
     ctx: &mut ActionContext<'_>,
 ) {
     if let Some(loaded) = run.scripts.get(script) {
-        if let Err(error) = loaded.host.call_periodic(id) {
+        let began = trace::global()
+            .row_on(Row::PluginActivity)
+            .then(|| ctx.monotonic());
+        let outcome = loaded.host.call_periodic(id);
+        if let Some(began) = began {
+            let error = outcome.as_ref().err().map(ToString::to_string);
+            plugin_trace::script(
+                trace::global(),
+                &loaded.name,
+                "periodic",
+                ctx.monotonic().saturating_sub(began),
+                error.as_deref(),
+            );
+        }
+        if let Err(error) = outcome {
             log::error!(
                 target: "system",
                 "Periodic callback of script '{}' raised an exception: {error}",
