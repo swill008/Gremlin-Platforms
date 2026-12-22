@@ -754,7 +754,7 @@ fn the_shared_rules() {
     assert!(!decoded_bigger_than_shown([141, 141], [100, 100]));
     assert!(decoded_bigger_than_shown([142, 142], [100, 100]));
     assert_eq!(picture_decoded_bytes([1408, 1408]), 7_929_856);
-    assert_eq!(screen_buffers_bytes([2953, 1789]), 42_264_136);
+    assert_eq!(screen_buffers_bytes([2953, 1789]), 42_263_336);
     let now = base();
     assert!(close(processor_percent(None, &now), 3.0));
     let later = ProcessMemory {
