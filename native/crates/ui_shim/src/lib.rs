@@ -28,10 +28,13 @@ pub mod pictures_ffi;
 #[cfg(feature = "qt")]
 pub mod window_tools_ffi;
 
-// The QML debug server (01 S220): its one Qt call, before the first QQmlEngine.
-#[cfg(feature = "qt")]
-pub mod qml_debug_ffi;
-
 // 13 S157: the QML debug server in a running copy (--qml-debug-ready, qml.debug.start {now}).
+// Its C++ calls the QML debug start (01 S220) in gremlin_qt_tools.
 #[cfg(feature = "qt")]
 pub mod qml_debug_ready_ffi;
+
+// This crate's own test program links gremlin_qt_tools for `qml_debug_ready.cpp`'s calls (the
+// program links it through gremlin_app). Only in tests: gremlin_qt_tools' tests use this crate's
+// off-screen application, so this crate's library never names it (one copy in each program).
+#[cfg(all(test, feature = "qt"))]
+extern crate gremlin_qt_tools;

@@ -1,22 +1,24 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The QML object census (01 S218, 13 S133; `qt_base`): [`QtCensus`], core's
+//! The QML object census (01 S218, 13 S133; feature `qt`): [`QtCensus`], core's
 //! [`CensusSource`] over Qt's object hooks (`src/qml_census.cpp`). While counting, each QObject
 //! made or ended is noted by address; its type and the QML file that made it are read later on
 //! the window thread; the counts run from a mark. Off, no census hook is called and nothing is
-//! kept. The tracer turns counting on and off ([`CensusSource::set_counting`]); `--qml-census`
-//! starts it before the event loop ([`start_now`]); the control API marks and reads it
-//! (`qml.objects`) and counts every object now without the hooks (`qml.objects.now`, [`now`]).
+//! kept. The program's tracer turns counting on and off ([`CensusSource::set_counting`]);
+//! `--qml-census` starts it before the event loop ([`start_now`]; the program and the Input
+//! Tester, 02 S155); the program's control API marks and reads it (`qml.objects`, [`read`]) and
+//! counts every object now without the hooks (`qml.objects.now`, [`now`]); the tester reads it
+//! at its window's close.
 
 // cxx-qt's generated bridge code holds `unsafe` blocks and `extern` blocks; this file has no
 // hand-written unsafe.
 #![allow(unsafe_code)]
 
+use std::sync::Arc;
+
 use gremlin_core::notices::MainThread;
 use gremlin_core::trace_memory::{CensusRead, CensusSource, CensusType};
 use serde_json::Value;
-
-use crate::main_thread_qt::QtMainThread;
 
 #[cxx_qt::bridge]
 mod ffi {
@@ -47,18 +49,30 @@ mod ffi {
     }
 }
 
-/// What the program log says once when the census cannot start.
-const CANNOT_START: &str =
+/// What the log says once when the census cannot start (the program's log; the Input Tester's
+/// tester.log).
+pub const CANNOT_START: &str =
     "QML object census: not started, Qt's object hooks are not the version it was written for.";
 
-/// The census over Qt's object hooks (the program's one [`CensusSource`]).
-#[derive(Debug, Default, Clone, Copy)]
-pub struct QtCensus;
+/// The census over Qt's object hooks (the program's one [`CensusSource`]); `main` takes the
+/// tracer's turn-on and turn-off to the window thread.
+#[derive(Clone)]
+pub struct QtCensus {
+    main: Arc<dyn MainThread>,
+}
+
+impl QtCensus {
+    /// The census whose turn-on and turn-off are posted through `main` (the program's
+    /// `QtMainThread`).
+    pub fn new(main: Arc<dyn MainThread>) -> Self {
+        Self { main }
+    }
+}
 
 impl CensusSource for QtCensus {
     /// Posted to the window thread; never waits for it.
     fn set_counting(&self, on: bool) {
-        QtMainThread.post(Box::new(move || {
+        self.main.post(Box::new(move || {
             if on {
                 start_now();
             } else {
@@ -68,8 +82,13 @@ impl CensusSource for QtCensus {
     }
 
     fn read(&self, top: usize) -> Result<CensusRead, String> {
-        parse_read(&ffi::census_read(top_arg(top)).to_string())
+        read(top)
     }
+}
+
+/// The counts since the mark, at most `top` types (window thread).
+pub fn read(top: usize) -> Result<CensusRead, String> {
+    parse_read(&ffi::census_read(top_arg(top)).to_string())
 }
 
 /// Starts counting now (window thread; `--qml-census` before the event loop, and the

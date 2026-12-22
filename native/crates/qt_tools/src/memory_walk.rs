@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! 01 S216: the Trace tab's Memory › Windows part, [`QtWindowWalk`], core's [`WindowSource`] over
-//! Qt (feature `qt_base`). One walk of every visible top-level window (`memory_walk.cpp`): its
+//! Qt (feature `qt`). One walk of every visible top-level window (`memory_walk.cpp`): its
 //! graphics device (own, shared, software, not drawn), graphics interface, screen, drawn size,
 //! item and text counts, its most common object types, its pictures (file, decoded size, shown
 //! size, uses), the items under each `gremlinDevice` tag by device, and the window root's
-//! `gremlinMemoryCopies()` (the Device Mapping Editor's copies of its device-map data).
+//! `gremlinMemoryCopies()` (the Device Mapping Editor's copies of its device-map data). The
+//! Input Tester's `--memory-lines` reads the same walk for its window lines (02 S155).
 //!
 //! Core writes the lines and owns their rules (picture bytes, "decoded bigger than shown",
 //! the screen buffers estimate). The walk runs only when core asks (an event while Windows is

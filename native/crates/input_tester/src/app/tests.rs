@@ -59,19 +59,68 @@ fn fake_core(root: &Path) -> TesterCore {
 }
 
 /// One test: Qt allows one application object per process.
+///
+/// 02 S155 (wave 2), on the real path: with `--memory-lines` and a data folder, the window's open
+/// writes to tester.log the process line (Windows' numbers of this test process) and the shared
+/// window walk's line for the loaded window. Fails on the old code: the tester had no `Tools`
+/// and `open_qml` took no start step (it does not compile there); before wave 1 the tester read
+/// no flag but `--gremlin-dir` and wrote no memory line.
 #[test]
 fn the_window_qml_loads_offscreen_over_a_fake_core() {
     gremlin_os_win::process_env::set_or_warn("QT_QPA_PLATFORM", "offscreen");
     let root = repo_root();
     assert!(root.join(WINDOW_QML).is_file(), "{}", root.display());
-    let Some(window) = Window::open(fake_core(&root), &root) else {
+    let data = std::env::temp_dir().join(format!("tester-tools-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&data);
+    std::fs::create_dir_all(&data).expect("the test data folder");
+    let flags = ToolFlags {
+        memory_lines: true,
+        ..ToolFlags::default()
+    };
+    let now = timefmt::now_fn(Arc::new(SystemClock));
+    let mut tools = Tools::at_start(flags, data.to_str(), now);
+    let opened = Window::open_qml(fake_core(&root), &root, &root.join(WINDOW_QML), || {
+        tools.before_engine();
+    });
+    let Some(window) = opened else {
         panic!("InputTester.qml did not load (the Qt messages are above)");
     };
-    assert_eq!(
-        qt_model::root_text_property(window.engine_address(), "title"),
-        "Gremlin-Platforms Input Tester v1.0"
+    let title = qt_model::root_text_property(window.engine_address(), "title");
+    assert_eq!(title, "Gremlin-Platforms Input Tester v1.0");
+    let writing = tools
+        .window_opened(&title)
+        .expect("the memory lines are written");
+    assert!(
+        writing.wait(std::time::Duration::from_secs(10)),
+        "the lines were written"
+    );
+    let log = std::fs::read_to_string(log_path(&data)).expect("tester.log");
+    assert!(
+        log.contains("MEMORY  window opened: Gremlin-Platforms Input Tester v1.0 · private"),
+        "{log}"
+    );
+    assert!(
+        log.contains("MEMORY  Gremlin-Platforms Input Tester v1.0 · "),
+        "the window walk's line: {log}"
     );
     threads::shutdown(std::time::Duration::from_secs(2));
+    let _ = std::fs::remove_dir_all(&data);
+}
+
+// 02 S155: without a flag nothing changes: no tester.log writer is made even with a data folder.
+// Fails on the old code: there was no `Tools` (it does not compile there). No Qt.
+#[test]
+fn without_a_tool_flag_the_tools_write_nothing() {
+    let data = std::env::temp_dir().join(format!("tester-no-tools-{}", std::process::id()));
+    std::fs::create_dir_all(&data).expect("the test data folder");
+    let now = timefmt::now_fn(Arc::new(SystemClock));
+    let tools = Tools::at_start(ToolFlags::default(), data.to_str(), now);
+    assert!(tools.log.is_none() && tools.memory.lines().is_none());
+    assert!(tools
+        .window_opened("Gremlin-Platforms Input Tester v1.0")
+        .is_none());
+    assert!(!log_path(&data).exists());
+    let _ = std::fs::remove_dir_all(&data);
 }
 
 fn qml_source(name: &str) -> String {

@@ -12,8 +12,8 @@
 use std::sync::Arc;
 
 use gremlin_core::control::{Arg, ArgType, CallError, CallSpec, Code, ControlApi, Handler};
-use gremlin_core::trace_memory::{CensusRead, CensusSource};
-use gremlin_ui::qml_census::{self, QtCensus};
+use gremlin_core::trace_memory::CensusRead;
+use gremlin_qt_tools::qml_census;
 use serde_json::{json, Map, Value};
 
 /// How many types an answer lists by default and at most.
@@ -45,7 +45,7 @@ impl Census for Live {
         qml_census::mark()
     }
     fn read(&self, top: usize) -> Result<CensusRead, String> {
-        QtCensus.read(top)
+        qml_census::read(top)
     }
     fn now(&self, top: usize) -> Result<Value, String> {
         qml_census::now(top)

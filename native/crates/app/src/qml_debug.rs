@@ -4,8 +4,8 @@
 //! by `--qml-debug[=set]` (a `qml.debug.start` restart passes that flag on), before the first
 //! QQmlEngine (`make_engine`), so the program's one engine joins it when it is made.
 //!
-//! It listens only on 127.0.0.1 (the host is a literal in `ui_shim/src/qml_debug.cpp`) at a port
-//! picked at start, or connects out to the local socket a tool named, or uses the native
+//! It listens only on 127.0.0.1 (the host is a literal in `qt_tools/src/qml_debug.cpp`, the start
+//! the Input Tester shares, 02 S155) at a port picked at start, or connects out to the local socket a tool named, or uses the native
 //! connector. A Qt tool that started the copy with its own `-qmljsdebugger` (kept from Qt
 //! unless `--qml-debug` is given, `StartFlags::qt_argv`) configures the server itself, its host
 //! fixed to 127.0.0.1. While on: one Warning line in system.log and the Live Log,
@@ -209,34 +209,14 @@ fn qt_argument_address(arg: &str) -> String {
     "Qt argument".to_owned()
 }
 
-/// The Warning line while the server is on.
+/// The Warning line while the server is on (the words the Input Tester writes too, and who
+/// asked).
 pub(crate) fn status_line(status: &QmlDebugStatus) -> String {
     format!(
-        "QML debug server on: services {}, {}, asked by {}",
-        status.services.join(", "),
-        status.address,
+        "{}, asked by {}",
+        gremlin_qt_tools::qml_debug_lines::on_text(&status.services, &status.address),
         status.asked_by
     )
-}
-
-/// How many ports a TCP start tries (a port taken between the pick and Qt's listen).
-#[cfg(feature = "qt")]
-const TCP_TRIES: usize = 3;
-
-/// A port the system gives for 127.0.0.1 now. Qt listens on it right after; its own "Waiting
-/// for connection on port" line confirms it (the shim waits for that line), and a port taken in
-/// between is tried again with another.
-#[cfg(feature = "qt")]
-fn free_port() -> Option<u16> {
-    std::net::TcpListener::bind((std::net::Ipv4Addr::LOCALHOST, 0))
-        .and_then(|listener| listener.local_addr())
-        .ok()
-        .map(|address| address.port())
-}
-
-#[cfg(feature = "qt")]
-fn shim(keys: &str, transport: &str, port: u16) -> String {
-    gremlin_ui_shim::qml_debug_ffi::qml_debug::gremlin_qml_debug_start(keys, transport, port)
 }
 
 /// Starts the server the flags ask for (nothing without `--qml-debug`). Window thread, after the
@@ -246,20 +226,12 @@ pub(crate) fn start(flags: &StartFlags, since: String) {
     let Some(plan) = plan(flags) else {
         return;
     };
-    let address = if plan.transport == "tcp" {
-        (0..TCP_TRIES)
-            .filter_map(|_| free_port())
-            .map(|port| shim(&plan.keys, "tcp", port))
-            .find(|address| !address.is_empty())
-            .unwrap_or_default()
-    } else {
-        shim(&plan.keys, &plan.transport, 0)
-    };
+    let address = gremlin_qt_tools::qml_debug::start(&plan.keys, &plan.transport);
     if address.is_empty() {
         ::log::error!(
             target: "system",
-            "The QML debug server couldn't start ({}); it stays off",
-            plan.transport
+            "{}",
+            gremlin_qt_tools::qml_debug_lines::failed_text(&plan.transport)
         );
         return;
     }
@@ -304,15 +276,11 @@ pub(crate) fn start_now(
     since: String,
 ) -> Result<QmlDebugStatus, String> {
     let keys = services.qt_keys();
-    let address = (0..TCP_TRIES)
-        .filter_map(|_| free_port())
-        .map(|port| {
-            gremlin_ui_shim::qml_debug_ready_ffi::qml_debug_ready::gremlin_qml_debug_start_now(
-                &keys, port,
-            )
-        })
-        .find(|address| !address.is_empty())
-        .unwrap_or_default();
+    let address = gremlin_qt_tools::qml_debug::on_free_port(|port| {
+        gremlin_ui_shim::qml_debug_ready_ffi::qml_debug_ready::gremlin_qml_debug_start_now(
+            &keys, port,
+        )
+    });
     if address.is_empty() {
         ::log::error!(
             target: "system",

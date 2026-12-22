@@ -14,7 +14,13 @@ workspace = true
 # handler, the QML engine, the screens' Rust backends and the window calls over ui_shim and
 # gremlin_ui (`qt_base`). Off by default so the workspace builds and tests without
 # Qt (and `--test-api` stays the headless engine CI's corpus runs); the program is built with it.
-qt = ["dep:gremlin_ui_shim", "dep:regex", "gremlin_ui_shim/qt", "gremlin_ui/qt_base"]
+qt = [
+    "dep:gremlin_ui_shim",
+    "dep:regex",
+    "gremlin_ui_shim/qt",
+    "gremlin_qt_tools/qt",
+    "gremlin_ui/qt_base",
+]
 
 [dependencies]
 gremlin_core = { path = "../core" }
@@ -35,6 +41,9 @@ getrandom.workspace = true
 # 15 S27: a plugin's file plan carries the bytes as base64 (plugin_host/files.rs).
 base64.workspace = true
 gremlin_ui_shim = { path = "../ui_shim", optional = true }
+# 02 S155: the Qt tools the program shares with the Input Tester (the QML debug start, the QML
+# object census, the window walk; Qt only with `qt`) and the QML debug server's lines (Qt-free).
+gremlin_qt_tools = { path = "../qt_tools" }
 
 [dev-dependencies]
 # TEST-RULES: the rule checks (core/src/rules.rs) the test worlds run when they end.

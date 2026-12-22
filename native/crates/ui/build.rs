@@ -123,10 +123,6 @@ const QT_FILES: &[&str] = &[
     // 15 S4-S10 (program plugins): the Plugins window's list and a plugin window's bridge
     "src/plugins_model.rs",
     "src/plugin_bridge.rs",
-    // 01 S218, 13 S133: the QML object census (Qt's object hooks)
-    "src/qml_census.rs",
-    // 01 S216: the Trace tab's Memory › Windows walk
-    "src/memory_walk.rs",
     // 01 S221-S223: the graphics options at start
     "src/graphics_options.rs",
     // 01 S226, 13 S146: the Redraws row's frame signals
@@ -204,11 +200,6 @@ const QT_CPP: &[&str] = &[
     "src/title_bars.cpp",
     // 15 S8 (program plugins): the bridge's factory
     "src/plugin_bridge.cpp",
-    // 01 S218, 13 S133: the census declares Qt's exported `qtHookData` itself (no private
-    // include path)
-    "src/qml_census.cpp",
-    // 01 S216: the window walk (items, pictures, graphics device per window)
-    "src/memory_walk.cpp",
     // 01 S221-S223: the window filter for hidden-window release and the shared device
     "src/graphics_options.cpp",
     // 01 S226, 13 S146: the frame signals, connected only while the Redraws row is on

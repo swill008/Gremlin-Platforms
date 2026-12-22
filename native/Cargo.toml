@@ -6,6 +6,7 @@ members = [
     "crates/drivers",
     "crates/actions",
     "crates/scripting",
+    "crates/qt_tools",
     "crates/ui",
     "crates/ui_shim",
     "crates/app",
