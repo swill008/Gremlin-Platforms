@@ -208,7 +208,10 @@ fn categories_switch_and_read_back() {
             "response-times/device-maps",
             "response-times/windows-pages",
             "response-times/profiles-files",
-            "response-times/devices"
+            "response-times/devices",
+            "response-times/device-answers",
+            "response-times/lists-cards",
+            "response-times/live-log"
         ]
     );
     assert!(t.categories().iter().all(|c| !c.ticked));
