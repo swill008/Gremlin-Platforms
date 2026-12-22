@@ -28,6 +28,7 @@ This is the single list of the program's documents. When a document is added, li
 |---|---|
 | `claude/todo.md` | The to-do list. |
 | `claude/timings.md` | The timing table; every time quoted to the user comes from it. |
+| `claude/plans/2026-12-22-choices.md` | Future debugging tools: the list of record of diagnostic and memory tools (section "THE LIST"). "Build now" rows are the current build; "Future" rows are picked or to decide for later (to-do 234). |
 | `claude/plans/` | Plans, contracts and briefs. Its own `claude/plans/README.md` lists them. |
 | `claude/audits/` | Audits and studies. Its own `claude/audits/README.md` lists them. |
 | `release-notes/` | One notes file per release (also shown in the program's What's New window). |

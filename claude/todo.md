@@ -9,9 +9,9 @@ Only valid concerns are tracked here (user, 2026-12-11: "I want to track only va
 | OPEN | 14 |
 | PARTLY | 2 |
 | HANDS-ON | 7 |
-| PLANNED | 19 |
+| PLANNED | 20 |
 | PARKED | 10 |
-| Total | 51 |
+| Total | 52 |
 
 ## Open concerns
 
@@ -104,6 +104,10 @@ Only valid concerns are tracked here (user, 2026-12-11: "I want to track only va
     Kept: only the user can run these on the real PC, sticks, screens and game (user, 2026-12-21, question 33 l: one hands-on checklist).
 
 ## Planned features and ideas (need the user's decisions)
+
+234. PLANNED (checked 2026-12-22) Future debugging tools: the picked diagnostic and memory tools not in the current build, to choose from later.
+    The list of record is claude/plans/2026-12-22-choices.md, section "THE LIST": rows with Status "Future (picked)" (38) and "Future (to decide)" (5); "Build now" rows are the current build. Each goes through the spec first.
+    Kept: the user's toolbox decision (2026-12-22, "lets put a link to the living documents as future debugging tools").
 
 6. PLANNED (checked 2026-12-16) Idea: a Problems panel that shows the rule checks' findings in the app (unused actions, missing Logical controls, damaged module files, two inputs on one vJoy output), each with Go to.
     The checks exist in native/crates/core/src/rules.rs, for tests only (profile, device folders, Run leftovers) but no window or page uses them today.
