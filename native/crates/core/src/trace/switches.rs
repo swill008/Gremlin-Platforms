@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! What the tracer traces: ticks per control and device, the switchable rows (HidHide,
-//! Screen Saver, Window, Timing, Response Times, OSC, Memory, Qt categories) and the category
-//! list.
+//! Screen Saver, Window, Timing, Response Times, OSC, Memory, Qt categories, and the seven rows
+//! of `rows`) and the category list.
 
 use super::*;
 
@@ -231,7 +231,7 @@ impl Tracer {
     }
 
     /// A step's lines (the step, then its parts), written while Tracing is on and the step's
-    /// part is ticked (a freeze, `None`: any part).
+    /// part is ticked (a freeze, `None`: any part that starts the freeze detection).
     pub fn response_group(&self, part: Option<ResponsePart>, texts: &[String], warning: bool) {
         self.response_entry(part, texts, &[], warning);
     }
@@ -423,8 +423,8 @@ impl Tracer {
 
     /// The rows in the Trace tab's order (`hidhide`, `screen-saver-mode`, `window`,
     /// `timing`, `osc`, `osc/<area>`, `response-times`, `response-times/<part>`, `memory`,
-    /// `memory/<part>`, `qt-categories`, then `qt-categories/<category>`), each with whether it
-    /// is ticked. A parent is ticked when all its parts are.
+    /// `memory/<part>`, `qt-categories`, `qt-categories/<category>`, then each [`Row`] by its
+    /// key), each with whether it is ticked. A parent is ticked when all its parts are.
     pub fn categories(&self) -> Vec<Category> {
         let s = self.state();
         let mut out = vec![
@@ -477,6 +477,10 @@ impl Tracer {
             name: format!("qt-categories/{}", c.key()),
             ticked: s.qt_categories.contains(c),
         }));
+        out.extend(Row::ALL.iter().map(|r| Category {
+            name: r.key().into(),
+            ticked: s.rows.contains(r),
+        }));
         out
     }
 
@@ -515,9 +519,13 @@ impl Tracer {
                     None => return false,
                 }
             }
-            other => match other.strip_prefix("osc/").and_then(OscArea::from_key) {
-                Some(area) => self.set_osc(area, on),
-                None => return false,
+            other => match (
+                Row::from_key(other),
+                other.strip_prefix("osc/").and_then(OscArea::from_key),
+            ) {
+                (Some(row), _) => self.set_row(row, on),
+                (None, Some(area)) => self.set_osc(area, on),
+                (None, None) => return false,
             },
         }
         true

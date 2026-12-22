@@ -355,7 +355,7 @@ fn a_marked_step_ends_in_another_call_and_is_written_when_slow() {
 }
 
 #[test]
-fn the_ticks_are_the_seven_parts_and_read_back_by_name() {
+fn the_ticks_are_the_nine_parts_and_read_back_by_name() {
     let (t, _clock) = tracer();
     assert!(t.set_category("response-times/device-maps", true));
     assert!(t.set_category("response-times/devices", true));
@@ -376,21 +376,24 @@ fn the_ticks_are_the_seven_parts_and_read_back_by_name() {
             "Device answers per build",
             "Lists and cards",
             "Live Log (read and draw)",
+            "Calls per window open",
+            "Startup",
         ]
     );
 }
 
-/// 01 S205, D-TRACE-RESPONSE-ROWS: three new sub-rows, all off by default, "0 of 7".
+/// 01 S205, D-TRACE-RESPONSE-ROWS: three new sub-rows, all off by default (01 S225 adds two
+/// more: "0 of 9").
 #[test]
 fn the_three_new_rows_exist_and_start_unticked() {
     let (t, _clock) = tracer();
-    assert_eq!(Part::ALL.len(), 7);
+    assert_eq!(Part::ALL.len(), 9);
     let rows: Vec<_> = t
         .categories()
         .into_iter()
         .filter(|c| c.name.starts_with("response-times"))
         .collect();
-    assert_eq!(rows.len(), 1 + 7, "the parent and its seven parts");
+    assert_eq!(rows.len(), 1 + 9, "the parent and its nine parts");
     for key in ["device-answers", "lists-cards", "live-log"] {
         let name = format!("response-times/{key}");
         let row = rows.iter().find(|c| c.name == name).expect(&name);
@@ -537,7 +540,8 @@ fn every_timed_call_names_a_step_in_the_list_and_every_step_is_used() {
             file.display()
         );
     }
-    for step in STEPS {
+    // The start's one figure is written here (`startup_figure`), not timed at a call site.
+    for step in STEPS.iter().filter(|s| s.id != FIGURE_ID) {
         assert!(
             used.iter().any(|(id, _)| id == step.id),
             "the step '{}' is in the list but no call site times it",
@@ -1063,3 +1067,4 @@ fn no_other_code_makes_a_tool_window_by_itself() {
 }
 
 mod going_on;
+mod new_ticks;

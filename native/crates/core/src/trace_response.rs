@@ -17,7 +17,11 @@
 //! called from the window thread every 250 ms): a beat that comes [`FREEZE_MS`] or more
 //! after the one before it writes the length of the gap and the step that ran in it, or
 //! the last step before it when no step was running. That needs no step to cover the freeze,
-//! only one ticked part (Log When Not Responding is its own option).
+//! only one ticked part that [`Part::freezes`] (Log When Not Responding is its own option).
+//! The two ticks Calls per window open and Startup (01 S229, S230) measure only their own
+//! steps: ticked alone, they start no freeze detection and no stack sampling (setting 38).
+//! Every Startup step is written, whatever its length (the start split into its parts), and
+//! [`startup_figure`] writes the one figure from the process start to the logs opening.
 //!
 //! A beat counts only when the thread that posts the beats ([`Response::poster_tick`], a timer
 //! thread) was itself on time since the one before: a PC asleep, or a timer that was starved,
@@ -44,9 +48,9 @@
 
 use std::cell::{Cell, RefCell};
 use std::collections::VecDeque;
-use std::sync::atomic::{AtomicU8, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU16, Ordering};
 use std::sync::{Arc, Mutex};
-use std::time::Duration;
+use std::time::{Duration, SystemTime};
 
 use crate::clock::Clock;
 use crate::sync::lock;
@@ -147,7 +151,8 @@ fn sample_lines(freeze: &Freeze) -> Vec<String> {
     lines
 }
 
-/// The seven ticks of the row (the last three, 01 S205 D-TRACE-RESPONSE-ROWS, are off by default).
+/// The nine ticks of the row (01 S205 D-TRACE-RESPONSE-ROWS added the three after Devices, 01
+/// S225 the last two; every one is unticked by default).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub enum Part {
     DeviceMaps,
@@ -157,10 +162,14 @@ pub enum Part {
     DeviceAnswers,
     ListsCards,
     LiveLog,
+    /// Each window or page open's steps (01 S229).
+    CallsPerWindowOpen,
+    /// The program's start split into its steps (01 S230).
+    Startup,
 }
 
 impl Part {
-    pub const ALL: [Part; 7] = [
+    pub const ALL: [Part; 9] = [
         Self::DeviceMaps,
         Self::WindowsPages,
         Self::ProfilesFiles,
@@ -168,6 +177,8 @@ impl Part {
         Self::DeviceAnswers,
         Self::ListsCards,
         Self::LiveLog,
+        Self::CallsPerWindowOpen,
+        Self::Startup,
     ];
 
     /// The saved name.
@@ -180,6 +191,8 @@ impl Part {
             Self::DeviceAnswers => "device-answers",
             Self::ListsCards => "lists-cards",
             Self::LiveLog => "live-log",
+            Self::CallsPerWindowOpen => "calls-per-window-open",
+            Self::Startup => "startup",
         }
     }
 
@@ -193,13 +206,38 @@ impl Part {
             Self::DeviceAnswers => "Device answers per build",
             Self::ListsCards => "Lists and cards",
             Self::LiveLog => "Live Log (read and draw)",
+            Self::CallsPerWindowOpen => "Calls per window open",
+            Self::Startup => "Startup",
         }
     }
 
     pub fn from_key(key: &str) -> Option<Self> {
         Self::ALL.into_iter().find(|p| p.key() == key)
     }
+
+    /// Ticking this part starts the freeze detection and its stack samples. The two that measure
+    /// only their own steps do not (setting 38).
+    pub const fn freezes(self) -> bool {
+        !matches!(self, Self::CallsPerWindowOpen | Self::Startup)
+    }
+
+    const fn bit(self) -> u16 {
+        1 << self as u16
+    }
 }
+
+/// The parts that start the freeze detection, one bit each.
+const FREEZE_BITS: u16 = {
+    let mut bits = 0;
+    let mut i = 0;
+    while i < Part::ALL.len() {
+        if Part::ALL[i].freezes() {
+            bits |= Part::ALL[i].bit();
+        }
+        i += 1;
+    }
+    bits
+};
 
 /// One timed step: its id (what the call site says), its part and how the line names it.
 #[derive(Debug)]
@@ -417,7 +455,42 @@ pub const STEPS: &[Step] = &[
     step("dev.driver_version", D, "Read a driver's version"),
     step("dev.hidhide_query", D, "Ask HidHide"),
     step("dev.ssm_switch", D, "Screen Saver Mode switches devices"),
+    // The program's start (01 S230): the one figure, then the steps from the logs opening on.
+    step(
+        FIGURE_ID,
+        Part::Startup,
+        "process start until the logs opened",
+    ),
+    step("startup.settings", Part::Startup, "settings read"),
+    step("startup.qt_app", Part::Startup, "Qt application made"),
+    step("startup.devices", Part::Startup, "devices found"),
+    step("startup.drivers", Part::Startup, "output drivers opened"),
+    step("startup.qml_engine", Part::Startup, "QML engine made"),
+    step("startup.main_window", Part::Startup, "main window loaded"),
+    step(
+        "startup.first_frame",
+        Part::Startup,
+        "main window's first frame",
+    ),
+    step("startup.profile", Part::Startup, "profile loaded"),
+    step(
+        "startup.services",
+        Part::Startup,
+        "control API, OSC and plugins started",
+    ),
+    step("startup.run", Part::Startup, "Run started"),
+    // A window or page open's steps (01 S229).
+    step(
+        "open.command",
+        Part::CallsPerWindowOpen,
+        "command to component",
+    ),
+    step("open.create", Part::CallsPerWindowOpen, "window made"),
+    step("open.first_frame", Part::CallsPerWindowOpen, "first frame"),
 ];
+
+/// The step [`startup_figure`] writes (no call site times it: it is one figure).
+const FIGURE_ID: &str = "startup.before_logs";
 
 /// The step an id names.
 pub fn step_of(id: &str) -> Option<&'static Step> {
@@ -490,7 +563,9 @@ struct Shared {
 pub(crate) struct Response {
     clock: Arc<dyn Clock>,
     /// The parts to measure, one bit each; 0: the row is off.
-    watched: AtomicU8,
+    watched: AtomicU16,
+    /// The start's one figure is written (once per program).
+    figure_written: AtomicBool,
     shared: Mutex<Shared>,
 }
 
@@ -498,23 +573,37 @@ fn ms(d: Duration) -> u64 {
     u64::try_from(d.as_millis()).unwrap_or(u64::MAX)
 }
 
+/// A step of this id is written whatever its length and nesting: the start's steps, so the
+/// start is split into every one of its parts.
+fn every_length(id: &str) -> bool {
+    step_of(id).is_some_and(|step| step.part == Part::Startup)
+}
+
 impl Response {
     pub(crate) fn new(clock: Arc<dyn Clock>) -> Self {
         Self {
             clock,
-            watched: AtomicU8::new(0),
+            watched: AtomicU16::new(0),
+            figure_written: AtomicBool::new(false),
             shared: Mutex::new(Shared::default()),
         }
     }
 
-    /// Measures steps of `parts`, and freezes when there is any. Going on or off forgets the
-    /// beats, steps and samples there were, so a freeze never reaches back before it.
+    /// Measures steps of `parts`, and freezes when one of them [`Part::freezes`]. Going on or
+    /// off forgets the beats, steps and samples there were, so a freeze never reaches back
+    /// before it; the freeze detection going on or off forgets its own (the marks stay).
     pub(crate) fn watch(&self, parts: impl Iterator<Item = Part>) {
-        let bits = parts.fold(0, |bits, part| bits | 1 << part as u8);
+        let bits = parts.fold(0, |bits, part| bits | part.bit());
         let mut shared = lock(&self.shared);
         let before = self.watched.swap(bits, Ordering::AcqRel);
         if (before == 0) != (bits == 0) {
             *shared = Shared::default();
+        } else if ((before & FREEZE_BITS) == 0) != ((bits & FREEZE_BITS) == 0) {
+            let marks = std::mem::take(&mut shared.marks);
+            *shared = Shared {
+                marks,
+                ..Shared::default()
+            };
         }
     }
 
@@ -522,10 +611,16 @@ impl Response {
         self.watched.load(Ordering::Acquire) == 0
     }
 
+    /// A ticked part starts the freeze detection: the beats, the main thread's notes and the
+    /// samples are kept only then.
+    fn freezing(&self) -> bool {
+        self.watched.load(Ordering::Acquire) & FREEZE_BITS != 0
+    }
+
     /// Whether the step `id` is of a ticked part.
     fn watches(&self, id: &str) -> bool {
         let bits = self.watched.load(Ordering::Acquire);
-        bits != 0 && step_of(id).is_some_and(|step| bits & (1 << step.part as u8) != 0)
+        bits != 0 && step_of(id).is_some_and(|step| bits & step.part.bit() != 0)
     }
 
     /// A step that names what it is about (the window or page) starts on this thread.
@@ -580,11 +675,12 @@ impl Response {
             return;
         };
         let took = now.saturating_sub(frame.start);
-        if ms(took) >= NOTE_MS && IS_MAIN.get() {
+        if ms(took) >= NOTE_MS && IS_MAIN.get() && self.freezing() {
             self.note(id, frame.start, now);
         }
-        // A step inside another one is a part of its line, not a line of its own.
-        if ms(took) >= SLOW_MS && !nested {
+        // A step inside another one is a part of its line, not a line of its own (a start
+        // step is both).
+        if (ms(took) >= SLOW_MS && !nested) || every_length(id) {
             write_step(tracer, &frame, took);
         }
     }
@@ -637,10 +733,10 @@ impl Response {
             shared.marks.remove(at).2
         };
         let took = now.saturating_sub(start);
-        if ms(took) >= NOTE_MS && IS_MAIN.get() {
+        if ms(took) >= NOTE_MS && IS_MAIN.get() && self.freezing() {
             self.note(id, start, now);
         }
-        if ms(took) >= SLOW_MS {
+        if ms(took) >= SLOW_MS || every_length(id) {
             write_step(
                 tracer,
                 &Frame {
@@ -658,7 +754,7 @@ impl Response {
     /// comes [`FREEZE_MS`] or more after its own previous one was late: the beats around it
     /// are no freeze.
     pub(crate) fn poster_tick(&self) {
-        if self.off() {
+        if !self.freezing() {
             return;
         }
         let now = self.clock.monotonic();
@@ -685,7 +781,7 @@ impl Response {
     /// lock, is never needed: the tracer is only tried, and a line that could not be written
     /// is tried again on the next tick. The normal entry still comes when the window answers.
     fn report_going_on(&self, tracer: &Tracer) {
-        if self.off() {
+        if !self.freezing() {
             return;
         }
         let now = self.clock.monotonic();
@@ -726,7 +822,7 @@ impl Response {
     }
 
     fn take_sample(&self, sampler: &dyn Sampler) {
-        if self.off() {
+        if !self.freezing() {
             return;
         }
         let now = self.clock.monotonic();
@@ -821,7 +917,7 @@ impl Response {
     /// before it.
     pub(crate) fn main_beat(&self, tracer: &Tracer) {
         IS_MAIN.set(true);
-        if self.off() {
+        if !self.freezing() {
             return;
         }
         let now = self.clock.monotonic();
@@ -1030,6 +1126,29 @@ pub fn pending_freeze_text() -> String {
 pub fn exit_freeze() {
     let tracer = trace::global();
     tracer.response().exit_freeze(tracer);
+}
+
+/// The start's one figure (01 S230): the time from `process_start` to now, the logs having
+/// opened and Keep tracing on having turned Tracing on (`restore_trace`). Written once, only
+/// while Tracing is on and Startup is ticked; otherwise nothing is kept.
+pub fn startup_figure(tracer: &Tracer, process_start: SystemTime) {
+    if !tracer.enabled() || !tracer.response_ticked().contains(&Part::Startup) {
+        return;
+    }
+    if tracer
+        .response()
+        .figure_written
+        .swap(true, Ordering::AcqRel)
+    {
+        return;
+    }
+    let took = tracer
+        .clock()
+        .now()
+        .duration_since(process_start)
+        .unwrap_or_default();
+    let text = format!("{}: {} ms", label(FIGURE_ID), ms(took));
+    tracer.response_group(Some(Part::Startup), &[text], false);
 }
 
 /// A running step that ends when it is dropped, whatever happens in between.

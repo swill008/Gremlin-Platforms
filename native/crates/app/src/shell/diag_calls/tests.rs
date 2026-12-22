@@ -841,3 +841,150 @@ fn the_bundle_file_list_names_the_exports_and_pictures_too() {
         "{files:?}"
     );
 }
+
+// --- 01 S225: the seven rows, their points and the two Response Times ticks ---
+
+/// One call's entry in the `help` answer.
+fn call_help<'a>(help: &'a Value, name: &str) -> &'a Value {
+    result(help)
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|c| c["name"] == json!(name))
+        .unwrap()
+}
+
+/// trace.read filters on each of the seven new points (01 S225, S149). Fails on the old code:
+/// none of them was a point (`bad_args`).
+#[test]
+fn trace_read_filters_on_the_seven_new_points() {
+    let p = parts("trace-read-rows");
+    p.tracer.set_enabled(true);
+    let tracer = p.tracer.clone();
+    let api = api_of(p);
+    tracer.event("warm up");
+    let base = tracer.added();
+    let points = ["API", "FRAMES", "PATH", "USER", "SYSTEM", "PLUGIN", "FILE"];
+    for point in points {
+        tracer.warn(point, "Source", &format!("a {point} line"));
+    }
+    for point in points {
+        let answer = api.dispatch(
+            "trace.read",
+            Some(&json!({"after": base, "points": [point]})),
+        );
+        let lines = result(&answer)["lines"].as_array().unwrap();
+        assert_eq!(lines.len(), 1, "{point}: {answer}");
+        assert_eq!(lines[0]["point"], json!(point));
+    }
+}
+
+/// Every row's point is one trace.read takes, and its help lists all twenty (a new row whose
+/// point is missing here fails). Does not compile on the old code (no `Row`, 13 points).
+#[test]
+fn every_row_point_is_a_trace_read_point_and_in_its_help() {
+    assert_eq!(POINTS.len(), 20);
+    for row in trace::Row::ALL {
+        assert!(POINTS.contains(&row.point()), "{}", row.point());
+    }
+    let api = api_of(parts("points-help"));
+    let help = api.dispatch("help", None);
+    let text = call_help(&help, "trace.read")["args"]["points"]["help"]
+        .as_str()
+        .unwrap()
+        .to_owned();
+    for point in POINTS {
+        assert!(text.contains(point), "{point}: {text}");
+    }
+}
+
+/// trace.set takes the seven rows and the two Response Times ticks by name, trace.controls
+/// shows them unticked at first, and perf.response lists a ticked new part (01 S225, S229,
+/// S230). Fails on the old code: the names were unknown rows (`bad_args`, and no such rows in
+/// trace.controls).
+#[test]
+fn trace_set_ticks_the_seven_rows_and_the_two_response_ticks() {
+    let p = parts("trace-set-rows");
+    let tracer = p.tracer.clone();
+    let api = api_of(p);
+    let before = api.dispatch("trace.controls", None);
+    let rows = &result(&before)["rows"];
+    for name in [
+        "api",
+        "redraws",
+        "path",
+        "user-actions",
+        "system",
+        "plugin-activity",
+        "files",
+        "response-times/calls-per-window-open",
+        "response-times/startup",
+    ] {
+        assert_eq!(rows[name], json!(false), "{name} starts unticked: {rows}");
+    }
+    let set = api.dispatch(
+        "trace.set",
+        Some(&json!({"rows": {
+            "api": true,
+            "files": true,
+            "response-times/calls-per-window-open": true
+        }})),
+    );
+    let rows = &result(&set)["rows"];
+    assert_eq!(rows["api"], json!(true), "{rows}");
+    assert_eq!(rows["files"], json!(true), "{rows}");
+    assert_eq!(rows["path"], json!(false), "{rows}");
+    assert_eq!(
+        rows["response-times/calls-per-window-open"],
+        json!(true),
+        "{rows}"
+    );
+    assert_eq!(rows["response-times/startup"], json!(false), "{rows}");
+    assert!(!tracer.enabled(), "trace.set never switches tracing on");
+    tracer.set_enabled(true);
+    let response = api.dispatch("perf.response", None);
+    assert_eq!(result(&response)["parts"], json!(["calls-per-window-open"]));
+    assert_eq!(result(&response)["measuring"], json!(true));
+    let off = api.dispatch("trace.set", Some(&json!({"rows": {"api": false}})));
+    assert_eq!(result(&off)["rows"]["api"], json!(false));
+}
+
+/// The help texts of contract 2.9: perf.response names its nine parts; threads.list and
+/// support.bundle say what they give now. Fails on the old code: the old texts.
+#[test]
+fn the_help_names_the_new_parts_and_what_the_calls_give() {
+    let api = api_of(parts("help-texts"));
+    let help = api.dispatch("help", None);
+    let summary = |name: &str| {
+        call_help(&help, name)["summary"]
+            .as_str()
+            .unwrap()
+            .to_owned()
+    };
+    let response = summary("perf.response");
+    for key in [
+        "device-maps",
+        "windows-pages",
+        "profiles-files",
+        "devices",
+        "device-answers",
+        "lists-cards",
+        "live-log",
+        "calls-per-window-open",
+        "startup",
+    ] {
+        assert!(response.contains(key), "{key}: {response}");
+    }
+    let threads = summary("threads.list");
+    assert!(
+        threads.contains("each timer's runs and overruns"),
+        "{threads}"
+    );
+    assert!(threads.contains("program.stacks"), "{threads}");
+    let bundle = summary("support.bundle");
+    assert!(
+        bundle.contains("The Windows user name and the computer name are replaced by <user name> and <computer name>"),
+        "{bundle}"
+    );
+    assert!(bundle.contains("never the matched text"), "{bundle}");
+}

@@ -53,6 +53,11 @@ pub fn register_options(config: &Config) -> crate::Result<()> {
     text(CFG_RESPONSE, "[]", "Trace: ticked Response Times parts.")?;
     text(CFG_MEMORY, "[]", "Trace: ticked Memory parts.")?;
     text(CFG_QT_CATEGORIES, "[]", "Trace: ticked Qt categories.")?;
+    text(
+        CFG_ROWS,
+        "[]",
+        "Trace: ticked rows (API, Redraws, Path, User actions, System, Plugin activity, Files).",
+    )?;
     config.register(
         CFG_SECTION,
         CFG_GROUP,

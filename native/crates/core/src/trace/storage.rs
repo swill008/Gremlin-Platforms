@@ -76,8 +76,8 @@ impl Tracer {
 
     /// Hands the tracer the settings it keeps its ticks in: registers the `debug/trace/*`
     /// options (and `global/trace/keep-on`), then reads the saved ticks, out-of-step devices,
-    /// rows (Memory and Qt categories too), max size and axis rate. From now on every
-    /// tick, row, size and rate change is saved. Call it after the settings are
+    /// rows (Memory, Qt categories and the seven of `rows` too), max size and axis rate. From
+    /// now on every tick, row, size and rate change is saved. Call it after the settings are
     /// loaded and before `purge_unused`.
     pub fn attach_config(&self, config: Arc<Config>) {
         if let Err(e) = register_options(&config) {
@@ -134,6 +134,7 @@ impl Tracer {
             {
                 let memory = keys(CFG_MEMORY);
                 let qt = keys(CFG_QT_CATEGORIES);
+                let rows = keys(CFG_ROWS);
                 let mut s = self.state();
                 s.memory_parts = memory
                     .iter()
@@ -145,8 +146,14 @@ impl Tracer {
                     .map(String::as_str)
                     .filter_map(QtCategory::from_key)
                     .collect();
+                s.rows = rows
+                    .iter()
+                    .map(String::as_str)
+                    .filter_map(Row::from_key)
+                    .collect();
             }
             self.memory_sync();
+            self.rows_sync();
             let osc = or(text(CFG_OSC), "[]");
             match serde_json::from_str::<Json>(&osc) {
                 Ok(Json::Array(rows)) => {
@@ -188,7 +195,7 @@ impl Tracer {
         let Some(config) = self.state().config.clone() else {
             return;
         };
-        let (hidhide, saver, window, timing, response, osc, memory, qt) = {
+        let (hidhide, saver, window, timing, response, osc, memory, qt, rows) = {
             let s = self.state();
             let on = |b: bool| if b { "on" } else { "" }.to_owned();
             (
@@ -224,6 +231,13 @@ impl Tracer {
                         .map(|c| json!(c.key()))
                         .collect(),
                 )),
+                python_json_dumps_sorted(&Json::Array(
+                    Row::ALL
+                        .iter()
+                        .filter(|r| s.rows.contains(r))
+                        .map(|r| json!(r.key()))
+                        .collect(),
+                )),
             )
         };
         let result = [
@@ -237,6 +251,7 @@ impl Tracer {
             (CFG_OSC, osc),
             (CFG_MEMORY, memory),
             (CFG_QT_CATEGORIES, qt),
+            (CFG_ROWS, rows),
         ]
         .into_iter()
         .try_for_each(|(name, text)| config.set(CFG_SECTION, CFG_GROUP, name, Setting::Text(text)));

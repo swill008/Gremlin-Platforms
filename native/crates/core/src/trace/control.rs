@@ -15,6 +15,7 @@ impl Tracer {
             response: Response::new(Arc::clone(&clock)),
             memory_flag: AtomicBool::new(false),
             memory: crate::trace_memory::Memory::default(),
+            rows_flag: AtomicU8::new(0),
             run_hint: AtomicU8::new(0),
             state: Mutex::new(State {
                 clock,
@@ -31,6 +32,7 @@ impl Tracer {
                 response_parts: BTreeSet::new(),
                 memory_parts: BTreeSet::new(),
                 qt_categories: BTreeSet::new(),
+                rows: BTreeSet::new(),
                 qt_rules_outside: false,
                 osc_areas: BTreeSet::new(),
                 osc_device: OSC_DEVICE,
@@ -106,7 +108,7 @@ impl Tracer {
     }
 
     /// `callback()` runs after tracing turns on or off, or the Window, Timing, Memory or Qt
-    /// categories row changes.
+    /// categories row or one of the seven rows of 01 S225 ([`Row`]) changes.
     pub fn on_change(&self, callback: impl Fn() + Send + Sync + 'static) {
         self.state().hooks.push(Arc::new(callback));
     }
@@ -154,6 +156,7 @@ impl Tracer {
         self.timing_sync();
         self.response_sync();
         self.memory_sync();
+        self.rows_sync();
         self.run_hooks();
     }
 
