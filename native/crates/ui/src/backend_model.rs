@@ -794,6 +794,7 @@ fn main_only(name: &str) -> Option<&'static str> {
         "on_run_started" => Some("Backend._on_run_started"),
         "on_run_stopped" => Some("Backend._on_run_stopped"),
         "on_mode_changed" => Some("Backend._on_mode_changed"),
+        "qml_debug_changed" => Some("Backend.qml_debug_changed"),
         "select_mode" => Some("Backend.selectMode"),
         "run_profile" => Some("Backend.run_profile"),
         "command_list" => Some("Backend.command_list"),
@@ -842,6 +843,10 @@ fn dispatch(
         "on_mode_changed" => {
             let given = args.get(0).and_then(Value::as_str);
             rules.on_mode_changed(host, given);
+            Ok(Value::Null)
+        }
+        "qml_debug_changed" => {
+            rules.qml_debug_changed(host);
             Ok(Value::Null)
         }
         "active_process_changed" => rules

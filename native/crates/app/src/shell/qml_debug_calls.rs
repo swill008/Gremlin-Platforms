@@ -47,11 +47,14 @@ pub(crate) struct Now {
     pub ready: Arc<dyn Fn() -> bool + Send + Sync>,
     pub status: Arc<dyn Fn() -> Option<QmlDebugStatus> + Send + Sync>,
     pub start: StartFn,
+    /// Said after a start in this copy took effect, so the window shows the server on (the
+    /// footer line and the Debug menu's tick, 01 S241).
+    pub changed: Arc<dyn Fn() + Send + Sync>,
 }
 
 impl Now {
     /// The program's own: `qml_debug`'s flag, state and start, its time from the API's clock.
-    fn program(api: &ControlApi) -> Self {
+    fn program(api: &ControlApi, backend: usize) -> Self {
         let clock = api.clock();
         Self {
             ready: Arc::new(qml_debug::ready),
@@ -63,13 +66,23 @@ impl Now {
                     .map_or(0, |d| d.as_secs());
                 qml_debug::start_now(services, NOW_ASKED_BY, super::ctl_calls::iso_utc(since))
             }),
+            changed: Arc::new(move || {
+                // No window yet (0): it reads the state when it is made.
+                if backend != 0 {
+                    let _ = super::ctl_calls::backend_call_at(
+                        backend,
+                        "qml_debug_changed",
+                        &json!([]),
+                    );
+                }
+            }),
         }
     }
 }
 
 /// Registers both calls; `restart` is `program.restart`'s own path (ctl_calls).
-pub(crate) fn register(api: &ControlApi, test_mode: bool, restart: Restart) {
-    register_with(api, test_mode, restart, Now::program(api));
+pub(crate) fn register(api: &ControlApi, test_mode: bool, restart: Restart, backend: usize) {
+    register_with(api, test_mode, restart, Now::program(api, backend));
 }
 
 /// [`register`] with the running copy's start given (the tests' fakes).
@@ -239,12 +252,16 @@ fn start_now(args: &Map<String, Value>, now: &Now) -> Result<Value, CallError> {
     // Already on (this start's --qml-debug, or an earlier now): Qt has one server; it stays.
     let status = match (now.status)().filter(|s| s.on) {
         Some(on) => on,
-        None => (now.start)(&services).map_err(|why| {
-            CallError::new(
-                format!("The QML debug server couldn't start in this copy: {why}."),
-                Code::Failed,
-            )
-        })?,
+        None => {
+            let started = (now.start)(&services).map_err(|why| {
+                CallError::new(
+                    format!("The QML debug server couldn't start in this copy: {why}."),
+                    Code::Failed,
+                )
+            })?;
+            (now.changed)();
+            started
+        }
     };
     let mut answer = status_answer(Some(&status));
     if let Value::Object(map) = &mut answer {

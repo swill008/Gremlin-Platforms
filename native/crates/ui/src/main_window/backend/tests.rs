@@ -865,6 +865,17 @@ fn the_window_mode_is_the_mode_box() {
     assert_eq!(rules.window_mode(), "beta");
 }
 
+/// 01 S241: a server started in the running copy (13 S157) sends `propertyChanged`, so the
+/// footer line and the menu tick read `qmlDebugOn` again. On the old code nothing sent it then
+/// (`qml_debug_changed` did not exist: this does not compile there).
+#[test]
+fn an_in_place_qml_debug_start_sends_property_changed() {
+    let rules = BackendRules::new();
+    let mut host = plain_host();
+    rules.qml_debug_changed(&mut host);
+    assert_eq!(host.log, vec!["emit:propertyChanged".to_owned()]);
+}
+
 // ---- Load Profile through the window (04 S38; gripes 1 and 24) ----
 
 fn load_host(unsaved: bool, from_xml: Option<&str>) -> Host {
