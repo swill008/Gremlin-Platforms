@@ -3218,3 +3218,6 @@ progress updates). Log those from now on so whole-batch quotes are measured.
 | 2026-12-22 | Lead: dev install (backup, exit save, silent install, start, checks) + VMMap snapshot of the old copy | install | ~5 min | 4 min | 08:18–08:22 |
 | 2026-12-22 | Tray memory measuring: 6 measurers + Opus report + Opus check (8 agents) | measuring | rough guess 40–70 min | 85 min | 08:20–09:45 |
 | 2026-12-22 | Lead: remaining picked rows listed, SPEC-FUT draft started, five to-decide rows moved to picked (list change note) | docs | ~3 min (rough guess) | 6 min | 14:22-14:28, 14:28-14:31 |
+| 2026-12-22 | SPEC-FUT: spec text draft for the 35 Future program rows + 7 scripts (47 statements, 23 settings, 5 pictures; ec9df79a2) | agent docs (Opus) | 10-15 min | 13 min | 14:24-14:37 |
+| 2026-12-22 | Future spec check: 4 read-only lenses (Sonnet numbers, Opus list/code/safety) + Opus editor; 57 findings, 22 corrections, settings 24-46 added (9dec4685b) | review + docs | 10-20 min (rough guess) | 19 min | 14:38-14:57 |
+| 2026-12-22 | Future map copy + pictures: SPEC-COPY (Sonnet, 3 min, est 3-8), PIC-A (Opus, 12 min) + PIC-B (Sonnet, 8 min), est 15-30 rough; 4ee32b1f7, 594ac3142 | docs + pictures | 15-30 min (rough guess) | 13 min | 15:03-15:16 |
