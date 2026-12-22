@@ -13,6 +13,10 @@ mod osc_and_options;
 mod runtime_and_pump;
 mod seed_and_hooks;
 
+/// Held by every test that switches the process-wide tracer on or off, so two of them never
+/// overlap (the tray test in `tray_host` takes it too).
+pub(crate) static GLOBAL_TRACER_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
 pub(super) fn engine(tag: &str) -> (Arc<Engine>, PathBuf) {
     let dir = std::env::temp_dir().join(format!("gremlin-app-engine-{tag}-{}", std::process::id()));
     let _ = fs::remove_dir_all(&dir);
