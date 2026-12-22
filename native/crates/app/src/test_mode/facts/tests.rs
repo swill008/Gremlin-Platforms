@@ -215,6 +215,12 @@ fn the_next_build_sees_a_device_plugged_in() {
 /// compiles there): `state` asked a `TestFacts` that asked vJoy for its ids on each of the
 /// profile's five Map to vJoy rows (`vjoy_off`, `vjoy_driver_ids`), so `ids` was asked about
 /// ten times, not once.
+///
+/// The output module's claims are read before counting: they are that module's own cache,
+/// read again at most once a second (`CLAIM_TTL`; the test clock doesn't move) and after a
+/// module file changes, and its read lists vJoy's devices to match each module to its vJoy.
+/// The first `vjoy_claim` after the profile opens would fill it inside `state`; that read is
+/// the module's, not the build's.
 #[test]
 fn state_counts_health_over_one_snapshot() {
     const PROFILE: &str =
@@ -233,6 +239,9 @@ fn state_counts_health_over_one_snapshot() {
     let path = dir.join("p.xml");
     fs::write(&path, PROFILE).unwrap();
     engine.open_here(path.to_str().unwrap()).unwrap();
+    // The output module's claims, read as `state` reads them (`refresh_output` would drop
+    // them again: a refresh sends the can't-send notice, which empties the cache).
+    let _ = engine.output.vjoy_claim(1);
     forget();
     let state = engine.state();
     assert_eq!(

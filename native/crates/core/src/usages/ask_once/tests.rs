@@ -156,7 +156,14 @@ impl Facts for Lend<'_> {
     }
 }
 
-impl UsageFacts for Lend<'_> {}
+impl UsageFacts for Lend<'_> {
+    fn vjoy_module_name(&self, vjoy_id: u32) -> String {
+        self.0.vjoy_module_name(vjoy_id)
+    }
+    fn device_ids(&self, guid: &str) -> Option<(u16, u16)> {
+        self.0.device_ids(guid)
+    }
+}
 
 /// Every question, three times over.
 fn ask_everything(facts: &dyn UsageFacts) {
