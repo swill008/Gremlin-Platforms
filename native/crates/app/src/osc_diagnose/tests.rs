@@ -3,6 +3,8 @@
 //! 09 S194 (the OSC checks) and 01 S236 (the Doctor's `osc` area). None of this exists on
 //! today's code, so none of these tests compile there.
 
+#![allow(clippy::disallowed_methods, reason = "tests wait in real time")]
+
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::Instant;
 

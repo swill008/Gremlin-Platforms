@@ -18,12 +18,16 @@ fn a_port_held_by_another_socket_gives_its_program() {
 
 #[test]
 fn a_port_nobody_holds_gives_none() {
-    // Bind and drop: the port is free again.
-    let port = {
-        let socket = UdpSocket::bind("127.0.0.1:0").expect("a local UDP socket");
-        socket.local_addr().expect("its address").port()
-    };
-    assert_eq!(port_owner(port), None);
+    // Bind and drop: the port is free again. Another test may grab it in between, so
+    // a few fresh ports are tried and one free answer is enough.
+    let free = (0..5).any(|_| {
+        let port = {
+            let socket = UdpSocket::bind("127.0.0.1:0").expect("a local UDP socket");
+            socket.local_addr().expect("its address").port()
+        };
+        port_owner(port).is_none()
+    });
+    assert!(free);
 }
 
 #[test]
