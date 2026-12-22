@@ -463,11 +463,20 @@ ColumnLayout {
                         required property string controlKind
                         required property int controlIndex
 
-                        // What the Timing and Response Times rows are for.
+                        // What the Timing, Response Times, Memory and Qt categories rows
+                        // are for; the Qt categories tip says when QT_LOGGING_RULES overrides
+                        // the ticks (01 S219).
                         readonly property string tip: rowKind === "timing"
                             ? "How fast your sticks' inputs are handled"
                             : rowKind === "response"
-                                ? "How long windows, maps and files take to open" : ""
+                                ? "How long windows, maps and files take to open"
+                            : rowKind === "memory"
+                                ? "What the program's memory does at each window, page and tray change"
+                            : rowKind === "qt-categories"
+                                ? (_root.view.qtRulesOutside
+                                    ? "QT_LOGGING_RULES is set outside the program and overrides these ticks"
+                                    : "Qt's own memory and speed lines, written to qt.log")
+                                : ""
 
                         width: ListView.view.width
                         implicitHeight: rowKind === "sep" ? Style.dp(9)
@@ -475,9 +484,12 @@ ColumnLayout {
                             : Style.dp(26)
                         objectName: "traceRow_" + rowKind + "_" + rowText
 
-                        // The row's name for the actions: a control is "<device> / <control>".
+                        // The row's name for the actions: a control is "<device> / <control>"
+                        // and a Qt category "Qt categories / <name>" (the Memory part and
+                        // the Memory row would share a name).
                         readonly property string rowName: rowKind === "control" && device !== ""
-                            ? device + " / " + rowText : rowText
+                            ? device + " / " + rowText
+                            : rowKind === "qt-category" ? "Qt categories / " + rowText : rowText
 
                         // Ticks or unticks the row (what the tick box and liveLog.trace.tick do).
                         function applyTick(on) {
@@ -501,6 +513,14 @@ ColumnLayout {
                                 _root.view.setResponseAll(on)
                             else if (rowKind === "response-part")
                                 _root.view.setResponse(controlKind, on)
+                            else if (rowKind === "memory")
+                                _root.view.setMemoryAll(on)
+                            else if (rowKind === "memory-part")
+                                _root.view.setMemory(controlKind, on)
+                            else if (rowKind === "qt-categories")
+                                _root.view.setQtCategoriesAll(on)
+                            else if (rowKind === "qt-category")
+                                _root.view.setQtCategory(controlKind, on)
                             else
                                 _root.view.setTick(device, controlKind, controlIndex, on)
                         }
@@ -529,7 +549,9 @@ ColumnLayout {
                             anchors.fill: parent
                             anchors.leftMargin: _row.rowKind === "control" ? Style.dp(46)
                                 : (_row.rowKind === "oos" || _row.rowKind === "osc-area"
-                                   || _row.rowKind === "response-part")
+                                   || _row.rowKind === "response-part"
+                                   || _row.rowKind === "memory-part"
+                                   || _row.rowKind === "qt-category")
                                     ? Style.dp(30) : Style.dp(8)
                             anchors.rightMargin: Style.dp(10)
                             spacing: Style.dp(7)
@@ -560,10 +582,12 @@ ColumnLayout {
                                 text: _row.rowText
                                 elide: Text.ElideRight
                                 font.bold: _row.rowKind === "device" || _row.rowKind === "osc"
-                                    || _row.rowKind === "response"
+                                    || _row.rowKind === "response" || _row.rowKind === "memory"
+                                    || _row.rowKind === "qt-categories"
                                 font.pixelSize: _row.rowKind === "oos" ? Style.dp(12) : Style.fontSize
                                 color: (_row.rowKind === "device" || _row.rowKind === "osc"
-                                        || _row.rowKind === "response")
+                                        || _row.rowKind === "response" || _row.rowKind === "memory"
+                                        || _row.rowKind === "qt-categories")
                                     ? Style.fgStrong : Style.fg
                                 HoverHandler { id: _rowHover }
                                 ToolTip.visible: _rowHover.hovered && _row.tip.length > 0

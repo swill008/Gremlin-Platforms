@@ -300,6 +300,38 @@ fn the_response_times_parts_tick_through_the_backend_and_the_tree() {
 }
 
 #[test]
+fn the_memory_and_qt_categories_rows_tick_through_the_backend() {
+    let r = rig("memory-rows");
+    assert!(r.backend.memory_ticked().is_empty());
+    assert!(r.backend.qt_categories_ticked().is_empty());
+    r.backend.set_memory("windows", true);
+    r.backend.set_memory("nothing", true);
+    assert_eq!(r.backend.memory_ticked(), ["windows"]);
+    r.backend.set_memory_all(true);
+    assert_eq!(
+        r.backend.memory_ticked(),
+        ["process", "windows", "breakdown", "qml-objects"]
+    );
+    r.backend.set_memory_all(false);
+    assert!(r.backend.memory_ticked().is_empty());
+    r.backend.set_qt_category("speed", true);
+    r.backend.set_qt_category("nothing", true);
+    assert_eq!(r.backend.qt_categories_ticked(), ["speed"]);
+    r.backend.set_qt_categories_all(true);
+    assert_eq!(r.backend.qt_categories_ticked(), ["memory", "speed"]);
+    r.backend.set_qt_categories_all(false);
+    assert!(r.backend.qt_categories_ticked().is_empty());
+}
+
+#[test]
+fn the_backend_reports_qt_rules_set_outside() {
+    let r = rig("memory-outside");
+    assert!(!r.backend.qt_rules_outside());
+    r.backend.tracer.set_qt_rules_outside(true);
+    assert!(r.backend.qt_rules_outside());
+}
+
+#[test]
 fn a_file_that_cannot_be_emptied_says_which_and_why() {
     let r = rig("clearfail");
     let path = r.base.join("logs").join("trace.log");

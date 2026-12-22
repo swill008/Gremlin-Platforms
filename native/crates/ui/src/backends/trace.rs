@@ -17,6 +17,7 @@ use std::sync::Arc;
 use gremlin_core::clock::Clock;
 use gremlin_core::pyfloat::python_float;
 use gremlin_core::trace::{self as core_trace, DeviceKey, Kind, OscArea, Tracer};
+use gremlin_core::trace_memory::{MemoryPart, QtCategory};
 use gremlin_core::trace_response::Part as ResponsePart;
 use gremlin_os_win::process_paths;
 
@@ -274,6 +275,46 @@ impl TraceEnv for RustTraceBackend {
 
     fn set_response_all(&self, on: bool) {
         self.tracer.set_response_all(on);
+    }
+
+    fn memory_ticked(&self) -> Vec<String> {
+        self.tracer
+            .memory_ticked()
+            .into_iter()
+            .map(|p| p.key().to_owned())
+            .collect()
+    }
+
+    fn set_memory(&self, part: &str, on: bool) {
+        if let Some(part) = MemoryPart::from_key(part) {
+            self.tracer.set_memory(part, on);
+        }
+    }
+
+    fn set_memory_all(&self, on: bool) {
+        self.tracer.set_memory_all(on);
+    }
+
+    fn qt_categories_ticked(&self) -> Vec<String> {
+        self.tracer
+            .qt_categories_ticked()
+            .into_iter()
+            .map(|c| c.key().to_owned())
+            .collect()
+    }
+
+    fn set_qt_category(&self, category: &str, on: bool) {
+        if let Some(category) = QtCategory::from_key(category) {
+            self.tracer.set_qt_category(category, on);
+        }
+    }
+
+    fn set_qt_categories_all(&self, on: bool) {
+        self.tracer.set_qt_categories_all(on);
+    }
+
+    fn qt_rules_outside(&self) -> bool {
+        self.tracer.qt_rules_outside()
     }
 
     fn set_osc(&self, area: &str, on: bool) {

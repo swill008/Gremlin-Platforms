@@ -38,6 +38,8 @@ from .harness import Item, Ui, has_text
 LOG = "Live Log Reader"
 SIZE = (1200, 4000)  # tall: the list draws only the rows in view
 OSC_AREAS = ("Receive", "Inputs", "Output", "Feedback", "Setup and files")
+MEMORY_PARTS = ("Process", "Windows", "Breakdown", "QML objects")
+QT_CATEGORIES = ("Memory", "Speed")
 OSC_TEST_STATUS = (
     "OSC test mode: listening on 127.0.0.1:{port} only. Your OSC settings are paused "
     "until you switch it off."
@@ -202,6 +204,77 @@ def test_osc_row_and_areas_tick_by_click(ui: Ui) -> None:
     ui.wait_for(LOG, stable=True)
     assert "OSC" in ui.popup_texts()
     wtools.key(ui, LOG, "Esc")
+
+
+def _count_of(items: list[Item], parent: str, total: int) -> str:
+    """The "k of N" shown on the row `parent` (traceRow_<kind>_<text>)."""
+    row = wtools.first(items, parent)
+    return next(
+        str(i["text"])
+        for i in items
+        if str(i["text"]).endswith(f" of {total}") and i.get("y") == row.get("y")
+    )
+
+
+def test_memory_and_qt_categories_rows_are_as_the_picture(ui: Ui) -> None:
+    """trace-tab-memory-and-qt-rows.png: both rows after Response Times, nothing ticked."""
+    items = _open_trace(ui)
+    names = [str(i["name"]) for i in items if str(i["name"]).startswith("traceRow_")]
+    after = names.index("traceRow_response-part_Live Log (read and draw)")
+    assert names[after + 1 :] == [
+        "traceRow_memory_Memory",
+        *(f"traceRow_memory-part_{n}" for n in MEMORY_PARTS),
+        "traceRow_qt-categories_Qt categories",
+        *(f"traceRow_qt-category_{n}" for n in QT_CATEGORIES),
+    ]
+    assert _count_of(items, "traceRow_memory_Memory", 4) == "0 of 4"
+    assert _count_of(items, "traceRow_qt-categories_Qt categories", 2) == "0 of 2"
+
+
+def test_memory_and_qt_categories_rows_tick_by_click(ui: Ui) -> None:
+    items = _open_trace(ui)
+    off = wtools.first(items, "traceTick_memory-part_Windows")["color"]
+    one = _click_tick(ui, "traceTick_memory-part_Windows")
+    assert wtools.first(one, "traceTick_memory-part_Windows")["color"] != off
+    assert wtools.first(one, "traceTick_memory_Memory")["text"] == "\u2013"
+    assert _count_of(one, "traceRow_memory_Memory", 4) == "1 of 4"
+    for other in ("Process", "Breakdown", "QML objects"):
+        assert wtools.first(one, f"traceTick_memory-part_{other}")["color"] == off
+    # The row: all four; again: none.
+    everything = _click_tick(ui, "traceTick_memory_Memory")
+    assert _count_of(everything, "traceRow_memory_Memory", 4) == "4 of 4"
+    nothing = _click_tick(ui, "traceTick_memory_Memory")
+    assert _count_of(nothing, "traceRow_memory_Memory", 4) == "0 of 4"
+    # Qt categories: one by click, then the row.
+    category = _click_tick(ui, "traceTick_qt-category_Speed")
+    assert _count_of(category, "traceRow_qt-categories_Qt categories", 2) == "1 of 2"
+    assert wtools.first(category, "traceTick_qt-category_Memory")["color"] == off
+    both = _click_tick(ui, "traceTick_qt-categories_Qt categories")
+    assert _count_of(both, "traceRow_qt-categories_Qt categories", 2) == "2 of 2"
+    none = _click_tick(ui, "traceTick_qt-categories_Qt categories")
+    assert _count_of(none, "traceRow_qt-categories_Qt categories", 2) == "0 of 2"
+    # Memory has its own Points choice, after Response Times.
+    # real click: what the Points menu shows
+    ui.press(LOG, "Points: All \u25be")
+    ui.wait_for(LOG, stable=True)
+    popup = ui.popup_texts()
+    assert popup.index("Memory") == popup.index("Response Times") + 1
+    wtools.key(ui, LOG, "Esc")
+
+
+def test_the_qt_category_is_ticked_by_its_action_name(ui: Ui) -> None:
+    """"Memory" alone is the Memory row; the Qt category is "Qt categories / Memory"."""
+    items = _open_trace(ui)
+    off = wtools.first(items, "traceTick_qt-category_Memory")["color"]
+    ui.act(LOG, "liveLog.trace.tick", row="Qt categories / Memory", checked=True)
+    items = wtools.wait(
+        ui,
+        LOG,
+        lambda i: wtools.first(i, "traceTick_qt-category_Memory")["color"] != off,
+        "the Qt category ticked by its action name",
+    )
+    assert wtools.first(items, "traceTick_memory-part_Process")["color"] == off
+    ui.act(LOG, "liveLog.trace.tick", row="Qt categories / Memory", checked=False)
 
 
 def test_screen_saver_mode_row_ticks_by_click(ui: Ui) -> None:

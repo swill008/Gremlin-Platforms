@@ -109,6 +109,7 @@ pub mod qobject {
         #[qproperty(i32, shown_count, READ = get_shown_count, NOTIFY = changed)]
         #[qproperty(QString, file_text, READ = get_file_text, NOTIFY = changed)]
         #[qproperty(QString, file_detail, READ = get_file_detail, NOTIFY = changed)]
+        #[qproperty(bool, qt_rules_outside, READ = get_qt_rules_outside, NOTIFY = changed)]
         #[qproperty(bool, has_file, READ = get_has_file, NOTIFY = changed)]
         #[qproperty(QString, clear_error, READ = get_clear_error, NOTIFY = changed)]
         #[qproperty(QList_QVariant, max_mb_choices, READ = get_max_mb_choices, CONSTANT)]
@@ -140,6 +141,7 @@ pub mod qobject {
         fn get_shown_count(self: &TraceView) -> i32;
         fn get_file_text(self: &TraceView) -> QString;
         fn get_file_detail(self: &TraceView) -> QString;
+        fn get_qt_rules_outside(self: &TraceView) -> bool;
         fn get_has_file(self: &TraceView) -> bool;
         fn get_clear_error(self: &TraceView) -> QString;
         fn get_max_mb_choices(self: &TraceView) -> QList_QVariant;
@@ -203,6 +205,14 @@ pub mod qobject {
         fn set_response(self: Pin<&mut TraceView>, part: &QString, on: bool);
         #[qinvokable]
         fn set_response_all(self: Pin<&mut TraceView>, on: bool);
+        #[qinvokable]
+        fn set_memory(self: Pin<&mut TraceView>, part: &QString, on: bool);
+        #[qinvokable]
+        fn set_memory_all(self: Pin<&mut TraceView>, on: bool);
+        #[qinvokable]
+        fn set_qt_category(self: Pin<&mut TraceView>, category: &QString, on: bool);
+        #[qinvokable]
+        fn set_qt_categories_all(self: Pin<&mut TraceView>, on: bool);
         #[qinvokable]
         fn set_point(self: Pin<&mut TraceView>, name: &QString, on: bool);
         /// The shown row of the latest warning (-1 when none is shown).
@@ -658,6 +668,9 @@ impl qobject::TraceView {
     fn get_file_detail(&self) -> QString {
         self.qtext(|st| st.file_detail().to_string())
     }
+    fn get_qt_rules_outside(&self) -> bool {
+        self.st().is_some_and(|st| st.qt_rules_outside())
+    }
     fn get_has_file(&self) -> bool {
         self.st().is_some_and(|st| st.has_file())
     }
@@ -765,6 +778,20 @@ impl qobject::TraceView {
     }
     fn set_response_all(self: Pin<&mut Self>, on: bool) {
         self.step(|st| st.set_response_all(on));
+    }
+    fn set_memory(self: Pin<&mut Self>, part: &QString, on: bool) {
+        let part = part.to_string();
+        self.step(|st| st.set_memory(&part, on));
+    }
+    fn set_memory_all(self: Pin<&mut Self>, on: bool) {
+        self.step(|st| st.set_memory_all(on));
+    }
+    fn set_qt_category(self: Pin<&mut Self>, category: &QString, on: bool) {
+        let category = category.to_string();
+        self.step(|st| st.set_qt_category(&category, on));
+    }
+    fn set_qt_categories_all(self: Pin<&mut Self>, on: bool) {
+        self.step(|st| st.set_qt_categories_all(on));
     }
     fn set_point(self: Pin<&mut Self>, name: &QString, on: bool) {
         let name = name.to_string();

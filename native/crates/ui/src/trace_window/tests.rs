@@ -46,6 +46,9 @@ struct State {
     window: bool,
     timing: bool,
     osc: BTreeSet<String>,
+    memory: BTreeSet<String>,
+    qt_categories: BTreeSet<String>,
+    qt_outside: bool,
     clear_error: String,
     devices: Vec<Device>,
     targets: HashMap<String, HashMap<(String, i32), String>>,
@@ -145,6 +148,59 @@ impl TraceEnv for Fake {
     }
     fn set_response(&self, _part: &str, _on: bool) {}
     fn set_response_all(&self, _on: bool) {}
+    // Memory and Qt categories rows (01 S219): golden.json carries them unticked; the tests
+    // below tick them.
+    fn memory_ticked(&self) -> Vec<String> {
+        let st = self.state.lock().unwrap();
+        MEMORY_PARTS
+            .iter()
+            .filter(|(k, _)| st.memory.contains(*k))
+            .map(|(k, _)| k.to_string())
+            .collect()
+    }
+    fn set_memory(&self, part: &str, on: bool) {
+        let mut st = self.state.lock().unwrap();
+        if on {
+            st.memory.insert(part.into());
+        } else {
+            st.memory.remove(part);
+        }
+    }
+    fn set_memory_all(&self, on: bool) {
+        let mut st = self.state.lock().unwrap();
+        st.memory = if on {
+            MEMORY_PARTS.iter().map(|(k, _)| k.to_string()).collect()
+        } else {
+            BTreeSet::new()
+        };
+    }
+    fn qt_categories_ticked(&self) -> Vec<String> {
+        let st = self.state.lock().unwrap();
+        QT_CATEGORIES
+            .iter()
+            .filter(|(k, _)| st.qt_categories.contains(*k))
+            .map(|(k, _)| k.to_string())
+            .collect()
+    }
+    fn set_qt_category(&self, category: &str, on: bool) {
+        let mut st = self.state.lock().unwrap();
+        if on {
+            st.qt_categories.insert(category.into());
+        } else {
+            st.qt_categories.remove(category);
+        }
+    }
+    fn set_qt_categories_all(&self, on: bool) {
+        let mut st = self.state.lock().unwrap();
+        st.qt_categories = if on {
+            QT_CATEGORIES.iter().map(|(k, _)| k.to_string()).collect()
+        } else {
+            BTreeSet::new()
+        };
+    }
+    fn qt_rules_outside(&self) -> bool {
+        self.state.lock().unwrap().qt_outside
+    }
     fn set_keep_on(&self, on: bool) {
         let mut st = self.state.lock().unwrap();
         st.calls.push(json!(["set_keep_on", on]));
@@ -584,6 +640,114 @@ fn texts_match_python() {
         let (n, t) = (row[0].as_i64().unwrap(), row[1].as_i64().unwrap());
         assert_eq!(json!(check(n, t)), row[2], "{row}");
     }
+}
+
+/// The tree rows after the Response Times parts: `(kind, text, check, count, control)`.
+fn memory_rows(view: &TraceView) -> Vec<(String, String, i32, String, String)> {
+    let rows = view.tree().rows();
+    let from = rows
+        .iter()
+        .position(|r| r.kind == "memory")
+        .expect("memory row");
+    rows[from..]
+        .iter()
+        .map(|r| {
+            (
+                r.kind.clone(),
+                r.text.clone(),
+                r.check,
+                r.count.clone(),
+                r.control.clone(),
+            )
+        })
+        .collect()
+}
+
+fn row(
+    kind: &str,
+    text: &str,
+    check: i32,
+    count: &str,
+    control: &str,
+) -> (String, String, i32, String, String) {
+    (
+        kind.into(),
+        text.into(),
+        check,
+        count.into(),
+        control.into(),
+    )
+}
+
+#[test]
+fn the_memory_and_qt_categories_rows_follow_the_picture() {
+    let fake = Arc::new(Fake::new());
+    let view = TraceView::new(fake);
+    // Picture trace-tab-memory-and-qt-rows.png: both rows directly after the Response Times
+    // parts, nothing ticked.
+    assert_eq!(
+        memory_rows(&view),
+        vec![
+            row("memory", "Memory", 0, "0 of 4", ""),
+            row("memory-part", "Process", 0, "", "process"),
+            row("memory-part", "Windows", 0, "", "windows"),
+            row("memory-part", "Breakdown", 0, "", "breakdown"),
+            row("memory-part", "QML objects", 0, "", "qml-objects"),
+            row("qt-categories", "Qt categories", 0, "0 of 2", ""),
+            row("qt-category", "Memory", 0, "", "memory"),
+            row("qt-category", "Speed", 0, "", "speed"),
+        ]
+    );
+    let rows = view.tree().rows();
+    let last_response = rows
+        .iter()
+        .rposition(|r| r.kind == "response-part")
+        .unwrap();
+    assert_eq!(rows[last_response + 1].kind, "memory");
+}
+
+#[test]
+fn ticking_the_rows_changes_their_state_and_count() {
+    let fake = Arc::new(Fake::new());
+    let mut view = TraceView::new(fake);
+    view.set_memory("windows", true);
+    view.set_memory("qml-objects", true);
+    view.set_qt_category("speed", true);
+    let rows = memory_rows(&view);
+    assert_eq!(rows[0], row("memory", "Memory", check(2, 4), "2 of 4", ""));
+    assert_eq!(rows[2].2, 2);
+    assert_eq!(rows[1].2, 0);
+    assert_eq!(rows[4].2, 2);
+    assert_eq!(
+        rows[5],
+        row("qt-categories", "Qt categories", check(1, 2), "1 of 2", "")
+    );
+    assert_eq!((rows[6].2, rows[7].2), (0, 2));
+    view.set_memory_all(true);
+    view.set_qt_categories_all(true);
+    let rows = memory_rows(&view);
+    assert_eq!((rows[0].2, rows[0].3.as_str()), (2, "4 of 4"));
+    assert_eq!((rows[5].2, rows[5].3.as_str()), (2, "2 of 2"));
+    view.set_memory_all(false);
+    view.set_qt_categories_all(false);
+    assert_eq!(memory_rows(&view)[0].3, "0 of 4");
+}
+
+#[test]
+fn the_points_filter_has_memory_after_response_times() {
+    let names: Vec<&str> = POINTS.iter().map(|(n, _)| *n).collect();
+    let at = names.iter().position(|n| *n == "Response Times").unwrap();
+    assert_eq!(names[at + 1], "Memory");
+    assert_eq!(POINTS[at + 1].1, &["MEMORY"]);
+}
+
+#[test]
+fn the_view_says_when_qt_rules_are_set_outside() {
+    let fake = Arc::new(Fake::new());
+    let view = TraceView::new(fake.clone());
+    assert!(!view.qt_rules_outside());
+    fake.state.lock().unwrap().qt_outside = true;
+    assert!(view.qt_rules_outside());
 }
 
 #[test]
