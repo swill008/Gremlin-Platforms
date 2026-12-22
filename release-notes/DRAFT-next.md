@@ -49,6 +49,24 @@ DRAFT, not approved: lines for the next release (the version is not decided yet;
 
 - **Internal clean-up.** Many large program files were split by subject (no program file is now over 1,500 lines), and duplicate code now has one owner. Nothing you see changes.
 
+- **Xbox output switch.** Xbox Setup has an **Xbox output** switch. Off unplugs every Xbox pad, and the Xbox card shows **Off**.
+
+- **Fewer Xbox pads unplug at once.** Lowering the number of Xbox pads unplugs the extra pads straight away, also during a Run.
+
+- **Map to Xbox warning.** It shows a red warning when the ViGEmBus driver is missing or Xbox output is off.
+
+- **Output Module Setup for Xbox.** With the Xbox card selected, **Tools › Device Setup › Output Module Setup** opens Xbox Setup.
+
+- **Output View: Bound but not claimed.** The section has a red title and a blue **Claim** button, right under the buttons.
+
+- **Elite: an empty area.** An area with no commands says "These keybinds have no commands in this area."
+
+- **Faster windows.** vJoy Viewer, Live Log, Device Mapping Editor, Home cards, Device Bindings, the vJoy picker and HidHide open and update faster.
+
+- **Live Log adds lines during a Run.** It adds new lines instead of redrawing them all, and no longer shows new lines twice.
+
+- **Response Times has three new rows.** In the **Trace** tab you find **Device answers per build**, **Lists and cards** and **Live Log (read and draw)**. The last is unticked at first.
+
 ### 🐛 Fixes
 
 - **A plugin's binding goes into the mode you are looking at**, not always the first mode.
