@@ -837,6 +837,8 @@ fn spawn(exe: &Path, plugins: &Path) -> Result<Guard, Skip> {
         std::process::id()
     ));
     fs::create_dir_all(home.join("Gremlin Platforms")).unwrap();
+    // The program runs in test mode only in a marked home (13 S137).
+    fs::write(home.join("gremlin-test-home.marker"), b"").unwrap();
     // The Device Library's module files for the Test Stick and vJoy 1, as the behaviour tests seed.
     let seed = repo_root().join("test").join("behaviour").join("user");
     if seed.is_dir() {

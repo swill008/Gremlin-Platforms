@@ -125,12 +125,9 @@ impl Engine {
         let folders = DataFolders::new(home.clone(), Some(self.sources.config_shared()))
             .with_test_home(home.clone());
         let text = |path: PathBuf| path.display().to_string();
-        let fallbacks: Vec<Value> = folders
-            .fallbacks()
-            .into_iter()
-            .map(|(chosen, used)| json!({"chosen": chosen, "used": used}))
-            .collect();
-        Ok(json!({
+        // The fence records a refused folder when it is looked up, so the folders are read first
+        // and the fallbacks after them.
+        let mut answer = json!({
             "home": text(home.clone()),
             "marker": is_marked_test_home(&self.user_folder),
             "data": folders.data_folder(),
@@ -143,8 +140,14 @@ impl Engine {
             "plugins": text(folders.plugins_dir()),
             "library": text(folders.library_dir()),
             "updates": text(folders.updates_dir()),
-            "fallbacks": fallbacks,
-        }))
+        });
+        let fallbacks: Vec<Value> = folders
+            .fallbacks()
+            .into_iter()
+            .map(|(chosen, used)| json!({"chosen": chosen, "used": used}))
+            .collect();
+        answer["fallbacks"] = Value::Array(fallbacks);
+        Ok(answer)
     }
 
     /// Snapshots work only in a home the test harness marked, never any other folder.
