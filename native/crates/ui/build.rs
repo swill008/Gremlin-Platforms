@@ -123,6 +123,8 @@ const QT_FILES: &[&str] = &[
     // 15 S4-S10 (program plugins): the Plugins window's list and a plugin window's bridge
     "src/plugins_model.rs",
     "src/plugin_bridge.rs",
+    // 01 S218, 13 S133: the QML object census (Qt's object hooks)
+    "src/qml_census.rs",
 ];
 
 /// C++ files of those models.
@@ -192,6 +194,9 @@ const QT_CPP: &[&str] = &[
     "src/title_bars.cpp",
     // 15 S8 (program plugins): the bridge's factory
     "src/plugin_bridge.cpp",
+    // 01 S218, 13 S133: the census declares Qt's exported `qtHookData` itself (no private
+    // include path)
+    "src/qml_census.cpp",
 ];
 
 fn main() {
