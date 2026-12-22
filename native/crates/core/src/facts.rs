@@ -196,35 +196,7 @@ impl Facts {
     pub fn compare(&self, a: &str, b: &str) -> Result<Comparison, FactsError> {
         let left = self.set_of(a)?;
         let right = self.set_of(b)?;
-        let mut a_leaves = BTreeMap::new();
-        let mut b_leaves = BTreeMap::new();
-        for (section, value) in &left {
-            leaves(section, value, &mut a_leaves);
-        }
-        for (section, value) in &right {
-            leaves(section, value, &mut b_leaves);
-        }
-        let mut paths: Vec<&String> = a_leaves.keys().chain(b_leaves.keys()).collect();
-        paths.sort();
-        paths.dedup();
-        let mut differences = Vec::new();
-        let mut same = 0;
-        for path in paths {
-            let x = a_leaves.get(path).cloned().unwrap_or(Value::Null);
-            let y = b_leaves.get(path).cloned().unwrap_or(Value::Null);
-            if x == y {
-                same += 1;
-                continue;
-            }
-            let change = change_of(&x, &y);
-            differences.push(Difference {
-                path: path.clone(),
-                a: x,
-                b: y,
-                change,
-            });
-        }
-        Ok(Comparison { differences, same })
+        Ok(compare_sets(&left, &right))
     }
 
     fn set_of(&self, name: &str) -> Result<Map<String, Value>, FactsError> {
@@ -246,6 +218,41 @@ impl Facts {
             ))
         })
     }
+}
+
+/// The compare rule over two sets of sections, field by field (`facts.compare`, and
+/// `env.changes` over two kept start environments, 13 S141): each leaf of one side against the
+/// same path on the other, a missing field reading null.
+pub fn compare_sets(left: &Map<String, Value>, right: &Map<String, Value>) -> Comparison {
+    let mut a_leaves = BTreeMap::new();
+    let mut b_leaves = BTreeMap::new();
+    for (section, value) in left {
+        leaves(section, value, &mut a_leaves);
+    }
+    for (section, value) in right {
+        leaves(section, value, &mut b_leaves);
+    }
+    let mut paths: Vec<&String> = a_leaves.keys().chain(b_leaves.keys()).collect();
+    paths.sort();
+    paths.dedup();
+    let mut differences = Vec::new();
+    let mut same = 0;
+    for path in paths {
+        let x = a_leaves.get(path).cloned().unwrap_or(Value::Null);
+        let y = b_leaves.get(path).cloned().unwrap_or(Value::Null);
+        if x == y {
+            same += 1;
+            continue;
+        }
+        let change = change_of(&x, &y);
+        differences.push(Difference {
+            path: path.clone(),
+            a: x,
+            b: y,
+            change,
+        });
+    }
+    Comparison { differences, same }
 }
 
 fn list_text(names: &[String]) -> String {

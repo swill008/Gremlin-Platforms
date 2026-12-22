@@ -150,3 +150,29 @@ fn a_reader_is_called_with_the_lock_free() {
     assert!(facts.read(None).unwrap().contains_key("memory"));
     assert!(facts.names().contains(&"late".to_owned()));
 }
+
+#[test]
+fn compare_sets_names_a_changed_driver_version_and_counts_the_rest_as_same() {
+    // 01 S238: two start environments, the graphics driver version changed. Fails on the old
+    // code: `compare_sets` did not exist (it does not compile there).
+    let set = |driver: &str| {
+        let mut map = Map::new();
+        map.insert(
+            "environment".to_owned(),
+            json!({
+                "administrator": false,
+                "graphics": [{"name": "NVIDIA", "driver_version": driver}],
+            }),
+        );
+        map
+    };
+    let got = compare_sets(&set("32.0.1"), &set("32.0.2"));
+    assert_eq!(got.differences.len(), 1);
+    assert_eq!(
+        got.differences[0].path,
+        "environment.graphics.0.driver_version"
+    );
+    assert_eq!(got.differences[0].a, json!("32.0.1"));
+    assert_eq!(got.differences[0].b, json!("32.0.2"));
+    assert_eq!(got.same, 2);
+}
