@@ -20,11 +20,12 @@
 use std::collections::{BTreeMap, HashMap};
 use std::sync::{Arc, Mutex};
 
-use gremlin_core::health::{self as core_health, Facts, Finding, Row, Target, CHECKS};
+use gremlin_core::health::{self as core_health, Finding, Row, Target, CHECKS};
 use gremlin_core::notices::{Delivery, Handler, NoticeHub, SubscriptionId, Topic};
 use gremlin_core::references::Target as RefTarget;
 use gremlin_core::search_index::{Callback, Rows, SearchIndex, SearchRow};
 use gremlin_core::sync::lock;
+use gremlin_core::usages::{AskOnce, UsageFacts};
 
 use crate::backends::binding_edits::{row_ref, EditHost, Edits};
 use crate::backends::rows::Snapshots;
@@ -34,9 +35,10 @@ use crate::health_window::{HealthBackend, HealthFinding};
 use crate::search_window::{input_type_name, EditFailure, UndoOutcome, WindowRow};
 
 /// What the rules ask of the program (`hardware.plugged_in`, the output layer, OSC ...): the
-/// app's `health::Facts`, shareable between threads.
-pub trait HealthFacts: Facts + Send + Sync {}
-impl<T: Facts + Send + Sync> HealthFacts for T {}
+/// app's facts, shareable between threads. They are `UsageFacts` so the rules run over one
+/// `AskOnce` snapshot per work-out (WINDOW-SPEED, to-do 230).
+pub trait HealthFacts: UsageFacts + Send + Sync {}
+impl<T: UsageFacts + Send + Sync> HealthFacts for T {}
 
 /// Plugging in and out (the program's device change event, group C).
 pub trait DeviceChanges: Send + Sync {
@@ -207,8 +209,10 @@ impl HealthResults {
             state.generation
         };
         let rows: Vec<Row> = snapshot.iter().map(|r| health_row(r)).collect();
+        // One snapshot of the device answers for this work-out, thrown away after it.
+        let ask = AskOnce::new(self.facts.as_ref());
         let worked: HashMap<String, Vec<Finding>> =
-            core_health::compute(&rows, self.facts.as_ref())
+            core_health::compute(&rows, &ask)
                 .into_iter()
                 .map(|found| (found.key, found.findings))
                 .collect();

@@ -23,12 +23,15 @@ const REALISTIC: &str = include_str!("../../../../../test/unit/xml/profile_reali
 /// The program's facts: every vJoy is turned off (or none is).
 pub(crate) struct FakeFacts {
     vjoy_off: AtomicBool,
+    /// The snapshots a build took (`snapshot_for_build`), as the program's facts hand out.
+    snapshots: AtomicUsize,
 }
 
 impl FakeFacts {
     pub(crate) fn new(vjoy_off: bool) -> Arc<Self> {
         Arc::new(Self {
             vjoy_off: AtomicBool::new(vjoy_off),
+            snapshots: AtomicUsize::new(0),
         })
     }
 }
@@ -84,7 +87,16 @@ impl Facts for FakeFacts {
     }
 }
 
-impl UsageFacts for FakeFacts {}
+impl UsageFacts for FakeFacts {
+    /// Counts each snapshot a build takes and answers as the facts are now.
+    fn snapshot_for_build(&self) -> Option<Box<dyn UsageFacts + '_>> {
+        self.snapshots.fetch_add(1, Ordering::SeqCst);
+        Some(Box::new(Self {
+            vjoy_off: AtomicBool::new(self.vjoy_off.load(Ordering::SeqCst)),
+            snapshots: AtomicUsize::new(0),
+        }))
+    }
+}
 
 /// A main thread that runs what was posted when the test says so.
 #[derive(Default)]
@@ -332,4 +344,30 @@ fn cant_send_is_the_uses_with_a_reason_a_subset_of_what_health_counts() {
 #[test]
 fn the_program_keeps_none_until_installed() {
     assert!(program_health().is_none());
+}
+
+/// WINDOW-SPEED (to-do 230): the program's Health count (what `state` reports) works out the
+/// rules over one `AskOnce` snapshot of the facts, a call that reads the kept results takes
+/// none, and the next work-out after a change takes a fresh one and sees the change. The
+/// toolbar's number is the same `count()` over the kept results, so it asks nothing itself.
+/// Fails on the old code: the rules asked `facts` directly (each question listed the joysticks
+/// afresh in the program), so `snapshot_for_build` was never called and `snapshots` stayed 0.
+#[test]
+fn one_count_takes_one_snapshot_and_the_next_change_takes_a_fresh_one() {
+    let facts = FakeFacts::new(false);
+    let made = index_over(&facts, rows(facts.as_ref(), "open"), Vec::new());
+    let taken = || facts.snapshots.load(Ordering::SeqCst);
+    let before = taken();
+    assert_eq!(made.count.count(), 0);
+    assert_eq!(taken() - before, 1, "one count, one snapshot");
+    assert_eq!(made.count.count(), 0);
+    assert_eq!(taken() - before, 1, "the kept results ask nothing");
+    let broken = FakeFacts::new(true);
+    let open = rows(broken.as_ref(), "open");
+    let want = i32::try_from(expected_not_found(&open)).unwrap();
+    assert!(want > 0);
+    replace_open(&made, open);
+    let rebuilt = taken();
+    assert_eq!(made.count.count(), want, "the next count sees the change");
+    assert_eq!(taken() - rebuilt, 1, "a fresh snapshot after the change");
 }
