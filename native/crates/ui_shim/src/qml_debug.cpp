@@ -74,6 +74,15 @@ bool start_tcp(std::uint16_t port) {
     if (port == 0) {
         return false;  // Qt would say "port 0" and the address would not be known
     }
+    // A port this PC already uses never reaches Qt. After Qt's "Unable to listen" its server
+    // thread ends and Qt moves the server object back to this thread, and no later start moves
+    // it into the server's thread again (QQmlDebugServerImpl::removeThread and open). The first
+    // QQmlEngine made after that (Qt opens the server again for it) then waits, with no limit,
+    // for a wake queued to this same thread (QQmlDebugServerImpl::addEngine): the window thread
+    // would hang for ever. Checked just before Qt's listen; a port taken in between still fails.
+    if (!loopback_port_free(port)) {
+        return false;
+    }
     {
         std::lock_guard<std::mutex> lock(g_watch.mutex);
         g_watch.port = port;

@@ -6,19 +6,90 @@
 //! platform is asserted before any Qt work.
 //!
 //! Fails on the old code: there was no `gremlin_qml_debug_start` (the program had no server).
+//! Then (2026-12-22, FX-F) the shim handed Qt a port this PC already used: after Qt's "Unable
+//! to listen" the next start listened, but the first QML engine made after it waited for ever
+//! (Qt moved its server object back to the window thread), and this test program hung.
 //!
-//! The server stays on for the rest of this test process (Qt has no stop), so it starts with
-//! the profiler set alone, whose services only record while a client asks them to. A port Qt
-//! could not take ends that start's thread, so the next start can try again.
+//! The test runs alone in a child copy of the test program: Qt has no stop for the server, it
+//! turns QML debugging on for every later engine in the process, and once the application goes
+//! (which stops the server's thread) any later engine hangs the same way. The child takes the
+//! application away at the end (a server thread still running when the process ends is a
+//! fatal error in Qt), and then ends the process from the Qt test thread: Qt destroys its debug
+//! services as the process ends and stops with a fatal error ("cleaned up from wrong thread")
+//! unless that happens on the thread that made them. In the program that is the main thread.
 
+use std::io::{Read, Write};
 use std::net::{IpAddr, Ipv4Addr, SocketAddr, TcpListener, TcpStream, UdpSocket};
+use std::process::{Command, Stdio};
+use std::sync::mpsc::channel;
 use std::time::Duration;
 
 use super::qml_debug::gremlin_qml_debug_start;
-use crate::app_ffi::app_shim::app_platform_name;
-use crate::app_ffi::test_app::with_app;
+use crate::app_ffi::app_shim::{
+    app_platform_name, app_send_deferred_deletes, engine_create, object_delete_later,
+};
+use crate::app_ffi::test_app::{on_qt_thread, remove_app, with_app};
 
 const LIMIT: Duration = Duration::from_secs(2);
+
+const NAME: &str =
+    "qml_debug_ffi::tests::the_tcp_server_listens_on_127_0_0_1_only_and_refuses_other_addresses";
+const CHILD: &str = "GREMLIN_QML_DEBUG_SERVER_CHILD";
+/// The child's last line before it ends (the test harness's own summary never comes).
+const PASSED: &str = "qml debug server child: passed";
+/// How often the parent looks at the child, and how many looks before it is stopped (60 s).
+const TICK: Duration = Duration::from_millis(100);
+const CHILD_TICKS: u32 = 600;
+
+/// Runs this test alone in a child copy of the test program with [`CHILD`] set. Every wait is
+/// bounded: a child still running after [`CHILD_TICKS`] looks is stopped and the test fails.
+fn in_own_process() {
+    let exe = std::env::current_exe().expect("the test program");
+    let mut child = Command::new(exe)
+        .args(["--exact", NAME, "--test-threads=1", "--nocapture"])
+        .env(CHILD, "1")
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .expect("the child test starts");
+    let (tx, rx) = channel::<String>();
+    let out: Box<dyn Read + Send> = Box::new(child.stdout.take().expect("the child's output"));
+    let err: Box<dyn Read + Send> = Box::new(child.stderr.take().expect("the child's errors"));
+    for mut pipe in [out, err] {
+        let tx = tx.clone();
+        std::thread::spawn(move || {
+            let mut bytes = Vec::new();
+            let _ = pipe.read_to_end(&mut bytes);
+            let _ = tx.send(String::from_utf8_lossy(&bytes).into_owned());
+        });
+    }
+    drop(tx);
+    // Nothing is ever sent on `tick`: its bounded receive is the wait between looks (this crate
+    // has no clock to sleep on).
+    let (_never, tick) = channel::<()>();
+    let mut status = None;
+    for _ in 0..CHILD_TICKS {
+        status = child.try_wait().expect("the child test");
+        if status.is_some() {
+            break;
+        }
+        let _ = tick.recv_timeout(TICK);
+    }
+    let Some(status) = status else {
+        let _ = child.kill();
+        panic!("the child test ran over 60 s");
+    };
+    // The readers end with the child's pipes; the channel says so once both are done.
+    let mut texts = Vec::new();
+    while let Ok(text) = rx.recv_timeout(LIMIT) {
+        texts.push(text);
+    }
+    let text = texts.concat();
+    assert!(
+        status.success() && text.contains(PASSED),
+        "{status:?}: {text}"
+    );
+}
 
 /// A port the system gives for 127.0.0.1 now (the program picks its port the same way).
 fn free_port() -> u16 {
@@ -50,7 +121,11 @@ const PROFILER: &str = "CanvasFrameRate,EngineControl,DebugMessages";
 
 #[test]
 fn the_tcp_server_listens_on_127_0_0_1_only_and_refuses_other_addresses() {
-    // First a port Qt cannot take: "" (Qt's own "Unable to listen" line), not an address.
+    if std::env::var_os(CHILD).is_none() {
+        in_own_process();
+        return;
+    }
+    // First a port this PC already uses: "", and Qt never sees it.
     let taken = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).expect("a port to hold");
     let held = taken.local_addr().expect("its address").port();
     let refused = with_app(move || {
@@ -75,4 +150,22 @@ fn the_tcp_server_listens_on_127_0_0_1_only_and_refuses_other_addresses() {
         outside.is_err(),
         "{other}:{port} must not reach the debug server"
     );
+    // The program's first QML engine joins the server (the old code hung here for ever).
+    with_app(|| {
+        let engine = engine_create(&Vec::new(), "", &Vec::new());
+        assert_ne!(engine, 0, "the engine was made");
+        assert!(object_delete_later(engine));
+        app_send_deferred_deletes();
+    });
+    on_qt_thread(end_child);
+}
+
+/// The application goes (Qt stops the server's thread with it), and the child ends here, on
+/// the thread that made Qt's debug services (see the top of this file). Qt test thread only.
+fn end_child() {
+    remove_app();
+    let mut out = std::io::stdout();
+    let _ = writeln!(out, "{PASSED}");
+    let _ = out.flush();
+    std::process::exit(0);
 }

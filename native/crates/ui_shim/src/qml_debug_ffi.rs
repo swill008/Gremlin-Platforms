@@ -12,9 +12,19 @@ pub mod qml_debug {
 
         /// Enables QML debugging and starts the server: `services` "" = all, else Qt's keys
         /// comma-joined; `transport` "tcp" (127.0.0.1 at `port`, fixed in the C++ code),
-        /// "local:<name>", "native" or "qt-argument". The address text, "" on failure.
+        /// "local:<name>", "native" or "qt-argument". The address text, "" on failure (a port
+        /// this PC already uses is refused before Qt sees it).
         fn gremlin_qml_debug_start(services: &str, transport: &str, port: u16) -> String;
     }
+
+    extern "Rust" {
+        /// Whether 127.0.0.1 `port` can be listened on now (a listener made and closed at once).
+        fn loopback_port_free(port: u16) -> bool;
+    }
+}
+
+fn loopback_port_free(port: u16) -> bool {
+    std::net::TcpListener::bind((std::net::Ipv4Addr::LOCALHOST, port)).is_ok()
 }
 
 #[cfg(test)]
