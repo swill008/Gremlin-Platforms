@@ -3209,3 +3209,4 @@ progress updates). Log those from now on so whole-batch quotes are measured.
 | 2026-12-22 | Memory audit workflow: 3 scouts + 4 measurers on test copies + Opus re-check + Opus write-up (9 agents) | measuring | rough guess 45–70 min | 48 min | 03:10–03:58 |
 | 2026-12-22 | Memory trace planning study: 4 read-only scouts + Opus options (5 agents) | review | 10–15 min | 6 min | 03:58–04:04 |
 | 2026-12-22 | Lead: data-folder incident (stop runs, tool fix + dry check, backup, exit save, targeted repair of library and plugin state, log copies, restart, checks, record) | fix | rough guess 3–5 min (repair only) | 12 min (repair 5) | 03:55–04:07 |
+| 2026-12-22 | Diagnostics toolbox study: 4 scouts + 6 domain scouts + Opus catalogue + Opus skeptic (12 agents, one restart to widen) | review | 15–25 min | 17 min (04:04–04:21, incl. restart) | 04:04–04:21 |
