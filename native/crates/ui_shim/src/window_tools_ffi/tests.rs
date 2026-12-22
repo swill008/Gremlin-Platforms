@@ -9,15 +9,17 @@
 use super::*;
 use crate::app_ffi::app_shim::{
     app_exec, app_platform_name, app_send_deferred_deletes, engine_create, engine_load,
-    engine_root_window, env_set, object_delete_later,
+    engine_root_window, engine_set_context_text, env_set, object_delete_later,
 };
-use crate::app_ffi::test_app::with_app;
+use crate::app_ffi::test_app::{before_app_removal, on_qt_thread, with_app};
 
 /// The `Gremlin.Style` singleton is registered once per process.
 static STYLED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
-/// A window that opens a file dialog (or a folder dialog) 0.3 s in and writes how it ended into
-/// its own title; it quits 0.3 s after that, or after 8 s when nobody answers.
+/// The one window the dialog tests share. Each run is started by a new `dialogArm` text,
+/// "<serial> <kind> <open ms>": the dialog of that kind opens `open ms` in, the window writes
+/// how it ended into its own title and quits 0.3 s after that, or after 8 s when nobody
+/// answers. A run that is over (or never armed) quits nothing.
 const QML: &str = r#"
 import QtQuick
 import QtQuick.Window
@@ -29,6 +31,28 @@ ApplicationWindow {
     id: win
     width: 200; height: 100; visible: true
     title: "waiting"
+    property string kind: "file"
+    property bool armed: false
+    property string arm: dialogArm
+    onArmChanged: {
+        var parts = arm.split(" ")
+        if (parts.length < 3)
+            return
+        kind = parts[1]
+        title = "waiting"
+        armed = true
+        open.interval = Number(parts[2])
+        open.restart()
+        safety.restart()
+    }
+    function finish(text) {
+        title = text
+        if (!armed)
+            return
+        armed = false
+        safety.stop()
+        quit.start()
+    }
 
     // As the program's FilePicker: an empty, hidden Item holds the dialogs.
     Item {
@@ -39,98 +63,158 @@ ApplicationWindow {
             nameFilters: ["Script files (*.py)"]
             defaultSuffix: "py"
             acceptLabel: "Load"
-            onAccepted: { win.title = "file accepted " + selectedFile; quit.start() }
-            onRejected: { win.title = "file rejected"; quit.start() }
+            onAccepted: win.finish("file accepted " + selectedFile)
+            onRejected: win.finish("file rejected")
         }
         FolderDialog {
             id: folder
             title: "Pick a folder"
-            onAccepted: { win.title = "folder accepted " + selectedFolder; quit.start() }
-            onRejected: { win.title = "folder rejected"; quit.start() }
+            onAccepted: win.finish("folder accepted " + selectedFolder)
+            onRejected: win.finish("folder rejected")
         }
     }
     // Qt's own QML file dialog on its own, as it is shown while its FileDialog says it is not.
     Impl.FileDialog {
         id: popup
-        onAccepted: { win.title = "popup accepted " + selectedFile; quit.start() }
-        onRejected: { win.title = "popup rejected"; quit.start() }
+        onAccepted: win.finish("popup accepted " + selectedFile)
+        onRejected: win.finish("popup rejected")
     }
     Timer {
-        interval: 300; running: true
-        onTriggered: ({"folder": folder, "popup": popup}[KIND] || file).open()
+        id: open
+        objectName: "open"
+        onTriggered: ({"folder": folder, "popup": popup}[win.kind] || file).open()
     }
     Timer { id: quit; interval: 300; onTriggered: Qt.quit() }
-    Timer { interval: 8000; running: true; onTriggered: Qt.quit() }
+    Timer { id: safety; interval: 8000; onTriggered: { win.armed = false; Qt.quit() } }
 }
 "#;
 
-/// Runs the window with one dialog kind; the window's title once the loop has ended.
-fn run(kind: &str, answer: Option<&str>, name: &str) -> String {
-    run_probed(kind, answer, name, 300, false, false).0
+thread_local! {
+    /// The shared dialog window's (engine, window) on the Qt test thread; (0, 0) for none.
+    static DIALOG_WINDOW: std::cell::Cell<(usize, usize)> = const { std::cell::Cell::new((0, 0)) };
+    /// The last run's serial, so each `dialogArm` text is new.
+    static ARMS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
 }
 
-/// `run`, with the dialog opened `open_ms` in; with `probe`, a thread reads `dialogs_pending()`
-/// for 0.6 s and the second answer is how many of its readings were not 0 (and the third, the
-/// last reading).
-fn run_probed(
-    kind: &str,
-    answer: Option<&str>,
-    name: &str,
-    open_ms: u32,
-    probe: bool,
-    after_exec: bool,
-) -> (String, usize, usize) {
+/// This process's own small folder for the dialog tests' files: the dialogs list the folder of
+/// their last answer, and the temp folder itself can be large.
+fn dialog_dir() -> std::path::PathBuf {
+    let dir = std::env::temp_dir().join(format!("gremlin-dialogs-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    dir
+}
+
+/// Writes a script file for a dialog to answer with; its path with forward slashes. On the Qt
+/// test thread, so no other test removes the folder in between.
+fn answer_file(name: &str) -> (std::path::PathBuf, String) {
+    let name = name.to_owned();
+    on_qt_thread(move || {
+        let script = dialog_dir().join(name);
+        std::fs::write(&script, "print('hi')\n").unwrap();
+        let path = script.to_string_lossy().replace('\\', "/");
+        (script, path)
+    })
+}
+
+/// Removes a file of the folder, and the folder once it is empty (Qt test thread only).
+fn remove_dialog_file(file: &std::path::Path) {
+    let _ = std::fs::remove_file(file);
+    let _ = std::fs::remove_dir(dialog_dir());
+}
+
+/// Removes an answer file, and the folder once it is empty.
+fn remove_answer_file(script: &std::path::Path) {
+    let script = script.to_owned();
+    on_qt_thread(move || remove_dialog_file(&script));
+}
+
+/// The shared dialog window (engine, window), made on first use with the dialog watch
+/// installed. It is kept for the process, not made and deleted per test: deleting a window
+/// that showed Qt's QML file dialog waits, with no limit, for the dialog's folder list thread,
+/// which Qt starts at low priority; under full CPU load that thread gets no time and the
+/// delete took 9-15 s per test (to-do 231, 2026-12-21). `remove_app` deletes it first.
+fn dialog_window() -> (usize, usize) {
+    let made = DIALOG_WINDOW.with(std::cell::Cell::get);
+    if made.0 != 0 {
+        return made;
+    }
+    let file = dialog_dir().join("dialogs.qml");
+    std::fs::write(&file, QML).unwrap();
+    let engine = styled_engine();
+    engine_set_context_text(engine, "dialogArm", "");
+    let mut errors = String::new();
+    let loaded = engine_load(engine, &file.to_string_lossy(), &mut errors);
+    remove_dialog_file(&file);
+    assert_eq!(loaded, 1, "{errors}");
+    let window = engine_root_window(engine);
+    assert_ne!(window, 0);
+    dialog_watch_install();
+    DIALOG_WINDOW.with(|w| w.set((engine, window)));
+    before_app_removal(drop_dialog_window);
+    (engine, window)
+}
+
+/// Deletes the shared dialog window (before the application goes).
+fn drop_dialog_window() {
+    let (engine, _) = DIALOG_WINDOW.with(|w| w.replace((0, 0)));
+    if engine != 0 {
+        object_delete_later(engine);
+        app_send_deferred_deletes();
+    }
+}
+
+/// A QML engine with the program's own style: its dialogs are what the watch meets.
+fn styled_engine() -> usize {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../..");
+    env_set("QT_QUICK_CONTROLS_STYLE", "GremlinStyle");
+    // The `Gremlin.Style` singleton is registered once per process.
+    let style = if STYLED.swap(true, std::sync::atomic::Ordering::SeqCst) {
+        String::new()
+    } else {
+        root.join("qml/Style.qml").to_string_lossy().into_owned()
+    };
+    let theme = root.join("theme").to_string_lossy().into_owned();
+    let engine = engine_create(&vec![theme], &style, &Vec::new());
+    assert_ne!(engine, 0);
+    engine
+}
+
+/// Starts one run of the shared window: a dialog of `kind` opens `open_ms` in.
+fn arm(engine: usize, kind: &str, open_ms: u32) {
+    let serial = ARMS.with(|n| {
+        n.set(n.get() + 1);
+        n.get()
+    });
+    engine_set_context_text(engine, "dialogArm", &format!("{serial} {kind} {open_ms}"));
+}
+
+/// The title of the window at `window`.
+fn title_of(window: usize) -> String {
+    serde_json::from_str::<serde_json::Value>(&windows_json())
+        .unwrap()
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|w| w["ptr"].as_str() == Some(window.to_string().as_str()))
+        .map(|w| w["title"].as_str().unwrap_or_default().to_owned())
+        .expect("the window is still there")
+}
+
+/// One run with one dialog kind, opened 0.3 s in; the window's title once the loop has ended.
+fn run(kind: &str, answer: Option<&str>) -> String {
+    run_then(kind, answer, false)
+}
+
+/// `run`; with `after_exec`, `dialogs_pending` is also asked from another thread once the
+/// event loop has ended.
+fn run_then(kind: &str, answer: Option<&str>, after_exec: bool) -> String {
     let kind = kind.to_owned();
     let answer = answer.map(str::to_owned);
-    let name = name.to_owned();
     with_app(move || {
         assert_eq!(app_platform_name(), "offscreen", "refusing to go on");
-        let file =
-            std::env::temp_dir().join(format!("gremlin-dialog-{}-{name}.qml", std::process::id()));
-        let qml = QML.replace("KIND", &format!("\"{kind}\"")).replace(
-            "interval: 300; running",
-            &format!("interval: {open_ms}; running"),
-        );
-        std::fs::write(&file, qml).unwrap();
-        // The program's own style: its dialogs are what the watch meets.
-        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../..");
-        env_set("QT_QUICK_CONTROLS_STYLE", "GremlinStyle");
-        // The `Gremlin.Style` singleton is registered once per process.
-        let style = if STYLED.swap(true, std::sync::atomic::Ordering::SeqCst) {
-            String::new()
-        } else {
-            root.join("qml/Style.qml").to_string_lossy().into_owned()
-        };
-        let theme = root.join("theme").to_string_lossy().into_owned();
-        let engine = engine_create(&vec![theme], &style, &Vec::new());
-        assert_ne!(engine, 0);
-        let mut errors = String::new();
-        assert_eq!(
-            engine_load(engine, &file.to_string_lossy(), &mut errors),
-            1,
-            "{errors}"
-        );
-        let window = engine_root_window(engine);
-        assert_ne!(window, 0);
+        let (engine, window) = dialog_window();
         push_dialog_answer(answer);
-        dialog_watch_install();
-        // A thread watches the real event loop for 600 ms, so it reads the real clock.
-        #[allow(
-            clippy::disallowed_methods,
-            reason = "the probe watches the real event loop in real time"
-        )]
-        let prober = probe.then(|| {
-            std::thread::spawn(|| {
-                let end = std::time::Instant::now() + std::time::Duration::from_millis(600);
-                let (mut busy, mut last) = (0, 0);
-                while std::time::Instant::now() < end {
-                    last = dialogs_pending();
-                    busy += usize::from(last != 0);
-                    std::thread::sleep(std::time::Duration::from_millis(2));
-                }
-                (busy, last)
-            })
-        });
+        arm(engine, &kind, 300);
         assert_eq!(app_exec(), 0);
         if after_exec {
             // The event loop has ended: a call from another thread gets no answer from the
@@ -142,35 +226,34 @@ fn run_probed(
             let got = rx.recv_timeout(std::time::Duration::from_secs(10));
             assert_eq!(got, Ok(0), "dialogs_pending hung with the loop ended");
         }
-        let (busy, last) = prober.map_or((0, 0), |t| t.join().unwrap());
-        let title = serde_json::from_str::<serde_json::Value>(&windows_json())
-            .unwrap()
-            .as_array()
-            .unwrap()
-            .iter()
-            .find(|w| w["ptr"].as_str() == Some(window.to_string().as_str()))
-            .map(|w| w["title"].as_str().unwrap_or_default().to_owned())
-            .expect("the window is still there");
-        object_delete_later(engine);
-        app_send_deferred_deletes();
-        let _ = std::fs::remove_file(&file);
-        (title, busy, last)
+        title_of(window)
     })
 }
 
 /// `wait.idle` waits for a dialog awaiting its answer (13 S63): a shown dialog counts as
 /// pending until the watch's tick answers it, then 0. The old watch had no such count, so
-/// `wait.idle` answered idle before the answer. The dialog opens 0.35 s in (the watch ticks at
-/// 0.1 s steps from the start), so there is a gap before its next tick to read.
+/// `wait.idle` answered idle before the answer. The dialog is opened on the Qt thread with no
+/// event loop turn before the reading, so the watch cannot have answered it yet: no real-time
+/// race (the old probe thread had to catch a 50 ms gap, which it missed under load).
 #[test]
 fn a_shown_dialog_is_pending_until_the_watch_answers_it() {
-    let (title, busy, last) = run_probed("file", None, "pending", 350, true, false);
+    let (title, shown, after) = with_app(|| {
+        assert_eq!(app_platform_name(), "offscreen", "refusing to go on");
+        let (engine, window) = dialog_window();
+        push_dialog_answer(None);
+        // Armed with an open far off; the test opens the dialog itself.
+        arm(engine, "file", 600_000);
+        assert_eq!(fire_timers(window, "open"), 1, "the open timer was running");
+        let shown = dialogs_pending();
+        assert_eq!(app_exec(), 0);
+        (title_of(window), shown, dialogs_pending())
+    });
     assert_eq!(title, "file rejected");
-    assert!(
-        busy >= 1,
-        "never seen pending while the dialog waited for its answer"
+    assert_eq!(
+        shown, 1,
+        "not pending while the dialog waited for its answer"
     );
-    assert_eq!(last, 0, "still pending after the answer");
+    assert_eq!(after, 0, "still pending after the answer");
 }
 
 /// Audit low: `dialogs_pending` from another thread once the application's event loop has ended
@@ -178,29 +261,26 @@ fn a_shown_dialog_is_pending_until_the_watch_answers_it() {
 /// thread that no longer ran events, so the API thread waited for ever at quit.
 #[test]
 fn dialogs_pending_answers_zero_when_the_loop_has_ended() {
-    let (title, _, _) = run_probed("file", None, "pending-ended", 300, false, true);
-    assert_eq!(title, "file rejected");
+    assert_eq!(run_then("file", None, true), "file rejected");
 }
 
 #[test]
 fn a_file_dialog_takes_the_queued_answer() {
     // An open dialog keeps only a file that exists.
-    let script = std::env::temp_dir().join(format!("gremlin-dialog-{}.py", std::process::id()));
-    std::fs::write(&script, "print('hi')\n").unwrap();
-    let path = script.to_string_lossy().replace('\\', "/");
-    let title = run("file", Some(&path), "answer");
-    let _ = std::fs::remove_file(&script);
+    let (script, path) = answer_file("answer.py");
+    let title = run("file", Some(&path));
+    remove_answer_file(&script);
     assert_eq!(title, format!("file accepted file:///{path}"));
 }
 
 #[test]
 fn a_cancelled_answer_rejects_the_file_dialog() {
-    assert_eq!(run("file", None, "cancel"), "file rejected");
+    assert_eq!(run("file", None), "file rejected");
 }
 
 #[test]
 fn a_folder_dialog_takes_the_queued_answer() {
-    let title = run("folder", Some("C:/answered"), "folder");
+    let title = run("folder", Some("C:/answered"));
     assert_eq!(title, "folder accepted file:///C:/answered");
 }
 
@@ -209,13 +289,11 @@ fn a_folder_dialog_takes_the_queued_answer() {
 /// the popup itself.
 #[test]
 fn a_shown_qml_file_dialog_popup_takes_the_queued_answer() {
-    let script = std::env::temp_dir().join(format!("gremlin-popup-{}.py", std::process::id()));
-    std::fs::write(&script, "print('hi')\n").unwrap();
-    let path = script.to_string_lossy().replace('\\', "/");
-    let title = run("popup", Some(&path), "popup");
-    let _ = std::fs::remove_file(&script);
+    let (script, path) = answer_file("popup.py");
+    let title = run("popup", Some(&path));
+    remove_answer_file(&script);
     assert_eq!(title, format!("popup accepted file:///{path}"));
-    assert_eq!(run("popup", None, "popup-cancel"), "popup rejected");
+    assert_eq!(run("popup", None), "popup rejected");
 }
 
 /// Test mode's animation switch also turns Qt's own menu, combo and tooltip effects off, and
@@ -269,17 +347,8 @@ fn run_fades(switch: &[bool]) -> String {
         assert_eq!(app_platform_name(), "offscreen", "refusing to go on");
         let file = std::env::temp_dir().join(format!("gremlin-fades-{}.qml", std::process::id()));
         std::fs::write(&file, FADES_QML).unwrap();
-        // The program's own style, as `run` makes it (one style per process).
-        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../..");
-        env_set("QT_QUICK_CONTROLS_STYLE", "GremlinStyle");
-        let style = if STYLED.swap(true, std::sync::atomic::Ordering::SeqCst) {
-            String::new()
-        } else {
-            root.join("qml/Style.qml").to_string_lossy().into_owned()
-        };
-        let theme = root.join("theme").to_string_lossy().into_owned();
-        let engine = engine_create(&vec![theme], &style, &Vec::new());
-        assert_ne!(engine, 0);
+        // The program's own style, as the dialog window has it.
+        let engine = styled_engine();
         let mut errors = String::new();
         assert_eq!(
             engine_load(engine, &file.to_string_lossy(), &mut errors),
@@ -294,14 +363,7 @@ fn run_fades(switch: &[bool]) -> String {
             items_json(window);
         }
         assert_eq!(app_exec(), 0);
-        let title = serde_json::from_str::<serde_json::Value>(&windows_json())
-            .unwrap()
-            .as_array()
-            .unwrap()
-            .iter()
-            .find(|w| w["ptr"].as_str() == Some(window.to_string().as_str()))
-            .map(|w| w["title"].as_str().unwrap_or_default().to_owned())
-            .expect("the window is still there");
+        let title = title_of(window);
         object_delete_later(engine);
         app_send_deferred_deletes();
         let _ = std::fs::remove_file(&file);

@@ -6,18 +6,14 @@ Only valid concerns are tracked here (user, 2026-12-11: "I want to track only va
 
 | Status | Items |
 |---|---|
-| OPEN | 14 |
+| OPEN | 13 |
 | PARTLY | 2 |
 | HANDS-ON | 7 |
 | PLANNED | 19 |
 | PARKED | 10 |
-| Total | 51 |
+| Total | 50 |
 
 ## Open concerns
-
-231. OPEN (checked 2026-12-21) The Qt shim window-tools tests stall or fail when run beside heavy builds and other Qt test runs.
-    On 2026-12-21 three `window_tools_ffi` tests (file dialogs, the Help book dump) ran over 60 s and one dialog test failed while three fixer agents were building; alone they all passed in 8.4 s, and in the quiet full run (1,369 UI tests) as well. A wait in these tests is likely too tight under load; not checked further.
-    Proof: native/crates/ui_shim/src/window_tools_ffi/tests.rs (e.g. a_shown_dialog_is_pending_until_the_watch_answers_it at line 169); E:/RustBuild/tmp/ui-tests.txt of 18:27.
 
 18. PARTLY (checked 2026-12-16) There is no screenshot test suite across UI scales (70 to 200 %).
     The Python fit tests went with the Python program; the one fit test found is native/crates/ui/src/layout_qml_tests.rs:591, which runs at one scale. The window audit opens every window at one scale.
