@@ -4,6 +4,8 @@
 //! on today's code. The real-window tests send the watch window the messages Windows would
 //! send; they start no device and no network.
 
+#![allow(clippy::disallowed_methods, reason = "tests measure real elapsed time")]
+
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 

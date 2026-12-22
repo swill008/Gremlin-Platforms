@@ -159,6 +159,9 @@ struct Live {
     screens: Vec<Screen>,
     wall: std::time::SystemTime,
     mono: Duration,
+    /// The last console display state (0 off, 1 on); Windows reports the current one right
+    /// after the registration, which is the starting value, not a change.
+    display: Option<u32>,
 }
 
 thread_local! {
@@ -302,7 +305,13 @@ fn events_for(msg: u32, w_param: WPARAM, l_param: LPARAM) -> Vec<SystemEvent> {
                 } else {
                     None
                 };
-                let event = power_event(w_param.0, state);
+                let mut event = power_event(w_param.0, state);
+                if let Some(now @ (0 | 1)) = state {
+                    let before = live.display.replace(now);
+                    if before.is_none() || before == Some(now) {
+                        event = None;
+                    }
+                }
                 if event == Some(SystemEvent::Wake) {
                     // Time kept by the monotonic clock during sleep varies; start afresh.
                     let (wall, mono) = now_readings();
@@ -411,6 +420,7 @@ fn listen(shared: &Shared, sink: Arc<dyn Fn(SystemEvent) + Send + Sync>) {
             screens: read_screens(),
             wall,
             mono,
+            display: None,
         })
     });
     // SAFETY: the window is this thread's; the GUID lives for the call.
