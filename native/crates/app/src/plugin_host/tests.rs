@@ -1059,6 +1059,53 @@ fn a_push_is_not_busy_and_replies_hand_their_notices_on() {
     assert!(lone.worker.answering());
 }
 
+/// 15 S55: with the Plugin activity row ticked, a pushed program call and a window's call each
+/// write a PLUGIN line naming the plugin; unticked, none. Fails on the old code: the worker wrote
+/// no PLUGIN lines (and `Row` did not exist, so it does not compile there).
+#[test]
+fn a_ticked_plugin_row_writes_a_line_for_a_call_and_a_push_only() {
+    use gremlin_core::trace::{self, Row};
+    let seen = |method: &str| {
+        trace::global()
+            .lines()
+            .iter()
+            .filter(|l| l.point == "PLUGIN" && l.control == "lone" && l.detail.contains(method))
+            .count()
+    };
+    let tracer = trace::global();
+    let lone = lone("plugin-row", 2000, None);
+
+    tracer.set_row(Row::PluginActivity, false);
+    assert!(lone.worker.push("row_off_push", json!({})));
+    lone_call(&lone, 91, "row_off_call");
+    wait_calls(&lone.loader.calls, "the unticked push", |c| {
+        c.iter().any(|(m, _)| m == "row_off_push")
+    });
+    assert_eq!(seen("row_off"), 0);
+
+    let was_enabled = tracer.enabled();
+    tracer.set_enabled(true);
+    tracer.set_row(Row::PluginActivity, true);
+    assert!(lone.worker.push("row_on_push", json!({})));
+    lone_call(&lone, 92, "row_on_call");
+    wait_until("the push's line", || seen("row_on_push") == 1);
+    wait_until("the call's line", || seen("call row_on_call") == 1);
+    tracer.set_row(Row::PluginActivity, false);
+    tracer.set_enabled(was_enabled);
+}
+
+/// Sends one window call to a worker by itself and waits for its answer.
+fn lone_call(lone: &Lone, id: u64, method: &str) {
+    let (tx, rx) = mpsc::channel::<String>();
+    lone.worker.call(
+        Request::new(id, method, json!({})),
+        Box::new(move |reply| {
+            let _ = tx.send(reply);
+        }),
+    );
+    rx.recv_timeout(WAIT).expect("an answer within the bound");
+}
+
 /// Items 9, 15, 16: a push has the manifest's time limit: over it, the plugin is not
 /// answering and takes no more pushes. Fails on the old code: no `push`.
 #[test]
