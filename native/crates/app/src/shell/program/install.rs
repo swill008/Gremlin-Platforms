@@ -216,6 +216,7 @@ impl AppProgram {
                 args,
                 &self.launch_dir,
                 config,
+                self.folders.as_deref(),
                 notices.as_ref(),
                 &mut window,
             )?;
