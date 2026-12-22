@@ -19,7 +19,7 @@ use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 
 /// The Points filter: each choice and what it shows (Output takes Blocked too).
-pub const POINTS: [(&str, &[&str]); 11] = [
+pub const POINTS: [(&str, &[&str]); 12] = [
     ("Raw", &["RAW"]),
     ("Wiring", &["WIRING"]),
     ("Output", &["OUTPUT", "BLOCKED"]),
@@ -30,6 +30,7 @@ pub const POINTS: [(&str, &[&str]); 11] = [
     ("OSC", &["OSC"]),
     ("Timing", &["TIMING"]),
     ("Response Times", &["RESPONSE"]),
+    ("Memory", &["MEMORY"]),
     ("Out of step", &["OUT OF STEP"]),
 ];
 
@@ -44,6 +45,19 @@ pub const RESPONSE_PARTS: [(&str, &str); 7] = [
     ("lists-cards", "Lists and cards"),
     ("live-log", "Live Log (read and draw)"),
 ];
+
+/// The Memory parts, in the order of the tree: key and name
+/// (`gremlin_core::trace_memory::MemoryPart`).
+pub const MEMORY_PARTS: [(&str, &str); 4] = [
+    ("process", "Process"),
+    ("windows", "Windows"),
+    ("breakdown", "Breakdown"),
+    ("qml-objects", "QML objects"),
+];
+
+/// The Qt categories, in the order of the tree: key and name
+/// (`gremlin_core::trace_memory::QtCategory`).
+pub const QT_CATEGORIES: [(&str, &str); 2] = [("memory", "Memory"), ("speed", "Speed")];
 
 /// The Max size choices for trace.log, in MB.
 pub const MAX_MB_CHOICES: [i64; 6] = [5, 10, 25, 50, 100, 250];
@@ -142,6 +156,16 @@ pub trait TraceEnv: Send + Sync {
     fn set_osc_all(&self, on: bool);
     fn set_response(&self, part: &str, on: bool);
     fn set_response_all(&self, on: bool);
+    /// The ticked Memory parts, in `MEMORY_PARTS` order.
+    fn memory_ticked(&self) -> Vec<String>;
+    fn set_memory(&self, part: &str, on: bool);
+    fn set_memory_all(&self, on: bool);
+    /// The ticked Qt categories, in `QT_CATEGORIES` order.
+    fn qt_categories_ticked(&self) -> Vec<String>;
+    fn set_qt_category(&self, category: &str, on: bool);
+    fn set_qt_categories_all(&self, on: bool);
+    /// True while `QT_LOGGING_RULES` is set outside the program (01 S219).
+    fn qt_rules_outside(&self) -> bool;
     fn clear_view(&self);
     /// Empties trace.log: "" when done, else why not.
     fn clear_file(&self) -> String;
@@ -477,9 +501,47 @@ impl TraceTree {
             };
             rows.push(row);
         }
+        Self::counted_group(
+            &mut rows,
+            ("memory", "Memory", "memory-part"),
+            &MEMORY_PARTS,
+            &env.memory_ticked(),
+        );
+        Self::counted_group(
+            &mut rows,
+            ("qt-categories", "Qt categories", "qt-category"),
+            &QT_CATEGORIES,
+            &env.qt_categories_ticked(),
+        );
         self.devices = devices;
         self.controls = controls;
         rows
+    }
+
+    /// A parent row "N of M" followed by its part rows (the Memory and Qt categories rows).
+    fn counted_group(
+        rows: &mut Vec<TreeRow>,
+        (kind, text, part_kind): (&str, &str, &str),
+        parts: &[(&str, &str)],
+        ticked: &[String],
+    ) {
+        let total = parts.len() as i64;
+        let mut parent = TreeRow::new(kind);
+        parent.text = text.into();
+        parent.check = check(ticked.len() as i64, total);
+        parent.count = format!("{} of {total}", ticked.len());
+        rows.push(parent);
+        for (key, name) in parts {
+            let mut row = TreeRow::new(part_kind);
+            row.control = (*key).into();
+            row.text = (*name).into();
+            row.check = if ticked.iter().any(|t| t == key) {
+                2
+            } else {
+                0
+            };
+            rows.push(row);
+        }
     }
 
     /// Builds the rows again and tells the list what changed: rows the same at both ends
@@ -916,6 +978,27 @@ impl TraceView {
     pub fn set_response_all(&mut self, on: bool) {
         self.env.set_response_all(on);
         self.reload_tree();
+    }
+
+    pub fn set_memory(&mut self, part: &str, on: bool) {
+        self.env.set_memory(part, on);
+        self.reload_tree();
+    }
+    pub fn set_memory_all(&mut self, on: bool) {
+        self.env.set_memory_all(on);
+        self.reload_tree();
+    }
+    pub fn set_qt_category(&mut self, category: &str, on: bool) {
+        self.env.set_qt_category(category, on);
+        self.reload_tree();
+    }
+    pub fn set_qt_categories_all(&mut self, on: bool) {
+        self.env.set_qt_categories_all(on);
+        self.reload_tree();
+    }
+    /// True while the Qt categories row's ticks are overridden from outside (its tip says so).
+    pub fn qt_rules_outside(&self) -> bool {
+        self.env.qt_rules_outside()
     }
 
     pub fn set_point(&mut self, name: &str, on: bool) {
