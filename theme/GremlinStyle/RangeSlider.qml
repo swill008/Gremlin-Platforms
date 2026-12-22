@@ -3,13 +3,25 @@
 // Qt-Security score:significant reason:default
 
 import QtQuick
+import QtQuick.Window
 import QtQuick.Templates as T
 import QtQuick.Controls.Universal as U
 
+import Gremlin.Menus as Menus
 import Gremlin.Style
 
 T.RangeSlider {
     id: control
+
+    // 01 S227: the User actions row of Trace writes "<id> changed", never the value.
+    Connections {
+        target: control.first
+        function onMoved() { Menus.Commands.valueUsed(control, control.Window.window) }
+    }
+    Connections {
+        target: control.second
+        function onMoved() { Menus.Commands.valueUsed(control, control.Window.window) }
+    }
 
     implicitWidth: Math.max(implicitBackgroundWidth + leftInset + rightInset,
                             first.implicitHandleWidth + leftPadding + rightPadding,

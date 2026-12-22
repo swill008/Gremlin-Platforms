@@ -3,6 +3,7 @@
 // Qt-Security score:significant reason:default
 
 import QtQuick
+import QtQuick.Window
 import QtQuick.Templates as T
 import QtQuick.Controls.impl
 import QtQuick.Controls.Universal as U
@@ -13,6 +14,12 @@ import Gremlin.Style
 
 T.SpinBox {
     id: control
+
+    // 01 S227: the User actions row of Trace writes "<id> changed", never the value.
+    Connections {
+        target: control
+        function onValueModified() { Menus.Commands.valueUsed(control, control.Window.window) }
+    }
 
 
     // Note: the width of the indicators are calculated into the padding

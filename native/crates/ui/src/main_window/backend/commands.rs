@@ -58,6 +58,9 @@ impl BackendRules {
         if !self.command_bridge(host) {
             return Err(Self::commands_not_ready());
         }
+        // Only the control API reaches here (the menus and shortcuts call the command list
+        // in QML): it is not the user, so no USER line (01 S227).
+        let _api = gremlin_core::trace_user::api_scope();
         let value = host.js_call_run(command_id);
         if value.is_error {
             let text = value.text.trim().trim_end_matches('.').to_owned();

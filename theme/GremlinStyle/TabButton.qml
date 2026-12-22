@@ -3,9 +3,11 @@
 // Qt-Security score:significant reason:default
 
 import QtQuick
+import QtQuick.Window
 import QtQuick.Templates as T
 import QtQuick.Controls.impl
 
+import Gremlin.Menus as Menus
 import Gremlin.Style
 
 T.TabButton {
@@ -15,6 +17,12 @@ T.TabButton {
     // why it has none. window.read rows give it as "action" (and "exempt").
     property string actionId: ""
     property string noAction: ""
+
+    // 01 S227: a tab that runs no action of its own writes one USER line.
+    Connections {
+        target: control
+        function onClicked() { Menus.Commands.tabUsed(control, control.Window.window) }
+    }
 
     implicitWidth: Math.max(implicitBackgroundWidth + leftInset + rightInset,
                             implicitContentWidth + leftPadding + rightPadding)
