@@ -4,7 +4,8 @@
 # qt/qml, dots for slashes). Text after "#" is why the line is there.
 # Start: what windeployqt put out for gremlin_ui.dll (I-SPIKE.md), minus the trim candidates:
 # the Quick Controls styles the program never loads (Fusion, Imagine, Material, FluentWinUI3,
-# Windows, NativeStyle), Widgets' "styles" plugin, tls, networkinformation, qmltooling.
+# Windows, NativeStyle), Widgets' "styles" plugin, tls, networkinformation. qmltooling is kept
+# again for the QML debug server (01 S220, 2026-12-22).
 # test/unit/test_package_lists.py: every import in qml/**/*.qml must have a "qml" line here.
 
 # Plugins
@@ -12,6 +13,7 @@ plugin platforms  # the Windows window system (qwindows)
 plugin imageformats  # PNG/JPEG/SVG loading for gfx/, plus WebP/TIFF/WBMP/ICNS/TGA device pictures (required_files.txt)
 plugin iconengines  # SVG icons
 plugin generic  # touch and pointer input
+plugin qmltooling  # the QML debug server's 12 plugins (01 S220: they ship in every install; required_files.txt)
 
 # QML modules the program imports itself (qml/**/*.qml)
 qml QtQuick  # 179 files

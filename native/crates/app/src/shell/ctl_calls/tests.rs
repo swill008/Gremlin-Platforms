@@ -747,6 +747,7 @@ fn facts(
         }),
         unsaved: Arc::new(move |_| Ok(unsaved.lock().unwrap().clone())),
         exiting: AtomicBool::new(false),
+        next_start: Arc::new(|_| {}),
     }
 }
 
@@ -821,6 +822,63 @@ fn the_program_calls_answer_and_check_before_quitting() {
     // Without the program's facts the calls answer not ready.
     let (bare, _) = batch_api(&dir, None, Vec::new(), false);
     assert_eq!(bare.dispatch("program.version", None)["code"], "not_ready");
+    let _ = std::fs::remove_dir_all(dir);
+}
+
+// 13 S135: program.restart {qt_env} gives the next start Qt switches from the checked list only,
+// logged with who asked and kept with the quit. Fails on the old code: qt_env was no argument of
+// program.restart (bad_args) and nothing reached the next start.
+#[test]
+fn a_restart_takes_qt_switches_from_the_checked_list_for_the_next_start_only() {
+    use crate::start_flags::NextStart;
+    let dir = temp_dir("restart-qt-env");
+    let quits = Arc::new(std::sync::atomic::AtomicUsize::new(0));
+    let unsaved = Arc::new(std::sync::Mutex::new(Unsaved::default()));
+    let mut program = facts(&dir, Arc::clone(&quits), unsaved);
+    let asked = Arc::new(std::sync::Mutex::new(Vec::<NextStart>::new()));
+    let kept = Arc::clone(&asked);
+    program.next_start = Arc::new(move |next| kept.lock().unwrap().push(next));
+    let restart = Arc::clone(&program.restart);
+    let (api, _) = batch_api(&dir, Some(program), Vec::new(), false);
+    // A name off the list and a slow switch are refused; a value the switch doesn't take is
+    // bad_args. Nothing quits and nothing reaches the next start.
+    for (qt_env, code) in [
+        (json!({"QSG_INFO": "1"}), "refused"),
+        (json!({"QV4_MM_AGGRESSIVE_GC": "1"}), "refused"),
+        (json!({"QSG_SAMPLES": "3"}), "bad_args"),
+        (json!({"QSG_SAMPLES": true}), "bad_args"),
+    ] {
+        let got = api.dispatch("program.restart", Some(&json!({ "qt_env": qt_env })));
+        assert_eq!(got["code"], code, "{qt_env}: {got}");
+    }
+    assert_eq!(quits.load(Ordering::SeqCst), 0);
+    assert!(asked.lock().unwrap().is_empty());
+    let got = api.dispatch(
+        "program.restart",
+        Some(&json!({"qt_env": {"QSG_RENDER_LOOP": "basic", "QSG_SAMPLES": 4}})),
+    );
+    assert_eq!(
+        got["result"]["qt_env"],
+        json!({"QSG_RENDER_LOOP": "basic", "QSG_SAMPLES": "4"}),
+        "{got}"
+    );
+    // A caller in the program: the quit, the restart and the next start once the answer is back.
+    assert_eq!(quits.load(Ordering::SeqCst), 1);
+    assert!(restart.load(Ordering::SeqCst));
+    let next = asked
+        .lock()
+        .unwrap()
+        .pop()
+        .expect("the next start was kept");
+    assert_eq!(
+        next.qt_env,
+        [
+            ("QSG_RENDER_LOOP".to_owned(), "basic".to_owned()),
+            ("QSG_SAMPLES".to_owned(), "4".to_owned())
+        ]
+    );
+    assert_eq!(next.qml_debug, None);
+    assert_eq!(next.asked_by, super::program_calls::RESTART_ASKED_BY);
     let _ = std::fs::remove_dir_all(dir);
 }
 

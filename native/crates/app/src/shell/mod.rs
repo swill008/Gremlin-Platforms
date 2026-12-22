@@ -47,6 +47,8 @@ pub(crate) mod profile_calls; // J3: the control API's `state` and `profile.load
 #[cfg(feature = "qt")]
 pub(crate) mod program; // J3: the shell's Program over the real pieces
 #[cfg(feature = "qt")]
+pub(crate) mod qml_debug_calls; // 13 S134: qml.debug.status, qml.debug.start
+#[cfg(feature = "qt")]
 pub(crate) mod qt_app;
 #[cfg(feature = "qt")]
 pub(crate) mod snapshot_hooks; // 13 S82: test.snapshot / test.restore keep the open profile and close the windows

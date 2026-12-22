@@ -373,18 +373,43 @@ fn register_batch_1(api: &Arc<ControlApi>, parts: &Arc<Parts>) {
         .ends_program(),
         exit(false),
     );
+    let qt_switches = crate::start_flags::QT_ENV_RULES
+        .iter()
+        .map(|r| r.name)
+        .collect::<Vec<_>>()
+        .join(", ");
     api.register(
         "program.restart",
         save_args(
             main_spec(
-                "Ends the program and starts it again, as program.exit {save?, discard?}; \
-                 refused in test mode.",
+                "Ends the program and starts it again, as program.exit {save?, discard?, \
+                 qt_env?}; refused in test mode.",
             )
             .timeout(LONG_TIMEOUT),
+        )
+        .arg(
+            "qt_env",
+            Arg::new(ArgType::Object).help(&format!(
+                "Qt switches for the next start only {{NAME: VALUE}} (13 S135), never saved: \
+                 {qt_switches}. Slow ones are only for test copies."
+            )),
         )
         .ends_program(),
         exit(true),
     );
+    // 13 S134: qml.debug.status, and qml.debug.start (a program.restart whose next start has
+    // the QML debug server on).
+    let restart_with: super::qml_debug_calls::Restart = {
+        let parts = Arc::clone(parts);
+        let weak = Arc::downgrade(api);
+        Arc::new(move |args, next| {
+            let api = weak
+                .upgrade()
+                .ok_or_else(|| failed("The control API has ended."))?;
+            program_calls::restart_with(&parts, args, "qml.debug.start", next, &api)
+        })
+    };
+    super::qml_debug_calls::register(api, parts.test_mode, restart_with);
     add(
         "program.version",
         CallSpec::new("The program's version, release, commit, build time and API version.")
@@ -1344,7 +1369,7 @@ mod program_calls;
 mod waits;
 
 pub(crate) use events::{send_event, DeviceWatch, WindowWatch};
-pub(crate) use program_calls::{real_unsaved, ProgramParts};
+pub(crate) use program_calls::{iso_utc, real_unsaved, ProgramParts};
 
 #[cfg(test)]
 mod tests;

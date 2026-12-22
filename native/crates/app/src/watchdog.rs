@@ -108,6 +108,15 @@ fn secs(d: Duration) -> String {
     format!("{}", d.as_secs_f64().round_ties_even())
 }
 
+/// The main freeze line: "Not responding for N s.", and the QML debug server's note while it is
+/// on (01 S220: a debugger stopped at a breakpoint holds the window thread).
+pub(crate) fn freeze_text(secs: &str, note: Option<&str>) -> String {
+    match note {
+        Some(note) => format!("Not responding for {secs} s. {note}"),
+        None => format!("Not responding for {secs} s."),
+    }
+}
+
 struct Shared {
     clock: Arc<dyn Clock>,
     reporter: Arc<dyn Reporter>,
@@ -178,7 +187,7 @@ impl Shared {
         let last = self.last();
         let silent = self.now().saturating_sub(last);
         if frozen_since.is_none() && silent >= self.threshold {
-            let text = format!("Not responding for {} s.", secs(silent));
+            let text = freeze_text(&secs(silent), crate::qml_debug::freeze_note());
             self.reporter.note(
                 AREA_MAIN,
                 &format!("stall began: no main-loop tick for {} s", secs(silent)),

@@ -171,6 +171,11 @@ mod program_key_layout; // FIX-KEYS: the program's one keyboard layout (every mo
 mod program_owners; // J3: the program's one Logical Device rows, OSC rows and key tables
 #[cfg(feature = "qt")]
 mod program_screens; // J3: History, Library, Export / Import, What's New, edit lock
+#[cfg_attr(
+    not(feature = "qt"),
+    allow(dead_code, reason = "the Qt program starts the server (feature qt)")
+)]
+mod qml_debug; // 01 S220: the QML debug server, its state and the freeze note
 mod runtime; // J1 group C
 #[cfg(feature = "qt")]
 mod screen_ports; // J3 group 6: Calibration, OSC Server and Feedback over the program
@@ -192,6 +197,14 @@ mod server;
 )]
 mod shell; // J1-A: the second-copy check, start, quit order and qt.log
 mod ssm;
+#[cfg_attr(
+    not(feature = "qt"),
+    allow(
+        dead_code,
+        reason = "only --test-home is read without the Qt program (feature qt)"
+    )
+)]
+mod start_flags; // 01 S218, S220-S222; 13 S135, S136: the start flags' one reader
 mod store_env; // J1-E finish: what the module store's owner asks of the app
 #[cfg_attr(
     not(any(test, feature = "qt")),
@@ -430,10 +443,37 @@ fn run_test_mode(folder: &Path) -> std::result::Result<(), String> {
     Ok(())
 }
 
+/// `--test-home` (13 S136), before anything reads the environment: the folder is made and
+/// marked, and USERPROFILE, test mode, offline and off-screen (unless `--test-screen` names a
+/// screen) are set for this process. None to go on; the exit code when the start ends here (a
+/// bad test home never falls back to the real one).
+#[allow(
+    clippy::print_stderr,
+    reason = "no log and no window yet: the person who started it reads stderr"
+)]
+fn prepare_test_home(args: &[String]) -> Option<ExitCode> {
+    let flags = start_flags::StartFlags::read(args, true);
+    if let Some(why) = flags.test_home_error() {
+        eprintln!("Gremlin-Platforms: {why}");
+        return Some(ExitCode::from(2));
+    }
+    let home = flags.test_home.as_deref()?;
+    match test_mode::test_home::prepare(home, flags.test_screen.as_deref()) {
+        Ok(()) => None,
+        Err(why) => {
+            eprintln!("Gremlin-Platforms: --test-home {}: {why}", home.display());
+            Some(ExitCode::from(2))
+        }
+    }
+}
+
 fn main() -> ExitCode {
     // First thing: run-time library loads search only this folder and System32 (packaging P4).
     let _ = gremlin_os_win::dll_search::restrict_to_application_and_system();
     let args: Vec<String> = std::env::args().skip(1).collect();
+    if let Some(code) = prepare_test_home(&args) {
+        return code;
+    }
     let env = std::env::var(test_mode::ENV).ok();
     // The real ports act only for the real program in normal mode; test mode (and every
     // test, which never runs this `main`) keeps them refusing.

@@ -15,7 +15,11 @@
 //! window's position and size are saved by its `aboutToQuit` handler (`Main.qml`, 01 S79),
 //! which the queued exit reaches. `program.restart` is the
 //! same with the restart flag set (`Backend.setRestartOnExit`), and is refused in test mode
-//! (answer 6a: the test harness starts the program again itself).
+//! (answer 6a: the test harness starts the program again itself). `program.restart {qt_env}`
+//! gives the next start Qt switches from the checked list (13 S135; refused: a name off the list
+//! or a slow one; bad_args: a value the switch doesn't take); `qml.debug.start` restarts the same
+//! way with the QML debug server for the next start (13 S134). What the next start gets is kept
+//! with the quit, after the answer, and is never saved (`start_flags::set_next_start`).
 
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -26,6 +30,10 @@ use gremlin_core::control::{CallError, Code, ControlApi, PROTOCOL_VERSION};
 use serde_json::{json, Map, Value};
 
 use super::Parts;
+use crate::start_flags::{check_qt_env, NextStart, QtEnvRefusal};
+
+/// Who asked, as the restarted copy's log lines say it.
+pub(crate) const RESTART_ASKED_BY: &str = "control API (program.restart)";
 
 /// What would be lost by ending the program now.
 #[derive(Clone, Debug, Default)]
@@ -69,6 +77,8 @@ pub(crate) struct ProgramParts {
     pub unsaved: Arc<dyn Fn(usize) -> Result<Unsaved, CallError> + Send + Sync>,
     /// Set once an exit was asked for (a second ask answers the same, nothing more).
     pub exiting: AtomicBool,
+    /// Keeps what the next start gets (`start_flags::set_next_start`), with the restart flag.
+    pub next_start: Arc<dyn Fn(NextStart) + Send + Sync>,
 }
 
 fn not_ready() -> CallError {
@@ -86,25 +96,139 @@ fn flag(args: &Map<String, Value>, key: &str) -> bool {
     args.get(key) == Some(&Value::Bool(true))
 }
 
-/// `program.exit` (`restart` false) and `program.restart` (true); the quit is left to `api`
-/// to start after the answer.
+/// `program.exit` (`restart` false) and `program.restart {qt_env?}` (true); the quit is left to
+/// `api` to start after the answer.
 pub(crate) fn exit(
     p: &Parts,
     args: &Map<String, Value>,
     restart: bool,
     api: &ControlApi,
 ) -> Result<Value, CallError> {
-    let name = if restart {
-        "program.restart"
-    } else {
-        "program.exit"
+    if !restart {
+        return end_program(p, args, "program.exit", None, api);
+    }
+    if p.test_mode {
+        return Err(refused_in_test_mode("program.restart"));
+    }
+    let qt_env = qt_env_arg(args.get("qt_env"))?;
+    let shown: Map<String, Value> = qt_env
+        .iter()
+        .map(|(name, value)| (name.clone(), json!(value)))
+        .collect();
+    let next = NextStart {
+        qml_debug: None,
+        qt_env,
+        asked_by: RESTART_ASKED_BY.to_owned(),
     };
-    if restart && p.test_mode {
-        return Err(CallError::new(
-            "program.restart is refused in test mode; the test harness starts the program again itself.",
-            Code::Refused,
+    let mut answer = end_program(p, args, "program.restart", Some(next), api)?;
+    if let Value::Object(map) = &mut answer {
+        map.insert("qt_env".to_owned(), Value::Object(shown));
+    }
+    Ok(answer)
+}
+
+/// A restart whose next start gets `next` (`qml.debug.start`, called `name`): the checks and
+/// the quit of `program.restart`.
+pub(crate) fn restart_with(
+    p: &Parts,
+    args: &Map<String, Value>,
+    name: &str,
+    next: NextStart,
+    api: &ControlApi,
+) -> Result<Value, CallError> {
+    if p.test_mode {
+        return Err(refused_in_test_mode(name));
+    }
+    end_program(p, args, name, Some(next), api)
+}
+
+fn refused_in_test_mode(name: &str) -> CallError {
+    CallError::new(
+        format!(
+            "{name} is refused in test mode; the test harness starts the program again itself."
+        ),
+        Code::Refused,
+    )
+}
+
+/// `qt_env {NAME: VALUE}` (13 S135): each from the checked list; a slow one is refused here
+/// too (a restart is never a test copy's: `program.restart` is refused in test mode).
+fn qt_env_arg(given: Option<&Value>) -> Result<Vec<(String, String)>, CallError> {
+    let map = match given {
+        None | Some(Value::Null) => return Ok(Vec::new()),
+        Some(Value::Object(map)) => map,
+        Some(_) => {
+            return Err(CallError::new(
+                "qt_env is an object {NAME: VALUE}.",
+                Code::BadArgs,
+            ))
+        }
+    };
+    let mut switches = Vec::with_capacity(map.len());
+    for (name, value) in map {
+        let text = match value {
+            Value::String(text) => text.clone(),
+            Value::Number(number) if number.is_u64() => number.to_string(),
+            _ => {
+                return Err(CallError::new(
+                    format!("qt_env {name}: the value is text or a whole number."),
+                    Code::BadArgs,
+                ))
+            }
+        };
+        match check_qt_env(name, &text, false) {
+            Ok(()) => switches.push((name.clone(), text)),
+            Err(QtEnvRefusal::BadValue(why)) => {
+                return Err(CallError::new(format!("qt_env: {why}."), Code::BadArgs))
+            }
+            Err(refusal) => {
+                return Err(CallError::new(
+                    format!("qt_env: {}.", refusal.text()),
+                    Code::Refused,
+                ))
+            }
+        }
+    }
+    Ok(switches)
+}
+
+/// The log line naming what the next start gets and who asked.
+fn next_start_line(name: &str, next: &NextStart) -> Option<String> {
+    let mut parts = Vec::new();
+    if let Some(ask) = &next.qml_debug {
+        parts.push(format!(
+            "the QML debug server (services {}, {})",
+            ask.services.names().join(", "),
+            ask.transport.text()
         ));
     }
+    if !next.qt_env.is_empty() {
+        let list: Vec<String> = next
+            .qt_env
+            .iter()
+            .map(|(n, v)| format!("{n}={v}"))
+            .collect();
+        parts.push(format!("Qt switches {}", list.join(", ")));
+    }
+    (!parts.is_empty()).then(|| {
+        format!(
+            "API: {name}: the next start only gets {}, asked by {}",
+            parts.join(" and "),
+            next.asked_by
+        )
+    })
+}
+
+/// The ordered quit after the answer, with what a restart's next start gets (`next`, None for
+/// `program.exit`).
+fn end_program(
+    p: &Parts,
+    args: &Map<String, Value>,
+    name: &str,
+    next: Option<NextStart>,
+    api: &ControlApi,
+) -> Result<Value, CallError> {
+    let restart = next.is_some();
     let prog = program(p)?;
     let (save, discard) = (flag(args, "save"), flag(args, "discard"));
     if save && discard {
@@ -149,12 +273,17 @@ pub(crate) fn exit(
         );
     }
     ::log::warn!(target: "system", "API: {name}: the program ends now");
+    if let Some(line) = next.as_ref().and_then(|n| next_start_line(name, n)) {
+        ::log::warn!(target: "system", "{line}");
+    }
     let quit = Arc::clone(&prog.quit);
     let restart_flag = Arc::clone(&prog.restart);
-    // The restart is set with the quit, after the answer: an answer that never goes out
-    // leaves nothing armed (M11).
+    let next_start = Arc::clone(&prog.next_start);
+    // The restart and its next start are set with the quit, after the answer: an answer that
+    // never goes out leaves nothing armed (M11).
     api.after_answer(Box::new(move || {
-        if restart {
+        if let Some(next) = next {
+            next_start(next);
             restart_flag.store(true, Ordering::SeqCst);
         }
         quit();

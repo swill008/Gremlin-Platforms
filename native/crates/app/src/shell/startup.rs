@@ -113,18 +113,29 @@ pub(crate) struct RestartCommand {
     /// `QT_ENABLE_HIGHDPI_SCALING` for the new copy: what it was at launch, so the copy
     /// reads the setting afresh; None removes it (01 S3).
     pub highdpi_scaling: Option<String>,
+    /// The Qt switches this start set for itself (`--qt-env`, 13 S135), kept out of the new
+    /// copy's environment: they are for one start only.
+    pub env_remove: Vec<String>,
 }
 
 /// The restart command for the packaged program, with the scaling variable put
-/// back: the running program again with the same arguments.
+/// back: the running program again with the same arguments, except the start flags that are
+/// never remembered (the QML debug server, Qt switches, who asked: 01 S220, 13 S135), and with
+/// what a `program.restart {qt_env}` or `qml.debug.start` kept for this next start
+/// (`start_flags::take_next_start`, read once here).
 pub(crate) fn restart_command(
     argv: &[String],
     executable: &Path,
     launch_highdpi: Option<&str>,
 ) -> RestartCommand {
+    let next = crate::start_flags::take_next_start().unwrap_or_default();
     RestartCommand {
         program: executable.to_owned(),
-        args: argv.iter().skip(1).cloned().collect(),
+        args: crate::start_flags::next_start_args(argv, &next),
+        env_remove: crate::start_flags::StartFlags::read(argv.get(1..).unwrap_or_default(), true)
+            .qt_variables()
+            .map(|(name, _)| name.to_owned())
+            .collect(),
         working_dir: executable.parent().map(Path::to_owned).unwrap_or_default(),
         highdpi_scaling: launch_highdpi.map(str::to_owned),
     }
@@ -161,6 +172,9 @@ pub(crate) fn spawn_detached(command: &RestartCommand) -> std::io::Result<()> {
         Some(value) => process.env(HIGHDPI_VARIABLE, value),
         None => process.env_remove(HIGHDPI_VARIABLE),
     };
+    for name in &command.env_remove {
+        process.env_remove(name);
+    }
     process.spawn().map(|_| ())
 }
 
