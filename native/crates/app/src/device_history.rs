@@ -113,18 +113,18 @@ impl Recorder {
         match known.as_ref() {
             None => {
                 for device in now.values() {
-                    lines.push(&device.line(&time, PRESENT));
+                    lines.push(device.line(&time, PRESENT));
                 }
             }
             Some(before) => {
                 for (ids, device) in &now {
                     if !before.contains_key(ids) {
-                        lines.push(&device.line(&time, ARRIVED));
+                        lines.push(device.line(&time, ARRIVED));
                     }
                 }
                 for (ids, device) in before {
                     if !now.contains_key(ids) {
-                        lines.push(&device.line(&time, REMOVED));
+                        lines.push(device.line(&time, REMOVED));
                     }
                 }
             }

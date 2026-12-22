@@ -58,7 +58,7 @@ fn files(path: &str) -> Result<String, CallError> {
     }
 }
 
-fn rig(fake: Fake) -> ControlApi {
+fn rig(fake: Fake) -> Arc<ControlApi> {
     let api = ControlApi::new(Arc::new(SystemClock) as Arc<dyn Clock>, || true, "test");
     register_with(
         &api,
