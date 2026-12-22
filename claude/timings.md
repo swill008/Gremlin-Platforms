@@ -3193,3 +3193,8 @@ progress updates). Log those from now on so whole-batch quotes are measured.
 | 2026-12-21 | Xbox output switch batch: 6 agents XO-A..F (spec first), writing only | agents (parallel) | rough guess 25-35 min each | 2-8 min each | 16:46–16:53 |
 | 2026-12-21 | Lead: merges, 3 small fixes, fmt + clippy x3, crate tests, action ids, release build 2m48, window tests 85, window audit 8, pictures | lead merge + build + tests | - | ~22 min | 16:48–17:10 |
 | 2026-12-21 | Dev install: installer 28 s, backup, gremlin-ctl program exit, silent install 6 s, start via Explorer | dev build install | 2-3 min | 2 min | 17:08–17:10 |
+| 2026-12-21 | Live window timing on the user's PC (gremlin-ctl + Response Times): 27 windows, then the repeated-question audit (AUDIT-REPEAT, Sonnet, read-only) | measurement + audit | rough guess 15 min | ~12 min | 17:26–17:38 |
+| 2026-12-21 | Window-speed batch: 7 agents (WS-A owner, C editor/pages, D Home, E picker/HidHide, F Live Log, G docs, VIEWER-SPEED), writing only | agents (parallel) | rough guess 30-40 min each | 6-16 min each | 17:28–17:53 |
+| 2026-12-21 | TR-ROWS (3 trace rows) + LL-REFRESH (Live Log add-and-drop) + LIVE-DUP (double lines, real, fixed) + WS-C file fix | agents (parallel) | rough guess 20-30 min | 3-8 min each | 17:54–18:06 |
+| 2026-12-21 | Follow-ups FU-227..232 (6 agents) and test fixers FX-A/B/C | agents (parallel) | rough guess 15-30 min | 2-12 min each | 18:04–18:36 |
+| 2026-12-21 | Lead: merges, compile fixes, clippy x3 rounds, crate tests (5153 + 1369 passed), release build, window audit 8 | lead merge + checks + build | - | ~50 min with waits | 17:53–18:49 |
