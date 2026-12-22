@@ -44,6 +44,6 @@ pub(super) fn process_heaps() -> Vec<HeapMemory> {
             allocated_bytes: summary.cbAllocated as u64,
         });
     }
-    heaps.sort_by(|a, b| b.committed_bytes.cmp(&a.committed_bytes));
+    heaps.sort_by_key(|h| std::cmp::Reverse(h.committed_bytes));
     heaps
 }

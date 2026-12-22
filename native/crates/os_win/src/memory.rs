@@ -32,7 +32,6 @@ mod walk;
 mod tests;
 
 use std::sync::Mutex;
-use std::time::Instant;
 
 use windows::Win32::Foundation::FILETIME;
 use windows::Win32::System::ProcessStatus::{
@@ -140,11 +139,13 @@ impl MemorySource for WindowsMemory {
     }
 
     fn breakdown(&self, top_files: usize) -> Result<Breakdown, String> {
-        let started = Instant::now();
+        let clock = gremlin_core::clock::program();
+        let started = clock.monotonic();
         let mut tally = walk::Tally::default();
         walk::walk_address_space(&mut tally);
         let heaps = heaps::process_heaps();
-        Ok(tally.finish(started.elapsed().as_secs_f64() * 1000.0, top_files, heaps))
+        let took = clock.monotonic().saturating_sub(started);
+        Ok(tally.finish(took.as_secs_f64() * 1000.0, top_files, heaps))
     }
 
     fn screen_cards(&self) -> Vec<ScreenCard> {
