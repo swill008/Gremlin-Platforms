@@ -3216,3 +3216,4 @@ progress updates). Log those from now on so whole-batch quotes are measured.
 | 2026-12-22 | Build now batch: contract + 12 writers + merge + build + checks + picture compare (16 agents) | feature batch | rough guess 1.5–2.5 h | 80 min | 06:08–07:30 |
 | 2026-12-22 | Build now fix round: 7 fixers + rebuild + recheck + installer (8 agents) | fix batch | ~30–45 min | 50 min | 07:28–08:18 |
 | 2026-12-22 | Lead: dev install (backup, exit save, silent install, start, checks) + VMMap snapshot of the old copy | install | ~5 min | 4 min | 08:18–08:22 |
+| 2026-12-22 | Tray memory measuring: 6 measurers + Opus report + Opus check (8 agents) | measuring | rough guess 40–70 min | 85 min | 08:20–09:45 |
