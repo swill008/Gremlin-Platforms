@@ -85,3 +85,74 @@ fn rules_set_outside_the_program_are_flagged_on_the_tracer() {
     wire_with(&tracer, true, apply);
     assert!(tracer.qt_rules_outside());
 }
+
+// Fails on the old code: the memory set named `qt.qml.gc.allocator`, which Qt 6.11.2 does not
+// have (its category is `qt.qml.gc.allocatorStats`), so the allocator lines never appeared.
+#[test]
+fn the_memory_set_names_qts_real_garbage_collector_categories() {
+    assert!(MEMORY_RULES.contains(&"qt.qml.gc.allocatorStats=true"));
+    assert!(!MEMORY_RULES.contains(&"qt.qml.gc.allocator=true"));
+    assert!(MEMORY_RULES.contains(&"qt.qml.gc.statistics=true"));
+}
+
+/// The category a rule line names: no value, no level suffix, no trailing wildcard.
+fn category_of(rule: &str) -> &str {
+    let name = rule.split('=').next().unwrap_or(rule);
+    let name = name.strip_suffix(".*").unwrap_or(name);
+    for level in [".debug", ".info", ".warning", ".critical"] {
+        if let Some(stem) = name.strip_suffix(level) {
+            return stem;
+        }
+    }
+    name
+}
+
+fn contains(haystack: &[u8], needle: &[u8]) -> bool {
+    !needle.is_empty() && haystack.windows(needle.len()).any(|w| w == needle)
+}
+
+// Every name in the lists exists in Qt's own DLL strings (a name Qt does not have never logs).
+// Skipped when the Qt folder is not on this PC.
+#[test]
+#[allow(clippy::print_stderr, reason = "a skipped test says why on stderr")]
+fn every_rule_names_a_category_in_the_qt_dll_strings() {
+    let bin = std::env::var_os("QMAKE")
+        .and_then(|q| std::path::PathBuf::from(q).parent().map(std::path::Path::to_path_buf))
+        .filter(|dir| dir.is_dir())
+        .unwrap_or_else(|| std::path::PathBuf::from(r"C:\Qt\6.11.2\msvc2022_64\bin"));
+    let Ok(entries) = std::fs::read_dir(&bin) else {
+        eprintln!("skipped: Qt bin folder not found at {}", bin.display());
+        return;
+    };
+    let mut dlls: Vec<Vec<u8>> = Vec::new();
+    for entry in entries.flatten() {
+        let name = entry.file_name().to_string_lossy().to_lowercase();
+        // Every category lives in one of these five (reading all 74 DLLs is slow in a debug build).
+        let holds_categories = ["qt6qml", "qt6qmlmeta", "qt6qmlmodels", "qt6quick", "qt6gui"]
+            .iter()
+            .any(|stem| name == format!("{stem}.dll"));
+        if holds_categories {
+            if let Ok(bytes) = std::fs::read(entry.path()) {
+                dlls.push(bytes);
+            }
+        }
+    }
+    if dlls.is_empty() {
+        eprintln!("skipped: no Qt6 DLLs in {}", bin.display());
+        return;
+    }
+    let all = std::iter::once(&PROGRAM_RULE).chain(MEMORY_RULES).chain(SPEED_RULES);
+    for rule in all {
+        let category = category_of(rule);
+        // A wildcard stem ("qt.scenegraph.time") must start a name; a full name must end
+        // at the string's end.
+        let wildcard = rule.split('=').next().is_some_and(|n| n.ends_with(".*"));
+        let mut needle = category.as_bytes().to_vec();
+        needle.push(if wildcard { b'.' } else { 0 });
+        assert!(
+            dlls.iter().any(|dll| contains(dll, &needle)),
+            "{rule}: category {category} is not in any Qt6 DLL under {}",
+            bin.display()
+        );
+    }
+}
