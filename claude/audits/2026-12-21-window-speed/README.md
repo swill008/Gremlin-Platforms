@@ -24,5 +24,13 @@ Ranked:
 Untimed open paths: Home cards, HidHide reload, the vJoy picker, the Xbox window, the Device Bindings page, the Drivers and Options windows, Screen Saver refreshes, the control API `state`.
 
 ## Status
-- vJoy Viewer: VIEWER-SPEED fixing (read once per build), 2026-12-21.
-- The rest: approved 2026-12-21 ("approve as recommended", option a; decision D-WINDOW-SPEED-OWNER, program map 01 section 12). Being fixed in the window-speed batch: one per-build snapshot (`AskOnce` / `Engine::build_facts()`) for the Device Mapping Editor, Xbox page, Device Bindings page, Home cards, vJoy picker, HidHide, control API state; Live Log load added to the batch for timing. Gaps: WINDOW-SPEED in the section 10 of pages 01, 02, 03, 07 and 13.
+Fixed in the window-speed batch, built 2026-12-21; re-timed numbers to follow. Decision D-WINDOW-SPEED-OWNER (program map 01 section 12); the five WINDOW-SPEED gaps on pages 01, 02, 03, 07 and 13 are struck as closed.
+
+Fixed:
+- Findings 1-8: `AskOnce` is the one per-build owner of the device answers (`Engine::build_facts()`); the Device Mapping Editor, Xbox page and Device Bindings page take one batch of usages per build (`item_usages_for`); Home and Module Setup cards make one usage walk and one module read per card; the vJoy picker reads once per build; HidHide reads photos and the process list once per reload; the control API `state` and the Health count use the snapshot; `device_name` and the `AskOnce` gaps (`plugged`, `file_accessible`, `device_ids`) are closed.
+- vJoy Viewer: one facts snapshot per list build (VIEWER-SPEED).
+- Follow-ups 227-231 and the claims refresh: Device Bindings rows share one snapshot per page build (227); the Home card picture reuses the build's module read (228); the vJoy picker reads the module claims once per build (229); the Health count in `state` uses one snapshot (230); the picker reads the OSC file once per build (231); a claims refresh lists the vJoy driver once (the follow-up after 231).
+- Live Log: the Debug view draws once on open and hidden tabs wait; a growing log file adds only its new rows; Live's new rows no longer show twice (LIVE-DUP).
+- Three new Response Times rows (Device answers per build, Lists and cards, Live Log) time these steps; unticked by default.
+
+Still open: the shim window-tools tests stall when run beside heavy builds (the lead's to-do).
