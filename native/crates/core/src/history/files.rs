@@ -1,31 +1,20 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The real History folder (`<folder>/<area>.jsonl`, `<folder>/files/<name>`), written as
-//! The old program wrote it: appends as `open(path, "a")`, whole files through
-//! `module_file.write_bytes` (a temporary `<name>.<8 hex>.tmp` beside it, then a swap tried
-//! again after 0.05, 0.1, 0.2 and 0.4 s, the temporary file removed when it fails, the
-//! extended-length form for paths near 260 characters), deletes as `Path.unlink`. A failure
-//! is an `io::Error` whose text is the old program's `str(OSError)` for the same failure
-//! (`[Errno 13] Permission denied: 'C:\\...'`, `[WinError 5] Access is denied: '...'`).
+//! The real History folder (`<folder>/<area>.jsonl`, `<folder>/files/<name>`), written through
+//! the one shared save (01 S242): appends through `module_file_io::append_guarded`, whole files
+//! through `module_file_io::write_bytes_unnoted` (a temporary `<name>.<8 hex>.tmp` beside it,
+//! then a swap tried again after 0.05, 0.1, 0.2 and 0.4 s, the temporary file removed when it
+//! fails, the extended-length form for paths near 260 characters), deletes as `Path.unlink`.
+//! A failure is an `io::Error` whose text is the old program's `str(OSError)` for the same
+//! failure (`[Errno 13] Permission denied: 'C:\\...'`, `[WinError 5] Access is denied: '...'`).
 
-use std::io::{self, Read, Seek, SeekFrom, Write};
+use std::io::{self, Read, Seek, SeekFrom};
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicU64, Ordering};
-use std::time::Duration;
-
-use sha1::{Digest, Sha1};
 
 use super::HistoryFiles;
-use crate::clock::{Clock, SystemClock};
+use crate::clock::SystemClock;
+use crate::module_file_io::{append_guarded, write_bytes_unnoted, WriteError};
 use crate::py_repr::str_repr;
-
-/// Waits between swap attempts (`module_file._SWAP_WAITS`).
-const SWAP_WAITS: [Duration; 4] = [
-    Duration::from_millis(50),
-    Duration::from_millis(100),
-    Duration::from_millis(200),
-    Duration::from_millis(400),
-];
 
 /// The History folder.
 pub struct FolderFiles {
@@ -62,124 +51,38 @@ fn shown(path: &Path) -> String {
     path.display().to_string()
 }
 
-/// How a call reports its failure in the old program: the C runtime's `[Errno N]` (open, write) or
-/// Windows' `[WinError N]` (mkdir, replace, unlink).
-#[derive(Clone, Copy)]
-enum Style {
-    Errno,
-    WinError,
-}
-
-/// The C runtime's errno for a Windows error (`_dosmaperr`) and its `strerror` text.
-fn errno_of(code: i32) -> (i32, &'static str) {
-    match code {
-        2 | 3 | 15 | 18 | 53 | 161 => (2, "No such file or directory"),
-        4 => (24, "Too many open files"),
-        5 | 19 | 32 | 33 | 65 | 82 | 108 | 132 | 145 | 158 | 1816 => (13, "Permission denied"),
-        6 | 113 => (9, "Bad file descriptor"),
-        8 | 14 => (12, "Not enough space"),
-        17 => (18, "Improper link"),
-        39 | 112 => (28, "No space left on device"),
-        80 | 183 => (17, "File exists"),
-        109 => (32, "Broken pipe"),
-        _ => (22, "Invalid argument"),
-    }
-}
-
-/// The old program's `str(OSError)` for `error` from a call on `path` (and `to`, for a replace).
-fn python_error(error: &io::Error, style: Style, path: &Path, to: Option<&Path>) -> io::Error {
+/// The old program's `str(OSError)` for `error` from `Path.unlink()` on `path`: Windows'
+/// `[WinError N]` (appends and whole files get theirs from the shared save).
+fn python_error(error: &io::Error, path: &Path) -> io::Error {
     let Some(code) = error.raw_os_error() else {
         return io::Error::new(error.kind(), error.to_string());
     };
-    let names = match to {
-        Some(to) => format!("{} -> {}", str_repr(&shown(path)), str_repr(&shown(to))),
-        None => str_repr(&shown(path)),
-    };
-    let text = match style {
-        Style::Errno => {
-            let (errno, words) = errno_of(code);
-            format!("[Errno {errno}] {words}: {names}")
-        }
-        Style::WinError => {
-            // Windows' own words, as the C runtime keeps them: no trailing line end nor dots.
-            let full = io::Error::from_raw_os_error(code).to_string();
-            let words = full
-                .rsplit_once(" (os error")
-                .map_or(full.as_str(), |(w, _)| w)
-                .trim_end_matches(['\r', '\n', ' ', '.']);
-            format!("[WinError {code}] {words}: {names}")
-        }
-    };
+    // Windows' own words, as the C runtime keeps them: no trailing line end nor dots.
+    let full = io::Error::from_raw_os_error(code).to_string();
+    let words = full
+        .rsplit_once(" (os error")
+        .map_or(full.as_str(), |(w, _)| w)
+        .trim_end_matches(['\r', '\n', ' ', '.']);
+    let text = format!("[WinError {code}] {words}: {}", str_repr(&shown(path)));
     io::Error::new(error.kind(), text)
 }
 
-/// `path.parent.mkdir(parents=True, exist_ok=True)`.
-fn make_parent(path: &Path) -> io::Result<()> {
-    match path.parent() {
-        Some(parent) if !parent.as_os_str().is_empty() => std::fs::create_dir_all(parent)
-            .map_err(|e| python_error(&e, Style::WinError, parent, None)),
-        _ => Ok(()),
-    }
+/// A failure of the shared save as History reports it: the OS error's kind with the old
+/// program's text.
+fn io_of(error: WriteError) -> io::Error {
+    io::Error::new(error.error.kind(), error.text)
 }
 
-/// Eight hex characters for a temporary file's name (`uuid4().hex[:8]`): unique per call.
-fn temp_tag() -> String {
-    static SEQ: AtomicU64 = AtomicU64::new(0);
-    let mut h = Sha1::new();
-    h.update(SEQ.fetch_add(1, Ordering::Relaxed).to_le_bytes());
-    h.update(format!("{:?}", SystemClock.now()));
-    h.update(format!("{:?}", std::thread::current().id()));
-    h.update(std::process::id().to_le_bytes());
-    let mut tag = hex::encode(h.finalize());
-    tag.truncate(8);
-    tag
-}
-
-/// `module_file._long`: the extended-length form (`\\?\C:\...`) near the 260 limit.
-fn long_form(path: &Path) -> PathBuf {
-    if !cfg!(windows) {
-        return path.to_path_buf();
-    }
-    let absolute = std::path::absolute(path).unwrap_or_else(|_| path.to_path_buf());
-    let text = absolute.display().to_string();
-    if text.chars().count() < 240 || text.starts_with("\\\\") {
-        return path.to_path_buf();
-    }
-    PathBuf::from(format!("\\\\?\\{text}"))
-}
-
-/// `module_file.write_bytes`: the whole file, safely.
+/// `module_file.write_bytes`: the whole file, safely, through the shared save. Not the user's
+/// save, so its failure never replaces the file a save's notice names (gripe 93).
+#[track_caller]
 pub fn write_bytes(path: &Path, data: &[u8]) -> io::Result<()> {
-    make_parent(path)?;
-    let name = path
-        .file_name()
-        .map(|n| n.to_string_lossy().into_owned())
-        .unwrap_or_default();
-    let temporary = long_form(&path.with_file_name(format!("{name}.{}.tmp", temp_tag())));
-    let result = std::fs::write(&temporary, data)
-        .map_err(|e| python_error(&e, Style::Errno, &temporary, None))
-        .and_then(|()| swap(&temporary, path));
-    if result.is_err() {
-        let _ = std::fs::remove_file(&temporary);
-    }
-    result
-}
-
-/// `module_file._swap`: `os.replace`, tried again after each wait, then the last refusal.
-fn swap(temporary: &Path, path: &Path) -> io::Result<()> {
-    for wait in SWAP_WAITS {
-        if std::fs::rename(temporary, path).is_ok() {
-            return Ok(());
-        }
-        SystemClock.sleep(wait);
-    }
-    std::fs::rename(temporary, path)
-        .map_err(|e| python_error(&e, Style::WinError, temporary, Some(path)))
+    write_bytes_unnoted(path, data, &SystemClock).map_err(io_of)
 }
 
 /// `Path.unlink()`.
 fn unlink(path: &Path) -> io::Result<()> {
-    std::fs::remove_file(path).map_err(|e| python_error(&e, Style::WinError, path, None))
+    std::fs::remove_file(path).map_err(|e| python_error(&e, path))
 }
 
 impl HistoryFiles for FolderFiles {
@@ -226,17 +129,10 @@ impl HistoryFiles for FolderFiles {
         }
     }
 
-    /// `_append`: the folder made, then `open(path, "a", newline="")` and one write.
+    /// `_append`: the folder made, then `open(path, "a", newline="")` and one write, through
+    /// the shared save's guarded append (01 S242).
     fn append_area(&self, area: &str, text: &str) -> io::Result<()> {
-        let path = self.area_path(area);
-        make_parent(&path)?;
-        let mut out = std::fs::OpenOptions::new()
-            .create(true)
-            .append(true)
-            .open(&path)
-            .map_err(|e| python_error(&e, Style::Errno, &path, None))?;
-        out.write_all(text.as_bytes())
-            .map_err(|e| python_error(&e, Style::Errno, &path, None))
+        append_guarded(&self.area_path(area), text.as_bytes(), &SystemClock).map_err(io_of)
     }
 
     fn write_area(&self, area: &str, text: &str) -> io::Result<()> {
@@ -298,35 +194,26 @@ mod tests {
     #[test]
     fn errors_read_as_python_words_them() {
         let path = Path::new(r"C:\Gone\settings.jsonl");
-        let e = python_error(&io::Error::from_raw_os_error(5), Style::Errno, path, None);
-        assert_eq!(
-            e.to_string(),
-            r"[Errno 13] Permission denied: 'C:\\Gone\\settings.jsonl'"
-        );
-        let e = python_error(
-            &io::Error::from_raw_os_error(2),
-            Style::WinError,
-            path,
-            None,
-        );
+        let e = python_error(&io::Error::from_raw_os_error(2), path);
         if cfg!(windows) {
             assert_eq!(
                 e.to_string(),
                 r"[WinError 2] The system cannot find the file specified: 'C:\\Gone\\settings.jsonl'"
             );
+            let files = FolderFiles::new(r"C:\Gone");
+            let e = files.remove_area("settings").unwrap_err();
+            assert!(e.to_string().starts_with("[WinError "), "{e}");
+            assert!(
+                e.to_string().ends_with(r": 'C:\\Gone\\settings.jsonl'"),
+                "{e}"
+            );
         }
-        let e = python_error(
-            &io::Error::from_raw_os_error(5),
-            Style::WinError,
-            Path::new("a.tmp"),
-            Some(Path::new("a")),
-        );
-        assert!(e.to_string().ends_with(": 'a.tmp' -> 'a'"), "{e}");
     }
 
     #[test]
     fn a_whole_file_is_written_by_a_swap_and_leaves_no_temporary() {
-        let dir = std::env::temp_dir().join(format!("gremlin-history-files-{}", temp_tag()));
+        let dir =
+            std::env::temp_dir().join(format!("gremlin-history-files-{}", std::process::id()));
         let path = dir.join("files").join("x.png");
         write_bytes(&path, b"one").unwrap();
         write_bytes(&path, b"two").unwrap();

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Writing the settings file: the History step, the safe write and the file text.
+//! Writing the settings file: the History step, the safe write (the one shared save,
+//! [`crate::module_file_io::write_bytes`], 01 S242) and the file text.
 
 use super::*;
 
@@ -27,7 +28,7 @@ pub(super) fn save_file(path: &Path, shared: &Mutex<Inner>) -> Result<()> {
     };
     let written = match writer {
         Some(writer) => writer(path, &text),
-        None => write_atomic(path, &text),
+        None => write_settings(path, &text),
     };
     match written {
         Ok(()) => {
@@ -71,17 +72,11 @@ pub(super) fn save_file(path: &Path, shared: &Mutex<Inner>) -> Result<()> {
     }
 }
 
-fn write_atomic(path: &Path, text: &str) -> std::io::Result<()> {
-    if let Some(parent) = path.parent() {
-        if !parent.as_os_str().is_empty() {
-            std::fs::create_dir_all(parent)?;
-        }
-    }
-    let mut tmp_name = path.as_os_str().to_owned();
-    tmp_name.push(".tmp");
-    let tmp = PathBuf::from(tmp_name);
-    std::fs::write(&tmp, text.as_bytes())?;
-    std::fs::rename(&tmp, path)
+/// The settings file through the one shared save: a temporary file, then a swap (01 S29,
+/// S242). The OS error is kept, so the notice and the log read as before.
+fn write_settings(path: &Path, text: &str) -> std::io::Result<()> {
+    crate::module_file_io::write_bytes(path, text.as_bytes(), &crate::clock::SystemClock)
+        .map_err(|e| e.error)
 }
 
 /// The file text: JSON with sorted keys and an indent of 4.
