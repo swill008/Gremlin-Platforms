@@ -140,6 +140,10 @@ impl<E: Send + 'static> Shared<E> {
             // event is not time the program measures, so the Clock is not involved.
             self.wake.wait_timeout(BEAT);
         }
+        // A send that passed the stopping check just before the exit is left in the channel.
+        while rx.try_recv().is_ok() {
+            self.queued.fetch_sub(1, Ordering::Relaxed);
+        }
         *lock(&self.thread) = None;
         self.beat.store(0, Ordering::SeqCst);
     }

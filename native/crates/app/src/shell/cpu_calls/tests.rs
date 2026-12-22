@@ -5,7 +5,6 @@
 use super::*;
 use gremlin_core::clock::SystemClock;
 use gremlin_core::control::ControlApi;
-use std::time::Instant;
 
 fn os(os_id: u32, name: &str, cpu_s: f64) -> OsThread {
     OsThread {
@@ -70,9 +69,9 @@ fn a_real_busy_thread_is_named_first() {
 #[test]
 fn it_waits_for_the_time_asked() {
     let busy = AtomicBool::new(false);
-    let began = Instant::now();
+    let began = SystemClock.monotonic();
     perf_cpu(&busy, &SystemClock, &Vec::new, &args(0.3)).unwrap();
-    assert!(began.elapsed() >= Duration::from_millis(290));
+    assert!(SystemClock.monotonic() - began >= Duration::from_millis(290));
 }
 
 #[test]

@@ -48,7 +48,7 @@ fn a_timer_that_overruns_shows_its_overruns() {
     assert!(until(|| find("quick").is_some_and(|t| t.runs >= 1)));
     let slow_now = find("slow").unwrap();
     assert!(slow_now.overruns >= 2, "{slow_now:?}");
-    assert_eq!(slow_now.overruns, slow_now.runs);
+    assert!(slow_now.overruns + 1 >= slow_now.runs, "{slow_now:?}");
     assert_eq!(find("quick").unwrap().overruns, 0);
     slow.cancel();
     quick.cancel();

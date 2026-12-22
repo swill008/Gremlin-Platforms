@@ -3,6 +3,8 @@
 //! 01 S235 / 13 S145: the process's threads with their Windows ids, names and processor time.
 //! Each test fails on the old code: the module did not exist (it does not compile there).
 
+#![allow(clippy::disallowed_methods, reason = "tests wait in real time")]
+
 use super::*;
 use std::sync::mpsc;
 use std::time::{Duration, Instant};
