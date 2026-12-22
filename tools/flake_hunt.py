@@ -26,11 +26,13 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
-import load_guard  # noqa: E402  (tools/load_guard.py)
-
 ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "tools"))
+sys.path.insert(0, str(ROOT / "test"))
+import load_guard  # noqa: E402  (tools/load_guard.py)
+import proc_tree  # noqa: E402  (test/proc_tree.py)
 DEFAULT_LIMIT_S = 120.0
+REAL_VJOY_ENV = "GREMLIN_REAL_VJOY"
 
 # One run: returns (passed, seconds).
 Runner = Callable[[str], tuple[bool, float]]
@@ -62,9 +64,13 @@ def pytest_runner(limit_s: float = DEFAULT_LIMIT_S) -> Runner:
     def run(test: str) -> tuple[bool, float]:
         start = time.monotonic()
         try:
-            done = subprocess.run(
-                [sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider", test],
-                cwd=ROOT, capture_output=True, timeout=limit_s, check=False,
+            # The whole process tree is ended on a timeout; the real vJoy
+            # is never loaded (as run_tests._child_env).
+            env = {k: v for k, v in os.environ.items() if k != REAL_VJOY_ENV}
+            done = proc_tree.run(
+                [sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider",
+                 test],
+                timeout=limit_s, cwd=ROOT, env=env,
             )
             ok = done.returncode == 0
         except subprocess.TimeoutExpired:
@@ -88,7 +94,8 @@ class Load:
 
     def __enter__(self) -> Load:
         for _ in range(self.procs):
-            worker = multiprocessing.Process(target=_burn, args=(self._stop,), daemon=True)
+            worker = multiprocessing.Process(
+                target=_burn, args=(self._stop,), daemon=True)
             worker.start()
             self._workers.append(worker)
         return self
@@ -124,7 +131,8 @@ def main(argv: list[str] | None = None) -> int:
             print("Loaded phase skipped: " + "; ".join(reasons))
         else:
             with Load(args.load_procs):
-                phases.append(hunt(args.test, args.n, runner, f"under load ({args.load_procs} procs)"))
+                name = f"under load ({args.load_procs} procs)"
+                phases.append(hunt(args.test, args.n, runner, name))
             print(phases[-1].line(), flush=True)
     return 0 if all(p.passed == len(p.results) for p in phases) else 1
 

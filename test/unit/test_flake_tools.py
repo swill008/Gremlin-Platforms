@@ -17,29 +17,39 @@ import pytest
 _ROOT = pathlib.Path(__file__).parents[2]
 
 
-def _module(name: str, path: pathlib.Path):  # noqa: ANN202
+def _module(  # noqa: ANN202
+    monkeypatch: pytest.MonkeyPatch, name: str, path: pathlib.Path,
+):
+    """Loads the file as module `name`; sys.modules is restored after the test."""
     spec = importlib.util.spec_from_file_location(name, path)
     assert spec and spec.loader
     module = importlib.util.module_from_spec(spec)
-    sys.modules[name] = module
+    monkeypatch.setitem(sys.modules, name, module)
     spec.loader.exec_module(module)
     return module
 
 
-@pytest.fixture
-def load_guard():  # noqa: ANN201
-    sys.path.insert(0, str(_ROOT / "tools"))
-    return _module("load_guard", _ROOT / "tools" / "load_guard.py")
+@pytest.fixture(autouse=True)
+def _not_ci(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("GITHUB_ACTIONS", raising=False)
 
 
 @pytest.fixture
-def flake_hunt(load_guard):  # noqa: ANN001, ANN201
-    return _module("flake_hunt_under_test", _ROOT / "tools" / "flake_hunt.py")
+def load_guard(monkeypatch):  # noqa: ANN001, ANN201
+    monkeypatch.syspath_prepend(str(_ROOT / "tools"))
+    return _module(monkeypatch, "load_guard", _ROOT / "tools" / "load_guard.py")
 
 
 @pytest.fixture
-def run_tests():  # noqa: ANN201
-    return _module("run_tests_flake", _ROOT / "test" / "run_tests.py")
+def flake_hunt(load_guard, monkeypatch):  # noqa: ANN001, ANN201
+    monkeypatch.syspath_prepend(str(_ROOT / "test"))
+    return _module(monkeypatch, "flake_hunt_under_test",
+                   _ROOT / "tools" / "flake_hunt.py")
+
+
+@pytest.fixture
+def run_tests(monkeypatch):  # noqa: ANN001, ANN201
+    return _module(monkeypatch, "run_tests_flake", _ROOT / "test" / "run_tests.py")
 
 
 def test_low_free_memory_is_refused(load_guard) -> None:  # noqa: ANN001
@@ -58,7 +68,7 @@ def test_a_running_test_copy_is_refused(load_guard) -> None:  # noqa: ANN001
         load_guard.require("x", 1, free=lambda: 9000, copies=lambda: [copy])
 
 
-def test_only_a_program_started_with_test_home_is_a_test_copy(load_guard) -> None:  # noqa: ANN001
+def test_only_a_test_home_program_is_a_test_copy(load_guard) -> None:  # noqa: ANN001
     lines = [
         r"E:\deploy\gremlin.exe --test-home E:\home",
         r"C:\Python\python.exe tools/test_copy.py --test-home E:\home",
@@ -68,14 +78,18 @@ def test_only_a_program_started_with_test_home_is_a_test_copy(load_guard) -> Non
     assert load_guard.test_copies(lines) == [lines[0]]
 
 
-def test_the_memory_floor_can_be_set_by_environment(load_guard, monkeypatch) -> None:  # noqa: ANN001
+def test_the_memory_floor_can_be_set_by_environment(  # noqa: ANN001
+    load_guard, monkeypatch,
+) -> None:
     monkeypatch.setenv(load_guard.MIN_FREE_ENV, "123")
     assert load_guard.min_free_mb() == 123
     monkeypatch.setenv(load_guard.MIN_FREE_ENV, "bad")
     assert load_guard.min_free_mb() == load_guard.DEFAULT_MIN_FREE_MB
 
 
-def test_limits_scale_with_the_part_count(load_guard, monkeypatch) -> None:  # noqa: ANN001
+def test_limits_scale_with_the_part_count(  # noqa: ANN001
+    load_guard, monkeypatch,
+) -> None:
     monkeypatch.setenv(load_guard.PARTS_ENV, "16")
     assert load_guard.scale_limit(10, cores=8) == 20
     monkeypatch.setenv(load_guard.PARTS_ENV, "4")
@@ -90,13 +104,36 @@ def test_a_part_gets_the_part_count(run_tests) -> None:  # noqa: ANN001
     assert run_tests._child_env(part)["GREMLIN_TEST_PARTS"] == "9"
 
 
-def test_a_full_run_is_refused_when_the_guard_refuses(run_tests, monkeypatch, capsys) -> None:  # noqa: ANN001
-    sys.path.insert(0, str(_ROOT / "tools"))
-    guard = _module("load_guard", _ROOT / "tools" / "load_guard.py")
-    monkeypatch.setattr(guard, "refusals", lambda *a, **k: ["only 5 MiB of memory is free"])
+def test_a_full_run_is_refused_when_the_guard_refuses(  # noqa: ANN001
+    run_tests, load_guard, monkeypatch, capsys,
+) -> None:
+    def must_not_run(*_a: object, **_k: object) -> None:
+        raise AssertionError("a refused full run must not wait or start")
+
+    monkeypatch.setattr(load_guard, "refusals",
+                        lambda *a, **k: ["only 5 MiB of memory is free"])
+    monkeypatch.setattr(run_tests, "_wait_for_other_run", must_not_run)
+    monkeypatch.setattr(run_tests, "_run_and_report", must_not_run)
     monkeypatch.setattr(sys, "argv", ["run_tests.py"])
     assert run_tests.main() == 3
     assert "REFUSED" in capsys.readouterr().out
+
+
+def test_an_unreadable_process_list_refuses_not_crashes(  # noqa: ANN001
+    load_guard, monkeypatch,
+) -> None:
+    def timed_out(*_a: object, **_k: object) -> None:
+        raise load_guard.subprocess.TimeoutExpired("powershell", 20)
+
+    monkeypatch.setattr(load_guard.subprocess, "run", timed_out)
+    reasons = load_guard.refusals("x", 1, free=lambda: 9000)
+    assert len(reasons) == 1
+    assert "process list" in reasons[0]
+
+
+def test_the_guard_goes_ahead_on_a_ci_runner(load_guard, monkeypatch) -> None:  # noqa: ANN001
+    monkeypatch.setenv("GITHUB_ACTIONS", "true")
+    assert load_guard.refusals("x", 99999, free=lambda: 1) == []
 
 
 def test_the_hunt_reports_pass_rate_and_slowest_run(flake_hunt) -> None:  # noqa: ANN001
@@ -110,8 +147,10 @@ def test_the_hunt_reports_pass_rate_and_slowest_run(flake_hunt) -> None:  # noqa
 
 
 def test_the_loaded_phase_is_skipped_when_refused(flake_hunt, monkeypatch, capsys) -> None:  # noqa: ANN001
-    monkeypatch.setattr(flake_hunt, "pytest_runner", lambda _limit: (lambda _t: (True, 0.1)))
-    monkeypatch.setattr(flake_hunt.load_guard, "refusals", lambda *a, **k: ["a test copy runs"])
+    monkeypatch.setattr(
+        flake_hunt, "pytest_runner", lambda _limit: (lambda _t: (True, 0.1)))
+    monkeypatch.setattr(
+        flake_hunt.load_guard, "refusals", lambda *a, **k: ["a test copy runs"])
     assert flake_hunt.main(["t", "2"]) == 0
     out = capsys.readouterr().out
     assert "alone: 2/2" in out
@@ -120,5 +159,6 @@ def test_the_loaded_phase_is_skipped_when_refused(flake_hunt, monkeypatch, capsy
 
 
 def test_a_failing_run_gives_exit_code_one(flake_hunt, monkeypatch) -> None:  # noqa: ANN001
-    monkeypatch.setattr(flake_hunt, "pytest_runner", lambda _limit: (lambda _t: (False, 0.1)))
+    monkeypatch.setattr(
+        flake_hunt, "pytest_runner", lambda _limit: (lambda _t: (False, 0.1)))
     assert flake_hunt.main(["t", "1", "--no-load"]) == 1

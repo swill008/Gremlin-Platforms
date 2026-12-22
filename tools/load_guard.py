@@ -10,7 +10,8 @@ or a Gremlin-Platforms test copy is running (a test copy is started with
 
 Other tools call `refusals()` (a list of plain-words reasons, empty = go ahead)
 or `require()` (raises `LoadRefused`). `GREMLIN_LOAD_MIN_FREE_MB` changes the
-default memory floor. `scale_limit()` stretches a time limit by how many test
+default memory floor; on a CI runner (GITHUB_ACTIONS set) the guard
+always says go ahead. `scale_limit()` stretches a time limit by how many test
 parts run at once (test/run_tests.py puts the count in `GREMLIN_TEST_PARTS`).
 """
 
@@ -25,6 +26,7 @@ from collections.abc import Callable
 
 PARTS_ENV = "GREMLIN_TEST_PARTS"
 MIN_FREE_ENV = "GREMLIN_LOAD_MIN_FREE_MB"
+CI_ENV = "GITHUB_ACTIONS"
 DEFAULT_MIN_FREE_MB = 6144
 TEST_COPY_FLAG = "--test-home"
 REFUSED_CODE = 3
@@ -53,20 +55,28 @@ def free_memory_mb() -> int:
     """Free physical memory in MiB (what Windows can hand out now)."""
     status = _MemoryStatus()
     status.dwLength = ctypes.sizeof(_MemoryStatus)
-    if not ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(status)):  # type: ignore[attr-defined]
+    kernel32 = ctypes.windll.kernel32  # type: ignore[attr-defined]
+    if not kernel32.GlobalMemoryStatusEx(ctypes.byref(status)):
         raise OSError("GlobalMemoryStatusEx failed")
     return int(status.ullAvailPhys // (1024 * 1024))
 
 
 def command_lines() -> list[str]:
-    """The command line of every running process (bounded wait)."""
+    """The command line of every running process (bounded wait). Raises
+    LoadRefused when the process list cannot be read in time."""
     script = ("Get-CimInstance Win32_Process | ForEach-Object "
               "{ $_.CommandLine } | Where-Object { $_ }")
-    done = subprocess.run(
-        ["powershell", "-NoLogo", "-NoProfile", "-Command", script],
-        capture_output=True, text=True, encoding="utf-8", errors="replace",
-        timeout=_LIST_TIMEOUT_S, check=False,
-    )
+    try:
+        done = subprocess.run(
+            ["powershell", "-NoLogo", "-NoProfile", "-Command", script],
+            capture_output=True, text=True, encoding="utf-8", errors="replace",
+            timeout=_LIST_TIMEOUT_S, check=False,
+        )
+    except subprocess.TimeoutExpired as error:
+        raise LoadRefused(
+            f"the process list took over {_LIST_TIMEOUT_S} s to read") from error
+    except OSError as error:
+        raise LoadRefused(f"the process list cannot be read ({error})") from error
     return done.stdout.splitlines()
 
 
@@ -100,14 +110,21 @@ def refusals(
     copies: Callable[[], list[str]] = test_copies,
 ) -> list[str]:
     """Why `job` should not start now; an empty list means go ahead."""
+    if os.environ.get(CI_ENV):
+        return []  # a CI runner is a fresh machine with no test copies
     floor = min_free_mb() if floor_mb is None else floor_mb
     reasons = []
     have = free()
     if have < floor:
-        reasons.append(f"only {have} MiB of memory is free (need {floor} MiB for {job})")
-    running = copies()
+        reasons.append(
+            f"only {have} MiB of memory is free (need {floor} MiB for {job})")
+    try:
+        running = copies()
+    except LoadRefused as error:
+        return [*reasons, str(error)]
     if running:
-        reasons.append(f"{len(running)} test copy(ies) running (started with {TEST_COPY_FLAG})")
+        reasons.append(f"{len(running)} test copy(ies) running "
+                       f"(started with {TEST_COPY_FLAG})")
     return reasons
 
 
