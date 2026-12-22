@@ -13,8 +13,14 @@ Loader {
     property string traceName: ""
 
     function _tell(what) {
-        if (traceName !== "" && typeof windowTrace !== "undefined" && windowTrace)
-            windowTrace.page(traceName, what)
+        if (traceName === "" || typeof windowTrace === "undefined" || !windowTrace)
+            return
+        windowTrace.page(traceName, what)
+        // The Memory row's page lines (01 S215).
+        if (what === "loaded")
+            windowTrace.memoryEvent("page-loaded", traceName)
+        else if (what === "unloaded")
+            windowTrace.memoryEvent("page-unloaded", traceName)
     }
 
     onActiveChanged: {

@@ -123,7 +123,9 @@ rust::String app_setup(rust::Str app_user_model_id, rust::Str icon_path, rust::S
 {
     if (g_app == nullptr)
         return rust::String("no application");
-    QLoggingCategory::setFilterRules(QStringLiteral("qt.qml.binding.removal.info=true"));
+    // Only the program's own rule; the Trace tab's Qt categories add theirs later through
+    // qt_logging_rules (qt_categories.rs).
+    qt_logging_rules(rust::Str("qt.qml.binding.removal.info=true"));
     QQuickWindow::setTextRenderType(QQuickWindow::NativeTextRendering);
     const std::wstring id = text(app_user_model_id).toStdWString();
     SetCurrentProcessExplicitAppUserModelID(id.c_str());
@@ -292,6 +294,12 @@ std::size_t engine_root_window(std::size_t engine)
 void open_local_folder(rust::Str folder)
 {
     QDesktopServices::openUrl(QUrl::fromLocalFile(text(folder)));
+}
+
+void qt_logging_rules(rust::Str rules)
+{
+    // Replaces the rules set before; QT_LOGGING_RULES set outside still applies after them.
+    QLoggingCategory::setFilterRules(text(rules));
 }
 
 void env_set(rust::Str name, rust::Str value)

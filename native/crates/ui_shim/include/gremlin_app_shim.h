@@ -71,6 +71,11 @@ void engine_set_context_object(std::size_t engine, rust::Str name, std::size_t o
 void open_local_folder(rust::Str folder);
 std::size_t engine_root_window(std::size_t engine);
 
+// `QLoggingCategory::setFilterRules(rules)`: newline-separated `category=true|false` rules; it
+// replaces the rules set before. The application's own rule is set by `app_setup`; the Trace
+// tab's Qt categories call this again with the program's rule first. Window thread.
+void qt_logging_rules(rust::Str rules);
+
 // `qputenv`: a variable Qt reads (the C library's environment, which a Rust `set_var` does
 // not reach on Windows), set before the application or the engine reads it.
 void env_set(rust::Str name, rust::Str value);

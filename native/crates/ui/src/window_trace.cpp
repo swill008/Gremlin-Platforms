@@ -123,6 +123,8 @@ bool gremlin_ui_mr_release(uint64_t engine)
     qml->collectGarbage();
     gremlin_ui_mr_py_collect();
     qml->trimComponentCache();
+    // The Memory row's "memory release" line (the window-closed lines follow it).
+    gremlin_ui_mem_event(QStringLiteral("release"), QString());
     return true;
 }
 
@@ -373,6 +375,7 @@ void gremlin_ui_tray_release(uint64_t window, uint64_t engine)
     }
     gremlin_ui_trim_working_set();
     tray_note("tray: release done");
+    gremlin_ui_mem_event(QStringLiteral("tray-in"), QString());
 }
 
 void gremlin_ui_trim_working_set()
