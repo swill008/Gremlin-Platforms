@@ -477,10 +477,11 @@ def gremlin_window_open(
     wait: _Wait = None,
 ) -> str:
     """Open a window by running its menu command, or open a page or editor
-    by its open id with args, where the program normally opens it. An id that isn't a main window
-    command is not_found, a command that can't be used now is not_ready, and a command that opens no window
-    is refused (use gremlin_run_command for it). With wait true the answer
-    also has settled."""
+    by its open id with args, where the program normally opens it. An id
+    that isn't a main window command is not_found, a command that can't be
+    used now is not_ready, and a command that opens no window is refused
+    (use gremlin_run_command for it). With wait true the answer also has
+    settled."""
     return _call("window.open", id=id, args=args, wait=wait)
 
 
