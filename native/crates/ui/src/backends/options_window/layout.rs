@@ -20,6 +20,7 @@ const ENTRY_TITLES: &[(&str, &str)] = &[
     ("keep-days", "Days to keep changes"),
     ("max-megabytes", "Largest history file (MB)"),
     ("disable-windows-scaling", "Ignore Windows display scaling"),
+    ("software-drawing", "Draw with the processor (software)"),
     ("show-stubs", "Show devices without a module"),
     ("debug", "Diagnostic logs"),
     (
@@ -160,6 +161,7 @@ const LAYOUT: &[(&str, &[(&str, &[Row])])] = &[
                     ("ui", "general", "dark-mode"),
                     ("ui", "general", "ui-scale"),
                     ("ui", "general", "disable-windows-scaling"),
+                    ("ui", "general", "software-drawing"),
                 ],
             ),
             (
