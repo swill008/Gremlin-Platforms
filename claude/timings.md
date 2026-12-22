@@ -3202,3 +3202,7 @@ progress updates). Log those from now on so whole-batch quotes are measured.
 | 2026-12-21 | Window tests 445/1 (Elite folder helper race, fixed in the test), installer 28 s, backup, quit, install 6 s, start, re-time 27 windows | window suite + install + measurement | ~11 + 2 + 5 min | 11 + 1 + 2 + 2 min | 18:49–19:06 |
 | 2026-12-21 | FU-SHIM: to-do 231 shim dialog tests stall under load (cause in Qt's folder-list low-priority thread; shared dialog window, deterministic pending test, above-normal test priority) | agent fix (tests, load proof) | 3-8 min (table: agent fix); fix pass guessed 30-45 min | 43 min (28 cause + 15 fix) | 19:11–19:55 |
 | 2026-12-21 | Lead: release 2.0.7 checks part A (fmt, clippy x3, workspace tests; all cached) | check | rough guess 25 min | 1 min | 19:40–19:41 |
+| 2026-12-21 | Lead: release 2.0.7 part B (clippy x3, UI tests 1369, unit, build+deploy, window audit 8/8, window tests 446, installer + manifest 46) | check + build | rough guess 60-75 min | 19 min | 19:55–20:14 |
+| 2026-12-21 | CI on rust-port for release 2.0.7 (run 50952083509: check, package, rust all green) | CI | ~44 min (last run) | 42 min | 20:15–20:57 |
+| 2026-12-21 | Release workflow 2.0.7 (run 50958630648, build + publish) | release | ~12 min (last run) | 18 min | 20:57–21:15 |
+| 2026-12-21 | Lead: install released 2.0.7 on the user's PC (backup 784 files, exit save, silent install 6 s, start via Explorer, What's New + device recovery checked) | install | ~5 min (earlier installs) | 5 min | 21:15–21:20 |

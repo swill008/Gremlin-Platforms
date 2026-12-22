@@ -245,3 +245,18 @@ User 19:35 (going to bed): "after the release, install the app on my pc." So ord
 installer -> push + CI green -> release workflow -> check release -> THEN install (the local installer built from the
 released commit; same code). User is asleep: if `gremlin-ctl state` shows a Run on or unsaved changes, do NOT stop it;
 hold the install and report.
+
+## 21:20 state — 2.0.7 RELEASED AND INSTALLED (read first after a compaction)
+- FU-SHIM (to-do 231) fixed and merged (d2bb529c1 via d03ffd6fb): Qt's off-screen QML file dialog lists folders on a
+  low-priority thread that starved under load; dialog tests share one window, the pending test is deterministic, the
+  test process runs above normal priority. 11 tests under load 28-91 s -> 7.7-8.0 s. Worktree and branch removed.
+- Release checks 19:55-20:14: clippy x3 clean, UI 1369, window audit 8/8, window tests 446/0, installer + manifest 46.
+  Unit: control API reference regenerated (08ea8615d); pipe test timed out once under parallel load -> to-do 233.
+- Pushed act/stage2 cef49c1cb to rust-port (0a66d21c0..cef49c1cb); CI 50952083509 green (42 min).
+- Released: https://github.com/swill008/Gremlin-Platforms/releases/tag/Gremlin-Platforms-R2-2.0.7 (Latest, from
+  cef49c1cb; Setup.exe + zip; notes 2.0.7 with summary, 4 sections). Release run 50958630648.
+- Installed 21:19 (user 19:35 "after the release, install the app on my pc"): backup E:\RustBuild\backup-2026-12-21-release
+  (784 files, identical), exit save, local installer (same program code as the release), started via Explorer, pid 28880,
+  helper 28072. What's New shows 2.0.7 with the release summary. Screen Saver Mode had 2 devices off at exit; the new
+  start switched both back on (recover at start, S24), both OK.
+- No-push rule (dev-builds-no-push) applies again from now: no push until the user says so.
