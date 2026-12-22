@@ -4,13 +4,16 @@
 //! them, so each is read once and the same way (`claude/plans/2026-12-22-build-now-contract.md`
 //! section 2).
 //!
-//! * `--qml-debug[=SET]` and `--qml-debug-transport=tcp|local:<name>|native`: the QML debug
-//!   server (01 S220), started by `qml_debug`.
+//! * The flags the Input Tester shares (02 S155) are read by `gremlin_core::tool_flags`, the
+//!   one reader both programs use: `--qml-debug[=SET]` and
+//!   `--qml-debug-transport=tcp|local:<name>|native` (the QML debug server, 01 S220, started by
+//!   `qml_debug`), `--qml-census` (01 S218) and `--test-home <folder>` (13 S136). The program
+//!   passes them on when it starts the tester ([`StartFlags::tester_args`]).
 //! * `--qt-env NAME=VALUE` (repeatable): a Qt switch for this start only, from the checked list
 //!   [`QT_ENV_RULES`] (13 S135); anything else is refused.
-//! * `--qml-census` (01 S218), `--release-hidden-graphics` (S221), `--shared-graphics-device`
-//!   (S222): read by their owners from [`StartFlags`].
-//! * `--test-home <folder>` and `--test-screen <name>` (13 S136).
+//! * `--release-hidden-graphics` (S221), `--shared-graphics-device` (S222), `--trim-after-close`
+//!   (S232) and `--qml-debug-ready` (13 S157): read by their owners from [`StartFlags`].
+//! * `--test-screen <name>` (13 S136, only with `--test-home`).
 //! * `--asked-by=<text>`: who asked for this start (written by a restart).
 //!
 //! Qt's own `-qmljsdebugger` is kept from Qt unless `--qml-debug` asks for it ([`StartFlags::qt_argv`]).
@@ -21,6 +24,17 @@
 
 use std::path::PathBuf;
 use std::sync::{Mutex, PoisonError};
+
+use gremlin_core::tool_flags::{qt_debugger_form, split_eq, switch_on, value_next, ToolFlags};
+// The shared reader's types under the names the program's code uses.
+pub(crate) use gremlin_core::tool_flags::QmlDebugAsk;
+#[cfg(test)]
+pub(crate) use gremlin_core::tool_flags::Service;
+#[cfg_attr(
+    not(feature = "qt"),
+    allow(unused_imports, reason = "the qml.debug calls use them (feature qt)")
+)]
+pub(crate) use gremlin_core::tool_flags::{Services, Transport};
 
 /// The longest `--asked-by` text kept (longer text is cut).
 pub(crate) const ASKED_BY_MAX: usize = 80;
@@ -45,6 +59,10 @@ pub(crate) struct StartFlags {
     pub release_hidden_graphics: bool,
     /// `--shared-graphics-device`.
     pub shared_graphics_device: bool,
+    /// `--trim-after-close` (01 S232): a working-set trim after a tool window's close.
+    pub trim_after_close: bool,
+    /// `--qml-debug-ready` (13 S157): the QML debug server may start in this running copy.
+    pub qml_debug_ready: bool,
     /// `--test-home <folder>` | `--test-home=<folder>` (absolute).
     pub test_home: Option<PathBuf>,
     /// `--test-screen <name>` (only with `--test-home`).
@@ -53,176 +71,8 @@ pub(crate) struct StartFlags {
     pub asked_by: Option<String>,
     /// Qt's own `-qmljsdebugger` value, if one was given (a Qt tool that started the copy).
     pub qt_debugger_arg: Option<String>,
-    /// `"<flag>: <why>"` for each flag refused, logged once at start.
+    /// `"<flag>: <why>"` for each flag refused, logged once at start (the shared reader's first).
     pub refused: Vec<String>,
-}
-
-/// What `--qml-debug` asks for.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub(crate) struct QmlDebugAsk {
-    pub services: Services,
-    pub transport: Transport,
-}
-
-/// The debug services: all (the default) or a named set.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub(crate) enum Services {
-    All,
-    Named(Vec<Service>),
-}
-
-/// One named set of debug services.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) enum Service {
-    Debugger,
-    Inspector,
-    Profiler,
-    Native,
-    Preview,
-    Messages,
-    EventReplay,
-}
-
-/// How the debug server is reached.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub(crate) enum Transport {
-    /// Listens on 127.0.0.1 at a port picked at start.
-    Tcp,
-    /// Connects out to the local socket a tool listens on.
-    Local(String),
-    /// The native connector (no port).
-    Native,
-}
-
-impl Service {
-    pub(crate) const ALL: [Service; 7] = [
-        Service::Debugger,
-        Service::Inspector,
-        Service::Profiler,
-        Service::Native,
-        Service::Preview,
-        Service::Messages,
-        Service::EventReplay,
-    ];
-
-    /// The set's name on the command line and in the control API.
-    pub(crate) fn key(self) -> &'static str {
-        match self {
-            Service::Debugger => "debugger",
-            Service::Inspector => "inspector",
-            Service::Profiler => "profiler",
-            Service::Native => "native",
-            Service::Preview => "preview",
-            Service::Messages => "messages",
-            Service::EventReplay => "eventreplay",
-        }
-    }
-
-    /// Qt's service keys for the set: Qt's own `QQmlDebuggingEnabler::*Services()` lists, and
-    /// the keys found in the shipped plugins (`qmldbg_preview.dll` QmlPreview,
-    /// `qmldbg_quickeventreplay.dll` EventReplay, `qmldbg_messages.dll` DebugMessages).
-    pub(crate) fn qt_keys(self) -> &'static [&'static str] {
-        match self {
-            Service::Debugger => &["V8Debugger", "QmlDebugger", "DebugMessages"],
-            Service::Inspector => &["QmlInspector"],
-            Service::Profiler => &["CanvasFrameRate", "EngineControl", "DebugMessages"],
-            Service::Native => &["NativeQmlDebugger"],
-            Service::Preview => &["QmlPreview"],
-            Service::Messages => &["DebugMessages"],
-            Service::EventReplay => &["EventReplay"],
-        }
-    }
-
-    fn from_key(text: &str) -> Option<Self> {
-        Self::ALL.into_iter().find(|s| s.key() == text)
-    }
-}
-
-impl Services {
-    /// `all`, or a comma list of set names; an unknown name refuses the whole set.
-    pub(crate) fn parse(text: &str) -> Result<Self, String> {
-        let text = text.trim();
-        if text.is_empty() || text == "all" {
-            return Ok(Services::All);
-        }
-        let mut named = Vec::new();
-        for part in text.split(',').map(str::trim) {
-            let Some(service) = Service::from_key(part) else {
-                return Err(format!(
-                    "\"{part}\" is not a service set; use all or a comma list of {}",
-                    Service::ALL.map(Service::key).join(", ")
-                ));
-            };
-            if !named.contains(&service) {
-                named.push(service);
-            }
-        }
-        Ok(Services::Named(named))
-    }
-
-    /// The set names, as `qml.debug.status` shows them (`["all"]` for all).
-    pub(crate) fn names(&self) -> Vec<String> {
-        match self {
-            Services::All => vec!["all".to_owned()],
-            Services::Named(named) => named.iter().map(|s| s.key().to_owned()).collect(),
-        }
-    }
-
-    /// Qt's keys comma-joined, each once; "" for all (no `services:` list).
-    pub(crate) fn qt_keys(&self) -> String {
-        match self {
-            Services::All => String::new(),
-            Services::Named(named) => {
-                let mut keys: Vec<&str> = Vec::new();
-                for key in named.iter().flat_map(|s| s.qt_keys()) {
-                    if !keys.contains(key) {
-                        keys.push(key);
-                    }
-                }
-                keys.join(",")
-            }
-        }
-    }
-}
-
-impl Transport {
-    /// `tcp`, `local:<name>` (8-64 letters, digits or dashes) or `native`.
-    pub(crate) fn parse(text: &str) -> Result<Self, String> {
-        match text {
-            "tcp" => Ok(Transport::Tcp),
-            "native" => Ok(Transport::Native),
-            other => match other.strip_prefix("local:") {
-                Some(name) if local_name_ok(name) => Ok(Transport::Local(name.to_owned())),
-                Some(_) => {
-                    Err("a local socket name is 8 to 64 letters, digits or dashes".to_owned())
-                }
-                None => Err(format!(
-                    "\"{other}\" is not a connection; use tcp, local:<name> or native"
-                )),
-            },
-        }
-    }
-
-    /// `tcp`, `local` or `native` (`qml.debug.status`).
-    pub(crate) fn kind(&self) -> &'static str {
-        match self {
-            Transport::Tcp => "tcp",
-            Transport::Local(_) => "local",
-            Transport::Native => "native",
-        }
-    }
-
-    /// The text [`Transport::parse`] reads back.
-    pub(crate) fn text(&self) -> String {
-        match self {
-            Transport::Local(name) => format!("local:{name}"),
-            other => other.kind().to_owned(),
-        }
-    }
-}
-
-fn local_name_ok(name: &str) -> bool {
-    (8..=64).contains(&name.len()) && name.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-')
 }
 
 /// The values a checked Qt switch takes.
@@ -404,42 +254,6 @@ pub(crate) fn check_qt_env(
     Ok(())
 }
 
-/// `-qmljsdebugger=<value>` / `--qmljsdebugger=<value>`, and `-qmljsdebugger <value>`: Qt's own
-/// debug argument as Qt's command-line reader takes it; true for the two-argument form (the
-/// value is the next argument).
-fn qt_debugger_form(arg: &str) -> Option<(bool, Option<&str>)> {
-    let bare = arg
-        .strip_prefix('-')
-        .map(|a| a.strip_prefix('-').unwrap_or(a))?;
-    if bare == "qmljsdebugger" {
-        return Some((true, None));
-    }
-    bare.strip_prefix("qmljsdebugger=")
-        .map(|v| (false, Some(v)))
-}
-
-/// `--name=value` as (`--name`, Some(value)), else (`arg`, None).
-fn split_eq(arg: &str) -> (&str, Option<&str>) {
-    match arg.split_once('=') {
-        Some((name, value)) if name.starts_with("--") => (name, Some(value)),
-        _ => (arg, None),
-    }
-}
-
-/// A switch's value: the next argument unless it is an option.
-fn value_next(rest: &mut std::iter::Peekable<std::slice::Iter<'_, String>>) -> Option<String> {
-    rest.next_if(|next| !next.starts_with('-')).cloned()
-}
-
-/// A switch that takes no value: true, or a refused line for `--name=value`.
-fn switch_on(refused: &mut Vec<String>, name: &str, inline: Option<&str>) -> bool {
-    if inline.is_some() {
-        refused.push(format!("{name}: takes no value"));
-        return false;
-    }
-    true
-}
-
 /// Cuts `text` to [`ASKED_BY_MAX`] characters.
 pub(crate) fn asked_by_text(text: &str) -> String {
     text.chars().take(ASKED_BY_MAX).collect()
@@ -447,11 +261,16 @@ pub(crate) fn asked_by_text(text: &str) -> String {
 
 impl StartFlags {
     /// Reads the flags from `args` (the command line without the program name). `test_mode`:
-    /// slow Qt switches are taken (a test copy).
+    /// slow Qt switches are taken (a test copy). The shared flags come from [`ToolFlags::read`].
     pub(crate) fn read(args: &[String], test_mode: bool) -> Self {
-        let mut flags = Self::default();
-        let mut debug: Option<Option<String>> = None;
-        let mut transport: Option<String> = None;
+        let tools = ToolFlags::read(args);
+        let mut flags = Self {
+            qml_debug: tools.qml_debug,
+            qml_census: tools.qml_census,
+            test_home: tools.test_home,
+            refused: tools.refused,
+            ..Self::default()
+        };
         let mut rest = args.iter().peekable();
         while let Some(arg) = rest.next() {
             if let Some((two_args, value)) = qt_debugger_form(arg) {
@@ -465,34 +284,21 @@ impl StartFlags {
             }
             let (name, inline) = split_eq(arg);
             match name {
-                "--qml-debug" => debug = Some(inline.map(str::to_owned)),
-                "--qml-debug-transport" => match inline {
-                    Some(text) => transport = Some(text.to_owned()),
-                    None => flags.refused.push(
-                        "--qml-debug-transport: give =tcp, =local:<name> or =native".to_owned(),
-                    ),
-                },
                 "--qt-env" => {
                     let given = inline.map(str::to_owned).or_else(|| value_next(&mut rest));
                     flags.take_qt_env(given.as_deref(), test_mode);
                 }
-                "--qml-census" => flags.qml_census |= switch_on(&mut flags.refused, name, inline),
                 "--release-hidden-graphics" => {
                     flags.release_hidden_graphics |= switch_on(&mut flags.refused, name, inline)
                 }
                 "--shared-graphics-device" => {
                     flags.shared_graphics_device |= switch_on(&mut flags.refused, name, inline)
                 }
-                "--test-home" => {
-                    let given = inline.map(str::to_owned).or_else(|| value_next(&mut rest));
-                    match given.map(PathBuf::from) {
-                        Some(folder) if folder.is_absolute() => flags.test_home = Some(folder),
-                        Some(folder) => flags.refused.push(format!(
-                            "--test-home: the folder must be absolute, not \"{}\"",
-                            folder.display()
-                        )),
-                        None => flags.refused.push("--test-home: give a folder".to_owned()),
-                    }
+                "--trim-after-close" => {
+                    flags.trim_after_close |= switch_on(&mut flags.refused, name, inline)
+                }
+                "--qml-debug-ready" => {
+                    flags.qml_debug_ready |= switch_on(&mut flags.refused, name, inline)
                 }
                 "--test-screen" => {
                     match inline.map(str::to_owned).or_else(|| value_next(&mut rest)) {
@@ -519,34 +325,20 @@ impl StartFlags {
                 .refused
                 .push("--test-screen: only with --test-home".to_owned());
         }
-        flags.qml_debug = match (debug, transport) {
-            (None, None) => None,
-            (None, Some(_)) => {
-                flags
-                    .refused
-                    .push("--qml-debug-transport: only with --qml-debug".to_owned());
-                None
-            }
-            (Some(set), transport) => {
-                let services = Services::parse(set.as_deref().unwrap_or("all"));
-                let transport = Transport::parse(transport.as_deref().unwrap_or("tcp"));
-                match (services, transport) {
-                    (Ok(services), Ok(transport)) => Some(QmlDebugAsk {
-                        services,
-                        transport,
-                    }),
-                    (Err(why), _) => {
-                        flags.refused.push(format!("--qml-debug: {why}"));
-                        None
-                    }
-                    (_, Err(why)) => {
-                        flags.refused.push(format!("--qml-debug-transport: {why}"));
-                        None
-                    }
-                }
-            }
-        };
         flags
+    }
+
+    /// What the program passes on when it starts the Input Tester (02 S155): this start's
+    /// `--qml-debug*`, `--qml-census` and `--test-home <folder>`, as the tester reads them.
+    pub(crate) fn tester_args(&self) -> Vec<String> {
+        ToolFlags {
+            qml_debug: self.qml_debug.clone(),
+            qml_census: self.qml_census,
+            test_home: self.test_home.clone(),
+            memory_lines: false,
+            refused: Vec::new(),
+        }
+        .args()
     }
 
     fn take_qt_env(&mut self, given: Option<&str>, test_mode: bool) {
@@ -702,15 +494,7 @@ pub(crate) fn next_start_args(argv: &[String], next: &NextStart) -> Vec<String> 
         }
     }
     if let Some(ask) = &next.qml_debug {
-        let set = ask.services.names().join(",");
-        out.push(if set == "all" {
-            "--qml-debug".to_owned()
-        } else {
-            format!("--qml-debug={set}")
-        });
-        if ask.transport != Transport::Tcp {
-            out.push(format!("--qml-debug-transport={}", ask.transport.text()));
-        }
+        out.extend(ask.args());
     }
     for (name, value) in &next.qt_env {
         out.push("--qt-env".to_owned());
