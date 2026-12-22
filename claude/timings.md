@@ -3226,3 +3226,4 @@ progress updates). Log those from now on so whole-batch quotes are measured.
 | 2026-12-22 | Memory cuts round 2: M-SEG, M-FONTPIC, M-FONTLOG + CHECK-SEG, CHECK-FONT; FX-STALL/QTCAT/QTD + REVIEW-FX + 2 fixers (11 agents) | measuring + fix batch | 50-80 min (rough guess) | 64 min | 14:33-15:37 |
 | 2026-12-22 | Future wave 1: 39 writers (9 Opus, 30 Sonnet, 7 at once) + 8 Opus reviews + 25 fixers + FT-SPEC map rows (72 agents, no cargo) | feature batch | 45-75 min (rough guess) | 72 min | 15:22-16:34 |
 | 2026-12-22 | Lead: merge of 4 fix branches + contract + 39 wave-1 branches on mem/ft-merge (one map conflict by hand) | merge | ~4 min per 5-8 branches (rule of thumb) | ~12 min | 16:16-16:28 |
+| 2026-12-22 | Future wiring + compile check: FT-WIRE (Opus, 20 min) + 9 builder runs + 8 fixers; fmt + 3 clippy clean (1b2c9a823) | merge + compile fix | 1-2 h (rough guess) | 37 min | 16:28-17:05 |
