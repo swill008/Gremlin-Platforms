@@ -70,6 +70,10 @@ struct Shared<E> {
     beat: AtomicU64,
     handler: Mutex<HandlerSlot<E>>,
     dropped: AtomicU64,
+    /// Calls and events in the queue now (01 S235).
+    queued: AtomicU64,
+    /// The most the queue has held since the thread was made.
+    queued_highest: AtomicU64,
 }
 
 impl<E: Send + 'static> Shared<E> {
@@ -124,6 +128,7 @@ impl<E: Send + 'static> Shared<E> {
         loop {
             self.wake.clear();
             while let Ok(msg) = rx.try_recv() {
+                self.queued.fetch_sub(1, Ordering::Relaxed);
                 self.handle(msg);
                 self.beat();
             }
@@ -143,19 +148,31 @@ impl<E: Send + 'static> Shared<E> {
         if self.stopping.load(Ordering::SeqCst) {
             return Err(not_running());
         }
+        // Counted before the send, so the loop's decrement can never come first.
+        let depth = self.queued.fetch_add(1, Ordering::Relaxed) + 1;
         let sent = match lock(&self.sender).as_ref() {
-            None => return Err(not_running()),
+            None => {
+                self.queued.fetch_sub(1, Ordering::Relaxed);
+                return Err(not_running());
+            }
             Some(sender) => sender.try_send(msg),
         };
         match sent {
             Ok(()) => {
+                self.queued_highest.fetch_max(depth, Ordering::Relaxed);
                 self.wake.set();
                 Ok(())
             }
-            Err(TrySendError::Full(_)) => Err(GremlinError::NotRunning(format!(
-                "The input thread's queue is full ({QUEUE_LIMIT})"
-            ))),
-            Err(TrySendError::Disconnected(_)) => Err(not_running()),
+            Err(TrySendError::Full(_)) => {
+                self.queued.fetch_sub(1, Ordering::Relaxed);
+                Err(GremlinError::NotRunning(format!(
+                    "The input thread's queue is full ({QUEUE_LIMIT})"
+                )))
+            }
+            Err(TrySendError::Disconnected(_)) => {
+                self.queued.fetch_sub(1, Ordering::Relaxed);
+                Err(not_running())
+            }
         }
     }
 }
@@ -241,6 +258,8 @@ impl<E: Send + 'static> InputThread<E> {
                     generation: 0,
                 }),
                 dropped: AtomicU64::new(0),
+                queued: AtomicU64::new(0),
+                queued_highest: AtomicU64::new(0),
             }),
         }
     }
@@ -416,6 +435,16 @@ impl<E: Send + 'static> InputThread<E> {
         self.shared.dropped.load(Ordering::Relaxed)
     }
 
+    /// Calls and events waiting in the one queue now.
+    pub fn queue_depth(&self) -> u64 {
+        self.shared.queued.load(Ordering::Relaxed)
+    }
+
+    /// The most calls and events the queue has held at once since the thread was made.
+    pub fn queue_highest(&self) -> u64 {
+        self.shared.queued_highest.load(Ordering::Relaxed)
+    }
+
     /// Calls `f` on the input thread after `delay` on the clock (like `threads.thread_timer`
     /// on the input thread).
     pub fn timer<F>(&self, name: &str, delay: Duration, f: F) -> InputTimer
@@ -522,6 +551,9 @@ fn run_for_result<T, F: FnOnce() -> T>(f: F) -> Result<T> {
         )))
     })
 }
+
+#[cfg(test)]
+mod queue_tests;
 
 #[cfg(test)]
 mod tests {
@@ -887,12 +919,12 @@ mod tests {
         t.deliver(1).unwrap();
         assert_eq!(t.call_wait(|| 7, LONG).unwrap(), 7);
         let lines = log.lines();
-        assert!(lines.iter().any(
-            |l| l.contains("A call on the input thread failed: boom on the input thread 5521")
-        ));
-        assert!(lines.iter().any(
-            |l| l.contains("An input event on the input thread failed: boom in an event 5522")
-        ));
+        assert!(lines.iter().any(|l| {
+            l.contains("A call on the input thread failed: boom on the input thread 5521")
+        }));
+        assert!(lines.iter().any(|l| {
+            l.contains("An input event on the input thread failed: boom in an event 5522")
+        }));
         finish(&t);
     }
 
