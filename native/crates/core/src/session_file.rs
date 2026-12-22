@@ -45,7 +45,7 @@ pub enum Entry {
     },
     /// An input event: `device` is the device's id, `control` as `"button 3"` (axis, button,
     /// hat, or key for the Keyboard in test mode). A button is 1 or 0; a hat its continuous
-    /// value (hundredths of a degree, -1 centred).
+    /// value in degrees (north 0, east 90, -1 centred); a key's number is `extended << 8 | scan code`.
     Input {
         t_ms: u64,
         device: String,

@@ -253,11 +253,14 @@ fn input_args(device: &str, control: &str, value: f64) -> Result<(Value, Pressed
         "axis" => json!({"device": device, "kind": kind, "id": id, "value": value}),
         "button" => json!({"device": device, "kind": kind, "id": id, "value": value != 0.0}),
         "hat" => {
-            // The recorded continuous value: hundredths of a degree, -1 centred.
-            let (x, y) = HatDirection::from_continuous(value.round() as i32).xy();
+            // The recorded value is in degrees (north 0, east 90, -1 centred), as path
+            // recording reports it; the hat table takes hundredths of a degree.
+            let hundredths = if value < 0.0 { -1 } else { (value * 100.0).round() as i32 };
+            let (x, y) = HatDirection::from_continuous(hundredths).xy();
             json!({"device": device, "kind": kind, "id": id, "value": [x, y]})
         }
-        _ => json!({"kind": "key", "id": id, "value": value != 0.0}),
+        // A key's index is `extended << 8 | scan code`.
+        _ => json!({"kind": "key", "id": id & 0xFF, "extended": id >> 8 != 0, "value": value != 0.0}),
     };
     let pressed = Pressed {
         device: device.to_owned(),
@@ -280,7 +283,9 @@ impl Pressed {
     fn release_args(&self) -> Value {
         match self.kind.as_str() {
             "hat" => json!({"device": self.device, "kind": "hat", "id": self.id, "value": [0, 0]}),
-            "key" => json!({"kind": "key", "id": self.id, "value": false}),
+            "key" => {
+                json!({"kind": "key", "id": self.id & 0xFF, "extended": self.id >> 8 != 0, "value": false})
+            }
             kind => json!({"device": self.device, "kind": kind, "id": self.id, "value": false}),
         }
     }

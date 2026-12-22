@@ -345,7 +345,7 @@ fn a_replay_stopped_mid_way_releases_every_held_input() {
         &[
             header(false),
             input(0, "button 1", 1.0),
-            input(1, "hat 1", 9000.0),
+            input(1, "hat 1", 90.0),
             input(2, "axis 1", 0.5),
             input(3, "button 2", 1.0),
             input(4, "button 1", 0.0),
@@ -372,6 +372,30 @@ fn a_replay_stopped_mid_way_releases_every_held_input() {
             json!({"device": "{STICK}", "kind": "hat", "id": 1, "value": [0, 0]}),
         ]
     );
+    let _ = fs::remove_dir_all(&dir);
+}
+
+/// A recorded east hat (90 degrees) replays as east, and an extended key (`0x11C`) replays as
+/// scan code 0x1C with `extended` true; on the old code east replayed centred and the key
+/// went out as scan code 0x11C. Compiles on the old code.
+#[test]
+fn a_replayed_hat_is_in_degrees_and_an_extended_key_is_split() {
+    let dir = folder("units");
+    let file = write_session(
+        &dir,
+        "s.jsonl",
+        &[header(false), input(0, "hat 1", 90.0), input(1, "key 284", 1.0)],
+    );
+    let api = api_over(&dir, false, true);
+    let rig = rig_on(&api, None);
+    let _ = api.dispatch(
+        "session.replay",
+        Some(&json!({"path": file, "confirm": true})),
+    );
+    let all = sent(&rig);
+    assert_eq!(all[0].1["value"], json!([1, 0]), "{all:?}");
+    assert_eq!(all[1].1["id"], json!(0x1C), "{all:?}");
+    assert_eq!(all[1].1["extended"], json!(true), "{all:?}");
     let _ = fs::remove_dir_all(&dir);
 }
 
