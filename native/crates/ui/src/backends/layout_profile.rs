@@ -454,37 +454,22 @@ impl ProfileAccess for RustLayoutProfile {
         let Some(facts) = self.world.facts() else {
             return InputScan::default();
         };
+        self.scan_in(real, facts.as_ref())
+    }
+
+    /// The program's facts, for a build of the rows to ask through one `AskOnce`.
+    fn build_facts(&self) -> Option<Arc<dyn UsageFacts + Send + Sync>> {
+        self.world.facts()
+    }
+
+    /// `input_scan(real)` over the build's answers `facts` (`item_usages_for` asks them, not a
+    /// snapshot of its own), so a question is asked once for all the rows, not once per row.
+    fn scan_in(&self, real: Option<&InputKey>, facts: &dyn UsageFacts) -> InputScan {
         self.on_item(real, |model, key| {
-            model
-                .input(key)
-                .map(|item| input_scan(facts.as_ref(), model, item))
+            model.input(key).map(|item| input_scan(facts, model, item))
         })
         .flatten()
         .unwrap_or_default()
-    }
-
-    /// The scans of a whole build over one answer-once snapshot of the program's facts
-    /// (`item_usages_for`), so a question is asked once for all the rows, not once per row.
-    fn scans(&self, reals: &[Option<InputKey>]) -> Vec<InputScan> {
-        let Some(facts) = self.world.facts() else {
-            return vec![InputScan::default(); reals.len()];
-        };
-        self.run(|model| {
-            let items: Vec<Option<&Input>> = reals
-                .iter()
-                .map(|r| r.as_ref().and_then(|k| model.input(&to_core(k))))
-                .collect();
-            let present: Vec<&Input> = items.iter().flatten().copied().collect();
-            let mut found = item_usages_for(model.document(), facts.as_ref(), &present).into_iter();
-            items
-                .iter()
-                .map(|item| match item {
-                    Some(_) => scan_of(found.next().into_iter().flatten()),
-                    None => InputScan::default(),
-                })
-                .collect()
-        })
-        .unwrap_or_else(|| vec![InputScan::default(); reals.len()])
     }
 
     fn sequence_count(&self, real: &InputKey) -> usize {

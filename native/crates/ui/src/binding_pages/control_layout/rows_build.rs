@@ -5,13 +5,13 @@
 
 use gremlin_core::event::InputType;
 use gremlin_core::pytext;
+use gremlin_core::usages::{AskOnce, UsageFacts};
 use serde_json::Value;
 
 use super::events::{Event, Link, RowChange};
 use super::rows::{
     action_types, binding_targets, group_key, invalid_type_log, kind_word, parent_cant_text,
-    parent_key, parse_parent_with, GroupCount, InputKey, InputScan, Item, Row, TYPE_ORDER,
-    USER_ROLE,
+    parent_key, parse_parent_with, GroupCount, Item, Row, TYPE_ORDER, USER_ROLE,
 };
 use super::state::{ControlLayout, Details, Entry};
 use super::traits::Page;
@@ -42,9 +42,19 @@ impl<P: Page> ControlLayout<P> {
         found
     }
 
-    /// The details of one parent; `scan` is its entry of the build's one batch of scans.
-    fn parent_details(&self, item: &Item, others: &[String], scan: InputScan) -> Details {
+    /// The details of one parent; `facts` are the build's one set of answers (`None`: the page
+    /// asks no facts).
+    fn parent_details(
+        &self,
+        item: &Item,
+        others: &[String],
+        facts: Option<&dyn UsageFacts>,
+    ) -> Details {
         let real = self.page.real_item(item, &self.mode);
+        let scan = match facts {
+            Some(facts) => self.page.scan_in(real.as_ref(), facts),
+            None => self.page.scan(real.as_ref()),
+        };
         let leaves = self.page.leaves(real.as_ref());
         Details {
             cant_send: parent_cant_text(&scan.cant),
@@ -143,29 +153,24 @@ impl<P: Page> ControlLayout<P> {
         if folders.len() == 1 && self.page.ordered().is_empty() {
             folders.clear();
         }
-        // One batch of scans for every parent of the build, so the program's facts are asked
-        // once per question for the whole page, not once per row.
-        let all = self.page.ordered();
-        let members_of = |folder: &String| -> Vec<Item> {
-            all.iter()
+        // One set of the program's answers for the whole build, passed to every parent's scan,
+        // so a question is asked once for the page, not once per row.
+        let source = self.page.build_facts();
+        let once = source.as_deref().map(|facts| AskOnce::new(facts));
+        let once = once.as_ref().map(|o| o as &dyn UsageFacts);
+        for folder in &folders {
+            let members: Vec<Item> = self
+                .page
+                .ordered()
+                .into_iter()
                 .filter(|i| i.group_str() == folder)
-                .cloned()
-                .collect()
-        };
-        let folder_members: Vec<Vec<Item>> = folders.iter().map(members_of).collect();
-        let reals: Vec<Option<InputKey>> = folder_members
-            .iter()
-            .flatten()
-            .map(|item| self.page.real_item(item, &self.mode))
-            .collect();
-        let mut scans = self.page.scans(&reals).into_iter();
-        for (folder, members) in folders.iter().zip(folder_members) {
+                .collect();
             let mut shown: Vec<Entry> = Vec::new();
             for item in members {
                 let base = self.new_row();
                 let extra = self.page.extra_rows(&item, &base, &self.mode);
                 let mut children = self.page.child_rows(&item, &self.mode);
-                let found = self.parent_details(&item, &others, scans.next().unwrap_or_default());
+                let found = self.parent_details(&item, &others, once);
                 for row in &mut children {
                     row.cant_send = found
                         .scan
