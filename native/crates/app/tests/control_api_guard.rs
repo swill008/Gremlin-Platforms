@@ -15,11 +15,9 @@ fn repo() -> PathBuf {
 }
 
 /// Calls that are registered but have no MCP tool, each with its reason. Keep it short: a call
-/// goes here only when the user agreed the MCP server leaves it out.
-const NO_MCP_TOOL: &[(&str, &str)] = &[(
-    "qt.log",
-    "read by the window harness; the MCP server reads QML warnings through window.errors",
-)];
+/// goes here only when the user agreed the MCP server leaves it out. Empty since the Future rows
+/// (`qt.log` got its tool in `more_tools.py`).
+const NO_MCP_TOOL: &[(&str, &str)] = &[];
 
 /// The calls control API batch 1 adds (CONTRACT-1.md), by owner. `test.*` ones need no MCP tool.
 const BATCH_1_CALLS: &[&str] = &[
@@ -277,9 +275,17 @@ fn page() -> String {
     fs::read_to_string(&path).unwrap_or_else(|e| panic!("{}: {e}", path.display()))
 }
 
+/// The MCP server's tool lines: `server.py` and `more_tools.py` (the Future rows' tools, which
+/// `server.py` imports, are in the second).
 fn server() -> String {
-    let path = repo().join("tools/gremlin_mcp/server.py");
-    fs::read_to_string(&path).unwrap_or_else(|e| panic!("{}: {e}", path.display()))
+    ["server.py", "more_tools.py"]
+        .iter()
+        .map(|name| {
+            let path = repo().join("tools/gremlin_mcp").join(name);
+            fs::read_to_string(&path).unwrap_or_else(|e| panic!("{}: {e}", path.display()))
+        })
+        .collect::<Vec<_>>()
+        .join("\n")
 }
 
 /// The scanner must see the calls that exist today; if it found nothing it would pass every
@@ -449,5 +455,42 @@ fn the_batch_2_calls_are_registered_documented_and_in_the_mcp_server() {
         "not registered: {not_registered:?}"
     );
     assert!(not_on_page.is_empty(), "not on page 13: {not_on_page:?}");
+    assert!(no_tool.is_empty(), "no MCP tool: {no_tool:?}");
+}
+
+/// The non-test calls the Future rows add (FT-CONTRACT section 5); each has a tool in
+/// `more_tools.py`. Fails on the code before them (no such tool there).
+const FUTURE_CALLS: &[&str] = &[
+    "doctor.run",
+    "crash.list",
+    "devices.history",
+    "env.changes",
+    "env.events",
+    "window.move",
+    "window.state",
+    "screens.list",
+    "tray.set",
+    "tray.state",
+    "perf.cpu",
+    "perf.frames",
+    "binding.explain",
+    "session.record",
+    "session.replay",
+    "bindings.stats",
+    "profile.diff",
+    "history.diff",
+    "osc.diagnose",
+    "program.stacks",
+    "program.dump",
+    "qt.log",
+];
+
+#[test]
+fn the_future_calls_have_mcp_tools() {
+    let tools = mcp_calls(&server());
+    let no_tool: Vec<&&str> = FUTURE_CALLS
+        .iter()
+        .filter(|c| !tools.contains(**c))
+        .collect();
     assert!(no_tool.is_empty(), "no MCP tool: {no_tool:?}");
 }

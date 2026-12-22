@@ -4,7 +4,8 @@
 
 """MCP server for the Gremlin-Platforms control API (development only).
 
-One tool per API call (spec page 13, S10; no help or call tool). Every call
+One tool per API call (spec page 13, S10; more_tools.py adds the generic
+gremlin_call and the Future rows' tools). Every call
 goes through mcp_ctl_client (this folder's pipe client, shared with the tests),
 the only code that knows the pipe's protocol; this file knows nothing about
 pipes. Started by Claude Code from the project's .mcp.json over stdio:
@@ -22,6 +23,12 @@ import pathlib
 import sys
 from collections.abc import Callable
 from typing import Annotated, Any, Literal, Protocol
+
+if __name__ == "__main__" and "--selftest" in sys.argv[1:]:
+    # Before the mcp imports: the check must report a missing mcp package.
+    import selftest
+
+    sys.exit(selftest.run())
 
 from mcp.server.mcpserver import Image, MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
@@ -128,7 +135,8 @@ def _connect() -> _Client:
     may have restarted since the last call)."""
     import mcp_ctl_client
 
-    return mcp_ctl_client.connect()
+    # "mcp" is the API row's caller name (13 S138).
+    return mcp_ctl_client.connect(client_name="mcp")
 
 
 def _error_text(exc: Exception) -> str:
@@ -138,13 +146,17 @@ def _error_text(exc: Exception) -> str:
     return f"{text} (code: {code})" if code else text
 
 
-def _call_raw(name: str, /, **args: object) -> object:
+def _call_raw(name: str, /, _wait_s: float | None = None, **args: object) -> object:
     """Make one API call; errors become tool errors (isError results)
-    carrying the program's text and code."""
+    carrying the program's text and code. _wait_s: how long this call may
+    take (a longer wait than the client's default, for a call that runs that
+    long by design)."""
     args = {k: v for k, v in args.items() if v is not None}
     try:
         conn = _connect()
         try:
+            if _wait_s is not None and hasattr(conn, "call_timeout_s"):
+                conn.call_timeout_s = max(float(conn.call_timeout_s), _wait_s)
             return conn.call(name, **args)
         finally:
             close = getattr(conn, "close", None)
@@ -160,9 +172,9 @@ def _json(result: object) -> str:
     return json.dumps(result, indent=1, ensure_ascii=False, default=str)
 
 
-def _call(name: str, /, **args: object) -> str:
+def _call(name: str, /, _wait_s: float | None = None, **args: object) -> str:
     """One API call; the result as JSON text."""
-    return _json(_call_raw(name, **args))
+    return _json(_call_raw(name, _wait_s=_wait_s, **args))
 
 
 _Wait = Annotated[
@@ -258,7 +270,8 @@ def gremlin_profile_save() -> str:
 @_tool(_READ)
 def gremlin_commands() -> str:
     """The main window's menu commands: id, shown text and group. Use the ids
-    with gremlin_run_command and gremlin_window_open."""
+    with gremlin_run_command and gremlin_window_open. Also lists open_ids:
+    the page and editor ids gremlin_window_open takes with args."""
     return _call("commands")
 
 
@@ -450,18 +463,26 @@ def gremlin_window_open(
     id: Annotated[
         str,
         Field(
-            description="The menu command id that opens the window "
-            "(from gremlin_commands)."
+            description="The id that opens the window: a menu command id or "
+            "an open id (from gremlin_commands)."
         ),
     ],
+    args: Annotated[
+        dict[str, Any] | None,
+        Field(
+            description="For page and editor ids that need a device or "
+            "binding (for example the device and binding to open)."
+        ),
+    ] = None,
     wait: _Wait = None,
 ) -> str:
-    """Open a window by running its menu command, where the program normally
-    opens it. An id that isn't a main window command is not_found, a command
-    that can't be used now is not_ready, and a command that opens no window
-    is refused (use gremlin_run_command for it). With wait true the answer
-    also has settled."""
-    return _call("window.open", id=id, wait=wait)
+    """Open a window by running its menu command, or open a page or editor
+    by its open id with args, where the program normally opens it. An id
+    that isn't a main window command is not_found, a command that can't be
+    used now is not_ready, and a command that opens no window is refused
+    (use gremlin_run_command for it). With wait true the answer also has
+    settled."""
+    return _call("window.open", id=id, args=args, wait=wait)
 
 
 @_tool(_CHANGE_SAME)
@@ -873,16 +894,17 @@ def gremlin_log_mark(
 @_tool(_READ)
 def gremlin_log_since(
     after: Annotated[
-        int,
+        int | None,
         Field(
             ge=0,
             description="A marker: gremlin_log_mark's mark or an earlier "
-            "answer's next.",
+            "answer's next. Leave out (with pattern, since or context) to "
+            "search the logs instead.",
         ),
-    ],
+    ] = None,
     which: Annotated[
-        Literal["system", "trace"],
-        Field(description='"system" (default) or "trace".'),
+        Literal["system", "trace", "all"],
+        Field(description='"system" (default), "trace", or "all" (search every log).'),
     ] = "system",
     contains: Annotated[
         str | None, Field(description="Only the lines holding this text.")
@@ -895,10 +917,32 @@ def gremlin_log_since(
             description="The most lines read (default 2000, at most 500 here).",
         ),
     ] = None,
+    pattern: Annotated[
+        str | None,
+        Field(description="Search instead of follow: a regular expression."),
+    ] = None,
+    since: Annotated[
+        str | None, Field(description="Search only lines from this ISO time on.")
+    ] = None,
+    context: Annotated[
+        int | None,
+        Field(ge=0, le=10, description="Lines of context before and after a match."),
+    ] = None,
 ) -> str:
     """The whole log lines written after a marker (from gremlin_log_mark or an
-    earlier gremlin_log_since). Answers lines, next, rotated and more."""
-    return _call("log.since", after=after, which=which, contains=contains, lines=lines)
+    earlier gremlin_log_since). Answers lines, next, rotated and more. Without
+    after, pattern, since and context search the logs: newest first, at most
+    500 lines; a bad pattern is bad_args."""
+    return _call(
+        "log.since",
+        after=after,
+        which=which,
+        contains=contains,
+        lines=lines,
+        pattern=pattern,
+        since=since,
+        context=context,
+    )
 
 
 # Plugins -------------------------------------------------------------------
@@ -1862,18 +1906,27 @@ def gremlin_qml_debug_start(
     discard: Annotated[
         bool | None, Field(description="Restart without saving unsaved changes.")
     ] = None,
+    now: Annotated[
+        bool | None,
+        Field(
+            description="Start the server in the running program, with no "
+            "restart (only when the program was started with "
+            "--qml-debug-ready; otherwise refused)."
+        ),
+    ] = None,
     confirm: _Confirm = None,
 ) -> str:
     """Restart the program with Qt's QML debug server on (only for that run;
-    never remembered). The same unsaved-changes rules as
-    gremlin_program_restart; refused in test mode and without confirm
-    true."""
+    never remembered), or with now true start it without a restart. The same
+    unsaved-changes rules as gremlin_program_restart; the restart form is
+    refused in test mode and without confirm true."""
     return _call(
         "qml.debug.start",
         services=services,
         transport=transport,
         save=save,
         discard=discard,
+        now=now,
         confirm=confirm,
     )
 
@@ -2454,6 +2507,13 @@ def gremlin_xbox_read(
     """The last report the program sent to an Xbox pad: buttons, d-pad, sticks
     and triggers. An unplugged pad answers plugged false. Never plugs a pad."""
     return _call("xbox.read", pad=pad)
+
+
+# The tools of the Future rows (more_tools.py) go last: they use this module's
+# helpers and register through them.
+import more_tools  # noqa: E402
+
+more_tools.register(sys.modules[__name__])
 
 
 if __name__ == "__main__":
