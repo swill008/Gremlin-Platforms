@@ -31,3 +31,4 @@ The PC became unresponsive twice during builds while the user was away. Always r
 - Every 30 s: free RAM, commit, total processor, build processes (cargo, rustc, link, cl, sccache), test copies, the user's copy, test windows on the main screen; a line every 3 min and at once on any warning.
 - Free RAM < 8 GB or commit within 8 GB of the limit: WARNING. Free RAM < 6 GB: it stops the test copies (gremlin_app.exe, ours) and lowers the build processes to below-normal priority. It never touches gremlin_platforms.exe.
 - Rules kept: one heavy job at a time (one build or one test suite), at most 4 heavy builds ever (pc-load-limits), one load loop at a time.
+- (06:50) The watch also keeps build processes (cargo, rustc, link, cl) at below-normal priority at all times, so a compile at 100 % processor leaves the PC usable; they still take all idle processor.
