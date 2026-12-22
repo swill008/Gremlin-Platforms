@@ -3210,3 +3210,4 @@ progress updates). Log those from now on so whole-batch quotes are measured.
 | 2026-12-22 | Memory trace planning study: 4 read-only scouts + Opus options (5 agents) | review | 10–15 min | 6 min | 03:58–04:04 |
 | 2026-12-22 | Lead: data-folder incident (stop runs, tool fix + dry check, backup, exit save, targeted repair of library and plugin state, log copies, restart, checks, record) | fix | rough guess 3–5 min (repair only) | 12 min (repair 5) | 03:55–04:07 |
 | 2026-12-22 | Diagnostics toolbox study: 4 scouts + 6 domain scouts + Opus catalogue + Opus skeptic (12 agents, one restart to widen) | review | 15–25 min | 17 min (04:04–04:21, incl. restart) | 04:04–04:21 |
+| 2026-12-22 | QML toolset study: 3 scouts + Opus design + Opus skeptic (5 agents) | review | 15–25 min | 22 min | 04:31–04:53 |
