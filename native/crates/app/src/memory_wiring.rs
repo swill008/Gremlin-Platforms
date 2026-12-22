@@ -15,13 +15,14 @@ use gremlin_core::trace::Tracer;
 use gremlin_core::trace_memory::MemorySources;
 use serde_json::{json, Value};
 
-/// Hands the tracer its three sources and registers the `memory` facts section (once, after
+/// Hands the tracer its four sources and registers the `memory` facts section (once, after
 /// the QML engine is made).
 pub(crate) fn wire(tracer: &Tracer, facts: &Facts) {
     tracer.set_memory_sources(MemorySources {
         process: Some(Arc::new(gremlin_os_win::memory::WindowsMemory::new())),
         windows: Some(Arc::new(gremlin_ui::memory_walk::QtWindowWalk)),
         census: Some(Arc::new(gremlin_ui::qml_census::QtCensus)),
+        graphics: Some(Arc::new(gremlin_ui::graphics_stats::QtGraphicsStats)),
     });
     let reader = tracer.clone();
     facts.register("memory", Arc::new(move || memory_fact(&reader)));
@@ -91,6 +92,7 @@ mod tests {
             process: Some(Arc::clone(&source) as Arc<dyn MemorySource>),
             windows: None,
             census: None,
+            graphics: None,
         });
         let facts = Facts::default();
         let reader = tracer.clone();

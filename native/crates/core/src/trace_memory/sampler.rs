@@ -14,10 +14,11 @@ use std::sync::{Arc, MutexGuard};
 use std::time::Duration;
 
 use super::{
-    breakdown_rows, census_rows, changed, failed_row, process_text, processor_percent, window_rows,
-    Breakdown, Data, FollowUp, MemoryEvent, MemoryPart, MemoryRead, MemoryRow, MemorySources,
-    ProcessMemory, Queued, WindowsRead, BREAKDOWN_FILES, CENSUS_TOP, CHECK, FULL, QUEUE_MAX,
-    SETTLE, TICK, TOP_TYPES,
+    add_graphics, breakdown_rows, census_rows, changed, failed_row, graphics_per_window,
+    process_text, processor_percent, window_rows, Breakdown, Data, FollowUp, GraphicsStats,
+    MemoryEvent, MemoryPart, MemoryRead, MemoryRow, MemorySources, ProcessMemory, Queued,
+    WindowMemory, WindowsRead, BREAKDOWN_FILES, CENSUS_TOP, CHECK, FULL, QUEUE_MAX, SETTLE, TICK,
+    TOP_TYPES,
 };
 use crate::trace::Tracer;
 
@@ -151,7 +152,11 @@ impl Tracer {
                     .process
                     .map(|p| p.screen_cards())
                     .unwrap_or_default();
-                window_rows(&read.windows, &cards, read.took_ms)
+                let mut rows = window_rows(&read.windows, &cards, read.took_ms);
+                if let Some(figures) = self.memory_graphics(&read.windows) {
+                    add_graphics(&mut rows, &figures);
+                }
+                rows
             }
             Err(why) => vec![failed_row("Windows", &why)],
         }
@@ -172,6 +177,13 @@ impl Tracer {
             windows: list,
             took_ms,
         })
+    }
+
+    /// Qt's graphics figures for each of `windows` (S231), or `None` where the program has no
+    /// graphics statistics source. Read with no lock held; window thread only.
+    pub fn memory_graphics(&self, windows: &[WindowMemory]) -> Option<Vec<GraphicsStats>> {
+        let source = self.memory_data().sources.graphics.clone()?;
+        Some(graphics_per_window(windows, &source.stats()))
     }
 
     /// A read someone asked for (S214, setting 1): works while unticked and writes no line.
