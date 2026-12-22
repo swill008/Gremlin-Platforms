@@ -130,12 +130,14 @@ Window {
 }
 "#;
 
-/// A hidden window that opens and closes ProbeWindow twice, one step per timer tick (the
-/// event loop waits between steps, so each object's type is read while it lives), then quits.
+/// A window that opens and closes ProbeWindow twice, one step per timer tick (the event loop
+/// waits between steps, so each object's type is read while it lives), then quits. It is
+/// shown (off-screen) so that closing ProbeWindow never closes the last shown window: Qt
+/// quits the event loop then, and only one round would run.
 const MAIN_QML: &str = r#"import QtQuick
 Window {
     id: root
-    visible: false
+    visible: true
     width: 50; height: 50
     property var kept: []
     property int round: 0
