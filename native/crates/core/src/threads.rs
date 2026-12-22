@@ -7,9 +7,10 @@
 //! once; [`shutdown`] does the waiting, within one time limit. A panic in a thread is
 //! caught at the thread's edge and logged.
 
+use std::collections::VecDeque;
 use std::panic::{self, AssertUnwindSafe};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, OnceLock};
 use std::thread::{self, ThreadId};
 use std::time::Duration;
 
@@ -17,6 +18,10 @@ use crate::clock::{Clock, SystemClock};
 use crate::error::{GremlinError, Result};
 use crate::log::panic_text;
 use crate::sync::{lock, Event};
+
+mod counters;
+use counters::{rfc3339, TimerCounts};
+pub use counters::{EndReason, EndedThread, TimerInfo, ENDED_KEPT};
 
 /// Every thread name starts with this.
 pub const PREFIX: &str = "Gremlin-Platforms: ";
@@ -110,6 +115,9 @@ pub struct ThreadInfo {
     pub timer: bool,
     /// Still running (a thread that ended is not listed; this is true for every row).
     pub alive: bool,
+    /// The Windows thread id noted when the thread started (`None` for a test clock timer, a
+    /// thread started before [`Registry::set_os_id_source`], or off Windows).
+    pub os_id: Option<u32>,
 }
 
 #[derive(Clone)]
@@ -119,6 +127,9 @@ struct Entry {
     stop: Option<Arc<StopFn>>,
     done: Arc<Event>,
     thread: Option<ThreadId>,
+    os_id: Option<u32>,
+    /// Only for a repeating timer's thread.
+    counts: Option<Arc<TimerCounts>>,
 }
 
 /// A list of live threads. The program uses the one behind the free functions;
@@ -127,6 +138,10 @@ pub struct Registry {
     live: Mutex<Vec<Entry>>,
     clock_timers: Mutex<Vec<TimerHandle>>,
     next_id: AtomicU64,
+    /// The last [`ENDED_KEPT`] threads that ended, oldest first.
+    ended: Mutex<VecDeque<EndedThread>>,
+    /// Gives the calling thread's Windows id (the program sets it; core makes no Windows calls).
+    os_id_source: OnceLock<fn() -> u32>,
 }
 
 impl Default for Registry {
@@ -140,11 +155,21 @@ struct EndGuard<'a> {
     registry: &'a Registry,
     id: u64,
     done: Arc<Event>,
+    /// The full thread name.
+    name: String,
+    /// The thread's function panicked.
+    panicked: bool,
 }
 
 impl Drop for EndGuard<'_> {
     fn drop(&mut self) {
         self.registry.forget(self.id);
+        let reason = if self.panicked {
+            EndReason::Panicked
+        } else {
+            EndReason::Ended
+        };
+        self.registry.note_ended(&self.name, reason);
         self.done.set();
     }
 }
@@ -155,7 +180,41 @@ impl Registry {
             live: Mutex::new(Vec::new()),
             clock_timers: Mutex::new(Vec::new()),
             next_id: AtomicU64::new(1),
+            ended: Mutex::new(VecDeque::new()),
+            os_id_source: OnceLock::new(),
         }
+    }
+
+    /// Sets how a thread's Windows id is read when it starts (once; a later call changes
+    /// nothing). Threads started before this have no id.
+    pub fn set_os_id_source(&self, source: fn() -> u32) {
+        let _ = self.os_id_source.set(source);
+    }
+
+    fn note_os_id(&self, id: u64) {
+        let Some(source) = self.os_id_source.get() else {
+            return;
+        };
+        let os_id = source();
+        if let Some(entry) = lock(&self.live).iter_mut().find(|e| e.id == id) {
+            entry.os_id = Some(os_id);
+        }
+    }
+
+    fn note_ended(&self, full_name: &str, reason: EndReason) {
+        let at = rfc3339(crate::clock::program().now());
+        let mut ended = lock(&self.ended);
+        if ended.len() >= ENDED_KEPT {
+            ended.pop_front();
+        }
+        ended.push_back(EndedThread {
+            name: full_name
+                .strip_prefix(PREFIX)
+                .unwrap_or(full_name)
+                .to_owned(),
+            reason,
+            at,
+        });
     }
 
     fn forget(&self, id: u64) {
@@ -168,6 +227,19 @@ impl Registry {
     where
         F: FnOnce() + Send + 'static,
     {
+        self.start_counted(name, f, stop, None)
+    }
+
+    fn start_counted<F>(
+        &'static self,
+        name: &str,
+        f: F,
+        stop: Option<StopFn>,
+        counts: Option<Arc<TimerCounts>>,
+    ) -> Result<ThreadHandle>
+    where
+        F: FnOnce() + Send + 'static,
+    {
         let full = format!("{PREFIX}{name}");
         let id = self.next_id.fetch_add(1, Ordering::Relaxed);
         let done = Arc::new(Event::new());
@@ -177,16 +249,22 @@ impl Registry {
             stop: stop.map(Arc::new),
             done: Arc::clone(&done),
             thread: None,
+            os_id: None,
+            counts,
         });
         let guard_done = Arc::clone(&done);
         let thread_name = full.clone();
         let spawned = thread::Builder::new().name(full.clone()).spawn(move || {
-            let _guard = EndGuard {
+            let mut guard = EndGuard {
                 registry: self,
                 id,
                 done: guard_done,
+                name: thread_name.clone(),
+                panicked: false,
             };
+            self.note_os_id(id);
             if let Err(payload) = panic::catch_unwind(AssertUnwindSafe(f)) {
+                guard.panicked = true;
                 ::log::error!(
                     target: "system",
                     "{thread_name} ended by a panic: {}",
@@ -242,14 +320,21 @@ impl Registry {
         let handle = TimerHandle::new(name);
         let waiting = handle.clone();
         let canceller = handle.clone();
-        self.start(
+        let counts = Arc::new(TimerCounts::default());
+        let counting = Arc::clone(&counts);
+        self.start_counted(
             name,
             move || {
+                // Real time, like the wait: an overrun is a run longer than the period.
+                let clock = SystemClock;
                 while !waiting.wait_cancelled(period) && waiting.is_alive() {
+                    let began = clock.monotonic();
                     f();
+                    counting.record(clock.monotonic().saturating_sub(began), period);
                 }
             },
             Some(Box::new(move || canceller.cancel())),
+            Some(counts),
         )?;
         Ok(handle)
     }
@@ -294,6 +379,7 @@ impl Registry {
                 name: e.name.strip_prefix(PREFIX).unwrap_or(&e.name).to_owned(),
                 timer: false,
                 alive: true,
+                os_id: e.os_id,
             })
             .collect();
         out.extend(
@@ -304,10 +390,34 @@ impl Registry {
                     name: t.name().strip_prefix(PREFIX).unwrap_or(t.name()).to_owned(),
                     timer: true,
                     alive: true,
+                    os_id: None,
                 }),
         );
         out.sort_by(|a, b| a.name.cmp(&b.name));
         out
+    }
+
+    /// The repeating timers still running, sorted by name, each with its runs and overruns.
+    pub fn timers(&self) -> Vec<TimerInfo> {
+        let mut out: Vec<TimerInfo> = lock(&self.live)
+            .iter()
+            .filter(|e| !e.done.is_set())
+            .filter_map(|e| {
+                e.counts.as_ref().map(|c| TimerInfo {
+                    name: e.name.strip_prefix(PREFIX).unwrap_or(&e.name).to_owned(),
+                    runs: c.runs(),
+                    overruns: c.overruns(),
+                })
+            })
+            .collect();
+        out.sort_by(|a, b| a.name.cmp(&b.name));
+        out
+    }
+
+    /// The last [`ENDED_KEPT`] threads that ended (by themselves, by a stop, or by a panic),
+    /// newest first.
+    pub fn ended(&self) -> Vec<EndedThread> {
+        lock(&self.ended).iter().rev().cloned().collect()
     }
 
     /// Asks every thread to stop and waits up to `timeout` in all. Returns the names of
@@ -391,6 +501,21 @@ pub fn list() -> Vec<ThreadInfo> {
     GLOBAL.list()
 }
 
+/// [`Registry::timers`] on the program's list.
+pub fn timers() -> Vec<TimerInfo> {
+    GLOBAL.timers()
+}
+
+/// [`Registry::ended`] on the program's list.
+pub fn ended() -> Vec<EndedThread> {
+    GLOBAL.ended()
+}
+
+/// [`Registry::set_os_id_source`] on the program's list.
+pub fn set_os_id_source(source: fn() -> u32) {
+    GLOBAL.set_os_id_source(source);
+}
+
 /// [`Registry::running`] on the program's list.
 pub fn running() -> Vec<String> {
     GLOBAL.running()
@@ -401,6 +526,8 @@ pub fn shutdown(timeout: Duration) -> Vec<String> {
     GLOBAL.shutdown(timeout)
 }
 
+#[cfg(test)]
+mod counters_tests;
 #[cfg(test)]
 mod parity_tests;
 
@@ -434,14 +561,10 @@ mod tests {
                 Some(stop_on(&release)),
             )
             .unwrap();
-        assert_eq!(
-            reg.list(),
-            vec![ThreadInfo {
-                name: "worker".to_owned(),
-                timer: false,
-                alive: true
-            }]
-        );
+        let listed = reg.list();
+        assert_eq!(listed.len(), 1);
+        assert_eq!(listed[0].name, "worker");
+        assert!(!listed[0].timer && listed[0].alive);
         release.set();
         assert!(handle.wait(LONG));
         assert!(reg.list().is_empty(), "an ended thread is not listed");
@@ -521,11 +644,9 @@ mod tests {
             .unwrap();
         assert!(handle.wait(LONG));
         assert!(reg.running().is_empty());
-        assert!(log
-            .lines()
-            .iter()
-            .any(|l| l
-                .contains("Gremlin-Platforms: panicker ended by a panic: boom in a worker 7341")));
+        assert!(log.lines().iter().any(|l| {
+            l.contains("Gremlin-Platforms: panicker ended by a panic: boom in a worker 7341")
+        }));
     }
 
     #[test]

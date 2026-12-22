@@ -210,6 +210,18 @@ impl Engine {
         self.pump_wake.dropped() + gremlin_drivers::events::unrouted()
     }
 
+    /// The input thread's queue now and its highest since start (`threads.list`, 01 S235).
+    #[cfg_attr(
+        not(feature = "qt"),
+        allow(
+            dead_code,
+            reason = "threads.list reads it; the Qt program runs the shell (feature qt)"
+        )
+    )]
+    pub fn input_queue(&self) -> (u64, u64) {
+        (self.input.queue_depth(), self.input.queue_highest())
+    }
+
     pub fn shutdown(&self) {
         // TEST-RULES (D-TEST-RULES-FAIL): a test that left the profile, the module files or
         // the Run damaged fails here, with the rule's code.
