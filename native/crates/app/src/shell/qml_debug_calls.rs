@@ -37,7 +37,7 @@ pub(crate) fn register(api: &ControlApi, test_mode: bool, restart: Restart) {
              (13 S134).",
         )
         .reads(),
-        Arc::new(|_| Ok(status_answer(qml_debug::status().as_ref()))),
+        Arc::new(|_: &Map<String, Value>| Ok(status_answer(qml_debug::status().as_ref()))),
     );
     api.register(
         "qml.debug.start",
@@ -73,7 +73,7 @@ pub(crate) fn register(api: &ControlApi, test_mode: bool, restart: Restart) {
         )
         .timeout(LONG_TIMEOUT)
         .ends_program(),
-        Arc::new(move |args| start(args, test_mode, &restart)),
+        Arc::new(move |args: &Map<String, Value>| start(args, test_mode, &restart)),
     );
 }
 

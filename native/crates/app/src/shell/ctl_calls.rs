@@ -402,7 +402,7 @@ fn register_batch_1(api: &Arc<ControlApi>, parts: &Arc<Parts>) {
     let restart_with: super::qml_debug_calls::Restart = {
         let parts = Arc::clone(parts);
         let weak = Arc::downgrade(api);
-        Arc::new(move |args, next| {
+        Arc::new(move |args: &Map<String, Value>, next| {
             let api = weak
                 .upgrade()
                 .ok_or_else(|| failed("The control API has ended."))?;

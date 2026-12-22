@@ -17,7 +17,7 @@ fn api(test_mode: bool) -> (Arc<ControlApi>, Arc<Mutex<Vec<NextStart>>>) {
     register(
         &api,
         test_mode,
-        Arc::new(move |_, next| {
+        Arc::new(move |_: &Map<String, Value>, next: NextStart| {
             kept.lock().unwrap().push(next);
             Ok(json!({"exiting": true, "restart": true, "saved": false, "discarded": false}))
         }),
