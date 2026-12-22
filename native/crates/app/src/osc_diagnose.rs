@@ -11,10 +11,6 @@
 //! The facts come through [`OscDiagSource`], so tests use a fake; [`ProgramOscDiag`] is the
 //! real one. [`probe_udp`] is the test send: one OSC message to a target on this PC and a wait
 //! of at most [`REPLY_WAIT`] for any reply.
-#![cfg_attr(
-    not(feature = "qt"),
-    allow(dead_code, reason = "the control API call (feature qt)")
-)]
 
 use std::net::{IpAddr, SocketAddr, UdpSocket};
 use std::sync::{Arc, Mutex};

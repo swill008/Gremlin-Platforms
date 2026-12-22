@@ -21,13 +21,14 @@ qt = [
     "dep:cxx-qt",
     "dep:cxx-qt-lib",
     "dep:cxx-qt-build",
+    "dep:gremlin_os_win",
 ]
 
 [dependencies]
 gremlin_core = { path = "../core" }
 gremlin_drivers = { path = "../drivers" }
-# The one setter for variables Qt reads (`process_env`).
-gremlin_os_win = { path = "../os_win" }
+# The one setter for variables Qt reads (`process_env`); only the qt-feature app uses it.
+gremlin_os_win = { path = "../os_win", optional = true }
 log.workspace = true
 serde_json.workspace = true
 time.workspace = true

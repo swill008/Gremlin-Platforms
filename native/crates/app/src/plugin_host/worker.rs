@@ -140,9 +140,9 @@ pub(crate) fn coalesce(
                     return dropped;
                 }
             } else {
-                let (replaced, kept): (Vec<Request>, VecDeque<Request>) =
+                let (replaced, kept): (Vec<Request>, Vec<Request>) =
                     std::mem::take(pushes).into_iter().partition(is_kind);
-                *pushes = kept;
+                *pushes = kept.into();
                 dropped.extend(replaced.into_iter().map(|r| (r, "a newer one replaced it")));
             }
         }

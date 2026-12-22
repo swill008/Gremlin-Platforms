@@ -82,7 +82,10 @@ pub(crate) mod qt_app;
 pub(crate) mod session_calls; // 13 S148: session.record, session.replay
 #[cfg(feature = "qt")]
 pub(crate) mod snapshot_hooks; // 13 S82: test.snapshot / test.restore keep the open profile and close the windows
-#[cfg(feature = "qt")]
+#[cfg_attr(
+    not(feature = "qt"),
+    allow(dead_code, reason = "the Qt program's start calls it (feature qt)")
+)]
 pub(crate) mod start_steps; // HYBRID-AUDIT G2-G6: the command line, the start notices, trace and HidHide at start
 #[cfg(feature = "qt")]
 pub(crate) mod tray_calls; // 13 S153: tray.set, tray.state
