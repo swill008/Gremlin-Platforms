@@ -70,7 +70,7 @@ def test_start_skips_without_a_plugin_and_never_launches(tmp_path, monkeypatch):
     exe.parent.mkdir()
     exe.write_bytes(b"")
     monkeypatch.delenv(harness.PROGRAM_ENV, raising=False)
-    monkeypatch.setattr(harness, "program_command", lambda: [str(exe), "--test-api"])
+    monkeypatch.setattr(harness, "program_command", lambda: [str(exe)])
     monkeypatch.setattr(harness, "find_qt_plugins", lambda *_a, **_k: None)
     with pytest.raises(harness.AnotherCopyOpen, match="off-screen plugin"):
         harness.Program(tmp_path / "home").start()
