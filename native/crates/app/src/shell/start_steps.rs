@@ -7,7 +7,10 @@
 //! * [`register_settings`], then [`tidy_settings`]: every setting registered and the data
 //!   folders made; the trace's own settings attached before `purge_unused` (or the saved ticks
 //!   go), then `purge_unused`.
-//! * [`restore_trace`]: Keep tracing on turns tracing back on (S186), once the logs are open.
+//! * [`restore_trace`]: Keep tracing on turns tracing back on (S186), once the logs are open;
+//!   then, while Response Times' Startup tick is on (S230), the settings step and the one figure
+//!   from the process start to here. The later start steps (`startup.*`) are written one line
+//!   each by [`StartStep`], only while tracing is on and Startup is ticked.
 //! * [`apply_hidhide_on_start`]: the saved HidHide setup, unless off-screen.
 //! * [`process_cmd_args`], [`announce_start_notices`]: after `Main.qml` loads, the command line
 //!   (`--profile`, `--enable`, `--start-minimized`; S7-S10, S85, S194) then the notices of the
@@ -19,12 +22,15 @@
 use std::io::Write;
 use std::path::{Component, Path, PathBuf};
 use std::sync::Arc;
+use std::time::{Duration, SystemTime};
 
 use ::log::{error, info, warn};
+use gremlin_core::clock::Clock;
 use gremlin_core::config::{Config, Notice as ConfigNotice, Value};
 use gremlin_core::data_folder::DataFolders;
 use gremlin_core::notices::{Notice, NoticeHub, Origin};
 use gremlin_core::trace::Tracer;
+use gremlin_core::trace_response::{self, Part};
 use gremlin_drivers::hidhide::HidHide;
 use gremlin_drivers::hidhide_setup::Setup;
 
@@ -365,6 +371,28 @@ pub(crate) fn process_cmd_args(
     notices: &dyn NoticeHub,
     window: &mut dyn StartWindow,
 ) -> Result<(), StartupError> {
+    process_cmd_args_on(
+        gremlin_core::trace::global(),
+        args,
+        launch_dir,
+        config,
+        folders,
+        notices,
+        window,
+    )
+}
+
+/// [`process_cmd_args`] with the tracer that gets the `startup.profile` and `startup.run` steps
+/// (01 S230).
+pub(crate) fn process_cmd_args_on(
+    tracer: &Tracer,
+    args: &StartArgs,
+    launch_dir: &Path,
+    config: &Config,
+    folders: Option<&DataFolders>,
+    notices: &dyn NoticeHub,
+    window: &mut dyn StartWindow,
+) -> Result<(), StartupError> {
     let last = || last_profile(config, folders);
     let mut profile: Option<String> = None;
     if let Some(given) = &args.profile {
@@ -390,16 +418,18 @@ pub(crate) fn process_cmd_args(
         }
     }
     match profile {
-        Some(path) => window.load_profile(&path)?,
+        Some(path) => startup_step(tracer, "startup.profile", || window.load_profile(&path))?,
         None => {
             let last = last();
             if !last.is_empty() {
-                window.open_last_profile(&last)?;
+                startup_step(tracer, "startup.profile", || {
+                    window.open_last_profile(&last)
+                })?;
             }
         }
     }
     if args.enable {
-        window.activate_gremlin(true)?;
+        startup_step(tracer, "startup.run", || window.activate_gremlin(true))?;
     }
     if args.start_minimized {
         window.minimize()?;
@@ -510,9 +540,64 @@ pub(crate) fn update_action_priorities(config: &Config) {
     }
 }
 
-/// `trace_model.start()` (S186): with Keep tracing on, tracing and its rows come back.
-pub(crate) fn restore_trace(tracer: &Tracer) {
+/// `trace_model.start()` (S186): with Keep tracing on, tracing and its rows come back. Then, only
+/// while Startup is ticked (01 S230, setting 1 a): the step of the settings read (`settings_took`,
+/// measured before the logs were open) and the one figure from the process start to now.
+pub(crate) fn restore_trace(tracer: &Tracer, process_start: SystemTime, settings_took: Duration) {
     tracer.restore_at_start();
+    if startup_on(tracer) {
+        write_start_step(tracer, "startup.settings", settings_took);
+    }
+    trace_response::startup_figure(tracer, process_start);
+}
+
+/// Whether the start steps are kept: tracing is on and Response Times' Startup is ticked.
+fn startup_on(tracer: &Tracer) -> bool {
+    tracer.enabled() && tracer.response_ticked().contains(&Part::Startup)
+}
+
+/// One start step's RESPONSE line, `<what>: <n> ms`, written whatever its length (the start's
+/// steps are all wanted, not only the slow ones).
+fn write_start_step(tracer: &Tracer, id: &'static str, took: Duration) {
+    let what = trace_response::step_of(id).map_or(id, |step| step.what);
+    tracer.response_group(
+        Some(Part::Startup),
+        &[format!("{what}: {} ms", took.as_millis())],
+        false,
+    );
+}
+
+/// A start step in progress (01 S230). [`Self::begin`] reads the clock only while the steps are
+/// kept (one check otherwise); [`Self::end`] writes the step's line.
+pub(crate) struct StartStep {
+    began: Option<(Arc<dyn Clock>, Duration)>,
+}
+
+impl StartStep {
+    pub(crate) fn begin(tracer: &Tracer) -> Self {
+        Self {
+            began: startup_on(tracer).then(|| {
+                let clock = tracer.clock();
+                let at = clock.monotonic();
+                (clock, at)
+            }),
+        }
+    }
+
+    /// Writes the step `id` (in `trace_response::STEPS`) with the time since [`Self::begin`].
+    pub(crate) fn end(self, tracer: &Tracer, id: &'static str) {
+        if let Some((clock, began)) = self.began {
+            write_start_step(tracer, id, clock.monotonic().saturating_sub(began));
+        }
+    }
+}
+
+/// Runs `f` as the start step `id`.
+pub(crate) fn startup_step<R>(tracer: &Tracer, id: &'static str, f: impl FnOnce() -> R) -> R {
+    let step = StartStep::begin(tracer);
+    let result = f();
+    step.end(tracer, id);
+    result
 }
 
 /// `hidhide_setup.apply_on_start()`: HidHide settings are for the whole PC, so not for an

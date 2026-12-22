@@ -227,36 +227,42 @@ impl AppProgram {
                         "Test mode: the Test Stick's module was not written: {error}"
                     );
                 }
-                Runtime::build_test_mode(
-                    TestInputs {
-                        clock: Arc::clone(&self.clock),
-                        config: Arc::clone(config),
-                        notices,
-                        main: Arc::clone(&self.main_jobs),
-                    },
-                    &options,
-                )
+                start_steps::startup_step(trace::global(), "startup.devices", || {
+                    Runtime::build_test_mode(
+                        TestInputs {
+                            clock: Arc::clone(&self.clock),
+                            config: Arc::clone(config),
+                            notices,
+                            main: Arc::clone(&self.main_jobs),
+                        },
+                        &options,
+                    )
+                })
                 .map_err(|e| StartupError::new("The program couldn't start.", e.to_string()))
             }
             Mode::Normal => {
                 let exe_dir = self.exe.parent().unwrap_or(Path::new("")).to_path_buf();
-                let drivers = Drivers::real(
-                    &exe_dir,
-                    &self.root,
-                    !self.no_hooks,
-                    Arc::clone(config) as Arc<dyn gremlin_core::owners::ConfigOwner>,
-                )
+                let drivers = start_steps::startup_step(trace::global(), "startup.drivers", || {
+                    Drivers::real(
+                        &exe_dir,
+                        &self.root,
+                        !self.no_hooks,
+                        Arc::clone(config) as Arc<dyn gremlin_core::owners::ConfigOwner>,
+                    )
+                })
                 .map_err(|e| StartupError::new("The program couldn't start.", e))?;
-                Runtime::build_with(
-                    TestInputs {
-                        clock: Arc::clone(&self.clock),
-                        config: Arc::clone(config),
-                        notices,
-                        main: Arc::clone(&self.main_jobs),
-                    },
-                    drivers,
-                    &options,
-                )
+                start_steps::startup_step(trace::global(), "startup.devices", || {
+                    Runtime::build_with(
+                        TestInputs {
+                            clock: Arc::clone(&self.clock),
+                            config: Arc::clone(config),
+                            notices,
+                            main: Arc::clone(&self.main_jobs),
+                        },
+                        drivers,
+                        &options,
+                    )
+                })
                 .map_err(|e| StartupError::new("The program couldn't start.", e.to_string()))
             }
         }
@@ -340,6 +346,9 @@ impl Program for AppProgram {
     }
 
     fn early_failure(&mut self) -> Option<StartupError> {
+        // Start-up times (01 S230): the settings read is measured now and written once the logs
+        // are open and the ticks are known (`restore_trace`).
+        let settings_began = self.clock.monotonic();
         // Test mode runs only in a marked test home (13 S137), checked before anything is made.
         if self.test_mode() {
             if let Err(why) = crate::test_mode::test_home::check_marked(&self.user_profile) {
@@ -380,6 +389,7 @@ impl Program for AppProgram {
         if let Err(error) = start_steps::tidy_settings(&config, trace::global(), &self.version) {
             return Some(error);
         }
+        let settings_took = self.clock.monotonic().saturating_sub(settings_began);
         // `configure_loggers`, then the saved level (`apply_log_level`).
         let logs_dir = folders.logs_dir();
         if let Err(error) = crate::logs::open(&logs_dir, &config) {
@@ -401,7 +411,7 @@ impl Program for AppProgram {
             self.version.clone(),
             crate::trace_program::build_of(&self.root),
         );
-        start_steps::restore_trace(trace::global());
+        start_steps::restore_trace(trace::global(), startup::process_entered(), settings_took);
         let driver = gremlin_drivers::hidhide::real();
         start_steps::apply_hidhide_on_start(
             &config,
@@ -455,6 +465,7 @@ impl Program for AppProgram {
         crate::qt_categories::set_start_rules(self.flags.qt_start_rules());
         // Qt's own `-qmljsdebugger` reaches Qt only with `--qml-debug` (01 S220).
         let qt_argv = self.flags.qt_argv(&self.argv);
+        let qt_step = start_steps::StartStep::begin(trace::global());
         let qt = QtApplication::create(&qt_argv, self.scaling_off, None).ok_or_else(|| {
             StartupError::new(
                 "The program couldn't start its window system.",
@@ -478,6 +489,7 @@ impl Program for AppProgram {
         ) {
             ::log::error!(target: "system", "{failed}");
         }
+        qt_step.end(trace::global(), "startup.qt_app");
         // The Qt categories row's rules (01 S219), after `app_setup` set the program's own rule.
         crate::qt_categories::wire(trace::global());
         // Every title bar starts with the program's name (01 S57); off-screen nothing is written.
@@ -533,7 +545,8 @@ impl Program for AppProgram {
         if self.flags.qml_census {
             crate::memory_wiring::census_from_start(trace::global());
         }
-        let engine = self.make_engine();
+        let engine =
+            start_steps::startup_step(trace::global(), "startup.qml_engine", || self.make_engine());
         if engine == 0 {
             return Err(StartupError::new(
                 "The program couldn't start its window system.",
@@ -553,6 +566,7 @@ impl Program for AppProgram {
                 &mut errors,
             );
         } else {
+            let window_step = start_steps::StartStep::begin(trace::global());
             let profile = self.install_screens(&runtime, &config, &notices, engine);
             self.install_main_window(engine, &config, &runtime, profile);
             let roots = app_shim::engine_load(
@@ -560,6 +574,9 @@ impl Program for AppProgram {
                 &self.root.join(MAIN_QML).display().to_string(),
                 &mut errors,
             );
+            window_step.end(trace::global(), "startup.main_window");
+            // The first frame ends in Main.qml (`_timeFirstFrame`), after the window is shown.
+            gremlin_core::trace_response::mark_named("startup.first_frame");
             let window = app_shim::engine_root_window(engine);
             self.main_window_address
                 .store(window, std::sync::atomic::Ordering::SeqCst);
@@ -878,6 +895,8 @@ impl AppProgram {
 
 /// `main()` over the real pieces: the exit code (the process normally ends inside).
 pub(crate) fn run(mode: Mode) -> i32 {
+    // The start of the one figure `startup.before_logs` (01 S230), before anything else.
+    startup::process_entered();
     let argv: Vec<String> = std::env::args().collect();
     let exe = std::env::current_exe().unwrap_or_default();
     let Some(root) = resource_root(&exe) else {
