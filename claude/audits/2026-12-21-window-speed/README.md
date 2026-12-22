@@ -34,3 +34,11 @@ Fixed:
 - Three new Response Times rows (Device answers per build, Lists and cards, Live Log) time these steps; unticked by default.
 
 Still open: the shim window-tools tests stall when run beside heavy builds (the lead's to-do).
+
+## Re-timed after the fixes (installed dev build, user's PC, 19:04-19:06; Run stopped this time, it was going at 17:30)
+On screen after ("First paint"), before -> after:
+- vJoy Viewer 1,866 ms -> 373 ms ("List the device's mapped inputs" 893 ms in 12 calls -> 64 ms; "List the vJoy devices" no longer slow enough to show).
+- Live Log 2,788 ms -> 232 ms (start-up code 2,519 ms -> 81 ms; no more "Not responding").
+- Device Mapping Editor 1,124 ms -> 488 ms (map card 375 -> 66 ms).
+- Help 475 -> 172 ms; HidHide 447 -> 395 ms (Ask HidHide 223 ms remains: one driver call); Device Library 319 -> 222 ms; Device Pack 330 -> 183 ms; Module Setup 290 -> 151 ms; Options 266 -> 145 ms; What's New 258 -> 220 ms; the rest 100-180 ms.
+Raw lines: window-times-after-trace.txt.
