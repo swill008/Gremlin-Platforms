@@ -1,0 +1,556 @@
+// SPDX-License-Identifier: GPL-3.0-only
+
+//! 13 S148: `session.record {start | stop}` and `session.replay {path, expect?, confirm?}`.
+//!
+//! The recording itself is `session_record`'s; the file format is `session_file`'s. A replay
+//! goes through the control API's own calls, so it takes the same paths a caller would:
+//!
+//! - in test mode it is exact: the entries in order, inputs through `test.send_input`, the
+//!   recorded control calls and window actions as recorded (the test clock moves only by
+//!   the recorded `test.step_clock` calls); with `expect` (an expectation file, JSON lines
+//!   of `session_file::Output`) the outputs `test.read_outputs` lists after each entry are
+//!   compared and the first difference is answered;
+//! - outside test mode it needs `confirm: true` and a Run going (setting 11): the input
+//!   events only, at their recorded times, through `input.simulate`; recorded control calls
+//!   and window actions are not replayed.
+//!
+//! Every button, hat and key the replay left pressed is let go at the end (outside test
+//! mode), at a stop and on any error, as `perf.latency` lets go of what it pressed (S90).
+
+use std::collections::BTreeSet;
+use std::fs;
+use std::path::{Path, PathBuf};
+use std::sync::{Arc, Weak};
+use std::time::Duration;
+
+use gremlin_core::control::{Arg, ArgType, CallError, CallSpec, Code, ControlApi, LONG_TIMEOUT};
+use gremlin_core::session_file::{self, Entry, Output, FOLDER, FORMAT};
+use gremlin_drivers::hat::HatDirection;
+use serde_json::{json, Map, Value};
+
+use crate::session_record;
+
+#[cfg(test)]
+mod tests;
+
+/// A replay stops while this much of the call's time is left, so the let-go fits in it.
+const MARGIN: Duration = Duration::from_secs(2);
+
+/// What the session calls need from the program.
+pub(crate) struct Parts {
+    /// The data folder (the recordings go in its diagnostics folder).
+    pub(crate) data_dir: PathBuf,
+    pub(crate) test_mode: bool,
+    /// The program's version, for the recording's header.
+    pub(crate) version: String,
+    /// Whether a Run is going (the engine's `run_active`).
+    pub(crate) run_active: Arc<dyn Fn() -> bool + Send + Sync>,
+}
+
+/// Registers `session.record` and `session.replay`.
+pub(crate) fn register(api: &Arc<ControlApi>, parts: Parts) {
+    let parts = Arc::new(parts);
+    {
+        let parts = Arc::clone(&parts);
+        api.register(
+            "session.record",
+            CallSpec::new(
+                "Records the input events, control calls and window actions, with their \
+                 times, into one JSON-lines file in the data folder's diagnostics folder \
+                 {start: true | stop: true}: from start to stop or for at most 30 minutes. \
+                 Outside test mode Keyboard events are not recorded. The file's first line \
+                 says that it holds what was pressed; it is never added to Save Diagnostics, \
+                 and the newest 5 recordings are kept.",
+            )
+            .arg(
+                "start",
+                Arg::new(ArgType::Bool).help("true: start a recording."),
+            )
+            .arg(
+                "stop",
+                Arg::new(ArgType::Bool).help("true: stop the running recording."),
+            ),
+            Arc::new(move |args| record(&parts, args)),
+        );
+    }
+    let weak = Arc::downgrade(api);
+    api.register(
+        "session.replay",
+        CallSpec::new(
+            "Replays a recording {path, expect?, confirm?}. In test mode exactly (inputs through \
+             test.send_input, with the recorded control calls and window actions); with expect \
+             (JSON lines of {t_ms, output, value}) it answers the first difference in the \
+             outputs. Outside test mode it needs confirm: true and a Run going, and replays \
+             the input events only, through input.simulate. Every button, hat and key it left \
+             pressed is let go at the end, at a stop and on any error.",
+        )
+        .timeout(LONG_TIMEOUT)
+        .arg(
+            "path",
+            Arg::new(ArgType::Str)
+                .required()
+                .help("The recording's full path."),
+        )
+        .arg(
+            "expect",
+            Arg::new(ArgType::Str).help("Test mode: an expectation file's full path."),
+        )
+        .arg(
+            "confirm",
+            Arg::new(ArgType::Bool).help("true to go ahead (outside test mode)."),
+        ),
+        Arc::new(move |args| replay(&parts, &weak, args)),
+    );
+}
+
+fn flag(args: &Map<String, Value>, key: &str) -> bool {
+    args.get(key).and_then(Value::as_bool) == Some(true)
+}
+
+fn bad(text: impl Into<String>) -> CallError {
+    CallError::new(text, Code::BadArgs)
+}
+
+/// `session.record`: exactly one of start and stop.
+fn record(parts: &Parts, args: &Map<String, Value>) -> Result<Value, CallError> {
+    match (flag(args, "start"), flag(args, "stop")) {
+        (true, false) => {
+            let started = session_record::start(
+                &parts.data_dir.join(FOLDER),
+                parts.test_mode,
+                &parts.version,
+            )?;
+            Ok(json!({
+                "recording": true,
+                "path": started.path.display().to_string(),
+                "ends_at": session_file::iso(started.ends_at),
+            }))
+        }
+        (false, true) => {
+            let stopped = session_record::stop()?;
+            Ok(json!({
+                "recording": false,
+                "path": stopped.path.display().to_string(),
+                "entries": stopped.entries,
+                "seconds": stopped.seconds,
+            }))
+        }
+        _ => Err(bad(
+            "session.record takes start: true or stop: true (exactly one).",
+        )),
+    }
+}
+
+/// `session.replay`: the checks, then the exact or the inputs-only replay.
+fn replay(
+    parts: &Parts,
+    api: &Weak<ControlApi>,
+    args: &Map<String, Value>,
+) -> Result<Value, CallError> {
+    let api = api
+        .upgrade()
+        .ok_or_else(|| CallError::new("The control API is closing.", Code::NotReady))?;
+    if !parts.test_mode {
+        if !flag(args, "confirm") {
+            return Err(CallError::new(
+                "This replays the recorded inputs through the running profile, so the \
+                 bindings' real outputs happen (vJoy, Xbox, keys). Call again with confirm: true.",
+                Code::Refused,
+            ));
+        }
+        if !(parts.run_active)() {
+            return Err(CallError::new(
+                "No profile is running: start the Run first (a replay outside test mode \
+                 presses the inputs through the running profile).",
+                Code::NotReady,
+            ));
+        }
+        if args.contains_key("expect") {
+            return Err(bad(
+                "expect works in test mode only (outside it the replay is the input events only).",
+            ));
+        }
+    }
+    let path = args.get("path").and_then(Value::as_str).unwrap_or_default();
+    let entries = read_session(Path::new(path))?;
+    if parts.test_mode {
+        let expected = match args.get("expect").and_then(Value::as_str) {
+            Some(file) => Some(read_expected(Path::new(file))?),
+            None => None,
+        };
+        exact(&api, &entries, expected.as_deref())
+    } else {
+        inputs_only(&api, &entries)
+    }
+}
+
+/// The recording's entries; `bad_args` naming the line when the file is not a session file.
+fn read_session(path: &Path) -> Result<Vec<Entry>, CallError> {
+    let text = fs::read_to_string(path)
+        .map_err(|e| bad(format!("{} could not be read: {e}", path.display())))?;
+    let mut entries = Vec::new();
+    for (i, line) in text.lines().enumerate() {
+        if line.trim().is_empty() {
+            continue;
+        }
+        let entry = session_file::parse_line(line)
+            .map_err(|e| bad(format!("{} line {}: {e}.", path.display(), i + 1)))?;
+        entries.push(entry);
+    }
+    match entries.first() {
+        Some(Entry::Header { format, .. }) if format == FORMAT => Ok(entries),
+        _ => Err(bad(format!(
+            "{} is not a recording: its first line is not a {FORMAT} header.",
+            path.display()
+        ))),
+    }
+}
+
+/// The expectation file's outputs, in order.
+fn read_expected(path: &Path) -> Result<Vec<Output>, CallError> {
+    let text = fs::read_to_string(path)
+        .map_err(|e| bad(format!("{} could not be read: {e}", path.display())))?;
+    text.lines()
+        .enumerate()
+        .filter(|(_, line)| !line.trim().is_empty())
+        .map(|(i, line)| {
+            session_file::parse_output_line(line)
+                .map_err(|e| bad(format!("{} line {}: {e}.", path.display(), i + 1)))
+        })
+        .collect()
+}
+
+/// One call without its own log line (the replay's own line is the record), within the
+/// replay's time left; its result or its error.
+fn quiet(api: &ControlApi, name: &str, args: &Value) -> Result<Value, CallError> {
+    answer_of(api.poll(name, Some(args), api.time_left(LONG_TIMEOUT)))
+}
+
+fn answer_of(answer: Value) -> Result<Value, CallError> {
+    if answer.get("ok") == Some(&Value::Bool(true)) {
+        return Ok(answer.get("result").cloned().unwrap_or(Value::Null));
+    }
+    let code = answer
+        .get("code")
+        .and_then(Value::as_str)
+        .unwrap_or("failed");
+    let text = answer
+        .get("error")
+        .and_then(Value::as_str)
+        .unwrap_or("The call failed.");
+    Err(CallError::new(text, Code::from_text(code)))
+}
+
+/// An input entry as the replay call's arguments (`test.send_input` or `input.simulate`) and
+/// the input it presses or lets go.
+fn input_args(device: &str, control: &str, value: f64) -> Result<(Value, Pressed), CallError> {
+    let (kind, id) = session_file::parse_control(control).ok_or_else(|| {
+        bad(format!(
+            "A recorded control \"{control}\" is not axis, button, hat or key N."
+        ))
+    })?;
+    let args = match kind {
+        "axis" => json!({"device": device, "kind": kind, "id": id, "value": value}),
+        "button" => json!({"device": device, "kind": kind, "id": id, "value": value != 0.0}),
+        "hat" => {
+            // The recorded value is in degrees (north 0, east 90, -1 centred), as path
+            // recording reports it; the hat table takes hundredths of a degree.
+            let hundredths = if value < 0.0 { -1 } else { (value * 100.0).round() as i32 };
+            let (x, y) = HatDirection::from_continuous(hundredths).xy();
+            json!({"device": device, "kind": kind, "id": id, "value": [x, y]})
+        }
+        // A key's index is `extended << 8 | scan code`.
+        _ => json!({"kind": "key", "id": id & 0xFF, "extended": id >> 8 != 0, "value": value != 0.0}),
+    };
+    let pressed = Pressed {
+        device: device.to_owned(),
+        kind: kind.to_owned(),
+        id,
+    };
+    Ok((args, pressed))
+}
+
+/// A button, hat or key the replay pressed.
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
+struct Pressed {
+    device: String,
+    kind: String,
+    id: u32,
+}
+
+impl Pressed {
+    /// The arguments that let it go.
+    fn release_args(&self) -> Value {
+        match self.kind.as_str() {
+            "hat" => json!({"device": self.device, "kind": "hat", "id": self.id, "value": [0, 0]}),
+            "key" => {
+                json!({"kind": "key", "id": self.id & 0xFF, "extended": self.id >> 8 != 0, "value": false})
+            }
+            kind => json!({"device": self.device, "kind": kind, "id": self.id, "value": false}),
+        }
+    }
+}
+
+/// What the replay holds down now.
+#[derive(Default)]
+struct Held(BTreeSet<Pressed>);
+
+impl Held {
+    fn note(&mut self, pressed: Pressed, down: Option<bool>) {
+        match down {
+            Some(true) => {
+                self.0.insert(pressed);
+            }
+            Some(false) => {
+                self.0.remove(&pressed);
+            }
+            None => {}
+        }
+    }
+
+    /// Lets go of everything held through `call`; how many were let go.
+    fn release(&mut self, api: &ControlApi, call: &str) -> u64 {
+        let mut released = 0;
+        for pressed in std::mem::take(&mut self.0) {
+            let args = pressed.release_args();
+            // The let-go gets its own short time: the replay's may be spent.
+            let answer = api.poll(call, Some(&args), MARGIN);
+            if answer.get("ok") == Some(&Value::Bool(true)) {
+                released += 1;
+            } else {
+                log::warn!(
+                    target: "system",
+                    "session.replay: {} {} {} could not be let go: {answer}",
+                    pressed.device,
+                    pressed.kind,
+                    pressed.id
+                );
+            }
+        }
+        released
+    }
+}
+
+/// The error a stopped replay answers: what stopped it, how far it got, what was let go.
+fn stopped(error: &CallError, replayed: u64, total: usize, released: u64) -> CallError {
+    CallError::new(
+        format!(
+            "{} The replay stopped after {replayed} of {total} entries; {released} held \
+             input(s) were let go.",
+            error.text
+        ),
+        error.code,
+    )
+}
+
+fn out_of_time() -> CallError {
+    CallError::new("The call's time limit is near.", Code::Timeout)
+}
+
+/// Test mode: every entry in order; with `expected`, the outputs compared.
+fn exact(
+    api: &ControlApi,
+    entries: &[Entry],
+    expected: Option<&[Output]>,
+) -> Result<Value, CallError> {
+    let total = entries.len() - 1;
+    let mut held = Held::default();
+    let mut watch = match expected {
+        Some(_) => Some(OutputWatch::start(api)?),
+        None => None,
+    };
+    let mut got = Vec::new();
+    let mut replayed = 0;
+    for entry in &entries[1..] {
+        let ran = if api.time_left(LONG_TIMEOUT) < MARGIN {
+            Err(out_of_time())
+        } else {
+            exact_step(api, entry, &mut held)
+        };
+        let step = ran.and_then(|ran| match watch.as_mut() {
+            Some(watch) => watch.read(api, entry.t_ms(), &mut got).map(|()| ran),
+            None => Ok(ran),
+        });
+        match step {
+            Ok(true) => replayed += 1,
+            Ok(false) => {}
+            Err(error) => {
+                let released = held.release(api, "test.send_input");
+                return Err(stopped(&error, replayed, total, released));
+            }
+        }
+    }
+    let difference = expected
+        .and_then(|e| session_file::first_difference(e, &got))
+        .unwrap_or(Value::Null);
+    Ok(json!({
+        "replayed": replayed,
+        "mode": "exact",
+        "released": 0,
+        "difference": difference,
+    }))
+}
+
+/// One entry of the exact replay; false when the entry is not replayed. A recorded call's own
+/// answer is not checked (it may have failed when it was recorded too).
+fn exact_step(api: &ControlApi, entry: &Entry, held: &mut Held) -> Result<bool, CallError> {
+    match entry {
+        Entry::Header { .. } => Ok(false),
+        Entry::Input {
+            device,
+            control,
+            value,
+            ..
+        } => {
+            let (args, pressed) = input_args(device, control, *value)?;
+            let down = down_of(&args);
+            quiet(api, "test.send_input", &args)?;
+            held.note(pressed, down);
+            Ok(true)
+        }
+        // A session call in a file is never replayed (a replay inside a replay).
+        Entry::Call { call, .. } | Entry::Window { call, .. } if call.starts_with("session.") => {
+            Ok(false)
+        }
+        Entry::Call { call, args, .. } | Entry::Window { call, args, .. } => {
+            api.dispatch(call, Some(args));
+            Ok(true)
+        }
+    }
+}
+
+/// Whether the arguments press (`Some(true)`), let go (`Some(false)`) or neither (an axis).
+fn down_of(args: &Value) -> Option<bool> {
+    match &args["value"] {
+        Value::Bool(on) => Some(*on),
+        Value::Array(xy) => Some(xy.iter().any(|v| v.as_i64() != Some(0))),
+        _ => None,
+    }
+}
+
+/// Outside test mode: the input events at their recorded times, through `input.simulate`;
+/// everything left pressed is let go at the end.
+fn inputs_only(api: &ControlApi, entries: &[Entry]) -> Result<Value, CallError> {
+    let total = entries
+        .iter()
+        .filter(|e| matches!(e, Entry::Input { .. }))
+        .count();
+    let clock = api.clock();
+    let began = clock.monotonic();
+    let mut held = Held::default();
+    let mut replayed = 0;
+    for entry in &entries[1..] {
+        let Entry::Input {
+            t_ms,
+            device,
+            control,
+            value,
+        } = entry
+        else {
+            continue;
+        };
+        let due = began + Duration::from_millis(*t_ms);
+        let step = wait_until(api, due).and_then(|()| {
+            let (args, pressed) = input_args(device, control, *value)?;
+            if pressed.kind == "key" {
+                // A test-mode recording's key: input.simulate takes sticks only.
+                return Ok(false);
+            }
+            let down = down_of(&args);
+            quiet(api, "input.simulate", &args)?;
+            held.note(pressed, down);
+            Ok(true)
+        });
+        match step {
+            Ok(true) => replayed += 1,
+            Ok(false) => {}
+            Err(error) => {
+                let released = held.release(api, "input.simulate");
+                return Err(stopped(&error, replayed, total, released));
+            }
+        }
+    }
+    let released = held.release(api, "input.simulate");
+    Ok(json!({
+        "replayed": replayed,
+        "mode": "inputs",
+        "released": released,
+        "difference": null,
+    }))
+}
+
+/// Sleeps on the API's clock until `due`; `timeout` when the call's time would run out first.
+fn wait_until(api: &ControlApi, due: Duration) -> Result<(), CallError> {
+    let clock = api.clock();
+    loop {
+        let now = clock.monotonic();
+        if now >= due {
+            return Ok(());
+        }
+        let wait = due - now;
+        if api.time_left(LONG_TIMEOUT) < wait + MARGIN {
+            return Err(out_of_time());
+        }
+        clock.sleep(wait.min(Duration::from_millis(100)));
+    }
+}
+
+/// The outputs `test.read_outputs` lists, read on from a marker after each entry.
+struct OutputWatch {
+    next: Value,
+    xbox: Map<String, Value>,
+}
+
+impl OutputWatch {
+    fn start(api: &ControlApi) -> Result<Self, CallError> {
+        let read = quiet(api, "test.read_outputs", &json!({}))?;
+        Ok(Self {
+            next: read.get("next").cloned().unwrap_or(Value::Null),
+            xbox: read
+                .get("xbox")
+                .and_then(Value::as_object)
+                .cloned()
+                .unwrap_or_default(),
+        })
+    }
+
+    fn read(
+        &mut self,
+        api: &ControlApi,
+        t_ms: u64,
+        got: &mut Vec<Output>,
+    ) -> Result<(), CallError> {
+        let read = quiet(api, "test.read_outputs", &json!({"since": self.next}))?;
+        collect(&read, t_ms, &mut self.xbox, got);
+        self.next = read.get("next").cloned().unwrap_or(Value::Null);
+        Ok(())
+    }
+}
+
+/// The new outputs in one `test.read_outputs` answer (read from a marker): each key, mouse
+/// and vJoy change, and each Xbox pad whose report changed since `xbox`.
+fn collect(read: &Value, t_ms: u64, xbox: &mut Map<String, Value>, got: &mut Vec<Output>) {
+    let mut push = |output: String, value: &Value| {
+        got.push(Output {
+            t_ms,
+            output,
+            value: value.clone(),
+        });
+    };
+    for kind in ["keyboard", "mouse"] {
+        for item in read[kind].as_array().into_iter().flatten() {
+            push(kind.to_owned(), item);
+        }
+    }
+    for (id, device) in read["vjoy"].as_object().into_iter().flatten() {
+        for item in device["changes"].as_array().into_iter().flatten() {
+            push(format!("vjoy {id}"), item);
+        }
+    }
+    for (slot, report) in read["xbox"].as_object().into_iter().flatten() {
+        if xbox.get(slot) != Some(report) {
+            push(format!("xbox {slot}"), report);
+            xbox.insert(slot.clone(), report.clone());
+        }
+    }
+}
