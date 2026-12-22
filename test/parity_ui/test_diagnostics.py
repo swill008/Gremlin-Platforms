@@ -84,8 +84,9 @@ def test_the_debug_tab_has_the_button(ui: Ui) -> None:
 
 
 # Picture 20 (claude/audits/2026-12-20-vjoy-viewer-complaint/mockups/
-# 20-save-diagnostics.png):
-# the tick list in order, with its default ticks.
+# 20-save-diagnostics.png) and save-diagnostics-future.png
+# (claude/plans/2026-12-22-future-pictures/): the tick list in order, with its
+# default ticks; Windows errors last, unticked (01 S239).
 PARTS = [
     ("Logs (with the trace when there is one)", True),
     ("Settings", True),
@@ -96,11 +97,13 @@ PARTS = [
     ("vJoy driver report", True),
     ("Window screenshots (every open window)", False),
     ("The open profile", False),
+    ("Windows errors", False),
 ]
 INTRO = (
     "This saves one zip to send with a problem report. Tick what goes in it. "
-    "Your user name is replaced by <user name>, and your user, data and Device Library "
-    "folders by <user folder>, <data folder> and <Device Library folder>."
+    "Your user name and computer name are replaced by <user name> and <computer name>, "
+    "and your user, data and Device Library folders by <user folder>, <data folder> "
+    "and <Device Library folder>."
 )
 TRACE_NOTE = (
     "Traces the devices ticked on the Trace tab, or every device when none is "
@@ -127,6 +130,58 @@ def test_help_command_opens_the_window_like_picture_20(
     assert not has_text(items, "does not exist")
     # The total counts the ticked parts only.
     assert any(str(i.get("text", "")).startswith("About ") for i in items)
+
+
+def test_the_files_and_the_privacy_check_show_before_saving(ui: Ui) -> None:
+    """01 S240 (picture save-diagnostics-future): "Files in the zip (N)" with
+    README.txt first and each file's size, then the privacy check's box with
+    the count of each kind. Fails on the old code: the dialog listed no files
+    and ran no check."""
+    ui.open("help.diagnostics", TITLE)
+    items = wtools.wait(
+        ui,
+        TITLE,
+        lambda i: any(
+            str(x.get("text", "")).startswith("Privacy check: ") for x in i
+        ),
+        "the privacy check's result",
+    )
+    titles = [
+        str(i.get("text", ""))
+        for i in items
+        if str(i.get("text", "")).startswith("Files in the zip (")
+    ]
+    assert titles and titles[0] != "Files in the zip (...)", titles
+    assert has_text(items, "README.txt")
+    for kind in (
+        "User name",
+        "Computer name",
+        "Email address",
+        "Network address",
+        "Serial number",
+        "Full path",
+    ):
+        assert has_text(items, kind), kind
+
+
+def test_close_is_whole_in_a_short_window(ui: Ui) -> None:
+    """To-do 236: at 600x600 only Close's top 5 px showed. Everything but
+    Close now scrolls, so Close is whole at any height. Fails on the old
+    code: Close was below the window's bottom edge."""
+    ui.open("help.diagnostics", TITLE)
+    wtools.resize(ui, TITLE, 600, 600)
+    items = wtools.wait(
+        ui,
+        TITLE,
+        lambda i: any(
+            x["kind"] == "button"
+            and x["text"] == "Close"
+            and x["y"] + x["height"] <= 600
+            for x in i
+        ),
+        "Close whole inside the 600 px window",
+    )
+    assert items
 
 
 def test_ticking_a_part_changes_the_total(ui: Ui) -> None:

@@ -141,15 +141,15 @@ impl Kind {
         }
     }
 
-    /// The words the dialog shows.
+    /// The words the dialog shows (picture save-diagnostics-future).
     pub fn label(self) -> &'static str {
         match self {
-            Kind::UserName => "Windows user name",
-            Kind::ComputerName => "computer name",
-            Kind::Email => "email address",
-            Kind::NetworkAddress => "network address",
-            Kind::Serial => "serial number",
-            Kind::FullPath => "full path",
+            Kind::UserName => "User name",
+            Kind::ComputerName => "Computer name",
+            Kind::Email => "Email address",
+            Kind::NetworkAddress => "Network address",
+            Kind::Serial => "Serial number",
+            Kind::FullPath => "Full path",
         }
     }
 }

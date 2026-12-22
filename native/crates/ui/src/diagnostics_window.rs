@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Save Diagnostics (01 S132) and red debug mode (see `debug_mode`).
+//! Save Diagnostics (01 S132; the file list and privacy check, 01 S240, in [`preview`]) and red
+//! debug mode (see `debug_mode`).
 //!
 //! No Qt. [`Diagnostics`] is the Save Diagnostics rules: one zip at a time (`saveAsync`
 //! refuses while one is being written), the `.zip` ending, the collect on the calling thread,
@@ -21,6 +22,10 @@ use std::sync::Arc;
 /// A collected zip plan, kept until the worker writes it.
 pub type Plan = Box<dyn std::any::Any + Send>;
 
+/// The dialog's file list and privacy check, worked out on a worker
+/// ([`DiagnosticsBackend::preview`]).
+pub type PreviewJob = Box<dyn FnOnce() -> preview::Preview + Send>;
+
 /// What Save Diagnostics needs from the program. Moved here from
 /// `diagnostics_model.rs` so the Rust backend builds without Qt.
 pub trait DiagnosticsBackend: Send + Sync {
@@ -38,6 +43,12 @@ pub trait DiagnosticsBackend: Send + Sync {
     fn sizes(&self) -> Vec<(String, u64)>;
     /// The plan for the ticked parts only (`diagnostics::write_zip` writes them).
     fn collect_parts(&self, ticked: &[String]) -> Option<Plan>;
+    /// The dialog's file list and privacy check for the ticked parts (01 S240), as a job: this
+    /// call runs on the window's thread (it reads there what only that thread may read), the job
+    /// off it (it reads the logs and builds the device exports). Nothing by default.
+    fn preview(&self, _ticked: &[String]) -> PreviewJob {
+        Box::new(preview::Preview::default)
+    }
     /// The tracer, for the trace-first countdown (01 S213).
     fn trace(&self) -> Arc<dyn choice::TraceControl>;
     /// `diagnostics.failure_text(dest)`.
@@ -216,9 +227,13 @@ pub fn debug_mode_active(env: &dyn DebugModeEnv) -> bool {
 }
 
 pub mod choice;
+pub mod preview;
 
 #[cfg(test)]
 mod choice_tests;
+
+#[cfg(test)]
+mod preview_tests;
 
 #[cfg(test)]
 mod tests;

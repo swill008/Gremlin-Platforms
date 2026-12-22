@@ -130,6 +130,14 @@ fn sizes_read_like_the_picture() {
     assert_eq!(size_text("devices", 1), "1 KB");
 }
 
+/// Fails on the old code: the Windows errors part (01 S239) did not exist, and a size without
+/// "about" would claim the Event Log was read (picture save-diagnostics-future: "about 20 KB").
+/// Compiles on the old code.
+#[test]
+fn the_windows_errors_size_is_an_estimate() {
+    assert_eq!(size_text("windows-errors", 20 * 1024), "about 20 KB");
+}
+
 #[test]
 fn the_total_counts_only_the_ticked_parts() {
     let mut c = Choice::new(picture_parts());
