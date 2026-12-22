@@ -32,7 +32,11 @@ fn a_build_asks_for_the_scans_in_one_batch() {
     let rows = m.page.ordered().len();
     assert!(rows >= 2, "the scenario has several parents");
     assert_eq!(m.page.scans_calls.get(), 1, "one batch for the build");
-    assert_eq!(m.page.scan_calls.get(), rows, "scanned once per parent, inside the batch");
+    assert_eq!(
+        m.page.scan_calls.get(),
+        rows,
+        "scanned once per parent, inside the batch"
+    );
     // The next build asks again (nothing is kept between builds).
     m.rebuild();
     assert_eq!(m.page.scans_calls.get(), 2);

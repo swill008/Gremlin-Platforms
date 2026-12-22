@@ -211,11 +211,10 @@ impl HealthResults {
         let rows: Vec<Row> = snapshot.iter().map(|r| health_row(r)).collect();
         // One snapshot of the device answers for this work-out, thrown away after it.
         let ask = AskOnce::new(self.facts.as_ref());
-        let worked: HashMap<String, Vec<Finding>> =
-            core_health::compute(&rows, &ask)
-                .into_iter()
-                .map(|found| (found.key, found.findings))
-                .collect();
+        let worked: HashMap<String, Vec<Finding>> = core_health::compute(&rows, &ask)
+            .into_iter()
+            .map(|found| (found.key, found.findings))
+            .collect();
         let worked = Arc::new(worked);
         let mut state = lock(&self.state);
         // A reset while the rules ran (a device came or went) means what they read may be

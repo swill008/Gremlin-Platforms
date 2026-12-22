@@ -974,7 +974,8 @@ fn live_rows_in_a_step_that_redraws_the_view_show_once() {
         let events = signals_once(log.take_events());
         play(&mut doc, &log, &events);
         assert_eq!(doc, whole(&log), "{before}: the session drawn");
-        let changes: [(&str, fn(&mut State)); 4] = [
+        type Change = (&'static str, fn(&mut State));
+        let changes: [Change; 4] = [
             ("Run starts", |st| st.running = true),
             ("Run stops", |st| st.running = false),
             ("logging off", |st| {

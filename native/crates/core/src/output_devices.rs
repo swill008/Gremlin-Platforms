@@ -468,7 +468,12 @@ impl OutputDevices {
                 };
                 (
                     name,
-                    self.label_of(&module.claim, selection.input_type, selection.input_id),
+                    Self::label_of(
+                        &self.port.osc_uids(),
+                        &module.claim,
+                        selection.input_type,
+                        selection.input_id,
+                    ),
                 )
             }
         };

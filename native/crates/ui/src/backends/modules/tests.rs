@@ -231,7 +231,10 @@ impl ModulesWorld for World {
         String::new()
     }
     fn photo_from(&self, _name: &str, _guid: &str, doc: &gremlin_core::owners::Doc) -> String {
-        self.photo_docs.lock().unwrap().push(Value::Object(doc.clone()));
+        self.photo_docs
+            .lock()
+            .unwrap()
+            .push(Value::Object(doc.clone()));
         String::new()
     }
     fn joystick_devices(&self) -> Vec<(String, String)> {

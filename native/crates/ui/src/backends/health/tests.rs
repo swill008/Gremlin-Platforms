@@ -7,6 +7,7 @@
 
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 
+use gremlin_core::health::Facts;
 use gremlin_core::notices::{Notice, Origin};
 use gremlin_core::search_index::Callback;
 use gremlin_core::threads::Registry;
