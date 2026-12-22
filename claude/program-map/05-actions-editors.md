@@ -364,6 +364,8 @@ Actions are what an input does: send to vJoy or Xbox, press keys, run a macro, c
 - Device Bindings and Sensitivity ask `DeviceControls` (03 S151) for a device's controls and names (D-OFFLINE-EDIT).
 - Files an action names (S183, S184): `file_refs` and `device_sounds` (core, page 08); `GmapEnv::sound` for a kept sound at Run; Health (01 S208) lists what waits.
 
+Doctor checks: none, because the action editors hold no state of their own; the actions they edit are read by the profile checks on page 04 (actions with no target) and by Health.
+
 ## 6. Threads and timers
 
 | What | Kind | Started by | Ended by | Notes |

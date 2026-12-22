@@ -89,6 +89,8 @@ Mapped read-only against the code at 4f6bdfa4 (6 Oct); sections 2, 4, 6, 10 and 
 - PYERR-A (2026-12-21, user question 13 a; Spec: 01 section 12 "program's own error words"): new `native/crates/ui/src/backends/osc_error.rs` (18; `log_text`: the OSC owner calls' log words, "bad value: ..." for a number with no whole number); `py_value::Raise` replaced by `py_value::NumberError` (NaN / infinity), used by `osc_feedback_window.rs`, `osc_feedback_model.rs`, `osc_layout_model.rs` and `binding_pages/osc_layout/`. Saved answers changed: `osc_feedback_window/testdata/golden.json`, `input_listener/testdata/golden.json`, `input_viewer_window/testdata/golden.json`.
 - PYERR-E (2026-12-21, user question 13 a; Spec: 09 (question 13 a)): `core/src/osc_rows.rs` `Fail::Python` is renamed `Fail::Unreadable`; its texts ("'dict' object has no attribute 'get'", the whole-number reasons) are told to the user in the OSC load warning at start-up, so they are kept exactly.
 
+- Future tools batch (2026-12-22, FT-SPEC, D-FUTURE-TOOLS; Spec: 01 S225-S242, 02 S154-S155, 06 S196-S197, 09 S194, 13 S138-S158, 15 S55), section 2 (files): OSC checks (FT-OSCDIAG, S194): `native/crates/os_win/src/net_facts.rs`, `native/crates/app/src/osc_diagnose.rs`, `native/crates/app/src/shell/osc_diag_calls.rs`, `native/crates/os_win/src/osc_traffic/sender_tests.rs` (+ `net_facts/tests.rs`, `osc_diagnose/tests.rs`, `osc_diag_calls/tests.rs`); changed `os_win/src/osc_traffic.rs` (per-sender counts) and `os_win/src/osc_net.rs`.
+
 ## 3. What it owns
 
 | Data / state | Where | Who else changes it |
@@ -145,6 +147,8 @@ Mapped read-only against the code at 4f6bdfa4 (6 Oct); sections 2, 4, 6, 10 and 
 
 - Gripe batch 1 (2026-12-15, GG1-S2; code written on gg1-int, about 90 new Rust tests counted by `#[test]`, built and run 2026-12-15, all passing): owns the OSC page as the source of the running inputs (S141, S172a): the receiver reads `to_dict()` of the page, saved or not.
 - Gripe batches 2 to 4 (2026-12-15, GG4-S2; code written on gg2-int, gg3-int and gg4-int and merged into gg4-s2; built and run 2026-12-16, all passing): the OSC page's Module Setup is reached only from the OSC page's OSC Setup… button (the Options row is gone, 01 S40a retired); OSC's Module Setup keeps its own window size (memory name "moduleSetupOsc", 1200 x 900 on first open).
+
+- Future tools batch (2026-12-22, FT-SPEC, D-FUTURE-TOOLS; Spec: 01 S225-S242, 02 S154-S155, 06 S196-S197, 09 S194, 13 S138-S158, 15 S55), section 3 (owns): `net_facts.rs` owns the port-owner, PC-address and firewall-rule reads; `OscTraffic` owns per-sender good, bad and blocked counts (`SenderCount`, 64 kept); `osc_diagnose.rs` owns the OSC facts, the test send (`probe_udp`), target resolution and the doctor's `osc` check (page 09, area `osc`, name `osc-network`).
 
 ## 4. Entry points
 
@@ -257,6 +261,8 @@ Mapped read-only against the code at 4f6bdfa4 (6 Oct); sections 2, 4, 6, 10 and 
 
 - Action list (to-do 214, D-13-ACTION-LIST, built 2026-12-20, 13 S118-S128): this page and window have window keys `osc` (page), `oscMonitor`; every control in it declares an action (`actionId`) or a reason (`noAction`), so `action.list` / `action.run` reach each one with no click (guard: `native/crates/app/tests/action_guard.rs`).
 
+- Future tools batch (2026-12-22, FT-SPEC, D-FUTURE-TOOLS; Spec: 01 S225-S242, 02 S154-S155, 06 S196-S197, 09 S194, 13 S138-S158, 15 S55), section 4 (entry points): `osc.diagnose {send_test?, target?}` (R, waits; `send_test` in test mode only); `osc_diagnose::checks()` for the doctor; `osc_diagnose::wire(source)` (called by `osc_diag_calls::register`).
+
 ## 5. Talks to
 
 | Subsystem | Calls out (this → it) | Called by (it → this) |
@@ -305,6 +311,8 @@ Mapped read-only against the code at 4f6bdfa4 (6 Oct); sections 2, 4, 6, 10 and 
 
 
 - Gripe batch 1 (2026-12-15, GG1-S2; code written on gg1-int, about 90 new Rust tests counted by `#[test]`, built and run 2026-12-15, all passing): OSC's inputs reach Home's OSC card through `follow_osc_events` (`app/src/test_mode.rs`), never the module feed's other screens.
+
+- Future tools batch (2026-12-22, FT-SPEC, D-FUTURE-TOOLS; Spec: 01 S225-S242, 02 S154-S155, 06 S196-S197, 09 S194, 13 S138-S158, 15 S55), section 5 (talks to): `osc_diagnose` -> `OscManager` (`listen_info`, `shared().traffic().senders()`), `OscServerSettings`, `OscRoutes`, `net_facts`, `gremlin_core::doctor`; `net_facts` -> Windows IP Helper (UDP owner table, adapter addresses) and the registry firewall rules (read only).
 
 ## 6. Threads and timers
 
@@ -576,7 +584,7 @@ Mapped read-only against the code at 4f6bdfa4 (6 Oct); sections 2, 4, 6, 10 and 
 - **S191** Piper, Kokoro and Microsoft online speech is made on a program thread at below-normal priority with bounded waits (a Microsoft phrase gives up after 12 s), never on the input thread or the main thread; a newer phrase or Stop drops one still being made (S57). Downloads run on their own program thread. [new 2026-12-13, user: D-VOICE-SETTINGS] (built 2026-12-13, NF-BUILD; live check pending; contract claude/plans/voice-settings-contract.md)
 - **S192** Help should list, for each downloadable engine and voice, its licence and credit (the CC-BY dataset authors, Kokoro Apache-2.0, espeak-ng GPL-3.0, the neural runtime's licence), and the licence texts go in the program's `licenses` folder. [new 2026-12-13, user: D-VOICE-SETTINGS] (built 2026-12-13, NF-BUILD; live check pending; contract claude/plans/voice-settings-contract.md) [help: Voice Settings]
 - **S193** The old setting `action/text-to-speech/voice` is gone, replaced by the `voice/general/*` settings with no migration (the program is unreleased; D-VOICE-SETTINGS 9a). [new 2026-12-13, user: D-VOICE-SETTINGS] (built 2026-12-13, NF-BUILD; live check pending; contract claude/plans/voice-settings-contract.md)
-- **S194** **OSC checks.** On request (`osc.diagnose`, 13 S151, and a doctor check, 01 S236), OSC reads why a game may not hear it, changing nothing: whether OSC is on, and its port; whether the listener opened the port and, if not, which program holds it; the PC's network addresses, and the one the listener uses; whether Windows Firewall has a rule for the program; the allowed senders, against the senders seen; per sender, the last time a message came and the counts of good, bad and blocked messages; the send targets. In test mode, `send_test: true` sends one test message to a target on this PC (13 S56) and says whether a reply came within [2] s; outside test mode it is refused, as `osc.send` is (13 S79; setting 43). [new 2026-12-22, user: "Approved", D-FUTURE-TOOLS] [test: to be written]
+- **S194** **OSC checks.** On request (`osc.diagnose`, 13 S151, and a doctor check, 01 S236), OSC reads why a game may not hear it, changing nothing: whether OSC is on, and its port; whether the listener opened the port and, if not, which program holds it; the PC's network addresses, and the one the listener uses; whether Windows Firewall has a rule for the program; the allowed senders, against the senders seen; per sender, the last time a message came and the counts of good, bad and blocked messages; the send targets. In test mode, `send_test: true` sends one test message to a target on this PC (13 S56) and says whether a reply came within [2] s; outside test mode it is refused, as `osc.send` is (13 S79; setting 43). [new 2026-12-22, user: "Approved", D-FUTURE-TOOLS] [test: rs:os_win::net_facts::tests::*, rs:os_win::osc_traffic::sender_tests::*, rs:app::osc_diagnose::tests::*, rs:app::shell::osc_diag_calls::tests::*]
 
 ### Tray
 - **S62** The tray icon should show while the program runs, idle or active to match Running/Stopped, with the tooltip "Gremlin-Platforms". [glossary: program name in the tray] [test-plan: TB-02]
@@ -785,6 +793,9 @@ Mapped read-only against the code at 4f6bdfa4 (6 Oct); sections 2, 4, 6, 10 and 
 - ~~**OSC-CLEAN-ONE-OWNER**~~ (fixed 2026-12-21, J1-E(c); Spec: none, no behaviour change except one edge below): the allowed-senders cleaning, the targets cleaning and the Feedback rows cleaning had three typed copies (`os_win/src/osc_net/net_rules.rs` `sender_entry`/`clean_senders` and its own netmask helpers, `os_win/src/osc_net/settings.rs` `clean_targets`, `app/src/osc_feedback.rs` `FeedbackRow::load`); they now call the owner `core/src/osc_files.rs` (`clean_senders`, `clean_targets`, `clean_feedback`, and its `mask_v4`/`mask_v6`/`dotted_prefix`). One edge: an IPv6 entry with a scope id ("fe80::1%eth0") was dropped by the old network copy and is now kept, as the owner (and Python) keeps it; the listener's allow-list then warns that it is no range (the old code silently allowed everyone). Tests: `osc_net::tests::sender_entries_are_normalised` and the targets and feedback cleaning tests pin the same results.
 - Gripe batches 2 to 4 (2026-12-15, GG4-S2; code written on gg2-int, gg3-int and gg4-int and merged into gg4-s2; built and run 2026-12-16, all passing): Fixed 2026-12-16 (gripe 101, D-GG6-WORDS; the "..." in the Restore title was not found in the code): Send OSC "Min / Max" next to Fixed; the malformed packet text and "None" for Nil.
 
+- Future tools batch (2026-12-22, FT-SPEC, D-FUTURE-TOOLS; Spec: 01 S225-S242, 02 S154-S155, 06 S196-S197, 09 S194, 13 S138-S158, 15 S55), section 10 (known gaps):
+- **FT-OSC-BADCOUNT** (2026-12-22, open; S194): the bad count stays 0 until the `osc_net.rs` merge line (contract section 6) is applied; the firewall rule read covers rules in the local registry store only, not Group Policy rules.
+
 ## 11. Size and test coverage
 - FIX-CONFIRM (2026-12-21, Spec: none, restores the intended behaviour): `DismissibleDialog.confirmThen` stores its follow-up functions before the question opens or is answered (new `_setUpConfirm`), so an answer armed by the control API (`confirm: true`, 13 S123) runs onYes once and stores nothing; before, the armed answer came first and the follow-up (e.g. "Undo the Import?") was lost and left for a later answer. Test: `test/qml/gremlin_style/tst_confirm_then.qml` (2; fails on the old code: onYes count 0).
 - OSC-E2E (2026-12-13): `rs:app::runtime::hosts::tests::test_mode_osc_goes_out_only_while_loopback_is_on` (fails on the old code: `with_test_osc` does not exist; test mode only recorded). `test/behaviour/test_osc.py` fixes (Spec: none): the rig ticks the OSC trace areas (01 S146: off until ticked), reads vJoy writes after the Run's start (the Run writes every output once), turns off Windows' UDP connection-reset on its socket; the deadzone test expects the stretched value (S161); `test_senders_not_on_the_allow_list_are_ignored` is now skipped (loopback pauses the allow list, 13 S55, S178) and `test_loopback_pauses_the_saved_allow_list` checks that pause; `Udp.wait_for` takes only the matched message (it dropped the earlier ones, so the sync test lost /fb/mode); the feedback rate test moves the program clock (the 10 ms poll runs on it); the pattern-address Send OSC is checked as sending nothing, not as traced (S149: refused in its editor, so left out of the Run, 05 Q3). Result against the batch 9 program with this fix: 25 passed, 7 skipped, twice (was 12 passed, 13 failed or errors).
@@ -838,6 +849,8 @@ Checked for this page: the eight test files above (`test_ui_scale`, `test_tray_m
 
 - Gripe batch 1 (2026-12-15, GG1-S2; code written on gg1-int, about 90 new Rust tests counted by `#[test]`, built and run 2026-12-15, all passing): `app/src/osc_host/tests.rs` (4), `core/src/osc_bulk/tests.rs`, `core/src/osc_device_model/tests.rs`.
 - Gripe batches 2 to 4 (2026-12-15, GG4-S2; code written on gg2-int, gg3-int and gg4-int and merged into gg4-s2; built and run 2026-12-16, all passing): changed `ui/src/osc_monitor_window/tests.rs`, `ui/src/backends/osc_monitor/tests.rs`, `core/src/osc_device_model/tests.rs`; goldens `osc_feedback_window`, `osc_monitor_window`, `osc_server_window`, `osc_layout` updated; the tests that pinned the Options OSC page and its link model are deleted with them.
+
+- Future tools batch (2026-12-22, FT-SPEC, D-FUTURE-TOOLS; Spec: 01 S225-S242, 02 S154-S155, 06 S196-S197, 09 S194, 13 S138-S158, 15 S55), section 11 (tests): S194 `rs:os_win::net_facts::tests::*` 8, `rs:os_win::osc_traffic::sender_tests::*` 4, `rs:app::osc_diagnose::tests::*` 9 and `rs:app::shell::osc_diag_calls::tests::*` 4.
 
 ## 12. Review (user, 2026-10-06)
 

@@ -297,6 +297,8 @@ Every device has a module file that says which of its controls the program may u
 
 - vJoy Viewer batch (2026-12-20, to-do 211 VIEWER-COMPLAINT, built on branch vw/merge; spec: S154, S158): the Viewer's rows read the mode record (04 S101, S102) through the shared mode notice object; Claim goes through the existing claim merge (S120) and writes one History entry (08).
 
+Doctor checks: none, because the module files and the modules' state are read by Health and the profile checks on page 04, and the drivers check on page 06 reads the output drivers.
+
 ## 6. Threads and timers
 
 - ~~OT-2b~~ (removed 2026-12-11, D-RUST-OT-REMOVED): the start-up map conversion (and its main-thread work) no longer runs.

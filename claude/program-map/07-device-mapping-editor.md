@@ -253,6 +253,8 @@ The window's functions named below are in `qml/DialogDeviceMappingEditor.qml` or
 
 - vJoy Viewer batch (2026-12-20, to-do 211 VIEWER-COMPLAINT, built on branch vw/merge; spec: S165): reads the shared mode notice object (04, `mode_notice_model.rs`).
 
+Doctor checks: none, because the Device Mapping Editor's pictures and layouts are the user's own data with no program rule a check could test; the files are covered by the folders check on page 01.
+
 ## 6. Threads and timers
 
 No Python threads in this subsystem: every slot runs on the main (GUI) thread, including file writes, PDF writing, photo adjustment (`adjust_photo` on the full photo) and `QPrintDialog.exec()` (a nested event loop). History writes go to History's own writer thread (not here).

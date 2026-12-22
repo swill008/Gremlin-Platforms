@@ -76,6 +76,8 @@ Written from the contract (`claude/plans/2026-12-19-program-plugins/CONTRACT.md`
 - **Audit fixes, host side (2026-12-20, D-AUDIT-FIXES; HOST):** in the plugin host: `Worker` `ended` / `wait_ended` / `timeout` / `quit` / `cancel`; `files::apply_files_later` / `undo_files_later`; `watch::read_listing` and `PluginWatch::take`; in core: `note_clean_quit`, `mark_remove_at_start`, `removals_due`, `clear_remove_at_start`; `Request::is_program_method` (the refused names, S7).
 - Action list (2026-12-20, to-do 214, S42): `plugins/elite-dangerous/ui/*.qml` and `plugins/example/ui/Main.qml` declare their actions (`Commands.openWindow(_root, Commands.pluginKey(plugin.pluginId))`, ids `plugin.<pluginId>.<verb>[.<object>]`); `qml/WindowPlugins.qml` declares the Plugins window's own (`plugins` key).
 
+- Future tools batch (2026-12-22, FT-SPEC, D-FUTURE-TOOLS; Spec: 01 S225-S242, 02 S154-S155, 06 S196-S197, 09 S194, 13 S138-S158, 15 S55), section 2 (files): `native/crates/app/src/plugin_trace.rs`, `native/crates/app/src/doctor_checks/plugins.rs` (+ `plugin_trace/tests.rs`, `doctor_checks/plugins/tests.rs`); changed `app/src/plugin_host/worker.rs` (`coalesce` returns the calls it dropped with a reason; `Worker::id()`), `plugin_host/events.rs`, `app/src/scripts.rs` (S55).
+
 ## 3. What it owns
 
 | Data | Owner | Written by | Read by |
@@ -96,6 +98,8 @@ Written from the contract (`claude/plans/2026-12-19-program-plugins/CONTRACT.md`
 | The automatic snapshots of Elite's Bindings folder (S33) | `<plugin data>\snapshots\<name>\`, the last 30 kept | the plugin (`tick`, `files_changed`) | the Snapshots list, Restore |
 | A plugin's notices (S37) | `gremlin_app::plugin_host::notices` (in memory, until dealt with or dismissed) | the replies of the plugin's calls | the notices line (01 S210), Health's Plugins part (01 S211) |
 | History entries of kind `plugin-file` (S27) | the writer, `native/crates/app/src/plugin_host/files.rs` | the writer, with each backup | History (Restore), Undo |
+
+- Future tools batch (2026-12-22, FT-SPEC, D-FUTURE-TOOLS; Spec: 01 S225-S242, 02 S154-S155, 06 S196-S197, 09 S194, 13 S138-S158, 15 S55), section 3 (owns): `plugin_trace.rs` owns the PLUGIN line text for plugin steps, script events, errors and dropped events; `doctor_checks/plugins.rs` owns the doctor's plugin and script load-error lines (S236, S237).
 
 ## 4. Entry points
 
@@ -118,6 +122,8 @@ Written from the contract (`claude/plans/2026-12-19-program-plugins/CONTRACT.md`
 
 - Action list (to-do 214, D-13-ACTION-LIST, built 2026-12-20, 13 S118-S128): the Plugins window and the plugin windows have window keys `plugins`, and `plugin.<pluginId>` for each plugin window (hyphens dropped: `plugin.eliteDangerous`, from `Commands.pluginKey`, 13 S126; 15 S42); every control in it declares an action (`actionId`) or a reason (`noAction`), so `action.list` / `action.run` reach each one with no click (guard: `native/crates/app/tests/action_guard.rs`).
 
+- Future tools batch (2026-12-22, FT-SPEC, D-FUTURE-TOOLS; Spec: 01 S225-S242, 02 S154-S155, 06 S196-S197, 09 S194, 13 S138-S158, 15 S55), section 4 (entry points): `plugin_trace::step` (`Worker::send`), `plugin_trace::dropped` (`Worker::push`, `events::send`), `plugin_trace::script` (`scripts.rs` `CallbackAction::process` and `fire`); `doctor_checks::plugins::checks()`.
+
 ## 5. Talks to
 
 | Who | How | What |
@@ -137,6 +143,8 @@ Written from the contract (`claude/plans/2026-12-19-program-plugins/CONTRACT.md`
 | Main window and Health (01 S210, S211) | `PortEvent::NoticesChanged` | the plugins' notices line and Health's **Plugins** part (S37) |
 | The program (devices, Run, profile) | the host's event hooks in `shell/program.rs` | S39 |
 | Elite's own files (outside Gremlin) | the host writes what the plugin plans, inside Elite's Bindings folder | S27; allowed while Elite runs |
+
+- Future tools batch (2026-12-22, FT-SPEC, D-FUTURE-TOOLS; Spec: 01 S225-S242, 02 S154-S155, 06 S196-S197, 09 S194, 13 S138-S158, 15 S55), section 5 (talks to): `plugin_trace` -> `gremlin_core::trace::global()` (`row_on`, `row_line` with `Row::PluginActivity`); `doctor_checks/plugins.rs` -> the plugin host rows (`PluginRow`) and the script list (`ScriptView`).
 
 ## 6. Threads and timers
 
@@ -231,7 +239,7 @@ Approved 2026-12-19 evening (user: "the list is done, build it"; answers in `cla
 - **S52** **Elite's report banner can be dismissed in Elite Dangerous: Commands.** When Elite has written a load report (`BindingLoadingErrors.log`), the banner at the top reads "Elite reported problems loading your keybinds on <date>." in yellow with **Details…** and **Dismiss**. **Dismiss** turns the same line grey and quiet, "Elite's last load report: <date> (seen).", still with **Details…**; it is remembered in the plugin's settings by the report's date and contents, so it stays grey after restarts, and turns yellow again by itself when Elite writes a new report. The live "not plugged in" warning has no Dismiss. Dismiss is also an action. [user 2026-12-20, "that mean then that I should be able to acknowledge the warning and it wont show again until something else is written?", "where do i go to view it after its dismised?", "lets just turn what it currently is into a greybackground?", "perfect, build that"; pictures claude/audits/2026-12-20-missing-devices/mockups/banner-dismiss-proposed.png, banner-grey-proposed.png]
 - **S53** **Accepted unbound commands in Elite Dangerous: Commands.** A command with no key or button can be accepted as unbound: **Accept Not Bound** on its right-click menu, and **Accept All Not Bound in This Group** on a group heading's right-click menu. An accepted command leaves the **Not bound** filter and count, is remembered in the plugin's settings, and is listed on the **Accepted** tab, which has two sections, **Accepted conflicts** (S34) and **Accepted Not Bound** (shown ACCEPTED NOT BOUND (n); each command with its area, **Go to** and a blue **Undo**); the tab's count is both together. A command that gets bound later drops off that list by itself. Both menu items and Undo are also actions. [user 2026-12-20, "lets also add unbound keys to an accepted tab, I can accept an unbound key. the accepted tab would be Accepted conflicts / accepted unbound. thoughts?", "yes, both ways, single command and whole group"; picture claude/audits/2026-12-20-missing-devices/mockups/accepted-two-proposed.png]
 - **S54** **Browse for the Elite folders.** Next to **Elite's Bindings folder** and **Game folder** in the Elite window, a **Browse…** button opens the program's folder chooser at the folder in the box; the chosen folder fills the box, and **Use This Folder** / **Use This Game Folder** then applies it as today. Each Browse… is also an action. [user 2026-12-20, "we need a folder chooser here, besides the use this folder for these two options."]
-- **S55** **Plugin activity row.** While the Trace tab's **Plugin activity** row is ticked (01 S225; setting 46), each of these writes one PLUGIN line, named by its plugin or script: an event given to a plugin or script, a control call a plugin makes, the time it took, an error or exception (with the script's name and line), and events dropped. Unticked, one check per event. In the same build, `perf.latency` is measured before and after (setting 13). [new 2026-12-22, user: "Approved", D-FUTURE-TOOLS] [test: to be written]
+- **S55** **Plugin activity row.** While the Trace tab's **Plugin activity** row is ticked (01 S225; setting 46), each of these writes one PLUGIN line, named by its plugin or script: an event given to a plugin or script, a control call a plugin makes, the time it took, an error or exception (with the script's name and line), and events dropped. Unticked, one check per event. In the same build, `perf.latency` is measured before and after (setting 13). [new 2026-12-22, user: "Approved", D-FUTURE-TOOLS] [test: rs:app::plugin_trace::tests::*, rs:app::plugin_host::tests::a_ticked_plugin_row_writes_a_line_for_a_call_and_a_push_only]
 
 ## 9. Questions for the user
 
@@ -302,6 +310,8 @@ Written from the contract (CONTRACT.md section 7); checked against the code at t
 - Plugin binding in the shown mode (2026-12-21, S16, PLG-MODE): `rs:app::plugin_host::tests::the_programs_applier_adds_into_the_mode_the_window_shows` (the program's applier world with a shown mode "Landing" puts a no-mode request there; fails on the old code: the program's world answered no mode, so the binding went into "Default").
 - Right-click keeps the list (2026-12-20, S51; fails on the build before): `test_right_click_keeps_the_list_open_and_marks_the_row` in `test/parity_ui/test_elite_keybinds_menu.py` (list stays open and the row is marked while the menu is up, Esc closes only the menu, Properties opens the box of the right-clicked entry and closes the list). Own keybinds can be named (S50; `set_friendly_name` accepts "game", `keybinds` and `keybinds_properties` return its `friendlyName`; Rust test `your_own_keybinds_can_be_named_and_cleared_and_unknown_ones_cannot`, window tests `test_your_own_keybinds_can_be_named_and_cleared` and `test_delete_is_refused_but_rename_works_for_your_own_keybinds`).
 - Elite window split by area (2026-12-20, to-do 224, no behaviour change): `native/crates/app/tests/plugins_qml_guard.rs` lists the 11 new pieces in `ELITE_PIECES`; `test/unit/test_section_delegate_guard.py` now finds the group-heading `section.delegate` in `CommandList.qml`; the Elite window tests (`test/parity_ui/test_elite_*.py`, `test_plugins_window.py`, `test_every_window_opens.py`) give the same results before and after, and screenshots of the top, the list, the tabs and the folder rows match pixel for pixel.
+
+- Future tools batch (2026-12-22, FT-SPEC, D-FUTURE-TOOLS; Spec: 01 S225-S242, 02 S154-S155, 06 S196-S197, 09 S194, 13 S138-S158, 15 S55), section 11 (tests): S55 `rs:app::plugin_trace::tests::*` 7 and `rs:app::plugin_host::tests::a_ticked_plugin_row_writes_a_line_for_a_call_and_a_push_only`; S236 `rs:app::doctor_checks::plugins::tests::*` 6. Unticked, each hook is one `row_on` load and builds nothing (the drop names are built lazily).
 
 ## 12. Review
 
