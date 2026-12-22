@@ -20,6 +20,7 @@ import Gremlin.Menus
 import "helpers.js" as Helpers
 import "window_registry.js" as Registry
 import "main_commands.js" as MainCommands
+import "open_ids.js" as OpenIds
 import "action_bridge.js" as ActionBridge
 
 ApplicationWindow {
@@ -167,15 +168,20 @@ ApplicationWindow {
     readonly property bool _configLive: !trayed || _keepConfigInTray
 
     // For the control API (Backend.setCommandBridge): the main window's
-    // commands, and running one by id as a menu click does.
+    // commands, and running one by id as a menu click does. The page and editor open ids
+    // (open_ids.js, 13 S143) ride beside them as rows in their own group; the menu, the
+    // shortcuts and the command palette never see them. An open id runs as
+    // OpenIds.OPEN_GROUP + JSON {id, args} and answers true once the page shows.
     function _apiCommandList() {
         return Commands.all().filter(function(c) { return c.owner === "main" || c.owner === "plugins" })
             .map(function(c) {
                 return { id: c.id, text: c.text, group: c.group || "", window: c.window === true }
-            })
+            }).concat(OpenIds.rows())
     }
 
     function _apiRunCommand(id) {
+        if (String(id).indexOf(OpenIds.OPEN_GROUP) === 0)
+            return OpenIds.run(JSON.parse(String(id).substring(OpenIds.OPEN_GROUP.length)))
         var c = Commands.get(id)
         if (!c || (c.owner !== "main" && c.owner !== "plugins"))
             return false

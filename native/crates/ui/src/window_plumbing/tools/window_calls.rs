@@ -15,22 +15,89 @@ use super::{bad, err, NOT_OFFSCREEN};
 use crate::window_plumbing::windows as cw;
 use crate::window_plumbing::windows::{CallError, Item, Kind};
 
-/// A main window menu command as `window.open` needs it.
+/// A main window menu command, or a page or editor open id, as `window.open` needs it.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Command {
     pub id: String,
     /// The command opens a window (`"window": true` in the list).
     pub window: bool,
+    /// "" for a menu command; "page" or "editor" for an open id (13 S143).
+    pub kind: String,
+    /// The arguments an open id needs, all required (device, binding); none for a menu command.
+    pub args: Vec<String>,
 }
 
-/// The main window's menu commands (`Backend.command_list` / `run_command_id`).
+/// The main window's menu commands and open ids (`Backend.command_list` / `run_command_id`).
 pub trait Commands {
+    /// The menu commands (`kind` empty) and the open ids (`kind` "page" or "editor").
     fn list(&self) -> Result<Vec<Command>, CallError>;
-    /// Runs a command by id; false when it can't be used now.
-    fn run(&self, id: &str) -> Result<bool, CallError>;
+    /// Runs a command, or opens a page or editor with its arguments; false when it can't be
+    /// used or shown now.
+    fn run(&self, row: &Command, args: &Map<String, Value>) -> Result<bool, CallError>;
 }
 
-/// `window.open`: runs a main window command whose row says it opens a window.
+/// The two lists `window.open`'s unknown-id error names (13 S143).
+fn lists_text(rows: &[Command]) -> String {
+    let windows: Vec<&str> = rows
+        .iter()
+        .filter(|r| r.kind.is_empty() && r.window)
+        .map(|r| r.id.as_str())
+        .collect();
+    let opens: Vec<String> = rows
+        .iter()
+        .filter(|r| !r.kind.is_empty())
+        .map(|r| {
+            if r.args.is_empty() {
+                r.id.clone()
+            } else {
+                format!("{} ({})", r.id, r.args.join(", "))
+            }
+        })
+        .collect();
+    format!(
+        "Menu windows: {}. Pages and editors: {}.",
+        windows.join(", "),
+        opens.join(", ")
+    )
+}
+
+/// The arguments `window.open` was given for an open id: exactly the ones the id declares.
+fn open_args(row: &Command, args: &Value) -> Result<Map<String, Value>, CallError> {
+    let given = match args.get("args") {
+        None | Some(Value::Null) => Map::new(),
+        Some(Value::Object(m)) => m.clone(),
+        Some(_) => return Err(bad("window.open args must be an object.".into())),
+    };
+    if row.kind.is_empty() {
+        if !given.is_empty() {
+            return Err(bad(format!("{} takes no args.", cw::q(&row.id))));
+        }
+        return Ok(given);
+    }
+    if let Some(extra) = given.keys().find(|k| !row.args.contains(k)) {
+        let takes = if row.args.is_empty() {
+            "no args".to_owned()
+        } else {
+            row.args.join(", ")
+        };
+        return Err(bad(format!(
+            "{} takes {takes}, not {}.",
+            cw::q(&row.id),
+            cw::q(extra)
+        )));
+    }
+    for name in &row.args {
+        let ok =
+            matches!(given.get(name), Some(Value::String(s)) if !pytext::strip(s).is_empty());
+        if !ok {
+            return Err(bad(format!("{} needs args.{name}.", cw::q(&row.id))));
+        }
+    }
+    Ok(given)
+}
+
+/// `window.open`: runs a main window command whose row says it opens a window, or opens a
+/// page or editor by its open id (13 S143); it answers when the page shows.
 pub fn open_call(commands: &dyn Commands, args: &Value) -> Result<Done, CallError> {
     let id = text_arg(args, "id", "window.open")?;
     let rows = commands.list()?;
@@ -42,11 +109,15 @@ pub fn open_call(commands: &dyn Commands, args: &Value) -> Result<Done, CallErro
     }
     let Some(row) = rows.iter().find(|r| r.id == id) else {
         return Err(err(
-            format!("No command called {}.", cw::q(id)),
+            format!(
+                "No window, page or editor called {}. {}",
+                cw::q(id),
+                lists_text(&rows)
+            ),
             "not_found",
         ));
     };
-    if !row.window {
+    if row.kind.is_empty() && !row.window {
         return Err(err(
             format!(
                 "{} opens no window; run it with command.run (gremlin-ctl run-command).",
@@ -55,15 +126,24 @@ pub fn open_call(commands: &dyn Commands, args: &Value) -> Result<Done, CallErro
             "refused",
         ));
     }
-    if !commands.run(id)? {
-        return Err(err(
-            format!("{} can't be used now.", cw::q(id)),
-            "not_ready",
-        ));
+    let given = open_args(row, args)?;
+    if !commands.run(row, &given)? {
+        let why = if row.kind.is_empty() {
+            "can't be used now"
+        } else {
+            "isn't showing; it can't be shown now"
+        };
+        return Err(err(format!("{} {why}.", cw::q(id)), "not_ready"));
+    }
+    if row.kind.is_empty() {
+        return done(
+            json!({"ran": true}),
+            Some(format!("Ran menu command {}", cw::q(id))),
+        );
     }
     done(
-        json!({"ran": true}),
-        Some(format!("Ran menu command {}", cw::q(id))),
+        json!({"opened": id, "kind": row.kind}),
+        Some(format!("Opened {} {}", row.kind, cw::q(id))),
     )
 }
 
@@ -352,3 +432,6 @@ pub(super) fn fire_timers_call(
     }
     done(json!({"fired": fired}), None)
 }
+
+#[cfg(test)]
+mod tests;
