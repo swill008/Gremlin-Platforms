@@ -84,6 +84,13 @@ pub mod ffi {
         fn ui_effects_enabled() -> bool;
         /// `help.get` / `help.search`: the Help book as JSON, `{"error"}` when it did not load.
         fn help_book_json(qml_root: &str) -> String;
+        /// `screens.list`: every screen as JSON [{"name","x","y","width","height","scale",
+        /// "refresh","primary"}].
+        fn screens_json() -> String;
+        /// `window.move`: moves the window's top-left corner; false when it is gone.
+        fn move_window(window: usize, x: i32, y: i32) -> bool;
+        /// `window.state`: 0 hide, 1 normal, 2 minimize, 3 maximize; false when it is gone.
+        fn set_window_state(window: usize, state: i32) -> bool;
     }
 
     extern "Rust" {
@@ -97,8 +104,9 @@ pub use ffi::{
     activate, animations_set, click_held, clipboard_set_text, clipboard_text, close_window,
     dialog_watch_install, dialogs_pending, field_text, finish_edit, fire_timers, focus_item,
     focused_id, folder_of, grab_window, grab_window_rect, help_book_json, hold_item, items_json,
-    key, menu_read, mouse, platform_name, resize, scroll_item, set_text, set_value, type_keys,
-    ui_effects_enabled, unsaved_windows_json, window_geometry, window_source, windows_json,
+    key, menu_read, mouse, move_window, platform_name, resize, screens_json, scroll_item,
+    set_text, set_value, set_window_state, type_keys, ui_effects_enabled, unsaved_windows_json,
+    window_geometry, window_source, windows_json,
 };
 
 use std::collections::VecDeque;

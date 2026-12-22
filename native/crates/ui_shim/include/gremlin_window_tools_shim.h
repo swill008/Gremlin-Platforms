@@ -113,4 +113,12 @@ bool ui_effects_enabled();
 // visible text, from help_search.js); {"error": text} when it did not load. Main thread.
 rust::String help_book_json(rust::Str qml_root);
 
+// screens.list / the facts screens section (13 S142): every screen as JSON [{"name", "x", "y",
+// "width", "height" (the available area, desktop pixels), "scale", "refresh", "primary"}].
+rust::String screens_json();
+// window.move: moves the window's top-left corner; false when the window is gone.
+bool move_window(std::size_t window, std::int32_t x, std::int32_t y);
+// window.state: 0 hide, 1 show normal, 2 minimize, 3 maximize; false when the window is gone.
+bool set_window_state(std::size_t window, std::int32_t state);
+
 }  // namespace gremlin_window_tools
