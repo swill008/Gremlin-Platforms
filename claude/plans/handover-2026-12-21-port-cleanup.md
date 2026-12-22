@@ -212,3 +212,32 @@ Done since 15:00 and installed 19:04 (dev build, act/stage2 c3c32c498, local onl
 - Checks: clippy x3 clean; crate tests 5153 + 1369 passed; window audit 8/8; window tests
   445 passed + 1 fixed (Elite folder helper race); living documents updated.
 Open: to-do 231 (shim window-tools tests stall beside heavy builds). Nothing pushed.
+
+## 19:33 state (read first after a compaction) — RELEASE 2.0.7 IN PROGRESS
+
+User said "go ahead and release this on github" (lifts the no-push rule for this release);
+version 2.0.7 approved ("approve as recommended"). Branch act/stage2 (local), HEAD f6fb4c92c+.
+Release steps (RELEASING.md), status:
+- [x] 1 version.json = 2.0.7 (2.0.6 is the latest published).
+- [x] 2 release-notes/2.0.7.md folded from DRAFT-next, "Released 2026-12-21"; DRAFT-next reset (5e80eba24).
+- [x] 3 full map check (MAP-CHECK cf327d688 + MAP-COUNT 1-3: 134 stale line counts fixed); one-time code: none open.
+- [ ] FU-SHIM (agent, worktree E:\RustBuild\wt\fu-shim-1221, branch fu-shim-1221): to-do 231, the
+      ui_shim window_tools_ffi tests that stall under load (load test announced to the user). When it
+      reports: review, merge, it also removes to-do 231.
+- [ ] 4-5 one release build (bash /e/RustBuild/stage2-build.sh), crate tests (cargo test --workspace
+      --no-fail-fast; cargo test -p gremlin_ui -p gremlin_ui_shim --features gremlin_ui/qt_base; window
+      audit with GREMLIN_WINDOW_AUDIT_EXE=E:/RustBuild/act-stage2-deploy/app/gremlin_app.exe), then the
+      installer (bash /e/RustBuild/stage2-inst.sh). Chain script: E:\Claude\claude\s\697978981186\scratchpad\final_chain.sh.
+- [ ] 6 install on the user's PC: check `gremlin-ctl state` (unsaved/run; ask before stopping a Run),
+      backup to E:\RustBuild\backup-..., `gremlin-ctl program exit save`, silent Setup /VERYSILENT, start
+      via explorer.exe; check What's New shows 2.0.7 "Released 2026-12-21".
+- [ ] 7 push act/stage2 HEAD to origin rust-port (fast-forward; earlier releases were built from
+      rust-port), wait for CI green (gh run watch).
+- [ ] 8 gh workflow run release-exe.yml on rust-port with publish ticked (workflow_dispatch input), wait.
+- [ ] 9 check the published release (notes, file names carry 2.0.7). 10 draft already reset.
+- [ ] after: hand-over + timings rows; memory dev-builds-no-push stays (no push again until told).
+Done today since 19:07: FU-232 (vJoy list once per claims refresh), test fixes FX-A/B/C, Elite folder
+helper Read Again, docs DOC-LIVE/DOC-NOTES, dev build installed 19:04, windows re-timed (vJoy Viewer
+1.9->0.37 s, Live Log 2.8->0.23 s, Mapping Editor 1.1->0.49 s; audit 2026-12-21-window-speed).
+User answers this evening: Help about the Device Helper stays as it is (b). Installed program memory:
+260 MB private, 26 MB working set while hidden (asked 19:28).
