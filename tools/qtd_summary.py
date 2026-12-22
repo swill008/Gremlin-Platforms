@@ -13,12 +13,11 @@ count), creation cost per QML file (count, total and self time), compile cost pe
 file, the slowest bindings and signal handlers, and the JavaScript heap over time
 (used and allocated per second). --diff shows before and after.
 
-UNVERIFIED (left for the first real trace after the build): the parser follows the
-.qtd layout from Qt knowledge: a <trace> root with <eventData> holding <event index=
-type= filename= line= details=> and <profilerDataModel> holding <range startTime=
-duration= eventIndex= ...> (times in nanoseconds). The attribute names of pixmap and
-memory ranges are tried in several spellings (see PIXMAP_* and MEMORY_* below). Check
-it against one real recording and fix the names here if it differs.
+The layout is the one qmlprofiler 6.11.2 writes: <eventData> holds <event index=...> with
+child elements (<type>, <filename>, <line>, <details>, <cacheEventType>,
+<memoryEventType>) and the ranges follow as <range startTime= duration= eventIndex=
+width= height= amount=/> (times in nanoseconds). Picture event kinds: 0 size known,
+3 loading started. Memory event kinds: 0 heap page, 1 large item, 2 small item.
 """
 
 from __future__ import annotations
@@ -31,19 +30,13 @@ from collections import defaultdict
 from pathlib import Path
 
 NS = 1_000_000_000
-PIXMAP_SIZE_KINDS = ("pixmapsizeknown", "pixmap_size_known", "sizeknown")
-PIXMAP_LOAD_KINDS = ("pixmaploadingstarted", "pixmap_loading_started", "loadingstarted")
-PIXMAP_KIND_ATTRS = ("pixmapEventType", "cacheEventType", "pixmapeventtype", "subtype")
-MEMORY_KIND_ATTRS = ("memoryEventType", "memorytype", "subtype")
-HEAP_PAGE_KINDS = ("heappage", "heap_page")
-HEAP_USED_KINDS = ("smallitem", "largeitem", "small_item", "large_item")
+PIXMAP_LOAD_KIND = "3"
+HEAP_PAGE_KIND = "0"
+HEAP_USED_KINDS = ("1", "2")
 
 
-def _attr(attrib, *names: str, default: str = "") -> str:
-    for n in names:
-        if n in attrib:
-            return attrib[n]
-    return default
+def _attr(attrib, name: str, default: str = "") -> str:
+    return attrib.get(name, default)
 
 
 def _num(text: str, default: float = 0.0) -> float:
@@ -66,11 +59,14 @@ def parse(path: Path | str) -> Trace:
     for _ev, el in ET.iterparse(str(path), events=("end",)):
         if el.tag == "event":
             idx = int(_num(el.attrib.get("index", "-1"), -1))
+            f = {c.tag: (c.text or "") for c in el}
             t.events[idx] = {
-                "type": _attr(el.attrib, "type").lower(),
-                "file": _attr(el.attrib, "filename"),
-                "line": _attr(el.attrib, "line"),
-                "details": _attr(el.attrib, "details", "displayname", "message"),
+                "type": f.get("type", "").lower(),
+                "file": f.get("filename", ""),
+                "line": f.get("line", ""),
+                "details": f.get("details") or f.get("displayname", ""),
+                "cache_kind": f.get("cacheEventType", ""),
+                "memory_kind": f.get("memoryEventType", ""),
             }
             el.clear()
         elif el.tag == "range":
@@ -120,14 +116,13 @@ def pictures(trace: Trace) -> list[dict]:
         ev = trace.events.get(r["event"], {})
         if ev.get("type") != "pixmapcache":
             continue
-        kind = _attr(r["attrs"], *PIXMAP_KIND_ATTRS).lower()
         name = _file_name(ev) if _file_name(ev) != "(unknown)" else (ev["details"] or "(unknown)")
         row = seen.setdefault(name, {"file": name, "width": 0, "height": 0, "bytes": 0, "loads": 0})
-        if kind in PIXMAP_SIZE_KINDS or "width" in r["attrs"]:
+        if "width" in r["attrs"]:
             w, h = int(_num(r["attrs"].get("width", "0"))), int(_num(r["attrs"].get("height", "0")))
             if w * h > row["width"] * row["height"]:
                 row.update(width=w, height=h, bytes=w * h * 4)
-        if kind in PIXMAP_LOAD_KINDS:
+        if ev["cache_kind"] == PIXMAP_LOAD_KIND:
             row["loads"] += 1
     return sorted(seen.values(), key=lambda p: -p["bytes"])
 
@@ -136,12 +131,13 @@ def heap(trace: Trace) -> list[dict]:
     """JavaScript heap per second: allocated (heap pages) and used (small and large items), in bytes."""
     deltas: dict[int, list[float]] = defaultdict(lambda: [0.0, 0.0])
     for r in trace.ranges:
-        if trace.events.get(r["event"], {}).get("type") != "memoryallocation":
+        ev = trace.events.get(r["event"], {})
+        if ev.get("type") != "memoryallocation":
             continue
-        kind = _attr(r["attrs"], *MEMORY_KIND_ATTRS).lower()
-        amount = _num(r["attrs"].get("amount", r["attrs"].get("size", "0")))
+        kind = ev["memory_kind"]
+        amount = _num(r["attrs"].get("amount", "0"))
         second = int(r["start"] // NS)
-        if kind in HEAP_PAGE_KINDS:
+        if kind == HEAP_PAGE_KIND:
             deltas[second][0] += amount
         elif kind in HEAP_USED_KINDS:
             deltas[second][1] += amount
