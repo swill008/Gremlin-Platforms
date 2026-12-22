@@ -482,6 +482,7 @@ function topics() {
                 + "<h4>Good to know</h4>"
                 + "<ul>"
                 + "<li>Pad 1 is <b>Xbox 360 Controller</b>; pads 2-4 are Xbox 360 2, Xbox 360 3 and Xbox 360 4.</li>"
+                + "<li>Lowering the number unplugs the extra pads at once, also during a Run.</li>"
                 + "<li>If you lower the number while a pad you turn off still has Map to Xbox actions, Xbox Setup lists them and asks first.<ul>"
                 + "<li><b>Yes</b> keeps them, marked with a red ⚠, until you move them to a pad that is on or raise the number again.</li>"
                 + "</ul></li>"
