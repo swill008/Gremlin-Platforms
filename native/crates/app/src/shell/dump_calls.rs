@@ -23,7 +23,7 @@ use std::sync::Arc;
 use gremlin_core::control::{Arg, ArgType, CallError, CallSpec, Code, ControlApi};
 use gremlin_os_win::crash_dump::{on_request_name, write_dump_now, Stamp};
 use gremlin_os_win::freeze_sample::exe_build_id;
-use gremlin_os_win::stall_report;
+use gremlin_os_win::stall_report::{self, ExportCache};
 use serde_json::{json, Map, Value};
 
 /// How many names `program-<time>-<n>.dmp` are tried before giving up.
@@ -39,7 +39,8 @@ const HOW_TO_NAME: &str = "Frames shown as module+0xoffset are not named. Save t
 /// One thread of the sample.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) struct ThreadStack {
-    /// The name Windows has for the thread, if it was given one.
+    /// The name Windows has for the thread, if it was given one. (`named` in the answer means
+    /// this, not that the frames are named: symbol-file naming is a known gap, map section 10.)
     pub name: Option<String>,
     pub os_id: u32,
     /// Innermost first; empty when the stack could not be read.
@@ -69,13 +70,16 @@ impl Source for WindowsSource {
 
     fn threads(&self) -> Vec<ThreadStack> {
         let me = stall_report::current_thread_id();
+        // One export cache for the whole call, dropped when the sample is done.
+        let mut cache = ExportCache::new();
         stall_report::process_thread_ids()
             .into_iter()
             .filter(|id| *id != me)
             .map(|os_id| ThreadStack {
                 name: stall_report::thread_name(os_id),
                 os_id,
-                frames: stall_report::sample_native_stack(os_id).unwrap_or_default(),
+                frames: stall_report::sample_native_stack(os_id, &mut cache)
+                    .unwrap_or_default(),
             })
             .collect()
     }
