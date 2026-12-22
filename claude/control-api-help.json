@@ -737,6 +737,56 @@
  },
  {
   "args": {
+   "a": {
+    "choices": null,
+    "help": "A kept set's name, or 'now'.",
+    "max": null,
+    "min": null,
+    "required": true,
+    "type": "str"
+   },
+   "b": {
+    "choices": null,
+    "help": "A kept set's name, or 'now'.",
+    "max": null,
+    "min": null,
+    "required": true,
+    "type": "str"
+   }
+  },
+  "name": "facts.compare",
+  "summary": "The differences between two fact sets {a, b}, field by field: each with its path (e.g. memory.private_bytes), both values and, for numbers, the change b - a; and how many fields are the same. 'now' reads the facts now."
+ },
+ {
+  "args": {
+   "name": {
+    "choices": null,
+    "help": "1 to 40 letters, digits, spaces, _, . or -; not 'now'.",
+    "max": null,
+    "min": null,
+    "required": true,
+    "type": "str"
+   }
+  },
+  "name": "facts.keep",
+  "summary": "Keeps every fact section read now under a name {name}, in memory only (never saved). At most 4 sets: a further one drops the oldest, and the answer names it (dropped). A name kept again is replaced."
+ },
+ {
+  "args": {
+   "section": {
+    "choices": null,
+    "help": "Only this section, e.g. memory.",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "str"
+   }
+  },
+  "name": "facts.read",
+  "summary": "Named fact sections read now {section?} (memory first); also the section names and the kept sets' names."
+ },
+ {
+  "args": {
    "check": {
     "choices": [
      "notFound",
@@ -1746,6 +1796,36 @@
  },
  {
   "args": {
+   "breakdown": {
+    "choices": null,
+    "help": "true: also memory by kind, the largest loaded files and the heaps (tens of ms).",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "bool"
+   },
+   "release": {
+    "choices": null,
+    "help": "true: first run the memory release, then answer the numbers before and after.",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "bool"
+   },
+   "windows": {
+    "choices": null,
+    "help": "true: also each open window's lines (graphics device, screen, size, items, types, pictures).",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "bool"
+   }
+  },
+  "name": "perf.memory",
+  "summary": "The program's memory read now {windows?, breakdown?, release?}: private memory, memory in RAM, graphics memory per card, threads, handles, the graphics drivers loaded and processor use since start; the newest MEMORY lines; whether the Memory \u203a Process sampler runs (sampling). Works with every Memory part unticked and tracing off."
+ },
+ {
+  "args": {
    "after": {
     "choices": null,
     "help": "Only lines numbered after this.",
@@ -2089,6 +2169,14 @@
     "required": false,
     "type": "bool"
    },
+   "qt_env": {
+    "choices": null,
+    "help": "Qt switches for the next start only {NAME: VALUE} (13 S135), never saved: QSG_RENDER_LOOP, QSG_NO_DEPTH_BUFFER, QSG_NO_STENCIL_BUFFER, QSG_SAMPLES, QSG_ATLAS_WIDTH, QSG_ATLAS_HEIGHT, QSG_ATLAS_OVERLAY, QT_D3D_NO_SUBALLOC, QT_D3D_MAX_FRAME_LATENCY, QT_RHI_LEAK_CHECK, QML_DISABLE_DISK_CACHE, QV4_MM_AGGRESSIVE_GC, QML_IMPORT_TRACE, GREMLIN_QT_GLYPH_CACHE_LOG. Slow ones are only for test copies.",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "object"
+   },
    "save": {
     "choices": null,
     "help": "true: save the open profile's changes first.",
@@ -2099,12 +2187,107 @@
    }
   },
   "name": "program.restart",
-  "summary": "Ends the program and starts it again, as program.exit {save?, discard?}; refused in test mode."
+  "summary": "Ends the program and starts it again, as program.exit {save?, discard?, qt_env?}; refused in test mode."
  },
  {
   "args": {},
   "name": "program.version",
   "summary": "The program's version, release, commit, build time and API version."
+ },
+ {
+  "args": {
+   "confirm": {
+    "choices": null,
+    "help": "true: start it (a connected tool can run code in the program).",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "bool"
+   },
+   "discard": {
+    "choices": null,
+    "help": "true: end without saving any unsaved changes.",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "bool"
+   },
+   "save": {
+    "choices": null,
+    "help": "true: save the open profile's changes first.",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "bool"
+   },
+   "services": {
+    "choices": null,
+    "help": "all (the default) or a comma list of service sets.",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "str"
+   },
+   "transport": {
+    "choices": null,
+    "help": "tcp (the default), local:<name> or native.",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "str"
+   }
+  },
+  "name": "qml.debug.start",
+  "summary": "Restarts the program with the QML debug server on {services?, transport?, save?, discard?, confirm}: services all (the default) or a comma list of debugger, inspector, profiler, native, preview, messages, eventreplay; transport tcp (the default: 127.0.0.1 at a port picked at start), local:<name> or native. The same checks for unsaved work as program.restart; refused in test mode and without confirm: true."
+ },
+ {
+  "args": {},
+  "name": "qml.debug.status",
+  "summary": "Whether the QML debug server is on, its services, its connection and who asked (13 S134)."
+ },
+ {
+  "args": {
+   "mark": {
+    "choices": null,
+    "help": "true: set the mark (every count starts again).",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "bool"
+   },
+   "since": {
+    "choices": null,
+    "help": "true: the counts since the mark (also the default).",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "bool"
+   },
+   "top": {
+    "choices": null,
+    "help": "How many types, most first (20 if not given).",
+    "max": 200,
+    "min": 1,
+    "required": false,
+    "type": "int"
+   }
+  },
+  "name": "qml.objects",
+  "summary": "QML objects made, ended and alive by type and file since the mark {mark?, since?, top?}; mark: true sets the mark. Needs the census on (Memory \u203a QML objects ticked with Tracing on, or --qml-census)."
+ },
+ {
+  "args": {
+   "top": {
+    "choices": null,
+    "help": "How many types, most first (20 if not given).",
+    "max": 200,
+    "min": 1,
+    "required": false,
+    "type": "int"
+   }
+  },
+  "name": "qml.objects.now",
+  "summary": "Every QML object that exists now, counted by type and file in all windows and the engines' root objects {top?}; no mark, no restart, works with the census off."
  },
  {
   "args": {
@@ -2506,6 +2689,11 @@
   "summary": "Test mode: OSC's listener on 127.0.0.1 with an OS-picked port {on}; the answer is {port} when on, {} when off."
  },
  {
+  "args": {},
+  "name": "test.paths",
+  "summary": "Test mode: the folders in use, all inside the test home, and the chosen folders outside it that were not used."
+ },
+ {
   "args": {
    "axes": {
     "choices": null,
@@ -2897,7 +3085,7 @@
    }
   },
   "name": "trace.controls",
-  "summary": "What the Trace tab shows {device?}: each connected device with its controls, where each goes, and what is ticked; the rows; the file's size and rate settings."
+  "summary": "What the Trace tab shows {device?}: each connected device with its controls, where each goes, and what is ticked; the rows (the Memory and Qt categories rows and their parts among them); the file's size and rate settings."
  },
  {
   "args": {
@@ -2955,7 +3143,7 @@
    },
    "points": {
     "choices": null,
-    "help": "Only these points: RAW, WIRING, OUTPUT, BLOCKED, EVENT, HIDHIDE, SCREEN SAVER, OSC, WINDOW, TIMING, RESPONSE, OUT OF STEP.",
+    "help": "Only these points: RAW, WIRING, OUTPUT, BLOCKED, EVENT, HIDHIDE, SCREEN SAVER, OSC, WINDOW, TIMING, RESPONSE, OUT OF STEP, MEMORY.",
     "max": null,
     "min": null,
     "required": false,
@@ -3025,7 +3213,7 @@
    },
    "rows": {
     "choices": null,
-    "help": "{\"window\": true, \"response-times/devices\": false, ...} (trace.status lists the names).",
+    "help": "{\"window\": true, \"response-times/devices\": false, ...} (trace.status lists the names; the unticked-by-default response-times/device-answers, response-times/lists-cards and response-times/live-log time the window-speed steps; memory, memory/process, memory/windows, memory/breakdown and memory/qml-objects are the Memory row, qt-categories, qt-categories/memory and qt-categories/speed the Qt categories row, all unticked by default).",
     "max": null,
     "min": null,
     "required": false,
@@ -3801,7 +3989,7 @@
  {
   "args": {},
   "name": "xbox.pads",
-  "summary": "The Xbox pads the program sends to: each pad's name, whether it is plugged in now and its XInput slot. Never probes the ViGEm bus or plugs a pad."
+  "summary": "The Xbox pads the program sends to: each pad's name, whether it is plugged in now and its XInput slot. `output` says whether Xbox output is on in Xbox Setup. Never probes the ViGEm bus or plugs a pad."
  },
  {
   "args": {

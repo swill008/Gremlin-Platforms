@@ -2,7 +2,7 @@
 
 <!-- Made by tools/control_api_reference.py; do not edit by hand. test/unit/test_control_api_reference.py fails when it is stale. -->
 
-Every call of the control API (151 calls, test-mode calls included), as the program's own `help` call lists them. The calls are reached with `gremlin-ctl call <name> '<json args>'` (add `--json` for the raw answer), or through the MCP server's tool of the same call (`tools/gremlin_mcp/README.md`). Control from other programs must be on (Options › General › Allow control from other programs).
+Every call of the control API (160 calls, test-mode calls included), as the program's own `help` call lists them. The calls are reached with `gremlin-ctl call <name> '<json args>'` (add `--json` for the raw answer), or through the MCP server's tool of the same call (`tools/gremlin_mcp/README.md`). Control from other programs must be on (Options › General › Allow control from other programs).
 
 - Behaviour spec: `claude/program-map/13-control-api.md` (each call's spec lines are quoted below).
 - Messages: a request `{"call", "args"}` answers `{"ok": true, "result"}` or `{"ok": false, "error", "code"}` (S9).
@@ -24,6 +24,7 @@ Every call of the control API (151 calls, test-mode calls included), as the prog
 - **devices**: [`devices.info`](#devicesinfo), [`devices.rescan`](#devicesrescan)
 - **drivers**: [`drivers.status`](#driversstatus)
 - **events**: [`events.tail`](#eventstail)
+- **facts**: [`facts.compare`](#factscompare), [`facts.keep`](#factskeep), [`facts.read`](#factsread)
 - **health**: [`health.list`](#healthlist)
 - **help**: [`help.get`](#helpget), [`help.search`](#helpsearch)
 - **hidhide**: [`hidhide.state`](#hidhidestate)
@@ -41,10 +42,11 @@ Every call of the control API (151 calls, test-mode calls included), as the prog
 - **options**: [`options.changed`](#optionschanged), [`options.list`](#optionslist)
 - **osc**: [`osc.recent`](#oscrecent), [`osc.send`](#oscsend)
 - **outputs**: [`outputs.held`](#outputsheld), [`outputs.recent`](#outputsrecent), [`outputs.release_all`](#outputsrelease_all)
-- **perf**: [`perf.latency`](#perflatency), [`perf.response`](#perfresponse)
+- **perf**: [`perf.latency`](#perflatency), [`perf.memory`](#perfmemory), [`perf.response`](#perfresponse)
 - **plugins**: [`plugins.call`](#pluginscall), [`plugins.disable`](#pluginsdisable), [`plugins.dismiss`](#pluginsdismiss), [`plugins.enable`](#pluginsenable), [`plugins.events`](#pluginsevents), [`plugins.list`](#pluginslist), [`plugins.notices`](#pluginsnotices), [`plugins.snapshots`](#pluginssnapshots)
 - **profile**: [`profile.export`](#profileexport), [`profile.get`](#profileget), [`profile.import`](#profileimport), [`profile.load`](#profileload), [`profile.save`](#profilesave), [`profile.settings`](#profilesettings), [`profile.state`](#profilestate)
 - **program**: [`program.exit`](#programexit), [`program.paths`](#programpaths), [`program.ping`](#programping), [`program.restart`](#programrestart), [`program.version`](#programversion)
+- **qml**: [`qml.debug.start`](#qmldebugstart), [`qml.debug.status`](#qmldebugstatus), [`qml.objects`](#qmlobjects), [`qml.objects.now`](#qmlobjectsnow)
 - **qt**: [`qt.log`](#qtlog)
 - **run**: [`run.pause`](#runpause), [`run.resume`](#runresume), [`run.start`](#runstart), [`run.stop`](#runstop)
 - **scripts**: [`scripts.list`](#scriptslist), [`scripts.set`](#scriptsset)
@@ -52,7 +54,7 @@ Every call of the control API (151 calls, test-mode calls included), as the prog
 - **settings**: [`settings.flush`](#settingsflush), [`settings.get`](#settingsget)
 - **ssm**: [`ssm.status`](#ssmstatus), [`ssm.test`](#ssmtest)
 - **support**: [`support.bundle`](#supportbundle)
-- **test**: [`test.animations`](#testanimations), [`test.answer_dialog`](#testanswer_dialog), [`test.clipboard`](#testclipboard), [`test.clock.set`](#testclockset), [`test.fire_timers`](#testfire_timers), [`test.osc_loopback`](#testosc_loopback), [`test.plug`](#testplug), [`test.plug_keyboard`](#testplug_keyboard), [`test.read_outputs`](#testread_outputs), [`test.read_tray`](#testread_tray), [`test.reset`](#testreset), [`test.restore`](#testrestore), [`test.send_input`](#testsend_input), [`test.set_driver`](#testset_driver), [`test.set_scans`](#testset_scans), [`test.set_windows`](#testset_windows), [`test.snapshot`](#testsnapshot), [`test.step_clock`](#teststep_clock), [`test.unplug`](#testunplug)
+- **test**: [`test.animations`](#testanimations), [`test.answer_dialog`](#testanswer_dialog), [`test.clipboard`](#testclipboard), [`test.clock.set`](#testclockset), [`test.fire_timers`](#testfire_timers), [`test.osc_loopback`](#testosc_loopback), [`test.paths`](#testpaths), [`test.plug`](#testplug), [`test.plug_keyboard`](#testplug_keyboard), [`test.read_outputs`](#testread_outputs), [`test.read_tray`](#testread_tray), [`test.reset`](#testreset), [`test.restore`](#testrestore), [`test.send_input`](#testsend_input), [`test.set_driver`](#testset_driver), [`test.set_scans`](#testset_scans), [`test.set_windows`](#testset_windows), [`test.snapshot`](#testsnapshot), [`test.step_clock`](#teststep_clock), [`test.unplug`](#testunplug)
 - **threads**: [`threads.list`](#threadslist)
 - **trace**: [`trace.controls`](#tracecontrols), [`trace.off`](#traceoff), [`trace.on`](#traceon), [`trace.read`](#traceread), [`trace.set`](#traceset), [`trace.status`](#tracestatus)
 - **undo**: [`undo.list`](#undolist)
@@ -529,6 +531,58 @@ What happened in the program (notices such as profileChanged, modesChanged, log 
 - **S62** **`events.tail {after?, kinds?, limit?}`** (R) reads the program's event feed so a script need not poll: a bounded ring (5,000 entries) of {n, t_ms, kind, data} (`n` the entry's number, `t_ms` its time in milliseconds on the program's clock) filled by the program's own notices (profile changed, modes changed, bindings changed, device names changed, module files changed, config changed), the plugin events (S80), the Run's starts and stops, device plugged and unplugged, and window opened and closed. The answer is {events, next, first} with the same marker meaning as `qt.log` (S54): `after` is a `next` an earlier answer gave (0 for all), `first` is the marker of the oldest event still kept, an older `after` gives the oldest ones kept; `kinds` filters. The ring's owner is in `shell/ctl_calls.rs` (C1's files); the subscribers never hold a lock while they push. [user 2026-12-19, "add all of them, next batch", D-CONTROL-API-1] [test: `rs:app::shell::ctl_calls::events::tests::the_ring_keeps_numbers_drops_the_oldest_and_filters_by_kind`, `rs:app::shell::ctl_calls::tests::events_tail_follows_the_notices_and_the_log_marks`] The ring keeps what the program's notice hub publishes, so the missing kinds are added to the code as notice topics the ring keeps: `runStarted`, `runStopped`, `devicePlugged`, `deviceUnplugged`, `windowOpened`, `windowClosed`, and the plugin events `pluginEnabled`, `pluginDisabled`, `pluginNotAnswering`, `pluginNotice` (data {id, name}, and `text` for a notice). The keys are `n` and `t_ms` (the code's), not `seq` and `t`. [changed 2026-12-20, user: all as recommended, D-AUDIT-FIXES] Kinds and their data: `runStarted` {profile}, `runStopped`, `devicePlugged` / `deviceUnplugged` {guid, name}, `windowOpened` / `windowClosed` {title} (windows are checked every 500 ms), `pluginEnabled` / `pluginDisabled` / `pluginNotAnswering` {id, name}, `pluginNotice` {id, name, text}. [changed 2026-12-20, user: all as recommended, D-AUDIT-FIXES]
 - **S63** **`wait.until {what, field?, equals? | not_equals? | exists?, args?, timeout_s?, interval_ms?}`** (R) waits (S59) until a small declarative condition holds on a read call: `what` is the name of a call that only reads (`state`, `window.list`, `events.tail`, `outputs.recent`, ...; a call that isn't one is `refused`, an unknown name `unknown_call`), polled with `args` every `interval_ms` (default 50) without its log line; `field` is a dotted path into the result (numbers index lists; none: the whole result). The condition is `equals` (the value is that), `not_equals`, or `exists` (true: the path is present; false: absent); none given: the value is truthy, e.g. `{what: "state", field: "run", equals: "running"}`. No expressions. The answer is {met: true, waited_ms, value}; the limit passing (`timeout_s`, default 10, at most 30) is the `timeout` error whose text says what was last read. gremlin-ctl: `wait until state FIELD VALUE [SECONDS]` makes the `state` form; the other conditions are made with `call wait.until '{...}'`. [decision 2026-12-19: the code's design stands over the first draft's state/event/window/setting/output kinds] **`wait.idle {timeout_s?}`** (R) waits until the program has nothing pending on any path a test cares about, in this order, each bounded: the main-thread job queue empty, the input thread's queue empty, the pump caught up, macros settled (S35), keys sent, no window still opening or animating; it answers {idle: true, waited_ms}. In normal mode only the parts that exist are checked. Neither takes an action. [user 2026-12-19, answer 1a, D-CONTROL-API-1] [test: `rs:app::shell::ctl_calls::tests::wait_until_polls_a_read_call_and_lets_other_calls_run`, `rs:app::shell::ctl_calls::tests::wait_idle_the_wait_flag_and_the_batch`]
 - **S86** **`trace.read {after?, points?, find?, warnings?, limit?}`** (R) answers the Trace tab's ring (the last 5,000 lines) as data: {tracing, lines: [{n, time, control, point, detail, warning}], next, first, cleared?}. `n` is a running line number the Tracer keeps (a count of every line ever added; Clear View does not reset it), so `after: <next>` follows the trace without re-reading, as `events.tail` does (S62); `first` is the oldest line still in the ring and `cleared` says the view was cleared since `after`. Filters are the Trace tab's: `points` (a list of the point names Raw, Wiring, Output, Blocked, Event, HidHide, Screen Saver, OSC, Window, Timing, Response, Out of step), `find` (text), `warnings: true` (only warnings), `limit` (default 500, at most 5,000). It works with tracing off (the ring may hold old lines) and says `tracing`. It reads the Tracer's own lock on the API's thread; it writes nothing and does not switch tracing on. [user 2026-12-19, "all as recommended", D-CONTROL-API-2] [test: `rs:app::shell::diag_calls::tests::trace_read_follows_the_ring_by_number`, test_control_api_2.py::test_trace_set_then_read_follows_a_running_line_number]
+
+### facts.compare
+
+The differences between two fact sets {a, b}, field by field: each with its path (e.g. memory.private_bytes), both values and, for numbers, the change b - a; and how many fields are the same. 'now' reads the facts now.
+
+- MCP tool: `gremlin_facts_compare`
+- Example: `gremlin-ctl call facts.compare '{"a": "...", "b": "..."}'`
+
+| Argument | Type | Required | What it is |
+|---|---|---|---|
+| `a` | str | yes | A kept set's name, or 'now'. |
+| `b` | str | yes | A kept set's name, or 'now'. |
+
+**Answer (MCP description):** The differences between two fact sets field by field (path, both values and, for numbers, the change b - a) and how many fields are the same. 'now' reads the facts now.
+
+**Spec:**
+
+- **S132** **Facts and compare.** `facts.read {section?}` answers named fact sections (memory first; others add their own); `facts.keep {name}` keeps the current sections under a name; `facts.compare {a, b}` answers the differences field by field. Kept sets live in memory only, a few at most. [new 2026-12-22, user: "approve as recommended" (the 15 settings and this text, 05:52-06:00), D-MEM-TOOLS] [test: to be written]
+
+### facts.keep
+
+Keeps every fact section read now under a name {name}, in memory only (never saved). At most 4 sets: a further one drops the oldest, and the answer names it (dropped). A name kept again is replaced.
+
+- MCP tool: `gremlin_facts_keep`
+- Example: `gremlin-ctl call facts.keep '{"name": "..."}'`
+
+| Argument | Type | Required | What it is |
+|---|---|---|---|
+| `name` | str | yes | 1 to 40 letters, digits, spaces, _, . or -; not 'now'. |
+
+**Answer (MCP description):** Keep every fact section read now under a name, in the program's memory only (never saved), to compare later with gremlin_facts_compare. At most 4 sets: a fifth drops the oldest and the answer names it (dropped).
+
+**Spec:**
+
+- **S132** **Facts and compare.** `facts.read {section?}` answers named fact sections (memory first; others add their own); `facts.keep {name}` keeps the current sections under a name; `facts.compare {a, b}` answers the differences field by field. Kept sets live in memory only, a few at most. [new 2026-12-22, user: "approve as recommended" (the 15 settings and this text, 05:52-06:00), D-MEM-TOOLS] [test: to be written]
+
+### facts.read
+
+Named fact sections read now {section?} (memory first); also the section names and the kept sets' names.
+
+- MCP tool: `gremlin_facts_read`
+- Example: `gremlin-ctl call facts.read`
+
+| Argument | Type | Required | What it is |
+|---|---|---|---|
+| `section` | str | no | Only this section, e.g. memory. |
+
+**Answer (MCP description):** Named fact sections read now (memory first), the section names and the names of the kept sets (gremlin_facts_keep).
+
+**Spec:**
+
+- **S132** **Facts and compare.** `facts.read {section?}` answers named fact sections (memory first; others add their own); `facts.keep {name}` keeps the current sections under a name; `facts.compare {a, b}` answers the differences field by field. Kept sets live in memory only, a few at most. [new 2026-12-22, user: "approve as recommended" (the 15 settings and this text, 05:52-06:00), D-MEM-TOOLS] [test: to be written]
 
 ### health.list
 
@@ -1242,6 +1296,25 @@ Only while a profile runs: the delay from a made-up button press (the input.simu
 - **S89** **`perf.response {after?, limit?}`** (R) answers the program's **Response Times** as data (answer 9a, first meaning): {measuring, parts: [the ticked Response parts], steps: [{n, time, text, warning}], freezes: [...], thresholds: {slow_ms: 100, freeze_ms: 500}}, built from the trace ring's Response lines (S86's cursor and `n`) and the Response rows of `trace.controls`. Response Times (01 S205) measures how long windows, device maps, profile loads and saves, Run start and device steps take (a step of 100 ms or more writes one line) and freezes of the main thread (a gap of 500 ms or more between 250 ms beats); it measures **only while Tracing is on and a Response part is ticked** ("off means off"), so the call says `measuring: false` instead of answering an empty list that looks like "fast", and it never ticks anything itself (`trace.set` does). It is not an input-to-output delay (that is `perf.latency`, S90). [user 2026-12-19, answer 9a, D-CONTROL-API-2] [test: `rs:app::shell::diag_calls::tests::perf_response_says_whether_it_measures`, test_control_api_2.py::test_perf_response_says_whether_anything_is_measured]
 - **S90** **`perf.latency {device, id, count?, confirm?}`** (W, C) measures the press-to-output delay of the layer above the driver (answer 9a, second meaning, a new name so nobody reads it as Response Times): for `count` rounds (default 5, at most 20) it takes the real clock (never the API's test clock, which would read 0), presses and releases the button `id` of `device` through the `input.simulate` path (S78; a button only, so `kind` and `value` are not arguments), waits up to 0.5 s per round until the outputs ring (S77) holds a new entry and answers {rounds, answered, missed, min_ms, median_ms, max_ms, samples_ms, enabled_now, method, note}; a round with no output counts in `missed`. The call stops at its time limit and always releases what it pressed. It needs a Run going (`not_ready` without one), turns the outputs ring on and says so, and measures the program only (no hardware and no Windows driver time; the answer says so). Because the profile's real outputs happen, outside test mode it needs `confirm: true` and the answer says how many events it sent. [user 2026-12-19, answer 9a, D-CONTROL-API-2] [test: `rs:app::shell::diag_calls::tests::perf_latency_needs_a_run`] The names and limits are the code's (default 5 rounds, at most 20; `answered`, `missed`, `samples_ms`). [changed 2026-12-20, user: all as recommended, D-AUDIT-FIXES]
 
+### perf.memory
+
+The program's memory read now {windows?, breakdown?, release?}: private memory, memory in RAM, graphics memory per card, threads, handles, the graphics drivers loaded and processor use since start; the newest MEMORY lines; whether the Memory › Process sampler runs (sampling). Works with every Memory part unticked and tracing off.
+
+- MCP tool: `gremlin_perf_memory`
+- Example: `gremlin-ctl call perf.memory`
+
+| Argument | Type | Required | What it is |
+|---|---|---|---|
+| `breakdown` | bool | no | true: also memory by kind, the largest loaded files and the heaps (tens of ms). |
+| `release` | bool | no | true: first run the memory release, then answer the numbers before and after. |
+| `windows` | bool | no | true: also each open window's lines (graphics device, screen, size, items, types, pictures). |
+
+**Answer (MCP description):** The program's memory read now: private memory, memory in RAM, graphics memory per card, threads, handles, the graphics drivers loaded and processor use, plus the newest MEMORY trace lines and sampling (whether the Memory > Process trace row is sampling). Works with the Memory row unticked and tracing off.
+
+**Spec:**
+
+- **S131** **`perf.memory {windows?, breakdown?, release?}`** (R) answers a memory read made now (the Process numbers of 01 S215; the window lines of S216 with `windows`; the breakdown of S217 with `breakdown`), the recent MEMORY lines, and `sampling: true|false`. With `release: true` it first runs the memory release (01 S199) and answers before and after. [new 2026-12-22, user: "approve as recommended" (the 15 settings and this text, 05:52-06:00), D-MEM-TOOLS] [test: to be written]
+
 ### perf.response
 
 The Response Times lines as data {after?, limit?}: how long windows, device maps, profile loads and saves, Run start and device steps took (a step of slow_ms or more is a line), and freezes of the window. Measured only while tracing is on and a response-times part is ticked (trace.set rows); the answer says measuring. For press-to-output delay see perf.latency.
@@ -1548,7 +1621,7 @@ Tells a busy program from a dead API {timeout_s?}: the main thread and the input
 
 ### program.restart
 
-Ends the program and starts it again, as program.exit {save?, discard?}; refused in test mode.
+Ends the program and starts it again, as program.exit {save?, discard?, qt_env?}; refused in test mode.
 
 - MCP tool: `gremlin_program_restart`
 - Example: `gremlin-ctl call program.restart`
@@ -1556,13 +1629,16 @@ Ends the program and starts it again, as program.exit {save?, discard?}; refused
 | Argument | Type | Required | What it is |
 |---|---|---|---|
 | `discard` | bool | no | true: end without saving any unsaved changes. |
+| `qt_env` | object | no | Qt switches for the next start only {NAME: VALUE} (13 S135), never saved: QSG_RENDER_LOOP, QSG_NO_DEPTH_BUFFER, QSG_NO_STENCIL_BUFFER, QSG_SAMPLES, QSG_ATLAS_WIDTH, QSG_ATLAS_HEIGHT, QSG_ATLAS_OVERLAY, QT_D3D_NO_SUBALLOC, QT_D3D_MAX_FRAME_LATENCY, QT_RHI_LEAK_CHECK, QML_DISABLE_DISK_CACHE, QV4_MM_AGGRESSIVE_GC, QML_IMPORT_TRACE, GREMLIN_QT_GLYPH_CACHE_LOG. Slow ones are only for test copies. |
 | `save` | bool | no | true: save the open profile's changes first. |
 
-**Answer (MCP description):** Quit the program and start it again. The same unsaved-changes rules as gremlin_program_exit. Refused in test mode (the test harness restarts its own program).
+**Answer (MCP description):** Quit the program and start it again. The same unsaved-changes rules as gremlin_program_exit. Refused in test mode (the test harness restarts its own program). qt_env starts the new copy with those Qt settings, logged with who asked; a plain restart starts without them.
 
 **Spec:**
 
 - **S61** **`program.exit {save?, discard?}`** (W, C) closes the program as Quit does (the profile stops, the Device Helper closes, the pipe closes). The answer {exiting: true} is sent first and the program quits after it, so the reply is never lost (the quit is a main-thread job that runs after the connection has answered). Unsaved edits are never lost silently: when the open profile or any shown window (a tool window such as Calibration or Configure module, or the main window's open page or Device mapping editor) has unsaved edits and the call has no `discard: true`, it is `busy` with the text "Unsaved changes in the open profile, "<window title>"; the program is not ended. Save or close them first, or give discard: true to end without saving." naming each, and nothing is saved or closed. `save: true` first saves the open profile as `profile.save` does (History "(by API)", S7; an Untitled profile is `not_ready`, as S20) but never another window's edits, so those still make the call `busy`; `discard: true` quits without saving or asking; both flags together are `bad_args`. The main window's position and size are saved the way every quit saves them (its `aboutToQuit` handler in `Main.qml`, 01 S79), because the quit is the ordinary one. A Run going is stopped first, as Quit does. **`program.restart {save?, discard?}`** (W, C) is the same with a restart after the quit (the program starts itself again, from the program, not from a client's shell); it is refused `refused` in test mode ("Test mode doesn't restart: the test starts the program itself.", S50, answer 6a). Both log a Warning line "... by API". [user 2026-12-19, "what about program exit? we have been needing that one", answer 6a; answer 2a 2026-12-19: busy naming the windows, discard to override, D-CONTROL-API-1] [test: `rs:app::shell::ctl_calls::tests::the_program_calls_answer_and_check_before_quitting`, `rs:ui_shim::window_tools_ffi::tests::a_window_with_unsaved_work_is_named`; live check after the batch build with gremlin-ctl on the test copy] Inside `api.batch` (S66) `program.exit` and `program.restart` are allowed only as the batch's last call, anywhere earlier is `bad_args`; the quit starts after the batch's answer has been written, as for a single call (answer Q6), with no timer: the quit is a job that runs after the answer (`CallSpec::ends_program`, `after_answer`/`answered` in `core/src/control.rs`). [changed 2026-12-20, user: all as recommended, D-AUDIT-FIXES]
+- **S134** **`qml.debug.status`** (R) answers whether the QML debug server is on, its services, its connection and who asked. **`qml.debug.start {services?, transport?, save?, discard?}`** (W, C) restarts the program with the server on (the same checks for unsaved work as `program.restart`); refused in test mode. [new 2026-12-22, user: "approve as recommended" (the 15 settings and this text, 05:52-06:00), D-MEM-TOOLS] [test: to be written]
+- **S135** **`program.restart {qt_env?}`** takes Qt settings for the next start only, from a checked list (render loop, depth and stencil buffers, sampling, texture atlas and its overlay, sub-allocation, frame latency, graphics leak check, disk cache off, aggressive script clean-up, import tracing, glyph-cache logging); slow ones are refused outside test mode. Each is logged with who asked and never saved. Any other name is refused. [new 2026-12-22, user: "approve as recommended" (the 15 settings and this text, 05:52-06:00), D-MEM-TOOLS] [test: to be written]
 
 ### program.version
 
@@ -1578,6 +1654,78 @@ No arguments.
 **Spec:**
 
 - **S60** **`program.version {}`** (R) answers {version, api_version, commit, built, test_mode}: what the About window shows (`version.json`), the API version (2), the commit the program was built from (`null` when the build has none) and the build time. **`program.paths {}`** (R) answers the full paths the program uses: {exe, program_folder, user_folder (the Gremlin Platforms folder), endpoint (the pipe's endpoint file), data_folder, logs, profiles, modules, library, plugins, history, scripts, export, updates} (the folder keys after `endpoint` are given once the program's folders are known). Both only read. [user 2026-12-19, "what about program exit? we have been needing that one", D-CONTROL-API-1] [test: `rs:app::shell::ctl_calls::tests::the_program_calls_answer_and_check_before_quitting`] The key is `endpoint` (not `endpoint_file`) and `commit` is `null`, not empty: the spec takes the code's names (the MCP server, the tests and the reference already use them). [changed 2026-12-20, user: all as recommended, D-AUDIT-FIXES]
+
+### qml.debug.start
+
+Restarts the program with the QML debug server on {services?, transport?, save?, discard?, confirm}: services all (the default) or a comma list of debugger, inspector, profiler, native, preview, messages, eventreplay; transport tcp (the default: 127.0.0.1 at a port picked at start), local:<name> or native. The same checks for unsaved work as program.restart; refused in test mode and without confirm: true.
+
+- MCP tool: `gremlin_qml_debug_start`
+- Example: `gremlin-ctl call qml.debug.start`
+
+| Argument | Type | Required | What it is |
+|---|---|---|---|
+| `confirm` | bool | no | true: start it (a connected tool can run code in the program). |
+| `discard` | bool | no | true: end without saving any unsaved changes. |
+| `save` | bool | no | true: save the open profile's changes first. |
+| `services` | str | no | all (the default) or a comma list of service sets. |
+| `transport` | str | no | tcp (the default), local:<name> or native. |
+
+**Answer (MCP description):** Restart the program with Qt's QML debug server on (only for that run; never remembered). The same unsaved-changes rules as gremlin_program_restart; refused in test mode and without confirm true.
+
+**Spec:**
+
+- **S134** **`qml.debug.status`** (R) answers whether the QML debug server is on, its services, its connection and who asked. **`qml.debug.start {services?, transport?, save?, discard?}`** (W, C) restarts the program with the server on (the same checks for unsaved work as `program.restart`); refused in test mode. [new 2026-12-22, user: "approve as recommended" (the 15 settings and this text, 05:52-06:00), D-MEM-TOOLS] [test: to be written]
+
+### qml.debug.status
+
+Whether the QML debug server is on, its services, its connection and who asked (13 S134).
+
+- MCP tool: `gremlin_qml_debug_status`
+- Example: `gremlin-ctl call qml.debug.status`
+
+No arguments.
+
+**Answer (MCP description):** Whether the QML debug server is on, its services, its connection (address), who asked and since when.
+
+**Spec:**
+
+- **S134** **`qml.debug.status`** (R) answers whether the QML debug server is on, its services, its connection and who asked. **`qml.debug.start {services?, transport?, save?, discard?}`** (W, C) restarts the program with the server on (the same checks for unsaved work as `program.restart`); refused in test mode. [new 2026-12-22, user: "approve as recommended" (the 15 settings and this text, 05:52-06:00), D-MEM-TOOLS] [test: to be written]
+
+### qml.objects
+
+QML objects made, ended and alive by type and file since the mark {mark?, since?, top?}; mark: true sets the mark. Needs the census on (Memory › QML objects ticked with Tracing on, or --qml-census).
+
+- MCP tool: `gremlin_qml_objects`
+- Example: `gremlin-ctl call qml.objects`
+
+| Argument | Type | Required | What it is |
+|---|---|---|---|
+| `mark` | bool | no | true: set the mark (every count starts again). |
+| `since` | bool | no | true: the counts since the mark (also the default). |
+| `top` | int, 1..200 | no | How many types, most first (20 if not given). |
+
+**Answer (MCP description):** QML objects made, ended and alive by type and by the QML file that made them, since the mark. Needs the census: tick Memory > QML objects with tracing on, or start the program with --qml-census; otherwise not_ready.
+
+**Spec:**
+
+- **S133** **`qml.objects {mark?, since?, top?}`** (R) sets a mark or answers QML objects made, ended and alive by type and file since the mark (01 S218). **`qml.objects.now {top?}`** (R) counts every QML object that exists now, with no mark and no restart. [new 2026-12-22, user: "approve as recommended" (the 15 settings and this text, 05:52-06:00), D-MEM-TOOLS] [test: to be written]
+
+### qml.objects.now
+
+Every QML object that exists now, counted by type and file in all windows and the engines' root objects {top?}; no mark, no restart, works with the census off.
+
+- MCP tool: `gremlin_qml_objects_now`
+- Example: `gremlin-ctl call qml.objects.now`
+
+| Argument | Type | Required | What it is |
+|---|---|---|---|
+| `top` | int, 1..200 | no | How many types, most first (20 if not given). |
+
+**Answer (MCP description):** Every QML object that exists now, counted by type and file, in every window; no mark, no census and no restart needed.
+
+**Spec:**
+
+- **S133** **`qml.objects {mark?, since?, top?}`** (R) sets a mark or answers QML objects made, ended and alive by type and file since the mark (01 S218). **`qml.objects.now {top?}`** (R) counts every QML object that exists now, with no mark and no restart. [new 2026-12-22, user: "approve as recommended" (the 15 settings and this text, 05:52-06:00), D-MEM-TOOLS] [test: to be written]
 
 ### qt.log
 
@@ -1933,6 +2081,19 @@ Test mode: OSC's listener on 127.0.0.1 with an OS-picked port {on}; the answer i
 - **S32** **Test mode.** The commands `test.send_input`, `test.read_outputs`, `test.step_clock` and `test.reset` exist only when the program is started in test mode: with `--test-api` on the command line, or with the environment variable `GREMLIN_TEST_API=1`. In test mode the joystick driver (dill), vJoy, ViGEm and key and mouse output are fakes and the real libraries never load; the PC's keyboard and mouse are not hooked; the program's clock is a fake that only `test.step_clock` moves; one fake stick "Test Stick" (6 axes, 64 buttons, 2 hats) and vJoy 1 (more with S114) exist, and the Test Stick has a module in the program's temporary user folder (written at test-mode start, claiming the fake stick's own axes, buttons and hats, so the program lists it as a configured device) [changed 2026-12-13 to follow D-CTL-API-ADDITIONS item 5]; the system log gets a "Test mode: ..." warning. Sound, speech, OSC sends and Run Command launches are recorded by fakes, not performed: nothing plays, speaks, goes on the network or starts on the PC [changed 2026-12-11 to follow D-13-TEST-MODE-RECORDS], except while a test has loopback OSC on (S55): then OSC sends (Send OSC, Feedback, sync reply) are recorded and also go where OSC's file says, to this PC only (S56) [changed 2026-12-13, user: D-OSC-TESTMODE-SENDS]. In normal mode the commands are never registered: a call is answered `unknown_call` and `help` does not list them. In test mode "Allow control from other programs" counts as on for that session only: the saved setting is not changed and a normal start is never affected (user, 2026-12-11). In test mode the second-copy check is skipped, so a test-mode program starts while the user's own copy is open (it uses fake drivers and its own user folder), and OSC (Open Sound Control) is off: nothing listens on the network unless a test turns on loopback OSC with `test.osc_loopback` (S55; user, 2026-12-11, D-13-TEST-MODE-GAPS; loopback: 2026-12-13, D-OSC-TEST-LOOPBACK). They use the same pipe, key and error codes as every other call (S9, S12, S25). [decided 2026-12-11, user approved, D-13-TEST-API] [test: rs:app::test_mode::tests::seed_and_hooks::the_switch_is_the_flag_or_the_variable, rs:app::shell::device_calls::tests::the_device_calls_exist_and_ssm_test_only_in_test_mode]
 - **S55** **`test.osc_loopback {on}`** (test mode only, S32; Rust program only; D-OSC-TEST-LOOPBACK): turns on loopback OSC. `on: true` opens the program's real OSC listener (the one the Monitor, the trace's OSC lines, bound OSC inputs and Feedback use) on 127.0.0.1 with an OS-picked port, whatever the saved OSC settings say (Off, host, port, allowed senders), and answers {port}: the bound port. `on: false` closes the port and answers {}. It is off by default and never opens without the call. Outgoing Send OSC and Feedback go where the profile or OSC's file says (a test points them at its own 127.0.0.1 socket by writing OSC's module file before the start). Outside test mode the call is not registered (`unknown_call`, S32); tests send to 127.0.0.1 only. The listener's owner (`OscManager::open_loopback` / `close_loopback`) also serves OSC test mode, a switch the user turns on in the normal program (09 S178); this call stays test-mode only. [changed 2026-12-13, user: D-AUDIT-Q6-13 item 6, D-OSC-TEST-MODE-WORDING] [user 2026-12-13, D-OSC-TEST-LOOPBACK, approved as recommended, question 5 a] [test: `rs:app::test_mode::tests::runtime_and_pump::osc_loopback_call_opens_and_closes_the_real_port`, `rs:os_win::osc_manager::tests::loopback_opens_a_real_port_in_test_mode_and_closes_it`, `rs:os_win::osc_manager::tests::osc_test_mode_switches_on_and_off_in_the_normal_program`, `rs:app::runtime::tests::normal_modes_path_over_the_fakes_has_no_test_calls_and_control_follows_options`]
 
+### test.paths
+
+Test mode: the folders in use, all inside the test home, and the chosen folders outside it that were not used.
+
+- MCP tool: none (test mode only)
+- Example: `gremlin-ctl call test.paths`
+
+No arguments.
+
+**Spec:**
+
+- **S137** **Test-home fence.** In test mode the program refuses a home without the test-home marker, and every data folder is inside the test home: a folder setting outside it falls back to the home and is said once in system.log; a last or recent profile outside it is not opened. `test.paths` answers the folders in use. [new 2026-12-22, user: "approve as recommended" (the 15 settings and this text, 05:52-06:00), D-MEM-TOOLS] [test: to be written]
+
 ### test.plug
 
 Test mode: plugs in a fake stick {name, axes, buttons, hats, device, settle?}.
@@ -2169,7 +2330,7 @@ No arguments.
 
 ### trace.controls
 
-What the Trace tab shows {device?}: each connected device with its controls, where each goes, and what is ticked; the rows; the file's size and rate settings.
+What the Trace tab shows {device?}: each connected device with its controls, where each goes, and what is ticked; the rows (the Memory and Qt categories rows and their parts among them); the file's size and rate settings.
 
 - MCP tool: `gremlin_trace_controls`
 - Example: `gremlin-ctl call trace.controls`
@@ -2231,7 +2392,7 @@ The Trace tab's lines {after?, points?, find?, warnings?, limit?}: each has a ru
 | `after` | int, 0.. | no | Only lines numbered after this (the last answer's next). |
 | `find` | str | no | Only lines holding this text (any case). |
 | `limit` | int, 1..5000 | no | At most this many lines (default 500). |
-| `points` | list | no | Only these points: RAW, WIRING, OUTPUT, BLOCKED, EVENT, HIDHIDE, SCREEN SAVER, OSC, WINDOW, TIMING, RESPONSE, OUT OF STEP. |
+| `points` | list | no | Only these points: RAW, WIRING, OUTPUT, BLOCKED, EVENT, HIDHIDE, SCREEN SAVER, OSC, WINDOW, TIMING, RESPONSE, OUT OF STEP, MEMORY. |
 | `warnings` | bool | no | true: only warning lines. |
 
 **Answer (MCP description):** The trace lines the Trace tab shows, with a running line number. Answers tracing, lines, next (pass it as after to follow) and first. Works with tracing off (old lines may remain).
@@ -2256,7 +2417,7 @@ Changes the Trace tab's ticks and numbers {devices?, controls?, oos?, rows?, max
 | `keep_on` | bool | no | Keep tracing on across starts. |
 | `max_mb` | float | no | The file's largest size, 1 to 1000 MB (whole). |
 | `oos` | object | no | {"<guid>": true\|false}: the Out of step check. |
-| `rows` | object | no | {"window": true, "response-times/devices": false, ...} (trace.status lists the names). |
+| `rows` | object | no | {"window": true, "response-times/devices": false, ...} (trace.status lists the names; the unticked-by-default response-times/device-answers, response-times/lists-cards and response-times/live-log time the window-speed steps; memory, memory/process, memory/windows, memory/breakdown and memory/qml-objects are the Memory row, qt-categories, qt-categories/memory and qt-categories/speed the Qt categories row, all unticked by default). |
 
 **Answer (MCP description):** Change what the Trace tab traces (the saved Trace settings). Writes no History entry, only the log. Answers the read-back like gremlin_trace_controls. An out-of-range number is bad_args with the program's own text.
 
@@ -2794,7 +2955,7 @@ Waits until a window shows an item or text, a popup, or a turned-on item, or an 
 
 ### xbox.pads
 
-The Xbox pads the program sends to: each pad's name, whether it is plugged in now and its XInput slot. Never probes the ViGEm bus or plugs a pad.
+The Xbox pads the program sends to: each pad's name, whether it is plugged in now and its XInput slot. `output` says whether Xbox output is on in Xbox Setup. Never probes the ViGEm bus or plugs a pad.
 
 - MCP tool: `gremlin_xbox_pads`
 - Example: `gremlin-ctl call xbox.pads`
