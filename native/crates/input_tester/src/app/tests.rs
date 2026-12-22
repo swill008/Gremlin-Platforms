@@ -169,3 +169,26 @@ fn a_device_rows_second_line_has_its_own_cell_under_the_name() {
     cell("objectName: \"rowSub\"", 1, 1);
     cell("objectName: \"rowHint\"", 2, 1);
 }
+
+/// 02 S155 (setting 36 a): the status bar has the gold "QML debug server on" sign at its right
+/// end, shown only while the server is on, and the model says it from the tester's debug state.
+/// Fails on the old code: the QML had no `qmlDebugSign` and the model no such property.
+/// Compiles on the old code (it reads source files). No Qt object.
+#[test]
+fn the_status_bar_has_a_gold_qml_debug_sign_at_its_right_end() {
+    let qml = qml_source("InputTester.qml");
+    let at = qml
+        .find("objectName: \"qmlDebugSign\"")
+        .expect("the sign in the window's QML");
+    let sign = &qml[at..];
+    let sign = &sign[..sign.find("\n            }").expect("the sign's end")];
+    assert!(sign.contains("visible: text !== \"\""), "{sign}");
+    assert!(sign.contains("anchors.right: parent.right"), "{sign}");
+    assert!(sign.contains("text: tester.qmlDebugSign"), "{sign}");
+    assert!(sign.contains("color: Style.warn"), "{sign}");
+    let model = std::fs::read_to_string(repo_root().join("native/crates/input_tester/src/qt_model.rs"))
+        .expect("qt_model.rs");
+    assert!(model.contains("qml_debug_sign, READ = get_qml_debug_sign"));
+    assert!(model.contains("qml_debug_server_on().map_or(\"\""));
+    assert!(model.contains("\"QML debug server on\""));
+}
