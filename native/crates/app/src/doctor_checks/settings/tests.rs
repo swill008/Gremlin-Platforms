@@ -62,7 +62,10 @@ fn a_settings_file_that_is_read_only_is_a_settings_problem() {
     assert_eq!(line.area, "settings");
 
     let mut permissions = std::fs::metadata(&file).unwrap().permissions();
-    #[allow(clippy::permissions_set_readonly_false, reason = "undoing the test's own change")]
+    #[allow(
+        clippy::permissions_set_readonly_false,
+        reason = "undoing the test's own change"
+    )]
     permissions.set_readonly(false);
     std::fs::set_permissions(&file, permissions).unwrap();
 }
@@ -86,10 +89,22 @@ fn a_writable_settings_file_is_ok() {
 #[test]
 fn a_number_outside_its_limits_is_found() {
     let entries = vec![
-        (key("a"), entry(Value::Int(150), None, json!({"min": 0, "max": 100}))),
-        (key("b"), entry(Value::Int(50), None, json!({"min": 0, "max": 100}))),
-        (key("c"), entry(Value::Float(0.1), None, json!({"min": 0.5}))),
-        (key("d"), entry(Value::Text("x".into()), None, json!({"min": 0}))),
+        (
+            key("a"),
+            entry(Value::Int(150), None, json!({"min": 0, "max": 100})),
+        ),
+        (
+            key("b"),
+            entry(Value::Int(50), None, json!({"min": 0, "max": 100})),
+        ),
+        (
+            key("c"),
+            entry(Value::Float(0.1), None, json!({"min": 0.5})),
+        ),
+        (
+            key("d"),
+            entry(Value::Text("x".into()), None, json!({"min": 0})),
+        ),
     ];
     let found = out_of_range(&entries);
     assert_eq!(found.len(), 2);
@@ -102,29 +117,57 @@ fn only_registered_settings_off_their_default_are_listed_by_name() {
     let mut unregistered = entry(Value::Int(9), Some(Value::Int(1)), json!({}));
     unregistered.registered = false;
     let entries = vec![
-        (key("same"), entry(Value::Int(1), Some(Value::Int(1)), json!({}))),
-        (key("changed"), entry(Value::Int(2), Some(Value::Int(1)), json!({}))),
+        (
+            key("same"),
+            entry(Value::Int(1), Some(Value::Int(1)), json!({})),
+        ),
+        (
+            key("changed"),
+            entry(Value::Int(2), Some(Value::Int(1)), json!({})),
+        ),
         (key("nodefault"), entry(Value::Int(2), None, json!({}))),
         (key("old"), unregistered),
         (
-            ("global".to_owned(), "internal".to_owned(), "settings-version".to_owned()),
+            (
+                "global".to_owned(),
+                "internal".to_owned(),
+                "settings-version".to_owned(),
+            ),
             entry(Value::Int(3), Some(Value::Int(1)), json!({})),
         ),
     ];
-    assert_eq!(not_default(&entries), vec!["global/general/changed".to_owned()]);
+    assert_eq!(
+        not_default(&entries),
+        vec!["global/general/changed".to_owned()]
+    );
 }
 
 #[test]
 fn the_defaults_line_names_settings_only_when_the_settings_part_is_ticked() {
     let entries = vec![
-        (key("one"), entry(Value::Int(2), Some(Value::Int(1)), json!({}))),
-        (key("two"), entry(Value::Int(3), Some(Value::Int(1)), json!({}))),
+        (
+            key("one"),
+            entry(Value::Int(2), Some(Value::Int(1)), json!({})),
+        ),
+        (
+            key("two"),
+            entry(Value::Int(3), Some(Value::Int(1)), json!({})),
+        ),
     ];
     let full = defaults_line(&entries, &BOTH);
-    assert!(full.detail.contains("global/general/one"), "{}", full.detail);
-    assert!(full.detail.starts_with("2 settings are not at their defaults"));
+    assert!(
+        full.detail.contains("global/general/one"),
+        "{}",
+        full.detail
+    );
+    assert!(full
+        .detail
+        .starts_with("2 settings are not at their defaults"));
     let counted = defaults_line(&entries, &NO_SETTINGS);
-    assert_eq!(counted.detail, "settings: 2 not at their defaults, not included");
+    assert_eq!(
+        counted.detail,
+        "settings: 2 not at their defaults, not included"
+    );
     assert!(!counted.detail.contains("global/general"));
 }
 
@@ -151,6 +194,9 @@ fn the_registered_checks_read_the_installed_settings_owner() {
     let all = checks();
     assert_eq!(all.len(), 3);
     assert!(all.iter().all(|c| c.page == "01" && c.area == "settings"));
-    let write = all.iter().find(|c| c.name == "settings-write-back").unwrap();
+    let write = all
+        .iter()
+        .find(|c| c.name == "settings-write-back")
+        .unwrap();
     assert_eq!((write.run)(&BOTH)[0].result, Outcome::Ok);
 }

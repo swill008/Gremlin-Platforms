@@ -13,9 +13,7 @@ fn element(text: &str) -> Element {
 }
 
 fn prop_xml(kind: &str, name: &str, value: &str) -> String {
-    format!(
-        "<property type=\"{kind}\"><name>{name}</name><value>{value}</value></property>"
-    )
+    format!("<property type=\"{kind}\"><name>{name}</name><value>{value}</value></property>")
 }
 
 /// A root action holding the given child ids.
@@ -32,7 +30,12 @@ fn root(id: &str, children: &[&str]) -> Element {
 fn change_mode(id: &str, kind: &str, targets: &[&str]) -> Element {
     let entries: String = targets
         .iter()
-        .map(|t| format!("<target-mode>{}</target-mode>", prop_xml("string", "name", t)))
+        .map(|t| {
+            format!(
+                "<target-mode>{}</target-mode>",
+                prop_xml("string", "name", t)
+            )
+        })
         .collect();
     element(&format!(
         "<action id=\"{id}\" type=\"change-mode\">{}{entries}</action>",
@@ -45,7 +48,9 @@ fn action(id: &str, kind: &str, props: &[(&str, &str)]) -> Element {
         .iter()
         .map(|(name, value)| prop_xml("string", name, value))
         .collect();
-    element(&format!("<action id=\"{id}\" type=\"{kind}\">{body}</action>"))
+    element(&format!(
+        "<action id=\"{id}\" type=\"{kind}\">{body}</action>"
+    ))
 }
 
 fn bind(profile: &mut Profile, mode: &str, input_id: &str, root_id: &str) {
@@ -78,16 +83,18 @@ fn modes(profile: &mut Profile, names: &[&str]) {
 fn switching_profile() -> Profile {
     let mut p = Profile::default();
     modes(&mut p, &["Default", "Combat", "Landing"]);
-    p.library = vec![root("r1", &["c1"]), change_mode("c1", "Switch", &["Combat"])];
+    p.library = vec![
+        root("r1", &["c1"]),
+        change_mode("c1", "Switch", &["Combat"]),
+    ];
     bind(&mut p, "Default", "1", "r1");
     p
 }
 
 #[test]
 fn a_mode_no_binding_reaches_is_found() {
-    let found = check(&switching_profile());
-    assert_eq!(found.unreachable_modes, vec!["Landing".to_owned()]);
-    assert_eq!(found.count(), 1);
+    let found = unreachable_modes(&switching_profile());
+    assert_eq!(found, vec!["Landing".to_owned()]);
 }
 
 #[test]
@@ -143,10 +150,7 @@ fn a_script_mode_variable_reaches_its_mode() {
 fn actions_with_nothing_chosen_are_found() {
     let mut p = Profile::default();
     p.library = vec![
-        root(
-            "r1",
-            &["m1", "m2", "m3", "m4", "m5", "m6", "m7", "m8"],
-        ),
+        root("r1", &["m1", "m2", "m3", "m4", "m5", "m6", "m7", "m8"]),
         action("m1", "map-to-vjoy", &[("vjoy-device-id", "1")]),
         change_mode("m2", "Switch", &[]),
         action("m3", "map-to-keyboard", &[]),
@@ -217,5 +221,6 @@ fn a_label_is_carried_to_the_finding() {
 
 #[test]
 fn a_clean_profile_has_no_findings() {
-    assert_eq!(check(&Profile::default()), ProfileFindings::default());
+    assert!(unreachable_modes(&Profile::default()).is_empty());
+    assert!(actions_without_target(&Profile::default()).is_empty());
 }

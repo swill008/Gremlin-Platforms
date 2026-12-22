@@ -98,7 +98,9 @@ fn the_registered_check_reads_through_the_installed_reader() {
     assert_eq!(lines.len(), 2);
     assert_eq!(lines[0].result, Outcome::Warning);
 
-    install(Arc::new(|| Err::<DriverFacts, String>("no answer".to_owned())));
+    install(Arc::new(|| {
+        Err::<DriverFacts, String>("no answer".to_owned())
+    }));
     let lines = (all[0].run)(&BOTH);
     assert_eq!(lines.len(), 1);
     assert!(lines[0].detail.contains("no answer"));

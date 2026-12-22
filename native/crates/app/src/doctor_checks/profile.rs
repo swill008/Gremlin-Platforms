@@ -188,7 +188,11 @@ pub(super) fn action_lines(profile: Option<&Profile>, scope: &Scope) -> Vec<Chec
         let texts: Vec<String> = found
             .iter()
             .map(|f| {
-                let name = if f.label.is_empty() { &f.kind } else { &f.label };
+                let name = if f.label.is_empty() {
+                    &f.kind
+                } else {
+                    &f.label
+                };
                 format!("{name}: {}", f.why)
             })
             .collect();

@@ -150,18 +150,24 @@ pub(crate) fn checks() -> Vec<DoctorCheck> {
             page: "01",
             area: "access",
             name: "folders-writable",
-            run: Arc::new(|_scope: &Scope| match lock(slot()).clone() {
-                Some(facts) => evaluate(&facts),
-                None => not_installed("folders can be written"),
+            run: Arc::new(|_scope: &Scope| {
+                let held = lock(slot()).clone();
+                match held {
+                    Some(facts) => evaluate(&facts),
+                    None => not_installed("folders can be written"),
+                }
             }),
         },
         DoctorCheck {
             page: "01",
             area: "access",
             name: "administrator",
-            run: Arc::new(|_scope: &Scope| match lock(slot()).clone() {
-                Some(facts) => vec![elevated_row(facts.elevated)],
-                None => not_installed("program runs as administrator"),
+            run: Arc::new(|_scope: &Scope| {
+                let held = lock(slot()).clone();
+                match held {
+                    Some(facts) => vec![elevated_row(facts.elevated)],
+                    None => not_installed("program runs as administrator"),
+                }
             }),
         },
     ]

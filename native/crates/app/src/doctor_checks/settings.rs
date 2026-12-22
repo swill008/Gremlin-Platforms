@@ -95,8 +95,14 @@ pub(super) fn out_of_range(entries: &[(Key, Entry)]) -> Vec<String> {
             Value::Float(f) => *f,
             _ => continue,
         };
-        let min = entry.properties.get("min").and_then(serde_json::Value::as_f64);
-        let max = entry.properties.get("max").and_then(serde_json::Value::as_f64);
+        let min = entry
+            .properties
+            .get("min")
+            .and_then(serde_json::Value::as_f64);
+        let max = entry
+            .properties
+            .get("max")
+            .and_then(serde_json::Value::as_f64);
         let low = min.is_some_and(|m| number < m);
         let high = max.is_some_and(|m| number > m);
         if low || high {
@@ -145,15 +151,19 @@ fn listed(names: &[String]) -> String {
 fn range_line(entries: &[(Key, Entry)], scope: &Scope) -> CheckResult {
     let found = out_of_range(entries);
     if found.is_empty() {
-        return row(AREA, "values in range", Outcome::Ok, "Every number is inside its limits.", "", SOURCE);
+        return row(
+            AREA,
+            "values in range",
+            Outcome::Ok,
+            "Every number is inside its limits.",
+            "",
+            SOURCE,
+        );
     }
     let detail = if scope.settings {
         listed(&found)
     } else {
-        format!(
-            "settings: {} out of range, not included",
-            found.len()
-        )
+        format!("settings: {} out of range, not included", found.len())
     };
     row(
         AREA,
@@ -172,7 +182,11 @@ fn defaults_line(entries: &[(Key, Entry)], scope: &Scope) -> CheckResult {
     } else if scope.settings {
         format!(
             "{}: {}",
-            plural(names.len(), "setting is not at its default", "settings are not at their defaults"),
+            plural(
+                names.len(),
+                "setting is not at its default",
+                "settings are not at their defaults"
+            ),
             listed(&names)
         )
     } else {
@@ -181,7 +195,14 @@ fn defaults_line(entries: &[(Key, Entry)], scope: &Scope) -> CheckResult {
             names.len()
         )
     };
-    row(AREA, "settings not at their defaults", Outcome::Ok, detail, "", SOURCE)
+    row(
+        AREA,
+        "settings not at their defaults",
+        Outcome::Ok,
+        detail,
+        "",
+        SOURCE,
+    )
 }
 
 fn not_installed(check: &str) -> Vec<CheckResult> {
@@ -202,27 +223,36 @@ pub(crate) fn checks() -> Vec<DoctorCheck> {
             page: "01",
             area: AREA,
             name: "settings-write-back",
-            run: Arc::new(|_scope: &Scope| match lock(slot()).clone() {
-                Some(config) => vec![write_line(config.path())],
-                None => not_installed("settings file can be written back"),
+            run: Arc::new(|_scope: &Scope| {
+                let held = lock(slot()).clone();
+                match held {
+                    Some(config) => vec![write_line(config.path())],
+                    None => not_installed("settings file can be written back"),
+                }
             }),
         },
         DoctorCheck {
             page: "01",
             area: AREA,
             name: "settings-range",
-            run: Arc::new(|scope: &Scope| match lock(slot()).clone() {
-                Some(config) => vec![range_line(&config.snapshot(), scope)],
-                None => not_installed("values in range"),
+            run: Arc::new(|scope: &Scope| {
+                let held = lock(slot()).clone();
+                match held {
+                    Some(config) => vec![range_line(&config.snapshot(), scope)],
+                    None => not_installed("values in range"),
+                }
             }),
         },
         DoctorCheck {
             page: "01",
             area: AREA,
             name: "settings-not-default",
-            run: Arc::new(|scope: &Scope| match lock(slot()).clone() {
-                Some(config) => vec![defaults_line(&config.snapshot(), scope)],
-                None => not_installed("settings not at their defaults"),
+            run: Arc::new(|scope: &Scope| {
+                let held = lock(slot()).clone();
+                match held {
+                    Some(config) => vec![defaults_line(&config.snapshot(), scope)],
+                    None => not_installed("settings not at their defaults"),
+                }
             }),
         },
     ]

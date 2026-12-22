@@ -54,21 +54,44 @@ fn plugins_that_are_on_or_off_give_one_ok_line() {
 
 #[test]
 fn a_script_that_did_not_load_is_a_problem() {
-    let lines = script_lines(&[
-        ScriptFact {
-            name: "ok.py".to_owned(),
-            error: String::new(),
-        },
-        ScriptFact {
-            name: "bad.py".to_owned(),
-            error: "File not found".to_owned(),
-        },
-    ]);
+    let lines = script_lines(
+        &[
+            ScriptFact {
+                name: "ok.py".to_owned(),
+                error: String::new(),
+            },
+            ScriptFact {
+                name: "bad.py".to_owned(),
+                error: "File not found".to_owned(),
+            },
+        ],
+        &BOTH,
+    );
     assert_eq!(lines.len(), 1);
     assert_eq!(lines[0].result, Outcome::Problem);
     assert_eq!(lines[0].check, "script bad.py");
     assert!(lines[0].detail.contains("File not found"));
-    assert_eq!(script_lines(&[])[0].result, Outcome::Ok);
+    assert_eq!(script_lines(&[], &BOTH)[0].result, Outcome::Ok);
+}
+
+#[test]
+fn unticked_profile_gives_script_counts_only() {
+    let off = Scope {
+        profile: false,
+        settings: true,
+    };
+    let lines = script_lines(
+        &[ScriptFact {
+            name: "secret_name.py".to_owned(),
+            error: "C:\\Users\\x\\secret_name.py line 3".to_owned(),
+        }],
+        &off,
+    );
+    assert_eq!(lines.len(), 1);
+    assert_eq!(lines[0].result, Outcome::Problem);
+    let all = format!("{} {}", lines[0].check, lines[0].detail);
+    assert!(!all.contains("secret_name") && !all.contains("Users"));
+    assert!(lines[0].detail.contains("1 failed"));
 }
 
 #[test]

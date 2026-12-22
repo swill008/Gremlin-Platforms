@@ -73,7 +73,11 @@ fn an_action_with_no_target_is_a_profile_problem() {
     let lines = action_lines(Some(&p), &FULL);
     assert_eq!(lines[0].result, Outcome::Problem);
     assert!(lines[0].detail.contains("Fire"), "{}", lines[0].detail);
-    assert!(lines[0].detail.contains("no vJoy output"), "{}", lines[0].detail);
+    assert!(
+        lines[0].detail.contains("no vJoy output"),
+        "{}",
+        lines[0].detail
+    );
 }
 
 #[test]
@@ -92,7 +96,14 @@ fn with_the_profile_unticked_the_lines_give_counts_only() {
     assert_eq!(modes[0].detail, "profile: 1 problem, not included");
     let actions = action_lines(Some(&p), &NOT_PROFILE);
     assert!(!actions[0].detail.contains("Fire"));
-    let health = health_lines(found(&[("notFound", "vJoy 3 is missing"), ("usedTwice", "x"), ("usedTwice", "y")]), &NOT_PROFILE);
+    let health = health_lines(
+        found(&[
+            ("notFound", "vJoy 3 is missing"),
+            ("usedTwice", "x"),
+            ("usedTwice", "y"),
+        ]),
+        &NOT_PROFILE,
+    );
     assert_eq!(health[0].detail, "profile: 3 problems, not included");
     assert!(!health[0].detail.contains("vJoy"));
 }
@@ -100,12 +111,17 @@ fn with_the_profile_unticked_the_lines_give_counts_only() {
 #[test]
 fn health_findings_are_one_line_with_counts_by_kind() {
     let lines = health_lines(
-        found(&[("notFound", "vJoy 3 is missing"), ("usedTwice", "same output")]),
+        found(&[
+            ("notFound", "vJoy 3 is missing"),
+            ("usedTwice", "same output"),
+        ]),
         &FULL,
     );
     assert_eq!(lines.len(), 1);
     assert_eq!(lines[0].result, Outcome::Problem);
-    assert!(lines[0].detail.starts_with("1 Binding output not found, 1 Used twice."));
+    assert!(lines[0]
+        .detail
+        .starts_with("1 Binding output not found, 1 Used twice."));
     assert!(lines[0].detail.contains("vJoy 3 is missing"));
     assert!(!lines[0].fix.is_empty());
 }
@@ -120,7 +136,10 @@ fn health_findings_other_than_not_found_are_a_warning_and_none_is_ok() {
 
 #[test]
 fn health_that_cannot_be_read_is_a_warning_with_the_reason() {
-    let lines = health_lines(Err("Search is still reading the profiles.".to_owned()), &FULL);
+    let lines = health_lines(
+        Err("Search is still reading the profiles.".to_owned()),
+        &FULL,
+    );
     assert_eq!(lines[0].result, Outcome::Warning);
     assert!(lines[0].detail.contains("Search is still reading"));
 }
@@ -133,7 +152,10 @@ fn the_registered_checks_read_the_installed_profile() {
     install(Arc::new(|| Some(faulty_profile())));
     let modes = all.iter().find(|c| c.name == "profile-modes").unwrap();
     assert_eq!((modes.run)(&FULL)[0].result, Outcome::Problem);
-    assert_eq!((modes.run)(&NOT_PROFILE)[0].detail, "profile: 1 problem, not included");
+    assert_eq!(
+        (modes.run)(&NOT_PROFILE)[0].detail,
+        "profile: 1 problem, not included"
+    );
     let actions = all.iter().find(|c| c.name == "profile-actions").unwrap();
     assert_eq!((actions.run)(&FULL)[0].result, Outcome::Problem);
     // Health is not installed in a test process: its line says so and is no crash.

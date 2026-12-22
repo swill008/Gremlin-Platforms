@@ -113,11 +113,7 @@ fn driver_line(fact: &DriverFact) -> CheckResult {
     let check = format!("{} is healthy", fact.name);
     let line = |result, detail: String, fix: &str| row(AREA, &check, result, detail, fix, SOURCE);
     if fact.installed.is_empty() {
-        return line(
-            Outcome::Ok,
-            "Not installed (optional).".to_owned(),
-            "",
-        );
+        return line(Outcome::Ok, "Not installed (optional).".to_owned(), "");
     }
     if let Some(code) = fact.problem_code.filter(|c| *c != 0) {
         return line(
@@ -161,7 +157,14 @@ fn restart_line(pending: Option<bool>) -> CheckResult {
             "Restart Windows.",
             SOURCE,
         ),
-        Some(false) => row(AREA, check, Outcome::Ok, "No restart is waiting.", "", SOURCE),
+        Some(false) => row(
+            AREA,
+            check,
+            Outcome::Ok,
+            "No restart is waiting.",
+            "",
+            SOURCE,
+        ),
         None => row(
             AREA,
             check,

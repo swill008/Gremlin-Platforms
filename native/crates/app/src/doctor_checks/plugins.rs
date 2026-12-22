@@ -129,10 +129,34 @@ fn plugin_lines(plugins: &[PluginFact]) -> Vec<CheckResult> {
     lines
 }
 
-fn script_lines(scripts: &[ScriptFact]) -> Vec<CheckResult> {
-    let mut lines: Vec<CheckResult> = scripts
+fn script_lines(scripts: &[ScriptFact], scope: &Scope) -> Vec<CheckResult> {
+    let failed: Vec<&ScriptFact> = scripts.iter().filter(|s| !s.error.is_empty()).collect();
+    if !scope.profile {
+        // Counts only: names and error text can hold paths and script code.
+        let (result, detail, fix) = if failed.is_empty() {
+            (
+                Outcome::Ok,
+                "No script failed to load (profile details not included).".to_string(),
+                "",
+            )
+        } else {
+            (
+                Outcome::Problem,
+                format!("{} failed to load (not included).", failed.len()),
+                "Open the Scripts page, fix the script files, and retry them.",
+            )
+        };
+        return vec![row(
+            AREA,
+            "scripts loaded",
+            result,
+            detail,
+            fix,
+            SCRIPT_SOURCE,
+        )];
+    }
+    let mut lines: Vec<CheckResult> = failed
         .iter()
-        .filter(|s| !s.error.is_empty())
         .map(|s| {
             row(
                 AREA,
@@ -189,8 +213,8 @@ pub(crate) fn checks() -> Vec<DoctorCheck> {
             page: "15",
             area: AREA,
             name: "script-load-errors",
-            run: Arc::new(|_scope: &Scope| match facts() {
-                Some(found) => script_lines(&found.scripts),
+            run: Arc::new(|scope: &Scope| match facts() {
+                Some(found) => script_lines(&found.scripts, scope),
                 None => not_installed("scripts loaded", SCRIPT_SOURCE),
             }),
         },

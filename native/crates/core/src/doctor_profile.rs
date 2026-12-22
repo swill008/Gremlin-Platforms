@@ -32,30 +32,6 @@ pub struct NoTarget {
     pub why: String,
 }
 
-/// What the profile checks found.
-#[derive(Clone, Debug, Default, PartialEq, Eq)]
-pub struct ProfileFindings {
-    /// Modes no binding can reach, in the profile's saved order.
-    pub unreachable_modes: Vec<String>,
-    /// Actions with no target, in the order the bindings reach them.
-    pub no_target: Vec<NoTarget>,
-}
-
-impl ProfileFindings {
-    /// How many findings there are.
-    pub fn count(&self) -> usize {
-        self.unreachable_modes.len() + self.no_target.len()
-    }
-}
-
-/// Both checks over one profile.
-pub fn check(profile: &Profile) -> ProfileFindings {
-    ProfileFindings {
-        unreachable_modes: unreachable_modes(profile),
-        no_target: actions_without_target(profile),
-    }
-}
-
 /// The text of the `<property>` named `name` of an action (or of an entry inside it).
 fn prop(element: &Element, name: &str) -> Option<String> {
     element
