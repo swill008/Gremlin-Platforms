@@ -3,8 +3,10 @@
 //! The two capped records in the logs folder (01 S238, 02 S154): the environment at each start
 //! (`start-environments.jsonl`, the last [`KEEP_STARTS`] starts) and the device history
 //! (`device-history.log`). Both are always on, never History, and share one cap of about
-//! [`SHARED_CAP_BYTES`] on disk (setting 44 a): after each write, the file written drops its
-//! oldest lines until the two together fit. The newest line of the file written always stays.
+//! [`SHARED_CAP_BYTES`] on disk (setting 44 a). The environments keep their last [`KEEP_STARTS`]
+//! starts whatever the device history holds (setting 44 a needs those 20); the device history
+//! drops its oldest lines until the two together fit, so its budget is the cap minus the
+//! environments' size. The newest line of the file written always stays.
 //!
 //! One owner for both files, so the device history's writer and the start environment's writer
 //! cannot disagree about the cap. A file is written whole through the safe swap
@@ -71,14 +73,20 @@ pub struct Start {
 }
 
 /// Appends `line` (one line; line breaks inside it become spaces) to the file, then drops that
-/// file's oldest lines past its own count limit and until both files fit [`SHARED_CAP_BYTES`].
-/// The new line is never dropped. The logs folder is made when missing.
+/// file's oldest lines past its own count limit; the device history also drops lines until both
+/// files fit [`SHARED_CAP_BYTES`] (the environments are never cut by the shared cap, so a full
+/// history can't shrink them). The new line is never dropped. The logs folder is made when missing.
 pub fn append(dir: &Path, record: Record, line: &str, clock: &dyn Clock) -> io::Result<()> {
     std::fs::create_dir_all(dir)?;
     let own = path(dir, record);
     let mut lines = read_lines(&own);
     lines.push(line.replace(['\r', '\n'], " "));
-    let other_bytes = std::fs::metadata(path(dir, record.other())).map_or(0, |m| m.len());
+    let other_bytes = match record {
+        Record::Environments => 0,
+        Record::DeviceHistory => {
+            std::fs::metadata(path(dir, record.other())).map_or(0, |m| m.len())
+        }
+    };
     let kept = trimmed(lines, record.keep_max(), other_bytes);
     let mut text = kept.join("\n");
     text.push('\n');
