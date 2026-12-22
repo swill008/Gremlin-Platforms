@@ -254,12 +254,20 @@ ApplicationWindow {
         running: _win.visible
         repeat: true
         onTriggered: {
-            if (_tabs.currentIndex === 0)
+            // Timed for the Response Times trace, with what it redrew inside.
+            if (_tabs.currentIndex === 0) {
+                windowTrace.responseBegin("list.live_log_refresh", "Config")
                 _log.refresh()
-            else if (_tabs.currentIndex === 1)
+            } else if (_tabs.currentIndex === 1) {
+                windowTrace.responseBegin("list.live_log_refresh", "Debug")
                 _debug.refresh()
-            else if (_tabs.currentIndex === 2)
+            } else if (_tabs.currentIndex === 2) {
+                windowTrace.responseBegin("list.live_log_refresh", "Input Monitor")
                 _monitor.refresh()
+            } else {
+                return
+            }
+            windowTrace.responseEnd("list.live_log_refresh")
         }
     }
 
@@ -288,6 +296,7 @@ ApplicationWindow {
         _declare()
         _applyColours()
         _debug.attachView(_debugView.document)
+        _debug.holdView(_debugView.busy)
         // The last tab, Log and Show chosen (Find starts empty, Live off).
         var last = _debug.restoreChoices()
         _tabs.currentIndex = last.tab
@@ -371,6 +380,10 @@ ApplicationWindow {
         property bool _held: false
         // A draw waits until the tab shows.
         property bool _waiting: false
+        // Its document can't take rows in place: text is selected, its tab isn't
+        // shown, or a redraw is held or waiting.
+        readonly property bool busy: _view.selectedText.length > 0 || !_area.visible
+                || _area._held || _area._waiting
 
         onVisibleChanged: {
             if (_area.visible && _area._waiting && _area.source)
@@ -727,6 +740,8 @@ ApplicationWindow {
                     Layout.fillHeight: true
                     textFormat: TextEdit.RichText
                     source: () => _debug.html
+                    // A log file's new rows go into the view only while it can take them.
+                    onBusyChanged: _debug.holdView(busy)
                 }
 
                 // Levels on the left, buttons on the right; on a narrow window
