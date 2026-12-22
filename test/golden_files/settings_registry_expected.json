@@ -580,6 +580,16 @@
   "expose": true
  },
  {
+  "section": "ui",
+  "group": "general",
+  "name": "software-drawing",
+  "type": "bool",
+  "default": false,
+  "description": "Saves memory while windows are shown; uses more processor and more memory in the tray. Takes effect after a restart.",
+  "properties": {},
+  "expose": true
+ },
+ {
   "section": "global",
   "group": "general",
   "name": "minimize-to-tray",

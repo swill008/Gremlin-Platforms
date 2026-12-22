@@ -596,3 +596,55 @@ fn the_hidhide_switch_has_its_own_words_in_history() {
         "Gaming devices only"
     );
 }
+
+/// 01 S223 (the approved picture `options-interface-software-drawing.png`): Draw with the
+/// processor (software) is the last row of Interface › Display, a switch (a yes/no setting
+/// with no row of its own), off, with the sentence the picture shows. The setting comes from
+/// the program's own registry. Fails on the old code: no such setting and no such row.
+#[test]
+fn software_drawing_is_the_last_row_of_interface_display() {
+    let path = temp_path("software_drawing");
+    let config = Arc::new(Config::open(path.clone(), Arc::new(SystemClock)));
+    let here = path.parent().expect("its folder").display().to_string();
+    gremlin_core::settings_registry::register_with(&config, &here, &here).expect("registered");
+    let (notices, _main) = hub();
+    let backend = RustOptionsWindowBackend::new(
+        config,
+        rows_from_golden(),
+        notices,
+        Arc::new(FakeStartup::default()),
+        Arc::new(FakeProcesses),
+    );
+    let display = backend
+        .sections()
+        .into_iter()
+        .find(|s| s.title == "Interface")
+        .and_then(|s| s.groups)
+        .and_then(|groups| groups.into_iter().find(|g| g.title == "Display"))
+        .expect("Interface \u{203a} Display");
+    let names: Vec<&str> = display.keys.iter().map(|k| k.2.as_str()).collect();
+    assert_eq!(
+        names,
+        [
+            "dark-mode",
+            "ui-scale",
+            "disable-windows-scaling",
+            "software-drawing"
+        ]
+    );
+    let k = key("ui", "general", "software-drawing");
+    assert_eq!(layout::row_name(&k), "Draw with the processor (software)");
+    assert_eq!(
+        as_json(&backend.entry_value(&k, EntryRole::DataType)),
+        json!("bool")
+    );
+    assert_eq!(
+        as_json(&backend.entry_value(&k, EntryRole::Value)),
+        json!(false)
+    );
+    assert_eq!(
+        backend.entry_description(&k),
+        "Saves memory while windows are shown; uses more processor and more memory in the tray. \
+         Takes effect after a restart."
+    );
+}

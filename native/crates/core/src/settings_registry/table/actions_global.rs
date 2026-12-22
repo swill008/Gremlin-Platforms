@@ -487,6 +487,16 @@ pub(super) const ACTIONS_GLOBAL: &[Spec] = &[
         expose: true,
     },
     Spec {
+        section: "ui",
+        group: "general",
+        name: "software-drawing",
+        kind: PropertyType::Bool,
+        default: Def::Bool(false),
+        description: "Saves memory while windows are shown; uses more processor and more memory in the tray. Takes effect after a restart.",
+        properties: "",
+        expose: true,
+    },
+    Spec {
         section: "global",
         group: "general",
         name: "minimize-to-tray",
