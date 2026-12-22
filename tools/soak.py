@@ -37,7 +37,6 @@ MIB = 1048576
 MEMORY_MIB_PER_ROUND = 0.5   # later rounds growing by more than this per round count as a leak
 COUNT_PER_ROUND = 0.2        # threads or objects growing by more than this per round
 MIN_ROUNDS_TO_TELL = 4       # round 1 apart, then at least 3 more
-STOP_WAIT_S = 20.0
 BANNER = ("LOAD TEST STARTING: soak runner keeps one test copy busy ({windows} windows"
           "{run} each round, {limit}, one test copy, to find what grows over hours)")
 
@@ -94,21 +93,20 @@ def sample(copy) -> dict:
             "objects": objects}
 
 
-def window_title(copy, opened: dict) -> str:
-    title = opened.get("title") or opened.get("window") or ""
-    if not title:
-        titles = [w["title"] for w in copy.call("window.list") if not w.get("popup")]
-        title = titles[-1] if titles else ""
-    return title
+def visible_titles(copy) -> list[str]:
+    """Titles of the visible, non-popup windows (closed tool windows stay listed, hidden)."""
+    return [w["title"] for w in copy.call("window.list") if w.get("visible", True) and not w.get("popup")]
 
 
 def run_round(copy, a, sleep=time.sleep) -> None:
     """One round of work: every window opened and closed, then optionally a Run with one
     pressed and released button."""
     for window_id in a.window:
-        opened = copy.call("window.open", {"id": window_id, "wait": True})
+        before = visible_titles(copy)
+        copy.call("window.open", {"id": window_id, "wait": True})
         sleep(a.step_wait)
-        copy.call("window.close", {"window": window_title(copy, opened), "wait": True})
+        for title in [t for t in visible_titles(copy) if t not in before]:
+            copy.call("window.close", {"window": title, "wait": True})
         sleep(a.step_wait)
     if a.run:
         copy.call("run.start")
@@ -188,9 +186,8 @@ def main(argv: list[str] | None = None) -> int:
     limit = f"for {a.hours:g} h" if a.hours else f"{a.rounds} rounds"
     for _ in range(3):
         print(BANNER.format(windows=len(a.window), run=" and a Run" if a.run else "", limit=limit), flush=True)
-    with test_copy.RealDataGuard():
-        with test_copy.start(a.home, exe=a.exe, args=["--qml-census"], copy_from=a.copy_from) as copy:
-            samples = soak(copy, a)
+    with test_copy.start(a.home, exe=a.exe, copy_from=a.copy_from) as copy:
+        samples = soak(copy, a)
     result = summarise(samples)
     print(json.dumps(result, indent=1) if a.json else format_report(result))
     return 0

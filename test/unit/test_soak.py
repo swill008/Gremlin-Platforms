@@ -28,6 +28,9 @@ class FakeCopy:
         self.private = 100 * MIB
         self.leak_bytes, self.leak_threads = leak_bytes, leak_threads
         self.extra = 0
+        self.shown: list[str] = []
+        self.closed = ["History"]   # closed tool windows stay listed, hidden
+        self.pending = ["Options", "History"] * 50
 
     def call(self, name, args=None):
         self.calls.append((name, args or {}))
@@ -42,7 +45,14 @@ class FakeCopy:
         if name == "qml.objects.now":
             return {"total": 500}
         if name == "window.open":
-            return {"title": "Options"}
+            self.shown.append(self.pending.pop(0))
+            return {"ran": True}
+        if name == "window.close":
+            self.shown.remove(args["window"])
+            return {}
+        if name == "window.list":
+            hidden = [{"title": t, "visible": False} for t in self.closed]
+            return hidden + [{"title": t, "visible": True} for t in self.shown]
         return {}
 
 
@@ -137,16 +147,17 @@ def test_banner_is_printed_three_times_and_the_copy_starts_through_test_copy(mon
         started.update(home=home, **kw)
         return Ctx()
 
-    class Guard:
-        def __enter__(self):
-            return self
-        def __exit__(self, *_):
-            return None
-
     monkeypatch.setattr(soak.test_copy, "start", fake_start)
-    monkeypatch.setattr(soak.test_copy, "RealDataGuard", Guard)
-    monkeypatch.setattr(soak.time, "sleep", lambda _s: None)
     assert soak.main(["--home", "E:/x/soak", "--rounds", "4", "--step-wait", "0", "--round-wait", "0"]) == 0
     out = capsys.readouterr().out
     assert out.count("LOAD TEST STARTING") == 3
-    assert started["home"] == "E:/x/soak" and started["args"] == ["--qml-census"]
+    assert started["home"] == "E:/x/soak" and "args" not in started
+
+
+def test_each_round_closes_the_windows_it_opened_not_a_hidden_one():
+    copy = FakeCopy()
+    soak.run_round(copy, _args(window=["tools.options", "tools.history"]), sleep=lambda _s: None)
+    soak.run_round(copy, _args(window=["tools.options", "tools.history"]), sleep=lambda _s: None)
+    closed = [a["window"] for n, a in copy.calls if n == "window.close"]
+    assert closed == ["Options", "History", "Options", "History"]
+    assert copy.shown == []
