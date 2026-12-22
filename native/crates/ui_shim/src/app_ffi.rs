@@ -16,8 +16,8 @@ pub mod app_shim {
 
         /// Makes the QApplication; 0 when one exists. `windows_scaling_off` puts
         /// `QT_ENABLE_HIGHDPI_SCALING=0` and a non-empty `platform` puts `QT_QPA_PLATFORM`
-        /// into Qt's own environment first (the C library's, which a Rust `set_var` does not
-        /// reach on Windows).
+        /// into Qt's own environment first (`qputenv`, the C library's; Rust code sets Qt's
+        /// variables with `gremlin_os_win::process_env`).
         fn app_create(args: &Vec<String>, windows_scaling_off: bool, platform: &str) -> usize;
         /// `QGuiApplication::platformName()`, "" without an application.
         fn app_platform_name() -> String;
@@ -91,8 +91,6 @@ pub mod app_shim {
         /// `QLoggingCategory::setFilterRules(rules)`: newline-separated `category=true|false`
         /// rules, replacing those set before (the Trace tab's Qt categories; window thread).
         fn qt_logging_rules(rules: &str);
-        /// `qputenv`: a variable Qt reads, in the C library's environment.
-        fn env_set(name: &str, value: &str);
         /// `QStandardPaths::writableLocation(DesktopLocation)`; "" when Qt knows none.
         fn desktop_location() -> String;
         /// `QStandardPaths::writableLocation(PicturesLocation)`; "" when Qt knows none.

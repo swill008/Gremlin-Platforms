@@ -10,6 +10,7 @@ use std::sync::Arc;
 use cxx_qt_lib::{QGuiApplication, QQmlApplicationEngine, QString};
 use gremlin_core::clock::{Clock, SystemClock};
 use gremlin_core::threads;
+use gremlin_os_win::process_env;
 
 use crate::args;
 use crate::devices::{RealHardware, SystemReader};
@@ -117,9 +118,9 @@ impl Window {
 
     /// [`Window::open`] with another window file (tests).
     pub fn open_qml(core: TesterCore, root: &Path, qml: &Path) -> Option<Self> {
-        std::env::set_var(
+        process_env::set_or_warn(
             "QT_QUICK_CONTROLS_STYLE",
-            std::env::var("QT_QUICK_CONTROLS_STYLE").unwrap_or_else(|_| "GremlinStyle".to_owned()),
+            &std::env::var("QT_QUICK_CONTROLS_STYLE").unwrap_or_else(|_| "GremlinStyle".to_owned()),
         );
         let selectors = std::env::var("QT_FILE_SELECTORS").unwrap_or_default();
         let selectors = [selectors.as_str(), "Universal"]
@@ -128,7 +129,7 @@ impl Window {
             .copied()
             .collect::<Vec<_>>()
             .join(",");
-        std::env::set_var("QT_FILE_SELECTORS", selectors);
+        process_env::set_or_warn("QT_FILE_SELECTORS", &selectors);
         qt_model::install_message_handler();
         cxx_qt::init_crate!(gremlin_input_tester);
 

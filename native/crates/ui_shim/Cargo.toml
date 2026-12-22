@@ -36,6 +36,8 @@ log = { workspace = true, optional = true }
 cxx-qt-build = { workspace = true, optional = true }
 
 [dev-dependencies]
+# The one setter for variables Qt reads (`process_env`), used by the window tests.
+gremlin_os_win = { path = "../os_win" }
 # Group H's tests: the Python golden file and the digests of pictures and PDF files.
 serde_json.workspace = true
 sha2.workspace = true

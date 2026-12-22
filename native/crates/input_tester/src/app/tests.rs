@@ -61,7 +61,7 @@ fn fake_core(root: &Path) -> TesterCore {
 /// One test: Qt allows one application object per process.
 #[test]
 fn the_window_qml_loads_offscreen_over_a_fake_core() {
-    std::env::set_var("QT_QPA_PLATFORM", "offscreen");
+    gremlin_os_win::process_env::set_or_warn("QT_QPA_PLATFORM", "offscreen");
     let root = repo_root();
     assert!(root.join(WINDOW_QML).is_file(), "{}", root.display());
     let Some(window) = Window::open(fake_core(&root), &root) else {

@@ -8,7 +8,8 @@
 //! `QSG_*`, `QML_*`) through the C runtime, so a value put only in the operating system's
 //! block is never seen by it (incident 2026-12-12; 13 S136: a test copy showed its windows on
 //! the real screen). `_wputenv_s` updates both copies, so every in-process variable meant for
-//! Qt is set through [`set`].
+//! Qt is set through [`set`] (the one owner; the Qt shim has no setter of its own, and a source
+//! scan test, `test/unit/test_qt_env_setter.py`, fails on a plain `set_var` of a Qt name).
 
 use std::ffi::OsStr;
 use std::os::windows::ffi::OsStrExt;
@@ -37,6 +38,13 @@ pub fn set(name: &str, value: &OsStr) -> Result<(), String> {
         Ok(())
     } else {
         Err(format!("_wputenv_s({name}) failed with {code}"))
+    }
+}
+
+/// [`set`] for a caller that can only go on: a refusal is logged as a warning.
+pub fn set_or_warn(name: &str, value: &str) {
+    if let Err(why) = set(name, OsStr::new(value)) {
+        log::warn!("{why}");
     }
 }
 

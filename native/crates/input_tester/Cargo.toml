@@ -26,6 +26,8 @@ qt = [
 [dependencies]
 gremlin_core = { path = "../core" }
 gremlin_drivers = { path = "../drivers" }
+# The one setter for variables Qt reads (`process_env`).
+gremlin_os_win = { path = "../os_win" }
 log.workspace = true
 serde_json.workspace = true
 time.workspace = true

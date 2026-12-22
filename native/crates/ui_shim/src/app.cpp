@@ -302,12 +302,6 @@ void qt_logging_rules(rust::Str rules)
     QLoggingCategory::setFilterRules(text(rules));
 }
 
-void env_set(rust::Str name, rust::Str value)
-{
-    const QByteArray key = text(name).toUtf8();
-    qputenv(key.constData(), text(value).toUtf8());
-}
-
 rust::String pictures_location()
 {
     const QByteArray path =

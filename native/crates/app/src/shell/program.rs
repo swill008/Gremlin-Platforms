@@ -289,10 +289,10 @@ impl AppProgram {
 /// only: a restart keeps them out of the new copy).
 fn set_qt_environment(flags: &StartFlags) {
     for (name, value) in flags.qt_variables() {
-        app_shim::env_set(name, value);
+        gremlin_os_win::process_env::set_or_warn(name, value);
     }
     let style = std::env::var("QT_QUICK_CONTROLS_STYLE").unwrap_or_else(|_| "GremlinStyle".into());
-    app_shim::env_set("QT_QUICK_CONTROLS_STYLE", &style);
+    gremlin_os_win::process_env::set_or_warn("QT_QUICK_CONTROLS_STYLE", &style);
     let selectors = std::env::var("QT_FILE_SELECTORS").unwrap_or_default();
     let joined = [selectors.as_str(), "Universal"]
         .iter()
@@ -300,7 +300,7 @@ fn set_qt_environment(flags: &StartFlags) {
         .copied()
         .collect::<Vec<_>>()
         .join(",");
-    app_shim::env_set("QT_FILE_SELECTORS", &joined);
+    gremlin_os_win::process_env::set_or_warn("QT_FILE_SELECTORS", &joined);
 }
 
 impl ShellOs for AppProgram {
