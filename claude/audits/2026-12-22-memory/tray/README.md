@@ -220,3 +220,21 @@ Measuring side effects to remember: a VMMap snapshot adds 8.4-11.1 MiB and a `pe
 7. **The gaps found on the way?**
    - a) Fix the Qt categories Memory rule name (a gap against 01 S219, no spec change) and the two QML profiling tools in one small batch, and record "collector lines appear only when the rule is set at start" as a known gap on page 01 for a later decision (recommended).
    - b) Record them only.
+
+## 7. Second round, 14:33-15:37: segment heap and fonts (each claim re-measured by an independent checker)
+
+Committed (private) MiB, tray 60 s, n=3 interleaved with default copies unless said. Files: `SEGMENT-HEAP.md` + `CHECK-SEGMENT-HEAP.md`, `FONTS-LOOK.md` + `fonts/`, `FONTS-CAUSE.md` + `CHECK-FONTS.md`.
+
+| Variant | Tray fresh | Tray after a session | Shown fresh | Check |
+|---|---|---|---|---|
+| Default | 105.8 (102.8-107.5) | 146.8 (142.5-153.4) | 339.7 | re-measured: 105.0 / 146.5 / 343.8 |
+| Segment heap (external manifest; heap signature ddeeddee proven with cdb) | 92.9 (-12.9) | 114.8 (-32.0) | 331.9 | confirmed: -12.9 / -31.9; shown -12.9 fresh, -35.5 after a session |
+| Segment heap + GDI fonts + smaller script stacks | 66.4 (-39.4) | 88.4 (-58.4) | 308.9 | confirmed: 65.8 / 88.7 (n=2) |
+| GDI font database alone | 81.9-85.5 | 123.9-127.2 | | confirmed (n=2): -22.5 fresh, -22.8 after a session |
+| Program text limited to characters Segoe UI has (stand-in, DirectWrite kept) | 90.5-90.8 | 129.6-132.6 | | confirmed: -17.6 fresh, -17.0 after a session |
+
+- **Look:** GDI draws the program's text pixel-identical to DirectWrite in 37 of 41 window pictures (the other 4 differ only in a path or the clock); Japanese, Greek and Cyrillic fall back correctly, colour emoji stay in colour, no boxes. FreeType looks different (lighter, other spacing) and saves less.
+- **Cause of the font tables:** the program's own text uses 14 symbols Segoe UI lacks (128 uses: ⚠ ✓ ✕ ✗ ★ ☆ ✦ ⓘ ▦ ⌄ ▾ ▸ ▶ 🛡). The first one met makes Qt 6.11.2's DirectWrite database populate all 179 installed families (about 1 s at start); DirectWrite keeps each font's data in its in-process client cache (4 MiB blocks, stacks named from DWrite.pdb). The Device Mapping Editor's canvas fonts ("px sans-serif") set off the same pass on their own (checker's new proof).
+- **Processor in the tray with the segment heap:** no rise above 0.2 points of one core; a rise of about 0.15 points is likely but not proven (checker).
+- **Not reproduced:** "the segment heap keeps falling over time in the tray"; "GDI gains nothing over the symbol fix after a session" (the checker found GDI 3.5-9.9 MiB lower).
+- **Found on the way (to look into):** (a) in both variants the control pipe stopped answering between 60 s and 210 s in the tray (threads 20-21 -> 15-16; process still alive) - cause unverified; (b) every test copy started on a named screen briefly showed one Qt window (Qt6112QWindowIcon at -11,-585, 1761x596) partly on the main screen before the program placed its window.
