@@ -933,3 +933,77 @@ fn rows_moved_on_finds_the_kept_rows() {
         Some((0, 3))
     );
 }
+
+/// Live is on and, in one refresh, the Run starts or stops (or logging is switched on or
+/// off) while new rows come in. The step's `changed` draws the whole view from rows that
+/// already hold the new ones, so the step must not also add them to the document (or drop
+/// rows a full view already dropped). Old code: `extend` sent `DocAppend` (and `DocDrop`)
+/// after that `changed`, and the new rows showed twice until the next whole draw.
+#[test]
+fn live_rows_in_a_step_that_redraws_the_view_show_once() {
+    fn feed(fake: &Fake, n: usize, what: &str) {
+        let mut st = fake.state.lock().unwrap();
+        for i in 0..n {
+            let seq = st.feed.last().map_or(0, |e| e.seq) + 1;
+            st.feed.push(FeedEntry {
+                rank: [1, 2, 3][i % 3],
+                source: "System".into(),
+                text: format!("2026-12-01 10:00:00 INFO {what} {i}"),
+                seq,
+            });
+        }
+    }
+    let whole = |log: &DebugLog| -> Vec<String> {
+        let mut doc = Vec::new();
+        play(&mut doc, log, &[Event::Changed]);
+        doc
+    };
+    // A short session, and a full one (its oldest rows drop off the top in the same step).
+    for before in [3usize, MAX_SESSION] {
+        let fake = Arc::new(Fake::default());
+        let mut log = DebugLog::new(fake.clone());
+        log.attach_view(true);
+        log.refresh();
+        log.set_live(true);
+        let mut doc = Vec::new();
+        // Each model step (a slot call) delivers its own events.
+        let events = signals_once(log.take_events());
+        play(&mut doc, &log, &events);
+        feed(&fake, before, "old");
+        log.refresh();
+        let events = signals_once(log.take_events());
+        play(&mut doc, &log, &events);
+        assert_eq!(doc, whole(&log), "{before}: the session drawn");
+        let changes: [(&str, fn(&mut State)); 4] = [
+            ("Run starts", |st| st.running = true),
+            ("Run stops", |st| st.running = false),
+            ("logging off", |st| {
+                st.cfg.insert("log-level".into(), json!("Off"));
+            }),
+            ("logging on", |st| {
+                st.cfg.remove("log-level");
+            }),
+        ];
+        for (what, change) in changes {
+            change(&mut fake.state.lock().unwrap());
+            feed(&fake, 4, what);
+            log.refresh();
+            let events = signals_once(log.take_events());
+            assert!(events.contains(&Event::Changed), "{what}: {events:?}");
+            play(&mut doc, &log, &events);
+            assert_eq!(doc.len(), log.shown.len(), "{before}, {what}: {events:?}");
+            assert_eq!(
+                doc,
+                whole(&log),
+                "{before}, {what}: the rows a whole draw shows"
+            );
+        }
+        // Rows with nothing else changing still go into the document in place.
+        feed(&fake, 2, "plain");
+        log.refresh();
+        let events = signals_once(log.take_events());
+        assert!(!events.contains(&Event::Changed), "{before}: {events:?}");
+        play(&mut doc, &log, &events);
+        assert_eq!(doc, whole(&log), "{before}: plain rows");
+    }
+}

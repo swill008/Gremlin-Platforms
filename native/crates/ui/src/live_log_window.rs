@@ -857,7 +857,9 @@ impl DebugLog {
             self.env.log_error(&format!("refresh raised: {error}"));
             return;
         }
-        if !self.view || !self.drawn {
+        // A `changed` already in this step (the Run started or stopped, logging went on or
+        // off) draws the whole view from rows that hold these: no document edits too.
+        if !self.view || !self.drawn || self.events.contains(&Event::Changed) {
             self.apply();
             return;
         }
