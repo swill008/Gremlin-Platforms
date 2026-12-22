@@ -263,3 +263,42 @@ def test_selftest_says_when_the_program_does_not_answer() -> None:
     code = selftest.run(lambda: _Fake(error=error), lines.append)
     assert code == 1
     assert any("no answer" in line and "control_off" in line for line in lines)
+
+
+class _Timed(_Fake):
+    call_timeout_s = 40.0
+
+
+def test_long_calls_get_a_longer_wait(monkeypatch: pytest.MonkeyPatch) -> None:
+    # Fails on the old code: the client's fixed 40 s wait cut perf.cpu with
+    # 60 s and a long replay short.
+    fake = _Timed(result={})
+    monkeypatch.setattr(server, "_connect", lambda: fake)
+    asyncio.run(server.mcp.call_tool("gremlin_perf_cpu", {"seconds": 60}))
+    assert fake.call_timeout_s >= 60
+    assert fake.calls == [("perf.cpu", {"seconds": 60})]
+    fake = _Timed(result={})
+    monkeypatch.setattr(server, "_connect", lambda: fake)
+    asyncio.run(
+        server.mcp.call_tool("gremlin_session_replay", {"path": "a", "confirm": True})
+    )
+    assert fake.call_timeout_s >= 30 * 60
+    assert "_wait_s" not in fake.calls[0][1]
+
+
+def test_window_open_takes_args(monkeypatch: pytest.MonkeyPatch) -> None:
+    # Fails on the old code: the schema refused args.
+    fake = _Fake(result={})
+    monkeypatch.setattr(server, "_connect", lambda: fake)
+    asyncio.run(
+        server.mcp.call_tool(
+            "gremlin_window_open", {"id": "editor", "args": {"device": "d"}}
+        )
+    )
+    assert fake.calls == [("window.open", {"id": "editor", "args": {"device": "d"}})]
+
+
+def test_selftest_runs_before_the_mcp_import() -> None:
+    # Fails on the old code: the mcp import came first.
+    text = (_FOLDER / "server.py").read_text(encoding="utf-8")
+    assert text.index("--selftest") < text.index("from mcp.server")

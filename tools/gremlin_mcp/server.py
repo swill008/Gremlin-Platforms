@@ -24,6 +24,12 @@ import sys
 from collections.abc import Callable
 from typing import Annotated, Any, Literal, Protocol
 
+if __name__ == "__main__" and "--selftest" in sys.argv[1:]:
+    # Before the mcp imports: the check must report a missing mcp package.
+    import selftest
+
+    sys.exit(selftest.run())
+
 from mcp.server.mcpserver import Image, MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import ToolAnnotations
@@ -140,13 +146,17 @@ def _error_text(exc: Exception) -> str:
     return f"{text} (code: {code})" if code else text
 
 
-def _call_raw(name: str, /, **args: object) -> object:
+def _call_raw(name: str, /, _wait_s: float | None = None, **args: object) -> object:
     """Make one API call; errors become tool errors (isError results)
-    carrying the program's text and code."""
+    carrying the program's text and code. _wait_s: how long this call may
+    take (a longer wait than the client's default, for a call that runs that
+    long by design)."""
     args = {k: v for k, v in args.items() if v is not None}
     try:
         conn = _connect()
         try:
+            if _wait_s is not None and hasattr(conn, "call_timeout_s"):
+                conn.call_timeout_s = max(float(conn.call_timeout_s), _wait_s)
             return conn.call(name, **args)
         finally:
             close = getattr(conn, "close", None)
@@ -162,9 +172,9 @@ def _json(result: object) -> str:
     return json.dumps(result, indent=1, ensure_ascii=False, default=str)
 
 
-def _call(name: str, /, **args: object) -> str:
+def _call(name: str, /, _wait_s: float | None = None, **args: object) -> str:
     """One API call; the result as JSON text."""
-    return _json(_call_raw(name, **args))
+    return _json(_call_raw(name, _wait_s=_wait_s, **args))
 
 
 _Wait = Annotated[
@@ -260,7 +270,8 @@ def gremlin_profile_save() -> str:
 @_tool(_READ)
 def gremlin_commands() -> str:
     """The main window's menu commands: id, shown text and group. Use the ids
-    with gremlin_run_command and gremlin_window_open."""
+    with gremlin_run_command and gremlin_window_open. Also lists open_ids:
+    the page and editor ids gremlin_window_open takes with args."""
     return _call("commands")
 
 
@@ -452,18 +463,25 @@ def gremlin_window_open(
     id: Annotated[
         str,
         Field(
-            description="The menu command id that opens the window "
-            "(from gremlin_commands)."
+            description="The id that opens the window: a menu command id or "
+            "an open id (from gremlin_commands)."
         ),
     ],
+    args: Annotated[
+        dict[str, Any] | None,
+        Field(
+            description="For page and editor ids that need a device or "
+            "binding (for example the device and binding to open)."
+        ),
+    ] = None,
     wait: _Wait = None,
 ) -> str:
-    """Open a window by running its menu command, where the program normally
-    opens it. An id that isn't a main window command is not_found, a command
-    that can't be used now is not_ready, and a command that opens no window
+    """Open a window by running its menu command, or open a page or editor
+    by its open id with args, where the program normally opens it. An id that isn't a main window
+    command is not_found, a command that can't be used now is not_ready, and a command that opens no window
     is refused (use gremlin_run_command for it). With wait true the answer
     also has settled."""
-    return _call("window.open", id=id, wait=wait)
+    return _call("window.open", id=id, args=args, wait=wait)
 
 
 @_tool(_CHANGE_SAME)
@@ -2498,8 +2516,4 @@ more_tools.register(sys.modules[__name__])
 
 
 if __name__ == "__main__":
-    if "--selftest" in sys.argv[1:]:
-        import selftest
-
-        sys.exit(selftest.run())
     mcp.run("stdio")

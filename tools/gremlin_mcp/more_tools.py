@@ -29,6 +29,7 @@ _TOOLS: list[tuple[Callable[..., Any], str]] = []
 # `hello` and `help` are the API's built-in calls, not registered calls of the
 # program's shell files; the control API guard reads only literal names, so
 # these two go through names.
+_REPLAY_WAIT_S = 30 * 60 + 60.0
 _HELLO = "hello"
 _HELP = "help"
 
@@ -282,7 +283,7 @@ def gremlin_perf_cpu(
 ) -> str:
     """Each thread's share of the processor over a few seconds, busiest first.
     Waits that long; a second call while one runs is busy."""
-    return _call("perf.cpu", seconds=seconds)
+    return _call("perf.cpu", _wait_s=seconds + 15, seconds=seconds)
 
 
 @_tool("read")
@@ -341,7 +342,14 @@ def gremlin_session_replay(
     """Replay a recorded session into the running profile and compare the
     outputs. Outside test mode the outputs really happen, so it needs confirm
     true and a Run."""
-    return _call("session.replay", path=path, expect=expect, confirm=confirm)
+    # A recording runs up to 30 min (S148) and replays in real time.
+    return _call(
+        "session.replay",
+        _wait_s=_REPLAY_WAIT_S,
+        path=path,
+        expect=expect,
+        confirm=confirm,
+    )
 
 
 @_tool("change")

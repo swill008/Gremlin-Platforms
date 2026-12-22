@@ -38,14 +38,21 @@ PIPE_PREFIX = "\\\\.\\pipe\\"
 
 PROTO_NAME = "gremlin-pipe"
 
-_CODES = frozenset({
-    "auth_failed", "version_mismatch", "timeout", "closed", "too_large",
-    "wrong_process", "bad_frame", "os_error",
-})
+_CODES = frozenset(
+    {
+        "auth_failed",
+        "version_mismatch",
+        "timeout",
+        "closed",
+        "too_large",
+        "wrong_process",
+        "bad_frame",
+        "os_error",
+    }
+)
 
 
 class PipeError(Exception):
-
     """A pipe failure; ``code`` says which kind."""
 
     def __init__(self, code: str, message: str, *, winerror: int = 0) -> None:
@@ -62,27 +69,34 @@ class PipeError(Exception):
 # ---------------------------------------------------------------------------
 # Handshake helpers (pure; the golden test pins them)
 
-def client_mac(key: bytes, link: str, server_nonce_hex: str,
-               client_nonce_hex: str) -> str:
-    text = (f"{PROTO_NAME} {WIRE_VERSION} client|{link}|"
-            f"{server_nonce_hex}|{client_nonce_hex}")
+
+def client_mac(
+    key: bytes, link: str, server_nonce_hex: str, client_nonce_hex: str
+) -> str:
+    text = (
+        f"{PROTO_NAME} {WIRE_VERSION} client|{link}|"
+        f"{server_nonce_hex}|{client_nonce_hex}"
+    )
     return hmac.new(key, text.encode("utf-8"), hashlib.sha256).hexdigest()
 
 
-def server_mac(key: bytes, link: str, server_nonce_hex: str,
-               client_nonce_hex: str) -> str:
-    text = (f"{PROTO_NAME} {WIRE_VERSION} server|{link}|"
-            f"{server_nonce_hex}|{client_nonce_hex}")
+def server_mac(
+    key: bytes, link: str, server_nonce_hex: str, client_nonce_hex: str
+) -> str:
+    text = (
+        f"{PROTO_NAME} {WIRE_VERSION} server|{link}|"
+        f"{server_nonce_hex}|{client_nonce_hex}"
+    )
     return hmac.new(key, text.encode("utf-8"), hashlib.sha256).hexdigest()
 
 
 def encode_frame(obj: dict) -> bytes:
     try:
-        body = json.dumps(obj, allow_nan=False, separators=(",", ":"),
-                          ensure_ascii=False)
+        body = json.dumps(
+            obj, allow_nan=False, separators=(",", ":"), ensure_ascii=False
+        )
     except ValueError:
-        raise PipeError("bad_frame",
-                        "a frame can't hold NaN or Infinity") from None
+        raise PipeError("bad_frame", "a frame can't hold NaN or Infinity") from None
     data = body.encode("utf-8")
     return struct.pack(">I", len(data)) + data
 
@@ -102,8 +116,11 @@ def _decode_body(body: bytes) -> dict:
 
 
 def _is_nonce(value: object) -> bool:
-    return (isinstance(value, str) and len(value) == 64
-            and all(c in "0123456789abcdef" for c in value))
+    return (
+        isinstance(value, str)
+        and len(value) == 64
+        and all(c in "0123456789abcdef" for c in value)
+    )
 
 
 def _same(a: str, b: object) -> bool:
@@ -147,8 +164,9 @@ class _SECURITY_ATTRIBUTES(ctypes.Structure):
     ]
 
 
-def _fn(dll: ctypes.WinDLL, name: str, restype: object,
-        *argtypes: object) -> Callable[..., Any]:
+def _fn(
+    dll: ctypes.WinDLL, name: str, restype: object, *argtypes: object
+) -> Callable[..., Any]:
     f = getattr(dll, name)
     f.restype = restype
     f.argtypes = list(argtypes)
@@ -160,52 +178,103 @@ _PDWORD = ctypes.POINTER(_DWORD)
 _PULONG = ctypes.POINTER(wintypes.ULONG)
 
 _CreateNamedPipeW = _fn(
-    _k32, "CreateNamedPipeW", _HANDLE, wintypes.LPCWSTR, _DWORD, _DWORD,
-    _DWORD, _DWORD, _DWORD, _DWORD, ctypes.POINTER(_SECURITY_ATTRIBUTES))
+    _k32,
+    "CreateNamedPipeW",
+    _HANDLE,
+    wintypes.LPCWSTR,
+    _DWORD,
+    _DWORD,
+    _DWORD,
+    _DWORD,
+    _DWORD,
+    _DWORD,
+    ctypes.POINTER(_SECURITY_ATTRIBUTES),
+)
 _ConnectNamedPipe = _fn(_k32, "ConnectNamedPipe", _BOOL, _HANDLE, _POV)
 _DisconnectNamedPipe = _fn(_k32, "DisconnectNamedPipe", _BOOL, _HANDLE)
 _CreateFileW = _fn(
-    _k32, "CreateFileW", _HANDLE, wintypes.LPCWSTR, _DWORD, _DWORD,
-    ctypes.POINTER(_SECURITY_ATTRIBUTES), _DWORD, _DWORD, _HANDLE)
+    _k32,
+    "CreateFileW",
+    _HANDLE,
+    wintypes.LPCWSTR,
+    _DWORD,
+    _DWORD,
+    ctypes.POINTER(_SECURITY_ATTRIBUTES),
+    _DWORD,
+    _DWORD,
+    _HANDLE,
+)
 _WaitNamedPipeW = _fn(_k32, "WaitNamedPipeW", _BOOL, wintypes.LPCWSTR, _DWORD)
-_ReadFile = _fn(_k32, "ReadFile", _BOOL, _HANDLE, _LPVOID, _DWORD, _PDWORD,
-                _POV)
-_WriteFile = _fn(_k32, "WriteFile", _BOOL, _HANDLE, _LPVOID, _DWORD, _PDWORD,
-                 _POV)
-_GetOverlappedResult = _fn(_k32, "GetOverlappedResult", _BOOL, _HANDLE, _POV,
-                           _PDWORD, _BOOL)
+_ReadFile = _fn(_k32, "ReadFile", _BOOL, _HANDLE, _LPVOID, _DWORD, _PDWORD, _POV)
+_WriteFile = _fn(_k32, "WriteFile", _BOOL, _HANDLE, _LPVOID, _DWORD, _PDWORD, _POV)
+_GetOverlappedResult = _fn(
+    _k32, "GetOverlappedResult", _BOOL, _HANDLE, _POV, _PDWORD, _BOOL
+)
 _CancelIoEx = _fn(_k32, "CancelIoEx", _BOOL, _HANDLE, _POV)
-_CreateEventW = _fn(_k32, "CreateEventW", _HANDLE, _LPVOID, _BOOL, _BOOL,
-                    wintypes.LPCWSTR)
+_CreateEventW = _fn(
+    _k32, "CreateEventW", _HANDLE, _LPVOID, _BOOL, _BOOL, wintypes.LPCWSTR
+)
 _SetEvent = _fn(_k32, "SetEvent", _BOOL, _HANDLE)
 _ResetEvent = _fn(_k32, "ResetEvent", _BOOL, _HANDLE)
-_WaitForSingleObject = _fn(_k32, "WaitForSingleObject", _DWORD, _HANDLE,
-                           _DWORD)
-_WaitForMultipleObjects = _fn(_k32, "WaitForMultipleObjects", _DWORD, _DWORD,
-                              ctypes.POINTER(_HANDLE), _BOOL, _DWORD)
+_WaitForSingleObject = _fn(_k32, "WaitForSingleObject", _DWORD, _HANDLE, _DWORD)
+_WaitForMultipleObjects = _fn(
+    _k32,
+    "WaitForMultipleObjects",
+    _DWORD,
+    _DWORD,
+    ctypes.POINTER(_HANDLE),
+    _BOOL,
+    _DWORD,
+)
 _CloseHandle = _fn(_k32, "CloseHandle", _BOOL, _HANDLE)
 _GetCurrentProcess = _fn(_k32, "GetCurrentProcess", _HANDLE)
 _LocalFree = _fn(_k32, "LocalFree", _LPVOID, _LPVOID)
-_GetNamedPipeClientProcessId = _fn(_k32, "GetNamedPipeClientProcessId", _BOOL,
-                                   _HANDLE, _PULONG)
-_GetNamedPipeServerProcessId = _fn(_k32, "GetNamedPipeServerProcessId", _BOOL,
-                                   _HANDLE, _PULONG)
+_GetNamedPipeClientProcessId = _fn(
+    _k32, "GetNamedPipeClientProcessId", _BOOL, _HANDLE, _PULONG
+)
+_GetNamedPipeServerProcessId = _fn(
+    _k32, "GetNamedPipeServerProcessId", _BOOL, _HANDLE, _PULONG
+)
 
-_OpenProcessToken = _fn(_adv, "OpenProcessToken", _BOOL, _HANDLE, _DWORD,
-                        ctypes.POINTER(_HANDLE))
-_GetTokenInformation = _fn(_adv, "GetTokenInformation", _BOOL, _HANDLE,
-                           ctypes.c_int, _LPVOID, _DWORD, _PDWORD)
-_ConvertSidToStringSidW = _fn(_adv, "ConvertSidToStringSidW", _BOOL, _LPVOID,
-                              ctypes.POINTER(wintypes.LPWSTR))
+_OpenProcessToken = _fn(
+    _adv, "OpenProcessToken", _BOOL, _HANDLE, _DWORD, ctypes.POINTER(_HANDLE)
+)
+_GetTokenInformation = _fn(
+    _adv, "GetTokenInformation", _BOOL, _HANDLE, ctypes.c_int, _LPVOID, _DWORD, _PDWORD
+)
+_ConvertSidToStringSidW = _fn(
+    _adv, "ConvertSidToStringSidW", _BOOL, _LPVOID, ctypes.POINTER(wintypes.LPWSTR)
+)
 _ConvertSddlToSd = _fn(
-    _adv, "ConvertStringSecurityDescriptorToSecurityDescriptorW", _BOOL,
-    wintypes.LPCWSTR, _DWORD, ctypes.POINTER(_LPVOID), _PULONG)
+    _adv,
+    "ConvertStringSecurityDescriptorToSecurityDescriptorW",
+    _BOOL,
+    wintypes.LPCWSTR,
+    _DWORD,
+    ctypes.POINTER(_LPVOID),
+    _PULONG,
+)
 _GetSecurityDescriptorDacl = _fn(
-    _adv, "GetSecurityDescriptorDacl", _BOOL, _LPVOID, ctypes.POINTER(_BOOL),
-    ctypes.POINTER(_LPVOID), ctypes.POINTER(_BOOL))
+    _adv,
+    "GetSecurityDescriptorDacl",
+    _BOOL,
+    _LPVOID,
+    ctypes.POINTER(_BOOL),
+    ctypes.POINTER(_LPVOID),
+    ctypes.POINTER(_BOOL),
+)
 _SetNamedSecurityInfoW = _fn(
-    _adv, "SetNamedSecurityInfoW", _DWORD, wintypes.LPWSTR, ctypes.c_int,
-    _DWORD, _LPVOID, _LPVOID, _LPVOID, _LPVOID)
+    _adv,
+    "SetNamedSecurityInfoW",
+    _DWORD,
+    wintypes.LPWSTR,
+    ctypes.c_int,
+    _DWORD,
+    _LPVOID,
+    _LPVOID,
+    _LPVOID,
+    _LPVOID,
+)
 
 _PIPE_ACCESS_DUPLEX = 0x00000003
 _FILE_FLAG_OVERLAPPED = 0x40000000
@@ -241,23 +310,28 @@ _ERROR_IO_INCOMPLETE = 996
 _ERROR_IO_PENDING = 997
 _ERROR_SEM_TIMEOUT = 121
 _ERROR_NOT_FOUND = 1168
-_CLOSED_ERRORS = frozenset({
-    _ERROR_BROKEN_PIPE, _ERROR_NO_DATA, _ERROR_PIPE_NOT_CONNECTED,
-    _ERROR_OPERATION_ABORTED,
-})
+_CLOSED_ERRORS = frozenset(
+    {
+        _ERROR_BROKEN_PIPE,
+        _ERROR_NO_DATA,
+        _ERROR_PIPE_NOT_CONNECTED,
+        _ERROR_OPERATION_ABORTED,
+    }
+)
 
 _WAIT_OBJECT_0 = 0
 _WAIT_TIMEOUT = 258
-_WAIT_SLICE_MS = 100        # longest single OS wait; stop flags are polled
-_CANCEL_WAIT_MS = 2000      # how long a cancelled I/O may take to finish
+_WAIT_SLICE_MS = 100  # longest single OS wait; stop flags are polled
+_CANCEL_WAIT_MS = 2000  # how long a cancelled I/O may take to finish
 _READ_CHUNK = 64 * 1024
 
 
 def _os_error(what: str, err: int | None = None) -> PipeError:
     if err is None:
         err = ctypes.get_last_error()
-    return PipeError("os_error", f"{what} failed: {ctypes.FormatError(err)}",
-                     winerror=err)
+    return PipeError(
+        "os_error", f"{what} failed: {ctypes.FormatError(err)}", winerror=err
+    )
 
 
 def _new_event() -> int:
@@ -279,15 +353,13 @@ def _current_user_sid() -> str:
     if _user_sid_cache is not None:
         return _user_sid_cache
     token = _HANDLE()
-    if not _OpenProcessToken(_GetCurrentProcess(), _TOKEN_QUERY,
-                             ctypes.byref(token)):
+    if not _OpenProcessToken(_GetCurrentProcess(), _TOKEN_QUERY, ctypes.byref(token)):
         raise _os_error("OpenProcessToken")
     try:
         size = _DWORD(0)
         _GetTokenInformation(token, _TOKEN_USER, None, 0, ctypes.byref(size))
         buf = ctypes.create_string_buffer(max(size.value, 1))
-        if not _GetTokenInformation(token, _TOKEN_USER, buf, size,
-                                    ctypes.byref(size)):
+        if not _GetTokenInformation(token, _TOKEN_USER, buf, size, ctypes.byref(size)):
             raise _os_error("GetTokenInformation")
         # TOKEN_USER starts with SID_AND_ATTRIBUTES, whose first field is
         # the SID pointer.
@@ -306,25 +378,27 @@ def _current_user_sid() -> str:
 
 
 class _SecurityDescriptor:
-
     """A self-relative security descriptor made from SDDL; free() it."""
 
     def __init__(self, sddl: str) -> None:
         psd = _LPVOID()
-        if not _ConvertSddlToSd(sddl, _SDDL_REVISION_1, ctypes.byref(psd),
-                                None):
+        if not _ConvertSddlToSd(sddl, _SDDL_REVISION_1, ctypes.byref(psd), None):
             raise _os_error("ConvertStringSecurityDescriptorToSecurityDescriptorW")
         self.ptr = psd.value
         self.attributes = _SECURITY_ATTRIBUTES(
-            ctypes.sizeof(_SECURITY_ATTRIBUTES), self.ptr, False)
+            ctypes.sizeof(_SECURITY_ATTRIBUTES), self.ptr, False
+        )
 
     def dacl(self) -> int | None:
         present = _BOOL()
         pdacl = _LPVOID()
         defaulted = _BOOL()
-        if not _GetSecurityDescriptorDacl(self.ptr, ctypes.byref(present),
-                                          ctypes.byref(pdacl),
-                                          ctypes.byref(defaulted)):
+        if not _GetSecurityDescriptorDacl(
+            self.ptr,
+            ctypes.byref(present),
+            ctypes.byref(pdacl),
+            ctypes.byref(defaulted),
+        ):
             raise _os_error("GetSecurityDescriptorDacl")
         return pdacl.value
 
@@ -352,8 +426,15 @@ def write_private_file(path: str | os.PathLike, data: bytes) -> None:
     tmp = f"{target}.{secrets.token_hex(6)}.tmp"
     sd = _SecurityDescriptor(f"D:P(A;;FA;;;{_current_user_sid()})")
     try:
-        h = _CreateFileW(tmp, _GENERIC_WRITE, 0, ctypes.byref(sd.attributes),
-                         _CREATE_NEW, _FILE_ATTRIBUTE_NORMAL, None)
+        h = _CreateFileW(
+            tmp,
+            _GENERIC_WRITE,
+            0,
+            ctypes.byref(sd.attributes),
+            _CREATE_NEW,
+            _FILE_ATTRIBUTE_NORMAL,
+            None,
+        )
         if h is None or h == _INVALID_HANDLE:
             raise _os_error("CreateFileW")
         try:
@@ -361,8 +442,13 @@ def write_private_file(path: str | os.PathLike, data: bytes) -> None:
             done = 0
             while done < len(data):
                 written = _DWORD(0)
-                if not _WriteFile(h, ctypes.byref(buf, done), len(data) - done,
-                                  ctypes.byref(written), None):
+                if not _WriteFile(
+                    h,
+                    ctypes.byref(buf, done),
+                    len(data) - done,
+                    ctypes.byref(written),
+                    None,
+                ):
                     raise _os_error("WriteFile")
                 done += written.value
         finally:
@@ -376,9 +462,14 @@ def write_private_file(path: str | os.PathLike, data: bytes) -> None:
                 pass
             raise
         err = _SetNamedSecurityInfoW(
-            target, _SE_FILE_OBJECT,
+            target,
+            _SE_FILE_OBJECT,
             _DACL_SECURITY_INFORMATION | _PROTECTED_DACL_SECURITY_INFORMATION,
-            None, None, sd.dacl(), None)
+            None,
+            None,
+            sd.dacl(),
+            None,
+        )
         if err != 0:
             raise _os_error("SetNamedSecurityInfoW", err)
     finally:
@@ -388,8 +479,8 @@ def write_private_file(path: str | os.PathLike, data: bytes) -> None:
 # ---------------------------------------------------------------------------
 # Connection
 
-class Connection:
 
+class Connection:
     """One connected pipe end, server or client side.
 
     send() and recv() may run on different threads at once; close() is
@@ -482,8 +573,9 @@ class Connection:
             if rc != _WAIT_TIMEOUT:
                 raise _os_error("WaitForMultipleObjects")
 
-    def _io(self, write: bool, buf: object, nbytes: int,
-            deadline: float | None) -> tuple[int, str]:
+    def _io(
+        self, write: bool, buf: object, nbytes: int, deadline: float | None
+    ) -> tuple[int, str]:
         """One overlapped ReadFile/WriteFile; returns (bytes, how it ended).
 
         "how" is "io" when it finished, or "timeout"/"closed" when it was
@@ -507,19 +599,30 @@ class Connection:
     def _abandon(self, ov: _OVERLAPPED, event: int, buf: object) -> None:
         """Cancels an interrupted I/O, keeps its memory if the kernel may
         still write to it, and closes the connection."""
-        if (_CancelIoEx(self._h, ctypes.byref(ov))
-                or ctypes.get_last_error() != _ERROR_NOT_FOUND):
+        if (
+            _CancelIoEx(self._h, ctypes.byref(ov))
+            or ctypes.get_last_error() != _ERROR_NOT_FOUND
+        ):
             _WaitForSingleObject(event, _CANCEL_WAIT_MS)
         done = _DWORD(0)
-        if (not _GetOverlappedResult(self._h, ctypes.byref(ov),
-                                     ctypes.byref(done), False)
-                and ctypes.get_last_error() == _ERROR_IO_INCOMPLETE):
+        if (
+            not _GetOverlappedResult(
+                self._h, ctypes.byref(ov), ctypes.byref(done), False
+            )
+            and ctypes.get_last_error() == _ERROR_IO_INCOMPLETE
+        ):
             _leaked.append((ov, buf))
         self.close()
 
-    def _io_posted(self, write: bool, ov: _OVERLAPPED, event: int,
-                   buf: object, nbytes: int,
-                   deadline: float | None) -> tuple[int, str]:
+    def _io_posted(
+        self,
+        write: bool,
+        ov: _OVERLAPPED,
+        event: int,
+        buf: object,
+        nbytes: int,
+        deadline: float | None,
+    ) -> tuple[int, str]:
         op = _WriteFile if write else _ReadFile
         how = "io"
         if not op(self._h, buf, nbytes, None, ctypes.byref(ov)):
@@ -533,8 +636,9 @@ class Connection:
                 _CancelIoEx(self._h, ctypes.byref(ov))
                 _WaitForSingleObject(event, _CANCEL_WAIT_MS)
         done = _DWORD(0)
-        if not _GetOverlappedResult(self._h, ctypes.byref(ov),
-                                    ctypes.byref(done), False):
+        if not _GetOverlappedResult(
+            self._h, ctypes.byref(ov), ctypes.byref(done), False
+        ):
             err = ctypes.get_last_error()
             if err == _ERROR_IO_INCOMPLETE:
                 self._stuck.append((ov, buf))
@@ -582,13 +686,13 @@ class Connection:
                 buf = ctypes.create_string_buffer(data, len(data))
                 done = 0
                 while done < len(data):
-                    got, how = self._io(True, ctypes.byref(buf, done),
-                                        len(data) - done, deadline)
+                    got, how = self._io(
+                        True, ctypes.byref(buf, done), len(data) - done, deadline
+                    )
                     if how == "timeout":
                         self._stuck.append(buf)
                         self.close()
-                        raise PipeError("timeout",
-                                        "the other end did not read in time")
+                        raise PipeError("timeout", "the other end did not read in time")
                     done += got
         finally:
             self._leave()
@@ -600,22 +704,23 @@ class Connection:
             raise TypeError("a frame must be a dict")
         data = encode_frame(obj)
         if len(data) - 4 > FRAME_HARD_CAP:
-            raise PipeError("too_large",
-                            f"frame of {len(data) - 4} bytes is over the "
-                            f"{FRAME_HARD_CAP} byte limit")
+            raise PipeError(
+                "too_large",
+                f"frame of {len(data) - 4} bytes is over the "
+                f"{FRAME_HARD_CAP} byte limit",
+            )
         self._write_raw(data, timeout)
 
-    def recv(self, timeout: float | None,
-             max_size: int = FRAME_HARD_CAP) -> dict:
+    def recv(self, timeout: float | None, max_size: int = FRAME_HARD_CAP) -> dict:
         return self._recv(timeout, max_size, discard=True)
 
-    def _recv(self, timeout: float | None, max_size: int,
-              discard: bool) -> dict:
+    def _recv(self, timeout: float | None, max_size: int, discard: bool) -> dict:
         self._enter()
         try:
             with self._read_lock:
-                start_deadline = (None if timeout is None
-                                  else time.monotonic() + max(0.0, timeout))
+                start_deadline = (
+                    None if timeout is None else time.monotonic() + max(0.0, timeout)
+                )
                 # Wait for the frame to start without giving up the
                 # connection on a timeout.
                 hbuf = ctypes.create_string_buffer(4)
@@ -629,18 +734,21 @@ class Connection:
                 (size,) = struct.unpack(">I", header)
                 if size > FRAME_HARD_CAP:
                     self.close()
-                    raise PipeError("too_large",
-                                    f"frame of {size} bytes is over the "
-                                    f"{FRAME_HARD_CAP} byte limit")
+                    raise PipeError(
+                        "too_large",
+                        f"frame of {size} bytes is over the "
+                        f"{FRAME_HARD_CAP} byte limit",
+                    )
                 if size > max_size:
                     if not discard:
                         self.close()
-                        raise PipeError("too_large",
-                                        f"frame of {size} bytes is over "
-                                        f"{max_size}")
+                        raise PipeError(
+                            "too_large", f"frame of {size} bytes is over {max_size}"
+                        )
                     self._skip(size, frame_deadline)
-                    raise PipeError("too_large",
-                                    f"frame of {size} bytes is over {max_size}")
+                    raise PipeError(
+                        "too_large", f"frame of {size} bytes is over {max_size}"
+                    )
                 body = self._read_exact(size, frame_deadline) if size else b""
                 return _decode_body(body)
         finally:
@@ -649,8 +757,7 @@ class Connection:
 
 def _peer_pid(handle: int, server_side: bool) -> int:
     pid = wintypes.ULONG(0)
-    fn = (_GetNamedPipeClientProcessId if server_side
-          else _GetNamedPipeServerProcessId)
+    fn = _GetNamedPipeClientProcessId if server_side else _GetNamedPipeServerProcessId
     if not fn(handle, ctypes.byref(pid)):
         raise _os_error("GetNamedPipe*ProcessId")
     return pid.value
@@ -659,10 +766,12 @@ def _peer_pid(handle: int, server_side: bool) -> int:
 # ---------------------------------------------------------------------------
 # Handshake
 
+
 def _refuse(conn: Connection, code: str, text: str) -> PipeError:
     try:
-        conn.send({"ok": False, "code": code, "error": text,
-                   "v": WIRE_VERSION}, timeout=1.0)
+        conn.send(
+            {"ok": False, "code": code, "error": text, "v": WIRE_VERSION}, timeout=1.0
+        )
     except PipeError:
         pass
     return PipeError(code, text)
@@ -670,8 +779,9 @@ def _refuse(conn: Connection, code: str, text: str) -> PipeError:
 
 def _server_handshake(conn: Connection, key: bytes, link: str) -> None:
     server_nonce = secrets.token_hex(32)
-    conn.send({"proto": PROTO_NAME, "v": WIRE_VERSION, "link": link,
-               "nonce": server_nonce})
+    conn.send(
+        {"proto": PROTO_NAME, "v": WIRE_VERSION, "link": link, "nonce": server_nonce}
+    )
     try:
         msg = conn._recv(IO_TIMEOUT_S, HANDSHAKE_FRAME_MAX, discard=False)
     except PipeError as e:
@@ -680,8 +790,9 @@ def _server_handshake(conn: Connection, key: bytes, link: str) -> None:
         raise
     v = msg.get("v")
     if type(v) is not int or v != WIRE_VERSION:
-        raise _refuse(conn, "version_mismatch",
-                      f"pipe protocol {WIRE_VERSION} expected, got {v}")
+        raise _refuse(
+            conn, "version_mismatch", f"pipe protocol {WIRE_VERSION} expected, got {v}"
+        )
     client_nonce = msg.get("nonce")
     if not _is_nonce(client_nonce):
         raise _refuse(conn, "auth_failed", "malformed handshake")
@@ -689,12 +800,10 @@ def _server_handshake(conn: Connection, key: bytes, link: str) -> None:
     expected = client_mac(key, link, server_nonce, client_nonce)
     if not _same(expected, msg.get("mac")):
         raise _refuse(conn, "auth_failed", "the key check failed")
-    conn.send({"ok": True,
-               "mac": server_mac(key, link, server_nonce, client_nonce)})
+    conn.send({"ok": True, "mac": server_mac(key, link, server_nonce, client_nonce)})
 
 
-def _client_handshake(conn: Connection, key: bytes, link: str,
-                      deadline: float) -> None:
+def _client_handshake(conn: Connection, key: bytes, link: str, deadline: float) -> None:
     def left() -> float:
         return max(0.0, min(IO_TIMEOUT_S, deadline - time.monotonic()))
 
@@ -703,8 +812,9 @@ def _client_handshake(conn: Connection, key: bytes, link: str,
         raise PipeError("bad_frame", "the pipe does not speak gremlin-pipe")
     v = hello.get("v")
     if type(v) is not int or v != WIRE_VERSION:
-        raise PipeError("version_mismatch",
-                        f"pipe protocol {WIRE_VERSION} expected, got {v}")
+        raise PipeError(
+            "version_mismatch", f"pipe protocol {WIRE_VERSION} expected, got {v}"
+        )
     server_nonce = hello.get("nonce")
     if not _is_nonce(server_nonce):
         raise PipeError("bad_frame", "malformed handshake")
@@ -712,9 +822,14 @@ def _client_handshake(conn: Connection, key: bytes, link: str,
     # A different link name is not refused here: the MAC then fails on
     # the server, which answers auth_failed and logs it.
     client_nonce = secrets.token_hex(32)
-    conn.send({"v": WIRE_VERSION, "nonce": client_nonce,
-               "mac": client_mac(key, link, server_nonce, client_nonce)},
-              timeout=max(left(), 0.001))
+    conn.send(
+        {
+            "v": WIRE_VERSION,
+            "nonce": client_nonce,
+            "mac": client_mac(key, link, server_nonce, client_nonce),
+        },
+        timeout=max(left(), 0.001),
+    )
     answer = conn._recv(left(), HANDSHAKE_FRAME_MAX, discard=False)
     if answer.get("ok") is True:
         expected = server_mac(key, link, server_nonce, client_nonce)
@@ -731,16 +846,17 @@ def _client_handshake(conn: Connection, key: bytes, link: str,
 # ---------------------------------------------------------------------------
 # Listener (server)
 
-class Listener:
 
+class Listener:
     """The server end of one pipe name.
 
     It always holds one waiting instance, so the name can't be taken by
     another program while the listener lives.
     """
 
-    def __init__(self, name: str, key: bytes, link: str, *,
-                 allow_admins: bool = False) -> None:
+    def __init__(
+        self, name: str, key: bytes, link: str, *, allow_admins: bool = False
+    ) -> None:
         self.name = _pipe_path(name)
         self._key = bytes(key)
         self._link = link
@@ -764,17 +880,23 @@ class Listener:
         if first:
             mode |= _FILE_FLAG_FIRST_PIPE_INSTANCE
         h = _CreateNamedPipeW(
-            self.name, mode,
-            _PIPE_TYPE_BYTE | _PIPE_READMODE_BYTE | _PIPE_WAIT
+            self.name,
+            mode,
+            _PIPE_TYPE_BYTE
+            | _PIPE_READMODE_BYTE
+            | _PIPE_WAIT
             | _PIPE_REJECT_REMOTE_CLIENTS,
-            _PIPE_UNLIMITED_INSTANCES, _PIPE_BUFFER, _PIPE_BUFFER, 0,
-            ctypes.byref(self._sd.attributes))
+            _PIPE_UNLIMITED_INSTANCES,
+            _PIPE_BUFFER,
+            _PIPE_BUFFER,
+            0,
+            ctypes.byref(self._sd.attributes),
+        )
         if h is None or h == _INVALID_HANDLE:
             raise _os_error(f"CreateNamedPipeW({self.name})")
         return h
 
-    def _wait_connect(self, stop: threading.Event,
-                      deadline: float | None) -> str:
+    def _wait_connect(self, stop: threading.Event, deadline: float | None) -> str:
         handles = (_HANDLE * 2)(self._connect_event, self._close_event)
         while True:
             if stop.is_set():
@@ -793,8 +915,12 @@ class Listener:
             if rc != _WAIT_TIMEOUT:
                 raise _os_error("WaitForMultipleObjects")
 
-    def _accept_raw(self, stop: threading.Event, timeout: float | None = None,
-                    expect_pid: int | None = None) -> Connection | None:
+    def _accept_raw(
+        self,
+        stop: threading.Event,
+        timeout: float | None = None,
+        expect_pid: int | None = None,
+    ) -> Connection | None:
         """Waits for a client; no handshake (accept() adds it)."""
         deadline = None if timeout is None else time.monotonic() + timeout
         with self._accept_lock:
@@ -820,13 +946,14 @@ class Listener:
         conn = Connection(handle, peer)
         if expect_pid is not None and peer != expect_pid:
             conn.close()
-            raise PipeError("wrong_process",
-                            f"pipe client is process {peer}, "
-                            f"expected {expect_pid}")
+            raise PipeError(
+                "wrong_process", f"pipe client is process {peer}, expected {expect_pid}"
+            )
         return conn
 
-    def _connected_instance(self, stop: threading.Event,
-                            deadline: float | None) -> int | None:
+    def _connected_instance(
+        self, stop: threading.Event, deadline: float | None
+    ) -> int | None:
         while True:
             if self._closed or stop.is_set():
                 return None
@@ -853,8 +980,9 @@ class Listener:
                     _CancelIoEx(handle, ctypes.byref(ov))
                     _WaitForSingleObject(self._connect_event, _CANCEL_WAIT_MS)
                 done = _DWORD(0)
-                ok = _GetOverlappedResult(handle, ctypes.byref(ov),
-                                          ctypes.byref(done), False)
+                ok = _GetOverlappedResult(
+                    handle, ctypes.byref(ov), ctypes.byref(done), False
+                )
                 if not ok:
                     err = ctypes.get_last_error()
                     if err == _ERROR_IO_INCOMPLETE:
@@ -884,8 +1012,12 @@ class Listener:
                 pass
             return handle
 
-    def accept(self, stop: threading.Event, timeout: float | None = None,
-               expect_pid: int | None = None) -> Connection | None:
+    def accept(
+        self,
+        stop: threading.Event,
+        timeout: float | None = None,
+        expect_pid: int | None = None,
+    ) -> Connection | None:
         conn = self._accept_raw(stop, timeout, expect_pid)
         if conn is None:
             return None
@@ -903,7 +1035,7 @@ class Listener:
             self._closed = True
             _SetEvent(self._close_event)
             if self._accepting:
-                return      # the running accept frees the handles
+                return  # the running accept frees the handles
         self._free()
 
     def _free(self) -> None:
@@ -928,29 +1060,33 @@ _leaked: list = []
 # ---------------------------------------------------------------------------
 # Client
 
+
 def _open_client(name: str, deadline: float) -> Connection:
     """Opens the pipe (no handshake); waits while every instance is busy."""
     path = _pipe_path(name)
     while True:
         h = _CreateFileW(
-            path, _GENERIC_READ | _GENERIC_WRITE, 0, None, _OPEN_EXISTING,
-            _FILE_FLAG_OVERLAPPED | _SECURITY_SQOS_PRESENT
-            | _SECURITY_IDENTIFICATION, None)
+            path,
+            _GENERIC_READ | _GENERIC_WRITE,
+            0,
+            None,
+            _OPEN_EXISTING,
+            _FILE_FLAG_OVERLAPPED | _SECURITY_SQOS_PRESENT | _SECURITY_IDENTIFICATION,
+            None,
+        )
         if h is not None and h != _INVALID_HANDLE:
             break
         err = ctypes.get_last_error()
         if err != _ERROR_PIPE_BUSY:
             if err == _ERROR_FILE_NOT_FOUND:
-                raise PipeError("os_error", f"no pipe named {path}",
-                                winerror=err)
+                raise PipeError("os_error", f"no pipe named {path}", winerror=err)
             raise _os_error(f"CreateFileW({path})", err)
         left = deadline - time.monotonic()
         if left <= 0:
             raise PipeError("timeout", f"pipe {path} stayed busy")
         if not _WaitNamedPipeW(path, max(1, int(min(left, 1.0) * 1000))):
             err = ctypes.get_last_error()
-            if err not in (_ERROR_SEM_TIMEOUT, _ERROR_FILE_NOT_FOUND,
-                           _ERROR_PIPE_BUSY):
+            if err not in (_ERROR_SEM_TIMEOUT, _ERROR_FILE_NOT_FOUND, _ERROR_PIPE_BUSY):
                 raise _os_error("WaitNamedPipeW", err)
     try:
         peer = _peer_pid(h, server_side=False)
@@ -960,15 +1096,22 @@ def _open_client(name: str, deadline: float) -> Connection:
     return Connection(h, peer)
 
 
-def connect(name: str, key: bytes, link: str, *, timeout: float = 5.0,
-            expect_pid: int | None = None) -> Connection:
+def connect(
+    name: str,
+    key: bytes,
+    link: str,
+    *,
+    timeout: float = 5.0,
+    expect_pid: int | None = None,
+) -> Connection:
     deadline = time.monotonic() + timeout
     conn = _open_client(name, deadline)
     try:
         if expect_pid is not None and conn.peer_pid != expect_pid:
-            raise PipeError("wrong_process",
-                            f"pipe server is process {conn.peer_pid}, "
-                            f"expected {expect_pid}")
+            raise PipeError(
+                "wrong_process",
+                f"pipe server is process {conn.peer_pid}, expected {expect_pid}",
+            )
         _client_handshake(conn, bytes(key), link, deadline)
     except BaseException:
         conn.close()
