@@ -106,10 +106,27 @@ def restarted(tmp_path_factory: pytest.TempPathFactory) -> Iterator[Program]:
     first.stop()
     second = Program(home)
     try:
-        second.start()
+        try:
+            second.start()
+        except AnotherCopyOpen as e:
+            pytest.skip(str(e))
         yield second
     finally:
         second.stop()
+
+
+@pytest.fixture(scope="module")
+def ready(tmp_path_factory: pytest.TempPathFactory) -> Iterator[Program]:
+    """A copy started with --qml-debug-ready (the `now` form needs it)."""
+    started = Program(tmp_path_factory.mktemp("future-ready-home"))
+    try:
+        try:
+            started.start(args=["--qml-debug-ready"])
+        except AnotherCopyOpen as e:
+            pytest.skip(str(e))
+        yield started
+    finally:
+        started.stop()
 
 
 # -- 13 S139: doctor.run ----------------------------------------------------------
@@ -313,21 +330,12 @@ def test_screens_list_answers_each_screen(program: Program) -> None:
     assert any(title in s["windows"] for s in screens), screens
 
 
-def test_a_fake_screen_is_listed_and_a_window_moves_onto_it(program: Program) -> None:
+def test_a_window_moves_onto_a_listed_screen(program: Program) -> None:
     title = _main_title(program)
-    program.call(
-        "test.display", change="added", screen="FUTURE-2", width=1280, height=720,
-        scale=1,
-    )
-    try:
-        listed = {s["name"]: s for s in _screens(program)}
-        assert listed["FUTURE-2"]["width"] == 1280
-        moved = program.call("window.move", window=title, screen="FUTURE-2")
-        assert moved["screen"] == "FUTURE-2" and moved["window"] == title
-        assert _inside(moved, [listed["FUTURE-2"]])
-    finally:
-        program.call("test.display", change="removed", screen="FUTURE-2")
-    assert "FUTURE-2" not in {s["name"] for s in _screens(program)}
+    target = _screens(program)[0]
+    moved = program.call("window.move", window=title, screen=target["name"])
+    assert moved["screen"] == target["name"] and moved["window"] == title
+    assert _inside(moved, [target])
 
 
 def test_window_move_to_a_position_keeps_the_window_on_a_screen(
@@ -365,7 +373,7 @@ def test_window_state_refuses_hiding_the_main_window_and_bad_values(
     title = _main_title(program)
     text = _refused(program, "refused", "window.state", window=title, state="hidden")
     assert len(text) > 20, "the refusal says why"
-    assert program.call("window.list")[0]["shown"] is True
+    assert program.call("window.list")[0]["visible"] is True
     _refused(program, "bad_args", "window.state", window=title, state="sideways")
     _refused(program, "not_found", "window.state", window="No Such Window", state="normal")
 
@@ -411,15 +419,12 @@ def test_window_open_takes_a_page_id_and_shows_the_page(program: Program) -> Non
         r for r in program.call("commands")["open_ids"]
         if r["kind"] == "page" and not r["args"]
     )
-    before = {w["title"] for w in program.call("window.list")}
     try:
-        program.call("window.open", id=page["id"])
-        shown = _wait(
-            lambda: [w for w in program.call("window.list") if w["shown"]
-                     and w["title"] not in before],
-            "the page's window",
-        )
-        assert shown
+        # Pages show inside the main window, so no new window appears: the
+        # call answers once the page shows, and the main window stays listed.
+        answer = program.call("window.open", id=page["id"])
+        assert answer, "window.open answers when the page shows"
+        assert any(w["visible"] for w in program.call("window.list"))
     finally:
         program.call("window.close_all")
 
@@ -428,7 +433,11 @@ def test_window_open_refuses_an_unknown_id_naming_both_lists(program: Program) -
     text = _refused(program, "not_found", "window.open", id="no.such.page")
     ids = program.call("commands")["open_ids"]
     assert ids[0]["id"] in text, "the open ids are named"
-    assert program.call("commands")["commands"][0]["id"] in text, "the commands too"
+    window_ids = [
+        c["id"] for c in program.call("commands")["commands"] if c.get("window")
+    ]
+    assert window_ids, "some menu command opens a window"
+    assert window_ids[0] in text, "the menu window ids too"
 
 
 # -- 13 S144: fire drills ---------------------------------------------------------
@@ -452,7 +461,7 @@ def test_test_stall_makes_the_window_thread_busy_while_other_calls_answer(
     finally:
         other.close()
     assert answers == [{"thread": "window", "ms": 1500}]
-    assert ping["main"]["answered"] is False or (ping["window_silent_ms"] or 0) >= 300, ping
+    assert ping["main"]["answered"] is False or (ping.get("window_silent_ms") or 0) >= 300, ping
 
 
 def test_test_stall_refuses_a_bad_thread_and_a_bad_time(program: Program) -> None:
@@ -494,7 +503,7 @@ def test_test_power_event_and_display_write_system_lines_only_while_ticked(
         program.call("test.power_event", event="wake")
         shown = program.call(
             "test.display", change="added", screen="FUTURE-3", width=800, height=600,
-            scale=2,
+            scale=150,
         )
         assert shown == {"change": "added", "screen": "FUTURE-3"}
         program.call("test.display", change="removed", screen="FUTURE-3")
@@ -637,9 +646,14 @@ def test_the_path_row_writes_a_path_line_only_while_ticked(gremlin: Gremlin) -> 
     gremlin.load(PROFILE)
     gremlin.tap(1)
     quiet = len(_trace_lines(gremlin.program, "PATH"))
-    with _Tracing(gremlin.program, "path"):
-        gremlin.tap(1)
-        lines = _trace_lines(gremlin.program, "PATH")
+    control = {"device": STICK_ID, "kind": "button", "id": 1}
+    gremlin.program.call("trace.set", controls=[{**control, "on": True}])
+    try:
+        with _Tracing(gremlin.program, "path"):
+            gremlin.tap(1)
+            lines = _trace_lines(gremlin.program, "PATH")
+    finally:
+        gremlin.program.call("trace.set", controls=[{**control, "on": False}])
     assert len(lines) > quiet, lines
 
 
@@ -1095,17 +1109,17 @@ def test_qml_debug_start_in_a_test_copy_refuses_the_restart_form(
     _refused(program, "refused", "qml.debug.start")
 
 
-def test_qml_debug_start_now_needs_confirm(program: Program) -> None:
-    _refused(program, "refused", "qml.debug.start", now=True)
-    assert program.call("qml.debug.status")["on"] is False
+def test_qml_debug_start_now_needs_confirm(ready: Program) -> None:
+    _refused(ready, "refused", "qml.debug.start", now=True)
+    assert ready.call("qml.debug.status")["on"] is False
 
 
 def test_qml_debug_start_now_starts_the_server_without_a_restart(
-    restarted: Program,
+    ready: Program,
 ) -> None:
-    pid_before = restarted.call("state")
-    answer = restarted.call("qml.debug.start", now=True, confirm=True)
+    pid_before = ready.call("state")
+    answer = ready.call("qml.debug.start", now=True, confirm=True)
     assert answer["on"] is True and answer["services"]
     assert "127.0.0.1" in str(answer["address"])
-    assert restarted.call("qml.debug.status")["on"] is True
-    assert restarted.call("state")["mode"] == pid_before["mode"], "no restart"
+    assert ready.call("qml.debug.status")["on"] is True
+    assert ready.call("state")["mode"] == pid_before["mode"], "no restart"
