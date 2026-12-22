@@ -30,6 +30,8 @@ static QT_THREAD: OnceLock<Mutex<Sender<Job>>> = OnceLock::new();
 thread_local! {
     /// The last panic's message and place on this thread (filled on the Qt thread only).
     static LAST_PANIC: RefCell<Option<String>> = const { RefCell::new(None) };
+    /// What runs before [`remove_app`] takes the application away (Qt thread only).
+    static BEFORE_REMOVAL: RefCell<Vec<fn()>> = const { RefCell::new(Vec::new()) };
 }
 
 /// Chains a panic hook that keeps the Qt thread's panic text ("panicked at file:line:col:"
@@ -56,9 +58,32 @@ fn payload_text(payload: &(dyn Any + Send)) -> String {
         .unwrap_or_else(|| "a panic with no text".to_owned())
 }
 
+/// Puts this test process in the above-normal priority class, so a build beside it cannot
+/// starve Qt's low-priority helper threads. Qt's own QML file dialog lists its folder on a
+/// thread started at `QThread::LowPriority` that holds the folder list's mutex while it reads
+/// the folder; the main thread takes the same mutex when the dialog opens and waits for that
+/// thread when it is deleted. With every core busy at normal priority the helper got no time
+/// for seconds at once, and the dialog tests took 9-15 s each (to-do 231, 2026-12-21).
+#[cfg(windows)]
+fn raise_process_priority() {
+    #[link(name = "kernel32")]
+    extern "system" {
+        fn GetCurrentProcess() -> *mut std::ffi::c_void;
+        fn SetPriorityClass(process: *mut std::ffi::c_void, class: u32) -> i32;
+    }
+    const ABOVE_NORMAL_PRIORITY_CLASS: u32 = 0x8000;
+    // SAFETY: the pseudo handle of this process needs no closing; the call only sets its class.
+    let done = unsafe { SetPriorityClass(GetCurrentProcess(), ABOVE_NORMAL_PRIORITY_CLASS) };
+    assert_ne!(done, 0, "the test process's priority class was set");
+}
+
+#[cfg(not(windows))]
+fn raise_process_priority() {}
+
 fn sender() -> &'static Mutex<Sender<Job>> {
     QT_THREAD.get_or_init(|| {
         keep_qt_thread_panics();
+        raise_process_priority();
         let (tx, rx) = channel::<Job>();
         std::thread::Builder::new()
             .name(QT_THREAD_NAME.to_owned())
@@ -109,9 +134,19 @@ pub fn ensure_app() {
     assert_eq!(app_platform_name(), "offscreen");
 }
 
+/// Runs `hook` once, on the Qt thread, before [`remove_app`] next takes the application away:
+/// for something a test keeps across tests (a shared window), which must go first.
+pub fn before_app_removal(hook: fn()) {
+    BEFORE_REMOVAL.with(|hooks| hooks.borrow_mut().push(hook));
+}
+
 /// Takes the application away in the program's tear-down order (nothing when there is none).
 pub fn remove_app() {
     if !app_platform_name().is_empty() {
+        let hooks = BEFORE_REMOVAL.with(|hooks| std::mem::take(&mut *hooks.borrow_mut()));
+        for hook in hooks {
+            hook();
+        }
         app_hide_and_destroy_windows();
         app_send_deferred_deletes();
         app_delete();
