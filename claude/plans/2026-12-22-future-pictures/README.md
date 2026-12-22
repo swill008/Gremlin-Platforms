@@ -1,5 +1,7 @@
 # Pictures for the Future rows (2026-12-22), for the user's OK
 
+Approved by the user 2026-12-22 15:18 ("approve the pictures as drawn"), including the details each picture decides (listed in the lines below and in the agents' reports): binding for the build and for the picture compare before install.
+
 - `debug-menu-qml-debug-server.png` (PIC-B) — main window at 2274x1482 with the Debug menu open: the checkable **QML Debug Server** item (unchecked) after Tracing and before Save Window State (01 S241, S65; Future setting 26 a). Real screenshot, row added by copying the Tracing row. Decided in the picture: its place in the menu (after Tracing).
 - `main-window-qml-debug-line.png` (PIC-B) — main window at 2274x1482, status bar at the bottom: the line "QML debug server on" at the right end, in the gold warning colour (01 S241, Build now setting 9). Decided in the picture: the status bar's right end and the gold colour (the spec gives neither).
 - `input-tester-qml-debug-sign.png` (PIC-B) — Input Tester window, 1475x950 (shot on a 125 percent screen; the window is 1180x760 at 100 percent), with the "QML debug server on" sign at the right end of its bottom status bar, gold (02 S155, Future setting 36 a). Decided in the picture: the status bar's right end and the gold colour, so no other row moves.
