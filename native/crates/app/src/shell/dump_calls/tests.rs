@@ -1,0 +1,250 @@
+// SPDX-License-Identifier: GPL-3.0-only
+
+//! `program.stacks` and `program.dump` (13 S154, S156) over a fake [`Source`]. Every case
+//! fails on the old code (and does not compile on it): neither call was registered
+//! (`unknown_call`) and `dump_calls` did not exist.
+
+use std::path::Path;
+use std::sync::mpsc::{channel, Receiver, Sender};
+use std::sync::Mutex;
+use std::time::Duration;
+
+use gremlin_core::clock::SystemClock;
+
+use super::*;
+
+/// A source with fixed threads; `gate` makes `threads()` announce itself and wait to be let go.
+struct Fake {
+    threads: Vec<ThreadStack>,
+    written: Mutex<Vec<std::path::PathBuf>>,
+    fail: bool,
+    entered: Mutex<Option<Sender<()>>>,
+    release: Mutex<Option<Receiver<()>>>,
+}
+
+impl Fake {
+    fn new(threads: Vec<ThreadStack>) -> Fake {
+        Fake {
+            threads,
+            written: Mutex::new(Vec::new()),
+            fail: false,
+            entered: Mutex::new(None),
+            release: Mutex::new(None),
+        }
+    }
+}
+
+impl Source for Fake {
+    fn build_id(&self) -> String {
+        "ABCD1234".to_owned()
+    }
+
+    fn threads(&self) -> Vec<ThreadStack> {
+        if let Some(entered) = self.entered.lock().unwrap().take() {
+            entered.send(()).unwrap();
+            let release = self.release.lock().unwrap().take().unwrap();
+            release.recv_timeout(Duration::from_secs(10)).unwrap();
+        }
+        self.threads.clone()
+    }
+
+    fn wait_chain(&self, threads: &[ThreadStack]) -> Vec<String> {
+        threads
+            .iter()
+            .filter(|t| t.name.as_deref() == Some("window"))
+            .map(|t| {
+                format!(
+                    "window (0x{:08x}): Mutex, Blocked -> Thread, Running",
+                    t.os_id
+                )
+            })
+            .collect()
+    }
+
+    fn stamp(&self) -> Stamp {
+        Stamp {
+            year: 2026,
+            month: 12,
+            day: 22,
+            hour: 16,
+            minute: 5,
+            second: 9,
+        }
+    }
+
+    fn write_dump(&self, path: &Path) -> Result<u64, String> {
+        if self.fail {
+            return Err("MiniDumpWriteDump failed (error 0x80070005)".to_owned());
+        }
+        std::fs::write(path, b"MDMP fake").unwrap();
+        self.written.lock().unwrap().push(path.to_path_buf());
+        Ok(9)
+    }
+}
+
+fn thread(name: Option<&str>, os_id: u32, frames: &[&str]) -> ThreadStack {
+    ThreadStack {
+        name: name.map(str::to_owned),
+        os_id,
+        frames: frames.iter().map(|f| (*f).to_owned()).collect(),
+    }
+}
+
+fn folder(tag: &str) -> std::path::PathBuf {
+    let path =
+        std::env::temp_dir().join(format!("gremlin_dump_calls_{}_{tag}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&path);
+    std::fs::create_dir_all(&path).unwrap();
+    path
+}
+
+fn api(source: &Arc<Fake>, diagnostics: &Path) -> Arc<ControlApi> {
+    let api = ControlApi::new(Arc::new(SystemClock), || true, "test");
+    register(
+        &api,
+        diagnostics.to_path_buf(),
+        Arc::clone(source) as Arc<dyn Source>,
+    );
+    api
+}
+
+#[test]
+fn the_stacks_name_every_thread_the_wait_chain_and_the_build() {
+    let source = Arc::new(Fake::new(vec![
+        thread(
+            Some("window"),
+            11,
+            &["user32!GetMessageW+0x4", "gremlin.exe+0x1a2b"],
+        ),
+        thread(None, 12, &["ntdll!NtWaitForSingleObject+0x14"]),
+    ]));
+    let api = api(&source, &folder("stacks"));
+    let got = api.dispatch("program.stacks", None);
+    let result = &got["result"];
+    assert_eq!(result["build_id"], "ABCD1234");
+    assert_eq!(result["threads"][0]["name"], "window");
+    assert_eq!(result["threads"][0]["os_id"], 11);
+    assert_eq!(result["threads"][0]["named"], true);
+    assert_eq!(result["threads"][0]["frames"][1], "gremlin.exe+0x1a2b");
+    assert_eq!(result["threads"][1]["name"], "(unnamed)");
+    assert_eq!(result["threads"][1]["named"], false);
+    assert_eq!(result["wait_chain"].as_array().unwrap().len(), 1);
+    assert!(result["wait_chain"][0]
+        .as_str()
+        .unwrap()
+        .starts_with("window"));
+    // One frame is only a module offset, so the answer says how to name it.
+    assert!(result["how_to_name"]
+        .as_str()
+        .unwrap()
+        .contains("resolve_freeze.py"));
+}
+
+#[test]
+fn the_how_to_name_text_is_left_out_when_every_frame_has_a_name() {
+    let source = Arc::new(Fake::new(vec![thread(
+        Some("input"),
+        5,
+        &["a!f+0x1", "b!g+0x2"],
+    )]));
+    let got = api(&source, &folder("named")).dispatch("program.stacks", None);
+    assert!(got["result"].get("how_to_name").is_none(), "{got}");
+}
+
+#[test]
+fn the_stacks_call_reads_and_waits_so_the_one_call_lock_is_not_held() {
+    let source = Arc::new(Fake::new(Vec::new()));
+    let api = api(&source, &folder("flags"));
+    assert!(api.is_read("program.stacks"));
+    assert!(api.is_waiting_call("program.stacks"));
+    assert!(!api.is_read("program.dump"));
+}
+
+#[test]
+fn a_second_stacks_call_while_one_runs_is_busy_and_the_next_one_works() {
+    let source = Arc::new(Fake::new(vec![thread(Some("window"), 1, &["a!f+0x1"])]));
+    let (entered_tx, entered_rx) = channel();
+    let (release_tx, release_rx) = channel();
+    *source.entered.lock().unwrap() = Some(entered_tx);
+    *source.release.lock().unwrap() = Some(release_rx);
+    let api = api(&source, &folder("busy"));
+    let first = {
+        let api = Arc::clone(&api);
+        std::thread::spawn(move || api.dispatch("program.stacks", None))
+    };
+    entered_rx.recv_timeout(Duration::from_secs(10)).unwrap();
+    let second = api.dispatch("program.stacks", None);
+    assert_eq!(second["code"], "busy", "{second}");
+    release_tx.send(()).unwrap();
+    let first = first.join().unwrap();
+    assert_eq!(first["result"]["threads"][0]["name"], "window");
+    let third = api.dispatch("program.stacks", None);
+    assert!(third.get("result").is_some(), "{third}");
+}
+
+#[test]
+fn a_wait_chain_entry_names_the_thread_and_skips_threads_that_wait_on_nothing() {
+    let t = thread(Some("input"), 0x2a, &[]);
+    let block = "Main thread wait chain (Windows):\n  Mutex, Blocked\n  Thread, Running, this process, thread 7";
+    assert_eq!(
+        chain_entry(&t, block).unwrap(),
+        "input (0x0000002a): Mutex, Blocked -> Thread, Running, this process, thread 7"
+    );
+    assert_eq!(
+        chain_entry(&t, "Main thread wait chain (Windows):\n  Thread, Running"),
+        None
+    );
+    assert_eq!(
+        chain_entry(&t, "Main thread wait chain: not available (denied)"),
+        None
+    );
+}
+
+#[test]
+fn the_dump_is_refused_without_confirm_and_writes_nothing() {
+    let diagnostics = folder("refused");
+    let source = Arc::new(Fake::new(Vec::new()));
+    let api = api(&source, &diagnostics);
+    let got = api.dispatch("program.dump", None);
+    assert_eq!(got["code"], "refused", "{got}");
+    assert!(got["error"].as_str().unwrap().contains("confirm"), "{got}");
+    let got = api.dispatch("program.dump", Some(&json!({"confirm": false})));
+    assert_eq!(got["code"], "refused");
+    assert!(source.written.lock().unwrap().is_empty());
+}
+
+#[test]
+fn the_dump_goes_into_the_diagnostics_folder_and_the_answer_says_what_it_holds() {
+    let diagnostics = folder("written");
+    let source = Arc::new(Fake::new(Vec::new()));
+    let api = api(&source, &diagnostics);
+    let got = api.dispatch("program.dump", Some(&json!({"confirm": true})));
+    let result = &got["result"];
+    let path = Path::new(result["path"].as_str().unwrap());
+    assert_eq!(path.parent().unwrap(), diagnostics);
+    assert_eq!(path.file_name().unwrap(), "program-20261222-160509.dmp");
+    assert!(path.exists());
+    assert_eq!(result["bytes"], 9);
+    let note = result["note"].as_str().unwrap();
+    assert!(note.contains("file names and profile data"), "{note}");
+    assert!(note.contains("never added to Save Diagnostics"), "{note}");
+    // The same second again: the next name, the first dump stays.
+    let again = api.dispatch("program.dump", Some(&json!({"confirm": true})));
+    let second = Path::new(again["result"]["path"].as_str().unwrap()).to_path_buf();
+    assert_eq!(second.file_name().unwrap(), "program-20261222-160509-2.dmp");
+    assert!(path.exists() && second.exists());
+}
+
+#[test]
+fn a_dump_that_cannot_be_written_answers_failed_with_the_reason() {
+    let mut fake = Fake::new(Vec::new());
+    fake.fail = true;
+    let source = Arc::new(fake);
+    let got =
+        api(&source, &folder("failed")).dispatch("program.dump", Some(&json!({"confirm": true})));
+    assert_eq!(got["code"], "failed", "{got}");
+    assert!(
+        got["error"].as_str().unwrap().contains("0x80070005"),
+        "{got}"
+    );
+}

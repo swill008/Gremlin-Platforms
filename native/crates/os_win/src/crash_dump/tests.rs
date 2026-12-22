@@ -42,7 +42,7 @@ const ALLOC_ENV: &str = "GREMLIN_CRASH_DUMP_ALLOC_CHILD";
 /// Set in the child process a test starts: the logs folder to crash into.
 const CHILD_ENV: &str = "GREMLIN_CRASH_DUMP_CHILD";
 
-fn temp_folder(tag: &str) -> PathBuf {
+pub(super) fn temp_folder(tag: &str) -> PathBuf {
     let path = std::env::temp_dir().join(format!("gremlin_crash_{}_{tag}", std::process::id()));
     let _ = std::fs::remove_dir_all(&path);
     path
@@ -85,7 +85,7 @@ fn crash_child() {
 }
 
 /// Starts this test program as the child, waits for it (bounded) and returns its exit code.
-fn run_child(folder: &Path) -> Option<i32> {
+pub(super) fn run_child(folder: &Path) -> Option<i32> {
     run_test_child("crash_dump::tests::crash_child", CHILD_ENV, folder)
 }
 
