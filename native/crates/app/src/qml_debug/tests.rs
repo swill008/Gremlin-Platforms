@@ -185,3 +185,51 @@ fn the_qt_internal_of_a_start_now_is_named_for_qt_upgrades() {
          again, then update the \"Read in Qt\" line in ui_shim/src/qml_debug_ready.cpp"
     );
 }
+
+// 01 S241: ticking the Debug menu's QML Debug Server item restarts with the server on, with the
+// default services (all) and connection (tcp). Old code: no `menu_next_start` (the compile
+// fails on it), and a restart's next start could only carry the server through the control API.
+#[test]
+fn ticking_the_menu_item_asks_for_the_default_services_and_connection() {
+    let next = menu_next_start(true);
+    let ask = next.qml_debug.as_ref().expect("the server is asked for");
+    assert_eq!(ask.services.names(), ["all"]);
+    assert_eq!(ask.transport.text(), "tcp");
+    assert_eq!(next.asked_by, MENU_ASKED_BY);
+    // The restarted copy's flags: the running copy's own server flags are replaced, not doubled.
+    let running = ["gremlin.exe", "--qml-debug=profiler", "--profile", "a.xml"]
+        .map(str::to_owned)
+        .to_vec();
+    assert_eq!(
+        crate::start_flags::next_start_args(&running, &next)
+            .iter()
+            .map(String::as_str)
+            .filter(|a| a.starts_with("--qml-debug"))
+            .collect::<Vec<_>>(),
+        ["--qml-debug"]
+    );
+}
+
+// 01 S241: unticking restarts without the server. Old code: no `menu_next_start` (fails to
+// compile).
+#[test]
+fn unticking_the_menu_item_asks_for_no_server_and_drops_the_running_flags() {
+    let next = menu_next_start(false);
+    assert_eq!(next.qml_debug, None);
+    let running = [
+        "gremlin.exe",
+        "--qml-debug",
+        "--qml-debug-transport=native",
+        "--profile",
+        "a.xml",
+    ]
+    .map(str::to_owned)
+    .to_vec();
+    assert_eq!(
+        crate::start_flags::next_start_args(&running, &next)
+            .iter()
+            .filter(|a| a.starts_with("--qml-debug"))
+            .count(),
+        0
+    );
+}

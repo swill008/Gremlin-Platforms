@@ -101,6 +101,10 @@ const NOT_RUN: &[(&str, &str)] = &[
     ("file.dataFolder", "opens Explorer"),
     ("file.exit", "ends the program; the test sends it last"),
     (
+        "debug.qmlDebugServer",
+        "restarts the program with the QML debug server on or off (01 S241)",
+    ),
+    (
         "help.updates",
         "the update check is off in test mode (it would ask the network)",
     ),

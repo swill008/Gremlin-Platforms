@@ -63,6 +63,7 @@ pub mod qobject {
         #[qproperty(bool, gremlin_starting, READ = get_gremlin_starting, NOTIFY = activity_changed)]
         #[qproperty(bool, use_dark_mode, READ = get_use_dark_mode, NOTIFY = property_changed)]
         #[qproperty(i32, health_broken_count, READ = get_health_broken_count, NOTIFY = health_changed)]
+        #[qproperty(bool, qml_debug_on, READ = get_qml_debug_on, NOTIFY = property_changed)]
         #[qproperty(i32, ui_scale, READ = get_ui_scale, NOTIFY = ui_scale_changed)]
         #[qproperty(QStringList, recent_profiles, READ = get_recent_profiles, NOTIFY = recent_profiles_changed)]
         #[qproperty(bool, profile_contains_unsaved_changes, READ = get_profile_contains_unsaved_changes, NOTIFY = property_changed)]
@@ -114,6 +115,7 @@ pub mod qobject {
         fn get_gremlin_starting(self: &Backend) -> bool;
         fn get_use_dark_mode(self: &Backend) -> bool;
         fn get_health_broken_count(self: &Backend) -> i32;
+        fn get_qml_debug_on(self: &Backend) -> bool;
         fn get_ui_scale(self: &Backend) -> i32;
         fn get_recent_profiles(self: &Backend) -> QStringList;
         fn get_profile_contains_unsaved_changes(self: &Backend) -> bool;
@@ -132,6 +134,8 @@ pub mod qobject {
         fn request_restart(self: &Backend);
         #[qinvokable]
         fn set_restart_on_exit(self: &Backend, restart: bool);
+        #[qinvokable]
+        fn set_next_start_qml_debug(self: &Backend, on: bool);
         #[qinvokable]
         fn emit_config_changed(self: &Backend);
         #[qinvokable]
@@ -475,6 +479,10 @@ impl qobject::Backend {
         self.read("healthBrokenCount", |l| l.health_broken_count())
     }
 
+    fn get_qml_debug_on(&self) -> bool {
+        self.read("qmlDebugOn", |l| l.qml_debug_on())
+    }
+
     fn get_ui_scale(&self) -> i32 {
         self.read("uiScale", |l| l.ui_scale())
     }
@@ -531,6 +539,10 @@ impl qobject::Backend {
 
     fn set_restart_on_exit(&self, restart: bool) {
         self.link_slot(|l, _| l.set_restart_on_exit(restart));
+    }
+
+    fn set_next_start_qml_debug(&self, on: bool) {
+        self.link_slot(|l, _| l.set_next_start_qml_debug(on));
     }
 
     fn emit_config_changed(&self) {

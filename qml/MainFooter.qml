@@ -120,5 +120,16 @@ Rectangle {
                 show: _noticeLine.visible
             }
         }
+
+        // The QML debug server is on (01 S241): at the right end, in the warning colour. It
+        // ends with the program; a plain restart starts without it.
+        Label {
+            id: _qmlDebugLine
+            objectName: "qmlDebugLine"
+            visible: !!(backend && backend.qmlDebugOn)
+            padding: Style.dp(5)
+            color: Style.gold
+            text: "QML debug server on"
+        }
     }
 }

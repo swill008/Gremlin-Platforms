@@ -333,5 +333,29 @@ pub(crate) fn start_now(
     Ok(status)
 }
 
+/// Who asked, as the restarted copy's log line and status say it, when the Debug menu's QML
+/// Debug Server item did (01 S241).
+pub(crate) const MENU_ASKED_BY: &str = "Debug menu (QML Debug Server)";
+
+/// Whether the server is on in this copy (the Debug menu item's tick and the main window's
+/// "QML debug server on" line, 01 S241).
+pub(crate) fn is_on() -> bool {
+    status().is_some_and(|s| s.on)
+}
+
+/// What the next start gets when the Debug menu's QML Debug Server item is ticked (`on`: the
+/// server with the default services, all, and connection, tcp on 127.0.0.1) or unticked (none:
+/// a plain restart starts without it).
+pub(crate) fn menu_next_start(on: bool) -> crate::start_flags::NextStart {
+    crate::start_flags::NextStart {
+        qml_debug: on.then(|| crate::start_flags::QmlDebugAsk {
+            services: crate::start_flags::Services::All,
+            transport: crate::start_flags::Transport::Tcp,
+        }),
+        qt_env: Vec::new(),
+        asked_by: MENU_ASKED_BY.to_owned(),
+    }
+}
+
 #[cfg(test)]
 mod tests;

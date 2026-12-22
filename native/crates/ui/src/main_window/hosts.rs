@@ -210,6 +210,12 @@ pub trait BackendLink {
     /// `requestRestart`: the Backend's `restartRequested` (sent through `object`).
     fn request_restart(&self, object: &dyn BackendObject) -> Result<(), MainError>;
     fn set_restart_on_exit(&self, restart: bool) -> Result<(), MainError>;
+    /// Whether the QML debug server is on in this copy (the Debug menu's tick and the main
+    /// window's "QML debug server on" line, 01 S241).
+    fn qml_debug_on(&self) -> Result<bool, MainError>;
+    /// What the next start gets from the Debug menu's QML Debug Server item: `on`, the server
+    /// with the default services and connection; off, none (01 S241).
+    fn set_next_start_qml_debug(&self, on: bool) -> Result<(), MainError>;
     fn emit_config_changed(&self) -> Result<(), MainError>;
     /// `noteSave(text)`: the Backend's `saveNoted(text)` (sent through `object`).
     fn note_save(&self, object: &dyn BackendObject, text: &str) -> Result<(), MainError>;

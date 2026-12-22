@@ -362,3 +362,18 @@ fn the_tester_gets_the_shared_flags_only() {
         .tester_args()
         .is_empty());
 }
+
+// 01 S241: a restart called off (the unsaved-work question cancelled) leaves nothing for a later
+// start. Old code: no `clear_next_start` (fails to compile).
+#[test]
+fn clearing_the_next_start_leaves_nothing_for_a_later_start() {
+    set_next_start(NextStart {
+        qml_debug: Some(QmlDebugAsk {
+            services: Services::All,
+            transport: Transport::Tcp,
+        }),
+        ..NextStart::default()
+    });
+    clear_next_start();
+    assert_eq!(take_next_start(), None);
+}

@@ -221,6 +221,16 @@ impl ProgramPort for AppProgram {
     fn set_restart_on_exit(&self, restart: bool) {
         self.restart_on_exit
             .store(restart, std::sync::atomic::Ordering::SeqCst);
+        if !restart {
+            // A restart called off (or a plain quit) leaves nothing for a later start (01 S241).
+            crate::start_flags::clear_next_start();
+        }
+    }
+    fn qml_debug_on(&self) -> bool {
+        crate::qml_debug::is_on()
+    }
+    fn set_next_start_qml_debug(&self, on: bool) {
+        crate::start_flags::set_next_start(crate::qml_debug::menu_next_start(on));
     }
     fn refresh_audio(&self) {
         // `AudioPlayer().refresh()`: the engine's player reads the saved mode again (none is
