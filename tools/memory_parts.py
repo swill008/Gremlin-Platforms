@@ -28,7 +28,14 @@ Steps file (JSON list; each item has an optional "name"):
   {"action": "input", "device": "Test Stick", "kind": "axis", "id": 1,
    "rate_hz": 60, "seconds": 5}                  fake stick input at a set rate (sine wave)
   {"action": "mark"}                             only record
-A "start" row is recorded first; every row is taken after --settle seconds.
+A "start" row is recorded first; every row is taken after --settle seconds (default 30: memory settles slowly).
+
+Switch comparison: each --qt-env "NAME=VALUE[,NAME=VALUE...]" is one Qt switch set (repeatable);
+the steps run once for the baseline (no switches) and once per set, each in its own copy and
+home, and one table is printed per set, then one table of private MiB per step across the sets.
+--graphics-flags adds the two graphics start flags (--release-hidden-graphics,
+--shared-graphics-device) as two more sets. The copy starts through tools/test_copy.py
+(--test-home); the real data folder is fingerprinted before and after the whole run.
 """
 
 from __future__ import annotations
@@ -52,11 +59,11 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "tools" / "gremlin_mcp"))
 import mcp_ctl_client as ctl  # noqa: E402  (tools/gremlin_mcp/)
 
-DEPLOY = Path("E:/RustBuild/act-stage2-deploy")
-SKIP_TOP = {"api", "gremlin.lock", "voices", "_old", "backup", "logs", "updates", "export"}
+sys.path.insert(0, str(ROOT / "tools"))
+import test_copy  # noqa: E402  (tools/test_copy.py: the one way to start a test copy)
+from test_copy import DATA, DEPLOY, MARKER, check_paths, copy_user_data, set_cfg  # noqa: E402,F401
+
 GPU_PATTERNS = ["nv*", "amd*", "ati*", "igd*", "d3d*", "opengl*", "vulkan*", "dxgi*", "igc*"]
-MARKER = "gremlin-test-home.marker"
-DATA = "Gremlin Platforms"
 
 k32 = ctypes.WinDLL("kernel32", use_last_error=True)
 u32 = ctypes.WinDLL("user32", use_last_error=True)
@@ -244,21 +251,9 @@ class ScreenGuard(threading.Thread):
 
 # ---- the test home ------------------------------------------------------------------------
 
-def set_cfg(cfg: dict, path: str, value, kind: str) -> None:
-    """Sets one setting. The file stores every value as text ("1105", "False"); an entry
-    already there keeps its own fields, a new one gets the program's usual ones."""
-    section, group, key = path.split("/")
-    text = ("True" if value else "False") if kind == "bool" else str(value)
-    entry = cfg.setdefault(section, {}).setdefault(group, {}).get(key)
-    if isinstance(entry, dict) and "value" in entry:
-        entry["value"] = text
-        return
-    props = {"max": 100000, "min": -100000} if kind == "int" else {}
-    expose = not path.startswith("global/internal/")
-    cfg[section][group][key] = {"data_type": kind, "expose": expose, "properties": props, "value": text}
-
-
 def prepare_home(home: Path, data_from: Path | None, allow_root: Path, place: dict | None) -> None:
+    """Makes the test home (data copy through test_copy.copy_user_data) and writes the
+    window place for --platform windows. The program itself writes the test-home marker."""
     home_r, root_r = home.resolve(), allow_root.resolve()
     real = Path(os.environ.get("USERPROFILE", "")).resolve()
     if root_r not in home_r.parents or home_r == real or str(home_r)[0].upper() == "C":
@@ -266,91 +261,29 @@ def prepare_home(home: Path, data_from: Path | None, allow_root: Path, place: di
     if home.exists() and any(home.iterdir()):
         if not (home / MARKER).is_file():
             sys.exit(f"refused: {home} is not empty and is not a test home (no {MARKER})")
-        if data_from:
-            shutil.rmtree(home)  # our own test home under the allowed root
+        shutil.rmtree(home)  # our own test home under the allowed root
     (home / DATA).mkdir(parents=True, exist_ok=True)
-    (home / MARKER).write_text("test home\n", encoding="utf-8")
-    for sub in ("tmp",):
-        (home / sub).mkdir(exist_ok=True)
-    cfg: dict = {}
+    (home / MARKER).write_text("test home\n", encoding="utf-8")  # the program rewrites it at start
+    (home / "tmp").mkdir(exist_ok=True)
     if data_from:
-        for item in data_from.iterdir():
-            if item.name.lower() in SKIP_TOP or ".bak" in item.name.lower():
-                continue
-            dest = home / DATA / item.name
-            shutil.copytree(item, dest) if item.is_dir() else shutil.copy2(item, dest)
-        (home / DATA / "screen saver mode" / "devices.json").unlink(missing_ok=True)
         try:
-            cfg = json.loads((home / DATA / "configuration.json").read_text(encoding="utf-8"))
-        except (OSError, ValueError):
-            cfg = {}
-    for path, kind in [("global/screen-saver-mode/enabled", "bool"), ("global/screen-saver-mode/power-off-on", "bool"),
-                       ("global/screen-saver-mode/screen-saver-on", "bool"), ("global/general/start-with-windows", "bool"),
-                       ("global/general/hidhide-on-start", "bool")]:
-        set_cfg(cfg, path, False, kind)
+            copy_user_data(home, data_from)
+        except RuntimeError as e:
+            sys.exit(f"refused: {e}")
+    cfg_path = home / DATA / "configuration.json"
+    try:
+        cfg = json.loads(cfg_path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        cfg = {}
+    for path in ("global/screen-saver-mode/enabled", "global/screen-saver-mode/power-off-on",
+                 "global/screen-saver-mode/screen-saver-on", "global/general/start-with-windows",
+                 "global/general/hidhide-on-start"):
+        set_cfg(cfg, path, False, "bool")
     set_cfg(cfg, "global/general/minimize-to-tray", True, "bool")  # the tray steps need it
     set_cfg(cfg, "global/internal/tool-windows", "{}", "string")  # saved places point at DISPLAY1
-    if place:
-        for k, v in place.items():
-            set_cfg(cfg, f"global/internal/window-{k}", v, "bool" if k == "maximized" else "int")
-    (home / DATA / "configuration.json").write_text(json.dumps(cfg, indent=1), encoding="utf-8")
-    if data_from:
-        # Safety (2026-12-22): the copied files name the user's real data folder (every
-        # folder setting, last profile, recent profiles). Point them at the test home and
-        # refuse to go on if any copied text file still names the real folder.
-        real_data = Path(os.environ.get("USERPROFILE", "")) / DATA
-        new_data = home / DATA
-        for f in (home / DATA).rglob("*"):
-            if f.is_file() and f.suffix.lower() in TEXT_SUFFIXES:
-                text = f.read_text(encoding="utf-8", errors="surrogateescape")
-                fixed = repoint(text, real_data, new_data)
-                if fixed != text:
-                    f.write_text(fixed, encoding="utf-8", errors="surrogateescape")
-        left = [str(f) for f in (home / DATA).rglob("*")
-                if f.is_file() and f.suffix.lower() in TEXT_SUFFIXES
-                and names_path(f.read_text(encoding="utf-8", errors="surrogateescape"), real_data)]
-        if left:
-            sys.exit("refused: copied files still name the real data folder: " + "; ".join(left[:5]))
-
-
-TEXT_SUFFIXES = {".json", ".jsonl", ".xml", ".txt", ".ini", ".cfg", ".toml"}
-
-
-def _path_pattern(folder: Path) -> re.Pattern:
-    """The folder written with / or \\ or JSON's \\\\ between parts, any case."""
-    parts = [re.escape(p) for p in str(folder).replace("/", "\\").split("\\") if p]
-    return re.compile(r"(?:\\\\|\\|/)+".join(parts), re.IGNORECASE)
-
-
-def repoint(text: str, old: Path, new: Path) -> str:
-    """Every mention of the folder `old` becomes `new`, keeping the mention's own separator."""
-    def swap(m: re.Match) -> str:
-        found = m.group(0)
-        sep = "\\\\" if "\\\\" in found else ("/" if "/" in found else "\\")
-        return sep.join(p for p in str(new).replace("/", "\\").split("\\") if p)
-    return _path_pattern(old).sub(swap, text)
-
-
-def names_path(text: str, folder: Path) -> bool:
-    return _path_pattern(folder).search(text) is not None
-
-
-def check_paths(answer, allowed: list[Path]) -> list[str]:
-    """Absolute paths in a program.paths answer that are not under an allowed folder."""
-    found: list[str] = []
-    def walk(v):
-        if isinstance(v, dict):
-            for x in v.values():
-                walk(x)
-        elif isinstance(v, list):
-            for x in v:
-                walk(x)
-        elif isinstance(v, str) and re.match(r"^[A-Za-z]:[\\/]", v):
-            p = Path(v).resolve()
-            if not any(p == a or a in p.parents for a in allowed):
-                found.append(v)
-    walk(answer)
-    return found
+    for k, v in (place or {}).items():
+        set_cfg(cfg, f"global/internal/window-{k}", v, "bool" if k == "maximized" else "int")
+    cfg_path.write_text(json.dumps(cfg, indent=1), encoding="utf-8")
 
 
 def placement(screen: str, width: int, height: int) -> dict:
@@ -380,8 +313,10 @@ def rhi_summary(lines: list[str]) -> dict:
 
 
 class Run:
-    def __init__(self, a: argparse.Namespace) -> None:
+    def __init__(self, a: argparse.Namespace, label: str = "baseline", qt_env: dict[str, str] | None = None,
+                 extra_args: tuple[str, ...] = (), out: str | None = None) -> None:
         self.a, self.rows, self.t0, self.opened, self.main_hwnd = a, [], 0.0, {}, 0
+        self.label, self.qt_env, self.extra_args, self.out = label, qt_env or {}, extra_args, out or a.out
         self.qt_lines: list[str] = []
         self.guard: ScreenGuard | None = None
 
@@ -394,10 +329,11 @@ class Run:
         place = placement(a.screen, 1200, 760) if a.screen and a.platform == "windows" else None
         prepare_home(home, Path(a.data_from) if a.data_from else None, Path(a.allow_root), place)
         exe = Path(a.exe)
-        env = dict(os.environ, USERPROFILE=str(home), TEMP=str(home / "tmp"), TMP=str(home / "tmp"),
-                   QT_QPA_PLATFORM=a.platform, GREMLIN_TEST_API="1", GREMLIN_OFFLINE="1",
-                   HTTPS_PROXY="http://127.0.0.1:9", GREMLIN_RESOURCE_DIR=a.resource_dir, QSG_INFO="1")
-        for name in (ctl.ENDPOINT_ENV, "QSG_RHI_BACKEND", "QT_QUICK_BACKEND", "QT_D3D_ADAPTER_INDEX"):
+        # The program sets USERPROFILE, test mode, offline and off-screen itself (--test-home).
+        env = test_copy._clean_env()
+        env.update(TEMP=str(home / "tmp"), TMP=str(home / "tmp"), HTTPS_PROXY="http://127.0.0.1:9",
+                   GREMLIN_RESOURCE_DIR=a.resource_dir, QSG_INFO="1")
+        for name in ("QSG_RHI_BACKEND", "QT_QUICK_BACKEND", "QT_D3D_ADAPTER_INDEX"):
             env.pop(name, None)
         if a.rhi:
             env["QSG_RHI_BACKEND"] = a.rhi
@@ -405,9 +341,11 @@ class Run:
             env["QT_QUICK_BACKEND"] = "software"
         if a.adapter is not None:
             env["QT_D3D_ADAPTER_INDEX"] = str(a.adapter)
+        screen = a.screen if a.platform == "windows" else None
+        command = test_copy.build_command(home, exe=exe, screen=screen, qt_env=self.qt_env, args=self.extra_args)
         self.out_log = open(home / "program-output.txt", "w", encoding="utf-8", errors="replace")
         self.t0 = time.monotonic()
-        self.proc = subprocess.Popen([str(exe), "--test-api"], cwd=exe.parent, env=env, stdout=self.out_log,
+        self.proc = subprocess.Popen(command, cwd=exe.parent, env=env, stdout=self.out_log,
                                      stderr=self.out_log, creationflags=0x00000200)
         self.pid = self.proc.pid
         if a.platform == "windows":
@@ -436,7 +374,7 @@ class Run:
 
     def record(self, name: str) -> None:
         time.sleep(self.a.settle)
-        row = {"step": name, "t_s": round(time.monotonic() - self.t0, 1), "pid": self.pid}
+        row = {"set": self.label, "step": name, "t_s": round(time.monotonic() - self.t0, 1), "pid": self.pid}
         row.update(measure(self.pid))
         try:
             more = self.call("qt.log", after=len(self.qt_lines))
@@ -453,7 +391,7 @@ class Run:
         self.rows.append(row)
         print(f"{name:28} private {row.get('private_bytes', 0) / 1048576:8.1f} MiB  privWS {row.get('private_ws', 0) / 1048576:8.1f}  "
               f"WS {row.get('ws', 0) / 1048576:8.1f}  handles {row.get('handles')}  threads {row.get('threads')}", flush=True)
-        with open(self.a.out, "a", encoding="utf-8") as f:
+        with open(self.out, "a", encoding="utf-8") as f:
             f.write(json.dumps(row) + "\n")
 
     def main_window(self) -> int:
@@ -530,10 +468,47 @@ class Run:
             self.proc.kill()  # our own child, by its own pid
             self.proc.wait(timeout=10)
             print(f"killed pid {self.pid} after {self.a.exit_wait} s")
-        (Path(self.a.out).with_suffix(".qtlog.txt")).write_text("\n".join(self.qt_lines), encoding="utf-8")
+        (Path(self.out).with_suffix(".qtlog.txt")).write_text("\n".join(self.qt_lines), encoding="utf-8")
 
 
-def main() -> int:
+def parse_qt_sets(texts: list[str]) -> list[tuple[str, dict[str, str]]]:
+    """["A=1,B=2", "C=x"] -> [("A=1,B=2", {A:1,B:2}), ("C=x", {C:x})]; bad text exits."""
+    out = []
+    for text in texts:
+        env: dict[str, str] = {}
+        for pair in text.split(","):
+            name, eq, value = pair.partition("=")
+            if not eq or not name.strip():
+                sys.exit(f"--qt-env {text!r}: each item must be NAME=VALUE")
+            env[name.strip()] = value.strip()
+        out.append((text, env))
+    return out
+
+
+GRAPHICS_FLAGS = (("--release-hidden-graphics", "--release-hidden-graphics"),
+                  ("--shared-graphics-device", "--shared-graphics-device"))
+
+
+def comparison_table(results: dict[str, list[dict]]) -> str:
+    """One row per step, one column per set: private MiB. `results` maps a set label to its rows."""
+    labels = list(results)
+    steps: list[str] = []
+    for rows in results.values():
+        for r in rows:
+            if r["step"] not in steps:
+                steps.append(r["step"])
+    head = "private MiB".ljust(30) + "".join(f"{lab[:24]:>26}" for lab in labels)
+    lines = [head]
+    for step in steps:
+        cells = []
+        for lab in labels:
+            row = next((r for r in results[lab] if r["step"] == step), None)
+            cells.append(f"{row['private_bytes'] / 1048576:26.1f}" if row and "private_bytes" in row else f"{'-':>26}")
+        lines.append(step[:29].ljust(30) + "".join(cells))
+    return "\n".join(lines)
+
+
+def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(description="Starts one Gremlin-Platforms test copy, runs steps and records its memory "
                                 "after each (see the header of this file for the steps format).")
     p.add_argument("--home", required=True, help="temp USERPROFILE, inside --allow-root (the copy's data is HOME\\Gremlin Platforms)")
@@ -546,27 +521,52 @@ def main() -> int:
     p.add_argument("--adapter", type=int, help="QT_D3D_ADAPTER_INDEX (D3D11/D3D12 adapter number)")
     p.add_argument("--software", action="store_true", help="QT_QUICK_BACKEND=software")
     p.add_argument("--steps", help="steps JSON file (default: just the start row)")
-    p.add_argument("--settle", type=float, default=3.0, help="seconds to wait before each measurement (default 3)")
+    p.add_argument("--settle", type=float, default=30.0, help="seconds to wait before each measurement (default 30)")
+    p.add_argument("--qt-env", action="append", default=[], metavar="NAME=VALUE[,NAME=VALUE]",
+                   help="one Qt switch set to compare against the baseline (repeatable)")
+    p.add_argument("--graphics-flags", action="store_true",
+                   help="also run --release-hidden-graphics and --shared-graphics-device as two more sets")
     p.add_argument("--out", required=True, help="JSON lines file (appended)")
     p.add_argument("--keep-open", action="store_true", help="leave the copy running at the end (prints its pid)")
     p.add_argument("--exe", default=str(DEPLOY / "app" / "gremlin_app.exe"))
     p.add_argument("--resource-dir", default=str(DEPLOY / "res"), help="GREMLIN_RESOURCE_DIR (the folder with qml/Main.qml)")
     p.add_argument("--allow-root", default="E:/RustBuild/mem")
     p.add_argument("--exit-wait", type=float, default=30.0, help="seconds to wait for program.exit before killing by pid")
-    a = p.parse_args()
+    return p
+
+
+def main() -> int:
+    a = build_parser().parse_args()
     if a.platform == "windows" and not a.screen:
         sys.exit("--platform windows needs --screen DISPLAYn (windows never on the main screen)")
     steps = json.loads(Path(a.steps).read_text(encoding="utf-8")) if a.steps else []
-    run = Run(a)
-    try:
-        run.start()
-        run.record("start")
-        for i, s in enumerate(steps):
-            run.step(s)
-            run.record(s.get("name") or f"{i + 1}:{s.get('action', 'mark')} {s.get('id', s.get('call', ''))}".strip())
-    finally:
-        if hasattr(run, "proc"):
-            run.stop()
+    sets: list[tuple[str, dict[str, str], tuple[str, ...]]] = [("baseline", {}, ())]
+    sets += [(label, env, ()) for label, env in parse_qt_sets(a.qt_env)]
+    if a.graphics_flags:
+        sets += [(label, {}, (flag,)) for label, flag in GRAPHICS_FLAGS]
+    results: dict[str, list[dict]] = {}
+    with test_copy.RealDataGuard():
+        print(test_copy.report())
+        for i, (label, env, extra) in enumerate(sets):
+            one = argparse.Namespace(**vars(a))
+            out = a.out
+            if len(sets) > 1:
+                one.home = f"{a.home}-{i}"
+                out = str(Path(a.out).with_suffix(f".{i}{Path(a.out).suffix}"))
+                print(f"\n== set {i}: {label} ==")
+            run = Run(one, label, env, extra, out)
+            try:
+                run.start()
+                run.record("start")
+                for n, s in enumerate(steps):
+                    run.step(s)
+                    run.record(s.get("name") or f"{n + 1}:{s.get('action', 'mark')} {s.get('id', s.get('call', ''))}".strip())
+            finally:
+                if hasattr(run, "proc"):
+                    run.stop()
+            results[label] = run.rows
+        if len(sets) > 1:
+            print("\n" + comparison_table(results))
     return 0
 
 

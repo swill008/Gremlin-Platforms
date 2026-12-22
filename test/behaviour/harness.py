@@ -97,7 +97,8 @@ def find_qt_plugins(
 
 
 def program_command() -> list[str]:
-    """The program's command line, with the test mode flag."""
+    """The program's command line, without the test flags (Program.start adds them
+    through tools/test_copy.py: --test-home implies test mode)."""
     text = os.environ.get(PROGRAM_ENV, "").strip()
     if text:
         # Windows paths keep their backslashes; quotes only group words.
@@ -107,8 +108,6 @@ def program_command() -> list[str]:
         ]
     else:
         command = [str(rust_program())]
-    if "--test-api" not in command:
-        command.append("--test-api")
     return command
 
 
@@ -175,6 +174,7 @@ class Program:
         self._tree: Any = None
         self._last_call = time.monotonic()
         self._log: Any = None
+        self._guard: Any = None
 
     def start(self) -> None:
         command = program_command()  # first: no build, no start
@@ -191,7 +191,14 @@ class Program:
                     "QT_PLUGIN_PATH. Not starting the program."
                 )
         sys.path.insert(0, str(ROOT / "test"))
+        sys.path.insert(0, str(ROOT / "tools"))
         import proc_tree  # pyright: ignore[reportMissingImports]  (test/)
+        import test_copy  # pyright: ignore[reportMissingImports]  (tools/test_copy.py)
+
+        # The one way to start a test copy: --test-home (test mode, offline, off-screen,
+        # the marker), and the real data folder is checked before and after.
+        self._guard = test_copy.RealDataGuard().__enter__()
+        command = test_copy.build_command(self.home, exe=command[0], args=command[1:])
 
         # The user folder starts as test/behaviour/user/ (the Device
         # Library's module files for the Test Stick and vJoy 1).
@@ -271,6 +278,9 @@ class Program:
         if self._log is not None:
             self._log.close()
             self._log = None
+        if self._guard is not None:
+            guard, self._guard = self._guard, None
+            guard.check()  # RealDataChanged if the real data folder differs
 
 
 def _edited(
