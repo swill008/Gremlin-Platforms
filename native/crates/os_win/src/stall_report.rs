@@ -425,8 +425,8 @@ fn walk(capture: Capture) -> Vec<u64> {
 
 type Exports = (String, Vec<u64>, Vec<String>);
 
-/// The export tables read while one report is made: built lazily per module, dropped when the
-/// report is written (a sampled stack touches dozens of modules, tens of thousands of names).
+/// The export tables read while one report is made: built lazily per module, dropped when its
+/// block is written (each block makes its own cache; a sampled stack touches dozens of modules, tens of thousands of names).
 #[derive(Default)]
 pub struct ExportCache(HashMap<usize, Exports>);
 
@@ -510,7 +510,7 @@ fn read_exports(base: usize) -> Exports {
 }
 
 /// `module!nearest_export+0xoff` for a code address in this process.
-pub fn name_address(cache: &mut ExportCache, address: u64) -> String {
+fn name_address(cache: &mut ExportCache, address: u64) -> String {
     let base = module_of(address);
     if base == 0 {
         return format!("0x{address:x}");
@@ -546,13 +546,8 @@ pub(crate) fn module_path(base: usize) -> String {
     String::from_utf16_lossy(&buf[..n.min(buf.len())])
 }
 
-/// One sample of a thread's native stack, innermost first.
-pub fn sample_native_stack(thread_id: u32) -> Result<Vec<String>, String> {
-    sample_native_stack_with(thread_id, &mut ExportCache::new())
-}
-
-/// [`sample_native_stack`] naming frames through the report's own `cache`.
-fn sample_native_stack_with(
+/// One sample of a thread's native stack, innermost first, named through the block's `cache`.
+fn sample_native_stack(
     thread_id: u32,
     cache: &mut ExportCache,
 ) -> Result<Vec<String>, String> {
@@ -576,7 +571,7 @@ pub fn native_stack_block(thread_id: u32, samples: usize) -> String {
             Event::new().wait_timeout(NATIVE_SAMPLE_GAP);
         }
         lines.push(format!("  Sample {}:", i + 1));
-        match sample_native_stack_with(thread_id, &mut cache) {
+        match sample_native_stack(thread_id, &mut cache) {
             Ok(frames) => lines.extend(frames.into_iter().map(|f| format!("    {f}"))),
             Err(e) => {
                 lines.push(format!("    not available ({e})"));
@@ -652,7 +647,7 @@ pub fn thread_stacks_block() -> String {
     for tid in ids {
         let label = thread_name(tid).unwrap_or_else(|| "(unnamed)".to_owned());
         out.push(format!("Thread 0x{tid:08x} ({label}):"));
-        match sample_native_stack_with(tid, &mut cache) {
+        match sample_native_stack(tid, &mut cache) {
             Ok(frames) => out.extend(frames.into_iter().map(|f| format!("  {f}"))),
             Err(e) => out.push(format!("  not available ({e})")),
         }
@@ -822,7 +817,7 @@ mod tests {
             });
         let tid = rx.recv_timeout(Duration::from_secs(5)).unwrap_or(0);
         assert_ne!(tid, 0);
-        let frames = sample_native_stack(tid);
+        let frames = sample_native_stack(tid, &mut ExportCache::new());
         let wait = windows_block(tid);
         let cpu = cpu_block(tid, &*gremlin_core::clock::program());
         let named = thread_name(tid);
@@ -839,8 +834,8 @@ mod tests {
     }
 
     #[test]
-    fn a_lookup_borrows_the_table_and_a_new_report_starts_empty() {
-        let here = a_lookup_borrows_the_table_and_a_new_report_starts_empty as usize as u64;
+    fn a_lookup_borrows_the_table() {
+        let here = a_lookup_borrows_the_table as usize as u64;
         let base = module_of(here);
         assert_ne!(base, 0);
         let mut cache = ExportCache::new();
@@ -848,8 +843,6 @@ mod tests {
         let second = module_exports(&mut cache, base) as *const Exports;
         assert_eq!(first, second, "a second lookup must borrow, not copy");
         assert_eq!(cache.len(), 1);
-        let _ = thread_stacks_block();
-        assert_eq!(ExportCache::new().len(), 0, "no table outlives a report");
     }
 
     #[test]
