@@ -47,6 +47,8 @@ Note: `tools/gremlin_mcp/` is development only and stays outside the change cont
 
 - **Port clean-up split (2026-12-21, SP-APPSHELL; Spec: none, no behaviour change; pure moves):** `native/crates/app/src/shell/data_calls.rs` keeps the types, the program's handles and `register_over`; its call families moved to `shell/data_calls/helpers.rs` (errors, argument readers, edit checks, binding JSON), `shell/data_calls/profile.rs` (`profile.state/get/export/import`), `shell/data_calls/undo.rs` (`undo`, `redo`, `undo.list`), `shell/data_calls/bindings_read.rs` (`bindings.list/get`, `actions.types`), `shell/data_calls/bindings_write.rs` (`bindings.add/set/remove/move`) and `shell/data_calls/modes.rs` (`modes.list/switch`), beside the existing `shell/data_calls/parts.rs`. `shell/device_calls.rs` keeps the calls; its 10 tests moved to `shell/device_calls/tests.rs`.
 
+- **Memory tools files (2026-12-22, MEM-TOOLS, S131-S137; contract `claude/plans/2026-12-22-build-now-contract.md`):** `native/crates/app/src/shell/memory_calls.rs` with `memory_calls/tests.rs` (`perf.memory`, `facts.read`, `facts.keep`, `facts.compare`), `native/crates/app/src/shell/qml_objects_calls.rs` with `qml_objects_calls/tests.rs` (`qml.objects`, `qml.objects.now`), `native/crates/app/src/shell/qml_debug_calls.rs` with `qml_debug_calls/tests.rs` (`qml.debug.status`, `qml.debug.start`), `native/crates/app/src/test_mode/rig_calls.rs` (`test.paths`), `native/crates/app/src/shell/ctl_calls/program_calls.rs` (`program.restart {qt_env}`), `native/crates/app/src/shell/diag_calls.rs` (`trace.read` takes the point `MEMORY`); all new non-test calls have an MCP tool in `tools/gremlin_mcp/server.py` (the guard `native/crates/app/tests/control_api_guard.rs` reads it). Owners and the rest of the files: page 14 section 2 "MEM-TOOLS". The reference `claude/control-api-reference.md` is refreshed by `tools/control_api_reference.py --refresh` after the batch build.
+
 ## 3. What it owns
 
 | Data | Owner | Written by | Read by |
@@ -95,6 +97,8 @@ Note: `tools/gremlin_mcp/` is development only and stays outside the change cont
 | A window opens (S119) | `Component.onCompleted` → `Commands.openWindow(win, key)`; `onClosing` / `Component.onDestruction` → `closeWindow(token)`; a plugin window uses `Commands.pluginKey` (S126) | the window's actions join and leave the list |
 | `Main.showPage(pageKey)` (S118), `Commands.setWindowOpener(fn)`, `ThemedMenuItem.owner` (a window's own menu item names its action), `XboxDriverCheck.openTest()` (the `xboxSetup.testDriver` action) | `qml/Main.qml`, `theme/Gremlin/Menus/commands.js`, `theme/Gremlin/Menus/ThemedMenuItem.qml`, `qml/XboxDriverCheck.qml` | the page shown first for `action.list {page}`; opening a closed window; a window menu item running its action; the Test ViGEmBus action |
 
+- **Memory tools calls (2026-12-22, S131-S137):** `perf.memory {windows?, breakdown?, release?}` (R; answers the process numbers, the processor percent, optionally every window, the breakdown and a release before/after, and the newest 50 MEMORY lines; a hop timeout is `timeout`), `facts.read {section?}` (R; unknown section `not_found`), `facts.keep {name}` (a name of 1-40 letters, digits, space, `_`, `.` or `-`, not `now`; at most 4 kept, a fifth drops the oldest), `facts.compare {a, b}` (R; `"now"` reads now; an unknown name is `not_found`), `qml.objects {mark?, since?, top?}` (R, main thread; `not_ready` while the census is off), `qml.objects.now {top?}` (R, main thread, always works), `qml.debug.status` (R), `qml.debug.start {services?, transport?, save?, discard?, confirm}` (W, C; `refused` in test mode and without `confirm: true`), `program.restart {qt_env?}` (an unknown name or a slow switch is `refused`, a bad value `bad_args`), `test.paths` (test mode only).
+
 ## 5. Talks to
 
 | Who | How | What |
@@ -126,6 +130,8 @@ Note: `tools/gremlin_mcp/` is development only and stays outside the change cont
 | Profile load and save reasons (page 04) | the `load_problem` / save problem the profile owner keeps (`native/crates/app/src/shell/profile_calls.rs`) | the reason in a profile.load / profile.save error  |
 | Every window with controls (pages 01-10, 12, 15; S119) | `Commands.openWindow` / `defineActions` in each window's QML; the style controls carry `actionId` / `noAction` | the window's actions are in the list; `action.run` calls the same function the click calls |
 | Questions (S123) | `qml/confirm.js` (`autoYes`, `takeAutoYes`) and the message boxes' `message.*` actions | `confirm: true` answers a destructive action's question Yes (logged: "answered Yes: <title>"); without it `action.run` answers `asked` |
+
+- **Memory tools (2026-12-22):** `perf.memory` reads windows through `window_calls::hop` (2 s) and the release through `window_trace_model::release_now` on the window thread; `facts.*` talk to `gremlin_core::facts` (the `memory` section is registered by `memory_wiring::wire`); `qml.objects*` talk to the Qt census; `qml.debug.*` and the `qt_env` restart talk to `start_flags` (next-start flags). Save Diagnostics adds a Memory section through `diag_source.rs` (01 S224).
 
 ## 6. Threads and timers
 
@@ -432,6 +438,8 @@ Test-mode tools (2026-12-12, CTL-TOOLS second batch, S46-S49): `test/behaviour/t
 - V216-DLG (2026-12-20, to-do 216, S129, group dlg; branch act/v216-dlg, next local build): value boxes named in the dialogs: `calibrationLow/CenterLow/CenterHigh/High<index>` and `calibrationModule` (Calibration), `autoMappingMode`, `moduleFriendlyName_<index>` and `moduleFilePick` (Input Module Setup), `modesParent`, `liveLogFile`, `liveLogLevel`, `editorStyleName`, `editorTemplateName`, `editorColorHex` (Device Mapping Editor), `packExportDevice`, `packOutputTarget_<id>` (Device Pack); the Library, Drivers, Screen Saver and Sensitivity boxes already had names. `test/parity_ui/test_value_boxes_dlg.py`. A named combo box shows no text in `window.read` (reported to V216-CHECK).
 - XBOX-OUTPUT (2026-12-21, S109, S130): [test: rs:app::shell::live_calls::tests::xbox_pads_says_whether_xbox_output_is_on] (`xboxSetup.output` declared: the pinned action list, rs:app::action_guard).
 - WINDOW-SPEED (2026-12-21, to-do 230): `rs:app::main_health::tests::one_count_takes_one_snapshot_and_the_next_change_takes_a_fresh_one` (the real program's Health count over one snapshot, a later change takes a fresh one).
+
+- MEM-TOOLS (2026-12-22; S131-S137; written without cargo): one test per call and per refusal: `rs:app::shell::memory_calls::tests` (`perf.memory`, `facts.*`: the keep limit, the bad name, the unknown section), `rs:app::shell::qml_objects_calls::tests`, `rs:app::shell::qml_debug_calls::tests`, `rs:app::shell::ctl_calls::tests` (`qt_env`), `rs:app::test_mode::rig_calls` (`test.paths`) and the guard `native/crates/app/tests/control_api_guard.rs` (an MCP tool for each new call). Names in each owner's report.
 
 ## 12. Review
 
