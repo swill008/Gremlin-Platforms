@@ -3206,3 +3206,6 @@ progress updates). Log those from now on so whole-batch quotes are measured.
 | 2026-12-21 | CI on rust-port for release 2.0.7 (run 50952083509: check, package, rust all green) | CI | ~44 min (last run) | 42 min | 20:15–20:57 |
 | 2026-12-21 | Release workflow 2.0.7 (run 50958630648, build + publish) | release | ~12 min (last run) | 18 min | 20:57–21:15 |
 | 2026-12-21 | Lead: install released 2.0.7 on the user's PC (backup 784 files, exit save, silent install 6 s, start via Explorer, What's New + device recovery checked) | install | ~5 min (earlier installs) | 5 min | 21:15–21:20 |
+| 2026-12-22 | Memory audit workflow: 3 scouts + 4 measurers on test copies + Opus re-check + Opus write-up (9 agents) | measuring | rough guess 45–70 min | 48 min | 03:10–03:58 |
+| 2026-12-22 | Memory trace planning study: 4 read-only scouts + Opus options (5 agents) | review | 10–15 min | 6 min | 03:58–04:04 |
+| 2026-12-22 | Lead: data-folder incident (stop runs, tool fix + dry check, backup, exit save, targeted repair of library and plugin state, log copies, restart, checks, record) | fix | rough guess 3–5 min (repair only) | 12 min (repair 5) | 03:55–04:07 |
