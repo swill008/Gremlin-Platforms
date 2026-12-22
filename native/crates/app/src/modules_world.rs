@@ -173,12 +173,26 @@ fn physical(d: &ListedDevice) -> PhysicalDevice {
 /// `HardwareProfile.profilePhotoUrl(name, guid)`: the photo the Device Mapping Editor's host
 /// gives the device. Home's cards and the HidHide window's module pictures both read it.
 pub(crate) fn device_photo(hardware: &RustHardwareHost, name: &str, guid: &str) -> String {
+    device_photo_with(hardware, name, guid, None)
+}
+
+/// [`device_photo`] over a module document the caller already read (a build's own read); `None`
+/// reads the file.
+pub(crate) fn device_photo_with(
+    hardware: &RustHardwareHost,
+    name: &str,
+    guid: &str,
+    doc: Option<gremlin_core::owners::Doc>,
+) -> String {
     use gremlin_ui::device_map::hardware::HardwareRules;
     use gremlin_ui::hardware_profile_model::HardwareHost;
     let now = || hardware.now();
     let mut rules = HardwareRules::new(hardware.store(), &now, hardware.install_root());
     rules.set_device_guid(guid);
-    rules.photo_url(hardware.plane(), name, true)
+    match doc {
+        Some(doc) => rules.photo_url_from(hardware.plane(), name, true, doc),
+        None => rules.photo_url(hardware.plane(), name, true),
+    }
 }
 
 impl ModulesWorld for ProgramModulesWorld {
@@ -209,6 +223,10 @@ impl ModulesWorld for ProgramModulesWorld {
     /// there is none).
     fn photo(&self, name: &str, guid: &str) -> String {
         device_photo(&self.hardware, name, guid)
+    }
+
+    fn photo_from(&self, name: &str, guid: &str, doc: &gremlin_core::owners::Doc) -> String {
+        device_photo_with(&self.hardware, name, guid, Some(doc.clone()))
     }
 
     fn joystick_devices(&self) -> Vec<(String, String)> {

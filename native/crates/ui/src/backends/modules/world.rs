@@ -21,6 +21,9 @@ pub trait ModulesWorld: Send + Sync {
     fn vjoy_devices(&self) -> Vec<VJoyDevice>;
     /// `HardwareProfile.profilePhotoUrl(name)` for the device with `guid`.
     fn photo(&self, name: &str, guid: &str) -> String;
+    /// [`Self::photo`] over the device's module document the caller already read, so one build
+    /// reads the file once.
+    fn photo_from(&self, name: &str, guid: &str, doc: &gremlin_core::owners::Doc) -> String;
     /// `device_initialization.joystick_devices()` as (name, guid): the plugged-in sticks.
     fn joystick_devices(&self) -> Vec<(String, String)>;
     /// `device_aliases.display_name(key, raw)`.
