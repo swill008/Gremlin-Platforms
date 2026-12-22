@@ -9,6 +9,8 @@
 //!
 //! The category names are the ones listed in `claude/plans/2026-12-22-qml-tooling/QT-KNOBS.md`
 //! (Qt's documentation and the shipped Qt DLLs' strings); none was dropped.
+//! Every name is checked against the Qt 6.11.2 DLL strings by a test (2026-12-22: the allocator
+//! category is `qt.qml.gc.allocatorStats`, not `qt.qml.gc.allocator`).
 
 use std::sync::{Arc, Mutex};
 
@@ -23,7 +25,7 @@ pub(crate) const PROGRAM_RULE: &str = "qt.qml.binding.removal.info=true";
 /// graphics allocator, the disk cache, list-view and delegate recycling, the glyph cache.
 const MEMORY_RULES: &[&str] = &[
     "qt.qml.gc.statistics=true",
-    "qt.qml.gc.allocator=true",
+    "qt.qml.gc.allocatorStats=true",
     "qt.scenegraph.leaks=true",
     "qt.rhi.vma=true",
     "qt.qml.diskcache=true",
