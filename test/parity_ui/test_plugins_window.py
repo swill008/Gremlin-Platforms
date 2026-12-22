@@ -485,7 +485,17 @@ def set_elite_folder(rig: Rig) -> None:
             )
             return
         except AssertionError:
-            pass
+            # Still reading, or the read was missed: Use This Folder stays off for the
+            # same path (correct), so read it again as a person would.
+            rig.ui.act(ELITE_WINDOW, "plugin.eliteDangerous.folder.readAgain")
+            rig.wait(
+                ELITE_WINDOW,
+                lambda i: (
+                    (named(i, "eliteFolderChip") or {}).get("text") == "Folder found"
+                ),
+                "the folder found after Read Again",
+            )
+            return
     use_folder(rig, rig.elite)
     rig.wait(
         ELITE_WINDOW,
@@ -1126,7 +1136,8 @@ def test_missing_devices_not_found_message(rig: Rig) -> None:
         )
         assert has_text(items, "Your keybinds no longer use it."), texts(items)
         assert has_text(
-            items, "Elite won't load these keybinds until these are plugged in or moved."
+            items,
+            "Elite won't load these keybinds until these are plugged in or moved.",
         ), texts(items)
         assert has_text(items, "Why this matters"), texts(items)
         button = named(items, "eliteShowInHardware_0")
@@ -1179,8 +1190,10 @@ def _open_details_and_read(rig: Rig, log: Path) -> list[Item]:
     shown = f"{stamp.day} {stamp:%b %Y, %H:%M}"
     return rig.wait(
         ELITE_WINDOW,
-        lambda i: named(i, "eliteMissingClose") is not None
-        and (named(i, "eliteMissingLogTime") or {}).get("text") == shown,
+        lambda i: (
+            named(i, "eliteMissingClose") is not None
+            and (named(i, "eliteMissingLogTime") or {}).get("text") == shown
+        ),
         "the Missing devices box with the report's time",
     )
 
