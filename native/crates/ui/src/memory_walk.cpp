@@ -25,6 +25,8 @@
 #include <QtGui/QScreen>
 #include <QtGui/QWindow>
 #include <QtQml/QJSValue>
+#include <QtQml/QQmlContext>
+#include <QtQml/qqml.h>
 #include <QtQuick/QQuickItem>
 #include <QtQuick/QQuickWindow>
 #include <QtQuick/qsgrendererinterface.h>
@@ -167,18 +169,23 @@ struct Picture {
     int uses = 0;
 };
 
-// A loaded picture item's file, decoded size and shown size; false for anything else. Decoded:
-// `sourceSize`, which Qt answers with the loaded size for any side QML did not set (the implicit
-// size when it has none). Shown: the painted size (the item's size without one) in the scene,
-// times the window's device pixel ratio.
+// A loaded picture item's file, decoded size and shown size; false for anything else. File: the
+// source resolved against the item's QML file, as Qt's loader resolves it (Qt 6 keeps a url
+// property as written, so "icon.png" alone would lose its folder and merge with any other
+// "icon.png"). Decoded: `sourceSize`, which Qt answers with the loaded size for any side QML did
+// not set (the implicit size when it has none). Shown: the painted size (the item's size
+// without one) in the scene, times the window's device pixel ratio.
 bool read_picture(QQuickItem* item, qreal dpr, Picture& out)
 {
     if (!item->inherits("QQuickImageBase") || item->property("status").toInt() != kImageReady) {
         return false;
     }
-    const QUrl source = item->property("source").toUrl();
+    QUrl source = item->property("source").toUrl();
     if (source.isEmpty()) {
         return false;
+    }
+    if (const QQmlContext* context = qmlContext(item); context != nullptr) {
+        source = context->resolvedUrl(source);
     }
     QSize decoded = item->property("sourceSize").toSize();
     if (decoded.width() <= 0 || decoded.height() <= 0) {
