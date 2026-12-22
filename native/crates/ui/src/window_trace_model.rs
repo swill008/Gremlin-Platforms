@@ -17,7 +17,6 @@
 use std::sync::{Arc, Mutex};
 
 use cxx_qt_lib::QString;
-use gremlin_core::clock::Clock;
 use gremlin_core::trace_response::Part as ResponsePart;
 
 mod memory_events;
@@ -585,31 +584,41 @@ fn state_text(host: &dyn WindowTraceHost) -> String {
 impl ffi::WindowTrace {
     fn response_begin(&self, step: &QString, detail: &QString) {
         let (id, name) = (step.to_string(), detail.to_string());
-        gremlin_core::trace_response::begin_named_detail(&id, &name);
+        if !opens::is_open_step(&id) {
+            gremlin_core::trace_response::begin_named_detail(&id, &name);
+        }
         open_event(&id, opens::Event::Begin(&id, &name));
     }
 
     fn response_end(&self, step: &QString) {
         let id = step.to_string();
-        gremlin_core::trace_response::end_named(&id);
+        if !opens::is_open_step(&id) {
+            gremlin_core::trace_response::end_named(&id);
+        }
         open_event(&id, opens::Event::End(&id));
     }
 
     fn response_mark(&self, step: &QString, detail: &QString) {
         let (id, name) = (step.to_string(), detail.to_string());
-        gremlin_core::trace_response::mark_named_detail(&id, &name);
+        if !opens::is_open_step(&id) {
+            gremlin_core::trace_response::mark_named_detail(&id, &name);
+        }
         open_event(&id, opens::Event::Mark(&id, &name));
     }
 
     fn response_since(&self, step: &QString, detail: &QString) {
         let (id, name) = (step.to_string(), detail.to_string());
-        gremlin_core::trace_response::since_named_detail(&id, &name);
+        if !opens::is_open_step(&id) {
+            gremlin_core::trace_response::since_named_detail(&id, &name);
+        }
         open_event(&id, opens::Event::Since(&id, &name));
     }
 
     fn response_drop(&self, step: &QString, detail: &QString) {
         let (id, name) = (step.to_string(), detail.to_string());
-        gremlin_core::trace_response::drop_named_detail(&id, &name);
+        if !opens::is_open_step(&id) {
+            gremlin_core::trace_response::drop_named_detail(&id, &name);
+        }
         open_event(&id, opens::Event::Drop(&id, &name));
     }
 
