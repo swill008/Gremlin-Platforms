@@ -152,6 +152,10 @@ pub struct OutputDevices {
     modules: BTreeMap<i64, DestModule>,
     /// The flagged binding that can't be sent, listed so the combos show it.
     unclaimed: Option<InputOption>,
+    /// The list was read as the picker was made and no call has used it yet: the first types
+    /// pass (`VJoySelector.qml` passes its types as it is made, the same build) sorts that list
+    /// by the types instead of reading the modules again. Any other call ends it.
+    made_unused: bool,
 }
 
 impl OutputDevices {
@@ -165,8 +169,10 @@ impl OutputDevices {
             choices: BTreeMap::new(),
             modules: BTreeMap::new(),
             unclaimed: None,
+            made_unused: false,
         };
         devices.update_choices();
+        devices.made_unused = true;
         devices
     }
 
@@ -253,6 +259,7 @@ impl OutputDevices {
     /// [`Self::update_choices`] over a snapshot already read (the notice builds one for all
     /// the live pickers).
     pub fn update_choices_from(&mut self, snapshot: &PickerSnapshot) -> Vec<Event> {
+        self.made_unused = false;
         self.modules.clear();
         self.choices.clear();
         for (vjoy_id, module) in snapshot.modules.iter().cloned() {
@@ -281,6 +288,7 @@ impl OutputDevices {
 
     /// `setState(vjoy_name, input_name)`: the combos' text.
     pub fn set_state(&mut self, vjoy_name: &str, input_name: &str) -> Vec<Event> {
+        self.made_unused = false;
         let new = self.parse_state(vjoy_name, input_name);
         if new.vjoy_id == 0 {
             return Vec::new();
@@ -302,6 +310,7 @@ impl OutputDevices {
         input_type: &str,
         input_id: i64,
     ) -> Result<Vec<Event>, String> {
+        self.made_unused = false;
         self.unclaimed = None;
         let input_type = input_type_of(input_type)?;
         if vjoy_id < 0 {
@@ -530,8 +539,10 @@ impl OutputDevices {
     }
 
     /// `validTypes = [...]`: an unknown name is an `Err` (the old program raised before changing
-    /// anything).
+    /// anything). The first pass after the picker is made sorts the list read as it was made
+    /// (one read for the whole build); every later change reads the modules again.
     pub fn set_valid_types(&mut self, names: &[String]) -> Result<Vec<Event>, String> {
+        let made_unused = std::mem::take(&mut self.made_unused);
         let types = names
             .iter()
             .map(|name| input_type_of(name))
@@ -541,7 +552,14 @@ impl OutputDevices {
         }
         self.valid_types = types;
         let mut events = vec![Event::ValidTypesChanged];
-        events.extend(self.update_choices());
+        if made_unused {
+            let made = PickerSnapshot {
+                modules: std::mem::take(&mut self.modules).into_iter().collect(),
+            };
+            events.extend(self.update_choices_from(&made));
+        } else {
+            events.extend(self.update_choices());
+        }
         Ok(events)
     }
 

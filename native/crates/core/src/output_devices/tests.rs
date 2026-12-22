@@ -236,7 +236,9 @@ fn no_output_chosen_stays_empty_until_the_user_picks() {
 /// A port that counts what a picker build asks (the driver's list and layout are the slow
 /// part: 3 reads per module before, one snapshot call now).
 struct Counting {
-    modules: Vec<u32>,
+    /// The vJoy output modules' numbers; changed between builds by a test (a module file
+    /// saved or deleted).
+    modules: Mutex<Vec<u32>>,
     modules_calls: std::sync::atomic::AtomicUsize,
     snapshot_calls: std::sync::atomic::AtomicUsize,
     /// vJoy ids the driver lists; changed between builds by a test.
@@ -246,7 +248,7 @@ struct Counting {
 impl Counting {
     fn new(modules: &[u32]) -> Self {
         Self {
-            modules: modules.to_vec(),
+            modules: Mutex::new(modules.to_vec()),
             modules_calls: Default::default(),
             snapshot_calls: Default::default(),
             listed: Mutex::new(modules.to_vec()),
@@ -259,6 +261,8 @@ impl OutputDevicesPort for Counting {
         self.modules_calls
             .fetch_add(1, std::sync::atomic::Ordering::SeqCst);
         self.modules
+            .lock()
+            .unwrap()
             .iter()
             .map(|&id| OutputModuleInfo {
                 vjoy_id: id,
@@ -338,4 +342,95 @@ fn pickers_share_a_snapshot_and_the_next_one_sees_a_change() {
     assert!(!a
         .reason(&InputOption::new(2, InputType::JoystickButton, 1))
         .is_empty());
+}
+
+/// To-do 229: a picker's build at editor open (`VJoySelector.qml` makes the object, then passes
+/// its types) reads the output modules once, not twice; a later types change, a rebuild and a
+/// notice each read again. Fails on the old code: the first types pass read the modules and the
+/// driver a second time (2 and 2 here).
+#[test]
+fn a_picker_made_and_given_its_types_reads_the_modules_once() {
+    use std::sync::atomic::Ordering::SeqCst;
+    let port = Arc::new(Counting::new(&[1, 2]));
+    let mut devices = OutputDevices::new(port.clone());
+    let events = devices.set_valid_types(&["button".to_owned()]).unwrap();
+    assert_eq!(events, [Event::ValidTypesChanged, Event::ChoicesChanged]);
+    assert_eq!(
+        port.modules_calls.load(SeqCst),
+        1,
+        "one module read per build"
+    );
+    assert_eq!(
+        port.snapshot_calls.load(SeqCst),
+        1,
+        "one driver read per build"
+    );
+    assert_eq!(devices.vjoy_devices(), ["vJoy 1", "vJoy 2"]);
+    // vJoy 1's claimed buttons 1-4 cut to the driver's 1-2 (picking reads nothing).
+    devices.set_initial_state(1, "button", 1).unwrap();
+    assert_eq!(devices.input_choices(), ["Button 1", "Button 2"]);
+    assert_eq!(port.modules_calls.load(SeqCst), 1);
+    // A later types change is a build of its own: it reads again and sees a new module.
+    port.modules.lock().unwrap().push(3);
+    port.listed.lock().unwrap().push(3);
+    devices
+        .set_valid_types(&["button".to_owned(), "axis".to_owned()])
+        .unwrap();
+    assert_eq!(port.modules_calls.load(SeqCst), 2);
+    assert_eq!(devices.vjoy_devices(), ["vJoy 1", "vJoy 2", "vJoy 3"]);
+}
+
+/// The made list serves only the first types pass: a picker first given the types it was made
+/// with (none, so nothing to sort) reads fresh when its types change later. Guards against the
+/// made list being kept past its build (a stale list after a module file change).
+#[test]
+fn the_made_list_is_not_kept_past_its_build() {
+    use std::sync::atomic::Ordering::SeqCst;
+    let port = Arc::new(Counting::new(&[1]));
+    let mut devices = OutputDevices::new(port.clone());
+    // Same types as made (none): nothing to sort, and the made list is done with.
+    assert!(devices.set_valid_types(&[]).unwrap().is_empty());
+    port.modules.lock().unwrap().push(2);
+    port.listed.lock().unwrap().push(2);
+    devices.set_valid_types(&["button".to_owned()]).unwrap();
+    assert_eq!(
+        port.modules_calls.load(SeqCst),
+        2,
+        "read again for the change"
+    );
+    assert_eq!(devices.vjoy_devices(), ["vJoy 1", "vJoy 2"]);
+}
+
+/// To-do 229: one notice with P live pickers reads the modules once (the notice's snapshot,
+/// as `output_devices_model::cant_send_changed` shares it), and a module file change before
+/// the next notice is seen by every picker.
+#[test]
+fn one_notice_reads_the_modules_once_for_every_picker_and_the_next_sees_a_change() {
+    use std::sync::atomic::Ordering::SeqCst;
+    let port = Arc::new(Counting::new(&[1]));
+    let mut pickers: Vec<OutputDevices> = (0..4)
+        .map(|_| {
+            let mut picker = OutputDevices::new(port.clone());
+            picker.set_valid_types(&["button".to_owned()]).unwrap();
+            picker
+        })
+        .collect();
+    assert_eq!(
+        port.modules_calls.load(SeqCst),
+        4,
+        "one read per picker build"
+    );
+    let notice = OutputDevices::snapshot(port.as_ref());
+    for picker in &mut pickers {
+        picker.update_choices_from(&notice);
+    }
+    assert_eq!(port.modules_calls.load(SeqCst), 5, "four pickers, one read");
+    port.modules.lock().unwrap().push(2);
+    port.listed.lock().unwrap().push(2);
+    let next = OutputDevices::snapshot(port.as_ref());
+    for picker in &mut pickers {
+        picker.update_choices_from(&next);
+        assert_eq!(picker.vjoy_devices(), ["vJoy 1", "vJoy 2"]);
+    }
+    assert_eq!(port.modules_calls.load(SeqCst), 6);
 }
