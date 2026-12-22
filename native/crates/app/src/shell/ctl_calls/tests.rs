@@ -972,7 +972,8 @@ fn log_marks_since_and_the_errors_view() {
         got["result"]["lines"],
         json!(["2026-12-19 20:00:01,000      ERROR it broke"])
     );
-    assert_eq!(api.dispatch("log.since", None)["code"], "bad_args");
+    // Without `after`, log.since is a search (S155) and answers ok.
+    assert!(api.dispatch("log.since", None)["result"]["lines"].is_array());
     let got = api.dispatch("log", Some(&json!({"which": "errors"})));
     assert_eq!(
         got["result"]["lines"],

@@ -192,9 +192,10 @@ fn a_search_gives_at_most_500_lines_and_says_capped() {
     let _ = std::fs::remove_dir_all(dir);
 }
 
-// S155 / setting 29: only the last 4 MB of a file is read; the line number stays the true one.
+// S155 / setting 29: only the last 4 MB of a file is read; the line number is null
+// because the start was cut (counting it would read the whole file).
 #[test]
-fn a_search_reads_the_last_4_mb_of_a_file_with_true_line_numbers() {
+fn a_search_reads_the_last_4_mb_of_a_file_and_gives_no_line_number() {
     let dir = temp("read-max");
     let filler = format!("{}\n", "x".repeat(99));
     let count = (READ_MAX as usize / filler.len()) + 1000;
@@ -204,7 +205,7 @@ fn a_search_reads_the_last_4_mb_of_a_file_with_true_line_numbers() {
     std::fs::write(dir.join("system.log"), &body).unwrap();
     let got = call(&dir, json!({"which": "system", "pattern": "needle"})).unwrap();
     assert_eq!(texts(&got), ["needle last"]);
-    assert_eq!(got["lines"][0]["line"], count + 2);
+    assert_eq!(got["lines"][0]["line"], Value::Null);
     assert_eq!(got["capped"], true);
     let _ = std::fs::remove_dir_all(dir);
 }

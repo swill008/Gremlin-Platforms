@@ -6,7 +6,8 @@
 //! own, local time) and `context` is the number of lines kept around each find.
 //!
 //! At most [`LINES_MAX`] lines come back and at most [`READ_MAX`] bytes (the end of the file)
-//! are read per file; `capped` says either limit cut the answer short. Each file is read once,
+//! are read per file; `capped` says either limit cut the answer short. When a file's start was
+//! cut off, `line` is null (the true number would need the whole file read). Each file is read once,
 //! oldest line first, so a line without a time of its own (a trace line holds only the time of
 //! day, the date is on the `--- date ---` line before it; a continuation line holds none) takes
 //! the time of the line before it.
@@ -18,13 +19,10 @@ use gremlin_core::control::{CallError, Code};
 use regex::{Regex, RegexBuilder};
 use serde_json::{json, Map, Value};
 
-use super::{log_path, text_arg};
+use super::{log_path, text_arg, READ_MAX};
 
 /// The most lines one search answers.
 pub(crate) const LINES_MAX: usize = 500;
-
-/// The most bytes read from one file (its end).
-pub(crate) const READ_MAX: u64 = 4 * 1024 * 1024;
 
 /// The most lines kept around a find.
 pub(crate) const CONTEXT_MAX: usize = 10;
@@ -156,32 +154,18 @@ struct Hit {
     /// The line's time (its own or the line before's), `YYYY-MM-DD HH:MM:SS`; "" when unknown.
     stamp: String,
     file: String,
-    line: usize,
+    /// The line's number in the file; None when the file's start was cut off.
+    line: Option<usize>,
     text: String,
     before: Vec<String>,
     after: Vec<String>,
 }
 
-/// The part of a file read: whole lines with the number of the first, and whether the file's
-/// start was left out.
+/// The part of a file read: whole lines, and whether the file's start was left out (then the
+/// lines' file numbers are unknown: counting them would read the whole file).
 struct Window {
     lines: Vec<String>,
-    first_line: usize,
     cut: bool,
-}
-
-/// The newlines in the first `upto` bytes of `path`.
-fn count_newlines(path: &Path, upto: u64) -> Option<usize> {
-    let mut handle = std::fs::File::open(path).ok()?.take(upto);
-    let mut buf = vec![0u8; 64 * 1024];
-    let mut n = 0usize;
-    loop {
-        let got = handle.read(&mut buf).ok()?;
-        if got == 0 {
-            return Some(n);
-        }
-        n += buf[..got].iter().filter(|b| **b == b'\n').count();
-    }
 }
 
 /// The end of `path` (at most [`READ_MAX`] bytes) as whole lines; None when it can't be read.
@@ -194,16 +178,14 @@ fn read_window(path: &Path) -> Option<Window> {
     handle.seek(SeekFrom::Start(from)).ok()?;
     let mut bytes = Vec::new();
     handle.take(READ_MAX + 1).read_to_end(&mut bytes).ok()?;
-    let (body, first_line) = if start > 0 {
+    let body = if start > 0 {
         let skip = bytes
             .iter()
             .position(|b| *b == b'\n')
             .map_or(bytes.len(), |i| i + 1);
-        // The lines before the window: every newline before `from`, the one skipped, and one.
-        let before = count_newlines(path, from).unwrap_or(0);
-        (&bytes[skip..], before + 2)
+        &bytes[skip..]
     } else {
-        (&bytes[..], 1)
+        &bytes[..]
     };
     let text = String::from_utf8_lossy(body);
     let mut lines: Vec<String> = text
@@ -215,7 +197,6 @@ fn read_window(path: &Path) -> Option<Window> {
     }
     Some(Window {
         lines,
-        first_line,
         cut: start > 0,
     })
 }
@@ -281,7 +262,7 @@ fn search_file(
         .map(|(i, stamp)| Hit {
             stamp,
             file: name.to_owned(),
-            line: window.first_line + i,
+            line: (!window.cut).then_some(i + 1),
             text: window.lines[i].clone(),
             before: window.lines[i.saturating_sub(query.context)..i].to_vec(),
             after: window.lines[(i + 1)..window.lines.len().min(i + 1 + query.context)].to_vec(),
