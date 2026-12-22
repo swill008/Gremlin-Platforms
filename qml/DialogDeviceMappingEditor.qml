@@ -351,6 +351,10 @@ ApplicationWindow {
 
     function editorNodesNow() { return _dmOpen.editorNodesNow() }
 
+    // 01 S216: the size of each copy of this window's device-map data, read by the Trace tab's
+    // Memory › Windows walk (the window root's gremlinMemoryCopies); [{name, chars}].
+    function gremlinMemoryCopies() { return _dmCalls.memoryCopies() }
+
     // The map at the start of this edit as the editor tidied it (default
     // leaders, names, stacking filled in): tidying is not a change. null:
     // compared with the saved map (a restored or copied map, or before the

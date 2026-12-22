@@ -3,7 +3,7 @@
 
 // The Device Mapping Editor's own calls: the control API's action list (act and its
 // registration), the handlers the menu items share with those actions, the Help guide, the
-// kept copy and Edit's commands.
+// kept copy, Edit's commands and the sizes of the device-map copies (01 S216).
 // Part of DialogDeviceMappingEditor.qml (_dmCalls); names it uses are the editor's.
 
 import QtQuick
@@ -132,6 +132,45 @@ QtObject {
         if (RigCommands.enabled(e, id)) {
             statusActed(true)
             RigCommands.run(e, id)
+        }
+    }
+
+    // 01 S216: each copy of the device-map data the editor holds now, with its size in
+    // characters (a list as its JSON text), for the Trace tab's Memory › Windows lines. Read
+    // only when the window walk asks (DialogDeviceMappingEditor.qml gremlinMemoryCopies).
+    function memoryCopies() {
+        var e = _editorWin._ed()
+        var copies = [
+            ["live nodes", _editorWin.liveNodes],
+            ["edit nodes", _editorWin.workNodes],
+            ["editor nodes", e ? e.nodes : null],
+            ["undo history", e ? e.hist : null],
+            ["edit start", _editorWin.editBase],
+            ["file parts", _editorWin._fileParts],
+            ["kept copy", _editorWin.keptCopy],
+            ["editor copy", e ? e.copiedNodes : null],
+            ["recovery copy", _editorWin._lastRecovery],
+            ["recovery waiting", _editorWin._pendingRecovery]
+        ]
+        var out = []
+        for (var i = 0; i < copies.length; i++) {
+            var chars = _charsOf(copies[i][1])
+            if (chars > 0)
+                out.push({ name: copies[i][0], chars: chars })
+        }
+        return out
+    }
+
+    function _charsOf(value) {
+        if (value === undefined || value === null)
+            return 0
+        if (typeof value === "string")
+            return value.length
+        try {
+            var text = JSON.stringify(value)
+            return text ? text.length : 0
+        } catch (err) {
+            return 0
         }
     }
 }
