@@ -40,6 +40,129 @@ fn tray_trayed(_tray: u64) -> bool {
     false
 }
 
+/// The tray as the control API's `tray.set` and `tray.state` see it (13 S153): whether its icon is
+/// shown, whether the main window is hidden to it, the icon's tool tip, and the one request the
+/// tray menu's Show/Hide entry makes. Any thread asks; the request itself runs on Qt's thread.
+#[cfg(feature = "qt")]
+pub(crate) trait TrayControl: Send + Sync {
+    /// The tray icon is shown (the program has one and Windows took it).
+    fn shown(&self) -> bool;
+    /// The main window is hidden to the tray.
+    fn trayed(&self) -> bool;
+    /// The icon's tool tip ("" with no icon).
+    fn tooltip(&self) -> String;
+    /// Does what the menu's Show/Hide entry does so the window is in the tray (`in_tray`) or shown
+    /// again; nothing when it already is. False when the request could not be handed to Qt's
+    /// thread in time. The state settles a moment later: read [`TrayControl::trayed`].
+    fn request(&self, in_tray: bool) -> bool;
+}
+
+/// The address of the tray `make_tray` made (0: none, or released at quit).
+#[cfg(feature = "qt")]
+static CURRENT_TRAY: AtomicU64 = AtomicU64::new(0);
+
+/// Held while the API thread reads the tray and while `release_tray` frees it, so a read never
+/// runs on a tray that quit is freeing.
+#[cfg(feature = "qt")]
+static TRAY_GATE: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
+/// How long a request waits for Qt's thread to pick it up.
+#[cfg(feature = "qt")]
+const REQUEST_LIMIT: std::time::Duration = std::time::Duration::from_secs(5);
+
+/// [`TrayControl`] over the program's tray (`gremlin_ui::system_tray`); `address` says which.
+#[cfg(feature = "qt")]
+pub(crate) struct QtTrayControl {
+    address: fn() -> u64,
+}
+
+#[cfg(feature = "qt")]
+impl QtTrayControl {
+    /// Over the tray the program made (none until `make_tray` ran).
+    pub(crate) fn new() -> Self {
+        Self {
+            address: || CURRENT_TRAY.load(Ordering::SeqCst),
+        }
+    }
+
+    fn state(&self, key: &str) -> bool {
+        let _gate = TRAY_GATE.lock().unwrap_or_else(|e| e.into_inner());
+        let tray = (self.address)();
+        tray != 0 && gremlin_ui::system_tray::system_tray_get(tray, key) == 1
+    }
+}
+
+#[cfg(feature = "qt")]
+impl TrayControl for QtTrayControl {
+    fn shown(&self) -> bool {
+        self.state("icon_present")
+    }
+
+    fn trayed(&self) -> bool {
+        self.state("trayed")
+    }
+
+    fn tooltip(&self) -> String {
+        if !self.shown() {
+            return String::new();
+        }
+        let _gate = TRAY_GATE.lock().unwrap_or_else(|e| e.into_inner());
+        let tray = (self.address)();
+        if tray == 0 {
+            return String::new();
+        }
+        // A tray made without its Windows icon (test mode) recorded the tip it was given; the
+        // real icon's tip is the program's name.
+        let recorded = serde_json::from_str::<serde_json::Value>(
+            &gremlin_ui::system_tray::system_tray_read(tray),
+        )
+        .ok()
+        .and_then(|v| v["tooltip"].as_str().map(str::to_owned))
+        .filter(|t| !t.is_empty());
+        recorded.unwrap_or_else(|| gremlin_ui::window_plumbing::tray::PROGRAM.to_owned())
+    }
+
+    fn request(&self, in_tray: bool) -> bool {
+        use gremlin_core::notices::MainThread;
+        use gremlin_ui::window_plumbing::tray::{ID_SHOW, WM_COMMAND};
+
+        let main = gremlin_ui::main_thread_qt::QtMainThread;
+        let tray = (self.address)();
+        if tray == 0 {
+            return false;
+        }
+        // The menu's entry toggles: it hides a shown window and shows a hidden one.
+        let job = move || {
+            let trayed = gremlin_ui::system_tray::system_tray_get(tray, "trayed") == 1;
+            trayed == in_tray
+                || gremlin_ui::system_tray::system_tray_dispatch(
+                    tray,
+                    WM_COMMAND,
+                    u64::from(ID_SHOW),
+                    0,
+                )
+                .is_some()
+        };
+        if main.is_main() {
+            return job();
+        }
+        let given_up = Arc::new(std::sync::atomic::AtomicBool::new(false));
+        let (send, answer) = std::sync::mpsc::channel();
+        let skip = Arc::clone(&given_up);
+        main.post(Box::new(move || {
+            // The caller gave up first: the toggle must not run late.
+            if !skip.load(Ordering::SeqCst) {
+                let _ = send.send(job());
+            }
+        }));
+        let handled = answer.recv_timeout(REQUEST_LIMIT).unwrap_or(false);
+        if !handled {
+            given_up.store(true, Ordering::SeqCst);
+        }
+        handled
+    }
+}
+
 /// What only the window, the Backend and the Run know.
 pub(crate) trait TrayProgram: Send + Sync {
     /// `Backend.gremlinActive`.
@@ -436,6 +559,10 @@ pub(crate) fn make_tray(window: u64, native: bool, host: &Arc<TrayHost>) -> Resu
         native,
         Arc::clone(host) as Arc<dyn TrayBackend>,
     )
+    .map(|tray| {
+        CURRENT_TRAY.store(tray, Ordering::SeqCst);
+        tray
+    })
     .map_err(|e| e.to_string())
 }
 
@@ -451,6 +578,8 @@ pub(crate) fn activity_changed(host: &TrayHost) {
 /// The program quit: the tray icon, its window and the native filter go.
 #[cfg(feature = "qt")]
 pub(crate) fn release_tray(tray: u64) {
+    let _gate = TRAY_GATE.lock().unwrap_or_else(|e| e.into_inner());
+    CURRENT_TRAY.store(0, Ordering::SeqCst);
     // The reader holds the tray's address: it goes before the tray does.
     window_state::global().set_tray_state_reader(None);
     gremlin_ui::system_tray::system_tray_release(tray);
