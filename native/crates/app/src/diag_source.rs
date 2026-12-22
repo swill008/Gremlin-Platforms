@@ -12,6 +12,7 @@ use std::time::Duration;
 
 use gremlin_core::device_pack::PackExport;
 use gremlin_core::device_zip;
+use gremlin_core::doctor::{self, Scope};
 use gremlin_core::modules::read_modules;
 use gremlin_core::profile_xml;
 use gremlin_core::trace;
@@ -192,7 +193,17 @@ pub(crate) fn version_facts(version: &str) -> VersionFacts {
     }
 }
 
+/// The doctor's list as README.txt's first lines (01 S236): every registered check is run now
+/// (they only read), with `scope` deciding which lines may be written in full.
+pub(crate) fn doctor_list(scope: Scope) -> String {
+    doctor::global().run(None, &scope).text()
+}
+
 impl DiagSource for ProgramDiagSource {
+    fn doctor_text(&self, scope: Scope) -> Option<String> {
+        Some(doctor_list(scope))
+    }
+
     fn logs_dir(&self) -> Result<PathBuf, DiagError> {
         Ok(self.logs.clone())
     }
@@ -461,6 +472,16 @@ mod tests {
         assert!(text.contains("\"lines\": []"), "{text}");
         // Not a snapshot section: the snapshot alone has no memory read.
         assert!(!tracer.snapshot_text().contains("private_bytes"));
+    }
+
+    /// Fails on the old code: Save Diagnostics had no doctor list (`doctor_list` did not exist).
+    #[test]
+    fn the_doctor_list_for_the_zip_starts_with_doctor() {
+        let off = Scope {
+            profile: false,
+            settings: false,
+        };
+        assert!(doctor_list(off).starts_with("Doctor:"));
     }
 
     /// Fails on the old code: no zip file names were made from device and window names.
