@@ -211,7 +211,15 @@ fn categories_switch_and_read_back() {
             "response-times/devices",
             "response-times/device-answers",
             "response-times/lists-cards",
-            "response-times/live-log"
+            "response-times/live-log",
+            "memory",
+            "memory/process",
+            "memory/windows",
+            "memory/breakdown",
+            "memory/qml-objects",
+            "qt-categories",
+            "qt-categories/memory",
+            "qt-categories/speed"
         ]
     );
     assert!(t.categories().iter().all(|c| !c.ticked));
@@ -744,6 +752,8 @@ fn every_trace_setting_is_registered_as_python_does() {
         ("osc", "[]"),
         ("window", ""),
         ("timing", ""),
+        ("memory", "[]"),
+        ("qt-categories", "[]"),
     ] {
         assert_eq!(
             config.data_type("debug", "trace", name).unwrap(),

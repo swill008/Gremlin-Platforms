@@ -395,6 +395,33 @@ impl Tracer {
         }
     }
 
+    /// MEMORY lines (the Memory row, `trace_memory`), written together while Tracing is on.
+    pub(crate) fn add_memory_lines(&self, rows: &[crate::trace_memory::MemoryRow]) {
+        if rows.is_empty() || !self.enabled() {
+            return;
+        }
+        let mut s = self.state();
+        for (control, detail, warning) in rows {
+            s.add(MEMORY, control, detail, *warning, None);
+        }
+    }
+
+    /// The newest `max` MEMORY lines in the ring, oldest first (`perf.memory`, Save
+    /// Diagnostics).
+    pub fn memory_lines(&self, max: usize) -> Vec<Line> {
+        let s = self.state();
+        let mut out: Vec<Line> = s
+            .lines
+            .iter()
+            .rev()
+            .filter(|l| l.point == MEMORY)
+            .take(max)
+            .cloned()
+            .collect();
+        out.reverse();
+        out
+    }
+
     /// Keeps one line in the recent ring (last [`RECENT_MAX`]), always, whatever Tracing
     /// says; writes no file. `t` is when the line happened, when written later.
     pub fn recent(&self, control: &str, text: &str, t: Option<SystemTime>) {

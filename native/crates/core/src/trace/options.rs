@@ -51,6 +51,8 @@ pub fn register_options(config: &Config) -> crate::Result<()> {
     text(CFG_WINDOW, "", "Trace: Window row ticked (on or empty).")?;
     text(CFG_TIMING, "", "Trace: Timing row ticked (on or empty).")?;
     text(CFG_RESPONSE, "[]", "Trace: ticked Response Times parts.")?;
+    text(CFG_MEMORY, "[]", "Trace: ticked Memory parts.")?;
+    text(CFG_QT_CATEGORIES, "[]", "Trace: ticked Qt categories.")?;
     config.register(
         CFG_SECTION,
         CFG_GROUP,
