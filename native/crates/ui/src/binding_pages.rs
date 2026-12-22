@@ -200,11 +200,17 @@ macro_rules! forward_profile {
         ) -> $crate::binding_pages::control_layout::InputScan {
             self.$field.scan(real)
         }
-        fn scans(
+        fn build_facts(
             &self,
-            reals: &[Option<$crate::binding_pages::control_layout::InputKey>],
-        ) -> Vec<$crate::binding_pages::control_layout::InputScan> {
-            self.$field.scans(reals)
+        ) -> Option<std::sync::Arc<dyn gremlin_core::usages::UsageFacts + Send + Sync>> {
+            self.$field.build_facts()
+        }
+        fn scan_in(
+            &self,
+            real: Option<&$crate::binding_pages::control_layout::InputKey>,
+            facts: &dyn gremlin_core::usages::UsageFacts,
+        ) -> $crate::binding_pages::control_layout::InputScan {
+            self.$field.scan_in(real, facts)
         }
         fn sequence_count(&self, real: &$crate::binding_pages::control_layout::InputKey) -> usize {
             self.$field.sequence_count(real)

@@ -3,7 +3,10 @@
 //! The two traits a page implements: [`ProfileAccess`] (the profile questions the rows ask) and
 //! [`Page`] (the layout store, the hooks a page overrides and where events go).
 
+use std::sync::Arc;
+
 use gremlin_core::event::InputType;
+use gremlin_core::usages::UsageFacts;
 use serde_json::Value;
 
 use super::events::{DraftInfo, Event, Link, RowChange, Step};
@@ -38,11 +41,17 @@ pub trait ProfileAccess {
     fn leaves(&self, real: Option<&InputKey>) -> Vec<Leaf>;
     /// `input_scan(real)`.
     fn scan(&self, real: Option<&InputKey>) -> InputScan;
-    /// [`ProfileAccess::scan`] of many inputs for one build, in the order of `reals`. A page
-    /// that asks the program's facts overrides it to ask each question once for the whole
-    /// batch; the default scans one by one.
-    fn scans(&self, reals: &[Option<InputKey>]) -> Vec<InputScan> {
-        reals.iter().map(|r| self.scan(r.as_ref())).collect()
+    /// The program's facts a build of the rows asks through one
+    /// [`gremlin_core::usages::AskOnce`] (made at the top of the build and passed to every
+    /// [`ProfileAccess::scan_in`]); `None` (the default): the page asks no facts.
+    fn build_facts(&self) -> Option<Arc<dyn UsageFacts + Send + Sync>> {
+        None
+    }
+    /// [`ProfileAccess::scan`] over one build's answers `facts`, so a question is asked once for
+    /// the whole build, not once per row. The default ignores them.
+    fn scan_in(&self, real: Option<&InputKey>, facts: &dyn UsageFacts) -> InputScan {
+        let _ = facts;
+        self.scan(real)
     }
     /// `len(real.action_sequences)`.
     fn sequence_count(&self, real: &InputKey) -> usize;

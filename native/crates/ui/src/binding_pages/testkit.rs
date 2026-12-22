@@ -88,9 +88,12 @@ pub(crate) struct FakePage {
     pub(crate) draft: Option<FIn>,
     /// Runs once inside the next `emit_store_changed` (a test's re-entrant program event).
     pub(crate) on_emit: EmitHook,
-    /// How often the rows asked `scan` and `scans` (one batch per build is the rule).
-    pub(crate) scan_calls: std::cell::Cell<usize>,
-    pub(crate) scans_calls: std::cell::Cell<usize>,
+    /// The program's facts `build_facts` hands a build (None: the page asks none).
+    pub(crate) facts: Option<std::sync::Arc<dyn gremlin_core::usages::UsageFacts + Send + Sync>>,
+    /// How often the rows asked `build_facts`, and the address of the answers each
+    /// `scan_in` was given, in order (one set of answers per build is the rule).
+    pub(crate) build_facts_calls: std::cell::Cell<usize>,
+    pub(crate) scan_in_facts: RefCell<Vec<usize>>,
 }
 
 impl FakePage {
@@ -130,8 +133,9 @@ impl FakePage {
             state: State::default(),
             draft: None,
             on_emit: Rc::default(),
-            scan_calls: std::cell::Cell::new(0),
-            scans_calls: std::cell::Cell::new(0),
+            facts: None,
+            build_facts_calls: std::cell::Cell::new(0),
+            scan_in_facts: RefCell::new(Vec::new()),
         }
     }
 
@@ -599,12 +603,22 @@ impl ProfileAccess for FakePage {
             .map(|at| Self::leaves_of(&self.inputs[at].seqs))
             .unwrap_or_default()
     }
-    fn scans(&self, reals: &[Option<InputKey>]) -> Vec<InputScan> {
-        self.scans_calls.set(self.scans_calls.get() + 1);
-        reals.iter().map(|r| self.scan(r.as_ref())).collect()
+    fn build_facts(
+        &self,
+    ) -> Option<std::sync::Arc<dyn gremlin_core::usages::UsageFacts + Send + Sync>> {
+        self.build_facts_calls.set(self.build_facts_calls.get() + 1);
+        self.facts.clone()
+    }
+    fn scan_in(
+        &self,
+        real: Option<&InputKey>,
+        facts: &dyn gremlin_core::usages::UsageFacts,
+    ) -> InputScan {
+        let at = std::ptr::from_ref(facts).cast::<()>() as usize;
+        self.scan_in_facts.borrow_mut().push(at);
+        self.scan(real)
     }
     fn scan(&self, real: Option<&InputKey>) -> InputScan {
-        self.scan_calls.set(self.scan_calls.get() + 1);
         let mut scan = InputScan::default();
         let Some(at) = real.and_then(|k| self.input_pos(k)) else {
             return scan;

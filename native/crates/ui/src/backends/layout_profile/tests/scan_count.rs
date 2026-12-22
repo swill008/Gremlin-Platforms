@@ -5,6 +5,7 @@
 
 use super::*;
 use crate::backends::device_map_pairing::count_facts::CountingFacts;
+use gremlin_core::usages::AskOnce;
 
 /// An action id the profile reader accepts.
 fn uid(n: usize) -> String {
@@ -34,7 +35,10 @@ fn profile_text(bindings: usize) -> String {
     format!(
         "<profile version=\"16\"><inputs><input><device-id>{STICK}</device-id>\
          <input-type>button</input-type><mode>Default</mode><input-id>1</input-id>{configs}</input>\
-         </inputs><library>{library}</library><modes><mode>Default</mode></modes></profile>"
+         </inputs><settings><startup-mode>Last Active</startup-mode>\
+         <macro-default-delay>0.05</macro-default-delay>\
+         <macro-delay-source>options</macro-delay-source></settings>\
+         <library>{library}</library><modes><mode>Default</mode></modes></profile>"
     )
 }
 
@@ -66,8 +70,9 @@ fn a_scan_asks_each_question_once() {
 }
 
 /// Fails on the old code: `scan` per input made one snapshot per input, so a vJoy's off switch
-/// was asked once per input (5 times for 5 inputs); `scans` makes one snapshot for the whole
-/// build. The next build asks afresh and sees the change.
+/// was asked once per input (5 times for 5 inputs); a build makes one `AskOnce` over
+/// `build_facts` and passes it to every `scan_in` (as `rebuild_rows` does). The next build asks
+/// afresh and sees the change.
 #[test]
 fn a_build_of_many_inputs_asks_each_question_once() {
     let world = TestWorld::from_xml(&profile_text(1));
@@ -80,14 +85,17 @@ fn a_build_of_many_inputs_asks_each_question_once() {
         id: 1,
         mode: "Default".to_owned(),
     };
-    let reals: Vec<Option<InputKey>> = vec![Some(key.clone()); 5];
-    let first = layout.scans(&reals);
-    assert_eq!(first.len(), 5);
+    let build = |layout: &RustLayoutProfile| -> Vec<InputScan> {
+        let source = layout.build_facts().expect("the world has facts");
+        let once = AskOnce::new(source.as_ref());
+        (0..5).map(|_| layout.scan_in(Some(&key), &once)).collect()
+    };
+    let first = build(&layout);
     assert!(first.iter().all(|s| s.not_found == 1));
     assert_eq!(facts.most_asked(), 1, "{:?}", facts.repeated());
     facts.reset();
     facts.set_vjoy_off(false);
-    let second = layout.scans(&reals);
+    let second = build(&layout);
     assert!(facts.total() > 0, "the next build asked afresh");
     assert_ne!(first[0].cant, second[0].cant);
 }

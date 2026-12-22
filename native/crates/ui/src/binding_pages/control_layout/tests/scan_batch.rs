@@ -1,13 +1,14 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! One build of the rows asks the page for the scans of all its parents in ONE batch (the
-//! page asks the program's facts once per question for the whole build), and the next build
-//! asks again.
+//! One build of the rows makes ONE set of the program's answers (an `AskOnce` over the page's
+//! `build_facts`) and passes it to every parent's `scan_in`, in the old per-row order; the next
+//! build makes a new one.
 
 use std::cell::RefCell;
 use std::rc::Rc;
 
 use super::*;
+use crate::backends::device_map_pairing::count_facts::CountingFacts;
 use crate::binding_pages::testkit::Log;
 
 fn page_with_rows() -> ControlLayout<FakePage> {
@@ -22,22 +23,42 @@ fn page_with_rows() -> ControlLayout<FakePage> {
     ControlLayout::new(FakePage::new(&setup, log))
 }
 
-/// Fails on the old code: `parent_details` called `scan` once per row (`scan_calls` was the
-/// number of rows and `scans_calls` was 0), so a page asked the facts once per row. Now one
-/// `scans` per build, whatever the row count.
+/// Fails on the old code: before to-do 227 `parent_details` called `scan` per row, so every
+/// row's scan made its own set of answers (no `build_facts`, no `scan_in`: both counts were 0).
+/// Now one `build_facts` per build, and every parent's `scan_in` gets the same answers.
 #[test]
-fn a_build_asks_for_the_scans_in_one_batch() {
+fn a_build_passes_one_set_of_answers_to_every_scan() {
     let mut m = page_with_rows();
+    m.page.facts = Some(std::sync::Arc::new(CountingFacts::new()));
     m.rebuild();
     let rows = m.page.ordered().len();
     assert!(rows >= 2, "the scenario has several parents");
-    assert_eq!(m.page.scans_calls.get(), 1, "one batch for the build");
     assert_eq!(
-        m.page.scan_calls.get(),
-        rows,
-        "scanned once per parent, inside the batch"
+        m.page.build_facts_calls.get(),
+        1,
+        "one set of answers for the build"
     );
-    // The next build asks again (nothing is kept between builds).
+    let given = m.page.scan_in_facts.borrow().clone();
+    assert_eq!(
+        given.len(),
+        rows,
+        "every parent scanned over the build's answers"
+    );
+    assert!(
+        given.iter().all(|at| *at == given[0]),
+        "every scan got the same answers: {given:?}"
+    );
+    // The next build makes a new set (nothing is kept between builds).
     m.rebuild();
-    assert_eq!(m.page.scans_calls.get(), 2);
+    assert_eq!(m.page.build_facts_calls.get(), 2);
+    assert_eq!(m.page.scan_in_facts.borrow().len(), 2 * rows);
+}
+
+/// A page that asks no facts scans as before (no `scan_in`).
+#[test]
+fn a_page_without_facts_scans_each_row_alone() {
+    let mut m = page_with_rows();
+    m.rebuild();
+    assert_eq!(m.page.build_facts_calls.get(), 1);
+    assert!(m.page.scan_in_facts.borrow().is_empty());
 }
