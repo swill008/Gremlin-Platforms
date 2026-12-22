@@ -114,6 +114,7 @@ fn contains(haystack: &[u8], needle: &[u8]) -> bool {
 // Every name in the lists exists in Qt's own DLL strings (a name Qt does not have never logs).
 // Skipped when the Qt folder is not on this PC.
 #[test]
+#[allow(clippy::print_stderr, reason = "a skipped test says why on stderr")]
 fn every_rule_names_a_category_in_the_qt_dll_strings() {
     let bin = std::env::var_os("QMAKE")
         .and_then(|q| std::path::PathBuf::from(q).parent().map(std::path::Path::to_path_buf))
@@ -126,7 +127,11 @@ fn every_rule_names_a_category_in_the_qt_dll_strings() {
     let mut dlls: Vec<Vec<u8>> = Vec::new();
     for entry in entries.flatten() {
         let name = entry.file_name().to_string_lossy().to_lowercase();
-        if name.starts_with("qt6") && name.ends_with(".dll") && !name.ends_with("d.dll") {
+        // Every category lives in one of these five (reading all 74 DLLs is slow in a debug build).
+        let holds_categories = ["qt6qml", "qt6qmlmeta", "qt6qmlmodels", "qt6quick", "qt6gui"]
+            .iter()
+            .any(|stem| name == format!("{stem}.dll"));
+        if holds_categories {
             if let Ok(bytes) = std::fs::read(entry.path()) {
                 dlls.push(bytes);
             }
