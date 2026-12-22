@@ -249,10 +249,17 @@ impl VJoyDevices for VJoyOut {
     }
 
     fn vjoy_of_guid(&self, guid: &str) -> Option<u32> {
+        self.vjoy_of_guid_in(&self.fake.ids(), guid)
+    }
+
+    fn listed_ids(&self) -> Vec<u32> {
+        self.fake.ids()
+    }
+
+    fn vjoy_of_guid_in(&self, ids: &[u32], guid: &str) -> Option<u32> {
         let want = guid_key(guid);
-        self.fake
-            .ids()
-            .into_iter()
+        ids.iter()
+            .copied()
             .find(|&id| guid_key(&guid_text(&vjoy_guid(id))) == want)
     }
 

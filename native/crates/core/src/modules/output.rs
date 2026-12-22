@@ -42,6 +42,15 @@ pub trait VJoyDevices: Send + Sync {
     }
     /// The vJoy number of the device with this id, when it is a vJoy device.
     fn vjoy_of_guid(&self, guid: &str) -> Option<u32>;
+    /// The driver's device list, read once (`vjoy.ids`). A claims refresh reads it once and
+    /// resolves every module over that list with `vjoy_of_guid_in` and `in_device_list_among`.
+    fn listed_ids(&self) -> Vec<u32>;
+    /// `vjoy_of_guid` over a list read already by `listed_ids`: no driver read.
+    fn vjoy_of_guid_in(&self, ids: &[u32], guid: &str) -> Option<u32>;
+    /// `in_device_list` over a list read already by `listed_ids`. Default: the list has it.
+    fn in_device_list_among(&self, ids: &[u32], vjoy_id: u32) -> bool {
+        ids.contains(&vjoy_id)
+    }
     /// Takes the device for the program, at rest.
     fn acquire(&self, vjoy_id: u32) -> Result<(), OpenError>;
     /// Puts the device at rest and gives it back.
@@ -248,13 +257,16 @@ impl OutputModule {
         let mut names = BTreeMap::new();
         let mut vjoy_modules = BTreeMap::new();
         let mut pads = BTreeMap::new();
+        // The vJoy list is read at most once for this refresh (when a module needs it) and
+        // every module resolves over it; it is dropped with the refresh.
+        let listed = std::cell::OnceCell::new();
         for module in modules.iter().filter(|m| m.is_output()) {
             if is_gremlin_xbox_name(&module.name) {
                 pads.entry(xbox_pad_of(&module.name))
                     .or_insert_with(|| module.name.clone());
                 continue;
             }
-            let vjoy_id = self.resolve_vjoy_id(&module.name, &module.bound_guid);
+            let vjoy_id = self.resolve_vjoy_id(&module.name, &module.bound_guid, &listed);
             if vjoy_id != 0 && !claims.contains_key(&vjoy_id) {
                 claims.insert(vjoy_id, module.claim.clone());
                 names.insert(vjoy_id, module.name.clone());
@@ -307,15 +319,22 @@ impl OutputModule {
     }
 
     /// `registry.resolve_vjoy_id`: the bound vJoy device, else the number in the name when
-    /// that vJoy exists; 0 when neither.
-    fn resolve_vjoy_id(&self, name: &str, bound_guid: &str) -> u32 {
+    /// that vJoy exists; 0 when neither. Over the driver list in `listed`, read at the first
+    /// need and shared by the whole refresh.
+    fn resolve_vjoy_id(
+        &self,
+        name: &str,
+        bound_guid: &str,
+        listed: &std::cell::OnceCell<Vec<u32>>,
+    ) -> u32 {
+        let ids = || listed.get_or_init(|| self.vjoy.listed_ids());
         if !guid_key(bound_guid).is_empty() {
-            if let Some(id) = self.vjoy.vjoy_of_guid(bound_guid) {
+            if let Some(id) = self.vjoy.vjoy_of_guid_in(ids(), bound_guid) {
                 return id;
             }
         }
         let guess = vjoy_id_from_name(name);
-        if guess != 0 && self.vjoy.in_device_list(guess) {
+        if guess != 0 && self.vjoy.in_device_list_among(ids(), guess) {
             guess
         } else {
             0

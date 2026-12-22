@@ -2,7 +2,7 @@
 
 //! The output module: what is sent, claimed and reported for a vJoy.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
@@ -35,6 +35,12 @@ pub(super) struct FakeDevices {
     taken: Mutex<BTreeSet<u32>>,
     /// The driver fails: opening and writing give this error.
     pub(super) failing: Mutex<Option<String>>,
+    /// How many times the driver's device list was read (`listed_ids`).
+    pub(super) lists: Mutex<u32>,
+    /// vJoy devices the driver lists besides 1 and 2.
+    pub(super) added: Mutex<BTreeSet<u32>>,
+    /// Device id (as a module stores it) -> its vJoy number, when the driver lists that vJoy.
+    pub(super) guids: Mutex<BTreeMap<String, u32>>,
 }
 
 impl VJoyDevices for FakeDevices {
@@ -46,6 +52,20 @@ impl VJoyDevices for FakeDevices {
     }
     fn in_device_list(&self, vjoy_id: u32) -> bool {
         vjoy_id <= 2
+    }
+    fn listed_ids(&self) -> Vec<u32> {
+        *lock(&self.lists) += 1;
+        let off = lock(&self.driver_off).clone();
+        let mut ids: BTreeSet<u32> = [1, 2].into();
+        ids.extend(lock(&self.added).iter().copied());
+        ids.into_iter().filter(|id| !off.contains(id)).collect()
+    }
+    fn vjoy_of_guid_in(&self, ids: &[u32], guid: &str) -> Option<u32> {
+        let id = *lock(&self.guids).get(guid)?;
+        ids.contains(&id).then_some(id)
+    }
+    fn in_device_list_among(&self, ids: &[u32], vjoy_id: u32) -> bool {
+        vjoy_id <= 2 || ids.contains(&vjoy_id)
     }
     /// Axes 1, 2 and 6 (sparse).
     fn axis_at(&self, _: u32, linear_index: u32) -> Option<u32> {
@@ -674,5 +694,65 @@ fn xbox_output_enabled_is_on_when_the_file_or_key_is_missing() {
         None,
     );
     assert!(xbox_output_enabled(&folder));
+    let _ = fs::remove_dir_all(&folder);
+}
+
+// A claims refresh lists the vJoy driver once for all its modules (two by name, two bound to
+// a device), not once per module; the next refresh lists again and sees a device added.
+// Fails on old code: `resolve_vjoy_id` asked the driver per module (4 modules: 4 or more
+// lists per refresh), and the count below would be 4, not 1.
+#[test]
+fn a_claims_refresh_lists_the_vjoy_driver_once() {
+    let folder = temp_folder("one-list");
+    let claim = |button: u32| json!({"buttons": [button]});
+    for (name, bound, button) in [
+        ("vJoy 1", "", 1),
+        ("vJoy 2", "", 2),
+        ("Seat A", "aaaa0000-0000-0000-0000-000000000003", 3),
+        ("Seat B", "bbbb0000-0000-0000-0000-000000000004", 4),
+    ] {
+        write_module(
+            &folder,
+            name,
+            json!({"device": name, "direction": "dest", "boundGuidLocal": bound,
+                   "claim": claim(button)}),
+            Some(&format!("name:{}", name.to_lowercase().replace(' ', "_"))),
+        );
+    }
+    let devices = Arc::new(FakeDevices::default());
+    lock(&devices.added).insert(3);
+    lock(&devices.guids).insert("aaaa0000-0000-0000-0000-000000000003".into(), 3);
+    lock(&devices.guids).insert("bbbb0000-0000-0000-0000-000000000004".into(), 4);
+    let clock = VirtualClock::new(SystemTime::UNIX_EPOCH, Duration::from_secs(1000));
+    let module = OutputModule::new(
+        devices.clone(),
+        Arc::new(FakePads::default()),
+        Arc::new(clock),
+        &folder,
+    );
+    let ids = |claims: &[(u32, String, Claim)]| claims.iter().map(|c| c.0).collect::<Vec<_>>();
+
+    let first = module.vjoy_module_claims();
+    assert_eq!(
+        ids(&first),
+        vec![1, 2, 3],
+        "Seat B's vJoy 4 is not listed yet"
+    );
+    assert_eq!(*lock(&devices.lists), 1, "one list for the whole refresh");
+
+    lock(&devices.added).insert(4);
+    let second = module.vjoy_module_claims();
+    assert_eq!(
+        ids(&second),
+        vec![1, 2, 3, 4],
+        "the next refresh sees the added device"
+    );
+    assert_eq!(
+        *lock(&devices.lists),
+        2,
+        "one more list, not one per module"
+    );
+    assert_eq!(second[3].1, "Seat B");
+    assert!(second[3].2.buttons.contains(&4));
     let _ = fs::remove_dir_all(&folder);
 }

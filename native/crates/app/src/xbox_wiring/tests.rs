@@ -575,6 +575,12 @@ impl VJoyDevices for NoVJoy {
     fn vjoy_of_guid(&self, _: &str) -> Option<u32> {
         None
     }
+    fn listed_ids(&self) -> Vec<u32> {
+        Vec::new()
+    }
+    fn vjoy_of_guid_in(&self, _: &[u32], _: &str) -> Option<u32> {
+        None
+    }
     fn acquire(&self, _: u32) -> Result<(), OpenError> {
         Err(OpenError::Failed("no vJoy here".into()))
     }
