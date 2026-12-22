@@ -413,6 +413,27 @@ _CASES.update(
         "gremlin_logical_read": _same("logical.read", {"control": "x", "kind": "axis"}),
         "gremlin_xbox_pads": ({}, "xbox.pads", {}),
         "gremlin_xbox_read": _same("xbox.read", {"pad": 1}),
+        # Build now (13 S131-S135).
+        "gremlin_perf_memory": _same(
+            "perf.memory", {"windows": True, "breakdown": True, "release": True}
+        ),
+        "gremlin_facts_read": _same("facts.read", {"section": "memory"}),
+        "gremlin_facts_keep": _same("facts.keep", {"name": "before tray"}),
+        "gremlin_facts_compare": _same("facts.compare", {"a": "before", "b": "now"}),
+        "gremlin_qml_objects": _same(
+            "qml.objects", {"mark": True, "since": False, "top": 30}
+        ),
+        "gremlin_qml_objects_now": _same("qml.objects.now", {"top": 50}),
+        "gremlin_qml_debug_status": ({}, "qml.debug.status", {}),
+        "gremlin_qml_debug_start": _same(
+            "qml.debug.start",
+            {
+                "services": "profiler",
+                "transport": "tcp",
+                "discard": True,
+                "confirm": True,
+            },
+        ),
     }
 )
 
@@ -558,6 +579,13 @@ _READ_ONLY = {
     "gremlin_logical_read",
     "gremlin_xbox_pads",
     "gremlin_xbox_read",
+    # build now
+    "gremlin_perf_memory",
+    "gremlin_facts_read",
+    "gremlin_facts_compare",
+    "gremlin_qml_objects",
+    "gremlin_qml_objects_now",
+    "gremlin_qml_debug_status",
 }
 _DESTRUCTIVE = {
     "gremlin_profile_load",
@@ -606,6 +634,8 @@ _DESTRUCTIVE = {
     "gremlin_modes_add",
     "gremlin_modes_rename",
     "gremlin_modes_remove",
+    # build now
+    "gremlin_qml_debug_start",
 }
 
 
@@ -735,6 +765,36 @@ def test_an_error_reaches_the_model_as_an_is_error_result(
     result = asyncio.run(server.mcp._handle_call_tool(None, params))
     assert result.is_error
     assert "(code: not_found)" in result.content[0].text
+
+
+def test_program_restart_passes_qt_env_for_the_next_start(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """13 S135: the restart tool takes the Qt settings for the next start and
+    sends them as the call's qt_env. Fails on the old server: the strict
+    schema refused qt_env."""
+    fake = _FakeClient(result={})
+    monkeypatch.setattr(server, "_connect", lambda: fake)
+    asyncio.run(
+        server.mcp.call_tool(
+            "gremlin_program_restart",
+            {"discard": True, "qt_env": {"QSG_RENDER_LOOP": "basic"}},
+        )
+    )
+    assert fake.calls == [
+        ("program.restart", {"discard": True, "qt_env": {"QSG_RENDER_LOOP": "basic"}})
+    ]
+
+
+def test_facts_keep_refuses_a_name_over_40_characters_before_the_call(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """13 S132: kept names are 1-40 characters; the tool's schema says so."""
+    fake = _FakeClient(result={})
+    monkeypatch.setattr(server, "_connect", lambda: fake)
+    with pytest.raises(ToolError):
+        asyncio.run(server.mcp.call_tool("gremlin_facts_keep", {"name": "x" * 41}))
+    assert fake.calls == []
 
 
 def test_no_help_or_call_tool() -> None:

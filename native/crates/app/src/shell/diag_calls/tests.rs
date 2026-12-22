@@ -306,6 +306,53 @@ fn trace_read_follows_the_ring_by_number() {
     assert_eq!(result(&after_clear)["lines"][0]["detail"], json!("three"));
 }
 
+/// 13 S131: trace.read filters on the MEMORY point (01 S215 lines). Fails on the old code:
+/// MEMORY was not one of the points (`bad_args`).
+#[test]
+fn trace_read_filters_on_the_memory_point() {
+    let p = parts("trace-read-memory");
+    p.tracer.set_enabled(true);
+    let tracer = p.tracer.clone();
+    let api = api_of(p);
+    tracer.event("warm up");
+    let base = tracer.added();
+    tracer.event("not memory");
+    tracer.warn(trace::MEMORY, "Program", "memory read failed: test");
+    let answer = api.dispatch(
+        "trace.read",
+        Some(&json!({"after": base, "points": ["MEMORY"]})),
+    );
+    let lines = result(&answer)["lines"].as_array().unwrap();
+    assert_eq!(lines.len(), 1, "{answer}");
+    assert_eq!(lines[0]["point"], json!("MEMORY"));
+    assert_eq!(lines[0]["control"], json!("Program"));
+}
+
+/// trace.set takes the Memory and Qt categories rows by the names its help gives (01 S214,
+/// S219). Fails on the old code: the names were unknown rows (`bad_args`).
+#[test]
+fn trace_set_ticks_the_memory_and_qt_categories_parts() {
+    let p = parts("trace-set-memory");
+    let tracer = p.tracer.clone();
+    let api = api_of(p);
+    let set = api.dispatch(
+        "trace.set",
+        Some(&json!({"rows": {"memory/process": true, "qt-categories/speed": true}})),
+    );
+    let rows = &result(&set)["rows"];
+    assert_eq!(rows["memory/process"], json!(true), "{rows}");
+    assert_eq!(rows["memory/windows"], json!(false), "{rows}");
+    assert_eq!(rows["qt-categories/speed"], json!(true), "{rows}");
+    assert_eq!(
+        tracer.memory_ticked(),
+        vec![gremlin_core::trace_memory::MemoryPart::Process]
+    );
+    assert_eq!(
+        tracer.qt_categories_ticked(),
+        vec![gremlin_core::trace_memory::QtCategory::Speed]
+    );
+}
+
 /// trace.set ticks controls and rows, shows them in trace.controls, refuses a bad part
 /// without applying any part, and uses the program's own range texts.
 #[test]
