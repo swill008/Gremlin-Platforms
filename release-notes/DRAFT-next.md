@@ -19,3 +19,31 @@ DRAFT, not approved: lines for the next release (the version is not decided yet;
 - **Test graphics savings.** The start options `--release-hidden-graphics` and `--shared-graphics-device` let you try giving back a closed tool window's graphics memory, or drawing every window through one graphics device.
 
 - **Start a test copy that can't touch your files.** The start option `--test-home <folder>` starts a copy that keeps everything in that folder and stays offline. The call `test.paths` shows where each file is kept.
+
+- **Seven new rows on the Trace tab.** **API** follows each control call, **Redraws** counts how often each window draws and warns about a window that draws without input, **Path** says why a binding did or didn't run, **User actions** lists the buttons, menu items, ticks, tabs and shortcuts you use, **System** follows sleep and wake, displays, lock and unlock, Remote Desktop and clock jumps, **Plugin activity** follows each plugin's events and calls, and **Files** lists each save of a data file. All start unticked and cost nothing while unticked.
+
+- **Two new Response Times parts.** **Calls per window open** splits each window's opening time into steps. **Startup** splits the program's start into its parts, and works with **Keep tracing on after a restart**.
+
+- **A doctor for the program.** The call `doctor.run` runs a checklist of the program: folders, versions, drivers, plugins, logs, the last run, settings, profile findings and more. Each check answers ok, warning or problem, with what to do. The same list is at the top of README.txt in every diagnostics zip.
+
+- **The program remembers how its last run ended.** If a run didn't end cleanly, the next start writes one warning to system.log. The call `crash.list` lists the crash dumps, and `state` says whether the last run ended cleanly. `program.stacks` shows where every thread is now, and `program.dump` writes a crash dump on request.
+
+- **See what changed on this PC.** The program keeps a short record of devices arriving and leaving and of the PC's set-up at each start. The calls `devices.history` and `env.changes` read them, and `env.events` reads a short list of Windows errors.
+
+- **Control more of the windows.** The calls `window.move`, `window.state`, `screens.list`, `tray.set` and `tray.state` move and change the program's windows and the tray. `window.open` now opens any page or editor by its id.
+
+- **Find slow or stuck parts.** `threads.list` now gives each thread's processor time, its timers and the input queue. `perf.cpu` names the busiest threads. `perf.frames` counts redraws, `binding.explain` says why a binding would or wouldn't run, and `bindings.stats` counts how often each binding ran.
+
+- **Record and replay a session.** `session.record` keeps what was pressed and which calls were made, and `session.replay` plays it back. `profile.diff` and `history.diff` list what differs between two profiles or two History entries.
+
+- **Check OSC.** `osc.diagnose` reads why a game may not hear OSC: the port, what holds it, the firewall rule and the senders seen.
+
+- **Search the logs.** `log.since` can now search all the logs for a pattern.
+
+- **More in Save Diagnostics.** The dialog lists the files in the zip with their sizes, and a privacy check counts the lines that may still hold a user name, computer name, email address, network address, serial number or full path. A new **Windows errors** part adds a short list of Windows errors from the last 7 days. Your computer's name is now replaced by `<computer name>`.
+
+- **QML Debug Server in the Debug menu.** The menu item turns the server on or off with a restart, and a gold line, **QML debug server on**, shows in the main window and in the Input Tester while it's on.
+
+- **The Input Tester takes the memory options.** It now accepts `--qml-debug`, `--qml-census` and `--test-home`, and `--memory-lines` writes its memory figures to tester.log. New start options `--qml-debug-ready` and `--trim-after-close` are for testing.
+
+- **Claude's Gremlin tools.** A self-check, `python -m tools.gremlin_mcp.server --selftest`, and a tool for any call by name. New tools check every window opens, sweep the UI scales, soak a test copy for hours, hunt flaky tests, read a diagnostics zip and read crash dump files.

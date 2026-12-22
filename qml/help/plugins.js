@@ -48,7 +48,8 @@ function topics() {
                     "If a plugin ever fails to answer, the program carries on and says so. A plugin that was running when the program crashed is off at the next start.",
                     "<b>Remove…</b> asks first, then moves the plugin's folder to the Recycle Bin. Bindings the plugin made keep working. They are ordinary bindings.",
                     "Plugins live in the <b>Plugins</b> folder. You can change it in <b>Options › Folders</b>. The change applies from the next start.",
-                    "Turning a plugin on or off is listed in <b>History</b> under the plugin's name."
+                    "Turning a plugin on or off is listed in <b>History</b> under the plugin's name.",
+                    "To follow what a plugin does, tick <b>Plugin activity</b> on the <b>Trace</b> tab. Each event the plugin gets and each call it makes is one line with its name and time."
                 ]),
             related: ["plugins-elite-commands", "plugins-map-to-control", "options-profile-folders"]
         },
