@@ -38,6 +38,12 @@ pub trait ProfileAccess {
     fn leaves(&self, real: Option<&InputKey>) -> Vec<Leaf>;
     /// `input_scan(real)`.
     fn scan(&self, real: Option<&InputKey>) -> InputScan;
+    /// [`ProfileAccess::scan`] of many inputs for one build, in the order of `reals`. A page
+    /// that asks the program's facts overrides it to ask each question once for the whole
+    /// batch; the default scans one by one.
+    fn scans(&self, reals: &[Option<InputKey>]) -> Vec<InputScan> {
+        reals.iter().map(|r| self.scan(r.as_ref())).collect()
+    }
     /// `len(real.action_sequences)`.
     fn sequence_count(&self, real: &InputKey) -> usize;
     /// `profile.library.snapshot(item, keep_empty=True)`: `None` only for an input that is not in

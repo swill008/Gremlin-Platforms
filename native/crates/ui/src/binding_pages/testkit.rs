@@ -88,6 +88,9 @@ pub(crate) struct FakePage {
     pub(crate) draft: Option<FIn>,
     /// Runs once inside the next `emit_store_changed` (a test's re-entrant program event).
     pub(crate) on_emit: EmitHook,
+    /// How often the rows asked `scan` and `scans` (one batch per build is the rule).
+    pub(crate) scan_calls: std::cell::Cell<usize>,
+    pub(crate) scans_calls: std::cell::Cell<usize>,
 }
 
 impl FakePage {
@@ -127,6 +130,8 @@ impl FakePage {
             state: State::default(),
             draft: None,
             on_emit: Rc::default(),
+            scan_calls: std::cell::Cell::new(0),
+            scans_calls: std::cell::Cell::new(0),
         }
     }
 
@@ -594,7 +599,12 @@ impl ProfileAccess for FakePage {
             .map(|at| Self::leaves_of(&self.inputs[at].seqs))
             .unwrap_or_default()
     }
+    fn scans(&self, reals: &[Option<InputKey>]) -> Vec<InputScan> {
+        self.scans_calls.set(self.scans_calls.get() + 1);
+        reals.iter().map(|r| self.scan(r.as_ref())).collect()
+    }
     fn scan(&self, real: Option<&InputKey>) -> InputScan {
+        self.scan_calls.set(self.scan_calls.get() + 1);
         let mut scan = InputScan::default();
         let Some(at) = real.and_then(|k| self.input_pos(k)) else {
             return scan;

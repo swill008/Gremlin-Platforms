@@ -14,6 +14,7 @@ use crate::binding_pages::testkit::*;
 use gremlin_core::event::InputType;
 use std::collections::BTreeMap;
 
+mod scan_batch;
 mod walk;
 
 fn golden() -> Value {

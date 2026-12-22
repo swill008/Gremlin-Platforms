@@ -200,6 +200,12 @@ macro_rules! forward_profile {
         ) -> $crate::binding_pages::control_layout::InputScan {
             self.$field.scan(real)
         }
+        fn scans(
+            &self,
+            reals: &[Option<$crate::binding_pages::control_layout::InputKey>],
+        ) -> Vec<$crate::binding_pages::control_layout::InputScan> {
+            self.$field.scans(reals)
+        }
         fn sequence_count(&self, real: &$crate::binding_pages::control_layout::InputKey) -> usize {
             self.$field.sequence_count(real)
         }

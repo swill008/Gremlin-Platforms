@@ -64,3 +64,30 @@ fn a_scan_asks_each_question_once() {
     assert!(facts.total() >= asked, "the second scan asked afresh");
     assert_ne!(first.cant, second.cant);
 }
+
+/// Fails on the old code: `scan` per input made one snapshot per input, so a vJoy's off switch
+/// was asked once per input (5 times for 5 inputs); `scans` makes one snapshot for the whole
+/// build. The next build asks afresh and sees the change.
+#[test]
+fn a_build_of_many_inputs_asks_each_question_once() {
+    let world = TestWorld::from_xml(&profile_text(1));
+    let facts = Arc::new(CountingFacts::new());
+    world.set_facts(facts.clone());
+    let layout = world.profile(STICK);
+    let key = InputKey {
+        device: STICK.to_owned(),
+        kind: InputType::JoystickButton,
+        id: 1,
+        mode: "Default".to_owned(),
+    };
+    let reals: Vec<Option<InputKey>> = vec![Some(key.clone()); 5];
+    let first = layout.scans(&reals);
+    assert_eq!(first.len(), 5);
+    assert!(first.iter().all(|s| s.not_found == 1));
+    assert_eq!(facts.most_asked(), 1, "{:?}", facts.repeated());
+    facts.reset();
+    facts.set_vjoy_off(false);
+    let second = layout.scans(&reals);
+    assert!(facts.total() > 0, "the next build asked afresh");
+    assert_ne!(first[0].cant, second[0].cant);
+}

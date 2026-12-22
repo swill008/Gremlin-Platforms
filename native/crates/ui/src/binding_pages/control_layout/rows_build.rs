@@ -10,7 +10,8 @@ use serde_json::Value;
 use super::events::{Event, Link, RowChange};
 use super::rows::{
     action_types, binding_targets, group_key, invalid_type_log, kind_word, parent_cant_text,
-    parent_key, parse_parent_with, GroupCount, Item, Row, TYPE_ORDER, USER_ROLE,
+    parent_key, parse_parent_with, GroupCount, InputKey, InputScan, Item, Row, TYPE_ORDER,
+    USER_ROLE,
 };
 use super::state::{ControlLayout, Details, Entry};
 use super::traits::Page;
@@ -41,9 +42,9 @@ impl<P: Page> ControlLayout<P> {
         found
     }
 
-    fn parent_details(&self, item: &Item, others: &[String]) -> Details {
+    /// The details of one parent; `scan` is its entry of the build's one batch of scans.
+    fn parent_details(&self, item: &Item, others: &[String], scan: InputScan) -> Details {
         let real = self.page.real_item(item, &self.mode);
-        let scan = self.page.scan(real.as_ref());
         let leaves = self.page.leaves(real.as_ref());
         Details {
             cant_send: parent_cant_text(&scan.cant),
@@ -128,7 +129,7 @@ impl<P: Page> ControlLayout<P> {
     pub fn rebuild(&mut self) {
         let mode = self.mode.clone();
         self.page.before_rebuild(&mode);
-        self.rebuild_rows();
+        gremlin_core::trace_response::timed("list.bindings_rows", || self.rebuild_rows());
         self.page.after_rebuild();
     }
 
@@ -142,19 +143,29 @@ impl<P: Page> ControlLayout<P> {
         if folders.len() == 1 && self.page.ordered().is_empty() {
             folders.clear();
         }
-        for folder in &folders {
-            let members: Vec<Item> = self
-                .page
-                .ordered()
-                .into_iter()
+        // One batch of scans for every parent of the build, so the program's facts are asked
+        // once per question for the whole page, not once per row.
+        let all = self.page.ordered();
+        let members_of = |folder: &String| -> Vec<Item> {
+            all.iter()
                 .filter(|i| i.group_str() == folder)
-                .collect();
+                .cloned()
+                .collect()
+        };
+        let folder_members: Vec<Vec<Item>> = folders.iter().map(members_of).collect();
+        let reals: Vec<Option<InputKey>> = folder_members
+            .iter()
+            .flatten()
+            .map(|item| self.page.real_item(item, &self.mode))
+            .collect();
+        let mut scans = self.page.scans(&reals).into_iter();
+        for (folder, members) in folders.iter().zip(folder_members) {
             let mut shown: Vec<Entry> = Vec::new();
             for item in members {
                 let base = self.new_row();
                 let extra = self.page.extra_rows(&item, &base, &self.mode);
                 let mut children = self.page.child_rows(&item, &self.mode);
-                let found = self.parent_details(&item, &others);
+                let found = self.parent_details(&item, &others, scans.next().unwrap_or_default());
                 for row in &mut children {
                     row.cant_send = found
                         .scan

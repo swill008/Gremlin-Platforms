@@ -221,9 +221,7 @@ fn output_device(found: &Ref) -> String {
 /// `input_scan(real)`: one walk over an input's uses, each question asked of the program once
 /// for it (`item_usages_for`).
 fn input_scan(facts: &dyn UsageFacts, model: &ProfileModel, item: &Input) -> InputScan {
-    let found = gremlin_core::trace_response::timed("list.bindings_rows", || {
-        item_usages_for(model.document(), facts, &[item])
-    });
+    let found = item_usages_for(model.document(), facts, &[item]);
     scan_of(found.into_iter().flatten())
 }
 
@@ -463,6 +461,30 @@ impl ProfileAccess for RustLayoutProfile {
         })
         .flatten()
         .unwrap_or_default()
+    }
+
+    /// The scans of a whole build over one answer-once snapshot of the program's facts
+    /// (`item_usages_for`), so a question is asked once for all the rows, not once per row.
+    fn scans(&self, reals: &[Option<InputKey>]) -> Vec<InputScan> {
+        let Some(facts) = self.world.facts() else {
+            return vec![InputScan::default(); reals.len()];
+        };
+        self.run(|model| {
+            let items: Vec<Option<&Input>> = reals
+                .iter()
+                .map(|r| r.as_ref().and_then(|k| model.input(&to_core(k))))
+                .collect();
+            let present: Vec<&Input> = items.iter().flatten().copied().collect();
+            let mut found = item_usages_for(model.document(), facts.as_ref(), &present).into_iter();
+            items
+                .iter()
+                .map(|item| match item {
+                    Some(_) => scan_of(found.next().into_iter().flatten()),
+                    None => InputScan::default(),
+                })
+                .collect()
+        })
+        .unwrap_or_else(|| vec![InputScan::default(); reals.len()])
     }
 
     fn sequence_count(&self, real: &InputKey) -> usize {
