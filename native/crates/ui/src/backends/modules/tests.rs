@@ -216,6 +216,8 @@ struct World {
     /// Every id with a name counts as plugged in for a Save (the old program golden saved plugged-in
     /// sticks; an unplugged one keeps its stored id, D-OFFLINE-EDIT, and has its own test).
     saves_plugged: AtomicBool,
+    /// The module documents the cards handed over for the picture (one per `photo_from`).
+    photo_docs: Mutex<Vec<Value>>,
 }
 
 impl ModulesWorld for World {
@@ -226,6 +228,10 @@ impl ModulesWorld for World {
         Vec::new()
     }
     fn photo(&self, _name: &str, _guid: &str) -> String {
+        String::new()
+    }
+    fn photo_from(&self, _name: &str, _guid: &str, doc: &gremlin_core::owners::Doc) -> String {
+        self.photo_docs.lock().unwrap().push(Value::Object(doc.clone()));
         String::new()
     }
     fn joystick_devices(&self) -> Vec<(String, String)> {
@@ -393,6 +399,7 @@ impl Rig {
             uid: Mutex::new(None),
             plugged: Mutex::default(),
             saves_plugged: AtomicBool::new(false),
+            photo_docs: Mutex::default(),
         });
         let config = FakeConfig::with(
             &status_options()
@@ -1520,4 +1527,39 @@ fn one_build_reads_a_module_file_once_and_the_next_build_sees_a_change() {
     let bad = rig.backend.module_reads(&reads, "Stick A", a);
     assert!(bad.damaged.contains("not valid JSON"), "{}", bad.damaged);
     assert_eq!(bad.counts, (0, 0, 0));
+}
+
+/// Fails on the old code: a card's picture came from `ModulesWorld::photo(name, guid)`, which read
+/// the module file again inside `photo_url` (a second read per card per build). The build now hands
+/// the picture the document it already read: `photo_from` gets that document (the claim the build
+/// counted), and the next build hands the changed one.
+#[test]
+fn a_card_build_hands_its_one_read_to_the_picture() {
+    let rig = Rig::new("photo-from-read");
+    let a = "{AAAAAAAA-0000-4000-8000-000000000001}";
+    seen_before(
+        &rig,
+        "Stick A",
+        a,
+        "Stick A",
+        json!({"claim": {"buttons": [1], "axes": [], "hats": []}}),
+    );
+    let reads = BuildReads::default();
+    rig.backend.module_reads(&reads, "Stick A", a);
+    {
+        let docs = rig.world.photo_docs.lock().unwrap();
+        assert_eq!(docs.len(), 1);
+        assert_eq!(docs[0]["claim"]["buttons"], json!([1]));
+    }
+    seen_before(
+        &rig,
+        "Stick A",
+        a,
+        "Stick A",
+        json!({"claim": {"buttons": [1, 2], "axes": [], "hats": []}}),
+    );
+    rig.backend
+        .module_reads(&BuildReads::default(), "Stick A", a);
+    let docs = rig.world.photo_docs.lock().unwrap();
+    assert_eq!(docs[1]["claim"]["buttons"], json!([1, 2]));
 }

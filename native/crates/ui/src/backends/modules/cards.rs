@@ -148,10 +148,11 @@ impl Cards for RustModulesBackend {
         let saved = path.is_file();
         let mut found = ModuleReads {
             saved,
-            photo: self.world.photo(name, guid),
             ..ModuleReads::default()
         };
         if !saved {
+            // No file: the picture's read is an empty document.
+            found.photo = self.world.photo_from(name, guid, &Doc::new());
             found.image = Some(false);
             return found;
         }
@@ -162,11 +163,13 @@ impl Cards for RustModulesBackend {
         });
         let claim = Claim::read(&doc);
         found.counts = (claim.buttons.len(), claim.axes.len(), claim.hats.len());
-        let image_doc = Value::Object(
-            self.doc_in(reads, &path)
-                .map(|d| Doc::clone(&d))
-                .unwrap_or_default(),
-        );
+        let read = self
+            .doc_in(reads, &path)
+            .map(|d| Doc::clone(&d))
+            .unwrap_or_default();
+        // The picture reads the same document: the file is read once for the card.
+        found.photo = self.world.photo_from(name, guid, &read);
+        let image_doc = Value::Object(read);
         let reference = self.store.device_image_ref(&image_doc);
         found.image = Some(
             !reference.is_empty()

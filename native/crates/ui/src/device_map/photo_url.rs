@@ -102,8 +102,21 @@ impl HardwareRules<'_> {
         with_image: bool,
     ) -> String {
         let base = self.dir(device_name);
-        let own = base.join(PICTURES);
         let read = self.store.read_path(&self.store.module_file_in(&base));
+        self.photo_url_from(plane, device_name, with_image, read)
+    }
+
+    /// [`Self::photo_url`] over a module document the caller has already read (a build's own
+    /// read), so the file is not read again.
+    pub fn photo_url_from(
+        &mut self,
+        plane: &dyn PlaneStore,
+        device_name: &str,
+        with_image: bool,
+        read: Map<String, Value>,
+    ) -> String {
+        let base = self.dir(device_name);
+        let own = base.join(PICTURES);
         let doc = Value::Object(read);
         let exists = |reference: &str| find_picture(&base, reference, None).is_some();
         // The background part is asked for even when the image wins: the background picture is

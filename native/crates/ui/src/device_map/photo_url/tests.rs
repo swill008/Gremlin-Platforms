@@ -38,6 +38,8 @@ impl PlaneStore for Plane {
 /// Only the three calls `photo_url` makes.
 struct Store {
     modules: PathBuf,
+    /// How many module files `read_path` has read.
+    reads: std::cell::Cell<usize>,
 }
 
 impl MapStore for Store {
@@ -69,6 +71,7 @@ impl MapStore for Store {
         unreachable!()
     }
     fn read_path(&self, path: &Path) -> Map<String, Value> {
+        self.reads.set(self.reads.get() + 1);
         let text = fs::read_to_string(path).unwrap_or_default();
         match gremlin_core::pyjson::parse(&text) {
             Ok(Value::Object(m)) => m,
@@ -201,6 +204,7 @@ fn photo_urls_match_python() {
     fs::create_dir_all(root.join("modules/NoDoc")).unwrap();
     let store = Store {
         modules: root.join("modules"),
+        reads: std::cell::Cell::new(0),
     };
     let plane = Plane {
         current,
@@ -281,4 +285,43 @@ fn look_cache_matches_python() {
             }
         }
     }
+}
+
+/// Fails on the old code: `photo_url_from` did not exist, and a card's picture could only come from
+/// `photo_url`, which read the module file itself (a second read after the build's own). Over a
+/// document already read, the file is not read at all; `photo_url` still reads it once; a later
+/// call with a changed document gives the changed picture.
+#[test]
+fn photo_url_from_reads_no_file_and_sees_the_next_document() {
+    let root = std::env::temp_dir().join(format!("gp-photo-from-{}", std::process::id()));
+    let _ = fs::remove_dir_all(&root);
+    let dir = root.join("modules/Stick");
+    fs::create_dir_all(dir.join("pictures")).unwrap();
+    fs::write(dir.join("pictures/a.png"), b"x").unwrap();
+    fs::write(
+        dir.join("module.json"),
+        json!({"deviceImage": "a.png"}).to_string(),
+    )
+    .unwrap();
+    let store = Store {
+        modules: root.join("modules"),
+        reads: std::cell::Cell::new(0),
+    };
+    let plane = Plane {
+        current: BTreeMap::new(),
+        wants: RefCell::new(vec![]),
+    };
+    let now = || String::new();
+    let mut rules = HardwareRules::new(&store, &now, root.join("none"));
+    let doc = store.read_path(&dir.join("module.json"));
+    store.reads.set(0);
+    let shown = rules.photo_url_from(&plane, "Stick", true, doc);
+    assert_eq!(store.reads.get(), 0, "the given document is not read again");
+    assert!(shown.contains("a.png"), "{shown}");
+    let same = rules.photo_url(&plane, "Stick", true);
+    assert_eq!(store.reads.get(), 1);
+    assert_eq!(same.split("?t=").next(), shown.split("?t=").next());
+    let none = rules.photo_url_from(&plane, "Stick", true, Map::new());
+    assert!(!none.contains("a.png"), "{none}");
+    let _ = fs::remove_dir_all(&root);
 }
