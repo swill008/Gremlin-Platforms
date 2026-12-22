@@ -212,7 +212,8 @@ def _count_of(items: list[Item], parent: str, total: int) -> str:
     return next(
         str(i["text"])
         for i in items
-        if str(i["text"]).endswith(f" of {total}") and i.get("y") == row.get("y")
+        if str(i["text"]).endswith(f" of {total}")
+        and 0 <= int(i["y"]) - int(row["y"]) < int(row["height"])
     )
 
 

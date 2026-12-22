@@ -178,7 +178,7 @@
       [
        "tree.data",
        0,
-       18
+       26
       ],
       "view.changed"
      ],
@@ -938,7 +938,7 @@
       [
        "tree.data",
        0,
-       23
+       31
       ],
       "view.changed"
      ],
@@ -1808,7 +1808,7 @@
       [
        "tree.data",
        0,
-       32
+       40
       ]
      ],
      "state": {
@@ -2342,7 +2342,7 @@
       [
        "tree.data",
        0,
-       32
+       40
       ]
      ],
      "state": {
@@ -2876,7 +2876,7 @@
       [
        "tree.data",
        0,
-       32
+       40
       ],
       "view.changed"
      ],
@@ -3419,7 +3419,7 @@
       [
        "tree.data",
        0,
-       32
+       40
       ],
       "view.changed"
      ],
@@ -3962,7 +3962,7 @@
       [
        "tree.data",
        0,
-       32
+       40
       ],
       "view.changed"
      ],
@@ -4505,7 +4505,7 @@
       [
        "tree.data",
        0,
-       32
+       40
       ],
       "view.changed"
      ],
@@ -5048,7 +5048,7 @@
       [
        "tree.data",
        0,
-       32
+       40
       ],
       "view.changed"
      ],
@@ -5589,7 +5589,7 @@
       [
        "tree.data",
        0,
-       32
+       40
       ],
       "view.changed"
      ],
@@ -6135,7 +6135,7 @@
       [
        "tree.data",
        0,
-       39
+       47
       ]
      ],
      "state": {
@@ -6746,7 +6746,7 @@
       [
        "tree.data",
        0,
-       39
+       47
       ],
       "view.changed"
      ],
@@ -7364,7 +7364,7 @@
       [
        "tree.data",
        0,
-       39
+       47
       ],
       "view.changed"
      ],
@@ -7981,7 +7981,7 @@
       [
        "tree.data",
        0,
-       39
+       47
       ],
       "view.changed"
      ],
@@ -8598,7 +8598,7 @@
       [
        "tree.data",
        0,
-       39
+       47
       ],
       "view.changed"
      ],
@@ -9215,7 +9215,7 @@
       [
        "tree.data",
        0,
-       39
+       47
       ],
       "view.changed"
      ],
@@ -9832,7 +9832,7 @@
       [
        "tree.data",
        0,
-       39
+       47
       ],
       "view.changed"
      ],
@@ -10450,7 +10450,7 @@
       [
        "tree.data",
        0,
-       39
+       47
       ],
       "view.changed"
      ],
@@ -11068,7 +11068,7 @@
       [
        "tree.data",
        0,
-       39
+       47
       ],
       "view.changed"
      ],
@@ -11685,7 +11685,7 @@
       [
        "tree.data",
        0,
-       39
+       47
       ],
       "view.changed"
      ],
@@ -12302,7 +12302,7 @@
       [
        "tree.data",
        0,
-       39
+       47
       ],
       "view.changed"
      ],
@@ -12925,7 +12925,7 @@
       [
        "tree.data",
        0,
-       30
+       38
       ]
      ],
      "state": {
@@ -13948,7 +13948,7 @@
       [
        "tree.data",
        0,
-       27
+       35
       ],
       "view.changed"
      ],
@@ -14906,7 +14906,7 @@
       [
        "tree.data",
        0,
-       18
+       26
       ],
       "view.changed"
      ],
@@ -21625,7 +21625,7 @@
        "Memory",
        "Out of step"
       ],
-      "pointsText": "Wiring · Output · Event · HidHide · Screen Saver Mode · Window · OSC · Timing · Response Times · Out of step",
+      "pointsText": "Wiring · Output · Event · HidHide · Screen Saver Mode · Window · OSC · Timing · Response Times · Memory · Out of step",
       "find": "",
       "warningsOnly": false,
       "tree": [
@@ -22038,7 +22038,7 @@
        "Memory",
        "Out of step"
       ],
-      "pointsText": "Wiring · Event · HidHide · Screen Saver Mode · Window · OSC · Timing · Response Times · Out of step",
+      "pointsText": "Wiring · Event · HidHide · Screen Saver Mode · Window · OSC · Timing · Response Times · Memory · Out of step",
       "find": "",
       "warningsOnly": false,
       "tree": [
@@ -22432,7 +22432,7 @@
        "Memory",
        "Out of step"
       ],
-      "pointsText": "Wiring · Event · HidHide · Screen Saver Mode · Window · OSC · Timing · Response Times · Out of step",
+      "pointsText": "Wiring · Event · HidHide · Screen Saver Mode · Window · OSC · Timing · Response Times · Memory · Out of step",
       "find": "",
       "warningsOnly": false,
       "tree": [
@@ -22833,7 +22833,7 @@
        "Memory",
        "Out of step"
       ],
-      "pointsText": "Raw · Wiring · Event · HidHide · Screen Saver Mode · Window · OSC · Timing · Response Times · Out of step",
+      "pointsText": "Raw · Wiring · Event · HidHide · Screen Saver Mode · Window · OSC · Timing · Response Times · Memory · Out of step",
       "find": "",
       "warningsOnly": false,
       "tree": [
@@ -23239,7 +23239,7 @@
        "Memory",
        "Out of step"
       ],
-      "pointsText": "Raw · Event · HidHide · Screen Saver Mode · Window · OSC · Timing · Response Times · Out of step",
+      "pointsText": "Raw · Event · HidHide · Screen Saver Mode · Window · OSC · Timing · Response Times · Memory · Out of step",
       "find": "",
       "warningsOnly": false,
       "tree": [
@@ -23634,7 +23634,7 @@
        "Memory",
        "Out of step"
       ],
-      "pointsText": "Raw · HidHide · Screen Saver Mode · Window · OSC · Timing · Response Times · Out of step",
+      "pointsText": "Raw · HidHide · Screen Saver Mode · Window · OSC · Timing · Response Times · Memory · Out of step",
       "find": "",
       "warningsOnly": false,
       "tree": [
@@ -24031,7 +24031,7 @@
        "Memory",
        "Out of step"
       ],
-      "pointsText": "Raw · Screen Saver Mode · Window · OSC · Timing · Response Times · Out of step",
+      "pointsText": "Raw · Screen Saver Mode · Window · OSC · Timing · Response Times · Memory · Out of step",
       "find": "",
       "warningsOnly": false,
       "tree": [
@@ -24417,7 +24417,7 @@
        "Memory",
        "Out of step"
       ],
-      "pointsText": "Raw · Window · OSC · Timing · Response Times · Out of step",
+      "pointsText": "Raw · Window · OSC · Timing · Response Times · Memory · Out of step",
       "find": "",
       "warningsOnly": false,
       "tree": [
@@ -24802,7 +24802,7 @@
        "Memory",
        "Out of step"
       ],
-      "pointsText": "Raw · OSC · Timing · Response Times · Out of step",
+      "pointsText": "Raw · OSC · Timing · Response Times · Memory · Out of step",
       "find": "",
       "warningsOnly": false,
       "tree": [
@@ -25186,7 +25186,7 @@
        "Memory",
        "Out of step"
       ],
-      "pointsText": "Raw · Timing · Response Times · Out of step",
+      "pointsText": "Raw · Timing · Response Times · Memory · Out of step",
       "find": "",
       "warningsOnly": false,
       "tree": [
@@ -25572,7 +25572,7 @@
        "Memory",
        "Out of step"
       ],
-      "pointsText": "Raw · Response Times · Out of step",
+      "pointsText": "Raw · Response Times · Memory · Out of step",
       "find": "",
       "warningsOnly": false,
       "tree": [
@@ -25944,9 +25944,10 @@
       ],
       "points": [
        "Raw",
-       "Response Times"
+       "Response Times",
+       "Memory"
       ],
-      "pointsText": "Raw · Response Times",
+      "pointsText": "Raw · Response Times · Memory",
       "find": "",
       "warningsOnly": false,
       "tree": [
@@ -26320,9 +26321,10 @@
        "Out of step"
       ],
       "points": [
-       "Response Times"
+       "Response Times",
+       "Memory"
       ],
-      "pointsText": "Response Times",
+      "pointsText": "Response Times · Memory",
       "find": "",
       "warningsOnly": false,
       "tree": [
@@ -26692,9 +26694,10 @@
       ],
       "points": [
        "Raw",
-       "Response Times"
+       "Response Times",
+       "Memory"
       ],
-      "pointsText": "Raw · Response Times",
+      "pointsText": "Raw · Response Times · Memory",
       "find": "",
       "warningsOnly": false,
       "tree": [
@@ -27073,9 +27076,10 @@
       "points": [
        "Raw",
        "Wiring",
-       "Response Times"
+       "Response Times",
+       "Memory"
       ],
-      "pointsText": "Raw · Wiring · Response Times",
+      "pointsText": "Raw · Wiring · Response Times · Memory",
       "find": "",
       "warningsOnly": false,
       "tree": [
@@ -27462,9 +27466,10 @@
        "Raw",
        "Wiring",
        "Output",
-       "Response Times"
+       "Response Times",
+       "Memory"
       ],
-      "pointsText": "Raw · Wiring · Output · Response Times",
+      "pointsText": "Raw · Wiring · Output · Response Times · Memory",
       "find": "",
       "warningsOnly": false,
       "tree": [
@@ -27860,9 +27865,10 @@
        "Wiring",
        "Output",
        "Event",
-       "Response Times"
+       "Response Times",
+       "Memory"
       ],
-      "pointsText": "Raw · Wiring · Output · Event · Response Times",
+      "pointsText": "Raw · Wiring · Output · Event · Response Times · Memory",
       "find": "",
       "warningsOnly": false,
       "tree": [
@@ -28265,9 +28271,10 @@
        "Output",
        "Event",
        "HidHide",
-       "Response Times"
+       "Response Times",
+       "Memory"
       ],
-      "pointsText": "Raw · Wiring · Output · Event · HidHide · Response Times",
+      "pointsText": "Raw · Wiring · Output · Event · HidHide · Response Times · Memory",
       "find": "",
       "warningsOnly": false,
       "tree": [
@@ -28672,417 +28679,10 @@
        "Event",
        "HidHide",
        "Screen Saver Mode",
-       "Response Times"
-      ],
-      "pointsText": "Raw · Wiring · Output · Event · HidHide · Screen Saver Mode · Response Times",
-      "find": "",
-      "warningsOnly": false,
-      "tree": [
-       [
-        "sep",
-        "",
-        "",
-        0,
-        "",
-        false,
-        "",
-        "",
-        0
-       ],
-       [
-        "hidhide",
-        "HidHide (calls, changes, sticks not hidden)",
-        "",
-        0,
-        "",
-        false,
-        "",
-        "",
-        0
-       ],
-       [
-        "screen-saver",
-        "Screen Saver Mode (listening, countdown, holds, scans)",
-        "",
-        0,
-        "",
-        false,
-        "",
-        "",
-        0
-       ],
-       [
-        "window",
-        "Window (shown, hidden, tray, pages, display and sleep)",
-        "",
-        0,
-        "",
-        false,
-        "",
-        "",
-        0
-       ],
-       [
-        "osc",
-        "OSC",
-        "",
-        0,
-        "0 of 5",
-        false,
-        "",
-        "",
-        0
-       ],
-       [
-        "osc-area",
-        "Receive",
-        "",
-        0,
-        "",
-        false,
-        "",
-        "receive",
-        0
-       ],
-       [
-        "osc-area",
-        "Inputs",
-        "",
-        0,
-        "",
-        false,
-        "",
-        "inputs",
-        0
-       ],
-       [
-        "osc-area",
-        "Output",
-        "",
-        0,
-        "",
-        false,
-        "",
-        "output",
-        0
-       ],
-       [
-        "osc-area",
-        "Feedback",
-        "",
-        0,
-        "",
-        false,
-        "",
-        "feedback",
-        0
-       ],
-       [
-        "osc-area",
-        "Setup and files",
-        "",
-        0,
-        "",
-        false,
-        "",
-        "setup",
-        0
-       ],
-       [
-        "timing",
-        "Timing (waits, actions, end to end, stalls)",
-        "",
-        0,
-        "",
-        false,
-        "",
-        "",
-        0
-       ],
-       [
-        "response",
-        "Response Times",
-        "",
-        0,
-        "0 of 7",
-        false,
-        "",
-        "",
-        0
-       ],
-       [
-        "response-part",
-        "Device maps",
-        "",
-        0,
-        "",
-        false,
-        "",
-        "device-maps",
-        0
-       ],
-       [
-        "response-part",
-        "Windows and pages",
-        "",
-        0,
-        "",
-        false,
-        "",
-        "windows-pages",
-        0
-       ],
-       [
-        "response-part",
-        "Profiles and files",
-        "",
-        0,
-        "",
-        false,
-        "",
-        "profiles-files",
-        0
-       ],
-       [
-        "response-part",
-        "Devices",
-        "",
-        0,
-        "",
-        false,
-        "",
-        "devices",
-        0
-       ],
-       [
-        "response-part",
-        "Device answers per build",
-        "",
-        0,
-        "",
-        false,
-        "",
-        "device-answers",
-        0
-       ],
-       [
-        "response-part",
-        "Lists and cards",
-        "",
-        0,
-        "",
-        false,
-        "",
-        "lists-cards",
-        0
-       ],
-       [
-        "response-part",
-        "Live Log (read and draw)",
-        "",
-        0,
-        "",
-        false,
-        "",
-        "live-log",
-        0
-       ],
-       [
-        "memory",
-        "Memory",
-        "",
-        0,
-        "0 of 4",
-        false,
-        "",
-        "",
-        0
-       ],
-       [
-        "memory-part",
-        "Process",
-        "",
-        0,
-        "",
-        false,
-        "",
-        "process",
-        0
-       ],
-       [
-        "memory-part",
-        "Windows",
-        "",
-        0,
-        "",
-        false,
-        "",
-        "windows",
-        0
-       ],
-       [
-        "memory-part",
-        "Breakdown",
-        "",
-        0,
-        "",
-        false,
-        "",
-        "breakdown",
-        0
-       ],
-       [
-        "memory-part",
-        "QML objects",
-        "",
-        0,
-        "",
-        false,
-        "",
-        "qml-objects",
-        0
-       ],
-       [
-        "qt-categories",
-        "Qt categories",
-        "",
-        0,
-        "0 of 2",
-        false,
-        "",
-        "",
-        0
-       ],
-       [
-        "qt-category",
-        "Memory",
-        "",
-        0,
-        "",
-        false,
-        "",
-        "memory",
-        0
-       ],
-       [
-        "qt-category",
-        "Speed",
-        "",
-        0,
-        "",
-        false,
-        "",
-        "speed",
-        0
-       ]
-      ],
-      "lines": [
-       [
-        "10:00:00.100",
-        "Alpha X Axis",
-        "RAW",
-        "0.50",
-        false
-       ],
-       [
-        "10:00:00.200",
-        "Alpha Button 1",
-        "WIRING",
-        "→ vJoy 1 Button 1",
-        false
-       ],
-       [
-        "10:00:00.300",
-        "vJoy 1",
-        "OUTPUT",
-        "Button 1 = 1",
-        false
-       ],
-       [
-        "10:00:00.400",
-        "vJoy 1",
-        "BLOCKED",
-        "Stale write blocked",
-        true
-       ],
-       [
-        "10:00:00.500",
-        "HidHide",
-        "HIDHIDE",
-        "Hidden Älpha",
-        true
-       ]
-      ]
-     },
-     "result": null,
-     "calls": [],
-     "switch": false
-    },
-    {
-     "events": [
-      "view.changed"
-     ],
-     "state": {
-      "tracing": false,
-      "keepOn": false,
-      "sinceText": "",
-      "notice": "",
-      "hidhide": false,
-      "deviceCount": 0,
-      "controlCount": 0,
-      "lineCount": 6,
-      "shownCount": 5,
-      "fileText": "trace.log 0 bytes of 5 MB",
-      "fileDetail": "trace.log — · trace.log.1 —",
-      "hasFile": false,
-      "clearError": "",
-      "maxMbChoices": [
-       "5",
-       "10",
-       "25",
-       "50",
-       "100",
-       "250"
-      ],
-      "maxMbText": "5",
-      "maxMb": 5,
-      "maxMbError": "",
-      "axisRateChoices": [
-       "10",
-       "8",
-       "6",
-       "4",
-       "3",
-       "2",
-       "1"
-      ],
-      "axisRateText": "10",
-      "axisRateError": "",
-      "pointNames": [
-       "Raw",
-       "Wiring",
-       "Output",
-       "Event",
-       "HidHide",
-       "Screen Saver Mode",
-       "Window",
-       "OSC",
-       "Timing",
        "Response Times",
-       "Memory",
-       "Out of step"
+       "Memory"
       ],
-      "points": [
-       "Raw",
-       "Wiring",
-       "Output",
-       "Event",
-       "HidHide",
-       "Screen Saver Mode",
-       "Window",
-       "Response Times"
-      ],
-      "pointsText": "Raw · Wiring · Output · Event · HidHide · Screen Saver Mode · Window · Response Times",
+      "pointsText": "Raw · Wiring · Output · Event · HidHide · Screen Saver Mode · Response Times · Memory",
       "find": "",
       "warningsOnly": false,
       "tree": [
@@ -29488,10 +29088,420 @@
        "HidHide",
        "Screen Saver Mode",
        "Window",
-       "OSC",
-       "Response Times"
+       "Response Times",
+       "Memory"
       ],
-      "pointsText": "Raw · Wiring · Output · Event · HidHide · Screen Saver Mode · Window · OSC · Response Times",
+      "pointsText": "Raw · Wiring · Output · Event · HidHide · Screen Saver Mode · Window · Response Times · Memory",
+      "find": "",
+      "warningsOnly": false,
+      "tree": [
+       [
+        "sep",
+        "",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "",
+        0
+       ],
+       [
+        "hidhide",
+        "HidHide (calls, changes, sticks not hidden)",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "",
+        0
+       ],
+       [
+        "screen-saver",
+        "Screen Saver Mode (listening, countdown, holds, scans)",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "",
+        0
+       ],
+       [
+        "window",
+        "Window (shown, hidden, tray, pages, display and sleep)",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "",
+        0
+       ],
+       [
+        "osc",
+        "OSC",
+        "",
+        0,
+        "0 of 5",
+        false,
+        "",
+        "",
+        0
+       ],
+       [
+        "osc-area",
+        "Receive",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "receive",
+        0
+       ],
+       [
+        "osc-area",
+        "Inputs",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "inputs",
+        0
+       ],
+       [
+        "osc-area",
+        "Output",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "output",
+        0
+       ],
+       [
+        "osc-area",
+        "Feedback",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "feedback",
+        0
+       ],
+       [
+        "osc-area",
+        "Setup and files",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "setup",
+        0
+       ],
+       [
+        "timing",
+        "Timing (waits, actions, end to end, stalls)",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "",
+        0
+       ],
+       [
+        "response",
+        "Response Times",
+        "",
+        0,
+        "0 of 7",
+        false,
+        "",
+        "",
+        0
+       ],
+       [
+        "response-part",
+        "Device maps",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-maps",
+        0
+       ],
+       [
+        "response-part",
+        "Windows and pages",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "windows-pages",
+        0
+       ],
+       [
+        "response-part",
+        "Profiles and files",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "profiles-files",
+        0
+       ],
+       [
+        "response-part",
+        "Devices",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "devices",
+        0
+       ],
+       [
+        "response-part",
+        "Device answers per build",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "device-answers",
+        0
+       ],
+       [
+        "response-part",
+        "Lists and cards",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "lists-cards",
+        0
+       ],
+       [
+        "response-part",
+        "Live Log (read and draw)",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "live-log",
+        0
+       ],
+       [
+        "memory",
+        "Memory",
+        "",
+        0,
+        "0 of 4",
+        false,
+        "",
+        "",
+        0
+       ],
+       [
+        "memory-part",
+        "Process",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "process",
+        0
+       ],
+       [
+        "memory-part",
+        "Windows",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "windows",
+        0
+       ],
+       [
+        "memory-part",
+        "Breakdown",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "breakdown",
+        0
+       ],
+       [
+        "memory-part",
+        "QML objects",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "qml-objects",
+        0
+       ],
+       [
+        "qt-categories",
+        "Qt categories",
+        "",
+        0,
+        "0 of 2",
+        false,
+        "",
+        "",
+        0
+       ],
+       [
+        "qt-category",
+        "Memory",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "memory",
+        0
+       ],
+       [
+        "qt-category",
+        "Speed",
+        "",
+        0,
+        "",
+        false,
+        "",
+        "speed",
+        0
+       ]
+      ],
+      "lines": [
+       [
+        "10:00:00.100",
+        "Alpha X Axis",
+        "RAW",
+        "0.50",
+        false
+       ],
+       [
+        "10:00:00.200",
+        "Alpha Button 1",
+        "WIRING",
+        "→ vJoy 1 Button 1",
+        false
+       ],
+       [
+        "10:00:00.300",
+        "vJoy 1",
+        "OUTPUT",
+        "Button 1 = 1",
+        false
+       ],
+       [
+        "10:00:00.400",
+        "vJoy 1",
+        "BLOCKED",
+        "Stale write blocked",
+        true
+       ],
+       [
+        "10:00:00.500",
+        "HidHide",
+        "HIDHIDE",
+        "Hidden Älpha",
+        true
+       ]
+      ]
+     },
+     "result": null,
+     "calls": [],
+     "switch": false
+    },
+    {
+     "events": [
+      "view.changed"
+     ],
+     "state": {
+      "tracing": false,
+      "keepOn": false,
+      "sinceText": "",
+      "notice": "",
+      "hidhide": false,
+      "deviceCount": 0,
+      "controlCount": 0,
+      "lineCount": 6,
+      "shownCount": 5,
+      "fileText": "trace.log 0 bytes of 5 MB",
+      "fileDetail": "trace.log — · trace.log.1 —",
+      "hasFile": false,
+      "clearError": "",
+      "maxMbChoices": [
+       "5",
+       "10",
+       "25",
+       "50",
+       "100",
+       "250"
+      ],
+      "maxMbText": "5",
+      "maxMb": 5,
+      "maxMbError": "",
+      "axisRateChoices": [
+       "10",
+       "8",
+       "6",
+       "4",
+       "3",
+       "2",
+       "1"
+      ],
+      "axisRateText": "10",
+      "axisRateError": "",
+      "pointNames": [
+       "Raw",
+       "Wiring",
+       "Output",
+       "Event",
+       "HidHide",
+       "Screen Saver Mode",
+       "Window",
+       "OSC",
+       "Timing",
+       "Response Times",
+       "Memory",
+       "Out of step"
+      ],
+      "points": [
+       "Raw",
+       "Wiring",
+       "Output",
+       "Event",
+       "HidHide",
+       "Screen Saver Mode",
+       "Window",
+       "OSC",
+       "Response Times",
+       "Memory"
+      ],
+      "pointsText": "Raw · Wiring · Output · Event · HidHide · Screen Saver Mode · Window · OSC · Response Times · Memory",
       "find": "",
       "warningsOnly": false,
       "tree": [
@@ -29905,9 +29915,10 @@
        "Window",
        "OSC",
        "Timing",
-       "Response Times"
+       "Response Times",
+       "Memory"
       ],
-      "pointsText": "Raw · Wiring · Output · Event · HidHide · Screen Saver Mode · Window · OSC · Timing · Response Times",
+      "pointsText": "Raw · Wiring · Output · Event · HidHide · Screen Saver Mode · Window · OSC · Timing · Response Times · Memory",
       "find": "",
       "warningsOnly": false,
       "tree": [
