@@ -2,7 +2,7 @@
 
 //! The real Event Log and the crash dump folders for the Windows error extract (01 S239).
 //! Reading only, on the caller's thread (the control API's, never the window thread); each
-//! channel read is bounded by a count and a 15 s limit.
+//! channel read is bounded by a count and a 10 s limit.
 
 use std::path::PathBuf;
 use std::time::{Duration, UNIX_EPOCH};
@@ -15,8 +15,8 @@ use windows::Win32::System::EventLog::{
 
 use super::EventSource;
 
-/// How long one channel may take.
-const CHANNEL_LIMIT: Duration = Duration::from_secs(15);
+/// How long one channel may take (2 channels plus one 2 s wait each stay under the call's 30 s).
+const CHANNEL_LIMIT: Duration = Duration::from_secs(10);
 /// How long one `EvtNext` waits for events.
 const NEXT_WAIT_MS: u32 = 2000;
 /// Events fetched per `EvtNext`.

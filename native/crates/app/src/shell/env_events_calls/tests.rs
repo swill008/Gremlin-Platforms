@@ -40,7 +40,7 @@ impl EventSource for Fake {
     }
 }
 
-fn rig_with(system: Vec<String>, fail: bool) -> (ControlApi, Arc<AtomicU32>) {
+fn rig_with(system: Vec<String>, fail: bool) -> (Arc<ControlApi>, Arc<AtomicU32>) {
     let reads = Arc::new(AtomicU32::new(0));
     let count = Arc::clone(&reads);
     let fake = Fake { system };
