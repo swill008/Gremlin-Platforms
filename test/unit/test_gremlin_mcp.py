@@ -459,9 +459,13 @@ def _text(result: Any) -> str:  # noqa: ANN401
     return result.content[0].text
 
 
+# The Future rows' tools live in more_tools.py; test_gremlin_mcp_more.py checks them.
+_MORE = {fn.__name__ for fn, _ in server.more_tools._TOOLS}
+
+
 def test_lists_one_tool_per_call() -> None:
     tools = asyncio.run(server.mcp.list_tools())
-    assert sorted(t.name for t in tools) == sorted(_CASES)
+    assert sorted(t.name for t in tools if t.name not in _MORE) == sorted(_CASES)
     for tool in tools:
         assert tool.description and len(tool.description) > 20, tool.name
 
@@ -645,6 +649,8 @@ def _tools() -> dict[str, Any]:
 
 def test_every_tool_carries_the_mcp_hints() -> None:
     for name, tool in _tools().items():
+        if name in _MORE:
+            continue
         hints = tool.annotations
         assert hints is not None, name
         assert hints.open_world_hint is False, name
@@ -797,9 +803,10 @@ def test_facts_keep_refuses_a_name_over_40_characters_before_the_call(
     assert fake.calls == []
 
 
-def test_no_help_or_call_tool() -> None:
-    """S10: MCP's own tool list is the help."""
-    assert not {"gremlin_help", "gremlin_call"} & set(_tools())
+def test_help_and_call_tools_are_only_the_future_rows_ones() -> None:
+    """S10 said MCP's own tool list is the help; the Future rows (01 spec,
+    "MCP self-check") add gremlin_call and gremlin_help, in more_tools.py."""
+    assert {"gremlin_help", "gremlin_call"} <= _MORE
 
 
 def test_arguments_the_calls_do_not_take_are_refused_before_the_call(

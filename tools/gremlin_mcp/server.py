@@ -4,7 +4,8 @@
 
 """MCP server for the Gremlin-Platforms control API (development only).
 
-One tool per API call (spec page 13, S10; no help or call tool). Every call
+One tool per API call (spec page 13, S10; more_tools.py adds the generic
+gremlin_call and the Future rows' tools). Every call
 goes through mcp_ctl_client (this folder's pipe client, shared with the tests),
 the only code that knows the pipe's protocol; this file knows nothing about
 pipes. Started by Claude Code from the project's .mcp.json over stdio:
@@ -128,7 +129,8 @@ def _connect() -> _Client:
     may have restarted since the last call)."""
     import mcp_ctl_client
 
-    return mcp_ctl_client.connect()
+    # "mcp" is the API row's caller name (13 S138).
+    return mcp_ctl_client.connect(client_name="mcp")
 
 
 def _error_text(exc: Exception) -> str:
@@ -873,16 +875,17 @@ def gremlin_log_mark(
 @_tool(_READ)
 def gremlin_log_since(
     after: Annotated[
-        int,
+        int | None,
         Field(
             ge=0,
             description="A marker: gremlin_log_mark's mark or an earlier "
-            "answer's next.",
+            "answer's next. Leave out (with pattern, since or context) to "
+            "search the logs instead.",
         ),
-    ],
+    ] = None,
     which: Annotated[
-        Literal["system", "trace"],
-        Field(description='"system" (default) or "trace".'),
+        Literal["system", "trace", "all"],
+        Field(description='"system" (default), "trace", or "all" (search every log).'),
     ] = "system",
     contains: Annotated[
         str | None, Field(description="Only the lines holding this text.")
@@ -895,10 +898,32 @@ def gremlin_log_since(
             description="The most lines read (default 2000, at most 500 here).",
         ),
     ] = None,
+    pattern: Annotated[
+        str | None,
+        Field(description="Search instead of follow: a regular expression."),
+    ] = None,
+    since: Annotated[
+        str | None, Field(description="Search only lines from this ISO time on.")
+    ] = None,
+    context: Annotated[
+        int | None,
+        Field(ge=0, le=10, description="Lines of context before and after a match."),
+    ] = None,
 ) -> str:
     """The whole log lines written after a marker (from gremlin_log_mark or an
-    earlier gremlin_log_since). Answers lines, next, rotated and more."""
-    return _call("log.since", after=after, which=which, contains=contains, lines=lines)
+    earlier gremlin_log_since). Answers lines, next, rotated and more. Without
+    after, pattern, since and context search the logs: newest first, at most
+    500 lines; a bad pattern is bad_args."""
+    return _call(
+        "log.since",
+        after=after,
+        which=which,
+        contains=contains,
+        lines=lines,
+        pattern=pattern,
+        since=since,
+        context=context,
+    )
 
 
 # Plugins -------------------------------------------------------------------
@@ -1862,18 +1887,27 @@ def gremlin_qml_debug_start(
     discard: Annotated[
         bool | None, Field(description="Restart without saving unsaved changes.")
     ] = None,
+    now: Annotated[
+        bool | None,
+        Field(
+            description="Start the server in the running program, with no "
+            "restart (only when the program was started with "
+            "--qml-debug-ready; otherwise refused)."
+        ),
+    ] = None,
     confirm: _Confirm = None,
 ) -> str:
     """Restart the program with Qt's QML debug server on (only for that run;
-    never remembered). The same unsaved-changes rules as
-    gremlin_program_restart; refused in test mode and without confirm
-    true."""
+    never remembered), or with now true start it without a restart. The same
+    unsaved-changes rules as gremlin_program_restart; the restart form is
+    refused in test mode and without confirm true."""
     return _call(
         "qml.debug.start",
         services=services,
         transport=transport,
         save=save,
         discard=discard,
+        now=now,
         confirm=confirm,
     )
 
@@ -2456,5 +2490,16 @@ def gremlin_xbox_read(
     return _call("xbox.read", pad=pad)
 
 
+# The tools of the Future rows (more_tools.py) go last: they use this module's
+# helpers and register through them.
+import more_tools  # noqa: E402
+
+more_tools.register(sys.modules[__name__])
+
+
 if __name__ == "__main__":
+    if "--selftest" in sys.argv[1:]:
+        import selftest
+
+        sys.exit(selftest.run())
     mcp.run("stdio")

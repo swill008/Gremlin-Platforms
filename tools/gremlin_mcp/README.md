@@ -21,7 +21,7 @@ Run by hand (it waits for an MCP client on stdin):
 
 The full reference for every call (arguments with types and limits, answers, examples, spec lines) is `claude/control-api-reference.md`, made from the program's own `help` list by `tools/control_api_reference.py`.
 
-One tool per API call (127 tools, counted by `@_tool` in `server.py`). Each returns the call's result as JSON text.
+One tool per API call (`@_tool` in `server.py`, and `more_tools.py` for the Future rows; the tool lines below are the batch 1 and 2 ones). Each returns the call's result as JSON text.
 
 | Tool | API call | Arguments |
 |---|---|---|
@@ -153,7 +153,7 @@ One tool per API call (127 tools, counted by `@_tool` in `server.py`). Each retu
 | gremlin_xbox_pads | xbox.pads |  |
 | gremlin_xbox_read | xbox.read | pad |
 
-Tests: `test/unit/test_gremlin_mcp.py`.
+Tests: `test/unit/test_gremlin_mcp.py`, `test/unit/test_gremlin_mcp_more.py`.
 
 ## Batches 1 and 2
 
@@ -169,3 +169,54 @@ every call that needs `confirm: true`); the guard
 call without its own tool is still reachable as `gremlin-ctl call <name>
 [json]`. Argument names follow the calls' own CallSpecs; the batch 2 rows were
 rechecked against the real CallSpecs at the merge (2026-12-19).
+
+## Future rows: `more_tools.py`, the caller name and the self-check
+
+`server.py` stays at its size; the tools of the Future rows (spec 13 S138-S158)
+are in `more_tools.py`, which `server.py` imports last and registers through its
+own `_tool` and `_call`. The control API guard reads both files.
+
+| Tool | API call | Arguments |
+|---|---|---|
+| gremlin_call | any call by name | name, args (an object) |
+| gremlin_qt_log | qt.log | after |
+| gremlin_hello | hello | |
+| gremlin_help | help | |
+| gremlin_doctor_run | doctor.run | area |
+| gremlin_crash_list | crash.list | limit |
+| gremlin_devices_history | devices.history | since, device, limit |
+| gremlin_env_changes | env.changes | a, b |
+| gremlin_env_events | env.events | since, limit |
+| gremlin_window_move | window.move | window, x, y, screen, confirm |
+| gremlin_window_state | window.state | window, state, confirm |
+| gremlin_screens_list | screens.list | |
+| gremlin_tray_set | tray.set | state, confirm |
+| gremlin_tray_state | tray.state | |
+| gremlin_perf_cpu | perf.cpu | seconds |
+| gremlin_perf_frames | perf.frames | window, after |
+| gremlin_binding_explain | binding.explain | device, control, value |
+| gremlin_session_record | session.record | start or stop |
+| gremlin_session_replay | session.replay | path, expect, confirm |
+| gremlin_bindings_stats | bindings.stats | start, stop or read |
+| gremlin_profile_diff | profile.diff | a, b |
+| gremlin_history_diff | history.diff | a, b |
+| gremlin_osc_diagnose | osc.diagnose | send_test, target |
+| gremlin_program_stacks | program.stacks | |
+| gremlin_program_dump | program.dump | confirm |
+
+Changed tools: `gremlin_log_since` (`after` is optional; `pattern`, `since`,
+`context` and `which: all` search the logs) and `gremlin_qml_debug_start`
+(`now`). The `test.*` calls have no tools.
+
+Caller name: every request from this server carries `"client": "mcp"`
+(`mcp_ctl_client.connect(client_name="mcp")`), so the Trace tab's API row says
+who called.
+
+Self-check:
+
+    python tools/gremlin_mcp/server.py --selftest
+    python -m tools.gremlin_mcp.server --selftest
+    python tools/gremlin_mcp/selftest.py     (also works without the `mcp` package)
+
+It prints the Python in use, its import path, whether the `mcp` package is
+found and whether the program answers on its pipe (exit 0 when it does).
