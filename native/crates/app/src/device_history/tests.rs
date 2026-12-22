@@ -6,15 +6,31 @@
 use super::*;
 
 use std::fs;
-use std::time::Duration;
+use std::time::{Duration, SystemTime};
 
 use gremlin_core::clock::VirtualClock;
 
-fn temp(tag: &str) -> PathBuf {
+/// A temp folder that goes when the test ends.
+struct TempDir(PathBuf);
+
+impl std::ops::Deref for TempDir {
+    type Target = Path;
+    fn deref(&self) -> &Path {
+        &self.0
+    }
+}
+
+impl Drop for TempDir {
+    fn drop(&mut self) {
+        let _ = fs::remove_dir_all(&self.0);
+    }
+}
+
+fn temp(tag: &str) -> TempDir {
     let dir = std::env::temp_dir().join(format!("gremlin-devhist-{tag}-{}", std::process::id()));
     let _ = fs::remove_dir_all(&dir);
     fs::create_dir_all(&dir).unwrap();
-    dir
+    TempDir(dir)
 }
 
 /// 2000-02-29 00:00:00 UTC.
@@ -95,60 +111,14 @@ fn a_list_that_did_not_change_writes_nothing() {
     let dir = temp("same");
     let rec = recorder(&dir);
     rec.update(vec![dev(1)]);
-    let size = fs::metadata(dir.join(FILE)).unwrap().len();
+    let size = fs::metadata(start_records::path(&dir, Record::DeviceHistory)).unwrap().len();
     rec.update(vec![dev(1)]);
-    assert_eq!(fs::metadata(dir.join(FILE)).unwrap().len(), size);
-}
-
-// Fails on the old code: no file, so nothing was capped.
-#[test]
-fn past_the_shared_cap_the_oldest_lines_go() {
-    let dir = temp("cap");
-    // The other file takes 4 KB of the 20 KB, so this file keeps at most 16 KB.
-    fs::write(dir.join(OTHER_FILE), vec![b'x'; 4 * 1024]).unwrap();
-    let rec = recorder(&dir).with_cap(20 * 1024);
-    for n in 1..=300 {
-        rec.update(vec![dev(n)]);
-    }
-    let size = fs::metadata(dir.join(FILE)).unwrap().len();
-    assert!(size <= 16 * 1024, "{size} bytes");
-    assert!(
-        size > 8 * 1024,
-        "{size} bytes: lines went that should have stayed"
-    );
-    let (lines, bytes) = read(&dir);
-    assert_eq!(bytes, size);
-    // Every kept line is whole; the oldest are gone and the newest stays.
-    let all = fs::read_to_string(dir.join(FILE)).unwrap();
-    assert_eq!(all.lines().count(), lines.len());
-    assert_ne!(lines[0]["name"], "Stick 1");
-    // The last list wrote "Stick 300 arrived", then "Stick 299 removed".
-    let tail: Vec<(&str, &str)> = lines[lines.len() - 2..]
-        .iter()
-        .map(|l| (l["change"].as_str().unwrap(), l["name"].as_str().unwrap()))
-        .collect();
-    assert_eq!(tail, vec![(ARRIVED, "Stick 300"), (REMOVED, "Stick 299")]);
-}
-
-// Fails on the old code: no file, so no floor either.
-#[test]
-fn a_large_other_file_cannot_empty_the_history() {
-    let dir = temp("floor");
-    fs::write(dir.join(OTHER_FILE), vec![b'x'; 30 * 1024]).unwrap();
-    let rec = recorder(&dir).with_cap(20 * 1024);
-    for n in 1..=300 {
-        rec.update(vec![dev(n)]);
-    }
-    let size = fs::metadata(dir.join(FILE)).unwrap().len();
-    assert!(size <= MIN_BUDGET, "{size} bytes");
-    assert!(size > MIN_BUDGET / 2, "{size} bytes");
+    assert_eq!(fs::metadata(start_records::path(&dir, Record::DeviceHistory)).unwrap().len(), size);
 }
 
 // Fails on the old code: no function wrote a time in this form.
 #[test]
 fn times_are_written_in_utc_from_the_program_clock() {
-    assert_eq!(iso_utc(UNIX_EPOCH), "1970-01-01T00:00:00Z");
-    assert_eq!(iso_utc(start()), "2000-02-29T00:00:00Z");
     let dir = temp("clock");
     let clock = Arc::new(VirtualClock::new(start(), Duration::ZERO));
     let rec = Recorder::new(&dir, clock.clone());
@@ -166,7 +136,7 @@ fn reading_skips_a_line_that_is_not_json_and_a_missing_file_is_empty() {
     let dir = temp("read");
     assert_eq!(read(&dir), (Vec::new(), 0));
     fs::write(
-        dir.join(FILE),
+        start_records::path(&dir, Record::DeviceHistory),
         "{\"change\":\"arrived\"}\nnot json\n{\"change\":\"removed\"}\n",
     )
     .unwrap();

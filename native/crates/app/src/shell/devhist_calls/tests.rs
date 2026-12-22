@@ -10,14 +10,31 @@ use std::time::Duration;
 
 use gremlin_core::clock::{SystemClock, VirtualClock};
 
-use crate::device_history::{Recorder, Seen, ARRIVED, FILE, PRESENT, REMOVED};
+use gremlin_core::start_records::{self, Record};
+use crate::device_history::{Recorder, Seen, ARRIVED, PRESENT, REMOVED};
 
-fn temp(tag: &str) -> PathBuf {
+/// A temp folder that goes when the test ends.
+struct TempDir(PathBuf);
+
+impl std::ops::Deref for TempDir {
+    type Target = Path;
+    fn deref(&self) -> &Path {
+        &self.0
+    }
+}
+
+impl Drop for TempDir {
+    fn drop(&mut self) {
+        let _ = fs::remove_dir_all(&self.0);
+    }
+}
+
+fn temp(tag: &str) -> TempDir {
     let dir =
         std::env::temp_dir().join(format!("gremlin-devhistcall-{tag}-{}", std::process::id()));
     let _ = fs::remove_dir_all(&dir);
     fs::create_dir_all(&dir).unwrap();
-    dir
+    TempDir(dir)
 }
 
 fn api(dir: &Path) -> Arc<ControlApi> {
@@ -38,7 +55,7 @@ fn dev(n: u32, name: &str) -> Seen {
 
 /// A history of three hours: Warthog there at start (00:00), Rudder plugged in (01:00) and
 /// unplugged (02:00).
-fn seeded(tag: &str) -> PathBuf {
+fn seeded(tag: &str) -> TempDir {
     let dir = temp(tag);
     let clock = Arc::new(VirtualClock::new(
         std::time::UNIX_EPOCH + Duration::from_secs(951_782_400),
@@ -95,7 +112,7 @@ fn it_answers_the_lines_oldest_first_with_the_file_size() {
     ] {
         assert!(first.get(key).is_some(), "{key} missing in {first}");
     }
-    let bytes = fs::metadata(dir.join(FILE)).unwrap().len();
+    let bytes = fs::metadata(start_records::path(&dir, Record::DeviceHistory)).unwrap().len();
     assert_eq!(reply["result"]["file_bytes"], bytes);
 }
 

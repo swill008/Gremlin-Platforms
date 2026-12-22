@@ -5,41 +5,29 @@
 //! and kind, and whether it was there when the program started ("present at start").
 //!
 //! - Always on (it is not a Trace row), and never History: the file is a log in the logs folder
-//!   (`device_history.jsonl`, one JSON object per line), so Save Diagnostics takes it with the
+//!   (`device-history.log`, one JSON object per line), so Save Diagnostics takes it with the
 //!   logs (setting 24).
-//! - The file shares one cap with the start environments (01 S238; setting 44, about 200 KB):
-//!   after each write the oldest lines go until this file and the environments file fit
-//!   [`SHARED_CAP`] together. This file always keeps at least [`MIN_BUDGET`] bytes, so a large
-//!   environments file can not empty it.
+//! - The file shares one cap with the start environments (01 S238; setting 44, about 200 KB). The
+//!   shared owner is `gremlin_core::start_records`: it names the file, writes each line and trims
+//!   both files to the cap.
 //! - `devices.history` (13 S141, `shell/devhist_calls.rs`) reads the file.
 //!
 //! The recorder works on lists of [`Seen`] devices; [`follow`] feeds it from the program's device
 //! list at the start and after each device list change (the hot-plug's thread, after its update).
 
 use std::collections::BTreeMap;
-use std::fs::OpenOptions;
-use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
-use std::time::{SystemTime, UNIX_EPOCH};
+use std::time::UNIX_EPOCH;
 
 use gremlin_core::clock::{self, Clock};
-use gremlin_core::module_file_io::write_bytes_unnoted;
+use gremlin_core::start_records::{self, Record};
 use gremlin_core::sync::lock;
 use serde_json::{json, Value};
 
 use crate::runtime::devices::{DeviceInfo, DeviceList};
 use crate::runtime::Runtime;
-
-/// The history file in the logs folder.
-pub(crate) const FILE: &str = "device_history.jsonl";
-/// The start environments' file (FT-ENV's capped file) in the logs folder: its size counts
-/// against the shared cap.
-pub(crate) const OTHER_FILE: &str = "start_environments.jsonl";
-/// The cap the two files share (setting 44: about 200 KB).
-pub(crate) const SHARED_CAP: u64 = 200 * 1024;
-/// The least this file may keep when the other file is large.
-pub(crate) const MIN_BUDGET: u64 = 8 * 1024;
+use crate::shell::ctl_calls::iso_utc;
 
 pub(crate) const ARRIVED: &str = "arrived";
 pub(crate) const REMOVED: &str = "removed";
@@ -95,9 +83,7 @@ impl Seen {
 
 /// Writes the history file.
 pub(crate) struct Recorder {
-    path: PathBuf,
-    other: PathBuf,
-    cap: u64,
+    dir: PathBuf,
     clock: Arc<dyn Clock>,
     /// The devices of the last list; None before the first one (the start).
     known: Mutex<Option<BTreeMap<String, Seen>>>,
@@ -106,89 +92,49 @@ pub(crate) struct Recorder {
 impl Recorder {
     pub(crate) fn new(logs_dir: &Path, clock: Arc<dyn Clock>) -> Self {
         Self {
-            path: logs_dir.join(FILE),
-            other: logs_dir.join(OTHER_FILE),
-            cap: SHARED_CAP,
+            dir: logs_dir.to_path_buf(),
             clock,
             known: Mutex::new(None),
         }
     }
 
-    #[cfg(test)]
-    pub(crate) fn with_cap(mut self, cap: u64) -> Self {
-        self.cap = cap;
-        self
-    }
-
     /// The device list now. The first list is the start ("present at start"); each later one
     /// writes a line for every device that came or went since the one before.
     pub(crate) fn update(&self, now: Vec<Seen>) {
-        let time = iso_utc(self.clock.now());
+        let secs = self
+            .clock
+            .now()
+            .duration_since(UNIX_EPOCH)
+            .map_or(0, |d| d.as_secs());
+        let time = iso_utc(secs);
         let now: BTreeMap<String, Seen> = now.into_iter().map(|d| (d.ids.clone(), d)).collect();
         let mut known = lock(&self.known);
-        let mut text = String::new();
+        let mut lines: Vec<String> = Vec::new();
         match known.as_ref() {
             None => {
                 for device in now.values() {
-                    text.push_str(&device.line(&time, PRESENT));
+                    lines.push(&device.line(&time, PRESENT));
                 }
             }
             Some(before) => {
                 for (ids, device) in &now {
                     if !before.contains_key(ids) {
-                        text.push_str(&device.line(&time, ARRIVED));
+                        lines.push(&device.line(&time, ARRIVED));
                     }
                 }
                 for (ids, device) in before {
                     if !now.contains_key(ids) {
-                        text.push_str(&device.line(&time, REMOVED));
+                        lines.push(&device.line(&time, REMOVED));
                     }
                 }
             }
         }
         *known = Some(now);
-        if !text.is_empty() {
-            self.append(&text);
-            self.trim();
-        }
-    }
-
-    fn append(&self, text: &str) {
-        let written = OpenOptions::new()
-            .create(true)
-            .append(true)
-            .open(&self.path)
-            .and_then(|mut file| file.write_all(text.as_bytes()));
-        if let Err(error) = written {
-            log::warn!("Device history not written: {error}");
-        }
-    }
-
-    /// The oldest whole lines go until this file and the other fit the shared cap; the newest
-    /// line always stays.
-    fn trim(&self) {
-        let Ok(meta) = std::fs::metadata(&self.path) else {
-            return;
-        };
-        let other = std::fs::metadata(&self.other).map_or(0, |m| m.len());
-        let budget = self.cap.saturating_sub(other).max(MIN_BUDGET.min(self.cap));
-        if meta.len() <= budget {
-            return;
-        }
-        let Ok(data) = std::fs::read(&self.path) else {
-            return;
-        };
-        let keep = usize::try_from(budget).unwrap_or(usize::MAX);
-        let mut start = 0;
-        while data.len() - start > keep {
-            match data[start..].iter().position(|b| *b == b'\n') {
-                Some(end) if start + end + 1 < data.len() => start += end + 1,
-                _ => break,
-            }
-        }
-        if start > 0 {
-            if let Err(error) = write_bytes_unnoted(&self.path, &data[start..], &*self.clock) {
-                log::warn!("Device history not trimmed: {error}");
+        for line in &lines {
+            if let Err(error) =
+                start_records::append(&self.dir, Record::DeviceHistory, line, &*self.clock)
+            {
+                log::warn!("Device history not written: {error}");
             }
         }
     }
@@ -214,32 +160,10 @@ pub(crate) fn follow(runtime: &Runtime, logs_dir: &Path) {
     engine.follow_device_changes(Arc::new(move || recorder.update(seen_of(&list))));
 }
 
-/// `t` as UTC `YYYY-MM-DDTHH:MM:SSZ`.
-pub(crate) fn iso_utc(t: SystemTime) -> String {
-    let secs = t.duration_since(UNIX_EPOCH).map_or(0, |d| d.as_secs());
-    let days = i64::try_from(secs / 86_400).unwrap_or(0);
-    let rest = secs % 86_400;
-    let z = days + 719_468;
-    let era = z.div_euclid(146_097);
-    let doe = z - era * 146_097;
-    let yoe = (doe - doe / 1460 + doe / 36_524 - doe / 146_096) / 365;
-    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
-    let mp = (5 * doy + 2) / 153;
-    let day = doy - (153 * mp + 2) / 5 + 1;
-    let month = if mp < 10 { mp + 3 } else { mp - 9 };
-    let year = yoe + era * 400 + i64::from(month <= 2);
-    format!(
-        "{year:04}-{month:02}-{day:02}T{:02}:{:02}:{:02}Z",
-        rest / 3600,
-        (rest % 3600) / 60,
-        rest % 60
-    )
-}
-
 /// The file's lines as JSON, oldest first, and the file's size; a missing file is empty and
 /// a line that is not JSON is skipped.
 pub(crate) fn read(logs_dir: &Path) -> (Vec<Value>, u64) {
-    let path = logs_dir.join(FILE);
+    let path = start_records::path(logs_dir, Record::DeviceHistory);
     let bytes = std::fs::metadata(&path).map_or(0, |m| m.len());
     let text = std::fs::read(&path)
         .map(|d| String::from_utf8_lossy(&d).into_owned())
