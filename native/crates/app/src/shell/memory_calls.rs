@@ -84,7 +84,7 @@ fn register_with(api: &ControlApi, env: Env) {
         .reads()
         .arg(
             "windows",
-            flag_arg("true: also each open window's lines (graphics device, screen, size, items, types, pictures)."),
+            flag_arg("true: also each open window's lines (graphics device, screen, size, items, types, pictures, Qt graphics figures)."),
         )
         .arg(
             "breakdown",
@@ -212,8 +212,12 @@ fn perf_memory(env: &Env, args: &Map<String, Value>) -> Result<Value, CallError>
     };
     let windows = if flag(args, "windows") {
         let tracer = env.tracer.clone();
+        // The walk and Qt's graphics figures (S231) are read together on the window thread.
         let walked = hop(env.main.as_ref(), env.hop_limit, move || {
-            tracer.memory_windows(TOP_TYPES)
+            tracer.memory_windows(TOP_TYPES).map(|read| {
+                let graphics = tracer.memory_graphics(&read.windows);
+                (read, graphics)
+            })
         })
         .map_err(|started| timeout_error("perf.memory's window walk", env.hop_limit, started))?;
         Some(walked)
@@ -236,8 +240,15 @@ fn perf_memory(env: &Env, args: &Map<String, Value>) -> Result<Value, CallError>
         answer["breakdown"] = breakdown.to_json();
     }
     match windows {
-        Some(Ok(walked)) => {
-            answer["windows"] = walked.windows.to_json();
+        Some(Ok((walked, graphics))) => {
+            let mut list = walked.windows.to_json();
+            // Each window also answers its graphics figures (S231) where the program has them.
+            if let (Some(graphics), Some(items)) = (graphics, list.as_array_mut()) {
+                for (item, figures) in items.iter_mut().zip(graphics) {
+                    item["graphics"] = figures.to_json();
+                }
+            }
+            answer["windows"] = list;
             answer["windows_took_ms"] = json!(walked.took_ms);
         }
         Some(Err(why)) => answer["windows"] = json!({ "error": why }),
