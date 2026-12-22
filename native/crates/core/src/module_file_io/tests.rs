@@ -636,3 +636,41 @@ fn a_file_that_vanished_before_the_read_is_missing_not_damaged() {
     assert_eq!(read_text(&gone).unwrap_err(), DamageState::default());
     assert_eq!(damage_state(&gone), DamageState::default());
 }
+
+/// 01 S242: History's append-only files go through the shared save's guarded append: the
+/// folder made, the data added at the end, no wait while nothing refuses. Fails on the old
+/// code: there was no `append_guarded` (History opened its files itself).
+#[test]
+fn a_guarded_append_makes_the_folder_and_adds_at_the_end() {
+    let temp = Temp::new("append");
+    let path = temp.0.join("history").join("settings.jsonl");
+    let clock = Waits(Mutex::new(Vec::new()));
+    append_guarded(&path, b"one\n", &clock).unwrap();
+    append_guarded(&path, b"two\n", &clock).unwrap();
+    assert_eq!(fs::read(&path).unwrap(), b"one\ntwo\n");
+    assert!(clock.0.lock().unwrap().is_empty());
+}
+
+/// 01 S242: an append Windows refuses is tried again after the swap's waits, then fails with
+/// the old program's words; History is not the user's save, so the failure is not kept for
+/// the save notice. Fails on the old code: there was no `append_guarded`.
+#[test]
+fn a_refused_append_waits_like_a_swap_and_is_not_the_saves_failure() {
+    if !cfg!(windows) {
+        return;
+    }
+    let temp = Temp::new("append-refused");
+    // A folder where the file should be: Windows refuses to open it (access denied).
+    let path = temp.0.join("settings.jsonl");
+    fs::create_dir_all(&path).unwrap();
+    let clock = Waits(Mutex::new(Vec::new()));
+    begin_save();
+    let error = append_guarded(&path, b"one\n", &clock).unwrap_err();
+    assert_eq!(*clock.0.lock().unwrap(), SWAP_WAITS.to_vec());
+    assert!(
+        masked(&error.text, &temp.0).starts_with("[Errno 13] Permission denied: '<TMP>"),
+        "{}",
+        error.text
+    );
+    assert!(last_write_failure().is_none());
+}

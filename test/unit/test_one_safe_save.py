@@ -1,0 +1,253 @@
+# -*- coding: utf-8; -*-
+
+# SPDX-License-Identifier: GPL-3.0-only
+
+"""One shared safe save (01 S242, setting 30 a): every program data file
+(settings, profiles, module files, History, the Library, the program's plugin
+state, recovery copies) is written through core's
+`module_file_io::write_bytes` (whole files) or `append_guarded` (History's
+append-only files). A direct file write (`fs::write`, `File::create`,
+`OpenOptions::new`, `fs::rename`, `fs::copy`) anywhere else in the program's
+crates must be on the written allowed list below, with its reason: files that
+are not data files (logs, trace files, downloads, markers), the Device Helper
+(its own process) and the plugin crates (no link to the program's core).
+
+Pure file reading; no Qt, no cargo."""
+
+from __future__ import annotations
+
+import re
+from pathlib import Path
+
+_ROOT = Path(__file__).resolve().parents[2]
+_CRATES = _ROOT / "native" / "crates"
+_OWNER = "native/crates/core/src/module_file_io.rs"
+
+_WRITE = re.compile(
+    r"\b(?:fs::write|File::create|OpenOptions::new|fs::rename|fs::copy)\s*\("
+)
+# An inline test module: everything after it is test code.
+_TEST_MOD = re.compile(
+    r"^[ \t]*#\[cfg\(test\)\][ \t]*\r?\n"
+    r"[ \t]*(?:pub(?:\([^)]*\))?[ \t]+)?mod[ \t]+\w+[ \t]*\{",
+    re.MULTILINE,
+)
+
+_LOGS = "a log or trace file the program appends to and turns over, not a data file"
+_MOVE = "moves or copies a file that is already there (a rename or a copy), not a save"
+_DOWNLOAD = "a download's .part file, renamed when the download is whole"
+_OS = "a short-lived work file of a Windows call (a script or a result), not data"
+
+# Direct writes outside the shared save, each with its reason (setting 30 a).
+ALLOWED: dict[str, str] = {
+    "native/crates/app/src/logs.rs": _LOGS,
+    "native/crates/app/src/shell/qt_log.rs": _LOGS,
+    "native/crates/core/src/activity_log.rs": _LOGS,
+    "native/crates/core/src/log.rs": _LOGS,
+    "native/crates/core/src/log_file.rs": _LOGS,
+    "native/crates/core/src/trace/state.rs": _LOGS,
+    "native/crates/core/src/trace/storage.rs": (
+        "a trace file the person saves from the Trace tab"
+    ),
+    "native/crates/input_tester/src/log.rs": (
+        "the Input Tester's own log (its own process)"
+    ),
+    "native/crates/ui/src/backends/live_log.rs": (
+        "the Live log's saved text and its emptied log, not a data file"
+    ),
+    "native/crates/core/src/config/loading.rs": (
+        "keeps a damaged settings file aside as a .bad copy (a rename)"
+    ),
+    "native/crates/core/src/library/move_to.rs": _MOVE,
+    "native/crates/core/src/module_folders.rs": _MOVE,
+    "native/crates/core/src/module_pictures.rs": _MOVE,
+    "native/crates/core/src/module_store.rs": (
+        "keeps a deleted module file aside as a copy (a rename)"
+    ),
+    "native/crates/ui/src/device_map/hardware.rs": _MOVE,
+    "native/crates/app/src/test_mode/snapshots.rs": (
+        "test mode only: a copy of the test home for a snapshot"
+    ),
+    "native/crates/app/src/test_mode/test_home.rs": (
+        "test mode only: the test home's marker file"
+    ),
+    "native/crates/app/src/test_mode.rs": (
+        "test mode only: the fake devices' files in the test home"
+    ),
+    "native/crates/app/src/tool_hosts/update_tool.rs": _DOWNLOAD,
+    "native/crates/os_win/src/http.rs": _DOWNLOAD,
+    "native/crates/os_win/src/voice_downloads.rs": _DOWNLOAD,
+    "native/crates/os_win/src/speech/edge.rs": (
+        "a spoken text's sound file in the speech cache"
+    ),
+    "native/crates/ui/src/update.rs": _DOWNLOAD,
+    "native/crates/app/src/library_owners/configs.rs": (
+        "a picture in the photo cache, made again when missing"
+    ),
+    "native/crates/app/src/server.rs": (
+        "the control API's endpoint file, written private (pipe::write_private_file) "
+        "and renamed"
+    ),
+    "native/crates/app/src/shell/diag_calls/bundle.rs": (
+        "the Save Diagnostics zip the person asked for"
+    ),
+    "native/crates/os_win/src/diagnostics.rs": (
+        "the Save Diagnostics zip, written as .part and renamed"
+    ),
+    "native/crates/os_win/src/pipe.rs": (
+        "a private file (its access list set) for the control API, renamed"
+    ),
+    "native/crates/os_win/src/file_identity.rs": (
+        "opens a file to ask its identity; writes nothing"
+    ),
+    "native/crates/os_win/src/instance_win.rs": _OS,
+    "native/crates/os_win/src/device_reset.rs": _OS,
+    "native/crates/os_win/src/power_requests.rs": _OS,
+    "native/crates/os_win/src/input_tester_link.rs": (
+        "the Input Tester's hand-over file, read by the tester's own process"
+    ),
+    "native/crates/input_tester/src/result.rs": (
+        "the Input Tester's result file (its own process)"
+    ),
+    "native/crates/helper/src/drivers.rs": (
+        "the Device Helper: its own process, with no link to the program's core "
+        "(setting 30 a)"
+    ),
+    "native/crates/helper/src/runner.rs": (
+        "the Device Helper: its own process, with no link to the program's core "
+        "(setting 30 a)"
+    ),
+    "native/crates/plugin_elite/src/dispatch/keybinds.rs": (
+        "a plugin crate: no link to the program's core (setting 30 a)"
+    ),
+    "native/crates/plugin_elite/src/snapshots.rs": (
+        "a plugin crate: no link to the program's core (setting 30 a)"
+    ),
+    "native/crates/plugin_elite/src/store.rs": (
+        "a plugin crate: no link to the program's core (setting 30 a)"
+    ),
+    "native/crates/plugin_elite/src/util.rs": (
+        "a plugin crate: no link to the program's core (setting 30 a)"
+    ),
+}
+
+# TEMP (TMP-1242): removed at the move of these saves to the shared save (S242)
+# Data-file saves that still write by themselves: files the 2026-12-22 contract gives
+# no owner. Each must move to the shared save; then its entry goes (or, for a file
+# that keeps only markers, moves to ALLOWED with that reason).
+TO_MOVE: dict[str, str] = {
+    "native/crates/core/src/library/disk.rs": (
+        "the Library's files (a temporary file, then a rename)"
+    ),
+    "native/crates/core/src/library_build.rs": (
+        "a built Library file (a temporary file, then a rename)"
+    ),
+    "native/crates/core/src/library_copy/disk.rs": "a copied Library profile",
+    "native/crates/core/src/library_copy/helpers.rs": "a Library copy's current file",
+    "native/crates/core/src/library_profiles.rs": (
+        "a Library profile (a temporary file, then a rename)"
+    ),
+    "native/crates/core/src/recovery.rs": (
+        "a recovery copy (a temporary file, then a rename)"
+    ),
+    "native/crates/core/src/plugins/state.rs": (
+        "the program's plugin state (and its call and quit markers)"
+    ),
+    "native/crates/core/src/screen_saver/device_disable.rs": (
+        "Screen Saver Mode's list of disabled devices"
+    ),
+    "native/crates/app/src/library_owners.rs": "a Library file written by its owner",
+    "native/crates/app/src/library_store/pack.rs": (
+        "a Device Pack's pictures in a device folder"
+    ),
+}
+
+
+def _is_test_file(path: Path) -> bool:
+    parts = path.relative_to(_CRATES).parts
+    return (
+        path.name in ("tests.rs", "testkit.rs")
+        or path.name.endswith("_tests.rs")
+        or "tests" in parts[2:-1]
+        or "testdata" in parts
+    )
+
+
+def direct_writes(text: str) -> list[int]:
+    """The line numbers of direct file writes in `text`, test modules left out."""
+    cut = _TEST_MOD.search(text)
+    if cut:
+        text = text[: cut.start()]
+    return [
+        n
+        for n, line in enumerate(text.splitlines(), 1)
+        if _WRITE.search(line) and not line.lstrip().startswith("//")
+    ]
+
+
+def writers() -> dict[str, list[int]]:
+    """Every program source file (crate `src`, no tests) with a direct file write."""
+    found: dict[str, list[int]] = {}
+    for path in sorted(_CRATES.glob("*/src/**/*.rs")):
+        if _is_test_file(path):
+            continue
+        hits = direct_writes(path.read_text(encoding="utf-8", errors="replace"))
+        if hits:
+            found[path.relative_to(_ROOT).as_posix()] = hits
+    return found
+
+
+def outside(found: dict[str, list[int]]) -> dict[str, list[int]]:
+    """The writers that are neither the owner nor on a list."""
+    listed = set(ALLOWED) | set(TO_MOVE) | {_OWNER}
+    return {f: lines for f, lines in found.items() if f not in listed}
+
+
+def test_every_direct_write_is_the_shared_save_or_on_the_list() -> None:
+    stray = outside(writers())
+    assert not stray, (
+        "These files write data files without the shared save "
+        "(module_file_io::write_bytes / append_guarded): move them to it, or put "
+        f"them on ALLOWED with the reason (01 S242): {stray}"
+    )
+
+
+def test_the_guard_fails_on_a_new_direct_write() -> None:
+    text = 'fn save(p: &Path) {\n    std::fs::write(p, b"x").unwrap();\n}\n'
+    assert direct_writes(text) == [2]
+    found = {"native/crates/core/src/new_writer.rs": [2]}
+    assert outside(found) == found
+    # A write in a test module is not the program's.
+    tested = (
+        "fn a() {}\n#[cfg(test)]\nmod tests {\n"
+        "    fn b() { std::fs::write(p, x); }\n}\n"
+    )
+    assert direct_writes(tested) == []
+
+
+def test_settings_and_history_write_through_the_shared_save() -> None:
+    """Fails on the old code: config/writing.rs had its own write_atomic and
+    history/files.rs its own swap and append."""
+    found = writers()
+    for moved in (
+        "native/crates/core/src/config/writing.rs",
+        "native/crates/core/src/history/files.rs",
+    ):
+        assert moved not in found, (moved, found.get(moved))
+        assert moved not in ALLOWED and moved not in TO_MOVE
+    history = (_ROOT / "native/crates/core/src/history/files.rs").read_text(
+        encoding="utf-8"
+    )
+    assert "append_guarded(" in history
+    owner = (_ROOT / _OWNER).read_text(encoding="utf-8")
+    assert "pub fn append_guarded(" in owner
+    assert re.search(r"#\[track_caller\]\s*pub fn write_bytes\(", owner)
+
+
+def test_every_listed_file_still_writes_and_has_a_reason() -> None:
+    found = writers()
+    for listed in (ALLOWED, TO_MOVE):
+        for path, reason in listed.items():
+            assert path in found, f"{path} no longer writes directly: unlist it"
+            assert reason.strip(), path
+    assert not set(ALLOWED) & set(TO_MOVE)
