@@ -195,3 +195,20 @@ recommended": push test-only fixes and re-run CI until green, at most 2 more pus
 anything touching program code waits for the user. If CI passes, re-run once to confirm.
 Screen Saver Mode in the installed build: started 13:36:53, devices disabled and displays
 off 13:38:53 (logs); wake not seen yet (user away).
+
+## 19:07 state (read first after a compaction)
+
+User rules added today (also in memory): no GitHub push or CI until the user says so; rapid
+development builds installed for testing, number stays 2.0.7; reusable measuring tools go
+into Live Log > Trace as unticked rows (project CLAUDE.md, AGENTS.md, 01 S205).
+Done since 15:00 and installed 19:04 (dev build, act/stage2 c3c32c498, local only):
+- Xbox output switch + fix 1 (pads unplug on a lower count) + fix 2 (real ViGEmBus check);
+  Output Module Setup on the Xbox card opens Xbox Setup (226). Tested live by the user.
+- Window speed (D-WINDOW-SPEED-OWNER): AskOnce is the one per-build owner; all slow windows
+  moved onto it; follow-ups 227-230 and FU-231 (OSC picker) / FU-232 (claims refresh) fixed;
+  Live Log draws once and adds lines during a Run; Live view double-lines bug fixed; three
+  new Response Times rows (D-TRACE-RESPONSE-ROWS). Measured: vJoy Viewer 1.9 -> 0.37 s, Live
+  Log 2.8 -> 0.23 s, Mapping Editor 1.1 -> 0.49 s (claude/audits/2026-12-21-window-speed).
+- Checks: clippy x3 clean; crate tests 5153 + 1369 passed; window audit 8/8; window tests
+  445 passed + 1 fixed (Elite folder helper race); living documents updated.
+Open: to-do 231 (shim window-tools tests stall beside heavy builds). Nothing pushed.
