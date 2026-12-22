@@ -24,3 +24,10 @@ Newest state: 05:52. Worktree `E:\RustBuild\wt\act-stage2`, branch act/stage2 (l
 - Target measure (06:27, user): committed memory (private bytes), not the working set.
 - Measuring additions approved (06:30, user "add the minimal Qt baseline test as well"): a minimal Qt Quick baseline with the same Qt 6.11.2 (C:\Qt\6.11.2\msvc2022_64\bin\qml.exe running a one-window QML file; a second variant with Qt Quick Controls ApplicationWindow), measured shown, minimized and hidden: the floor. Also planned without a build: a destroy-on-close experiment (test copy with a patched copy of the loose QML resources under E:\RustBuild\mem), QML_SHOW_UNIT_STATS / qt.qml.diskcache on test copies, VMMap per category (heaps, stacks, image, mapped) in the tray state, UMDH heap snapshots with call stacks (needs GFlags +ust on gremlin_app.exe: asked the user).
 - GFlags +ust approved (06:33, user "approve as recommended"): for gremlin_app.exe only (test copies), set at measuring time, removed with -ust afterwards; gremlin_platforms.exe untouched.
+
+## PC load and memory watch (REQUIRED during every build and measuring run; user 06:32)
+The PC became unresponsive twice during builds while the user was away. Always run the watch while anything heavy runs, and re-arm it every 30 min (Monitor expires):
+`powershell.exe -NoProfile -ExecutionPolicy Bypass -File "E:/RustBuild/mem/pc_watch.ps1"` (a copy of the scratchpad's mem_heartbeat2.ps1).
+- Every 30 s: free RAM, commit, total processor, build processes (cargo, rustc, link, cl, sccache), test copies, the user's copy, test windows on the main screen; a line every 3 min and at once on any warning.
+- Free RAM < 8 GB or commit within 8 GB of the limit: WARNING. Free RAM < 6 GB: it stops the test copies (gremlin_app.exe, ours) and lowers the build processes to below-normal priority. It never touches gremlin_platforms.exe.
+- Rules kept: one heavy job at a time (one build or one test suite), at most 4 heavy builds ever (pc-load-limits), one load loop at a time.
