@@ -17,6 +17,8 @@ pub(crate) use gremlin_core::json_value::truthy_opt as truthy;
 
 pub const PROTOCOL_VERSION: u64 = 2;
 pub const LINK: &str = "control";
+/// The `client` each request carries, so the program's API row names this caller (13 S138).
+pub const CLIENT: &str = "gremlin-ctl";
 pub const USER_DATA_FOLDER: &str = "Gremlin Platforms";
 /// Points the client at another endpoint.json (tests, a second user folder).
 pub const ENDPOINT_ENV: &str = "GREMLIN_CTL_ENDPOINT";
@@ -227,6 +229,15 @@ pub struct Client {
 /// How long one read wait lasts before the interrupt check.
 const WAIT_SLICE: Duration = Duration::from_millis(100);
 
+/// One request: `{"call", "args", "client": "gremlin-ctl"}`.
+fn request_frame(name: &str, args: Map<String, Value>) -> Frame {
+    let mut request = Frame::new();
+    request.insert("call".into(), name.into());
+    request.insert("args".into(), Value::Object(args));
+    request.insert(gremlin_core::control::CLIENT_KEY.into(), CLIENT.into());
+    request
+}
+
 pub(crate) fn seconds(s: f64) -> Duration {
     // Ten years stands for "no limit"; it also keeps from_secs_f64 from panicking.
     Duration::try_from_secs_f64(s.clamp(0.0, 315_360_000.0)).unwrap_or(Duration::from_secs(1))
@@ -248,9 +259,7 @@ impl Client {
         let Some(conn) = self.conn.as_ref() else {
             return Err(ClientError::StoppedAnswering(STOPPED_TEXT.into()));
         };
-        let mut request = Frame::new();
-        request.insert("call".into(), name.into());
-        request.insert("args".into(), Value::Object(args));
+        let request = request_frame(name, args);
         let pressed = |this: &Self| this.interrupted.is_some_and(|f| f());
         if pressed(self) {
             return Err(ClientError::Interrupted);
@@ -397,6 +406,27 @@ pub fn connect_interruptible(
         .get("program_version")
         .map_or_else(String::new, |v| py_str(Some(v)));
     Ok(client)
+}
+
+#[cfg(test)]
+mod request_tests {
+    use super::*;
+
+    // Fails on the old code (13 S138): the request carried only call and args, so the
+    // program's API row couldn't name gremlin-ctl as the caller (the program reads `client`).
+    #[test]
+    fn each_request_names_gremlin_ctl_as_its_client() {
+        let mut args = Map::new();
+        args.insert("id".into(), "tools.options".into());
+        let request = request_frame("window.open", args);
+        assert_eq!(request.get("call"), Some(&Value::from("window.open")));
+        assert_eq!(
+            request.get("args"),
+            Some(&serde_json::json!({"id": "tools.options"}))
+        );
+        assert_eq!(request.get("client"), Some(&Value::from("gremlin-ctl")));
+        assert_eq!(request.len(), 3);
+    }
 }
 
 #[cfg(test)]
