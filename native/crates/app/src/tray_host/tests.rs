@@ -364,3 +364,16 @@ fn showing_the_window_from_the_tray_writes_a_tray_out_memory_line() {
     assert!(written > 0, "no tray out line in the Memory row");
     assert_eq!(after, written, "a refused leave wrote a tray out line");
 }
+
+/// 13 S153: with no tray made, the control API's view of it answers "no icon, not trayed" and a
+/// request is not handed on (so `tray.set in` has nothing to hide to).
+#[cfg(feature = "qt")]
+#[test]
+fn the_control_view_of_a_missing_tray_shows_no_icon_and_takes_no_request() {
+    let none = QtTrayControl { address: || 0 };
+    assert!(!none.shown());
+    assert!(!none.trayed());
+    assert_eq!(none.tooltip(), "");
+    assert!(!none.request(true));
+    assert!(!none.request(false));
+}
