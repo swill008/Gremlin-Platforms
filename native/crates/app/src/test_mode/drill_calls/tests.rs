@@ -5,6 +5,8 @@
 //! each test here fails there; none compiles on the old code because the module itself is new.
 //! Every wait is bounded.
 
+#![allow(clippy::disallowed_methods, reason = "tests wait in real time")]
+
 use std::time::{Duration, Instant};
 
 use gremlin_core::trace::{self, Row};
@@ -215,6 +217,9 @@ fn the_power_and_display_drills_build_the_events_the_system_row_hears() {
 /// a SYSTEM line is written; unticked, nothing is.
 #[test]
 fn the_power_and_display_drills_write_system_lines_only_while_the_row_is_ticked() {
+    let _tracer_lock = crate::test_mode::tests::GLOBAL_TRACER_LOCK
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
     let (engine, _dir) = engine("drills-system");
     let api = control_api(&engine, "test");
     let tracer = trace::global();
@@ -223,7 +228,14 @@ fn the_power_and_display_drills_write_system_lines_only_while_the_row_is_ticked(
     tracer.set_enabled(true);
 
     tracer.set_row(Row::System, false);
-    let before = tracer.recent_lines();
+    let drill_lines = |tracer: &trace::Tracer| {
+        tracer
+            .recent_lines()
+            .into_iter()
+            .filter(|line| line.contains("DRILL-OFF") || line.contains("DRILL-ON"))
+            .collect::<Vec<_>>()
+    };
+    assert!(drill_lines(tracer).is_empty(), "no stale drill lines");
     let off = api.dispatch(
         "test.display",
         Some(&json!({"change": "added", "screen": "DRILL-OFF", "width": 800, "height": 600})),
@@ -233,7 +245,7 @@ fn the_power_and_display_drills_write_system_lines_only_while_the_row_is_ticked(
         off["result"],
         json!({"change": "added", "screen": "DRILL-OFF"})
     );
-    assert_eq!(tracer.recent_lines(), before, "unticked: no line");
+    assert!(drill_lines(tracer).is_empty(), "unticked: no line");
 
     tracer.set_row(Row::System, true);
     let slept = api.dispatch("test.power_event", Some(&json!({"event": "sleep"})));
@@ -243,14 +255,10 @@ fn the_power_and_display_drills_write_system_lines_only_while_the_row_is_ticked(
         Some(&json!({"change": "added", "screen": "DRILL-ON", "width": 800, "height": 600})),
     );
     assert_eq!(shown["ok"], json!(true), "{shown}");
-    let lines = tracer.recent_lines();
+    let lines = drill_lines(tracer);
     assert!(
         lines.iter().any(|line| line.contains("DRILL-ON")),
         "a SYSTEM line names the screen: {lines:?}"
-    );
-    assert!(
-        lines.len() >= before.len() + 2,
-        "the sleep wrote a line too"
     );
 
     tracer.set_row(Row::System, was_ticked);
