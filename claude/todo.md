@@ -6,14 +6,30 @@ Only valid concerns are tracked here (user, 2026-12-11: "I want to track only va
 
 | Status | Items |
 |---|---|
-| OPEN | 13 |
+| OPEN | 17 |
 | PARTLY | 2 |
 | HANDS-ON | 7 |
 | PLANNED | 19 |
 | PARKED | 10 |
-| Total | 50 |
+| Total | 54 |
 
 ## Open concerns
+
+227. OPEN (checked 2026-12-21) The Device Bindings rows can't share one device-answer snapshot across rows yet.
+    Found by WS-C (window-speed batch, D-WINDOW-SPEED-OWNER): `scan(real)` is called once per row by binding_pages/control_layout/rows_build.rs `parent_details`, through traits.rs, the binding_pages.rs macro and testkit.rs. Each scan now asks each question once, but not once per page build. The fix is a batch method (e.g. `scans(&[...])`) on the `Page` trait plus rows_build.rs.
+    Proof: native/crates/ui/src/backends/layout_profile.rs `input_scan`; native/crates/ui/src/binding_pages/control_layout/rows_build.rs.
+
+228. OPEN (checked 2026-12-21) Each Home card's picture still reads its module file once more per build.
+    Found by WS-D: the photo's own read of module.json happens inside `HardwareRules::photo_url` (native/crates/ui/src/device_map/photo_url.rs, via modules_world::device_photo), which can't take the per-build read yet. The fix is to let `photo_url` take a document already read.
+    Proof: native/crates/ui/src/device_map/photo_url.rs; native/crates/app/src/modules_world.rs `device_photo`.
+
+229. OPEN (checked 2026-12-21) The vJoy picker's module-claims read is still a fresh folder read once per notice.
+    Found by WS-E: `OutputModule::vjoy_module_claims` forces `refresh_claims()` (a read of every module file). It now runs once per notice instead of once per picker. A timed cache was rejected on purpose (it could show a stale list after a module file change). A notice-scoped snapshot owned by the output module would remove it.
+    Proof: native/crates/core/src/modules/output.rs `vjoy_module_claims`, `refresh_claims`.
+
+230. OPEN (checked 2026-12-21) The real program's Health count in the control API `state` call doesn't use the one-build snapshot.
+    Found by WS-A: `state` uses main_health::HealthCount in the real program, which is unchanged. Only the test-mode fallback (`broken_count_of(profile, &self.build_facts())`) was moved to the snapshot.
+    Proof: native/crates/app/src/main_health.rs `HealthCount`; native/crates/app/src/test_mode/engine_calls.rs `state`.
 
 18. PARTLY (checked 2026-12-16) There is no screenshot test suite across UI scales (70 to 200 %).
     The Python fit tests went with the Python program; the one fit test found is native/crates/ui/src/layout_qml_tests.rs:591, which runs at one scale. The window audit opens every window at one scale.
