@@ -15,10 +15,10 @@ use windows::Win32::UI::WindowsAndMessaging::SendMessageW;
 
 use super::*;
 
-fn collector() -> (
-    Arc<Mutex<Vec<SystemEvent>>>,
-    Arc<dyn Fn(SystemEvent) + Send + Sync>,
-) {
+type SeenEvents = Arc<Mutex<Vec<SystemEvent>>>;
+type EventSink = Arc<dyn Fn(SystemEvent) + Send + Sync>;
+
+fn collector() -> (SeenEvents, EventSink) {
     let seen = Arc::new(Mutex::new(Vec::new()));
     let sink = Arc::clone(&seen);
     (seen, Arc::new(move |e| lock(&sink).push(e)))

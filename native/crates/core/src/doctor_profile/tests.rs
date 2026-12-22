@@ -148,18 +148,20 @@ fn a_script_mode_variable_reaches_its_mode() {
 
 #[test]
 fn actions_with_nothing_chosen_are_found() {
-    let mut p = Profile::default();
-    p.library = vec![
-        root("r1", &["m1", "m2", "m3", "m4", "m5", "m6", "m7", "m8"]),
-        action("m1", "map-to-vjoy", &[("vjoy-device-id", "1")]),
-        change_mode("m2", "Switch", &[]),
-        action("m3", "map-to-keyboard", &[]),
-        action("m4", "load-profile", &[("load-profile", "")]),
-        action("m5", "run-command", &[]),
-        action("m6", "play-sound", &[("filename", "  ")]),
-        action("m7", "map-to-mouse", &[("mode", "Button")]),
-        action("m8", "map-to-logical-device", &[]),
-    ];
+    let mut p = Profile {
+        library: vec![
+            root("r1", &["m1", "m2", "m3", "m4", "m5", "m6", "m7", "m8"]),
+            action("m1", "map-to-vjoy", &[("vjoy-device-id", "1")]),
+            change_mode("m2", "Switch", &[]),
+            action("m3", "map-to-keyboard", &[]),
+            action("m4", "load-profile", &[("load-profile", "")]),
+            action("m5", "run-command", &[]),
+            action("m6", "play-sound", &[("filename", "  ")]),
+            action("m7", "map-to-mouse", &[("mode", "Button")]),
+            action("m8", "map-to-logical-device", &[]),
+        ],
+        ..Profile::default()
+    };
     bind(&mut p, "Default", "1", "r1");
     let found = actions_without_target(&p);
     let kinds: Vec<&str> = found.iter().map(|f| f.kind.as_str()).collect();
@@ -182,37 +184,41 @@ fn actions_with_nothing_chosen_are_found() {
 
 #[test]
 fn actions_with_a_target_and_unused_actions_are_not_found() {
-    let mut p = Profile::default();
-    p.library = vec![
-        root("r1", &["m1", "m2", "m3"]),
-        action(
-            "m1",
-            "map-to-vjoy",
-            &[
-                ("vjoy-device-id", "1"),
-                ("vjoy-input-id", "3"),
-                ("vjoy-input-type", "button"),
-            ],
-        ),
-        change_mode("m2", "Unwind", &[]),
-        action("m3", "map-to-mouse", &[("mode", "Motion")]),
-        // Not used by any binding: not looked at.
-        action("m9", "run-command", &[]),
-    ];
+    let mut p = Profile {
+        library: vec![
+            root("r1", &["m1", "m2", "m3"]),
+            action(
+                "m1",
+                "map-to-vjoy",
+                &[
+                    ("vjoy-device-id", "1"),
+                    ("vjoy-input-id", "3"),
+                    ("vjoy-input-type", "button"),
+                ],
+            ),
+            change_mode("m2", "Unwind", &[]),
+            action("m3", "map-to-mouse", &[("mode", "Motion")]),
+            // Not used by any binding: not looked at.
+            action("m9", "run-command", &[]),
+        ],
+        ..Profile::default()
+    };
     bind(&mut p, "Default", "1", "r1");
     assert!(actions_without_target(&p).is_empty());
 }
 
 #[test]
 fn a_label_is_carried_to_the_finding() {
-    let mut p = Profile::default();
-    p.library = vec![
-        root("r1", &["m1"]),
-        element(&format!(
-            "<action id=\"m1\" type=\"run-command\">{}</action>",
-            prop_xml("string", "action-label", "Start tool")
-        )),
-    ];
+    let mut p = Profile {
+        library: vec![
+            root("r1", &["m1"]),
+            element(&format!(
+                "<action id=\"m1\" type=\"run-command\">{}</action>",
+                prop_xml("string", "action-label", "Start tool")
+            )),
+        ],
+        ..Profile::default()
+    };
     bind(&mut p, "Default", "1", "r1");
     let found = actions_without_target(&p);
     assert_eq!(found.len(), 1);

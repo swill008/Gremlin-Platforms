@@ -11,7 +11,6 @@
 //! the program's call site.
 
 use super::*;
-use crate::clock::Clock;
 use crate::trace_response::{startup_figure, step_of, Part, STEPS};
 use std::time::Duration;
 

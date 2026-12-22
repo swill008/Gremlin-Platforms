@@ -832,7 +832,7 @@ mod tests {
 
     #[test]
     fn a_lookup_borrows_the_table() {
-        let here = a_lookup_borrows_the_table as usize as u64;
+        let here = a_lookup_borrows_the_table as *const () as usize as u64;
         let base = module_of(here);
         assert_ne!(base, 0);
         let mut cache = ExportCache::new();
