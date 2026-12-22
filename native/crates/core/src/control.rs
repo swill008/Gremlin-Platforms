@@ -4,11 +4,14 @@
 //! checking, dispatch and its answers, the switch-off refusal, the request size limit, the
 //! `API:` log line and `hello`. The call half of the control API
 //! (spec 13 S9, S12, S24-S31); the pipe is served by the app. Held to
-//! `test/golden_files/control_answers.json`.
+//! `test/golden_files/control_answers.json`. Each call's caller (a request's `client`, or
+//! [`with_caller`] inside the program) and the observers told of every call after it ran
+//! (the Trace tab's API row, 13 S138).
 
 use std::cell::{Cell, RefCell};
 use std::collections::{BTreeMap, BTreeSet};
 use std::panic::{catch_unwind, AssertUnwindSafe};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Condvar, Mutex};
 use std::time::Duration;
 
@@ -34,6 +37,16 @@ pub const LOG_LINES_MAX: i64 = 2000;
 pub const BATCH_MAX: usize = 50;
 /// The `api.batch` call's name (a batch inside a batch is refused).
 pub const BATCH_CALL: &str = "api.batch";
+/// The request field naming the calling program (13 S138): gremlin-ctl sends `gremlin-ctl`,
+/// the MCP client `mcp`.
+pub const CLIENT_KEY: &str = "client";
+/// The longest `client` taken; a longer one, or one with other characters than a-z, 0-9, `:`
+/// and `-`, counts as [`UNKNOWN_CALLER`].
+pub const CLIENT_MAX: usize = 40;
+/// The caller of a request without a good `client`.
+pub const UNKNOWN_CALLER: &str = "unknown";
+/// The caller of a call made inside the program without [`with_caller`].
+pub const PROGRAM_CALLER: &str = "program";
 
 /// The error code of an answer (S25); clients read it, not the text.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -256,6 +269,20 @@ pub const SETTLED_KEY: &str = "settled";
 /// Work a call leaves for after its answer has been written (`program.exit`'s quit, 13 S61).
 pub type AfterJob = Box<dyn FnOnce() + Send>;
 
+/// One call as an observer is told of it, after it ran (13 S138): who made it, the call, its
+/// arguments as given, the time it took and its result (`ok` or the error code, never the
+/// answer's body).
+pub struct CallSeen<'a> {
+    pub caller: &'a str,
+    pub call: &'a str,
+    pub args: &'a Value,
+    pub took: Duration,
+    pub result: &'a str,
+}
+
+/// Told of each top-level call after it ran (see [`ControlApi::add_observer`]).
+pub type CallObserver = Arc<dyn Fn(&CallSeen<'_>) + Send + Sync>;
+
 struct Call {
     handler: Handler,
     main_thread: bool,
@@ -359,6 +386,53 @@ thread_local! {
     static SERVING: Cell<bool> = const { Cell::new(false) };
     // The after-answer work of the answer this thread is giving.
     static AFTER: RefCell<Vec<AfterJob>> = const { RefCell::new(Vec::new()) };
+    // Who makes the calls on this thread (13 S138); none: the program itself.
+    static CALLER: RefCell<Option<String>> = const { RefCell::new(None) };
+    // The observers are being told of a call on this thread (a call they make isn't told).
+    static OBSERVING: Cell<bool> = const { Cell::new(false) };
+}
+
+/// Runs `f` with `caller` as the caller of the calls it makes on this thread (13 S138): the
+/// plugin host names a plugin `plugin:<name>`. The caller before comes back after, also when
+/// `f` panics.
+pub fn with_caller<R>(caller: &str, f: impl FnOnce() -> R) -> R {
+    let before = CALLER.with(|c| c.replace(Some(caller.to_string())));
+    let _restore = CallerRestore(before);
+    f()
+}
+
+/// The caller of the calls on this thread: a request's `client`, what [`with_caller`] set,
+/// else [`PROGRAM_CALLER`].
+pub fn current_caller() -> String {
+    CALLER
+        .with(|c| c.borrow().clone())
+        .unwrap_or_else(|| PROGRAM_CALLER.to_string())
+}
+
+/// Puts the caller before [`with_caller`] back when it ends.
+struct CallerRestore(Option<String>);
+
+impl Drop for CallerRestore {
+    fn drop(&mut self) {
+        let before = self.0.take();
+        // `try_with`: the thread may be ending.
+        let _ = CALLER.try_with(|c| *c.borrow_mut() = before);
+    }
+}
+
+/// A request's `client`: 1 to [`CLIENT_MAX`] characters of a-z, 0-9, `:` and `-`; anything
+/// else, or none, is [`UNKNOWN_CALLER`].
+fn client_name(value: Option<&Value>) -> &str {
+    let good = |name: &str| {
+        (1..=CLIENT_MAX).contains(&name.len())
+            && name
+                .bytes()
+                .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b':' || b == b'-')
+    };
+    match value.and_then(Value::as_str) {
+        Some(name) if good(name) => name,
+        _ => UNKNOWN_CALLER,
+    }
 }
 
 /// The control API's calls and the way they run.
@@ -375,6 +449,9 @@ pub struct ControlApi {
     // After-answer work a handler left (it may run on the main thread); the call's own thread
     // takes it while it still holds the one-call lock.
     after: Mutex<Vec<AfterJob>>,
+    observers: Mutex<Vec<CallObserver>>,
+    // An observer was added: a call's one check while there is none.
+    observed: AtomicBool,
 }
 
 impl ControlApi {
@@ -394,6 +471,8 @@ impl ControlApi {
             reads: Mutex::new(BTreeSet::new()),
             idle_waiter: Mutex::new(None),
             after: Mutex::new(Vec::new()),
+            observers: Mutex::new(Vec::new()),
+            observed: AtomicBool::new(false),
         });
         let version = program_version.to_string();
         api.register(
@@ -423,6 +502,15 @@ impl ControlApi {
     /// Sets what a call's `wait: true` runs after it (`wait.idle`'s rules).
     pub fn set_idle_waiter(&self, waiter: IdleWaiter) {
         *lock(&self.idle_waiter) = Some(waiter);
+    }
+
+    /// Adds an observer told of every top-level call after it ran (13 S138: the API row, a
+    /// recording), on the calling thread, outside the one-call lock, before the after-answer
+    /// work. It must not wait; a call it makes is not told to the observers. With none, a
+    /// call does one check and reads no clock.
+    pub fn add_observer(&self, observer: CallObserver) {
+        lock(&self.observers).push(observer);
+        self.observed.store(true, Ordering::Release);
     }
 
     /// The clock the calls' limits are on (real time in the program, also in test mode).
@@ -510,7 +598,8 @@ impl ControlApi {
     }
 
     /// Runs one call; returns the answer `{"ok": true, "result"}` or `{"ok": false, "error",
-    /// "code"}`. Never fails. With the switch off nothing runs. Logs the call (S8).
+    /// "code"}`. Never fails. With the switch off nothing runs. Logs the call (S8) and, at the
+    /// top level, tells the observers (S138).
     pub fn dispatch(&self, call: &str, args: Option<&Value>) -> Value {
         self.dispatch_logged(call, args, true)
     }
@@ -529,17 +618,63 @@ impl ControlApi {
     }
 
     fn dispatch_logged(&self, call: &str, args: Option<&Value>, logged: bool) -> Value {
+        // S138: only a logged top-level call is told (a batch's calls and polls are inside
+        // one); with no observer, the first load is the one check.
+        let told = self.observed.load(Ordering::Acquire)
+            && logged
+            && DEPTH.with(Cell::get) == 0
+            && !OBSERVING.with(Cell::get);
+        let started = told.then(|| self.clock.monotonic());
         DEPTH.with(|d| d.set(d.get() + 1));
         let reply = self.dispatch_inner(call, args, logged);
         let depth = DEPTH.with(|d| {
             d.set(d.get().saturating_sub(1));
             d.get()
         });
+        if let Some(started) = started {
+            self.tell_observers(call, args, started, &reply);
+        }
         // Not served (a caller in the program): the answer is in the caller's hands now.
         if depth == 0 && !SERVING.with(Cell::get) {
             run_after_answer();
         }
         reply
+    }
+
+    /// Tells each observer of one finished call (S138), outside the one-call lock (the call
+    /// let it go). A panicking observer is logged; the answer stands.
+    fn tell_observers(&self, call: &str, args: Option<&Value>, started: Duration, reply: &Value) {
+        let took = self.clock.monotonic().saturating_sub(started);
+        let empty = Value::Object(Map::new());
+        let args = match args {
+            None | Some(Value::Null) => &empty,
+            Some(other) => other,
+        };
+        let result = if reply.get("ok") == Some(&Value::Bool(true)) {
+            "ok"
+        } else {
+            reply
+                .get("code")
+                .and_then(Value::as_str)
+                .unwrap_or(Code::Failed.as_str())
+        };
+        let caller = current_caller();
+        let seen = CallSeen {
+            caller: &caller,
+            call,
+            args,
+            took,
+            result,
+        };
+        let observers = lock(&self.observers).clone();
+        OBSERVING.with(|o| o.set(true));
+        for observer in observers {
+            if let Err(panic) = catch_unwind(AssertUnwindSafe(|| observer(&seen))) {
+                let text = panic_text(panic.as_ref());
+                ::log::error!(target: "system", "API: a call observer failed: {text}");
+            }
+        }
+        OBSERVING.with(|o| o.set(false));
     }
 
     fn dispatch_inner(&self, call: &str, args: Option<&Value>, logged: bool) -> Value {
@@ -806,20 +941,24 @@ impl ControlApi {
 
     /// One request (a frame's JSON object) to its answer. The server calls
     /// [`answered`](Self::answered) once it has written the answer (or failed to): the work a
-    /// call left for after its answer (`program.exit`'s quit) runs then.
+    /// call left for after its answer (`program.exit`'s quit) runs then. The request's
+    /// `client` is the caller of its call (13 S138; none: [`UNKNOWN_CALLER`]).
     pub fn handle_request(&self, request: &Value) -> Value {
         let stale = AFTER.with(|a| std::mem::take(&mut *a.borrow_mut()));
         if !stale.is_empty() {
             ::log::warn!(target: "system", "API: work left after an unwritten answer was dropped");
         }
         SERVING.with(|s| s.set(true));
-        let reply = match request.get("call").and_then(Value::as_str) {
-            Some(call) if request.is_object() => self.dispatch(call, request.get("args")),
-            _ => error_answer(
-                "A request is {\"call\": name, \"args\": {}}.",
-                Code::BadArgs,
-            ),
-        };
+        let caller = client_name(request.get(CLIENT_KEY));
+        let reply = with_caller(caller, || {
+            match request.get("call").and_then(Value::as_str) {
+                Some(call) if request.is_object() => self.dispatch(call, request.get("args")),
+                _ => error_answer(
+                    "A request is {\"call\": name, \"args\": {}}.",
+                    Code::BadArgs,
+                ),
+            }
+        });
         SERVING.with(|s| s.set(false));
         reply
     }
@@ -1045,6 +1184,26 @@ fn py_dumps(value: &Value, out: &mut String) {
     }
 }
 
+/// The log line's text cut to 120 characters.
+fn cut(text: String) -> String {
+    if text.chars().count() > 120 {
+        return text.chars().take(117).collect::<String>() + "...";
+    }
+    text
+}
+
+/// The names of the call's arguments for its log line, `{path, text}`, with the space
+/// before them ("" for none or for arguments that aren't an object).
+fn names_text(args: &Value) -> String {
+    match args {
+        Value::Object(map) if !map.is_empty() => {
+            let names: Vec<&str> = map.keys().map(String::as_str).collect();
+            format!(" {}", cut(format!("{{{}}}", names.join(", "))))
+        }
+        _ => String::new(),
+    }
+}
+
 /// The call's arguments for its log line, with the space before them ("" for none).
 fn short(args: &Value) -> String {
     let none = match args {
@@ -1060,23 +1219,34 @@ fn short(args: &Value) -> String {
     }
     let mut text = String::new();
     py_dumps(args, &mut text);
-    if text.chars().count() > 120 {
-        text = text.chars().take(117).collect::<String>() + "...";
-    }
-    format!(" {text}")
+    format!(" {}", cut(text))
 }
 
-/// The system-log line of one call (`API: <call> <args> -> ok|error: ...`); none for a good
+/// The arguments' text of a call's log line (S8; setting 32 a): the values of a call on the
+/// safe list ([`crate::control_safe`]), the names only of the others.
+fn args_text(name: &str, args: &Value) -> String {
+    if crate::control_safe::values_shown(name) {
+        short(&crate::control_safe::shown_args(name, args))
+    } else {
+        names_text(args)
+    }
+}
+
+/// The system-log line of one call (`API: <call> <args> -> ok|error: ...`), argument values
+/// only for a call on the safe list, else their names (`{path, text}`); none for a good
 /// `hello` (the version handshake before every call is not logged, S8).
 pub fn log_line(name: &str, args: &Value, reply: &Value) -> Option<String> {
     if reply.get("ok") == Some(&Value::Bool(true)) {
         if name == "hello" {
             return None;
         }
-        return Some(format!("API: {name}{} -> ok", short(args)));
+        return Some(format!("API: {name}{} -> ok", args_text(name, args)));
     }
     let error = reply.get("error").and_then(Value::as_str).unwrap_or("");
-    Some(format!("API: {name}{} -> error: {error}", short(args)))
+    Some(format!(
+        "API: {name}{} -> error: {error}",
+        args_text(name, args)
+    ))
 }
 
 #[cfg(test)]
