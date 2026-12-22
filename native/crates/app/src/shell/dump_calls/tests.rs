@@ -40,7 +40,8 @@ impl Source for Fake {
     }
 
     fn threads(&self) -> Vec<ThreadStack> {
-        if let Some(entered) = self.entered.lock().unwrap().take() {
+        let entered = self.entered.lock().unwrap().take();
+        if let Some(entered) = entered {
             entered.send(()).unwrap();
             let release = self.release.lock().unwrap().take().unwrap();
             release.recv_timeout(Duration::from_secs(10)).unwrap();

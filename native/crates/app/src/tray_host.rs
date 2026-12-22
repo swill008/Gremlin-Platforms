@@ -559,10 +559,7 @@ pub(crate) fn make_tray(window: u64, native: bool, host: &Arc<TrayHost>) -> Resu
         native,
         Arc::clone(host) as Arc<dyn TrayBackend>,
     )
-    .map(|tray| {
-        CURRENT_TRAY.store(tray, Ordering::SeqCst);
-        tray
-    })
+    .inspect(|tray| CURRENT_TRAY.store(*tray, Ordering::SeqCst))
     .map_err(|e| e.to_string())
 }
 

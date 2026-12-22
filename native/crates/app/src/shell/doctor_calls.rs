@@ -37,7 +37,7 @@ pub(crate) fn run(doctor: &Doctor, args: &Map<String, Value>) -> Result<Value, C
     let area = args.get("area").and_then(Value::as_str).map(str::trim);
     if let Some(area) = area {
         let areas = doctor.areas();
-        if !areas.iter().any(|a| *a == area) {
+        if !areas.contains(&area) {
             return Err(CallError::new(
                 format!(
                     "There is no doctor area {area:?}; the areas are: {}.",

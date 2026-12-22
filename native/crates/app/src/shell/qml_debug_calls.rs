@@ -38,12 +38,15 @@ pub(crate) const NOW_ASKED_BY: &str = "control API (qml.debug.start now)";
 pub(crate) type Restart =
     Arc<dyn Fn(&Map<String, Value>, NextStart) -> Result<Value, CallError> + Send + Sync>;
 
+/// The start itself: the services in, the server's state or the reason it did not start out.
+pub(crate) type StartFn = Arc<dyn Fn(&Services) -> Result<QmlDebugStatus, String> + Send + Sync>;
+
 /// A start in the running copy (13 S157): whether the copy was started ready, the server's state
 /// now, and the start itself (Qt's, on the window thread).
 pub(crate) struct Now {
     pub ready: Arc<dyn Fn() -> bool + Send + Sync>,
     pub status: Arc<dyn Fn() -> Option<QmlDebugStatus> + Send + Sync>,
-    pub start: Arc<dyn Fn(&Services) -> Result<QmlDebugStatus, String> + Send + Sync>,
+    pub start: StartFn,
 }
 
 impl Now {
