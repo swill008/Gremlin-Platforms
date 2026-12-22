@@ -756,6 +756,7 @@ fn handle_datagram(data: &[u8], peer: SocketAddr, ctx: &ReceiveContext) {
         }
         Err(error) => {
             ctx.malformed.fetch_add(1, Ordering::Relaxed);
+            ctx.shared.traffic().note_bad(&peer_text(peer));
             let reason = error.to_string();
             report_malformed(&ctx.log, peer, &reason);
             trace_malformed(tracer_of(&ctx.tracer), peer.ip(), &reason);
