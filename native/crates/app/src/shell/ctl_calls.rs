@@ -38,6 +38,8 @@ use gremlin_ui::backends::options_window::layout;
 use gremlin_ui::options_window::{self as options, EntryRole, Key, OptionsBackend};
 use serde_json::{json, Map, Value};
 
+use super::window_calls::split_open_ids;
+
 use gremlin_core::json_value::truthy;
 
 /// `control_api.SWITCH_KEY` (only the user changes it, in Options).
@@ -208,7 +210,11 @@ pub(crate) fn register(api: &Arc<ControlApi>, parts: Parts) {
     };
     add(
         "commands",
-        main_spec("The main window's menu commands: id, text and group.").reads(),
+        main_spec(
+            "The main window's menu commands (commands: id, text, group) and the ids of its pages \
+             and editors (open_ids: id, kind, args) that window.open takes.",
+        )
+        .reads(),
         |p, _| commands(p),
     );
     add(
@@ -748,8 +754,12 @@ pub(crate) fn backend_call_at(
     Err(CallError::new(message, Code::from_text(code)))
 }
 
+/// `commands` (13 S17, S143): the menu commands, and beside them the open ids of the pages and
+/// editors `window.open` takes (they are never menu commands).
 fn commands(p: &Parts) -> Result<Value, CallError> {
-    backend_call(p, "command_list", &json!([]))
+    let rows = backend_call(p, "command_list", &json!([]))?;
+    let (menu, open_ids) = split_open_ids(&rows);
+    Ok(json!({"commands": menu, "open_ids": open_ids}))
 }
 
 fn command_run(p: &Parts, args: &Map<String, Value>) -> Result<Value, CallError> {
@@ -757,7 +767,7 @@ fn command_run(p: &Parts, args: &Map<String, Value>) -> Result<Value, CallError>
         // 6a (control API batch 2): the tray's "Turn displays off now" switches the user's real
         // monitors off, so it is not run through the API outside test mode.
         let id = args.get("id").and_then(Value::as_str).unwrap_or_default();
-        let text = commands(p)
+        let text = backend_call(p, "command_list", &json!([]))
             .ok()
             .and_then(|rows| {
                 rows.as_array()?

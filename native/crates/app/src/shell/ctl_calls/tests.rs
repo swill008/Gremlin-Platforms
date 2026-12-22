@@ -1121,3 +1121,30 @@ fn the_back_doors_to_hidhide_and_the_displays_are_closed_outside_test_mode() {
     assert_ne!(in_test["code"], json!("refused"), "{in_test}");
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+/// Fails on the old code (S143): `commands` listed only the menu's rows, with no `open_ids`
+/// beside them. Does not compile on the old code (`split_open_ids` is new).
+#[test]
+fn commands_lists_the_open_ids_beside_the_menu_commands() {
+    let dir = temp_dir("open-ids");
+    let (api, _) = api(&dir, 0);
+    let help = api.calls_list();
+    let call = help
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|c| c["name"] == "commands")
+        .unwrap();
+    assert!(call["summary"].as_str().unwrap().contains("open_ids"));
+    // A menu row stays a command; a page row becomes an open id with its argument names.
+    let (menu, opens) = split_open_ids(&json!([
+        {"id": "file.save", "text": "Save Profile", "group": "File", "window": false},
+        {"id": "page.deviceBindings", "text": "device", "group": "open-id:page", "window": false},
+    ]));
+    assert_eq!(menu.len(), 1);
+    assert_eq!(
+        opens,
+        vec![json!({"id": "page.deviceBindings", "kind": "page", "args": ["device"]})]
+    );
+    let _ = std::fs::remove_dir_all(&dir);
+}
