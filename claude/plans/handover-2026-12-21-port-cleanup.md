@@ -241,3 +241,7 @@ helper Read Again, docs DOC-LIVE/DOC-NOTES, dev build installed 19:04, windows r
 1.9->0.37 s, Live Log 2.8->0.23 s, Mapping Editor 1.1->0.49 s; audit 2026-12-21-window-speed).
 User answers this evening: Help about the Device Helper stays as it is (b). Installed program memory:
 260 MB private, 26 MB working set while hidden (asked 19:28).
+User 19:35 (going to bed): "after the release, install the app on my pc." So order is: FU-SHIM merge -> build/tests/
+installer -> push + CI green -> release workflow -> check release -> THEN install (the local installer built from the
+released commit; same code). User is asleep: if `gremlin-ctl state` shows a Run on or unsaved changes, do NOT stop it;
+hold the install and report.
