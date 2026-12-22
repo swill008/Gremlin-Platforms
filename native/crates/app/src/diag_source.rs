@@ -272,7 +272,7 @@ impl DiagSource for ProgramDiagSource {
     }
 
     fn snapshot_text(&self) -> Result<String, DiagError> {
-        Ok(trace::global().snapshot_text())
+        Ok(state_text(trace::global()))
     }
 
     fn log_exception(&self, text: &str) {
@@ -339,6 +339,18 @@ impl DiagSource for ProgramDiagSource {
     }
 }
 
+/// state.txt: the trace's state snapshot, then the Memory section (01 S224): the same read as
+/// `perf.memory`, taken now. It is not a snapshot section: those are also written when Tracing
+/// turns on, and memory is read only when someone asks (01 S214).
+fn state_text(tracer: &trace::Tracer) -> String {
+    let mut text = tracer.snapshot_text();
+    for line in crate::shell::memory_calls::diagnostics_lines(tracer) {
+        text.push_str(&line);
+        text.push('\n');
+    }
+    text
+}
+
 /// `<data folder>/tester` (`input_tester_link.tester_dir`).
 pub(crate) fn tester_dir(data_folder: &Path) -> PathBuf {
     data_folder.join("tester")
@@ -396,6 +408,59 @@ mod tests {
             "{text}"
         );
         assert_eq!(text.matches("Buttons:").count(), 2, "{text}");
+    }
+
+    /// 01 S224: state.txt has a Memory section with the perf.memory read, taken when the zip
+    /// is saved, also with Tracing off and nothing ticked; the snapshot sections stay first.
+    /// Fails on the old code: state.txt was the snapshot only.
+    #[test]
+    fn state_text_has_the_memory_section_after_the_snapshot() {
+        use gremlin_core::clock::{Clock, SystemClock};
+        use gremlin_core::trace_memory::{
+            Breakdown, MemorySource, MemorySources, ProcessMemory, ScreenCard,
+        };
+
+        struct Fixed;
+        impl MemorySource for Fixed {
+            fn process(&self) -> Result<ProcessMemory, String> {
+                Ok(ProcessMemory {
+                    private_bytes: 123_456_789,
+                    private_ram_bytes: 1,
+                    working_set_bytes: 1,
+                    graphics: Vec::new(),
+                    threads: 7,
+                    handles: 8,
+                    drivers: Vec::new(),
+                    cpu_seconds: 1.0,
+                    cpu_count: 4,
+                    uptime_s: 2.0,
+                })
+            }
+            fn breakdown(&self, _top_files: usize) -> Result<Breakdown, String> {
+                Err("not asked".to_owned())
+            }
+            fn screen_cards(&self) -> Vec<ScreenCard> {
+                Vec::new()
+            }
+        }
+
+        let tracer = trace::Tracer::new(Arc::new(SystemClock) as Arc<dyn Clock>, None);
+        tracer.register_snapshot("Program", || vec!["Program: version 1.2.3".to_owned()]);
+        tracer.set_memory_sources(MemorySources {
+            process: Some(Arc::new(Fixed)),
+            windows: None,
+            census: None,
+        });
+        assert!(!tracer.enabled());
+        let text = state_text(&tracer);
+        let program = text.find("Program: version 1.2.3").unwrap();
+        let memory = text.find("\nMemory (read when the zip was saved").unwrap();
+        assert!(program < memory, "{text}");
+        assert!(text.contains("\"private_bytes\": 123456789"), "{text}");
+        assert!(text.contains("\"processor_percent\""), "{text}");
+        assert!(text.contains("\"lines\": []"), "{text}");
+        // Not a snapshot section: the snapshot alone has no memory read.
+        assert!(!tracer.snapshot_text().contains("private_bytes"));
     }
 
     /// Fails on the old code: no zip file names were made from device and window names.

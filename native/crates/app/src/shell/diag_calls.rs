@@ -64,7 +64,7 @@ const NOTES_DEFAULT: usize = 20;
 const NOTES_MAX: usize = 200;
 
 /// The trace points `trace.read` can filter on.
-const POINTS: [&str; 12] = [
+const POINTS: [&str; 13] = [
     trace::RAW,
     trace::WIRING,
     trace::OUTPUT,
@@ -77,6 +77,7 @@ const POINTS: [&str; 12] = [
     trace::TIMING,
     trace::RESPONSE,
     trace::OUT_OF_STEP,
+    trace::MEMORY,
 ];
 
 /// The Save Diagnostics backend, looked up when a call runs (the program installs it at start).

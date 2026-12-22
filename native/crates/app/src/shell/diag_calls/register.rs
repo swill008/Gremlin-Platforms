@@ -48,7 +48,7 @@ pub(crate) fn register(api: &Arc<ControlApi>, parts: Parts) {
         .arg(
             "points",
             Arg::new(ArgType::List)
-                .help("Only these points: RAW, WIRING, OUTPUT, BLOCKED, EVENT, HIDHIDE, SCREEN SAVER, OSC, WINDOW, TIMING, RESPONSE, OUT OF STEP."),
+                .help("Only these points: RAW, WIRING, OUTPUT, BLOCKED, EVENT, HIDHIDE, SCREEN SAVER, OSC, WINDOW, TIMING, RESPONSE, OUT OF STEP, MEMORY."),
         )
         .arg("find", text("Only lines holding this text (any case)."))
         .arg(
@@ -68,7 +68,8 @@ pub(crate) fn register(api: &Arc<ControlApi>, parts: Parts) {
         "trace.controls",
         CallSpec::new(
             "What the Trace tab shows {device?}: each connected device with its controls, \
-             where each goes, and what is ticked; the rows; the file's size and rate settings.",
+             where each goes, and what is ticked; the rows (the Memory and Qt categories rows \
+             and their parts among them); the file's size and rate settings.",
         )
         .main_thread()
         .reads()
@@ -104,7 +105,7 @@ pub(crate) fn register(api: &Arc<ControlApi>, parts: Parts) {
         .arg(
             "rows",
             Arg::new(ArgType::Object)
-                .help("{\"window\": true, \"response-times/devices\": false, ...} (trace.status lists the names; the unticked-by-default response-times/device-answers, response-times/lists-cards and response-times/live-log time the window-speed steps)."),
+                .help("{\"window\": true, \"response-times/devices\": false, ...} (trace.status lists the names; the unticked-by-default response-times/device-answers, response-times/lists-cards and response-times/live-log time the window-speed steps; memory, memory/process, memory/windows, memory/breakdown and memory/qml-objects are the Memory row, qt-categories, qt-categories/memory and qt-categories/speed the Qt categories row, all unticked by default)."),
         )
         .arg(
             "max_mb",
