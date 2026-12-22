@@ -644,11 +644,18 @@ fn opening_a_big_saved_log_reads_its_end_and_draws_it_once() {
         restore.iter().filter(|e| **e == Event::Changed).count() > 1,
         "the rules still report each change (the golden file pins them)"
     );
-    assert_eq!(draws(restore) + draws(refresh), 1, "the Debug view is drawn once");
+    assert_eq!(
+        draws(restore) + draws(refresh),
+        1,
+        "the Debug view is drawn once"
+    );
     // Only the end of the file was read: the last lines, not all 50,000.
     assert!(log.truncated());
     let total = log.total_count();
-    assert!(total > 0 && (total as u64) * 30 <= TAIL_BYTES, "{total} entries");
+    assert!(
+        total > 0 && (total as u64) * 30 <= TAIL_BYTES,
+        "{total} entries"
+    );
     assert!(log.shown_text().ends_with("line 49999"));
 }
 
@@ -695,10 +702,234 @@ fn the_window_open_does_not_draw_the_views_a_second_time() {
     let end = start + qml[start..].find("\n    }").expect("its end");
     let open = &qml[start..end];
     assert!(open.contains("_debug.restoreChoices()"), "{open}");
-    for view in ["_debugView.show(", "_monitorView.show(", "_configView.show("] {
-        assert!(!open.contains(view), "the open draws {view} itself:\n{open}");
+    for view in [
+        "_debugView.show(",
+        "_monitorView.show(",
+        "_configView.show(",
+    ] {
+        assert!(
+            !open.contains(view),
+            "the open draws {view} itself:\n{open}"
+        );
     }
     let view = &qml[qml.find("component LogView:").expect("LogView")..];
     assert!(view.contains("if (!_area.visible && _area.source) {"));
     assert!(view.contains("_area.show(_area.source())"));
+}
+
+/// The Debug view's document as its paragraphs (one per row), edited the way the model
+/// layer edits it: `changed` draws the whole `html` again, the document edits change it in
+/// place. Returns how many whole draws there were.
+fn play(doc: &mut Vec<String>, log: &DebugLog, events: &[Event]) -> usize {
+    fn paragraphs(html: &str) -> Vec<String> {
+        html.split_inclusive("</p>").map(str::to_string).collect()
+    }
+    let mut draws = 0;
+    for event in events {
+        match event {
+            Event::Changed => {
+                *doc = paragraphs(&log.html());
+                draws += 1;
+            }
+            Event::DocAppend { html, .. } => doc.extend(paragraphs(html)),
+            Event::DocDrop(n) => {
+                doc.drain(..*n);
+            }
+            _ => {}
+        }
+    }
+    draws
+}
+
+fn grow(fake: &Fake, file: &str, lines: &[String]) {
+    let mut st = fake.state.lock().unwrap();
+    st.clock += 1;
+    let clock = st.clock;
+    let entry = st.files.entry(file.into()).or_default();
+    for line in lines {
+        entry.0.extend_from_slice(line.as_bytes());
+    }
+    entry.1 = 1_000 + clock;
+}
+
+/// What a freshly opened window shows for the files as they are now (a whole draw).
+fn drawn_fresh(fake: &Arc<Fake>, file: &str) -> Vec<String> {
+    let mut fresh = DebugLog::new(fake.clone());
+    fresh.attach_view(true);
+    fresh.set_file(file);
+    fresh.refresh();
+    let mut doc = Vec::new();
+    let events = signals_once(fresh.take_events());
+    play(&mut doc, &fresh, &events);
+    doc
+}
+
+/// While a Run logs, the Debug tab's file grows every few hundred milliseconds. Each
+/// refresh adds the new rows to the view's document (and drops the oldest once the file
+/// is past the 512 KB shown), instead of drawing all ~2,300 rows again (about 0.6 s each,
+/// "Not responding" in the user's trace, 2026-12-21). The rows end up exactly what a whole
+/// draw of the final file shows. Old code: every refresh that read new lines sent
+/// `changed`, a whole draw, and no document edits.
+#[test]
+fn a_growing_log_file_adds_rows_to_the_view_instead_of_drawing_it_again() {
+    let line = |i: usize| {
+        let level = ["INFO", "WARNING", "ERROR", "DEBUG"][i % 4];
+        format!("2026-12-01 10:00:00 {level} line {i} <&> padding padding padding\n")
+    };
+    // A small file (all of it shown) and a big one (only its end shown, so the top drops).
+    for (file, start) in [("user.log", 40usize), ("system.log", 9_000)] {
+        let fake = Arc::new(Fake::default());
+        grow(&fake, file, &(0..start).map(line).collect::<Vec<_>>());
+        let key = file.trim_end_matches(".log");
+        let mut log = DebugLog::new(fake.clone());
+        log.attach_view(true);
+        log.set_file(key);
+        log.refresh();
+        let mut doc = Vec::new();
+        let events = signals_once(log.take_events());
+        assert_eq!(play(&mut doc, &log, &events), 1, "{file}: the first draw");
+        let mut next = start;
+        let (mut appends, mut drops) = (0, 0);
+        for _ in 0..10 {
+            grow(&fake, file, &(next..next + 3).map(line).collect::<Vec<_>>());
+            next += 3;
+            log.refresh();
+            let events = signals_once(log.take_events());
+            assert_eq!(
+                play(&mut doc, &log, &events),
+                0,
+                "{file}: a whole draw: {events:?}"
+            );
+            appends += events
+                .iter()
+                .filter(|e| matches!(e, Event::DocAppend { .. }))
+                .count();
+            drops += events
+                .iter()
+                .filter(|e| matches!(e, Event::DocDrop(_)))
+                .count();
+            assert!(events.contains(&Event::Appended), "{file}: {events:?}");
+            assert_eq!(doc.len(), log.shown_count() as usize, "{file}");
+        }
+        assert_eq!(appends, 10, "{file}: one append per refresh");
+        // Only the big file's end is shown: its oldest rows drop off the top.
+        assert_eq!(log.truncated(), file == "system.log", "{file}");
+        assert_eq!(drops > 0, log.truncated(), "{file}: {drops} drops");
+        assert_eq!(
+            doc,
+            drawn_fresh(&fake, key),
+            "{file}: the rows a whole draw shows"
+        );
+        assert!(log.shown_text().contains(&format!("line {} ", next - 1)));
+    }
+}
+
+/// A file that was cut, rotated or replaced, or a Show change, draws the whole view once.
+#[test]
+fn a_cut_or_replaced_log_file_draws_the_view_once() {
+    let fake = Arc::new(Fake::default());
+    let rows = |from: usize, to: usize| -> Vec<String> {
+        (from..to)
+            .map(|i| format!("2026-12-01 10:00:00 INFO row {i}\n"))
+            .collect()
+    };
+    grow(&fake, "system.log", &rows(0, 30));
+    let mut log = DebugLog::new(fake.clone());
+    log.attach_view(true);
+    log.refresh();
+    let mut doc = Vec::new();
+    let events = signals_once(log.take_events());
+    play(&mut doc, &log, &events);
+    // Rotated: a new, shorter file in its place.
+    fake.state.lock().unwrap().files.remove("system.log");
+    grow(&fake, "system.log", &rows(100, 105));
+    log.refresh();
+    let events = signals_once(log.take_events());
+    assert_eq!(play(&mut doc, &log, &events), 1, "{events:?}");
+    assert!(!events
+        .iter()
+        .any(|e| matches!(e, Event::DocAppend { .. } | Event::DocDrop(_))));
+    assert_eq!(doc, drawn_fresh(&fake, "system"));
+    // A row in the middle changed (the file was written over): a whole draw.
+    {
+        let mut st = fake.state.lock().unwrap();
+        let text: String = rows(100, 105).concat().replace("row 102", "row 999");
+        st.files
+            .insert("system.log".into(), (text.into_bytes(), 5_000));
+    }
+    log.refresh();
+    let events = signals_once(log.take_events());
+    assert_eq!(play(&mut doc, &log, &events), 1, "{events:?}");
+    assert_eq!(doc, drawn_fresh(&fake, "system"));
+    // The file grows while Show is changed: the Show change draws it all.
+    grow(&fake, "system.log", &rows(200, 202));
+    log.set_level("Warning");
+    log.refresh();
+    let events = signals_once(log.take_events());
+    assert!(play(&mut doc, &log, &events) >= 1, "{events:?}");
+}
+
+/// While the view holds its redraws (text selected, or its tab not shown) its document is
+/// never edited: a file's new rows go through `changed`, which the view holds as before.
+#[test]
+fn a_held_debug_view_is_redrawn_not_edited() {
+    let fake = Arc::new(Fake::default());
+    grow(
+        &fake,
+        "system.log",
+        &["2026-12-01 10:00:00 INFO a\n".to_string()],
+    );
+    let mut log = DebugLog::new(fake.clone());
+    log.attach_view(true);
+    log.refresh();
+    let _ = log.take_events();
+    log.set_view_held(true);
+    grow(
+        &fake,
+        "system.log",
+        &["2026-12-01 10:00:01 INFO b\n".to_string()],
+    );
+    log.refresh();
+    assert_eq!(
+        signals_once(log.take_events()),
+        [Event::Changed, Event::CountsChanged]
+    );
+    log.set_view_held(false);
+    grow(
+        &fake,
+        "system.log",
+        &["2026-12-01 10:00:02 INFO c\n".to_string()],
+    );
+    log.refresh();
+    let events = log.take_events();
+    assert!(!events.contains(&Event::Changed), "{events:?}");
+    assert!(events.iter().any(|e| matches!(e, Event::DocAppend { .. })));
+}
+
+#[test]
+fn rows_moved_on_finds_the_kept_rows() {
+    let rows =
+        |names: &[&str]| -> Vec<Entry> { names.iter().map(|n| (1, n.to_string())).collect() };
+    let abc = rows(&["a", "b", "c"]);
+    assert_eq!(
+        rows_moved_on(&abc, &rows(&["a", "b", "c", "d"])),
+        Some((0, 3))
+    );
+    assert_eq!(
+        rows_moved_on(&abc, &rows(&["b", "c", "d", "e"])),
+        Some((1, 2))
+    );
+    assert_eq!(rows_moved_on(&abc, &abc), Some((0, 3)));
+    assert_eq!(rows_moved_on(&abc, &rows(&["c"])), Some((2, 1)));
+    // Nothing kept, a changed row, an empty side: a whole draw.
+    assert_eq!(rows_moved_on(&abc, &rows(&["d", "e"])), None);
+    assert_eq!(rows_moved_on(&abc, &rows(&["a", "x", "c", "d"])), None);
+    assert_eq!(rows_moved_on(&abc, &[]), None);
+    assert_eq!(rows_moved_on(&[], &abc), None);
+    // Repeated rows: any fit gives the same rows.
+    let aaa = rows(&["a", "a", "a"]);
+    assert_eq!(
+        rows_moved_on(&aaa, &rows(&["a", "a", "a", "a"])),
+        Some((0, 3))
+    );
 }

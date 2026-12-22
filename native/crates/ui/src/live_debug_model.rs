@@ -8,9 +8,11 @@
 //! The window's 400 ms refresh timer stays in the QML.
 //!
 //! Each step's [`Event`]s are delivered in order, a signal repeated in one step only once
-//! ([`rules::signals_once`]: each `changed` redraws the whole view). Live's new rows go
-//! straight into the Debug view's document (`attachView`): the rows are inserted after its end (after a new
-//! block when rows were there) and the oldest blocks removed, before `appended` is emitted.
+//! ([`rules::signals_once`]: each `changed` redraws the whole view). Live's new rows, and a
+//! log file's when it only grew, go straight into the Debug view's document (`attachView`):
+//! the rows are inserted after its end (after a new block when rows were there) and the
+//! oldest blocks removed, before `appended` is emitted. While the view holds its redraws
+//! (`holdView`: text selected, or its tab not shown) a file's rows redraw it instead.
 //! The document is held weakly; once its view has gone, Live redraws through `changed`
 //! instead (a `textDocument()` on the deleted view would raise out of the slot).
 
@@ -126,6 +128,10 @@ pub mod qobject {
         /// The Debug view's document (`QQuickTextDocument`), so Live can add rows to it.
         #[qinvokable]
         fn attach_view(self: Pin<&mut DebugLog>, document: &QVariant);
+        /// The Debug view holds its redraws (text selected, or its tab not shown): a file's
+        /// new rows then redraw it instead of going into its document.
+        #[qinvokable]
+        fn hold_view(self: Pin<&mut DebugLog>, held: bool);
         /// The window's last tab, Log and Show choices; returns `{"tab": index}`.
         #[qinvokable]
         fn restore_choices(self: Pin<&mut DebugLog>) -> QVariant;
@@ -329,6 +335,7 @@ impl qobject::LiveLog {
 pub struct DebugLogRust {
     st: RefCell<Option<rules::DebugLog>>,
     doc: UniquePtr<qobject::GremlinDocHandle>,
+    held: bool,
 }
 
 impl Default for DebugLogRust {
@@ -336,6 +343,7 @@ impl Default for DebugLogRust {
         Self {
             st: RefCell::new(None),
             doc: UniquePtr::null(),
+            held: false,
         }
     }
 }
@@ -365,6 +373,7 @@ impl qobject::DebugLog {
     fn step<T: Default>(mut self: Pin<&mut Self>, f: impl FnOnce(&mut rules::DebugLog) -> T) -> T {
         let view = self.doc_ok();
         let deleted = self.doc_deleted();
+        let held = self.held;
         let (out, events) = {
             let Ok(mut st) = self.st.try_borrow_mut() else {
                 log::error!("Live Log Reader: a step started inside another");
@@ -375,6 +384,7 @@ impl qobject::DebugLog {
             };
             st.attach_view(view);
             st.set_view_deleted(deleted);
+            st.set_view_held(held);
             let out = f(st);
             (out, rules::signals_once(st.take_events()))
         };
@@ -510,6 +520,9 @@ impl qobject::DebugLog {
     fn attach_view(mut self: Pin<&mut Self>, document: &QVariant) {
         let handle = qobject::doc_handle(document);
         self.as_mut().rust_mut().doc = handle;
+    }
+    fn hold_view(mut self: Pin<&mut Self>, held: bool) {
+        self.as_mut().rust_mut().held = held;
     }
     fn restore_choices(self: Pin<&mut Self>) -> QVariant {
         let tab = self.step(|st| st.restore_choices());

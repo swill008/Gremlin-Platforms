@@ -258,6 +258,23 @@ pub fn html_rows(rows: &[Entry], colors: &Colors) -> String {
     out
 }
 
+/// How `after` follows from `before` by rows dropped from the top and rows added at the
+/// end: `(dropped, kept)`, the first `kept` rows of `after` being the last ones of
+/// `before`. `None` when it doesn't (a row changed or moved, the file was cut or replaced)
+/// or when either side is empty; at least one row is always kept.
+pub fn rows_moved_on(before: &[Entry], after: &[Entry]) -> Option<(usize, usize)> {
+    if after.is_empty() {
+        return None;
+    }
+    (0..before.len()).find_map(|drop| {
+        let kept = before.len() - drop;
+        let fits = kept <= after.len()
+            && after[kept - 1] == before[before.len() - 1]
+            && before[drop..] == after[..kept];
+        fits.then_some((drop, kept))
+    })
+}
+
 /// What the model layer has to do after a step, in order.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Event {
@@ -452,6 +469,9 @@ pub struct DebugLog {
     events: Vec<Event>,
     view: bool,
     view_deleted: bool,
+    /// The view holds its redraws (text selected, or its tab not shown): its document is
+    /// not edited in place.
+    view_held: bool,
     drawn: bool,
     file: String,
     level: String,
@@ -485,6 +505,7 @@ impl DebugLog {
             events: Vec::new(),
             view: false,
             view_deleted: false,
+            view_held: false,
             drawn: false,
             file: "system".into(),
             level: "All".into(),
@@ -722,6 +743,12 @@ impl DebugLog {
         self.view_deleted = deleted;
     }
 
+    /// The Debug view holds its redraws (text selected, or its tab not shown), so a file's
+    /// new rows redraw it through `changed` (held there) instead of editing its document.
+    pub fn set_view_held(&mut self, held: bool) {
+        self.view_held = held;
+    }
+
     fn session_rows(&self, entries: &[(i32, String, String)]) -> Vec<Entry> {
         let source = source_of(&self.file).unwrap_or("");
         let least = min_rank(&self.level);
@@ -738,6 +765,55 @@ impl DebugLog {
     }
 
     fn apply(&mut self) {
+        self.fill_rows();
+        self.drawn = true;
+        self.events.push(Event::Changed);
+        self.events.push(Event::CountsChanged);
+    }
+
+    /// The view's document can take rows in place this step: it shows what was last drawn
+    /// (no selection holding a redraw, its tab shown) and nothing in the step redraws it.
+    fn can_edit_view(&self) -> bool {
+        self.view
+            && self.drawn
+            && !self.view_deleted
+            && !self.view_held
+            && !self.events.contains(&Event::Changed)
+    }
+
+    /// A file step: when the rows only moved on (new rows at the end, the oldest gone from
+    /// the top), the view's document takes just those edits, the way Live's rows go in;
+    /// anything else draws the whole view again. The rows end up the same either way.
+    fn apply_file(&mut self, in_place: bool) {
+        if !in_place || !self.can_edit_view() {
+            self.apply();
+            return;
+        }
+        let before = std::mem::take(&mut self.shown);
+        self.fill_rows();
+        let Some((drop, kept)) = rows_moved_on(&before, &self.shown) else {
+            // The rows are already the new ones: the whole view is drawn from them.
+            self.events.push(Event::Changed);
+            self.events.push(Event::CountsChanged);
+            return;
+        };
+        if kept == self.shown.len() && drop == 0 {
+            self.events.push(Event::CountsChanged);
+            return;
+        }
+        if kept < self.shown.len() {
+            let html = html_rows(&self.shown[kept..], &self.colors());
+            self.events.push(Event::DocAppend { had: true, html });
+        }
+        if drop > 0 {
+            self.events.push(Event::DocDrop(drop));
+        }
+        self.events.push(Event::Appended);
+        self.events.push(Event::CountsChanged);
+    }
+
+    /// `total` and `shown` from the session or the file(s).
+    fn fill_rows(&mut self) {
         if let Some(session) = &self.session {
             self.total = session
                 .iter()
@@ -760,9 +836,6 @@ impl DebugLog {
             self.total = entries.len();
             self.shown = filter_entries(entries, &self.level, &self.find);
         }
-        self.drawn = true;
-        self.events.push(Event::Changed);
-        self.events.push(Event::CountsChanged);
     }
 
     /// Live's new lines: added at the end of the view and the oldest dropped from the top,
@@ -893,7 +966,7 @@ impl DebugLog {
         if stamp == self.stamp && self.raw.is_some() {
             return;
         }
-        self.stamp = stamp.clone();
+        let was = std::mem::replace(&mut self.stamp, stamp.clone());
         let one = match stamp {
             StampState::One(s) => Some(s),
             _ => None,
@@ -903,10 +976,15 @@ impl DebugLog {
             if Some(&data) == self.raw.as_ref() && cut == self.cut {
                 return;
             }
+            // The same file read again (it was there and still is, cut the same way): its
+            // rows may just have moved on.
+            let in_place = self.raw.is_some()
+                && cut == self.cut
+                && matches!((&was, one), (StampState::One(_), Some(_)));
             self.raw = Some(data);
             self.parsed = None;
             self.cut = cut;
-            self.apply();
+            self.apply_file(in_place);
         });
     }
 
@@ -949,14 +1027,25 @@ impl DebugLog {
         if state == self.stamp && self.merged.is_some() {
             return;
         }
+        // The same files there as before (none came or went): the rows may just have moved on.
+        let same_files = match &self.stamp {
+            StampState::Many(was) => {
+                was.len() == stamps.len()
+                    && was
+                        .iter()
+                        .zip(&stamps)
+                        .all(|(a, b)| a.is_some() == b.is_some())
+            }
+            _ => false,
+        };
         self.stamp = state;
         gremlin_core::trace_response::timed("list.live_log_load", || {
-            self.read_all(&paths, stamps);
+            self.read_all(&paths, stamps, same_files);
         });
     }
 
     /// All logs: the files whose stamp changed read again, every file merged and drawn.
-    fn read_all(&mut self, paths: &[(&str, String)], stamps: Vec<Option<Stamp>>) {
+    fn read_all(&mut self, paths: &[(&str, String)], stamps: Vec<Option<Stamp>>, same_files: bool) {
         let mut texts: Vec<(String, String)> = Vec::new();
         let mut cut = false;
         for ((name, path), stamp) in paths.iter().zip(stamps) {
@@ -980,9 +1069,10 @@ impl DebugLog {
             texts.push((name.to_string(), text));
             cut = cut || was_cut;
         }
+        let in_place = same_files && self.merged.is_some() && cut == self.cut;
         self.merged = Some(merged_entries(&texts));
         self.cut = cut;
-        self.apply();
+        self.apply_file(in_place);
     }
 
     fn reload(&mut self) {
