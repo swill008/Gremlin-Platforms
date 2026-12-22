@@ -2,8 +2,9 @@
 
 //! Control tracing: while it is on, each ticked
 //! control is followed from the driver (RAW) through the wiring (WIRING) to the output
-//! (OUTPUT/BLOCKED), with EVENT, HIDHIDE, SCREEN SAVER, OSC, WINDOW, TIMING, RESPONSE and OUT OF
-//! STEP lines. Lines go to a bounded ring the Trace tab reads and to `trace.log`.
+//! (OUTPUT/BLOCKED), with EVENT, HIDHIDE, SCREEN SAVER, OSC, WINDOW, TIMING, RESPONSE, MEMORY
+//! (`trace_memory`) and OUT OF STEP lines. Lines go to a bounded ring the Trace tab reads and to
+//! `trace.log`. The Qt categories row writes no line here: its ticks pick Qt's logging rules.
 //!
 //! Tracing is always off at start and is never saved on; the ticks are saved by the
 //! caller (see [`Tracer::ticks_json`]). Off, every tap costs one atomic load and no file
@@ -30,6 +31,7 @@ use crate::config::{Config, PropertyType, Value as Setting};
 use crate::fingerprint::python_json_dumps_sorted;
 use crate::sync::lock;
 use crate::threads::TimerHandle;
+use crate::trace_memory::{MemoryPart, QtCategory};
 use crate::trace_response::{Part as ResponsePart, Response};
 
 mod control;
@@ -56,6 +58,8 @@ pub const WINDOW: &str = "WINDOW";
 pub const TIMING: &str = "TIMING";
 pub const RESPONSE: &str = "RESPONSE";
 pub const OUT_OF_STEP: &str = "OUT OF STEP";
+/// The Memory row's lines (01 S214-S218, `trace_memory`).
+pub const MEMORY: &str = "MEMORY";
 /// The control column of the state snapshot lines.
 pub const STATE: &str = "State";
 
@@ -336,6 +340,10 @@ struct State {
     window_on: bool,
     timing_on: bool,
     response_parts: BTreeSet<ResponsePart>,
+    memory_parts: BTreeSet<MemoryPart>,
+    qt_categories: BTreeSet<QtCategory>,
+    /// `QT_LOGGING_RULES` is set outside the program and overrides the Qt categories ticks.
+    qt_rules_outside: bool,
     osc_areas: BTreeSet<OscArea>,
     osc_device: DeviceKey,
 
@@ -381,6 +389,8 @@ const CFG_OSC: &str = "osc";
 const CFG_WINDOW: &str = "window";
 const CFG_TIMING: &str = "timing";
 const CFG_RESPONSE: &str = "response-times";
+const CFG_MEMORY: &str = "memory";
+const CFG_QT_CATEGORIES: &str = "qt-categories";
 const CFG_MAX_MB: &str = "max-mb";
 const CFG_AXIS_RATE: &str = "axis-rate";
 const CFG_KEEP_ON: &str = "keep-on";
@@ -401,6 +411,10 @@ pub(crate) struct Inner {
     pub(crate) timing: crate::trace_timing::Timing,
     /// The Response Times row (gripe 16): steps, freezes.
     response: Response,
+    /// Tracing on and a Memory part that follows events ticked: the events' one atomic load.
+    pub(crate) memory_flag: AtomicBool,
+    /// The Memory row's sources, sampler and kept lines (`trace_memory`).
+    pub(crate) memory: crate::trace_memory::Memory,
     /// 0 none, 1 stopped, 2 started; set while the Program section of the
     /// snapshot is written after a Profile started/stopped line. Outside the state lock: a
     /// section provider reads it.

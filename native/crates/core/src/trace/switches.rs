@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! What the tracer traces: ticks per control and device, the switchable rows (HidHide,
-//! Screen Saver, Window, Timing, Response Times, OSC) and the category list.
+//! Screen Saver, Window, Timing, Response Times, OSC, Memory, Qt categories) and the category
+//! list.
 
 use super::*;
 
@@ -333,8 +334,97 @@ impl Tracer {
         self.enabled() && self.state().timing_on
     }
 
+    // --- the Memory row (01 S214-S218) ---
+
+    /// The ticked Memory parts, in order.
+    pub fn memory_ticked(&self) -> Vec<MemoryPart> {
+        self.state().memory_parts.iter().copied().collect()
+    }
+
+    /// Ticks or unticks one Memory part; saved; the sampler and the census follow; on_change
+    /// hooks run.
+    pub fn set_memory(&self, part: MemoryPart, on: bool) {
+        {
+            let mut s = self.state();
+            if on {
+                s.memory_parts.insert(part);
+            } else {
+                s.memory_parts.remove(&part);
+            }
+        }
+        self.persist();
+        self.memory_sync();
+        self.run_hooks();
+    }
+
+    /// The Memory row's tick: every part on, or all off.
+    pub fn set_memory_all(&self, on: bool) {
+        self.state().memory_parts = if on {
+            MemoryPart::ALL.into_iter().collect()
+        } else {
+            BTreeSet::new()
+        };
+        self.persist();
+        self.memory_sync();
+        self.run_hooks();
+    }
+
+    /// Tracing is on and the Memory part is ticked.
+    pub fn memory_on(&self, part: MemoryPart) -> bool {
+        self.enabled() && self.state().memory_parts.contains(&part)
+    }
+
+    // --- the Qt categories row (01 S219) ---
+
+    /// The ticked Qt categories, in order.
+    pub fn qt_categories_ticked(&self) -> Vec<QtCategory> {
+        self.state().qt_categories.iter().copied().collect()
+    }
+
+    /// Ticks or unticks one Qt category; saved; on_change hooks run (they set Qt's rules).
+    pub fn set_qt_category(&self, category: QtCategory, on: bool) {
+        {
+            let mut s = self.state();
+            if on {
+                s.qt_categories.insert(category);
+            } else {
+                s.qt_categories.remove(&category);
+            }
+        }
+        self.persist();
+        self.run_hooks();
+    }
+
+    /// The Qt categories row's tick: both on, or both off.
+    pub fn set_qt_categories_all(&self, on: bool) {
+        self.state().qt_categories = if on {
+            QtCategory::ALL.into_iter().collect()
+        } else {
+            BTreeSet::new()
+        };
+        self.persist();
+        self.run_hooks();
+    }
+
+    /// Tracing is on and the Qt category is ticked.
+    pub fn qt_category_on(&self, category: QtCategory) -> bool {
+        self.enabled() && self.state().qt_categories.contains(&category)
+    }
+
+    /// `QT_LOGGING_RULES` is set outside the program (checked once at start): the row's tip
+    /// says that it overrides the ticks.
+    pub fn set_qt_rules_outside(&self, outside: bool) {
+        self.state().qt_rules_outside = outside;
+    }
+
+    pub fn qt_rules_outside(&self) -> bool {
+        self.state().qt_rules_outside
+    }
+
     /// The rows in the Trace tab's order (`hidhide`, `screen-saver-mode`, `window`,
-    /// `timing`, `osc`, `osc/<area>`, `response-times`, then `response-times/<part>`), each with whether it is ticked.
+    /// `timing`, `osc`, `osc/<area>`, `response-times`, `response-times/<part>`, `memory`,
+    /// `memory/<part>`, `qt-categories`, then `qt-categories/<category>`), each with whether it
+    /// is ticked. A parent is ticked when all its parts are.
     pub fn categories(&self) -> Vec<Category> {
         let s = self.state();
         let mut out = vec![
@@ -371,6 +461,22 @@ impl Tracer {
             name: format!("response-times/{}", p.key()),
             ticked: s.response_parts.contains(p),
         }));
+        out.push(Category {
+            name: "memory".into(),
+            ticked: s.memory_parts.len() == MemoryPart::ALL.len(),
+        });
+        out.extend(MemoryPart::ALL.iter().map(|p| Category {
+            name: format!("memory/{}", p.key()),
+            ticked: s.memory_parts.contains(p),
+        }));
+        out.push(Category {
+            name: "qt-categories".into(),
+            ticked: s.qt_categories.len() == QtCategory::ALL.len(),
+        });
+        out.extend(QtCategory::ALL.iter().map(|c| Category {
+            name: format!("qt-categories/{}", c.key()),
+            ticked: s.qt_categories.contains(c),
+        }));
         out
     }
 
@@ -383,6 +489,23 @@ impl Tracer {
             "timing" => self.set_timing(on),
             "response-times" => self.set_response_all(on),
             "osc" => self.set_osc_all(on),
+            "memory" => self.set_memory_all(on),
+            "qt-categories" => self.set_qt_categories_all(on),
+            other if other.starts_with("memory/") => {
+                match other.strip_prefix("memory/").and_then(MemoryPart::from_key) {
+                    Some(part) => self.set_memory(part, on),
+                    None => return false,
+                }
+            }
+            other if other.starts_with("qt-categories/") => {
+                match other
+                    .strip_prefix("qt-categories/")
+                    .and_then(QtCategory::from_key)
+                {
+                    Some(category) => self.set_qt_category(category, on),
+                    None => return false,
+                }
+            }
             other if other.starts_with("response-times/") => {
                 match other
                     .strip_prefix("response-times/")

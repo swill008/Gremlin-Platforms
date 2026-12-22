@@ -76,7 +76,7 @@ impl Tracer {
 
     /// Hands the tracer the settings it keeps its ticks in: registers the `debug/trace/*`
     /// options (and `global/trace/keep-on`), then reads the saved ticks, out-of-step devices,
-    /// rows, max size and axis rate. From now on every
+    /// rows (Memory and Qt categories too), max size and axis rate. From now on every
     /// tick, row, size and rate change is saved. Call it after the settings are
     /// loaded and before `purge_unused`.
     pub fn attach_config(&self, config: Arc<Config>) {
@@ -121,6 +121,32 @@ impl Tracer {
                 _ => BTreeSet::new(),
             };
             self.response_sync();
+            let keys = |name: &str| -> Vec<String> {
+                match serde_json::from_str::<Json>(&or(text(name), "[]")) {
+                    Ok(Json::Array(rows)) => rows
+                        .iter()
+                        .filter_map(Json::as_str)
+                        .map(str::to_owned)
+                        .collect(),
+                    _ => Vec::new(),
+                }
+            };
+            {
+                let memory = keys(CFG_MEMORY);
+                let qt = keys(CFG_QT_CATEGORIES);
+                let mut s = self.state();
+                s.memory_parts = memory
+                    .iter()
+                    .map(String::as_str)
+                    .filter_map(MemoryPart::from_key)
+                    .collect();
+                s.qt_categories = qt
+                    .iter()
+                    .map(String::as_str)
+                    .filter_map(QtCategory::from_key)
+                    .collect();
+            }
+            self.memory_sync();
             let osc = or(text(CFG_OSC), "[]");
             match serde_json::from_str::<Json>(&osc) {
                 Ok(Json::Array(rows)) => {
@@ -162,7 +188,7 @@ impl Tracer {
         let Some(config) = self.state().config.clone() else {
             return;
         };
-        let (hidhide, saver, window, timing, response, osc) = {
+        let (hidhide, saver, window, timing, response, osc, memory, qt) = {
             let s = self.state();
             let on = |b: bool| if b { "on" } else { "" }.to_owned();
             (
@@ -184,6 +210,20 @@ impl Tracer {
                         .map(|a| json!(a.key()))
                         .collect(),
                 )),
+                python_json_dumps_sorted(&Json::Array(
+                    MemoryPart::ALL
+                        .iter()
+                        .filter(|p| s.memory_parts.contains(p))
+                        .map(|p| json!(p.key()))
+                        .collect(),
+                )),
+                python_json_dumps_sorted(&Json::Array(
+                    QtCategory::ALL
+                        .iter()
+                        .filter(|c| s.qt_categories.contains(c))
+                        .map(|c| json!(c.key()))
+                        .collect(),
+                )),
             )
         };
         let result = [
@@ -195,6 +235,8 @@ impl Tracer {
             (CFG_TIMING, timing),
             (CFG_RESPONSE, response),
             (CFG_OSC, osc),
+            (CFG_MEMORY, memory),
+            (CFG_QT_CATEGORIES, qt),
         ]
         .into_iter()
         .try_for_each(|(name, text)| config.set(CFG_SECTION, CFG_GROUP, name, Setting::Text(text)));
