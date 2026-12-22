@@ -131,6 +131,8 @@ Tests (unit unless noted)
 - TRACE-ROWS (2026-12-21, TR-ROWS; Spec: 01-app-shell S205, D-TRACE-RESPONSE-ROWS): `trace_response.rs` gains three parts (`DeviceAnswers`, `ListsCards`, `LiveLog`) and the step `list.live_log_refresh`; the listed steps move to them; `trace_window.rs` `RESPONSE_PARTS`, `diag_calls/register.rs` help and `qml/help/tools.js` follow.
 - WINDOW-SPEED (2026-12-21, WS-A; Spec: none (no behaviour change)): `native/crates/core/src/trace_response.rs` gains the Response Times steps `dev.facts_snapshot`, `dev.joystick_list`, `dev.vjoy_layout`, `dev.process_list`, `dev.input_refs`, `dev.output_modules`, `map.usages_batch`, `list.xbox_page`, `list.bindings_rows`, `list.home_cards`, `list.vjoy_picker`, `list.hidhide_rows`, `list.live_log_load`, `list.live_log_draw` (the window-speed batch's call sites time them).
 
+- Memory tools (2026-12-22, MEM-TOOLS, S214-S224; owners and files on page 14 section 2 "MEM-TOOLS"): the Trace tab rows (`qml/LiveLogTrace.qml`), the Memory events (`qml/helpers.js`, `qml/PageLoader.qml`), the Options row **Draw with the processor (software)** (Interface > Display), the start flags and the QML debug server. Help: `tools-trace-lines` and `tools-trace-rows` (`qml/help/tools.js`), `options-profile-interface` (`qml/help/options_profile.js`), `getting-started-command-line`, `getting-started-control` and `getting-started-save-diagnostics` (`qml/help/getting_started.js`).
+
 ## 3. What it owns
 
 - Device-fact questions (D-WINDOW-SPEED-OWNER, 2026-12-21; Spec: none, no behaviour change): `AskOnce` (`native/crates/core/src/usages/ask_once.rs`) is the one per-build snapshot of every `health::Facts` question. It is made once per window build or refresh and never kept across builds or on a timer; live values, the Run's writes and a driver check the user presses ask directly. The app side is `Engine::build_facts()`: the joystick list is read once and the vJoy driver `ids()` once per snapshot.
@@ -305,6 +307,8 @@ Installer (S173, batch 7, changed in batch 8; built 2026-11-16)
 - vJoy Viewer batch (2026-12-20, to-do 211 VIEWER-COMPLAINT, built on branch vw/merge; spec: S212, S213): Help → Save Diagnostics… and the Debug tab's button open the tick list dialog (`DialogSaveDiagnostics.qml`); Save… then asks for the zip's place (S132); with the trace tick on, the dialog counts down, saves, and puts tracing back as it was.
 - Action list (to-do 214, D-13-ACTION-LIST, built 2026-12-20, 13 S118-S128): the main window and these windows have window keys `main` (the menu commands, with their ids unchanged), `options`, `health`, `search`, `liveLog`, `help`, `update`, `diagnostics`, `whatsNew`, `about`; every control in it declares an action (`actionId`) or a reason (`noAction`), so `action.list` / `action.run` reach each one with no click (guard: `native/crates/app/tests/action_guard.rs`).
 - Live Log refresh (2026-12-21; Spec: none): `live_log_window.rs` `apply_file`, `extend`, `read_all`, `fill_rows` run each 400 ms refresh; timed as `list.live_log_load`, `list.live_log_draw`, `list.live_log_refresh` (Response Times, S205).
+
+- Memory tools start flags (2026-12-22, S220-S223): `--qml-debug[=SET]`, `--qml-census`, `--qt-env NAME=VALUE`, `--release-hidden-graphics`, `--shared-graphics-device`, and for test copies `--test-home <folder>` and `--test-screen <name>` (13 S136); read once by `StartFlags::read` and never saved. The Options setting **Draw with the processor (software)** (S223) is read at the next start by `graphics_start::before_qt`.
 
 ## 5. Talks to
 

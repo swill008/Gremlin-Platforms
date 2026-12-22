@@ -1161,6 +1161,7 @@ function topics() {
                 + "<tr><td><b>EVENT</b></td><td>Tracing on or off, Run and Stop, a device plugged in, unplugged or <b>changed layout</b>, and a mode change.</td></tr>"
                 + "<tr><td><b>HIDHIDE</b></td><td>What the program asked HidHide and the answer, and changes made outside the program.</td></tr>"
                 + "<tr><td><b>OUT OF STEP</b></td><td>The out-of-step check found a stick or a vJoy output that doesn't match.</td></tr>"
+                + "<tr><td><b>MEMORY</b></td><td>How much memory the program uses, at each window, page and tray change. See <a href=\"topic:tools-trace-rows\">The extra Trace rows</a>.</td></tr>"
                 + "<tr><td><b>OSC</b>, <b>WINDOW</b>, <b>TIMING</b></td><td>Lines from the extra rows. See <a href=\"topic:tools-trace-rows\">The extra Trace rows</a>.</td></tr>"
                 + "</table>"
                 + "<h4>Good to know</h4>"
@@ -1234,8 +1235,30 @@ function topics() {
                 + "</ul></li>"
                 + "<li><b>Timing</b> writes one TIMING line every 10 seconds, with typical and worst times and how busy the program was.</li>"
                 + "<li>A stick event that waits over 50 ms writes one warning, with how long it waited and how many events were held.</li>"
+                + "<li><b>Memory</b> follows how much memory the program uses. It has four parts to tick, and they start unticked.<ul>"
+                + "<li><b>Process</b> writes a MEMORY line at each window opened or closed, page loaded or unloaded, tray move and memory release.<ul>"
+                + "<li>Each line gives private memory, memory in RAM, graphics memory for each card, threads, handles, the graphics drivers loaded and processor use. Each shows its change since the line before.</li>"
+                + "<li>It writes another line 30 seconds after each of those moves, unless another one comes first.</li>"
+                + "<li>Between them, it checks every 10 seconds. It writes a line only when private memory or RAM moved by 1 MB or more, or a count changed. Every minute it writes a full line.</li>"
+                + "</ul></li>"
+                + "<li><b>Windows</b> adds one line for each open window to every window event. A line says whether the window has its own graphics device or shares one, and gives its screen, graphics card and drawn size. It also gives an estimate of its screen buffers, its item count and its ten most common object types.<ul>"
+                + "<li>Each picture gets a line with its file, decoded size and shown size. A picture decoded to more than twice the area it's shown at is marked <b>decoded bigger than shown</b>.</li>"
+                + "<li>Pieces that belong to a device carry its name, so you can group the lines by device.</li>"
+                + "<li>The Device Mapping Editor also writes the size of each copy of its device-map data.</li>"
+                + "</ul></li>"
+                + "<li><b>Breakdown</b> splits the program's memory by kind (private, mapped and program files), and lists the largest loaded files and the Windows heaps. You ask for it with <code>gremlin-ctl call perf.memory</code> and <code>breakdown</code> set to <code>true</code>. It's never timed.</li>"
+                + "<li><b>QML objects</b> counts the QML objects the program makes and ends, by type and by the file that made them. Each time a window closes, it writes the types that have more alive than at the mark. Use it when memory stays up after you close a window.</li>"
+                + "<li>The row works only while <b>Tracing</b> is on. Unticked, it reads nothing, keeps nothing and starts no timer.</li>"
+                + "<li>A memory read you ask for works with the ticks off. <b>Save Diagnostics</b> and <code>gremlin-ctl call perf.memory</code> both take one.</li>"
+                + "<li>To see only these lines, choose <b>Memory</b> under <b>Points</b>.</li>"
+                + "</ul></li>"
+                + "<li><b>Qt categories</b> turns on Qt's own memory and speed logging. It has two ticks, <b>Memory</b> and <b>Speed</b>, unticked at first.<ul>"
+                + "<li>The lines go to qt.log, not the trace, within its size limit. Unticked, only the program's own rule stays.</li>"
+                + "<li>Like the other rows, it works only while <b>Tracing</b> is on.</li>"
+                + "<li>If <code>QT_LOGGING_RULES</code> is set outside the program, it overrides these ticks. The row's tip says so.</li>"
+                + "</ul></li>"
                 + "</ul>",
-            related: ["tools-trace", "tools-trace-lines", "tools-trace-osc", "tools-hidhide", "tools-screen-saver-mode"]
+            related: ["tools-trace", "tools-trace-lines", "tools-trace-osc", "tools-hidhide", "tools-screen-saver-mode", "getting-started-save-diagnostics"]
         },
         {
             id: "tools-trace-osc",
