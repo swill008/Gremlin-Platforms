@@ -13,6 +13,10 @@
     python test/run_tests.py --random-order  any of the above in random order (the
                                              seed is printed; --seed N repeats it)
 
+A full run is refused (exit 3) when free memory is low or a test copy is
+running (tools/load_guard.py; --no-load-guard goes ahead). Each part's pytest
+gets the number of parts in GREMLIN_TEST_PARTS so its limits can scale.
+
 The folders run at the same time in separate pytest runs, and test/unit is
 split into parts, balanced by how long each file took last time (chosen
 unit files and --failed tests too: a heavy file test by test; a file with
@@ -124,6 +128,9 @@ class Part:
     # When pytest's summary line came, and when the part was found hung after it.
     summary_at: float = 0.0
     exit_hang_at: float = 0.0
+    # How many parts run at once (set once the run is planned): the child
+    # gets it as GREMLIN_TEST_PARTS so time limits can scale (tools/load_guard.py).
+    of: int = 1
 
     @property
     def exit_hang(self) -> bool:
@@ -331,6 +338,7 @@ def _child_env(part: Part) -> dict[str, str]:
         os.environ,
         PYTHONUNBUFFERED="1",
         GREMLIN_VALIDATE_REPORT=str(_validate_report(part)),
+        GREMLIN_TEST_PARTS=str(part.of),
     )
     env.pop(REAL_VJOY_ENV, None)
     return env
@@ -553,6 +561,9 @@ def main() -> int:
                              "shuffles them; the seed is printed)")
     parser.add_argument("--seed", type=int, default=None,
                         help="the random order's seed (implies --random-order)")
+    parser.add_argument("--no-load-guard", action="store_true",
+                        help="don't refuse a full run when memory is low or a "
+                             "test copy is running")
     args = parser.parse_args()
 
     if args.failed:
@@ -577,11 +588,25 @@ def main() -> int:
             return 0
     else:
         targets = args.targets or [*FOLDERS, *_default_rust()]
+        if not args.targets and not args.no_load_guard and _refused_by_load_guard():
+            return 3
     _wait_for_other_run()
     try:
         return _run_and_report(targets, args)
     finally:
         _done_running()
+
+
+def _refused_by_load_guard() -> bool:
+    """A full run is a heavy job: refused (and said why) when memory is low
+    or a test copy is running (tools/load_guard.py)."""
+    sys.path.insert(0, str(_ROOT / "tools"))
+    import load_guard
+
+    reasons = load_guard.refusals("a full test run")
+    for reason in reasons:
+        print(f"REFUSED: {reason} (--no-load-guard goes ahead anyway)")
+    return bool(reasons)
 
 
 def _order_options(args: argparse.Namespace) -> tuple[str, ...]:
@@ -697,6 +722,8 @@ def _run_and_report(targets: list[str], args: argparse.Namespace) -> int:
     targets, rust_targets = _split_rust(targets)
     rust = RustPart(rust_targets, args.quick) if rust_targets else None
     parts = plan(targets, args.parts) if targets else []
+    for part in parts:
+        part.of = len(parts)
     extra = _order_options(args)
     with _LOG.open("w", encoding="utf-8") as log:
         print(f"Log: {_LOG}", flush=True)
