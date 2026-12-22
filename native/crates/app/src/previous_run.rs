@@ -202,7 +202,7 @@ pub(crate) fn check_result(previous: &PreviousExit) -> CheckResult {
         result,
         detail,
         fix,
-        source: "01 S233".to_owned(),
+        source: format!("logs folder, {MARKER}"),
     }
 }
 
@@ -273,7 +273,10 @@ fn read_tail(path: &Path) -> String {
     let mut bytes = Vec::new();
     let mut take = file.take(READ_LIMIT);
     // A file longer than the limit is read from its end.
-    let long = take.get_ref().metadata().is_ok_and(|m| m.len() > READ_LIMIT);
+    let long = take
+        .get_ref()
+        .metadata()
+        .is_ok_and(|m| m.len() > READ_LIMIT);
     if long {
         let back = i64::try_from(READ_LIMIT).unwrap_or(i64::MAX);
         let _ = take.get_mut().seek(SeekFrom::End(-back));
@@ -293,7 +296,7 @@ fn line_stamp(line: &str) -> &str {
         && bytes[16] == b':'
         && bytes[..4].iter().all(u8::is_ascii_digit);
     if shaped {
-        &line[..19]
+        line.get(..19).unwrap_or("")
     } else {
         ""
     }

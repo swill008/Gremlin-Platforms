@@ -3,6 +3,11 @@
 //! `crash.list` (13 S140) over temp folders. Every case fails on the old code: the call was
 //! not registered (`unknown_call`).
 
+#![allow(
+    clippy::disallowed_methods,
+    reason = "tests set file times in real time"
+)]
+
 use std::fs;
 use std::time::{Duration, SystemTime};
 

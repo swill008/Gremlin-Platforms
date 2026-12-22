@@ -3,6 +3,11 @@
 //! The previous-run record (01 S233) over temp folders. None of these existed before:
 //! `previous_run` is a new file, so every case fails to compile on the old code.
 
+#![allow(
+    clippy::disallowed_methods,
+    reason = "tests set file times in real time"
+)]
+
 use std::fs;
 use std::path::PathBuf;
 use std::time::{Duration, SystemTime};
