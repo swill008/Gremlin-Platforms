@@ -39,7 +39,14 @@ pub trait OutputDevicesPort: Send + Sync {
     fn vjoy_driver_snapshot(&self, vjoy_ids: &[u32]) -> BTreeMap<u32, DriverIds>;
     /// The OSC rows' `uid_of(kind, number)` (a claim's OSC names are by uid).
     fn osc_uid(&self, kind: Kind, number: u32) -> Option<String>;
+    /// The same lookup for a whole build: OSC's module file is read and parsed at most once
+    /// (when the first label asks), and every label of the build shares the answer. Nothing is
+    /// kept after the build; the next build calls this again and reads fresh.
+    fn osc_uids(&self) -> OscUids;
 }
+
+/// One build's `uid_of(kind, number)` over OSC's module file, read once.
+pub type OscUids = Arc<dyn Fn(Kind, u32) -> Option<String> + Send + Sync>;
 
 /// The ids the vJoy driver gives one device, by kind.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -138,9 +145,18 @@ struct DestModule {
 }
 
 /// What one picker build reads: every vJoy output module with its claim cut to the driver.
-#[derive(Clone, Debug)]
+#[derive(Clone)]
 pub struct PickerSnapshot {
     modules: Vec<(i64, DestModule)>,
+    osc: OscUids,
+}
+
+impl std::fmt::Debug for PickerSnapshot {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("PickerSnapshot")
+            .field("modules", &self.modules)
+            .finish_non_exhaustive()
+    }
 }
 
 /// `OutputModuleDevices`.
@@ -152,6 +168,12 @@ pub struct OutputDevices {
     modules: BTreeMap<i64, DestModule>,
     /// The flagged binding that can't be sent, listed so the combos show it.
     unclaimed: Option<InputOption>,
+    /// The list was read as the picker was made and no call has used it yet: the first types
+    /// pass (`VJoySelector.qml` passes its types as it is made, the same build) sorts that list
+    /// by the types instead of reading the modules again. Any other call ends it.
+    made_unused: bool,
+    /// The OSC names of the last build (the snapshot's, read once for all its labels).
+    osc: OscUids,
 }
 
 impl OutputDevices {
@@ -165,8 +187,11 @@ impl OutputDevices {
             choices: BTreeMap::new(),
             modules: BTreeMap::new(),
             unclaimed: None,
+            made_unused: false,
+            osc: Arc::new(|_, _| None),
         };
         devices.update_choices();
+        devices.made_unused = true;
         devices
     }
 
@@ -205,6 +230,7 @@ impl OutputDevices {
     pub fn snapshot(port: &dyn OutputDevicesPort) -> PickerSnapshot {
         PickerSnapshot {
             modules: crate::trace_response::timed("list.vjoy_picker", || Self::dest_modules(port)),
+            osc: port.osc_uids(),
         }
     }
 
@@ -212,8 +238,8 @@ impl OutputDevices {
         |kind, number| self.port.osc_uid(kind, number)
     }
 
-    fn label_of(&self, claim: &Claim, input_type: InputType, input_id: i64) -> String {
-        let uid = self.uid_of();
+    fn label_of(osc: &OscUids, claim: &Claim, input_type: InputType, input_id: i64) -> String {
+        let uid = |kind, number| osc(kind, number);
         let uid: UidOf<'_> = &uid;
         control_label(claim, kind_of(input_type), input_id, uid)
     }
@@ -253,8 +279,10 @@ impl OutputDevices {
     /// [`Self::update_choices`] over a snapshot already read (the notice builds one for all
     /// the live pickers).
     pub fn update_choices_from(&mut self, snapshot: &PickerSnapshot) -> Vec<Event> {
+        self.made_unused = false;
         self.modules.clear();
         self.choices.clear();
+        self.osc = Arc::clone(&snapshot.osc);
         for (vjoy_id, module) in snapshot.modules.iter().cloned() {
             let mut options = Vec::new();
             for &input_type in &self.valid_types {
@@ -264,7 +292,8 @@ impl OutputDevices {
                 for id in ids {
                     let mut option = InputOption::new(vjoy_id, input_type, i64::from(id));
                     option.module_name = module.name.clone();
-                    option.input_label = self.label_of(&module.claim, input_type, i64::from(id));
+                    option.input_label =
+                        Self::label_of(&snapshot.osc, &module.claim, input_type, i64::from(id));
                     options.push(option);
                 }
             }
@@ -281,6 +310,7 @@ impl OutputDevices {
 
     /// `setState(vjoy_name, input_name)`: the combos' text.
     pub fn set_state(&mut self, vjoy_name: &str, input_name: &str) -> Vec<Event> {
+        self.made_unused = false;
         let new = self.parse_state(vjoy_name, input_name);
         if new.vjoy_id == 0 {
             return Vec::new();
@@ -302,6 +332,7 @@ impl OutputDevices {
         input_type: &str,
         input_id: i64,
     ) -> Result<Vec<Event>, String> {
+        self.made_unused = false;
         self.unclaimed = None;
         let input_type = input_type_of(input_type)?;
         if vjoy_id < 0 {
@@ -530,8 +561,10 @@ impl OutputDevices {
     }
 
     /// `validTypes = [...]`: an unknown name is an `Err` (the old program raised before changing
-    /// anything).
+    /// anything). The first pass after the picker is made sorts the list read as it was made
+    /// (one read for the whole build); every later change reads the modules again.
     pub fn set_valid_types(&mut self, names: &[String]) -> Result<Vec<Event>, String> {
+        let made_unused = std::mem::take(&mut self.made_unused);
         let types = names
             .iter()
             .map(|name| input_type_of(name))
@@ -541,7 +574,15 @@ impl OutputDevices {
         }
         self.valid_types = types;
         let mut events = vec![Event::ValidTypesChanged];
-        events.extend(self.update_choices());
+        if made_unused {
+            let made = PickerSnapshot {
+                modules: std::mem::take(&mut self.modules).into_iter().collect(),
+                osc: Arc::clone(&self.osc),
+            };
+            events.extend(self.update_choices_from(&made));
+        } else {
+            events.extend(self.update_choices());
+        }
         Ok(events)
     }
 

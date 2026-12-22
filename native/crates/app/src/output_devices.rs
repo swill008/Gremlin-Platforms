@@ -8,7 +8,7 @@ use std::collections::BTreeMap;
 use std::sync::Arc;
 
 use gremlin_core::modules::Kind;
-use gremlin_core::output_devices::{DriverIds, OutputDevicesPort, OutputModuleInfo};
+use gremlin_core::output_devices::{DriverIds, OscUids, OutputDevicesPort, OutputModuleInfo};
 
 use crate::test_mode::Engine;
 
@@ -36,6 +36,10 @@ impl OutputDevicesPort for AppOutputDevices {
 
     fn osc_uid(&self, kind: Kind, number: u32) -> Option<String> {
         self.engine.osc_uid(kind, number)
+    }
+
+    fn osc_uids(&self) -> OscUids {
+        self.engine.osc_uids()
     }
 }
 

@@ -7,6 +7,7 @@
 //! allows one application per process).
 
 use std::collections::{BTreeMap, BTreeSet};
+use std::sync::atomic::{AtomicUsize, Ordering::SeqCst};
 use std::sync::{Arc, Mutex};
 
 use gremlin_core::modules::{Claim, Kind};
@@ -72,13 +73,16 @@ impl TesterLink for NoTester {
 }
 
 /// vJoy 1 claims buttons 1-4 and axes 1-2 and the driver lists them; the test turns the
-/// driver's list off by clearing `listed`.
+/// driver's list off by clearing `listed`. `reads` counts the module reads (each reads every
+/// module file in the program).
 struct Port {
     listed: Mutex<bool>,
+    reads: AtomicUsize,
 }
 
 impl OutputDevicesPort for Port {
     fn vjoy_modules(&self) -> Vec<OutputModuleInfo> {
+        self.reads.fetch_add(1, SeqCst);
         vec![OutputModuleInfo {
             vjoy_id: 1,
             name: "Stick".to_owned(),
@@ -111,6 +115,10 @@ impl OutputDevicesPort for Port {
 
     fn osc_uid(&self, _kind: Kind, _number: u32) -> Option<String> {
         None
+    }
+
+    fn osc_uids(&self) -> gremlin_core::output_devices::OscUids {
+        std::sync::Arc::new(|_, _| None)
     }
 }
 
@@ -248,6 +256,7 @@ fn the_selector_works_in_qml_off_screen() {
     // The world the object reads: set before it is made.
     let port = Arc::new(Port {
         listed: Mutex::new(true),
+        reads: AtomicUsize::new(0),
     });
     super::set_port(port.clone());
     let listed = qml_check(QML, &[]);
@@ -280,6 +289,10 @@ fn the_selector_works_in_qml_off_screen() {
         .join(" | ")
     );
 
+    // To-do 229: made and given its types is one build, one module read; `_update_choices`
+    // is the second. The old code read again for the first types pass (3).
+    assert_eq!(port.reads.load(SeqCst), 2, "module reads");
+
     // The driver doesn't list vJoy 1 (turned off): the same control is flagged.
     *port.listed.lock().unwrap() = false;
     let off = qml_check(QML_OFF, &[]);
@@ -287,4 +300,5 @@ fn the_selector_works_in_qml_off_screen() {
         off,
         "true|vJoy 1 is not Found.|Button 1,Button 3,Button 4,⚠ Button 2"
     );
+    assert_eq!(port.reads.load(SeqCst), 3, "one more picker, one more read");
 }

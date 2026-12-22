@@ -356,7 +356,7 @@ impl ModuleSources {
         not(test),
         allow(
             dead_code,
-            reason = "only an OSC claim's names need it; Health reads vJoy claims"
+            reason = "the vJoy picker (qt build) reads it; Health reads vJoy claims"
         )
     )]
     pub fn osc_uid_of(doc: &Json) -> impl Fn(Kind, u32) -> Option<String> {
