@@ -659,6 +659,7 @@ dependencies = [
  "gremlin_drivers",
  "gremlin_helper",
  "gremlin_os_win",
+ "gremlin_qt_tools",
  "gremlin_scripting",
  "gremlin_ui",
  "gremlin_ui_shim",
@@ -732,6 +733,7 @@ dependencies = [
  "gremlin_core",
  "gremlin_drivers",
  "gremlin_os_win",
+ "gremlin_qt_tools",
  "log",
  "serde_json",
  "time",
@@ -771,6 +773,20 @@ dependencies = [
 name = "gremlin_plugin_example"
 version = "0.0.0"
 dependencies = [
+ "serde_json",
+]
+
+[[package]]
+name = "gremlin_qt_tools"
+version = "0.0.0"
+dependencies = [
+ "cxx",
+ "cxx-qt",
+ "cxx-qt-build",
+ "cxx-qt-lib",
+ "gremlin_core",
+ "gremlin_ui_shim",
+ "log",
  "serde_json",
 ]
 
