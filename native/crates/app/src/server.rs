@@ -9,7 +9,7 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, Weak};
 use std::time::Duration;
 
 use gremlin_core::config::Value as Setting;
@@ -37,7 +37,10 @@ const ENDPOINT_FAILED: &str = "endpoint.json could not be written";
 /// The pause after an OS error in accept, so a repeating fault is no busy loop.
 const FAULT_PAUSE: Duration = Duration::from_millis(100);
 
-type Conns = Arc<Mutex<Vec<Arc<Connection>>>>;
+/// The connections being served. The list does not own them: each is owned by its serving
+/// thread, so its pipe handle closes as soon as that thread ends (the idle limit, a bad frame,
+/// the other end gone) and the client's next write or read is told at once (13 S9, S159).
+type Conns = Arc<Mutex<Vec<Weak<Connection>>>>;
 
 /// The open pipe: its accept thread, the connections it serves and the endpoint file.
 pub struct Server {
@@ -56,6 +59,16 @@ impl Server {
     /// Opens the pipe, starts serving `api` and writes the endpoint file (readable by the
     /// user only, written whole then moved into place).
     pub fn start(api: Arc<ControlApi>, user_folder: &Path) -> Result<Self, String> {
+        Self::start_with_idle(api, user_folder, IDLE)
+    }
+
+    /// [`Server::start`] where a connection with no request for `idle` is ended (the program
+    /// uses [`IDLE`]; tests a short one).
+    pub(crate) fn start_with_idle(
+        api: Arc<ControlApi>,
+        user_folder: &Path,
+        idle: Duration,
+    ) -> Result<Self, String> {
         let name: String = pipe::new_nonce()
             .map_err(|e| e.to_string())?
             .chars()
@@ -86,7 +99,7 @@ impl Server {
         let (stop_l, stop_f) = (Arc::clone(&server.listener), Arc::clone(&server.stop));
         threads::start(
             "Control API",
-            move || accept_loop(&listener, &stop, &conns, &api),
+            move || accept_loop(&listener, &stop, &conns, &api, idle),
             Some(Box::new(move || {
                 stop_f.store(true, Ordering::SeqCst);
                 stop_l.close();
@@ -100,11 +113,14 @@ impl Server {
         Ok(server)
     }
 
-    /// Closes the pipe and every connection and removes the endpoint file; returns at once.
+    /// Closes the pipe and every connection still served and removes the endpoint file;
+    /// returns at once.
     pub fn close(&self) {
         self.stop.store(true, Ordering::SeqCst);
         self.listener.close();
-        for conn in lock(&self.conns).iter() {
+        let live: Vec<Arc<Connection>> =
+            lock(&self.conns).iter().filter_map(Weak::upgrade).collect();
+        for conn in live {
             conn.close();
         }
         remove_file(&self.endpoint);
@@ -338,7 +354,13 @@ fn write_endpoint(path: &Path, endpoint: &Endpoint) -> Result<(), String> {
     fs::rename(&temp, path).map_err(|e| e.to_string())
 }
 
-fn accept_loop(listener: &Listener, stop: &Arc<AtomicBool>, conns: &Conns, api: &Arc<ControlApi>) {
+fn accept_loop(
+    listener: &Listener,
+    stop: &Arc<AtomicBool>,
+    conns: &Conns,
+    api: &Arc<ControlApi>,
+    idle: Duration,
+) {
     let pause = Event::new();
     while !stop.load(Ordering::SeqCst) {
         let conn = match listener.accept(stop, Some(ACCEPT_SLICE), None) {
@@ -363,10 +385,11 @@ fn accept_loop(listener: &Listener, stop: &Arc<AtomicBool>, conns: &Conns, api: 
         };
         let full = {
             let mut list = lock(conns);
-            list.retain(|c| !c.is_closed());
+            // Only connections still served count against the limit.
+            list.retain(|w| w.upgrade().is_some_and(|c| !c.is_closed()));
             let full = list.len() >= MAX_CONNECTIONS;
             if !full {
-                list.push(Arc::clone(&conn));
+                list.push(Arc::downgrade(&conn));
             }
             full
         };
@@ -375,19 +398,25 @@ fn accept_loop(listener: &Listener, stop: &Arc<AtomicBool>, conns: &Conns, api: 
             conn.close();
             continue;
         }
+        // The serving thread owns the connection: when it ends, the connection drops there and
+        // its pipe handle closes. The stop hook only refers to it.
         let (served, closer, api, stop) = (
             Arc::clone(&conn),
-            Arc::clone(&conn),
+            Arc::downgrade(&conn),
             Arc::clone(api),
             Arc::clone(stop),
         );
         let started = threads::start(
             "Control API connection",
             move || {
-                serve(&served, &api, &stop);
+                serve(&served, &api, &stop, idle);
                 served.close();
             },
-            Some(Box::new(move || closer.close())),
+            Some(Box::new(move || {
+                if let Some(conn) = closer.upgrade() {
+                    conn.close();
+                }
+            })),
         );
         if let Err(error) = started {
             log::warn!(target: "system", "API: a connection could not be served: {error}");
@@ -396,10 +425,11 @@ fn accept_loop(listener: &Listener, stop: &Arc<AtomicBool>, conns: &Conns, api: 
     }
 }
 
-/// One connection: one request at a time until it closes, idles or the server stops.
-fn serve(conn: &Connection, api: &ControlApi, stop: &AtomicBool) {
+/// One connection: one request at a time until it closes, makes no request for `idle` or the
+/// server stops.
+fn serve(conn: &Connection, api: &ControlApi, stop: &AtomicBool, idle: Duration) {
     while !stop.load(Ordering::SeqCst) {
-        let reply = match conn.recv(Some(IDLE), MAX_REQUEST_BYTES) {
+        let reply = match conn.recv(Some(idle), MAX_REQUEST_BYTES) {
             Ok(frame) => api.handle_request(&Value::Object(frame)),
             // Over 1 MB or not a JSON object: answered, the connection stays open (S9).
             Err(error) if error.code == PipeErrorCode::TooLarge => {
@@ -426,3 +456,6 @@ fn serve(conn: &Connection, api: &ControlApi, stop: &AtomicBool) {
         }
     }
 }
+
+#[cfg(test)]
+mod tests;
