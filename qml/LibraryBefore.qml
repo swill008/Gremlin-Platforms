@@ -146,8 +146,22 @@ ColumnLayout {
                         Label { text: "Send them to"; color: Style.fg }
                         ComboBox {
                             objectName: "libraryBeforeOutput:" + _output.modelData.name
-                            // The names are the user's: never past this room (09 S196).
+                            id: _outputBox
+                            // The names are the user's: never past this room (09 S196, T26);
+                            // a longer one is cut with "…", the whole name in the tool tip.
                             Layout.maximumWidth: Style.dp(360)
+                            ToolTip.visible: _outputHover.hovered && _outputShown.truncated
+                            ToolTip.text: displayText
+                            HoverHandler { id: _outputHover }
+                            contentItem: Label {
+                                id: _outputShown
+                                leftPadding: Style.dp(12)
+                                rightPadding: Style.dp(1)
+                                text: _outputBox.displayText
+                                elide: Text.ElideRight
+                                verticalAlignment: Text.AlignVCenter
+                                color: Style.fg
+                            }
                             model: _output.targets.map(t => t === _output.modelData.name ? t + " (not on this PC)" : t)
                             currentIndex: _output.targets.indexOf(_output.modelData.to)
                             onActivated: (index) => _root._pick(_output.modelData.name, _output.targets[index])

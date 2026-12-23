@@ -439,7 +439,7 @@ impl HardwareHost for RustHardwareHost {
 
     /// `defaultExportUrl`: `<export folder>/<shown name's folder name>.gmap`.
     fn default_export_url(&self, device_name: &str, guid: &str) -> String {
-        let collapsed = device_name.split_whitespace().collect::<Vec<_>>().join(" ");
+        let collapsed = gremlin_core::naming::clean(device_name);
         let name = if collapsed.is_empty() {
             "Device".to_owned()
         } else {

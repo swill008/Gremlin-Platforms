@@ -65,12 +65,19 @@ ApplicationWindow {
             out.push(titleOf(_hh.deviceAt(i)))
         return out
     }
+    // A program's key is its path (two programs may share a shown name); a click
+    // passes the key, and a path beats a name that spells the same (13 S124, T7).
     function _game(name) {
         var n = String(name || "").toLowerCase()
         for (var i = 0; i < _hh.gameCount; i++) {
             var r = _hh.gameAt(i)
-            if (r && (String(r.name).toLowerCase() === n || String(r.path).toLowerCase() === n))
+            if (r && String(r.path).toLowerCase() === n)
                 return r
+        }
+        for (var j = 0; j < _hh.gameCount; j++) {
+            var g = _hh.gameAt(j)
+            if (g && String(g.name).toLowerCase() === n)
+                return g
         }
         return null
     }
@@ -150,7 +157,7 @@ ApplicationWindow {
               enabled: needsControl, reason: whyControl,
               run: function(a) { _hh.setInverse(a.mode === "block") } },
             { id: "hidhide.program.remove", text: "Remove a program", destructive: true, undoable: false,
-              args: [{ name: "row", type: "string", required: true, about: "The program's shown name or path.",
+              args: [{ name: "row", type: "string", required: true, about: "The program's path (its key), or its shown name when only one is called that.",
                        choices: function() { return _win._gameNames() } }],
               enabled: function(a) { return !!_win._game(a.row) },
               reason: function(a) { return "No program called " + a.row + "." },
@@ -852,7 +859,7 @@ ApplicationWindow {
                                     objectName: "hidHideRemoveProgram"
                                     actionId: "hidhide.program.remove"
                                     text: "Remove"
-                                    onClicked: _win._act("hidhide.program.remove", { row: row.name || row.path })
+                                    onClicked: _win._act("hidhide.program.remove", { row: row.path })
                                 }
                             }
                         }

@@ -15,6 +15,7 @@ import "helpers.js" as Helpers
 import "confirm.js" as Confirm
 import Gremlin.Menus
 import "window_actions.js" as WindowActions
+import "row_lookup.js" as RowLookup
 
 ApplicationWindow {
     font.pixelSize: Style.fontSize
@@ -349,18 +350,21 @@ ApplicationWindow {
     // Declared actions (13 S119-S125): this window's key is "moduleSetup".
     property string _actions: ""
     function _act(id, args) { return Commands.runOwn(_actions, id, args || {}) }
-    function _controlRow(name) {
-        var n = String(name || "").toLowerCase()
-        for (var i = 0; i < _list.count; i++)
-            if (rowLabel(i).toLowerCase() === n)
-                return i
-        return -1
+    // A control's own key: its kind and number ("axis:1"), unique where the shown label
+    // may repeat. A click passes this key, never the shown label (13 S124, T7).
+    function _controlKey(row) {
+        var kind = _driver.data(_driver.index(row, 0), Qt.UserRole + 1)
+        var id = _driver.data(_driver.index(row, 0), Qt.UserRole + 2)
+        return String(kind || "") + ":" + String(id === undefined || id === null ? "" : id)
     }
-    function _controlNames() {
-        var out = []
-        for (var i = 0; i < _list.count; i++)
-            out.push(rowLabel(i))
-        return out
+    function _controlKeyOf(i) { return _win._controlKey(i) }
+    // The row a key or shown label names (the shared lookup; throws not_found, or
+    // bad_args when several controls are called that).
+    function _controlRow(name) {
+        return RowLookup.find(RowLookup.indices(_list.count), name, _controlKeyOf, rowLabel)
+    }
+    function _controlKnown(name) {
+        return RowLookup.ask(RowLookup.indices(_list.count), name, _controlKeyOf, rowLabel)
     }
     function _openHistory() {
         Helpers.createComponent("DialogHistory.qml", {
@@ -406,10 +410,10 @@ ApplicationWindow {
               reason: function() { return "The device has no image." },
               run: function() { _win.removeImage() } },
             { id: "moduleSetup.claim", text: "Claim a control",
-              args: [{ name: "row", type: "string", required: true, about: "The control's shown label.",
-                       choices: function() { return _win._controlNames() } },
+              args: [{ name: "row", type: "string", required: true, about: "The control's key (axis:1) or its shown label when only one is called that.",
+                       choices: function() { return RowLookup.choices(RowLookup.indices(_list.count), _controlKeyOf, rowLabel) } },
                      { name: "on", type: "bool", required: true, about: "True to claim the control." }],
-              enabled: function(a) { return !_driver.isOsc && _win._controlRow(a.row) >= 0 },
+              enabled: function(a) { return !_driver.isOsc && _win._controlKnown(a.row) },
               reason: function(a) { return _driver.isOsc ? "OSC inputs aren't claimed." : "No control called " + a.row + "." },
               run: function(a) {
                   claimDirty = true
@@ -775,7 +779,7 @@ ApplicationWindow {
                             visible: !_driver.isOsc
                             actionId: "moduleSetup.claim"
                             checked: model.claimed
-                            onClicked: _win._act("moduleSetup.claim", { row: model.label, on: checked })
+                            onClicked: _win._act("moduleSetup.claim", { row: _win._controlKey(index), on: checked })
                         }
                         Label {
                             text: model.label

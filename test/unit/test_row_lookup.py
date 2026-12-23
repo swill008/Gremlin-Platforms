@@ -399,7 +399,7 @@ def test_the_search_windows_clicks_pass_the_lines_key() -> None:
 _CLICK_ROW_BY_NAME = re.compile(
     r"(?:runOwn|_act|runAction|_do)\([^\n]*\brow:\s*[^,}\n]*"
     r"(?:_lineNames|\.label\b|\binfo\.name\b|\.title\b|_devRow\.modelData\.name"
-    r"|_wakeRow\.modelData\.name|\btitle\b\s*[,}])"
+    r"|_wakeRow\.modelData\.name|\btitle\b\s*[,}]|\brow\.name\b)"
 )
 
 _CLICKS_BY_KEY = (
@@ -410,6 +410,8 @@ _CLICKS_BY_KEY = (
     "DialogInputViewer.qml",
     "InputViewerCard.qml",
     "search/SearchSidebar.qml",
+    "DialogConfigureModule.qml",
+    "DialogHardwareHide.qml",
 )
 
 
