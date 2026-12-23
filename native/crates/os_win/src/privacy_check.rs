@@ -340,7 +340,7 @@ fn email_hits(line: &[char], out: &mut Vec<Kind>) {
 /// "Version", "v", "ver", "build" or "release": the dotted number is then a version, not an address.
 fn after_version_word(line: &[char], start: usize) -> bool {
     let mut j = start;
-    while j > 0 && matches!(line[j - 1], ' ' | '\t' | ':' | '=') {
+    while j > 0 && matches!(line[j - 1], ' ' | '\t' | ':' | '=' | '.' | '"' | '\'') {
         j -= 1;
     }
     let end = j;

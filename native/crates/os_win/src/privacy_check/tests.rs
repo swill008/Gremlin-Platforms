@@ -104,6 +104,7 @@ fn a_dotted_number_after_a_version_word_is_not_an_address_but_real_addresses_are
         "v2.2.2.0",
         "ver. 2.2.2.0",
         "build: 10.0.26200.1",
+        "\"version\": \"2.2.2.0\"",
     ] {
         assert!(kinds(version, &[]).is_empty(), "{version}");
     }
