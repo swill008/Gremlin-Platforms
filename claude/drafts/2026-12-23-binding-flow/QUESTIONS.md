@@ -318,7 +318,7 @@ the frame's BF-G19 carries them; say if you want this asked again).
     - a) **Edit in Flow Editor**, the same as the menu.
     - b) **Edit in Flow**.
 
-## Proposals P1-P64, reviewed (2026-12-23, 16:0x)
+## Proposals P1-P64, reviewed (2026-12-23, 15:56)
 
 Each row was read from its draft, the design and the spec it touches (four review agents, checked by the lead). "My pick" is the lead's; "(changed)" marks a pick that differs from the lead's first list. "Your pick": Yes = you named it; "Yes (took mine)" = you accepted the lead's first list; — = not picked.
 
