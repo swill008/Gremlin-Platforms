@@ -54,13 +54,10 @@ impl RecoveryFs for StdFs {
         std::fs::read_to_string(path)
     }
 
+    /// Through the one shared save (01 S242), on the program clock.
     fn write_atomic(&self, path: &Path, text: &str) -> io::Result<()> {
-        if let Some(parent) = path.parent() {
-            std::fs::create_dir_all(parent)?;
-        }
-        let tmp = path.with_extension("tmp");
-        std::fs::write(&tmp, text)?;
-        std::fs::rename(&tmp, path)
+        crate::module_file_io::write_bytes(path, text.as_bytes(), crate::clock::program().as_ref())
+            .map_err(|e| e.error)
     }
 
     fn remove(&self, path: &Path) -> io::Result<()> {

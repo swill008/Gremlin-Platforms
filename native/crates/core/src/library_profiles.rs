@@ -294,15 +294,10 @@ impl ProfileFiles for DiskFiles {
         fs::read(path)
     }
 
+    /// Through the one shared save (01 S242), on the program clock.
     fn write(&self, path: &str, bytes: &[u8]) -> io::Result<()> {
-        let target = Path::new(path);
-        let mut temporary = target.as_os_str().to_owned();
-        temporary.push(".tmp");
-        let temporary = PathBuf::from(temporary);
-        fs::write(&temporary, bytes)?;
-        fs::rename(&temporary, target).inspect_err(|_| {
-            let _ = fs::remove_file(&temporary);
-        })
+        crate::module_file_io::write_bytes(Path::new(path), bytes, clock::program().as_ref())
+            .map_err(|e| e.error)
     }
 
     fn key(&self, path: &str) -> String {

@@ -72,11 +72,15 @@ impl ProfilePort for DiskProfiles {
                     .save(
                         std::path::Path::new(path),
                         |_| None,
+                        // The one shared save (01 S242), on the program clock.
                         |p, bytes| {
-                            fs::write(p, bytes).map_err(|source| crate::GremlinError::Io {
-                                context: p.display().to_string(),
-                                source,
-                            })
+                            let clock = crate::clock::program();
+                            crate::module_file_io::write_bytes(p, bytes, clock.as_ref()).map_err(
+                                |e| crate::GremlinError::Io {
+                                    context: p.display().to_string(),
+                                    source: e.error,
+                                },
+                            )
                         },
                     )
                     .map_err(|e| {
