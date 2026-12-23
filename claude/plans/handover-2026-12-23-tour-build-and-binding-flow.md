@@ -220,7 +220,7 @@ Design it now, so that it can join "one large run".
 - Next for the lead: unchanged from section 2 (read results, merge in small groups, compile check, wave 2, build, tests,
   picture compare, show the user).
 
-## 9. State at 10:02 (read first after a compaction)
+## 9. State at 10:01 (read first after a compaction)
 
 - **Wave 1 is finished** (all 11 agents of run wf_240b9a0c-9cf, 08:49-09:24). Merged into mem/tools, compile-checked
   and tested: GROW-SCROLL, NAMES-DOCTOR, PRIV, DIAG-CORE, ROWLOOKUP, LOGS-CORE, LOGS-UI (lead compile fixes f8e1819af:
