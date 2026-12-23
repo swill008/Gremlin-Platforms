@@ -595,6 +595,22 @@ fn the_logs_tab_switches_sources_finds_and_filters() {
     let _ = std::fs::remove_dir_all(&dir);
 }
 
+/// 02 S115 (tour T28, picture 8): the Logs tab's status for tester.log no longer says "(one
+/// older copy kept)": how many copies are kept is a Gremlin-Platforms setting (01 S248), which
+/// the tab points to instead. Fails on the old text.
+#[test]
+fn the_tester_log_status_names_no_fixed_number_of_copies() {
+    let fake = fake();
+    let dir = folder("status");
+    write_expected(&dir, EXPECTED);
+    let core = TesterCore::new(dir.to_str(), deps(&fake, &dir));
+    assert_eq!(core.log_source(), "tester");
+    let status = core.log_status();
+    assert!(status.starts_with("tester.log "), "{status}");
+    assert!(!status.contains("older copy"), "{status}");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
 #[test]
 fn follow_reloads_a_changed_file_and_the_tester_log_follows_itself() {
     let fake = fake();

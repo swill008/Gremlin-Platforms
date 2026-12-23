@@ -1964,7 +1964,7 @@
     "general",
     "debug"
    ],
-   "description": "Writes diagnostic logs to the logs folder (Options › Folders).",
+   "description": "Writes diagnostic logs to the logs folder above.",
    "qml": "file:///qml:OptionLogLevel.qml"
   },
   {
@@ -2084,21 +2084,6 @@
        "global",
        "control",
        "allow-other-programs"
-      ]
-     ]
-    ],
-    [
-     "Diagnostics",
-     [
-      [
-       "global",
-       "general",
-       "debug"
-      ],
-      [
-       "global",
-       "general",
-       "log-when-not-responding"
       ]
      ]
     ],
@@ -2343,6 +2328,21 @@
       [
        "global",
        "files",
+       "history-folder"
+      ]
+     ]
+    ]
+   ]
+  ],
+  [
+   "Logs",
+   [
+    [
+     "",
+     [
+      [
+       "global",
+       "files",
        "logs-folder"
       ]
      ]
@@ -2352,8 +2352,13 @@
      [
       [
        "global",
-       "files",
-       "history-folder"
+       "general",
+       "debug"
+      ],
+      [
+       "global",
+       "general",
+       "log-when-not-responding"
       ]
      ]
     ]
@@ -5023,12 +5028,12 @@
    "roles": {
     "name": "Diagnostic logs",
     "enabled": true,
-    "description": "Writes diagnostic logs to the logs folder (Options › Folders).",
+    "description": "Writes diagnostic logs to the logs folder above.",
     "value": "file:///qml:OptionLogLevel.qml",
     "data_type": "meta_option",
     "properties": null
    },
-   "description": "Writes diagnostic logs to the logs folder (Options › Folders).",
+   "description": "Writes diagnostic logs to the logs folder above.",
    "full_title": "Diagnostic logs",
    "title": "Diagnostic logs"
   },

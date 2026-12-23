@@ -86,6 +86,11 @@ impl AppProgram {
             );
             backends::live_log::install(Arc::new(log), Arc::new(monitor));
         }
+        // Debug › Log Files… (01 S250): the logs, their copies and the dumps; each log in use is
+        // emptied through its own owner.
+        if let Some(folders) = self.folders.as_ref() {
+            crate::log_files_host::install(folders, runtime.activity().cloned());
+        }
         // Trace tab (01 S146-S150): the tracer, and the devices and targets it lists.
         if let (Some(engine), Some(devices)) = (runtime.engine(), runtime.devices()) {
             backends::trace::install(Arc::new(backends::trace::RustTraceBackend::new(
