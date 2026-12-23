@@ -201,7 +201,7 @@ Design it now, so that it can join "one large run".
 - Records go in the repo: the tour list, audits, plans, timings. Commit records as you go, with
   `git commit -- <paths>` while agents share the worktree.
 
-## 8. Update 09:05 (after the cleared chat)
+## 8. Update 09:02 (after the cleared chat)
 
 - **The build did NOT stop when the chat was cleared.** The run `wf_240b9a0c-9cf` (task wls2exhnm, owned by the cleared
   chat) kept going: SPEC committed aca3f82b0 at 08:59:24, and the ten groups started at 08:59:49 in `E:\RustBuild\wt\tour-*`.
