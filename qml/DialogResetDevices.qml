@@ -64,7 +64,7 @@ ApplicationWindow {
                   { name: "selected", type: "bool", required: false, about: "On or off; without it the checkbox flips." }],
               enabled: function() { return !_m.running && !_m.done },
               reason: function() { return _m.running ? "Resetting is going on." : "The reset is done." },
-              checked: function() { return _m.tickedCount > 0 },
+              checked: function() { return _m.selectedCount > 0 },
               run: function(a) {
                   var want = String(a.row).toLowerCase()
                   var hits = []
@@ -77,12 +77,12 @@ ApplicationWindow {
                       return { error: "No device called '" + a.row + "'.", code: "not_found" }
                   if (hits.length > 1)
                       return { error: "More than one device is called '" + a.row + "'.", code: "bad_args" }
-                  var now = !!_m.rowAt(hits[0]).ticked
-                  _m.setTicked(hits[0], a.selected === undefined ? !now : a.selected === true)
+                  var now = !!_m.rowAt(hits[0]).selected
+                  _m.setSelected(hits[0], a.selected === undefined ? !now : a.selected === true)
                   return {}
               } },
             { id: "resetDevices.reset", text: "Reset Devices", args: [], destructive: true, undoable: false,
-              enabled: function() { return _m.tickedCount > 0 && !_m.running && !_m.done },
+              enabled: function() { return _m.selectedCount > 0 && !_m.running && !_m.done },
               reason: function() { return _m.done ? "The reset is done." : (_m.running ? "Resetting is going on." : "Select a device first.") },
               run: function() { _m.startReset(); return {} } },
             { id: "resetDevices.cancel", text: "Cancel", args: [], enabled: function() { return !_m.running && !_m.done },
@@ -259,11 +259,11 @@ ApplicationWindow {
                             spacing: Style.dp(10)
 
                             CheckBox {
-                                objectName: "resetDevicesTick"
+                                objectName: "resetDevicesSelect"
                                 actionId: "resetDevices.select"
                                 Layout.preferredWidth: Style.dp(30)
                                 padding: 0
-                                checked: !!row.ticked
+                                checked: !!row.selected
                                 enabled: !_m.running && !_m.done
                                 onToggled: _win.act(actionId, { row: String(row.name || row.windowsName || ""), selected: checked })
                             }
@@ -387,8 +387,8 @@ ApplicationWindow {
                 objectName: "resetDevicesReset"
                 actionId: "resetDevices.reset"
                 visible: !_m.done
-                enabled: _m.tickedCount > 0 && !_m.running
-                text: "Reset " + _m.tickedCount + (_m.tickedCount === 1 ? " Device" : " Devices")
+                enabled: _m.selectedCount > 0 && !_m.running
+                text: "Reset " + _m.selectedCount + (_m.selectedCount === 1 ? " Device" : " Devices")
                 onClicked: _win.act(actionId)
             }
             Button {

@@ -488,7 +488,7 @@ impl Applier {
         }
         let (behavior, virtual_button) = behavior_of(request)?;
         let mut will_add = Vec::new();
-        let mut will_tick = Vec::new();
+        let mut will_select = Vec::new();
         let mut ticks = Vec::new();
         for action in &request.actions {
             will_add.push(self.action_text(action));
@@ -501,7 +501,7 @@ impl Applier {
                     ))
                     }
                     Some(false) => {
-                        will_tick.push(output_text(vjoy, kind, *id));
+                        will_select.push(output_text(vjoy, kind, *id));
                         ticks.push((vjoy, kind, *id));
                     }
                     Some(true) => {}
@@ -517,7 +517,7 @@ impl Applier {
                 ok: true,
                 now,
                 will_add,
-                will_tick,
+                will_select,
                 refused: String::new(),
             },
             ticks,

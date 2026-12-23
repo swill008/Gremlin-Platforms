@@ -82,7 +82,7 @@ Binding request in `bindings.rs` (from the plugin's window to Gremlin; HOST appl
     {"type": "map-to-vjoy", "vjoy": 1, "kind": "hat", "id": 1, "direction": "north-east"},
     {"type": "map-to-vjoy", "vjoy": 1, "kind": "axis", "id": 4, "buttonEnd": "upper"} ] }
 ```
-Keys: modifiers first. `direction` (input, only for a hat input) and the hat action's `direction`: `north`, `north-east`, `east`, `south-east`, `south`, `south-west`, `west`, `north-west`. Preview answer (`previewBindings`): `{"ok": true, "now": "<what the control does now, or empty>", "willAdd": ["Map to Keyboard: Left Control + L"], "willTick": ["vJoy 1 Button 5"], "refused": "<reason if it can't be done, else empty>"}`. Add answer: the same plus `{"undo": true}`.
+Keys: modifiers first. `direction` (input, only for a hat input) and the hat action's `direction`: `north`, `north-east`, `east`, `south-east`, `south`, `south-west`, `west`, `north-west`. Preview answer (`previewBindings`): `{"ok": true, "now": "<what the control does now, or empty>", "willAdd": ["Map to Keyboard: Left Control + L"], "willSelect": ["vJoy 1 Button 5"], "refused": "<reason if it can't be done, else empty>"}`. Add answer: the same plus `{"undo": true}`.
 
 ## 4. Profile data (HOST, VJOY, LINK)
 

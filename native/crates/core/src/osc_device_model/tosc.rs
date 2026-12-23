@@ -100,7 +100,7 @@ impl OscDevice {
                         "mode": mode,
                         "kindText": kind_text(&mode),
                         "exists": exists,
-                        "ticked": !exists,
+                        "selected": !exists,
                     })
                 })
                 .collect()
