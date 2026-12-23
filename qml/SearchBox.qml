@@ -185,7 +185,7 @@ Item {
 
             CheckBox {
                 id: _tick
-                objectName: "searchTagTick"
+                objectName: "searchTagSelect"
                 noAction: "Only adds or takes out the tag filter, a value."
                 visible: _box.tagWindow !== ""
                 Layout.preferredHeight: _box.boxHeight

@@ -190,7 +190,7 @@ TestCase {
     }
 
     function tickOn() {
-        mouseClick(part("searchTagTick"))
+        mouseClick(part("searchTagSelect"))
         wait(50)
         compare(win.tagged.tagging, true)
         win.tagged.focusField()
@@ -205,8 +205,8 @@ TestCase {
     // Enter with nothing new typed is the window's again.
     function test_enter_makes_a_tag_only_with_the_tick_on() {
         var box = win.tagged
-        compare(part("searchTagTick").checked, false)
-        compare(find("searchTagTick", find("box")).visible, false)  // no tagWindow: no tick
+        compare(part("searchTagSelect").checked, false)
+        compare(find("searchTagSelect", find("box")).visible, false)  // no tagWindow: no tick
         box.focusField()
         tag("ab")
         compare(win.accepts, 1)
@@ -225,7 +225,7 @@ TestCase {
         compare(box.query, "Button 5" + end + "gl" + end)
         key(Qt.Key_Return)
         compare(win.accepts, 2)
-        mouseClick(part("searchTagTick"))  // off again, for the other cases
+        mouseClick(part("searchTagSelect"))  // off again, for the other cases
         wait(50)
     }
 
@@ -245,7 +245,7 @@ TestCase {
         compare(box.query, "three" + end + "one")
         compare(part("searchField").activeFocus, true)
         // Off: every tag is plain text again.
-        mouseClick(part("searchTagTick"))
+        mouseClick(part("searchTagSelect"))
         wait(50)
         compare(box.query, "three one")
         compare(box.tags.length, 0)
@@ -272,7 +272,7 @@ TestCase {
         compare(box.query, "")
         compare(box.tags.length, 0)
         compare(win.clears, 1)
-        mouseClick(part("searchTagTick"))
+        mouseClick(part("searchTagSelect"))
         wait(50)
     }
 
@@ -289,14 +289,14 @@ TestCase {
 
     function test_each_window_remembers_its_own_tick() {
         tickOn()
-        compare(part("searchTagTick", "other").checked, false)
+        compare(part("searchTagSelect", "other").checked, false)
         // Another box of the window follows when it shows; the next opening too.
         win.second.visible = true
         wait(50)
         compare(win.second.tagging, true)
         var again = createTemporaryObject(harness, testCase)
         compare(again.tagged.tagging, true)
-        mouseClick(part("searchTagTick"))
+        mouseClick(part("searchTagSelect"))
         wait(50)
     }
 
@@ -309,7 +309,7 @@ TestCase {
         box.load("one" + end + "two" + end + "th")
         compare(box.tags.length, 2)
         compare(box.text, "th")
-        mouseClick(part("searchTagTick"))
+        mouseClick(part("searchTagSelect"))
         wait(50)
         compare(box.query, "one two th")
     }

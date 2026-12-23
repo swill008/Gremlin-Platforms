@@ -24,7 +24,8 @@ claude/program-map/*.md.
 
 Allowed: text inside backticks (internal names such as `ticked`), a
 "(was: ...)" history part, and a real timer or clock tick (a tick next to
-timer, clock, recovery, encoder, ms, per second, interval or Qt). The source
+timer, clock, recovery, encoder, heartbeat, interval, per second or a number
+with ms). The source
 files are read as text; no Qt is needed.
 """
 
@@ -54,7 +55,8 @@ _RUN_CASE = re.compile(
 
 # A tick of a timer or clock is a real tick: one of these words near it.
 _REAL_TICK = re.compile(
-    r"\b(?:timers?|clocks?|recovery|encoders?|ms|intervals?|heartbeat|Qt)\b"
+    r"\b(?:timers?|clocks?|recovery|encoders?|intervals?|heartbeat)\b"
+    r"|\b\d+(?:\.\d+)?\s*ms\b"
     r"|per second",
     re.IGNORECASE,
 )
@@ -291,6 +293,9 @@ def test_matcher_allows_the_permitted_forms() -> None:
         "the clock tick, 15 ms ticks",
         "the loop ticks 100 per second",
         "a Qt timer tick",
+        "Qt's timer tick fires",
+        "the tick of the clock",
+        "a 15 ms tick, then 0.5 ms ticks",
         "Select and clear instead of tick and untick.",
         "no run of the test",
         "If a run didn't end cleanly, the next start warns",

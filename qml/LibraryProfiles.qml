@@ -25,7 +25,7 @@ ColumnLayout {
     signal changed()
     // The notes for the profiles that can't be read (10 S34).
     // Selects every profile that can be read (10 S34); library.profiles.selectAll runs it.
-    function tickAll() {
+    function selectAll() {
         // A profile that can't be read stays cleared (10 S34).
         _root.profiles = _root.profiles.map(p => Object.assign({}, p, { checked: p.problem.length === 0 }))
         _root.changed()
@@ -78,7 +78,7 @@ ColumnLayout {
         Layout.fillWidth: true
         Label { text: _root.heading; color: Style.fgSoft; Layout.fillWidth: true }
         Button {
-            objectName: "libraryProfilesTickAll"
+            objectName: "libraryProfilesSelectAll"
             actionId: "library.profiles.selectAll"
             text: "Select All"
             flat: true

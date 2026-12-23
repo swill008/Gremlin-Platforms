@@ -51,7 +51,7 @@ Dialog {
         CheckBox {
             noAction: "A checkbox that Copy Device Map reads when it runs."
             id: _copyBg
-            objectName: "dmeCopyBgTick"
+            objectName: "dmeCopyBgSelect"
             checked: false
             text: "Copy the background too"
         }

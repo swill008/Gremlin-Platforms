@@ -76,7 +76,7 @@ fn tick_all_and_clear_all_change_only_the_screen_in_one_step() {
     assert!(src.contains("run: function() { _driver.setAllClaimed(true) }"));
     assert!(src.contains("run: function() { _driver.setAllClaimed(false) }"));
     // They write nothing: no save, no module file call on the click.
-    let tick = &src[src.find("objectName: \"moduleTickAll\"").expect("tick")..];
+    let tick = &src[src.find("objectName: \"moduleSelectAll\"").expect("tick")..];
     let tick = &tick[..tick.find("objectName: \"moduleClearAll\"").expect("clear")];
     assert!(
         !tick.contains("commitModule") && !tick.contains("saveClaim"),

@@ -330,7 +330,7 @@ def _wake_on_a_keyboard(ui: Ui) -> None:
     ui.program.call("test.plug_keyboard", name="Logitech G815", kinds="keyboard")
     ss.open_window(ui)
     ss.open_tab(ui, "ssmTabWake")
-    wtools.wait(ui, ss.TITLE, lambda r: ss.has(r, "ssmWakeTick"), "the keyboard row")
+    wtools.wait(ui, ss.TITLE, lambda r: ss.has(r, "ssmWakeSelect"), "the keyboard row")
     ss.act(ui, "screenSaver.wake.select", row="Logitech G815", on=True)
     ss.open_tab(ui, "ssmTabSettings")
 
@@ -782,7 +782,7 @@ def test_window_s30_s33_a_press_ticks_movement_lights_and_the_highlight_fades(
     items = ss.open_tab(ui, "ssmTabWake")
     names = [str(i.get("text")) for i in items if i.get("name") == "ssmWakeName"]
     assert names == ["Logitech G815", "Steam Controller"]
-    assert not any(i.get("checked") for i in items if i.get("name") == "ssmWakeTick")
+    assert not any(i.get("checked") for i in items if i.get("name") == "ssmWakeSelect")
     ui.program.call("test.send_wake_press", device="Logitech G815")
     items = ss.rows(ui)
     notes = [str(i.get("text")) for i in items if i.get("name") == "ssmWakeNote"]
