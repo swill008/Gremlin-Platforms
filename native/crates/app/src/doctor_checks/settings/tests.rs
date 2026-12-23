@@ -8,6 +8,7 @@ use std::path::PathBuf;
 use serde_json::{json, Map};
 
 use super::*;
+use gremlin_core::clock::VirtualClock;
 use gremlin_core::config::PropertyType;
 
 const BOTH: Scope = Scope {
@@ -47,6 +48,11 @@ fn key(name: &str) -> Key {
     ("global".to_owned(), "general".to_owned(), name.to_owned())
 }
 
+/// A settings owner for `file`, on a test clock.
+fn owner(file: PathBuf) -> Config {
+    Config::open(file, Arc::new(VirtualClock::starting_now()))
+}
+
 #[test]
 fn a_settings_file_that_is_read_only_is_a_settings_problem() {
     let dir = temp_dir("readonly");
@@ -56,7 +62,7 @@ fn a_settings_file_that_is_read_only_is_a_settings_problem() {
     permissions.set_readonly(true);
     std::fs::set_permissions(&file, permissions).unwrap();
 
-    let line = write_line(&file);
+    let line = write_line(&owner(file.clone()));
     assert_eq!(line.result, Outcome::Problem);
     assert!(line.detail.contains("read-only"), "{}", line.detail);
     assert_eq!(line.area, "settings");
@@ -70,10 +76,51 @@ fn a_settings_file_that_is_read_only_is_a_settings_problem() {
     std::fs::set_permissions(&file, permissions).unwrap();
 }
 
+/// 01 S237: a save the settings owner could not write is a settings problem naming the
+/// reason, until a save works again. Fails on the old code: there was no
+/// `Config::last_save_failure`, and the line only probed the file and its folder.
 #[test]
-fn a_settings_file_in_a_missing_folder_is_a_settings_problem() {
+fn a_failed_save_is_a_settings_problem_with_its_reason_until_a_save_works() {
+    let dir = temp_dir("failed-save");
+    // A file where the settings folder should be: the save cannot make the folder.
+    let blocker = dir.join("blocker");
+    std::fs::write(&blocker, b"x").unwrap();
+    let config = owner(blocker.join("configuration.json"));
+    assert_eq!(
+        write_line(&config).result,
+        Outcome::Ok,
+        "nothing failed yet"
+    );
+
+    assert!(config.save_now().is_err());
+    let reason = config.last_save_failure().expect("the failure is kept");
+    assert!(!reason.is_empty());
+    let line = write_line(&config);
+    assert_eq!(line.result, Outcome::Problem);
+    assert!(
+        line.detail
+            .contains(&format!("the last save failed: {reason}")),
+        "{}",
+        line.detail
+    );
+
+    std::fs::remove_file(&blocker).unwrap();
+    assert!(config.save_now().is_ok());
+    assert_eq!(
+        config.last_save_failure(),
+        None,
+        "a save that works clears it"
+    );
+    assert_eq!(write_line(&config).result, Outcome::Ok);
+}
+
+/// The folder is the access check's line (`access.rs`): a settings folder that is not there
+/// yet is fine here, since the save makes it. Fails on the old code, which probed the folder
+/// and gave a problem.
+#[test]
+fn a_settings_folder_not_made_yet_is_left_to_the_access_check() {
     let file = temp_dir("missing").join("gone").join("configuration.json");
-    assert_eq!(write_line(&file).result, Outcome::Problem);
+    assert_eq!(write_line(&owner(file)).result, Outcome::Ok);
 }
 
 #[test]
@@ -81,9 +128,9 @@ fn a_writable_settings_file_is_ok() {
     let dir = temp_dir("fine");
     let file = dir.join("configuration.json");
     std::fs::write(&file, b"{}").unwrap();
-    assert_eq!(write_line(&file).result, Outcome::Ok);
-    // No file yet: the folder is enough.
-    assert_eq!(write_line(&dir.join("new.json")).result, Outcome::Ok);
+    assert_eq!(write_line(&owner(file)).result, Outcome::Ok);
+    // No file yet: nothing to refuse.
+    assert_eq!(write_line(&owner(dir.join("new.json"))).result, Outcome::Ok);
 }
 
 #[test]
@@ -164,10 +211,8 @@ fn the_defaults_line_names_settings_only_when_the_settings_part_is_ticked() {
         .detail
         .starts_with("2 settings are not at their defaults"));
     let counted = defaults_line(&entries, &NO_SETTINGS);
-    assert_eq!(
-        counted.detail,
-        "settings: 2 not at their defaults, not included"
-    );
+    // The one counts-only wording (`doctor::counts_only`).
+    assert_eq!(counted.detail, "settings: 2 changed settings, not included");
     assert!(!counted.detail.contains("global/general"));
 }
 
@@ -178,13 +223,15 @@ fn the_range_line_hides_values_when_the_settings_part_is_off() {
     assert!(range_line(&entries, &BOTH).detail.contains("150"));
     let counted = range_line(&entries, &NO_SETTINGS);
     assert_eq!(counted.result, Outcome::Warning);
-    assert_eq!(counted.detail, "settings: 1 out of range, not included");
+    assert_eq!(
+        counted.detail,
+        "settings: 1 out-of-range value, not included"
+    );
     assert_eq!(range_line(&[], &BOTH).result, Outcome::Ok);
 }
 
 #[test]
 fn the_registered_checks_read_the_installed_settings_owner() {
-    use gremlin_core::clock::VirtualClock;
     let dir = temp_dir("owner");
     let config = Arc::new(Config::open(
         dir.join("configuration.json"),

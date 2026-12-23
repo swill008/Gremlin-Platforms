@@ -11,11 +11,12 @@
 //!   once at start ([`install`]). Each finding is a problem.
 //!
 //! Every line here holds profile details, so with the open profile unticked
-//! (`Scope::profile` false) it gives a count only: `profile: 2 problems, not included`.
+//! (`Scope::profile` false) it gives a count only: `profile: 2 problems, not included`
+//! (`doctor::counts_only`).
 
 use std::sync::{Arc, Mutex, OnceLock};
 
-use gremlin_core::doctor::{CheckResult, DoctorCheck, Outcome, Scope};
+use gremlin_core::doctor::{counts_only, CheckResult, DoctorCheck, Outcome, Scope};
 use gremlin_core::doctor_profile;
 use gremlin_core::health;
 use gremlin_core::profile_xml::Profile;
@@ -46,16 +47,9 @@ pub(crate) fn install(reader: ProfileReader) {
     *lock(slot()) = Some(reader);
 }
 
-fn problems(count: usize) -> String {
-    format!(
-        "{count} {}",
-        if count == 1 { "problem" } else { "problems" }
-    )
-}
-
-/// The counts-only text of a part that is not ticked.
+/// The counts-only text of a line while the open profile is not ticked.
 fn counted(count: usize) -> String {
-    format!("profile: {}, not included", problems(count))
+    counts_only(AREA, count, "problem")
 }
 
 fn listed(texts: &[String]) -> String {

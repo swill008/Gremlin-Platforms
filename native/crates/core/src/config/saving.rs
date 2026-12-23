@@ -22,7 +22,14 @@ impl Config {
     /// file. A failure is logged every time and noticed once per session. A write that went
     /// through is traced and the settings it changed go in History.
     pub fn save_now(&self) -> Result<()> {
-        save_file(&self.path, &self.inner)
+        save_file(&self.path, &self.inner, self.clock.as_ref())
+    }
+
+    /// Why the last save failed, in the OS's words; `None` when none failed or a later save
+    /// worked. The doctor's write-back line reads it (01 S237) from its own worker, where the
+    /// per-thread `module_file_io::last_write_failure` does not reach.
+    pub fn last_save_failure(&self) -> Option<String> {
+        lock(&self.inner).last_save_failure.clone()
     }
 
     /// Turns the deferred save on: from now on every change
@@ -58,7 +65,7 @@ impl Config {
         };
         if waiting {
             // A failure is logged and noticed by `save_file`.
-            let _ = save_file(&self.path, &self.inner);
+            let _ = save_file(&self.path, &self.inner, self.clock.as_ref());
         }
     }
 
@@ -80,13 +87,14 @@ impl Config {
         let shared = Arc::clone(&self.inner);
         // The file as it is named now: a later path change cannot redirect it.
         let path = self.path.clone();
+        let clock = Arc::clone(&self.clock);
         inner.timer = Some(self.clock.call_after(
             "configuration save",
             delay,
             Box::new(move || {
                 let waiting = std::mem::take(&mut lock(&shared).pending);
                 if waiting {
-                    let _ = save_file(&path, &shared);
+                    let _ = save_file(&path, &shared, clock.as_ref());
                 }
             }),
         ));

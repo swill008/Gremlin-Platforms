@@ -11,13 +11,17 @@
 //! The facts come through [`OscDiagSource`], so tests use a fake; [`ProgramOscDiag`] is the
 //! real one. [`probe_udp`] is the test send: one OSC message to a target on this PC and a wait
 //! of at most [`REPLY_WAIT`] for any reply.
+//!
+//! The Doctor's rows that name the listen address or a sender's address give counts only while
+//! the settings part is not ticked (01 S236, `doctor::counts_only`), so a Save Diagnostics zip
+//! without the settings holds no network address.
 
 use std::net::{IpAddr, SocketAddr, UdpSocket};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use gremlin_core::clock::{Clock, SystemClock};
-use gremlin_core::doctor::{CheckResult, DoctorCheck, Outcome, Scope};
+use gremlin_core::doctor::{counts_only, CheckResult, DoctorCheck, Outcome, Scope};
 use gremlin_core::osc;
 use gremlin_core::sync::lock;
 use gremlin_os_win::net_facts;
@@ -31,6 +35,8 @@ pub(crate) const REPLY_WAIT: Duration = Duration::from_secs(2);
 pub(crate) const TEST_ADDRESS: &str = "/gremlin/diagnose";
 /// The Doctor's page and area for these checks.
 const AREA: &str = "osc";
+/// The Save Diagnostics part the addresses belong to (`Scope::settings`).
+const PART: &str = "settings";
 
 /// What the test send found.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -281,9 +287,9 @@ pub(crate) fn checks() -> Vec<DoctorCheck> {
         page: "09",
         area: AREA,
         name: "osc-network",
-        run: Arc::new(|_scope: &Scope| {
+        run: Arc::new(|scope: &Scope| {
             let source = lock(&SOURCE).clone();
-            source.map_or_else(Vec::new, |s| results(&read(s.as_ref())))
+            source.map_or_else(Vec::new, |s| results(&read(s.as_ref()), scope))
         }),
     }]
 }
@@ -299,8 +305,10 @@ fn row(check: &str, result: Outcome, detail: String, fix: &str) -> CheckResult {
     }
 }
 
-/// The Doctor's rows for these facts.
-pub(crate) fn results(facts: &Facts) -> Vec<CheckResult> {
+/// The Doctor's rows for these facts; with `scope.settings` false the addresses are counted,
+/// not named.
+pub(crate) fn results(facts: &Facts, scope: &Scope) -> Vec<CheckResult> {
+    let full = scope.settings;
     if !facts.on {
         return vec![row(
             "OSC is on",
@@ -309,14 +317,18 @@ pub(crate) fn results(facts: &Facts) -> Vec<CheckResult> {
             "",
         )];
     }
+    let host = facts
+        .listener_address
+        .rsplit_once(':')
+        .map_or(facts.listener_address.as_str(), |(host, _)| host);
     let mut rows = Vec::new();
     if facts.listening {
-        rows.push(row(
-            "OSC port",
-            Outcome::Ok,
-            format!("OSC listens on {}.", facts.listener_address),
-            "",
-        ));
+        let detail = if full {
+            format!("OSC listens on {}.", facts.listener_address)
+        } else {
+            counts_only(PART, 1_usize, "listen address")
+        };
+        rows.push(row("OSC port", Outcome::Ok, detail, ""));
     } else if let Some(program) = &facts.held_by {
         rows.push(row(
             "OSC port",
@@ -328,8 +340,11 @@ pub(crate) fn results(facts: &Facts) -> Vec<CheckResult> {
             "Close that program, or choose another port in OSC's settings.",
         ));
     } else {
+        // The reason can name the listen address ("192.168.1.20 isn't an address of this PC").
         let why = if facts.reason.is_empty() {
             String::new()
+        } else if !full && !host.is_empty() && facts.reason.contains(host) {
+            format!(" ({})", counts_only(PART, 1_usize, "listen address"))
         } else {
             format!(" ({})", facts.reason)
         };
@@ -340,10 +355,6 @@ pub(crate) fn results(facts: &Facts) -> Vec<CheckResult> {
             "Check the port and the address in OSC's settings.",
         ));
     }
-    let host = facts
-        .listener_address
-        .rsplit_once(':')
-        .map_or(facts.listener_address.as_str(), |(host, _)| host);
     if facts.listening && !is_loopback_host(host) {
         match facts.firewall_rule {
             Some(true) => rows.push(row(
@@ -364,27 +375,38 @@ pub(crate) fn results(facts: &Facts) -> Vec<CheckResult> {
     }
     for sender in &facts.senders_seen {
         if sender.blocked > 0 {
-            rows.push(row(
-                "OSC senders",
-                Outcome::Warning,
-                format!(
-                    "{} message(s) from {} were blocked: it is not on Allowed senders.",
-                    sender.blocked, sender.address
-                ),
-                &format!(
-                    "Add {} to Allowed senders in OSC's settings.",
-                    sender.address
-                ),
-            ));
+            let (detail, fix) = if full {
+                (
+                    format!(
+                        "{} message(s) from {} were blocked: it is not on Allowed senders.",
+                        sender.blocked, sender.address
+                    ),
+                    format!(
+                        "Add {} to Allowed senders in OSC's settings.",
+                        sender.address
+                    ),
+                )
+            } else {
+                (
+                    counts_only(PART, sender.blocked, "blocked message"),
+                    "Add the sender to Allowed senders in OSC's settings.".to_owned(),
+                )
+            };
+            rows.push(row("OSC senders", Outcome::Warning, detail, &fix));
         }
         if sender.bad > 0 {
-            rows.push(row(
-                "OSC senders",
-                Outcome::Warning,
+            let detail = if full {
                 format!(
                     "{} packet(s) from {} were not OSC and were ignored.",
                     sender.bad, sender.address
-                ),
+                )
+            } else {
+                counts_only(PART, sender.bad, "non-OSC packet")
+            };
+            rows.push(row(
+                "OSC senders",
+                Outcome::Warning,
+                detail,
                 "Check what the sending program sends to this port.",
             ));
         }

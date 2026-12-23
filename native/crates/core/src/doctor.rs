@@ -13,7 +13,7 @@
 //!
 //! A check is handed the [`Scope`]: a line that holds profile, settings or network details is
 //! written in full only when its part is included, else the check gives counts only
-//! ("profile: 2 problems, not included").
+//! ("profile: 2 problems, not included"), always worded by [`counts_only`].
 
 use std::panic::{catch_unwind, AssertUnwindSafe};
 use std::sync::{Arc, Mutex, OnceLock};
@@ -198,13 +198,26 @@ pub struct Report {
 /// The README block's indent under a line's result word.
 const INDENT: &str = "         ";
 
-/// "1 problem", "2 problems".
-fn plural(n: u32, word: &str) -> String {
-    if n == 1 {
+/// "1 problem", "2 problems", "2 addresses".
+fn plural<N: std::fmt::Display + PartialEq + From<u8>>(n: N, word: &str) -> String {
+    if n == N::from(1_u8) {
         format!("1 {word}")
+    } else if ["s", "x", "sh", "ch"].iter().any(|end| word.ends_with(*end)) {
+        format!("{n} {word}es")
     } else {
         format!("{n} {word}s")
     }
+}
+
+/// The one wording of a line whose part is not ticked (01 S236): `part` names the part to tick,
+/// `n` how many `kind` the full line would list. `counts_only("profile", 2, "problem")` is
+/// "profile: 2 problems, not included".
+pub fn counts_only<N: std::fmt::Display + PartialEq + From<u8>>(
+    part: &str,
+    n: N,
+    kind: &str,
+) -> String {
+    format!("{part}: {}, not included", plural(n, kind))
 }
 
 impl Report {
@@ -260,3 +273,30 @@ impl Report {
 
 #[cfg(test)]
 mod tests;
+
+#[cfg(test)]
+mod counts_tests {
+    use super::counts_only;
+
+    /// 01 S236: one wording for a line whose part is not ticked, with its plural. Fails on the
+    /// old code: there was no `counts_only`; profile, settings and OSC each wrote their own.
+    #[test]
+    fn the_counts_only_text_names_the_part_and_the_count() {
+        assert_eq!(
+            counts_only("profile", 2_usize, "problem"),
+            "profile: 2 problems, not included"
+        );
+        assert_eq!(
+            counts_only("profile", 1_usize, "problem"),
+            "profile: 1 problem, not included"
+        );
+        assert_eq!(
+            counts_only("settings", 3_u64, "listen address"),
+            "settings: 3 listen addresses, not included"
+        );
+        assert_eq!(
+            counts_only("settings", 0_u32, "changed setting"),
+            "settings: 0 changed settings, not included"
+        );
+    }
+}

@@ -10,6 +10,12 @@ use std::time::Instant;
 
 use super::*;
 
+/// Save Diagnostics with the settings part unticked.
+const NO_SETTINGS: Scope = Scope {
+    profile: true,
+    settings: false,
+};
+
 struct Fake {
     settings: OscServerSettings,
     info: ListenInfo,
@@ -107,7 +113,7 @@ fn a_port_held_by_another_program_names_it() {
     assert!(facts.on && !facts.listening);
     assert_eq!(facts.port, 8001);
     assert_eq!(facts.held_by.as_deref(), Some("othergame.exe"));
-    let rows = results(&facts);
+    let rows = results(&facts, &Scope::FULL);
     assert_eq!(rows[0].result, Outcome::Problem);
     assert!(
         rows[0].detail.contains("othergame.exe"),
@@ -127,7 +133,7 @@ fn an_open_port_or_an_off_osc_asks_nobody_who_holds_it() {
     assert!(!facts.on);
     assert_eq!(facts.held_by, None);
     assert_eq!(off.owner_asked.load(Ordering::Relaxed), 0);
-    assert_eq!(results(&facts)[0].result, Outcome::Ok);
+    assert_eq!(results(&facts, &Scope::FULL)[0].result, Outcome::Ok);
 }
 
 #[test]
@@ -210,7 +216,7 @@ fn the_doctor_warns_about_blocked_senders_and_a_missing_firewall_rule() {
     let mut fake = Fake::listening("0.0.0.0", 8001);
     fake.firewall = Some(false);
     fake.senders = vec![sender("10.0.0.7", 0, 0, 4), sender("10.0.0.8", 5, 0, 0)];
-    let rows = results(&read(&fake));
+    let rows = results(&read(&fake), &Scope::FULL);
     assert_eq!(rows[0].result, Outcome::Ok, "the port is open");
     let warnings: Vec<&CheckResult> = rows
         .iter()
@@ -228,19 +234,100 @@ fn the_doctor_warns_about_blocked_senders_and_a_missing_firewall_rule() {
 fn a_loopback_listener_needs_no_firewall_rule() {
     let mut fake = Fake::listening("127.0.0.1", 8001);
     fake.firewall = Some(false);
-    let rows = results(&read(&fake));
+    let rows = results(&read(&fake), &Scope::FULL);
     assert!(rows.iter().all(|r| r.check != "Windows Firewall"));
 }
 
+/// Every row's text, detail and fix.
+fn texts(rows: &[CheckResult]) -> String {
+    rows.iter()
+        .map(|r| format!("{} | {}", r.detail, r.fix))
+        .collect::<Vec<_>>()
+        .join("\n")
+}
+
+/// 01 S236: the listen address and the senders' addresses are network details, named only
+/// with the settings part ticked; otherwise the rows give counts only. Fails on the old code:
+/// `results` had no scope and named every address.
+#[test]
+fn the_doctor_rows_count_the_addresses_while_the_settings_part_is_off() {
+    let mut fake = Fake::listening("192.168.1.20", 9000);
+    fake.senders = vec![sender("10.0.0.7", 0, 0, 4), sender("10.0.0.9", 1, 2, 0)];
+    let facts = read(&fake);
+
+    let full = texts(&results(&facts, &Scope::FULL));
+    for address in ["192.168.1.20", "10.0.0.7", "10.0.0.9"] {
+        assert!(full.contains(address), "{address} in:\n{full}");
+    }
+
+    let rows = results(&facts, &NO_SETTINGS);
+    let counted = texts(&rows);
+    for address in ["192.168.1.20", "10.0.0.7", "10.0.0.9"] {
+        assert!(!counted.contains(address), "{address} in:\n{counted}");
+    }
+    assert_eq!(rows[0].result, Outcome::Ok, "the port is still open");
+    assert_eq!(rows[0].detail, "settings: 1 listen address, not included");
+    let details: Vec<&str> = rows.iter().map(|r| r.detail.as_str()).collect();
+    assert!(
+        details.contains(&"settings: 4 blocked messages, not included"),
+        "{details:?}"
+    );
+    assert!(
+        details.contains(&"settings: 2 non-OSC packets, not included"),
+        "{details:?}"
+    );
+    assert_eq!(
+        rows.iter().filter(|r| r.result == Outcome::Warning).count(),
+        2,
+        "the same warnings, counted"
+    );
+}
+
+/// A reason that names the listen address is counted too; one that does not stays. Fails on
+/// the old code: the reason was written whatever the scope.
+#[test]
+fn a_reason_naming_the_listen_address_is_counted_while_the_settings_part_is_off() {
+    let mut fake = Fake::failed(8001, None);
+    fake.info.host = "192.168.1.20".to_owned();
+    fake.info.reason = "192.168.1.20 isn't an address of this PC".to_owned();
+    let facts = read(&fake);
+    assert!(results(&facts, &Scope::FULL)[0]
+        .detail
+        .contains("192.168.1.20 isn't an address"));
+    let counted = &results(&facts, &NO_SETTINGS)[0];
+    assert_eq!(counted.result, Outcome::Problem);
+    assert_eq!(
+        counted.detail,
+        "OSC is on but port 8001 is not open (settings: 1 listen address, not included)."
+    );
+
+    let in_use = read(&Fake::failed(8001, None));
+    assert_eq!(
+        results(&in_use, &NO_SETTINGS)[0].detail,
+        "OSC is on but port 8001 is not open (port 8001 is in use)."
+    );
+}
+
+/// The registered check reads the wired source and hands on the zip's scope. Fails on the old
+/// code: the check ignored the scope, so the addresses were named with the settings unticked.
 #[test]
 fn the_doctor_check_is_on_page_09_area_osc_and_reads_the_wired_source() {
     let all = checks();
     assert_eq!(all.len(), 1);
     assert_eq!((all[0].page, all[0].area), ("09", "osc"));
-    wire(Arc::new(Fake::failed(8001, Some("othergame.exe"))));
-    let rows = (all[0].run)(&Scope {
-        profile: true,
-        settings: true,
-    });
+    let mut fake = Fake::failed(8001, None);
+    fake.info.host = "192.168.1.20".to_owned();
+    fake.info.reason = "192.168.1.20 isn't an address of this PC".to_owned();
+    fake.senders = vec![sender("10.0.0.7", 0, 0, 4)];
+    wire(Arc::new(fake));
+    let rows = (all[0].run)(&Scope::FULL);
     assert!(rows.iter().any(|r| r.result == Outcome::Problem));
+    assert!(texts(&rows).contains("10.0.0.7"));
+    let counted = (all[0].run)(&NO_SETTINGS);
+    assert!(counted.iter().any(|r| r.result == Outcome::Problem));
+    let text = texts(&counted);
+    assert!(
+        !text.contains("10.0.0.7") && !text.contains("192.168.1.20"),
+        "{text}"
+    );
 }
