@@ -5,7 +5,8 @@
 //! in real time (the API's clock, never test mode's fake clock, which may stand still).
 //!
 //! * `wait.until {what, field?, equals? | not_equals? | exists?, args?, timeout_s?,
-//!   interval_ms?}` polls the read call `what` (a call registered as read-only) through the
+//!   interval_ms?}` polls the read call `what` (a call registered as read-only, or one that
+//!   reads with an argument `args` gives, such as `session.replay {status: true}`) through the
 //!   ordinary dispatch, without its log line, until the value at `field` (dotted, numbers index
 //!   lists; none: the whole result) meets the condition. No condition: the value is truthy.
 //! * `wait.idle {timeout_s?}`: the program has settled: the main thread ran what was queued
@@ -89,7 +90,9 @@ pub(crate) fn until(api: &ControlApi, args: &Map<String, Value>) -> Result<Value
             Code::UnknownCall,
         ));
     }
-    if !api.is_read(what) || api.is_waiting_call(what) {
+    // A call that reads only with one argument (`session.replay {status: true}`) counts
+    // when the polled args give it.
+    if !api.reads_with(what, args.get("args")) || api.is_waiting_call(what) {
         return Err(CallError::new(
             format!("wait.until polls a call that only reads; '{what}' isn't one."),
             Code::Refused,

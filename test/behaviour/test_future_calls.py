@@ -769,6 +769,46 @@ def test_session_replay_in_test_mode_gives_the_same_outputs(gremlin: Gremlin) ->
     assert gremlin.buttons() == [], "everything held is released at the end"
 
 
+def test_session_replay_writes_a_missing_expectation_file_then_compares(
+    gremlin: Gremlin, tmp_path: pathlib.Path
+) -> None:
+    # 13 S148, answer 7 a. Fails on the old code: a missing expectation file
+    # was bad_args (it could not be read), and nothing wrote one.
+    gremlin.load(PROFILE)
+    _recording(gremlin.program)
+    gremlin.press(1)
+    gremlin.step(50)
+    gremlin.release(1)
+    path = gremlin.program.call("session.record", stop=True)["path"]
+    expect = tmp_path / "expect.jsonl"
+    gremlin.program.call("test.reset")
+    first = gremlin.program.call("session.replay", path=path, expect=str(expect))
+    assert first["expect"] == "written" and first["difference"] is None
+    text = expect.read_text(encoding="utf-8")
+    lines = [json.loads(line) for line in text.splitlines()]
+    assert lines, "the replay's outputs were written"
+    assert all(set(line) == {"t_ms", "output", "value"} for line in lines)
+    gremlin.program.call("test.reset")
+    again = gremlin.program.call("session.replay", path=path, expect=str(expect))
+    assert again["expect"] == "compared" and again["difference"] is None
+
+
+def test_session_replay_status_is_a_read_wait_until_follows(program: Program) -> None:
+    # 13 S148, answer 8 a. Fails on the old code: status was no argument
+    # (bad_args), and wait.until refused session.replay (not a read call).
+    status = program.call("session.replay", status=True)
+    assert status["running"] is False and status["path"] is None
+    waited = program.call(
+        "wait.until",
+        what="session.replay",
+        args={"status": True},
+        field="running",
+        equals=False,
+    )
+    assert waited["met"] is True
+    _refused(program, "bad_args", "session.replay", status=True, path="x")
+
+
 def test_session_replay_refuses_a_bad_file(
     gremlin: Gremlin, tmp_path: pathlib.Path
 ) -> None:

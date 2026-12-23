@@ -306,6 +306,7 @@ struct Call {
     summary: String,
     args: Vec<(String, Arg)>,
     waits: bool,
+    reads_when: Option<String>,
     wait_flag: bool,
     ends_program: bool,
 }
@@ -321,6 +322,9 @@ pub struct CallSpec {
     pub waits: bool,
     /// The call only reads: `wait.until` may poll it.
     pub reads: bool,
+    /// The call only reads when this argument is true (`session.replay {status: true}`):
+    /// `wait.until` may poll it with that argument.
+    pub reads_when: Option<String>,
     /// The call takes `wait: true` (S-wait flag): after it, the program settles (`wait.idle`).
     pub wait_flag: bool,
     /// The call ends the program (`program.exit`): inside `api.batch` only as the last call.
@@ -336,6 +340,7 @@ impl CallSpec {
             args: Vec::new(),
             waits: false,
             reads: false,
+            reads_when: None,
             wait_flag: false,
             ends_program: false,
         }
@@ -356,6 +361,13 @@ impl CallSpec {
     /// The call only reads; `wait.until` may poll it.
     pub fn reads(mut self) -> Self {
         self.reads = true;
+        self
+    }
+
+    /// The call only reads when the bool argument `arg` is true; `wait.until` may poll it
+    /// with that argument (13 S148: `session.replay {status: true}`).
+    pub fn reads_when(mut self, arg: &str) -> Self {
+        self.reads_when = Some(arg.to_string());
         self
     }
 
@@ -566,6 +578,7 @@ impl ControlApi {
             summary: spec.summary,
             args: spec.args,
             waits: spec.waits,
+            reads_when: spec.reads_when,
             wait_flag: spec.wait_flag,
             ends_program: spec.ends_program,
         };
@@ -591,6 +604,18 @@ impl ControlApi {
         let read = lock(&self.reads).contains(name);
         let known = lock(&self.calls).contains_key(name);
         read && known
+    }
+
+    /// Whether `name` called with `args` only reads: a read-only call, or one whose
+    /// [`reads_when`](CallSpec::reads_when) argument is true in `args`.
+    pub fn reads_with(&self, name: &str, args: Option<&Value>) -> bool {
+        if self.is_read(name) {
+            return true;
+        }
+        let key = lock(&self.calls)
+            .get(name)
+            .and_then(|call| call.reads_when.clone());
+        key.is_some_and(|key| args.and_then(|a| a.get(&key)) == Some(&Value::Bool(true)))
     }
 
     /// Whether `name` is a registered call.

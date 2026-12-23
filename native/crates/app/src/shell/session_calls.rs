@@ -1,34 +1,45 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! 13 S148: `session.record {start | stop}` and `session.replay {path, expect?, confirm?}`.
+//! 13 S148: `session.record {start | stop}` and `session.replay {path, expect?, confirm?}` /
+//! `session.replay {status: true}`.
 //!
 //! The recording itself is `session_record`'s; the file format is `session_file`'s. A replay
 //! goes through the control API's own calls, so it takes the same paths a caller would:
 //!
-//! - in test mode it is exact: the entries in order, inputs through `test.send_input`, the
-//!   recorded control calls and window actions as recorded (the test clock moves only by
-//!   the recorded `test.step_clock` calls); with `expect` (an expectation file, JSON lines
-//!   of `session_file::Output`) the outputs `test.read_outputs` lists after each entry are
-//!   compared and the first difference is answered;
-//! - outside test mode it needs `confirm: true` and a Run going (setting 11): the input
-//!   events only, at their recorded times, through `input.simulate`; recorded control calls
-//!   and window actions are not replayed.
+//! - in test mode it is exact and answers when done: the entries in order, inputs through
+//!   `test.send_input`, the recorded control calls and window actions as recorded (the test
+//!   clock moves only by the recorded `test.step_clock` calls). With `expect` (an
+//!   expectation file, JSON lines of `session_file::Output`) the outputs `test.read_outputs`
+//!   lists after each entry are compared and the first difference is answered; when that
+//!   file does not exist yet, it is written from this replay's outputs (answer 7 a: record
+//!   once, compare later);
+//! - outside test mode it needs `confirm: true` and a Run going (setting 11) and runs in the
+//!   background (answer 8 a, `background`): the call answers at once, and
+//!   `session.replay {status: true}` (a read; `wait.until` may poll it) follows it to the end.
+//!   The input events only, at their recorded times, through `input.simulate`; recorded
+//!   control calls and window actions are not replayed.
 //!
 //! Every button, hat and key the replay left pressed is let go at the end (outside test
 //! mode), at a stop and on any error, as `perf.latency` lets go of what it pressed (S90).
 
 use std::collections::BTreeSet;
 use std::fs;
+use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Weak};
 use std::time::Duration;
 
-use gremlin_core::control::{Arg, ArgType, CallError, CallSpec, Code, ControlApi, LONG_TIMEOUT};
+use gremlin_core::control::{
+    Arg, ArgType, CallError, CallSpec, Code, ControlApi, DEFAULT_TIMEOUT, LONG_TIMEOUT,
+};
 use gremlin_core::session_file::{self, Entry, Output, FOLDER, FORMAT};
 use gremlin_drivers::hat::HatDirection;
 use serde_json::{json, Map, Value};
 
 use crate::session_record;
+
+mod background;
+use background::Background;
 
 #[cfg(test)]
 mod tests;
@@ -74,32 +85,45 @@ pub(crate) fn register(api: &Arc<ControlApi>, parts: Parts) {
         );
     }
     let weak = Arc::downgrade(api);
+    let background = Arc::new(Background::default());
     api.register(
         "session.replay",
         CallSpec::new(
-            "Replays a recording {path, expect?, confirm?}. In test mode exactly (inputs through \
-             test.send_input, with the recorded control calls and window actions); with expect \
+            "Replays a recording {path, expect?, confirm?}, or reads the background replay \
+             {status: true}. In test mode exactly (inputs through test.send_input, with the \
+             recorded control calls and window actions), answering when done; with expect \
              (JSON lines of {t_ms, output, value}) it answers the first difference in the \
-             outputs. Outside test mode it needs confirm: true and a Run going, and replays \
-             the input events only, through input.simulate. Every button, hat and key it left \
-             pressed is let go at the end, at a stop and on any error.",
+             outputs, or writes that file from this replay's outputs when it does not exist \
+             yet. Outside test mode it needs confirm: true and a Run going, replays the input \
+             events only, through input.simulate, in the background: it answers at once, and \
+             status: true (wait.until may poll it) follows it to the end. Every button, hat \
+             and key it left pressed is let go at the end, at a stop and on any error.",
         )
         .timeout(LONG_TIMEOUT)
+        .reads_when("status")
         .arg(
             "path",
-            Arg::new(ArgType::Str)
-                .required()
-                .help("The recording's full path."),
+            Arg::new(ArgType::Str).help("The recording's full path (needed unless status)."),
         )
         .arg(
             "expect",
-            Arg::new(ArgType::Str).help("Test mode: an expectation file's full path."),
+            Arg::new(ArgType::Str).help(
+                "Test mode: an expectation file's full path; written from this replay's \
+                 outputs when it does not exist yet.",
+            ),
         )
         .arg(
             "confirm",
             Arg::new(ArgType::Bool).help("true to go ahead (outside test mode)."),
+        )
+        .arg(
+            "status",
+            Arg::new(ArgType::Bool).help(
+                "true: only read the background replay (running now, or the last one); no \
+                 other argument.",
+            ),
         ),
-        Arc::new(move |args| replay(&parts, &weak, args)),
+        Arc::new(move |args| replay(&parts, &background, &weak, args)),
     );
 }
 
@@ -141,12 +165,26 @@ fn record(parts: &Parts, args: &Map<String, Value>) -> Result<Value, CallError> 
     }
 }
 
-/// `session.replay`: the checks, then the exact or the inputs-only replay.
+/// `session.replay`: the status read, or the checks, then the exact or the background
+/// inputs-only replay.
 fn replay(
     parts: &Parts,
+    background: &Background,
     api: &Weak<ControlApi>,
     args: &Map<String, Value>,
 ) -> Result<Value, CallError> {
+    if flag(args, "status") {
+        // Only a read, so `wait.until` polling it never starts a replay.
+        if args.keys().any(|key| key != "status") {
+            return Err(bad("session.replay status: true takes no other argument."));
+        }
+        return Ok(background.status());
+    }
+    let path = args
+        .get("path")
+        .and_then(Value::as_str)
+        .filter(|path| !path.is_empty())
+        .ok_or_else(|| bad("session.replay needs path (or status: true)."))?;
     let api = api
         .upgrade()
         .ok_or_else(|| CallError::new("The control API is closing.", Code::NotReady))?;
@@ -171,16 +209,15 @@ fn replay(
             ));
         }
     }
-    let path = args.get("path").and_then(Value::as_str).unwrap_or_default();
     let entries = read_session(Path::new(path))?;
     if parts.test_mode {
-        let expected = match args.get("expect").and_then(Value::as_str) {
-            Some(file) => Some(read_expected(Path::new(file))?),
+        let expect = match args.get("expect").and_then(Value::as_str) {
+            Some(file) => Some(Expect::open(Path::new(file))?),
             None => None,
         };
-        exact(&api, &entries, expected.as_deref())
+        exact(&api, &entries, expect)
     } else {
-        inputs_only(&api, &entries)
+        background.start(api, Arc::clone(&parts.run_active), path, entries)
     }
 }
 
@@ -206,6 +243,62 @@ fn read_session(path: &Path) -> Result<Vec<Entry>, CallError> {
     }
 }
 
+/// A test-mode replay's expectation file: compared when it exists, written from the
+/// replay's outputs when it does not (answer 7 a).
+enum Expect {
+    Compare(Vec<Output>),
+    Write(PathBuf),
+}
+
+impl Expect {
+    fn open(path: &Path) -> Result<Self, CallError> {
+        if path.exists() {
+            return read_expected(path).map(Expect::Compare);
+        }
+        if !path.parent().is_some_and(Path::is_dir) {
+            return Err(bad(format!(
+                "{} is not there and can't be written: give a full path in a folder that exists.",
+                path.display()
+            )));
+        }
+        Ok(Expect::Write(path.to_path_buf()))
+    }
+
+    /// What the replay answers for it: the first difference (`null` when written or the
+    /// same) and whether the file was `compared` or `written`.
+    fn finish(self, got: &[Output]) -> Result<(Value, &'static str), CallError> {
+        match self {
+            Expect::Compare(expected) => Ok((
+                session_file::first_difference(&expected, got).unwrap_or(Value::Null),
+                "compared",
+            )),
+            Expect::Write(path) => {
+                write_expected(&path, got)?;
+                Ok((Value::Null, "written"))
+            }
+        }
+    }
+}
+
+/// Writes a new expectation file (never over one that appeared meanwhile).
+fn write_expected(path: &Path, outputs: &[Output]) -> Result<(), CallError> {
+    let text: String = outputs
+        .iter()
+        .map(|output| session_file::output_line(output) + "\n")
+        .collect();
+    fs::OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .open(path)
+        .and_then(|mut file| file.write_all(text.as_bytes()))
+        .map_err(|e| {
+            CallError::failed(format!(
+                "The replay ran, but {} could not be written: {e}",
+                path.display()
+            ))
+        })
+}
+
 /// The expectation file's outputs, in order.
 fn read_expected(path: &Path) -> Result<Vec<Output>, CallError> {
     let text = fs::read_to_string(path)
@@ -221,9 +314,10 @@ fn read_expected(path: &Path) -> Result<Vec<Output>, CallError> {
 }
 
 /// One call without its own log line (the replay's own line is the record), within the
-/// replay's time left; its result or its error.
+/// replay call's time left (a background replay: the usual call limit); its result or its
+/// error.
 fn quiet(api: &ControlApi, name: &str, args: &Value) -> Result<Value, CallError> {
-    answer_of(api.poll(name, Some(args), api.time_left(LONG_TIMEOUT)))
+    answer_of(api.poll(name, Some(args), api.time_left(DEFAULT_TIMEOUT)))
 }
 
 fn answer_of(answer: Value) -> Result<Value, CallError> {
@@ -353,15 +447,11 @@ fn out_of_time() -> CallError {
     CallError::new("The call's time limit is near.", Code::Timeout)
 }
 
-/// Test mode: every entry in order; with `expected`, the outputs compared.
-fn exact(
-    api: &ControlApi,
-    entries: &[Entry],
-    expected: Option<&[Output]>,
-) -> Result<Value, CallError> {
+/// Test mode: every entry in order; with `expect`, the outputs compared or written.
+fn exact(api: &ControlApi, entries: &[Entry], expect: Option<Expect>) -> Result<Value, CallError> {
     let total = entries.len() - 1;
     let mut held = Held::default();
-    let mut watch = match expected {
+    let mut watch = match expect {
         Some(_) => Some(OutputWatch::start(api)?),
         None => None,
     };
@@ -386,14 +476,19 @@ fn exact(
             }
         }
     }
-    let difference = expected
-        .and_then(|e| session_file::first_difference(e, &got))
-        .unwrap_or(Value::Null);
+    let (difference, expected) = match expect {
+        Some(expect) => {
+            let (difference, how) = expect.finish(&got)?;
+            (difference, Value::from(how))
+        }
+        None => (Value::Null, Value::Null),
+    };
     Ok(json!({
         "replayed": replayed,
         "mode": "exact",
         "released": 0,
         "difference": difference,
+        "expect": expected,
     }))
 }
 
@@ -431,73 +526,6 @@ fn down_of(args: &Value) -> Option<bool> {
         Value::Bool(on) => Some(*on),
         Value::Array(xy) => Some(xy.iter().any(|v| v.as_i64() != Some(0))),
         _ => None,
-    }
-}
-
-/// Outside test mode: the input events at their recorded times, through `input.simulate`;
-/// everything left pressed is let go at the end.
-fn inputs_only(api: &ControlApi, entries: &[Entry]) -> Result<Value, CallError> {
-    let total = entries
-        .iter()
-        .filter(|e| matches!(e, Entry::Input { .. }))
-        .count();
-    let clock = api.clock();
-    let began = clock.monotonic();
-    let mut held = Held::default();
-    let mut replayed = 0;
-    for entry in &entries[1..] {
-        let Entry::Input {
-            t_ms,
-            device,
-            control,
-            value,
-        } = entry
-        else {
-            continue;
-        };
-        let due = began + Duration::from_millis(*t_ms);
-        let step = wait_until(api, due).and_then(|()| {
-            let (args, pressed) = input_args(device, control, *value)?;
-            if pressed.kind == "key" {
-                // A test-mode recording's key: input.simulate takes sticks only.
-                return Ok(false);
-            }
-            let down = down_of(&args);
-            quiet(api, "input.simulate", &args)?;
-            held.note(pressed, down);
-            Ok(true)
-        });
-        match step {
-            Ok(true) => replayed += 1,
-            Ok(false) => {}
-            Err(error) => {
-                let released = held.release(api, "input.simulate");
-                return Err(stopped(&error, replayed, total, released));
-            }
-        }
-    }
-    let released = held.release(api, "input.simulate");
-    Ok(json!({
-        "replayed": replayed,
-        "mode": "inputs",
-        "released": released,
-        "difference": null,
-    }))
-}
-
-/// Sleeps on the API's clock until `due`; `timeout` when the call's time would run out first.
-fn wait_until(api: &ControlApi, due: Duration) -> Result<(), CallError> {
-    let clock = api.clock();
-    loop {
-        let now = clock.monotonic();
-        if now >= due {
-            return Ok(());
-        }
-        let wait = due - now;
-        if api.time_left(LONG_TIMEOUT) < wait + MARGIN {
-            return Err(out_of_time());
-        }
-        clock.sleep(wait.min(Duration::from_millis(100)));
     }
 }
 

@@ -527,6 +527,38 @@ fn wait_true_settles_after_the_call_without_the_lock() {
     );
 }
 
+// 13 S148 (answer 8 a): `session.replay {status: true}` only reads. Fails on the old code:
+// `reads_when` and `reads_with` didn't exist (this test did not compile there).
+#[test]
+fn a_call_reads_when_its_argument_is_true() {
+    let api = build(Arc::new(Mutex::new(true)), "v");
+    api.register(
+        "t.both",
+        CallSpec::new("Writes, or reads with status.").reads_when("status"),
+        Arc::new(|_| Ok(json!(1))),
+    );
+    api.register(
+        "t.read",
+        CallSpec::new("Reads.").reads(),
+        Arc::new(|_| Ok(json!(2))),
+    );
+    assert!(!api.is_read("t.both"), "not a read call by its name alone");
+    assert!(api.reads_with("t.both", Some(&json!({"status": true}))));
+    for args in [
+        json!({"status": false}),
+        json!({"status": "yes"}),
+        json!({}),
+    ] {
+        assert!(!api.reads_with("t.both", Some(&args)), "{args}");
+    }
+    assert!(!api.reads_with("t.both", None));
+    assert!(
+        api.reads_with("t.read", None),
+        "a read call reads with any args"
+    );
+    assert!(!api.reads_with("no.such", Some(&json!({"status": true}))));
+}
+
 // Fails on the old code: `reads`, `mark_reads`, `is_read` and `poll` didn't exist.
 #[test]
 fn read_calls_are_marked_and_polled() {

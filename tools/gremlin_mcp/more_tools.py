@@ -29,7 +29,6 @@ _TOOLS: list[tuple[Callable[..., Any], str]] = []
 # `hello` and `help` are the API's built-in calls, not registered calls of the
 # program's shell files; the control API guard reads only literal names, so
 # these two go through names.
-_REPLAY_WAIT_S = 30 * 60 + 60.0
 _HELLO = "hello"
 _HELP = "help"
 
@@ -331,24 +330,32 @@ def gremlin_session_record(
 @_tool("destructive")
 def gremlin_session_replay(
     path: Annotated[
-        str, Field(description="A session file from gremlin_session_record.")
-    ],
+        str | None,
+        Field(description="A session file from gremlin_session_record."),
+    ] = None,
     expect: Annotated[
         str | None,
-        Field(description="A second session file to compare the outputs with."),
+        Field(
+            description="Test mode: an expectation file to compare the outputs "
+            "with; written from this replay's outputs when it does not exist yet."
+        ),
     ] = None,
     confirm: _Confirm = None,
+    status: Annotated[
+        bool | None,
+        Field(
+            description="true: only read the background replay (running now, or "
+            "the last one); give nothing else."
+        ),
+    ] = None,
 ) -> str:
-    """Replay a recorded session into the running profile and compare the
-    outputs. Outside test mode the outputs really happen, so it needs confirm
-    true and a Run."""
-    # A recording runs up to 30 min (S148) and replays in real time.
+    """Replay a recorded session into the running profile. In test mode it is
+    exact and answers when done, comparing with (or writing) an expectation
+    file. Outside test mode the outputs really happen, so it needs confirm true
+    and a Run; it runs in the background and answers at once: read status true
+    until running is false."""
     return _call(
-        "session.replay",
-        _wait_s=_REPLAY_WAIT_S,
-        path=path,
-        expect=expect,
-        confirm=confirm,
+        "session.replay", path=path, expect=expect, confirm=confirm, status=status
     )
 
 
