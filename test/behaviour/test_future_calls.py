@@ -718,6 +718,52 @@ def test_binding_explain_refuses_an_unknown_device_or_control(gremlin: Gremlin) 
     _refused(gremlin.program, "bad_args", "binding.explain", device=STICK)
 
 
+def test_a_condition_with_false_actions_ran_them_live_and_in_explain(
+    gremlin: Gremlin,
+) -> None:
+    """To-do 244 (06 S196, 13 S147): button 1's Condition on button 2 maps its true
+    actions to vJoy 1 button 1 and its false actions to vJoy 1 button 2. With button 2
+    up the false actions run, so the binding ran: explain and the PATH line name the
+    list that ran and list its actions and outputs. Fails on the old build: explain
+    answered ran false, "condition_false", actions [] and outputs [], the PATH line said
+    "not run: condition false", and the true case listed only "Condition"."""
+    gremlin.load("condition_untimed.xml")
+    explained = gremlin.program.call(
+        "binding.explain", device=STICK, control="button 1", value=1
+    )
+    assert explained["bindings"][0]["ran"] is True, explained
+    false_list = ["Condition (false actions)", "Map to vJoy"]
+    assert explained["actions"] == false_list, explained
+    assert explained["outputs"] == ["vJoy 1 button 2"], explained
+    assert gremlin.buttons() == [], "explaining runs nothing"
+    control = {"device": STICK_ID, "kind": "button", "id": 1}
+    gremlin.program.call("trace.set", controls=[{**control, "on": True}])
+    try:
+        with _Tracing(gremlin.program, "path"):
+            gremlin.press(1)
+            assert gremlin.buttons() == [2]
+            lines = [str(ln["detail"]) for ln in _trace_lines(gremlin.program, "PATH")]
+            gremlin.release(1)
+    finally:
+        gremlin.program.call("trace.set", controls=[{**control, "on": False}])
+    wanted = (
+        "binding 1 (Default) ran · Condition (false actions), Map to vJoy"
+        " · vJoy 1 button 2"
+    )
+    assert any(wanted in line for line in lines), lines
+    gremlin.press(2)
+    try:
+        explained = gremlin.program.call(
+            "binding.explain", device=STICK, control="button 1", value=1
+        )
+    finally:
+        gremlin.release(2)
+    assert explained["bindings"][0]["ran"] is True, explained
+    true_list = ["Condition (true actions)", "Map to vJoy"]
+    assert explained["actions"] == true_list, explained
+    assert explained["outputs"] == ["vJoy 1 button 1"], explained
+
+
 def test_the_path_row_writes_a_path_line_only_while_ticked(gremlin: Gremlin) -> None:
     gremlin.load(PROFILE)
     gremlin.tap(1)

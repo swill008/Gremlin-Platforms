@@ -7,6 +7,7 @@ use std::sync::Arc;
 use super::actions::{action_ids, Action};
 use super::runtime::LdPath;
 use super::virtual_buttons::VirtualButton;
+use super::BUILD_DEPTH_LIMIT;
 use crate::event::{Event, InputType, ModeType};
 use crate::input_monitor::{callback_text, ActionLabel, Callback as MonitorCallback};
 use crate::profile_xml::{Element, Profile};
@@ -31,6 +32,9 @@ pub(super) struct Callback {
     pub(super) always_execute: bool,
     /// What the Input Monitor shows for it.
     pub(super) monitor: MonitorBinding,
+    /// Its actions with the lists each holds, for the Path row (06 S196); none for an axis or
+    /// hat used as a button (its virtual button's binding has them).
+    pub(super) path: Vec<PathAction>,
 }
 
 /// One action of a binding as the Input Monitor names it (`input_monitor.callback_text`:
@@ -51,6 +55,18 @@ pub struct MonitorAction {
 pub enum MonitorBinding {
     Script,
     Actions(Vec<MonitorAction>),
+}
+
+/// One action of a binding as the profile names it, with the action lists it holds (a
+/// Condition's `true-actions` and `false-actions`): the Path row lists the actions of the
+/// lists an action noted it ran ([`note_list`](super::note_list), 06 S196).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(super) struct PathAction {
+    /// The profile's id of the action.
+    pub(super) id: String,
+    pub(super) action: MonitorAction,
+    /// Each list below it: its tag and its actions.
+    pub(super) lists: Vec<(String, Vec<PathAction>)>,
 }
 
 /// The Input Monitor's tap in the event handler: the matching callbacks, then the record
@@ -111,46 +127,81 @@ pub(super) fn action_property(element: &Element, name: &str) -> Option<String> {
         .map(|p| p.child("value").and_then(Element::text).unwrap_or_default())
 }
 
-/// The binding's root's actions as the Input Monitor names them.
-pub(super) fn monitor_binding(profile: &Profile, root_id: &str) -> MonitorBinding {
-    let ids = profile
+/// The ids of the binding's root's actions.
+fn root_ids(profile: &Profile, root_id: &str) -> Vec<String> {
+    profile
         .action(root_id)
         .and_then(|root| root.child("actions"))
         .map(action_ids)
-        .unwrap_or_default();
+        .unwrap_or_default()
+}
+
+/// The binding's root's actions as the Input Monitor names them.
+pub(super) fn monitor_binding(profile: &Profile, root_id: &str) -> MonitorBinding {
+    MonitorBinding::Actions(
+        root_ids(profile, root_id)
+            .iter()
+            .filter_map(|id| profile.action(id))
+            .map(monitor_action)
+            .collect(),
+    )
+}
+
+/// The binding's root's actions with the lists each holds (no deeper than the Run builds).
+pub(super) fn path_actions(profile: &Profile, root_id: &str) -> Vec<PathAction> {
+    path_list(profile, &root_ids(profile, root_id), 0)
+}
+
+fn path_list(profile: &Profile, ids: &[String], depth: usize) -> Vec<PathAction> {
+    ids.iter()
+        .filter_map(|id| profile.action(id).map(|element| (id, element)))
+        .map(|(id, element)| PathAction {
+            id: element.attribute("id").unwrap_or(id.as_str()).to_owned(),
+            action: monitor_action(element),
+            lists: if depth + 1 < BUILD_DEPTH_LIMIT {
+                element
+                    .elements()
+                    .filter(|list| list.elements().any(|e| e.tag == "action-id"))
+                    .map(|list| {
+                        let actions = path_list(profile, &action_ids(list), depth + 1);
+                        (list.tag.clone(), actions)
+                    })
+                    .collect()
+            } else {
+                Vec::new()
+            },
+        })
+        .collect()
+}
+
+/// One action as the Input Monitor names it.
+fn monitor_action(element: &Element) -> MonitorAction {
     let int = |e: &Element, name: &str| -> Option<i64> {
         action_property(e, name).and_then(|t| t.trim().parse().ok())
     };
-    let actions = ids
-        .iter()
-        .filter_map(|id| profile.action(id))
-        .map(|element| {
-            let tag = element.attribute("type").unwrap_or_default().to_owned();
-            let vjoy = (tag == "map-to-vjoy").then(|| {
-                let input_type = action_property(element, "vjoy-input-type")
-                    .and_then(|t| InputType::from_name(&t).ok())
-                    .unwrap_or(InputType::JoystickButton);
-                (
-                    int(element, "vjoy-device-id").unwrap_or(0),
-                    input_type_value(input_type),
-                    int(element, "vjoy-input-id").unwrap_or(1),
-                )
-            });
-            let xbox = (tag == "map-to-xbox").then(|| {
-                let target = action_property(element, "xbox-target")
-                    .unwrap_or_default()
-                    .trim()
-                    .to_lowercase()
-                    .replace('-', "_");
-                (
-                    int(element, "xbox-device-id").unwrap_or(1).clamp(1, 4),
-                    target,
-                )
-            });
-            MonitorAction { tag, vjoy, xbox }
-        })
-        .collect();
-    MonitorBinding::Actions(actions)
+    let tag = element.attribute("type").unwrap_or_default().to_owned();
+    let vjoy = (tag == "map-to-vjoy").then(|| {
+        let input_type = action_property(element, "vjoy-input-type")
+            .and_then(|t| InputType::from_name(&t).ok())
+            .unwrap_or(InputType::JoystickButton);
+        (
+            int(element, "vjoy-device-id").unwrap_or(0),
+            input_type_value(input_type),
+            int(element, "vjoy-input-id").unwrap_or(1),
+        )
+    });
+    let xbox = (tag == "map-to-xbox").then(|| {
+        let target = action_property(element, "xbox-target")
+            .unwrap_or_default()
+            .trim()
+            .to_lowercase()
+            .replace('-', "_");
+        (
+            int(element, "xbox-device-id").unwrap_or(1).clamp(1, 4),
+            target,
+        )
+    });
+    MonitorAction { tag, vjoy, xbox }
 }
 
 impl Callback {

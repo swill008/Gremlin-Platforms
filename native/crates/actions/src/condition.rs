@@ -14,9 +14,9 @@ use gremlin_core::modules::{guid_key, UUID_OSC};
 use gremlin_core::output::OscRuntime;
 use gremlin_core::profile_xml::Element;
 use gremlin_core::wiring::{
-    action_ids, note_reason, property_text, Action, ActionContext, ActionFactory, ActionProperty,
-    Activation, ActivationMode, BuildContext, ControlId, InputState, LogicalDevice, Reason,
-    Request,
+    action_ids, note_list, note_reason, property_text, Action, ActionContext, ActionFactory,
+    ActionProperty, Activation, ActivationMode, BuildContext, ControlId, InputState, LogicalDevice,
+    Reason, Request,
 };
 
 use crate::props::{read_bool, read_float, read_int, read_named, read_string, truthy};
@@ -494,8 +494,25 @@ enum Branch {
     Neither,
 }
 
+/// The lists' tags in the profile.
+const TRUE_ACTIONS: &str = "true-actions";
+const FALSE_ACTIONS: &str = "false-actions";
+
+impl Branch {
+    /// Its list's tag; none for Neither.
+    fn tag(self) -> Option<&'static str> {
+        match self {
+            Self::True => Some(TRUE_ACTIONS),
+            Self::False => Some(FALSE_ACTIONS),
+            Self::Neither => None,
+        }
+    }
+}
+
 /// The action's functor.
 struct Condition {
+    /// The profile's id of the action: the Path row names the list it ran (06 S196).
+    id: String,
     activation: Activation,
     /// The binding's input type (05 S164), from `BuildContext::behavior`.
     behavior: InputType,
@@ -558,7 +575,8 @@ impl Condition {
     /// Every test runs, then All / Any; a `GremlinError` runs no list. Any other error
     /// is raised: the call ends (the core catches the panic and logs
     /// it), no list runs and the Condition's memory of the last list stays as it was.
-    /// A false test is the binding's reason while the wiring builds a record (06 S196).
+    /// A false test with no false actions is the binding's reason while the wiring builds a
+    /// record (06 S196); with false actions, they run.
     /// `Err`: a vJoy output's driver fails (the reason).
     fn select(
         &self,
@@ -568,8 +586,10 @@ impl Condition {
         Ok(match self.outcomes(value, inputs) {
             Ok(outcomes) if self.truth(&outcomes) => Branch::True,
             Ok(outcomes) => {
-                // Made only while a record is built: one check otherwise.
-                note_reason(|| self.condition_false(&outcomes));
+                if self.false_actions.is_empty() {
+                    // Made only while a record is built: one check otherwise.
+                    note_reason(|| self.condition_false(&outcomes));
+                }
                 Branch::False
             }
             // `MissingOscInput` was logged (bounded) and traced where it was found.
@@ -600,6 +620,13 @@ impl Condition {
         }
     }
 
+    /// The record being built (06 S196) lists the actions of `branch`'s list below the Condition.
+    fn note_ran(&self, branch: Branch) {
+        if let Some(tag) = branch.tag() {
+            note_list(&self.id, tag);
+        }
+    }
+
     /// Every action of the list runs with the same value.
     fn run(
         &mut self,
@@ -608,6 +635,7 @@ impl Condition {
         value: &mut Value,
         ctx: &mut ActionContext<'_>,
     ) {
+        self.note_ran(branch);
         let one_end = self.activation.mode != ActivationMode::Both;
         let list = self.list(branch);
         let run = |ctx: &mut ActionContext<'_>| {
@@ -744,9 +772,10 @@ impl Action for Condition {
     }
 
     /// `binding.explain` (13 S147), the record `process` would make (06 S196), running
-    /// nothing: a false test is "condition false" with the false conditions' words; a true
-    /// one, or a release going to the list its press picked, asks that list. As at Run, an
-    /// error that runs neither list gives no reason and a raised one ends the binding.
+    /// nothing: a false test with no false actions is "condition false" with the false
+    /// conditions' words; otherwise the list the test picks (or, for a release, the list its
+    /// press picked) is noted and asked. As at Run, an error that runs neither list gives no
+    /// reason and a raised one ends the binding.
     fn explain(&self, value: &Value, inputs: &dyn InputState) -> Option<Reason> {
         // A copy: asking changes nothing.
         let mut activation = self.activation;
@@ -762,11 +791,15 @@ impl Action for Condition {
             (true, Some(branch)) => branch,
             _ => match self.outcomes(value, inputs) {
                 Ok(outcomes) if self.truth(&outcomes) => Branch::True,
-                Ok(outcomes) => return Some(self.condition_false(&outcomes)),
+                Ok(outcomes) if self.false_actions.is_empty() => {
+                    return Some(self.condition_false(&outcomes))
+                }
+                Ok(_) => Branch::False,
                 Err(Failure::Raised(text)) => return Some(Reason::Other { text }),
                 Err(Failure::Gremlin(_) | Failure::VJoy(_)) => Branch::Neither,
             },
         };
+        self.note_ran(branch);
         let list: &[Box<dyn Action>] = match branch {
             Branch::True => &self.true_actions,
             Branch::False => &self.false_actions,
@@ -810,8 +843,8 @@ fn build_with(element: &Element, ctx: &BuildContext<'_>, behavior: InputType) ->
         })?;
         ctx.build_ids(&action_ids(node))
     };
-    let true_actions = list("true-actions")?;
-    let false_actions = list("false-actions")?;
+    let true_actions = list(TRUE_ACTIONS)?;
+    let false_actions = list(FALSE_ACTIONS)?;
     let operator = match read_string(element, "logical-operator")?.as_str() {
         "any" => Operator::Any,
         "all" => Operator::All,
@@ -831,6 +864,7 @@ fn build_with(element: &Element, ctx: &BuildContext<'_>, behavior: InputType) ->
         .collect::<Result<Vec<_>>>()?;
     let words = ctx.condition_words(element);
     Ok(Condition {
+        id: element.attribute("id").unwrap_or_default().to_owned(),
         activation,
         behavior,
         operator,
