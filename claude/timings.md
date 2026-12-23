@@ -3229,3 +3229,4 @@ progress updates). Log those from now on so whole-batch quotes are measured.
 | 2026-12-22 | Future wiring + compile check: FT-WIRE (Opus, 20 min) + 9 builder runs + 8 fixers; fmt + 3 clippy clean (1b2c9a823) | merge + compile fix | 1-2 h (rough guess) | 37 min | 16:28-17:05 |
 | 2026-12-22 | Future wave 2: TRACEUI, DIAGUI, DEBUGMENU, PLACESEAM, LOCKOWNERS, TESTER -> TESTERSIGN + QMLAOT, FT-GAPS triage, 2 Opus reviews, 2 fixers (13 agents) | feature batch | 30-50 min (rough guess) | 53 min | 17:07-18:00 |
 | 2026-12-22 | Lead: merge wave 2 (8 branches; 5 map conflicts merged word by word, one lost README line restored after a line-set check) | merge | ~4 min per 5-8 branches | ~10 min | 17:58-18:08 |
+| 2026-12-22 | Future gap tasks B3-B12 + B14 docs/map, 2 Opus reviews, 4 fixers, merge, clippy line 1 clean in 3 rounds; line 2 stopped on a moved C++ header (27 agents) | feature + compile batch | 30-60 min (rough guess) | 33 min | 18:08-18:41 |
