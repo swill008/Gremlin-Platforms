@@ -20,6 +20,15 @@
 - app/src/watchdog.rs module comment says "Options > General > Diagnostics" (comment only).
 - core/src/doctor.rs doc-comment example "Data folders inside the data folder" (NAMES-DOCTOR, cosmetic).
 
+## Queued for agents (13:27), start when the owner is free
+- After SAVE-FIX2: SF3 code (5 a), the countdown traces no stick when the only selected device is unplugged (box trace.md: choice.rs:57 vs switches.rs:50), and the box diag.md should-fix list (listing waits for exports/Event Log/Running now before showing files, S252; a failed listing never shows its reason; the older-copy rule hides -before-/.old/.bak profiles and exports from Suggested; Running now read when not chosen; weak tests).
+- After DOCTOR-FIX: the doctor line reads "Last run · Last run: ..." and core hard-codes "previous-run": rename the registration at previous_run.rs:221-222 (box names-fix.md should-fix 2).
+- After LOGS-FIX: WindowLogFiles.qml:335 passes a shown name to a row action.
+- After LEFTOVERS: GROW-FIX2 (box grow-fix.md): the bar draws over row content; SensitivityWindow.qml:727 keeps its own policy; the growth guard still passes text: win._axisName, modelData.name and model: names, skips DangerButton and Switch, and takes Layout.fillWidth / preferredWidth as a limit.
+- After SAVE-FIX2, TRACE-FIX3 and HELP-FIX: subject splits the box suggested (ui backends/diagnostics/tests.rs 1,360; core trace/tests.rs 1,266; qml/help/tools.js 1,460 near the 1,500 limit).
+- With the Linux build answer: portability fixes the box found (actions/src/validity.rs:676 #[path] inside mod tests; drivers/src/lib.rs:38 real_mode_tests needs cfg(all(test, windows))). host_golden passes on the PC (check 9), so its Linux failure is not a Windows bug.
+- For the user at the picture compare: two small caps GROW-SCROLL added that nobody asked for (Library Before output drop-down 360 dp, a case shown to be a false alarm; ControlFindBar find-type drop-down 240 dp); "the previous run's copies" cannot be told apart because logs rotate by size, and -before- copies are never Suggested even after an unclean run (box diag.md); the crash-dump cap (logs/crash-dumps, 1-100, default 5) was built though the approval quote does not name it; TRACE-COPIES-OPEN (whether trace.log follows Older copies to keep); the Options window title grew 6 characters (screenshot).
+
 ## For the user at the picture compare
 - NAMES-FIX (13:18): the wider naming guard found more squeeze copies, now on its allow list (core history/helpers.rs, profile_xml.rs, search_tags.rs, os_win event_extract/rules.rs). history/helpers.rs also strips braces, so moving it onto naming::clean changes what History shows: a question for the user later, not part of this build. device_class/tests.rs keeps its own squeeze (test code).
 - Question 5 (asked 13:11): SF3, state.txt names the open profile's file ("Profile: Hornet.xml, running") when The open profile is not selected. SF4 (pictures and .gmap exports unchecked): stays as it is (user 13:10), recorded in D-TOUR-2026-12-23.
