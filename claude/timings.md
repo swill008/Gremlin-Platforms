@@ -3321,3 +3321,4 @@ progress updates). Log those from now on so whole-batch quotes are measured.
 | 2026-12-23 | TRACE-FIX2 (Opus): REVIEW-TRACE findings 1-14 (TraceSlot re-entry fix, dead code, one settings rule, snapshot golden back, map, Log Files test, LastSeen cache, Library fallback, PlainRow, askClear); clippy 3 lines, ui 58 + core 210 + app (Qt) 47 tests, 227 guards | agent fix with cargo (review findings) | rough guess 20-35 min | 28 min | 10:14-10:42 |
 | 2026-12-23 | REVIEW-TRACE2 (Opus, read only): 0 blockers, 0 should-fix, 5 nits | independent code review | 4-7 min | 8 min | 10:43-10:51 |
 | 2026-12-23 | Tour merge 4: tour/trace-fix into mem/tools (clean, f3d47a5c2) | merge, lead | ~4 min | 1 min | 10:52 |
+| 2026-12-23 | BINDING-FLOW: MCP check (not a program bug; correction to the lead), record F.1, check the page Undo lists and upstream; prepare F.2 | lead (design) | no timing data yet; rough guess 5 min | about 8 min | about 12:28-10:55 |
