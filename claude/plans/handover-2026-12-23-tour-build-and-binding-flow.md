@@ -472,3 +472,58 @@ build that runs the checks 11.1 lists as not done.
 - Next: write the final spec pages from the drafts and the answers (page 16 and the changes to 01, 04, 05, 06, 08, 09,
   10, 13 and the glossary), check them, show them to the user, then Stage 1 on the user's word. A worktree
   E:\RustBuild\wt\spec-bf (branch spec/binding-flow) is ready for that and holds no changes yet.
+
+## 13. State at 17:25: BINDING-FLOW spec merged, Stage 1 contract running
+
+**Read this first after a compaction.** mem/tools in E:\RustBuild\wt\act-stage2 (local only, never pushed). The
+checkpoint tag `checkpoint-tour-2026-12-23` is the fallback.
+
+Done since section 12:
+- **The BINDING-FLOW spec is written and merged** (4de35c0c1, from branch spec/binding-flow): new page
+  `claude/program-map/16-binding-flow.md` (314 statements: model and engine S1-S53, editor S54-S115, pages and ways in
+  S116-S150, Action Library and flows S151-S210, Preview and hints S211-S276, converter S277-S314; every one tagged
+  stage 1, 2 or 3 and "not built yet"), and changes to pages 01, 04, 05, 06, 08, 09, 10, 13, 15, the glossary and the
+  map README. Checked by an Opus accuracy review (14 blockers, 23 should-fix, 13 nits), two fix rounds, an Opus
+  re-check and a final confirm; the last eight one-liners were fixed by the lead; every "16 S<n>" reference resolves.
+  Records: `claude/drafts/2026-12-23-binding-flow/` (the ten drafts, CHECK.md, QUESTIONS.md with the user's FINAL
+  answers, ACCURACY-REVIEW.md, RECHECK.md, CONFIRM.md).
+- **The lead's small decisions in the spec** (recorded in page 16 section 12; the user may overrule): a box nothing
+  reaches is kept in History where it was placed (04 S14); the OSC Feedback form opens from the feedback row's own Open
+  or double-click / Enter; pane refusals now name a box's settings dialog; a missing Logical Device or OSC target opens
+  the Before box, a missing Change Mode target does not (05 S93); one row id `<page>.row.insertItem {row, item}`; Save
+  as Flow… in File, Import Flow… on the panel and the window; Duplicate on Edit (Ctrl+D) and the box menu; 01 S66's
+  second exception (the Binding Flow Editor greys items, as the Device Mapping Editor does); the library drafter's
+  details stand; a Setup control dropped on an empty chart does nothing.
+- **The user said "go" (17:18) to Stage 1** (R1-R16, R23: foundation, editor, converter). To-do 249 is OPEN.
+
+Running now (do NOT start it again; a cleared or compacted chat does not stop a workflow, see the memory
+cleared-chat-keeps-workflows):
+- **Workflow "binding-flow-stage1-contract"**, task w0m7fwtj9, run wf_199ef883-477, started 17:19. Script:
+  C:\Users\Stacie\.claude\projects\E--RustBuild-wt-plugins-study\5d59b056-30e8-4cb8-8f95-a2b70ab67a22\workflows\scripts\binding-flow-stage1-contract-wf_199ef883-477.js;
+  journal: ...\subagents\workflows\wf_199ef883-477\journal.jsonl. Six Sonnet scouts (reports in
+  E:\Claude\claude\s\386170182178\scratchpad\stage1\SCOUT-*.md), then an Opus ARCHITECT writing
+  `claude/plans/2026-12-23-binding-flow-stage1-contract.md` (waves, groups with their own files, exact shared types,
+  XML names, registry fields, QML properties, action ids, tests, cargo plan, temporary / one-time code plan, merge plan,
+  agent count and effort), then an Opus CONTRACT-REVIEW (E:\Claude\claude\s\386170182178\scratchpad\stage1\CONTRACT-REVIEW.md).
+
+Next steps, in order:
+1. When the workflow ends: read the contract and the review; fix the review's blockers in the contract (lead edit or
+   one Opus fixer); commit the contract and add its line to claude/plans/README.md.
+2. Message the user (status line first) with the split table from the contract (Agent | Files | Job | Why parallel)
+   and the "Left out" line, then start wave 0 (the action registry and declarations, the profile model's boxes /
+   connections / places and format 17, the Undo list type) as workflows, each agent in its own worktree
+   E:\RustBuild\wt\bf-<group> on branch bf/<group> from mem/tools; at most 4 cargo users at once (build folders
+   E:\RustBuild\j3, j3b, split-rust1, split-rust2); the helper box can compile-check non-Qt crates (cargo xwin) and
+   run whole suites in its Windows VM (bundle: Z:\projects\program-plugins\src\mem-tools.bundle; guide: review\vm-suites.md).
+3. Merge each finished group with E:\Claude\claude\s\386170182178\scratchpad\merge_branches.sh, compile check after
+   merges (fmt + 4 clippy lines; the check scripts run_check_*.sh in the scratchpad), and a box review of each diff.
+4. At the end of Stage 1: one build (bash /e/RustBuild/stage2-build.sh), postbuild.sh (window audit, every window,
+   parity_ui, behaviour, unit, control API reference, picture compare against the 13 approved pictures: scope, not
+   pixels), screenshots to the user, install only on the user's word.
+
+Also done this afternoon: the held trace fix (TRACE-FIX3/4/5) and the sound stop race fix are merged; the after-
+checkpoint fix plans (claude/plans/2026-12-23-after-checkpoint-fix-plans.md, 19 jobs, 7 questions for the user) wait;
+the helper box's Windows VM builds the whole program (cold 5 m, warm 1.5-2 m) and runs the suites. The user's working
+rules for this stretch: keep the box busy, use up to 20 agents when nothing heavy builds, status line with "agents N of
+20", real reasons in every recommendation, pictures are scope (variance and better designs welcome), upstream
+comparisons are left out for BINDING-FLOW (unique to us).
