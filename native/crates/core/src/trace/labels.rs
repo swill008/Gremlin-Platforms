@@ -16,9 +16,16 @@ pub struct DeviceCounts {
 impl DeviceCounts {
     /// "N plugged in · M not plugged in" (the status bar's and the snapshot's words).
     pub fn text(self) -> String {
+        self.words(&|n| n.to_string())
+    }
+
+    /// The same words with each number as `number` writes it (the status bar's bold numbers):
+    /// the one wording, whatever the markup.
+    pub fn words(self, number: &dyn Fn(usize) -> String) -> String {
         format!(
             "{} plugged in · {} not plugged in",
-            self.plugged, self.unplugged
+            number(self.plugged),
+            number(self.unplugged)
         )
     }
 }

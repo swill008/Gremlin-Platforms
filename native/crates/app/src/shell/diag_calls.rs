@@ -131,7 +131,9 @@ impl Parts {
     ) -> Self {
         let targets = devices.map(|devices| {
             Arc::new(crate::trace_targets::ProgramTraceTargets::new(
-                devices, &engine,
+                devices,
+                &engine,
+                trace::global().clone(),
             )) as Arc<dyn TraceTargets>
         });
         Self {

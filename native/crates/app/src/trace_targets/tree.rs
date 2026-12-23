@@ -10,20 +10,8 @@ use std::path::Path;
 use gremlin_core::modules::UNNAMED_DEVICE;
 use gremlin_core::pytext;
 use gremlin_core::trace::{parse_uuid, uuid_text, DeviceKey, Tracer};
+use gremlin_ui::trace_window::Device;
 use serde_json::Value;
-
-/// One row of the device tree, plugged in or not.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) struct TreeDevice {
-    /// The id, `str(uuid)` lower case.
-    pub uid: String,
-    /// The one shown name: never empty.
-    pub name: String,
-    pub connected: bool,
-    /// The last time the device history saw it, "YYYY-MM-DD HH:MM" (local); none when the
-    /// history has no line for it. Only given for a device that is not plugged in.
-    pub last_seen: Option<String>,
-}
 
 /// The name for a device by the one rule: what `name_of` says, trimmed; "Unnamed device" when
 /// that is empty (02 S151).
@@ -37,24 +25,28 @@ pub(crate) fn rule_name(name: &str) -> String {
 }
 
 /// The devices with trace settings that are not in `connected`, named by `name_of`, sorted by
-/// name. `history` is the device history's lines (oldest first), `offset_of` the local zone's
-/// offset at a Unix time in seconds.
+/// name; no controls are known for them (`connected: false`, the last time the history saw
+/// them as `last_seen`). `history` is the device history's lines (oldest first), `offset_of`
+/// the local zone's offset at a Unix time in seconds.
 pub(crate) fn unplugged_devices(
     settings: &[DeviceKey],
     connected: &HashSet<DeviceKey>,
     name_of: &dyn Fn(&str) -> String,
     history: &[Value],
     offset_of: &dyn Fn(i64) -> Option<i32>,
-) -> Vec<TreeDevice> {
-    let mut out: Vec<TreeDevice> = settings
+) -> Vec<Device> {
+    let mut out: Vec<Device> = settings
         .iter()
         .filter(|key| !connected.contains(key))
         .map(|key| {
             let uid = uuid_text(*key);
-            TreeDevice {
+            Device {
                 name: rule_name(&name_of(&uid)),
                 last_seen: last_seen(history, *key, offset_of),
                 uid,
+                axes: Vec::new(),
+                buttons: 0,
+                hats: 0,
                 connected: false,
             }
         })
@@ -96,27 +88,25 @@ fn local_minutes(time: &str, offset_of: &dyn Fn(i64) -> Option<i32>) -> Option<S
     Some(text.get(..16)?.replace('T', " "))
 }
 
-/// Every device of the tree: `plugged` as (id, name) pairs sorted by name, then the unplugged
+/// Every device of the tree (the Trace tab's list and `trace.controls`): `plugged` in its
+/// order (sorted by name), each named by the one rule and marked plugged in, then the unplugged
 /// devices that still have trace settings (a device with every setting cleared is not listed).
 /// `name_of` is the one naming rule's answer for an id (`Engine::device_shown_name`); the
 /// device history is read from the tracer's own logs folder, only when an unplugged device
 /// needs its last-seen time.
 pub(crate) fn tree_devices(
     tracer: &Tracer,
-    plugged: Vec<(String, String)>,
+    plugged: Vec<Device>,
     name_of: &dyn Fn(&str) -> String,
-) -> Vec<TreeDevice> {
-    let connected: HashSet<DeviceKey> = plugged
-        .iter()
-        .filter_map(|(uid, _)| parse_uuid(uid))
-        .collect();
-    let mut out: Vec<TreeDevice> = plugged
+) -> Vec<Device> {
+    let connected: HashSet<DeviceKey> = plugged.iter().filter_map(|d| parse_uuid(&d.uid)).collect();
+    let mut out: Vec<Device> = plugged
         .into_iter()
-        .map(|(uid, name)| TreeDevice {
-            name: rule_name(&name),
-            uid,
+        .map(|d| Device {
+            name: rule_name(&d.name),
             connected: true,
             last_seen: None,
+            ..d
         })
         .collect();
     let settings = tracer.settings_devices();

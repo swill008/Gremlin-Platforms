@@ -374,3 +374,21 @@ fn the_state_block_folds_to_one_line_and_opens_on_a_click() {
         [("Program: version 2.0.7".to_string(), FOLD_NONE)]
     );
 }
+
+/// 01 S149 (5): Clear Log empties trace.log and leaves trace.log.1, so it is on only while
+/// trace.log has content. Does not compile on the old code: there was no `can_clear`, and the
+/// button followed `has_file`, which an older copy alone made true.
+#[test]
+fn clear_log_is_on_only_while_trace_log_has_content() {
+    let fake = Arc::new(Fake::new());
+    fake.state.lock().unwrap().older = Some(Some(2048));
+    let mut view = TraceView::new(fake.clone());
+    view.refresh();
+    assert!(!view.can_clear(), "only trace.log.1 is there");
+    fake.state.lock().unwrap().main = true;
+    view.refresh();
+    assert!(!view.can_clear(), "trace.log is empty");
+    fake.state.lock().unwrap().size = 120;
+    view.refresh();
+    assert!(view.can_clear());
+}

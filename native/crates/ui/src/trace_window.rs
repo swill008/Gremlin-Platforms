@@ -23,7 +23,9 @@ mod fold;
 mod tree;
 
 pub use fold::{Shown, FOLD_CLOSED, FOLD_NONE, FOLD_OPEN};
-pub use tree::{device_counts, short_name, DeviceCounts, TraceTree, TreeRow};
+/// The one device count (01 S149 (2), S185 (3)): the trace owns it.
+pub use gremlin_core::trace::DeviceCounts;
+pub use tree::{short_name, TraceTree, TreeRow};
 
 /// The Points filter: each choice and what it shows (Output takes Blocked too). The seven
 /// rows of 01 S225 are named by their row's name (`Row::name`) and show its point
@@ -156,6 +158,10 @@ pub trait TraceEnv: Send + Sync {
     fn set_keep_on(&self, on: bool);
     /// The devices plugged in, and those not plugged in that still have trace settings.
     fn connected_devices(&self) -> Vec<Device>;
+    /// The one device count (01 S149 (2), S185 (3)): the devices with trace settings, those
+    /// in `plugged` (their uids) and the rest. The trace counts them
+    /// (`Tracer::device_counts`), so the status bar and the state snapshot agree.
+    fn device_counts(&self, plugged: &[String]) -> DeviceCounts;
     /// Where each control goes in the open profile: `(kind, index)` to the text.
     fn targets(&self, device: &str) -> HashMap<(String, i32), String>;
     fn device_ticks(&self, device: &str) -> Ticks;
@@ -370,7 +376,8 @@ pub struct TraceView {
     since: String,
     notice: String,
     file: String,
-    has_file: bool,
+    /// trace.log has something to clear (Clear Log empties trace.log only; S149 (5)).
+    can_clear: bool,
     file_detail: String,
     clear_error: String,
     axis_rate: f64,
@@ -394,7 +401,7 @@ impl TraceView {
             since: String::new(),
             notice: String::new(),
             file: String::new(),
-            has_file: false,
+            can_clear: false,
             file_detail: String::new(),
             clear_error: String::new(),
             axis_rate_error: String::new(),
@@ -467,7 +474,7 @@ impl TraceView {
     pub fn selected_text(&self) -> String {
         format!(
             "{} · <b>{}</b> controls selected",
-            self.tree.counts().bold(),
+            self.tree.counts().words(&|n| format!("<b>{n}</b>")),
             self.control_count()
         )
     }
@@ -483,8 +490,10 @@ impl TraceView {
     pub fn file_detail(&self) -> &str {
         &self.file_detail
     }
-    pub fn has_file(&self) -> bool {
-        self.has_file
+    /// Clear Log is on only while trace.log has content: it empties trace.log and leaves
+    /// trace.log.1 (01 S149 (5)), so an older copy alone gives it nothing to clear.
+    pub fn can_clear(&self) -> bool {
+        self.can_clear
     }
     pub fn clear_error(&self) -> &str {
         &self.clear_error
@@ -625,8 +634,10 @@ impl TraceView {
             self.file_detail = detail;
             notify = true;
         }
-        if self.has_file != has_file {
-            self.has_file = has_file;
+        // A missing trace.log reads as size 0.
+        let can_clear = size > 0;
+        if self.can_clear != can_clear {
+            self.can_clear = can_clear;
             notify = true;
         }
         if self.axis_rate != axis_rate {
@@ -878,7 +889,7 @@ pub struct ProgramInfo {
     /// The Diagnostic logs setting; `None` when it can't be read.
     pub log_level: Option<String>,
     /// The devices with trace settings, counted the one way the status bar counts them
-    /// ([`device_counts`], S185 (3)).
+    /// (`Tracer::device_counts`, S185 (3)).
     pub devices: DeviceCounts,
     /// Each selected Trace row's own label, in the tab's order (the rows declare
     /// themselves, S185 (2)).

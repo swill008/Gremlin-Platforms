@@ -246,7 +246,11 @@ fn xbox_slot_is_asked_of_the_xbox_bus() {
         },
         watch_driver: Arc::new(FakeHidHide::default()),
         watch: Arc::default(),
-        targets: ProgramTraceTargets::new(Arc::clone(w.runtime.devices().unwrap()), engine),
+        targets: ProgramTraceTargets::new(
+            Arc::clone(w.runtime.devices().unwrap()),
+            engine,
+            gremlin_core::trace::Tracer::new(Arc::clone(&w.clock), None),
+        ),
         modules: w.dir.join("modules"),
     };
     assert_eq!(sources.xbox_slot(1).unwrap(), None);

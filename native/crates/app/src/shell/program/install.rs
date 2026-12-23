@@ -136,6 +136,7 @@ impl AppProgram {
         let targets = Arc::new(crate::trace_targets::ProgramTraceTargets::new(
             Arc::clone(devices),
             engine,
+            trace::global().clone(),
         ));
         backends::diagnostics::install(Arc::new(
             backends::diagnostics::RustDiagnosticsBackend::new(

@@ -194,7 +194,7 @@
       "shownCount": 0,
       "fileText": "",
       "fileDetail": "",
-      "hasFile": false,
+      "canClear": false,
       "clearError": "",
       "axisRateChoices": [
        "10",
@@ -670,7 +670,7 @@
       "shownCount": 0,
       "fileText": "",
       "fileDetail": "",
-      "hasFile": false,
+      "canClear": false,
       "clearError": "",
       "axisRateChoices": [
        "10",
@@ -1158,7 +1158,7 @@
       "shownCount": 0,
       "fileText": "",
       "fileDetail": "",
-      "hasFile": false,
+      "canClear": false,
       "clearError": "",
       "axisRateChoices": [
        "10",
@@ -1689,7 +1689,7 @@
       "shownCount": 0,
       "fileText": "",
       "fileDetail": "",
-      "hasFile": false,
+      "canClear": false,
       "clearError": "",
       "axisRateChoices": [
        "10",
@@ -2231,7 +2231,7 @@
       "shownCount": 0,
       "fileText": "",
       "fileDetail": "",
-      "hasFile": false,
+      "canClear": false,
       "clearError": "",
       "axisRateChoices": [
        "10",
@@ -2867,7 +2867,7 @@
       "shownCount": 0,
       "fileText": "",
       "fileDetail": "",
-      "hasFile": false,
+      "canClear": false,
       "clearError": "",
       "axisRateChoices": [
        "10",
@@ -3504,7 +3504,7 @@
       "shownCount": 0,
       "fileText": "",
       "fileDetail": "",
-      "hasFile": false,
+      "canClear": false,
       "clearError": "",
       "axisRateChoices": [
        "10",
@@ -4149,7 +4149,7 @@
       "shownCount": 0,
       "fileText": "",
       "fileDetail": "",
-      "hasFile": false,
+      "canClear": false,
       "clearError": "",
       "axisRateChoices": [
        "10",
@@ -4794,7 +4794,7 @@
       "shownCount": 0,
       "fileText": "",
       "fileDetail": "",
-      "hasFile": false,
+      "canClear": false,
       "clearError": "",
       "axisRateChoices": [
        "10",
@@ -5439,7 +5439,7 @@
       "shownCount": 0,
       "fileText": "",
       "fileDetail": "",
-      "hasFile": false,
+      "canClear": false,
       "clearError": "",
       "axisRateChoices": [
        "10",
@@ -6084,7 +6084,7 @@
       "shownCount": 0,
       "fileText": "",
       "fileDetail": "",
-      "hasFile": false,
+      "canClear": false,
       "clearError": "",
       "axisRateChoices": [
        "10",
@@ -6727,7 +6727,7 @@
       "shownCount": 0,
       "fileText": "",
       "fileDetail": "",
-      "hasFile": false,
+      "canClear": false,
       "clearError": "",
       "axisRateChoices": [
        "10",
@@ -7374,7 +7374,7 @@
       "shownCount": 0,
       "fileText": "",
       "fileDetail": "",
-      "hasFile": false,
+      "canClear": false,
       "clearError": "",
       "axisRateChoices": [
        "10",
@@ -8088,7 +8088,7 @@
       "shownCount": 0,
       "fileText": "",
       "fileDetail": "",
-      "hasFile": false,
+      "canClear": false,
       "clearError": "",
       "axisRateChoices": [
        "10",
@@ -8808,7 +8808,7 @@
       "shownCount": 0,
       "fileText": "",
       "fileDetail": "",
-      "hasFile": false,
+      "canClear": false,
       "clearError": "",
       "axisRateChoices": [
        "10",
@@ -9527,7 +9527,7 @@
       "shownCount": 0,
       "fileText": "",
       "fileDetail": "",
-      "hasFile": false,
+      "canClear": false,
       "clearError": "",
       "axisRateChoices": [
        "10",
@@ -10246,7 +10246,7 @@
       "shownCount": 0,
       "fileText": "",
       "fileDetail": "",
-      "hasFile": false,
+      "canClear": false,
       "clearError": "",
       "axisRateChoices": [
        "10",
@@ -10965,7 +10965,7 @@
       "shownCount": 0,
       "fileText": "",
       "fileDetail": "",
-      "hasFile": false,
+      "canClear": false,
       "clearError": "",
       "axisRateChoices": [
        "10",
@@ -11684,7 +11684,7 @@
       "shownCount": 0,
       "fileText": "",
       "fileDetail": "",
-      "hasFile": false,
+      "canClear": false,
       "clearError": "",
       "axisRateChoices": [
        "10",
@@ -12404,7 +12404,7 @@
       "shownCount": 0,
       "fileText": "",
       "fileDetail": "",
-      "hasFile": false,
+      "canClear": false,
       "clearError": "",
       "axisRateChoices": [
        "10",
@@ -13124,7 +13124,7 @@
       "shownCount": 0,
       "fileText": "",
       "fileDetail": "",
-      "hasFile": false,
+      "canClear": false,
       "clearError": "",
       "axisRateChoices": [
        "10",
@@ -13843,7 +13843,7 @@
       "shownCount": 0,
       "fileText": "",
       "fileDetail": "",
-      "hasFile": false,
+      "canClear": false,
       "clearError": "",
       "axisRateChoices": [
        "10",
@@ -14562,7 +14562,7 @@
       "shownCount": 0,
       "fileText": "",
       "fileDetail": "",
-      "hasFile": false,
+      "canClear": false,
       "clearError": "",
       "axisRateChoices": [
        "10",
@@ -15286,7 +15286,7 @@
       "shownCount": 0,
       "fileText": "",
       "fileDetail": "",
-      "hasFile": false,
+      "canClear": false,
       "clearError": "",
       "axisRateChoices": [
        "10",
@@ -15894,7 +15894,7 @@
       "shownCount": 0,
       "fileText": "",
       "fileDetail": "",
-      "hasFile": false,
+      "canClear": false,
       "clearError": "",
       "axisRateChoices": [
        "10",
@@ -16514,7 +16514,7 @@
       "shownCount": 0,
       "fileText": "",
       "fileDetail": "",
-      "hasFile": false,
+      "canClear": false,
       "clearError": "",
       "axisRateChoices": [
        "10",
@@ -17089,7 +17089,7 @@
       "shownCount": 0,
       "fileText": "",
       "fileDetail": "",
-      "hasFile": false,
+      "canClear": false,
       "clearError": "",
       "axisRateChoices": [
        "10",
@@ -17676,7 +17676,7 @@
       "shownCount": 0,
       "fileText": "",
       "fileDetail": "",
-      "hasFile": false,
+      "canClear": false,
       "clearError": "",
       "axisRateChoices": [
        "10",
@@ -18453,7 +18453,7 @@
       "shownCount": 0,
       "fileText": "trace.log 0 bytes of 5 MB",
       "fileDetail": "trace.log — · trace.log.1 —",
-      "hasFile": false,
+      "canClear": false,
       "clearError": "",
       "axisRateChoices": [
        "10",
@@ -18929,7 +18929,7 @@
       "shownCount": 0,
       "fileText": "trace.log 0 bytes of 5 MB",
       "fileDetail": "trace.log — · trace.log.1 —",
-      "hasFile": false,
+      "canClear": false,
       "clearError": "",
       "axisRateChoices": [
        "10",
@@ -19413,7 +19413,7 @@
       "shownCount": 3,
       "fileText": "trace.log 0 bytes of 5 MB",
       "fileDetail": "trace.log — · trace.log.1 —",
-      "hasFile": false,
+      "canClear": false,
       "clearError": "",
       "axisRateChoices": [
        "10",
@@ -19911,7 +19911,7 @@
       "shownCount": 3,
       "fileText": "trace.log 0 bytes of 5 MB",
       "fileDetail": "trace.log — · trace.log.1 —",
-      "hasFile": false,
+      "canClear": false,
       "clearError": "",
       "axisRateChoices": [
        "10",
@@ -20409,7 +20409,7 @@
       "shownCount": 3,
       "fileText": "trace.log 0 bytes of 5 MB",
       "fileDetail": "trace.log — · trace.log.1 —",
-      "hasFile": false,
+      "canClear": false,
       "clearError": "",
       "axisRateChoices": [
        "10",
@@ -20915,7 +20915,7 @@
       "shownCount": 6,
       "fileText": "trace.log 0 bytes of 5 MB",
       "fileDetail": "trace.log — · trace.log.1 —",
-      "hasFile": false,
+      "canClear": false,
       "clearError": "",
       "axisRateChoices": [
        "10",
@@ -21434,7 +21434,7 @@
       "shownCount": 6,
       "fileText": "trace.log 0 bytes of 5 MB",
       "fileDetail": "trace.log — · trace.log.1 —",
-      "hasFile": false,
+      "canClear": false,
       "clearError": "",
       "axisRateChoices": [
        "10",
@@ -21958,7 +21958,7 @@
       "shownCount": 2,
       "fileText": "trace.log 0 bytes of 5 MB",
       "fileDetail": "trace.log — · trace.log.1 —",
-      "hasFile": false,
+      "canClear": false,
       "clearError": "",
       "axisRateChoices": [
        "10",
@@ -22449,7 +22449,7 @@
       "shownCount": 2,
       "fileText": "trace.log 0 bytes of 5 MB",
       "fileDetail": "trace.log — · trace.log.1 —",
-      "hasFile": false,
+      "canClear": false,
       "clearError": "",
       "axisRateChoices": [
        "10",
@@ -22940,7 +22940,7 @@
       "shownCount": 2,
       "fileText": "trace.log 0 bytes of 5 MB",
       "fileDetail": "trace.log — · trace.log.1 —",
-      "hasFile": false,
+      "canClear": false,
       "clearError": "",
       "axisRateChoices": [
        "10",
@@ -23437,7 +23437,7 @@
       "shownCount": 6,
       "fileText": "trace.log 0 bytes of 5 MB",
       "fileDetail": "trace.log — · trace.log.1 —",
-      "hasFile": false,
+      "canClear": false,
       "clearError": "",
       "axisRateChoices": [
        "10",
@@ -23961,7 +23961,7 @@
       "shownCount": 2,
       "fileText": "trace.log 0 bytes of 5 MB",
       "fileDetail": "trace.log — · trace.log.1 —",
-      "hasFile": false,
+      "canClear": false,
       "clearError": "",
       "axisRateChoices": [
        "10",
@@ -24457,7 +24457,7 @@
       "shownCount": 1,
       "fileText": "trace.log 0 bytes of 5 MB",
       "fileDetail": "trace.log — · trace.log.1 —",
-      "hasFile": false,
+      "canClear": false,
       "clearError": "",
       "axisRateChoices": [
        "10",
@@ -24946,7 +24946,7 @@
       "shownCount": 1,
       "fileText": "trace.log 0 bytes of 5 MB",
       "fileDetail": "trace.log — · trace.log.1 —",
-      "hasFile": false,
+      "canClear": false,
       "clearError": "",
       "axisRateChoices": [
        "10",
@@ -25436,7 +25436,7 @@
       "shownCount": 6,
       "fileText": "trace.log 0 bytes of 5 MB",
       "fileDetail": "trace.log — · trace.log.1 —",
-      "hasFile": false,
+      "canClear": false,
       "clearError": "",
       "axisRateChoices": [
        "10",
@@ -25960,7 +25960,7 @@
       "shownCount": 5,
       "fileText": "trace.log 0 bytes of 5 MB",
       "fileDetail": "trace.log — · trace.log.1 —",
-      "hasFile": false,
+      "canClear": false,
       "clearError": "",
       "axisRateChoices": [
        "10",
@@ -26476,7 +26476,7 @@
       "shownCount": 3,
       "fileText": "trace.log 0 bytes of 5 MB",
       "fileDetail": "trace.log — · trace.log.1 —",
-      "hasFile": false,
+      "canClear": false,
       "clearError": "",
       "axisRateChoices": [
        "10",
@@ -26972,7 +26972,7 @@
       "shownCount": 3,
       "fileText": "trace.log 0 bytes of 5 MB",
       "fileDetail": "trace.log — · trace.log.1 —",
-      "hasFile": false,
+      "canClear": false,
       "clearError": "",
       "axisRateChoices": [
        "10",
@@ -27474,7 +27474,7 @@
       "shownCount": 4,
       "fileText": "trace.log 0 bytes of 5 MB",
       "fileDetail": "trace.log — · trace.log.1 —",
-      "hasFile": false,
+      "canClear": false,
       "clearError": "",
       "axisRateChoices": [
        "10",
@@ -27983,7 +27983,7 @@
       "shownCount": 3,
       "fileText": "trace.log 0 bytes of 5 MB",
       "fileDetail": "trace.log — · trace.log.1 —",
-      "hasFile": false,
+      "canClear": false,
       "clearError": "",
       "axisRateChoices": [
        "10",
@@ -28481,7 +28481,7 @@
       "shownCount": 3,
       "fileText": "trace.log 0 bytes of 5 MB",
       "fileDetail": "trace.log — · trace.log.1 —",
-      "hasFile": false,
+      "canClear": false,
       "clearError": "",
       "axisRateChoices": [
        "10",
@@ -28981,7 +28981,7 @@
       "shownCount": 2,
       "fileText": "trace.log 0 bytes of 5 MB",
       "fileDetail": "trace.log — · trace.log.1 —",
-      "hasFile": false,
+      "canClear": false,
       "clearError": "",
       "axisRateChoices": [
        "10",
@@ -29470,7 +29470,7 @@
       "shownCount": 2,
       "fileText": "trace.log 0 bytes of 5 MB",
       "fileDetail": "trace.log — · trace.log.1 —",
-      "hasFile": false,
+      "canClear": false,
       "clearError": "",
       "axisRateChoices": [
        "10",
@@ -29958,7 +29958,7 @@
       "shownCount": 2,
       "fileText": "trace.log 0 bytes of 5 MB",
       "fileDetail": "trace.log — · trace.log.1 —",
-      "hasFile": false,
+      "canClear": false,
       "clearError": "",
       "axisRateChoices": [
        "10",
@@ -30445,7 +30445,7 @@
       "shownCount": 2,
       "fileText": "trace.log 0 bytes of 5 MB",
       "fileDetail": "trace.log — · trace.log.1 —",
-      "hasFile": false,
+      "canClear": false,
       "clearError": "",
       "axisRateChoices": [
        "10",
@@ -30934,7 +30934,7 @@
       "shownCount": 1,
       "fileText": "trace.log 0 bytes of 5 MB",
       "fileDetail": "trace.log — · trace.log.1 —",
-      "hasFile": false,
+      "canClear": false,
       "clearError": "",
       "axisRateChoices": [
        "10",
@@ -31412,7 +31412,7 @@
       "shownCount": 1,
       "fileText": "trace.log 0 bytes of 5 MB",
       "fileDetail": "trace.log — · trace.log.1 —",
-      "hasFile": false,
+      "canClear": false,
       "clearError": "",
       "axisRateChoices": [
        "10",
@@ -31892,7 +31892,7 @@
       "shownCount": 0,
       "fileText": "trace.log 0 bytes of 5 MB",
       "fileDetail": "trace.log — · trace.log.1 —",
-      "hasFile": false,
+      "canClear": false,
       "clearError": "",
       "axisRateChoices": [
        "10",
@@ -32366,7 +32366,7 @@
       "shownCount": 1,
       "fileText": "trace.log 0 bytes of 5 MB",
       "fileDetail": "trace.log — · trace.log.1 —",
-      "hasFile": false,
+      "canClear": false,
       "clearError": "",
       "axisRateChoices": [
        "10",
@@ -32849,7 +32849,7 @@
       "shownCount": 2,
       "fileText": "trace.log 0 bytes of 5 MB",
       "fileDetail": "trace.log — · trace.log.1 —",
-      "hasFile": false,
+      "canClear": false,
       "clearError": "",
       "axisRateChoices": [
        "10",
@@ -33340,7 +33340,7 @@
       "shownCount": 4,
       "fileText": "trace.log 0 bytes of 5 MB",
       "fileDetail": "trace.log — · trace.log.1 —",
-      "hasFile": false,
+      "canClear": false,
       "clearError": "",
       "axisRateChoices": [
        "10",
@@ -33840,7 +33840,7 @@
       "shownCount": 4,
       "fileText": "trace.log 0 bytes of 5 MB",
       "fileDetail": "trace.log — · trace.log.1 —",
-      "hasFile": false,
+      "canClear": false,
       "clearError": "",
       "axisRateChoices": [
        "10",
@@ -34347,7 +34347,7 @@
       "shownCount": 5,
       "fileText": "trace.log 0 bytes of 5 MB",
       "fileDetail": "trace.log — · trace.log.1 —",
-      "hasFile": false,
+      "canClear": false,
       "clearError": "",
       "axisRateChoices": [
        "10",
@@ -34856,7 +34856,7 @@
       "shownCount": 5,
       "fileText": "trace.log 0 bytes of 5 MB",
       "fileDetail": "trace.log — · trace.log.1 —",
-      "hasFile": false,
+      "canClear": false,
       "clearError": "",
       "axisRateChoices": [
        "10",
@@ -35366,7 +35366,7 @@
       "shownCount": 5,
       "fileText": "trace.log 0 bytes of 5 MB",
       "fileDetail": "trace.log — · trace.log.1 —",
-      "hasFile": false,
+      "canClear": false,
       "clearError": "",
       "axisRateChoices": [
        "10",
@@ -35877,7 +35877,7 @@
       "shownCount": 5,
       "fileText": "trace.log 0 bytes of 5 MB",
       "fileDetail": "trace.log — · trace.log.1 —",
-      "hasFile": false,
+      "canClear": false,
       "clearError": "",
       "axisRateChoices": [
        "10",
@@ -36395,7 +36395,7 @@
       "shownCount": 6,
       "fileText": "trace.log 0 bytes of 5 MB",
       "fileDetail": "trace.log — · trace.log.1 —",
-      "hasFile": false,
+      "canClear": false,
       "clearError": "",
       "axisRateChoices": [
        "10",
@@ -36915,7 +36915,7 @@
       "shownCount": 6,
       "fileText": "trace.log 0 bytes of 5 MB",
       "fileDetail": "trace.log — · trace.log.1 —",
-      "hasFile": false,
+      "canClear": false,
       "clearError": "",
       "axisRateChoices": [
        "10",
@@ -37434,7 +37434,7 @@
       "shownCount": 6,
       "fileText": "trace.log 0 bytes of 5 MB",
       "fileDetail": "trace.log — · trace.log.1 —",
-      "hasFile": false,
+      "canClear": false,
       "clearError": "",
       "axisRateChoices": [
        "10",
@@ -37958,7 +37958,7 @@
       "shownCount": 0,
       "fileText": "trace.log 0 bytes of 5 MB",
       "fileDetail": "trace.log — · trace.log.1 —",
-      "hasFile": false,
+      "canClear": false,
       "clearError": "",
       "axisRateChoices": [
        "10",
@@ -38438,7 +38438,7 @@
       "shownCount": 0,
       "fileText": "trace.log 0 bytes of 5 MB",
       "fileDetail": "trace.log — · trace.log.1 —",
-      "hasFile": false,
+      "canClear": false,
       "clearError": "",
       "axisRateChoices": [
        "10",
@@ -38922,7 +38922,7 @@
       "shownCount": 1,
       "fileText": "trace.log 0 bytes of 5 MB",
       "fileDetail": "trace.log — · trace.log.1 —",
-      "hasFile": false,
+      "canClear": false,
       "clearError": "",
       "axisRateChoices": [
        "10",
@@ -39406,7 +39406,7 @@
       "shownCount": 1,
       "fileText": "trace.log 0 bytes of 5 MB",
       "fileDetail": "trace.log — · trace.log.1 —",
-      "hasFile": false,
+      "canClear": false,
       "clearError": "",
       "axisRateChoices": [
        "10",
@@ -39896,7 +39896,7 @@
       "shownCount": 2,
       "fileText": "trace.log 0 bytes of 5 MB",
       "fileDetail": "trace.log — · trace.log.1 —",
-      "hasFile": false,
+      "canClear": false,
       "clearError": "",
       "axisRateChoices": [
        "10",
@@ -40387,7 +40387,7 @@
       "shownCount": 2,
       "fileText": "trace.log 0 bytes of 5 MB",
       "fileDetail": "trace.log — · trace.log.1 —",
-      "hasFile": false,
+      "canClear": false,
       "clearError": "",
       "axisRateChoices": [
        "10",
@@ -40886,7 +40886,7 @@
       "shownCount": 3,
       "fileText": "trace.log 0 bytes of 5 MB",
       "fileDetail": "trace.log — · trace.log.1 —",
-      "hasFile": false,
+      "canClear": false,
       "clearError": "",
       "axisRateChoices": [
        "10",
@@ -41522,7 +41522,7 @@
       "shownCount": 0,
       "fileText": "trace.log 0 bytes of 5 MB",
       "fileDetail": "trace.log — · trace.log.1 —",
-      "hasFile": false,
+      "canClear": false,
       "clearError": "",
       "axisRateChoices": [
        "10",
@@ -41998,7 +41998,7 @@
       "shownCount": 0,
       "fileText": "trace.log 0 bytes of 5 MB",
       "fileDetail": "trace.log — · trace.log.1 —",
-      "hasFile": false,
+      "canClear": false,
       "clearError": "",
       "axisRateChoices": [
        "10",
@@ -42478,7 +42478,7 @@
       "shownCount": 0,
       "fileText": "trace.log 0 bytes of 5 MB",
       "fileDetail": "trace.log — · trace.log.1 —",
-      "hasFile": false,
+      "canClear": false,
       "clearError": "",
       "axisRateChoices": [
        "10",
@@ -42959,7 +42959,7 @@
       "shownCount": 0,
       "fileText": "trace.log 0 bytes of 5 MB",
       "fileDetail": "trace.log — · trace.log.1 —",
-      "hasFile": false,
+      "canClear": false,
       "clearError": "",
       "axisRateChoices": [
        "10",
@@ -43437,7 +43437,7 @@
       "shownCount": 0,
       "fileText": "trace.log 0 bytes of 5 MB",
       "fileDetail": "trace.log — · trace.log.1 —",
-      "hasFile": false,
+      "canClear": false,
       "clearError": "",
       "axisRateChoices": [
        "10",
@@ -43913,7 +43913,7 @@
       "shownCount": 0,
       "fileText": "trace.log 0 bytes of 5 MB",
       "fileDetail": "trace.log — · trace.log.1 —",
-      "hasFile": false,
+      "canClear": false,
       "clearError": "",
       "axisRateChoices": [
        "10",
@@ -44391,7 +44391,7 @@
       "shownCount": 0,
       "fileText": "trace.log 0 bytes of 5 MB",
       "fileDetail": "trace.log — · trace.log.1 —",
-      "hasFile": false,
+      "canClear": false,
       "clearError": "",
       "axisRateChoices": [
        "10",
@@ -44871,7 +44871,7 @@
       "shownCount": 0,
       "fileText": "trace.log 0 bytes of 5 MB",
       "fileDetail": "trace.log — · trace.log.1 —",
-      "hasFile": false,
+      "canClear": false,
       "clearError": "",
       "axisRateChoices": [
        "10",
@@ -45356,7 +45356,7 @@
       "shownCount": 0,
       "fileText": "trace.log 0 bytes of 5 MB",
       "fileDetail": "trace.log — · trace.log.1 —",
-      "hasFile": false,
+      "canClear": false,
       "clearError": "",
       "axisRateChoices": [
        "10",
@@ -45841,7 +45841,7 @@
       "shownCount": 0,
       "fileText": "trace.log 0 bytes of 5 MB",
       "fileDetail": "trace.log — · trace.log.1 —",
-      "hasFile": false,
+      "canClear": false,
       "clearError": "",
       "axisRateChoices": [
        "10",
@@ -46324,7 +46324,7 @@
       "shownCount": 0,
       "fileText": "trace.log 0 bytes of 5 MB",
       "fileDetail": "trace.log — · trace.log.1 —",
-      "hasFile": false,
+      "canClear": false,
       "clearError": "",
       "axisRateChoices": [
        "10",
@@ -46807,7 +46807,7 @@
       "shownCount": 0,
       "fileText": "trace.log 0 bytes of 5 MB",
       "fileDetail": "trace.log — · trace.log.1 —",
-      "hasFile": false,
+      "canClear": false,
       "clearError": "",
       "axisRateChoices": [
        "10",
@@ -47288,7 +47288,7 @@
       "shownCount": 0,
       "fileText": "trace.log 0 bytes of 5 MB",
       "fileDetail": "trace.log — · trace.log.1 —",
-      "hasFile": false,
+      "canClear": false,
       "clearError": "",
       "axisRateChoices": [
        "10",
@@ -47766,7 +47766,7 @@
       "shownCount": 0,
       "fileText": "trace.log 0 bytes of 5 MB",
       "fileDetail": "trace.log — · trace.log.1 —",
-      "hasFile": false,
+      "canClear": false,
       "clearError": "",
       "axisRateChoices": [
        "10",
@@ -48244,7 +48244,7 @@
       "shownCount": 0,
       "fileText": "trace.log 0 bytes of 5 MB",
       "fileDetail": "trace.log — · trace.log.1 —",
-      "hasFile": false,
+      "canClear": false,
       "clearError": "",
       "axisRateChoices": [
        "10",
@@ -48724,7 +48724,7 @@
       "shownCount": 0,
       "fileText": "trace.log 0 bytes of 5 MB",
       "fileDetail": "trace.log — · trace.log.1 —",
-      "hasFile": false,
+      "canClear": false,
       "clearError": "",
       "axisRateChoices": [
        "10",
@@ -49200,7 +49200,7 @@
       "shownCount": 0,
       "fileText": "trace.log 0 bytes of 5 MB",
       "fileDetail": "trace.log — · trace.log.1 —",
-      "hasFile": false,
+      "canClear": false,
       "clearError": "",
       "axisRateChoices": [
        "10",
@@ -49678,7 +49678,7 @@
       "shownCount": 0,
       "fileText": "trace.log 3.1 MB of 5 MB",
       "fileDetail": "trace.log 3.1 MB · trace.log.1 2 KB",
-      "hasFile": true,
+      "canClear": true,
       "clearError": "",
       "axisRateChoices": [
        "10",
@@ -50154,7 +50154,7 @@
       "shownCount": 0,
       "fileText": "trace.log 3.1 MB of 5 MB",
       "fileDetail": "trace.log 3.1 MB · trace.log.1 2 KB",
-      "hasFile": true,
+      "canClear": true,
       "clearError": "",
       "axisRateChoices": [
        "10",
@@ -50630,7 +50630,7 @@
       "shownCount": 0,
       "fileText": "trace.log 3.1 MB of 5 MB",
       "fileDetail": "trace.log 3.1 MB · trace.log.1 2 KB",
-      "hasFile": true,
+      "canClear": true,
       "clearError": "",
       "axisRateChoices": [
        "10",
@@ -51108,7 +51108,7 @@
       "shownCount": 0,
       "fileText": "trace.log 900 bytes of 5 MB",
       "fileDetail": "trace.log 900 bytes · trace.log.1 —",
-      "hasFile": true,
+      "canClear": true,
       "clearError": "",
       "axisRateChoices": [
        "10",
@@ -51584,7 +51584,7 @@
       "shownCount": 0,
       "fileText": "trace.log 900 bytes of 5 MB",
       "fileDetail": "trace.log 900 bytes · trace.log.1 —",
-      "hasFile": true,
+      "canClear": true,
       "clearError": "",
       "axisRateChoices": [
        "10",
@@ -52062,7 +52062,7 @@
       "shownCount": 0,
       "fileText": "trace.log 900 bytes of 5 MB",
       "fileDetail": "trace.log — · trace.log.1 —",
-      "hasFile": false,
+      "canClear": true,
       "clearError": "",
       "axisRateChoices": [
        "10",
@@ -52538,7 +52538,7 @@
       "shownCount": 0,
       "fileText": "trace.log 900 bytes of 5 MB",
       "fileDetail": "trace.log — · trace.log.1 —",
-      "hasFile": false,
+      "canClear": true,
       "clearError": "",
       "axisRateChoices": [
        "10",
@@ -53014,7 +53014,7 @@
       "shownCount": 0,
       "fileText": "trace.log 900 bytes of 5 MB",
       "fileDetail": "trace.log — · trace.log.1 —",
-      "hasFile": false,
+      "canClear": true,
       "clearError": "",
       "axisRateChoices": [
        "10",
@@ -53492,7 +53492,7 @@
       "shownCount": 0,
       "fileText": "trace.log 4 KB of 5 MB",
       "fileDetail": "trace.log 4 KB · trace.log.1 —",
-      "hasFile": true,
+      "canClear": true,
       "clearError": "",
       "axisRateChoices": [
        "10",
@@ -53968,7 +53968,7 @@
       "shownCount": 0,
       "fileText": "trace.log 4 KB of 5 MB",
       "fileDetail": "trace.log 4 KB · trace.log.1 —",
-      "hasFile": true,
+      "canClear": true,
       "clearError": "",
       "axisRateChoices": [
        "10",
@@ -54448,7 +54448,7 @@
       "shownCount": 0,
       "fileText": "trace.log 4 KB of 5 MB",
       "fileDetail": "trace.log — · trace.log.1 —",
-      "hasFile": false,
+      "canClear": true,
       "clearError": "",
       "axisRateChoices": [
        "10",
@@ -55055,7 +55055,7 @@
       "shownCount": 0,
       "fileText": "trace.log 0 bytes of 25 MB",
       "fileDetail": "trace.log — · trace.log.1 —",
-      "hasFile": false,
+      "canClear": false,
       "clearError": "",
       "axisRateChoices": [
        "10",
@@ -55538,7 +55538,7 @@
       "shownCount": 0,
       "fileText": "trace.log 0 bytes of 100 MB",
       "fileDetail": "trace.log — · trace.log.1 —",
-      "hasFile": false,
+      "canClear": false,
       "clearError": "",
       "axisRateChoices": [
        "10",
@@ -56019,7 +56019,7 @@
       "shownCount": 0,
       "fileText": "trace.log 0 bytes of 100 MB",
       "fileDetail": "trace.log — · trace.log.1 —",
-      "hasFile": false,
+      "canClear": false,
       "clearError": "",
       "axisRateChoices": [
        "10",
@@ -56500,7 +56500,7 @@
       "shownCount": 0,
       "fileText": "trace.log 0 bytes of 100 MB",
       "fileDetail": "trace.log — · trace.log.1 —",
-      "hasFile": false,
+      "canClear": false,
       "clearError": "",
       "axisRateChoices": [
        "10",
@@ -56983,7 +56983,7 @@
       "shownCount": 0,
       "fileText": "trace.log 0 bytes of 1000 MB",
       "fileDetail": "trace.log — · trace.log.1 —",
-      "hasFile": false,
+      "canClear": false,
       "clearError": "",
       "axisRateChoices": [
        "10",
@@ -57466,7 +57466,7 @@
       "shownCount": 0,
       "fileText": "trace.log 0 bytes of 7 MB",
       "fileDetail": "trace.log — · trace.log.1 —",
-      "hasFile": false,
+      "canClear": false,
       "clearError": "",
       "axisRateChoices": [
        "10",
@@ -57950,7 +57950,7 @@
       "shownCount": 0,
       "fileText": "trace.log 0 bytes of 7 MB",
       "fileDetail": "trace.log — · trace.log.1 —",
-      "hasFile": false,
+      "canClear": false,
       "clearError": "",
       "axisRateChoices": [
        "10",
@@ -58434,7 +58434,7 @@
       "shownCount": 0,
       "fileText": "trace.log 0 bytes of 7 MB",
       "fileDetail": "trace.log — · trace.log.1 —",
-      "hasFile": false,
+      "canClear": false,
       "clearError": "",
       "axisRateChoices": [
        "10",
@@ -58917,7 +58917,7 @@
       "shownCount": 0,
       "fileText": "trace.log 0 bytes of 7 MB",
       "fileDetail": "trace.log — · trace.log.1 —",
-      "hasFile": false,
+      "canClear": false,
       "clearError": "",
       "axisRateChoices": [
        "10",
@@ -59400,7 +59400,7 @@
       "shownCount": 0,
       "fileText": "trace.log 0 bytes of 7 MB",
       "fileDetail": "trace.log — · trace.log.1 —",
-      "hasFile": false,
+      "canClear": false,
       "clearError": "",
       "axisRateChoices": [
        "10",
@@ -59884,7 +59884,7 @@
       "shownCount": 0,
       "fileText": "trace.log 0 bytes of 7 MB",
       "fileDetail": "trace.log — · trace.log.1 —",
-      "hasFile": false,
+      "canClear": false,
       "clearError": "",
       "axisRateChoices": [
        "10",
@@ -60368,7 +60368,7 @@
       "shownCount": 0,
       "fileText": "trace.log 0 bytes of 7 MB",
       "fileDetail": "trace.log — · trace.log.1 —",
-      "hasFile": false,
+      "canClear": false,
       "clearError": "",
       "axisRateChoices": [
        "10",
@@ -60849,7 +60849,7 @@
       "shownCount": 0,
       "fileText": "trace.log 0 bytes of 7 MB",
       "fileDetail": "trace.log — · trace.log.1 —",
-      "hasFile": false,
+      "canClear": false,
       "clearError": "",
       "axisRateChoices": [
        "10",
@@ -61327,7 +61327,7 @@
       "shownCount": 0,
       "fileText": "trace.log 0 bytes of 7 MB",
       "fileDetail": "trace.log — · trace.log.1 —",
-      "hasFile": false,
+      "canClear": false,
       "clearError": "",
       "axisRateChoices": [
        "10",
@@ -61803,7 +61803,7 @@
       "shownCount": 0,
       "fileText": "trace.log 0 bytes of 7 MB",
       "fileDetail": "trace.log — · trace.log.1 —",
-      "hasFile": false,
+      "canClear": false,
       "clearError": "",
       "axisRateChoices": [
        "10",
@@ -62281,7 +62281,7 @@
       "shownCount": 0,
       "fileText": "trace.log 0 bytes of 7 MB",
       "fileDetail": "trace.log — · trace.log.1 —",
-      "hasFile": false,
+      "canClear": false,
       "clearError": "",
       "axisRateChoices": [
        "10",
@@ -62757,7 +62757,7 @@
       "shownCount": 0,
       "fileText": "trace.log 0 bytes of 7 MB",
       "fileDetail": "trace.log — · trace.log.1 —",
-      "hasFile": false,
+      "canClear": false,
       "clearError": "",
       "axisRateChoices": [
        "10",
@@ -63235,7 +63235,7 @@
       "shownCount": 0,
       "fileText": "trace.log 0 bytes of 7 MB",
       "fileDetail": "trace.log — · trace.log.1 —",
-      "hasFile": false,
+      "canClear": false,
       "clearError": "",
       "axisRateChoices": [
        "10",
@@ -63711,7 +63711,7 @@
       "shownCount": 0,
       "fileText": "trace.log 0 bytes of 7 MB",
       "fileDetail": "trace.log — · trace.log.1 —",
-      "hasFile": false,
+      "canClear": false,
       "clearError": "",
       "axisRateChoices": [
        "10",
@@ -64189,7 +64189,7 @@
       "shownCount": 0,
       "fileText": "trace.log 0 bytes of 7 MB",
       "fileDetail": "trace.log — · trace.log.1 —",
-      "hasFile": false,
+      "canClear": false,
       "clearError": "",
       "axisRateChoices": [
        "10",
@@ -64665,7 +64665,7 @@
       "shownCount": 0,
       "fileText": "trace.log 0 bytes of 7 MB",
       "fileDetail": "trace.log — · trace.log.1 —",
-      "hasFile": false,
+      "canClear": false,
       "clearError": "",
       "axisRateChoices": [
        "10",
@@ -65149,7 +65149,7 @@
       "shownCount": 1,
       "fileText": "trace.log 0 bytes of 7 MB",
       "fileDetail": "trace.log — · trace.log.1 —",
-      "hasFile": false,
+      "canClear": false,
       "clearError": "",
       "axisRateChoices": [
        "10",
@@ -65633,7 +65633,7 @@
       "shownCount": 1,
       "fileText": "trace.log 0 bytes of 7 MB",
       "fileDetail": "trace.log — · trace.log.1 —",
-      "hasFile": false,
+      "canClear": false,
       "clearError": "",
       "axisRateChoices": [
        "10",
@@ -66120,7 +66120,7 @@
       "shownCount": 1,
       "fileText": "trace.log 0 bytes of 7 MB",
       "fileDetail": "trace.log — · trace.log.1 —",
-      "hasFile": false,
+      "canClear": false,
       "clearError": "trace.log: in use",
       "axisRateChoices": [
        "10",
@@ -66610,7 +66610,7 @@
       "shownCount": 1,
       "fileText": "trace.log 0 bytes of 7 MB",
       "fileDetail": "trace.log — · trace.log.1 —",
-      "hasFile": false,
+      "canClear": false,
       "clearError": "",
       "axisRateChoices": [
        "10",
@@ -67094,7 +67094,7 @@
       "shownCount": 1,
       "fileText": "trace.log 0 bytes of 7 MB",
       "fileDetail": "trace.log — · trace.log.1 —",
-      "hasFile": false,
+      "canClear": false,
       "clearError": "",
       "axisRateChoices": [
        "10",
@@ -67578,7 +67578,7 @@
       "shownCount": 1,
       "fileText": "trace.log 0 bytes of 7 MB",
       "fileDetail": "trace.log — · trace.log.1 —",
-      "hasFile": false,
+      "canClear": false,
       "clearError": "",
       "axisRateChoices": [
        "10",
@@ -68068,7 +68068,7 @@
       "shownCount": 0,
       "fileText": "trace.log 0 bytes of 7 MB",
       "fileDetail": "trace.log — · trace.log.1 —",
-      "hasFile": false,
+      "canClear": false,
       "clearError": "",
       "axisRateChoices": [
        "10",

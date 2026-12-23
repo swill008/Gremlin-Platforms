@@ -26,17 +26,24 @@ use super::*;
 const STICK: &str = "11111111-2222-3333-4444-555555555555";
 const OTHER: &str = "99999999-2222-3333-4444-555555555555";
 
-struct FakeTargets;
+/// One plugged-in stick; the unplugged devices with settings come from the tracer through the
+/// program's own tree (`tree_devices`, named by the one rule).
+struct FakeTargets {
+    tracer: Tracer,
+}
 
 impl TraceTargets for FakeTargets {
     fn connected_devices(&self) -> Vec<Device> {
-        vec![Device {
+        let plugged = vec![Device {
             uid: STICK.to_owned(),
             name: "Test Stick".to_owned(),
             axes: vec![(1, "X".to_owned())],
             buttons: 2,
             hats: 1,
-        }]
+            connected: true,
+            last_seen: None,
+        }];
+        crate::trace_targets::tree_devices(&self.tracer, plugged, &|_| String::new())
     }
 
     fn targets(&self, _device: &str) -> HashMap<(String, i32), String> {
@@ -171,9 +178,10 @@ fn parts(tag: &str) -> Parts {
         "## What's new in 2.0.5\n\n- Older.\n",
     )
     .unwrap();
+    let tracer = Tracer::new(Arc::new(SystemClock) as Arc<dyn Clock>, None);
     Parts {
-        tracer: Tracer::new(Arc::new(SystemClock) as Arc<dyn Clock>, None),
-        targets: Some(Arc::new(FakeTargets)),
+        tracer: tracer.clone(),
+        targets: Some(Arc::new(FakeTargets { tracer })),
         health: Some(Arc::new(FakeHealth {
             running: true,
             asked: Arc::default(),

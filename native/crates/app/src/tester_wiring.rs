@@ -457,7 +457,11 @@ pub(crate) fn build(inputs: TesterInputs<'_>) -> TesterWiring {
         saved: saved(),
         watch_driver,
         watch: Arc::clone(&watch_cell),
-        targets: ProgramTraceTargets::new(Arc::clone(&inputs.devices), inputs.engine),
+        targets: ProgramTraceTargets::new(
+            Arc::clone(&inputs.devices),
+            inputs.engine,
+            gremlin_core::trace::global().clone(),
+        ),
         modules: inputs.modules.to_path_buf(),
     };
     let fingerprint = saved();

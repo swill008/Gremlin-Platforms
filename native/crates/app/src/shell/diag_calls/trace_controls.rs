@@ -4,7 +4,6 @@
 //! no argument or answer here: it is the option `logs/trace-max-mb` (01 S248, 13 S87).
 
 use super::{bad, not_ready, Parts};
-use crate::trace_targets::tree_devices;
 use gremlin_core::control::{CallError, Code};
 use gremlin_core::trace::{self, Kind, Tracer, AXIS_RATE_RANGE, AXIS_RATE_TEXT};
 use gremlin_ui::backends::trace::TraceTargets;
@@ -87,27 +86,15 @@ fn controls_answer(p: &Parts, only: Option<trace::DeviceKey>) -> Result<Value, C
         .targets
         .as_ref()
         .ok_or_else(|| not_ready("The device list"))?;
-    let connected = targets.connected_devices();
+    // The tree's own list (`trace_targets::tree_devices`): the plugged-in devices, then the
+    // unplugged ones with settings, named by the one rule.
+    let tree = targets.connected_devices();
     let mut devices: Vec<Value> = Vec::new();
-    for device in &connected {
+    for device in tree.iter().filter(|d| d.connected) {
         if only.is_none() || only == trace::parse_uuid(&device.uid) {
             devices.push(device_json(&p.tracer, targets.as_ref(), device));
         }
     }
-    // The tree's own list: the unplugged devices with settings, named by the one rule.
-    let name_of = |uid: &str| {
-        p.engine
-            .as_ref()
-            .map_or_else(String::new, |engine| engine.device_shown_name(uid))
-    };
-    let tree = tree_devices(
-        &p.tracer,
-        connected
-            .iter()
-            .map(|d| (d.uid.clone(), d.name.clone()))
-            .collect(),
-        &name_of,
-    );
     let absent = |only: Option<trace::DeviceKey>| {
         tree.iter()
             .filter(|d| !d.connected)
@@ -189,7 +176,7 @@ fn known_device(p: &Parts, key: trace::DeviceKey, text: &str) -> Result<(), Call
     let connected = p.targets.as_ref().is_some_and(|t| {
         t.connected_devices()
             .iter()
-            .any(|d| trace::parse_uuid(&d.uid) == Some(key))
+            .any(|d| d.connected && trace::parse_uuid(&d.uid) == Some(key))
     });
     if connected || p.tracer.settings_devices().contains(&key) {
         Ok(())

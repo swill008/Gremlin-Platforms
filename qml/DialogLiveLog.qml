@@ -206,7 +206,7 @@ ApplicationWindow {
               run: () => { self._openLogSettings() } },
             { id: "liveLog.trace.clearLog", text: qsTr("Clear Log"),
               destructive: true, undoable: false,
-              enabled: () => self._trace.hasFile, reason: () => qsTr("There is no trace file."),
+              enabled: () => self._trace.canClear, reason: () => qsTr("trace.log is empty."),
               run: () => { _traceTab._askClearLog() } },
             // A row is named by its key (a click passes it) or its shown name, through the one
             // shared lookup: no such row is not_found, a name several rows have is bad_args
@@ -249,12 +249,14 @@ ApplicationWindow {
     }
     // The Log Files window (01 S250): Debug › Log Files…, the one command.
     function _openLogFiles() { Commands.trigger("debug.logFiles") }
-    // Options on its Logs page (S248), where every log file setting is.
+    // Options on its Logs page (S248), where every log file setting is: the page holding the
+    // trace's own size row, shown the way Help's "Show me" links show a setting (S139). The
+    // Logs page is a section, not a profile page, so showPage can't open it.
     function _openLogSettings() {
         Commands.trigger("tools.options")
         var options = Helpers.windowOf("DialogOptions.qml")
-        if (options && typeof options.showPage === "function")
-            options.showPage("logs")
+        if (options && typeof options.revealSetting === "function")
+            options.revealSetting("Trace file (trace.log) up to (MB)")
     }
     property bool _choicesBack: false
     // Asks once (01 S140, 01 S108); doClear runs only on the red button.

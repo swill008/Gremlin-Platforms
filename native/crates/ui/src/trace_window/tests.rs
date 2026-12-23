@@ -15,6 +15,10 @@
 //! the file text, Points shows a count (S149 (1)), the Max size fields left the view (S149 (3);
 //! the harness now sets the size on the fake directly, as Options › Logs would) and Show Trace
 //! File's steps went (S149 (4)). The snapshot cases moved to `tests/rows.rs`.
+//! The old model's `hasFile` became `canClear` (trace.log has content: Clear Log empties
+//! trace.log only, S149 (5)); a script set it from each state's `fileText` (false when it is
+//! empty or reads "trace.log 0 bytes ..."), which changed four states that had only trace.log.1
+//! or an empty trace.log.
 
 use super::*;
 use gremlin_core::references::control_word;
@@ -238,6 +242,23 @@ impl TraceEnv for Fake {
     }
     fn connected_devices(&self) -> Vec<Device> {
         self.state.lock().unwrap().devices.clone()
+    }
+    /// The trace's rule (`Tracer::device_counts`): a device counts while it has settings, a
+    /// selected control or the Out-of-step check.
+    fn device_counts(&self, plugged: &[String]) -> DeviceCounts {
+        let st = self.state.lock().unwrap();
+        let mut with: BTreeSet<&String> = st
+            .ticks
+            .iter()
+            .filter(|(_, t)| t.all || !t.axis.is_empty() || !t.button.is_empty() || !t.hat.is_empty())
+            .map(|(id, _)| id)
+            .collect();
+        with.extend(st.oos.iter());
+        let on = with.iter().filter(|d| plugged.iter().any(|p| p == **d)).count();
+        DeviceCounts {
+            plugged: on,
+            unplugged: with.len() - on,
+        }
     }
     fn targets(&self, device: &str) -> HashMap<(String, i32), String> {
         self.state
@@ -517,7 +538,7 @@ fn view_state(view: &TraceView) -> Value {
         "notice": view.notice(), "hidhide": view.hidhide(), "deviceCount": view.device_count(),
         "controlCount": view.control_count(), "lineCount": view.line_count(),
         "shownCount": view.shown_count(), "fileText": view.file_text(),
-        "fileDetail": view.file_detail(), "hasFile": view.has_file(),
+        "fileDetail": view.file_detail(), "canClear": view.can_clear(),
         "clearError": view.clear_error(), "axisRateChoices": view.axis_rate_choices(),
         "axisRateText": view.axis_rate_text(), "axisRateError": view.axis_rate_error(),
         "pointNames": view.point_names(), "points": view.points(),

@@ -155,24 +155,17 @@ impl State {
         }
     }
 
-    /// trace.log's size limit in MB: the option `logs/trace-max-mb` (`global/logs/trace-max-mb`,
-    /// 1 to 1000, LOGS-CORE registers it, 01 S248). Only a registered, in-range whole number
-    /// counts: else the first choice. `exists` first, so no error is logged under this lock.
+    /// trace.log's size limit in MB: Options › Logs' **Trace file (trace.log) up to (MB)**, read
+    /// through its one owner (`log_file::limits::TRACE_MAX_MB`, 01 S248), which checks `exists`
+    /// first, so no error is logged under this lock. Before the settings are given: its default.
     pub(super) fn max_mb(&self) -> u32 {
-        let (low, high) = MAX_MB_RANGE;
-        let Some(config) = self.config.as_ref() else {
-            return MAX_MB_CHOICES[0];
-        };
-        if !config.exists(LOG_SECTION, LOG_GROUP, LOG_TRACE_MAX_MB) {
-            return MAX_MB_CHOICES[0];
-        }
-        match config.value(LOG_SECTION, LOG_GROUP, LOG_TRACE_MAX_MB) {
-            Ok(Setting::Int(mb)) => u32::try_from(mb)
-                .ok()
-                .filter(|mb| (low..=high).contains(mb))
-                .unwrap_or(MAX_MB_CHOICES[0]),
-            _ => MAX_MB_CHOICES[0],
-        }
+        let setting = crate::log_file::limits::TRACE_MAX_MB;
+        let mb = self
+            .config
+            .as_ref()
+            .map_or(setting.default, |config| setting.read(config));
+        // In range (1 to 1000) by `read`, so it always fits.
+        u32::try_from(mb).unwrap_or(u32::MAX)
     }
 
     pub(super) fn write_file(&mut self, text: &str) {

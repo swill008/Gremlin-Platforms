@@ -47,21 +47,6 @@ pub(crate) fn device_counts(tracer: &Tracer) -> DeviceCounts {
     tracer.device_counts(&connected)
 }
 
-/// The Program section's line about the Trace tab (01 S185): "Selected on the Trace tab: "
-/// the device count, then the label every selected row gives itself.
-pub(crate) fn selected_line(tracer: &Tracer) -> String {
-    let labels = tracer.selected_labels();
-    let rows = if labels.is_empty() {
-        "no other rows".to_owned()
-    } else {
-        labels.join(", ")
-    };
-    format!(
-        "Selected on the Trace tab: {}; {rows}",
-        device_counts(tracer).text()
-    )
-}
-
 /// `version.json`'s `commit` ("" when unreadable).
 pub(crate) fn build_of(root: &Path) -> String {
     std::fs::read(root.join("version.json"))
@@ -75,18 +60,7 @@ pub(crate) fn build_of(root: &Path) -> String {
 pub(crate) fn register(tracer: &Tracer, config: Arc<Config>, version: String, build: String) {
     let reader = tracer.clone();
     tracer.register_snapshot("Program", move || {
-        let info = info_of(&reader, &config, &version, &build);
-        let mut lines = program_snapshot(&info);
-        // The line about the Trace tab comes from the tracer, which asks every row for its
-        // label; the fixed five-row line the window code builds is dropped (gap
-        // TRACE-ROW-LIST-FIXED).
-        lines.retain(|line| !line.starts_with("Trace rows ticked:"));
-        let at = lines
-            .iter()
-            .position(|line| line.starts_with("Keep tracing on:"))
-            .unwrap_or(lines.len());
-        lines.insert(at, selected_line(&reader));
-        lines
+        program_snapshot(&info_of(&reader, &config, &version, &build))
     });
 }
 
@@ -109,9 +83,11 @@ fn info_of(tracer: &Tracer, config: &Config, version: &str, build: &str) -> Prog
             Ok(Value::Text(level)) => Some(level),
             _ => None,
         },
-        // The Trace tab's rows are not read here: `selected_line` builds that line.
+        // "Selected on the Trace tab: ..." (01 S185 (2), (3)): the one device count, and the
+        // label every selected row gives itself (no fixed list, gap TRACE-ROW-LIST-FIXED).
+        devices: device_counts(tracer),
+        selected: tracer.selected_labels(),
         keep_on: tracer.keep_on(),
-        ..ProgramInfo::default()
     }
 }
 
@@ -121,13 +97,12 @@ mod tests {
 
     use super::*;
 
-    /// 01 S146: the registered section is the Program lines; the open profile is read
-    /// each time. The old program registered no "Program" section (it read
-    /// "Program: not available" in every snapshot).
-    #[test]
-    fn the_registered_section_reads_the_program_and_the_open_profile() {
-        let dir =
-            std::env::temp_dir().join(format!("gremlin-trace-program-{}", std::process::id()));
+    /// A settings file in its own folder with every setting registered.
+    fn settings(tag: &str) -> (std::path::PathBuf, Arc<Config>) {
+        let dir = std::env::temp_dir().join(format!(
+            "gremlin-trace-program-{tag}-{}",
+            std::process::id()
+        ));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         let config = Arc::new(Config::open(
@@ -136,6 +111,15 @@ mod tests {
         ));
         let here = dir.display().to_string();
         gremlin_core::settings_registry::register_with(&config, &here, &here).unwrap();
+        (dir, config)
+    }
+
+    /// 01 S146: the registered section is the Program lines; the open profile is read
+    /// each time. The old program registered no "Program" section (it read
+    /// "Program: not available" in every snapshot).
+    #[test]
+    fn the_registered_section_reads_the_program_and_the_open_profile() {
+        let (dir, config) = settings("section");
         let clock: Arc<dyn Clock> = Arc::new(SystemClock);
         let tracer = Tracer::new(clock, None);
         register(&tracer, config, "1.2.3".to_owned(), "abc123".to_owned());
@@ -146,10 +130,13 @@ mod tests {
         );
         assert!(text.contains("Keep tracing on: off"), "{text}");
         assert!(!text.contains("Trace rows ticked"), "{text}");
+        // Nothing selected: the count alone.
         assert!(
-            text.contains(
-                "Selected on the Trace tab: 0 plugged in · 0 not plugged in; no other rows"
-            ),
+            text.contains("Selected on the Trace tab: 0 plugged in · 0 not plugged in"),
+            "{text}"
+        );
+        assert!(
+            !text.contains("Selected on the Trace tab: 0 plugged in · 0 not plugged in,"),
             "{text}"
         );
         set_open_profile(Arc::new(|| (Some("C:\\P\\flight.xml".to_owned()), true)));
@@ -158,11 +145,14 @@ mod tests {
         let _ = std::fs::remove_dir_all(&dir);
     }
 
-    /// 01 S185 (3): the snapshot's device count has both kinds, from the devices that have trace
-    /// settings: one plugged in, one not. The old line counted every saved device as "device(s)"
-    /// while the status bar counted plugged-in ones only.
+    /// 01 S185 (2), (3): the snapshot's line is written once, by the window code's
+    /// `program_snapshot`, from the one device count (both kinds, from the devices that have
+    /// trace settings: one plugged in, one not) and every selected row's own label. The old line
+    /// counted every saved device as "device(s)" while the status bar counted plugged-in ones
+    /// only.
     #[test]
     fn the_selected_line_counts_plugged_and_unplugged_devices() {
+        let (dir, config) = settings("selected");
         let clock: Arc<dyn Clock> = Arc::new(SystemClock);
         let tracer = Tracer::new(clock, None);
         tracer.set_device(5, true);
@@ -170,11 +160,16 @@ mod tests {
         tracer.set_window(true);
         tracer.set_row(gremlin_core::trace::Row::Path, true);
         set_connected_devices(Arc::new(|| vec![5]));
-        assert_eq!(
-            selected_line(&tracer),
-            "Selected on the Trace tab: 1 plugged in · 1 not plugged in; \
-             Out-of-step check (1), Window, Path"
+        register(&tracer, config, "1".to_owned(), String::new());
+        let text = tracer.snapshot_text();
+        assert!(
+            text.contains(
+                "Selected on the Trace tab: 1 plugged in · 1 not plugged in, Out-of-step check \
+                 (1), Window, Path"
+            ),
+            "{text}"
         );
+        assert_eq!(text.matches("Selected on the Trace tab").count(), 1, "{text}");
         assert_eq!(
             device_counts(&tracer),
             DeviceCounts {
@@ -182,5 +177,6 @@ mod tests {
                 unplugged: 1
             }
         );
+        let _ = std::fs::remove_dir_all(&dir);
     }
 }

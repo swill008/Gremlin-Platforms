@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! What the Trace tab reads from the program: the
-//! connected joystick devices (not the keyboard) and, for one device, where each control goes
-//! in the open profile, from its Map to vJoy actions in any mode.
+//! connected joystick devices (not the keyboard), then the devices not plugged in that still
+//! have trace settings (01 S146 (3), through [`tree_devices`]), and, for one device, where each
+//! control goes in the open profile, from its Map to vJoy actions in any mode.
 
 use std::collections::HashMap;
 use std::sync::{Arc, Weak};
@@ -11,7 +12,7 @@ use gremlin_core::dest_text;
 use gremlin_core::profile_xml::Profile;
 use gremlin_core::pytext;
 use gremlin_core::references::control_word;
-use gremlin_core::trace::parse_uuid;
+use gremlin_core::trace::{parse_uuid, Tracer};
 use gremlin_core::usages::walk_actions;
 use gremlin_ui::trace_window::Device;
 
@@ -19,17 +20,20 @@ use crate::monitor_tap::Dest;
 use crate::runtime::devices::DeviceList;
 use crate::test_mode::Engine;
 
-/// The Trace tab's port over the device list and the engine (its open profile, the names).
+/// The Trace tab's port over the device list, the engine (its open profile, the names) and the
+/// tracer (which devices not plugged in still have trace settings).
 pub(crate) struct ProgramTraceTargets {
     devices: Arc<DeviceList>,
     engine: Weak<Engine>,
+    tracer: Tracer,
 }
 
 impl ProgramTraceTargets {
-    pub(crate) fn new(devices: Arc<DeviceList>, engine: &Arc<Engine>) -> Self {
+    pub(crate) fn new(devices: Arc<DeviceList>, engine: &Arc<Engine>, tracer: Tracer) -> Self {
         Self {
             devices,
             engine: Arc::downgrade(engine),
+            tracer,
         }
     }
 }
@@ -136,11 +140,18 @@ impl gremlin_ui::backends::trace::TraceTargets for ProgramTraceTargets {
                     axes,
                     buttons: i32::try_from(d.button_count).unwrap_or(0),
                     hats: i32::try_from(d.hat_count).unwrap_or(0),
+                    connected: true,
+                    last_seen: None,
                 }
             })
             .collect();
         found.sort_by_key(|d| pytext::casefold(&d.name));
-        found
+        let name_of = |uid: &str| {
+            engine
+                .as_ref()
+                .map_or_else(String::new, |e| e.device_shown_name(uid))
+        };
+        tree_devices(&self.tracer, found, &name_of)
     }
 
     fn targets(&self, device: &str) -> HashMap<(String, i32), String> {

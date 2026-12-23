@@ -386,3 +386,30 @@ fn ticks_set_from_many_threads_are_all_kept() {
     }
     assert_eq!(r.backend.device_ticks(&a).button.len(), 200);
 }
+
+/// 01 S149 (2), S185 (3): the Trace tab counts devices the trace's one way
+/// (`Tracer::device_counts`), the count the state snapshot writes: a plugged-in stick with only
+/// its Out-of-step check counts, and a device with settings that is not plugged in counts as
+/// not plugged in. Does not compile on the old code: `TraceEnv::device_counts` did not exist,
+/// and the tab counted plugged-in sticks with a control selected, its own way.
+#[test]
+fn the_device_count_is_the_tracers_own() {
+    let r = rig("counts");
+    let alpha = "11111111-2222-3333-4444-555555555555".to_owned();
+    r.backend.set_oos(&alpha, true);
+    r.backend.set_device("99999999-2222-3333-4444-555555555555", true);
+    assert_eq!(
+        r.backend.device_counts(std::slice::from_ref(&alpha)),
+        DeviceCounts {
+            plugged: 1,
+            unplugged: 1
+        }
+    );
+    assert_eq!(
+        r.backend.device_counts(&[]),
+        DeviceCounts {
+            plugged: 0,
+            unplugged: 2
+        }
+    );
+}

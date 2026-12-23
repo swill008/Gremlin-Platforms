@@ -44,6 +44,7 @@ MOVED = (
     "DialogInputViewer.qml",
     "DialogSaveDiagnostics.qml",
     "DialogSearch.qml",
+    "LiveLogTrace.qml",
     "WindowPlugins.qml",
     "WindowScreenSaverMode.qml",
 )
@@ -68,7 +69,6 @@ NOT_MOVED_YET = frozenset(
         "DialogOptions.qml",
         "DialogResetDevices.qml",
         "helpers.js",
-        "LiveLogTrace.qml",  # TRACE-UI moves it (T7): then delete this line, add it to MOVED
         "LibraryPageCopy.qml",
         "LibraryPageSwap.qml",
         "LibraryPageTidy.qml",

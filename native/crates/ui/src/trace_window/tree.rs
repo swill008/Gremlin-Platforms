@@ -8,60 +8,19 @@
 //!
 //! Every row declares itself: its key (what a click passes and an action may name, 13 S124),
 //! the name an action finds it by (a stick's rows carry the stick's name), a short shown name
-//! and its notes as a tool tip. The one device count (`DeviceCounts`) is the status bar's
-//! and the state snapshot's (S149 (2), S185 (3)).
+//! and its notes as a tool tip. The one device count (`DeviceCounts`, the trace's own,
+//! `TraceEnv::device_counts`) is the status bar's and the state snapshot's (S149 (2), S185 (3)).
 
 use std::collections::HashSet;
 
 use gremlin_core::trace::Row;
 
 use super::{
-    check, Device, ModelOp, Ticks, TraceEnv, MEMORY_PARTS, OSC_AREAS, QT_CATEGORIES, RESPONSE_PARTS,
+    check, Device, DeviceCounts, ModelOp, Ticks, TraceEnv, MEMORY_PARTS, OSC_AREAS, QT_CATEGORIES, RESPONSE_PARTS,
 };
 
 /// The Out-of-step row's declared name: shown as "Out-of-step check", the note in its tip.
 const OOS_NAME: &str = "Out-of-step check (stick vs vJoy, every 1 s)";
-
-/// The devices with trace settings: plugged in, and listed while not plugged in.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
-pub struct DeviceCounts {
-    pub plugged: usize,
-    pub unplugged: usize,
-}
-
-impl DeviceCounts {
-    /// "1 plugged in · 2 not plugged in" (the snapshot's words).
-    pub fn text(&self) -> String {
-        self.words(&|n| n.to_string())
-    }
-
-    /// The same with the numbers in bold (the status bar).
-    pub fn bold(&self) -> String {
-        self.words(&|n| format!("<b>{n}</b>"))
-    }
-
-    fn words(&self, number: &dyn Fn(usize) -> String) -> String {
-        format!(
-            "{} plugged in · {} not plugged in",
-            number(self.plugged),
-            number(self.unplugged)
-        )
-    }
-}
-
-/// Which devices count, by the one rule: a plugged-in device with any control selected, and
-/// every device listed while not plugged in (it is listed because it still has settings).
-pub fn device_counts(devices: &[Device], selected: &dyn Fn(&Device) -> bool) -> DeviceCounts {
-    let mut counts = DeviceCounts::default();
-    for dev in devices {
-        if !dev.connected {
-            counts.unplugged += 1;
-        } else if selected(dev) {
-            counts.plugged += 1;
-        }
-    }
-    counts
-}
 
 /// A declared name split for the list: "HidHide (calls, changes)" shows "HidHide" with
 /// "Calls, changes" as its tip (01 S146 (4)).
@@ -247,10 +206,13 @@ impl TraceTree {
             })
             .collect();
         devices.sort_by_key(|d| !d.connected);
-        let counts = device_counts(&devices, &|d| {
-            let t = env.device_ticks(&d.uid);
-            t.all || Self::selected(d, &t) > 0
-        });
+        // The one count, from the trace's owner (S149 (2), S185 (3)).
+        let plugged: Vec<String> = devices
+            .iter()
+            .filter(|d| d.connected)
+            .map(|d| d.uid.clone())
+            .collect();
+        let counts = env.device_counts(&plugged);
         for dev in &devices {
             let ticks = env.device_ticks(&dev.uid);
             let total = dev.axes.len() as i64 + i64::from(dev.buttons) + i64::from(dev.hats);

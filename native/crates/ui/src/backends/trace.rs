@@ -21,7 +21,7 @@ use gremlin_core::trace_memory::{MemoryPart, QtCategory};
 use gremlin_core::trace_response::Part as ResponsePart;
 use gremlin_os_win::process_paths;
 
-use crate::trace_window::{Device, Line, Ticks, TraceEnv, FILE_NAME};
+use crate::trace_window::{Device, DeviceCounts, Line, Ticks, TraceEnv, FILE_NAME};
 
 /// The connected joystick devices and where their controls go.
 pub trait TraceTargets: Send + Sync {
@@ -174,6 +174,11 @@ impl TraceEnv for RustTraceBackend {
 
     fn connected_devices(&self) -> Vec<Device> {
         self.targets.connected_devices()
+    }
+
+    fn device_counts(&self, plugged: &[String]) -> DeviceCounts {
+        let plugged: Vec<DeviceKey> = plugged.iter().filter_map(|uid| key(uid)).collect();
+        self.tracer.device_counts(&plugged)
     }
 
     fn targets(&self, device: &str) -> HashMap<(String, i32), String> {

@@ -109,7 +109,7 @@ pub mod qobject {
         #[qproperty(QString, file_text, READ = get_file_text, NOTIFY = changed)]
         #[qproperty(QString, file_detail, READ = get_file_detail, NOTIFY = changed)]
         #[qproperty(bool, qt_rules_outside, READ = get_qt_rules_outside, NOTIFY = changed)]
-        #[qproperty(bool, has_file, READ = get_has_file, NOTIFY = changed)]
+        #[qproperty(bool, can_clear, READ = get_can_clear, NOTIFY = changed)]
         #[qproperty(QString, clear_error, READ = get_clear_error, NOTIFY = changed)]
         #[qproperty(QList_QVariant, axis_rate_choices, READ = get_axis_rate_choices, CONSTANT)]
         #[qproperty(QString, axis_rate_text, READ = get_axis_rate_text, NOTIFY = changed)]
@@ -137,7 +137,7 @@ pub mod qobject {
         fn get_file_text(self: &TraceView) -> QString;
         fn get_file_detail(self: &TraceView) -> QString;
         fn get_qt_rules_outside(self: &TraceView) -> bool;
-        fn get_has_file(self: &TraceView) -> bool;
+        fn get_can_clear(self: &TraceView) -> bool;
         fn get_clear_error(self: &TraceView) -> QString;
         fn get_axis_rate_choices(self: &TraceView) -> QList_QVariant;
         fn get_axis_rate_text(self: &TraceView) -> QString;
@@ -683,8 +683,8 @@ impl qobject::TraceView {
     fn get_qt_rules_outside(&self) -> bool {
         self.st().is_some_and(|st| st.qt_rules_outside())
     }
-    fn get_has_file(&self) -> bool {
-        self.st().is_some_and(|st| st.has_file())
+    fn get_can_clear(&self) -> bool {
+        self.st().is_some_and(|st| st.can_clear())
     }
     fn get_clear_error(&self) -> QString {
         self.qtext(|st| st.clear_error().to_string())

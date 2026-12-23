@@ -395,7 +395,8 @@ ColumnLayout {
                         objectName: "traceClearLog"
                         actionId: "liveLog.trace.clearLog"
                         text: qsTr("Clear Log")
-                        enabled: _root.view.hasFile
+                        // trace.log has content: only trace.log is emptied (S149 (5)).
+                        enabled: _root.view.canClear
                         ToolTip.visible: hovered
                         ToolTip.text: "Empties trace.log (asks first); its older copy stays"
                         onClicked: _root.runAction("liveLog.trace.clearLog", {})

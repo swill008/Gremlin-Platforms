@@ -87,10 +87,6 @@ pub const AXIS_INTERVAL: Duration = Duration::from_millis(100);
 pub const AXIS_RATE_RANGE: (f64, f64) = (0.1, 50.0);
 pub const AXIS_RATE_DEFAULT: f64 = 10.0;
 pub const FILE_NAME: &str = "trace.log";
-/// The Max size choices for trace.log, in MB (the first is the default).
-pub const MAX_MB_CHOICES: [u32; 6] = [5, 10, 25, 50, 100, 250];
-pub const MAX_MB_RANGE: (u32, u32) = (1, 1000);
-pub const MAX_MB_TEXT: &str = "Max size is 1 to 1000 MB";
 pub const AXIS_RATE_TEXT: &str = "Axis lines is 0.1 to 50 per second";
 /// The same drop/refusal (or log line) is written at most this many times per Run.
 pub const REPEAT_LIMIT: u32 = 10;
@@ -407,10 +403,6 @@ const CFG_RESPONSE: &str = "response-times";
 const CFG_MEMORY: &str = "memory";
 const CFG_QT_CATEGORIES: &str = "qt-categories";
 const CFG_ROWS: &str = "rows";
-/// The trace size option (LOGS-CORE registers it; read here by its key, 01 S248).
-const LOG_SECTION: &str = "global";
-const LOG_GROUP: &str = "logs";
-const LOG_TRACE_MAX_MB: &str = "trace-max-mb";
 const CFG_AXIS_RATE: &str = "axis-rate";
 const CFG_KEEP_ON: &str = "keep-on";
 
