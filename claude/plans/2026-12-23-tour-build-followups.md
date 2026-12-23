@@ -27,6 +27,7 @@
 - GROW-SCROLL: the ellipsis and tool tip on Sensitivity Remove and Library Replace, the Trace list's bar lane.
 
 ## Recorded, not in this build
+- qmllint (Linux helper, 2026-12-23): qml/DisabledReason.qml:20 a target property shadows the handler's own; qml/ListAppearancePanel.qml:696 a raw line break in a string literal (both older than today, nits).
 - NAMES-DOCTOR: 15 squeeze copies in other owners' files, pinned in test_naming_rule.py _OTHER_OWNERS; hardware_host.rs:442 should use naming::clean.
 - ROWLOOKUP: 30 other QML files keep their own name compares (ratchet NOT_MOVED_YET); theme/Gremlin/Menus/commands.js matchRow could use row_lookup.js; a live "no two rows with one name" test for the Trace tree belongs with TRACE-UI.
 - DIAG-CORE: zip_estimate's 5:1 for text kinds is a guess.
