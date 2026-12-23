@@ -3419,3 +3419,4 @@ progress updates). Log those from now on so whole-batch quotes are measured.
 | 2026-12-23 | SAVE-FIX3 (Sonnet, cargo split-rust2): 5 a in state.txt and trace logs, unplugged-stick countdown, quick list first, failed listings shown, older copies for logs only, Running now only when chosen, dead save code deleted, tests split; merge 45 | agent fix with cargo | rough guess 20-35 min | 36 min | 13:27-14:03 |
 | 2026-12-23 | Box job 22 sent: fix plans for the after-checkpoint items (user: a) | box study | no timing data yet; rough guess 15-25 min | - | 14:10- |
 | 2026-12-23 | Box jobs 23 (growth triage) and 24 (BINDING-FLOW code map) sent (user: a, b and c) | box study | no timing data yet; rough guess 20-45 min | - | 14:12- |
+| 2026-12-23 | Compile check 11 on mem/tools after SAVE-FIX3 (j3b): fmt reflowed 7 files, 4 clippy lines clean, workspace 5867/0, ui 1529/0, app 1605/0 | compile check + full crate suites | ~12-16 min | 11 min | 14:04-14:15 |
