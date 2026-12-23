@@ -4,7 +4,15 @@ From the ten spec drafts and the Opus check (`claude/drafts/2026-12-23-binding-f
 
 **How to answer:** "all as recommended" takes a) for every question and the Yes column for the proposals; or name the numbers to change (for example "17 b, P24 yes").
 
-## Answers (user, 2026-12-23)
+## FINAL answers (user, 2026-12-23 15:58: "ok, I accept your recommendatins and all of your selections.")
+
+- **Questions 1-84:** a) for every question, with these two settled after discussion: **8 a** (retire the Reference action; the converter turns each Reference into a connection to the shared box or a copied box); **51: the Before box opens only when the item needs a choice** (a vJoy device this PC lacks, a mode the profile lacks, an output already in use); otherwise the drop simply happens and one Undo takes it back (this is option b as written below; the user took the lead's revised recommendation).
+- **Proposals taken (37):** P1, P3, P4, P5, P6, P8, P9, P12, P13, P17, P18, P20, P23, P25, P27, P29, P30, P31, P32, P34, P37, P38, P39, P40, P41, P42, P43, P47, P48, P50, P51, P52, P53, P55, P58, P59, P60.
+- **Already covered by an answer or a statement (11):** P11, P15, P16, P19, P21, P45, P49, P61, P62, P63, P64.
+- **Not taken (16):** P2, P7, P10, P14, P22, P24, P26, P28, P33, P35, P36, P44, P46, P54, P56, P57.
+- Consequences to write into the spec: P6 changes 06 S36 (D-06-PAUSE-UPSTREAM): while paused, only the path to a box that keeps running runs. P41 overrides the "pick list stays" part of answer 10 a: Merge Axis and Dual Axis Deadzone lose their pick lists; sharing is a second connection. P24 is NOT taken, so decision J stands (no Library toolbar button).
+
+## Earlier answers (superseded by FINAL above)
 
 - User: "all of these seem ok, im not sure about p17, 8 and 51", and "this also means I accept what you chose already, these are in addition to".
 - **Questions:** a) for every question except **8** and **51**, which are open (discussed 15:4x).
