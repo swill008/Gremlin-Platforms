@@ -117,21 +117,6 @@
    "key": [
     "debug",
     "trace",
-    "max-mb"
-   ],
-   "type": "int",
-   "value": 5,
-   "description": "Trace: trace.log max size in MB.",
-   "properties": {
-    "min": 1,
-    "max": 1000
-   },
-   "expose": false
-  },
-  {
-   "key": [
-    "debug",
-    "trace",
     "osc"
    ],
    "type": "string",
@@ -1120,6 +1105,66 @@
    "value": false,
    "description": "Gremlin-Platforms opens minimized when you sign in to Windows. It doesn't start Run.",
    "properties": {},
+   "expose": true
+  },
+  {
+   "key": [
+    "global",
+    "logs",
+    "max-mb"
+   ],
+   "type": "int",
+   "value": 1,
+   "description": "A log that reaches this size is rotated: the full log becomes the newest older copy.",
+   "properties": {
+    "min": 1,
+    "max": 1000
+   },
+   "expose": true
+  },
+  {
+   "key": [
+    "global",
+    "logs",
+    "copies"
+   ],
+   "type": "int",
+   "value": 1,
+   "description": "Copies are named .1 (newest) to .N. The oldest copy is lost when a new one is made.",
+   "properties": {
+    "min": 1,
+    "max": 10
+   },
+   "expose": true
+  },
+  {
+   "key": [
+    "global",
+    "logs",
+    "trace-max-mb"
+   ],
+   "type": "int",
+   "value": 5,
+   "description": "The trace log has its own size, because it fills much faster.",
+   "properties": {
+    "min": 1,
+    "max": 1000
+   },
+   "expose": true
+  },
+  {
+   "key": [
+    "global",
+    "logs",
+    "crash-dumps"
+   ],
+   "type": "int",
+   "value": 5,
+   "description": "The newest crash dumps are kept. When there are more, the oldest is deleted.",
+   "properties": {
+    "min": 1,
+    "max": 100
+   },
    "expose": true
   },
   {
@@ -2361,6 +2406,31 @@
        "log-when-not-responding"
       ]
      ]
+    ],
+    [
+     "",
+     [
+      [
+       "global",
+       "logs",
+       "max-mb"
+      ],
+      [
+       "global",
+       "logs",
+       "copies"
+      ],
+      [
+       "global",
+       "logs",
+       "trace-max-mb"
+      ],
+      [
+       "global",
+       "logs",
+       "crash-dumps"
+      ]
+     ]
     ]
    ]
   ]
@@ -3136,6 +3206,11 @@
      "history",
      null,
      "history"
+    ],
+    [
+     "logs",
+     null,
+     "logs"
     ],
     [
      "screen-saver-mode",
@@ -4124,6 +4199,33 @@
      "global",
      "history",
      "max-megabytes"
+    ]
+   ]
+  },
+  {
+   "section": "global",
+   "group": "logs",
+   "keys": null,
+   "out": [
+    [
+     "global",
+     "logs",
+     "copies"
+    ],
+    [
+     "global",
+     "logs",
+     "crash-dumps"
+    ],
+    [
+     "global",
+     "logs",
+     "max-mb"
+    ],
+    [
+     "global",
+     "logs",
+     "trace-max-mb"
     ]
    ]
   },
@@ -5140,7 +5242,7 @@
     "refresh-axis-on-activation"
    ],
    "roles": {
-    "name": "Refresh axes when Run starts",
+    "name": "Refresh axes when the profile starts",
     "enabled": true,
     "description": "Use known physical device state to perform actions using these values when the profile starts running.",
     "value": true,
@@ -5148,8 +5250,8 @@
     "properties": {}
    },
    "description": "Use known physical device state to perform actions using these values when the profile starts running.",
-   "full_title": "Refresh axes when Run starts",
-   "title": "Refresh axes when Run starts"
+   "full_title": "Refresh axes when the profile starts",
+   "title": "Refresh axes when the profile starts"
   },
   {
    "key": [
