@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Doctor, access (01 S237): whether the log folder can be written (the folders check tests the data folders), and whether the
-//! program runs as administrator. The folder check makes one empty file in the folder and
+//! Doctor, access (01 S237): whether the log folder can be written (the folders check tests
+//! the data folders), and whether the program runs as administrator. The folder check makes one empty file in the folder and
 //! removes it again, the way the program's own safe write makes a temporary file first. The
 //! folders and the administrator answer are handed in once at start ([`install`]); the folders
 //! are fixed for the session (`DataFolders::freeze_start_folders`).

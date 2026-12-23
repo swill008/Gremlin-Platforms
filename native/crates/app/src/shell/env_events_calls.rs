@@ -12,8 +12,8 @@ use std::sync::Arc;
 
 use gremlin_core::control::{Arg, ArgType, CallError, CallSpec, Code, ControlApi, LONG_TIMEOUT};
 use gremlin_os_win::diagnostics::{self, Folder};
-use gremlin_os_win::privacy_check;
 use gremlin_os_win::event_extract::{self, iso_time, parse_iso, EventEntry, DAYS, LIMIT};
+use gremlin_os_win::privacy_check;
 use serde_json::{json, Map, Value};
 
 /// The most days back an answer reaches (a bound on the Event Log query).

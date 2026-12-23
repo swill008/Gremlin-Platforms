@@ -145,9 +145,13 @@ fn no_history_line_ends_in_a_space() {
     let rec = recorder(&dir);
     rec.update(vec![dev(1)]);
     rec.update(vec![dev(1), dev(2)]);
+    rec.update(vec![dev(1)]);
     let text = fs::read_to_string(start_records::path(&dir, Record::DeviceHistory)).unwrap();
     assert_eq!(text.lines().count(), 3);
-    assert!(text.lines().all(|l| !l.ends_with(' ') && l.ends_with('}')), "{text:?}");
+    assert!(
+        text.lines().all(|l| !l.ends_with(' ') && l.ends_with('}')),
+        "{text:?}"
+    );
 }
 
 // Fails on the old code: no reader of the file existed.
