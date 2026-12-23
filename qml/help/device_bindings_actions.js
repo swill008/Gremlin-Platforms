@@ -53,8 +53,8 @@ function topics() {
                     "A row with nothing bound shows no Bindings count."
                 ])
                 + _good([
-                    "The page lists only the inputs you ticked in the device's <b>Module Setup…</b>. To add or remove inputs, go there.",
-                    "With no inputs ticked, the page says so. To tick some, right-click the page and choose <b>Module Setup…</b>.",
+                    "The page lists only the inputs you selected in the device's <b>Module Setup…</b>. To add or remove inputs, go there.",
+                    "With no inputs selected, the page says so. To select some, right-click the page and choose <b>Module Setup…</b>.",
                     "<b>OK</b> puts an action in the open profile. It reaches the disk only when you choose <b>File › Save Profile</b> <a href=\"show:menu/File/Save Profile\">Show me ›</a>.",
                     "Groups, order and custom names are kept in the device's <a href=\"topic:home-devices-module-files\">module file</a>, so every profile shows them. See " + _link("layout", "Group, order and name inputs") + ".",
                     "With <b>Show LED dots</b> and <b>Show live bars</b> on, a pressed input lights up its row and the list jumps to it.",
@@ -131,7 +131,7 @@ function topics() {
                     "<b>Ungrouped</b> shows only inputs that aren't in a group.",
                     "<b>No bindings in this mode</b> shows only inputs with nothing bound.",
                     "<b>Binding output not found</b> shows only inputs that send to an output that isn't there. Their action rows show a red <b>⚠</b>. Point at it to see why.",
-                    "<b>Clear</b> resets every Find filter, including the typing, the type box, the ticks and the Type and Output boxes."
+                    "<b>Clear</b> resets every Find filter, including the typing, the type box, the checkboxes and the Type and Output boxes."
                 ])
                 + _good([
                     "When nothing matches, the page tells you. Choose <b>Clear Filters</b>, or <b>Clear</b> on the bar, to show everything again."
@@ -205,7 +205,7 @@ function topics() {
                     "Choose <b>Treat as</b> <b>Button</b>. Add Action now offers the button actions.",
                     "For an axis, set the range in <b>Activate between</b>. Entering the range presses; leaving it releases.",
                     "Set <b>when entered from</b> to <b>Anywhere</b>, <b>Above</b> (only from higher values) or <b>Below</b> (only from lower values).",
-                    "For a hat, tick the directions under <b>Activate on</b>. Any of them presses the button."
+                    "For a hat, select the directions under <b>Activate on</b>. Any of them presses the button."
                 ])
                 + _good([
                     "To go back, choose Treat as <b>Axis</b> or <b>Hat</b>.",
@@ -326,7 +326,7 @@ function topics() {
                     "Each Xbox section shows the pad's live image, the devices that drive it, and what sends to each Xbox control."
                 ])
                 + _good([
-                    "If an action sends to an output you haven't ticked in Output Module Setup, it shows <b>(not claimed)</b>, and nothing is sent to that output.",
+                    "If an action sends to an output you haven't selected in Output Module Setup, it shows <b>(not claimed)</b>, and nothing is sent to that output.",
                     "Every Output View shows its buttons as tiles. There is no <b>Button style</b> choice."
                 ]),
             related: ["device-bindings-actions-device-bindings-page", "device-bindings-actions-appearance",
@@ -452,18 +452,18 @@ function topics() {
                     "Pick the vJoy device by its output module name, then pick the output.",
                     "For an axis, choose <b>Absolute</b> (the vJoy axis follows the input) or <b>Relative</b>.",
                     "<b>Relative</b> moves the vJoy axis steadily while you hold the input off-center. <b>Speed</b> sets how fast.",
-                    "For a button, tick <b>Invert activation</b> if you want pressed and released swapped.",
+                    "For a button, select <b>Invert activation</b> if you want pressed and released swapped.",
                     "For a hat output on a button, pick the <b>Direction</b> the hat points while you hold the button.",
                     "For an axis output on a button in <b>Absolute</b> mode, pick <b>Button moves the axis to</b>: <b>Upper end</b> or <b>Lower end</b>."
                 ])
                 + _see([
-                    "The output list offers only outputs that are ticked in Output Module Setup and that the vJoy device really has.",
+                    "The output list offers only outputs that are selected in Output Module Setup and that the vJoy device really has.",
                     "An output that can't be sent shows in red, for example <b>⚠ Button 57</b>. Point at it to see why.",
-                    "To fix it, pick another output from the list, or tick that output in <a href=\"topic:home-devices-vjoy-output\">Output Module Setup</a> <a href=\"show:menu/Tools/Device Setup/Output Module Setup\">Show me ›</a>."
+                    "To fix it, pick another output from the list, or select that output in <a href=\"topic:home-devices-vjoy-output\">Output Module Setup</a> <a href=\"show:menu/Tools/Device Setup/Output Module Setup\">Show me ›</a>."
                 ])
                 + _good([
-                    "If you switch to another vJoy device, the program keeps the same output when that device has it ticked. If not, it picks the first ticked output of the same kind.",
-                    "A new Map to vJoy starts on the first ticked output this mode doesn't use yet. If every output is used, it starts on the first one.",
+                    "If you switch to another vJoy device, the program keeps the same output when that device has it selected. If not, it picks the first selected output of the same kind.",
+                    "A new Map to vJoy starts on the first selected output this mode doesn't use yet. If every output is used, it starts on the first one.",
                     "<b>Direction</b> and <b>Button moves the axis to</b> show only when they apply. A hat driven by a hat works as before.",
                     "While you hold a button on a hat direction, the hat points that way. When you let go, it returns to the center.",
                     "Two buttons on neighbouring directions of one hat, held together, give the diagonal. Otherwise the last button you pressed wins.",
@@ -473,7 +473,7 @@ function topics() {
                     "If two inputs hold the same vJoy button, it stays pressed until both let go. Only Map to vJoy actions work this way. A macro or script that sets the button releases it at once.",
                     "If the vJoy driver fails while a script or a Condition is using it, the profile pauses. An error box says <b>Error encountered with vJoy.</b> and gives the reason.",
                     "Map to vJoy actions and macro steps only write that failure to the log.",
-                    "An output that is missing or not ticked isn't an error. It reads as neutral."
+                    "An output that is missing or not selected isn't an error. It reads as neutral."
                 ]),
             related: ["device-bindings-actions-map-to-xbox", "device-bindings-actions-map-to-logical-device",
                       "home-devices-vjoy-output", "device-bindings-actions-q-vjoy-not-claimed"]
@@ -482,12 +482,12 @@ function topics() {
             id: "device-bindings-actions-map-to-xbox",
             section: actions,
             title: "Map to Xbox",
-            body: "<p>Use Map to Xbox to send an input to a virtual Xbox 360 controller, for games that expect one. You don't need to tick anything in Module Setup.</p>"
+            body: "<p>Use Map to Xbox to send an input to a virtual Xbox 360 controller, for games that expect one. You don't need to select anything in Module Setup.</p>"
                 + _how([
                     "In <b>Xbox</b>, pick the pad. The list shows the pads you turned on in <b>Xbox Setup</b>, plus the pad this action already uses.",
                     "In <b>Target</b>, pick the Xbox control. It lists only the controls that suit the input.",
                     "For an axis on a trigger, choose <b>Full axis</b> or <b>Upper half</b>.",
-                    "For a button, tick <b>Invert activation</b> if you want pressed and released swapped."
+                    "For a button, select <b>Invert activation</b> if you want pressed and released swapped."
                 ])
                 + _see([
                     "Pad 1 is the Xbox 360 Controller.",
@@ -512,14 +512,14 @@ function topics() {
                 + _how([
                     "Pick a Logical Device control of the same type.",
                     "For an axis, choose <b>Absolute</b> or <b>Relative</b>. With Relative, <b>Speed</b> sets how fast it moves.",
-                    "For a button, tick <b>Invert activation</b> if you want pressed and released swapped."
+                    "For a button, select <b>Invert activation</b> if you want pressed and released swapped."
                 ])
                 + _good([
                     "If two inputs hold the same Logical Device button, it stays pressed until both have let go, and so does everything it drives. Only Map to Logical Device actions count this way: a macro that releases the button lets it go at once.",
                     "<b>Assign Hardware</b> on the Logical Device page creates these actions for you (<b>Tools › Mapping › Logical Device</b> <a href=\"show:menu/Tools/Mapping/Logical Device\">Show me ›</a>).",
                     "A Logical Device control can't send to itself, so the list leaves it out.",
                     "If it's the only control of its type, the program makes a new control for the action.",
-                    "If a saved action sends a control to itself, the action shows that control marked as blocked. It does nothing at Run, so pick another control.",
+                    "If a saved action sends a control to itself, the action shows that control marked as blocked. It does nothing while the profile is running, so pick another control.",
                     "A loop between controls is stopped. See <a href=\"topic:logical-device-q-loop\">Why was a loop between controls stopped?</a>"
                 ]),
             related: ["logical-device-assign-hardware", "logical-device-about", "logical-device-q-loop"]
@@ -570,9 +570,9 @@ function topics() {
                 + _how([
                     "To add steps one at a time, pick the kind of step in the box and choose <b>Add Step</b>.",
                     "For a Keyboard step, choose <b>Record Input</b>, press the key, then pick <b>Press</b> or <b>Release</b> beside it. A step sends only one of them, so a key tap needs a Press step and a Release step.",
-                    "To record steps instead, choose <b>Record Inputs</b> and tick what to record: Keyboard, Mouse, Axis, Button, Hat and Timings. Then start and stop the recording.",
+                    "To record steps instead, choose <b>Record Inputs</b> and select what to record: Keyboard, Mouse, Axis, Button, Hat and Timings. Then start and stop the recording.",
                     "Choose the <b>Repeat Mode</b> (see below).",
-                    "If this macro must not play alongside others, tick <b>Exclusive</b> or <b>Pre-Emptive</b>."
+                    "If this macro must not play alongside others, select <b>Exclusive</b> or <b>Pre-Emptive</b>."
                 ])
                 + "<h4>What you see</h4>"
                 + "<table cellpadding=\"3\"><tr><th align=\"left\">Choice</th><th align=\"left\">What it does</th></tr>"
@@ -582,7 +582,7 @@ function topics() {
                 + "<tr><td><b>Hold</b></td><td>Repeats while you hold the input. It always plays at least once.</td></tr>"
                 + "<tr><td><b>Delay (sec)</b></td><td>The wait between repeats, for Count, Toggle and Hold.</td></tr>"
                 + "<tr><td><b>Exclusive</b></td><td>Waits for any macro that is playing to finish. Other macros then wait until this one is done.</td></tr>"
-                + "<tr><td><b>Pre-Emptive</b></td><td>Shows when Exclusive is ticked. The macro starts at once and pauses the others, and they carry on when it ends. If it paused an Exclusive macro, other macros still wait until that one is done.</td></tr>"
+                + "<tr><td><b>Pre-Emptive</b></td><td>Shows when Exclusive is selected. The macro starts at once and pauses the others, and they carry on when it ends. If it paused an Exclusive macro, other macros still wait until that one is done.</td></tr>"
                 + "</table>"
                 + _good([
                     "In a narrow pane, <b>Hat</b>, <b>Timings</b> and <b>Start Recording</b> move to a second line.",
@@ -592,9 +592,9 @@ function topics() {
                     "Map to Keyboard keys go out at once, even while an Exclusive macro is playing.",
                     "Between steps without a <b>Pause</b>, the macro waits for <b>Macro Default Delay</b> in <a href=\"topic:options-profile-profile-settings\">Profile Settings</a> <a href=\"show:optionpage/startup-macros\">Show me ›</a>.",
                     "If the profile doesn't set one, it uses <b>Default delay</b> in Options <a href=\"show:option/Default delay\">Show me ›</a>.",
-                    "A Joystick step acts like the stick itself, so it only works for controls ticked in the stick's Module Setup.",
+                    "A Joystick step acts like the stick itself, so it only works for controls selected in the stick's Module Setup.",
                     "New Joystick, Keyboard, Logical Device, Mouse Button and vJoy button steps start on <b>Press</b>. A step you change to a button input or to another kind of step also starts on <b>Press</b>.",
-                    "A new vJoy step starts on the first ticked vJoy output. If none is ticked, a notice asks you to tick one first.",
+                    "A new vJoy step starts on the first selected vJoy output. If none is selected, a notice asks you to select one first.",
                     "The program adds a Logical Device or OSC step only when there's something to choose. If there isn't, it adds no step and a notice tells you to add a Logical Device control or an OSC input first.",
                     "A step the program can't read shows as <b>Unreadable step</b>. It does nothing and is saved unchanged, and you can remove it.",
                     "You can record mouse buttons as steps, but a mouse button is never an input. See " + _link("map-to-mouse", "Map to Mouse") + "."
@@ -620,7 +620,7 @@ function topics() {
                     "Hold <b>Shift</b> while you drag a point or handle to scale the whole curve toward the center line. This lets you bring the output down to 10 % or 1 %. Undo brings it back.",
                     "You can drag the end points up or down through the full range, from −1 to +1, but not sideways.",
                     "Hold the pointer still over a point, an end point, a handle, the live dot or empty chart to read a one-line hint.",
-                    "A dot on the curve shows where the axis is now and what the curve gives for it, with the profile running or not. Only axes ticked in <b>Module Setup…</b> show a dot.",
+                    "A dot on the curve shows where the axis is now and what the curve gives for it, with the profile running or not. Only axes selected in <b>Module Setup…</b> show a dot.",
                     "Right-click the grid for <b>Add Point Here</b>, which adds a point where you clicked, like a double-click.",
                     "<b>Delete Point</b> deletes the chosen point, like the Delete key.",
                     "<b>Reset to Default</b> loads the default curve for the current curve type, keeps Symmetric and the deadzone, and Undo brings your curve back.",
@@ -655,7 +655,7 @@ function topics() {
                     "At every setting, the output keeps rising over the whole travel.",
                     "A number typed outside a range is set to its nearest end.",
                     "The new setting applies from the next movement of the axis. Pressing the button alone changes nothing until the stick moves.",
-                    "The button must be ticked in Module Setup, like any input a condition reads."
+                    "The button must be selected in Module Setup, like any input a condition reads."
                 ]),
             related: ["device-bindings-actions-sensitivity-window", "device-bindings-actions-response-curve", "device-bindings-actions-condition",
                       "device-bindings-actions-map-to-vjoy"]
@@ -696,7 +696,7 @@ function topics() {
                 + "<p>When you open the window from an axis on the Device Bindings page, it shows only that axis, without the list.</p>"
                 + "<p>You can open the window for a device that isn't plugged in, and save its settings. See <a href=\"topic:home-devices-edit-unplugged\">Edit a device that isn't connected</a>.</p>"
                 + "<h4>Copy to other axes</h4>"
-                + "<p><b>Copy to other axes…</b> at the top right lists the controller's other axes. Tick the ones that should get the shown axis's settings, then click <b>Copy</b>. An axis that already has its own settings is marked <b>its own settings are replaced</b>, and one you've already changed is marked <b>edited</b>.</p>"
+                + "<p><b>Copy to other axes…</b> at the top right lists the controller's other axes. Select the ones that should get the shown axis's settings, then click <b>Copy</b>. An axis that already has its own settings is marked <b>its own settings are replaced</b>, and one you've already changed is marked <b>edited</b>.</p>"
                 + "<p>Nothing is written yet. The copied axes become edited, and <b>Save</b> writes them with the others.</p>"
                 + "<p><b>Cancel</b> drops the copies after it asks you to confirm. On an axis that already had changes, its Undo brings them back. The button is grayed out, with <b>no other axes</b>, when the controller has only one axis.</p>"
                 + "<h4>Basic or Advanced curve</h4>"
@@ -720,15 +720,15 @@ function topics() {
                 + "<h4>Preview</h4>"
                 + "<p>The window always previews while it is open. The bars, the dot and the Output bar's tooltip show the axis's last known value at once. With the profile not running, pressing your Precision button switches the dot and the bars to the Precision curve at once.</p>"
                 + "<p>With <b>Hold</b>, Precision is on while you hold the button. With <b>Toggle</b>, one press turns it on and the next press turns it off, and it starts off each time the window opens.</p>"
-                + "<p>Nothing is sent to vJoy or any other output until Run. The <b>Preview only</b> note on the bars says so.</p>"
+                + "<p>Nothing is sent to vJoy or any other output until the profile is running. The <b>Preview only</b> note on the bars says so.</p>"
                 + _good([
                     "With Precision on, Save puts a " + _link("condition", "Condition") + " on your button with one curve for each setting.",
                     "<b>Hold</b> uses the Condition test <b>Pressed</b>, and <b>Toggle</b> uses <b>Toggled on</b>.",
                     "Only the axis changes. The precision button keeps its own actions.",
                     "Save checks every axis you changed before it writes any, so it never saves only some of them. While the profile runs, you can look at the window but not save.",
                     "While the profile runs, the window shows the real <b>Precision</b> state, <b>on</b> or <b>off</b>.",
-                    "At Run, a change of Precision applies from the next movement of the axis. Pressing the button alone changes nothing until the stick moves.",
-                    "<b>Bind Button</b> only hears buttons and keys ticked in <b>Module Setup…</b>. If a press isn't picked up, tick that button or key there first.",
+                    "While the profile is running, a change of Precision applies from the next movement of the axis. Pressing the button alone changes nothing until the stick moves.",
+                    "<b>Bind Button</b> only hears buttons and keys selected in <b>Module Setup…</b>. If a press isn't picked up, select that button or key there first.",
                     "To change an axis's settings later, open the window again on the same axis.",
                     "<b>Remove from</b> the axis (bottom left) takes the window's actions off the axis and keeps the others. It asks first, and it's grayed out when the axis has nothing saved.",
                     "Save and Remove are one <b>Undo</b> step for each axis written."
@@ -764,7 +764,7 @@ function topics() {
                     "The <b>+</b> button makes a new setup and selects it. The pencil renames it.",
                     "The list offers the one you're editing, a new one, and any that other inputs already use. It doesn't list deleted ones.",
                     "If you pick one that another input uses, both inputs share it, and it keeps its name.",
-                    "If a stick that feeds it is unplugged during a Run, that axis reads as centered, and the program works out the merged value again."
+                    "If a stick that feeds it is unplugged while the profile is running, that axis reads as centered, and the program works out the merged value again."
                 ]),
             related: ["device-bindings-actions-split-axis", "device-bindings-actions-dual-axis-deadzone"]
         },
@@ -784,7 +784,7 @@ function topics() {
                     "The <b>+</b> button makes a new setup and selects it. The pencil renames it.",
                     "The list offers the one you're editing, a new one, and any that other inputs already use. It doesn't list deleted ones.",
                     "If you pick one that another input uses, both inputs share it, and it keeps its name.",
-                    "If a stick that feeds it is unplugged during a Run, that axis reads as centered, and the program works out the result again."
+                    "If a stick that feeds it is unplugged while the profile is running, that axis reads as centered, and the program works out the result again."
                 ]),
             related: ["device-bindings-actions-response-curve", "device-bindings-actions-merge-axis"]
         },
@@ -815,15 +815,15 @@ function topics() {
                 + _see([
                     "A stick button or key condition can test <b>Pressed</b> or <b>Toggled on</b>. <b>Toggled on</b> turns on with one press and off with the next, while the profile runs.",
                     "New button and key conditions start on <b>Pressed</b>.",
-                    "A new vJoy condition starts on the first ticked vJoy output. If none is ticked, it isn't added and a notice says why."
+                    "A new vJoy condition starts on the first selected vJoy output. If none is selected, it isn't added and a notice says why."
                 ])
                 + _good([
-                    "A condition on an input that isn't ticked in Module Setup sees it as not pressed or centered.",
+                    "A condition on an input that isn't selected in Module Setup sees it as not pressed or centered.",
                     "A condition on a stick plugged in later works once it's connected.",
                     "If a stick is unplugged, its conditions count as false, so later presses run the actions for false. Nothing runs at the moment you unplug it, and OSC conditions aren't affected.",
                     "In the editor, an unplugged stick keeps the name saved in the profile.",
                     "When you release an input, the release goes to the same actions its press ran, even if the condition changed while you held it.",
-                    "Every button and key starts each Run toggled off, and hat conditions don't offer <b>Toggled on</b>.",
+                    "Every button and key is toggled off each time the profile starts, and hat conditions don't offer <b>Toggled on</b>.",
                     "<b>Toggled on</b> isn't the " + _link("smart-toggle", "Smart Toggle") + " action. They can disagree on the same button, because a long hold in Smart Toggle acts only while you hold it."
                 ]),
             related: ["device-bindings-actions-chain", "device-bindings-actions-tempo", "device-bindings-actions-smart-toggle",
@@ -1109,7 +1109,7 @@ function topics() {
             id: "device-bindings-actions-q-unfinished",
             section: questions,
             title: "Why does Save say some actions are not finished?",
-            body: "<p>Those actions have an error, so the program can't save them: choose <b>Cancel</b> to finish them, or <b>Save without them</b> to leave them out. A Condition with an unfinished condition, such as <b>Current Input</b> with no test, is left out whole at Run too, and the rest runs. See <a href=\"topic:device-bindings-actions-safety-net\">Unfinished actions and recovery copies</a>.</p>",
+            body: "<p>Those actions have an error, so the program can't save them: choose <b>Cancel</b> to finish them, or <b>Save without them</b> to leave them out. A Condition with an unfinished condition, such as <b>Current Input</b> with no test, is left out whole when the profile runs too, and the rest runs. See <a href=\"topic:device-bindings-actions-safety-net\">Unfinished actions and recovery copies</a>.</p>",
             related: ["device-bindings-actions-safety-net"]
         },
         {
@@ -1117,9 +1117,9 @@ function topics() {
             section: questions,
             title: "Why is a Map to vJoy output red with ⚠?",
             body: "<p>The program can't send to that output. Point at it to see why.</p>"
-                + "<p>The output isn't ticked in the vJoy device's Output Module Setup, the vJoy device doesn't have it, or that vJoy device is turned off.</p>"
-                + "<p>To fix it, pick another output from the list, or tick this output in <a href=\"topic:home-devices-vjoy-output\">Output Module Setup</a> <a href=\"show:menu/Tools/Device Setup/Output Module Setup\">Show me ›</a>.</p>"
-                + "<p>To find them all, check the device's card on Home, which counts them, or use the Find tick <b>Binding output not found</b>, which lists them.</p>"
+                + "<p>The output isn't selected in the vJoy device's Output Module Setup, the vJoy device doesn't have it, or that vJoy device is turned off.</p>"
+                + "<p>To fix it, pick another output from the list, or select this output in <a href=\"topic:home-devices-vjoy-output\">Output Module Setup</a> <a href=\"show:menu/Tools/Device Setup/Output Module Setup\">Show me ›</a>.</p>"
+                + "<p>To find them all, check the device's card on Home, which counts them, or use the Find checkbox <b>Binding output not found</b>, which lists them.</p>"
                 + "<p>To fix many at once, see <a href=\"topic:tools-health\">Find problems with Health</a>.</p>",
             related: ["device-bindings-actions-map-to-vjoy", "device-bindings-actions-filter"]
         },

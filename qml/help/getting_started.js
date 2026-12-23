@@ -20,7 +20,7 @@ function topics() {
                 + "<p>Your stick → input module → actions → output module → vJoy or Xbox driver → game</p>"
                 + "<h4>What you see</h4>"
                 + "<ul>"
-                + "<li><b>Input module</b>: each controller has one. It holds the buttons, axes and hats the program can use, and it ignores any input you haven't ticked.</li>"
+                + "<li><b>Input module</b>: each controller has one. It holds the buttons, axes and hats the program can use, and it ignores any input you haven't selected.</li>"
                 + "<li><b>Actions</b> live in your profile and say what each input does. They can send it to vJoy or Xbox, press keys, move the mouse, run a macro, change mode, and more.</li>"
                 + "<li><b>Output module</b>: each vJoy device has one, and so does the Xbox controller. It's the only part that talks to the driver.</li>"
                 + "<li><b>Logical Device</b>: a virtual device inside the program. Actions can send to it, and it has actions of its own.</li>"
@@ -41,8 +41,8 @@ function topics() {
                 + "<ol>"
                 + "<li>Install <b>vJoy</b>, and <b>ViGEmBus</b> if you want an Xbox controller. Setup offers both, and you can also install them later in <b>Tools › Drivers</b> <a href=\"open:tools.drivers\">Open ›</a>.</li>"
                 + "<li>On <b>Home</b>, right-click your stick and choose <b>Module › Module Setup…</b>.</li>"
-                + "<li>Press each control you'll use, or tick it, then choose <b>Save Module</b>.</li>"
-                + "<li>Right-click each vJoy device and choose <b>Module › Module Setup…</b> again. Tick the outputs you'll use, then choose <b>Save Module</b>.</li>"
+                + "<li>Press each control you'll use, or select it, then choose <b>Save Module</b>.</li>"
+                + "<li>Right-click each vJoy device and choose <b>Module › Module Setup…</b> again. Select the outputs you'll use, then choose <b>Save Module</b>.</li>"
                 + "<li>Double-click your stick to open <b>Device Bindings</b>.</li>"
                 + "<li>On an input, choose <b>Add Action</b>.</li>"
                 + "<li>Pick an action such as <b>Map to vJoy</b>, then choose <b>OK</b>.</li>"
@@ -127,16 +127,16 @@ function topics() {
             body: "<p>After you choose a folder, setup shows a <b>Drivers</b> page. Use it to install or update the drivers the program needs and to set up your vJoy devices.</p>"
                 + "<h4>How to</h4>"
                 + "<ol>"
-                + "<li>Check the driver rows. Setup ticks missing drivers for you, and you can tick an older one to update it.</li>"
+                + "<li>Check the driver rows. Setup selects missing drivers for you, and you can select an older one to update it.</li>"
                 + "<li>Under <b>vJoy devices</b>, choose a <b>Preset</b> or change the device rows. To add a device, choose <b>+ Add device</b> in the list's last row.</li>"
-                + "<li>Choose <b>Next</b>. Windows asks for administrator permission once for all the ticked drivers.</li>"
+                + "<li>Choose <b>Next</b>. Windows asks for administrator permission once for all the selected drivers.</li>"
                 + "<li>When setup ends, read each driver's result. If a driver needs Windows to restart, setup offers to do it.</li>"
-                + "<li>Then, in the program, set up each new vJoy device's output module. The program sends only the outputs you tick there to vJoy. See <a href=\"topic:home-devices-vjoy-output\">Set up a vJoy output module</a>.</li>"
+                + "<li>Then, in the program, set up each new vJoy device's output module. The program sends only the outputs you select there to vJoy. See <a href=\"topic:home-devices-vjoy-output\">Set up a vJoy output module</a>.</li>"
                 + "</ol>"
                 + "<h4>What you see</h4>"
                 + "<ul>"
                 + "<li>The first row is <b>Microsoft Visual C++ Runtime</b>, with its version or <b>not installed</b>. The program needs it, so setup installs it whenever it's missing.</li>"
-                + "<li>Tick <b>Check and download an updated Visual C++ Runtime</b> to get Microsoft's newest copy. Setup uses it only when it's newer and signed by Microsoft.</li>"
+                + "<li>Select <b>Check and download an updated Visual C++ Runtime</b> to get Microsoft's newest copy. Setup uses it only when it's newer and signed by Microsoft.</li>"
                 + "<li><b>vJoy</b>, <b>ViGEmBus</b> and <b>HidHide</b> each have a row, showing the installed version, <b>not installed</b>, or <b>update available</b>: <i>old</i> → <i>new</i>. A driver that's up to date has no box.</li>"
                 + "<li>Under <b>vJoy devices</b> you'll see a <b>Preset</b> box and one row per device, ending with <b>+ Add device</b>. Setup has no <b>Devices</b> number box, unlike <b>Tools › Drivers</b>. The presets, rows and buttons are explained in <a href=\"topic:tools-drivers-vjoy-devices\">Set up vJoy devices</a>.</li>"
                 + "</ul>"
@@ -223,9 +223,9 @@ function topics() {
                 + "<ul>"
                 + "<li>If an action editor has unsaved changes, <b>Run</b> asks what to do first: <b>Save</b>, <b>Discard</b> or <b>Cancel</b>. Run always uses the saved profile.</li>"
                 + "<li>Until an axis moves, the program treats it as centered.</li>"
-                + "<li>If Run fails partway, the program stops by itself and shows one error. The status then reads Stopped.</li>"
+                + "<li>If starting the profile fails partway, the program stops by itself and shows one error. The status then reads Stopped.</li>"
                 + "<li>While the profile runs, the action editors are locked (\"Profile running: stop it to edit\").</li>"
-                + "<li>Run works from a copy of the profile made when you press it, so you can't edit the profile while it runs. You can still switch modes, and <b>Stop</b> lets you edit again.</li>"
+                + "<li>The profile runs from a copy made when you press <b>Run</b>, so you can't edit the profile while it runs. You can still switch modes, and <b>Stop</b> lets you edit again.</li>"
                 + "<li>Your controls keep working even if the window is busy or frozen. Only what the window shows waits.</li>"
                 + "<li>Running doesn't hide controllers from games. To hide them, use <b>HidHide</b> <a href=\"open:tools.hidhide\">Open ›</a>.</li>"
                 + "<li>While the profile runs, <b>Device change behavior</b> <a href=\"show:option/Device change behavior\">Show me ›</a> in <b>Options</b> decides what happens when you plug in or remove a controller. The choices are Stop, Ignore and Reload.</li>"
@@ -249,7 +249,7 @@ function topics() {
                 + "<li>The program unplugs each virtual Xbox pad.</li>"
                 + "</ul>"
                 + "<h4>Good to know</h4>"
-                + "<ul><li>The next Run starts clean, and nothing from the last Run carries over.</li></ul>",
+                + "<ul><li>The next time you start the profile it starts clean, and nothing from the last time it ran carries over.</li></ul>",
             related: ["getting-started-run", "device-bindings-actions-macro", "device-bindings-actions-play-sound"]
         },
         {
@@ -295,15 +295,15 @@ function topics() {
                 + "<ol>"
                 + "<li>Type in the box to filter the list. The line under the box says \"N found\" or \"Nothing matches\" (in Help, \"N topics match\").</li>"
                 + "<li>To clear the box, press <b>Esc</b>, double-click it or select the <b>×</b> at the right. This clears the text and every tag.</li>"
-                + "<li>To keep several search words at once, tick <b>Tag</b> at the start of the box. Then press <b>Enter</b> to turn what you typed into a tag with its own <b>×</b>.</li>"
+                + "<li>To keep several search words at once, select <b>Tag</b> at the start of the box. Then press <b>Enter</b> to turn what you typed into a tag with its own <b>×</b>.</li>"
                 + "<li>To turn a tag back into text, click it.</li>"
                 + "</ol>"
                 + "<h4>Good to know</h4>"
                 + "<ul>"
-                + "<li>The <b>Tag</b> tick is off at first, and each window remembers its own tick. Turning it off turns the tags back into plain text.</li>"
+                + "<li>The <b>Tag</b> checkbox is clear at first, and each window remembers its own. Turning it off turns the tags back into plain text.</li>"
                 + "<li>With <b>Tag</b> on, <b>Enter</b> with nothing new typed does what it did before (open, next match).</li>"
                 + "<li>A tag matches exactly what it says. Text you're still typing matches as loosely as before.</li>"
-                + "<li>Layers and Chips have no Tag tick and no tags. Only the <b>×</b> and a double-click clear them.</li>"
+                + "<li>Layers and Chips have no Tag select and no tags. Only the <b>×</b> and a double-click clear them.</li>"
                 + "<li>Dropdown lists of 10 or more entries have a search box. Type part of a name, then pick with Up, Down and Enter.</li>"
                 + "</ul>",
             related: ["getting-started-menus", "getting-started-using-help", "tools-search"]
@@ -347,13 +347,13 @@ function topics() {
                 + "<li><b>Keep</b> tries it again next time.</li>"
                 + "</ul></li>"
                 + "<li>If the program closed unexpectedly with unsaved changes, opening the profile offers them back (\"Unsaved Edits Found\"; see <a href=\"topic:device-bindings-actions-safety-net\">Unfinished actions and recovery copies</a>).</li>"
-                + "<li>With <b>Start Gremlin-Platforms when Windows starts</b> on in <b>Options</b>, the program starts minimized when you sign in to Windows. It doesn't start Run.</li>"
+                + "<li>With <b>Start Gremlin-Platforms when Windows starts</b> on in <b>Options</b>, the program starts minimized when you sign in to Windows. It doesn't start the profile.</li>"
                 + "</ul>"
                 + "<h4>Good to know</h4>"
                 + "<ul>"
                 + "<li>The tray menu's <b>Start with Windows</b> is the same setting, so the two always agree. It's off at first.</li>"
                 + "<li>With <b>Minimize to tray</b> <a href=\"show:option/Minimize to tray\">Show me ›</a> on, the program starts in the tray instead.</li>"
-                + "<li>If Windows' own Startup Apps list has the program switched off, both show it unticked with the note <b>Turned off in Windows' Startup Apps</b>. Ticking it then opens that Windows page.</li>"
+                + "<li>If Windows' own Startup Apps list has the program switched off, both show it cleared with the note <b>Turned off in Windows' Startup Apps</b>. Selecting it then opens that Windows page.</li>"
                 + "<li>Some messages appear only once, after the main window is up: the update check, a \"Settings Reset\" notice, and \"vJoy is not installed or not running\".</li>"
                 + "<li>If the program can't read an entry in the Logical Device or OSC files, it skips that entry and loads the rest. A note titled <b>Logical Device</b> or <b>OSC</b> names it. The skipped entry stays in the file when you save, so nothing is lost.</li>"
                 + "</ul>",
@@ -378,7 +378,7 @@ function topics() {
                 + "<tr><th>Option</th><th>What it does</th></tr>"
                 + "<tr><td><code>--qml-debug</code>, <code>--qml-debug=profiler</code></td><td>Starts Qt's QML debug server with all its services, or only the ones you name. It listens on this PC only, and the program says so in a warning in the Live Log while it's on.</td></tr>"
                 + "<tr><td><code>--qml-debug-ready</code></td><td>Gets the QML debug server ready. You can then turn it on without a restart, by <b>Debug › QML Debug Server</b> or by the call <code>qml.debug.start</code> with <code>now</code> set. It is off until you ask.</td></tr>"
-                + "<tr><td><code>--qml-census</code></td><td>Counts QML objects from the start. Without it, counting starts when you tick <b>QML objects</b> on the Trace tab.</td></tr>"
+                + "<tr><td><code>--qml-census</code></td><td>Counts QML objects from the start. Without it, counting starts when you select <b>QML objects</b> on the Trace tab.</td></tr>"
                 + "<tr><td><code>--trim-after-close</code></td><td>After the memory release that follows a tool window's close, asks Windows to move the program's unused memory out of RAM. This lowers memory in RAM, not private memory. A window you open right after may take a moment longer.</td></tr>"
                 + "<tr><td><code>--qt-env NAME=VALUE</code></td><td>Sets one of Qt's graphics settings for this start. The program accepts only a checked list of names and refuses any other.</td></tr>"
                 + "<tr><td><code>--release-hidden-graphics</code></td><td>A tool window you close gives its graphics memory back, and builds it again when you open it.</td></tr>"
@@ -393,7 +393,7 @@ function topics() {
                 + "<li>Without <code>--profile</code>, the program opens the profile you used last (see <a href=\"topic:getting-started-start-up\">What opens when the program starts</a>).</li>"
                 + "<li>In a shortcut, type the options after the program's path in the <b>Target</b> box.</li>"
                 + "<li>The Input Tester takes <code>--qml-debug</code>, <code>--qml-census</code> and <code>--test-home</code> too. The program passes them on when it starts the tester. <code>--test-home</code> gives the tester that folder only. It has no test mode.</li>"
-                + "<li><b>Debug › QML Debug Server</b> turns the QML debug server on or off from the menu. Ticking it restarts the program with the server on, and asks the same question about unsaved work as a restart does. Unticking it restarts without the server.</li>"
+                + "<li><b>Debug › QML Debug Server</b> turns the QML debug server on or off from the menu. Selecting it restarts the program with the server on, and asks the same question about unsaved work as a restart does. Clearing it restarts without the server.</li>"
                 + "<li>While the server is on, the main window shows a gold line, <b>QML debug server on</b>, at the right end of its status bar.</li>"
                 + "</ul>",
             related: ["getting-started-start-up", "getting-started-run", "options-profile-tray", "getting-started-control"]
@@ -455,7 +455,7 @@ function topics() {
                 + "<tr><td><code>gremlin-ctl window open ID</code></td><td>Now also opens any page or editor by its open id. <code>gremlin-ctl commands</code> lists the ids.</td></tr>"
                 + "<tr><td><code>gremlin-ctl call threads.list</code>, <code>gremlin-ctl call perf.cpu</code>, <code>gremlin-ctl call program.stacks</code></td><td>Show each thread's processor time, its timers and the input queue. They also show which threads were busiest over the seconds you give, and where every thread is now. <code>program.dump</code> writes a crash dump on request.</td></tr>"
                 + "<tr><td><code>gremlin-ctl call perf.frames</code>, <code>gremlin-ctl call binding.explain</code>, <code>gremlin-ctl call bindings.stats</code></td><td>Count how often windows draw. They say why a binding would or wouldn't run for an input, and count how often each binding ran after you start counting.</td></tr>"
-                + "<tr><td><code>gremlin-ctl call session.record</code>, <code>gremlin-ctl call session.replay</code></td><td>Records what was pressed and which calls were made, up to 30 minutes, and plays a recording back. The file holds what was pressed and which calls were made. Playing back outside a test copy needs a Run and <code>confirm</code>.</td></tr>"
+                + "<tr><td><code>gremlin-ctl call session.record</code>, <code>gremlin-ctl call session.replay</code></td><td>Records what was pressed and which calls were made, up to 30 minutes, and plays a recording back. The file holds what was pressed and which calls were made. Playing back outside a test copy needs the profile running and <code>confirm</code>.</td></tr>"
                 + "<tr><td><code>gremlin-ctl call profile.diff</code>, <code>gremlin-ctl call history.diff</code></td><td>List what differs between two profile files, the open profile, or two History entries.</td></tr>"
                 + "<tr><td><code>gremlin-ctl call osc.diagnose</code></td><td>Reads why a game may not hear OSC. It gives the port, what holds it, the PC's addresses, the firewall rule, the allowed senders and the senders seen. It changes nothing.</td></tr>"
                 + "<tr><td><code>gremlin-ctl call log.since</code></td><td>Also searches the logs. Give a pattern, and it lists the matching lines from every log, newest first.</td></tr>"
@@ -577,8 +577,8 @@ function topics() {
                 + "<ol>"
                 + "<li>Check that vJoy is installed. If a message says \"vJoy is not installed or not running\", choose <b>Open Drivers</b> in it, install vJoy, then restart the program.</li>"
                 + "<li>Check that the profile is running. The toolbar button reads <b>Stop</b> <a href=\"show:toolbar/Run\">Show me ›</a>, and the bottom bar reads Running.</li>"
-                + "<li>Check that the input is ticked in its stick's <b>Module Setup</b>. Inputs that aren't ticked are ignored.</li>"
-                + "<li>On <b>Device Bindings</b>, look at whether the output reads <b>(not claimed)</b>. If it does, tick that output in <b>Output Module Setup</b> <a href=\"open:tools.configureOutput\">Open ›</a>.</li>"
+                + "<li>Check that the input is selected in its stick's <b>Module Setup</b>. Inputs that aren't selected are ignored.</li>"
+                + "<li>On <b>Device Bindings</b>, look at whether the output reads <b>(not claimed)</b>. If it does, select that output in <b>Output Module Setup</b> <a href=\"open:tools.configureOutput\">Open ›</a>.</li>"
                 + "<li>Look at the toolbar's <b>Health</b> button. If it's red, some outputs aren't found. See <a href=\"topic:tools-health\">Find problems with Health</a>.</li>"
                 + "<li>Check that the action is in the running mode (the <b>Mode</b> box <a href=\"show:modebar\">Show me ›</a> under the toolbar). Only that mode's actions, and its parents', run.</li>"
                 + "<li>If you're still stuck, look in system.log in the logs folder. It notes each blocked output once. <b>Logs folder</b> <a href=\"show:option/Logs folder\">Show me ›</a> in <b>Options</b> tells you where it is.</li>"
@@ -605,14 +605,14 @@ function topics() {
             id: "getting-started-key-does-not-fire",
             section: "Troubleshooting",
             title: "A key binding does nothing",
-            body: "<p>If a keyboard key has an action but pressing it does nothing, check that the key is ticked in the Keyboard's module.</p>"
+            body: "<p>If a keyboard key has an action but pressing it does nothing, check that the key is selected in the Keyboard's module.</p>"
                 + "<h4>How to</h4>"
                 + "<ol>"
                 + "<li>Open <b>Input Module Setup</b> <a href=\"open:tools.configureInput\">Open ›</a> on the <b>Keyboard</b>.</li>"
-                + "<li>Check that the key is ticked, then choose <b>Save Module</b>.</li>"
+                + "<li>Check that the key is selected, then choose <b>Save Module</b>.</li>"
                 + "</ol>"
                 + "<h4>Good to know</h4>"
-                + "<ul><li>After you save the Keyboard's Module Setup, only the keys you ticked there work.</li></ul>",
+                + "<ul><li>After you save the Keyboard's Module Setup, only the keys you selected there work.</li></ul>",
             related: ["home-devices-input-modules"]
         },
         {
@@ -687,36 +687,39 @@ function topics() {
                 + "<h4>How to</h4>"
                 + "<ol>"
                 + "<li>Choose <b>Help › Save Diagnostics…</b> <a href=\"show:menu/Help/Save Diagnostics\">Show me ›</a>, or <b>Save Diagnostics…</b> on the <b>Debug</b> tab of the <b>Live Log Reader</b> <a href=\"open:debug.liveLog\">Open ›</a>.</li>"
-                + "<li>Tick the parts to include. Each shows its size, and the total of the ticked parts is beside <b>Save…</b>.</li>"
-                + "<li>Under the parts, <b>Files in the zip</b> lists every file the zip will hold with its size. Scroll it to read it.</li>"
-                + "<li>Read the <b>Privacy check</b>. If it finds lines that may hold private details, untick the part that holds them, or save anyway.</li>"
-                + "<li>To record a problem as it happens, tick <b>Trace for [2] minutes first, then save</b>. Do the steps while it counts down.</li>"
-                + "<li>Choose <b>Save…</b> and pick where to save the zip.</li>"
+                + "<li>The dialog opens on <b>Suggested</b>. Under <b>Files in the zip (N selected)</b>, each part is a row with its files below it, shown with Name, Type, Date and Size. Click a heading to sort the files.</li>"
+                + "<li>Select or clear a whole part, or single files. <b>All</b> selects every file, <b>None</b> clears every file except the report, which is always included, and <b>Suggested</b> goes back to the usual choice. Suggested has a blue edge while the selection matches it.</li>"
+                + "<li>The total beside <b>Save…</b> is the zip's real size, so you can see whether it fits an upload limit.</li>"
+                + "<li>Under <b>Please describe your issue here</b>, type what you were doing, what you expected and what happened. It goes at the top of README.txt.</li>"
+                + "<li>The privacy check runs after the list shows. While it works, its box shows \"Checking the files for private details…\" with a progress bar. You can change the list or save at once, because the check only warns. If it finds lines that may hold private details, clear the file that holds them, or save anyway.</li>"
+                + "<li>To record a problem as it happens, select <b>Trace for [2] minutes first, then save</b>. Do the steps while it counts down. The program traces the sticks selected on the <b>Trace</b> tab, or every stick when none is selected, and also the <b>Path</b>, <b>User actions</b> and <b>System</b> rows. When it ends, your own Trace tab selections are put back.</li>"
+                + "<li>Choose <b>Save…</b> and pick where to save the zip. When it is saved, <b>Show Zip File</b> opens File Explorer with the zip selected.</li>"
                 + "</ol>"
                 + "<h4>What you see</h4>"
                 + "<p>The zip holds:</p>"
                 + "<ul>"
-                + "<li>README.txt, the first file. It lists the files with their sizes, and holds the doctor's checklist, where each check answers <b>ok</b>, <b>warning</b> or <b>problem</b> with what it found. Checks that would show profile, settings or network details give only counts, such as \"profile: 2 problems, not included\", unless you tick the matching part</li>"
+                + "<li>README.txt, the first file. It lists the files with their sizes, and holds the doctor's checklist, where each check answers <b>ok</b>, <b>warning</b> or <b>problem</b> with what it found. Checks that would show profile, settings or network details give only counts, such as \"profile: 2 problems, not included\", unless you select the matching part</li>"
                 + "<li>the program's logs, with trace.log when you have used Tracing, the device history and what the program saw at its last starts</li>"
                 + "<li>the main window's state and its last 200 window events</li>"
                 + "<li>the program's current state, as tracing records it</li>"
+                + "<li>a <b>Running now</b> file: what the program was doing when you saved, such as its state, threads, memory and the doctor's findings</li>"
                 + "<li>a Memory section, read when you save: memory use, threads, handles, processor use and the newest MEMORY lines</li>"
                 + "<li>your settings</li>"
                 + "<li>the device list: names, IDs, kinds, and whether each is connected</li>"
                 + "<li>the program and Windows versions</li>"
                 + "<li>the <b>Input Tester</b>'s log and results, when you have used it</li>"
                 + "<li>every device's module file, the device exports, the History files and a vJoy driver report</li>"
-                + "<li>a picture of each open window, when you tick that part</li>"
-                + "<li>a short list of Windows errors from the last 7 days, when you tick <b>Windows errors</b>. It covers this program's crashes, a display driver that stopped responding and game devices added, removed or failing. It also covers vJoy, HidHide and ViGEmBus services that failed to start, Windows updates, blue screens and the names and dates of crash dump files</li>"
+                + "<li>a picture of each open window, when you select that part</li>"
+                + "<li>a short list of Windows errors from the last 7 days, when you select <b>Windows errors</b>. It covers this program's crashes, a display driver that stopped responding and game devices added, removed or failing. It also covers vJoy, HidHide and ViGEmBus services that failed to start, Windows updates, blue screens and the names and dates of crash dump files</li>"
                 + "</ul>"
                 + "<h4>Good to know</h4>"
                 + "<ul>"
-                + "<li>The open profile, the window pictures and <b>Windows errors</b> start unticked. Tick <b>The open profile</b> to add it.</li>"
+                + "<li><b>Suggested</b> selects this run's logs and the newest trace, your settings, the devices, the module files, the device exports with their pictures, the History files, the vJoy driver report, the open profile, <b>Windows errors</b> and the window pictures. It leaves out the older copies of logs and traces, unless the last run didn't end cleanly. Then it selects the previous run's copies too. Clear <b>The open profile</b> if you don't want it in the zip.</li>"
                 + "<li>Your user name and your computer's name are replaced by &lt;user name&gt; and &lt;computer name&gt;. In the Windows errors, device serial numbers are replaced by &lt;serial&gt;. Your user, data and Device Library folders are replaced by &lt;user folder&gt;, &lt;data folder&gt; and &lt;Device Library folder&gt;.</li>"
                 + "<li>The privacy check counts lines that still hold a user name, computer name, email address, network address or text that looks like a serial number. It also counts a full path outside your user, data and Device Library folders, the program's folder, the Windows folder and Program Files. It shows the count of each kind and the first lines, and changes nothing.</li>"
                 + "<li>A crash dump (a .dmp file) is never added to the zip, because it can hold file names and profile data.</li>"
                 + "<li>The save dialog opens in the folder you last saved diagnostics to, or on the Desktop the first time.</li>"
-                + "<li>When it finishes, the program tells you where the zip went. If it can't write the file, it names the file and folder and says why.</li>"
+                + "<li>When it finishes, the program tells you where the zip went, and the line also says what the privacy check found in the saved zip, for example \"Privacy check: 3 lines may hold private details.\" If it can't run the check, it says so. If it can't write the file, it names the file and folder and says why.</li>"
                 + "</ul>",
             related: ["tools-live-log", "getting-started-error-messages"]
         },
@@ -746,7 +749,7 @@ function topics() {
             id: "getting-started-q-game-no-input",
             section: "Common questions",
             title: "Why doesn't my game see any input?",
-            body: "<p>The profile has to be running, and you need to tick the input in its stick's Module Setup. For vJoy, tick the output in its Module Setup too. See <a href=\"topic:getting-started-nothing-reaches-vjoy\">Nothing reaches vJoy</a>.</p>",
+            body: "<p>The profile has to be running, and you need to select the input in its stick's Module Setup. For vJoy, select the output in its Module Setup too. See <a href=\"topic:getting-started-nothing-reaches-vjoy\">Nothing reaches vJoy</a>.</p>",
             related: ["getting-started-nothing-reaches-vjoy", "getting-started-xbox-does-nothing"]
         },
         {

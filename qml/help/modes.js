@@ -132,7 +132,7 @@ function topics() {
             section: "Modes",
             title: "How modes change while the profile runs",
             body: "<p>While the profile runs, one mode is active at a time. <b>Change Mode</b> actions and the <b>Mode</b> box <a href=\"show:modebar\">Show me ›</a> move between modes.</p>"
-                + "<p>During a Run the program remembers the modes you came through, in order. This is your path. Previous, Unwind and Temporary step along it.</p>"
+                + "<p>While the profile is running the program remembers the modes you came through, in order. This is your path. Previous, Unwind and Temporary step along it.</p>"
                 + "<h4>What you see</h4>"
                 + "<p>A Change Mode action does one of these:</p>"
                 + "<ul>"
@@ -147,8 +147,8 @@ function topics() {
                 + "<p>To set up the action, see <a href=\"topic:device-bindings-actions-change-mode\">Change Mode</a>.</p>"
                 + _good([
                     "<b>Run</b> starts in the mode shown in the Mode box, with a new path each time.",
-                    "If that mode is no longer in the profile, Run starts in the mode <b>Startup Mode</b> picks.",
-                    "At the start of a Run there is nowhere to go back to, so Previous and Unwind do nothing.",
+                    "If that mode is no longer in the profile, the profile starts in the mode <b>Startup Mode</b> picks.",
+                    "When the profile starts there is nowhere to go back to, so Previous and Unwind do nothing.",
                     "An input with no actions in the running mode uses its parent's actions, through any number of levels.",
                     "A switch to a mode the profile doesn't have is ignored. The mode stays, and the log notes it once.",
                     "When you release an input, the program lets go of whatever it held, even after a mode change:<ul><li>That covers keys, mouse buttons, vJoy, Xbox and Logical Device buttons, and Hold macros.</li><li>It covers Tempo, Smart Toggle, Double Tap, Chain and Hat Buttons too.</li><li>A script gets the release once.</li><li>The new mode's actions for that input get the release too.</li><li>A Smart Toggle that's on is the exception. It keeps going until you press it briefly in its own mode, or choose <b>Stop</b>.</li></ul>",
@@ -165,7 +165,7 @@ function topics() {
             id: "modes-cycle-resolution",
             section: "Modes",
             title: "Come back to a mode you passed",
-            body: "<p>Sometimes you make the same mode change twice in one Run, going into the same mode from the same mode. <b>Mode cycle resolution</b> <a href=\"show:option/Mode cycle resolution\">Show me ›</a> decides how the program shortens your path.</p>"
+            body: "<p>Sometimes you make the same mode change twice while the profile is running, going into the same mode from the same mode. <b>Mode cycle resolution</b> <a href=\"show:option/Mode cycle resolution\">Show me ›</a> decides how the program shortens your path.</p>"
                 + "<h4>What you see</h4>"
                 + "<ul>"
                 + "<li><b>Oldest</b> (the default): your path goes back to the first time you made that change. The program forgets everything after it.</li>"
@@ -204,7 +204,7 @@ function topics() {
             id: "modes-q-start-mode",
             section: "Common questions",
             title: "How do I choose the mode a profile starts in?",
-            body: "<p>When you load a profile, it opens in its <b>Startup Mode</b>, set in <b>Tools › Options</b>, on <b>Startup and macros</b> <a href=\"show:optionpage/startup-macros\">Show me ›</a>. <b>Run</b> starts in whatever mode the <b>Mode</b> box shows. See <a href=\"topic:options-profile-profile-settings\">Profile Settings</a>.</p>",
+            body: "<p>When you load a profile, it opens in its <b>Startup Mode</b>, set in <b>Tools › Options</b>, on <b>Startup and macros</b> <a href=\"show:optionpage/startup-macros\">Show me ›</a>. The profile starts in whatever mode the <b>Mode</b> box shows. See <a href=\"topic:options-profile-profile-settings\">Profile Settings</a>.</p>",
             related: ["modes-mode-box", "options-profile-profile-settings"]
         }
     ]

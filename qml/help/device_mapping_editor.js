@@ -42,7 +42,7 @@ function topics() {
             + "<li>Choose <b>Tools › Mapping › Device Mapping Editor</b> <a href=\"open:tools.deviceMappingEditor\">Open ›</a>.</li>"
             + "</ul></li>"
             + "<li>If you open it from the toolbar or the Tools menu, it shows the device you used last in it. If that device is gone, or you haven't used one yet, it starts with no device, so choose one from <b>File › Device</b>.</li>"
-            + "<li>To show another device later, choose it from <b>File › Device</b> too. A tick marks the device that's showing.</li>"
+            + "<li>To show another device later, choose it from <b>File › Device</b> too. A check mark marks the device that's showing.</li>"
             + "</ol>"
             + "<h4>What you see</h4>"
             + "<ul>"
@@ -343,7 +343,7 @@ function topics() {
             + "<li>Locked chips stay put, and Undo brings the others back.</li>"
             + "</ul></li>"
             + "<li>The pool's filter box is on its top row, with <b>Reset</b> and <b>Chip only</b> below it.</li>"
-            + "<li>With <b>Chip only</b> ticked, new chips are placed without a leader or hotspot. The same setting is in Device Map Options.<ul>"
+            + "<li>With <b>Chip only</b> selected, new chips are placed without a leader or hotspot. The same setting is in Device Map Options.<ul>"
             + "<li>To add a leader later, choose <b>Leader › Add Leader</b> on the chip's menu.</li>"
             + "<li>To show the hotspot again, choose <b>Hotspot › Hide Hotspot</b> again.</li>"
             + "</ul></li>"
@@ -474,12 +474,12 @@ function topics() {
             + "<h4>How to</h4>"
             + "<ol>"
             + "<li>While you edit, choose <b>Edit › Copy Device Map from Device</b>. It lists the other devices that have a device map.</li>"
-            + "<li>Pick one, and tick <b>Mirror left to right</b> if it's for the other hand's stick.</li>"
+            + "<li>Pick one, and select <b>Mirror left to right</b> if it's for the other hand's stick.</li>"
             + "</ol>"
             + "<h4>Good to know</h4>"
             + "<ul>"
             + "<li>It replaces this map's foreground (chips, leaders and drawings).</li>"
-            + "<li>This device's background stays, unless you tick <b>Copy the background too</b>.</li>"
+            + "<li>This device's background stays, unless you select <b>Copy the background too</b>.</li>"
             + "<li>One Undo puts the old layout back. Nothing is kept until you save.</li>"
             + "</ul>",
             ["device-mapping-editor-mirror", "device-mapping-editor-templates"]),
@@ -822,7 +822,7 @@ function topics() {
             + "<li>While you edit, press <b>Ctrl+F</b> or choose <b>View › Search layers…</b>. Layers comes out if it's folded.</li>"
             + "<li>Type in the <b>Search layers…</b> box under the panel's header.</li>"
             + "<li>Press <b>Enter</b> to select every match on the map and bring the first into view.</li>"
-            + "<li>To clear the search, press <b>Esc</b>, double-click the box or select its <b>×</b>. This box has no Tag tick.</li>"
+            + "<li>To clear the search, press <b>Esc</b>, double-click the box or select its <b>×</b>. This box has no Tag select.</li>"
             + "</ol>"
             + "<h4>What you see</h4>"
             + "<p>The search matches any part of these, ignoring capitals:</p>"
@@ -969,7 +969,7 @@ function topics() {
             "<p>While you edit, with <b>Press to find</b> on (the default), press the button or hat on the device. Its chip is selected and scrolled into view, and a control with no chip is lit in the pool. To filter the pool to it, turn on <b>Filter the pool to a control that isn't on the map</b> in Device Map Options. Or press <b>Ctrl+F</b> and type the control's name. See <a href=\"topic:device-mapping-editor-select\">Select items and find a control</a>.</p>",
             ["device-mapping-editor-select", "device-mapping-editor-search-layers"]),
         t("device-mapping-editor-qa-other-hand", "Common questions", "How do I lay out the other hand's stick?",
-            "<p>Open the other stick and choose <b>Edit Mapping</b>. Then choose <b>Edit › Copy Device Map from Device</b> with <b>Mirror left to right</b> ticked. See <a href=\"topic:device-mapping-editor-copy-from-device\">Copy a device map from another device</a>.</p>",
+            "<p>Open the other stick and choose <b>Edit Mapping</b>. Then choose <b>Edit › Copy Device Map from Device</b> with <b>Mirror left to right</b> selected. See <a href=\"topic:device-mapping-editor-copy-from-device\">Copy a device map from another device</a>.</p>",
             ["device-mapping-editor-copy-from-device", "device-mapping-editor-mirror"]),
         t("device-mapping-editor-qa-lost-edits", "Common questions", "The program closed before I saved: are my edits gone?",
             "<p>Not if <b>Keep recovery copies</b> is on in Device Map Options. It's on by default. Open the device again, choose <b>Restore</b>, then save. See <a href=\"topic:device-mapping-editor-options\">Device Map Options</a>.</p>",
