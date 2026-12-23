@@ -59,6 +59,7 @@ ALLOW_NEAR: dict[str, str] = {
     "two ticks in a row": "a poll tick (15)",
     '"Needs a Run" reads badly': "names the old wording to say it is gone (13 S147)",
     'not "Needs a Run"': "names the old wording to say it is gone (13 S147)",
+    '"each window remembers its own tick"': "the user's own words, quoted in a list (01 S134, S141, gripe 115)",
 }
 
 # Statements that define the rule and so name the old words.
