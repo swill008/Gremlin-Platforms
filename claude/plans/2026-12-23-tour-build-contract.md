@@ -97,3 +97,29 @@ time. If a group needs a file another group owns, it asks the lead and does not 
 
 | Item | Page and S refs |
 |---|---|
+| T1 | 01 S252, S240 (the check after the list, cached per file), S212 |
+| T2 | 01 S132, S240; gap PRIVACY-PLACEHOLDER-PATH |
+| T4 | 02 S151 (S154 unchanged); gap NAMES-DEVICE-HISTORY |
+| T5 | 01 S236, S237, S233 ("Last run"); gap DOCTOR-FALSE-OK |
+| T6 | 13 S147 (keeps refusing; the wording is wave 2, with T29) |
+| T7 | 01 S146 (1); 13 S124 (S119 unchanged); gap TRACE-OOS-SAME-NAME |
+| T8 | 09 S195 |
+| T10 | 01 S146 (4) |
+| T11 | 01 S185 (1, 2); gap TRACE-ROW-LIST-FIXED |
+| T12 | 01 S185 (3), S149 (2) |
+| T14 | 01 S251, S212 |
+| T15 | 01 S253 |
+| T16 | 01 S213 |
+| T17 | 01 S254 |
+| T18 | none (not wanted; recorded in 01 section 12, D-TOUR-2026-12-23) |
+| T19 | 01 S251 (real size, pictures kept, screenshots in Suggested) |
+| T20 | 01 S250, S65 |
+| T21 | glossary row "Choosing something with a checkbox or check mark"; 13 S160 (wave 2) |
+| T22 | 01 S253 |
+| T23 | 01 S146 (2); 13 S87; gap TRACE-HOOK-SILENT (13) |
+| T24 | 01 S146 (3); 13 S88; 02 S151; gap TRACE-CONTROLS-NULL-NAME (13) |
+| T25 | 01 S149 (1); 09 S196 |
+| T26 | 09 S196; 10 S81; 05 S159 |
+| T28 | 01 S248, S249, S250, S40, S42, S55 (unchanged), S96, S100, S101, S112, S124, S149 (3-5), S233; 02 S115, S116; 13 S87, S88, S140; gap TRACE-COPIES-OPEN (waits for the user) |
+| T29 | glossary row "The profile while Run is on, in sentences" (rule already there); decision 01 section 12 D-TOUR-2026-12-23; 13 S147 (wave 2) |
+| All | gap TOUR-2026-12-23-UNBUILT (01) until every "(not built yet: tour build ...)" tag reads built |
