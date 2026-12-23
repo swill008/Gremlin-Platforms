@@ -9,9 +9,9 @@ use windows::core::{GUID, HSTRING};
 use windows::Win32::Storage::FileSystem::GetShortPathNameW;
 use windows::Win32::System::Com::CoTaskMemFree;
 use windows::Win32::UI::Shell::{
-    FOLDERID_Desktop, FOLDERID_Documents, FOLDERID_Downloads, FOLDERID_Music, FOLDERID_Pictures,
-    FOLDERID_RoamingAppData, FOLDERID_SavedGames, FOLDERID_SkyDrive, FOLDERID_Videos,
-    SHGetKnownFolderPath, KF_FLAG_DEFAULT,
+    FOLDERID_Desktop, FOLDERID_Documents, FOLDERID_Downloads, FOLDERID_Favorites, FOLDERID_Links,
+    FOLDERID_LocalAppData, FOLDERID_Music, FOLDERID_Pictures, FOLDERID_RoamingAppData,
+    FOLDERID_SavedGames, FOLDERID_SkyDrive, FOLDERID_Videos, SHGetKnownFolderPath, KF_FLAG_DEFAULT,
 };
 
 use super::{USER, USER_FOLDER, USER_IN_NAMES};
@@ -162,7 +162,7 @@ pub type Folder = (String, &'static str);
 
 /// Windows' known folders that are replaced wherever they are (01 S132): the mark each becomes
 /// and its id. The one list: the privacy check reads the marks from here too.
-const KNOWN_FOLDERS: [(&str, GUID); 9] = [
+const KNOWN_FOLDERS: [(&str, GUID); 12] = [
     ("<Desktop>", FOLDERID_Desktop),
     ("<Documents>", FOLDERID_Documents),
     ("<Downloads>", FOLDERID_Downloads),
@@ -172,6 +172,9 @@ const KNOWN_FOLDERS: [(&str, GUID); 9] = [
     ("<OneDrive>", FOLDERID_SkyDrive),
     ("<Saved Games>", FOLDERID_SavedGames),
     ("<AppData>", FOLDERID_RoamingAppData),
+    ("<Local AppData>", FOLDERID_LocalAppData),
+    ("<Favorites>", FOLDERID_Favorites),
+    ("<Links>", FOLDERID_Links),
 ];
 
 /// The marks of [`KNOWN_FOLDERS`] (the privacy check reads them as placeholders).
@@ -194,9 +197,18 @@ fn known_folder_path(id: &GUID) -> Option<String> {
 
 /// The known folders as they are on this PC, each with its mark (01 S132).
 pub fn known_folders() -> Vec<Folder> {
-    let paths: Vec<(String, &'static str)> = KNOWN_FOLDERS
-        .iter()
-        .filter_map(|(mark, id)| known_folder_path(id).map(|path| (path, *mark)))
+    known_folders_from(
+        KNOWN_FOLDERS
+            .iter()
+            .filter_map(|(mark, id)| known_folder_path(id).map(|path| (path, *mark)))
+            .collect(),
+    )
+}
+
+/// [`known_folders`] for the given paths (tests give their own).
+pub(crate) fn known_folders_from(paths: Vec<(String, &'static str)>) -> Vec<Folder> {
+    let paths: Vec<(String, &'static str)> = paths
+        .into_iter()
         // A known folder that is a whole drive (`D:\`) would hide every path on that drive and
         // the privacy check would no longer see a drive: leave it out.
         .filter(|(path, _)| path_parts(path).len() > 1)
