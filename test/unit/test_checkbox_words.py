@@ -14,10 +14,13 @@ running", never "Needs a Run", "No Run", "Start the Run" or "while Run is on"
 (the lowercase "needs a run", "start the run" and "while run is on" too).
 
 Scans the text people read: string literals passed to qsTr(...) and plain
-text: / title: / ToolTip.text: / placeholderText: literals in qml/**/*.qml and
-theme/**/*.qml, the prose in qml/help/*.js, release-notes/DRAFT-next.md, the
-Idea and Use columns of claude/glossary.md and the spec statements (lines
-starting "- **S") in claude/program-map/*.md.
+text: / title: / ToolTip.text: / placeholderText: literals in qml/**/*.qml,
+theme/**/*.qml and plugins/**/*.qml, the string values in plugins/**/*.json
+(the plugins' Help text), the string literals in installer/gremlin_platforms.iss
+(the installer text people see; comments are skipped), the prose in
+qml/help/*.js, release-notes/DRAFT-next.md, the Idea and Use columns of
+claude/glossary.md and the spec statements (lines starting "- **S") in
+claude/program-map/*.md.
 
 Allowed: text inside backticks (internal names such as `ticked`), a
 "(was: ...)" history part, and a real timer or clock tick (a tick next to
@@ -28,6 +31,7 @@ files are read as text; no Qt is needed.
 from __future__ import annotations
 
 import re
+import sys
 from pathlib import Path
 
 _ROOT = Path(__file__).resolve().parents[2]
@@ -161,6 +165,37 @@ def js_texts(source: str) -> list[tuple[int, str]]:
     return out
 
 
+# Pascal (Inno Setup [Code]) comments, then string literals: '' is a quote in a
+# string. A ; at a line start is an Inno comment. The comments come first so an
+# apostrophe in one ("Microsoft's") does not start a string.
+_PASCAL_TOKEN = re.compile(
+    r"\{.*?\}|\(\*.*?\*\)|//[^\n]*|^;[^\n]*|'((?:[^'\n]|'')*)'",
+    re.DOTALL | re.MULTILINE,
+)
+# A JSON string; a key is one followed by a colon.
+_JSON_STRING = re.compile(r'"((?:[^"\\\n]|\\.)*)"(\s*[:,\]}])?')
+
+
+def iss_texts(source: str) -> list[tuple[int, str]]:
+    """(line, text) of the string literals in an Inno Setup script."""
+    out = []
+    for m in _PASCAL_TOKEN.finditer(source):
+        if m.group(1) is not None:
+            body = m.group(1).replace("''", "'")
+            out.append((source.count("\n", 0, m.start()) + 1, body))
+    return out
+
+
+def json_texts(source: str) -> list[tuple[int, str]]:
+    """(line, text) of the string values (not keys) in a JSON file."""
+    out = []
+    for m in _JSON_STRING.finditer(source):
+        if m.group(2) and m.group(2).rstrip().endswith(":"):
+            continue
+        out.append((source.count("\n", 0, m.start()) + 1, _unescape(m.group(1))))
+    return out
+
+
 def _read(path: Path) -> str:
     return path.read_text(encoding="utf-8")
 
@@ -176,10 +211,17 @@ def scan_all() -> list[str]:
         for w in find_words(text):
             found.append(f"{where}: '{w}': {text.strip()[:140]}")
 
-    for top in ("qml", "theme"):
+    for top in ("qml", "theme", "plugins"):
         for path in sorted((_ROOT / top).rglob("*.qml")):
             for n, text in qml_texts(_read(path)):
                 add(f"{_rel(path)}:{n}", text)
+    for path in sorted((_ROOT / "plugins").rglob("*.json")):
+        for n, text in json_texts(_read(path)):
+            add(f"{_rel(path)}:{n}", text)
+    installer = _ROOT / "installer" / "gremlin_platforms.iss"
+    if installer.exists():
+        for n, text in iss_texts(_read(installer)):
+            add(f"{_rel(installer)}:{n}", text)
     for path in sorted((_ROOT / "qml" / "help").glob("*.js")):
         for n, text in js_texts(_read(path)):
             add(f"{_rel(path)}:{n}", text)
@@ -285,6 +327,56 @@ def test_scan_finds_an_added_tick_word(tmp_path: Path) -> None:
     path.write_text('Text { text: qsTr("Tick the box") }\n', encoding="utf-8")
     texts = qml_texts(_read(path))
     assert texts and find_words(texts[0][1])
+
+
+def test_iss_scan_reads_only_string_literals() -> None:
+    iss = (
+        "[Code]\n"
+        "{ Tick the box }\n"
+        "(* ticked here *)\n"
+        "// ticked too\n"
+        "; a ticked line comment\n"
+        "  Microsoft's newest runtime, when ticked. }\n"
+        "  Lbl := CreateOutputProgressPage('Drivers',\n"
+        "    'Installing the drivers you ticked.');\n"
+        "  Msg := 'It''s ticked';\n"
+    )
+    assert [t for _n, t in iss_texts(iss)] == [
+        "Drivers",
+        "Installing the drivers you ticked.",
+        "It's ticked",
+    ]
+
+
+def test_json_scan_reads_only_string_values() -> None:
+    js = '{\n  "tickSeconds": 30,\n  "help": "Tick the box",\n  "list": ["Untick it"]\n}\n'
+    assert [t for _n, t in json_texts(js)] == ["Tick the box", "Untick it"]
+
+
+def test_scan_all_covers_plugins_installer_and_plugin_json(
+    tmp_path: Path, monkeypatch
+) -> None:
+    """scan_all reads plugins/**/*.qml, plugins/**/*.json and the installer."""
+    (tmp_path / "plugins" / "p" / "ui").mkdir(parents=True)
+    (tmp_path / "plugins" / "p" / "data").mkdir()
+    (tmp_path / "installer").mkdir()
+    (tmp_path / "claude").mkdir()
+    (tmp_path / "plugins" / "p" / "ui" / "A.qml").write_text(
+        'Text { text: qsTr("Tick the box") }\n', encoding="utf-8"
+    )
+    (tmp_path / "plugins" / "p" / "data" / "h.json").write_text(
+        '{"help": "Untick it"}\n', encoding="utf-8"
+    )
+    (tmp_path / "installer" / "gremlin_platforms.iss").write_text(
+        "[Code]\n  L := 'Installing the drivers you ticked.';\n", encoding="utf-8"
+    )
+    (tmp_path / "claude" / "glossary.md").write_text("", encoding="utf-8")
+    monkeypatch.setattr(sys.modules[__name__], "_ROOT", tmp_path)
+    found = scan_all()
+    assert len(found) == 3, found
+    assert any("plugins/p/ui/A.qml" in f for f in found)
+    assert any("plugins/p/data/h.json" in f for f in found)
+    assert any("installer/gremlin_platforms.iss" in f for f in found)
 
 
 def test_no_tick_or_profile_running_words_in_reader_text() -> None:

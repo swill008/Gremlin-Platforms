@@ -246,7 +246,7 @@ QtObject {
         }
         var note = qsTr("Added: %1").arg((res.willAdd || []).join(", "))
         if ((res.willTick || []).length)
-            note += " " + qsTr("Ticked in the vJoy output module: %1.").arg(res.willTick.join(", "))
+            note += " " + qsTr("Selected in the vJoy output module: %1.").arg(res.willTick.join(", "))
         _note = note
         _lastUndo = "bindings"
         _reload.refreshLinks()

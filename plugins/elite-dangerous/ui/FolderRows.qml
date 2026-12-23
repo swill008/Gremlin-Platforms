@@ -89,7 +89,7 @@ ColumnLayout {
         }
         HelpMark {
             noAction: "Only shows its help text; nothing to run"
-            text: qsTr("Gremlin changes Elite's keybinds files (Make Active, Rebind in Elite) only in Elite's standard Bindings folder unless you tick this for the folder you typed. Choosing another folder clears it.")
+            text: qsTr("Gremlin changes Elite's keybinds files (Make Active, Rebind in Elite) only in Elite's standard Bindings folder unless you select this for the folder you typed. Choosing another folder clears it.")
         }
         Item { Layout.fillWidth: true }
     }

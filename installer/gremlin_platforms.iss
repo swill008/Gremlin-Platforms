@@ -2769,14 +2769,14 @@ begin
     IntToStr(DriversPage.SurfaceHeight) + ', vJoy rows shown ' +
     IntToStr(VJoyVisibleRows) + ', box border ' + IntToStr(EdgeW) +
     ', scroll bar ' + IntToStr(BarW) + ' in ' + IntToStr(ScrollW) +
-    ', tick box column ' + IntToStr(BoxW));
+    ', checkbox column ' + IntToStr(BoxW));
   FillVJoyRows;
   UpdateVJoyControls;
   DriverDownloadPage := CreateDownloadPage('Drivers',
     'Downloading the newer driver versions.', nil);
   DriverDownloadPage.ShowBaseNameInsteadOfUrl := True;
   DriverProgressPage := CreateOutputProgressPage('Drivers',
-    'Installing the drivers you ticked.');
+    'Installing the drivers you selected.');
   RuntimeProgressPage := CreateOutputProgressPage(RuntimeName,
     'Gremlin-Platforms needs it to run.');
 end;
