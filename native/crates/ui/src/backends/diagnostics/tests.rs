@@ -449,6 +449,8 @@ fn the_tracer_control_ticks_through_the_tracer() {
                 axes: Vec::new(),
                 buttons: 0,
                 hats: 0,
+                connected: true,
+                last_seen: None,
             }]
         }
         fn targets(&self, _device: &str) -> std::collections::HashMap<(String, i32), String> {
