@@ -340,6 +340,13 @@ def test_screens_list_answers_each_screen(program: Program) -> None:
 def test_a_window_moves_onto_a_listed_screen(program: Program) -> None:
     title = _main_title(program)
     target = _screens(program)[0]
+    if not target["name"]:
+        # Qt's off-screen platform (every test copy) leaves its one screen unnamed, so
+        # window.move cannot name it and refuses the empty name (13 S142; gap
+        # FT-SCREEN-NO-NAME on page 13). On Windows each screen is named (\\.\DISPLAYn)
+        # and the move below runs.
+        _refused(program, "bad_args", "window.move", window=title, screen="")
+        return
     moved = program.call("window.move", window=title, screen=target["name"])
     assert moved["screen"] == target["name"] and moved["window"] == title
     assert _inside(moved, [target])
