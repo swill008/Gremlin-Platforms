@@ -21,6 +21,7 @@
 - core/src/doctor.rs doc-comment example "Data folders inside the data folder" (NAMES-DOCTOR, cosmetic).
 
 ## Close-out (user 13:41: "for now, we need to close this out, so we can do the redesign that is waiting")
+- Question 10 ANSWERED (user 13:57, "a"): the checkpoint is the code, the quick tests (fmt, the 4 clippy lines, the Rust crate suites, the changed Python tests, the lint baseline, and the box's Windows check), ONE build, and every window opened off-screen (postbuild.sh step 2). The window audit, parity_ui, the behaviour test, the control API reference, the picture compare, the screenshot review and any install move to the redesign's first full build; the "(not built yet: tour build ...)" tags stay until then. The hand-over says exactly what the checkpoint did and did not check.
 - In the checkpoint: the four fixers running (LOGS-FIX, DOCTOR-FIX, TRACE-FIX3, SAVE-FIX3) and PRIV-FIX2 (it undoes false alarms PRIV-FIX itself added). Then compile check 11 with the full crate suites, the ONE build, postbuild.sh, the picture compare, screenshots, install on the user's word, the final docs pass, the local checkpoint tag, the hand-over.
 - After the checkpoint (not in this build): every other queued item above (SAVE-FIX4, the threads and glossary items, the doctor "Last run" double, WindowLogFiles' name click, the subject splits, the portability fixes), GROWTH-RATCHET (the user looks at it again at the checkpoint), and any new box finding that is not a blocker.
 
