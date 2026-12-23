@@ -37,6 +37,10 @@ _LOGS = "a log or trace file the program appends to and turns over, not a data f
 _MOVE = "moves or copies a file that is already there (a rename or a copy), not a save"
 _DOWNLOAD = "a download's .part file, renamed when the download is whole"
 _OS = "a short-lived work file of a Windows call (a script or a result), not data"
+_PROBE = (
+    "the doctor's write check (01 S236, S237): one empty probe file made and removed, "
+    "writes no data"
+)
 
 # Direct writes outside the shared save, each with its reason (setting 30 a).
 ALLOWED: dict[str, str] = {
@@ -129,36 +133,29 @@ ALLOWED: dict[str, str] = {
     "native/crates/plugin_elite/src/util.rs": (
         "a plugin crate: no link to the program's core (setting 30 a)"
     ),
-}
-
-# TEMP (TMP-1242): removed at the move of these saves to the shared save (S242)
-# Data-file saves that still write by themselves: files the 2026-12-22 contract gives
-# no owner. Each must move to the shared save; then its entry goes (or, for a file
-# that keeps only markers, moves to ALLOWED with that reason).
-TO_MOVE: dict[str, str] = {
-    "native/crates/core/src/library/disk.rs": (
-        "the Library's files (a temporary file, then a rename)"
-    ),
+    "native/crates/app/src/doctor_checks/access.rs": _PROBE,
+    "native/crates/app/src/doctor_checks/folders.rs": _PROBE,
     "native/crates/core/src/library_build.rs": (
-        "a built Library file (a temporary file, then a rename)"
+        "Export to the file the person picked, not a data file: written beside it, "
+        "read back and checked before it replaces the old one (D-XI-FIXES 3); and "
+        "write_problem's probe, which writes nothing"
     ),
-    "native/crates/core/src/library_copy/disk.rs": "a copied Library profile",
-    "native/crates/core/src/library_copy/helpers.rs": "a Library copy's current file",
-    "native/crates/core/src/library_profiles.rs": (
-        "a Library profile (a temporary file, then a rename)"
+    "native/crates/app/src/previous_run.rs": (
+        "the previous-run marker in the logs folder (01 S233), not a data file"
     ),
-    "native/crates/core/src/recovery.rs": (
-        "a recovery copy (a temporary file, then a rename)"
+    "native/crates/app/src/session_record.rs": (
+        "a session recording in the diagnostics folder (13 S148), never a data file"
+    ),
+    "native/crates/os_win/src/crash_dump.rs": (
+        "the memory dump program.dump asks for (13 S156), a new file, never a data file"
     ),
     "native/crates/core/src/plugins/state.rs": (
-        "the program's plugin state (and its call and quit markers)"
+        "the plugins' in-call, quit and remove markers (15 S7), not data; the state "
+        "file goes through the shared save"
     ),
     "native/crates/core/src/screen_saver/device_disable.rs": (
-        "Screen Saver Mode's list of disabled devices"
-    ),
-    "native/crates/app/src/library_owners.rs": "a Library file written by its owner",
-    "native/crates/app/src/library_store/pack.rs": (
-        "a Device Pack's pictures in a device folder"
+        "keeps a damaged list of disabled devices aside as a .bad copy (a rename); the "
+        "list goes through the shared save"
     ),
 }
 
@@ -198,8 +195,8 @@ def writers() -> dict[str, list[int]]:
 
 
 def outside(found: dict[str, list[int]]) -> dict[str, list[int]]:
-    """The writers that are neither the owner nor on a list."""
-    listed = set(ALLOWED) | set(TO_MOVE) | {_OWNER}
+    """The writers that are neither the owner nor on the allowed list."""
+    listed = set(ALLOWED) | {_OWNER}
     return {f: lines for f, lines in found.items() if f not in listed}
 
 
@@ -234,7 +231,7 @@ def test_settings_and_history_write_through_the_shared_save() -> None:
         "native/crates/core/src/history/files.rs",
     ):
         assert moved not in found, (moved, found.get(moved))
-        assert moved not in ALLOWED and moved not in TO_MOVE
+        assert moved not in ALLOWED
     history = (_ROOT / "native/crates/core/src/history/files.rs").read_text(
         encoding="utf-8"
     )
@@ -244,10 +241,39 @@ def test_settings_and_history_write_through_the_shared_save() -> None:
     assert re.search(r"#\[track_caller\]\s*pub fn write_bytes\(", owner)
 
 
+# The saves that wrote by themselves until TMP-1242 (FT-FILES-TOMOVE) and now go through
+# the shared save; the two with markers or a .bad rename left are on ALLOWED for those.
+MOVED = (
+    "native/crates/core/src/library/disk.rs",
+    "native/crates/core/src/library_copy/disk.rs",
+    "native/crates/core/src/library_copy/helpers.rs",
+    "native/crates/core/src/library_profiles.rs",
+    "native/crates/core/src/recovery.rs",
+    "native/crates/app/src/library_owners.rs",
+    "native/crates/app/src/library_store/pack.rs",
+)
+KEEP_MARKERS = (
+    "native/crates/core/src/plugins/state.rs",
+    "native/crates/core/src/screen_saver/device_disable.rs",
+)
+
+
+def test_the_moved_saves_go_through_the_shared_save() -> None:
+    """Fails on the old code: each of these wrote its own temporary file and rename (or
+    wrote in place) and was on the TO_MOVE list (TMP-1242)."""
+    found = writers()
+    for moved in MOVED:
+        assert moved not in found, (moved, found.get(moved))
+        assert moved not in ALLOWED, moved
+    for path in MOVED + KEEP_MARKERS:
+        text = (_ROOT / path).read_text(encoding="utf-8")
+        cut = _TEST_MOD.search(text)
+        program = text[: cut.start()] if cut else text
+        assert "module_file_io::write_bytes(" in program, path
+
+
 def test_every_listed_file_still_writes_and_has_a_reason() -> None:
     found = writers()
-    for listed in (ALLOWED, TO_MOVE):
-        for path, reason in listed.items():
-            assert path in found, f"{path} no longer writes directly: unlist it"
-            assert reason.strip(), path
-    assert not set(ALLOWED) & set(TO_MOVE)
+    for path, reason in ALLOWED.items():
+        assert path in found, f"{path} no longer writes directly: unlist it"
+        assert reason.strip(), path
