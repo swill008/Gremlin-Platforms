@@ -185,7 +185,7 @@ def draw_open():
             ticked_box(ld, X_DEV_BOX, cyr - 9)
             arrow_right(ld, X_DEV_ARROW, cyr, GREY)
             hover = (text_x(kind) + ld.textlength(text, font=font), LIST_TOP + cyr)
-            udev_y = LIST_TOP + cyr
+            LIST_TOP + cyr
         elif kind == "uoos":
             ticked_box(ld, X_SUB_BOX, cyr - 9)
         elif kind == "dev":

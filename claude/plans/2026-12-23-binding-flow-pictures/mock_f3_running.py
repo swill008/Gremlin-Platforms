@@ -19,7 +19,7 @@ def render(variant):
 
     MENU, PANEL, HEAD, FIELD, BORDER, STATUS = (17, 17, 19), (24, 24, 27), (39, 39, 42), (0, 0, 0), (82, 82, 91), (31, 31, 31)
     TEXT, MUTED, DIM = (228, 228, 231), (150, 150, 158), (100, 100, 108)
-    BLUE, GREEN, AMBER, ORANGE, RED = (52, 98, 235), (72, 200, 120), (232, 196, 110), (251, 191, 36), (225, 80, 80)
+    BLUE, GREEN, AMBER, ORANGE, _RED = (52, 98, 235), (72, 200, 120), (232, 196, 110), (251, 191, 36), (225, 80, 80)
     CANVAS, DOT, LANE = (20, 20, 23), (48, 48, 54), (27, 27, 31)
     F = "C:/Windows/Fonts/"
     f15 = ImageFont.truetype(F + "segoeui.ttf", 16)
@@ -30,7 +30,6 @@ def render(variant):
     fsym = ImageFont.truetype(F + "seguisym.ttf", 19)
     fmark = ImageFont.truetype(F + "seguisb.ttf", 18)
     marks = []
-    LIVE = True
     ON = GREEN
 
     # ---- menu bar: File Edit View Insert Arrange Help (Leader and Format go)

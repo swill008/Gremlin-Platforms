@@ -1,7 +1,6 @@
 """Mock-up on the user's real Save Diagnostics screenshot: the parts become parents of a file
 tree (tri-state ticks), each file can be ticked, All / None, and sortable column headers.
 Run: python -I mock_tree.py <source.png> <out.png>"""
-import math
 import sys
 
 from PIL import Image, ImageDraw, ImageFont

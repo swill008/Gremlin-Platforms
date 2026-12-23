@@ -50,6 +50,11 @@ extend-select = ["ANN", "I", "E501"]
 [tool.ruff.lint.per-file-ignores]
 # Picture scripts kept with an audit as its record (not program code), in mockups/ or below.
 "claude/audits/**/mockups/**/*.py" = ["ANN", "E501", "E401", "E402", "E701", "E702"]
+# The same for the picture and demo scripts kept with a plan or an audit (2026-12-23, the lead,
+# following 7bc4bce4d): they draw record pictures and are never part of the program. Star imports
+# (F403, F405) come from their shared drawing module.
+"claude/plans/**/*-pictures/**/*.py" = ["ANN", "E501", "E401", "E402", "E701", "E702", "E741", "F403", "F405", "I001"]
+"claude/audits/2026-12-2*/**/*.py" = ["ANN", "E501", "E401", "E402", "E701", "E702", "E741", "F403", "F405", "I001"]
 
 [tool.pyright]
 include = ["tools/gremlin_mcp"]

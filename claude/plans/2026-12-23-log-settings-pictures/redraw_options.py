@@ -43,7 +43,7 @@ def pill(im, text, x, y):
 
 def nav_add_logs(img, selected_logs):
     """Insert 'Logs' after 'Folders' in the left list; lower group moves down 38 px."""
-    bg = img.getpixel((100, 600))
+    img.getpixel((100, 600))
     strip = img.crop((0, 600, 200, 601))
     group = img.crop((0, 310, 200, 490))
     for y in range(310, 348):
