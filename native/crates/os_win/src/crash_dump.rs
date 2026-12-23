@@ -9,8 +9,10 @@
 //! Every dump, a crash's and an on-request one ([`write_dump_now`], 13 S156), also lists the
 //! open handles and the memory regions (01 S234), and holds no more memory contents.
 //!
-//! [`install`] sets the process's unhandled-exception filter once. `crash.log` is appended
-//! to, so an earlier crash is kept. Panics are not crashes: the panic hook logs those.
+//! [`install`] sets the process's unhandled-exception filter once. A crash only appends to
+//! `crash.log`; the program rotates it at the next start and keeps the newest crash dumps
+//! ([`prune`]), after the previous-run check has read them (01 S249). Panics are not crashes:
+//! the panic hook logs those.
 //!
 //! The filter runs after the crash, in the crashing thread, and uses no Rust heap, as
 //! `faulthandler` did not allocate: everything it needs is made by [`install`] (the folder
@@ -43,6 +45,9 @@ use windows::Win32::System::Threading::{
 
 /// The crash log's file name in the logs folder (01 S100).
 pub const CRASH_LOG: &str = "crash.log";
+
+mod keep;
+pub use keep::{is_crash_dump, prune};
 
 /// The most units a file path may have (folder plus name), made by [`install`].
 const PATH_UNITS: usize = 1024;

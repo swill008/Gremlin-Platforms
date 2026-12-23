@@ -409,16 +409,6 @@ pub(super) const DISPLAY_DEBUG: &[Spec] = &[
     Spec {
         section: "debug",
         group: "trace",
-        name: "max-mb",
-        kind: PropertyType::Int,
-        default: Def::Int(5),
-        description: "Trace: trace.log max size in MB.",
-        properties: "{\"min\": 1, \"max\": 1000}",
-        expose: false,
-    },
-    Spec {
-        section: "debug",
-        group: "trace",
         name: "axis-rate",
         kind: PropertyType::Float,
         default: Def::Float(10.0),

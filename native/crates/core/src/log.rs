@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! The system log: every `log` record as one line in a file and a ring buffer of recent
-//! lines, in the old system log's format (`%(asctime)s %(levelname)10s %(message)s`).
-//! Also the panic hook, which logs a panic with its thread, place and backtrace.
+//! lines, in the old system log's format (`%(asctime)s %(levelname)10s %(message)s`). A file
+//! given limits ([`SystemLog::rotating`]: the Device Helper's log) rotates while it is written,
+//! by `log_file`'s rule (01 S249). Also the panic hook, which logs a panic with its thread,
+//! place and backtrace.
 
 use std::any::Any;
 use std::backtrace::Backtrace;
@@ -22,6 +24,7 @@ use time::{OffsetDateTime, UtcOffset};
 
 use crate::clock::{Clock, SystemClock};
 use crate::error::{GremlinError, Result};
+use crate::log_file::{self, LimitsFn};
 use crate::sync::lock;
 
 /// The level's name as the system log writes it.
@@ -95,7 +98,10 @@ pub fn panic_text(payload: &(dyn Any + Send)) -> String {
 
 /// The system log: a file (optional) and the last `capacity` lines in memory.
 pub struct SystemLog {
+    path: Option<PathBuf>,
     file: Mutex<Option<File>>,
+    /// The size and number of older copies the file rotates at; none: it only grows.
+    limits: Option<LimitsFn>,
     ring: Mutex<VecDeque<String>>,
     capacity: usize,
     level: LevelFilter,
@@ -120,7 +126,9 @@ impl SystemLog {
     pub fn new(path: Option<&Path>, capacity: usize, level: LevelFilter) -> Result<Self> {
         let file = path.map(open_append).transpose()?;
         Ok(Self {
+            path: path.map(Path::to_path_buf),
             file: Mutex::new(file),
+            limits: None,
             ring: Mutex::new(VecDeque::with_capacity(capacity.min(4096))),
             capacity,
             level,
@@ -132,6 +140,12 @@ impl SystemLog {
     /// The same log writing its lines in `style`.
     pub fn with_style(mut self, style: LineStyle) -> Self {
         self.style = style;
+        self
+    }
+
+    /// The same log with its file rotating by what `limits` gives at each line.
+    pub fn rotating(mut self, limits: LimitsFn) -> Self {
+        self.limits = Some(limits);
         self
     }
 
@@ -152,10 +166,26 @@ impl SystemLog {
             LineStyle::System => format_line(self.clock.now(), level, message),
             LineStyle::HelperPlain => format_line_plain(self.clock.now(), level, message),
         };
-        if let Some(file) = lock(&self.file).as_mut() {
+        // Asked before the file's lock.
+        let limits = self.limits.as_ref().map(|limits| limits());
+        let mut file = lock(&self.file);
+        if let (Some(limits), Some(path)) = (limits, &self.path) {
+            let size = file
+                .as_ref()
+                .and_then(|f| f.metadata().ok())
+                .map_or(0, |m| m.len());
+            if file.is_some() && log_file::due(size, line.len() as u64 + 1, limits.max_bytes) {
+                *file = None;
+                // A rotation that fails (a viewer holds the file) is tried at the next line.
+                let _ = log_file::rotate(path, limits.copies);
+                *file = open_append(path).ok();
+            }
+        }
+        if let Some(file) = file.as_mut() {
             // A failed log write has nowhere to be reported.
             let _ = writeln!(file, "{line}");
         }
+        drop(file);
         let mut ring = lock(&self.ring);
         if self.capacity > 0 {
             if ring.len() == self.capacity {
@@ -295,6 +325,41 @@ pub(crate) mod tests {
         );
         drop(log);
         let _ = std::fs::remove_file(&path);
+    }
+
+    // 01 S249: a rotating system log (the Device Helper's) keeps the size and number of older
+    // copies it is given, asked at each line. Fails on the old code: the file was only ever
+    // appended to (no `rotating`).
+    #[test]
+    fn a_rotating_file_keeps_its_size_and_copies() {
+        use crate::log_file::{copies, limits, numbered, Limits};
+        let path = temp_path("rotating.log");
+        for copy in copies(&path) {
+            let _ = std::fs::remove_file(copy);
+        }
+        let clock = VirtualClock::new(SystemTime::UNIX_EPOCH, Duration::ZERO);
+        let log = SystemLog::new(Some(&path), 0, LevelFilter::Info)
+            .unwrap()
+            .with_clock(Arc::new(clock))
+            .rotating(limits::fixed(Limits {
+                max_bytes: 200,
+                copies: 2,
+            }));
+        for n in 0..20 {
+            log.write(Level::Info, &format!("line {n:02}"));
+        }
+        assert_eq!(copies(&path), [numbered(&path, 1), numbered(&path, 2)]);
+        for file in [path.clone(), numbered(&path, 1), numbered(&path, 2)] {
+            let text = std::fs::read_to_string(&file).unwrap();
+            assert!(text.len() <= 200, "{}", file.display());
+            assert!(text.lines().all(|l| l.contains("       INFO line ")));
+        }
+        let text = std::fs::read_to_string(&path).unwrap();
+        assert!(text.trim_end().ends_with("INFO line 19"), "{text}");
+        drop(log);
+        for file in [path.clone(), numbered(&path, 1), numbered(&path, 2)] {
+            let _ = std::fs::remove_file(file);
+        }
     }
 
     #[test]

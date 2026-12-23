@@ -16,7 +16,8 @@ use gremlin_helper::cli::setup_log;
 fn log_lines_have_pythons_default_format() {
     let dir = temp_dir("log-format");
     let path = dir.join("logs").join("device_helper.log");
-    assert!(setup_log(&path));
+    // No settings file: the first values.
+    assert!(setup_log(&path, &dir.join("configuration.json")));
     log::info!("Started for process 7");
     log::warn!("Bad request: None");
     log::logger().flush();

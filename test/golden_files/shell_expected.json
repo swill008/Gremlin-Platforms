@@ -1161,8 +1161,6 @@
  "qt_log": {
   "marker": "qt.log: capturing Qt messages",
   "name": "qt.log",
-  "max_bytes": 1000000,
-  "cap_bytes": 5000000,
   "stamp": "2026-12-12 09:30:05 ",
   "messages": [
    {
@@ -1170,7 +1168,6 @@
     "messages": [
      "qt.qml.binding.removal: x"
     ],
-    "cap": 5000000,
     "file": "2026-12-12 09:30:05 qt.qml.binding.removal: x\n"
    },
    {
@@ -1178,7 +1175,6 @@
     "messages": [
      "qt.log: capturing Qt messages"
     ],
-    "cap": 5000000,
     "file": "2026-12-12 09:30:05 qt.log: capturing Qt messages\n"
    },
    {
@@ -1188,7 +1184,6 @@
      "b b",
      "c"
     ],
-    "cap": 5000000,
     "file": "2026-12-12 09:30:05 a\n2026-12-12 09:30:05 b b\n2026-12-12 09:30:05 c\n"
    },
    {
@@ -1197,72 +1192,18 @@
      "",
      "x"
     ],
-    "cap": 5000000,
     "file": "2026-12-12 09:30:05 \n2026-12-12 09:30:05 x\n"
-   },
-   {
-    "name": "cap reached",
-    "messages": [
-     "aaaaaaaaaa",
-     "bbbbbbbbbb",
-     "cc",
-     "dd"
-    ],
-    "cap": 80,
-    "file": "2026-12-12 09:30:05 aaaaaaaaaa\n2026-12-12 09:30:05 bbbbbbbbbb\n2026-12-12 09:30:05 [qt.log is full for this session]\n"
-   },
-   {
-    "name": "cap exactly",
-    "messages": [
-     "x"
-    ],
-    "cap": 22,
-    "file": "2026-12-12 09:30:05 x\n"
-   },
-   {
-    "name": "cap one short",
-    "messages": [
-     "x"
-    ],
-    "cap": 21,
-    "file": "2026-12-12 09:30:05 [qt.log is full for this session]\n"
    },
    {
     "name": "non-ascii",
     "messages": [
      "Größe — 日本"
     ],
-    "cap": 5000000,
     "file": "2026-12-12 09:30:05 Größe — 日本\n"
    }
   ],
   "carriage_returns": "2026-12-12 09:30:05 one\n2026-12-12 09:30:05 two\n",
-  "unfinished_last_line": "2026-12-12 09:30:05 done\n2026-12-12 09:30:05 no newline at the end\n",
-  "rotation": [
-   {
-    "size": 99,
-    "limit": 100,
-    "moved": false,
-    "left": true
-   },
-   {
-    "size": 100,
-    "limit": 100,
-    "moved": false,
-    "left": true
-   },
-   {
-    "size": 101,
-    "limit": 100,
-    "moved": true,
-    "left": false
-   },
-   {
-    "size": 101,
-    "limit": 100,
-    "replaces_old": true
-   }
-  ]
+  "unfinished_last_line": "2026-12-12 09:30:05 done\n2026-12-12 09:30:05 no newline at the end\n"
  },
  "lock": {
   "first_locks": true,

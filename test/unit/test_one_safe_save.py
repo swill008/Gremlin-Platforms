@@ -49,6 +49,7 @@ ALLOWED: dict[str, str] = {
     "native/crates/core/src/activity_log.rs": _LOGS,
     "native/crates/core/src/log.rs": _LOGS,
     "native/crates/core/src/log_file.rs": _LOGS,
+    "native/crates/core/src/log_file/copies.rs": _LOGS,
     "native/crates/core/src/trace/state.rs": _LOGS,
     "native/crates/core/src/trace/storage.rs": (
         "a trace file the person saves from the Trace tab"

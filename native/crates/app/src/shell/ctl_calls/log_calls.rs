@@ -7,10 +7,11 @@
 //! A marker is a byte offset into the log file: `log.mark` gives the file's length before it
 //! writes its line, so `log.since {after: mark}` starts with that line. The program remembers
 //! which file (by the file's identity, not its name) each marker it handed out was in
-//! ([`Markers`], M12): when the log was rotated since (the old file renamed `<name>.1`, a new
-//! one started), the answer gives the old file's lines after the marker, then the new file's
-//! from its beginning, and says `rotated: true`. A marker the program didn't hand out falls
-//! back to the size: a file shorter than the marker was started again.
+//! ([`Markers`], M12): when the log was rotated since (the old file renamed `<name>.1`, and
+//! with more older copies kept moved on to `.2` and up, 01 S249), the answer gives that
+//! file's lines after the marker, then each newer copy's and the new file's from their
+//! beginning, and says `rotated: true`. A marker the program didn't hand out falls back to the
+//! size: a file shorter than the marker was started again.
 //!
 //! Without `after`, `log.since` is the log search (13 S155, setting 29 a): `search`.
 
@@ -64,13 +65,6 @@ impl Markers {
             .find(|(p, m, _)| p == path && *m == marker)
             .map(|(_, _, id)| *id)
     }
-}
-
-/// `<path>.1`: where a rotation moves the log (`log_file`'s `numbered`).
-fn rotated_path(path: &Path) -> PathBuf {
-    let mut name = path.as_os_str().to_os_string();
-    name.push(".1");
-    PathBuf::from(name)
 }
 
 /// The system log's level names that count as errors.
@@ -181,14 +175,18 @@ pub(crate) fn since(
     let mut lines = Vec::new();
     let mut left = max_lines;
     let mut more = false;
-    // The rotated file's lines after the marker, when it is the file the marker was in.
-    if rotated {
-        let old = rotated_path(path);
-        if was.is_some() && identity(&old) == was {
-            if let Some(read) = read_from(&old, after, contains, left) {
-                left -= read.counted;
-                more = read.more;
-                lines = read.lines;
+    // The older copy the marker was in (found by its identity): its lines after the marker,
+    // then every newer copy's whole lines, oldest first.
+    if rotated && was.is_some() {
+        let copies = gremlin_core::log_file::copies(path);
+        if let Some(at) = copies.iter().position(|copy| identity(copy) == was) {
+            for (n, copy) in copies[..=at].iter().rev().enumerate() {
+                let start = if n == 0 { after } else { 0 };
+                if let Some(read) = read_from(copy, start, contains, left) {
+                    left -= read.counted;
+                    more |= read.more;
+                    lines.extend(read.lines);
+                }
             }
         }
     }
@@ -424,7 +422,7 @@ mod tests {
         assert_eq!(next, 6);
         // More lines, then the log rotates and the new file grows past the marker.
         std::fs::write(&path, "a1\na2\na3\n").unwrap();
-        std::fs::rename(&path, rotated_path(&path)).unwrap();
+        std::fs::rename(&path, gremlin_core::log_file::numbered(&path, 1)).unwrap();
         std::fs::write(&path, "b1-long-line\nb2\n").unwrap();
         let got = since(&markers, &path, next, "", 100);
         assert_eq!(got["rotated"], true, "{got}");
@@ -434,6 +432,34 @@ mod tests {
         let got = since(&markers, &path, 16, "", 100);
         assert_eq!(got["rotated"], false);
         assert_eq!(got["lines"], json!([]));
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    // 01 S249: with more older copies kept, a log that rotated twice since the marker gives
+    // the marker's file (now `.2`) after the marker, then `.1` and the new file. Fails on the
+    // old code, which looked only at `<name>.1` (the lines in `.2` and `.1` were lost).
+    #[test]
+    fn a_log_rotated_twice_since_the_marker_gives_every_copys_lines() {
+        use gremlin_core::log_file::numbered;
+        let dir = temp("rotate-twice");
+        let path = dir.join("system.log");
+        std::fs::write(&path, "a1\n").unwrap();
+        let markers = Markers::default();
+        let next = since(&markers, &path, 0, "", 100)["next"].as_u64().unwrap();
+        std::fs::write(&path, "a1\na2\n").unwrap();
+        // Two rotations, as the writer makes them.
+        gremlin_core::log_file::rotate(&path, 3).unwrap();
+        std::fs::write(&path, "b1\n").unwrap();
+        gremlin_core::log_file::rotate(&path, 3).unwrap();
+        std::fs::write(&path, "c1-longer\nc2\n").unwrap();
+        assert!(numbered(&path, 2).exists());
+        let got = since(&markers, &path, next, "", 100);
+        assert_eq!(got["rotated"], true, "{got}");
+        assert_eq!(got["lines"], json!(["a2", "b1", "c1-longer", "c2"]));
+        // A cap stops in the copies and says there is more.
+        let got = since(&markers, &path, next, "", 2);
+        assert_eq!(got["lines"], json!(["a2", "b1"]));
+        assert_eq!(got["more"], true);
         let _ = std::fs::remove_dir_all(dir);
     }
 }
