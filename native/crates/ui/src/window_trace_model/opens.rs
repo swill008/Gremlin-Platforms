@@ -88,9 +88,9 @@ impl Opens {
         });
     }
 
-    /// One event at `now` (the program clock). The finished open's line, when this event is the
-    /// first frame that ends it.
-    pub(super) fn apply(&mut self, event: Event<'_>, now: Duration) -> Option<String> {
+    /// One event at `now` (the program clock). The finished open's name and line detail, when
+    /// this event is the first frame that ends it.
+    pub(super) fn apply(&mut self, event: Event<'_>, now: Duration) -> Option<(String, String)> {
         match event {
             Event::Mark(COMMAND, name) => {
                 self.start(name, now);
@@ -124,7 +124,8 @@ impl Opens {
                 let at = self.0.iter().position(|o| o.name == name)?;
                 let open = self.0.remove(at);
                 let frame = now.saturating_sub(open.frame_marked?);
-                return Some(line(&open, now.saturating_sub(open.started), frame));
+                let detail = line(&open, now.saturating_sub(open.started), frame);
+                return Some((open.name, detail));
             }
             Event::Drop(id, name) if is_open_step(id) => self.0.retain(|o| o.name != name),
             _ => {}
@@ -138,11 +139,11 @@ impl Opens {
     }
 }
 
-/// The one RESPONSE line of an open: `<name>: opened in 812 ms · command to component 40 ms ·
-/// window made 520 ms · first frame 252 ms`. A step that did not happen (a page makes no window)
-/// is left out.
+/// The detail of an open's RESPONSE line (its name is the control column): `opened in 812 ms ·
+/// command to component 40 ms · window made 520 ms · first frame 252 ms`. A step that did not
+/// happen (a page makes no window) is left out.
 fn line(open: &Open, total: Duration, frame: Duration) -> String {
-    let mut fields = vec![format!("{}: opened in {} ms", open.name, ms(total))];
+    let mut fields = vec![format!("opened in {} ms", ms(total))];
     for (what, took) in [
         ("command to component", open.command),
         ("window made", open.create),

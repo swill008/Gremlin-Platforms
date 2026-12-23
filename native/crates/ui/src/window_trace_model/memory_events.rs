@@ -112,13 +112,32 @@ pub(super) fn raise(kind: &str, label: &str) {
 
 /// The timer's memory release finished: `released` is its answer.
 pub(super) fn release_finished(released: bool) {
-    finish_release(
+    release_in(
+        &HELD,
         &TRIM,
-        &mut held(),
         released,
         &mut trace_memory::event,
         &mut super::trim_working_set,
     );
+}
+
+/// [`finish_release`] with the held closes locked only while their lines are written: the
+/// working-set trim (a slow system call) is made after the guard is let go (01 S232).
+fn release_in(
+    held: &Mutex<HeldCloses>,
+    trim: &Trim,
+    released: bool,
+    emit: &mut dyn FnMut(MemoryEvent, &str),
+    trim_call: &mut dyn FnMut(),
+) {
+    let mut trim_now = false;
+    {
+        let mut guard = held.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+        finish_release(trim, &mut guard, released, emit, &mut || trim_now = true);
+    }
+    if trim_now {
+        trim_call();
+    }
 }
 
 #[cfg(test)]

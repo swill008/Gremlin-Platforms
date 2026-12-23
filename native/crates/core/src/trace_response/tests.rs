@@ -1066,5 +1066,6 @@ fn no_other_code_makes_a_tool_window_by_itself() {
     assert_eq!(main.matches("Qt.createComponent(\"Dialog").count(), 0);
 }
 
+mod control_line;
 mod going_on;
 mod new_ticks;

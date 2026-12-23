@@ -230,6 +230,15 @@ impl Tracer {
         self.response_group(part, &[text.to_owned()], warning);
     }
 
+    /// One RESPONSE line with `control` in the control column (the window that opened) and
+    /// `detail` after it, written while Tracing is on and `part` is ticked (01 S229).
+    pub fn response_control_line(&self, part: ResponsePart, control: &str, detail: &str) {
+        if !self.enabled() {
+            return;
+        }
+        self.state().response_control_text(part, control, detail);
+    }
+
     /// A step's lines (the step, then its parts), written while Tracing is on and the step's
     /// part is ticked (a freeze, `None`: any part that starts the freeze detection).
     pub fn response_group(&self, part: Option<ResponsePart>, texts: &[String], warning: bool) {
