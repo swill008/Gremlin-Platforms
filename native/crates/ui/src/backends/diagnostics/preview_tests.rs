@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The dialog's file list and privacy check over the zip owner (01 S239, S240). None of these
-//! compile on the old code: the backend had no `preview` (the dialog listed no files and ran no
-//! check), and `DiagSource` had no `windows_errors`.
+//! The dialog's file tree and privacy check over the zip owner (01 S239, S240, S251, S252).
+//! None of these build on the code before the tour build: the backend had no `list` or `check`
+//! (one `preview` worked out the file names and the whole check again on every tick).
 
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::Mutex;
 use std::time::{Duration, SystemTime};
 
 use gremlin_core::clock::VirtualClock;
@@ -101,6 +102,10 @@ impl TraceControl for NoTrace {
         Vec::new()
     }
     fn tick_device(&self, _id: &str, _on: bool) {}
+    fn row_on(&self, _key: &str) -> bool {
+        false
+    }
+    fn set_row(&self, _key: &str, _on: bool) {}
 }
 
 fn setup(tag: &str) -> (Arc<Facts>, RustDiagnosticsBackend) {
@@ -133,63 +138,90 @@ fn setup(tag: &str) -> (Arc<Facts>, RustDiagnosticsBackend) {
     (facts, backend)
 }
 
-fn ids(list: &[&str]) -> Vec<String> {
-    list.iter().map(|s| (*s).to_owned()).collect()
+fn pair(part: &str, file: &str) -> (String, String) {
+    (part.to_owned(), file.to_owned())
 }
 
-/// 01 S240: the files of the ticked parts with their sizes, README.txt first, and the check
-/// over the same texts the zip gets (the user's folder replaced, so only the bare name is
-/// found). The window state is read when the job is made (the window's thread), never in it.
+/// 01 S251: every part's files come from one plan, made off the window's thread; the window
+/// state is read when the job is made (the window's thread), never in it. The pictures are
+/// never taken: their part is one estimated row, which Suggested selects (T19).
 #[test]
-fn the_preview_lists_the_files_and_checks_them_as_the_zip_is_written() {
-    let (facts, backend) = setup("files");
-    let job = backend.preview(&ids(&["logs"]));
+fn the_listing_lists_every_part_and_never_takes_the_pictures() {
+    let (facts, backend) = setup("list");
+    let job = backend.list();
     assert_eq!(facts.window_state_reads.load(Ordering::SeqCst), 1);
-    let preview = job();
+    let listing = job();
     assert_eq!(facts.window_state_reads.load(Ordering::SeqCst), 1);
-    assert_eq!(preview.files[0].0, "README.txt");
-    let log = preview
-        .files
+    assert_eq!(facts.shots_taken.load(Ordering::SeqCst), 0);
+    let logs = listing
+        .parts
         .iter()
-        .find(|(n, _)| n == "logs/system.log")
-        .expect("logs/system.log");
-    assert!(log.1 > 0);
-    assert!(preview
-        .files
+        .find(|p| p.id == "logs")
+        .expect("the logs part");
+    assert!(
+        logs.files.iter().any(|f| f.name.ends_with("system.log")),
+        "{logs:?}"
+    );
+    let shots = listing
+        .parts
         .iter()
-        .all(|(n, _)| !n.starts_with("settings/")));
+        .find(|p| p.id == preview::SHOTS)
+        .expect("the screenshots part");
+    assert_eq!(shots.files.len(), 1);
+    assert!(shots.files[0].estimated);
+    assert_eq!(shots.files[0].bytes, 2 * SHOT_ESTIMATE_BYTES);
+    assert!(listing
+        .suggested
+        .contains(&pair(preview::SHOTS, preview::SHOTS_ROW)));
+}
+
+/// The zip owner takes the parts to collect and the files to keep; the screenshots row names no
+/// file (its part goes in whole).
+#[test]
+fn the_screenshots_row_names_its_part_only() {
+    let (parts, files) = preview::zip_selection(&[
+        pair("logs", "system.log"),
+        pair(preview::SHOTS, preview::SHOTS_ROW),
+        pair("logs", "trace.log"),
+    ]);
+    assert_eq!(parts, ["logs", preview::SHOTS]);
+    assert_eq!(
+        files,
+        [pair("logs", "system.log"), pair("logs", "trace.log")]
+    );
+}
+
+/// 01 S240, S252: the check reads the selected files as the zip is written (the user's folder
+/// replaced, so only the bare name is found) and tells its progress as it goes.
+#[test]
+fn the_check_reads_the_selected_files_and_tells_its_progress() {
+    let (_facts, backend) = setup("check");
+    let job = backend.check(&[pair("logs", "system.log")]);
+    let told: Mutex<Vec<(u64, u64, String)>> = Mutex::new(Vec::new());
+    let preview = job(&|done, total, file| {
+        told.lock().unwrap().push((done, total, file.to_owned()));
+    });
     assert_eq!(preview.lines, 1, "{preview:?}");
     assert_eq!(preview.first[0].place, "logs/system.log:1");
     assert_eq!(
         preview.counts.iter().find(|(k, _)| *k == "User name"),
         Some(&("User name", 1))
     );
-    assert_eq!(
-        preview.counts.iter().find(|(k, _)| *k == "Full path"),
-        Some(&("Full path", 0))
-    );
+    let told = told.into_inner().unwrap();
+    assert!(!told.is_empty(), "the check told no progress");
+    let (done, total, _) = told.last().cloned().unwrap();
+    assert!(done <= total && total > 0, "{told:?}");
 }
 
-/// The pictures are never taken for the list: one estimated row for the open windows.
+/// 01 S239: the Windows errors part is listed with its file (and so can be checked).
 #[test]
-fn the_screenshots_are_one_estimated_row_and_never_taken() {
-    let (facts, backend) = setup("shots");
-    let preview = backend.preview(&ids(&["screenshots"]))();
-    assert_eq!(facts.shots_taken.load(Ordering::SeqCst), 0);
-    assert!(preview
-        .files
-        .contains(&("screenshots/*.png".to_owned(), 2 * SHOT_ESTIMATE_BYTES)));
-}
-
-/// 01 S239: ticked, the Windows errors part is a file of the list (and so of the check).
-#[test]
-fn a_ticked_windows_errors_part_is_listed() {
+fn the_windows_errors_part_is_listed() {
     let (_facts, backend) = setup("winerr");
-    let unticked = backend.preview(&ids(&["devices"]))();
-    assert!(unticked
-        .files
+    let listing = backend.list()();
+    let errors = listing
+        .parts
         .iter()
-        .all(|(n, _)| n != "windows-errors.txt"));
-    let ticked = backend.preview(&ids(&["devices", "windows-errors"]))();
-    assert!(ticked.files.iter().any(|(n, _)| n == "windows-errors.txt"));
+        .find(|p| p.id == "windows-errors")
+        .expect("the Windows errors part");
+    assert!(!errors.files.is_empty(), "{errors:?}");
 }

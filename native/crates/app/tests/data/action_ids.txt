@@ -163,9 +163,17 @@ devicePack.target.new
 devicePack.toggleFold
 devicePack.warn.cancel
 devicePack.warn.confirm
+diagnostics.all
 diagnostics.close
+diagnostics.describe
+diagnostics.expand
+diagnostics.file
+diagnostics.none
 diagnostics.part
 diagnostics.save
+diagnostics.showZip
+diagnostics.sort
+diagnostics.suggested
 diagnostics.traceFirst
 draw.tool
 drivers.apply

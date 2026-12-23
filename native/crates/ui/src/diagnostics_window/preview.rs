@@ -1,21 +1,23 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! What the Save Diagnostics dialog shows before saving (01 S240; picture
-//! save-diagnostics-future): "Files in the zip (N)" with each file's size, and the privacy
-//! check's box: "Privacy check: N lines may hold private details", the count of each kind, the
-//! first lines found with their file and line, and the hint. No Qt.
+//! The Save Diagnostics dialog's privacy check box (01 S240, S252; pictures
+//! save-diagnostics-tree.png and save-diagnostics-scanning.png): while the check runs, a spinner
+//! with "Checking the files for private details…", a progress bar, the file being checked with
+//! "X of Y MB checked" and the line saying the list is ready; then "Privacy check: N lines may
+//! hold private details", the count of each kind, the first lines found with their file and
+//! line, and the hint. No Qt. The file list itself is the tree ([`super::tree`]).
 //!
-//! The files and the check come from the zip owner (`gremlin_os_win::diagnostics::file_list`,
-//! `gremlin_os_win::privacy_check::check`) through
-//! [`crate::diagnostics_window::DiagnosticsBackend::preview`], worked out off the window's
-//! thread. [`Previews`] runs one at a time: an answer the ticks have moved past is dropped and
-//! one more is worked out for the ticks as they are then. The check only warns; nothing here
+//! The check comes from the zip owner (`gremlin_os_win::diagnostics::PrivacyCache`, which keeps
+//! each file's result, so a change of selection only checks what is new) through
+//! [`crate::diagnostics_window::DiagnosticsBackend::check`], worked out off the window's thread.
+//! [`Previews`] runs one at a time: an answer the selection has moved past is dropped and one
+//! more is worked out for the selection as it is then. The check only warns; nothing here
 //! changes the zip (setting 18).
 
 use gremlin_os_win::privacy_check::PrivacyReport;
 use serde_json::{json, Value};
 
-use super::choice::size_text;
+use super::tree::part_of_text;
 
 /// How many found lines the box shows; the rest are counted ("and 1 more line").
 pub const FIRST_LINES: usize = 3;
@@ -29,11 +31,15 @@ pub struct FoundLine {
     pub text: String,
 }
 
-/// The files and the privacy check of the ticked parts.
+/// The box's first line while the check runs (picture save-diagnostics-scanning.png).
+pub const CHECKING: &str = "Checking the files for private details…";
+/// The box's last line while the check runs.
+pub const READY_LINE: &str =
+    "The list above is ready. You can change it or save now; the check only warns.";
+
+/// The privacy check of the selected files.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Preview {
-    /// (zip entry name, bytes), README.txt first.
-    pub files: Vec<(String, u64)>,
     /// (the kind's words, count), in the box's order.
     pub counts: Vec<(&'static str, usize)>,
     /// How many lines hold a finding (a line with two kinds counts once).
@@ -43,8 +49,8 @@ pub struct Preview {
 }
 
 impl Preview {
-    /// The files of the zip and the check's report over them.
-    pub fn new(files: Vec<(String, u64)>, report: &PrivacyReport) -> Preview {
+    /// The check's report over the selected files.
+    pub fn new(report: &PrivacyReport) -> Preview {
         let counts = report
             .counts()
             .into_iter()
@@ -69,16 +75,10 @@ impl Preview {
             }
         }
         Preview {
-            files,
             counts,
             lines,
             first,
         }
-    }
-
-    /// "Files in the zip (45)".
-    pub fn files_title(&self) -> String {
-        format!("Files in the zip ({})", self.files.len())
     }
 
     /// "Privacy check: 4 lines may hold private details".
@@ -99,19 +99,6 @@ impl Preview {
     }
 
     fn to_json(&self) -> Value {
-        let files: Vec<Value> = self
-            .files
-            .iter()
-            .map(|(name, bytes)| {
-                // The pictures are not taken for the list: their row is an estimate.
-                let id = if name.starts_with("screenshots/*") {
-                    "screenshots"
-                } else {
-                    ""
-                };
-                json!({"name": name, "size": size_text(id, *bytes)})
-            })
-            .collect();
         let counts: Vec<Value> = self
             .counts
             .iter()
@@ -124,8 +111,6 @@ impl Preview {
             .collect();
         json!({
             "ready": true,
-            "filesTitle": self.files_title(),
-            "files": files,
             "checkTitle": self.check_title(),
             "found": self.lines,
             "counts": counts,
@@ -136,18 +121,51 @@ impl Preview {
     }
 }
 
-/// One preview at a time for the dialog.
+/// How far a running check is: bytes done, bytes in all, and the file being read.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Progress {
+    pub done: u64,
+    pub total: u64,
+    pub file: String,
+}
+
+impl Progress {
+    /// "logs/system.log · 4.6 of 11.2 MB checked"; "" before the first file.
+    pub fn text(&self) -> String {
+        if self.total == 0 {
+            return String::new();
+        }
+        let amount = format!("{} checked", part_of_text(self.done, self.total));
+        if self.file.is_empty() {
+            amount
+        } else {
+            format!("{} · {amount}", self.file)
+        }
+    }
+
+    /// 0 to 1, for the bar.
+    pub fn fraction(&self) -> f64 {
+        if self.total == 0 {
+            0.0
+        } else {
+            (self.done as f64 / self.total as f64).clamp(0.0, 1.0)
+        }
+    }
+}
+
+/// One check at a time for the dialog.
 #[derive(Debug, Default)]
 pub struct Previews {
     running: bool,
-    /// The ticks changed while one was worked out: its answer is dropped.
+    /// The selection changed while one was worked out: its answer is dropped.
     stale: bool,
     shown: Option<Preview>,
+    progress: Progress,
 }
 
 impl Previews {
-    /// The ticks changed (or the dialog opened): what is shown goes; true when a preview should
-    /// start now, false when one is running (it is worked out again when it ends).
+    /// The selection changed (or the list arrived): what is shown goes; true when a check
+    /// should start now, false when one is running (it is worked out again when it ends).
     pub fn request(&mut self) -> bool {
         self.shown = None;
         if self.running {
@@ -155,14 +173,24 @@ impl Previews {
             return false;
         }
         self.running = true;
+        self.progress = Progress::default();
         true
     }
 
-    /// A preview's answer: shown, or dropped when the ticks changed meanwhile; true when one
-    /// more should start now.
+    /// A running check read up to `done` of `total` bytes and is at `file`; dropped when the
+    /// selection has moved past it.
+    pub fn progress(&mut self, progress: Progress) {
+        if self.running && !self.stale {
+            self.progress = progress;
+        }
+    }
+
+    /// A check's answer: shown, or dropped when the selection changed meanwhile; true when
+    /// one more should start now.
     pub fn arrived(&mut self, preview: Preview) -> bool {
         if self.stale {
             self.stale = false;
+            self.progress = Progress::default();
             return true;
         }
         self.running = false;
@@ -176,15 +204,17 @@ impl Previews {
         self.stale = false;
     }
 
-    /// The dialog's file list and check box as JSON; `ready: false` (and the count "...")
-    /// while it is worked out.
+    /// The check box as JSON: the report when it is ready, else `ready: false` with the
+    /// progress (picture save-diagnostics-scanning.png).
     pub fn to_json(&self) -> String {
         match &self.shown {
             Some(preview) => preview.to_json(),
             None => json!({
                 "ready": false,
-                "filesTitle": "Files in the zip (...)",
-                "files": [],
+                "checking": CHECKING,
+                "fraction": self.progress.fraction(),
+                "progress": self.progress.text(),
+                "readyLine": READY_LINE,
                 "found": 0,
                 "counts": [],
                 "lines": [],

@@ -175,6 +175,10 @@ impl TraceControl for NoTrace {
         Vec::new()
     }
     fn tick_device(&self, _id: &str, _on: bool) {}
+    fn row_on(&self, _key: &str) -> bool {
+        false
+    }
+    fn set_row(&self, _key: &str, _on: bool) {}
 }
 
 fn plan_of(plan: Plan) -> ZipPlan {
@@ -404,36 +408,73 @@ fn zips_written_on_worker_threads_at_once_are_all_whole() {
     assert!(!first.is_empty());
 }
 
-/// Fails on the old code: the backend had no tick list, sizes or ticked-parts collect.
+/// 01 S251, S252: the parts come at once (the report first, always included), before any
+/// file is read. Fails to build on the old code (`PartInfo` had no `fixed`; no report part).
 #[test]
-fn the_parts_come_quick_with_no_sizes_and_the_sizes_follow_the_one_list() {
+fn the_parts_come_at_once_with_the_report_first() {
     let base = fresh("parts");
     let b = backend(&base, None, "", "");
     let parts = b.parts();
     let ids: Vec<&str> = parts.iter().map(|p| p.id.as_str()).collect();
-    let want: Vec<&str> = diagnostics::PARTS.iter().map(|p| p.id).collect();
+    let mut want: Vec<&str> = vec!["report"];
+    want.extend(diagnostics::PARTS.iter().map(|p| p.id));
     assert_eq!(ids, want);
-    assert!(parts.iter().all(|p| p.bytes == 0 && !p.label.is_empty()));
-    assert!(parts.iter().any(|p| p.id == "logs" && p.ticked));
-    assert!(parts.iter().any(|p| p.id == "screenshots" && !p.ticked));
-    let sizes = b.sizes();
-    assert_eq!(sizes.len(), parts.len());
-    assert!(sizes
-        .iter()
-        .map(|(id, _)| id.as_str())
-        .eq(want.iter().copied()));
+    assert!(parts[0].fixed);
+    assert!(parts[1..].iter().all(|p| !p.fixed && !p.label.is_empty()));
 }
 
-/// Fails on the old code: only the default parts could be collected; unticked parts stay out
-/// of the plan.
+/// 01 S251, S253: the plan holds the parts of the selected files only, keeps only those files,
+/// and carries the description for README.txt. The screenshots row stands for pictures not yet
+/// taken: its part is collected whole. Fails to build on the old code (the collect took part
+/// ids; no `Selection`).
 #[test]
-fn collect_parts_reads_only_the_ticked_parts() {
+fn collect_parts_reads_only_the_selected_files_and_the_description() {
     let base = fresh("ticked");
     let b = backend(&base, None, "", "");
-    let plan = plan_of(b.collect_parts(&["devices".to_owned()]).expect("a plan"));
+    let selection = Selection {
+        files: vec![
+            ("devices".to_owned(), "devices.json".to_owned()),
+            ("screenshots".to_owned(), "every open window".to_owned()),
+        ],
+        description: "The stick stops after a minute.".to_owned(),
+    };
+    let plan = plan_of(b.collect_parts(&selection).expect("a plan"));
     assert!(plan.has("devices"));
+    assert!(plan.has("screenshots"));
     assert!(!plan.has("logs"));
     assert!(!plan.has("profile"));
+    assert_eq!(
+        plan.only_files,
+        Some(vec![("devices".to_owned(), "devices.json".to_owned())])
+    );
+    assert_eq!(plan.description, "The stick stops after a minute.");
+}
+
+/// T16 (01 S213): the countdown's rows go through the one tracer by their saved keys.
+#[test]
+fn the_tracer_control_selects_rows_through_the_tracer() {
+    struct Targets;
+    impl TraceTargets for Targets {
+        fn connected_devices(&self) -> Vec<crate::trace_window::Device> {
+            Vec::new()
+        }
+        fn targets(&self, _device: &str) -> std::collections::HashMap<(String, i32), String> {
+            Default::default()
+        }
+    }
+    let tracer = Tracer::new(
+        Arc::new(VirtualClock::new(SystemTime::UNIX_EPOCH, Duration::ZERO)),
+        None,
+    );
+    let control = TracerControl::new(tracer.clone(), Arc::new(Targets));
+    assert!(!control.row_on("path"));
+    control.set_row("path", true);
+    assert!(tracer.row_ticked(core_trace::Row::Path));
+    assert!(control.row_on("path"));
+    control.set_row("path", false);
+    assert!(!tracer.row_ticked(core_trace::Row::Path));
+    control.set_row("no-such-row", true);
+    assert!(!control.row_on("no-such-row"));
 }
 
 /// Fails on the old code: no tracer control existed to join the dialog to the Trace tab's

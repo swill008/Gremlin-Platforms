@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Save Diagnostics (01 S132; the file list and privacy check, 01 S240, in [`preview`]) and red
-//! debug mode (see `debug_mode`).
+//! Save Diagnostics (01 S132; the file tree, 01 S251, in [`tree`]; the privacy check, 01 S240,
+//! S252, in [`preview`]; the trace-first countdown, 01 S213, in [`choice`]) and red debug mode
+//! (see `debug_mode`).
 //!
 //! No Qt. [`Diagnostics`] is the Save Diagnostics rules: one zip at a time (`saveAsync`
 //! refuses while one is being written), the `.zip` ending, the collect on the calling thread,
@@ -22,9 +23,36 @@ use std::sync::Arc;
 /// A collected zip plan, kept until the worker writes it.
 pub type Plan = Box<dyn std::any::Any + Send>;
 
-/// The dialog's file list and privacy check, worked out on a worker
-/// ([`DiagnosticsBackend::preview`]).
-pub type PreviewJob = Box<dyn FnOnce() -> preview::Preview + Send>;
+/// The dialog's file tree, worked out on a worker ([`DiagnosticsBackend::list`]).
+pub type ListJob = Box<dyn FnOnce() -> tree::Listing + Send>;
+
+/// Told how far a privacy check is: (bytes done, bytes in all, the file being read).
+pub type CheckProgress<'a> = &'a (dyn Fn(u64, u64, &str) + Sync);
+
+/// The dialog's privacy check of the selected files, worked out on a worker
+/// ([`DiagnosticsBackend::check`]); it tells its progress as it goes.
+pub type CheckJob = Box<dyn FnOnce(CheckProgress<'_>) -> preview::Preview + Send>;
+
+/// What the person chose for the zip: (part id, file name) of every selected file besides the
+/// report, and the text of "Please describe your issue here" (01 S251, S253).
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Selection {
+    pub files: Vec<(String, String)>,
+    pub description: String,
+}
+
+impl Selection {
+    /// The parts that have at least one selected file, in the order first met.
+    pub fn part_ids(&self) -> Vec<String> {
+        let mut ids: Vec<String> = Vec::new();
+        for (part, _) in &self.files {
+            if !ids.contains(part) {
+                ids.push(part.clone());
+            }
+        }
+        ids
+    }
+}
 
 /// What Save Diagnostics needs from the program. Moved here from
 /// `diagnostics_model.rs` so the Rust backend builds without Qt.
@@ -34,21 +62,25 @@ pub trait DiagnosticsBackend: Send + Sync {
     /// `diagnostics.collect(include_profile)`; `None` when it raised (logged as
     /// "Diagnostics: collect failed"). The control API's `support.bundle` uses this one.
     fn collect(&self, include_profile: bool) -> Option<Plan>;
-    /// Every part of the dialog's tick list with its label and default tick, sizes 0 (quick:
-    /// the window shows "..." for the sizes until [`DiagnosticsBackend::sizes`] answers).
-    fn parts(&self) -> Vec<choice::PartInfo>;
-    /// What each part adds to the zip (`diagnostics::part_sizes`, 01 S212), as (part id,
-    /// bytes). Slow (it builds the device exports to size them): call it off the window's
-    /// thread.
-    fn sizes(&self) -> Vec<(String, u64)>;
-    /// The plan for the ticked parts only (`diagnostics::write_zip` writes them).
-    fn collect_parts(&self, ticked: &[String]) -> Option<Plan>;
-    /// The dialog's file list and privacy check for the ticked parts (01 S240), as a job: this
-    /// call runs on the window's thread (it reads there what only that thread may read), the job
-    /// off it (it reads the logs and builds the device exports). Nothing by default.
-    fn preview(&self, _ticked: &[String]) -> PreviewJob {
-        Box::new(preview::Preview::default)
+    /// Every part of the dialog's tree with its label (quick: the window shows the parts at
+    /// once, with "..." for the sizes until [`DiagnosticsBackend::list`] answers).
+    fn parts(&self) -> Vec<tree::PartInfo>;
+    /// The plan for the selected files only, with the person's description
+    /// (`diagnostics::write_plan_zip` writes it).
+    fn collect_parts(&self, selection: &Selection) -> Option<Plan>;
+    /// The dialog's file tree and the Suggested selection (01 S251), as a job: this call runs
+    /// on the window's thread (it reads there what only that thread may read), the job off it
+    /// (it builds the device exports). Nothing by default.
+    fn list(&self) -> ListJob {
+        Box::new(tree::Listing::default)
     }
+    /// The privacy check of the selected files (01 S240, S252), as a job made on the window's
+    /// thread and run off it. Nothing by default.
+    fn check(&self, _selected: &[(String, String)]) -> CheckJob {
+        Box::new(|_| preview::Preview::default())
+    }
+    /// Show Zip File (01 S253): File Explorer opens with `path` selected. Nothing by default.
+    fn show_file(&self, _path: &str) {}
     /// The tracer, for the trace-first countdown (01 S213).
     fn trace(&self) -> Arc<dyn choice::TraceControl>;
     /// `diagnostics.failure_text(dest)`.
@@ -74,9 +106,9 @@ pub enum Event {
 pub trait DiagnosticsEnv: Send + Sync {
     /// `to_local_path(url)` as text (an empty path is ".").
     fn to_local_path(&self, url: &str) -> String;
-    /// `diagnostics.collect` for the ticked parts (ids as `DiagPart.id`) on the calling thread; false when it raised
-    /// (the backend logs "Diagnostics: collect failed" with the traceback).
-    fn collect(&self, ticked: &[String]) -> bool;
+    /// `diagnostics.collect` for the selected files on the calling thread; false when it
+    /// failed (the backend logs "Diagnostics: collect failed").
+    fn collect(&self, selection: &Selection) -> bool;
     /// `diagnostics.failure_text(dest)`.
     fn failure_text(&self, dest: &str) -> String;
     /// Starts the worker that writes the collected zip to `dest`; false when the thread could
@@ -100,6 +132,9 @@ pub struct Diagnostics {
     env: Arc<dyn DiagnosticsEnv>,
     busy: bool,
     message: String,
+    /// The zip being written, then the zip written (Show Zip File, 01 S253); "" otherwise.
+    dest: String,
+    saved: bool,
     events: Vec<Event>,
 }
 
@@ -109,6 +144,8 @@ impl Diagnostics {
             env,
             busy: false,
             message: String::new(),
+            dest: String::new(),
+            saved: false,
             events: Vec::new(),
         }
     }
@@ -127,8 +164,14 @@ impl Diagnostics {
         &self.message
     }
 
+    /// The zip the last save wrote (Show Zip File shows it); `None` before one, while one is
+    /// written, and after a failed one.
+    pub fn saved_path(&self) -> Option<&str> {
+        (self.saved && !self.busy).then_some(self.dest.as_str())
+    }
+
     /// Starts writing the zip at `url`; false, starting nothing, while one is being written.
-    pub fn save_async(&mut self, url: &str, ticked: &[String]) -> bool {
+    pub fn save_async(&mut self, url: &str, selection: &Selection) -> bool {
         if self.busy {
             return false;
         }
@@ -144,13 +187,15 @@ impl Diagnostics {
             let at = dest.trim_end_matches(['/', '\\']).len() - name.len();
             dest = format!("{}{name}.zip", &dest[..at]);
         }
-        if !self.env.collect(ticked) {
+        if !self.env.collect(selection) {
             let message = self.env.failure_text(&dest);
             self.finish(false, &message);
             return false;
         }
         self.busy = true;
+        self.saved = false;
         self.message.clear();
+        self.dest = dest.clone();
         if !self.env.start_save(&dest) {
             self.busy = false;
             self.events.push(Event::BusyChanged);
@@ -163,6 +208,7 @@ impl Diagnostics {
     /// The worker's result, on the model's thread.
     pub fn finish(&mut self, ok: bool, message: &str) {
         self.busy = false;
+        self.saved = ok && !self.dest.is_empty();
         self.message = message.to_string();
         self.events.push(Event::BusyChanged);
         self.events.push(Event::Saved {
@@ -228,12 +274,16 @@ pub fn debug_mode_active(env: &dyn DebugModeEnv) -> bool {
 
 pub mod choice;
 pub mod preview;
+pub mod tree;
 
 #[cfg(test)]
 mod choice_tests;
 
 #[cfg(test)]
 mod preview_tests;
+
+#[cfg(test)]
+mod tree_tests;
 
 #[cfg(test)]
 mod tests;

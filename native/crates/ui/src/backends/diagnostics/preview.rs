@@ -1,23 +1,36 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The Save Diagnostics dialog's file list and privacy check (01 S240) over the zip owner: the
-//! plan of the ticked parts is made as for Save (the same names, folders and scrub), without
-//! photographing the windows, and [`gremlin_os_win::diagnostics::file_list`] and
-//! [`gremlin_os_win::privacy_check::check`] read its texts. It runs on a worker; the one fact
-//! only the window's thread may read (the window state, which reads the windows) is read before
-//! the worker starts ([`HeldState`]).
+//! The Save Diagnostics dialog's file tree (01 S251) and privacy check (01 S240, S252) over the
+//! zip owner. The tree: a plan of every part is made as for Save (the same names, folders and
+//! scrub), without photographing the windows, and
+//! [`gremlin_os_win::diagnostics::files_by_part`] gives each part's files,
+//! [`gremlin_os_win::diagnostics::suggested`] the Suggested selection and
+//! [`gremlin_os_win::diagnostics::zip_estimate`] each file's size in the zip. The check: a plan
+//! of the selected files only, read by the zip owner's [`PrivacyCache`], which keeps each
+//! file's result so a change of selection only checks what is new. Both run on a worker; the
+//! one fact only the window's thread may read (the window state, which reads the windows) is
+//! read before the worker starts ([`HeldState`]).
 
 use std::path::PathBuf;
 use std::sync::Arc;
 
 use gremlin_core::doctor::Scope;
-use gremlin_os_win::diagnostics::{self, DiagError, DiagSource, Folder, Item, ProfileFacts};
+use gremlin_os_win::diagnostics::{
+    self, DiagError, DiagSource, Folder, Item, PrivacyCache, ProfileFacts, SHOT_ESTIMATE_BYTES,
+};
 use gremlin_os_win::event_extract::EventEntry;
 use gremlin_os_win::privacy_check;
 use serde_json::Value;
 
 use super::{ProgramFacts, RustDiagnosticsBackend};
 use crate::diagnostics_window::preview::Preview;
+use crate::diagnostics_window::tree::{Listing, TreeFile, TreePart};
+use crate::diagnostics_window::{CheckProgress, Selection};
+
+/// The part whose files are pictures taken only when the zip is written.
+pub(super) const SHOTS: &str = "screenshots";
+/// The one row the screenshots part shows until then: its size is a guess.
+pub(super) const SHOTS_ROW: &str = "every open window";
 
 /// The program's facts with the window state already read (on the window's thread); every
 /// other read goes to the program as it is asked, except the window pictures, which are never
@@ -95,29 +108,110 @@ impl DiagSource for HeldState {
     }
 }
 
-/// The files a zip of the ticked parts would hold and the privacy check over them; empty when
-/// the plan can't be made (the save then says why).
-pub(super) fn preview(backend: &RustDiagnosticsBackend, ticked: &[String]) -> Preview {
-    let reading: Vec<String> = ticked
+/// Every part's files, with the Suggested selection (01 S251); empty when the plan can't be made
+/// (the save then says why). The window pictures are not taken: their part is one row,
+/// [`SHOTS_ROW`], of [`SHOT_ESTIMATE_BYTES`] for each open window.
+pub(super) fn listing(backend: &RustDiagnosticsBackend) -> Listing {
+    let every: Vec<String> = diagnostics::PARTS
         .iter()
-        .filter(|id| *id != "screenshots")
+        .map(|p| p.id.to_owned())
+        .filter(|id| id != SHOTS)
+        .collect();
+    let Ok(plan) = backend.zip_plan(&every) else {
+        return Listing::default();
+    };
+    let found = diagnostics::files_by_part(&plan);
+    let suggested = diagnostics::suggested(&found, (backend.last_run_clean)());
+    let mut parts: Vec<TreePart> = found
+        .iter()
+        .map(|part| TreePart {
+            id: part.id.to_string(),
+            label: part.label.to_string(),
+            fixed: part.fixed,
+            open: false,
+            files: part
+                .files
+                .iter()
+                .map(|row| TreeFile {
+                    name: row.name.to_string(),
+                    kind: row.kind.to_string(),
+                    modified: row.modified.to_string(),
+                    bytes: row.bytes,
+                    packed: diagnostics::zip_estimate(std::slice::from_ref(row)),
+                    older: row.older,
+                    estimated: false,
+                    selected: false,
+                })
+                .collect(),
+        })
+        .collect();
+    let mut suggested: Vec<(String, String)> = suggested
+        .into_iter()
+        .map(|(part, file)| (part.to_string(), file.to_string()))
+        .collect();
+    if let Some(shots) = parts.iter_mut().find(|p| p.id == SHOTS) {
+        if shots.files.is_empty() {
+            let bytes = backend.source.window_count() as u64 * SHOT_ESTIMATE_BYTES;
+            shots.files.push(TreeFile {
+                name: SHOTS_ROW.to_owned(),
+                kind: "Picture".to_owned(),
+                modified: String::new(),
+                bytes,
+                // Pictures don't shrink in a zip.
+                packed: bytes,
+                older: false,
+                estimated: true,
+                selected: false,
+            });
+            // Suggested takes the window screenshots (01 S251, T19).
+            suggested.push((SHOTS.to_owned(), SHOTS_ROW.to_owned()));
+        }
+    }
+    Listing { parts, suggested }
+}
+
+/// The selection as the zip owner takes it: the parts to collect, and the files to keep of them.
+/// The screenshots row stands for pictures not yet taken, so it names no file: a collected part
+/// none of whose files are named goes in whole.
+pub(super) fn zip_selection(selected: &[(String, String)]) -> (Vec<String>, Vec<(String, String)>) {
+    let selection = Selection {
+        files: selected.to_vec(),
+        description: String::new(),
+    };
+    let files = selected
+        .iter()
+        .filter(|(part, name)| !(part == SHOTS && name == SHOTS_ROW))
         .cloned()
         .collect();
-    let Ok(plan) = backend.zip_plan(&reading) else {
+    (selection.part_ids(), files)
+}
+
+/// The privacy check of the selected files (the pictures are not text and are not taken), with
+/// its progress; an empty report when the plan can't be made.
+pub(super) fn check(
+    backend: &RustDiagnosticsBackend,
+    selected: &[(String, String)],
+    progress: CheckProgress<'_>,
+) -> Preview {
+    let (parts, files) = zip_selection(selected);
+    let reading: Vec<String> = parts.into_iter().filter(|id| id != SHOTS).collect();
+    let Ok(mut plan) = backend.zip_plan(&reading) else {
         return Preview::default();
     };
+    plan.only_files = Some(files);
     let Ok(texts) = diagnostics::entries(&plan, diagnostics::MAX_LOG_BYTES) else {
         return Preview::default();
     };
-    let shots = ticked
-        .iter()
-        .any(|id| id == "screenshots")
-        .then(|| backend.source.window_count());
-    let report = privacy_check::check(
-        &texts,
-        &plan.names,
-        &plan.computer,
-        &privacy_check::allowed_folders(),
-    );
-    Preview::new(diagnostics::file_list(&plan, &texts, shots), &report)
+    let mut cache = backend
+        .privacy
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    let cache = cache.get_or_insert_with(|| {
+        PrivacyCache::new(
+            plan.names.clone(),
+            plan.computer.clone(),
+            privacy_check::allowed_folders(),
+        )
+    });
+    Preview::new(&cache.check(&texts, progress))
 }
