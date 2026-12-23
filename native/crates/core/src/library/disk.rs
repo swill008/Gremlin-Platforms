@@ -82,25 +82,10 @@ impl LibraryFs for DiskFs {
         }
     }
 
+    /// Through the one shared save (01 S242), on the program clock.
     fn write(&self, rel: &str, data: &[u8]) -> io::Result<()> {
-        use std::sync::atomic::{AtomicU64, Ordering};
-        static N: AtomicU64 = AtomicU64::new(0);
-        let path = self.path(rel);
-        if let Some(parent) = path.parent() {
-            std::fs::create_dir_all(parent)?;
-        }
-        let mut name = path.as_os_str().to_owned();
-        name.push(format!(
-            ".{}-{}.tmp",
-            std::process::id(),
-            N.fetch_add(1, Ordering::SeqCst)
-        ));
-        let tmp = PathBuf::from(name);
-        let done = std::fs::write(&tmp, data).and_then(|()| std::fs::rename(&tmp, &path));
-        if done.is_err() {
-            let _ = std::fs::remove_file(&tmp);
-        }
-        done
+        crate::module_file_io::write_bytes(&self.path(rel), data, crate::clock::program().as_ref())
+            .map_err(|e| e.error)
     }
 
     fn remove_file(&self, rel: &str) -> io::Result<()> {

@@ -76,10 +76,6 @@ std::size_t engine_root_window(std::size_t engine);
 // tab's Qt categories call this again with the program's rule first. Window thread.
 void qt_logging_rules(rust::Str rules);
 
-// `qputenv`: a variable Qt reads (the C library's environment, which a Rust `set_var` does
-// not reach on Windows), set before the application or the engine reads it.
-void env_set(rust::Str name, rust::Str value);
-
 // `QStandardPaths::writableLocation(DesktopLocation)`; "" when Qt knows none.
 rust::String desktop_location();
 

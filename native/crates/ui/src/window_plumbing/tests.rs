@@ -488,6 +488,20 @@ fn tray_adoption_matches_python() {
     }
 }
 
+/// 01 S79, S194 (START-FLASH): the main window is made hidden and placed, and with
+/// `--start-minimized` and Minimize to tray it goes to the tray without being shown. Shown again
+/// from the tray it must come back as it was placed: maximized when it was placed maximized.
+/// Fails on the old code (the tray's mode for a never-shown window was always Windowed, which
+/// un-maximizes it); does not compile on it (`placed_mode` is new).
+#[test]
+fn a_window_given_to_the_tray_hidden_comes_back_as_it_was_placed() {
+    assert_eq!(tray::placed_mode(true), tray::MAXIMIZED);
+    assert_eq!(tray::placed_mode(false), tray::WINDOWED);
+    for maximized in [true, false] {
+        assert!(tray::remembered(tray::placed_mode(maximized)));
+    }
+}
+
 #[test]
 fn tray_remembered_visibility_matches_python() {
     let g = golden();

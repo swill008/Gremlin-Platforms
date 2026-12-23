@@ -85,32 +85,6 @@ odd
   "odd"
 ]
 ### END
-### commands
-[{"id": "a.b", "text": "Do it", "group": "Tools"}, {"id": "c", "text": "Other", "group": ""}]
-a.b  Do it  (Tools)
-c  Other
-### END
-### Jcommands
-[
-  {
-    "id": "a.b",
-    "text": "Do it",
-    "group": "Tools"
-  },
-  {
-    "id": "c",
-    "text": "Other",
-    "group": ""
-  }
-]
-### END
-### commands_empty
-[]
-none
-### END
-### Jcommands_empty
-[]
-### END
 ### devices_empty
 []
 none

@@ -192,7 +192,7 @@ Measuring side effects to remember: a VMMap snapshot adds 8.4-11.1 MiB and a `pe
    - b) Yes, and if the manifest has no effect, also try Windows' per-program registry switch for the segment heap on the test copy's .exe, removed afterwards (a system setting).
    - c) Not now.
 
-2. **What to do about the font database?**
+2. **What to do about the font database?** ANSWERED 2026-12-22 ~19:10 (user: "approve the GDI picture, on by default"): an Options switch, on by default, 01 S246 (D-MEM-CUTS-GDI).
    Qt's GDI font database is the largest proven saving (21.7-26.4 MiB in the tray, 20-25 shown, n=3), but how text looks with it was not compared.
    - a) First a look comparison (screenshots both ways on a side screen) together with a font-logging run that may show a narrower fix keeping DirectWrite; decide after (rough guess 20-35 min, no timing data) (recommended).
    - b) Switch to GDI now through a new statement in 01, then check the look on the end build.

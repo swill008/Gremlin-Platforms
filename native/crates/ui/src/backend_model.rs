@@ -15,7 +15,8 @@
 //!
 //! `setCommandBridge(list, run)` keeps the two JavaScript functions (as QVariants of QJSValue)
 //! here and calls them through C++ (`src/backend.cpp`); `setActionBridge(list, run)` keeps the
-//! action list's two, called with the request's JSON text.
+//! action list's two and `setOpenIdBridge(list, run)` the page and editor open ids' two (13
+//! S143), each called with the request's JSON text.
 
 // cxx-qt's generated bridge code holds `unsafe` blocks, `extern` blocks and `export_name`;
 // this file has no hand-written unsafe.
@@ -63,6 +64,7 @@ pub mod qobject {
         #[qproperty(bool, gremlin_starting, READ = get_gremlin_starting, NOTIFY = activity_changed)]
         #[qproperty(bool, use_dark_mode, READ = get_use_dark_mode, NOTIFY = property_changed)]
         #[qproperty(i32, health_broken_count, READ = get_health_broken_count, NOTIFY = health_changed)]
+        #[qproperty(bool, qml_debug_on, READ = get_qml_debug_on, NOTIFY = property_changed)]
         #[qproperty(i32, ui_scale, READ = get_ui_scale, NOTIFY = ui_scale_changed)]
         #[qproperty(QStringList, recent_profiles, READ = get_recent_profiles, NOTIFY = recent_profiles_changed)]
         #[qproperty(bool, profile_contains_unsaved_changes, READ = get_profile_contains_unsaved_changes, NOTIFY = property_changed)]
@@ -114,6 +116,7 @@ pub mod qobject {
         fn get_gremlin_starting(self: &Backend) -> bool;
         fn get_use_dark_mode(self: &Backend) -> bool;
         fn get_health_broken_count(self: &Backend) -> i32;
+        fn get_qml_debug_on(self: &Backend) -> bool;
         fn get_ui_scale(self: &Backend) -> i32;
         fn get_recent_profiles(self: &Backend) -> QStringList;
         fn get_profile_contains_unsaved_changes(self: &Backend) -> bool;
@@ -133,6 +136,8 @@ pub mod qobject {
         #[qinvokable]
         fn set_restart_on_exit(self: &Backend, restart: bool);
         #[qinvokable]
+        fn set_next_start_qml_debug(self: &Backend, on: bool);
+        #[qinvokable]
         fn emit_config_changed(self: &Backend);
         #[qinvokable]
         fn toggle_active_state(self: &Backend);
@@ -140,6 +145,8 @@ pub mod qobject {
         fn set_command_bridge(self: &Backend, list_fn: &QVariant, run_fn: &QVariant);
         #[qinvokable]
         fn set_action_bridge(self: &Backend, list_fn: &QVariant, run_fn: &QVariant);
+        #[qinvokable]
+        fn set_open_id_bridge(self: &Backend, list_fn: &QVariant, run_fn: &QVariant);
         #[qinvokable]
         fn pause_input_highlighting(self: &Backend, holder: &QString);
         #[qinvokable]
@@ -229,32 +236,39 @@ struct Bridge {
     /// `setActionBridge`'s two (13 S118).
     action_list: Option<QVariant>,
     action_run: Option<QVariant>,
+    /// `setOpenIdBridge`'s two (13 S143).
+    open_id_list: Option<QVariant>,
+    open_id_run: Option<QVariant>,
 }
 
-/// The action list's functions as the rules call them.
+impl Bridge {
+    /// The function an [`ActionJs`] call names.
+    fn function(&self, which: &str) -> Option<&QVariant> {
+        match which {
+            "action_list" => self.action_list.as_ref(),
+            "action_run" => self.action_run.as_ref(),
+            "open_id_list" => self.open_id_list.as_ref(),
+            "run_open_id" => self.open_id_run.as_ref(),
+            _ => None,
+        }
+    }
+}
+
+/// The action list's and the open ids' functions as the rules call them.
 struct InnerActionJs<'a>(&'a Inner);
 
 impl ActionJs for InnerActionJs<'_> {
     fn callable(&mut self, which: &str) -> bool {
-        let bridge = self.0.bridge.borrow();
-        let function = if which == "action_list" {
-            bridge.action_list.as_ref()
-        } else {
-            bridge.action_run.as_ref()
-        };
-        function.is_some_and(qobject::js_callable)
+        self.0
+            .bridge
+            .borrow()
+            .function(which)
+            .is_some_and(qobject::js_callable)
     }
 
     fn call(&mut self, which: &str, request: &str) -> JsResult {
         // Cloned first: the call may reach this object again.
-        let function = {
-            let bridge = self.0.bridge.borrow();
-            if which == "action_list" {
-                bridge.action_list.clone()
-            } else {
-                bridge.action_run.clone()
-            }
-        };
+        let function = self.0.bridge.borrow().function(which).cloned();
         function.map_or_else(JsResult::default, |f| js_call(&f, Some(request)))
     }
 }
@@ -475,6 +489,10 @@ impl qobject::Backend {
         self.read("healthBrokenCount", |l| l.health_broken_count())
     }
 
+    fn get_qml_debug_on(&self) -> bool {
+        self.read("qmlDebugOn", |l| l.qml_debug_on())
+    }
+
     fn get_ui_scale(&self) -> i32 {
         self.read("uiScale", |l| l.ui_scale())
     }
@@ -533,6 +551,10 @@ impl qobject::Backend {
         self.link_slot(|l, _| l.set_restart_on_exit(restart));
     }
 
+    fn set_next_start_qml_debug(&self, on: bool) {
+        self.link_slot(|l, _| l.set_next_start_qml_debug(on));
+    }
+
     fn emit_config_changed(&self) {
         self.link_slot(|l, _| l.emit_config_changed());
     }
@@ -565,6 +587,19 @@ impl qobject::Backend {
         inner
             .rules
             .set_action_bridge(!list_fn.is_null(), !run_fn.is_null());
+    }
+
+    fn set_open_id_bridge(&self, list_fn: &QVariant, run_fn: &QVariant) {
+        let Some(inner) = self.inner() else { return };
+        let valid = |v: &QVariant| (!v.is_null()).then(|| v.clone());
+        {
+            let mut bridge = inner.bridge.borrow_mut();
+            bridge.open_id_list = valid(list_fn);
+            bridge.open_id_run = valid(run_fn);
+        }
+        inner
+            .rules
+            .set_open_id_bridge(!list_fn.is_null(), !run_fn.is_null());
     }
 
     fn pause_input_highlighting(&self, holder: &QString) {
@@ -761,6 +796,8 @@ fn call_inner(inner: Option<&Inner>, name: &str, args: &Value) -> Value {
                             _ => Ok(Value::Bool(inner.rules.action_bridge(&mut js))),
                         };
                     }
+                    // 13 S143: the page and editor open ids (never in `command_list`).
+                    "open_id_list" | "run_open_id" => return open_id_call(inner, name, args),
                     _ => {}
                 }
                 let mut host = inner.link.host(inner);
@@ -775,6 +812,31 @@ fn call_inner(inner: Option<&Inner>, name: &str, args: &Value) -> Value {
     }
 }
 
+/// `open_id_list` (`[{id, kind, args}]`) or `run_open_id` [{id, args}] (whether the page
+/// shows), over the two functions `setOpenIdBridge` was given (13 S143).
+fn open_id_call(inner: &Inner, name: &str, args: &Value) -> Result<Value, MainError> {
+    let mut js = InnerActionJs(inner);
+    if name == "open_id_list" {
+        let rows = inner.rules.open_id_list(&mut js)?;
+        return Ok(Value::Array(
+            rows.into_iter()
+                .map(|r| json!({"id": r.id, "kind": r.kind, "args": r.args}))
+                .collect(),
+        ));
+    }
+    let spec = args.get(0);
+    let id = spec.and_then(|s| s.get("id")).and_then(Value::as_str);
+    let given = spec
+        .and_then(|s| s.get("args"))
+        .and_then(Value::as_object)
+        .cloned()
+        .unwrap_or_default();
+    inner
+        .rules
+        .run_open_id(&mut js, id.unwrap_or(""), &given)
+        .map(Value::Bool)
+}
+
 /// The calls that must run on the main thread, each with the text it answers when it does not.
 fn main_only(name: &str) -> Option<&'static str> {
     match name {
@@ -782,12 +844,15 @@ fn main_only(name: &str) -> Option<&'static str> {
         "on_run_started" => Some("Backend._on_run_started"),
         "on_run_stopped" => Some("Backend._on_run_stopped"),
         "on_mode_changed" => Some("Backend._on_mode_changed"),
+        "qml_debug_changed" => Some("Backend.qml_debug_changed"),
         "select_mode" => Some("Backend.selectMode"),
         "run_profile" => Some("Backend.run_profile"),
         "command_list" => Some("Backend.command_list"),
         "run_command_id" => Some("Backend.run_command_id"),
         "action_list" => Some("Backend.api_action_list"),
         "action_run" => Some("Backend.api_action_run"),
+        "open_id_list" => Some("Backend.open_id_list"),
+        "run_open_id" => Some("Backend.run_open_id"),
         _ => None,
     }
 }
@@ -830,6 +895,10 @@ fn dispatch(
         "on_mode_changed" => {
             let given = args.get(0).and_then(Value::as_str);
             rules.on_mode_changed(host, given);
+            Ok(Value::Null)
+        }
+        "qml_debug_changed" => {
+            rules.qml_debug_changed(host);
             Ok(Value::Null)
         }
         "active_process_changed" => rules

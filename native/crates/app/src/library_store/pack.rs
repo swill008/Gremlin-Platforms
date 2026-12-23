@@ -119,7 +119,8 @@ impl PackStore for LibraryStore {
                 continue;
             }
             let dest = folder.join(device_pack::safe_picture_name(name, name));
-            if fs::write(&dest, data).is_err() {
+            // The one shared save (01 S242).
+            if module_file_io::write_bytes(&dest, data, self.host.store().clock()).is_err() {
                 continue;
             }
             let uri = as_uri(&dest);

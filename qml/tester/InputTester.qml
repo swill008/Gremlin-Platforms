@@ -872,13 +872,31 @@ Window {
             Text {
                 id: _status
                 objectName: "statusLine"
-                anchors.fill: parent
+                anchors.left: parent.left
+                anchors.right: _debugSign.visible ? _debugSign.left : parent.right
+                anchors.top: parent.top
+                anchors.bottom: parent.bottom
                 anchors.leftMargin: Style.dp(14)
                 verticalAlignment: Text.AlignVCenter
                 text: tester.statusLine
                 font.family: Style.uiFont
                 font.pixelSize: Style.dp(12)
                 color: Style.fgMuted
+            }
+            // 02 S155 (setting 36 a): the right end, gold, only while the QML debug server is on.
+            Text {
+                id: _debugSign
+                objectName: "qmlDebugSign"
+                visible: text !== ""
+                anchors.right: parent.right
+                anchors.rightMargin: Style.dp(14)
+                anchors.top: parent.top
+                anchors.bottom: parent.bottom
+                verticalAlignment: Text.AlignVCenter
+                text: tester.qmlDebugSign
+                font.family: Style.uiFont
+                font.pixelSize: Style.dp(12)
+                color: Style.warn
             }
         }
     }

@@ -127,6 +127,10 @@ impl Around for ProgramAroundInert {
 }
 
 fn wiring_of(w: &crate::program_screens::tests::World) -> TesterWiring {
+    wiring_with(w, Vec::new())
+}
+
+fn wiring_with(w: &crate::program_screens::tests::World, tester_args: Vec<String>) -> TesterWiring {
     let engine = w.runtime.engine().unwrap();
     build(TesterInputs {
         engine,
@@ -137,7 +141,34 @@ fn wiring_of(w: &crate::program_screens::tests::World) -> TesterWiring {
         data_folder: &w.dir,
         modules: &w.dir.join("modules"),
         test_mode: true,
+        tester_args,
     })
+}
+
+// 02 S155: the program's start flags reach every tester the link starts, after
+// `--gremlin-dir`. Fails on the old code: TesterInputs had no `tester_args` and the link no
+// `launch_args` (does not compile; the tester got `--gremlin-dir` only).
+#[test]
+fn the_link_passes_the_start_flags_on_to_the_tester() {
+    let w = world("tester-pass-on");
+    let flags = crate::start_flags::StartFlags::read(
+        &[
+            "--qml-census".to_owned(),
+            "--profile".to_owned(),
+            "a.xml".to_owned(),
+        ],
+        true,
+    );
+    let wiring = wiring_with(&w, flags.tester_args());
+    assert_eq!(
+        wiring.link.launch_args(),
+        [
+            "--gremlin-dir".to_owned(),
+            w.dir.display().to_string(),
+            "--qml-census".to_owned(),
+        ]
+    );
+    w.finish();
 }
 
 #[test]

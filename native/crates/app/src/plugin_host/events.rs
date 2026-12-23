@@ -12,14 +12,18 @@
 //!
 //! The host hears running and profile through `plugins_port::listen` and devices from the
 //! engine's device listener (`shell/program.rs`). Nothing here holds a host lock while it
-//! pushes; the worker coalesces (the newest event of a kind wins).
+//! pushes; the worker coalesces (the newest event of a kind wins). An event a plugin takes no
+//! more of is a PLUGIN line while the Plugin activity row is ticked (15 S55).
 
 use std::sync::{Arc, Weak};
 
 use gremlin_ui::plugins_port::{self, PortEvent};
 use serde_json::{json, Value};
 
+use gremlin_core::trace;
+
 use super::PluginHost;
+use crate::plugin_trace;
 
 /// The host hears the port's running and profile changes until it is gone.
 pub(crate) fn listen(host: &Arc<PluginHost>) {
@@ -100,6 +104,13 @@ pub(crate) fn device_diff(before: &[Value], now: &[Value]) -> (Vec<Value>, Vec<V
 /// `event` to every plugin that is on and listed `kind` in its manifest.
 fn send(host: &PluginHost, kind: &str, args: Value) {
     for worker in host.workers_hearing(kind) {
-        let _ = worker.push("event", args.clone());
+        if !worker.push("event", args.clone()) {
+            plugin_trace::dropped(
+                trace::global(),
+                worker.name(),
+                || format!("event {kind}"),
+                "the plugin takes no more calls",
+            );
+        }
     }
 }

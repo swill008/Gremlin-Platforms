@@ -659,10 +659,12 @@ dependencies = [
  "gremlin_drivers",
  "gremlin_helper",
  "gremlin_os_win",
+ "gremlin_qt_tools",
  "gremlin_scripting",
  "gremlin_ui",
  "gremlin_ui_shim",
  "log",
+ "regex",
  "serde_json",
 ]
 
@@ -677,6 +679,7 @@ dependencies = [
  "hmac",
  "log",
  "roxmltree",
+ "serde",
  "serde_json",
  "sha1",
  "sha2",
@@ -729,6 +732,8 @@ dependencies = [
  "cxx-qt-lib",
  "gremlin_core",
  "gremlin_drivers",
+ "gremlin_os_win",
+ "gremlin_qt_tools",
  "log",
  "serde_json",
  "time",
@@ -768,6 +773,20 @@ dependencies = [
 name = "gremlin_plugin_example"
 version = "0.0.0"
 dependencies = [
+ "serde_json",
+]
+
+[[package]]
+name = "gremlin_qt_tools"
+version = "0.0.0"
+dependencies = [
+ "cxx",
+ "cxx-qt",
+ "cxx-qt-build",
+ "cxx-qt-lib",
+ "gremlin_core",
+ "gremlin_ui_shim",
+ "log",
  "serde_json",
 ]
 
@@ -814,6 +833,7 @@ dependencies = [
  "cxx-qt",
  "cxx-qt-build",
  "cxx-qt-lib",
+ "gremlin_os_win",
  "log",
  "serde_json",
  "sha2",
@@ -1419,6 +1439,18 @@ name = "r-efi"
 version = "7.2.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "985ede7b27e96936c369ba18787c9178af0ef38d130792fc88e936242a7071c4"
+
+[[package]]
+name = "regex"
+version = "1.13.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "9807af0e638c12e753aa1b4e601791bf2a8f71274023c8bbeec12fc149950857"
+dependencies = [
+ "aho-corasick",
+ "memchr",
+ "regex-automata",
+ "regex-syntax",
+]
 
 [[package]]
 name = "regex-automata"

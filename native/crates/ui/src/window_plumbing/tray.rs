@@ -387,6 +387,17 @@ pub fn adopt_visibility(minimized: bool, last_mode: i32) -> i32 {
     }
 }
 
+/// The visibility to show again for a main window the tray is given hidden (made hidden and
+/// placed at the start, 01 S79; `--start-minimized` with Minimize to tray leaves it hidden, S194):
+/// maximized when it was placed maximized.
+pub fn placed_mode(maximized: bool) -> i32 {
+    if maximized {
+        MAXIMIZED
+    } else {
+        WINDOWED
+    }
+}
+
 /// The Start with Windows click, from the entry's state ("on", "off", "off_in_windows").
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum StartAction {

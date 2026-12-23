@@ -97,3 +97,67 @@ fn closes_before_one_release_are_all_written_in_order_and_bounded() {
     assert_eq!(lines[0].1, "w3");
     assert_eq!(lines[HELD_MAX - 1].1, format!("w{}", HELD_MAX + 2));
 }
+
+// 01 S232. Fails on the old code: a close and its release made no trim call, and a close with
+// Tracing off was dropped before anything could note it. Does not compile on the old code
+// (`note_event`, `finish_release`).
+#[test]
+fn a_close_then_its_release_trims_once_even_with_tracing_off() {
+    let trim = Trim::new();
+    trim.set(true);
+    let mut held = HeldCloses::default();
+    let mut lines = Vec::new();
+    let mut emit = |e: MemoryEvent, l: &str| lines.push((e, l.to_owned()));
+    note_event(
+        &trim,
+        &mut held,
+        false,
+        "window-closed",
+        "Options",
+        &mut emit,
+    );
+    let mut trims = 0;
+    finish_release(&trim, &mut held, true, &mut emit, &mut || trims += 1);
+    assert_eq!(trims, 1);
+    assert!(lines.is_empty(), "Tracing off writes no line");
+}
+
+// 01 S232: a page's release, and a run without the flag, make no trim.
+#[test]
+fn a_release_without_a_close_or_without_the_flag_does_not_trim() {
+    let mut trims = 0;
+    let mut emit = |_: MemoryEvent, _: &str| {};
+    let on = Trim::new();
+    on.set(true);
+    let mut held = HeldCloses::default();
+    note_event(&on, &mut held, true, "page-unloaded", "Home", &mut emit);
+    finish_release(&on, &mut held, true, &mut emit, &mut || trims += 1);
+    let off = Trim::new();
+    note_event(&off, &mut held, true, "window-closed", "Options", &mut emit);
+    finish_release(&off, &mut held, true, &mut emit, &mut || trims += 1);
+    assert_eq!(trims, 0);
+}
+
+// 01 S232. Fails on the old code: the trim ran while the held-closes guard was held (the test
+// takes the lock inside the trim call), and `release_in` does not exist there.
+#[test]
+fn the_trim_is_made_after_the_held_closes_are_let_go() {
+    let trim = Trim::new();
+    trim.set(true);
+    let held = Mutex::new(HeldCloses::default());
+    let mut emit = |_: MemoryEvent, _: &str| {};
+    note_event(
+        &trim,
+        &mut held.lock().unwrap(),
+        true,
+        "window-closed",
+        "Options",
+        &mut emit,
+    );
+    let mut trims = 0;
+    release_in(&held, &trim, true, &mut emit, &mut || {
+        assert!(held.try_lock().is_ok(), "the guard is still held");
+        trims += 1;
+    });
+    assert_eq!(trims, 1);
+}

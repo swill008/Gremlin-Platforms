@@ -497,6 +497,16 @@ pub(super) const ACTIONS_GLOBAL: &[Spec] = &[
         expose: true,
     },
     Spec {
+        section: "ui",
+        group: "general",
+        name: "gdi-text",
+        kind: PropertyType::Bool,
+        default: Def::Bool(true),
+        description: "Saves memory in the tray. Text looks the same in most windows. Takes effect after a restart.",
+        properties: "",
+        expose: true,
+    },
+    Spec {
         section: "global",
         group: "general",
         name: "minimize-to-tray",

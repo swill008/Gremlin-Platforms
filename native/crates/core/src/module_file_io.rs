@@ -17,7 +17,8 @@
 
 use std::collections::BTreeMap;
 use std::fs;
-use std::io;
+use std::io::{self, Write};
+use std::panic::Location;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Mutex, RwLock};
@@ -338,18 +339,26 @@ fn swap(temporary: &Path, path: &Path, clock: &dyn Clock) -> io::Result<()> {
 /// mid-write leaves the old file whole; a swap refused every time is an error with the old
 /// file untouched (never written in place). No History here: module files are written
 /// through the module store, the one place History is hooked.
+///
+/// The one shared save for every program data file (01 S242): the part that saved is the
+/// caller's file, for the Files row's FILE line ([`crate::file_trace`]).
+#[track_caller]
 pub fn write_bytes(path: &Path, data: &[u8], clock: &dyn Clock) -> Result<(), WriteError> {
-    write_bytes_named(path, data, clock, &unique_suffix(clock))
+    let at = Location::caller();
+    let result = write_bytes_traced(path, data, clock, &unique_suffix(clock), at);
+    note_write(path, &result);
+    result
 }
 
 /// [`write_bytes`] with the temporary file's suffix given (`<name>.<suffix>.tmp`).
+#[track_caller]
 pub fn write_bytes_named(
     path: &Path,
     data: &[u8],
     clock: &dyn Clock,
     suffix: &str,
 ) -> Result<(), WriteError> {
-    let result = write_bytes_unnoted_named(path, data, clock, suffix);
+    let result = write_bytes_traced(path, data, clock, suffix, Location::caller());
     note_write(path, &result);
     result
 }
@@ -357,19 +366,76 @@ pub fn write_bytes_named(
 /// [`write_bytes`] for a writer that is not the user's save (History putting pictures back):
 /// its failure is not kept as "the last write failure", so it can't replace the file a
 /// save's notice names (gripe 93).
+#[track_caller]
 pub fn write_bytes_unnoted(path: &Path, data: &[u8], clock: &dyn Clock) -> Result<(), WriteError> {
-    write_bytes_unnoted_named(path, data, clock, &unique_suffix(clock))
+    let at = Location::caller();
+    write_bytes_traced(path, data, clock, &unique_suffix(clock), at)
 }
 
-fn write_bytes_unnoted_named(
+/// The write, timed, then its FILE line naming the caller `at` (one check while the row is off).
+fn write_bytes_traced(
     path: &Path,
     data: &[u8],
     clock: &dyn Clock,
     suffix: &str,
+    at: &Location<'_>,
 ) -> Result<(), WriteError> {
-    crate::trace_response::timed("file.module_write", || {
+    let result = crate::trace_response::timed("file.module_write", || {
         write_bytes_steps(path, data, clock, suffix)
-    })
+    });
+    crate::file_trace::written(
+        at,
+        path,
+        data.len(),
+        result.as_ref().err().map(|e| &e.error),
+    );
+    result
+}
+
+/// History's append-only files (page 08): the folder made, then the whole of `data` added at
+/// the end in one write, through this owner like every other data file (01 S242). Guarded
+/// like a swap: an open Windows refuses for a moment (antivirus, an indexer) is tried again
+/// after each of [`SWAP_WAITS`], then the last refusal is returned. Its failure is not kept as
+/// the last write failure: History is not the user's save (gripe 93).
+#[track_caller]
+pub fn append_guarded(path: &Path, data: &[u8], clock: &dyn Clock) -> Result<(), WriteError> {
+    let at = Location::caller();
+    let result = append_steps(path, data, clock);
+    crate::file_trace::written(
+        at,
+        path,
+        data.len(),
+        result.as_ref().err().map(|e| &e.error),
+    );
+    result
+}
+
+fn append_steps(path: &Path, data: &[u8], clock: &dyn Clock) -> Result<(), WriteError> {
+    let parent = match path.parent() {
+        Some(p) if !p.as_os_str().is_empty() => p,
+        _ => Path::new("."),
+    };
+    py_mkdir(parent, true, true)?;
+    let failed = |error: io::Error| WriteError {
+        text: os_error_text(&error, &path_arg(path), OsStyle::Errno),
+        error,
+    };
+    let open = || fs::OpenOptions::new().create(true).append(true).open(path);
+    let mut opened = open();
+    for wait in SWAP_WAITS {
+        if !opened.as_ref().is_err_and(refused_for_now) {
+            break;
+        }
+        clock.sleep(wait);
+        opened = open();
+    }
+    opened.map_err(failed)?.write_all(data).map_err(failed)
+}
+
+/// Windows refused the file for the moment: access denied (5), sharing (32) or lock (33)
+/// violation, as another program holding it open gives.
+fn refused_for_now(error: &io::Error) -> bool {
+    matches!(error.raw_os_error(), Some(5 | 32 | 33))
 }
 
 /// A save starts: the last write failure of this thread is forgotten, so a save that fails

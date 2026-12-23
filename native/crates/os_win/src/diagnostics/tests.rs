@@ -447,6 +447,24 @@ fn the_zip_has_the_entries_python_writes() {
             .collect();
         assert_eq!(got.len(), want.len(), "{label}");
         for (g, w) in got.iter().zip(&want) {
+            if w.0 == "README.txt" {
+                // 01 S240: README.txt's contents list now gives sizes (and the doctor's
+                // list leads it, 01 S236): the names and their order are the golden's.
+                assert_eq!((&g.0, g.2), (&w.0, w.2), "{label}");
+                let names = |t: &str, sized: bool| -> Vec<String> {
+                    t.lines()
+                        .skip_while(|l| *l != "Contents:")
+                        .skip(1)
+                        .take_while(|l| l.starts_with("  "))
+                        .map(|l| match l.rsplit_once(" (").filter(|_| sized) {
+                            Some((name, _)) => name.to_owned(),
+                            None => l.to_owned(),
+                        })
+                        .collect()
+                };
+                assert_eq!(names(&g.1, true), names(&w.1, false), "{label}");
+                continue;
+            }
             assert_eq!(g, w, "{label}");
         }
         assert!(
@@ -724,6 +742,15 @@ impl DiagSource for PartsSource {
     fn window_screenshots(&self) -> Vec<Item> {
         vec![("Main".into(), Ok(vec![0x89, b'P', b'N', b'G']))]
     }
+    fn windows_errors(&self, scrub: &dyn Fn(&str) -> String) -> Result<Vec<EventEntry>, String> {
+        Ok(vec![EventEntry {
+            time: "2026-12-20T10:00:00Z".into(),
+            source: "Display".into(),
+            id: 4101,
+            level: "warning".into(),
+            text: scrub(r"Display driver stopped responding (C:\Users\Zed\log.txt)"),
+        }])
+    }
 }
 
 fn zip_names(path: &Path) -> Vec<String> {
@@ -757,7 +784,7 @@ fn parts_zip(tag: &str, ticked: &[&str]) -> PathBuf {
 
 /// Fails on the old code: there was no `PARTS`, no ids and no labels (it does not compile).
 #[test]
-fn the_nine_parts_have_their_labels_and_default_ticks() {
+fn the_ten_parts_have_their_labels_and_default_ticks() {
     let ids: Vec<&str> = PARTS.iter().map(|p| p.id).collect();
     assert_eq!(
         ids,
@@ -770,7 +797,8 @@ fn the_nine_parts_have_their_labels_and_default_ticks() {
             "history",
             "vjoy_report",
             "screenshots",
-            "profile"
+            "profile",
+            "windows-errors"
         ]
     );
     let labels: Vec<&str> = PARTS.iter().map(|p| p.label).collect();
@@ -786,10 +814,11 @@ fn the_nine_parts_have_their_labels_and_default_ticks() {
             "vJoy driver report",
             "Window screenshots (every open window)",
             "The open profile",
+            "Windows errors",
         ]
     );
     for part in PARTS {
-        let unticked = part.id == "screenshots" || part.id == "profile";
+        let unticked = ["screenshots", "profile", "windows-errors"].contains(&part.id);
         assert_eq!(part.ticked, !unticked, "{}", part.id);
     }
     assert_eq!(
@@ -853,6 +882,7 @@ fn the_zip_holds_each_ticked_parts_files() {
         "vjoy-report.txt",
         "screenshots/Main.png",
         "profile/My.xml",
+        "windows-errors.txt",
         "devices.json",
         "window-state.txt",
     ] {

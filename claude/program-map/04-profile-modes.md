@@ -51,6 +51,8 @@ Tests (main ones)
 - PYERR-D (2026-12-21, user question 13 a; Spec: 01 section 12 "program's own error words"): new `native/crates/core/src/script_list/error.rs` (`ScriptError`, replaces `script_list::PyFail`; its Python-style details reworded, e.g. "'BoolVariable' object has no attribute 'value'" -> "a BoolVariable variable has no value") and `native/crates/ui/src/profile_qml/slot_error.rs` (`SlotError` of the profile models, plain variants, replaces the class-and-text struct). Script load errors that the Scripts page shows ("KeyError: ...", "IndexError: list index out of range" for a logical-device variable with no valid type) are kept exactly. `core::action_tree` `is_last_in_container` text and its saved answers (`action_tree/testdata/expected.json`) reworded; `RowsError::class_name` deleted (`logical_rows.rs`); `app/src/viewer_owners.rs` out-of-range text reworded.
 - PYERR-E (2026-12-21, user question 13 a; Spec: 04 (question 13 a)): new `native/crates/core/src/profile_model/load_error.rs` (68; `ProfileLoadError`, replaces `profile_model::PyFailure`, `py_failure`, `profile_failure`'s class and the app's `LoadIssue { class, text }`); the settings' number checks are reworded ("'x' is not a number", "'x' is not a whole number", "a number was expected, but the entry is empty"); `app/src/profile_host.rs` loses `unquoted`; `app/src/main_window.rs` `issue` maps the error to `MainError` and `MainError::of_class` is deleted. Saved answer changed: `app/src/profile_host/testdata/expected.json` (the `answer` of a failed load: `{class, text}` -> `<what>: <detail>`).
 
+- Future tools batch (2026-12-22, FT-SPEC, D-FUTURE-TOOLS; Spec: 01 S225-S242, 02 S154-S155, 06 S196-S197, 09 S194, 13 S138-S158, 15 S55), section 2 (files): the doctor's profile checks (FT-DOCTOR2, S236, S237): `native/crates/core/src/doctor_profile.rs`, `native/crates/app/src/doctor_checks/profile.rs` (+ `doctor_profile/tests.rs`, `profile/tests.rs`).
+
 ## 3. What it owns
 
 In memory
@@ -86,6 +88,8 @@ Who else changes profile data (not single-owner)
 - Gripe batches 2 to 4 (2026-12-15, GG4-S2; code written on gg2-int, gg3-int and gg4-int and merged into gg4-s2; built and run 2026-12-16, all passing): owns Manage Modes' Undo and Redo steps (S46a, `profile_model/modes.rs`; the steps belong to the open profile) and the one failed-save sentence for every save in the program (S13, S16: `stores::plain_save_failure`).
 
 - vJoy Viewer batch (2026-12-20, to-do 211 VIEWER-COMPLAINT, built on branch vw/merge; spec: S101): the mode-change record (`ModeChange`) is owned by `gremlin_core::mode_notice`; every window shows the mode from it and remembers nothing.
+
+- Future tools batch (2026-12-22, FT-SPEC, D-FUTURE-TOOLS; Spec: 01 S225-S242, 02 S154-S155, 06 S196-S197, 09 S194, 13 S138-S158, 15 S55), section 3 (owns): `doctor_profile.rs` owns the profile checks Health lacks (modes no binding reaches, actions with no target); `doctor_checks/profile.rs` owns Health's findings as the doctor's `profile` part (counts only when the open profile is unticked, setting 15).
 
 ## 4. Entry points
 
@@ -164,6 +168,10 @@ Who else changes profile data (not single-owner)
 - Gripe batches 2 to 4 (2026-12-15, GG4-S2; code written on gg2-int, gg3-int and gg4-int and merged into gg4-s2; built and run 2026-12-16, all passing): every window that writes a file (Module Setup, device map, calibration, OSC, Device Library) gets its failed-save sentence from `core/src/stores.rs` through `module_file_io::last_write_failure`.
 
 - vJoy Viewer batch (2026-12-20, to-do 211 VIEWER-COMPLAINT, built on branch vw/merge; spec: S101, S102): the record goes from Change Mode (actions) through `wiring.rs` to `main_run.rs` and then to `mode_notice_model`; the QML badges (03 viewers, 01 Mode box, 07 editor) only read that object.
+
+- Future tools batch (2026-12-22, FT-SPEC, D-FUTURE-TOOLS; Spec: 01 S225-S242, 02 S154-S155, 06 S196-S197, 09 S194, 13 S138-S158, 15 S55), section 5 (talks to): `doctor_checks/profile.rs` reads Health's findings and the open profile and answers to `gremlin_core::doctor`.
+
+- Future gap-fix batch (2026-12-22, GX-B3 to GX-B14; Spec: none (no behaviour change) unless an S id is named), section 5 (talks to): recovery copies (S94) are saved through `module_file_io::write_bytes` (GX-B7, 01 S242); the Scripts page's list is read by the doctor through `data_calls::program_scripts()` (page 13).
 
 ## 6. Threads and timers
 
@@ -473,6 +481,8 @@ Thin or untested
 
 - Mode record and badge (2026-12-20, S101, S102): `rs:actions::change_mode::tests::` (switch and temporary records, held rule, out-of-order release), `core::wiring::tests::` (previous mode and cause; a cause is used once), `core::mode_notice::tests::` (header, pill, no pill at Run start or without a cause, renamed label, device names), `app::test_mode::main_run::tests::`, `test/parity_ui/test_mode_badge.py` (2).
 - Gap 22 checked (2026-12-21, GF-RUNTIME): `rs:core::profile_model::tests_ops::undo_delete_mode_after_a_rename_names_the_mode_as_it_is` (delete a mode whose Change Mode names another, rename that one, Undo twice, Redo twice, Undo twice: the Change Mode always names an existing mode; passes on the old code).
+
+- Future tools batch (2026-12-22, FT-SPEC, D-FUTURE-TOOLS; Spec: 01 S225-S242, 02 S154-S155, 06 S196-S197, 09 S194, 13 S138-S158, 15 S55), section 11 (tests): S237 `rs:core::doctor_profile::tests::*` 10 and `rs:app::doctor_checks::profile::tests::*` 8.
 
 ## 12. Review (user, 2026-10-06)
 

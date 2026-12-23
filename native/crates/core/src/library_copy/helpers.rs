@@ -26,7 +26,9 @@ impl Scratch {
     pub(super) fn write_current(&mut self, data: &[u8]) -> io::Result<String> {
         self.count += 1;
         let path = self.dir.join(format!("current-{}.gmap", self.count));
-        fs::write(&path, data)?;
+        // The one shared save (01 S242), on the program clock.
+        crate::module_file_io::write_bytes(&path, data, crate::clock::program().as_ref())
+            .map_err(|e| e.error)?;
         Ok(path.to_string_lossy().into_owned())
     }
 }

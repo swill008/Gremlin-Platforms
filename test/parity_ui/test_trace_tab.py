@@ -40,6 +40,18 @@ SIZE = (1200, 4000)  # tall: the list draws only the rows in view
 OSC_AREAS = ("Receive", "Inputs", "Output", "Feedback", "Setup and files")
 MEMORY_PARTS = ("Process", "Windows", "Breakdown", "QML objects")
 QT_CATEGORIES = ("Memory", "Speed")
+# 01 S225 (trace-tab-future-rows.png): the two new Response Times ticks after Live Log,
+# and the seven rows after the Qt categories row, by their names only.
+NEW_RESPONSE_PARTS = ("Calls per window open", "Startup")
+NEW_ROWS = (
+    "API",
+    "Redraws",
+    "Path",
+    "User actions",
+    "System",
+    "Plugin activity",
+    "Files",
+)
 OSC_TEST_STATUS = (
     "OSC test mode: listening on 127.0.0.1:{port} only. Your OSC settings are paused "
     "until you switch it off."
@@ -221,8 +233,8 @@ def test_memory_and_qt_categories_rows_are_as_the_picture(ui: Ui) -> None:
     """trace-tab-memory-and-qt-rows.png: both rows after Response Times, nothing ticked."""
     items = _open_trace(ui)
     names = [str(i["name"]) for i in items if str(i["name"]).startswith("traceRow_")]
-    after = names.index("traceRow_response-part_Live Log (read and draw)")
-    assert names[after + 1 :] == [
+    after = names.index("traceRow_response-part_Startup")
+    assert names[after + 1 : after + 1 + 1 + 4 + 1 + 2] == [
         "traceRow_memory_Memory",
         *(f"traceRow_memory-part_{n}" for n in MEMORY_PARTS),
         "traceRow_qt-categories_Qt categories",
@@ -230,6 +242,74 @@ def test_memory_and_qt_categories_rows_are_as_the_picture(ui: Ui) -> None:
     ]
     assert _count_of(items, "traceRow_memory_Memory", 4) == "0 of 4"
     assert _count_of(items, "traceRow_qt-categories_Qt categories", 2) == "0 of 2"
+
+
+def test_the_seven_rows_and_two_ticks_are_as_the_picture(ui: Ui) -> None:
+    """01 S225, trace-tab-future-rows.png: Calls per window open and Startup after
+    Live Log ("0 of 9"); API to Files last, after the Qt categories row; nothing
+    ticked."""
+    items = _open_trace(ui)
+    names = [str(i["name"]) for i in items if str(i["name"]).startswith("traceRow_")]
+    live_log = names.index("traceRow_response-part_Live Log (read and draw)")
+    assert names[live_log + 1 : live_log + 3] == [
+        f"traceRow_response-part_{n}" for n in NEW_RESPONSE_PARTS
+    ]
+    assert _count_of(items, "traceRow_response_Response Times", 9) == "0 of 9"
+    speed = names.index("traceRow_qt-category_Speed")
+    assert names[speed + 1 :] == [f"traceRow_trace-row_{n}" for n in NEW_ROWS]
+    timing = "traceTick_timing_Timing (waits, actions, end to end, stalls)"
+    off = wtools.first(items, timing)["color"]
+    for n in NEW_ROWS:
+        assert wtools.first(items, f"traceTick_trace-row_{n}")["color"] == off, n
+    for n in NEW_RESPONSE_PARTS:
+        assert wtools.first(items, f"traceTick_response-part_{n}")["color"] == off, n
+
+
+def test_a_new_row_and_a_new_tick_tick_by_click(ui: Ui) -> None:
+    items = _open_trace(ui)
+    off = wtools.first(items, "traceTick_trace-row_User actions")["color"]
+    on = _click_tick(ui, "traceTick_trace-row_User actions")
+    assert wtools.first(on, "traceTick_trace-row_User actions")["color"] != off
+    for other in NEW_ROWS:
+        if other != "User actions":
+            tick = f"traceTick_trace-row_{other}"
+            assert wtools.first(on, tick)["color"] == off, other
+    back = _click_tick(ui, "traceTick_trace-row_User actions")
+    assert wtools.first(back, "traceTick_trace-row_User actions")["color"] == off
+    # A new Response Times tick: "1 of 9", the row partly ticked; again: "0 of 9".
+    one = _click_tick(ui, "traceTick_response-part_Startup")
+    assert _count_of(one, "traceRow_response_Response Times", 9) == "1 of 9"
+    assert wtools.first(one, "traceTick_response_Response Times")["text"] == "\u2013"
+    none = _click_tick(ui, "traceTick_response-part_Startup")
+    assert _count_of(none, "traceRow_response_Response Times", 9) == "0 of 9"
+
+
+def test_a_new_row_is_ticked_by_its_action_name(ui: Ui) -> None:
+    items = _open_trace(ui)
+    tick = "traceTick_trace-row_Plugin activity"
+    off = wtools.first(items, tick)["color"]
+    ui.act(LOG, "liveLog.trace.tick", row="Plugin activity", checked=True)
+    items = wtools.wait(
+        ui,
+        LOG,
+        lambda i: wtools.first(i, tick)["color"] != off,
+        "the Plugin activity row ticked by its action name",
+    )
+    assert wtools.first(items, "traceTick_trace-row_Files")["color"] == off
+    ui.act(LOG, "liveLog.trace.tick", row="Plugin activity", checked=False)
+
+
+def test_the_points_menu_names_the_seven_rows_after_memory(ui: Ui) -> None:
+    """trace-tab-future-rows.png: each new point by its row's name, after Memory and
+    before Out of step."""
+    _open_trace(ui)
+    # real click: what the Points menu shows
+    ui.press(LOG, "Points: All \u25be")
+    ui.wait_for(LOG, stable=True)
+    popup = ui.popup_texts()
+    at = popup.index("Memory")
+    assert popup[at + 1 : at + 1 + len(NEW_ROWS) + 1] == [*NEW_ROWS, "Out of step"]
+    wtools.key(ui, LOG, "Esc")
 
 
 def test_memory_and_qt_categories_rows_tick_by_click(ui: Ui) -> None:

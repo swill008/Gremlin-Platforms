@@ -23,6 +23,7 @@
 #include <QtGui/QKeySequence>
 #include <QtGui/QKeyEvent>
 #include <QtGui/QMouseEvent>
+#include <QtGui/QScreen>
 #include <QtGui/QWindow>
 #include <QtQml/QQmlApplicationEngine>
 #include <QtQml/QQmlComponent>
@@ -1217,6 +1218,55 @@ rust::String help_book_json(rust::Str qml_root)
         return compact(error);
     }
     return rtext(json);
+}
+
+rust::String screens_json()
+{
+    QJsonArray out;
+    const QScreen* primary = QGuiApplication::primaryScreen();
+    for (const QScreen* s : QGuiApplication::screens()) {
+        const QRect area = s->availableGeometry();
+        out.append(QJsonObject{{QStringLiteral("name"), s->name()},
+                               {QStringLiteral("x"), area.x()},
+                               {QStringLiteral("y"), area.y()},
+                               {QStringLiteral("width"), area.width()},
+                               {QStringLiteral("height"), area.height()},
+                               {QStringLiteral("scale"), s->devicePixelRatio()},
+                               {QStringLiteral("refresh"), s->refreshRate()},
+                               {QStringLiteral("primary"), s == primary}});
+    }
+    return compact(out);
+}
+
+bool move_window(std::size_t window, std::int32_t x, std::int32_t y)
+{
+    QQuickWindow* w = window_of(window);
+    if (w == nullptr)
+        return false;
+    w->setPosition(x, y);
+    return true;
+}
+
+bool set_window_state(std::size_t window, std::int32_t state)
+{
+    QQuickWindow* w = window_of(window);
+    if (w == nullptr)
+        return false;
+    switch (state) {
+    case 0:
+        w->hide();
+        break;
+    case 2:
+        w->showMinimized();
+        break;
+    case 3:
+        w->showMaximized();
+        break;
+    default:
+        w->showNormal();
+        break;
+    }
+    return true;
 }
 
 }  // namespace gremlin_window_tools

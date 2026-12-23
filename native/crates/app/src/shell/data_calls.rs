@@ -186,6 +186,12 @@ pub(crate) fn set_program_scripts(list: ScriptList) {
     *lock(&PROGRAM_SCRIPTS) = Some(list);
 }
 
+/// The Scripts page's list, once `scripts_wiring::install_program` made it (the doctor's
+/// scripts check, 01 S237).
+pub(crate) fn program_scripts() -> Option<ScriptList> {
+    lock(&PROGRAM_SCRIPTS).clone()
+}
+
 /// A change outside the API's journal (a confirmed Device Pack import) may have changed the
 /// bindings and modes its steps hold: they all go, as when another profile is opened.
 pub(crate) fn forget_api_steps() {
@@ -395,7 +401,7 @@ pub(crate) fn register(api: &Arc<ControlApi>, engine: Arc<Engine>, backend: usiz
         vjoy_axes: Arc::new(|| {
             gremlin_ui::profile_qml::port().map_or_else(Vec::new, |p| p.vjoy_axes())
         }),
-        scripts: Arc::new(|| lock(&PROGRAM_SCRIPTS).clone()),
+        scripts: Arc::new(program_scripts),
         library: Arc::new(|| lock(&PROGRAM_LIBRARY).clone()),
         plugin_undo: Arc::new(|plugin: &str| {
             let port = gremlin_ui::plugins_port::port()?;

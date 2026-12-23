@@ -211,10 +211,9 @@ impl AppLibraryOwners {
         let dest = self.photo_cache.join(format!("{}{ext}", &tag[..16]));
         if !dest.is_file() {
             let data = members.get(&shown).ok_or_else(|| format!("'{shown}'"))?;
-            if let Some(parent) = dest.parent() {
-                std::fs::create_dir_all(parent).map_err(|e| e.to_string())?;
-            }
-            std::fs::write(&dest, data).map_err(|e| e.to_string())?;
+            // The one shared save (01 S242): a picture cut short never stays in the cache.
+            gremlin_core::module_file_io::write_bytes(&dest, data, self.clock.as_ref())
+                .map_err(|e| e.error.to_string())?;
         }
         Ok(dest.display().to_string())
     }

@@ -369,7 +369,7 @@ MT-CENSUS uses `qhooks_p.h` (its choice; it may declare the exported `qtHookData
   `pub(crate) fn wire(tracer: &Tracer)`: `set_qt_rules_outside(env QT_LOGGING_RULES non-empty)` and an
   `on_change` hook applying `rules_text(qt_category_on(Memory), qt_category_on(Speed), ...)` on the
   window thread only when the text changed. Memory set: `qt.qml.gc.statistics`,
-  `qt.qml.gc.allocator`, `qt.scenegraph.leaks`, `qt.rhi.vma`, `qt.qml.diskcache`,
+  `qt.qml.gc.allocatorStats`, `qt.scenegraph.leaks`, `qt.rhi.vma`, `qt.qml.diskcache`,
   `qt.quick.itemview.lifecycle`, `qt.qml.delegatemodel.recycling`; Speed set: `qt.scenegraph.time.*`,
   `qt.qml.propertybinding` (MT-HOOKS drops any it cannot verify, reported).
 

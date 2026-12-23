@@ -111,6 +111,9 @@ pub fn register_calls(api: &ControlApi, engine: &Arc<Engine>) {
     }
     // The wall clock and the test home's snapshots (13 S58, S59).
     rig_calls::register(api, engine);
+    // 13 S144: the fire drills (test.stall, test.panic, test.log_flood, test.power_event,
+    // test.display).
+    super::drill_calls::register(api, engine);
     add(
         "test.send_input",
         CallSpec::new(

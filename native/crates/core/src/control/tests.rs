@@ -3,7 +3,7 @@
 //! The control API: answers against the saved golden, the off switch, log line, panics and waits.
 
 use super::*;
-use crate::clock::{SystemClock, VirtualClock};
+use crate::clock::{Clock, SystemClock, VirtualClock};
 use serde_json::json;
 
 const GOLDEN: &str = include_str!("../../../../../test/golden_files/control_answers.json");
@@ -107,6 +107,31 @@ fn log_of(request: &Value, reply: &Value) -> Vec<Value> {
     }
 }
 
+/// The golden's Python log lines as the program writes them since 13 S8 took the safe list
+/// (setting 32 a): the argument values of a call off the list (every test call here) left
+/// out, their names kept; the rest of the line as Python wrote it.
+fn without_values(request: Option<&Value>, python: &Value) -> Value {
+    let Value::Array(lines) = python else {
+        return python.clone();
+    };
+    let call = request.and_then(|r| r.get("call")).and_then(Value::as_str);
+    let (Some(call), Some(request)) = (call, request.filter(|r| r.is_object())) else {
+        return python.clone();
+    };
+    assert!(!crate::control_safe::values_shown(call), "{call}");
+    let args = request.get("args").cloned().unwrap_or(Value::Null);
+    let args = if args.is_null() { json!({}) } else { args };
+    let before = format!("API: {call}{}", short(&args));
+    let lines = lines.iter().map(|line| {
+        let text = line.as_str().unwrap_or("");
+        match text.strip_prefix(&before) {
+            Some(rest) => s(&format!("API: {call}{}{rest}", names_text(&args))),
+            None => line.clone(),
+        }
+    });
+    Value::Array(lines.collect())
+}
+
 #[test]
 fn answers_match_the_python_golden() {
     let gold: Value = serde_json::from_str(GOLDEN).unwrap();
@@ -121,10 +146,10 @@ fn answers_match_the_python_golden() {
     for case in cases {
         *lock(&on) = case["switch"].as_bool().unwrap();
         let kind = case["kind"].as_str().unwrap();
-        let (answer, log) = if kind == "request" {
+        let (answer, log, request) = if kind == "request" {
             let reply = api.handle_request(&case["request"]);
             let log = log_of(&case["request"], &reply);
-            (reply, log)
+            (reply, log, Some(case["request"].clone()))
         } else {
             let data: Vec<u8> = match kind {
                 "bytes" => case["text"].as_str().unwrap().as_bytes().to_vec(),
@@ -138,10 +163,12 @@ fn answers_match_the_python_golden() {
                 }
             };
             let reply: Value = serde_json::from_slice(&api.handle_bytes(&data)).unwrap();
+            let parsed = serde_json::from_slice::<Value>(&data).ok();
             // The log line of a request that got as far as a call.
             let log = match kind {
-                "bytes" => serde_json::from_slice::<Value>(&data)
-                    .map(|r| log_of(&r, &reply))
+                "bytes" => parsed
+                    .as_ref()
+                    .map(|r| log_of(r, &reply))
                     .unwrap_or_default(),
                 "bytes_size" if data.len() > MAX_REQUEST_BYTES => {
                     vec![s("API: a request over 1 MB was refused")]
@@ -149,13 +176,14 @@ fn answers_match_the_python_golden() {
                 "bytes_size" => vec![s("API: t.text -> ok")],
                 _ => Vec::new(),
             };
-            (reply, log)
+            (reply, log, parsed.filter(|_| kind == "bytes"))
         };
         assert!(
             same(&case["answer"], &answer),
             "answer differs for {case}: got {answer}"
         );
-        assert_eq!(case["log"], Value::Array(log), "log differs for {case}");
+        let expected = without_values(request.as_ref(), &case["log"]);
+        assert_eq!(expected, Value::Array(log), "log differs for {case}");
     }
 }
 
@@ -174,14 +202,48 @@ fn the_log_line_has_the_python_form() {
         "API: state -> ok"
     );
     assert_eq!(log_line("hello", &json!({}), &json!({"ok": true})), None);
-    let long = json!({"x": "y".repeat(200)});
-    let line = log_line("t", &long, &json!({"ok": true})).unwrap();
+    // A call on the safe list keeps its values, in Python's form, cut at 120 characters.
+    let long = json!({"id": "y".repeat(200)});
+    let line = log_line("window.open", &long, &json!({"ok": true})).unwrap();
     assert!(line.ends_with("... -> ok"));
-    assert_eq!(line.chars().count(), "API: t ".len() + 120 + " -> ok".len());
-    let args = json!({"k": [1, 2.5, "\u{e9}"], "n": null});
     assert_eq!(
-        log_line("t", &args, &json!({"ok": false, "error": "no"})).unwrap(),
-        "API: t {\"k\": [1, 2.5, \"\u{e9}\"], \"n\": null} -> error: no"
+        line.chars().count(),
+        "API: window.open ".len() + 120 + " -> ok".len()
+    );
+    let args = json!({"id": [1, 2.5, "\u{e9}"], "wait": null});
+    assert_eq!(
+        log_line("window.open", &args, &json!({"ok": false, "error": "no"})).unwrap(),
+        "API: window.open {\"id\": [1, 2.5, \"\u{e9}\"], \"wait\": null} -> error: no"
+    );
+}
+
+// Fails on the old code (13 S8, setting 32 a): every call's argument values went to
+// system.log (and so into every Save Diagnostics zip), `window.type`'s text and paths too.
+#[test]
+fn the_log_line_names_only_the_arguments_of_a_call_off_the_safe_list() {
+    let ok = json!({"ok": true});
+    let typed = json!({"window": "Main", "text": "my secret"});
+    assert_eq!(
+        log_line("window.type", &typed, &ok).unwrap(),
+        "API: window.type {window, text} -> ok"
+    );
+    let path = json!({"path": "C:\\Users\\someone\\p.xml"});
+    assert_eq!(
+        log_line("profile.load", &path, &json!({"ok": false, "error": "no"})).unwrap(),
+        "API: profile.load {path} -> error: no"
+    );
+    assert_eq!(
+        log_line("window.open", &json!({"id": "tools.options"}), &ok).unwrap(),
+        "API: window.open {\"id\": \"tools.options\"} -> ok"
+    );
+    // A name the call doesn't take is written by name only, also on a safe call.
+    assert_eq!(
+        log_line("window.open", &json!({"zz": "typed"}), &ok).unwrap(),
+        "API: window.open {\"zz\": null} -> ok"
+    );
+    assert_eq!(
+        log_line("window.type", &json!("typed"), &ok).unwrap(),
+        "API: window.type -> ok"
     );
 }
 
@@ -465,6 +527,38 @@ fn wait_true_settles_after_the_call_without_the_lock() {
     );
 }
 
+// 13 S148 (answer 8 a): `session.replay {status: true}` only reads. Fails on the old code:
+// `reads_when` and `reads_with` didn't exist (this test did not compile there).
+#[test]
+fn a_call_reads_when_its_argument_is_true() {
+    let api = build(Arc::new(Mutex::new(true)), "v");
+    api.register(
+        "t.both",
+        CallSpec::new("Writes, or reads with status.").reads_when("status"),
+        Arc::new(|_| Ok(json!(1))),
+    );
+    api.register(
+        "t.read",
+        CallSpec::new("Reads.").reads(),
+        Arc::new(|_| Ok(json!(2))),
+    );
+    assert!(!api.is_read("t.both"), "not a read call by its name alone");
+    assert!(api.reads_with("t.both", Some(&json!({"status": true}))));
+    for args in [
+        json!({"status": false}),
+        json!({"status": "yes"}),
+        json!({}),
+    ] {
+        assert!(!api.reads_with("t.both", Some(&args)), "{args}");
+    }
+    assert!(!api.reads_with("t.both", None));
+    assert!(
+        api.reads_with("t.read", None),
+        "a read call reads with any args"
+    );
+    assert!(!api.reads_with("no.such", Some(&json!({"status": true}))));
+}
+
 // Fails on the old code: `reads`, `mark_reads`, `is_read` and `poll` didn't exist.
 #[test]
 fn read_calls_are_marked_and_polled() {
@@ -645,4 +739,280 @@ fn requests_follow_python_json_loads() {
         r#"{"call": "t.text", "n": 123456789012345678901234567890, "s": "\ud800"}"#
     )
     .is_ok());
+}
+
+/// What the observer is told of each call: (caller, call, args, result).
+type Seen = Arc<Mutex<Vec<(String, String, Value, String)>>>;
+
+fn watch(api: &ControlApi) -> Seen {
+    let seen: Seen = Arc::new(Mutex::new(Vec::new()));
+    let kept = seen.clone();
+    api.add_listening_observer(
+        Arc::new(|| true),
+        Arc::new(move |call: &CallSeen<'_>| {
+            lock(&kept).push((
+                call.caller.to_string(),
+                call.call.to_string(),
+                call.args.clone(),
+                call.result.to_string(),
+            ));
+        }),
+    );
+    seen
+}
+
+// Fails on the old code (13 S138): a call had no caller; a request's `client` was ignored and
+// nothing in the program could name itself (it doesn't compile there: no `add_observer`,
+// `with_caller`).
+#[test]
+fn a_request_s_client_or_with_caller_names_the_caller() {
+    let api = build(Arc::new(Mutex::new(true)), "v");
+    let seen = watch(&api);
+    let text = |client: Value| {
+        let mut request = json!({"call": "t.text"});
+        if !client.is_null() {
+            request[CLIENT_KEY] = client;
+        }
+        api.handle_request(&request)
+    };
+    assert_eq!(text(json!("gremlin-ctl"))["ok"], true);
+    text(json!("mcp"));
+    text(Value::Null);
+    text(json!("Not Good"));
+    text(json!("x".repeat(CLIENT_MAX + 1)));
+    text(json!(""));
+    text(json!(5));
+    api.dispatch("t.text", None);
+    with_caller("plugin:elite", || api.dispatch("t.text", None));
+    let callers: Vec<String> = lock(&seen).iter().map(|s| s.0.clone()).collect();
+    assert_eq!(
+        callers,
+        [
+            "gremlin-ctl",
+            "mcp",
+            "unknown",
+            "unknown",
+            "unknown",
+            "unknown",
+            "unknown",
+            "program",
+            "plugin:elite"
+        ]
+    );
+    // The request's caller ended with the request.
+    assert_eq!(current_caller(), PROGRAM_CALLER);
+}
+
+// Fails on the old code: no `with_caller` (13 S138).
+#[test]
+fn with_caller_puts_the_caller_back_also_after_a_panic() {
+    assert_eq!(current_caller(), "program");
+    assert_eq!(with_caller("a", || with_caller("b", current_caller)), "b");
+    with_caller("a", || {
+        let panicked = catch_unwind(|| with_caller("b", || -> u32 { panic!("caller test") }));
+        assert!(panicked.is_err());
+        assert_eq!(current_caller(), "a");
+    });
+    assert_eq!(current_caller(), "program");
+}
+
+// Fails on the old code (13 S138): no observer. Only top-level calls are told (a batch once,
+// its calls not; a poll not), each with its arguments as given and its result code, never
+// the answer's body.
+#[test]
+fn the_observer_is_told_each_top_level_call_with_its_result_code() {
+    let on = Arc::new(Mutex::new(true));
+    let api = build(on.clone(), "v");
+    with_batch(&api);
+    let seen = watch(&api);
+    api.dispatch("t.echo", Some(&json!({"s": "a"})));
+    api.dispatch("t.fail", Some(&json!({"code": "not_found"})));
+    api.dispatch("nope", None);
+    api.dispatch(
+        BATCH_CALL,
+        Some(&json!({"calls": [{"call": "t.text"}, {"call": "t.noargs"}]})),
+    );
+    api.poll("t.text", None, Duration::from_secs(1));
+    *lock(&on) = false;
+    api.dispatch("t.text", None);
+    let got = lock(&seen).clone();
+    let calls: Vec<(&str, &str)> = got
+        .iter()
+        .map(|(_, call, _, result)| (call.as_str(), result.as_str()))
+        .collect();
+    assert_eq!(
+        calls,
+        [
+            ("t.echo", "ok"),
+            ("t.fail", "not_found"),
+            ("nope", "unknown_call"),
+            (BATCH_CALL, "ok"),
+            ("t.text", "refused")
+        ]
+    );
+    assert_eq!(got[0].2, json!({"s": "a"}));
+    assert_eq!(got[2].2, json!({}));
+}
+
+// Fails on the old code (13 S138): no observer, so no call's time.
+#[test]
+fn the_observer_is_told_the_time_the_call_took() {
+    let clock = VirtualClock::starting_now();
+    let api = ControlApi::new(Arc::new(clock.clone()), || true, "v");
+    let stepper = clock.clone();
+    api.register(
+        "t.slow",
+        CallSpec::new("Takes 40 ms."),
+        Arc::new(move |_| {
+            let _ = stepper.step(Duration::from_millis(40));
+            Ok(Value::Null)
+        }),
+    );
+    let took = Arc::new(Mutex::new(None));
+    let kept = took.clone();
+    api.add_listening_observer(
+        Arc::new(|| true),
+        Arc::new(move |call: &CallSeen<'_>| {
+            *lock(&kept) = Some(call.took);
+        }),
+    );
+    api.dispatch("t.slow", None);
+    assert_eq!(*lock(&took), Some(Duration::from_millis(40)));
+}
+
+// Fails on the old code (13 S138): no observer. It runs once the call has let the one-call
+// lock go (a call it made would wait and answer `busy`), and the calls it makes are not told.
+#[test]
+fn the_observer_runs_outside_the_one_call_lock_and_its_calls_are_not_told() {
+    let api = build(Arc::new(Mutex::new(true)), "v");
+    api.register(
+        "t.inner",
+        CallSpec::new("A quick call.").timeout(Duration::from_millis(200)),
+        Arc::new(|_| Ok(json!("inner"))),
+    );
+    let weak = Arc::downgrade(&api);
+    let inner = Arc::new(Mutex::new(Value::Null));
+    let got = inner.clone();
+    api.add_listening_observer(
+        Arc::new(|| true),
+        Arc::new(move |call: &CallSeen<'_>| {
+            if call.call == "t.text" {
+                if let Some(api) = weak.upgrade() {
+                    *lock(&got) = api.dispatch("t.inner", None);
+                }
+            }
+        }),
+    );
+    let seen = watch(&api);
+    api.dispatch("t.text", None);
+    assert_eq!(lock(&inner)["result"], "inner");
+    let calls: Vec<String> = lock(&seen).iter().map(|s| s.1.clone()).collect();
+    assert_eq!(calls, ["t.text"]);
+}
+
+// Fails on the old code: no observer. A panicking observer is logged; the answer stands and
+// the next observer is still told.
+#[test]
+fn a_panicking_observer_leaves_the_answer_and_the_other_observers() {
+    let api = build(Arc::new(Mutex::new(true)), "v");
+    api.add_listening_observer(
+        Arc::new(|| true),
+        Arc::new(|_: &CallSeen<'_>| panic!("observer test")),
+    );
+    let seen = watch(&api);
+    assert_eq!(api.dispatch("t.text", None)["result"], "plain");
+    assert_eq!(lock(&seen).len(), 1);
+}
+
+/// A clock that counts how often `monotonic` is read; the rest is the real clock.
+struct CountingClock {
+    reads: std::sync::atomic::AtomicUsize,
+    real: SystemClock,
+}
+
+impl CountingClock {
+    fn new() -> Arc<Self> {
+        Arc::new(Self {
+            reads: std::sync::atomic::AtomicUsize::new(0),
+            real: SystemClock,
+        })
+    }
+
+    fn reads(&self) -> usize {
+        self.reads.load(std::sync::atomic::Ordering::SeqCst)
+    }
+}
+
+impl Clock for CountingClock {
+    fn now(&self) -> std::time::SystemTime {
+        self.real.now()
+    }
+    fn monotonic(&self) -> Duration {
+        self.reads.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+        self.real.monotonic()
+    }
+    fn sleep(&self, duration: Duration) {
+        self.real.sleep(duration);
+    }
+    fn wait_timeout(&self, event: &crate::sync::Event, duration: Duration) -> bool {
+        self.real.wait_timeout(event, duration)
+    }
+    fn call_after(
+        &self,
+        name: &str,
+        delay: Duration,
+        f: crate::clock::TimerFn,
+    ) -> crate::threads::TimerHandle {
+        self.real.call_after(name, delay, f)
+    }
+}
+
+/// Clock reads of one `t.quick` call on an API with the given observers added.
+fn reads_of_one_call(add: impl FnOnce(&ControlApi)) -> usize {
+    let clock = CountingClock::new();
+    let api = ControlApi::new(clock.clone(), || true, "v");
+    api.register(
+        "t.quick",
+        CallSpec::new("A quick call."),
+        Arc::new(|_| Ok(Value::Null)),
+    );
+    add(&api);
+    let before = clock.reads();
+    api.dispatch("t.quick", None);
+    clock.reads() - before
+}
+
+// Fails on the old code (13 S138, 01 S225): an observer made every call read the clock twice
+// and build a `CallSeen`, listening or not; no listening check existed.
+#[test]
+fn observers_not_listening_cost_a_call_no_clock_reads() {
+    let told = Arc::new(Mutex::new(0_u32));
+    let none = reads_of_one_call(|_| {});
+    let idle = reads_of_one_call(|api| {
+        for _ in 0..2 {
+            let told = told.clone();
+            api.add_listening_observer(
+                Arc::new(|| false),
+                Arc::new(move |_: &CallSeen<'_>| *lock(&told) += 1),
+            );
+        }
+    });
+    assert_eq!(idle, none);
+    assert_eq!(*lock(&told), 0);
+}
+
+// Fails on the old code: no listening check; a listening observer is told, and the call is timed.
+#[test]
+fn a_listening_observer_is_told_and_the_call_is_timed() {
+    let told = Arc::new(Mutex::new(0_u32));
+    let count = told.clone();
+    let none = reads_of_one_call(|_| {});
+    let reads = reads_of_one_call(|api| {
+        api.add_listening_observer(
+            Arc::new(|| true),
+            Arc::new(move |_: &CallSeen<'_>| *lock(&count) += 1),
+        );
+    });
+    assert_eq!(*lock(&told), 1);
+    assert!(reads > none);
 }

@@ -3,8 +3,10 @@
 //! Control tracing: while it is on, each ticked
 //! control is followed from the driver (RAW) through the wiring (WIRING) to the output
 //! (OUTPUT/BLOCKED), with EVENT, HIDHIDE, SCREEN SAVER, OSC, WINDOW, TIMING, RESPONSE, MEMORY
-//! (`trace_memory`) and OUT OF STEP lines. Lines go to a bounded ring the Trace tab reads and to
-//! `trace.log`. The Qt categories row writes no line here: its ticks pick Qt's logging rules.
+//! (`trace_memory`) and OUT OF STEP lines, and the seven rows of 01 S225 ([`Row`]: API, FRAMES,
+//! PATH, USER, SYSTEM, PLUGIN and FILE lines, written by their owners). Lines go to a bounded
+//! ring the Trace tab reads and to `trace.log`. The Qt categories row writes no line here: its
+//! ticks pick Qt's logging rules.
 //!
 //! Tracing is always off at start and is never saved on; the ticks are saved by the
 //! caller (see [`Tracer::ticks_json`]). Off, every tap costs one atomic load and no file
@@ -37,6 +39,7 @@ use crate::trace_response::{Part as ResponsePart, Response};
 mod control;
 mod lines;
 mod options;
+mod rows;
 mod state;
 mod storage;
 mod switches;
@@ -44,6 +47,7 @@ mod switches;
 mod tests;
 
 pub use options::register_options;
+pub use rows::Row;
 
 // Points.
 pub const RAW: &str = "RAW";
@@ -60,6 +64,14 @@ pub const RESPONSE: &str = "RESPONSE";
 pub const OUT_OF_STEP: &str = "OUT OF STEP";
 /// The Memory row's lines (01 S214-S218, `trace_memory`).
 pub const MEMORY: &str = "MEMORY";
+/// The points of the seven rows of 01 S225 ([`Row::point`]).
+pub const API: &str = "API";
+pub const FRAMES: &str = "FRAMES";
+pub const PATH: &str = "PATH";
+pub const USER: &str = "USER";
+pub const SYSTEM: &str = "SYSTEM";
+pub const PLUGIN: &str = "PLUGIN";
+pub const FILE: &str = "FILE";
 /// The control column of the state snapshot lines.
 pub const STATE: &str = "State";
 
@@ -342,6 +354,8 @@ struct State {
     response_parts: BTreeSet<ResponsePart>,
     memory_parts: BTreeSet<MemoryPart>,
     qt_categories: BTreeSet<QtCategory>,
+    /// The ticked rows of 01 S225 (`rows`).
+    rows: BTreeSet<Row>,
     /// `QT_LOGGING_RULES` is set outside the program and overrides the Qt categories ticks.
     qt_rules_outside: bool,
     osc_areas: BTreeSet<OscArea>,
@@ -391,6 +405,7 @@ const CFG_TIMING: &str = "timing";
 const CFG_RESPONSE: &str = "response-times";
 const CFG_MEMORY: &str = "memory";
 const CFG_QT_CATEGORIES: &str = "qt-categories";
+const CFG_ROWS: &str = "rows";
 const CFG_MAX_MB: &str = "max-mb";
 const CFG_AXIS_RATE: &str = "axis-rate";
 const CFG_KEEP_ON: &str = "keep-on";
@@ -415,6 +430,8 @@ pub(crate) struct Inner {
     pub(crate) memory_flag: AtomicBool,
     /// The Memory row's sources, sampler and kept lines (`trace_memory`).
     pub(crate) memory: crate::trace_memory::Memory,
+    /// Tracing on and each ticked [`Row`], one bit each: a row hook's one atomic load.
+    rows_flag: AtomicU8,
     /// 0 none, 1 stopped, 2 started; set while the Program section of the
     /// snapshot is written after a Profile started/stopped line. Outside the state lock: a
     /// section provider reads it.

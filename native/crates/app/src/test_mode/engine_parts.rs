@@ -210,6 +210,18 @@ impl Engine {
         self.pump_wake.dropped() + gremlin_drivers::events::unrouted()
     }
 
+    /// The input thread's queue now and its highest since start (`threads.list`, 01 S235).
+    #[cfg_attr(
+        not(feature = "qt"),
+        allow(
+            dead_code,
+            reason = "threads.list reads it; the Qt program runs the shell (feature qt)"
+        )
+    )]
+    pub fn input_queue(&self) -> (u64, u64) {
+        (self.input.queue_depth(), self.input.queue_highest())
+    }
+
     pub fn shutdown(&self) {
         // TEST-RULES (D-TEST-RULES-FAIL): a test that left the profile, the module files or
         // the Run damaged fails here, with the rule's code.
@@ -498,6 +510,13 @@ impl Engine {
     )]
     pub(crate) fn osc_manager(&self) -> OscManager {
         self.osc_manager.clone()
+    }
+
+    /// OSC output's routes (server and targets) from OSC's module file now (`osc.diagnose`,
+    /// 09 S194); the defaults when there is no file.
+    #[cfg(feature = "qt")]
+    pub(crate) fn osc_routes(&self) -> gremlin_os_win::osc_net::OscRoutes {
+        super::osc::read_osc_routes(&self.modules_folder)
     }
 
     /// `output.vjoy_modules()`: the vJoy output modules (vJoy number, name, claim), read fresh.

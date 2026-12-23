@@ -944,6 +944,13 @@ fn events_tail_follows_the_notices_and_the_log_marks() {
     let _ = std::fs::remove_dir_all(dir);
 }
 
+// Fails on the old code: the description did not say that `line` is null when a file's start
+// was not read (13 S155).
+#[test]
+fn log_since_says_when_line_is_null() {
+    assert!(log_calls::since_spec().summary.contains("line is null"));
+}
+
 // Fails on the old code: log.mark, log.since and the log call's errors view didn't exist.
 #[test]
 fn log_marks_since_and_the_errors_view() {
@@ -972,7 +979,8 @@ fn log_marks_since_and_the_errors_view() {
         got["result"]["lines"],
         json!(["2026-12-19 20:00:01,000      ERROR it broke"])
     );
-    assert_eq!(api.dispatch("log.since", None)["code"], "bad_args");
+    // Without `after`, log.since is a search (S155) and answers ok.
+    assert!(api.dispatch("log.since", None)["result"]["lines"].is_array());
     let got = api.dispatch("log", Some(&json!({"which": "errors"})));
     assert_eq!(
         got["result"]["lines"],
@@ -1035,6 +1043,37 @@ fn wait_until_polls_a_read_call_and_lets_other_calls_run() {
     assert_eq!(api.dispatch("t.write", None)["ok"], true);
     let got = rx.recv_timeout(std::time::Duration::from_secs(5)).unwrap();
     assert_eq!(got["code"], "timeout", "{got}");
+    let _ = std::fs::remove_dir_all(dir);
+}
+
+// 13 S148 (answer 8 a): wait.until follows `session.replay {status: true}`, a call that
+// reads only with that argument. Fails on the old code: `reads_when` didn't exist (this test
+// did not compile there), and wait.until refused any call not read-only by its name.
+#[test]
+fn wait_until_polls_a_call_that_reads_with_an_argument() {
+    let dir = temp_dir("waitreadswhen");
+    let (api, _) = batch_api(&dir, None, Vec::new(), false);
+    api.register(
+        "t.both",
+        CallSpec::new("Writes, or reads with status.")
+            .reads_when("status")
+            .arg("status", Arg::new(ArgType::Bool)),
+        Arc::new(|args| Ok(json!({"running": args.get("status").is_none()}))),
+    );
+    let got = api.dispatch(
+        "wait.until",
+        Some(&json!({
+            "what": "t.both",
+            "args": {"status": true},
+            "field": "running",
+            "equals": false,
+        })),
+    );
+    assert_eq!(got["result"]["met"], true, "{got}");
+    for args in [json!({}), json!({"status": false})] {
+        let refused = api.dispatch("wait.until", Some(&json!({"what": "t.both", "args": args})));
+        assert_eq!(refused["code"], "refused", "{args}: {refused}");
+    }
     let _ = std::fs::remove_dir_all(dir);
 }
 
@@ -1119,5 +1158,23 @@ fn the_back_doors_to_hidhide_and_the_displays_are_closed_outside_test_mode() {
     let (test_api, _config) = api_in_mode(&dir, 0, |config| config, None, true);
     let in_test = test_api.dispatch("command.run", Some(&json!({"id": "tray.displays_off"})));
     assert_ne!(in_test["code"], json!("refused"), "{in_test}");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// Fails on the code before FT-OPENIDS (S143): `commands` listed only the menu's rows, with no
+/// `open_ids` beside them. The open ids come from the Backend's own `open_id_list` (gap
+/// FT-OPENIDS-RUN; the Backend's rules are tested in `main_window/backend/open_ids/tests.rs`).
+#[test]
+fn commands_lists_the_open_ids_beside_the_menu_commands() {
+    let dir = temp_dir("open-ids");
+    let (api, _) = api(&dir, 0);
+    let help = api.calls_list();
+    let call = help
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|c| c["name"] == "commands")
+        .unwrap();
+    assert!(call["summary"].as_str().unwrap().contains("open_ids"));
     let _ = std::fs::remove_dir_all(&dir);
 }

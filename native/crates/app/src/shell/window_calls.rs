@@ -5,7 +5,8 @@
 //! are `gremlin_ui::window_plumbing::tools` over `ui_shim/src/window_tools.cpp`, every call runs on
 //! Qt's main thread through the API's main runner.
 //!
-//! `window.open` runs a main window command through the Backend's `command_list` / `run_command_id`
+//! `window.open` runs a main window command, or opens a page or editor by its open id (13 S143),
+//! through the Backend's `command_list` / `run_command_id` and `open_id_list` / `run_open_id`
 //! (by the address `register` is given); `window.close`, `window.press`, `window.type`,
 //! `window.screenshot` and `window.read` (with or without details) are
 //! `window_plumbing::tools::call` as well.
@@ -180,7 +181,7 @@ fn tool(name: &'static str, program: Arc<str>) -> Handler {
     })
 }
 
-/// The main window's menu commands, through the Backend's own calls by name.
+/// The main window's menu commands and open ids, through the Backend's own calls by name.
 struct BackendCommands(usize);
 
 impl BackendCommands {
@@ -200,27 +201,48 @@ impl BackendCommands {
     }
 }
 
-impl Commands for BackendCommands {
-    fn list(&self) -> Result<Vec<Command>, cw::CallError> {
-        let rows = self.ask("command_list", &json!([]))?;
-        Ok(rows
+/// What `window.open` chooses from (13 S29, S143): the Backend's `command_list` rows as menu
+/// commands, then its `open_id_list` rows (`{id, kind, args}`) as the page and editor open ids.
+pub(crate) fn commands_of(menu: &Value, open_ids: &Value) -> Vec<Command> {
+    let rows = |v: &Value| v.as_array().cloned().unwrap_or_default();
+    let text = |r: &Value, key: &str| r[key].as_str().unwrap_or("").to_owned();
+    let menu = rows(menu).into_iter().map(|r| Command {
+        id: text(&r, "id"),
+        window: r["window"].as_bool().unwrap_or(false),
+        kind: String::new(),
+        args: Vec::new(),
+    });
+    let opens = rows(open_ids).into_iter().map(|r| Command {
+        id: text(&r, "id"),
+        window: false,
+        kind: text(&r, "kind"),
+        args: r["args"]
             .as_array()
-            .map(|rows| {
-                rows.iter()
-                    .map(|r| Command {
-                        id: r["id"].as_str().unwrap_or("").to_owned(),
-                        window: r["window"].as_bool().unwrap_or(false),
-                    })
+            .map(|a| {
+                a.iter()
+                    .filter_map(Value::as_str)
+                    .map(str::to_owned)
                     .collect()
             })
-            .unwrap_or_default())
+            .unwrap_or_default(),
+    });
+    menu.chain(opens).collect()
+}
+
+impl Commands for BackendCommands {
+    fn list(&self) -> Result<Vec<Command>, cw::CallError> {
+        let menu = self.ask("command_list", &json!([]))?;
+        let open_ids = self.ask("open_id_list", &json!([]))?;
+        Ok(commands_of(&menu, &open_ids))
     }
 
-    fn run(&self, id: &str) -> Result<bool, cw::CallError> {
-        Ok(self
-            .ask("run_command_id", &json!([id]))?
-            .as_bool()
-            .unwrap_or(false))
+    fn run(&self, row: &Command, args: &Map<String, Value>) -> Result<bool, cw::CallError> {
+        let answer = if row.kind.is_empty() {
+            self.ask("run_command_id", &json!([row.id]))?
+        } else {
+            self.ask("run_open_id", &json!([{"id": row.id, "args": args}]))?
+        };
+        Ok(answer.as_bool().unwrap_or(false))
     }
 }
 
@@ -257,14 +279,20 @@ pub(crate) fn register(api: &ControlApi, program: &str, test_mode: bool, backend
     api.register(
         "window.open",
         spec(
-            "Opens a window by its menu command id {id} (commands lists them).",
+            "Opens a window by its menu command id, or a page or editor by its open id, {id, \
+             args?}; answers when it shows (commands lists the ids).",
             WINDOW_TIMEOUT,
         )
         .arg(
             "id",
             Arg::new(ArgType::Str)
                 .required()
-                .help("a menu command id from commands"),
+                .help("a menu command id or an open id from commands"),
+        )
+        .arg(
+            "args",
+            Arg::new(ArgType::Object)
+                .help("the arguments an open id needs (its args in open_ids), such as device"),
         )
         .wait_flag(),
         open(backend),
@@ -758,5 +786,57 @@ mod tests {
             job();
         }
         assert!(!ran.load(Ordering::SeqCst));
+    }
+
+    /// Fails on the old code (S143, gap FT-OPENIDS-RUN): the open ids rode in the command list
+    /// as rows of their own group. Now the menu rows are menu commands and the open ids come from
+    /// their own list, with their kind and arguments. Does not compile on the old code
+    /// (`commands_of` is new).
+    #[test]
+    fn window_open_takes_the_menu_commands_then_the_open_ids_from_their_own_list() {
+        let menu = json!([
+            {"id": "tools.options", "text": "Options", "group": "Tools", "window": true},
+            {"id": "file.save", "text": "Save Profile", "group": "File", "window": false},
+        ]);
+        let open_ids = json!([
+            {"id": "page.keyboard", "kind": "page", "args": []},
+            {"id": "editor.bindingAction", "kind": "editor", "args": ["device", "binding"]},
+        ]);
+        let command = |id: &str, window: bool, kind: &str, args: &[&str]| Command {
+            id: id.to_owned(),
+            window,
+            kind: kind.to_owned(),
+            args: args.iter().map(|a| (*a).to_owned()).collect(),
+        };
+        assert_eq!(
+            commands_of(&menu, &open_ids),
+            vec![
+                command("tools.options", true, "", &[]),
+                command("file.save", false, "", &[]),
+                command("page.keyboard", false, "page", &[]),
+                command(
+                    "editor.bindingAction",
+                    false,
+                    "editor",
+                    &["device", "binding"]
+                ),
+            ]
+        );
+        assert!(commands_of(&json!([]), &json!(null)).is_empty());
+    }
+
+    /// Fails on the old code (S143): `window.open` took no `args`.
+    #[test]
+    fn window_open_takes_args() {
+        let api = ControlApi::new(Arc::new(SystemClock), || true, "test");
+        register(&api, "Program", true, 0);
+        let help = api.calls_list();
+        let call = help
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|c| c["name"] == "window.open")
+            .unwrap();
+        assert!(call["args"].get("args").is_some());
     }
 }

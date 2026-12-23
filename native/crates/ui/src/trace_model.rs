@@ -213,6 +213,9 @@ pub mod qobject {
         fn set_qt_category(self: Pin<&mut TraceView>, category: &QString, on: bool);
         #[qinvokable]
         fn set_qt_categories_all(self: Pin<&mut TraceView>, on: bool);
+        /// One of the seven rows of 01 S225 (API to Files), by its key.
+        #[qinvokable]
+        fn set_row(self: Pin<&mut TraceView>, row: &QString, on: bool);
         #[qinvokable]
         fn set_point(self: Pin<&mut TraceView>, name: &QString, on: bool);
         /// The shown row of the latest warning (-1 when none is shown).
@@ -792,6 +795,10 @@ impl qobject::TraceView {
     }
     fn set_qt_categories_all(self: Pin<&mut Self>, on: bool) {
         self.step(|st| st.set_qt_categories_all(on));
+    }
+    fn set_row(self: Pin<&mut Self>, row: &QString, on: bool) {
+        let row = row.to_string();
+        self.step(|st| st.set_row(&row, on));
     }
     fn set_point(self: Pin<&mut Self>, name: &QString, on: bool) {
         let name = name.to_string();

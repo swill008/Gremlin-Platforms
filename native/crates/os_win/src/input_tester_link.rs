@@ -312,6 +312,8 @@ struct State {
     result_stamp: Option<SystemTime>,
     setup_stamp: Option<String>,
     last_change: Option<(LocalTime, String)>,
+    /// The program's start flags the tester gets after `--gremlin-dir` (02 S155).
+    pass_on: Vec<String>,
 }
 
 struct Inner {
@@ -668,6 +670,19 @@ impl TesterLink {
         process.is_some_and(|p| p.running())
     }
 
+    /// The program's start flags to pass on to every tester it starts (02 S155: `--qml-debug*`,
+    /// `--qml-census`, `--test-home <folder>`); set once when the link is built.
+    pub fn set_pass_on(&self, args: Vec<String>) {
+        lock(&self.inner.state).pass_on = args;
+    }
+
+    /// What a started tester gets: `--gremlin-dir <data folder>`, then the flags passed on.
+    pub fn launch_args(&self) -> Vec<String> {
+        let mut args = vec!["--gremlin-dir".to_owned(), self.inner.host.data_folder()];
+        args.extend(lock(&self.inner.state).pass_on.iter().cloned());
+        args
+    }
+
     /// Writes expected.json and starts the tester; "" when started (or raised), else the
     /// message to show. While a tester this program started is open it is brought to the
     /// front instead (02 S110, D-02-TESTER-ONE-OPEN); `fresh` (Restart Input Tester, S118)
@@ -688,7 +703,7 @@ impl TesterLink {
             }
             return String::new();
         }
-        let args = vec!["--gremlin-dir".to_owned(), self.inner.host.data_folder()];
+        let args = self.launch_args();
         let started = match self.inner.launcher.start(&exe, &args) {
             Ok(proc) => proc,
             Err(error) => {

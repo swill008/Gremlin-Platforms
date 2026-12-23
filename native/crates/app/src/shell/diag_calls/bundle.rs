@@ -71,6 +71,9 @@ pub(super) fn reserve_new(dest: &Path) -> Result<(), CallError> {
     }
 }
 
+/// What `support.bundle` says is replaced (01 S238: the computer name too).
+const SCRUBBED: &str = "The Windows user name and the computer name are replaced by <user name> and <computer name>, and the user's folder, the data folder and the Device Library folder by <user folder>, <data folder> and <Device Library folder>; nothing else is removed.";
+
 pub(super) fn support_bundle(
     p: &Parts,
     api: &Weak<ControlApi>,
@@ -136,6 +139,7 @@ pub(super) fn support_bundle(
         .take()
         .ok_or_else(|| CallError::failed("Diagnostics: nothing was collected."))?;
     let files = zip_files(&plan);
+    let privacy = privacy_of(&plan);
     let profile_included = plan_has_profile(&plan);
     let shown = dest.display().to_string();
     // The folder is made only now that there is something to put in it.
@@ -160,7 +164,8 @@ pub(super) fn support_bundle(
             "files": files,
             "profile_included": profile_included,
             "profile": if profile_included { json!("open, with unsaved changes") } else { Value::Null },
-            "scrubbed": "The Windows user name is replaced by <user name>, and the user's folder, the data folder and the Device Library folder by <user folder>, <data folder> and <Device Library folder>; nothing else is removed.",
+            "scrubbed": SCRUBBED,
+            "privacy": privacy,
             "text": text,
         })),
         Some((false, text)) => Err(CallError::failed(text)),
@@ -186,7 +191,30 @@ pub(super) fn zip_files(plan: &Plan) -> Vec<String> {
     names
 }
 
+/// The privacy check's answer for the zip a plan makes (01 S240, setting 34 a): the count of
+/// each kind and the places (file and line), never the matched text. All counts are 0 for a
+/// plan this program did not make.
+pub(super) fn privacy_of(plan: &Plan) -> Value {
+    use gremlin_os_win::privacy_check;
+    let Some(zip) = plan.downcast_ref::<gremlin_os_win::diagnostics::Plan>() else {
+        return privacy_check::check(&[], &[], &[], &[]).to_json();
+    };
+    let entries =
+        gremlin_os_win::diagnostics::entries(zip, gremlin_os_win::diagnostics::MAX_LOG_BYTES)
+            .unwrap_or_default();
+    privacy_check::check(
+        &entries,
+        &zip.names,
+        &zip.computer,
+        &privacy_check::allowed_folders(),
+    )
+    .to_json()
+}
+
 fn plan_has_profile(plan: &Plan) -> bool {
     plan.downcast_ref::<gremlin_os_win::diagnostics::Plan>()
         .is_some_and(|zip| zip.profile_text.is_some())
 }
+
+#[cfg(test)]
+mod tests;

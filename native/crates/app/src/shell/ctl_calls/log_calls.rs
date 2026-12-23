@@ -11,6 +11,8 @@
 //! one started), the answer gives the old file's lines after the marker, then the new file's
 //! from its beginning, and says `rotated: true`. A marker the program didn't hand out falls
 //! back to the size: a file shorter than the marker was started again.
+//!
+//! Without `after`, `log.since` is the log search (13 S155, setting 29 a): `search`.
 
 use std::collections::VecDeque;
 use std::io::{Read, Seek, SeekFrom};
@@ -18,9 +20,12 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Mutex;
 
+use gremlin_core::control::{Arg, ArgType, CallError, CallSpec, Code};
 use gremlin_core::sync::lock;
 
 use serde_json::{json, Map, Value};
+
+mod search;
 
 /// The most bytes one `log.since` reads.
 const READ_MAX: u64 = 4 * 1024 * 1024;
@@ -201,6 +206,90 @@ pub(crate) fn since(
         "rotated": rotated,
         "more": more || read.more,
     })
+}
+
+/// `log.since`'s description and arguments: marker mode with `after`, the search without it
+/// (13 S155).
+pub(crate) fn since_spec() -> CallSpec {
+    CallSpec::new(
+        "The log lines after a marker {after, which?, contains?, lines?}: lines, next, rotated, \
+         more; or, without after, a search {which?, pattern?, contains?, since?, context?, \
+         lines?} newest first: lines (file, line, text, before?, after?), capped, searched; \
+         line is null when the file's start was not read.",
+    )
+    .reads()
+    .arg(
+        "after",
+        Arg::new(ArgType::Int)
+            .min(0.0)
+            .help("A marker: log.mark's mark or an earlier answer's next. Not given: search."),
+    )
+    .arg(
+        "which",
+        Arg::new(ArgType::Str)
+            .help("The system or trace log; all (search only: every log and its backup).")
+            .choices(vec![json!("all"), json!("system"), json!("trace")]),
+    )
+    .arg(
+        "contains",
+        Arg::new(ArgType::Str).help("Only the lines holding this text."),
+    )
+    .arg(
+        "lines",
+        Arg::new(ArgType::Int)
+            .min(1.0)
+            .max(gremlin_core::control::LOG_LINES_MAX as f64)
+            .help("The most lines (2000 if not given; a search gives at most 500)."),
+    )
+    .arg(
+        "pattern",
+        Arg::new(ArgType::Str).help("Search: only the lines this regular expression finds."),
+    )
+    .arg(
+        "since",
+        Arg::new(ArgType::Str)
+            .help("Search: only lines from this time on, like 2026-12-22 09:30 (local time)."),
+    )
+    .arg(
+        "context",
+        Arg::new(ArgType::Int)
+            .min(0.0)
+            .max(search::CONTEXT_MAX as f64)
+            .help("Search: the lines kept before and after each find."),
+    )
+}
+
+/// The `log.since` call: marker mode with `after` (today's answer), the search without it.
+pub(crate) fn since_call(
+    markers: &Markers,
+    logs: &Path,
+    args: &Map<String, Value>,
+) -> Result<Value, CallError> {
+    let which = args.get("which").and_then(Value::as_str);
+    let Some(after) = args.get("after").and_then(Value::as_u64) else {
+        let query = search::Query::from_args(args)?;
+        return search::search(logs, which.unwrap_or("all"), &query);
+    };
+    let which = which.unwrap_or("system");
+    if which == "all" {
+        return Err(CallError::new(
+            "which all searches every log; give no after for a search.",
+            Code::BadArgs,
+        ));
+    }
+    let max = args
+        .get("lines")
+        .and_then(Value::as_u64)
+        .map_or(gremlin_core::control::LOG_LINES_MAX as usize, |n| {
+            usize::try_from(n).unwrap_or(usize::MAX)
+        });
+    Ok(since(
+        markers,
+        &log_path(logs, which),
+        after,
+        text_arg(args, "contains"),
+        max,
+    ))
 }
 
 /// `log {which: "errors"}` (13 S65): the last `count` error lines of the system log, from

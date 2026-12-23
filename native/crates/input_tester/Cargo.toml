@@ -21,11 +21,19 @@ qt = [
     "dep:cxx-qt",
     "dep:cxx-qt-lib",
     "dep:cxx-qt-build",
+    "dep:gremlin_os_win",
+    "dep:gremlin_qt_tools",
+    "gremlin_qt_tools/qt",
 ]
 
 [dependencies]
 gremlin_core = { path = "../core" }
 gremlin_drivers = { path = "../drivers" }
+# The one setter for variables Qt reads (`process_env`); only the qt-feature app uses it.
+gremlin_os_win = { path = "../os_win", optional = true }
+# 02 S155: the Qt tools the tester shares with the program (the QML debug start, the QML object
+# census, the window walk) and the QML debug server's line; only the qt-feature app uses them.
+gremlin_qt_tools = { path = "../qt_tools", optional = true }
 log.workspace = true
 serde_json.workspace = true
 time.workspace = true

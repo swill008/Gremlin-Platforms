@@ -101,6 +101,10 @@ const NOT_RUN: &[(&str, &str)] = &[
     ("file.dataFolder", "opens Explorer"),
     ("file.exit", "ends the program; the test sends it last"),
     (
+        "debug.qmlDebugServer",
+        "restarts the program with the QML debug server on or off (01 S241)",
+    ),
+    (
         "help.updates",
         "the update check is off in test mode (it would ask the network)",
     ),
@@ -960,7 +964,7 @@ fn start() -> Result<Audit, Skip> {
         let ready = !shown.is_empty()
             && audit
                 .call("commands", &json!({}))
-                .is_ok_and(|v| v.as_array().is_some_and(|a| !a.is_empty()));
+                .is_ok_and(|v| v["commands"].as_array().is_some_and(|a| !a.is_empty()));
         if ready {
             audit.base = shown;
             return Ok(audit);
@@ -1002,7 +1006,7 @@ fn every_window_the_menu_reaches_opens_and_reads_clean() {
     }
 
     let rows = a.call("commands", &json!({})).expect("commands");
-    let commands: Vec<(String, bool)> = rows
+    let commands: Vec<(String, bool)> = rows["commands"]
         .as_array()
         .expect("commands is a list")
         .iter()

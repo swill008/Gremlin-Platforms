@@ -521,6 +521,8 @@ ColumnLayout {
                                 _root.view.setQtCategoriesAll(on)
                             else if (rowKind === "qt-category")
                                 _root.view.setQtCategory(controlKind, on)
+                            else if (rowKind === "trace-row")
+                                _root.view.setRow(controlKind, on)
                             else
                                 _root.view.setTick(device, controlKind, controlIndex, on)
                         }

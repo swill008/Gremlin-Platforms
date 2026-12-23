@@ -206,12 +206,7 @@ impl AppProgram {
     ) -> Result<(), StartupError> {
         let backend = self.main_window.as_ref().map_or(0, |w| w.installed.backend);
         if backend != 0 {
-            let mut window = MainBackend {
-                backend,
-                window: self
-                    .main_window_address
-                    .load(std::sync::atomic::Ordering::SeqCst),
-            };
+            let mut window = MainBackend { backend };
             start_steps::process_cmd_args(
                 args,
                 &self.launch_dir,

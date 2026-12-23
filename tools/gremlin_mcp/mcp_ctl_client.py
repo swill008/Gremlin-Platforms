@@ -13,7 +13,9 @@ While "Allow control from other programs" is on, the program writes
 %USERPROFILE%/Gremlin Platforms/api/endpoint.json with the pipe address and
 key. The pipe speaks the gremlin-pipe protocol (pipe_wire.py in this
 folder, standard library only): a key handshake both ways, then
-one JSON object per frame. A request is {"call", "args"}; the answer is
+one JSON object per frame. A request is {"call", "args"}, plus "client" when
+the connection has a client name (so the API row can say who called; the MCP
+server sends "mcp"); the answer is
 {"ok": true, "result"} or {"ok": false, "error", "code"}. One call at a time
 per connection.
 
@@ -27,6 +29,7 @@ import ctypes
 import json
 import os
 import threading
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
@@ -200,8 +203,14 @@ class Client:
         conn: pipe_wire.Connection,
         *,
         call_timeout_s: float = DEFAULT_CALL_TIMEOUT_S,
+        client_name: str | None = None,
+        reopen: Callable[[], pipe_wire.Connection] | None = None,
     ) -> None:
         self._conn: pipe_wire.Connection | None = conn
+        # Opens a new connection to the same program; None never reconnects.
+        self._reopen = reopen
+        # Sent as "client" with every request (13 S138); None sends none.
+        self.client_name = client_name
         self._lock = threading.Lock()
         self.call_timeout_s = call_timeout_s
         self.program_version = ""
@@ -209,13 +218,30 @@ class Client:
     def call(self, name: str, /, **args: Any) -> Any:  # noqa: ANN401
         """Makes one call; returns its result or raises CallError or
         StoppedAnswering (no answer within call_timeout_s, or the program
-        closed the pipe during the call)."""
+        closed the pipe during the call). When the program had already
+        closed an idle connection, the send fails at once with "closed" and
+        the request never left: the call reconnects once and sends again."""
         with self._lock:
             conn = self._conn
             if conn is None:
                 raise StoppedAnswering()
             try:
-                conn.send({"call": name, "args": args})
+                request: dict[str, Any] = {"call": name, "args": args}
+                if self.client_name:
+                    request["client"] = self.client_name
+                try:
+                    conn.send(request)
+                except pipe_wire.PipeError as error:
+                    if error.code != "closed" or self._reopen is None:
+                        raise
+                    # Only a send that failed as closed: nothing was sent, so
+                    # sending again cannot run the call twice. Once, no loop.
+                    self._drop()
+                    try:
+                        conn = self._conn = self._reopen()
+                    except ClientError:
+                        raise StoppedAnswering() from None
+                    conn.send(request)
                 reply = conn.recv(timeout=self.call_timeout_s)
             except pipe_wire.PipeError as error:
                 if error.code == "bad_frame":  # read whole; the pipe is fine
@@ -281,8 +307,14 @@ class Client:
         self.close()
 
 
-def connect(timeout_s: float = 5.0, *, endpoint: Path | str | None = None) -> Client:
+def connect(
+    timeout_s: float = 5.0,
+    *,
+    endpoint: Path | str | None = None,
+    client_name: str | None = None,
+) -> Client:
     """Connects to the running program and checks its protocol version.
+    client_name (for example "mcp") goes with every request as "client".
 
     Raises Off (no endpoint file), NotRunning (pipe gone, silent, or the
     file left over or out of date) or VersionMismatch.
@@ -302,7 +334,12 @@ def connect(timeout_s: float = 5.0, *, endpoint: Path | str | None = None) -> Cl
         raise Off(_off("endpoint key unreadable")) from None
     # The pipe must belong to the program that wrote the file (S12).
     expect_pid = pid if isinstance(pid, int) and pid > 0 else None
-    client = Client(_open_pipe(str(info["address"]), key, timeout_s, expect_pid))
+    address = str(info["address"])
+    client = Client(
+        _open_pipe(address, key, timeout_s, expect_pid),
+        client_name=client_name,
+        reopen=lambda: _open_pipe(address, key, timeout_s, expect_pid),
+    )
     try:
         hello = client.call("hello")
     except StoppedAnswering:

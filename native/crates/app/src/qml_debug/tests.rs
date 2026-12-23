@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The QML debug server's plan, lines and freeze note (01 S220). Every case fails on the old
-//! code, which had no server, no plan and a freeze line without the note.
+//! The QML debug server's plan, lines and freeze note (01 S220), its doctor check (01 S236) and
+//! the start in a running copy (13 S157). The S220 cases fail on the old code, which had no
+//! server, no plan and a freeze line without the note; the later cases say why each fails.
 
 use super::*;
 
@@ -90,5 +91,145 @@ fn the_freeze_line_carries_the_note_while_on() {
     assert_eq!(
         crate::watchdog::freeze_text("12", None),
         "Not responding for 12 s."
+    );
+}
+
+fn on_status() -> QmlDebugStatus {
+    QmlDebugStatus {
+        on: true,
+        services: vec!["all".into()],
+        transport: "tcp".into(),
+        address: "127.0.0.1:52431".into(),
+        asked_by: "control API (qml.debug.start now)".into(),
+        since: "2026-12-22T06:00:00Z".into(),
+    }
+}
+
+// 01 S236, S220: the doctor's "server on" check warns while the server is on, with the status
+// line and the fix; off is ok (and says when the copy was started ready). Does not compile on
+// the old code (no `checks`, `check_result`).
+#[test]
+fn the_doctor_warns_while_the_server_is_on() {
+    let on = check_result(Some(&on_status()), false);
+    assert_eq!(on.result, Outcome::Warning);
+    assert_eq!(on.area, "qml-debug");
+    assert_eq!(on.check, "QML debug server");
+    assert_eq!(on.detail, status_line(&on_status()));
+    assert_eq!(on.fix, DOCTOR_FIX);
+    assert_eq!(on.source, "qml.debug.status");
+    let off = check_result(None, false);
+    assert_eq!((off.result, off.detail.as_str()), (Outcome::Ok, "off"));
+    let ready = check_result(None, true);
+    assert_eq!(ready.result, Outcome::Ok);
+    assert!(
+        ready.detail.contains("--qml-debug-ready"),
+        "{}",
+        ready.detail
+    );
+    // The registered check (page 01, area qml-debug): this test process never starts the server.
+    let checks = checks();
+    assert_eq!(checks.len(), 1);
+    assert_eq!((checks[0].page, checks[0].area), ("01", "qml-debug"));
+    let scope = Scope {
+        profile: false,
+        settings: false,
+    };
+    let lines = (checks[0].run)(&scope);
+    assert_eq!(lines.len(), 1);
+    assert_eq!(lines[0].result, Outcome::Ok);
+}
+
+// 13 S157: the answer of a start in a running copy names only the started sets that cannot see
+// what was made before it. Does not compile on the old code (no `misses_earlier`).
+#[test]
+fn a_start_now_names_the_started_sets_that_miss_what_came_before() {
+    let names = |list: &[&str]| list.iter().map(|s| (*s).to_owned()).collect::<Vec<_>>();
+    assert_eq!(misses_earlier(&names(&["all"])), ["debugger", "inspector"]);
+    assert_eq!(
+        misses_earlier(&names(&["profiler", "inspector"])),
+        ["inspector"]
+    );
+    assert!(misses_earlier(&names(&["profiler", "preview"])).is_empty());
+    // A copy started without --qml-debug-ready (this test process): not ready.
+    assert!(!ready());
+}
+
+// 13 S157: the start in a running copy needs one Qt internal (`QJSEnginePrivate::addToDebugServer`
+// from `private/qjsengine_p.h`); the C++ file names it and the Qt it was read in, and that Qt is
+// the pinned one, so a Qt upgrade fails here until the internal is read again. Fails on the old
+// code: `qt_tools/src/qml_debug_ready.cpp` did not exist.
+#[test]
+fn the_qt_internal_of_a_start_now_is_named_for_qt_upgrades() {
+    let crates = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .parent()
+        .expect("the crates folder");
+    let cpp = std::fs::read_to_string(crates.join("qt_tools/src/qml_debug_ready.cpp"))
+        .expect("qt_tools/src/qml_debug_ready.cpp");
+    assert!(cpp.contains("`private/qjsengine_p.h`"));
+    assert!(cpp.contains("QJSEnginePrivate::addToDebugServer(engine)"));
+    let read_in = cpp
+        .lines()
+        .find_map(|line| line.strip_prefix("// Read in Qt "))
+        .and_then(|rest| rest.split(". ").next())
+        .expect("a \"// Read in Qt <version>.\" line");
+    let tools = crates.join("../../tools/package_native.py");
+    let package = std::fs::read_to_string(&tools).expect("tools/package_native.py");
+    let pinned = package
+        .lines()
+        .find_map(|line| line.strip_prefix("QT_VERSION = \""))
+        .and_then(|rest| rest.strip_suffix('"'))
+        .expect("package_native.py's QT_VERSION");
+    assert_eq!(
+        read_in, pinned,
+        "Qt moved to {pinned}: read private/qjsengine_p.h and QJSEnginePrivate::addToDebugServer \
+         again, then update the \"Read in Qt\" line in qt_tools/src/qml_debug_ready.cpp"
+    );
+}
+
+// 01 S241: ticking the Debug menu's QML Debug Server item restarts with the server on, with the
+// default services (all) and connection (tcp). Old code: no `menu_next_start` (the compile
+// fails on it), and a restart's next start could only carry the server through the control API.
+#[test]
+fn ticking_the_menu_item_asks_for_the_default_services_and_connection() {
+    let next = menu_next_start(true);
+    let ask = next.qml_debug.as_ref().expect("the server is asked for");
+    assert_eq!(ask.services.names(), ["all"]);
+    assert_eq!(ask.transport.text(), "tcp");
+    assert_eq!(next.asked_by, MENU_ASKED_BY);
+    // The restarted copy's flags: the running copy's own server flags are replaced, not doubled.
+    let running = ["gremlin.exe", "--qml-debug=profiler", "--profile", "a.xml"]
+        .map(str::to_owned)
+        .to_vec();
+    assert_eq!(
+        crate::start_flags::next_start_args(&running, &next)
+            .iter()
+            .map(String::as_str)
+            .filter(|a| a.starts_with("--qml-debug"))
+            .collect::<Vec<_>>(),
+        ["--qml-debug"]
+    );
+}
+
+// 01 S241: unticking restarts without the server. Old code: no `menu_next_start` (fails to
+// compile).
+#[test]
+fn unticking_the_menu_item_asks_for_no_server_and_drops_the_running_flags() {
+    let next = menu_next_start(false);
+    assert_eq!(next.qml_debug, None);
+    let running = [
+        "gremlin.exe",
+        "--qml-debug",
+        "--qml-debug-transport=native",
+        "--profile",
+        "a.xml",
+    ]
+    .map(str::to_owned)
+    .to_vec();
+    assert_eq!(
+        crate::start_flags::next_start_args(&running, &next)
+            .iter()
+            .filter(|a| a.starts_with("--qml-debug"))
+            .count(),
+        0
     );
 }

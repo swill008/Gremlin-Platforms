@@ -5,6 +5,10 @@
 //! The user's name in folder paths becomes `<user name>` in everything written, file names
 //! included; the user's folder, the data folder and the Device Library folder become `<user folder>`,
 //! `<data folder>` and `<Device Library folder>` (user 2026-12-21, question 33 j).
+//! The computer name becomes `<computer name>` (`(computer)` in file names; 01 S238,
+//! [`crate::privacy_check`]), crash dumps in the logs folder stay out of the zip (01 S234, setting
+//! 27 a), README.txt starts with the doctor's list and gives every file's size (01 S236, S240,
+//! [`crate::diag_readme`]), and [`file_list`] gives the dialog the files before saving.
 //!
 //! [`collect`] runs on the main thread (it asks the program, through [`DiagSource`], for the
 //! devices and the open profile's text); [`write_zip`] only reads files and writes the zip, so
@@ -30,12 +34,16 @@ use std::path::{Path, PathBuf};
 
 use gremlin_core::clock::Clock;
 use gremlin_core::device_zip::dumps_indent2;
+use gremlin_core::doctor::Scope;
 use gremlin_core::fingerprint::windows_lower;
 use gremlin_core::library_build::write_problem;
 use gremlin_core::os_errors::{os_error_class, os_error_text_paths, os_strerror, OsStyle};
 use gremlin_core::pytext;
 use serde_json::{json, Map, Value};
 
+use crate::diag_readme;
+use crate::event_extract::{self, EventEntry};
+use crate::privacy_check::{computer_names, scrub_computer, scrub_computer_name};
 use crate::process_paths::{self, LocalTime};
 
 mod error;
@@ -58,6 +66,10 @@ const FALLBACK: &str = "the zip couldn't be written there";
 /// What one window's picture is counted as before it is taken (the size shown for the
 /// screenshots part is an estimate).
 pub const SHOT_ESTIMATE_BYTES: u64 = 250 * 1024;
+/// What the Windows errors part is counted as before it is read: the Event Log is read only
+/// for a zip (or the dialog's file list) that holds the part (01 S239), so its size in the tick
+/// list is an estimate.
+pub const WINDOWS_ERRORS_ESTIMATE_BYTES: u64 = 20 * 1024;
 
 // ---------------------------------------------------------------- the parts
 
@@ -74,7 +86,7 @@ pub struct DiagPart {
 
 /// The parts, in the dialog's order. A part added here needs its label, and its files in
 /// [`entries`] / [`binary_entries`] and its size in [`part_sizes`].
-pub const PARTS: [DiagPart; 9] = [
+pub const PARTS: [DiagPart; 10] = [
     DiagPart {
         id: "logs",
         label: "Logs (with the trace when there is one)",
@@ -118,6 +130,12 @@ pub const PARTS: [DiagPart; 9] = [
     DiagPart {
         id: "profile",
         label: "The open profile",
+        ticked: false,
+    },
+    // 01 S239: the Windows error extract, unticked by default (setting 7).
+    DiagPart {
+        id: "windows-errors",
+        label: "Windows errors",
         ticked: false,
     },
 ];
@@ -196,13 +214,13 @@ fn same_char(pattern: char, text: char) -> bool {
     lt == lo || casefix(lo).contains(&lt)
 }
 
-fn matches_at(text: &[char], at: usize, name: &[char]) -> bool {
+pub(crate) fn matches_at(text: &[char], at: usize, name: &[char]) -> bool {
     at + name.len() <= text.len() && name.iter().zip(&text[at..]).all(|(p, t)| same_char(*p, *t))
 }
 
 /// Replaces one name case-insensitively in `text`, where
 /// `ok(before, after)` says whether the match is allowed by its look-behind and look-ahead.
-fn replace_name(
+pub(crate) fn replace_name(
     text: &str,
     name: &str,
     repl: &str,
@@ -579,6 +597,12 @@ pub struct Plan {
     /// The Input Tester's folder; `None` leaves it out.
     pub tester: Option<PathBuf>,
     pub names: Vec<String>,
+    /// The computer names replaced by `<computer name>` in every text and file name of the zip
+    /// (01 S238).
+    pub computer: Vec<String>,
+    /// The doctor's list for the top of README.txt (01 S236), written for the ticked parts
+    /// (counts only for a part left out); `None` when the program gave none.
+    pub doctor: Option<String>,
     /// The folders hidden in every text of the zip ([`scrub_folders`]).
     pub folders: Vec<Folder>,
     pub made: String,
@@ -599,6 +623,8 @@ pub struct Plan {
     pub vjoy_report: String,
     /// (window title, PNG or why it wasn't taken).
     pub screenshots: Vec<Item>,
+    /// windows-errors.txt (01 S239), already scrubbed; `None` when the part is left out.
+    pub windows_errors: Option<String>,
 }
 
 impl Plan {
@@ -634,6 +660,12 @@ pub trait DiagSource {
     fn snapshot_text(&self) -> Result<String, DiagError>;
     /// The program's own failure line.
     fn log_exception(&self, text: &str);
+    /// The doctor's list as text for README.txt (01 S236): lines holding profile or settings
+    /// details only for the parts `scope` allows, counts only otherwise. Read on the main
+    /// thread; `None` when the program has no doctor.
+    fn doctor_text(&self, _scope: Scope) -> Option<String> {
+        None
+    }
     /// The folders the zip's texts hide ([`scrub_folders`]): the data folder and the Library
     /// folder (the user's own folder is added by the dialog's backend, which knows it).
     fn folders(&self) -> Vec<Folder> {
@@ -662,6 +694,30 @@ pub trait DiagSource {
     /// One picture of every open window; runs on the main thread, within a bounded wait.
     fn window_screenshots(&self) -> Vec<Item> {
         Vec::new()
+    }
+    /// The Windows error extract (01 S239), read now (only for a zip that holds the part), with
+    /// `scrub` replacing the user name, the computer name and the folders before each entry is
+    /// cut. The real Windows Event Log; the tests give their own.
+    fn windows_errors(&self, scrub: &dyn Fn(&str) -> String) -> Result<Vec<EventEntry>, String> {
+        event_extract::read(event_extract::DAYS, event_extract::LIMIT, scrub)
+    }
+}
+
+/// windows-errors.txt: the extract as [`event_extract::part_text`], scrubbed as every text of
+/// the zip (the user's folder included, before an entry is cut); why it couldn't be read
+/// otherwise.
+fn windows_errors_text(source: &dyn DiagSource, names: &[String], computer: &[String]) -> String {
+    let mut folders = source.folders();
+    folders.extend(user_folders(
+        &std::env::var("USERPROFILE").unwrap_or_default(),
+    ));
+    let clean = |text: &str| scrub_computer(&scrub_text(text, names, &folders), computer);
+    match source.windows_errors(&clean) {
+        Ok(entries) => event_extract::part_text(&entries),
+        Err(error) => format!(
+            "The Windows event log couldn't be read: {}\n",
+            clean(&error)
+        ),
     }
 }
 
@@ -734,6 +790,9 @@ pub fn collect_parts(
     let state = source
         .snapshot_text()
         .unwrap_or_else(|e| format!("The state isn't available: {e}"));
+    let computer = computer_names();
+    let windows_errors =
+        on("windows-errors").then(|| windows_errors_text(source, &names, &computer));
     Ok(Plan {
         logs: source.logs_dir().ok(),
         settings: source.settings_path().ok(),
@@ -743,6 +802,11 @@ pub fn collect_parts(
         profile_text,
         tester: source.tester_dir().ok(),
         names,
+        computer,
+        doctor: source.doctor_text(Scope {
+            profile: on("profile"),
+            settings: on("settings"),
+        }),
         folders: source.folders(),
         made: made_text(now),
         window_state,
@@ -778,6 +842,7 @@ pub fn collect_parts(
         } else {
             Vec::new()
         },
+        windows_errors,
     })
 }
 
@@ -789,7 +854,7 @@ pub fn part_sizes(source: &dyn DiagSource) -> Vec<(&'static str, u64)> {
         std::fs::read_dir(dir)
             .map(|rd| {
                 rd.filter_map(Result::ok)
-                    .filter(|e| e.path().is_file())
+                    .filter(|e| e.path().is_file() && !is_dump(&e.path()))
                     .map(|e| file_len(&e.path()))
                     .sum()
             })
@@ -831,11 +896,40 @@ pub fn part_sizes(source: &dyn DiagSource) -> Vec<(&'static str, u64)> {
                     .profile()
                     .and_then(|p| p.xml.ok())
                     .map_or(0, |x| x.len() as u64),
+                "windows-errors" => WINDOWS_ERRORS_ESTIMATE_BYTES,
                 _ => 0,
             };
             (part.id, bytes)
         })
         .collect()
+}
+
+/// The files a zip of `plan` holds, each with its size in bytes, README.txt first (01 S240: the
+/// dialog lists them before saving). `texts` are [`entries`] of the plan (the privacy check
+/// reads the same texts). The dialog's plan is made without photographing the windows: with
+/// `shots` (the number of open windows) the screenshots part is one row, `screenshots/*.png`,
+/// of [`SHOT_ESTIMATE_BYTES`] for each.
+pub fn file_list(
+    plan: &Plan,
+    texts: &[(String, String)],
+    shots: Option<usize>,
+) -> Vec<(String, u64)> {
+    let mut list: Vec<(String, u64)> = texts
+        .iter()
+        .map(|(name, text)| (name.clone(), text.len() as u64))
+        .collect();
+    list.extend(
+        binary_entries(plan)
+            .into_iter()
+            .map(|(name, bytes)| (name, bytes.len() as u64)),
+    );
+    if let Some(windows) = shots {
+        list.push((
+            "screenshots/*.png".to_owned(),
+            windows as u64 * SHOT_ESTIMATE_BYTES,
+        ));
+    }
+    list
 }
 
 /// Saves the ticked parts as a zip at `path` (the zip's own part-file-then-rename write),
@@ -845,11 +939,7 @@ pub fn write_zip(source: &dyn DiagSource, ticked: &[&str], path: &Path) -> Resul
     let clock = gremlin_core::clock::program();
     let now = now_local(clock.as_ref())
         .ok_or_else(|| format!("{FAILURE_LEAD} the clock couldn't be read."))?;
-    let names = user_names(
-        &std::env::var("USERNAME").unwrap_or_default(),
-        &std::env::var("USERPROFILE").unwrap_or_default(),
-    );
-    let plan = collect_parts(ticked, source, names, &now)?;
+    let plan = collect_parts(ticked, source, program_user_names(), &now)?;
     write_plan_zip(&plan, path, &now)
         .map(|()| path.to_path_buf())
         .map_err(|e| failure_text(path, Some(&e.failure())))
@@ -898,22 +988,31 @@ fn read_text(path: &Path, max: u64) -> Result<String, (io::Error, OsStyle)> {
     Ok(text)
 }
 
-fn readme(plan: &Plan, included: &[String]) -> String {
-    let mut lines = vec![
-        "Gremlin-Platforms diagnostics".to_owned(),
-        format!("Made: {}", plan.made),
-        String::new(),
-        "Your user name in folder paths is replaced by <user name>, and in file names by (user). Your user folder, data folder and Device Library folder are replaced by <user folder>, <data folder> and <Device Library folder>."
-            .to_owned(),
-        String::new(),
-        "Contents:".to_owned(),
-    ];
-    lines.extend(included.iter().map(|n| format!("  {n}")));
-    if plan.profile_text.is_none() {
-        lines.push(String::new());
-        lines.push("The open profile isn't included.".to_owned());
-    }
-    format!("{}\n", lines.join("\n"))
+/// A crash dump (`*.dmp`): the logs part leaves these out (setting 27 a).
+fn is_dump(path: &Path) -> bool {
+    path.extension()
+        .is_some_and(|e| e.eq_ignore_ascii_case("dmp"))
+}
+
+/// The user names of this program's environment ([`user_names`] of `USERNAME`, `USERPROFILE`).
+fn program_user_names() -> Vec<String> {
+    user_names(
+        &std::env::var("USERNAME").unwrap_or_default(),
+        &std::env::var("USERPROFILE").unwrap_or_default(),
+    )
+}
+
+/// The one scrub of a zip text: folders and user name ([`scrub_text`]), then the computer name.
+fn clean_text(plan: &Plan, text: &str) -> String {
+    scrub_computer(
+        &scrub_text(text, &plan.names, &plan.folders),
+        &plan.computer,
+    )
+}
+
+/// The one scrub of a zip file name: the user name, then the computer name.
+fn clean_name(plan: &Plan, name: &str) -> String {
+    scrub_computer_name(&scrub_name(name, &plan.names), &plan.computer)
 }
 
 /// Why a zip was not written: the error, how the log shows it, and which
@@ -954,11 +1053,10 @@ impl std::fmt::Display for WriteError {
 pub fn entries(plan: &Plan, max_log_bytes: u64) -> Result<Vec<(String, String)>, WriteError> {
     let names = &plan.names;
     let mut list: Vec<(String, String)> = Vec::new();
+    // Crash dumps in the logs folder: named in README.txt, not put in the zip (setting 27 a).
+    let mut dumps: Vec<(String, u64)> = Vec::new();
     let mut add = |arcname: &str, text: &str| {
-        list.push((
-            scrub_name(arcname, names),
-            scrub_text(text, names, &plan.folders),
-        ));
+        list.push((clean_name(plan, arcname), clean_text(plan, text)));
     };
     add("versions.json", &dumps_indent2(&plan.versions));
     if plan.has("devices") {
@@ -989,6 +1087,11 @@ pub fn entries(plan: &Plan, max_log_bytes: u64) -> Result<Vec<(String, String)>,
         paths.sort_by_key(|p| windows_lower(&file_name(p)));
         for path in paths.iter().filter(|p| p.is_file()) {
             let name = file_name(path);
+            if is_dump(path) {
+                let bytes = std::fs::metadata(path).map_or(0, |m| m.len());
+                dumps.push((clean_name(plan, &name), bytes));
+                continue;
+            }
             match read_text(path, max_log_bytes) {
                 Ok(text) => add(&format!("logs/{name}"), &text),
                 Err((error, style)) => add(
@@ -1069,9 +1172,27 @@ pub fn entries(plan: &Plan, max_log_bytes: u64) -> Result<Vec<(String, String)>,
         };
         add(&format!("profile/{name}"), text);
     }
-    let mut included: Vec<String> = list.iter().map(|(n, _)| n.clone()).collect();
-    included.extend(binary_entries(plan).into_iter().map(|(n, _)| n));
-    let mut all = vec![("README.txt".to_owned(), readme(plan, &included))];
+    if let Some(text) = &plan.windows_errors {
+        add("windows-errors.txt", text);
+    }
+    let mut included: Vec<(String, u64)> = list
+        .iter()
+        .map(|(n, t)| (n.clone(), t.len() as u64))
+        .collect();
+    included.extend(
+        binary_entries(plan)
+            .into_iter()
+            .map(|(n, b)| (n, b.len() as u64)),
+    );
+    let doctor = plan.doctor.as_deref().map(|d| clean_text(plan, d));
+    let readme = diag_readme::build(
+        &plan.made,
+        doctor.as_deref(),
+        plan.profile_text.is_some(),
+        &included,
+        &dumps,
+    );
+    let mut all = vec![("README.txt".to_owned(), readme)];
     all.extend(list);
     Ok(all)
 }
@@ -1083,7 +1204,7 @@ pub fn binary_entries(plan: &Plan) -> Vec<(String, Vec<u8>)> {
     for (name, result) in &plan.exports {
         if let Ok(bytes) = result {
             out.push((
-                scrub_name(&format!("exports/{name}.gmap"), &plan.names),
+                clean_name(plan, &format!("exports/{name}.gmap")),
                 bytes.clone(),
             ));
         }
@@ -1091,7 +1212,7 @@ pub fn binary_entries(plan: &Plan) -> Vec<(String, Vec<u8>)> {
     for (name, result) in &plan.screenshots {
         if let Ok(bytes) = result {
             out.push((
-                scrub_name(&format!("screenshots/{name}.png"), &plan.names),
+                clean_name(plan, &format!("screenshots/{name}.png")),
                 bytes.clone(),
             ));
         }
@@ -1237,3 +1358,7 @@ pub fn save(
 
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod windows_errors_tests;
+#[cfg(test)]
+mod zip_tests;

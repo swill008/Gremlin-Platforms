@@ -50,12 +50,13 @@ def _code(text: str) -> str:
 def _registered_in(source: str) -> set[str]:
     """The same rule as native/crates/app/tests/control_api_guard.rs: a call
     name in quotes after `.register(`, `add(` or `reg(`, followed by a comma
-    and not by another string."""
+    and not by another string. The facts registry's `global().register(` is not the
+    API's."""
     if "ControlApi" not in source:
         return set()
     found = set()
     pattern = re.compile(
-        r'(\.register\(|(?<![\w.])add\(|(?<![\w.])reg\()\s*"([a-z][a-z0-9_.]*)"\s*,(?!\s*")'
+        r'((?<!global\(\))\.register\(|(?<![\w.])add\(|(?<![\w.])reg\()\s*"([a-z][a-z0-9_.]*)"\s*,(?!\s*")'
     )
     for match in pattern.finditer(_code(source)):
         found.add(match.group(2))

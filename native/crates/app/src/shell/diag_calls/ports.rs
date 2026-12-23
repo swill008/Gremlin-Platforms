@@ -28,6 +28,11 @@ pub(crate) trait HealthPort: Send + Sync {
     fn input_answers(&self, limit: Duration) -> bool;
     /// Driver events dropped because the input thread's queue was full (or none was installed).
     fn dropped_events(&self) -> u64;
+    /// The input thread's queue: calls and events waiting now, and the most at once since start
+    /// (01 S235). A port without an input thread has none.
+    fn input_queue(&self) -> (u64, u64) {
+        (0, 0)
+    }
 }
 
 /// The real beats: the engine's input thread and the watchdog's window beat.
@@ -59,6 +64,10 @@ impl HealthPort for ProgramHealth {
 
     fn dropped_events(&self) -> u64 {
         self.engine.dropped_events()
+    }
+
+    fn input_queue(&self) -> (u64, u64) {
+        self.engine.input_queue()
     }
 }
 

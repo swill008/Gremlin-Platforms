@@ -25,6 +25,7 @@ from .harness import Item, Ui, named, texts
 
 TITLE = "Options"
 SCALE_KEY = "ui/general/disable-windows-scaling"
+GDI_TEXT_KEY = "ui/general/gdi-text"
 
 
 def open_page(ui: Ui, page: str) -> list[Item]:
@@ -125,6 +126,24 @@ def test_the_option_rows_are_on_their_pages(program: Program, ui: Ui) -> None:
     general = open_page(ui, "General")
     assert "Diagnostic logs" in texts(general)
     checked(ui, "Off", "ALL", "Info", "Warning", "Error")
+
+
+def test_gdi_text_row_is_under_software_drawing_and_on(
+    program: Program, ui: Ui
+) -> None:
+    # 01 S246 (picture options-interface-gdi-text.png): the switch row right
+    # under Draw with the processor (software), with the approved words, on at
+    # first.
+    shown = texts(open_page(ui, "Interface"))
+    above = "Draw with the processor (software)"
+    name = "Draw text with Windows GDI (uses less memory)"
+    words = (
+        "Saves memory in the tray. Text looks the same in most windows. "
+        "Takes effect after a restart."
+    )
+    assert {above, name, words} <= set(shown), shown
+    assert shown.index(above) < shown.index(name), shown
+    assert program.call("option.get", key=GDI_TEXT_KEY)["value"] is True
 
 
 # --- OSC (test_osc_options.py) -----------------------------------------------

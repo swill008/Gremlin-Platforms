@@ -41,6 +41,13 @@ impl BackendRules {
         Ok(())
     }
 
+    /// The QML debug server was started in this running copy (13 S157): `qmlDebugOn` is read
+    /// again by the footer line and the Debug menu's tick (01 S241).
+    pub fn qml_debug_changed(&self, host: &mut dyn BackendHost) {
+        host.assert_main("Backend.qml_debug_changed");
+        host.emit("propertyChanged", &[]);
+    }
+
     /// `_on_mode_changed(name)`; `None` means no mode name.
     pub fn on_mode_changed(&self, host: &mut dyn BackendHost, name: Option<&str>) {
         host.assert_main("Backend._on_mode_changed");

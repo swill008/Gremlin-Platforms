@@ -6,6 +6,9 @@
 //! every thread's stack to `crash.log`, 01 S100). The dump holds every thread's stack and
 //! registers, which the debugger reads with the `.pdb` files CI keeps.
 //!
+//! Every dump, a crash's and an on-request one ([`write_dump_now`], 13 S156), also lists the
+//! open handles and the memory regions (01 S234), and holds no more memory contents.
+//!
 //! [`install`] sets the process's unhandled-exception filter once. `crash.log` is appended
 //! to, so an earlier crash is kept. Panics are not crashes: the panic hook logs those.
 //!
@@ -29,8 +32,9 @@ use windows::Win32::Storage::FileSystem::{
     OPEN_ALWAYS,
 };
 use windows::Win32::System::Diagnostics::Debug::{
-    MiniDumpNormal, MiniDumpWithThreadInfo, MiniDumpWithUnloadedModules, MiniDumpWriteDump,
-    SetUnhandledExceptionFilter, EXCEPTION_POINTERS, MINIDUMP_EXCEPTION_INFORMATION,
+    MiniDumpNormal, MiniDumpWithFullMemoryInfo, MiniDumpWithHandleData, MiniDumpWithThreadInfo,
+    MiniDumpWithUnloadedModules, MiniDumpWriteDump, SetUnhandledExceptionFilter,
+    EXCEPTION_POINTERS, MINIDUMP_EXCEPTION_INFORMATION, MINIDUMP_TYPE,
 };
 use windows::Win32::System::SystemInformation::GetLocalTime;
 use windows::Win32::System::Threading::{
@@ -366,6 +370,64 @@ fn write_crash(state: &State, info: *const EXCEPTION_POINTERS) {
     }
 }
 
+/// What every dump holds (01 S234, setting 9 a): the threads, the unloaded modules, the list of
+/// open handles and the list of memory regions. No more memory contents than a normal
+/// minidump: the stream lists name files and regions, they do not copy file or heap data.
+fn dump_type() -> MINIDUMP_TYPE {
+    MiniDumpNormal
+        | MiniDumpWithThreadInfo
+        | MiniDumpWithUnloadedModules
+        | MiniDumpWithHandleData
+        | MiniDumpWithFullMemoryInfo
+}
+
+/// `program-20261212-093005.dmp`, the name of an on-request dump in the diagnostics folder
+/// (13 S156); `n` > 1 adds `-n` when the name is taken.
+pub fn on_request_name(stamp: &Stamp, n: u32) -> String {
+    let mut name = String::new();
+    let _ = write!(
+        name,
+        "program-{:04}{:02}{:02}-{:02}{:02}{:02}",
+        stamp.year, stamp.month, stamp.day, stamp.hour, stamp.minute, stamp.second
+    );
+    if n > 1 {
+        let _ = write!(name, "-{n}");
+    }
+    name.push_str(".dmp");
+    name
+}
+
+/// Writes a dump of this running process into a new file at `path` (13 S156) and answers its
+/// size in bytes. No exception is recorded. Call it from a helper thread, never the window
+/// thread: Windows stops the other threads while it writes. Err names the Windows error; a
+/// file that exists is never overwritten, and a failed dump leaves no file.
+pub fn write_dump_now(path: &Path) -> Result<u64, String> {
+    use std::os::windows::io::AsRawHandle;
+    if let Some(folder) = path.parent().filter(|f| !f.as_os_str().is_empty()) {
+        std::fs::create_dir_all(folder).map_err(|e| format!("cannot make the folder ({e})"))?;
+    }
+    let file = std::fs::OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .open(path)
+        .map_err(|e| format!("cannot create the dump file ({e})"))?;
+    let handle = HANDLE(file.as_raw_handle());
+    let written = dump_into(handle, std::ptr::null(), 0);
+    let size = file.metadata().map(|m| m.len());
+    drop(file);
+    match (written, size) {
+        (Ok(()), Ok(size)) => Ok(size),
+        (Err(code), _) => {
+            let _ = std::fs::remove_file(path);
+            Err(format!("MiniDumpWriteDump failed (error {code:#010X})"))
+        }
+        (Ok(()), Err(e)) => {
+            let _ = std::fs::remove_file(path);
+            Err(format!("cannot read the dump's size ({e})"))
+        }
+    }
+}
+
 /// The dump itself into an open file; Err is the Windows error.
 fn dump_into(file: HANDLE, info: *const EXCEPTION_POINTERS, thread: u32) -> Result<(), u32> {
     let exception = MINIDUMP_EXCEPTION_INFORMATION {
@@ -380,7 +442,7 @@ fn dump_into(file: HANDLE, info: *const EXCEPTION_POINTERS, thread: u32) -> Resu
             GetCurrentProcess(),
             GetCurrentProcessId(),
             file,
-            MiniDumpNormal | MiniDumpWithThreadInfo | MiniDumpWithUnloadedModules,
+            dump_type(),
             if info.is_null() {
                 None
             } else {
@@ -404,5 +466,7 @@ unsafe extern "system" fn filter(info: *const EXCEPTION_POINTERS) -> i32 {
     1
 }
 
+#[cfg(test)]
+mod stream_tests;
 #[cfg(test)]
 mod tests;

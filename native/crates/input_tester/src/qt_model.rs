@@ -57,6 +57,7 @@ pub mod qobject {
         #[qproperty(QString, steam_warning, READ = get_steam_warning, NOTIFY = verdict_changed)]
         #[qproperty(QString, version, READ = get_version, CONSTANT)]
         #[qproperty(QString, exe_path, READ = get_exe_path, CONSTANT)]
+        #[qproperty(QString, qml_debug_sign, READ = get_qml_debug_sign, CONSTANT)]
         #[qproperty(QVariant, rows, READ = get_rows, NOTIFY = rows_changed)]
         #[qproperty(QVariant, activity, READ = get_activity, NOTIFY = activity_changed)]
         #[qproperty(QString, selected_key, READ = get_selected_key, WRITE = set_selected_key, NOTIFY = selected_changed)]
@@ -116,6 +117,7 @@ pub mod qobject {
         fn get_steam_warning(self: &InputTesterModel) -> QString;
         fn get_version(self: &InputTesterModel) -> QString;
         fn get_exe_path(self: &InputTesterModel) -> QString;
+        fn get_qml_debug_sign(self: &InputTesterModel) -> QString;
         fn get_rows(self: &InputTesterModel) -> QVariant;
         fn get_activity(self: &InputTesterModel) -> QVariant;
         fn get_selected_key(self: &InputTesterModel) -> QString;
@@ -194,6 +196,9 @@ use std::pin::Pin;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
+
+/// The sign's words (picture input-tester-qml-debug-sign.png; the full line goes to tester.log).
+const QML_DEBUG_SIGN: &str = "QML debug server on";
 
 use cxx_qt::{CxxQtType, Threading};
 use cxx_qt_lib::{QList, QMap, QMapPair_QString_QVariant, QString, QVariant};
@@ -435,6 +440,12 @@ impl qobject::InputTesterModel {
 
     fn get_exe_path(&self) -> QString {
         q(&self.read(|c| c.exe_path().to_owned()))
+    }
+
+    /// 02 S155 (setting 36 a): the status bar's "QML debug server on" sign; empty while the
+    /// server is off. The server starts before the window's engine, so this never changes.
+    fn get_qml_debug_sign(&self) -> QString {
+        q(crate::app::qml_debug_server_on().map_or("", |_| QML_DEBUG_SIGN))
     }
 
     fn variant(&self, call: impl FnOnce(&TesterCore) -> Value) -> QVariant {

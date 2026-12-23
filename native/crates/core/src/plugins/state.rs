@@ -182,14 +182,11 @@ fn render(entries: &BTreeMap<String, Entry>) -> String {
     text
 }
 
-/// Writes next to the file, then renames over it (the model is `recovery.rs`).
+/// The state file through the one shared save (01 S242), on the program clock: a temporary
+/// file, then a swap.
 fn write_atomic(path: &Path, text: &str) -> io::Result<()> {
-    if let Some(parent) = path.parent() {
-        std::fs::create_dir_all(parent)?;
-    }
-    let tmp = path.with_extension("tmp");
-    std::fs::write(&tmp, text)?;
-    std::fs::rename(&tmp, path)
+    crate::module_file_io::write_bytes(path, text.as_bytes(), crate::clock::program().as_ref())
+        .map_err(|e| e.error)
 }
 
 /// Finds the plugins in the program's folder (`shipped`) and the user's (`user`). A folder

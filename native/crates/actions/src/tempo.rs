@@ -17,7 +17,7 @@ use gremlin_core::run_scope::{ActionTimer, AtStop};
 use gremlin_core::sync::lock;
 use gremlin_core::wiring::{
     action_ids, property_text, Action, ActionContext, ActionFactory, ActionProperty, Activation,
-    BuildContext,
+    BuildContext, InputState, Reason,
 };
 
 // ---- Shared by the timed containers ----------------------------------------------------
@@ -380,6 +380,20 @@ impl Action for Tempo {
             .iter()
             .chain(&inner.long)
             .any(|c| c.reads_axes_of(device_guid))
+    }
+
+    /// The short actions', then the long actions' answer: a button value reaches both slots,
+    /// short or long press (it refuses any other value).
+    fn explain(&self, value: &Value, inputs: &dyn InputState) -> Option<Reason> {
+        if !matches!(value.current, InputValue::Button(_)) {
+            return None;
+        }
+        let inner = lock(&self.shared);
+        inner
+            .short
+            .iter()
+            .chain(&inner.long)
+            .find_map(|c| c.explain(value, inputs))
     }
 }
 

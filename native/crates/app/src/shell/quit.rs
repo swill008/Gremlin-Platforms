@@ -12,7 +12,7 @@
 //! | S15 | `shutdown_cleanup` again: nothing, it ran | [`after_exec`] |
 //! | S16 | every program thread is asked to stop | [`after_exec`] |
 //! | S17-S19 | waiting writes go to disk, History closes, the writes the close made go | [`after_exec`] |
-//! | S20 | the instance lock is released | [`after_exec`] |
+//! | S20 | the instance lock is released and the previous-run marker removed (01 S233) | [`release_instance`] |
 //! | S21 | a started installer launches the new version itself | [`after_exec`] |
 //! | S22 | a requested restart starts the program again | [`after_exec`] |
 //! | S23 | windows hide, the engine goes, the application is released, within 3 s | [`release_qt`] |
@@ -57,8 +57,9 @@ pub(crate) fn after_exec<P: Program>(program: &mut P, app: &mut P::App, lock: Op
     program.history_close();
     // The activity lines History just added.
     program.flush_deferred_writes();
-    // Dropping the lock removes the lock file.
-    drop(lock);
+    // Dropping the lock removes the lock file; the previous-run marker goes with it, before
+    // an installer or a restarted copy starts (a requested restart is not a crash).
+    release_instance(lock);
     // A started installer launches the new version itself when it is done.
     let installing = program.start_pending_install(app);
     if !installing && program.restart_requested(app) {
@@ -69,6 +70,12 @@ pub(crate) fn after_exec<P: Program>(program: &mut P, app: &mut P::App, lock: Op
     release_qt(program, app, RELEASE_LIMIT);
     // A thread that didn't stop (logged above) must not keep the program open.
     program.exit_process(0);
+}
+
+/// S20: the lock file goes and the previous-run marker goes (01 S233): this run ended cleanly.
+pub(crate) fn release_instance<L>(lock: Option<L>) {
+    drop(lock);
+    crate::previous_run::clean_exit();
 }
 
 /// Runs one step; a panic in it is logged as `what` and the quit goes on.
@@ -120,3 +127,6 @@ pub(crate) fn release_timed_out_message(limit: Duration) -> String {
         limit.as_secs_f64()
     )
 }
+
+#[cfg(test)]
+mod tests;

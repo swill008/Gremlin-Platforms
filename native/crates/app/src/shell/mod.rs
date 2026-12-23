@@ -25,13 +25,33 @@ pub(crate) mod startup;
 #[cfg(feature = "qt")]
 pub(crate) mod action_calls; // 13 S118: action.list / action.run, the one action list
 #[cfg(feature = "qt")]
+pub(crate) mod bstats_calls; // 06 S197, 13 S149: bindings.stats
+#[cfg(feature = "qt")]
+pub(crate) mod cpu_calls; // 01 S235, 13 S145: perf.cpu
+#[cfg(feature = "qt")]
+pub(crate) mod crash_calls; // 01 S233, 13 S140: crash.list
+#[cfg(feature = "qt")]
 pub(crate) mod ctl_calls;
 #[cfg(feature = "qt")]
 pub(crate) mod data_calls; // control API batch 1: profile, bindings, modes and Undo calls
 #[cfg(feature = "qt")]
+pub(crate) mod devhist_calls; // 02 S154, 13 S141: devices.history
+#[cfg(feature = "qt")]
 pub(crate) mod device_calls; // control API batch 2: claims, module.set, calibration, HidHide state, devices, Screen Saver Mode
 #[cfg(feature = "qt")]
 pub(crate) mod diag_calls; // control API batch 2: trace, perf, threads, ping, support bundle, updates, What's New
+#[cfg(feature = "qt")]
+pub(crate) mod diff_calls; // 13 S150: profile.diff, history.diff
+#[cfg(feature = "qt")]
+pub(crate) mod doctor_calls; // 01 S236, 13 S139: doctor.run
+#[cfg(feature = "qt")]
+pub(crate) mod dump_calls; // 01 S234, 13 S154, S156: program.stacks, program.dump
+#[cfg(feature = "qt")]
+pub(crate) mod env_calls; // 01 S238, 13 S141: env.changes
+#[cfg(feature = "qt")]
+pub(crate) mod env_events_calls; // 01 S239, 13 S158: env.events
+#[cfg(feature = "qt")]
+pub(crate) mod frames_calls; // 01 S226, 13 S146: perf.frames
 #[cfg(feature = "qt")]
 pub(crate) mod info_calls; // control API batch 1: health, history, search, library, modules, settings, drivers, OSC
 #[cfg(feature = "qt")]
@@ -41,7 +61,11 @@ pub(crate) mod memory_calls; // 13 S131, S132; 01 S224: perf.memory, facts.*, th
 #[cfg(feature = "qt")]
 pub(crate) mod options_calls; // control API batch 2: options.changed, help.get, help.search
 #[cfg(feature = "qt")]
+pub(crate) mod osc_diag_calls; // 09 S194, 13 S151: osc.diagnose
+#[cfg(feature = "qt")]
 pub(crate) mod pack_calls; // control API batch 2: device.export, device.import (undo scope pack)
+#[cfg(feature = "qt")]
+pub(crate) mod path_calls; // 06 S196, 13 S147: binding.explain
 #[cfg(feature = "qt")]
 pub(crate) mod plugin_calls; // control API batch 1: the plugins.* calls
 #[cfg(feature = "qt")]
@@ -55,11 +79,20 @@ pub(crate) mod qml_objects_calls; // 13 S133: qml.objects, qml.objects.now
 #[cfg(feature = "qt")]
 pub(crate) mod qt_app;
 #[cfg(feature = "qt")]
-pub(crate) mod snapshot_hooks; // 13 S82: test.snapshot / test.restore keep the open profile and close the windows
+pub(crate) mod session_calls; // 13 S148: session.record, session.replay
 #[cfg(feature = "qt")]
+pub(crate) mod snapshot_hooks; // 13 S82: test.snapshot / test.restore keep the open profile and close the windows
+#[cfg_attr(
+    not(feature = "qt"),
+    allow(dead_code, reason = "the Qt program's start calls it (feature qt)")
+)]
 pub(crate) mod start_steps; // HYBRID-AUDIT G2-G6: the command line, the start notices, trace and HidHide at start
 #[cfg(feature = "qt")]
-pub(crate) mod window_calls; // J3: the control API's window calls // CTL-CALLS: option, command, trace, log, save and test-rig calls
+pub(crate) mod tray_calls; // 13 S153: tray.set, tray.state
+#[cfg(feature = "qt")]
+pub(crate) mod window_calls;
+#[cfg(feature = "qt")]
+pub(crate) mod window_place_calls; // 13 S142: window.move, window.state, screens.list // J3: the control API's window calls // CTL-CALLS: option, command, trace, log, save and test-rig calls
 
 #[cfg(test)]
 mod tests;

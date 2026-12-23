@@ -34,10 +34,12 @@ use gremlin_core::plugins::{
 };
 use gremlin_core::sync::{lock, Event};
 use gremlin_core::threads::{self, TimerHandle};
+use gremlin_core::trace;
 use gremlin_ui::plugins_port::Answer;
 use serde_json::{json, Value};
 
 use super::Loader;
+use crate::plugin_trace;
 
 /// How long the thread waits for work before it looks at its queue again (a bound, not a
 /// poll the work depends on: a queued call wakes it at once).
@@ -67,6 +69,8 @@ pub(crate) enum WorkerEvent {
 /// What a worker is told when it starts.
 pub(crate) struct WorkerSetup {
     pub id: String,
+    /// The plugin's shown name (the manifest's `name`): the Trace tab's PLUGIN lines name it.
+    pub name: String,
     pub dll: PathBuf,
     /// The manifest's time limit per call.
     pub timeout: Duration,
@@ -107,14 +111,20 @@ struct Queue {
 /// Puts a program call in the queue, coalesced: one `tick` at most; a second `files_changed`
 /// merges its paths into the waiting one; a `devices` event merges with a waiting one (what
 /// came and went in both, by guid; nothing left, no event); another `event` replaces a waiting
-/// one of its kind (the newest goes last); past [`MAX_PUSHES`] the oldest is dropped.
-pub(crate) fn coalesce(pushes: &mut VecDeque<Request>, request: Request) {
+/// one of its kind (the newest goes last); past [`MAX_PUSHES`] the oldest is dropped. The calls
+/// lost this way come back with why (the Plugin activity row writes them, 15 S55); merged
+/// paths and device lists lose nothing and a second `tick` is no event.
+pub(crate) fn coalesce(
+    pushes: &mut VecDeque<Request>,
+    request: Request,
+) -> Vec<(Request, &'static str)> {
+    let mut dropped = Vec::new();
     match request.method.as_str() {
-        "tick" if pushes.iter().any(|r| r.method == "tick") => return,
+        "tick" if pushes.iter().any(|r| r.method == "tick") => return dropped,
         "files_changed" => {
             if let Some(waiting) = pushes.iter_mut().find(|r| r.method == "files_changed") {
                 merge_paths(&mut waiting.args, &request.args);
-                return;
+                return dropped;
             }
         }
         "event" => {
@@ -129,20 +139,25 @@ pub(crate) fn coalesce(pushes: &mut VecDeque<Request>, request: Request) {
                     if merge_devices(&mut waiting.args, &request.args) {
                         pushes.push_back(waiting);
                     }
-                    return;
+                    return dropped;
                 }
             } else {
-                pushes.retain(|r| !is_kind(r));
+                let (replaced, kept): (Vec<Request>, Vec<Request>) =
+                    std::mem::take(pushes).into_iter().partition(is_kind);
+                *pushes = kept.into();
+                dropped.extend(replaced.into_iter().map(|r| (r, "a newer one replaced it")));
             }
         }
         _ => {}
     }
     pushes.push_back(request);
     while pushes.len() > MAX_PUSHES {
-        if let Some(dropped) = pushes.pop_front() {
-            ::log::debug!(target: "system", "Plugin call {} dropped: too many waiting", dropped.method);
+        if let Some(gone) = pushes.pop_front() {
+            ::log::debug!(target: "system", "Plugin call {} dropped: too many waiting", gone.method);
+            dropped.push((gone, "too many waiting"));
         }
     }
+    dropped
 }
 
 /// `into.paths` gets the `from.paths` it doesn't have, up to [`MAX_CHANGED_PATHS`].
@@ -333,12 +348,20 @@ impl Worker {
         if !self.answering() {
             return false;
         }
-        {
+        let dropped = {
             let mut queue = lock(&self.queue);
             if queue.stopping {
                 return false;
             }
-            coalesce(&mut queue.pushes, Request::new(next_own_id(), method, args));
+            coalesce(&mut queue.pushes, Request::new(next_own_id(), method, args))
+        };
+        for (request, why) in &dropped {
+            plugin_trace::dropped(
+                trace::global(),
+                &self.setup.name,
+                || plugin_trace::request_name(request),
+                why,
+            );
         }
         self.wake.set();
         true
@@ -405,6 +428,11 @@ impl Worker {
     /// True while a call waits for its answer.
     pub(crate) fn busy(&self) -> bool {
         self.pending.load(Ordering::SeqCst) > 0
+    }
+
+    /// The plugin's shown name.
+    pub(crate) fn name(&self) -> &str {
+        &self.setup.name
     }
 
     pub(crate) fn answering(&self) -> bool {
@@ -594,18 +622,33 @@ impl Worker {
         let began = self.setup.clock.monotonic();
         let result = self.within_limit(&request.method, || library.call(&text));
         let took = self.setup.clock.monotonic().saturating_sub(began);
-        let log_step = |ok: bool, code: &str| {
+        let log_step = |ok: bool, code: &str, error: &str| {
+            let kind = super::call_log::kind_of(&request.method, has_answer);
+            let detail = request
+                .args
+                .get("kind")
+                .and_then(Value::as_str)
+                .filter(|_| request.method == "event")
+                .unwrap_or_default();
+            // One check while the Plugin activity row is unticked (15 S55).
+            plugin_trace::step(
+                trace::global(),
+                &self.setup.name,
+                &plugin_trace::Step {
+                    kind,
+                    method: &request.method,
+                    detail,
+                    took,
+                    ok,
+                    code,
+                    error,
+                },
+            );
             super::call_log::record(super::call_log::Entry {
                 plugin: self.setup.id.clone(),
                 method: request.method.clone(),
-                kind: super::call_log::kind_of(&request.method, has_answer),
-                detail: request
-                    .args
-                    .get("kind")
-                    .and_then(Value::as_str)
-                    .filter(|_| request.method == "event")
-                    .unwrap_or_default()
-                    .to_owned(),
+                kind,
+                detail: detail.to_owned(),
                 request_id: id,
                 at_ms: self
                     .setup
@@ -626,7 +669,11 @@ impl Worker {
             took.as_millis()
         );
         let Some(result) = result else {
-            log_step(false, "no_answer");
+            log_step(
+                false,
+                "no_answer",
+                "no answer within the time limit, or the plugin failed",
+            );
             return None;
         };
         let reply = match result {
@@ -639,12 +686,14 @@ impl Worker {
                 Reply::error(id, "failed", &error)
             }
         };
-        let code = reply
+        let (code, error) = reply
             .outcome
             .as_ref()
             .err()
-            .map_or(String::new(), |e| e.code.clone());
-        log_step(reply.is_ok(), &code);
+            .map_or((String::new(), String::new()), |e| {
+                (e.code.clone(), e.text.clone())
+            });
+        log_step(reply.is_ok(), &code, &error);
         let taken = lock(&self.current).take();
         if let Some((_, answer)) = taken {
             answer(reply.to_json());

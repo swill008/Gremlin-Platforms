@@ -63,10 +63,29 @@ pub struct Entry {
 
 pub type Listener = Arc<dyn Fn(&Entry) + Send + Sync>;
 
+/// Senders kept in [`OscTraffic::senders`]; past it the one quiet longest is dropped.
+pub const SENDERS_KEPT: usize = 64;
+
+/// What one sender (an address, without its port) has sent since the program started
+/// (09 S194, the OSC checks). Not cleared by [`OscTraffic::clear`].
+#[derive(Clone, Debug, PartialEq)]
+pub struct SenderCount {
+    pub address: String,
+    /// Seconds since 1970 of its last message.
+    pub last: f64,
+    /// Messages that were read and let through.
+    pub good: u64,
+    /// Packets that were not OSC.
+    pub bad: u64,
+    /// Messages refused because the sender is not on Allowed senders.
+    pub blocked: u64,
+}
+
 #[derive(Default)]
 struct Log {
     seq: u64,
     buffer: VecDeque<Entry>,
+    senders: Vec<SenderCount>,
     listeners: Vec<(u64, Listener)>,
     next_listener: u64,
 }
@@ -98,10 +117,7 @@ impl OscTraffic {
         peer: &str,
         matched: &[String],
     ) {
-        let time = SystemClock
-            .now()
-            .duration_since(UNIX_EPOCH)
-            .map_or(0.0, |d| d.as_secs_f64());
+        let time = now_seconds();
         let (entry, listeners) = {
             let mut log = lock(&self.log);
             log.seq += 1;
@@ -118,6 +134,16 @@ impl OscTraffic {
                 log.buffer.pop_front();
             }
             log.buffer.push_back(entry.clone());
+            if direction == Direction::In {
+                let blocked = matched.iter().any(|m| m == BLOCKED);
+                count_sender(&mut log.senders, peer, time, |c| {
+                    if blocked {
+                        c.blocked += 1;
+                    } else {
+                        c.good += 1;
+                    }
+                });
+            }
             let listeners: Vec<Listener> =
                 log.listeners.iter().map(|(_, l)| Arc::clone(l)).collect();
             (entry, listeners)
@@ -127,6 +153,19 @@ impl OscTraffic {
                 failed("Monitor listener failed", &panic_text(payload.as_ref()));
             }
         }
+    }
+
+    /// A packet from `peer` ("host:port") that was not OSC.
+    pub fn note_bad(&self, peer: &str) {
+        let time = now_seconds();
+        count_sender(&mut lock(&self.log).senders, peer, time, |c| c.bad += 1);
+    }
+
+    /// Who has sent, newest first (09 S194).
+    pub fn senders(&self) -> Vec<SenderCount> {
+        let mut list = lock(&self.log).senders.clone();
+        list.sort_by(|a, b| b.last.total_cmp(&a.last));
+        list
     }
 
     /// `add_listener`; the id is for [`remove_listener`](Self::remove_listener).
@@ -150,6 +189,50 @@ impl OscTraffic {
     pub fn clear(&self) {
         lock(&self.log).buffer.clear();
     }
+}
+
+fn now_seconds() -> f64 {
+    SystemClock
+        .now()
+        .duration_since(UNIX_EPOCH)
+        .map_or(0.0, |d| d.as_secs_f64())
+}
+
+/// Adds to `peer`'s count ("host:port" or "": nobody is counted for ""), keeping at most
+/// [`SENDERS_KEPT`] senders.
+fn count_sender(
+    senders: &mut Vec<SenderCount>,
+    peer: &str,
+    time: f64,
+    add: impl Fn(&mut SenderCount),
+) {
+    let host = peer.rsplit_once(':').map_or(peer, |(host, _port)| host);
+    if host.is_empty() {
+        return;
+    }
+    let at = match senders.iter().position(|c| c.address == host) {
+        Some(at) => at,
+        None => {
+            if senders.len() >= SENDERS_KEPT {
+                let quietest = senders
+                    .iter()
+                    .enumerate()
+                    .min_by(|a, b| a.1.last.total_cmp(&b.1.last))
+                    .map_or(0, |(i, _)| i);
+                senders.swap_remove(quietest);
+            }
+            senders.push(SenderCount {
+                address: host.to_owned(),
+                last: time,
+                good: 0,
+                bad: 0,
+                blocked: 0,
+            });
+            senders.len() - 1
+        }
+    };
+    senders[at].last = time;
+    add(&mut senders[at]);
 }
 
 /// What a panicking listener said, as the `err` of the failure line.
@@ -189,6 +272,9 @@ fn failed(what: &str, err: &str) {
         );
     }
 }
+
+#[cfg(test)]
+mod sender_tests;
 
 #[cfg(test)]
 mod tests {

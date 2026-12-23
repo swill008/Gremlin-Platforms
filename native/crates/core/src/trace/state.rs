@@ -79,7 +79,8 @@ impl State {
         });
     }
 
-    /// The lines of a RESPONSE entry (the caller holds the state).
+    /// The lines of a RESPONSE entry (the caller holds the state). A freeze's entry (`part`
+    /// none) is written while a part that starts the freeze detection is ticked.
     pub(super) fn response_texts(
         &mut self,
         part: Option<ResponsePart>,
@@ -87,9 +88,10 @@ impl State {
         places: &[String],
         warning: bool,
     ) {
-        if part.map_or(!self.response_parts.is_empty(), |p| {
-            self.response_parts.contains(&p)
-        }) {
+        if part.map_or_else(
+            || self.response_parts.iter().any(|p| p.freezes()),
+            |p| self.response_parts.contains(&p),
+        ) {
             for text in texts {
                 self.add(RESPONSE, "Response Times", text, warning, None);
             }
@@ -107,6 +109,19 @@ impl State {
                     warning,
                 });
             }
+        }
+    }
+
+    /// One RESPONSE line with its own control column (a window's name), written while `part` is
+    /// ticked.
+    pub(super) fn response_control_text(
+        &mut self,
+        part: ResponsePart,
+        control: &str,
+        detail: &str,
+    ) {
+        if self.response_parts.contains(&part) {
+            self.add(RESPONSE, control, detail, false, None);
         }
     }
 

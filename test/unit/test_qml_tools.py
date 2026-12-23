@@ -65,26 +65,84 @@ def test_default_time_limit_is_bounded():
 
 # ---- qtd_summary -----------------------------------------------------------------------------
 
+# The shape qmlprofiler 6.11.2 writes: event fields are child elements, ranges carry the numbers.
 QTD = """<?xml version="1.0" encoding="UTF-8"?>
 <trace version="1.02" traceStart="0" traceEnd="3000000000">
  <eventData totalTime="1">
-  <event index="0" type="Creating" filename="file:///E:/q/qml/Card.qml" line="1" details="Card"/>
-  <event index="1" type="Creating" filename="file:///E:/q/qml/Inner.qml" line="1" details="Inner"/>
-  <event index="2" type="Compiling" filename="file:///E:/q/qml/Card.qml" line="1" details="Card"/>
-  <event index="3" type="Binding" filename="file:///E:/q/qml/Card.qml" line="9" details="width: parent.width"/>
-  <event index="4" type="PixmapCache" filename="file:///E:/q/img/big.png" line="0" details="big.png"/>
-  <event index="5" type="MemoryAllocation" filename="" line="0" details=""/>
+  <event index="0">
+   <displayname>x:1</displayname>
+   <type>Creating</type>
+   <filename>file:///E:/q/qml/Card.qml</filename>
+   <line>1</line>
+   <column>0</column>
+   <details>Card</details>
+  </event>
+  <event index="1">
+   <displayname>x:1</displayname>
+   <type>Creating</type>
+   <filename>file:///E:/q/qml/Inner.qml</filename>
+   <line>1</line>
+   <column>0</column>
+   <details>Inner</details>
+  </event>
+  <event index="2">
+   <displayname>x:1</displayname>
+   <type>Compiling</type>
+   <filename>file:///E:/q/qml/Card.qml</filename>
+   <line>1</line>
+   <column>0</column>
+   <details>Card</details>
+  </event>
+  <event index="3">
+   <displayname>x:9</displayname>
+   <type>Binding</type>
+   <filename>file:///E:/q/qml/Card.qml</filename>
+   <line>9</line>
+   <column>0</column>
+   <details>width: parent.width</details>
+  </event>
+  <event index="4">
+   <displayname>x:0</displayname>
+   <type>PixmapCache</type>
+   <filename>file:///E:/q/img/big.png</filename>
+   <line>0</line>
+   <column>0</column>
+   <cacheEventType>0</cacheEventType>
+  </event>
+  <event index="5">
+   <displayname>x:0</displayname>
+   <type>PixmapCache</type>
+   <filename>file:///E:/q/img/big.png</filename>
+   <line>0</line>
+   <column>0</column>
+   <cacheEventType>3</cacheEventType>
+  </event>
+  <event index="6">
+   <displayname>x:0</displayname>
+   <type>MemoryAllocation</type>
+   <memoryEventType>0</memoryEventType>
+  </event>
+  <event index="7">
+   <displayname>x:0</displayname>
+   <type>MemoryAllocation</type>
+   <memoryEventType>2</memoryEventType>
+  </event>
+  <event index="8">
+   <displayname>x:0</displayname>
+   <type>MemoryAllocation</type>
+   <memoryEventType>1</memoryEventType>
+  </event>
  </eventData>
  <profilerDataModel>
   <range startTime="1000000" duration="10000000" eventIndex="0"/>
   <range startTime="2000000" duration="4000000" eventIndex="1"/>
   <range startTime="30000000" duration="5000000" eventIndex="2"/>
   <range startTime="40000000" duration="2000000" eventIndex="3"/>
-  <range startTime="50000000" duration="1000000" eventIndex="4" pixmapEventType="PixmapSizeKnown" width="1408" height="1408"/>
-  <range startTime="51000000" duration="1000000" eventIndex="4" pixmapEventType="PixmapLoadingStarted"/>
-  <range startTime="1000000000" duration="0" eventIndex="5" memoryEventType="HeapPage" amount="1048576"/>
-  <range startTime="1100000000" duration="0" eventIndex="5" memoryEventType="SmallItem" amount="4096"/>
-  <range startTime="2100000000" duration="0" eventIndex="5" memoryEventType="LargeItem" amount="8192"/>
+  <range startTime="50000000" eventIndex="4" width="1408" height="1408"/>
+  <range startTime="51000000" eventIndex="5"/>
+  <range startTime="1000000000" eventIndex="6" amount="1048576"/>
+  <range startTime="1100000000" eventIndex="7" amount="4096"/>
+  <range startTime="2100000000" eventIndex="8" amount="8192"/>
  </profilerDataModel>
 </trace>
 """
@@ -100,6 +158,11 @@ def qtd(tmp_path):
 def test_pictures_by_decoded_size(qtd):
     pics = qtd_summary.summarize(qtd_summary.parse(qtd))["pictures"]
     assert pics[0]["file"] == "big.png" and pics[0]["bytes"] == 1408 * 1408 * 4 and pics[0]["loads"] == 1
+
+
+def test_summary_tables_are_not_empty_for_the_6_11_2_layout(qtd):
+    s = qtd_summary.summarize(qtd_summary.parse(qtd))
+    assert s["pictures"] and s["creation"] and s["compile"] and s["slowest_bindings"] and s["heap"]
 
 
 def test_creation_cost_per_file_with_self_time(qtd):
@@ -261,3 +324,43 @@ def test_memory_parts_starts_the_copy_through_test_copy(tmp_path, monkeypatch):
     assert cmd[1] == "--test-home" and "--qt-env" in cmd and "--shared-graphics-device" in cmd
     assert "--test-api" not in cmd
     assert seen["env"].get("USERPROFILE") == __import__("os").environ.get("USERPROFILE")
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="memory_parts uses the Windows API")
+def test_run_record_prints_the_client_error_it_used_to_swallow(tmp_path, monkeypatch, capsys):
+    a = memory_parts.build_parser().parse_args(["--home", str(tmp_path), "--out", str(tmp_path / "o.jsonl"), "--settle", "0"])
+    run = memory_parts.Run(a, "set")
+    run.pid, run.t0 = 0, 0.0
+    monkeypatch.setattr(memory_parts, "measure", lambda pid: {})
+
+    def failing(name, **args):
+        raise memory_parts.ctl.StoppedAnswering()
+
+    monkeypatch.setattr(run, "call", failing)
+    run.record("step-x")
+    assert "qt.log failed at step step-x" in capsys.readouterr().out
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="memory_parts uses the Windows API")
+def test_run_stop_opens_a_new_connection_before_program_exit(tmp_path, monkeypatch):
+    a = memory_parts.build_parser().parse_args(["--home", str(tmp_path), "--out", str(tmp_path / "o.jsonl")])
+    run = memory_parts.Run(a, "set")
+    order = []
+
+    class Old:
+        def close(self):
+            order.append("old closed")
+
+    class New:
+        def call(self, name, **args):
+            order.append(name)
+
+        def close(self):
+            order.append("new closed")
+
+    run.client, run.guard = Old(), None
+    run.pid = 1
+    run.proc = type("P", (), {"wait": lambda self, timeout=None: 0})()
+    monkeypatch.setattr(memory_parts.ctl, "connect", lambda endpoint=None: order.append("connect") or New())
+    run.stop()
+    assert order == ["old closed", "connect", "program.exit", "new closed"]

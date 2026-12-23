@@ -1,18 +1,30 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The graphics choices made at start (01 S221-S223): Options' **Draw with the processor
-//! (software)** (`ui/general/software-drawing`, read once here, so a change counts from the next
-//! start) and the start switches `--release-hidden-graphics` and `--shared-graphics-device`
+//! The graphics choices made at start (01 S221-S223, S246): Options' **Draw with the processor
+//! (software)** (`ui/general/software-drawing`) and **Draw text with Windows GDI (uses less
+//! memory)** (`ui/general/gdi-text`), each read once here, so a change counts from the next
+//! start, and the start switches `--release-hidden-graphics` and `--shared-graphics-device`
 //! (test switches, read by [`StartFlags`], never saved). [`before_qt`] runs before the
-//! application is made (the render loop the shared device needs), [`after_qt`] right after it,
-//! before the first window. The Qt side is `gremlin_ui::graphics_options`.
+//! application is made (the render loop the shared device needs), [`text_drawing_qt_args`]
+//! gives Qt's argument list the GDI text platform, [`after_qt`] runs right after the
+//! application is made, before the first window. The Qt side is `gremlin_ui::graphics_options`.
 
 use gremlin_core::config::{Config, Value};
 
+use crate::shell::startup::{platform_argument, running_offscreen};
 use crate::start_flags::StartFlags;
 
 /// The setting of 01 S223 (section, group, name).
 pub(crate) const SOFTWARE_DRAWING: (&str, &str, &str) = ("ui", "general", "software-drawing");
+
+/// The setting of 01 S246 (section, group, name).
+pub(crate) const GDI_TEXT: (&str, &str, &str) = ("ui", "general", "gdi-text");
+
+/// The Qt platform 01 S246 asks for: the Windows platform with its GDI font database.
+pub(crate) const GDI_TEXT_PLATFORM: &str = "windows:fontengine=gdi";
+
+/// The variable Qt reads its platform from (when no `-platform` argument names one).
+const PLATFORM_VARIABLE: &str = "QT_QPA_PLATFORM";
 
 /// The render loop the shared device needs: a Direct3D 11 device context is safe on one thread
 /// only, and Qt's threaded loop draws each window on a thread of its own.
@@ -49,6 +61,97 @@ pub(crate) fn plan(config: Option<&Config>, flags: &StartFlags) -> Plan {
 /// The value `QSG_RENDER_LOOP` gets before the application is made, if any.
 pub(crate) fn render_loop(flags: &StartFlags) -> Option<&'static str> {
     flags.shared_graphics_device.then_some(SHARED_DEVICE_LOOP)
+}
+
+/// Whether Options' Draw text with Windows GDI is on; on when unset or unreadable (its default).
+pub(crate) fn gdi_text(config: Option<&Config>) -> bool {
+    let (section, group, name) = GDI_TEXT;
+    !config.is_some_and(|c| matches!(c.value(section, group, name), Ok(Value::Bool(false))))
+}
+
+/// How this start draws its text (01 S246).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) enum TextDrawing {
+    /// The setting is off: Qt's DirectWrite font database, as before.
+    DirectWrite,
+    /// Qt's argument list gets `-platform windows:fontengine=gdi`.
+    Gdi,
+    /// The setting is on, but the program runs off-screen (a test copy with no screen, or
+    /// `offscreen` named outside): the off-screen platform stays as it is.
+    OffScreen,
+    /// The setting is on, but a `-platform` argument names Qt's platform (its value) and wins.
+    PlatformArgument(String),
+    /// The setting is on, but `QT_QPA_PLATFORM` was set outside the program (its value) and wins.
+    Outside(String),
+}
+
+impl TextDrawing {
+    /// What Qt's argument list gets.
+    pub(crate) fn qt_args(&self) -> Vec<String> {
+        match self {
+            TextDrawing::Gdi => vec!["-platform".to_owned(), GDI_TEXT_PLATFORM.to_owned()],
+            _ => Vec::new(),
+        }
+    }
+}
+
+/// 01 S246's choice for this start. `on`: the setting; `argv`: the program's command line
+/// (program first); `env_platform`: `QT_QPA_PLATFORM` as this start has it (a test copy with
+/// no screen named set it to `offscreen`, 13 S136; `--qt-env` cannot set it, as it is not on
+/// the 13 S135 list). A platform named anywhere else wins. The GDI platform goes into Qt's own
+/// argument list, not the environment, so a restart and the programs this one starts (the Input
+/// Tester) never inherit it: a restart reads the setting afresh.
+pub(crate) fn text_drawing(on: bool, argv: &[String], env_platform: Option<&str>) -> TextDrawing {
+    if !on {
+        return TextDrawing::DirectWrite;
+    }
+    // Qt ignores an empty variable.
+    let env_platform = env_platform.filter(|value| !value.is_empty());
+    if running_offscreen(argv, env_platform, None) {
+        return TextDrawing::OffScreen;
+    }
+    if let Some(given) = platform_argument(argv) {
+        return TextDrawing::PlatformArgument(given.to_owned());
+    }
+    match env_platform {
+        Some(given) => TextDrawing::Outside(given.to_owned()),
+        None => TextDrawing::Gdi,
+    }
+}
+
+/// The choice's line in system.log: GDI text as Info, a platform named elsewhere that wins as a
+/// Warning (an off-screen copy as Info); nothing while the setting is off.
+pub(crate) fn log_text_drawing(choice: &TextDrawing) {
+    const NAME: &str = "Draw text with Windows GDI (uses less memory)";
+    match choice {
+        TextDrawing::DirectWrite => {}
+        TextDrawing::Gdi => ::log::info!(
+            target: "system",
+            "Drawing text with Windows GDI: Options \u{203a} Interface \u{203a} {NAME} is on (Qt \
+             platform {GDI_TEXT_PLATFORM})"
+        ),
+        TextDrawing::OffScreen => ::log::info!(
+            target: "system",
+            "{NAME} not used: the program runs off-screen"
+        ),
+        TextDrawing::PlatformArgument(given) => ::log::warn!(
+            target: "system",
+            "{NAME} not used: the -platform argument ({given}) names Qt's platform and wins"
+        ),
+        TextDrawing::Outside(given) => ::log::warn!(
+            target: "system",
+            "{NAME} not used: {PLATFORM_VARIABLE}={given} is set outside the program and wins"
+        ),
+    }
+}
+
+/// Before the application is made (01 S246): what Qt's argument list gets for this start's text
+/// drawing, after the choice's line in system.log.
+pub(crate) fn text_drawing_qt_args(config: Option<&Config>, argv: &[String]) -> Vec<String> {
+    let env_platform = std::env::var(PLATFORM_VARIABLE).ok();
+    let choice = text_drawing(gdi_text(config), argv, env_platform.as_deref());
+    log_text_drawing(&choice);
+    choice.qt_args()
 }
 
 /// The Qt calls a plan makes (the program's are `gremlin_ui::graphics_options`).
@@ -110,7 +213,7 @@ pub(crate) fn before_qt(flags: &StartFlags) {
     let outside = std::env::var("QSG_RENDER_LOOP")
         .ok()
         .filter(|was| was != name);
-    gremlin_ui_shim::app_ffi::app_shim::env_set("QSG_RENDER_LOOP", name);
+    gremlin_os_win::process_env::set_or_warn("QSG_RENDER_LOOP", name);
     match outside {
         Some(was) => ::log::warn!(
             target: "system",

@@ -15,9 +15,9 @@ pub const DEFAULT_MINUTES: u32 = 2;
 /// The largest number of minutes the box accepts.
 pub const MAX_MINUTES: u32 = 30;
 
-/// Parts whose size is a guess, shown as "about 1 MB" (the screenshots are not taken until
-/// the zip is written).
-const ESTIMATED: &[&str] = &["screenshots"];
+/// Parts whose size is a guess, shown as "about 1 MB": the screenshots are not taken, and the
+/// Windows Event Log is not read (01 S239), until the zip is written.
+const ESTIMATED: &[&str] = &["screenshots", "windows-errors"];
 
 const KB: u64 = 1024;
 const MB: u64 = 1024 * 1024;

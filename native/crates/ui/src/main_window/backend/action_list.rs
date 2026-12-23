@@ -4,6 +4,9 @@
 
 use super::*;
 
+#[cfg(test)]
+mod tests;
+
 impl BackendRules {
     /// The control API's answer while Main.qml hasn't handed over the action list yet.
     fn actions_not_ready() -> MainError {
@@ -30,6 +33,22 @@ impl BackendRules {
         }
     }
 
+    /// The bridge function called with the request, once the bridge is handed over. Both
+    /// calls are the control API's, not the user's (`action.list` opens a closed window by
+    /// running its command): no USER line while they run (01 S227).
+    pub(super) fn call_js(
+        &self,
+        js: &mut dyn ActionJs,
+        which: &str,
+        request: &Value,
+    ) -> Result<JsResult, MainError> {
+        if !self.action_bridge(js) {
+            return Err(Self::actions_not_ready());
+        }
+        let _api = gremlin_core::trace_user::api_scope();
+        Ok(js.call(which, &request.to_string()))
+    }
+
     /// One bridge call: the JSON answer, or the `{error, code}` it gave as a call error.
     fn action_call(
         &self,
@@ -43,10 +62,7 @@ impl BackendRules {
         } else {
             "Backend.api_action_run"
         });
-        if !self.action_bridge(js) {
-            return Err(Self::actions_not_ready());
-        }
-        let result = js.call(which, &request.to_string());
+        let result = self.call_js(js, which, request)?;
         if result.is_error {
             let text = result.text.trim().trim_end_matches('.').to_owned();
             return Err(MainError::call(

@@ -17,6 +17,12 @@ import Gremlin.Menus as Menus
 T.ComboBox {
     id: control
 
+    // 01 S227: the User actions row of Trace writes "<id> changed", never the value.
+    Connections {
+        target: control
+        function onActivated(index) { Menus.Commands.valueUsed(control, control.Window.window) }
+    }
+
     implicitWidth: Math.max(implicitBackgroundWidth + leftInset + rightInset,
                             implicitContentWidth + leftPadding + rightPadding)
     implicitHeight: Math.max(implicitBackgroundHeight + topInset + bottomInset,

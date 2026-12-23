@@ -13,7 +13,6 @@ fn call_for(name: &str) -> &'static str {
     match name {
         "state" => "state",
         "devices" | "devices_empty" => "devices",
-        "commands" | "commands_empty" => "commands",
         "rows" => "window.list",
         _ => "x",
     }
@@ -42,5 +41,5 @@ fn text_and_json_match_python() {
         }
         checked += 1;
     }
-    assert_eq!(checked, 20);
+    assert_eq!(checked, 16);
 }

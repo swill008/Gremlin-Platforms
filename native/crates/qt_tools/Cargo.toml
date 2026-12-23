@@ -1,0 +1,44 @@
+[package]
+name = "gremlin_qt_tools"
+description = "The Qt diagnostic tools the program and the Input Tester share (02 S155): the QML debug server start, the QML object census and the window walk (feature `qt`)."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[features]
+# Off by default: without it the crate builds no C++ and needs no Qt (CI has none yet).
+# The program (gremlin_app `qt`) and the Input Tester (`qt`) turn it on.
+# `gremlin_ui_shim/qt` is for this crate's own Qt tests only (a dev-dependency: the off-screen
+# application they make).
+qt = [
+    "dep:gremlin_core",
+    "dep:cxx",
+    "dep:cxx-qt",
+    "dep:cxx-qt-lib",
+    "dep:cxx-qt-build",
+    "dep:serde_json",
+    "dep:log",
+    "gremlin_ui_shim/qt",
+]
+
+[dependencies]
+# The walk's and the census's structs and source traits (trace_memory), the window-thread
+# poster (notices::MainThread). Used only by the Qt modules, so it comes in with feature `qt`.
+# `serde_json` and `log` are the same: the census and the walk read JSON and log.
+gremlin_core = { path = "../core", optional = true }
+serde_json = { workspace = true, optional = true }
+log = { workspace = true, optional = true }
+cxx = { workspace = true, optional = true }
+cxx-qt = { workspace = true, optional = true }
+cxx-qt-lib = { workspace = true, optional = true }
+
+[build-dependencies]
+cxx-qt-build = { workspace = true, optional = true }
+
+[dev-dependencies]
+# The Qt tests' off-screen application (`app_ffi::app_shim`; the platform set inside Qt).
+gremlin_ui_shim = { path = "../ui_shim" }

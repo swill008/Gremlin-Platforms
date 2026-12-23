@@ -8,8 +8,8 @@ use std::sync::Mutex;
 
 use gremlin_core::clock::{Clock, SystemClock};
 use gremlin_core::trace_memory::{
-    Breakdown, FileMemory, MemorySource, MemorySources, PictureMemory, ProcessMemory, ScreenCard,
-    TypeCount, WindowMemory, WindowSource,
+    AllocatorStats, Breakdown, FileMemory, GraphicsStats, GraphicsStatsSource, MemorySource,
+    MemorySources, PictureMemory, ProcessMemory, ScreenCard, TypeCount, WindowMemory, WindowSource,
 };
 
 use super::*;
@@ -133,6 +133,7 @@ fn rig_with(main: Option<Arc<dyn MainThread>>) -> Rig {
         process: Some(Arc::clone(&process) as Arc<dyn MemorySource>),
         windows: Some(Arc::new(FakeWindows)),
         census: None,
+        graphics: None,
     });
     let facts: &'static Facts = Box::leak(Box::default());
     let reader = tracer.clone();
@@ -409,4 +410,56 @@ fn facts_compare_answers_the_change_against_now() {
         .api
         .dispatch("facts.compare", Some(&json!({"a": "before", "b": "later"})));
     assert_eq!(code(&missing), "not_found");
+}
+
+/// Qt's graphics figures for the one window, as the statistics source answers them.
+struct FakeGraphics;
+
+impl GraphicsStatsSource for FakeGraphics {
+    fn stats(&self) -> Vec<(String, GraphicsStats)> {
+        vec![(
+            "Device Mapping Editor".to_owned(),
+            GraphicsStats {
+                reported: true,
+                allocators: vec![AllocatorStats {
+                    name: "memory allocator".to_owned(),
+                    bytes: 15 * MIB,
+                }],
+                blocks: 41,
+                buffers: 120,
+                used_bytes: 12 * MIB,
+                unused_bytes: 3 * MIB,
+            },
+        )]
+    }
+}
+
+/// 13 S131, 01 S231: with a graphics statistics source, `perf.memory {windows}` gives each
+/// window a `graphics` object with its figures; without one the window has none. Fails on the
+/// old code: `MemorySources::graphics` and the `graphics` field did not exist (it does not
+/// compile there).
+#[test]
+fn perf_memory_windows_adds_each_windows_graphics_figures() {
+    let r = rig();
+    let plain = r
+        .api
+        .dispatch("perf.memory", Some(&json!({"windows": true})));
+    assert!(result(&plain)["windows"][0].get("graphics").is_none());
+
+    r.tracer.set_memory_sources(MemorySources {
+        process: Some(Arc::clone(&r.process) as Arc<dyn MemorySource>),
+        windows: Some(Arc::new(FakeWindows)),
+        census: None,
+        graphics: Some(Arc::new(FakeGraphics)),
+    });
+    let answer = r
+        .api
+        .dispatch("perf.memory", Some(&json!({"windows": true})));
+    let graphics = &result(&answer)["windows"][0]["graphics"];
+    assert_eq!(graphics["reported"], json!(true), "{answer}");
+    assert_eq!(graphics["blocks"], json!(41));
+    assert_eq!(graphics["buffers"], json!(120));
+    assert_eq!(graphics["used_bytes"], json!(12 * MIB));
+    assert_eq!(graphics["unused_bytes"], json!(3 * MIB));
+    assert_eq!(graphics["allocators"][0]["name"], json!("memory allocator"));
 }

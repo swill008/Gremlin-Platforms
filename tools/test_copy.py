@@ -229,6 +229,13 @@ def build_command(home: Path, *, exe: Path | str | None = None, screen: str | No
     return cmd + list(args)
 
 
+def resource_dir_for(exe: Path | str) -> Path | None:
+    """The `res` folder beside the program's folder (the deploy layout
+    `<deploy>/app/gremlin_app.exe` + `<deploy>/res`) when it holds qml/Main.qml."""
+    res = Path(exe).parent.parent / "res"
+    return res if (res / "qml" / "Main.qml").is_file() else None
+
+
 def _clean_env() -> dict[str, str]:
     env = dict(os.environ)
     env.pop(ctl.ENDPOINT_ENV, None)
@@ -303,7 +310,11 @@ def start(home: Path | str, *, exe: Path | str | None = None, screen: str | None
     home.mkdir(parents=True, exist_ok=True)
     command = build_command(home, exe=exe, screen=screen, qt_env=qt_env, args=args)
     log = open(home / "program-output.txt", "w", encoding="utf-8", errors="replace")
-    proc = subprocess.Popen(command, cwd=Path(command[0]).parent, env=_clean_env(), stdout=log,
+    env = _clean_env()
+    res = resource_dir_for(command[0])
+    if res is not None and "GREMLIN_RESOURCE_DIR" not in env:
+        env["GREMLIN_RESOURCE_DIR"] = str(res)
+    proc = subprocess.Popen(command, cwd=Path(command[0]).parent, env=env, stdout=log,
                             stderr=log, creationflags=0x00000200 if os.name == "nt" else 0)
     copy = TestCopy(home, proc, log, guard)
     try:

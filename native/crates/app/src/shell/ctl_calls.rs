@@ -14,7 +14,8 @@
 //! The Options calls sit on the Options window's backend (`gremlin_ui::options_window`), which owns
 //! the settings layout (the layout, the shown words, `change_setting`); the command calls go to the
 //! main window's `Backend` rules over the menu's command list (`main_commands.js` through
-//! `command_list` / `api_command_run`).
+//! `command_list` / `api_command_run`); `commands` adds the page and editor open ids from their
+//! own `open_id_list` (`open_ids.js`, 13 S143).
 
 use std::collections::HashSet;
 use std::io::{Read, Seek, SeekFrom};
@@ -208,7 +209,11 @@ pub(crate) fn register(api: &Arc<ControlApi>, parts: Parts) {
     };
     add(
         "commands",
-        main_spec("The main window's menu commands: id, text and group.").reads(),
+        main_spec(
+            "The main window's menu commands (commands: id, text, group) and the ids of its pages \
+             and editors (open_ids: id, kind, args) that window.open takes.",
+        )
+        .reads(),
         |p, _| commands(p),
     );
     add(
@@ -409,7 +414,7 @@ fn register_batch_1(api: &Arc<ControlApi>, parts: &Arc<Parts>) {
             program_calls::restart_with(&parts, args, "qml.debug.start", next, &api)
         })
     };
-    super::qml_debug_calls::register(api, parts.test_mode, restart_with);
+    super::qml_debug_calls::register(api, parts.test_mode, restart_with, parts.backend);
     add(
         "program.version",
         CallSpec::new("The program's version, release, commit, build time and API version.")
@@ -484,57 +489,11 @@ fn register_batch_1(api: &Arc<ControlApi>, parts: &Arc<Parts>) {
         }),
     );
     let logs = parts.logs_dir.clone().unwrap_or_default();
+    // 13 S155: marker mode with `after`, the search without it.
     api.register(
         "log.since",
-        CallSpec::new(
-            "The whole lines a log got after a marker {after, which?, contains?, lines?}: lines, \
-             next, rotated, more.",
-        )
-        .reads()
-        .arg(
-            "after",
-            Arg::new(ArgType::Int)
-                .required()
-                .min(0.0)
-                .help("A marker: log.mark's mark or an earlier answer's next."),
-        )
-        .arg(
-            "which",
-            Arg::new(ArgType::Str)
-                .help("The system or trace log.")
-                .choices(vec![json!("system"), json!("trace")]),
-        )
-        .arg(
-            "contains",
-            Arg::new(ArgType::Str).help("Only the lines holding this text."),
-        )
-        .arg(
-            "lines",
-            Arg::new(ArgType::Int)
-                .min(1.0)
-                .max(gremlin_core::control::LOG_LINES_MAX as f64)
-                .help("The most lines read (2000 if not given)."),
-        ),
-        Arc::new(move |args| {
-            let which = args
-                .get("which")
-                .and_then(Value::as_str)
-                .unwrap_or("system");
-            let after = args.get("after").and_then(Value::as_u64).unwrap_or(0);
-            let max = args
-                .get("lines")
-                .and_then(Value::as_u64)
-                .map_or(gremlin_core::control::LOG_LINES_MAX as usize, |n| {
-                    usize::try_from(n).unwrap_or(usize::MAX)
-                });
-            Ok(log_calls::since(
-                &markers,
-                &log_calls::log_path(&logs, which),
-                after,
-                log_calls::text_arg(args, "contains"),
-                max,
-            ))
-        }),
+        log_calls::since_spec(),
+        Arc::new(move |args| log_calls::since_call(&markers, &logs, args)),
     );
 
     // wait.until / wait.idle: waiting calls (no one-call lock, 1a).
@@ -748,8 +707,13 @@ pub(crate) fn backend_call_at(
     Err(CallError::new(message, Code::from_text(code)))
 }
 
+/// `commands` (13 S17, S143): the menu commands, and beside them the open ids of the pages and
+/// editors `window.open` takes, from their own list (they are never menu commands, so
+/// `command.run` on one is `not_found`).
 fn commands(p: &Parts) -> Result<Value, CallError> {
-    backend_call(p, "command_list", &json!([]))
+    let menu = backend_call(p, "command_list", &json!([]))?;
+    let open_ids = backend_call(p, "open_id_list", &json!([]))?;
+    Ok(json!({"commands": menu, "open_ids": open_ids}))
 }
 
 fn command_run(p: &Parts, args: &Map<String, Value>) -> Result<Value, CallError> {
@@ -757,7 +721,7 @@ fn command_run(p: &Parts, args: &Map<String, Value>) -> Result<Value, CallError>
         // 6a (control API batch 2): the tray's "Turn displays off now" switches the user's real
         // monitors off, so it is not run through the API outside test mode.
         let id = args.get("id").and_then(Value::as_str).unwrap_or_default();
-        let text = commands(p)
+        let text = backend_call(p, "command_list", &json!([]))
             .ok()
             .and_then(|rows| {
                 rows.as_array()?

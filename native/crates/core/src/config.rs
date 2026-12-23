@@ -13,7 +13,9 @@
 //! after the last change, on the core [`Clock`]; [`Config::flush`] runs a waiting write on quit
 //! and before a re-read). Without it a change only sets [`Config::is_dirty`] and the caller writes
 //! with [`Config::save_if_dirty`]. The two notices the user is told once (a damaged file, a
-//! failed write) are handed over by [`Config::take_notices`].
+//! failed write) are handed over by [`Config::take_notices`]; why the last save failed stays
+//! readable from any thread until a save works ([`Config::last_save_failure`], the doctor's
+//! write-back line). Saves wait on the settings' own [`Clock`].
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
@@ -72,6 +74,8 @@ struct Inner {
     dirty: bool,
     damaged_copy: String,
     write_failure_told: bool,
+    /// Why the last save failed; cleared by the next save that works.
+    last_save_failure: Option<String>,
     notices: Vec<Notice>,
     /// Where a notice raised after the start goes.
     on_notice: Option<NoticeFn>,

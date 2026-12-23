@@ -195,26 +195,42 @@ pub fn device_lines(devices: &[Value]) -> Vec<String> {
     lines
 }
 
+/// One line per menu command: id, name and group; "none" for none.
+fn command_lines(list: &[Value]) -> Vec<String> {
+    let mut lines: Vec<String> = list
+        .iter()
+        .filter_map(Value::as_object)
+        .map(|c| {
+            let id = c.get("id").map_or_else(String::new, |v| py_str(Some(v)));
+            let text = c.get("text").map_or_else(String::new, |v| py_str(Some(v)));
+            let group = if truthy(c.get("group")) {
+                format!("  ({})", py_str(c.get("group")))
+            } else {
+                String::new()
+            };
+            format!("{id}  {text}{group}")
+        })
+        .collect();
+    if lines.is_empty() {
+        lines.push("none".into());
+    }
+    lines
+}
+
 /// The text printed for a call's result (without --json).
 pub fn result_text(call: &str, result: &Value) -> String {
     let lines = match result {
-        Value::Array(list) if call == "commands" => {
-            let mut lines: Vec<String> = list
-                .iter()
-                .filter_map(Value::as_object)
-                .map(|c| {
-                    let id = c.get("id").map_or_else(String::new, |v| py_str(Some(v)));
-                    let text = c.get("text").map_or_else(String::new, |v| py_str(Some(v)));
-                    let group = if truthy(c.get("group")) {
-                        format!("  ({})", py_str(c.get("group")))
-                    } else {
-                        String::new()
-                    };
-                    format!("{id}  {text}{group}")
-                })
-                .collect();
-            if lines.is_empty() {
-                lines.push("none".into());
+        // 13 S143: the menu commands, then the page and editor ids `window.open` also takes.
+        Value::Object(answer) if call == "commands" => {
+            let list = answer.get("commands").and_then(Value::as_array);
+            let mut lines = command_lines(list.map_or(&[][..], Vec::as_slice));
+            let ids = answer.get("open_ids").and_then(Value::as_array);
+            for row in ids.into_iter().flatten().filter_map(Value::as_object) {
+                let id = row.get("id").map_or_else(String::new, |v| py_str(Some(v)));
+                let kind = row
+                    .get("kind")
+                    .map_or_else(String::new, |v| py_str(Some(v)));
+                lines.push(format!("{id}  ({kind})"));
             }
             lines
         }
@@ -261,5 +277,31 @@ mod json_writer_tests {
             super::json_string("caf\u{e9} \u{7f} \u{1} \"q\" \\ \n\t"),
             cases["string_utf8"].as_str().unwrap()
         );
+    }
+}
+
+#[cfg(test)]
+mod commands_text_tests {
+    use super::result_text;
+
+    #[test]
+    fn commands_answer_lists_menu_commands_then_open_ids() {
+        let answer = serde_json::json!({
+            "commands": [
+                {"id": "a.b", "text": "Do it", "group": "Tools"},
+                {"id": "c", "text": "Other", "group": ""}
+            ],
+            "open_ids": [{"id": "settings", "kind": "page"}]
+        });
+        assert_eq!(
+            result_text("commands", &answer),
+            "a.b  Do it  (Tools)\nc  Other\nsettings  (page)\n"
+        );
+    }
+
+    #[test]
+    fn empty_commands_answer_prints_none() {
+        let answer = serde_json::json!({"commands": [], "open_ids": []});
+        assert_eq!(result_text("commands", &answer), "none\n");
     }
 }

@@ -292,7 +292,9 @@ fn the_response_times_parts_tick_through_the_backend_and_the_tree() {
             "devices",
             "device-answers",
             "lists-cards",
-            "live-log"
+            "live-log",
+            "calls-per-window-open",
+            "startup"
         ]
     );
     r.backend.set_response_all(false);
@@ -321,6 +323,22 @@ fn the_memory_and_qt_categories_rows_tick_through_the_backend() {
     assert_eq!(r.backend.qt_categories_ticked(), ["memory", "speed"]);
     r.backend.set_qt_categories_all(false);
     assert!(r.backend.qt_categories_ticked().is_empty());
+}
+
+#[test]
+fn the_seven_rows_tick_through_the_backend() {
+    // 01 S225: unticked by default; ticked by key on the tracer (which saves them, tested in
+    // core::trace::rows::tests); an unknown key changes nothing.
+    let r = rig("rows");
+    assert!(r.backend.rows_ticked().is_empty());
+    r.backend.set_row("system", true);
+    r.backend.set_row("nothing", true);
+    r.backend.set_row("api", true);
+    assert_eq!(r.backend.rows_ticked(), ["api", "system"]);
+    assert!(r.backend.tracer.row_ticked(Row::System));
+    r.backend.set_row("system", false);
+    assert_eq!(r.backend.rows_ticked(), ["api"]);
+    assert!(!r.backend.tracer.row_ticked(Row::System));
 }
 
 #[test]

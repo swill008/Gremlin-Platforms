@@ -1,0 +1,137 @@
+// SPDX-License-Identifier: GPL-3.0-only
+
+//! The tray calls through the control API over a fake tray. Every test fails on the old code: the
+//! calls did not exist (`unknown_call`), and these tests do not compile there (no `tray_calls`
+//! module, no `TrayControl`).
+
+use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
+
+use super::*;
+
+/// A tray whose request moves the window at once (`settles`) or never.
+struct Fake {
+    shown: bool,
+    trayed: AtomicBool,
+    settles: bool,
+    requests: AtomicU32,
+}
+
+impl Fake {
+    fn new(shown: bool, settles: bool) -> Arc<Self> {
+        Arc::new(Self {
+            shown,
+            trayed: AtomicBool::new(false),
+            settles,
+            requests: AtomicU32::new(0),
+        })
+    }
+}
+
+impl TrayControl for Fake {
+    fn shown(&self) -> bool {
+        self.shown
+    }
+    fn trayed(&self) -> bool {
+        self.trayed.load(Ordering::SeqCst)
+    }
+    fn tooltip(&self) -> String {
+        (if self.shown { "Gremlin-Platforms" } else { "" }).to_owned()
+    }
+    fn request(&self, in_tray: bool) -> bool {
+        self.requests.fetch_add(1, Ordering::SeqCst);
+        if self.settles {
+            self.trayed.store(in_tray, Ordering::SeqCst);
+        }
+        true
+    }
+}
+
+fn make(test_mode: bool, control: &Arc<Fake>) -> Arc<ControlApi> {
+    let api = ControlApi::new(Arc::new(SystemClock), || true, "test");
+    register_with(
+        &api,
+        test_mode,
+        Arc::clone(control) as Arc<dyn TrayControl>,
+        Duration::from_millis(100),
+    );
+    api
+}
+
+#[test]
+fn set_in_with_confirm_then_state_answers_trayed_outside_test_mode() {
+    let tray = Fake::new(true, true);
+    let api = make(false, &tray);
+    let reply = api.dispatch("tray.set", Some(&json!({"state": "in", "confirm": true})));
+    assert_eq!(reply["ok"], true, "{reply}");
+    assert_eq!(reply["result"], json!({"trayed": true}));
+    let reply = api.dispatch("tray.state", None);
+    assert_eq!(
+        reply["result"],
+        json!({"shown": true, "trayed": true, "tooltip": "Gremlin-Platforms"})
+    );
+    let reply = api.dispatch("tray.set", Some(&json!({"state": "out", "confirm": true})));
+    assert_eq!(reply["result"], json!({"trayed": false}));
+    assert_eq!(tray.requests.load(Ordering::SeqCst), 2);
+}
+
+#[test]
+fn set_outside_test_mode_without_confirm_is_refused_and_asks_nothing() {
+    let tray = Fake::new(true, true);
+    let api = make(false, &tray);
+    let reply = api.dispatch("tray.set", Some(&json!({"state": "in"})));
+    assert_eq!(reply["code"], "refused");
+    assert!(reply["error"].as_str().unwrap().contains("confirm: true"));
+    assert_eq!(tray.requests.load(Ordering::SeqCst), 0);
+    assert!(!tray.trayed());
+    // In test mode no confirm is needed.
+    let api = make(true, &tray);
+    let reply = api.dispatch("tray.set", Some(&json!({"state": "in"})));
+    assert_eq!(reply["ok"], true, "{reply}");
+}
+
+#[test]
+fn set_in_with_no_tray_icon_is_refused_with_the_reason() {
+    let tray = Fake::new(false, true);
+    let api = make(true, &tray);
+    let reply = api.dispatch("tray.set", Some(&json!({"state": "in"})));
+    assert_eq!(reply["code"], "refused");
+    assert_eq!(reply["error"], NO_ICON_REFUSAL);
+    assert_eq!(tray.requests.load(Ordering::SeqCst), 0);
+    let reply = api.dispatch("tray.state", None);
+    assert_eq!(
+        reply["result"],
+        json!({"shown": false, "trayed": false, "tooltip": ""})
+    );
+}
+
+#[test]
+fn set_to_the_state_it_is_in_asks_nothing() {
+    let tray = Fake::new(true, true);
+    let api = make(true, &tray);
+    let reply = api.dispatch("tray.set", Some(&json!({"state": "out"})));
+    assert_eq!(reply["result"], json!({"trayed": false}));
+    assert_eq!(tray.requests.load(Ordering::SeqCst), 0);
+}
+
+#[test]
+fn a_window_that_does_not_settle_is_a_failure_not_a_false_answer() {
+    let tray = Fake::new(true, false);
+    let api = make(true, &tray);
+    let reply = api.dispatch("tray.set", Some(&json!({"state": "in"})));
+    assert_eq!(reply["ok"], false, "{reply}");
+    assert_eq!(reply["code"], "failed");
+    assert!(reply["error"]
+        .as_str()
+        .unwrap()
+        .contains("did not go to the tray"));
+}
+
+#[test]
+fn state_is_a_read_and_a_bad_state_is_bad_args() {
+    let tray = Fake::new(true, true);
+    let api = make(true, &tray);
+    assert!(api.is_read("tray.state"));
+    assert!(!api.is_read("tray.set"));
+    let reply = api.dispatch("tray.set", Some(&json!({"state": "sideways"})));
+    assert_eq!(reply["code"], "bad_args");
+}

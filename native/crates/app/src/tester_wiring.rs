@@ -83,6 +83,9 @@ pub(crate) struct TesterInputs<'a> {
     /// The modules folder (the Xbox pads' modules).
     pub(crate) modules: &'a Path,
     pub(crate) test_mode: bool,
+    /// The start flags every tester it starts gets after `--gremlin-dir`
+    /// (`StartFlags::tester_args`, 02 S155).
+    pub(crate) tester_args: Vec<String>,
 }
 
 /// The saved HidHide setup, one `Setup` per call (the settings, the driver, the log).
@@ -497,6 +500,7 @@ pub(crate) fn build(inputs: TesterInputs<'_>) -> TesterWiring {
         clock,
         inputs.test_mode,
     );
+    link.set_pass_on(inputs.tester_args);
     let _ = link_cell.set(link.clone());
     // One listener on the device-change notice for each of them, switched by what hooked it.
     {

@@ -355,7 +355,8 @@ fn set_maximized(window: &dyn Window, maximized: bool) {
 
 // ---- The main window ---------------------------------------------------------------------
 
-/// `restore_window`.
+/// `restore_window`. Places a hidden window without showing it (START-FLASH): the program shows
+/// it afterwards, once, at the right place and state.
 pub fn restore_window(store: &dyn Store, host: &dyn Host, window: &dyn Window) {
     store.ensure();
     let saved = Rect::new(
@@ -380,10 +381,10 @@ pub fn restore_window(store: &dyn Store, host: &dyn Host, window: &dyn Window) {
         };
         centered(size, &screen)
     };
-    window.set_visibility(false);
+    set_maximized(window, false);
     window.set_geometry(fitted);
     if truthy(&store.get(KEY_MAX)) {
-        window.set_visibility(true);
+        set_maximized(window, true);
     }
 }
 

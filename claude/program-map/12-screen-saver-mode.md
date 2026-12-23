@@ -177,6 +177,10 @@ Map audit 2026-12-11 (MAP091213): the files and names below were checked against
 - The model hands `DeviceDisabler.disable()`'s record to the core; the window's Last time away row and `gremlin/control_api.py` both read `status().last_away` (2026-11-25; the row no longer reads the journal).
 - `gremlin/event_handler.py` (02) `EventListener().joystick_event` (2026-11-26, S7b): `ControllerActivity` connects to it while the controller hold is on (`attach`, idempotent) and disconnects otherwise (`detach`); it reads `event.value` / `is_pressed` and the DILL device list (`is_virtual`, vendor and product id, name, once per device). Read only: nothing is sent, no output module or driver touched, and the idle clock (S3) never sees these events. This raw listening is an allowed exemption in 02 S44 (changed 2026-12-05, D-02-RAW-CONTROLLER-HOLD): it must see every physical controller, including those the game reads directly; `test_raw_input_listeners.py` lists it.
 
+Doctor checks: none, because Screen Saver Mode's own devices and drivers are reported by its own window and by the drivers check on page 06; it has no other state to test.
+
+- Future gap-fix batch (2026-12-22, GX-B3 to GX-B14; Spec: none (no behaviour change) unless an S id is named), section 5 (talks to): the device journal (`devices.json`) is saved through `module_file_io::write_bytes` (GX-B7, 01 S242); `device_disable.rs` still renames a bad journal to `.bad` (on the guard's `ALLOWED` list). The test `rs:core::screen_saver::device_disable::tests::test_a_failed_save_leaves_no_temporary_file` replaces `test_atomic_save_survives_crash_mid_write` (section 11).
+
 ## 6. Threads and timers
 
 | Thread or timer | Started by | Does | Ends |

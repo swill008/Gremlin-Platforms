@@ -8,6 +8,7 @@
 
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
+use std::time::Duration;
 
 use ::log::Level;
 use gremlin_core::clock::{Clock, SystemClock};
@@ -15,6 +16,7 @@ use gremlin_core::config::{Config, Value};
 use gremlin_core::data_folder::DataFolders;
 use gremlin_core::notices::{Delivery, Handler, Notice, NoticeHub, Origin, SubscriptionId, Topic};
 use gremlin_core::trace::Tracer;
+use gremlin_core::trace_response::Part;
 use gremlin_drivers::hidhide::FakeHidHide;
 
 use super::*;
@@ -81,9 +83,6 @@ impl StartWindow for Calls {
     }
     fn activate_gremlin(&mut self, activate: bool) -> Result<(), CallFailed> {
         self.make("activate_gremlin", format!("activate {activate}"))
-    }
-    fn minimize(&mut self) -> Result<(), CallFailed> {
-        self.make("minimize", "minimize".to_owned())
     }
 }
 
@@ -293,8 +292,11 @@ fn normpath_folds_dots_and_one_separator() {
     assert_eq!(normpath(&PathBuf::from("..")), PathBuf::from(".."));
 }
 
+/// The command line opens the profile and starts Run; it never shows or minimizes the window:
+/// `--start-minimized` is the show step's (01 S194, START-FLASH). Fails on the old code, which
+/// minimized the window here, while Main.qml had already shown it.
 #[test]
-fn with_no_profile_given_the_last_profile_opens_and_enable_and_minimize_follow() {
+fn with_no_profile_given_the_last_profile_opens_and_enable_follows() {
     let dir = temp("last");
     let (config, _) = registered(&dir);
     config
@@ -313,8 +315,8 @@ fn with_no_profile_given_the_last_profile_opens_and_enable_and_minimize_follow()
         start_minimized: true,
     };
     process_cmd_args(&args, &dir, &config, None, &hub, &mut window).unwrap();
-    // The order is: the profile, then Run, then minimize.
-    assert_eq!(window.seen, ["last L.xml", "activate true", "minimize"]);
+    // The order is: the profile, then Run; nothing of the window's.
+    assert_eq!(window.seen, ["last L.xml", "activate true"]);
     assert!(hub.all().is_empty());
     let _ = std::fs::remove_dir_all(&dir);
 }
@@ -498,7 +500,7 @@ fn a_failed_call_ends_the_start_and_skips_the_rest() {
         error.details,
         "Start: open_last_profile failed (program error): boom"
     );
-    // Run was not started and the window not minimized.
+    // Run was not started.
     assert_eq!(window.seen, ["last L.xml"]);
     // The same for a later call.
     let mut window = Calls {
@@ -616,7 +618,7 @@ fn keep_tracing_on_survives_the_purge_and_turns_tracing_back_on() {
     tidy_settings(&config, &tracer, "1.0.0").expect("tidied");
     assert!(tracer.keep_on(), "the purge must not take the setting");
     assert!(!tracer.enabled());
-    restore_trace(&tracer);
+    restore_trace(&tracer, SystemClock.now(), Duration::ZERO);
     assert!(tracer.enabled());
     let _ = std::fs::remove_dir_all(&dir);
 }
@@ -775,4 +777,196 @@ fn tidying_the_settings_at_start_fills_the_list() {
     tidy_settings(&config, &tracer, "1.0.0").expect("tidied");
     assert!(!priorities(&config).as_array().unwrap().is_empty());
     let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// A tracer whose settings are attached, with Keep tracing on and Startup ticked as asked: the
+/// state a start finds after `tidy_settings`.
+fn start_tracer(tag: &str, keep_on: bool, startup: bool) -> (Tracer, PathBuf) {
+    let dir = temp(tag);
+    let logs = dir.join("logs");
+    std::fs::create_dir_all(&logs).unwrap();
+    let (config, _) = registered(&dir);
+    let clock: Arc<dyn Clock> = Arc::new(SystemClock);
+    let tracer = Tracer::new(clock, Some(logs));
+    tidy_settings(&config, &tracer, "1.0.0").expect("tidied");
+    tracer.set_keep_on(keep_on);
+    tracer.set_response(Part::Startup, startup);
+    (tracer, dir)
+}
+
+/// The Response Times lines written so far.
+fn response_lines(tracer: &Tracer) -> Vec<String> {
+    tracer
+        .lines()
+        .into_iter()
+        .filter(|l| l.point == "RESPONSE")
+        .map(|l| l.detail)
+        .collect()
+}
+
+/// 01 S230 (setting 1 a): Startup and Keep tracing on ticked: the settings step and the one
+/// figure (`startup.before_logs`) are written once the logs are open. Fails on the old code,
+/// where `restore_trace` took no start time, wrote no step and no figure (it does not compile
+/// there: the new signature and `Part::Startup`).
+#[test]
+fn startup_and_keep_tracing_on_write_the_settings_step_and_the_one_figure() {
+    let (tracer, dir) = start_tracer("figure", true, true);
+    let began = SystemClock.now() - Duration::from_secs(3);
+    restore_trace(&tracer, began, Duration::from_millis(42));
+    assert!(tracer.enabled());
+    let lines = response_lines(&tracer);
+    assert!(
+        lines.iter().any(|l| l == "settings read: 42 ms"),
+        "{lines:?}"
+    );
+    let figure = lines
+        .iter()
+        .position(|l| l.contains("process start until the logs opened"))
+        .unwrap_or_else(|| panic!("{lines:?}"));
+    let settings = lines
+        .iter()
+        .position(|l| l.starts_with("settings read"))
+        .unwrap();
+    assert!(settings < figure, "{lines:?}");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// 01 S230: with Startup unticked, or Keep tracing on unticked (tracing stays off), nothing is
+/// kept: no figure, no settings step, and the later steps run their work and write nothing.
+/// Fails on the old code: it does not compile there (`Part::Startup`).
+#[test]
+fn startup_or_keep_tracing_on_unticked_keeps_nothing() {
+    for (tag, keep_on, startup) in [("no-tick", true, false), ("no-keep", false, true)] {
+        let (tracer, dir) = start_tracer(tag, keep_on, startup);
+        restore_trace(&tracer, SystemClock.now(), Duration::from_millis(7));
+        let ran = startup_step(&tracer, "startup.qt_app", || 5);
+        assert_eq!(ran, 5, "the work still runs");
+        let step = StartStep::begin(&tracer);
+        step.end(&tracer, "startup.qml_engine");
+        assert_eq!(response_lines(&tracer), Vec::<String>::new(), "{tag}");
+        assert_eq!(tracer.enabled(), keep_on, "{tag}");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+}
+
+/// 01 S230: the start steps are written one line each, in the order they ran, with their times,
+/// whatever their length (the Response Times lines of a window open write slow steps only).
+/// Fails on the old code: `startup_step` and `StartStep` do not exist.
+#[test]
+fn start_steps_are_written_in_order_with_their_times() {
+    let (tracer, dir) = start_tracer("order", true, true);
+    restore_trace(&tracer, SystemClock.now(), Duration::ZERO);
+    startup_step(&tracer, "startup.qt_app", || {});
+    let window = StartStep::begin(&tracer);
+    startup_step(&tracer, "startup.qml_engine", || {});
+    window.end(&tracer, "startup.main_window");
+    startup_step(&tracer, "startup.services", || {});
+    let lines = response_lines(&tracer);
+    let at = |what: &str| {
+        lines
+            .iter()
+            .position(|l| l.starts_with(what) && l.ends_with(" ms"))
+            .unwrap_or_else(|| panic!("{what}: {lines:?}"))
+    };
+    // The main window's step ends after the engine step that ran inside it.
+    assert!(at("Qt application made") < at("QML engine made"));
+    assert!(at("QML engine made") < at("main window loaded"));
+    assert!(at("main window loaded") < at("control API, OSC and plugins started"));
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// 01 S230: the command line's profile load and `--enable` are the `startup.profile` and
+/// `startup.run` steps, written only while Startup is ticked. Fails on the old code:
+/// `process_cmd_args_on` does not exist.
+#[test]
+fn the_command_lines_profile_and_run_are_start_steps() {
+    for (startup, expected) in [(true, 2), (false, 0)] {
+        let (tracer, dir) = start_tracer("cmd", true, startup);
+        restore_trace(&tracer, SystemClock.now(), Duration::ZERO);
+        let before = response_lines(&tracer).len();
+        let (config, _) = registered(&dir);
+        config
+            .set(
+                "global",
+                "internal",
+                "last-profile",
+                Value::Text("L.xml".to_owned()),
+            )
+            .unwrap();
+        let args = StartArgs {
+            profile: None,
+            enable: true,
+            start_minimized: false,
+        };
+        let mut window = Calls::default();
+        process_cmd_args_on(
+            &tracer,
+            &args,
+            &dir,
+            &config,
+            None,
+            &Sent::default(),
+            &mut window,
+        )
+        .unwrap();
+        assert_eq!(window.seen, ["last L.xml", "activate true"]);
+        let lines = response_lines(&tracer);
+        let steps = &lines[before..];
+        assert_eq!(steps.len(), expected, "{steps:?}");
+        if startup {
+            assert!(steps[0].starts_with("profile loaded: "), "{steps:?}");
+            assert!(steps[1].starts_with("Run started: "), "{steps:?}");
+        }
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+}
+
+/// 01 S230: the program places every step (the table of Response Times knows each id) in the
+/// order the start runs them, and takes the process start before anything else. Fails on the old
+/// code: no `startup.*` id is in the program or in the table.
+#[test]
+fn the_programs_start_places_each_startup_step_in_order() {
+    let program = include_str!("../program.rs");
+    let startup = include_str!("../startup.rs");
+    let at = |text: &str| program.find(text).unwrap_or_else(|| panic!("{text}"));
+    let ids = [
+        "startup.settings",
+        "startup.qt_app",
+        "startup.devices",
+        "startup.drivers",
+        "startup.qml_engine",
+        "startup.main_window",
+        "startup.first_frame",
+        "startup.profile",
+        "startup.services",
+        "startup.run",
+        "startup.before_logs",
+    ];
+    for id in ids {
+        assert!(
+            gremlin_core::trace_response::step_of(id).is_some(),
+            "{id} is not a Response Times step"
+        );
+    }
+    // Written by `restore_trace` (settings, the figure), `process_cmd_args_on` (profile, run),
+    // `startup::run` (services) and `build_app` (the rest).
+    for id in [
+        "startup.qt_app",
+        "startup.qml_engine",
+        "startup.main_window",
+        "startup.first_frame",
+    ] {
+        assert!(program.contains(id), "{id}");
+    }
+    assert!(startup.contains("startup.services"));
+    assert!(include_str!("../start_steps.rs").contains("\"startup.profile\""));
+    assert!(include_str!("../start_steps.rs").contains("\"startup.run\""));
+    assert!(at("startup.qt_app") < at("startup.qml_engine"));
+    assert!(at("startup.qml_engine") < at("startup.main_window"));
+    assert!(at("startup.main_window") < at("startup.first_frame"));
+    // The settings time is read before the logs open and handed to `restore_trace`.
+    assert!(at("settings_began") < at("start_steps::restore_trace("));
+    assert!(program.contains("startup::process_entered(), settings_took"));
+    // The process start is taken first in `program::run`.
+    assert!(at("startup::process_entered();") < at("std::env::args()"));
 }

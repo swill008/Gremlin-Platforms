@@ -15,7 +15,7 @@ use serde_json::{Map, Value};
 use time::{OffsetDateTime, UtcOffset};
 
 use crate::clock::Clock;
-use crate::sync::{lock, Event};
+use crate::sync::lock;
 
 use super::PowerOffWait;
 
@@ -42,8 +42,6 @@ pub const PENDING_REBOOT: &str = "pending system reboot";
 pub const RESTART_UNDONE: &str = "Windows wanted a restart, undone";
 pub const HELPER_NOT_RUNNING_TEXT: &str = "Devices can't be disabled: the helper isn't running";
 pub use crate::device_helper_protocol::{valid_device_id, valid_enable_id, MAX_ID_LENGTH, OPS};
-const SWAP_TRIES: usize = 40;
-const SWAP_RETRY_S: f64 = 0.025;
 
 /// (ids allowed, {id: "refused: <why>"}) for a request: the journal as the protocol's
 /// check sees it (`device_helper_protocol.check_request`, the one owner of the rules).
@@ -170,36 +168,15 @@ impl Journal {
         Value::Object(map)
     }
 
-    /// Writes the file atomically; the swap is retried (bounded) while another process
-    /// has the journal open. Memory-only journals do nothing.
+    /// Writes the file through the one shared save (01 S242): a temporary file, then a swap
+    /// tried again while another process has the journal open; a failed save leaves the old
+    /// file whole. Memory-only journals do nothing.
     pub fn save(&self, clock: &dyn Clock) -> std::io::Result<()> {
         let Some(path) = &self.path else {
             return Ok(());
         };
-        if let Some(dir) = path.parent() {
-            std::fs::create_dir_all(dir)?;
-        }
-        let mut temp = path.clone().into_os_string();
-        temp.push(".tmp");
-        let temp = PathBuf::from(temp);
         let text = crate::pyjson::dumps(&self.to_json(), &crate::pyjson::Style::indent(2).utf8());
-        {
-            use std::io::Write;
-            let mut file = std::fs::File::create(&temp)?;
-            file.write_all(text.as_bytes())?;
-            file.sync_all()?;
-        }
-        let gone = Event::new();
-        for _ in 0..SWAP_TRIES - 1 {
-            match std::fs::rename(&temp, path) {
-                Ok(()) => return Ok(()),
-                Err(e) if e.kind() == std::io::ErrorKind::PermissionDenied => {
-                    clock.wait_timeout(&gone, Duration::from_secs_f64(SWAP_RETRY_S));
-                }
-                Err(e) => return Err(e),
-            }
-        }
-        std::fs::rename(&temp, path)
+        crate::module_file_io::write_bytes(path, text.as_bytes(), clock).map_err(|e| e.error)
     }
 
     pub fn entry(&self, id: &str) -> Option<&JournalEntry> {
@@ -596,6 +573,7 @@ mod tests {
     //! The disable flows, with the helper faked.
     use super::*;
     use crate::clock::VirtualClock;
+    use crate::sync::Event;
     use std::sync::atomic::{AtomicUsize, Ordering};
     use std::time::UNIX_EPOCH;
 
@@ -1108,19 +1086,21 @@ mod tests {
     }
 
     #[test]
-    fn test_atomic_save_survives_crash_mid_write() {
-        let clock = VirtualClock::new(UNIX_EPOCH, Duration::from_secs(1000));
-        let path = temp_journal("midwrite");
+    fn test_a_failed_save_leaves_no_temporary_file() {
+        // 01 S242: the journal goes through the shared save. A save whose swap is refused (a
+        // folder holds the journal's name) is an error and removes its temporary file. Fails
+        // on the old code: its own save left `j.json.tmp` behind.
+        let clock = NoWait;
+        let path = temp_journal("leftover");
         let mut journal = Journal::load(&path);
         journal.set(KB, "Keyboard", DISABLED, "", "");
-        journal.save(&clock).unwrap();
-        // The temporary file can't be written (its name is a folder): the save fails.
-        let mut temp = path.clone().into_os_string();
-        temp.push(".tmp");
-        std::fs::create_dir_all(PathBuf::from(&temp)).unwrap();
-        journal.set(KB, "Keyboard", TO_BE_ENABLED, "", "");
+        std::fs::create_dir_all(path.join("inner")).unwrap();
         assert!(journal.save(&clock).is_err());
-        assert_eq!(Journal::load(&path).state(KB), DISABLED);
+        let names: Vec<String> = std::fs::read_dir(path.parent().unwrap())
+            .unwrap()
+            .map(|e| e.unwrap().file_name().to_string_lossy().into_owned())
+            .collect();
+        assert_eq!(names, ["j.json"]);
         let _ = std::fs::remove_dir_all(path.parent().unwrap());
     }
 

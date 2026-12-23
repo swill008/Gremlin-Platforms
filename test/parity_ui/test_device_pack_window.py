@@ -78,7 +78,8 @@ def exported(ui: Ui, program: Program, name: str = "stick.gmap", **kw: object) -
 def test_tools_item_opens_the_window_on_export(
     program: Program, ui: Ui, pack: Path
 ) -> None:
-    listed = [c["text"] for c in program.call("commands") if "Device" in c["text"]]
+    commands = program.call("commands")["commands"]
+    listed = [c["text"] for c in commands if "Device" in c["text"]]
     assert T in listed
     assert not [t for t in listed if "Device Pack" in t]
     items = ph.open_window(ui)

@@ -22,7 +22,8 @@ your own copy (see "Test copies" below).
 |---|---|
 | `agent_log.py` | Pipes a command's output to `.agent-logs/<AGENT>.log` and `all.log`. |
 | `latency_report.py` | Reads trace.log and system.log and reports input delay per hop. |
-| `resolve_freeze.py` | Turns `module+0xoffset` frames in a freeze report into function names and lines, using the matching `.pdb` files. |
+| `resolve_freeze.py` | Turns `module+0xoffset` frames in a freeze report into function names and lines, using the matching `.pdb` files. It also reads `.dmp` crash dump files and lists the threads, their stacks named from the symbol files and the wait chain, with no debugger. |
+| `bundle_report.py` | Reads a Save Diagnostics zip (`python tools/bundle_report.py <zip>`) and prints a one-page summary: the doctor's list, the previous run, the versions, the environment, the errors and the memory. It can search the zip, and compare two zips. |
 | `control_api_reference.py` | Writes `claude/control-api-reference.md` from the saved `help` list, the MCP tool descriptions and the spec. Run it with `--refresh` after a build that changed the calls. |
 | `osc_send.py` | Sends OSC messages to the program, for testing. |
 
@@ -45,6 +46,24 @@ with test_copy.start(r"E:\RustBuild\mem\me\home") as copy:
 - `real_data_fingerprint(folder)` records every file's path, size and time before the start and after the stop. A difference raises `RealDataChanged`. It leaves out what your own running program writes, such as the `logs` folder.
 - Put test homes on E:, never on C:.
 
+## Checks and runners
+
+These start a test copy through `test_copy.py`, so they never touch your real data folder. Run any of them with `--help` for its options.
+
+| Script | What it does |
+|---|---|
+| `open_every_window.py` | Opens and closes every window and page by its open id (`commands` lists them). It fails on a window that doesn't show, a QML error, or a program that stops answering. Run it before the long checks. |
+| `ui_scale_sweep.py` | Opens every window at every UI scale on an off-screen test copy and reports text that is cut off. It reads each window with `window.read` details and takes screenshots. |
+| `soak.py` | Runs a test copy for hours (opening and closing windows, a Run, inputs). Each round it reads `perf.memory`, `threads.list` and `qml.objects`, and at the end it reports what grew. It is a load run: announce it first, as for any load test. |
+| `flake_hunt.py` | `python tools/flake_hunt.py <test> <n>` runs one test n times, alone and under load, and prints the pass rate and the slowest run. |
+| `load_guard.py` | Refuses a heavy job when free memory is low or test copies are already running. `run_tests.py` and `flake_hunt.py` use it. |
+
+`test/run_tests.py` also gives each test its part count, so time limits scale with the number of parts.
+
+## The MCP server's self-check
+
+`python -m tools.gremlin_mcp.server --selftest` prints which Python it runs on, its import path and whether the program answers. Use it first when Claude's Gremlin tools stop working. The server also has the tools `gremlin_call` (any call by name), `qt.log`, `hello` and `help`. See `tools/gremlin_mcp/README.md`.
+
 ## Measuring memory
 
 | Script | What it does |
@@ -52,7 +71,7 @@ with test_copy.start(r"E:\RustBuild\mem\me\home") as copy:
 | `memory_parts.py` | Starts one test copy, runs a list of steps (open a window, go to the tray, wait, fake input) and records its memory after each step, one JSON line per step. It waits 30 seconds before each reading. It takes `--qt-env NAME=VALUE` sets, and the two graphics start options, and prints one table of savings per set. |
 | `qml_leak_check.py` | Opens and closes each window several times and compares. It reports the first round apart, because the program keeps windows hidden after the first open. Says per window which QML types stay alive and whether memory grows each round (a leak) or stays flat (a cache). |
 | `qml_profile.py` | Wraps Qt's `qmlprofiler`. It always uses the profiler set alone, with a time limit, and always writes an output file. Presets: `memory`, `speed` and `all`. |
-| `qtd_summary.py` | Reads a `.qtd` recording without Qt Creator: pictures by decoded size, the cost per QML file, the JavaScript heap, and `--diff a.qtd b.qtd` for before and after. |
+| `qtd_summary.py` | Reads a `.qtd` recording (the qmlprofiler 6.11.2 layout) without Qt Creator: pictures by decoded size, the cost per QML file, the JavaScript heap, and `--diff a.qtd b.qtd` for before and after. |
 
 Recipe for "what stays after I close a window":
 

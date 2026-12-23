@@ -27,7 +27,3 @@ pub mod pictures_ffi;
 // The control API's window tools (13 S38-S45, D-RUST-J-WINDOW-TOOLS).
 #[cfg(feature = "qt")]
 pub mod window_tools_ffi;
-
-// The QML debug server (01 S220): its one Qt call, before the first QQmlEngine.
-#[cfg(feature = "qt")]
-pub mod qml_debug_ffi;

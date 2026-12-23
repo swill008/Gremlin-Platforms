@@ -19,6 +19,8 @@ use serde_json::{json, Map, Value as Json};
 use crate::sync::lock;
 use crate::threads::TimerHandle;
 
+#[cfg(test)]
+mod graphics_tests;
 mod sampler;
 #[cfg(test)]
 mod tests;
@@ -489,6 +491,32 @@ json_struct! {
 }
 
 json_struct! {
+    /// Qt's own graphics figures for one window (S231), from the Qt graphics interface's
+    /// statistics. `reported` is false when Qt gave none (Direct3D 11 usually gives none).
+    #[derive(Clone, Debug, Default, PartialEq, Eq)]
+    pub struct GraphicsStats {
+        pub reported: bool,
+        /// Memory by allocator.
+        pub allocators: Vec<AllocatorStats>,
+        /// Memory blocks in use.
+        pub blocks: u64,
+        /// Buffers (allocations) in use.
+        pub buffers: u64,
+        pub used_bytes: u64,
+        pub unused_bytes: u64,
+    }
+}
+
+json_struct! {
+    /// One allocator's memory in bytes (`GraphicsStats::allocators`).
+    #[derive(Clone, Debug, Default, PartialEq, Eq)]
+    pub struct AllocatorStats {
+        pub name: String,
+        pub bytes: u64,
+    }
+}
+
+json_struct! {
     #[derive(Clone, Debug, Default, PartialEq)]
     pub struct WindowsRead {
         pub windows: Vec<WindowMemory>,
@@ -559,15 +587,81 @@ pub trait CensusSource: Send + Sync {
     fn read(&self, top: usize) -> Result<CensusRead, String>;
 }
 
-/// The three sources, handed to the tracer once at start (`Tracer::set_memory_sources`).
+/// Qt's graphics statistics per window (the ui crate; S231).
+pub trait GraphicsStatsSource: Send + Sync {
+    /// Each visible window's title and its figures now. Window thread only.
+    fn stats(&self) -> Vec<(String, GraphicsStats)>;
+}
+
+/// The sources, handed to the tracer once at start (`Tracer::set_memory_sources`).
 #[derive(Clone, Default)]
 pub struct MemorySources {
     pub process: Option<Arc<dyn MemorySource>>,
     pub windows: Option<Arc<dyn WindowSource>>,
     pub census: Option<Arc<dyn CensusSource>>,
+    /// Absent where the program doesn't build the graphics statistics: the window lines then
+    /// carry no graphics figures at all.
+    pub graphics: Option<Arc<dyn GraphicsStatsSource>>,
 }
 
 // --- the shared rules (one owner) ---
+
+/// The figures for each of `windows`, in order: the first unused entry of `stats` with the
+/// window's title, else "none reported" (S231).
+pub fn graphics_per_window(
+    windows: &[WindowMemory],
+    stats: &[(String, GraphicsStats)],
+) -> Vec<GraphicsStats> {
+    let mut used = vec![false; stats.len()];
+    windows
+        .iter()
+        .map(|w| {
+            let found = stats
+                .iter()
+                .enumerate()
+                .find(|(i, (title, _))| !used[*i] && *title == w.title);
+            match found {
+                Some((i, (_, figures))) => {
+                    used[i] = true;
+                    figures.clone()
+                }
+                None => GraphicsStats::default(),
+            }
+        })
+        .collect()
+}
+
+/// The end of a window line (S231): " · Qt graphics: used 12.0 MiB, unused 3.1 MiB, 41 blocks,
+/// 120 buffers", or " · Qt graphics: none reported".
+pub fn graphics_text(stats: &GraphicsStats) -> String {
+    if !stats.reported {
+        return " · Qt graphics: none reported".to_owned();
+    }
+    let mib = |bytes: u64| format!("{:.1}", bytes as f64 / 1_048_576.0);
+    let counted = |n: u64, one: &str| {
+        let plural = if n == 1 { "" } else { "s" };
+        format!("{} {one}{plural}", crate::trace_timing::thousands(n))
+    };
+    format!(
+        " · Qt graphics: used {} MiB, unused {} MiB, {}, {}",
+        mib(stats.used_bytes),
+        mib(stats.unused_bytes),
+        counted(stats.blocks, "block"),
+        counted(stats.buffers, "buffer"),
+    )
+}
+
+/// Puts each window's graphics text on the end of its own line (the first row of each window
+/// in `rows`, as [`window_rows`] writes them: the detail rows start with two spaces).
+pub fn add_graphics(rows: &mut [MemoryRow], per_window: &[GraphicsStats]) {
+    let mut figures = per_window.iter();
+    for row in rows.iter_mut().filter(|r| !r.1.starts_with("  ")) {
+        match figures.next() {
+            Some(stats) => row.1.push_str(&graphics_text(stats)),
+            None => break,
+        }
+    }
+}
 
 /// A picture's decoded size in bytes: width x height x 4.
 pub fn picture_decoded_bytes(decoded: [u32; 2]) -> u64 {

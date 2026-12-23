@@ -14,6 +14,11 @@
 //! frames; the Rust program has none, so [`thread_stacks_block`] gives one native sample of
 //! every thread in the process instead (frames named by the nearest function their module
 //! exports).
+//!
+//! Lock owners (01 S243, test builds only): built with `gremlin_core`'s `lock-owners` switch,
+//! [`thread_stacks_block`] ends with the threads that wait for the program's own lock, the lock,
+//! where each waits and the thread holding it (`gremlin_core::sync::lock_waits`, read after
+//! every thread is resumed). A release build keeps no lock records, so the block is never there.
 
 use std::cell::RefCell;
 use std::collections::{BTreeMap, HashMap};
@@ -45,7 +50,7 @@ use windows::Win32::UI::WindowsAndMessaging::{
 };
 
 use gremlin_core::clock::Clock;
-use gremlin_core::sync::{lock, Event};
+use gremlin_core::sync::{lock, lock_waits, Event};
 
 /// Frames kept per native sample.
 pub const NATIVE_FRAMES: usize = 48;
@@ -425,19 +430,35 @@ fn walk(capture: Capture) -> Vec<u64> {
 
 type Exports = (String, Vec<u64>, Vec<String>);
 
-static EXPORTS: Mutex<Option<HashMap<usize, Exports>>> = Mutex::new(None);
+/// The export tables read while one report is made: built lazily per module, dropped when its
+/// block is written (each block makes its own cache; a sampled stack touches dozens of modules, tens of thousands of names).
+#[derive(Default)]
+pub struct ExportCache(HashMap<usize, Exports>);
+
+impl ExportCache {
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    /// How many modules' tables are held.
+    #[cfg(test)]
+    fn len(&self) -> usize {
+        self.0.len()
+    }
+}
 
 fn read<T: Copy>(address: usize) -> T {
     // SAFETY: only called on addresses inside a loaded module's headers and export table.
     unsafe { std::ptr::read_unaligned(address as *const T) }
 }
 
-/// `(file name, sorted export addresses, their names)`, parsed once per module from its
-/// export table in memory.
-fn module_exports(base: usize) -> Exports {
-    if let Some(found) = lock(&EXPORTS).get_or_insert_with(HashMap::new).get(&base) {
-        return found.clone();
-    }
+/// `(file name, sorted export addresses, their names)` of the module at `base`, parsed from its
+/// export table on the first lookup of a report and borrowed after that.
+fn module_exports(cache: &mut ExportCache, base: usize) -> &Exports {
+    cache.0.entry(base).or_insert_with(|| read_exports(base))
+}
+
+fn read_exports(base: usize) -> Exports {
     let mut buf = [0u16; 520];
     // SAFETY: `base` came from the loader.
     let n = unsafe { GetModuleFileNameW(Some(HMODULE(base as *mut c_void)), &mut buf) } as usize;
@@ -490,20 +511,21 @@ fn module_exports(base: usize) -> Exports {
         }
     }
     let (addrs, names): (Vec<u64>, Vec<String>) = pairs.into_iter().unzip();
-    let value = (name, addrs, names);
-    lock(&EXPORTS)
-        .get_or_insert_with(HashMap::new)
-        .insert(base, value.clone());
-    value
+    (name, addrs, names)
 }
 
 /// `module!nearest_export+0xoff` for a code address in this process.
-pub fn name_address(address: u64) -> String {
+fn name_address(cache: &mut ExportCache, address: u64) -> String {
     let base = module_of(address);
     if base == 0 {
         return format!("0x{address:x}");
     }
-    let (name, addrs, names) = module_exports(base);
+    let (name, addrs, names) = module_exports(cache, base);
+    describe(name, addrs, names, base, address)
+}
+
+/// The text for `address` against one module's table.
+fn describe(name: &str, addrs: &[u64], names: &[String], base: usize, address: u64) -> String {
     let after = addrs.partition_point(|a| *a <= address);
     match after.checked_sub(1) {
         Some(i) => format!("{name}!{}+0x{:x}", names[i], address - addrs[i]),
@@ -529,13 +551,13 @@ pub(crate) fn module_path(base: usize) -> String {
     String::from_utf16_lossy(&buf[..n.min(buf.len())])
 }
 
-/// One sample of a thread's native stack, innermost first.
-pub fn sample_native_stack(thread_id: u32) -> Result<Vec<String>, String> {
+/// One sample of a thread's native stack, innermost first, named through the block's `cache`.
+pub fn sample_native_stack(thread_id: u32, cache: &mut ExportCache) -> Result<Vec<String>, String> {
     let pcs = walk(capture(thread_id)?);
     if pcs.is_empty() {
         return Err("no frames".to_owned());
     }
-    Ok(pcs.into_iter().map(name_address).collect())
+    Ok(pcs.into_iter().map(|pc| name_address(cache, pc)).collect())
 }
 
 /// The thread's native stack, sampled `samples` times about [`NATIVE_SAMPLE_GAP`] apart (a loop
@@ -545,12 +567,13 @@ pub fn native_stack_block(thread_id: u32, samples: usize) -> String {
         "Main thread native stack (Windows, {samples} samples):"
     )];
     let mut errors: Vec<String> = Vec::new();
+    let mut cache = ExportCache::new();
     for i in 0..samples {
         if i > 0 {
             Event::new().wait_timeout(NATIVE_SAMPLE_GAP);
         }
         lines.push(format!("  Sample {}:", i + 1));
-        match sample_native_stack(thread_id) {
+        match sample_native_stack(thread_id, &mut cache) {
             Ok(frames) => lines.extend(frames.into_iter().map(|f| format!("    {f}"))),
             Err(e) => {
                 lines.push(format!("    not available ({e})"));
@@ -604,7 +627,8 @@ pub fn thread_name(thread_id: u32) -> Option<String> {
 }
 
 /// Every thread but the caller, with its name and one native sample (the
-/// `thread_stacks`: "Threads: ..." and every thread's stack).
+/// `thread_stacks`: "Threads: ..." and every thread's stack), then, in a test build, the
+/// threads that wait for the program's own lock (01 S243).
 pub fn thread_stacks_block() -> String {
     // SAFETY: no arguments.
     let me = unsafe { GetCurrentThreadId() };
@@ -622,14 +646,30 @@ pub fn thread_stacks_block() -> String {
         })
         .collect();
     let mut out = vec![format!("Threads: {}", names.join(", "))];
+    let mut cache = ExportCache::new();
     for tid in ids {
         let label = thread_name(tid).unwrap_or_else(|| "(unnamed)".to_owned());
         out.push(format!("Thread 0x{tid:08x} ({label}):"));
-        match sample_native_stack(tid) {
+        match sample_native_stack(tid, &mut cache) {
             Ok(frames) => out.extend(frames.into_iter().map(|f| format!("  {f}"))),
             Err(e) => out.push(format!("  not available ({e})")),
         }
     }
+    let waits = lock_waits_block(&lock_waits());
+    if !waits.is_empty() {
+        out.push(waits);
+    }
+    out.join("\n")
+}
+
+/// "Lock waits (test build):" and one indented line per thread that waits for the program's
+/// own lock (01 S243); empty for none.
+fn lock_waits_block(lines: &[String]) -> String {
+    if lines.is_empty() {
+        return String::new();
+    }
+    let mut out = vec!["Lock waits (test build):".to_owned()];
+    out.extend(lines.iter().map(|line| format!("  {line}")));
     out.join("\n")
 }
 
@@ -740,6 +780,9 @@ pub fn current_thread_id() -> u32 {
 }
 
 #[cfg(test)]
+mod lock_tests;
+
+#[cfg(test)]
 mod tests {
     use std::sync::mpsc;
     use std::time::Duration;
@@ -795,7 +838,7 @@ mod tests {
             });
         let tid = rx.recv_timeout(Duration::from_secs(5)).unwrap_or(0);
         assert_ne!(tid, 0);
-        let frames = sample_native_stack(tid);
+        let frames = sample_native_stack(tid, &mut ExportCache::new());
         let wait = windows_block(tid);
         let cpu = cpu_block(tid, &*gremlin_core::clock::program());
         let named = thread_name(tid);
@@ -809,6 +852,36 @@ mod tests {
         assert!(wait.starts_with("Main thread windows: 0"), "{wait}");
         assert!(cpu.contains("kernel"), "{cpu}");
         assert_eq!(named.as_deref(), Some("stall-report-sleeper"));
+    }
+
+    #[test]
+    fn a_lookup_borrows_the_table() {
+        let here = a_lookup_borrows_the_table as *const () as usize as u64;
+        let base = module_of(here);
+        assert_ne!(base, 0);
+        let mut cache = ExportCache::new();
+        let first = module_exports(&mut cache, base) as *const Exports;
+        let second = module_exports(&mut cache, base) as *const Exports;
+        assert_eq!(first, second, "a second lookup must borrow, not copy");
+        assert_eq!(cache.len(), 1);
+    }
+
+    #[test]
+    fn an_address_is_named_from_the_nearest_export_below_it() {
+        let names = vec!["Alpha".to_owned(), "#7".to_owned()];
+        let addrs = [0x1000u64, 0x2000];
+        assert_eq!(
+            describe("m.dll", &addrs, &names, 0x800, 0x2010),
+            "m.dll!#7+0x10"
+        );
+        assert_eq!(
+            describe("m.dll", &addrs, &names, 0x800, 0x1000),
+            "m.dll!Alpha+0x0"
+        );
+        assert_eq!(
+            describe("m.dll", &addrs, &names, 0x800, 0x900),
+            "m.dll+0x100"
+        );
     }
 
     #[test]

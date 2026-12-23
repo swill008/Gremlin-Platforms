@@ -44,6 +44,7 @@ curve.copy
 curve.resetDefault
 curve.resetLinear
 debug.liveLog
+debug.qmlDebugServer
 debug.saveWindowState
 debug.tracing
 device.menu

@@ -144,6 +144,7 @@ impl AppProgram {
                     data_folder: &self.user_folder,
                     modules: &self.user_folder.join("modules"),
                     test_mode: self.test_mode(),
+                    tester_args: self.flags.tester_args(),
                 });
                 // `hidhide_watch.install()` at start: the watch follows the trace's changes.
                 wiring.watch.install();

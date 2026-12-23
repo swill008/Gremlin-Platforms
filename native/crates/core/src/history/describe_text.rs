@@ -72,6 +72,12 @@ impl History {
         }
     }
 
+    /// One side (`"before"` or `"after"`) of an entry as its unpacked text (`profile.diff` and
+    /// `history.diff`, 13 S150); `None` when that side holds no packed text.
+    pub fn side_text(&self, entry: &Entry, which: &str) -> Option<String> {
+        self.unpacked(entry.get(which))
+    }
+
     pub(super) fn unpacked(&self, side: Option<&Value>) -> Option<String> {
         let packed = side_of(side).and_then(|s| s.get("packed"));
         let text = match packed {

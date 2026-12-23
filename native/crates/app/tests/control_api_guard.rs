@@ -15,11 +15,9 @@ fn repo() -> PathBuf {
 }
 
 /// Calls that are registered but have no MCP tool, each with its reason. Keep it short: a call
-/// goes here only when the user agreed the MCP server leaves it out.
-const NO_MCP_TOOL: &[(&str, &str)] = &[(
-    "qt.log",
-    "read by the window harness; the MCP server reads QML warnings through window.errors",
-)];
+/// goes here only when the user agreed the MCP server leaves it out. Empty since the Future rows
+/// (`qt.log` got its tool in `more_tools.py`).
+const NO_MCP_TOOL: &[(&str, &str)] = &[];
 
 /// The calls control API batch 1 adds (CONTRACT-1.md), by owner. `test.*` ones need no MCP tool.
 const BATCH_1_CALLS: &[&str] = &[
@@ -171,6 +169,10 @@ fn registered_in(source: &str) -> BTreeSet<String> {
         while let Some(at) = code[from..].find(opener) {
             let start = from + at;
             from = start + opener.len();
+            // The facts registry's `global().register("screens", ..)` is not a call.
+            if opener == ".register(" && code[..start].ends_with("global()") {
+                continue;
+            }
             if opener != ".register(" {
                 let before = code[..start].chars().next_back();
                 if before.is_some_and(|c| c.is_alphanumeric() || c == '_' || c == '.') {
@@ -277,9 +279,17 @@ fn page() -> String {
     fs::read_to_string(&path).unwrap_or_else(|e| panic!("{}: {e}", path.display()))
 }
 
+/// The MCP server's tool lines: `server.py` and `more_tools.py` (the Future rows' tools, which
+/// `server.py` imports, are in the second).
 fn server() -> String {
-    let path = repo().join("tools/gremlin_mcp/server.py");
-    fs::read_to_string(&path).unwrap_or_else(|e| panic!("{}: {e}", path.display()))
+    ["server.py", "more_tools.py"]
+        .iter()
+        .map(|name| {
+            let path = repo().join("tools/gremlin_mcp").join(name);
+            fs::read_to_string(&path).unwrap_or_else(|e| panic!("{}: {e}", path.display()))
+        })
+        .collect::<Vec<_>>()
+        .join("\n")
 }
 
 /// The scanner must see the calls that exist today; if it found nothing it would pass every
@@ -450,4 +460,112 @@ fn the_batch_2_calls_are_registered_documented_and_in_the_mcp_server() {
     );
     assert!(not_on_page.is_empty(), "not on page 13: {not_on_page:?}");
     assert!(no_tool.is_empty(), "no MCP tool: {no_tool:?}");
+}
+
+/// The non-test calls the Future rows add (FT-CONTRACT section 5); each has a tool in
+/// `more_tools.py`. Fails on the code before them (no such tool there).
+const FUTURE_CALLS: &[&str] = &[
+    "doctor.run",
+    "crash.list",
+    "devices.history",
+    "env.changes",
+    "env.events",
+    "window.move",
+    "window.state",
+    "screens.list",
+    "tray.set",
+    "tray.state",
+    "perf.cpu",
+    "perf.frames",
+    "binding.explain",
+    "session.record",
+    "session.replay",
+    "bindings.stats",
+    "profile.diff",
+    "history.diff",
+    "osc.diagnose",
+    "program.stacks",
+    "program.dump",
+    "qt.log",
+];
+
+#[test]
+fn the_future_calls_have_mcp_tools() {
+    let tools = mcp_calls(&server());
+    let no_tool: Vec<&&str> = FUTURE_CALLS
+        .iter()
+        .filter(|c| !tools.contains(**c))
+        .collect();
+    assert!(no_tool.is_empty(), "no MCP tool: {no_tool:?}");
+}
+
+/// The registration of `call` in `code`: from its opener to the next registration opener.
+fn registration_of(code: &str, call: &str) -> Option<String> {
+    let quoted = format!("\"{call}\"");
+    let mut from = 0;
+    while let Some(at) = code[from..].find(&quoted) {
+        let name_at = from + at;
+        from = name_at + quoted.len();
+        let before = code[..name_at].trim_end();
+        let opened = [".register(", "add(", "reg("]
+            .iter()
+            .any(|o| before.ends_with(o));
+        let after = code[from..].trim_start();
+        if !opened || !after.starts_with(',') || after[1..].trim_start().starts_with('"') {
+            continue;
+        }
+        let rest = &code[from..];
+        let end = [".register(", "add(", "reg("]
+            .iter()
+            .filter_map(|o| rest.find(o))
+            .min()
+            .unwrap_or(rest.len());
+        return Some(rest[..end].to_string());
+    }
+    None
+}
+
+/// 13 S138 (FT-APIROW gap 5): every entry on `control_safe`'s safe list names a registered
+/// call and an argument that call takes, so a renamed call or argument leaves no stale entry
+/// that would write a value the new name never meant. An argument counts as taken when its
+/// name is quoted in the call's registration or, for one a shared helper adds
+/// (`save_args`), anywhere in that file; `wait` only through `.wait_flag(`.
+#[test]
+fn every_safe_list_entry_names_a_registered_call_and_an_argument_it_takes() {
+    let mut files = Vec::new();
+    rust_files(&repo().join("native/crates/app/src"), &mut files);
+    let codes: Vec<String> = files
+        .iter()
+        .filter_map(|f| fs::read_to_string(f).ok())
+        .filter(|t| t.contains("ControlApi"))
+        .map(|t| code_of(&t))
+        .collect();
+    assert!(!codes.is_empty(), "no source with registrations was read");
+    let registered = registered_calls();
+    let mut bad = Vec::new();
+    for (call, args) in gremlin_core::control_safe::SAFE {
+        if !registered.contains(*call) {
+            bad.push(format!("{call}: not a registered call"));
+            continue;
+        }
+        let found = codes
+            .iter()
+            .find_map(|c| registration_of(c, call).map(|r| (c, r)));
+        let Some((code, registration)) = found else {
+            bad.push(format!("{call}: registration not found"));
+            continue;
+        };
+        for arg in *args {
+            let quoted = format!("\"{arg}\"");
+            let taken = if *arg == "wait" {
+                registration.contains(".wait_flag(")
+            } else {
+                registration.contains(&quoted) || code.contains(&quoted)
+            };
+            if !taken {
+                bad.push(format!("{call}: no argument {arg}"));
+            }
+        }
+    }
+    assert!(bad.is_empty(), "stale safe-list entries: {bad:#?}");
 }

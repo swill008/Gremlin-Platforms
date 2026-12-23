@@ -590,6 +590,16 @@
   "expose": true
  },
  {
+  "section": "ui",
+  "group": "general",
+  "name": "gdi-text",
+  "type": "bool",
+  "default": true,
+  "description": "Saves memory in the tray. Text looks the same in most windows. Takes effect after a restart.",
+  "properties": {},
+  "expose": true
+ },
+ {
   "section": "global",
   "group": "general",
   "name": "minimize-to-tray",

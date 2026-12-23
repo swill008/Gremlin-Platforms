@@ -206,6 +206,7 @@ fn tracer() -> (Tracer, VirtualClock, Arc<Fake>) {
         process: Some(fake.clone()),
         windows: Some(fake.clone()),
         census: Some(fake.clone()),
+        graphics: None,
     });
     (t, clock, fake)
 }

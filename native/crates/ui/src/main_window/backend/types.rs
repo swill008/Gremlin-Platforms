@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! What goes to the input thread, the events and results the Backend rules read, and the save
-//! issue and command row types.
+//! issue, command row and open id row types.
 
 use super::*;
 
@@ -103,4 +103,14 @@ pub struct CommandRow {
     pub text: String,
     pub group: String,
     pub window: bool,
+}
+
+/// One page or editor open id (`open_id_list`, 13 S143): never a menu command.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct OpenIdRow {
+    pub id: String,
+    /// "page" or "editor".
+    pub kind: String,
+    /// The arguments it needs (device, binding), all required.
+    pub args: Vec<String>,
 }

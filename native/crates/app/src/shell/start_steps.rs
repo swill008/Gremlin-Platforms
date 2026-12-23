@@ -7,24 +7,34 @@
 //! * [`register_settings`], then [`tidy_settings`]: every setting registered and the data
 //!   folders made; the trace's own settings attached before `purge_unused` (or the saved ticks
 //!   go), then `purge_unused`.
-//! * [`restore_trace`]: Keep tracing on turns tracing back on (S186), once the logs are open.
+//! * [`restore_trace`]: Keep tracing on turns tracing back on (S186), once the logs are open;
+//!   then, while Response Times' Startup tick is on (S230), the settings step and the one figure
+//!   from the process start to here. The later start steps (`startup.*`) are written one line
+//!   each by [`StartStep`], only while tracing is on and Startup is ticked.
 //! * [`apply_hidhide_on_start`]: the saved HidHide setup, unless off-screen.
 //! * [`process_cmd_args`], [`announce_start_notices`]: after `Main.qml` loads, the command line
-//!   (`--profile`, `--enable`, `--start-minimized`; S7-S10, S85, S194) then the notices of the
-//!   settings owner and the folders owner (S11, S26, S126). The update check (S11) is the
-//!   program's own call of the Update model's `startup`. A command line `argparse` would refuse
-//!   ends the start with its usage text and exit code 2 ([`read_command_line`]); a failed call of
-//!   the command line ends it with the "could not start" box (the error ends the start).
+//!   (`--profile`, `--enable`; S7-S10, S85) then the notices of the settings owner and the
+//!   folders owner (S11, S26, S126). The update check (S11) is the program's own call of the
+//!   Update model's `startup`. A command line `argparse` would refuse ends the start with its
+//!   usage text and exit code 2 ([`read_command_line`]); a failed call of the command line ends it
+//!   with the "could not start" box (the error ends the start).
+//! * [`start_show`], [`show_main_window`]: `Main.qml` makes the main window hidden and places it;
+//!   once the command line ran and the tray is made, before the event loop runs, the window is
+//!   shown once: as it was placed, minimized, or not at all (to the tray) with
+//!   `--start-minimized` (01 S79, S194).
 
 use std::io::Write;
 use std::path::{Component, Path, PathBuf};
 use std::sync::Arc;
+use std::time::{Duration, SystemTime};
 
 use ::log::{error, info, warn};
+use gremlin_core::clock::Clock;
 use gremlin_core::config::{Config, Notice as ConfigNotice, Value};
 use gremlin_core::data_folder::DataFolders;
 use gremlin_core::notices::{Notice, NoticeHub, Origin};
 use gremlin_core::trace::Tracer;
+use gremlin_core::trace_response::{self, Part};
 use gremlin_drivers::hidhide::HidHide;
 use gremlin_drivers::hidhide_setup::Setup;
 
@@ -294,8 +304,6 @@ pub(crate) trait StartWindow {
     fn open_last_profile(&mut self, path: &str) -> Result<(), CallFailed>;
     /// `activate_gremlin(activate)`.
     fn activate_gremlin(&mut self, activate: bool) -> Result<(), CallFailed>;
-    /// `minimize()`.
-    fn minimize(&mut self) -> Result<(), CallFailed>;
 }
 
 /// A Backend call of the command line that failed.
@@ -352,12 +360,35 @@ fn last_profile(config: &Config, folders: Option<&DataFolders>) -> String {
     }
 }
 
-/// `process_cmd_args` (S7-S10, S85, S194): `--profile` (a path relative to where the
-/// program was launched) opens that profile; a path that is not a file says "Profile not found."
-/// and the last profile opens instead; with no `--profile` the last profile opens. Then
-/// `--enable` starts Run and `--start-minimized` minimizes. A call that fails ends the steps
-/// and the start (`Err`), as an exception does.
+/// `process_cmd_args` (S7-S10, S85): `--profile` (a path relative to where the program was
+/// launched) opens that profile; a path that is not a file says "Profile not found." and the last
+/// profile opens instead; with no `--profile` the last profile opens. Then `--enable` starts Run.
+/// The window is not shown or minimized here: `--start-minimized` is the show step's
+/// ([`start_show`], S194). A call that fails ends the steps and the start (`Err`), as an exception
+/// does.
 pub(crate) fn process_cmd_args(
+    args: &StartArgs,
+    launch_dir: &Path,
+    config: &Config,
+    folders: Option<&DataFolders>,
+    notices: &dyn NoticeHub,
+    window: &mut dyn StartWindow,
+) -> Result<(), StartupError> {
+    process_cmd_args_on(
+        gremlin_core::trace::global(),
+        args,
+        launch_dir,
+        config,
+        folders,
+        notices,
+        window,
+    )
+}
+
+/// [`process_cmd_args`] with the tracer that gets the `startup.profile` and `startup.run` steps
+/// (01 S230).
+pub(crate) fn process_cmd_args_on(
+    tracer: &Tracer,
     args: &StartArgs,
     launch_dir: &Path,
     config: &Config,
@@ -390,21 +421,74 @@ pub(crate) fn process_cmd_args(
         }
     }
     match profile {
-        Some(path) => window.load_profile(&path)?,
+        Some(path) => startup_step(tracer, "startup.profile", || window.load_profile(&path))?,
         None => {
             let last = last();
             if !last.is_empty() {
-                window.open_last_profile(&last)?;
+                startup_step(tracer, "startup.profile", || {
+                    window.open_last_profile(&last)
+                })?;
             }
         }
     }
     if args.enable {
-        window.activate_gremlin(true)?;
-    }
-    if args.start_minimized {
-        window.minimize()?;
+        startup_step(tracer, "startup.run", || window.activate_gremlin(true))?;
     }
     Ok(())
+}
+
+/// How the start shows the main window (01 S79, S194). `Main.qml` makes it hidden and places it
+/// (`_windowPlacement.restore`: normal or maximized, as saved).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum StartShow {
+    /// Shown in the state it was placed in.
+    Placed,
+    /// `--start-minimized`: shown minimized; restored, it comes back as it was placed.
+    Minimized,
+    /// `--start-minimized` with Minimize to tray on and the tray icon there: never shown, the tray
+    /// takes it.
+    Tray,
+}
+
+/// The one choice of [`StartShow`]: `minimize_to_tray` is the Minimize to tray option,
+/// `tray_icon` whether the tray icon is there.
+pub(crate) fn start_show(args: &StartArgs, minimize_to_tray: bool, tray_icon: bool) -> StartShow {
+    if !args.start_minimized {
+        StartShow::Placed
+    } else if minimize_to_tray && tray_icon {
+        StartShow::Tray
+    } else {
+        StartShow::Minimized
+    }
+}
+
+/// Whether Minimize to tray is on (`global/general/minimize-to-tray`; off when not registered).
+pub(crate) fn minimize_to_tray(config: &Config) -> bool {
+    matches!(
+        config.value("global", "general", "minimize-to-tray"),
+        Ok(Value::Bool(true))
+    )
+}
+
+/// The main window as the start shows it; it is hidden and placed until then.
+pub(crate) trait MainWindowShow {
+    /// Shows it in the state it was placed in (normal or maximized).
+    fn show_placed(&mut self);
+    /// Shows it minimized; restored, it comes back as it was placed.
+    fn show_minimized(&mut self);
+}
+
+/// The start's one show of the main window (01 S79, S194), after the command line ran and the
+/// tray is made, before the event loop runs: nothing else shows it at the start, and with
+/// `--start-minimized` it is never shown un-minimized.
+pub(crate) fn show_main_window(how: StartShow, window: &mut dyn MainWindowShow) {
+    match how {
+        StartShow::Placed => window.show_placed(),
+        StartShow::Minimized => window.show_minimized(),
+        StartShow::Tray => {
+            info!(target: "system", "Start: the main window starts in the tray");
+        }
+    }
 }
 
 fn show(notices: &dyn NoticeHub, notice: ConfigNotice) {
@@ -510,9 +594,64 @@ pub(crate) fn update_action_priorities(config: &Config) {
     }
 }
 
-/// `trace_model.start()` (S186): with Keep tracing on, tracing and its rows come back.
-pub(crate) fn restore_trace(tracer: &Tracer) {
+/// `trace_model.start()` (S186): with Keep tracing on, tracing and its rows come back. Then, only
+/// while Startup is ticked (01 S230, setting 1 a): the step of the settings read (`settings_took`,
+/// measured before the logs were open) and the one figure from the process start to now.
+pub(crate) fn restore_trace(tracer: &Tracer, process_start: SystemTime, settings_took: Duration) {
     tracer.restore_at_start();
+    if startup_on(tracer) {
+        write_start_step(tracer, "startup.settings", settings_took);
+    }
+    trace_response::startup_figure(tracer, process_start);
+}
+
+/// Whether the start steps are kept: tracing is on and Response Times' Startup is ticked.
+fn startup_on(tracer: &Tracer) -> bool {
+    tracer.enabled() && tracer.response_ticked().contains(&Part::Startup)
+}
+
+/// One start step's RESPONSE line, `<what>: <n> ms`, written whatever its length (the start's
+/// steps are all wanted, not only the slow ones).
+fn write_start_step(tracer: &Tracer, id: &'static str, took: Duration) {
+    let what = trace_response::step_of(id).map_or(id, |step| step.what);
+    tracer.response_group(
+        Some(Part::Startup),
+        &[format!("{what}: {} ms", took.as_millis())],
+        false,
+    );
+}
+
+/// A start step in progress (01 S230). [`Self::begin`] reads the clock only while the steps are
+/// kept (one check otherwise); [`Self::end`] writes the step's line.
+pub(crate) struct StartStep {
+    began: Option<(Arc<dyn Clock>, Duration)>,
+}
+
+impl StartStep {
+    pub(crate) fn begin(tracer: &Tracer) -> Self {
+        Self {
+            began: startup_on(tracer).then(|| {
+                let clock = tracer.clock();
+                let at = clock.monotonic();
+                (clock, at)
+            }),
+        }
+    }
+
+    /// Writes the step `id` (in `trace_response::STEPS`) with the time since [`Self::begin`].
+    pub(crate) fn end(self, tracer: &Tracer, id: &'static str) {
+        if let Some((clock, began)) = self.began {
+            write_start_step(tracer, id, clock.monotonic().saturating_sub(began));
+        }
+    }
+}
+
+/// Runs `f` as the start step `id`.
+pub(crate) fn startup_step<R>(tracer: &Tracer, id: &'static str, f: impl FnOnce() -> R) -> R {
+    let step = StartStep::begin(tracer);
+    let result = f();
+    step.end(tracer, id);
+    result
 }
 
 /// `hidhide_setup.apply_on_start()`: HidHide settings are for the whole PC, so not for an
@@ -528,5 +667,7 @@ pub(crate) fn apply_hidhide_on_start(config: &Config, driver: &dyn HidHide, off_
     }
 }
 
+#[cfg(test)]
+mod show_tests;
 #[cfg(test)]
 mod tests;

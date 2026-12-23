@@ -5,12 +5,16 @@
 
 use std::ffi::OsStr;
 use std::path::{Path, PathBuf};
+use std::sync::OnceLock;
+use std::time::SystemTime;
 
 use ::log::Level;
+use gremlin_core::clock::{Clock, SystemClock};
 use gremlin_core::py_repr;
 use gremlin_core::pytext;
 
 use super::dialogs::{start_failure_message, tell_could_not_start};
+use super::start_steps::StartStep;
 use super::{quit, Program, ShellOs, StartupError, FAILED_START_THREADS_LIMIT};
 
 /// The user folder below `%USERPROFILE%` (the settings file lives here even when the data
@@ -78,8 +82,8 @@ fn scaling_disabled_in(path: &Path) -> bool {
     matches!(text.as_str(), "1" | "true" | "yes")
 }
 
-/// The value after `-platform` or `--platform`.
-fn platform_argument(argv: &[String]) -> Option<&str> {
+/// The value after `-platform` or `--platform` (Qt reads both).
+pub(crate) fn platform_argument(argv: &[String]) -> Option<&str> {
     argv.windows(2)
         .find(|pair| pair[0] == "-platform" || pair[0] == "--platform")
         .map(|pair| pair[1].as_str())
@@ -204,6 +208,24 @@ fn fail_start<P: Program>(program: &mut P, error: &StartupError, clean_up: bool)
     ShellOs::end_at_once(&*program, 1);
 }
 
+/// The wall-clock time the program's start began, the start of the one figure
+/// `startup.before_logs` (01 S230): the process creation time Windows recorded (so the loader's
+/// time before `main` counts), or the first call (`program::run` makes it before anything else)
+/// when the creation time can't be read.
+pub(crate) fn process_entered() -> SystemTime {
+    static ENTERED: OnceLock<SystemTime> = OnceLock::new();
+    *ENTERED.get_or_init(|| start_of(gremlin_os_win::memory::process_created(), SystemClock.now()))
+}
+
+/// The start to count from: the process creation time when it is known and not in the future,
+/// else `now`.
+pub(crate) fn start_of(created: Option<SystemTime>, now: SystemTime) -> SystemTime {
+    match created {
+        Some(c) if c <= now => c,
+        _ => now,
+    }
+}
+
 /// The program's `main()`: the start, the event loop and the quit. The exit code (0, or 1 after a
 /// start failure); the real program never returns from it, it ends the process.
 pub(crate) fn run<P: Program>(program: &mut P) -> i32 {
@@ -233,6 +255,7 @@ pub(crate) fn run<P: Program>(program: &mut P) -> i32 {
             return 1;
         }
     };
+    let services = StartStep::begin(gremlin_core::trace::global());
     gremlin_core::trace_response::timed("start.services", || {
         let started = program.start_osc_discovery();
         log_failure(program, "OSC discovery", started);
@@ -243,8 +266,26 @@ pub(crate) fn run<P: Program>(program: &mut P) -> i32 {
         let started = program.start_control_api();
         log_failure(program, "the control API", started);
     });
+    services.end(gremlin_core::trace::global(), "startup.services");
     program.exec(&mut app);
     quit::about_to_quit(program, &mut app);
     quit::after_exec(program, &mut app, lock);
     0
+}
+
+#[cfg(test)]
+mod start_tests {
+    use super::start_of;
+    use std::time::{Duration, SystemTime, UNIX_EPOCH};
+
+    #[test]
+    fn start_counts_from_creation_time_with_fallback() {
+        // Fails today: `start_of` does not exist (the start was always the first call).
+        let now = UNIX_EPOCH + Duration::from_secs(100);
+        let created = UNIX_EPOCH + Duration::from_secs(98);
+        assert_eq!(start_of(Some(created), now), created);
+        assert_eq!(start_of(None, now), now);
+        let future: SystemTime = now + Duration::from_secs(5);
+        assert_eq!(start_of(Some(future), now), now);
+    }
 }

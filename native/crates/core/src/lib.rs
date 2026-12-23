@@ -18,6 +18,7 @@ pub mod burst; // J1-D1: BurstNotice (gremlin/notice.py)
 pub mod clock;
 pub mod config;
 pub mod control;
+pub mod control_safe; // 13 S138: the control API calls whose arguments may be shown
 pub mod data_folder;
 pub mod dest_error;
 pub mod dest_text;
@@ -29,10 +30,13 @@ pub mod device_helper_protocol;
 pub mod device_pack;
 pub mod device_sounds;
 pub mod device_zip;
+pub mod doctor; // 01 S236, 13 S139: the doctor, the program's one checklist
+pub mod doctor_profile; // 01 S237: the doctor's profile checks
 pub mod error;
 pub mod event;
 pub mod facts; // 13 S132: the facts owner (named sections read now, kept and compared)
 pub mod file_refs;
+pub mod file_trace; // 01 S242: the Files row
 pub mod fingerprint;
 pub mod health;
 pub mod held_layouts; // PG-H: the Device Bindings page's unsaved layouts (store.py _pending)
@@ -87,6 +91,7 @@ pub mod pairing; // J1-D1: what drives what, the bindings-changed notice
 pub mod picture_delete; // 03 #42: removing picture files, waiting while one is held open
 pub mod plugins; // 15 S1-S10: program plugins (manifest, state, protocol, binding requests)
 pub mod process_monitor; // FG-WATCH: gremlin/process_monitor.py (the foreground-program watcher)
+pub mod profile_diff; // 13 S150: profile.diff and history.diff
 pub mod profile_model;
 pub mod profile_xml;
 pub mod py_repr;
@@ -105,18 +110,24 @@ pub mod script_list; // WIRE5-SCRIPTS: the open profile's scripts and their vari
 pub mod search_index;
 pub mod search_query;
 pub mod search_tags;
+pub mod session_file; // 13 S148: the session recording file
 pub mod settings_registry; // SET-REG: every registered setting
 pub mod share_file;
+pub mod start_records; // 01 S238, 02 S154: the start environments and device history files
 pub mod store_host;
 pub mod stores;
 pub mod sync;
 pub mod test_drivers; // 13 S47: test mode's fake driver states
 pub mod text_diff; // J2-W8: gremlin/text_diff.py
 pub mod threads;
+pub mod tool_flags; // 02 S155: the shared start-flag reader (program and Input Tester)
 pub mod trace;
+pub mod trace_frames; // 01 S226, 13 S146: the Redraws row and perf.frames
 pub mod trace_memory; // 01 S214-S219: the Memory and Qt categories rows, no Python original
 pub mod trace_response; // Response Times row (gripe 16), no Python original
+pub mod trace_system; // 01 S228: the System row
 pub mod trace_timing; // gremlin/trace_timing.py
+pub mod trace_user; // 01 S227: the User actions row
 pub mod trace_watch; // gremlin/trace_watch.py
 pub mod updater;
 pub mod usages;

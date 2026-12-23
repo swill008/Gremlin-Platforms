@@ -6,7 +6,10 @@
 //!
 //! NOTE: golden.json was EXTENDED BY HAND for the Response Times row (gripe 16): the "response"
 //! tree rows and the "Response Times" point were added to the expected tree and Points lists
-//! because the old program model had no such row. golden.json is kept by hand.
+//! because the old program model had no such row. golden.json is kept by hand. The same was
+//! done for the rows of 01 S225 (2026-12-22): every tree has the two new Response Times parts
+//! ("0 of 9") and the seven rows last (all unticked), every Points list the seven names after
+//! Memory, and each tree "data" change ends nine rows further on.
 
 use super::*;
 use gremlin_core::references::control_word;
@@ -49,6 +52,7 @@ struct State {
     memory: BTreeSet<String>,
     qt_categories: BTreeSet<String>,
     qt_outside: bool,
+    rows: BTreeSet<String>,
     clear_error: String,
     devices: Vec<Device>,
     targets: HashMap<String, HashMap<(String, i32), String>>,
@@ -200,6 +204,26 @@ impl TraceEnv for Fake {
     }
     fn qt_rules_outside(&self) -> bool {
         self.state.lock().unwrap().qt_outside
+    }
+    // The seven rows of 01 S225: golden.json carries them unticked; the tests below tick them.
+    fn rows_ticked(&self) -> Vec<String> {
+        let st = self.state.lock().unwrap();
+        Row::ALL
+            .iter()
+            .filter(|r| st.rows.contains(r.key()))
+            .map(|r| r.key().to_string())
+            .collect()
+    }
+    fn set_row(&self, row: &str, on: bool) {
+        if Row::from_key(row).is_none() {
+            return;
+        }
+        let mut st = self.state.lock().unwrap();
+        if on {
+            st.rows.insert(row.into());
+        } else {
+            st.rows.remove(row);
+        }
     }
     fn set_keep_on(&self, on: bool) {
         let mut st = self.state.lock().unwrap();
@@ -642,24 +666,12 @@ fn texts_match_python() {
     }
 }
 
-/// The tree rows after the Response Times parts: `(kind, text, check, count, control)`.
+/// The Memory and Qt categories rows (after the Response Times parts, before the rows of
+/// 01 S225): `(kind, text, check, count, control)`.
 fn memory_rows(view: &TraceView) -> Vec<(String, String, i32, String, String)> {
-    let rows = view.tree().rows();
-    let from = rows
-        .iter()
-        .position(|r| r.kind == "memory")
-        .expect("memory row");
-    rows[from..]
-        .iter()
-        .map(|r| {
-            (
-                r.kind.clone(),
-                r.text.clone(),
-                r.check,
-                r.count.clone(),
-                r.control.clone(),
-            )
-        })
+    rows_from(view, "memory")
+        .into_iter()
+        .take_while(|r| r.0 != "trace-row")
         .collect()
 }
 
@@ -748,6 +760,185 @@ fn the_view_says_when_qt_rules_are_set_outside() {
     assert!(!view.qt_rules_outside());
     fake.state.lock().unwrap().qt_outside = true;
     assert!(view.qt_rules_outside());
+}
+
+/// The tree rows from the first row of `kind` on: `(kind, text, check, count, control)`.
+fn rows_from(view: &TraceView, kind: &str) -> Vec<(String, String, i32, String, String)> {
+    let rows = view.tree().rows();
+    let from = rows.iter().position(|r| r.kind == kind).expect("row");
+    rows[from..]
+        .iter()
+        .map(|r| {
+            (
+                r.kind.clone(),
+                r.text.clone(),
+                r.check,
+                r.count.clone(),
+                r.control.clone(),
+            )
+        })
+        .collect()
+}
+
+#[test]
+fn the_seven_rows_come_last_unticked_as_the_picture() {
+    // 01 S225, picture trace-tab-future-rows.png: after the Qt categories row, one tick each,
+    // their names only, nothing ticked.
+    let view = TraceView::new(Arc::new(Fake::new()));
+    let after_qt = rows_from(&view, "qt-categories");
+    assert_eq!(
+        after_qt[3..],
+        [
+            row("trace-row", "API", 0, "", "api"),
+            row("trace-row", "Redraws", 0, "", "redraws"),
+            row("trace-row", "Path", 0, "", "path"),
+            row("trace-row", "User actions", 0, "", "user-actions"),
+            row("trace-row", "System", 0, "", "system"),
+            row("trace-row", "Plugin activity", 0, "", "plugin-activity"),
+            row("trace-row", "Files", 0, "", "files"),
+        ]
+    );
+    assert_eq!(after_qt[2], row("qt-category", "Speed", 0, "", "speed"));
+}
+
+#[test]
+fn ticking_one_of_the_seven_rows_ticks_that_row_only() {
+    let fake = Arc::new(Fake::new());
+    let mut view = TraceView::new(fake.clone());
+    view.take_events();
+    view.set_row("user-actions", true);
+    view.set_row("files", true);
+    view.set_row("nothing", true);
+    assert_eq!(fake.rows_ticked(), ["user-actions", "files"]);
+    let ticked: Vec<(String, i32)> = rows_from(&view, "trace-row")
+        .into_iter()
+        .map(|r| (r.4, r.2))
+        .collect();
+    assert_eq!(
+        ticked,
+        [
+            ("api".to_string(), 0),
+            ("redraws".to_string(), 0),
+            ("path".to_string(), 0),
+            ("user-actions".to_string(), 2),
+            ("system".to_string(), 0),
+            ("plugin-activity".to_string(), 0),
+            ("files".to_string(), 2),
+        ]
+    );
+    // The list is told the rows changed and the view is told something changed.
+    let events = view.take_events();
+    assert!(events.contains(&Event::Changed), "{events:?}");
+    assert!(
+        events
+            .iter()
+            .any(|e| matches!(e, Event::Tree(ModelOp::DataChanged { .. }))),
+        "{events:?}"
+    );
+    view.set_row("user-actions", false);
+    view.set_row("files", false);
+    assert!(rows_from(&view, "trace-row").iter().all(|r| r.2 == 0));
+}
+
+#[test]
+fn the_response_times_row_has_the_two_new_ticks_after_live_log() {
+    // 01 S225 (S229, S230): "0 of 9", Calls per window open and Startup after Live Log.
+    let view = TraceView::new(Arc::new(Fake::new()));
+    let response = rows_from(&view, "response");
+    assert_eq!(
+        response[0],
+        row("response", "Response Times", 0, "0 of 9", "")
+    );
+    assert_eq!(
+        response[7..10],
+        [
+            row(
+                "response-part",
+                "Live Log (read and draw)",
+                0,
+                "",
+                "live-log"
+            ),
+            row(
+                "response-part",
+                "Calls per window open",
+                0,
+                "",
+                "calls-per-window-open"
+            ),
+            row("response-part", "Startup", 0, "", "startup"),
+        ]
+    );
+    assert_eq!(response[10].0, "memory");
+    // The tree's parts are the trace owner's, in its order.
+    let core: Vec<(&str, &str)> = gremlin_core::trace_response::Part::ALL
+        .iter()
+        .map(|p| (p.key(), p.name()))
+        .collect();
+    assert_eq!(RESPONSE_PARTS.to_vec(), core);
+}
+
+#[test]
+fn the_points_menu_names_the_seven_rows_after_memory() {
+    // 01 S225, picture trace-tab-future-rows.png: each new point by its row's name, after
+    // Memory and before Out of step; each shows its row's point.
+    let view = TraceView::new(Arc::new(Fake::new()));
+    let names = view.point_names();
+    let at = names.iter().position(|n| n == "Memory").unwrap();
+    assert_eq!(
+        names[at + 1..],
+        [
+            "API",
+            "Redraws",
+            "Path",
+            "User actions",
+            "System",
+            "Plugin activity",
+            "Files",
+            "Out of step"
+        ]
+    );
+    for (n, row) in Row::ALL.iter().enumerate() {
+        assert_eq!(
+            POINTS[at + 1 + n],
+            (row.name(), &[row.point()][..]),
+            "{row:?}"
+        );
+    }
+    assert_eq!(view.points_text(), "All");
+}
+
+#[test]
+fn each_new_points_choice_shows_and_hides_its_rows_lines() {
+    let fake = Arc::new(Fake::new());
+    {
+        let mut st = fake.state.lock().unwrap();
+        st.lines = Row::ALL
+            .iter()
+            .map(|r| {
+                (
+                    "12:00:00".to_string(),
+                    "Main window".to_string(),
+                    r.point().to_string(),
+                    r.key().to_string(),
+                    false,
+                )
+            })
+            .collect();
+        st.version = 1;
+    }
+    let mut view = TraceView::new(fake);
+    view.refresh();
+    assert_eq!(view.shown_count(), 7);
+    for row in Row::ALL {
+        view.set_point(row.name(), false);
+        let shown: Vec<&str> = view.lines().rows.iter().map(|l| l.2.as_str()).collect();
+        assert!(!shown.contains(&row.point()), "{row:?}: {shown:?}");
+    }
+    assert_eq!(view.shown_count(), 0);
+    view.set_point("Redraws", true);
+    let shown: Vec<&str> = view.lines().rows.iter().map(|l| l.2.as_str()).collect();
+    assert_eq!(shown, ["FRAMES"]);
 }
 
 #[test]

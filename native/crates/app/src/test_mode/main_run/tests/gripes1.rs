@@ -579,6 +579,10 @@ impl ProgramPort for Program {
     }
     fn open_folder(&self, _folder: &str) {}
     fn set_restart_on_exit(&self, _restart: bool) {}
+    fn qml_debug_on(&self) -> bool {
+        false
+    }
+    fn set_next_start_qml_debug(&self, _on: bool) {}
     fn refresh_audio(&self) {}
     fn trace_screen_saver(&self, _text: &str) {}
     fn persist_log(&self, _text: &str) {}

@@ -25,8 +25,10 @@ use crate::shell::startup::{
 };
 use crate::shell::{start_steps, window_calls, Program, ShellOs, StartupError, WindowsOs};
 use crate::start_flags::StartFlags;
+use crate::test_mode::Engine;
 use gremlin_core::clock::{Clock, SystemClock};
 use gremlin_core::config::Config;
+use gremlin_core::control::ControlApi;
 use gremlin_core::data_folder::DataFolders;
 use gremlin_core::notices::hub::Hub;
 use gremlin_core::notices::NoticeHub;
@@ -227,36 +229,42 @@ impl AppProgram {
                         "Test mode: the Test Stick's module was not written: {error}"
                     );
                 }
-                Runtime::build_test_mode(
-                    TestInputs {
-                        clock: Arc::clone(&self.clock),
-                        config: Arc::clone(config),
-                        notices,
-                        main: Arc::clone(&self.main_jobs),
-                    },
-                    &options,
-                )
+                start_steps::startup_step(trace::global(), "startup.devices", || {
+                    Runtime::build_test_mode(
+                        TestInputs {
+                            clock: Arc::clone(&self.clock),
+                            config: Arc::clone(config),
+                            notices,
+                            main: Arc::clone(&self.main_jobs),
+                        },
+                        &options,
+                    )
+                })
                 .map_err(|e| StartupError::new("The program couldn't start.", e.to_string()))
             }
             Mode::Normal => {
                 let exe_dir = self.exe.parent().unwrap_or(Path::new("")).to_path_buf();
-                let drivers = Drivers::real(
-                    &exe_dir,
-                    &self.root,
-                    !self.no_hooks,
-                    Arc::clone(config) as Arc<dyn gremlin_core::owners::ConfigOwner>,
-                )
+                let drivers = start_steps::startup_step(trace::global(), "startup.drivers", || {
+                    Drivers::real(
+                        &exe_dir,
+                        &self.root,
+                        !self.no_hooks,
+                        Arc::clone(config) as Arc<dyn gremlin_core::owners::ConfigOwner>,
+                    )
+                })
                 .map_err(|e| StartupError::new("The program couldn't start.", e))?;
-                Runtime::build_with(
-                    TestInputs {
-                        clock: Arc::clone(&self.clock),
-                        config: Arc::clone(config),
-                        notices,
-                        main: Arc::clone(&self.main_jobs),
-                    },
-                    drivers,
-                    &options,
-                )
+                start_steps::startup_step(trace::global(), "startup.devices", || {
+                    Runtime::build_with(
+                        TestInputs {
+                            clock: Arc::clone(&self.clock),
+                            config: Arc::clone(config),
+                            notices,
+                            main: Arc::clone(&self.main_jobs),
+                        },
+                        drivers,
+                        &options,
+                    )
+                })
                 .map_err(|e| StartupError::new("The program couldn't start.", e.to_string()))
             }
         }
@@ -289,10 +297,10 @@ impl AppProgram {
 /// only: a restart keeps them out of the new copy).
 fn set_qt_environment(flags: &StartFlags) {
     for (name, value) in flags.qt_variables() {
-        app_shim::env_set(name, value);
+        gremlin_os_win::process_env::set_or_warn(name, value);
     }
     let style = std::env::var("QT_QUICK_CONTROLS_STYLE").unwrap_or_else(|_| "GremlinStyle".into());
-    app_shim::env_set("QT_QUICK_CONTROLS_STYLE", &style);
+    gremlin_os_win::process_env::set_or_warn("QT_QUICK_CONTROLS_STYLE", &style);
     let selectors = std::env::var("QT_FILE_SELECTORS").unwrap_or_default();
     let joined = [selectors.as_str(), "Universal"]
         .iter()
@@ -300,7 +308,7 @@ fn set_qt_environment(flags: &StartFlags) {
         .copied()
         .collect::<Vec<_>>()
         .join(",");
-    app_shim::env_set("QT_FILE_SELECTORS", &joined);
+    gremlin_os_win::process_env::set_or_warn("QT_FILE_SELECTORS", &joined);
 }
 
 impl ShellOs for AppProgram {
@@ -340,6 +348,9 @@ impl Program for AppProgram {
     }
 
     fn early_failure(&mut self) -> Option<StartupError> {
+        // Start-up times (01 S230): the settings read is measured now and written once the logs
+        // are open and the ticks are known (`restore_trace`).
+        let settings_began = self.clock.monotonic();
         // Test mode runs only in a marked test home (13 S137), checked before anything is made.
         if self.test_mode() {
             if let Err(why) = crate::test_mode::test_home::check_marked(&self.user_profile) {
@@ -380,6 +391,7 @@ impl Program for AppProgram {
         if let Err(error) = start_steps::tidy_settings(&config, trace::global(), &self.version) {
             return Some(error);
         }
+        let settings_took = self.clock.monotonic().saturating_sub(settings_began);
         // `configure_loggers`, then the saved level (`apply_log_level`).
         let logs_dir = folders.logs_dir();
         if let Err(error) = crate::logs::open(&logs_dir, &config) {
@@ -401,7 +413,7 @@ impl Program for AppProgram {
             self.version.clone(),
             crate::trace_program::build_of(&self.root),
         );
-        start_steps::restore_trace(trace::global());
+        start_steps::restore_trace(trace::global(), startup::process_entered(), settings_took);
         let driver = gremlin_drivers::hidhide::real();
         start_steps::apply_hidhide_on_start(
             &config,
@@ -425,7 +437,15 @@ impl Program for AppProgram {
         let off_screen = self.off_screen();
         let os = WindowsOs;
         let mut check = RealInstance::new(data, Arc::clone(&self.clock), &os, off_screen);
-        check_second_copy(&mut check, self.test_mode())
+        let (lock, start) = check_second_copy(&mut check, self.test_mode());
+        // How the previous run ended (01 S233): read, and this run's marker written, only by the
+        // copy that goes on (a second copy that hands off never touches it).
+        if start {
+            if let Some(folders) = self.folders.as_ref() {
+                crate::previous_run::at_start(&folders.logs_dir());
+            }
+        }
+        (lock, start)
     }
 
     fn install_qt_log(&mut self) -> Result<(), String> {
@@ -449,12 +469,19 @@ impl Program for AppProgram {
         // The refused start flags and the accepted Qt switches, with who asked.
         self.flags.log_at_start();
         set_qt_environment(&self.flags);
+        crate::script_stacks::before_qt();
         // The graphics start switches (01 S221, S222) and the Qt logging rules the switches ask
         // for (01 S219), before the application exists.
         crate::graphics_start::before_qt(&self.flags);
         crate::qt_categories::set_start_rules(self.flags.qt_start_rules());
-        // Qt's own `-qmljsdebugger` reaches Qt only with `--qml-debug` (01 S220).
-        let qt_argv = self.flags.qt_argv(&self.argv);
+        // Qt's own `-qmljsdebugger` reaches Qt only with `--qml-debug` (01 S220); the GDI text
+        // platform (01 S246) when nothing else names Qt's platform.
+        let mut qt_argv = self.flags.qt_argv(&self.argv);
+        qt_argv.extend(crate::graphics_start::text_drawing_qt_args(
+            self.config.as_deref(),
+            &self.argv,
+        ));
+        let qt_step = start_steps::StartStep::begin(trace::global());
         let qt = QtApplication::create(&qt_argv, self.scaling_off, None).ok_or_else(|| {
             StartupError::new(
                 "The program couldn't start its window system.",
@@ -478,8 +505,28 @@ impl Program for AppProgram {
         ) {
             ::log::error!(target: "system", "{failed}");
         }
+        qt_step.end(trace::global(), "startup.qt_app");
         // The Qt categories row's rules (01 S219), after `app_setup` set the program's own rule.
         crate::qt_categories::wire(trace::global());
+        // The tool start flags (02 S155): the trim after a tool window closes (01 S232) and the
+        // QML debug server's ready state (13 S157), before the engine is made.
+        gremlin_ui::window_trace_model::set_trim_after_close(self.flags.trim_after_close);
+        crate::qml_debug::set_ready(self.flags.qml_debug_ready);
+        // The Files row knows test mode (01 S242).
+        gremlin_core::file_trace::set_test_mode(self.test_mode());
+        // The Redraws and System rows (01 S226, S228) and this start's environment (01 S238).
+        crate::frames_wiring::wire(trace::global());
+        crate::system_row::wire(trace::global());
+        // The facts `screens` section (13 S142), before the environment record reads it (01 S238).
+        super::window_place_calls::register_facts(Arc::new(
+            gremlin_ui::window_plumbing::tools::qt::QtPlace,
+        ));
+        // A test copy on a named screen (13 S136) places every window on it, from the main
+        // window (below, as Main.qml loads) on; test mode only, never in normal use.
+        self.place_on_test_screen();
+        if let Some(folders) = self.folders.as_ref() {
+            crate::env_wiring::wire(gremlin_core::facts::global(), &folders.logs_dir());
+        }
         // Every title bar starts with the program's name (01 S57); off-screen nothing is written.
         if qt.platform_name() == "windows" {
             gremlin_ui::title_bars::start(&self.program_title());
@@ -521,6 +568,10 @@ impl Program for AppProgram {
             }
         }
         self.history = runtime.history().map(|h| Arc::clone(&h.history));
+        // The device history (02 S154): the devices there now, then every change.
+        if let Some(folders) = self.folders.as_ref() {
+            crate::device_history::follow(&runtime, &folders.logs_dir());
+        }
         if self.test_mode() {
             ::log::warn!(
                 target: "system",
@@ -533,7 +584,8 @@ impl Program for AppProgram {
         if self.flags.qml_census {
             crate::memory_wiring::census_from_start(trace::global());
         }
-        let engine = self.make_engine();
+        let engine =
+            start_steps::startup_step(trace::global(), "startup.qml_engine", || self.make_engine());
         if engine == 0 {
             return Err(StartupError::new(
                 "The program couldn't start its window system.",
@@ -553,6 +605,7 @@ impl Program for AppProgram {
                 &mut errors,
             );
         } else {
+            let window_step = start_steps::StartStep::begin(trace::global());
             let profile = self.install_screens(&runtime, &config, &notices, engine);
             self.install_main_window(engine, &config, &runtime, profile);
             let roots = app_shim::engine_load(
@@ -560,6 +613,9 @@ impl Program for AppProgram {
                 &self.root.join(MAIN_QML).display().to_string(),
                 &mut errors,
             );
+            window_step.end(trace::global(), "startup.main_window");
+            // The first frame ends in Main.qml (`_timeFirstFrame`), after the window is shown.
+            gremlin_core::trace_response::mark_named("startup.first_frame");
             let window = app_shim::engine_root_window(engine);
             self.main_window_address
                 .store(window, std::sync::atomic::Ordering::SeqCst);
@@ -600,12 +656,32 @@ impl Program for AppProgram {
                 self.runtime = Some(runtime);
                 return Err(StartupError::new("The main window couldn't load.", errors));
             }
+            // The main window's one show (01 S79, S194): Main.qml made it hidden and placed it,
+            // the command line ran and the tray is made; before the event loop runs.
+            if window != 0 {
+                let how = start_steps::start_show(
+                    &start_args,
+                    start_steps::minimize_to_tray(&config),
+                    crate::tray_wiring::icon_shown(),
+                );
+                start_steps::show_main_window(how, &mut start_window::MainShow(window));
+            }
         }
+        // The doctor's checks (01 S236, S237), with or without the control API: Save
+        // Diagnostics' README reads the doctor too.
+        self.wire_doctor(&config);
         if let Some(api) = runtime.control_api() {
             window_calls::set_qt_main_runner(api);
             // CTL-WIN: the Backend's address for `window.open`.
             let backend = self.main_window.as_ref().map_or(0, |w| w.installed.backend);
             window_calls::register(api, &self.program_title(), self.test_mode(), backend);
+            // 13 S142: window.move, window.state, screens.list over Qt's windows and screens.
+            super::window_place_calls::register(
+                api,
+                &self.program_title(),
+                self.test_mode(),
+                Arc::new(gremlin_ui::window_plumbing::tools::qt::QtPlace),
+            );
             // 13 S118: the one action list (action.list / action.run), next to command.run.
             super::action_calls::register(api, backend, self.test_mode());
             let mut parts = super::ctl_calls::Parts::new(
@@ -714,6 +790,7 @@ impl Program for AppProgram {
                         self.test_mode(),
                     ),
                 );
+                self.register_run_calls(api, engine);
             }
             // Control API batch 2: options.changed, help.get, help.search.
             super::options_calls::register(
@@ -729,6 +806,11 @@ impl Program for AppProgram {
             // 13 S131-S133: perf.memory, facts.*, qml.objects and qml.objects.now.
             super::memory_calls::register(api, super::memory_calls::Parts { qml_engine: engine });
             super::qml_objects_calls::register(api);
+            // 13 S138, S148: the Trace tab's API row and the session recording, over the call
+            // observer.
+            crate::api_row::wire(api, trace::global());
+            crate::session_record::wire(api);
+            self.register_diagnose_calls(api);
             // Read-only calls registered elsewhere: `wait.until` may poll them.
             api.mark_reads(&["hello", "help", "state", "window.list", "window.read"]);
         }
@@ -874,10 +956,183 @@ impl AppProgram {
     fn start(&self, step: Step) -> Result<(), String> {
         self.runtime.as_ref().map_or(Ok(()), |r| r.start_step(step))
     }
+
+    /// The doctor's checks (01 S236, S237) and the parts they read, given once at start.
+    fn wire_doctor(&self, config: &Arc<Config>) {
+        use crate::doctor_checks::{access, drivers, plugins, profile, settings};
+        let doctor = gremlin_core::doctor::global();
+        if let Some(folders) = self.folders.as_ref() {
+            crate::doctor_checks::register_all(
+                doctor,
+                &crate::doctor_checks::Program {
+                    config: Arc::clone(config),
+                    folders: Arc::clone(folders),
+                    root: self.root.clone(),
+                    exe: self.exe.clone(),
+                    version: self.version.clone(),
+                    started: startup::process_entered(),
+                },
+            );
+            access::install(access::AccessFacts {
+                logs: folders.logs_dir(),
+                elevated: Some(gremlin_os_win::environment::is_administrator()),
+            });
+        }
+        settings::install(Arc::clone(config));
+        drivers::install(drivers::windows_reader(|| {
+            let backend = gremlin_ui::drivers_window::backend()
+                .ok_or_else(|| "The Drivers page isn't ready yet.".to_owned())?;
+            backend.installed_versions().map_err(|e| e.text)
+        }));
+        plugins::install(Arc::new(|| plugins::PluginFacts {
+            plugins: gremlin_ui::plugins_port::port()
+                .map(|port| port.rows().iter().map(plugins::plugin_fact).collect())
+                .unwrap_or_default(),
+            scripts: super::data_calls::program_scripts()
+                .map(|list| {
+                    (0..list.script_count())
+                        .filter_map(|row| list.script(row))
+                        .map(|view| plugins::script_fact(&view))
+                        .collect()
+                })
+                .unwrap_or_default(),
+        }));
+        if let Some(window) = self.main_window.as_ref() {
+            let host = Arc::downgrade(&window.profile);
+            profile::install(Arc::new(move || {
+                host.upgrade()
+                    .map(|h| h.with_open(|model| model.document().clone()))
+            }));
+        }
+        for check in crate::previous_run::checks()
+            .into_iter()
+            .chain(crate::qml_debug::checks())
+            .chain(crate::osc_diagnose::checks())
+        {
+            doctor.register(check);
+        }
+    }
+
+    /// The calls over the Run's engine: `binding.explain`, `bindings.stats`, `session.*` and
+    /// `osc.diagnose` (13 S147-S149, S151).
+    fn register_run_calls(&self, api: &Arc<ControlApi>, engine: &Arc<Engine>) {
+        super::path_calls::register(api, {
+            let engine = Arc::clone(engine);
+            Arc::new(move |device: &str, control: &str, value: Option<f64>| {
+                engine.live_explain(device, control, value)
+            })
+        });
+        super::bstats_calls::register(api, {
+            let engine = Arc::clone(engine);
+            Arc::new(move || engine.live_binding_ids())
+        });
+        super::session_calls::register(
+            api,
+            super::session_calls::Parts {
+                data_dir: self.user_folder.clone(),
+                test_mode: self.test_mode(),
+                version: self.version.clone(),
+                run_active: {
+                    let engine = Arc::clone(engine);
+                    Arc::new(move || engine.run_active())
+                },
+            },
+        );
+        let osc = {
+            let host = engine.osc_host();
+            let routes = Arc::clone(engine);
+            crate::osc_diagnose::ProgramOscDiag::new(
+                engine.osc_manager(),
+                Arc::new(move || gremlin_os_win::osc_manager::OscHost::settings(&*host)),
+                Arc::new(move || routes.osc_routes()),
+            )
+        };
+        super::osc_diag_calls::register(api, Arc::new(osc), self.test_mode());
+    }
+
+    /// The diagnosis calls that need no engine (13 S139-S146, S150, S153-S158).
+    fn register_diagnose_calls(&self, api: &Arc<ControlApi>) {
+        super::frames_calls::register(api);
+        super::cpu_calls::register(api);
+        super::doctor_calls::register(api, gremlin_core::doctor::global());
+        super::tray_calls::register(
+            api,
+            self.test_mode(),
+            Arc::new(crate::tray_host::QtTrayControl::new()),
+        );
+        super::diff_calls::register(
+            api,
+            super::diff_calls::Parts {
+                sources: Arc::new(ProgramDiff {
+                    profile: self
+                        .main_window
+                        .as_ref()
+                        .map(|w| Arc::downgrade(&w.profile)),
+                    history: self.history.clone(),
+                }),
+            },
+        );
+        let Some(folders) = self.folders.as_ref() else {
+            return;
+        };
+        let logs = folders.logs_dir();
+        // The folder Save Diagnostics writes to (`support.bundle`).
+        let diagnostics = self.user_folder.join("diagnostics");
+        super::crash_calls::register(api, logs.clone(), diagnostics.clone());
+        super::dump_calls::register(api, diagnostics, Arc::new(super::dump_calls::WindowsSource));
+        super::devhist_calls::register(api, &logs);
+        super::env_calls::register(api, logs);
+        // The folders a Windows error entry must not show: the user's folder, the data folder
+        // and the Device Library folder.
+        let (user, data, library) = (
+            self.user_profile.display().to_string(),
+            self.user_folder.display().to_string(),
+            folders.library_dir().display().to_string(),
+        );
+        let mut hidden = gremlin_os_win::diagnostics::user_folders(&user);
+        hidden.extend(gremlin_os_win::diagnostics::folder_pairs(&[
+            (data.as_str(), gremlin_os_win::diagnostics::DATA_FOLDER),
+            (
+                library.as_str(),
+                gremlin_os_win::diagnostics::LIBRARY_FOLDER,
+            ),
+        ]));
+        super::env_events_calls::register(api, super::env_events_calls::Parts { folders: hidden });
+    }
+}
+
+/// `profile.diff` and `history.diff`'s texts (13 S150): the open profile and History.
+struct ProgramDiff {
+    /// The main window's open profile (none when the window did not load).
+    profile: Option<std::sync::Weak<crate::profile_host::ProfileHost>>,
+    history: Option<Arc<gremlin_core::history::History>>,
+}
+
+impl super::diff_calls::DiffSources for ProgramDiff {
+    fn open_text(&self) -> Option<String> {
+        let host = self.profile.as_ref()?.upgrade()?;
+        Some(host.with_open(|model| model.xml_text()))
+    }
+
+    fn entries(&self) -> Vec<gremlin_core::history::Entry> {
+        self.history
+            .as_ref()
+            .map(|h| h.entries(None))
+            .unwrap_or_default()
+    }
+
+    fn profile_text(&self, entry: &gremlin_core::history::Entry, which: &str) -> Option<String> {
+        self.history.as_ref()?.side_text(entry, which)
+    }
 }
 
 /// `main()` over the real pieces: the exit code (the process normally ends inside).
 pub(crate) fn run(mode: Mode) -> i32 {
+    // The start of the one figure `startup.before_logs` (01 S230), before anything else.
+    startup::process_entered();
+    // Each thread's Windows id for `threads.list` and `perf.cpu` (01 S235), before any thread
+    // starts (threads started earlier are matched by name).
+    gremlin_core::threads::set_os_id_source(gremlin_os_win::thread_times::current_thread_id);
     let argv: Vec<String> = std::env::args().collect();
     let exe = std::env::current_exe().unwrap_or_default();
     let Some(root) = resource_root(&exe) else {

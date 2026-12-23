@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The start's graphics choices (01 S221-S223) over a fake Qt: the saved setting picks software
-//! drawing, the two start switches reach the window filter, software drawing wins over the shared
-//! device, the shared device asks for the basic render loop, and each choice says so in
-//! system.log. The settings come from the program's own registry; nothing is written (a virtual
-//! clock never fires the deferred save).
+//! The start's graphics choices (01 S221-S223, S246) over a fake Qt: the saved setting picks
+//! software drawing, the two start switches reach the window filter, software drawing wins over
+//! the shared device, the shared device asks for the basic render loop, GDI text is on by default
+//! and reaches Qt's argument list only where no other platform is named, and each choice says so
+//! in system.log. The settings come from the program's own registry; nothing is written (a
+//! virtual clock never fires the deferred save).
 
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
@@ -169,4 +170,143 @@ fn each_choice_says_so_in_system_log() {
     let none = flags(&[]);
     set_software(&config, false);
     assert!(capture(|| log_plan(&plan(Some(&config), &none), &none)).is_empty());
+}
+
+fn argv(args: &[&str]) -> Vec<String> {
+    std::iter::once("gremlin.exe")
+        .chain(args.iter().copied())
+        .map(str::to_owned)
+        .collect()
+}
+
+const GDI_ARGS: [&str; 2] = ["-platform", "windows:fontengine=gdi"];
+
+/// 01 S246: Draw text with Windows GDI is a registered setting, on by default (also with no
+/// settings at all); switched off in Options, the next start reads it as off. Fails on the old
+/// code: the setting was not registered (`config.value` was an error) and no start step read it.
+#[test]
+fn gdi_text_is_on_by_default_and_read_at_the_next_start() {
+    let config = config();
+    let (section, group, name) = GDI_TEXT;
+    assert_eq!(
+        config.value(section, group, name).unwrap(),
+        Value::Bool(true)
+    );
+    assert!(gdi_text(Some(&config)));
+    assert!(gdi_text(None));
+    config
+        .set(section, group, name, Value::Bool(false))
+        .unwrap();
+    assert!(!gdi_text(Some(&config)));
+}
+
+/// 01 S246: with the setting on (its default) the start asks Qt for the Windows platform with
+/// its GDI font database through Qt's own argument list; with it off the start asks for
+/// nothing (DirectWrite, as before). Fails on the old code: the start never asked for
+/// `fontengine=gdi`.
+#[test]
+fn the_start_asks_for_gdi_text_when_on_and_not_when_off() {
+    let config = config();
+    let start = argv(&["--start-minimized"]);
+    let on = text_drawing(gdi_text(Some(&config)), &start, None);
+    assert_eq!(on, TextDrawing::Gdi);
+    assert_eq!(on.qt_args(), GDI_ARGS);
+
+    let (section, group, name) = GDI_TEXT;
+    config
+        .set(section, group, name, Value::Bool(false))
+        .unwrap();
+    let off = text_drawing(gdi_text(Some(&config)), &start, None);
+    assert_eq!(off, TextDrawing::DirectWrite);
+    assert!(off.qt_args().is_empty());
+    // Off stays off whatever else names the platform.
+    assert_eq!(
+        text_drawing(false, &start, Some("windows")),
+        TextDrawing::DirectWrite
+    );
+}
+
+/// 01 S246: the font option goes with the Windows platform (`windows:fontengine=gdi`, also for a
+/// test copy on a named screen, which has no platform variable), never replaces the off-screen
+/// platform (a test copy with no screen, a `-platform offscreen` argument, a fallback list that
+/// starts with it), and a platform named outside the program (the variable or a `-platform`
+/// argument) wins. Fails on the old code: there was no such choice.
+#[test]
+fn gdi_text_goes_with_windows_and_leaves_offscreen_and_outside_platforms_alone() {
+    let start = argv(&[]);
+    // No platform named: the Windows platform with the GDI font database.
+    let gdi = text_drawing(true, &start, None);
+    assert_eq!(gdi.qt_args(), GDI_ARGS);
+    assert!(GDI_TEXT_PLATFORM.starts_with("windows:"));
+    // An empty variable is no platform (Qt ignores it).
+    assert_eq!(text_drawing(true, &start, Some("")), TextDrawing::Gdi);
+
+    // Off-screen stays off-screen: nothing is added.
+    for (args, env) in [
+        (argv(&[]), Some("offscreen")),
+        (argv(&[]), Some("OffScreen")),
+        (argv(&[]), Some("offscreen;minimal")),
+        (argv(&["-platform", "offscreen"]), None),
+        (argv(&["--platform", "offscreen"]), Some("windows")),
+    ] {
+        let choice = text_drawing(true, &args, env);
+        assert_eq!(choice, TextDrawing::OffScreen, "{args:?} {env:?}");
+        assert!(choice.qt_args().is_empty());
+    }
+
+    // A platform set outside the program wins.
+    let outside = text_drawing(true, &start, Some("windows:dpiawareness=1"));
+    assert_eq!(
+        outside,
+        TextDrawing::Outside("windows:dpiawareness=1".to_owned())
+    );
+    assert!(outside.qt_args().is_empty());
+    assert_eq!(
+        text_drawing(true, &start, Some("windows")),
+        TextDrawing::Outside("windows".to_owned())
+    );
+    let argument = text_drawing(true, &argv(&["-platform", "windows"]), None);
+    assert_eq!(
+        argument,
+        TextDrawing::PlatformArgument("windows".to_owned())
+    );
+    assert!(argument.qt_args().is_empty());
+}
+
+/// 01 S246: GDI text says so in system.log (Info), an off-screen copy says it is not used
+/// (Info), a platform named outside says it wins (Warning, naming it, as S219 does for
+/// `QT_LOGGING_RULES`), and the setting off writes nothing. Fails on the old code: there were no
+/// such lines.
+#[test]
+fn each_text_drawing_choice_says_so_in_system_log() {
+    let one = |choice: TextDrawing| {
+        let lines = capture(|| log_text_drawing(&choice));
+        assert_eq!(lines.len(), 1, "{lines:?}");
+        assert_eq!(lines[0].target, "system");
+        lines[0].clone()
+    };
+    let gdi = one(TextDrawing::Gdi);
+    assert_eq!(gdi.level, Level::Info);
+    assert!(gdi
+        .text
+        .contains("Draw text with Windows GDI (uses less memory) is on"));
+    assert!(gdi.text.contains("windows:fontengine=gdi"));
+
+    let off_screen = one(TextDrawing::OffScreen);
+    assert_eq!(off_screen.level, Level::Info);
+    assert!(off_screen
+        .text
+        .contains("not used: the program runs off-screen"));
+
+    let outside = one(TextDrawing::Outside("windows".to_owned()));
+    assert_eq!(outside.level, Level::Warn);
+    assert!(outside
+        .text
+        .contains("QT_QPA_PLATFORM=windows is set outside the program and wins"));
+
+    let argument = one(TextDrawing::PlatformArgument("windows".to_owned()));
+    assert_eq!(argument.level, Level::Warn);
+    assert!(argument.text.contains("-platform argument (windows)"));
+
+    assert!(capture(|| log_text_drawing(&TextDrawing::DirectWrite)).is_empty());
 }
