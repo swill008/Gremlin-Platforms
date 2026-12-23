@@ -3437,3 +3437,4 @@ progress updates). Log those from now on so whole-batch quotes are measured.
 | 2026-12-23 | BINDING-FLOW final spec written: 16 writers + assembler (page 16, 314 statements) + Opus accuracy review (14 blockers, 23 should-fix, 13 nits) | spec writing | rough guess 40-60 min | 33 min | 16:10-16:43 |
 | 2026-12-23 | BINDING-FLOW spec fix round 1: 9 Sonnet fixers + README (Haiku) + Opus re-check (40 of 50 fixed, 10 partly; 8 new, 8 missed) | spec fix round | no timing data yet; rough guess 15-25 min | 16 min | 16:46-17:02 |
 | 2026-12-23 | BINDING-FLOW spec fix round 2 (10 Sonnet + README) + Opus confirm (23 of 26 fixed) + lead's last 8 one-liners; spec merged into mem/tools | spec fix round + merge | no timing data yet; rough guess 10-20 min | 17 min | 17:04-17:17 |
+| 2026-12-23 | BINDING-FLOW Stage 1 contract: 6 Sonnet scouts + Opus architect + Opus contract review (user: go) | planning (contract) | no timing data yet; rough guess 30-45 min | - | 17:19- |
