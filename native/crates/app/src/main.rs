@@ -122,6 +122,7 @@ mod listener_host; // LISTEN-TRAY: the input listener's program side
 mod log_capture; // test helper: the log lines a test's code wrote, with target and level
 #[cfg(feature = "qt")]
 mod log_files_host; // 01 S250: Debug › Log Files…, the program's side
+mod log_settings; // 01 S248, S249: the settings the logs read (Options › Logs)
 #[cfg(feature = "qt")]
 mod logs; // J3: the program's three logs (system, user, event)
 #[cfg(any(test, feature = "qt"))]

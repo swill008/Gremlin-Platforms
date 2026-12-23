@@ -196,7 +196,7 @@ pub(crate) fn install(folder: &Path, clock: Arc<dyn Clock>) -> Result<(), String
     if active.is_some() {
         return Ok(());
     }
-    let mut log = QtLog::open(folder, Arc::new(crate::logs::limits), clock);
+    let mut log = QtLog::open(folder, Arc::new(crate::log_settings::limits), clock);
     let (mut reader, stopper) = stderr_pipe::start().map_err(|e| e.to_string())?;
     let stopper = Arc::new(Mutex::new(stopper));
     let stop_with = Arc::clone(&stopper);

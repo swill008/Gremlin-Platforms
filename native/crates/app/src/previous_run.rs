@@ -165,7 +165,11 @@ impl Record {
 /// are tidied by the Options › Logs settings ([`tidy`]). Returns what the last run left.
 pub(crate) fn at_start(logs: &Path) -> PreviousExit {
     let previous = GLOBAL.start(logs, gremlin_core::clock::program().as_ref());
-    tidy(logs, crate::logs::limits(), crate::logs::crash_dumps_kept());
+    tidy(
+        logs,
+        crate::log_settings::limits(),
+        crate::log_settings::crash_dumps_kept(),
+    );
     previous
 }
 

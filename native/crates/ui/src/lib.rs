@@ -195,9 +195,9 @@ pub mod debug_mode_model;
 #[cfg(feature = "qt_base")]
 pub mod diagnostics_model;
 #[cfg(feature = "qt_base")]
-pub mod log_files_model; // 01 S250: Debug › Log Files…
-#[cfg(feature = "qt_base")]
 pub mod live_debug_model;
+#[cfg(feature = "qt_base")]
+pub mod log_files_model; // 01 S250: Debug › Log Files…
 #[cfg(feature = "qt_base")]
 pub mod mode_notice_model;
 #[cfg(feature = "qt_base")]
