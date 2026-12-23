@@ -209,3 +209,42 @@ fn a_search_reads_the_last_4_mb_of_a_file_and_gives_no_line_number() {
     assert_eq!(got["capped"], true);
     let _ = std::fs::remove_dir_all(dir);
 }
+
+// 01 S249: with more older copies kept, a search reads every copy on disk (`.2` and up), not
+// only `.1`. Fails on the old code, which searched `<name>.1` only (the find in
+// `system.log.2` was missed and `.2` was not in `searched`).
+#[test]
+fn a_search_reads_every_older_copy() {
+    let dir = temp("copies");
+    for (name, line) in [
+        (
+            "system.log.2",
+            "2026-12-19 10:00:00,000       INFO boom oldest",
+        ),
+        (
+            "system.log.1",
+            "2026-12-20 10:00:00,000       INFO boom older",
+        ),
+        ("system.log", "2026-12-21 10:00:00,000       INFO boom now"),
+    ] {
+        std::fs::write(dir.join(name), format!("{line}\n")).unwrap();
+    }
+    for which in ["all", "system"] {
+        let got = call(&dir, json!({"which": which, "pattern": "boom"})).unwrap();
+        assert_eq!(
+            texts(&got),
+            [
+                "2026-12-21 10:00:00,000       INFO boom now",
+                "2026-12-20 10:00:00,000       INFO boom older",
+                "2026-12-19 10:00:00,000       INFO boom oldest",
+            ],
+            "{which}"
+        );
+        assert_eq!(got["lines"][2]["file"], "system.log.2", "{which}");
+        assert!(got["searched"]
+            .as_array()
+            .unwrap()
+            .contains(&json!("system.log.2")));
+    }
+    let _ = std::fs::remove_dir_all(dir);
+}

@@ -100,6 +100,8 @@ const QT_FILES: &[&str] = &[
     // PILL (to-do 211): the mode badge's shared object
     "src/mode_notice_model.rs",
     "src/diagnostics_model.rs",
+    // 01 S250: Debug › Log Files…
+    "src/log_files_model.rs",
     "src/live_debug_model.rs",
     "src/trace_model.rs",
     "src/screen_saver_model.rs",

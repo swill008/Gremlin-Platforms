@@ -125,14 +125,27 @@ pub fn jobs_log_path(data_dir: &Path, temp_dir: &Path) -> PathBuf {
     }
 }
 
-/// Appends the process's log to `path` (the folder is made); false when it can't.
-pub fn setup_log(path: &Path) -> bool {
+/// The program's settings file, where the log settings are read (Options › Logs, 01 S249):
+/// `configuration.json` in the Gremlin folder of the user profile.
+pub fn settings_path() -> PathBuf {
+    crate::drivers::data_dir().join(gremlin_core::log_file::limits::SETTINGS_FILE)
+}
+
+/// Appends the process's log to `path` (the folder is made); false when it can't. The log
+/// rotates while it is written at the size and number of older copies set on Options › Logs,
+/// read from `settings` (the program's settings file) again whenever it changes; with no
+/// settings file, the first values (1 MB, one older copy).
+pub fn setup_log(path: &Path, settings: &Path) -> bool {
     use gremlin_core::log::{init, LineStyle, SystemLog};
+    use gremlin_core::log_file::limits::from_settings_file;
     let made = path
         .parent()
         .is_none_or(|p| std::fs::create_dir_all(p).is_ok());
     made && SystemLog::new(Some(path), 200, LevelFilter::Info)
-        .map(|log| log.with_style(LineStyle::HelperPlain))
+        .map(|log| {
+            log.with_style(LineStyle::HelperPlain)
+                .rotating(from_settings_file(settings.to_path_buf()))
+        })
         .and_then(init)
         .is_ok()
 }
@@ -225,7 +238,7 @@ pub fn run(args: &[String], real: &RealParts) -> i32 {
             parent,
         } => {
             let log_file = jobs_log_path(&crate::drivers::data_dir(), &std::env::temp_dir());
-            setup_log(&log_file);
+            setup_log(&log_file, &settings_path());
             log::info!("Jobs mode started (parent {parent:?})");
             let checks = crate::drivers::RealChecks {
                 signer: &real.signer(),
@@ -250,7 +263,7 @@ pub fn run(args: &[String], real: &RealParts) -> i32 {
             key,
             parent,
         } => {
-            setup_log(&log_path(&journal));
+            setup_log(&log_path(&journal), &settings_path());
             let watch = gremlin_os_win::process::ProcessWatch::open(parent);
             let alive = || watch.is_alive();
             let pnputil = crate::runner::Pnputil::new(&real.commands, real.system_root());

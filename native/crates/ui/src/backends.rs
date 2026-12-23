@@ -72,6 +72,7 @@ pub mod main_backend;
 pub mod debug_mode; // Red debug mode
 pub mod diagnostics; // Save Diagnostics
 pub mod live_log; // The Live Log Reader
+pub mod log_files; // Debug › Log Files… (01 S250)
 pub mod screen_saver;
 pub mod trace; // The Trace tab
 

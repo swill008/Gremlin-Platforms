@@ -696,6 +696,58 @@
   "expose": true
  },
  {
+  "section": "global",
+  "group": "logs",
+  "name": "max-mb",
+  "type": "int",
+  "default": 1,
+  "description": "A log that reaches this size is rotated: the full log becomes the newest older copy.",
+  "properties": {
+   "min": 1,
+   "max": 1000
+  },
+  "expose": true
+ },
+ {
+  "section": "global",
+  "group": "logs",
+  "name": "copies",
+  "type": "int",
+  "default": 1,
+  "description": "Copies are named .1 (newest) to .N. The oldest copy is lost when a new one is made.",
+  "properties": {
+   "min": 1,
+   "max": 10
+  },
+  "expose": true
+ },
+ {
+  "section": "global",
+  "group": "logs",
+  "name": "trace-max-mb",
+  "type": "int",
+  "default": 5,
+  "description": "The trace log has its own size, because it fills much faster.",
+  "properties": {
+   "min": 1,
+   "max": 1000
+  },
+  "expose": true
+ },
+ {
+  "section": "global",
+  "group": "logs",
+  "name": "crash-dumps",
+  "type": "int",
+  "default": 5,
+  "description": "The newest crash dumps are kept. When there are more, the oldest is deleted.",
+  "properties": {
+   "min": 1,
+   "max": 100
+  },
+  "expose": true
+ },
+ {
   "section": "ui",
   "group": "general",
   "name": "input-highlighting",
@@ -1188,19 +1240,6 @@
   "default": "",
   "description": "Trace: Timing row ticked (on or empty).",
   "properties": {},
-  "expose": false
- },
- {
-  "section": "debug",
-  "group": "trace",
-  "name": "max-mb",
-  "type": "int",
-  "default": 5,
-  "description": "Trace: trace.log max size in MB.",
-  "properties": {
-   "min": 1,
-   "max": 1000
-  },
   "expose": false
  },
  {

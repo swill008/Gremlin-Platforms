@@ -785,10 +785,11 @@ fn stamp_text(clock: &dyn Clock) -> String {
     gremlin_core::log::format_line(clock.now(), Level::Info, "")[..19].to_owned()
 }
 
-fn run_qt_log(tag: &str, chunks: &[Vec<u8>], cap: usize) -> (String, String) {
+fn run_qt_log(tag: &str, chunks: &[Vec<u8>]) -> (String, String) {
     let folder = temp_folder(tag);
     let clock: Arc<dyn Clock> = Arc::new(VirtualClock::starting_now());
-    let mut log = qt_log::QtLog::open(&folder, cap, qt_log::MAX_BYTES, Arc::clone(&clock));
+    let limits = gremlin_core::log_file::limits::fixed(gremlin_core::log_file::Limits::DEFAULT);
+    let mut log = qt_log::QtLog::open(&folder, limits, Arc::clone(&clock));
     for chunk in chunks {
         log.write_chunk(chunk);
     }
@@ -809,18 +810,12 @@ fn qt_log_files_match_python() {
     let q = &g["qt_log"];
     assert_eq!(q["marker"].as_str().unwrap(), qt_log::MARKER);
     assert_eq!(q["name"].as_str().unwrap(), qt_log::NAME);
-    assert_eq!(q["max_bytes"].as_u64().unwrap(), qt_log::MAX_BYTES);
-    assert_eq!(q["cap_bytes"].as_u64().unwrap(), qt_log::CAP_BYTES as u64);
     for (i, case) in q["messages"].as_array().unwrap().iter().enumerate() {
         let chunks: Vec<Vec<u8>> = strings(&case["messages"])
             .iter()
             .map(|m| format!("{m}\n").into_bytes())
             .collect();
-        let (text, stamp) = run_qt_log(
-            &format!("qtlog_{i}"),
-            &chunks,
-            usize::try_from(case["cap"].as_u64().unwrap()).unwrap(),
-        );
+        let (text, stamp) = run_qt_log(&format!("qtlog_{i}"), &chunks);
         assert_eq!(
             text,
             with_stamp(case["file"].as_str().unwrap(), &stamp),
@@ -828,11 +823,7 @@ fn qt_log_files_match_python() {
             case["name"]
         );
     }
-    let (text, stamp) = run_qt_log(
-        "qtlog_cr",
-        &[b"one\r\n".to_vec(), b"two\r\n".to_vec()],
-        5_000_000,
-    );
+    let (text, stamp) = run_qt_log("qtlog_cr", &[b"one\r\n".to_vec(), b"two\r\n".to_vec()]);
     assert_eq!(
         text,
         with_stamp(q["carriage_returns"].as_str().unwrap(), &stamp)
@@ -840,7 +831,6 @@ fn qt_log_files_match_python() {
     let (text, stamp) = run_qt_log(
         "qtlog_partial",
         &[b"done\n".to_vec(), b"no newline at the end".to_vec()],
-        5_000_000,
     );
     assert_eq!(
         text,
@@ -848,39 +838,54 @@ fn qt_log_files_match_python() {
     );
 }
 
+/// 01 S101, S249: qt.log rotates while it is written, at the size and number of older copies
+/// asked at each write, and no line is cut or lost (the session cap and its "full" line are
+/// gone). Fails on the old code: qt.log moved aside only at start and then grew to the 5 MB
+/// session cap (`QtLog::open` took the cap and a fixed start limit).
 #[test]
-fn qt_log_rotates_at_start_the_way_python_does() {
-    let g = golden();
-    for case in g["qt_log"]["rotation"].as_array().unwrap() {
-        let size = usize::try_from(case["size"].as_u64().unwrap()).unwrap();
-        let limit = case["limit"].as_u64().unwrap();
-        let folder = temp_folder(&format!("rotate_{size}_{}", case["replaces_old"]));
-        let path = folder.join("qt.log");
-        std::fs::write(&path, vec![b'x'; size]).unwrap();
-        if case.get("replaces_old").is_some() {
-            std::fs::write(folder.join("qt.log.1"), b"old").unwrap();
-        }
-        qt_log::rotate(&path, limit);
-        if let Some(moved) = case["moved"].as_bool() {
-            assert_eq!(folder.join("qt.log.1").exists(), moved, "size {size}");
-            assert_eq!(
-                path.exists(),
-                case["left"].as_bool().unwrap(),
-                "size {size}"
-            );
-        } else {
-            assert_eq!(
-                std::fs::read(folder.join("qt.log.1")).unwrap() == vec![b'x'; size],
-                case["replaces_old"].as_bool().unwrap()
-            );
-        }
-        let _ = std::fs::remove_dir_all(&folder);
+fn qt_log_rotates_while_written_at_the_log_settings() {
+    use gremlin_core::log_file::{copies, numbered, Limits};
+    use std::sync::atomic::{AtomicU64, Ordering};
+    let folder = temp_folder("qtlog_rotates");
+    let path = folder.join(qt_log::NAME);
+    std::fs::write(&path, b"old run\n").unwrap();
+    let size = Arc::new(AtomicU64::new(100));
+    let asked = Arc::clone(&size);
+    let limits = Arc::new(move || Limits {
+        max_bytes: asked.load(Ordering::SeqCst),
+        copies: 2,
+    });
+    let clock: Arc<dyn Clock> = Arc::new(VirtualClock::starting_now());
+    let mut log = qt_log::QtLog::open(&folder, limits, Arc::clone(&clock));
+    // Each line is the 20-character stamp, 23 characters and the newline: 44 bytes, so two
+    // lines fit in 100 bytes.
+    for n in 0..9 {
+        log.write_chunk(format!("qml: message number {n:>3}\n").as_bytes());
     }
+    log.finish();
+    assert_eq!(copies(&path), [numbered(&path, 1), numbered(&path, 2)]);
+    for file in [path.clone(), numbered(&path, 1), numbered(&path, 2)] {
+        let len = std::fs::metadata(&file).unwrap().len();
+        assert!(len <= 100, "{} is {len} bytes", file.display());
+    }
+    // The newest lines are all there, in order, and none is cut.
+    let text = std::fs::read_to_string(&path).unwrap();
+    let older = std::fs::read_to_string(numbered(&path, 1)).unwrap();
+    assert!(text.ends_with("qml: message number   8\n"), "{text}");
+    assert!(older.ends_with("qml: message number   7\n"), "{older}");
+    assert!(text.lines().chain(older.lines()).all(|l| l.len() == 43));
+    assert!(!text.contains("full for this session"));
+    // A larger size applies at the next write.
+    size.store(10_000, Ordering::SeqCst);
+    let before = std::fs::read(numbered(&path, 1)).unwrap();
+    log.write_chunk(b"qml: one more line here\n");
+    assert_eq!(std::fs::read(numbered(&path, 1)).unwrap(), before);
+    let _ = std::fs::remove_dir_all(&folder);
 }
 
 #[test]
 fn a_message_with_several_lines_is_stamped_per_line() {
-    let (text, stamp) = run_qt_log("qtlog_multi", &[b"first\nsecond\n".to_vec()], 5_000_000);
+    let (text, stamp) = run_qt_log("qtlog_multi", &[b"first\nsecond\n".to_vec()]);
     assert_eq!(text, format!("{stamp} first\n{stamp} second\n"));
 }
 

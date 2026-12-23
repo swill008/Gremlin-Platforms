@@ -282,16 +282,32 @@ Rectangle {
             Layout.preferredHeight: _logStatus.implicitHeight + Style.dp(14)
             color: Style.bgCard
             Rectangle { width: parent.width; height: 1; color: Style.line }
-            Text {
-                id: _logStatus
-                objectName: "logStatus"
+            RowLayout {
                 anchors.fill: parent
                 anchors.leftMargin: Style.dp(12)
-                verticalAlignment: Text.AlignVCenter
-                text: tester.logStatus + (tester.logFollow ? "   ·   Following" : "")
-                font.family: Style.uiFont
-                font.pixelSize: Style.dp(12)
-                color: Style.fgMuted
+                anchors.rightMargin: Style.dp(12)
+                spacing: Style.dp(18)
+                Text {
+                    id: _logStatus
+                    objectName: "logStatus"
+                    Layout.alignment: Qt.AlignVCenter
+                    text: tester.logStatus + (tester.logFollow ? "   ·   Following" : "")
+                    font.family: Style.uiFont
+                    font.pixelSize: Style.dp(12)
+                    color: Style.fgMuted
+                }
+                // Every log file setting is in one place (01 S248, picture 8): this tab only
+                // points there. The Input Tester is its own program, so the line opens nothing.
+                Text {
+                    objectName: "logSettingsPointer"
+                    Layout.alignment: Qt.AlignVCenter
+                    Layout.fillWidth: true
+                    elide: Text.ElideRight
+                    text: "Log file settings: see Gremlin-Platforms Options › Logs"
+                    font.family: Style.uiFont
+                    font.pixelSize: Style.dp(12)
+                    color: Style.fgMuted
+                }
             }
         }
     }

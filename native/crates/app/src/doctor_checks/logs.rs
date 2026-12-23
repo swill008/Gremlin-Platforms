@@ -6,8 +6,9 @@
 //! Some errors are logged at every start today and would hide new ones, so [`ALLOWED`] lists
 //! them, each with the to-do that fixes it; any other ERROR or CRITICAL line since this start
 //! is a warning. "Since this start" is by the line's time (`YYYY-MM-DD HH:MM:SS`, local, as
-//! the system log writes it) from the start's time on; the rotated `system.log.1` is read
-//! first, so errors from before a rotation during this run still count.
+//! the system log writes it) from the start's time on; the older copies (`log_file::copies`,
+//! oldest first) are read before `system.log`, so errors from before a rotation during this run
+//! still count.
 
 use std::io::{Read, Seek, SeekFrom};
 use std::path::{Path, PathBuf};
@@ -45,13 +46,14 @@ pub(super) fn checks(logs_dir: PathBuf, started: SystemTime) -> Vec<DoctorCheck>
     }]
 }
 
-/// The lines of `system.log.1` then `system.log` (the last [`READ_MAX`] bytes of each).
+/// The lines of system.log's older copies, oldest first, then of `system.log` (the last
+/// [`READ_MAX`] bytes of each).
 pub(super) fn read_system_log(dir: &Path) -> Vec<String> {
-    let mut out = Vec::new();
-    for name in ["system.log.1", "system.log"] {
-        out.extend(read_tail(&dir.join(name)));
-    }
-    out
+    let log = dir.join("system.log");
+    let mut files = gremlin_core::log_file::copies(&log);
+    files.reverse();
+    files.push(log);
+    files.iter().flat_map(|path| read_tail(path)).collect()
 }
 
 /// The whole lines in the last [`READ_MAX`] bytes of `path` (none when it can't be read).

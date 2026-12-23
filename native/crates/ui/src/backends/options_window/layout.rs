@@ -106,6 +106,14 @@ const KEY_TITLES: &[(&str, &str)] = &[
         "global/control/allow-other-programs",
         "Allow control from other programs",
     ),
+    // Options › Logs (01 S248), by full key: the old `debug/trace/max-mb` keeps its own name.
+    ("global/logs/max-mb", "Each log is up to (MB)"),
+    ("global/logs/copies", "Older copies to keep of each log"),
+    (
+        "global/logs/trace-max-mb",
+        "Trace file (trace.log) up to (MB)",
+    ),
+    ("global/logs/crash-dumps", "Crash dumps to keep"),
 ];
 
 /// `LAYOUT`: the sidebar sections, their groups and the stored keys in each.
@@ -137,13 +145,6 @@ const LAYOUT: &[(&str, &[(&str, &[Row])])] = &[
             ),
             ("vJoy", &[("global", "vjoy", "keep-alive")]),
             ("Control", &[("global", "control", "allow-other-programs")]),
-            (
-                "Diagnostics",
-                &[
-                    ("global", "general", "debug"),
-                    ("global", "general", "log-when-not-responding"),
-                ],
-            ),
             (
                 "History",
                 &[
@@ -230,12 +231,42 @@ const LAYOUT: &[(&str, &[(&str, &[Row])])] = &[
             ("", &[("global", "files", "modules-folder")]),
             ("", &[("global", "files", "scripts-folder")]),
             ("", &[("global", "files", "export-folder")]),
-            ("", &[("global", "files", "logs-folder")]),
             ("", &[("global", "files", "history-folder")]),
             ("", &[("global", "files", "plugins-folder")]),
         ],
     ),
+    // Every setting that affects log files, and only those (01 S248, picture 1b): the logs
+    // folder, the Diagnostic logs level and Log When Not Responding keep their keys; the sizes,
+    // copies and crash dumps kept are the `logs` group's.
+    (
+        "Logs",
+        &[
+            ("", &[("global", "files", "logs-folder")]),
+            (
+                "",
+                &[
+                    ("global", "general", "debug"),
+                    ("global", "general", "log-when-not-responding"),
+                ],
+            ),
+            ("", LOG_FILE_ROWS),
+        ],
+    ),
 ];
+
+/// The Logs page's rows of sizes and copies (01 S248), in the picture's order.
+const LOG_FILE_ROWS: &[Row] = &[
+    ("global", "logs", "max-mb"),
+    ("global", "logs", "copies"),
+    ("global", "logs", "trace-max-mb"),
+    ("global", "logs", "crash-dumps"),
+];
+
+/// `GROUP_NOTES`: a line under a group's card, by the group's first row (01 S248).
+const GROUP_NOTES: &[(Row, &str)] = &[(
+    ("global", "logs", "max-mb"),
+    "When a log is full, the oldest copy is deleted.",
+)];
 
 /// `SHOWN_CHOICES`: choices shown in other words than they are stored.
 const SHOWN_CHOICES: &[(Row, &[(&str, &str)])] = &[
@@ -332,6 +363,13 @@ fn owned(row: Row) -> Key {
 /// `key in HIDDEN`.
 pub fn is_hidden(key: &Key) -> bool {
     HIDDEN.iter().any(|row| same(*row, key))
+}
+
+/// The line under a group's card, by its rows (01 S248), else "".
+pub fn group_note(keys: &[Key]) -> &'static str {
+    keys.first()
+        .and_then(|first| GROUP_NOTES.iter().find(|(row, _)| same(*row, first)))
+        .map_or("", |(_, note)| *note)
 }
 
 /// `GROUP_ORDER.get(name, 50)`.

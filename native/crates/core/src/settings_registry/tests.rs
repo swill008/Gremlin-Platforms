@@ -234,3 +234,37 @@ fn the_history_folder_row_says_it_takes_effect_on_the_next_start() {
         .description
         .ends_with("Takes effect on the next start."));
 }
+
+/// Options › Logs (01 S248): the four log settings are registered with the numbers the one
+/// owner of log rotation holds (`log_file::limits`), and the trace's own size key is gone (the
+/// trace size is `global/logs/trace-max-mb`). Fails on the old code: there was no `logs` group
+/// and the trace kept `debug/trace/max-mb`.
+#[test]
+fn the_logs_settings_are_the_log_rotation_owners_numbers() {
+    use crate::log_file::limits::{GROUP, SECTION, SETTINGS};
+    let listed: Vec<&Spec> = group(SECTION, GROUP).collect();
+    assert_eq!(listed.len(), SETTINGS.len());
+    for (spec, setting) in listed.iter().zip(SETTINGS) {
+        assert_eq!(spec.name, setting.name);
+        assert_eq!(spec.kind, PropertyType::Int, "{}", spec.name);
+        assert_eq!(default_json(spec), json!(setting.default), "{}", spec.name);
+        assert_eq!(
+            properties_json(spec),
+            json!({"min": setting.low, "max": setting.high}),
+            "{}",
+            spec.name
+        );
+        assert!(spec.expose, "{} is an Options row", spec.name);
+    }
+    assert!(!SPECS
+        .iter()
+        .any(|s| (s.section, s.group, s.name) == ("debug", "trace", "max-mb")));
+    // A saved value out of range reads as the default.
+    let config = config();
+    register_with(&config, "D", "P").expect("registered");
+    config
+        .set(SECTION, GROUP, "copies", Value::Int(3))
+        .expect("set");
+    let limits = crate::log_file::Limits::from_config(&config);
+    assert_eq!((limits.max_bytes, limits.copies), (1024 * 1024, 3));
+}
