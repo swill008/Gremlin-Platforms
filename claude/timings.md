@@ -3264,3 +3264,5 @@ progress updates). Log those from now on so whole-batch quotes are measured.
 | 2026-12-23 | Lead's install of the fixed build (exit save, wait, silent install, start) | lead install | rough guess 5 min | 2 min | 02:08-02:10 |
 | 2026-12-23 | NT-POST2: installed-build fixes check (85 of 85, 6 defects fixed) | agent test run | rough guess 15-30 min | 8 min | 02:11-02:19 |
 | 2026-12-23 | NF-RECORDS3: handover subsection, post-install audit, to-do 243-248 removed, timing rows | agent docs | rough guess 5-10 min | 6 min | 02:20-02:26 |
+| 2026-12-23 | Growing-buttons check: FIND-QML, FIND-RUST (Sonnet, read only) | read-only scout | 1-6 min | 1-2 min | 06:36-06:38; FIND-QML 28 candidates, FIND-RUST 1 |
+| 2026-12-23 | Growing-buttons check: VERIFY-QML, VERIFY-RUST (Sonnet, read only) | independent code review | 3-7 min | 2-4 min | 06:37-06:41; whole workflow 2.2 min wall clock |
