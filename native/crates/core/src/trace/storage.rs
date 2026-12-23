@@ -49,20 +49,48 @@ impl Tracer {
             .map_or(0, file_io::Writer::rotations)
     }
 
+    /// Starts the writer and the file reads on `threads` instead of the program's list (tests:
+    /// a quit of their own). Before tracing is on.
+    #[cfg(test)]
+    pub(super) fn with_threads(self, threads: &'static crate::threads::Registry) -> Self {
+        self.state().threads = threads;
+        self
+    }
+
+    /// The writer's queue (tests: hold the writer so lines stay queued).
+    #[cfg(test)]
+    pub(super) fn file_queue(&self) -> Option<Arc<file_io::Queue>> {
+        self.state().file.as_ref().map(file_io::Writer::queue)
+    }
+
     /// trace.log's size as the writer last saw it ([`Tracer::file_facts`]): no wait and no disk
     /// access, so the window's thread may ask. After [`Tracer::file_sync`] it counts every line.
     pub fn file_size(&self) -> u64 {
         self.file_facts().size
     }
 
-    /// The numbers the Trace tab shows of trace.log and trace.log.1, as the writer last read
-    /// them: no disk access on the caller's thread (the writer refreshes them in the
-    /// background after each call). Before the file has a folder: all empty.
+    /// The numbers the Trace tab shows of trace.log and trace.log.1, as last read: no disk
+    /// access on the caller's thread (they are read again in the background after a call: by
+    /// the writer, or before tracing was first on by a metadata read that opens neither file,
+    /// 01 S149). Before the file has a folder: all empty.
     pub fn file_facts(&self) -> FileFacts {
-        self.state()
-            .file
-            .as_ref()
-            .map_or_else(FileFacts::default, file_io::Writer::facts)
+        let (path, facts, now, threads) = {
+            let s = self.state();
+            if let Some(writer) = s.file.as_ref().filter(|w| w.running()) {
+                return writer.facts();
+            }
+            let Some(dir) = s.dir.as_ref() else {
+                return FileFacts::default();
+            };
+            (
+                dir.join(FILE_NAME),
+                Arc::clone(&s.facts),
+                s.clock.monotonic(),
+                s.threads,
+            )
+        };
+        facts.read_later(path, now, threads);
+        facts.get()
     }
 
     /// trace.log's size before it rolls over, in MB: the option `logs/trace-max-mb`
@@ -336,34 +364,55 @@ impl Tracer {
         }
     }
 
-    /// Empties trace.log in place and clears the view; trace.log.1 is left alone (01 S149,
-    /// S249). Works while tracing is on (the next line starts at the top of the empty file).
-    /// Err: the file and why (nothing else changes then).
-    pub fn clear_file(&self) -> Result<(), String> {
-        let (dir, writer) = {
+    /// Clear Log: empties trace.log in place and clears the view; trace.log.1 is left alone
+    /// (01 S149, S249). Works while tracing is on (the lines traced before the click are
+    /// written first, the next line starts at the top of the empty file). Returns at once, so
+    /// the window's thread may call it even while a slow disk keeps the queue full: the
+    /// writer (or, before tracing was first on, a short thread of its own) empties the file,
+    /// then the view is cleared, the EVENT line "Trace file cleared" written and `done` called
+    /// there with `Ok`; with Err (the file and why) nothing else changes.
+    pub fn clear_file_then(&self, done: impl FnOnce(Result<(), String>) + Send + 'static) {
+        let (dir, writer, facts, threads) = {
             let s = self.state();
-            (s.dir.clone(), s.file.clone())
+            (
+                s.dir.clone(),
+                s.file.clone(),
+                Arc::clone(&s.facts),
+                s.threads,
+            )
         };
         let Some(dir) = dir else {
-            return Ok(());
+            done(Ok(()));
+            return;
         };
-        // The writer empties the file (the state lock is free while it does).
-        match writer {
-            Some(writer) => writer.clear()?,
-            None => {
-                let path = dir.join(FILE_NAME);
-                if path.exists() {
-                    File::create(&path).map_err(|e| format!("{}: {e}", path.display()))?;
+        let me = Arc::downgrade(&self.inner);
+        let finish: file_io::Reply = Box::new(move |result| {
+            if let (Ok(()), Some(inner)) = (&result, me.upgrade()) {
+                let tracer = Tracer { inner };
+                {
+                    let mut s = tracer.state();
+                    s.lines.clear();
+                    s.version += 1;
                 }
+                tracer.event("Trace file cleared");
             }
+            done(result);
+        });
+        match writer.filter(file_io::Writer::running) {
+            Some(writer) => writer.clear_then(finish),
+            None => file_io::clear_alone(dir.join(FILE_NAME), facts, threads, finish),
         }
-        {
-            let mut s = self.state();
-            s.lines.clear();
-            s.version += 1;
-        }
-        self.event("Trace file cleared");
-        Ok(())
+    }
+
+    /// [`Tracer::clear_file_then`] for a caller on a worker (the Log Files window's Empty):
+    /// waits up to 5 s for the result.
+    pub fn clear_file(&self) -> Result<(), String> {
+        let (done, wait) = std::sync::mpsc::sync_channel(1);
+        self.clear_file_then(move |result| {
+            let _ = done.send(result);
+        });
+        wait.recv_timeout(file_io::WAIT)
+            .unwrap_or_else(|_| Err("the trace file writer did not answer".to_owned()))
     }
 
     /// Writes the pending axis and OSC lines now (the flush timer's job; for tests and Stop).

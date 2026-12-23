@@ -12,10 +12,11 @@
 //! as the old reader did (`python_float`).
 
 use std::collections::{HashMap, HashSet};
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
 
 use gremlin_core::clock::Clock;
 use gremlin_core::pyfloat::python_float;
+use gremlin_core::sync::lock;
 use gremlin_core::trace::{self as core_trace, DeviceKey, Kind, OscArea, Row, Tracer};
 use gremlin_core::trace_memory::{MemoryPart, QtCategory};
 use gremlin_core::trace_response::Part as ResponsePart;
@@ -40,6 +41,9 @@ pub struct RustTraceBackend {
     targets: Arc<dyn TraceTargets>,
     clock: Arc<dyn Clock>,
     offset: Arc<dyn Fn(i64) -> Option<i32> + Send + Sync>,
+    /// The last Clear Log's result, put here by the trace's writer when it is done and taken by
+    /// the tab's next refresh.
+    clear_result: Arc<Mutex<Option<String>>>,
 }
 
 impl RustTraceBackend {
@@ -49,6 +53,7 @@ impl RustTraceBackend {
             targets,
             clock,
             offset: Arc::new(process_paths::local_offset),
+            clear_result: Arc::default(),
         }
     }
 
@@ -347,8 +352,15 @@ impl TraceEnv for RustTraceBackend {
         self.tracer.clear_view();
     }
 
-    fn clear_file(&self) -> String {
-        self.tracer.clear_file().err().unwrap_or_default()
+    fn clear_file(&self) {
+        let result = Arc::clone(&self.clear_result);
+        self.tracer.clear_file_then(move |done| {
+            *lock(&result) = Some(done.err().unwrap_or_default());
+        });
+    }
+
+    fn take_clear_result(&self) -> Option<String> {
+        lock(&self.clear_result).take()
     }
 
     fn set_axis_rate(&self, text: &str) -> String {

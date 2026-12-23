@@ -131,12 +131,19 @@ impl State {
 
     // --- the file (rotating, one backup) ---
 
+    /// Starts trace.log's writer (tracing on), again after it stopped at a quit.
     pub(super) fn open_file(&mut self) {
-        if self.file.is_some() {
+        if self.file.as_ref().is_some_and(file_io::Writer::running) {
             return;
         }
         let Some(dir) = self.dir.clone() else { return };
-        self.file = file_io::Writer::start(dir, Arc::clone(&self.clock), self.config_slot.clone());
+        self.file = file_io::Writer::start(file_io::Start {
+            dir,
+            clock: Arc::clone(&self.clock),
+            config: self.config_slot.clone(),
+            facts: Arc::clone(&self.facts),
+            threads: self.threads,
+        });
     }
 
     /// trace.log's size limit in MB: Options > Logs' **Trace file (trace.log) up to (MB)**, read

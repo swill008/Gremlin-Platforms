@@ -379,8 +379,13 @@ struct State {
     last_raw: HashMap<InputKey, (f64, SystemTime)>,
     last_written: HashMap<(u32, Kind, u32), (f64, SystemTime)>,
 
-    /// trace.log's writer thread (started with the folder).
+    /// trace.log's writer thread (started when tracing is first on).
     file: Option<file_io::Writer>,
+    /// The numbers the Trace tab shows of trace.log and trace.log.1 (the writer's, and before
+    /// it runs a metadata read's).
+    facts: Arc<file_io::Facts>,
+    /// The thread list the writer and the file reads are started on (the program's).
+    threads: &'static crate::threads::Registry,
     /// Where the writer reads the size limit.
     config_slot: file_io::ConfigSlot,
     /// Saved rows that were not valid JSON at the load: never written back.

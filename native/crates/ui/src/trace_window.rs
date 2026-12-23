@@ -198,8 +198,11 @@ pub trait TraceEnv: Send + Sync {
     /// Selects or clears the row with that key; an unknown key changes nothing.
     fn set_row(&self, row: &str, on: bool);
     fn clear_view(&self);
-    /// Empties trace.log in place (trace.log.1 stays): "" when done, else why not.
-    fn clear_file(&self) -> String;
+    /// Clear Log: starts emptying trace.log in place (trace.log.1 stays) and returns at once,
+    /// on the window's thread too; the result comes through `take_clear_result`.
+    fn clear_file(&self);
+    /// The last Clear Log's result once it is done, given once: "" when emptied, else why not.
+    fn take_clear_result(&self) -> Option<String>;
     /// "" when saved, else why the value was refused.
     fn set_axis_rate(&self, text: &str) -> String;
 }
@@ -636,6 +639,12 @@ impl TraceView {
     pub fn refresh(&mut self) {
         let env = self.env.clone();
         let mut notify = false;
+        // A Clear Log done since: its failure shows, and the lines are read again.
+        if let Some(result) = env.take_clear_result() {
+            self.clear_error = result;
+            self.version = -1;
+            notify = true;
+        }
         let since = since_text(env.as_ref());
         let notice = env.notice();
         let size = env.file_size();
@@ -881,12 +890,16 @@ impl TraceView {
     }
 
     /// Clear Log: empties trace.log in place (trace.log.1 stays, S149 (5)) and clears the
-    /// view. A failure shows in the tab.
+    /// view. Never waits for the disk: the trace's writer does it, and the result shows when it
+    /// is done (now, or at a later refresh). A failure shows in the tab.
     pub fn clear_file(&mut self) {
-        self.clear_error = self.env.clear_file();
-        self.version = -1;
-        self.refresh();
-        self.events.push(Event::Changed);
+        self.env.clear_file();
+        if let Some(result) = self.env.take_clear_result() {
+            self.clear_error = result;
+            self.version = -1;
+            self.refresh();
+            self.events.push(Event::Changed);
+        }
     }
 
     pub fn dismiss_clear_error(&mut self) {

@@ -54,6 +54,8 @@ impl Tracer {
                 last_raw: HashMap::new(),
                 last_written: HashMap::new(),
                 file: None,
+                facts: Arc::default(),
+                threads: crate::threads::global(),
                 config_slot: Arc::default(),
                 config: None,
                 unread: BTreeSet::new(),
