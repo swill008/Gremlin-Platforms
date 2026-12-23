@@ -881,7 +881,7 @@ ApplicationWindow {
             Item { Layout.fillWidth: true }
             // Only the checkboxes on screen change; Save Module writes them (80).
             Button {
-                objectName: "moduleTickAll"
+                objectName: "moduleSelectAll"
                 actionId: "moduleSetup.selectAll"
                 text: "Select All"
                 focusPolicy: Qt.NoFocus

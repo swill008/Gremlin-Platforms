@@ -707,14 +707,14 @@ impl ScreenSaverState {
         }
     }
 
-    /// `setWakeTicked` (S30).
-    pub fn set_wake_ticked(
+    /// `setWakeSelected` (S30).
+    pub fn set_wake_selected(
         &mut self,
         be: &dyn ScreenSaverBackend,
         physical_id: &str,
-        ticked: bool,
+        selected: bool,
     ) {
-        let Some(step) = self.wake.set_ticked(physical_id, ticked) else {
+        let Some(step) = self.wake.set_selected(physical_id, selected) else {
             return;
         };
         if let Some(trace) = step.trace {

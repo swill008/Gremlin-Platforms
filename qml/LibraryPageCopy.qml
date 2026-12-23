@@ -372,7 +372,7 @@ Item {
     }
 
     // library.profiles.selectAll (the window declares it, it asks the open page).
-    function profilesTickAll() { _profiles.tickAll() }
+    function profilesSelectAll() { _profiles.selectAll() }
     Component.onCompleted: {
         parts = {}
     }

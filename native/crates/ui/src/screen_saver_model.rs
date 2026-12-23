@@ -199,10 +199,10 @@ pub mod qobject {
         #[qinvokable]
         fn refresh_devices(self: Pin<&mut ScreenSaverModeModel>);
         #[qinvokable]
-        fn set_wake_ticked(
+        fn set_wake_selected(
             self: Pin<&mut ScreenSaverModeModel>,
             physical_id: &QString,
-            ticked: bool,
+            selected: bool,
         );
         #[qinvokable]
         fn wake_tab_open(self: Pin<&mut ScreenSaverModeModel>, is_open: bool);
@@ -836,9 +836,9 @@ impl qobject::ScreenSaverModeModel {
     fn refresh_devices(self: Pin<&mut Self>) {
         self.with((), |st, be| st.refresh_devices(be));
     }
-    fn set_wake_ticked(self: Pin<&mut Self>, physical_id: &QString, ticked: bool) {
+    fn set_wake_selected(self: Pin<&mut Self>, physical_id: &QString, selected: bool) {
         let id = physical_id.to_string();
-        self.with((), |st, be| st.set_wake_ticked(be, &id, ticked));
+        self.with((), |st, be| st.set_wake_selected(be, &id, selected));
     }
     fn wake_tab_open(self: Pin<&mut Self>, is_open: bool) {
         self.with((), |st, be| st.wake_tab_open(be, is_open));

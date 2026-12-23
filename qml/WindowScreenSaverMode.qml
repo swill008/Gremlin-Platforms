@@ -173,7 +173,7 @@ ApplicationWindow {
                      { name: "on", type: "bool", required: true, about: "True to let the device wake the PC." }],
               enabled: function(a) { return _win._ok(_ssm.wakeRows, a.row) },
               reason: function(a) { return "No device called " + a.row + "." },
-              run: function(a) { _ssm.setWakeTicked(_win._need(_ssm.wakeRows, a.row).id, !!a.on) } }
+              run: function(a) { _ssm.setWakeSelected(_win._need(_ssm.wakeRows, a.row).id, !!a.on) } }
         ])
     }
     Component.onDestruction: Commands.closeWindow(_actions)
@@ -1192,7 +1192,7 @@ ApplicationWindow {
                                 spacing: Style.dp(8)
                                 CheckBox {
                                     id: _wakeTick
-                                    objectName: "ssmWakeTick"
+                                    objectName: "ssmWakeSelect"
                                     actionId: "screenSaver.wake.select"
                                     // What is saved, read again after every change.
                                     property bool shown: !!_wakeRow.modelData.ticked

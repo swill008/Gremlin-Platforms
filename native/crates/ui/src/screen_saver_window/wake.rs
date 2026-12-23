@@ -234,9 +234,9 @@ impl WakeState {
             .collect()
     }
 
-    /// `setWakeTicked` (S30): a tick set or cleared by hand; the trace line, and the caller
+    /// `setWakeSelected` (S30): a selection set or cleared by hand; the trace line, and the caller
     /// saves. `None` for an unknown row.
-    pub fn set_ticked(&mut self, physical_id: &str, ticked: bool) -> Option<WakeStep> {
+    pub fn set_selected(&mut self, physical_id: &str, selected: bool) -> Option<WakeStep> {
         let row = self.rows.iter_mut().find(|r| r.id == physical_id)?;
         let trace = format!(
             "Wake PC: {} {} by hand",
@@ -245,10 +245,10 @@ impl WakeState {
             } else {
                 &row.name
             },
-            if ticked { "selected" } else { "cleared" }
+            if selected { "selected" } else { "cleared" }
         );
-        row.ticked = ticked;
-        row.how = if ticked { HOW_YOU } else { HOW_UNTICK }.into();
+        row.ticked = selected;
+        row.how = if selected { HOW_YOU } else { HOW_UNTICK }.into();
         Some(WakeStep {
             trace: Some(trace),
             save: true,
