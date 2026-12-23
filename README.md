@@ -25,6 +25,7 @@ The main features are:
 - Sharing a device with someone else as one file, with its images and sounds and nothing that names you
 - Editing a device while it isn't plugged in
 - Plugins that add support for another program: the first, Elite Dangerous: Commands, lists the game's 441 commands and maps each one to a control on your stick
+- Tools for finding a problem: the Live Log Reader with its Trace tab, a check of your install (the doctor), and Save Diagnostics, which gathers the files you choose into one zip after a privacy check. Merged but not built yet (the tour build of 2026-12-23): a Log Files window (Debug › Log Files…) to look at and clear the program's logs, Options › Logs for how much each log keeps, and a Save Diagnostics file tree with a Suggested choice, a description box, a Running now file and a Show Zip File button
 
 Gremlin-Platforms provides a graphical user interface which allows commonly performed tasks, such as input remapping, axis response curve setups, and macro recording to be performed easily. Functionality that is not accessible via the UI can be added through your own Scripts.
 

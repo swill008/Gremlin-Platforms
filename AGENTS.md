@@ -98,6 +98,17 @@ changed, and the lint; CI runs everything after the push.
   type, listed in the folder's `qmldir`.
 - Every window and control change is checked off-screen at the user's scale before it is
   called done; `test/qml` holds the stand-alone piece tests.
+- Words people read follow the glossary. A checkbox is "selected" and "cleared", and the
+  running profile is "the profile is running"; `test/unit/test_checkbox_words.py`
+  scans the QML text, Help, the glossary and the spec statements.
+- A list with more to scroll always shows its scroll bar, and a button or drop-down whose text holds a user's name
+  or a list has a width limit with "..." and a tool tip; `test/unit/test_scroll_bars_and_growing_text_qml.py` checks both.
+- Every Help "Show me" link must name a real option, menu item, toolbar button or page, read from its owner
+  (`test/unit/test_help_show_links.py`).
+- Windows made by the 2026-12-23 tour build (merged on `mem/tools`, not built yet): the Log Files window
+  (`qml/WindowLogFiles.qml`, Debug › Log Files…), the Options › Logs page, the reworked Trace tab
+  (`qml/LiveLogTrace.qml`: the folding list, State as one folded line) and Save Diagnostics with its file tree,
+  Suggested, the Running now file and Show Zip File (`qml/DialogSaveDiagnostics.qml`, `qml/DiagnosticsFileTree.qml`).
 
 ### Splitting a big window's QML
 
@@ -121,7 +132,7 @@ An action is native code in `native/crates/actions` (one file per action) plus i
 The program lives in the Cargo workspace `native/`. A pure move uses `Spec: none (no behaviour change)`.
 
 - A window, page, card or list build asks the device facts through one per-build snapshot (`AskOnce` / `build_facts()`), never per row; live values ask directly. Guard tests enforce it.
-- A reusable measuring or diagnosis tool you build (counts or timings per build or stage) goes into Debug › Live Log › Trace as named Response Times steps under its own sub-row (or its own trace row), unticked by default, and is documented in 01-app-shell S205; see the project CLAUDE.md, "Reusable measuring tools go into the trace".
+- A reusable measuring or diagnosis tool you build (counts or timings per build or stage) goes into Debug › Live Log › Trace as named Response Times steps under its own sub-row (or its own trace row), not selected by default, and is documented in 01-app-shell S205; see the project CLAUDE.md, "Reusable measuring tools go into the trace".
 
 ### Workspace
 
@@ -173,6 +184,16 @@ Ask the owner; don't answer the question a second time somewhere else.
   test in `actions/tests/pack_refs_types.rs` fails for a file that is neither.
 - What may leave the PC in a device file: `core/src/share_file.rs`, the last step of every
   export (08 S138).
+- Finding a row by what the user sees (its key or its shown name; a name that fits several rows is
+  refused): `qml/row_lookup.js` (01 S146). No window compares row names its own way;
+  `test/unit/test_row_lookup.py` fails on one that does.
+- A device name that is shown or written: `core/src/naming.rs` `clean` (02 S151: trimmed, white space
+  squeezed, case kept). `test/unit/test_naming_rule.py` fails on another copy of the squeeze in a file that owns a name.
+- How much each log keeps, and which files are older copies or crash dumps: `core/src/log_file/limits.rs` and
+  `copies.rs`, read through `app/src/log_settings.rs` (the four Options › Logs settings, 01 S248, S249). Which group a
+  file is in for the Log Files window: `ui/src/log_files_window.rs` (01 S250).
+- The install checks: `core/src/doctor.rs`. Each part registers its own read-only checks and names its program-map
+  page; `test/unit/test_doctor_pages.py` fails for a page with neither a check nor a written reason (01 S236, S237).
 
 ### Threads, waits and time
 
