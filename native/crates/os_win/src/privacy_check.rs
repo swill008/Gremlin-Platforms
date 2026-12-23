@@ -19,9 +19,13 @@
 //!   network address, a serial that is not private); that is why it only warns.
 //! * Network addresses: dotted IPv4 other than `127.*` and `0.0.0.0`, and six-pair MAC
 //!   addresses. IPv6 and `\\server\share` names are not looked for.
-//! * Our own placeholders (`<user name>`, `<data folder>`, `(user)` ...) are blanked before a
-//!   line is read, so a user called "user" or "data" is not found inside them. Doubled
-//!   backslashes (the JSON files' escape) are read as one.
+//! * Our own placeholders (`<user name>`, `<data folder>`, `<Documents>`, `(user)` ...) are
+//!   read as one neutral character before a line is read, so a user called "user" or "data" is
+//!   not found inside them, and a path that holds one (`C:\Users\<user name>\AppData\...`) is
+//!   still one path. A run of backslashes (the JSON files' escape, once or twice over) is read
+//!   as one.
+//! * The allowed folders are compared as they are and as the scrub writes them (the user's
+//!   name replaced), so the install folder is left out in a scrubbed text too (01 S240).
 
 use std::path::PathBuf;
 
@@ -29,7 +33,8 @@ use gremlin_core::pytext;
 use serde_json::{json, Map, Value};
 
 use crate::diagnostics::{
-    matches_at, replace_name, DATA_FOLDER, LIBRARY_FOLDER, USER, USER_FOLDER, USER_IN_NAMES,
+    known_folder_marks, matches_at, replace_name, scrub, DATA_FOLDER, LIBRARY_FOLDER, USER,
+    USER_FOLDER, USER_IN_NAMES,
 };
 
 /// What the computer name becomes in the zip's texts.
@@ -230,11 +235,7 @@ pub fn check(
     computer: &[String],
     allowed: &[PathBuf],
 ) -> PrivacyReport {
-    let allowed: Vec<String> = allowed
-        .iter()
-        .map(|p| path_key(&p.to_string_lossy()))
-        .filter(|p| !p.is_empty())
-        .collect();
+    let allowed = allowed_keys(allowed, names, computer);
     let mut findings = Vec::new();
     for (file, text) in entries {
         for (index, raw) in text.lines().enumerate() {
@@ -259,10 +260,15 @@ pub fn check(
     PrivacyReport { findings }
 }
 
-/// The line with our own placeholders blanked and doubled backslashes made single.
+/// What stands for one of our placeholders while a line is read: a character that is no letter,
+/// digit, control character or path end, so a placeholder inside a path does not end the path.
+const PLACEHOLDER: char = '\u{E000}';
+
+/// The line with each of our placeholders made [`PLACEHOLDER`] and every run of backslashes (the
+/// JSON files' escape) made one.
 fn neutral(line: &str) -> String {
     let mut text = line.to_owned();
-    for mark in [
+    let fixed = [
         USER,
         COMPUTER,
         USER_FOLDER,
@@ -270,10 +276,34 @@ fn neutral(line: &str) -> String {
         LIBRARY_FOLDER,
         USER_IN_NAMES,
         COMPUTER_IN_NAMES,
-    ] {
-        text = text.replace(mark, "\u{1}");
+    ];
+    for mark in fixed.into_iter().chain(known_folder_marks()) {
+        text = text.replace(mark, &PLACEHOLDER.to_string());
     }
-    text.replace("\\\\", "\\")
+    let mut out = String::with_capacity(text.len());
+    for c in text.chars() {
+        if c != '\\' || !out.ends_with('\\') {
+            out.push(c);
+        }
+    }
+    out
+}
+
+/// The allowed folders as compared: as written, and as the scrub writes them (the user's name
+/// and the computer's name replaced), each read as [`neutral`] reads a line.
+fn allowed_keys(allowed: &[PathBuf], names: &[String], computer: &[String]) -> Vec<String> {
+    let mut keys: Vec<String> = Vec::new();
+    for folder in allowed {
+        let raw = folder.to_string_lossy();
+        let scrubbed = scrub_computer(&scrub(&raw, names), computer);
+        for form in [raw.to_string(), scrubbed] {
+            let key = path_key(&neutral(&form));
+            if !key.is_empty() && !keys.contains(&key) {
+                keys.push(key);
+            }
+        }
+    }
+    keys
 }
 
 /// A path as compared: backslashes, lower case.
@@ -336,6 +366,16 @@ fn email_hits(line: &[char], out: &mut Vec<Kind>) {
     }
 }
 
+/// True when the word "version" stands anywhere earlier on the line, in any case: a dotted
+/// number after it is a version (as in "Version of our file: 1.0.0.0"), not an address.
+fn version_earlier(line: &[char], start: usize) -> bool {
+    let before: String = line[..start]
+        .iter()
+        .collect::<String>()
+        .to_ascii_lowercase();
+    before.contains("version")
+}
+
 /// True when the word just before `start` (past spaces, `:` or `=`) is a version word such as
 /// "Version", "v", "ver", "build" or "release": the dotted number is then a version, not an address.
 fn after_version_word(line: &[char], start: usize) -> bool {
@@ -381,6 +421,7 @@ fn network_hits(line: &[char], out: &mut Vec<Kind>) {
             && word_edge(before)
             && before != Some('.')
             && !after_version_word(line, start)
+            && !version_earlier(line, start)
             && after.is_none_or(|c| !c.is_ascii_alphanumeric())
         {
             out.push(Kind::NetworkAddress);

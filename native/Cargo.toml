@@ -109,6 +109,8 @@ windows = { version = "0.62.2", features = [
     "Win32_UI_Input",
     "Win32_UI_Input_KeyboardAndMouse",
     "Win32_UI_Shell",
+    # Save Diagnostics scrub (os_win diagnostics/scrub.rs, 01 S132): CoTaskMemFree for SHGetKnownFolderPath.
+    "Win32_System_Com",
     # The System row (os_win system_watch.rs, 01 S228): a screen's scale (GetDpiForMonitor).
     "Win32_UI_HiDpi",
     "Win32_UI_WindowsAndMessaging",
