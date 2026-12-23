@@ -208,6 +208,12 @@ pub(crate) fn state_json() -> Value {
     GLOBAL.previous().json()
 }
 
+/// Whether the last run ended cleanly, as this start found it (Save Diagnostics' Suggested,
+/// 01 S251: the older log copies go in too after a run that didn't).
+pub(crate) fn last_run_clean() -> bool {
+    GLOBAL.previous().clean
+}
+
 /// The doctor's "previous run" check (01 S236).
 pub(crate) fn checks() -> Vec<DoctorCheck> {
     vec![DoctorCheck {

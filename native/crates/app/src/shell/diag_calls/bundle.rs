@@ -90,7 +90,7 @@ pub(super) fn support_bundle(
             Code::Refused,
         ));
     }
-    let folder = p.data_dir.join("diagnostics");
+    let folder = crate::diag_source::diagnostics_dir(&p.data_dir);
     if p.test_mode && !folder.starts_with(&p.home) {
         return Err(CallError::new(
             "In test mode the zip is written only below the test home.",

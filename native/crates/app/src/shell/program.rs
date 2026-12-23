@@ -1077,7 +1077,7 @@ impl AppProgram {
         };
         let logs = folders.logs_dir();
         // The folder Save Diagnostics writes to (`support.bundle`).
-        let diagnostics = self.user_folder.join("diagnostics");
+        let diagnostics = crate::diag_source::diagnostics_dir(&self.user_folder);
         super::crash_calls::register(api, logs.clone(), diagnostics.clone());
         super::dump_calls::register(api, diagnostics, Arc::new(super::dump_calls::WindowsSource));
         super::devhist_calls::register(api, &logs);

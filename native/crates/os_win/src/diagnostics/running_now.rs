@@ -11,7 +11,7 @@ use gremlin_core::doctor::Scope;
 pub const FILE_NAME: &str = "running-now.txt";
 
 /// Which part a section's full text needs (01 S236: profile, settings and network details are
-/// in full only when that part is selected).
+/// in full only when that part is selected; the Health findings are profile details).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Needs {
     Nothing,
@@ -25,7 +25,7 @@ pub const SECTIONS: [(&str, &str, Needs); 10] = [
     ("threads", "Threads and the input queue", Needs::Nothing),
     ("stacks", "Stack sample of every thread", Needs::Nothing),
     ("memory", "Memory", Needs::Nothing),
-    ("health", "Health findings", Needs::Nothing),
+    ("health", "Health findings", Needs::Profile),
     ("last-run", "Last run and the crash list", Needs::Nothing),
     ("hidhide", "HidHide", Needs::Settings),
     ("screens", "Screens", Needs::Nothing),
@@ -74,4 +74,51 @@ pub fn build(sections: &[RunningSection], scope: Scope) -> String {
         }
     }
     out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// 01 S236, S254: the Health findings name the open profile's devices, inputs and actions,
+    /// so the file gives their count only when The open profile isn't selected. Fails on the
+    /// old code: the section needed nothing, so every finding was written in full.
+    #[test]
+    fn the_health_findings_are_counts_only_without_the_open_profile() {
+        let health = RunningSection {
+            id: "health",
+            full: Ok(
+                "1 binding\nT.16000M / Default / Button 3 (Remap): unbound: no action\n".into(),
+            ),
+            short: "1 binding with findings".into(),
+        };
+        let sections = [health];
+        let off = Scope {
+            profile: false,
+            settings: true,
+        };
+        let text = build(&sections, off);
+        assert!(
+            text.contains("== Health findings ==\n1 binding with findings"),
+            "{text}"
+        );
+        assert!(
+            text.contains("\"The open profile\" isn't selected"),
+            "{text}"
+        );
+        assert!(
+            !text.contains("T.16000M") && !text.contains("Button 3"),
+            "{text}"
+        );
+        let on = Scope {
+            profile: true,
+            settings: false,
+        };
+        let text = build(&sections, on);
+        assert!(
+            text.contains("T.16000M / Default / Button 3 (Remap)"),
+            "{text}"
+        );
+        assert!(!text.contains("Details left out"), "{text}");
+    }
 }

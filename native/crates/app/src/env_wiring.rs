@@ -36,13 +36,18 @@ fn register(facts: &'static Facts) {
 /// The environment read now: the screens section when there is one, Qt's drawing method from
 /// the program's own start variables.
 fn read_now(facts: &Facts) -> Value {
+    gremlin_os_win::environment::read(&qt_drawing(), screens_now(facts)).to_json()
+}
+
+/// The facts `screens` section read now without the window titles (also Save Diagnostics'
+/// Running now, 01 S254); null while nobody registered it.
+pub(crate) fn screens_now(facts: &Facts) -> Value {
     let screens = facts
         .read(Some(SCREENS))
         .ok()
         .and_then(|mut section| section.remove(SCREENS))
         .unwrap_or(Value::Null);
-    let screens = without_windows(screens);
-    gremlin_os_win::environment::read(&qt_drawing(), screens).to_json()
+    without_windows(screens)
 }
 
 /// The screens with each screen's own fields only: the shown windows' titles that the
