@@ -498,21 +498,35 @@ fn the_tracer_control_selects_rows_through_the_tracer() {
 }
 
 /// Fails on the old code: no tracer control existed to join the dialog to the Trace tab's
-/// ticks; this proves ticks go through the one tracer and the device ids are its uuid texts.
+/// ticks; this proves ticks go through the one tracer and the device ids are its uuid texts,
+/// and that an unplugged stick the Trace tab lists is not among the countdown's devices.
 #[test]
 fn the_tracer_control_ticks_through_the_tracer() {
     struct Targets;
     impl TraceTargets for Targets {
         fn connected_devices(&self) -> Vec<crate::trace_window::Device> {
-            vec![crate::trace_window::Device {
-                uid: core_trace::uuid_text(7),
-                name: "Stick".to_owned(),
-                axes: Vec::new(),
-                buttons: 0,
-                hats: 0,
-                connected: true,
-                last_seen: None,
-            }]
+            vec![
+                crate::trace_window::Device {
+                    uid: core_trace::uuid_text(7),
+                    name: "Stick".to_owned(),
+                    axes: Vec::new(),
+                    buttons: 0,
+                    hats: 0,
+                    connected: true,
+                    last_seen: None,
+                },
+                // Listed by the Trace tab while it keeps trace settings, but not plugged in:
+                // the countdown must leave it alone (01 S213, S146 (3)).
+                crate::trace_window::Device {
+                    uid: core_trace::uuid_text(8),
+                    name: "Old stick".to_owned(),
+                    axes: Vec::new(),
+                    buttons: 0,
+                    hats: 0,
+                    connected: false,
+                    last_seen: Some("2026-12-16 17:25".to_owned()),
+                },
+            ]
         }
         fn targets(&self, _device: &str) -> std::collections::HashMap<(String, i32), String> {
             Default::default()

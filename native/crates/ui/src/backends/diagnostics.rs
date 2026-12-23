@@ -104,10 +104,13 @@ impl TraceControl for TracerControl {
             .map(core_trace::uuid_text)
             .collect()
     }
+    /// The plugged-in sticks only: the Trace tab's list also holds unplugged sticks that keep
+    /// trace settings (01 S146 (3)), and the countdown must not select those (S213).
     fn all_devices(&self) -> Vec<String> {
         self.targets
             .connected_devices()
             .into_iter()
+            .filter(|d| d.connected)
             .map(|d| d.uid)
             .collect()
     }
