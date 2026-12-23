@@ -3426,3 +3426,4 @@ progress updates). Log those from now on so whole-batch quotes are measured.
 | 2026-12-23 | Checkpoint: release build (warm-up 3m52s + rebuild 2m12s), every window off-screen (36 ok, 0 failed, 21 s), re-check 11b, control API reference regenerated, safe-save list, unit 1593/0, lint clean | build + window run + quick tests, lead | rough guess 35 min | 13 min | 14:29-14:42 |
 | 2026-12-23 | LINT-FIX (Haiku): 90 lint lines in today's new tests (annotations, line lengths) | mechanical fix | rough guess 5-10 min | 2 min | 14:39-14:41 |
 | 2026-12-23 | Lead: hand-over section 11 (from HANDOVER-DRAFT), to-do 250, follow-ups, checkpoint tag | records | rough guess 10 min | 5 min | 14:40-14:42 |
+| 2026-12-23 | BINDING-FLOW spec drafts: 10 Sonnet drafting agents (page 16 frame + 6 parts, changes 04/05, 06/08, 01/13 + glossary) then an Opus check (user: 19 a) | spec drafting | no timing data yet; rough guess 20-30 min | - | 14:56- |
