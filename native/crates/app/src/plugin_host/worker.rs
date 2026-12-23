@@ -430,11 +430,6 @@ impl Worker {
         self.pending.load(Ordering::SeqCst) > 0
     }
 
-    /// The plugin's id.
-    pub(crate) fn id(&self) -> &str {
-        &self.setup.id
-    }
-
     /// The plugin's shown name.
     pub(crate) fn name(&self) -> &str {
         &self.setup.name
