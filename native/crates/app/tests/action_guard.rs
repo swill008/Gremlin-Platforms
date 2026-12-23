@@ -16,6 +16,7 @@
 //! * `every_literal_action_id_follows_the_pattern`: `<window>.<verb>[.<object>]`, lower
 //!   camelCase parts.
 //! * `the_pinned_list_matches_the_declared_ids`: `tests/data/action_ids.txt` lists every id.
+//! * `action_guard/uses.rs`: ids used but never declared, malformed spec ids, computed-id sites.
 //!
 //! List the ids found: `cargo test -p gremlin_app --test action_guard print_action_ids --
 //! --ignored --nocapture`; rewrite the pinned list: `... write_action_ids -- --ignored`.
@@ -30,6 +31,9 @@
 use std::collections::{BTreeSet, HashMap};
 use std::fs;
 use std::path::{Path, PathBuf};
+
+#[path = "action_guard/uses.rs"]
+mod uses;
 
 /// Element types whose use is an acting control (S127).
 const COUNTED: &[&str] = &[
@@ -496,7 +500,7 @@ fn scan_qml(text: &str) -> Scan {
 
 /// Ids named in a code object literal, `{ actionId: "a.b.c", ... }`: the options of a
 /// `MenuModel.action(...)` row built in code (15 S51's keybinds menu rows, the command menu).
-fn option_ids(masked: &str) -> Vec<(usize, String)> {
+fn option_ids_all(masked: &str) -> Vec<(usize, String)> {
     let key = "actionId:";
     let mut out = Vec::new();
     let mut from = 0;
@@ -512,18 +516,25 @@ fn option_ids(masked: &str) -> Vec<(usize, String)> {
         };
         if let Some(end) = body.find('"') {
             let id = &body[..end];
-            if id_matches_pattern(id) {
-                out.push((line_of(masked, at), id.to_owned()));
-            }
+            out.push((line_of(masked, at), id.to_owned()));
         }
     }
     out
 }
 
+/// The ids of `option_ids_all` that follow the pattern (a clearly malformed one is reported by
+/// `every_spec_id_follows_the_pattern`).
+fn option_ids(masked: &str) -> Vec<(usize, String)> {
+    option_ids_all(masked)
+        .into_iter()
+        .filter(|(_, id)| id_matches_pattern(id))
+        .collect()
+}
+
 /// Ids declared through a helper function (to-do 219): a file defines `function NAME(id, ...)`
 /// that builds an action spec, and its calls pass the id as a literal first argument
 /// (`NAME("library.page.accept", ...)`). The helper's own id parameter is not a literal.
-fn helper_ids(masked: &str) -> Vec<(usize, String)> {
+fn helper_ids_all(masked: &str) -> Vec<(usize, String)> {
     let mut helpers: Vec<String> = Vec::new();
     let mut from = 0;
     while let Some(p) = masked[from..].find("function ") {
@@ -565,13 +576,20 @@ fn helper_ids(masked: &str) -> Vec<(usize, String)> {
             };
             if let Some(end) = body.find('"') {
                 let id = &body[..end];
-                if id_matches_pattern(id) {
-                    out.push((line_of(masked, at), id.to_owned()));
-                }
+                out.push((line_of(masked, at), id.to_owned()));
             }
         }
     }
     out
+}
+
+/// The ids of `helper_ids_all` that follow the pattern (a clearly malformed one is reported by
+/// `every_spec_id_follows_the_pattern`).
+fn helper_ids(masked: &str) -> Vec<(usize, String)> {
+    helper_ids_all(masked)
+        .into_iter()
+        .filter(|(_, id)| id_matches_pattern(id))
+        .collect()
 }
 
 /// Right-click menu rows built by `qml/rig_menu.js`'s own helpers (13 S127): the lines of
@@ -729,7 +747,7 @@ fn js_ids(text: &str) -> Vec<String> {
 /// `id: "a.b.c"` literals of already masked text, with their lines. A QML window declares
 /// its actions as a list of these (`Commands.defineActions(_actions, [ { id: "x.y", ... } ])`);
 /// an action no control carries (a text box, set by the control API only) has no `actionId`.
-fn spec_ids(masked: &str) -> Vec<(usize, String)> {
+fn spec_ids_all(masked: &str) -> Vec<(usize, String)> {
     let mut out = Vec::new();
     let mut from = 0;
     while let Some(p) = masked[from..].find("id") {
@@ -746,13 +764,20 @@ fn spec_ids(masked: &str) -> Vec<(usize, String)> {
         let rest = rest.trim_start();
         if let Some(body) = rest.strip_prefix('"') {
             if let Some(end) = body.find('"') {
-                if id_matches_pattern(&body[..end]) {
-                    out.push((line_of(masked, at), body[..end].to_owned()));
-                }
+                out.push((line_of(masked, at), body[..end].to_owned()));
             }
         }
     }
     out
+}
+
+/// The ids of `spec_ids_all` that follow the pattern (a clearly malformed one is reported by
+/// `every_spec_id_follows_the_pattern`).
+fn spec_ids(masked: &str) -> Vec<(usize, String)> {
+    spec_ids_all(masked)
+        .into_iter()
+        .filter(|(_, id)| id_matches_pattern(id))
+        .collect()
 }
 
 // ---- Where the action properties are declared -------------------------------------------------
