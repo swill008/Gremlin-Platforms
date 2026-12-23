@@ -34,12 +34,54 @@ pub type CheckProgress<'a> = &'a (dyn Fn(u64, u64, &str) + Sync);
 pub type CheckJob = Box<dyn FnOnce(CheckProgress<'_>) -> preview::Preview + Send>;
 
 /// What the person chose for the zip: (part id, file name) of every selected file besides the
-/// report, and the text of "Please describe your issue here" (01 S251, S253).
+/// report, and the text of "Please describe your issue here" (01 S251, S253). After a
+/// trace-first countdown (01 S213), when it started: the trace written since then goes in too.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Selection {
     pub files: Vec<(String, String)>,
     pub description: String,
+    pub trace_since: Option<std::time::SystemTime>,
 }
+
+/// What a dialog keeps for its life from its file list: the parts a change of selection can't
+/// change (the device exports, the Event Log, the module files, History), so a check doesn't
+/// make them again ([`DiagnosticsBackend::check`]). The backend makes it and reads it; dropped
+/// with the dialog.
+#[derive(Clone, Default)]
+pub struct Held(Option<Arc<dyn std::any::Any + Send + Sync>>);
+
+impl Held {
+    pub fn new<T: std::any::Any + Send + Sync>(value: T) -> Held {
+        Held(Some(Arc::new(value)))
+    }
+
+    /// What the backend kept, when it is a `T`.
+    pub fn get<T: std::any::Any + Send + Sync>(&self) -> Option<&T> {
+        self.0.as_ref()?.downcast_ref()
+    }
+}
+
+impl std::fmt::Debug for Held {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(if self.0.is_some() {
+            "Held(..)"
+        } else {
+            "Held(none)"
+        })
+    }
+}
+
+impl PartialEq for Held {
+    fn eq(&self, other: &Held) -> bool {
+        match (&self.0, &other.0) {
+            (Some(a), Some(b)) => Arc::ptr_eq(a, b),
+            (None, None) => true,
+            _ => false,
+        }
+    }
+}
+
+impl Eq for Held {}
 
 impl Selection {
     /// The parts that have at least one selected file, in the order first met.
@@ -70,13 +112,15 @@ pub trait DiagnosticsBackend: Send + Sync {
     fn collect_parts(&self, selection: &Selection) -> Option<Plan>;
     /// The dialog's file tree and the Suggested selection (01 S251), as a job: this call runs
     /// on the window's thread (it reads there what only that thread may read), the job off it
-    /// (it builds the device exports). Nothing by default.
+    /// (it builds the device exports, which the listing keeps in [`tree::Listing::held`]).
+    /// Nothing by default.
     fn list(&self) -> ListJob {
         Box::new(tree::Listing::default)
     }
-    /// The privacy check of the selected files (01 S240, S252), as a job made on the window's
-    /// thread and run off it. Nothing by default.
-    fn check(&self, _selected: &[(String, String)]) -> CheckJob {
+    /// The privacy check of the selected files and the description (01 S240, S252), as a job
+    /// made on the window's thread and run off it; `held` is what the listing kept (the parts a
+    /// selection can't change are not made again). Nothing by default.
+    fn check(&self, _selection: &Selection, _held: &Held) -> CheckJob {
         Box::new(|_| preview::Preview::default())
     }
     /// Show Zip File (01 S253): File Explorer opens with `path` selected. Nothing by default.

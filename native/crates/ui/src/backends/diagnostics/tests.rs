@@ -14,6 +14,7 @@ use gremlin_os_win::diagnostics::{DiagError, Plan as ZipPlan, ProfileFacts};
 use serde_json::{json, Value};
 
 use super::*;
+use crate::diagnostics_window::{choice::Choice, tree::Tree};
 use crate::test_log::{capture_logs, logged};
 
 const GOLDEN: &str =
@@ -440,6 +441,7 @@ fn collect_parts_reads_only_the_selected_files_and_the_description() {
             ("screenshots".to_owned(), diagnostics::SHOTS_ROW.to_owned()),
         ],
         description: "The stick stops after a minute.".to_owned(),
+        trace_since: None,
     };
     let plan = plan_of(b.collect_parts(&selection).expect("a plan"));
     assert!(plan.has("devices"));
@@ -517,4 +519,70 @@ fn the_tracer_control_ticks_through_the_tracer() {
     control.tick_device(&all[0], false);
     assert!(tracer.ticked_devices().is_empty());
     assert!(!control.enabled());
+}
+
+fn zip_names(path: &Path) -> Vec<String> {
+    let zip = zip::ZipArchive::new(std::fs::File::open(path).expect("zip")).expect("archive");
+    zip.file_names()
+        .map(|name| name.expect("a name").into_owned())
+        .collect()
+}
+
+/// 01 S213: "Trace for N minutes first, then save" saves the zip with the trace it recorded.
+/// The dialog opens with no trace.log (its tree has no row for it), the countdown runs, the
+/// trace rotates once into trace.log.1 and goes on in trace.log, and the zip written when the
+/// countdown ends holds both; an older trace copy from before the countdown stays out, as
+/// Suggested left it. Fails on the old code: the zip took only the files the tree listed when
+/// the dialog opened, so the trace the countdown recorded was left out.
+#[test]
+fn the_trace_first_save_holds_the_trace_it_recorded() {
+    let base = fresh("tracefirst");
+    std::fs::write(base.join("logs").join("system.log"), "started\n").expect("log");
+    let old = base.join("logs").join("trace.log.2");
+    std::fs::write(&old, "an older trace\n").expect("old trace");
+    std::fs::File::options()
+        .write(true)
+        .open(&old)
+        .and_then(|f| {
+            f.set_modified(gremlin_core::clock::program().now() - Duration::from_secs(3600))
+        })
+        .expect("an hour old");
+    let b = backend(&base, None, "", "C:\\Users\\Zed");
+    let mut tree = Tree::waiting(b.parts());
+    tree.set_listing(b.list()());
+    assert!(
+        !tree
+            .selected()
+            .iter()
+            .any(|(_, name)| name.contains("trace")),
+        "no trace chosen when the dialog opens: {:?}",
+        tree.selected()
+    );
+    let mut choice = Choice::new();
+    choice.set_trace_first(true);
+    choice.set_minutes("1");
+    let control: Arc<dyn TraceControl> = Arc::new(NoTrace);
+    choice.begin_countdown(&control, "trace.zip");
+    // The tracer writes, rotates once, and writes on.
+    let trace = base.join("logs").join("trace.log");
+    std::fs::write(&trace, "the first part\n").expect("trace");
+    std::fs::rename(&trace, base.join("logs").join("trace.log.1")).expect("rotate");
+    std::fs::write(&trace, "the second part\n").expect("trace");
+    let ended = (0..60).find_map(|_| choice.tick());
+    assert_eq!(ended.as_deref(), Some("trace.zip"));
+    let selection = Selection {
+        files: tree.selected(),
+        description: String::new(),
+        trace_since: choice.trace_since(),
+    };
+    let plan = b.collect_parts(&selection).expect("a plan");
+    choice.end_countdown();
+    let dest = base.join("out").join("trace.zip");
+    let (ok, message) = b.save(plan, &dest.display().to_string()).expect("a result");
+    assert!(ok, "{message}");
+    let names = zip_names(&dest);
+    assert!(names.contains(&"logs/trace.log".to_owned()), "{names:?}");
+    assert!(names.contains(&"logs/trace.log.1".to_owned()), "{names:?}");
+    assert!(!names.contains(&"logs/trace.log.2".to_owned()), "{names:?}");
+    assert!(names.contains(&"logs/system.log".to_owned()), "{names:?}");
 }

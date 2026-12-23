@@ -44,6 +44,11 @@ ColumnLayout {
         }
         return out
     }
+    // The rows, and how many: the row delegates are made per count, so a click that only
+    // changes a selection or the sort keeps them (each reads its row again) and only a fold
+    // makes them anew.
+    readonly property var _list: _rows(tree)
+    readonly property int _count: _list.length
 
     RowLayout {
         Layout.fillWidth: true
@@ -137,12 +142,12 @@ ColumnLayout {
             Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 1; color: Style.line }
 
             Repeater {
-                model: _root._rows(_root.tree)
+                model: _root._count
                 delegate: Loader {
-                    required property var modelData
+                    required property int index
                     Layout.fillWidth: true
-                    sourceComponent: modelData.file ? _fileRow : _partRow
-                    property var row: modelData
+                    property var row: _root._list[index] || { part: {}, file: null }
+                    sourceComponent: row.file ? _fileRow : _partRow
                 }
             }
         }
@@ -183,14 +188,19 @@ ColumnLayout {
                     text: part.label
                     tristate: true
                     enabled: !part.fixed && !_root.locked && !!_root.tree.listed
-                    checkState: part.mark === "all" ? Qt.Checked
-                              : part.mark === "some" ? Qt.PartiallyChecked : Qt.Unchecked
+                    function _mark() {
+                        return part.mark === "all" ? Qt.Checked
+                             : part.mark === "some" ? Qt.PartiallyChecked : Qt.Unchecked
+                    }
+                    checkState: _mark()
                     // A tristate box asks here for its next state; the action does the selecting.
                     nextCheckState: function() {
                         var on = part.mark !== "all"
                         _root._run("diagnostics.part", { row: part.id, checked: on })
                         return on ? Qt.Checked : Qt.Unchecked
                     }
+                    // The row is kept across clicks: its box follows the model again.
+                    onClicked: checkState = Qt.binding(function() { return _mark() })
                 }
                 Label {
                     color: Style.fgMuted
@@ -217,10 +227,15 @@ ColumnLayout {
                 CheckBox {
                     actionId: "diagnostics.file"
                     Layout.fillWidth: true
-                    text: file.name
+                    // The name after the part's folder (the pictures); `name` stays the key.
+                    text: file.shown || file.name || ""
                     checked: !!file.selected
                     enabled: !part.fixed && !_root.locked
-                    onToggled: _root._run("diagnostics.file", { part: part.id, name: file.name, checked: checked })
+                    onToggled: {
+                        _root._run("diagnostics.file", { part: part.id, name: file.name, checked: checked })
+                        // The row is kept across clicks: its box follows the model again.
+                        checked = Qt.binding(function() { return !!file.selected })
+                    }
                     ToolTip.visible: hovered && !!file.older
                     ToolTip.text: qsTr("An older copy: Suggested leaves it out unless the last run didn't end cleanly.")
                 }

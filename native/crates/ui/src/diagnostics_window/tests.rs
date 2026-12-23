@@ -88,7 +88,7 @@ fn diagnostics_matches_python() {
                             } else {
                                 vec![]
                             },
-                            description: String::new(),
+                            ..Selection::default()
                         },
                     ));
                     let errors = fake.state.lock().unwrap().errors.clone();
@@ -190,6 +190,7 @@ fn show_zip_file_knows_the_zip_only_after_a_good_save() {
     let selection = Selection {
         files: vec![("logs".to_owned(), "system.log".to_owned())],
         description: "It froze".to_owned(),
+        trace_since: None,
     };
     assert_eq!(model.saved_path(), None);
     assert!(model.save_async("C:\\out\\diag", &selection));

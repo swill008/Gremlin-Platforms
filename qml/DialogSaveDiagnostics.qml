@@ -73,13 +73,13 @@ ApplicationWindow {
               args: [ { name: "part", type: "string", required: true,
                         about: "The part's key or shown name." },
                       { name: "name", type: "string", required: true,
-                        about: "The file's name as the list shows it." },
+                        about: "The file's name in the zip, or as the list shows it." },
                       { name: "checked", type: "bool", required: true,
                         about: "True to put the file in the zip." } ],
               enabled: picking, reason: pickReason,
               run: (a) => {
                   const p = part(a.part)
-                  const f = RowLookup.find(p.files, String(a.name), x => x.name, x => x.name)
+                  const f = RowLookup.find(p.files, String(a.name), x => x.name, x => x.shown || x.name)
                   _diag.selectFile(p.id, f.name, a.checked)
               } },
             { id: "diagnostics.suggested", text: qsTr("Suggested"),

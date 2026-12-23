@@ -84,6 +84,8 @@ pub const FAILURE_LEAD: &str = "Diagnostics not saved.";
 /// The Input Tester's files in `<data>\tester` (D-02-INPUT-TESTER addendum item 5).
 pub const TESTER_FILES: [&str; 4] = ["tester.log", "tester.log.1", "expected.json", "result.json"];
 const FALLBACK: &str = "the zip couldn't be written there";
+/// The ending of a device export's note when Export failed (`exports/X.not-exported.txt`).
+const NOT_EXPORTED: &str = ".not-exported.txt";
 /// What one window's picture is counted as before it is taken (the size shown for the
 /// screenshots part is an estimate).
 pub const SHOT_ESTIMATE_BYTES: u64 = 250 * 1024;
@@ -446,15 +448,62 @@ impl Plan {
     }
 
     /// The file (by its zip name) is chosen; the report (README.txt, versions.json) is always
-    /// in, and every window picture is when [`SHOTS_ROW`] is chosen.
+    /// in, and every window picture is when [`SHOTS_ROW`] is chosen. A device export stands for
+    /// its device: `exports/X.gmap` and its note `exports/X.not-exported.txt` (when the export
+    /// fails) are chosen together, so an export that fails at save time still leaves its note.
     pub fn wants(&self, zip_name: &str) -> bool {
+        let chosen = |name: &str| {
+            self.only_files.as_ref().is_none_or(|l| {
+                l.iter()
+                    .any(|n| n == name || (n == SHOTS_ROW && name.starts_with("screenshots/")))
+            })
+        };
+        let other_form = zip_name
+            .strip_suffix(".gmap")
+            .map(|base| format!("{base}{NOT_EXPORTED}"))
+            .or_else(|| {
+                zip_name
+                    .strip_suffix(NOT_EXPORTED)
+                    .map(|base| format!("{base}.gmap"))
+            })
+            .filter(|_| zip_name.starts_with("exports/"));
         zip_name == "versions.json"
             || zip_name == "README.txt"
-            || self.only_files.as_ref().is_none_or(|l| {
-                l.iter().any(|n| {
-                    n == zip_name || (n == SHOTS_ROW && zip_name.starts_with("screenshots/"))
-                })
+            || chosen(zip_name)
+            || other_form.is_some_and(|n| chosen(&n))
+    }
+
+    /// The trace recorded since `since` joins the chosen files (01 S213, the trace-first save):
+    /// `trace.log` and each of its older copies written since then (a rotation during the
+    /// countdown), and the logs part with them, so the zip holds the trace the countdown recorded
+    /// even when the dialog listed no trace file when it opened. A copy older than `since` stays
+    /// as chosen. Nothing when the plan takes every file.
+    pub fn take_trace_since(&mut self, since: std::time::SystemTime) {
+        let Some(logs) = self.logs.clone() else {
+            return;
+        };
+        let trace = logs.join(gremlin_core::trace::FILE_NAME);
+        let written: Vec<String> = std::iter::once(trace.clone())
+            .chain(gremlin_core::log_file::copies(&trace))
+            .filter(|path| {
+                std::fs::metadata(path)
+                    .and_then(|m| m.modified())
+                    .is_ok_and(|t| t >= since)
             })
+            .map(|path| clean_name(self, &format!("logs/{}", file_name(&path))))
+            .collect();
+        if written.is_empty() {
+            return;
+        }
+        let Some(list) = self.only_files.as_mut() else {
+            return;
+        };
+        for name in written {
+            if !list.contains(&name) {
+                list.push(name);
+            }
+        }
+        self.unticked.retain(|id| id != "logs");
     }
 
     /// Some file whose zip name starts with `prefix` is chosen.
@@ -690,6 +739,70 @@ pub fn collect_parts(
     })
 }
 
+impl Plan {
+    /// This plan, made for every part (as the dialog's file list makes it), narrowed to the
+    /// `ticked` parts as [`collect_parts`] would have made it for them, without asking the
+    /// program again: the parts a change of selection can't change (the device exports, the
+    /// Event Log, the module files, History) are read once for the dialog. The doctor's list is
+    /// left as it is (its scope follows the parts; the caller asks for it again).
+    pub fn for_parts(&self, ticked: &[&str]) -> Plan {
+        let on = |id: &str| ticked.contains(&id);
+        let keep = |id: &str, field: &Vec<Item>| if on(id) { field.clone() } else { Vec::new() };
+        Plan {
+            unticked: PARTS
+                .iter()
+                .filter(|p| !on(p.id))
+                .map(|p| p.id.to_owned())
+                .collect(),
+            profile_name: if on("profile") {
+                self.profile_name.clone()
+            } else {
+                String::new()
+            },
+            profile_text: self.profile_text.clone().filter(|_| on("profile")),
+            modules: if on("modules") {
+                self.modules.clone()
+            } else {
+                Vec::new()
+            },
+            exports: keep("exports", &self.exports),
+            history: if on("history") {
+                self.history.clone()
+            } else {
+                Vec::new()
+            },
+            vjoy_report: if on("vjoy_report") {
+                self.vjoy_report.clone()
+            } else {
+                String::new()
+            },
+            screenshots: keep("screenshots", &self.screenshots),
+            windows_errors: self.windows_errors.clone().filter(|_| on("windows-errors")),
+            running_now: if on("logs") {
+                self.running_now.clone()
+            } else {
+                Vec::new()
+            },
+            devices: self.devices.clone(),
+            versions: self.versions.clone(),
+            logs: self.logs.clone(),
+            settings: self.settings.clone(),
+            tester: self.tester.clone(),
+            names: self.names.clone(),
+            computer: self.computer.clone(),
+            doctor: self.doctor.clone(),
+            folders: self.folders.clone(),
+            made: self.made.clone(),
+            window_state: self.window_state.clone(),
+            recent_events: self.recent_events.clone(),
+            state: self.state.clone(),
+            description: self.description.clone(),
+            window_count: self.window_count,
+            only_files: self.only_files.clone(),
+        }
+    }
+}
+
 /// Saves the ticked parts as a zip at `path` (the zip's own part-file-then-rename write),
 /// returning the path. Runs on the main thread: the program is read now, the screenshots are
 /// taken now. `Err` is the sentence [`failure_text`] makes.
@@ -807,32 +920,95 @@ impl std::fmt::Display for WriteError {
     }
 }
 
-/// The names and texts of the zip's entries, README first.
-pub fn entries(plan: &Plan, max_log_bytes: u64) -> Result<Vec<(String, String)>, WriteError> {
-    let names = &plan.names;
-    let mut list: Vec<(String, String)> = Vec::new();
-    // Crash dumps in the logs folder: named in README.txt, not put in the zip (setting 27 a).
-    let mut dumps: Vec<(String, u64)> = Vec::new();
-    let mut add = |arcname: &str, text: &str| {
-        let name = clean_name(plan, arcname);
-        if plan.wants(&name) {
-            list.push((name, clean_text(plan, text)));
+/// One text entry of the zip before it is read: a text made now, or a file on disk read when the
+/// zip is written (and when the privacy check needs it, [`PrivacyCache::check_plan`]).
+pub(crate) enum Source {
+    /// The entry's text as made (scrubbed when it is read).
+    Text(String),
+    /// A file read when the zip is written. When it can't be read, its `note` entry (a
+    /// `.not-read.txt` name) says why: the note comes with the file whenever the file is chosen.
+    Disk { path: PathBuf, note: String },
+}
+
+/// One text entry: its zip name (already scrubbed as a file name) and where its text comes from.
+pub(crate) struct Pending {
+    pub name: String,
+    pub source: Source,
+}
+
+impl Pending {
+    /// The entry's name and its text as the zip writes it (scrubbed): a file is read now; one
+    /// that can't be read becomes its note.
+    pub(crate) fn read(&self, plan: &Plan, max_log_bytes: u64) -> (String, String) {
+        match &self.source {
+            Source::Text(text) => (self.name.clone(), clean_text(plan, text)),
+            Source::Disk { path, note } => match read_text(path, max_log_bytes) {
+                Ok(text) => (self.name.clone(), clean_text(plan, &text)),
+                Err((error, style)) => (
+                    note.clone(),
+                    clean_text(plan, &read_error(path, &error, style)),
+                ),
+            },
         }
+    }
+}
+
+/// The crash dumps in the logs folder: (scrubbed name, size).
+pub(crate) type Dumps = Vec<(String, u64)>;
+
+/// The chosen text entries, in the zip's order.
+struct Pendings<'p> {
+    plan: &'p Plan,
+    list: Vec<Pending>,
+}
+
+impl Pendings<'_> {
+    /// A text made now, when chosen.
+    fn text(&mut self, arcname: &str, text: &str) {
+        let name = clean_name(self.plan, arcname);
+        if self.plan.wants(&name) {
+            self.list.push(Pending {
+                name,
+                source: Source::Text(text.to_owned()),
+            });
+        }
+    }
+
+    /// A file on disk, when chosen; `note` is its entry's name when it can't be read.
+    fn disk(&mut self, arcname: &str, note: &str, path: &Path) {
+        let name = clean_name(self.plan, arcname);
+        if self.plan.wants(&name) {
+            self.list.push(Pending {
+                name,
+                source: Source::Disk {
+                    path: path.to_path_buf(),
+                    note: clean_name(self.plan, note),
+                },
+            });
+        }
+    }
+}
+
+/// The zip's text entries but README.txt (it is made from the others), in the zip's order,
+/// unread; and the crash dumps in the logs folder (named in README.txt, not put in the zip,
+/// setting 27 a). `Err` when the logs folder can't be listed.
+pub(crate) fn pending(plan: &Plan) -> Result<(Vec<Pending>, Dumps), WriteError> {
+    let names = &plan.names;
+    let mut out = Pendings {
+        plan,
+        list: Vec::new(),
     };
-    add("versions.json", &dumps_indent2(&plan.versions));
+    let mut dumps: Dumps = Vec::new();
+    out.text("versions.json", &dumps_indent2(&plan.versions));
     if plan.has("devices") {
-        add("devices.json", &dumps_indent2(&plan.devices));
+        out.text("devices.json", &dumps_indent2(&plan.devices));
     }
     if let Some(settings) = plan.settings.as_ref().filter(|_| plan.has("settings")) {
-        match read_text(settings, max_log_bytes) {
-            Ok(text) => add(&format!("settings/{}", file_name(settings)), &text),
-            Err((error, style)) => {
-                add(
-                    "settings/not-read.txt",
-                    &read_error(settings, &error, style),
-                );
-            }
-        }
+        out.disk(
+            &format!("settings/{}", file_name(settings)),
+            "settings/not-read.txt",
+            settings,
+        );
     }
     if let Some(logs) = plan
         .logs
@@ -853,35 +1029,27 @@ pub fn entries(plan: &Plan, max_log_bytes: u64) -> Result<Vec<(String, String)>,
                 dumps.push((clean_name(plan, &name), bytes));
                 continue;
             }
-            if !plan.wants(&clean_name(plan, &format!("logs/{name}"))) {
-                continue;
-            }
-            match read_text(path, max_log_bytes) {
-                Ok(text) => add(&format!("logs/{name}"), &text),
-                Err((error, style)) => add(
-                    &format!("logs/{name}.not-read.txt"),
-                    &read_error(path, &error, style),
-                ),
-            }
+            out.disk(
+                &format!("logs/{name}"),
+                &format!("logs/{name}.not-read.txt"),
+                path,
+            );
         }
     }
     if let Some(tester) = plan.tester.as_ref().filter(|_| plan.has("logs")) {
         for name in TESTER_FILES {
             let path = tester.join(name);
-            if !path.is_file() || !plan.wants(&clean_name(plan, &format!("tester/{name}"))) {
-                continue;
-            }
-            match read_text(&path, max_log_bytes) {
-                Ok(text) => add(&format!("tester/{name}"), &text),
-                Err((error, style)) => add(
+            if path.is_file() {
+                out.disk(
+                    &format!("tester/{name}"),
                     &format!("tester/{name}.not-read.txt"),
-                    &read_error(&path, &error, style),
-                ),
+                    &path,
+                );
             }
         }
     }
     if plan.has("logs") {
-        add(
+        out.text(
             "window-state.txt",
             if plan.window_state.is_empty() {
                 "The window state isn't available."
@@ -889,7 +1057,7 @@ pub fn entries(plan: &Plan, max_log_bytes: u64) -> Result<Vec<(String, String)>,
                 &plan.window_state
             },
         );
-        add(
+        out.text(
             "recent-window-events.txt",
             if plan.recent_events.is_empty() {
                 "No recent window events."
@@ -907,35 +1075,35 @@ pub fn entries(plan: &Plan, max_log_bytes: u64) -> Result<Vec<(String, String)>,
             .split('\n')
             .map(|x| scrub_name(&scrub_folders(x, &plan.folders), names))
             .collect();
-        add("state.txt", &state.join("\n"));
+        out.text("state.txt", &state.join("\n"));
         if !plan.running_now.is_empty() {
             let scope = Scope {
                 profile: plan.has("profile") && plan.wants_any("profile/"),
                 settings: plan.has("settings") && plan.wants_any("settings/"),
             };
-            add(
+            out.text(
                 running_now::FILE_NAME,
                 &running_now::build(&plan.running_now, scope),
             );
         }
     }
     for (folder, text) in &plan.modules {
-        add(&format!("modules/{folder}/module.json"), text);
+        out.text(&format!("modules/{folder}/module.json"), text);
     }
     for (name, result) in &plan.exports {
         if let Err(why) = result {
-            add(&format!("exports/{name}.not-exported.txt"), why);
+            out.text(&format!("exports/{name}{NOT_EXPORTED}"), why);
         }
     }
     for (name, text) in &plan.history {
-        add(&format!("history/{name}"), text);
+        out.text(&format!("history/{name}"), text);
     }
     if !plan.vjoy_report.is_empty() {
-        add("vjoy-report.txt", &plan.vjoy_report);
+        out.text("vjoy-report.txt", &plan.vjoy_report);
     }
     for (name, result) in &plan.screenshots {
         if let Err(why) = result {
-            add(&format!("screenshots/{name}.not-taken.txt"), why);
+            out.text(&format!("screenshots/{name}.not-taken.txt"), why);
         }
     }
     if let Some(text) = &plan.profile_text {
@@ -944,55 +1112,69 @@ pub fn entries(plan: &Plan, max_log_bytes: u64) -> Result<Vec<(String, String)>,
         } else {
             &plan.profile_name
         };
-        add(&format!("profile/{name}"), text);
+        out.text(&format!("profile/{name}"), text);
     }
     if let Some(text) = &plan.windows_errors {
-        add("windows-errors.txt", text);
+        out.text("windows-errors.txt", text);
     }
-    let mut included: Vec<(String, u64)> = list
-        .iter()
-        .map(|(n, t)| (n.clone(), t.len() as u64))
-        .collect();
-    included.extend(
-        binary_entries(plan)
-            .into_iter()
-            .map(|(n, b)| (n, b.len() as u64)),
-    );
+    Ok((out.list, dumps))
+}
+
+/// README.txt for a zip whose text entries are `texts` (name, size as written) and whose crash
+/// dumps are `dumps`: the description, the doctor's list and every file with its size.
+pub(crate) fn readme_of(plan: &Plan, texts: &[(String, u64)], dumps: &[(String, u64)]) -> String {
+    let mut included = texts.to_vec();
+    included.extend(binary_sizes(plan));
     let doctor = plan.doctor.as_deref().map(|d| clean_text(plan, d));
-    let readme = readme_top::readme(
+    readme_top::readme(
         &plan.made,
         &clean_text(plan, &plan.description),
         doctor.as_deref(),
         plan.profile_text.is_some(),
         &included,
-        &dumps,
-    );
-    let mut all = vec![("README.txt".to_owned(), readme)];
-    all.extend(list);
+        dumps,
+    )
+}
+
+/// The names and texts of the zip's entries, README first.
+pub fn entries(plan: &Plan, max_log_bytes: u64) -> Result<Vec<(String, String)>, WriteError> {
+    let (list, dumps) = pending(plan)?;
+    let texts: Vec<(String, String)> = list.iter().map(|p| p.read(plan, max_log_bytes)).collect();
+    let sizes: Vec<(String, u64)> = texts
+        .iter()
+        .map(|(n, t)| (n.clone(), t.len() as u64))
+        .collect();
+    let mut all = vec![("README.txt".to_owned(), readme_of(plan, &sizes, &dumps))];
+    all.extend(texts);
     Ok(all)
+}
+
+/// The chosen picture and .gmap entries: (name in the zip, the bytes).
+fn binary_parts(plan: &Plan) -> impl Iterator<Item = (String, &Vec<u8>)> {
+    let exports = plan.exports.iter().filter_map(|(name, result)| {
+        let bytes = result.as_ref().ok()?;
+        Some((clean_name(plan, &format!("exports/{name}.gmap")), bytes))
+    });
+    let shots = plan.screenshots.iter().filter_map(|(name, result)| {
+        let bytes = result.as_ref().ok()?;
+        Some((clean_name(plan, &format!("screenshots/{name}.png")), bytes))
+    });
+    exports.chain(shots).filter(|(name, _)| plan.wants(name))
+}
+
+/// The sizes of [`binary_entries`], without copying their bytes.
+fn binary_sizes(plan: &Plan) -> Vec<(String, u64)> {
+    binary_parts(plan)
+        .map(|(name, bytes)| (name, bytes.len() as u64))
+        .collect()
 }
 
 /// The zip's picture and .gmap entries (bytes; the .gmap is already cleaned of the user's
 /// names by Export, the names of the files are scrubbed here).
 pub fn binary_entries(plan: &Plan) -> Vec<(String, Vec<u8>)> {
-    let mut out = Vec::new();
-    for (name, result) in &plan.exports {
-        if let Ok(bytes) = result {
-            let zip_name = clean_name(plan, &format!("exports/{name}.gmap"));
-            if plan.wants(&zip_name) {
-                out.push((zip_name, bytes.clone()));
-            }
-        }
-    }
-    for (name, result) in &plan.screenshots {
-        if let Ok(bytes) = result {
-            let zip_name = clean_name(plan, &format!("screenshots/{name}.png"));
-            if plan.wants(&zip_name) {
-                out.push((zip_name, bytes.clone()));
-            }
-        }
-    }
-    out
+    binary_parts(plan)
+        .map(|(name, bytes)| (name, bytes.clone()))
+        .collect()
 }
 
 /// Writes a plan's zip at `dest` (a part file, then swapped in, so a failure leaves no half

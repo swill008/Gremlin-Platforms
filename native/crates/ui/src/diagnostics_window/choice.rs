@@ -9,6 +9,7 @@
 //! ([`super::tree`]).
 
 use std::sync::Arc;
+use std::time::{Duration, SystemTime};
 
 use gremlin_os_win::diagnostics::{CountdownRows, RowSwitch};
 
@@ -38,8 +39,15 @@ struct TraceRun {
     /// The Path, User actions and System rows this countdown selected (S213, T16).
     rows: CountdownRows,
     remaining_s: u32,
+    /// When tracing started (on the file system's clock, which the trace files are stamped
+    /// with), a little early so a coarse file time still counts.
+    since: SystemTime,
     done: bool,
 }
+
+/// How much earlier than the countdown's start a trace file may be stamped and still be its
+/// (a file system can keep times to 2 seconds).
+const STAMP_SLACK: Duration = Duration::from_secs(2);
 
 impl TraceRun {
     fn start(control: &Arc<dyn TraceControl>, minutes: u32) -> TraceRun {
@@ -53,6 +61,8 @@ impl TraceRun {
             }
         }
         let rows = CountdownRows::start(control.as_ref());
+        // The program's clock: the real time the trace files are stamped with.
+        let now = gremlin_core::clock::program().now();
         control.set_enabled(true);
         TraceRun {
             control: control.clone(),
@@ -60,6 +70,7 @@ impl TraceRun {
             added,
             rows,
             remaining_s: minutes * 60,
+            since: now.checked_sub(STAMP_SLACK).unwrap_or(now),
             done: false,
         }
     }
@@ -160,8 +171,14 @@ impl Choice {
         self.pending = dest.to_string();
     }
 
+    /// While counting: when tracing started. The zip written at the end takes the trace files
+    /// written since then ([`super::Selection::trace_since`]).
+    pub fn trace_since(&self) -> Option<SystemTime> {
+        self.run.as_ref().map(|run| run.since)
+    }
+
     /// One second passed. `Some(dest)` when the countdown reached zero: collect the zip
-    /// now, then call [`Choice::end_countdown`].
+    /// now (with [`Choice::trace_since`]), then call [`Choice::end_countdown`].
     pub fn tick(&mut self) -> Option<String> {
         let run = self.run.as_mut()?;
         run.remaining_s = run.remaining_s.saturating_sub(1);

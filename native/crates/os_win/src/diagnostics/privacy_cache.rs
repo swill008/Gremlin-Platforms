@@ -2,16 +2,17 @@
 
 //! The privacy check kept per file (01 S252): a file's result is kept by its path, size and
 //! modified time, so selecting or clearing one file checks only what is new, and the check can
-//! report its progress. One cache serves one program run: the names and folders it checks
-//! against don't change meanwhile. [`PrivacyCache::check_plan`] is the check of a zip's plan:
-//! a file whose result is kept is not read again.
+//! report its progress. One cache serves one program run; a path keeps only its newest result,
+//! and every result goes when what the check compares against (the names, the folders) changes.
+//! [`PrivacyCache::check_plan`] is the check of a zip's plan: it goes through the zip's own
+//! entries ([`super::pending`]), so it checks the same texts the zip writes, and a file whose
+//! result is kept is not read again.
 
 use std::collections::HashMap;
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use std::sync::Mutex;
 
-use super::file_rows::{files_by_part, FileRow};
-use super::{entries, Plan, WriteError, MAX_LOG_BYTES};
+use super::{pending, readme_of, Plan, Source, WriteError, MAX_LOG_BYTES};
 use crate::privacy_check::{self, Finding, Kind, PrivacyReport};
 
 /// What identifies a file's content: where it is, how big, and when it changed. A generated
@@ -41,16 +42,19 @@ impl FileKey {
 
     /// A generated text: it has no modified time, so a hash of its content stands in.
     pub fn of_text(name: &str, text: &str) -> FileKey {
-        // FNV-1a.
-        let hash = text.bytes().fold(0xcbf2_9ce4_8422_2325_u64, |h, b| {
-            (h ^ u64::from(b)).wrapping_mul(0x0100_0000_01b3)
-        });
         FileKey {
             path: name.to_owned(),
             size: text.len() as u64,
-            modified: hash,
+            modified: fnv(text),
         }
     }
+}
+
+/// FNV-1a of a text.
+fn fnv(text: &str) -> u64 {
+    text.bytes().fold(0xcbf2_9ce4_8422_2325_u64, |h, b| {
+        (h ^ u64::from(b)).wrapping_mul(0x0100_0000_01b3)
+    })
 }
 
 /// One text to check: the zip entry's name, its text, and its key.
@@ -67,12 +71,25 @@ pub struct CheckContext<'a> {
     pub allowed: &'a [PathBuf],
 }
 
-/// (kind, line, text) of one finding; the entry's name is added when the report is made.
-type Kept = Vec<(Kind, usize, String)>;
+/// One file's result: (kind, line, text) of each finding (the entry's name is added when the
+/// report is made), and the length of its text as the zip writes it (README.txt lists it).
+#[derive(Clone, Debug, Default)]
+struct Kept {
+    found: Vec<(Kind, usize, String)>,
+    len: u64,
+}
+
+#[derive(Default)]
+struct Store {
+    kept: HashMap<FileKey, Kept>,
+    /// What the kept results were checked against (the names, computer names, allowed and
+    /// hidden folders); another one clears them.
+    against: u64,
+}
 
 #[derive(Default)]
 pub struct PrivacyCache {
-    kept: Mutex<HashMap<FileKey, Kept>>,
+    store: Mutex<Store>,
 }
 
 impl PrivacyCache {
@@ -82,22 +99,65 @@ impl PrivacyCache {
 
     /// The file's result is kept already (the caller can leave its text unread).
     pub fn knows(&self, key: &FileKey) -> bool {
-        self.map().contains_key(key)
+        self.store().kept.contains_key(key)
     }
 
     /// How many files' results are kept.
     pub fn len(&self) -> usize {
-        self.map().len()
+        self.store().kept.len()
     }
 
     pub fn is_empty(&self) -> bool {
-        self.map().is_empty()
+        self.store().kept.is_empty()
     }
 
-    fn map(&self) -> std::sync::MutexGuard<'_, HashMap<FileKey, Kept>> {
-        self.kept
+    fn store(&self) -> std::sync::MutexGuard<'_, Store> {
+        self.store
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner)
+    }
+
+    fn kept(&self, key: &FileKey) -> Option<Kept> {
+        self.store().kept.get(key).cloned()
+    }
+
+    /// Keeps a result; the same path's older result goes (a growing log keeps one entry).
+    fn keep(&self, key: FileKey, kept: Kept) {
+        let mut store = self.store();
+        store.kept.retain(|k, _| k.path != key.path);
+        store.kept.insert(key, kept);
+    }
+
+    /// The kept results go when the check is asked against other names or folders.
+    fn check_against(&self, context: &CheckContext<'_>, plan: &Plan) {
+        let against = fnv(&format!(
+            "{:?}|{:?}|{:?}|{:?}",
+            context.names, context.computer, context.allowed, plan.folders
+        ));
+        let mut store = self.store();
+        if store.against != against {
+            store.kept.clear();
+            store.against = against;
+        }
+    }
+
+    /// One text's result: kept, or checked now and kept.
+    fn result(&self, key: FileKey, name: &str, text: &str, context: &CheckContext<'_>) -> Kept {
+        if let Some(kept) = self.kept(&key) {
+            return kept;
+        }
+        let one = [(name.to_owned(), text.to_owned())];
+        let report = privacy_check::check(&one, context.names, context.computer, context.allowed);
+        let kept = Kept {
+            found: report
+                .findings
+                .into_iter()
+                .map(|f| (f.kind, f.line, f.text))
+                .collect(),
+            len: text.len() as u64,
+        };
+        self.keep(key, kept.clone());
+        kept
     }
 
     /// The report over `items`, in their order. A file whose key is kept costs nothing; the
@@ -114,25 +174,8 @@ impl PrivacyCache {
         let mut done = 0_u64;
         let mut findings = Vec::new();
         for item in items {
-            let cached = self.map().get(&item.key).cloned();
-            let kept = cached.unwrap_or_else(|| {
-                let one = [(item.name.to_owned(), item.text.to_owned())];
-                let report =
-                    privacy_check::check(&one, context.names, context.computer, context.allowed);
-                let kept: Kept = report
-                    .findings
-                    .into_iter()
-                    .map(|f| (f.kind, f.line, f.text))
-                    .collect();
-                self.map().insert(item.key.clone(), kept.clone());
-                kept
-            });
-            findings.extend(kept.into_iter().map(|(kind, line, text)| Finding {
-                kind,
-                file: item.name.to_owned(),
-                line,
-                text,
-            }));
+            let kept = self.result(item.key.clone(), item.name, item.text, context);
+            findings.extend(found_in(item.name, kept));
             done += item.text.len() as u64;
             progress(done, total, item.name);
         }
@@ -140,65 +183,82 @@ impl PrivacyCache {
     }
 
     /// The check of the texts a zip of `plan` holds (pictures and .gmap files aren't text), in
-    /// the file tree's order ([`files_by_part`]). A file on disk whose result is kept (the same
-    /// path, size and modified time) is not read again: only the other files are read and
-    /// scrubbed as the zip writes them ([`entries`]) and checked. `progress` counts the bytes
-    /// checked now. `Err` when the logs folder can't be listed.
+    /// the zip's order, README.txt first: the same entries the zip writes ([`super::pending`]),
+    /// scrubbed as it scrubs them. A file on disk is keyed by its path, size and modified time
+    /// taken before it is read (a file that grows afterwards is checked again next time); one
+    /// whose result is kept is not read again, and its kept size goes into README.txt as the zip
+    /// writes it. `progress(done, total, file)` moves with each file as it is read, scrubbed and
+    /// checked (the bytes read now; a kept file adds none). `Err` when the logs folder can't be
+    /// listed.
     pub fn check_plan(
         &self,
-        mut plan: Plan,
+        plan: &Plan,
         context: &CheckContext<'_>,
         progress: &dyn Fn(u64, u64, &str),
     ) -> Result<PrivacyReport, WriteError> {
-        let rows: Vec<FileRow> = files_by_part(&plan)
-            .into_iter()
-            .flat_map(|p| p.files)
-            .filter(|r| plan.wants(&r.name))
-            .collect();
-        let disk_key = |row: &FileRow| row.path.as_deref().and_then(FileKey::of_file);
-        let known: HashMap<&str, FileKey> = rows
+        self.check_against(context, plan);
+        let (list, dumps) = pending(plan)?;
+        // (key, kept result, bytes to read now) of each entry, the key taken before any read.
+        let plans: Vec<(Option<FileKey>, Option<Kept>, u64)> = list
             .iter()
-            .filter_map(|r| {
-                let key = disk_key(r)?;
-                self.knows(&key).then_some((r.name.as_str(), key))
+            .map(|entry| match &entry.source {
+                Source::Disk { path, .. } => {
+                    let key = FileKey::of_file(path);
+                    let kept = key.as_ref().and_then(|k| self.kept(k));
+                    let size = match (&key, &kept) {
+                        (Some(k), None) => k.size.min(MAX_LOG_BYTES),
+                        _ => 0,
+                    };
+                    (key, kept, size)
+                }
+                Source::Text(text) => (None, None, text.len() as u64),
             })
             .collect();
-        plan.only_files = Some(
-            rows.iter()
-                .filter(|r| !known.contains_key(r.name.as_str()))
-                .map(|r| r.name.clone())
-                .collect(),
-        );
-        let texts: Vec<(String, String)> = entries(&plan, MAX_LOG_BYTES)?;
-        let paths: HashMap<&str, &Path> = rows
-            .iter()
-            .filter_map(|r| Some((r.name.as_str(), r.path.as_deref()?)))
-            .collect();
-        let fresh_key = |name: &str, text: &str| {
-            paths
-                .get(name)
-                .copied()
-                .and_then(FileKey::of_file)
-                .unwrap_or_else(|| FileKey::of_text(name, text))
-        };
-        let mut items: Vec<CheckItem<'_>> = Vec::new();
-        for row in &rows {
-            let name = row.name.as_str();
-            if let Some(key) = known.get(name) {
-                // Kept: no text read, nothing to count.
-                items.push(CheckItem {
-                    key: key.clone(),
-                    name,
-                    text: "",
-                });
-            } else if let Some((_, text)) = texts.iter().find(|(n, _)| n == name) {
-                items.push(CheckItem {
-                    key: fresh_key(name, text),
-                    name,
-                    text,
-                });
+        let total: u64 = plans.iter().map(|(_, _, size)| size).sum();
+        progress(0, total, "");
+        let mut done = 0_u64;
+        let mut results: Vec<(String, Kept)> = Vec::new();
+        for (entry, (key, kept, size)) in list.iter().zip(plans) {
+            if let Some(kept) = kept {
+                results.push((entry.name.clone(), kept));
+                continue;
             }
+            progress(done, total, &entry.name);
+            let (name, text) = entry.read(plan, MAX_LOG_BYTES);
+            progress(done + size / 2, total, &name);
+            // A note (the file couldn't be read) is keyed by its own text.
+            let key = key
+                .filter(|_| name == entry.name)
+                .unwrap_or_else(|| FileKey::of_text(&name, &text));
+            let kept = self.result(key, &name, &text, context);
+            done += size;
+            progress(done, total, &name);
+            results.push((name, kept));
         }
-        Ok(self.check(&items, context, progress))
+        let sizes: Vec<(String, u64)> = results.iter().map(|(n, k)| (n.clone(), k.len)).collect();
+        let readme = readme_of(plan, &sizes, &dumps);
+        let readme_kept = self.result(
+            FileKey::of_text("README.txt", &readme),
+            "README.txt",
+            &readme,
+            context,
+        );
+        let mut findings: Vec<Finding> = found_in("README.txt", readme_kept).collect();
+        for (name, kept) in results {
+            findings.extend(found_in(&name, kept));
+        }
+        Ok(PrivacyReport { findings })
     }
+}
+
+/// A kept result's findings, named by their entry.
+fn found_in(name: &str, kept: Kept) -> impl Iterator<Item = Finding> + '_ {
+    kept.found
+        .into_iter()
+        .map(move |(kind, line, text)| Finding {
+            kind,
+            file: name.to_owned(),
+            line,
+            text,
+        })
 }

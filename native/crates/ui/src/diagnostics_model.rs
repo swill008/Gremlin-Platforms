@@ -10,8 +10,9 @@
 //!
 //! The file tree (01 S251) shows at once with the parts, and their files follow from a worker
 //! ("Diagnostics list"); the privacy check (01 S240, S252) runs after it on its own worker
-//! ("Diagnostics check"), one at a time, telling its progress. Show Zip File (01 S253) opens
-//! File Explorer at the zip the last save wrote.
+//! ("Diagnostics check"), one at a time, telling its progress; the description is checked too,
+//! once the typing pauses. Show Zip File (01 S253) opens File Explorer at the zip the last save
+//! wrote.
 //!
 //! Behind [`DiagnosticsBackend`] (the program's owners implement it): what a zip holds,
 //! where the Desktop is, the failure text, and the local path of a picked URL.
@@ -148,7 +149,7 @@ use cxx_qt_lib::QString;
 use crate::diagnostics_window::choice::Choice;
 use crate::diagnostics_window::preview::{Preview, Previews, Progress};
 use crate::diagnostics_window::tree::{Column, Listing, Tree};
-use crate::diagnostics_window::{self as rules, DiagnosticsEnv, Event, Selection};
+use crate::diagnostics_window::{self as rules, DiagnosticsEnv, Event, Held, Selection};
 
 pub use crate::diagnostics_window::{DiagnosticsBackend, Plan};
 
@@ -242,14 +243,25 @@ pub struct DiagnosticsRust {
     description: String,
     /// The privacy check of the selected files (01 S240, S252).
     previews: Previews,
+    /// What the file list kept for the checks (the parts a selection can't change); dropped
+    /// with the window.
+    held: Held,
     /// The 1 s repeating timer of a countdown (`gremlin_core::threads`).
     timer: Option<gremlin_core::threads::TimerHandle>,
+    /// The pause after typing in the description before it is checked.
+    typing: Option<gremlin_core::threads::TimerHandle>,
 }
+
+/// How long the description must stay unchanged before it is checked (not on every key).
+const TYPING_PAUSE: std::time::Duration = std::time::Duration::from_millis(700);
 
 impl Drop for DiagnosticsRust {
     fn drop(&mut self) {
         // The window went away mid-countdown: no more ticks; `Choice` puts tracing back.
-        if let Some(timer) = self.timer.take() {
+        for timer in [self.timer.take(), self.typing.take()]
+            .into_iter()
+            .flatten()
+        {
             timer.cancel();
         }
     }
@@ -360,7 +372,8 @@ impl qobject::Diagnostics {
     }
 
     /// The files arrived: the tree opens on Suggested and the privacy check starts.
-    fn listing_arrived(mut self: Pin<&mut Self>, listing: Listing) {
+    fn listing_arrived(mut self: Pin<&mut Self>, mut listing: Listing) {
+        self.as_mut().rust_mut().held = std::mem::take(&mut listing.held);
         if let Some(tree) = self.as_mut().rust_mut().tree.as_mut() {
             tree.set_listing(listing);
         }
@@ -428,8 +441,34 @@ impl qobject::Diagnostics {
         });
     }
 
+    /// The description changed: kept at once (a save takes it as it is), and checked once the
+    /// typing pauses for [`TYPING_PAUSE`] (README.txt holds it, 01 S240, S253).
     fn set_description(mut self: Pin<&mut Self>, text: &QString) {
-        self.as_mut().rust_mut().description = text.to_string();
+        let text = text.to_string();
+        if self.description == text {
+            return;
+        }
+        self.as_mut().rust_mut().description = text;
+        if let Some(timer) = self.as_mut().rust_mut().typing.take() {
+            timer.cancel();
+        }
+        let handle = self.qt_thread();
+        let paused =
+            gremlin_core::threads::timer("Diagnostics description", TYPING_PAUSE, move || {
+                let _ = handle.queue(|model| model.description_settled());
+            });
+        match paused {
+            Ok(timer) => self.as_mut().rust_mut().typing = Some(timer),
+            Err(e) => log::error!("Diagnostics: the description's pause didn't start: {e}"),
+        }
+    }
+
+    /// The typing paused: the check runs again with the description (after the file list).
+    fn description_settled(mut self: Pin<&mut Self>) {
+        self.as_mut().rust_mut().typing = None;
+        if self.tree.as_ref().is_some_and(Tree::listed) {
+            self.request_check();
+        }
     }
 
     /// The selection changed (or the files arrived): the privacy check is worked out again, off
@@ -443,13 +482,16 @@ impl qobject::Diagnostics {
     }
 
     fn start_check(mut self: Pin<&mut Self>) {
-        let selected = self.tree.as_ref().map(Tree::selected);
-        let (Some(backend), Some(selected)) = (backend(), selected) else {
-            self.as_mut().rust_mut().previews.failed();
+        let (Some(backend), Some(selection)) = (backend(), self.selection()) else {
+            self.as_mut()
+                .rust_mut()
+                .previews
+                .failed("the program gave the dialog nothing to check");
+            self.preview_changed();
             return;
         };
         // Made here (it reads the window state on this thread); run on the worker.
-        let job = backend.check(&selected);
+        let job = backend.check(&selection, &self.held);
         let handle = self.qt_thread();
         let started = start_worker(
             "Diagnostics check",
@@ -472,7 +514,10 @@ impl qobject::Diagnostics {
             }),
         );
         if started.is_err() {
-            self.as_mut().rust_mut().previews.failed();
+            self.as_mut()
+                .rust_mut()
+                .previews
+                .failed("its worker couldn't start");
             self.preview_changed();
         }
     }
@@ -506,11 +551,13 @@ impl qobject::Diagnostics {
         self.choice_changed();
     }
 
-    /// What the zip holds now: the selected files and the description.
+    /// What the zip holds now: the selected files and the description; while a countdown runs,
+    /// the trace it records (01 S213).
     fn selection(&self) -> Option<Selection> {
         self.tree.as_ref().map(|tree| Selection {
             files: tree.selected(),
             description: self.description.clone(),
+            trace_since: self.choice.as_ref().and_then(Choice::trace_since),
         })
     }
 
@@ -586,8 +633,8 @@ impl qobject::Diagnostics {
             timer.cancel();
         }
         // The selection and description as they are now (the person may have changed them
-        // during the countdown); the zip is collected (the trace is read) before tracing goes
-        // back.
+        // during the countdown), with the trace written since it started; the zip is collected
+        // (the trace is read) before tracing goes back.
         let selection = self.selection().unwrap_or_default();
         self.as_mut().write_now(&dest, &selection);
         if let Some(c) = self.as_mut().rust_mut().choice.as_mut() {

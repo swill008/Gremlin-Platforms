@@ -26,7 +26,7 @@ use crate::backends::scripts::to_local_path;
 use crate::backends::trace::TraceTargets;
 use crate::diagnostics_window::choice::TraceControl;
 use crate::diagnostics_window::tree::PartInfo;
-use crate::diagnostics_window::{CheckJob, DiagnosticsBackend, ListJob, Plan, Selection};
+use crate::diagnostics_window::{CheckJob, DiagnosticsBackend, Held, ListJob, Plan, Selection};
 
 mod preview;
 mod show_file;
@@ -279,6 +279,10 @@ impl DiagnosticsBackend for RustDiagnosticsBackend {
         let plan = self.zip_plan(&parts).map(|mut plan| {
             plan.only_files = Some(files);
             plan.description = selection.description.clone();
+            // After a trace-first countdown, the trace it recorded goes in (01 S213).
+            if let Some(since) = selection.trace_since {
+                plan.take_trace_since(since);
+            }
             plan
         });
         plan_or_log(plan)
@@ -289,10 +293,10 @@ impl DiagnosticsBackend for RustDiagnosticsBackend {
         Box::new(move || preview::listing(&backend))
     }
 
-    fn check(&self, selected: &[(String, String)]) -> CheckJob {
+    fn check(&self, selection: &Selection, held: &Held) -> CheckJob {
         let backend = self.held();
-        let selected = selected.to_vec();
-        Box::new(move |progress| preview::check(&backend, &selected, progress))
+        let (selection, held) = (selection.clone(), held.clone());
+        Box::new(move |progress| preview::check(&backend, &selection, &held, progress))
     }
 
     fn show_file(&self, path: &str) {

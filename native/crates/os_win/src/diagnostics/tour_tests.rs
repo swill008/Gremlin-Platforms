@@ -130,7 +130,6 @@ fn row(name: &str, kind: &'static str, bytes: u64, older: bool) -> FileRow {
         bytes,
         older,
         estimated: false,
-        path: None,
     }
 }
 
@@ -474,33 +473,39 @@ fn the_screenshots_row_takes_every_picture() {
     assert!(binary_entries(&plan).is_empty(), "not chosen: no pictures");
 }
 
+/// Only the logs part, with `only` chosen.
+fn logs_plan(dir: &std::path::Path, only: &[&str]) -> Plan {
+    let mut plan = plan_in(dir);
+    plan.unticked = PARTS
+        .iter()
+        .filter(|p| p.id != "logs")
+        .map(|p| p.id.to_owned())
+        .collect();
+    plan.only_files = Some(only.iter().map(|n| (*n).to_owned()).collect());
+    plan
+}
+
 /// 01 S252: the check of a plan reads only the files whose result isn't kept: a log already
-/// checked (same path, size and modified time) is not read again, a changed or new one is, and
-/// the kept findings still count. Fails on the old code: no `check_plan`, and FileRow had no
-/// path to key a file by before reading it.
+/// checked (same path, size and modified time) is not read again, even when its text changed
+/// behind an unchanged size and time (the proof it wasn't read); a changed or new one is, and
+/// the kept findings still count. Fails on the old code: there was no `check_plan` (the module
+/// doesn't build), and a check that read a kept file again would find the second address.
 #[test]
 fn the_check_of_a_plan_reads_only_what_is_new() {
     let dir = temp("checkplan");
-    std::fs::write(dir.join("logs/a.log"), "mail a@example.com\n").expect("w");
+    let a = dir.join("logs").join("a.log");
+    std::fs::write(&a, "mail a@example.com\n").expect("w");
     std::fs::write(dir.join("logs/b.log"), "fine\n").expect("w");
     let cache = PrivacyCache::new();
     let checked = |only: &[&str]| {
-        let mut plan = plan_in(&dir);
-        plan.unticked = PARTS
-            .iter()
-            .filter(|p| p.id != "logs")
-            .map(|p| p.id.to_owned())
-            .collect();
-        plan.only_files = Some(only.iter().map(|n| (*n).to_owned()).collect());
-        // The files whose text was read now (a kept one adds no bytes).
+        let plan = logs_plan(&dir, only);
+        // The files named while their text was read and checked now (a kept one is not).
         let read = RefCell::new(Vec::new());
-        let before = Cell::new(0_u64);
         let report = cache
-            .check_plan(plan, &context(), &|done, _, name| {
-                if done > before.get() {
+            .check_plan(&plan, &context(), &|_, _, name| {
+                if !name.is_empty() {
                     read.borrow_mut().push(name.to_owned());
                 }
-                before.set(done);
             })
             .expect("checked");
         (report, read.into_inner())
@@ -509,24 +514,172 @@ fn the_check_of_a_plan_reads_only_what_is_new() {
     assert_eq!(first.count(crate::privacy_check::Kind::Email), 1);
     assert!(read.contains(&"logs/a.log".to_owned()), "{read:?}");
     assert!(!read.contains(&"logs/b.log".to_owned()), "not chosen");
+    // The same length, another address, the old modified time: the key is the same.
+    let stamp = std::fs::metadata(&a)
+        .and_then(|m| m.modified())
+        .expect("time");
+    std::fs::write(&a, "mail z@example.org\n").expect("w");
+    std::fs::File::options()
+        .write(true)
+        .open(&a)
+        .and_then(|f| f.set_modified(stamp))
+        .expect("time back");
     let (second, read) = checked(&["logs/a.log", "logs/b.log"]);
-    assert_eq!(
-        second.count(crate::privacy_check::Kind::Email),
-        1,
-        "the kept result still counts"
+    let emails: Vec<&str> = second
+        .findings
+        .iter()
+        .filter(|f| f.kind == crate::privacy_check::Kind::Email)
+        .map(|f| f.text.as_str())
+        .collect();
+    assert_eq!(emails.len(), 1, "the kept result still counts: {emails:?}");
+    assert!(emails[0].contains("a@example.com"), "{emails:?}");
+    assert!(
+        !emails.iter().any(|e| e.contains("z@example.org")),
+        "a kept file is not read again"
     );
-    assert_eq!(second.findings[0].file, "logs/a.log");
     assert!(read.contains(&"logs/b.log".to_owned()), "{read:?}");
     assert!(!read.contains(&"logs/a.log".to_owned()), "kept: {read:?}");
-    assert!(
-        read.contains(&"README.txt".to_owned()),
-        "the report is checked too"
-    );
-    let a_key = FileKey::of_file(&dir.join("logs").join("a.log")).expect("key");
-    assert!(cache.knows(&a_key));
+    assert!(cache.knows(&FileKey::of_file(&a).expect("key")));
     // A changed file is read again.
-    std::fs::write(dir.join("logs/a.log"), "mail a@example.com\nmore\n").expect("w");
-    let (_, read) = checked(&["logs/a.log"]);
+    std::fs::write(&a, "mail z@example.org\nmore\n").expect("w");
+    let (third, read) = checked(&["logs/a.log"]);
     assert!(read.contains(&"logs/a.log".to_owned()), "{read:?}");
+    assert!(third
+        .findings
+        .iter()
+        .any(|f| f.text.contains("z@example.org")));
     let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// 01 S252: a path keeps only its newest result (a growing log doesn't pile up results for the
+/// program's run), and every result goes when the check is asked against other names or
+/// folders. Fails on the old code: each size of a log stayed kept beside the older ones.
+#[test]
+fn the_cache_keeps_one_result_per_path() {
+    let dir = temp("onekey");
+    let log = dir.join("logs").join("system.log");
+    let cache = PrivacyCache::new();
+    let check = |plan: &Plan| {
+        cache
+            .check_plan(plan, &context(), &|_, _, _| {})
+            .expect("checked")
+    };
+    std::fs::write(&log, "one\n").expect("w");
+    let plan = logs_plan(&dir, &["logs/system.log"]);
+    check(&plan);
+    let old = FileKey::of_file(&log).expect("key");
+    assert!(cache.knows(&old));
+    std::fs::write(&log, "one\ntwo\n").expect("w");
+    check(&plan);
+    let new = FileKey::of_file(&log).expect("key");
+    assert!(cache.knows(&new) && !cache.knows(&old), "the old key went");
+    let held = cache.len();
+    std::fs::write(&log, "one\ntwo\nthree\n").expect("w");
+    check(&plan);
+    assert_eq!(
+        cache.len(),
+        held,
+        "one result for the path, not one per size"
+    );
+    // The same size and time, other text: kept while the check is asked the same way ...
+    let stamp = std::fs::metadata(&log)
+        .and_then(|m| m.modified())
+        .expect("time");
+    std::fs::write(&log, "x@example.com\n").expect("w");
+    std::fs::File::options()
+        .write(true)
+        .open(&log)
+        .and_then(|f| f.set_modified(stamp))
+        .expect("time back");
+    let email = |report: crate::privacy_check::PrivacyReport| {
+        report.count(crate::privacy_check::Kind::Email)
+    };
+    assert_eq!(email(check(&plan)), 0, "kept");
+    // ... and read again once it is asked against other folders.
+    let mut moved = plan.clone();
+    moved.folders = user_folders(r"C:\Users\Other");
+    assert_eq!(email(check(&moved)), 1, "other folders: the results went");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// 01 S240: the check reads the texts the zip writes, even for a file whose result is kept:
+/// Running now's settings lines are in full while the settings file is chosen, on the second
+/// check (settings kept) as on the first. Fails on the old code: the second check left the kept
+/// settings file out of the plan, so Running now's settings lines were checked short and the
+/// network address there went unreported.
+#[test]
+fn the_check_reads_the_texts_the_zip_writes_when_a_file_is_kept() {
+    let dir = temp("sametexts");
+    std::fs::write(dir.join("configuration.json"), "{}").expect("w");
+    let mut plan = plan_in(&dir);
+    plan.unticked = PARTS
+        .iter()
+        .filter(|p| p.id != "logs" && p.id != "settings")
+        .map(|p| p.id.to_owned())
+        .collect();
+    plan.running_now = vec![section("osc", Ok("OSC listens on 192.168.1.5:9000"))];
+    plan.only_files = Some(vec![
+        "settings/configuration.json".into(),
+        running_now::FILE_NAME.into(),
+    ]);
+    let cache = PrivacyCache::new();
+    let network = |report: &crate::privacy_check::PrivacyReport| {
+        report
+            .findings
+            .iter()
+            .filter(|f| f.file == running_now::FILE_NAME)
+            .count()
+    };
+    let first = cache
+        .check_plan(&plan, &context(), &|_, _, _| {})
+        .expect("first");
+    assert!(network(&first) > 0, "{first:?}");
+    let second = cache
+        .check_plan(&plan, &context(), &|_, _, _| {})
+        .expect("second");
+    assert_eq!(network(&second), network(&first), "{second:?}");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// 01 S240, S132: a chosen file that can't be read when the zip is written keeps its note: the
+/// settings file's "not read" note and a device export's "not exported" note go in, and README
+/// lists them. Fails on the old code: the note's name wasn't on the chosen list, so the file
+/// vanished from the zip with no word.
+#[test]
+fn a_chosen_file_that_cannot_be_read_leaves_its_note() {
+    let dir = temp("notes");
+    // A folder where the settings file should be: listed, but it can't be read as a file.
+    std::fs::create_dir_all(dir.join("configuration.json")).expect("folder");
+    let mut plan = plan_in(&dir);
+    plan.exports = vec![("Stick".into(), Err("Export failed".into()))];
+    plan.only_files = Some(vec![
+        "settings/configuration.json".into(),
+        "exports/Stick.gmap".into(),
+    ]);
+    let texts = entries(&plan, MAX_LOG_BYTES).expect("entries");
+    let got: Vec<&str> = texts.iter().map(|(n, _)| n.as_str()).collect();
+    assert!(got.contains(&"settings/not-read.txt"), "{got:?}");
+    assert!(got.contains(&"exports/Stick.not-exported.txt"), "{got:?}");
+    assert!(
+        texts[0].1.contains("settings/not-read.txt"),
+        "README lists it"
+    );
+    // And the other way round: listed as failed, exported at save time.
+    plan.exports = vec![("Stick".into(), Ok(vec![7]))];
+    plan.only_files = Some(vec!["exports/Stick.not-exported.txt".into()]);
+    assert_eq!(binary_entries(&plan).len(), 1);
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// 01 S213 (T16): every row the countdown switches on is a real Trace row; a key the tracer
+/// doesn't know switches nothing on and says nothing. A guard: it fails when a core row key is
+/// renamed and this list isn't.
+#[test]
+fn every_countdown_row_is_a_trace_row() {
+    for key in COUNTDOWN_ROWS {
+        assert!(
+            gremlin_core::trace::Row::from_key(key).is_some(),
+            "{key} is no Trace row"
+        );
+    }
 }

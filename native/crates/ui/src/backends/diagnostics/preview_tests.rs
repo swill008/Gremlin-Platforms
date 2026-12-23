@@ -10,7 +10,9 @@ use std::sync::Mutex;
 use std::time::{Duration, SystemTime};
 
 use gremlin_core::clock::VirtualClock;
-use gremlin_os_win::diagnostics::{DiagError, Item, ProfileFacts, SHOTS_ROW, SHOT_ESTIMATE_BYTES};
+use gremlin_os_win::diagnostics::{
+    DiagError, Item, ProfileFacts, RunningSection, SHOTS_ROW, SHOT_ESTIMATE_BYTES,
+};
 use gremlin_os_win::event_extract::EventEntry;
 use serde_json::{json, Value};
 
@@ -21,6 +23,8 @@ struct Facts {
     base: PathBuf,
     window_state_reads: AtomicUsize,
     shots_taken: AtomicUsize,
+    exports_made: AtomicUsize,
+    errors_read: AtomicUsize,
 }
 
 impl DiagSource for Facts {
@@ -60,7 +64,19 @@ impl DiagSource for Facts {
         self.shots_taken.fetch_add(1, Ordering::SeqCst);
         Vec::new()
     }
+    fn device_exports(&self) -> Vec<Item> {
+        self.exports_made.fetch_add(1, Ordering::SeqCst);
+        vec![("Stick".to_owned(), Ok(vec![1, 2, 3]))]
+    }
+    fn running_now(&self) -> Vec<RunningSection> {
+        vec![RunningSection {
+            id: "memory",
+            full: Ok("reported by ops@example.com".to_owned()),
+            short: "memory".to_owned(),
+        }]
+    }
     fn windows_errors(&self, scrub: &dyn Fn(&str) -> String) -> Result<Vec<EventEntry>, String> {
+        self.errors_read.fetch_add(1, Ordering::SeqCst);
         Ok(vec![EventEntry {
             time: "2026-12-20T10:00:00Z".to_owned(),
             source: "Display".to_owned(),
@@ -126,6 +142,8 @@ fn setup(tag: &str) -> (Arc<Facts>, RustDiagnosticsBackend) {
         base,
         window_state_reads: AtomicUsize::new(0),
         shots_taken: AtomicUsize::new(0),
+        exports_made: AtomicUsize::new(0),
+        errors_read: AtomicUsize::new(0),
     });
     let clock: Arc<dyn Clock> = Arc::new(VirtualClock::new(
         SystemTime::UNIX_EPOCH + Duration::from_secs(1_700_000_000),
@@ -143,6 +161,14 @@ fn setup(tag: &str) -> (Arc<Facts>, RustDiagnosticsBackend) {
 
 fn pair(part: &str, file: &str) -> (String, String) {
     (part.to_owned(), file.to_owned())
+}
+
+fn chosen(files: &[(String, String)], description: &str) -> Selection {
+    Selection {
+        files: files.to_vec(),
+        description: description.to_owned(),
+        trace_since: None,
+    }
 }
 
 /// 01 S251: every part's files come from one plan, made off the window's thread; the window
@@ -201,7 +227,10 @@ fn the_selection_names_the_parts_and_the_zip_files() {
 #[test]
 fn the_check_reads_the_selected_files_and_tells_its_progress() {
     let (_facts, backend) = setup("check");
-    let job = backend.check(&[pair("logs", "logs/system.log")]);
+    let job = backend.check(
+        &chosen(&[pair("logs", "logs/system.log")], ""),
+        &Held::default(),
+    );
     let told: Mutex<Vec<(u64, u64, String)>> = Mutex::new(Vec::new());
     let preview = job(&|done, total, file| {
         told.lock().unwrap().push((done, total, file.to_owned()));
@@ -229,4 +258,104 @@ fn the_windows_errors_part_is_listed() {
         .find(|p| p.id == "windows-errors")
         .expect("the Windows errors part");
     assert!(!errors.files.is_empty(), "{errors:?}");
+}
+
+/// 01 S240, S253, S254: the check reads what the zip writes: README.txt with the person's
+/// description at its top, and Running now (its sections forwarded by the window-thread state,
+/// [`preview::HeldState`]). Fails on the old code: the check's plan had no description and
+/// typing never asked for one (README's top was never checked), and before DIAG-FIX the held
+/// state didn't forward `running_now`, so the check skipped running-now.txt while the zip held
+/// it.
+#[test]
+fn the_check_reads_the_description_and_the_running_now_file() {
+    let (_facts, backend) = setup("described");
+    let listing = backend.list()();
+    let selection = chosen(
+        &[pair("logs", "running-now.txt")],
+        "It stops. Write to me at pilot@example.net",
+    );
+    let preview = backend.check(&selection, &listing.held)(&|_, _, _| {});
+    let places: Vec<&str> = preview.first.iter().map(|f| f.place.as_str()).collect();
+    assert!(
+        places.iter().any(|p| p.starts_with("README.txt:")),
+        "{preview:?}"
+    );
+    assert!(
+        places.iter().any(|p| p.starts_with("running-now.txt:")),
+        "{preview:?}"
+    );
+    // Without the listing's plan (made now) the same.
+    let made_now = backend.check(&selection, &Held::default())(&|_, _, _| {});
+    assert_eq!(made_now.lines, preview.lines, "{made_now:?}");
+}
+
+/// T1 (01 S252): a change of selection doesn't make the expensive parts again: the device
+/// exports and the Event Log are read once, by the file list, and every check uses what it kept.
+/// Fails on the old code: each check made the plan again, exporting every device and reading the
+/// Event Log on every tick.
+#[test]
+fn a_change_of_selection_does_not_make_the_exports_again() {
+    let (facts, backend) = setup("kept");
+    let listing = backend.list()();
+    assert_eq!(facts.exports_made.load(Ordering::SeqCst), 1);
+    assert_eq!(facts.errors_read.load(Ordering::SeqCst), 1);
+    for files in [
+        vec![pair("exports", "exports/Stick.gmap")],
+        vec![
+            pair("exports", "exports/Stick.gmap"),
+            pair("windows-errors", "windows-errors.txt"),
+            pair("logs", "logs/system.log"),
+        ],
+    ] {
+        let preview = backend.check(&chosen(&files, ""), &listing.held)(&|_, _, _| {});
+        assert_eq!(preview.failure, None);
+    }
+    assert_eq!(facts.exports_made.load(Ordering::SeqCst), 1, "kept");
+    assert_eq!(facts.errors_read.load(Ordering::SeqCst), 1, "kept");
+}
+
+/// T1 (01 S252): the progress moves with the file being read and scrubbed, not only while it is
+/// checked: the log is named before its bytes count, then again when they do. Fails on the old
+/// code: every file was read and scrubbed before the first progress (the bar sat at 0 with no
+/// name), and each file was named once, after its check.
+#[test]
+fn the_progress_names_each_file_while_it_is_read() {
+    let (_facts, backend) = setup("progress");
+    let told: Mutex<Vec<(u64, u64, String)>> = Mutex::new(Vec::new());
+    let job = backend.check(
+        &chosen(&[pair("logs", "logs/system.log")], ""),
+        &Held::default(),
+    );
+    job(&|done, total, file| {
+        told.lock().unwrap().push((done, total, file.to_owned()));
+    });
+    let told = told.into_inner().unwrap();
+    let log: Vec<u64> = told
+        .iter()
+        .filter(|(_, _, f)| f == "logs/system.log")
+        .map(|(d, _, _)| *d)
+        .collect();
+    assert!(log.len() >= 2, "{told:?}");
+    assert!(log[0] < *log.last().unwrap(), "{told:?}");
+    let (done, total, _) = told.last().cloned().unwrap();
+    assert_eq!(done, total, "{told:?}");
+}
+
+/// 01 S240: when the check's plan can't be made, the box says the check couldn't run and why,
+/// never "0 lines". Fails on the old code: the result was an empty report, shown as "Privacy
+/// check: 0 lines may hold private details".
+#[test]
+fn a_check_whose_plan_cannot_be_made_says_why() {
+    let (_facts, backend) = setup("noplan");
+    // No local time: the plan can't be made.
+    let backend = backend.with_offset(Arc::new(|_| None));
+    let preview = backend.check(
+        &chosen(&[pair("logs", "logs/system.log")], ""),
+        &Held::default(),
+    )(&|_, _, _| {});
+    assert_eq!(preview.failure.as_deref(), Some("the time cannot be shown"));
+    assert_eq!(
+        preview.check_title(),
+        "The privacy check couldn't run: the time cannot be shown."
+    );
 }

@@ -46,6 +46,14 @@ pub struct Preview {
     pub lines: usize,
     /// The first [`FIRST_LINES`] of them.
     pub first: Vec<FoundLine>,
+    /// Why the check couldn't run (nothing was checked); `None` when it ran.
+    pub failure: Option<String>,
+}
+
+/// The box's line when the check couldn't run: never "0 lines", which would say the zip is
+/// clean when nothing was checked.
+pub fn failed_title(reason: &str) -> String {
+    format!("The privacy check couldn't run: {reason}.")
 }
 
 impl Preview {
@@ -78,11 +86,23 @@ impl Preview {
             counts,
             lines,
             first,
+            failure: None,
         }
     }
 
-    /// "Privacy check: 4 lines may hold private details".
+    /// The check couldn't run, and why ("the time cannot be shown").
+    pub fn failed(reason: &str) -> Preview {
+        Preview {
+            failure: Some(reason.trim_end_matches('.').to_owned()),
+            ..Preview::default()
+        }
+    }
+
+    /// "Privacy check: 4 lines may hold private details"; [`failed_title`] when it couldn't run.
     pub fn check_title(&self) -> String {
+        if let Some(reason) = &self.failure {
+            return failed_title(reason);
+        }
         match self.lines {
             1 => "Privacy check: 1 line may hold private details".to_owned(),
             n => format!("Privacy check: {n} lines may hold private details"),
@@ -111,6 +131,7 @@ impl Preview {
             .collect();
         json!({
             "ready": true,
+            "failed": self.failure.is_some(),
             "checkTitle": self.check_title(),
             "found": self.lines,
             "counts": counts,
@@ -198,10 +219,13 @@ impl Previews {
         false
     }
 
-    /// The worker could not start: nothing is running.
-    pub fn failed(&mut self) {
+    /// The check could not run (its worker didn't start, or there was nothing to check
+    /// with): the spinner stops and the box says why.
+    pub fn failed(&mut self, reason: &str) {
         self.running = false;
         self.stale = false;
+        self.progress = Progress::default();
+        self.shown = Some(Preview::failed(reason));
     }
 
     /// The check box as JSON: the report when it is ready, else `ready: false` with the

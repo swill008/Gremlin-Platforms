@@ -122,6 +122,17 @@ pub struct Listing {
     pub parts: Vec<TreePart>,
     /// (part id, file name) of every file Suggested selects.
     pub suggested: Vec<(String, String)>,
+    /// What the dialog keeps for the checks ([`super::Held`]); the tree doesn't hold it.
+    pub held: super::Held,
+}
+
+/// A file's name as the tree shows it: after its part's folder (`logs/system.log` shows
+/// `system.log`, as the pictures); the zip name stays the row's key.
+pub fn shown_name<'a>(part: &str, name: &'a str) -> &'a str {
+    name.strip_prefix(part)
+        .and_then(|rest| rest.strip_prefix('/'))
+        .filter(|rest| !rest.is_empty())
+        .unwrap_or(name)
 }
 
 /// The dialog's tree.
@@ -437,8 +448,8 @@ impl Tree {
     }
 
     /// The tree for QML: `{heading, listed, onSuggested, sort, descending, parts: [{id, label,
-    /// fixed, open, mark, size, files: [{name, type, date, size, selected, older}]}]}`, the
-    /// files in the heading's order.
+    /// fixed, open, mark, size, files: [{name, shown, type, date, size, selected, older}]}]}`,
+    /// the files in the heading's order; `name` is the row's key, `shown` its words.
     pub fn to_json(&self) -> String {
         let parts: Vec<Value> = self
             .parts
@@ -450,6 +461,7 @@ impl Tree {
                     .map(|f| {
                         json!({
                             "name": f.name,
+                            "shown": shown_name(&p.id, &f.name),
                             "type": f.kind,
                             "date": f.modified,
                             "size": Tree::file_size_text(f),

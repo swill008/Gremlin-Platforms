@@ -5,19 +5,22 @@
 //! scrub), without photographing the windows, and
 //! [`gremlin_os_win::diagnostics::files_by_part`] gives each part's files (the screenshots part
 //! as its one estimated row), [`gremlin_os_win::diagnostics::suggested`] the Suggested selection
-//! and [`gremlin_os_win::diagnostics::zip_estimate`] each file's size in the zip. The check: a
-//! plan of the selected files only, checked by the zip owner's [`PrivacyCache::check_plan`],
-//! which keeps each file's result so a change of selection only reads and checks what is new.
-//! Both run on a worker; the one fact only the window's thread may read (the window state,
-//! which reads the windows) is read before the worker starts ([`HeldState`]).
+//! and [`gremlin_os_win::diagnostics::zip_estimate`] each file's size in the zip; the listing's
+//! plan is kept for the dialog's life ([`Held`]). The check: that plan narrowed to the selected
+//! files and the description ([`ZipPlan::for_parts`]; the device exports, the Event Log, the
+//! module files and History are not made again), checked by the zip owner's
+//! [`PrivacyCache::check_plan`], which keeps each file's result so a change of selection only
+//! reads and checks what is new. Both run on a worker; the one fact only the window's thread may
+//! read (the window state, which reads the windows) is read before the worker starts
+//! ([`HeldState`]).
 
 use std::path::PathBuf;
 use std::sync::Arc;
 
 use gremlin_core::doctor::Scope;
 use gremlin_os_win::diagnostics::{
-    self, CheckContext, DiagError, DiagSource, Folder, Item, PrivacyCache, ProfileFacts,
-    RunningSection,
+    self, CheckContext, DiagError, DiagSource, Folder, Item, Plan as ZipPlan, PrivacyCache,
+    ProfileFacts, RunningSection,
 };
 use gremlin_os_win::event_extract::EventEntry;
 use gremlin_os_win::privacy_check;
@@ -26,7 +29,7 @@ use serde_json::Value;
 use super::{ProgramFacts, RustDiagnosticsBackend};
 use crate::diagnostics_window::preview::Preview;
 use crate::diagnostics_window::tree::{Listing, TreeFile, TreePart};
-use crate::diagnostics_window::{CheckProgress, Selection};
+use crate::diagnostics_window::{CheckProgress, Held, Selection};
 
 /// The program's facts with the window state already read (on the window's thread); every
 /// other read goes to the program as it is asked, except the window pictures, which are never
@@ -108,9 +111,10 @@ impl DiagSource for HeldState {
     }
 }
 
-/// Every part's files, with the Suggested selection (01 S251); empty when the plan can't be made
-/// (the save then says why). The window pictures are not taken: the zip owner lists their part
-/// as one estimated row, which Suggested selects (T19).
+/// Every part's files, with the Suggested selection (01 S251), and the plan they came from kept
+/// for the dialog's checks; empty when the plan can't be made (the save then says why). The
+/// window pictures are not taken: the zip owner lists their part as one estimated row, which
+/// Suggested selects (T19).
 pub(super) fn listing(backend: &RustDiagnosticsBackend) -> Listing {
     let every: Vec<String> = diagnostics::PARTS.iter().map(|p| p.id.to_owned()).collect();
     let Ok(plan) = backend.zip_plan(&every) else {
@@ -144,7 +148,11 @@ pub(super) fn listing(backend: &RustDiagnosticsBackend) -> Listing {
                 .collect(),
         })
         .collect();
-    Listing { parts, suggested }
+    Listing {
+        parts,
+        suggested,
+        held: Held::new(plan),
+    }
 }
 
 /// The selection as the zip owner takes it: the parts to collect (those with a selected file),
@@ -153,24 +161,41 @@ pub(super) fn listing(backend: &RustDiagnosticsBackend) -> Listing {
 pub(super) fn zip_selection(selected: &[(String, String)]) -> (Vec<String>, Vec<String>) {
     let selection = Selection {
         files: selected.to_vec(),
-        description: String::new(),
+        ..Selection::default()
     };
     let files = selected.iter().map(|(_, name)| name.clone()).collect();
     (selection.part_ids(), files)
 }
 
-/// The privacy check of the selected files (the pictures are not text and are not taken), with
-/// its progress; an empty report when the plan can't be made.
+/// The privacy check of the selected files and the description (README.txt holds it; the
+/// pictures are not text and are not taken), with its progress. The listing's kept plan is
+/// narrowed to the selection; without one, the plan is made now. When the plan can't be made or
+/// the logs folder can't be read, the box says the check couldn't run, and why.
 pub(super) fn check(
     backend: &RustDiagnosticsBackend,
-    selected: &[(String, String)],
+    selection: &Selection,
+    held: &Held,
     progress: CheckProgress<'_>,
 ) -> Preview {
-    let (parts, files) = zip_selection(selected);
-    let Ok(mut plan) = backend.zip_plan(&parts) else {
-        return Preview::default();
+    let (parts, files) = zip_selection(&selection.files);
+    let plan = match held.get::<ZipPlan>() {
+        Some(all) => {
+            let ids: Vec<&str> = parts.iter().map(String::as_str).collect();
+            let mut plan = all.for_parts(&ids);
+            plan.doctor = backend.source.doctor_text(Scope {
+                profile: plan.has("profile"),
+                settings: plan.has("settings"),
+            });
+            Ok(plan)
+        }
+        None => backend.zip_plan(&parts),
+    };
+    let mut plan = match plan {
+        Ok(plan) => plan,
+        Err(why) => return Preview::failed(&why),
     };
     plan.only_files = Some(files);
+    plan.description = selection.description.clone();
     let (names, computer) = (plan.names.clone(), plan.computer.clone());
     let allowed = privacy_check::allowed_folders();
     let context = CheckContext {
@@ -179,7 +204,11 @@ pub(super) fn check(
         allowed: &allowed,
     };
     let cache: &PrivacyCache = &backend.privacy;
-    cache
-        .check_plan(plan, &context, progress)
-        .map_or_else(|_| Preview::default(), |report| Preview::new(&report))
+    match cache.check_plan(&plan, &context, progress) {
+        Ok(report) => Preview::new(&report),
+        Err(error) => Preview::failed(&format!(
+            "the logs folder couldn't be read ({})",
+            error.failure().reason
+        )),
+    }
 }

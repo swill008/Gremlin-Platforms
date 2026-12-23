@@ -87,6 +87,7 @@ fn picture() -> Listing {
     Listing {
         parts: vec![report, logs, settings, shots],
         suggested,
+        ..Listing::default()
     }
 }
 
@@ -305,4 +306,35 @@ fn the_selection_for_the_zip_names_part_and_file() {
     assert_eq!(older["type"], "Older log");
     assert_eq!(older["date"], "2026-12-15 04:37");
     assert_eq!(older["size"], "5.0 MB");
+}
+
+/// 01 S251 (pictures save-diagnostics-tree.png, -suggested.png): a file shows its name after its
+/// part's folder ("system.log"), while its zip name stays the row's key for the selection and the
+/// control API. Fails on the old code: the tree had no `shown`, so the window showed
+/// "logs/system.log".
+#[test]
+fn a_file_shows_its_name_after_its_parts_folder() {
+    let mut listing = picture();
+    listing.parts[1].files[0].name = "logs/system.log".to_owned();
+    listing.suggested[0].1 = "logs/system.log".to_owned();
+    let mut tree = waiting();
+    tree.set_listing(listing);
+    tree.sort_by(Column::Name);
+    let shown = json(&tree);
+    let files = shown["parts"][1]["files"].as_array().expect("files");
+    let system = files
+        .iter()
+        .find(|f| f["name"] == "logs/system.log")
+        .expect("the row keeps its zip name");
+    assert_eq!(system["shown"], "system.log");
+    assert_eq!(system["selected"], true);
+    assert!(tree.select_file("logs", "logs/system.log", false));
+    let shots = &shown["parts"][3]["files"][0];
+    assert_eq!(shots["shown"], "*.png");
+    assert_eq!(
+        shown_name("modules", "modules/Stick/module.json"),
+        "Stick/module.json"
+    );
+    assert_eq!(shown_name("logs", "tester/tester.log"), "tester/tester.log");
+    assert_eq!(shown_name("logs", "state.txt"), "state.txt");
 }

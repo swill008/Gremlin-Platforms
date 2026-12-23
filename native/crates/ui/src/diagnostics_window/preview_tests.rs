@@ -148,7 +148,7 @@ fn an_answer_the_ticks_moved_past_is_dropped_and_worked_out_again() {
     // A new tick hides what was shown until its own answer comes.
     assert!(previews.request());
     assert_eq!(json(&previews)["ready"], false);
-    previews.failed();
+    previews.failed("its worker couldn't start");
     assert!(
         previews.request(),
         "after a failed start the next one starts"
@@ -213,4 +213,35 @@ fn a_stale_checks_progress_is_dropped() {
     assert!(json(&previews)["progress"]
         .as_str()
         .is_some_and(|p| p.starts_with("new ·")));
+}
+
+/// 01 S240: a check that couldn't run says so and why, and the spinner stops; it never reads as
+/// "0 lines may hold private details", which would call the zip clean when nothing was checked.
+/// Fails on the old code: `failed()` took no reason and left the spinner and "Checking…" up for
+/// good, and a failed plan came back as an empty report ("0 lines").
+#[test]
+fn a_check_that_could_not_run_says_why_and_stops_the_spinner() {
+    let mut previews = Previews::default();
+    assert!(previews.request());
+    previews.failed("the time cannot be shown");
+    let shown = json(&previews);
+    assert_eq!(shown["ready"], true, "the spinner stops");
+    assert_eq!(shown["failed"], true);
+    assert_eq!(
+        shown["checkTitle"],
+        "The privacy check couldn't run: the time cannot be shown."
+    );
+    assert_eq!(shown["hint"], "");
+    let arrived = Preview::failed("the logs folder couldn't be read.");
+    assert_eq!(
+        arrived.check_title(),
+        "The privacy check couldn't run: the logs folder couldn't be read."
+    );
+    assert!(previews.request());
+    assert!(!previews.arrived(arrived));
+    assert_eq!(json(&previews)["failed"], true);
+    assert!(!json(&previews)["checkTitle"]
+        .as_str()
+        .unwrap_or_default()
+        .contains("0 lines"));
 }
