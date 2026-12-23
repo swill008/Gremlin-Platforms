@@ -411,7 +411,6 @@ ApplicationWindow {
                 HoverHandler { id: _hover }
                 ToolTip.visible: _hover.hovered && (row.tip || "").length > 0
                 ToolTip.text: row.tip || ""
-                ToolTip.delay: 500
             }
             Label {
                 Layout.preferredWidth: _win._type
@@ -455,7 +454,6 @@ ApplicationWindow {
                     HoverHandler { id: _emptyHover }
                     ToolTip.visible: _emptyHover.hovered
                     ToolTip.text: qsTr("Empties this log; the program keeps writing to it.")
-                    ToolTip.delay: 500
                     MouseArea {
                         property string actionId: "logFiles.empty"
                         anchors.fill: parent

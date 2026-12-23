@@ -39,7 +39,7 @@ def test_the_osc_module_setup_with_no_inputs_points_to_the_osc_page() -> None:
 
 def test_the_trace_hint_names_osc() -> None:
     text = _text("LiveLogTraceList.qml")
-    assert "OSC is followed only for the OSC areas that are ticked." in text
+    assert "OSC is followed only for the OSC areas that are selected." in text
 
 
 def test_the_card_size_limits_follow_the_ui_scale() -> None:

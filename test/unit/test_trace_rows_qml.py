@@ -42,7 +42,7 @@ def test_the_rows_have_their_tips() -> None:
 def test_the_qt_categories_tip_says_when_qt_logging_rules_overrides_the_ticks() -> None:
     src = _tree()
     assert (
-        "QT_LOGGING_RULES is set outside the program and overrides these ticks" in src
+        "QT_LOGGING_RULES is set outside the program and overrides these selections" in src
     )
     assert "env.qt_rules_outside()" in src
 

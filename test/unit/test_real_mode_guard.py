@@ -61,7 +61,7 @@ _GUARDED = {
     "os_win/src/instance_win.rs": 2,  # terminate_processes (also taskkill), message_box
     "os_win/src/osc_net.rs": 1,  # OSC listener bound beyond loopback
     "os_win/src/osc_discovery/mdns.rs": 1,  # route probe and name lookup
-    "ui/src/live_debug_model.rs": 2,  # clipboard, open a folder
+    "ui/src/live_debug_model.rs": 1,  # clipboard (open a folder went with Log Files…, tour TRACE-UI, 01 S250)
     "ui/src/system_tray.rs": 1,  # the real tray icon (moved from system_tray_python.rs, J3-OWN)
     "input_tester/src/qt_model.rs": 2,  # Input Tester clipboard, open a folder
     "app/src/main_window.rs": 1,  # open a folder in the file manager

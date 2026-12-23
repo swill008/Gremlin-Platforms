@@ -466,7 +466,9 @@ _ROOT_CONST = re.compile(
     r"const\s+\w+\s*:\s*&str\s*=\s*\"([A-Za-z_]+)/[^\"]*\.(?:qml|js|svg|png)\""
 )
 # Folders under the root that belong to the user's data or to tests, not the install.
-_RUNTIME_ONLY = {"modules", "library", "exports", "history", "photos", "logs"}
+# Folders made at run time or inside the Save Diagnostics zip ("screenshots", 01 S251), never
+# read from the install root.
+_RUNTIME_ONLY = {"modules", "library", "exports", "history", "photos", "logs", "screenshots"}
 
 
 def _program_sources() -> list[pathlib.Path]:
