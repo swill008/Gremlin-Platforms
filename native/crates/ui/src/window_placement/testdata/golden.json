@@ -13760,7 +13760,7 @@
 "fn": "restore",
 "log": [
 "ensure",
-"setVisibility Windowed",
+"setWindowStates None",
 "setGeometry 260 90 1400 900"
 ],
 "main": 0,
@@ -13931,7 +13931,7 @@
 "fn": "restore",
 "log": [
 "ensure",
-"setVisibility Windowed",
+"setWindowStates None",
 "setGeometry 0 0 800 600"
 ],
 "main": 0,
@@ -14102,7 +14102,7 @@
 "fn": "restore",
 "log": [
 "ensure",
-"setVisibility Windowed",
+"setWindowStates None",
 "setGeometry 260 90 1400 900"
 ],
 "main": 1,
@@ -14453,9 +14453,9 @@
 "fn": "restore",
 "log": [
 "ensure",
-"setVisibility Windowed",
+"setWindowStates None",
 "setGeometry 50 60 1000 700",
-"setVisibility Maximized"
+"setWindowStates Max"
 ],
 "main": 0,
 "result": null,
@@ -14645,9 +14645,9 @@
 "fn": "restore",
 "log": [
 "ensure",
-"setVisibility Windowed",
+"setWindowStates None",
 "setGeometry 11 45 778 544",
-"setVisibility Maximized"
+"setWindowStates Max"
 ],
 "main": 0,
 "result": null,
@@ -14837,9 +14837,9 @@
 "fn": "restore",
 "log": [
 "ensure",
-"setVisibility Windowed",
+"setWindowStates None",
 "setGeometry 50 60 1000 700",
-"setVisibility Maximized"
+"setWindowStates Max"
 ],
 "main": 1,
 "result": null,
@@ -15206,7 +15206,7 @@
 "fn": "restore",
 "log": [
 "ensure",
-"setVisibility Windowed",
+"setWindowStates None",
 "setGeometry 460 190 1000 700"
 ],
 "main": 0,
@@ -15392,7 +15392,7 @@
 "fn": "restore",
 "log": [
 "ensure",
-"setVisibility Windowed",
+"setWindowStates None",
 "setGeometry 0 0 800 600"
 ],
 "main": 0,
@@ -15578,7 +15578,7 @@
 "fn": "restore",
 "log": [
 "ensure",
-"setVisibility Windowed",
+"setWindowStates None",
 "setGeometry 460 190 1000 700"
 ],
 "main": 1,
@@ -15941,7 +15941,7 @@
 "fn": "restore",
 "log": [
 "ensure",
-"setVisibility Windowed",
+"setWindowStates None",
 "setGeometry 100 120 1000 700"
 ],
 "main": 0,
@@ -16127,7 +16127,7 @@
 "fn": "restore",
 "log": [
 "ensure",
-"setVisibility Windowed",
+"setWindowStates None",
 "setGeometry 11 45 778 544"
 ],
 "main": 0,
@@ -16313,7 +16313,7 @@
 "fn": "restore",
 "log": [
 "ensure",
-"setVisibility Windowed",
+"setWindowStates None",
 "setGeometry 100 120 1000 700"
 ],
 "main": 1,
@@ -16676,7 +16676,7 @@
 "fn": "restore",
 "log": [
 "ensure",
-"setVisibility Windowed",
+"setWindowStates None",
 "setGeometry 260 90 1400 900"
 ],
 "main": 0,
@@ -16862,7 +16862,7 @@
 "fn": "restore",
 "log": [
 "ensure",
-"setVisibility Windowed",
+"setWindowStates None",
 "setGeometry 0 0 800 600"
 ],
 "main": 0,
@@ -17048,7 +17048,7 @@
 "fn": "restore",
 "log": [
 "ensure",
-"setVisibility Windowed",
+"setWindowStates None",
 "setGeometry 1931 100 1400 900"
 ],
 "main": 1,
@@ -17411,7 +17411,7 @@
 "fn": "restore",
 "log": [
 "ensure",
-"setVisibility Windowed",
+"setWindowStates None",
 "setGeometry 11 45 1400 900"
 ],
 "main": 0,
@@ -17597,7 +17597,7 @@
 "fn": "restore",
 "log": [
 "ensure",
-"setVisibility Windowed",
+"setWindowStates None",
 "setGeometry 11 45 778 544"
 ],
 "main": 0,
@@ -17783,7 +17783,7 @@
 "fn": "restore",
 "log": [
 "ensure",
-"setVisibility Windowed",
+"setWindowStates None",
 "setGeometry 11 45 1400 900"
 ],
 "main": 1,
