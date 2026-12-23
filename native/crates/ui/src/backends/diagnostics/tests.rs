@@ -316,11 +316,20 @@ fn every_scenario_collects_saves_and_fails_as_python_did() {
             let part = PathBuf::from(format!("{dest}.part"));
             assert_eq!(part.exists(), d["part_left"] == json!(true), "{d}");
             if ok {
-                assert_eq!(
-                    zip_entries(Path::new(&dest), &base),
-                    d["entries"].as_array().cloned().expect("entries"),
-                    "{d}"
-                );
+                // 01 S240: README.txt now lists sizes and the computer name, so it is
+                // compared by name and place only (as os_win's FT-ZIP test does); every
+                // other entry is compared whole against the golden file.
+                let got = zip_entries(Path::new(&dest), &base);
+                let want = d["entries"].as_array().cloned().expect("entries");
+                assert_eq!(got.len(), want.len(), "{d}");
+                for (g, w) in got.iter().zip(&want) {
+                    if w["name"] == json!("README.txt") {
+                        assert_eq!(g["name"], w["name"], "{d}");
+                        assert_eq!(g["method"], w["method"], "{d}");
+                    } else {
+                        assert_eq!(g, w, "{d}");
+                    }
+                }
             }
         }
     }

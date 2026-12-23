@@ -43,7 +43,7 @@ fn the_program_s_prefix_is_left_off_a_name() {
 }
 
 #[test]
-fn a_real_busy_thread_is_named_first() {
+fn a_real_busy_thread_is_listed_with_a_share() {
     let busy = AtomicBool::new(false);
     let stop = Arc::new(AtomicBool::new(false));
     let flag = Arc::clone(&stop);
@@ -61,8 +61,15 @@ fn a_real_busy_thread_is_named_first() {
     stop.store(true, Ordering::Relaxed);
     spinner.join().unwrap();
     assert_eq!(answer["seconds"], json!(0.5));
-    assert_eq!(answer["threads"][0]["name"], json!("perf-cpu-test-busy"));
-    assert!(answer["threads"][0]["share_percent"].as_f64().unwrap() > 20.0);
+    // Another busy test in the same process may outrank it, so it is looked up by name,
+    // not taken as first (FT-THREADS-2).
+    let mine = answer["threads"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|t| t["name"] == json!("perf-cpu-test-busy"))
+        .expect("the busy thread is listed");
+    assert!(mine["share_percent"].as_f64().unwrap() > 5.0);
     assert!(!busy.load(Ordering::SeqCst), "the flag is let go after");
 }
 

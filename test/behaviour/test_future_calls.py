@@ -18,6 +18,7 @@ These tests fail today: the calls do not exist (`unknown_call`)."""
 
 from __future__ import annotations
 
+import fnmatch
 import json
 import pathlib
 import shutil
@@ -25,6 +26,7 @@ import socket
 import threading
 import time
 import xml.etree.ElementTree as ElementTree
+import zipfile
 from collections.abc import Callable, Iterator
 from typing import Any
 
@@ -1082,6 +1084,22 @@ def test_a_window_open_writes_one_response_line_while_calls_per_window_open_is_t
         program.call("window.close_all")
         program.call("trace.set", rows={"response-times/calls-per-window-open": False})
         program.call("trace.off")
+
+
+def test_support_bundle_after_a_session_record_holds_no_session_file(
+    gremlin: Gremlin,
+) -> None:
+    """13 S148: a recording is never added to Save Diagnostics (FT-REPLAY's request)."""
+    gremlin.load(PROFILE)
+    started = _recording(gremlin.program)
+    gremlin.tap(1)
+    gremlin.program.call("session.record", stop=True)
+    assert pathlib.Path(started["path"]).is_file()
+    answer = gremlin.program.call("support.bundle", name="after-record.zip")
+    with zipfile.ZipFile(answer["path"]) as bundle:
+        names = bundle.namelist()
+    assert names, "the bundle has files"
+    assert not [n for n in names if fnmatch.fnmatch(pathlib.PurePosixPath(n).name, "session-*.jsonl")]
 
 
 # -- 13 S36: support.bundle privacy -----------------------------------------------
