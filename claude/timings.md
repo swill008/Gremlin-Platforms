@@ -3385,3 +3385,4 @@ progress updates). Log those from now on so whole-batch quotes are measured.
 | 2026-12-23 | PROSE-01 (Sonnet): page 01 checkbox prose (101 of 103 hits; 2 are the user's quoted words); lead: guard allow entry, map line, merge 17 | rewording sweep + lead | rough guess 5-12 min | 2 min + lead 3 min | 13:01-13:05 |
 | 2026-12-23 | GAP-COUNT (Sonnet, read only): full recount of open gaps by the README rule, 139 against 135 shown, kept as claude/audits/2026-12-23-gap-recount.md | read-only scout | rough guess 6-12 min | 4 min | 13:01-13:05 |
 | 2026-12-23 | Box review test-expectations applied by the lead: Help link, a parity pin, trace storage log words (7a922c2ac); HELP-LINK-GUARD started | lead fix | no timing data yet | 3 min | 13:06-13:07 |
+| 2026-12-23 | HELP-LINK-GUARD (Sonnet): test_help_show_links.py, 171 links, 6 kinds, none broken; merge 19 + map line | test with a clear contract | rough guess 8-15 min | 2 min + lead 2 min | 13:07-13:09 |
