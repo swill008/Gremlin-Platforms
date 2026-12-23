@@ -45,7 +45,8 @@ _PROBE = (
 # Direct writes outside the shared save, each with its reason (setting 30 a).
 ALLOWED: dict[str, str] = {
     "native/crates/app/src/log_files_host.rs": (
-        "empties qt.log or the Device Helper's log in place (Log Files window, 01 S250), "
+        "empties qt.log or the Device Helper's log in place "
+        "(Log Files window, 01 S250), "
         "logs that are only appended to, not a data file"
     ),
     "native/crates/app/src/logs.rs": _LOGS,

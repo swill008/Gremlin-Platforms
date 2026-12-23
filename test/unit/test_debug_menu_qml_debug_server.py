@@ -37,15 +37,19 @@ def test_the_command_is_checkable_and_restarts_with_the_flags_once() -> None:
     assert "quitGremlin(true, false)" in row
 
 
-def test_a_copy_that_cannot_restart_refuses_before_anything_is_kept_or_ended() -> None:
-    """To-do 246: in a test copy the item ended the program and the restart then failed. The
-    refusal (the program's one check, the same as qml.debug.start's) comes first."""
+def test_a_copy_that_cannot_restart_refuses_before_anything_is_kept_or_ended() -> (
+    None
+):
+    """To-do 246: in a test copy the item ended the program and the restart then
+    failed. The refusal (the program's one check, the same as qml.debug.start's)
+    comes first."""
     commands = (_QML / "main_commands.js").read_text(encoding="utf-8")
     start = commands.index('id: "debug.qmlDebugServer"')
     row = commands[start : commands.index("{ id:", start + 10)]
     ask = row.index("backend.qmlDebugRestartRefusal()")
-    assert ask < row.index("_errorDialog.open()") < row.index("backend.setNextStartQmlDebug")
-    assert row.index("return", ask) < row.index("backend.setNextStartQmlDebug")
+    set_next = row.index("backend.setNextStartQmlDebug")
+    assert ask < row.index("_errorDialog.open()") < set_next
+    assert row.index("return", ask) < set_next
     assert ask < row.index("quitGremlin(true, false)")
 
 
