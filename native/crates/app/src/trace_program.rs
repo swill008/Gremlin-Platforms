@@ -169,7 +169,11 @@ mod tests {
             ),
             "{text}"
         );
-        assert_eq!(text.matches("Selected on the Trace tab").count(), 1, "{text}");
+        assert_eq!(
+            text.matches("Selected on the Trace tab").count(),
+            1,
+            "{text}"
+        );
         assert_eq!(
             device_counts(&tracer),
             DeviceCounts {

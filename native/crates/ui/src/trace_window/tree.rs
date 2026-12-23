@@ -16,7 +16,8 @@ use std::collections::HashSet;
 use gremlin_core::trace::Row;
 
 use super::{
-    check, Device, DeviceCounts, ModelOp, Ticks, TraceEnv, MEMORY_PARTS, OSC_AREAS, QT_CATEGORIES, RESPONSE_PARTS,
+    check, Device, DeviceCounts, ModelOp, Ticks, TraceEnv, MEMORY_PARTS, OSC_AREAS, QT_CATEGORIES,
+    RESPONSE_PARTS,
 };
 
 /// The Out-of-step row's declared name: shown as "Out-of-step check", the note in its tip.

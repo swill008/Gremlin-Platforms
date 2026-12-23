@@ -23,7 +23,10 @@ pub(crate) fn set(config: &Arc<Config>) {
 /// The program's settings, once they are open.
 #[cfg_attr(
     not(feature = "qt"),
-    allow(dead_code, reason = "only the Qt-only `logs` reads the saved level here")
+    allow(
+        dead_code,
+        reason = "only the Qt-only `logs` reads the saved level here"
+    )
 )]
 pub(crate) fn config() -> Option<&'static Arc<Config>> {
     CONFIG.get()

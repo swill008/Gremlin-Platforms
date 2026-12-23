@@ -397,7 +397,8 @@ fn the_device_count_is_the_tracers_own() {
     let r = rig("counts");
     let alpha = "11111111-2222-3333-4444-555555555555".to_owned();
     r.backend.set_oos(&alpha, true);
-    r.backend.set_device("99999999-2222-3333-4444-555555555555", true);
+    r.backend
+        .set_device("99999999-2222-3333-4444-555555555555", true);
     assert_eq!(
         r.backend.device_counts(std::slice::from_ref(&alpha)),
         DeviceCounts {

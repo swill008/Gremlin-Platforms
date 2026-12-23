@@ -19,6 +19,9 @@
 //! trace.log only, S149 (5)); a script set it from each state's `fileText` (false when it is
 //! empty or reads "trace.log 0 bytes ..."), which changed four states that had only trace.log.1
 //! or an empty trace.log.
+//! And the one device count (S149 (2), S185 (3)): a plugged-in stick counts while it has any
+//! trace setting, its Out-of-step check included, so the tree scenario's steps 22-24 (dev-a
+//! cleared but its Out-of-step check still on) count 3 devices, not 2.
 
 use super::*;
 use gremlin_core::references::control_word;
@@ -250,11 +253,16 @@ impl TraceEnv for Fake {
         let mut with: BTreeSet<&String> = st
             .ticks
             .iter()
-            .filter(|(_, t)| t.all || !t.axis.is_empty() || !t.button.is_empty() || !t.hat.is_empty())
+            .filter(|(_, t)| {
+                t.all || !t.axis.is_empty() || !t.button.is_empty() || !t.hat.is_empty()
+            })
             .map(|(id, _)| id)
             .collect();
         with.extend(st.oos.iter());
-        let on = with.iter().filter(|d| plugged.iter().any(|p| p == **d)).count();
+        let on = with
+            .iter()
+            .filter(|d| plugged.iter().any(|p| p == **d))
+            .count();
         DeviceCounts {
             plugged: on,
             unplugged: with.len() - on,

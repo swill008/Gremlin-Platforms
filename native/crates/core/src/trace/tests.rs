@@ -743,17 +743,22 @@ fn config_in(dir: &Path, clock: &VirtualClock) -> Arc<Config> {
     ))
 }
 
-/// Registers the trace size option the way LOGS-CORE does (`global/logs/trace-max-mb`, 01 S248).
+/// Registers the trace size option the way the settings registry does (`global/logs/trace-max-mb`,
+/// its range and default from its owner, `log_file::limits::TRACE_MAX_MB`, 01 S248).
 fn register_trace_size(config: &Config) {
+    let size = crate::log_file::limits::TRACE_MAX_MB;
+    let mut range = serde_json::Map::new();
+    range.insert("min".to_owned(), size.low.into());
+    range.insert("max".to_owned(), size.high.into());
     config
         .register(
-            "global",
-            "logs",
-            "trace-max-mb",
+            crate::log_file::limits::SECTION,
+            crate::log_file::limits::GROUP,
+            size.name,
             PropertyType::Int,
-            Setting::Int(5),
+            Setting::Int(size.default),
             "Trace file up to (MB).",
-            serde_json::Map::new(),
+            range,
             false,
         )
         .unwrap();
