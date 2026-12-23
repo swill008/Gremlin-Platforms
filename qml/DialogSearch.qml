@@ -15,6 +15,7 @@ import Gremlin.UI
 import "confirm.js" as Confirm
 import "helpers.js" as Helpers
 import "search"
+import "row_lookup.js" as RowLookup
 import "search/search_text.js" as SearchText
 import "window_actions.js" as WindowActions
 
@@ -406,14 +407,21 @@ ApplicationWindow {
         return [String(r.inputLabel || ""), String(r.customName || ""), String(r.title || "")]
             .filter(n => n.length > 0)
     }
+    function _lineKey(i) {
+        return String((_model.get(i) || {}).groupKey || "")
+    }
+    // The line a row argument names (the shared lookup, row_lookup.js: throws
+    // not_found, or bad_args when several lines are called that); no row: the result picked now.
     function _lineFor(row) {
-        var key = String(row === undefined ? "" : row).toLowerCase()
-        if (key === "")
+        if (row === undefined || row === null || String(row) === "")
             return current
-        for (var i = 0; i < _list.count; i++)
-            if (_lineNames(i).some(n => n.toLowerCase() === key))
-                return i
-        return -1
+        return RowLookup.find(RowLookup.indices(_list.count), row, _lineKey, _lineNames)
+    }
+    // Whether the row argument names a line (several lines: yes, the run says which); for `enabled`.
+    function _lineKnown(row) {
+        if (row === undefined || row === null || String(row) === "")
+            return current >= 0
+        return RowLookup.lookup(RowLookup.indices(_list.count), row, _lineKey, _lineNames).code !== "not_found"
     }
     function _rowArg(required) {
         return { name: "row", type: "string", required: required,
@@ -455,11 +463,8 @@ ApplicationWindow {
                       { name: "checked", type: "bool", required: true,
                         about: "True to show those results." } ],
               run: (a) => {
-                  var key = String(a.row).toLowerCase()
-                  var fs = _sidebar.filtersOf("show")
-                  for (var i = 0; i < fs.length; i++)
-                      if (String(fs[i].label).toLowerCase() === key || fs[i].name === a.row)
-                          _model.setFilter(fs[i].name, a.checked)
+                  var f = RowLookup.find(_sidebar.filtersOf("show"), a.row, f => f.name, f => f.label)
+                  _model.setFilter(f.name, a.checked)
               } },
             { id: "search.sort", text: qsTr("Sort"),
               args: [ { name: "value", type: "choice", required: true,
@@ -474,37 +479,37 @@ ApplicationWindow {
             { id: "search.foldAll", text: qsTr("Fold all"),
               run: () => { self.allFolded = !self.allFolded; _model.foldAll(self.allFolded) } },
             { id: "search.select", text: qsTr("Pick a result"), args: [_rowArg(true)],
-              enabled: (a) => self._lineFor(a && a.row) >= 0,
+              enabled: (a) => self._lineKnown(a && a.row),
               reason: () => qsTr("No such result in the list."),
               run: (a) => { self.pick(self._lineFor(a.row)) } },
             { id: "search.fold.toggle", text: qsTr("Fold or unfold a heading"), args: [_rowArg(true)],
-              enabled: (a) => self._lineFor(a && a.row) >= 0,
+              enabled: (a) => self._lineKnown(a && a.row),
               reason: () => qsTr("No such heading in the list."),
               run: (a) => { _model.toggleFold(self._lineFor(a.row)) } },
             { id: "search.open", text: "Open", args: [_rowArg(false)],
-              enabled: (a) => (a && a.row ? self._lineFor(a.row) : self.current) >= 0,
+              enabled: (a) => self._lineKnown(a && a.row),
               reason: () => qsTr("Pick a result first."),
               run: (a) => { onRow(a); self.open(a && a.row ? self._lineFor(a.row) : self.current) } },
             { id: "search.openInMappingEditor", text: "Open in Device Mapping Editor",
               args: [_rowArg(false)],
-              enabled: (a) => (a && a.row ? self._lineFor(a.row) : self.current) >= 0,
+              enabled: (a) => self._lineKnown(a && a.row),
               reason: () => qsTr("Pick a result first."),
               run: (a) => { onRow(a); self.openInMappingEditor(a && a.row ? self._lineFor(a.row) : self.current) } },
             { id: "search.copyText", text: "Copy as text", args: [_rowArg(false)],
-              enabled: (a) => (a && a.row ? self._lineFor(a.row) : self.current) >= 0,
+              enabled: (a) => self._lineKnown(a && a.row),
               reason: () => qsTr("Pick a result first."),
               run: (a) => { onRow(a); self.copyRow(a && a.row ? self._lineFor(a.row) : self.current) } },
             { id: "search.searchForTarget", text: "Search for this target", args: [_rowArg(false)],
-              enabled: (a) => (a && a.row ? self._lineFor(a.row) : self.current) >= 0,
+              enabled: (a) => self._lineKnown(a && a.row),
               reason: () => qsTr("Pick a result first."),
               run: (a) => { onRow(a); self.searchForTarget(a && a.row ? self._lineFor(a.row) : self.current) } },
             { id: "search.removeBinding", text: "Remove binding\u2026", args: [_rowArg(false)],
               destructive: true, undoable: true,
-              enabled: (a) => !!self.fixesOf(a && a.row ? self._lineFor(a.row) : self.current).remove,
+              enabled: (a) => self._lineKnown(a && a.row) && !!self.fixesOf(self._lineFor(a && a.row)).remove,
               reason: () => qsTr("This result has no binding to remove."),
               run: (a) => { onRow(a); self.askRemove(a && a.row ? self._lineFor(a.row) : self.current) } },
             { id: "search.changeTarget", text: "Change target\u2026", args: [_rowArg(false)],
-              enabled: (a) => !!self.fixesOf(a && a.row ? self._lineFor(a.row) : self.current).changeTarget,
+              enabled: (a) => self._lineKnown(a && a.row) && !!self.fixesOf(self._lineFor(a && a.row)).changeTarget,
               reason: () => qsTr("This result has no target to change."),
               run: (a) => { onRow(a); self.askChangeTarget(a && a.row ? self._lineFor(a.row) : self.current) } },
             { id: "search.undo", text: "Undo", shortcut: "Ctrl+Z",
@@ -526,7 +531,7 @@ ApplicationWindow {
                         about: "The hint's shown text.",
                         choices: () => (_model.nothingFoundHints || []).map(h => h.text) } ],
               run: (a) => {
-                  var h = Commands.matchRow(_model.nothingFoundHints || [], a.row, x => String(x.text))
+                  var h = RowLookup.find(_model.nothingFoundHints || [], a.row, null, x => String(x.text))
                   _model.applyHint(h.action)
                   self.focusBox()
               } },

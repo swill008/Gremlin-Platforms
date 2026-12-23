@@ -12,6 +12,7 @@ import Gremlin.Device
 import Gremlin.Style
 import Gremlin.UI
 import Gremlin.Menus
+import "row_lookup.js" as RowLookup
 
 // Screen Saver Mode (12 S1-S20): Gremlin's own idle time from the keyboard
 // and mouse only; two timers on it, the screen saver and the displays off,
@@ -64,21 +65,22 @@ ApplicationWindow {
     property string _actions: ""
     function _act(id, args) { return Commands.runOwn(_actions, id, args || {}) }
     // The device, program or wake row a row argument names (name or key, any case).
+    // The shared lookup (row_lookup.js). _need throws not_found, or bad_args when several rows
+    // are called that; _find, for `enabled` and `reason`, answers null for none or several.
+    function _ofKind(list, kind) {
+        return (list || []).filter((r) => !kind || r.kind === kind)
+    }
+    function _rowKey(r) { return String(r.key || r.id || "") }
+    function _need(list, row, kind) {
+        return RowLookup.find(_ofKind(list, kind), row, _rowKey, (r) => r.name)
+    }
     function _find(list, row, kind) {
-        var n = String(row || "").toLowerCase()
-        var rows = list || []
-        for (var i = 0; i < rows.length; i++) {
-            var r = rows[i]
-            if ((String(r.name).toLowerCase() === n || String(r.key || r.id || "").toLowerCase() === n)
-                    && (!kind || r.kind === kind))
-                return r
-        }
-        return null
+        return RowLookup.lookup(_ofKind(list, kind), row, _rowKey, (r) => r.name).row || null
     }
     function _names(list) { return (list || []).map((r) => r.name) }
-    function _program(row, kind) {
-        return _find(_ssm.programs, row, kind) || _find(_ssm.system, row, kind)
-    }
+    function _programRows() { return (_ssm.programs || []).concat(_ssm.system || []) }
+    function _needProgram(row, kind) { return _need(_programRows(), row, kind) }
+    function _program(row, kind) { return _find(_programRows(), row, kind) }
     readonly property var _tabNames: ["Settings", "Devices", "Wake PC"]
     function _rowArg(about, list) {
         return { name: "row", type: "string", required: true, about: about, choices: list }
@@ -148,25 +150,25 @@ ApplicationWindow {
                      { name: "kind", type: "string", required: false, about: "Its kind, when two rows share a name." }],
               enabled: function(a) { return !!_win._program(a.row, a.kind) && _ssm.pendingIgnore.length === 0 },
               reason: function(a) { return _win._program(a.row, a.kind) ? "A change is still being saved." : "No program called " + a.row + "." },
-              run: function(a) { var p = _win._program(a.row, a.kind); _ssm.setIgnored(p.name, !!a.on, p.kind) } },
+              run: function(a) { var p = _win._needProgram(a.row, a.kind); _ssm.setIgnored(p.name, !!a.on, p.kind) } },
             { id: "screenSaver.device.choose", text: "Choose Automatic or Manual",
               args: [_win._rowArg("The device's shown name or key.", function() { return _win._names(_ssm.devices) }),
                      { name: "choice", type: "choice", required: true, about: "Automatic or manual.",
                        choices: function() { return ["automatic", "manual"] } }],
               enabled: function(a) { var d = _win._find(_ssm.devices, a.row); return !!d && !d.virtual },
               reason: function(a) { return _win._find(_ssm.devices, a.row) ? "A virtual device has no choice." : "No device called " + a.row + "." },
-              run: function(a) { _ssm.setDeviceChoice(_win._find(_ssm.devices, a.row).key, a.choice) } },
+              run: function(a) { _ssm.setDeviceChoice(_win._need(_ssm.devices, a.row).key, a.choice) } },
             { id: "screenSaver.device.remove", text: "Remove device",
               args: [_win._rowArg("The device's shown name or key.", function() { return _win._names(_ssm.devices) })],
               enabled: function(a) { return !!_win._find(_ssm.devices, a.row) },
               reason: function(a) { return "No device called " + a.row + "." },
-              run: function(a) { _ssm.removeDevice(_win._find(_ssm.devices, a.row).key) } },
+              run: function(a) { _ssm.removeDevice(_win._need(_ssm.devices, a.row).key) } },
             { id: "screenSaver.wake.tick", text: "Wake the PC from a device",
               args: [_win._rowArg("The device's shown name.", function() { return _win._names(_ssm.wakeRows) }),
                      { name: "on", type: "bool", required: true, about: "True to let the device wake the PC." }],
               enabled: function(a) { return !!_win._find(_ssm.wakeRows, a.row) },
               reason: function(a) { return "No device called " + a.row + "." },
-              run: function(a) { _ssm.setWakeTicked(_win._find(_ssm.wakeRows, a.row).id, !!a.on) } }
+              run: function(a) { _ssm.setWakeTicked(_win._need(_ssm.wakeRows, a.row).id, !!a.on) } }
         ])
     }
     Component.onDestruction: Commands.closeWindow(_actions)

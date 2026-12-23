@@ -18,6 +18,7 @@ import Gremlin.UI
 import "help/index.js" as Book
 import "help_search.js" as HelpSearch
 import "help_links.js" as HelpLinks
+import "row_lookup.js" as RowLookup
 import Gremlin.Backend
 import "window_actions.js" as WindowActions
 
@@ -217,21 +218,19 @@ ApplicationWindow {
     property string _acts: ""
     onClosing: _acts = WindowActions.closeWindow(_acts)
     Component.onDestruction: _acts = WindowActions.closeWindow(_acts)
+    // The shared lookup (row_lookup.js): the topic or chapter a row argument names; throws
+    // not_found, or bad_args when several have that title. The *Known ones are for `enabled`.
     function _topicFor(row) {
-        var key = String(row === undefined ? "" : row).toLowerCase()
-        var all = Book.topics("")
-        for (var i = 0; i < all.length; ++i)
-            if (String(all[i].id).toLowerCase() === key || String(all[i].title).toLowerCase() === key)
-                return all[i]
-        return null
+        return RowLookup.find(Book.topics(""), row, t => t.id, t => t.title)
+    }
+    function _topicKnown(row) {
+        return RowLookup.lookup(Book.topics(""), row, t => t.id, t => t.title).code !== "not_found"
     }
     function _chapterFor(row) {
-        var key = String(row === undefined ? "" : row).toLowerCase()
-        var all = Book.chapters()
-        for (var i = 0; i < all.length; ++i)
-            if (String(all[i].id).toLowerCase() === key || String(all[i].title).toLowerCase() === key)
-                return all[i]
-        return null
+        return RowLookup.find(Book.chapters(), row, c => c.id, c => c.title)
+    }
+    function _chapterKnown(row) {
+        return RowLookup.lookup(Book.chapters(), row, c => c.id, c => c.title).code !== "not_found"
     }
     function _declare() {
         var self = _win
@@ -240,12 +239,12 @@ ApplicationWindow {
                          choices: () => Book.topics("").map(t => t.title) }
         Commands.defineActions(_acts, [
             { id: "help.topic.show", text: qsTr("Open a topic"), args: [topicArg],
-              enabled: (a) => !!self._topicFor(a && a.row), reason: () => qsTr("No such topic."),
+              enabled: (a) => self._topicKnown(a && a.row), reason: () => qsTr("No such topic."),
               run: (a) => { self.showTopic(self._topicFor(a.row).id) } },
             { id: "help.chapter.toggle", text: qsTr("Fold or unfold a chapter"),
               args: [ { name: "row", type: "string", required: true, about: "The chapter's title or id.",
                         choices: () => Book.chapters().map(c => c.title) } ],
-              enabled: (a) => !!self._chapterFor(a && a.row), reason: () => qsTr("No such chapter."),
+              enabled: (a) => self._chapterKnown(a && a.row), reason: () => qsTr("No such chapter."),
               run: (a) => { self.toggleChapter(self._chapterFor(a.row).id) } },
             { id: "help.expandAll", text: qsTr("Expand all"), run: () => { self.expandAll() } },
             { id: "help.collapseAll", text: qsTr("Collapse all"), run: () => { self.collapseAll() } },

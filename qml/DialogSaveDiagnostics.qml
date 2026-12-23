@@ -11,6 +11,7 @@ import Gremlin.Backend
 import Gremlin.Menus
 import Gremlin.Style
 import Gremlin.UI
+import "row_lookup.js" as RowLookup
 import "window_actions.js" as WindowActions
 
 // Help → Save Diagnostics… and the Live Log Reader's Debug tab (01 S132, S212, S213, S239,
@@ -60,9 +61,7 @@ ApplicationWindow {
               enabled: () => !_diag.counting,
               reason: () => qsTr("Wait for the trace countdown to end."),
               run: (a) => {
-                  for (const p of _win._parts)
-                      if (p.label.toLowerCase() === String(a.row).toLowerCase())
-                          _diag.setTicked(p.id, a.checked)
+                  _diag.setTicked(RowLookup.find(_win._parts, a.row, p => p.id, p => p.label).id, a.checked)
               } },
             { id: "diagnostics.traceFirst", text: qsTr("Trace for"),
               args: [ { name: "checked", type: "bool", required: true,
