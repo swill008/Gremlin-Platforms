@@ -126,7 +126,7 @@ impl OscHost for NoHost {
     fn apply(&self, _row: &OscRow, _args: &[Value], _mode: &str, _address: &str) {}
 }
 
-/// A tracer in memory with every OSC row ticked.
+/// A tracer in memory with every OSC row selected.
 pub fn tracer() -> Tracer {
     let tracer = Tracer::new(Arc::new(VirtualClock::starting_now()), None);
     tracer.set_enabled(true);

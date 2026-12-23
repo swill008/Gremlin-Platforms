@@ -8,7 +8,7 @@
 //! tree rows and the "Response Times" point were added to the expected tree and Points lists
 //! because the old program model had no such row. golden.json is kept by hand. The same was
 //! done for the rows of 01 S225 (2026-12-22): every tree has the two new Response Times parts
-//! ("0 of 9") and the seven rows last (all unticked), every Points list the seven names after
+//! ("0 of 9") and the seven rows last (all cleared), every Points list the seven names after
 //! Memory, and each tree "data" change ends nine rows further on. And for the feature tour
 //! (2026-12-23, D-TOUR-2026-12-23): the rows' shown names lost their notes (now tool tips,
 //! 01 S146 (4)), the Out-of-step row reads "Out-of-step check", "(one older copy kept)" left
@@ -225,14 +225,14 @@ impl TraceEnv for Fake {
     fn keep_on(&self) -> bool {
         self.state.lock().unwrap().keep_on
     }
-    // Response Times (gripe 16): golden.json carries its rows (all unticked); no scenario
+    // Response Times (gripe 16): golden.json carries its rows (all cleared); no scenario
     // ticks them, so they only answer.
     fn response_ticked(&self) -> Vec<String> {
         Vec::new()
     }
     fn set_response(&self, _part: &str, _on: bool) {}
     fn set_response_all(&self, _on: bool) {}
-    // Memory and Qt categories rows (01 S219): golden.json carries them unticked; the tests
+    // Memory and Qt categories rows (01 S219): golden.json carries them cleared; the tests
     // below tick them.
     fn memory_ticked(&self) -> Vec<String> {
         let st = self.state.lock().unwrap();
@@ -285,7 +285,7 @@ impl TraceEnv for Fake {
     fn qt_rules_outside(&self) -> bool {
         self.state.lock().unwrap().qt_outside
     }
-    // The seven rows of 01 S225: golden.json carries them unticked; the tests below tick them.
+    // The seven rows of 01 S225: golden.json carries them cleared; the tests below tick them.
     fn rows_ticked(&self) -> Vec<String> {
         let st = self.state.lock().unwrap();
         Row::ALL
@@ -729,7 +729,7 @@ fn trace_view_matches_python() {
 /// The Program section against the old program's three cases. Only the line about the Trace tab
 /// changed: "Selected on the Trace tab: <the one device count>, <each selected row's own
 /// label>" (01 S185 (2), (3)), from the count and the labels the program gives (was "Trace rows
-/// ticked: N device(s), ..." from five fixed rows).
+/// selected: N device(s), ..." from five fixed rows).
 #[test]
 fn program_snapshot_matches_python() {
     let golden = golden();
@@ -811,7 +811,7 @@ fn the_memory_and_qt_categories_rows_follow_the_picture() {
     let fake = Arc::new(Fake::new());
     let view = TraceView::new(fake);
     // Picture trace-tab-memory-and-qt-rows.png: both rows directly after the Response Times
-    // parts, nothing ticked.
+    // parts, nothing selected.
     assert_eq!(
         memory_rows(&view),
         vec![
@@ -898,7 +898,7 @@ fn rows_from(view: &TraceView, kind: &str) -> Vec<(String, String, i32, String, 
 #[test]
 fn the_seven_rows_come_last_unticked_as_the_picture() {
     // 01 S225, picture trace-tab-future-rows.png: after the Qt categories row, one tick each,
-    // their names only, nothing ticked.
+    // their names only, nothing selected.
     let view = TraceView::new(Arc::new(Fake::new()));
     let after_qt = rows_from(&view, "qt-categories");
     assert_eq!(

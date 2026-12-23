@@ -123,7 +123,7 @@ fn in_own_process() {
 /// The old model held the rules borrowed (`rust_mut()`) across the click, so the hook entered
 /// them a second time and the list was built twice (a mutation run with that `step` fails here
 /// on the count); a `step` that skips `slot.end` leaves the tab with no rules (no rows after the
-/// click); the old `slot.begin` dropped a step asked for during another (NXT stays unticked).
+/// click); the old `slot.begin` dropped a step asked for during another (NXT stays cleared).
 #[test]
 fn the_real_model_builds_the_list_once_per_click_and_runs_a_nested_step() {
     if std::env::var_os(CHILD).is_none() {

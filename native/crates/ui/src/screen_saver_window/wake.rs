@@ -93,7 +93,7 @@ pub fn ticked_wake_ids(rows: &[WakeRow]) -> Vec<String> {
         .collect()
 }
 
-/// `save_wake_rows`: what is stored (rows ticked or with a how; the others are left out).
+/// `save_wake_rows`: what is stored (rows selected or with a how; the others are left out).
 pub fn stored_wake_rows(rows: &[WakeRow]) -> Vec<Value> {
     rows.iter()
         .filter_map(|r| {
@@ -123,7 +123,7 @@ pub struct InputDevice {
 }
 
 /// `merge_wake_rows`: the saved rows with the devices Windows reports (`None` before the
-/// first read). A device not seen before is unticked; a saved one not reported stays, not
+/// first read). A device not seen before is cleared; a saved one not reported stays, not
 /// connected. Connected rows first, then by name.
 pub fn merge_wake_rows(saved: &[WakeRow], found: Option<&[InputDevice]>) -> Vec<WakeRow> {
     let mut rows: Vec<WakeRow> = Vec::new();
@@ -245,7 +245,7 @@ impl WakeState {
             } else {
                 &row.name
             },
-            if ticked { "ticked" } else { "unticked" }
+            if ticked { "selected" } else { "cleared" }
         );
         row.ticked = ticked;
         row.how = if ticked { HOW_YOU } else { HOW_UNTICK }.into();
@@ -305,7 +305,7 @@ impl WakeState {
     }
 
     /// A press (S30): a key or button pressed on a device while the tab is open ticks it.
-    /// A device unticked by hand stays unticked. `kind` is "keyboard" or "mouse".
+    /// A device cleared by hand stays cleared. `kind` is "keyboard" or "mouse".
     pub fn on_press(
         &mut self,
         physical_id: &str,
@@ -350,7 +350,7 @@ impl WakeState {
         }
         .into();
         step.trace = Some(format!(
-            "Wake PC: {} ticked by a {kind} press",
+            "Wake PC: {} selected by a {kind} press",
             if row.name.is_empty() {
                 &row.id
             } else {

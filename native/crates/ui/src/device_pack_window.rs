@@ -709,7 +709,7 @@ impl<B: PackBackend + ?Sized> DevicePackRules<B> {
         Ok(dumps(&json!({"ok": true, "started": true})))
     }
 
-    /// `peekPackSize`: the size of what Export would write now for the ticked modes.
+    /// `peekPackSize`: the size of what Export would write now for the selected modes.
     pub fn peek_pack_size(&self, device_name: &str, device_guid: &str, options: &str) -> R<String> {
         let name = paths::fold_spaces(device_name);
         if name.is_empty() {

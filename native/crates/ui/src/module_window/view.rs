@@ -31,7 +31,7 @@ impl Home {
         show_disconnected(st)
     }
 
-    /// `setShowDisconnected`: the Home band's tick box. The cards of devices that are not
+    /// `setShowDisconnected`: the Home band's checkbox. The cards of devices that are not
     /// plugged in come or go with a reload; their places in the order and in stacks stay
     /// (03 S81, S96). One Home Undo step, like Compact view (03 S136).
     pub fn set_show_disconnected(&mut self, st: &dyn Status, on: bool) {

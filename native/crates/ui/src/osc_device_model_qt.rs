@@ -469,7 +469,7 @@ impl qobject::OscDeviceManagementModel {
         let Some(host) = hosts::host() else {
             return text("");
         };
-        // `int(i)` of each ticked row number.
+        // `int(i)` of each selected row number.
         let chosen: Vec<i64> = chosen
             .iter()
             .filter_map(|v| match json_of(v) {

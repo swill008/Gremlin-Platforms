@@ -118,7 +118,7 @@ pub struct ViewSnap {
 /// What Home does when the settings change.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct ViewFollow {
-    /// Compact view or Show disconnected changed: the page re-reads them (its tick boxes, card
+    /// Compact view or Show disconnected changed: the page re-reads them (its checkboxes, card
     /// sizes and spacing).
     pub panes: bool,
     /// Show disconnected or Show devices without a module changed: the card list is built again.

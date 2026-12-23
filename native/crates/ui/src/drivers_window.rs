@@ -251,7 +251,7 @@ pub struct DriverRow {
 pub struct DeviceRow {
     pub device: VJoyDevice,
     pub in_use: bool,
-    /// Axes that cannot be unticked.
+    /// Axes that cannot be cleared.
     pub locked: Vec<String>,
 }
 
@@ -288,7 +288,7 @@ fn plural(n: usize) -> &'static str {
 pub struct DriversWindow {
     clock: Arc<dyn Clock>,
     statuses: Vec<DriverStatus>,
-    /// Ticked per driver that can be ticked, in the driver order.
+    /// Selected per driver that can be selected, in the driver order.
     ticked: Vec<(String, bool)>,
     preset: String,
     devices: Vec<VJoyDevice>,
@@ -378,7 +378,7 @@ impl DriversWindow {
         let mut ticked = Vec::new();
         for status in &self.statuses {
             if status.state == "missing" || status.state == "older" {
-                // Missing ticked, older unticked (01 S187); a reload keeps what the user chose.
+                // Missing selected, older cleared (01 S187); a reload keeps what the user chose.
                 let kept = self
                     .ticked
                     .iter()
@@ -541,7 +541,7 @@ impl DriversWindow {
     }
 
     /// `axes` are axis names; unknown names are dropped. No known axis keeps the device's
-    /// axes (at least one stays ticked, S185).
+    /// axes (at least one stays selected, S185).
     pub fn set_device(&mut self, index: i64, axes: &[String], buttons: i64, hats: i64) {
         if index < 0 || index as usize >= self.devices.len() {
             return;
@@ -567,7 +567,7 @@ impl DriversWindow {
         self.edited();
     }
 
-    /// Ticks or unticks one axis of one device; unknown names are ignored. `true`: it
+    /// Selects or clears one axis of one device; unknown names are ignored. `true`: it
     /// changed something (the view re-reads the tick either way).
     pub fn set_axis(&mut self, index: i64, name: &str, on: bool) {
         let name = name.to_lowercase();
@@ -579,7 +579,7 @@ impl DriversWindow {
         }
         let device = self.devices[index as usize].clone();
         if !on && !hd::can_untick_axis(&device, &name) {
-            // The last ticked axis stays (S185).
+            // The last selected axis stays (S185).
             return;
         }
         let mut names: Vec<String> = device
@@ -654,7 +654,7 @@ impl DriversWindow {
         }
     }
 
-    /// The jobs Apply sends, in order: each ticked driver, the vJoy device setup right after
+    /// The jobs Apply sends, in order: each selected driver, the vJoy device setup right after
     /// vJoy.
     fn plan(&self, app: &Path) -> Vec<Job> {
         let mut jobs: Vec<Job> = Vec::new();

@@ -352,7 +352,7 @@ impl SensitivityQt {
         // `runStopHandled`: Python also refreshed on the Run control's own signals).
         let owner = self.world.activity_owner();
         if owner != 0 && !self.ops.follow_activity(model, owner) {
-            log::error!("Sensitivity: the window could not follow the Run's activity");
+            log::error!("Sensitivity: the window could not follow the profile's activity");
         }
         json!({"running": self.world.editing_locked()})
     }

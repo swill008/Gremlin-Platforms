@@ -159,7 +159,7 @@ impl BackendRules {
         if !ok && stale {
             log::warn!(
                 target: "system",
-                "A Run that a later Run or Stop replaced failed to start: {error}"
+                "Starting the profile failed (a later start or stop replaced it): {error}"
             );
         }
         if !ok && self.starting.get() && !stale {

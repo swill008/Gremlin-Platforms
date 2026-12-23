@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! SIDE-PANELS (batch 7 finding, 07 S128-S131): the Device Mapping Editor's side panels were
-//! ticked in the View menu but drawn ajar. `restoreSides` set
+//! selected in the View menu but drawn ajar. `restoreSides` set
 //! `panelWidth = Number(st.width) * Style.uiScale / 100` from `DeviceMapOptions.sidePanelState(...)`;
 //! with no options host installed the slot answers the empty map, the width was NaN, Qt
 //! ignores a NaN width and the drawer kept its folded geometry. This test drives that QML

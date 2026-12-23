@@ -34,7 +34,7 @@ pub const CFG_ORDER: &str = "card-order";
 pub const CFG_SHOW_STUBS: &str = "show-stubs";
 pub const CFG_SPLIT: &str = "split-mode";
 pub const CFG_COMPACT: &str = "compact-view";
-/// The Home band's Show disconnected tick box (03 S81, S96; on by default).
+/// The Home band's Show disconnected checkbox (03 S81, S96; on by default).
 pub const CFG_SHOW_DISCONNECTED: &str = "show-disconnected";
 pub const CFG_SPLIT_RATIO: &str = "split-ratio";
 pub const CFG_STACKS: &str = "card-stacks";

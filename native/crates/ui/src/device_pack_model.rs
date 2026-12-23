@@ -54,7 +54,7 @@ pub mod qobject {
             device_guid: &QString,
         ) -> QString;
 
-        /// The size of what Export would write now for the ticked modes (`options` as for
+        /// The size of what Export would write now for the selected modes (`options` as for
         /// `exportPackAsync`).
         #[qinvokable]
         fn peek_pack_size(

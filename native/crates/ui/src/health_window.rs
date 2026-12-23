@@ -2,7 +2,7 @@
 
 //! The Health window's rules (D-01-HEALTH layer 3, 01 S197):
 //! Look in (All profiles / This profile only), the four checks
-//! as tick boxes with counts, the rows with a ticked problem grouped profile -> device as
+//! as checkboxes with counts, the rows with a selected problem grouped profile -> device as
 //! one flat list (header rows and result rows), the picked lines (Ctrl/Shift), the Why
 //! panel's facts, Copy as text, and Remove binding... / Change target... / Undo.
 //!
@@ -513,7 +513,7 @@ impl HealthWindow {
             .collect()
     }
 
-    /// `run`: read the rows, count, keep the lines with a ticked problem and lay them out.
+    /// `run`: read the rows, count, keep the lines with a selected problem and lay them out.
     pub fn run(&mut self, be: &dyn HealthBackend) -> Changes {
         let rows = self.in_scope(be.rows());
         self.counts = be.counts(&rows).unwrap_or_default();

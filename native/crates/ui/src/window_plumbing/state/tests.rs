@@ -63,7 +63,7 @@ fn a_note_goes_to_the_recent_events_and_the_window_row() {
     assert_eq!(recent.len(), 1);
     assert!(recent[0].ends_with("  Main window  moved"), "{}", recent[0]);
     assert!(tracer.lines().is_empty());
-    // Tracing on with the Window row ticked: WINDOW lines as well.
+    // Tracing on with the Window row selected: WINDOW lines as well.
     tracer.set_enabled(true);
     tracer.set_window(true);
     state.note(MAIN, "restored", true);

@@ -48,7 +48,7 @@ pub const AUTOMATIC: &str = "automatic";
 pub const MANUAL: &str = "manual";
 
 pub const HOLD_NO_WAKE_DEVICE: &str = "no_wake_device";
-pub const WAITING_TEXT: &str = "Waiting: tick at least one keyboard or mouse on Wake PC.";
+pub const WAITING_TEXT: &str = "Waiting: select at least one keyboard or mouse on Wake PC.";
 pub const HOW_KEY: &str = "key";
 pub const HOW_CLICK: &str = "click";
 pub const HOW_YOU: &str = "you";
@@ -73,13 +73,13 @@ pub const TEST_COUNTDOWN_S: f64 = 5.0;
 /// The status poll while the window is open (milliseconds).
 pub const POLL_MS: u64 = 1000;
 
-/// S30: how a row was ticked, as its note says it ("" for an unknown word).
+/// S30: how a row was selected, as its note says it ("" for an unknown word).
 pub fn how_note(how: &str) -> &'static str {
     match how {
-        HOW_KEY => "ticked when you pressed a key",
-        HOW_CLICK => "ticked when you clicked",
-        HOW_YOU => "ticked by you",
-        HOW_UNTICK => "you unticked it",
+        HOW_KEY => "selected when you pressed a key",
+        HOW_CLICK => "selected when you clicked",
+        HOW_YOU => "selected by you",
+        HOW_UNTICK => "you cleared it",
         _ => "",
     }
 }
@@ -206,7 +206,7 @@ pub fn option_rows() -> Vec<OptionRow> {
             "List",
             json!([]),
             "Screen Saver Mode: the keyboards and mice on the Wake PC tab; \
-             only the ticked ones' input counts.",
+             only the selected ones' input counts.",
             json!({}),
         ),
     ]

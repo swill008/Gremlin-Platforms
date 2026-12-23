@@ -70,7 +70,7 @@ impl RustTraceBackend {
 }
 
 /// The uuid text, or none when it is not one (such a device reads as
-/// nothing ticked and ignored writes to it).
+/// nothing selected and ignored writes to it).
 fn key(device: &str) -> Option<DeviceKey> {
     core_trace::parse_uuid(device)
 }

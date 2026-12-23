@@ -173,7 +173,7 @@ pub mod qobject {
         /// Every row a click or an action can name: `[{key, name}]` (13 S124).
         #[qinvokable]
         fn tree_rows(self: &TraceView) -> QList_QVariant;
-        /// Selects or clears the row with that key (a click and `liveLog.trace.tick`).
+        /// Selects or clears the row with that key (a click and `liveLog.trace.select`).
         #[qinvokable]
         fn tick_row(self: Pin<&mut TraceView>, key: &QString, on: bool);
         /// Opens or closes the device row with that key.

@@ -247,7 +247,7 @@ impl<B: OscBackend> ControlLayout<OscPage<B>> {
         Ok(())
     }
 
-    /// `setPatternsOnly`: Find's "Patterns" tick.
+    /// `setPatternsOnly`: Find's "Patterns" checkbox.
     pub fn set_patterns_only(&mut self, on: bool) {
         self.page.patterns_only = on;
         self.rebuild();

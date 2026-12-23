@@ -10,7 +10,7 @@
 //! binding (found by `core::binding_summary::recognise`), keeps the other actions in order,
 //! and puts the new pieces first: an Axis Sensitivity or a Response Curve for each of Normal
 //! and Precision, and, with a Precision button, a Condition holding them (TRUE = Precision,
-//! FALSE = Normal). The same new actions go to every ticked axis. The edit asks the page
+//! FALSE = Normal). The same new actions go to every selected axis. The edit asks the page
 //! nothing: what it needs of the page (device, mode, the items) is read first and held, as
 //! `rec.held` did, because the page's step is running while the edit runs.
 //!
@@ -177,7 +177,7 @@ impl State {
     }
 }
 
-/// The new actions of one Save, made once for the first axis and shared by every ticked one.
+/// The new actions of one Save, made once for the first axis and shared by every selected one.
 struct Pieces {
     normal: String,
     precision: Option<String>,
@@ -374,7 +374,7 @@ fn item_of(env: &WriteEnv<'_>, key: &str) -> Result<PageItem, EditorError> {
         .ok_or_else(|| EditorError::NoSuchPart("the page has no input for that key".into()))
 }
 
-/// `save_write(keys, state)`: writes the axis and each ticked "Also use for" axis, one Undo
+/// `save_write(keys, state)`: writes the axis and each selected "Also use for" axis, one Undo
 /// step each (S156); the outputs stay after the pieces, in order.
 pub fn save_write(env: &WriteEnv<'_>, keys: &[String], state: &Value) -> Result<bool, EditorError> {
     let state = Rc::new(State::read(state)?);
@@ -435,7 +435,7 @@ pub fn save_write(env: &WriteEnv<'_>, keys: &[String], state: &Value) -> Result<
     Ok(done)
 }
 
-/// Made once: every ticked axis gets the same actions (S156). `(normal, precision)`.
+/// Made once: every selected axis gets the same actions (S156). `(normal, precision)`.
 fn pieces(
     model: &mut ProfileModel,
     data: &dyn Fn(&str) -> Option<CurveData>,

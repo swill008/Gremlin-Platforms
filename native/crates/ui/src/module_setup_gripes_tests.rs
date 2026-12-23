@@ -3,7 +3,7 @@
 //! GRIPES 35, 64, 80, 81 and the leftover of 32 (2026-12-15 list): the QML wiring of Module
 //! Setup (and one line of the Device Mapping Editor), read from the real QML sources (an old
 //! source fails each test). The rules behind them have their own tests:
-//! `driver_input_window::tests` (Tick All / Clear All) and `device_map::hardware::tests`
+//! `driver_input_window::tests` (Select All / Clear All) and `device_map::hardware::tests`
 //! (the damaged-file reason).
 
 const SETUP: &str = include_str!("../../../../qml/DialogConfigureModule.qml");
@@ -71,7 +71,7 @@ fn osc_setup_has_its_own_title_intro_and_tall_size() {
 fn tick_all_and_clear_all_change_only_the_screen_in_one_step() {
     let src = setup();
     // The buttons run the actions; the actions' run does the one model step.
-    assert!(src.contains("onClicked: _win._act(\"moduleSetup.tickAll\")"));
+    assert!(src.contains("onClicked: _win._act(\"moduleSetup.selectAll\")"));
     assert!(src.contains("onClicked: _win._act(\"moduleSetup.clearAll\")"));
     assert!(src.contains("run: function() { _driver.setAllClaimed(true) }"));
     assert!(src.contains("run: function() { _driver.setAllClaimed(false) }"));
@@ -83,7 +83,7 @@ fn tick_all_and_clear_all_change_only_the_screen_in_one_step() {
         "{tick}"
     );
     // The step names list gets one entry for the one model step.
-    assert!(src.contains("\"All ticked\" : \"All cleared\""));
+    assert!(src.contains("\"All selected\" : \"All cleared\""));
 }
 
 #[test]

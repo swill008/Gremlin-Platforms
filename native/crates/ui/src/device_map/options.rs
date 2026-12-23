@@ -250,7 +250,7 @@ pub fn view_settings() -> Vec<OptionDef> {
     use PropertyType as T;
     vec![
         def(VIEW_GROUP, "bm-fg-faint", T::Bool, Value::Bool(true),
-            "Background mode shows the foreground faintly (the banner's Show foreground faintly tick).",
+            "Background mode shows the foreground faintly (the banner's Show foreground faintly checkbox).",
             json!({})),
         def(VIEW_GROUP, "bm-bg-hidden", T::Bool, Value::Bool(false),
             "The Background row's eye: the background is hidden on screen.",

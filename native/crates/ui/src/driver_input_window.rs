@@ -99,7 +99,7 @@ pub struct DeviceInfo {
     pub axis_ids: Vec<i64>,
     pub button_ids: Vec<i64>,
     pub hat_ids: Vec<i64>,
-    /// The list is whole: false when only the ticked and named controls are known.
+    /// The list is whole: false when only the selected and named controls are known.
     pub complete: bool,
 }
 
@@ -185,7 +185,7 @@ pub struct OscItem {
 }
 
 /// OSC's rows: names are kept by the input's uid; with nothing claimed at all,
-/// every input shows ticked.
+/// every input shows selected.
 pub fn osc_rows(items: &[OscItem], claim: &Claim) -> Vec<InputRow> {
     let nothing = claim.buttons.is_empty() && claim.axes.is_empty();
     items
@@ -233,7 +233,7 @@ pub fn keyboard_rows(
     resolve: &dyn Fn(i64, bool) -> Option<Key>,
 ) -> Vec<InputRow> {
     let saved: BTreeSet<i64> = claim.keys.iter().map(|k| i64::from(*k)).collect();
-    // Never saved: every key ticked (they all pass). Saved with none: none.
+    // Never saved: every key selected (they all pass). Saved with none: none.
     let chosen = !saved.is_empty() || claim.keys_chosen;
     let mut seen: BTreeSet<i64> = BTreeSet::new();
     let mut rows: Vec<InputRow> = Vec::new();
@@ -408,7 +408,7 @@ pub struct Input {
     pub guid: String,
     /// The loaded device is plugged in (a device with no id counts as plugged in).
     pub connected: bool,
-    /// The rows are the device's whole list (03 S151); false when only the ticked and named
+    /// The rows are the device's whole list (03 S151); false when only the selected and named
     /// controls are known. Keyboard, OSC and Xbox lists are always whole.
     pub list_complete: bool,
     pub device_name: String,
@@ -532,7 +532,7 @@ impl Input {
 
     /// The stick was plugged in while its setup was open: its live list replaces the folder's
     /// around the work on screen (03 S46). Ticks, names and Undo steps not saved yet stay;
-    /// a row the device doesn't list stays when it is ticked or named. `saved` is the module
+    /// a row the device doesn't list stays when it is selected or named. `saved` is the module
     /// file's claim, for the rows that are new.
     pub fn merge_live(&mut self, info: &DeviceInfo, saved: &Claim) {
         let old = std::mem::take(&mut self.rows);
@@ -724,7 +724,7 @@ impl Input {
         self.fx(Effect::UserEdited);
     }
 
-    /// Tick All / Clear All (gripe 80): every row's tick on screen, one Undo step. Nothing
+    /// Select All / Clear All (gripe 80): every row's checkbox on screen, one Undo step. Nothing
     /// is written until Save. No step (and no signal) when every row already has that tick.
     pub fn set_all_claimed(&mut self, claimed: bool) {
         if self.rows.iter().all(|r| r.claimed == claimed) {
@@ -798,7 +798,7 @@ impl Input {
 
     /// `on_key` after the checks the model makes (the event exists, the loaded device is
     /// Keyboard, it is not synthetic, not a release, no text box has the focus): a key that
-    /// was not listed is added ticked, as an Undo step like a press. `label` is the key's
+    /// was not listed is added selected, as an Undo step like a press. `label` is the key's
     /// name from the table, or "Key <scan>".
     pub fn key_pressed(&mut self, scan: i64, extended: bool, label: &str) {
         let hid = key_id(scan, extended);

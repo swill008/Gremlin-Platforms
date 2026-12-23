@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! Reset Devices (D-02-RESET-DEVICES, page 02 S124-S133, S144-S145): the window's rules.
-//! Here: the rows (ticked when hidden, except
+//! Here: the rows (selected when hidden, except
 //! Xbox pads), the live list that follows plug and unplug, rows that wait for a result or
 //! for the device to come back (S144 RW2a/RW3), the footer counts and the per-row results.
 //! The device work itself (listing the USB game controllers, the elevated `pnputil`
@@ -14,7 +14,7 @@ use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
 
 /// Shown above the rows while nothing has been reset (S125).
-pub const WARNING: &str = "The ticked USB devices will be reset. Center your sticks before you \
+pub const WARNING: &str = "The selected USB devices will be reset. Center your sticks before you \
 press Reset: while a device restarts, the program keeps its axes where they were and releases \
 its buttons.";
 /// The permission line under the warning.
@@ -113,7 +113,7 @@ pub struct Row {
 }
 
 impl Row {
-    /// A row as listed: ticked when hidden, except Xbox pads (S145).
+    /// A row as listed: selected when hidden, except Xbox pads (S145).
     fn new(d: &Device) -> Self {
         let xbox = d.vid == XBOX_VID;
         Self {
@@ -343,8 +343,8 @@ impl ResetWindow {
         self.bump();
     }
 
-    /// Reset pressed: the ticked, plugged-in devices to reset, `None` when there is nothing
-    /// to do (already running or done, or nothing ticked). Their rows show "resetting…".
+    /// Reset pressed: the selected, plugged-in devices to reset, `None` when there is nothing
+    /// to do (already running or done, or nothing selected). Their rows show "resetting…".
     pub fn start_reset(&mut self) -> Option<Vec<Device>> {
         if self.running || self.done {
             return None;
@@ -416,7 +416,7 @@ impl ResetWindow {
 
     pub fn summary(&self) -> String {
         format!(
-            "{} of {} plugged-in devices ticked",
+            "{} of {} plugged-in devices selected",
             self.ticked_count(),
             self.plugged_count()
         )
@@ -591,7 +591,7 @@ mod tests {
         fake.plug(&[STICK_USB]);
         w.device_change(&fake);
         assert_eq!(usb_ids(&w), [STICK_USB]);
-        assert_eq!(w.summary(), "1 of 1 plugged-in devices ticked");
+        assert_eq!(w.summary(), "1 of 1 plugged-in devices selected");
         fake.plug(&[STICK_USB, THR_USB]);
         w.device_change(&fake);
         assert_eq!(usb_ids(&w), [STICK_USB, THR_USB]);
@@ -606,7 +606,7 @@ mod tests {
         w.device_change(&fake);
         assert!(row(&w, THR_USB).ticked);
         assert_eq!(w.ticked_count(), 2);
-        assert_eq!(w.summary(), "2 of 3 plugged-in devices ticked");
+        assert_eq!(w.summary(), "2 of 3 plugged-in devices selected");
     }
 
     #[test]
@@ -651,11 +651,11 @@ mod tests {
         let mut w = open(&fake, &[STICK_HID, PEDAL_HID]);
         assert_eq!(w.start_reset().unwrap().len(), 2);
         assert!(w.running());
-        // Running or done: nothing starts again, nothing can be ticked.
+        // Running or done: nothing starts again, nothing can be selected.
         assert!(w.start_reset().is_none());
         w.set_ticked(0, false);
         assert!(row(&w, PEDAL_USB).ticked);
-        // Nothing ticked: nothing to do.
+        // Nothing selected: nothing to do.
         let mut none = open(&fake, &[]);
         assert!(none.start_reset().is_none());
         assert!(!none.running());
@@ -803,7 +803,7 @@ mod tests {
 
     #[test]
     fn xbox_pads_start_unticked_with_a_note() {
-        // S145: hidden or not, an Xbox pad (VID 045E) is not ticked; it can be.
+        // S145: hidden or not, an Xbox pad (VID 045E) is not selected; it can be.
         let fake = Fake::new(&[STICK_USB, PAD_USB]);
         let mut w = open(&fake, &[STICK_HID, PAD_HID]);
         let pad = row(&w, PAD_USB);
@@ -889,7 +889,7 @@ mod tests {
     fn the_texts_are_the_approved_ones() {
         assert_eq!(
             WARNING,
-            "The ticked USB devices will be reset. Center your sticks before you press Reset: \
+            "The selected USB devices will be reset. Center your sticks before you press Reset: \
 while a device restarts, the program keeps its axes where they were and releases its buttons."
         );
         assert_eq!(PERMISSION, "Windows may ask for administrator permission.");

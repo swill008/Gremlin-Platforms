@@ -116,7 +116,7 @@ pub(super) fn strings(items: &[String]) -> QList<QVariant> {
     list
 }
 
-/// `_paths(urls)`: the ticked profiles as local paths; "" is the open profile never saved.
+/// `_paths(urls)`: the selected profiles as local paths; "" is the open profile never saved.
 pub(super) fn paths(urls: &QList<QVariant>) -> Value {
     Value::Array(
         json_items(urls)
