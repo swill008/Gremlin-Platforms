@@ -54,6 +54,39 @@ impl SaveOrder {
     }
 }
 
+/// What the window's thread takes for `support.bundle` (01 S240, 13 S93): the same as for the
+/// dialog's save, a backend whose window state was read there and the choice of the open
+/// profile. The control thread gathers the rest ([`BundleOrder::gather`]).
+pub(super) struct BundleOrder {
+    backend: RustDiagnosticsBackend,
+    include_profile: bool,
+}
+
+impl BundleOrder {
+    /// On the window's thread: the window state is read now; no file is.
+    pub(super) fn take(backend: &RustDiagnosticsBackend, include_profile: bool) -> BundleOrder {
+        BundleOrder {
+            backend: backend.held(false),
+            include_profile,
+        }
+    }
+
+    /// Off the window's thread: the plan for the default parts (and the open profile), every part
+    /// read now, then Running now (01 S254). `Err` when the plan can't be made.
+    pub(super) fn gather(&self) -> Result<ZipPlan, String> {
+        let mut ticked: Vec<String> = diagnostics::default_ticked()
+            .into_iter()
+            .map(str::to_owned)
+            .collect();
+        if self.include_profile {
+            ticked.push("profile".to_owned());
+        }
+        let mut plan = self.backend.zip_plan(&ticked)?;
+        plan.read_running_now(self.backend.source.as_ref());
+        Ok(plan)
+    }
+}
+
 /// The zip of `plan` read once, checked and written as checked (01 S240), for both the dialog's
 /// save and `support.bundle`'s. `None` when the clock can't be read.
 fn checked(
@@ -118,8 +151,9 @@ pub(super) fn save(
     read();
     let plan = match gathered? {
         Ok(plan) => plan,
-        Err(_) => {
+        Err(why) => {
             log::error!("Diagnostics: collect failed");
+            log::warn!("Diagnostics: the plan couldn't be made: {why}");
             return None;
         }
     };

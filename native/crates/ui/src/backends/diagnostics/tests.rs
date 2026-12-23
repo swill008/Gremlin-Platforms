@@ -196,6 +196,13 @@ fn plan_of(plan: Plan) -> ZipPlan {
     *plan.downcast::<ZipPlan>().expect("a zip plan")
 }
 
+/// support.bundle's plan: the window's thread's part ([`DiagnosticsBackend::collect`]), then the
+/// gather off that thread ([`DiagnosticsBackend::gather_bundle`]).
+fn bundle_plan(b: &RustDiagnosticsBackend, include_profile: bool) -> Option<Plan> {
+    b.collect(include_profile)
+        .and_then(|order| b.gather_bundle(order))
+}
+
 /// The plan the save worker gathers from a dialog save's order.
 fn gathered(order: Plan) -> ZipPlan {
     order
@@ -281,7 +288,7 @@ fn every_scenario_collects_saves_and_fails_as_python_did() {
             }),
         };
         let b = backend(&base, profile, "", "C:\\Users\\Zed");
-        let plan = b.collect(case["include"] == json!(true));
+        let plan = bundle_plan(&b, case["include"] == json!(true));
         assert_eq!(plan.is_some(), case["collected"] == json!(true), "{case}");
         for line in case["log"].as_array().expect("log") {
             let level = if s(&line[0]) == "ERROR" {
@@ -409,7 +416,7 @@ fn zips_written_on_worker_threads_at_once_are_all_whole() {
     let base = fresh("race");
     write_files(&base, &g);
     let b = Arc::new(backend(&base, None, "", r"C:\Users\Zed"));
-    let plan = plan_of(b.collect(false).expect("a plan"));
+    let plan = plan_of(bundle_plan(&b, false).expect("a plan"));
     let mut handles = Vec::new();
     for n in 0..6 {
         let (b, plan) = (b.clone(), plan.clone());
@@ -732,10 +739,10 @@ fn the_window_threads_part_of_a_save_does_not_read_running_now() {
 }
 
 /// 01 S254 (the shared rule, DIAG-FIX4): support.bundle's collect, made inside its hop to the
-/// window's thread, never reads Running now; the caller has the backend read it after the hop
-/// from its own program facts (`DiagnosticsBackend::read_running_now`, REVIEW-DIAG4 3), and the
-/// zip holds it then. Fails on the old code: `collect` read Running now with its plan, on the
-/// window's thread (and before REVIEW-DIAG4 3 the backend had no read of its own).
+/// window's thread, never reads Running now; the caller has the backend gather the plan after the
+/// hop (`DiagnosticsBackend::gather_bundle`), which reads Running now from its own program
+/// facts, and the zip holds it then. Fails on the old code: `collect` read Running now with its
+/// plan, on the window's thread.
 #[test]
 fn support_bundles_collect_does_not_read_running_now() {
     let base = fresh("bundlelate");
@@ -757,17 +764,14 @@ fn support_bundles_collect_does_not_read_running_now() {
         Arc::new(NoTrace),
     )
     .with_offset(Arc::new(|_| Some(5 * 3600)));
-    let mut plan = b.collect(false).expect("a plan");
+    let order = b.collect(false).expect("an order");
     let reads = || {
         facts
             .running_reads
             .load(std::sync::atomic::Ordering::SeqCst)
     };
     assert_eq!(reads(), 0, "the hop read Running now");
-    assert!(plan
-        .downcast_ref::<ZipPlan>()
-        .is_some_and(|p| p.running_now.is_empty()));
-    b.read_running_now(&mut plan);
+    let plan = b.gather_bundle(order).expect("a plan");
     assert_eq!(reads(), 1, "the backend read it from its own facts");
     let dest = base.join("out").join("bundle.zip");
     let (ok, message) = b.save(plan, &dest.display().to_string()).expect("a result");
@@ -1071,7 +1075,7 @@ fn a_chosen_copy_renamed_during_the_countdown_stays_in_the_zip() {
 /// through a path or a list these give, so a part of a save that asks none of them reads no file.
 struct Noted {
     facts: Facts,
-    asked: std::sync::Mutex<Vec<&'static str>>,
+    asked: std::sync::Mutex<Vec<(&'static str, std::thread::ThreadId)>>,
 }
 
 impl Noted {
@@ -1079,11 +1083,16 @@ impl Noted {
         self.asked
             .lock()
             .unwrap_or_else(|e| e.into_inner())
-            .push(what);
+            .push((what, std::thread::current().id()));
+    }
+
+    /// What was asked since the last take, in order, with the thread that asked.
+    fn take_on(&self) -> Vec<(&'static str, std::thread::ThreadId)> {
+        std::mem::take(&mut *self.asked.lock().unwrap_or_else(|e| e.into_inner()))
     }
 
     fn take(&self) -> Vec<&'static str> {
-        std::mem::take(&mut *self.asked.lock().unwrap_or_else(|e| e.into_inner()))
+        self.take_on().into_iter().map(|(what, _)| what).collect()
     }
 }
 
@@ -1222,9 +1231,39 @@ fn the_window_threads_part_of_a_save_reads_no_file_and_no_event_log() {
         "the window's thread read more than the window state"
     );
     let dest = base.join("out").join("worker.zip");
-    let saved = save_quietly(&b, order, &dest);
+    // The save worker: another thread than the window's (this test's).
+    let window = std::thread::current().id();
+    let saved = std::thread::scope(|scope| {
+        scope
+            .spawn(|| save_quietly(&b, order, &dest))
+            .join()
+            .expect("the worker")
+    });
     assert!(saved.ok, "{}", saved.message);
-    let asked = facts.take();
+    let asked_on = facts.take_on();
+    assert!(
+        asked_on.iter().all(|(_, thread)| *thread != window),
+        "every read of the save ran on the worker: {asked_on:?}"
+    );
+    let asked: Vec<&str> = asked_on.iter().map(|(what, _)| *what).collect();
+    // Running now is the last read of the gather (tracing is put back after it, 01 S213).
+    let running = asked
+        .iter()
+        .position(|what| *what == "running_now")
+        .expect("Running now was read");
+    for part in [
+        "module_files",
+        "device_exports",
+        "history_files",
+        "windows_errors",
+        "window_screenshots",
+    ] {
+        let at = asked.iter().rposition(|what| *what == part);
+        assert!(
+            at.is_some_and(|at| at < running),
+            "{part} before Running now: {asked:?}"
+        );
+    }
     for read in [
         "logs_dir",
         "module_files",
@@ -1314,7 +1353,7 @@ fn a_save_writes_the_very_texts_it_checked() {
 fn a_bundle_save_lists_and_counts_what_it_wrote() {
     let base = fresh("bundlesave");
     let b = backend(&base, None, "", "C:\\Users\\Zed");
-    let mut plan = plan_of(b.collect(false).expect("a plan"));
+    let mut plan = plan_of(bundle_plan(&b, false).expect("a plan"));
     plan.exports = vec![("Stick".to_owned(), Ok(vec![1, 2, 3]))];
     plan.screenshots = vec![("Main".to_owned(), Ok(vec![4]))];
     std::fs::write(
@@ -1358,3 +1397,5 @@ fn a_bundle_save_of_another_plan_saves_nothing() {
     let b = backend(&base, None, "", "C:\\Users\\Zed");
     assert!(b.save_bundle(Box::new(5_u8), "x.zip").is_none());
 }
+
+mod save_tests;

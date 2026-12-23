@@ -160,10 +160,11 @@ pub(super) fn support_bundle(
     }
 }
 
-/// What the zip holds: the plan is collected on the window's thread (the open profile and the
-/// window state), then the backend reads Running now into it here, after the hop, from its own
-/// program facts, because its reads can wait (a stack sample of every thread, HidHide, OSC) and
-/// the window's thread is never held by them (01 S254).
+/// What the zip holds: only the window's thread's part is taken on that thread (the window
+/// state, no file read), then the backend gathers the plan here, after the hop: the module files,
+/// History, the device exports, the doctor checks (two make and delete a probe file) and Running
+/// now (a stack sample of every thread, HidHide, OSC) all do file I/O or wait, and the window's
+/// thread is never held by them (01 S254, 01 S212).
 fn collect(
     api: &ControlApi,
     backend: &Arc<dyn DiagnosticsBackend>,
@@ -173,8 +174,8 @@ fn collect(
     let hop: Handler = {
         let (slot, backend) = (Arc::clone(&slot), Arc::clone(backend));
         Arc::new(move |_| match backend.collect(include_profile) {
-            Some(plan) => {
-                *lock(&slot) = Some(plan);
+            Some(order) => {
+                *lock(&slot) = Some(order);
                 Ok(Value::Null)
             }
             None => Err(CallError::failed(
@@ -184,11 +185,12 @@ fn collect(
     };
     let left = api.time_left(gremlin_core::control::DEFAULT_TIMEOUT);
     api.on_main("support.bundle", hop, Map::new(), left)?;
-    let mut plan = lock(&slot)
+    let order = lock(&slot)
         .take()
         .ok_or_else(|| CallError::failed("Diagnostics: nothing was collected."))?;
-    backend.read_running_now(&mut plan);
-    Ok(plan)
+    backend
+        .gather_bundle(order)
+        .ok_or_else(|| CallError::failed("Diagnostics: collecting the facts failed."))
 }
 
 fn plan_has_profile(plan: &Plan) -> bool {

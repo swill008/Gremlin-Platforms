@@ -267,16 +267,15 @@ impl DiagnosticsBackend for RustDiagnosticsBackend {
         to_local_path(url)
     }
 
+    /// On the window's thread: the window state only (like [`Self::collect_parts`]).
     fn collect(&self, include_profile: bool) -> Option<Plan> {
-        let mut ticked: Vec<String> = diagnostics::default_ticked()
-            .into_iter()
-            .map(str::to_owned)
-            .collect();
-        if include_profile {
-            ticked.push("profile".to_owned());
-        }
-        // Without Running now: support.bundle reads it after its hop to the window's thread.
-        plan_or_log(self.zip_plan(&ticked))
+        Some(Box::new(save::BundleOrder::take(self, include_profile)))
+    }
+
+    /// Off the window's thread: every default part and Running now.
+    fn gather_bundle(&self, order: Plan) -> Option<Plan> {
+        let order = order.downcast::<save::BundleOrder>().ok()?;
+        plan_or_log(order.gather())
     }
 
     fn parts(&self) -> Vec<PartInfo> {
@@ -298,13 +297,6 @@ impl DiagnosticsBackend for RustDiagnosticsBackend {
     /// worker gathers every part ([`Self::save_selected`], [`save::SaveOrder::gather`]).
     fn collect_parts(&self, selection: &Selection) -> Option<Plan> {
         Some(Box::new(save::SaveOrder::take(self, selection)))
-    }
-
-    /// support.bundle's Running now (01 S254), read from this backend's own program facts.
-    fn read_running_now(&self, plan: &mut Plan) {
-        if let Some(plan) = plan.downcast_mut::<ZipPlan>() {
-            plan.read_running_now(self.source.as_ref());
-        }
     }
 
     fn list(&self) -> ListJob {
