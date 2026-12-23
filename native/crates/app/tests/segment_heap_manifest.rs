@@ -19,8 +19,16 @@ fn the_manifest_names_the_segment_heap() {
     assert!(manifest.contains("http://schemas.microsoft.com/SMI/2020/WindowsSettings"));
     assert!(manifest.contains(">SegmentHeap</heapType>"));
     // Nothing else: no DPI or OS-compatibility entries.
-    for other in ["dpiAware", "supportedOS", "longPathAware", "requestedExecutionLevel"] {
-        assert!(!manifest.contains(other), "{other} must not be in the manifest");
+    for other in [
+        "dpiAware",
+        "supportedOS",
+        "longPathAware",
+        "requestedExecutionLevel",
+    ] {
+        assert!(
+            !manifest.contains(other),
+            "{other} must not be in the manifest"
+        );
     }
 }
 

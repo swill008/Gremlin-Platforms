@@ -32,7 +32,13 @@ fn both_stacks_are_set_when_nothing_is_set_outside() {
 fn the_values_are_one_mib_and_512_kib() {
     assert_eq!(1_048_576, 1024 * 1024);
     assert_eq!(524_288, 512 * 1024);
-    assert_eq!(STACKS, [("QV4_JS_MAX_STACK_SIZE", "1048576"), ("QV4_GC_MAX_STACK_SIZE", "524288")]);
+    assert_eq!(
+        STACKS,
+        [
+            ("QV4_JS_MAX_STACK_SIZE", "1048576"),
+            ("QV4_GC_MAX_STACK_SIZE", "524288")
+        ]
+    );
 }
 
 // Fails on the old code: nothing handled an outside value; a plain overwrite would lose it.

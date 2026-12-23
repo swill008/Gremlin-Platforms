@@ -15,10 +15,17 @@ fn embed_segment_heap_manifest() {
     if target_os != "windows" || target_env != "msvc" {
         return;
     }
-    let dir = std::env::var_os("CARGO_MANIFEST_DIR").expect("CARGO_MANIFEST_DIR unset");
+    // Cargo always sets this for a build script; without it the manifest path is unknown.
+    let Some(dir) = std::env::var_os("CARGO_MANIFEST_DIR") else {
+        println!("cargo:warning=CARGO_MANIFEST_DIR unset: segment heap manifest not embedded");
+        return;
+    };
     let manifest = std::path::PathBuf::from(dir).join("segment_heap.manifest");
     println!("cargo:rustc-link-arg-bins=/MANIFEST:EMBED");
-    println!("cargo:rustc-link-arg-bins=/MANIFESTINPUT:{}", manifest.display());
+    println!(
+        "cargo:rustc-link-arg-bins=/MANIFESTINPUT:{}",
+        manifest.display()
+    );
 }
 
 fn main() {
