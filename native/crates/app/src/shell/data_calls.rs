@@ -615,8 +615,10 @@ pub(crate) fn register_over(api: &Arc<ControlApi>, world: Arc<World>) {
     );
     reg(
         "modes.list",
-        CallSpec::new("The open profile's modes, the one shown, the running profile's and the Startup Mode.")
-            .reads(),
+        CallSpec::new(
+            "The open profile's modes, the one shown, the running profile's and the Startup Mode.",
+        )
+        .reads(),
         modes_list,
     );
     parts::register(api, &world);

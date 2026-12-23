@@ -41,7 +41,11 @@ pub fn register_options(config: &Config) -> crate::Result<()> {
     };
     text(CFG_TICKS, "{}", "Trace: selected controls per device.")?;
     text(CFG_OOS, "[]", "Trace: devices with the out-of-step check.")?;
-    text(CFG_HIDHIDE, "", "Trace: HidHide row selected (on or empty).")?;
+    text(
+        CFG_HIDHIDE,
+        "",
+        "Trace: HidHide row selected (on or empty).",
+    )?;
     text(
         CFG_SCREEN_SAVER,
         "",

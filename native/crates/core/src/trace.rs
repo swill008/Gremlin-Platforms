@@ -90,8 +90,10 @@ pub const FILE_NAME: &str = "trace.log";
 pub const AXIS_RATE_TEXT: &str = "Axis lines is 0.1 to 50 per second";
 /// The same drop/refusal (or log line) is written at most this many times per Run.
 pub const REPEAT_LIMIT: u32 = 10;
-pub const OSC_REPEAT_NOTE: &str = "(repeated; further lines not shown until the profile is started again)";
-pub const LOG_REPEAT_NOTE: &str = "(further lines like this not logged until the profile is started again)";
+pub const OSC_REPEAT_NOTE: &str =
+    "(repeated; further lines not shown until the profile is started again)";
+pub const LOG_REPEAT_NOTE: &str =
+    "(further lines like this not logged until the profile is started again)";
 /// Counter tables are cleared when they reach this size (memory bound).
 const MAX_KEYS: usize = 4096;
 /// The OSC module's device id.

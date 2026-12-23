@@ -202,7 +202,9 @@ pub(crate) fn register(api: &ControlApi, engine: &Arc<Engine>) {
     );
     add(
         "run.pause",
-        CallSpec::new("Pauses the running profile: only always-execute bindings run until run.resume."),
+        CallSpec::new(
+            "Pauses the running profile: only always-execute bindings run until run.resume.",
+        ),
         |e, _| e.live_set_paused(true),
     );
     add(

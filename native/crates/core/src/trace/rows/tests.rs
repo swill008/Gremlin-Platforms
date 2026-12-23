@@ -133,7 +133,11 @@ fn with_every_row_unticked_a_source_reads_and_hooks_nothing() {
     assert_eq!(hooks.load(Ordering::SeqCst), 1, "the System source hooks");
     event(Row::System);
     event(Row::Api);
-    assert_eq!(reads.load(Ordering::SeqCst), 1, "only the selected row reads");
+    assert_eq!(
+        reads.load(Ordering::SeqCst),
+        1,
+        "only the selected row reads"
+    );
 }
 
 /// A selected row writes one line at its point while Tracing is on; Tracing off clears the mask

@@ -411,7 +411,8 @@ impl MainRun {
     fn engine(&self) -> Result<&Arc<Engine>, MainError> {
         self.engine.as_ref().ok_or_else(|| {
             MainError::Internal(
-                "Starting the profile isn't available. Restart the program and try again.".to_owned(),
+                "Starting the profile isn't available. Restart the program and try again."
+                    .to_owned(),
             )
         })
     }

@@ -438,7 +438,11 @@ pub const STEPS: &[Step] = &[
     step("run.stop", F, "Stop the profile"),
     step("run.scripts_load", F, "Load the scripts for the profile"),
     step("run.build", F, "Build the profile's wiring"),
-    step("run.open_outputs", F, "Open the output devices for the profile"),
+    step(
+        "run.open_outputs",
+        F,
+        "Open the output devices for the profile",
+    ),
     step("run.initial_values", F, "Write the vJoy initial values"),
     // Devices.
     step("dev.scan", D, "Scan the devices"),
