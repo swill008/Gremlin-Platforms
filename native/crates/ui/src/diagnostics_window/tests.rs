@@ -206,3 +206,18 @@ fn show_zip_file_knows_the_zip_only_after_a_good_save() {
     );
     assert_eq!(selection.part_ids(), ["logs"]);
 }
+
+/// SF3 fix 3: a problem that isn't a save's (the files couldn't be listed) goes to the dialog's
+/// result line, red as a failed save's is. Fails on the old code: the reason was dropped.
+#[test]
+fn a_listing_problem_goes_to_the_result_line() {
+    let mut model = Diagnostics::new(Arc::new(Fake::default()));
+    model.note_problem("The files couldn't be listed: x.");
+    assert_eq!(model.message(), "The files couldn't be listed: x.");
+    assert!(!model.busy());
+    let events = model.take_events();
+    assert!(matches!(
+        &events[..],
+        [Event::BusyChanged, Event::Saved { ok: false, .. }]
+    ));
+}

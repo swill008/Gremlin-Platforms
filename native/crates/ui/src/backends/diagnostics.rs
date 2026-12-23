@@ -99,10 +99,19 @@ impl TraceControl for TracerControl {
     fn set_enabled(&self, on: bool) {
         self.tracer.set_enabled(on);
     }
+    /// The ticked sticks that are plugged in: an unplugged stick keeps its ticks on the Trace
+    /// tab but traces nothing, so a countdown whose only ticked stick is unplugged still traces
+    /// every plugged-in one (01 S213, S146 (3)).
     fn ticked_devices(&self) -> Vec<String> {
+        let plugged: Vec<_> = self
+            .all_devices()
+            .iter()
+            .filter_map(|uid| core_trace::parse_uuid(uid))
+            .collect();
         self.tracer
             .ticked_devices()
             .into_iter()
+            .filter(|key| plugged.contains(key))
             .map(core_trace::uuid_text)
             .collect()
     }
@@ -237,17 +246,6 @@ impl RustDiagnosticsBackend {
         backend
     }
 
-    /// Writes the zip of `plan` at `dest`: (ok, the line saying where it went or why it failed).
-    fn write(&self, plan: &ZipPlan, dest: &str) -> Option<(bool, String)> {
-        let stamp = self.now()?;
-        Some(diagnostics::save(
-            plan,
-            Path::new(dest),
-            &stamp,
-            &mut |line| log::warn!("{line}"),
-        ))
-    }
-
     /// `diagnostics.desktop_folder()`: Qt's Desktop, else `<USERPROFILE or home>\Desktop`.
     fn desktop(&self) -> String {
         let found = self.host.desktop_location();
@@ -304,6 +302,11 @@ impl DiagnosticsBackend for RustDiagnosticsBackend {
         Box::new(move || preview::listing(&backend))
     }
 
+    fn list_first(&self) -> ListJob {
+        let backend = self.held(false);
+        Box::new(move || preview::listing_first(&backend))
+    }
+
     fn check(&self, selection: &Selection, held: &Held) -> CheckJob {
         let backend = self.held(false);
         let (selection, held) = (selection.clone(), held.clone());
@@ -320,11 +323,6 @@ impl DiagnosticsBackend for RustDiagnosticsBackend {
 
     fn failure_text(&self, dest: &str) -> String {
         diagnostics::failure_text(Path::new(dest), None)
-    }
-
-    fn save(&self, plan: Plan, dest: &str) -> Option<(bool, String)> {
-        let plan = plan.downcast::<ZipPlan>().ok()?;
-        self.write(&plan, dest)
     }
 
     /// support.bundle's save: the zip's texts are read once, checked and written as checked.

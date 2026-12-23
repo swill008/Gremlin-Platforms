@@ -34,11 +34,16 @@ fn packed(kind: &str, bytes: u64) -> u64 {
     }
 }
 
-/// The zip's size for these files: each kind's packed size plus the zip's own entry headers.
+/// A zip's end record: once per zip, not per file.
+pub const ZIP_END_BYTES: u64 = 22;
+
+/// What one file takes in the zip: its kind's packed size plus its own entry headers (a local
+/// header of 30 bytes and a central one of 46, and the name in both).
+pub fn entry_estimate(row: &FileRow) -> u64 {
+    packed(row.kind, row.bytes) + 76 + 2 * row.name.len() as u64
+}
+
+/// The zip's size for these files: each file's entry and the zip's one end record.
 pub fn zip_estimate(rows: &[FileRow]) -> u64 {
-    // A local header (30 bytes) and a central one (46), and the name in both.
-    rows.iter()
-        .map(|r| packed(r.kind, r.bytes) + 76 + 2 * r.name.len() as u64)
-        .sum::<u64>()
-        + 22
+    rows.iter().map(entry_estimate).sum::<u64>() + ZIP_END_BYTES
 }

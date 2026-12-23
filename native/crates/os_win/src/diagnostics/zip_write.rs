@@ -121,19 +121,9 @@ fn told(dest: &Path, written: Result<(), WriteError>, log: &mut dyn FnMut(&str))
     }
 }
 
-/// [`write_plan_zip`], then (ok, message): where the zip went, or the failure. A failure is
-/// logged to `log` as the "system" log's warning.
-pub fn save(
-    plan: &Plan,
-    dest: &Path,
-    stamp: &LocalTime,
-    log: &mut dyn FnMut(&str),
-) -> (bool, String) {
-    told(dest, write_plan_zip(plan, dest, stamp), log)
-}
-
-/// What [`save_checked_files`] did: (ok, message) as [`save`], the check's report (why it
-/// couldn't run when the logs folder can't be listed), and the names of the entries the zip was
+/// What [`save_checked_files`] did: (ok, message: where the zip went, or the failure), the
+/// check's report (why it couldn't run when the logs folder can't be listed), and the names of
+/// the entries the zip was
 /// written with (text entries README.txt first, then the pictures and .gmap files); empty when
 /// nothing was written.
 pub struct CheckedSave {
