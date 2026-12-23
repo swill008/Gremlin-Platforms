@@ -207,8 +207,8 @@ pub(super) fn check(
 }
 
 /// The privacy check of the texts a zip of `plan` holds, through the program's cache (a file
-/// whose result is kept is not read again): the dialog's check of the selection, and a
-/// trace-first save's check of the zip it writes (01 S213, S240, S252).
+/// whose result is kept is not read again): the dialog's check of the selection, and every
+/// save's check of the zip it writes (01 S213, S240, S252).
 pub(super) fn check_zip(
     backend: &RustDiagnosticsBackend,
     plan: &ZipPlan,

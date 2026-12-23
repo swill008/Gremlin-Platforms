@@ -11,8 +11,9 @@
 //! each file's result, so a change of selection only checks what is new) through
 //! [`crate::diagnostics_window::DiagnosticsBackend::check`], worked out off the window's thread.
 //! [`Previews`] runs one at a time: an answer the selection has moved past is dropped and one
-//! more is worked out for the selection as it is then. The check only warns; nothing here
-//! changes the zip (setting 18).
+//! more is worked out for the selection as it is then. Every save checks the zip it writes, on
+//! its worker; the box shows that check's progress and answer, unless the selection changed
+//! since the save started. The check only warns; nothing here changes the zip (setting 18).
 
 use gremlin_os_win::privacy_check::PrivacyReport;
 use serde_json::{json, Value};
@@ -174,24 +175,32 @@ impl Progress {
     }
 }
 
-/// One check at a time for the dialog.
+/// One check at a time for the dialog, and a save's own check of the zip it writes.
 #[derive(Debug, Default)]
 pub struct Previews {
+    /// A check of the selection is being worked out.
     running: bool,
-    /// The selection changed while one was worked out: its answer is dropped.
+    /// The selection changed while one was worked out: its answer is dropped, and one more
+    /// starts.
     stale: bool,
-    /// A trace-first save's check is shown: the answer of a check still running is dropped.
-    pinned: bool,
+    /// The running check started before a save that checks its own zip: its answer is dropped
+    /// (the save's check shows instead).
+    before_save: bool,
+    /// A save is checking the zip it writes, for the selection the box shows: the box shows its
+    /// progress, then its answer.
+    saving: bool,
     shown: Option<Preview>,
     progress: Progress,
 }
 
 impl Previews {
-    /// The selection changed (or the list arrived): what is shown goes; true when a check
-    /// should start now, false when one is running (it is worked out again when it ends).
+    /// The selection changed (or the list arrived): what is shown goes, and a save's check no
+    /// longer describes the selection; true when a check should start now, false when one is
+    /// running (it is worked out again when it ends).
     pub fn request(&mut self) -> bool {
         self.shown = None;
-        self.pinned = false;
+        self.saving = false;
+        self.before_save = false;
         if self.running {
             self.stale = true;
             return false;
@@ -202,40 +211,64 @@ impl Previews {
     }
 
     /// A running check read up to `done` of `total` bytes and is at `file`; dropped when the
-    /// selection has moved past it.
+    /// selection has moved past it or a save checks instead.
     pub fn progress(&mut self, progress: Progress) {
-        if self.running && !self.stale {
+        if self.running && !self.stale && !self.before_save {
             self.progress = progress;
         }
     }
 
-    /// A check's answer: shown, or dropped when the selection changed meanwhile; true when
-    /// one more should start now.
+    /// A check's answer: shown, or dropped when the selection changed meanwhile (true: one
+    /// more should start now) or when it started before a save that checks its own zip.
     pub fn arrived(&mut self, preview: Preview) -> bool {
-        if self.pinned {
-            // A trace-first save's check of the whole zip stays shown.
-            self.pinned = false;
-            self.running = false;
-            self.stale = false;
-            return false;
-        }
         if self.stale {
             self.stale = false;
             self.progress = Progress::default();
             return true;
         }
         self.running = false;
+        if std::mem::take(&mut self.before_save) {
+            return false;
+        }
         self.shown = Some(preview);
         false
     }
 
-    /// A trace-first save checked the zip it wrote, the trace it recorded included (01 S213,
-    /// S240): the box shows that check until the selection changes; a check still running for
-    /// the selection before it is dropped when it arrives.
-    pub fn saved(&mut self, preview: Preview) {
+    /// A save started: it checks the zip it writes before writing it (01 S213, S240, S252), so
+    /// the box shows that check's progress, then its answer ([`Previews::saved`]). A check of
+    /// the selection still running started before the save: its answer is dropped.
+    pub fn save_started(&mut self) {
+        self.saving = true;
+        self.before_save = self.running;
+        self.stale = false;
+        self.shown = None;
         self.progress = Progress::default();
-        self.shown = Some(preview);
-        self.pinned = self.running;
+    }
+
+    /// The save's check read up to `done` of `total` bytes and is at `file`; dropped when the
+    /// selection changed since the save started.
+    pub fn save_progress(&mut self, progress: Progress) {
+        if self.saving {
+            self.progress = progress;
+        }
+    }
+
+    /// The save's check of the zip it wrote (the trace a countdown recorded and Running now as
+    /// read for the zip included): shown until the selection changes. Dropped when the selection
+    /// changed since the save started (the box describes the newer selection). `None`: the save
+    /// checked nothing; true when a check of the selection should start now.
+    pub fn saved(&mut self, preview: Option<Preview>) -> bool {
+        if !std::mem::take(&mut self.saving) {
+            return false;
+        }
+        self.progress = Progress::default();
+        match preview {
+            Some(preview) => {
+                self.shown = Some(preview);
+                false
+            }
+            None => self.request(),
+        }
     }
 
     /// The check could not run (its worker didn't start, or there was nothing to check
@@ -243,12 +276,14 @@ impl Previews {
     pub fn failed(&mut self, reason: &str) {
         self.running = false;
         self.stale = false;
+        self.before_save = false;
         self.progress = Progress::default();
         self.shown = Some(Preview::failed(reason));
     }
 
     /// The check box as JSON: the report when it is ready, else `ready: false` with the
-    /// progress (picture save-diagnostics-scanning.png).
+    /// progress (picture save-diagnostics-scanning.png). While a save checks its zip, Save waits
+    /// for it, so the box leaves out the line saying the person can save now.
     pub fn to_json(&self) -> String {
         match &self.shown {
             Some(preview) => preview.to_json(),
@@ -257,7 +292,7 @@ impl Previews {
                 "checking": CHECKING,
                 "fraction": self.progress.fraction(),
                 "progress": self.progress.text(),
-                "readyLine": READY_LINE,
+                "readyLine": if self.saving { "" } else { READY_LINE },
                 "found": 0,
                 "counts": [],
                 "lines": [],

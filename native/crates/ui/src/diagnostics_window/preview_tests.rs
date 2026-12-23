@@ -247,8 +247,8 @@ fn a_check_that_could_not_run_says_why_and_stops_the_spinner() {
         .contains("0 lines"));
 }
 
-/// 01 S213, S240: a trace-first save's check of the zip it wrote shows in the box (the trace it
-/// recorded included), and a check still running for the selection before it is dropped when it
+/// 01 S213, S240: a save's check of the zip it wrote shows in the box (a countdown's trace
+/// included), and a check still running for the selection before it is dropped when it
 /// arrives; the next change of selection checks again. Fails on the old code: the box had no
 /// `saved` (the zip's trace was never checked, and the box kept the check from before the
 /// countdown).
@@ -256,7 +256,8 @@ fn a_check_that_could_not_run_says_why_and_stops_the_spinner() {
 fn a_trace_first_saves_check_shows_in_the_box() {
     let mut previews = Previews::default();
     assert!(previews.request(), "a check of the selection runs");
-    previews.saved(Preview::new(&picture_report()));
+    previews.save_started();
+    assert!(!previews.saved(Some(Preview::new(&picture_report()))));
     let lines = json(&previews)["found"].clone();
     assert_eq!(json(&previews)["ready"], true);
     assert!(
@@ -273,7 +274,7 @@ fn a_trace_first_saves_check_shows_in_the_box() {
     assert_eq!(json(&previews)["found"], 0);
 }
 
-/// 01 S213, S240: after a trace-first save the result line says what the check found; a clean
+/// 01 S213, S240: after a save the result line says what the check found; a clean
 /// check, a save without one and a failed save keep the plain line. Fails on the old code: there
 /// was no `Saved` (a save brought back only its line).
 #[test]
@@ -304,4 +305,77 @@ fn the_result_line_says_what_a_trace_first_saves_check_found() {
         saved(Some(Preview::new(&picture_report())), false).line(),
         plain
     );
+}
+
+/// 01 S240, S252 (DIAG-FIX3-LEFT 2): while a save checks its zip the box shows that check's
+/// spinner and progress (not the line saying the person can save now), a check of the selection
+/// that started before the save tells nothing more, and the save's answer then shows. Fails on
+/// the old code: the box kept the check from before the save and showed no progress.
+#[test]
+fn a_saves_check_shows_its_progress_in_the_box() {
+    let mut previews = Previews::default();
+    assert!(previews.request());
+    assert!(!previews.arrived(Preview::default()), "the dialog's check");
+    assert_eq!(json(&previews)["ready"], true);
+    previews.save_started();
+    let waiting = json(&previews);
+    assert_eq!(waiting["ready"], false, "the save's check is running");
+    assert_eq!(waiting["checking"], CHECKING);
+    assert_eq!(waiting["readyLine"], "", "Save waits for the save");
+    previews.save_progress(Progress {
+        done: 1024,
+        total: 4096,
+        file: "logs/trace.log".to_owned(),
+    });
+    assert_eq!(
+        json(&previews)["progress"],
+        "logs/trace.log · 1 of 4 KB checked"
+    );
+    assert!(!previews.saved(Some(Preview::new(&picture_report()))));
+    assert_eq!(json(&previews)["ready"], true);
+    assert!(json(&previews)["found"].as_u64().unwrap_or(0) > 0);
+    // A save that checked nothing: the selection is checked again.
+    assert!(previews.request());
+    assert!(!previews.arrived(Preview::default()));
+    previews.save_started();
+    assert!(previews.saved(None), "a check of the selection starts");
+    assert_eq!(json(&previews)["ready"], false);
+}
+
+/// 01 S240 (REVIEW-DIAG3 9): a change of selection after a save started is checked and shown;
+/// the save's check, which describes the older selection, is dropped when it comes, and so is
+/// only a check of the selection that started before the save. Fails on the old code: `saved`
+/// pinned whatever check was running, so the newer selection's answer was dropped and the box
+/// kept the zip's check for the older selection.
+#[test]
+fn a_selection_changed_during_a_save_keeps_its_own_check() {
+    let mut previews = Previews::default();
+    assert!(previews.request(), "a check of the selection runs");
+    previews.save_started();
+    // The person changes the selection while the save runs: one more check waits its turn.
+    assert!(!previews.request());
+    assert!(
+        previews.arrived(Preview::new(&picture_report())),
+        "the older check is dropped and the newer selection is checked"
+    );
+    previews.save_progress(Progress {
+        done: 1,
+        total: 2,
+        file: "the save's".to_owned(),
+    });
+    assert_eq!(
+        json(&previews)["progress"],
+        "",
+        "the box follows the new check"
+    );
+    assert!(!previews.saved(Some(Preview::new(&picture_report()))));
+    assert_eq!(
+        json(&previews)["ready"],
+        false,
+        "the save's check is dropped"
+    );
+    assert!(!previews.arrived(Preview::new(&PrivacyReport::default())));
+    let shown = json(&previews);
+    assert_eq!(shown["ready"], true);
+    assert_eq!(shown["found"], 0, "the newer selection's own check shows");
 }

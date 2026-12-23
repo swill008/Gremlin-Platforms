@@ -178,7 +178,7 @@ impl Choice {
     }
 
     /// One second passed. `Some(dest)` when the countdown reached zero: collect the zip
-    /// now (with [`Choice::trace_since`]), then call [`Choice::end_countdown`].
+    /// now (with [`Choice::trace_since`]), then call [`Choice::hold_tracing`].
     pub fn tick(&mut self) -> Option<String> {
         let run = self.run.as_mut()?;
         run.remaining_s = run.remaining_s.saturating_sub(1);
@@ -190,4 +190,21 @@ impl Choice {
         self.run = None; // Drop restores the tracer
         self.pending.clear();
     }
+
+    /// The countdown reached zero and its zip is being saved: it stops counting, and tracing
+    /// stays as the countdown set it until the hold is dropped, so the save reads Running now
+    /// (the threads, whether tracing is on) as the countdown traced (01 S213, S254). The save
+    /// worker drops it once Running now is read; dropped anywhere, it puts tracing back.
+    /// `None` when no countdown runs.
+    pub fn hold_tracing(&mut self) -> Option<TraceHold> {
+        self.pending.clear();
+        self.run.take().map(|run| TraceHold { _run: run })
+    }
+}
+
+/// Tracing as a countdown that reached zero set it ([`Choice::hold_tracing`]); dropping it puts
+/// tracing back as the person had it.
+pub struct TraceHold {
+    /// Kept only for its drop, which puts tracing back.
+    _run: TraceRun,
 }

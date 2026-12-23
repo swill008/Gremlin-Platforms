@@ -506,11 +506,14 @@ impl Plan {
         self.unticked.retain(|id| id != "logs");
     }
 
-    /// The chosen log files found by their modified time as well as their name (01 S213,
+    /// The chosen log files found by their modified time as well as their name (01 S212, S213,
     /// S251): `listed` is (zip name, modified time) of each chosen file when the dialog listed
     /// it. A rotation renames the older copies (`trace.log.1` becomes `trace.log.2`) and keeps
-    /// their times, so a chosen copy whose name now holds another file is taken under its new
-    /// name too. Nothing when the plan takes every file.
+    /// their times, so a chosen copy now under another name of the same log (the same base,
+    /// [`log_base`]) and the same time is taken under its new name only: its old name holds a
+    /// file nobody chose. (A trace-first save's [`Plan::take_trace_since`] adds back, by time,
+    /// the trace written since the countdown began.) A chosen file found under neither stays as
+    /// chosen (a log that grew). Nothing when the plan takes every file.
     pub fn follow_renamed(&mut self, listed: &[(String, std::time::SystemTime)]) {
         let Some(logs) = self.logs.clone().filter(|p| p.is_dir()) else {
             return;
@@ -529,13 +532,22 @@ impl Plan {
         let Some(list) = self.only_files.as_mut() else {
             return;
         };
-        for (name, time) in listed.iter().filter(|(n, _)| n.starts_with("logs/")) {
-            if now.iter().any(|(n, t)| n == name && t == time) {
-                continue;
-            }
-            let moved = now.iter().find(|(_, t)| t == time).map(|(n, _)| n);
-            if let Some(moved) = moved.filter(|n| !list.contains(n)) {
-                list.push(moved.clone());
+        // (old name, new name) of each chosen copy a rotation renamed.
+        let moved: Vec<(&String, &String)> = listed
+            .iter()
+            .filter(|(n, _)| n.starts_with("logs/"))
+            .filter(|(name, time)| !now.iter().any(|(n, t)| n == name && t == time))
+            .filter_map(|(name, time)| {
+                now.iter()
+                    .find(|(n, t)| t == time && log_base(n) == log_base(name))
+                    .map(|(n, _)| (name, n))
+            })
+            .collect();
+        // Every old name goes first, so a name that is now another chosen copy's comes back.
+        list.retain(|n| !moved.iter().any(|(old, _)| *old == n));
+        for (_, new) in moved {
+            if !list.contains(new) {
+                list.push(new.clone());
             }
         }
     }
@@ -870,6 +882,20 @@ fn file_name(path: &Path) -> String {
     path.file_name()
         .map(|n| n.to_string_lossy().into_owned())
         .unwrap_or_default()
+}
+
+/// The log a name is a copy of: the name without its rotation number (`logs/trace.log.2` is a
+/// copy of `logs/trace.log`), as `gremlin_core::log_file::numbered_copies` numbers them; any
+/// other name is its own.
+fn log_base(name: &str) -> &str {
+    match name.rsplit_once('.') {
+        Some((base, n))
+            if !n.is_empty() && !n.starts_with('0') && n.bytes().all(|b| b.is_ascii_digit()) =>
+        {
+            base
+        }
+        _ => name,
+    }
 }
 
 /// A read that failed, as `{path}: {strerror or error}`.

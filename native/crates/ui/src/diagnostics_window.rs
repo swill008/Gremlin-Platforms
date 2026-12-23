@@ -47,8 +47,8 @@ pub struct Selection {
 }
 
 /// A dialog save's result ([`DiagnosticsBackend::save_selected`], on the worker): ok, the line
-/// "Diagnostics saved to <path>." or why it failed, and for a trace-first save the privacy check
-/// of the zip it wrote (01 S213, S240).
+/// "Diagnostics saved to <path>." or why it failed, and the privacy check of the zip it wrote
+/// (01 S213, S240); `None` for a save that checked nothing.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Saved {
     pub ok: bool,
@@ -144,7 +144,9 @@ pub trait DiagnosticsBackend: Send + Sync {
     /// `str(to_local_path(url))`.
     fn to_local_path(&self, url: &str) -> String;
     /// `diagnostics.collect(include_profile)`; `None` when it raised (logged as
-    /// "Diagnostics: collect failed"). The control API's `support.bundle` uses this one.
+    /// "Diagnostics: collect failed"). The control API's `support.bundle` uses this one, on the
+    /// window's thread. It never reads Running now (01 S254; its reads can wait): the caller
+    /// reads it off the window's thread with `Plan::read_running_now`.
     fn collect(&self, include_profile: bool) -> Option<Plan>;
     /// Every part of the dialog's tree with its label (quick: the window shows the parts at
     /// once, with "..." for the sizes until [`DiagnosticsBackend::list`] answers).
@@ -174,11 +176,21 @@ pub trait DiagnosticsBackend: Send + Sync {
     /// `diagnostics.save(plan, dest)` (on the worker); `None` when it raised.
     fn save(&self, plan: Plan, dest: &str) -> Option<(bool, String)>;
     /// The dialog's save of a [`DiagnosticsBackend::collect_parts`] plan, on the worker (01 S213,
-    /// S240, S254): what the window's thread must not wait for is read now (Running now), a
-    /// trace-first save's zip is privacy-checked before it is written (the trace it recorded was
-    /// never checked; the save goes ahead and the check comes back with the result), then the
-    /// zip is written. `None` when it raised. By default [`DiagnosticsBackend::save`], unchecked.
-    fn save_selected(&self, plan: Plan, dest: &str) -> Option<Saved> {
+    /// S240, S254): what the window's thread must not wait for is read now (Running now), then
+    /// `read` is called (a trace-first save's countdown puts tracing back then, so the file
+    /// shows the countdown's tracing); the zip is privacy-checked before it is written, telling
+    /// `progress` as it goes (kept results are not read again; the save goes ahead and the check
+    /// comes back with the result, so the box describes what the zip holds), then the zip is
+    /// written. `None` when it raised. By default `read`, then [`DiagnosticsBackend::save`],
+    /// unchecked.
+    fn save_selected(
+        &self,
+        plan: Plan,
+        dest: &str,
+        read: Box<dyn FnOnce() + Send>,
+        _progress: CheckProgress<'_>,
+    ) -> Option<Saved> {
+        read();
         self.save(plan, dest).map(|(ok, message)| Saved {
             ok,
             message,

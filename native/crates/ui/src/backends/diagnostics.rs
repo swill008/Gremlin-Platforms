@@ -27,7 +27,7 @@ use crate::backends::trace::TraceTargets;
 use crate::diagnostics_window::choice::TraceControl;
 use crate::diagnostics_window::tree::PartInfo;
 use crate::diagnostics_window::{
-    CheckJob, DiagnosticsBackend, Held, ListJob, Plan, Saved, Selection,
+    CheckJob, CheckProgress, DiagnosticsBackend, Held, ListJob, Plan, Saved, Selection,
 };
 
 mod preview;
@@ -128,14 +128,6 @@ impl RowSwitch for TracerControl {
             self.tracer.set_row(row, on);
         }
     }
-}
-
-/// The dialog's plan (01 S213, S254): the zip's plan as the window's thread collects it, without
-/// Running now (the save worker reads it), and whether the save checks the zip first (a
-/// trace-first save: the trace it recorded was never checked).
-struct DialogPlan {
-    zip: ZipPlan,
-    check_first: bool,
 }
 
 /// The plan, or `None` with the log line "Diagnostics: collect failed".
@@ -277,12 +269,8 @@ impl DiagnosticsBackend for RustDiagnosticsBackend {
         if include_profile {
             ticked.push("profile".to_owned());
         }
-        // support.bundle lists the zip's files from this plan before it is written, so Running
-        // now is read with it (on the thread that collects).
-        plan_or_log(self.zip_plan(&ticked).map(|mut plan| {
-            plan.read_running_now(self.source.as_ref());
-            plan
-        }))
+        // Without Running now: support.bundle reads it after its hop to the window's thread.
+        plan_or_log(self.zip_plan(&ticked))
     }
 
     fn parts(&self) -> Vec<PartInfo> {
@@ -301,8 +289,8 @@ impl DiagnosticsBackend for RustDiagnosticsBackend {
     }
 
     /// On the window's thread: the chosen files (a copy a rotation renamed since the list is
-    /// found by its time) and, after a trace-first countdown, the trace it recorded (01 S213).
-    /// Running now is left to the save worker ([`Self::save_selected`]).
+    /// found under its new name) and, after a trace-first countdown, the trace it recorded (01
+    /// S213). Running now is left to the save worker ([`Self::save_selected`]).
     fn collect_parts(&self, selection: &Selection) -> Option<Plan> {
         let (parts, files) = preview::zip_selection(&selection.files);
         let plan = self.zip_plan(&parts).map(|mut plan| {
@@ -312,10 +300,7 @@ impl DiagnosticsBackend for RustDiagnosticsBackend {
             if let Some(since) = selection.trace_since {
                 plan.take_trace_since(since);
             }
-            DialogPlan {
-                zip: plan,
-                check_first: selection.trace_since.is_some(),
-            }
+            plan
         });
         plan_or_log(plan)
     }
@@ -349,18 +334,31 @@ impl DiagnosticsBackend for RustDiagnosticsBackend {
     }
 
     /// On the save worker: Running now is read here (its reads can wait: HidHide, a stack sample
-    /// of every thread, OSC), a trace-first zip is checked through the program's cache (only the
-    /// trace and what changed are read), then it is written; the save goes ahead whatever the
-    /// check finds (01 S213, S240, S254).
-    fn save_selected(&self, plan: Plan, dest: &str) -> Option<Saved> {
-        let DialogPlan {
-            zip: mut plan,
-            check_first,
-        } = *plan.downcast::<DialogPlan>().ok()?;
-        plan.read_running_now(self.source.as_ref());
-        let check = check_first.then(|| preview::check_zip(self, &plan, &|_, _, _| {}));
+    /// of every thread, OSC), then `read` is told; the zip is checked through the program's
+    /// cache (only what changed since the dialog's check is read: a countdown's trace, Running
+    /// now), then it is written; the save goes ahead whatever the check finds (01 S213, S240,
+    /// S254).
+    fn save_selected(
+        &self,
+        plan: Plan,
+        dest: &str,
+        read: Box<dyn FnOnce() + Send>,
+        progress: CheckProgress<'_>,
+    ) -> Option<Saved> {
+        let mut plan = plan.downcast::<ZipPlan>().ok();
+        if let Some(plan) = plan.as_mut() {
+            plan.read_running_now(self.source.as_ref());
+        }
+        // Told even for a plan this backend didn't make, so a countdown always ends.
+        read();
+        let plan = plan?;
+        let check = preview::check_zip(self, &plan, progress);
         let (ok, message) = self.write(&plan, dest)?;
-        Some(Saved { ok, message, check })
+        Some(Saved {
+            ok,
+            message,
+            check: Some(check),
+        })
     }
 
     fn desktop_folder(&self) -> String {

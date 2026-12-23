@@ -692,10 +692,12 @@ fn a_chosen_file_that_cannot_be_read_leaves_its_note() {
     let _ = std::fs::remove_dir_all(&dir);
 }
 
-/// 01 S213, S251: a copy chosen by name that a rotation renames before the save stays in the zip:
-/// it is found by the modified time the dialog listed (a rename keeps it). Fails on the old code:
+/// 01 S212, S213, S251: a copy chosen by name that a rotation renames before the save stays in
+/// the zip under its new name only: it is found by the modified time the dialog listed (a rename
+/// keeps it), and its old name, which now holds a file nobody chose, goes. Fails on the old code:
 /// chosen files were matched by name only, so `trace.log.1` named the countdown's trace and the
-/// copy the person chose (now `trace.log.2`) was left out.
+/// copy the person chose (now `trace.log.2`) was left out; and before DIAG-FIX4 the old name
+/// stayed chosen, so a plain save zipped the unchosen file.
 #[test]
 fn a_chosen_copy_that_a_rotation_renames_stays_chosen() {
     let dir = temp("renamed");
@@ -725,8 +727,8 @@ fn a_chosen_copy_that_a_rotation_renames_stays_chosen() {
         "{chosen:?}"
     );
     assert!(
-        chosen.contains(&"logs/trace.log.1".to_owned()),
-        "{chosen:?}"
+        !chosen.contains(&"logs/trace.log.1".to_owned()),
+        "the old name holds a file nobody chose: {chosen:?}"
     );
     let texts = entries(&plan, MAX_LOG_BYTES).expect("entries");
     assert!(
@@ -735,11 +737,84 @@ fn a_chosen_copy_that_a_rotation_renames_stays_chosen() {
             .any(|(n, t)| n == "logs/trace.log.2" && t.contains("the previous run")),
         "the chosen copy is in the zip"
     );
+    assert!(
+        !texts
+            .iter()
+            .any(|(_, t)| t.contains("the countdown's trace")),
+        "the unchosen file stays out"
+    );
     // A copy still under its listed name adds nothing.
     let kept = logs.join("trace.log.2");
     let mut same = logs_plan(&dir, &["logs/trace.log.2"]);
     same.follow_renamed(&[("logs/trace.log.2".to_owned(), time(&kept))]);
     assert_eq!(same.only_files, Some(vec!["logs/trace.log.2".to_owned()]));
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// An hour-old file at `path` with `text`, stamped `at` (or an hour ago); its stamp.
+fn stamped(
+    path: &std::path::Path,
+    text: &str,
+    at: Option<std::time::SystemTime>,
+) -> std::time::SystemTime {
+    std::fs::write(path, text).expect("w");
+    let at = at.unwrap_or_else(|| {
+        gremlin_core::clock::program().now() - std::time::Duration::from_secs(3600)
+    });
+    std::fs::File::options()
+        .write(true)
+        .open(path)
+        .and_then(|f| f.set_modified(at))
+        .expect("stamp");
+    std::fs::metadata(path)
+        .and_then(|m| m.modified())
+        .expect("time")
+}
+
+/// 01 S212, S251 (REVIEW-DIAG3 2, 6): two chosen copies that one rotation renames (.1 to .2, .2
+/// to .3) are both kept under their new names, the name one gave up and the other took stays,
+/// and the new .1 nobody chose goes; a file of another log that happens to have a chosen copy's
+/// time is never taken for it. Fails on the old code: the old .1 stayed chosen, and a renamed
+/// copy was matched by its time alone, so `other.log` (same time, another log) went in.
+#[test]
+fn a_renamed_copy_is_found_only_among_copies_of_its_own_log() {
+    let dir = temp("renamedbase");
+    let logs = dir.join("logs");
+    let hour = std::time::Duration::from_secs(3600);
+    let first = stamped(&logs.join("trace.log.1"), "chosen one\n", None);
+    let second = stamped(
+        &logs.join("trace.log.2"),
+        "chosen two\n",
+        Some(first - hour),
+    );
+    let listed = vec![
+        ("logs/trace.log.1".to_owned(), first),
+        ("logs/trace.log.2".to_owned(), second),
+    ];
+    // The rotation: .2 becomes .3, .1 becomes .2, and a new .1 is written.
+    std::fs::rename(logs.join("trace.log.2"), logs.join("trace.log.3")).expect("rotate 2");
+    std::fs::rename(logs.join("trace.log.1"), logs.join("trace.log.2")).expect("rotate 1");
+    std::fs::write(logs.join("trace.log.1"), "nobody chose this\n").expect("w");
+    let mut plan = logs_plan(&dir, &["logs/trace.log.1", "logs/trace.log.2"]);
+    plan.follow_renamed(&listed);
+    let mut chosen = plan.only_files.clone().expect("chosen");
+    chosen.sort();
+    assert_eq!(chosen, ["logs/trace.log.2", "logs/trace.log.3"]);
+    // Another log with a chosen copy's time: never taken for it.
+    let gone = stamped(
+        &logs.join("system.log.1"),
+        "chosen, then deleted\n",
+        Some(first - hour * 2),
+    );
+    stamped(&logs.join("other.log"), "another log\n", Some(gone));
+    std::fs::remove_file(logs.join("system.log.1")).expect("rotated out");
+    let mut plan = logs_plan(&dir, &["logs/system.log.1"]);
+    plan.follow_renamed(&[("logs/system.log.1".to_owned(), gone)]);
+    assert_eq!(
+        plan.only_files,
+        Some(vec!["logs/system.log.1".to_owned()]),
+        "a file of another log is not the chosen copy"
+    );
     let _ = std::fs::remove_dir_all(&dir);
 }
 

@@ -4,8 +4,9 @@
 //! `Diagnostics {}` in `DialogSaveDiagnostics.qml`,
 //! `import Gremlin.Backend`). The rules are [`crate::diagnostics_window::Diagnostics`]: the
 //! collect runs on the calling (Qt) thread, the zip is written on a `gremlin_core::threads`
-//! worker ("Save diagnostics", which also reads Running now and checks a trace-first zip, 01
-//! S213, S254) and `saved(ok, message)` comes back on the Qt thread. If the
+//! worker ("Save diagnostics", which also reads Running now, then ends a trace-first save's
+//! countdown, and checks the zip it writes, its progress shown in the privacy box; 01 S213, S240,
+//! S254) and `saved(ok, message)` comes back on the Qt thread. If the
 //! window closed while the zip was written, the result is dropped (the deleted object's
 //! error is caught).
 //!
@@ -147,7 +148,7 @@ use std::sync::{Arc, Mutex};
 use cxx_qt::{CxxQtType, Threading};
 use cxx_qt_lib::QString;
 
-use crate::diagnostics_window::choice::Choice;
+use crate::diagnostics_window::choice::{Choice, TraceHold};
 use crate::diagnostics_window::description::Description;
 use crate::diagnostics_window::preview::{Preview, Previews, Progress};
 use crate::diagnostics_window::tree::{Column, Listing, Tree};
@@ -178,12 +179,35 @@ fn start_worker(name: &str, body: Box<dyn FnOnce() + Send>) -> Result<(), String
         .map_err(|e| e.to_string())
 }
 
-/// The rules' environment for one model: the backend, the plan collected for it, and the way
-/// back to its thread.
+/// The rules' environment for one model: the backend, the plan collected for it, a
+/// trace-first save's tracing, and the way back to its thread.
 struct ModelEnv {
     backend: Arc<dyn DiagnosticsBackend>,
     plan: Mutex<Option<Plan>>,
+    /// A countdown that reached zero: tracing as it set it, until its save has read Running now
+    /// (01 S213, S254).
+    countdown: Mutex<Option<TraceHold>>,
     handle: cxx_qt::CxxQtThread<qobject::Diagnostics>,
+}
+
+/// Tells a worker's check progress on the model's thread through `deliver`: when the file
+/// changes, or every 1% ([`Told`]).
+fn progress_teller(
+    handle: cxx_qt::CxxQtThread<qobject::Diagnostics>,
+    deliver: fn(Pin<&mut qobject::Diagnostics>, Progress),
+) -> impl Fn(u64, u64, &str) + Sync {
+    let told = Mutex::new((Told::default(), handle));
+    move |done: u64, total: u64, file: &str| {
+        let mut told = told.lock().unwrap_or_else(|e| e.into_inner());
+        if told.0.worth_telling(done, total, file) {
+            let progress = Progress {
+                done,
+                total,
+                file: file.to_owned(),
+            };
+            let _ = told.1.queue(move |model| deliver(model, progress));
+        }
+    }
 }
 
 impl DiagnosticsEnv for ModelEnv {
@@ -206,17 +230,30 @@ impl DiagnosticsEnv for ModelEnv {
         let Some(plan) = self.plan.lock().unwrap_or_else(|e| e.into_inner()).take() else {
             return false;
         };
+        // A trace-first save: tracing stays as the countdown set it until Running now is read
+        // (if the worker doesn't start, it goes back here, with the closure).
+        let hold = self
+            .countdown
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .take();
         let backend = self.backend.clone();
         let handle = self.handle.clone();
         let dest = dest.to_string();
         let started = start_worker(
             "Save diagnostics",
             Box::new(move || {
-                // Reads Running now, checks a trace-first zip and writes it; touches no window
-                // or profile.
-                let Some(saved) = backend.save_selected(plan, &dest) else {
-                    return;
-                };
+                // Reads Running now, ends the countdown, checks the zip and writes it; touches no
+                // window or profile.
+                let tell = progress_teller(handle.clone(), |model, p| model.save_progress(p));
+                let read = Box::new(move || drop(hold));
+                let saved = backend
+                    .save_selected(plan, &dest, read, &tell)
+                    .unwrap_or_else(|| Saved {
+                        ok: false,
+                        message: backend.failure_text(&dest),
+                        check: None,
+                    });
                 // The window closed while it ran: nobody to tell.
                 let _ = handle.queue(move |model| model.finish(saved));
             }),
@@ -249,6 +286,8 @@ pub struct DiagnosticsRust {
     /// What the file list kept for the checks (the parts a selection can't change); dropped
     /// with the window.
     held: Held,
+    /// The rules' environment, for a trace-first save's tracing ([`ModelEnv::countdown`]).
+    env: Option<Arc<ModelEnv>>,
     /// The 1 s repeating timer of a countdown (`gremlin_core::threads`).
     timer: Option<gremlin_core::threads::TimerHandle>,
 }
@@ -280,12 +319,14 @@ impl cxx_qt::Initialize for qobject::Diagnostics {
                 let _ = handle.queue(move |model| model.listing_arrived(listing));
             }),
         );
-        let env = ModelEnv {
+        let env = Arc::new(ModelEnv {
             backend,
             plan: Mutex::new(None),
+            countdown: Mutex::new(None),
             handle: self.qt_thread(),
-        };
-        self.as_mut().rust_mut().st = Some(rules::Diagnostics::new(Arc::new(env)));
+        });
+        self.as_mut().rust_mut().env = Some(Arc::clone(&env));
+        self.as_mut().rust_mut().st = Some(rules::Diagnostics::new(env));
     }
 }
 
@@ -480,18 +521,7 @@ impl qobject::Diagnostics {
         let started = start_worker(
             "Diagnostics check",
             Box::new(move || {
-                let told = Mutex::new((Told::default(), handle.clone()));
-                let tell = |done: u64, total: u64, file: &str| {
-                    let mut told = told.lock().unwrap_or_else(|e| e.into_inner());
-                    if told.0.worth_telling(done, total, file) {
-                        let progress = Progress {
-                            done,
-                            total,
-                            file: file.to_owned(),
-                        };
-                        let _ = told.1.queue(move |model| model.check_progress(progress));
-                    }
-                };
+                let tell = progress_teller(handle.clone(), |model, p| model.check_progress(p));
                 let preview = job(&tell);
                 // The window closed meanwhile: nobody to show it to.
                 let _ = handle.queue(move |model| model.check_arrived(preview));
@@ -508,6 +538,12 @@ impl qobject::Diagnostics {
 
     fn check_progress(mut self: Pin<&mut Self>, progress: Progress) {
         self.as_mut().rust_mut().previews.progress(progress);
+        self.preview_changed();
+    }
+
+    /// How far a save's check of its zip is (01 S240, S252).
+    fn save_progress(mut self: Pin<&mut Self>, progress: Progress) {
+        self.as_mut().rust_mut().previews.save_progress(progress);
         self.preview_changed();
     }
 
@@ -615,12 +651,29 @@ impl qobject::Diagnostics {
             timer.cancel();
         }
         // The selection and description as they are now (the person may have changed them
-        // during the countdown), with the trace written since it started; the zip is collected
-        // (the trace is read) before tracing goes back.
+        // during the countdown), with the trace written since it started. The countdown stops,
+        // but tracing stays as it set it until the save worker has read Running now (01 S213,
+        // S254).
         let selection = self.selection().unwrap_or_default();
+        let hold = self
+            .as_mut()
+            .rust_mut()
+            .choice
+            .as_mut()
+            .and_then(Choice::hold_tracing);
+        let env = self.env.clone();
+        if let Some(env) = &env {
+            *env.countdown.lock().unwrap_or_else(|e| e.into_inner()) = hold;
+        }
         self.as_mut().write_now(&dest, &selection);
-        if let Some(c) = self.as_mut().rust_mut().choice.as_mut() {
-            c.end_countdown();
+        // No save took it (the collect failed, or the worker didn't start): tracing goes back.
+        if let Some(env) = &env {
+            drop(
+                env.countdown
+                    .lock()
+                    .unwrap_or_else(|e| e.into_inner())
+                    .take(),
+            );
         }
         self.choice_changed();
     }
@@ -630,16 +683,22 @@ impl qobject::Diagnostics {
             Some(st) => st.save_async(url, selection),
             None => return false,
         };
+        if started {
+            // The save checks the zip it writes: the box follows that check (01 S240, S252).
+            self.as_mut().rust_mut().previews.save_started();
+            self.as_mut().preview_changed();
+        }
         self.deliver();
         started
     }
 
-    /// The save's result, back on this thread: a trace-first save's check shows in the box, and
-    /// the result line says what it found (01 S213, S240).
+    /// The save's result, back on this thread: its check of the zip shows in the box (unless the
+    /// selection changed meanwhile), and the result line says what it found (01 S213, S240).
     fn finish(mut self: Pin<&mut Self>, saved: Saved) {
-        if let Some(check) = saved.check.clone() {
-            self.as_mut().rust_mut().previews.saved(check);
-            self.as_mut().preview_changed();
+        let start = self.as_mut().rust_mut().previews.saved(saved.check.clone());
+        self.as_mut().preview_changed();
+        if start {
+            self.as_mut().start_check();
         }
         let line = saved.line();
         if let Some(st) = self.as_mut().rust_mut().st.as_mut() {
