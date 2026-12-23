@@ -157,11 +157,13 @@ pub fn firewall_rule_for(exe: &Path) -> Option<bool> {
 
 /// One firewall rule's text (`v2.31|Action=Allow|Active=TRUE|Dir=In|Protocol=17|App=...|`):
 /// Some(true) when it is an active inbound Allow for UDP covering `exe`, Some(false) when it
-/// is such a Block, None when it does not apply. A rule with no `App=` covers every program;
-/// an `App=` value is expanded for `%NAME%` variables and compared without regard to case.
+/// is such a Block, None when it does not apply. A rule with no `App=` covers every program,
+/// unless it is tied to something else (Store app, service, users) or limited to ports or
+/// addresses; an `App=` value is expanded for `%NAME%` variables and compared without regard to case.
 pub(crate) fn rule_verdict(rule: &str, exe: &str) -> Option<bool> {
     let (mut allow, mut active, mut inbound, mut udp) = (None, false, false, true);
     let mut app = true;
+    let mut narrowed = false;
     for part in rule.split('|') {
         let Some((key, value)) = part.split_once('=') else {
             continue;
@@ -173,10 +175,15 @@ pub(crate) fn rule_verdict(rule: &str, exe: &str) -> Option<bool> {
             "App" => app = same_file(&expand_variables(value), exe),
             // 17 is UDP, 256 is any protocol; no Protocol key also means any.
             "Protocol" => udp = matches!(value, "17" | "256"),
+            // Tied to a Store app, a service or users, or limited to ports or addresses.
+            "PFN" | "AppPkgId" | "Svc" | "LUAuth" | "RUAuth" | "LPort" | "LPort2_10" | "RPort"
+            | "RPort2_10" | "LA4" | "LA6" | "RA4" | "RA6" | "RA42" | "RA62" | "LA42" | "LA62" => {
+                narrowed = true
+            }
             _ => {}
         }
     }
-    if active && inbound && app && udp {
+    if active && inbound && app && udp && !narrowed {
         allow
     } else {
         None
