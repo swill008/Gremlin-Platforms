@@ -6,7 +6,7 @@
 //! Qt's main thread through the API's main runner.
 //!
 //! `window.open` runs a main window command, or opens a page or editor by its open id (13 S143),
-//! through the Backend's `command_list` / `run_command_id`
+//! through the Backend's `command_list` / `run_command_id` and `open_id_list` / `run_open_id`
 //! (by the address `register` is given); `window.close`, `window.press`, `window.type`,
 //! `window.screenshot` and `window.read` (with or without details) are
 //! `window_plumbing::tools::call` as well.
@@ -181,7 +181,7 @@ fn tool(name: &'static str, program: Arc<str>) -> Handler {
     })
 }
 
-/// The main window's menu commands, through the Backend's own calls by name.
+/// The main window's menu commands and open ids, through the Backend's own calls by name.
 struct BackendCommands(usize);
 
 impl BackendCommands {
@@ -201,80 +201,48 @@ impl BackendCommands {
     }
 }
 
-/// The group (and run id) prefix of a page or editor open id in the main window's command list
-/// (13 S143). Main.qml hands the open ids over beside the menu commands, through the same two
-/// functions the Backend keeps; the menu, shortcuts and command palette never read them. The
-/// row's text is its argument names, comma-separated.
-pub(crate) const OPEN_GROUP: &str = "open-id:";
-
-/// The kind ("page" or "editor") and argument names when a command list row is an open id.
-pub(crate) fn open_row(row: &Value) -> Option<(String, Vec<String>)> {
-    let kind = row["group"].as_str()?.strip_prefix(OPEN_GROUP)?;
-    if kind != "page" && kind != "editor" {
-        return None;
-    }
-    let args = row["text"]
-        .as_str()
-        .unwrap_or("")
-        .split(',')
-        .filter(|a| !a.is_empty())
-        .map(str::to_owned)
-        .collect();
-    Some((kind.to_owned(), args))
-}
-
-/// The id `run_command_id` is given to open a page or editor: the prefix and `{id, args}`.
-pub(crate) fn open_run_id(id: &str, args: &Map<String, Value>) -> String {
-    format!("{OPEN_GROUP}{}", json!({"id": id, "args": args}))
-}
-
-/// A command list split into the menu commands and the open ids (`{id, kind, args}`), as
-/// `commands` answers (13 S17, S143).
-pub(crate) fn split_open_ids(rows: &Value) -> (Vec<Value>, Vec<Value>) {
-    let mut menu = Vec::new();
-    let mut opens = Vec::new();
-    for row in rows.as_array().map(Vec::as_slice).unwrap_or_default() {
-        match open_row(row) {
-            Some((kind, args)) => {
-                opens.push(json!({"id": row["id"], "kind": kind, "args": args}));
-            }
-            None => menu.push(row.clone()),
-        }
-    }
-    (menu, opens)
+/// What `window.open` chooses from (13 S29, S143): the Backend's `command_list` rows as menu
+/// commands, then its `open_id_list` rows (`{id, kind, args}`) as the page and editor open ids.
+pub(crate) fn commands_of(menu: &Value, open_ids: &Value) -> Vec<Command> {
+    let rows = |v: &Value| v.as_array().cloned().unwrap_or_default();
+    let text = |r: &Value, key: &str| r[key].as_str().unwrap_or("").to_owned();
+    let menu = rows(menu).into_iter().map(|r| Command {
+        id: text(&r, "id"),
+        window: r["window"].as_bool().unwrap_or(false),
+        kind: String::new(),
+        args: Vec::new(),
+    });
+    let opens = rows(open_ids).into_iter().map(|r| Command {
+        id: text(&r, "id"),
+        window: false,
+        kind: text(&r, "kind"),
+        args: r["args"]
+            .as_array()
+            .map(|a| {
+                a.iter()
+                    .filter_map(Value::as_str)
+                    .map(str::to_owned)
+                    .collect()
+            })
+            .unwrap_or_default(),
+    });
+    menu.chain(opens).collect()
 }
 
 impl Commands for BackendCommands {
     fn list(&self) -> Result<Vec<Command>, cw::CallError> {
-        let rows = self.ask("command_list", &json!([]))?;
-        Ok(rows
-            .as_array()
-            .map(|rows| {
-                rows.iter()
-                    .map(|r| {
-                        let (kind, args) = open_row(r).unwrap_or_default();
-                        Command {
-                            id: r["id"].as_str().unwrap_or("").to_owned(),
-                            window: r["window"].as_bool().unwrap_or(false),
-                            kind,
-                            args,
-                        }
-                    })
-                    .collect()
-            })
-            .unwrap_or_default())
+        let menu = self.ask("command_list", &json!([]))?;
+        let open_ids = self.ask("open_id_list", &json!([]))?;
+        Ok(commands_of(&menu, &open_ids))
     }
 
     fn run(&self, row: &Command, args: &Map<String, Value>) -> Result<bool, cw::CallError> {
-        let id = if row.kind.is_empty() {
-            row.id.clone()
+        let answer = if row.kind.is_empty() {
+            self.ask("run_command_id", &json!([row.id]))?
         } else {
-            open_run_id(&row.id, args)
+            self.ask("run_open_id", &json!([{"id": row.id, "args": args}]))?
         };
-        Ok(self
-            .ask("run_command_id", &json!([id]))?
-            .as_bool()
-            .unwrap_or(false))
+        Ok(answer.as_bool().unwrap_or(false))
     }
 }
 
@@ -820,47 +788,41 @@ mod tests {
         assert!(!ran.load(Ordering::SeqCst));
     }
 
-    fn rows() -> Value {
-        json!([
-            {"id": "tools.options", "text": "Options", "group": "Tools", "window": true},
-            {"id": "page.keyboard", "text": "", "group": "open-id:page", "window": false},
-            {"id": "editor.bindingAction", "text": "device,binding", "group": "open-id:editor",
-             "window": false},
-            {"id": "x", "text": "", "group": "open-id:other", "window": false},
-        ])
-    }
-
-    /// Fails on the old code (S143): there was no open id in the command list, so `window.open`
-    /// could not tell a page from a menu command. Does not compile on the old code
-    /// (`split_open_ids` is new).
+    /// Fails on the old code (S143, gap FT-OPENIDS-RUN): the open ids rode in the command list
+    /// as rows of their own group. Now the menu rows are menu commands and the open ids come from
+    /// their own list, with their kind and arguments. Does not compile on the old code
+    /// (`commands_of` is new).
     #[test]
-    fn the_command_list_splits_into_menu_commands_and_open_ids() {
-        let (menu, opens) = split_open_ids(&rows());
-        let ids: Vec<&str> = menu.iter().filter_map(|r| r["id"].as_str()).collect();
-        assert_eq!(ids, ["tools.options", "x"]);
+    fn window_open_takes_the_menu_commands_then_the_open_ids_from_their_own_list() {
+        let menu = json!([
+            {"id": "tools.options", "text": "Options", "group": "Tools", "window": true},
+            {"id": "file.save", "text": "Save Profile", "group": "File", "window": false},
+        ]);
+        let open_ids = json!([
+            {"id": "page.keyboard", "kind": "page", "args": []},
+            {"id": "editor.bindingAction", "kind": "editor", "args": ["device", "binding"]},
+        ]);
+        let command = |id: &str, window: bool, kind: &str, args: &[&str]| Command {
+            id: id.to_owned(),
+            window,
+            kind: kind.to_owned(),
+            args: args.iter().map(|a| (*a).to_owned()).collect(),
+        };
         assert_eq!(
-            opens,
+            commands_of(&menu, &open_ids),
             vec![
-                json!({"id": "page.keyboard", "kind": "page", "args": []}),
-                json!({"id": "editor.bindingAction", "kind": "editor",
-                       "args": ["device", "binding"]}),
+                command("tools.options", true, "", &[]),
+                command("file.save", false, "", &[]),
+                command("page.keyboard", false, "page", &[]),
+                command(
+                    "editor.bindingAction",
+                    false,
+                    "editor",
+                    &["device", "binding"]
+                ),
             ]
         );
-    }
-
-    /// Fails on the old code (S143): a page's run id carried no arguments. Does not compile on
-    /// the old code (`open_run_id` is new).
-    #[test]
-    fn an_open_run_id_carries_the_id_and_its_arguments() {
-        let mut args = Map::new();
-        args.insert("device".into(), json!("Stick"));
-        let id = open_run_id("page.deviceBindings", &args);
-        let body = id.strip_prefix(OPEN_GROUP).expect("prefix");
-        let got: Value = serde_json::from_str(body).unwrap();
-        assert_eq!(
-            got,
-            json!({"id": "page.deviceBindings", "args": {"device": "Stick"}})
-        );
+        assert!(commands_of(&json!([]), &json!(null)).is_empty());
     }
 
     /// Fails on the old code (S143): `window.open` took no `args`.

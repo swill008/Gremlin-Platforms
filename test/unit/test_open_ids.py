@@ -4,10 +4,14 @@
 
 """13 S143: every page and editor of the main window has an open id.
 
-The ids live in qml/open_ids.js, beside the one command list (main_commands.js).
-These read the QML source (the windows need the built program to run). Each check
-fails on the code before the change: there was no open_ids.js, no page had an open
-id and `window.open` took menu commands only.
+The ids live in qml/open_ids.js, beside the one command list (main_commands.js),
+and reach the control API through their own two Backend calls (`open_id_list`,
+`run_open_id`; gap FT-OPENIDS-RUN), never through the menu command list.
+These read the QML and Rust source (the windows need the built program to run).
+Each check fails on the code before the change: there was no open_ids.js, no page
+had an open id and `window.open` took menu commands only; then the open ids rode
+in the command list as `open-id:` rows, so `command.run` on one answered
+`ran: false` instead of `not_found`.
 """
 
 from __future__ import annotations
@@ -17,9 +21,11 @@ import re
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 QML = ROOT / "qml"
-RUST_WINDOW_CALLS = (
-    ROOT / "native" / "crates" / "app" / "src" / "shell" / "window_calls.rs"
-)
+NATIVE = ROOT / "native" / "crates"
+RUST_WINDOW_CALLS = NATIVE / "app" / "src" / "shell" / "window_calls.rs"
+RUST_CTL_CALLS = NATIVE / "app" / "src" / "shell" / "ctl_calls.rs"
+RUST_BACKEND_MODEL = NATIVE / "ui" / "src" / "backend_model.rs"
+RUST_OPEN_IDS = NATIVE / "ui" / "src" / "main_window" / "backend" / "open_ids.rs"
 
 _ENTRY = re.compile(
     r'\{\s*id:\s*"(?P<id>[\w.]+)",\s*kind:\s*"(?P<kind>page|editor)",'
@@ -97,17 +103,58 @@ def test_the_menu_shortcuts_and_palette_never_read_the_open_ids() -> None:
         text = _text(name)
         assert "OpenIds" not in text and "open_ids" not in text, name
     main = _text("Main.qml")
-    # Only the control API's bridge hands them over, in the list and in the run.
+    # Only the control API's own open id bridge hands them over (list and run).
     assert 'import "open_ids.js" as OpenIds' in main
-    assert ".concat(OpenIds.rows())" in main
+    assert "OpenIds.list()" in main
     assert "OpenIds.run(" in main
-    assert main.count("OpenIds.") == 5
-    start, end = main.index("_apiCommandList"), main.index("_apiRunCommand")
+    assert main.count("OpenIds.") == 2
+    start, end = main.index("function _apiOpenIdList"), main.index("function enterTray")
     assert "shortcutCommands" not in main[start:end]
 
 
-def test_the_group_is_the_one_the_rust_side_reads() -> None:
-    group = re.search(r'var OPEN_GROUP = "([^"]+)"', _text("open_ids.js"))
-    rust = RUST_WINDOW_CALLS.read_text(encoding="utf-8")
-    const = re.search(r'pub\(crate\) const OPEN_GROUP: &str = "([^"]+)"', rust)
-    assert group and const and group[1] == const[1]
+def _function(source: str, name: str) -> str:
+    """The body of the QML function `name`, up to the next function."""
+    start = source.index(f"function {name}(")
+    end = source.index("function ", start + 1)
+    return source[start:end]
+
+
+def test_the_command_list_never_carries_the_open_ids() -> None:
+    # Fails on the old code: _apiCommandList ended `.concat(OpenIds.rows())` and
+    # _apiRunCommand ran an "open-id:" id, so command.run on a page answered
+    # ran: false.
+    main = _text("Main.qml")
+    for name in ("_apiCommandList", "_apiRunCommand"):
+        assert "OpenIds" not in _function(main, name), name
+    for path in (
+        QML / "open_ids.js",
+        QML / "Main.qml",
+        RUST_WINDOW_CALLS,
+        RUST_CTL_CALLS,
+    ):
+        assert "open-id:" not in path.read_text(encoding="utf-8"), path.name
+
+
+def test_the_open_ids_have_their_own_two_backend_calls() -> None:
+    # Fails on the old code: no setOpenIdBridge, open_id_list or run_open_id.
+    main = _text("Main.qml")
+    assert "backend.setOpenIdBridge(_apiOpenIdList, _apiOpenIdRun)" in main
+    assert "OpenIds.list()" in _function(main, "_apiOpenIdList")
+    assert "OpenIds.run(JSON.parse(" in _function(main, "_apiOpenIdRun")
+    # open_ids.js lists {id, kind, args}: the keys the Backend's rules read.
+    listed = _function(_text("open_ids.js"), "list")
+    assert "{ id: e.id, kind: e.kind, args: e.args.slice() }" in listed
+    rules = RUST_OPEN_IDS.read_text(encoding="utf-8")
+    for key in ('"id"', '"kind"', '"args"'):
+        assert f".get({key})" in rules, key
+    model = RUST_BACKEND_MODEL.read_text(encoding="utf-8")
+    assert "fn set_open_id_bridge(self: &Backend" in model
+    for call in ("open_id_list", "run_open_id"):
+        assert f'"{call}" => Some("Backend.{call}")' in model, call
+    # window.open and commands read the open ids from their own call.
+    window_calls = RUST_WINDOW_CALLS.read_text(encoding="utf-8")
+    assert 'self.ask("open_id_list"' in window_calls
+    assert 'self.ask("run_open_id"' in window_calls
+    assert 'backend_call(p, "open_id_list"' in RUST_CTL_CALLS.read_text(
+        encoding="utf-8"
+    )

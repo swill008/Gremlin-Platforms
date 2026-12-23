@@ -442,6 +442,14 @@ def test_window_open_refuses_an_unknown_id_naming_both_lists(program: Program) -
     assert window_ids[0] in text, "the menu window ids too"
 
 
+def test_command_run_on_an_open_id_is_not_found(program: Program) -> None:
+    # Gap FT-OPENIDS-RUN: the open ids rode in the menu command list, so this
+    # answered ran: false. They have their own Backend calls now.
+    page = next(r for r in program.call("commands")["open_ids"] if r["kind"] == "page")
+    text = _refused(program, "not_found", "command.run", id=page["id"])
+    assert page["id"] in text, "the error names the id"
+
+
 # -- 13 S144: fire drills ---------------------------------------------------------
 
 

@@ -168,24 +168,31 @@ ApplicationWindow {
     readonly property bool _configLive: !trayed || _keepConfigInTray
 
     // For the control API (Backend.setCommandBridge): the main window's
-    // commands, and running one by id as a menu click does. The page and editor open ids
-    // (open_ids.js, 13 S143) ride beside them as rows in their own group; the menu, the
-    // shortcuts and the command palette never see them. An open id runs as
-    // OpenIds.OPEN_GROUP + JSON {id, args} and answers true once the page shows.
+    // commands, and running one by id as a menu click does.
     function _apiCommandList() {
         return Commands.all().filter(function(c) { return c.owner === "main" || c.owner === "plugins" })
             .map(function(c) {
                 return { id: c.id, text: c.text, group: c.group || "", window: c.window === true }
-            }).concat(OpenIds.rows())
+            })
     }
 
     function _apiRunCommand(id) {
-        if (String(id).indexOf(OpenIds.OPEN_GROUP) === 0)
-            return OpenIds.run(JSON.parse(String(id).substring(OpenIds.OPEN_GROUP.length)))
         var c = Commands.get(id)
         if (!c || (c.owner !== "main" && c.owner !== "plugins"))
             return false
         return Commands.trigger(id)
+    }
+
+    // For the control API (Backend.setOpenIdBridge, 13 S143): the page and editor open ids
+    // (open_ids.js), kept apart from the commands; the menu, the shortcuts and the command
+    // palette never read them. The run is given {id, args} as JSON text and answers true
+    // once the page or editor shows.
+    function _apiOpenIdList() {
+        return OpenIds.list()
+    }
+
+    function _apiOpenIdRun(text) {
+        return OpenIds.run(JSON.parse(String(text)))
     }
 
     function enterTray() {
@@ -233,8 +240,10 @@ ApplicationWindow {
         shortcutCommands = Commands.withShortcuts()
         // The control API lists and runs these commands by id, through the
         // same Commands.trigger the menus and the palette use.
-        if (backend)
+        if (backend) {
             backend.setCommandBridge(_apiCommandList, _apiRunCommand)
+            backend.setOpenIdBridge(_apiOpenIdList, _apiOpenIdRun)
+        }
         // The action list (13 S118-S119): this window's token first, so its own and its
         // pages' actions have an owner; action.list opens a closed tool window by its
         // title or key through MainCommands.openWindowByName.

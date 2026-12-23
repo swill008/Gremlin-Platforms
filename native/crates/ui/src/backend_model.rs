@@ -15,7 +15,8 @@
 //!
 //! `setCommandBridge(list, run)` keeps the two JavaScript functions (as QVariants of QJSValue)
 //! here and calls them through C++ (`src/backend.cpp`); `setActionBridge(list, run)` keeps the
-//! action list's two, called with the request's JSON text.
+//! action list's two and `setOpenIdBridge(list, run)` the page and editor open ids' two (13
+//! S143), each called with the request's JSON text.
 
 // cxx-qt's generated bridge code holds `unsafe` blocks, `extern` blocks and `export_name`;
 // this file has no hand-written unsafe.
@@ -145,6 +146,8 @@ pub mod qobject {
         #[qinvokable]
         fn set_action_bridge(self: &Backend, list_fn: &QVariant, run_fn: &QVariant);
         #[qinvokable]
+        fn set_open_id_bridge(self: &Backend, list_fn: &QVariant, run_fn: &QVariant);
+        #[qinvokable]
         fn pause_input_highlighting(self: &Backend, holder: &QString);
         #[qinvokable]
         fn resume_input_highlighting(self: &Backend, holder: &QString);
@@ -233,32 +236,39 @@ struct Bridge {
     /// `setActionBridge`'s two (13 S118).
     action_list: Option<QVariant>,
     action_run: Option<QVariant>,
+    /// `setOpenIdBridge`'s two (13 S143).
+    open_id_list: Option<QVariant>,
+    open_id_run: Option<QVariant>,
 }
 
-/// The action list's functions as the rules call them.
+impl Bridge {
+    /// The function an [`ActionJs`] call names.
+    fn function(&self, which: &str) -> Option<&QVariant> {
+        match which {
+            "action_list" => self.action_list.as_ref(),
+            "action_run" => self.action_run.as_ref(),
+            "open_id_list" => self.open_id_list.as_ref(),
+            "run_open_id" => self.open_id_run.as_ref(),
+            _ => None,
+        }
+    }
+}
+
+/// The action list's and the open ids' functions as the rules call them.
 struct InnerActionJs<'a>(&'a Inner);
 
 impl ActionJs for InnerActionJs<'_> {
     fn callable(&mut self, which: &str) -> bool {
-        let bridge = self.0.bridge.borrow();
-        let function = if which == "action_list" {
-            bridge.action_list.as_ref()
-        } else {
-            bridge.action_run.as_ref()
-        };
-        function.is_some_and(qobject::js_callable)
+        self.0
+            .bridge
+            .borrow()
+            .function(which)
+            .is_some_and(qobject::js_callable)
     }
 
     fn call(&mut self, which: &str, request: &str) -> JsResult {
         // Cloned first: the call may reach this object again.
-        let function = {
-            let bridge = self.0.bridge.borrow();
-            if which == "action_list" {
-                bridge.action_list.clone()
-            } else {
-                bridge.action_run.clone()
-            }
-        };
+        let function = self.0.bridge.borrow().function(which).cloned();
         function.map_or_else(JsResult::default, |f| js_call(&f, Some(request)))
     }
 }
@@ -579,6 +589,19 @@ impl qobject::Backend {
             .set_action_bridge(!list_fn.is_null(), !run_fn.is_null());
     }
 
+    fn set_open_id_bridge(&self, list_fn: &QVariant, run_fn: &QVariant) {
+        let Some(inner) = self.inner() else { return };
+        let valid = |v: &QVariant| (!v.is_null()).then(|| v.clone());
+        {
+            let mut bridge = inner.bridge.borrow_mut();
+            bridge.open_id_list = valid(list_fn);
+            bridge.open_id_run = valid(run_fn);
+        }
+        inner
+            .rules
+            .set_open_id_bridge(!list_fn.is_null(), !run_fn.is_null());
+    }
+
     fn pause_input_highlighting(&self, holder: &QString) {
         let holder = holder.to_string();
         self.slot(|_, h| {
@@ -773,6 +796,8 @@ fn call_inner(inner: Option<&Inner>, name: &str, args: &Value) -> Value {
                             _ => Ok(Value::Bool(inner.rules.action_bridge(&mut js))),
                         };
                     }
+                    // 13 S143: the page and editor open ids (never in `command_list`).
+                    "open_id_list" | "run_open_id" => return open_id_call(inner, name, args),
                     _ => {}
                 }
                 let mut host = inner.link.host(inner);
@@ -785,6 +810,31 @@ fn call_inner(inner: Option<&Inner>, name: &str, args: &Value) -> Value {
         Ok(value) => json!({ "ok": value }),
         Err(e) => json!({"error": {"what": e.what(), "message": e.detail(), "code": e.code()}}),
     }
+}
+
+/// `open_id_list` (`[{id, kind, args}]`) or `run_open_id` [{id, args}] (whether the page
+/// shows), over the two functions `setOpenIdBridge` was given (13 S143).
+fn open_id_call(inner: &Inner, name: &str, args: &Value) -> Result<Value, MainError> {
+    let mut js = InnerActionJs(inner);
+    if name == "open_id_list" {
+        let rows = inner.rules.open_id_list(&mut js)?;
+        return Ok(Value::Array(
+            rows.into_iter()
+                .map(|r| json!({"id": r.id, "kind": r.kind, "args": r.args}))
+                .collect(),
+        ));
+    }
+    let spec = args.get(0);
+    let id = spec.and_then(|s| s.get("id")).and_then(Value::as_str);
+    let given = spec
+        .and_then(|s| s.get("args"))
+        .and_then(Value::as_object)
+        .cloned()
+        .unwrap_or_default();
+    inner
+        .rules
+        .run_open_id(&mut js, id.unwrap_or(""), &given)
+        .map(Value::Bool)
 }
 
 /// The calls that must run on the main thread, each with the text it answers when it does not.
@@ -801,6 +851,8 @@ fn main_only(name: &str) -> Option<&'static str> {
         "run_command_id" => Some("Backend.run_command_id"),
         "action_list" => Some("Backend.api_action_list"),
         "action_run" => Some("Backend.api_action_run"),
+        "open_id_list" => Some("Backend.open_id_list"),
+        "run_open_id" => Some("Backend.run_open_id"),
         _ => None,
     }
 }

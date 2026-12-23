@@ -6,9 +6,11 @@
 // OSC and Device Bindings pages and the Xbox Output View) and each editor (a binding's action
 // editor, Sensitivity) has one entry: its id, what it is, the arguments it needs and how to
 // open it. The menu, the shortcuts and the command palette never read this list; only the
-// control API does (Main.qml's _apiCommandList / _apiRunCommand: `commands` lists the ids,
-// `window.open {id, args?}` opens one and answers when it shows). The Device Mapping Editor
-// and Calibration keep their window ids (tools.deviceMappingEditor, tools.calibration).
+// control API does, through its own two Backend calls (Main.qml's _apiOpenIdList /
+// _apiOpenIdRun, handed to backend.setOpenIdBridge; `commands` lists the ids as open_ids,
+// `window.open {id, args?}` opens one and answers when it shows). They are never menu
+// commands, so `command.run` on one is not_found. The Device Mapping Editor and Calibration
+// keep their window ids (tools.deviceMappingEditor, tools.calibration).
 //
 // A page that has a page file in MainPageHost.qml must have an entry whose `file` names it
 // (test/unit/test_open_ids.py fails on a page with no open id).
@@ -17,10 +19,6 @@
 
 .import "helpers.js" as Helpers
 .import "sensitivity_open.js" as SensitivityOpen
-
-// The group the control API's command list gives these rows (app/src/shell/window_calls.rs
-// OPEN_GROUP); the run id of one is OPEN_GROUP + JSON {id, args}.
-var OPEN_GROUP = "open-id:"
 
 function _onTab(tab) {
     return !!uiState && uiState.currentRoom === "configuration" && uiState.currentTab === tab
@@ -83,11 +81,10 @@ function _entry(id) {
     return null
 }
 
-// The rows the control API's command list carries beside the menu commands: the argument
-// names are the row's text.
-function rows() {
+// The open ids as Backend.open_id_list reads them: [{id, kind, args}] in this list's order.
+function list() {
     return _entries.map(function(e) {
-        return { id: e.id, text: e.args.join(","), group: OPEN_GROUP + e.kind, window: false }
+        return { id: e.id, kind: e.kind, args: e.args.slice() }
     })
 }
 

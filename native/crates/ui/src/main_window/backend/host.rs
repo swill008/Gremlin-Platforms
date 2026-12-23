@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! What the Backend calls out to ([`BackendHost`]) and the action list's JavaScript functions.
+//! What the Backend calls out to ([`BackendHost`]) and the JavaScript functions the action list
+//! and the open ids are called through ([`ActionJs`]).
 
 use super::*;
 
@@ -103,11 +104,13 @@ pub trait BackendHost: DeviceFacts {
     fn js_call_run(&mut self, command_id: &str) -> JsResult;
 }
 
-/// The action list's two JavaScript functions (`qml/action_bridge.js` `apiActionList` /
-/// `apiActionRun`), as the Qt object keeps them: each takes the request as JSON text and
-/// answers JSON text (13 S118).
+/// The JavaScript functions the Qt object keeps that take the request as JSON text: the action
+/// list's two (`qml/action_bridge.js` `apiActionList` / `apiActionRun`, 13 S118), which answer
+/// JSON text, and the open ids' two (Main.qml `_apiOpenIdList` / `_apiOpenIdRun`, 13 S143),
+/// which answer the list and whether the page shows.
 pub trait ActionJs {
-    /// Whether the function (`action_list` or `action_run`) is callable.
+    /// Whether the function (`action_list`, `action_run`, `open_id_list` or `run_open_id`) is
+    /// callable.
     fn callable(&mut self, which: &str) -> bool;
     /// Calls the function with the request's JSON text.
     fn call(&mut self, which: &str, request: &str) -> JsResult;
