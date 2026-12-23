@@ -3396,3 +3396,4 @@ progress updates). Log those from now on so whole-batch quotes are measured.
 | 2026-12-23 | PRIV-FIX (Sonnet, cargo j3): IPv6 and USB instance serials flagged, 9 known folders, 8.3 short names scrubbed, 3 nits; 545 os_win tests; merge 25 | agent fix with cargo | rough guess 15-25 min | 3 min | 13:18-13:21 |
 | 2026-12-23 | NOTES-FIX (Sonnet): DRAFT-next.md against the box review (5 should-fix, nits), word guard catches lowercase run wording; merge 26 | docs agent | rough guess 8-14 min | 2 min | 13:21-13:23 |
 | 2026-12-23 | COMPLETENESS (Sonnet, read only): T1-T29 25 done, 4 partly, 0 missing; leftovers routed | read-only scout | rough guess 12-20 min | 7 min | 13:18-13:25 |
+| 2026-12-23 | SAVE-FIX2 (Sonnet, cargo split-rust2): worker panic guard, support.bundle gathers off the window thread, Qt-free save tests, two tests made to prove their names, dead collect deleted; merge 27 | agent fix with cargo | rough guess 20-30 min | 18 min | 13:08-13:26 |
