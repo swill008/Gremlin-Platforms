@@ -105,3 +105,72 @@ fn the_registered_check_reads_through_the_installed_reader() {
     assert_eq!(lines.len(), 1);
     assert!(lines[0].detail.contains("no answer"));
 }
+
+// -- Windows' own state (01 S237) ----------------------------------------------------------
+
+use gremlin_os_win::driver_state::StateSeams;
+
+struct FakeWindows {
+    restart: bool,
+}
+
+impl StateSeams for FakeWindows {
+    fn service_state(&self, service: &str) -> Option<String> {
+        (service == "ViGEmBus").then(|| "stopped".to_owned())
+    }
+    fn problem_codes(&self, service: &str) -> Vec<u32> {
+        if service == "ViGEmBus" {
+            vec![0, 28]
+        } else {
+            Vec::new()
+        }
+    }
+    fn key_exists(&self, _parent: &str, name: &str) -> Option<bool> {
+        Some(self.restart && name == "RebootPending")
+    }
+    fn value(&self, _path: &str, _name: &str) -> Option<String> {
+        None
+    }
+}
+
+#[test]
+fn every_driver_has_a_service_name_to_read() {
+    for info in DRIVERS.iter() {
+        assert!(
+            driver_state::service_of(info.key).is_some(),
+            "{} has no service name in os_win::driver_state",
+            info.key
+        );
+    }
+}
+
+#[test]
+fn windows_state_lands_on_the_facts_and_makes_the_lines() {
+    let versions = vec![("vigembus".to_owned(), "1.22.0".to_owned())];
+    let facts = with_windows_state(facts_from_versions(&versions), &FakeWindows { restart: true });
+    let vigem = facts.drivers.iter().find(|d| d.key == "vigembus").unwrap();
+    assert_eq!(vigem.service.as_deref(), Some("stopped"));
+    assert_eq!(vigem.problem_code, Some(28));
+    assert_eq!(facts.restart_pending, Some(true));
+    let lines = evaluate(&facts);
+    assert!(lines
+        .iter()
+        .any(|l| l.result == Outcome::Problem && l.detail.contains("problem code 28")));
+    assert!(lines
+        .iter()
+        .any(|l| l.result == Outcome::Warning && l.detail.contains("waits for a restart")));
+}
+
+#[test]
+fn the_windows_reader_joins_versions_with_windows_state_and_passes_an_error_on() {
+    // Under test the real reads answer nothing, so only the versions' half is filled in.
+    let reader = windows_reader(|| Ok(vec![("vjoy".to_owned(), "2.2.2.0".to_owned())]));
+    let facts = reader().unwrap();
+    assert_eq!(facts.drivers.len(), DRIVERS.len());
+    let vjoy = facts.drivers.iter().find(|d| d.key == "vjoy").unwrap();
+    assert_eq!(vjoy.installed, "2.2.2.0");
+    assert_eq!(vjoy.service, None);
+    assert_eq!(facts.restart_pending, None);
+    let failing = windows_reader(|| Err("not ready".to_owned()));
+    assert_eq!(failing().unwrap_err(), "not ready");
+}
