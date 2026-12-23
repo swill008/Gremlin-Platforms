@@ -597,39 +597,53 @@ fn the_hidhide_switch_has_its_own_words_in_history() {
     );
 }
 
-/// 01 S223 (the approved picture `options-interface-software-drawing.png`): Draw with the
-/// processor (software) is the last row of Interface › Display, a switch (a yes/no setting
-/// with no row of its own), off, with the sentence the picture shows. The setting comes from
-/// the program's own registry. Fails on the old code: no such setting and no such row.
-#[test]
-fn software_drawing_is_the_last_row_of_interface_display() {
-    let path = temp_path("software_drawing");
+/// The Options backend over the program's own registry (every setting registered as at start).
+fn registered_backend(tag: &str) -> RustOptionsWindowBackend {
+    let path = temp_path(tag);
     let config = Arc::new(Config::open(path.clone(), Arc::new(SystemClock)));
     let here = path.parent().expect("its folder").display().to_string();
     gremlin_core::settings_registry::register_with(&config, &here, &here).expect("registered");
     let (notices, _main) = hub();
-    let backend = RustOptionsWindowBackend::new(
+    RustOptionsWindowBackend::new(
         config,
         rows_from_golden(),
         notices,
         Arc::new(FakeStartup::default()),
         Arc::new(FakeProcesses),
-    );
-    let display = backend
+    )
+}
+
+/// The setting names of Interface › Display, top to bottom.
+fn interface_display(backend: &RustOptionsWindowBackend) -> Vec<String> {
+    backend
         .sections()
         .into_iter()
         .find(|s| s.title == "Interface")
         .and_then(|s| s.groups)
         .and_then(|groups| groups.into_iter().find(|g| g.title == "Display"))
-        .expect("Interface \u{203a} Display");
-    let names: Vec<&str> = display.keys.iter().map(|k| k.2.as_str()).collect();
+        .expect("Interface \u{203a} Display")
+        .keys
+        .into_iter()
+        .map(|k| k.2)
+        .collect()
+}
+
+/// 01 S223 (the approved picture `options-interface-software-drawing.png`): Draw with the
+/// processor (software) is a row of Interface › Display, right under Ignore Windows display
+/// scaling, a switch (a yes/no setting with no row of its own), off, with the sentence the
+/// picture shows. The setting comes from the program's own registry. Fails on the old code: no
+/// such setting and no such row.
+#[test]
+fn software_drawing_is_a_row_of_interface_display() {
+    let backend = registered_backend("software_drawing");
     assert_eq!(
-        names,
+        interface_display(&backend),
         [
             "dark-mode",
             "ui-scale",
             "disable-windows-scaling",
-            "software-drawing"
+            "software-drawing",
+            "gdi-text"
         ]
     );
     let k = key("ui", "general", "software-drawing");
@@ -646,5 +660,39 @@ fn software_drawing_is_the_last_row_of_interface_display() {
         backend.entry_description(&k),
         "Saves memory while windows are shown; uses more processor and more memory in the tray. \
          Takes effect after a restart."
+    );
+}
+
+/// 01 S246 (the approved picture `options-interface-gdi-text.png`): Draw text with Windows GDI
+/// (uses less memory) is the last row of Interface › Display, right under Draw with the processor
+/// (software), a switch, on by default, with the sentence the picture shows. Fails on the old
+/// code: no such setting and no such row.
+#[test]
+fn gdi_text_is_the_row_under_software_drawing_and_on_by_default() {
+    let backend = registered_backend("gdi_text");
+    let names = interface_display(&backend);
+    let under = names
+        .iter()
+        .position(|n| n == "software-drawing")
+        .expect("software drawing");
+    assert_eq!(names.get(under + 1).map(String::as_str), Some("gdi-text"));
+    assert_eq!(names.last().map(String::as_str), Some("gdi-text"));
+    let k = key("ui", "general", "gdi-text");
+    assert_eq!(
+        layout::row_name(&k),
+        "Draw text with Windows GDI (uses less memory)"
+    );
+    assert_eq!(
+        as_json(&backend.entry_value(&k, EntryRole::DataType)),
+        json!("bool")
+    );
+    assert_eq!(
+        as_json(&backend.entry_value(&k, EntryRole::Value)),
+        json!(true)
+    );
+    assert_eq!(
+        backend.entry_description(&k),
+        "Saves memory in the tray. Text looks the same in most windows. Takes effect after a \
+         restart."
     );
 }

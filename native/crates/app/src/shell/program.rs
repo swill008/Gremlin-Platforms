@@ -473,8 +473,13 @@ impl Program for AppProgram {
         // for (01 S219), before the application exists.
         crate::graphics_start::before_qt(&self.flags);
         crate::qt_categories::set_start_rules(self.flags.qt_start_rules());
-        // Qt's own `-qmljsdebugger` reaches Qt only with `--qml-debug` (01 S220).
-        let qt_argv = self.flags.qt_argv(&self.argv);
+        // Qt's own `-qmljsdebugger` reaches Qt only with `--qml-debug` (01 S220); the GDI text
+        // platform (01 S246) when nothing else names Qt's platform.
+        let mut qt_argv = self.flags.qt_argv(&self.argv);
+        qt_argv.extend(crate::graphics_start::text_drawing_qt_args(
+            self.config.as_deref(),
+            &self.argv,
+        ));
         let qt_step = start_steps::StartStep::begin(trace::global());
         let qt = QtApplication::create(&qt_argv, self.scaling_off, None).ok_or_else(|| {
             StartupError::new(

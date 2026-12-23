@@ -10,6 +10,8 @@ DRAFT, not approved: lines for the next release (the version is not decided yet;
 
 - **Draw with the processor.** The new **Draw with the processor (software)** setting, under **Options › Interface**, saves memory while windows are shown. It uses more processor, and the program keeps more memory while it's in the tray. It takes effect after a restart.
 
+- **Less memory in the tray.** The new **Draw text with Windows GDI (uses less memory)** setting, under **Options › Interface**, is on at first. It draws the program's text through Windows GDI (Graphics Device Interface) instead of DirectWrite, which saves memory while the program is in the tray. Text looks the same in most windows. It takes effect after a restart.
+
 - **Memory in the diagnostics zip.** **Save Diagnostics** now includes a Memory section, read when you save.
 
 - **Read the program's memory from outside.** The call `perf.memory` answers the program's memory now. It can add each window, a breakdown by kind, or a memory release with the numbers before and after. The calls `facts.keep` and `facts.compare` keep what the program can read and list the differences. The calls `qml.objects` and `qml.objects.now` count QML objects by type and file.

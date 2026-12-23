@@ -82,8 +82,8 @@ fn scaling_disabled_in(path: &Path) -> bool {
     matches!(text.as_str(), "1" | "true" | "yes")
 }
 
-/// The value after `-platform` or `--platform`.
-fn platform_argument(argv: &[String]) -> Option<&str> {
+/// The value after `-platform` or `--platform` (Qt reads both).
+pub(crate) fn platform_argument(argv: &[String]) -> Option<&str> {
     argv.windows(2)
         .find(|pair| pair[0] == "-platform" || pair[0] == "--platform")
         .map(|pair| pair[1].as_str())

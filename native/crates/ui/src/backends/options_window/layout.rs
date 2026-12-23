@@ -21,6 +21,7 @@ const ENTRY_TITLES: &[(&str, &str)] = &[
     ("max-megabytes", "Largest history file (MB)"),
     ("disable-windows-scaling", "Ignore Windows display scaling"),
     ("software-drawing", "Draw with the processor (software)"),
+    ("gdi-text", "Draw text with Windows GDI (uses less memory)"),
     ("show-stubs", "Show devices without a module"),
     ("debug", "Diagnostic logs"),
     (
@@ -162,6 +163,7 @@ const LAYOUT: &[(&str, &[(&str, &[Row])])] = &[
                     ("ui", "general", "ui-scale"),
                     ("ui", "general", "disable-windows-scaling"),
                     ("ui", "general", "software-drawing"),
+                    ("ui", "general", "gdi-text"),
                 ],
             ),
             (
