@@ -8,7 +8,7 @@ import QtQuick.Layouts
 import Gremlin.Style
 
 // The Import tab of Export / Import Device: the file, who made it, where it goes, and the
-// list of sections and rows to tick. `_win` is the window (DialogDevicePack.qml).
+// list of sections and rows to select. `_win` is the window (DialogDevicePack.qml).
 
 ColumnLayout {
     id: _page

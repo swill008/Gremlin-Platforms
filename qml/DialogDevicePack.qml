@@ -69,7 +69,7 @@ ApplicationWindow {
     property int openRev: 0
     property var folded: null
     // Export: the device's modes with wires ({name, count}) and which are
-    // ticked; the folder of the last export (Show Folder).
+    // selected; the folder of the last export (Show Folder).
     property var exportModes: []
     property var exportTicks: null
     property int exportRev: 0
@@ -205,7 +205,7 @@ ApplicationWindow {
         return String(row.guid || "").length ? "id:" + row.guid : "name:" + (row.name || "")
     }
 
-    // Reads the devices again; the chosen device, the Put it on row, the ticked
+    // Reads the devices again; the chosen device, the Put it on row, the selected
     // modes and the typed text stay (found by their keys and names).
     function reloadDevices() {
         var i0 = _exportPage.exportDevice.currentIndex
@@ -316,7 +316,7 @@ ApplicationWindow {
         exportFolder = ""
     }
 
-    // The size of what would be written now, for the ticked modes.
+    // The size of what would be written now, for the selected modes.
     function refreshSize() {
         var size = _parse(_hw.peekPackSize(exportDeviceName(), exportDeviceGuid(), exportOptions(false)))
         if (size.ok) {
@@ -345,7 +345,7 @@ ApplicationWindow {
             return
         var name = exportDeviceName()
         var key = name.length ? rowKey(_deviceModel.get(_exportPage.exportDevice.currentIndex)) : ""
-        // Another device: its own note, folder and ticks. The same one read again
+        // Another device: its own note, folder and checkboxes. The same one read again
         // keeps them (08 S107; the Note belongs to the device, Made by to the user).
         var changed = key !== _exportKey
         _exportKey = key
@@ -448,7 +448,7 @@ ApplicationWindow {
                 next[items[i].id] = items[i].checked !== false
             }
         }
-        // The ticks and output names first: the rows' boxes read them when they are made.
+        // The checkboxes and output names first: the rows' boxes read them when they are made.
         checks = next
         targets = names
         sections = rows
@@ -468,7 +468,7 @@ ApplicationWindow {
     function setExportMode(name, on) {
         exportTicks[name] = on
         exportRev = exportRev + 1
-        // The size is of what the ticked modes write.
+        // The size is of what the selected modes write.
         refreshSize()
         showExportState(false)
     }
@@ -743,8 +743,8 @@ ApplicationWindow {
         var modes = p.modes || []
         // Checked controls are added, not replaced (08 Q3).
         if (p.addsChecks)
-            lines.push("Import adds the file's ticked controls to the ones ticked on "
-                       + device + ". None are unticked.")
+            lines.push("Import adds the file's selected controls to the ones selected on "
+                       + device + ". None are cleared.")
         if (pieces.length || modes.length || !p.addsChecks)
             lines.push("Import replaces these on " + device + ":")
         for (var i = 0; i < pieces.length; ++i)
@@ -768,7 +768,7 @@ ApplicationWindow {
         lines = lines.concat(extraLines(p))
         var missing = missingPictures()
         if (missing.length)
-            lines.push("The map uses an image you haven't ticked (" + missing.join(", ")
+            lines.push("The map uses an image you haven't selected (" + missing.join(", ")
                        + "), so those chips will have no image.")
         return lines.join("\n")
     }
@@ -792,7 +792,7 @@ ApplicationWindow {
         var lines = []
         var device = p.device || _importPage.saveAs.text
         lines.push("Import makes a new device folder, " + device
-                   + ", with the pieces you ticked. It doesn't replace anything on your other devices.")
+                   + ", with the pieces you selected. It doesn't replace anything on your other devices.")
         if (p.missingLogical && p.missingLogical.length)
             lines.push("Some actions send to Logical Device inputs that don't exist here: "
                        + p.missingLogical.join(", ") + ".")
@@ -802,7 +802,7 @@ ApplicationWindow {
         lines = lines.concat(extraLines(p))
         var missing = missingPictures()
         if (missing.length)
-            lines.push("The map uses an image you haven't ticked (" + missing.join(", ")
+            lines.push("The map uses an image you haven't selected (" + missing.join(", ")
                        + "), so those chips will have no image.")
         return lines.join("\n")
     }
@@ -822,7 +822,7 @@ ApplicationWindow {
             return importTarget === "new" ? "Type a name for the new device."
                                           : "Type the device's name or pick it above."
         if (!anyChecked())
-            return "Tick at least one row."
+            return "Select at least one row."
         return ""
     }
 
@@ -849,7 +849,7 @@ ApplicationWindow {
             return
         }
         if (p.unchanged === true) {
-            // Nothing ticked would change the device: no question, no backup,
+            // Nothing selected would change the device: no question, no backup,
             // and the earlier Restore Import stays (08 S77, S116).
             _ignored.inform("Import Ignored",
                 "\"" + fileNameOf(fileUrl) + "\" matches what's already on "
@@ -1067,7 +1067,7 @@ ApplicationWindow {
               enabled: function() { return mode === "export" }, reason: function() { return "Open the Export tab first." },
               run: function(a) { _exportPage.exportDevice.currentIndex = deviceRowOf(a.value); return {} } },
             { id: "devicePack.export.mode", text: "Actions in these modes",
-              args: [{ name: "row", type: "choice", required: true, about: "The mode, as the tick shows it.",
+              args: [{ name: "row", type: "choice", required: true, about: "The mode, as the checkbox shows it.",
                        choices: function() { return exportModeNames() } },
                      { name: "checked", type: "bool", required: true, about: "True to put that mode's actions in the file." }],
               enabled: function() { return exportModes.length > 0 }, reason: function() { return "Choose a device with modes first." },
@@ -1083,13 +1083,13 @@ ApplicationWindow {
                   chooseImportDevice(row)
                   return {}
               } },
-            { id: "devicePack.import.section", text: "Tick a section",
+            { id: "devicePack.import.section", text: "Select a section",
               args: [{ name: "row", type: "choice", required: true, about: "The section's shown title.",
                        choices: function() { return sectionTitles() } },
                      { name: "checked", type: "bool", required: true, about: "True to include every row in it." }],
               enabled: function() { return sections.length > 0 }, reason: function() { return "Open a file first." },
               run: function(a) { setSectionNamed(String(a.row), a.checked); return {} } },
-            { id: "devicePack.import.row", text: "Tick a row",
+            { id: "devicePack.import.row", text: "Select a row",
               args: [{ name: "row", type: "choice", required: true, about: "The row, as \"<section> / <row>\".",
                        choices: function() { return itemNames() } },
                      { name: "checked", type: "bool", required: true, about: "True to include that row." }],
@@ -1171,7 +1171,7 @@ ApplicationWindow {
         objectName: "packIgnored"
     }
 
-    // Import is destructive: it replaces the ticked pieces on this machine
+    // Import is destructive: it replaces the selected pieces on this machine
     // (checked controls are added, 08 Q3).
     DevicePackWarnDialog {
         id: _warn
@@ -1196,8 +1196,8 @@ ApplicationWindow {
         RunningNote {}
         Label {
             text: mode === "export"
-                  ? "Export saves the device, its map and images, and the actions in the modes you tick. It doesn't change anything on the device."
-                  : "Tick a section to include every row in it. A partial tick means only some rows are included. Nothing is written until you import."
+                  ? "Export saves the device, its map and images, and the actions in the modes you select. It doesn't change anything on the device."
+                  : "Select a section to include every row in it. A partial selection means only some rows are included. Nothing is written until you import."
             wrapMode: Text.WordWrap
             Layout.fillWidth: true
             color: Style.fgMuted

@@ -10,7 +10,7 @@ import Gremlin.Style
 import "value_helpers.js" as ValueHelpers
 
 // Swap with Another Stick (10 S26-S29), as a page of the Library window: two sticks plugged in
-// now trade the ticked parts; warnings for both directions.
+// now trade the selected parts; warnings for both directions.
 Item {
     id: _page
     objectName: "libraryPage_swap"
@@ -88,7 +88,7 @@ Item {
         var guids = [firstGuid]
         if (second)
             guids.push(second.guid)
-        // The open profile always, ticked (S27, D-10-PROFILES).
+        // The open profile always, selected (S27, D-10-PROFILES).
         profileTicket = lib.profilesUsing(guids, true)
     }
     function replan() {

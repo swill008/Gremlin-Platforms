@@ -187,8 +187,8 @@ function commandList() {
           keywords: "trace controls stick vjoy hidhide out of step",
           checked: function() { return _tracing.on },
           run: function() { _tracing.toggle() } },
-        // The QML debug server (01 S241): ticked means the program is running with it on.
-        // Ticking restarts with it on (the default services and connection), unticking
+        // The QML debug server (01 S241): selected means the program is running with it on.
+        // Selecting restarts with it on (the default services and connection), clearing
         // restarts without it; the same unsaved-work question as a restart. The next
         // start's flags are kept only for this restart (a quit called off clears them).
         { id: "debug.qmlDebugServer", text: "QML Debug Server", group: "Debug",

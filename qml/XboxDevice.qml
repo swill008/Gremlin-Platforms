@@ -28,7 +28,7 @@ Item {
     // Pad number -> open; a pad not in it is open. Set from the saved state
     // when the page loads (no starting binding to overwrite).
     property var padOpenMap
-    // The Find bar's "Show only bound controls" tick: on the first time,
+    // The Find bar's "Show only bound controls" checkbox: on the first time,
     // then as last left (saved with the fold state).
     property bool findSending: true
 
@@ -63,7 +63,7 @@ Item {
         _saveState()
     }
 
-    // The fold state and the tick, kept per page in the tool-row state.
+    // The fold state and the checkbox, kept per page in the tool-row state.
     function _saveState() {
         _place.saveToolRowState("xboxOutput", JSON.stringify({
             open: padOpenMap || {},
@@ -72,7 +72,7 @@ Item {
     }
 
 
-    // The saved fold state and tick, read once when the page is made.
+    // The saved fold state and checkbox, read once when the page is made.
     function _readState() {
         try {
             var state = JSON.parse(_place.toolRowState("xboxOutput"))
@@ -82,9 +82,9 @@ Item {
         }
     }
     readonly property var _saved: _readState()
-    // How the "sending" tick starts: as last left, on the first time.
+    // How the "sending" checkbox starts: as last left, on the first time.
     readonly property bool _boundStart: _saved.boundOnly !== false
-    // The Find bar's ticks, the "sending" one starting as saved.
+    // The Find bar's checkboxes, the "sending" one starting as saved.
     readonly property var _filters: _pads.filters.map(function(tick) {
         var copy = { label: tick.label, name: tick.name }
         if (tick.name === "sending")
@@ -159,7 +159,7 @@ Item {
     onVisibleChanged: if (visible) _driver.reload()
 
     // What the shared Find bar reads from its list: the count across pads,
-    // nothing to undo, no "Can't be sent" tick.
+    // nothing to undo, no "Can't be sent" checkbox.
     QtObject {
         id: _findLayout
         readonly property int parentCount: {

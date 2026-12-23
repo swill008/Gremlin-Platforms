@@ -49,14 +49,14 @@ Dialog {
                   : "This device's background stays. Nothing is saved until you save, and Undo puts the old layout back."
         }
         CheckBox {
-            noAction: "A tick that Copy Device Map reads when it runs."
+            noAction: "A checkbox that Copy Device Map reads when it runs."
             id: _copyBg
             objectName: "dmeCopyBgTick"
             checked: false
             text: "Copy the background too"
         }
         CheckBox {
-            noAction: "A tick that Copy Device Map reads when it runs."
+            noAction: "A checkbox that Copy Device Map reads when it runs."
             id: _copyMirror
             checked: true
             text: "Mirror left to right (for the other hand's stick)"

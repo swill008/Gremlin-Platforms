@@ -84,8 +84,8 @@ ColumnLayout {
                 explanation: "The mode the profile opens in when it is loaded. "
                     + "Last Active opens the mode the profile last ran in, or, "
                     + "if there is none yet, the top mode in Manage Modes. "
-                    + "Choosing a mode by name opens that mode. Run starts in "
-                    + "the mode shown in the toolbar."
+                    + "Choosing a mode by name opens that mode. Starting the profile "
+                    + "uses the mode shown in the toolbar."
 
                 ComboBox {
                     id: _startupBox
@@ -146,7 +146,7 @@ ColumnLayout {
                     DisabledReason {
                         target: _delayBox
                         reason: _root._locked ? Style.stopToEdit
-                            : "This profile uses the Options default. Untick \"Use the Options default\" to set its own."
+                            : "This profile uses the Options default. Clear \"Use the Options default\" to set its own."
                     }
                     // The unit (S98).
                     Label {

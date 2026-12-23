@@ -23,7 +23,7 @@ import "row_lookup.js" as RowLookup
 // The switch, Test now and the description stay at the top; below them three
 // tabs (S28): Settings, Devices (the devices that never go quiet, S27) and
 // Wake PC, the keyboards and mice allowed to reset the idle time; a key or
-// button pressed while Wake PC is open ticks its device (S30).
+// button pressed while Wake PC is open selects its device (S30).
 ApplicationWindow {
     font.pixelSize: Style.fontSize
     id: _win
@@ -163,7 +163,7 @@ ApplicationWindow {
               enabled: function(a) { return !!_win._find(_ssm.devices, a.row) },
               reason: function(a) { return "No device called " + a.row + "." },
               run: function(a) { _ssm.removeDevice(_win._need(_ssm.devices, a.row).key) } },
-            { id: "screenSaver.wake.tick", text: "Wake the PC from a device",
+            { id: "screenSaver.wake.select", text: "Wake the PC from a device",
               args: [_win._rowArg("The device's shown name.", function() { return _win._names(_ssm.wakeRows) }),
                      { name: "on", type: "bool", required: true, about: "True to let the device wake the PC." }],
               enabled: function(a) { return !!_win._find(_ssm.wakeRows, a.row) },
@@ -1128,7 +1128,7 @@ ApplicationWindow {
             }
 
             // Wake PC (S28-S30): one row per physical keyboard or mouse, with a
-            // tick; the note says how it was ticked; an unplugged ticked one stays.
+            // checkbox; the note says how it was selected; an unplugged selected one stays.
             ScrollView {
                 id: _wakeScroll
                 contentWidth: availableWidth
@@ -1172,7 +1172,7 @@ ApplicationWindow {
                             width: ListView.view.width
                             implicitHeight: _wakeLine.implicitHeight
                             // S33: lit while the device sends input (about 2 s
-                            // after its last), never a change to the tick.
+                            // after its last), never a change to the checkbox.
                             Rectangle {
                                 objectName: "ssmWakeRowHighlight"
                                 anchors.fill: parent
@@ -1188,12 +1188,12 @@ ApplicationWindow {
                                 CheckBox {
                                     id: _wakeTick
                                     objectName: "ssmWakeTick"
-                                    actionId: "screenSaver.wake.tick"
+                                    actionId: "screenSaver.wake.select"
                                     // What is saved, read again after every change.
                                     property bool shown: !!_wakeRow.modelData.ticked
                                     onShownChanged: if (!pressed) checked = shown
                                     Component.onCompleted: checked = shown
-                                    onToggled: _win._act("screenSaver.wake.tick", { row: _wakeRow.modelData.name, on: checked })
+                                    onToggled: _win._act("screenSaver.wake.select", { row: _wakeRow.modelData.name, on: checked })
                                 }
                                 ColumnLayout {
                                     Layout.fillWidth: true

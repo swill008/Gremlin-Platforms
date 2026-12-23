@@ -64,7 +64,7 @@ QtObject {
                 var e = _editorWin._ed()
                 return e ? String(RigCommands.whyDisabled(e, cmdId) || "") : ""
             }
-            // On/off commands (Crop, ID Column) show a tick (07 S134).
+            // On/off commands (Crop, ID Column) show a checkbox (07 S134).
             checkable: !!RigCommands.CHECKABLE[cmdId]
             checked: { _editorWin.cmdRev; var e = _editorWin._ed(); return checkable && RigCommands.checked(e, cmdId) }
             onTriggered: _dmCommands.runCmd(cmdId)

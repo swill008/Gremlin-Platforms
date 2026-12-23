@@ -31,7 +31,7 @@ T.MenuItem {
     property bool inPalette: true
 
     // A window's own menu item (13 S119): the window's owner token (Commands.openWindow).
-    // With actionId set, the row takes its text, availability and tick from that window
+    // With actionId set, the row takes its text, availability and check mark from that window
     // action and a click runs it (Commands.runOwn), as a button with the same actionId
     // does. Main-menu rows use command instead.
     property string owner: ""
@@ -82,7 +82,7 @@ T.MenuItem {
     font.pixelSize: Style.menuTextPx
 
     contentItem: Item {
-        // A ticked row keeps its shortcut: the tick sits in its own column at
+        // A selected row keeps its shortcut: the check mark sits in its own column at
         // the right edge, the shortcut left of it (07 S133).
         readonly property bool hasTick: control.checkable && !control.subMenu
         readonly property real tickW: hasTick ? Style.dp(18) : 0
@@ -108,7 +108,7 @@ T.MenuItem {
             font.pixelSize: control.subMenu ? Style.menuTextPx + Style.dp(1) : Style.menuTextPx - Style.dp(1)
             color: Style.menuHint
         }
-        // The check mark of a row that can be ticked.
+        // The check mark of a row that can be selected.
         Text {
             id: _tick
             visible: parent.hasTick

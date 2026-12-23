@@ -1230,7 +1230,7 @@ Item {
             }
         }
         onChooseFileRequested: _importPicker.open()
-        // A TouchOSC layout's ticked controls (S162): the same add path.
+        // A TouchOSC layout's selected controls (S162): the same add path.
         onTouchOscAccepted: (path, chosen) => {
             if (!_root.editorLocked) {
                 var result = _devices.importTouchOsc(path, chosen)

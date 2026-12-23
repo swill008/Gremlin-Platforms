@@ -125,7 +125,7 @@ function _unlocked(page) {
 }
 
 // The Find bar's actions (ControlFindBar `bar`) for the page key: Clear, the
-// filter ticks and "Binding output not found".
+// filter checkboxes and "Binding output not found".
 function findActions(key, bar) {
     return [
         { id: key + ".find.clear", text: "Clear", page: key, run: function() { bar.clear() } },

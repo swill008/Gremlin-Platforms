@@ -4,7 +4,7 @@
 import QtQuick
 import QtQuick.Controls
 
-// The tristate tick box of a section in the Import list. `_win` is the window.
+// The tristate checkbox of a section in the Import list. `_win` is the window.
 
 CheckBox {
     required property var _win
@@ -15,7 +15,7 @@ CheckBox {
         var rev = _win.tickRev
         return _win.groupState(section)
     }
-    // A tristate box asks here for its next state; the action does the ticking.
+    // A tristate box asks here for its next state; the action does the selecting.
     nextCheckState: function() {
         var turnOn = _win.groupState(section) !== Qt.Checked
         _win.act(actionId, { row: String((section || {}).title || ""), checked: turnOn })

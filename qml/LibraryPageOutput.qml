@@ -58,7 +58,7 @@ Item {
         warnings = []
         _swapOther.checked = false
         _profiles.clear()
-        // The open profile always, ticked (S30, D-10-PROFILES).
+        // The open profile always, selected (S30, D-10-PROFILES).
         profileTicket = lib.profilesUsing([guid], true)
     }
 
@@ -172,7 +172,7 @@ Item {
             }
             Label {
                 visible: _page.rows.length === 0
-                text: _profiles.profiles.length ? "None of the profiles you ticked use a vJoy for this stick." : "Reading the profiles…"
+                text: _profiles.profiles.length ? "None of the profiles you selected use a vJoy for this stick." : "Reading the profiles…"
                 font.pixelSize: Style.dp(12)
                 color: Style.fgMuted
             }
@@ -240,7 +240,7 @@ Item {
         return {}
     }
 
-    // library.profiles.tickAll (the window declares it, it asks the open page).
+    // library.profiles.selectAll (the window declares it, it asks the open page).
     function profilesTickAll() { _profiles.tickAll() }
     Component.onCompleted: {
         other = {}

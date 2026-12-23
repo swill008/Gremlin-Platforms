@@ -10,7 +10,7 @@ import Gremlin.Style
 
 // Tidy Library (10 S38), as a page of the Library window: lists what it would remove
 // (autosaves older than a number of months, deleted devices with no configurations) and
-// removes only what is still ticked. The list is its own question (01 S140): a red Remove from
+// removes only what is still selected. The list is its own question (01 S140): a red Remove from
 // Library. Enter in the months box only reads the box; it doesn't leave the page.
 Item {
     id: _page
@@ -46,7 +46,7 @@ Item {
     function accept() {
         lib.tidy(ticked.map(i => i.key))
     }
-    // library.page.item (the window declares it): a line's tick, by its shown text.
+    // library.page.item (the window declares it): a line's checkbox, by its shown text.
     function itemNames() { return items.map(i => i.label) }
     function setItem(label, on) {
         var want = String(label).trim().toLowerCase()
@@ -128,9 +128,9 @@ Item {
             Layout.fillWidth: true
             wrapMode: Text.Wrap
             text: _page.ticked.length
-                  ? _page.ticked.length + (_page.ticked.length === 1 ? " item" : " items") + " ticked ("
+                  ? _page.ticked.length + (_page.ticked.length === 1 ? " item" : " items") + " selected ("
                     + _page.sizeText(_page.tickedBytes) + "). Nothing is removed until you press Remove from Library."
-                  : "You haven't ticked anything."
+                  : "You haven't selected anything."
             font.pixelSize: Style.dp(12)
             color: Style.fgMuted
         }

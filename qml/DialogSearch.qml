@@ -22,8 +22,8 @@ import "window_actions.js" as WindowActions
 // Search (D-01-SEARCH-INDEX): type to find keys, actions, names and outputs
 // in every profile, the open one and the Device Library, as you type. The Rust
 // SearchModel (native/crates/ui search_model.rs) does the searching; this window
-// shows it (01 S196): Listen, the shared search box with its Tag tick and
-// Aa / ab / .*, the Suggestion list tick with the status line, recent searches in the drop-down under the
+// shows it (01 S196): Listen, the shared search box with its Tag checkbox and
+// Aa / ab / .*, the Suggestion list checkbox with the status line, recent searches in the drop-down under the
 // empty box, Look in / Show on the left, results grouped profile › device in
 // the middle, the picked result on the right. Search shows no health marks
 // (those are Health's, 01 S197). A result opens through
@@ -588,7 +588,7 @@ ApplicationWindow {
         anchors.margins: Style.dp(10)
         spacing: Style.dp(6)
 
-        // Listen, the box with its Tag tick, the match toggles and ?.
+        // Listen, the box with its Tag checkbox, the match toggles and ?.
         RowLayout {
             Layout.fillWidth: true
             spacing: Style.dp(4)
@@ -669,7 +669,7 @@ ApplicationWindow {
             }
         }
 
-        // The Suggestion list tick, then the status line: the index, the counts,
+        // The Suggestion list checkbox, then the status line: the index, the counts,
         // profiles that could not be read.
         RowLayout {
             Layout.fillWidth: true

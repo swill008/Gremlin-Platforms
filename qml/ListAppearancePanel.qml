@@ -76,7 +76,7 @@ Rectangle {
             { id: P + ".flag", text: "Set a check box", page: actionKey,
               args: [{ name: "flag", type: "choice", required: true, choices: flagNames,
                        about: "The check box, as <section>/<its text>." },
-                     { name: "on", type: "bool", required: true, about: "Ticked or not." }],
+                     { name: "on", type: "bool", required: true, about: "Selected or not." }],
               run: function(a) {
                   var b = (_flags || {})[String(a.flag)]
                   if (!b)

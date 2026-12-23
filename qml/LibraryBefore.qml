@@ -39,7 +39,7 @@ ColumnLayout {
 
     spacing: Style.dp(8)
 
-    // library.page.create: the tick (shown only while inputs are missing).
+    // library.page.create: the checkbox (shown only while inputs are missing).
     function setCreate(on) { _create.checked = on }
 
     function reset() {

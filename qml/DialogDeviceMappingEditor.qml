@@ -221,7 +221,7 @@ ApplicationWindow {
             checked: name === _editorWin.targetName
             actionId: "deviceMap.device.open"
             onTriggered: {
-                // A click flips 'checked': the tick follows the device shown.
+                // A click flips 'checked': the checkbox follows the device shown.
                 checked = Qt.binding(() => name === _editorWin.targetName)
                 _editorWin.act("device.open", { row: guid.length ? guid : label })
             }
@@ -792,7 +792,7 @@ ApplicationWindow {
 
     // Insert, Arrange and Format (07 S134): the commands from
     // rig_commands.js, the same code the right-click menus run. cmdRev
-    // goes up as a menu opens, so ticks read the selection again.
+    // goes up as a menu opens, so checkboxes read the selection again.
     property int cmdRev: 0
     // Menu rows made from rig_commands.js: { id, item }.
     property var _cmdRows: []

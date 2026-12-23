@@ -42,12 +42,12 @@ Popup {
                 Layout.fillWidth: true
                 spacing: Style.dp(10)
                 CheckBox {
-                    actionId: "sensitivity.copyTo.tick"
+                    actionId: "sensitivity.copyTo.select"
                     objectName: "sensitivityCopyTo_" + modelData.key
                     Layout.preferredWidth: Style.dp(160)
                     text: modelData.name
                     checked: !!win._copyTicks[modelData.key]
-                    onToggled: win.act("copyTo.tick", {row: modelData.name, on: checked})
+                    onToggled: win.act("copyTo.select", {row: modelData.name, on: checked})
                 }
                 Label {
                     objectName: "sensitivityCopyEdited_" + modelData.key

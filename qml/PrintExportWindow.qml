@@ -52,7 +52,7 @@ Window {
     readonly property bool exportBusy: !!host && host.exportBusy === true
     readonly property bool onPaper: !!setup.paper && setup.paper !== "fit"
     readonly property bool metric: /^a[345]$/.test(String(setup.paper || ""))
-    // The paper Freeform (As Drawn) goes back to when it is unticked.
+    // The paper Freeform (As Drawn) goes back to when it is cleared.
     property string lastPaper: "letter"
     onSetupChanged: {
         var paper = String(setup.paper || "")

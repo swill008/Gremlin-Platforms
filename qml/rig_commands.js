@@ -197,7 +197,7 @@ function _ordered(items) {
     return out
 }
 
-// On/off commands: whether a tick shows beside them (07 S134). Undefined
+// On/off commands: whether a check mark shows beside them (07 S134). Undefined
 // for every other command.
 var CHECKABLE = { "crop": true, "table.idCol": true }
 

@@ -48,7 +48,7 @@ Rectangle {
             font.bold: true
         }
         MouseArea {
-            property string noAction: "Only raises the checkbox's clicked signal; the row's handler runs liveLog.trace.tick."
+            property string noAction: "Only raises the checkbox's clicked signal; the row's handler runs liveLog.trace.select."
             anchors.fill: parent
             anchors.margins: -Style.dp(3)
             cursorShape: Qt.PointingHandCursor
@@ -178,10 +178,10 @@ Rectangle {
                         }
                         Tick {
                             objectName: "traceTick_" + _row.rowKind + "_" + _row.rowText
-                            property string actionId: "liveLog.trace.tick"
+                            property string actionId: "liveLog.trace.select"
                             tickState: _row.check
                             dim: _row.unplugged
-                            onClicked: _panel.runAction("liveLog.trace.tick",
+                            onClicked: _panel.runAction("liveLog.trace.select",
                                 {row: _row.rowKey, checked: _row.check !== 2})
                         }
                         Label {
@@ -310,9 +310,9 @@ Rectangle {
             wrapMode: Text.WordWrap
             color: Style.fgMuted
             font.pixelSize: Style.dp(11)
-            text: "The program remembers your ticks. Tracing starts off each time the program "
-                + "starts unless Keep tracing on after a restart is ticked. Every trace also records devices being plugged in or unplugged, "
-                + "Run and Stop, and HidHide changes. OSC is followed only for the OSC areas that are ticked."
+            text: "The program remembers your selections. Tracing starts off each time the program "
+                + "starts unless Keep tracing on after a restart is selected. Every trace also records devices being plugged in or unplugged, "
+                + "the profile starting and stopping, and HidHide changes. OSC is followed only for the OSC areas that are selected."
         }
     }
 }

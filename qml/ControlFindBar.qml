@@ -7,10 +7,10 @@ import QtQuick.Layouts
 
 import Gremlin.Style
 
-// The Find line, its filter ticks and the page's Undo bar, shared by the
+// The Find line, its filter checkboxes and the page's Undo bar, shared by the
 // control pages (Device Bindings, Keyboard, Logical Device, OSC). The page
 // turns changed() into a filter call on its model; the "Binding output not found"
-// tick (D-05-CANT-SEND) is the bar's own and tells the model directly
+// checkbox (D-05-CANT-SEND) is the bar's own and tells the model directly
 // (layout.setCantSendOnly).
 ColumnLayout {
     id: _bar
@@ -18,7 +18,7 @@ ColumnLayout {
     property var layout: null
     property string namePrefix: "control"
     // The page's action key ("bindings", "logical", "keyboard", "osc"): the
-    // bar's buttons and ticks are <key>.find.clear, <key>.find.filter and
+    // bar's buttons and checkboxes are <key>.find.clear, <key>.find.filter and
     // <key>.find.cantSend (13 S119; the page declares them,
     // ControlMenu.findActions).
     property string actionKey: ""
@@ -29,14 +29,14 @@ ColumnLayout {
         { label: "Axes", value: "axis" },
         { label: "Hats", value: "hat" }
     ]
-    // [{label, name, checked}]: one tick each, on a line of their own;
-    // checked (optional, default off) is how the tick starts.
+    // [{label, name, checked}]: one select each, on a line of their own;
+    // checked (optional, default off) is how the checkbox starts.
     property var filters: []
     property bool locked: false
     property bool paneOpen: false
     // False: no Undo / Redo bar (a view-only list).
     property bool showUndo: true
-    // False: no "Binding output not found" tick (a list without actions to send).
+    // False: no "Binding output not found" checkbox (a list without actions to send).
     property bool showCantSend: true
     // Page-only header buttons, after Clear: buttons: [ Button { ... } ].
     property alias buttons: _extras.data
@@ -75,7 +75,7 @@ ColumnLayout {
         return false
     }
 
-    // The filter tick called `name` set on or off, as a click does.
+    // The filter checkbox called `name` set on or off, as a click does.
     function setChecked(name, on) {
         for (var i = 0; i < _ticks.count; i++) {
             var box = _ticks.itemAt(i)
@@ -88,7 +88,7 @@ ColumnLayout {
         return false
     }
 
-    // The "Binding output not found" tick set on or off, as a click does.
+    // The "Binding output not found" checkbox set on or off, as a click does.
     function setCantSend(on) {
         if (_cantSend.checked !== on)
             _cantSend.click()
