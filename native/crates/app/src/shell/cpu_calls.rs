@@ -54,8 +54,14 @@ pub(crate) fn register(api: &Arc<ControlApi>) {
 struct BusyGuard<'a>(&'a AtomicBool);
 
 impl<'a> BusyGuard<'a> {
+    /// The guard only when this call set the flag. (`then_some(Self(flag))` made the guard
+    /// either way, and dropping the unused one cleared the running call's flag.)
     fn take(flag: &'a AtomicBool) -> Option<Self> {
-        (!flag.swap(true, Ordering::SeqCst)).then_some(Self(flag))
+        if flag.swap(true, Ordering::SeqCst) {
+            None
+        } else {
+            Some(Self(flag))
+        }
     }
 }
 

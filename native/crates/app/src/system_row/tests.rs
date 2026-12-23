@@ -14,6 +14,14 @@ fn tracer() -> Tracer {
     Tracer::new(Arc::new(SystemClock), None)
 }
 
+/// The tracer's SYSTEM lines (Tracing on also writes its own date, EVENT and snapshot lines).
+fn system_lines(t: &Tracer) -> Vec<trace::Line> {
+    t.lines()
+        .into_iter()
+        .filter(|l| l.point == "SYSTEM")
+        .collect()
+}
+
 /// A watch stand-in that counts its drops.
 struct Fake(Arc<AtomicU32>);
 
@@ -37,9 +45,8 @@ fn a_ticked_row_writes_system_lines_naming_the_change() {
             after: ([3840, 2160], 150),
         },
     );
-    let lines = t.lines();
-    assert_eq!(lines.len(), 2);
-    assert_eq!(lines[0].point, "SYSTEM");
+    let lines = system_lines(&t);
+    assert_eq!(lines.len(), 2, "{:?}", t.lines());
     assert_eq!(lines[0].control, "Program");
     assert_eq!(lines[0].detail, "PC going to sleep");
     assert_eq!(
@@ -56,7 +63,7 @@ fn an_unticked_row_writes_nothing() {
     t.set_row(Row::System, true);
     t.set_row(Row::System, false);
     handle_on(&t, &SystemEvent::Wake);
-    assert!(t.lines().is_empty());
+    assert!(system_lines(&t).is_empty(), "{:?}", t.lines());
 }
 
 #[test]

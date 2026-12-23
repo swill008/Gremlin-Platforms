@@ -460,11 +460,12 @@ fn an_owner_error_answers_as_python_answers_an_unexpected_fault() {
     assert_eq!(got["error"], json!("the file is damaged"));
     assert_eq!(got["code"], json!("failed"));
     failing.value.store(false, Ordering::SeqCst);
-    // option.set: the owner's own error, not "The setting was not changed.".
+    // option.set: the owner's own error in the program's words (no class name, 01 section 12
+    // question 13 a), not "The setting was not changed.".
     failing.set.store(true, Ordering::SeqCst);
     let set = json!({"key": "global/general/debug", "value": "more"});
     let got = api.dispatch("option.set", Some(&set));
-    assert_eq!(got["error"], json!("PluginError: cannot write"));
+    assert_eq!(got["error"], json!("cannot write"));
     assert_eq!(got["code"], json!("failed"));
     failing.set.store(false, Ordering::SeqCst);
     assert_eq!(api.dispatch("option.set", Some(&set))["ok"], json!(true));

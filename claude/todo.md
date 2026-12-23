@@ -8,10 +8,10 @@ Only valid concerns are tracked here (user, 2026-12-11: "I want to track only va
 |---|---|
 | OPEN | 16 |
 | PARTLY | 2 |
-| HANDS-ON | 7 |
-| PLANNED | 20 |
+| HANDS-ON | 8 |
+| PLANNED | 21 |
 | PARKED | 10 |
-| Total | 54 |
+| Total | 57 |
 
 ## Open concerns
 
@@ -108,7 +108,7 @@ Only valid concerns are tracked here (user, 2026-12-11: "I want to track only va
 234. PLANNED (checked 2026-12-22) Future debugging tools: the picked diagnostic and memory tools not in the current build, to choose from later.
     The list of record is claude/plans/2026-12-22-choices.md, section "THE LIST": rows with Status "Future (picked)" (38) and "Future (to decide)" (5); "Build now" rows are the current build. Each goes through the spec first.
     Kept: the user's toolbox decision (2026-12-22, "lets put a link to the living documents as future debugging tools").
-237. IN BUILD (checked 2026-12-22) Smaller QML script-engine stacks (memory cut 3): `QV4_JS_MAX_STACK_SIZE=1048576` (script stack, Qt's usual 4 MB) and `QV4_GC_MAX_STACK_SIZE=524288` (clean-up stack, about 2 MB) at start; about -4.5 MiB committed in the tray and shown (script stack about -3.3, clean-up stack about -1.5).
+237. HANDS-ON (checked 2026-12-22) Smaller QML script-engine stacks (memory cut 3): `QV4_JS_MAX_STACK_SIZE=1048576` (script stack, Qt's usual 4 MB) and `QV4_GC_MAX_STACK_SIZE=524288` (clean-up stack, about 2 MB) at start; about -4.5 MiB committed in the tray and shown (script stack about -3.3, clean-up stack about -1.5).
     Checked 2026-12-22 (claude/audits/2026-12-22-memory/tray/SMALL-STACKS.md, PRIVATE-DATA.md, CHECK.md): two test copies through every window and the largest profile showed identical logs; deep recursion stops at the same call-depth limit (about 1455); a single call given 500,000 values fails with a catchable RangeError (the program has one such call, with tens of values, qml/rig_groups.js:278); a full clean-up stack ends the program at once (Qt's qFatal), not reached with 5,000,000 linked objects. Options when it comes back: both stacks (-4.5), the script stack only (-3.3, no crash risk), neither.
     Kept: the user, 2026-12-22 ~19:16: "with the stacks, lets not do that right now either. document it for later as well".
     Changed: the user, 2026-12-22 ~19:20: "go ahead with the smaller stacks, as planned. I changed my mind." Both stacks (-4.5 MiB), built in the Future batch (01 S247, branch mem/fa-stacks).

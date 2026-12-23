@@ -46,8 +46,10 @@ fn the_queue_counts_calls_and_events_together_and_keeps_its_highest() {
     assert_eq!(t.queue_depth(), 3);
     assert_eq!(t.queue_highest(), 3);
     release.set();
-    assert!(t.wait_idle(LONG));
+    // Drained before `wait_idle`, whose own call is queued too: sent while the held call still
+    // ran, it would be a fourth.
     assert!(until(|| t.queue_depth() == 0));
+    assert!(t.wait_idle(LONG));
     assert_eq!(
         t.queue_highest(),
         3,

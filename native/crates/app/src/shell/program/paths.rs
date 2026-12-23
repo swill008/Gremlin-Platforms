@@ -23,21 +23,30 @@ pub(crate) fn resource_root(exe: &Path) -> Option<PathBuf> {
 
 /// [`resource_root`] with the environment's folder handed in.
 fn find_root(exe: &Path, chosen: Option<PathBuf>) -> Option<PathBuf> {
+    find_root_where(exe, chosen, &|path| path.is_file())
+}
+
+/// [`find_root`] with the file check handed in.
+fn find_root_where(
+    exe: &Path,
+    chosen: Option<PathBuf>,
+    is_file: &dyn Fn(&Path) -> bool,
+) -> Option<PathBuf> {
     if let Some(folder) = chosen {
-        return folder.join(MAIN_QML).is_file().then_some(folder);
+        return is_file(&folder.join(MAIN_QML)).then_some(folder);
     }
     let mut folder = exe.parent();
     for _ in 0..8 {
-        let here = folder?;
-        if here.join(MAIN_QML).is_file() {
+        // Past the drive's root: on to `..\res` (a shallow folder such as `E:\deploy\bin`
+        // has fewer than eight above it).
+        let Some(here) = folder else { break };
+        if is_file(&here.join(MAIN_QML)) {
             return Some(here.to_path_buf());
         }
         folder = here.parent();
     }
     let res = exe.parent()?.join("..").join("res");
-    res.join(MAIN_QML)
-        .is_file()
-        .then(|| std::path::absolute(&res).unwrap_or(res))
+    is_file(&res.join(MAIN_QML)).then(|| std::path::absolute(&res).unwrap_or(res))
 }
 
 /// The line the program logs when [`resource_root`] found nothing: where it looked and how to
@@ -230,6 +239,20 @@ mod tests {
         );
         assert_eq!(find_root(&exe, Some(dir.join("nope"))), None);
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// 13 S136, a shallow deploy folder: `E:\deploy\bin` has fewer than eight folders above
+    /// it. Fails on the old code, which gave up at the drive's root before it tried `..\res`
+    /// (the test above passed only where the temporary folder was deep enough).
+    #[test]
+    fn a_shallow_deploy_folder_finds_its_res_folder_too() {
+        let exe = Path::new(r"E:\deploy\bin\gremlin_platforms.exe");
+        let main = Path::new(r"E:\deploy\res").join(MAIN_QML);
+        let only_res = |path: &Path| std::path::absolute(path).is_ok_and(|p| p == main);
+        assert_eq!(
+            find_root_where(exe, None, &only_res),
+            Some(PathBuf::from(r"E:\deploy\res"))
+        );
     }
 
     /// 13 S136: the missing-resources line names the variable, the exe and `..\res`.

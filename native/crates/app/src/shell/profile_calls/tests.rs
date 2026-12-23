@@ -243,6 +243,20 @@ fn on_listener_thread(
     handle.join().unwrap()
 }
 
+/// Lets the held input thread go (`fill_input_queue`'s sender) and waits, bounded, until it has
+/// run everything queued. `wait_input` queues a call of its own, which a queue still full
+/// refuses at once, so it waits for room first.
+fn open_and_wait_input(engine: &Engine, open: std::sync::mpsc::Sender<()>) -> bool {
+    drop(open);
+    let full = u64::try_from(gremlin_core::input_thread::QUEUE_LIMIT).unwrap();
+    let clock = SystemClock;
+    let deadline = clock.monotonic() + Duration::from_secs(10);
+    while engine.input_queue().0 >= full && clock.monotonic() < deadline {
+        clock.sleep(Duration::from_millis(5));
+    }
+    engine.wait_input(Duration::from_secs(10))
+}
+
 fn run_parts(tag: &str) -> (Arc<Parts>, Arc<RunWindow>) {
     let world = crate::main_run::tests::World::new(tag);
     let engine = Arc::clone(&world.engine);
@@ -305,8 +319,7 @@ fn a_refused_run_ends_the_call_at_once() {
         "{}",
         error.text
     );
-    drop(open);
-    assert!(engine.wait_input(Duration::from_secs(10)));
+    assert!(open_and_wait_input(&engine, open));
     assert!(!engine.run_active());
 }
 
@@ -327,8 +340,7 @@ fn a_refused_stop_ends_the_call_at_once() {
     let error = on_listener_thread(&engine, move || run_set(&q, false)).unwrap_err();
     assert_eq!(error.code, Code::Failed);
     assert_eq!(error.text, STOP_REFUSED);
-    drop(open);
-    assert!(engine.wait_input(Duration::from_secs(10)));
+    assert!(open_and_wait_input(&engine, open));
     assert!(engine.run_active(), "the Run goes on");
     let q = Arc::clone(&p);
     assert_eq!(

@@ -957,7 +957,16 @@ fn start() -> Result<Audit, Skip> {
         reads: 0,
         out_dir,
     };
-    // The program has windows and menu commands only when it was built with the Qt side.
+    // The program has windows and menu commands only when it was built with the Qt side; a
+    // build without it registers no window calls at all.
+    if let Err(e) = audit.call("window.list", &json!({})) {
+        if e.code() == "unknown_call" {
+            return Err(Skip(format!(
+                "{} has no window calls (built without the qt feature)",
+                exe.display()
+            )));
+        }
+    }
     let mut waited = Duration::ZERO;
     loop {
         let shown = audit.visible();

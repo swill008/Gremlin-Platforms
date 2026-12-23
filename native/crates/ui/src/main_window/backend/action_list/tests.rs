@@ -19,11 +19,13 @@ impl ActionJs for Reporting {
     }
 }
 
+/// USER lines naming the probe: the control column is the window, the detail
+/// `button api.probe "<text>"`.
 fn probe_lines() -> usize {
     global()
         .lines()
         .iter()
-        .filter(|l| l.point == "USER" && l.control == "api.probe")
+        .filter(|l| l.point == "USER" && l.control == "Main" && l.detail.contains(" api.probe "))
         .count()
 }
 

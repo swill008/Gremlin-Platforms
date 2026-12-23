@@ -1192,7 +1192,7 @@ fn option_set(p: &Parts, args: &Map<String, Value>) -> Result<Value, CallError> 
     let value = converted(p, &key, args.get("value").unwrap_or(&Value::Null))?;
     let full = key_text(&key);
     let title = history_title(&full);
-    // When `change_setting` fails, the answer is the fault "<Type>: <text>".
+    // When `change_setting` fails, the answer is the fault: the error's own text.
     let done = by_api(p, &title, "settings", || b.change_entry(&key, value));
     match done {
         Ok(true) => describe(p, &*b, &key, &place),

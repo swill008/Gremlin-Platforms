@@ -14,6 +14,7 @@ use std::thread;
 use std::time::Duration;
 
 use crate::sync::{lock, lock_waits, Event};
+use crate::threads::{self, ThreadHandle, PREFIX};
 
 /// The longest a check waits for its lines: well under the 5 s of a freeze report.
 const LIMIT: Duration = Duration::from_secs(3);
@@ -24,17 +25,20 @@ fn leaked(value: u32) -> &'static Mutex<u32> {
     Box::leak(Box::new(Mutex::new(value)))
 }
 
-fn spawn(name: &str, f: impl FnOnce() + Send + 'static) {
-    thread::Builder::new()
-        .name(name.to_owned())
-        .spawn(f)
-        .unwrap();
+/// Starts `f` on a program thread called `PREFIX + name` (the name the lock records show).
+fn spawn(name: &str, f: impl FnOnce() + Send + 'static) -> ThreadHandle {
+    threads::start(name, f, None).unwrap()
 }
 
-/// The lines of the thread named `name`, read until there are `want` of them or [`LIMIT`]
-/// has run out.
+/// A test thread's name as the lock records show it.
+fn shown(name: &str) -> String {
+    format!("{PREFIX}{name}")
+}
+
+/// The lines of the thread started as `name`, read until there are `want` of them or
+/// [`LIMIT`] has run out.
 fn lines_of(name: &str, want: usize) -> Vec<String> {
-    let prefix = format!("thread {name} (");
+    let prefix = format!("thread {} (", shown(name));
     let pause = Event::new();
     let mut waited = Duration::ZERO;
     loop {
@@ -104,7 +108,7 @@ fn two_threads_deadlocked_on_two_locks_are_both_named_with_their_places() {
         );
         assert!(line.contains("for the lock on u32 (0x"), "{line}");
         assert!(
-            line.contains(&format!("held by thread {holder} (")),
+            line.contains(&format!("held by thread {} (", shown(holder))),
             "{line}"
         );
         assert!(
@@ -149,18 +153,15 @@ fn a_waiting_thread_names_the_holder_and_leaves_the_list_once_it_has_the_lock() 
     let (tx, rx) = channel();
     let waiter = {
         let shared = Arc::clone(&shared);
-        thread::Builder::new()
-            .name("lock-owners-waiter".to_owned())
-            .spawn(move || {
-                tx.send(line!() + 1).unwrap();
-                *lock(&shared) += 1;
-            })
-            .unwrap()
+        spawn("lock-owners-waiter", move || {
+            tx.send(line!() + 1).unwrap();
+            *lock(&shared) += 1;
+        })
     };
     let waits_at = rx.recv_timeout(LIMIT).unwrap();
     let lines = lines_of("lock-owners-waiter", 1);
     drop(held);
-    waiter.join().unwrap();
+    assert!(waiter.wait(LIMIT), "the waiter ends");
     assert_eq!(lines.len(), 1, "{:?}", lock_waits());
     let line = &lines[0];
     let file = file!();
@@ -176,7 +177,7 @@ fn a_waiting_thread_names_the_holder_and_leaves_the_list_once_it_has_the_lock() 
     assert!(
         !lock_waits()
             .iter()
-            .any(|line| line.starts_with("thread lock-owners-waiter (")),
+            .any(|line| line.starts_with(&format!("thread {} (", shown("lock-owners-waiter")))),
         "{:?}",
         lock_waits()
     );

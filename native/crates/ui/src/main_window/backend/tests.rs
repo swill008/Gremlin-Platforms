@@ -873,7 +873,13 @@ fn an_in_place_qml_debug_start_sends_property_changed() {
     let rules = BackendRules::new();
     let mut host = plain_host();
     rules.qml_debug_changed(&mut host);
-    assert_eq!(host.log, vec!["emit:propertyChanged".to_owned()]);
+    assert_eq!(
+        host.log,
+        [
+            "assert_main:Backend.qml_debug_changed",
+            "emit:propertyChanged"
+        ]
+    );
 }
 
 // ---- Load Profile through the window (04 S38; gripes 1 and 24) ----

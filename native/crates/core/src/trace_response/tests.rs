@@ -491,8 +491,26 @@ fn sources(dir: &Path, out: &mut Vec<PathBuf>) {
     }
 }
 
+/// Where a call's first argument ends (its comma); `None` when the call has one argument or
+/// none.
+fn first_comma(args: &str) -> Option<usize> {
+    let mut depth = 0u32;
+    for (i, c) in args.char_indices() {
+        match c {
+            '(' => depth += 1,
+            ')' if depth == 0 => return None,
+            ')' => depth -= 1,
+            ',' if depth == 0 => return Some(i),
+            _ => {}
+        }
+    }
+    None
+}
+
 /// Every id a call site names: `timed("id"` and `.timed("id"` in Rust, `responseBegin("id"`
-/// in QML (the repository's `qml` folder is two levels above the crates).
+/// in QML (the repository's `qml` folder is two levels above the crates), and a start step's
+/// id after its tracer (01 S230): `startup_step(tracer, "startup.x"`,
+/// `step.end(tracer, "startup.x")`, `write_start_step(tracer, "startup.x"`.
 fn used_ids() -> Vec<(String, PathBuf)> {
     let mut files = Vec::new();
     sources(&crates(), &mut files);
@@ -521,6 +539,21 @@ fn used_ids() -> Vec<(String, PathBuf)> {
                 if let Some(quoted) = rest.strip_prefix('"') {
                     if let Some(end) = quoted.find('"') {
                         found.push((quoted[..end].to_owned(), file.clone()));
+                    }
+                }
+            }
+        }
+        for marker in ["startup_step(", "write_start_step(", ".end("] {
+            let mut rest = text.as_str();
+            while let Some(at) = rest.find(marker) {
+                rest = &rest[at + marker.len()..];
+                let Some(comma) = first_comma(rest) else {
+                    continue;
+                };
+                let second = rest[comma + 1..].trim_start();
+                if let Some(quoted) = second.strip_prefix("\"startup.") {
+                    if let Some(end) = quoted.find('"') {
+                        found.push((format!("startup.{}", &quoted[..end]), file.clone()));
                     }
                 }
             }

@@ -14,7 +14,27 @@
     "response-times/device-maps",
     "response-times/windows-pages",
     "response-times/profiles-files",
-    "response-times/devices"
+    "response-times/devices",
+    "response-times/device-answers",
+    "response-times/lists-cards",
+    "response-times/live-log",
+    "response-times/calls-per-window-open",
+    "response-times/startup",
+    "memory",
+    "memory/process",
+    "memory/windows",
+    "memory/breakdown",
+    "memory/qml-objects",
+    "qt-categories",
+    "qt-categories/memory",
+    "qt-categories/speed",
+    "api",
+    "redraws",
+    "path",
+    "user-actions",
+    "system",
+    "plugin-activity",
+    "files"
   ],
   "settings": [
     {
@@ -1192,7 +1212,7 @@
         "category": "nothing"
       },
       "answer": {
-        "error": "There's no trace category 'nothing'. Choose one of: hidhide, screen-saver-mode, window, timing, osc, osc/receive, osc/inputs, osc/output, osc/feedback, osc/setup, response-times, response-times/device-maps, response-times/windows-pages, response-times/profiles-files, response-times/devices.",
+        "error": "There's no trace category 'nothing'. Choose one of: hidhide, screen-saver-mode, window, timing, osc, osc/receive, osc/inputs, osc/output, osc/feedback, osc/setup, response-times, response-times/device-maps, response-times/windows-pages, response-times/profiles-files, response-times/devices, response-times/device-answers, response-times/lists-cards, response-times/live-log, response-times/calls-per-window-open, response-times/startup, memory, memory/process, memory/windows, memory/breakdown, memory/qml-objects, qt-categories, qt-categories/memory, qt-categories/speed, api, redraws, path, user-actions, system, plugin-activity, files.",
         "code": "bad_args"
       }
     },
@@ -1202,7 +1222,7 @@
         "category": "osc/nothing"
       },
       "answer": {
-        "error": "There's no trace category 'osc/nothing'. Choose one of: hidhide, screen-saver-mode, window, timing, osc, osc/receive, osc/inputs, osc/output, osc/feedback, osc/setup, response-times, response-times/device-maps, response-times/windows-pages, response-times/profiles-files, response-times/devices.",
+        "error": "There's no trace category 'osc/nothing'. Choose one of: hidhide, screen-saver-mode, window, timing, osc, osc/receive, osc/inputs, osc/output, osc/feedback, osc/setup, response-times, response-times/device-maps, response-times/windows-pages, response-times/profiles-files, response-times/devices, response-times/device-answers, response-times/lists-cards, response-times/live-log, response-times/calls-per-window-open, response-times/startup, memory, memory/process, memory/windows, memory/breakdown, memory/qml-objects, qt-categories, qt-categories/memory, qt-categories/speed, api, redraws, path, user-actions, system, plugin-activity, files.",
         "code": "bad_args"
       }
     }

@@ -32,15 +32,20 @@ fn a_build_without_the_switch_keeps_no_lock_owner() {
     let (tx, rx) = channel();
     let waiter = {
         let shared = Arc::clone(&shared);
-        std::thread::spawn(move || {
-            tx.send(()).unwrap();
-            *lock(&shared) += 1;
-        })
+        crate::threads::start(
+            "sync-waiter",
+            move || {
+                tx.send(()).unwrap();
+                *lock(&shared) += 1;
+            },
+            None,
+        )
+        .unwrap()
     };
     rx.recv_timeout(Duration::from_secs(5)).unwrap();
     Event::new().wait_timeout(Duration::from_millis(50));
     assert!(lock_waits().is_empty(), "{:?}", lock_waits());
     drop(held);
-    waiter.join().unwrap();
+    assert!(waiter.wait(Duration::from_secs(5)), "the waiter ends");
     assert_eq!(*lock(&shared), 1);
 }

@@ -428,6 +428,11 @@ mod tests {
         assert_eq!(on["result"]["output"], json!(true), "{on}");
         let pad_one = dir.join("modules").join("Xbox 360 Controller");
         fs::create_dir_all(&pad_one).unwrap();
+        // A device folder with a module file has its device.json id (03 S130).
+        let key = gremlin_core::fingerprint::id_key("Xbox 360 Controller", "", &|_| false);
+        assert!(!key.is_empty(), "pad 1 has a fixed id");
+        let id = json!({"format": 1, "id": key, "name": "Xbox 360 Controller"});
+        fs::write(pad_one.join(gremlin_core::modules::ID_FILE), id.to_string()).unwrap();
         let mut module = json!({"device": "Xbox 360 Controller", "direction": "dest"});
         module[gremlin_core::modules::XBOX_OUTPUT_KEY] = json!(false);
         fs::write(pad_one.join("module.json"), module.to_string()).unwrap();

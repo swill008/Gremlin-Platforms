@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The shell's checks registered together (01 S236). Fails on the old code: there was no
+//! The shell's checks registered together (01 S236, S237). Fails on the old code: there was no
 //! doctor and no checks.
 
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -9,7 +9,7 @@ use gremlin_core::clock::VirtualClock;
 
 use super::*;
 
-/// 01 S236: the first checks register under their areas (nothing runs at registering).
+/// 01 S236, S237: the first checks and the four more groups register under their areas (nothing runs at registering).
 #[test]
 fn the_first_checks_register_under_their_areas() {
     static N: AtomicUsize = AtomicUsize::new(0);
@@ -35,10 +35,15 @@ fn the_first_checks_register_under_their_areas() {
     assert_eq!(
         doctor.areas(),
         [
+            "access",
             "copies",
+            "drivers",
             "folders",
             "log-when-not-responding",
             "logs",
+            "plugins",
+            "profile",
+            "settings",
             "versions"
         ]
     );

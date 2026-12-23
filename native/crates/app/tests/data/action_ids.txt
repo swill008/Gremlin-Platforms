@@ -190,6 +190,7 @@ editor.behavior.treatAs.axis
 editor.behavior.treatAs.button
 editor.behavior.treatAs.hat
 editor.binding.remove
+editor.bindingAction
 editor.chain.add.sequence
 editor.chain.remove.sequence
 editor.changeMode.add.mode
@@ -272,6 +273,7 @@ editor.runCommand.select.file
 editor.selector.add.action
 editor.sendOsc.add.value
 editor.sendOsc.remove.value
+editor.sensitivity
 editor.tempo.set.activateOn.press
 editor.tempo.set.activateOn.release
 export.jpg
@@ -606,7 +608,14 @@ outputView.appearance.save
 outputView.appearance.section.toggle
 outputView.claim
 page.dark
+page.deviceBindings
+page.home
+page.keyboard
 page.light
+page.logicalDevice
+page.osc
+page.outputView
+page.xboxOutputView
 panel.chips
 panel.layers
 panel.properties

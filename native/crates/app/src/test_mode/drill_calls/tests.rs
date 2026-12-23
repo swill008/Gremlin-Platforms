@@ -228,11 +228,14 @@ fn the_power_and_display_drills_write_system_lines_only_while_the_row_is_ticked(
     tracer.set_enabled(true);
 
     tracer.set_row(Row::System, false);
+    // The Trace tab's lines at the SYSTEM point that name a drilled screen.
     let drill_lines = |tracer: &trace::Tracer| {
         tracer
-            .recent_lines()
+            .lines()
             .into_iter()
-            .filter(|line| line.contains("DRILL-OFF") || line.contains("DRILL-ON"))
+            .filter(|line| line.point == "SYSTEM")
+            .map(|line| line.detail)
+            .filter(|detail| detail.contains("DRILL-OFF") || detail.contains("DRILL-ON"))
             .collect::<Vec<_>>()
     };
     assert!(drill_lines(tracer).is_empty(), "no stale drill lines");
