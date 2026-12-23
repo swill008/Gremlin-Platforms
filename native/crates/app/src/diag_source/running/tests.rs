@@ -103,11 +103,7 @@ fn the_diag_running_now_sections_are_the_zip_owners_and_each_comes_once() {
             .unwrap_or_else(|why| panic!("{id}: {why}"))
     };
     assert!(full("state").contains("previous_exit"), "{}", full("state"));
-    assert!(
-        of("state").short.starts_with("Run: "),
-        "{}",
-        of("state").short
-    );
+    assert_eq!(of("state").short, "A profile is open; it isn't running.");
     assert!(full("threads").contains("input_queue"));
     assert!(of("threads").short.contains("input queue"));
     assert!(full("stacks").contains("ABCD1234") && full("stacks").contains("gremlin.exe+0x10"));
@@ -136,8 +132,10 @@ fn the_diag_running_now_sections_are_the_zip_owners_and_each_comes_once() {
 
 /// 01 S236, S254: the short text, written when the part a section needs isn't selected, holds
 /// counts only: no program path or hidden device (Settings), no address (Settings), no script
-/// (The open profile). A call part that can't answer gives why and no short text. Fails on the
-/// old code: these sections and their short texts didn't exist.
+/// and no open profile's name or path (The open profile: the State section says only that a
+/// profile is open and whether it is running, the user's answer 2 a). A call part that can't
+/// answer gives why and no short text. Fails on the old code: these sections and their short
+/// texts didn't exist, and the State section's short text was its Run only.
 #[test]
 fn the_short_texts_count_and_never_name_the_details() {
     let dir = folder("short");
@@ -147,7 +145,8 @@ fn the_short_texts_count_and_never_name_the_details() {
         diagnostics: dir.join("diagnostics"),
         reads,
     };
-    let got = running.sections(None, &dir);
+    let engine = Engine::new(&dir).unwrap();
+    let got = running.sections(Some(&engine), &dir);
     let of = |id: &str| got.iter().find(|s| s.id == id).expect(id);
     assert_eq!(
         of("hidhide").short,
@@ -157,17 +156,43 @@ fn the_short_texts_count_and_never_name_the_details() {
         of("osc").short,
         "OSC on, listening, 1 sender seen, 0 send targets"
     );
-    for id in ["hidhide", "osc", "plugins"] {
+    for id in ["state", "hidhide", "osc", "plugins"] {
         let short = &of(id).short;
-        for detail in ["DCS", "VID_044F", "192.168", "trim.py", "Broken"] {
+        for detail in [
+            "DCS", "VID_044F", "192.168", "trim.py", "Broken", "one.xml", "Profiles",
+        ] {
             assert!(!short.contains(detail), "{id}: {short}");
         }
     }
+    let run = |state: Value| {
+        let running = RunningNow {
+            diagnostics: dir.join("diagnostics"),
+            reads: CallReads {
+                state: answer(state),
+                ..self::reads()
+            },
+        };
+        let got = running.sections(Some(&engine), &dir);
+        got.into_iter().find(|s| s.id == "state").unwrap().short
+    };
+    assert_eq!(
+        run(json!({"run": "running", "profile": "C:\\Profiles\\one.xml"})),
+        "A profile is open; it is running."
+    );
+    assert_eq!(
+        run(json!({"run": "starting", "profile": ""})),
+        "A profile is open; it is starting."
+    );
+    assert_eq!(
+        run(json!({"run": null, "profile": ""})),
+        "A profile is open; whether it is running isn't known."
+    );
     assert_eq!(
         of("screens").full,
         Err("The screens aren't read yet.".to_owned())
     );
     assert!(of("screens").short.is_empty());
+    drop(engine);
     let _ = std::fs::remove_dir_all(&dir);
 }
 
@@ -181,7 +206,8 @@ fn parsed(section: &RunningSection) -> Value {
 
 /// 01 S254 (REVIEW-DIAG2 7): the program's own reads over a test-mode program, whose HidHide
 /// driver is the test-mode fake inside the real watch's lock: the `state` answer with the
-/// engine's part (no main window in a test, so the window's fields say why they're missing),
+/// engine's part (no main window in a test, so `window_error` says why the window's fields
+/// are missing and the engine's own stay),
 /// a stack sample of this process, `hidhide.state` over that driver, and the screens and the
 /// OSC check from their owners or why not. Fails on the old code: `CallReads::program` had no
 /// state read and no HidHide wiring (it doesn't compile there); a closure that reads the wrong
@@ -210,9 +236,13 @@ fn the_programs_own_reads_answer_each_section_in_test_mode() {
         "{state}"
     );
     assert!(state.get("previous_exit").is_some(), "{state}");
-    assert_eq!(state["window_error"], "The main window isn't built yet.");
-    assert_eq!(state["profile"], Value::Null, "{state}");
-    assert_eq!(of("state").short, "Run: unknown");
+    // No main window in a test (another test may set its address for a moment, so only that
+    // the reason is given is checked here; profile_calls' test checks the words): the
+    // engine's own profile and Run stay (REVIEW-DIAG3 3).
+    assert!(state["window_error"].is_string(), "{state}");
+    assert_eq!(state["profile"], engine.state()["profile"], "{state}");
+    assert_eq!(state["run"], "stopped", "{state}");
+    assert_eq!(of("state").short, "A profile is open; it isn't running.");
     let stacks = parsed(of("stacks"));
     assert!(stacks["build_id"].is_string(), "{stacks}");
     assert!(count(&stacks["threads"]) > 0, "{stacks}");

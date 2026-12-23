@@ -67,8 +67,6 @@ impl AppProgram {
         });
         app_shim::engine_set_context_object(engine, "backend", window.installed.backend);
         app_shim::engine_set_context_object(engine, "uiState", window.installed.ui_state);
-        // Save Diagnostics' Running now reads the window's own `state` fields (01 S254).
-        crate::shell::profile_calls::set_program_window(window.installed.backend);
         // The signal hub as a QObject (made by `install_program_types`).
         app_shim::engine_set_context_object(engine, "signal", gremlin_ui::signal_object::address());
         // `whatsNew` was made first, in `install_screens`: before the Update model records the
@@ -126,7 +124,7 @@ impl AppProgram {
         ) else {
             return;
         };
-        let source = crate::diag_source::ProgramDiagSource {
+        let source = Arc::new(crate::diag_source::ProgramDiagSource {
             logs: folders.logs_dir(),
             settings: self.user_folder.join("configuration.json"),
             tester: crate::diag_source::tester_dir(Path::new(&folders.data_folder())),
@@ -146,14 +144,16 @@ impl AppProgram {
                     crate::tester_wiring::program(),
                 ),
             },
-        };
+        });
+        // support.bundle reads Running now through it after its hop to the window's thread.
+        crate::diag_source::set_program_source(Arc::clone(&source));
         let targets = Arc::new(crate::trace_targets::ProgramTraceTargets::new(
             Arc::clone(devices),
             engine,
         ));
         backends::diagnostics::install(Arc::new(
             backends::diagnostics::RustDiagnosticsBackend::new(
-                Arc::new(source),
+                source,
                 Arc::new(backends::diagnostics::SystemHost::new(Arc::new(
                     app_shim::desktop_location,
                 ))),
