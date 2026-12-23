@@ -764,7 +764,7 @@ function topics() {
                     "The <b>+</b> button makes a new setup and selects it. The pencil renames it.",
                     "The list offers the one you're editing, a new one, and any that other inputs already use. It doesn't list deleted ones.",
                     "If you pick one that another input uses, both inputs share it, and it keeps its name.",
-                    "If a stick that feeds it is unplugged while the profile is running, that axis reads as centered, and the program works out the merged value again."
+                    "If a stick that feeds it is unplugged while the profile is running, that axis reads as centered. The program then works out the merged value again."
                 ]),
             related: ["device-bindings-actions-split-axis", "device-bindings-actions-dual-axis-deadzone"]
         },
@@ -784,7 +784,7 @@ function topics() {
                     "The <b>+</b> button makes a new setup and selects it. The pencil renames it.",
                     "The list offers the one you're editing, a new one, and any that other inputs already use. It doesn't list deleted ones.",
                     "If you pick one that another input uses, both inputs share it, and it keeps its name.",
-                    "If a stick that feeds it is unplugged while the profile is running, that axis reads as centered, and the program works out the result again."
+                    "If a stick that feeds it is unplugged while the profile is running, that axis reads as centered. The program then works out the result again."
                 ]),
             related: ["device-bindings-actions-response-curve", "device-bindings-actions-merge-axis"]
         },
@@ -1109,7 +1109,8 @@ function topics() {
             id: "device-bindings-actions-q-unfinished",
             section: questions,
             title: "Why does Save say some actions are not finished?",
-            body: "<p>Those actions have an error, so the program can't save them: choose <b>Cancel</b> to finish them, or <b>Save without them</b> to leave them out. A Condition with an unfinished condition, such as <b>Current Input</b> with no test, is left out whole when the profile runs too, and the rest runs. See <a href=\"topic:device-bindings-actions-safety-net\">Unfinished actions and recovery copies</a>.</p>",
+            body: "<p>Those actions have an error, so the program can't save them: choose <b>Cancel</b> to finish them, or <b>Save without them</b> to leave them out.</p>"
+                + "<p>A Condition with an unfinished condition, such as <b>Current Input</b> with no test, is left out whole when the profile runs too. The rest runs. See <a href=\"topic:device-bindings-actions-safety-net\">Unfinished actions and recovery copies</a>.</p>",
             related: ["device-bindings-actions-safety-net"]
         },
         {

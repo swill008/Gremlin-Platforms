@@ -52,7 +52,11 @@ _BANNED = [
 
 # Genuine exceptions: (area, substring of the sentence) -> reason. Keep empty
 # unless a sentence truly must break a rule; give the reason.
-ALLOW: dict[tuple[str, str], str] = {}
+ALLOW: dict[tuple[str, str], str] = {
+    # The heading is the user's approved wording (spec 01 S253, tour item T15).
+    ("help", "Please describe your issue here"): "approved heading, S253 / T15",
+    ("news", "Please describe your issue here"): "approved heading, S253 / T15",
+}
 
 # Release notes before 2.0.0 describe the old names when they were current
 # (and the entry that renames them), so the banned-word check skips them.
