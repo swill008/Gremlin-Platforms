@@ -484,6 +484,9 @@ another task's file, the line is named and the lead routes it.
       until the user says so"). No code.
     - b) Drop the branch and update the fixture. Effort 1-4 min.
 
+    ANSWERED b (user, 2026-12-22): the bare-list branch and the list fixture blocks are
+    dropped; the object shape is covered by `commands_text_tests` in `format.rs`.
+
 14. **Are the contract's other smallest readings right (section 9 items 1-5, 7-9)?**
 
     The contract's section 9 lists its smallest readings "for the user". They are built

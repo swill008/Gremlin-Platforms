@@ -220,7 +220,6 @@ fn command_lines(list: &[Value]) -> Vec<String> {
 /// The text printed for a call's result (without --json).
 pub fn result_text(call: &str, result: &Value) -> String {
     let lines = match result {
-        Value::Array(list) if call == "commands" => command_lines(list),
         // 13 S143: the menu commands, then the page and editor ids `window.open` also takes.
         Value::Object(answer) if call == "commands" => {
             let list = answer.get("commands").and_then(Value::as_array);
@@ -278,5 +277,31 @@ mod json_writer_tests {
             super::json_string("caf\u{e9} \u{7f} \u{1} \"q\" \\ \n\t"),
             cases["string_utf8"].as_str().unwrap()
         );
+    }
+}
+
+#[cfg(test)]
+mod commands_text_tests {
+    use super::result_text;
+
+    #[test]
+    fn commands_answer_lists_menu_commands_then_open_ids() {
+        let answer = serde_json::json!({
+            "commands": [
+                {"id": "a.b", "text": "Do it", "group": "Tools"},
+                {"id": "c", "text": "Other", "group": ""}
+            ],
+            "open_ids": [{"id": "settings", "kind": "page"}]
+        });
+        assert_eq!(
+            result_text("commands", &answer),
+            "a.b  Do it  (Tools)\nc  Other\nsettings  (page)\n"
+        );
+    }
+
+    #[test]
+    fn empty_commands_answer_prints_none() {
+        let answer = serde_json::json!({"commands": [], "open_ids": []});
+        assert_eq!(result_text("commands", &answer), "none\n");
     }
 }
