@@ -2,7 +2,9 @@
 
 //! `program.stacks` and `program.dump` (13 S154, S156) over a fake [`Source`]. Every case
 //! fails on the old code (and does not compile on it): neither call was registered
-//! (`unknown_call`) and `dump_calls` did not exist.
+//! (`unknown_call`) and `dump_calls` did not exist. The frame-naming cases (S154, symbol files)
+//! also fail on the code before it, where they do not compile (`Source` had no `frame_names`),
+//! no frame was named and `named` meant only that the thread had a name.
 
 use std::path::Path;
 use std::sync::mpsc::{channel, Receiver, Sender};
@@ -22,6 +24,10 @@ struct Fake {
     release: Mutex<Option<Receiver<()>>>,
     /// What a test build's lock records say (01 S243); empty like a release build's.
     lock_waits: Vec<String>,
+    /// Frame -> its name from the symbol files (S154); empty like a folder with no .pdb.
+    names: HashMap<String, String>,
+    /// Each `frame_names` call's frames, in order.
+    asked: Mutex<Vec<Vec<String>>>,
 }
 
 impl Fake {
@@ -33,6 +39,8 @@ impl Fake {
             entered: Mutex::new(None),
             release: Mutex::new(None),
             lock_waits: Vec::new(),
+            names: HashMap::new(),
+            asked: Mutex::new(Vec::new()),
         }
     }
 }
@@ -67,6 +75,14 @@ impl Source for Fake {
 
     fn lock_waits(&self) -> Vec<String> {
         self.lock_waits.clone()
+    }
+
+    fn frame_names(&self, frames: &[&str]) -> Vec<Option<String>> {
+        self.asked
+            .lock()
+            .unwrap()
+            .push(frames.iter().map(|f| (*f).to_owned()).collect());
+        frames.iter().map(|f| self.names.get(*f).cloned()).collect()
     }
 
     fn stamp(&self) -> Stamp {
@@ -132,10 +148,12 @@ fn the_stacks_name_every_thread_the_wait_chain_and_the_build() {
     assert_eq!(result["build_id"], "ABCD1234");
     assert_eq!(result["threads"][0]["name"], "window");
     assert_eq!(result["threads"][0]["os_id"], 11);
-    assert_eq!(result["threads"][0]["named"], true);
     assert_eq!(result["threads"][0]["frames"][1], "gremlin.exe+0x1a2b");
+    // `named` is about the frames: no .pdb named the offset, so this thread's frames are not
+    // all named; the other thread's only frame carries its export's name.
+    assert_eq!(result["threads"][0]["named"], false);
     assert_eq!(result["threads"][1]["name"], "(unnamed)");
-    assert_eq!(result["threads"][1]["named"], false);
+    assert_eq!(result["threads"][1]["named"], true);
     assert_eq!(result["wait_chain"].as_array().unwrap().len(), 1);
     assert!(result["wait_chain"][0]
         .as_str()
@@ -179,6 +197,84 @@ fn a_test_build_answer_names_the_lock_waits_and_a_release_build_answer_has_none(
         json!(test_build.lock_waits),
         "{got}"
     );
+}
+
+/// S154: frames the program's symbol files name are answered with their names; a thread whose
+/// frames all have names is `named`, and no `how_to_name` is given.
+#[test]
+fn frames_the_symbol_files_name_are_answered_named_and_need_no_how_to_name() {
+    let named = "gremlin.exe+0x1a2b  gremlin_app::run+0x2b (src\\run.rs:12)";
+    let mut fake = Fake::new(vec![
+        thread(
+            Some("window"),
+            11,
+            &["user32!GetMessageW+0x4", "gremlin.exe+0x1a2b"],
+        ),
+        thread(Some("input"), 12, &["gremlin.exe+0x1a2b"]),
+    ]);
+    fake.names
+        .insert("gremlin.exe+0x1a2b".to_owned(), named.to_owned());
+    let source = Arc::new(fake);
+    let got = api(&source, &folder("pdb_named")).dispatch("program.stacks", None);
+    let result = &got["result"];
+    assert_eq!(result["threads"][0]["frames"][0], "user32!GetMessageW+0x4");
+    assert_eq!(result["threads"][0]["frames"][1], named);
+    assert_eq!(result["threads"][1]["frames"][0], named);
+    assert_eq!(result["threads"][0]["named"], true, "{got}");
+    assert_eq!(result["threads"][1]["named"], true, "{got}");
+    assert!(result.get("how_to_name").is_none(), "{got}");
+    // One question for the whole sample: each offset once, never a frame named already.
+    assert_eq!(
+        *source.asked.lock().unwrap(),
+        vec![vec!["gremlin.exe+0x1a2b".to_owned()]]
+    );
+}
+
+/// S154: an offset no symbol file names stays as it was sampled, its thread is not `named`, and
+/// the answer says how to name it.
+#[test]
+fn an_offset_no_symbol_file_names_stays_and_the_answer_says_how_to_name_it() {
+    let mut fake = Fake::new(vec![thread(
+        Some("window"),
+        11,
+        &["gremlin.exe+0x10", "Qt6Core.dll+0x20"],
+    )]);
+    fake.names.insert(
+        "gremlin.exe+0x10".to_owned(),
+        "gremlin.exe+0x10  gremlin_app::main+0x10".to_owned(),
+    );
+    let source = Arc::new(fake);
+    let got = api(&source, &folder("pdb_partly")).dispatch("program.stacks", None);
+    let result = &got["result"];
+    assert_eq!(
+        result["threads"][0]["frames"],
+        json!([
+            "gremlin.exe+0x10  gremlin_app::main+0x10",
+            "Qt6Core.dll+0x20"
+        ])
+    );
+    assert_eq!(result["threads"][0]["named"], false, "{got}");
+    assert!(result["how_to_name"]
+        .as_str()
+        .unwrap()
+        .contains("resolve_freeze.py"));
+}
+
+/// S154: a thread whose stack could not be read, or whose frame is a bare address, is not
+/// `named`; neither frame is a module offset the script could name, so no `how_to_name` is
+/// given and the symbol files are not asked.
+#[test]
+fn a_thread_without_frames_or_with_a_bare_address_is_not_named_and_nothing_is_asked() {
+    let source = Arc::new(Fake::new(vec![
+        thread(Some("window"), 11, &[]),
+        thread(Some("jit"), 12, &["0x7ff612340000"]),
+    ]));
+    let got = api(&source, &folder("no_offsets")).dispatch("program.stacks", None);
+    let result = &got["result"];
+    assert_eq!(result["threads"][0]["named"], false, "{got}");
+    assert_eq!(result["threads"][1]["named"], false, "{got}");
+    assert!(result.get("how_to_name").is_none(), "{got}");
+    assert!(source.asked.lock().unwrap().is_empty());
 }
 
 #[test]

@@ -6,7 +6,11 @@
 //! every thread of the process with its name, the wait chain of each waiting thread and the
 //! exe's build id. It reads Windows directly (`stall_report`), so it works while the window
 //! thread is frozen and with Log When Not Responding off. A second call while one runs is
-//! `busy` at once (S154). A test build (`gremlin_core`'s `lock-owners` switch, 01 S243) adds
+//! `busy` at once (S154). Each `module+0xoffset` frame is named from the program's .pdb files
+//! when they are beside the exe (`gremlin_os_win::symbol_names`, after the sample, so no thread
+//! is stopped meanwhile); a thread's `named` says every one of its frames has a name, and
+//! `how_to_name` (`tools/resolve_freeze.py`) is there only while a `module+0xoffset` frame
+//! stays unnamed. A test build (`gremlin_core`'s `lock-owners` switch, 01 S243) adds
 //! `lock_waits`: one text per thread that waits for the program's own lock, naming the lock,
 //! where it waits, and the thread holding it and where that one took it. A release build keeps
 //! no lock records, so the key is never there.
@@ -19,7 +23,7 @@
 //! The Windows reads and the lock records are behind [`Source`] so the tests drive the calls
 //! over a fake.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
@@ -28,6 +32,7 @@ use gremlin_core::control::{Arg, ArgType, CallError, CallSpec, Code, ControlApi}
 use gremlin_os_win::crash_dump::{on_request_name, write_dump_now, Stamp};
 use gremlin_os_win::freeze_sample::exe_build_id;
 use gremlin_os_win::stall_report::{self, ExportCache};
+use gremlin_os_win::symbol_names::{self, module_offset};
 use serde_json::{json, Map, Value};
 
 /// How many names `program-<time>-<n>.dmp` are tried before giving up.
@@ -35,7 +40,7 @@ const NAME_TRIES: u32 = 20;
 /// What the `program.dump` answer says about the file (S156).
 pub(crate) const DUMP_NOTE: &str = "A dump can hold file names and profile data. It is never \
     added to Save Diagnostics; send it only by your own choice.";
-/// How to name the frames that are only module offsets (S154).
+/// How to name the frames that are only module offsets, given while one stays unnamed (S154).
 const HOW_TO_NAME: &str = "Frames shown as module+0xoffset are not named. Save this answer to a \
     file and run: python tools/resolve_freeze.py <that file> <folder with the exe and its .pdb> \
     (the .pdb must match the build id above).";
@@ -43,11 +48,11 @@ const HOW_TO_NAME: &str = "Frames shown as module+0xoffset are not named. Save t
 /// One thread of the sample.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) struct ThreadStack {
-    /// The name Windows has for the thread, if it was given one. (`named` in the answer means
-    /// this, not that the frames are named: symbol-file naming is a known gap, map section 10.)
+    /// The name Windows has for the thread, if it was given one.
     pub name: Option<String>,
     pub os_id: u32,
-    /// Innermost first; empty when the stack could not be read.
+    /// Innermost first, as sampled (`module!export+0xoff`, `module+0xoffset` or a bare
+    /// address); empty when the stack could not be read.
     pub frames: Vec<String>,
 }
 
@@ -61,6 +66,9 @@ pub(crate) trait Source: Send + Sync {
     /// The threads that wait for the program's own lock, one text each (01 S243: a test
     /// build's records; always empty in a release build).
     fn lock_waits(&self) -> Vec<String>;
+    /// These `module+0xoffset` frames named from the program's symbol files beside the exe,
+    /// one entry each in the same order; None for a frame that stays unnamed (S154).
+    fn frame_names(&self, frames: &[&str]) -> Vec<Option<String>>;
     /// The local time, for the dump's file name.
     fn stamp(&self) -> Stamp;
     /// Writes a new dump file; its size in bytes.
@@ -106,6 +114,10 @@ impl Source for WindowsSource {
 
     fn lock_waits(&self) -> Vec<String> {
         gremlin_core::sync::lock_waits()
+    }
+
+    fn frame_names(&self, frames: &[&str]) -> Vec<Option<String>> {
+        symbol_names::name_beside_exe(frames)
     }
 
     fn stamp(&self) -> Stamp {
@@ -156,9 +168,11 @@ pub(crate) fn register(api: &ControlApi, diagnostics: PathBuf, source: Arc<dyn S
     api.register(
         "program.stacks",
         CallSpec::new(
-            "A stack sample of every thread of the program now: each thread's name, its frames, \
-             the wait chain of the threads that wait, and the exe's build id. Works while the \
-             window thread is frozen; a second call while one runs is busy (13 S154). A test \
+            "A stack sample of every thread of the program now: each thread's name, its frames \
+             (named from the program's .pdb files when they are beside the exe, otherwise \
+             how_to_name says how to name them), the wait chain of the threads that wait, and \
+             the exe's build id. Works while the window thread is frozen; a second call while \
+             one runs is busy (13 S154). A test \
              build also names each thread that waits for the program's own lock, the lock and \
              the thread holding it (lock_waits, 01 S243).",
         )
@@ -192,18 +206,31 @@ fn stacks(source: &dyn Source, running: &AtomicBool) -> Result<Value, CallError>
     let threads = source.threads();
     let wait_chain = source.wait_chain(&threads);
     let lock_waits = source.lock_waits();
-    let unnamed_frames = threads
-        .iter()
-        .flat_map(|t| &t.frames)
-        .any(|f| !f.contains('!'));
+    let names = offset_names(source, &threads);
+    let mut unnamed_frames = false;
     let list: Vec<Value> = threads
         .iter()
         .map(|t| {
+            let mut named = !t.frames.is_empty();
+            let frames: Vec<String> = t
+                .frames
+                .iter()
+                .map(|frame| {
+                    if let Some(name) = names.get(frame.as_str()) {
+                        return name.clone();
+                    }
+                    if module_offset(frame).is_some() {
+                        unnamed_frames = true;
+                    }
+                    named &= frame.contains('!');
+                    frame.clone()
+                })
+                .collect();
             json!({
                 "name": t.name.as_deref().unwrap_or("(unnamed)"),
                 "os_id": t.os_id,
-                "frames": t.frames,
-                "named": t.name.is_some(),
+                "frames": frames,
+                "named": named,
             })
         })
         .collect();
@@ -219,6 +246,28 @@ fn stacks(source: &dyn Source, running: &AtomicBool) -> Result<Value, CallError>
         answer["lock_waits"] = json!(lock_waits);
     }
     Ok(answer)
+}
+
+/// The names the symbol files give the sample's `module+0xoffset` frames, by frame text: each
+/// such text is asked for once, the other frames (already named, or a bare address) never, and
+/// the source is not asked at all when there is none.
+fn offset_names<'a>(source: &dyn Source, threads: &'a [ThreadStack]) -> HashMap<&'a str, String> {
+    let mut seen: HashSet<&str> = HashSet::new();
+    let mut offsets: Vec<&str> = Vec::new();
+    for frame in threads.iter().flat_map(|t| &t.frames) {
+        if module_offset(frame).is_some() && seen.insert(frame) {
+            offsets.push(frame);
+        }
+    }
+    if offsets.is_empty() {
+        return HashMap::new();
+    }
+    let names = source.frame_names(&offsets);
+    offsets
+        .into_iter()
+        .zip(names)
+        .filter_map(|(frame, name)| name.map(|name| (frame, name)))
+        .collect()
 }
 
 fn dump(
