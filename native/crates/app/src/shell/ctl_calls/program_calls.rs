@@ -107,9 +107,7 @@ pub(crate) fn exit(
     if !restart {
         return end_program(p, args, "program.exit", None, api);
     }
-    if p.test_mode {
-        return Err(refused_in_test_mode("program.restart"));
-    }
+    refused_in_test_mode("program.restart", p.test_mode)?;
     let qt_env = qt_env_arg(args.get("qt_env"))?;
     let shown: Map<String, Value> = qt_env
         .iter()
@@ -136,19 +134,15 @@ pub(crate) fn restart_with(
     next: NextStart,
     api: &ControlApi,
 ) -> Result<Value, CallError> {
-    if p.test_mode {
-        return Err(refused_in_test_mode(name));
-    }
+    refused_in_test_mode(name, p.test_mode)?;
     end_program(p, args, name, Some(next), api)
 }
 
-fn refused_in_test_mode(name: &str) -> CallError {
-    CallError::new(
-        format!(
-            "{name} is refused in test mode; the test harness starts the program again itself."
-        ),
-        Code::Refused,
-    )
+fn refused_in_test_mode(name: &str, test_mode: bool) -> Result<(), CallError> {
+    match crate::start_flags::restart_refusal(name, test_mode) {
+        Some(text) => Err(CallError::new(text, Code::Refused)),
+        None => Ok(()),
+    }
 }
 
 /// `qt_env {NAME: VALUE}` (13 S135): each from the checked list; a slow one is refused here

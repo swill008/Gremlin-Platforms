@@ -63,6 +63,7 @@ impl AppProgram {
             version: self.version.clone(),
             exe: &self.exe,
             root: &self.root,
+            test_mode: self.test_mode(),
         });
         app_shim::engine_set_context_object(engine, "backend", window.installed.backend);
         app_shim::engine_set_context_object(engine, "uiState", window.installed.ui_state);

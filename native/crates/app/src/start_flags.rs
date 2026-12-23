@@ -456,6 +456,16 @@ pub(crate) struct NextStart {
 
 static NEXT_START: Mutex<Option<NextStart>> = Mutex::new(None);
 
+/// Why a restart is refused before anything is ended, or None: a test copy is never
+/// restarted by the program (the test harness starts it again; real ports are off there, so
+/// the quit would end it with nothing started). The one rule behind `program.restart`,
+/// `qml.debug.start` and the Debug menu's QML Debug Server item; `what` names the asker.
+pub(crate) fn restart_refusal(what: &str, test_mode: bool) -> Option<String> {
+    test_mode.then(|| {
+        format!("{what} is refused in test mode; the test harness starts the program again itself.")
+    })
+}
+
 /// Keeps what the next start gets (process-wide, until the restart reads it).
 pub(crate) fn set_next_start(next: NextStart) {
     *NEXT_START.lock().unwrap_or_else(PoisonError::into_inner) = Some(next);

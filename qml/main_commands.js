@@ -191,6 +191,15 @@ function commandList() {
           run: function() {
               if (!backend)
                   return
+              // Nothing is ended where the program cannot restart (a test copy): the same
+              // refusal as qml.debug.start, before the next start's flags are kept.
+              var refusal = String(backend.qmlDebugRestartRefusal())
+              if (refusal !== "") {
+                  _errorDialog.text = refusal
+                  _errorDialog.detailedText = ""
+                  _errorDialog.open()
+                  return
+              }
               backend.setNextStartQmlDebug(!backend.qmlDebugOn)
               quitGremlin(true, false)
           } },

@@ -163,6 +163,9 @@ pub trait ProgramPort: Send + Sync {
     fn set_restart_on_exit(&self, restart: bool);
     /// Whether the QML debug server is on in this copy (01 S241).
     fn qml_debug_on(&self) -> bool;
+    /// Why the QML Debug Server item must not end this copy, or "" (01 S241): the same check
+    /// as `qml.debug.start`'s.
+    fn qml_debug_restart_refusal(&self) -> String;
     /// Keeps what the next start gets from the Debug menu's QML Debug Server item: the server
     /// on with the default services and connection, or none (01 S241).
     fn set_next_start_qml_debug(&self, on: bool);
@@ -493,6 +496,9 @@ impl BackendLink for RustBackendLink {
     }
     fn qml_debug_on(&self) -> Result<bool, MainError> {
         Ok(self.ports.program.qml_debug_on())
+    }
+    fn qml_debug_restart_refusal(&self) -> Result<String, MainError> {
+        Ok(self.ports.program.qml_debug_restart_refusal())
     }
     fn set_next_start_qml_debug(&self, on: bool) -> Result<(), MainError> {
         self.ports.program.set_next_start_qml_debug(on);
