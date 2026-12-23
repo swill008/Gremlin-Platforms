@@ -261,3 +261,46 @@ fn wired_calls_are_recorded_through_the_api_observer() {
     assert_eq!((call.as_str(), result.as_str()), ("hello", "ok"));
     let _ = fs::remove_dir_all(&dir);
 }
+
+// Fails on the old code (01 S225): the recording's observer was told of every call while
+// nothing recorded, so each call read the clock; now it is not listening and none is read.
+#[test]
+fn an_idle_recording_costs_a_call_no_clock_reads() {
+    use std::sync::atomic::AtomicUsize;
+    struct Counting(AtomicUsize);
+    impl Clock for Counting {
+        fn now(&self) -> std::time::SystemTime {
+            SystemClock.now()
+        }
+        fn monotonic(&self) -> Duration {
+            self.0.fetch_add(1, Ordering::SeqCst);
+            SystemClock.monotonic()
+        }
+        fn sleep(&self, duration: Duration) {
+            SystemClock.sleep(duration);
+        }
+        fn wait_timeout(&self, event: &gremlin_core::sync::Event, duration: Duration) -> bool {
+            SystemClock.wait_timeout(event, duration)
+        }
+        fn call_after(
+            &self,
+            name: &str,
+            delay: Duration,
+            f: gremlin_core::clock::TimerFn,
+        ) -> gremlin_core::threads::TimerHandle {
+            SystemClock.call_after(name, delay, f)
+        }
+    }
+    let _turn = lock(&TEST_TURN);
+    let reads_with = |add: bool| {
+        let clock = Arc::new(Counting(AtomicUsize::new(0)));
+        let api = ControlApi::new(clock.clone(), || true, "test");
+        if add {
+            wire(&api);
+        }
+        let before = clock.0.load(Ordering::SeqCst);
+        api.dispatch("hello", None);
+        clock.0.load(Ordering::SeqCst) - before
+    };
+    assert_eq!(reads_with(true), reads_with(false));
+}

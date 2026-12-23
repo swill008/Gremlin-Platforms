@@ -70,7 +70,10 @@ pub(crate) struct Stopped {
 /// Adds the API observer that records the control calls and window actions while a recording
 /// runs (once, with the other registrations).
 pub(crate) fn wire(api: &ControlApi) {
-    api.add_observer(Arc::new(call_seen));
+    api.add_listening_observer(
+        Arc::new(|| RECORDING.load(Ordering::Relaxed)),
+        Arc::new(call_seen),
+    );
 }
 
 /// Starts a recording into `folder` on the program clock.

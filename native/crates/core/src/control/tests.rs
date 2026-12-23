@@ -3,7 +3,7 @@
 //! The control API: answers against the saved golden, the off switch, log line, panics and waits.
 
 use super::*;
-use crate::clock::{SystemClock, VirtualClock};
+use crate::clock::{Clock, SystemClock, VirtualClock};
 use serde_json::json;
 
 const GOLDEN: &str = include_str!("../../../../../test/golden_files/control_answers.json");
@@ -715,14 +715,17 @@ type Seen = Arc<Mutex<Vec<(String, String, Value, String)>>>;
 fn watch(api: &ControlApi) -> Seen {
     let seen: Seen = Arc::new(Mutex::new(Vec::new()));
     let kept = seen.clone();
-    api.add_observer(Arc::new(move |call: &CallSeen<'_>| {
-        lock(&kept).push((
-            call.caller.to_string(),
-            call.call.to_string(),
-            call.args.clone(),
-            call.result.to_string(),
-        ));
-    }));
+    api.add_listening_observer(
+        Arc::new(|| true),
+        Arc::new(move |call: &CallSeen<'_>| {
+            lock(&kept).push((
+                call.caller.to_string(),
+                call.call.to_string(),
+                call.args.clone(),
+                call.result.to_string(),
+            ));
+        }),
+    );
     seen
 }
 
@@ -835,9 +838,12 @@ fn the_observer_is_told_the_time_the_call_took() {
     );
     let took = Arc::new(Mutex::new(None));
     let kept = took.clone();
-    api.add_observer(Arc::new(move |call: &CallSeen<'_>| {
-        *lock(&kept) = Some(call.took);
-    }));
+    api.add_listening_observer(
+        Arc::new(|| true),
+        Arc::new(move |call: &CallSeen<'_>| {
+            *lock(&kept) = Some(call.took);
+        }),
+    );
     api.dispatch("t.slow", None);
     assert_eq!(*lock(&took), Some(Duration::from_millis(40)));
 }
@@ -855,13 +861,16 @@ fn the_observer_runs_outside_the_one_call_lock_and_its_calls_are_not_told() {
     let weak = Arc::downgrade(&api);
     let inner = Arc::new(Mutex::new(Value::Null));
     let got = inner.clone();
-    api.add_observer(Arc::new(move |call: &CallSeen<'_>| {
-        if call.call == "t.text" {
-            if let Some(api) = weak.upgrade() {
-                *lock(&got) = api.dispatch("t.inner", None);
+    api.add_listening_observer(
+        Arc::new(|| true),
+        Arc::new(move |call: &CallSeen<'_>| {
+            if call.call == "t.text" {
+                if let Some(api) = weak.upgrade() {
+                    *lock(&got) = api.dispatch("t.inner", None);
+                }
             }
-        }
-    }));
+        }),
+    );
     let seen = watch(&api);
     api.dispatch("t.text", None);
     assert_eq!(lock(&inner)["result"], "inner");
@@ -874,8 +883,104 @@ fn the_observer_runs_outside_the_one_call_lock_and_its_calls_are_not_told() {
 #[test]
 fn a_panicking_observer_leaves_the_answer_and_the_other_observers() {
     let api = build(Arc::new(Mutex::new(true)), "v");
-    api.add_observer(Arc::new(|_: &CallSeen<'_>| panic!("observer test")));
+    api.add_listening_observer(
+        Arc::new(|| true),
+        Arc::new(|_: &CallSeen<'_>| panic!("observer test")),
+    );
     let seen = watch(&api);
     assert_eq!(api.dispatch("t.text", None)["result"], "plain");
     assert_eq!(lock(&seen).len(), 1);
+}
+
+/// A clock that counts how often `monotonic` is read; the rest is the real clock.
+struct CountingClock {
+    reads: std::sync::atomic::AtomicUsize,
+    real: SystemClock,
+}
+
+impl CountingClock {
+    fn new() -> Arc<Self> {
+        Arc::new(Self {
+            reads: std::sync::atomic::AtomicUsize::new(0),
+            real: SystemClock,
+        })
+    }
+
+    fn reads(&self) -> usize {
+        self.reads.load(std::sync::atomic::Ordering::SeqCst)
+    }
+}
+
+impl Clock for CountingClock {
+    fn now(&self) -> std::time::SystemTime {
+        self.real.now()
+    }
+    fn monotonic(&self) -> Duration {
+        self.reads.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+        self.real.monotonic()
+    }
+    fn sleep(&self, duration: Duration) {
+        self.real.sleep(duration);
+    }
+    fn wait_timeout(&self, event: &crate::sync::Event, duration: Duration) -> bool {
+        self.real.wait_timeout(event, duration)
+    }
+    fn call_after(
+        &self,
+        name: &str,
+        delay: Duration,
+        f: crate::clock::TimerFn,
+    ) -> crate::threads::TimerHandle {
+        self.real.call_after(name, delay, f)
+    }
+}
+
+/// Clock reads of one `t.quick` call on an API with the given observers added.
+fn reads_of_one_call(add: impl FnOnce(&ControlApi)) -> usize {
+    let clock = CountingClock::new();
+    let api = ControlApi::new(clock.clone(), || true, "v");
+    api.register(
+        "t.quick",
+        CallSpec::new("A quick call."),
+        Arc::new(|_| Ok(Value::Null)),
+    );
+    add(&api);
+    let before = clock.reads();
+    api.dispatch("t.quick", None);
+    clock.reads() - before
+}
+
+// Fails on the old code (13 S138, 01 S225): an observer made every call read the clock twice
+// and build a `CallSeen`, listening or not; no listening check existed.
+#[test]
+fn observers_not_listening_cost_a_call_no_clock_reads() {
+    let told = Arc::new(Mutex::new(0_u32));
+    let none = reads_of_one_call(|_| {});
+    let idle = reads_of_one_call(|api| {
+        for _ in 0..2 {
+            let told = told.clone();
+            api.add_listening_observer(
+                Arc::new(|| false),
+                Arc::new(move |_: &CallSeen<'_>| *lock(&told) += 1),
+            );
+        }
+    });
+    assert_eq!(idle, none);
+    assert_eq!(*lock(&told), 0);
+}
+
+// Fails on the old code: no listening check; a listening observer is told, and the call is timed.
+#[test]
+fn a_listening_observer_is_told_and_the_call_is_timed() {
+    let told = Arc::new(Mutex::new(0_u32));
+    let count = told.clone();
+    let none = reads_of_one_call(|_| {});
+    let reads = reads_of_one_call(|api| {
+        api.add_listening_observer(
+            Arc::new(|| true),
+            Arc::new(move |_: &CallSeen<'_>| *lock(&count) += 1),
+        );
+    });
+    assert_eq!(*lock(&told), 1);
+    assert!(reads > none);
 }

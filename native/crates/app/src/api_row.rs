@@ -16,8 +16,12 @@ use gremlin_core::trace::{Row, Tracer};
 
 /// Adds the API row's observer to the control API (once, at start).
 pub(crate) fn wire(api: &ControlApi, tracer: &Tracer) {
+    let on = tracer.clone();
     let tracer = tracer.clone();
-    api.add_observer(Arc::new(move |seen: &CallSeen<'_>| write(&tracer, seen)));
+    api.add_listening_observer(
+        Arc::new(move || on.row_on(Row::Api)),
+        Arc::new(move |seen: &CallSeen<'_>| write(&tracer, seen)),
+    );
 }
 
 /// One call's API line; nothing unless the row is on.
