@@ -33,6 +33,14 @@ impl Config {
         lock(&self.inner).on_change = hook;
     }
 
+    /// Adds a hook called after every change, beside the one [`Config::use_on_change`] sets
+    /// and kept for the run (no way to take it off): for a part that follows one setting
+    /// without taking the one hook from the watchdog. It runs on the changing thread with no
+    /// lock held, so it must be quick and must not change a setting itself.
+    pub fn add_on_change(&self, hook: ChangeFn) {
+        lock(&self.inner).listeners.push(hook);
+    }
+
     /// Delivers the failed-write notice at the moment it is raised, not later. Without a sink the
     /// notice waits for [`Config::take_notices`]; the program sets the sink once the start
     /// notices are told. It runs on the saving thread with no lock held.

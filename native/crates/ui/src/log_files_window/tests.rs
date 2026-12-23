@@ -58,7 +58,7 @@ impl Fake {
             ("crash.log.1", 20_480, "2026-12-19 10:00"),
             ("dill_debug.log", 40_960, "2026-12-23 05:00"),
             ("vjoy_install.log", 20_480, "2026-11-20 12:00"),
-            ("crash-2026-12-20-100000.dmp", 3_145_728, "2026-12-20 10:00"),
+            ("crash-20261220-100000.dmp", 3_145_728, "2026-12-20 10:00"),
             ("device-history.log", 4_096, "2026-12-23 05:11"),
             ("start-environments.jsonl", 2_048, "2026-12-23 05:10"),
             ("running.marker", 10, "2026-12-23 05:10"),
@@ -219,7 +219,7 @@ fn every_file_goes_in_its_group() {
         sorted(names(&list, Group::Tester)),
         ["tester.log", "tester.log.1"]
     );
-    assert_eq!(names(&list, Group::Dumps), ["crash-2026-12-20-100000.dmp"]);
+    assert_eq!(names(&list, Group::Dumps), ["crash-20261220-100000.dmp"]);
     assert_eq!(
         sorted(names(&list, Group::Records)),
         [
@@ -234,7 +234,7 @@ fn every_file_goes_in_its_group() {
     assert_eq!(kind("tester/tester.log"), "Log");
     assert_eq!(kind("inUse/logs.txt"), "Text");
     assert_eq!(kind("records/start-environments.jsonl"), "JSON lines");
-    assert_eq!(kind("dumps/crash-2026-12-20-100000.dmp"), "Crash dump");
+    assert_eq!(kind("dumps/crash-20261220-100000.dmp"), "Crash dump");
 }
 
 /// 01 S250: the window opens on Suggested, the older copies; All selects every file that can
@@ -403,4 +403,16 @@ fn the_list_shows_open_groups_with_their_files() {
     assert_eq!(Group::named("older"), Some(Group::Older));
     let files = list.files_json();
     assert_eq!(files.as_array().unwrap().len(), list.rows().len());
+}
+
+/// 01 S248: the window lists as Crash dumps exactly the files "Crash dumps to keep" keeps and
+/// prunes (one rule, `os_win`'s). Fails on the old code, which lower-cased the name and took
+/// any `crash-*.dmp`: `CRASH-1.DMP` was listed as a dump the program never pruned, and the
+/// person's own `crash-notes.dmp` as one it might.
+#[test]
+fn a_crash_dump_is_what_the_program_prunes() {
+    assert!(is_dump("crash-20261220-100000.dmp"));
+    assert!(is_dump("crash-20261220-100000-2.dmp"));
+    assert!(!is_dump("CRASH-1.DMP"));
+    assert!(!is_dump("crash-notes.dmp"));
 }

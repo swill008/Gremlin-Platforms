@@ -47,7 +47,7 @@ use windows::Win32::System::Threading::{
 pub const CRASH_LOG: &str = "crash.log";
 
 mod keep;
-pub use keep::{is_crash_dump, prune};
+pub use keep::{is_crash_dump, newest_first_key, prune, Pruned};
 
 /// The most units a file path may have (folder plus name), made by [`install`].
 const PATH_UNITS: usize = 1024;

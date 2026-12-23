@@ -120,6 +120,9 @@ fn a_clean_exit_removes_the_marker_and_the_next_start_is_clean() {
 /// last run as clean.
 #[test]
 fn last_run_clean_follows_what_this_start_found() {
+    let _global = GLOBAL_TEST_LOCK
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
     let left = logs("left-for-suggested");
     fs::write(left.join(MARKER), "2026-12-22T10:00:00\npid 1\n").unwrap();
     GLOBAL.start(&left, &SystemClock);
@@ -275,5 +278,236 @@ fn tidy_rotates_crash_log_over_the_size_and_keeps_the_newest_dumps() {
     assert!(!dir.join("crash.log").exists());
     assert!(dir.join("crash.log.1").exists());
     assert_eq!(crash_log_lines(&dir).len(), 1);
+    let _ = fs::remove_dir_all(&dir);
+}
+
+/// A marker the way an earlier run left it: the start time and the process id.
+fn marker_of(dir: &Path, pid: u32) -> String {
+    let text = format!("2026-12-22T10:00:00\npid {pid}\n");
+    fs::write(dir.join(MARKER), &text).unwrap();
+    text
+}
+
+/// 01 S233: a second copy on one data folder (started with Continue) does not read the first
+/// copy's marker as a crash, does not overwrite it and does not remove it at its own exit; so
+/// when the first copy later crashes, the next start still sees it. Fails on the old code: it
+/// read every marker as a crash, overwrote it, and removed it at its own clean exit.
+#[test]
+fn a_second_copy_leaves_the_running_copys_marker_alone() {
+    let dir = logs("second-copy");
+    let text = marker_of(&dir, 4242);
+    let first_is_running = |pid: u32| pid == 4242;
+    let second = Record::new();
+    let lines = capture(|| {
+        let previous = second.start_checking(&dir, &SystemClock, &first_is_running);
+        assert!(previous.clean, "the first copy is running, not crashed");
+    });
+    assert!(
+        lines.iter().all(|l| l.level != ::log::Level::Warn),
+        "no crash warning: {lines:?}"
+    );
+    assert_eq!(second.state(), MarkerState::Shared(4242));
+    assert_eq!(fs::read_to_string(dir.join(MARKER)).unwrap(), text);
+    // Its own clean exit removes nothing: the marker is still the first copy's.
+    second.clean_exit();
+    assert_eq!(fs::read_to_string(dir.join(MARKER)).unwrap(), text);
+    // The first copy crashes (never removes it): the next start sees it.
+    let third = Record::new().start_checking(&dir, &SystemClock, &|_| false);
+    assert!(!third.clean);
+    assert_eq!(third.last_start.as_deref(), Some("2026-12-22T10:00:00"));
+    // The doctor says the copy keeps no marker of its own.
+    let shown = check_result_for(&PreviousExit::clean(), &MarkerState::Shared(4242));
+    assert_eq!(shown.result, Outcome::Ok);
+    assert!(shown.detail.contains("4242"), "{}", shown.detail);
+    let _ = fs::remove_dir_all(&dir);
+}
+
+/// A marker with this process's own id, or no id, or one that is not a running Gremlin copy,
+/// is a crash. Fails on the old code only in that the id was never read.
+#[test]
+fn a_marker_without_a_running_owner_is_a_crash() {
+    let dir = logs("no-owner");
+    fs::write(dir.join(MARKER), "2026-12-22T10:00:00\n").unwrap();
+    assert!(
+        !Record::new()
+            .start_checking(&dir, &SystemClock, &|_| true)
+            .clean
+    );
+    fs::write(dir.join(MARKER), "2026-12-22T10:00:00\npid x\n").unwrap();
+    assert!(
+        !Record::new()
+            .start_checking(&dir, &SystemClock, &|_| true)
+            .clean
+    );
+    // The real question: this very process is not "another copy", and the test program is
+    // not a `gremlin_platforms.exe`.
+    assert!(!copy_is_running(std::process::id()));
+    assert!(!copy_is_running(0));
+    marker_of(&dir, std::process::id());
+    assert!(!Record::new().start(&dir, &SystemClock).clean);
+    let _ = fs::remove_dir_all(&dir);
+}
+
+/// 01 S233, S236: a marker that can be read but is read-only is replaced (removed first), so
+/// the next start is not told again that the last run crashed. Fails on the old code: the
+/// write over it failed, the old marker stayed, and every later start said "not clean".
+#[test]
+fn a_read_only_marker_is_replaced_not_reported_at_every_start() {
+    let dir = logs("read-only");
+    marker_of(&dir, 1);
+    let path = dir.join(MARKER);
+    let mut permissions = fs::metadata(&path).unwrap().permissions();
+    permissions.set_readonly(true);
+    fs::set_permissions(&path, permissions).unwrap();
+    let record = Record::new();
+    assert!(!record.start_checking(&dir, &SystemClock, &|_| false).clean);
+    assert_eq!(record.state(), MarkerState::Written);
+    record.clean_exit();
+    let next = Record::new().start_checking(&dir, &SystemClock, &|_| false);
+    assert!(next.clean, "the stale marker was replaced and then removed");
+    let _ = fs::remove_dir_all(&dir);
+}
+
+/// 01 S233, S236: a marker that can be neither replaced nor written is told: a Warning line,
+/// and the doctor warns (also when the last run was clean). Fails on the old code: the write
+/// failure was only a log line, the doctor said "ended cleanly" and a clean answer next time.
+#[test]
+fn a_marker_that_cannot_be_put_in_place_makes_the_doctor_warn() {
+    use std::os::windows::fs::OpenOptionsExt;
+    let dir = logs("locked");
+    marker_of(&dir, 1);
+    // Held open without sharing: it can be read here but not removed or written.
+    let hold = fs::OpenOptions::new()
+        .read(true)
+        .share_mode(1)
+        .open(dir.join(MARKER))
+        .unwrap();
+    let record = Record::new();
+    let lines = capture(|| {
+        assert!(!record.start_checking(&dir, &SystemClock, &|_| false).clean);
+    });
+    drop(hold);
+    let MarkerState::Failed(why) = record.state() else {
+        panic!("the marker should not have been put in place");
+    };
+    assert!(!why.is_empty());
+    assert!(
+        lines.iter().any(|l| l.level == ::log::Level::Warn
+            && l.text.contains("Could not write the previous-run marker")),
+        "{lines:?}"
+    );
+    // This run owns no marker, so its exit removes nothing.
+    record.clean_exit();
+    assert!(dir.join(MARKER).exists());
+    let shown = check_result_for(&record.previous(), &record.state());
+    assert_eq!(shown.result, Outcome::Warning);
+    assert!(
+        shown.detail.contains("could not be put in place"),
+        "{}",
+        shown.detail
+    );
+    // A clean last run with a marker that could not be written is a Warning too.
+    let clean = check_result_for(&PreviousExit::clean(), &MarkerState::Failed("x".into()));
+    assert_eq!(clean.result, Outcome::Warning);
+    assert!(clean.detail.starts_with("The last run ended cleanly."));
+    let _ = fs::remove_dir_all(&dir);
+}
+
+/// 01 S248: lowering **Crash dumps to keep** prunes at once, not at the next start; another
+/// settings change does nothing. Fails on the old code: the dumps were pruned only at start.
+#[test]
+fn lowering_crash_dumps_to_keep_prunes_at_once() {
+    use gremlin_core::config::{PropertyType, Value};
+    let dir = logs("setting");
+    for (n, age) in [(1, 500), (2, 400), (3, 300), (4, 200), (5, 100)] {
+        file_at(&dir, &format!("crash-2026120{n}-100000.dmp"), age);
+    }
+    let path = dir.join("configuration.json");
+    let config = Arc::new(Config::open(path, Arc::new(SystemClock)));
+    for (name, default, max) in [("crash-dumps", 5, 100), ("copies", 1, 10)] {
+        let range = serde_json::Map::from_iter([
+            ("min".to_owned(), json!(1)),
+            ("max".to_owned(), json!(max)),
+        ]);
+        config
+            .register(
+                "global",
+                "logs",
+                name,
+                PropertyType::Int,
+                Value::Int(default),
+                "",
+                range,
+                false,
+            )
+            .unwrap();
+    }
+    follow_dumps_kept(&config, &dir);
+    let dumps = || files_matching(&dir, is_crash_dump).len();
+    // A change of another setting is not this one.
+    config
+        .set("global", "logs", "copies", Value::Int(3))
+        .unwrap();
+    assert_eq!(dumps(), 5);
+    config
+        .set("global", "logs", "crash-dumps", Value::Int(2))
+        .unwrap();
+    assert_eq!(dumps(), 2);
+    let kept: Vec<String> = files_matching(&dir, is_crash_dump)
+        .into_iter()
+        .map(|f| f.file)
+        .collect();
+    assert_eq!(
+        kept,
+        ["crash-20261205-100000.dmp", "crash-20261204-100000.dmp"]
+    );
+    // Raising it again removes nothing and brings nothing back.
+    config
+        .set("global", "logs", "crash-dumps", Value::Int(9))
+        .unwrap();
+    assert_eq!(dumps(), 2);
+    let _ = fs::remove_dir_all(&dir);
+}
+
+/// 01 S233, S249: a crash dump that can't be removed is told and the others still go; the
+/// newest dump the check names and the marker's crash line survive the tidy at start. Fails on
+/// the old code: one locked dump ended the prune.
+#[test]
+fn the_start_names_the_newest_dump_then_tidies_and_a_locked_dump_is_told() {
+    use std::os::windows::fs::OpenOptionsExt;
+    let _global = GLOBAL_TEST_LOCK
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    let dir = logs("start-order");
+    marker_of(&dir, 1);
+    for n in 1..=8 {
+        file_at(&dir, &format!("crash-2026120{n}-100000.dmp"), 1000 - n * 10);
+    }
+    let hold = fs::OpenOptions::new()
+        .read(true)
+        .share_mode(1)
+        .open(dir.join("crash-20261201-100000.dmp"))
+        .unwrap();
+    let mut previous = None;
+    let lines = capture(|| previous = Some(at_start(&dir)));
+    drop(hold);
+    GLOBAL.clean_exit();
+    let previous = previous.unwrap();
+    assert!(!previous.clean);
+    assert_eq!(previous.dump.as_deref(), Some("crash-20261208-100000.dmp"));
+    assert!(dir.join("crash-20261208-100000.dmp").exists());
+    assert!(
+        lines.iter().any(|l| l.level == ::log::Level::Warn
+            && l.text
+                .contains("Could not remove the crash dump crash-20261201-100000.dmp")),
+        "{lines:?}"
+    );
+    // The default keeps 5: the locked oldest is the only one older that is left.
+    let left: Vec<String> = files_matching(&dir, is_crash_dump)
+        .into_iter()
+        .map(|f| f.file)
+        .collect();
+    assert_eq!(left.len(), 6, "{left:?}");
+    assert!(left.contains(&"crash-20261201-100000.dmp".to_owned()));
     let _ = fs::remove_dir_all(&dir);
 }
