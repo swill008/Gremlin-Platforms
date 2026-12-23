@@ -879,8 +879,9 @@ impl TraceView {
 /// One step of the Trace tab: a change made to its rules (a click, a property set, a slot).
 pub type Step = Box<dyn FnOnce(&mut TraceView) + Send>;
 
-/// The most steps that can wait while a step runs. A step asked for past that is dropped with a
-/// warning: a handler that asks again at every step would otherwise never let the step end.
+/// The most steps that can be asked for while one step runs, counted whether they still wait or
+/// already ran. A step asked for past that is dropped with a warning: a handler that asks again
+/// each time a step runs would otherwise never let the step end.
 pub const QUEUED_STEPS_MAX: usize = 32;
 
 /// The Trace tab between its Qt model (`trace_model.rs`) and its rules, one step at a time.
@@ -898,6 +899,8 @@ pub struct TraceSlot {
     busy: bool,
     hooked: bool,
     queued: VecDeque<Step>,
+    /// Steps asked for since the running one began (the bound of [`QUEUED_STEPS_MAX`]).
+    asked: usize,
 }
 
 impl TraceSlot {
@@ -924,12 +927,13 @@ impl TraceSlot {
     /// step runs: `step` is then queued, and the running step's caller runs it next.
     pub fn begin(&mut self, step: Step) -> Option<TraceView> {
         if self.busy {
-            if self.queued.len() < QUEUED_STEPS_MAX {
+            if self.asked < QUEUED_STEPS_MAX {
+                self.asked += 1;
                 self.queued.push_back(step);
             } else {
                 log::warn!(
                     target: "system",
-                    "Trace tab: a step was dropped ({QUEUED_STEPS_MAX} already wait for the running one)"
+                    "Trace tab: a step was dropped ({QUEUED_STEPS_MAX} were already asked for during the running one)"
                 );
             }
             return None;
@@ -937,6 +941,7 @@ impl TraceSlot {
         let view = self.view.take()?;
         self.busy = true;
         self.hooked = false;
+        self.asked = 0;
         self.queued.push_back(step);
         Some(view)
     }

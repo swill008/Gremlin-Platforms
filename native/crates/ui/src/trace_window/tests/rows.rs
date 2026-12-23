@@ -539,4 +539,21 @@ fn a_step_asked_for_during_a_step_runs_after_it() {
     assert_eq!(ran, QUEUED_STEPS_MAX);
     slot.end(view);
     assert!(slot.view().is_some());
+    // A handler that asks again each time a step runs: the steps asked for during one step are
+    // counted, not only those waiting, so the step still ends.
+    let mut view = slot.begin(Box::new(|_| {})).expect("the rules");
+    let mut ran = 0;
+    while let Some(step) = slot.next_step() {
+        step(&mut view);
+        ran += 1;
+        let _ = slot.begin(Box::new(|_| {}));
+        assert!(ran <= QUEUED_STEPS_MAX + 1, "the steps must end");
+    }
+    assert_eq!(
+        ran,
+        QUEUED_STEPS_MAX + 1,
+        "the step and the ones asked for during it"
+    );
+    slot.end(view);
+    assert!(slot.view().is_some());
 }
