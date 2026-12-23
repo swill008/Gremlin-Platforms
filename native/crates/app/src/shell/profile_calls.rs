@@ -122,7 +122,10 @@ fn register_over(
     );
     api.register(
         "state",
-        CallSpec::new("Version, profile, whether the profile is running, mode, tracing, Health count.").main_thread(),
+        CallSpec::new(
+            "Version, profile, whether the profile is running, mode, tracing, Health count.",
+        )
+        .main_thread(),
         Arc::new(move |_| Ok(state(&p))),
     );
     api.register(
