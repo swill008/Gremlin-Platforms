@@ -26,7 +26,7 @@ fn a_failed_plugin_is_a_problem_with_its_note() {
     ]);
     assert_eq!(lines.len(), 1);
     assert_eq!(lines[0].result, Outcome::Problem);
-    assert_eq!(lines[0].check, "plugin Elite");
+    assert_eq!(lines[0].check, "Plugin Elite");
     assert!(lines[0].detail.contains("the file is damaged"));
     assert_eq!(lines[0].area, "plugins");
 }
@@ -69,7 +69,7 @@ fn a_script_that_did_not_load_is_a_problem() {
     );
     assert_eq!(lines.len(), 1);
     assert_eq!(lines[0].result, Outcome::Problem);
-    assert_eq!(lines[0].check, "script bad.py");
+    assert_eq!(lines[0].check, "Script bad.py");
     assert!(lines[0].detail.contains("File not found"));
     assert_eq!(script_lines(&[], &BOTH)[0].result, Outcome::Ok);
 }

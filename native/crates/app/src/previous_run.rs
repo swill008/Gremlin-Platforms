@@ -198,7 +198,7 @@ pub(crate) fn check_result(previous: &PreviousExit) -> CheckResult {
     };
     CheckResult {
         area: "previous-run".to_owned(),
-        check: "previous-run".to_owned(),
+        check: "Last run".to_owned(),
         result,
         detail,
         fix,

@@ -16,8 +16,8 @@ use gremlin_core::data_folder::DataFolders;
 use gremlin_core::doctor::{CheckResult, DoctorCheck, Outcome, Scope};
 
 pub(super) const AREA: &str = "folders";
-pub(super) const INSIDE: &str = "Data folders inside the data folder";
-pub(super) const WRITTEN: &str = "Data folders can be written";
+pub(super) const INSIDE: &str = "Data folder location";
+pub(super) const WRITTEN: &str = "Data folder writing";
 const SOURCE: &str = "the folder settings (Options \u{203a} Folders) and the folders on disk";
 const INSIDE_FIX: &str = "Options \u{203a} Folders: choose a folder inside the data folder, or \
                           reset the setting so the default folder is used.";

@@ -73,6 +73,7 @@ pub mod module_pairing; // LIB-VIEW: the vJoy Viewer's and the Device Mapping Ed
 pub mod module_pictures; // J1-E: the pictures and staged edits of the module store
 pub mod module_store;
 pub mod modules;
+pub mod naming; // 02 S151: the one cleaning step of the naming rule
 pub mod notices; // J0: the notice hub contract (replaces gremlin.signal)
 pub mod os_errors; // D78: Python's OSError words for every Windows error code
 pub mod osc;

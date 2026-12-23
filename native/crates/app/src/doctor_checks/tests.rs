@@ -49,3 +49,25 @@ fn the_first_checks_register_under_their_areas() {
     );
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+/// 01 S233, S236 (T5): the last-run line is shown as "Last run", not its id "previous-run", and
+/// the one name serves the ok line and the warning alike. Fails on the old code: the shown name
+/// was the id.
+#[test]
+fn the_previous_run_line_is_shown_as_last_run() {
+    use crate::previous_run::{check_result, PreviousExit};
+    let clean = check_result(&PreviousExit {
+        clean: true,
+        last_start: None,
+        dump: None,
+        crash_line: None,
+    });
+    assert_eq!(clean.check, "Last run");
+    let unclean = check_result(&PreviousExit {
+        clean: false,
+        last_start: None,
+        dump: None,
+        crash_line: None,
+    });
+    assert_eq!(unclean.check, "Last run");
+}

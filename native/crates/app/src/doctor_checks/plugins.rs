@@ -109,7 +109,7 @@ fn plugin_lines(plugins: &[PluginFact]) -> Vec<CheckResult> {
         };
         lines.push(row(
             AREA,
-            &format!("plugin {}", plugin.name),
+            &format!("Plugin {}", plugin.name),
             result,
             detail,
             fix,
@@ -119,7 +119,7 @@ fn plugin_lines(plugins: &[PluginFact]) -> Vec<CheckResult> {
     if lines.is_empty() {
         lines.push(row(
             AREA,
-            "plugins loaded",
+            "Plugin loading",
             Outcome::Ok,
             format!("{} found, none failed.", plugins.len()),
             "",
@@ -148,7 +148,7 @@ fn script_lines(scripts: &[ScriptFact], scope: &Scope) -> Vec<CheckResult> {
         };
         return vec![row(
             AREA,
-            "scripts loaded",
+            "Script loading",
             result,
             detail,
             fix,
@@ -160,7 +160,7 @@ fn script_lines(scripts: &[ScriptFact], scope: &Scope) -> Vec<CheckResult> {
         .map(|s| {
             row(
                 AREA,
-                &format!("script {}", s.name),
+                &format!("Script {}", s.name),
                 Outcome::Problem,
                 format!("The script did not load: {}", s.error),
                 "Open the Scripts page, fix the script file, and retry it.",
@@ -171,7 +171,7 @@ fn script_lines(scripts: &[ScriptFact], scope: &Scope) -> Vec<CheckResult> {
     if lines.is_empty() {
         lines.push(row(
             AREA,
-            "scripts loaded",
+            "Script loading",
             Outcome::Ok,
             format!("{} in the open profile, none failed.", scripts.len()),
             "",
@@ -206,7 +206,7 @@ pub(crate) fn checks() -> Vec<DoctorCheck> {
             name: "plugin-load-errors",
             run: Arc::new(|_scope: &Scope| match facts() {
                 Some(found) => plugin_lines(&found.plugins),
-                None => not_installed("plugins loaded", PLUGIN_SOURCE),
+                None => not_installed("Plugin loading", PLUGIN_SOURCE),
             }),
         },
         DoctorCheck {
@@ -215,7 +215,7 @@ pub(crate) fn checks() -> Vec<DoctorCheck> {
             name: "script-load-errors",
             run: Arc::new(|scope: &Scope| match facts() {
                 Some(found) => script_lines(&found.scripts, scope),
-                None => not_installed("scripts loaded", SCRIPT_SOURCE),
+                None => not_installed("Script loading", SCRIPT_SOURCE),
             }),
         },
     ]

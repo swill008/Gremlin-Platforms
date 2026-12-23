@@ -168,3 +168,29 @@ fn reading_skips_a_line_that_is_not_json_and_a_missing_file_is_empty() {
     assert_eq!(lines.len(), 2);
     assert_eq!(bytes, 51);
 }
+
+fn raw(name: &str) -> DeviceInfo {
+    DeviceInfo {
+        guid: "00000000-0000-0000-0000-000000000001".to_owned(),
+        name: name.to_owned(),
+        vendor_id: 0x231D,
+        product_id: 0x0200,
+        axes: Vec::new(),
+        axis_lookup: Vec::new(),
+        button_count: 0,
+        hat_count: 0,
+        vjoy_id: 0,
+    }
+}
+
+// Fails on the old code: `Seen::of` wrote the driver's padded name as it came (02 S151, S154):
+// " VKBsim Gladiator EVO R  " kept its padding.
+#[test]
+fn a_device_is_written_under_the_naming_rule_not_the_drivers_padding() {
+    let driver = raw(" VKBSim NXT  SEM THQ FSM.GA ");
+    assert_eq!(Seen::of(&driver, String::new()).name, "VKBSim NXT SEM THQ FSM.GA");
+    assert_eq!(
+        Seen::of(&driver, " VKBsim Gladiator EVO R  ".to_owned()).name,
+        "VKBsim Gladiator EVO R"
+    );
+}

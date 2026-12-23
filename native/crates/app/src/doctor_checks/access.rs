@@ -78,8 +78,21 @@ pub(super) fn folder_writable(dir: &Path) -> Result<(), String> {
     std::fs::remove_file(&probe).map_err(|e| format!("a test file could not be removed: {e}"))
 }
 
+/// What the administrator line looks at (named by its subject, never by a state: the line
+/// is ok for a normal user and for an administrator alike).
+pub(super) const ADMIN_CHECK: &str = "Administrator rights";
+
+/// "logs" as a name starts: "Logs".
+fn capitalised(label: &str) -> String {
+    let mut chars = label.chars();
+    chars
+        .next()
+        .map(|c| c.to_uppercase().chain(chars).collect())
+        .unwrap_or_default()
+}
+
 fn folder_row(label: &str, dir: &Path) -> CheckResult {
-    let check = format!("{label} folder can be written");
+    let check = format!("{} folder writing", capitalised(label));
     match folder_writable(dir) {
         Ok(()) => row(
             "access",
@@ -120,7 +133,7 @@ pub(super) fn elevated_row(elevated: Option<bool>) -> CheckResult {
     };
     row(
         "access",
-        "program runs as administrator",
+        ADMIN_CHECK,
         Outcome::Ok,
         detail,
         fix,
@@ -150,7 +163,7 @@ pub(crate) fn checks() -> Vec<DoctorCheck> {
                 let held = lock(slot()).clone();
                 match held {
                     Some(facts) => evaluate(&facts),
-                    None => not_installed("folders can be written"),
+                    None => not_installed("Logs folder writing"),
                 }
             }),
         },
@@ -162,7 +175,7 @@ pub(crate) fn checks() -> Vec<DoctorCheck> {
                 let held = lock(slot()).clone();
                 match held {
                     Some(facts) => vec![elevated_row(facts.elevated)],
-                    None => not_installed("program runs as administrator"),
+                    None => not_installed(ADMIN_CHECK),
                 }
             }),
         },

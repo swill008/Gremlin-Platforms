@@ -143,7 +143,7 @@ fn problem_words(code: u32) -> &'static str {
 
 /// The lines for one driver.
 fn driver_line(fact: &DriverFact) -> CheckResult {
-    let check = format!("{} is healthy", fact.name);
+    let check = format!("{} driver", fact.name);
     let line = |result, detail: String, fix: &str| row(AREA, &check, result, detail, fix, SOURCE);
     if fact.installed.is_empty() {
         return line(Outcome::Ok, "Not installed (optional).".to_owned(), "");
@@ -180,7 +180,7 @@ fn driver_line(fact: &DriverFact) -> CheckResult {
 }
 
 fn restart_line(pending: Option<bool>) -> CheckResult {
-    let check = "Windows waits for a restart";
+    let check = "Pending Windows restart";
     match pending {
         Some(true) => row(
             AREA,
@@ -219,7 +219,7 @@ pub(super) fn evaluate(facts: &DriverFacts) -> Vec<CheckResult> {
 fn unread(why: &str) -> Vec<CheckResult> {
     vec![row(
         AREA,
-        "drivers can be read",
+        "Driver list",
         Outcome::Warning,
         format!("The drivers could not be read: {why}"),
         "Open Tools > Drivers; if it also fails, restart the program.",

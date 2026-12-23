@@ -131,7 +131,7 @@ pub(super) fn health_lines(
 
 /// The modes line.
 pub(super) fn mode_lines(profile: Option<&Profile>, scope: &Scope) -> Vec<CheckResult> {
-    const CHECK: &str = "modes a binding can reach";
+    const CHECK: &str = "Reachable modes";
     let Some(profile) = profile else {
         return no_profile(CHECK);
     };
@@ -163,7 +163,7 @@ pub(super) fn mode_lines(profile: Option<&Profile>, scope: &Scope) -> Vec<CheckR
 
 /// The actions line.
 pub(super) fn action_lines(profile: Option<&Profile>, scope: &Scope) -> Vec<CheckResult> {
-    const CHECK: &str = "actions have a target";
+    const CHECK: &str = "Action targets";
     let Some(profile) = profile else {
         return no_profile(CHECK);
     };

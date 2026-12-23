@@ -476,7 +476,7 @@ pub fn device_name(guid: &str, model: Option<&ProfileModel>, env: &dyn EditEnv) 
         return guid.to_owned();
     };
     if let Some(name) = env.internal_name(&uid) {
-        return name;
+        return crate::naming::clean(&name);
     }
     let stored = || {
         model
@@ -497,10 +497,9 @@ pub fn device_name(guid: &str, model: Option<&ProfileModel>, env: &dyn EditEnv) 
         &|| env.driver_name(&uid),
     ];
     for find in finds {
-        let name = find();
-        let name = name.trim();
+        let name = crate::naming::clean(&find());
         if !name.is_empty() {
-            return name.to_owned();
+            return name;
         }
     }
     crate::modules::UNNAMED_DEVICE.to_owned()

@@ -311,7 +311,7 @@ pub(crate) fn results(facts: &Facts, scope: &Scope) -> Vec<CheckResult> {
     let full = scope.settings;
     if !facts.on {
         return vec![row(
-            "OSC is on",
+            "OSC",
             Outcome::Ok,
             "OSC is off: nothing listens, so nothing is checked.".to_owned(),
             "",
