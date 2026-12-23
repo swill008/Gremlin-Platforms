@@ -53,14 +53,12 @@ mod running_now;
 mod suggest;
 mod trace_rows;
 pub use error::DiagError;
-<<<<<<< HEAD
 mod scrub;
 pub use scrub::{
     folder_pairs, known_folder_marks, known_folders, scrub, scrub_folders, scrub_name, scrub_text,
     user_folders, user_names, Folder,
 };
 pub(crate) use scrub::{matches_at, path_name, replace_name};
-=======
 // The tour build's pieces (01 S251-S254, S213): the file tree, Suggested, the zip's size, the
 // privacy check kept per file, the description in README.txt, Running now, the countdown rows.
 pub use file_rows::{files_by_part, is_older_copy, FileRow, PartFiles, ZipPlan, REPORT_ID};
@@ -69,7 +67,6 @@ pub use readme_top::{readme, DESCRIPTION_HEADING};
 pub use running_now::{Needs, RunningSection, SECTIONS as RUNNING_SECTIONS};
 pub use suggest::{suggested, zip_estimate};
 pub use trace_rows::{CountdownRows, RowSwitch, COUNTDOWN_ROWS};
->>>>>>> tour/diag-core
 
 pub const USER: &str = "<user name>";
 /// What a folder prefix becomes in the zip's texts (see [`scrub_folders`]).
