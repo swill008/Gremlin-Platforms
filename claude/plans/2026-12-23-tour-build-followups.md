@@ -1,6 +1,7 @@
 # Tour build: follow-ups from the group reports (lead's list)
 
 ## Lead wiring at the merges
+- After wave 2: the USER trace line kind word "tick" (core/src/trace_user.rs UserKind::Tick, sent by theme/Gremlin/Menus/commands.js) is read on the Trace tab; rename it to "select" in both together (W-CORE note; T21).
 - After DIAG round 4 merges: one agent moves the whole Save gathering (device exports, History, module files, Windows Event Log) onto the save worker; the window shows progress (user 11:24, 4 a; spec S212 changed in 42b21bde7).
 - DIAG merge: S254 (user "approved" 2 a, 10:46): the Running now State section writes the open profile's name and path only when The open profile is selected; otherwise "a profile is open" and whether it is running. Code in os_win running_now.rs / app diag_source/running.rs after DIAG-RUNNING2, with a test.
 (app tests: run with --features gremlin_app/qt, or most of them are not built)
