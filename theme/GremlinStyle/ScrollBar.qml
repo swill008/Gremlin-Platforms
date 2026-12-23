@@ -16,8 +16,9 @@ T.ScrollBar {
     implicitHeight: Math.max(implicitBackgroundHeight + topInset + bottomInset,
                              implicitContentHeight + topPadding + bottomPadding)
 
-    // Only when there is something to scroll (gripe 104), whatever the policy:
-    // "always on" still draws nothing for a view that fits.
+    // Shown whenever there is something to scroll (01 S195, T8), whatever the
+    // policy: never only while in use, so rows below the fold are never silently
+    // hidden. A view that fits draws nothing. Only AlwaysOff hides it.
     visible: control.policy !== T.ScrollBar.AlwaysOff && control.size < 1.0
     minimumSize: orientation === Qt.Horizontal ? height / width : width / height
 
@@ -45,7 +46,7 @@ T.ScrollBar {
     states: [
         State {
             name: "active"
-            when: control.policy === T.ScrollBar.AlwaysOn || (control.active && control.size < 1.0)
+            when: control.policy !== T.ScrollBar.AlwaysOff && control.size < 1.0
         }
     ]
 
@@ -53,14 +54,6 @@ T.ScrollBar {
         Transition {
             to: "active"
             NumberAnimation { targets: [control.contentItem, control.background]; property: "opacity"; to: 1.0 }
-        },
-        Transition {
-            from: "active"
-            SequentialAnimation {
-                PropertyAction{ targets: [control.contentItem, control.background]; property: "opacity"; value: 1.0 }
-                PauseAnimation { duration: 3000 }
-                NumberAnimation { targets: [control.contentItem, control.background]; property: "opacity"; to: 0.0 }
-            }
         }
     ]
 }

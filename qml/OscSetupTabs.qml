@@ -161,8 +161,6 @@ ColumnLayout {
                 contentHeight: _feedback.implicitHeight + Style.dp(24)
                 boundsBehavior: Flickable.StopAtBounds
                 ScrollBar.vertical: ScrollBar {
-                    policy: _feedbackPage.contentHeight > _feedbackPage.height
-                            ? ScrollBar.AsNeeded : ScrollBar.AlwaysOff
                 }
                 OscFeedbackSection {
                     id: _feedback

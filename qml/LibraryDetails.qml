@@ -219,8 +219,6 @@ ColumnLayout {
             // Edited in place (S78); a long one scrolls in its box.
             ScrollView {
                 visible: !_pane.brief
-                ScrollBar.vertical.policy: _description.implicitHeight > height
-                    ? ScrollBar.AlwaysOn : ScrollBar.AsNeeded
                 Layout.fillWidth: true
                 // Not the text's own width: a wide text must not set the pane's width.
                 Layout.preferredWidth: 0

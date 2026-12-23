@@ -610,7 +610,7 @@ ApplicationWindow {
                             contentWidth: width
                             contentHeight: _rowsColumn.height
                             boundsBehavior: Flickable.StopAtBounds
-                            ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
+                            ScrollBar.vertical: ScrollBar {}
 
                             // The rows in view, for the Showing line.
                             function firstShown() {

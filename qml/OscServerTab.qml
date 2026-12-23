@@ -126,7 +126,6 @@ Flickable {
     contentHeight: _column.implicitHeight + Style.dp(24)
     boundsBehavior: Flickable.StopAtBounds
     ScrollBar.vertical: ScrollBar {
-        policy: _root.contentHeight > _root.height ? ScrollBar.AsNeeded : ScrollBar.AlwaysOff
     }
 
     component SettingField: JGTextField {

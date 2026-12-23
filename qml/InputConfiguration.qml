@@ -74,7 +74,6 @@ Item {
             id: _list
             Layout.fillHeight: true
             Layout.fillWidth: true
-            scrollbarAlwaysVisible: true
             enabled: !editorLocked
             model: _root.inputItemModel
             delegate: _entryDelegate

@@ -159,7 +159,7 @@ ApplicationWindow {
             contentWidth: width
             contentHeight: _column.implicitHeight
             boundsBehavior: Flickable.StopAtBounds
-            ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
+            ScrollBar.vertical: ScrollBar {}
 
             ColumnLayout {
                 id: _column

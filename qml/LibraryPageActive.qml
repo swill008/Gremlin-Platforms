@@ -102,7 +102,6 @@ Item {
         // The scroll bar stands beside the content, in sight while there is more below.
         rightPadding: Style.dp(14)
         contentWidth: availableWidth
-        ScrollBar.vertical.policy: contentHeight > availableHeight ? ScrollBar.AlwaysOn : ScrollBar.AsNeeded
         clip: true
 
         ColumnLayout {
@@ -150,6 +149,11 @@ Item {
                     RadioButton {
                         actionId: "library.page.edits"
                         objectName: "libraryEdits_replace"
+                        // The title is the user's: never past the page (01 S196, T26).
+                        // Cut with "…", the whole text in the tool tip.
+                        Layout.fillWidth: true
+                        ToolTip.visible: hovered && contentItem.truncated
+                        ToolTip.text: text
                         text: "Replace “" + (_page.edited ? _page.edited.title : "") + "” with my edits"
                         checked: _page.edits === "replace"
                         onClicked: Window.window.act(actionId, { value: "replace" })

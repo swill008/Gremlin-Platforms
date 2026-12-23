@@ -102,7 +102,6 @@ Item {
             clip: true
             model: _page.items
             ScrollBar.vertical: ScrollBar {
-                policy: _list.contentHeight > _list.height ? ScrollBar.AlwaysOn : ScrollBar.AsNeeded
             }
             delegate: RowLayout {
                 required property var modelData

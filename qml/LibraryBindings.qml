@@ -146,7 +146,6 @@ ColumnLayout {
             boundsBehavior: Flickable.StopAtBounds
             spacing: -1
             ScrollBar.vertical: ScrollBar {
-                policy: _list.contentHeight > _list.height ? ScrollBar.AlwaysOn : ScrollBar.AsNeeded
             }
 
             delegate: Item {

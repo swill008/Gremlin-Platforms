@@ -46,7 +46,7 @@ Item {
             contentHeight: _flow.implicitHeight
             boundsBehavior: Flickable.StopAtBounds
             interactive: _pane.dragLocks === 0
-            ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
+            ScrollBar.vertical: ScrollBar {}
 
             // Empty space: a left-drag draws the selection box
             // (D-03-HOME-BAND) and never scrolls the page (the wheel and

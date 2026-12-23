@@ -461,7 +461,6 @@ ApplicationWindow {
         JGListView {
             id: _axisView
 
-            scrollbarAlwaysVisible: true
             spacing: Style.dp(10)
             Layout.fillWidth: true
             Layout.fillHeight: true

@@ -752,7 +752,7 @@ Item {
             interactive: contentWidth > width
             contentWidth: Math.max(width, _viewRow.implicitWidth)
             contentHeight: height
-            ScrollBar.horizontal: ScrollBar { policy: ScrollBar.AsNeeded }
+            ScrollBar.horizontal: ScrollBar {}
 
             RowLayout {
                 id: _viewRow
@@ -776,7 +776,7 @@ Item {
                     interactive: contentHeight > height
                     contentWidth: width
                     contentHeight: _padColumn.implicitHeight
-                    ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
+                    ScrollBar.vertical: ScrollBar {}
 
                     ColumnLayout {
                         id: _padColumn
@@ -887,7 +887,7 @@ Item {
                         flickableDirection: Flickable.VerticalFlick
                         contentWidth: Math.max(width, _btnGrid.implicitWidth)
                         contentHeight: Math.max(height, _btnCol.implicitHeight)
-                        ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
+                        ScrollBar.vertical: ScrollBar {}
 
                         // The claimed buttons, then (03 S158) the not-claimed section right under
                         // them, scrolling with them.
