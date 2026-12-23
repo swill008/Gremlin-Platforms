@@ -553,7 +553,9 @@ def test_a_sticks_out_of_step_check_is_named_after_it_and_found_by_its_key(
     device = str(_tick(items, "traceTick_device_")["name"]).split("_", 2)[2]
     oos = "traceTick_oos_Out-of-step check"
     off = wtools.first(items, oos)["color"]
-    ui.act(LOG, "liveLog.trace.select", row=f"{device} / Out-of-step check", checked=True)
+    ui.act(
+        LOG, "liveLog.trace.select", row=f"{device} / Out-of-step check", checked=True
+    )
     wtools.wait(
         ui,
         LOG,

@@ -35,6 +35,8 @@ import re
 import sys
 from pathlib import Path
 
+import pytest
+
 _ROOT = Path(__file__).resolve().parents[2]
 
 # tick used for a checkbox.
@@ -73,14 +75,18 @@ ALLOW_NEAR: dict[str, str] = {
     "two ticks in a row": "a poll tick (15)",
     '"Needs a Run" reads badly': "names the old wording to say it is gone (13 S147)",
     'not "Needs a Run"': "names the old wording to say it is gone (13 S147)",
-    '"each window remembers its own tick"': "the user's own words, quoted in a list (01 S134, S141, gripe 115)",
+    '"each window remembers its own tick"': (
+        "the user's own words, quoted in a list (01 S134, S141, gripe 115)"
+    ),
 }
 
 # Statements that define the rule and so name the old words.
 _RULE_STATEMENTS = (("13-control-api.md", "- **S160** "),)
 
 # "instead of tick and untick": naming the old word to say it is gone.
-_NAMING_OLD = re.compile(r"(?:instead of|rather than)\s+(?:\w+\s+){0,2}$", re.IGNORECASE)
+_NAMING_OLD = re.compile(
+    r"(?:instead of|rather than)\s+(?:\w+\s+){0,2}$", re.IGNORECASE
+)
 
 # Rows of the glossary that define the rule itself (they name the words).
 _GLOSSARY_RULE_ROWS = (
@@ -354,12 +360,15 @@ def test_iss_scan_reads_only_string_literals() -> None:
 
 
 def test_json_scan_reads_only_string_values() -> None:
-    js = '{\n  "tickSeconds": 30,\n  "help": "Tick the box",\n  "list": ["Untick it"]\n}\n'
+    js = (
+        '{\n  "tickSeconds": 30,\n  "help": "Tick the box",\n'
+        '  "list": ["Untick it"]\n}\n'
+    )
     assert [t for _n, t in json_texts(js)] == ["Tick the box", "Untick it"]
 
 
 def test_scan_all_covers_plugins_installer_and_plugin_json(
-    tmp_path: Path, monkeypatch
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """scan_all reads plugins/**/*.qml, plugins/**/*.json and the installer."""
     (tmp_path / "plugins" / "p" / "ui").mkdir(parents=True)

@@ -22,24 +22,29 @@ Any other show: kind fails, so a new kind needs a checker here.
 import json
 import re
 from pathlib import Path
+from typing import Any
 
 ROOT = Path(__file__).resolve().parents[2]
 HELP_DIR = ROOT / "qml" / "help"
 LAYOUT_RS = ROOT / "native/crates/ui/src/backends/options_window/layout.rs"
 OPTIONS_GOLDEN = ROOT / "test/golden_files/options_backend.json"
 
+Link = tuple[str, int, str]  # (file name, line, href)
+Broken = tuple[str, int, str, str]  # (file name, line, href, kind)
+Menus = set[tuple[str, ...]]  # normalised menu paths
 
-def _read(path):
+
+def _read(path: Path | str) -> str:
     return Path(path).read_text(encoding="utf-8")
 
 
-def _unescape(text):
+def _unescape(text: str) -> str:
     """Decode the JS/QML string escapes that appear in titles and hrefs."""
     text = re.sub(r"\\u([0-9a-fA-F]{4})", lambda m: chr(int(m.group(1), 16)), text)
     return text.replace('\\"', '"').replace("\\'", "'").replace("\\\\", "\\")
 
 
-def _norm(text):
+def _norm(text: str) -> str:
     """MainHelp.norm: no "…", "..." or "&", trimmed, lowercase."""
     return text.replace("…", "").replace("...", "").replace("&", "").strip().lower()
 
@@ -51,7 +56,7 @@ _HREF = re.compile(r'href=\\?"(show:[^"\\]*)\\?"')
 _SHOW_CALL = re.compile(r'\b_show\("([^"]*)"\)')
 
 
-def help_links():
+def help_links() -> list[Link]:
     """[(file name, line, href)] for every show: link in qml/help/*.js."""
     out = []
     for path in sorted(HELP_DIR.glob("*.js")):
@@ -65,7 +70,7 @@ def help_links():
     return out
 
 
-def split_link(href):
+def split_link(href: str) -> tuple[str, str]:
     """("option", "Dark mode") for "show:option/Dark mode"."""
     rest = href[len("show:"):]
     kind, _, target = rest.partition("/")
@@ -74,18 +79,21 @@ def split_link(href):
 
 # ---- option labels (layout.rs) ----------------------------------------------
 
-def _rust_table(text, name):
+def _rust_table(text: str, name: str) -> list[tuple[str, str]]:
     """The pairs of strings in `const NAME: ... = &[ ... ];`."""
     body = re.search(r"const %s\b.*?\n\];" % name, text, re.S).group(0)
     return re.findall(r'\(\s*"([^"]*)",\s*"([^"]*)",?\s*\)', body)
 
 
-def _spaced_title(name):
+def _spaced_title(name: str) -> tuple[str, str]:
     name = re.sub(r"^[0-9]+-", "", name)
     return re.sub(r"[_-]+", " ", name).capitalize(), name
 
 
-def option_labels(layout_text=None, golden=None):
+def option_labels(
+    layout_text: str | None = None,
+    golden: dict[str, Any] | None = None,
+) -> set[str]:
     """Every label Options may show (lowercased, trimmed), from their owners."""
     text = layout_text if layout_text is not None else _read(LAYOUT_RS)
     entry_titles = dict(_rust_table(text, "ENTRY_TITLES"))
@@ -112,13 +120,13 @@ def option_labels(layout_text=None, golden=None):
         else:
             placed.append((group, value))
 
-    def title_of(name):
+    def title_of(name: str) -> str:
         shown = re.sub(r"^[0-9]+-", "", name)
         if shown in entry_titles:
             return entry_titles[shown]
         return _spaced_title(name)[0]
 
-    def row_name(key):
+    def row_name(key: tuple[str, ...]) -> str:
         return key_titles.get("/".join(key)) or title_of(key[2])
 
     names = {}
@@ -152,7 +160,7 @@ def option_labels(layout_text=None, golden=None):
 
 # ---- menus (MainMenuBar.qml + main_commands.js) -------------------------------
 
-def command_texts():
+def command_texts() -> dict[str, str]:
     """{command id: menu text} from qml/main_commands.js."""
     out = {}
     for m in re.finditer(r'\bid:\s*"([\w.]+)",\s*text:\s*"((?:[^"\\]|\\.)*)"',
@@ -161,9 +169,16 @@ def command_texts():
     return out
 
 
-def menu_paths(menubar_text=None, texts=None):
+def menu_paths(
+    menubar_text: str | None = None,
+    texts: dict[str, str] | None = None,
+) -> Menus:
     """The set of normalised menu paths, e.g. ("tools", "device setup", "hidhide")."""
-    source = menubar_text if menubar_text is not None else _read(ROOT / "qml/MainMenuBar.qml")
+    source = (
+        menubar_text
+        if menubar_text is not None
+        else _read(ROOT / "qml/MainMenuBar.qml")
+    )
     texts = texts if texts is not None else command_texts()
     paths = set()
     stack = []  # (brace depth at the opening, title)
@@ -196,7 +211,7 @@ def menu_paths(menubar_text=None, texts=None):
 
 # ---- toolbar, modebar, option pages, Device Mapping Editor ---------------------
 
-def toolbar_names():
+def toolbar_names() -> set[str]:
     names = {"run", "stop", "run the profile", "stop the profile"}
     for line in _read(ROOT / "qml/MainToolbar.qml").splitlines():
         if re.match(r"\s*(caption|tooltip):", line):
@@ -205,25 +220,37 @@ def toolbar_names():
     return names
 
 
-def modebar_names():
+def modebar_names() -> set[str]:
     text = _read(ROOT / "qml/MainHelp.qml")
     body = re.search(r"function modeBarControl.*?\n    \}", text, re.S).group(0)
     return {_norm(s) for s in re.findall(r'want === "([^"]*)"', body)}
 
 
-def option_pages():
-    body = re.search(r"var _optionPages = \[([^\]]*)\]", _read(ROOT / "qml/help_links.js"))
+def option_pages() -> set[str]:
+    body = re.search(
+        r"var _optionPages = \[([^\]]*)\]", _read(ROOT / "qml/help_links.js")
+    )
     return set(re.findall(r'"([^"]+)"', body.group(1)))
 
 
-def dme_targets():
-    body = re.search(r"deviceMappingEditorTargets: \[([^\]]*)\]", _read(ROOT / "qml/MainHelp.qml"))
+def dme_targets() -> set[str]:
+    body = re.search(
+        r"deviceMappingEditorTargets: \[([^\]]*)\]", _read(ROOT / "qml/MainHelp.qml")
+    )
     return set(re.findall(r'"([^"]+)"', body.group(1)))
 
 
 # ---- the check ----------------------------------------------------------------
 
-def broken_links(links, labels, menus, toolbar, modebar, pages, dme):
+def broken_links(
+    links: list[Link],
+    labels: set[str],
+    menus: Menus,
+    toolbar: set[str],
+    modebar: set[str],
+    pages: set[str],
+    dme: set[str],
+) -> list[Broken]:
     """[(file, line, href, why)] for the links that name nothing real."""
     broken = []
     for fname, number, href in links:
@@ -247,35 +274,46 @@ def broken_links(links, labels, menus, toolbar, modebar, pages, dme):
     return broken
 
 
-def _nearest(target, candidates):
+def _nearest(target: str, candidates: set[str]) -> str:
     import difflib
-    close = difflib.get_close_matches(target.strip().lower(), sorted(candidates), n=1, cutoff=0.4)
+    close = difflib.get_close_matches(
+        target.strip().lower(), sorted(candidates), n=1, cutoff=0.4
+    )
     return close[0] if close else "(none)"
 
 
-def _all_broken():
+def _all_broken() -> tuple[list[Broken], set[str], Menus]:
     labels = option_labels()
     menus = menu_paths()
-    args = (labels, menus, toolbar_names(), modebar_names(), option_pages(), dme_targets())
+    args = (
+        labels,
+        menus,
+        toolbar_names(),
+        modebar_names(),
+        option_pages(),
+        dme_targets(),
+    )
     return broken_links(help_links(), *args), labels, menus
 
 
-def _describe(broken, labels, menus):
+def _describe(broken: list[Broken], labels: set[str], menus: Menus) -> str:
     lines = []
     for fname, number, href, kind in broken:
         target = split_link(href)[1]
         pool = labels if kind == "option" else {"/".join(p) for p in menus}
-        lines.append("%s:%d  %s  (nearest: %s)" % (fname, number, href, _nearest(target, pool)))
+        lines.append(
+            "%s:%d  %s  (nearest: %s)" % (fname, number, href, _nearest(target, pool))
+        )
     return "\n".join(lines)
 
 
-def test_there_are_links_of_every_known_kind():
+def test_there_are_links_of_every_known_kind() -> None:
     kinds = {split_link(h)[0] for _f, _n, h in help_links()}
     assert {"option", "menu", "toolbar", "modebar", "optionpage",
             "devicemappingeditor"} <= kinds
 
 
-def test_owners_were_read():
+def test_owners_were_read() -> None:
     # Guards the readers: an empty owner would make every link look broken
     # (or, worse, a stale reader pass nothing).
     assert "refresh axes when the profile starts" in option_labels()
@@ -287,15 +325,23 @@ def test_owners_were_read():
     assert "chipsSide" in dme_targets()
 
 
-def test_every_show_link_names_something_real():
+def test_every_show_link_names_something_real() -> None:
     broken, labels, menus = _all_broken()
-    assert not broken, "Help links that name nothing real:\n" + _describe(broken, labels, menus)
+    report = _describe(broken, labels, menus)
+    assert not broken, "Help links that name nothing real:\n" + report
 
 
-def test_a_wrong_label_fails():
+def test_a_wrong_label_fails() -> None:
     labels = option_labels()
     menus = menu_paths()
-    args = (labels, menus, toolbar_names(), modebar_names(), option_pages(), dme_targets())
+    args = (
+        labels,
+        menus,
+        toolbar_names(),
+        modebar_names(),
+        option_pages(),
+        dme_targets(),
+    )
     good = [("t.js", 1, "show:option/Refresh axes when the profile starts"),
             ("t.js", 2, "show:menu/File/Save Profile"),
             ("t.js", 3, "show:toolbar/Run")]

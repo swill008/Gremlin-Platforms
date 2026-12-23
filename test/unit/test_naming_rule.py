@@ -26,7 +26,8 @@ _SQUEEZE = 'split_whitespace().collect::<Vec<_>>().join(" ")'
 
 
 def _flat(text: str) -> str:
-    """The text without any white space, so a chain rustfmt wrapped over several lines matches."""
+    """The text without any white space, so a chain rustfmt wrapped over several
+    lines matches."""
     return re.sub(r"\s+", "", text)
 
 
@@ -77,7 +78,9 @@ def test_only_the_naming_owner_squeezes_white_space() -> None:
 
 
 def test_the_squeeze_matcher_sees_a_wrapped_chain() -> None:
-    wrapped = "name\n    .split_whitespace()\n    .collect::<Vec<_>>()\n    .join(\" \")"
+    wrapped = (
+        "name\n    .split_whitespace()\n    .collect::<Vec<_>>()\n    .join(\" \")"
+    )
     assert has_squeeze(wrapped)
     assert has_squeeze(f"let x = {_SQUEEZE};")
     assert not has_squeeze("name.split_whitespace().collect::<Vec<_>>().join(\",\")")

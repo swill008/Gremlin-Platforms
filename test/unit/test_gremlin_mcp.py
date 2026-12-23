@@ -1012,7 +1012,8 @@ def test_the_action_tools_leave_out_the_arguments_not_given(
 
 
 def test_trace_set_takes_exactly_the_arguments_trace_set_declares() -> None:
-    """13 S87: devices, controls (a list), oos, rows, axis_rate, keep_on; no osc, no max_mb."""
+    """13 S87: devices, controls (a list), oos, rows, axis_rate, keep_on;
+    no osc, no max_mb."""
     tools = {t.name: t for t in asyncio.run(server.mcp.list_tools())}
     props = tools["gremlin_trace_set"].input_schema["properties"]
     assert sorted(props) == [

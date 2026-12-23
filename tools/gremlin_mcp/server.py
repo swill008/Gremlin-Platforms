@@ -1728,7 +1728,9 @@ def gremlin_trace_set(
     devices: Annotated[
         dict[str, Any] | None,
         Field(
-            description='{"<device guid>": true|false}: select every control of a device.'
+            description=(
+                '{"<device guid>": true|false}: select every control of a device.'
+            )
         ),
     ] = None,
     controls: Annotated[
