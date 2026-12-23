@@ -38,8 +38,8 @@ impl DiagnosticsEnv for Fake {
             text.into()
         }
     }
-    fn collect(&self, ticked: &[String]) -> bool {
-        let include_profile = ticked.iter().any(|t| t == "profile");
+    fn collect(&self, selection: &Selection) -> bool {
+        let include_profile = selection.part_ids().iter().any(|t| t == "profile");
         let mut st = self.state.lock().unwrap();
         st.collects.push(include_profile);
         !st.fail_collect
@@ -82,10 +82,13 @@ fn diagnostics_matches_python() {
                     let before = fake.state.lock().unwrap().errors.len();
                     result = json!(model.save_async(
                         str_of(&op[1]),
-                        &if op[2].as_bool().unwrap() {
-                            vec!["profile".to_string()]
-                        } else {
-                            vec![]
+                        &Selection {
+                            files: if op[2].as_bool().unwrap() {
+                                vec![("profile".to_string(), "profile.xml".to_string())]
+                            } else {
+                                vec![]
+                            },
+                            ..Selection::default()
                         },
                     ));
                     let errors = fake.state.lock().unwrap().errors.clone();
@@ -176,4 +179,30 @@ fn normalize_level_matches_python() {
     for row in golden["normalize"].as_array().unwrap() {
         assert_eq!(json!(normalize_level(row[0].as_str())), row[1], "{row}");
     }
+}
+
+/// 01 S253: after a save the window knows the zip it wrote, for Show Zip File; nothing while a
+/// zip is written or after a failed save. Fails to build on the old code (no `saved_path`).
+#[test]
+fn show_zip_file_knows_the_zip_only_after_a_good_save() {
+    let fake = Arc::new(Fake::default());
+    let mut model = Diagnostics::new(fake.clone());
+    let selection = Selection {
+        files: vec![("logs".to_owned(), "system.log".to_owned())],
+        description: "It froze".to_owned(),
+        ..Selection::default()
+    };
+    assert_eq!(model.saved_path(), None);
+    assert!(model.save_async("C:\\out\\diag", &selection));
+    assert_eq!(model.saved_path(), None, "still being written");
+    model.finish(true, "Diagnostics saved to C:\\out\\diag.zip.");
+    assert_eq!(model.saved_path(), Some("C:\\out\\diag.zip"));
+    assert!(model.save_async("C:\\out\\second.zip", &selection));
+    model.finish(false, "Diagnostics not saved.");
+    assert_eq!(
+        model.saved_path(),
+        None,
+        "the failed one has no zip to show"
+    );
+    assert_eq!(selection.part_ids(), ["logs"]);
 }

@@ -388,3 +388,88 @@ fn profile_load_reads_the_file_once_and_leaves_the_runs_copy_to_the_window() {
     assert_eq!(engine.state()["profile"], "");
     w.finish();
 }
+
+/// A window thread that runs each posted job at once (from another thread: never "main").
+struct Answers;
+
+impl MainThread for Answers {
+    fn is_main(&self) -> bool {
+        false
+    }
+    fn post(&self, job: Box<dyn FnOnce() + Send>) {
+        job();
+    }
+}
+
+/// A window thread that never gets to its jobs (a busy or frozen one).
+#[derive(Default)]
+struct Frozen(Mutex<Vec<Box<dyn FnOnce() + Send>>>);
+
+impl MainThread for Frozen {
+    fn is_main(&self) -> bool {
+        false
+    }
+    fn post(&self, job: Box<dyn FnOnce() + Send>) {
+        lock(&self.0).push(job);
+    }
+}
+
+/// 01 S254: Save Diagnostics' Running now reads `state` from any thread. The window's own fields
+/// (profile, title, unsaved, run, paused, mode) come through one hop to the window's thread;
+/// a window thread that doesn't answer within the limit leaves the engine's own six facts with
+/// the reason (REVIEW-DIAG3 3: no nulls over what the engine knew), and the engine's part and
+/// how the previous run ended are there either way. Fails on the old code: there was no
+/// `state_now`, so the Running now file had the engine's part only (it doesn't compile there);
+/// the code before REVIEW-DIAG3 3 wrote null over the engine's six facts.
+#[test]
+fn the_running_now_state_reads_the_windows_fields_through_a_bounded_hop() {
+    let w = world("ctl-state-now");
+    let engine = Arc::clone(w.runtime.engine().unwrap());
+    let window = Arc::new(FakeWindow::default());
+    *lock(&window.path) = "C:\\profiles\\one.xml".to_owned();
+    *lock(&window.unsaved) = true;
+    *lock(&window.mode) = "Flight".to_owned();
+    let limit = Duration::from_millis(50);
+    let answered = state_now(
+        Arc::clone(&engine),
+        Some(window.clone() as Arc<dyn Window>),
+        &Answers,
+        limit,
+    );
+    assert_eq!(answered["profile"], "C:\\profiles\\one.xml", "{answered}");
+    assert_eq!(answered["profile_name"], "one.xml");
+    assert_eq!(answered["unsaved"], true);
+    assert_eq!(answered["run"], "stopped");
+    assert_eq!(answered["mode"], "Flight");
+    assert!(answered.get("window_error").is_none(), "{answered}");
+    assert!(answered.get("previous_exit").is_some(), "{answered}");
+    let frozen = Frozen::default();
+    let late = state_now(
+        Arc::clone(&engine),
+        Some(window as Arc<dyn Window>),
+        &frozen,
+        limit,
+    );
+    let own = engine.state();
+    for field in [
+        "profile",
+        "profile_name",
+        "unsaved",
+        "run",
+        "paused",
+        "mode",
+    ] {
+        assert!(!own[field].is_null(), "{field}: {own}");
+        assert_eq!(late[field], own[field], "{field}: {late}");
+    }
+    assert_ne!(late["profile"], "C:\\profiles\\one.xml", "{late}");
+    assert_eq!(
+        late["window_error"], "The window's own facts took over 0.05 s and wasn't done.",
+        "{late}"
+    );
+    assert_eq!(late["api_version"], engine.state()["api_version"]);
+    assert!(late.get("previous_exit").is_some(), "{late}");
+    let none = state_now(Arc::clone(&engine), None, &Answers, limit);
+    assert_eq!(none["window_error"], "The main window isn't built yet.");
+    w.finish();
+}

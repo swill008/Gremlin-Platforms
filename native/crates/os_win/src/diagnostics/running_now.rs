@@ -11,7 +11,8 @@ use gremlin_core::doctor::Scope;
 pub const FILE_NAME: &str = "running-now.txt";
 
 /// Which part a section's full text needs (01 S236: profile, settings and network details are
-/// in full only when that part is selected).
+/// in full only when that part is selected; the Health findings and the open profile's name
+/// and path in the State section are profile details, S254).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Needs {
     Nothing,
@@ -21,11 +22,11 @@ pub enum Needs {
 
 /// The sections, in the file's order: (id, heading, what its full text needs).
 pub const SECTIONS: [(&str, &str, Needs); 10] = [
-    ("state", "State", Needs::Nothing),
+    ("state", "State", Needs::Profile),
     ("threads", "Threads and the input queue", Needs::Nothing),
     ("stacks", "Stack sample of every thread", Needs::Nothing),
     ("memory", "Memory", Needs::Nothing),
-    ("health", "Health findings", Needs::Nothing),
+    ("health", "Health findings", Needs::Profile),
     ("last-run", "Last run and the crash list", Needs::Nothing),
     ("hidhide", "HidHide", Needs::Settings),
     ("screens", "Screens", Needs::Nothing),
@@ -74,4 +75,85 @@ pub fn build(sections: &[RunningSection], scope: Scope) -> String {
         }
     }
     out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// 01 S236, S254: the Health findings name the open profile's devices, inputs and actions,
+    /// so the file gives their count only when The open profile isn't selected. Fails on the
+    /// old code: the section needed nothing, so every finding was written in full.
+    #[test]
+    fn the_health_findings_are_counts_only_without_the_open_profile() {
+        let health = RunningSection {
+            id: "health",
+            full: Ok(
+                "1 binding\nT.16000M / Default / Button 3 (Remap): unbound: no action\n".into(),
+            ),
+            short: "1 binding with findings".into(),
+        };
+        let sections = [health];
+        let off = Scope {
+            profile: false,
+            settings: true,
+        };
+        let text = build(&sections, off);
+        assert!(
+            text.contains("== Health findings ==\n1 binding with findings"),
+            "{text}"
+        );
+        assert!(
+            text.contains("\"The open profile\" isn't selected"),
+            "{text}"
+        );
+        assert!(
+            !text.contains("T.16000M") && !text.contains("Button 3"),
+            "{text}"
+        );
+        let on = Scope {
+            profile: true,
+            settings: false,
+        };
+        let text = build(&sections, on);
+        assert!(
+            text.contains("T.16000M / Default / Button 3 (Remap)"),
+            "{text}"
+        );
+        assert!(!text.contains("Details left out"), "{text}");
+    }
+
+    /// 01 S254 (the user's answer 2 a): the open profile's name and path in the State section
+    /// are profile details, so without The open profile selected the section says only that a
+    /// profile is open and whether it is running. Fails on the old code: the State section
+    /// needed nothing, so the name and path were always written.
+    #[test]
+    fn the_state_section_gives_no_profile_name_or_path_without_the_open_profile() {
+        let state = RunningSection {
+            id: "state",
+            full: Ok(
+                "{\"profile\": \"C:\\\\Profiles\\\\Hornet.xml\", \"profile_name\": \"Hornet.xml\"}"
+                    .into(),
+            ),
+            short: "A profile is open; it isn't running.".into(),
+        };
+        let sections = [state];
+        let off = Scope {
+            profile: false,
+            settings: true,
+        };
+        let text = build(&sections, off);
+        assert!(
+            text.contains("== State ==\nA profile is open; it isn't running.\n"),
+            "{text}"
+        );
+        assert!(
+            text.contains("\"The open profile\" isn't selected"),
+            "{text}"
+        );
+        assert!(!text.contains("Hornet"), "{text}");
+        let text = build(&sections, Scope::FULL);
+        assert!(text.contains("Hornet.xml"), "{text}");
+        assert!(!text.contains("Details left out"), "{text}");
+    }
 }

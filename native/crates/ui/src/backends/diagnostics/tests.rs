@@ -14,6 +14,7 @@ use gremlin_os_win::diagnostics::{DiagError, Plan as ZipPlan, ProfileFacts};
 use serde_json::{json, Value};
 
 use super::*;
+use crate::diagnostics_window::{choice::Choice, tree::Tree};
 use crate::test_log::{capture_logs, logged};
 
 const GOLDEN: &str =
@@ -177,8 +178,26 @@ impl TraceControl for NoTrace {
     fn tick_device(&self, _id: &str, _on: bool) {}
 }
 
+impl RowSwitch for NoTrace {
+    fn row_on(&self, _key: &str) -> bool {
+        false
+    }
+    fn set_row(&self, _key: &str, _on: bool) {}
+}
+
 fn plan_of(plan: Plan) -> ZipPlan {
     *plan.downcast::<ZipPlan>().expect("a zip plan")
+}
+
+/// [`DiagnosticsBackend::save_selected`] telling nothing back.
+fn save_quietly(b: &RustDiagnosticsBackend, plan: Plan, dest: &Path) -> Saved {
+    b.save_selected(
+        plan,
+        &dest.display().to_string(),
+        Box::new(|| {}),
+        &|_, _, _| {},
+    )
+    .expect("a result")
 }
 
 fn zip_entries(path: &Path, base: &Path) -> Vec<Value> {
@@ -404,36 +423,78 @@ fn zips_written_on_worker_threads_at_once_are_all_whole() {
     assert!(!first.is_empty());
 }
 
-/// Fails on the old code: the backend had no tick list, sizes or ticked-parts collect.
+/// 01 S251, S252: the parts come at once (the report first, always included), before any
+/// file is read. Fails to build on the old code (`PartInfo` had no `fixed`; no report part).
 #[test]
-fn the_parts_come_quick_with_no_sizes_and_the_sizes_follow_the_one_list() {
+fn the_parts_come_at_once_with_the_report_first() {
     let base = fresh("parts");
     let b = backend(&base, None, "", "");
     let parts = b.parts();
     let ids: Vec<&str> = parts.iter().map(|p| p.id.as_str()).collect();
-    let want: Vec<&str> = diagnostics::PARTS.iter().map(|p| p.id).collect();
+    let mut want: Vec<&str> = vec!["report"];
+    want.extend(diagnostics::PARTS.iter().map(|p| p.id));
     assert_eq!(ids, want);
-    assert!(parts.iter().all(|p| p.bytes == 0 && !p.label.is_empty()));
-    assert!(parts.iter().any(|p| p.id == "logs" && p.ticked));
-    assert!(parts.iter().any(|p| p.id == "screenshots" && !p.ticked));
-    let sizes = b.sizes();
-    assert_eq!(sizes.len(), parts.len());
-    assert!(sizes
-        .iter()
-        .map(|(id, _)| id.as_str())
-        .eq(want.iter().copied()));
+    assert!(parts[0].fixed);
+    assert!(parts[1..].iter().all(|p| !p.fixed && !p.label.is_empty()));
 }
 
-/// Fails on the old code: only the default parts could be collected; unticked parts stay out
-/// of the plan.
+/// 01 S251, S253: the plan holds the parts of the selected files only, keeps only those files,
+/// and carries the description for README.txt. The screenshots' one row stands for pictures not
+/// yet taken: its part is collected, and the row names every picture. Fails to build on the old
+/// code (the collect took part ids; no `Selection`).
 #[test]
-fn collect_parts_reads_only_the_ticked_parts() {
+fn collect_parts_reads_only_the_selected_files_and_the_description() {
     let base = fresh("ticked");
     let b = backend(&base, None, "", "");
-    let plan = plan_of(b.collect_parts(&["devices".to_owned()]).expect("a plan"));
+    let selection = Selection {
+        files: vec![
+            ("devices".to_owned(), "devices.json".to_owned()),
+            ("screenshots".to_owned(), diagnostics::SHOTS_ROW.to_owned()),
+        ],
+        description: "The stick stops after a minute.".to_owned(),
+        ..Selection::default()
+    };
+    let plan = plan_of(b.collect_parts(&selection).expect("a plan"));
     assert!(plan.has("devices"));
+    assert!(plan.has("screenshots"));
     assert!(!plan.has("logs"));
     assert!(!plan.has("profile"));
+    assert_eq!(
+        plan.only_files,
+        Some(vec![
+            "devices.json".to_owned(),
+            diagnostics::SHOTS_ROW.to_owned()
+        ])
+    );
+    assert!(plan.wants("screenshots/Main.png"), "every picture goes in");
+    assert_eq!(plan.description, "The stick stops after a minute.");
+}
+
+/// T16 (01 S213): the countdown's rows go through the one tracer by their saved keys.
+#[test]
+fn the_tracer_control_selects_rows_through_the_tracer() {
+    struct Targets;
+    impl TraceTargets for Targets {
+        fn connected_devices(&self) -> Vec<crate::trace_window::Device> {
+            Vec::new()
+        }
+        fn targets(&self, _device: &str) -> std::collections::HashMap<(String, i32), String> {
+            Default::default()
+        }
+    }
+    let tracer = Tracer::new(
+        Arc::new(VirtualClock::new(SystemTime::UNIX_EPOCH, Duration::ZERO)),
+        None,
+    );
+    let control = TracerControl::new(tracer.clone(), Arc::new(Targets));
+    assert!(!control.row_on("path"));
+    control.set_row("path", true);
+    assert!(tracer.row_ticked(core_trace::Row::Path));
+    assert!(control.row_on("path"));
+    control.set_row("path", false);
+    assert!(!tracer.row_ticked(core_trace::Row::Path));
+    control.set_row("no-such-row", true);
+    assert!(!control.row_on("no-such-row"));
 }
 
 /// Fails on the old code: no tracer control existed to join the dialog to the Trace tab's
@@ -471,4 +532,489 @@ fn the_tracer_control_ticks_through_the_tracer() {
     control.tick_device(&all[0], false);
     assert!(tracer.ticked_devices().is_empty());
     assert!(!control.enabled());
+}
+
+fn zip_names(path: &Path) -> Vec<String> {
+    let zip = zip::ZipArchive::new(std::fs::File::open(path).expect("zip")).expect("archive");
+    zip.file_names()
+        .map(|name| name.expect("a name").into_owned())
+        .collect()
+}
+
+/// 01 S213: "Trace for N minutes first, then save" saves the zip with the trace it recorded.
+/// The dialog opens with no trace.log (its tree has no row for it), the countdown runs, the
+/// trace rotates once into trace.log.1 and goes on in trace.log, and the zip written when the
+/// countdown ends holds both; an older trace copy from before the countdown stays out, as
+/// Suggested left it. The selection is the model's own ([`Selection::of`]), which carries the
+/// countdown's start. Fails on the old code: the zip took only the files the tree listed when
+/// the dialog opened, so the trace the countdown recorded was left out (and a selection without
+/// `trace_since` leaves it out too).
+#[test]
+fn the_trace_first_save_holds_the_trace_it_recorded() {
+    let base = fresh("tracefirst");
+    std::fs::write(base.join("logs").join("system.log"), "started\n").expect("log");
+    let old = base.join("logs").join("trace.log.2");
+    std::fs::write(&old, "an older trace\n").expect("old trace");
+    std::fs::File::options()
+        .write(true)
+        .open(&old)
+        .and_then(|f| {
+            f.set_modified(gremlin_core::clock::program().now() - Duration::from_secs(3600))
+        })
+        .expect("an hour old");
+    let b = backend(&base, None, "", "C:\\Users\\Zed");
+    let mut tree = Tree::waiting(b.parts());
+    tree.set_listing(b.list()());
+    assert!(
+        !tree
+            .selected()
+            .iter()
+            .any(|(_, name)| name.contains("trace")),
+        "no trace chosen when the dialog opens: {:?}",
+        tree.selected()
+    );
+    let mut choice = Choice::new();
+    choice.set_trace_first(true);
+    choice.set_minutes("1");
+    let control: Arc<dyn TraceControl> = Arc::new(NoTrace);
+    choice.begin_countdown(&control, "trace.zip");
+    // The tracer writes, rotates once, and writes on.
+    let trace = base.join("logs").join("trace.log");
+    std::fs::write(&trace, "the first part\n").expect("trace");
+    std::fs::rename(&trace, base.join("logs").join("trace.log.1")).expect("rotate");
+    std::fs::write(&trace, "the second part\n").expect("trace");
+    let ended = (0..60).find_map(|_| choice.tick());
+    assert_eq!(ended.as_deref(), Some("trace.zip"));
+    let selection = Selection::of(&tree, "", Some(&choice));
+    assert!(selection.trace_since.is_some(), "the countdown's start");
+    assert_eq!(selection.trace_since, choice.trace_since());
+    let plan = b.collect_parts(&selection).expect("a plan");
+    choice.end_countdown();
+    let dest = base.join("out").join("trace.zip");
+    let saved = save_quietly(&b, plan, &dest);
+    assert!(saved.ok, "{}", saved.message);
+    let names = zip_names(&dest);
+    assert!(names.contains(&"logs/trace.log".to_owned()), "{names:?}");
+    assert!(names.contains(&"logs/trace.log.1".to_owned()), "{names:?}");
+    assert!(!names.contains(&"logs/trace.log.2".to_owned()), "{names:?}");
+    assert!(names.contains(&"logs/system.log".to_owned()), "{names:?}");
+}
+
+/// The program's facts of [`Facts`], counting the Running now reads (each of them can wait:
+/// HidHide, a stack sample of every thread, OSC).
+struct Counted {
+    facts: Facts,
+    running_reads: std::sync::atomic::AtomicUsize,
+}
+
+impl DiagSource for Counted {
+    fn logs_dir(&self) -> Result<PathBuf, DiagError> {
+        self.facts.logs_dir()
+    }
+    fn settings_path(&self) -> Result<PathBuf, DiagError> {
+        self.facts.settings_path()
+    }
+    fn tester_dir(&self) -> Result<PathBuf, DiagError> {
+        self.facts.tester_dir()
+    }
+    fn devices(&self) -> Value {
+        self.facts.devices()
+    }
+    fn versions(&self) -> Value {
+        self.facts.versions()
+    }
+    fn profile(&self) -> Option<ProfileFacts> {
+        self.facts.profile()
+    }
+    fn window_state(&self) -> Result<String, DiagError> {
+        self.facts.window_state()
+    }
+    fn recent_lines(&self) -> Result<Vec<String>, DiagError> {
+        self.facts.recent_lines()
+    }
+    fn snapshot_text(&self) -> Result<String, DiagError> {
+        self.facts.snapshot_text()
+    }
+    fn log_exception(&self, text: &str) {
+        self.facts.log_exception(text);
+    }
+    fn running_now(&self) -> Vec<gremlin_os_win::diagnostics::RunningSection> {
+        self.running_reads
+            .fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+        vec![gremlin_os_win::diagnostics::RunningSection {
+            id: "memory",
+            full: Ok("Working set 100 MB".to_owned()),
+            short: "memory".to_owned(),
+        }]
+    }
+}
+
+/// 01 S254 (DIAG-FIX3, REVIEW-DIAG2 5): Save's part on the window's thread (the collect) never
+/// reads Running now; the save worker does, once, and the zip holds it. Fails on the old code:
+/// the collect read Running now on the window's thread (HidHide could hold it up to 2 s).
+#[test]
+fn the_window_threads_part_of_a_save_does_not_read_running_now() {
+    let base = fresh("runninglate");
+    std::fs::write(base.join("logs").join("system.log"), "started\n").expect("log");
+    let facts = Arc::new(Counted {
+        facts: Facts {
+            base: base.clone(),
+            profile: None,
+        },
+        running_reads: std::sync::atomic::AtomicUsize::new(0),
+    });
+    let b = RustDiagnosticsBackend::new(
+        Arc::clone(&facts) as Arc<dyn ProgramFacts>,
+        Arc::new(Pc {
+            qt_desktop: String::new(),
+            userprofile: "C:\\Users\\Zed".to_owned(),
+        }),
+        clock(),
+        Arc::new(NoTrace),
+    )
+    .with_offset(Arc::new(|_| Some(5 * 3600)));
+    let reads = || {
+        facts
+            .running_reads
+            .load(std::sync::atomic::Ordering::SeqCst)
+    };
+    let selection = Selection {
+        files: vec![
+            ("logs".to_owned(), "logs/system.log".to_owned()),
+            ("logs".to_owned(), "running-now.txt".to_owned()),
+        ],
+        ..Selection::default()
+    };
+    let plan = b.collect_parts(&selection).expect("a plan");
+    assert_eq!(reads(), 0, "the window's thread read Running now");
+    let dest = base.join("out").join("late.zip");
+    let saved = save_quietly(&b, plan, &dest);
+    assert!(saved.ok, "{}", saved.message);
+    assert_eq!(reads(), 1, "the save worker reads it once");
+    assert!(zip_names(&dest).contains(&"running-now.txt".to_owned()));
+}
+
+/// 01 S254 (the shared rule, DIAG-FIX4): support.bundle's collect, made inside its hop to the
+/// window's thread, never reads Running now; the caller reads it after the hop with
+/// `Plan::read_running_now`, and the zip holds it then. Fails on the old code: `collect` read
+/// Running now with its plan, on the window's thread.
+#[test]
+fn support_bundles_collect_does_not_read_running_now() {
+    let base = fresh("bundlelate");
+    std::fs::write(base.join("logs").join("system.log"), "started\n").expect("log");
+    let facts = Arc::new(Counted {
+        facts: Facts {
+            base: base.clone(),
+            profile: None,
+        },
+        running_reads: std::sync::atomic::AtomicUsize::new(0),
+    });
+    let b = RustDiagnosticsBackend::new(
+        Arc::clone(&facts) as Arc<dyn ProgramFacts>,
+        Arc::new(Pc {
+            qt_desktop: String::new(),
+            userprofile: "C:\\Users\\Zed".to_owned(),
+        }),
+        clock(),
+        Arc::new(NoTrace),
+    )
+    .with_offset(Arc::new(|_| Some(5 * 3600)));
+    let mut plan = plan_of(b.collect(false).expect("a plan"));
+    let reads = facts
+        .running_reads
+        .load(std::sync::atomic::Ordering::SeqCst);
+    assert_eq!(reads, 0, "the hop read Running now");
+    assert!(plan.running_now.is_empty());
+    plan.read_running_now(facts.as_ref());
+    let dest = base.join("out").join("bundle.zip");
+    let (ok, message) = b
+        .save(Box::new(plan), &dest.display().to_string())
+        .expect("a result");
+    assert!(ok, "{message}");
+    assert!(zip_names(&dest).contains(&"running-now.txt".to_owned()));
+}
+
+/// 01 S213, S240: the trace a trace-first save recorded is privacy-checked before the zip is
+/// written; the save goes ahead, and the check comes back for the box and the result line. Fails
+/// on the old code: the zip's trace was never checked (the box kept the check made before the
+/// countdown, and the save brought back only its line).
+#[test]
+fn a_trace_first_saves_trace_is_checked_before_the_zip_is_written() {
+    let base = fresh("tracecheck");
+    std::fs::write(base.join("logs").join("system.log"), "started\n").expect("log");
+    let b = backend(&base, None, "", "C:\\Users\\Zed");
+    let mut tree = Tree::waiting(b.parts());
+    tree.set_listing(b.list()());
+    let mut choice = Choice::new();
+    choice.set_trace_first(true);
+    let control: Arc<dyn TraceControl> = Arc::new(NoTrace);
+    choice.begin_countdown(&control, "t.zip");
+    std::fs::write(
+        base.join("logs").join("trace.log"),
+        "button 3 pressed; mail pilot@example.net\n",
+    )
+    .expect("trace");
+    let selection = Selection::of(&tree, "", Some(&choice));
+    let plan = b.collect_parts(&selection).expect("a plan");
+    choice.end_countdown();
+    let dest = base.join("out").join("t.zip");
+    let saved = save_quietly(&b, plan, &dest);
+    assert!(saved.ok, "{}", saved.message);
+    assert!(
+        zip_names(&dest).contains(&"logs/trace.log".to_owned()),
+        "saved anyway"
+    );
+    let check = saved.check.clone().expect("the zip was checked");
+    assert_eq!(
+        check.counts.iter().find(|(k, _)| *k == "Email address"),
+        Some(&("Email address", 1)),
+        "{check:?}"
+    );
+    let line = saved.line();
+    assert!(line.starts_with(&saved.message), "{line}");
+    assert!(
+        line.ends_with(&format!("{}.", check.check_title())),
+        "{line}"
+    );
+}
+
+/// 01 S240, S254 (DIAG-FIX4, decided by the lead): a plain save (no countdown) checks the zip it
+/// writes too, on its worker, telling its progress, so the box and the result line describe what
+/// the zip holds (Running now read for the zip included), not the dialog's earlier check. Fails
+/// on the old code: only a trace-first save was checked; a plain save brought back no check.
+#[test]
+fn every_save_checks_the_zip_it_writes() {
+    let base = fresh("plaincheck");
+    std::fs::write(
+        base.join("logs").join("system.log"),
+        "started; mail pilot@example.net\n",
+    )
+    .expect("log");
+    let b = backend(&base, None, "", "C:\\Users\\Zed");
+    let mut tree = Tree::waiting(b.parts());
+    tree.set_listing(b.list()());
+    let plain = Selection::of(&tree, "", None);
+    assert!(plain.trace_since.is_none(), "no countdown");
+    let dest = base.join("out").join("plain.zip");
+    let told = std::sync::Mutex::new(Vec::new());
+    let saved = b
+        .save_selected(
+            b.collect_parts(&plain).expect("a plan"),
+            &dest.display().to_string(),
+            Box::new(|| {}),
+            &|done, total, file| {
+                told.lock()
+                    .unwrap_or_else(|e| e.into_inner())
+                    .push((done, total, file.to_owned()));
+            },
+        )
+        .expect("a result");
+    assert!(saved.ok, "{}", saved.message);
+    let check = saved.check.clone().expect("a plain save is checked too");
+    assert_eq!(
+        check.counts.iter().find(|(k, _)| *k == "Email address"),
+        Some(&("Email address", 1)),
+        "{check:?}"
+    );
+    assert!(
+        saved.line().ends_with(&format!("{}.", check.check_title())),
+        "{}",
+        saved.line()
+    );
+    let told = told.into_inner().unwrap_or_else(|e| e.into_inner());
+    assert!(
+        told.iter().any(|(_, _, file)| file == "logs/system.log"),
+        "the check tells its progress: {told:?}"
+    );
+}
+
+/// A tracer that only switches on and off; one device is ticked and every row is on, so a
+/// countdown adds nothing else.
+#[derive(Default)]
+struct Switch(std::sync::atomic::AtomicBool);
+
+impl TraceControl for Switch {
+    fn enabled(&self) -> bool {
+        self.0.load(std::sync::atomic::Ordering::SeqCst)
+    }
+    fn set_enabled(&self, on: bool) {
+        self.0.store(on, std::sync::atomic::Ordering::SeqCst);
+    }
+    fn ticked_devices(&self) -> Vec<String> {
+        vec!["dev1".to_owned()]
+    }
+    fn all_devices(&self) -> Vec<String> {
+        Vec::new()
+    }
+    fn tick_device(&self, _id: &str, _on: bool) {}
+}
+
+impl RowSwitch for Switch {
+    fn row_on(&self, _key: &str) -> bool {
+        true
+    }
+    fn set_row(&self, _key: &str, _on: bool) {}
+}
+
+/// The program's facts of [`Facts`], noting whether tracing was on when Running now was read.
+struct TracedFacts {
+    facts: Facts,
+    tracer: Arc<Switch>,
+    traced: std::sync::Mutex<Vec<bool>>,
+}
+
+impl DiagSource for TracedFacts {
+    fn logs_dir(&self) -> Result<PathBuf, DiagError> {
+        self.facts.logs_dir()
+    }
+    fn settings_path(&self) -> Result<PathBuf, DiagError> {
+        self.facts.settings_path()
+    }
+    fn tester_dir(&self) -> Result<PathBuf, DiagError> {
+        self.facts.tester_dir()
+    }
+    fn devices(&self) -> Value {
+        self.facts.devices()
+    }
+    fn versions(&self) -> Value {
+        self.facts.versions()
+    }
+    fn profile(&self) -> Option<ProfileFacts> {
+        self.facts.profile()
+    }
+    fn window_state(&self) -> Result<String, DiagError> {
+        self.facts.window_state()
+    }
+    fn recent_lines(&self) -> Result<Vec<String>, DiagError> {
+        self.facts.recent_lines()
+    }
+    fn snapshot_text(&self) -> Result<String, DiagError> {
+        self.facts.snapshot_text()
+    }
+    fn log_exception(&self, text: &str) {
+        self.facts.log_exception(text);
+    }
+    fn running_now(&self) -> Vec<gremlin_os_win::diagnostics::RunningSection> {
+        self.traced
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .push(self.tracer.enabled());
+        Vec::new()
+    }
+}
+
+/// 01 S213, S254 (REVIEW-DIAG3 7): a trace-first save reads Running now while tracing is still as
+/// the countdown set it, and only then is tracing put back; the countdown stops counting at once.
+/// Fails on the old code: the countdown's end put tracing back on the window's thread before the
+/// save worker read Running now, so the file showed tracing off.
+#[test]
+fn a_trace_first_save_reads_running_now_before_tracing_goes_back() {
+    let base = fresh("tracedread");
+    std::fs::write(base.join("logs").join("system.log"), "started\n").expect("log");
+    let tracer = Arc::new(Switch::default());
+    let facts = Arc::new(TracedFacts {
+        facts: Facts {
+            base: base.clone(),
+            profile: None,
+        },
+        tracer: Arc::clone(&tracer),
+        traced: std::sync::Mutex::new(Vec::new()),
+    });
+    let b = RustDiagnosticsBackend::new(
+        Arc::clone(&facts) as Arc<dyn ProgramFacts>,
+        Arc::new(Pc {
+            qt_desktop: String::new(),
+            userprofile: "C:\\Users\\Zed".to_owned(),
+        }),
+        clock(),
+        Arc::clone(&tracer) as Arc<dyn TraceControl>,
+    )
+    .with_offset(Arc::new(|_| Some(5 * 3600)));
+    let mut choice = Choice::new();
+    choice.set_trace_first(true);
+    choice.set_minutes("1");
+    choice.begin_countdown(&b.trace(), "h.zip");
+    assert!(tracer.enabled(), "the countdown traces");
+    assert_eq!(
+        (0..60).find_map(|_| choice.tick()).as_deref(),
+        Some("h.zip")
+    );
+    let selection = Selection {
+        files: vec![
+            ("logs".to_owned(), "logs/system.log".to_owned()),
+            ("logs".to_owned(), "running-now.txt".to_owned()),
+        ],
+        ..Selection::of(&Tree::waiting(Vec::new()), "", Some(&choice))
+    };
+    let plan = b.collect_parts(&selection).expect("a plan");
+    let hold = choice.hold_tracing();
+    assert!(
+        hold.is_some() && !choice.counting(),
+        "the countdown stopped"
+    );
+    assert!(tracer.enabled(), "held until Running now is read");
+    let dest = base.join("out").join("h.zip");
+    let saved = b
+        .save_selected(
+            plan,
+            &dest.display().to_string(),
+            Box::new(move || drop(hold)),
+            &|_, _, _| {},
+        )
+        .expect("a result");
+    assert!(saved.ok, "{}", saved.message);
+    assert_eq!(
+        *facts.traced.lock().unwrap_or_else(|e| e.into_inner()),
+        [true],
+        "Running now was read while the countdown traced"
+    );
+    assert!(!tracer.enabled(), "then tracing went back as it was");
+}
+
+/// 01 S213, S251 (REVIEW-DIAG2 10): after a run that didn't end cleanly Suggested takes the older
+/// trace copy; a rotation during the countdown renames it (.1 becomes .2), and the zip still holds
+/// it beside the trace the countdown recorded. Fails on the old code: chosen copies were matched
+/// by name, so `trace.log.1` named the countdown's trace and the chosen copy dropped out.
+#[test]
+fn a_chosen_copy_renamed_during_the_countdown_stays_in_the_zip() {
+    let base = fresh("renamed");
+    let logs = base.join("logs");
+    std::fs::write(logs.join("system.log"), "started\n").expect("log");
+    let copy = logs.join("trace.log.1");
+    std::fs::write(&copy, "the previous run's trace\n").expect("copy");
+    std::fs::File::options()
+        .write(true)
+        .open(&copy)
+        .and_then(|f| {
+            f.set_modified(gremlin_core::clock::program().now() - Duration::from_secs(3600))
+        })
+        .expect("an hour old");
+    let b = backend(&base, None, "", "C:\\Users\\Zed").with_last_run(Arc::new(|| false));
+    let mut tree = Tree::waiting(b.parts());
+    tree.set_listing(b.list()());
+    assert!(
+        tree.selected()
+            .contains(&("logs".to_owned(), "logs/trace.log.1".to_owned())),
+        "Suggested takes the older copy: {:?}",
+        tree.selected()
+    );
+    let mut choice = Choice::new();
+    choice.set_trace_first(true);
+    let control: Arc<dyn TraceControl> = Arc::new(NoTrace);
+    choice.begin_countdown(&control, "r.zip");
+    let trace = logs.join("trace.log");
+    std::fs::write(&trace, "the countdown, first part\n").expect("trace");
+    std::fs::rename(&copy, logs.join("trace.log.2")).expect("rotate the copy");
+    std::fs::rename(&trace, &copy).expect("rotate the trace");
+    std::fs::write(&trace, "the countdown, second part\n").expect("trace");
+    let selection = Selection::of(&tree, "", Some(&choice));
+    let plan = b.collect_parts(&selection).expect("a plan");
+    choice.end_countdown();
+    let dest = base.join("out").join("r.zip");
+    let saved = save_quietly(&b, plan, &dest);
+    assert!(saved.ok, "{}", saved.message);
+    let names = zip_names(&dest);
+    for name in ["logs/trace.log", "logs/trace.log.1", "logs/trace.log.2"] {
+        assert!(names.contains(&name.to_owned()), "{name}: {names:?}");
+    }
 }

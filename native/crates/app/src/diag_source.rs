@@ -4,10 +4,11 @@
 //! recent events, the state text): the logs folder, the settings file, the Input Tester's folder,
 //! the device list and the module files, the open profile, the trace's recent lines and snapshot.
 //! The window state is the window plumbing's store text; the version facts are D-J3-DIAG-VERSIONS
-//! (Qt and the embedded Python; no Qt-for-Python binding).
+//! (Qt and the embedded Python; no Qt-for-Python binding). The Running now file's sections
+//! (01 S254) are read in [`running`].
 
 use std::path::{Path, PathBuf};
-use std::sync::{Arc, Weak};
+use std::sync::{Arc, OnceLock, Weak};
 use std::time::Duration;
 
 use gremlin_core::device_pack::PackExport;
@@ -17,7 +18,8 @@ use gremlin_core::modules::read_modules;
 use gremlin_core::profile_xml;
 use gremlin_core::trace;
 use gremlin_os_win::diagnostics::{
-    self, DeviceRow, DiagError, DiagSource, Item, ModuleRow, ProfileFacts, VersionFacts,
+    self, DeviceRow, DiagError, DiagSource, Item, ModuleRow, ProfileFacts, RunningSection,
+    VersionFacts,
 };
 use gremlin_ui::backends::device_pack::PackOwners;
 use gremlin_ui::main_thread_qt::QtMainThread;
@@ -27,6 +29,10 @@ use serde_json::{Map, Value};
 use crate::pack_owners::AppPackOwners;
 use crate::runtime::devices::{DeviceInfo, DeviceList};
 use crate::test_mode::Engine;
+
+mod running;
+
+pub(crate) use running::{CallReads, RunningNow};
 
 /// `window_state.state_text()` (main thread); an `Err` is a failed read, which the report notes.
 pub(crate) type WindowStateFn = Arc<dyn Fn() -> Result<String, DiagError> + Send + Sync>;
@@ -176,6 +182,8 @@ pub(crate) struct ProgramDiagSource {
     pub version: String,
     /// The Library's Export / Import Device owners: the device exports are built over them.
     pub pack_owners: Arc<AppPackOwners>,
+    /// What the Running now file reads beside the engine and the logs (01 S254).
+    pub running: RunningNow,
 }
 
 /// `versions()`'s facts (D-J3-DIAG-VERSIONS: the Qt version, and the embedded Python's under
@@ -337,6 +345,13 @@ impl DiagSource for ProgramDiagSource {
         .unwrap_or(0)
     }
 
+    /// Any thread (the save collects the zip on a worker): every read in [`running`] is safe
+    /// there, and what the window's thread owns is read through a bounded hop.
+    fn running_now(&self) -> Vec<RunningSection> {
+        self.running
+            .sections(self.engine.upgrade().as_deref(), &self.logs)
+    }
+
     fn window_screenshots(&self) -> Vec<Item> {
         let data = self.tester.parent().unwrap_or(&self.logs);
         let dir = data.join(format!(".diagnostics-shots-{}", std::process::id()));
@@ -362,9 +377,29 @@ fn state_text(tracer: &trace::Tracer) -> String {
     text
 }
 
+/// The program's facts for Save Diagnostics, for the reads `support.bundle` makes after its hop
+/// to the window's thread (Running now, 01 S254); set once by `install_diagnostics`.
+static PROGRAM_SOURCE: OnceLock<Arc<ProgramDiagSource>> = OnceLock::new();
+
+/// `install_diagnostics` made the program's facts (the first call wins).
+pub(crate) fn set_program_source(source: Arc<ProgramDiagSource>) {
+    let _ = PROGRAM_SOURCE.set(source);
+}
+
+/// The program's facts for Save Diagnostics; none before `install_diagnostics`.
+pub(crate) fn program_source() -> Option<&'static ProgramDiagSource> {
+    PROGRAM_SOURCE.get().map(Arc::as_ref)
+}
+
 /// `<data folder>/tester` (`input_tester_link.tester_dir`).
 pub(crate) fn tester_dir(data_folder: &Path) -> PathBuf {
     data_folder.join("tester")
+}
+
+/// `<data folder>/diagnostics`: the folder `support.bundle` writes its zips to, `program.dump`
+/// its dumps and the session recordings theirs; `crash.list` and the Running now file read it.
+pub(crate) fn diagnostics_dir(data_folder: &Path) -> PathBuf {
+    data_folder.join(gremlin_core::session_file::FOLDER)
 }
 
 #[cfg(test)]

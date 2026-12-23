@@ -1,52 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The Save Diagnostics dialog rules (01 S212, S213; picture 20): defaults, totals, the
-//! countdown end and stop. All of these fail to build on the code before this batch (there
-//! was no `choice` module: the dialog held one box, "Include the open profile").
+//! The Save Diagnostics trace-first countdown (01 S213): the minutes box, the countdown end and
+//! stop, and the Path, User actions and System rows traced during it (D-TOUR-2026-12-23 T16).
+//! The tick list's rules moved to the file tree (`tree_tests.rs`, 01 S251).
 
 use super::choice::*;
+use gremlin_os_win::diagnostics::RowSwitch;
 use std::sync::{Arc, Mutex};
-
-fn part(id: &str, label: &str, ticked: bool, bytes: u64) -> PartInfo {
-    PartInfo {
-        id: id.into(),
-        label: label.into(),
-        ticked,
-        bytes,
-    }
-}
-
-/// The nine parts of picture 20 with its sizes.
-fn picture_parts() -> Vec<PartInfo> {
-    let kb = 1024;
-    let mb = 1024 * 1024;
-    vec![
-        part(
-            "logs",
-            "Logs (with the trace when there is one)",
-            true,
-            2 * mb + 410 * kb,
-        ),
-        part("settings", "Settings", true, 12 * kb),
-        part("devices", "Devices", true, 8 * kb),
-        part("modules", "Module files", true, 40 * kb),
-        part(
-            "exports",
-            "Device exports (.gmap, all modes)",
-            true,
-            mb + 100 * kb,
-        ),
-        part("history", "History", true, 310 * kb),
-        part("vjoy_report", "vJoy driver report", true, 4 * kb),
-        part(
-            "screenshots",
-            "Window screenshots (every open window)",
-            false,
-            mb,
-        ),
-        part("profile", "The open profile", false, 60 * kb),
-    ]
-}
 
 #[derive(Default)]
 struct FakeTrace {
@@ -59,6 +19,7 @@ struct Fake {
     ticked: Vec<String>,
     all: Vec<String>,
     switched: Vec<bool>,
+    rows: Vec<String>,
 }
 
 impl FakeTrace {
@@ -71,6 +32,15 @@ impl FakeTrace {
             s.all = all.iter().map(|s| s.to_string()).collect();
         }
         Arc::new(f)
+    }
+    fn with_rows(self: Arc<Self>, rows: &[&str]) -> Arc<FakeTrace> {
+        self.st.lock().unwrap().rows = rows.iter().map(|s| s.to_string()).collect();
+        self
+    }
+    fn rows(&self) -> Vec<String> {
+        let mut rows = self.st.lock().unwrap().rows.clone();
+        rows.sort();
+        rows
     }
     fn state(&self) -> (bool, Vec<String>, Vec<bool>) {
         let s = self.st.lock().unwrap();
@@ -102,68 +72,22 @@ impl TraceControl for FakeTrace {
     }
 }
 
-#[test]
-fn defaults_tick_everything_but_screenshots_and_the_profile() {
-    let c = Choice::new(picture_parts());
-    assert_eq!(
-        c.ticked_ids(),
-        [
-            "logs",
-            "settings",
-            "devices",
-            "modules",
-            "exports",
-            "history",
-            "vjoy_report"
-        ]
-    );
-    assert!(!c.trace_first());
-    assert_eq!(c.minutes(), 2);
-    assert!(!c.counting());
-}
-
-#[test]
-fn sizes_read_like_the_picture() {
-    assert_eq!(size_text("settings", 12 * 1024), "12 KB");
-    assert_eq!(size_text("logs", 2 * 1024 * 1024 + 410 * 1024), "2.4 MB");
-    assert_eq!(size_text("screenshots", 1024 * 1024), "about 1 MB");
-    assert_eq!(size_text("devices", 1), "1 KB");
-}
-
-/// Fails on the old code: the Windows errors part (01 S239) did not exist, and a size without
-/// "about" would claim the Event Log was read (picture save-diagnostics-future: "about 20 KB").
-/// Compiles on the old code.
-#[test]
-fn the_windows_errors_size_is_an_estimate() {
-    assert_eq!(size_text("windows-errors", 20 * 1024), "about 20 KB");
-}
-
-#[test]
-fn the_total_counts_only_the_ticked_parts() {
-    let mut c = Choice::new(picture_parts());
-    assert_eq!(c.total_text(), "About 3.9 MB");
-    // Ticking the profile and screenshots adds them; unticking logs takes its size off.
-    c.set_ticked("profile", true);
-    c.set_ticked("logs", false);
-    let want = 12 + 8 + 40 + 1024 + 100 + 310 + 4 + 60;
-    assert_eq!(c.total_bytes(), want * 1024);
-    assert_eq!(c.total_text(), "About 1.5 MB");
-    assert!(!c.set_ticked("nothing", true));
-}
-
-#[test]
-fn nothing_ticked_cannot_save() {
-    let mut c = Choice::new(picture_parts());
-    for id in c.ticked_ids() {
-        c.set_ticked(&id, false);
+impl RowSwitch for FakeTrace {
+    fn row_on(&self, key: &str) -> bool {
+        self.st.lock().unwrap().rows.iter().any(|r| r == key)
     }
-    assert_eq!(c.total_text(), "Nothing ticked");
-    assert!(!c.can_save());
+    fn set_row(&self, key: &str, on: bool) {
+        let mut s = self.st.lock().unwrap();
+        s.rows.retain(|r| r != key);
+        if on {
+            s.rows.push(key.to_string());
+        }
+    }
 }
 
 #[test]
 fn the_minutes_box_takes_whole_minutes_only() {
-    let mut c = Choice::new(picture_parts());
+    let mut c = Choice::new();
     assert_eq!(c.set_minutes("5"), 5);
     assert_eq!(c.set_minutes("abc"), 5);
     assert_eq!(c.set_minutes("0"), 5);
@@ -171,24 +95,13 @@ fn the_minutes_box_takes_whole_minutes_only() {
 }
 
 #[test]
-fn the_list_for_qml_holds_label_tick_and_size() {
-    let c = Choice::new(picture_parts());
-    let v: serde_json::Value = serde_json::from_str(&c.parts_json()).unwrap();
-    assert_eq!(v.as_array().unwrap().len(), 9);
-    assert_eq!(v[1]["label"], "Settings");
-    assert_eq!(v[1]["size"], "12 KB");
-    assert_eq!(v[7]["ticked"], false);
-    assert_eq!(v[7]["size"], "about 1 MB");
-}
-
-#[test]
 fn the_countdown_traces_the_ticked_devices_and_ends_with_the_file() {
     let t = FakeTrace::with(false, &["a"], &["a", "b"]);
     let ctl: Arc<dyn TraceControl> = t.clone();
-    let mut c = Choice::new(picture_parts());
+    let mut c = Choice::new();
     c.set_minutes("1");
     c.begin_countdown(&ctl, "C:\\d.zip");
-    assert!(c.counting() && !c.can_save());
+    assert!(c.counting());
     // Only the ticked device: "b" is not added.
     assert_eq!(t.state(), (true, vec!["a".to_string()], vec![true]));
     assert_eq!(c.countdown_text(), "Tracing: 1:00 left. Do the steps now.");
@@ -208,7 +121,7 @@ fn the_countdown_traces_the_ticked_devices_and_ends_with_the_file() {
 fn none_ticked_traces_every_device_then_unticks_them() {
     let t = FakeTrace::with(false, &[], &["a", "b"]);
     let ctl: Arc<dyn TraceControl> = t.clone();
-    let mut c = Choice::new(picture_parts());
+    let mut c = Choice::new();
     c.begin_countdown(&ctl, "x.zip");
     let (on, mut ticked, _) = t.state();
     ticked.sort();
@@ -223,7 +136,7 @@ fn close_during_the_countdown_puts_tracing_back_as_it_was() {
     // Tracing was already on: it stays on; the devices added for the countdown go.
     let t = FakeTrace::with(true, &[], &["a"]);
     let ctl: Arc<dyn TraceControl> = t.clone();
-    let mut c = Choice::new(picture_parts());
+    let mut c = Choice::new();
     c.begin_countdown(&ctl, "x.zip");
     c.tick();
     c.end_countdown(); // what Close does
@@ -238,31 +151,109 @@ fn dropping_the_dialog_mid_countdown_restores_too() {
     let t = FakeTrace::with(false, &[], &["a"]);
     let ctl: Arc<dyn TraceControl> = t.clone();
     {
-        let mut c = Choice::new(picture_parts());
+        let mut c = Choice::new();
         c.begin_countdown(&ctl, "x.zip");
     }
     assert_eq!(t.state(), (false, vec![], vec![true, false]));
 }
 
-/// Fails on the old code: the list had no "sizes not yet known" state, so the window had to
-/// wait for the exports to be built before it could open.
+/// T16 (01 S213): the countdown traces the Path, User actions and System rows too, and puts
+/// back only the rows it selected. Fails to build on the old code: `TraceControl` had no rows
+/// (the countdown traced the devices only).
 #[test]
-fn sizes_show_dots_until_they_arrive_then_the_real_numbers() {
-    let zeroed: Vec<PartInfo> = picture_parts()
-        .into_iter()
-        .map(|mut p| {
-            p.bytes = 0;
-            p
-        })
-        .collect();
-    let mut c = Choice::unsized_parts(zeroed);
-    assert_eq!(c.total_text(), "About ...");
-    assert!(
-        c.parts_json().contains("\"size\":\"...\""),
-        "{}",
-        c.parts_json()
+fn the_countdown_adds_the_path_user_actions_and_system_rows_then_puts_them_back() {
+    let t = FakeTrace::with(false, &["a"], &["a"]).with_rows(&["system", "api"]);
+    let ctl: Arc<dyn TraceControl> = t.clone();
+    let mut c = Choice::new();
+    c.begin_countdown(&ctl, "x.zip");
+    assert_eq!(t.rows(), ["api", "path", "system", "user-actions"]);
+    c.end_countdown();
+    assert_eq!(
+        t.rows(),
+        ["api", "system"],
+        "the person's own rows stay; the added ones go"
     );
-    c.set_sizes(&[("logs".to_owned(), 5 * 1024), ("nosuch".to_owned(), 9)]);
-    assert!(c.parts_json().contains("5 KB"), "{}", c.parts_json());
-    assert_ne!(c.total_text(), "About ...");
+    // Closing the dialog mid-countdown puts them back too.
+    {
+        let mut c = Choice::new();
+        c.begin_countdown(&ctl, "x.zip");
+        assert_eq!(t.rows().len(), 4);
+    }
+    assert_eq!(t.rows(), ["api", "system"]);
+}
+
+/// 01 S213, S251, S253 (REVIEW-DIAG2 3): the model's selection ([`super::Selection::of`]) holds
+/// the selected files with the times they were listed with, the description, and, only while a
+/// countdown runs, when tracing started; after the countdown, none. Fails on the old code: the
+/// model built it inline (no `Selection::of`), so a model that dropped `trace_since` passed
+/// every test.
+#[test]
+fn the_selection_carries_the_countdowns_start_and_the_listed_times() {
+    use super::tree::{Listing, PartInfo, Tree, TreeFile, TreePart};
+    use super::Selection;
+    let at = std::time::SystemTime::UNIX_EPOCH + std::time::Duration::from_secs(1_700_000_000);
+    let file = |name: &str, at: Option<std::time::SystemTime>| TreeFile {
+        name: name.to_owned(),
+        kind: "Log".to_owned(),
+        modified: String::new(),
+        bytes: 10,
+        packed: 1,
+        older: false,
+        estimated: false,
+        selected: false,
+        at,
+    };
+    let mut tree = Tree::waiting(vec![PartInfo {
+        id: "logs".to_owned(),
+        label: "Logs".to_owned(),
+        fixed: false,
+    }]);
+    tree.set_listing(Listing {
+        parts: vec![TreePart {
+            id: "logs".to_owned(),
+            label: "Logs".to_owned(),
+            fixed: false,
+            files: vec![
+                file("logs/trace.log.1", Some(at)),
+                file("running-now.txt", None),
+                file("logs/a.log", Some(at)),
+            ],
+            open: false,
+        }],
+        suggested: vec![
+            ("logs".to_owned(), "logs/trace.log.1".to_owned()),
+            ("logs".to_owned(), "running-now.txt".to_owned()),
+        ],
+        held: super::Held::default(),
+    });
+    let mut choice = Choice::new();
+    let before = Selection::of(&tree, "It froze", Some(&choice));
+    let mut files = before.files.clone();
+    files.sort();
+    assert_eq!(
+        files,
+        [
+            ("logs".to_owned(), "logs/trace.log.1".to_owned()),
+            ("logs".to_owned(), "running-now.txt".to_owned())
+        ]
+    );
+    assert_eq!(before.listed_at, [("logs/trace.log.1".to_owned(), at)]);
+    assert_eq!(before.description, "It froze");
+    assert_eq!(before.trace_since, None, "no countdown yet");
+    let control: Arc<dyn TraceControl> = FakeTrace::with(false, &["dev1"], &["dev1"]);
+    choice.set_trace_first(true);
+    choice.begin_countdown(&control, "x.zip");
+    let during = Selection::of(&tree, "It froze", Some(&choice));
+    assert!(during.trace_since.is_some(), "the countdown's start");
+    assert_eq!(during.trace_since, choice.trace_since());
+    let ended = (0..120).find_map(|_| choice.tick());
+    assert_eq!(ended.as_deref(), Some("x.zip"));
+    assert_eq!(
+        Selection::of(&tree, "", Some(&choice)).trace_since,
+        during.trace_since,
+        "still known when the countdown reaches zero (the zip is collected then)"
+    );
+    choice.end_countdown();
+    assert_eq!(Selection::of(&tree, "", Some(&choice)).trace_since, None);
+    assert_eq!(Selection::of(&tree, "", None).trace_since, None);
 }

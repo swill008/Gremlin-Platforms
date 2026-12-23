@@ -2,7 +2,8 @@
 
 //! Save Diagnostics (01 S132), Rust backend: [`RustDiagnosticsBackend`] is
 //! [`DiagnosticsBackend`] over the zip owner (`gremlin_os_win::diagnostics`: what a zip holds,
-//! writing it, the failure texts), with the desktop folder and the default name.
+//! each part's files and the Suggested selection, the privacy check, writing it, the failure
+//! texts), with the desktop folder, the default name and Show Zip File (01 S251-S253).
 //!
 //! What stays a port: the running program's facts (`DiagSource`: logs folder, settings file,
 //! devices, versions, the open profile, window state, recent events, the trace's state) and
@@ -16,17 +17,21 @@ use std::sync::Arc;
 
 use gremlin_core::clock::Clock;
 use gremlin_core::config::normalise_path;
-use gremlin_os_win::diagnostics::{self, DiagSource, Plan as ZipPlan};
+use gremlin_os_win::diagnostics::{self, DiagSource, Plan as ZipPlan, PrivacyCache, RowSwitch};
 use gremlin_os_win::process_paths::{self, LocalTime};
 
 use gremlin_core::trace::{self as core_trace, Tracer};
 
 use crate::backends::scripts::to_local_path;
 use crate::backends::trace::TraceTargets;
-use crate::diagnostics_window::choice::{PartInfo, TraceControl};
-use crate::diagnostics_window::{DiagnosticsBackend, Plan, PreviewJob};
+use crate::diagnostics_window::choice::TraceControl;
+use crate::diagnostics_window::tree::PartInfo;
+use crate::diagnostics_window::{
+    CheckJob, CheckProgress, DiagnosticsBackend, Held, ListJob, Plan, Saved, Selection,
+};
 
 mod preview;
+mod show_file;
 
 /// What `collect` asks the running program, which can be read from any thread.
 pub trait ProgramFacts: DiagSource + Send + Sync {}
@@ -113,6 +118,29 @@ impl TraceControl for TracerControl {
     }
 }
 
+/// The countdown's rows (01 S213, T16) through the one tracer, by their saved keys.
+impl RowSwitch for TracerControl {
+    fn row_on(&self, key: &str) -> bool {
+        core_trace::Row::from_key(key).is_some_and(|row| self.tracer.row_ticked(row))
+    }
+    fn set_row(&self, key: &str, on: bool) {
+        if let Some(row) = core_trace::Row::from_key(key) {
+            self.tracer.set_row(row, on);
+        }
+    }
+}
+
+/// The plan, or `None` with the log line "Diagnostics: collect failed".
+fn plan_or_log<T: std::any::Any + Send>(plan: Result<T, String>) -> Option<Plan> {
+    match plan {
+        Ok(plan) => Some(Box::new(plan)),
+        Err(_) => {
+            log::error!("Diagnostics: collect failed");
+            None
+        }
+    }
+}
+
 /// Save Diagnostics over the zip owner.
 #[derive(Clone)]
 pub struct RustDiagnosticsBackend {
@@ -122,6 +150,10 @@ pub struct RustDiagnosticsBackend {
     clock: Arc<dyn Clock>,
     /// The local zone's offset at a Unix time (the real zone; a test names its own).
     offset: Arc<dyn Fn(i64) -> Option<i32> + Send + Sync>,
+    /// The last run ended cleanly (01 S233): Suggested leaves the older log copies out.
+    last_run_clean: Arc<dyn Fn() -> bool + Send + Sync>,
+    /// Each file's privacy check result, kept while the program runs (01 S252).
+    privacy: Arc<PrivacyCache>,
 }
 
 impl RustDiagnosticsBackend {
@@ -137,7 +169,16 @@ impl RustDiagnosticsBackend {
             host,
             clock,
             offset: Arc::new(process_paths::local_offset),
+            last_run_clean: Arc::new(|| true),
+            privacy: Arc::new(PrivacyCache::new()),
         }
+    }
+
+    /// The same backend asking `clean` whether the last run ended cleanly (01 S233; the app's
+    /// previous-run record).
+    pub fn with_last_run(mut self, clean: Arc<dyn Fn() -> bool + Send + Sync>) -> Self {
+        self.last_run_clean = clean;
+        self
     }
 
     /// The same backend reading the local zone from `offset` (tests).
@@ -182,6 +223,25 @@ impl RustDiagnosticsBackend {
             })
     }
 
+    /// This backend with the window state read now (call on the window's thread), for a job
+    /// that runs off it.
+    fn held(&self) -> RustDiagnosticsBackend {
+        let mut backend = self.clone();
+        backend.source = Arc::new(preview::HeldState::read(Arc::clone(&self.source)));
+        backend
+    }
+
+    /// Writes the zip of `plan` at `dest`: (ok, the line saying where it went or why it failed).
+    fn write(&self, plan: &ZipPlan, dest: &str) -> Option<(bool, String)> {
+        let stamp = self.now()?;
+        Some(diagnostics::save(
+            plan,
+            Path::new(dest),
+            &stamp,
+            &mut |line| log::warn!("{line}"),
+        ))
+    }
+
     /// `diagnostics.desktop_folder()`: Qt's Desktop, else `<USERPROFILE or home>\Desktop`.
     fn desktop(&self) -> String {
         let found = self.host.desktop_location();
@@ -209,44 +269,55 @@ impl DiagnosticsBackend for RustDiagnosticsBackend {
         if include_profile {
             ticked.push("profile".to_owned());
         }
-        self.collect_parts(&ticked)
+        // Without Running now: support.bundle reads it after its hop to the window's thread.
+        plan_or_log(self.zip_plan(&ticked))
     }
 
     fn parts(&self) -> Vec<PartInfo> {
-        diagnostics::PARTS
-            .iter()
-            .map(|p| PartInfo {
+        let report = PartInfo {
+            id: diagnostics::REPORT_ID.to_owned(),
+            label: diagnostics::REPORT_LABEL.to_owned(),
+            fixed: true,
+        };
+        std::iter::once(report)
+            .chain(diagnostics::PARTS.iter().map(|p| PartInfo {
                 id: p.id.to_owned(),
                 label: p.label.to_owned(),
-                ticked: p.ticked,
-                bytes: 0,
-            })
+                fixed: false,
+            }))
             .collect()
     }
 
-    fn sizes(&self) -> Vec<(String, u64)> {
-        diagnostics::part_sizes(self.source.as_ref())
-            .into_iter()
-            .map(|(id, bytes)| (id.to_owned(), bytes))
-            .collect()
-    }
-
-    fn collect_parts(&self, ticked: &[String]) -> Option<Plan> {
-        match self.zip_plan(ticked) {
-            Ok(plan) => Some(Box::new(plan)),
-            Err(_) => {
-                log::error!("Diagnostics: collect failed");
-                None
+    /// On the window's thread: the chosen files (a copy a rotation renamed since the list is
+    /// found under its new name) and, after a trace-first countdown, the trace it recorded (01
+    /// S213). Running now is left to the save worker ([`Self::save_selected`]).
+    fn collect_parts(&self, selection: &Selection) -> Option<Plan> {
+        let (parts, files) = preview::zip_selection(&selection.files);
+        let plan = self.zip_plan(&parts).map(|mut plan| {
+            plan.only_files = Some(files);
+            plan.description = selection.description.clone();
+            plan.follow_renamed(&selection.listed_at);
+            if let Some(since) = selection.trace_since {
+                plan.take_trace_since(since);
             }
-        }
+            plan
+        });
+        plan_or_log(plan)
     }
 
-    fn preview(&self, ticked: &[String]) -> PreviewJob {
-        // The window state is read now, on the window's thread; the rest in the job.
-        let mut backend = self.clone();
-        backend.source = Arc::new(preview::HeldState::read(Arc::clone(&self.source)));
-        let ticked = ticked.to_vec();
-        Box::new(move || preview::preview(&backend, &ticked))
+    fn list(&self) -> ListJob {
+        let backend = self.held();
+        Box::new(move || preview::listing(&backend))
+    }
+
+    fn check(&self, selection: &Selection, held: &Held) -> CheckJob {
+        let backend = self.held();
+        let (selection, held) = (selection.clone(), held.clone());
+        Box::new(move |progress| preview::check(&backend, &selection, &held, progress))
+    }
+
+    fn show_file(&self, path: &str) {
+        show_file::show(path);
     }
 
     fn trace(&self) -> Arc<dyn TraceControl> {
@@ -259,13 +330,35 @@ impl DiagnosticsBackend for RustDiagnosticsBackend {
 
     fn save(&self, plan: Plan, dest: &str) -> Option<(bool, String)> {
         let plan = plan.downcast::<ZipPlan>().ok()?;
-        let stamp = self.now()?;
-        Some(diagnostics::save(
-            &plan,
-            Path::new(dest),
-            &stamp,
-            &mut |line| log::warn!("{line}"),
-        ))
+        self.write(&plan, dest)
+    }
+
+    /// On the save worker: Running now is read here (its reads can wait: HidHide, a stack sample
+    /// of every thread, OSC), then `read` is told; the zip is checked through the program's
+    /// cache (only what changed since the dialog's check is read: a countdown's trace, Running
+    /// now), then it is written; the save goes ahead whatever the check finds (01 S213, S240,
+    /// S254).
+    fn save_selected(
+        &self,
+        plan: Plan,
+        dest: &str,
+        read: Box<dyn FnOnce() + Send>,
+        progress: CheckProgress<'_>,
+    ) -> Option<Saved> {
+        let mut plan = plan.downcast::<ZipPlan>().ok();
+        if let Some(plan) = plan.as_mut() {
+            plan.read_running_now(self.source.as_ref());
+        }
+        // Told even for a plan this backend didn't make, so a countdown always ends.
+        read();
+        let plan = plan?;
+        let check = preview::check_zip(self, &plan, progress);
+        let (ok, message) = self.write(&plan, dest)?;
+        Some(Saved {
+            ok,
+            message,
+            check: Some(check),
+        })
     }
 
     fn desktop_folder(&self) -> String {

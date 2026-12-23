@@ -790,6 +790,13 @@ pub(crate) fn set_backend_owner(address: usize) {
     BACKEND_OWNER.store(address, Ordering::SeqCst);
 }
 
+/// The main window's `Backend` address; none before the window exists. Save Diagnostics'
+/// Running now reads the window's own `state` fields through it (01 S254).
+pub(crate) fn backend_owner() -> Option<usize> {
+    let address = BACKEND_OWNER.load(Ordering::SeqCst);
+    (address != 0).then_some(address)
+}
+
 /// The mode the main window's Mode box shows (Device Bindings' mode): None before the window
 /// exists, off the main thread, or when it shows none. A plugin's new binding goes into it
 /// (15 S16, PLG-MODE).

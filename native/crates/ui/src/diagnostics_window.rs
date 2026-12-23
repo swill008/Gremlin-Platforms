@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Save Diagnostics (01 S132; the file list and privacy check, 01 S240, in [`preview`]) and red
-//! debug mode (see `debug_mode`).
+//! Save Diagnostics (01 S132; the file tree, 01 S251, in [`tree`]; the privacy check, 01 S240,
+//! S252, in [`preview`]; the trace-first countdown, 01 S213, in [`choice`]) and red debug mode
+//! (see `debug_mode`).
 //!
 //! No Qt. [`Diagnostics`] is the Save Diagnostics rules: one zip at a time (`saveAsync`
 //! refuses while one is being written), the `.zip` ending, the collect on the calling thread,
@@ -22,9 +23,120 @@ use std::sync::Arc;
 /// A collected zip plan, kept until the worker writes it.
 pub type Plan = Box<dyn std::any::Any + Send>;
 
-/// The dialog's file list and privacy check, worked out on a worker
-/// ([`DiagnosticsBackend::preview`]).
-pub type PreviewJob = Box<dyn FnOnce() -> preview::Preview + Send>;
+/// The dialog's file tree, worked out on a worker ([`DiagnosticsBackend::list`]).
+pub type ListJob = Box<dyn FnOnce() -> tree::Listing + Send>;
+
+/// Told how far a privacy check is: (bytes done, bytes in all, the file being read).
+pub type CheckProgress<'a> = &'a (dyn Fn(u64, u64, &str) + Sync);
+
+/// The dialog's privacy check of the selected files, worked out on a worker
+/// ([`DiagnosticsBackend::check`]); it tells its progress as it goes.
+pub type CheckJob = Box<dyn FnOnce(CheckProgress<'_>) -> preview::Preview + Send>;
+
+/// What the person chose for the zip: (part id, file name) of every selected file besides the
+/// report, and the text of "Please describe your issue here" (01 S251, S253). After a
+/// trace-first countdown (01 S213), when it started: the trace written since then goes in too.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Selection {
+    pub files: Vec<(String, String)>,
+    /// (file name, modified time) of each selected file on disk as the tree listed it: a copy a
+    /// rotation renames before the save is found by its time (01 S213, S251).
+    pub listed_at: Vec<(String, std::time::SystemTime)>,
+    pub description: String,
+    pub trace_since: Option<std::time::SystemTime>,
+}
+
+/// A dialog save's result ([`DiagnosticsBackend::save_selected`], on the worker): ok, the line
+/// "Diagnostics saved to <path>." or why it failed, and the privacy check of the zip it wrote
+/// (01 S213, S240); `None` for a save that checked nothing.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Saved {
+    pub ok: bool,
+    pub message: String,
+    pub check: Option<preview::Preview>,
+}
+
+impl Saved {
+    /// The dialog's result line: the message, and after a zip written whose check found
+    /// something (or couldn't run) the check's own line, e.g. "Diagnostics saved to C:\x.zip.
+    /// Privacy check: 2 lines may hold private details." The box shows the check in full.
+    pub fn line(&self) -> String {
+        match &self.check {
+            Some(check) if self.ok && (check.lines > 0 || check.failure.is_some()) => {
+                let title = check.check_title();
+                let title = title.trim_end_matches('.');
+                format!("{} {title}.", self.message)
+            }
+            _ => self.message.clone(),
+        }
+    }
+}
+
+/// What a dialog keeps for its life from its file list: the parts a change of selection can't
+/// change (the device exports, the Event Log, the module files, History), so a check doesn't
+/// make them again ([`DiagnosticsBackend::check`]). The backend makes it and reads it; dropped
+/// with the dialog.
+#[derive(Clone, Default)]
+pub struct Held(Option<Arc<dyn std::any::Any + Send + Sync>>);
+
+impl Held {
+    pub fn new<T: std::any::Any + Send + Sync>(value: T) -> Held {
+        Held(Some(Arc::new(value)))
+    }
+
+    /// What the backend kept, when it is a `T`.
+    pub fn get<T: std::any::Any + Send + Sync>(&self) -> Option<&T> {
+        self.0.as_ref()?.downcast_ref()
+    }
+}
+
+impl std::fmt::Debug for Held {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(if self.0.is_some() {
+            "Held(..)"
+        } else {
+            "Held(none)"
+        })
+    }
+}
+
+impl PartialEq for Held {
+    fn eq(&self, other: &Held) -> bool {
+        match (&self.0, &other.0) {
+            (Some(a), Some(b)) => Arc::ptr_eq(a, b),
+            (None, None) => true,
+            _ => false,
+        }
+    }
+}
+
+impl Eq for Held {}
+
+impl Selection {
+    /// What the zip holds now (01 S213, S251, S253): the tree's selected files with the times they
+    /// were listed with, the description as it is, and, while a trace-first countdown runs, when
+    /// it started (the trace written since then goes in). The model makes every save's and every
+    /// check's selection here.
+    pub fn of(tree: &tree::Tree, description: &str, choice: Option<&choice::Choice>) -> Selection {
+        Selection {
+            files: tree.selected(),
+            listed_at: tree.selected_times(),
+            description: description.to_owned(),
+            trace_since: choice.and_then(choice::Choice::trace_since),
+        }
+    }
+
+    /// The parts that have at least one selected file, in the order first met.
+    pub fn part_ids(&self) -> Vec<String> {
+        let mut ids: Vec<String> = Vec::new();
+        for (part, _) in &self.files {
+            if !ids.contains(part) {
+                ids.push(part.clone());
+            }
+        }
+        ids
+    }
+}
 
 /// What Save Diagnostics needs from the program. Moved here from
 /// `diagnostics_model.rs` so the Rust backend builds without Qt.
@@ -32,29 +144,59 @@ pub trait DiagnosticsBackend: Send + Sync {
     /// `str(to_local_path(url))`.
     fn to_local_path(&self, url: &str) -> String;
     /// `diagnostics.collect(include_profile)`; `None` when it raised (logged as
-    /// "Diagnostics: collect failed"). The control API's `support.bundle` uses this one.
+    /// "Diagnostics: collect failed"). The control API's `support.bundle` uses this one, on the
+    /// window's thread. It never reads Running now (01 S254; its reads can wait): the caller
+    /// reads it off the window's thread with `Plan::read_running_now`.
     fn collect(&self, include_profile: bool) -> Option<Plan>;
-    /// Every part of the dialog's tick list with its label and default tick, sizes 0 (quick:
-    /// the window shows "..." for the sizes until [`DiagnosticsBackend::sizes`] answers).
-    fn parts(&self) -> Vec<choice::PartInfo>;
-    /// What each part adds to the zip (`diagnostics::part_sizes`, 01 S212), as (part id,
-    /// bytes). Slow (it builds the device exports to size them): call it off the window's
-    /// thread.
-    fn sizes(&self) -> Vec<(String, u64)>;
-    /// The plan for the ticked parts only (`diagnostics::write_zip` writes them).
-    fn collect_parts(&self, ticked: &[String]) -> Option<Plan>;
-    /// The dialog's file list and privacy check for the ticked parts (01 S240), as a job: this
-    /// call runs on the window's thread (it reads there what only that thread may read), the job
-    /// off it (it reads the logs and builds the device exports). Nothing by default.
-    fn preview(&self, _ticked: &[String]) -> PreviewJob {
-        Box::new(preview::Preview::default)
+    /// Every part of the dialog's tree with its label (quick: the window shows the parts at
+    /// once, with "..." for the sizes until [`DiagnosticsBackend::list`] answers).
+    fn parts(&self) -> Vec<tree::PartInfo>;
+    /// The plan for the selected files only, with the person's description
+    /// (`diagnostics::write_plan_zip` writes it).
+    fn collect_parts(&self, selection: &Selection) -> Option<Plan>;
+    /// The dialog's file tree and the Suggested selection (01 S251), as a job: this call runs
+    /// on the window's thread (it reads there what only that thread may read), the job off it
+    /// (it builds the device exports, which the listing keeps in [`tree::Listing::held`]).
+    /// Nothing by default.
+    fn list(&self) -> ListJob {
+        Box::new(tree::Listing::default)
     }
+    /// The privacy check of the selected files and the description (01 S240, S252), as a job
+    /// made on the window's thread and run off it; `held` is what the listing kept (the parts a
+    /// selection can't change are not made again). Nothing by default.
+    fn check(&self, _selection: &Selection, _held: &Held) -> CheckJob {
+        Box::new(|_| preview::Preview::default())
+    }
+    /// Show Zip File (01 S253): File Explorer opens with `path` selected. Nothing by default.
+    fn show_file(&self, _path: &str) {}
     /// The tracer, for the trace-first countdown (01 S213).
     fn trace(&self) -> Arc<dyn choice::TraceControl>;
     /// `diagnostics.failure_text(dest)`.
     fn failure_text(&self, dest: &str) -> String;
     /// `diagnostics.save(plan, dest)` (on the worker); `None` when it raised.
     fn save(&self, plan: Plan, dest: &str) -> Option<(bool, String)>;
+    /// The dialog's save of a [`DiagnosticsBackend::collect_parts`] plan, on the worker (01 S213,
+    /// S240, S254): what the window's thread must not wait for is read now (Running now), then
+    /// `read` is called (a trace-first save's countdown puts tracing back then, so the file
+    /// shows the countdown's tracing); the zip is privacy-checked before it is written, telling
+    /// `progress` as it goes (kept results are not read again; the save goes ahead and the check
+    /// comes back with the result, so the box describes what the zip holds), then the zip is
+    /// written. `None` when it raised. By default `read`, then [`DiagnosticsBackend::save`],
+    /// unchecked.
+    fn save_selected(
+        &self,
+        plan: Plan,
+        dest: &str,
+        read: Box<dyn FnOnce() + Send>,
+        _progress: CheckProgress<'_>,
+    ) -> Option<Saved> {
+        read();
+        self.save(plan, dest).map(|(ok, message)| Saved {
+            ok,
+            message,
+            check: None,
+        })
+    }
     /// `diagnostics.desktop_folder()`.
     fn desktop_folder(&self) -> String;
     /// `str(diagnostics.desktop_folder() / diagnostics.default_name())`.
@@ -74,9 +216,9 @@ pub enum Event {
 pub trait DiagnosticsEnv: Send + Sync {
     /// `to_local_path(url)` as text (an empty path is ".").
     fn to_local_path(&self, url: &str) -> String;
-    /// `diagnostics.collect` for the ticked parts (ids as `DiagPart.id`) on the calling thread; false when it raised
-    /// (the backend logs "Diagnostics: collect failed" with the traceback).
-    fn collect(&self, ticked: &[String]) -> bool;
+    /// `diagnostics.collect` for the selected files on the calling thread; false when it
+    /// failed (the backend logs "Diagnostics: collect failed").
+    fn collect(&self, selection: &Selection) -> bool;
     /// `diagnostics.failure_text(dest)`.
     fn failure_text(&self, dest: &str) -> String;
     /// Starts the worker that writes the collected zip to `dest`; false when the thread could
@@ -100,6 +242,9 @@ pub struct Diagnostics {
     env: Arc<dyn DiagnosticsEnv>,
     busy: bool,
     message: String,
+    /// The zip being written, then the zip written (Show Zip File, 01 S253); "" otherwise.
+    dest: String,
+    saved: bool,
     events: Vec<Event>,
 }
 
@@ -109,6 +254,8 @@ impl Diagnostics {
             env,
             busy: false,
             message: String::new(),
+            dest: String::new(),
+            saved: false,
             events: Vec::new(),
         }
     }
@@ -127,8 +274,14 @@ impl Diagnostics {
         &self.message
     }
 
+    /// The zip the last save wrote (Show Zip File shows it); `None` before one, while one is
+    /// written, and after a failed one.
+    pub fn saved_path(&self) -> Option<&str> {
+        (self.saved && !self.busy).then_some(self.dest.as_str())
+    }
+
     /// Starts writing the zip at `url`; false, starting nothing, while one is being written.
-    pub fn save_async(&mut self, url: &str, ticked: &[String]) -> bool {
+    pub fn save_async(&mut self, url: &str, selection: &Selection) -> bool {
         if self.busy {
             return false;
         }
@@ -144,13 +297,15 @@ impl Diagnostics {
             let at = dest.trim_end_matches(['/', '\\']).len() - name.len();
             dest = format!("{}{name}.zip", &dest[..at]);
         }
-        if !self.env.collect(ticked) {
+        if !self.env.collect(selection) {
             let message = self.env.failure_text(&dest);
             self.finish(false, &message);
             return false;
         }
         self.busy = true;
+        self.saved = false;
         self.message.clear();
+        self.dest = dest.clone();
         if !self.env.start_save(&dest) {
             self.busy = false;
             self.events.push(Event::BusyChanged);
@@ -163,6 +318,7 @@ impl Diagnostics {
     /// The worker's result, on the model's thread.
     pub fn finish(&mut self, ok: bool, message: &str) {
         self.busy = false;
+        self.saved = ok && !self.dest.is_empty();
         self.message = message.to_string();
         self.events.push(Event::BusyChanged);
         self.events.push(Event::Saved {
@@ -227,13 +383,21 @@ pub fn debug_mode_active(env: &dyn DebugModeEnv) -> bool {
 }
 
 pub mod choice;
+pub mod description;
 pub mod preview;
+pub mod tree;
 
 #[cfg(test)]
 mod choice_tests;
 
 #[cfg(test)]
+mod description_tests;
+
+#[cfg(test)]
 mod preview_tests;
+
+#[cfg(test)]
+mod tree_tests;
 
 #[cfg(test)]
 mod tests;

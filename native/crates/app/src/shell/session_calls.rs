@@ -37,7 +37,7 @@ use std::time::Duration;
 use gremlin_core::control::{
     Arg, ArgType, CallError, CallSpec, Code, ControlApi, DEFAULT_TIMEOUT, LONG_TIMEOUT,
 };
-use gremlin_core::session_file::{self, Entry, Output, FOLDER, FORMAT};
+use gremlin_core::session_file::{self, Entry, Output, FORMAT};
 use gremlin_drivers::hat::HatDirection;
 use serde_json::{json, Map, Value};
 
@@ -157,7 +157,7 @@ fn record(parts: &Parts, args: &Map<String, Value>) -> Result<Value, CallError> 
     match (flag(args, "start"), flag(args, "stop")) {
         (true, false) => {
             let started = session_record::start(
-                &parts.data_dir.join(FOLDER),
+                &crate::diag_source::diagnostics_dir(&parts.data_dir),
                 parts.test_mode,
                 &parts.version,
             )?;

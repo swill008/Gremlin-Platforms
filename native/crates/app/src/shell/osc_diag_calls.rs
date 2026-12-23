@@ -84,6 +84,12 @@ fn diagnose(
     Ok(answer)
 }
 
+/// `osc.diagnose` without the test send, over the source the call registered (Save
+/// Diagnostics' Running now, 01 S254); none before the call registered.
+pub(crate) fn answer_now() -> Option<Value> {
+    osc_diagnose::wired().map(|source| answer(&osc_diagnose::read(source.as_ref())))
+}
+
 /// The facts as the call answers them.
 fn answer(facts: &Facts) -> Value {
     json!({

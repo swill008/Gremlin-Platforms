@@ -4,7 +4,7 @@
 //! fails on the old code: the functions and fields did not exist, so the module does not compile
 //! there.
 
-use std::cell::{Cell, RefCell};
+use std::cell::RefCell;
 use std::path::PathBuf;
 
 use gremlin_core::doctor::Scope;
@@ -116,8 +116,9 @@ fn a_part_the_plan_leaves_out_is_not_listed_and_windows_are_one_estimated_row() 
     let parts = files_by_part(&plan);
     assert!(parts.iter().all(|p| p.id != "history" && p.id != "profile"));
     let shots = parts.iter().find(|p| p.id == "screenshots").expect("shots");
-    assert_eq!(names(shots), ["screenshots/*.png"]);
+    assert_eq!(names(shots), [SHOTS_ROW]);
     assert_eq!(shots.files[0].bytes, 3 * SHOT_ESTIMATE_BYTES);
+    assert!(shots.files[0].estimated, "its size is a guess");
     let _ = std::fs::remove_dir_all(&dir);
 }
 
@@ -128,6 +129,8 @@ fn row(name: &str, kind: &'static str, bytes: u64, older: bool) -> FileRow {
         modified: String::new(),
         bytes,
         older,
+        estimated: false,
+        at: None,
     }
 }
 
@@ -195,67 +198,77 @@ fn context() -> CheckContext<'static> {
     }
 }
 
+/// 01 S252: the check of a plan finds what a file holds, tells its progress from 0 to the
+/// whole, and keeps the file's result: the second check gives the same report and keeps no
+/// second result. Fails on the old code: `PrivacyCache` did not exist.
 #[test]
 fn the_privacy_cache_checks_a_file_once_and_reports_progress() {
-    // Fails on old code: `PrivacyCache` did not exist.
+    let dir = temp("once");
+    let log = dir.join("logs").join("a.log");
+    std::fs::write(&log, "mail me at someone@example.com\nfine\n").expect("w");
+    let plan = logs_plan(&dir, &["logs/a.log"]);
     let cache = PrivacyCache::new();
-    let text = "mail me at someone@example.com\nfine\n";
-    let key = FileKey::of_text("logs/a.log", text);
-    let item = |t: &'static str| CheckItem {
-        key: FileKey::of_text("logs/a.log", t),
-        name: "logs/a.log",
-        text: t,
-    };
     let steps = RefCell::new(Vec::new());
-    let first = cache.check(
-        &[item("mail me at someone@example.com\nfine\n")],
-        &context(),
-        &|d, t, n| {
+    let first = cache
+        .check_plan(&plan, &context(), &|d, t, n| {
             steps.borrow_mut().push((d, t, n.to_owned()));
-        },
-    );
+        })
+        .expect("checked");
     assert_eq!(first.count(crate::privacy_check::Kind::Email), 1);
-    assert_eq!(first.findings[0].file, "logs/a.log");
-    assert_eq!(first.findings[0].line, 1);
-    let len = text.len() as u64;
+    let found = first
+        .findings
+        .iter()
+        .find(|f| f.kind == crate::privacy_check::Kind::Email)
+        .expect("the address");
+    assert_eq!((found.file.as_str(), found.line), ("logs/a.log", 1));
+    let steps = steps.into_inner();
+    let len = std::fs::metadata(&log).expect("size").len();
+    let total = steps.first().map_or(0, |s| s.1);
+    assert!(total >= len, "the log's bytes count: {steps:?}");
+    assert_eq!(steps.first(), Some(&(0, total, String::new())), "{steps:?}");
     assert_eq!(
-        *steps.borrow(),
-        [(0, len, String::new()), (len, len, "logs/a.log".to_owned())]
+        steps.last(),
+        Some(&(total, total, "logs/a.log".to_owned())),
+        "{steps:?}"
     );
-    assert!(cache.knows(&key));
-    // The second time the stored result is used: the same report, the cache not grown.
-    let second = cache.check(
-        &[item("mail me at someone@example.com\nfine\n")],
-        &context(),
-        &|_, _, _| {},
-    );
+    assert!(cache.knows(&FileKey::of_file(&log).expect("key")));
+    let held = cache.len();
+    // The second time the kept result is used: the same report, the cache not grown.
+    let second = cache
+        .check_plan(&plan, &context(), &|_, _, _| {})
+        .expect("checked");
     assert_eq!(second, first);
-    assert_eq!(cache.len(), 1);
+    assert_eq!(cache.len(), held);
+    let _ = std::fs::remove_dir_all(&dir);
 }
 
+/// 01 S252: a file's key is its path, size and modified time (a generated text: its name, length
+/// and a hash), so a changed file is checked again under its new key. Fails on the old code: no
+/// `FileKey`.
 #[test]
 fn a_changed_file_has_another_key_than_the_old_one() {
-    // Fails on old code: no `FileKey`.
-    let cache = PrivacyCache::new();
     let a = FileKey::of_text("x", "one");
     let b = FileKey::of_text("x", "two");
     assert_ne!(a, b, "same size, other text: another key");
     let dir = temp("key");
-    let path = dir.join("logs/s.log");
+    let path = dir.join("logs").join("s.log");
     std::fs::write(&path, "abc").expect("w");
-    let k1 = FileKey::of_file(&path).expect("key");
-    std::fs::write(&path, "abcd").expect("w");
-    assert_ne!(FileKey::of_file(&path).expect("key"), k1, "the size moved");
-    let calls = Cell::new(0);
-    let item = |k: FileKey| CheckItem {
-        key: k,
-        name: "s",
-        text: "plain",
+    let cache = PrivacyCache::new();
+    let plan = logs_plan(&dir, &["logs/s.log"]);
+    let check = || {
+        cache
+            .check_plan(&plan, &context(), &|_, _, _| {})
+            .expect("checked")
     };
-    cache.check(&[item(a.clone())], &context(), &|_, _, _| {
-        calls.set(calls.get() + 1)
-    });
-    assert!(cache.knows(&a) && !cache.knows(&b));
+    check();
+    let k1 = FileKey::of_file(&path).expect("key");
+    assert!(cache.knows(&k1));
+    std::fs::write(&path, "abcd").expect("w");
+    let k2 = FileKey::of_file(&path).expect("key");
+    assert_ne!(k2, k1, "the size moved");
+    assert!(!cache.knows(&k2), "not checked yet");
+    check();
+    assert!(cache.knows(&k2) && !cache.knows(&k1));
     let _ = std::fs::remove_dir_all(&dir);
 }
 
@@ -429,12 +442,17 @@ impl DiagSource for Running {
     }
 }
 
+/// 01 S254: Running now comes from the program and belongs to the logs part; it is read apart
+/// from the collect ([`Plan::read_running_now`], off the window's thread), never by
+/// `collect_parts`. Fails on old code: `DiagSource::running_now` did not exist, and before
+/// DIAG-FIX3 `collect_parts` read it (on the window's thread at Save).
 #[test]
 fn the_running_now_file_comes_from_the_program_and_belongs_to_the_logs_part() {
-    // Fails on old code: `DiagSource::running_now` did not exist.
     let clock = gremlin_core::clock::program();
     let now = now_local(clock.as_ref()).expect("clock");
-    let with = collect_parts(&["logs"], &Running, vec![], &now).expect("plan");
+    let mut with = collect_parts(&["logs"], &Running, vec![], &now).expect("plan");
+    assert!(with.running_now.is_empty(), "the collect leaves it");
+    with.read_running_now(&Running);
     let texts = entries(&with, MAX_LOG_BYTES).expect("entries");
     let file = texts
         .iter()
@@ -445,9 +463,370 @@ fn the_running_now_file_comes_from_the_program_and_belongs_to_the_logs_part() {
     let listed = files_by_part(&with);
     let logs = listed.iter().find(|p| p.id == "logs").expect("logs");
     assert!(names(logs).contains(&"running-now.txt"));
-    let without = collect_parts(&["devices"], &Running, vec![], &now).expect("plan");
+    let mut without = collect_parts(&["devices"], &Running, vec![], &now).expect("plan");
+    without.read_running_now(&Running);
+    assert!(
+        without.running_now.is_empty(),
+        "no logs part, no Running now"
+    );
     assert!(!entries(&without, MAX_LOG_BYTES)
         .expect("entries")
         .iter()
         .any(|(n, _)| n == "running-now.txt"));
+}
+
+/// 01 S251, T19: choosing the screenshots' one row takes every window's picture (they are taken
+/// only when the zip is written, so the tree can't name them). Fails on the old code: a chosen
+/// list named only what it held, so the pictures were left out.
+#[test]
+fn the_screenshots_row_takes_every_picture() {
+    let mut plan = Plan {
+        screenshots: vec![
+            ("Main".into(), Ok(vec![0x89, b'P'])),
+            ("Live Log".into(), Ok(vec![0x89, b'N'])),
+        ],
+        ..Plan::default()
+    };
+    plan.only_files = Some(vec![SHOTS_ROW.into()]);
+    let names: Vec<String> = binary_entries(&plan).into_iter().map(|(n, _)| n).collect();
+    assert_eq!(names, ["screenshots/Main.png", "screenshots/Live Log.png"]);
+    plan.only_files = Some(vec!["logs/system.log".into()]);
+    assert!(binary_entries(&plan).is_empty(), "not chosen: no pictures");
+}
+
+/// Only the logs part, with `only` chosen.
+fn logs_plan(dir: &std::path::Path, only: &[&str]) -> Plan {
+    let mut plan = plan_in(dir);
+    plan.unticked = PARTS
+        .iter()
+        .filter(|p| p.id != "logs")
+        .map(|p| p.id.to_owned())
+        .collect();
+    plan.only_files = Some(only.iter().map(|n| (*n).to_owned()).collect());
+    plan
+}
+
+/// 01 S252: the check of a plan reads only the files whose result isn't kept: a log already
+/// checked (same path, size and modified time) is not read again, even when its text changed
+/// behind an unchanged size and time (the proof it wasn't read); a changed or new one is, and
+/// the kept findings still count. Fails on the old code: there was no `check_plan` (the module
+/// doesn't build), and a check that read a kept file again would find the second address.
+#[test]
+fn the_check_of_a_plan_reads_only_what_is_new() {
+    let dir = temp("checkplan");
+    let a = dir.join("logs").join("a.log");
+    std::fs::write(&a, "mail a@example.com\n").expect("w");
+    std::fs::write(dir.join("logs/b.log"), "fine\n").expect("w");
+    let cache = PrivacyCache::new();
+    let checked = |only: &[&str]| {
+        let plan = logs_plan(&dir, only);
+        // The files named while their text was read and checked now (a kept one is not).
+        let read = RefCell::new(Vec::new());
+        let report = cache
+            .check_plan(&plan, &context(), &|_, _, name| {
+                if !name.is_empty() {
+                    read.borrow_mut().push(name.to_owned());
+                }
+            })
+            .expect("checked");
+        (report, read.into_inner())
+    };
+    let (first, read) = checked(&["logs/a.log"]);
+    assert_eq!(first.count(crate::privacy_check::Kind::Email), 1);
+    assert!(read.contains(&"logs/a.log".to_owned()), "{read:?}");
+    assert!(!read.contains(&"logs/b.log".to_owned()), "not chosen");
+    // The same length, another address, the old modified time: the key is the same.
+    let stamp = std::fs::metadata(&a)
+        .and_then(|m| m.modified())
+        .expect("time");
+    std::fs::write(&a, "mail z@example.org\n").expect("w");
+    std::fs::File::options()
+        .write(true)
+        .open(&a)
+        .and_then(|f| f.set_modified(stamp))
+        .expect("time back");
+    let (second, read) = checked(&["logs/a.log", "logs/b.log"]);
+    let emails: Vec<&str> = second
+        .findings
+        .iter()
+        .filter(|f| f.kind == crate::privacy_check::Kind::Email)
+        .map(|f| f.text.as_str())
+        .collect();
+    assert_eq!(emails.len(), 1, "the kept result still counts: {emails:?}");
+    assert!(emails[0].contains("a@example.com"), "{emails:?}");
+    assert!(
+        !emails.iter().any(|e| e.contains("z@example.org")),
+        "a kept file is not read again"
+    );
+    assert!(read.contains(&"logs/b.log".to_owned()), "{read:?}");
+    assert!(!read.contains(&"logs/a.log".to_owned()), "kept: {read:?}");
+    assert!(cache.knows(&FileKey::of_file(&a).expect("key")));
+    // A changed file is read again.
+    std::fs::write(&a, "mail z@example.org\nmore\n").expect("w");
+    let (third, read) = checked(&["logs/a.log"]);
+    assert!(read.contains(&"logs/a.log".to_owned()), "{read:?}");
+    assert!(third
+        .findings
+        .iter()
+        .any(|f| f.text.contains("z@example.org")));
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// 01 S252: a path keeps only its newest result (a growing log doesn't pile up results for the
+/// program's run), and every result goes when the check is asked against other names or
+/// folders. Fails on the old code: each size of a log stayed kept beside the older ones.
+#[test]
+fn the_cache_keeps_one_result_per_path() {
+    let dir = temp("onekey");
+    let log = dir.join("logs").join("system.log");
+    let cache = PrivacyCache::new();
+    let check = |plan: &Plan| {
+        cache
+            .check_plan(plan, &context(), &|_, _, _| {})
+            .expect("checked")
+    };
+    std::fs::write(&log, "one\n").expect("w");
+    let plan = logs_plan(&dir, &["logs/system.log"]);
+    check(&plan);
+    let old = FileKey::of_file(&log).expect("key");
+    assert!(cache.knows(&old));
+    std::fs::write(&log, "one\ntwo\n").expect("w");
+    check(&plan);
+    let new = FileKey::of_file(&log).expect("key");
+    assert!(cache.knows(&new) && !cache.knows(&old), "the old key went");
+    let held = cache.len();
+    std::fs::write(&log, "one\ntwo\nthree\n").expect("w");
+    check(&plan);
+    assert_eq!(
+        cache.len(),
+        held,
+        "one result for the path, not one per size"
+    );
+    // The same size and time, other text: kept while the check is asked the same way ...
+    let stamp = std::fs::metadata(&log)
+        .and_then(|m| m.modified())
+        .expect("time");
+    std::fs::write(&log, "x@example.com\n").expect("w");
+    std::fs::File::options()
+        .write(true)
+        .open(&log)
+        .and_then(|f| f.set_modified(stamp))
+        .expect("time back");
+    let email = |report: crate::privacy_check::PrivacyReport| {
+        report.count(crate::privacy_check::Kind::Email)
+    };
+    assert_eq!(email(check(&plan)), 0, "kept");
+    // ... and read again once it is asked against other folders.
+    let mut moved = plan.clone();
+    moved.folders = user_folders(r"C:\Users\Other");
+    assert_eq!(email(check(&moved)), 1, "other folders: the results went");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// 01 S240: the check reads the texts the zip writes, even for a file whose result is kept:
+/// Running now's settings lines are in full while the settings file is chosen, on the second
+/// check (settings kept) as on the first. Fails on the old code: the second check left the kept
+/// settings file out of the plan, so Running now's settings lines were checked short and the
+/// network address there went unreported.
+#[test]
+fn the_check_reads_the_texts_the_zip_writes_when_a_file_is_kept() {
+    let dir = temp("sametexts");
+    std::fs::write(dir.join("configuration.json"), "{}").expect("w");
+    let mut plan = plan_in(&dir);
+    plan.unticked = PARTS
+        .iter()
+        .filter(|p| p.id != "logs" && p.id != "settings")
+        .map(|p| p.id.to_owned())
+        .collect();
+    plan.running_now = vec![section("osc", Ok("OSC listens on 192.168.1.5:9000"))];
+    plan.only_files = Some(vec![
+        "settings/configuration.json".into(),
+        running_now::FILE_NAME.into(),
+    ]);
+    let cache = PrivacyCache::new();
+    let network = |report: &crate::privacy_check::PrivacyReport| {
+        report
+            .findings
+            .iter()
+            .filter(|f| f.file == running_now::FILE_NAME)
+            .count()
+    };
+    let first = cache
+        .check_plan(&plan, &context(), &|_, _, _| {})
+        .expect("first");
+    assert!(network(&first) > 0, "{first:?}");
+    let second = cache
+        .check_plan(&plan, &context(), &|_, _, _| {})
+        .expect("second");
+    assert_eq!(network(&second), network(&first), "{second:?}");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// 01 S240, S132: a chosen file that can't be read when the zip is written keeps its note: the
+/// settings file's "not read" note and a device export's "not exported" note go in, and README
+/// lists them. Fails on the old code: the note's name wasn't on the chosen list, so the file
+/// vanished from the zip with no word.
+#[test]
+fn a_chosen_file_that_cannot_be_read_leaves_its_note() {
+    let dir = temp("notes");
+    // A folder where the settings file should be: listed, but it can't be read as a file.
+    std::fs::create_dir_all(dir.join("configuration.json")).expect("folder");
+    let mut plan = plan_in(&dir);
+    plan.exports = vec![("Stick".into(), Err("Export failed".into()))];
+    plan.only_files = Some(vec![
+        "settings/configuration.json".into(),
+        "exports/Stick.gmap".into(),
+    ]);
+    let texts = entries(&plan, MAX_LOG_BYTES).expect("entries");
+    let got: Vec<&str> = texts.iter().map(|(n, _)| n.as_str()).collect();
+    assert!(got.contains(&"settings/not-read.txt"), "{got:?}");
+    assert!(got.contains(&"exports/Stick.not-exported.txt"), "{got:?}");
+    assert!(
+        texts[0].1.contains("settings/not-read.txt"),
+        "README lists it"
+    );
+    // And the other way round: listed as failed, exported at save time.
+    plan.exports = vec![("Stick".into(), Ok(vec![7]))];
+    plan.only_files = Some(vec!["exports/Stick.not-exported.txt".into()]);
+    assert_eq!(binary_entries(&plan).len(), 1);
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// 01 S212, S213, S251: a copy chosen by name that a rotation renames before the save stays in
+/// the zip under its new name only: it is found by the modified time the dialog listed (a rename
+/// keeps it), and its old name, which now holds a file nobody chose, goes. Fails on the old code:
+/// chosen files were matched by name only, so `trace.log.1` named the countdown's trace and the
+/// copy the person chose (now `trace.log.2`) was left out; and before DIAG-FIX4 the old name
+/// stayed chosen, so a plain save zipped the unchosen file.
+#[test]
+fn a_chosen_copy_that_a_rotation_renames_stays_chosen() {
+    let dir = temp("renamed");
+    let logs = dir.join("logs");
+    let copy = logs.join("trace.log.1");
+    std::fs::write(&copy, "the previous run\n").expect("w");
+    let hour_ago = gremlin_core::clock::program().now() - std::time::Duration::from_secs(3600);
+    std::fs::File::options()
+        .write(true)
+        .open(&copy)
+        .and_then(|f| f.set_modified(hour_ago))
+        .expect("an hour old");
+    let time = |path: &std::path::Path| {
+        std::fs::metadata(path)
+            .and_then(|m| m.modified())
+            .expect("time")
+    };
+    let listed = vec![("logs/trace.log.1".to_owned(), time(&copy))];
+    // A rotation: the chosen copy becomes .2, and the trace written since becomes .1.
+    std::fs::rename(&copy, logs.join("trace.log.2")).expect("rotate");
+    std::fs::write(&copy, "the countdown's trace\n").expect("w");
+    let mut plan = logs_plan(&dir, &["logs/trace.log.1"]);
+    plan.follow_renamed(&listed);
+    let chosen = plan.only_files.clone().expect("chosen");
+    assert!(
+        chosen.contains(&"logs/trace.log.2".to_owned()),
+        "{chosen:?}"
+    );
+    assert!(
+        !chosen.contains(&"logs/trace.log.1".to_owned()),
+        "the old name holds a file nobody chose: {chosen:?}"
+    );
+    let texts = entries(&plan, MAX_LOG_BYTES).expect("entries");
+    assert!(
+        texts
+            .iter()
+            .any(|(n, t)| n == "logs/trace.log.2" && t.contains("the previous run")),
+        "the chosen copy is in the zip"
+    );
+    assert!(
+        !texts
+            .iter()
+            .any(|(_, t)| t.contains("the countdown's trace")),
+        "the unchosen file stays out"
+    );
+    // A copy still under its listed name adds nothing.
+    let kept = logs.join("trace.log.2");
+    let mut same = logs_plan(&dir, &["logs/trace.log.2"]);
+    same.follow_renamed(&[("logs/trace.log.2".to_owned(), time(&kept))]);
+    assert_eq!(same.only_files, Some(vec!["logs/trace.log.2".to_owned()]));
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// An hour-old file at `path` with `text`, stamped `at` (or an hour ago); its stamp.
+fn stamped(
+    path: &std::path::Path,
+    text: &str,
+    at: Option<std::time::SystemTime>,
+) -> std::time::SystemTime {
+    std::fs::write(path, text).expect("w");
+    let at = at.unwrap_or_else(|| {
+        gremlin_core::clock::program().now() - std::time::Duration::from_secs(3600)
+    });
+    std::fs::File::options()
+        .write(true)
+        .open(path)
+        .and_then(|f| f.set_modified(at))
+        .expect("stamp");
+    std::fs::metadata(path)
+        .and_then(|m| m.modified())
+        .expect("time")
+}
+
+/// 01 S212, S251 (REVIEW-DIAG3 2, 6): two chosen copies that one rotation renames (.1 to .2, .2
+/// to .3) are both kept under their new names, the name one gave up and the other took stays,
+/// and the new .1 nobody chose goes; a file of another log that happens to have a chosen copy's
+/// time is never taken for it. Fails on the old code: the old .1 stayed chosen, and a renamed
+/// copy was matched by its time alone, so `other.log` (same time, another log) went in.
+#[test]
+fn a_renamed_copy_is_found_only_among_copies_of_its_own_log() {
+    let dir = temp("renamedbase");
+    let logs = dir.join("logs");
+    let hour = std::time::Duration::from_secs(3600);
+    let first = stamped(&logs.join("trace.log.1"), "chosen one\n", None);
+    let second = stamped(
+        &logs.join("trace.log.2"),
+        "chosen two\n",
+        Some(first - hour),
+    );
+    let listed = vec![
+        ("logs/trace.log.1".to_owned(), first),
+        ("logs/trace.log.2".to_owned(), second),
+    ];
+    // The rotation: .2 becomes .3, .1 becomes .2, and a new .1 is written.
+    std::fs::rename(logs.join("trace.log.2"), logs.join("trace.log.3")).expect("rotate 2");
+    std::fs::rename(logs.join("trace.log.1"), logs.join("trace.log.2")).expect("rotate 1");
+    std::fs::write(logs.join("trace.log.1"), "nobody chose this\n").expect("w");
+    let mut plan = logs_plan(&dir, &["logs/trace.log.1", "logs/trace.log.2"]);
+    plan.follow_renamed(&listed);
+    let mut chosen = plan.only_files.clone().expect("chosen");
+    chosen.sort();
+    assert_eq!(chosen, ["logs/trace.log.2", "logs/trace.log.3"]);
+    // Another log with a chosen copy's time: never taken for it.
+    let gone = stamped(
+        &logs.join("system.log.1"),
+        "chosen, then deleted\n",
+        Some(first - hour * 2),
+    );
+    stamped(&logs.join("other.log"), "another log\n", Some(gone));
+    std::fs::remove_file(logs.join("system.log.1")).expect("rotated out");
+    let mut plan = logs_plan(&dir, &["logs/system.log.1"]);
+    plan.follow_renamed(&[("logs/system.log.1".to_owned(), gone)]);
+    assert_eq!(
+        plan.only_files,
+        Some(vec!["logs/system.log.1".to_owned()]),
+        "a file of another log is not the chosen copy"
+    );
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// 01 S213 (T16): every row the countdown switches on is a real Trace row; a key the tracer
+/// doesn't know switches nothing on and says nothing. A guard: it fails when a core row key is
+/// renamed and this list isn't.
+#[test]
+fn every_countdown_row_is_a_trace_row() {
+    for key in COUNTDOWN_ROWS {
+        assert!(
+            gremlin_core::trace::Row::from_key(key).is_some(),
+            "{key} is no Trace row"
+        );
+    }
 }

@@ -835,37 +835,59 @@ fn the_ten_parts_have_their_labels_and_default_ticks() {
     );
 }
 
-/// The guard: a part added to `PARTS` without a label, or without a size, fails here. Fails on
-/// the old code: no parts existed.
-#[test]
-fn every_part_has_a_label_and_a_size() {
+/// The parts' rows for the dialog's tree, with the program read as for a zip of every part.
+fn rows_of(tag: &str) -> (PartsSource, Vec<PartFiles>) {
     let source = PartsSource {
-        dir: fresh_dir("sizes_guard"),
+        dir: fresh_dir(tag),
     };
-    let sizes = part_sizes(&source);
-    assert_eq!(sizes.len(), PARTS.len());
-    for (part, (id, _)) in PARTS.iter().zip(&sizes) {
-        assert_eq!(part.id, *id);
+    std::fs::write(source.dir.join("configuration.json"), "{}").expect("settings");
+    let now = process_paths::unix_to_local(1_700_000_000, 0, &plus_five).expect("now");
+    let plan = collect_parts(
+        &PARTS.map(|p| p.id),
+        &source,
+        user_names("Zed", r"C:\Users\Zed"),
+        &now,
+    )
+    .expect("collect");
+    let parts = files_by_part(&plan);
+    (source, parts)
+}
+
+/// The guard: a part added to `PARTS` without a label, or without its rows in `files_by_part`,
+/// fails here. Fails on the old code: no parts existed.
+#[test]
+fn every_part_has_a_label_and_its_rows() {
+    let (_source, parts) = rows_of("rows_guard");
+    assert_eq!(parts[0].id, REPORT_ID);
+    assert_eq!(parts.len(), PARTS.len() + 1, "the report, then every part");
+    for (part, listed) in PARTS.iter().zip(&parts[1..]) {
+        assert_eq!(part.id, listed.id);
         assert!(!part.label.trim().is_empty(), "{} has no label", part.id);
+        assert!(!listed.files.is_empty(), "{} lists no file", part.id);
     }
 }
 
-/// Fails on the old code: `part_sizes` did not exist, and no part but the old ones had a size.
+/// Fails on the old code: no part but the old ones had a size (the dialog's sizes are the rows'
+/// now, `part_sizes` is gone).
 #[test]
-fn part_sizes_count_what_each_part_adds() {
-    let source = PartsSource {
-        dir: fresh_dir("sizes"),
+fn the_rows_count_what_each_part_adds() {
+    let (source, parts) = rows_of("rows_sizes");
+    let size = |id: &str| -> u64 {
+        parts
+            .iter()
+            .find(|p| p.id == id)
+            .map_or(0, |p| p.files.iter().map(|f| f.bytes).sum())
     };
-    let sizes: std::collections::HashMap<&str, u64> = part_sizes(&source).into_iter().collect();
-    assert_eq!(sizes["modules"], source.module_files()[0].1.len() as u64);
+    assert_eq!(size("modules"), source.module_files()[0].1.len() as u64);
     assert_eq!(
-        sizes["exports"], 9,
-        "only the exports that were made: GMAP + GMAP2"
+        size("exports"),
+        9 + "The module file is damaged.".len() as u64,
+        "GMAP + GMAP2 and the note of the one that failed"
     );
-    assert_eq!(sizes["history"], 8);
-    assert_eq!(sizes["vjoy_report"], source.vjoy_report().len() as u64);
-    assert_eq!(sizes["screenshots"], 3 * SHOT_ESTIMATE_BYTES);
-    assert_eq!(sizes["profile"], "<profile/>".len() as u64);
+    assert_eq!(size("history"), 8);
+    assert_eq!(size("vjoy_report"), source.vjoy_report().len() as u64);
+    assert_eq!(size("screenshots"), 4, "the picture taken");
+    assert_eq!(size("profile"), "<profile/>".len() as u64);
 }
 
 /// Fails on the old code: the zip never held modules, exports, History, the vJoy report or

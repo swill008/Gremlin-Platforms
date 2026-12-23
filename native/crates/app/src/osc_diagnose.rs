@@ -281,6 +281,11 @@ pub(crate) fn wire(source: Arc<dyn OscDiagSource>) {
     *lock(&SOURCE) = Some(source);
 }
 
+/// The source `osc.diagnose` registered; none before it did.
+pub(crate) fn wired() -> Option<Arc<dyn OscDiagSource>> {
+    lock(&SOURCE).clone()
+}
+
 /// The Doctor's checks for page 09 (the merge registers them).
 pub(crate) fn checks() -> Vec<DoctorCheck> {
     vec![DoctorCheck {
@@ -288,8 +293,7 @@ pub(crate) fn checks() -> Vec<DoctorCheck> {
         area: AREA,
         name: "osc-network",
         run: Arc::new(|scope: &Scope| {
-            let source = lock(&SOURCE).clone();
-            source.map_or_else(Vec::new, |s| results(&read(s.as_ref()), scope))
+            wired().map_or_else(Vec::new, |s| results(&read(s.as_ref()), scope))
         }),
     }]
 }
