@@ -241,6 +241,10 @@ mod script_logical; // SCRIPTS-FIN: the Logical Device's controls for a script's
 mod script_osc; // SCRIPT-HOST: scripts' OSC output and OSC inputs
 #[cfg(test)]
 mod script_owner_tests; // WIRE5-SCRIPTS: the scripts owner against saved answers
+#[cfg_attr(
+    not(feature = "qt"),
+    allow(dead_code, reason = "the Qt program's start calls it (feature qt)")
+)]
 mod script_stacks; // 01 S247: the smaller script-engine stacks set before the QML engine
 mod scripts;
 #[cfg(feature = "qt")]
