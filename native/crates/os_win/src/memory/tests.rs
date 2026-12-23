@@ -267,3 +267,24 @@ fn reading_never_loads_a_graphics_driver_and_screens_have_names() {
         assert!(first.graphics.iter().all(|c| !c.card.is_empty()));
     }
 }
+
+// ---- process creation time (01 S230) ----
+
+#[test]
+fn file_time_converts_to_system_time() {
+    // Fails today: `system_time_of` and `process_created` do not exist.
+    assert_eq!(system_time_of(0), None);
+    assert_eq!(system_time_of(UNIX_EPOCH_TICKS - 1), None);
+    assert_eq!(system_time_of(UNIX_EPOCH_TICKS), Some(std::time::UNIX_EPOCH));
+    assert_eq!(
+        system_time_of(UNIX_EPOCH_TICKS + 10_000_000),
+        Some(std::time::UNIX_EPOCH + std::time::Duration::from_secs(1))
+    );
+}
+
+#[test]
+fn own_process_was_created_before_now() {
+    // Fails today: `process_created` does not exist.
+    let created = process_created().expect("creation time is readable");
+    assert!(created <= std::time::SystemTime::now());
+}

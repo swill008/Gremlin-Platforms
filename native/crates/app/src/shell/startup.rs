@@ -208,11 +208,41 @@ fn fail_start<P: Program>(program: &mut P, error: &StartupError, clean_up: bool)
     ShellOs::end_at_once(&*program, 1);
 }
 
-/// The wall-clock time the program's start began (the first call; `program::run` makes it before
-/// anything else), the start of the one figure `startup.before_logs` (01 S230).
+/// The wall-clock time the program's start began, the start of the one figure
+/// `startup.before_logs` (01 S230): the process creation time Windows recorded (so the loader's
+/// time before `main` counts), or the first call (`program::run` makes it before anything else)
+/// when the creation time can't be read.
 pub(crate) fn process_entered() -> SystemTime {
     static ENTERED: OnceLock<SystemTime> = OnceLock::new();
-    *ENTERED.get_or_init(|| SystemClock.now())
+    *ENTERED.get_or_init(|| {
+        start_of(gremlin_os_win::memory::process_created(), SystemClock.now())
+    })
+}
+
+/// The start to count from: the process creation time when it is known and not in the future,
+/// else `now`.
+pub(crate) fn start_of(created: Option<SystemTime>, now: SystemTime) -> SystemTime {
+    match created {
+        Some(c) if c <= now => c,
+        _ => now,
+    }
+}
+
+#[cfg(test)]
+mod start_tests {
+    use super::start_of;
+    use std::time::{Duration, SystemTime, UNIX_EPOCH};
+
+    #[test]
+    fn start_counts_from_creation_time_with_fallback() {
+        // Fails today: `start_of` does not exist (the start was always the first call).
+        let now = UNIX_EPOCH + Duration::from_secs(100);
+        let created = UNIX_EPOCH + Duration::from_secs(98);
+        assert_eq!(start_of(Some(created), now), created);
+        assert_eq!(start_of(None, now), now);
+        let future: SystemTime = now + Duration::from_secs(5);
+        assert_eq!(start_of(Some(future), now), now);
+    }
 }
 
 /// The program's `main()`: the start, the event loop and the quit. The exit code (0, or 1 after a
