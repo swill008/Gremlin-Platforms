@@ -127,6 +127,8 @@ Stage 1 unless noted.
 | calls | OSC page (09 S12, S118, S129-S131, S135) and Device Library (10 S69, S79, S82) | the pane and Add Action go with the tree editor; the OSC page's steps join the one Undo list; the Library's copy and restore take the new shapes |
 | calls | Glossary and Help | new rows (decision K, proposal 50) and topics |
 
+Doctor checks: none, because what can go wrong here is in the open profile, not in the PC's set-up: a loop without a Wait box and a connection to a missing box are told by Health (S25, S148) and when the profile loads (S5, S27), and files in the old layout get the one-time update window (S277).
+
 ## 6. Threads and timers
 
 - The editor, the Action Library window, the conversion window and the pages run on the main (GUI) thread. Editing calls the profile model on the main thread.
