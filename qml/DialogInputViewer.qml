@@ -59,12 +59,13 @@ ApplicationWindow {
         return out
     }
     // The card a row argument names (the shared lookup, row_lookup.js: throws not_found, or
-    // bad_args when several cards have that title); _cardKnown is for `enabled`.
+    // bad_args when several cards have that title; a card's key is its device's guid, which a
+    // click passes); _cardKnown is for `enabled` (several cards: yes, the run says which).
     function _cardFor(row) {
-        return RowLookup.find(_cards(), row, null, c => c.title)
+        return RowLookup.find(_cards(), row, c => c.deviceGuid, c => c.title)
     }
     function _cardKnown(row) {
-        return RowLookup.lookup(_cards(), row, null, c => c.title).code !== "not_found"
+        return RowLookup.ask(_cards(), row, c => c.deviceGuid, c => c.title)
     }
 
     Component.onCompleted: () => {
@@ -77,8 +78,8 @@ ApplicationWindow {
               run: (a) => { ControlMenu.openSearch("vjoy:" + ControlMenu.quoted(a.vjoy + " button " + a.button)) } },
             { id: "viewer.axesOverTime", text: qsTr("Axes over time"),
               args: [ { name: "row", type: "string", required: true,
-                        about: "The device's shown name.",
-                        choices: () => _inputViewer._cards().map(c => c.title) },
+                        about: "The device's guid, or its shown name when only one card has it.",
+                        choices: () => RowLookup.choices(_inputViewer._cards(), c => c.deviceGuid, c => c.title) },
                       { name: "checked", type: "bool", required: true,
                         about: "True to draw the axes over time." } ],
               enabled: (a) => !a || a.row === undefined || _inputViewer._cardKnown(a.row),

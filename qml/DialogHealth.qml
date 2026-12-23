@@ -76,33 +76,43 @@ ApplicationWindow {
     property string _actions: ""
     function _lineNames(i) {
         var r = _model.get(i) || {}
-        return [String(r.inputLabel || ""), String(r.customName || "")].filter(n => n.length > 0)
+        return [String(r.inputLabel || ""), String(r.customName || ""),
+                r.rowKind !== undefined && r.rowKind !== "result" ? String(r.title || "") : ""]
+            .filter(n => n.length > 0)
+    }
+    // Each line's own key (row_lookup.js lineKeys: a heading's, or a line's binding; the
+    // groupKey alone is shared by every line under one device heading).
+    function _lineKeys() {
+        var rows = []
+        for (var i = 0; i < _list.count; i++)
+            rows.push(_model.get(i) || {})
+        return RowLookup.lineKeys(rows)
     }
     function _lineKey(i) {
-        return String((_model.get(i) || {}).groupKey || "")
+        return _lineKeys()[i] || ""
     }
     // The line a row argument names (the shared lookup, row_lookup.js: throws
     // not_found, or bad_args when several lines are called that); no row: the line picked now.
     function _lineFor(row) {
         if (row === undefined || row === null || String(row) === "")
             return current
-        return RowLookup.find(RowLookup.indices(_list.count), row, _lineKey, _lineNames)
+        var keys = _lineKeys()
+        return RowLookup.find(RowLookup.indices(_list.count), row, i => keys[i], _lineNames)
     }
     // Whether the row argument names a line; for `enabled` (several lines: yes, the run says which).
     function _lineKnown(row) {
         if (row === undefined || row === null || String(row) === "")
             return current >= 0
-        return RowLookup.lookup(RowLookup.indices(_list.count), row, _lineKey, _lineNames).code !== "not_found"
+        var keys = _lineKeys()
+        return RowLookup.ask(RowLookup.indices(_list.count), row, i => keys[i], _lineNames)
     }
     function _rowArg(required) {
         return { name: "row", type: "string", required: required,
-                 about: "The line's shown input name."
+                 about: "The line's or heading's key, or its shown input name or title when only one is called that."
                      + (required ? "" : " Without it, the line picked now."),
                  choices: () => {
-                     var out = []
-                     for (var i = 0; i < _list.count; i++)
-                         out = out.concat(_lineNames(i).slice(0, 1))
-                     return out
+                     var keys = _lineKeys()
+                     return RowLookup.choices(RowLookup.indices(_list.count), i => keys[i], _lineNames)
                  } }
     }
     function _declare() {
@@ -115,7 +125,7 @@ ApplicationWindow {
               run: (a) => { self._model.lookIn = String(a.value) } },
             { id: "health.check", text: qsTr("Checks"),
               args: [ { name: "row", type: "string", required: true,
-                        about: "The check's shown name.",
+                        about: "The check's key or shown name.",
                         choices: () => (self._model.checks || []).map(c => c.label) },
                       { name: "checked", type: "bool", required: true,
                         about: "True to show the lines this check finds." } ],
@@ -407,7 +417,7 @@ ApplicationWindow {
                                     color: Style.fg
                                     verticalAlignment: Text.AlignVCenter
                                 }
-                                onToggled: Commands.runOwn(_root._actions, "health.check", {row: modelData.label, checked: checked})
+                                onToggled: Commands.runOwn(_root._actions, "health.check", {row: modelData.name, checked: checked})
                             }
                         }
                     }

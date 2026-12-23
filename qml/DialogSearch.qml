@@ -407,31 +407,41 @@ ApplicationWindow {
         return [String(r.inputLabel || ""), String(r.customName || ""), String(r.title || "")]
             .filter(n => n.length > 0)
     }
+    // Each line's own key (row_lookup.js lineKeys: a heading's, or a result's binding; the
+    // groupKey alone is shared by every line under one device heading).
+    function _lineKeys() {
+        var rows = []
+        for (var i = 0; i < _list.count; i++)
+            rows.push(_model.get(i) || {})
+        return RowLookup.lineKeys(rows)
+    }
+    // The key of line i: what every click of this window passes, never a shown name (two
+    // results may be called the same, and the lookup refuses a name that fits several).
     function _lineKey(i) {
-        return String((_model.get(i) || {}).groupKey || "")
+        return _lineKeys()[i] || ""
     }
     // The line a row argument names (the shared lookup, row_lookup.js: throws
     // not_found, or bad_args when several lines are called that); no row: the result picked now.
     function _lineFor(row) {
         if (row === undefined || row === null || String(row) === "")
             return current
-        return RowLookup.find(RowLookup.indices(_list.count), row, _lineKey, _lineNames)
+        var keys = _lineKeys()
+        return RowLookup.find(RowLookup.indices(_list.count), row, i => keys[i], _lineNames)
     }
     // Whether the row argument names a line (several lines: yes, the run says which); for `enabled`.
     function _lineKnown(row) {
         if (row === undefined || row === null || String(row) === "")
             return current >= 0
-        return RowLookup.lookup(RowLookup.indices(_list.count), row, _lineKey, _lineNames).code !== "not_found"
+        var keys = _lineKeys()
+        return RowLookup.ask(RowLookup.indices(_list.count), row, i => keys[i], _lineNames)
     }
     function _rowArg(required) {
         return { name: "row", type: "string", required: required,
-                 about: "The result's shown input name, or a heading's title."
+                 about: "The result's or heading's key, or its shown input name or title when only one is called that."
                      + (required ? "" : " Without it, the result picked now."),
                  choices: () => {
-                     var out = []
-                     for (var i = 0; i < _list.count; i++)
-                         out = out.concat(_lineNames(i).slice(0, 1))
-                     return out
+                     var keys = _lineKeys()
+                     return RowLookup.choices(RowLookup.indices(_list.count), i => keys[i], _lineNames)
                  } }
     }
     function _toggle(id, text, prop, about) {
@@ -458,7 +468,7 @@ ApplicationWindow {
               run: (a) => { _model.lookIn = String(a.value) } },
             { id: "search.filter", text: qsTr("Show"),
               args: [ { name: "row", type: "string", required: true,
-                        about: "The filter's shown name.",
+                        about: "The filter's key or shown name.",
                         choices: () => _sidebar.filtersOf("show").map(f => f.label) },
                       { name: "checked", type: "bool", required: true,
                         about: "True to show those results." } ],
@@ -528,10 +538,10 @@ ApplicationWindow {
               run: (a) => { _model.text = String(a.row); self.focusBox() } },
             { id: "search.hint.apply", text: qsTr("Apply a fix hint"),
               args: [ { name: "row", type: "string", required: true,
-                        about: "The hint's shown text.",
-                        choices: () => (_model.nothingFoundHints || []).map(h => h.text) } ],
+                        about: "The hint's action, or its shown text when only one is called that.",
+                        choices: () => RowLookup.choices(_model.nothingFoundHints || [], h => String(h.action), h => String(h.text)) } ],
               run: (a) => {
-                  var h = RowLookup.find(_model.nothingFoundHints || [], a.row, null, x => String(x.text))
+                  var h = RowLookup.find(_model.nothingFoundHints || [], a.row, x => String(x.action), x => String(x.text))
                   _model.applyHint(h.action)
                   self.focusBox()
               } },
@@ -830,9 +840,9 @@ ApplicationWindow {
                             inputWidth: _list.inputWidth
                             modeWidth: _list.modeWidth
                             current: index === _root.current
-                            onPicked: (i) => Commands.runOwn(_root._actions, "search.select", {row: _root._lineNames(i)[0] || ""})
-                            onOpened: (i) => Commands.runOwn(_root._actions, "search.open", {row: _root._lineNames(i)[0] || ""})
-                            onFoldClicked: (i) => Commands.runOwn(_root._actions, "search.fold.toggle", {row: _root._lineNames(i)[0] || ""})
+                            onPicked: (i) => Commands.runOwn(_root._actions, "search.select", {row: _root._lineKey(i)})
+                            onOpened: (i) => Commands.runOwn(_root._actions, "search.open", {row: _root._lineKey(i)})
+                            onFoldClicked: (i) => Commands.runOwn(_root._actions, "search.fold.toggle", {row: _root._lineKey(i)})
                             onMenuAsked: (i, x, y) => _rowMenu.popup()
                         }
                     }
@@ -961,7 +971,7 @@ ApplicationWindow {
                                 actionId: "search.hint.apply"
                                 text: modelData.text
                                 focusPolicy: Qt.NoFocus
-                                onClicked: Commands.runOwn(_root._actions, "search.hint.apply", {row: modelData.text})
+                                onClicked: Commands.runOwn(_root._actions, "search.hint.apply", {row: String(modelData.action)})
                             }
                         }
                     }
