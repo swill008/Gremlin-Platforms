@@ -25,7 +25,7 @@ fn a_click_reports_from_the_one_action_list() {
     let used = run_own.find("_used(").expect("runOwn reports the use");
     let run = run_own.find("a.run(given)").expect("runOwn runs");
     assert!(enabled < used && used < run, "{run_own}");
-    assert!(run_own.contains("\"tick\""), "a checkable action is a tick");
+    assert!(run_own.contains("\"select\""), "a checkable action is a select");
 }
 
 /// A menu command, a toolbar button and a keyboard shortcut report through `trigger`, with
@@ -38,7 +38,7 @@ fn a_command_and_a_shortcut_report_with_their_command_id() {
         trigger.contains("_used(") && trigger.contains(", id, "),
         "{trigger}"
     );
-    assert!(trigger.contains("\"tick\"") && trigger.contains("kind || \"button\""));
+    assert!(trigger.contains("\"select\"") && trigger.contains("kind || \"button\""));
     let item = src(include_str!(
         "../../../../../theme/Gremlin/Menus/ThemedMenuItem.qml"
     ));

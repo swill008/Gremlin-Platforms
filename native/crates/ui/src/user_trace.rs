@@ -2,7 +2,7 @@
 
 //! `UserTrace`: the QML singleton the shared controls report a use to (01 S227; `import
 //! Gremlin.Backend`). `UserTrace.used(window, kind, id, text)` writes one USER line when the
-//! Trace tab's User actions row is selected; the kind is "button", "menu-item", "tick", "tab",
+//! Trace tab's User actions row is selected; the kind is "button", "menu-item", "select", "tab",
 //! "shortcut" or "value", and an unknown kind does nothing. A value control writes only
 //! "<id> changed", never the text. The rules and the line are `gremlin_core::trace_user`.
 //! `commands.js` (`Commands.setUserTrace`) is handed this object by `Main.qml` and calls it from

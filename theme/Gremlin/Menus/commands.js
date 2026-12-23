@@ -122,7 +122,7 @@ function shortcutOf(id) {
 
 // Runs a command if it can be used now. Returns whether it ran. kind says what the user
 // used, for the User actions row of Trace (01 S227): "button" (the default), "menu-item" or
-// "shortcut"; a checkable command is a "tick".
+// "shortcut"; a checkable command is a "select".
 function trigger(id, kind) {
     var c = get(id)
     if (!c || !isAvailable(id))
@@ -130,7 +130,7 @@ function trigger(id, kind) {
     if (_userTrace !== null && _userTrace.active()) {
         var owner = String(c.owner || "main")
         var w = _windowOf(_tokenOfOwner(owner))
-        _used(w ? _titleOf(w.win) : owner, isCheckable(id) ? "tick" : (kind || "button"), id, textOf(id))
+        _used(w ? _titleOf(w.win) : owner, isCheckable(id) ? "select" : (kind || "button"), id, textOf(id))
     }
     c.run()
     return true
@@ -723,7 +723,7 @@ function runOwn(token, id, args, kind) {
         return undefined
     if (_userTrace !== null && _userTrace.active()) {
         var w = _windowOf(_tokenOfOwner(token))
-        _used(w ? _titleOf(w.win) : "", typeof a.checked === "function" ? "tick" : (kind || "button"),
+        _used(w ? _titleOf(w.win) : "", typeof a.checked === "function" ? "select" : (kind || "button"),
               id, String(a.text || ""))
     }
     return a.run(given)
