@@ -67,7 +67,7 @@ def test_each_row_kind_ticks_through_its_own_view_call() -> None:
 
 def test_a_qt_category_has_its_own_action_name() -> None:
     """The Memory part and the Memory row would both be "Memory" to
-    liveLog.trace.tick."""
+    liveLog.trace.select."""
     src = _tree()
     assert 'if part_kind == "qt-category"' in src
     assert 'row.name = format!("{text} / {}", row.text);' in src

@@ -137,7 +137,7 @@ def _tick(items: list[Item], prefix: str) -> Item:
 def _api_tick(ui: Ui, prefix: str, checked: bool) -> None:
     """Ticks or unticks the row whose tick box starts with `prefix`, by its action."""
     name = str(_tick(wtools.read(ui, LOG), prefix)["name"])
-    ui.act(LOG, "liveLog.trace.tick", row=name.split("_", 2)[2], checked=checked)
+    ui.act(LOG, "liveLog.trace.select", row=name.split("_", 2)[2], checked=checked)
 
 
 def _click_tick(ui: Ui, prefix: str) -> list[Item]:
@@ -316,7 +316,7 @@ def test_a_new_row_is_ticked_by_its_action_name(ui: Ui) -> None:
     items = _open_trace(ui)
     tick = "traceTick_trace-row_Plugin activity"
     off = wtools.first(items, tick)["color"]
-    ui.act(LOG, "liveLog.trace.tick", row="Plugin activity", checked=True)
+    ui.act(LOG, "liveLog.trace.select", row="Plugin activity", checked=True)
     items = wtools.wait(
         ui,
         LOG,
@@ -324,7 +324,7 @@ def test_a_new_row_is_ticked_by_its_action_name(ui: Ui) -> None:
         "the Plugin activity row ticked by its action name",
     )
     assert wtools.first(items, "traceTick_trace-row_Files")["color"] == off
-    ui.act(LOG, "liveLog.trace.tick", row="Plugin activity", checked=False)
+    ui.act(LOG, "liveLog.trace.select", row="Plugin activity", checked=False)
 
 
 def test_the_points_menu_names_the_seven_rows_after_memory(ui: Ui) -> None:
@@ -376,7 +376,7 @@ def test_the_qt_category_is_ticked_by_its_action_name(ui: Ui) -> None:
     Memory"."""
     items = _open_trace(ui)
     off = wtools.first(items, "traceTick_qt-category_Memory")["color"]
-    ui.act(LOG, "liveLog.trace.tick", row="Qt categories / Memory", checked=True)
+    ui.act(LOG, "liveLog.trace.select", row="Qt categories / Memory", checked=True)
     items = wtools.wait(
         ui,
         LOG,
@@ -384,7 +384,7 @@ def test_the_qt_category_is_ticked_by_its_action_name(ui: Ui) -> None:
         "the Qt category ticked by its action name",
     )
     assert wtools.first(items, "traceTick_memory-part_Process")["color"] == off
-    ui.act(LOG, "liveLog.trace.tick", row="Qt categories / Memory", checked=False)
+    ui.act(LOG, "liveLog.trace.select", row="Qt categories / Memory", checked=False)
 
 
 def test_screen_saver_mode_row_ticks_by_click(ui: Ui) -> None:
@@ -553,7 +553,7 @@ def test_a_sticks_out_of_step_check_is_named_after_it_and_found_by_its_key(
     device = str(_tick(items, "traceTick_device_")["name"]).split("_", 2)[2]
     oos = "traceTick_oos_Out-of-step check"
     off = wtools.first(items, oos)["color"]
-    ui.act(LOG, "liveLog.trace.tick", row=f"{device} / Out-of-step check", checked=True)
+    ui.act(LOG, "liveLog.trace.select", row=f"{device} / Out-of-step check", checked=True)
     wtools.wait(
         ui,
         LOG,
@@ -561,7 +561,7 @@ def test_a_sticks_out_of_step_check_is_named_after_it_and_found_by_its_key(
         "the stick's own Out-of-step check selected by its name",
     )
     ui.act(
-        LOG, "liveLog.trace.tick", row=f"{device} / Out-of-step check", checked=False
+        LOG, "liveLog.trace.select", row=f"{device} / Out-of-step check", checked=False
     )
     wtools.wait(
         ui, LOG, lambda i: wtools.first(i, oos)["color"] == off, "and cleared again"

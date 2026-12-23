@@ -75,7 +75,7 @@ def test_screen_saver_switch_is_an_action(ui: Ui) -> None:
         "screenSaver.test",
         "screenSaver.devices.refresh",
         "screenSaver.showTab",
-        "screenSaver.wake.tick",
+        "screenSaver.wake.select",
     ):
         assert wanted in actions, wanted
     ui.call(

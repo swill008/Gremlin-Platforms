@@ -331,7 +331,7 @@ def _wake_on_a_keyboard(ui: Ui) -> None:
     ss.open_window(ui)
     ss.open_tab(ui, "ssmTabWake")
     wtools.wait(ui, ss.TITLE, lambda r: ss.has(r, "ssmWakeTick"), "the keyboard row")
-    ss.act(ui, "screenSaver.wake.tick", row="Logitech G815", on=True)
+    ss.act(ui, "screenSaver.wake.select", row="Logitech G815", on=True)
     ss.open_tab(ui, "ssmTabSettings")
 
 
