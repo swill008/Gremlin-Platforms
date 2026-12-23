@@ -140,8 +140,16 @@ impl QtLog {
 
     /// Writes `text`, rotating the file first when it would pass the size.
     fn write(&mut self, text: &[u8]) {
-        if text.is_empty() || self.out.is_none() {
+        if text.is_empty() {
             return;
+        }
+        if self.out.is_none() {
+            // Not open (a refused open after a rotation, a failed write): tried at every write,
+            // so qt.log doesn't stay dark for the rest of the run.
+            self.out = open_append(&self.path);
+            if self.out.is_none() {
+                return;
+            }
         }
         let limits = (self.limits)();
         let size = self

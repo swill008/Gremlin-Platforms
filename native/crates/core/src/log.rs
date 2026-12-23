@@ -170,6 +170,11 @@ impl SystemLog {
         let limits = self.limits.as_ref().map(|limits| limits());
         let mut file = lock(&self.file);
         if let (Some(limits), Some(path)) = (limits, &self.path) {
+            if file.is_none() {
+                // The file couldn't be opened again after a rotation: tried at every line, so
+                // one refused open doesn't end the file log for the rest of the run.
+                *file = open_append(path).ok();
+            }
             let size = file
                 .as_ref()
                 .and_then(|f| f.metadata().ok())
@@ -360,6 +365,36 @@ pub(crate) mod tests {
         for file in [path.clone(), numbered(&path, 1), numbered(&path, 2)] {
             let _ = std::fs::remove_file(file);
         }
+    }
+
+    // Fails on the old code: when the file couldn't be opened again after a rotation, the
+    // Device Helper's log stayed closed and no later line reached it.
+    #[test]
+    fn a_log_that_couldnt_be_opened_after_a_rotation_is_opened_at_the_next_line() {
+        use crate::log_file::{limits, Limits};
+        let dir = temp_path("reopen");
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("device_helper.log");
+        let clock = VirtualClock::new(SystemTime::UNIX_EPOCH, Duration::ZERO);
+        let log = SystemLog::new(Some(&path), 0, LevelFilter::Info)
+            .unwrap()
+            .with_clock(Arc::new(clock))
+            .rotating(limits::fixed(Limits {
+                max_bytes: 60,
+                copies: 1,
+            }));
+        log.write(Level::Info, "first");
+        // The folder goes: the rotation at the next line has nothing to move, and the file
+        // can't be opened again.
+        assert!(std::fs::remove_dir_all(&dir).is_ok(), "the folder could go");
+        log.write(Level::Info, "written while the folder is gone");
+        std::fs::create_dir_all(&dir).unwrap();
+        log.write(Level::Info, "back");
+        let text = std::fs::read_to_string(&path).unwrap_or_default();
+        assert!(text.trim_end().ends_with("INFO back"), "{text:?}");
+        drop(log);
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]

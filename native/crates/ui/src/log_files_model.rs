@@ -3,8 +3,10 @@
 //! `LogFiles`: Debug › Log Files… (01 S250; `LogFiles {}` in `WindowLogFiles.qml`,
 //! `import Gremlin.Backend`). The rules are [`crate::log_files_window::LogFiles`]; the files,
 //! the Recycle Bin and File Explorer are the installed [`LogFilesEnv`]
-//! ([`crate::backends::log_files`]). Everything runs on the Qt thread: a listing reads one
-//! folder's entries, and a clear moves the few files the person selected.
+//! ([`crate::backends::log_files`]). The Qt thread never touches the files: the listing (at
+//! open and Refresh), Clear and Empty are jobs on a worker ([`rules::start`]), and what each
+//! did comes back to this thread ([`rules::LogFiles::apply`]). While one is out, Clear and
+//! Empty wait.
 
 // cxx-qt's generated bridge code holds `unsafe` blocks, `extern` blocks and `export_name`;
 // this file has no hand-written unsafe.
@@ -101,7 +103,8 @@ pub mod qobject {
         #[qinvokable]
         fn clear_all(self: Pin<&mut LogFiles>);
 
-        /// Empty, after the question: a log in use is emptied in place.
+        /// Empty, after the question: a log in use is emptied in place (on a worker); false for
+        /// a row that isn't a log in use, or while the files are being read or cleared.
         #[qinvokable]
         fn empty_log(self: Pin<&mut LogFiles>, key: &QString) -> bool;
 
@@ -115,15 +118,16 @@ pub mod qobject {
     }
 
     impl cxx_qt::Initialize for LogFiles {}
+    impl cxx_qt::Threading for LogFiles {}
 }
 
 use std::pin::Pin;
 use std::sync::{Arc, Mutex};
 
-use cxx_qt::CxxQtType;
+use cxx_qt::{CxxQtType, Threading};
 use cxx_qt_lib::QString;
 
-use crate::log_files_window::{self as rules, Column, Group, LogFilesEnv};
+use crate::log_files_window::{self as rules, Column, Group, Job, LogFilesEnv};
 
 static BACKEND: Mutex<Option<Arc<dyn LogFilesEnv>>> = Mutex::new(None);
 
@@ -145,7 +149,10 @@ pub struct LogFilesRust {
 impl cxx_qt::Initialize for qobject::LogFiles {
     fn initialize(mut self: Pin<&mut Self>) {
         if let Some(backend) = backend() {
-            self.as_mut().rust_mut().list = Some(rules::LogFiles::new(backend));
+            // The window shows at once; its files are listed off this thread.
+            let (list, job) = rules::LogFiles::opened(backend);
+            self.as_mut().rust_mut().list = Some(list);
+            self.run_job(Some(job));
         }
     }
 }
@@ -157,6 +164,36 @@ fn qs(text: &str) -> QString {
 impl qobject::LogFiles {
     fn read<T: Default>(&self, f: impl FnOnce(&rules::LogFiles) -> T) -> T {
         self.list.as_ref().map(f).unwrap_or_default()
+    }
+
+    /// Starts `job` on a worker; what it did comes back to [`Self::job_done`] on this thread.
+    /// False when there is no job (none was due, or one is out).
+    fn run_job(mut self: Pin<&mut Self>, job: Option<Job>) -> bool {
+        let (Some(job), Some(env)) = (job, self.list.as_ref().map(rules::LogFiles::env)) else {
+            return false;
+        };
+        let handle = self.qt_thread();
+        let started = rules::start(env, job, move |done| {
+            // The window may have closed meanwhile; then there is nothing to tell.
+            let _ = handle.queue(move |model| model.job_done(done));
+        });
+        if let Err(why) = started {
+            log::error!("Log Files: worker not started: {why}");
+            self.as_mut().step(|l| l.not_started(&why));
+            return false;
+        }
+        self.changed();
+        true
+    }
+
+    fn job_done(self: Pin<&mut Self>, done: rules::Done) {
+        self.step(|l| l.apply(done));
+    }
+
+    /// The job a change plans, started.
+    fn plan(mut self: Pin<&mut Self>, f: impl FnOnce(&mut rules::LogFiles) -> Option<Job>) -> bool {
+        let job = self.as_mut().rust_mut().list.as_mut().and_then(f);
+        self.run_job(job)
     }
 
     /// Runs a change and tells the window.
@@ -203,11 +240,11 @@ impl qobject::LogFiles {
     }
 
     fn get_can_clear(&self) -> bool {
-        self.read(|l| l.selected_count() > 0)
+        self.read(rules::LogFiles::can_clear)
     }
 
     fn get_can_clear_all(&self) -> bool {
-        self.read(|l| l.clearable_count() > 0)
+        self.read(rules::LogFiles::can_clear_all)
     }
 
     fn get_is_suggested(&self) -> bool {
@@ -231,7 +268,7 @@ impl qobject::LogFiles {
     }
 
     fn refresh(self: Pin<&mut Self>) {
-        self.step(rules::LogFiles::refresh);
+        self.plan(rules::LogFiles::refresh);
     }
 
     fn select_suggested(self: Pin<&mut Self>) {
@@ -292,16 +329,16 @@ impl qobject::LogFiles {
     }
 
     fn clear_selected(self: Pin<&mut Self>) {
-        self.step(rules::LogFiles::clear_selected);
+        self.plan(rules::LogFiles::clear_selected);
     }
 
     fn clear_all(self: Pin<&mut Self>) {
-        self.step(rules::LogFiles::clear_all);
+        self.plan(rules::LogFiles::clear_all);
     }
 
     fn empty_log(self: Pin<&mut Self>, key: &QString) -> bool {
         let key = key.to_string();
-        self.step(|l| l.empty(&key))
+        self.plan(|l| l.empty(&key))
     }
 
     fn show_file(&self, key: &QString) -> bool {

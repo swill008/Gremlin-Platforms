@@ -299,18 +299,20 @@ impl Tracer {
     /// S249). Works while tracing is on (the next line starts at the top of the empty file).
     /// Err: the file and why (nothing else changes then).
     pub fn clear_file(&self) -> Result<(), String> {
+        let Some(dir) = self.state().dir.clone() else {
+            return Ok(());
+        };
+        let path = dir.join(FILE_NAME);
+        // Emptied without the trace's lock, so the input thread's trace lines never wait on
+        // the disk. The open handle appends, so a line written meanwhile lands at the new end.
+        if path.exists() {
+            File::create(&path).map_err(|e| format!("{}: {e}", path.display()))?;
+        }
         {
             let mut s = self.state();
-            let Some(dir) = s.dir.clone() else {
-                return Ok(());
-            };
-            let path = dir.join(FILE_NAME);
             if let Some(state) = s.file.as_mut() {
                 state.file = None;
                 state.size = 0;
-            }
-            if path.exists() {
-                File::create(&path).map_err(|e| format!("{}: {e}", path.display()))?;
             }
             s.lines.clear();
             s.version += 1;

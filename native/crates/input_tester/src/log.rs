@@ -113,13 +113,10 @@ impl TesterLog {
             let limits = (self.limits)();
             let size = std::fs::metadata(&path).map_or(0, |m| m.len());
             if log_file::due(size, data.len() as u64, limits.max_bytes) {
-                match log_file::rotate(&path, limits.copies) {
-                    Ok(()) => {}
-                    // Windows refuses the rename while another program has the file open
-                    // (a log viewer); retried on the next line.
-                    Err(e) if e.kind() == std::io::ErrorKind::PermissionDenied => {}
-                    Err(e) => return Err(e),
-                }
+                // A rotation that fails (Windows refuses the move while a log viewer has the
+                // file open, the Log Files window moved a copy meanwhile) changes nothing and
+                // is tried again on the next line; the line is still written.
+                let _ = log_file::rotate(&path, limits.copies);
             }
             let mut file = std::fs::OpenOptions::new()
                 .create(true)
@@ -219,6 +216,48 @@ mod tests {
             ]
         );
         assert!(std::fs::metadata(&path).map_or(u64::MAX, |m| m.len()) <= 1024 * 1024);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    // 02 S116, 01 S249: a rotation Windows refuses (a viewer holds tester.log) keeps writing
+    // the file and tries again later. Fails on the old code: only "permission denied" was let
+    // through, so the refused move (a sharing violation) made tester.log window-only for the
+    // rest of the run.
+    #[cfg(windows)]
+    #[test]
+    fn a_refused_rotation_keeps_writing_the_file() {
+        use std::os::windows::fs::OpenOptionsExt;
+        const FILE_SHARE_READ: u32 = 1;
+        const FILE_SHARE_WRITE: u32 = 2;
+        let dir = temp("held");
+        let path = log_path(&dir);
+        let tiny = fixed(Limits {
+            max_bytes: 100,
+            copies: 1,
+        });
+        let mut log = TesterLog::with_limits(Some(path.clone()), fixed_now(), tiny, RING_LINES);
+        log.add("the first line, before the viewer opens it", false);
+        let held = std::fs::OpenOptions::new()
+            .read(true)
+            .share_mode(FILE_SHARE_READ | FILE_SHARE_WRITE)
+            .open(&path);
+        assert!(held.is_ok(), "the log could be held open");
+        for n in 0..4 {
+            log.add(&format!("line number {n:>30}"), false);
+        }
+        assert_eq!(
+            log.path(),
+            Some(path.as_path()),
+            "still written to the file"
+        );
+        let text = std::fs::read_to_string(&path).unwrap_or_default();
+        assert!(
+            text.contains("line number                              3"),
+            "{text}"
+        );
+        drop(held);
+        log.add("after the viewer let go", false);
+        assert_eq!(log_file::copies(&path), [log_file::numbered(&path, 1)]);
         let _ = std::fs::remove_dir_all(&dir);
     }
 
