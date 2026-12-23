@@ -9,7 +9,7 @@ Only valid concerns are tracked here (user, 2026-12-11: "I want to track only va
 | OPEN | 19 |
 | PARTLY | 2 |
 | HANDS-ON | 8 |
-| PLANNED | 21 |
+| PLANNED | 22 |
 | PARKED | 10 |
 | Total | 60 |
 
@@ -313,3 +313,5 @@ Program behaviour on the spec pages with no Rust or Python test (audits AUDIT-TA
 
 242. OPEN (checked 2026-12-23) tools/pyright_baseline.py reports 571 new errors, all in files of other agents (for example tools/ui_scale_sweep.py: E501 x17, F401).
     Proof: run by the NT-CL fix agent on 2026-12-22 night (E:\RustBuild\mem\night\NT-CL-FIX); none of the errors are in the files changed that night.
+249. PLANNED (checked 2026-12-23) **BINDING-FLOW** New feature (New features batch): a graphical binding flow chart. Each input is drawn as a box, then the binding's gates (mode, condition, claim, pause), its actions and its outputs, joined by flow lines. The flow is live: the path an input takes lights up, gates show open or shut, and timing shows on each step. Each box can be edited in the chart, so it becomes a graphical builder. Idea from the user during the 2026-12-23 feature tour (tour list T30). Lead's first read: the explainer's reason record (06 S196, 13 S147; `core/src/wiring/path_record.rs`) suits the live layer and "what if" questions (it runs nothing). The chart's structure would come from the profile model the binding editors already use, and edits would go through the existing editing owners and History. Not designed, studied or pictured yet.
+    Kept: the user's choice (2026-12-23); planned as a new feature, separate from the tour-list build.
