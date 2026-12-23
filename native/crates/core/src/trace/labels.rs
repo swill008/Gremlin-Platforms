@@ -58,6 +58,11 @@ impl PlainRow {
         }
     }
 
+    /// The row with that key (`trace.set` and `trace.on` reach a row through this).
+    pub fn from_key(key: &str) -> Option<PlainRow> {
+        Self::ALL.into_iter().find(|row| row.key() == key)
+    }
+
     /// The declared name: the shown name, then its notes in brackets (the Trace tab shows the
     /// notes as the row's tool tip, 01 S146 (4)).
     pub fn declared(self) -> &'static str {

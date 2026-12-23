@@ -21,9 +21,10 @@ use crate::monitor_tap::Dest;
 use crate::runtime::devices::DeviceList;
 use crate::test_mode::Engine;
 
-/// When the Device Library last saw a device, by its uid ("YYYY-MM-DDTHH:MM:SS", local; the
-/// Library's `seen_at`): the last-seen time of a device the device history never saw.
-pub(crate) type LibrarySeen = Arc<dyn Fn(&str) -> Option<String> + Send + Sync>;
+/// When the Device Library last saw each of the uids, one answer per uid in their order
+/// ("YYYY-MM-DDTHH:MM:SS", local; the Library's `seen_at`, one read of its file for all of
+/// them): the last-seen time of a device the device history never saw.
+pub(crate) type LibrarySeen = Arc<dyn Fn(&[String]) -> Vec<Option<String>> + Send + Sync>;
 
 static LIBRARY_SEEN: OnceLock<Mutex<Option<LibrarySeen>>> = OnceLock::new();
 
@@ -33,11 +34,12 @@ pub(crate) fn set_library_seen(source: LibrarySeen) {
     *lock(LIBRARY_SEEN.get_or_init(Mutex::default)) = Some(source);
 }
 
-/// When the Device Library last saw `uid`; none before the Library is told.
-fn library_seen(uid: &str) -> Option<String> {
+/// When the Device Library last saw each of `uids` (one answer per uid); none before the
+/// Library is told.
+fn library_seen(uids: &[String]) -> Vec<Option<String>> {
     // The guard is a statement of its own: the Library is asked with the slot free.
     let source = lock(LIBRARY_SEEN.get_or_init(Mutex::default)).clone();
-    source.and_then(|read| read(uid))
+    source.map_or_else(|| vec![None; uids.len()], |read| read(uids))
 }
 
 /// The Trace tab's port over the device list, the engine (its open profile, the names) and the

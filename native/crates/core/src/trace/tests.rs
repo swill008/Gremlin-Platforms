@@ -277,6 +277,27 @@ fn categories_switch_and_read_back() {
     assert_eq!(t.recent_lines().len(), 1);
 }
 
+/// Review nit 4 (finding 12): `trace.set` and `trace.on` reach the four plain rows by the keys
+/// `categories` and the Trace tab take from `PlainRow`, so renaming a key in `PlainRow::key`
+/// moves every one of them. The old `set_category` matched the four keys by hand: with a key
+/// renamed it refused the row `categories` listed (mutation run: "window" renamed).
+#[test]
+fn the_plain_rows_switch_by_the_keys_categories_lists() {
+    let (t, _c, _d) = make("plain_keys");
+    let ticked = |key: &str| t.categories().into_iter().find(|c| c.name == key);
+    for row in PlainRow::ALL {
+        assert!(t.set_category(row.key(), true), "{row:?}");
+        assert_eq!(ticked(row.key()).map(|c| c.ticked), Some(true), "{row:?}");
+        assert_eq!(PlainRow::from_key(row.key()), Some(row));
+    }
+    assert_eq!(t.selected_labels().len(), PlainRow::ALL.len());
+    for row in PlainRow::ALL {
+        assert!(t.set_category(row.key(), false), "{row:?}");
+        assert_eq!(ticked(row.key()).map(|c| c.ticked), Some(false), "{row:?}");
+    }
+    assert_eq!(PlainRow::from_key("osc"), None);
+}
+
 #[test]
 fn ticks_round_trip_in_the_saved_json() {
     let (t, _c, _d) = make("ticks");

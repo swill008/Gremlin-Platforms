@@ -41,7 +41,7 @@ fn unplugged(uid: &str, name: &str, seen: Option<&str>) -> Device {
 }
 
 /// A view over three plugged-in sticks, like the user's (two share most of their name).
-fn three_sticks() -> (Arc<Fake>, TraceView) {
+pub(super) fn three_sticks() -> (Arc<Fake>, TraceView) {
     let fake = Arc::new(Fake::new());
     fake.state.lock().unwrap().devices = vec![
         stick("dev-l", "VKBsim Gladiator EVO OT L"),
@@ -433,9 +433,15 @@ fn a_click_builds_the_list_once_and_never_enters_the_tab_twice() {
         });
     }
     let before = fake.builds();
-    // What the model's `step` does around `tickRow`.
-    let mut view = shared.lock().unwrap().begin().expect("the rules");
-    view.tick_row("oos:dev-r", true);
+    // What the model's `step` does around `tickRow` (`trace_model.rs`; the Qt model's own
+    // path is `qt_model::the_real_model_*`).
+    let click: Step = Box::new(|view| view.tick_row("oos:dev-r", true));
+    let mut view = shared.lock().unwrap().begin(click).expect("the rules");
+    loop {
+        let next = shared.lock().unwrap().next_step();
+        let Some(next) = next else { break };
+        next(&mut view);
+    }
     shared.lock().unwrap().end(view);
     assert!(hooks.load(Ordering::SeqCst), "the setter fired the hook");
     assert!(
@@ -475,4 +481,62 @@ fn the_plain_rows_show_the_names_the_snapshot_labels_use() {
         assert_eq!(shown.text, plain.name(), "{plain:?}");
         assert_eq!(shown.name, plain.name(), "{plain:?}");
     }
+}
+
+/// Review nit 3: a step asked for while another runs (a QML handler of a signal the change hook
+/// emitted, such as `traceView.tracing = x`) is queued and runs on the same rules after the
+/// running one, before the step ends, with the one refresh at the end. The old `begin` dropped
+/// it and only noted a refresh, so the second click was lost (it does not compile here: the
+/// old `begin` took no step). Past `QUEUED_STEPS_MAX` waiting steps, a step is dropped.
+#[test]
+fn a_step_asked_for_during_a_step_runs_after_it() {
+    let (fake, view) = three_sticks();
+    let mut slot = TraceSlot::new(Some(view));
+    let before = fake.builds();
+    let mut view = slot
+        .begin(Box::new(|v| v.tick_row("oos:dev-r", true)))
+        .expect("the rules");
+    assert!(
+        slot.view().is_none(),
+        "the rules are out while the step runs"
+    );
+    // The busy branch: asked for while the step runs.
+    assert!(slot
+        .begin(Box::new(|v| v.tick_row("oos:dev-n", true)))
+        .is_none());
+    let mut ran = 0;
+    while let Some(step) = slot.next_step() {
+        step(&mut view);
+        ran += 1;
+        if ran == 1 {
+            // One more asked for while the queued one waits: it runs too, in order.
+            assert!(slot
+                .begin(Box::new(|v| v.tick_row("oos:dev-l", true)))
+                .is_none());
+        }
+    }
+    assert_eq!(ran, 3, "the click and the two steps asked for during it");
+    slot.switched(); // the hook during the step: noted
+    slot.end(view);
+    // Each click builds the list once; the refresh at the end reads only the numbers.
+    assert_eq!(fake.builds() - before, 3);
+    let view = slot.view().expect("the rules are back");
+    for key in ["oos:dev-r", "oos:dev-n", "oos:dev-l"] {
+        assert_eq!(view.tree().row(key).map(|r| r.check), Some(2), "{key}");
+    }
+    // A handler that keeps asking: the queue is bounded, the step still ends.
+    let mut view = slot.begin(Box::new(|_| {})).expect("the rules");
+    let first = slot.next_step().expect("the step given to begin");
+    first(&mut view);
+    for _ in 0..QUEUED_STEPS_MAX + 5 {
+        assert!(slot.begin(Box::new(|_| {})).is_none());
+    }
+    let mut ran = 0;
+    while let Some(step) = slot.next_step() {
+        step(&mut view);
+        ran += 1;
+    }
+    assert_eq!(ran, QUEUED_STEPS_MAX);
+    slot.end(view);
+    assert!(slot.view().is_some());
 }

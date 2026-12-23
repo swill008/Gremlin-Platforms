@@ -3,8 +3,8 @@
 //! The Trace tab's device tree (01 S146 (3), S185): the plugged-in sticks and, below them, the
 //! unplugged devices that still have trace settings. Every name goes through the one naming
 //! rule (02 S151) and is never empty; the tool tip's "last seen" comes from the device history,
-//! else from when the Device Library saw the device, read again only when the set of unplugged
-//! devices changes ([`LastSeen`]).
+//! else from when the Device Library saw the device, read only for a device that joins the set
+//! of unplugged devices ([`LastSeen`]).
 
 use std::collections::{HashMap, HashSet};
 use std::path::Path;
@@ -20,28 +20,50 @@ use serde_json::Value;
 /// Each unplugged device's last-seen time ("YYYY-MM-DD HH:MM", local), by its key.
 pub(crate) type Times = HashMap<DeviceKey, Option<String>>;
 
-/// The last-seen times of the unplugged devices, kept for the set they were read for: every
-/// list build (each click, every change hook) asks, and the device history and the Library are
-/// read again only when the set of unplugged devices changes, so a click reads no file on the
-/// window's thread.
+/// The last-seen times of the unplugged devices, each kept while its device stays in the set of
+/// unplugged devices with trace settings. Every list build (each click, every change hook) asks.
+/// A read happens only when a device joins the set: at the first build that lists it, when a
+/// stick with trace settings is unplugged, or when a device not plugged in gains a setting
+/// through `trace.set`. It covers the joining devices only, with one read of device-history.log
+/// and at most one of the Device Library, and runs on the thread that builds the list (the
+/// window's, for the Trace tab) with this cache free. A device that leaves the set (plugged in,
+/// or its last setting cleared) and an empty set read nothing; a click on the tab cannot add a
+/// device to the set, so a click reads no file.
 #[derive(Default)]
 pub(crate) struct LastSeen {
-    held: Mutex<(Vec<DeviceKey>, Times)>,
+    held: Mutex<Times>,
 }
 
 impl LastSeen {
-    /// The times of `unplugged` (the keys in the tracer's order); `read` runs only when the set
-    /// is not the one read last.
+    /// The times of `unplugged`; `read` is called only for the keys not held yet, and not at
+    /// all when every key is held (an empty set included).
     pub(crate) fn of(
         &self,
         unplugged: &[DeviceKey],
         read: impl FnOnce(&[DeviceKey]) -> Times,
     ) -> Times {
-        let mut held = lock(&self.held);
-        if held.0 != unplugged {
-            *held = (unplugged.to_vec(), read(unplugged));
+        let (mut times, joined) = {
+            let mut held = lock(&self.held);
+            held.retain(|key, _| unplugged.contains(key));
+            let joined: Vec<DeviceKey> = unplugged
+                .iter()
+                .copied()
+                .filter(|key| !held.contains_key(key))
+                .collect();
+            (held.clone(), joined)
+        };
+        if joined.is_empty() {
+            return times;
         }
-        held.1.clone()
+        // The cache is free while the files are read.
+        let found = read(&joined);
+        let mut held = lock(&self.held);
+        for key in joined {
+            let seen = found.get(&key).cloned().flatten();
+            held.insert(key, seen.clone());
+            times.insert(key, seen);
+        }
+        times
     }
 }
 
@@ -86,23 +108,34 @@ pub(crate) fn unplugged_devices(
 
 /// When each of `keys` was last seen: the newest device history line for it (`history`, oldest
 /// first; `offset_of` the local zone's offset at a Unix time in seconds), else when the Device
-/// Library saw it (`library`: its time for a uid, "YYYY-MM-DDTHH:MM:SS" local; the device of
-/// tour T24 is known only there). Both as local "YYYY-MM-DD HH:MM".
+/// Library saw it (`library`: one time per uid asked, in their order, "YYYY-MM-DDTHH:MM:SS"
+/// local; the device of tour T24 is known only there). Both as local "YYYY-MM-DD HH:MM". The
+/// Library is asked once, for the keys the history has no line for, and not when it has one
+/// for every key.
 pub(crate) fn last_seen_times(
     keys: &[DeviceKey],
     history: &[Value],
     offset_of: &dyn Fn(i64) -> Option<i32>,
-    library: &dyn Fn(&str) -> Option<String>,
+    library: &dyn Fn(&[String]) -> Vec<Option<String>>,
 ) -> Times {
-    keys.iter()
-        .map(|key| {
-            let seen = last_seen(history, *key, offset_of).or_else(|| {
-                library(&uuid_text(*key))
-                    .and_then(|time| time.get(..16).map(|minutes| minutes.replace('T', " ")))
-            });
-            (*key, seen)
-        })
-        .collect()
+    let mut times: Times = keys
+        .iter()
+        .map(|key| (*key, last_seen(history, *key, offset_of)))
+        .collect();
+    let unseen: Vec<DeviceKey> = keys
+        .iter()
+        .copied()
+        .filter(|key| times.get(key).is_some_and(Option::is_none))
+        .collect();
+    if unseen.is_empty() {
+        return times;
+    }
+    let uids: Vec<String> = unseen.iter().map(|key| uuid_text(*key)).collect();
+    for (key, time) in unseen.into_iter().zip(library(&uids)) {
+        let minutes = time.and_then(|time| time.get(..16).map(|m| m.replace('T', " ")));
+        times.insert(key, minutes);
+    }
+    times
 }
 
 /// The time of the newest history line for `key`, as local "YYYY-MM-DD HH:MM".
@@ -143,14 +176,14 @@ fn local_minutes(time: &str, offset_of: &dyn Fn(i64) -> Option<i32>) -> Option<S
 /// devices that still have trace settings (a device with every setting cleared is not listed).
 /// `name_of` is the one naming rule's answer for an id (`Engine::device_shown_name`). The
 /// last-seen times come from `seen`, which reads the device history (in the tracer's own logs
-/// folder) and `library` (when the Device Library saw a uid) only when the set of unplugged
-/// devices changes.
+/// folder) and asks `library` (when the Device Library saw the uids) only for a device that
+/// joins the set of unplugged devices, and reads nothing when no device is unplugged.
 pub(crate) fn tree_devices(
     tracer: &Tracer,
     plugged: Vec<Device>,
     name_of: &dyn Fn(&str) -> String,
     seen: &LastSeen,
-    library: &dyn Fn(&str) -> Option<String>,
+    library: &dyn Fn(&[String]) -> Vec<Option<String>>,
 ) -> Vec<Device> {
     let connected: HashSet<DeviceKey> = plugged.iter().filter_map(|d| parse_uuid(&d.uid)).collect();
     let mut out: Vec<Device> = plugged
@@ -194,6 +227,11 @@ mod tests {
         json!({"time": time, "change": "arrived", "name": "x", "ids": ids})
     }
 
+    /// A Device Library that never saw any of the uids.
+    fn no_library(uids: &[String]) -> Vec<Option<String>> {
+        vec![None; uids.len()]
+    }
+
     /// 01 S146 (3): an unplugged device with settings is listed with a name that is never
     /// empty (02 S151: "Unnamed device" at the end of the rule) and its last time in the
     /// history. The old code listed none and `trace.controls` answered `name: null`.
@@ -221,7 +259,7 @@ mod tests {
             }
         };
         let plus_one_hour = |_: i64| Some(3600);
-        let times = last_seen_times(&[GONE, OTHER], &history, &plus_one_hour, &|_| None);
+        let times = last_seen_times(&[GONE, OTHER], &history, &plus_one_hour, &no_library);
         let found = unplugged_devices(&[GONE, OTHER], &HashSet::new(), &name_of, &times);
         assert_eq!(found.len(), 2);
         let by = |uid: DeviceKey| found.iter().find(|d| d.uid == uuid_text(uid)).unwrap();
@@ -233,7 +271,7 @@ mod tests {
         // has no time.
         let none = unplugged_devices(&[GONE], &HashSet::from([GONE]), &name_of, &times);
         assert!(none.is_empty());
-        let no_line = last_seen_times(&[GONE], &[], &plus_one_hour, &|_| None);
+        let no_line = last_seen_times(&[GONE], &[], &plus_one_hour, &no_library);
         assert_eq!(no_line[&GONE], None);
     }
 
@@ -243,8 +281,11 @@ mod tests {
     /// the time came from the device history only, and that device had none.
     #[test]
     fn the_last_seen_time_falls_back_to_when_the_library_saw_the_device() {
-        let library =
-            |uid: &str| (uid == uuid_text(GONE)).then(|| "2026-12-16T17:25:48".to_owned());
+        let library = |uids: &[String]| -> Vec<Option<String>> {
+            uids.iter()
+                .map(|uid| (*uid == uuid_text(GONE)).then(|| "2026-12-16T17:25:48".to_owned()))
+                .collect()
+        };
         let utc = |_: i64| Some(0);
         let times = last_seen_times(&[GONE, OTHER], &[], &utc, &library);
         assert_eq!(times[&GONE].as_deref(), Some("2026-12-16 17:25"));
@@ -257,20 +298,24 @@ mod tests {
         assert_eq!(times[&GONE].as_deref(), Some("2026-12-18 09:30"));
     }
 
-    /// Review finding 10: every list build (each click, every change hook) asked for the
-    /// last-seen times, and each read and parsed device-history.log on the window's thread.
-    /// Now they are read once per set of unplugged devices. Does not compile on the old code
-    /// (no `LastSeen`): `tree_devices` read the history at every build.
+    /// Review finding 10 and nit 2: every list build (each click, every change hook) asks for
+    /// the last-seen times. They are read only for a device that joins the set of unplugged
+    /// devices, with one Library call for all of them; a device leaving the set (a click that
+    /// clears its last setting, or a plug) and an empty set read nothing. The old `LastSeen`
+    /// read again for the whole set whenever it changed (the shrink and the empty set below
+    /// called `read`), and asked the Library once per key (it does not compile here: the
+    /// Library source took one uid).
     #[test]
-    fn the_last_seen_times_are_read_once_per_set_of_unplugged_devices() {
+    fn the_last_seen_times_are_read_only_for_a_device_that_joins_the_set() {
         use std::sync::atomic::{AtomicUsize, Ordering};
+        use std::sync::Mutex;
         let tracer = Tracer::new(std::sync::Arc::new(gremlin_core::clock::SystemClock), None);
         tracer.set_device(GONE, true);
         let seen = LastSeen::default();
-        let reads = AtomicUsize::new(0);
-        let library = |_: &str| {
-            reads.fetch_add(1, Ordering::SeqCst);
-            Some("2026-12-16T17:25:48".to_owned())
+        let asked: Mutex<Vec<Vec<String>>> = Mutex::new(Vec::new());
+        let library = |uids: &[String]| {
+            asked.lock().unwrap().push(uids.to_vec());
+            vec![Some("2026-12-16T17:25:48".to_owned()); uids.len()]
         };
         let build = || tree_devices(&tracer, Vec::new(), &|_| String::new(), &seen, &library);
         let first = build();
@@ -278,15 +323,49 @@ mod tests {
         for _ in 0..3 {
             assert_eq!(build(), first);
         }
-        assert_eq!(reads.load(Ordering::SeqCst), 1);
-        // Another device not plugged in: the set changed, so the times are read again.
+        assert_eq!(*asked.lock().unwrap(), [vec![uuid_text(GONE)]]);
+        // Another device not plugged in joins: only it is read, once.
         tracer.set_oos(OTHER, true);
         assert_eq!(build().len(), 2);
-        assert_eq!(reads.load(Ordering::SeqCst), 3);
-        // Every setting cleared: nothing left to read for.
+        assert_eq!(
+            *asked.lock().unwrap(),
+            [vec![uuid_text(GONE)], vec![uuid_text(OTHER)]]
+        );
+        // Two join at once: one Library call for both.
+        let fresh = LastSeen::default();
+        let both = tree_devices(&tracer, Vec::new(), &|_| String::new(), &fresh, &library);
+        assert_eq!(both.len(), 2);
+        assert_eq!(asked.lock().unwrap().len(), 3);
+        assert_eq!(asked.lock().unwrap()[2].len(), 2);
+        // A device leaves the set (its last setting cleared): nothing is read.
+        let reads = AtomicUsize::new(0);
+        let held = seen.of(&[OTHER], |_| {
+            reads.fetch_add(1, Ordering::SeqCst);
+            Times::new()
+        });
+        assert_eq!(reads.load(Ordering::SeqCst), 0, "the set only shrank");
+        assert_eq!(held[&OTHER].as_deref(), Some("2026-12-16 17:25"));
+        // Every setting cleared: nothing left to read for, and no read.
+        let none = seen.of(&[], |_| {
+            reads.fetch_add(1, Ordering::SeqCst);
+            Times::new()
+        });
+        assert!(none.is_empty());
+        assert_eq!(
+            reads.load(Ordering::SeqCst),
+            0,
+            "an empty set reads no file"
+        );
         tracer.set_device(GONE, false);
         tracer.set_oos(OTHER, false);
         assert!(build().is_empty());
-        assert_eq!(reads.load(Ordering::SeqCst), 3);
+        assert_eq!(asked.lock().unwrap().len(), 3);
+        // A device that left and comes back is read again (it was seen in between).
+        let again = seen.of(&[GONE], |keys| {
+            reads.fetch_add(1, Ordering::SeqCst);
+            keys.iter().map(|k| (*k, None)).collect()
+        });
+        assert_eq!(reads.load(Ordering::SeqCst), 1);
+        assert_eq!(again[&GONE], None);
     }
 }

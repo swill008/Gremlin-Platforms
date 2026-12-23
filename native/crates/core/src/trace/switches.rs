@@ -492,13 +492,25 @@ impl Tracer {
         out
     }
 
-    /// Switches one row by its [`categories`](Self::categories) name; false: no such row.
+    /// Switches one of the four plain rows.
+    fn set_plain_row(&self, row: PlainRow, on: bool) {
+        match row {
+            PlainRow::HidHide => self.set_hidhide(on),
+            PlainRow::ScreenSaverMode => self.set_screen_saver(on),
+            PlainRow::Window => self.set_window(on),
+            PlainRow::Timing => self.set_timing(on),
+        }
+    }
+
+    /// Switches one row by its [`categories`](Self::categories) name; false: no such row. The
+    /// four plain rows are found by their own keys ([`PlainRow::key`]), as `categories` lists
+    /// them.
     pub fn set_category(&self, name: &str, on: bool) -> bool {
+        if let Some(row) = PlainRow::from_key(name) {
+            self.set_plain_row(row, on);
+            return true;
+        }
         match name {
-            "hidhide" => self.set_hidhide(on),
-            "screen-saver-mode" => self.set_screen_saver(on),
-            "window" => self.set_window(on),
-            "timing" => self.set_timing(on),
             "response-times" => self.set_response_all(on),
             "osc" => self.set_osc_all(on),
             "memory" => self.set_memory_all(on),
