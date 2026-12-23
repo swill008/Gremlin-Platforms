@@ -3245,3 +3245,7 @@ progress updates). Log those from now on so whole-batch quotes are measured.
 | 2026-12-22 | NT-HELP: control API help refreshed from the built program | agent docs | ~2 min (rough guess) | 1 min | 22:36 |
 | 2026-12-22 | NT-CL-FIX: picture and live fixes, rebuild, re-check | agent fix | 25-45 min (rough guess) | 28 min | 22:53-23:21 |
 | 2026-12-22 | NT-RECORDS: handover section, audit commit, timing rows, to-do items | agent docs | 10-20 min (rough guess) | 6 min | 23:26-23:27 |
+| 2026-12-22 | NT-INSTALL: backup, exit save, silent install, start, tray memory | agent install | rough guess 10-15 min | 3 min | 23:29-23:32 |
+| 2026-12-22 | NT-POST: functional test of the installed build on test copies | agent functional test | 30-60 min (rough guess) | 29 min | 23:31-00:00 |
+| 2026-12-23 | NT-LINT: ruff and pyright findings in the Future batch tools and tests | agent lint | rough guess 10-20 min | 3 min | 00:00-00:03 |
+| 2026-12-23 | NT-RECORDS2: install, functional test and lint records, to-do items, timing rows | agent docs | 10-15 min (rough guess) | 7 min | 00:03-00:10 |

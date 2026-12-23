@@ -82,8 +82,30 @@ Left for the user's answers (to-do 239): the Options > Interface GDI rows (2 to 
 - Segment heap found in 6 of 6 copies, the script stacks in the environment in 6 of 6, the GDI line in every system.log.
 - Found: --test-screen DISPLAYn matches no screen on this PC (Qt names screens by monitor, such as "CF15T (1)"), so the test-copy placement part of 13 S136 has no effect here (to-do 241, gap FT-SCREEN-NO-NAME).
 
-### Install and functional test
-Not done. The install result is empty: no install of the new build on the user's PC was made, the backup folder E:\RustBuild\backup-2026-12-22-night was not used, and claude/audits/2026-12-22-night-functional-test.md does not exist. So 2.0.7 on the user's PC is still the Build now dev install of 08:18 (backup E:\RustBuild\backup-2026-12-22-devinstall). To-do 237 stays open because the smaller stacks are not in the installed build (they are in the deployed build and confirmed there).
+### Install (NT-INSTALL, 23:29 to 23:32; later than the 23:26 records above)
+- Result: ok, 7 of 7 steps passed. Installed 2.0.7 (R2), built 2026-12-23T05:11:22Z (23:11 local). The installed exe file date is 2026-12-22 23:11:22 (the build time, not the install time), 47,022,080 bytes. The installer is dist\Gremlin-Platforms-R2-2.0.7-Setup.exe (73,805,998 bytes); the packaged exe carries heapType SegmentHeap.
+- Backups in E:\RustBuild\backup-2026-12-22-night: the previous installer (previous-Setup.exe, 73,329,805 bytes, 08:18; the old installed exe was dated 2026-12-22 08:03) and the data folder copy "Gremlin Platforms" (robocopy 789 files, 338 MB, no failures; exit code 1 means files copied).
+- Steps: `gremlin-ctl program exit save` ended pid 30560 in 6 s (saved: no, nothing unsaved); the silent install exited 0 ("Installation process succeeded", no restart needed); the program was started through explorer.exe on gremlin-start-min.lnk (--start-minimized), pid 15396. gremlin-ctl answers, version 2.0.7, api_version 2; profile "test profile Gremlin Platforms.xml", Run stopped, main window not shown (in the tray). The mt.exe manifest step failed from Git Bash through path mangling and was re-run from PowerShell.
+- Tray memory of the user's own copy after the install, 60 s in the tray: 62.4 MiB committed private (working set 23.6 MiB). Fresh test copies of the installed exe: 64.9 and 65.9 MiB (n=2); the old default was 105.8.
+- The three remaining picture differences were not re-checked after the install, as instructed.
+
+### Functional test (NT-POST, 23:31 to 00:00; claude/audits/2026-12-22-night-functional-test.md)
+- (a) test/behaviour/test_future_calls.py on the installed exe: 82 of 82 passed (4 pytest runs, at most 2 copies at once).
+- (b) Hands-on, 31 feature rows: 24 worked, 1 failed (binding.explain on a false Condition), 4 worked only in part (Path row content, session.replay compare, the QML Debug Server item, the fire drills), 1 could not be tested (the background replay runs only outside test mode), and Plugin activity was not exercised. 5 defects, 9 minor findings or nits, 4 observations.
+- The five defects (to-do 244 to 248): binding.explain and the Path line say a Condition's false branch did not run although it writes output (244); a session.replay expectation file is not repeatable (245); the Debug menu's QML Debug Server item ends a test copy (246); test.log_flood writes nothing to disk (247); an input-thread stall is not reported by Log When Not Responding in a test copy (248).
+- Also found: the smaller script stacks and the segment heap are in the installed build (to-do 237's reason no longer holds); --test-screen works with Qt's screen name; to-do 243 is verified (the privacy check counts "vJoy is healthy: Version 2.2.2.0." as a network address); program.stacks how_to_name names 76 of 76 frames with gremlin-ctl's text output but 0 with the raw JSON answer.
+- Safety: copies only through tools/test_copy.py parts, on DISPLAY5 and DISPLAY6 only (0 window moves off DISPLAY1/2), real data folder fingerprint unchanged at all 11 stops, no copy left. The user's copy (pid 15396) was only read at 23:32 and 23:58: unchanged.
+
+### Lint (NT-LINT, 00:00 to 00:03)
+OK. Commit e3d92ad15 on mem/tools ("Lint: new ruff and pyright findings in the Future batch tools and tests", Spec: none). Pyright 0 errors; ruff 590 against baseline 590, 0 new (the baseline shrank by one fixed entry). 22 files changed, formatting, wrapping and annotations only, no behaviour change; nothing under native/ or qml/. 90 tests in the 10 changed test files and 364 in 13 related files passed. Not run (they start the program while test copies were in use): test/behaviour/test_future_calls.py and test/parity_ui/test_trace_tab.py. The earlier "571 new errors" (to-do 242) were really pyright 4 plus ruff ANN/E501 findings and are now fixed; to-do 242 can be closed.
+
+### For the morning
+1. To-do 239: three picture differences (Options > Interface GDI rows, Debug menu width, open Debug title lit height). Recommendation: keep the build for all three; waiting for the user's answer.
+2. To-do 240: re-check the Input Tester picture's scale (picture vs build at the same client size; the README's 125 percent may be wrong).
+3. To-do 241 / gap FT-SCREEN-NO-NAME: --test-screen matches only DISPLAYn names, not Qt's names; and the --test-screen window, when larger than a small screen, spills onto the main screen (not fixed).
+4. New failures from the functional test: to-do 244 to 248 (section above), plus the minor findings 6 to 18 in the audit.
+5. To-do 237: close or update (the stacks are in the installed build); to-do 242: close (lint is clean); to-do 243: verified, fix the privacy check.
+6. The installed build is the 23:11 Future batch build; the previous installer and the data backup are in E:\RustBuild\backup-2026-12-22-night. Nothing pushed, version still 2.0.7.
 
 ### What failed or is left
 - Flaky Elite test (to-do 235), seen again.

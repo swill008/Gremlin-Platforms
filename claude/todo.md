@@ -6,12 +6,12 @@ Only valid concerns are tracked here (user, 2026-12-11: "I want to track only va
 
 | Status | Items |
 |---|---|
-| OPEN | 22 |
+| OPEN | 26 |
 | PARTLY | 2 |
 | HANDS-ON | 8 |
 | PLANNED | 21 |
 | PARKED | 10 |
-| Total | 63 |
+| Total | 67 |
 
 ## Open concerns
 
@@ -110,6 +110,7 @@ Only valid concerns are tracked here (user, 2026-12-11: "I want to track only va
     Kept: the user's toolbox decision (2026-12-22, "lets put a link to the living documents as future debugging tools").
 237. HANDS-ON (checked 2026-12-22) Smaller QML script-engine stacks (memory cut 3): `QV4_JS_MAX_STACK_SIZE=1048576` (script stack, Qt's usual 4 MB) and `QV4_GC_MAX_STACK_SIZE=524288` (clean-up stack, about 2 MB) at start; about -4.5 MiB committed in the tray and shown (script stack about -3.3, clean-up stack about -1.5).
     Checked 2026-12-22 (claude/audits/2026-12-22-memory/tray/SMALL-STACKS.md, PRIVATE-DATA.md, CHECK.md): two test copies through every window and the largest profile showed identical logs; deep recursion stops at the same call-depth limit (about 1455); a single call given 500,000 values fails with a catchable RangeError (the program has one such call, with tens of values, qml/rig_groups.js:278); a full clean-up stack ends the program at once (Qt's qFatal), not reached with 5,000,000 linked objects. Options when it comes back: both stacks (-4.5), the script stack only (-3.3, no crash risk), neither.
+    Update 2026-12-23: the smaller stacks ARE in the installed 2.0.7 build (NT-POST read both variables from the process environment), so the reason "not in the installed build" no longer holds.
     Kept: the user, 2026-12-22 ~19:16: "with the stacks, lets not do that right now either. document it for later as well".
     Changed: the user, 2026-12-22 ~19:20: "go ahead with the smaller stacks, as planned. I changed my mind." Both stacks (-4.5 MiB), built in the Future batch (01 S247, branch mem/fa-stacks).
     Built 2026-12-22 night: in the deployed build and confirmed in 6 of 6 test copies; not yet in the installed build (to-do 244).
@@ -310,13 +311,26 @@ Program behaviour on the spec pages with no Rust or Python test (audits AUDIT-TA
     Proof: measured by the NT-CL fix agent on DISPLAY6 (120 dpi, UI scale 100) against the picture; NT-PICS measured the text scale as 150 percent at 983x633 logical, which disagrees with the README.
 
 241. OPEN (checked 2026-12-23) `--test-screen DISPLAYn` matches no screen on this PC: Qt names the screens by monitor ("CF15T (1)"), and test_home.rs matches only names of the form \\.\DISPLAYn, so a test copy started with copy_from the user's data would open at the user's saved place on the main screen (gap FT-SCREEN-NO-NAME).
+    Also found 2026-12-23 (NT-POST): --test-screen with Qt's own screen name ("CF15T (1)") works, so only DISPLAYn names fail; and a test window larger than a small screen spills onto the main screen (not yet fixed).
     Proof: system.log of every NT-LIVE copy says "Test mode: no screen is called DISPLAY5; windows open at their saved places"; screens.list gives "CF15T (1)", "CF15T (2)", "LG ULTRAGEAR+", "LG TV SSCR2"; fake names only in native/crates/*/src/test_home/tests.rs:225.
 
 242. OPEN (checked 2026-12-23) tools/pyright_baseline.py reports 571 new errors, all in files of other agents (for example tools/ui_scale_sweep.py: E501 x17, F401).
     Proof: run by the NT-CL fix agent on 2026-12-22 night (E:\RustBuild\mem\night\NT-CL-FIX); none of the errors are in the files changed that night.
 
-243. OPEN (checked 2026-12-23) The Save Diagnostics privacy check flags the line "vJoy is healthy: Version 2.2.2.0." (README.txt:37) and may read a version number as a network address. Unverified.
-    Proof: seen by NT-PICS in the Save Diagnostics copy (side observation, E:\RustBuild\mem\night\NT-PICS); the matcher is in the diagnostics privacy check code, not yet read.
+243. OPEN (checked 2026-12-23) The Save Diagnostics privacy check wrongly flags the line "vJoy is healthy: Version 2.2.2.0." (README.txt:37) and may read a version number as a network address. Verified 2026-12-23.
+    Proof: NT-POST found README.txt line 40 "ok drivers · vJoy is healthy: Version 2.2.2.0." is the only network address counted in both zips (claude/audits/2026-12-22-night-functional-test.md, minor finding 9); first seen by NT-PICS (E:\RustBuild\mem\night\NT-PICS).
 
-244. OPEN (checked 2026-12-23) The new Future batch build (E:\RustBuild\act-stage2-deploy) was not installed on the user's PC and the functional test (claude/audits/2026-12-22-night-functional-test.md) was not run or written; the user's PC still has the 08:18 dev install.
-    Proof: the overnight run's install result is empty; backup folder E:\RustBuild\backup-2026-12-22-night was not made; no such audit file exists. Next: backup, exit save, silent install, start through Explorer, then the gremlin-ctl functional test; to-do 237 (smaller stacks) can be closed once the installed build has them.
+244. OPEN (checked 2026-12-23) binding.explain and the Path line say a Condition's false branch did not run, although it runs and writes output; no case lists the outputs inside the branch.
+    Proof: NT-POST on the installed build: profile condition_untimed.xml, button 1 with a Condition on button 2 up writes vJoy 1 button 2 (test.read_outputs buttons [2]), yet binding.explain answers ran:false, why condition_false, actions [], outputs []; the true case lists only ["Condition"] and outputs []. claude/audits/2026-12-22-night-functional-test.md section 4 defect 1.
+
+245. OPEN (checked 2026-12-23) session.replay: an expectation file written by one replay does not match the next replay of the same recording (differences at t_ms 1 to 3).
+    Proof: NT-POST: 2 taps recorded with test.step_clock 80/120, test.reset before each replay; replay 1 writes the file, replays 2 to 4 report a difference; the axis-2 writes fade out after the Run start, so the replay depends on program state. test_future_calls.py uses one press and one release with a single step and passes. Audit section 4 defect 2.
+
+246. OPEN (checked 2026-12-23) In a test copy the Debug menu's QML Debug Server item ends the copy: it terminates first, then the restart fails ("real ports are off"), so no program is left; qml.debug.start refuses the same form before doing anything.
+    Proof: NT-POST copy b1 system.log: "Terminating Gremlin", "Restarting: ... --qml-debug --asked-by=Debug menu (QML Debug Server)", "ERROR Restart failed: real ports are off". The real restart path was not tried in the user's copy. Audit section 4 defect 3.
+
+247. OPEN (checked 2026-12-23) test.log_flood answers {written: 30000} but writes nothing to any log file, so the drill never loads the log writer (S144).
+    Proof: NT-POST: 0 flood lines in any file or program-output.txt; drill_calls.rs:130 logs at target "test", level Info, and logs.rs:91-97 (by_target) and logs.rs:126-129 (enabled) pass only the system, user and event targets, or Warn and above. Audit section 4 defect 4.
+
+248. OPEN (checked 2026-12-23) An input-thread stall is not reported by Log When Not Responding in a test copy: test.stall input for 7 s and 9 s wrote no "Input thread not responding" line; threads.list input silent_ms stayed 0 while program.ping said answered:false.
+    Proof: NT-POST copy b2 (Run going, watchdog running, input running); only the separate "Input thread call ... took over 5.0 s" warning came; the window-thread stall is reported correctly. Checked on the test-mode input engine (test_mode/engine_parts.rs heartbeat) only. Audit section 4 defect 5.
