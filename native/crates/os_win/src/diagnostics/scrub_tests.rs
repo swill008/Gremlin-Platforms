@@ -3,6 +3,7 @@
 //! The folder scrub of Save Diagnostics (01 S132, tour T2): every way a path is written and
 //! Windows' known folders. Each test fails on the old code, as its note says.
 
+use super::scrub::{short_path, user_folders_with, user_names_with};
 use super::*;
 
 fn zed() -> Vec<Folder> {
@@ -99,7 +100,7 @@ fn the_longest_folder_still_wins_among_known_folders() {
 }
 
 /// Fails on the old code (it does not compile: `known_folders` did not exist): Windows names
-/// the six folders and the scrub hides each under its own mark.
+/// the known folders and the scrub hides each under its own mark.
 #[test]
 fn windows_known_folders_are_read_and_marked() {
     let marks: Vec<&str> = known_folder_marks().collect();
@@ -111,7 +112,10 @@ fn windows_known_folders_are_read_and_marked() {
             "<Downloads>",
             "<Pictures>",
             "<Music>",
-            "<Videos>"
+            "<Videos>",
+            "<OneDrive>",
+            "<Saved Games>",
+            "<AppData>"
         ]
     );
     let found = known_folders();
@@ -139,4 +143,82 @@ fn user_folders_hold_the_users_folder_and_the_known_folders() {
     assert!(user_folders("")
         .iter()
         .all(|(_, mark)| *mark != USER_FOLDER));
+}
+
+/// Fails on the old code: the list held six folders, so a OneDrive, Saved Games or AppData path
+/// kept its whole folder (01 S132: "the others Windows names as known folders").
+#[test]
+fn onedrive_saved_games_and_appdata_are_known_folders_too() {
+    let folders = folder_pairs(&[
+        (r"F:\OneDrive - Zed Family", "<OneDrive>"),
+        (r"C:\Users\Zed\Saved Games", "<Saved Games>"),
+        (r"C:\Users\Zed\AppData\Roaming", "<AppData>"),
+    ]);
+    let marks: Vec<&str> = known_folder_marks().collect();
+    for (_, mark) in &folders {
+        assert!(marks.contains(mark), "{mark} is not a known folder's mark");
+    }
+    assert_eq!(
+        scrub_folders(r"a F:\OneDrive - Zed Family\Gremlin\x", &folders),
+        r"a <OneDrive>\Gremlin\x"
+    );
+    // Windows names them on a PC that has them: each found one is scrubbed by its mark.
+    for (path, mark) in known_folders() {
+        assert!(marks.contains(&mark));
+        assert!(!path.is_empty());
+    }
+    assert!(known_folders().iter().any(|(_, m)| *m == "<Saved Games>"));
+}
+
+/// Fails on the old code (it does not compile: `user_names_with`, `user_folders_with` did not
+/// exist): the 8.3 short form of the user's folder is the user's name and folder too.
+#[test]
+fn the_short_form_of_the_users_folder_is_scrubbed() {
+    let short = Some(r"C:\Users\STACIE~1");
+    let profile = r"C:\Users\Stacie Williamson";
+    let names = user_names_with("StacieW", profile, short);
+    assert!(names.contains(&"STACIE~1".to_owned()), "{names:?}");
+    let folders = user_folders_with(profile, short);
+    for text in [
+        r"temp C:\Users\STACIE~1\AppData\Local\Temp\qt.tmp",
+        r#"{"temp": "C:\\Users\\STACIE~1\\AppData"}"#,
+        r"\Device\HarddiskVolume3\Users\STACIE~1\x",
+    ] {
+        let got = scrub_text(text, &names, &folders);
+        assert!(!got.contains("STACIE"), "{text} -> {got}");
+    }
+    assert_eq!(
+        scrub_text(r"C:\Users\STACIE~1\x", &names, &folders),
+        r"<user folder>\x"
+    );
+    // Without a short form the list is as before.
+    assert_eq!(
+        user_folders_with(profile, None).len(),
+        user_folders(profile).len() - usize::from(short_path(profile).is_some())
+    );
+}
+
+/// Fails on the old code (it does not compile: `short_path` did not exist): Windows gives the
+/// short form of a path that has one, and nothing for a path that is not there.
+#[test]
+fn short_path_is_asked_of_windows() {
+    assert_eq!(short_path(""), None);
+    assert_eq!(short_path(r"C:\no such folder here\x"), None);
+    let program_files = r"C:\Program Files";
+    if let Some(short) = short_path(program_files) {
+        assert!(short.contains('~'), "{short}");
+    }
+}
+
+/// Fails on the old code: a known folder that is a whole drive hid every path on it, so the
+/// privacy check no longer saw a drive. A folder with one part is left out.
+#[test]
+fn a_known_folder_at_a_drive_root_is_left_out() {
+    // known_folders() reads this PC: whatever it gives has at least two parts.
+    for (path, _) in known_folders() {
+        assert!(
+            path.trim_matches(['\\', '/']).contains(['\\', '/']),
+            "{path}"
+        );
+    }
 }
