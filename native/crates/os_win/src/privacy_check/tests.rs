@@ -233,3 +233,80 @@ fn the_allowed_folders_hold_the_install_folder() {
         .map(PathBuf::from);
     assert!(exe_dir.is_some_and(|d| list.contains(&d)), "{list:?}");
 }
+
+// ---------------------------------------------------------------- tour T2 (01 S132, S240)
+
+const INSTALL: &str = r"C:\Users\Zed\AppData\Local\Programs\Gremlin-Platforms";
+
+fn install() -> Vec<PathBuf> {
+    vec![PathBuf::from(INSTALL)]
+}
+
+/// Fails on the old code: `<user name>` became a control character that ended the path, so the
+/// scrubbed install folder was read as `C:\Users\` and flagged as a full path.
+#[test]
+fn a_placeholder_inside_a_path_is_part_of_the_path() {
+    let text =
+        r"C:\Users\<user name>\AppData\Local\Programs\Gremlin-Platforms\Gremlin Input Tester.exe";
+    assert_eq!(kinds(text, &install()), Vec::<Kind>::new());
+}
+
+/// Fails on the old code: the same, through a JSON string inside a JSON string (four
+/// backslashes between the parts, configuration.json line 616); the old check made pairs into
+/// single backslashes once and so still saw two.
+#[test]
+fn a_json_in_json_install_path_is_left_out() {
+    let text = r#"{"path": "C:\\\\Users\\\\<user name>\\\\AppData\\\\Local\\\\Programs\\\\Gremlin-Platforms\\\\Gremlin Input Tester.exe"}"#;
+    assert_eq!(kinds(text, &install()), Vec::<Kind>::new());
+}
+
+/// Fails on the old code: the allowed folder was compared as it is on disk, with the real user
+/// name, so a scrubbed path never matched it.
+#[test]
+fn the_allowed_folders_are_compared_in_their_scrubbed_form() {
+    let keys = allowed_keys(&install(), &["Zed".to_owned()], &[]);
+    assert_eq!(keys.len(), 2, "{keys:?}");
+    assert!(keys.iter().any(|k| k.contains('\u{E000}')), "{keys:?}");
+}
+
+/// Guard: a path that is not allowed is still one full path, with its placeholder inside, and
+/// a path with no drive (a placeholder stands first) is not a full path at all.
+#[test]
+fn a_placeholder_path_outside_the_allowed_folders_is_one_full_path() {
+    assert_eq!(
+        kinds(r"C:\Users\<user name>\Other\x.txt", &install()),
+        vec![Kind::FullPath]
+    );
+    assert_eq!(
+        kinds(r"<user folder>\Other\x.txt", &install()),
+        Vec::<Kind>::new()
+    );
+    assert_eq!(
+        kinds(r"<Documents>\GitHub\x and <Desktop>\y", &[]),
+        Vec::<Kind>::new()
+    );
+}
+
+/// Fails on the old code: only the word straight before the number counted as a version word.
+#[test]
+fn a_dotted_number_after_the_word_version_on_the_line_is_a_version() {
+    // vjoy_install.log lines 136-137.
+    assert_eq!(
+        kinds("Version of our file: 1.0.0.0", &[]),
+        Vec::<Kind>::new()
+    );
+    assert_eq!(
+        kinds("Version of existing file: 2.2.1.5", &[]),
+        Vec::<Kind>::new()
+    );
+    // Guard: a number with no "version" before it is still an address.
+    assert_eq!(
+        kinds("peer at 10.1.2.3 answered", &[]),
+        vec![Kind::NetworkAddress]
+    );
+    // The rule is "earlier on the line": a "version" after the number does not count.
+    assert_eq!(
+        kinds("10.1.2.3 is the version host", &[]),
+        vec![Kind::NetworkAddress]
+    );
+}

@@ -5,6 +5,12 @@
 //! size rule); the placeholders themselves stay in [`super`].
 
 use gremlin_core::pytext;
+use windows::core::GUID;
+use windows::Win32::System::Com::CoTaskMemFree;
+use windows::Win32::UI::Shell::{
+    FOLDERID_Desktop, FOLDERID_Documents, FOLDERID_Downloads, FOLDERID_Music, FOLDERID_Pictures,
+    FOLDERID_Videos, SHGetKnownFolderPath, KF_FLAG_DEFAULT,
+};
 
 use super::{USER, USER_FOLDER, USER_IN_NAMES};
 
@@ -127,9 +133,52 @@ pub fn scrub(text: &str, names: &[String]) -> String {
 /// A folder to hide: its path and what replaces it.
 pub type Folder = (String, &'static str);
 
-/// The user's own folder (`USERPROFILE`) as a [`Folder`]; none when it is empty.
+/// Windows' known folders that are replaced wherever they are (01 S132): the mark each becomes
+/// and its id. The one list: the privacy check reads the marks from here too.
+const KNOWN_FOLDERS: [(&str, GUID); 6] = [
+    ("<Desktop>", FOLDERID_Desktop),
+    ("<Documents>", FOLDERID_Documents),
+    ("<Downloads>", FOLDERID_Downloads),
+    ("<Pictures>", FOLDERID_Pictures),
+    ("<Music>", FOLDERID_Music),
+    ("<Videos>", FOLDERID_Videos),
+];
+
+/// The marks of [`KNOWN_FOLDERS`] (the privacy check reads them as placeholders).
+pub fn known_folder_marks() -> impl Iterator<Item = &'static str> {
+    KNOWN_FOLDERS.iter().map(|(mark, _)| *mark)
+}
+
+/// Where Windows keeps a known folder now (it can be moved off the user's folder, such as a
+/// Documents folder on E:); `None` when Windows doesn't say.
+fn known_folder_path(id: &GUID) -> Option<String> {
+    // SAFETY: `id` is a valid GUID; on success Windows hands back a null-terminated wide string
+    // that is read once and then freed with CoTaskMemFree, as the API requires.
+    unsafe {
+        let path = SHGetKnownFolderPath(id, KF_FLAG_DEFAULT, None).ok()?;
+        let text = path.to_string().ok();
+        CoTaskMemFree(Some(path.0 as *const core::ffi::c_void));
+        text
+    }
+}
+
+/// The known folders as they are on this PC, each with its mark (01 S132).
+pub fn known_folders() -> Vec<Folder> {
+    let paths: Vec<(String, &'static str)> = KNOWN_FOLDERS
+        .iter()
+        .filter_map(|(mark, id)| known_folder_path(id).map(|path| (path, *mark)))
+        .collect();
+    let list: Vec<(&str, &'static str)> = paths.iter().map(|(p, m)| (p.as_str(), *m)).collect();
+    folder_pairs(&list)
+}
+
+/// The folders to hide that Windows and the user decide: the user's own folder (`USERPROFILE`,
+/// none when it is empty) and the known folders ([`known_folders`]). Where a known folder lies
+/// inside the user's folder the longer one wins ([`scrub_folders`]).
 pub fn user_folders(userprofile: &str) -> Vec<Folder> {
-    folder_pairs(&[(userprofile, USER_FOLDER)])
+    let mut list = folder_pairs(&[(userprofile, USER_FOLDER)]);
+    list.extend(known_folders());
+    list
 }
 
 /// The folders of `list` that are not empty, as [`Folder`]s.
@@ -148,23 +197,52 @@ fn path_parts(path: &str) -> Vec<Vec<char>> {
         .collect()
 }
 
-/// The length in characters of the text at `at` when it is the folder `parts`, written with
-/// `\`, `\\` (as in a JSON file) or `/` between its parts, and ending at a folder's end (not
-/// inside a longer name); `None` when it is not.
+/// The `%XX` at `at` as the ASCII character it stands for (a `file:///` address writes a space
+/// as `%20`).
+fn percent_char(text: &[char], at: usize) -> Option<char> {
+    let hi = text.get(at + 1)?.to_digit(16)?;
+    let lo = text.get(at + 2)?.to_digit(16)?;
+    u8::try_from(hi * 16 + lo)
+        .ok()
+        .filter(u8::is_ascii)
+        .map(char::from)
+}
+
+/// Where the part `part` of a path ends when it starts at `at` (any case; a `%XX` stands for its
+/// character); `None` when the text there is not the part.
+fn part_end(text: &[char], at: usize, part: &[char]) -> Option<usize> {
+    let mut i = at;
+    for &want in part {
+        let (c, len) = match text.get(i).copied()? {
+            '%' => percent_char(text, i).map_or(('%', 1), |c| (c, 3)),
+            c => (c, 1),
+        };
+        if !same_char(want, c) {
+            return None;
+        }
+        i += len;
+    }
+    Some(i)
+}
+
+/// The length in characters of the text at `at` when it is the folder `parts`, written in any
+/// way a path is written (01 S132): with `\`, with a run of backslashes (`\\` inside a JSON
+/// string, more inside a JSON string in a JSON string) or with `/` between its parts (a
+/// `file:///` address too, where a space is `%20`), and ending at a folder's end (not inside a
+/// longer name); `None` when it is not.
 fn folder_len(text: &[char], at: usize, parts: &[Vec<char>]) -> Option<usize> {
     let mut i = at;
     for (n, part) in parts.iter().enumerate() {
         if n > 0 {
-            match text.get(i).copied() {
-                Some('/') => i += 1,
-                Some('\\') => i += if text.get(i + 1) == Some(&'\\') { 2 } else { 1 },
-                _ => return None,
+            let start = i;
+            while matches!(text.get(i), Some('/' | '\\')) {
+                i += 1;
+            }
+            if i == start {
+                return None;
             }
         }
-        if !matches_at(text, i, part) {
-            return None;
-        }
-        i += part.len();
+        i = part_end(text, i, part)?;
     }
     let ends = text
         .get(i)
@@ -222,4 +300,3 @@ pub fn scrub_name(file_name: &str, names: &[String]) -> String {
     }
     text
 }
-

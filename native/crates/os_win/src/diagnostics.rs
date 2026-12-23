@@ -50,7 +50,8 @@ mod error;
 pub use error::DiagError;
 mod scrub;
 pub use scrub::{
-    folder_pairs, scrub, scrub_folders, scrub_name, scrub_text, user_folders, user_names, Folder,
+    folder_pairs, known_folder_marks, known_folders, scrub, scrub_folders, scrub_name, scrub_text,
+    user_folders, user_names, Folder,
 };
 pub(crate) use scrub::{matches_at, path_name, replace_name};
 
@@ -1144,6 +1145,8 @@ pub fn save(
     }
 }
 
+#[cfg(test)]
+mod scrub_tests;
 #[cfg(test)]
 mod tests;
 #[cfg(test)]

@@ -1,0 +1,142 @@
+// SPDX-License-Identifier: GPL-3.0-only
+
+//! The folder scrub of Save Diagnostics (01 S132, tour T2): every way a path is written and
+//! Windows' known folders. Each test fails on the old code, as its note says.
+
+use super::*;
+
+fn zed() -> Vec<Folder> {
+    folder_pairs(&[(r"C:\Users\Zed", USER_FOLDER)])
+}
+
+/// Fails on the old code: a path inside a JSON string that is itself inside a JSON string
+/// (four backslashes between the parts, configuration.json line 616) kept `C:\\\\Users\\\\Zed`,
+/// so the privacy check later flagged it; the old separator took one or two backslashes only.
+#[test]
+fn every_way_a_path_is_written_is_found() {
+    let forms = [
+        r"C:\Users\Zed\x",
+        r"C:\\Users\\Zed\\x",
+        r"C:\\\\Users\\\\Zed\\\\x",
+        r"c:/users/zed/x",
+        r"C:\Users/Zed\x",
+    ];
+    for form in forms {
+        let got = scrub_folders(form, &zed());
+        assert!(got.starts_with(USER_FOLDER), "{form} -> {got}");
+        assert!(!got.to_lowercase().contains("zed"), "{form} -> {got}");
+        assert!(got.ends_with('x'), "{form} -> {got}");
+    }
+}
+
+/// Fails on the old code: the folder's parts did not match across four backslashes, so the name
+/// replacement alone ran and left `C:\\\\Users\\\\<user name>`.
+#[test]
+fn a_json_in_json_path_loses_the_whole_user_folder() {
+    let text = r#"{"path": "C:\\\\Users\\\\Zed\\\\AppData\\\\Local\\\\app.exe"}"#;
+    assert_eq!(
+        scrub_text(text, &["Zed".to_owned()], &zed()),
+        r#"{"path": "<user folder>\\\\AppData\\\\Local\\\\app.exe"}"#
+    );
+}
+
+/// Fails on the old code: a `file:///` address writes a space as `%20`, which the folder's
+/// space did not match, so the data folder of this address stayed whole.
+#[test]
+fn a_file_address_is_found_with_its_percent_spaces() {
+    let folders = folder_pairs(&[(r"C:\Users\Zed\Gremlin Platforms", DATA_FOLDER)]);
+    assert_eq!(
+        scrub_folders(
+            "see file:///C:/Users/Zed/Gremlin%20Platforms/logs/a.log now",
+            &folders
+        ),
+        "see file:///<data folder>/logs/a.log now"
+    );
+}
+
+/// Guard (passes on the old code too): the wider separator does not make a longer name the folder.
+#[test]
+fn a_run_of_separators_does_not_make_a_longer_name_the_folder() {
+    let text = r"C:\\Users\\Zedd\\x and C:\Users\Zed2";
+    assert_eq!(scrub_folders(text, &zed()), text);
+}
+
+fn moved() -> Vec<Folder> {
+    let mut list = zed();
+    list.extend(folder_pairs(&[
+        (r"E:\Users\Zed\Documents", "<Documents>"),
+        (r"C:\Users\Zed\Documents", "<Documents>"),
+        (r"C:\Users\Zed\Desktop", "<Desktop>"),
+        (r"C:\Users\Zed\Documents\Gremlin Platforms", DATA_FOLDER),
+    ]));
+    list
+}
+
+/// New behaviour, given the known folders as pairs (the list's source is
+/// `windows_known_folders_are_read_and_marked`): a Documents folder moved to E: is replaced too,
+/// and one inside the user's folder is `<Documents>`, not `<user folder>\Documents`.
+#[test]
+fn a_known_folder_is_replaced_wherever_it_is() {
+    let got = scrub_folders(
+        r"a E:\Users\Zed\Documents\GitHub\r b C:\Users\Zed\Desktop\n.txt c C:\Users\Zed\Music\m",
+        &moved(),
+    );
+    assert_eq!(
+        got,
+        r"a <Documents>\GitHub\r b <Desktop>\n.txt c <user folder>\Music\m"
+    );
+}
+
+/// Guard: the longest folder wins, so the data folder inside Documents stays `<data folder>`
+/// and the rest of Documents becomes `<Documents>`.
+#[test]
+fn the_longest_folder_still_wins_among_known_folders() {
+    let got = scrub_folders(
+        r"C:\Users\Zed\Documents\Gremlin Platforms\a and C:\Users\Zed\Documents\b",
+        &moved(),
+    );
+    assert_eq!(got, r"<data folder>\a and <Documents>\b");
+}
+
+/// Fails on the old code (it does not compile: `known_folders` did not exist): Windows names
+/// the six folders and the scrub hides each under its own mark.
+#[test]
+fn windows_known_folders_are_read_and_marked() {
+    let marks: Vec<&str> = known_folder_marks().collect();
+    assert_eq!(
+        marks,
+        [
+            "<Desktop>",
+            "<Documents>",
+            "<Downloads>",
+            "<Pictures>",
+            "<Music>",
+            "<Videos>"
+        ]
+    );
+    let found = known_folders();
+    assert!(!found.is_empty(), "Windows names no known folder");
+    for (path, mark) in &found {
+        assert!(marks.contains(mark), "{mark}");
+        assert!(!path.trim().is_empty());
+        let text = format!("{path}\\a.txt");
+        assert_eq!(
+            scrub_folders(&text, &found),
+            format!("{mark}\\a.txt"),
+            "{path}"
+        );
+    }
+    assert!(found.iter().any(|(_, mark)| *mark == "<Documents>"));
+}
+
+/// Fails on the old code: `user_folders` held the user's folder only, so a moved Documents
+/// folder was never hidden.
+#[test]
+fn user_folders_hold_the_users_folder_and_the_known_folders() {
+    let list = user_folders(r"C:\Users\Zed");
+    assert_eq!(list[0], (r"C:\Users\Zed".to_owned(), USER_FOLDER));
+    assert!(list.len() > 1);
+    assert!(user_folders("")
+        .iter()
+        .all(|(_, mark)| *mark != USER_FOLDER));
+}
