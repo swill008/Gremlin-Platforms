@@ -600,7 +600,7 @@ pub fn bound_ids(masked: &str) -> Vec<(usize, String)> {
             let (line, tail) = rest.split_once('\n').unwrap_or((rest, ""));
             expr.push_str(line);
             expr.push(' ');
-            if !tail.trim_start().starts_with(|c: char| matches!(c, '?' | ':' | '+')) {
+            if !tail.trim_start().starts_with(['?', ':', '+']) {
                 break;
             }
             rest = tail;
