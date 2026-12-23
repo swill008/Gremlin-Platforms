@@ -1797,6 +1797,26 @@
  {
   "section": "global",
   "group": "internal",
+  "name": "live-log-trace-width",
+  "type": "string",
+  "default": "",
+  "description": "Live Log Reader: the Trace tab's list width (\"\" = the default).",
+  "properties": {},
+  "expose": false
+ },
+ {
+  "section": "global",
+  "group": "internal",
+  "name": "live-log-trace-folded",
+  "type": "string",
+  "default": "",
+  "description": "Live Log Reader: the Trace tab's list is folded away to its tab.",
+  "properties": {},
+  "expose": false
+ },
+ {
+  "section": "global",
+  "group": "internal",
   "name": "update-pending-version",
   "type": "string",
   "default": "",

@@ -103,8 +103,7 @@ pub mod qobject {
         #[qproperty(QString, since_text, READ = get_since_text, NOTIFY = changed)]
         #[qproperty(QString, notice, READ = get_notice, NOTIFY = changed)]
         #[qproperty(bool, hidhide, READ = get_hidhide, NOTIFY = changed)]
-        #[qproperty(i32, device_count, READ = get_device_count, NOTIFY = changed)]
-        #[qproperty(i32, control_count, READ = get_control_count, NOTIFY = changed)]
+        #[qproperty(QString, selected_text, READ = get_selected_text, NOTIFY = changed)]
         #[qproperty(i32, line_count, READ = get_line_count, NOTIFY = changed)]
         #[qproperty(i32, shown_count, READ = get_shown_count, NOTIFY = changed)]
         #[qproperty(QString, file_text, READ = get_file_text, NOTIFY = changed)]
@@ -112,16 +111,13 @@ pub mod qobject {
         #[qproperty(bool, qt_rules_outside, READ = get_qt_rules_outside, NOTIFY = changed)]
         #[qproperty(bool, has_file, READ = get_has_file, NOTIFY = changed)]
         #[qproperty(QString, clear_error, READ = get_clear_error, NOTIFY = changed)]
-        #[qproperty(QList_QVariant, max_mb_choices, READ = get_max_mb_choices, CONSTANT)]
-        #[qproperty(QString, max_mb_text, READ = get_max_mb_text, NOTIFY = changed)]
-        #[qproperty(i32, max_mb, READ = get_max_mb, NOTIFY = changed)]
-        #[qproperty(QString, max_mb_error, READ = get_max_mb_error, NOTIFY = changed)]
         #[qproperty(QList_QVariant, axis_rate_choices, READ = get_axis_rate_choices, CONSTANT)]
         #[qproperty(QString, axis_rate_text, READ = get_axis_rate_text, NOTIFY = changed)]
         #[qproperty(QString, axis_rate_error, READ = get_axis_rate_error, NOTIFY = changed)]
         #[qproperty(QList_QVariant, point_names, READ = get_point_names, CONSTANT)]
         #[qproperty(QList_QVariant, points, READ = get_points, NOTIFY = changed)]
         #[qproperty(QString, points_text, READ = get_points_text, NOTIFY = changed)]
+        #[qproperty(QString, hidden_points_text, READ = get_hidden_points_text, NOTIFY = changed)]
         #[qproperty(QString, find, READ = get_find, WRITE = set_find, NOTIFY = changed)]
         #[qproperty(bool, warnings_only, READ = get_warnings_only, WRITE = set_warnings_only, NOTIFY = changed)]
         type TraceView = super::TraceViewRust;
@@ -135,8 +131,7 @@ pub mod qobject {
         fn get_since_text(self: &TraceView) -> QString;
         fn get_notice(self: &TraceView) -> QString;
         fn get_hidhide(self: &TraceView) -> bool;
-        fn get_device_count(self: &TraceView) -> i32;
-        fn get_control_count(self: &TraceView) -> i32;
+        fn get_selected_text(self: &TraceView) -> QString;
         fn get_line_count(self: &TraceView) -> i32;
         fn get_shown_count(self: &TraceView) -> i32;
         fn get_file_text(self: &TraceView) -> QString;
@@ -144,16 +139,13 @@ pub mod qobject {
         fn get_qt_rules_outside(self: &TraceView) -> bool;
         fn get_has_file(self: &TraceView) -> bool;
         fn get_clear_error(self: &TraceView) -> QString;
-        fn get_max_mb_choices(self: &TraceView) -> QList_QVariant;
-        fn get_max_mb_text(self: &TraceView) -> QString;
-        fn get_max_mb(self: &TraceView) -> i32;
-        fn get_max_mb_error(self: &TraceView) -> QString;
         fn get_axis_rate_choices(self: &TraceView) -> QList_QVariant;
         fn get_axis_rate_text(self: &TraceView) -> QString;
         fn get_axis_rate_error(self: &TraceView) -> QString;
         fn get_point_names(self: &TraceView) -> QList_QVariant;
         fn get_points(self: &TraceView) -> QList_QVariant;
         fn get_points_text(self: &TraceView) -> QString;
+        fn get_hidden_points_text(self: &TraceView) -> QString;
         fn get_find(self: &TraceView) -> QString;
         fn set_find(self: Pin<&mut TraceView>, value: QString);
         fn get_warnings_only(self: &TraceView) -> bool;
@@ -177,6 +169,18 @@ pub mod qobject {
         fn reload_tree(self: Pin<&mut TraceView>);
         #[qinvokable]
         fn toggle_open(self: Pin<&mut TraceView>, device: &QString);
+        /// Every row a click or an action can name: `[{key, name}]` (13 S124).
+        #[qinvokable]
+        fn tree_rows(self: &TraceView) -> QList_QVariant;
+        /// Selects or clears the row with that key (a click and `liveLog.trace.tick`).
+        #[qinvokable]
+        fn tick_row(self: Pin<&mut TraceView>, key: &QString, on: bool);
+        /// Opens or closes the device row with that key.
+        #[qinvokable]
+        fn toggle_row(self: Pin<&mut TraceView>, key: &QString);
+        /// Opens or closes the State block the shown line stands for.
+        #[qinvokable]
+        fn toggle_fold(self: Pin<&mut TraceView>, line: i32);
         #[qinvokable]
         fn set_device(self: Pin<&mut TraceView>, device: &QString, on: bool);
         #[qinvokable]
@@ -226,17 +230,13 @@ pub mod qobject {
         /// The view only; trace.log keeps every line.
         #[qinvokable]
         fn clear_view(self: Pin<&mut TraceView>);
-        /// Empties trace.log, deletes trace.log.1 and clears the view.
+        /// Clear Log: empties trace.log in place (trace.log.1 stays) and clears the view.
         #[qinvokable]
         fn clear_file(self: Pin<&mut TraceView>);
         #[qinvokable]
         fn dismiss_clear_error(self: Pin<&mut TraceView>);
         #[qinvokable]
-        fn set_max_mb(self: Pin<&mut TraceView>, text: &QString);
-        #[qinvokable]
         fn set_axis_rate(self: Pin<&mut TraceView>, text: &QString);
-        #[qinvokable]
-        fn show_file(self: &TraceView);
         #[qinvokable]
         fn copy_shown(self: &TraceView);
     }
@@ -319,13 +319,14 @@ use std::sync::{Arc, Mutex};
 
 use cxx_qt::CxxQtType;
 use cxx_qt_lib::{
-    QByteArray, QHash, QHashPair_i32_QByteArray, QList, QModelIndex, QString, QVariant,
+    QByteArray, QHash, QHashPair_i32_QByteArray, QList, QMap, QMapPair_QString_QVariant,
+    QModelIndex, QString, QVariant,
 };
 
-use crate::trace_window::{self as rules, Event, Line, ModelOp, TraceEnv, TreeRow};
+use crate::trace_window::{self as rules, Event, ModelOp, Shown, TraceEnv, TreeRow};
 
 const USER_ROLE: i32 = 0x0100;
-const TREE_ROLES: [&str; 9] = [
+const TREE_ROLES: [&str; 14] = [
     "rowKind",
     "rowText",
     "target",
@@ -335,8 +336,13 @@ const TREE_ROLES: [&str; 9] = [
     "device",
     "controlKind",
     "controlIndex",
+    "rowKey",
+    "rowName",
+    "tip",
+    "unplugged",
+    "expandable",
 ];
-const LINE_ROLES: [&str; 5] = ["time", "control", "point", "detail", "warning"];
+const LINE_ROLES: [&str; 6] = ["time", "control", "point", "detail", "warning", "fold"];
 
 static BACKEND: Mutex<Option<Arc<dyn TraceEnv>>> = Mutex::new(None);
 
@@ -422,6 +428,11 @@ impl qobject::TraceTree {
             6 => text(&row.device),
             7 => text(&row.control),
             8 => QVariant::from(&row.index),
+            9 => text(&row.key),
+            10 => text(&row.name),
+            11 => text(&row.tip),
+            12 => QVariant::from(&row.unplugged),
+            13 => QVariant::from(&row.expandable),
             _ => QVariant::default(),
         }
     }
@@ -465,7 +476,7 @@ impl qobject::TraceTree {
 /// Rust state behind `TraceLines`: the lines Qt was told.
 #[derive(Default)]
 pub struct TraceLinesRust {
-    rows: Vec<Line>,
+    rows: Vec<Shown>,
 }
 
 impl qobject::TraceLines {
@@ -487,6 +498,7 @@ impl qobject::TraceLines {
             2 => text(&row.2),
             3 => text(&row.3),
             4 => QVariant::from(&row.4),
+            5 => QVariant::from(&row.5),
             _ => QVariant::default(),
         }
     }
@@ -495,7 +507,7 @@ impl qobject::TraceLines {
         roles_of(&LINE_ROLES)
     }
 
-    fn apply(mut self: Pin<&mut Self>, op: &ModelOp, rows: &[Line]) {
+    fn apply(mut self: Pin<&mut Self>, op: &ModelOp, rows: &[Shown]) {
         let root = QModelIndex::default();
         match *op {
             ModelOp::Remove { first, last } => {
@@ -653,11 +665,8 @@ impl qobject::TraceView {
     fn get_hidhide(&self) -> bool {
         self.st().is_some_and(|st| st.hidhide())
     }
-    fn get_device_count(&self) -> i32 {
-        self.st().map_or(0, |st| st.device_count())
-    }
-    fn get_control_count(&self) -> i32 {
-        self.st().map_or(0, |st| st.control_count())
+    fn get_selected_text(&self) -> QString {
+        self.qtext(|st| st.selected_text())
     }
     fn get_line_count(&self) -> i32 {
         self.st().map_or(0, |st| st.line_count())
@@ -679,18 +688,6 @@ impl qobject::TraceView {
     }
     fn get_clear_error(&self) -> QString {
         self.qtext(|st| st.clear_error().to_string())
-    }
-    fn get_max_mb_choices(&self) -> QList<QVariant> {
-        string_list(&self.st().map(|st| st.max_mb_choices()).unwrap_or_default())
-    }
-    fn get_max_mb_text(&self) -> QString {
-        self.qtext(|st| st.max_mb_text())
-    }
-    fn get_max_mb(&self) -> i32 {
-        self.st().map_or(0, |st| st.max_mb() as i32)
-    }
-    fn get_max_mb_error(&self) -> QString {
-        self.qtext(|st| st.max_mb_error().to_string())
     }
     fn get_axis_rate_choices(&self) -> QList<QVariant> {
         string_list(
@@ -714,6 +711,9 @@ impl qobject::TraceView {
     }
     fn get_points_text(&self) -> QString {
         self.qtext(|st| st.points_text())
+    }
+    fn get_hidden_points_text(&self) -> QString {
+        self.qtext(|st| st.hidden_points_text())
     }
     fn get_find(&self) -> QString {
         self.qtext(|st| st.find().to_string())
@@ -743,6 +743,27 @@ impl qobject::TraceView {
     fn toggle_open(self: Pin<&mut Self>, device: &QString) {
         let device = device.to_string();
         self.step(|st| st.toggle_open(&device));
+    }
+    fn tree_rows(&self) -> QList<QVariant> {
+        let mut list = QList::<QVariant>::default();
+        for (key, name) in self.st().map(|st| st.tree_rows()).unwrap_or_default() {
+            let mut row = QMap::<QMapPair_QString_QVariant>::default();
+            row.insert(QString::from("key"), text(&key));
+            row.insert(QString::from("name"), text(&name));
+            list.append(QVariant::from(&row));
+        }
+        list
+    }
+    fn tick_row(self: Pin<&mut Self>, key: &QString, on: bool) {
+        let key = key.to_string();
+        self.step(|st| st.tick_row(&key, on));
+    }
+    fn toggle_row(self: Pin<&mut Self>, key: &QString) {
+        let key = key.to_string();
+        self.step(|st| st.toggle_row(&key));
+    }
+    fn toggle_fold(self: Pin<&mut Self>, line: i32) {
+        self.step(|st| st.toggle_fold(line));
     }
     fn set_device(self: Pin<&mut Self>, device: &QString, on: bool) {
         let device = device.to_string();
@@ -819,18 +840,9 @@ impl qobject::TraceView {
     fn dismiss_clear_error(self: Pin<&mut Self>) {
         self.step(|st| st.dismiss_clear_error());
     }
-    fn set_max_mb(self: Pin<&mut Self>, text: &QString) {
-        let text = text.to_string();
-        self.step(|st| st.set_max_mb_text(&text));
-    }
     fn set_axis_rate(self: Pin<&mut Self>, text: &QString) {
         let text = text.to_string();
         self.step(|st| st.set_axis_rate_text(&text));
-    }
-    fn show_file(&self) {
-        if let Some(st) = self.st() {
-            crate::live_debug_model::open_local(&st.show_file_target());
-        }
     }
     fn copy_shown(&self) {
         if let Some(st) = self.st() {

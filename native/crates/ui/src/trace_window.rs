@@ -1,23 +1,29 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! The Live Log Reader's Trace tab (D-01-TRACE):
-//! the tracing switch, the tree of connected devices and their controls to tick, the trace
-//! lines with their Points, Find and warnings filters, the notice and the status text.
+//! the tracing switch, the list of devices and their controls to select (`tree`), the trace
+//! lines with their Points, Find and warnings filters and the folded State block (`fold`), the
+//! notice and the status text.
 //!
 //! No Qt. The rules and the exact order of what the models tell Qt: the list model
 //! changes of the tree ([`ModelOp`], row by row so the list keeps its place) and of the lines,
 //! and the model's own signals, all returned as [`Event`]s for the model layer to deliver at
 //! the end of the step.
 //!
-//! What the program's owners supply, behind [`TraceEnv`]: the trace owner (`gremlin_core::trace`), the
-//! connected devices and where each control goes in the open profile
-//! (the trace targets), and the opening of the trace file in the shell.
+//! What the program's owners supply, behind [`TraceEnv`]: the trace owner (`gremlin_core::trace`),
+//! the devices (plugged in, and those not plugged in that still have trace settings) and where
+//! each control goes in the open profile (the trace targets).
 
 use gremlin_core::pytext;
 use gremlin_core::search_tags;
-use gremlin_core::trace::Row;
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
+
+mod fold;
+mod tree;
+
+pub use fold::{Shown, FOLD_CLOSED, FOLD_NONE, FOLD_OPEN};
+pub use tree::{device_counts, short_name, DeviceCounts, TraceTree, TreeRow};
 
 /// The Points filter: each choice and what it shows (Output takes Blocked too). The seven
 /// rows of 01 S225 are named by their row's name (`Row::name`) and show its point
@@ -71,8 +77,6 @@ pub const MEMORY_PARTS: [(&str, &str); 4] = [
 /// (`gremlin_core::trace_memory::QtCategory`).
 pub const QT_CATEGORIES: [(&str, &str); 2] = [("memory", "Memory"), ("speed", "Speed")];
 
-/// The Max size choices for trace.log, in MB.
-pub const MAX_MB_CHOICES: [i64; 6] = [5, 10, 25, 50, 100, 250];
 /// The Axis lines choices, per second.
 pub const AXIS_RATE_CHOICES: [i64; 7] = [10, 8, 6, 4, 3, 2, 1];
 /// The trace file's name.
@@ -89,15 +93,20 @@ pub const OSC_AREAS: [(&str, &str); 5] = [
 /// A trace line: time, control, point, detail, warning.
 pub type Line = (String, String, String, String, bool);
 
-/// A connected joystick device.
+/// A joystick device on the Trace tab: plugged in, or not plugged in with trace settings.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Device {
     pub uid: String,
+    /// From the one naming rule (02 S151), never empty.
     pub name: String,
     /// Each axis with the name shown for it (02 S150).
     pub axes: Vec<(i32, String)>,
     pub buttons: i32,
     pub hats: i32,
+    /// False: not plugged in; listed while it still has trace settings (01 S146 (3)).
+    pub connected: bool,
+    /// When a device not plugged in was last seen, "YYYY-MM-DD HH:MM".
+    pub last_seen: Option<String>,
 }
 
 /// What is ticked on one device.
@@ -138,12 +147,14 @@ pub trait TraceEnv: Send + Sync {
     fn older_is_file(&self) -> bool;
     /// The size of `trace.log.1`; `None` when it can't be read.
     fn older_size(&self) -> Option<u64>;
+    /// trace.log's size before it rotates, in MB (set on Options › Logs, 01 S248).
     fn max_mb(&self) -> i64;
     fn axis_rate(&self) -> f64;
     fn version(&self) -> i64;
     fn lines(&self) -> Vec<Line>;
     fn keep_on(&self) -> bool;
     fn set_keep_on(&self, on: bool);
+    /// The devices plugged in, and those not plugged in that still have trace settings.
     fn connected_devices(&self) -> Vec<Device>;
     /// Where each control goes in the open profile: `(kind, index)` to the text.
     fn targets(&self, device: &str) -> HashMap<(String, i32), String>;
@@ -183,10 +194,9 @@ pub trait TraceEnv: Send + Sync {
     /// Ticks or unticks the row with that key; an unknown key changes nothing.
     fn set_row(&self, row: &str, on: bool);
     fn clear_view(&self);
-    /// Empties trace.log: "" when done, else why not.
+    /// Empties trace.log in place (trace.log.1 stays): "" when done, else why not.
     fn clear_file(&self) -> String;
     /// "" when saved, else why the value was refused.
-    fn set_max_mb(&self, text: &str) -> String;
     fn set_axis_rate(&self, text: &str) -> String;
 }
 
@@ -291,337 +301,14 @@ pub fn format_g(x: f64) -> String {
     }
 }
 
-/// One row of the device tree.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct TreeRow {
-    pub kind: String,
-    pub text: String,
-    pub target: String,
-    pub check: i32,
-    pub count: String,
-    pub expanded: bool,
-    pub device: String,
-    pub control: String,
-    pub index: i32,
-}
-
-impl TreeRow {
-    fn new(kind: &str) -> TreeRow {
-        TreeRow {
-            kind: kind.into(),
-            text: String::new(),
-            target: String::new(),
-            check: 0,
-            count: String::new(),
-            expanded: false,
-            device: String::new(),
-            control: String::new(),
-            index: 0,
-        }
-    }
-
-    fn same(&self, other: &TreeRow) -> bool {
-        (
-            &self.kind,
-            &self.device,
-            &self.control,
-            self.index,
-            &self.text,
-        ) == (
-            &other.kind,
-            &other.device,
-            &other.control,
-            other.index,
-            &other.text,
-        )
-    }
-}
-
-/// The left list: device rows, their Out-of-step check, and when opened their axes, buttons
-/// and hats; the HidHide, Screen Saver Mode and Window rows, then the OSC row and its five
-/// areas, then the Timing row and the Response Times row with its nine parts, the Memory and
-/// Qt categories rows with theirs, and last the seven rows of 01 S225 (one tick each).
-#[derive(Default)]
-pub struct TraceTree {
-    rows: Vec<TreeRow>,
-    open: HashSet<String>,
-    devices: i32,
-    controls: i32,
-}
-
-impl TraceTree {
-    pub fn rows(&self) -> &[TreeRow] {
-        &self.rows
-    }
-
-    pub fn toggle_open(&mut self, device: &str, env: &dyn TraceEnv, ops: &mut Vec<ModelOp>) {
-        if !self.open.remove(device) {
-            self.open.insert(device.to_string());
-        }
-        self.rebuild(env, ops);
-    }
-
-    fn build(&mut self, env: &dyn TraceEnv) -> Vec<TreeRow> {
-        let mut rows: Vec<TreeRow> = Vec::new();
-        let (mut devices, mut controls) = (0, 0);
-        for dev in env.connected_devices() {
-            let ticks = env.device_ticks(&dev.uid);
-            let total = dev.axes.len() as i64 + i64::from(dev.buttons) + i64::from(dev.hats);
-            let n = if ticks.all {
-                total
-            } else {
-                dev.axes
-                    .iter()
-                    .filter(|a| ticks.axis.contains(&a.0))
-                    .count() as i64
-                    + ticks
-                        .button
-                        .iter()
-                        .filter(|b| (1..=dev.buttons).contains(b))
-                        .count() as i64
-                    + ticks
-                        .hat
-                        .iter()
-                        .filter(|h| (1..=dev.hats).contains(h))
-                        .count() as i64
-            };
-            let empty = total == 0;
-            if ticks.all || n > 0 {
-                devices += 1;
-                controls += n as i32;
-            }
-            let opened = self.open.contains(&dev.uid) && !empty;
-            let mut row = TreeRow::new("device");
-            row.text = dev.name.clone();
-            row.device = dev.uid.clone();
-            row.expanded = opened;
-            row.check = if empty {
-                if ticks.all {
-                    2
-                } else {
-                    0
-                }
-            } else {
-                check(n, total)
-            };
-            row.count = if empty {
-                String::new()
-            } else {
-                format!("{n} of {total}")
-            };
-            rows.push(row);
-            if empty {
-                continue;
-            }
-            let mut oos = TreeRow::new("oos");
-            oos.device = dev.uid.clone();
-            oos.check = if env.oos_ticked(&dev.uid) { 2 } else { 0 };
-            oos.text = "Out-of-step check (stick vs vJoy, every 1 s)".into();
-            rows.push(oos);
-            if !opened {
-                continue;
-            }
-            let goes = env.targets(&dev.uid);
-            let control = |kind: &str, index: i32, text: String| -> TreeRow {
-                let mut row = TreeRow::new("control");
-                row.device = dev.uid.clone();
-                row.control = kind.into();
-                row.index = index;
-                row.text = text;
-                row.target = goes
-                    .get(&(kind.to_string(), index))
-                    .cloned()
-                    .unwrap_or_default();
-                row.check = if ticks.all || ticks.of(kind).contains(&index) {
-                    2
-                } else {
-                    0
-                };
-                row
-            };
-            let header = |text: &str| -> TreeRow {
-                let mut row = TreeRow::new("header");
-                row.text = text.into();
-                row.device = dev.uid.clone();
-                row
-            };
-            if !dev.axes.is_empty() {
-                rows.push(header("Axes"));
-                rows.extend(dev.axes.iter().map(|a| control("axis", a.0, a.1.clone())));
-            }
-            if dev.buttons > 0 || dev.hats > 0 {
-                rows.push(header("Buttons and hats"));
-                rows.extend((1..=dev.buttons).map(|b| control("button", b, format!("Button {b}"))));
-                rows.extend((1..=dev.hats).map(|h| control("hat", h, format!("Hat {h}"))));
-            }
-        }
-        rows.push(TreeRow::new("sep"));
-        let flag = |kind: &str, text: &str, on: bool| -> TreeRow {
-            let mut row = TreeRow::new(kind);
-            row.text = text.into();
-            row.check = if on { 2 } else { 0 };
-            row
-        };
-        rows.push(flag(
-            "hidhide",
-            "HidHide (calls, changes, sticks not hidden)",
-            env.hidhide_ticked(),
-        ));
-        rows.push(flag(
-            "screen-saver",
-            "Screen Saver Mode (listening, countdown, holds, scans)",
-            env.screen_saver_ticked(),
-        ));
-        rows.push(flag(
-            "window",
-            "Window (shown, hidden, tray, pages, display and sleep)",
-            env.window_ticked(),
-        ));
-        let areas = env.osc_ticked();
-        let total = OSC_AREAS.len() as i64;
-        let mut osc = TreeRow::new("osc");
-        osc.text = "OSC".into();
-        osc.check = check(areas.len() as i64, total);
-        osc.count = format!("{} of {total}", areas.len());
-        rows.push(osc);
-        for (area, name) in OSC_AREAS {
-            let mut row = TreeRow::new("osc-area");
-            row.control = area.into();
-            row.text = name.into();
-            row.check = if areas.iter().any(|a| a == area) {
-                2
-            } else {
-                0
-            };
-            rows.push(row);
-        }
-        rows.push(flag(
-            "timing",
-            "Timing (waits, actions, end to end, stalls)",
-            env.timing_ticked(),
-        ));
-        let parts = env.response_ticked();
-        let total = RESPONSE_PARTS.len() as i64;
-        let mut response = TreeRow::new("response");
-        response.text = "Response Times".into();
-        response.check = check(parts.len() as i64, total);
-        response.count = format!("{} of {total}", parts.len());
-        rows.push(response);
-        for (part, name) in RESPONSE_PARTS {
-            let mut row = TreeRow::new("response-part");
-            row.control = part.into();
-            row.text = name.into();
-            row.check = if parts.iter().any(|p| p == part) {
-                2
-            } else {
-                0
-            };
-            rows.push(row);
-        }
-        Self::counted_group(
-            &mut rows,
-            ("memory", "Memory", "memory-part"),
-            &MEMORY_PARTS,
-            &env.memory_ticked(),
-        );
-        Self::counted_group(
-            &mut rows,
-            ("qt-categories", "Qt categories", "qt-category"),
-            &QT_CATEGORIES,
-            &env.qt_categories_ticked(),
-        );
-        let ticked = env.rows_ticked();
-        for row in Row::ALL {
-            let mut tick = flag(
-                "trace-row",
-                row.name(),
-                ticked.iter().any(|key| key == row.key()),
-            );
-            tick.control = row.key().into();
-            rows.push(tick);
-        }
-        self.devices = devices;
-        self.controls = controls;
-        rows
-    }
-
-    /// A parent row "N of M" followed by its part rows (the Memory and Qt categories rows).
-    fn counted_group(
-        rows: &mut Vec<TreeRow>,
-        (kind, text, part_kind): (&str, &str, &str),
-        parts: &[(&str, &str)],
-        ticked: &[String],
-    ) {
-        let total = parts.len() as i64;
-        let mut parent = TreeRow::new(kind);
-        parent.text = text.into();
-        parent.check = check(ticked.len() as i64, total);
-        parent.count = format!("{} of {total}", ticked.len());
-        rows.push(parent);
-        for (key, name) in parts {
-            let mut row = TreeRow::new(part_kind);
-            row.control = (*key).into();
-            row.text = (*name).into();
-            row.check = if ticked.iter().any(|t| t == key) {
-                2
-            } else {
-                0
-            };
-            rows.push(row);
-        }
-    }
-
-    /// Builds the rows again and tells the list what changed: rows the same at both ends
-    /// stay, the middle is replaced.
-    pub fn rebuild(&mut self, env: &dyn TraceEnv, ops: &mut Vec<ModelOp>) {
-        let new = self.build(env);
-        let old = std::mem::take(&mut self.rows);
-        let shorter = old.len().min(new.len());
-        let mut head = 0;
-        while head < shorter && old[head].same(&new[head]) {
-            head += 1;
-        }
-        let mut tail = 0;
-        while tail < shorter - head && old[old.len() - 1 - tail].same(&new[new.len() - 1 - tail]) {
-            tail += 1;
-        }
-        let old_mid = old.len() - head - tail;
-        let new_mid = new.len() - head - tail;
-        if old_mid == new_mid {
-            // Same rows, other ticks.
-            let last = new.len().checked_sub(1);
-            self.rows = new;
-            if let Some(last) = last {
-                ops.push(ModelOp::DataChanged { first: 0, last });
-            }
-            return;
-        }
-        if old_mid > 0 {
-            ops.push(ModelOp::Remove {
-                first: head,
-                last: head + old_mid - 1,
-            });
-        }
-        if new_mid > 0 {
-            ops.push(ModelOp::Insert {
-                first: head,
-                last: head + new_mid - 1,
-            });
-        }
-        let last = new.len().saturating_sub(1);
-        self.rows = new;
-        ops.push(ModelOp::DataChanged { first: 0, last });
-    }
-}
-
 /// The lines shown.
 #[derive(Default)]
 pub struct TraceLines {
-    pub rows: Vec<Line>,
+    pub rows: Vec<Shown>,
 }
 
 impl TraceLines {
-    pub fn show(&mut self, rows: Vec<Line>, ops: &mut Vec<ModelOp>) {
+    pub fn show(&mut self, rows: Vec<Shown>, ops: &mut Vec<ModelOp>) {
         let old = self.rows.len();
         if rows.len() >= old && rows[..old] == self.rows[..] {
             if rows.len() > old {
@@ -658,7 +345,7 @@ impl TraceSwitch {
     }
 }
 
-/// "25 MB" or "2 per second" picked from the list: the number.
+/// "2 per second" picked from the list: the number.
 fn typed(text: &str, unit: &str) -> String {
     let text = pytext::strip(text);
     match text.strip_suffix(unit) {
@@ -678,14 +365,14 @@ pub struct TraceView {
     warnings_only: bool,
     points: HashSet<String>,
     all: Vec<Line>,
+    /// The State blocks opened by a click, by their first line's time.
+    open_states: HashSet<String>,
     since: String,
     notice: String,
     file: String,
     has_file: bool,
     file_detail: String,
     clear_error: String,
-    max_mb: i64,
-    max_mb_error: String,
     axis_rate: f64,
     axis_rate_error: String,
 }
@@ -693,7 +380,6 @@ pub struct TraceView {
 impl TraceView {
     pub fn new(env: Arc<dyn TraceEnv>) -> TraceView {
         let mut view = TraceView {
-            max_mb: env.max_mb(),
             axis_rate: env.axis_rate(),
             env,
             events: Vec::new(),
@@ -704,13 +390,13 @@ impl TraceView {
             warnings_only: false,
             points: POINTS.iter().map(|(n, _)| n.to_string()).collect(),
             all: Vec::new(),
+            open_states: HashSet::new(),
             since: String::new(),
             notice: String::new(),
             file: String::new(),
             has_file: false,
             file_detail: String::new(),
             clear_error: String::new(),
-            max_mb_error: String::new(),
             axis_rate_error: String::new(),
         };
         let mut ops = Vec::new();
@@ -723,10 +409,15 @@ impl TraceView {
         std::mem::take(&mut self.events)
     }
 
-    /// The trace owner told that tracing or a setting changed (`trace.on_change`).
+    /// The trace owner told that tracing or a setting changed (`trace.on_change`, which
+    /// fires for every setting, whoever changes it): the lines, the numbers and the list
+    /// show it at once (01 S146 (2)).
     pub fn switched(&mut self) {
         self.version = -1;
         self.refresh();
+        let mut ops = Vec::new();
+        self.tree.rebuild_if_changed(self.env.as_ref(), &mut ops);
+        self.events.extend(ops.into_iter().map(Event::Tree));
         self.events.push(Event::Changed);
     }
 
@@ -760,11 +451,25 @@ impl TraceView {
     pub fn hidhide(&self) -> bool {
         self.env.hidhide_ticked()
     }
+    /// The plugged-in devices with a control selected.
     pub fn device_count(&self) -> i32 {
-        self.tree.devices
+        self.tree.counts().plugged as i32
+    }
+    /// The devices listed while not plugged in.
+    pub fn unplugged_count(&self) -> i32 {
+        self.tree.counts().unplugged as i32
     }
     pub fn control_count(&self) -> i32 {
-        self.tree.controls
+        self.tree.controls()
+    }
+    /// The status bar's first part: "<b>1</b> plugged in · <b>0</b> not plugged in ·
+    /// <b>3</b> controls selected", the device count the state snapshot writes (S149 (2)).
+    pub fn selected_text(&self) -> String {
+        format!(
+            "{} · <b>{}</b> controls selected",
+            self.tree.counts().bold(),
+            self.control_count()
+        )
     }
     pub fn line_count(&self) -> i32 {
         self.all.len() as i32
@@ -783,18 +488,6 @@ impl TraceView {
     }
     pub fn clear_error(&self) -> &str {
         &self.clear_error
-    }
-    pub fn max_mb_choices(&self) -> Vec<String> {
-        MAX_MB_CHOICES.iter().map(|mb| mb.to_string()).collect()
-    }
-    pub fn max_mb_text(&self) -> String {
-        self.max_mb.to_string()
-    }
-    pub fn max_mb(&self) -> i64 {
-        self.max_mb
-    }
-    pub fn max_mb_error(&self) -> &str {
-        &self.max_mb_error
     }
     pub fn axis_rate_choices(&self) -> Vec<String> {
         AXIS_RATE_CHOICES.iter().map(|r| r.to_string()).collect()
@@ -815,13 +508,25 @@ impl TraceView {
             .map(|(n, _)| n.to_string())
             .collect()
     }
+    /// "All", or how many points show: "18 of 19" (one size, never a list, 09 S196).
     pub fn points_text(&self) -> String {
         if self.points.len() == POINTS.len() {
             "All".into()
-        } else if self.points.is_empty() {
-            "None".into()
         } else {
-            self.points().join(" · ")
+            format!("{} of {}", self.points.len(), POINTS.len())
+        }
+    }
+    /// The Points button's tool tip: the hidden points by name ("" when none is hidden).
+    pub fn hidden_points_text(&self) -> String {
+        let hidden: Vec<&str> = POINTS
+            .iter()
+            .filter(|(n, _)| !self.points.contains(*n))
+            .map(|(n, _)| *n)
+            .collect();
+        if hidden.is_empty() {
+            String::new()
+        } else {
+            format!("Hidden: {}", hidden.join(", "))
         }
     }
     pub fn find(&self) -> &str {
@@ -868,6 +573,7 @@ impl TraceView {
             })
             .cloned()
             .collect();
+        let rows = fold::fold(rows, &self.open_states, search.is_blank());
         let before = self.lines.rows.len();
         let mut ops = Vec::new();
         let count = rows.len();
@@ -887,12 +593,7 @@ impl TraceView {
         let notice = env.notice();
         let size = env.file_size();
         let older = env.older_is_file();
-        let file_text = format!(
-            "{FILE_NAME} {} of {} MB{}",
-            size_text(size),
-            env.max_mb(),
-            if older { " (one older copy kept)" } else { "" }
-        );
+        let file_text = format!("{FILE_NAME} {} of {} MB", size_text(size), env.max_mb());
         let has_file = older || env.main_is_file();
         let older_size = if older {
             env.older_size().map_or("—".to_string(), size_text)
@@ -907,7 +608,7 @@ impl TraceView {
                 "—".to_string()
             }
         );
-        let (max_mb, axis_rate) = (env.max_mb(), env.axis_rate());
+        let axis_rate = env.axis_rate();
         if self.since != since {
             self.since = since;
             notify = true;
@@ -926,10 +627,6 @@ impl TraceView {
         }
         if self.has_file != has_file {
             self.has_file = has_file;
-            notify = true;
-        }
-        if self.max_mb != max_mb {
-            self.max_mb = max_mb;
             notify = true;
         }
         if self.axis_rate != axis_rate {
@@ -960,6 +657,73 @@ impl TraceView {
         let mut ops = Vec::new();
         self.tree.toggle_open(device, self.env.as_ref(), &mut ops);
         self.events.extend(ops.into_iter().map(Event::Tree));
+    }
+
+    /// Every row a click or an action can name: `(key, name)` (13 S124; the shared lookup
+    /// in `qml/row_lookup.js` matches either).
+    pub fn tree_rows(&self) -> Vec<(String, String)> {
+        self.tree
+            .rows()
+            .iter()
+            .filter(|r| !r.key.is_empty())
+            .map(|r| (r.key.clone(), r.name.clone()))
+            .collect()
+    }
+
+    /// Selects or clears the row with that key, through the row's own setter (a click and
+    /// `liveLog.trace.tick` take this one path); an unknown key changes nothing.
+    pub fn tick_row(&mut self, key: &str, on: bool) {
+        let Some(row) = self.tree.row(key).cloned() else {
+            return;
+        };
+        let (device, part) = (row.device.as_str(), row.control.as_str());
+        match row.kind.as_str() {
+            "device" => self.set_device(device, on),
+            "oos" => self.set_out_of_step(device, on),
+            "control" => self.set_tick(device, part, row.index, on),
+            "hidhide" => self.set_hidhide(on),
+            "screen-saver" => self.set_screen_saver(on),
+            "window" => self.set_window(on),
+            "timing" => self.set_timing(on),
+            "osc" => self.set_osc_all(on),
+            "osc-area" => self.set_osc(part, on),
+            "response" => self.set_response_all(on),
+            "response-part" => self.set_response(part, on),
+            "memory" => self.set_memory_all(on),
+            "memory-part" => self.set_memory(part, on),
+            "qt-categories" => self.set_qt_categories_all(on),
+            "qt-category" => self.set_qt_category(part, on),
+            "trace-row" => self.set_row(part, on),
+            _ => {}
+        }
+    }
+
+    /// Opens or closes the device row with that key; any other row changes nothing.
+    pub fn toggle_row(&mut self, key: &str) {
+        let device = match self.tree.row(key) {
+            Some(row) if row.kind == "device" && row.expandable => row.device.clone(),
+            _ => return,
+        };
+        self.toggle_open(&device);
+    }
+
+    /// Opens or closes the State block a shown line stands for (01 S185 (1)).
+    pub fn toggle_fold(&mut self, line: i32) {
+        let Some(row) = usize::try_from(line)
+            .ok()
+            .and_then(|at| self.lines.rows.get(at))
+        else {
+            return;
+        };
+        if row.5 == FOLD_NONE {
+            return;
+        }
+        let id = fold::block_id(&row.0);
+        if !self.open_states.remove(&id) {
+            self.open_states.insert(id);
+        }
+        self.apply();
+        self.events.push(Event::Changed);
     }
 
     pub fn set_device(&mut self, device: &str, on: bool) {
@@ -1066,7 +830,8 @@ impl TraceView {
         self.refresh();
     }
 
-    /// Empties trace.log, deletes trace.log.1 and clears the view. A failure shows in the tab.
+    /// Clear Log: empties trace.log in place (trace.log.1 stays, S149 (5)) and clears the
+    /// view. A failure shows in the tab.
     pub fn clear_file(&mut self) {
         self.clear_error = self.env.clear_file();
         self.version = -1;
@@ -1079,30 +844,11 @@ impl TraceView {
         self.events.push(Event::Changed);
     }
 
-    /// Picked or typed (1 to 1000 MB); refused: the reason shows and the value stays.
-    pub fn set_max_mb_text(&mut self, text: &str) {
-        self.max_mb_error = self.env.set_max_mb(&typed(text, "MB"));
-        self.refresh();
-        self.events.push(Event::Changed);
-    }
-
     /// Picked or typed (0.1 to 50 per second); refused: the reason shows and the value stays.
     pub fn set_axis_rate_text(&mut self, text: &str) {
         self.axis_rate_error = self.env.set_axis_rate(&typed(text, "per second"));
         self.refresh();
         self.events.push(Event::Changed);
-    }
-
-    /// What Show File opens: the trace file, or its folder when there is none yet.
-    pub fn show_file_target(&self) -> String {
-        let path = self.env.file_path();
-        if self.env.main_is_file() {
-            return path;
-        }
-        std::path::Path::new(&path)
-            .parent()
-            .map(|p| p.to_string_lossy().into_owned())
-            .unwrap_or_default()
     }
 
     /// What Copy puts on the clipboard: the shown lines, columns two spaces apart.
@@ -1131,12 +877,12 @@ pub struct ProgramInfo {
     pub log_when_not_responding: bool,
     /// The Diagnostic logs setting; `None` when it can't be read.
     pub log_level: Option<String>,
-    pub ticked_devices: usize,
-    pub hidhide: bool,
-    pub screen_saver: bool,
-    pub window: bool,
-    pub timing: bool,
-    pub osc: Vec<String>,
+    /// The devices with trace settings, counted the one way the status bar counts them
+    /// ([`device_counts`], S185 (3)).
+    pub devices: DeviceCounts,
+    /// Each selected Trace row's own label, in the tab's order (the rows declare
+    /// themselves, S185 (2)).
+    pub selected: Vec<String>,
     pub keep_on: bool,
 }
 
@@ -1190,19 +936,12 @@ pub fn program_snapshot(info: &ProgramInfo) -> Vec<String> {
         "Diagnostic logs: {}",
         info.log_level.as_deref().unwrap_or("not available")
     ));
-    let mut rows = vec![format!("{} device(s)", info.ticked_devices)];
-    for (label, on) in [
-        ("HidHide", info.hidhide),
-        ("Screen Saver Mode", info.screen_saver),
-        ("Window", info.window),
-        ("Timing", info.timing),
-    ] {
-        if on {
-            rows.push(label.to_string());
-        }
-    }
-    rows.extend(info.osc.iter().map(|area| format!("OSC {area}")));
-    lines.push(format!("Trace rows ticked: {}", rows.join(", ")));
+    let mut selected = vec![info.devices.text()];
+    selected.extend(info.selected.iter().cloned());
+    lines.push(format!(
+        "Selected on the Trace tab: {}",
+        selected.join(", ")
+    ));
     lines.push(format!(
         "Keep tracing on: {}",
         if info.keep_on { "on" } else { "off" }

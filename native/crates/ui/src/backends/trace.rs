@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! The Trace tab (01 S146-S150), Rust backend: [`RustTraceBackend`] is [`TraceEnv`]
-//! over the tracer (`core::trace::Tracer`: ticks, switches, the view, the file, Max size and
-//! Axis lines). Devices cross as `str(uuid)`.
+//! over the tracer (`core::trace::Tracer`: ticks, switches, the view, the file, its size and
+//! Axis lines; the size is set on Options › Logs, S248). Devices cross as `str(uuid)`.
 //!
-//! The one port is [`TraceTargets`]: the connected joystick devices and where each control
-//! goes in the open profile (`trace_targets`; their owners are the device list and the
-//! profile, J1 groups C and D).
+//! The one port is [`TraceTargets`]: the joystick devices (plugged in, and those not plugged
+//! in that still have trace settings) and where each control goes in the open profile
+//! (`trace_targets`; their owners are the device list and the profile, J1 groups C and D).
 //!
 //! Notes: none. A saved text that is not a number reads as refused,
 //! as the old reader did (`python_float`).
@@ -25,7 +25,8 @@ use crate::trace_window::{Device, Line, Ticks, TraceEnv, FILE_NAME};
 
 /// The connected joystick devices and where their controls go.
 pub trait TraceTargets: Send + Sync {
-    /// Per connected joystick device (not the keyboard), sorted by name.
+    /// Per joystick device (not the keyboard), sorted by name: the plugged-in ones, and those
+    /// not plugged in that still have trace settings (`connected: false`, 01 S146 (3)).
     fn connected_devices(&self) -> Vec<Device>;
     /// `{(kind, index): "→ vJoy 3 X"}` for the device (`uid` is `str(uuid)`).
     fn targets(&self, device: &str) -> HashMap<(String, i32), String>;
@@ -349,13 +350,6 @@ impl TraceEnv for RustTraceBackend {
         self.tracer.clear_file().err().unwrap_or_default()
     }
 
-    fn set_max_mb(&self, text: &str) -> String {
-        match python_float(text) {
-            Some(number) if number.is_finite() => self.tracer.set_max_mb(number).to_owned(),
-            _ => self.tracer.set_max_mb(f64::NAN).to_owned(),
-        }
-    }
-
     fn set_axis_rate(&self, text: &str) -> String {
         match python_float(text) {
             Some(number) if number.is_finite() => self.tracer.set_axis_rate(number).to_owned(),
@@ -365,7 +359,7 @@ impl TraceEnv for RustTraceBackend {
 }
 
 /// The program's wiring: the Trace tab and the red frame use this backend from now on, and
-/// the tracer's changes (on, off, the Window and Timing rows) tell them (`trace.on_change`).
+/// every change of the tracer's settings tells them (`trace.on_change`, 01 S146 (2)).
 #[cfg(feature = "qt_base")]
 pub fn install(backend: Arc<RustTraceBackend>) {
     let tracer = backend.tracer.clone();

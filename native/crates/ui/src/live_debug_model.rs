@@ -41,8 +41,6 @@ pub mod qobject {
         fn doc_drop(handle: &GremlinDocHandle, count: i32);
         #[cxx_name = "gremlin_ui_set_clipboard"]
         fn set_clipboard_raw(text: &QString);
-        #[cxx_name = "gremlin_ui_open_local"]
-        fn open_local_raw(path: &QString);
         #[cxx_name = "gremlin_ui_local_file"]
         fn local_file(url: &QString) -> QString;
     }
@@ -132,11 +130,16 @@ pub mod qobject {
         /// new rows then redraw it instead of going into its document.
         #[qinvokable]
         fn hold_view(self: Pin<&mut DebugLog>, held: bool);
-        /// The window's last tab, Log and Show choices; returns `{"tab": index}`.
+        /// The window's last tab, Log and Show choices; returns `{"tab": index, "traceWidth":
+        /// px at 100 % (0 = the default), "traceFolded": bool}`.
         #[qinvokable]
         fn restore_choices(self: Pin<&mut DebugLog>) -> QVariant;
         #[qinvokable]
         fn save_tab(self: Pin<&mut DebugLog>, index: i32);
+        /// Keeps the Trace tab's list width (logical px at 100 % scale) and whether it is
+        /// folded away to its tab (01 S146 (4)).
+        #[qinvokable]
+        fn save_trace_list(self: Pin<&mut DebugLog>, width: i32, folded: bool);
         #[qinvokable]
         fn refresh(self: Pin<&mut DebugLog>);
         #[qinvokable]
@@ -151,8 +154,6 @@ pub mod qobject {
         fn copy_shown(self: &DebugLog);
         #[qinvokable]
         fn save_to(self: Pin<&mut DebugLog>, url: &QString) -> bool;
-        #[qinvokable]
-        fn open_folder(self: Pin<&mut DebugLog>);
 
         #[qobject]
         #[qml_element]
@@ -248,24 +249,9 @@ fn clipboard_put(text: &QString) -> bool {
     true
 }
 
-/// Opens a local file or folder in the system's file manager. False, and nothing opened,
-/// unless the real program enabled real mode (SAFETY-REAL-MODE).
-fn open_local_path(path: &QString) -> bool {
-    if gremlin_core::real_mode::refused() {
-        return false;
-    }
-    qobject::open_local_raw(path);
-    true
-}
-
 /// Puts the text on the clipboard (when there is one).
 pub fn set_clipboard(text: &str) {
     clipboard_put(&QString::from(text));
-}
-
-/// `QDesktopServices.openUrl(QUrl.fromLocalFile(path))`.
-pub fn open_local(path: &str) {
-    open_local_path(&QString::from(path));
 }
 
 fn qs(text: &str) -> QString {
@@ -525,10 +511,16 @@ impl qobject::DebugLog {
         self.as_mut().rust_mut().held = held;
     }
     fn restore_choices(self: Pin<&mut Self>) -> QVariant {
+        let (width, folded) = self.read(|st| st.trace_list());
         let tab = self.step(|st| st.restore_choices());
         let mut map = QMap::<QMapPair_QString_QVariant>::default();
         map.insert(qs("tab"), QVariant::from(&tab));
+        map.insert(qs("traceWidth"), QVariant::from(&width));
+        map.insert(qs("traceFolded"), QVariant::from(&folded));
         QVariant::from(&map)
+    }
+    fn save_trace_list(self: Pin<&mut Self>, width: i32, folded: bool) {
+        self.step(|st| st.save_trace_list(width, folded));
     }
     fn save_tab(self: Pin<&mut Self>, index: i32) {
         self.step(|st| st.save_tab(index));
@@ -554,19 +546,6 @@ impl qobject::DebugLog {
     fn save_to(self: Pin<&mut Self>, url: &QString) -> bool {
         let url = url.to_string();
         self.step(|st| st.save_to(&url))
-    }
-    fn open_folder(self: Pin<&mut Self>) {
-        let folder = self.read_mut(|st| st.folder());
-        if let Err(e) = std::fs::create_dir_all(&folder) {
-            // The error of `mkdir` left the slot.
-            if let Some(env) = log_backend() {
-                env.log_error(&format!(
-                    "openFolder raised: file: the folder '{folder}' can't be made: {e}"
-                ));
-            }
-            return;
-        }
-        open_local_path(&qs(&folder));
     }
 }
 

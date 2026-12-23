@@ -9,10 +9,16 @@
 //! because the old program model had no such row. golden.json is kept by hand. The same was
 //! done for the rows of 01 S225 (2026-12-22): every tree has the two new Response Times parts
 //! ("0 of 9") and the seven rows last (all unticked), every Points list the seven names after
-//! Memory, and each tree "data" change ends nine rows further on.
+//! Memory, and each tree "data" change ends nine rows further on. And for the feature tour
+//! (2026-12-23, D-TOUR-2026-12-23): the rows' shown names lost their notes (now tool tips,
+//! 01 S146 (4)), the Out-of-step row reads "Out-of-step check", "(one older copy kept)" left
+//! the file text, Points shows a count (S149 (1)), the Max size fields left the view (S149 (3);
+//! the harness now sets the size on the fake directly, as Options › Logs would) and Show Trace
+//! File's steps went (S149 (4)). The snapshot cases moved to `tests/rows.rs`.
 
 use super::*;
 use gremlin_core::references::control_word;
+use gremlin_core::trace::Row;
 use serde_json::{json, Value};
 use std::collections::BTreeSet;
 use std::sync::Mutex;
@@ -366,18 +372,6 @@ impl TraceEnv for Fake {
         st.older = None;
         String::new()
     }
-    fn set_max_mb(&self, text: &str) -> String {
-        let mut st = self.state.lock().unwrap();
-        st.calls.push(json!(["set_max_mb", text]));
-        match text.parse::<i64>() {
-            Err(_) => "Max size must be a whole number of MB.".into(),
-            Ok(n) if !(1..=1000).contains(&n) => "Max size must be 1 to 1000 MB.".into(),
-            Ok(n) => {
-                st.max_mb = n;
-                String::new()
-            }
-        }
-    }
     fn set_axis_rate(&self, text: &str) -> String {
         let mut st = self.state.lock().unwrap();
         st.calls.push(json!(["set_axis_rate", text]));
@@ -388,6 +382,22 @@ impl TraceEnv for Fake {
             }
             Ok(r) => {
                 st.axis_rate = r;
+                String::new()
+            }
+        }
+    }
+}
+
+impl Fake {
+    /// The trace size as Options › Logs sets it (no longer a Trace tab field).
+    fn set_max_mb(&self, text: &str) -> String {
+        let mut st = self.state.lock().unwrap();
+        st.calls.push(json!(["set_max_mb", text]));
+        match text.parse::<i64>() {
+            Err(_) => "Max size must be a whole number of MB.".into(),
+            Ok(n) if !(1..=1000).contains(&n) => "Max size must be 1 to 1000 MB.".into(),
+            Ok(n) => {
+                st.max_mb = n;
                 String::new()
             }
         }
@@ -416,6 +426,8 @@ fn env_op(fake: &Fake, op: &[Value]) -> bool {
                         .collect(),
                     buttons: d[3].as_i64().unwrap() as i32,
                     hats: d[4].as_i64().unwrap() as i32,
+                    connected: true,
+                    last_seen: None,
                 })
                 .collect();
         }
@@ -506,9 +518,7 @@ fn view_state(view: &TraceView) -> Value {
         "controlCount": view.control_count(), "lineCount": view.line_count(),
         "shownCount": view.shown_count(), "fileText": view.file_text(),
         "fileDetail": view.file_detail(), "hasFile": view.has_file(),
-        "clearError": view.clear_error(), "maxMbChoices": view.max_mb_choices(),
-        "maxMbText": view.max_mb_text(), "maxMb": view.max_mb(),
-        "maxMbError": view.max_mb_error(), "axisRateChoices": view.axis_rate_choices(),
+        "clearError": view.clear_error(), "axisRateChoices": view.axis_rate_choices(),
         "axisRateText": view.axis_rate_text(), "axisRateError": view.axis_rate_error(),
         "pointNames": view.point_names(), "points": view.points(),
         "pointsText": view.points_text(), "find": view.find(),
@@ -552,7 +562,6 @@ fn trace_view_matches_python() {
                     }
                     ("noticeLine", ..) => result = json!(view.notice_line()),
                     ("copyShown", ..) => result = json!(view.shown_text()),
-                    ("showFile", ..) => result = json!(view.show_file_target()),
                     ("refresh", ..) => view.refresh(),
                     ("reloadTree", ..) => view.reload_tree(),
                     ("toggleOpen", Some(d), _) => view.toggle_open(str_of(d)),
@@ -581,7 +590,11 @@ fn trace_view_matches_python() {
                     ("clearView", ..) => view.clear_view(),
                     ("clearFile", ..) => view.clear_file(),
                     ("dismissClearError", ..) => view.dismiss_clear_error(),
-                    ("setMaxMb", Some(t), _) => view.set_max_mb_text(str_of(t)),
+                    ("setMaxMb", Some(t), _) => {
+                        // Options › Logs sets the size; the tab reads it at its next refresh.
+                        fake.set_max_mb(&typed(str_of(t), "MB"));
+                        view.refresh();
+                    }
                     ("setAxisRate", Some(t), _) => view.set_axis_rate_text(str_of(t)),
                     other => panic!("{other:?}"),
                 }
@@ -611,38 +624,6 @@ fn trace_view_matches_python() {
             assert_eq!(json!(calls), step["calls"], "calls: {at}");
             assert_eq!(json!(switch.on()), step["switch"], "switch: {at}");
         }
-    }
-}
-
-#[test]
-fn program_snapshot_matches_python() {
-    let golden = golden();
-    for case in golden["snapshot"].as_array().unwrap() {
-        let c = &case["case"];
-        let flags: Vec<&str> = c["flags"].as_array().unwrap().iter().map(str_of).collect();
-        let has_profile = c["has_profile"].as_bool().unwrap();
-        let info = ProgramInfo {
-            version: str_of(&c["version"]).into(),
-            build: str_of(&c["build"]).into(),
-            profile_path: has_profile.then(|| c["fpath"].as_str().unwrap_or("").to_string()),
-            run_hint: c["run_hint"].as_bool(),
-            profile_running: has_profile && c["running_profile"].as_bool().unwrap(),
-            log_when_not_responding: c["wnr"] == json!(true),
-            log_level: c["level"].as_str().map(str::to_string),
-            ticked_devices: c["devices"].as_u64().unwrap() as usize,
-            hidhide: flags.contains(&"hidhide"),
-            screen_saver: flags.contains(&"ss"),
-            window: flags.contains(&"window"),
-            timing: flags.contains(&"timing"),
-            osc: c["osc"]
-                .as_array()
-                .unwrap()
-                .iter()
-                .map(|a| str_of(a).to_string())
-                .collect(),
-            keep_on: c["keep"].as_bool().unwrap(),
-        };
-        assert_eq!(json!(program_snapshot(&info)), case["lines"], "{c}");
     }
 }
 
@@ -842,7 +823,8 @@ fn ticking_one_of_the_seven_rows_ticks_that_row_only() {
 
 #[test]
 fn the_response_times_row_has_the_two_new_ticks_after_live_log() {
-    // 01 S225 (S229, S230): "0 of 9", Calls per window open and Startup after Live Log.
+    // 01 S225 (S229, S230): "0 of 9", Calls per window open and Startup after Live Log
+    // (shown short, its note "(read and draw)" in the tool tip, S146 (4)).
     let view = TraceView::new(Arc::new(Fake::new()));
     let response = rows_from(&view, "response");
     assert_eq!(
@@ -852,13 +834,7 @@ fn the_response_times_row_has_the_two_new_ticks_after_live_log() {
     assert_eq!(
         response[7..10],
         [
-            row(
-                "response-part",
-                "Live Log (read and draw)",
-                0,
-                "",
-                "live-log"
-            ),
+            row("response-part", "Live Log", 0, "", "live-log"),
             row(
                 "response-part",
                 "Calls per window open",
@@ -959,3 +935,5 @@ fn path_names_follow_pathlib() {
     assert_eq!(path_name("a/b/"), "b");
     assert_eq!(path_name("C:\\"), "");
 }
+
+mod rows;
