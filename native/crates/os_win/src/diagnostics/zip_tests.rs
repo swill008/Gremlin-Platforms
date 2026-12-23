@@ -223,13 +223,21 @@ fn a_plan_carries_the_program_computer_name() {
     );
 }
 
+/// The files of the ticked parts, as the dialog lists them (the plan made without the
+/// pictures, `shots` the open windows).
+fn files_of(source: &ZipSource, ticked: &[&str], shots: Option<usize>) -> Vec<(String, u64)> {
+    let plan = plan_of(source, ticked);
+    let texts = entries(&plan, MAX_LOG_BYTES).expect("entries");
+    file_list(&plan, &texts, shots)
+}
+
 /// Fails on the old code: there was no `file_list` (it does not compile).
 #[test]
 fn file_list_gives_readme_first_then_each_file_with_its_size() {
     let source = ZipSource::new("list");
     source.put("logs/system.log", &[b'a'; 300]);
     source.put("logs/crash-1.dmp", &[7_u8; 900]);
-    let list = file_list(&source, &["logs", "screenshots"]);
+    let list = files_of(&source, &["logs"], Some(source.window_count()));
     assert_eq!(list[0].0, "README.txt");
     assert!(list[0].1 > 0);
     let size = |name: &str| list.iter().find(|(n, _)| n == name).map(|(_, b)| *b);
@@ -242,7 +250,7 @@ fn file_list_gives_readme_first_then_each_file_with_its_size() {
     // The windows are not photographed: one row, the estimate for each open window.
     assert_eq!(size("screenshots/*.png"), Some(3 * SHOT_ESTIMATE_BYTES));
     // Unticked parts are not listed.
-    let plain = file_list(&source, &["logs"]);
+    let plain = files_of(&source, &["logs"], None);
     assert!(
         plain.iter().all(|(n, _)| !n.starts_with("screenshots")),
         "{plain:?}"

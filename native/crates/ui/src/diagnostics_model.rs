@@ -40,6 +40,7 @@ pub mod qobject {
         #[qproperty(i32, minutes, READ = get_minutes, NOTIFY = choice_changed)]
         #[qproperty(bool, counting, READ = get_counting, NOTIFY = choice_changed)]
         #[qproperty(QString, countdown_text, READ = get_countdown_text, NOTIFY = choice_changed)]
+        #[qproperty(QString, preview_json, READ = get_preview_json, NOTIFY = preview_changed)]
         type Diagnostics = super::DiagnosticsRust;
 
         fn get_busy(self: &Diagnostics) -> bool;
@@ -52,6 +53,7 @@ pub mod qobject {
         fn get_minutes(self: &Diagnostics) -> i32;
         fn get_counting(self: &Diagnostics) -> bool;
         fn get_countdown_text(self: &Diagnostics) -> QString;
+        fn get_preview_json(self: &Diagnostics) -> QString;
 
         #[qsignal]
         fn busy_changed(self: Pin<&mut Diagnostics>);
@@ -59,6 +61,10 @@ pub mod qobject {
         /// A tick, the minutes, the total or the countdown changed.
         #[qsignal]
         fn choice_changed(self: Pin<&mut Diagnostics>);
+
+        /// The file list and the privacy check (01 S240) were asked for again or arrived.
+        #[qsignal]
+        fn preview_changed(self: Pin<&mut Diagnostics>);
 
         /// Done, on the Qt thread: ok, and where the zip went or why it failed.
         #[qsignal]
@@ -105,6 +111,7 @@ use cxx_qt::{CxxQtType, Threading};
 use cxx_qt_lib::QString;
 
 use crate::diagnostics_window::choice::Choice;
+use crate::diagnostics_window::preview::{Preview, Previews};
 use crate::diagnostics_window::{self as rules, DiagnosticsEnv, Event};
 
 pub use crate::diagnostics_window::{DiagnosticsBackend, Plan};
@@ -193,6 +200,8 @@ impl DiagnosticsEnv for ModelEnv {
 pub struct DiagnosticsRust {
     st: Option<rules::Diagnostics>,
     choice: Option<Choice>,
+    /// The file list and the privacy check of the ticked parts (01 S240).
+    previews: Previews,
     /// The 1 s repeating timer of a countdown (`gremlin_core::threads`).
     timer: Option<gremlin_core::threads::TimerHandle>,
 }
@@ -228,6 +237,7 @@ impl cxx_qt::Initialize for qobject::Diagnostics {
             handle: self.qt_thread(),
         };
         self.as_mut().rust_mut().st = Some(rules::Diagnostics::new(Arc::new(env)));
+        self.as_mut().request_preview();
     }
 }
 
@@ -293,12 +303,59 @@ impl qobject::Diagnostics {
         )
     }
 
+    fn get_preview_json(&self) -> QString {
+        QString::from(self.previews.to_json().as_str())
+    }
+
     fn set_ticked(mut self: Pin<&mut Self>, id: &QString, on: bool) {
         let id = id.to_string();
         if let Some(c) = self.as_mut().rust_mut().choice.as_mut() {
             c.set_ticked(&id, on);
         }
-        self.choice_changed();
+        self.as_mut().choice_changed();
+        self.request_preview();
+    }
+
+    /// The ticks changed (or the window opened): the file list and the privacy check are
+    /// worked out again, off this thread, one at a time (01 S240).
+    fn request_preview(mut self: Pin<&mut Self>) {
+        let start = self.as_mut().rust_mut().previews.request();
+        self.as_mut().preview_changed();
+        if start {
+            self.start_preview();
+        }
+    }
+
+    fn start_preview(mut self: Pin<&mut Self>) {
+        let ticked = self.choice.as_ref().map(|c| c.ticked_ids());
+        let (Some(backend), Some(ticked)) = (backend(), ticked) else {
+            self.as_mut().rust_mut().previews.failed();
+            return;
+        };
+        // Made here (it reads the window state on this thread); run on the worker.
+        let job = backend.preview(&ticked);
+        let handle = self.qt_thread();
+        let started = start_worker(
+            "Diagnostics preview",
+            Box::new(move || {
+                let preview = job();
+                // The window closed meanwhile: nobody to show it to.
+                let _ = handle.queue(move |model| model.preview_arrived(preview));
+            }),
+        );
+        if started.is_err() {
+            self.as_mut().rust_mut().previews.failed();
+            self.preview_changed();
+        }
+    }
+
+    fn preview_arrived(mut self: Pin<&mut Self>, preview: Preview) {
+        if self.as_mut().rust_mut().previews.arrived(preview) {
+            // The ticks changed while it was worked out.
+            self.start_preview();
+        } else {
+            self.preview_changed();
+        }
     }
 
     fn set_trace_first(mut self: Pin<&mut Self>, on: bool) {

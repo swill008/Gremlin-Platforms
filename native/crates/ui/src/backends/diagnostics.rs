@@ -24,7 +24,9 @@ use gremlin_core::trace::{self as core_trace, Tracer};
 use crate::backends::scripts::to_local_path;
 use crate::backends::trace::TraceTargets;
 use crate::diagnostics_window::choice::{PartInfo, TraceControl};
-use crate::diagnostics_window::{DiagnosticsBackend, Plan};
+use crate::diagnostics_window::{DiagnosticsBackend, Plan, PreviewJob};
+
+mod preview;
 
 /// What `collect` asks the running program, which can be read from any thread.
 pub trait ProgramFacts: DiagSource + Send + Sync {}
@@ -112,6 +114,7 @@ impl TraceControl for TracerControl {
 }
 
 /// Save Diagnostics over the zip owner.
+#[derive(Clone)]
 pub struct RustDiagnosticsBackend {
     source: Arc<dyn ProgramFacts>,
     trace: Arc<dyn TraceControl>,
@@ -164,6 +167,21 @@ impl RustDiagnosticsBackend {
         process_paths::unix_to_local(secs, micro, &*self.offset)
     }
 
+    /// The zip's plan for the ticked parts: the user's names and folder from this PC, the time
+    /// from the program clock.
+    fn zip_plan(&self, ticked: &[String]) -> Result<ZipPlan, String> {
+        let ids: Vec<&str> = ticked.iter().map(String::as_str).collect();
+        let userprofile = self.host.userprofile();
+        let names = diagnostics::user_names(&self.host.username(), &userprofile);
+        self.now()
+            .ok_or_else(|| "the time cannot be shown".to_owned())
+            .and_then(|now| diagnostics::collect_parts(&ids, self.source.as_ref(), names, &now))
+            .map(|mut plan| {
+                plan.folders.extend(diagnostics::user_folders(&userprofile));
+                plan
+            })
+    }
+
     /// `diagnostics.desktop_folder()`: Qt's Desktop, else `<USERPROFILE or home>\Desktop`.
     fn desktop(&self) -> String {
         let found = self.host.desktop_location();
@@ -214,24 +232,21 @@ impl DiagnosticsBackend for RustDiagnosticsBackend {
     }
 
     fn collect_parts(&self, ticked: &[String]) -> Option<Plan> {
-        let ids: Vec<&str> = ticked.iter().map(String::as_str).collect();
-        let userprofile = self.host.userprofile();
-        let names = diagnostics::user_names(&self.host.username(), &userprofile);
-        let collected = self
-            .now()
-            .ok_or_else(|| "the time cannot be shown".to_owned())
-            .and_then(|now| diagnostics::collect_parts(&ids, self.source.as_ref(), names, &now))
-            .map(|mut plan| {
-                plan.folders.extend(diagnostics::user_folders(&userprofile));
-                plan
-            });
-        match collected {
+        match self.zip_plan(ticked) {
             Ok(plan) => Some(Box::new(plan)),
             Err(_) => {
                 log::error!("Diagnostics: collect failed");
                 None
             }
         }
+    }
+
+    fn preview(&self, ticked: &[String]) -> PreviewJob {
+        // The window state is read now, on the window's thread; the rest in the job.
+        let mut backend = self.clone();
+        backend.source = Arc::new(preview::HeldState::read(Arc::clone(&self.source)));
+        let ticked = ticked.to_vec();
+        Box::new(move || preview::preview(&backend, &ticked))
     }
 
     fn trace(&self) -> Arc<dyn TraceControl> {
@@ -280,3 +295,6 @@ pub fn install(backend: Arc<RustDiagnosticsBackend>) {
 
 #[cfg(test)]
 mod tests;
+
+#[cfg(test)]
+mod preview_tests;

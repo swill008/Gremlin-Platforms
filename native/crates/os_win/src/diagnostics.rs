@@ -42,6 +42,7 @@ use gremlin_core::pytext;
 use serde_json::{json, Map, Value};
 
 use crate::diag_readme;
+use crate::event_extract::{self, EventEntry};
 use crate::privacy_check::{computer_names, scrub_computer, scrub_computer_name};
 use crate::process_paths::{self, LocalTime};
 
@@ -65,6 +66,10 @@ const FALLBACK: &str = "the zip couldn't be written there";
 /// What one window's picture is counted as before it is taken (the size shown for the
 /// screenshots part is an estimate).
 pub const SHOT_ESTIMATE_BYTES: u64 = 250 * 1024;
+/// What the Windows errors part is counted as before it is read: the Event Log is read only
+/// for a zip (or the dialog's file list) that holds the part (01 S239), so its size in the tick
+/// list is an estimate.
+pub const WINDOWS_ERRORS_ESTIMATE_BYTES: u64 = 20 * 1024;
 
 // ---------------------------------------------------------------- the parts
 
@@ -81,7 +86,7 @@ pub struct DiagPart {
 
 /// The parts, in the dialog's order. A part added here needs its label, and its files in
 /// [`entries`] / [`binary_entries`] and its size in [`part_sizes`].
-pub const PARTS: [DiagPart; 9] = [
+pub const PARTS: [DiagPart; 10] = [
     DiagPart {
         id: "logs",
         label: "Logs (with the trace when there is one)",
@@ -125,6 +130,12 @@ pub const PARTS: [DiagPart; 9] = [
     DiagPart {
         id: "profile",
         label: "The open profile",
+        ticked: false,
+    },
+    // 01 S239: the Windows error extract, unticked by default (setting 7).
+    DiagPart {
+        id: "windows-errors",
+        label: "Windows errors",
         ticked: false,
     },
 ];
@@ -612,6 +623,8 @@ pub struct Plan {
     pub vjoy_report: String,
     /// (window title, PNG or why it wasn't taken).
     pub screenshots: Vec<Item>,
+    /// windows-errors.txt (01 S239), already scrubbed; `None` when the part is left out.
+    pub windows_errors: Option<String>,
 }
 
 impl Plan {
@@ -681,6 +694,30 @@ pub trait DiagSource {
     /// One picture of every open window; runs on the main thread, within a bounded wait.
     fn window_screenshots(&self) -> Vec<Item> {
         Vec::new()
+    }
+    /// The Windows error extract (01 S239), read now (only for a zip that holds the part), with
+    /// `scrub` replacing the user name, the computer name and the folders before each entry is
+    /// cut. The real Windows Event Log; the tests give their own.
+    fn windows_errors(&self, scrub: &dyn Fn(&str) -> String) -> Result<Vec<EventEntry>, String> {
+        event_extract::read(event_extract::DAYS, event_extract::LIMIT, scrub)
+    }
+}
+
+/// windows-errors.txt: the extract as [`event_extract::part_text`], scrubbed as every text of
+/// the zip (the user's folder included, before an entry is cut); why it couldn't be read
+/// otherwise.
+fn windows_errors_text(source: &dyn DiagSource, names: &[String], computer: &[String]) -> String {
+    let mut folders = source.folders();
+    folders.extend(user_folders(
+        &std::env::var("USERPROFILE").unwrap_or_default(),
+    ));
+    let clean = |text: &str| scrub_computer(&scrub_text(text, names, &folders), computer);
+    match source.windows_errors(&clean) {
+        Ok(entries) => event_extract::part_text(&entries),
+        Err(error) => format!(
+            "The Windows event log couldn't be read: {}\n",
+            clean(&error)
+        ),
     }
 }
 
@@ -753,6 +790,9 @@ pub fn collect_parts(
     let state = source
         .snapshot_text()
         .unwrap_or_else(|e| format!("The state isn't available: {e}"));
+    let computer = computer_names();
+    let windows_errors =
+        on("windows-errors").then(|| windows_errors_text(source, &names, &computer));
     Ok(Plan {
         logs: source.logs_dir().ok(),
         settings: source.settings_path().ok(),
@@ -762,7 +802,7 @@ pub fn collect_parts(
         profile_text,
         tester: source.tester_dir().ok(),
         names,
-        computer: computer_names(),
+        computer,
         doctor: source.doctor_text(Scope {
             profile: on("profile"),
             settings: on("settings"),
@@ -802,6 +842,7 @@ pub fn collect_parts(
         } else {
             Vec::new()
         },
+        windows_errors,
     })
 }
 
@@ -855,6 +896,7 @@ pub fn part_sizes(source: &dyn DiagSource) -> Vec<(&'static str, u64)> {
                     .profile()
                     .and_then(|p| p.xml.ok())
                     .map_or(0, |x| x.len() as u64),
+                "windows-errors" => WINDOWS_ERRORS_ESTIMATE_BYTES,
                 _ => 0,
             };
             (part.id, bytes)
@@ -862,40 +904,29 @@ pub fn part_sizes(source: &dyn DiagSource) -> Vec<(&'static str, u64)> {
         .collect()
 }
 
-/// The files a zip of the ticked parts will hold, each with its size in bytes, README.txt first
-/// (01 S240: the dialog lists them before saving). Read on the main thread like
-/// [`collect_parts`], but the windows are not photographed: the screenshots part is one row,
-/// `screenshots/*.png`, of [`SHOT_ESTIMATE_BYTES`] for each open window. Empty when the clock
-/// or a log folder can't be read.
-pub fn file_list(source: &dyn DiagSource, ticked: &[&str]) -> Vec<(String, u64)> {
-    let clock = gremlin_core::clock::program();
-    let Some(now) = now_local(clock.as_ref()) else {
-        return Vec::new();
-    };
-    let reading: Vec<&str> = ticked
-        .iter()
-        .copied()
-        .filter(|id| *id != "screenshots")
-        .collect();
-    let Ok(plan) = collect_parts(&reading, source, program_user_names(), &now) else {
-        return Vec::new();
-    };
-    let Ok(texts) = entries(&plan, MAX_LOG_BYTES) else {
-        return Vec::new();
-    };
+/// The files a zip of `plan` holds, each with its size in bytes, README.txt first (01 S240: the
+/// dialog lists them before saving). `texts` are [`entries`] of the plan (the privacy check
+/// reads the same texts). The dialog's plan is made without photographing the windows: with
+/// `shots` (the number of open windows) the screenshots part is one row, `screenshots/*.png`,
+/// of [`SHOT_ESTIMATE_BYTES`] for each.
+pub fn file_list(
+    plan: &Plan,
+    texts: &[(String, String)],
+    shots: Option<usize>,
+) -> Vec<(String, u64)> {
     let mut list: Vec<(String, u64)> = texts
-        .into_iter()
-        .map(|(name, text)| (name, text.len() as u64))
+        .iter()
+        .map(|(name, text)| (name.clone(), text.len() as u64))
         .collect();
     list.extend(
-        binary_entries(&plan)
+        binary_entries(plan)
             .into_iter()
             .map(|(name, bytes)| (name, bytes.len() as u64)),
     );
-    if ticked.contains(&"screenshots") {
+    if let Some(windows) = shots {
         list.push((
             "screenshots/*.png".to_owned(),
-            source.window_count() as u64 * SHOT_ESTIMATE_BYTES,
+            windows as u64 * SHOT_ESTIMATE_BYTES,
         ));
     }
     list
@@ -1141,6 +1172,9 @@ pub fn entries(plan: &Plan, max_log_bytes: u64) -> Result<Vec<(String, String)>,
         };
         add(&format!("profile/{name}"), text);
     }
+    if let Some(text) = &plan.windows_errors {
+        add("windows-errors.txt", text);
+    }
     let mut included: Vec<(String, u64)> = list
         .iter()
         .map(|(n, t)| (n.clone(), t.len() as u64))
@@ -1324,5 +1358,7 @@ pub fn save(
 
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod windows_errors_tests;
 #[cfg(test)]
 mod zip_tests;
