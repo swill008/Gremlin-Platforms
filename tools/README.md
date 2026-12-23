@@ -56,7 +56,7 @@ These start a test copy through `test_copy.py`, so they never touch your real da
 | `ui_scale_sweep.py` | Opens every window at every UI scale on an off-screen test copy and reports text that is cut off. It reads each window with `window.read` details and takes screenshots. |
 | `soak.py` | Runs a test copy for hours (opening and closing windows, a Run, inputs). Each round it reads `perf.memory`, `threads.list` and `qml.objects`, and at the end it reports what grew. It is a load run: announce it first, as for any load test. |
 | `flake_hunt.py` | `python tools/flake_hunt.py <test> <n>` runs one test n times, alone and under load, and prints the pass rate and the slowest run. |
-| `load_guard.py` | Refuses a heavy job when free memory is low or test copies are already running. The other tools use it. |
+| `load_guard.py` | Refuses a heavy job when free memory is low or test copies are already running. `run_tests.py` and `flake_hunt.py` use it. |
 
 `test/run_tests.py` also gives each test its part count, so time limits scale with the number of parts.
 

@@ -187,7 +187,8 @@ def render(help_list: list[dict[str, Any]], server: str, page: str) -> str:
         "(each call's spec lines are quoted below)."
     )
     add(
-        '- Messages: a request `{"call", "args"}` answers '
+        '- Messages: a request `{"call", "args"}` (it may also carry the optional '
+        '`client`, the caller\'s name, 13 S138) answers '
         '`{"ok": true, "result"}` or `{"ok": false, "error", "code"}` (S9).'
     )
     add(

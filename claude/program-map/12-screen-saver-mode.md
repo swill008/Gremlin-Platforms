@@ -179,6 +179,8 @@ Map audit 2026-12-11 (MAP091213): the files and names below were checked against
 
 Doctor checks: none, because Screen Saver Mode's own devices and drivers are reported by its own window and by the drivers check on page 06; it has no other state to test.
 
+- Future gap-fix batch (2026-12-22, GX-B3 to GX-B14; Spec: none (no behaviour change) unless an S id is named), section 5 (talks to): the device journal (`devices.json`) is saved through `module_file_io::write_bytes` (GX-B7, 01 S242); `device_disable.rs` still renames a bad journal to `.bad` (on the guard's `ALLOWED` list). The test `rs:core::screen_saver::device_disable::tests::test_a_failed_save_leaves_no_temporary_file` replaces `test_atomic_save_survives_crash_mid_write` (section 11).
+
 ## 6. Threads and timers
 
 | Thread or timer | Started by | Does | Ends |

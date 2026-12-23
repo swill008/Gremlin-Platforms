@@ -91,6 +91,8 @@ Mapped read-only against the code at 4f6bdfa4 (6 Oct); sections 2, 4, 6, 10 and 
 
 - Future tools batch (2026-12-22, FT-SPEC, D-FUTURE-TOOLS; Spec: 01 S225-S242, 02 S154-S155, 06 S196-S197, 09 S194, 13 S138-S158, 15 S55), section 2 (files): OSC checks (FT-OSCDIAG, S194): `native/crates/os_win/src/net_facts.rs`, `native/crates/app/src/osc_diagnose.rs`, `native/crates/app/src/shell/osc_diag_calls.rs`, `native/crates/os_win/src/osc_traffic/sender_tests.rs` (+ `net_facts/tests.rs`, `osc_diagnose/tests.rs`, `osc_diag_calls/tests.rs`); changed `os_win/src/osc_traffic.rs` (per-sender counts) and `os_win/src/osc_net.rs`.
 
+- Future gap-fix batch (2026-12-22, GX-B3 to GX-B14; Spec: none (no behaviour change) unless an S id is named), section 2 (files): changed `native/crates/os_win/src/net_facts.rs` (+ `net_facts/tests.rs`; GX-B6: a firewall rule's program path has its variables expanded, a rule without a program covers every program, other rules do not count, a block rule is told apart) and `native/crates/app/src/osc_diagnose.rs` (+ `osc_diagnose/tests.rs`; GX-B5).
+
 ## 3. What it owns
 
 | Data / state | Where | Who else changes it |
@@ -149,6 +151,8 @@ Mapped read-only against the code at 4f6bdfa4 (6 Oct); sections 2, 4, 6, 10 and 
 - Gripe batches 2 to 4 (2026-12-15, GG4-S2; code written on gg2-int, gg3-int and gg4-int and merged into gg4-s2; built and run 2026-12-16, all passing): the OSC page's Module Setup is reached only from the OSC page's OSC Setup… button (the Options row is gone, 01 S40a retired); OSC's Module Setup keeps its own window size (memory name "moduleSetupOsc", 1200 x 900 on first open).
 
 - Future tools batch (2026-12-22, FT-SPEC, D-FUTURE-TOOLS; Spec: 01 S225-S242, 02 S154-S155, 06 S196-S197, 09 S194, 13 S138-S158, 15 S55), section 3 (owns): `net_facts.rs` owns the port-owner, PC-address and firewall-rule reads; `OscTraffic` owns per-sender good, bad and blocked counts (`SenderCount`, 64 kept); `osc_diagnose.rs` owns the OSC facts, the test send (`probe_udp`), target resolution and the doctor's `osc` check (page 09, area `osc`, name `osc-network`).
+
+- Future gap-fix batch (2026-12-22, GX-B3 to GX-B14; Spec: none (no behaviour change) unless an S id is named), section 3 (owns): `Engine::osc_routes()` (`app/src/test_mode/engine_parts.rs`) and `read_osc_routes(modules_folder)` (`app/src/test_mode/osc.rs`) read OSC output's routes (server and targets) from OSC's module file now, the defaults when there is no file (`osc.diagnose`, S194). `osc_diagnose::results(facts, scope)`: with the settings part unticked, the listen address, a reason naming it and the senders' addresses give counts only through `doctor::counts_only` (01 S236).
 
 ## 4. Entry points
 
@@ -313,6 +317,8 @@ Mapped read-only against the code at 4f6bdfa4 (6 Oct); sections 2, 4, 6, 10 and 
 - Gripe batch 1 (2026-12-15, GG1-S2; code written on gg1-int, about 90 new Rust tests counted by `#[test]`, built and run 2026-12-15, all passing): OSC's inputs reach Home's OSC card through `follow_osc_events` (`app/src/test_mode.rs`), never the module feed's other screens.
 
 - Future tools batch (2026-12-22, FT-SPEC, D-FUTURE-TOOLS; Spec: 01 S225-S242, 02 S154-S155, 06 S196-S197, 09 S194, 13 S138-S158, 15 S55), section 5 (talks to): `osc_diagnose` -> `OscManager` (`listen_info`, `shared().traffic().senders()`), `OscServerSettings`, `OscRoutes`, `net_facts`, `gremlin_core::doctor`; `net_facts` -> Windows IP Helper (UDP owner table, adapter addresses) and the registry firewall rules (read only).
+
+- Future gap-fix batch (2026-12-22, GX-B3 to GX-B14; Spec: none (no behaviour change) unless an S id is named), section 5 (talks to): `osc_diagnose.rs` calls `doctor::counts_only` (page 01); `Engine::osc_routes` calls `read_osc_routes`, which reads the OSC module file through `OscManager::routes_of`.
 
 ## 6. Threads and timers
 
@@ -794,7 +800,7 @@ Mapped read-only against the code at 4f6bdfa4 (6 Oct); sections 2, 4, 6, 10 and 
 - Gripe batches 2 to 4 (2026-12-15, GG4-S2; code written on gg2-int, gg3-int and gg4-int and merged into gg4-s2; built and run 2026-12-16, all passing): Fixed 2026-12-16 (gripe 101, D-GG6-WORDS; the "..." in the Restore title was not found in the code): Send OSC "Min / Max" next to Fixed; the malformed packet text and "None" for Nil.
 
 - Future tools batch (2026-12-22, FT-SPEC, D-FUTURE-TOOLS; Spec: 01 S225-S242, 02 S154-S155, 06 S196-S197, 09 S194, 13 S138-S158, 15 S55), section 10 (known gaps):
-- **FT-OSC-BADCOUNT** (2026-12-22, open; S194): the bad count stays 0 until the `osc_net.rs` merge line (contract section 6) is applied; the firewall rule read covers rules in the local registry store only, not Group Policy rules.
+- **FT-OSC-BADCOUNT** (2026-12-22, open; S194): the `osc_net.rs` `note_bad` line is in (FT-OSCDIAG-2 applied it), so the bad count is no longer stuck at 0. Only the firewall half stays open: the rule read covers rules in the local registry store only, not Group Policy rules; GX-B6 expands a rule's program path variables, counts a rule without a program as covering every program and ignores other rules.
 
 ## 11. Size and test coverage
 - FIX-CONFIRM (2026-12-21, Spec: none, restores the intended behaviour): `DismissibleDialog.confirmThen` stores its follow-up functions before the question opens or is answered (new `_setUpConfirm`), so an answer armed by the control API (`confirm: true`, 13 S123) runs onYes once and stores nothing; before, the armed answer came first and the follow-up (e.g. "Undo the Import?") was lost and left for a later answer. Test: `test/qml/gremlin_style/tst_confirm_then.qml` (2; fails on the old code: onYes count 0).
@@ -851,6 +857,8 @@ Checked for this page: the eight test files above (`test_ui_scale`, `test_tray_m
 - Gripe batches 2 to 4 (2026-12-15, GG4-S2; code written on gg2-int, gg3-int and gg4-int and merged into gg4-s2; built and run 2026-12-16, all passing): changed `ui/src/osc_monitor_window/tests.rs`, `ui/src/backends/osc_monitor/tests.rs`, `core/src/osc_device_model/tests.rs`; goldens `osc_feedback_window`, `osc_monitor_window`, `osc_server_window`, `osc_layout` updated; the tests that pinned the Options OSC page and its link model are deleted with them.
 
 - Future tools batch (2026-12-22, FT-SPEC, D-FUTURE-TOOLS; Spec: 01 S225-S242, 02 S154-S155, 06 S196-S197, 09 S194, 13 S138-S158, 15 S55), section 11 (tests): S194 `rs:os_win::net_facts::tests::*` 8, `rs:os_win::osc_traffic::sender_tests::*` 4, `rs:app::osc_diagnose::tests::*` 9 and `rs:app::shell::osc_diag_calls::tests::*` 4.
+
+- Future gap-fix batch (2026-12-22, GX-B3 to GX-B14; Spec: none (no behaviour change) unless an S id is named), section 11 (tests): S194 `rs:os_win::net_facts::tests::a_program_path_with_variables_is_expanded`, `a_rule_without_a_program_covers_every_program`, `other_rules_do_not_count` (the block case); `rs:app::osc_diagnose::tests::the_doctor_rows_count_the_addresses_while_the_settings_part_is_off`, `a_reason_naming_the_listen_address_is_counted_while_the_settings_part_is_off`, `the_doctor_check_is_on_page_09_area_osc_and_reads_the_wired_source` (extended).
 
 ## 12. Review (user, 2026-10-06)
 

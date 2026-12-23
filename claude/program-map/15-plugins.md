@@ -146,6 +146,8 @@ Written from the contract (`claude/plans/2026-12-19-program-plugins/CONTRACT.md`
 
 - Future tools batch (2026-12-22, FT-SPEC, D-FUTURE-TOOLS; Spec: 01 S225-S242, 02 S154-S155, 06 S196-S197, 09 S194, 13 S138-S158, 15 S55), section 5 (talks to): `plugin_trace` -> `gremlin_core::trace::global()` (`row_on`, `row_line` with `Row::PluginActivity`); `doctor_checks/plugins.rs` -> the plugin host rows (`PluginRow`) and the script list (`ScriptView`).
 
+- Future gap-fix batch (2026-12-22, GX-B3 to GX-B14; Spec: none (no behaviour change) unless an S id is named), section 5 (talks to): the plugin state file (`plugins/state.rs`, the markers) is saved through `module_file_io::write_bytes` (GX-B7, 01 S242).
+
 ## 6. Threads and timers
 
 | Thread | Started by | Does | Ends |

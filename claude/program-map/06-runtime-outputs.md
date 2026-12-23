@@ -115,6 +115,7 @@ Run turns the open profile into live behaviour: claimed inputs fire their action
 - Gripe batches 2 to 4 (2026-12-15, GG4-S2; code written on gg2-int, gg3-int and gg4-int and merged into gg4-s2; built and run 2026-12-16, all passing): owns the status bar's Running / Stopped words and the yellow Paused tag (S2, gripe 109, drawn in `qml/Main.qml`) and the Run start and stop log lines (`app/src/test_mode/run_log.rs`, `START_STOP_LEVEL`, gripe 51).
 
 - Future tools batch (2026-12-22, FT-SPEC, D-FUTURE-TOOLS; Spec: 01 S225-S242, 02 S154-S155, 06 S196-S197, 09 S194, 13 S138-S158, 15 S55), section 3 (owns): the run observers every input-path feature uses (one registry, `gremlin_core::wiring::observers()`); the reason record (`PathRecord`, `ClaimStep`, `BindingReason`, `Reason`) and the PATH line's text; the per-binding ids (`BindingId`: device, control text, mode, n from 1); the binding counters (`BindingStats`: runs, last run, per-device heard and dropped, the never-ran list, the 1 h limit); the doctor's driver lines (service state, problem code, restart pending).
+- Future gap-fix batch (2026-12-22, GX-B3 to GX-B14; Spec: none (no behaviour change) unless an S id is named), section 3 (owns), wiring pieces: `Wiring::binding_ids()` (`core/src/wiring/runtime.rs`) is every binding of the running profile once, in the profile's order (`bindings.stats`'s list of bindings that never ran, S197); the Engine reads it on the input thread as `Engine::live_binding_ids()` and answers `binding.explain` through `Engine::live_explain(device, control, value)` (`app/src/test_mode/live.rs`; no Run is `not_ready`, an unknown device or control is `not_found`; S196).
 
 ## 4. Entry points
 
@@ -191,6 +192,7 @@ Run turns the open profile into live behaviour: claimed inputs fire their action
 - Action list (to-do 214, D-13-ACTION-LIST, built 2026-12-20, 13 S118-S128): these windows have window keys `drivers`, `driverPrompt`; every control in it declares an action (`actionId`) or a reason (`noAction`), so `action.list` / `action.run` reach each one with no click (guard: `native/crates/app/tests/action_guard.rs`). `drivers.restartNow` (Restart Now, restarts Windows) is destructive: `action.run` refuses it unless the call passes `confirm: true`, and logs it (13 S123) [user 2026-12-20, "approved"].
 
 - Future tools batch (2026-12-22, FT-SPEC, D-FUTURE-TOOLS; Spec: 01 S225-S242, 02 S154-S155, 06 S196-S197, 09 S194, 13 S138-S158, 15 S55), section 4 (entry points): `observers().add/remove/active/wants_path/each`; `RunObserver` (`event`, `dropped`, `binding_ran`, `path`, `run_stopped`, `wants_path`); `note_reason(Reason)` for actions; `Wiring::explain(device, control, value) -> Result<PathRecord, String>`; `BindingStats` started and read through `bindings.stats`; `doctor_checks::drivers::checks()`.
+- Future gap-fix batch (2026-12-22, GX-B3 to GX-B14; Spec: none (no behaviour change) unless an S id is named), section 4 (entry points): `Wiring::binding_ids() -> Vec<BindingId>`, `Engine::live_explain(&str, &str, Option<f64>) -> Result<PathRecord, CallError>`, `Engine::live_binding_ids() -> Option<Vec<BindingId>>` (`app/src/test_mode/live.rs`; `shell/program.rs` `register_run_calls` hands them to the calls).
 
 ## 5. Talks to
 
@@ -229,6 +231,7 @@ Run turns the open profile into live behaviour: claimed inputs fire their action
 - Gripe batch 1 (2026-12-15, GG1-S2; code written on gg1-int, about 90 new Rust tests counted by `#[test]`, built and run 2026-12-15, all passing): a failing driver goes from `outputs.rs` through the wiring's error sink to the program's error box (`module_sources.rs`).
 
 - Future tools batch (2026-12-22, FT-SPEC, D-FUTURE-TOOLS; Spec: 01 S225-S242, 02 S154-S155, 06 S196-S197, 09 S194, 13 S138-S158, 15 S55), section 5 (talks to): the trace (`Row::Path`, `Tracer::row_on`, `row_line`, `axis_rate` through the `TraceTap`); the Run's clock; `health::action_name`; the Input Monitor's `MonitorBinding`; the virtual buttons' down state; `clock::call_after` for the counters' limit; the Drivers owner through `facts_from_versions` (`gremlin_helper::drivers`).
+- Future gap-fix batch (2026-12-22, GX-B3 to GX-B14; Spec: none (no behaviour change) unless an S id is named), section 5 (talks to): `Engine::live_explain` and `live_binding_ids` run on the input thread through `on_input` with a bounded wait (`INPUT_WAIT`) and read the Run's `Wiring` under the engine's wiring lock; they run nothing.
 
 ## 6. Threads and timers
 
@@ -544,6 +547,7 @@ Things nothing owns:
 
 - Future tools batch (2026-12-22, FT-SPEC, D-FUTURE-TOOLS; Spec: 01 S225-S242, 02 S154-S155, 06 S196-S197, 09 S194, 13 S138-S158, 15 S55), section 10 (known gaps):
 - **FT-PATH-REASONS** (2026-12-22, open; S196): (1) the real Condition action does not call `note_reason` yet (`actions/src/condition.rs`), so a live "condition false" comes only from actions that call it; (2) `binding.explain` cannot test a condition without running it (it needs an `Action::explain` trait method), so a conditional binding answers "ran" (would run); (3) the outputs are the ones the profile names, not the values written and not the output module's claim result; (4) `ClaimStep::Claimed { by }` is never built by the wiring (the input gate runs before it and does not pass the module's name on); (5) `explain`'s value does not test an axis button's range (the limits are private in `virtual_buttons.rs`), so it uses the button's down state.
+- **FT-PATH-AXISCOUNT** (2026-12-22, open; S196): an axis event inside the axis rate limit builds no PATH line, with no "(N values between)" count. Observers still get every record.
 
 ## 11. Size and test coverage
 

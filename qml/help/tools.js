@@ -1208,7 +1208,7 @@ function topics() {
                 + "<li><b>Device answers per build</b> times what each window build asks the devices. It starts unticked.</li>"
                 + "<li><b>Lists and cards</b> times building the Home cards, pickers and lists. It starts unticked.</li>"
                 + "<li><b>Live Log (read and draw)</b> times loading, refreshing and drawing the Live Log's lines. It starts unticked.</li>"
-                + "<li><b>Calls per window open</b> writes one RESPONSE line each time a window or page opens. It gives the time from the command to the first frame, split into the open steps, and how many calls the page's QML made into the program. It names the ten most called, with their counts and time. If the program can't count those calls, the line gives the time split only. It starts unticked.</li>"
+                + "<li><b>Calls per window open</b> writes one RESPONSE line each time a window or page opens. It gives the time from the command to the first frame, split into the open steps. It starts unticked.</li>"
                 + "<li><b>Startup</b> splits the program's start into its parts, such as the settings read, the devices found, the main window's first frame, the profile loaded and Run started. To catch the start, also tick <b>Keep tracing on after a restart</b> and restart. The time from the process start until the logs open is given as one figure. It starts unticked.</li>"
                 + "<li>These two parts time only their own steps. They don't switch on freeze detection.</li>"
                 + "<li>Any step that takes 100 ms or more writes one RESPONSE line, with its parts under it. Use it when opening a device's map seems slow, because the line names the slow part.</li>"
