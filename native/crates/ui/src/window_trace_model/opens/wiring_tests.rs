@@ -40,11 +40,12 @@ fn response_lines(tracer: &Tracer) -> Vec<String> {
         .lines()
         .into_iter()
         .filter(|l| l.point == "RESPONSE")
-        .map(|l| l.detail)
+        .map(|l| format!("{}|{}", l.control, l.detail))
         .collect()
 }
 
-// 01 S229. Fails on the old code: no open line existed (does not compile on the old code).
+// 01 S229. Fails on the old code: the control column read "Response Times" and the window's
+// name sat inside the text ("Response Times|Options: opened in ...").
 #[test]
 fn a_window_open_with_the_tick_writes_one_response_line() {
     let tracer = tracer(true, true);
@@ -52,7 +53,8 @@ fn a_window_open_with_the_tick_writes_one_response_line() {
     open_a_window(&tracer, &opens);
     let lines = response_lines(&tracer);
     assert_eq!(lines.len(), 1, "{lines:?}");
-    assert!(lines[0].starts_with("Options: opened in "), "{lines:?}");
+    // The window's name is the control column; the detail starts at the steps (contract 2.2).
+    assert!(lines[0].starts_with("Options|opened in "), "{lines:?}");
     assert!(lines[0].contains("command to component"), "{lines:?}");
     assert!(lines[0].contains("first frame"), "{lines:?}");
 }

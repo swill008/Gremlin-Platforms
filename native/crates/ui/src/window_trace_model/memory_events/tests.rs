@@ -137,3 +137,27 @@ fn a_release_without_a_close_or_without_the_flag_does_not_trim() {
     finish_release(&off, &mut held, true, &mut emit, &mut || trims += 1);
     assert_eq!(trims, 0);
 }
+
+// 01 S232. Fails on the old code: the trim ran while the held-closes guard was held (the test
+// takes the lock inside the trim call), and `release_in` does not exist there.
+#[test]
+fn the_trim_is_made_after_the_held_closes_are_let_go() {
+    let trim = Trim::new();
+    trim.set(true);
+    let held = Mutex::new(HeldCloses::default());
+    let mut emit = |_: MemoryEvent, _: &str| {};
+    note_event(
+        &trim,
+        &mut held.lock().unwrap(),
+        true,
+        "window-closed",
+        "Options",
+        &mut emit,
+    );
+    let mut trims = 0;
+    release_in(&held, &trim, true, &mut emit, &mut || {
+        assert!(held.try_lock().is_ok(), "the guard is still held");
+        trims += 1;
+    });
+    assert_eq!(trims, 1);
+}

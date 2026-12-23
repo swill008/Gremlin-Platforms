@@ -6,7 +6,7 @@ fn t(millis: u64) -> Duration {
     Duration::from_millis(millis)
 }
 
-fn window_open(opens: &mut Opens, name: &str) -> Option<String> {
+fn window_open(opens: &mut Opens, name: &str) -> Option<(String, String)> {
     opens.apply(Event::Mark(COMMAND, name), t(1000));
     opens.apply(Event::Since(COMMAND, name), t(1040));
     opens.apply(Event::Begin(CREATE, name), t(1040));
@@ -21,11 +21,13 @@ fn window_open(opens: &mut Opens, name: &str) -> Option<String> {
 fn a_window_open_gives_one_line_with_the_open_steps() {
     let mut opens = Opens::default();
     assert_eq!(
-        window_open(&mut opens, "Device Mapping Editor").as_deref(),
-        Some(
-            "Device Mapping Editor: opened in 812 ms · command to component 40 ms · \
-             window made 520 ms · first frame 252 ms"
-        )
+        window_open(&mut opens, "Device Mapping Editor"),
+        Some((
+            "Device Mapping Editor".to_owned(),
+            "opened in 812 ms · command to component 40 ms · window made 520 ms · \
+             first frame 252 ms"
+                .to_owned()
+        ))
     );
     assert_eq!(opens.waiting(), 0);
 }
@@ -56,14 +58,20 @@ fn a_page_leaves_out_the_window_made_step() {
     opens.apply(Event::Mark(FIRST_FRAME, "Home page"), t(12));
     let line = opens.apply(Event::Since(FIRST_FRAME, "Home page"), t(40));
     assert_eq!(
-        line.as_deref(),
-        Some("Home page: opened in 40 ms · command to component 12 ms · first frame 28 ms")
+        line,
+        Some((
+            "Home page".to_owned(),
+            "opened in 40 ms · command to component 12 ms · first frame 28 ms".to_owned()
+        ))
     );
     opens.apply(Event::Mark(FIRST_FRAME, "Bindings page"), t(100));
     let line = opens.apply(Event::Since(FIRST_FRAME, "Bindings page"), t(130));
     assert_eq!(
-        line.as_deref(),
-        Some("Bindings page: opened in 30 ms · first frame 30 ms")
+        line,
+        Some((
+            "Bindings page".to_owned(),
+            "opened in 30 ms · first frame 30 ms".to_owned()
+        ))
     );
 }
 

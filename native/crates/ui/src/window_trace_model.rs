@@ -423,12 +423,12 @@ fn open_event_in(
         return;
     }
     let now = tracer.clock().monotonic();
-    let line = opens
+    let opened = opens
         .lock()
         .unwrap_or_else(std::sync::PoisonError::into_inner)
         .apply(event, now);
-    if let Some(line) = line {
-        tracer.response_group(Some(ResponsePart::CallsPerWindowOpen), &[line], false);
+    if let Some((name, detail)) = opened {
+        tracer.response_control_line(ResponsePart::CallsPerWindowOpen, &name, &detail);
     }
 }
 

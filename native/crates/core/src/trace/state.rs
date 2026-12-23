@@ -112,6 +112,19 @@ impl State {
         }
     }
 
+    /// One RESPONSE line with its own control column (a window's name), written while `part` is
+    /// ticked.
+    pub(super) fn response_control_text(
+        &mut self,
+        part: ResponsePart,
+        control: &str,
+        detail: &str,
+    ) {
+        if self.response_parts.contains(&part) {
+            self.add(RESPONSE, control, detail, false, None);
+        }
+    }
+
     pub(super) fn event(&mut self, text: &str) {
         self.add(EVENT, "", text, false, None);
     }
