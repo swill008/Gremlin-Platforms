@@ -336,6 +336,21 @@ fn email_hits(line: &[char], out: &mut Vec<Kind>) {
     }
 }
 
+/// True when the word just before `start` (past spaces, `:` or `=`) is a version word such as
+/// "Version", "v", "ver", "build" or "release": the dotted number is then a version, not an address.
+fn after_version_word(line: &[char], start: usize) -> bool {
+    let mut j = start;
+    while j > 0 && matches!(line[j - 1], ' ' | '\t' | ':' | '=') {
+        j -= 1;
+    }
+    let end = j;
+    while j > 0 && line[j - 1].is_ascii_alphabetic() {
+        j -= 1;
+    }
+    let word: String = line[j..end].iter().collect::<String>().to_ascii_lowercase();
+    matches!(word.as_str(), "version" | "ver" | "v" | "build" | "release")
+}
+
 fn network_hits(line: &[char], out: &mut Vec<Kind>) {
     // Dotted IPv4: a run of digits and dots, not next to a letter or digit.
     let mut i = 0;
@@ -365,6 +380,7 @@ fn network_hits(line: &[char], out: &mut Vec<Kind>) {
             && quiet
             && word_edge(before)
             && before != Some('.')
+            && !after_version_word(line, start)
             && after.is_none_or(|c| !c.is_ascii_alphanumeric())
         {
             out.push(Kind::NetworkAddress);

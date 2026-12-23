@@ -97,6 +97,22 @@ fn network_addresses_are_found_and_versions_and_loopback_are_not() {
 }
 
 #[test]
+fn a_dotted_number_after_a_version_word_is_not_an_address_but_real_addresses_are() {
+    for version in [
+        "ok drivers \u{b7} vJoy is healthy: Version 2.2.2.0.",
+        "Version 2.2.2.0",
+        "v2.2.2.0",
+        "ver. 2.2.2.0",
+        "build: 10.0.26200.1",
+    ] {
+        assert!(kinds(version, &[]).is_empty(), "{version}");
+    }
+    for address in ["192.168.1.23", "host 10.0.0.5:4242"] {
+        assert_eq!(kinds(address, &[]), vec![Kind::NetworkAddress], "{address}");
+    }
+}
+
+#[test]
 fn text_that_looks_like_a_serial_number_is_found() {
     assert_eq!(kinds(r#""serial": "AB12-3456""#, &[]), vec![Kind::Serial]);
     assert_eq!(kinds("Serial Number: 0123456789", &[]), vec![Kind::Serial]);

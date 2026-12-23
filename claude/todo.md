@@ -317,7 +317,7 @@ Program behaviour on the spec pages with no Rust or Python test (audits AUDIT-TA
 242. OPEN (checked 2026-12-23) tools/pyright_baseline.py reports 571 new errors, all in files of other agents (for example tools/ui_scale_sweep.py: E501 x17, F401).
     Proof: run by the NT-CL fix agent on 2026-12-22 night (E:\RustBuild\mem\night\NT-CL-FIX); none of the errors are in the files changed that night.
 
-243. OPEN (checked 2026-12-23) The Save Diagnostics privacy check wrongly flags the line "vJoy is healthy: Version 2.2.2.0." (README.txt:37) and may read a version number as a network address. Verified 2026-12-23.
+243. DONE on branch mem/nf-privacy (2026-12-23, NF-PRIVACY; not yet built or merged): the network-address rule (`privacy_check::after_version_word`) skips a dotted number that follows Version, ver, v, build or release; test `a_dotted_number_after_a_version_word_is_not_an_address_but_real_addresses_are`. Was: (checked 2026-12-23) The Save Diagnostics privacy check wrongly flags the line "vJoy is healthy: Version 2.2.2.0." (README.txt:37) and may read a version number as a network address. Verified 2026-12-23.
     Proof: NT-POST found README.txt line 40 "ok drivers · vJoy is healthy: Version 2.2.2.0." is the only network address counted in both zips (claude/audits/2026-12-22-night-functional-test.md, minor finding 9); first seen by NT-PICS (E:\RustBuild\mem\night\NT-PICS).
 
 244. OPEN (checked 2026-12-23) binding.explain and the Path line say a Condition's false branch did not run, although it runs and writes output; no case lists the outputs inside the branch.
