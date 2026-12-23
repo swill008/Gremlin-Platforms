@@ -3,7 +3,7 @@
 //! Tools > Screen Saver Mode, the window's rules (12 S1-S43): the saved settings and how a typed
 //! value is cleaned, the status texts and the status table, the remembered Devices list (cleaning,
 //! merging after Refresh Devices, "Not found" texts, the device key), the Wake PC list (cleaning,
-//! merging, ticking, the "in use now" highlight), the Refresh Programs / Refresh System rows and
+//! merging, selecting, the "in use now" highlight), the Refresh Programs / Refresh System rows and
 //! the Ignore outcome, the helper messages and the trace and log lines of each step. No Qt, no
 //! Windows calls, no settings store.
 //!
@@ -39,7 +39,7 @@ pub use options::{
     CONTROLLER_HOLD_MAX, CONTROLLER_HOLD_MIN, CONTROLLER_MOVEMENT, CONTROLLER_MOVEMENT_DEFAULT,
     CONTROLLER_MOVEMENT_MAX, CONTROLLER_MOVEMENT_MIN, DEVICES, DEVICES_WAIT, DEVICES_WAIT_DEFAULT,
     DEVICES_WAIT_MAX, DEVICES_WAIT_MIN, ENABLED, GROUP, HELPER_MESSAGE, HOLD_CONTROLLER,
-    HOLD_FULLSCREEN, HOLD_NO_WAKE_DEVICE, HOW_CLICK, HOW_KEY, HOW_UNTICK, HOW_YOU, IN_USE_S,
+    HOLD_FULLSCREEN, HOLD_NO_WAKE_DEVICE, HOW_CLEAR, HOW_CLICK, HOW_KEY, HOW_YOU, IN_USE_S,
     KIND_PROCESS, MANUAL, MAX_WAIT_MIN, MAX_WAIT_S, NAMES, NOT_CONNECTED, OFF_ON, OFF_WAIT,
     POLL_MS, PROGRAMS, SAVER_ON, SAVER_WAIT, SCAN_SECONDS, SECTION, SNAPSHOT_SECTION, SYSTEM,
     TEST_COUNTDOWN_S, WAITING_TEXT, WAKES_HINT_AT, WAKE_PC,
@@ -68,7 +68,7 @@ pub use typed::{
     TRACE_TEST_CANCELLED, TRACE_TEST_NOW, TRACE_TRY_AGAIN, TRACE_TURN_OFF_NOW,
 };
 pub use wake::{
-    kinds_of, merge_wake_rows, saved_wake_rows, stored_wake_rows, ticked_wake_ids,
+    kinds_of, merge_wake_rows, saved_wake_rows, stored_wake_rows, selected_wake_ids,
     wake_found_trace, wake_row, wake_view, ActivityStep, InputDevice, WakeRow, WakeState, WakeStep,
     WAKE_NO_DETECTION_LOG, WAKE_TAB_CLOSED, WAKE_TAB_OPENED,
 };

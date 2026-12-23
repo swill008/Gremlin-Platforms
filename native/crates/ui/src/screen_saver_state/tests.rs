@@ -300,7 +300,7 @@ fn the_in_use_timer_racing_a_press() {
     let be = Fake::default();
     be.put(
         "wake-pc",
-        json!([{"id": "K", "name": "Keys", "kinds": ["keyboard"], "ticked": true, "how": "you"}]),
+        json!([{"id": "K", "name": "Keys", "kinds": ["keyboard"], "selected": true, "how": "you"}]),
     );
     let mut st = ScreenSaverState::new(&be);
     st.wake_tab_open(&be, true);

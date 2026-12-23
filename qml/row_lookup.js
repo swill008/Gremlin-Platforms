@@ -35,6 +35,20 @@ function _names(row, nameOf) {
 
 // Every row the wanted text names: the rows with that key, else the rows with that
 // shown name (the text of two names of one row counts that row once).
+//
+// A heading's key is "heading:<groupKey>" (lineKeys); its bare groupKey names it too, when
+// exactly one heading has that groupKey and no row has it as a key.
+function _bareHeading(list, want, keyOf) {
+    var hits = []
+    for (var i = 0; keyOf && i < list.length; i++) {
+        var key = String(keyOf(list[i]))
+        if (key.slice(0, 8).toLowerCase() === "heading:"
+                && _fold(key.slice(8).replace(/#\d+$/, "")) === want)
+            hits.push(list[i])
+    }
+    return hits.length === 1 ? hits : []
+}
+
 function all(rows, wanted, keyOf, nameOf) {
     var want = _fold(wanted)
     var list = rows || []
@@ -54,7 +68,10 @@ function all(rows, wanted, keyOf, nameOf) {
             }
         }
     }
-    return byKey.length ? byKey : byName
+    if (byKey.length)
+        return byKey
+    var bare = _bareHeading(list, want, keyOf)
+    return bare.length ? bare : byName
 }
 
 function lookup(rows, wanted, keyOf, nameOf) {
@@ -127,15 +144,26 @@ function lineKeys(rows) {
     return out
 }
 
-// The `choices` of a row argument: each row's first shown name, or its key where that name
-// is empty or is also another row's (a name that fits several rows would be refused).
+// Whether the word finds exactly this row (and no other).
+function _only(list, row, word, keyOf, nameOf) {
+    var hits = all(list, word, keyOf, nameOf)
+    return hits.length === 1 && hits[0] === row
+}
+
+// The `choices` of a row argument: for each row a word that finds exactly that row: its
+// first shown name, else its key (the name is empty, is another row's name, or is another
+// row's key, which beats a name).
 function choices(rows, keyOf, nameOf) {
     var list = rows || []
-    var dup = duplicates(list, function(r) { return _names(r, nameOf).slice(0, 1) })
     return list.map(function(r) {
-        var n = String(_names(r, nameOf)[0] === undefined ? "" : _names(r, nameOf)[0])
+        var first = _names(r, nameOf)[0]
+        var n = String(first === undefined || first === null ? "" : first)
         var key = keyOf ? String(keyOf(r)) : ""
-        return (!n.length || dup.indexOf(_fold(n)) >= 0) && key.length ? key : n
+        if (n.length && _only(list, r, n, keyOf, nameOf))
+            return n
+        if (key.length && _only(list, r, key, keyOf, nameOf))
+            return key
+        return key.length ? key : n
     })
 }
 

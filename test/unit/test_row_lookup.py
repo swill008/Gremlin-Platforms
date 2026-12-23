@@ -303,6 +303,8 @@ def test_ask_lets_an_ambiguous_name_through_so_the_run_says_why(
 
 def test_choices_list_a_key_where_the_name_is_shared(js: QtQml.QJSEngine) -> None:
     got = _eval_json(js, "choices(sticks, keyOf, nameOf)")
+    # The last row is called "Pick", but "Pick" is the key of the row before it and a key
+    # beats a name: its choice is its own key.
     assert got == [
         "Stick A / Out-of-step check",
         "Stick B / Out-of-step check",
@@ -311,8 +313,57 @@ def test_choices_list_a_key_where_the_name_is_shared(js: QtQml.QJSEngine) -> Non
         "dup:2",
         "Shown",
         "Other",
-        "Pick",
+        "pick:1",
     ]
+
+
+def test_every_choice_finds_exactly_its_own_row(js: QtQml.QJSEngine) -> None:
+    # Rows whose first name is another row's later name: "Foo" fits both, so the first
+    # row is listed by its key; every listed word finds that row alone.
+    got = _eval_json(
+        js,
+        """(function() {
+            var rows = [{key: "a", name: ["Foo", "x"]}, {key: "b", name: ["Bar", "Foo"]},
+                        {key: "c", name: "Pick"}, {key: "Pick", name: "Other"}];
+            var words = choices(rows, keyOf, nameOf);
+            return [words, words.map(function(w, i) {
+                var hits = all(rows, w, keyOf, nameOf);
+                return hits.length === 1 && hits[0] === rows[i];
+            })];
+        })()""",
+    )
+    assert isinstance(got, list)
+    words, alone = got
+    assert words[:4] == ["a", "Bar", "c", "Other"]
+    assert all(alone), (words, alone)
+
+
+def test_a_headings_bare_group_key_names_it_when_only_one_heading_has_it(
+    js: QtQml.QJSEngine,
+) -> None:
+    got = _eval_json(
+        js,
+        """(function() {
+            var lines = [{rowKind: 'heading', groupKey: 'open|p', title: 'Profile'},
+                         {rowKind: 'heading', groupKey: 'open|p|g1', title: 'Stick'},
+                         {rowKind: 'heading', groupKey: 'twin', title: 'Twin A'},
+                         {rowKind: 'heading', groupKey: 'twin', title: 'Twin B'},
+                         {rowKind: 'result', groupKey: 'open|p|g1', mode: 'A', inputType: 2,
+                          inputId: 1, bindingIndex: 0, role: 'in', path: []}];
+            var keys = lineKeys(lines);
+            var idx = indices(lines.length);
+            var k = function(i) { return keys[i]; };
+            var n = function(i) { return lines[i].title || ''; };
+            function at(w) {
+                var r = lookup(idx, w, k, n);
+                return r.error ? r.code : r.row;
+            }
+            return [at('open|p'), at('OPEN|P|g1'), at('heading:open|p'), at('twin'),
+                    at('heading:twin#2'), at('nothing|here')];
+        })()""",
+    )
+    # The bare groupKey of two headings names neither (it is not an alias to guess with).
+    assert got == [0, 1, 0, "not_found", 3, "not_found"]
 
 
 # ---- the windows' own code, run on stand-in rows (rowlookup-fix) ----------------
@@ -395,11 +446,38 @@ def test_the_search_windows_clicks_pass_the_lines_key() -> None:
         assert engine.evaluate(f"_lineFor({asked!r})").toInt() == 2, handler
 
 
+# A call of a window's own action whose `row:` is a shown name. The call may run over
+# several lines (`_act("x", {` and `row:` on the next), so this is matched on the whole
+# text, with no parenthesis between the call's opening and `row:`.
 _CLICK_ROW_BY_NAME = re.compile(
-    r"(?:runOwn|_act|runAction|_do)\([^\n]*\brow:\s*[^,}\n]*"
-    r"(?:_lineNames|\.label\b|\binfo\.name\b|\.title\b|_devRow\.modelData\.name"
-    r"|_wakeRow\.modelData\.name|\btitle\b\s*[,}]|\brow\.name\b)"
+    r"(?:runOwn|_act|runAction|_do)\([^()]*?\brow:[ \t]*[^,}\n]*"
+    r"(?:_lineNames|\.label\b|\binfo\.name\b|\.title\b|\.device\.name\b"
+    r"|\b_\w+\.modelData\.name\b|\btitle\b\s*[,}]|\brow\.name\b)"
 )
+
+
+def _clicks_by_name(text: str) -> list[tuple[int, str]]:
+    """(line, text) of each click that passes a shown name as the row."""
+    code = "\n".join(line.split("//")[0] for line in text.splitlines())
+    return [
+        (code.count("\n", 0, m.start()) + 1, " ".join(m.group(0).split()))
+        for m in _CLICK_ROW_BY_NAME.finditer(code)
+    ]
+
+
+@pytest.mark.parametrize(
+    ("snippet", "found"),
+    [
+        ('onClicked: _act("a", { row: _item.modelData.name })', True),
+        ('onClicked: _win._act("a", {\n    row: _cell.device.name, choice: c })', True),
+        ('onToggled: _win._act("s", {\n    row: _rowItem.modelData.name, on: checked })', True),
+        ('onClicked: _act("a", { row: _win._rowKey(_cell.device) })', False),
+        ('onClicked: _act("a", {\n    row: _win._rowKey(_rowItem.modelData), on: x })', False),
+        ('// _act("a", { row: item.modelData.name })', False),
+    ],
+)
+def test_the_click_matcher_reads_across_line_breaks(snippet: str, found: bool) -> None:
+    assert bool(_clicks_by_name(snippet)) is found
 
 _CLICKS_BY_KEY = (
     "DialogSearch.qml",
@@ -417,11 +495,7 @@ _CLICKS_BY_KEY = (
 @pytest.mark.parametrize("name", _CLICKS_BY_KEY)
 def test_no_click_of_these_windows_passes_a_shown_name_as_the_row(name: str) -> None:
     text = (_QML / name).read_text(encoding="utf-8")
-    bad = [
-        f"{name}:{n}: {line.strip()}"
-        for n, line in enumerate(text.splitlines(), 1)
-        if _CLICK_ROW_BY_NAME.search(line.split("//")[0])
-    ]
+    bad = [f"{name}:{n}: {call}" for n, call in _clicks_by_name(text)]
     assert not bad, "a click must pass the row's key: " + "; ".join(bad)
 
 
@@ -432,6 +506,54 @@ def test_plugins_and_screen_saver_mode_let_an_ambiguous_name_reach_the_run() -> 
         assert "RowLookup.ask(" in text, name
     ssm = (_QML / "WindowScreenSaverMode.qml").read_text(encoding="utf-8")
     assert "!!_win._find(" not in ssm and "var d = _win._find(" not in ssm
+
+
+def _ssm_engine(programs: str, system: str) -> QtQml.QJSEngine:
+    """Screen Saver Mode's own row functions (`_ofKind` to before `_tabNames`), run on
+    stand-in program and system rows with the real lookup."""
+    text = (_QML / "WindowScreenSaverMode.qml").read_text(encoding="utf-8")
+    code = _block(text.replace("\r\n", "\n"), "    function _ofKind(", "    readonly property var _tabNames")
+    engine = QtQml.QJSEngine()
+    lib = engine.evaluate(_SOURCE.read_text(encoding="utf-8"), str(_SOURCE))
+    assert not lib.isError(), lib.toString()
+    engine.evaluate(
+        "var RowLookup = {find: find, lookup: lookup, ask: ask, choices: choices};"
+        f"var _ssm = {{programs: {programs}, system: {system}, devices: [], wakeRows: []}};"
+        "var _win = {};"
+    )
+    # The window's `_names` would replace the library's own helper of that name.
+    code = code.replace("_names(", "_choicesOf(")
+    done = engine.evaluate(code + "\n_win._rowKey = _rowKey; _win._need = _need;")
+    assert not done.isError(), done.toString()
+    return engine
+
+
+def test_a_program_is_named_by_its_kind_and_name_or_by_a_name_only_one_row_has() -> None:
+    engine = _ssm_engine(
+        "[{name: 'Foo', kind: 'PROCESS'}, {name: 'Bar', kind: 'PROCESS'}]",
+        "[{name: 'Foo', kind: 'SERVICE'}]",
+    )
+
+    def need(wanted: str) -> str:
+        return engine.evaluate(
+            f"(function() {{ try {{ var r = _need(_programRows(), {wanted!r});"
+            " return r.kind + ':' + r.name } catch (e) { return String(e.message) } })()"
+        ).toString()
+
+    assert need("PROCESS:Foo") == "PROCESS:Foo"
+    assert need("service:foo") == "SERVICE:Foo"
+    assert need("Bar") == "PROCESS:Bar"
+    assert need("Foo").startswith("bad_args: Several rows are called 'Foo': PROCESS:Foo, SERVICE:Foo")
+    assert need("Nope").startswith("not_found")
+    # The listed choices find one row each.
+    words = _eval_json(engine, "_choicesOf(_programRows())")
+    assert words == ["PROCESS:Foo", "Bar", "SERVICE:Foo"]
+
+
+def test_the_ignore_and_choose_clicks_pass_a_key() -> None:
+    text = (_QML / "WindowScreenSaverMode.qml").read_text(encoding="utf-8").replace("\r\n", "\n")
+    assert "row: _win._rowKey(_rowItem.modelData), on: checked })" in text
+    assert "row: _win._rowKey(_cell.device), choice: _cell.choice })" in text
 
 
 def test_the_input_viewer_names_its_cards_by_device_guid() -> None:
@@ -453,3 +575,47 @@ def test_every_matchRow_call_goes_through_the_shared_lookup() -> None:
     # A refusal from a window's own action never throws out of a click handler.
     run_own = _block(commands.replace("\r\n", "\n"), "function runOwn(", "\n}\n")
     assert "try {" in run_own and "a.run(given)" in run_own and "catch (e)" in run_own
+
+
+def _run_own_engine(thrown: str) -> QtQml.QJSEngine:
+    """commands.js's own runOwn, with its helpers, on a window action that throws `thrown`."""
+    commands = (_ROOT / "theme" / "Gremlin" / "Menus" / "commands.js").read_text(
+        encoding="utf-8"
+    ).replace("\r\n", "\n")
+    code = "\n".join(
+        _block(commands, first, "\n}\n") + "\n}\n"
+        for first in ("function fail(", "function _isRefusal(", "function _failure(", "function runOwn(")
+    )
+    engine = QtQml.QJSEngine()
+    done = engine.evaluate(
+        "var warned = []; var console = {warn: function(m) { warned.push(m); }};"
+        "var _userTrace = null;"
+        "function _findAction() { return {run: function() { " + thrown + " }}; }"
+        "function _ask() { return true; }\n" + code
+    )
+    assert not done.isError(), done.toString()
+    return engine
+
+
+@pytest.mark.parametrize(
+    ("thrown", "code"),
+    [
+        ("throw new Error('bad_args: Several rows are called x: a, b.');", "bad_args"),
+        ("throw new Error('not_found: No row called x.');", "not_found"),
+        ("throw fail('not_found', 'No row called x.');", "not_found"),
+    ],
+)
+def test_run_own_answers_a_refusal_and_logs_it(thrown: str, code: str) -> None:
+    engine = _run_own_engine(thrown)
+    got = _eval_json(engine, "[runOwn('t', 'a.b', {}), warned.length]")
+    assert isinstance(got, list)
+    assert got[0]["code"] == code
+    assert got[1] == 1
+
+
+def test_run_own_throws_on_any_other_exception() -> None:
+    engine = _run_own_engine("var x = null; x.boom();")
+    got = engine.evaluate("(function() { try { runOwn('t', 'a.b', {}); return 'none' }"
+                          " catch (e) { return e instanceof TypeError ? 'TypeError' : String(e) } })()")
+    assert got.toString() == "TypeError"
+    assert engine.evaluate("warned.length").toInt() == 0

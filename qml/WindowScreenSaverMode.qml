@@ -72,7 +72,12 @@ ApplicationWindow {
     function _ofKind(list, kind) {
         return (list || []).filter((r) => !kind || r.kind === kind)
     }
-    function _rowKey(r) { return String(r.key || r.id || "") }
+    // A device's key, a wake row's id; a program has none, so its key is "<kind>:<name>".
+    function _rowKey(r) {
+        if (r.key || r.id)
+            return String(r.key || r.id)
+        return r.kind !== undefined && r.name !== undefined ? String(r.kind) + ":" + String(r.name) : ""
+    }
     function _need(list, row, kind) {
         return RowLookup.find(_ofKind(list, kind), row, _rowKey, (r) => r.name)
     }
@@ -150,9 +155,9 @@ ApplicationWindow {
               reason: function() { return "The system is being checked." },
               run: function() { _ssm.refreshSystem() } },
             { id: "screenSaver.ignore", text: "Ignore a program",
-              args: [_win._rowArg("The program's shown name.", function() { return _win._names(_ssm.programs).concat(_win._names(_ssm.system)) }),
+              args: [_win._rowArg("The program's key (its kind, a colon, its name), or its shown name when only one row has it.", function() { return _win._names(_win._programRows()) }),
                      { name: "on", type: "bool", required: true, about: "True to ignore the program." },
-                     { name: "kind", type: "string", required: false, about: "Its kind, when two rows share a name." }],
+                     { name: "kind", type: "string", required: false, about: "Its kind, to tell two rows of one name apart." }],
               enabled: function(a) { return _win._ok(_win._programRows(), a.row, a.kind) && _ssm.pendingIgnore.length === 0 },
               reason: function(a) { return _win._program(a.row, a.kind) ? "A change is still being saved." : "No program called " + a.row + "." },
               run: function(a) { var p = _win._needProgram(a.row, a.kind); _ssm.setIgnored(p.name, !!a.on, p.kind) } },
@@ -408,7 +413,7 @@ ApplicationWindow {
                     }
                     Component.onCompleted: reread()
                     onToggled: _win._act("screenSaver.ignore", {
-                        row: _rowItem.modelData.name, on: checked, kind: _rowItem.modelData.kind })
+                        row: _win._rowKey(_rowItem.modelData), on: checked })
                     Connections {
                         target: _list.ssm
                         function onProgramsChanged() { _ignore.reread() }
@@ -452,7 +457,7 @@ ApplicationWindow {
             onShownChanged: checked = shown
             Component.onCompleted: checked = shown
             onToggled: if (checked) _win._act(_cell.choiceAction, {
-                row: _cell.device.name, choice: _cell.choice })
+                row: _win._rowKey(_cell.device), choice: _cell.choice })
             Accessible.name: _cell.device.name + ": " + _cell.word
         }
     }
@@ -1191,11 +1196,11 @@ ApplicationWindow {
                                 anchors.right: parent.right
                                 spacing: Style.dp(8)
                                 CheckBox {
-                                    id: _wakeTick
+                                    id: _wakeSelect
                                     objectName: "ssmWakeSelect"
                                     actionId: "screenSaver.wake.select"
                                     // What is saved, read again after every change.
-                                    property bool shown: !!_wakeRow.modelData.ticked
+                                    property bool shown: !!_wakeRow.modelData.selected
                                     onShownChanged: if (!pressed) checked = shown
                                     Component.onCompleted: checked = shown
                                     onToggled: _win._act("screenSaver.wake.select", { row: _win._rowKey(_wakeRow.modelData), on: checked })
