@@ -16,7 +16,7 @@
 
 use gremlin_core::pytext;
 use gremlin_core::search_tags;
-use std::collections::{HashMap, HashSet};
+use std::collections::{HashMap, HashSet, VecDeque};
 use std::sync::Arc;
 
 mod fold;
@@ -876,18 +876,31 @@ impl TraceView {
     }
 }
 
+/// One step of the Trace tab: a change made to its rules (a click, a property set, a slot).
+pub type Step = Box<dyn FnOnce(&mut TraceView) + Send>;
+
+/// The most steps that can be asked for while one step runs, counted whether they still wait or
+/// already ran. A step asked for past that is dropped with a warning: a handler that asks again
+/// each time a step runs would otherwise never let the step end.
+pub const QUEUED_STEPS_MAX: usize = 32;
+
 /// The Trace tab between its Qt model (`trace_model.rs`) and its rules, one step at a time.
 /// Every Tracer setter fires the change hook, and the hook reaches the model's `_switched` at
 /// once on the window's thread, so a click's own setter calls back into the model while its
 /// step runs. The rules are taken out of the slot for the step and no borrow of the model is
 /// held: a hook that arrives then finds the step running and is only noted, and the step ends
-/// with one [`TraceView::hooked`]. So the rules are never entered twice and a click builds the
-/// list once.
+/// with one [`TraceView::hooked`]. A step asked for meanwhile (a QML handler of a signal the
+/// hook emitted, setting a property or calling a slot) is queued and runs on the same rules
+/// after the running one, before the step ends. So the rules are never entered twice, a click
+/// builds the list once, and no step is lost.
 #[derive(Default)]
 pub struct TraceSlot {
     view: Option<TraceView>,
     busy: bool,
     hooked: bool,
+    queued: VecDeque<Step>,
+    /// Steps asked for since the running one began (the bound of [`QUEUED_STEPS_MAX`]).
+    asked: usize,
 }
 
 impl TraceSlot {
@@ -895,8 +908,7 @@ impl TraceSlot {
     pub fn new(view: Option<TraceView>) -> TraceSlot {
         TraceSlot {
             view,
-            busy: false,
-            hooked: false,
+            ..TraceSlot::default()
         }
     }
 
@@ -909,18 +921,35 @@ impl TraceSlot {
         self.view.as_mut()
     }
 
-    /// Starts a step: the rules, taken out of the slot. None without a backend, and none for a
-    /// step asked for inside another (a handler of a signal the hook emitted): the running step
-    /// then ends with the hook's refresh.
-    pub fn begin(&mut self) -> Option<TraceView> {
+    /// Starts `step`: the rules, taken out of the slot, for the caller to run
+    /// [`next_step`](Self::next_step) on until it answers none, then hand back to
+    /// [`end`](Self::end). None without a backend (the step is dropped), and none while another
+    /// step runs: `step` is then queued, and the running step's caller runs it next.
+    pub fn begin(&mut self, step: Step) -> Option<TraceView> {
         if self.busy {
-            self.hooked = true;
+            if self.asked < QUEUED_STEPS_MAX {
+                self.asked += 1;
+                self.queued.push_back(step);
+            } else {
+                log::warn!(
+                    target: "system",
+                    "Trace tab: a step was dropped ({QUEUED_STEPS_MAX} were already asked for during the running one)"
+                );
+            }
             return None;
         }
         let view = self.view.take()?;
         self.busy = true;
         self.hooked = false;
+        self.asked = 0;
+        self.queued.push_back(step);
         Some(view)
+    }
+
+    /// The next step to run on the rules [`begin`](Self::begin) took out: the one it was given,
+    /// then each asked for while they ran, in order.
+    pub fn next_step(&mut self) -> Option<Step> {
+        self.queued.pop_front()
     }
 
     /// Ends the step [`begin`](Self::begin) started: the rules go back, after one

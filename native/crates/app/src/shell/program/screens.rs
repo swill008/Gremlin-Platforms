@@ -345,9 +345,9 @@ impl AppProgram {
                     );
                 }
                 // The Trace tab's last-seen time of a device not plugged in falls back to
-                // when the Library saw it (01 S146 (3)).
+                // when the Library saw it (01 S146 (3)); one read for all the uids asked.
                 let seen = library.host.library_shared();
-                crate::trace_targets::set_library_seen(Arc::new(move |uid| seen.seen_at(uid)));
+                crate::trace_targets::set_library_seen(Arc::new(move |uids| seen.seen_at(uids)));
                 crate::program_screens::install_device_map_pairing(runtime, profile, &library);
                 crate::imported_setups::install(runtime, &library, config, notices);
                 if !crate::program_screens::install_library_model(

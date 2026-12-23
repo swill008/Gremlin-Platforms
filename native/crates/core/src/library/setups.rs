@@ -264,39 +264,20 @@ impl Library {
         }
     }
 
-    /// When the stick with `guid` was last seen (S8), as the Library keeps it: the newer of its
-    /// time in the seen list and its record's, "YYYY-MM-DDTHH:MM:SS" in local time; none when
-    /// the Library never saw it (the Trace tab's last-seen time, 01 S146 (3)).
-    pub fn seen_at(&self, guid: &str) -> Option<String> {
-        let key = stored_guid_key(guid);
-        if key.is_empty() {
-            return None;
+    /// When each stick of `guids` was last seen (S8), one answer per guid in their order, as the
+    /// Library keeps it: the newer of its time in the seen list and its record's,
+    /// "YYYY-MM-DDTHH:MM:SS" in local time; none when the Library never saw it. The file is read
+    /// once for all of them, and not at all for none (the Trace tab's last-seen times, 01 S146
+    /// (3)).
+    pub fn seen_at(&self, guids: &[String]) -> Vec<Option<String>> {
+        if guids.is_empty() {
+            return Vec::new();
         }
         let doc = {
             let _guard = lock(&self.lock);
             self.read()
         };
-        let noted = doc
-            .get("seen")
-            .and_then(|seen| seen.get(&key))
-            .and_then(Value::as_str);
-        let recorded = doc
-            .get("devices")
-            .and_then(Value::as_array)
-            .into_iter()
-            .flatten()
-            .filter(|rec| {
-                rec.get("guid")
-                    .and_then(Value::as_str)
-                    .is_some_and(|g| stored_guid_key(g) == key)
-            })
-            .filter_map(|rec| rec.get("seen").and_then(Value::as_str));
-        noted
-            .into_iter()
-            .chain(recorded)
-            .filter(|time| !time.is_empty())
-            .max()
-            .map(str::to_owned)
+        guids.iter().map(|guid| seen_in(&doc, guid)).collect()
     }
 
     /// `set_last_change`: what Undo puts back.
@@ -458,4 +439,34 @@ impl Library {
             let _ = self.fs.remove_file(rel);
         }
     }
+}
+
+/// When the Library document `doc` last saw `guid`: the newer of its time in the seen list and
+/// its record's ([`Library::seen_at`]).
+fn seen_in(doc: &Map<String, Value>, guid: &str) -> Option<String> {
+    let key = stored_guid_key(guid);
+    if key.is_empty() {
+        return None;
+    }
+    let noted = doc
+        .get("seen")
+        .and_then(|seen| seen.get(&key))
+        .and_then(Value::as_str);
+    let recorded = doc
+        .get("devices")
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+        .filter(|rec| {
+            rec.get("guid")
+                .and_then(Value::as_str)
+                .is_some_and(|g| stored_guid_key(g) == key)
+        })
+        .filter_map(|rec| rec.get("seen").and_then(Value::as_str));
+    noted
+        .into_iter()
+        .chain(recorded)
+        .filter(|time| !time.is_empty())
+        .max()
+        .map(str::to_owned)
 }

@@ -220,15 +220,22 @@ fn note_seen_keeps_when_without_adding_a_device() {
 
 /// The Trace tab's last-seen time falls back to this for a stick the device history never saw
 /// (01 S146 (3), tour T24). Does not compile on the old code: there was no `seen_at`, so only
-/// the Library's own window could read the seen list.
+/// the Library's own window could read the seen list. One call answers several sticks, in
+/// their order, from one read of the file (review nit 2: the old `seen_at` took one guid and
+/// read the file for each).
 #[test]
 fn seen_at_gives_when_the_library_last_saw_a_stick() {
     let f = fx();
-    assert_eq!(f.lib.seen_at("{AAAA-BBBB}"), None);
+    let seen = |guids: &[&str]| {
+        f.lib
+            .seen_at(&guids.iter().map(|g| g.to_string()).collect::<Vec<_>>())
+    };
+    assert_eq!(seen(&["{AAAA-BBBB}"]), [None]);
+    assert!(seen(&[]).is_empty());
     f.lib.note_seen(&["AAAABBBB".to_owned()]);
     assert_eq!(
-        f.lib.seen_at("{aaaa-bbbb}").as_deref(),
-        Some("2026-12-11T10:30:00")
+        seen(&["{aaaa-bbbb}"]),
+        [Some("2026-12-11T10:30:00".to_owned())]
     );
     // A record's own time counts when it is the newer one.
     f.add_records(vec![
@@ -236,8 +243,11 @@ fn seen_at_gives_when_the_library_last_saw_a_stick() {
         "kind": "setup", "seen": "2026-12-12T08:00:00"}),
     ]);
     assert_eq!(
-        f.lib.seen_at("cccc-dddd").as_deref(),
-        Some("2026-12-12T08:00:00")
+        seen(&["cccc-dddd", "", "{aaaa-bbbb}"]),
+        [
+            Some("2026-12-12T08:00:00".to_owned()),
+            None,
+            Some("2026-12-11T10:30:00".to_owned())
+        ]
     );
-    assert_eq!(f.lib.seen_at(""), None);
 }
