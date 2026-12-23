@@ -94,7 +94,7 @@ fn an_unticked_row_writes_nothing() {
 fn an_api_run_is_not_a_user_action() {
     let _only = GLOBAL_TRACER.lock().unwrap_or_else(|e| e.into_inner());
     // `api_scope` reads the program's tracer, so this test selects the row there. A cleared
-    // row opens no scope, so a later tick is not blocked by it.
+    // row opens no scope, so a later select is not blocked by it.
     global().set_row(Row::UserActions, false);
     assert!(!api_scope().counted);
     assert_eq!(API_DEPTH.with(Cell::get), 0);

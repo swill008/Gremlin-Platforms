@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The User actions row of Trace (01 S227): each button, menu item, tick, tab, keyboard shortcut
+//! The User actions row of Trace (01 S227): each button, menu item, selection, tab, keyboard shortcut
 //! and value control the user uses writes one USER line with the window, the control's id and
 //! its shown text. A value control writes only "<id> changed", never what was typed or picked
 //! (setting 3). The lines are trace lines only: nothing here writes Tools > History (08).
@@ -27,7 +27,7 @@ const TEXT_MAX: usize = 80;
 pub enum UserKind {
     Button,
     MenuItem,
-    Tick,
+    Select,
     Tab,
     Shortcut,
     Value,
@@ -37,18 +37,18 @@ impl UserKind {
     pub const ALL: [UserKind; 6] = [
         UserKind::Button,
         UserKind::MenuItem,
-        UserKind::Tick,
+        UserKind::Select,
         UserKind::Tab,
         UserKind::Shortcut,
         UserKind::Value,
     ];
 
-    /// The name QML uses: "button" "menu-item" "tick" "tab" "shortcut" "value".
+    /// The name QML uses: "button" "menu-item" "select" "tab" "shortcut" "value".
     pub fn key(self) -> &'static str {
         match self {
             UserKind::Button => "button",
             UserKind::MenuItem => "menu-item",
-            UserKind::Tick => "tick",
+            UserKind::Select => "select",
             UserKind::Tab => "tab",
             UserKind::Shortcut => "shortcut",
             UserKind::Value => "value",
