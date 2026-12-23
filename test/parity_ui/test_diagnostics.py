@@ -24,7 +24,7 @@ import zipfile
 from behaviour.harness import Program  # pyright: ignore[reportMissingImports]
 
 from . import wtools
-from .harness import Item, Ui, has_text
+from .harness import Item, Ui, has_text, log_mark
 
 TITLE = "Save Diagnostics"
 LOG = "Live Log Reader"
@@ -162,6 +162,58 @@ def test_the_files_and_the_privacy_check_show_before_saving(ui: Ui) -> None:
         "Full path",
     ):
         assert has_text(items, kind), kind
+
+
+def _named(items: list[Item], name: str) -> Item:
+    return next(i for i in items if i.get("name") == name)
+
+
+def test_the_files_and_the_privacy_check_sit_as_the_picture(
+    program: Program, ui: Ui
+) -> None:
+    """01 S240 (picture save-diagnostics-future, at UI scale 100): "Files in
+    the zip (N)" sits the column's 6 px under the last part; in the privacy
+    check the found lines start 7 px under the counts and are 18 px apart, the
+    hint is 13 px under the last of them and the box ends 11 px under the
+    hint; the heading of a check that found lines is amber (#FBBF24, the
+    warning colour). Fails on the old code: the title had 4 px more above it,
+    the lines started 10 px under the counts 16 px apart, the hint was 14 px
+    under them, the box ended 12 px under it and the heading was gold
+    (#FFD21E)."""
+    # Three lines the check finds (an email address each) in the Logs part.
+    for n in range(3):
+        log_mark(program, f"Privacy check layout {n}: someone{n}@example.com")
+    ui.open("help.diagnostics", TITLE)
+    wtools.resize(ui, TITLE, 600, 1091)
+    items = wtools.wait(
+        ui,
+        TITLE,
+        lambda i: any(
+            str(x.get("text", "")).startswith("Privacy check: ")
+            and not str(x.get("text", "")).startswith("Privacy check: 0 ")
+            for x in i
+        ),
+        "a privacy check that found lines",
+    )
+    last_part = _named(items, "diagPart_windows-errors")
+    files_title = _named(items, "diagFilesTitle")
+    assert files_title["y"] - (last_part["y"] + last_part["height"]) == 6
+
+    heading = _named(items, "diagPrivacyTitle")
+    assert str(heading["color"]).lower() == "#fbbf24", heading
+    box = _named(items, "diagPrivacy")
+    hint = _named(items, "diagPrivacyHint")
+    at = items.index(_named(items, "diagPrivacyLines"))
+    found = [i for i in items[at + 1 : items.index(hint)] if i["kind"] == "text"]
+    rows = sorted({int(i["y"]) for i in found})
+    assert len(rows) >= 2, found
+    assert [b - a for a, b in zip(rows, rows[1:])] == [18] * (len(rows) - 1), rows
+    counts = [i for i in items[items.index(heading) + 1 : at] if i["kind"] == "text"]
+    counts_bottom = max(i["y"] + i["height"] for i in counts)
+    assert rows[0] - counts_bottom == 7, (counts_bottom, rows)
+    lines_bottom = max(i["y"] + i["height"] for i in found)
+    assert hint["y"] - lines_bottom == 13, (lines_bottom, hint)
+    assert box["y"] + box["height"] - (hint["y"] + hint["height"]) == 11, (box, hint)
 
 
 def test_close_is_whole_in_a_short_window(ui: Ui) -> None:

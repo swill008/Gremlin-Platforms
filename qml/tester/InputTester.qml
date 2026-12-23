@@ -896,7 +896,7 @@ Window {
                 text: tester.qmlDebugSign
                 font.family: Style.uiFont
                 font.pixelSize: Style.dp(12)
-                color: Style.warn
+                color: Style.gold
             }
         }
     }

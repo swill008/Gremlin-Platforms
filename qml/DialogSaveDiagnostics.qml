@@ -152,7 +152,6 @@ ApplicationWindow {
                 // The files the zip will hold, with their sizes (01 S240).
                 Label {
                     objectName: "diagFilesTitle"
-                    Layout.topMargin: Style.dp(4)
                     textFormat: Text.PlainText
                     text: _win._preview.filesTitle
                 }
@@ -162,6 +161,7 @@ ApplicationWindow {
                     Layout.preferredHeight: Style.dp(137)
                     color: Style.bgCard
                     border.color: Style.line
+                    radius: Style.dp(3)
 
                     ListView {
                         id: _files
@@ -202,9 +202,10 @@ ApplicationWindow {
                     objectName: "diagPrivacy"
                     visible: _win._preview.ready
                     Layout.fillWidth: true
-                    Layout.preferredHeight: _check.implicitHeight + Style.dp(22)
+                    Layout.preferredHeight: _check.implicitHeight + Style.dp(21)
                     color: Style.bgCard
                     border.color: Style.line
+                    radius: Style.dp(3)
 
                     ColumnLayout {
                         id: _check
@@ -221,7 +222,7 @@ ApplicationWindow {
                             Layout.bottomMargin: Style.dp(4)
                             wrapMode: Text.WordWrap
                             textFormat: Text.PlainText
-                            color: (_win._preview.found || 0) > 0 ? Style.gold : Style.fg
+                            color: (_win._preview.found || 0) > 0 ? Style.warn : Style.fg
                             text: _win._preview.checkTitle || ""
                         }
 
@@ -256,46 +257,52 @@ ApplicationWindow {
                             }
                         }
 
-                        Repeater {
-                            model: _win._preview.lines || []
-                            delegate: RowLayout {
-                                required property var modelData
-                                Layout.fillWidth: true
-                                Layout.topMargin: index === 0 ? Style.dp(8) : 0
-                                required property int index
-                                spacing: Style.dp(8)
-                                Label {
-                                    font.family: Style.monoFont
-                                    font.pixelSize: Style.fontSize - Style.dp(3)
-                                    color: Style.fgMuted
-                                    textFormat: Text.PlainText
-                                    text: modelData.place
-                                }
-                                Label {
+                        // The first lines found and "and N more lines", 18 px apart (the picture).
+                        ColumnLayout {
+                            objectName: "diagPrivacyLines"
+                            Layout.fillWidth: true
+                            Layout.topMargin: Style.dp(5)
+                            spacing: Style.dp(4)
+
+                            Repeater {
+                                model: _win._preview.lines || []
+                                delegate: RowLayout {
+                                    required property var modelData
                                     Layout.fillWidth: true
-                                    font.family: Style.monoFont
-                                    font.pixelSize: Style.fontSize - Style.dp(3)
-                                    elide: Text.ElideRight
-                                    textFormat: Text.PlainText
-                                    text: modelData.text
+                                    spacing: Style.dp(8)
+                                    Label {
+                                        font.family: Style.monoFont
+                                        font.pixelSize: Style.fontSize - Style.dp(3)
+                                        color: Style.fgMuted
+                                        textFormat: Text.PlainText
+                                        text: modelData.place
+                                    }
+                                    Label {
+                                        Layout.fillWidth: true
+                                        font.family: Style.monoFont
+                                        font.pixelSize: Style.fontSize - Style.dp(3)
+                                        elide: Text.ElideRight
+                                        textFormat: Text.PlainText
+                                        text: modelData.text
+                                    }
                                 }
                             }
-                        }
 
-                        Label {
-                            visible: !!_win._preview.more
-                            font.family: Style.monoFont
-                            font.pixelSize: Style.fontSize - Style.dp(3)
-                            color: Style.fgMuted
-                            textFormat: Text.PlainText
-                            text: _win._preview.more || ""
+                            Label {
+                                visible: !!_win._preview.more
+                                font.family: Style.monoFont
+                                font.pixelSize: Style.fontSize - Style.dp(3)
+                                color: Style.fgMuted
+                                textFormat: Text.PlainText
+                                text: _win._preview.more || ""
+                            }
                         }
 
                         Label {
                             objectName: "diagPrivacyHint"
                             visible: !!_win._preview.hint
                             Layout.fillWidth: true
-                            Layout.topMargin: Style.dp(12)
+                            Layout.topMargin: Style.dp(11)
                             wrapMode: Text.WordWrap
                             color: Style.fgMuted
                             textFormat: Text.PlainText
