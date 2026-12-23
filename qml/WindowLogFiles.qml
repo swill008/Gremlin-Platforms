@@ -70,7 +70,7 @@ ApplicationWindow {
     function askEmpty(key) {
         const text = String(_files.emptyQuestion(key))
         if (text === "")
-            throw "bad_args: That file is not a log in use."
+            throw new Error("bad_args: That file is not a log in use.")
         const q = JSON.parse(text)
         Confirm.ask(_win, {
             title: q.title, text: q.text, action: q.action,
@@ -98,13 +98,13 @@ ApplicationWindow {
               run: (a) => {
                   const row = _row(a.row)
                   if (!_files.setSelected(row.key, a.checked))
-                      throw "bad_args: " + row.name + " can't be selected: it is in use or kept."
+                      throw new Error("bad_args: " + row.name + " can't be selected: it is in use or kept.")
               } },
             { id: "logFiles.group.select", text: qsTr("Select group"),
               args: [_groupArg(), checked],
               run: (a) => {
                   if (!_files.setGroupSelected(a.row, a.checked))
-                      throw "bad_args: " + a.row + " can't be selected."
+                      throw new Error("bad_args: " + a.row + " can't be selected.")
               } },
             { id: "logFiles.group.fold", text: qsTr("Fold or unfold group"),
               args: [_groupArg()],
