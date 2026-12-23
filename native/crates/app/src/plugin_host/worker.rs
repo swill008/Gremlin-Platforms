@@ -69,6 +69,8 @@ pub(crate) enum WorkerEvent {
 /// What a worker is told when it starts.
 pub(crate) struct WorkerSetup {
     pub id: String,
+    /// The plugin's shown name (the manifest's `name`): the Trace tab's PLUGIN lines name it.
+    pub name: String,
     pub dll: PathBuf,
     /// The manifest's time limit per call.
     pub timeout: Duration,
@@ -356,7 +358,7 @@ impl Worker {
         for (request, why) in &dropped {
             plugin_trace::dropped(
                 trace::global(),
-                &self.setup.id,
+                &self.setup.name,
                 || plugin_trace::request_name(request),
                 why,
             );
@@ -431,6 +433,11 @@ impl Worker {
     /// The plugin's id.
     pub(crate) fn id(&self) -> &str {
         &self.setup.id
+    }
+
+    /// The plugin's shown name.
+    pub(crate) fn name(&self) -> &str {
+        &self.setup.name
     }
 
     pub(crate) fn answering(&self) -> bool {
@@ -631,7 +638,7 @@ impl Worker {
             // One check while the Plugin activity row is unticked (15 S55).
             plugin_trace::step(
                 trace::global(),
-                &self.setup.id,
+                &self.setup.name,
                 &plugin_trace::Step {
                     kind,
                     method: &request.method,
