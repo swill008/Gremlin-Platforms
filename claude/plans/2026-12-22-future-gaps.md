@@ -337,7 +337,7 @@ another task's file, the line is named and the lead routes it.
 
 ## C. Questions for the user
 
-1. **What does a Path line say when a Condition is false?**
+1. **What does a Path line say when a Condition is false?** [ANSWERED a, 2026-12-22, user: "7 thru 18 approved as recommended" (his 7)]
 
    The Path row (06 S196) writes "not run: condition false (...)". FT-PATH left the
    bracket's text open. The real Condition has no text of its own on the input thread.
@@ -353,7 +353,7 @@ another task's file, the line is named and the lead routes it.
      wording. Effort 1-4 min.
 
 2. **When the start environments and the device history together pass 200 KB, which
-   gives way?**
+   gives way?** [ANSWERED a, 2026-12-22, user: "7 thru 18 approved as recommended" (his 8)]
 
    02 S154 says the two files hold at most about 200 KB together and the oldest lines
    go first. 01 S238 keeps the last 20 starts. FT-ENV-2 changed the code so the
@@ -368,7 +368,7 @@ another task's file, the line is named and the lead routes it.
      would pass the cap, so fewer than 20 starts may be kept. Effort 1-4 min
      (timings.md: Rust fix without cargo).
 
-3. **Do the screens in the start environment list the windows on each screen?**
+3. **Do the screens in the start environment list the windows on each screen?** [ANSWERED a, 2026-12-22, user: "7 thru 18 approved as recommended" (his 9)]
 
    The environment section (01 S238) takes "the screens (13 S142)". `screens.list`'s
    shape also lists the window titles on each screen. FT-ENV-2 notes that titles in the
@@ -379,7 +379,7 @@ another task's file, the line is named and the lead routes it.
      Effort 1-4 min (B11 item 5).
    - b) The whole `screens.list` answer, titles included.
 
-4. **Does a USER line for a tab carry the control id?**
+4. **Does a USER line for a tab carry the control id?** [ANSWERED a, 2026-12-22, user: "7 thru 18 approved as recommended" (his 10)]
 
    Contract 2.3 shows `tab "Interface"`. The reviewer asked for one form for every
    kind, `<kind> <id> "<text>"`, so FT-USERACT-2 writes `tab <controlId> "Interface"`.
@@ -387,7 +387,7 @@ another task's file, the line is named and the lead routes it.
    - a) Keep the id, like every other kind (as built; no code).
    - b) Drop the id for tabs, as the contract's sample. Effort 1-4 min.
 
-5. **What shape does the `commands` answer have now that it lists open ids?**
+5. **What shape does the `commands` answer have now that it lists open ids?** [ANSWERED a, 2026-12-22, user: "7 thru 18 approved as recommended" (his 11)]
 
    13 S143 says `commands` "adds open_ids". The old answer was a bare list, so FT-OPENIDS
    made it an object `{commands, open_ids}`, and the wiring updated gremlin-ctl,
@@ -397,7 +397,7 @@ another task's file, the line is named and the lead routes it.
    - b) Keep the bare list, and give open ids from a new call `commands.open_ids`.
      Effort 1-4 min plus the readers' changes back.
 
-6. **How do open ids reach the program, and what does `command.run` say for one?**
+6. **How do open ids reach the program, and what does `command.run` say for one?** [ANSWERED a, 2026-12-22, user: "7 thru 18 approved as recommended" (his 12)]
 
    Open ids ride in the main window's command list as rows with group
    `open-id:page|editor` (FT-OPENIDS: the Backend files were not theirs). So
@@ -411,7 +411,7 @@ another task's file, the line is named and the lead routes it.
      `not_found`. Effort 1-4 min.
    - c) Leave `ran: false`, and keep the gap.
 
-7. **What is the replay expectation file, and can a replay write one?**
+7. **What is the replay expectation file, and can a replay write one?** [ANSWERED a, 2026-12-22, user: "7 thru 18 approved as recommended" (his 13)]
 
    `session.replay {expect}` (13 S148) compares the outputs with an expectation file;
    the spec names no format. FT-REPLAY chose JSON lines `{t_ms, output, value}`, as
@@ -421,7 +421,7 @@ another task's file, the line is named and the lead routes it.
      exist yet (record once, compare later). Effort 1-4 min.
    - b) That format, written by hand or by a test only (as built).
 
-8. **How long may a replay outside test mode run?**
+8. **How long may a replay outside test mode run?** [ANSWERED a, 2026-12-22, user: "7 thru 18 approved as recommended" (his 14)]
 
    `session.replay` has the 30 s call limit (LONG_TIMEOUT). A recording may be 30 min.
    Outside test mode the inputs play at their recorded times, so only about the first
@@ -434,7 +434,7 @@ another task's file, the line is named and the lead routes it.
      Effort 1-4 min.
    - c) Play the inputs back with no gaps. Timing is lost.
 
-9. **Does a restart keep `--qml-debug-ready` and `--trim-after-close`?**
+9. **Does a restart keep `--qml-debug-ready` and `--trim-after-close`?** [ANSWERED a, 2026-12-22, user: "7 thru 18 approved as recommended" (his 15)]
 
    `next_start_args` drops only `--qml-debug*`, `--qt-env`, `--asked-by` and
    `-qmljsdebugger`, so these two flags survive a restart, like the other test switches.
@@ -443,7 +443,7 @@ another task's file, the line is named and the lead routes it.
    - a) Keep them across a restart, like the other test switches (as built).
    - b) Drop both at a restart. Effort 1-4 min.
 
-10. **Are Redraws frames counted per page, or per window only?**
+10. **Are Redraws frames counted per page, or per window only?** [ANSWERED a, 2026-12-22, user: "7 thru 18 approved as recommended" (his 16)]
 
     01 S226 says the program counts "per window and per page" the frames, the longest
     frame and the pages built and torn down. FT-FRAMES counts frames per window and pages
@@ -454,7 +454,7 @@ another task's file, the line is named and the lead routes it.
     - b) Per page as well: `WindowFrames` gains a pages list. Effort 1-4 min plus the
       call shape.
 
-11. **Should the doctor test the data folder's writing once or twice?**
+11. **Should the doctor test the data folder's writing once or twice?** [ANSWERED a, 2026-12-22, user: "7 thru 18 approved as recommended" (his 17)]
 
     01 S236's folders check (FT-DOCTOR) and 01 S237's access check (FT-DOCTOR2) both
     make a probe file in the data folder. The doctor's list shows two lines for one
@@ -465,7 +465,7 @@ another task's file, the line is named and the lead routes it.
       (B11 item 6).
     - b) Both lines stay, as the spec has them.
 
-12. **Is a PLUGIN line named by the plugin's id or its shown name?**
+12. **Is a PLUGIN line named by the plugin's id or its shown name?** [ANSWERED a, 2026-12-22, user: "7 thru 18 approved as recommended" (his 18)]
 
     15 S55: lines "named by its plugin or script". FT-PLUGROW writes the plugin id
     (e.g. `elite-dangerous`) in the control column, because the worker does not know the
@@ -474,7 +474,7 @@ another task's file, the line is named and the lead routes it.
     - a) The shown name ("Elite Dangerous"). Effort 1-4 min (B13).
     - b) The id (as built).
 
-13. **Does gremlin-ctl keep reading the old `commands` list?**
+13. **Does gremlin-ctl keep reading the old `commands` list?** [OPEN: the user asked "what is the impact if we drop it?" (his 19), 2026-12-22]
 
     The wiring kept gremlin-ctl's branch for a bare `commands` list beside the new
     object branch, because the frozen Python fixture `format_python.txt` still pins it.
@@ -484,7 +484,7 @@ another task's file, the line is named and the lead routes it.
       until the user says so"). No code.
     - b) Drop the branch and update the fixture. Effort 1-4 min.
 
-14. **Are the contract's other smallest readings right (section 9 items 1-5, 7-9)?**
+14. **Are the contract's other smallest readings right (section 9 items 1-5, 7-9)?** [ANSWERED a, 2026-12-22, user: "20, OK"]
 
     The contract's section 9 lists its smallest readings "for the user". They are built
     as written:

@@ -53,7 +53,7 @@ needed change goes in the report): `N/os_win/src/stall_report.rs` (mem/fx-stall)
 | FT-OSCDIAG | `N/app/src/osc_diagnose.rs` (new) + tests (new), `N/app/src/shell/osc_diag_calls.rs` (new) + tests (new), `N/os_win/src/net_facts.rs` (new) + tests (new), `N/os_win/src/osc_traffic.rs` (per-sender counts only, if missing) | 09 S194, 13 S151 |
 | FT-THREADS | `N/core/src/threads.rs` (+ tests), `N/core/src/clock.rs` (timer runs and overruns only), `N/core/src/input_thread.rs` (queue depth only), `N/os_win/src/thread_times.rs` (new) + tests (new), `N/app/src/shell/diag_calls/threads.rs` (+ `threads/tests.rs` new), `N/app/src/shell/cpu_calls.rs` (new) + tests (new) | 01 S235, 13 S145 |
 | FT-LOGSEARCH | `N/app/src/shell/ctl_calls/log_calls.rs`, `N/app/src/shell/ctl_calls/log_calls/search.rs` (new) + `search/tests.rs` (new) | 13 S155 |
-| FT-QMLDBG | `N/app/src/qml_debug.rs`, `N/app/src/shell/qml_debug_calls.rs`, `N/app/src/shell/qml_debug_calls/tests.rs`, `N/ui_shim/src/qml_debug_ready.cpp` (new), `N/ui_shim/include/gremlin_qml_debug_ready.h` (new), `N/ui_shim/src/qml_debug_ready_ffi.rs` (new) | 13 S157, 01 S241 back end, the doctor's "server on" check |
+| FT-QMLDBG | `N/app/src/qml_debug.rs`, `N/app/src/shell/qml_debug_calls.rs`, `N/app/src/shell/qml_debug_calls/tests.rs`, `N/qt_tools/src/qml_debug_ready.cpp` (new), `N/qt_tools/include/gremlin_qml_debug_ready.h` (new), `N/qt_tools/src/qml_debug_ready.rs` (new; the cxx bridge) | 13 S157, 01 S241 back end, the doctor's "server on" check |
 | FT-PLUGROW | `N/app/src/plugin_trace.rs` (new) + tests (new), `N/app/src/plugin_host/{events,worker,call_log,port_more}.rs`, `N/app/src/plugin_host/tests.rs`, `N/app/src/scripts.rs` (script event path only) | 15 S55 |
 | FT-FILES | `N/core/src/module_file_io.rs` (+ its tests), `N/core/src/config/writing.rs`, `N/core/src/history/files.rs`, `N/core/src/file_trace.rs` (new) + tests (new), `test/unit/test_one_safe_save.py` (new) | 01 S242 |
 | FT-E2E | `test/behaviour/test_future_calls.py` (new) | end-to-end: every new call on a real test copy (section 5), refusals included |
@@ -377,7 +377,7 @@ New crate `N/qt_tools` (`gremlin_qt_tools`, cxx-qt): moved there (git mv, then p
 `ui/src/qml_census.{cpp,rs}`, `ui/src/qml_census/tests.rs`, `ui/include/gremlin_ui_qml_census.h`,
 `ui_shim/src/qml_debug.cpp`, `ui_shim/include/gremlin_qml_debug.h`, `ui_shim/src/qml_debug_ffi.rs`.
 Module paths: `gremlin_qt_tools::{memory_walk, qml_census, qml_debug}`; C++ names unchanged.
-The program and the Input Tester both depend on it. FT-QMLDBG's `qml_debug_ready*` stay in ui_shim.
+The program and the Input Tester both depend on it. FT-QMLDBG's `qml_debug_ready*` are in `gremlin_qt_tools` too (moved from ui_shim 2026-12-22, GX-MOVE: the C++ calls the crate's QML debug start, and ui_shim cannot depend on it).
 
 ## 3. Native and C++ functions in short
 
@@ -480,7 +480,7 @@ Every new non-test call gets an MCP tool (FT-MCP) in `tools/gremlin_mcp/more_too
 | `N/ui/src/lib.rs` | `pub mod frame_counter; pub mod user_trace; pub mod graphics_stats;` under the `qt_base` cfg | FT-FRAMES, FT-USERACT, FT-GFXSTATS |
 | `N/ui/build.rs` | `QT_FILES`: `"src/frame_counter.rs"`, `"src/user_trace.rs"`, `"src/graphics_stats.rs"`; `QT_CPP`: `"src/frame_counter.cpp"`, `"src/graphics_stats.cpp"` | same |
 | `N/ui/src/window_plumbing/tools.rs` | `pub mod place;` | FT-WINCTL |
-| `N/ui_shim/src/lib.rs`, `N/ui_shim/build.rs` | `pub mod qml_debug_ready_ffi;` and its cxx bridge / `src/qml_debug_ready.cpp` | FT-QMLDBG |
+| `N/qt_tools/src/lib.rs`, `N/qt_tools/build.rs` | `pub mod qml_debug_ready;` and its cxx bridge `src/qml_debug_ready.rs` / `src/qml_debug_ready.cpp` | FT-QMLDBG |
 | `N/app/src/main.rs` | `mod frames_wiring; mod system_row; mod previous_run; mod doctor_checks; mod env_wiring; mod device_history; mod session_record; mod api_row; mod osc_diagnose; mod plugin_trace;` (same cfg as neighbours) | the groups named |
 | `N/app/src/shell/mod.rs` | `pub(crate) mod frames_calls; crash_calls; dump_calls; doctor_calls; env_calls; devhist_calls; env_events_calls; window_place_calls; tray_calls; path_calls; bstats_calls; session_calls; diff_calls; osc_diag_calls; cpu_calls;` (one `#[cfg(feature = "qt")] pub(crate) mod` line each) | the groups named |
 | `N/app/src/test_mode.rs` | `mod drill_calls; // 13 S144: fire drills` | FT-DRILLS |
@@ -543,6 +543,8 @@ Every new non-test call gets an MCP tool (FT-MCP) in `tools/gremlin_mcp/more_too
 
 ## 9. Spec questions (smallest reading chosen; spec unchanged; for the user)
 
+Answered 2026-12-22 (user: "20, OK"): readings 1-5 and 7-9 are confirmed as built; reading 6 is answered below (D-FUTURE-ANSWERS).
+
 1. The API row's caller comes from a new optional request field `client` (gremlin-ctl and the MCP
    client send it; plugins are named by the plugin host); a request without it is "unknown".
 2. "Window actions" in a recording (S148) are the `window.*` control calls.
@@ -550,8 +552,9 @@ Every new non-test call gets an MCP tool (FT-MCP) in `tools/gremlin_mcp/more_too
 4. A timer "overrun" (S235) is a run that took longer than its period.
 5. The program passes `--qml-debug*`, `--qml-census` and `--test-home` on to the tester; `--memory-lines` is the tester's own flag.
 6. The start environments and the device history are two files in the logs folder
-   (`start-environments.jsonl`, `device-history.log`); after each write the file written drops its
-   oldest lines until both together are within 200 KB.
+   (`start-environments.jsonl`, `device-history.log`); the environments file always keeps its 20 starts,
+   and the device history drops its oldest lines until both together are within 200 KB (its newest line
+   always stays). Answered 2026-12-22 (user: "7 thru 18 approved as recommended", D-FUTURE-ANSWERS, answer 2 a).
 7. Log search needs a regular-expression engine: the `regex` crate is added (licence MIT or Apache-2.0).
 8. The doctor's page for drivers is 06 and for the profile checks 04.
 9. `env.changes {a, b}` counts starts back from the newest (0).
