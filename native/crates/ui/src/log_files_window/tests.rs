@@ -12,10 +12,13 @@ use super::*;
 const LOGS: &str = "C:\\data\\logs";
 const TESTER: &str = "C:\\data\\tester";
 
+/// One folder's files: name, bytes, modified.
+type FileRows = Vec<(String, u64, String)>;
+
 #[derive(Default)]
 struct Fake {
     /// Folder -> files (name, bytes, modified).
-    files: Mutex<BTreeMap<String, Vec<(String, u64, String)>>>,
+    files: Mutex<BTreeMap<String, FileRows>>,
     live: Vec<String>,
     records: Vec<String>,
     /// Log path -> its copies, newest first.
@@ -373,7 +376,7 @@ fn a_heading_sorts_the_files_inside_each_group() {
 /// the picture (in use and older copies), and an empty group says "none".
 #[test]
 fn the_list_shows_open_groups_with_their_files() {
-    let mut fake = Fake::picture();
+    let fake = Fake::picture();
     fake.files
         .lock()
         .unwrap()

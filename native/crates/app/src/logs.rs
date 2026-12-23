@@ -20,8 +20,7 @@ use gremlin_core::clock::{Clock, SystemClock};
 use gremlin_core::config::Config;
 use gremlin_core::log::{level_name, stamp};
 use gremlin_core::log_feed::{self, LiveFeed};
-use gremlin_core::log_file::limits::{crash_dumps_kept as dumps_kept_in, CRASH_DUMPS};
-use gremlin_core::log_file::{FileMode, Limits, LimitsFn, LogFile};
+use gremlin_core::log_file::{FileMode, LimitsFn, LogFile};
 use gremlin_core::sync::lock;
 use gremlin_ui::diagnostics_window::normalize_level; // one owner of `log_level.normalize_level`
 
@@ -74,9 +73,9 @@ pub(crate) struct ProgramLogs {
 }
 
 impl ProgramLogs {
-    /// The files following the program's settings ([`limits`]).
+    /// The files following the program's settings ([`crate::log_settings::limits`]).
     pub(crate) fn new() -> Self {
-        Self::following(Arc::new(limits))
+        Self::following(Arc::new(crate::log_settings::limits))
     }
 
     /// The files, system.log and user.log rotating by what `limits` gives at each line.
@@ -167,11 +166,10 @@ struct Installed {
 }
 
 static INSTALLED: OnceLock<Installed> = OnceLock::new();
-static CONFIG: OnceLock<Arc<Config>> = OnceLock::new();
 
 /// The saved Diagnostic logs level (`apply_log_level()` with no value).
 fn saved_level() -> String {
-    CONFIG.get().map_or_else(
+    crate::log_settings::config().map_or_else(
         || DEFAULT_LEVEL.to_owned(),
         |config| {
             if config.exists("global", "general", "log-level") {
@@ -183,23 +181,6 @@ fn saved_level() -> String {
                 DEFAULT_LEVEL.to_owned()
             }
         },
-    )
-}
-
-/// The size and number of older copies the program's logs rotate at (Options › Logs, 01 S248,
-/// S249), read from the settings at each line: a change applies from the next line. The first
-/// values (1 MB, one older copy) before the settings are open.
-pub(crate) fn limits() -> Limits {
-    CONFIG
-        .get()
-        .map_or(Limits::DEFAULT, |config| Limits::from_config(config))
-}
-
-/// How many crash dumps the logs folder keeps (Options › Logs, **Crash dumps to keep**).
-pub(crate) fn crash_dumps_kept() -> usize {
-    CONFIG.get().map_or_else(
-        || usize::try_from(CRASH_DUMPS.default).unwrap_or(1),
-        |config| dumps_kept_in(config),
     )
 }
 
@@ -221,7 +202,7 @@ pub(crate) fn install() -> Result<(), String> {
 /// `configure_loggers` and `apply_log_level()`: the files open in `folder` and the saved
 /// level (read from `config` from now on) is applied.
 pub(crate) fn open(folder: &Path, config: &Arc<Config>) -> std::io::Result<()> {
-    let _ = CONFIG.set(Arc::clone(config));
+    crate::log_settings::set(config);
     if let Some(installed) = INSTALLED.get() {
         std::fs::create_dir_all(folder)?;
         installed.logs.open(folder)?;
@@ -302,6 +283,7 @@ pub(crate) fn install_crash_records(folder: &Path) -> std::io::Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use gremlin_core::log_file::Limits;
 
     #[test]
     fn level_names_normalise_as_python() {

@@ -141,12 +141,15 @@ pub fn fixed(limits: Limits) -> LimitsFn {
     Arc::new(move || limits)
 }
 
+/// A settings file's size and time, which tell a changed file from the one already read.
+type Stamp = (u64, Option<SystemTime>);
+
 /// The limits in the settings file at `path`, for a program that doesn't hold the settings
 /// (the Device Helper, the Input Tester). The file is read again when its size or time
 /// changes, so an Options change reaches a running helper or tester at its next line; a file
 /// that is missing or can't be read gives the defaults.
 pub fn from_settings_file(path: PathBuf) -> LimitsFn {
-    let seen: Mutex<Option<((u64, Option<SystemTime>), Limits)>> = Mutex::new(None);
+    let seen: Mutex<Option<(Stamp, Limits)>> = Mutex::new(None);
     Arc::new(move || {
         let Ok(meta) = std::fs::metadata(&path) else {
             return Limits::DEFAULT;
