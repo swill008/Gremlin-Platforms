@@ -147,3 +147,53 @@ fn the_time_is_written_in_tenths_of_a_millisecond() {
     assert!((tenths_ms(Duration::from_micros(41_260)) - 41.3).abs() < 1e-9);
     assert!(tenths_ms(Duration::ZERO).abs() < 1e-9);
 }
+
+/// A clock that counts `monotonic` reads over the real clock.
+struct CountingClock(std::sync::atomic::AtomicUsize);
+
+impl Clock for CountingClock {
+    fn now(&self) -> std::time::SystemTime {
+        SystemClock.now()
+    }
+    fn monotonic(&self) -> Duration {
+        self.0.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+        SystemClock.monotonic()
+    }
+    fn sleep(&self, duration: Duration) {
+        SystemClock.sleep(duration);
+    }
+    fn wait_timeout(&self, event: &gremlin_core::sync::Event, duration: Duration) -> bool {
+        SystemClock.wait_timeout(event, duration)
+    }
+    fn call_after(
+        &self,
+        name: &str,
+        delay: Duration,
+        f: gremlin_core::clock::TimerFn,
+    ) -> gremlin_core::threads::TimerHandle {
+        SystemClock.call_after(name, delay, f)
+    }
+}
+
+// Fails on the old code (13 S138 "Unticked, one check per call"): the row's observer was told
+// of every call, so each call read the clock twice even with the row unticked.
+#[test]
+fn an_unticked_row_costs_a_call_no_clock_reads() {
+    let reads_with = |ticked: bool| {
+        let clock = Arc::new(CountingClock(std::sync::atomic::AtomicUsize::new(0)));
+        let api = ControlApi::new(clock.clone(), || true, "test");
+        api.register(
+            "window.open",
+            CallSpec::new("Opens a window.").arg("id", Arg::new(ArgType::Str)),
+            Arc::new(|_| Ok(json!(null))),
+        );
+        let tracer = Tracer::new(Arc::new(SystemClock) as Arc<dyn Clock>, None);
+        tracer.set_enabled(true);
+        tracer.set_row(Row::Api, ticked);
+        wire(&api, &tracer);
+        let before = clock.0.load(std::sync::atomic::Ordering::SeqCst);
+        api.dispatch("window.open", Some(&json!({"id": "a"})));
+        clock.0.load(std::sync::atomic::Ordering::SeqCst) - before
+    };
+    assert_eq!(reads_with(false) + 2, reads_with(true));
+}

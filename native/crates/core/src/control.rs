@@ -283,6 +283,22 @@ pub struct CallSeen<'a> {
 /// Told of each top-level call after it ran (see [`ControlApi::add_observer`]).
 pub type CallObserver = Arc<dyn Fn(&CallSeen<'_>) + Send + Sync>;
 
+/// An observer's "is it listening now" check (see [`ControlApi::add_listening_observer`]).
+pub type Listening = Arc<dyn Fn() -> bool + Send + Sync>;
+
+/// One added observer and, if it has one, its listening check.
+#[derive(Clone)]
+struct Watcher {
+    listening: Option<Listening>,
+    observer: CallObserver,
+}
+
+impl Watcher {
+    fn is_listening(&self) -> bool {
+        self.listening.as_ref().is_none_or(|on| on())
+    }
+}
+
 struct Call {
     handler: Handler,
     main_thread: bool,
@@ -449,7 +465,7 @@ pub struct ControlApi {
     // After-answer work a handler left (it may run on the main thread); the call's own thread
     // takes it while it still holds the one-call lock.
     after: Mutex<Vec<AfterJob>>,
-    observers: Mutex<Vec<CallObserver>>,
+    observers: Mutex<Vec<Watcher>>,
     // An observer was added: a call's one check while there is none.
     observed: AtomicBool,
 }
@@ -507,10 +523,33 @@ impl ControlApi {
     /// Adds an observer told of every top-level call after it ran (13 S138: the API row, a
     /// recording), on the calling thread, outside the one-call lock, before the after-answer
     /// work. It must not wait; a call it makes is not told to the observers. With none, a
-    /// call does one check and reads no clock.
+    /// call does one check and reads no clock. This observer always listens.
     pub fn add_observer(&self, observer: CallObserver) {
-        lock(&self.observers).push(observer);
+        self.push_watcher(Watcher {
+            listening: None,
+            observer,
+        });
+    }
+
+    /// As [`add_observer`](Self::add_observer), with a check of whether the observer is
+    /// listening now (13 S138, 01 S225). A call is timed and told only when some observer
+    /// listens; otherwise it does the one check and reads no clock. Only listening observers
+    /// are told. The check must be quick and must not wait.
+    pub fn add_listening_observer(&self, listening: Listening, observer: CallObserver) {
+        self.push_watcher(Watcher {
+            listening: Some(listening),
+            observer,
+        });
+    }
+
+    fn push_watcher(&self, watcher: Watcher) {
+        lock(&self.observers).push(watcher);
         self.observed.store(true, Ordering::Release);
+    }
+
+    /// True when at least one observer listens now.
+    fn any_listening(&self) -> bool {
+        lock(&self.observers).iter().any(Watcher::is_listening)
     }
 
     /// The clock the calls' limits are on (real time in the program, also in test mode).
@@ -623,7 +662,8 @@ impl ControlApi {
         let told = self.observed.load(Ordering::Acquire)
             && logged
             && DEPTH.with(Cell::get) == 0
-            && !OBSERVING.with(Cell::get);
+            && !OBSERVING.with(Cell::get)
+            && self.any_listening();
         let started = told.then(|| self.clock.monotonic());
         DEPTH.with(|d| d.set(d.get() + 1));
         let reply = self.dispatch_inner(call, args, logged);
@@ -666,9 +706,10 @@ impl ControlApi {
             took,
             result,
         };
-        let observers = lock(&self.observers).clone();
+        let observers: Vec<Watcher> = lock(&self.observers).clone();
         OBSERVING.with(|o| o.set(true));
-        for observer in observers {
+        for watcher in observers.into_iter().filter(Watcher::is_listening) {
+            let observer = watcher.observer;
             if let Err(panic) = catch_unwind(AssertUnwindSafe(|| observer(&seen))) {
                 let text = panic_text(panic.as_ref());
                 ::log::error!(target: "system", "API: a call observer failed: {text}");
