@@ -4,9 +4,9 @@ DRAFT, not approved: lines for the next release (the version is not decided yet;
 
 ### ✨ New Features
 
-- **Follow the program's memory on the Trace tab.** The new **Memory** row has four ticks: **Process**, **Windows**, **Breakdown** and **QML objects**. It writes a MEMORY line at each window, page and tray change. A line gives private memory, memory in RAM, graphics memory for each card, threads, handles and processor use. Each window's lines show its pictures, and which of them are decoded bigger than they're shown.
+- **Follow the program's memory on the Trace tab.** The new **Memory** row has four checkboxes: **Process**, **Windows**, **Breakdown** and **QML objects**. It writes a MEMORY line at each window, page and tray change. A line gives private memory, memory in RAM, graphics memory for each card, threads, handles and processor use. Each window's lines show its pictures, and which of them are decoded bigger than they're shown.
 
-- **See what Qt itself says about memory and speed.** The new **Qt categories** row has **Memory** and **Speed** ticks. Ticked, Qt's own lines go into qt.log. If `QT_LOGGING_RULES` is set outside the program, the row's tip says it overrides the ticks.
+- **See what Qt itself says about memory and speed.** The new **Qt categories** row has **Memory** and **Speed** checkboxes. When they are selected, Qt's own lines go into qt.log. If `QT_LOGGING_RULES` is set outside the program, the row's tip says it overrides the checkboxes.
 
 - **Draw with the processor.** The new **Draw with the processor (software)** setting, under **Options › Interface**, saves memory while windows are shown. It uses more processor, and the program keeps more memory while it's in the tray. It takes effect after a restart.
 
@@ -22,7 +22,7 @@ DRAFT, not approved: lines for the next release (the version is not decided yet;
 
 - **Start a test copy that can't touch your files.** The start option `--test-home <folder>` starts a copy that keeps everything in that folder and stays offline. The call `test.paths` shows where each file is kept.
 
-- **Seven new rows on the Trace tab.** **API** follows each control call. **Redraws** counts how often each window draws and warns about a window that draws without input. **Path** says why a binding did or didn't run. **User actions** lists the buttons, menu items, ticks, tabs and shortcuts you use. **System** follows sleep and wake, displays, lock and unlock, Remote Desktop and clock jumps. **Plugin activity** follows each plugin's events and calls. **Files** lists each save of a data file. All start unticked and cost nothing while unticked.
+- **Seven new rows on the Trace tab.** **API** follows each control call. **Redraws** counts how often each window draws and warns about a window that draws without input. **Path** says why a binding did or didn't run. **User actions** lists the buttons, menu items, checkboxes, tabs and shortcuts you use. **System** follows sleep and wake, displays, lock and unlock, Remote Desktop and clock jumps. **Plugin activity** follows each plugin's events and calls. **Files** lists each save of a data file. All start cleared and cost nothing while cleared.
 
 - **Two new Response Times parts.** **Calls per window open** splits each window's opening time into steps. **Startup** splits the program's start into its parts, and works with **Keep tracing on after a restart**.
 
@@ -58,25 +58,31 @@ DRAFT, not approved: lines for the next release (the version is not decided yet;
 
 - **Describe your issue in Save Diagnostics.** The text box **Please describe your issue here** is written at the top of README.txt.
 
-- **A Running now file in the zip.** It holds what the program is doing at the moment you save: its state, threads and input queue, where each thread is, memory, health findings, the last run, crash list, HidHide, screens, plugins and the OSC check.
+- **A Running now file in the zip.** It holds what the program is doing at the moment you save: its state, threads and input queue, where each thread is, memory, health findings, the last run, crash list, HidHide, screens, plugins and scripts, and the OSC check. Parts with profile, settings or network details are in full only when that part is selected.
 
-- **Trace for N minutes watches more.** During the countdown the Path, User actions and System rows are on too, along with your devices. Your own selections are put back afterwards.
+- **Trace for N minutes watches more.** During the countdown the Path, User actions and System rows are on too, along with the devices selected on the Trace tab, or every plugged-in device when none is selected. The countdown never selects an unplugged device. Your own selections are put back afterwards.
 
 - **The saved zip's real size shows in the dialog,** so you can see it fits one upload. The device exports keep their pictures.
 
 - **Show Zip File.** After saving, this button next to "Diagnostics saved to..." opens File Explorer with the zip selected.
 
-- **Every save checks its zip and reports.** After the zip is written, the program reads it back and says whether it is complete. A save that gathers its files no longer freezes the window.
+- **Every save runs the privacy check.** The check looks at what the zip holds just before it is written, and the result line says what it found, for example "Privacy check: 3 lines may hold private details." The save always goes ahead. A save that gathers its files no longer freezes the window.
 
-- **Save Diagnostics needs the open profile for its name and path.** The profile's name and path are included only while a profile is open.
+- **The profile's name and path are written only when asked.** In Save Diagnostics they go into the Running now file only when **The open profile** is selected. Otherwise that file says only that a profile is open and whether it is running.
+
+- **The Report part cannot be cleared.** README.txt and versions.json are always in the zip.
 
 - **Privacy check finds the install folder in every form.** Paths written with \, \\ inside JSON, / or file:/// are all recognised, and a folder inside a path is read as part of the path. Windows folders such as Desktop, Documents and Downloads are replaced with `<Desktop>`, `<Documents>` and so on. A dotted number counts as a version when the word "version" is earlier on the line.
 
-- **Debug › Log Files... clears old logs.** The new window lists every log with its details. **Suggested**, **All** and **None** select files, **Clear N Logs** removes the selected ones, a red **Clear All Logs** removes everything that isn't in use, and **Cancel** closes the window. Logs the program is using can't be selected, and a tool tip says why. Cleared files go to the Recycle Bin after asking.
+- **Debug › Log Files... clears old logs.** The new window lists every log with its details. **Suggested** (which selects the older copies), **All** and **None** select files, **Clear N Logs** removes the selected ones, a red **Clear All Logs** removes everything that isn't in use, and **Cancel** closes the window. Logs the program is using can't be selected, and a tool tip says why. Cleared files go to the Recycle Bin after asking.
 
-- **Clear Log works only while trace.log has content.** Otherwise the button is greyed.
+- **Clear Log on the Trace tab is greyed while trace.log is empty.** It empties trace.log in place; trace.log.1 stays.
 
-- **crash.log keeps to a size.** Like the other logs, it rotates at 1 MB and keeps one older copy.
+- **A new Options › Logs page.** It holds the Logs folder, Diagnostic logs, Log When Not Responding, **Each log is up to (MB)** (1 at first), **Older copies to keep of each log** (1 at first, up to 10), **Trace file up to (MB)** (5 at first) and **Crash dumps to keep** (5 at first). The Diagnostics group left General, the Logs folder left Folders and the trace size moved here. Changes go into History.
+
+- **Every log rotates while it is written.** system.log, user.log, qt.log, device_helper.log, tester.log and crash.log use the size and number of copies you chose (.1 is the newest). crash.log rotates at the next start. Only the newest crash dumps are kept. The doctor, the log calls, Search and Save Diagnostics read every copy. Every Clear Log empties its file in place and deletes nothing.
+
+- **More in the Log Files window.** A log in use has **Empty** instead of a checkbox, and every row has **Show**. An **Open Logs Folder** button opens the folder, and the program's own records are listed locked. In the Live Log Reader, the Debug tab's Open Logs Folder and the Trace tab's Show Trace File became **Log Files...**.
 
 - **The Trace tab list is easier to use.** It opens wider so every name shows, can be dragged to a new width, has its scroll bar in its own lane and shows long notes in tool tips. It folds away to a tab. A list with more to scroll always shows its bar, in every window.
 
@@ -92,15 +98,15 @@ DRAFT, not approved: lines for the next release (the version is not decided yet;
 
 - **Long names no longer stretch buttons.** A button or drop-down whose text holds a name or a list stays within its space, cuts the text with "..." and shows the whole text in a tool tip. This covers a long user name, a long configuration name in the Replace choice and a long axis name in the Sensitivity header.
 
-- **Plain wording when a profile must be running.** Where a call or button needs it, the program now says "the profile must be running" in full sentences.
+- **Plain wording when a profile must be running.** Where a call or button needs a run, the program now says "the profile must be running" in full sentences.
 
 ### 🔄 Changed
 
-- **Select and clear instead of tick and untick.** Checkboxes and choices now say select, selected, clear and cleared, in the windows, the Help and the control call names.
+- **Select and clear instead of tick and untick.** Checkboxes and choices now say select, selected, clear and cleared, in the windows, the Help and the control call names. The old names have no aliases, for example `liveLog.trace.tick` is now `liveLog.trace.select`.
 
 - **Device names lose their extra spaces.** Names are trimmed and squeezed to single spaces everywhere, including Device history, so " VKBsim Gladiator EVO R " reads "VKBsim Gladiator EVO R".
 
-- **The doctor names each check by what it looks at.** For example "Log When Not Responding", "vJoy driver" and "Last run". The result and detail carry the state, so a warning no longer reads like a healthy line. Three lines that were always ok, and wrong, are fixed.
+- **The doctor names each check by what it looks at.** For example "Log When Not Responding", "vJoy driver" and "Last run". Each result says what was found, so a warning no longer reads like a healthy line. Three lines that were always ok, and wrong, are fixed.
 
 ### 🐛 Fixes
 
