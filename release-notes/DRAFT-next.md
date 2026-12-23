@@ -100,7 +100,7 @@ DRAFT, not approved: lines for the next release (the version is not decided yet;
 
 - **Device names lose their extra spaces.** Names are trimmed and squeezed to single spaces everywhere, including Device history, so " VKBsim Gladiator EVO R " reads "VKBsim Gladiator EVO R".
 
-- **The doctor names each check by what it looks at.** For example "Log When Not Responding", "Vjoy driver" and "Last run". The result and detail carry the state, so a warning no longer reads like a healthy line. Three lines that were always ok, and wrong, are fixed.
+- **The doctor names each check by what it looks at.** For example "Log When Not Responding", "vJoy driver" and "Last run". The result and detail carry the state, so a warning no longer reads like a healthy line. Three lines that were always ok, and wrong, are fixed.
 
 ### 🐛 Fixes
 
