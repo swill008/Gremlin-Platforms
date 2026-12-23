@@ -96,6 +96,8 @@ fn with_the_profile_unticked_the_lines_give_counts_only() {
     let modes = mode_lines(Some(&p), &NOT_PROFILE);
     assert_eq!(modes[0].result, Outcome::Problem);
     assert_eq!(modes[0].detail, "profile: 1 problem, not included");
+    // Worded by the doctor's one owner of the counts-only text.
+    assert_eq!(modes[0].detail, counts_only("profile", 1_usize, "problem"));
     let actions = action_lines(Some(&p), &NOT_PROFILE);
     assert!(!actions[0].detail.contains("Fire"));
     let health = health_lines(

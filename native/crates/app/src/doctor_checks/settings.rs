@@ -4,14 +4,15 @@
 //! their range, and the settings not at their defaults. Read through the settings owner
 //! (`Config`): its path and its entries (`snapshot`). Nothing is changed.
 //!
-//! - **Write back.** The program saves by making a temporary file next to the settings file and
-//!   swapping it in. So the line is a problem when the settings file is read-only or the folder
-//!   will not take a new file.
+//! - **Write back.** A problem when the owner's last save failed (its reason,
+//!   `Config::last_save_failure`, until a save works) or the settings file is read-only.
+//!   Whether the folder takes a new file is the access check's line (`access.rs`), not this one.
 //! - **Range.** A number entry with a `min` or `max` property outside them (a warning).
 //! - **Not at defaults.** The registered settings whose value differs from their default; only
 //!   the names are listed, never the values. Written in full only when the settings part is
-//!   ticked (`Scope::settings`); otherwise a count ("settings: 3 not at their defaults, not
-//!   included"). The range line is gated the same way, since it holds values.
+//!   ticked (`Scope::settings`); otherwise a count ("settings: 3 changed settings, not
+//!   included", `doctor::counts_only`). The range line is gated the same way, since it holds
+//!   values.
 //!
 //! The settings owner is handed in once at start ([`install`]).
 
@@ -19,10 +20,10 @@ use std::path::Path;
 use std::sync::{Arc, Mutex, OnceLock};
 
 use gremlin_core::config::{Config, Entry, Key, Value};
-use gremlin_core::doctor::{CheckResult, DoctorCheck, Outcome, Scope};
+use gremlin_core::doctor::{counts_only, CheckResult, DoctorCheck, Outcome, Scope};
 use gremlin_core::sync::lock;
 
-use super::access::{folder_writable, row};
+use super::access::row;
 
 #[cfg(test)]
 mod tests;
@@ -51,22 +52,27 @@ fn plural(count: usize, one: &str, many: &str) -> String {
     format!("{count} {}", if count == 1 { one } else { many })
 }
 
-/// Why the settings file could not be written back, or `Ok`.
-pub(super) fn write_back(file: &Path) -> Result<(), String> {
-    if let Ok(meta) = std::fs::metadata(file) {
-        if meta.permissions().readonly() {
-            return Err("the settings file is read-only".to_owned());
-        }
+/// Why the settings file could not be written back, or `Ok`: the last save's failure
+/// (`last_failure`, the OS's words), then the file's read-only flag.
+fn write_back(file: &Path, last_failure: Option<&str>) -> Result<(), String> {
+    let mut why = Vec::new();
+    if let Some(reason) = last_failure {
+        why.push(format!("the last save failed: {reason}"));
     }
-    let folder = file
-        .parent()
-        .filter(|p| !p.as_os_str().is_empty())
-        .ok_or_else(|| "the settings file has no folder".to_owned())?;
-    folder_writable(folder).map_err(|why| format!("its folder takes no new file: {why}"))
+    if std::fs::metadata(file).is_ok_and(|meta| meta.permissions().readonly()) {
+        why.push("the settings file is read-only".to_owned());
+    }
+    if why.is_empty() {
+        Ok(())
+    } else {
+        Err(why.join("; "))
+    }
 }
 
-fn write_line(file: &Path) -> CheckResult {
-    match write_back(file) {
+/// The write-back line of the settings owner.
+fn write_line(config: &Config) -> CheckResult {
+    let file = config.path();
+    match write_back(file, config.last_save_failure().as_deref()) {
         Ok(()) => row(
             AREA,
             "settings file can be written back",
@@ -163,7 +169,7 @@ fn range_line(entries: &[(Key, Entry)], scope: &Scope) -> CheckResult {
     let detail = if scope.settings {
         listed(&found)
     } else {
-        format!("settings: {} out of range, not included", found.len())
+        counts_only(AREA, found.len(), "out-of-range value")
     };
     row(
         AREA,
@@ -190,10 +196,7 @@ fn defaults_line(entries: &[(Key, Entry)], scope: &Scope) -> CheckResult {
             listed(&names)
         )
     } else {
-        format!(
-            "settings: {} not at their defaults, not included",
-            names.len()
-        )
+        counts_only(AREA, names.len(), "changed setting")
     };
     row(
         AREA,
@@ -226,7 +229,7 @@ pub(crate) fn checks() -> Vec<DoctorCheck> {
             run: Arc::new(|_scope: &Scope| {
                 let held = lock(slot()).clone();
                 match held {
-                    Some(config) => vec![write_line(config.path())],
+                    Some(config) => vec![write_line(&config)],
                     None => not_installed("settings file can be written back"),
                 }
             }),
