@@ -89,6 +89,9 @@ struct Inner {
     /// Called after every change, where the old `save()` was called. The
     /// watchdog's settings listener hangs on it.
     on_change: Option<ChangeFn>,
+    /// More hooks, called after `on_change`: one owner each, kept for the run
+    /// ([`Config::add_on_change`]).
+    listeners: Vec<ChangeFn>,
     writer: Option<WriteFn>,
     /// A deferred write is waiting.
     pending: bool,
@@ -136,6 +139,8 @@ fn key_text(key: &Key) -> String {
     format!("{}/{}/{}", key.0, key.1, key.2)
 }
 
+#[cfg(test)]
+mod listeners_tests;
 #[cfg(test)]
 mod plain_error_tests;
 #[cfg(test)]

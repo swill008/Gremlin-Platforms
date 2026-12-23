@@ -72,9 +72,15 @@ impl Config {
     /// A change was made: with the deferred save on, one write is scheduled (the one waiting is
     /// moved later), and the change hook is called.
     pub(super) fn after_change(&self) {
-        let hook = lock(&self.inner).on_change.clone();
+        let (hook, listeners) = {
+            let inner = lock(&self.inner);
+            (inner.on_change.clone(), inner.listeners.clone())
+        };
         if let Some(hook) = hook {
             hook();
+        }
+        for listener in listeners {
+            listener();
         }
         let mut inner = lock(&self.inner);
         let Some(delay) = inner.deferred else {

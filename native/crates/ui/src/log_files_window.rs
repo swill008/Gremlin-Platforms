@@ -172,8 +172,7 @@ fn join(folder: &str, name: &str) -> String {
 }
 
 fn is_dump(name: &str) -> bool {
-    let name = name.to_lowercase();
-    name.starts_with("crash-") && name.ends_with(".dmp")
+    gremlin_os_win::crash_dump::is_crash_dump(name)
 }
 
 /// The Type column for a file that is not an older copy or a dump.
