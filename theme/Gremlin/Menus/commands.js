@@ -618,6 +618,14 @@ function _checkArgs(a, args) {
     return ""
 }
 
+// Whether a thrown value is a refusal: fail(), or the lookup's "not_found: ..." / "bad_args: ...".
+function _isRefusal(e) {
+    if (e && e.actionError)
+        return true
+    var text = String(e && e.message !== undefined ? e.message : e)
+    return /^(not_found|bad_args):/.test(text.trim())
+}
+
 function _failure(id, e) {
     if (e && e.actionError)
         return { error: e.message, code: e.code }
@@ -721,9 +729,12 @@ function runOwn(token, id, args, kind) {
     }
     // A refusal of the window's own action (a row that is not there, or that several
     // are called) answers {error, code} and logs; it never throws out of the click handler.
+    // Any other exception is a bug in the action and is thrown on, so it is seen.
     try {
         return a.run(given)
     } catch (e) {
+        if (!_isRefusal(e))
+            throw e
         var failed = _failure(id, e)
         console.warn("Commands.runOwn: '" + id + "' refused: " + failed.error + " (" + failed.code + ")")
         return failed

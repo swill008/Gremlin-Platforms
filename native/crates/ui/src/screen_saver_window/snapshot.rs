@@ -78,10 +78,10 @@ pub fn snapshot_lines(s: &Snapshot<'_>) -> Vec<String> {
         let virtual_ = if row.virtual_ { " (virtual)" } else { "" };
         lines.push(format!("Devices: {}{virtual_}, {}", row.name, row.choice));
     }
-    let ticked: Vec<&str> = s
+    let selected: Vec<&str> = s
         .wake_rows
         .iter()
-        .filter(|r| r.ticked)
+        .filter(|r| r.selected)
         .map(|r| {
             if r.name.is_empty() {
                 r.id.as_str()
@@ -92,10 +92,10 @@ pub fn snapshot_lines(s: &Snapshot<'_>) -> Vec<String> {
         .collect();
     lines.push(format!(
         "Wake PC selected: {}",
-        if ticked.is_empty() {
+        if selected.is_empty() {
             "none".into()
         } else {
-            ticked.join(", ")
+            selected.join(", ")
         }
     ));
     for (label, names) in [

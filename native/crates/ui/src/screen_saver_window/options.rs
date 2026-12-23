@@ -52,7 +52,7 @@ pub const WAITING_TEXT: &str = "Waiting: select at least one keyboard or mouse o
 pub const HOW_KEY: &str = "key";
 pub const HOW_CLICK: &str = "click";
 pub const HOW_YOU: &str = "you";
-pub const HOW_UNTICK: &str = "untick";
+pub const HOW_CLEAR: &str = "clear";
 pub const NOT_CONNECTED: &str = "not connected";
 pub(super) const KINDS: [&str; 2] = ["keyboard", "mouse"];
 pub const HELPER_MESSAGE: &str = "Devices can't be disabled: the helper isn't running";
@@ -79,7 +79,7 @@ pub fn how_note(how: &str) -> &'static str {
         HOW_KEY => "selected when you pressed a key",
         HOW_CLICK => "selected when you clicked",
         HOW_YOU => "selected by you",
-        HOW_UNTICK => "you cleared it",
+        HOW_CLEAR => "you cleared it",
         _ => "",
     }
 }

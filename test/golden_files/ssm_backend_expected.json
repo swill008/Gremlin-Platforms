@@ -626,7 +626,7 @@
       "kinds": [
        "keyboard"
       ],
-      "ticked": true,
+      "selected": true,
       "how": "key"
      },
      {
@@ -635,14 +635,14 @@
       "kinds": [
        "mouse"
       ],
-      "ticked": false,
+      "selected": false,
       "how": ""
      },
      {
       "id": "",
       "name": "no id",
       "kinds": [],
-      "ticked": true,
+      "selected": true,
       "how": ""
      }
     ]
@@ -712,7 +712,7 @@
     "wake-pc"
    ],
    "setup": null,
-   "ret": "[{\"id\": \"HID\\\\KBD1\", \"name\": \"Keyboard\", \"kinds\": [\"keyboard\"], \"ticked\": true, \"how\": \"key\"}, {\"id\": \"HID\\\\MOU1\", \"name\": \"Mouse\", \"kinds\": [\"mouse\"], \"ticked\": false, \"how\": \"\"}, {\"id\": \"\", \"name\": \"no id\", \"kinds\": [], \"ticked\": true, \"how\": \"\"}]",
+   "ret": "[{\"id\": \"HID\\\\KBD1\", \"name\": \"Keyboard\", \"kinds\": [\"keyboard\"], \"selected\": true, \"how\": \"key\"}, {\"id\": \"HID\\\\MOU1\", \"name\": \"Mouse\", \"kinds\": [\"mouse\"], \"selected\": false, \"how\": \"\"}, {\"id\": \"\", \"name\": \"no id\", \"kinds\": [], \"selected\": true, \"how\": \"\"}]",
    "error": null,
    "calls": [],
    "log": []
@@ -1761,7 +1761,7 @@
    "kinds": [
     "keyboard"
    ],
-   "ticked": true,
+   "selected": true,
    "how": "key"
   },
   {
@@ -1770,14 +1770,14 @@
    "kinds": [
     "mouse"
    ],
-   "ticked": false,
+   "selected": false,
    "how": ""
   },
   {
    "id": "",
    "name": "no id",
    "kinds": [],
-   "ticked": true,
+   "selected": true,
    "how": ""
   }
  ],
