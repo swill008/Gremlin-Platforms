@@ -446,3 +446,19 @@ fn the_help_book_is_dumped_as_json() {
     let none = with_app(|| help_book_json("Z:/no/such/qml"));
     assert!(serde_json::from_str::<serde_json::Value>(&none).unwrap()["error"].is_string());
 }
+
+/// 13 S142: the Qt half of `screens.list`, `window.move` and `window.state`. Fails on the old
+/// code: `screens_json`, `move_window` and `set_window_state` did not exist (does not compile).
+#[test]
+fn the_screens_are_listed_with_one_primary_and_a_gone_window_is_refused() {
+    with_app(|| {
+        assert_eq!(app_platform_name(), "offscreen", "refusing to go on");
+        let screens: serde_json::Value = serde_json::from_str(&screens_json()).unwrap();
+        let rows = screens.as_array().unwrap();
+        assert!(!rows.is_empty(), "the off-screen platform has a screen");
+        assert_eq!(rows.iter().filter(|s| s["primary"] == true).count(), 1);
+        assert!(rows[0]["width"].as_i64().unwrap() > 0);
+        assert!(!move_window(0, 10, 10), "no window at address 0");
+        assert!(!set_window_state(0, 2), "no window at address 0");
+    });
+}

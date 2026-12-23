@@ -6,6 +6,7 @@ use gremlin_core::notices::MainThread;
 use gremlin_ui_shim::window_tools_ffi as ffi;
 use serde_json::Value;
 
+use super::place::{PlaceSeam, Screen, State};
 use super::{parse_tree, KeyPress, Seam, Tree, WinInfo};
 
 pub struct QtSeam;
@@ -187,5 +188,48 @@ impl Seam for QtSeam {
     fn fire_timers(&self, window: usize, name: &str) -> Option<i64> {
         let fired = ffi::fire_timers(window, name);
         (fired >= 0).then_some(i64::from(fired))
+    }
+}
+
+/// [`PlaceSeam`] over the Qt shim: the windows and screens of `window.move`, `window.state` and
+/// `screens.list` (13 S142). Main thread only.
+pub struct QtPlace;
+
+impl PlaceSeam for QtPlace {
+    fn windows(&self) -> Vec<WinInfo> {
+        QtSeam.windows()
+    }
+
+    fn screens(&self) -> Vec<Screen> {
+        parse(&ffi::screens_json())
+            .and_then(|v| v.as_array().cloned())
+            .unwrap_or_default()
+            .iter()
+            .map(|s| Screen {
+                name: s["name"].as_str().unwrap_or("").to_owned(),
+                x: s["x"].as_i64().unwrap_or(0),
+                y: s["y"].as_i64().unwrap_or(0),
+                width: s["width"].as_i64().unwrap_or(0),
+                height: s["height"].as_i64().unwrap_or(0),
+                scale: s["scale"].as_f64().unwrap_or(1.0),
+                refresh: s["refresh"].as_f64().unwrap_or(0.0),
+                primary: s["primary"].as_bool().unwrap_or(false),
+            })
+            .collect()
+    }
+
+    fn geometry(&self, window: usize) -> Option<(i64, i64, i64, i64)> {
+        QtSeam.geometry(window)
+    }
+
+    fn move_to(&self, window: usize, x: i64, y: i64) -> bool {
+        match (i32::try_from(x), i32::try_from(y)) {
+            (Ok(x), Ok(y)) => ffi::move_window(window, x, y),
+            _ => false,
+        }
+    }
+
+    fn set_state(&self, window: usize, state: State) -> bool {
+        ffi::set_window_state(window, state.code())
     }
 }
