@@ -577,6 +577,26 @@ fn the_axis_rate_limit_and_setting() {
     assert_eq!(raw_lines(&t).last().unwrap(), "+0.300");
     assert_eq!(t.last_raw(DEV, Kind::Axis, 1).unwrap().0, 0.3);
 }
+
+/// An axis's first value is written at once (01 S149: only values "in between" lines are held),
+/// also on a clock that reads under one interval: the system clock's monotonic time starts at
+/// the process's first read, so a test that traced first held its value forever. Fails on the
+/// old code, which counted "no line yet" as a line at time zero.
+#[test]
+fn an_axis_first_value_is_written_at_once_on_a_clock_near_zero() {
+    let clock = VirtualClock::new(UNIX_EPOCH + T0, Duration::from_millis(20));
+    let t = Tracer::new(Arc::new(clock.clone()), None).with_offset(UtcOffset::UTC);
+    t.set_tick(DEV, Kind::Axis, 1, true);
+    t.set_enabled(true);
+    t.raw(DEV, Kind::Axis, 1, &Value::Axis(0.5), None, || "A".into());
+    let raws: Vec<String> = t
+        .lines()
+        .into_iter()
+        .filter(|l| l.point == RAW)
+        .map(|l| l.detail)
+        .collect();
+    assert_eq!(raws, ["+0.500"]);
+}
 // Fails on the old code: the ring had no running line number, so a reader could not
 // follow it (`trace.read` after/next).
 #[test]
@@ -649,6 +669,7 @@ fn the_file_appends_rolls_over_and_clears() {
     t.set_enabled(true);
     t.event("first");
     t.set_enabled(false);
+    t.file_sync();
     let size = t.file_size();
     assert!(size > 0);
     // A second run appends to the same file.

@@ -61,6 +61,7 @@ impl RustTraceBackend {
     /// trace.log's path (tests; the file's lines are on disk when this returns).
     #[cfg(test)]
     fn path(&self) -> std::path::PathBuf {
+        self.tracer.file_sync();
         self.tracer
             .file_path()
             .unwrap_or_else(|| std::path::PathBuf::from(FILE_NAME))

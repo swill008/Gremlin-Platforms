@@ -72,8 +72,13 @@ impl Tracer {
         let mut s = self.state();
         let mut detail = value_text(kind, value, raw_value);
         if kind == Kind::Axis {
-            let last = s.axis_last.get(&key).copied().unwrap_or_default();
-            if now.saturating_sub(last) < s.axis_interval {
+            // An axis with no line yet writes at once, whatever the clock reads (a monotonic
+            // clock starts near zero: its first interval is no earlier line).
+            let recent = s
+                .axis_last
+                .get(&key)
+                .is_some_and(|last| now.saturating_sub(*last) < s.axis_interval);
+            if recent {
                 let count = s.axis_pending.get(&key).map_or(1, |p| p.4 + 1);
                 s.axis_pending
                     .insert(key, (control, RAW.to_owned(), detail, now, count));

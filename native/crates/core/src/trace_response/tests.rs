@@ -50,6 +50,7 @@ fn traced() -> (Tracer, VirtualClock) {
 /// The RESPONSE lines of trace.log (Save Diagnostics has the file), places in the code included.
 fn file(t: &Tracer) -> Vec<String> {
     let mark = format!("Response Times  {RESPONSE}  ");
+    t.file_sync();
     std::fs::read_to_string(t.file_path().unwrap())
         .unwrap()
         .lines()

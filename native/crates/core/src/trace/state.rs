@@ -207,10 +207,13 @@ impl State {
                 continue;
             };
             let quiet = still || now.saturating_sub(arrived) >= AXIS_INTERVAL;
-            let last = self.axis_last.get(&key).copied().unwrap_or_default();
+            let due = self
+                .axis_last
+                .get(&key)
+                .is_none_or(|last| now.saturating_sub(*last) >= interval);
             let mut text = if quiet {
                 format!("{detail}  (last value; stick still)")
-            } else if now.saturating_sub(last) >= interval {
+            } else if due {
                 detail
             } else {
                 continue;
@@ -224,8 +227,11 @@ impl State {
         }
         let okeys: Vec<(String, String)> = self.osc_pending.keys().cloned().collect();
         for okey in okeys {
-            let last = self.osc_last.get(&okey).copied().unwrap_or_default();
-            if !(still || now.saturating_sub(last) >= interval) {
+            let due = self
+                .osc_last
+                .get(&okey)
+                .is_none_or(|last| now.saturating_sub(*last) >= interval);
+            if !(still || due) {
                 continue;
             }
             let Some((control, point, mut detail, _, count)) = self.osc_pending.remove(&okey)

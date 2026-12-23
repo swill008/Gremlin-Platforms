@@ -22,22 +22,17 @@ impl Tracer {
         true
     }
 
-    /// trace.log's path. The lines written so far are on disk when this returns (it waits,
-    /// bounded, for the writer), so a reader sees them; the Trace tab's polls use
-    /// [`Tracer::file_facts`] instead.
+    /// trace.log's path, at once: it never waits for the writer, so the window's thread may ask
+    /// (the control API's `trace.status` and `trace.controls` run there). Lines queued just
+    /// before may not be on disk yet: a reader of the file calls [`Tracer::file_sync`] first.
     pub fn file_path(&self) -> Option<PathBuf> {
-        let (path, writer) = {
-            let s = self.state();
-            (s.dir.as_ref().map(|d| d.join(FILE_NAME)), s.file.is_some())
-        };
-        if writer {
-            self.file_sync();
-        }
-        path
+        self.state().dir.as_ref().map(|d| d.join(FILE_NAME))
     }
 
-    /// Waits (bounded) until the writer has every queued line on disk. The state lock is not
-    /// held while waiting.
+    /// Waits (bounded) until the writer has every queued line on disk, for a reader that must
+    /// see every line written before it asked (Save Diagnostics' zip on its worker, the control
+    /// API's `log` of the trace on the control thread). Never on the window's thread. The state
+    /// lock is not held while waiting.
     pub fn file_sync(&self) {
         // A cheap handle clone: the wait must not hold the state lock.
         let writer = self.state().file.clone();
@@ -54,8 +49,9 @@ impl Tracer {
             .map_or(0, file_io::Writer::rotations)
     }
 
+    /// trace.log's size as the writer last saw it ([`Tracer::file_facts`]): no wait and no disk
+    /// access, so the window's thread may ask. After [`Tracer::file_sync`] it counts every line.
     pub fn file_size(&self) -> u64 {
-        self.file_sync();
         self.file_facts().size
     }
 

@@ -489,6 +489,12 @@ pub fn global() -> &'static Tracer {
 
 static GLOBAL: OnceLock<Tracer> = OnceLock::new();
 
+/// The crate's tests that switch the program's tracer on or off, or select its rows, take
+/// turns with this one lock (one per test file let one file's test turn tracing off while
+/// another's was reading its lines).
+#[cfg(test)]
+pub(crate) static GLOBAL_TEST_TURN: Mutex<()> = Mutex::new(());
+
 /// Gives the program's tracer its logs folder; false if it already has one. The tracer may be
 /// in use before that (the start-up steps of Response Times run first).
 pub fn init_global(dir: PathBuf) -> bool {

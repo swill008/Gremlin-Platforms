@@ -3,8 +3,8 @@
 //! trace.log's file work, on its own thread: the tracer's lock and the window's thread only
 //! queue a line. The writer appends, rolls trace.log over into trace.log.1 and keeps the
 //! numbers the Trace tab shows (size, which files exist) in atomics the window reads without
-//! touching the disk. A readers' path ([`Tracer::file_path`]) first waits (bounded) for the
-//! queue, so a reader sees every line written before it asked.
+//! touching the disk. A reader that must see every line written before it asked waits (bounded)
+//! for the queue first ([`Tracer::file_sync`], off the window's thread).
 
 use super::state::{older_path, open_append};
 use super::*;
