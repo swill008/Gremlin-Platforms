@@ -3363,3 +3363,4 @@ progress updates). Log those from now on so whole-batch quotes are measured.
 | 2026-12-23 | WRITING-FIX (Sonnet): 19 Help + 9 What's New sentences split, one narrow test exception for the user's heading | docs agent | rough guess 6-12 min | 2 min | 12:27-12:29 |
 | 2026-12-23 | MAP-FIX (Haiku): MAP-CHECK list on 11 pages (line counts, stale paths) | map pass from a given list | rough guess 8-15 min | 2 min | 12:27-12:29 |
 | 2026-12-23 | Merge 9: tour/writing-fix and tour/map-fix (clean) | merge, lead | ~2 min | 1 min | 12:30 |
+| 2026-12-23 | Lead: Python unit suite (1528 tests, 11 failed: 2 wait for the build, 2 shell environment, 7 fixed by the lead in 0e3b96c9e) and ruff/pyright baseline (new lint lines to fix before the full run) | test run + small fixes, lead | rough guess 3-6 min | 6 min | 12:31-12:37 |
