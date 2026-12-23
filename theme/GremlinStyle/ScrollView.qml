@@ -16,6 +16,13 @@ T.ScrollView {
     implicitHeight: Math.max(implicitBackgroundHeight + topInset + bottomInset,
                              implicitContentHeight + topPadding + bottomPadding)
 
+    // Room for the vertical bar while it shows (the horizontal one overlays: its room would
+    // depend on the room of the vertical one), so it never draws over the content
+    // (09 S195, T26). A view that fits keeps no room. A view may set its own padding.
+    // Read from the sizes, not from the bar's own state, which depends on this padding.
+    rightPadding: ScrollBar.vertical.policy !== T.ScrollBar.AlwaysOff
+                  && contentHeight > availableHeight ? ScrollBar.vertical.implicitWidth : 0
+
     ScrollBar.vertical: ScrollBar {
         parent: control
         x: control.mirrored ? 0 : control.width - width

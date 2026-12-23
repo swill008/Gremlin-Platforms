@@ -243,8 +243,10 @@ def test_the_chart_is_one_fixed_size_and_the_window_never_resizes_itself_after_i
     assert "readonly property real _chartSize: Style.dp(360)" in text
     assert "_scroll.availableHeight - _aroundChart" not in text
     assert "_aroundChart" not in text
-    assert "ScrollBar.vertical.policy: _content.implicitHeight > _scroll.availableHeight" in text
-    assert "? ScrollBar.AlwaysOn : ScrollBar.AlwaysOff" in text
+    # The bar is the style's (shown while the steps don't fit, 09 S195): no policy of
+    # its own for the vertical bar.
+    assert "ScrollBar.vertical.policy" not in text
+    assert "? ScrollBar.AlwaysOn : ScrollBar.AlwaysOff" not in text
     assert "if (_memory.hasSaved())" in text
     memory = _read("qml/ToolWindowMemory.qml")
     assert "_place.hasTool(name)" in memory
