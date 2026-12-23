@@ -242,3 +242,5 @@ Committed (private) MiB, tray 60 s, n=3 interleaved with default copies unless s
 ## 8. The user's answers (2026-12-22, ~18:58-19:16)
 
 1 segment heap: yes ("1, OK"; 01 S245). 2 GDI text: an Options setting, on by default ("approve the GDI picture, on by default"; 01 S246; picture claude/plans/2026-12-22-memory-cut-pictures/options-interface-gdi-text.png). 3 smaller script stacks: first "not now" (to-do 237), then at ~19:20 "go ahead with the smaller stacks, as planned. I changed my mind": both stacks, 01 S247 (`SMALL-STACKS.md`). 4 symbols from the icon font: not now, kept as to-do 238 (pictures in claude/plans/2026-12-22-memory-cut-pictures/). 5 the control pipe that stopped answering in the tray, 6 the window shown briefly at start: being looked into (`PIPE-IN-TRAY.md`, `START-FLASH.md`).
+
+- Studies for answers 5 and 6 (2026-12-22, 19:02-19:17): `PIPE-IN-TRAY.md` (the control pipe: any connection idle over 120 s, not the tray) and `START-FLASH.md` (the main window is created visible at its default size and placed about 0.25 s later).
