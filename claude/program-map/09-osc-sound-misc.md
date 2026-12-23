@@ -93,6 +93,8 @@ Mapped read-only against the code at 4f6bdfa4 (6 Oct); sections 2, 4, 6, 10 and 
 
 - Future gap-fix batch (2026-12-22, GX-B3 to GX-B14; Spec: none (no behaviour change) unless an S id is named), section 2 (files): changed `native/crates/os_win/src/net_facts.rs` (+ `net_facts/tests.rs`; GX-B6: a firewall rule's program path has its variables expanded, a rule without a program covers every program, other rules do not count, a block rule is told apart) and `native/crates/app/src/osc_diagnose.rs` (+ `osc_diagnose/tests.rs`; GX-B5).
 
+- Save Diagnostics' Running now (2026-12-23, DIAG-RUNNING; Spec: 01 S254): `native/crates/app/src/osc_diagnose.rs` `wired` (the source `osc.diagnose` registered) and `native/crates/app/src/shell/osc_diag_calls.rs` `answer_now` (the call's answer without the test send) give the Running now file's OSC check (page 01).
+
 ## 3. What it owns
 
 | Data / state | Where | Who else changes it |

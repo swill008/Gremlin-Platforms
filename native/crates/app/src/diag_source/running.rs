@@ -1,28 +1,37 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! Save Diagnostics' Running now file (01 S254): each section read now from the owner that
-//! already answers it (the engine's state and input beat, the thread registry, the memory read,
-//! Health's findings, the previous run and the crash list, the plugins and the open profile's
-//! scripts) and, through [`CallReads`], the owners the control API's call parts use
-//! (`program.stacks`' sample, `hidhide.state`, the facts' `screens` section, `osc.diagnose`),
+//! already answers it (the engine's input beat, the thread registry, the memory read, Health's
+//! findings, the previous run and the crash list, the plugins and the open profile's scripts)
+//! and, through [`CallReads`], the owners the control API's call parts use (`state`,
+//! `program.stacks`' sample, `hidhide.state`, the facts' `screens` section, `osc.diagnose`),
 //! never through `ControlApi::dispatch` (refused while control from other programs is off).
 //! Which sections there are, their order and which part a section's details need belong to the
-//! zip owner ([`gremlin_os_win::diagnostics::RUNNING_SECTIONS`]). Every read here only reads;
-//! the screens hop to the window's thread when they are read from another (bounded).
+//! zip owner ([`gremlin_os_win::diagnostics::RUNNING_SECTIONS`]). Every read here only reads
+//! and may run on any thread (the save collects the zip on a worker): what the window's thread
+//! owns (the window's own `state` fields, the screens) is read there through a bounded hop, and
+//! HidHide waits for the program's own HidHide check only a moment.
 
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Weak};
+use std::time::Duration;
 
+use gremlin_core::facts::Facts;
 use gremlin_core::owners::ConfigOwner;
 use gremlin_core::script_list::ScriptView;
 use gremlin_os_win::diagnostics::RunningSection;
+use gremlin_ui::main_thread_qt::QtMainThread;
 use serde_json::{json, Value};
 
-use crate::shell::{data_calls, device_calls, dump_calls, osc_diag_calls};
+use crate::shell::{data_calls, device_calls, dump_calls, osc_diag_calls, profile_calls};
 use crate::test_mode::Engine;
+use crate::tester_wiring::TesterWiring;
 
 /// How many crash-list rows of each kind go in (as `crash.list` gives by default).
 const CRASH_ROWS: usize = crate::shell::crash_calls::DEFAULT_LIMIT;
+
+/// How long the window's thread gets to answer the State section's window fields.
+const WINDOW_LIMIT: Duration = Duration::from_secs(3);
 
 /// One read over a control API call's owner: the call's answer, or why it couldn't be read.
 pub(crate) type CallRead = Arc<dyn Fn() -> Result<Value, String> + Send + Sync>;
@@ -32,6 +41,8 @@ pub(crate) type ScriptsRead = Arc<dyn Fn() -> Option<Vec<ScriptView>> + Send + S
 
 /// The reads of the sections whose owners sit behind the control API's call parts.
 pub(crate) struct CallReads {
+    /// The `state` call's answer: the engine's part and the window's own fields.
+    pub state: CallRead,
     /// `program.stacks`' sample (without opening the symbol files).
     pub stacks: CallRead,
     /// `hidhide.state` (without the HID device list).
@@ -44,32 +55,42 @@ pub(crate) struct CallReads {
 }
 
 impl CallReads {
-    /// The program's reads; `engine` is the program's (HidHide's call parts need it), `config`
-    /// the settings owner HidHide's saved setup is read from.
+    /// The program's reads; `engine` is the program's (the state and HidHide's call parts need
+    /// it), `config` the settings owner HidHide's saved setup is read from, `hidhide` the
+    /// program's HidHide driver and watch (none: HidHide isn't read).
     pub(crate) fn program(
         engine: Weak<Engine>,
         config: Arc<dyn ConfigOwner>,
         test_mode: bool,
+        hidhide: Option<TesterWiring>,
     ) -> Self {
+        let closing = || "The program is closing.".to_owned();
+        let for_state = engine.clone();
         Self {
+            state: Arc::new(move || {
+                let engine = for_state.upgrade().ok_or_else(closing)?;
+                Ok(profile_calls::state_now(
+                    engine,
+                    profile_calls::program_window(),
+                    &QtMainThread,
+                    WINDOW_LIMIT,
+                ))
+            }),
             stacks: Arc::new(|| Ok(dump_calls::sample_now(&dump_calls::WindowsSource))),
             hidhide: Arc::new(move || {
-                let engine = engine
-                    .upgrade()
-                    .ok_or_else(|| "The program is closing.".to_owned())?;
-                device_calls::hidhide_now(engine, Arc::clone(&config), test_mode)
-                    .map_err(|e| e.text)
+                let engine = engine.upgrade().ok_or_else(closing)?;
+                let wiring = hidhide
+                    .as_ref()
+                    .ok_or_else(|| "HidHide isn't set up yet.".to_owned())?;
+                device_calls::hidhide_now(
+                    engine,
+                    Arc::clone(&config),
+                    test_mode,
+                    Arc::clone(&wiring.driver),
+                    &wiring.watch,
+                )
             }),
-            screens: Arc::new(|| {
-                let screens = crate::env_wiring::screens_now(gremlin_core::facts::global());
-                if screens.is_null() {
-                    return Err("The screens aren't read yet.".to_owned());
-                }
-                match screens.get("error").and_then(Value::as_str) {
-                    Some(why) => Err(why.to_owned()),
-                    None => Ok(screens),
-                }
-            }),
+            screens: Arc::new(|| screens_read(gremlin_core::facts::global())),
             osc: Arc::new(|| {
                 osc_diag_calls::answer_now()
                     .ok_or_else(|| "The OSC check isn't set up yet.".to_owned())
@@ -85,6 +106,19 @@ impl CallReads {
     }
 }
 
+/// The facts `screens` section as the Running now file reads it: why not, when its reader
+/// failed (its hop to the window's thread timed out) or nobody registered it yet.
+fn screens_read(facts: &Facts) -> Result<Value, String> {
+    let screens = crate::env_wiring::screens_now(facts);
+    if screens.is_null() {
+        return Err("The screens aren't read yet.".to_owned());
+    }
+    match screens.get("error").and_then(Value::as_str) {
+        Some(why) => Err(why.to_owned()),
+        None => Ok(screens),
+    }
+}
+
 /// What the Running now file reads beside the engine and the logs folder.
 pub(crate) struct RunningNow {
     /// `<data folder>/diagnostics` (`crash.list`'s folder, [`super::diagnostics_dir`]).
@@ -97,7 +131,7 @@ impl RunningNow {
     pub(crate) fn sections(&self, engine: Option<&Engine>, logs: &Path) -> Vec<RunningSection> {
         let mut out = Vec::new();
         if let Some(engine) = engine {
-            out.push(state(engine));
+            out.push(state(&self.reads.state));
             out.push(threads(engine));
         }
         out.push(stacks(&self.reads.stacks));
@@ -152,19 +186,12 @@ fn from_call(
     }
 }
 
-/// The `state` call's engine part (the version, profile, Run, mode, tracing, Health count) and
-/// how the previous run ended; the window's own facts (read on its thread) are not here.
-fn state(engine: &Engine) -> RunningSection {
-    let mut state = engine.state();
-    if let Some(map) = state.as_object_mut() {
-        map.insert("previous_exit".into(), crate::previous_run::state_json());
-    }
-    let run = state["run"].as_str().unwrap_or_default().to_owned();
-    RunningSection {
-        id: "state",
-        full: Ok(pretty(&state)),
-        short: format!("Run: {run}"),
-    }
+/// The `state` call's answer (the version, profile, Run, mode, tracing, Health count, the
+/// window's own fields and how the previous run ended).
+fn state(read: &CallRead) -> RunningSection {
+    from_call("state", read, |answer| {
+        format!("Run: {}", answer["run"].as_str().unwrap_or("unknown"))
+    })
 }
 
 /// The program's threads and timers (the thread registry) and the input thread's beat and

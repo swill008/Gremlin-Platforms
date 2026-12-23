@@ -67,6 +67,8 @@ impl AppProgram {
         });
         app_shim::engine_set_context_object(engine, "backend", window.installed.backend);
         app_shim::engine_set_context_object(engine, "uiState", window.installed.ui_state);
+        // Save Diagnostics' Running now reads the window's own `state` fields (01 S254).
+        crate::shell::profile_calls::set_program_window(window.installed.backend);
         // The signal hub as a QObject (made by `install_program_types`).
         app_shim::engine_set_context_object(engine, "signal", gremlin_ui::signal_object::address());
         // `whatsNew` was made first, in `install_screens`: before the Update model records the
@@ -141,6 +143,7 @@ impl AppProgram {
                     Arc::downgrade(engine),
                     Arc::clone(config) as _,
                     self.test_mode(),
+                    crate::tester_wiring::program(),
                 ),
             },
         };
