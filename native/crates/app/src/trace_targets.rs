@@ -50,15 +50,21 @@ pub(crate) struct ProgramTraceTargets {
     engine: Weak<Engine>,
     tracer: Tracer,
     seen: LastSeen,
+    library: LibrarySeen,
 }
 
 impl ProgramTraceTargets {
     pub(crate) fn new(devices: Arc<DeviceList>, engine: &Arc<Engine>, tracer: Tracer) -> Self {
+        let seen = LastSeen::default();
+        // A last-seen time that arrives later makes the open tab build its list again.
+        let changed = tracer.clone();
+        seen.on_ready(Arc::new(move || changed.notify_changed()));
         Self {
             devices,
             engine: Arc::downgrade(engine),
             tracer,
-            seen: LastSeen::default(),
+            seen,
+            library: Arc::new(library_seen),
         }
     }
 }
@@ -176,7 +182,7 @@ impl gremlin_ui::backends::trace::TraceTargets for ProgramTraceTargets {
                 .as_ref()
                 .map_or_else(String::new, |e| e.device_shown_name(uid))
         };
-        tree_devices(&self.tracer, found, &name_of, &self.seen, &library_seen)
+        tree_devices(&self.tracer, found, &name_of, &self.seen, &self.library)
     }
 
     fn targets(&self, device: &str) -> HashMap<(String, i32), String> {

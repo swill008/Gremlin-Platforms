@@ -1072,4 +1072,5 @@ fn path_names_follow_pathlib() {
 
 #[cfg(feature = "qt_base")]
 mod qt_model;
+mod ring;
 mod rows;

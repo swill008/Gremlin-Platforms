@@ -93,6 +93,8 @@ fn mark(text: &str, base: &std::path::Path) -> String {
 /// The state the generator's `state()` recorded.
 fn state(r: &Rig) -> Json {
     let b = &r.backend;
+    // The writer thread has every line on disk and the numbers read (`path` waits for it).
+    let _ = b.path();
     let lines: Vec<Json> = b
         .lines()
         .into_iter()

@@ -54,7 +54,9 @@ impl Tracer {
                 last_raw: HashMap::new(),
                 last_written: HashMap::new(),
                 file: None,
+                config_slot: Arc::default(),
                 config: None,
+                unread: BTreeSet::new(),
                 hooks: Vec::new(),
                 closing_hooks: Vec::new(),
                 providers: Vec::new(),
@@ -97,6 +99,12 @@ impl Tracer {
 
     pub fn since(&self) -> Option<SystemTime> {
         self.state().since
+    }
+
+    /// Runs the change hooks: something the Trace tab shows changed outside the tracer (a
+    /// device's last-seen time was read), so the open tab builds its list again.
+    pub fn notify_changed(&self) {
+        self.run_hooks();
     }
 
     pub(super) fn run_hooks(&self) {

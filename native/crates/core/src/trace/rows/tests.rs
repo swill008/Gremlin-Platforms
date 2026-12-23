@@ -168,6 +168,7 @@ fn a_ticked_row_writes_at_its_point_only_while_tracing_is_on() {
         ("gremlin-ctl", r#"{"call":"state"}"#, false)
     );
     assert!(lines.iter().all(|l| l.point != FILE && l.point != FRAMES));
+    t.file_sync();
     let file = std::fs::read_to_string(dir.join(FILE_NAME)).unwrap();
     assert!(
         file.contains(r#"gremlin-ctl  API  {"call":"state"}"#),

@@ -8,62 +8,116 @@
 
 use std::collections::{HashMap, HashSet};
 use std::path::Path;
-use std::sync::Mutex;
+use std::sync::{Arc, Mutex};
 
 use gremlin_core::modules::UNNAMED_DEVICE;
 use gremlin_core::pytext;
 use gremlin_core::sync::lock;
 use gremlin_core::trace::{parse_uuid, uuid_text, DeviceKey, Tracer};
 use gremlin_ui::trace_window::Device;
+
+use super::LibrarySeen;
 use serde_json::Value;
 
 /// Each unplugged device's last-seen time ("YYYY-MM-DD HH:MM", local), by its key.
 pub(crate) type Times = HashMap<DeviceKey, Option<String>>;
 
+/// Tells the Trace tab its list can be built again (the last-seen times arrived).
+pub(crate) type Ready = Arc<dyn Fn() + Send + Sync>;
+
+#[derive(Default)]
+struct Held {
+    times: Mutex<Times>,
+    /// Devices being read now.
+    pending: Mutex<HashSet<DeviceKey>>,
+    ready: Mutex<Option<Ready>>,
+}
+
 /// The last-seen times of the unplugged devices, each kept while its device stays in the set of
 /// unplugged devices with trace settings. Every list build (each click, every change hook) asks.
-/// A read happens only when a device joins the set: at the first build that lists it, when a
+/// A read starts only when a device joins the set: at the first build that lists it, when a
 /// stick with trace settings is unplugged, or when a device not plugged in gains a setting
 /// through `trace.set`. It covers the joining devices only, with one read of device-history.log
-/// and at most one of the Device Library, and runs on the thread that builds the list (the
-/// window's, for the Trace tab) with this cache free. A device that leaves the set (plugged in,
-/// or its last setting cleared) and an empty set read nothing; a click on the tab cannot add a
-/// device to the set, so a click reads no file.
+/// and at most one of the Device Library, and runs on its own thread, never on the thread that
+/// builds the list (the window's, for the Trace tab): the list shows the device without its
+/// time at first, and the `ready` callback tells the tab to build it again when the time has
+/// arrived. A device that leaves the set (plugged in, or its last setting cleared) and an empty
+/// set read nothing; a click on the tab cannot add a device to the set, so a click reads no
+/// file.
 #[derive(Default)]
 pub(crate) struct LastSeen {
-    held: Mutex<Times>,
+    held: Arc<Held>,
 }
 
 impl LastSeen {
-    /// The times of `unplugged`; `read` is called only for the keys not held yet, and not at
-    /// all when every key is held (an empty set included).
+    /// What to call when a read has finished (the Trace tab builds its list again).
+    pub(crate) fn on_ready(&self, ready: Ready) {
+        *lock(&self.held.ready) = Some(ready);
+    }
+
+    /// The times held for `unplugged`; `read` runs on a thread of its own, only for the keys
+    /// neither held nor being read, and not at all when every key is one of those (an empty
+    /// set included). A key being read has no time yet.
     pub(crate) fn of(
         &self,
         unplugged: &[DeviceKey],
-        read: impl FnOnce(&[DeviceKey]) -> Times,
+        read: impl FnOnce(&[DeviceKey]) -> Times + Send + 'static,
     ) -> Times {
-        let (mut times, joined) = {
-            let mut held = lock(&self.held);
+        let (times, joined) = {
+            let mut held = lock(&self.held.times);
             held.retain(|key, _| unplugged.contains(key));
+            let mut pending = lock(&self.held.pending);
             let joined: Vec<DeviceKey> = unplugged
                 .iter()
                 .copied()
-                .filter(|key| !held.contains_key(key))
+                .filter(|key| !held.contains_key(key) && !pending.contains(key))
                 .collect();
+            pending.extend(joined.iter().copied());
             (held.clone(), joined)
         };
         if joined.is_empty() {
             return times;
         }
-        // The cache is free while the files are read.
-        let found = read(&joined);
-        let mut held = lock(&self.held);
-        for key in joined {
-            let seen = found.get(&key).cloned().flatten();
-            held.insert(key, seen.clone());
-            times.insert(key, seen);
+        let shared = Arc::clone(&self.held);
+        let keys = joined.clone();
+        let started = gremlin_core::threads::start(
+            "trace last seen",
+            move || {
+                // No lock is held while the files are read.
+                let found = read(&keys);
+                {
+                    let mut held = lock(&shared.times);
+                    for key in &keys {
+                        held.insert(*key, found.get(key).cloned().flatten());
+                    }
+                    lock(&shared.pending).retain(|key| !keys.contains(key));
+                }
+                let ready = lock(&shared.ready).clone();
+                if let Some(ready) = ready {
+                    ready();
+                }
+            },
+            None,
+        );
+        if started.is_err() {
+            lock(&self.held.pending).retain(|key| !joined.contains(key));
         }
         times
+    }
+
+    /// Waits (bounded) until no read is running (tests).
+    #[cfg(test)]
+    pub(crate) fn idle(&self) {
+        for _ in 0..500 {
+            if lock(&self.held.pending).is_empty() {
+                return;
+            }
+            gremlin_core::clock::Clock::sleep(
+                &gremlin_core::clock::SystemClock,
+                std::time::Duration::from_millis(10),
+            );
+        }
+        panic!("the last-seen read did not finish");
     }
 }
 
@@ -183,7 +237,7 @@ pub(crate) fn tree_devices(
     plugged: Vec<Device>,
     name_of: &dyn Fn(&str) -> String,
     seen: &LastSeen,
-    library: &dyn Fn(&[String]) -> Vec<Option<String>>,
+    library: &LibrarySeen,
 ) -> Vec<Device> {
     let connected: HashSet<DeviceKey> = plugged.iter().filter_map(|d| parse_uuid(&d.uid)).collect();
     let mut out: Vec<Device> = plugged
@@ -201,14 +255,16 @@ pub(crate) fn tree_devices(
         .copied()
         .filter(|key| !connected.contains(key))
         .collect();
-    let times = seen.of(&unplugged, |keys| {
+    let tracer = tracer.clone();
+    let library = Arc::clone(library);
+    let times = seen.of(&unplugged, move |keys| {
         let history = tracer
             .file_path()
             .and_then(|file| file.parent().map(Path::to_path_buf))
             .map(|logs| crate::device_history::read(&logs).0)
             .unwrap_or_default();
         let offset_of = |at: i64| gremlin_os_win::process_paths::local_offset(at);
-        last_seen_times(keys, &history, &offset_of, library)
+        last_seen_times(keys, &history, &offset_of, &*library)
     });
     out.extend(unplugged_devices(&settings, &connected, name_of, &times));
     out
@@ -312,12 +368,23 @@ mod tests {
         let tracer = Tracer::new(std::sync::Arc::new(gremlin_core::clock::SystemClock), None);
         tracer.set_device(GONE, true);
         let seen = LastSeen::default();
-        let asked: Mutex<Vec<Vec<String>>> = Mutex::new(Vec::new());
-        let library = |uids: &[String]| {
-            asked.lock().unwrap().push(uids.to_vec());
+        let readied = Arc::new(AtomicUsize::new(0));
+        let counted = Arc::clone(&readied);
+        seen.on_ready(Arc::new(move || {
+            counted.fetch_add(1, Ordering::SeqCst);
+        }));
+        let asked: Arc<Mutex<Vec<Vec<String>>>> = Arc::default();
+        let log = Arc::clone(&asked);
+        let library: LibrarySeen = Arc::new(move |uids: &[String]| {
+            log.lock().unwrap().push(uids.to_vec());
             vec![Some("2026-12-16T17:25:48".to_owned()); uids.len()]
-        };
+        });
         let build = || tree_devices(&tracer, Vec::new(), &|_| String::new(), &seen, &library);
+        // The first build shows the device at once, without its time: the read is on its own
+        // thread, and the tab is told when it is done.
+        assert_eq!(build()[0].last_seen, None);
+        seen.idle();
+        assert_eq!(readied.load(Ordering::SeqCst), 1);
         let first = build();
         assert_eq!(first[0].last_seen.as_deref(), Some("2026-12-16 17:25"));
         for _ in 0..3 {
@@ -327,6 +394,7 @@ mod tests {
         // Another device not plugged in joins: only it is read, once.
         tracer.set_oos(OTHER, true);
         assert_eq!(build().len(), 2);
+        seen.idle();
         assert_eq!(
             *asked.lock().unwrap(),
             [vec![uuid_text(GONE)], vec![uuid_text(OTHER)]]
@@ -335,19 +403,22 @@ mod tests {
         let fresh = LastSeen::default();
         let both = tree_devices(&tracer, Vec::new(), &|_| String::new(), &fresh, &library);
         assert_eq!(both.len(), 2);
+        fresh.idle();
         assert_eq!(asked.lock().unwrap().len(), 3);
         assert_eq!(asked.lock().unwrap()[2].len(), 2);
         // A device leaves the set (its last setting cleared): nothing is read.
-        let reads = AtomicUsize::new(0);
-        let held = seen.of(&[OTHER], |_| {
-            reads.fetch_add(1, Ordering::SeqCst);
+        let reads = Arc::new(AtomicUsize::new(0));
+        let counted = Arc::clone(&reads);
+        let held = seen.of(&[OTHER], move |_| {
+            counted.fetch_add(1, Ordering::SeqCst);
             Times::new()
         });
         assert_eq!(reads.load(Ordering::SeqCst), 0, "the set only shrank");
         assert_eq!(held[&OTHER].as_deref(), Some("2026-12-16 17:25"));
         // Every setting cleared: nothing left to read for, and no read.
-        let none = seen.of(&[], |_| {
-            reads.fetch_add(1, Ordering::SeqCst);
+        let counted = Arc::clone(&reads);
+        let none = seen.of(&[], move |_| {
+            counted.fetch_add(1, Ordering::SeqCst);
             Times::new()
         });
         assert!(none.is_empty());
@@ -361,11 +432,13 @@ mod tests {
         assert!(build().is_empty());
         assert_eq!(asked.lock().unwrap().len(), 3);
         // A device that left and comes back is read again (it was seen in between).
-        let again = seen.of(&[GONE], |keys| {
-            reads.fetch_add(1, Ordering::SeqCst);
+        let counted = Arc::clone(&reads);
+        seen.of(&[GONE], move |keys| {
+            counted.fetch_add(1, Ordering::SeqCst);
             keys.iter().map(|k| (*k, None)).collect()
         });
+        seen.idle();
         assert_eq!(reads.load(Ordering::SeqCst), 1);
-        assert_eq!(again[&GONE], None);
+        assert_eq!(seen.of(&[GONE], |_| Times::new())[&GONE], None);
     }
 }

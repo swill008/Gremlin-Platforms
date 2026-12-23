@@ -136,26 +136,10 @@ impl State {
             return;
         }
         let Some(dir) = self.dir.clone() else { return };
-        let path = dir.join(FILE_NAME);
-        if std::fs::create_dir_all(&dir).is_err() {
-            log::error!(target: "system", "Could not open the trace file");
-            return;
-        }
-        match open_append(&path) {
-            Ok((file, size)) => {
-                self.file = Some(FileState {
-                    path,
-                    file: Some(file),
-                    size,
-                });
-            }
-            Err(error) => {
-                log::error!(target: "system", "Could not open the trace file: {error}");
-            }
-        }
+        self.file = file_io::Writer::start(dir, Arc::clone(&self.clock), self.config_slot.clone());
     }
 
-    /// trace.log's size limit in MB: Options › Logs' **Trace file (trace.log) up to (MB)**, read
+    /// trace.log's size limit in MB: Options > Logs' **Trace file (trace.log) up to (MB)**, read
     /// through its one owner (`log_file::limits::TRACE_MAX_MB`, 01 S248), which checks `exists`
     /// first, so no error is logged under this lock. Before the settings are given: its default.
     pub(super) fn max_mb(&self) -> u32 {
@@ -168,40 +152,10 @@ impl State {
         u32::try_from(mb).unwrap_or(u32::MAX)
     }
 
+    /// Queues a line for the file; the writer thread appends it (and rolls the file over).
     pub(super) fn write_file(&mut self, text: &str) {
-        let max = u64::from(self.max_mb()) * 1024 * 1024;
-        let Some(state) = self.file.as_mut() else {
-            return;
-        };
-        // The rotation check adds the line's length in characters (and its newline) to
-        // the file's size; its text mode writes the newline as CR LF on Windows.
-        let bytes = text.chars().count() as u64 + 1;
-        let written = if cfg!(windows) {
-            format!("{text}\r\n")
-        } else {
-            format!("{text}\n")
-        };
-        if state.file.is_none() {
-            // Reopened (append) after a clear.
-            if let Ok((file, size)) = open_append(&state.path) {
-                state.file = Some(file);
-                state.size = size;
-            }
-        }
-        if max > 0 && state.file.is_some() && state.size + bytes >= max {
-            state.file = None;
-            let older = older_path(&state.path);
-            let _ = std::fs::remove_file(&older);
-            let _ = std::fs::rename(&state.path, &older);
-            if let Ok((file, size)) = open_append(&state.path) {
-                state.file = Some(file);
-                state.size = size;
-            }
-        }
-        if let Some(file) = state.file.as_mut() {
-            if file.write_all(written.as_bytes()).is_ok() {
-                state.size += written.len() as u64;
-            }
+        if let Some(writer) = self.file.as_ref() {
+            writer.line(text);
         }
     }
 

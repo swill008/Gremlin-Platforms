@@ -37,6 +37,7 @@ use crate::trace_memory::{MemoryPart, QtCategory};
 use crate::trace_response::{Part as ResponsePart, Response};
 
 mod control;
+mod file_io;
 mod labels;
 mod lines;
 mod options;
@@ -47,6 +48,7 @@ mod switches;
 #[cfg(test)]
 mod tests;
 
+pub use file_io::FileFacts;
 pub use labels::{DeviceCounts, PlainRow};
 pub use options::register_options;
 pub use rows::Row;
@@ -332,12 +334,6 @@ pub fn output_name(kind: Kind, index: u32) -> String {
     }
 }
 
-struct FileState {
-    path: PathBuf,
-    file: Option<File>,
-    size: u64,
-}
-
 struct State {
     clock: Arc<dyn Clock>,
     offset: Option<UtcOffset>,
@@ -383,7 +379,12 @@ struct State {
     last_raw: HashMap<InputKey, (f64, SystemTime)>,
     last_written: HashMap<(u32, Kind, u32), (f64, SystemTime)>,
 
-    file: Option<FileState>,
+    /// trace.log's writer thread (started with the folder).
+    file: Option<file_io::Writer>,
+    /// Where the writer reads the size limit.
+    config_slot: file_io::ConfigSlot,
+    /// Saved rows that were not valid JSON at the load: never written back.
+    unread: BTreeSet<&'static str>,
     /// The settings the ticks, sizes and rates are saved in (see [`Tracer::attach_config`]).
     config: Option<Arc<Config>>,
 

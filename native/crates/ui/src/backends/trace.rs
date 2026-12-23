@@ -21,7 +21,9 @@ use gremlin_core::trace_memory::{MemoryPart, QtCategory};
 use gremlin_core::trace_response::Part as ResponsePart;
 use gremlin_os_win::process_paths;
 
-use crate::trace_window::{Device, DeviceCounts, Line, Ticks, TraceEnv, FILE_NAME};
+#[cfg(test)]
+use crate::trace_window::FILE_NAME;
+use crate::trace_window::{Device, DeviceCounts, Line, Ticks, TraceEnv};
 
 /// The connected joystick devices and where their controls go.
 pub trait TraceTargets: Send + Sync {
@@ -56,12 +58,8 @@ impl RustTraceBackend {
         self
     }
 
-    fn older(&self) -> std::path::PathBuf {
-        let mut name = self.path().into_os_string();
-        name.push(".1");
-        name.into()
-    }
-
+    /// trace.log's path (tests; the file's lines are on disk when this returns).
+    #[cfg(test)]
     fn path(&self) -> std::path::PathBuf {
         self.tracer
             .file_path()
@@ -123,21 +121,22 @@ impl TraceEnv for RustTraceBackend {
         self.tracer.clear_notice();
     }
 
+    // The four file numbers come from the tracer's writer thread (it reads the disk and keeps
+    // them), so a poll of the tab never touches the disk on the window's thread.
     fn file_size(&self) -> u64 {
-        // `file_path().stat().st_size`, 0 when it can't be read.
-        std::fs::metadata(self.path()).map_or(0, |m| m.len())
+        self.tracer.file_facts().size
     }
 
     fn main_is_file(&self) -> bool {
-        self.path().is_file()
+        self.tracer.file_facts().main_is_file
     }
 
     fn older_is_file(&self) -> bool {
-        self.older().is_file()
+        self.tracer.file_facts().older_is_file
     }
 
     fn older_size(&self) -> Option<u64> {
-        std::fs::metadata(self.older()).ok().map(|m| m.len())
+        self.tracer.file_facts().older_size
     }
 
     fn max_mb(&self) -> i64 {

@@ -312,20 +312,52 @@ pub struct TraceLines {
 }
 
 impl TraceLines {
-    pub fn show(&mut self, rows: Vec<Shown>, ops: &mut Vec<ModelOp>) {
+    /// Shows `rows`, telling the list what changed. The ring (5000 lines) drops its oldest
+    /// line for each new one once full, so the old rows are matched against the new ones
+    /// from the front: the lines that fell off are removed there and the new ones appended,
+    /// never a reset (a reset sends the view back to the top and stops it following).
+    pub fn show(&mut self, rows: Vec<Shown>, ops: &mut Vec<ModelOp>, slid: bool) {
         let old = self.rows.len();
-        if rows.len() >= old && rows[..old] == self.rows[..] {
-            if rows.len() > old {
+        if let Some(dropped) = Self::dropped(&self.rows, &rows, slid) {
+            if dropped > 0 {
+                ops.push(ModelOp::Remove {
+                    first: 0,
+                    last: dropped - 1,
+                });
+            }
+            if rows.len() > old - dropped {
                 ops.push(ModelOp::Insert {
-                    first: old,
+                    first: old - dropped,
                     last: rows.len() - 1,
                 });
+            }
+            if dropped > 0 || rows.len() > old {
                 self.rows = rows;
             }
             return;
         }
         ops.push(ModelOp::Reset);
         self.rows = rows;
+    }
+
+    /// How many of `old`'s first rows are gone from `new` when `new` is `old` without them and
+    /// with rows added at the end; none when it is anything else.
+    fn dropped(old: &[Shown], new: &[Shown], slid: bool) -> Option<usize> {
+        if old.is_empty() {
+            return Some(0);
+        }
+        if !slid {
+            let kept = new.len() >= old.len() && new[..old.len()] == *old;
+            return kept.then_some(0);
+        }
+        // The new rows start at the first old row that is still there.
+        let start = if new.is_empty() {
+            return None;
+        } else {
+            old.iter().position(|row| *row == new[0])?
+        };
+        let kept = &old[start..];
+        (new.len() >= kept.len() && new[..kept.len()] == *kept).then_some(start)
     }
 }
 
@@ -546,7 +578,7 @@ impl TraceView {
     pub fn set_find(&mut self, value: &str) {
         if self.find != value {
             self.find = value.to_string();
-            self.apply();
+            self.apply(false);
             self.events.push(Event::Changed);
         }
     }
@@ -556,12 +588,14 @@ impl TraceView {
     pub fn set_warnings_only(&mut self, value: bool) {
         if self.warnings_only != value {
             self.warnings_only = value;
-            self.apply();
+            self.apply(false);
             self.events.push(Event::Changed);
         }
     }
 
-    fn apply(&mut self) {
+    /// Shows the lines again; `slid` is true only when the ring itself moved on (a refresh
+    /// with the same filters), the one case where lines leave the front without a reset.
+    fn apply(&mut self, slid: bool) {
         let shown_points: HashSet<&str> = POINTS
             .iter()
             .filter(|(n, _)| self.points.contains(*n))
@@ -585,12 +619,14 @@ impl TraceView {
             .cloned()
             .collect();
         let rows = fold::fold(rows, &self.open_states, search.is_blank());
-        let before = self.lines.rows.len();
+        let (before, count) = (self.lines.rows.len(), rows.len());
         let mut ops = Vec::new();
-        let count = rows.len();
-        self.lines.show(rows, &mut ops);
+        self.lines.show(rows, &mut ops, slid);
+        // New lines at the end: the view follows them (also when the full ring dropped as many
+        // lines from the front as were added, so the count did not grow).
+        let added = ops.iter().any(|op| matches!(op, ModelOp::Insert { .. }));
         self.events.extend(ops.into_iter().map(Event::Lines));
-        if count > before {
+        if added || count > before {
             self.events.push(Event::LinesAdded);
         }
     }
@@ -651,7 +687,7 @@ impl TraceView {
         if current != self.version {
             self.version = current;
             self.all = env.lines();
-            self.apply();
+            self.apply(true);
             notify = true;
         }
         if notify {
@@ -736,7 +772,7 @@ impl TraceView {
         if !self.open_states.remove(&id) {
             self.open_states.insert(id);
         }
-        self.apply();
+        self.apply(false);
         self.events.push(Event::Changed);
     }
 
@@ -820,7 +856,7 @@ impl TraceView {
         } else {
             self.points.remove(name);
         }
-        self.apply();
+        self.apply(false);
         self.events.push(Event::Changed);
     }
 

@@ -18,6 +18,7 @@ fn a_tracer_used_before_it_knows_its_folder_writes_its_file() {
     assert!(!t.take_folder(dir.join("other")), "only once");
     t.set_enabled(true);
     t.event("after the folder");
+    t.file_sync();
     let text = std::fs::read_to_string(dir.join(FILE_NAME)).unwrap();
     assert!(text.contains("after the folder"), "{text}");
     assert!(t.file_size() > 0);
@@ -27,6 +28,7 @@ fn a_tracer_used_before_it_knows_its_folder_writes_its_file() {
     t.set_enabled(true);
     assert!(t.take_folder(late.clone()));
     t.event("second");
+    t.file_sync();
     let text = std::fs::read_to_string(late.join(FILE_NAME)).unwrap();
     assert!(text.contains("second"), "{text}");
 }
@@ -138,6 +140,7 @@ fn lines_match_the_python_module() {
             ("22:13:20.953", "", "EVENT", "Tracing off", false),
         ]
     );
+    t.file_sync();
     let file = std::fs::read_to_string(dir.join("trace.log")).unwrap();
     let file: Vec<&str> = file.lines().filter(|l| !l.contains("  State  ")).collect();
     assert_eq!(
@@ -651,6 +654,7 @@ fn the_file_appends_rolls_over_and_clears() {
     // A second run appends to the same file.
     t.set_enabled(true);
     t.event("second");
+    t.file_sync();
     assert!(t.file_size() > size);
     let text = std::fs::read_to_string(&path).unwrap();
     assert!(text.contains("first") && text.contains("second"));
@@ -664,6 +668,7 @@ fn the_file_appends_rolls_over_and_clears() {
     for i in 0..60 {
         t.event(&format!("filler line number {i} {filler}"));
     }
+    t.file_sync();
     let older = dir.join("trace.log.1");
     assert!(older.exists());
     assert!(t.file_size() < 1024 * 1024);
@@ -673,6 +678,7 @@ fn the_file_appends_rolls_over_and_clears() {
     let older_before = std::fs::read(&older).unwrap();
     assert_eq!(t.clear_file(), Ok(()));
     assert_eq!(std::fs::read(&older).unwrap(), older_before);
+    t.file_sync();
     let after = std::fs::read_to_string(&path).unwrap();
     assert!(after.contains("Trace file cleared"));
     assert!(!after.contains("filler"));
@@ -681,6 +687,7 @@ fn the_file_appends_rolls_over_and_clears() {
         .iter()
         .all(|l| l.detail == "Trace file cleared" || is_date_line(&l.detail)));
     t.event("again");
+    t.file_sync();
     assert!(std::fs::read_to_string(&path)
         .unwrap()
         // The old program's text mode wrote CR LF on Windows (the Trace tab's golden).
@@ -915,10 +922,11 @@ fn ticks_persist_in_config() {
     assert_eq!(text(&config, "hidhide"), "");
 }
 
-/// A saved text that is not JSON stops the read there (the load gives up at the first
-/// error); a saved rate out of range is the first choice.
+/// A saved text that is not JSON is skipped and logged, one row at a time: every good row is
+/// read, and the next save never writes the defaults over the rows that were not read; a saved
+/// rate out of range is the first choice.
 #[test]
-fn a_bad_saved_text_stops_the_read_and_a_bad_number_is_the_default() {
+fn a_bad_saved_text_skips_only_that_row_and_is_never_written_over() {
     let (t, clock, dir) = make("bad");
     let config = config_in(&dir, &clock);
     register_options(&config).unwrap();
@@ -929,16 +937,73 @@ fn a_bad_saved_text_stops_the_read_and_a_bad_number_is_the_default() {
     );
     set("out-of-step", Setting::Text("not json".into()));
     set("hidhide", Setting::Text("on".into()));
+    set("osc", Setting::Text(r#"["receive"]"#.into()));
     set("axis-rate", Setting::Float(75.0));
     t.attach_config(Arc::clone(&config));
     assert!(t.ticked(9, Kind::Axis, 1), "read before the bad text");
-    assert!(!t.hidhide_ticked(), "not read after it");
+    assert!(t.hidhide_ticked(), "read after it too");
+    assert_eq!(
+        t.osc_ticked(),
+        vec![OscArea::Receive],
+        "and every later row"
+    );
+    assert!(!t.oos_ticked(9));
     assert!((t.axis_rate() - 10.0).abs() < f64::EPSILON);
+    // The next save (any tick) leaves the row that was not read as it was saved.
+    t.set_tick(9, Kind::Axis, 2, true);
+    assert_eq!(text(&config, "out-of-step"), "not json");
+    assert!(
+        text(&config, "ticks").contains('2'),
+        "the rows read are saved"
+    );
     // Good values are used.
     set("axis-rate", Setting::Float(2.5));
     let (u, _c, _d) = make("bad2");
     u.attach_config(config);
     assert!((u.axis_rate() - 2.5).abs() < f64::EPSILON);
+}
+
+/// A rollover that cannot move trace.log aside (another program holds it open) deletes
+/// nothing: trace.log.1 stays as it was, the file keeps growing, and the next try waits
+/// instead of repeating on every line.
+#[cfg(windows)]
+#[test]
+fn a_rollover_that_cannot_move_the_file_deletes_nothing_and_backs_off() {
+    use std::os::windows::fs::OpenOptionsExt;
+    let (t, clock, dir) = make("stuck_rotation");
+    let config = config_in(&dir, &clock);
+    register_trace_size(&config);
+    t.attach_config(Arc::clone(&config));
+    config
+        .set("global", "logs", "trace-max-mb", Setting::Int(1))
+        .unwrap();
+    t.set_enabled(true);
+    t.event("first");
+    t.file_sync();
+    let older = dir.join("trace.log.1");
+    std::fs::write(&older, "OLDER COPY").unwrap();
+    // Holds trace.log open without allowing it to be moved (share read and write only).
+    let _holder = std::fs::OpenOptions::new()
+        .read(true)
+        .share_mode(3)
+        .open(dir.join(FILE_NAME))
+        .unwrap();
+    let filler = "x".repeat(20_000);
+    for i in 0..120 {
+        t.event(&format!("filler line number {i} {filler}"));
+    }
+    t.file_sync();
+    assert_eq!(std::fs::read_to_string(&older).unwrap(), "OLDER COPY");
+    assert!(t.file_size() > 1024 * 1024, "the file kept growing");
+    assert_eq!(t.rotations(), 1, "one try, then it waits");
+    // After the wait, with the file free, it rolls over.
+    drop(_holder);
+    clock.step(file_io::ROTATE_BACKOFF + Duration::from_secs(1));
+    t.event("after the wait");
+    t.file_sync();
+    assert_eq!(t.rotations(), 2);
+    assert!(std::fs::read_to_string(&older).unwrap().contains("filler"));
+    let _ = std::fs::remove_dir_all(dir);
 }
 
 /// `set_axis_rate`: saved and applied; a refusal changes nothing. The trace size is the
