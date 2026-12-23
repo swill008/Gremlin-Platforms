@@ -303,7 +303,7 @@ function topics() {
                 + "<li>The <b>Tag</b> checkbox is clear at first, and each window remembers its own. Turning it off turns the tags back into plain text.</li>"
                 + "<li>With <b>Tag</b> on, <b>Enter</b> with nothing new typed does what it did before (open, next match).</li>"
                 + "<li>A tag matches exactly what it says. Text you're still typing matches as loosely as before.</li>"
-                + "<li>Layers and Chips have no Tag select and no tags. Only the <b>×</b> and a double-click clear them.</li>"
+                + "<li>Layers and Chips have no <b>Tag</b> checkbox and no tags. Only the <b>×</b> and a double-click clear them.</li>"
                 + "<li>Dropdown lists of 10 or more entries have a search box. Type part of a name, then pick with Up, Down and Enter.</li>"
                 + "</ul>",
             related: ["getting-started-menus", "getting-started-using-help", "tools-search"]
@@ -621,7 +621,7 @@ function topics() {
             title: "A device is missing or seen twice",
             body: "<p>Find the case that matches what you see.</p>"
                 + "<ul>"
-                + "<li>If a device isn't on Home, right-click empty space on Home and check <b>Hidden Cards</b>.</li>"
+                + "<li>If a device isn't on Home, right-click empty space on Home and choose <b>Hidden Cards</b>.</li>"
                 + "<li>If a game sees both the stick and vJoy, hide the stick with <b>HidHide</b> <a href=\"open:tools.hidhide\">Open ›</a>.</li>"
                 + "<li>If your bindings belong to a stick you replaced, open the <b>Device Library</b> <a href=\"open:tools.deviceLibrary\">Open ›</a> and use <b>Copy to Another Stick…</b> from the old stick.</li>"
                 + "<li>If both sticks are plugged in, use <b>Swap with Another Stick…</b> to swap their bindings.</li>"
@@ -691,7 +691,7 @@ function topics() {
                 + "<li>Select or clear a whole part, or single files.</li>"
                 + "<li>A part's checkbox shows a dash when only some of its files are selected.</li>"
                 + "<li><b>All</b> selects every file, <b>None</b> clears every file except the report, which is always included, and <b>Suggested</b> goes back to the usual choice. Suggested has a blue edge while the selection matches it.</li>"
-                + "<li>The total beside <b>Save…</b> is the zip's real size, so you can see whether it fits an upload limit.</li>"
+                + "<li>The total beside <b>Save…</b> reads \"About X MB\", the packed size of the selected files, so you can see whether it fits an upload limit. It reads \"Nothing selected\" when no file is selected.</li>"
                 + "<li>Under <b>Please describe your issue here</b>, type what you were doing, what you expected and what happened. It goes at the top of README.txt.</li>"
                 + "<li>The privacy check runs after the list shows. While it works, its box shows \"Checking the files for private details…\" with a progress bar.</li>"
                 + "<li>You can change the list or save at once, because the check only warns. If it finds lines that may hold private details, clear the file that holds them, or save anyway.</li>"

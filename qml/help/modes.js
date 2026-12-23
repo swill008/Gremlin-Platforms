@@ -155,7 +155,7 @@ function topics() {
                     "Only the letting go happens in the mode you pressed in. Actions set to run on press only, or on release only, don't run there. Axis moves go to the new mode only.",
                     "Map to Mouse motion stops on a mode change, unless the input has the same binding in the new mode.",
                     "With <b>Refresh axis on mode change</b> <a href=\"show:option/Refresh axis on mode change\">Show me ›</a> on, each axis's position is sent again after a mode change.",
-                    "At <b>Stop</b>, a Temporary mode ends, and the mode you were in before the Temporary mode becomes the mode shown.",
+                    "When the profile stops, a Temporary mode ends, and the mode you were in before the Temporary mode becomes the mode shown.",
                     "The program remembers the mode the profile last ran in for <b>Last Active</b>. Picking a mode in the <b>Mode</b> box while the profile is stopped doesn't count. See <a href=\"topic:options-profile-profile-settings\">Profile Settings</a>.",
                     "When you come back to a mode on your path, see <a href=\"topic:modes-cycle-resolution\">Come back to a mode you passed</a>."
                 ]),
