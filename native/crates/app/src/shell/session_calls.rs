@@ -13,10 +13,11 @@
 //!   (`input_entry_holds`). With `expect` (an
 //!   expectation file, JSON lines of `session_file::Output`) the outputs `test.read_outputs`
 //!   lists after each entry, from the first replayed input on (the Run's own start-up and
-//!   settling writes before it are left out), are compared, in order and value, each time
-//!   within `tolerance_ms` [10], and the first difference is answered; when that file does
-//!   not exist yet, it is written from this replay's outputs (answer 7 a: record once,
-//!   compare later; to-do 245);
+//!   settling writes before it are left out), value changes only (`Values`: a write of the
+//!   value an output already has is left out, so the Run's settling writes between the
+//!   inputs are too), are compared, in order and value, each time within `tolerance_ms`
+//!   [10], and the first difference is answered; when that file does not exist yet, it is
+//!   written from this replay's outputs (answer 7 a: record once, compare later; to-do 245);
 //! - outside test mode it needs `confirm: true` and a Run going (setting 11) and runs in the
 //!   background (answer 8 a, `background`): the call answers at once, and
 //!   `session.replay {status: true}` (a read; `wait.until` may poll it) follows it to the end.
@@ -26,7 +27,7 @@
 //! Every button, hat and key the replay left pressed is let go at the end (outside test
 //! mode), at a stop and on any error, as `perf.latency` lets go of what it pressed (S90).
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::io::Write;
 use std::path::{Path, PathBuf};
@@ -98,9 +99,10 @@ pub(crate) fn register(api: &Arc<ControlApi>, parts: Parts) {
              test.send_input, with the recorded control calls and window actions), answering \
              when done; with expect (JSON lines of {t_ms, output, value}, t_ms counted from \
              the first replayed input) it compares the outputs from the first replayed input \
-             on, in order and value, each time within tolerance_ms (default 10; 0 is exact), \
-             and answers the first difference and the tolerance used, or writes that file \
-             from this replay's outputs when it does not exist yet. Outside test mode it \
+             on, value changes only (a write of the value an output already has is left \
+             out), in order and value, each time within tolerance_ms (default 10; 0 is \
+             exact), and answers the first difference and the tolerance used, or writes that \
+             file from this replay's outputs when it does not exist yet. Outside test mode it \
              needs confirm: true and a Run going, replays the input events only, through \
              input.simulate, in the background: it answers at once, and status: true \
              (wait.until may poll it) follows it to the end. Every button, hat and key it \
@@ -116,7 +118,8 @@ pub(crate) fn register(api: &Arc<ControlApi>, parts: Parts) {
             "expect",
             Arg::new(ArgType::Str).help(
                 "Test mode: an expectation file's full path; written from this replay's \
-                 outputs (from the first replayed input on) when it does not exist yet.",
+                 outputs (from the first replayed input on, value changes only) when it does \
+                 not exist yet.",
             ),
         )
         .arg(
@@ -476,8 +479,8 @@ fn out_of_time() -> CallError {
     CallError::new("The call's time limit is near.", Code::Timeout)
 }
 
-/// Test mode: every entry in order; with `expect`, the outputs from the first replayed input
-/// on, their times counted from it, compared or written.
+/// Test mode: every entry in order; with `expect`, the outputs' value changes from the first
+/// replayed input on, their times counted from it, compared or written.
 fn exact(api: &ControlApi, entries: &[Entry], expect: Option<Expect>) -> Result<Value, CallError> {
     let total = entries.len() - 1;
     let mut held = Held::default();
@@ -587,7 +590,7 @@ fn down_of(args: &Value) -> Option<bool> {
 /// The outputs `test.read_outputs` lists, read on from a marker after each entry.
 struct OutputWatch {
     next: Value,
-    xbox: Map<String, Value>,
+    values: Values,
 }
 
 impl OutputWatch {
@@ -595,17 +598,13 @@ impl OutputWatch {
         let read = quiet(api, "test.read_outputs", &json!({}))?;
         Ok(Self {
             next: read.get("next").cloned().unwrap_or(Value::Null),
-            xbox: read
-                .get("xbox")
-                .and_then(Value::as_object)
-                .cloned()
-                .unwrap_or_default(),
+            values: Values::read_from(&read),
         })
     }
 
-    /// Reads on from the marker: the new outputs go to `got` at `t_ms`, or, with `None`
+    /// Reads on from the marker: the new value changes go to `got` at `t_ms`, or, with `None`
     /// (before the first replayed input: the Run's own start-up and settling writes), are
-    /// left out; the marker and the Xbox reports move on either way.
+    /// left out; the marker and the outputs' values move on either way.
     fn read(
         &mut self,
         api: &ControlApi,
@@ -614,17 +613,79 @@ impl OutputWatch {
     ) -> Result<(), CallError> {
         let read = quiet(api, "test.read_outputs", &json!({"since": self.next}))?;
         match t_ms {
-            Some(t_ms) => collect(&read, t_ms, &mut self.xbox, got),
-            None => collect(&read, 0, &mut self.xbox, &mut Vec::new()),
+            Some(t_ms) => collect(&read, t_ms, &mut self.values, got),
+            None => collect(&read, 0, &mut self.values, &mut Vec::new()),
         }
         self.next = read.get("next").cloned().unwrap_or(Value::Null);
         Ok(())
     }
 }
 
-/// The new outputs in one `test.read_outputs` answer (read from a marker): each key, mouse
-/// and vJoy change, and each Xbox pad whose report changed since `xbox`.
-fn collect(read: &Value, t_ms: u64, xbox: &mut Map<String, Value>, got: &mut Vec<Output>) {
+/// The value each output has, from the replay's first `test.read_outputs` on, so that a write
+/// of the value an output already has is left out (to-do 245): the Run's settling writes (an
+/// axis written at rest again and again) come and go with the program's state, so they are
+/// no change to compare. An output is a vJoy axis, button or hat, a key, or an Xbox pad (its
+/// report); a mouse entry is an event (a move, a wheel turn, a button event), so each one is
+/// a change.
+#[derive(Default)]
+struct Values {
+    /// By place (`vjoy_place`, `"key 30 false"`, `"xbox 1"`): the value it has now.
+    now: BTreeMap<String, Value>,
+    /// The vJoy devices whose state was read: a button of one that is not listed pressed is up.
+    devices: BTreeSet<String>,
+}
+
+impl Values {
+    /// The values `test.read_outputs` (with no marker) says each vJoy control and Xbox pad has.
+    fn read_from(read: &Value) -> Self {
+        let mut values = Self::default();
+        for (id, device) in read["vjoy"].as_object().into_iter().flatten() {
+            values.devices.insert(id.clone());
+            for (kind, list) in [("axis", "axes"), ("hat", "hats")] {
+                for (n, value) in device[list].as_object().into_iter().flatten() {
+                    values.now.insert(vjoy_place(id, kind, n), value.clone());
+                }
+            }
+            for n in device["buttons"].as_array().into_iter().flatten() {
+                values
+                    .now
+                    .insert(vjoy_place(id, "button", &n.to_string()), Value::Bool(true));
+            }
+        }
+        for (slot, report) in read["xbox"].as_object().into_iter().flatten() {
+            values.now.insert(format!("xbox {slot}"), report.clone());
+        }
+        values
+    }
+
+    /// Whether writing `value` at `place` changes it (a place not known yet: `rest`, or a
+    /// change when that is `None`); `place` has `value` from now on.
+    fn changes(&mut self, place: String, value: &Value, rest: Option<Value>) -> bool {
+        let before = self.now.insert(place, value.clone()).or(rest);
+        before.as_ref() != Some(value)
+    }
+
+    /// A vJoy change (`{kind, id, value}`) on device `id`.
+    fn vjoy_changes(&mut self, id: &str, change: &Value) -> bool {
+        let kind = change["kind"].as_str().unwrap_or_default();
+        let rest = (kind == "button" && self.devices.contains(id)).then_some(Value::Bool(false));
+        self.changes(
+            vjoy_place(id, kind, &change["id"].to_string()),
+            &change["value"],
+            rest,
+        )
+    }
+}
+
+/// A vJoy control's place in `Values`: `"vjoy 1 axis 2"`.
+fn vjoy_place(id: &str, kind: &str, n: &str) -> String {
+    format!("vjoy {id} {kind} {n}")
+}
+
+/// The new outputs in one `test.read_outputs` answer (read from a marker), value changes only
+/// (`Values`): each key and vJoy change, each mouse event, and each Xbox pad whose report
+/// changed.
+fn collect(read: &Value, t_ms: u64, values: &mut Values, got: &mut Vec<Output>) {
     let mut push = |output: String, value: &Value| {
         got.push(Output {
             t_ms,
@@ -632,20 +693,25 @@ fn collect(read: &Value, t_ms: u64, xbox: &mut Map<String, Value>, got: &mut Vec
             value: value.clone(),
         });
     };
-    for kind in ["keyboard", "mouse"] {
-        for item in read[kind].as_array().into_iter().flatten() {
-            push(kind.to_owned(), item);
+    for key in read["keyboard"].as_array().into_iter().flatten() {
+        let place = format!("key {} {}", key["scan_code"], key["extended"]);
+        if values.changes(place, &key["pressed"], None) {
+            push("keyboard".to_owned(), key);
         }
     }
+    for event in read["mouse"].as_array().into_iter().flatten() {
+        push("mouse".to_owned(), event);
+    }
     for (id, device) in read["vjoy"].as_object().into_iter().flatten() {
-        for item in device["changes"].as_array().into_iter().flatten() {
-            push(format!("vjoy {id}"), item);
+        for change in device["changes"].as_array().into_iter().flatten() {
+            if values.vjoy_changes(id, change) {
+                push(format!("vjoy {id}"), change);
+            }
         }
     }
     for (slot, report) in read["xbox"].as_object().into_iter().flatten() {
-        if xbox.get(slot) != Some(report) {
+        if values.changes(format!("xbox {slot}"), report, None) {
             push(format!("xbox {slot}"), report);
-            xbox.insert(slot.clone(), report.clone());
         }
     }
 }

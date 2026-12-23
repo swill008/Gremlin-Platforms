@@ -2148,7 +2148,7 @@ Records the input events, control calls and window actions, with their times, in
 
 ### session.replay
 
-Replays a recording {path, expect?, tolerance_ms?, confirm?}, or reads the background replay {status: true}. In test mode exactly (inputs through test.send_input, with the recorded control calls and window actions), answering when done; with expect (JSON lines of {t_ms, output, value}, t_ms counted from the first replayed input) it compares the outputs from the first replayed input on, in order and value, each time within tolerance_ms (default 10; 0 is exact), and answers the first difference and the tolerance used, or writes that file from this replay's outputs when it does not exist yet. Outside test mode it needs confirm: true and a Run going, replays the input events only, through input.simulate, in the background: it answers at once, and status: true (wait.until may poll it) follows it to the end. Every button, hat and key it left pressed is let go at the end, at a stop and on any error.
+Replays a recording {path, expect?, tolerance_ms?, confirm?}, or reads the background replay {status: true}. In test mode exactly (inputs through test.send_input, with the recorded control calls and window actions), answering when done; with expect (JSON lines of {t_ms, output, value}, t_ms counted from the first replayed input) it compares the outputs from the first replayed input on, value changes only (a write of the value an output already has is left out), in order and value, each time within tolerance_ms (default 10; 0 is exact), and answers the first difference and the tolerance used, or writes that file from this replay's outputs when it does not exist yet. Outside test mode it needs confirm: true and a Run going, replays the input events only, through input.simulate, in the background: it answers at once, and status: true (wait.until may poll it) follows it to the end. Every button, hat and key it left pressed is let go at the end, at a stop and on any error.
 
 - MCP tool: none (gremlin-ctl only)
 - Example: `gremlin-ctl call session.replay`
@@ -2156,7 +2156,7 @@ Replays a recording {path, expect?, tolerance_ms?, confirm?}, or reads the backg
 | Argument | Type | Required | What it is |
 |---|---|---|---|
 | `confirm` | bool | no | true to go ahead (outside test mode). |
-| `expect` | str | no | Test mode: an expectation file's full path; written from this replay's outputs (from the first replayed input on) when it does not exist yet. |
+| `expect` | str | no | Test mode: an expectation file's full path; written from this replay's outputs (from the first replayed input on, value changes only) when it does not exist yet. |
 | `path` | str | no | The recording's full path (needed unless status). |
 | `status` | bool | no | true: only read the background replay (running now, or the last one); no other argument. |
 | `tolerance_ms` | int, 0.. | no | Test mode, with expect: how many ms an output's time may differ from the expected time [10]; 0 is exact. |

@@ -7,8 +7,9 @@
 //! the recording started. The API row's lines (13 S138) are [`Entry::Call`] lines too.
 //!
 //! An expectation file (`session.replay {expect}`) is JSON lines of [`Output`]: the outputs a
-//! test-mode replay gave from its first replayed input on, in order, their times counted from
-//! that input; [`first_difference`] compares two such lists.
+//! test-mode replay gave from its first replayed input on, value changes only (a write of the
+//! value an output already has is left out), in order, their times counted from that input;
+//! [`first_difference`] compares two such lists.
 
 use std::time::SystemTime;
 

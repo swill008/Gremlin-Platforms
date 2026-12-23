@@ -75,8 +75,10 @@ fn rig_on(api: &Arc<ControlApi>, fail_at: Option<usize>) -> Arc<Rig> {
             Arc::new(move |args| {
                 let args = Value::Object(args.clone());
                 lock(&rig.sent).push(("test.send_input".into(), args.clone()));
-                if args["kind"] == json!("button") {
-                    lock(&rig.changes).push(json!({"button": args["id"], "on": args["value"]}));
+                if matches!(args["kind"].as_str(), Some("axis" | "button")) {
+                    lock(&rig.changes).push(
+                        json!({"kind": args["kind"], "id": args["id"], "value": args["value"]}),
+                    );
                 }
                 Ok(json!({"handled": true}))
             }),
@@ -95,8 +97,10 @@ fn rig_on(api: &Arc<ControlApi>, fail_at: Option<usize>) -> Arc<Rig> {
                     .and_then(|n| usize::try_from(n).ok())
                     .unwrap_or(0)
                     .min(changes.len());
+                let mut device = state_after(&changes);
+                device["changes"] = json!(changes[from..].to_vec());
                 Ok(json!({
-                    "vjoy": {"1": {"changes": changes[from..].to_vec()}},
+                    "vjoy": {"1": device},
                     "xbox": {},
                     "keyboard": [],
                     "mouse": [],
@@ -145,7 +149,7 @@ fn rig_on(api: &Arc<ControlApi>, fail_at: Option<usize>) -> Arc<Rig> {
                     .fetch_update(Ordering::SeqCst, Ordering::SeqCst, |n| n.checked_sub(1))
                     .is_ok();
                 if settling {
-                    lock(&rig.changes).push(json!({"axis": 2, "value": 0.0}));
+                    lock(&rig.changes).push(json!({"kind": "axis", "id": 2, "value": 0.0}));
                 }
                 Ok(json!({}))
             }),
@@ -163,6 +167,26 @@ fn rig_on(api: &Arc<ControlApi>, fail_at: Option<usize>) -> Arc<Rig> {
         );
     }
     rig
+}
+
+/// vJoy 1's state as `test.read_outputs` lists it after `changes`: axes 1 and 2 start at
+/// rest (0.0), the pressed buttons by number, no hats.
+fn state_after(changes: &[Value]) -> Value {
+    let mut axes = json!({"1": 0.0, "2": 0.0});
+    let mut pressed = BTreeSet::new();
+    for change in changes {
+        let id = change["id"].as_u64().unwrap();
+        match change["kind"].as_str() {
+            Some("axis") => axes[id.to_string()] = change["value"].clone(),
+            Some("button") if change["value"] == json!(true) => {
+                pressed.insert(id);
+            }
+            _ => {
+                pressed.remove(&id);
+            }
+        }
+    }
+    json!({"axes": axes, "buttons": pressed.into_iter().collect::<Vec<_>>(), "hats": {}})
 }
 
 fn header(test_mode: bool) -> Entry {
@@ -339,12 +363,12 @@ fn an_exact_replay_gives_the_same_outputs_and_answers_the_first_difference() {
         Output {
             t_ms: 0,
             output: "vjoy 1".into(),
-            value: json!({"button": 3, "on": true}),
+            value: json!({"kind": "button", "id": 3, "value": true}),
         },
         Output {
             t_ms: 20,
             output: "vjoy 1".into(),
-            value: json!({"button": 3, "on": false}),
+            value: json!({"kind": "button", "id": 3, "value": false}),
         },
     ];
     let expect = write_expected(&dir, "same.jsonl", &same);
@@ -377,7 +401,7 @@ fn an_exact_replay_gives_the_same_outputs_and_answers_the_first_difference() {
         .collect();
     assert_eq!(inputs, vec![json!(true), json!(false)]);
     let mut changed = same.clone();
-    changed[1].value = json!({"button": 4, "on": false});
+    changed[1].value = json!({"kind": "button", "id": 4, "value": false});
     let expect = write_expected(&dir, "changed.jsonl", &changed);
     let api = api_over(&dir, true, false);
     rig_on(&api, None);
@@ -612,12 +636,12 @@ fn a_missing_expectation_file_is_written_then_compared() {
             Output {
                 t_ms: 0,
                 output: "vjoy 1".into(),
-                value: json!({"button": 3, "on": true}),
+                value: json!({"kind": "button", "id": 3, "value": true}),
             },
             Output {
                 t_ms: 20,
                 output: "vjoy 1".into(),
-                value: json!({"button": 3, "on": false}),
+                value: json!({"kind": "button", "id": 3, "value": false}),
             },
         ]
     );
@@ -755,7 +779,7 @@ fn an_expectation_leaves_out_the_runs_settle_writes_before_the_first_input() {
     assert_eq!(first["result"]["expect"], json!("written"), "{first}");
     assert_eq!(
         lock(&rig.changes).first(),
-        Some(&json!({"axis": 2, "value": 0.0})),
+        Some(&json!({"kind": "axis", "id": 2, "value": 0.0})),
         "the first Run was settling"
     );
     let lines: Vec<Output> = fs::read_to_string(&expect)
@@ -769,12 +793,12 @@ fn an_expectation_leaves_out_the_runs_settle_writes_before_the_first_input() {
             Output {
                 t_ms: 0,
                 output: "vjoy 1".into(),
-                value: json!({"button": 3, "on": true}),
+                value: json!({"kind": "button", "id": 3, "value": true}),
             },
             Output {
                 t_ms: 40,
                 output: "vjoy 1".into(),
-                value: json!({"button": 3, "on": false}),
+                value: json!({"kind": "button", "id": 3, "value": false}),
             },
         ]
     );
@@ -795,8 +819,8 @@ fn an_expectation_leaves_out_the_runs_settle_writes_before_the_first_input() {
 fn an_output_7_ms_late_matches_by_default_and_differs_with_tolerance_0() {
     let dir = folder("tolerance");
     let file = settle_session(&dir);
-    let press = json!({"button": 3, "on": true});
-    let release = json!({"button": 3, "on": false});
+    let press = json!({"kind": "button", "id": 3, "value": true});
+    let release = json!({"kind": "button", "id": 3, "value": false});
     let expected = vec![
         Output {
             t_ms: 0,
@@ -865,11 +889,11 @@ fn a_changed_missing_or_extra_output_after_the_first_input_differs() {
     let at = |t_ms: u64, on: bool| Output {
         t_ms,
         output: "vjoy 1".into(),
-        value: json!({"button": 3, "on": on}),
+        value: json!({"kind": "button", "id": 3, "value": on}),
     };
     let (press, release) = (
-        json!({"button": 3, "on": true}),
-        json!({"button": 3, "on": false}),
+        json!({"kind": "button", "id": 3, "value": true}),
+        json!({"kind": "button", "id": 3, "value": false}),
     );
     let cases = [
         (
@@ -907,6 +931,175 @@ fn a_changed_missing_or_extra_output_after_the_first_input_differs() {
             answer["result"]["difference"]["got"], got,
             "{name}: {answer}"
         );
+    }
+    let _ = fs::remove_dir_all(&dir);
+}
+
+fn step_call(t_ms: u64, ms: u64) -> Entry {
+    Entry::Call {
+        t_ms,
+        caller: "gremlin-ctl".into(),
+        call: "test.step_clock".into(),
+        args: json!({"ms": ms}),
+        ms: 0.1,
+        result: "ok".into(),
+    }
+}
+
+fn lines_of(path: &Path) -> Vec<Output> {
+    fs::read_to_string(path)
+        .unwrap()
+        .lines()
+        .map(|line| session_file::parse_output_line(line).unwrap())
+        .collect()
+}
+
+fn vjoy(t_ms: u64, change: Value) -> Output {
+    Output {
+        t_ms,
+        output: "vjoy 1".into(),
+        value: change,
+    }
+}
+
+fn button_3(on: bool) -> Value {
+    json!({"kind": "button", "id": 3, "value": on})
+}
+
+/// To-do 245, the night test's pattern (audit section 4, defect 2): 2 taps with clock steps
+/// of 80 and 120 ms. The first replay's Run still settles, so each step writes axis 2 at rest
+/// (0.0, the value it has) between the presses; the next replays settle less or not at all.
+/// Only value changes are compared, so the file holds the 4 button changes and every replay
+/// matches it. Fails on the old code: the file held the 4 settle writes after the first input
+/// (B a B a B a B a), and the replay without them differed at the first one (t_ms 0, expected
+/// the axis write, got the let-go).
+#[test]
+fn the_runs_settle_writes_between_the_inputs_are_no_change_and_every_replay_matches() {
+    let dir = folder("settle-between");
+    let file = write_session(
+        &dir,
+        "s.jsonl",
+        &[
+            header(true),
+            input(0, "button 3", 1.0),
+            step_call(0, 80),
+            input(80, "button 3", 0.0),
+            step_call(80, 120),
+            input(200, "button 3", 1.0),
+            step_call(200, 80),
+            input(280, "button 3", 0.0),
+            step_call(280, 120),
+        ],
+    );
+    let expect = dir.join("expect.jsonl");
+    let args = json!({"path": file, "expect": expect.display().to_string()});
+    let replay = |settle: usize| {
+        let api = api_over(&dir, true, false);
+        let rig = rig_on(&api, None);
+        rig.settle.store(settle, Ordering::SeqCst);
+        let answer = api.dispatch("session.replay", Some(&args));
+        let settled = lock(&rig.changes)
+            .iter()
+            .filter(|c| c["kind"] == json!("axis"))
+            .count();
+        (answer, settled)
+    };
+    let (first, settled) = replay(100);
+    assert_eq!(first["result"]["expect"], json!("written"), "{first}");
+    assert_eq!(settled, 4, "the first Run settled at every step");
+    assert_eq!(
+        lines_of(&expect),
+        vec![
+            vjoy(0, button_3(true)),
+            vjoy(80, button_3(false)),
+            vjoy(200, button_3(true)),
+            vjoy(280, button_3(false)),
+        ]
+    );
+    for settle in [0, 2, 100] {
+        let (again, _) = replay(settle);
+        assert_eq!(again["result"]["expect"], json!("compared"), "{again}");
+        assert_eq!(
+            again["result"]["difference"],
+            json!(null),
+            "{settle} settle writes: {again}"
+        );
+    }
+    let _ = fs::remove_dir_all(&dir);
+}
+
+/// To-do 245: among the settle writes, a real value change still counts. Axis 1 moved to 0.5
+/// is a change, the same 0.5 written again is not (left out of the file), and the button's
+/// press and let-go are changes; an expectation missing the let-go, holding the repeated axis
+/// write, or giving the axis another value differs, at any tolerance. Fails on the old code:
+/// the file held the repeated axis write and the settle writes.
+#[test]
+fn a_real_change_missing_extra_or_different_still_differs_among_the_settle_writes() {
+    let dir = folder("settle-changes");
+    let file = write_session(
+        &dir,
+        "s.jsonl",
+        &[
+            header(true),
+            input(0, "axis 1", 0.5),
+            step_call(0, 50),
+            input(50, "button 3", 1.0),
+            step_call(50, 50),
+            input(100, "axis 1", 0.5),
+            step_call(100, 50),
+            input(150, "button 3", 0.0),
+        ],
+    );
+    let axis = |value: f64| json!({"kind": "axis", "id": 1, "value": value});
+    let replay = |expect: &str, settle: usize| {
+        let api = api_over(&dir, true, false);
+        let rig = rig_on(&api, None);
+        rig.settle.store(settle, Ordering::SeqCst);
+        api.dispatch(
+            "session.replay",
+            Some(&json!({"path": file, "expect": expect, "tolerance_ms": 1_000_000})),
+        )
+    };
+    let written = dir.join("written.jsonl").display().to_string();
+    let first = replay(&written, 100);
+    assert_eq!(first["result"]["expect"], json!("written"), "{first}");
+    let same = vec![
+        vjoy(0, axis(0.5)),
+        vjoy(50, button_3(true)),
+        vjoy(150, button_3(false)),
+    ];
+    assert_eq!(lines_of(Path::new(&written)), same);
+    let cases = [
+        (
+            "missing",
+            same[..2].to_vec(),
+            json!({"t_ms": 150, "output": "vjoy 1", "expected": null, "got": button_3(false)}),
+        ),
+        (
+            "extra",
+            vec![
+                same[0].clone(),
+                same[1].clone(),
+                vjoy(100, axis(0.5)),
+                same[2].clone(),
+            ],
+            json!({"t_ms": 100, "output": "vjoy 1", "expected": axis(0.5), "got": button_3(false)}),
+        ),
+        (
+            "different",
+            vec![vjoy(0, axis(0.25)), same[1].clone(), same[2].clone()],
+            json!({"t_ms": 0, "output": "vjoy 1", "expected": axis(0.25), "got": axis(0.5)}),
+        ),
+    ];
+    for (name, expected, difference) in cases {
+        let expect = write_expected(&dir, &format!("{name}.jsonl"), &expected);
+        for settle in [0, 100] {
+            let answer = replay(&expect, settle);
+            assert_eq!(
+                answer["result"]["difference"], difference,
+                "{name}, {settle} settle writes: {answer}"
+            );
+        }
     }
     let _ = fs::remove_dir_all(&dir);
 }

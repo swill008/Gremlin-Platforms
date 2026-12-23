@@ -6,8 +6,8 @@ Only valid concerns are tracked here (user, 2026-12-11: "I want to track only va
 
 | Status | Items |
 |---|---|
-| OPEN | 26 |
-| PARTLY | 2 |
+| OPEN | 25 |
+| PARTLY | 3 |
 | HANDS-ON | 8 |
 | PLANNED | 21 |
 | PARKED | 10 |
@@ -325,6 +325,7 @@ Program behaviour on the spec pages with no Rust or Python test (audits AUDIT-TA
 
 245. PARTLY (checked 2026-12-23) session.replay: an expectation file written by one replay does not match the next replay of the same recording (differences at t_ms 1 to 3).
     Done (NF-REPLAY, branch mem/nf-replay, written without cargo, not built yet; user 2026-12-23 ~00:47 "1, ok"; Spec: 13 S148): the compare (and a new expectation file) starts at the first replayed input, its t_ms counted from that input, so the Run's own start-up and settling writes before it are left out; outputs match in order and value, each time within the new tolerance_ms (whole ms, 0 or more, default 10; 0 is exact); the answer gives tolerance_ms, and a time past it gives got_t_ms. Help text, claude/control-api-help.json (by hand) and claude/control-api-reference.md (regenerated) updated. Left: the lead builds and runs the 5 new tests; FT-REPLAY-SETTLE-AFTER (13 section 10): the audit's sequences show settle writes between the inputs too (BaaaaaaaaB...), so that recording may still differ; to be checked on a test copy after the build.
+    Done (NF-FREPLAY, branch mem/nf-freplay on mem/nf-replay, written without cargo, not built yet; answer 3 a, taken as recommended (a) at 01:20 under the user's night approval, D-NIGHT-FIXES; Spec: 13 S148): only value changes are compared and written: per output (a vJoy axis, button or hat, a key, an Xbox pad), a write of the value it already has is left out, in the replay and in a new expectation file, so the Run's settle writes between the inputs (axis 2 written 0.0 again and again) are no difference; every mouse event counts. FT-REPLAY-SETTLE-AFTER closed (13 section 10). Left: the lead builds and runs the 2 new Rust tests and test_future_calls.py::test_session_replay_of_two_taps_with_clock_steps_matches_every_time (the audit's pattern on a test copy).
     Proof: NT-POST: 2 taps recorded with test.step_clock 80/120, test.reset before each replay; replay 1 writes the file, replays 2 to 4 report a difference; the axis-2 writes fade out after the Run start, so the replay depends on program state. test_future_calls.py uses one press and one release with a single step and passes. Audit section 4 defect 2.
 
 246. OPEN (checked 2026-12-23) In a test copy the Debug menu's QML Debug Server item ends the copy: it terminates first, then the restart fails ("real ports are off"), so no program is left; qml.debug.start refuses the same form before doing anything.
