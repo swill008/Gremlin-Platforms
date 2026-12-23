@@ -3270,3 +3270,4 @@ progress updates). Log those from now on so whole-batch quotes are measured.
 | 2026-12-23 | T2 privacy check: PRIV-CODE (read), PRIV-RUN (test copy without logs) | read-only scout / agent test run | rough guess 10-15 min | 1-2 min | 06:53-06:55 |
 | 2026-12-23 | T2 privacy check: PRIV-RUN2 (test copy with the user's logs, Python port of the check) | agent test run | rough guess 5-10 min | 6 min | 06:55-07:01; support.bundle alone took 82 s |
 | 2026-12-23 | Prep briefs T1, T3-T6 (5 Sonnet agents, T1 on a test copy) plus VERIFY-PREP | read-only scout / agent test run / code review | 1-6 min each; T1 rough guess 10-15 min | about 7 min wall clock | 06:55-07:02 for the agents, verifier to about 07:02; T1's measuring took about 6 min |
+| 2026-12-23 | Log files inventory: FIND-LOGUI, FIND-LOGHELP (Sonnet, read only) | read-only scout | 1-6 min | about 1 min | 07:29-07:30; 119 places |
