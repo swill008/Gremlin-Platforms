@@ -237,6 +237,7 @@ mod qt_categories; // 01 S219: the Qt categories row's logging rules
 mod runtime; // J1 group C
 #[cfg(feature = "qt")]
 mod screen_ports; // J3 group 6: Calibration, OSC Server and Feedback over the program
+mod script_stacks; // 01 S247: the smaller script-engine stacks set before the QML engine
 mod script_logical; // SCRIPTS-FIN: the Logical Device's controls for a script's LogicalDeviceVariable
 mod script_osc; // SCRIPT-HOST: scripts' OSC output and OSC inputs
 #[cfg(test)]

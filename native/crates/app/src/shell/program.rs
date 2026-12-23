@@ -469,6 +469,7 @@ impl Program for AppProgram {
         // The refused start flags and the accepted Qt switches, with who asked.
         self.flags.log_at_start();
         set_qt_environment(&self.flags);
+        crate::script_stacks::before_qt();
         // The graphics start switches (01 S221, S222) and the Qt logging rules the switches ask
         // for (01 S219), before the application exists.
         crate::graphics_start::before_qt(&self.flags);
