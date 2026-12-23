@@ -179,6 +179,20 @@ class _StartUp:
             _Stalls.starting = None
 
 
+def _test_limit() -> float:
+    """120 s a test, stretched by the part count run_tests.py gives (FT-FLAKE-2: the
+    limits scale, tools/load_guard.py scale_limit)."""
+    import importlib.util
+
+    path = pathlib.Path(__file__).resolve().parents[1] / "tools" / "load_guard.py"
+    spec = importlib.util.spec_from_file_location("load_guard_for_limits", path)
+    if spec is None or spec.loader is None:
+        return 120.0
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return float(module.scale_limit(120.0))
+
+
 @pytest.hookimpl(trylast=True)  # after pytest's faulthandler kept the real stderr
 def pytest_configure(config: pytest.Config) -> None:
     if not config.pluginmanager.has_plugin("stall_start_up"):
@@ -193,7 +207,7 @@ def pytest_configure(config: pytest.Config) -> None:
         _Stalls.out = sys.__stderr__ or sys.stderr
     if stall_watch.PROGRAM_WATCH is not None:  # pytest started by a test
         stall_watch.PROGRAM_WATCH.stop()
-    watch = stall_watch.StallWatch(_test_stalled, _Stalls.out, limit=120.0)
+    watch = stall_watch.StallWatch(_test_stalled, _Stalls.out, limit=_test_limit())
     watch.start()
     _Stalls.watch = watch
 
