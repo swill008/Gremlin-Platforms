@@ -123,11 +123,7 @@ impl DeviceKind {
 
     /// The internal input with this fixed name, spaces collapsed and case ignored.
     pub fn input_by_name(name: &str) -> Option<Self> {
-        let plain = name
-            .split_whitespace()
-            .collect::<Vec<_>>()
-            .join(" ")
-            .to_lowercase();
+        let plain = crate::naming::clean(name).to_lowercase();
         INTERNAL_INPUTS
             .into_iter()
             .find(|k| k.display_name().to_lowercase() == plain)

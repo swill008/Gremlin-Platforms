@@ -120,7 +120,8 @@ const GONE: &str = "That's no longer in the Device Library.";
 
 // ---- helpers ---------------------------------------------------------------
 
-/// The name cleaned by the naming rule (02 S151), lower-cased for comparing.
+/// The name cleaned by the naming rule (02 S151), lower-cased for comparing (kept: it adds the
+/// lower-casing for the many callers in this module's files).
 fn collapsed(value: &str) -> String {
     crate::naming::clean(value).to_lowercase()
 }

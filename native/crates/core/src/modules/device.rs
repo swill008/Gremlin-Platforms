@@ -6,11 +6,12 @@ use std::collections::{BTreeSet, HashMap, HashSet};
 use std::sync::Mutex;
 
 use super::claims::{guid_key, stored_guid_key};
-use super::files::{collapsed, folder_name_for, norm_id, same_name};
+use super::files::{folder_name_for, norm_id, same_name};
 use super::folders::{dir_of_id, FolderEntry};
 use super::gate::ConnectedDevice;
 use super::names::{is_output_name, plain_slug};
 use crate::device_class::{self, DeviceKind, ALL_KINDS};
+use crate::naming::clean;
 use crate::sync::lock;
 
 // ---- Device lookup: the connected devices (`registry`, `store`, `device_class`) -------------
@@ -51,7 +52,7 @@ impl DeviceContext {
     fn connected_names(&self) -> HashMap<String, BTreeSet<String>> {
         let mut names: HashMap<String, BTreeSet<String>> = HashMap::new();
         let mut add = |name: &str, guid: &str| {
-            let key = collapsed(name).to_lowercase();
+            let key = clean(name).to_lowercase();
             if !key.is_empty() {
                 names.entry(key).or_default().insert(guid_key(guid));
             }
@@ -89,7 +90,7 @@ impl DeviceContext {
                 return stored_guid_key(guid);
             }
         }
-        let plain = collapsed(&wanted);
+        let plain = clean(&wanted);
         for vjoy in &self.vjoys {
             if format!("vjoy {}", vjoy.vjoy_id) == plain {
                 return stored_guid_key(&vjoy.guid);
@@ -114,7 +115,7 @@ impl DeviceContext {
             .map(|(n, _)| n)
             .collect();
         if !owners.is_empty() {
-            let wanted = collapsed(name).to_lowercase();
+            let wanted = clean(name).to_lowercase();
             return if owners.contains(&wanted) {
                 guid.to_owned()
             } else {
@@ -194,7 +195,7 @@ impl DeviceContext {
             .map(|(_, v)| v.as_str())
             .unwrap_or("");
         if !twin.is_empty()
-            && collapsed(strip_twin_number(twin)).to_lowercase() == collapsed(name).to_lowercase()
+            && clean(strip_twin_number(twin)).to_lowercase() == clean(name).to_lowercase()
         {
             shown = twin.to_owned();
         }
@@ -215,7 +216,7 @@ impl DeviceContext {
     /// after it): the user's alias, else the twin name, else its name; Keyboard, OSC,
     /// Logical Device and the Xbox pad their fixed names; a vJoy module its own "vJoy N".
     pub fn shown_name_of(&self, device_name: &str, guid: &str) -> String {
-        let name = collapsed(device_name);
+        let name = clean(device_name);
         let kind = self.device_kind(guid, &name);
         if device_class::is_input_kind(kind)
             || (kind == "xbox" && self.id_key(&name, guid) == stored_guid_key(UUID_XBOX_TAB))

@@ -12,6 +12,7 @@ use super::calibration::Curve;
 use super::claims::{guid_key, stored_guid_key, Claim};
 use super::names::{module_direction, plain_slug, Direction};
 use super::{ID_FILE, MODULE_FILE, RESERVED};
+use crate::naming::clean;
 
 /// One module file, `<modules>/<folder>/module.json` (`registry.Module`).
 #[derive(Clone, Debug, PartialEq)]
@@ -163,7 +164,7 @@ pub(super) fn fix_end(text: &str) -> String {
 /// characters a file name can't hold become "_", cut to 80 characters, a reserved name
 /// (CON, LPT1, cache, templates ...) gets a trailing "_".
 pub fn folder_name_for(shown: &str) -> String {
-    let text = collapsed(shown);
+    let text = clean(shown);
     let out: String = text
         .chars()
         .map(|c| {
@@ -198,14 +199,9 @@ pub(super) fn numbered(base: &str, number: u32) -> String {
     format!("{}{suffix}", fix_end(&cut))
 }
 
-/// The text cleaned by the naming rule (02 S151), case kept.
-pub(super) fn collapsed(text: &str) -> String {
-    crate::naming::clean(text)
-}
-
 /// `store._same_name`: spaces collapsed, case ignored.
 pub(crate) fn same_name(left: &str, right: &str) -> bool {
-    collapsed(left).to_lowercase() == collapsed(right).to_lowercase()
+    clean(left).to_lowercase() == clean(right).to_lowercase()
 }
 
 /// Folder names are cut to this (`store.NAME_LIMIT`).

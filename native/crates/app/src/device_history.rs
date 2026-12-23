@@ -48,14 +48,18 @@ pub(crate) struct Seen {
 
 impl Seen {
     pub(crate) fn of(device: &DeviceInfo, shown_name: String) -> Self {
+        // The one naming rule (02 S151, S154): clean the shown name, and when nothing is left
+        // the driver's cleaned name, else "Unnamed device"; case kept.
+        let shown = gremlin_core::naming::clean(&shown_name);
+        let name = if shown.is_empty() {
+            gremlin_core::naming::clean(&device.name)
+        } else {
+            shown
+        };
+        let name = gremlin_core::modules::or_unnamed(&name);
         Self {
             ids: device.guid.clone(),
-            // The one naming rule (02 S151, S154): trimmed, runs of spaces squeezed, case kept.
-            name: gremlin_core::naming::clean(if shown_name.is_empty() {
-                &device.name
-            } else {
-                &shown_name
-            }),
+            name,
             vendor_id: device.vendor_id,
             product_id: device.product_id,
             kind: if device.is_virtual() {

@@ -212,3 +212,17 @@ fn the_answer_names_each_field_and_result_in_lower_case() {
 fn the_program_has_one_doctor() {
     assert!(std::ptr::eq(global(), global()));
 }
+
+/// 01 S236: the report shows the last-run line under its check name "Last run", not under the
+/// area id "previous-run" (the id itself stays in the answer). Fails on the old code: the line
+/// read `previous-run · Last run: ...`.
+#[test]
+fn the_text_shows_the_last_run_check_by_its_name_not_its_id() {
+    let doctor = Doctor::new();
+    doctor.register(check("01", "previous-run", "Last run", Outcome::Ok));
+    let report = doctor.run(None, &Scope::FULL);
+    assert_eq!(report.checks[0].area, "previous-run");
+    let text = report.text();
+    assert!(text.contains("ok       Last run · Last run: "), "{text}");
+    assert!(!text.contains("previous-run"), "{text}");
+}

@@ -34,7 +34,8 @@ pub fn stored_guid_key(value: &str) -> String {
         .replace('-', "")
 }
 
-/// The name cleaned by the naming rule (02 S151), lower-cased for comparing.
+/// The name cleaned by the naming rule (02 S151), lower-cased for comparing (kept: it adds the
+/// lower-casing, and `library`'s copy is private to that module).
 fn collapsed(value: &str) -> String {
     crate::naming::clean(value).to_lowercase()
 }
