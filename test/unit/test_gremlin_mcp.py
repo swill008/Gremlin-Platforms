@@ -314,7 +314,15 @@ _CASES.update(
             },
         ),
         "gremlin_trace_set": _same(
-            "trace.set", {"rows": {"hidhide": True}, "keep_on": True}
+            "trace.set",
+            {
+                "devices": {"abc": True},
+                "controls": [{"device": "abc", "kind": "axis", "id": 1, "on": True}],
+                "oos": {"abc": False},
+                "rows": {"hidhide": True},
+                "axis_rate": 5.0,
+                "keep_on": True,
+            },
         ),
         "gremlin_trace_controls": _same("trace.controls", {"device": "Stick"}),
         "gremlin_perf_response": ({}, "perf.response", {}),
@@ -1001,3 +1009,13 @@ def test_the_action_tools_leave_out_the_arguments_not_given(
         ("action.list", {"window": "Health"}),
         ("action.run", {"window": "Health", "action": "health.close"}),
     ]
+
+
+def test_trace_set_takes_exactly_the_arguments_trace_set_declares() -> None:
+    """13 S87: devices, controls (a list), oos, rows, axis_rate, keep_on; no osc, no max_mb."""
+    tools = {t.name: t for t in asyncio.run(server.mcp.list_tools())}
+    props = tools["gremlin_trace_set"].input_schema["properties"]
+    assert sorted(props) == [
+        "axis_rate", "controls", "devices", "keep_on", "oos", "rows",
+    ]
+    assert props["controls"]["anyOf"][0]["type"] == "array"
