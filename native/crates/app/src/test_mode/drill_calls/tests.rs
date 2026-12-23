@@ -167,6 +167,34 @@ fn a_log_flood_writes_the_lines_asked_and_spreads_them_over_the_seconds() {
 }
 
 #[test]
+fn a_log_flood_reaches_the_system_log_file() {
+    use ::log::Log;
+    let clock: Arc<dyn Clock> = Arc::new(gremlin_core::clock::SystemClock);
+    let lines = crate::log_capture::capture(|| {
+        log_flood(&clock, &args(&json!({"lines": 50}))).unwrap();
+    });
+    assert_eq!(lines.len(), 50, "{lines:?}");
+    let dir = std::env::temp_dir().join(format!("nf-flood-logs-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    let logs = crate::logs::ProgramLogs::new();
+    logs.open(&dir).unwrap();
+    for line in &lines {
+        logs.log(
+            &::log::Record::builder()
+                .target(&line.target)
+                .level(line.level)
+                .args(format_args!("{}", line.text))
+                .build(),
+        );
+    }
+    let system = std::fs::read_to_string(dir.join("system.log")).unwrap();
+    assert_eq!(system.matches("log flood line").count(), 50, "{system}");
+    drop(logs);
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
 fn the_power_and_display_drills_build_the_events_the_system_row_hears() {
     let (sleep, text) = power_event(&args(&json!({"event": "sleep"}))).unwrap();
     assert_eq!((sleep, text), (SystemEvent::Sleep, "sleep"));
