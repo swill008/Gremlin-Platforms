@@ -3371,3 +3371,5 @@ progress updates). Log those from now on so whole-batch quotes are measured.
 | 2026-12-23 | Lead: merge 11 (lint-fix), record-script lint exemption widened (following 7bc4bce4d), 7 unused imports/variables; lint baseline 0 new | lint, lead | no timing data yet | 2 min | 12:38-12:40 |
 | 2026-12-23 | GOLDEN-FIX (Sonnet): 14 wording pins in goldens and test literals (no program code changed); three suites green except TEST-FIX's three | agent fix with cargo | rough guess 12-20 min | 15 min | 12:26-12:41 |
 | 2026-12-23 | Merge 12: tour/golden-fix (clean); Z: mapped in the user's terminal, hand-over copied to the shared drive for the Linux helper | merge + setup, lead | no timing data yet | 2 min | 12:40-12:42 |
+| 2026-12-23 | GUARD-CHECK (Sonnet): the action guard was blind to QML action-list entries (60 declared ids unseen); scanner fixed with a test, list regenerated | agent fix with cargo | rough guess 8-15 min | 4 min | 12:38-12:42 |
+| 2026-12-23 | Merge 13: tour/guard-check (clean) | merge, lead | ~1 min | 1 min | 12:43 |
