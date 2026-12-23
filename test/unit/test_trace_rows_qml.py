@@ -84,7 +84,7 @@ def test_a_sticks_rows_carry_its_name_and_key() -> None:
 def test_a_click_passes_the_rows_key_never_its_shown_name() -> None:
     lst = _text(QML / "LiveLogTraceList.qml")
     clicks = re.findall(
-        r'runAction\("liveLog\.trace\.(?:tick|toggleOpen)",\s*\{row: ([^,}]+)', lst
+        r'runAction\("liveLog\.trace\.(?:select|toggleOpen)",\s*\{row: ([^,}]+)', lst
     )
     assert clicks, "the list's clicks"
     assert set(clicks) == {"_row.rowKey"}, clicks
