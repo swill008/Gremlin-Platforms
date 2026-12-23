@@ -8,7 +8,9 @@
 //!
 //! - in test mode it is exact and answers when done: the entries in order, inputs through
 //!   `test.send_input`, the recorded control calls and window actions as recorded (the test
-//!   clock moves only by the recorded `test.step_clock` calls). With `expect` (an
+//!   clock moves only by the recorded `test.step_clock` calls), each input once: a recorded
+//!   call that only delivered an input the file holds as an input entry is not replayed
+//!   (`input_entry_holds`). With `expect` (an
 //!   expectation file, JSON lines of `session_file::Output`) the outputs `test.read_outputs`
 //!   lists after each entry are compared and the first difference is answered; when that
 //!   file does not exist yet, it is written from this replay's outputs (answer 7 a: record
@@ -513,10 +515,25 @@ fn exact_step(api: &ControlApi, entry: &Entry, held: &mut Held) -> Result<bool, 
         Entry::Call { call, .. } | Entry::Window { call, .. } if call.starts_with("session.") => {
             Ok(false)
         }
+        Entry::Call { call, args, .. } if input_entry_holds(call, args) => Ok(false),
         Entry::Call { call, args, .. } | Entry::Window { call, args, .. } => {
             api.dispatch(call, Some(args));
             Ok(true)
         }
+    }
+}
+
+/// Whether a recorded call only delivered an input the Run's input tap also wrote as an input
+/// entry while the call ran: `input.simulate`, and `test.send_input` of an axis, button, hat or
+/// key. That input replays once, from its entry; replaying the call too would press it twice.
+fn input_entry_holds(call: &str, args: &Value) -> bool {
+    match call {
+        "input.simulate" => true,
+        "test.send_input" => matches!(
+            args.get("kind").and_then(Value::as_str),
+            Some("axis" | "button" | "hat" | "key")
+        ),
+        _ => false,
     }
 }
 

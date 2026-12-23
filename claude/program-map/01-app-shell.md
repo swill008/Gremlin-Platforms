@@ -806,6 +806,7 @@ Then add the new file or function to this page (sections 2-5, 11).
 
 ## 10. Known gaps
 
+- FT-PAGE-OPEN-STEP (open 2026-12-22, NT-PROG-FIX; S229): a page open wrote no RESPONSE line at all: every page Loader loads at once, so it tells its load (and its first frame, which starts the line) before its activation, and the activation's command mark started the line again without its first frame. Fixed in `qml/PageLoader.qml` (no command mark once the page is loaded); still open: such a page's line starts at its first frame, so it has no "command to component" step and its "opened in" leaves out the load itself. Test: `test/behaviour/test_future_calls.py::test_a_window_open_writes_one_response_line_while_calls_per_window_open_is_ticked`.
 - ~~WINDOW-SPEED~~ (closed 2026-12-21, window-speed batch, D-WINDOW-SPEED-OWNER; audit `claude/audits/2026-12-21-window-speed/README.md`): Live Log: the Debug view draws once on open and hidden tabs wait (`list.live_log_load`, `list.live_log_draw`, WS-F); a growing log file adds only its new rows (`list.live_log_refresh`); Live's new rows no longer show twice (LIVE-DUP). Home cards: one usage walk and one module-file read per card, the picture included (WS-D, to-do 228). Re-timed numbers to follow.
 **Accepted differences and limits** (retired 2026-12-21, gap audit; struck through below): WINDOWS-LARGER-THAN-SCREEN, WINDOW-PLUMBING-SMALL-DIFFERENCES, J2W1A-LOG-TRACEBACK, J1-I-DIFF-PROXY, AU-74, C4 and C19.
 

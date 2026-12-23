@@ -377,6 +377,68 @@ fn an_exact_replay_gives_the_same_outputs_and_answers_the_first_difference() {
     let _ = fs::remove_dir_all(&dir);
 }
 
+/// A test-mode recording holds each press twice: the input entry the Run's input tap wrote and
+/// the `test.send_input` (or `input.simulate`) call that made it. The exact replay presses it
+/// once, from the input entry; a recorded call that delivers no input entry (a mouse button)
+/// and the other calls still replay. Fails on the old code: every recorded call replayed too,
+/// so each press and let-go was sent twice.
+#[test]
+fn an_exact_replay_sends_each_recorded_input_once() {
+    let dir = folder("once");
+    let call = |t_ms: u64, call: &str, args: Value| Entry::Call {
+        t_ms,
+        caller: "unknown".into(),
+        call: call.into(),
+        args,
+        ms: 0.1,
+        result: "ok".into(),
+    };
+    let button = |on: bool| json!({"device": "Test Stick", "kind": "button", "id": 3, "value": on});
+    let file = write_session(
+        &dir,
+        "s.jsonl",
+        &[
+            header(true),
+            input(0, "button 3", 1.0),
+            call(0, "test.send_input", button(true)),
+            input(1, "button 3", 0.0),
+            call(
+                1,
+                "input.simulate",
+                json!({"device": "Test Stick", "kind": "button", "id": 3, "value": false}),
+            ),
+            call(
+                2,
+                "test.send_input",
+                json!({"kind": "mouse", "id": 1, "value": true}),
+            ),
+            call(3, "window.open", json!({"id": "tools.options"})),
+        ],
+    );
+    let api = api_over(&dir, true, false);
+    let rig = rig_on(&api, None);
+    let answer = api.dispatch("session.replay", Some(&json!({"path": file})));
+    assert_eq!(answer["result"]["replayed"], json!(4), "{answer}");
+    let got: Vec<(String, Value, Value)> = sent(&rig)
+        .into_iter()
+        .map(|(name, args)| (name, args["kind"].clone(), args["value"].clone()))
+        .collect();
+    assert_eq!(
+        got,
+        vec![
+            ("test.send_input".to_owned(), json!("button"), json!(true)),
+            ("test.send_input".to_owned(), json!("button"), json!(false)),
+            ("test.send_input".to_owned(), json!("mouse"), json!(true)),
+        ]
+    );
+    assert_eq!(
+        rig.windows.load(Ordering::SeqCst),
+        1,
+        "the window action ran"
+    );
+    let _ = fs::remove_dir_all(&dir);
+}
+
 /// Outside test mode (confirm, a Run going) a replay stopped mid-way (the Run stopped: the
 /// fourth `input.simulate` is `not_ready`) lets go of every button and hat it left pressed,
 /// and its status gives the error with how far it got; an axis is not held.

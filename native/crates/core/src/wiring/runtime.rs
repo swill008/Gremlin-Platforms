@@ -276,11 +276,7 @@ impl Wiring {
             }
         }
         let known = profile.modes.iter().map(|m| m.name.clone()).collect();
-        let device_names = profile
-            .devices
-            .iter()
-            .map(|d| (normalize_guid(&d.device_id), d.device_name.clone()))
-            .collect();
+        let device_names = run_device_names(profile, factory);
         Ok(Self {
             dispatch: Dispatch {
                 callbacks,
@@ -563,4 +559,30 @@ impl Wiring {
             tracer.timing_end();
         }
     }
+}
+
+/// The device names the Run is given when it is built (06 S196): each device the profile lists
+/// or binds, named by the factory's namer (the program's one naming rule; the profile's stored
+/// name when the app set none), so PATH lines and `binding.explain` know a device by the name
+/// the screens show. A device the profile only binds, with no name, keeps its id as its label.
+fn run_device_names(profile: &Profile, factory: &ActionFactory) -> HashMap<String, String> {
+    let listed = profile.devices.iter().map(|d| (&d.device_id, true));
+    let bound = profile.inputs.iter().map(|i| (&i.device_id, false));
+    let mut names = HashMap::new();
+    for (id, is_listed) in listed.chain(bound) {
+        let guid = normalize_guid(id);
+        if names.contains_key(&guid) {
+            continue;
+        }
+        let held = profile
+            .devices
+            .iter()
+            .find(|d| normalize_guid(&d.device_id) == guid)
+            .map_or("", |d| d.device_name.as_str());
+        let name = factory.device_name(&guid, held);
+        if is_listed || !name.trim().is_empty() {
+            names.insert(guid, name);
+        }
+    }
+    names
 }

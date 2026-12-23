@@ -158,8 +158,9 @@ def test_doctor_run_refuses_an_unknown_area(program: Program) -> None:
 
 def test_doctor_run_is_a_read_and_changes_no_output(gremlin: Gremlin) -> None:
     gremlin.load(PROFILE)
+    before = gremlin.changes()  # the Run's start writes vJoy 1's values at rest
     gremlin.program.call("doctor.run")
-    assert gremlin.changes() == []
+    assert gremlin.changes() == before
 
 
 # -- 13 S140, 01 S233: crash.list, state.previous_exit ----------------------------
@@ -235,7 +236,11 @@ def test_devices_history_lists_a_plug_and_an_unplug(program: Program) -> None:
     plugged = program.call(
         "test.plug", name=name, axes=1, buttons=2, hats=0, settle=True
     )
+    # The program's device list follows a plug 0.2 s later, once per burst, so a plug and an
+    # unplug inside that wait are no change; devices.rescan runs that update now (13 S102).
+    program.call("devices.rescan", settle=True)
     program.call("test.unplug", device=plugged["device"], settle=True)
+    program.call("devices.rescan", settle=True)
     answer = program.call("devices.history", device=name)
     changes = [line["change"] for line in answer["lines"]]
     assert "arrived" in changes and "removed" in changes, answer
@@ -690,7 +695,9 @@ def test_bindings_stats_counts_three_presses_and_lists_the_rest_as_never_ran(
         answer = gremlin.program.call("bindings.stats", read=True)
         assert answer["counting"] is True
         ran = [b for b in answer["bindings"] if b["binding"]["control"] == "button 1"]
-        assert len(ran) == 1 and ran[0]["runs"] == 3 and ran[0]["last_run"], answer
+        # Each tap is a press and a release, and Map to vJoy runs on both (06 S197 counts
+        # each run): three presses are six runs.
+        assert len(ran) == 1 and ran[0]["runs"] == 6 and ran[0]["last_run"], answer
         assert set(ran[0]["binding"]) >= {"device", "control", "mode", "n"}
         assert isinstance(answer["never_ran"], list)
         assert all(b["binding"] not in answer["never_ran"] for b in answer["bindings"])
@@ -723,7 +730,17 @@ def test_bindings_stats_refuses_more_than_one_form(program: Program) -> None:
 
 
 def _recording(program: Program) -> dict:
-    return program.call("session.record", start=True)
+    """session.record {start}. The file is named by the second it starts in, so a start in
+    the same second as the last test's is refused as busy: that one waits for the next second."""
+    deadline = time.monotonic() + 3
+    while True:
+        try:
+            return program.call("session.record", start=True)
+        except ctl.CallError as e:
+            if e.code != "busy" or "this second" not in str(e):
+                raise
+            assert time.monotonic() < deadline, str(e)
+            time.sleep(0.2)
 
 
 def test_session_record_stop_without_start_is_not_ready(program: Program) -> None:
@@ -1113,15 +1130,18 @@ def test_perf_response_lists_the_two_new_parts(program: Program) -> None:
 def test_a_window_open_writes_one_response_line_while_calls_per_window_open_is_ticked(
     program: Program,
 ) -> None:
-    page = next(
-        r for r in program.call("commands")["open_ids"]
+    pages = [
+        r["id"] for r in program.call("commands")["open_ids"]
         if r["kind"] == "page" and not r["args"]
-    )
+    ]
+    # The page opened is not the one showing (opening that opens nothing), and not Home,
+    # which stays loaded while the window shows (page.home is the first open id).
+    program.call("window.open", id=pages[0])
     program.call("trace.on")
     program.call("trace.set", rows={"response-times/calls-per-window-open": True})
     try:
         start = program.call("perf.response")["next"]
-        program.call("window.open", id=page["id"])
+        program.call("window.open", id=pages[1])
         steps = _wait(
             lambda: [s for s in program.call("perf.response", after=start)["steps"]
                      if "opened in" in str(s["detail"])],

@@ -179,6 +179,15 @@ impl ActionFactory {
     pub fn set_device_namer(&mut self, namer: DeviceNamer) {
         self.device_namer = Some(namer);
     }
+
+    /// A device's name while the Run is built: the program's ([`Self::set_device_namer`]),
+    /// else `held`, the name the profile stores ("" when none).
+    pub(super) fn device_name(&self, guid: &str, held: &str) -> String {
+        match &self.device_namer {
+            Some(namer) => namer(guid, held),
+            None => held.to_owned(),
+        }
+    }
 }
 
 pub(super) fn build_root(
@@ -411,10 +420,7 @@ impl Facts for BuildFacts<'_, '_> {
     }
 
     fn device_name(&self, guid: &str, held: &str) -> String {
-        match &self.0.factory.device_namer {
-            Some(namer) => namer(guid, held),
-            None => held.to_owned(),
-        }
+        self.0.factory.device_name(guid, held)
     }
 
     fn vjoy_off(&self, _: u32) -> bool {

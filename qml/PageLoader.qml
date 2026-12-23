@@ -24,7 +24,9 @@ Loader {
     }
 
     // Calls per window open (01 S229): a page open is one line like a window's, named
-    // "<page> page"; the page's load is its command to component.
+    // "<page> page"; the page's load is its command to component. A page that loads at
+    // once (every page today) tells its load before its activation, so its line starts at
+    // its first frame and has no command step (01 gap FT-PAGE-OPEN-STEP).
     readonly property string _openName: traceName + " page"
 
     function _openStep(call, id) {
@@ -34,7 +36,10 @@ Loader {
     }
 
     onActiveChanged: {
-        if (active)
+        // A page that loads at once has already been loaded (onLoaded ran, and its first
+        // frame started the open line) when this runs: a command mark now would start the
+        // line again without its first frame, and no line would be written.
+        if (active && status !== Loader.Ready)
             _openStep("responseMark", "open.command")
         if (!active) {
             _tell("unloaded")

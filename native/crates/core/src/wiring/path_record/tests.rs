@@ -436,6 +436,39 @@ fn explain_asks_the_actions_so_a_false_condition_does_not_run() {
     assert_eq!(record.bindings[0].why, Reason::Ran);
 }
 
+/// 13 S147 with 06 S196: the Run is given the program's device names when it is built, so
+/// `explain` takes the name the screens show for a device the profile stores no name for, and
+/// the record names the device so. Fails on the old code: the Run knew only the names the
+/// profile stores, so with none `explain` answered "No device 'Program Stick'".
+#[test]
+fn explain_takes_the_programs_name_for_a_device_the_profile_does_not_name() {
+    let mut p = test_profile();
+    p.devices.clear();
+    let mut f = factory();
+    f.set_device_namer(Arc::new(|guid: &str, held: &str| {
+        if crate::event::normalize_guid(guid) == crate::event::normalize_guid(STICK) {
+            "Program Stick".to_owned()
+        } else {
+            held.to_owned()
+        }
+    }));
+    let mut w = Wiring::build(&p, &f).unwrap();
+    w.start("Default");
+    let record = w.explain("Program Stick", "button 2", None).unwrap();
+    assert_eq!(record.device_name, "Program Stick");
+    assert_eq!(record.bindings[0].why, Reason::Ran);
+    let by_id = w.explain(STICK, "button 2", None).unwrap();
+    assert_eq!(by_id.device_name, "Program Stick");
+    // Without the program's names, a device the profile does not name keeps its id.
+    let mut w = Wiring::build(&p, &factory()).unwrap();
+    w.start("Default");
+    assert!(w.explain("Program Stick", "button 2", None).is_err());
+    assert_eq!(
+        w.explain(STICK, "button 2", None).unwrap().device_name,
+        crate::event::normalize_guid(STICK)
+    );
+}
+
 /// 06 S196 with 01 S225 ("Unticked means off"): an action's note while no record is built
 /// makes no text and allocates nothing; while one is built it is kept. A false condition with
 /// no words of its own has no bracket. Fails on the old code: `note_reason` took a ready
