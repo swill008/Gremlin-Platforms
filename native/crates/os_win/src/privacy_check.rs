@@ -373,20 +373,29 @@ fn email_hits(line: &[char], out: &mut Vec<Kind>) {
 /// True when a word that ends in "version" stands anywhere earlier on the line, in any case: a dotted
 /// number after it is a version (as in "Version of our file: 1.0.0.0"), not an address.
 fn version_earlier(line: &[char], start: usize) -> bool {
-    let before: String = line[..start]
-        .iter()
-        .collect::<String>()
-        .to_ascii_lowercase();
+    let original: String = line[..start].iter().collect();
+    let before = original.to_ascii_lowercase();
     let mut from = 0;
     while let Some(at) = before[from..].find("version") {
         let at = from + at;
-        // A word that ends in "version" counts ("DriverVersion", "programVersion"); "conversion" does not.
-        let edge_before = !before[..at].ends_with("con");
         let edge_after = before[at + 7..]
             .chars()
             .next()
             .is_none_or(|c| !c.is_ascii_alphanumeric());
-        if edge_before && edge_after {
+        // Only a word that names a version counts: "version", "file_version", "DriverVersion" and the
+        // known lower-case forms; "inversion", "diversion", "Subversion" and "conversion" do not.
+        let lead: String = before[..at]
+            .chars()
+            .rev()
+            .take_while(char::is_ascii_alphanumeric)
+            .collect::<Vec<_>>()
+            .into_iter()
+            .rev()
+            .collect();
+        let names_version = lead.is_empty()
+            || original[at..].starts_with('V')
+            || matches!(lead.as_str(), "file" | "product" | "driver");
+        if edge_after && names_version {
             return true;
         }
         from = at + 7;
@@ -511,11 +520,12 @@ fn ipv6_hits(line: &[char], out: &mut Vec<Kind>) {
 }
 
 /// Whether a run of hex digits and colons has the shape of an address rather than of hex words
-/// around `::` (`ab::cd`, `dead::beef`): a group with a decimal digit in it, or all eight groups
-/// written out.
+/// around `::` (`ab::cd`, `dead::beef`): a group with a decimal digit in it, all eight groups
+/// written out, or a `::` run of three or more groups.
 fn ipv6_shaped(run: &str) -> bool {
     run.chars().any(|c| c.is_ascii_digit())
         || (!run.contains("::") && run.trim_matches(':').split(':').count() == 8)
+        || (run.contains("::") && run.split(':').filter(|g| !g.is_empty()).count() >= 3)
 }
 
 /// "serial", an optional "number", a separator, then six or more letters, digits or dashes with

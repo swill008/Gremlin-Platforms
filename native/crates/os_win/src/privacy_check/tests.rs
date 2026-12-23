@@ -440,3 +440,29 @@ fn hex_words_around_double_colon_are_not_ipv6_but_a_sentence_end_address_is() {
         assert_eq!(kinds(line, &[]), vec![Kind::NetworkAddress], "{line}");
     }
 }
+
+/// Fails on the old code: a word ending in "version" (inversion) hid the address after it.
+#[test]
+fn only_words_that_name_a_version_exempt_an_address() {
+    assert_eq!(
+        kinds("the inversion 10.0.0.5", &[]),
+        vec![Kind::NetworkAddress]
+    );
+    assert_eq!(
+        kinds("Subversion 10.0.0.5", &[]),
+        vec![Kind::NetworkAddress]
+    );
+    assert!(kinds("file_version 3.1.2.9", &[]).is_empty());
+}
+
+/// Fails on the old code: a compressed address of letters only was no longer flagged.
+#[test]
+fn a_compressed_letters_only_address_is_flagged() {
+    assert_eq!(
+        kinds("peer fdab:cdef:abcd::beef up", &[]),
+        vec![Kind::NetworkAddress]
+    );
+    for quiet in ["see ab::cd here", "dead::beef", "ns::face"] {
+        assert!(kinds(quiet, &[]).is_empty(), "{quiet}");
+    }
+}
