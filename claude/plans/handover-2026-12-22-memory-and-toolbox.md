@@ -120,3 +120,22 @@ OK. Commit e3d92ad15 on mem/tools ("Lint: new ruff and pyright findings in the F
 3. Install the deployed build over the dev install (backup first, exit save, silent install, start through Explorer), then run the functional test through gremlin-ctl (to-do 244).
 4. Fix the pyright baseline errors and the test-screen name matching.
 5. Before any release: the full map check, the living documents, and the open one-time code entries listed to the user. No push until the user says so.
+
+### Night fixes (after the functional test; 00:14 to 00:56, NF-RECORDS 00:57)
+Fixes for to-do 244, 246, 247 and 248 were written by four agents on their own branches, reviewed, merged into mem/tools, built once and re-checked. NOT installed: the installed program is still tonight's 23:11 build. Installing the fixed build is the next step when the user says. Nothing pushed.
+
+- To-do 244 (binding.explain says "not run" for a Condition that ran its false actions): fixed. Branch mem/nf-explain, commits d5e330916 and 45fcf5fcb (to-do head line restored), merged as 02ec00dde. With button 2 up the record now gives ran:true, "Condition (false actions)", "Map to vJoy", "vJoy 1 button 2". Still open as FT-PATH-LISTS: only the Condition notes its list (Tempo, Hat Buttons, Chain, Double Tap not expanded).
+- To-do 246 (Debug menu QML Debug Server item ended a test copy): fixed. Branch mem/nf-menu, commit 144751672 plus the to-do head fix, merged as 2c7eee9ab. One shared rule start_flags::restart_refusal now serves program.restart, qml.debug.start and the menu item. The copy keeps running and shows the refusal.
+- To-do 247 (test.log_flood wrote nothing to system.log): partly fixed. Branch mem/nf-flood, commits 6abfd445d and c0f777d96 (spec wording undone), merged as d5b454670. The flood now logs under target "system". The live check wrote 30000 lines, but only with the copy's log level as it was; at the default level Warning an Info line can still be dropped by the Diagnostic logs gate. Needs the user (below).
+- To-do 248 (input-thread stall not reported in test mode): fixed. Branch mem/nf-stall, commit ee3f22244, merged as 6d840ca9d. Cause: the heartbeat was stamped on the fake clock while the watchdog reads real time. The heartbeat now runs on SystemClock.
+- To-do 245 (replay expectation not repeatable): left for the user. It needs a choice of what a replay compares.
+- Merge compile fixes: commit 61de088e4 (a Qt-only cfg on the flood test, a clippy if/else, a missing test_mode field in a test setup).
+
+Checks: review of the four branches found must-fix to-do head lines on 244 and 246 (fixed), the spec wording change and the default-level gate on 247 (spec undone; gate open), stall ok. Merge: 4 of 4 merged without conflicts, fmt clean, clippy clean on all four lines. Check run (00:42 to 00:56): clean build in 1m59s; cargo workspace 5668 passed; gremlin_ui 1451; gremlin_app 1548 (two window tests skipped); gremlin_qt_tools 9; Python unit 1503 (4 skipped, 0 failed); window audit 8 of 8; test_future_calls 84 of 84; four defect re-checks on one test copy all passed (explain, QML Debug Server refusal, log flood 30000 lines, input stall line and recovery). Deployed to E:\RustBuild\act-stage2-deploy. Session.replay (audit defect 2, to-do 245) not re-checked.
+
+Needs the user (needs_user):
+1. The on-screen words "Condition (false actions)" and "Condition (true actions)" in the PATH line and binding.explain record, and a clarification of spec 06 S196 (a Condition with no false actions whose test is false is "not run: condition false"; a Condition that ran a list names it). Spec not edited (change control).
+2. To-do 247: log the flood at Warning (passes the default gate; 100,000 Warning lines) or keep Info and require log level Info or lower with a clear error. Also whether to add a spec clarification for 13 S144 ("plain lines to the system log"). Then a test through FeedLog at the default level.
+3. To-do 246 refusal wording against the glossary (nit).
+4. To-do 245: what a replay compares.
+5. Say when to install the fixed build.

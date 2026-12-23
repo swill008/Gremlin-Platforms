@@ -3249,3 +3249,12 @@ progress updates). Log those from now on so whole-batch quotes are measured.
 | 2026-12-22 | NT-POST: functional test of the installed build on test copies | agent functional test | 30-60 min (rough guess) | 29 min | 23:31-00:00 |
 | 2026-12-23 | NT-LINT: ruff and pyright findings in the Future batch tools and tests | agent lint | rough guess 10-20 min | 3 min | 00:00-00:03 |
 | 2026-12-23 | NT-RECORDS2: install, functional test and lint records, to-do items, timing rows | agent docs | 10-15 min (rough guess) | 7 min | 00:03-00:10 |
+| 2026-12-23 | NF-EXPLAIN: fix to-do 244 (condition lists in explain), written without cargo | agent fix | rough guess 15 min | 14 min | 00:14-00:28 |
+| 2026-12-23 | NF-MENU: fix to-do 246 (QML Debug Server refusal in test copy) | agent fix | rough guess 10 min | 2 min | 00:14-00:16 |
+| 2026-12-23 | NF-FLOOD: fix to-do 247 (log flood target) | agent fix | rough guess 10 min | 1 min | 00:14-00:15 |
+| 2026-12-23 | NF-STALL: fix to-do 248 (input heartbeat clock) | agent fix | rough guess 15 min | 11 min | 00:14-00:25 |
+| 2026-12-23 | NF-REVIEW: review of the four fix branches | agent review | rough guess 10 min | 7 min | 00:28-00:35 |
+| 2026-12-23 | NF-FIX2: review must-fixes (to-do heads, S144 undo) | agent fix | rough guess 5 min | 1-3 min each | 00:35-00:38 |
+| 2026-12-23 | NF-MERGE: merge four branches, fmt, clippy, 3 compile fixes | agent merge | rough guess 10 min | 6 min | 00:36-00:42 |
+| 2026-12-23 | NF-CHECK: build, full suites, window audit, four defect re-checks | agent check | rough guess 15-20 min | 14 min | 00:42-00:56 |
+| 2026-12-23 | NF-RECORDS: night fixes handover subsection, timing rows | agent docs | rough guess 5 min | 3 min | 00:57-01:00 |
