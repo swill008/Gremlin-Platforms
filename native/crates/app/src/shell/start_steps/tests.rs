@@ -84,9 +84,6 @@ impl StartWindow for Calls {
     fn activate_gremlin(&mut self, activate: bool) -> Result<(), CallFailed> {
         self.make("activate_gremlin", format!("activate {activate}"))
     }
-    fn minimize(&mut self) -> Result<(), CallFailed> {
-        self.make("minimize", "minimize".to_owned())
-    }
 }
 
 /// A shell that records the exit code instead of ending the process.
@@ -295,8 +292,11 @@ fn normpath_folds_dots_and_one_separator() {
     assert_eq!(normpath(&PathBuf::from("..")), PathBuf::from(".."));
 }
 
+/// The command line opens the profile and starts Run; it never shows or minimizes the window:
+/// `--start-minimized` is the show step's (01 S194, START-FLASH). Fails on the old code, which
+/// minimized the window here, while Main.qml had already shown it.
 #[test]
-fn with_no_profile_given_the_last_profile_opens_and_enable_and_minimize_follow() {
+fn with_no_profile_given_the_last_profile_opens_and_enable_follows() {
     let dir = temp("last");
     let (config, _) = registered(&dir);
     config
@@ -315,8 +315,8 @@ fn with_no_profile_given_the_last_profile_opens_and_enable_and_minimize_follow()
         start_minimized: true,
     };
     process_cmd_args(&args, &dir, &config, None, &hub, &mut window).unwrap();
-    // The order is: the profile, then Run, then minimize.
-    assert_eq!(window.seen, ["last L.xml", "activate true", "minimize"]);
+    // The order is: the profile, then Run; nothing of the window's.
+    assert_eq!(window.seen, ["last L.xml", "activate true"]);
     assert!(hub.all().is_empty());
     let _ = std::fs::remove_dir_all(&dir);
 }
@@ -500,7 +500,7 @@ fn a_failed_call_ends_the_start_and_skips_the_rest() {
         error.details,
         "Start: open_last_profile failed (program error): boom"
     );
-    // Run was not started and the window not minimized.
+    // Run was not started.
     assert_eq!(window.seen, ["last L.xml"]);
     // The same for a later call.
     let mut window = Calls {

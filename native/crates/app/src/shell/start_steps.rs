@@ -13,11 +13,15 @@
 //!   each by [`StartStep`], only while tracing is on and Startup is ticked.
 //! * [`apply_hidhide_on_start`]: the saved HidHide setup, unless off-screen.
 //! * [`process_cmd_args`], [`announce_start_notices`]: after `Main.qml` loads, the command line
-//!   (`--profile`, `--enable`, `--start-minimized`; S7-S10, S85, S194) then the notices of the
-//!   settings owner and the folders owner (S11, S26, S126). The update check (S11) is the
-//!   program's own call of the Update model's `startup`. A command line `argparse` would refuse
-//!   ends the start with its usage text and exit code 2 ([`read_command_line`]); a failed call of
-//!   the command line ends it with the "could not start" box (the error ends the start).
+//!   (`--profile`, `--enable`; S7-S10, S85) then the notices of the settings owner and the
+//!   folders owner (S11, S26, S126). The update check (S11) is the program's own call of the
+//!   Update model's `startup`. A command line `argparse` would refuse ends the start with its
+//!   usage text and exit code 2 ([`read_command_line`]); a failed call of the command line ends it
+//!   with the "could not start" box (the error ends the start).
+//! * [`start_show`], [`show_main_window`]: `Main.qml` makes the main window hidden and places it;
+//!   once the command line ran and the tray is made, before the event loop runs, the window is
+//!   shown once: as it was placed, minimized, or not at all (to the tray) with
+//!   `--start-minimized` (01 S79, S194).
 
 use std::io::Write;
 use std::path::{Component, Path, PathBuf};
@@ -300,8 +304,6 @@ pub(crate) trait StartWindow {
     fn open_last_profile(&mut self, path: &str) -> Result<(), CallFailed>;
     /// `activate_gremlin(activate)`.
     fn activate_gremlin(&mut self, activate: bool) -> Result<(), CallFailed>;
-    /// `minimize()`.
-    fn minimize(&mut self) -> Result<(), CallFailed>;
 }
 
 /// A Backend call of the command line that failed.
@@ -358,11 +360,12 @@ fn last_profile(config: &Config, folders: Option<&DataFolders>) -> String {
     }
 }
 
-/// `process_cmd_args` (S7-S10, S85, S194): `--profile` (a path relative to where the
-/// program was launched) opens that profile; a path that is not a file says "Profile not found."
-/// and the last profile opens instead; with no `--profile` the last profile opens. Then
-/// `--enable` starts Run and `--start-minimized` minimizes. A call that fails ends the steps
-/// and the start (`Err`), as an exception does.
+/// `process_cmd_args` (S7-S10, S85): `--profile` (a path relative to where the program was
+/// launched) opens that profile; a path that is not a file says "Profile not found." and the last
+/// profile opens instead; with no `--profile` the last profile opens. Then `--enable` starts Run.
+/// The window is not shown or minimized here: `--start-minimized` is the show step's
+/// ([`start_show`], S194). A call that fails ends the steps and the start (`Err`), as an exception
+/// does.
 pub(crate) fn process_cmd_args(
     args: &StartArgs,
     launch_dir: &Path,
@@ -431,10 +434,61 @@ pub(crate) fn process_cmd_args_on(
     if args.enable {
         startup_step(tracer, "startup.run", || window.activate_gremlin(true))?;
     }
-    if args.start_minimized {
-        window.minimize()?;
-    }
     Ok(())
+}
+
+/// How the start shows the main window (01 S79, S194). `Main.qml` makes it hidden and places it
+/// (`_windowPlacement.restore`: normal or maximized, as saved).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum StartShow {
+    /// Shown in the state it was placed in.
+    Placed,
+    /// `--start-minimized`: shown minimized; restored, it comes back as it was placed.
+    Minimized,
+    /// `--start-minimized` with Minimize to tray on and the tray icon there: never shown, the tray
+    /// takes it.
+    Tray,
+}
+
+/// The one choice of [`StartShow`]: `minimize_to_tray` is the Minimize to tray option,
+/// `tray_icon` whether the tray icon is there.
+pub(crate) fn start_show(args: &StartArgs, minimize_to_tray: bool, tray_icon: bool) -> StartShow {
+    if !args.start_minimized {
+        StartShow::Placed
+    } else if minimize_to_tray && tray_icon {
+        StartShow::Tray
+    } else {
+        StartShow::Minimized
+    }
+}
+
+/// Whether Minimize to tray is on (`global/general/minimize-to-tray`; off when not registered).
+pub(crate) fn minimize_to_tray(config: &Config) -> bool {
+    matches!(
+        config.value("global", "general", "minimize-to-tray"),
+        Ok(Value::Bool(true))
+    )
+}
+
+/// The main window as the start shows it; it is hidden and placed until then.
+pub(crate) trait MainWindowShow {
+    /// Shows it in the state it was placed in (normal or maximized).
+    fn show_placed(&mut self);
+    /// Shows it minimized; restored, it comes back as it was placed.
+    fn show_minimized(&mut self);
+}
+
+/// The start's one show of the main window (01 S79, S194), after the command line ran and the
+/// tray is made, before the event loop runs: nothing else shows it at the start, and with
+/// `--start-minimized` it is never shown un-minimized.
+pub(crate) fn show_main_window(how: StartShow, window: &mut dyn MainWindowShow) {
+    match how {
+        StartShow::Placed => window.show_placed(),
+        StartShow::Minimized => window.show_minimized(),
+        StartShow::Tray => {
+            info!(target: "system", "Start: the main window starts in the tray");
+        }
+    }
 }
 
 fn show(notices: &dyn NoticeHub, notice: ConfigNotice) {
@@ -613,5 +667,7 @@ pub(crate) fn apply_hidhide_on_start(config: &Config, driver: &dyn HidHide, off_
     }
 }
 
+#[cfg(test)]
+mod show_tests;
 #[cfg(test)]
 mod tests;
