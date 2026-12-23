@@ -13,6 +13,7 @@ import Gremlin.Style
 import Gremlin.UI
 import Gremlin.Menus
 import "confirm.js" as Confirm
+import "row_lookup.js" as RowLookup
 import "window_actions.js" as WindowActions
 
 // Tools › Drivers (06 S185): vJoy, ViGEmBus and HidHide with what is
@@ -134,13 +135,9 @@ ApplicationWindow {
     readonly property string actionOwner: _actions
     property bool _userClick: false
     function _act(id, args) { return Commands.runOwn(_actions, id, args || {}) }
+    // A driver row by its key or shown name (row_lookup.js, 01 S146).
     function _driverRow(name) {
-        var n = String(name || "").toLowerCase()
-        var rows = _drv.rows || []
-        for (var i = 0; i < rows.length; i++)
-            if (String(rows[i].key).toLowerCase() === n || String(rows[i].name).toLowerCase() === n)
-                return rows[i]
-        return null
+        return RowLookup.lookup(_drv.rows || [], name, r => r.key, r => r.name).row || null
     }
     function _vjoyIndex(id) {
         var devs = _drv.vjoyDevices || []
@@ -165,11 +162,11 @@ ApplicationWindow {
         Commands.defineActions(_actions, [
             { id: "drivers.select", text: "Select a driver",
               args: [{ name: "row", type: "string", required: true, about: "The driver's shown name or key.",
-                       choices: function() { return (_drv.rows || []).filter((r) => r.tickable).map((r) => r.name) } },
+                       choices: function() { return (_drv.rows || []).filter((r) => r.selectable).map((r) => r.name) } },
                      { name: "on", type: "bool", required: true, about: "True to install or update it on Apply." }],
-              enabled: function(a) { var r = _win._driverRow(a.row); return !!r && !!r.tickable },
+              enabled: function(a) { var r = _win._driverRow(a.row); return !!r && !!r.selectable },
               reason: function(a) { return _win._driverRow(a.row) ? "This driver has nothing to select." : "No driver called " + a.row + "." },
-              run: function(a) { _drv.setTicked(_win._driverRow(a.row).key, !!a.on) } },
+              run: function(a) { _drv.setSelected(_win._driverRow(a.row).key, !!a.on) } },
             { id: "drivers.vjoy.axis", text: "Select a vJoy axis",
               args: [vjoyArg,
                      { name: "axis", type: "string", required: true, about: "The axis's name.",
@@ -457,10 +454,10 @@ ApplicationWindow {
                         spacing: Style.dp(10)
 
                         CheckBox {
-                            objectName: "driverTick_" + modelData.key
+                            objectName: "driverSelect_" + modelData.key
                             actionId: "drivers.select"
-                            visible: modelData.tickable
-                            checked: modelData.ticked
+                            visible: modelData.selectable
+                            checked: modelData.selected
                             onToggled: _win._act("drivers.select", { row: modelData.key, on: checked })
                         }
                         Label {

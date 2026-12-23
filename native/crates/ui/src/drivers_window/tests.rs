@@ -195,12 +195,12 @@ const ALL: [&str; 8] = ["x", "y", "z", "rx", "ry", "rz", "sl0", "sl1"];
 fn keys(w: &DriversWindow) -> Vec<(String, String, bool, bool)> {
     w.rows()
         .into_iter()
-        .map(|r| (r.status.key, r.label, r.ticked, r.tickable))
+        .map(|r| (r.status.key, r.label, r.selected, r.selectable))
         .collect()
 }
 
 #[test]
-fn rows_tick_missing_and_leave_older_unticked() {
+fn rows_select_missing_and_leave_older_cleared() {
     let fake = Fake::new(&[
         ("vjoy", ""),
         ("vigembus", "1.21.442.0"),
@@ -230,12 +230,12 @@ fn a_reload_keeps_what_the_user_ticked() {
         ("hidhide", "1.5.230"),
     ]);
     let (mut w, _) = window(&fake);
-    w.set_ticked("vjoy", false);
-    w.set_ticked("vigembus", true);
-    w.set_ticked("hidhide", true); // not tickable: ignored
+    w.set_selected("vjoy", false);
+    w.set_selected("vigembus", true);
+    w.set_selected("hidhide", true); // not selectable: ignored
     w.reload(&fake);
-    let ticks: Vec<bool> = keys(&w).iter().map(|k| k.2).collect();
-    assert_eq!(ticks, vec![false, true, false]);
+    let picks: Vec<bool> = keys(&w).iter().map(|k| k.2).collect();
+    assert_eq!(picks, vec![false, true, false]);
 }
 
 #[test]
@@ -246,7 +246,7 @@ fn describe_lists_the_steps_in_order_and_the_restart_line() {
         ("hidhide", "1.5.230"),
     ]);
     let (mut w, _) = window(&fake);
-    w.set_ticked("vigembus", true);
+    w.set_selected("vigembus", true);
     let text = w.describe(&fake);
     assert_eq!(
         text,
@@ -261,7 +261,7 @@ fn describe_lists_the_steps_in_order_and_the_restart_line() {
 }
 
 #[test]
-fn nothing_ticked_describes_nothing_and_apply_does_nothing() {
+fn nothing_selected_describes_nothing_and_apply_does_nothing() {
     let fake = Fake::new(&[
         ("vjoy", "2.2.2.0"),
         ("vigembus", "1.22.0"),
@@ -281,7 +281,7 @@ fn the_hidhide_update_is_a_two_step_text_with_a_remove_job() {
         ("hidhide", "1.4.0"),
     ]);
     let (mut w, _) = window(&fake);
-    w.set_ticked("hidhide", true);
+    w.set_selected("hidhide", true);
     let text = w.describe(&fake);
     assert!(text.contains("1. Remove HidHide 1.4.0."));
     assert!(text.contains(
@@ -300,9 +300,9 @@ fn a_vjoy_update_carries_the_current_devices_and_has_an_info_text() {
     ]);
     *fake.devices.lock().unwrap() = Some(vec![dev(1, &["x", "y"], 8, 0), dev(3, &["x"], 2, 1)]);
     let (mut w, _) = window(&fake);
-    assert!(w.rows()[0].tickable && !w.rows()[0].ticked);
+    assert!(w.rows()[0].selectable && !w.rows()[0].selected);
     assert_eq!(w.update_info(&fake), "");
-    w.set_ticked("vjoy", true);
+    w.set_selected("vjoy", true);
     assert_eq!(
         w.update_info(&fake),
         hd::update_info_text(&[dev(1, &["x", "y"], 8, 0), dev(3, &["x"], 2, 1)])
@@ -390,7 +390,7 @@ fn presets_set_the_list_and_are_found_again() {
 }
 
 #[test]
-fn axes_untick_one_by_one_but_the_last_stays() {
+fn axes_clear_one_by_one_but_the_last_stays() {
     let fake = Fake::new(&[("vjoy", "")]);
     let (mut w, _) = window(&fake);
     w.set_device(0, &["X".into(), "nonsense".into(), "sl0".into()], 500, 9);
@@ -522,7 +522,7 @@ fn a_run_shows_each_step_and_ends_with_a_row_per_job() {
         ("hidhide", "1.5.230"),
     ]);
     let (mut w, _) = window(&fake);
-    w.set_ticked("vigembus", true);
+    w.set_selected("vigembus", true);
     assert!(w.apply(&fake));
     let _ = w.take_effects();
     // Nothing written yet: still waiting.
@@ -651,7 +651,7 @@ fn the_hidhide_update_leaves_pending_and_finishes_after_the_restart() {
     ]);
     let (mut w, _) = window(&fake);
     assert!(!w.pending_hidhide());
-    w.set_ticked("hidhide", true);
+    w.set_selected("hidhide", true);
     assert!(w.apply(&fake));
     fake.write_results(
         &[JobResult::new("done", "HidHide removed", false, "")],
@@ -705,7 +705,7 @@ fn a_vjoy_update_that_loses_a_device_offers_to_put_it_back() {
     ]);
     *fake.devices.lock().unwrap() = Some(vec![dev(1, &ALL, 128, 4), dev(4, &["x", "y"], 8, 0)]);
     let (mut w, _) = window(&fake);
-    w.set_ticked("vjoy", true);
+    w.set_selected("vjoy", true);
     assert!(w.apply(&fake));
     let lost = dev(4, &["x", "y"], 8, 0);
     let mut result = JobResult::new("done", "vJoy updated", false, "bundled");

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! `ResetDevicesModel`: the Reset Devices window's rows, ticks and results (02, D-02-RESET-
+//! `ResetDevicesModel`: the Reset Devices window's rows, selections and results (02, D-02-RESET-
 //! DEVICES), made by QML (`ResetDevicesModel {}` in `DialogResetDevices.qml`, `import
 //! Gremlin.Backend`). The rules are in
 //! [`crate::reset_devices`]. While the window is open the rows follow plug and unplug:
@@ -33,7 +33,7 @@ pub mod qobject {
         #[qproperty(QString, warning_text, READ, CONSTANT)]
         #[qproperty(QString, permission_text, READ, CONSTANT)]
         #[qproperty(QStringList, game_lines, READ, NOTIFY = changed)]
-        #[qproperty(i32, ticked_count, READ, NOTIFY = changed)]
+        #[qproperty(i32, selected_count, READ, NOTIFY = changed)]
         #[qproperty(i32, plugged_count, READ, NOTIFY = changed)]
         #[qproperty(QString, summary, READ, NOTIFY = changed)]
         #[qproperty(bool, running, READ, NOTIFY = changed)]
@@ -52,13 +52,13 @@ pub mod qobject {
         #[qinvokable]
         fn detach(self: Pin<&mut ResetDevicesModel>);
 
-        /// Row `index` as a map: usbId, name, windowsName, vidPid, hidden, inProfile, ticked,
+        /// Row `index` as a map: usbId, name, windowsName, vidPid, hidden, inProfile, selected,
         /// note, result, resultKind (empty when there is no such row).
         #[qinvokable]
         fn row_at(self: &ResetDevicesModel, index: i32) -> QVariant;
 
         #[qinvokable]
-        fn set_ticked(self: Pin<&mut ResetDevicesModel>, index: i32, on: bool);
+        fn set_selected(self: Pin<&mut ResetDevicesModel>, index: i32, on: bool);
 
         /// Resets the selected devices on a worker; the window stays live.
         #[qinvokable]
@@ -88,7 +88,7 @@ pub struct ResetDevicesModelRust {
     warning_text: QString,
     permission_text: QString,
     game_lines: QStringList,
-    ticked_count: i32,
+    selected_count: i32,
     plugged_count: i32,
     summary: QString,
     running: bool,
@@ -104,7 +104,7 @@ impl Default for ResetDevicesModelRust {
             warning_text: QString::from(reset_devices::WARNING),
             permission_text: QString::from(reset_devices::PERMISSION),
             game_lines: QStringList::default(),
-            ticked_count: 0,
+            selected_count: 0,
             plugged_count: 0,
             summary: QString::from("0 of 0 plugged-in devices selected"),
             running: false,
@@ -180,13 +180,13 @@ impl qobject::ResetDevicesModel {
                 .iter()
                 .map(|l| QString::from(l.as_str()))
                 .collect();
-            let (ticked, plugged) = (st.ticked_count(), st.plugged_count());
+            let (selected, plugged) = (st.selected_count(), st.plugged_count());
             let summary = QString::from(st.summary().as_str());
             let (running, done) = (st.running(), st.done());
             rust.generation = generation;
             rust.row_count = rows;
             rust.game_lines = lines;
-            rust.ticked_count = ticked;
+            rust.selected_count = selected;
             rust.plugged_count = plugged;
             rust.summary = summary;
             rust.running = running;
@@ -227,7 +227,7 @@ impl qobject::ResetDevicesModel {
             put("vidPid", text(&row.vid_pid));
             put("hidden", flag(row.hidden));
             put("inProfile", flag(row.in_profile));
-            put("ticked", flag(row.ticked));
+            put("selected", flag(row.selected));
             put("note", text(row.note));
             put("result", text(&row.result));
             put("resultKind", text(&row.result_kind));
@@ -235,9 +235,9 @@ impl qobject::ResetDevicesModel {
         QVariant::from(&map)
     }
 
-    fn set_ticked(mut self: Pin<&mut Self>, index: i32, on: bool) {
+    fn set_selected(mut self: Pin<&mut Self>, index: i32, on: bool) {
         let before = self.st.generation();
-        self.as_mut().rust_mut().st.set_ticked(index, on);
+        self.as_mut().rust_mut().st.set_selected(index, on);
         if self.st.generation() != before {
             self.sync();
         }

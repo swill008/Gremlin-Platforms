@@ -164,7 +164,7 @@ ColumnLayout {
                 }
                 Repeater {
                     model: win._preview && !win._preview.refused
-                        ? (win._preview.willTick || []) : []
+                        ? (win._preview.willSelect || []) : []
                     delegate: Label {
                         required property string modelData
                         Layout.fillWidth: true

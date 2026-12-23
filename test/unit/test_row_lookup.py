@@ -83,7 +83,6 @@ NOT_MOVED_YET = frozenset(
         "ScriptManager.qml",
         "StatusPage.qml",
         "WindowDeviceLibrary.qml",
-        "WindowDrivers.qml",
         "XboxDevice.qml",
     }
 )

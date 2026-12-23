@@ -744,7 +744,7 @@
          "mode": "axis",
          "kindText": "Axis",
          "exists": false,
-         "ticked": true
+         "selected": true
         },
         {
          "index": 1,
@@ -753,7 +753,7 @@
          "mode": "axis",
          "kindText": "Axis",
          "exists": false,
-         "ticked": true
+         "selected": true
         },
         {
          "index": 2,
@@ -762,7 +762,7 @@
          "mode": "axis",
          "kindText": "Axis",
          "exists": false,
-         "ticked": true
+         "selected": true
         },
         {
          "index": 3,
@@ -771,7 +771,7 @@
          "mode": "button",
          "kindText": "Button",
          "exists": false,
-         "ticked": true
+         "selected": true
         }
        ],
        "skipped": [
@@ -1006,7 +1006,7 @@
          "mode": "axis",
          "kindText": "Axis",
          "exists": true,
-         "ticked": false
+         "selected": false
         },
         {
          "index": 1,
@@ -1015,7 +1015,7 @@
          "mode": "axis",
          "kindText": "Axis",
          "exists": true,
-         "ticked": false
+         "selected": false
         },
         {
          "index": 2,
@@ -1024,7 +1024,7 @@
          "mode": "axis",
          "kindText": "Axis",
          "exists": true,
-         "ticked": false
+         "selected": false
         },
         {
          "index": 3,
@@ -1033,7 +1033,7 @@
          "mode": "button",
          "kindText": "Button",
          "exists": false,
-         "ticked": true
+         "selected": true
         }
        ],
        "skipped": [
@@ -1486,7 +1486,7 @@
          "mode": "axis",
          "kindText": "Axis",
          "exists": false,
-         "ticked": true
+         "selected": true
         },
         {
          "index": 1,
@@ -1495,7 +1495,7 @@
          "mode": "axis",
          "kindText": "Axis",
          "exists": false,
-         "ticked": true
+         "selected": true
         },
         {
          "index": 2,
@@ -1504,7 +1504,7 @@
          "mode": "axis",
          "kindText": "Axis",
          "exists": true,
-         "ticked": false
+         "selected": false
         },
         {
          "index": 3,
@@ -1513,7 +1513,7 @@
          "mode": "button",
          "kindText": "Button",
          "exists": true,
-         "ticked": false
+         "selected": false
         }
        ],
        "skipped": [
@@ -1796,7 +1796,7 @@
          "mode": "axis",
          "kindText": "Axis",
          "exists": true,
-         "ticked": false
+         "selected": false
         },
         {
          "index": 1,
@@ -1805,7 +1805,7 @@
          "mode": "axis",
          "kindText": "Axis",
          "exists": true,
-         "ticked": false
+         "selected": false
         },
         {
          "index": 2,
@@ -1814,7 +1814,7 @@
          "mode": "axis",
          "kindText": "Axis",
          "exists": true,
-         "ticked": false
+         "selected": false
         },
         {
          "index": 3,
@@ -1823,7 +1823,7 @@
          "mode": "button",
          "kindText": "Button",
          "exists": true,
-         "ticked": false
+         "selected": false
         }
        ],
        "skipped": [
@@ -2040,7 +2040,7 @@
          "mode": "button",
          "kindText": "Button",
          "exists": false,
-         "ticked": true
+         "selected": true
         },
         {
          "index": 1,
@@ -2049,7 +2049,7 @@
          "mode": "button",
          "kindText": "Button",
          "exists": false,
-         "ticked": true
+         "selected": true
         }
        ],
        "skipped": [],
@@ -2177,7 +2177,7 @@
          "mode": "button",
          "kindText": "Button",
          "exists": false,
-         "ticked": true
+         "selected": true
         },
         {
          "index": 1,
@@ -2186,7 +2186,7 @@
          "mode": "button",
          "kindText": "Button",
          "exists": false,
-         "ticked": true
+         "selected": true
         }
        ],
        "skipped": [],
@@ -3133,7 +3133,7 @@
          "mode": "axis",
          "kindText": "Axis",
          "exists": false,
-         "ticked": true
+         "selected": true
         },
         {
          "index": 1,
@@ -3142,7 +3142,7 @@
          "mode": "axis",
          "kindText": "Axis",
          "exists": false,
-         "ticked": true
+         "selected": true
         },
         {
          "index": 2,
@@ -3151,7 +3151,7 @@
          "mode": "axis",
          "kindText": "Axis",
          "exists": false,
-         "ticked": true
+         "selected": true
         },
         {
          "index": 3,
@@ -3160,7 +3160,7 @@
          "mode": "button",
          "kindText": "Button",
          "exists": false,
-         "ticked": true
+         "selected": true
         }
        ]
       },
