@@ -12,6 +12,7 @@ use std::sync::Arc;
 
 use gremlin_core::control::{Arg, ArgType, CallError, CallSpec, Code, ControlApi, LONG_TIMEOUT};
 use gremlin_os_win::diagnostics::{self, Folder};
+use gremlin_os_win::privacy_check;
 use gremlin_os_win::event_extract::{self, iso_time, parse_iso, EventEntry, DAYS, LIMIT};
 use serde_json::{json, Map, Value};
 
@@ -37,7 +38,7 @@ struct Env {
     now: Arc<dyn Fn() -> i64 + Send + Sync>,
     /// The user and computer names to replace.
     names: Vec<String>,
-    computer: String,
+    computer: Vec<String>,
     folders: Vec<Folder>,
 }
 
@@ -57,7 +58,7 @@ pub(crate) fn register(api: &ControlApi, parts: Parts) {
                 &std::env::var("USERNAME").unwrap_or_default(),
                 &std::env::var("USERPROFILE").unwrap_or_default(),
             ),
-            computer: std::env::var("COMPUTERNAME").unwrap_or_default(),
+            computer: privacy_check::computer_names(),
             folders: parts.folders,
         },
     );
@@ -116,7 +117,7 @@ fn events(env: &Env, args: &Map<String, Value>) -> Result<Value, CallError> {
         .max(1);
     let scrub = |text: &str| -> String {
         let text = diagnostics::scrub_text(text, &env.names, &env.folders);
-        event_extract::scrub_computer(&text, &env.computer)
+        privacy_check::scrub_computer(&text, &env.computer)
     };
     // One more than asked: it tells whether the answer was cut.
     let mut list = (env.reader)(days, limit + 1, &scrub)

@@ -214,7 +214,8 @@ pub(crate) fn since_spec() -> CallSpec {
     CallSpec::new(
         "The log lines after a marker {after, which?, contains?, lines?}: lines, next, rotated, \
          more; or, without after, a search {which?, pattern?, contains?, since?, context?, \
-         lines?} newest first: lines (file, line, text, before?, after?), capped, searched.",
+         lines?} newest first: lines (file, line, text, before?, after?), capped, searched; line is null when the \
+         file's start was not read.",
     )
     .reads()
     .arg(

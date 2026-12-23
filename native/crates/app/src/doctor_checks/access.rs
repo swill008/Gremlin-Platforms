@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Doctor, access (01 S237): whether the data and log folders can be written, and whether the
+//! Doctor, access (01 S237): whether the log folder can be written (the folders check tests the data folders), and whether the
 //! program runs as administrator. The folder check makes one empty file in the folder and
 //! removes it again, the way the program's own safe write makes a temporary file first. The
 //! folders and the administrator answer are handed in once at start ([`install`]); the folders
@@ -22,8 +22,6 @@ mod tests;
 /// What the access checks read.
 #[derive(Clone, Debug, Default)]
 pub(crate) struct AccessFacts {
-    /// The data folder.
-    pub data: PathBuf,
     /// The logs folder.
     pub logs: PathBuf,
     /// Whether the program runs as administrator; `None` when it could not be read.
@@ -106,10 +104,8 @@ fn folder_row(label: &str, dir: &Path) -> CheckResult {
 
 /// The lines for `facts`.
 pub(super) fn evaluate(facts: &AccessFacts) -> Vec<CheckResult> {
-    vec![
-        folder_row("data", &facts.data),
-        folder_row("logs", &facts.logs),
-    ]
+    // The data folder is tested by the folders check (01 S236), not again here.
+    vec![folder_row("logs", &facts.logs)]
 }
 
 /// The administrator line.

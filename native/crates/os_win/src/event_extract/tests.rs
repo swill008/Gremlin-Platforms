@@ -263,18 +263,6 @@ fn the_query_asks_only_for_the_listed_events_since_the_window_start() {
 }
 
 #[test]
-fn the_computer_name_is_replaced_as_a_whole_word_only() {
-    assert_eq!(
-        scrub_computer(
-            "on STACIE-PC and stacie-pcx and \\\\Stacie-PC\\share",
-            "Stacie-PC"
-        ),
-        "on <computer name> and stacie-pcx and \\\\<computer name>\\share"
-    );
-    assert_eq!(scrub_computer("same", ""), "same");
-}
-
-#[test]
 fn the_part_text_lists_the_entries_or_says_none() {
     assert!(part_text(&[]).contains("none"));
     let text = part_text(&[EventEntry {

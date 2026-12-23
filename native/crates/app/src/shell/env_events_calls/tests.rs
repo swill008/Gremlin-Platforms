@@ -57,7 +57,7 @@ fn rig_with(system: Vec<String>, fail: bool) -> (Arc<ControlApi>, Arc<AtomicU32>
             }),
             now: Arc::new(|| NOW),
             names: vec!["Stacie".to_owned()],
-            computer: "STACIE-PC".to_owned(),
+            computer: privacy_check::computer_names_of("STACIE-PC"),
             folders: Vec::new(),
         },
     );

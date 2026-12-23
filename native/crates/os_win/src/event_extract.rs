@@ -33,8 +33,6 @@ pub const LIMIT: usize = 200;
 pub const TEXT_MAX: usize = 200;
 /// What replaces a device instance serial (setting 41).
 pub const SERIAL: &str = "<serial>";
-/// What replaces the computer name.
-pub const COMPUTER: &str = "<computer name>";
 /// The most events looked at in one channel (the rules' events only; a bound, not a limit).
 pub const EXAMINE_MAX: usize = 2000;
 
@@ -112,37 +110,6 @@ fn serial_token(token: &str) -> String {
     } else {
         token.to_owned()
     }
-}
-
-/// `text` with the computer name replaced by `<computer name>`, wherever it stands as a whole
-/// word (case ignored). An empty name replaces nothing.
-pub fn scrub_computer(text: &str, name: &str) -> String {
-    let name: Vec<char> = name.trim().chars().collect();
-    if name.is_empty() {
-        return text.to_owned();
-    }
-    let chars: Vec<char> = text.chars().collect();
-    let word = |c: char| c.is_alphanumeric() || c == '_';
-    let mut out = String::new();
-    let mut i = 0;
-    while i < chars.len() {
-        let end = i + name.len();
-        let hit = end <= chars.len()
-            && chars[i..end]
-                .iter()
-                .zip(&name)
-                .all(|(a, b)| a.eq_ignore_ascii_case(b))
-            && (i == 0 || !word(chars[i - 1]))
-            && chars.get(end).is_none_or(|c| !word(*c));
-        if hit {
-            out.push_str(COMPUTER);
-            i = end;
-        } else {
-            out.push(chars[i]);
-            i += 1;
-        }
-    }
-    out
 }
 
 fn entry(raw: &rules::Raw, scrub: &dyn Fn(&str) -> String) -> EventEntry {

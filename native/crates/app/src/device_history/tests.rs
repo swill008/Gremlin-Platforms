@@ -137,6 +137,19 @@ fn times_are_written_in_utc_from_the_program_clock() {
     assert_eq!(lines[1]["change"], REMOVED);
 }
 
+// Fails on the old code: `Seen::line` ended with a newline that `start_records::append`
+// turned into a space, so every history line ended in a space (02 S154).
+#[test]
+fn no_history_line_ends_in_a_space() {
+    let dir = temp("space");
+    let rec = recorder(&dir);
+    rec.update(vec![dev(1)]);
+    rec.update(vec![dev(1), dev(2)]);
+    let text = fs::read_to_string(start_records::path(&dir, Record::DeviceHistory)).unwrap();
+    assert_eq!(text.lines().count(), 3);
+    assert!(text.lines().all(|l| !l.ends_with(' ') && l.ends_with('}')), "{text:?}");
+}
+
 // Fails on the old code: no reader of the file existed.
 #[test]
 fn reading_skips_a_line_that_is_not_json_and_a_missing_file_is_empty() {

@@ -48,20 +48,6 @@ pub(super) fn checks(folders: &Arc<DataFolders>) -> Vec<DoctorCheck> {
     ]
 }
 
-/// Each kind of folder, as Options names it, and where this start keeps it.
-fn kinds(folders: &DataFolders) -> Vec<(&'static str, PathBuf)> {
-    vec![
-        ("profiles", folders.profiles_dir()),
-        ("modules", folders.modules_dir()),
-        ("scripts", folders.scripts_dir()),
-        ("export", folders.export_dir()),
-        ("logs", folders.logs_dir()),
-        ("history", folders.history_dir()),
-        ("plugins", folders.plugins_dir()),
-        ("device library", folders.library_dir()),
-    ]
-}
-
 /// `path` in one form for comparing: absolute, letter case ignored (as on Windows).
 fn comparable(path: &Path) -> PathBuf {
     let full = std::path::absolute(path).unwrap_or_else(|_| path.to_path_buf());
@@ -77,7 +63,7 @@ pub(super) fn is_inside(home: &Path, path: &Path) -> bool {
 /// could not be reached, else one ok line.
 pub(super) fn inside_lines(folders: &DataFolders) -> Vec<CheckResult> {
     let data = PathBuf::from(folders.data_folder());
-    let kinds = kinds(folders);
+    let kinds = folders.kinds();
     let mut lines: Vec<CheckResult> = kinds
         .iter()
         .filter(|(_, path)| !is_inside(&data, path))
@@ -124,7 +110,7 @@ pub(super) fn inside_lines(folders: &DataFolders) -> Vec<CheckResult> {
 pub(super) fn written_lines(folders: &DataFolders) -> Vec<CheckResult> {
     let data = PathBuf::from(folders.data_folder());
     let mut all = vec![("data", data)];
-    all.extend(kinds(folders));
+    all.extend(folders.kinds());
     let mut lines: Vec<CheckResult> = all
         .iter()
         .filter_map(|(kind, path)| {

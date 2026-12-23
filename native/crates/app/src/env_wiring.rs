@@ -41,7 +41,24 @@ fn read_now(facts: &Facts) -> Value {
         .ok()
         .and_then(|mut section| section.remove(SCREENS))
         .unwrap_or(Value::Null);
+    let screens = without_windows(screens);
     gremlin_os_win::environment::read(&qt_drawing(), screens).to_json()
+}
+
+/// The screens with each screen's own fields only: the shown windows' titles that the
+/// `screens` section lists on each screen are left out (a window title can hold private text).
+fn without_windows(mut screens: Value) -> Value {
+    let rows = match &mut screens {
+        Value::Array(rows) => Some(rows),
+        Value::Object(map) => map.get_mut(SCREENS).and_then(Value::as_array_mut),
+        _ => None,
+    };
+    for row in rows.into_iter().flatten() {
+        if let Some(fields) = row.as_object_mut() {
+            fields.remove("windows");
+        }
+    }
+    screens
 }
 
 /// Writes the environment now as the newest start record. A failed write is a warning in the

@@ -24,16 +24,15 @@ const BOTH: Scope = Scope {
 
 #[test]
 fn writable_folders_are_ok_and_the_test_file_is_removed() {
-    let data = temp_dir("data");
     let logs = temp_dir("logs");
     let found = evaluate(&AccessFacts {
-        data: data.clone(),
-        logs,
+        logs: logs.clone(),
         elevated: None,
     });
-    assert_eq!(found.len(), 2);
+    // Fails on the old code: the access check tested the data folder too (two lines).
+    assert_eq!(found.len(), 1);
     assert!(found.iter().all(|r| r.result == Outcome::Ok));
-    assert_eq!(std::fs::read_dir(&data).unwrap().count(), 0);
+    assert_eq!(std::fs::read_dir(&logs).unwrap().count(), 0);
 }
 
 #[test]
@@ -41,14 +40,12 @@ fn a_folder_that_is_missing_is_a_problem() {
     let data = temp_dir("here");
     let logs = data.join("not-made");
     let found = evaluate(&AccessFacts {
-        data,
         logs,
         elevated: Some(false),
     });
-    assert_eq!(found[0].result, Outcome::Ok);
-    assert_eq!(found[1].result, Outcome::Problem);
-    assert!(found[1].detail.contains("does not exist"));
-    assert!(!found[1].fix.is_empty());
+    assert_eq!(found[0].result, Outcome::Problem);
+    assert!(found[0].detail.contains("does not exist"));
+    assert!(!found[0].fix.is_empty());
 }
 
 #[test]
@@ -74,7 +71,6 @@ fn the_administrator_line_says_which_and_is_never_a_problem() {
 fn the_registered_checks_read_what_was_installed() {
     let dir = temp_dir("installed");
     install(AccessFacts {
-        data: dir.clone(),
         logs: dir,
         elevated: Some(true),
     });

@@ -325,15 +325,25 @@ impl DataFolders {
         Path::new(&self.data_folder()).join("updates")
     }
 
-    /// Creates the data folder and the folders inside it.
+    /// Each kind of folder with its Options name and where this start keeps it (01 S236).
+    /// The one list of the kinds: [`Self::ensure_data_folders`] and the doctor use it. The
+    /// `program.folders` answer keeps its own keys.
+    pub fn kinds(&self) -> Vec<(&'static str, PathBuf)> {
+        vec![
+            ("profiles", self.profiles_dir()),
+            ("modules", self.modules_dir()),
+            ("scripts", self.scripts_dir()),
+            ("export", self.export_dir()),
+            ("logs", self.logs_dir()),
+            ("history", self.history_dir()),
+            ("plugins", self.plugins_dir()),
+            ("device library", self.library_dir()),
+        ]
+    }
+
+    /// Creates the data folder and the folders inside it (each lookup makes its folder).
     pub fn ensure_data_folders(&self) {
-        self.modules_dir();
-        self.logs_dir();
-        self.profiles_dir();
-        self.scripts_dir();
-        self.export_dir();
-        self.history_dir();
-        self.plugins_dir();
+        self.kinds();
     }
 }
 
@@ -447,6 +457,29 @@ mod tests {
         assert_eq!(f.updates_dir(), data.join("updates"));
         assert!(!data.join("updates").exists());
         assert!(f.announce_folder_fallbacks().is_none());
+    }
+
+    /// Fails on the old code: no `kinds` list existed (each caller kept its own).
+    #[test]
+    fn kinds_lists_every_folder_with_its_options_name() {
+        let dir = Dir::new();
+        let (f, _) = folders(&dir);
+        let names: Vec<&str> = f.kinds().iter().map(|(k, _)| *k).collect();
+        assert_eq!(
+            names,
+            [
+                "profiles",
+                "modules",
+                "scripts",
+                "export",
+                "logs",
+                "history",
+                "plugins",
+                "device library"
+            ]
+        );
+        let data = PathBuf::from(f.data_folder());
+        assert_eq!(f.kinds()[0].1, data.join("profiles"));
     }
 
     /// A missing data folder uses the default and says so once.
