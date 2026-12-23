@@ -4,6 +4,14 @@ From the ten spec drafts and the Opus check (`claude/drafts/2026-12-23-binding-f
 
 **How to answer:** "all as recommended" takes a) for every question and the Yes column for the proposals; or name the numbers to change (for example "17 b, P24 yes").
 
+## Answers (user, 2026-12-23)
+
+- User: "all of these seem ok, im not sure about p17, 8 and 51", and "this also means I accept what you chose already, these are in addition to".
+- **Questions:** a) for every question except **8** and **51**, which are open (discussed 15:4x).
+- **Proposals accepted (45):** P1, P2, P3, P4, P5, P6, P7, P8, P9, P10, P11, P12, P13, P14, P15, P16, P18, P19, P20, P21, P22, P23, P24, P26, P27, P28, P29, P30, P38, P40, P41, P42, P43, P49, P51, P52, P53, P55, P57, P59, P60, P61, P62, P63, P64. The lead's 24 Yes plus P2, P4, P6-P16, P19-P22, P24, P26-P28, P40, P41.
+- **Proposal open:** P17. **Not taken:** the rest (P17 aside), unless asked later.
+- Accepted proposals that change an earlier decision: P6 changes 06 S36 (D-06-PAUSE-UPSTREAM); P24 changes decision J (a toolbar button for the Action Library).
+
 ## Questions 1-84 (a) is recommended in each)
 
 Each question names the draft questions it replaces. Option a) is recommended.
