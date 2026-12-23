@@ -77,7 +77,7 @@ pub(crate) struct ProgramLogs {
 }
 
 impl ProgramLogs {
-    fn new() -> Self {
+    pub(crate) fn new() -> Self {
         Self {
             clock: Arc::new(SystemClock),
             system: File::new("system.log", ROTATE, Format::System),
