@@ -188,7 +188,10 @@ fn raw(name: &str) -> DeviceInfo {
 #[test]
 fn a_device_is_written_under_the_naming_rule_not_the_drivers_padding() {
     let driver = raw(" VKBSim NXT  SEM THQ FSM.GA ");
-    assert_eq!(Seen::of(&driver, String::new()).name, "VKBSim NXT SEM THQ FSM.GA");
+    assert_eq!(
+        Seen::of(&driver, String::new()).name,
+        "VKBSim NXT SEM THQ FSM.GA"
+    );
     assert_eq!(
         Seen::of(&driver, " VKBsim Gladiator EVO R  ".to_owned()).name,
         "VKBsim Gladiator EVO R"

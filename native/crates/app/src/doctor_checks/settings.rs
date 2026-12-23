@@ -203,14 +203,7 @@ fn defaults_line(entries: &[(Key, Entry)], scope: &Scope) -> CheckResult {
     } else {
         counts_only(AREA, names.len(), "changed setting")
     };
-    row(
-        AREA,
-        CHANGED,
-        Outcome::Ok,
-        detail,
-        "",
-        SOURCE,
-    )
+    row(AREA, CHANGED, Outcome::Ok, detail, "", SOURCE)
 }
 
 fn not_installed(check: &str) -> Vec<CheckResult> {

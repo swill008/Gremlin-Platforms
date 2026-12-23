@@ -21,7 +21,10 @@ mod tests {
     #[test]
     fn trims_and_squeezes_keeping_case() {
         assert_eq!(clean(" VKBsim Gladiator EVO R  "), "VKBsim Gladiator EVO R");
-        assert_eq!(clean(" VKBSim NXT  SEM THQ FSM.GA "), "VKBSim NXT SEM THQ FSM.GA");
+        assert_eq!(
+            clean(" VKBSim NXT  SEM THQ FSM.GA "),
+            "VKBSim NXT SEM THQ FSM.GA"
+        );
         assert_eq!(clean("\tA \u{a0}\n B"), "A B");
         assert_eq!(clean("   "), "");
     }
