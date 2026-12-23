@@ -3323,3 +3323,4 @@ progress updates). Log those from now on so whole-batch quotes are measured.
 | 2026-12-23 | Tour merge 4: tour/trace-fix into mem/tools (clean, f3d47a5c2) | merge, lead | ~4 min | 1 min | 10:52 |
 | 2026-12-23 | BINDING-FLOW: MCP check (not a program bug; correction to the lead), record F.1, check the page Undo lists and upstream; prepare F.2 | lead (design) | no timing data yet; rough guess 5 min | about 8 min | about 12:28-10:55 |
 | 2026-12-23 | gremlin MCP tools fixed for sessions in plugins-study: its tools/gremlin_mcp was the 2026-12-20 copy importing the deleted gremlin package; mem/tools copy brought over (5710000d2), self-test and gremlin_state pass | lead fix | no timing data yet | 4 min | 10:53-10:57 |
+| 2026-12-23 | BINDING-FLOW: record F.2; read 04 S49 and the edit lock owner; draw F question 3's three running-state pictures on the editor base (two fix rounds) | lead (design) + drawing | rough guess 12 min | about 15 min | about 12:40-10:58 |
