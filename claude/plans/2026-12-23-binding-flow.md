@@ -452,6 +452,17 @@ A and B).
 
 ## Approved pictures
 
+- **Final screen set, for the user's review (2026-12-23):** `2026-12-23-binding-flow-pictures/final/`, 13 pictures
+  showing the new program only (no before / after), in the approved look with the final words, checked against
+  decisions A-L. Awaiting the user's critique. Where an earlier picture and this set differ, this set is current.
+  - `01-main-window-device-bindings.png`, `02-main-window-ways-in.png` (main window: rows, toolbar, row menu, Tools)
+  - `03-flow-editor-editing.png`, `04-flow-editor-box-settings.png`, `05-flow-editor-running.png`,
+    `06-flow-editor-preview.png`, `07-flow-editor-overview.png`, `08-flow-editor-hints.png`,
+    `09-flow-editor-insert-flow.png`, `10-flow-editor-save-flow.png` (the Binding Flow Editor)
+  - `11-action-library-window.png` (the Action Library window)
+  - `12-converter-before.png`, `13-converter-after.png` (the one-time converter)
+  - Drawn by `finaldraw.py` (shared frame and one example profile) and `final_*.py`; what the check changed is in
+    the notes, "Final screens for review".
 - `2026-12-23-binding-flow-pictures/flow-dme-style.png` — **the approved look** the editor is built from (the user,
   2026-12-23), drawn on `dme-reference-editing.png` (the real Device Mapping Editor, 2.0.7).
 - Behaviour pictures in that look: `g-live-layer.png` (live layer), `h-dry-run.png` (Preview; drawn before the word
