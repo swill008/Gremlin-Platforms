@@ -50,6 +50,9 @@ struct Rig {
     simulated: AtomicUsize,
     windows: AtomicU64,
     stops: AtomicU64,
+    /// How many more `test.step_clock` calls write axis 2 at rest, as a Run settling after
+    /// its start does.
+    settle: AtomicUsize,
 }
 
 fn spec(args: &[&str]) -> CallSpec {
@@ -127,6 +130,23 @@ fn rig_on(api: &Arc<ControlApi>, fail_at: Option<usize>) -> Arc<Rig> {
             spec(&["id"]),
             Arc::new(move |_| {
                 rig.windows.fetch_add(1, Ordering::SeqCst);
+                Ok(json!({}))
+            }),
+        );
+    }
+    {
+        let rig = Arc::clone(&rig);
+        api.register(
+            "test.step_clock",
+            spec(&["ms"]),
+            Arc::new(move |_| {
+                let settling = rig
+                    .settle
+                    .fetch_update(Ordering::SeqCst, Ordering::SeqCst, |n| n.checked_sub(1))
+                    .is_ok();
+                if settling {
+                    lock(&rig.changes).push(json!({"axis": 2, "value": 0.0}));
+                }
                 Ok(json!({}))
             }),
         );
@@ -317,12 +337,12 @@ fn an_exact_replay_gives_the_same_outputs_and_answers_the_first_difference() {
     );
     let same = vec![
         Output {
-            t_ms: 10,
+            t_ms: 0,
             output: "vjoy 1".into(),
             value: json!({"button": 3, "on": true}),
         },
         Output {
-            t_ms: 30,
+            t_ms: 20,
             output: "vjoy 1".into(),
             value: json!({"button": 3, "on": false}),
         },
@@ -342,6 +362,7 @@ fn an_exact_replay_gives_the_same_outputs_and_answers_the_first_difference() {
             "released": 0,
             "difference": null,
             "expect": "compared",
+            "tolerance_ms": 10,
         }),
         "{answer}"
     );
@@ -367,7 +388,7 @@ fn an_exact_replay_gives_the_same_outputs_and_answers_the_first_difference() {
     assert_eq!(
         answer["result"]["difference"],
         json!({
-            "t_ms": 30,
+            "t_ms": 20,
             "output": "vjoy 1",
             "expected": {"button": 4, "on": false},
             "got": {"button": 3, "on": false},
@@ -557,8 +578,9 @@ fn outside_test_mode_only_inputs_replay_and_the_end_lets_go() {
 }
 
 /// Answer 7 a: an expectation file that does not exist yet is written from the replay's
-/// outputs (JSON lines of {t_ms, output, value}); the next replay compares with it. Fails on
-/// the old code: a missing expectation file was `bad_args` (it could not be read).
+/// outputs (JSON lines of {t_ms, output, value}, the times counted from the first replayed
+/// input); the next replay compares with it. Fails on the old code: a missing expectation
+/// file was `bad_args` (it could not be read).
 #[test]
 fn a_missing_expectation_file_is_written_then_compared() {
     let dir = folder("expect-write");
@@ -578,6 +600,7 @@ fn a_missing_expectation_file_is_written_then_compared() {
     let first = api.dispatch("session.replay", Some(&args));
     assert_eq!(first["result"]["expect"], json!("written"), "{first}");
     assert_eq!(first["result"]["difference"], json!(null), "{first}");
+    assert_eq!(first["result"]["tolerance_ms"], json!(null), "{first}");
     let lines: Vec<Output> = fs::read_to_string(&expect)
         .unwrap()
         .lines()
@@ -587,12 +610,12 @@ fn a_missing_expectation_file_is_written_then_compared() {
         lines,
         vec![
             Output {
-                t_ms: 10,
+                t_ms: 0,
                 output: "vjoy 1".into(),
                 value: json!({"button": 3, "on": true}),
             },
             Output {
-                t_ms: 30,
+                t_ms: 20,
                 output: "vjoy 1".into(),
                 value: json!({"button": 3, "on": false}),
             },
@@ -689,5 +712,201 @@ fn the_replay_status_is_a_read_that_takes_no_other_argument() {
     let none = api.dispatch("session.replay", Some(&json!({"confirm": true})));
     assert_eq!(none["code"], json!("bad_args"), "{none}");
     assert!(sent(&rig).is_empty(), "nothing was pressed");
+    let _ = fs::remove_dir_all(&dir);
+}
+
+/// A recording made after a Run start: a clock step, then a press and a let-go.
+fn settle_session(dir: &Path) -> String {
+    write_session(
+        dir,
+        "s.jsonl",
+        &[
+            header(true),
+            Entry::Call {
+                t_ms: 0,
+                caller: "gremlin-ctl".into(),
+                call: "test.step_clock".into(),
+                args: json!({"ms": 20}),
+                ms: 0.1,
+                result: "ok".into(),
+            },
+            input(20, "button 3", 1.0),
+            input(60, "button 3", 0.0),
+        ],
+    )
+}
+
+/// To-do 245: the expectation file written by one replay matches a second replay of the same
+/// recording made at another time after the Run start. The first replay's Run still settles
+/// (its clock step writes axis 2 at rest, before the first input), the second's has settled;
+/// that write is left out, and the file's times count from the first input. Fails on the old
+/// code: the file held the settle write, its times were the recording's, and the second
+/// replay differed at the settle write.
+#[test]
+fn an_expectation_leaves_out_the_runs_settle_writes_before_the_first_input() {
+    let dir = folder("settle");
+    let file = settle_session(&dir);
+    let expect = dir.join("expect.jsonl");
+    let args = json!({"path": file, "expect": expect.display().to_string()});
+    let api = api_over(&dir, true, false);
+    let rig = rig_on(&api, None);
+    rig.settle.store(1, Ordering::SeqCst);
+    let first = api.dispatch("session.replay", Some(&args));
+    assert_eq!(first["result"]["expect"], json!("written"), "{first}");
+    assert_eq!(
+        lock(&rig.changes).first(),
+        Some(&json!({"axis": 2, "value": 0.0})),
+        "the first Run was settling"
+    );
+    let lines: Vec<Output> = fs::read_to_string(&expect)
+        .unwrap()
+        .lines()
+        .map(|line| session_file::parse_output_line(line).unwrap())
+        .collect();
+    assert_eq!(
+        lines,
+        vec![
+            Output {
+                t_ms: 0,
+                output: "vjoy 1".into(),
+                value: json!({"button": 3, "on": true}),
+            },
+            Output {
+                t_ms: 40,
+                output: "vjoy 1".into(),
+                value: json!({"button": 3, "on": false}),
+            },
+        ]
+    );
+    let api = api_over(&dir, true, false);
+    rig_on(&api, None);
+    let again = api.dispatch("session.replay", Some(&args));
+    assert_eq!(again["result"]["expect"], json!("compared"), "{again}");
+    assert_eq!(again["result"]["difference"], json!(null), "{again}");
+    assert_eq!(again["result"]["tolerance_ms"], json!(10), "{again}");
+    let _ = fs::remove_dir_all(&dir);
+}
+
+/// To-do 245: an output 7 ms later than expected matches with the default tolerance (the
+/// answer says 10) and is the difference with `tolerance_ms` 0 (the answer gives both times);
+/// `tolerance_ms` without `expect`, or outside test mode, is `bad_args`. Fails on the old
+/// code: `tolerance_ms` was an unknown argument (`bad_args`), and the exact compare differed.
+#[test]
+fn an_output_7_ms_late_matches_by_default_and_differs_with_tolerance_0() {
+    let dir = folder("tolerance");
+    let file = settle_session(&dir);
+    let press = json!({"button": 3, "on": true});
+    let release = json!({"button": 3, "on": false});
+    let expected = vec![
+        Output {
+            t_ms: 0,
+            output: "vjoy 1".into(),
+            value: press,
+        },
+        Output {
+            t_ms: 33,
+            output: "vjoy 1".into(),
+            value: release.clone(),
+        },
+    ];
+    let expect = write_expected(&dir, "late.jsonl", &expected);
+    let replay = |extra: Value| {
+        let api = api_over(&dir, true, false);
+        rig_on(&api, None);
+        let mut args = json!({"path": file, "expect": expect});
+        args.as_object_mut()
+            .unwrap()
+            .extend(extra.as_object().unwrap().clone());
+        api.dispatch("session.replay", Some(&args))
+    };
+    let default = replay(json!({}));
+    assert_eq!(default["result"]["difference"], json!(null), "{default}");
+    assert_eq!(default["result"]["tolerance_ms"], json!(10), "{default}");
+    let strict = replay(json!({"tolerance_ms": 0}));
+    assert_eq!(strict["result"]["tolerance_ms"], json!(0), "{strict}");
+    assert_eq!(
+        strict["result"]["difference"],
+        json!({
+            "t_ms": 33,
+            "output": "vjoy 1",
+            "expected": release,
+            "got": release,
+            "got_t_ms": 40,
+        }),
+        "{strict}"
+    );
+    for args in [
+        json!({"path": file, "tolerance_ms": 10}),
+        json!({"path": file, "expect": expect, "tolerance_ms": -1}),
+    ] {
+        let api = api_over(&dir, true, false);
+        rig_on(&api, None);
+        let bad = api.dispatch("session.replay", Some(&args));
+        assert_eq!(bad["code"], json!("bad_args"), "{args}: {bad}");
+    }
+    let outside = api_over(&dir, false, true);
+    let rig = rig_on(&outside, None);
+    let bad = outside.dispatch(
+        "session.replay",
+        Some(&json!({"path": file, "confirm": true, "tolerance_ms": 10})),
+    );
+    assert_eq!(bad["code"], json!("bad_args"), "{bad}");
+    assert!(sent(&rig).is_empty(), "nothing was pressed");
+    let _ = fs::remove_dir_all(&dir);
+}
+
+/// To-do 245: after the first input, a changed value fails at any tolerance, and so do a
+/// missing and an extra output. Fails on the old code: `tolerance_ms` was an unknown argument
+/// (`bad_args`, no difference answered).
+#[test]
+fn a_changed_missing_or_extra_output_after_the_first_input_differs() {
+    let dir = folder("differs");
+    let file = settle_session(&dir);
+    let at = |t_ms: u64, on: bool| Output {
+        t_ms,
+        output: "vjoy 1".into(),
+        value: json!({"button": 3, "on": on}),
+    };
+    let (press, release) = (
+        json!({"button": 3, "on": true}),
+        json!({"button": 3, "on": false}),
+    );
+    let cases = [
+        (
+            "changed",
+            vec![at(0, true), at(40, true)],
+            press.clone(),
+            release.clone(),
+        ),
+        ("missing", vec![at(0, true)], json!(null), release),
+        (
+            "extra",
+            vec![at(0, true), at(40, false), at(40, true)],
+            press,
+            json!(null),
+        ),
+    ];
+    for (name, expected, want, got) in cases {
+        let expect = write_expected(&dir, &format!("{name}.jsonl"), &expected);
+        let api = api_over(&dir, true, false);
+        rig_on(&api, None);
+        let answer = api.dispatch(
+            "session.replay",
+            Some(&json!({"path": file, "expect": expect, "tolerance_ms": 1_000_000})),
+        );
+        assert_eq!(
+            answer["result"]["difference"]["t_ms"],
+            json!(40),
+            "{name}: {answer}"
+        );
+        assert_eq!(
+            answer["result"]["difference"]["expected"], want,
+            "{name}: {answer}"
+        );
+        assert_eq!(
+            answer["result"]["difference"]["got"], got,
+            "{name}: {answer}"
+        );
+    }
     let _ = fs::remove_dir_all(&dir);
 }

@@ -7,7 +7,8 @@
 //! the recording started. The API row's lines (13 S138) are [`Entry::Call`] lines too.
 //!
 //! An expectation file (`session.replay {expect}`) is JSON lines of [`Output`]: the outputs a
-//! test-mode replay gave, in order; [`first_difference`] compares two such lists.
+//! test-mode replay gave from its first replayed input on, in order, their times counted from
+//! that input; [`first_difference`] compares two such lists.
 
 use std::time::SystemTime;
 
@@ -246,9 +247,13 @@ pub fn iso(at: SystemTime) -> String {
         .unwrap_or_default()
 }
 
+/// How far an output's time may differ from the expected time when `session.replay` compares,
+/// unless the call gives `tolerance_ms` [10 ms].
+pub const DEFAULT_TOLERANCE_MS: u64 = 10;
+
 /// One output a test-mode replay gave: `output` names where it went (`"vjoy 1"`, `"xbox 1"`,
 /// `"keyboard"`, `"mouse"`), `value` is the change as `test.read_outputs` lists it, `t_ms`
-/// the time of the entry that caused it.
+/// the time of the entry that caused it, counted from the replay's first input.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Output {
     pub t_ms: u64,
@@ -277,22 +282,33 @@ pub fn parse_output_line(line: &str) -> Result<Output, String> {
     })
 }
 
-/// The first place `got` differs from `expected`, as `session.replay` answers it:
-/// `{"t_ms", "output", "expected", "got"}` (`null` on the side that has no output there);
-/// `None` when they are the same.
-pub fn first_difference(expected: &[Output], got: &[Output]) -> Option<Value> {
+/// The first place `got` differs from `expected`, as `session.replay` answers it. The outputs
+/// must match in order, place and value; each one's time may differ from the expected time by
+/// at most `tolerance_ms` (0: exact). The answer is `{"t_ms", "output", "expected", "got"}`
+/// (`null` on the side that has no output there); an output that came too early or too late
+/// also gives `got_t_ms`. `None` when they match.
+pub fn first_difference(expected: &[Output], got: &[Output], tolerance_ms: u64) -> Option<Value> {
     let longest = expected.len().max(got.len());
-    (0..longest).find_map(|i| {
-        let (e, g) = (expected.get(i), got.get(i));
-        if e == g {
-            return None;
+    (0..longest).find_map(|i| match (expected.get(i), got.get(i)) {
+        (Some(e), Some(g)) if e.output == g.output && e.value == g.value => {
+            (e.t_ms.abs_diff(g.t_ms) > tolerance_ms).then(|| {
+                json!({
+                    "t_ms": e.t_ms,
+                    "output": e.output,
+                    "expected": e.value,
+                    "got": g.value,
+                    "got_t_ms": g.t_ms,
+                })
+            })
         }
-        let at = e.or(g)?;
-        Some(json!({
-            "t_ms": at.t_ms,
-            "output": at.output,
-            "expected": e.map_or(Value::Null, |o| o.value.clone()),
-            "got": g.map_or(Value::Null, |o| o.value.clone()),
-        }))
+        (e, g) => {
+            let at = e.or(g)?;
+            Some(json!({
+                "t_ms": at.t_ms,
+                "output": at.output,
+                "expected": e.map_or(Value::Null, |o| o.value.clone()),
+                "got": g.map_or(Value::Null, |o| o.value.clone()),
+            }))
+        }
     })
 }
