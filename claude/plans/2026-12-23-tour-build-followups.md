@@ -1,6 +1,7 @@
 # Tour build: follow-ups from the group reports (lead's list)
 
 ## Lead wiring at the merges
+- After DIAG round 4 merges: one agent moves the whole Save gathering (device exports, History, module files, Windows Event Log) onto the save worker; the window shows progress (user 11:24, 4 a; spec S212 changed in 42b21bde7).
 - DIAG merge: S254 (user "approved" 2 a, 10:46): the Running now State section writes the open profile's name and path only when The open profile is selected; otherwise "a profile is open" and whether it is running. Code in os_win running_now.rs / app diag_source/running.rs after DIAG-RUNNING2, with a test.
 (app tests: run with --features gremlin_app/qt, or most of them are not built)
 - Final merge: `ui/src/backends/diagnostics/tests.rs:446` Device literal gets `connected: true, last_seen: None`; `TracerControl::all_devices` (ui/src/backends/diagnostics.rs) skips devices with `connected == false` (TRACE-FIX notes 1, 2).
