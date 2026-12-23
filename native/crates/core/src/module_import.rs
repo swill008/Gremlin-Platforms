@@ -69,7 +69,7 @@ pub trait ImportEnv {
     fn named_refs(&self, doc: &Value) -> BTreeSet<String>;
     /// `store.connected_input_ids(guid)`: the whole control list of the device: what Windows
     /// lists while it is plugged in, else the owner's complete stored list (03 S151). None: not
-    /// plugged in and only the ticked controls are known, or nothing is.
+    /// plugged in and only the selected controls are known, or nothing is.
     fn connected_limits(&self, guid: &str) -> Option<Limits>;
     /// `device_class::device_kind(guid, name)`: "keyboard", "logical_device", ... or "".
     fn device_kind(&self, guid: &str, name: &str) -> String;
@@ -760,7 +760,7 @@ impl ModuleImport {
         let keep_keys = can_kind(Can::KeyClaim, &kind);
         let no_limits = can_kind(Can::NoHardwareLimits, &kind);
         // A device that isn't plugged in isn't refused (03 S57, S150): its stored list checks the
-        // file; with only the ticked controls known, the file keeps all of its controls.
+        // file; with only the selected controls known, the file keeps all of its controls.
         let limits = if no_limits {
             Some(Limits::default())
         } else {

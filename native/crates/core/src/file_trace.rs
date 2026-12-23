@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The Trace tab's **Files** row (01 S242): while it is ticked, every write through the shared
+//! The Trace tab's **Files** row (01 S242): while it is selected, every write through the shared
 //! safe save ([`crate::module_file_io`]) gives one FILE line: the file, the part that saved it,
 //! the process id, test mode or not, the size and the result. Writes only (setting 20).
-//! Unticked, a write does one check.
+//! Cleared, a write does one check.
 
 use std::io;
 use std::panic::Location;

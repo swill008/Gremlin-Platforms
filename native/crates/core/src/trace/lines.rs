@@ -42,7 +42,7 @@ impl Tracer {
 
     /// The value as received from the driver; axes rate limited. `raw_value` is the
     /// uncalibrated value, shown as `raw R  calibrated V`. `label` builds the control
-    /// column and runs only for a ticked control.
+    /// column and runs only for a selected control.
     pub fn raw(
         &self,
         device: DeviceKey,
@@ -89,7 +89,7 @@ impl Tracer {
         s.add(RAW, &control, &detail, false, None);
     }
 
-    /// A WIRING line for a ticked control.
+    /// A WIRING line for a selected control.
     pub fn wiring(
         &self,
         device: DeviceKey,
@@ -108,8 +108,8 @@ impl Tracer {
         }
     }
 
-    /// An output write and its result; logged only for a ticked current input (or an OSC
-    /// input with the Inputs area ticked). `"written"` also records the value for the
+    /// An output write and its result; logged only for a selected current input (or an OSC
+    /// input with the Inputs area selected). `"written"` also records the value for the
     /// out-of-step watch. `name` is the output's name (see [`output_name`]); `label` is the
     /// current input's control column.
     pub fn output(&self, w: &OutputWrite<'_>, label: impl FnOnce() -> String) {
@@ -157,8 +157,8 @@ impl Tracer {
         self.state().input_add(cur, point, &key, &detail, control);
     }
 
-    /// An OUTPUT line for a write that is not a vJoy one (the mouse): logged only for a ticked
-    /// current input (or an OSC input with the Inputs area ticked), like [`Tracer::output`].
+    /// An OUTPUT line for a write that is not a vJoy one (the mouse): logged only for a selected
+    /// current input (or an OSC input with the Inputs area selected), like [`Tracer::output`].
     /// `key` names the output for the OSC rate limit; `label` builds the current input's
     /// control column.
     pub fn output_text(&self, key: &str, detail: &str, label: impl FnOnce() -> String) {
@@ -171,8 +171,8 @@ impl Tracer {
     }
 
     /// An Xbox pad write (06 S86, 09 S166): `<pad> <control> = value · result`, an OUTPUT
-    /// line, or BLOCKED when it was not sent (`blocked (...)`), for a ticked current input
-    /// (or an OSC input with the Inputs area ticked), like [`Tracer::output`].
+    /// line, or BLOCKED when it was not sent (`blocked (...)`), for a selected current input
+    /// (or an OSC input with the Inputs area selected), like [`Tracer::output`].
     pub fn xbox_output(
         &self,
         pad: &str,
@@ -196,7 +196,7 @@ impl Tracer {
         self.state().input_add(cur, point, &key, &detail, column);
     }
 
-    /// The current input's control column when it is ticked: `label()` is the caller's code,
+    /// The current input's control column when it is selected: `label()` is the caller's code,
     /// so it runs with the state lock free.
     pub(super) fn input_label(
         &self,
@@ -223,12 +223,12 @@ impl Tracer {
         );
     }
 
-    /// A Map to Mouse output (06 S86): one line per change, for a ticked current input.
+    /// A Map to Mouse output (06 S86): one line per change, for a selected current input.
     pub fn mouse(&self, text: &str, label: impl FnOnce() -> String) {
         self.current_output("mouse", text, label);
     }
 
-    /// A change an action reports (a Condition's branch, 05 S160), for a ticked current input.
+    /// A change an action reports (a Condition's branch, 05 S160), for a selected current input.
     pub fn action(&self, text: &str, label: impl FnOnce() -> String) {
         self.current_output("action", text, label);
     }
@@ -277,7 +277,7 @@ impl Tracer {
         }
     }
 
-    /// One OSC line for an area; nothing unless tracing is on and the area is ticked.
+    /// One OSC line for an area; nothing unless tracing is on and the area is selected.
     /// `rate`: a per-message line, limited per key with "(N messages between)". `blocked`
     /// (an expected refusal or drop) with a key: never capped, rate-limited per key and
     /// text. `warning` (an error) with a key: the same (area, key, text) at most
@@ -359,7 +359,7 @@ impl Tracer {
     }
 
     /// One SCREEN SAVER line (control "Screen Saver Mode") while tracing is on and the row
-    /// is ticked. With `ring` the line also goes to the recent ring, whatever the tick.
+    /// is selected. With `ring` the line also goes to the recent ring, whatever the tick.
     pub fn screen_saver(&self, text: &str, ring: bool, t: Option<SystemTime>) {
         if ring {
             self.recent("Screen Saver Mode", text, t);
@@ -373,7 +373,7 @@ impl Tracer {
         }
     }
 
-    /// One WINDOW line while tracing is on and Window is ticked.
+    /// One WINDOW line while tracing is on and Window is selected.
     pub fn window(&self, control: &str, text: &str) {
         if !self.enabled() {
             return;
@@ -384,7 +384,7 @@ impl Tracer {
         }
     }
 
-    /// One TIMING line while tracing is on and Timing is ticked.
+    /// One TIMING line while tracing is on and Timing is selected.
     pub fn timing(&self, text: &str, warning: bool) {
         if !self.enabled() {
             return;

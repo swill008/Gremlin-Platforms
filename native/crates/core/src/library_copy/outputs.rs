@@ -303,7 +303,7 @@ impl Copier<'_> {
             return OpResult::fail("Choose a vJoy to change to.");
         }
         if profiles.is_empty() {
-            return OpResult::fail("Tick at least one profile.");
+            return OpResult::fail("Select at least one profile.");
         }
         let shown = {
             let s = self.lib.shown(device_name, guid);
@@ -377,7 +377,7 @@ impl Copier<'_> {
         if !done.ok {
             out.ok = false;
             out.error = if done.error.is_empty() {
-                "None of the ticked profiles could be changed.".to_owned()
+                "None of the selected profiles could be changed.".to_owned()
             } else {
                 done.error
             };

@@ -5,7 +5,7 @@
 //! its shown text. A value control writes only "<id> changed", never what was typed or picked
 //! (setting 3). The lines are trace lines only: nothing here writes Tools > History (08).
 //!
-//! Off means off: with the row unticked, [`used`] costs one atomic load ([`Tracer::row_on`]) and
+//! Off means off: with the row cleared, [`used`] costs one atomic load ([`Tracer::row_on`]) and
 //! builds nothing. A control API call that runs an action or a menu command (`action.run`,
 //! `command.run`, `window.open`) is not the user: the Backend wraps those runs in an
 //! [`api_scope`], and a use reported inside it writes no line.

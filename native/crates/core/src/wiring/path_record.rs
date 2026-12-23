@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! The reason record (06 S196, 13 S147): why each binding of one input ran or did not. The
-//! wiring builds one while the Trace tab's Path row is ticked and the control is ticked (a
+//! wiring builds one while the Trace tab's Path row is selected and the control is selected (a
 //! PATH line, axes at the axis rate limit, 01 S148), or while an observer wants them
-//! ([`RunObserver::wants_path`](super::observe::RunObserver::wants_path)); unticked, it makes one
+//! ([`RunObserver::wants_path`](super::observe::RunObserver::wants_path)); cleared, it makes one
 //! check and builds nothing. `binding.explain` builds the same record without running anything
 //! ([`Wiring::explain`](super::Wiring::explain)).
 //!
@@ -131,7 +131,7 @@ thread_local! {
 
 /// An action's own reason for the binding that runs it (a Condition whose test is false),
 /// made and kept only while the wiring builds a record on this thread: one check otherwise,
-/// and `reason` is not called (no text is made while the Path row is unticked).
+/// and `reason` is not called (no text is made while the Path row is cleared).
 pub fn note_reason(reason: impl FnOnce() -> Reason) {
     if !NOTES.with(|notes| notes.borrow().is_some()) {
         return;
@@ -195,7 +195,7 @@ impl Considered {
 
 #[cfg(test)]
 thread_local! {
-    /// Records started on this thread (the tests' count: unticked, none).
+    /// Records started on this thread (the tests' count: cleared, none).
     static BUILT: std::cell::Cell<u32> = const { std::cell::Cell::new(0) };
 }
 

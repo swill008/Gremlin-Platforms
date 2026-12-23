@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The seven rows of 01 S225: unticked at a fresh start, one check while off, written at their
+//! The seven rows of 01 S225: cleared at a fresh start, one check while off, written at their
 //! own points while on, saved and switched by name. Every test fails on the old code, which had
 //! no rows (`Row`, `row_on` and the row points did not exist; it does not compile there).
 
@@ -43,7 +43,7 @@ fn saved_rows(config: &Config) -> String {
 }
 
 /// 01 S225: a fresh start has the seven rows after the Qt categories row and the two new
-/// Response Times ticks, all unticked and saved as nothing; Tracing is off, so no row is on.
+/// Response Times ticks, all cleared and saved as nothing; Tracing is off, so no row is on.
 #[test]
 fn at_a_fresh_start_the_seven_rows_and_the_two_ticks_are_unticked() {
     let (t, clock, dir) = make("fresh");
@@ -81,7 +81,7 @@ fn at_a_fresh_start_the_seven_rows_and_the_two_ticks_are_unticked() {
         "response-times/startup",
     ] {
         let row = categories.iter().find(|c| c.name == name).expect(name);
-        assert!(!row.ticked, "{name} starts unticked");
+        assert!(!row.ticked, "{name} starts cleared");
     }
     assert!(t.response_ticked().is_empty());
     t.restore_at_start();
@@ -89,9 +89,9 @@ fn at_a_fresh_start_the_seven_rows_and_the_two_ticks_are_unticked() {
     assert!(Row::ALL.iter().all(|row| !t.row_on(*row)));
 }
 
-/// 01 S225, "unticked means off": with every row unticked and Tracing on, a fake source for
+/// 01 S225, "cleared means off": with every row cleared and Tracing on, a fake source for
 /// each row (an on_change hook that would hook, an event that would read) hooks nothing and
-/// reads nothing, and no line of a row's point is written. Ticked, the same source works.
+/// reads nothing, and no line of a row's point is written. Selected, the same source works.
 #[test]
 fn with_every_row_unticked_a_source_reads_and_hooks_nothing() {
     let (t, _clock, _dir) = make("unticked");
@@ -133,10 +133,10 @@ fn with_every_row_unticked_a_source_reads_and_hooks_nothing() {
     assert_eq!(hooks.load(Ordering::SeqCst), 1, "the System source hooks");
     event(Row::System);
     event(Row::Api);
-    assert_eq!(reads.load(Ordering::SeqCst), 1, "only the ticked row reads");
+    assert_eq!(reads.load(Ordering::SeqCst), 1, "only the selected row reads");
 }
 
-/// A ticked row writes one line at its point while Tracing is on; Tracing off clears the mask
+/// A selected row writes one line at its point while Tracing is on; Tracing off clears the mask
 /// its hooks read, and Tracing on sets it again.
 #[test]
 fn a_ticked_row_writes_at_its_point_only_while_tracing_is_on() {

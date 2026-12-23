@@ -354,7 +354,7 @@ impl<'a> PackImport<'a> {
     /// `import_as_new`: imports a .gmap as a new device (D-FIXLIST-B2 3a):
     /// `import_device` makes the new device folder ("(2)" for a name another device's
     /// folder has, 03 S132; refused when the device, by its id, already has one: it is
-    /// that device), then the ticked pieces go in as on a device with no file (`apply_zip`
+    /// that device), then the selected pieces go in as on a device with no file (`apply_zip`
     /// fresh). Restore Import removes the folder it made, the files and the wires.
     ///
     /// Returns the outcome and the folder name it made (empty
@@ -374,7 +374,7 @@ impl<'a> PackImport<'a> {
             Err(e) => return fail(e),
         };
         if selection.items.is_empty() {
-            return fail("Tick at least one piece to import.".into());
+            return fail("Select at least one piece to import.".into());
         }
         let bytes = match std::fs::read(pack) {
             Ok(b) => b,

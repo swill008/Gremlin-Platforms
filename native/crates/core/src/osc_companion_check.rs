@@ -157,7 +157,7 @@ pub fn check(
         lines.push(Line::new(
             "OSC is off.",
             false,
-            "Tick \"Listen for OSC messages\" on the Server tab.",
+            "Select \"Listen for OSC messages\" on the Server tab.",
             false,
         ));
     }
@@ -196,7 +196,7 @@ pub fn check(
         lines.push(Line::new(
             "OSC output is off.",
             false,
-            "Tick \"OSC output\" above.",
+            "Select \"OSC output\" above.",
             false,
         ));
     }
@@ -255,7 +255,7 @@ pub fn check(
             lines.push(Line::new(
                 format!("Feedback is off, so its {feedback_rows} row(s) send nothing."),
                 false,
-                "Tick \"Send feedback to OSC devices\" on the Feedback tab.",
+                "Select \"Send feedback to OSC devices\" on the Feedback tab.",
                 false,
             ));
         }

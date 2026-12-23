@@ -64,7 +64,7 @@ pub fn checked_ids(doc: &Doc) -> (BTreeSet<i64>, BTreeSet<i64>, BTreeSet<i64>) {
     )
 }
 
-/// The keys a Keyboard file claims, in its order, and whether it was saved with none ticked
+/// The keys a Keyboard file claims, in its order, and whether it was saved with none selected
 /// (`claim.keysChosen`): part of "Checked controls" with the buttons, axes and hats.
 pub fn checked_keys(doc: &Doc) -> (Vec<i64>, bool) {
     let claim = dict_of(doc.get("claim"));

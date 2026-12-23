@@ -235,7 +235,7 @@ fn change_output_refusals() {
     );
     assert_eq!(r.error, "Choose a vJoy to change to.");
     let r = c.change_output("Left stick", LEFT_ID, &moves(&[(1, 2)]), false, &[]);
-    assert_eq!(r.error, "Tick at least one profile.");
+    assert_eq!(r.error, "Select at least one profile.");
     let r = c.change_output(
         "Left stick",
         "not an id",

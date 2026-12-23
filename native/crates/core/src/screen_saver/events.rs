@@ -155,7 +155,7 @@ impl ScreenSaverMode {
                         name
                     };
                     self.line(
-                        &format!("not counted: {name} ({}) is not ticked", e.kind),
+                        &format!("not counted: {name} ({}) is not selected", e.kind),
                         false,
                         None,
                     );

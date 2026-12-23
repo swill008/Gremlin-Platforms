@@ -174,7 +174,7 @@ fn show_whats_new_after_an_update_is_an_exposed_switch_that_is_on_by_default() {
 
 #[test]
 fn find_filters_pool_option_is_off_by_default() {
-    // D-07-FIND-POOL-FILTER (07 S163): Device Map Options > Editing has the tick box that makes
+    // D-07-FIND-POOL-FILTER (07 S163): Device Map Options > Editing has the checkbox that makes
     // Press to find filter the pool; off by default, so the pool keeps its filter text.
     let cfg = config();
     register_with(&cfg, "D:\\data", "C:\\p").expect("registers");

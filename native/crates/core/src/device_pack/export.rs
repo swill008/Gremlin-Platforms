@@ -65,7 +65,7 @@ pub struct ExportInfo {
     pub device: String,
     pub photo_path: String,
     /// The size of the file that will be written, everything in it: the module, its pictures,
-    /// the wires and the output modules of the ticked modes (G4).
+    /// the wires and the output modules of the selected modes (G4).
     pub bytes: usize,
     pub size_text: String,
     /// No profile was open, so the file has no wires.

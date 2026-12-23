@@ -284,7 +284,7 @@ impl Tracer {
         self.run_hooks();
     }
 
-    /// At start: with Keep tracing on, tracing and the ticked rows come back (the rows are
+    /// At start: with Keep tracing on, tracing and the selected rows come back (the rows are
     /// saved); tracing turning on writes the snapshot. With tracing already on, the snapshot is
     /// written (reason "start").
     pub fn restore_at_start(&self) {

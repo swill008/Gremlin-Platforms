@@ -335,7 +335,7 @@ fn a_mouse_write_is_an_output_line_for_a_ticked_current_input() {
     t.set_tick(DEV, Kind::Button, 1, true);
     t.set_enabled(true);
     let before = t.lines().len();
-    // No current input, and an input that is not ticked: nothing.
+    // No current input, and an input that is not selected: nothing.
     t.output_text(
         "mouse Left button",
         "Mouse Left button = pressed · written",
@@ -514,7 +514,7 @@ fn osc_rate_repeat_and_blocked_rules() {
     let tail: Vec<Line> = t.lines().into_iter().rev().take(2).collect();
     assert_eq!(tail[0].detail, "other reason");
     assert_eq!(tail[1].point, "BLOCKED");
-    // An area that is not ticked writes nothing.
+    // An area that is not selected writes nothing.
     t.set_osc(OscArea::Feedback, false);
     let count = n(&t);
     t.osc(OscArea::Feedback, "nope", OscOpts::default());
@@ -841,7 +841,7 @@ fn every_trace_setting_is_registered_as_python_does() {
     );
     assert_eq!(
         config.description("debug", "trace", "ticks").unwrap(),
-        "Trace: ticked controls per device."
+        "Trace: selected controls per device."
     );
     assert_eq!(
         config.description("global", "trace", "keep-on").unwrap(),

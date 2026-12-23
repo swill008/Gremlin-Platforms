@@ -207,7 +207,7 @@ pub struct Contents {
     rows: Vec<Row>,
     holds: Vec<Held>,
     needs: Vec<Need>,
-    /// The controls ticked in Module Setup: kind, number, name.
+    /// The controls selected in Module Setup: kind, number, name.
     ticked: Vec<(&'static str, i64, String)>,
     /// The user's names: the key in the file, the control, the name.
     names: Vec<(String, String, String)>,
@@ -767,7 +767,7 @@ fn logical_name(doc: &Doc, kind: &str, number: i64) -> String {
         .unwrap_or_default()
 }
 
-/// The controls ticked in Module Setup, each once.
+/// The controls selected in Module Setup, each once.
 fn ticked_controls(doc: &Doc, facts: &dyn UsageFacts) -> Vec<(&'static str, i64, String)> {
     let numbered = has_numbered_axes(doc);
     let mut out = Vec::new();

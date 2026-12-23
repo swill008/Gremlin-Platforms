@@ -2,9 +2,9 @@
 
 //! Swap with Another Stick (10 F, S26-S29). No UI.
 //!
-//! Two connected sticks exchange the ticked parts. Module-file parts go through the
+//! Two connected sticks exchange the selected parts. Module-file parts go through the
 //! module store ([`SwapStore`]: each stick's device map pictures are copied into its
-//! own folder, S61), bindings through [`ProfileModel::swap_devices`] on each ticked
+//! own folder, S61), bindings through [`ProfileModel::swap_devices`] on each selected
 //! profile ([`ProfilePort::batch`]). Both sticks get an autosave first
 //! ([`BuildPort::autosave`]); Undo is `library_copy::Copier::undo_last` (S41).
 
@@ -749,7 +749,7 @@ impl Swapper<'_> {
     }
 
     /// `swap` (S26, S28): both sticks' autosaves first (a failure refuses, S20), then the
-    /// ticked module-file parts, then the bindings in each ticked profile. Controls one
+    /// selected module-file parts, then the bindings in each selected profile. Controls one
     /// stick lacks stay where they were (S27). When no profile could be changed, the
     /// module files go back and the swap is refused: nothing changed.
     pub fn swap(
@@ -866,7 +866,7 @@ impl Swapper<'_> {
                 // No profile changed (S26, S34): the module files go back, so nothing is
                 // swapped and there is nothing to undo.
                 let error = if applied.error.is_empty() {
-                    "None of the ticked profiles could be changed.".to_owned()
+                    "None of the selected profiles could be changed.".to_owned()
                 } else {
                     applied.error.clone()
                 };

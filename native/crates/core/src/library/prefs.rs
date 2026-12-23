@@ -7,7 +7,7 @@ use super::*;
 impl Library {
     // ---- settings (S36) ----
 
-    /// `settings()`: the number of autosaves kept and what Copy and Swap tick.
+    /// `settings()`: the number of autosaves kept and what Copy and Swap select.
     pub fn settings(&self) -> Settings {
         let doc = self.read();
         let stored = doc.get("settings").and_then(Value::as_object);

@@ -151,7 +151,7 @@ fn a_stuck_vjoy_output_raises_out_of_step() {
     assert!(warnings(&r.tracer).is_empty());
 }
 
-// 01 S150: a ticked stick with no input for 4 s: one EVENT per quiet spell.
+// 01 S150: a selected stick with no input for 4 s: one EVENT per quiet spell.
 #[test]
 fn a_quiet_stick_is_told_once_per_quiet_spell() {
     let r = rig();

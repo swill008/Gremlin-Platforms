@@ -157,7 +157,7 @@ impl InputModules {
     }
 
     /// `InputModuleRuntime._on_hid`: whether a joystick event may enter the wiring; a
-    /// ticked input that is dropped is traced ("not claimed, dropped", D-01-TRACE). Other
+    /// selected input that is dropped is traced ("not claimed, dropped", D-01-TRACE). Other
     /// event types are neither passed nor traced here.
     pub fn forward_joystick(&self, device_guid: &str, input_type: InputType, id: &InputId) -> bool {
         let kind = match input_type {

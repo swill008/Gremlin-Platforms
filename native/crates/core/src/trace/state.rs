@@ -80,7 +80,7 @@ impl State {
     }
 
     /// The lines of a RESPONSE entry (the caller holds the state). A freeze's entry (`part`
-    /// none) is written while a part that starts the freeze detection is ticked.
+    /// none) is written while a part that starts the freeze detection is selected.
     pub(super) fn response_texts(
         &mut self,
         part: Option<ResponsePart>,
@@ -113,7 +113,7 @@ impl State {
     }
 
     /// One RESPONSE line with its own control column (a window's name), written while `part` is
-    /// ticked.
+    /// selected.
     pub(super) fn response_control_text(
         &mut self,
         part: ResponsePart,
@@ -349,7 +349,7 @@ impl State {
             .collect()
     }
 
-    /// `control` is the ticked current input's label (built by the caller with the lock
+    /// `control` is the selected current input's label (built by the caller with the lock
     /// free, see [`Tracer::input_label`]); none: the OSC input path.
     pub(super) fn input_add(
         &mut self,

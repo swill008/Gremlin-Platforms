@@ -168,7 +168,7 @@ impl Tracer {
         self.state().window_on
     }
 
-    /// Ticks or unticks the Window row; on_change hooks run.
+    /// Selects or clears the Window row; on_change hooks run.
     pub fn set_window(&self, on: bool) {
         self.state().window_on = on;
         self.persist();
@@ -179,7 +179,7 @@ impl Tracer {
         self.state().timing_on
     }
 
-    /// Ticks or unticks the Timing row; on_change hooks run.
+    /// Selects or clears the Timing row; on_change hooks run.
     pub fn set_timing(&self, on: bool) {
         self.state().timing_on = on;
         self.persist();
@@ -187,7 +187,7 @@ impl Tracer {
         self.run_hooks();
     }
 
-    /// The ticked Response Times parts, in order.
+    /// The selected Response Times parts, in order.
     pub fn response_ticked(&self) -> Vec<ResponsePart> {
         self.state().response_parts.iter().copied().collect()
     }
@@ -218,7 +218,7 @@ impl Tracer {
         self.run_hooks();
     }
 
-    /// Tells the Response Times row what to measure: the ticked parts while Tracing is on,
+    /// Tells the Response Times row what to measure: the selected parts while Tracing is on,
     /// else nothing.
     pub(super) fn response_sync(&self) {
         let s = self.state();
@@ -239,7 +239,7 @@ impl Tracer {
     }
 
     /// One RESPONSE line with `control` in the control column (the window that opened) and
-    /// `detail` after it, written while Tracing is on and `part` is ticked (01 S229).
+    /// `detail` after it, written while Tracing is on and `part` is selected (01 S229).
     pub fn response_control_line(&self, part: ResponsePart, control: &str, detail: &str) {
         if !self.enabled() {
             return;
@@ -248,7 +248,7 @@ impl Tracer {
     }
 
     /// A step's lines (the step, then its parts), written while Tracing is on and the step's
-    /// part is ticked (a freeze, `None`: any part that starts the freeze detection).
+    /// part is selected (a freeze, `None`: any part that starts the freeze detection).
     pub fn response_group(&self, part: Option<ResponsePart>, texts: &[String], warning: bool) {
         self.response_entry(part, texts, &[], warning);
     }
@@ -277,7 +277,7 @@ impl Tracer {
 
     /// [`Self::response_entry`] for a thread that must never wait on the window thread (the beat
     /// poster, 01 S205): the state is only tried. False: it was busy, nothing is written, try
-    /// again later. True: written, or nothing to write (Tracing off, part not ticked).
+    /// again later. True: written, or nothing to write (Tracing off, part not selected).
     pub(crate) fn try_response_entry(
         &self,
         part: Option<ResponsePart>,
@@ -297,7 +297,7 @@ impl Tracer {
         true
     }
 
-    /// The ticked OSC areas, in order.
+    /// The selected OSC areas, in order.
     pub fn osc_ticked(&self) -> Vec<OscArea> {
         self.state().osc_areas.iter().copied().collect()
     }
@@ -326,12 +326,12 @@ impl Tracer {
         self.run_hooks();
     }
 
-    /// Tracing is on and the OSC area is ticked.
+    /// Tracing is on and the OSC area is selected.
     pub fn osc_on(&self, area: OscArea) -> bool {
         self.enabled() && self.state().osc_on(area)
     }
 
-    /// Tracing is on, the OSC Inputs area is ticked and `device` is the OSC device
+    /// Tracing is on, the OSC Inputs area is selected and `device` is the OSC device
     /// (`trace.osc_input_on`).
     pub fn osc_input_on(&self, device: DeviceKey) -> bool {
         self.enabled() && {
@@ -340,7 +340,7 @@ impl Tracer {
         }
     }
 
-    /// Tracing is on and the Screen Saver Mode row is ticked.
+    /// Tracing is on and the Screen Saver Mode row is selected.
     pub fn screen_saver_on(&self) -> bool {
         self.enabled() && self.state().screen_saver_on
     }
@@ -355,12 +355,12 @@ impl Tracer {
 
     // --- the Memory row (01 S214-S218) ---
 
-    /// The ticked Memory parts, in order.
+    /// The selected Memory parts, in order.
     pub fn memory_ticked(&self) -> Vec<MemoryPart> {
         self.state().memory_parts.iter().copied().collect()
     }
 
-    /// Ticks or unticks one Memory part; saved; the sampler and the census follow; on_change
+    /// Selects or clears one Memory part; saved; the sampler and the census follow; on_change
     /// hooks run.
     pub fn set_memory(&self, part: MemoryPart, on: bool) {
         {
@@ -388,19 +388,19 @@ impl Tracer {
         self.run_hooks();
     }
 
-    /// Tracing is on and the Memory part is ticked.
+    /// Tracing is on and the Memory part is selected.
     pub fn memory_on(&self, part: MemoryPart) -> bool {
         self.enabled() && self.state().memory_parts.contains(&part)
     }
 
     // --- the Qt categories row (01 S219) ---
 
-    /// The ticked Qt categories, in order.
+    /// The selected Qt categories, in order.
     pub fn qt_categories_ticked(&self) -> Vec<QtCategory> {
         self.state().qt_categories.iter().copied().collect()
     }
 
-    /// Ticks or unticks one Qt category; saved; on_change hooks run (they set Qt's rules).
+    /// Selects or clears one Qt category; saved; on_change hooks run (they set Qt's rules).
     pub fn set_qt_category(&self, category: QtCategory, on: bool) {
         {
             let mut s = self.state();
@@ -425,7 +425,7 @@ impl Tracer {
         self.run_hooks();
     }
 
-    /// Tracing is on and the Qt category is ticked.
+    /// Tracing is on and the Qt category is selected.
     pub fn qt_category_on(&self, category: QtCategory) -> bool {
         self.enabled() && self.state().qt_categories.contains(&category)
     }
@@ -443,7 +443,7 @@ impl Tracer {
     /// The rows in the Trace tab's order (`hidhide`, `screen-saver-mode`, `window`,
     /// `timing`, `osc`, `osc/<area>`, `response-times`, `response-times/<part>`, `memory`,
     /// `memory/<part>`, `qt-categories`, `qt-categories/<category>`, then each [`Row`] by its
-    /// key), each with whether it is ticked. A parent is ticked when all its parts are.
+    /// key), each with whether it is selected. A parent is selected when all its parts are.
     pub fn categories(&self) -> Vec<Category> {
         let s = self.state();
         let mut out: Vec<Category> = PlainRow::ALL

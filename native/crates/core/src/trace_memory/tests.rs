@@ -242,7 +242,7 @@ fn close(a: Option<f64>, b: f64) -> bool {
     a.is_some_and(|a| (a - b).abs() < 1e-9)
 }
 
-/// 01 S214, setting 1: unticked, or ticked with Tracing off, the row reads nothing, keeps
+/// 01 S214, setting 1: cleared, or selected with Tracing off, the row reads nothing, keeps
 /// nothing and starts no timer; a read someone asks for works all the same.
 #[test]
 fn unticked_the_memory_row_reads_nothing_keeps_nothing_and_starts_no_timer() {
@@ -260,7 +260,7 @@ fn unticked_the_memory_row_reads_nothing_keeps_nothing_and_starts_no_timer() {
     assert!(!t.memory_sampling());
     assert!(memory(&t).is_empty());
 
-    // Ticked, Tracing off: the same.
+    // Selected, Tracing off: the same.
     t.set_enabled(false);
     t.set_memory_all(true);
     raise_all();
@@ -274,7 +274,7 @@ fn unticked_the_memory_row_reads_nothing_keeps_nothing_and_starts_no_timer() {
     assert_eq!(clock.timers(), 0);
     assert!(!t.memory_sampling());
 
-    // An event raised while unticked is not kept: ticking Process afterwards writes no line
+    // An event raised while cleared is not kept: ticking Process afterwards writes no line
     // for it.
     t.set_memory_all(false);
     t.set_enabled(true);
@@ -289,10 +289,10 @@ fn unticked_the_memory_row_reads_nothing_keeps_nothing_and_starts_no_timer() {
     assert!(memory(&t).is_empty(), "nothing kept from before the tick");
     assert_eq!(fake.calls(), 0, "nothing read before the first 10 s check");
     t.set_memory(MemoryPart::Process, false);
-    assert_eq!(clock.timers(), 0, "unticked: the sampler is gone");
+    assert_eq!(clock.timers(), 0, "cleared: the sampler is gone");
     assert!(!t.memory_sampling());
 
-    // A one-off read works unticked and writes no line; processor use since the start.
+    // A one-off read works cleared and writes no line; processor use since the start.
     let read = t.memory_read(false);
     assert_eq!(read.process, Ok(base()));
     assert!(close(read.processor_percent, 3.0), "{read:?}");
@@ -438,7 +438,7 @@ fn between_events_a_line_only_when_something_moved_and_a_full_line_each_minute()
     );
 }
 
-/// 01 S214: untick or Tracing off stops the sampler and forgets its queue, its due line and
+/// 01 S214: clearing it or Tracing off stops the sampler and forgets its queue, its due line and
 /// its last line.
 #[test]
 fn turning_the_row_or_tracing_off_stops_the_sampler_and_forgets_its_lines() {
@@ -452,7 +452,7 @@ fn turning_the_row_or_tracing_off_stops_the_sampler_and_forgets_its_lines() {
     step(&clock, 5);
     assert!(
         memory(&t).is_empty(),
-        "the queued event went with the untick"
+        "the queued event went with clearing the row"
     );
     t.memory_event(MemoryEvent::WindowOpened, "B");
     step(&clock, 1);
@@ -540,11 +540,11 @@ fn window_lines_give_each_window_its_device_screen_pictures_devices_and_copies()
     assert_eq!(
         reads(&fake.process_reads),
         0,
-        "Process unticked: no counters read"
+        "Process cleared: no counters read"
     );
 }
 
-/// 01 S218: while QML objects is ticked (and Tracing on) the census counts; a window close
+/// 01 S218: while QML objects is selected (and Tracing on) the census counts; a window close
 /// writes each type with more alive than at the mark; `--qml-census` keeps it counting.
 #[test]
 fn a_window_close_lists_the_qml_types_with_more_alive_than_at_the_mark() {
@@ -601,8 +601,8 @@ fn a_window_close_lists_the_qml_types_with_more_alive_than_at_the_mark() {
     assert_eq!(*lock(&fake.counting), [true, false, true]);
 }
 
-/// 01 S217: a breakdown is read when asked (unticked too) and written as lines only while
-/// Breakdown is ticked; it is never timed.
+/// 01 S217: a breakdown is read when asked (cleared too) and written as lines only while
+/// Breakdown is selected; it is never timed.
 #[test]
 fn a_breakdown_is_read_on_request_and_written_only_while_breakdown_is_ticked() {
     let (t, clock, fake) = tracer();
@@ -611,7 +611,7 @@ fn a_breakdown_is_read_on_request_and_written_only_while_breakdown_is_ticked() {
     assert_eq!(read.breakdown, Some(Ok(breakdown())));
     assert_eq!(reads(&fake.breakdowns), 1);
     t.memory_breakdown_lines(&breakdown());
-    assert!(memory(&t).is_empty(), "unticked: no lines");
+    assert!(memory(&t).is_empty(), "cleared: no lines");
     t.set_memory(MemoryPart::Breakdown, true);
     assert_eq!(clock.timers(), 0, "never timed");
     t.memory_breakdown_lines(&breakdown());
@@ -649,7 +649,7 @@ fn saved(config: &Config, name: &str) -> String {
     }
 }
 
-/// 01 S214, S219: the two rows are categories (all unticked at first, a parent ticked when all
+/// 01 S214, S219: the two rows are categories (all cleared at first, a parent selected when all
 /// its parts are), switched by name, saved and read back at the next start.
 #[test]
 fn the_memory_and_qt_rows_are_categories_saved_and_read_back() {

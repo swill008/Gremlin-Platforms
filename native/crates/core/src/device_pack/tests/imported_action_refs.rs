@@ -225,7 +225,7 @@ impl PackWorld for World {
     }
 }
 
-/// The file's ticked pieces onto Right stick.
+/// The file's selected pieces onto Right stick.
 fn import(
     world: &World,
     pack: &[u8],

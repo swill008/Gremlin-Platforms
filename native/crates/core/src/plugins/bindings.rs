@@ -505,7 +505,7 @@ pub struct PreviewAnswer {
     pub now: String,
     /// e.g. "Map to Keyboard: Left Control + L".
     pub will_add: Vec<String>,
-    /// vJoy outputs that will be ticked in the vJoy output module, e.g. "vJoy 1 Button 5".
+    /// vJoy outputs that will be selected in the vJoy output module, e.g. "vJoy 1 Button 5".
     pub will_tick: Vec<String>,
     /// Why it can't be done; empty when it can.
     pub refused: String,

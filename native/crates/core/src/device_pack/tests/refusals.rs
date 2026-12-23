@@ -24,7 +24,7 @@ fn the_refusals_say_what_is_wrong() {
     );
     assert_eq!(
         go("Right stick", &[], &pack).error,
-        "Tick at least one piece to import."
+        "Select at least one piece to import."
     );
     assert_eq!(
         go("Right stick", &["in.checks"], b"junk").error,
@@ -43,7 +43,7 @@ fn the_refusals_say_what_is_wrong() {
     // Nothing the ticks name is in the pack.
     assert_eq!(
         go("Right stick", &["wire:Nowhere"], &pack).error,
-        "Nothing in the file matches the pieces you ticked. Tick other pieces, then try again."
+        "Nothing in the file matches the pieces you selected. Select other pieces, then try again."
     );
     // The named device has no name in the file.
     let unnamed = pack_bytes(&[

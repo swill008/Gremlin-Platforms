@@ -400,7 +400,7 @@ fn an_import_over_a_file_keeps_the_background_and_the_old_file() {
 
 /// D-OFFLINE-EDIT (03 S57, S150): a device that isn't plugged in takes an import under its own
 /// id. Its whole stored list, when known, checks the file as a live list does; with only its
-/// ticked controls known, the file keeps all of its own. (On the old code both were refused with
+/// selected controls known, the file keeps all of its own. (On the old code both were refused with
 /// "This device isn't connected, so the file can't be checked.")
 #[test]
 fn an_import_onto_a_device_that_isnt_plugged_in_is_not_refused() {

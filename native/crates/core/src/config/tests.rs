@@ -1232,7 +1232,7 @@ fn a_typed_path_matches_whatever_the_slashes_and_case() {
         Some("game.xml".to_owned())
     );
     assert_eq!(get_profile(&cfg, "C:/Games/Other.exe").unwrap(), None);
-    // An unticked row is never used.
+    // A cleared row is never used.
     auto_loading(
         &cfg,
         json!([["game.xml", "C:\\Games\\Sim\\SIM.exe", false]]),

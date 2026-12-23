@@ -321,7 +321,7 @@ impl BuildContext<'_> {
         if built.is_none() {
             log::warn!(
                 target: "system",
-                "not finished: {tag} on {} (left out of the Run)",
+                "not finished: {tag} on {} (left out of the running profile)",
                 self.place
             );
         }

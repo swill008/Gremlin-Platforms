@@ -517,7 +517,7 @@ fn a_pad_is_named_by_its_module_else_by_its_name_to_be() {
 }
 
 // Off arms nothing and never resets; on, an idle held
-// vJoy is reset after 60 s; the option applies at the next Run.
+// vJoy is reset after 60 s; the option applies when the profile starts.
 #[test]
 fn the_keep_alive_follows_the_option() {
     let r = rig("keep-off");
@@ -527,7 +527,7 @@ fn the_keep_alive_follows_the_option() {
     r.module.set_keep_alive(true);
     assert!(
         r.module.keep_alive_armed().is_empty(),
-        "applies at the next Run"
+        "applies when the profile starts"
     );
     r.module.run_stopped();
     r.scope.stop();

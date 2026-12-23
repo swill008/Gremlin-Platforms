@@ -203,7 +203,7 @@ pub struct KnownControls {
     pub axes: Vec<u32>,
     pub buttons: Vec<u32>,
     pub hats: Vec<u32>,
-    /// The whole list: false when only the ticked and named controls, and the numbers that
+    /// The whole list: false when only the selected and named controls, and the numbers that
     /// were stored, are known.
     pub complete: bool,
 }
@@ -225,7 +225,7 @@ impl KnownControls {
 }
 
 /// The controls of the device a folder belongs to, while it isn't plugged in (03 S151): the
-/// stored numbers and axis ids (`device.json`), else what the module file ticks and names.
+/// stored numbers and axis ids (`device.json`), else what the module file selects and names.
 pub fn known_controls(folder: &Path) -> KnownControls {
     let (ticked_buttons, ticked_axes, ticked_hats) = named_ids(folder);
     let mut known = KnownControls::default();
@@ -241,7 +241,7 @@ pub fn known_controls(folder: &Path) -> KnownControls {
         known = KnownControls::full(ids.unwrap_or_default(), count(buttons), count(hats));
         known.complete = complete;
     }
-    // What is ticked or named is always listed, so a save can't drop it.
+    // What is selected or named is always listed, so a save can't drop it.
     for (list, ticked) in [
         (&mut known.axes, ticked_axes),
         (&mut known.buttons, ticked_buttons),
@@ -267,7 +267,7 @@ pub fn stored_axis_ids(folder: &Path) -> Option<Vec<u32>> {
         .collect()
 }
 
-/// The button, axis and hat ids a folder's module file ticks or names.
+/// The button, axis and hat ids a folder's module file selects or names.
 pub(super) fn named_ids(folder: &Path) -> (BTreeSet<u32>, BTreeSet<u32>, BTreeSet<u32>) {
     let claim = Claim::read(&read_json_quiet(&folder.join(MODULE_FILE)));
     let (mut buttons, mut axes, mut hats) = (claim.buttons, claim.axes, claim.hats);

@@ -202,7 +202,7 @@ pub(super) const DEVICE_MAPPING_EDITOR: &[Spec] = &[
         name: "bm-fg-faint",
         kind: PropertyType::Bool,
         default: Def::Bool(true),
-        description: "Background mode shows the foreground faintly (the banner's Show foreground faintly tick).",
+        description: "Background mode shows the foreground faintly (the banner's Show foreground faintly checkbox).",
         properties: "",
         expose: false,
     },

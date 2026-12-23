@@ -10,7 +10,7 @@
 //! porting an action is `claude/plans/rust-action-contract.md`.
 //!
 //! Single-threaded: a [`Wiring`] lives on the input thread (06 S100). What it does with each
-//! input is heard by the run observers ([`observe`]) and, while the Path row is ticked, kept
+//! input is heard by the run observers ([`observe`]) and, while the Path row is selected, kept
 //! as a reason record ([`path_record`], 06 S196).
 
 /// How deep containers may nest before the build gives up (a library that loops).

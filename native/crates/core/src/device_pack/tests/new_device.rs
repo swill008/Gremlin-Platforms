@@ -187,7 +187,7 @@ fn a_pack_of_only_bindings_makes_no_folder_and_a_nothing_ticked_is_refused() {
     let (_d, path) = write_pack_file(&simple_pack(SIMPLE_MODULE, &simple_wires()));
     let mut undo = ImportUndo::new();
     let (out, folder) = importer.import_as_new(&mut undo, "p", &path, "", &selection(&[]), None);
-    assert_eq!(out.error, "Tick at least one piece to import.");
+    assert_eq!(out.error, "Select at least one piece to import.");
     assert!(folder.is_empty() && !undo.can_undo());
     // No name in the file and none given.
     let (_d2, unnamed) = write_pack_file(&pack_bytes(&[
@@ -334,7 +334,7 @@ fn the_new_device_files_are_written_as_device_export() {
 
 #[test]
 fn a_later_apply_records_the_device_packs_who() {
-    // `import_as_new` writes the folder as "Device Export" (import_device) and the ticked
+    // `import_as_new` writes the folder as "Device Export" (import_device) and the selected
     // pieces as "Export / Import Device" (apply_zip).
     let dir = Dir::new();
     let store = FakeStore::new(&dir.0);
@@ -374,7 +374,7 @@ fn preview_fails_where_python_raises_and_answers_where_python_answers() {
 
 #[test]
 fn an_import_that_changes_nothing_is_found_before_it_is_asked() {
-    // Gripe 11: the file's ticked pieces already are on the device, whatever the file's
+    // Gripe 11: the file's selected pieces already are on the device, whatever the file's
     // name; the window then shows "Import Ignored" instead of the Replace question.
     let dir = Dir::new();
     let store = FakeStore::new(&dir.0);
@@ -399,7 +399,7 @@ fn an_import_that_changes_nothing_is_found_before_it_is_asked() {
         .preview_import(&copy, "Right stick", &sel, RIGHT, None)
         .unwrap();
     assert_eq!(other["unchanged"], Value::Bool(true), "{other:?}");
-    // A file that ticks a button the device doesn't have yet is a change.
+    // A file that selects a button the device doesn't have yet is a change.
     let wider = module.replace("[1,2]", "[1,2,3]");
     let (_d3, wide) = write_pack_file(&pack_bytes(&[
         ("gmap.json", LABEL),
@@ -438,7 +438,7 @@ fn as_a_new_device_an_identical_file_is_never_ignored() {
 
 #[test]
 fn a_file_with_wires_imported_twice_changes_nothing_the_second_time() {
-    // Gripe 11 with actions ticked: the profile after the import is what the file makes of
+    // Gripe 11 with actions selected: the profile after the import is what the file makes of
     // it, so the same file again changes nothing; a changed or an added action does.
     let dir = Dir::new();
     let store = FakeStore::new(&dir.0);

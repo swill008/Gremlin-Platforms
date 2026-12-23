@@ -36,7 +36,7 @@ pub const HOLD_LOCKED: &str = "locked";
 pub const HOLD_FULLSCREEN: &str = "fullscreen";
 pub const HOLD_CONTROLLER: &str = "controller";
 pub const HOLD_DISPLAY_REQUEST: &str = "display_request";
-/// S31: Wake PC has nothing ticked; both timers wait.
+/// S31: Wake PC has nothing selected; both timers wait.
 pub const HOLD_NO_WAKE_DEVICE: &str = "no_wake_device";
 /// The trace's state-snapshot section (01 S185).
 pub const SNAPSHOT_SECTION: &str = "Screen Saver Mode";
@@ -502,7 +502,7 @@ impl InputClock {
         *lock(&self.physical_of) = Some(lookup);
     }
 
-    /// The ticked physical ids (None: every device counts).
+    /// The selected physical ids (None: every device counts).
     pub fn set_wake_ids(&self, ids: Option<HashSet<String>>) {
         let mut st = lock(&self.state);
         st.wake = ids;

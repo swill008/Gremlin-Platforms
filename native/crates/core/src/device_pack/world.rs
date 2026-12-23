@@ -43,7 +43,7 @@ pub trait PackStore {
     fn live_devices(&self) -> Vec<LiveDevice>;
     /// The controls of a device that isn't plugged in, when its whole list is known (03 S151,
     /// S150: the owner's `complete` list). None: plugged in, not set up here, or only the
-    /// ticked controls are known (then no "doesn't have these controls" note).
+    /// selected controls are known (then no "doesn't have these controls" note).
     fn unplugged_limits(&self, guid: &str) -> Option<Controls>;
     /// `store.module_file(name, guid)`: the device's module file (may not exist yet).
     fn module_file(&self, name: &str, guid: &str) -> PathBuf;

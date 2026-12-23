@@ -265,7 +265,7 @@ fn test_hold_program_unknown_is_empty() {
 }
 
 /// SSM-DEADLOCK (2026-12-13 freeze, verified from the dump): tracing on with Screen Saver Mode
-/// ticked, a timer tick whose hold changes tells the tracer, and the tracer's Screen Saver Mode
+/// selected, a timer tick whose hold changes tells the tracer, and the tracer's Screen Saver Mode
 /// snapshot provider reads the mode's hold (`hold_now`, as the UI backend's provider does).
 /// The old tick called the tracer while it held the mode's lock: the provider waited on that
 /// lock on the same thread, the thread never ended and the 5 s wait failed. Now the mode sends

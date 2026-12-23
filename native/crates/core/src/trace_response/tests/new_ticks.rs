@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! The two Response Times ticks of 01 S225: Calls per window open (S229) and Startup (S230).
-//! They measure only their own steps: ticked alone they start no freeze detection and no stack
+//! They measure only their own steps: selected alone they start no freeze detection and no stack
 //! sampling (setting 38). Every Startup step is written; the start's one figure once. All of
 //! these fail on the old code: the two parts, `startup_figure` and the step ids did not exist
 //! (it does not compile there).
@@ -14,7 +14,7 @@ use super::*;
 use crate::trace_response::{startup_figure, step_of, Part, STEPS};
 use std::time::Duration;
 
-/// Tracing on with only `part` ticked.
+/// Tracing on with only `part` selected.
 fn only(part: Part) -> (Tracer, VirtualClock) {
     let (t, clock) = traced();
     t.set_response_all(false);
@@ -26,8 +26,8 @@ fn timed_for(t: &Tracer, clock: &VirtualClock, id: &'static str, ms: u64) {
     t.timed(id, || wait(clock, ms));
 }
 
-/// Setting 38 a: a frozen window with only Calls per window open or only Startup ticked is
-/// not sampled and writes no freeze; a part that freezes, ticked too, does (the same harness).
+/// Setting 38 a: a frozen window with only Calls per window open or only Startup selected is
+/// not sampled and writes no freeze; a part that freezes, selected too, does (the same harness).
 #[test]
 fn ticked_alone_the_two_ticks_start_no_freeze_sampling() {
     for part in [Part::CallsPerWindowOpen, Part::Startup] {
@@ -55,7 +55,7 @@ fn ticked_alone_the_two_ticks_start_no_freeze_sampling() {
     );
 }
 
-/// A freeze's entry (no part) is written only while a part that freezes is ticked.
+/// A freeze's entry (no part) is written only while a part that freezes is selected.
 #[test]
 fn a_freeze_entry_needs_a_part_that_freezes() {
     let (t, _clock) = only(Part::Startup);
@@ -66,7 +66,7 @@ fn a_freeze_entry_needs_a_part_that_freezes() {
     assert_eq!(lines(&t), ["Not responding for 900 ms."]);
 }
 
-/// 01 S230: with Startup ticked the start is split into its steps, each written in order
+/// 01 S230: with Startup selected the start is split into its steps, each written in order
 /// whatever its length (not only from SLOW_MS); a start step inside another measured step is
 /// both its own line and a part of that step's line.
 #[test]
@@ -102,7 +102,7 @@ fn every_startup_step_is_written_in_order_whatever_its_length() {
     );
 }
 
-/// 01 S230 (setting 1 a): with Startup unticked nothing of the start is kept, even inside a
+/// 01 S230 (setting 1 a): with Startup cleared nothing of the start is kept, even inside a
 /// measured step of another part; with Tracing off nothing at all.
 #[test]
 fn with_startup_unticked_no_start_step_is_written() {
@@ -131,7 +131,7 @@ fn with_startup_unticked_no_start_step_is_written() {
 }
 
 /// 01 S230: the one figure from the process start to the logs opening, written once and only
-/// while Tracing is on and Startup is ticked.
+/// while Tracing is on and Startup is selected.
 #[test]
 fn the_start_figure_is_written_once_and_only_while_startup_is_ticked() {
     let (t, _clock) = only(Part::Startup);
@@ -180,7 +180,7 @@ fn the_two_ticks_hold_the_listed_steps() {
             Part::Startup,
             "control API, OSC and plugins started",
         ),
-        ("startup.run", Part::Startup, "Run started"),
+        ("startup.run", Part::Startup, "Profile started"),
         (
             "open.command",
             Part::CallsPerWindowOpen,

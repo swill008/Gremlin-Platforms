@@ -29,7 +29,7 @@ impl MonitorTap for Tap {
     }
 }
 
-/// A wiring over `two_mode_profile` whose Trace tab is on, with `ticked` buttons ticked.
+/// A wiring over `two_mode_profile` whose Trace tab is on, with `selected` buttons selected.
 pub(super) fn traced(ticked: &[u32]) -> (Wiring, Tracer) {
     let clock = crate::clock::VirtualClock::new(
         SystemTime::UNIX_EPOCH + Duration::from_secs(1_700_000_000),
@@ -57,7 +57,7 @@ pub(super) fn wiring_lines(tracer: &Tracer) -> Vec<(String, String)> {
         .collect()
 }
 
-/// 02 S95, 01 S147 (TRACE-WIRING-TAP): a ticked control's event writes one WIRING line
+/// 02 S95, 01 S147 (TRACE-WIRING-TAP): a selected control's event writes one WIRING line
 /// ("claimed · mode M · ran <actions>") and its actions run with that input current; the
 /// input is let go after. Fails on the old code: no line, no current input.
 #[test]
@@ -77,7 +77,7 @@ fn a_ticked_input_writes_the_wiring_line_and_is_current_while_it_runs() {
     );
 }
 
-/// An unticked control writes no WIRING line and no input is current while it runs.
+/// A cleared control writes no WIRING line and no input is current while it runs.
 /// (Passes on the old code too: the guard against a line for every input.)
 #[test]
 fn an_unticked_input_writes_no_wiring_line_and_is_not_current() {
@@ -85,7 +85,7 @@ fn an_unticked_input_writes_no_wiring_line_and_is_not_current() {
     w.process_event(button(2, true));
     assert_eq!(seen_input(), [None]);
     assert!(wiring_lines(&tracer).is_empty());
-    // Tracing off: a ticked control writes nothing either.
+    // Tracing off: a selected control writes nothing either.
     tracer.set_enabled(false);
     w.process_event(button(1, true));
     assert_eq!(seen_input(), [None]);

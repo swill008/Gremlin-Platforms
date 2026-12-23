@@ -193,7 +193,7 @@ impl OutputModule {
         (!self.vjoy_turned_off(vjoy_id) && !self.vjoy.held_elsewhere(vjoy_id)).then(|| text.clone())
     }
 
-    /// The write, then its OUTPUT (or BLOCKED) trace line for a ticked current input.
+    /// The write, then its OUTPUT (or BLOCKED) trace line for a selected current input.
     fn send_vjoy(&self, vjoy_id: u32, write: VJoyWrite) -> WriteOutcome {
         let outcome = self.write_vjoy_inner(vjoy_id, write);
         self.trace_output(vjoy_id, write, &outcome);
@@ -404,7 +404,7 @@ impl OutputModule {
 
     /// Sends a value to an Xbox control (`output.write_xbox`): a pass-through to ViGEm, to
     /// the pads Xbox Setup turned on while its Xbox output is on (06 S99), only while a Run
-    /// sends (06 Q19); then its OUTPUT (or BLOCKED) trace line for a ticked current input
+    /// sends (06 Q19); then its OUTPUT (or BLOCKED) trace line for a selected current input
     /// (06 S86, 09 S166).
     pub fn write_xbox_value(&self, pad_id: u32, target: XboxTarget, value: XboxValue) -> bool {
         let result = self.write_xbox_inner(pad_id, target, value);
@@ -552,7 +552,7 @@ impl OutputModule {
                     state.last_active.insert(vjoy_id, now);
                     self.note_write(&mut state);
                     drop(state);
-                    // The OUTPUT line, not tied to a ticked input (06 S54).
+                    // The OUTPUT line, not tied to a selected input (06 S54).
                     self.tap
                         .with(|tracer, _| tracer.vjoy_keep_alive(vjoy_id, idle.as_secs_f64()));
                 }

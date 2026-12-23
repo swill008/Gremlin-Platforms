@@ -39,24 +39,24 @@ pub fn register_options(config: &Config) -> crate::Result<()> {
             false,
         )
     };
-    text(CFG_TICKS, "{}", "Trace: ticked controls per device.")?;
+    text(CFG_TICKS, "{}", "Trace: selected controls per device.")?;
     text(CFG_OOS, "[]", "Trace: devices with the out-of-step check.")?;
-    text(CFG_HIDHIDE, "", "Trace: HidHide row ticked (on or empty).")?;
+    text(CFG_HIDHIDE, "", "Trace: HidHide row selected (on or empty).")?;
     text(
         CFG_SCREEN_SAVER,
         "",
-        "Trace: Screen Saver Mode row ticked (on or empty).",
+        "Trace: Screen Saver Mode row selected (on or empty).",
     )?;
-    text(CFG_OSC, "[]", "Trace: ticked OSC areas.")?;
-    text(CFG_WINDOW, "", "Trace: Window row ticked (on or empty).")?;
-    text(CFG_TIMING, "", "Trace: Timing row ticked (on or empty).")?;
-    text(CFG_RESPONSE, "[]", "Trace: ticked Response Times parts.")?;
-    text(CFG_MEMORY, "[]", "Trace: ticked Memory parts.")?;
-    text(CFG_QT_CATEGORIES, "[]", "Trace: ticked Qt categories.")?;
+    text(CFG_OSC, "[]", "Trace: selected OSC areas.")?;
+    text(CFG_WINDOW, "", "Trace: Window row selected (on or empty).")?;
+    text(CFG_TIMING, "", "Trace: Timing row selected (on or empty).")?;
+    text(CFG_RESPONSE, "[]", "Trace: selected Response Times parts.")?;
+    text(CFG_MEMORY, "[]", "Trace: selected Memory parts.")?;
+    text(CFG_QT_CATEGORIES, "[]", "Trace: selected Qt categories.")?;
     text(
         CFG_ROWS,
         "[]",
-        "Trace: ticked rows (API, Redraws, Path, User actions, System, Plugin activity, Files).",
+        "Trace: selected rows (API, Redraws, Path, User actions, System, Plugin activity, Files).",
     )?;
     config.register(
         CFG_SECTION,

@@ -60,7 +60,7 @@ impl<'a> PackImport<'a> {
         Ok(backup_name)
     }
 
-    /// Writes the ticked pictures the doc names into the device
+    /// Writes the selected pictures the doc names into the device
     /// folder's `pictures/`, and points the doc's refs at them. An image here with the same
     /// name and other bytes is never replaced: the incoming one gets a free name
     /// ("name (2).png"), so the chips that use the image here keep it. The same image again
@@ -142,7 +142,7 @@ impl<'a> PackImport<'a> {
             };
             // The window names the device by its name alone when it wasn't opened from a card:
             // `guid` is then the one the store found, as for the import itself.
-            // Logical Device inputs are made only when "Create missing" is ticked: with it off
+            // Logical Device inputs are made only when "Create missing" is selected: with it off
             // the import leaves them alone, so they are no change. OSC's are always added.
             if guid.is_empty()
                 || (selection.create_logical && !plan.missing_logical.is_empty())

@@ -625,7 +625,7 @@ fn names_claims_map_and_calibration_each_have_their_row() {
         &change(&|m| m["claim"]["buttons"] = json!([3, 1])),
         &[[
             "Setup",
-            "Ticked controls",
+            "Selected controls",
             "Button 1, Button 2, Button 3, X Axis and Hat 1",
             "Button 1, Button 3, X Axis and Hat 1",
             "changed",
