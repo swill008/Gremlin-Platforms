@@ -70,14 +70,15 @@ const EXE: &str = r"C:\Program Files\Gremlin\gremlin.exe";
 #[test]
 fn an_active_inbound_allow_rule_for_the_program_counts() {
     let rule = r"v2.31|Action=Allow|Active=TRUE|Dir=In|Protocol=17|App=C:\Program Files\Gremlin\gremlin.exe|Name=Gremlin|";
-    assert!(rule_allows(rule, EXE));
-    assert!(
-        rule_allows(rule, &EXE.to_lowercase()),
+    assert_eq!(rule_verdict(rule, EXE), Some(true));
+    assert_eq!(
+        rule_verdict(rule, &EXE.to_lowercase()),
+        Some(true),
         "file names ignore case"
     );
     let any_protocol =
         r"v2.31|Action=Allow|Active=TRUE|Dir=In|App=C:\Program Files\Gremlin\gremlin.exe|";
-    assert!(rule_allows(any_protocol, EXE));
+    assert_eq!(rule_verdict(any_protocol, EXE), Some(true));
 }
 
 #[test]
@@ -87,20 +88,17 @@ fn other_rules_do_not_count() {
         rule.push_str(what);
         rule
     };
-    assert!(
-        !rule_allows(&base(r"App=C:\Other\other.exe|"), EXE),
-        "another program"
-    );
+    assert_eq!(rule_verdict(&base(r"App=C:\Other\other.exe|"), EXE), None, "another program");
     let mut blocked = base(&format!("App={EXE}|"));
     blocked = blocked.replace("Action=Allow", "Action=Block");
-    assert!(!rule_allows(&blocked, EXE), "a block rule");
+    assert_eq!(rule_verdict(&blocked, EXE), Some(false), "a block rule");
     let off = base(&format!("App={EXE}|")).replace("Active=TRUE", "Active=FALSE");
-    assert!(!rule_allows(&off, EXE), "a rule that is off");
+    assert_eq!(rule_verdict(&off, EXE), None, "a rule that is off");
     let out = base(&format!("App={EXE}|")).replace("Dir=In", "Dir=Out");
-    assert!(!rule_allows(&out, EXE), "an outbound rule");
+    assert_eq!(rule_verdict(&out, EXE), None, "an outbound rule");
     let tcp = base(&format!("App={EXE}|")).replace("Protocol=17", "Protocol=6");
-    assert!(!rule_allows(&tcp, EXE), "a TCP rule");
-    assert!(!rule_allows("", EXE), "no rule text");
+    assert_eq!(rule_verdict(&tcp, EXE), None, "a TCP rule");
+    assert_eq!(rule_verdict("", EXE), None, "no rule text");
 }
 
 #[test]
@@ -111,4 +109,20 @@ fn registry_text_stops_at_the_end_mark() {
         .flat_map(u16::to_le_bytes)
         .collect();
     assert_eq!(utf16_text(&bytes), "a|b");
+}
+
+#[test]
+fn a_program_path_with_variables_is_expanded() {
+    let dir = std::env::var("SystemRoot").expect("Windows sets SystemRoot");
+    let rule = r"v2.31|Action=Allow|Active=TRUE|Dir=In|Protocol=17|App=%SystemRoot%\g\x.exe|";
+    let exe = format!(r"{}\g\X.EXE", dir);
+    assert_eq!(rule_verdict(rule, &exe), Some(true));
+}
+
+#[test]
+fn a_rule_without_a_program_covers_every_program() {
+    let rule = "v2.31|Action=Allow|Active=TRUE|Dir=In|Protocol=17|Name=All|";
+    assert_eq!(rule_verdict(rule, EXE), Some(true));
+    let block = rule.replace("Allow", "Block");
+    assert_eq!(rule_verdict(&block, EXE), Some(false), "block wins in the caller");
 }
