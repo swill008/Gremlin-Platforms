@@ -3403,3 +3403,4 @@ progress updates). Log those from now on so whole-batch quotes are measured.
 | 2026-12-23 | LEFTOVERS (Sonnet, no cargo): T26 Library Before drop-down, T4 hardware_host squeeze, Module Setup and HidHide clicks by key; merge 31 | agent fix without cargo | rough guess 8-15 min | 1 min | 13:25-13:26 |
 | 2026-12-23 | TICK-KEYS (Sonnet, no cargo): drivers/reset devices/TouchOSC selected keys, plugin willSelect, objectNames, golden file; merge 32 with one conflict resolved | agent fix without cargo | rough guess 10-18 min | 3 min | 13:24-13:27 |
 | 2026-12-23 | TESTS-GAP (Sonnet): tst_long_name_cut.qml (6 cases, 6 mutation runs), a renamed-folder lookup test (unbuilt); merge 33 | test with a clear contract | rough guess 10-18 min | 8 min | 13:19-13:27 |
+| 2026-12-23 | MAP-KEEPER2 (Sonnet): map lines from ROWLOOKUP-FIX, PRIV-FIX, NAMES-FIX, the box map-vs-code fixes, test tags; merge 34 | docs agent | rough guess 6-12 min | 3 min | 13:25-13:28 |
