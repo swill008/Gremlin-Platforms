@@ -13,9 +13,8 @@
 use gremlin_core::real_mode;
 use windows::core::PCWSTR;
 use windows::Win32::Devices::DeviceAndDriverInstallation::{
-    CM_Get_DevNode_Status, CM_Get_Device_ID_ListW, CM_Get_Device_ID_List_SizeW,
-    CM_Locate_DevNodeW, CM_DEVNODE_STATUS_FLAGS, CM_GETIDLIST_FILTER_SERVICE,
-    CM_LOCATE_DEVNODE_NORMAL, CM_PROB,
+    CM_Get_DevNode_Status, CM_Get_Device_ID_ListW, CM_Get_Device_ID_List_SizeW, CM_Locate_DevNodeW,
+    CM_DEVNODE_STATUS_FLAGS, CM_GETIDLIST_FILTER_SERVICE, CM_LOCATE_DEVNODE_NORMAL, CM_PROB,
 };
 use windows::Win32::Foundation::ERROR_SERVICE_DOES_NOT_EXIST;
 use windows::Win32::System::Services::{
@@ -101,7 +100,7 @@ pub fn restart_pending(seams: &dyn StateSeams) -> Option<bool> {
     ];
     let renames = seams
         .value(SESSION_MANAGER, PENDING_RENAMES)
-        .map(|text| !text.trim().is_empty());
+        .map(|text| !matches!(text.trim(), "" | "[]"));
     let answers = [keys[0], keys[1], renames];
     if answers.iter().flatten().any(|yes| *yes) {
         return Some(true);
@@ -158,7 +157,12 @@ fn read_service_state(service: &str) -> Option<String> {
     let mut needed = 0u32;
     // SAFETY: `buf` is the size of the structure asked for; `needed` is a valid out pointer.
     unsafe {
-        QueryServiceStatusEx(handle.0, SC_STATUS_PROCESS_INFO, Some(&mut buf), &mut needed)
+        QueryServiceStatusEx(
+            handle.0,
+            SC_STATUS_PROCESS_INFO,
+            Some(&mut buf),
+            &mut needed,
+        )
     }
     .ok()?;
     // SAFETY: the call filled `buf` with a SERVICE_STATUS_PROCESS; read without alignment.
@@ -171,7 +175,11 @@ fn read_problem_codes(service: &str) -> Vec<u32> {
     let mut len = 0u32;
     // SAFETY: `filter` is a NUL-ended wide string; `len` is a valid out pointer.
     let rc = unsafe {
-        CM_Get_Device_ID_List_SizeW(&mut len, PCWSTR(filter.as_ptr()), CM_GETIDLIST_FILTER_SERVICE)
+        CM_Get_Device_ID_List_SizeW(
+            &mut len,
+            PCWSTR(filter.as_ptr()),
+            CM_GETIDLIST_FILTER_SERVICE,
+        )
     };
     if rc.0 != 0 || len == 0 {
         return Vec::new();
@@ -179,7 +187,11 @@ fn read_problem_codes(service: &str) -> Vec<u32> {
     let mut buf = vec![0u16; len as usize];
     // SAFETY: the call takes the buffer's length from the slice.
     let rc = unsafe {
-        CM_Get_Device_ID_ListW(PCWSTR(filter.as_ptr()), &mut buf, CM_GETIDLIST_FILTER_SERVICE)
+        CM_Get_Device_ID_ListW(
+            PCWSTR(filter.as_ptr()),
+            &mut buf,
+            CM_GETIDLIST_FILTER_SERVICE,
+        )
     };
     if rc.0 != 0 {
         return Vec::new();

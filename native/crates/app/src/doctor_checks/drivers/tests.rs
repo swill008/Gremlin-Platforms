@@ -147,7 +147,10 @@ fn every_driver_has_a_service_name_to_read() {
 #[test]
 fn windows_state_lands_on_the_facts_and_makes_the_lines() {
     let versions = vec![("vigembus".to_owned(), "1.22.0".to_owned())];
-    let facts = with_windows_state(facts_from_versions(&versions), &FakeWindows { restart: true });
+    let facts = with_windows_state(
+        facts_from_versions(&versions),
+        &FakeWindows { restart: true },
+    );
     let vigem = facts.drivers.iter().find(|d| d.key == "vigembus").unwrap();
     assert_eq!(vigem.service.as_deref(), Some("stopped"));
     assert_eq!(vigem.problem_code, Some(28));

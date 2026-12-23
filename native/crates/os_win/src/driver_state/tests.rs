@@ -65,7 +65,10 @@ fn no_device_means_no_problem_code_and_all_fine_means_zero() {
 
 #[test]
 fn an_unknown_key_reads_nothing() {
-    assert_eq!(read_driver(&Fake::default(), "nope"), DriverState::default());
+    assert_eq!(
+        read_driver(&Fake::default(), "nope"),
+        DriverState::default()
+    );
 }
 
 #[test]
@@ -81,6 +84,14 @@ fn a_restart_is_pending_when_any_one_source_says_so() {
         .values
         .push((SESSION_MANAGER, PENDING_RENAMES, r"\??\C:\old.dll"));
     assert_eq!(restart_pending(&renames), Some(true));
+}
+
+#[test]
+fn an_empty_rename_list_is_not_a_pending_restart() {
+    // winreg_text renders an empty REG_MULTI_SZ as "[]".
+    let mut empty = Fake::default();
+    empty.values.push((SESSION_MANAGER, PENDING_RENAMES, "[]"));
+    assert_eq!(restart_pending(&empty), Some(false));
 }
 
 #[test]
