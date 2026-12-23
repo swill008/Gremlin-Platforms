@@ -1,0 +1,77 @@
+// SPDX-License-Identifier: GPL-3.0-only
+
+//! The Running now file (01 S254): what the program is doing as the zip is made, put together
+//! from the read-only calls that already exist. The program's side (the ui backend) reads each
+//! call and hands over a [`RunningSection`]; this file owns the list of sections, their order,
+//! and which part must be selected for a section's details to be in full.
+
+use gremlin_core::doctor::Scope;
+
+/// The file's name in the zip.
+pub const FILE_NAME: &str = "running-now.txt";
+
+/// Which part a section's full text needs (01 S236: profile, settings and network details are
+/// in full only when that part is selected).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Needs {
+    Nothing,
+    Profile,
+    Settings,
+}
+
+/// The sections, in the file's order: (id, heading, what its full text needs).
+pub const SECTIONS: [(&str, &str, Needs); 10] = [
+    ("state", "State", Needs::Nothing),
+    ("threads", "Threads and the input queue", Needs::Nothing),
+    ("stacks", "Stack sample of every thread", Needs::Nothing),
+    ("memory", "Memory", Needs::Nothing),
+    ("health", "Health findings", Needs::Nothing),
+    ("last-run", "Last run and the crash list", Needs::Nothing),
+    ("hidhide", "HidHide", Needs::Settings),
+    ("screens", "Screens", Needs::Nothing),
+    ("plugins", "Plugins and scripts", Needs::Profile),
+    ("osc", "OSC check", Needs::Settings),
+];
+
+/// One section as the program read it.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct RunningSection {
+    /// One of [`SECTIONS`]' ids.
+    pub id: &'static str,
+    /// The call's answer as text, or why it couldn't be read.
+    pub full: Result<String, String>,
+    /// What is shown when the part the section needs isn't selected: counts only.
+    pub short: String,
+}
+
+/// The file's text. A section the program didn't give says so; one whose part isn't selected
+/// shows its counts and says which part is missing.
+pub fn build(sections: &[RunningSection], scope: Scope) -> String {
+    let mut out = String::from("Running now (read when the zip was made)\n");
+    for (id, heading, needs) in SECTIONS {
+        out.push_str(&format!("\n== {heading} ==\n"));
+        let Some(section) = sections.iter().find(|s| s.id == id) else {
+            out.push_str("Not read.\n");
+            continue;
+        };
+        let missing = match needs {
+            Needs::Nothing => None,
+            Needs::Profile => (!scope.profile).then_some("The open profile"),
+            Needs::Settings => (!scope.settings).then_some("Settings"),
+        };
+        match (&section.full, missing) {
+            (Err(why), _) => out.push_str(&format!("Couldn't be read: {why}\n")),
+            (Ok(_), Some(part)) => {
+                out.push_str(section.short.trim_end());
+                out.push_str(&format!(
+                    "\n(Details left out: \"{part}\" isn't selected.)\n"
+                ));
+            }
+            (Ok(text), None) => {
+                out.push_str(text.trim_end());
+                out.push('\n');
+            }
+        }
+    }
+    out
+}
