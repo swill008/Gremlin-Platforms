@@ -146,9 +146,8 @@ def test_a_name_that_fits_several_rows_is_refused_and_lists_their_keys(
     js: QtQml.QJSEngine,
 ) -> None:
     # The old Trace tab took the first row; this is the bug T7 found.
-    assert (
-        _attempt(js, "TWIN") == "bad_args: Several rows are called 'TWIN': dup:1, dup:2."
-    )
+    expected = "bad_args: Several rows are called 'TWIN': dup:1, dup:2."
+    assert _attempt(js, "TWIN") == expected
 
 
 def test_a_key_beats_a_name_that_spells_the_same(js: QtQml.QJSEngine) -> None:

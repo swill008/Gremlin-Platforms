@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import pathlib
 import re
+from collections.abc import Iterator
 
 _ROOT = pathlib.Path(__file__).resolve().parents[2]
 _QML = sorted((_ROOT / "qml").glob("**/*.qml")) + sorted(
@@ -54,12 +55,14 @@ def test_no_list_asks_for_the_bar_only_as_needed() -> None:
 _CONTROL = re.compile(r"^(\s*)(Button|RadioButton|CheckBox|ComboBox|Label)\s*\{", re.M)
 # A text built from something the user names or from a list.
 _GROWS = re.compile(
-    r"^\s*text\s*:.*(\.join\(|\"\s*\+\s*\(?\s*(win|_page|_model|root|modelData)\b)", re.M
+    r"^\s*text\s*:.*(\.join\(|\"\s*\+\s*\(?\s*"
+    r"(win|_page|_model|root|modelData)\b)",
+    re.M,
 )
 _LIMIT = re.compile(r"Layout\.(maximumWidth|fillWidth)|\bmaximumWidth\b|\bwidth\s*:")
 
 
-def _blocks(src: str):
+def _blocks(src: str) -> Iterator[tuple[str, str]]:
     for match in _CONTROL.finditer(src):
         depth, i = 0, match.end() - 1
         while i < len(src):

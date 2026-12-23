@@ -5,9 +5,10 @@
 """The naming rule's one cleaning step and the doctor's check names (spec 02 S151 and
 S154, 01 S236 and S237, tour items T4 and T5). Pure file reading; no Qt.
 
-* `gremlin_core::naming::clean` is the only place that trims a name and squeezes its
-  white space. A new copy of the squeeze fails here. The files in `_OTHER_OWNERS` are the
-  copies that were there when the rule was made and belong to other groups of files; each
+* `gremlin_core::naming::clean` is the only place that trims a name and squeezes
+  its white space. A new copy of the squeeze fails here. The files in
+  `_OTHER_OWNERS` are the copies that were there when the rule was made and belong
+  to other groups of files; each
   moves to `naming::clean` when its group next changes it, and leaves the list then.
 * Device history writes every name through the rule.
 * A doctor check is named by what it looks at; the result and the detail carry the state
@@ -22,7 +23,8 @@ _ROOT = Path(__file__).resolve().parents[2]
 _CRATES = _ROOT / "native" / "crates"
 _SQUEEZE = 'split_whitespace().collect::<Vec<_>>().join(" ")'
 
-# Copies that predate the rule, in files other groups own. Shrink this list, never grow it.
+# Copies that predate the rule, in files other groups own. Shrink this list,
+# never grow it.
 _OTHER_OWNERS = {
     "app/src/history_host.rs",
     "app/src/history_host/library_text.rs",

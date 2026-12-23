@@ -1037,8 +1037,8 @@ def gremlin_plugins_events(
 
 @_tool(_READ)
 def gremlin_profile_state() -> str:
-    """The open profile: path, name, saved or unsaved, whether it is running, mode, modes
-    and whether editing is locked. Smaller than gremlin_state."""
+    """The open profile: path, name, saved or unsaved, whether it is running, mode,
+    modes and whether editing is locked. Smaller than gremlin_state."""
     return _call("profile.state")
 
 
@@ -1527,8 +1527,8 @@ def gremlin_input_simulate(
     ],
 ) -> str:
     """Feed one input value into the bindings while a profile runs, as if the
-    device sent it (never touches the real device). Refused when the profile isn't running.
-    The bindings' outputs are real."""
+    device sent it (never touches the real device). Refused when the profile isn't
+    running. The bindings' outputs are real."""
     return _call("input.simulate", device=device, kind=kind, id=id, value=value)
 
 
@@ -1943,8 +1943,8 @@ def gremlin_perf_latency(
     confirm: _Confirm = None,
 ) -> str:
     """Measure the delay from a simulated input to the binding's output (min,
-    median, max in ms, above the driver only). Needs the profile to be running; the bindings'
-    outputs really happen, so outside test mode it needs confirm true."""
+    median, max in ms, above the driver only). Needs the profile to be running; the
+    bindings' outputs really happen, so outside test mode it needs confirm true."""
     return _call(
         "perf.latency",
         device=device,
@@ -2487,7 +2487,8 @@ def gremlin_logical_read(
     ] = None,
 ) -> str:
     """The Logical Device's control values now (axis -1 to 1, button true or
-    false, hat [x, y]); with the profile not running the rest values, and running says so."""
+    false, hat [x, y]); with the profile not running the rest values, and running
+    says so."""
     return _call("logical.read", control=control, kind=kind)
 
 
