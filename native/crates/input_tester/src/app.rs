@@ -125,14 +125,9 @@ pub struct Window {
 }
 
 impl Window {
-    /// Starts Qt, registers the style, sets `backend` and `tester`, loads the window QML.
+    /// Starts Qt, registers the style, sets `backend` and `tester`, loads the window file `qml`.
     /// The core must have been made already (`install_core` is called here).
-    pub fn open(core: TesterCore, root: &Path) -> Option<Self> {
-        Self::open_qml(core, root, &root.join(WINDOW_QML), || {})
-    }
-
-    /// [`Window::open`] with another window file; `before_engine` runs with the application
-    /// made and before the QML engine (the shared start flags' Qt parts, [`Tools`]).
+    /// `before_engine` runs with the application made and before the QML engine (the shared start flags' Qt parts, [`Tools`]).
     pub fn open_qml(
         core: TesterCore,
         root: &Path,
