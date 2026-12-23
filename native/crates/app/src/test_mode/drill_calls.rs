@@ -109,8 +109,9 @@ fn panic_drill() -> Result<Value, CallError> {
 }
 
 /// `test.log_flood {lines, seconds?}`: writes `lines` log lines, spread over `seconds` (none:
-/// as fast as possible), and answers how many. The lines go to the system log: the log writer
-/// keeps only its three targets (or Warning and worse), so a drill under another target proves nothing.
+/// as fast as possible), and answers how many. The lines go to the system log at Warning, so
+/// they pass the default Diagnostic logs level and reach system.log (a drill under another target
+/// or a lower level is dropped by the log gates and proves nothing).
 fn log_flood(clock: &Arc<dyn Clock>, args: &Map<String, Value>) -> Result<Value, CallError> {
     let lines = args
         .get("lines")
@@ -128,7 +129,7 @@ fn log_flood(clock: &Arc<dyn Clock>, args: &Map<String, Value>) -> Result<Value,
     let started = clock.monotonic();
     let never = Signal::new();
     for n in 1..=lines {
-        log::info!(target: "system", "log flood line {n} of {lines}");
+        log::warn!(target: "system", "log flood line {n} of {lines}");
         if seconds > 0.0 && (n % PACE_EVERY == 0 || n == lines) {
             let due = Duration::from_secs_f64(seconds * f64::from(n) / f64::from(lines));
             let spent = clock.monotonic().saturating_sub(started);

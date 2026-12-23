@@ -268,10 +268,18 @@ fn a_log_flood_reaches_the_system_log_file() {
     let dir = std::env::temp_dir().join(format!("nf-flood-logs-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
-    let logs = crate::logs::ProgramLogs::new();
+    let logs = Arc::new(crate::logs::ProgramLogs::new());
     logs.open(&dir).unwrap();
+    // The process logger at the default Diagnostic logs level (Warning), the feed stopped.
+    let feed = gremlin_core::log_feed::LiveFeed::new(
+        clock.clone(),
+        Box::new(|| "Warning".to_owned()),
+        Box::new(|_| {}),
+    );
+    feed.apply_level("Warning");
+    let process_logger = gremlin_core::log_feed::FeedLog::new(logs.clone(), feed);
     for line in &lines {
-        logs.log(
+        process_logger.log(
             &::log::Record::builder()
                 .target(&line.target)
                 .level(line.level)
@@ -281,6 +289,7 @@ fn a_log_flood_reaches_the_system_log_file() {
     }
     let system = std::fs::read_to_string(dir.join("system.log")).unwrap();
     assert_eq!(system.matches("log flood line").count(), 50, "{system}");
+    drop(process_logger);
     drop(logs);
     let _ = std::fs::remove_dir_all(&dir);
 }
