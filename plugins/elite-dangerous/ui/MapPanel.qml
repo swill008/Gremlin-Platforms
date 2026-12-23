@@ -114,7 +114,7 @@ ColumnLayout {
             }
             HelpMark {
                 noAction: "Only shows its help text; nothing to run"
-                text: qsTr("This is what Map to Control will do in the open profile, in the mode above. A vJoy output that is not ticked yet gets ticked for you.")
+                text: qsTr("This is what Map to Control will do in the open profile, in the mode above. A vJoy output that is not selected yet gets selected for you.")
             }
         }
         Rectangle {
@@ -170,7 +170,7 @@ ColumnLayout {
                         Layout.fillWidth: true
                         wrapMode: Text.Wrap
                         color: Style.fgMuted
-                        text: qsTr("Will be ticked: %1").arg(modelData)
+                        text: qsTr("Will be selected: %1").arg(modelData)
                     }
                 }
             }
