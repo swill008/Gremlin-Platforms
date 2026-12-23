@@ -3379,3 +3379,5 @@ progress updates). Log those from now on so whole-batch quotes are measured.
 | 2026-12-23 | Lead: check 8 stopped (superseded), merge 14 (tour/w-tests with SAVE-WORKER, clean), fmt fix, the 10 old test ids, three control API help texts; check 9 started | merge + fixes, lead | no timing data yet | 6 min | 12:51-12:54 |
 | 2026-12-23 | PROSE-A (Sonnet): checkbox prose on map pages 02-15; WORD-GUARD (Sonnet): test_checkbox_words.py guard with self-tests (289 hits before, 118 after, all page 01) | rewording sweep / guard test | rough guess 8-15 min each | 2 min each | 12:56-12:58 |
 | 2026-12-23 | Merge 15: tour/prose-a and tour/word-guard (clean); 02 S41a reworded by the lead | merge, lead | ~2 min | 2 min | 12:59-13:00 |
+| 2026-12-23 | FINAL-DOCS (Sonnet): page 01 counts and stale paths, section 3 owners, S212/S213/S240 words, README counts by deltas (01 S 251, gaps 29; total S 1884, 135 open) | map pass / docs | rough guess 10-20 min | 4 min | 12:53-12:57 |
+| 2026-12-23 | Merge 16: tour/final-docs (clean); status format note for the box | merge, lead | ~2 min | 2 min | 13:00-13:02 |
