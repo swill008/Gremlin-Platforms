@@ -4,20 +4,22 @@
 //! (D-02-INPUT-TESTER addendum 2026-10-10, item 2).
 //!
 //! Lines are `HH:MM:SS.mmm  <text>`, kept in a ring for the Logs tab. With a valid
-//! `--gremlin-dir` they also go to `<gremlin-dir>\tester\tester.log`: 1 MB, then it
-//! becomes `tester.log.1` (one older copy) and a new file starts. Plain mode keeps the
-//! lines in memory only.
+//! `--gremlin-dir` they also go to `<gremlin-dir>\tester\tester.log`, which rotates while it
+//! is written at the size and number of older copies set on Gremlin-Platforms' Options › Logs
+//! (02 S116, 01 S249), read from `<gremlin-dir>\configuration.json` again whenever it changes;
+//! when it can't be read, 1 MB and one older copy. Plain mode keeps the lines in memory only.
 
 use std::collections::VecDeque;
 use std::io::Write;
 use std::path::{Path, PathBuf};
 
+use gremlin_core::log_file::limits::{fixed, from_settings_file, SETTINGS_FILE};
+use gremlin_core::log_file::{self, Limits, LimitsFn};
 use gremlin_core::pytext::splitlines;
 
 use crate::timefmt::{stamp_ms, NowFn};
 
 pub const FILE_NAME: &str = "tester.log";
-pub const MAX_BYTES: u64 = 1024 * 1024;
 pub const RING_LINES: usize = 5000;
 pub const WARN_MARK: &str = "⚠ ";
 
@@ -26,10 +28,17 @@ pub fn log_path(gremlin_dir: &Path) -> PathBuf {
     gremlin_dir.join("tester").join(FILE_NAME)
 }
 
+/// The log settings of the Gremlin folder a [`log_path`] is in: its `configuration.json`.
+fn settings_of(log: &Path) -> Option<PathBuf> {
+    log.parent()
+        .and_then(Path::parent)
+        .map(|gremlin| gremlin.join(SETTINGS_FILE))
+}
+
 /// Ring of the last [`RING_LINES`] lines plus the optional rotating file.
 pub struct TesterLog {
     path: Option<PathBuf>,
-    max_bytes: u64,
+    limits: LimitsFn,
     now: NowFn,
     lines: VecDeque<String>,
     ring: usize,
@@ -38,14 +47,19 @@ pub struct TesterLog {
 }
 
 impl TesterLog {
+    /// The log at `path` (none: the window only), following the Gremlin folder's settings.
     pub fn new(path: Option<PathBuf>, now: NowFn) -> Self {
-        Self::with_limits(path, now, MAX_BYTES, RING_LINES)
+        let limits = path
+            .as_deref()
+            .and_then(settings_of)
+            .map_or_else(|| fixed(Limits::DEFAULT), from_settings_file);
+        Self::with_limits(path, now, limits, RING_LINES)
     }
 
-    pub fn with_limits(path: Option<PathBuf>, now: NowFn, max_bytes: u64, ring: usize) -> Self {
+    pub fn with_limits(path: Option<PathBuf>, now: NowFn, limits: LimitsFn, ring: usize) -> Self {
         Self {
             path,
-            max_bytes,
+            limits,
             now,
             lines: VecDeque::new(),
             ring,
@@ -96,11 +110,10 @@ impl TesterLog {
             if let Some(parent) = path.parent() {
                 std::fs::create_dir_all(parent)?;
             }
+            let limits = (self.limits)();
             let size = std::fs::metadata(&path).map_or(0, |m| m.len());
-            if size > 0 && size + data.len() as u64 > self.max_bytes {
-                let mut older = path.clone().into_os_string();
-                older.push(".1");
-                match std::fs::rename(&path, PathBuf::from(older)) {
+            if log_file::due(size, data.len() as u64, limits.max_bytes) {
+                match log_file::rotate(&path, limits.copies) {
                     Ok(()) => {}
                     // Windows refuses the rename while another program has the file open
                     // (a log viewer); retried on the next line.
@@ -127,7 +140,7 @@ mod tests {
     use crate::timefmt::from_parts;
     use std::sync::Arc;
 
-    fn fixed() -> NowFn {
+    fn fixed_now() -> NowFn {
         Arc::new(|| from_parts(2026, 12, 11, 9, 5, 7, 123_456))
     }
 
@@ -139,7 +152,7 @@ mod tests {
 
     #[test]
     fn lines_are_stamped_and_warnings_marked() {
-        let mut log = TesterLog::new(None, fixed());
+        let mut log = TesterLog::new(None, fixed_now());
         assert_eq!(log.add("hello", false), "09:05:07.123  hello");
         assert_eq!(log.warn("careful"), "09:05:07.123  ⚠ careful");
         assert_eq!(log.add("a\nb", false), "09:05:07.123  b");
@@ -150,7 +163,7 @@ mod tests {
 
     #[test]
     fn the_ring_keeps_the_last_lines() {
-        let mut log = TesterLog::with_limits(None, fixed(), MAX_BYTES, 3);
+        let mut log = TesterLog::with_limits(None, fixed_now(), fixed(Limits::DEFAULT), 3);
         for n in 0..5 {
             log.add(&format!("l{n}"), false);
         }
@@ -163,15 +176,49 @@ mod tests {
     fn a_file_is_written_and_rotated_once() {
         let dir = temp("rotate");
         let path = log_path(&dir);
-        let mut log = TesterLog::with_limits(Some(path.clone()), fixed(), 100, RING_LINES);
+        let tiny = fixed(Limits {
+            max_bytes: 100,
+            copies: 1,
+        });
+        let mut log = TesterLog::with_limits(Some(path.clone()), fixed_now(), tiny, RING_LINES);
         for n in 0..6 {
             log.add(&format!("line number {n:>20}"), false);
         }
-        let mut older = path.clone().into_os_string();
-        older.push(".1");
         assert!(path.is_file());
-        assert!(PathBuf::from(older).is_file());
+        assert_eq!(log_file::copies(&path), [log_file::numbered(&path, 1)]);
         assert!(std::fs::metadata(&path).map_or(u64::MAX, |m| m.len()) <= 100);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    // 02 S116, 01 S249: tester.log follows Gremlin-Platforms' Options › Logs, read from the
+    // Gremlin folder's settings file at each line. Fails on the old code: 1 MB and one older
+    // copy, fixed (`MAX_BYTES`), and no settings were read.
+    #[test]
+    fn the_file_follows_the_gremlin_folders_log_settings() {
+        let dir = temp("settings");
+        std::fs::create_dir_all(&dir).unwrap_or_default();
+        let entry = |value: &str| serde_json::json!({"data_type": "int", "expose": true, "properties": {}, "value": value});
+        let settings = serde_json::json!({"global": {"logs": {
+            "max-mb": entry("1"),
+            "copies": entry("3"),
+        }}});
+        std::fs::write(dir.join(SETTINGS_FILE), settings.to_string()).unwrap_or_default();
+        let path = log_path(&dir);
+        let mut log = TesterLog::new(Some(path.clone()), fixed_now());
+        let text = "z".repeat(1000);
+        // About 5.3 MB at 1 MB a log: five rotations, three older copies kept.
+        for _ in 0..5200 {
+            log.add(&text, false);
+        }
+        assert_eq!(
+            log_file::copies(&path),
+            [
+                log_file::numbered(&path, 1),
+                log_file::numbered(&path, 2),
+                log_file::numbered(&path, 3)
+            ]
+        );
+        assert!(std::fs::metadata(&path).map_or(u64::MAX, |m| m.len()) <= 1024 * 1024);
         let _ = std::fs::remove_dir_all(&dir);
     }
 
@@ -182,7 +229,7 @@ mod tests {
         // The log's parent is a file, so the folder can't be made.
         let blocker = dir.join("tester");
         std::fs::write(&blocker, b"x").unwrap_or_default();
-        let mut log = TesterLog::new(Some(log_path(&dir)), fixed());
+        let mut log = TesterLog::new(Some(log_path(&dir)), fixed_now());
         log.add("one", false);
         assert!(log.path().is_none());
         assert_eq!(log.lines().len(), 1);

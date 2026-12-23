@@ -3,10 +3,10 @@
 //! `logs/qt.log`: Qt's own messages (QML warnings, binding notices, plugin errors) with the
 //! time (01 S101, S98a).
 //!
-//! The rules, held to saved answers (`test/golden_files/shell_expected.json`, kept by hand):
-//! * qt.log moves to qt.log.1 at start once it is over [`MAX_BYTES`] (the old qt.log.1 goes);
-//! * one session writes at most [`CAP_BYTES`], then one line saying so (the console still
-//!   gets the rest);
+//! The rules (the line form held to saved answers, `test/golden_files/shell_expected.json`,
+//! kept by hand):
+//! * qt.log rotates while it is written, at the size and number of older copies set on
+//!   Options › Logs (01 S249; `log_file`'s rotation), so a long run can't push it past the size;
 //! * each line starts with the time `YYYY-MM-DD HH:MM:SS ` (local) and loses a trailing
 //!   carriage return; a message that ends without a newline is finished when the log closes;
 //! * each start writes [`MARKER`] through Qt's own message path, so a qt.log with no marker
@@ -26,26 +26,21 @@ use std::time::Duration;
 
 use gremlin_core::clock::Clock;
 use gremlin_core::log::format_line;
+use gremlin_core::log_file::{self, LimitsFn};
 use gremlin_core::sync::lock;
 use gremlin_core::threads::{self, StopFn, ThreadHandle};
 use gremlin_os_win::stderr_pipe::{self, Stopper};
 
 /// The file's name in the logs folder.
 pub(crate) const NAME: &str = "qt.log";
-/// The size after which the file moves to `qt.log.1` at start.
-pub(crate) const MAX_BYTES: u64 = 1_000_000;
-/// The most one session writes.
-pub(crate) const CAP_BYTES: usize = 5_000_000;
 /// The line each start writes through Qt's message path.
 pub(crate) const MARKER: &str = "qt.log: capturing Qt messages";
-/// The line that ends a session that reached the cap.
-const FULL_LINE: &str = "[qt.log is full for this session]";
 
 /// The most lines [`Recent`] keeps.
 pub(crate) const RECENT_LINES: usize = 20_000;
 
 /// The lines of this session in memory, for the `qt.log` call (13 S54): what the file gets, with
-/// the time, kept past the file's own cap. Each line has a number (the marker a client
+/// the time, kept past the file's rotations. Each line has a number (the marker a client
 /// passes back); the oldest go when there are more than [`RECENT_LINES`].
 #[derive(Default)]
 pub(crate) struct Recent {
@@ -84,45 +79,31 @@ pub(crate) fn recent() -> Arc<Recent> {
     Arc::clone(RECENT.get_or_init(Arc::default))
 }
 
-/// The file moves to `<name>.1` when it is over `limit` bytes.
-pub(crate) fn rotate(path: &Path, limit: u64) {
-    let over = std::fs::metadata(path).is_ok_and(|m| m.len() > limit);
-    if over {
-        let mut moved = path.as_os_str().to_owned();
-        moved.push(".1");
-        let _ = std::fs::rename(path, PathBuf::from(moved));
-    }
+fn open_append(path: &Path) -> Option<File> {
+    OpenOptions::new().create(true).append(true).open(path).ok()
 }
 
-/// The writer: the file, the bytes written this session and the unfinished line.
+/// The writer: the file, its size and number of copies, and the unfinished line.
 pub(crate) struct QtLog {
+    path: PathBuf,
     out: Option<File>,
+    limits: LimitsFn,
     clock: Arc<dyn Clock>,
-    cap: usize,
-    written: usize,
     partial: Vec<u8>,
-    full: bool,
     recent: Arc<Recent>,
 }
 
 impl QtLog {
-    /// Moves an old file aside, then opens `folder/qt.log` for appending. A file that
-    /// can't be opened leaves the console copy only.
-    pub(crate) fn open(folder: &Path, cap: usize, limit: u64, clock: Arc<dyn Clock>) -> QtLog {
+    /// Opens `folder/qt.log` for appending; it rotates by what `limits` gives at each write. A
+    /// file that can't be opened leaves the console copy only.
+    pub(crate) fn open(folder: &Path, limits: LimitsFn, clock: Arc<dyn Clock>) -> QtLog {
         let path = folder.join(NAME);
-        rotate(&path, limit);
-        let out = OpenOptions::new()
-            .create(true)
-            .append(true)
-            .open(&path)
-            .ok();
         QtLog {
-            out,
+            out: open_append(&path),
+            path,
+            limits,
             clock,
-            cap,
-            written: 0,
             partial: Vec::new(),
-            full: false,
             recent: recent(),
         }
     }
@@ -136,8 +117,7 @@ impl QtLog {
     }
 
     /// One read of the stream (without the console copy the
-    /// reader makes): each complete line goes to the file with the time, until the session
-    /// cap.
+    /// reader makes): each complete line goes to the file with the time.
     pub(crate) fn write_chunk(&mut self, chunk: &[u8]) {
         let mut data = std::mem::take(&mut self.partial);
         data.extend_from_slice(chunk);
@@ -155,19 +135,28 @@ impl QtLog {
             self.recent.push(kept);
         }
         self.partial = rest;
-        if self.out.is_none() || self.full {
+        self.write(&text);
+    }
+
+    /// Writes `text`, rotating the file first when it would pass the size.
+    fn write(&mut self, text: &[u8]) {
+        if text.is_empty() || self.out.is_none() {
             return;
         }
-        if self.written + text.len() > self.cap {
-            text = stamp;
-            text.extend_from_slice(FULL_LINE.as_bytes());
-            text.push(b'\n');
-            self.full = true;
+        let limits = (self.limits)();
+        let size = self
+            .out
+            .as_ref()
+            .and_then(|f| f.metadata().ok())
+            .map_or(0, |m| m.len());
+        if log_file::due(size, text.len() as u64, limits.max_bytes) {
+            self.out = None;
+            // A rotation that fails (a viewer holds the file) is tried again at the next write.
+            let _ = log_file::rotate(&self.path, limits.copies);
+            self.out = open_append(&self.path);
         }
         if let Some(file) = self.out.as_mut() {
-            if file.write_all(&text).is_ok() {
-                self.written += text.len();
-            } else {
+            if file.write_all(text).is_err() {
                 self.out = None;
             }
         }
@@ -175,17 +164,14 @@ impl QtLog {
 
     /// The log closes: an unfinished last line is written.
     pub(crate) fn finish(&mut self) {
-        if self.full || self.partial.is_empty() {
+        if self.partial.is_empty() {
             return;
         }
         let mut text = self.stamp();
-        let Some(file) = self.out.as_mut() else {
-            return;
-        };
         let rest = std::mem::take(&mut self.partial);
         text.extend_from_slice(rest.strip_suffix(b"\r").unwrap_or(&rest));
         text.push(b'\n');
-        let _ = file.write_all(&text);
+        self.write(&text);
     }
 }
 
@@ -210,7 +196,7 @@ pub(crate) fn install(folder: &Path, clock: Arc<dyn Clock>) -> Result<(), String
     if active.is_some() {
         return Ok(());
     }
-    let mut log = QtLog::open(folder, CAP_BYTES, MAX_BYTES, clock);
+    let mut log = QtLog::open(folder, Arc::new(crate::log_settings::limits), clock);
     let (mut reader, stopper) = stderr_pipe::start().map_err(|e| e.to_string())?;
     let stopper = Arc::new(Mutex::new(stopper));
     let stop_with = Arc::clone(&stopper);

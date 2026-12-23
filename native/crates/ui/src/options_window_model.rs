@@ -517,7 +517,8 @@ impl qobject::ConfigGroupModel {
     fn data(&self, index: &QModelIndex, role: i32) -> QVariant {
         let group_name = USER_ROLE + 1;
         let entry_model = USER_ROLE + 2;
-        if role != group_name && role != entry_model {
+        let group_note = USER_ROLE + 3;
+        if role != group_name && role != entry_model && role != group_note {
             return QVariant::default();
         }
         let Some(row) = row_of(index.row()) else {
@@ -529,6 +530,11 @@ impl qobject::ConfigGroupModel {
         };
         if role == group_name {
             return text(&group.heading);
+        }
+        if role == group_note {
+            // The line under the card (01 S248: the Logs page's "When a log is full, ...").
+            let keys = group.keys.as_deref().unwrap_or_default();
+            return text(crate::backends::options_window::layout::group_note(keys));
         }
         let cache_key = (
             group.heading.clone(),
@@ -551,7 +557,11 @@ impl qobject::ConfigGroupModel {
     }
 
     fn role_names(&self) -> RoleHash {
-        roles_of(&[(USER_ROLE + 1, "groupName"), (USER_ROLE + 2, "entryModel")])
+        roles_of(&[
+            (USER_ROLE + 1, "groupName"),
+            (USER_ROLE + 2, "entryModel"),
+            (USER_ROLE + 3, "groupNote"),
+        ])
     }
 
     fn matches(&self, needle: &QString) -> bool {

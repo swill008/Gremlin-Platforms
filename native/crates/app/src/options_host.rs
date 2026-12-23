@@ -475,7 +475,7 @@ const ROWS: &[((&str, &str, &str), &str, &str)] = &[
     ),
     (
         ("global", "general", "debug"),
-        "Writes diagnostic logs to the logs folder (Options › Folders).",
+        "Writes diagnostic logs to the logs folder above.",
         "file:///qml:OptionLogLevel.qml",
     ),
     (

@@ -1,23 +1,20 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The writer of a program log file (system.log, user.log, event.log; trace.log reuses it):
-//! what the old `logging.FileHandler` and `RotatingFileHandler` did to the file, byte for
-//! byte. The caller formats the line (a formatter, or `log::format_line`);
-//! this appends it and ends it with a newline.
+//! The writer of a program log file (system.log, user.log, event.log), and the one owner of how
+//! a log rotates (01 S249): the numbers Options › Logs sets ([`limits`]), the list of a log's
+//! older copies every reader uses ([`copies()`]) and the rotation step every writer uses
+//! ([`rotate()`]). The caller formats the line (a formatter, or `log::format_line`); this appends
+//! it and ends it with a newline.
 //!
-//! - [`FileMode::Append`] (`FileHandler` default) opens the file for appending, made when it
-//!   is not there.
-//! - [`FileMode::Session`] (`FileHandler(mode="w")`) empties the file when it is opened.
-//! - [`FileMode::Rotate`] (`RotatingFileHandler(maxBytes, backupCount)`): before a line is
-//!   written, when the file's size in bytes plus the line's length in characters (with its
-//!   newline) reaches `max_bytes`, the file is closed and renamed to `<name>.1` (an older
-//!   `.1` goes to `.2` and so on up to `backups`; the oldest is removed), then opened fresh.
-//!   With no backups nothing is renamed and the file keeps growing. A
-//!   `max_bytes` of 0 never rotates.
+//! - [`FileMode::Append`] opens the file for appending, made when it is not there.
+//! - [`FileMode::Session`] empties the file when it is opened.
+//! - [`FileMode::Rotate`]: before a line is written, the size and number of older copies are
+//!   asked ([`LimitsFn`], the settings at that moment); when the file's size plus the line's
+//!   bytes would pass the size, the file is closed and rotated ([`rotate()`]: the oldest copy is
+//!   lost, each other moves up one, the file becomes `<name>.1`), then opened fresh.
 //!
-//! The old text mode wrote every `\n` as `\r\n` on Windows; so does this (`cfg!(windows)`).
-//! The file is opened when the writer is made, so a folder that is
-//! not there fails at once, as `logging` did.
+//! Every `\n` is written as `\r\n` on Windows (`cfg!(windows)`), as the old text mode did. The
+//! file is opened when the writer is made, so a folder that is not there fails at once.
 
 use std::fs::{File, OpenOptions};
 use std::io::{self, Seek, SeekFrom, Write};
@@ -26,26 +23,28 @@ use std::sync::Mutex;
 
 use crate::sync::lock;
 
+mod copies;
+pub mod limits;
+
+pub use copies::{copies, due, numbered, numbered_copies, rotate};
+pub use limits::{Limits, LimitsFn};
+
 /// How the file is opened and when it rotates.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone)]
 pub enum FileMode {
     /// Appended to; made when missing.
     Append,
     /// Emptied when opened (a new file each session).
     Session,
-    /// Appended to; rotated by size.
-    Rotate { max_bytes: u64, backups: u32 },
+    /// Appended to; rotated by the size and number of copies asked at each line.
+    Rotate(LimitsFn),
 }
 
 /// One open log file.
 pub struct LogFile {
     path: PathBuf,
-    state: Mutex<State>,
-}
-
-struct State {
     mode: FileMode,
-    file: Option<File>,
+    file: Mutex<Option<File>>,
 }
 
 fn open_for(path: &Path, truncate: bool) -> io::Result<File> {
@@ -59,24 +58,15 @@ fn open_for(path: &Path, truncate: bool) -> io::Result<File> {
     options.open(path)
 }
 
-/// `<path>.<n>`.
-fn numbered(path: &Path, n: u32) -> PathBuf {
-    let mut name = path.as_os_str().to_os_string();
-    name.push(format!(".{n}"));
-    PathBuf::from(name)
-}
-
 impl LogFile {
-    /// Opens the file now (an `Err` when it can't be opened, as `logging.FileHandler` raised).
+    /// Opens the file now (an `Err` when it can't be opened).
     pub fn open(path: impl Into<PathBuf>, mode: FileMode) -> io::Result<Self> {
         let path = path.into();
-        let file = open_for(&path, mode == FileMode::Session)?;
+        let file = open_for(&path, matches!(mode, FileMode::Session))?;
         Ok(Self {
             path,
-            state: Mutex::new(State {
-                mode,
-                file: Some(file),
-            }),
+            mode,
+            file: Mutex::new(Some(file)),
         })
     }
 
@@ -84,75 +74,41 @@ impl LogFile {
         &self.path
     }
 
-    pub fn mode(&self) -> FileMode {
-        lock(&self.state).mode
-    }
-
-    /// Changes the rotation size of a `Rotate` file from the next line on (the old code set
-    /// `RotatingFileHandler.maxBytes` while the handler was in use: trace.log's Max size).
-    /// Other modes are left as they are.
-    #[cfg(test)]
-    pub fn set_max_bytes(&self, max_bytes: u64) {
-        let mut state = lock(&self.state);
-        if let FileMode::Rotate { backups, .. } = state.mode {
-            state.mode = FileMode::Rotate { max_bytes, backups };
-        }
-    }
-
     /// Appends `text` and a newline, rotating first when the mode says so.
     pub fn emit(&self, text: &str) -> io::Result<()> {
-        let mut state = lock(&self.state);
-        if state.file.is_none() {
-            // Closed (or a rotation that failed half way): opened again, as `logging` did.
-            state.file = Some(open_for(&self.path, false)?);
-        }
+        // Asked before the file's lock: the settings have a lock of their own.
+        let limits = match &self.mode {
+            FileMode::Rotate(limits) => Some(limits()),
+            FileMode::Append | FileMode::Session => None,
+        };
         let message = format!("{text}\n");
-        if let FileMode::Rotate { max_bytes, backups } = state.mode {
-            if max_bytes > 0 {
-                let Some(file) = state.file.as_mut() else {
-                    return Ok(());
-                };
-                let size = file.seek(SeekFrom::End(0))?;
-                if size + message.chars().count() as u64 >= max_bytes {
-                    state.file = None;
-                    self.rotate(backups)?;
-                    state.file = Some(open_for(&self.path, false)?);
-                }
-            }
-        }
         let written = if cfg!(windows) {
             message.replace('\n', "\r\n")
         } else {
             message
         };
-        match state.file.as_mut() {
-            Some(file) => file.write_all(written.as_bytes()),
-            None => Ok(()),
+        let mut file = lock(&self.file);
+        if file.is_none() {
+            // Closed (or a rotation that failed half way): opened again.
+            *file = Some(open_for(&self.path, false)?);
         }
-    }
-
-    /// The rotation, done after the file is closed.
-    fn rotate(&self, backups: u32) -> io::Result<()> {
-        if backups == 0 {
-            return Ok(());
-        }
-        for n in (1..backups).rev() {
-            let (from, to) = (numbered(&self.path, n), numbered(&self.path, n + 1));
-            if from.exists() {
-                if to.exists() {
-                    std::fs::remove_file(&to)?;
-                }
-                std::fs::rename(&from, &to)?;
+        if let Some(limits) = limits {
+            let size = match file.as_mut() {
+                Some(open) => open.seek(SeekFrom::End(0))?,
+                None => 0,
+            };
+            if due(size, written.len() as u64, limits.max_bytes) {
+                *file = None;
+                // A rotation that fails (another program holds the file) is tried again at the
+                // next line; this line is still written.
+                let _ = rotate(&self.path, limits.copies);
+                *file = Some(open_for(&self.path, false)?);
             }
         }
-        let first = numbered(&self.path, 1);
-        if first.exists() {
-            std::fs::remove_file(&first)?;
+        match file.as_mut() {
+            Some(open) => open.write_all(written.as_bytes()),
+            None => Ok(()),
         }
-        if self.path.exists() {
-            std::fs::rename(&self.path, &first)?;
-        }
-        Ok(())
     }
 
     /// Empties the file while it stays open (the Live Log Reader's Clear: the old program took the
@@ -160,8 +116,9 @@ impl LogFile {
     /// beginning because the writer appends. False when the file is closed or can't be emptied
     /// (the old program skipped such a handler).
     pub fn truncate(&self) -> bool {
-        let state = lock(&self.state);
-        if state.file.is_none() {
+        // Held while the file is cut, so no line is written half way through it.
+        let file = lock(&self.file);
+        if file.is_none() {
             return false;
         }
         // The appending handle has no right to cut the file; a second handle does.
@@ -174,7 +131,7 @@ impl LogFile {
 
     /// Closes the file; a later `emit` opens it again for appending.
     pub fn close(&self) {
-        lock(&self.state).file = None;
+        *lock(&self.file) = None;
     }
 }
 
@@ -252,10 +209,10 @@ mod tests {
     fn rotation_moves_the_file_to_dot_1_and_drops_older_ones() {
         let dir = folder("rotate");
         let path = dir.join("r.log");
-        let mode = FileMode::Rotate {
+        let mode = FileMode::Rotate(limits::fixed(Limits {
             max_bytes: 40,
-            backups: 1,
-        };
+            copies: 1,
+        }));
         let log = LogFile::open(&path, mode).unwrap_or_else(|_| unreachable!());
         for n in 0..12 {
             log.emit(&format!("line {n:02} caf\u{e9}"))
@@ -271,30 +228,43 @@ mod tests {
         let _ = std::fs::remove_dir_all(&dir);
     }
 
+    // Fails on the old code: the size and the number of copies were fixed when the file
+    // opened (01 S249: they follow Options › Logs while the log is written).
     #[test]
-    fn a_new_size_applies_from_the_next_line() {
-        let dir = folder("resize");
+    fn the_size_and_copies_are_asked_at_each_line() {
+        use std::sync::atomic::{AtomicU32, AtomicU64, Ordering};
+        use std::sync::Arc;
+        let dir = folder("live");
         let path = dir.join("z.log");
-        let mode = FileMode::Rotate {
-            max_bytes: 0,
-            backups: 1,
-        };
+        let size = Arc::new(AtomicU64::new(1000));
+        let keep = Arc::new(AtomicU32::new(1));
+        let (s, k) = (Arc::clone(&size), Arc::clone(&keep));
+        let mode = FileMode::Rotate(Arc::new(move || Limits {
+            max_bytes: s.load(Ordering::SeqCst),
+            copies: k.load(Ordering::SeqCst),
+        }));
         let log = LogFile::open(&path, mode).unwrap_or_else(|_| unreachable!());
         for n in 0..5 {
             log.emit(&format!("line {n}")).unwrap_or_default();
         }
-        assert!(!numbered(&path, 1).exists());
-        log.set_max_bytes(30);
-        assert_eq!(
-            log.mode(),
-            FileMode::Rotate {
-                max_bytes: 30,
-                backups: 1
-            }
-        );
+        assert!(copies(&path).is_empty());
+        // A smaller size applies from the next line.
+        size.store(30, Ordering::SeqCst);
         log.emit("line 5").unwrap_or_default();
-        assert!(numbered(&path, 1).exists());
+        assert_eq!(copies(&path), [numbered(&path, 1)]);
         assert_eq!(read(&path), eol("line 5\n"));
+        // More copies: the older ones are kept up to the number.
+        keep.store(3, Ordering::SeqCst);
+        size.store(10, Ordering::SeqCst);
+        for n in 6..10 {
+            log.emit(&format!("line {n}")).unwrap_or_default();
+        }
+        assert_eq!(
+            copies(&path),
+            [numbered(&path, 1), numbered(&path, 2), numbered(&path, 3)]
+        );
+        assert_eq!(read(&path), eol("line 9\n"));
+        assert_eq!(read(&numbered(&path, 3)), eol("line 6\n"));
         let _ = std::fs::remove_dir_all(&dir);
     }
 }
