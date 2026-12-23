@@ -6,6 +6,8 @@ use std::sync::{Arc, Mutex};
 
 use super::context::ActionContext;
 use super::modes::SharedModeSequence;
+use super::path_record::Reason;
+use super::state::InputState;
 use crate::error::{GremlinError, Result};
 use crate::event::{Event, HatDirection, InputValue, ModeType, Value};
 use crate::mode_notice::ModeCause;
@@ -54,6 +56,14 @@ pub trait Action: Send {
         _value: &mut Value,
         _ctx: &mut ActionContext<'_>,
     ) {
+    }
+
+    /// `binding.explain` (13 S147), running nothing: what would stop this action's work for
+    /// `value` now, as the Path row would say it (a Condition whose test is false, 06 S196).
+    /// A container passes it on to the children `value` would reach (the first answer); the
+    /// default has none.
+    fn explain(&self, _value: &Value, _inputs: &dyn InputState) -> Option<Reason> {
+        None
     }
 }
 
@@ -128,6 +138,10 @@ impl Action for ActionSequence {
         ctx: &mut ActionContext<'_>,
     ) {
         work_out_readers(&mut self.children, device_guid, event, value, ctx);
+    }
+
+    fn explain(&self, value: &Value, inputs: &dyn InputState) -> Option<Reason> {
+        self.children.iter().find_map(|c| c.explain(value, inputs))
     }
 }
 

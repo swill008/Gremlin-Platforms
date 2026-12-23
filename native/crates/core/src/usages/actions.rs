@@ -418,26 +418,60 @@ fn step_references(facts: &dyn Facts, step: &Element, held: Option<&Profile>) ->
 
 /// The conditions of a Condition, numbered over all of them (`ConditionData.references`).
 fn conditions(facts: &dyn Facts, action: &Element, held: Option<&Profile>) -> Vec<Reference> {
-    let mut entries = Vec::new();
-    collect(action, "condition", &mut entries);
     let mut found = Vec::new();
     let mut number = 0;
-    for entry in entries {
-        let own = match prop(entry, "condition-type").as_deref() {
-            Some("current_input") => Vec::new(),
-            Some("joystick") => joystick_condition(facts, entry, held),
-            Some("keyboard") => keyboard_condition(facts, entry),
-            Some("vjoy") => vjoy_condition(facts, entry),
-            Some("logical_device") => logical_condition(facts, entry),
-            // An unknown condition type is logged and not kept.
-            _ => continue,
-        };
+    for own in condition_entries(facts, action, held).into_iter().flatten() {
         number += 1;
         for reference in own {
             found.push(in_condition(number, reference));
         }
     }
     found
+}
+
+/// Each `condition` of a Condition in file order with what it reads; None for an unknown
+/// condition type (logged and not kept).
+fn condition_entries(
+    facts: &dyn Facts,
+    action: &Element,
+    held: Option<&Profile>,
+) -> Vec<Option<Vec<Reference>>> {
+    let mut entries = Vec::new();
+    collect(action, "condition", &mut entries);
+    entries
+        .into_iter()
+        .map(|entry| match prop(entry, "condition-type").as_deref() {
+            Some("current_input") => Some(Vec::new()),
+            Some("joystick") => Some(joystick_condition(facts, entry, held)),
+            Some("keyboard") => Some(keyboard_condition(facts, entry)),
+            Some("vjoy") => Some(vjoy_condition(facts, entry)),
+            Some("logical_device") => Some(logical_condition(facts, entry)),
+            _ => None,
+        })
+        .collect()
+}
+
+/// The References list's words for each `condition` of a Condition, in file order (the
+/// order the Condition action tests them): "Condition: Throttle Button 3", more than one
+/// joined by ", "; "" for one that reads nothing else (the binding's own input) or of an
+/// unknown type. The Path row and `binding.explain` name a false condition with them (06
+/// S196), so the words have this one owner.
+pub(crate) fn condition_words(
+    facts: &dyn Facts,
+    action: &Element,
+    held: Option<&Profile>,
+) -> Vec<String> {
+    condition_entries(facts, action, held)
+        .into_iter()
+        .enumerate()
+        .map(|(n, own)| {
+            own.unwrap_or_default()
+                .into_iter()
+                .map(|reference| in_condition(n + 1, reference).text)
+                .collect::<Vec<_>>()
+                .join(", ")
+        })
+        .collect()
 }
 
 fn joystick_condition(

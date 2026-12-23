@@ -39,7 +39,7 @@ pub use actions::{
 };
 pub use callbacks::{MonitorAction, MonitorBinding, MonitorTap, NoticeFn};
 pub use context::{ActionContext, ActionProperty, ModeChange, ModeWatchKey};
-pub use factory::{ActionBuilder, ActionFactory, BuildContext, BuildHook, KeyService};
+pub use factory::{ActionBuilder, ActionFactory, BuildContext, BuildHook, DeviceNamer, KeyService};
 pub use logical::{LogicalControl, LogicalDevice, LogicalValues};
 pub use modes::{Mode, ModeSequence, ModeStack, ResolutionMode, SharedModeSequence};
 pub use observe::{observers, BindingId, EventSeen, ObserverId, Observers, RunObserver};

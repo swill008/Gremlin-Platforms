@@ -242,6 +242,16 @@ impl Engine {
         gremlin_actions::register_all(&mut factory);
         factory.set_vjoy_reader(Arc::new(ModuleReader(output.clone())));
         factory.set_osc_runtime(osc.clone());
+        // The one naming rule (02 S151) with the profile's stored name, asked while a Run is
+        // built: a Condition's Path reason names its devices so (06 S196).
+        let names_cell = Arc::clone(&me_cell);
+        factory.set_device_namer(Arc::new(move |guid: &str, held: &str| {
+            names_cell
+                .get()
+                .and_then(Weak::upgrade)
+                .map(|engine| engine.device_name(guid, held))
+                .unwrap_or_else(|| held.to_owned())
+        }));
         let clock_for_monitor = Arc::clone(&clock);
         let me_cell_monitor = Arc::clone(&me_cell);
         // Screen Saver Mode: its device journal is in the data folder;

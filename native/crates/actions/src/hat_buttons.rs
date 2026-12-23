@@ -11,7 +11,7 @@ use gremlin_core::event::{
 };
 use gremlin_core::profile_xml::Element;
 use gremlin_core::wiring::{
-    action_ids, Action, ActionContext, ActionFactory, Activation, BuildContext,
+    action_ids, Action, ActionContext, ActionFactory, Activation, BuildContext, InputState, Reason,
 };
 
 use crate::props::read_int;
@@ -107,6 +107,17 @@ impl Action for HatButtons {
             .iter()
             .flat_map(|b| &b.actions)
             .any(|a| a.reads_axes_of(device_guid))
+    }
+
+    /// The answer of the actions of the direction `value` presses, as they get the press (none
+    /// when that direction is down already: no change runs nothing).
+    fn explain(&self, value: &Value, inputs: &dyn InputState) -> Option<Reason> {
+        let press = Value::new(InputValue::Button(true), value.mode_type());
+        self.buttons
+            .iter()
+            .filter(|b| !b.down && value.current == InputValue::Hat(b.direction))
+            .flat_map(|b| &b.actions)
+            .find_map(|a| a.explain(&press, inputs))
     }
 }
 
