@@ -960,14 +960,10 @@ impl AppProgram {
             });
         }
         settings::install(Arc::clone(config));
-        drivers::install(Arc::new(|| -> Result<drivers::DriverFacts, String> {
+        drivers::install(drivers::windows_reader(|| {
             let backend = gremlin_ui::drivers_window::backend()
                 .ok_or_else(|| "The Drivers page isn't ready yet.".to_owned())?;
-            let versions = backend.installed_versions().map_err(|e| e.text)?;
-            Ok(drivers::DriverFacts {
-                drivers: drivers::facts_from_versions(&versions),
-                restart_pending: None,
-            })
+            backend.installed_versions().map_err(|e| e.text)
         }));
         plugins::install(Arc::new(|| plugins::PluginFacts {
             plugins: gremlin_ui::plugins_port::port()

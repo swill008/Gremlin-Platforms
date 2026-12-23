@@ -15,8 +15,11 @@ use super::*;
 
 const PROGRAM: &str = "Gremlin-Platforms";
 
+/// One fake window: its info, its rectangle (x, y, width, height) and its state.
+type FakeWin = (WinInfo, (i64, i64, i64, i64), State);
+
 struct Fake {
-    wins: Mutex<Vec<(WinInfo, (i64, i64, i64, i64), State)>>,
+    wins: Mutex<Vec<FakeWin>>,
 }
 
 fn info(ptr: usize, title: &str, main: bool) -> WinInfo {
