@@ -171,6 +171,8 @@ Who else changes profile data (not single-owner)
 
 - Future tools batch (2026-12-22, FT-SPEC, D-FUTURE-TOOLS; Spec: 01 S225-S242, 02 S154-S155, 06 S196-S197, 09 S194, 13 S138-S158, 15 S55), section 5 (talks to): `doctor_checks/profile.rs` reads Health's findings and the open profile and answers to `gremlin_core::doctor`.
 
+- Future gap-fix batch (2026-12-22, GX-B3 to GX-B14; Spec: none (no behaviour change) unless an S id is named), section 5 (talks to): recovery copies (S94) are saved through `module_file_io::write_bytes` (GX-B7, 01 S242); the Scripts page's list is read by the doctor through `data_calls::program_scripts()` (page 13).
+
 ## 6. Threads and timers
 
 - All profile, mode-tree, Manage Modes, Options profile pages and save/load work runs on the main (Qt) thread.

@@ -199,6 +199,8 @@ Mapped against code at 4f6bdfa4 (6 Oct). Line numbers drift; re-check them befor
 
 Doctor checks: none, because History and the Device Pack files are written through the shared safe save (page 01, S242) and their folders are read by the folders check on page 01.
 
+- Future gap-fix batch (2026-12-22, GX-B3 to GX-B14; Spec: none (no behaviour change) unless an S id is named), section 5 (talks to): `History::side_text` (`core/src/history/describe_text.rs`) hands one side of an entry's unpacked text to `history.diff` and `profile.diff` (13 S150); pack preview pictures are saved through `module_file_io::write_bytes` (GX-B7, 01 S242).
+
 ## 6. Threads and timers
 
 - **History writer** (J1-F2): one Rust thread (`core::threads`, name "History") that `History::shared` starts when something is queued and no writer runs; it writes the entries, runs the module-file and profile comparisons and the session's clean-up, with no Python and no GIL, and ends after 1 s idle. `stop_writer` ends it now (tests); `close()` at quit stops it (bounded) and writes the rest on the caller's thread.

@@ -5,7 +5,7 @@
 Every call of the control API (160 calls, test-mode calls included), as the program's own `help` call lists them. The calls are reached with `gremlin-ctl call <name> '<json args>'` (add `--json` for the raw answer), or through the MCP server's tool of the same call (`tools/gremlin_mcp/README.md`). Control from other programs must be on (Options › General › Allow control from other programs).
 
 - Behaviour spec: `claude/program-map/13-control-api.md` (each call's spec lines are quoted below).
-- Messages: a request `{"call", "args"}` answers `{"ok": true, "result"}` or `{"ok": false, "error", "code"}` (S9).
+- Messages: a request `{"call", "args"}` (it may also carry the optional `client`, the caller's name, 13 S138) answers `{"ok": true, "result"}` or `{"ok": false, "error", "code"}` (S9).
 - Error codes (S25): `bad_args`, `unknown_call`, `not_found`, `not_ready`, `refused`, `busy`, `timeout`, `too_large`, `failed`. gremlin-ctl's exit codes: S11.
 - `test.*` calls (and the few others marked test mode) exist only when the program runs in test mode (`--test-api`).
 - To refresh after the calls change: `python tools/control_api_reference.py --refresh`.

@@ -96,6 +96,8 @@ This part finds the controllers Windows reports (sticks, throttles, pedals, vJoy
 - Device history (FT-DEVHIST, S154): `native/crates/app/src/device_history.rs` (+ `device_history/tests.rs`); the call `devices.history` is `shell/devhist_calls.rs` on page 13. Input Tester flags (FT-TOOLFLAGS, S155): `native/crates/input_tester/src/memory_lines.rs` (+ `memory_lines/tests.rs`, `native/crates/input_tester/src/args/tests.rs`); changed `input_tester/src/args.rs`, `os_win/src/input_tester_link.rs` (+ `input_tester_link/tests.rs`), `app/src/tester_wiring.rs` (+ `tester_wiring/tests.rs`); the shared reader `core/src/tool_flags.rs` is on page 01.
 - FT-TESTER (2026-12-22, wave 2; Spec: 02 S155), section 2: changed `native/crates/input_tester/src/app.rs` (+ `native/crates/input_tester/src/app/tests.rs`), `native/crates/input_tester/src/memory_lines.rs` (+ `memory_lines/tests.rs`), `native/crates/input_tester/Cargo.toml`; the shared crate `native/crates/qt_tools/` is on page 14.
 
+- Future gap-fix batch (2026-12-22, GX-B3 to GX-B14; Spec: none (no behaviour change) unless an S id is named), section 2 (files): changed `native/crates/app/src/device_history.rs` (+ `device_history/tests.rs`): a device history line ends at the closing brace, with no trailing space (S154; GX-B11).
+
 ## 3. What it owns
 
 **In memory**
@@ -705,6 +707,8 @@ An Xbox pad can change layout under the same Device ID: when its Xbox connection
 
 - Future tools batch (2026-12-22, FT-SPEC, D-FUTURE-TOOLS; Spec: 01 S225-S242, 02 S154-S155, 06 S196-S197, 09 S194, 13 S138-S158, 15 S55), section 11 (tests): S154 `rs:app::device_history::tests::*` 7 (and 8 in `devhist_calls`, page 13). S155 `rs:input_tester::args::tests::*` (2 new, 1 moved), `rs:input_tester::memory_lines::tests::*` 4, `rs:os_win::input_tester_link::tests::the_tester_gets_the_programs_flags_after_the_data_folder`, `rs:app::tester_wiring::tests::the_link_passes_the_start_flags_on_to_the_tester`, `rs:core::tool_flags::tests::*` 3 and `rs:app::start_flags::tests::the_tester_gets_the_shared_flags_only`.
 - FT-TESTER (2026-12-22, wave 2; Spec: 02 S155), section 11: `rs:input_tester::memory_lines::tests::a_window_open_writes_the_process_line_then_the_window_lines`, `rs:input_tester::memory_lines::tests::a_window_close_writes_the_census_types_still_alive_while_it_counts`, `rs:input_tester::app::tests::without_a_tool_flag_the_tools_write_nothing` and, on the real path (Qt, off-screen), `rs:input_tester::app::tests::the_window_qml_loads_offscreen_over_a_fake_core` (now also: `--memory-lines` with a data folder writes the process line and the window walk's line to tester.log). Each fails on the old code (it does not compile there: no `opened`, `closed`, `Tools`).
+
+- Future gap-fix batch (2026-12-22, GX-B3 to GX-B14; Spec: none (no behaviour change) unless an S id is named), section 11 (tests): S154 `rs:app::device_history::tests::no_history_line_ends_in_a_space` (GX-B11).
 
 ## 12. Review (user, 2026-10-06)
 
