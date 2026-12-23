@@ -666,6 +666,7 @@ dependencies = [
  "log",
  "regex",
  "serde_json",
+ "zip",
 ]
 
 [[package]]

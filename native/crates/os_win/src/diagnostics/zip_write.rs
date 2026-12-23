@@ -132,11 +132,64 @@ pub fn save(
     told(dest, write_plan_zip(plan, dest, stamp), log)
 }
 
+/// What [`save_checked_files`] did: (ok, message) as [`save`], the check's report (why it
+/// couldn't run when the logs folder can't be listed), and the names of the entries the zip was
+/// written with (text entries README.txt first, then the pictures and .gmap files); empty when
+/// nothing was written.
+pub struct CheckedSave {
+    pub ok: bool,
+    pub message: String,
+    pub report: Result<PrivacyReport, Failure>,
+    pub files: Vec<String>,
+}
+
 /// A save that checks the zip it writes (01 S240; DIAG-FIX3-LEFT 5): each text entry is read
 /// once and checked through `cache` ([`PrivacyCache::check_and_read`], telling `progress`), then
 /// the zip writes those very texts, so nothing a log gains between the check and the write goes
-/// in unchecked. (ok, message) as [`save`], with the check's report; when the logs folder can't
-/// be listed neither can run, nothing is written, and the report is why.
+/// in unchecked. When the logs folder can't be listed neither can run, nothing is written, and
+/// the report is why.
+pub fn save_checked_files(
+    plan: &Plan,
+    cache: &PrivacyCache,
+    context: &CheckContext<'_>,
+    progress: &dyn Fn(u64, u64, &str),
+    dest: &Path,
+    stamp: &LocalTime,
+    log: &mut dyn FnMut(&str),
+) -> CheckedSave {
+    match cache.check_and_read(plan, context, progress) {
+        Ok((report, texts)) => {
+            let mut files: Vec<String> = texts
+                .entries()
+                .iter()
+                .map(|(name, _)| name.clone())
+                .collect();
+            files.extend(binary_entries(plan).into_iter().map(|(name, _)| name));
+            let (ok, message) = told(dest, write_entries(plan, texts.entries(), dest, stamp), log);
+            if !ok {
+                files.clear();
+            }
+            CheckedSave {
+                ok,
+                message,
+                report: Ok(report),
+                files,
+            }
+        }
+        Err(error) => {
+            let failure = error.failure();
+            let (ok, message) = told(dest, Err(error), log);
+            CheckedSave {
+                ok,
+                message,
+                report: Err(failure),
+                files: Vec::new(),
+            }
+        }
+    }
+}
+
+/// [`save_checked_files`] as (ok, message, report).
 pub fn save_checked(
     plan: &Plan,
     cache: &PrivacyCache,
@@ -146,15 +199,6 @@ pub fn save_checked(
     stamp: &LocalTime,
     log: &mut dyn FnMut(&str),
 ) -> (bool, String, Result<PrivacyReport, Failure>) {
-    match cache.check_and_read(plan, context, progress) {
-        Ok((report, texts)) => {
-            let (ok, message) = told(dest, write_entries(plan, texts.entries(), dest, stamp), log);
-            (ok, message, Ok(report))
-        }
-        Err(error) => {
-            let failure = error.failure();
-            let (ok, message) = told(dest, Err(error), log);
-            (ok, message, Err(failure))
-        }
-    }
+    let saved = save_checked_files(plan, cache, context, progress, dest, stamp, log);
+    (saved.ok, saved.message, saved.report)
 }

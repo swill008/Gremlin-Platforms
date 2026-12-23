@@ -50,3 +50,5 @@ gremlin_qt_tools = { path = "../qt_tools" }
 gremlin_core = { path = "../core", features = ["test-rules"] }
 # WIN-GUARD: tests/window_audit.rs drives the built program with the control client.
 gremlin_ctl = { path = "../ctl" }
+# The support.bundle tests read the zip they made.
+zip.workspace = true
