@@ -43,3 +43,12 @@ Result: only the Points button (T25) is built from a joined list, and only it ma
 - **Sensitivity bottom bar, Button sensitivityRemove** (`qml/SensitivityBottomBar.qml:45`): SensitivityBottomBar.qml:45 text from win._axisName; no elide, maximumWidth or fixed width (lines 40-47). SensitivityWindow.qml:55 minimumWidth = Style.fitWidth(_fitWidth); _fitWidth (line 659) is built from fixed dp values (chart, table, margins) and does not include the bottom bar, so the window does not follow.
 - **Sensitivity header, Label sensitivityAxisName (not a button)** (`qml/SensitivityHeader.qml:25`): Candidate notes the axis name Label has no elide. It is a Label, not a button, and SensitivityWindow._fitWidth ignores the header (SensitivityWindow.qml:659-661). I did not re-read SensitivityHeader.qml; the cap claim is from the candidate.
 - **Device Library, Before page, ComboBox libraryBeforeOutput:<name>** (`qml/LibraryBefore.qml:149`): LibraryBefore.qml:147-152 sits in a RowLayout with no fillWidth, maximumWidth or WidestText policy, so it sizes to its content. Window minimum is fixed (WindowDeviceLibrary.qml:32), and the page uses contentWidth: availableWidth.
+
+## Shown on test copies (06:44-06:46)
+
+Two agents each started one off-screen test copy with a copy of the backup data and gave the names long values. Highlighted pictures are in 2026-12-23-growing-pictures/, drawn with highlight.py.
+
+- Device Library Make Active, "Replace “<title>” with my edits": **confirmed**. A configuration name is cut at 40 characters (10 S73), and that is still enough for the text to run past the window's edge at 760 px.
+- Device Library "Send them to" drop-down: **false alarm**. Output names are only "vJoy N" or "Xbox N" (core/src/library_copy.rs `output_uses`), so it stays 120 px.
+- Sensitivity "Remove from <axis name>": **confirmed**. With a 57-character name it is 480 px wide, and the note keeps 245 px.
+- Sensitivity axis name: **confirmed, and worse than the code check said**. It runs past the edge, pushes the summary entirely outside the window, and cuts the Curve rows on the right.
