@@ -3237,3 +3237,11 @@ progress updates). Log those from now on so whole-batch quotes are measured.
 | 2026-12-22 | GX-GUARDS: Python unit guards on the merged batch (12 failures fixed: map test tags, 25 long sentences, control API help entries, proc_tree, safe-save list, test times, to-do proof); 1490 passed (1fbafc9a1) | agent docs + unit run (Sonnet) | 10-15 min (rough guess) | 6 min | 19:36-19:42 |
 | 2026-12-22 | Study fixes (answers 1-5): FX2-PIPE, FX2-TOOLS, FX2-FLASHUI, FX2-FLASHSTART, FX2-SPEC + Opus review (1 fix) + merge + compile (4 clippy lines clean first round, f780dc255) | fix batch | 25-45 min (rough guess) | 39 min | 19:41-20:20 |
 | 2026-12-22 | Lead: mem/ft-merge merged into mem/tools in act-stage2 (no conflicts, 6972df429); overnight run started | merge | ~4 min | 1 min | 20:21 |
+| 2026-12-22 | NT-TESTS: all five test lines on the merged Future batch (round 3) | test run | 20-45 min (rough guess) | 4 min | 21:16-21:20 |
+| 2026-12-22 | NT-BUILD: release build + deploy_batch (act-stage2-deploy) | build | ~3 min | 2 min | 21:20-21:22 |
+| 2026-12-22 | NT-PROG: window audit, parity_ui, call tests, rebuild (round 3) | test run | 10-15 min (rough guess) | 14 min | 22:22-22:36 |
+| 2026-12-22 | NT-PICS: six approved pictures compared with test copies | agent picture compare | 10-15 min (rough guess) | 15 min | 22:36-22:51 |
+| 2026-12-22 | NT-LIVE: start flash, idle connection, tray memory (n=3) | agent live checks | 15-20 min (rough guess) | 17 min | 22:36-22:53 |
+| 2026-12-22 | NT-HELP: control API help refreshed from the built program | agent docs | ~2 min (rough guess) | 1 min | 22:36 |
+| 2026-12-22 | NT-CL-FIX: picture and live fixes, rebuild, re-check | agent fix | 25-45 min (rough guess) | 28 min | 22:53-23:21 |
+| 2026-12-22 | NT-RECORDS: handover section, audit commit, timing rows, to-do items | agent docs | 10-20 min (rough guess) | 6 min | 23:26-23:27 |

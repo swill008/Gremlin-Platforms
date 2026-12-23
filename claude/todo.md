@@ -6,12 +6,12 @@ Only valid concerns are tracked here (user, 2026-12-11: "I want to track only va
 
 | Status | Items |
 |---|---|
-| OPEN | 16 |
+| OPEN | 22 |
 | PARTLY | 2 |
 | HANDS-ON | 8 |
 | PLANNED | 21 |
 | PARKED | 10 |
-| Total | 57 |
+| Total | 63 |
 
 ## Open concerns
 
@@ -112,6 +112,7 @@ Only valid concerns are tracked here (user, 2026-12-11: "I want to track only va
     Checked 2026-12-22 (claude/audits/2026-12-22-memory/tray/SMALL-STACKS.md, PRIVATE-DATA.md, CHECK.md): two test copies through every window and the largest profile showed identical logs; deep recursion stops at the same call-depth limit (about 1455); a single call given 500,000 values fails with a catchable RangeError (the program has one such call, with tens of values, qml/rig_groups.js:278); a full clean-up stack ends the program at once (Qt's qFatal), not reached with 5,000,000 linked objects. Options when it comes back: both stacks (-4.5), the script stack only (-3.3, no crash risk), neither.
     Kept: the user, 2026-12-22 ~19:16: "with the stacks, lets not do that right now either. document it for later as well".
     Changed: the user, 2026-12-22 ~19:20: "go ahead with the smaller stacks, as planned. I changed my mind." Both stacks (-4.5 MiB), built in the Future batch (01 S247, branch mem/fa-stacks).
+    Built 2026-12-22 night: in the deployed build and confirmed in 6 of 6 test copies; not yet in the installed build (to-do 244).
 
 238. PLANNED (checked 2026-12-22) Draw the 14 symbols Segoe UI lacks from the program's icon font (memory cut 4): ⚠ ✓ ✕ ✗ ★ ☆ ✦ ⓘ ▦ ⌄ ▾ ▸ ▶ 🛡 in 65 program-text, 29 Help, 3 plugin and 21 Rust lines; the first one met makes Qt's DirectWrite font database load all 179 installed fonts (15-19 MiB, claude/audits/2026-12-22-memory/tray/FONTS-CAUSE.md, CHECK-FONTS.md; the Device Mapping Editor's 'px sans-serif' canvas fonts set off the same load and would need a named font too).
     Pictures (today against the icon font, five files): claude/plans/2026-12-22-memory-cut-pictures/ (symbols-today-vs-icon-font.png and four before/after windows). Looks that change: ⚠ turns one colour (red on Device Bindings), 🛡 loses its colour, ✦ has no four-pointed star (closest: 'stars'), ✗ becomes a plain x. With GDI text on (approved 2026-12-22, on by default) the saving is expected to be 0 to a few MiB (not measured); it matters for anyone who turns GDI text off. Rough guess 30-60 min of agent work (no timing data).
@@ -301,3 +302,21 @@ Program behaviour on the spec pages with no Rust or Python test (audits AUDIT-TA
     Proof: on the batch build (E:\RustBuild\j3\release, merge 3bee3e905), the single test passed 3 of 3 runs and the whole file passed (27 passed, 12.8 s); `git diff 2bb6f06a3..HEAD` touches no Elite plugin window file (no qml/Elite*, no plugin crate; only qml/DeviceMapCard, DialogDeviceMappingEditor, LibraryListPane, LiveLogTrace, MainWindows, PageLoader, StatusCard, helpers.js). The wait is set_elite_folder at test/parity_ui/test_plugins_window.py:472 (use_folder). To find the cause: rerun while the PC is loaded.
 236. OPEN (checked 2026-12-22) Save Diagnostics at the user's size (600x600, UI scale 100) cuts off its Close button: only its top 5 px show (seen by PIC-A while making the Future pictures). The approved Future picture shows the dialog taller (1091 px) with the new file list and privacy check; the fix belongs with that row (01 S239-S240).
     Proof: seen by PIC-A at 600x600, UI scale 100: only the top 5 px of Close show; the dialog is qml/DialogSaveDiagnostics.qml (window in native/crates/ui/src/diagnostics_window.rs).
+
+239. OPEN (checked 2026-12-23) Three picture differences wait for the user's answer: (a) Options > Interface, the two new Display rows sit 2 to 3 px lower and their descriptions are 12 px instead of the drawn 10 px; (b) the Debug menu is about 12 px wider than drawn; (c) the open Debug title is lit over its full height, the picture lights only 5 px.
+    Proof: causes found in code on the 2026-12-22 night: qml/OptionEntryCard.qml (description font Style.dp(12), shared row), theme/Gremlin/Menus/ThemedMenuItem.qml (tick column 18 px plus a 24 px gap), theme/Gremlin/Menus/ThemedMenuBarItem.qml (whole cell lit); the pictures are claude/plans/2026-12-22-memory-cut-pictures/options-interface-gdi-text.png and the debug-menu picture of the Future set. Recommended: keep the build for all three.
+
+240. OPEN (checked 2026-12-23) The Input Tester picture (input-tester-qml-debug-sign.png) draws the whole window larger than the build at the same 1475x950 client on a 125 % screen (sign glyphs 17 px tall and 167 px wide against 15 and 141); the picture may have been shot at another scale and its README line about 125 percent may be wrong. Cause unverified.
+    Proof: measured by the NT-CL fix agent on DISPLAY6 (120 dpi, UI scale 100) against the picture; NT-PICS measured the text scale as 150 percent at 983x633 logical, which disagrees with the README.
+
+241. OPEN (checked 2026-12-23) `--test-screen DISPLAYn` matches no screen on this PC: Qt names the screens by monitor ("CF15T (1)"), and test_home.rs matches only names of the form \\.\DISPLAYn, so a test copy started with copy_from the user's data would open at the user's saved place on the main screen (gap FT-SCREEN-NO-NAME).
+    Proof: system.log of every NT-LIVE copy says "Test mode: no screen is called DISPLAY5; windows open at their saved places"; screens.list gives "CF15T (1)", "CF15T (2)", "LG ULTRAGEAR+", "LG TV SSCR2"; fake names only in native/crates/*/src/test_home/tests.rs:225.
+
+242. OPEN (checked 2026-12-23) tools/pyright_baseline.py reports 571 new errors, all in files of other agents (for example tools/ui_scale_sweep.py: E501 x17, F401).
+    Proof: run by the NT-CL fix agent on 2026-12-22 night (E:\RustBuild\mem\night\NT-CL-FIX); none of the errors are in the files changed that night.
+
+243. OPEN (checked 2026-12-23) The Save Diagnostics privacy check flags the line "vJoy is healthy: Version 2.2.2.0." (README.txt:37) and may read a version number as a network address. Unverified.
+    Proof: seen by NT-PICS in the Save Diagnostics copy (side observation, E:\RustBuild\mem\night\NT-PICS); the matcher is in the diagnostics privacy check code, not yet read.
+
+244. OPEN (checked 2026-12-23) The new Future batch build (E:\RustBuild\act-stage2-deploy) was not installed on the user's PC and the functional test (claude/audits/2026-12-22-night-functional-test.md) was not run or written; the user's PC still has the 08:18 dev install.
+    Proof: the overnight run's install result is empty; backup folder E:\RustBuild\backup-2026-12-22-night was not made; no such audit file exists. Next: backup, exit save, silent install, start through Explorer, then the gremlin-ctl functional test; to-do 237 (smaller stacks) can be closed once the installed build has them.
