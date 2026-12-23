@@ -36,6 +36,8 @@ pub const MAX_SESSION: usize = 20000;
 pub const TAIL_BYTES: u64 = 512 * 1024;
 /// The levels the Show list offers, lowest first.
 pub const DEBUG_LEVELS: [&str; 4] = ["All", "Info", "Warning", "Error"];
+/// The widest the Trace tab's list is kept (logical px at 100 % scale).
+pub const TRACE_LIST_MAX: i32 = 4000;
 /// The diagnostic log files by their Log dropdown key.
 pub const DEBUG_FILES: [(&str, &str); 4] = [
     ("system", "system.log"),
@@ -339,7 +341,8 @@ pub trait LogEnv: Send + Sync {
     fn write_text(&self, path: &str, text: &str) -> bool;
     /// `QUrl(url).toLocalFile()` ("" when `url` is not a file URL).
     fn local_file(&self, url: &str) -> String;
-    /// The last choice kept for "tab", "file" or "level" ("" when none).
+    /// The last choice kept for "tab", "file", "level", "traceWidth" or "traceFolded" ("" when
+    /// none).
     fn load_choice(&self, name: &str) -> String;
     fn save_choice(&self, name: &str, value: &str);
     fn start_empty(&self) -> bool;
@@ -939,6 +942,25 @@ impl DebugLog {
         }
     }
 
+    /// The Trace tab's list as last left: its width (0 = the default) and whether it is
+    /// folded away to its tab (01 S146 (4)).
+    pub fn trace_list(&self) -> (i32, bool) {
+        let width = pyfloat::python_int(&self.env.load_choice("traceWidth"))
+            .and_then(|w| i32::try_from(w).ok())
+            .filter(|w| (0..=TRACE_LIST_MAX).contains(w))
+            .unwrap_or(0);
+        (width, self.env.load_choice("traceFolded") == "1")
+    }
+
+    /// Keeps the Trace tab's list width (logical px at 100 % scale) and whether it is folded.
+    pub fn save_trace_list(&mut self, width: i32, folded: bool) {
+        if (0..=TRACE_LIST_MAX).contains(&width) {
+            self.env.save_choice("traceWidth", &width.to_string());
+        }
+        self.env
+            .save_choice("traceFolded", if folded { "1" } else { "0" });
+    }
+
     pub fn refresh(&mut self) {
         let on = self.env.logging_on();
         let running = self.env.profile_running();
@@ -1149,15 +1171,6 @@ impl DebugLog {
         let path = if local.is_empty() { url } else { &local };
         self.env
             .write_text(path, &format!("{}\n", self.shown_text()))
-    }
-
-    /// The folder Open Folder shows (the file's own folder; All logs shows the folder's parent).
-    pub fn folder(&mut self) -> String {
-        let path = self.path();
-        std::path::Path::new(&path)
-            .parent()
-            .map(|p| p.to_string_lossy().into_owned())
-            .unwrap_or_default()
     }
 }
 

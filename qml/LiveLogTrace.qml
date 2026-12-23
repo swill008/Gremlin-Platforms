@@ -12,6 +12,7 @@ import Gremlin.Style
 import Gremlin.UI
 
 import "confirm.js" as Confirm
+import "row_lookup.js" as RowLookup
 
 // Live Log Reader › Trace (D-01-TRACE): tick the controls to follow, turn
 // Tracing on, and each ticked control's RAW, WIRING and OUTPUT lines show
@@ -25,31 +26,39 @@ ColumnLayout {
     // Runs one of the Live Log window's declared actions: (id, args) => ... (set by
     // DialogLiveLog, which owns the declarations, 13 S119).
     property var runAction: function(id, args) {}
+    // Keeps the list's width (logical px at 100 % scale) and whether it is folded: (width,
+    // folded) => ... (set by DialogLiveLog, which keeps the window's choices).
+    property var saveList: function(width, folded) {}
 
-    // The tree's rows by name (a control is "<device> / <control>"), for the actions.
-    function treeNames() {
-        var out = []
-        for (var i = 0; i < _tree.count; i++) {
-            var it = _tree.itemAtIndex(i)
-            if (it && it.rowKind !== "sep" && it.rowKind !== "header")
-                out.push(it.rowName)
-        }
-        return out
-    }
-    function _treeRow(name) {
-        var key = String(name).toLowerCase()
-        for (var i = 0; i < _tree.count; i++) {
-            var it = _tree.itemAtIndex(i)
-            if (it && it.rowKind !== "sep" && it.rowKind !== "header"
-                    && it.rowName.toLowerCase() === key)
-                return it
-        }
-        return null
-    }
-    function hasTreeRow(name) { return _treeRow(name) !== null }
-    function tickNamed(name, on) { var it = _treeRow(name); if (it) it.applyTick(on) }
-    function toggleNamed(name) { var it = _treeRow(name); if (it) view.toggleOpen(it.device) }
+    // The list's rows, as the view declares them ({key, name}): a click passes the key and an
+    // action may name a row by its key or its name, through the one shared lookup (13 S124).
+    function _rows() { return _root.view.treeRows() }
+    function _key(r) { return r.key }
+    function _name(r) { return r.name }
+    function treeNames() { return _rows().map(_name) }
+    // The one row called `row` (its key or its name); throws "not_found: ..." or
+    // "bad_args: ..." (several rows, listed).
+    function _rowCalled(row) { return RowLookup.find(_rows(), row, _key, _name) }
+    function tickNamed(row, on) { _root.view.tickRow(_rowCalled(row).key, on) }
+    function toggleNamed(row) { _root.view.toggleRow(_rowCalled(row).key) }
     function pointChosen(name, on) { view.setPoint(name, on) }
+
+    // The list: wider by default so every name shows, its width dragged and kept, and
+    // folded away to a tab on the trace view's edge (01 S146 (4)).
+    readonly property real defaultListWidth: Style.dp(375)
+    readonly property real minListWidth: Style.dp(220)
+    property real listWidth: defaultListWidth
+    property bool listFolded: false
+    function restoreList(width, folded) {
+        if (Number(width) > 0)
+            listWidth = Math.max(minListWidth, Number(width) * Style.uiScale / 100)
+        listFolded = !!folded
+    }
+    function _keepList() { _root.saveList(Math.round(listWidth * 100 / Style.uiScale), listFolded) }
+    function setListFolded(folded) {
+        listFolded = !!folded
+        _keepList()
+    }
     // Keeps to the newest line while scrolled to the end.
     property bool follow: true
     // The notice's "Go to line" (liveLog.trace.goToNotice).
@@ -62,14 +71,14 @@ ColumnLayout {
         _lines.positionViewAtIndex(at, ListView.Center)
     }
 
-    // Asks once (01 S140); the file is emptied only on the red button.
-    function _askClearFile() {
+    // Asks once with the other Clear Log buttons' question (01 S140, S108); the red button
+    // empties trace.log in place, and trace.log.1 stays (S149 (5)).
+    function _askClearLog() {
         Confirm.ask(_root, {
-            title: "Clear Trace File",
-            text: "This deletes trace.log and its older copy, "
-                + "trace.log.1.",
+            title: "Clear trace.log?",
+            text: "This removes every line in the file.",
             undoable: false,
-            action: "Clear Trace File",
+            action: "Clear Log",
             onAccept: function() {
                 _root.follow = true
                 _root.view.clearFile()
@@ -105,34 +114,6 @@ ColumnLayout {
         function onLinesAdded() {
             if (_root.follow)
                 Qt.callLater(_lines.positionViewAtEnd)
-        }
-    }
-
-    // A tick box: 0 off, 1 partly (some of a device's controls), 2 on.
-    component Tick: Rectangle {
-        id: _tick
-
-        property int tickState: 0
-        signal clicked()
-
-        implicitWidth: Style.dp(15)
-        implicitHeight: Style.dp(15)
-        radius: Style.dp(3)
-        color: tickState > 0 ? Style.accent : Style.bgWell
-        border.color: tickState > 0 ? Style.accent : Style.lineStrong
-        Label {
-            anchors.centerIn: parent
-            text: _tick.tickState === 2 ? "✓" : _tick.tickState === 1 ? "–" : ""
-            color: Style.onColor
-            font.pixelSize: Style.dp(11)
-            font.bold: true
-        }
-        MouseArea {
-            property string noAction: "Only raises the tick box's clicked signal; the row's handler runs liveLog.trace.tick."
-            anchors.fill: parent
-            anchors.margins: -Style.dp(3)
-            cursorShape: Qt.PointingHandCursor
-            onClicked: _tick.clicked()
         }
     }
 
@@ -286,9 +267,21 @@ ColumnLayout {
 
         Button {
             id: _pointsButton
+            objectName: "tracePoints"
             // Opens the Points menu: no action of its own, its rows are liveLog.trace.point.
             noAction: "Opens the Points menu, whose rows are the liveLog.trace.point action."
+            // A count, never the list: one size, the widest count's, so the window never
+            // grows (S149 (1), 09 S196).
             text: "Points: " + _root.view.pointsText + " ▾"
+            Layout.preferredWidth: Math.ceil(_pointsWidest.advanceWidth) + leftPadding + rightPadding
+            TextMetrics {
+                id: _pointsWidest
+                font: _pointsButton.font
+                text: "Points: " + _root.view.pointNames.length + " of "
+                    + _root.view.pointNames.length + " ▾"
+            }
+            ToolTip.visible: hovered && _root.view.hiddenPointsText.length > 0
+            ToolTip.text: _root.view.hiddenPointsText
             onClicked: _pointsMenu.open()
             ThemedMenu {
                 id: _pointsMenu
@@ -314,22 +307,25 @@ ColumnLayout {
             ToolTip.text: "Empty this view (trace.log keeps every line)"
             onClicked: _root.runAction("liveLog.trace.clearView", {})
         }
+        // The Log Files window (01 S250).
         Button {
-            actionId: "liveLog.trace.showFile"
-            text: qsTr("Show Trace File")
-            onClicked: _root.runAction("liveLog.trace.showFile", {})
+            objectName: "traceLogFiles"
+            actionId: "liveLog.trace.logFiles"
+            text: qsTr("Log Files…")
+            onClicked: _root.runAction("liveLog.trace.logFiles", {})
         }
         Button {
             id: _optionsButton
             objectName: "traceOptions"
             // Opens the options panel: no action of its own; the panel's button is
-            // liveLog.trace.clearFile.
-            noAction: "Opens the options panel, whose acting button is liveLog.trace.clearFile."
+            // liveLog.trace.clearLog.
+            noAction: "Opens the options panel, whose acting button is liveLog.trace.clearLog."
             text: qsTr("Options ▾")
             onClicked: _options.opened ? _options.close() : _options.open()
 
-            // Trace options: the Axis lines rate, the Max size and Clear
-            // Trace File…. Escape or a click outside closes it.
+            // Trace options: the Axis lines rate, the pointer to the log file settings
+            // (Options › Logs, S248), the file sizes and Clear Log. Escape or a click outside
+            // closes it.
             Popup {
                 id: _options
                 objectName: "traceOptionsPanel"
@@ -369,20 +365,15 @@ ColumnLayout {
                         wrapMode: Text.WordWrap
                     }
 
-                    Label { text: "Max size"; font.bold: true; color: Style.fg }
-                    TypedChoice {
-                        objectName: "traceMaxSize"
-                        unit: "MB"
-                        choices: _root.view.maxMbChoices
-                        current: _root.view.maxMbText
-                        error: _root.view.maxMbError
-                        onApply: function(text) { _root.view.setMaxMb(text) }
-                    }
+                    // Every log file setting is on Options › Logs (S248, S149 (3)).
                     Label {
-                        objectName: "traceMaxSizeKept"
-                        text: "Up to " + (_root.view.maxMb * 2)
-                            + " MB kept: trace.log plus one older copy"
-                        color: Style.fgMuted
+                        objectName: "traceLogSettings"
+                        property string actionId: "liveLog.trace.logSettings"
+                        textFormat: Text.StyledText
+                        text: "<a href=\"logs\">Log file settings: see Options › Logs</a>"
+                        linkColor: Style.accent
+                        onLinkActivated: _root.runAction("liveLog.trace.logSettings", {})
+                        HoverHandler { cursorShape: Qt.PointingHandCursor }
                     }
 
                     Rectangle {
@@ -401,13 +392,13 @@ ColumnLayout {
                         }
                     }
                     DangerButton {
-                        objectName: "traceClearFile"
-                        actionId: "liveLog.trace.clearFile"
-                        text: qsTr("Clear Trace File…")
+                        objectName: "traceClearLog"
+                        actionId: "liveLog.trace.clearLog"
+                        text: qsTr("Clear Log")
                         enabled: _root.view.hasFile
                         ToolTip.visible: hovered
-                        ToolTip.text: "Delete trace.log and its older copy (asks first)"
-                        onClicked: _root.runAction("liveLog.trace.clearFile", {})
+                        ToolTip.text: "Empties trace.log (asks first); its older copy stays"
+                        onClicked: _root.runAction("liveLog.trace.clearLog", {})
                     }
                 }
             }
@@ -417,267 +408,100 @@ ColumnLayout {
     RowLayout {
         Layout.fillWidth: true
         Layout.fillHeight: true
-        spacing: Style.dp(8)
+        spacing: 0
 
-        // Left: the controls to trace.
-        Rectangle {
-            Layout.preferredWidth: Style.dp(320)
+        // Left: the controls to trace, or, folded, a tab on the trace view's edge.
+        LiveLogTraceList {
+            id: _list
+            visible: !_root.listFolded
+            Layout.preferredWidth: _root.listWidth
             Layout.fillHeight: true
-            color: Style.bgCard
-            border.color: Style.line
-            radius: Style.dp(3)
+            view: _root.view
+            oscTest: _oscTest
+            runAction: _root.runAction
+        }
 
-            ColumnLayout {
+        // The drag edge: the list's width, kept with the window's choices.
+        Item {
+            objectName: "traceListEdge"
+            visible: !_root.listFolded
+            Layout.preferredWidth: Style.dp(10)
+            Layout.fillHeight: true
+            Rectangle {
+                anchors.centerIn: parent
+                width: Style.dp(2)
+                height: Style.dp(28)
+                radius: Style.dp(1)
+                color: _edgeDrag.containsMouse || _edgeDrag.pressed ? Style.fgMuted : Style.line
+            }
+            MouseArea {
+                id: _edgeDrag
+                property string noAction: "Drags the list's width; it is kept with the window's choices."
                 anchors.fill: parent
-                anchors.margins: Style.dp(1)
-                spacing: 0
+                hoverEnabled: true
+                cursorShape: Qt.SplitHCursor
+                onPositionChanged: (mouse) => {
+                    if (!pressed)
+                        return
+                    var x = mapToItem(_root, mouse.x, 0).x
+                    _root.listWidth = Math.max(_root.minListWidth,
+                        Math.min(x, _root.width - _root.findRoom - Style.dp(160)))
+                }
+                onReleased: _root._keepList()
+                onDoubleClicked: {
+                    _root.listWidth = _root.defaultListWidth
+                    _root._keepList()
+                }
+            }
+        }
 
+        // The folded list: a small tab with a list icon and ▸; a click or a drag opens it.
+        Rectangle {
+            objectName: "traceListTab"
+            visible: _root.listFolded
+            Layout.alignment: Qt.AlignTop
+            Layout.topMargin: Style.dp(16)
+            Layout.rightMargin: Style.dp(4)
+            implicitWidth: Style.dp(26)
+            implicitHeight: _tabColumn.implicitHeight + Style.dp(16)
+            radius: Style.dp(4)
+            color: _tabArea.containsMouse ? Style.bgRaised : Style.bgCard
+            border.color: Style.line
+            Column {
+                id: _tabColumn
+                anchors.centerIn: parent
+                spacing: Style.dp(8)
                 Label {
-                    Layout.margins: Style.dp(8)
-                    text: "CONTROLS TO TRACE"
-                    color: Style.fgMuted
-                    font.pixelSize: Style.dp(11)
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    text: "☰"
+                    color: Style.fg
                 }
-
-                ListView {
-                    id: _tree
-                    objectName: "traceTree"
-                    Layout.fillWidth: true
-                    Layout.fillHeight: true
-                    clip: true
-                    boundsBehavior: Flickable.StopAtBounds
-                    model: _root.view.tree
-                    ScrollBar.vertical: ScrollBar {}
-
-                    delegate: Item {
-                        id: _row
-
-                        required property int index
-                        required property string rowKind
-                        required property string rowText
-                        required property string target
-                        required property int check
-                        required property string countText
-                        required property bool expanded
-                        required property string device
-                        required property string controlKind
-                        required property int controlIndex
-
-                        // What the Timing, Response Times, Memory and Qt categories rows
-                        // are for; the Qt categories tip says when QT_LOGGING_RULES overrides
-                        // the ticks (01 S219).
-                        readonly property string tip: rowKind === "timing"
-                            ? "How fast your sticks' inputs are handled"
-                            : rowKind === "response"
-                                ? "How long windows, maps and files take to open"
-                            : rowKind === "memory"
-                                ? "What the program's memory does at each window, page and tray change"
-                            : rowKind === "qt-categories"
-                                ? (_root.view.qtRulesOutside
-                                    ? "QT_LOGGING_RULES is set outside the program and overrides these ticks"
-                                    : "Qt's own memory and speed lines, written to qt.log")
-                                : ""
-
-                        width: ListView.view.width
-                        implicitHeight: rowKind === "sep" ? Style.dp(9)
-                            : rowKind === "header" ? Style.dp(24)
-                            : Style.dp(26)
-                        objectName: "traceRow_" + rowKind + "_" + rowText
-
-                        // The row's name for the actions: a control is "<device> / <control>"
-                        // and a Qt category "Qt categories / <name>" (the Memory part and
-                        // the Memory row would share a name).
-                        readonly property string rowName: rowKind === "control" && device !== ""
-                            ? device + " / " + rowText
-                            : rowKind === "qt-category" ? "Qt categories / " + rowText : rowText
-
-                        // Ticks or unticks the row (what the tick box and liveLog.trace.tick do).
-                        function applyTick(on) {
-                            if (rowKind === "device")
-                                _root.view.setDevice(device, on)
-                            else if (rowKind === "oos")
-                                _root.view.setOutOfStep(device, on)
-                            else if (rowKind === "hidhide")
-                                _root.view.setHidhide(on)
-                            else if (rowKind === "screen-saver")
-                                _root.view.setScreenSaver(on)
-                            else if (rowKind === "window")
-                                _root.view.setWindow(on)
-                            else if (rowKind === "timing")
-                                _root.view.setTiming(on)
-                            else if (rowKind === "osc")
-                                _root.view.setOscAll(on)
-                            else if (rowKind === "osc-area")
-                                _root.view.setOsc(controlKind, on)
-                            else if (rowKind === "response")
-                                _root.view.setResponseAll(on)
-                            else if (rowKind === "response-part")
-                                _root.view.setResponse(controlKind, on)
-                            else if (rowKind === "memory")
-                                _root.view.setMemoryAll(on)
-                            else if (rowKind === "memory-part")
-                                _root.view.setMemory(controlKind, on)
-                            else if (rowKind === "qt-categories")
-                                _root.view.setQtCategoriesAll(on)
-                            else if (rowKind === "qt-category")
-                                _root.view.setQtCategory(controlKind, on)
-                            else if (rowKind === "trace-row")
-                                _root.view.setRow(controlKind, on)
-                            else
-                                _root.view.setTick(device, controlKind, controlIndex, on)
-                        }
-
-                        Rectangle {
-                            visible: _row.rowKind === "sep"
-                            anchors.verticalCenter: parent.verticalCenter
-                            width: parent.width
-                            height: 1
-                            color: Style.line
-                        }
-
-                        Label {
-                            visible: _row.rowKind === "header"
-                            anchors.left: parent.left
-                            anchors.leftMargin: Style.dp(46)
-                            anchors.bottom: parent.bottom
-                            anchors.bottomMargin: Style.dp(3)
-                            text: _row.rowText.toUpperCase()
-                            color: Style.fgMuted
-                            font.pixelSize: Style.dp(11)
-                        }
-
-                        RowLayout {
-                            visible: _row.rowKind !== "sep" && _row.rowKind !== "header"
-                            anchors.fill: parent
-                            anchors.leftMargin: _row.rowKind === "control" ? Style.dp(46)
-                                : (_row.rowKind === "oos" || _row.rowKind === "osc-area"
-                                   || _row.rowKind === "response-part"
-                                   || _row.rowKind === "memory-part"
-                                   || _row.rowKind === "qt-category")
-                                    ? Style.dp(30) : Style.dp(8)
-                            anchors.rightMargin: Style.dp(10)
-                            spacing: Style.dp(7)
-
-                            // A device opens to its controls.
-                            Label {
-                                visible: _row.rowKind === "device"
-                                Layout.preferredWidth: Style.dp(12)
-                                text: _row.countText === "" ? "" : (_row.expanded ? "▾" : "▸")
-                                color: Style.fgMuted
-                                MouseArea {
-                                    property string actionId: "liveLog.trace.toggleOpen"
-                                    anchors.fill: parent
-                                    anchors.margins: -Style.dp(4)
-                                    cursorShape: Qt.PointingHandCursor
-                                    onClicked: _root.runAction("liveLog.trace.toggleOpen", {row: _row.rowName})
-                                }
-                            }
-                            Tick {
-                                objectName: "traceTick_" + _row.rowKind + "_" + _row.rowText
-                                property string actionId: "liveLog.trace.tick"
-                                tickState: _row.check
-                                onClicked: _root.runAction("liveLog.trace.tick",
-                                    {row: _row.rowName, checked: _row.check !== 2})
-                            }
-                            Label {
-                                Layout.fillWidth: true
-                                text: _row.rowText
-                                elide: Text.ElideRight
-                                font.bold: _row.rowKind === "device" || _row.rowKind === "osc"
-                                    || _row.rowKind === "response" || _row.rowKind === "memory"
-                                    || _row.rowKind === "qt-categories"
-                                font.pixelSize: _row.rowKind === "oos" ? Style.dp(12) : Style.fontSize
-                                color: (_row.rowKind === "device" || _row.rowKind === "osc"
-                                        || _row.rowKind === "response" || _row.rowKind === "memory"
-                                        || _row.rowKind === "qt-categories")
-                                    ? Style.fgStrong : Style.fg
-                                HoverHandler { id: _rowHover }
-                                ToolTip.visible: _rowHover.hovered && _row.tip.length > 0
-                                ToolTip.text: _row.tip
-                                MouseArea {
-                                    property string actionId: "liveLog.trace.toggleOpen"
-                                    anchors.fill: parent
-                                    enabled: _row.rowKind === "device" && _row.countText !== ""
-                                    onClicked: _root.runAction("liveLog.trace.toggleOpen", {row: _row.rowName})
-                                }
-                            }
-                            Label {
-                                visible: text.length > 0
-                                text: _row.rowKind === "control" ? _row.target : _row.countText
-                                color: _row.rowKind === "control" ? Style.fgDisabled : Style.fgMuted
-                                font.family: _row.rowKind === "control" ? Style.monoFont : Style.uiFont
-                                font.pixelSize: Style.dp(11)
-                            }
-                        }
-                    }
-                }
-
-                // The OSC area (09 S178-S180): OSC test mode checks OSC inside this
-                // PC. Off at every start; never saved.
-                Rectangle {
-                    Layout.fillWidth: true
-                    implicitHeight: 1
-                    color: Style.line
-                }
-                ColumnLayout {
-                    objectName: "traceOscArea"
-                    Layout.fillWidth: true
-                    Layout.margins: Style.dp(8)
-                    spacing: Style.dp(6)
-
-                    Label {
-                        text: "OSC"
-                        color: Style.fgMuted
-                        font.pixelSize: Style.dp(11)
-                    }
-                    Switch {
-                        objectName: "traceOscTestMode"
-                        actionId: "liveLog.trace.oscTestMode"
-                        text: "OSC test mode"
-                        checked: _oscTest.on
-                        onToggled: _root.runAction("liveLog.trace.oscTestMode", {checked: checked})
-                        ToolTip.visible: hovered
-                        ToolTip.text: "Listens only on 127.0.0.1 so you can check OSC inside "
-                            + "this PC. It's off each time the program starts."
-                    }
-                    Label {
-                        objectName: "traceOscTestStatus"
-                        visible: _oscTest.on && _oscTest.statusText.length > 0
-                        Layout.fillWidth: true
-                        text: _oscTest.statusText
-                        color: Style.warn
-                        wrapMode: Text.WordWrap
-                        font.pixelSize: Style.dp(11)
-                    }
-                    Button {
-                        objectName: "traceOscSendTest"
-                        actionId: "liveLog.trace.oscSendTest"
-                        visible: _oscTest.on
-                        text: qsTr("Send test message")
-                        enabled: !_oscTest.busy
-                        onClicked: _root.runAction("liveLog.trace.oscSendTest", {})
-                    }
-                    Label {
-                        objectName: "traceOscTestResult"
-                        visible: _oscTest.on && _oscTest.resultText.length > 0
-                        Layout.fillWidth: true
-                        text: _oscTest.resultText
-                        color: Style.fg
-                        wrapMode: Text.WordWrap
-                        font.pixelSize: Style.dp(11)
-                    }
-                }
-
                 Label {
-                    Layout.fillWidth: true
-                    Layout.margins: Style.dp(8)
-                    wrapMode: Text.WordWrap
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    text: "▸"
                     color: Style.fgMuted
-                    font.pixelSize: Style.dp(11)
-                    text: "The program remembers your ticks. Tracing starts off each time the program "
-                        + "starts unless Keep tracing on after a restart is ticked. Every trace also records devices being plugged in or unplugged, "
-                        + "Run and Stop, and HidHide changes. OSC is followed only for the OSC areas that are ticked."
                 }
+            }
+            MouseArea {
+                id: _tabArea
+                property string actionId: "liveLog.trace.foldList"
+                property real _from: 0
+                anchors.fill: parent
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                ToolTip.visible: containsMouse
+                ToolTip.text: "Controls to trace (click to open, or drag)"
+                onPressed: (mouse) => { _from = mouse.x }
+                onPositionChanged: (mouse) => {
+                    if (!pressed || mouse.x - _from < Style.dp(12))
+                        return
+                    _root.listWidth = Math.max(_root.minListWidth, mapToItem(_root, mouse.x, 0).x)
+                    _root.listFolded = false
+                }
+                // A drag that opened the list hides the tab, which ends its press.
+                onCanceled: _root._keepList()
+                onReleased: _root._keepList()
+                onClicked: _root.runAction("liveLog.trace.foldList", {checked: false})
             }
         }
 
@@ -810,6 +634,8 @@ ColumnLayout {
                             required property string point
                             required property string detail
                             required property bool warning
+                            // 0 a line; 1 a folded State block; 2 an opened one's first line.
+                            required property int fold
 
                             width: ListView.view.width
                             implicitHeight: Math.max(_detail.implicitHeight, Style.dp(20)) + Style.dp(6)
@@ -857,9 +683,17 @@ ColumnLayout {
                                     Layout.topMargin: Style.dp(3)
                                     text: _line.detail
                                     wrapMode: Text.Wrap
-                                    color: Style.fg
+                                    color: _line.fold > 0 ? Style.fgStrong : Style.fg
                                     font.family: Style.monoFont
                                     font.pixelSize: Style.dp(12)
+                                    // The State block opens and closes on a click (01 S185 (1)).
+                                    MouseArea {
+                                        property string actionId: "liveLog.trace.foldState"
+                                        anchors.fill: parent
+                                        enabled: _line.fold > 0
+                                        cursorShape: Qt.PointingHandCursor
+                                        onClicked: _root.runAction("liveLog.trace.foldState", {line: _line.index})
+                                    }
                                 }
                             }
                         }
@@ -892,13 +726,12 @@ ColumnLayout {
                     anchors.leftMargin: Style.dp(10)
                     anchors.rightMargin: Style.dp(10)
                     spacing: Style.dp(18)
+                    // The one device count the state snapshot writes too (S149 (2), S185 (3)).
                     Label {
                         objectName: "traceStatusTicked"
                         textFormat: Text.StyledText
                         color: Style.fgMuted
-                        text: "<b>" + _root.view.deviceCount + "</b> "
-                            + (_root.view.deviceCount === 1 ? "device" : "devices")
-                            + " · <b>" + _root.view.controlCount + "</b> controls ticked"
+                        text: _root.view.selectedText
                     }
                     Label {
                         objectName: "traceStatusLines"

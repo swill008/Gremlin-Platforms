@@ -45,6 +45,8 @@ impl TraceTargets for Targets {
                     .collect(),
                 buttons: d[3].as_i64().unwrap_or(0) as i32,
                 hats: d[4].as_i64().unwrap_or(0) as i32,
+                connected: true,
+                last_seen: None,
             })
             .collect()
     }
@@ -151,14 +153,12 @@ fn a_fresh_tracer_and_the_clock_read_as_python_did() {
     assert_eq!(r.backend.targets(&devices[0].uid).len(), 2);
 }
 
+/// The trace size is no longer set here: it is the option `logs/trace-max-mb` on
+/// Options › Logs (01 S149 (3), S248), so only Axis lines is typed on the Trace tab.
 #[test]
-fn max_size_and_axis_lines_accept_and_refuse_the_same_texts() {
+fn axis_lines_accepts_and_refuses_the_same_texts() {
     let g = golden();
     let r = rig("sizes");
-    for c in g["max_mb"].as_array().expect("cases") {
-        assert_eq!(r.backend.set_max_mb(&s(&c["text"])), s(&c["result"]), "{c}");
-        assert_eq!(r.backend.max_mb(), c["max_mb"].as_i64().expect("mb"), "{c}");
-    }
     for c in g["axis_rate"].as_array().expect("cases") {
         assert_eq!(
             r.backend.set_axis_rate(&s(&c["text"])),

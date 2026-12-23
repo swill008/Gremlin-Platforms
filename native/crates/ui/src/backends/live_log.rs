@@ -170,6 +170,8 @@ fn choice_key(name: &str) -> Option<(&'static str, &'static str, &'static str)> 
         "tab" => "live-log-tab",
         "file" => "live-log-file",
         "level" => "live-log-level",
+        "traceWidth" => "live-log-trace-width",
+        "traceFolded" => "live-log-trace-folded",
         _ => return None,
     };
     Some(("global", "internal", key))

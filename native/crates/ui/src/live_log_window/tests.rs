@@ -578,6 +578,32 @@ fn tab_number_is_read_like_python_int() {
     assert_eq!(tab(""), 0);
 }
 
+/// 01 S146 (4): the Trace tab's list keeps its width and whether it is folded, with the
+/// window's other choices; a width out of range reads as the default (0).
+#[test]
+fn the_trace_list_width_and_fold_are_kept() {
+    let fake = Arc::new(Fake::default());
+    let mut log = DebugLog::new(fake.clone());
+    assert_eq!(log.trace_list(), (0, false));
+    log.save_trace_list(452, true);
+    assert_eq!(log.trace_list(), (452, true));
+    assert_eq!(
+        fake.state.lock().unwrap().cfg_writes,
+        [
+            json!(["live-log-traceWidth", "452"]),
+            json!(["live-log-traceFolded", "1"])
+        ]
+    );
+    log.save_trace_list(-5, false);
+    assert_eq!(DebugLog::new(fake.clone()).trace_list(), (452, false));
+    fake.state
+        .lock()
+        .unwrap()
+        .cfg
+        .insert("live-log-traceWidth".into(), json!("99999"));
+    assert_eq!(DebugLog::new(fake).trace_list(), (0, false));
+}
+
 #[test]
 fn activity_log_line_ends_read_like_python_text_mode() {
     // The old program: `path.read_text(encoding="utf-8")` gives "\n" for "\r\n" and "\r".
