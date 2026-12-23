@@ -230,7 +230,8 @@ def _count_of(items: list[Item], parent: str, total: int) -> str:
 
 
 def test_memory_and_qt_categories_rows_are_as_the_picture(ui: Ui) -> None:
-    """trace-tab-memory-and-qt-rows.png: both rows after Response Times, nothing ticked."""
+    """trace-tab-memory-and-qt-rows.png: both rows after Response Times, nothing
+    ticked."""
     items = _open_trace(ui)
     names = [str(i["name"]) for i in items if str(i["name"]).startswith("traceRow_")]
     after = names.index("traceRow_response-part_Startup")
@@ -344,7 +345,8 @@ def test_memory_and_qt_categories_rows_tick_by_click(ui: Ui) -> None:
 
 
 def test_the_qt_category_is_ticked_by_its_action_name(ui: Ui) -> None:
-    """"Memory" alone is the Memory row; the Qt category is "Qt categories / Memory"."""
+    """ "Memory" alone is the Memory row; the Qt category is "Qt categories /
+    Memory"."""
     items = _open_trace(ui)
     off = wtools.first(items, "traceTick_qt-category_Memory")["color"]
     ui.act(LOG, "liveLog.trace.tick", row="Qt categories / Memory", checked=True)

@@ -127,6 +127,8 @@ def _tool(
 
 
 class _Client(Protocol):
+    call_timeout_s: float
+
     def call(self, name: str, /, **args: object) -> object: ...
 
 
@@ -632,7 +634,7 @@ def gremlin_window_click(
     click opens the item's menu (read it with gremlin_window_read details).
     A point outside the window is bad_args; no such item is not_found; a
     turned-off item is refused."""
-    args: dict[str, object] = {"window": window, "at": at}
+    args: dict[str, Any] = {"window": window, "at": at}
     if button is not None:
         args["button"] = button
     if count is not None:
@@ -651,7 +653,7 @@ def gremlin_window_drag(
     press, ten even moves, release, as a curve handle, card or canvas is
     dragged; only inside the program. A point outside the window is
     bad_args; no such item is not_found."""
-    args: dict[str, object] = {"window": window, "from": start, "to": end}
+    args: dict[str, Any] = {"window": window, "from": start, "to": end}
     if button is not None:
         args["button"] = button
     return _call("window.drag", **args)

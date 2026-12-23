@@ -10,6 +10,7 @@ import json
 import pathlib
 import subprocess
 import sys
+from pathlib import Path
 
 import pytest
 
@@ -27,10 +28,19 @@ def _data(folder: pathlib.Path) -> pathlib.Path:
     return folder
 
 
-def test_command_has_test_home_first_and_never_sets_userprofile():
-    cmd = test_copy.build_command(pathlib.Path("E:/x/home"), exe="E:/p/gremlin_app.exe",
-                                  screen="DISPLAY5", qt_env={"QSG_RENDER_LOOP": "basic"}, args=["--qml-census"])
-    assert cmd[:3] == ["E:/p/gremlin_app.exe", "--test-home", str(pathlib.Path("E:/x/home"))]
+def test_command_has_test_home_first_and_never_sets_userprofile() -> None:
+    cmd = test_copy.build_command(
+        pathlib.Path("E:/x/home"),
+        exe="E:/p/gremlin_app.exe",
+        screen="DISPLAY5",
+        qt_env={"QSG_RENDER_LOOP": "basic"},
+        args=["--qml-census"],
+    )
+    assert cmd[:3] == [
+        "E:/p/gremlin_app.exe",
+        "--test-home",
+        str(pathlib.Path("E:/x/home")),
+    ]
     assert cmd[3:5] == ["--test-screen", "DISPLAY5"]
     assert ["--qt-env", "QSG_RENDER_LOOP=basic"] == cmd[5:7]
     assert cmd[-1] == "--qml-census"
@@ -38,11 +48,13 @@ def test_command_has_test_home_first_and_never_sets_userprofile():
     assert not any("USERPROFILE" in part for part in cmd)
 
 
-def test_no_screen_means_no_test_screen_flag():
-    assert "--test-screen" not in test_copy.build_command(pathlib.Path("E:/x"), exe="e.exe")
+def test_no_screen_means_no_test_screen_flag() -> None:
+    assert "--test-screen" not in test_copy.build_command(
+        pathlib.Path("E:/x"), exe="e.exe"
+    )
 
 
-def test_fingerprint_sees_a_changed_file_and_a_new_file(tmp_path):
+def test_fingerprint_sees_a_changed_file_and_a_new_file(tmp_path: Path) -> None:
     data = _data(tmp_path / "Gremlin Platforms")
     before = test_copy.real_data_fingerprint(data)
     assert before == test_copy.real_data_fingerprint(data)
@@ -53,7 +65,7 @@ def test_fingerprint_sees_a_changed_file_and_a_new_file(tmp_path):
     assert test_copy.real_data_fingerprint(data) != changed
 
 
-def test_fingerprint_leaves_out_what_the_users_program_writes(tmp_path):
+def test_fingerprint_leaves_out_what_the_users_program_writes(tmp_path: Path) -> None:
     data = _data(tmp_path / "d")
     before = test_copy.real_data_fingerprint(data)
     (data / "logs").mkdir()
@@ -64,24 +76,24 @@ def test_fingerprint_leaves_out_what_the_users_program_writes(tmp_path):
     assert "logs" in test_copy.report(data)
 
 
-def test_missing_folder_has_its_own_value(tmp_path):
+def test_missing_folder_has_its_own_value(tmp_path: Path) -> None:
     assert test_copy.real_data_fingerprint(tmp_path / "none") == "missing"
 
 
-def test_guard_raises_on_a_change(tmp_path):
+def test_guard_raises_on_a_change(tmp_path: Path) -> None:
     data = _data(tmp_path / "d")
     with pytest.raises(test_copy.RealDataChanged):
         with test_copy.RealDataGuard(data):
             (data / "configuration.json").write_text('{"x": 1}', encoding="utf-8")
 
 
-def test_guard_passes_when_nothing_changed(tmp_path):
+def test_guard_passes_when_nothing_changed(tmp_path: Path) -> None:
     data = _data(tmp_path / "d")
     with test_copy.RealDataGuard(data):
         pass
 
 
-def test_home_must_be_absolute_and_not_on_c(monkeypatch):
+def test_home_must_be_absolute_and_not_on_c(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("USERPROFILE", "C:/Users/Someone")
     with pytest.raises(test_copy.Refused):
         test_copy.check_home(pathlib.Path("relative/home"))
@@ -89,10 +101,15 @@ def test_home_must_be_absolute_and_not_on_c(monkeypatch):
         test_copy.check_home(pathlib.Path("C:/Users/Someone"))
     with pytest.raises(test_copy.Refused):
         test_copy.check_home(pathlib.Path("C:/temp/home"))
-    assert test_copy.check_home(pathlib.Path("E:/RustBuild/mem/_unit")).drive.upper() == "E:"
+    assert (
+        test_copy.check_home(pathlib.Path("E:/RustBuild/mem/_unit")).drive.upper()
+        == "E:"
+    )
 
 
-def test_start_refuses_a_folder_that_is_not_a_test_home(tmp_path, monkeypatch):
+def test_start_refuses_a_folder_that_is_not_a_test_home(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     monkeypatch.setenv("USERPROFILE", "C:/Users/Someone")
     monkeypatch.setattr(test_copy, "check_home", lambda h: h)  # tmp_path may be on C:
     (tmp_path / "keep.txt").write_text("mine", encoding="utf-8")
@@ -101,22 +118,36 @@ def test_start_refuses_a_folder_that_is_not_a_test_home(tmp_path, monkeypatch):
     assert (tmp_path / "keep.txt").is_file()
 
 
-def test_copy_user_data_skips_repoints_and_switches_off(tmp_path, monkeypatch):
+def test_copy_user_data_skips_repoints_and_switches_off(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     profile = tmp_path / "profile"
     real = _data(profile / "Gremlin Platforms")
     (real / "logs").mkdir()
     (real / "logs" / "a.log").write_text("x", encoding="utf-8")
     (real / "voices").mkdir()
     (real / "old.bak").write_text("x", encoding="utf-8")
-    cfg = {"global": {"general": {"start-with-windows": {"value": "True"}},
-                      "internal": {"last": {"value": str(real).replace("\\", "\\\\") + "\\\\profiles\\\\a.xml"}}}}
+    cfg = {
+        "global": {
+            "general": {"start-with-windows": {"value": "True"}},
+            "internal": {
+                "last": {
+                    "value": str(real).replace("\\", "\\\\") + "\\\\profiles\\\\a.xml"
+                }
+            },
+        }
+    }
     (real / "configuration.json").write_text(json.dumps(cfg), encoding="utf-8")
     monkeypatch.setenv("USERPROFILE", str(profile))
     home = tmp_path / "home"
     test_copy.copy_user_data(home, real)
     out = home / "Gremlin Platforms"
     assert (out / "profiles" / "a.xml").is_file()
-    assert not (out / "logs").exists() and not (out / "voices").exists() and not (out / "old.bak").exists()
+    assert (
+        not (out / "logs").exists()
+        and not (out / "voices").exists()
+        and not (out / "old.bak").exists()
+    )
     text = (out / "configuration.json").read_text(encoding="utf-8")
     assert str(real).replace("\\", "\\\\") not in text
     saved = json.loads(text)
@@ -125,34 +156,40 @@ def test_copy_user_data_skips_repoints_and_switches_off(tmp_path, monkeypatch):
     assert test_copy.real_data_fingerprint(real) is not None
 
 
-def test_check_paths_flags_paths_outside_the_allowed_folders(tmp_path):
+def test_check_paths_flags_paths_outside_the_allowed_folders(tmp_path: Path) -> None:
     home = tmp_path / "home"
-    answer = {"data": str(home / "d"), "nested": [str(pathlib.Path("E:/elsewhere/x"))], "text": "not a path"}
-    assert test_copy.check_paths(answer, [home]) == [str(pathlib.Path("E:/elsewhere/x"))]
+    answer = {
+        "data": str(home / "d"),
+        "nested": [str(pathlib.Path("E:/elsewhere/x"))],
+        "text": "not a path",
+    }
+    assert test_copy.check_paths(answer, [home]) == [
+        str(pathlib.Path("E:/elsewhere/x"))
+    ]
 
 
 class _Proc:
     pid = 4242
     returncode = 0
 
-    def poll(self):
+    def poll(self) -> int | None:
         return 0
 
-    def wait(self, timeout=None):
+    def wait(self, timeout: float | None = None) -> int:
         return 0
 
-    def kill(self):
+    def kill(self) -> None:
         raise AssertionError("must not kill an ended process")
 
 
 class _Log:
     closed = False
 
-    def close(self):
+    def close(self) -> None:
         self.closed = True
 
 
-def test_stop_checks_the_real_data_folder(tmp_path):
+def test_stop_checks_the_real_data_folder(tmp_path: Path) -> None:
     data = _data(tmp_path / "d")
     guard = test_copy.RealDataGuard(data).__enter__()
     log = _Log()
@@ -163,21 +200,21 @@ def test_stop_checks_the_real_data_folder(tmp_path):
     assert log.closed
 
 
-def test_stop_kills_only_its_own_process_after_the_time_limit(tmp_path):
+def test_stop_kills_only_its_own_process_after_the_time_limit(tmp_path: Path) -> None:
     data = _data(tmp_path / "d")
     guard = test_copy.RealDataGuard(data).__enter__()
     killed = []
 
     class Slow(_Proc):
-        def poll(self):
+        def poll(self) -> int | None:
             return None
 
-        def wait(self, timeout=None):
+        def wait(self, timeout: float | None = None) -> int:
             if not killed:
                 raise subprocess.TimeoutExpired("x", timeout)
             return 0
 
-        def kill(self):
+        def kill(self) -> None:
             killed.append(True)
 
     test_copy.TestCopy(tmp_path, Slow(), _Log(), guard).stop(timeout_s=0.01)  # type: ignore[arg-type]
@@ -201,7 +238,7 @@ def test_start_points_the_copy_at_the_res_folder_beside_the_program(
     monkeypatch.delenv("GREMLIN_RESOURCE_DIR", raising=False)
     seen = {}
 
-    def fake_popen(command, **kw):
+    def fake_popen(command: object, **kw: object) -> None:
         seen["env"] = kw["env"]
         raise RuntimeError("stop here")
 

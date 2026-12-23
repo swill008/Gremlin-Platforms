@@ -18,7 +18,9 @@ _ROOT = pathlib.Path(__file__).parents[2]
 
 
 def _module(  # noqa: ANN202
-    monkeypatch: pytest.MonkeyPatch, name: str, path: pathlib.Path,
+    monkeypatch: pytest.MonkeyPatch,
+    name: str,
+    path: pathlib.Path,
 ):
     """Loads the file as module `name`; sys.modules is restored after the test."""
     spec = importlib.util.spec_from_file_location(name, path)
@@ -43,8 +45,9 @@ def load_guard(monkeypatch):  # noqa: ANN001, ANN201
 @pytest.fixture
 def flake_hunt(load_guard, monkeypatch):  # noqa: ANN001, ANN201
     monkeypatch.syspath_prepend(str(_ROOT / "test"))
-    return _module(monkeypatch, "flake_hunt_under_test",
-                   _ROOT / "tools" / "flake_hunt.py")
+    return _module(
+        monkeypatch, "flake_hunt_under_test", _ROOT / "tools" / "flake_hunt.py"
+    )
 
 
 @pytest.fixture
@@ -79,7 +82,8 @@ def test_only_a_test_home_program_is_a_test_copy(load_guard) -> None:  # noqa: A
 
 
 def test_the_memory_floor_can_be_set_by_environment(  # noqa: ANN001
-    load_guard, monkeypatch,
+    load_guard: object,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     monkeypatch.setenv(load_guard.MIN_FREE_ENV, "123")
     assert load_guard.min_free_mb() == 123
@@ -88,7 +92,8 @@ def test_the_memory_floor_can_be_set_by_environment(  # noqa: ANN001
 
 
 def test_limits_scale_with_the_part_count(  # noqa: ANN001
-    load_guard, monkeypatch,
+    load_guard: object,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     monkeypatch.setenv(load_guard.PARTS_ENV, "16")
     assert load_guard.scale_limit(10, cores=8) == 20
@@ -105,13 +110,17 @@ def test_a_part_gets_the_part_count(run_tests) -> None:  # noqa: ANN001
 
 
 def test_a_full_run_is_refused_when_the_guard_refuses(  # noqa: ANN001
-    run_tests, load_guard, monkeypatch, capsys,
+    run_tests: object,
+    load_guard: object,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
 ) -> None:
     def must_not_run(*_a: object, **_k: object) -> None:
         raise AssertionError("a refused full run must not wait or start")
 
-    monkeypatch.setattr(load_guard, "refusals",
-                        lambda *a, **k: ["only 5 MiB of memory is free"])
+    monkeypatch.setattr(
+        load_guard, "refusals", lambda *a, **k: ["only 5 MiB of memory is free"]
+    )
     monkeypatch.setattr(run_tests, "_wait_for_other_run", must_not_run)
     monkeypatch.setattr(run_tests, "_run_and_report", must_not_run)
     monkeypatch.setattr(sys, "argv", ["run_tests.py"])
@@ -120,7 +129,8 @@ def test_a_full_run_is_refused_when_the_guard_refuses(  # noqa: ANN001
 
 
 def test_an_unreadable_process_list_refuses_not_crashes(  # noqa: ANN001
-    load_guard, monkeypatch,
+    load_guard: object,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     def timed_out(*_a: object, **_k: object) -> None:
         raise load_guard.subprocess.TimeoutExpired("powershell", 20)
@@ -147,12 +157,16 @@ def test_the_hunt_reports_pass_rate_and_slowest_run(flake_hunt) -> None:  # noqa
 
 
 def test_the_loaded_phase_is_skipped_when_refused(  # noqa: ANN001
-    flake_hunt, monkeypatch, capsys,
+    flake_hunt: object,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
 ) -> None:
     monkeypatch.setattr(
-        flake_hunt, "pytest_runner", lambda _limit: (lambda _t: (True, 0.1)))
+        flake_hunt, "pytest_runner", lambda _limit: lambda _t: (True, 0.1)
+    )
     monkeypatch.setattr(
-        flake_hunt.load_guard, "refusals", lambda *a, **k: ["a test copy runs"])
+        flake_hunt.load_guard, "refusals", lambda *a, **k: ["a test copy runs"]
+    )
     assert flake_hunt.main(["t", "2"]) == 0
     out = capsys.readouterr().out
     assert "alone: 2/2" in out
@@ -162,5 +176,6 @@ def test_the_loaded_phase_is_skipped_when_refused(  # noqa: ANN001
 
 def test_a_failing_run_gives_exit_code_one(flake_hunt, monkeypatch) -> None:  # noqa: ANN001
     monkeypatch.setattr(
-        flake_hunt, "pytest_runner", lambda _limit: (lambda _t: (False, 0.1)))
+        flake_hunt, "pytest_runner", lambda _limit: lambda _t: (False, 0.1)
+    )
     assert flake_hunt.main(["t", "1", "--no-load"]) == 1

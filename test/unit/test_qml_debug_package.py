@@ -17,6 +17,7 @@ from __future__ import annotations
 import importlib.util
 import pathlib
 import sys
+from types import ModuleType
 
 _ROOT = pathlib.Path(__file__).resolve().parents[2]
 _SCRIPT = _ROOT / "tools" / "package_native.py"
@@ -38,7 +39,7 @@ _PLUGINS = (
 )
 
 
-def _package_native():
+def _package_native() -> ModuleType:
     spec = importlib.util.spec_from_file_location("package_native_dbg", _SCRIPT)
     assert spec is not None and spec.loader is not None
     module = importlib.util.module_from_spec(spec)
@@ -62,7 +63,8 @@ def test_every_install_requires_all_12_debug_plugins() -> None:
 
 
 def test_only_the_12_debug_plugins_are_required() -> None:
-    # The copy step takes each from <qt>/plugins/qmltooling; a name Qt lacks would stop the
+    # The copy step takes each from <qt>/plugins/qmltooling; a name Qt lacks would stop
+    # the
     # package (the "d" debug builds are not shipped).
     required = [
         rel

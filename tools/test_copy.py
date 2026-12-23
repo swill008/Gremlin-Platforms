@@ -41,7 +41,16 @@ EXE_ENV = "GREMLIN_TEST_COPY_EXE"
 # names (lower case) are not part of the real-data fingerprint.
 EXCLUDED = ("logs", "api", "gremlin.lock")
 # Copied with --copy-from: top-level names that are never copied (and any ".bak").
-SKIP_TOP = {"api", "gremlin.lock", "voices", "_old", "backup", "logs", "updates", "export"}
+SKIP_TOP = {
+    "api",
+    "gremlin.lock",
+    "voices",
+    "_old",
+    "backup",
+    "logs",
+    "updates",
+    "export",
+}
 TEXT_SUFFIXES = {".json", ".jsonl", ".xml", ".txt", ".ini", ".cfg", ".toml"}
 
 
@@ -59,7 +68,8 @@ def real_data_folder() -> Path:
 
 def real_data_fingerprint(folder: Path | str) -> str:
     """A hash over relative path, size and modified time of every file under `folder`,
-    leaving out `EXCLUDED` at its top level. A missing folder has its own fixed value."""
+    leaving out `EXCLUDED` at its top level. A missing folder has its own fixed
+    value."""
     root = Path(folder)
     if not root.is_dir():
         return "missing"
@@ -85,7 +95,10 @@ def real_data_fingerprint(folder: Path | str) -> str:
 
 def report(folder: Path | str | None = None) -> str:
     """One line for a tool's report: which folder was checked and what it leaves out."""
-    return f"real data folder {folder or real_data_folder()} fingerprinted; left out: {', '.join(EXCLUDED)}"
+    return (
+        f"real data folder {folder or real_data_folder()} fingerprinted; "
+        f"left out: {', '.join(EXCLUDED)}"
+    )
 
 
 class RealDataGuard:
@@ -103,14 +116,16 @@ class RealDataGuard:
         if real_data_fingerprint(self.folder) != self.before:
             raise RealDataChanged(f"{self.folder} changed while the test copy ran")
 
-    def __exit__(self, exc_type, *_exc) -> None:
+    def __exit__(self, exc_type: object, *_exc: object) -> None:
         if exc_type is None:
             self.check()
 
 
-# ---- copying user data ------------------------------------------------------------------
+# ---- copying user data
+# ------------------------------------------------------------------
 
-def set_cfg(cfg: dict, path: str, value, kind: str) -> None:
+
+def set_cfg(cfg: dict, path: str, value: object, kind: str) -> None:
     """Sets one setting. The file stores every value as text ("1105", "False"); an entry
     already there keeps its own fields, a new one gets the program's usual ones."""
     section, group, key = path.split("/")
@@ -121,7 +136,12 @@ def set_cfg(cfg: dict, path: str, value, kind: str) -> None:
         return
     props = {"max": 100000, "min": -100000} if kind == "int" else {}
     expose = not path.startswith("global/internal/")
-    cfg[section][group][key] = {"data_type": kind, "expose": expose, "properties": props, "value": text}
+    cfg[section][group][key] = {
+        "data_type": kind,
+        "expose": expose,
+        "properties": props,
+        "value": text,
+    }
 
 
 def _path_pattern(folder: Path) -> re.Pattern:
@@ -131,11 +151,14 @@ def _path_pattern(folder: Path) -> re.Pattern:
 
 
 def repoint(text: str, old: Path, new: Path) -> str:
-    """Every mention of the folder `old` becomes `new`, keeping the mention's own separator."""
+    """Every mention of the folder `old` becomes `new`, keeping the mention's own
+    separator."""
+
     def swap(m: re.Match) -> str:
         found = m.group(0)
         sep = "\\\\" if "\\\\" in found else ("/" if "/" in found else "\\")
         return sep.join(p for p in str(new).replace("/", "\\").split("\\") if p)
+
     return _path_pattern(old).sub(swap, text)
 
 
@@ -143,11 +166,11 @@ def names_path(text: str, folder: Path) -> bool:
     return _path_pattern(folder).search(text) is not None
 
 
-def check_paths(answer, allowed: list[Path]) -> list[str]:
+def check_paths(answer: object, allowed: list[Path]) -> list[str]:
     """Absolute paths in a program.paths answer that are not under an allowed folder."""
     found: list[str] = []
 
-    def walk(v) -> None:
+    def walk(v: object) -> None:
         if isinstance(v, dict):
             for x in v.values():
                 walk(x)
@@ -158,11 +181,14 @@ def check_paths(answer, allowed: list[Path]) -> list[str]:
             p = Path(v).resolve()
             if not any(p == a or a in p.parents for a in allowed):
                 found.append(v)
+
     walk(answer)
     return found
 
 
-def copy_user_data(home: Path, data_from: Path, source_profile: Path | None = None) -> None:
+def copy_user_data(
+    home: Path, data_from: Path, source_profile: Path | None = None
+) -> None:
     """Copies a data folder into `home\\Gremlin Platforms` safely: skips `SKIP_TOP` and
     backups, drops devices.json of Screen Saver Mode, switches Screen Saver Mode, Start
     with Windows and HidHide on start off, clears the saved tool-window places, points
@@ -180,26 +206,44 @@ def copy_user_data(home: Path, data_from: Path, source_profile: Path | None = No
         cfg = json.loads((dest_root / "configuration.json").read_text(encoding="utf-8"))
     except (OSError, ValueError):
         cfg = {}
-    for path in ("global/screen-saver-mode/enabled", "global/screen-saver-mode/power-off-on",
-                 "global/screen-saver-mode/screen-saver-on", "global/general/start-with-windows",
-                 "global/general/hidhide-on-start"):
+    for path in (
+        "global/screen-saver-mode/enabled",
+        "global/screen-saver-mode/power-off-on",
+        "global/screen-saver-mode/screen-saver-on",
+        "global/general/start-with-windows",
+        "global/general/hidhide-on-start",
+    ):
         set_cfg(cfg, path, False, "bool")
     set_cfg(cfg, "global/general/minimize-to-tray", True, "bool")
     set_cfg(cfg, "global/internal/tool-windows", "{}", "string")
-    (dest_root / "configuration.json").write_text(json.dumps(cfg, indent=1), encoding="utf-8")
+    (dest_root / "configuration.json").write_text(
+        json.dumps(cfg, indent=1), encoding="utf-8"
+    )
     real = real_data_folder() if source_profile is None else source_profile / DATA
-    files = [f for f in dest_root.rglob("*") if f.is_file() and f.suffix.lower() in TEXT_SUFFIXES]
+    files = [
+        f
+        for f in dest_root.rglob("*")
+        if f.is_file() and f.suffix.lower() in TEXT_SUFFIXES
+    ]
     for f in files:
         text = f.read_text(encoding="utf-8", errors="surrogateescape")
         fixed = repoint(text, real, dest_root)
         if fixed != text:
             f.write_text(fixed, encoding="utf-8", errors="surrogateescape")
-    left = [str(f) for f in files if names_path(f.read_text(encoding="utf-8", errors="surrogateescape"), real)]
+    left = [
+        str(f)
+        for f in files
+        if names_path(f.read_text(encoding="utf-8", errors="surrogateescape"), real)
+    ]
     if left:
-        raise RuntimeError("copied files still name the real data folder: " + "; ".join(left[:5]))
+        raise RuntimeError(
+            "copied files still name the real data folder: " + "; ".join(left[:5])
+        )
 
 
-# ---- starting ---------------------------------------------------------------------------
+# ---- starting
+# ---------------------------------------------------------------------------
+
 
 def default_exe() -> Path:
     env = os.environ.get(EXE_ENV, "").strip()
@@ -213,12 +257,20 @@ def check_home(home: Path) -> Path:
     resolved = home.resolve()
     real = Path(os.environ.get("USERPROFILE", "")).resolve()
     if resolved == real or real in resolved.parents or resolved.drive.upper() == "C:":
-        raise Refused(f"test home {resolved} must not be on C: or inside the real user profile")
+        raise Refused(
+            f"test home {resolved} must not be on C: or inside the real user profile"
+        )
     return resolved
 
 
-def build_command(home: Path, *, exe: Path | str | None = None, screen: str | None = None,
-                  qt_env: dict[str, str] | None = None, args=()) -> list[str]:
+def build_command(
+    home: Path,
+    *,
+    exe: Path | str | None = None,
+    screen: str | None = None,
+    qt_env: dict[str, str] | None = None,
+    args: object = (),
+) -> list[str]:
     """The program's command line: --test-home first (it implies test mode), then the
     optional --test-screen, one --qt-env per switch, then `args`."""
     cmd = [str(exe or default_exe()), "--test-home", str(home)]
@@ -249,7 +301,9 @@ class TestCopy:
 
     __test__ = False  # not a pytest class
 
-    def __init__(self, home: Path, proc: subprocess.Popen, log, guard: RealDataGuard) -> None:
+    def __init__(
+        self, home: Path, proc: subprocess.Popen, log: object, guard: RealDataGuard
+    ) -> None:
         self.home, self.proc, self._log, self.guard = home, proc, log, guard
         self.pid = proc.pid
         self.client: ctl.Client | None = None
@@ -259,7 +313,10 @@ class TestCopy:
         deadline = time.monotonic() + timeout_s
         while time.monotonic() < deadline and not self.endpoint.is_file():
             if self.proc.poll() is not None:
-                raise RuntimeError(f"the test copy ended at start (exit {self.proc.returncode}): see {self.home / 'program-output.txt'}")
+                raise RuntimeError(
+                    f"the test copy ended at start (exit {self.proc.returncode}): see "
+                    f"{self.home / 'program-output.txt'}"
+                )
             time.sleep(0.2)
         time.sleep(0.5)
         self.client = ctl.connect(endpoint=self.endpoint)
@@ -289,13 +346,20 @@ class TestCopy:
     def __enter__(self) -> TestCopy:
         return self
 
-    def __exit__(self, *_exc) -> None:
+    def __exit__(self, *_exc: object) -> None:
         self.stop()
 
 
-def start(home: Path | str, *, exe: Path | str | None = None, screen: str | None = None,
-          qt_env: dict[str, str] | None = None, args=(), copy_from: Path | str | None = None,
-          timeout_s: float = 60) -> TestCopy:
+def start(
+    home: Path | str,
+    *,
+    exe: Path | str | None = None,
+    screen: str | None = None,
+    qt_env: dict[str, str] | None = None,
+    args: object = (),
+    copy_from: Path | str | None = None,
+    timeout_s: float = 60,
+) -> TestCopy:
     """Starts a test copy with its own `home`. `copy_from` copies a data folder in first
     (see `copy_user_data`). The real data folder is fingerprinted before the start."""
     home = check_home(Path(home))
@@ -314,8 +378,14 @@ def start(home: Path | str, *, exe: Path | str | None = None, screen: str | None
     res = resource_dir_for(command[0])
     if res is not None and "GREMLIN_RESOURCE_DIR" not in env:
         env["GREMLIN_RESOURCE_DIR"] = str(res)
-    proc = subprocess.Popen(command, cwd=Path(command[0]).parent, env=env, stdout=log,
-                            stderr=log, creationflags=0x00000200 if os.name == "nt" else 0)
+    proc = subprocess.Popen(
+        command,
+        cwd=Path(command[0]).parent,
+        env=env,
+        stdout=log,
+        stderr=log,
+        creationflags=0x00000200 if os.name == "nt" else 0,
+    )
     copy = TestCopy(home, proc, log, guard)
     try:
         copy.connect(timeout_s)

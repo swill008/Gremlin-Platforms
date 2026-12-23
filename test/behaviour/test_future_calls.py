@@ -30,9 +30,8 @@ import zipfile
 from collections.abc import Callable, Iterator
 from typing import Any
 
-import pytest
-
 import mcp_ctl_client as ctl  # pyright: ignore[reportMissingImports]  (tools/gremlin_mcp/)
+import pytest
 
 from .harness import PROFILES, STICK, STICK_ID, AnotherCopyOpen, Gremlin, Program
 from .osc_support import TARGET, OscRig, make_rig
@@ -208,7 +207,9 @@ def test_crash_list_keeps_to_its_limit_and_refuses_one_out_of_range(
             made.append(path)
         assert len(program.call("crash.list", limit=2)["dumps"]) == 2
         newest_first = [d["file"] for d in program.call("crash.list")["dumps"]]
-        assert newest_first == sorted(newest_first, reverse=True) or len(newest_first) < 2
+        assert (
+            newest_first == sorted(newest_first, reverse=True) or len(newest_first) < 2
+        )
     finally:
         for path in made:
             path.unlink(missing_ok=True)
@@ -236,8 +237,10 @@ def test_devices_history_lists_a_plug_and_an_unplug(program: Program) -> None:
     plugged = program.call(
         "test.plug", name=name, axes=1, buttons=2, hats=0, settle=True
     )
-    # The program's device list follows a plug 0.2 s later, once per burst, so a plug and an
-    # unplug inside that wait are no change; devices.rescan runs that update now (13 S102).
+    # The program's device list follows a plug 0.2 s later, once per burst, so a plug
+    # and an
+    # unplug inside that wait are no change; devices.rescan runs that update now (13
+    # S102).
     program.call("devices.rescan", settle=True)
     program.call("test.unplug", device=plugged["device"], settle=True)
     program.call("devices.rescan", settle=True)
@@ -247,7 +250,13 @@ def test_devices_history_lists_a_plug_and_an_unplug(program: Program) -> None:
     assert answer["file_bytes"] > 0
     for line in answer["lines"]:
         assert set(line) >= {
-            "time", "change", "name", "vendor_id", "product_id", "kind", "ids",
+            "time",
+            "change",
+            "name",
+            "vendor_id",
+            "product_id",
+            "kind",
+            "ids",
         }
         assert line["change"] in ("arrived", "removed", "present at start")
         assert name in line["name"]
@@ -329,7 +338,15 @@ def test_screens_list_answers_each_screen(program: Program) -> None:
     assert screens
     for screen in screens:
         assert set(screen) >= {
-            "name", "x", "y", "width", "height", "scale", "refresh", "primary", "windows",
+            "name",
+            "x",
+            "y",
+            "width",
+            "height",
+            "scale",
+            "refresh",
+            "primary",
+            "windows",
         }
         assert isinstance(screen["windows"], list)
     assert sum(bool(s["primary"]) for s in screens) == 1
@@ -389,7 +406,9 @@ def test_window_state_refuses_hiding_the_main_window_and_bad_values(
     assert len(text) > 20, "the refusal says why"
     assert program.call("window.list")[0]["visible"] is True
     _refused(program, "bad_args", "window.state", window=title, state="sideways")
-    _refused(program, "not_found", "window.state", window="No Such Window", state="normal")
+    _refused(
+        program, "not_found", "window.state", window="No Such Window", state="normal"
+    )
 
 
 def test_tray_state_answers_shown_trayed_and_tooltip(program: Program) -> None:
@@ -430,7 +449,8 @@ def test_commands_lists_the_open_ids_of_pages_and_editors(program: Program) -> N
 
 def test_window_open_takes_a_page_id_and_shows_the_page(program: Program) -> None:
     page = next(
-        r for r in program.call("commands")["open_ids"]
+        r
+        for r in program.call("commands")["open_ids"]
         if r["kind"] == "page" and not r["args"]
     )
     try:
@@ -483,7 +503,9 @@ def test_test_stall_makes_the_window_thread_busy_while_other_calls_answer(
     finally:
         other.close()
     assert answers == [{"thread": "window", "ms": 1500}]
-    assert ping["main"]["answered"] is False or (ping.get("window_silent_ms") or 0) >= 300, ping
+    assert (
+        ping["main"]["answered"] is False or (ping.get("window_silent_ms") or 0) >= 300
+    ), ping
 
 
 def test_test_stall_refuses_a_bad_thread_and_a_bad_time(program: Program) -> None:
@@ -499,8 +521,11 @@ def test_test_panic_ends_a_test_thread_and_threads_list_says_panicked(
     answer = program.call("test.panic")
     assert answer["panicked"] is True and answer["thread"]
     ended = _wait(
-        lambda: [e for e in program.call("threads.list")["ended"]
-                 if e["reason"] == "panicked"],
+        lambda: [
+            e
+            for e in program.call("threads.list")["ended"]
+            if e["reason"] == "panicked"
+        ],
         "the panicked thread in the ended list",
     )
     assert ended[0]["name"] and ended[0]["at"]
@@ -524,7 +549,11 @@ def test_test_power_event_and_display_write_system_lines_only_while_ticked(
         assert program.call("test.power_event", event="sleep") == {"event": "sleep"}
         program.call("test.power_event", event="wake")
         shown = program.call(
-            "test.display", change="added", screen="FUTURE-3", width=800, height=600,
+            "test.display",
+            change="added",
+            screen="FUTURE-3",
+            width=800,
+            height=600,
             scale=150,
         )
         assert shown == {"change": "added", "screen": "FUTURE-3"}
@@ -618,7 +647,11 @@ def test_perf_frames_counts_while_redraws_is_ticked(program: Program) -> None:
         assert later["next"] >= first["next"]
         for window in program.call("perf.frames")["windows"]:
             assert set(window) >= {
-                "window", "frames", "longest_ms", "pages_built", "pages_torn_down",
+                "window",
+                "frames",
+                "longest_ms",
+                "pages_built",
+                "pages_torn_down",
                 "seconds",
             }
     assert program.call("perf.frames")["measuring"] is False
@@ -630,8 +663,13 @@ def test_perf_frames_counts_while_redraws_is_ticked(program: Program) -> None:
 def test_binding_explain_without_a_run_is_not_ready(gremlin: Gremlin) -> None:
     gremlin.load(PROFILE)
     gremlin.program.call("run.stop")
-    _refused(gremlin.program, "not_ready", "binding.explain", device=STICK,
-             control="button 1")
+    _refused(
+        gremlin.program,
+        "not_ready",
+        "binding.explain",
+        device=STICK,
+        control="button 1",
+    )
 
 
 def test_binding_explain_answers_the_path_and_changes_no_output(
@@ -643,7 +681,13 @@ def test_binding_explain_answers_the_path_and_changes_no_output(
         "binding.explain", device=STICK, control="button 1", value=1
     )
     assert set(record) >= {
-        "device", "control", "claim", "mode", "bindings", "actions", "outputs",
+        "device",
+        "control",
+        "claim",
+        "mode",
+        "bindings",
+        "actions",
+        "outputs",
     }
     assert record["control"] == "button 1"
     assert record["bindings"] and record["bindings"][0]["ran"] is True
@@ -657,10 +701,20 @@ def test_binding_explain_answers_the_path_and_changes_no_output(
 
 def test_binding_explain_refuses_an_unknown_device_or_control(gremlin: Gremlin) -> None:
     gremlin.load(PROFILE)
-    _refused(gremlin.program, "not_found", "binding.explain", device="No Stick",
-             control="button 1")
-    _refused(gremlin.program, "not_found", "binding.explain", device=STICK,
-             control="button 9999")
+    _refused(
+        gremlin.program,
+        "not_found",
+        "binding.explain",
+        device="No Stick",
+        control="button 1",
+    )
+    _refused(
+        gremlin.program,
+        "not_found",
+        "binding.explain",
+        device=STICK,
+        control="button 9999",
+    )
     _refused(gremlin.program, "bad_args", "binding.explain", device=STICK)
 
 
@@ -702,7 +756,8 @@ def test_bindings_stats_counts_three_presses_and_lists_the_rest_as_never_ran(
         answer = gremlin.program.call("bindings.stats", read=True)
         assert answer["counting"] is True
         ran = [b for b in answer["bindings"] if b["binding"]["control"] == "button 1"]
-        # Each tap is a press and a release, and Map to vJoy runs on both (06 S197 counts
+        # Each tap is a press and a release, and Map to vJoy runs on both (06 S197
+        # counts
         # each run): three presses are six runs.
         assert len(ran) == 1 and ran[0]["runs"] == 6 and ran[0]["last_run"], answer
         assert set(ran[0]["binding"]) >= {"device", "control", "mode", "n"}
@@ -737,8 +792,10 @@ def test_bindings_stats_refuses_more_than_one_form(program: Program) -> None:
 
 
 def _recording(program: Program) -> dict:
-    """session.record {start}. The file is named by the second it starts in, so a start in
-    the same second as the last test's is refused as busy: that one waits for the next second."""
+    """session.record {start}. The file is named by the second it starts in, so a start
+    in
+    the same second as the last test's is refused as busy: that one waits for the next
+    second."""
     deadline = time.monotonic() + 3
     while True:
         try:
@@ -852,8 +909,12 @@ def test_session_replay_refuses_a_bad_file(
     bad = tmp_path / "not-a-session.jsonl"
     bad.write_text("this is not a recording\n", encoding="utf-8")
     _refused(gremlin.program, "bad_args", "session.replay", path=str(bad))
-    _refused(gremlin.program, "bad_args", "session.replay",
-             path=str(tmp_path / "missing.jsonl"))
+    _refused(
+        gremlin.program,
+        "bad_args",
+        "session.replay",
+        path=str(tmp_path / "missing.jsonl"),
+    )
     _refused(gremlin.program, "bad_args", "session.replay")
 
 
@@ -863,7 +924,9 @@ def test_session_replay_refuses_a_bad_file(
 def _changed_copy(folder: pathlib.Path) -> pathlib.Path:
     """The profile with Map to vJoy's button changed from 5 to 6."""
     tree = ElementTree.parse(PROFILES / PROFILE)
-    node = tree.getroot().find("./library/action[@id='00000000-0000-0000-0000-000000a71019']")
+    node = tree.getroot().find(
+        "./library/action[@id='00000000-0000-0000-0000-000000a71019']"
+    )
     assert node is not None
     for prop in node.iter("property"):
         if prop.findtext("name") == "vjoy-input-id":
@@ -902,8 +965,13 @@ def test_profile_diff_takes_the_open_profile_as_a_side(
 def test_profile_diff_refuses_an_unreadable_file(
     program: Program, tmp_path: pathlib.Path
 ) -> None:
-    _refused(program, "not_found", "profile.diff", a=str(tmp_path / "no.xml"),
-             b=str(tmp_path / "no2.xml"))
+    _refused(
+        program,
+        "not_found",
+        "profile.diff",
+        a=str(tmp_path / "no.xml"),
+        b=str(tmp_path / "no2.xml"),
+    )
     _refused(program, "bad_args", "profile.diff", a="open")
 
 
@@ -918,8 +986,16 @@ def test_history_diff_refuses_an_unknown_entry(program: Program) -> None:
 def test_osc_diagnose_answers_the_listener_and_its_checks(program: Program) -> None:
     answer = program.call("osc.diagnose")
     assert set(answer) >= {
-        "on", "port", "listening", "held_by", "addresses", "listener_address",
-        "firewall_rule", "allowed_senders", "senders_seen", "send_targets",
+        "on",
+        "port",
+        "listening",
+        "held_by",
+        "addresses",
+        "listener_address",
+        "firewall_rule",
+        "allowed_senders",
+        "senders_seen",
+        "send_targets",
     }
     assert "send_test" not in answer
     assert isinstance(answer["addresses"], list)
@@ -969,7 +1045,9 @@ def test_osc_diagnose_send_test_to_a_loopback_echo_replies_within_2_s(
 # -- 13 S154, S156: program.stacks, program.dump ----------------------------------
 
 
-def test_program_stacks_answers_every_thread_with_the_build_id(program: Program) -> None:
+def test_program_stacks_answers_every_thread_with_the_build_id(
+    program: Program,
+) -> None:
     answer = program.call("program.stacks")
     assert answer["build_id"]
     assert answer["threads"]
@@ -1041,11 +1119,14 @@ def test_program_dump_writes_a_file_and_says_what_it_can_hold(
 # -- 13 S155: log.since search ----------------------------------------------------
 
 
-def test_log_since_searches_all_logs_newest_first_with_context(program: Program) -> None:
+def test_log_since_searches_all_logs_newest_first_with_context(
+    program: Program,
+) -> None:
     program.call("log.mark", text="future-calls needle one")
     program.call("log.mark", text="future-calls needle two")
-    answer = program.call("log.since", which="all", pattern=r"needle (one|two)",
-                          context=1)
+    answer = program.call(
+        "log.since", which="all", pattern=r"needle (one|two)", context=1
+    )
     assert answer["lines"] and isinstance(answer["capped"], bool)
     assert answer["searched"]
     for row in answer["lines"]:
@@ -1067,8 +1148,12 @@ def test_log_since_with_after_keeps_todays_marker_mode(program: Program) -> None
 def test_log_since_search_limits_and_refusals(program: Program) -> None:
     _refused(program, "bad_args", "log.since", which="all", pattern="(unclosed")
     _refused(program, "bad_args", "log.since", which="all", pattern="x", context=11)
-    assert program.call("log.since", which="all", pattern="x", since="2999-01-01T00:00:00"
-                        )["lines"] == []
+    assert (
+        program.call(
+            "log.since", which="all", pattern="x", since="2999-01-01T00:00:00"
+        )["lines"]
+        == []
+    )
     capped = program.call("log.since", which="all", pattern=".")
     assert len(capped["lines"]) <= 500
 
@@ -1102,9 +1187,18 @@ def test_api_row_unticked_writes_no_api_line(program: Program) -> None:
 # -- 01 S225: the new rows and Response Times parts -------------------------------
 
 
-def test_the_seven_new_rows_are_listed_unticked_and_can_be_set(program: Program) -> None:
-    keys = ("api", "redraws", "path", "user-actions", "system", "plugin-activity",
-            "files")
+def test_the_seven_new_rows_are_listed_unticked_and_can_be_set(
+    program: Program,
+) -> None:
+    keys = (
+        "api",
+        "redraws",
+        "path",
+        "user-actions",
+        "system",
+        "plugin-activity",
+        "files",
+    )
     categories = program.call("trace.status")["categories"]
     for key in keys:
         assert categories.get(key) is False, (key, categories)
@@ -1125,8 +1219,10 @@ def test_trace_read_accepts_the_new_points(program: Program) -> None:
 
 
 def test_perf_response_lists_the_two_new_parts(program: Program) -> None:
-    parts = {"response-times/calls-per-window-open": "calls-per-window-open",
-             "response-times/startup": "startup"}
+    parts = {
+        "response-times/calls-per-window-open": "calls-per-window-open",
+        "response-times/startup": "startup",
+    }
     program.call("trace.on")
     program.call("trace.set", rows={k: True for k in parts})
     try:
@@ -1142,7 +1238,8 @@ def test_a_window_open_writes_one_response_line_while_calls_per_window_open_is_t
     program: Program,
 ) -> None:
     pages = [
-        r["id"] for r in program.call("commands")["open_ids"]
+        r["id"]
+        for r in program.call("commands")["open_ids"]
         if r["kind"] == "page" and not r["args"]
     ]
     # The page opened is not the one showing (opening that opens nothing), and not Home,
@@ -1154,8 +1251,11 @@ def test_a_window_open_writes_one_response_line_while_calls_per_window_open_is_t
         start = program.call("perf.response")["next"]
         program.call("window.open", id=pages[1])
         steps = _wait(
-            lambda: [s for s in program.call("perf.response", after=start)["steps"]
-                     if "opened in" in str(s["detail"])],
+            lambda: [
+                s
+                for s in program.call("perf.response", after=start)["steps"]
+                if "opened in" in str(s["detail"])
+            ],
             "the window's RESPONSE line",
         )
         assert "first frame" in str(steps[0]["detail"])
@@ -1178,7 +1278,11 @@ def test_support_bundle_after_a_session_record_holds_no_session_file(
     with zipfile.ZipFile(answer["path"]) as bundle:
         names = bundle.namelist()
     assert names, "the bundle has files"
-    assert not [n for n in names if fnmatch.fnmatch(pathlib.PurePosixPath(n).name, "session-*.jsonl")]
+    assert not [
+        n
+        for n in names
+        if fnmatch.fnmatch(pathlib.PurePosixPath(n).name, "session-*.jsonl")
+    ]
 
 
 # -- 13 S36: support.bundle privacy -----------------------------------------------
@@ -1190,7 +1294,12 @@ def test_support_bundle_answers_privacy_counts_and_places_not_text(
     answer = program.call("support.bundle", name="future-calls.zip")
     privacy = answer["privacy"]
     assert set(privacy["counts"]) == {
-        "user_name", "computer_name", "email", "network_address", "serial", "full_path",
+        "user_name",
+        "computer_name",
+        "email",
+        "network_address",
+        "serial",
+        "full_path",
     }
     for place in privacy["places"]:
         assert set(place) == {"kind", "file", "line"}, "never the text"

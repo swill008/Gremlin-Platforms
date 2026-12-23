@@ -31,6 +31,7 @@ sys.path.insert(0, str(ROOT / "tools"))
 sys.path.insert(0, str(ROOT / "test"))
 import load_guard  # noqa: E402  (tools/load_guard.py)
 import proc_tree  # noqa: E402  (test/proc_tree.py)
+
 DEFAULT_LIMIT_S = 120.0
 REAL_VJOY_ENV = "GREMLIN_REAL_VJOY"
 
@@ -56,8 +57,10 @@ class Phase:
         return max((t for _, t in self.results), default=0.0)
 
     def line(self) -> str:
-        return (f"{self.name}: {self.passed}/{len(self.results)} passed "
-                f"({self.rate * 100:.0f}%), slowest run {self.slowest:.2f} s")
+        return (
+            f"{self.name}: {self.passed}/{len(self.results)} passed "
+            f"({self.rate * 100:.0f}%), slowest run {self.slowest:.2f} s"
+        )
 
 
 def pytest_runner(limit_s: float = DEFAULT_LIMIT_S) -> Runner:
@@ -68,14 +71,16 @@ def pytest_runner(limit_s: float = DEFAULT_LIMIT_S) -> Runner:
             # is never loaded (as run_tests._child_env).
             env = {k: v for k, v in os.environ.items() if k != REAL_VJOY_ENV}
             done = proc_tree.run(
-                [sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider",
-                 test],
-                timeout=limit_s, cwd=ROOT, env=env,
+                [sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider", test],
+                timeout=limit_s,
+                cwd=ROOT,
+                env=env,
             )
             ok = done.returncode == 0
         except subprocess.TimeoutExpired:
             ok = False
         return ok, time.monotonic() - start
+
     return run
 
 
@@ -95,7 +100,8 @@ class Load:
     def __enter__(self) -> Load:
         for _ in range(self.procs):
             worker = multiprocessing.Process(
-                target=_burn, args=(self._stop,), daemon=True)
+                target=_burn, args=(self._stop,), daemon=True
+            )
             worker.start()
             self._workers.append(worker)
         return self

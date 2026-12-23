@@ -2,7 +2,8 @@
 
 # SPDX-License-Identifier: GPL-3.0-only
 
-"""The Trace tab's Memory and Qt categories rows in LiveLogTrace.qml (01 S219): the tips,
+"""The Trace tab's Memory and Qt categories rows in LiveLogTrace.qml (01 S219): the
+tips,
 the QML actions and the one-name-per-row rule. Reads the QML source; the rows' look is
 checked by test/parity_ui/test_trace_tab.py."""
 
@@ -44,5 +45,6 @@ def test_each_row_kind_ticks_through_its_own_view_call() -> None:
 
 
 def test_a_qt_category_has_its_own_action_name() -> None:
-    """The Memory part and the Memory row would both be "Memory" to liveLog.trace.tick."""
+    """The Memory part and the Memory row would both be "Memory" to
+    liveLog.trace.tick."""
     assert '"Qt categories / " + rowText' in _source()

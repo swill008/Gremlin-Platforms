@@ -22,9 +22,11 @@ _CRATES = _ROOT / "native" / "crates"
 _SKIP_DIRS = {"target", "tests", "testdata", "benches", "examples"}
 _PAGE_FILE = re.compile(r"^(\d\d)-[\w-]+\.md$")
 _PAGE_REF = re.compile(r'\bpage:\s*"(\d\d)"')
-# The line may sit in a list and carry bold marks: "- **Doctor checks:** none, because ...".
+# The line may sit in a list and carry bold marks: "- **Doctor checks:** none, because
+# ...".
 _NONE = re.compile(
-    r"^[ \t]*(?:[-*][ \t]+)?(?:\*\*)?Doctor checks:(?:\*\*)?[ \t]+none, because(?P<reason>.*)$",
+    r"^[ \t]*(?:[-*][ \t]+)?(?:\*\*)?Doctor checks:(?:\*\*)?[ \t]+none, "
+    r"because(?P<reason>.*)$",
     re.MULTILINE,
 )
 
@@ -66,30 +68,38 @@ def problems(map_dir: Path, crates: Path) -> list[str]:
     checked = checked_pages(crates)
     out = []
     for number, text in known.items():
-        reasons = [m.group("reason").strip().rstrip(".").strip() for m in _NONE.finditer(text)]
+        reasons = [
+            m.group("reason").strip().rstrip(".").strip() for m in _NONE.finditer(text)
+        ]
         if number in checked and reasons:
             out.append(
-                f"page {number}: has doctor checks ({', '.join(checked[number])}) and still "
+                f"page {number}: has doctor checks ({', '.join(checked[number])}) and "
+                "still "
                 "says 'Doctor checks: none, because'; remove the line"
             )
         elif number not in checked and not reasons:
             out.append(
-                f"page {number}: no doctor check registers page: \"{number}\" and the page has "
+                f'page {number}: no doctor check registers page: "{number}" and the '
+                "page has "
                 "no 'Doctor checks: none, because <reason>.' line"
             )
         elif any(not reason for reason in reasons):
             out.append(f"page {number}: 'Doctor checks: none, because' gives no reason")
     for number, files in checked.items():
         if number not in known:
-            out.append(f"page: \"{number}\" names no program-map page ({', '.join(files)})")
+            out.append(
+                f'page: "{number}" names no program-map page ({", ".join(files)})'
+            )
     return out
 
 
-def test_every_page_has_a_doctor_check_or_says_why_not():
+def test_every_page_has_a_doctor_check_or_says_why_not() -> None:
     assert problems(_MAP, _CRATES) == []
 
 
-def _tree(tmp_path: Path, pages_text: dict[str, str], rs: dict[str, str]) -> tuple[Path, Path]:
+def _tree(
+    tmp_path: Path, pages_text: dict[str, str], rs: dict[str, str]
+) -> tuple[Path, Path]:
     map_dir = tmp_path / "program-map"
     crates = tmp_path / "crates"
     map_dir.mkdir()
@@ -105,10 +115,14 @@ def _tree(tmp_path: Path, pages_text: dict[str, str], rs: dict[str, str]) -> tup
 _CHECK = 'DoctorCheck { page: "01", area: "folders", name: "Inside", run }'
 
 
-def test_the_guard_fails_on_a_page_with_no_check_and_no_reason(tmp_path):
+def test_the_guard_fails_on_a_page_with_no_check_and_no_reason(tmp_path: Path) -> None:
     map_dir, crates = _tree(
         tmp_path,
-        {"01-app-shell.md": "# 01\n", "02-devices-input.md": "# 02\n", "README.md": "x"},
+        {
+            "01-app-shell.md": "# 01\n",
+            "02-devices-input.md": "# 02\n",
+            "README.md": "x",
+        },
         {"app/src/doctor_checks/folders.rs": _CHECK},
     )
     found = problems(map_dir, crates)
@@ -116,20 +130,24 @@ def test_the_guard_fails_on_a_page_with_no_check_and_no_reason(tmp_path):
     assert found[0].startswith("page 02: no doctor check")
 
 
-def test_a_reason_or_a_check_satisfies_the_guard(tmp_path):
+def test_a_reason_or_a_check_satisfies_the_guard(tmp_path: Path) -> None:
     map_dir, crates = _tree(
         tmp_path,
         {
             "01-app-shell.md": "# 01\n",
-            "02-devices-input.md": "# 02\n\nDoctor checks: none, because it holds no state.\n",
-            "03-modules.md": "- **Doctor checks:** none, because the Library's checks cover it.\n",
+            "02-devices-input.md": (
+                "# 02\n\nDoctor checks: none, because it holds no state.\n"
+            ),
+            "03-modules.md": (
+                "- **Doctor checks:** none, because the Library's checks cover it.\n"
+            ),
         },
         {"app/src/doctor_checks/folders.rs": _CHECK},
     )
     assert problems(map_dir, crates) == []
 
 
-def test_test_files_do_not_count_as_checks(tmp_path):
+def test_test_files_do_not_count_as_checks(tmp_path: Path) -> None:
     map_dir, crates = _tree(
         tmp_path,
         {"01-app-shell.md": "# 01\n"},
@@ -145,7 +163,9 @@ def test_test_files_do_not_count_as_checks(tmp_path):
     ]
 
 
-def test_a_stale_reason_an_empty_reason_and_an_unknown_page_fail(tmp_path):
+def test_a_stale_reason_an_empty_reason_and_an_unknown_page_fail(
+    tmp_path: Path,
+) -> None:
     map_dir, crates = _tree(
         tmp_path,
         {
@@ -156,7 +176,11 @@ def test_a_stale_reason_an_empty_reason_and_an_unknown_page_fail(tmp_path):
     )
     found = problems(map_dir, crates)
     assert any(line.startswith("page 01: has doctor checks") for line in found), found
-    assert any(line.startswith("page 02: 'Doctor checks: none, because' gives no reason")
-               for line in found), found
-    assert any(line.startswith('page: "77" names no program-map page') for line in found), found
+    assert any(
+        line.startswith("page 02: 'Doctor checks: none, because' gives no reason")
+        for line in found
+    ), found
+    assert any(
+        line.startswith('page: "77" names no program-map page') for line in found
+    ), found
     assert len(found) == 3

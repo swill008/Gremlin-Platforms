@@ -10,15 +10,18 @@ copy and reports cut-off text (to-do 210; spec 13, "UI scale sweep").
 
 The copy is started through `test_copy.start` (spec 13 S136, S137), so the user's real
 data folder is fingerprinted before and after and `RealDataChanged` is raised on any
-difference. For each scale the sweep stops the copy, writes `ui/general/ui-scale` into the test
+difference. For each scale the sweep stops the copy, writes `ui/general/ui-scale` into
+the test
 home's configuration.json and starts the copy again (the `option.set` call does not
-rescale a running program), then opens each window by its id (`window.open`: the menu's window commands and, from 13 S143, the open ids that
+rescale a running program), then opens each window by its id (`window.open`: the menu's
+window commands and, from 13 S143, the open ids that
 need no argument), reads it with `window.read` details, takes a `window.screenshot`,
 and closes what it opened. A row is reported when it is shown and
   - it has text but no width or no height, or
   - it reaches past the window's left or right edge (row x is taken as relative to the
     window; unverified for drawers and scrolled views).
-Ellipsis in the text is not a rule: `window.read` reports the full text, not what is drawn,
+Ellipsis in the text is not a rule: `window.read` reports the full text, not what is
+drawn,
 and many labels end in an ellipsis on purpose.
 After the sweep the window sizes at the lowest and highest scale are compared; if none
 differ, the scale never took effect and the sweep fails (ScaleNotApplied).
@@ -32,7 +35,7 @@ from __future__ import annotations
 import argparse
 import json
 import sys
-import time
+from collections.abc import Iterable
 from pathlib import Path
 from typing import Any, Callable
 
@@ -50,16 +53,18 @@ EDGE_SLACK = 2  # pixels a row may reach past the window edge (borders, rounding
 Call = Callable[..., Any]
 
 
-def check_scales(scales) -> list[int]:
+def check_scales(scales: Iterable[int | str]) -> list[int]:
     """The scales as ints, each inside the program's range; anything else is refused."""
     out = [int(s) for s in scales]
     bad = [s for s in out if not MIN_SCALE <= s <= MAX_SCALE]
     if bad or not out:
-        raise ValueError(f"UI scales must be {MIN_SCALE}-{MAX_SCALE}, got {bad or 'none'}")
+        raise ValueError(
+            f"UI scales must be {MIN_SCALE}-{MAX_SCALE}, got {bad or 'none'}"
+        )
     return out
 
 
-def open_targets(answer) -> tuple[list[str], list[str]]:
+def open_targets(answer: object) -> tuple[list[str], list[str]]:
     """(ids to open, ids skipped because they need arguments) from a `commands` answer.
 
     Today `commands` is a list of rows {id, text, group, window}; with 13 S143 it also
@@ -84,7 +89,8 @@ def open_targets(answer) -> tuple[list[str], list[str]]:
 
 
 def find_cutoffs(read: dict) -> list[dict]:
-    """Rows of a `window.read` details answer whose text is cut off (see module text)."""
+    """Rows of a `window.read` details answer whose text is cut off (see module
+    text)."""
     geo = read.get("geometry") or {}
     win_w = geo.get("width") or 0
     found: list[dict] = []
@@ -104,7 +110,11 @@ def find_cutoffs(read: dict) -> list[dict]:
 
 
 def _titles(call: Call) -> set[str]:
-    return {w["title"] for w in call("window.list") if not w.get("popup") and w.get("visible")}
+    return {
+        w["title"]
+        for w in call("window.list")
+        if not w.get("popup") and w.get("visible")
+    }
 
 
 class ScaleNotApplied(RuntimeError):
@@ -127,7 +137,9 @@ def sweep_scale(call: Call, ids: list[str], scale: int, out: Path | None) -> dic
         except test_copy.ctl.StoppedAnswering:
             raise
         except Exception as exc:  # noqa: BLE001 - recorded, the sweep goes on
-            problems.append({"scale": scale, "id": wid, "problem": f"would not open: {exc}"})
+            problems.append(
+                {"scale": scale, "id": wid, "problem": f"would not open: {exc}"}
+            )
             continue
         for title in sorted(_titles(call) - before):
             windows += 1
@@ -141,19 +153,40 @@ def sweep_scale(call: Call, ids: list[str], scale: int, out: Path | None) -> dic
                     folder = out / str(scale)
                     folder.mkdir(parents=True, exist_ok=True)
                     safe = "".join(c if c.isalnum() else "_" for c in f"{wid}-{title}")
-                    call("window.screenshot", window=title, path=str(folder / f"{safe}.png"))
+                    call(
+                        "window.screenshot",
+                        window=title,
+                        path=str(folder / f"{safe}.png"),
+                    )
             except test_copy.ctl.StoppedAnswering:
                 raise
             except Exception as exc:  # noqa: BLE001
-                problems.append({"scale": scale, "id": wid, "window": title,
-                                 "problem": f"could not be read: {exc}"})
+                problems.append(
+                    {
+                        "scale": scale,
+                        "id": wid,
+                        "window": title,
+                        "problem": f"could not be read: {exc}",
+                    }
+                )
             finally:
                 try:
                     call("window.close", window=title, wait=True)
                 except Exception as exc:  # noqa: BLE001
-                    problems.append({"scale": scale, "id": wid, "window": title,
-                                     "problem": f"would not close: {exc}"})
-    return {"cutoffs": cutoffs, "problems": problems, "windows": windows, "sizes": sizes}
+                    problems.append(
+                        {
+                            "scale": scale,
+                            "id": wid,
+                            "window": title,
+                            "problem": f"would not close: {exc}",
+                        }
+                    )
+    return {
+        "cutoffs": cutoffs,
+        "problems": problems,
+        "windows": windows,
+        "sizes": sizes,
+    }
 
 
 def merge(parts: dict[int, dict]) -> dict:
@@ -169,21 +202,27 @@ def merge(parts: dict[int, dict]) -> dict:
         if not shared or all(low[k] == high[k] for k in shared):
             raise ScaleNotApplied(
                 f"no window changed size between scale {min(parts)} and {max(parts)}: "
-                "the UI scale did not take effect, so the sweep proves nothing")
+                "the UI scale did not take effect, so the sweep proves nothing"
+            )
     return result
 
 
 def prepare_home(home: Path) -> None:
     """Makes `home` a marked test home when it is new or empty; refuses any other folder
     that is not already one (the same rule as `test_copy.start`)."""
-    if home.exists() and any(home.iterdir()) and not (home / test_copy.MARKER).is_file():
+    if (
+        home.exists()
+        and any(home.iterdir())
+        and not (home / test_copy.MARKER).is_file()
+    ):
         raise test_copy.Refused(f"{home} is not empty and is not a test home")
     home.mkdir(parents=True, exist_ok=True)
     (home / test_copy.MARKER).touch()
 
 
 def write_scale(home: Path, scale: int) -> None:
-    """Writes the scale into the test home's configuration.json (program not running)."""
+    """Writes the scale into the test home's configuration.json (program not
+    running)."""
     path = home / test_copy.DATA / "configuration.json"
     try:
         cfg = json.loads(path.read_text(encoding="utf-8"))
@@ -195,12 +234,17 @@ def write_scale(home: Path, scale: int) -> None:
 
 
 def format_report(result: dict, scales: list[int], skipped: list[str]) -> str:
-    lines = [f"UI scale sweep: {result['windows']} window(s) read at scales "
-             f"{', '.join(str(s) for s in scales)}; {len(result['cutoffs'])} cut-off row(s), "
-             f"{len(result['problems'])} problem(s)."]
+    lines = [
+        f"UI scale sweep: {result['windows']} window(s) read at scales "
+        f"{', '.join(str(s) for s in scales)}; {len(result['cutoffs'])} cut-off "
+        "row(s), "
+        f"{len(result['problems'])} problem(s)."
+    ]
     for c in result["cutoffs"]:
-        lines.append(f"  CUT OFF  scale {c['scale']}  {c['id']}  [{c['window']}]  "
-                     f"{c['name'] or '(unnamed)'}: {c['text']!r} - {c['why']}")
+        lines.append(
+            f"  CUT OFF  scale {c['scale']}  {c['id']}  [{c['window']}]  "
+            f"{c['name'] or '(unnamed)'}: {c['text']!r} - {c['why']}"
+        )
     for p in result["problems"]:
         lines.append(f"  PROBLEM  scale {p['scale']}  {p['id']}  {p['problem']}")
     if skipped:
@@ -227,19 +271,29 @@ def run(home: Path, out: Path | None, scales: list[int], exe: str | None = None)
         with test_copy.start(home, exe=exe) as copy:
             if not ids:
                 ids, skipped = open_targets(copy.call("commands"))
-            parts[scale] = sweep_scale(lambda name, **a: copy.call(name, a), ids, scale, out)
+            parts[scale] = sweep_scale(
+                lambda name, **a: copy.call(name, a), ids, scale, out
+            )
     result = merge(parts)
     print(format_report(result, scales, skipped))
     return exit_code(result)
 
 
-def main(argv=None) -> int:
+def main(argv: object = None) -> int:
     p = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    p.add_argument("--home", type=Path, default=DEFAULT_HOME, help="test home folder (not on C:)")
-    p.add_argument("--out", type=Path, default=DEFAULT_OUT, help="folder for the pictures")
-    p.add_argument("--no-shots", action="store_true", help="read only, take no pictures")
+    p.add_argument(
+        "--home", type=Path, default=DEFAULT_HOME, help="test home folder (not on C:)"
+    )
+    p.add_argument(
+        "--out", type=Path, default=DEFAULT_OUT, help="folder for the pictures"
+    )
+    p.add_argument(
+        "--no-shots", action="store_true", help="read only, take no pictures"
+    )
     p.add_argument("--scales", default=",".join(str(s) for s in DEFAULT_SCALES))
-    p.add_argument("--exe", default=None, help="program to start (default: the deploy folder)")
+    p.add_argument(
+        "--exe", default=None, help="program to start (default: the deploy folder)"
+    )
     a = p.parse_args(argv)
     try:
         scales = check_scales(a.scales.split(","))

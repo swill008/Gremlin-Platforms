@@ -198,7 +198,9 @@ class Program:
         # The one way to start a test copy: --test-home (test mode, offline, off-screen,
         # the marker), and the real data folder is checked before and after.
         self._guard = test_copy.RealDataGuard().__enter__()
-        command = test_copy.build_command(self.home, exe=command[0], args=[*command[1:], *(args or [])])
+        command = test_copy.build_command(
+            self.home, exe=command[0], args=[*command[1:], *(args or [])]
+        )
 
         # The user folder starts as test/behaviour/user/ (the Device
         # Library's module files for the Test Stick and vJoy 1).

@@ -741,7 +741,7 @@
    "file": "test/parity_ui/test_plugins_window.py",
    "rule": "E501",
    "message": "Line too long (N > N)",
-   "count": 2
+   "count": 1
   },
   {
    "file": "test/parity_ui/test_screen_saver_window.py",

@@ -11,7 +11,7 @@ _QML = _ROOT / "qml"
 
 def _debug_menu() -> str:
     menus = (_QML / "MainMenuBar.qml").read_text(encoding="utf-8")
-    debug = menus[menus.index('title: qsTr("Debug")'):]
+    debug = menus[menus.index('title: qsTr("Debug")') :]
     return debug[: debug.index("ThemedMenu {")]
 
 
@@ -25,7 +25,7 @@ def test_the_item_follows_tracing_and_comes_before_save_window_state() -> None:
     assert order == sorted(order)
 
 
-def test_the_command_is_checkable_and_restarts_with_the_flags_for_this_restart_only() -> None:
+def test_the_command_is_checkable_and_restarts_with_the_flags_once() -> None:
     commands = (_QML / "main_commands.js").read_text(encoding="utf-8")
     start = commands.index('id: "debug.qmlDebugServer"')
     row = commands[start : commands.index("{ id:", start + 10)]
@@ -39,7 +39,7 @@ def test_the_command_is_checkable_and_restarts_with_the_flags_for_this_restart_o
 
 def test_the_status_bar_line_is_gold_at_the_right_end_and_only_while_on() -> None:
     footer = (_QML / "MainFooter.qml").read_text(encoding="utf-8")
-    start = footer.index('id: _qmlDebugLine')
+    start = footer.index("id: _qmlDebugLine")
     line = footer[start:]
     assert 'text: "QML debug server on"' in line
     assert "backend.qmlDebugOn" in line.split("text:")[0]
