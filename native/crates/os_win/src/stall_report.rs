@@ -14,6 +14,11 @@
 //! frames; the Rust program has none, so [`thread_stacks_block`] gives one native sample of
 //! every thread in the process instead (frames named by the nearest function their module
 //! exports).
+//!
+//! Lock owners (01 S243, test builds only): built with `gremlin_core`'s `lock-owners` switch,
+//! [`thread_stacks_block`] ends with the threads that wait for the program's own lock, the lock,
+//! where each waits and the thread holding it (`gremlin_core::sync::lock_waits`, read after
+//! every thread is resumed). A release build keeps no lock records, so the block is never there.
 
 use std::cell::RefCell;
 use std::collections::{BTreeMap, HashMap};
@@ -45,7 +50,7 @@ use windows::Win32::UI::WindowsAndMessaging::{
 };
 
 use gremlin_core::clock::Clock;
-use gremlin_core::sync::{lock, Event};
+use gremlin_core::sync::{lock, lock_waits, Event};
 
 /// Frames kept per native sample.
 pub const NATIVE_FRAMES: usize = 48;
@@ -622,7 +627,8 @@ pub fn thread_name(thread_id: u32) -> Option<String> {
 }
 
 /// Every thread but the caller, with its name and one native sample (the
-/// `thread_stacks`: "Threads: ..." and every thread's stack).
+/// `thread_stacks`: "Threads: ..." and every thread's stack), then, in a test build, the
+/// threads that wait for the program's own lock (01 S243).
 pub fn thread_stacks_block() -> String {
     // SAFETY: no arguments.
     let me = unsafe { GetCurrentThreadId() };
@@ -649,6 +655,21 @@ pub fn thread_stacks_block() -> String {
             Err(e) => out.push(format!("  not available ({e})")),
         }
     }
+    let waits = lock_waits_block(&lock_waits());
+    if !waits.is_empty() {
+        out.push(waits);
+    }
+    out.join("\n")
+}
+
+/// "Lock waits (test build):" and one indented line per thread that waits for the program's
+/// own lock (01 S243); empty for none.
+fn lock_waits_block(lines: &[String]) -> String {
+    if lines.is_empty() {
+        return String::new();
+    }
+    let mut out = vec!["Lock waits (test build):".to_owned()];
+    out.extend(lines.iter().map(|line| format!("  {line}")));
     out.join("\n")
 }
 
@@ -757,6 +778,9 @@ pub fn current_thread_id() -> u32 {
     // SAFETY: no arguments.
     unsafe { GetCurrentThreadId() }
 }
+
+#[cfg(test)]
+mod lock_tests;
 
 #[cfg(test)]
 mod tests {
