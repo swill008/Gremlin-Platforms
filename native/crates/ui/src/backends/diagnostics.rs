@@ -13,11 +13,11 @@
 //! "Diagnostics: collect failed" (no traceback, accepted by the user 2026-12-12).
 
 use std::path::Path;
-use std::sync::{Arc, Mutex};
+use std::sync::Arc;
 
 use gremlin_core::clock::Clock;
 use gremlin_core::config::normalise_path;
-use gremlin_os_win::diagnostics::{self, DiagSource, Plan as ZipPlan, PrivacyCache};
+use gremlin_os_win::diagnostics::{self, DiagSource, Plan as ZipPlan, PrivacyCache, RowSwitch};
 use gremlin_os_win::process_paths::{self, LocalTime};
 
 use gremlin_core::trace::{self as core_trace, Tracer};
@@ -114,6 +114,10 @@ impl TraceControl for TracerControl {
             self.tracer.set_device(key, on);
         }
     }
+}
+
+/// The countdown's rows (01 S213, T16) through the one tracer, by their saved keys.
+impl RowSwitch for TracerControl {
     fn row_on(&self, key: &str) -> bool {
         core_trace::Row::from_key(key).is_some_and(|row| self.tracer.row_ticked(row))
     }
@@ -123,12 +127,6 @@ impl TraceControl for TracerControl {
         }
     }
 }
-
-/// The report's part before the zip owner lists it: always in the zip (01 S251).
-const REPORT: (&str, &str) = (
-    "report",
-    "Report (always included: README.txt, versions.json)",
-);
 
 /// The plan, or `None` with the log line "Diagnostics: collect failed".
 fn plan_or_log(plan: Result<ZipPlan, String>) -> Option<Plan> {
@@ -153,7 +151,7 @@ pub struct RustDiagnosticsBackend {
     /// The last run ended cleanly (01 S233): Suggested leaves the older log copies out.
     last_run_clean: Arc<dyn Fn() -> bool + Send + Sync>,
     /// Each file's privacy check result, kept while the program runs (01 S252).
-    privacy: Arc<Mutex<Option<PrivacyCache>>>,
+    privacy: Arc<PrivacyCache>,
 }
 
 impl RustDiagnosticsBackend {
@@ -170,7 +168,7 @@ impl RustDiagnosticsBackend {
             clock,
             offset: Arc::new(process_paths::local_offset),
             last_run_clean: Arc::new(|| true),
-            privacy: Arc::new(Mutex::new(None)),
+            privacy: Arc::new(PrivacyCache::new()),
         }
     }
 
@@ -263,8 +261,8 @@ impl DiagnosticsBackend for RustDiagnosticsBackend {
 
     fn parts(&self) -> Vec<PartInfo> {
         let report = PartInfo {
-            id: REPORT.0.to_owned(),
-            label: REPORT.1.to_owned(),
+            id: diagnostics::REPORT_ID.to_owned(),
+            label: diagnostics::REPORT_LABEL.to_owned(),
             fixed: true,
         };
         std::iter::once(report)

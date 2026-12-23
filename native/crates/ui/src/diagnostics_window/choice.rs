@@ -3,23 +3,23 @@
 //! The Save Diagnostics dialog's "Trace for N minutes first, then save" countdown (01 S213):
 //! the minutes box and tracing turned on while it counts down, with the Path, User actions and
 //! System rows (S225) traced too, then everything put back as the person had it. No Qt. The
-//! tracer sits behind [`TraceControl`] so the rules run against a fake. What the zip holds is
-//! the file tree ([`super::tree`]).
+//! tracer sits behind [`TraceControl`] so the rules run against a fake. Which rows the
+//! countdown adds, and putting back only those, is the zip owner's
+//! ([`gremlin_os_win::diagnostics::CountdownRows`]). What the zip holds is the file tree
+//! ([`super::tree`]).
 
 use std::sync::Arc;
+
+use gremlin_os_win::diagnostics::{CountdownRows, RowSwitch};
 
 /// Minutes the trace-first box shows the first time (01 S213).
 pub const DEFAULT_MINUTES: u32 = 2;
 /// The largest number of minutes the box accepts.
 pub const MAX_MINUTES: u32 = 30;
 
-/// The Trace rows (S225, by their saved keys) traced during the countdown besides the devices,
-/// so the trace shows what was pressed and clicked and why each binding ran or didn't (S213,
-/// D-TOUR-2026-12-23 T16).
-pub const COUNTDOWN_ROWS: [&str; 3] = ["path", "user-actions", "system"];
-
-/// What the tracer gives the dialog (the Trace tab's ticks and the on/off switch).
-pub trait TraceControl: Send + Sync {
+/// What the tracer gives the dialog: the Trace tab's device ticks, its rows by their saved keys
+/// ([`RowSwitch`]: `path`, `user-actions`, ...) and the on/off switch.
+pub trait TraceControl: RowSwitch + Send + Sync {
     /// Tracing is on now.
     fn enabled(&self) -> bool;
     fn set_enabled(&self, on: bool);
@@ -28,10 +28,6 @@ pub trait TraceControl: Send + Sync {
     /// Every device the Trace tab can tick.
     fn all_devices(&self) -> Vec<String>;
     fn tick_device(&self, id: &str, on: bool);
-    /// The Trace row with this saved key (`path`, `user-actions`, ...) is selected.
-    fn row_on(&self, key: &str) -> bool;
-    /// Selects or clears a Trace row by its saved key.
-    fn set_row(&self, key: &str, on: bool);
 }
 
 /// Tracing turned on for the countdown; puts everything back as it was on [`restore`].
@@ -39,8 +35,8 @@ struct TraceRun {
     control: Arc<dyn TraceControl>,
     was_enabled: bool,
     added: Vec<String>,
-    /// The rows of [`COUNTDOWN_ROWS`] this countdown selected (the others were on already).
-    rows_added: Vec<&'static str>,
+    /// The Path, User actions and System rows this countdown selected (S213, T16).
+    rows: CountdownRows,
     remaining_s: u32,
     done: bool,
 }
@@ -56,19 +52,13 @@ impl TraceRun {
                 added.push(id);
             }
         }
-        let mut rows_added = Vec::new();
-        for key in COUNTDOWN_ROWS {
-            if !control.row_on(key) {
-                control.set_row(key, true);
-                rows_added.push(key);
-            }
-        }
+        let rows = CountdownRows::start(control.as_ref());
         control.set_enabled(true);
         TraceRun {
             control: control.clone(),
             was_enabled,
             added,
-            rows_added,
+            rows,
             remaining_s: minutes * 60,
             done: false,
         }
@@ -82,9 +72,7 @@ impl TraceRun {
         for id in std::mem::take(&mut self.added) {
             self.control.tick_device(&id, false);
         }
-        for key in std::mem::take(&mut self.rows_added) {
-            self.control.set_row(key, false);
-        }
+        self.rows.restore(self.control.as_ref());
         if !self.was_enabled {
             self.control.set_enabled(false);
         }

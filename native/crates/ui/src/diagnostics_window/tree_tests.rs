@@ -74,7 +74,7 @@ fn picture() -> Listing {
     let mut shots = part(
         "screenshots",
         "Window screenshots (every open window)",
-        vec![file("every open window", "Picture", "", 2 * 250 * KB)],
+        vec![file("screenshots/*.png", "Picture", "", 2 * 250 * KB)],
     );
     shots.files[0].estimated = true;
     let suggested = vec![
@@ -82,7 +82,7 @@ fn picture() -> Listing {
         ("logs".to_owned(), "trace.log".to_owned()),
         ("logs".to_owned(), "event.log".to_owned()),
         ("settings".to_owned(), "configuration.json".to_owned()),
-        ("screenshots".to_owned(), "every open window".to_owned()),
+        ("screenshots".to_owned(), "screenshots/*.png".to_owned()),
     ];
     Listing {
         parts: vec![report, logs, settings, shots],
@@ -294,7 +294,7 @@ fn the_selection_for_the_zip_names_part_and_file() {
             ("logs".to_owned(), "trace.log".to_owned()),
             ("logs".to_owned(), "event.log".to_owned()),
             ("settings".to_owned(), "configuration.json".to_owned()),
-            ("screenshots".to_owned(), "every open window".to_owned()),
+            ("screenshots".to_owned(), "screenshots/*.png".to_owned()),
         ]
     );
     let shown = json(&tree);

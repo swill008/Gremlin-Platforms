@@ -131,16 +131,15 @@ fn the_logs_part_takes_no_dump_and_readme_names_the_dumps_with_sizes() {
 
 /// Fails on the old code: the logs size counted the dumps.
 #[test]
-fn the_logs_size_leaves_the_dumps_out() {
+fn the_logs_rows_leave_the_dumps_out() {
     let source = ZipSource::new("dmpsize");
     source.put("logs/system.log", &[b'a'; 100]);
     source.put("logs/crash-1.dmp", &[7_u8; 5000]);
-    let logs = part_sizes(&source)
-        .into_iter()
-        .find(|(id, _)| *id == "logs")
-        .map(|(_, b)| b)
-        .expect("logs size");
-    assert!(logs < 1000, "{logs}");
+    let parts = files_by_part(&plan_of(&source, &["logs"]));
+    let logs = parts.iter().find(|p| p.id == "logs").expect("logs");
+    let bytes: u64 = logs.files.iter().map(|f| f.bytes).sum();
+    assert!(bytes < 1000, "{bytes}");
+    assert!(logs.files.iter().all(|f| !f.name.ends_with(".dmp")));
 }
 
 /// Fails on the old code: README.txt began "Gremlin-Platforms diagnostics" and the source had
@@ -223,41 +222,37 @@ fn a_plan_carries_the_program_computer_name() {
     );
 }
 
-/// The files of the ticked parts, as the dialog lists them (the plan made without the
-/// pictures, `shots` the open windows).
-fn files_of(source: &ZipSource, ticked: &[&str], shots: Option<usize>) -> Vec<(String, u64)> {
-    let plan = plan_of(source, ticked);
-    let texts = entries(&plan, MAX_LOG_BYTES).expect("entries");
-    file_list(&plan, &texts, shots)
-}
-
-/// Fails on the old code: there was no `file_list` (it does not compile).
+/// Fails on the old code: there was no file list before saving (it does not compile). The
+/// report comes first; each file has its size; a dump is never listed; the windows are not
+/// photographed for the list: one estimated row; a part left out is not listed.
 #[test]
-fn file_list_gives_readme_first_then_each_file_with_its_size() {
+fn the_rows_give_the_report_first_then_each_file_with_its_size() {
     let source = ZipSource::new("list");
     source.put("logs/system.log", &[b'a'; 300]);
     source.put("logs/crash-1.dmp", &[7_u8; 900]);
-    let list = files_of(&source, &["logs"], Some(source.window_count()));
-    assert_eq!(list[0].0, "README.txt");
-    assert!(list[0].1 > 0);
-    let size = |name: &str| list.iter().find(|(n, _)| n == name).map(|(_, b)| *b);
+    let parts = files_by_part(&plan_of(&source, &["logs", "screenshots"]));
+    assert_eq!(parts[0].id, REPORT_ID);
+    assert_eq!(parts[0].files[0].name, "README.txt");
+    let rows: Vec<&FileRow> = parts.iter().flat_map(|p| &p.files).collect();
+    let size = |name: &str| rows.iter().find(|r| r.name == name).map(|r| r.bytes);
     assert_eq!(size("logs/system.log"), Some(300));
     assert_eq!(
         size("versions.json"),
         Some("{\n  \"program\": \"x\"\n}".len() as u64)
     );
     assert_eq!(size("logs/crash-1.dmp"), None);
-    // The windows are not photographed: one row, the estimate for each open window.
-    assert_eq!(size("screenshots/*.png"), Some(3 * SHOT_ESTIMATE_BYTES));
-    // Unticked parts are not listed.
-    let plain = files_of(&source, &["logs"], None);
-    assert!(
-        plain.iter().all(|(n, _)| !n.starts_with("screenshots")),
-        "{plain:?}"
+    let shots = rows
+        .iter()
+        .find(|r| r.name == SHOTS_ROW)
+        .expect("the estimate");
+    assert_eq!(
+        shots.bytes,
+        source.window_count() as u64 * SHOT_ESTIMATE_BYTES
     );
+    assert!(shots.estimated);
     assert!(
-        plain.iter().all(|(n, _)| !n.starts_with("settings")),
-        "{plain:?}"
+        rows.iter().all(|r| !r.name.starts_with("settings")),
+        "left out"
     );
 }
 

@@ -79,23 +79,20 @@ fn windows_errors_is_the_last_part_and_unticked_by_default() {
 }
 
 /// Fails on the old code: `DiagSource` had no `windows_errors` and the plan no
-/// `windows_errors` (it does not compile). Unticked, the Event Log is not read and the zip has
-/// no windows-errors.txt; the tick list's size is the estimate, read from nothing.
+/// `windows_errors` (it does not compile). Unticked, the Event Log is not read, the zip has
+/// no windows-errors.txt and the file tree doesn't list the part.
 #[test]
 fn unticked_the_event_log_is_not_read() {
     let source = source();
     let plan =
         collect_parts(&default_ticked(), &source, user_names("Zed", ""), &now()).expect("collect");
-    let sizes = part_sizes(&source);
     assert_eq!(source.reads.get(), 0);
     assert_eq!(plan.windows_errors, None);
     let list = entries(&plan, MAX_LOG_BYTES).expect("entries");
     assert!(list.iter().all(|(n, _)| n != "windows-errors.txt"));
-    let size = sizes.iter().find(|(id, _)| *id == "windows-errors");
-    assert_eq!(
-        size,
-        Some(&("windows-errors", WINDOWS_ERRORS_ESTIMATE_BYTES))
-    );
+    assert!(files_by_part(&plan)
+        .iter()
+        .all(|p| p.id != "windows-errors"));
 }
 
 /// Fails on the old code: a ticked Windows errors part put nothing in the zip (it does not

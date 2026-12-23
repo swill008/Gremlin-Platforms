@@ -175,6 +175,9 @@ impl TraceControl for NoTrace {
         Vec::new()
     }
     fn tick_device(&self, _id: &str, _on: bool) {}
+}
+
+impl RowSwitch for NoTrace {
     fn row_on(&self, _key: &str) -> bool {
         false
     }
@@ -424,9 +427,9 @@ fn the_parts_come_at_once_with_the_report_first() {
 }
 
 /// 01 S251, S253: the plan holds the parts of the selected files only, keeps only those files,
-/// and carries the description for README.txt. The screenshots row stands for pictures not yet
-/// taken: its part is collected whole. Fails to build on the old code (the collect took part
-/// ids; no `Selection`).
+/// and carries the description for README.txt. The screenshots' one row stands for pictures not
+/// yet taken: its part is collected, and the row names every picture. Fails to build on the old
+/// code (the collect took part ids; no `Selection`).
 #[test]
 fn collect_parts_reads_only_the_selected_files_and_the_description() {
     let base = fresh("ticked");
@@ -434,7 +437,7 @@ fn collect_parts_reads_only_the_selected_files_and_the_description() {
     let selection = Selection {
         files: vec![
             ("devices".to_owned(), "devices.json".to_owned()),
-            ("screenshots".to_owned(), "every open window".to_owned()),
+            ("screenshots".to_owned(), diagnostics::SHOTS_ROW.to_owned()),
         ],
         description: "The stick stops after a minute.".to_owned(),
     };
@@ -445,8 +448,12 @@ fn collect_parts_reads_only_the_selected_files_and_the_description() {
     assert!(!plan.has("profile"));
     assert_eq!(
         plan.only_files,
-        Some(vec![("devices".to_owned(), "devices.json".to_owned())])
+        Some(vec![
+            "devices.json".to_owned(),
+            diagnostics::SHOTS_ROW.to_owned()
+        ])
     );
+    assert!(plan.wants("screenshots/Main.png"), "every picture goes in");
     assert_eq!(plan.description, "The stick stops after a minute.");
 }
 

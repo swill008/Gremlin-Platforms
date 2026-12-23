@@ -116,8 +116,9 @@ fn a_part_the_plan_leaves_out_is_not_listed_and_windows_are_one_estimated_row() 
     let parts = files_by_part(&plan);
     assert!(parts.iter().all(|p| p.id != "history" && p.id != "profile"));
     let shots = parts.iter().find(|p| p.id == "screenshots").expect("shots");
-    assert_eq!(names(shots), ["screenshots/*.png"]);
+    assert_eq!(names(shots), [SHOTS_ROW]);
     assert_eq!(shots.files[0].bytes, 3 * SHOT_ESTIMATE_BYTES);
+    assert!(shots.files[0].estimated, "its size is a guess");
     let _ = std::fs::remove_dir_all(&dir);
 }
 
@@ -128,6 +129,8 @@ fn row(name: &str, kind: &'static str, bytes: u64, older: bool) -> FileRow {
         modified: String::new(),
         bytes,
         older,
+        estimated: false,
+        path: None,
     }
 }
 
@@ -450,4 +453,80 @@ fn the_running_now_file_comes_from_the_program_and_belongs_to_the_logs_part() {
         .expect("entries")
         .iter()
         .any(|(n, _)| n == "running-now.txt"));
+}
+
+/// 01 S251, T19: choosing the screenshots' one row takes every window's picture (they are taken
+/// only when the zip is written, so the tree can't name them). Fails on the old code: a chosen
+/// list named only what it held, so the pictures were left out.
+#[test]
+fn the_screenshots_row_takes_every_picture() {
+    let mut plan = Plan {
+        screenshots: vec![
+            ("Main".into(), Ok(vec![0x89, b'P'])),
+            ("Live Log".into(), Ok(vec![0x89, b'N'])),
+        ],
+        ..Plan::default()
+    };
+    plan.only_files = Some(vec![SHOTS_ROW.into()]);
+    let names: Vec<String> = binary_entries(&plan).into_iter().map(|(n, _)| n).collect();
+    assert_eq!(names, ["screenshots/Main.png", "screenshots/Live Log.png"]);
+    plan.only_files = Some(vec!["logs/system.log".into()]);
+    assert!(binary_entries(&plan).is_empty(), "not chosen: no pictures");
+}
+
+/// 01 S252: the check of a plan reads only the files whose result isn't kept: a log already
+/// checked (same path, size and modified time) is not read again, a changed or new one is, and
+/// the kept findings still count. Fails on the old code: no `check_plan`, and FileRow had no
+/// path to key a file by before reading it.
+#[test]
+fn the_check_of_a_plan_reads_only_what_is_new() {
+    let dir = temp("checkplan");
+    std::fs::write(dir.join("logs/a.log"), "mail a@example.com\n").expect("w");
+    std::fs::write(dir.join("logs/b.log"), "fine\n").expect("w");
+    let cache = PrivacyCache::new();
+    let checked = |only: &[&str]| {
+        let mut plan = plan_in(&dir);
+        plan.unticked = PARTS
+            .iter()
+            .filter(|p| p.id != "logs")
+            .map(|p| p.id.to_owned())
+            .collect();
+        plan.only_files = Some(only.iter().map(|n| (*n).to_owned()).collect());
+        // The files whose text was read now (a kept one adds no bytes).
+        let read = RefCell::new(Vec::new());
+        let before = Cell::new(0_u64);
+        let report = cache
+            .check_plan(plan, &context(), &|done, _, name| {
+                if done > before.get() {
+                    read.borrow_mut().push(name.to_owned());
+                }
+                before.set(done);
+            })
+            .expect("checked");
+        (report, read.into_inner())
+    };
+    let (first, read) = checked(&["logs/a.log"]);
+    assert_eq!(first.count(crate::privacy_check::Kind::Email), 1);
+    assert!(read.contains(&"logs/a.log".to_owned()), "{read:?}");
+    assert!(!read.contains(&"logs/b.log".to_owned()), "not chosen");
+    let (second, read) = checked(&["logs/a.log", "logs/b.log"]);
+    assert_eq!(
+        second.count(crate::privacy_check::Kind::Email),
+        1,
+        "the kept result still counts"
+    );
+    assert_eq!(second.findings[0].file, "logs/a.log");
+    assert!(read.contains(&"logs/b.log".to_owned()), "{read:?}");
+    assert!(!read.contains(&"logs/a.log".to_owned()), "kept: {read:?}");
+    assert!(
+        read.contains(&"README.txt".to_owned()),
+        "the report is checked too"
+    );
+    let a_key = FileKey::of_file(&dir.join("logs").join("a.log")).expect("key");
+    assert!(cache.knows(&a_key));
+    // A changed file is read again.
+    std::fs::write(dir.join("logs/a.log"), "mail a@example.com\nmore\n").expect("w");
+    let (_, read) = checked(&["logs/a.log"]);
+    assert!(read.contains(&"logs/a.log".to_owned()), "{read:?}");
+    let _ = std::fs::remove_dir_all(&dir);
 }

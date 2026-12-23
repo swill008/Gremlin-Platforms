@@ -10,7 +10,7 @@ use std::sync::Mutex;
 use std::time::{Duration, SystemTime};
 
 use gremlin_core::clock::VirtualClock;
-use gremlin_os_win::diagnostics::{DiagError, Item, ProfileFacts, SHOT_ESTIMATE_BYTES};
+use gremlin_os_win::diagnostics::{DiagError, Item, ProfileFacts, SHOTS_ROW, SHOT_ESTIMATE_BYTES};
 use gremlin_os_win::event_extract::EventEntry;
 use serde_json::{json, Value};
 
@@ -102,6 +102,9 @@ impl TraceControl for NoTrace {
         Vec::new()
     }
     fn tick_device(&self, _id: &str, _on: bool) {}
+}
+
+impl RowSwitch for NoTrace {
     fn row_on(&self, _key: &str) -> bool {
         false
     }
@@ -144,7 +147,8 @@ fn pair(part: &str, file: &str) -> (String, String) {
 
 /// 01 S251: every part's files come from one plan, made off the window's thread; the window
 /// state is read when the job is made (the window's thread), never in it. The pictures are
-/// never taken: their part is one estimated row, which Suggested selects (T19).
+/// never taken: the zip owner lists their part as one estimated row, which Suggested selects
+/// (T19), and the tree shows its size as a guess.
 #[test]
 fn the_listing_lists_every_part_and_never_takes_the_pictures() {
     let (facts, backend) = setup("list");
@@ -165,30 +169,31 @@ fn the_listing_lists_every_part_and_never_takes_the_pictures() {
     let shots = listing
         .parts
         .iter()
-        .find(|p| p.id == preview::SHOTS)
+        .find(|p| p.id == "screenshots")
         .expect("the screenshots part");
     assert_eq!(shots.files.len(), 1);
+    assert_eq!(shots.files[0].name, SHOTS_ROW);
     assert!(shots.files[0].estimated);
     assert_eq!(shots.files[0].bytes, 2 * SHOT_ESTIMATE_BYTES);
-    assert!(listing
-        .suggested
-        .contains(&pair(preview::SHOTS, preview::SHOTS_ROW)));
+    assert!(listing.suggested.contains(&pair("screenshots", SHOTS_ROW)));
+    assert_eq!(
+        listing.parts.len(),
+        diagnostics::PARTS.len() + 1,
+        "every part"
+    );
 }
 
-/// The zip owner takes the parts to collect and the files to keep; the screenshots row names no
-/// file (its part goes in whole).
+/// The zip owner takes the parts to collect and the zip names of the files to keep; the
+/// screenshots' one row is a name like the others (it stands for every picture).
 #[test]
-fn the_screenshots_row_names_its_part_only() {
+fn the_selection_names_the_parts_and_the_zip_files() {
     let (parts, files) = preview::zip_selection(&[
-        pair("logs", "system.log"),
-        pair(preview::SHOTS, preview::SHOTS_ROW),
-        pair("logs", "trace.log"),
+        pair("logs", "logs/system.log"),
+        pair("screenshots", SHOTS_ROW),
+        pair("logs", "logs/trace.log"),
     ]);
-    assert_eq!(parts, ["logs", preview::SHOTS]);
-    assert_eq!(
-        files,
-        [pair("logs", "system.log"), pair("logs", "trace.log")]
-    );
+    assert_eq!(parts, ["logs", "screenshots"]);
+    assert_eq!(files, ["logs/system.log", SHOTS_ROW, "logs/trace.log"]);
 }
 
 /// 01 S240, S252: the check reads the selected files as the zip is written (the user's folder
@@ -196,7 +201,7 @@ fn the_screenshots_row_names_its_part_only() {
 #[test]
 fn the_check_reads_the_selected_files_and_tells_its_progress() {
     let (_facts, backend) = setup("check");
-    let job = backend.check(&[pair("logs", "system.log")]);
+    let job = backend.check(&[pair("logs", "logs/system.log")]);
     let told: Mutex<Vec<(u64, u64, String)>> = Mutex::new(Vec::new());
     let preview = job(&|done, total, file| {
         told.lock().unwrap().push((done, total, file.to_owned()));

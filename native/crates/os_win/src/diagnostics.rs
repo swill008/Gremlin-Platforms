@@ -8,7 +8,7 @@
 //! The computer name becomes `<computer name>` (`(computer)` in file names; 01 S238,
 //! [`crate::privacy_check`]), crash dumps in the logs folder stay out of the zip (01 S234, setting
 //! 27 a), README.txt starts with the doctor's list and gives every file's size (01 S236, S240,
-//! [`crate::diag_readme`]), and [`file_list`] gives the dialog the files before saving.
+//! [`crate::diag_readme`]), and [`files_by_part`] gives the dialog the files before saving.
 //!
 //! [`collect`] runs on the main thread (it asks the program, through [`DiagSource`], for the
 //! devices and the open profile's text); [`write_zip`] only reads files and writes the zip, so
@@ -61,7 +61,9 @@ pub use scrub::{
 pub(crate) use scrub::{matches_at, path_name, replace_name};
 // The tour build's pieces (01 S251-S254, S213): the file tree, Suggested, the zip's size, the
 // privacy check kept per file, the description in README.txt, Running now, the countdown rows.
-pub use file_rows::{files_by_part, is_older_copy, FileRow, PartFiles, ZipPlan, REPORT_ID};
+pub use file_rows::{
+    files_by_part, is_older_copy, FileRow, PartFiles, ZipPlan, REPORT_ID, REPORT_LABEL, SHOTS_ROW,
+};
 pub use privacy_cache::{CheckContext, CheckItem, FileKey, PrivacyCache};
 pub use readme_top::{readme, DESCRIPTION_HEADING};
 pub use running_now::{Needs, RunningSection, SECTIONS as RUNNING_SECTIONS};
@@ -85,10 +87,6 @@ const FALLBACK: &str = "the zip couldn't be written there";
 /// What one window's picture is counted as before it is taken (the size shown for the
 /// screenshots part is an estimate).
 pub const SHOT_ESTIMATE_BYTES: u64 = 250 * 1024;
-/// What the Windows errors part is counted as before it is read: the Event Log is read only
-/// for a zip (or the dialog's file list) that holds the part (01 S239), so its size in the tick
-/// list is an estimate.
-pub const WINDOWS_ERRORS_ESTIMATE_BYTES: u64 = 20 * 1024;
 
 // ---------------------------------------------------------------- the parts
 
@@ -104,7 +102,7 @@ pub struct DiagPart {
 }
 
 /// The parts, in the dialog's order. A part added here needs its label, and its files in
-/// [`entries`] / [`binary_entries`] and its size in [`part_sizes`].
+/// [`entries`] / [`binary_entries`] and its rows in [`files_by_part`].
 pub const PARTS: [DiagPart; 10] = [
     DiagPart {
         id: "logs",
@@ -434,8 +432,10 @@ pub struct Plan {
     pub running_now: Vec<RunningSection>,
     /// How many windows are open (the screenshots' one estimated row before they are taken).
     pub window_count: usize,
-    /// The files of the zip chosen one by one (their zip names); `None` is every file of
-    /// every part the plan has. The report (README.txt, versions.json) is always in.
+    /// The files of the zip chosen one by one (their zip names, as [`files_by_part`] lists
+    /// them); `None` is every file of every part the plan has. The report (README.txt,
+    /// versions.json) is always in. [`SHOTS_ROW`] stands for every window picture (they are
+    /// taken only when the zip is written).
     pub only_files: Option<Vec<String>>,
 }
 
@@ -445,13 +445,16 @@ impl Plan {
         !self.unticked.iter().any(|u| u == id)
     }
 
-    /// The file (by its zip name) is chosen; versions.json is always in.
+    /// The file (by its zip name) is chosen; the report (README.txt, versions.json) is always
+    /// in, and every window picture is when [`SHOTS_ROW`] is chosen.
     pub fn wants(&self, zip_name: &str) -> bool {
         zip_name == "versions.json"
-            || self
-                .only_files
-                .as_ref()
-                .is_none_or(|l| l.iter().any(|n| n == zip_name))
+            || zip_name == "README.txt"
+            || self.only_files.as_ref().is_none_or(|l| {
+                l.iter().any(|n| {
+                    n == zip_name || (n == SHOTS_ROW && zip_name.starts_with("screenshots/"))
+                })
+            })
     }
 
     /// Some file whose zip name starts with `prefix` is chosen.
@@ -685,92 +688,6 @@ pub fn collect_parts(
         window_count: source.window_count(),
         only_files: None,
     })
-}
-
-/// How many bytes each part adds to the zip, in [`PARTS`]' order (the screenshots are
-/// [`SHOT_ESTIMATE_BYTES`] for each open window, an estimate).
-pub fn part_sizes(source: &dyn DiagSource) -> Vec<(&'static str, u64)> {
-    let file_len = |p: &Path| std::fs::metadata(p).map_or(0, |m| m.len().min(MAX_LOG_BYTES));
-    let folder_len = |dir: &Path| -> u64 {
-        std::fs::read_dir(dir)
-            .map(|rd| {
-                rd.filter_map(Result::ok)
-                    .filter(|e| e.path().is_file() && !is_dump(&e.path()))
-                    .map(|e| file_len(&e.path()))
-                    .sum()
-            })
-            .unwrap_or(0)
-    };
-    let text_len =
-        |rows: &[(String, String)]| rows.iter().map(|(_, t)| t.len() as u64).sum::<u64>();
-    PARTS
-        .iter()
-        .map(|part| {
-            let bytes = match part.id {
-                "logs" => {
-                    let tester: u64 = source.tester_dir().map_or(0, |d| {
-                        TESTER_FILES.iter().map(|n| file_len(&d.join(n))).sum()
-                    });
-                    source.logs_dir().map_or(0, |d| folder_len(&d))
-                        + tester
-                        + source
-                            .recent_lines()
-                            .map_or(0, |l| l.join("\n").len() as u64)
-                        + source.snapshot_text().map_or(0, |t| t.len() as u64)
-                }
-                "settings" => source.settings_path().map_or(0, |p| file_len(&p)),
-                "devices" => {
-                    (dumps_indent2(&source.devices()).len()
-                        + dumps_indent2(&source.versions()).len()) as u64
-                }
-                "modules" => text_len(&source.module_files()),
-                "exports" => source
-                    .device_exports()
-                    .iter()
-                    .filter_map(|(_, r)| r.as_ref().ok())
-                    .map(|b| b.len() as u64)
-                    .sum(),
-                "history" => text_len(&source.history_files()),
-                "vjoy_report" => source.vjoy_report().len() as u64,
-                "screenshots" => source.window_count() as u64 * SHOT_ESTIMATE_BYTES,
-                "profile" => source
-                    .profile()
-                    .and_then(|p| p.xml.ok())
-                    .map_or(0, |x| x.len() as u64),
-                "windows-errors" => WINDOWS_ERRORS_ESTIMATE_BYTES,
-                _ => 0,
-            };
-            (part.id, bytes)
-        })
-        .collect()
-}
-
-/// The files a zip of `plan` holds, each with its size in bytes, README.txt first (01 S240: the
-/// dialog lists them before saving). `texts` are [`entries`] of the plan (the privacy check
-/// reads the same texts). The dialog's plan is made without photographing the windows: with
-/// `shots` (the number of open windows) the screenshots part is one row, `screenshots/*.png`,
-/// of [`SHOT_ESTIMATE_BYTES`] for each.
-pub fn file_list(
-    plan: &Plan,
-    texts: &[(String, String)],
-    shots: Option<usize>,
-) -> Vec<(String, u64)> {
-    let mut list: Vec<(String, u64)> = texts
-        .iter()
-        .map(|(name, text)| (name.clone(), text.len() as u64))
-        .collect();
-    list.extend(
-        binary_entries(plan)
-            .into_iter()
-            .map(|(name, bytes)| (name, bytes.len() as u64)),
-    );
-    if let Some(windows) = shots {
-        list.push((
-            "screenshots/*.png".to_owned(),
-            windows as u64 * SHOT_ESTIMATE_BYTES,
-        ));
-    }
-    list
 }
 
 /// Saves the ticked parts as a zip at `path` (the zip's own part-file-then-rename write),

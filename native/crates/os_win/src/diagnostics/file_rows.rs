@@ -4,7 +4,7 @@
 //! grouped by part, each with its type, date and size. It only stats files and counts texts
 //! the plan already holds: no log is read, so the list shows at once (01 S252).
 
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::time::SystemTime;
 
 use gremlin_core::device_zip::dumps_indent2;
@@ -18,7 +18,12 @@ pub type ZipPlan = Plan;
 
 /// The part that is always in the zip (README.txt and versions.json); it can't be cleared.
 pub const REPORT_ID: &str = "report";
-const REPORT_LABEL: &str = "Report (always included)";
+/// The report's words in the tree (picture save-diagnostics-tree.png).
+pub const REPORT_LABEL: &str = "Report (always included: README.txt, versions.json)";
+/// The screenshots part's one row before the pictures are taken (they are taken only when the
+/// zip is written): its size is a guess, and choosing it ([`Plan::only_files`]) takes every
+/// window's picture.
+pub const SHOTS_ROW: &str = "screenshots/*.png";
 /// README.txt's size before it is written (its text depends on the other files).
 const README_ESTIMATE_BYTES: u64 = 3 * 1024;
 
@@ -35,6 +40,11 @@ pub struct FileRow {
     pub bytes: u64,
     /// An older copy (`.1` and higher, `-before-` copies, older traces): Suggested leaves it out.
     pub older: bool,
+    /// The size is a guess ([`SHOTS_ROW`]: the pictures aren't taken yet).
+    pub estimated: bool,
+    /// The file on disk behind the row (a log, the settings file); `None` for a text the
+    /// program makes. The privacy check keys a file's result by it ([`super::PrivacyCache`]).
+    pub path: Option<PathBuf>,
 }
 
 /// One part and its files.
@@ -121,6 +131,8 @@ fn row(plan: &Plan, name: &str, bytes: u64, modified: &str) -> FileRow {
         modified: modified.to_owned(),
         bytes,
         older,
+        estimated: false,
+        path: None,
     }
 }
 
@@ -128,12 +140,10 @@ fn row(plan: &Plan, name: &str, bytes: u64, modified: &str) -> FileRow {
 fn disk_row(plan: &Plan, zip_name: &str, path: &Path) -> Option<FileRow> {
     let meta = std::fs::metadata(path).ok()?;
     let modified = meta.modified().map(stamp_of).unwrap_or_default();
-    Some(row(
-        plan,
-        zip_name,
-        meta.len().min(MAX_LOG_BYTES),
-        &modified,
-    ))
+    Some(FileRow {
+        path: Some(path.to_path_buf()),
+        ..row(plan, zip_name, meta.len().min(MAX_LOG_BYTES), &modified)
+    })
 }
 
 fn part(id: &'static str) -> PartFiles {
@@ -279,7 +289,10 @@ fn screenshot_rows(plan: &Plan, now: &str, files: &mut Vec<FileRow>) {
     if plan.screenshots.is_empty() {
         if plan.window_count > 0 {
             let bytes = plan.window_count as u64 * super::SHOT_ESTIMATE_BYTES;
-            files.push(row(plan, "screenshots/*.png", bytes, now));
+            files.push(FileRow {
+                estimated: true,
+                ..row(plan, SHOTS_ROW, bytes, now)
+            });
         }
         return;
     }

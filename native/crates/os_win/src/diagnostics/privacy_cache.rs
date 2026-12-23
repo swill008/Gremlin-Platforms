@@ -2,13 +2,16 @@
 
 //! The privacy check kept per file (01 S252): a file's result is kept by its path, size and
 //! modified time, so selecting or clearing one file checks only what is new, and the check can
-//! report its progress. One cache belongs to one open dialog (the names and folders it checks
-//! against don't change meanwhile).
+//! report its progress. One cache serves one program run: the names and folders it checks
+//! against don't change meanwhile. [`PrivacyCache::check_plan`] is the check of a zip's plan:
+//! a file whose result is kept is not read again.
 
 use std::collections::HashMap;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
+use super::file_rows::{files_by_part, FileRow};
+use super::{entries, Plan, WriteError, MAX_LOG_BYTES};
 use crate::privacy_check::{self, Finding, Kind, PrivacyReport};
 
 /// What identifies a file's content: where it is, how big, and when it changed. A generated
@@ -134,5 +137,68 @@ impl PrivacyCache {
             progress(done, total, item.name);
         }
         PrivacyReport { findings }
+    }
+
+    /// The check of the texts a zip of `plan` holds (pictures and .gmap files aren't text), in
+    /// the file tree's order ([`files_by_part`]). A file on disk whose result is kept (the same
+    /// path, size and modified time) is not read again: only the other files are read and
+    /// scrubbed as the zip writes them ([`entries`]) and checked. `progress` counts the bytes
+    /// checked now. `Err` when the logs folder can't be listed.
+    pub fn check_plan(
+        &self,
+        mut plan: Plan,
+        context: &CheckContext<'_>,
+        progress: &dyn Fn(u64, u64, &str),
+    ) -> Result<PrivacyReport, WriteError> {
+        let rows: Vec<FileRow> = files_by_part(&plan)
+            .into_iter()
+            .flat_map(|p| p.files)
+            .filter(|r| plan.wants(&r.name))
+            .collect();
+        let disk_key = |row: &FileRow| row.path.as_deref().and_then(FileKey::of_file);
+        let known: HashMap<&str, FileKey> = rows
+            .iter()
+            .filter_map(|r| {
+                let key = disk_key(r)?;
+                self.knows(&key).then_some((r.name.as_str(), key))
+            })
+            .collect();
+        plan.only_files = Some(
+            rows.iter()
+                .filter(|r| !known.contains_key(r.name.as_str()))
+                .map(|r| r.name.clone())
+                .collect(),
+        );
+        let texts: Vec<(String, String)> = entries(&plan, MAX_LOG_BYTES)?;
+        let paths: HashMap<&str, &Path> = rows
+            .iter()
+            .filter_map(|r| Some((r.name.as_str(), r.path.as_deref()?)))
+            .collect();
+        let fresh_key = |name: &str, text: &str| {
+            paths
+                .get(name)
+                .copied()
+                .and_then(FileKey::of_file)
+                .unwrap_or_else(|| FileKey::of_text(name, text))
+        };
+        let mut items: Vec<CheckItem<'_>> = Vec::new();
+        for row in &rows {
+            let name = row.name.as_str();
+            if let Some(key) = known.get(name) {
+                // Kept: no text read, nothing to count.
+                items.push(CheckItem {
+                    key: key.clone(),
+                    name,
+                    text: "",
+                });
+            } else if let Some((_, text)) = texts.iter().find(|(n, _)| n == name) {
+                items.push(CheckItem {
+                    key: fresh_key(name, text),
+                    name,
+                    text,
+                });
+            }
+        }
+        Ok(self.check(&items, context, progress))
     }
 }

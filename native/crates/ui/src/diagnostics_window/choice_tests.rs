@@ -5,6 +5,7 @@
 //! The tick list's rules moved to the file tree (`tree_tests.rs`, 01 S251).
 
 use super::choice::*;
+use gremlin_os_win::diagnostics::RowSwitch;
 use std::sync::{Arc, Mutex};
 
 #[derive(Default)]
@@ -69,6 +70,9 @@ impl TraceControl for FakeTrace {
             s.ticked.push(id.to_string());
         }
     }
+}
+
+impl RowSwitch for FakeTrace {
     fn row_on(&self, key: &str) -> bool {
         self.st.lock().unwrap().rows.iter().any(|r| r == key)
     }

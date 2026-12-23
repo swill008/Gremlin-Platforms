@@ -4,7 +4,8 @@
 //! recent events, the state text): the logs folder, the settings file, the Input Tester's folder,
 //! the device list and the module files, the open profile, the trace's recent lines and snapshot.
 //! The window state is the window plumbing's store text; the version facts are D-J3-DIAG-VERSIONS
-//! (Qt and the embedded Python; no Qt-for-Python binding).
+//! (Qt and the embedded Python; no Qt-for-Python binding). The Running now file's sections
+//! (01 S254) are read in [`running`].
 
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Weak};
@@ -17,7 +18,8 @@ use gremlin_core::modules::read_modules;
 use gremlin_core::profile_xml;
 use gremlin_core::trace;
 use gremlin_os_win::diagnostics::{
-    self, DeviceRow, DiagError, DiagSource, Item, ModuleRow, ProfileFacts, VersionFacts,
+    self, DeviceRow, DiagError, DiagSource, Item, ModuleRow, ProfileFacts, RunningSection,
+    VersionFacts,
 };
 use gremlin_ui::backends::device_pack::PackOwners;
 use gremlin_ui::main_thread_qt::QtMainThread;
@@ -27,6 +29,8 @@ use serde_json::{Map, Value};
 use crate::pack_owners::AppPackOwners;
 use crate::runtime::devices::{DeviceInfo, DeviceList};
 use crate::test_mode::Engine;
+
+mod running;
 
 /// `window_state.state_text()` (main thread); an `Err` is a failed read, which the report notes.
 pub(crate) type WindowStateFn = Arc<dyn Fn() -> Result<String, DiagError> + Send + Sync>;
@@ -335,6 +339,15 @@ impl DiagSource for ProgramDiagSource {
             QtSeam.windows().iter().filter(|w| w.visible).count()
         })
         .unwrap_or(0)
+    }
+
+    fn running_now(&self) -> Vec<RunningSection> {
+        // `<data folder>/diagnostics`, beside the settings file (`crash.list`'s folder).
+        let diagnostics = self
+            .settings
+            .parent()
+            .map_or_else(|| self.logs.clone(), |data| data.join("diagnostics"));
+        running::sections(self.engine.upgrade().as_deref(), &self.logs, &diagnostics)
     }
 
     fn window_screenshots(&self) -> Vec<Item> {
