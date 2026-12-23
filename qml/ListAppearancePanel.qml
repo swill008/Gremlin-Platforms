@@ -693,8 +693,7 @@ Rectangle {
                 visible: _panel.scopeKey.length > 0
                 Layout.fillWidth: true
                 Layout.preferredHeight: Style.dp(44)
-                text: "Copy from
-device…"
+                text: "Copy from\ndevice…"
                 highlighted: true
                 onClicked: _copyMenu.popup(_copyButton, 0, _copyButton.height)
                 ToolTip.visible: hovered
