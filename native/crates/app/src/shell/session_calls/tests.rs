@@ -146,7 +146,7 @@ fn rig_on(api: &Arc<ControlApi>, fail_at: Option<usize>) -> Arc<Rig> {
             Arc::new(move |_| {
                 let settling = rig
                     .settle
-                    .fetch_update(Ordering::SeqCst, Ordering::SeqCst, |n| n.checked_sub(1))
+                    .try_update(Ordering::SeqCst, Ordering::SeqCst, |n| n.checked_sub(1))
                     .is_ok();
                 if settling {
                     lock(&rig.changes).push(json!({"kind": "axis", "id": 2, "value": 0.0}));
