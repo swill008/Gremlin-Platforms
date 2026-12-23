@@ -23,15 +23,18 @@ qt = [
     "dep:cxx-qt",
     "dep:cxx-qt-lib",
     "dep:cxx-qt-build",
+    "dep:serde_json",
+    "dep:log",
     "gremlin_ui_shim/qt",
 ]
 
 [dependencies]
 # The walk's and the census's structs and source traits (trace_memory), the window-thread
 # poster (notices::MainThread). Used only by the Qt modules, so it comes in with feature `qt`.
+# `serde_json` and `log` are the same: the census and the walk read JSON and log.
 gremlin_core = { path = "../core", optional = true }
-serde_json.workspace = true
-log.workspace = true
+serde_json = { workspace = true, optional = true }
+log = { workspace = true, optional = true }
 cxx = { workspace = true, optional = true }
 cxx-qt = { workspace = true, optional = true }
 cxx-qt-lib = { workspace = true, optional = true }
