@@ -5,9 +5,10 @@
 """Help > Save Diagnostics... and the Debug tab's button (01 S132), through
 the program's own window calls (D-RUST-J-WINDOW-TESTS). The same checks as
 test/unit/test_diagnostics_ui.py, which drives PySide6 inside the process:
-both open the Save Diagnostics window, whose tick list (01 S212, picture 20)
-holds the open profile as a part and whose Save... button writes the zip to
-the file the (test mode) dialog is answered with (`test.answer_dialog`, 13 S48).
+both open the Save Diagnostics window, whose file tree (01 S251, pictures
+save-diagnostics-tree.png and save-diagnostics-suggested.png) holds the open
+profile as a part and whose Save... button writes the zip to the file the
+(test mode) dialog is answered with (`test.answer_dialog`, 13 S48).
 
 Not moved (the old test file keeps them):
 - the Save dialog starts on the Desktop (a dialog's start folder is not
@@ -45,9 +46,21 @@ def _result_text(items: list[Item]) -> str:
     return ""
 
 
+def _listed(ui: Ui) -> list[Item]:
+    """Waits for the file tree's files (01 S252: the parts show at once, the
+    files follow): the heading then reads "Files in the zip (N selected)"."""
+    return wtools.wait(
+        ui,
+        TITLE,
+        lambda i: any(str(x.get("text", "")).endswith(" selected)") for x in i),
+        "the file list",
+    )
+
+
 def _save_to(program: Program, ui: Ui, path: pathlib.Path) -> str:
     """Answers the next file dialog with `path`, presses Save... and returns
     the result line the window shows."""
+    _listed(ui)
     program.call("test.answer_dialog", path=str(path))
     ui.act(TITLE, "diagnostics.save")
     items = wtools.wait(
@@ -83,21 +96,20 @@ def test_the_debug_tab_has_the_button(ui: Ui) -> None:
     )
 
 
-# Picture 20 (claude/audits/2026-12-20-vjoy-viewer-complaint/mockups/
-# 20-save-diagnostics.png) and save-diagnostics-future.png
-# (claude/plans/2026-12-22-future-pictures/): the tick list in order, with its
-# default ticks; Windows errors last, unticked (01 S239).
+# Pictures save-diagnostics-tree.png and save-diagnostics-suggested.png
+# (claude/plans/2026-12-23-tour-pictures/): the parts in order, the report
+# first; Windows errors last (01 S239, S251).
 PARTS = [
-    ("Logs (with the trace when there is one)", True),
-    ("Settings", True),
-    ("Devices", True),
-    ("Module files", True),
-    ("Device exports (.gmap, all modes)", True),
-    ("History", True),
-    ("vJoy driver report", True),
-    ("Window screenshots (every open window)", False),
-    ("The open profile", False),
-    ("Windows errors", False),
+    "Logs (with the trace when there is one)",
+    "Settings",
+    "Devices",
+    "Module files",
+    "Device exports (.gmap, all modes)",
+    "History",
+    "vJoy driver report",
+    "Window screenshots (every open window)",
+    "The open profile",
+    "Windows errors",
 ]
 INTRO = (
     "This saves one zip to send with a problem report. Tick what goes in it. "
@@ -115,11 +127,17 @@ def test_help_command_opens_the_window_like_picture_20(
     program: Program, ui: Ui
 ) -> None:
     ui.open("help.diagnostics", TITLE)
-    items = wtools.read(ui, TITLE)
-    for label, ticked in PARTS:
+    items = _listed(ui)
+    for label in PARTS:
         box = next(i for i in items if i["text"] == label)
         assert box["kind"] == "check", label
-        assert box["checked"] is ticked, label
+    # 01 S251: Suggested / All / None, and the dialog opens on Suggested.
+    for text in ("Suggested", "All", "None"):
+        assert any(i["kind"] == "button" and i["text"] == text for i in items), text
+    suggested = next(
+        c for c in ui.actions(TITLE) if c.get("id") == "diagnostics.suggested"
+    )
+    assert suggested.get("checked") is True, suggested
     assert has_text(items, INTRO)
     assert has_text(items, TRACE_NOTE)
     # The trace tick and the two buttons; the old profile box is gone.
@@ -128,22 +146,22 @@ def test_help_command_opens_the_window_like_picture_20(
     assert any(i["kind"] == "button" and i["text"] == "Close" for i in items)
     assert not has_text(items, "Include the open profile")
     assert not has_text(items, "does not exist")
-    # The total counts the ticked parts only.
+    # The total is the zip's size.
     assert any(str(i.get("text", "")).startswith("About ") for i in items)
 
 
 def test_the_files_and_the_privacy_check_show_before_saving(ui: Ui) -> None:
-    """01 S240 (picture save-diagnostics-future): "Files in the zip (N)" with
-    README.txt first and each file's size, then the privacy check's box with
-    the count of each kind. Fails on the old code: the dialog listed no files
-    and ran no check."""
+    """01 S240, S251: "Files in the zip (N selected)" with the report's
+    README.txt under its part, then the privacy check's box with the count of
+    each kind. Fails on the old code: the files were a separate list and the
+    heading said "(N)"."""
     ui.open("help.diagnostics", TITLE)
+    _listed(ui)
+    ui.act(TITLE, "diagnostics.expand", row="report", open=True)
     items = wtools.wait(
         ui,
         TITLE,
-        lambda i: any(
-            str(x.get("text", "")).startswith("Privacy check: ") for x in i
-        ),
+        lambda i: any(str(x.get("text", "")).startswith("Privacy check: ") for x in i),
         "the privacy check's result",
     )
     titles = [
@@ -151,7 +169,7 @@ def test_the_files_and_the_privacy_check_show_before_saving(ui: Ui) -> None:
         for i in items
         if str(i.get("text", "")).startswith("Files in the zip (")
     ]
-    assert titles and titles[0] != "Files in the zip (...)", titles
+    assert titles and titles[0].endswith(" selected)"), titles
     assert has_text(items, "README.txt")
     for kind in (
         "User name",
@@ -171,15 +189,13 @@ def _named(items: list[Item], name: str) -> Item:
 def test_the_files_and_the_privacy_check_sit_as_the_picture(
     program: Program, ui: Ui
 ) -> None:
-    """01 S240 (picture save-diagnostics-future, at UI scale 100): "Files in
-    the zip (N)" sits the column's 6 px under the last part; in the privacy
+    """01 S240, S251 (pictures save-diagnostics-tree.png, at UI scale 100):
+    "Files in the zip (N selected)" sits above the tree; in the privacy
     check the found lines start 7 px under the counts and are 18 px apart, the
     hint is 13 px under the last of them and the box ends 11 px under the
     hint; the heading of a check that found lines is amber (#FBBF24, the
-    warning colour). Fails on the old code: the title had 4 px more above it,
-    the lines started 10 px under the counts 16 px apart, the hint was 14 px
-    under them, the box ended 12 px under it and the heading was gold
-    (#FFD21E)."""
+    warning colour). Fails on the old code: the title sat under the part
+    list."""
     # Three lines the check finds (an email address each) in the Logs part.
     for n in range(3):
         log_mark(program, f"Privacy check layout {n}: someone{n}@example.com")
@@ -195,9 +211,9 @@ def test_the_files_and_the_privacy_check_sit_as_the_picture(
         ),
         "a privacy check that found lines",
     )
-    last_part = _named(items, "diagPart_windows-errors")
+    first_part = _named(items, "diagPart_report")
     files_title = _named(items, "diagFilesTitle")
-    assert files_title["y"] - (last_part["y"] + last_part["height"]) == 6
+    assert files_title["y"] + files_title["height"] <= first_part["y"]
 
     heading = _named(items, "diagPrivacyTitle")
     assert str(heading["color"]).lower() == "#fbbf24", heading
@@ -240,7 +256,7 @@ def test_ticking_a_part_changes_the_total(ui: Ui) -> None:
     ui.open("help.diagnostics", TITLE)
     before = next(
         str(i["text"])
-        for i in wtools.read(ui, TITLE)
+        for i in _listed(ui)
         if str(i.get("text", "")).startswith("About ")
     )
     ui.act(
@@ -271,7 +287,7 @@ def test_debug_button_opens_it_and_saves_the_zip(
         ui, LOG, lambda i: has_text(i, "Save Diagnostics\u2026"), "the Debug tab"
     )
     ui.act(LOG, "liveLog.debug.saveDiagnostics")
-    wtools.wait(ui, TITLE, lambda i: has_text(i, "The open profile"), "it")
+    _listed(ui)
     ui.act(TITLE, "diagnostics.part", row="The open profile", checked=True)
     dest = tmp_path / "diag.zip"
     shown = _save_to(program, ui, dest)
@@ -292,4 +308,26 @@ def test_a_failure_is_shown_with_file_folder_and_reason(
     assert shown == (
         f"Diagnostics not saved. x.zip couldn't be written to {gone}: "
         "the folder doesn't exist."
+    )
+
+
+def test_the_description_heads_the_readme_and_show_zip_file_follows(
+    program: Program, ui: Ui, tmp_path: pathlib.Path
+) -> None:
+    """01 S253: the text of "Please describe your issue here" is written at
+    the top of README.txt under that heading, and after a save Show Zip File
+    stands beside the result line. Fails on the old code: there was no box
+    (no `diagnostics.describe`) and no Show Zip File."""
+    ui.open("help.diagnostics", TITLE)
+    _listed(ui)
+    ui.act(TITLE, "diagnostics.describe", text="The stick stops after a minute.")
+    dest = tmp_path / "described.zip"
+    assert _save_to(program, ui, dest) == f"{SAVED}{dest}."
+    with zipfile.ZipFile(dest) as zf:
+        readme = zf.read("README.txt").decode("utf-8")
+    heading = readme.index("Please describe your issue here")
+    assert heading < readme.index("The stick stops after a minute."), readme[:400]
+    items = wtools.read(ui, TITLE)
+    assert any(i["kind"] == "button" and i["text"] == "Show Zip File" for i in items), (
+        "no Show Zip File after the save"
     )

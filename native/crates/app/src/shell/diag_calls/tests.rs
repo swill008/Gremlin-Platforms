@@ -90,13 +90,13 @@ impl DiagnosticsBackend for FakeBundle {
             ..Default::default()
         }))
     }
-    fn parts(&self) -> Vec<gremlin_ui::diagnostics_window::choice::PartInfo> {
+    fn parts(&self) -> Vec<gremlin_ui::diagnostics_window::tree::PartInfo> {
         Vec::new()
     }
-    fn sizes(&self) -> Vec<(String, u64)> {
-        Vec::new()
-    }
-    fn collect_parts(&self, _ticked: &[String]) -> Option<Plan> {
+    fn collect_parts(
+        &self,
+        _selection: &gremlin_ui::diagnostics_window::Selection,
+    ) -> Option<Plan> {
         None
     }
     fn trace(&self) -> Arc<dyn gremlin_ui::diagnostics_window::choice::TraceControl> {
@@ -677,13 +677,13 @@ fn support_bundle_makes_its_folder_only_after_collecting() {
         fn collect(&self, _include_profile: bool) -> Option<Plan> {
             None
         }
-        fn parts(&self) -> Vec<gremlin_ui::diagnostics_window::choice::PartInfo> {
+        fn parts(&self) -> Vec<gremlin_ui::diagnostics_window::tree::PartInfo> {
             Vec::new()
         }
-        fn sizes(&self) -> Vec<(String, u64)> {
-            Vec::new()
-        }
-        fn collect_parts(&self, _ticked: &[String]) -> Option<Plan> {
+        fn collect_parts(
+            &self,
+            _selection: &gremlin_ui::diagnostics_window::Selection,
+        ) -> Option<Plan> {
             None
         }
         fn trace(&self) -> Arc<dyn gremlin_ui::diagnostics_window::choice::TraceControl> {

@@ -1,58 +1,22 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The Save Diagnostics dialog's choices (01 S212, S213; picture 20): the tick list of parts
-//! with a size each, the total of the ticked parts, and the "Trace for N minutes first, then
-//! save" countdown. No Qt. The parts and their sizes come from the diagnostics writer
-//! (`os_win::diagnostics::part_sizes`) through [`crate::diagnostics_window::DiagnosticsBackend`];
-//! the tracer sits behind [`TraceControl`] so the rules run against a fake.
+//! The Save Diagnostics dialog's "Trace for N minutes first, then save" countdown (01 S213):
+//! the minutes box and tracing turned on while it counts down, with the Path, User actions and
+//! System rows (S225) traced too, then everything put back as the person had it. No Qt. The
+//! tracer sits behind [`TraceControl`] so the rules run against a fake. What the zip holds is
+//! the file tree ([`super::tree`]).
 
 use std::sync::Arc;
-
-use serde_json::json;
 
 /// Minutes the trace-first box shows the first time (01 S213).
 pub const DEFAULT_MINUTES: u32 = 2;
 /// The largest number of minutes the box accepts.
 pub const MAX_MINUTES: u32 = 30;
 
-/// Parts whose size is a guess, shown as "about 1 MB": the screenshots are not taken, and the
-/// Windows Event Log is not read (01 S239), until the zip is written.
-const ESTIMATED: &[&str] = &["screenshots", "windows-errors"];
-
-const KB: u64 = 1024;
-const MB: u64 = 1024 * 1024;
-
-/// One tick of the list: its id (as `DiagPart.id`), its label, whether it is ticked and its
-/// size in bytes.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct PartInfo {
-    pub id: String,
-    pub label: String,
-    pub ticked: bool,
-    pub bytes: u64,
-}
-
-/// "12 KB", "2.4 MB"; "about 1 MB" for an estimated part.
-pub fn size_text(id: &str, bytes: u64) -> String {
-    if ESTIMATED.contains(&id) {
-        let text = if bytes >= MB / 2 {
-            format!("{} MB", ((bytes + MB / 2) / MB).max(1))
-        } else {
-            format!("{} KB", bytes.div_ceil(KB).max(1))
-        };
-        return format!("about {text}");
-    }
-    bytes_text(bytes)
-}
-
-fn bytes_text(bytes: u64) -> String {
-    let kb = bytes.div_ceil(KB);
-    if kb < 1024 {
-        format!("{kb} KB")
-    } else {
-        format!("{:.1} MB", bytes as f64 / MB as f64)
-    }
-}
+/// The Trace rows (S225, by their saved keys) traced during the countdown besides the devices,
+/// so the trace shows what was pressed and clicked and why each binding ran or didn't (S213,
+/// D-TOUR-2026-12-23 T16).
+pub const COUNTDOWN_ROWS: [&str; 3] = ["path", "user-actions", "system"];
 
 /// What the tracer gives the dialog (the Trace tab's ticks and the on/off switch).
 pub trait TraceControl: Send + Sync {
@@ -64,6 +28,10 @@ pub trait TraceControl: Send + Sync {
     /// Every device the Trace tab can tick.
     fn all_devices(&self) -> Vec<String>;
     fn tick_device(&self, id: &str, on: bool);
+    /// The Trace row with this saved key (`path`, `user-actions`, ...) is selected.
+    fn row_on(&self, key: &str) -> bool;
+    /// Selects or clears a Trace row by its saved key.
+    fn set_row(&self, key: &str, on: bool);
 }
 
 /// Tracing turned on for the countdown; puts everything back as it was on [`restore`].
@@ -71,6 +39,8 @@ struct TraceRun {
     control: Arc<dyn TraceControl>,
     was_enabled: bool,
     added: Vec<String>,
+    /// The rows of [`COUNTDOWN_ROWS`] this countdown selected (the others were on already).
+    rows_added: Vec<&'static str>,
     remaining_s: u32,
     done: bool,
 }
@@ -86,11 +56,19 @@ impl TraceRun {
                 added.push(id);
             }
         }
+        let mut rows_added = Vec::new();
+        for key in COUNTDOWN_ROWS {
+            if !control.row_on(key) {
+                control.set_row(key, true);
+                rows_added.push(key);
+            }
+        }
         control.set_enabled(true);
         TraceRun {
             control: control.clone(),
             was_enabled,
             added,
+            rows_added,
             remaining_s: minutes * 60,
             done: false,
         }
@@ -103,6 +81,9 @@ impl TraceRun {
         self.done = true;
         for id in std::mem::take(&mut self.added) {
             self.control.tick_device(&id, false);
+        }
+        for key in std::mem::take(&mut self.rows_added) {
+            self.control.set_row(key, false);
         }
         if !self.was_enabled {
             self.control.set_enabled(false);
@@ -117,68 +98,27 @@ impl Drop for TraceRun {
     }
 }
 
-/// The dialog's state: ticks, the trace-first box and the countdown.
+/// The dialog's trace-first box and its countdown.
 pub struct Choice {
-    parts: Vec<PartInfo>,
-    /// The sizes are known (they are worked out off the window's thread and arrive later).
-    sized: bool,
     trace_first: bool,
     minutes: u32,
     run: Option<TraceRun>,
     pending: String,
 }
 
+impl Default for Choice {
+    fn default() -> Self {
+        Choice::new()
+    }
+}
+
 impl Choice {
-    pub fn new(parts: Vec<PartInfo>) -> Choice {
+    pub fn new() -> Choice {
         Choice {
-            parts,
-            sized: true,
             trace_first: false,
             minutes: DEFAULT_MINUTES,
             run: None,
             pending: String::new(),
-        }
-    }
-
-    /// The list before its sizes are known: each size shows "..." until [`Choice::set_sizes`].
-    pub fn unsized_parts(parts: Vec<PartInfo>) -> Choice {
-        Choice {
-            sized: false,
-            ..Choice::new(parts)
-        }
-    }
-
-    /// The sizes that arrived, as (part id, bytes); an id that is not in the list is ignored.
-    pub fn set_sizes(&mut self, sizes: &[(String, u64)]) {
-        for (id, bytes) in sizes {
-            if let Some(part) = self.parts.iter_mut().find(|p| &p.id == id) {
-                part.bytes = *bytes;
-            }
-        }
-        self.sized = true;
-    }
-
-    pub fn parts(&self) -> &[PartInfo] {
-        &self.parts
-    }
-
-    /// Ids of the ticked parts, in list order.
-    pub fn ticked_ids(&self) -> Vec<String> {
-        self.parts
-            .iter()
-            .filter(|p| p.ticked)
-            .map(|p| p.id.clone())
-            .collect()
-    }
-
-    /// Ticks or unticks a part; false for an id that is not in the list.
-    pub fn set_ticked(&mut self, id: &str, on: bool) -> bool {
-        match self.parts.iter_mut().find(|p| p.id == id) {
-            Some(part) => {
-                part.ticked = on;
-                true
-            }
-            None => false,
         }
     }
 
@@ -203,48 +143,6 @@ impl Choice {
             }
         }
         self.minutes
-    }
-
-    /// Bytes of the ticked parts only.
-    pub fn total_bytes(&self) -> u64 {
-        self.parts
-            .iter()
-            .filter(|p| p.ticked)
-            .map(|p| p.bytes)
-            .sum()
-    }
-
-    /// "About 3.9 MB": the ticked parts only (picture 20).
-    pub fn total_text(&self) -> String {
-        if self.ticked_ids().is_empty() {
-            return "Nothing ticked".into();
-        }
-        if !self.sized {
-            return "About ...".into();
-        }
-        format!("About {}", bytes_text(self.total_bytes()))
-    }
-
-    /// Save… works with at least one part ticked and no countdown running.
-    pub fn can_save(&self) -> bool {
-        !self.ticked_ids().is_empty() && self.run.is_none()
-    }
-
-    /// The list for QML: `[{id, label, ticked, size}]`.
-    pub fn parts_json(&self) -> String {
-        let rows: Vec<_> = self
-            .parts
-            .iter()
-            .map(|p| {
-                json!({
-                    "id": p.id,
-                    "label": p.label,
-                    "ticked": p.ticked,
-                    "size": if self.sized { size_text(&p.id, p.bytes) } else { "...".to_owned() },
-                })
-            })
-            .collect();
-        serde_json::Value::Array(rows).to_string()
     }
 
     /// A countdown is running.

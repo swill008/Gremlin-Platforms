@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The dialog's file list and privacy check box (01 S240; picture save-diagnostics-future).
-//! None of these compile on the old code: there was no `preview` (the dialog listed no files
-//! and ran no check).
+//! The dialog's privacy check box (01 S240, S252; pictures save-diagnostics-tree.png and
+//! save-diagnostics-scanning.png). The first ones did not compile before the check existed; the
+//! progress ones (S252) don't compile on the code before the tour build (no `Progress`).
 
 use gremlin_os_win::privacy_check::{Finding, Kind, PrivacyReport};
 use serde_json::Value;
 
-use super::preview::{Preview, Previews, FIRST_LINES, HINT};
+use super::preview::{Preview, Previews, Progress, CHECKING, FIRST_LINES, HINT, READY_LINE};
 
 fn found(kind: Kind, file: &str, line: usize, text: &str) -> Finding {
     Finding {
@@ -50,21 +50,13 @@ fn picture_report() -> PrivacyReport {
     }
 }
 
-fn files() -> Vec<(String, u64)> {
-    vec![
-        ("README.txt".to_owned(), 2 * 1024),
-        ("versions.json".to_owned(), 700),
-    ]
-}
-
 fn json(previews: &Previews) -> Value {
     serde_json::from_str(&previews.to_json()).expect("json")
 }
 
 #[test]
 fn the_box_counts_each_kind_and_shows_the_first_three_lines_and_the_hint() {
-    let preview = Preview::new(files(), &picture_report());
-    assert_eq!(preview.files_title(), "Files in the zip (2)");
+    let preview = Preview::new(&picture_report());
     assert_eq!(
         preview.check_title(),
         "Privacy check: 4 lines may hold private details"
@@ -91,8 +83,6 @@ fn the_box_counts_each_kind_and_shows_the_first_three_lines_and_the_hint() {
     let shown = json(&previews);
     assert_eq!(shown["ready"], true);
     assert_eq!(shown["hint"], HINT);
-    assert_eq!(shown["files"][0]["name"], "README.txt");
-    assert_eq!(shown["files"][0]["size"], "2 KB");
     assert_eq!(shown["lines"].as_array().map(Vec::len), Some(3));
 }
 
@@ -109,7 +99,7 @@ fn a_line_holding_two_kinds_is_one_line() {
             found(Kind::Email, "logs/system.log", 3, "zed at zed@example.com"),
         ],
     };
-    let preview = Preview::new(files(), &report);
+    let preview = Preview::new(&report);
     assert_eq!(preview.lines, 1);
     assert_eq!(
         preview.check_title(),
@@ -121,7 +111,7 @@ fn a_line_holding_two_kinds_is_one_line() {
 
 #[test]
 fn a_clean_check_shows_zero_counts_and_no_hint() {
-    let preview = Preview::new(files(), &PrivacyReport::default());
+    let preview = Preview::new(&PrivacyReport::default());
     let mut previews = Previews::default();
     previews.request();
     previews.arrived(preview);
@@ -136,30 +126,18 @@ fn a_clean_check_shows_zero_counts_and_no_hint() {
         .all(|c| c["count"] == 0));
 }
 
-#[test]
-fn the_pictures_estimate_row_says_about() {
-    let preview = Preview::new(
-        vec![("screenshots/*.png".to_owned(), 3 * 250 * 1024)],
-        &PrivacyReport::default(),
-    );
-    let mut previews = Previews::default();
-    previews.request();
-    previews.arrived(preview);
-    assert_eq!(json(&previews)["files"][0]["size"], "about 1 MB");
-}
-
 /// A tick change while one is worked out: its answer is dropped and one more starts; nothing
 /// stale is shown meanwhile.
 #[test]
 fn an_answer_the_ticks_moved_past_is_dropped_and_worked_out_again() {
     let mut previews = Previews::default();
-    assert_eq!(json(&previews)["filesTitle"], "Files in the zip (...)");
+    assert_eq!(json(&previews)["ready"], false);
     assert!(previews.request(), "the first starts at once");
     assert!(!previews.request(), "one at a time");
-    let old = Preview::new(files(), &picture_report());
+    let old = Preview::new(&picture_report());
     assert!(previews.arrived(old), "dropped: start again");
     assert_eq!(json(&previews)["ready"], false);
-    let new = Preview::new(files(), &PrivacyReport::default());
+    let new = Preview::new(&PrivacyReport::default());
     assert!(!previews.arrived(new));
     let shown = json(&previews);
     assert_eq!(shown["ready"], true);
@@ -175,4 +153,64 @@ fn an_answer_the_ticks_moved_past_is_dropped_and_worked_out_again() {
         previews.request(),
         "after a failed start the next one starts"
     );
+}
+
+/// 01 S252: while the check runs the box shows the spinner's line, the bar and the file being
+/// read with "X of Y MB checked", and says the list is ready. Fails on the old code: the box
+/// was hidden until the whole check ended, with nothing saying it was working (no `Progress`).
+#[test]
+fn a_running_check_shows_its_progress_like_the_scanning_picture() {
+    let mb = 1024 * 1024;
+    let mut previews = Previews::default();
+    assert!(previews.request());
+    let waiting = json(&previews);
+    assert_eq!(waiting["ready"], false);
+    assert_eq!(waiting["checking"], CHECKING);
+    assert_eq!(waiting["readyLine"], READY_LINE);
+    assert_eq!(waiting["progress"], "", "nothing read yet");
+    previews.progress(Progress {
+        done: 46 * mb / 10,
+        total: 112 * mb / 10,
+        file: "logs/system.log".to_owned(),
+    });
+    let shown = json(&previews);
+    assert_eq!(
+        shown["progress"],
+        "logs/system.log · 4.6 of 11.2 MB checked"
+    );
+    let fraction = shown["fraction"].as_f64().expect("fraction");
+    assert!((fraction - 46.0 / 112.0).abs() < 0.001, "{fraction}");
+    // Small files count in KB.
+    previews.progress(Progress {
+        done: 3 * 1024,
+        total: 58 * 1024,
+        file: "settings/configuration.json".to_owned(),
+    });
+    assert_eq!(
+        json(&previews)["progress"],
+        "settings/configuration.json · 3 of 58 KB checked"
+    );
+}
+
+/// The progress of a check the selection moved past is not shown (it would jump back).
+#[test]
+fn a_stale_checks_progress_is_dropped() {
+    let mut previews = Previews::default();
+    previews.request();
+    assert!(!previews.request(), "the second waits");
+    previews.progress(Progress {
+        done: 5,
+        total: 10,
+        file: "old".to_owned(),
+    });
+    assert_eq!(json(&previews)["progress"], "");
+    assert!(previews.arrived(Preview::default()), "dropped: start again");
+    previews.progress(Progress {
+        done: 1,
+        total: 10,
+        file: "new".to_owned(),
+    });
+    assert!(json(&previews)["progress"]
+        .as_str()
+        .is_some_and(|p| p.starts_with("new ·")));
 }

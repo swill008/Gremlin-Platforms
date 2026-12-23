@@ -15,12 +15,15 @@ import "row_lookup.js" as RowLookup
 import "window_actions.js" as WindowActions
 
 // Help → Save Diagnostics… and the Live Log Reader's Debug tab (01 S132, S212, S213, S239,
-// S240; picture save-diagnostics-future): one zip of the parts that are ticked, each with its
-// size, the files the zip will hold with their sizes and the privacy check over them (it only
-// warns), the total of the ticked parts beside Save…, and the option to trace for a few
-// minutes first. Written in the background (native/crates/ui diagnostics_model.rs); the result
-// shows here. Everything but Close scrolls when the window is shorter than the picture's 1091
-// px, so Close is always whole (to-do 236).
+// S240, S251-S253; pictures claude/plans/2026-12-23-tour-pictures/save-diagnostics-tree.png,
+// save-diagnostics-suggested.png and save-diagnostics-scanning.png): one zip of the selected
+// files, chosen in one tree of parts and files (DiagnosticsFileTree.qml) that shows at once and
+// opens on Suggested; the privacy check over them, which runs after the tree shows, with its
+// progress (DiagnosticsPrivacyBox.qml; it only warns); "Please describe your issue here", written
+// at the top of README.txt; the zip's real size beside Save…; the option to trace for a few
+// minutes first; and Show Zip File after a save. Written in the background (native/crates/ui
+// diagnostics_model.rs); the result shows here. Everything but Close scrolls when the window is
+// shorter than the picture, so Close is always whole (to-do 236).
 ApplicationWindow {
     id: _win
 
@@ -46,23 +49,65 @@ ApplicationWindow {
     // Close during the countdown stops it and puts tracing back as it was (S213).
     onClosing: { _diag.stopCountdown(); _actions = WindowActions.closeWindow(_actions) }
 
-    // The window's declared actions (13 S119).
+    // The window's declared actions (13 S119). A row is named by its key (the part's id) or
+    // its shown name, through the shared lookup (13 S124).
     property string _actions: ""
     Component.onDestruction: _actions = WindowActions.closeWindow(_actions)
     Component.onCompleted: {
         _actions = Commands.openWindow(_win, "diagnostics")
+        const picking = () => !_diag.counting && !!_win._tree.listed
+        const pickReason = () => _diag.counting ? qsTr("Wait for the trace countdown to end.")
+                                                : qsTr("Wait for the file list.")
+        const part = (row) => RowLookup.find(_win._tree.parts || [], String(row),
+                                             p => p.id, p => p.label)
         Commands.defineActions(_actions, [
             { id: "diagnostics.part", text: qsTr("Include part"),
               args: [ { name: "row", type: "string", required: true,
-                        about: "The part's shown name.",
-                        choices: () => _win._parts.map(p => p.label) },
+                        about: "The part's key or shown name.",
+                        choices: () => (_win._tree.parts || []).map(p => p.label) },
                       { name: "checked", type: "bool", required: true,
-                        about: "True to put the part in the zip." } ],
-              enabled: () => !_diag.counting,
-              reason: () => qsTr("Wait for the trace countdown to end."),
+                        about: "True to select every file of the part, false to clear them." } ],
+              enabled: picking, reason: pickReason,
+              run: (a) => { _diag.selectPart(part(a.row).id, a.checked) } },
+            { id: "diagnostics.file", text: qsTr("Include file"),
+              args: [ { name: "part", type: "string", required: true,
+                        about: "The part's key or shown name." },
+                      { name: "name", type: "string", required: true,
+                        about: "The file's name as the list shows it." },
+                      { name: "checked", type: "bool", required: true,
+                        about: "True to put the file in the zip." } ],
+              enabled: picking, reason: pickReason,
               run: (a) => {
-                  _diag.setTicked(RowLookup.find(_win._parts, a.row, p => p.id, p => p.label).id, a.checked)
+                  const p = part(a.part)
+                  const f = RowLookup.find(p.files, String(a.name), x => x.name, x => x.name)
+                  _diag.selectFile(p.id, f.name, a.checked)
               } },
+            { id: "diagnostics.suggested", text: qsTr("Suggested"),
+              enabled: picking, reason: pickReason,
+              checked: () => !!_win._tree.onSuggested,
+              run: () => { _diag.selectSet("suggested") } },
+            { id: "diagnostics.all", text: qsTr("All"),
+              enabled: picking, reason: pickReason,
+              run: () => { _diag.selectSet("all") } },
+            { id: "diagnostics.none", text: qsTr("None"),
+              enabled: picking, reason: pickReason,
+              run: () => { _diag.selectSet("none") } },
+            { id: "diagnostics.sort", text: qsTr("Sort by"),
+              args: [ { name: "column", type: "choice", required: true,
+                        about: "The heading clicked; the same one again turns the order round.",
+                        choices: () => ["Name", "Type", "Date", "Size"] } ],
+              run: (a) => { _diag.sortBy(String(a.column)) } },
+            { id: "diagnostics.expand", text: qsTr("Show files"),
+              args: [ { name: "row", type: "string", required: true,
+                        about: "The part's key or shown name.",
+                        choices: () => (_win._tree.parts || []).map(p => p.label) },
+                      { name: "open", type: "bool", required: true,
+                        about: "True to show the part's files, false to fold them." } ],
+              run: (a) => { _diag.setOpen(part(a.row).id, a.open) } },
+            { id: "diagnostics.describe", text: qsTr("Please describe your issue here"),
+              args: [ { name: "text", type: "string", required: true,
+                        about: "What you were doing, what you expected, what happened." } ],
+              run: (a) => { _describe.text = String(a.text) } },
             { id: "diagnostics.traceFirst", text: qsTr("Trace for"),
               args: [ { name: "checked", type: "bool", required: true,
                         about: "True to trace for a few minutes before saving." } ],
@@ -74,7 +119,10 @@ ApplicationWindow {
               args: [ { name: "path", type: "string", required: false,
                         about: "The zip file to write; without it the Save dialog opens." } ],
               enabled: () => !_diag.busy && _diag.canSave,
-              reason: () => _diag.busy ? qsTr("Saving is running.") : qsTr("Tick at least one part."),
+              reason: () => _diag.busy ? qsTr("Saving is running.")
+                          : _diag.counting ? qsTr("Wait for the trace countdown to end.")
+                          : !_win._tree.listed ? qsTr("Wait for the file list.")
+                          : qsTr("Select at least one file."),
               run: (a) => {
                   if (a && a.path) {
                       _win.saveTo(a.path)
@@ -83,6 +131,10 @@ ApplicationWindow {
                       _saveDialog.open()
                   }
               } },
+            { id: "diagnostics.showZip", text: qsTr("Show Zip File"),
+              enabled: () => _diag.canShowZip,
+              reason: () => qsTr("Save the zip first."),
+              run: () => { _diag.showZipFile() } },
             { id: "diagnostics.close", text: qsTr("Close"), shortcut: "Escape",
               run: () => { _win.close() } }
         ])
@@ -90,8 +142,9 @@ ApplicationWindow {
 
     // The Rust Diagnostics (Gremlin.Backend); it lives as long as this window.
     readonly property Diagnostics _diag: Diagnostics {}
-    readonly property var _parts: JSON.parse(_diag.partsJson)
-    // The file list and the privacy check (01 S240), worked out off the window's thread.
+    // The parts and their files (01 S251), and the privacy check (01 S240, S252), both worked
+    // out off the window's thread.
+    readonly property var _tree: JSON.parse(_diag.treeJson)
     readonly property var _preview: JSON.parse(_diag.previewJson)
     Connections {
         target: _win._diag
@@ -125,189 +178,31 @@ ApplicationWindow {
                     textFormat: Text.PlainText
                 }
 
-                Repeater {
-                    model: _win._parts
-                    delegate: RowLayout {
-                        required property var modelData
-                        Layout.fillWidth: true
-                        spacing: Style.dp(8)
-                        CheckBox {
-                            objectName: "diagPart_" + modelData.id
-                            actionId: "diagnostics.part"
-                            Layout.fillWidth: true
-                            text: modelData.label
-                            checked: modelData.ticked
-                            enabled: !_diag.counting
-                            onToggled: Commands.runOwn(_win._actions, "diagnostics.part", {row: modelData.label, checked: checked})
-                        }
-                        Label {
-                            text: modelData.size
-                            color: Style.fgMuted
-                            horizontalAlignment: Text.AlignRight
-                        }
-                    }
+                DiagnosticsFileTree {
+                    win: _win
+                    Layout.fillWidth: true
                 }
 
-                // The files the zip will hold, with their sizes (01 S240).
+                DiagnosticsPrivacyBox {
+                    preview: _win._preview
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: implicitHeight
+                }
+
+                // 01 S253: written at the top of README.txt; an empty box writes nothing.
                 Label {
-                    objectName: "diagFilesTitle"
+                    Layout.topMargin: Style.dp(6)
                     textFormat: Text.PlainText
-                    text: _win._preview.filesTitle
+                    text: qsTr("Please describe your issue here")
                 }
-
-                Rectangle {
+                TextArea {
+                    id: _describe
+                    objectName: "diagDescription"
                     Layout.fillWidth: true
-                    Layout.preferredHeight: Style.dp(137)
-                    color: Style.bgCard
-                    border.color: Style.line
-                    radius: Style.dp(3)
-
-                    ListView {
-                        id: _files
-                        objectName: "diagFiles"
-                        anchors.fill: parent
-                        anchors.margins: 1
-                        topMargin: Style.dp(2)
-                        clip: true
-                        boundsBehavior: Flickable.StopAtBounds
-                        model: _win._preview.files
-                        ScrollBar.vertical: ScrollBar {}
-                        delegate: RowLayout {
-                            required property var modelData
-                            width: _files.width
-                            height: Style.dp(24)
-                            spacing: Style.dp(8)
-                            Label {
-                                Layout.fillWidth: true
-                                Layout.leftMargin: Style.dp(9)
-                                elide: Text.ElideMiddle
-                                textFormat: Text.PlainText
-                                text: modelData.name
-                            }
-                            Label {
-                                Layout.rightMargin: Style.dp(10)
-                                horizontalAlignment: Text.AlignRight
-                                color: Style.fgMuted
-                                textFormat: Text.PlainText
-                                text: modelData.size
-                            }
-                        }
-                    }
-                }
-
-                // The privacy check (01 S240): the count of each kind, the first lines found and
-                // the hint. It only warns; the person unticks a part or saves anyway.
-                Rectangle {
-                    objectName: "diagPrivacy"
-                    visible: _win._preview.ready
-                    Layout.fillWidth: true
-                    Layout.preferredHeight: _check.implicitHeight + Style.dp(21)
-                    color: Style.bgCard
-                    border.color: Style.line
-                    radius: Style.dp(3)
-
-                    ColumnLayout {
-                        id: _check
-                        anchors.left: parent.left
-                        anchors.right: parent.right
-                        anchors.top: parent.top
-                        anchors.margins: Style.dp(10)
-                        anchors.topMargin: Style.dp(10)
-                        spacing: Style.dp(2)
-
-                        Label {
-                            objectName: "diagPrivacyTitle"
-                            Layout.fillWidth: true
-                            Layout.bottomMargin: Style.dp(4)
-                            wrapMode: Text.WordWrap
-                            textFormat: Text.PlainText
-                            color: (_win._preview.found || 0) > 0 ? Style.warn : Style.fg
-                            text: _win._preview.checkTitle || ""
-                        }
-
-                        // Two columns of three kinds each, as the picture.
-                        RowLayout {
-                            Layout.fillWidth: true
-                            spacing: 0
-                            Repeater {
-                                model: 2
-                                delegate: ColumnLayout {
-                                    required property int index
-                                    readonly property int _from: index * 3
-                                    Layout.preferredWidth: Style.dp(270)
-                                    spacing: 0
-                                    Repeater {
-                                        model: (_win._preview.counts || []).slice(_from, _from + 3)
-                                        delegate: RowLayout {
-                                            required property var modelData
-                                            spacing: 0
-                                            Label {
-                                                Layout.preferredWidth: Style.dp(150)
-                                                textFormat: Text.PlainText
-                                                text: modelData.label
-                                            }
-                                            Label {
-                                                textFormat: Text.PlainText
-                                                text: String(modelData.count)
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                        }
-
-                        // The first lines found and "and N more lines", 18 px apart (the picture).
-                        ColumnLayout {
-                            objectName: "diagPrivacyLines"
-                            Layout.fillWidth: true
-                            Layout.topMargin: Style.dp(5)
-                            spacing: Style.dp(4)
-
-                            Repeater {
-                                model: _win._preview.lines || []
-                                delegate: RowLayout {
-                                    required property var modelData
-                                    Layout.fillWidth: true
-                                    spacing: Style.dp(8)
-                                    Label {
-                                        font.family: Style.monoFont
-                                        font.pixelSize: Style.fontSize - Style.dp(3)
-                                        color: Style.fgMuted
-                                        textFormat: Text.PlainText
-                                        text: modelData.place
-                                    }
-                                    Label {
-                                        Layout.fillWidth: true
-                                        font.family: Style.monoFont
-                                        font.pixelSize: Style.fontSize - Style.dp(3)
-                                        elide: Text.ElideRight
-                                        textFormat: Text.PlainText
-                                        text: modelData.text
-                                    }
-                                }
-                            }
-
-                            Label {
-                                visible: !!_win._preview.more
-                                font.family: Style.monoFont
-                                font.pixelSize: Style.fontSize - Style.dp(3)
-                                color: Style.fgMuted
-                                textFormat: Text.PlainText
-                                text: _win._preview.more || ""
-                            }
-                        }
-
-                        Label {
-                            objectName: "diagPrivacyHint"
-                            visible: !!_win._preview.hint
-                            Layout.fillWidth: true
-                            Layout.topMargin: Style.dp(11)
-                            wrapMode: Text.WordWrap
-                            color: Style.fgMuted
-                            textFormat: Text.PlainText
-                            text: _win._preview.hint || ""
-                        }
-                    }
+                    Layout.preferredHeight: Style.dp(96)
+                    wrapMode: TextEdit.Wrap
+                    placeholderText: qsTr("What were you doing, what did you expect, and what happened?")
+                    onTextChanged: _diag.setDescription(text)
                 }
 
                 Rectangle {
@@ -388,13 +283,26 @@ ApplicationWindow {
                     }
                 }
 
-                Label {
-                    id: _result
+                // "Diagnostics saved to <path>." with Show Zip File beside it (01 S253).
+                RowLayout {
                     Layout.fillWidth: true
-                    wrapMode: Text.WrapAnywhere
-                    textFormat: Text.PlainText
-                    text: _diag.busy ? "" : _diag.message
-                    color: _win._failed ? Style.dangerText : Style.fg
+                    spacing: Style.dp(12)
+                    Label {
+                        id: _result
+                        objectName: "diagResult"
+                        Layout.fillWidth: true
+                        wrapMode: Text.WrapAnywhere
+                        textFormat: Text.PlainText
+                        text: _diag.busy ? "" : _diag.message
+                        color: _win._failed ? Style.dangerText : Style.fg
+                    }
+                    Button {
+                        objectName: "diagShowZip"
+                        actionId: "diagnostics.showZip"
+                        visible: _diag.canShowZip
+                        text: qsTr("Show Zip File")
+                        onClicked: Commands.runOwn(_win._actions, "diagnostics.showZip")
+                    }
                 }
             }
         }

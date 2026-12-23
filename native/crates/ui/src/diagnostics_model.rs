@@ -8,6 +8,11 @@
 //! window closed while the zip was written, the result is dropped (the deleted object's
 //! error is caught).
 //!
+//! The file tree (01 S251) shows at once with the parts, and their files follow from a worker
+//! ("Diagnostics list"); the privacy check (01 S240, S252) runs after it on its own worker
+//! ("Diagnostics check"), one at a time, telling its progress. Show Zip File (01 S253) opens
+//! File Explorer at the zip the last save wrote.
+//!
 //! Behind [`DiagnosticsBackend`] (the program's owners implement it): what a zip holds,
 //! where the Desktop is, the failure text, and the local path of a picked URL.
 
@@ -32,8 +37,9 @@ pub mod qobject {
         #[qml_element]
         #[qproperty(bool, busy, READ = get_busy, NOTIFY = busy_changed)]
         #[qproperty(QString, message, READ = get_message, NOTIFY = busy_changed)]
+        #[qproperty(bool, can_show_zip, READ = get_can_show_zip, NOTIFY = busy_changed)]
         #[qproperty(QString, desktop_url, READ = get_desktop_url, CONSTANT)]
-        #[qproperty(QString, parts_json, READ = get_parts_json, NOTIFY = choice_changed)]
+        #[qproperty(QString, tree_json, READ = get_tree_json, NOTIFY = tree_changed)]
         #[qproperty(QString, total_text, READ = get_total_text, NOTIFY = choice_changed)]
         #[qproperty(bool, can_save, READ = get_can_save, NOTIFY = choice_changed)]
         #[qproperty(bool, trace_first, READ = get_trace_first, NOTIFY = choice_changed)]
@@ -45,8 +51,9 @@ pub mod qobject {
 
         fn get_busy(self: &Diagnostics) -> bool;
         fn get_message(self: &Diagnostics) -> QString;
+        fn get_can_show_zip(self: &Diagnostics) -> bool;
         fn get_desktop_url(self: &Diagnostics) -> QString;
-        fn get_parts_json(self: &Diagnostics) -> QString;
+        fn get_tree_json(self: &Diagnostics) -> QString;
         fn get_total_text(self: &Diagnostics) -> QString;
         fn get_can_save(self: &Diagnostics) -> bool;
         fn get_trace_first(self: &Diagnostics) -> bool;
@@ -58,11 +65,15 @@ pub mod qobject {
         #[qsignal]
         fn busy_changed(self: Pin<&mut Diagnostics>);
 
-        /// A tick, the minutes, the total or the countdown changed.
+        /// A selection, the minutes, the total or the countdown changed.
         #[qsignal]
         fn choice_changed(self: Pin<&mut Diagnostics>);
 
-        /// The file list and the privacy check (01 S240) were asked for again or arrived.
+        /// The file tree changed: its files arrived, a selection, the sort or a fold (01 S251).
+        #[qsignal]
+        fn tree_changed(self: Pin<&mut Diagnostics>);
+
+        /// The privacy check (01 S240, S252) was asked for again, moved on or arrived.
         #[qsignal]
         fn preview_changed(self: Pin<&mut Diagnostics>);
 
@@ -74,9 +85,33 @@ pub mod qobject {
         #[qinvokable]
         fn default_file_url(self: &Diagnostics) -> QString;
 
-        /// Ticks or unticks one part of the list (01 S212).
+        /// Selects or clears every file of a part (01 S251).
         #[qinvokable]
-        fn set_ticked(self: Pin<&mut Diagnostics>, id: &QString, on: bool);
+        fn select_part(self: Pin<&mut Diagnostics>, part: &QString, on: bool);
+
+        /// Selects or clears one file of a part.
+        #[qinvokable]
+        fn select_file(self: Pin<&mut Diagnostics>, part: &QString, name: &QString, on: bool);
+
+        /// **Suggested**, **All** or **None**: `which` is "suggested", "all" or "none".
+        #[qinvokable]
+        fn select_set(self: Pin<&mut Diagnostics>, which: &QString);
+
+        /// A click on a heading ("Name", "Type", "Date" or "Size").
+        #[qinvokable]
+        fn sort_by(self: Pin<&mut Diagnostics>, column: &QString);
+
+        /// Opens or folds a part's files.
+        #[qinvokable]
+        fn set_open(self: Pin<&mut Diagnostics>, part: &QString, open: bool);
+
+        /// The text of "Please describe your issue here" (01 S253).
+        #[qinvokable]
+        fn set_description(self: Pin<&mut Diagnostics>, text: &QString);
+
+        /// Show Zip File: File Explorer with the saved zip selected (01 S253).
+        #[qinvokable]
+        fn show_zip_file(self: &Diagnostics);
 
         /// The tick "Trace for N minutes first, then save" (01 S213).
         #[qinvokable]
@@ -86,7 +121,7 @@ pub mod qobject {
         #[qinvokable]
         fn set_minutes(self: Pin<&mut Diagnostics>, text: &QString);
 
-        /// Writes the ticked parts to `url`: at once, or, with the trace tick, after the
+        /// Writes the selected files to `url`: at once, or, with "Trace for", after the
         /// countdown. False, starting nothing, while one is being written or counted.
         #[qinvokable]
         fn save_async(self: Pin<&mut Diagnostics>, url: &QString) -> bool;
@@ -111,8 +146,9 @@ use cxx_qt::{CxxQtType, Threading};
 use cxx_qt_lib::QString;
 
 use crate::diagnostics_window::choice::Choice;
-use crate::diagnostics_window::preview::{Preview, Previews};
-use crate::diagnostics_window::{self as rules, DiagnosticsEnv, Event};
+use crate::diagnostics_window::preview::{Preview, Previews, Progress};
+use crate::diagnostics_window::tree::{Column, Listing, Tree};
+use crate::diagnostics_window::{self as rules, DiagnosticsEnv, Event, Selection};
 
 pub use crate::diagnostics_window::{DiagnosticsBackend, Plan};
 
@@ -152,8 +188,8 @@ impl DiagnosticsEnv for ModelEnv {
         self.backend.to_local_path(url)
     }
 
-    fn collect(&self, ticked: &[String]) -> bool {
-        let plan = self.backend.collect_parts(ticked);
+    fn collect(&self, selection: &Selection) -> bool {
+        let plan = self.backend.collect_parts(selection);
         let ok = plan.is_some();
         *self.plan.lock().unwrap_or_else(|e| e.into_inner()) = plan;
         ok
@@ -200,7 +236,11 @@ impl DiagnosticsEnv for ModelEnv {
 pub struct DiagnosticsRust {
     st: Option<rules::Diagnostics>,
     choice: Option<Choice>,
-    /// The file list and the privacy check of the ticked parts (01 S240).
+    /// The parts and their files (01 S251).
+    tree: Option<Tree>,
+    /// "Please describe your issue here" (01 S253).
+    description: String,
+    /// The privacy check of the selected files (01 S240, S252).
     previews: Previews,
     /// The 1 s repeating timer of a countdown (`gremlin_core::threads`).
     timer: Option<gremlin_core::threads::TimerHandle>,
@@ -220,15 +260,16 @@ impl cxx_qt::Initialize for qobject::Diagnostics {
         let Some(backend) = backend() else {
             return;
         };
-        self.as_mut().rust_mut().choice = Some(Choice::unsized_parts(backend.parts()));
-        // The sizes build the device exports: worked out off this thread, shown on arrival.
-        let sized = backend.clone();
+        self.as_mut().rust_mut().choice = Some(Choice::new());
+        // The parts show at once; their files are listed off this thread (01 S252).
+        self.as_mut().rust_mut().tree = Some(Tree::waiting(backend.parts()));
+        let job = backend.list();
         let handle = self.qt_thread();
         let _ = start_worker(
-            "Diagnostics sizes",
+            "Diagnostics list",
             Box::new(move || {
-                let sizes = sized.sizes();
-                let _ = handle.queue(move |model| model.sizes_arrived(&sizes));
+                let listing = job();
+                let _ = handle.queue(move |model| model.listing_arrived(listing));
             }),
         );
         let env = ModelEnv {
@@ -237,7 +278,6 @@ impl cxx_qt::Initialize for qobject::Diagnostics {
             handle: self.qt_thread(),
         };
         self.as_mut().rust_mut().st = Some(rules::Diagnostics::new(Arc::new(env)));
-        self.as_mut().request_preview();
     }
 }
 
@@ -250,6 +290,17 @@ impl qobject::Diagnostics {
         QString::from(self.st.as_ref().map_or("", |st| st.message()))
     }
 
+    fn get_can_show_zip(&self) -> bool {
+        self.st.as_ref().is_some_and(|st| st.saved_path().is_some())
+    }
+
+    fn show_zip_file(&self) {
+        let saved = self.st.as_ref().and_then(|st| st.saved_path());
+        if let (Some(backend), Some(path)) = (backend(), saved) {
+            backend.show_file(path);
+        }
+    }
+
     fn get_desktop_url(&self) -> QString {
         let folder = backend().map(|b| b.desktop_folder()).unwrap_or_default();
         qobject::file_url(&QString::from(folder.as_str()))
@@ -260,26 +311,27 @@ impl qobject::Diagnostics {
         qobject::file_url(&QString::from(file.as_str()))
     }
 
-    fn get_parts_json(&self) -> QString {
+    fn get_tree_json(&self) -> QString {
         QString::from(
-            self.choice
+            self.tree
                 .as_ref()
-                .map_or("[]".into(), |c| c.parts_json())
+                .map_or("{}".into(), Tree::to_json)
                 .as_str(),
         )
     }
 
     fn get_total_text(&self) -> QString {
         QString::from(
-            self.choice
+            self.tree
                 .as_ref()
-                .map_or(String::new(), |c| c.total_text())
+                .map_or(String::new(), Tree::total_text)
                 .as_str(),
         )
     }
 
+    /// Save… works with a file besides the report selected and no countdown running.
     fn get_can_save(&self) -> bool {
-        self.choice.as_ref().is_some_and(|c| c.can_save())
+        self.tree.as_ref().is_some_and(Tree::can_save) && !self.get_counting()
     }
 
     fn get_trace_first(&self) -> bool {
@@ -307,40 +359,116 @@ impl qobject::Diagnostics {
         QString::from(self.previews.to_json().as_str())
     }
 
-    fn set_ticked(mut self: Pin<&mut Self>, id: &QString, on: bool) {
-        let id = id.to_string();
-        if let Some(c) = self.as_mut().rust_mut().choice.as_mut() {
-            c.set_ticked(&id, on);
+    /// The files arrived: the tree opens on Suggested and the privacy check starts.
+    fn listing_arrived(mut self: Pin<&mut Self>, listing: Listing) {
+        if let Some(tree) = self.as_mut().rust_mut().tree.as_mut() {
+            tree.set_listing(listing);
         }
+        self.as_mut().tree_changed();
         self.as_mut().choice_changed();
-        self.request_preview();
+        self.request_check();
     }
 
-    /// The ticks changed (or the window opened): the file list and the privacy check are
-    /// worked out again, off this thread, one at a time (01 S240).
-    fn request_preview(mut self: Pin<&mut Self>) {
+    /// Changes the tree; a change of selection starts the check again (only what is new is
+    /// read, 01 S252).
+    fn change_tree(mut self: Pin<&mut Self>, change: impl FnOnce(&mut Tree)) {
+        let moved = {
+            let mut rust = self.as_mut().rust_mut();
+            let Some(tree) = rust.tree.as_mut() else {
+                return;
+            };
+            let before = tree.selected();
+            change(tree);
+            tree.selected() != before
+        };
+        self.as_mut().tree_changed();
+        self.as_mut().choice_changed();
+        if moved {
+            self.request_check();
+        }
+    }
+
+    fn select_part(self: Pin<&mut Self>, part: &QString, on: bool) {
+        let part = part.to_string();
+        self.change_tree(|tree| {
+            tree.select_part(&part, on);
+        });
+    }
+
+    fn select_file(self: Pin<&mut Self>, part: &QString, name: &QString, on: bool) {
+        let (part, name) = (part.to_string(), name.to_string());
+        self.change_tree(|tree| {
+            tree.select_file(&part, &name, on);
+        });
+    }
+
+    fn select_set(self: Pin<&mut Self>, which: &QString) {
+        let which = which.to_string();
+        self.change_tree(|tree| match which.as_str() {
+            "suggested" => tree.select_suggested(),
+            "all" => tree.select_all(),
+            "none" => tree.select_none(),
+            _ => {}
+        });
+    }
+
+    fn sort_by(self: Pin<&mut Self>, column: &QString) {
+        let column = Column::from_label(&column.to_string());
+        self.change_tree(|tree| {
+            if let Some(column) = column {
+                tree.sort_by(column);
+            }
+        });
+    }
+
+    fn set_open(self: Pin<&mut Self>, part: &QString, open: bool) {
+        let part = part.to_string();
+        self.change_tree(|tree| {
+            tree.set_open(&part, open);
+        });
+    }
+
+    fn set_description(mut self: Pin<&mut Self>, text: &QString) {
+        self.as_mut().rust_mut().description = text.to_string();
+    }
+
+    /// The selection changed (or the files arrived): the privacy check is worked out again, off
+    /// this thread, one at a time (01 S240, S252).
+    fn request_check(mut self: Pin<&mut Self>) {
         let start = self.as_mut().rust_mut().previews.request();
         self.as_mut().preview_changed();
         if start {
-            self.start_preview();
+            self.start_check();
         }
     }
 
-    fn start_preview(mut self: Pin<&mut Self>) {
-        let ticked = self.choice.as_ref().map(|c| c.ticked_ids());
-        let (Some(backend), Some(ticked)) = (backend(), ticked) else {
+    fn start_check(mut self: Pin<&mut Self>) {
+        let selected = self.tree.as_ref().map(Tree::selected);
+        let (Some(backend), Some(selected)) = (backend(), selected) else {
             self.as_mut().rust_mut().previews.failed();
             return;
         };
         // Made here (it reads the window state on this thread); run on the worker.
-        let job = backend.preview(&ticked);
+        let job = backend.check(&selected);
         let handle = self.qt_thread();
         let started = start_worker(
-            "Diagnostics preview",
+            "Diagnostics check",
             Box::new(move || {
-                let preview = job();
+                let told = Mutex::new((Told::default(), handle.clone()));
+                let tell = |done: u64, total: u64, file: &str| {
+                    let mut told = told.lock().unwrap_or_else(|e| e.into_inner());
+                    if told.0.worth_telling(done, total, file) {
+                        let progress = Progress {
+                            done,
+                            total,
+                            file: file.to_owned(),
+                        };
+                        let _ = told.1.queue(move |model| model.check_progress(progress));
+                    }
+                };
+                let preview = job(&tell);
                 // The window closed meanwhile: nobody to show it to.
-                let _ = handle.queue(move |model| model.preview_arrived(preview));
+                let _ = handle.queue(move |model| model.check_arrived(preview));
             }),
         );
         if started.is_err() {
@@ -349,10 +477,15 @@ impl qobject::Diagnostics {
         }
     }
 
-    fn preview_arrived(mut self: Pin<&mut Self>, preview: Preview) {
+    fn check_progress(mut self: Pin<&mut Self>, progress: Progress) {
+        self.as_mut().rust_mut().previews.progress(progress);
+        self.preview_changed();
+    }
+
+    fn check_arrived(mut self: Pin<&mut Self>, preview: Preview) {
         if self.as_mut().rust_mut().previews.arrived(preview) {
-            // The ticks changed while it was worked out.
-            self.start_preview();
+            // The selection changed while it was worked out.
+            self.start_check();
         } else {
             self.preview_changed();
         }
@@ -373,16 +506,24 @@ impl qobject::Diagnostics {
         self.choice_changed();
     }
 
+    /// What the zip holds now: the selected files and the description.
+    fn selection(&self) -> Option<Selection> {
+        self.tree.as_ref().map(|tree| Selection {
+            files: tree.selected(),
+            description: self.description.clone(),
+        })
+    }
+
     fn save_async(mut self: Pin<&mut Self>, url: &QString) -> bool {
         let url = url.to_string();
-        let Some(ticked) = self.choice.as_ref().map(|c| c.ticked_ids()) else {
-            return false;
-        };
-        if self.choice.as_ref().is_some_and(|c| c.counting()) {
+        if !self.get_can_save() {
             return false;
         }
+        let Some(selection) = self.selection() else {
+            return false;
+        };
         if !self.choice.as_ref().is_some_and(|c| c.trace_first()) {
-            return self.write_now(&url, &ticked);
+            return self.write_now(&url, &selection);
         }
         // Trace first: the file is chosen now; tracing starts; the zip is written when the
         // countdown reaches zero.
@@ -444,33 +585,24 @@ impl qobject::Diagnostics {
         if let Some(timer) = self.as_mut().rust_mut().timer.take() {
             timer.cancel();
         }
-        let ticked = self
-            .choice
-            .as_ref()
-            .map(|c| c.ticked_ids())
-            .unwrap_or_default();
-        // The zip is collected (the trace is read) before tracing goes back.
-        self.as_mut().write_now(&dest, &ticked);
+        // The selection and description as they are now (the person may have changed them
+        // during the countdown); the zip is collected (the trace is read) before tracing goes
+        // back.
+        let selection = self.selection().unwrap_or_default();
+        self.as_mut().write_now(&dest, &selection);
         if let Some(c) = self.as_mut().rust_mut().choice.as_mut() {
             c.end_countdown();
         }
         self.choice_changed();
     }
 
-    fn write_now(mut self: Pin<&mut Self>, url: &str, ticked: &[String]) -> bool {
+    fn write_now(mut self: Pin<&mut Self>, url: &str, selection: &Selection) -> bool {
         let started = match self.as_mut().rust_mut().st.as_mut() {
-            Some(st) => st.save_async(url, ticked),
+            Some(st) => st.save_async(url, selection),
             None => return false,
         };
         self.deliver();
         started
-    }
-
-    fn sizes_arrived(mut self: Pin<&mut Self>, sizes: &[(String, u64)]) {
-        if let Some(c) = self.as_mut().rust_mut().choice.as_mut() {
-            c.set_sizes(sizes);
-        }
-        self.choice_changed();
     }
 
     fn finish(mut self: Pin<&mut Self>, ok: bool, message: &str) {
@@ -494,5 +626,25 @@ impl qobject::Diagnostics {
                 }
             }
         }
+    }
+}
+
+/// How often a check's progress goes to the window: when the file changes, or every 1% of the
+/// bytes, so a big log doesn't flood the window's thread.
+#[derive(Default)]
+struct Told {
+    file: String,
+    done: u64,
+}
+
+impl Told {
+    fn worth_telling(&mut self, done: u64, total: u64, file: &str) -> bool {
+        let step = (total / 100).max(1);
+        if file != self.file || done >= self.done + step || done == total {
+            self.file = file.to_owned();
+            self.done = done;
+            return true;
+        }
+        false
     }
 }
