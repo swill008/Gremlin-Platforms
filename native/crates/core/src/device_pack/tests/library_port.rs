@@ -107,9 +107,9 @@ fn a_calibration_that_cannot_be_used_is_left_out() {
     assert_eq!(
         notes,
         [
-            "Calibration for axes you didn't tick was left out: Axis 9.",
+            "Calibration for axes you didn't select was left out: Axis 9.",
             "Calibration that can't be used was left out: X Axis.",
-            "The Output View Appearance uses Slider 1, Slider 2, but you didn't tick those axes.",
+            "The Output View Appearance uses Slider 1, Slider 2, but you didn't select those axes.",
         ]
     );
     assert!(merged.get("pack").is_none());

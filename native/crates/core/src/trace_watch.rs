@@ -3,10 +3,10 @@
 //! Out-of-step check for control tracing (D-01-TRACE; 06
 //! S87, 01 S150).
 //!
-//! While tracing is on, once a second, for every device ticked for the check: (a) each
-//! ticked axis is read from the driver and compared with the last RAW value the program
+//! While tracing is on, once a second, for every device selected for the check: (a) each
+//! selected axis is read from the driver and compared with the last RAW value the program
 //! received; (b) each vJoy axis the trace saw written is read back and compared with what
-//! was written. Apart for over a second gives one OUT OF STEP warning per episode. A ticked
+//! was written. Apart for over a second gives one OUT OF STEP warning per episode. A selected
 //! stick with no input for 4 s gets one EVENT (info) per quiet spell. Reading only; never
 //! panics. The timer runs on the tracer's clock; the driver reads come from the program
 //! through [`WatchEnv`].
@@ -56,7 +56,7 @@ pub trait WatchEnv: Send + Sync {
     /// The vJoy axis as Windows sees it (its joystick in the driver's list), else what the
     /// output module holds; none when it can't be read.
     fn vjoy_read_back(&self, vjoy_id: u32, axis_id: u32) -> Option<f64>;
-    /// The control column of a ticked control (`trace.control_label`).
+    /// The control column of a selected control (`trace.control_label`).
     fn control_label(&self, device: DeviceKey, kind: Kind, index: u32) -> String;
 }
 
@@ -213,7 +213,7 @@ impl Watch {
         self.check_quiet(device, &dev, latest);
     }
 
-    /// One EVENT per quiet spell of a ticked stick (info only).
+    /// One EVENT per quiet spell of a selected stick (info only).
     fn check_quiet(&self, device: DeviceKey, dev: &WatchDevice, latest: Option<SystemTime>) {
         let Some(start_at) = latest.or_else(|| self.tracer.since()) else {
             return;

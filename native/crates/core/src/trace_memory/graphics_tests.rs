@@ -63,7 +63,7 @@ fn figures() -> GraphicsStats {
     }
 }
 
-/// A tracer with the given windows and graphics source, Windows ticked, Tracing on.
+/// A tracer with the given windows and graphics source, Windows selected, Tracing on.
 fn tracer(windows: Vec<WindowMemory>, graphics: Option<Arc<dyn GraphicsStatsSource>>) -> Tracer {
     let clock = VirtualClock::new(
         UNIX_EPOCH + Duration::from_secs(1_700_000_000),

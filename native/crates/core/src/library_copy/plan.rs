@@ -297,7 +297,7 @@ impl Copier<'_> {
             target = shown;
         }
         if !parts.iter().any(|p| PARTS.contains(&p.as_str())) {
-            return Err(OpResult::fail("Tick at least one part to copy."));
+            return Err(OpResult::fail("Select at least one part to copy."));
         }
         let (setup, pack, is_current) = if let Some(setup) = saved {
             let pack = self.lib.pack_path(source_key).unwrap_or_default();
@@ -652,7 +652,7 @@ impl Copier<'_> {
             !wires.is_empty()
         };
         if module.is_empty() && !(bind && !profiles.is_empty()) {
-            return OpResult::fail("The configuration has none of the parts you ticked.");
+            return OpResult::fail("The configuration has none of the parts you selected.");
         }
         let onto = Onto {
             guid: target_guid,
@@ -743,7 +743,7 @@ impl Copier<'_> {
                 self.take_back(&made, &[], &mut out);
                 out.ok = false;
                 out.error = if done.error.is_empty() {
-                    "None of the ticked profiles could be changed.".to_owned()
+                    "None of the selected profiles could be changed.".to_owned()
                 } else {
                     done.error.clone()
                 };

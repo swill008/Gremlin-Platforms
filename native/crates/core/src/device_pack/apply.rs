@@ -14,7 +14,7 @@ use super::*;
 
 impl<'a> PackImport<'a> {
     /// `apply_zip(path, target_name, selection, profile, record_undo=False, fresh,
-    /// target_guid)` over the pack file's bytes. Imports the ticked pieces onto
+    /// target_guid)` over the pack file's bytes. Imports the selected pieces onto
     /// `target_name`; `profile` is the profile the wires go into (None: none is open).
     /// The caller records the undo from the answer's `files` and `wires`.
     pub fn apply_zip(
@@ -180,7 +180,7 @@ impl<'a> PackImport<'a> {
         }
         let chosen: HashSet<String> = selection.items.iter().cloned().collect();
         if chosen.is_empty() {
-            return ApplyOutcome::fail("Tick at least one piece to import.");
+            return ApplyOutcome::fail("Select at least one piece to import.");
         }
         let folder_name = |n: &str| self.store.folder_name_for(n);
         let mut moves = output_moves(&loaded.outputs, &selection.outputs, &folder_name);
@@ -487,7 +487,7 @@ impl<'a> PackImport<'a> {
             .join("\n\n");
         notes.extend(wire_notes);
         if notes.is_empty() {
-            return ApplyOutcome::fail("Nothing in the file matches the pieces you ticked. Tick other pieces, then try again.");
+            return ApplyOutcome::fail("Nothing in the file matches the pieces you selected. Select other pieces, then try again.");
         }
         if files.is_empty() && wires_undo.is_none() {
             // Nothing was written (an output that couldn't be, wires that weren't).

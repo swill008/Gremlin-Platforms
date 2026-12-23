@@ -932,7 +932,7 @@ impl Held {
 }
 
 /// One OUTPUT line for a mouse write (Map to Mouse and a macro's mouse steps both come
-/// through [`Outputs`]): "Mouse Left button = pressed · written", for a ticked current input.
+/// through [`Outputs`]): "Mouse Left button = pressed · written", for a selected current input.
 ///
 /// `line` builds the (what, value) pair only when Tracing is on: nothing is built or formatted
 /// with it off.

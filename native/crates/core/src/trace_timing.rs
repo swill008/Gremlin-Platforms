@@ -3,7 +3,7 @@
 //! Timing probes: input delay per hop,
 //! summarised as TIMING lines in `trace.log`.
 //!
-//! Active only while Tracing is on and the Timing row is ticked ([`Tracer::timing_on`]).
+//! Active only while Tracing is on and the Timing row is selected ([`Tracer::timing_on`]).
 //! Off, each hop costs one atomic load. No per-event lines: one summary line every
 //! [`INTERVAL`] while there were events (and at Tracing off), plus one stall line per
 //! episode when the queue wait passes [`STALL_MS`]. Nothing here panics into the input
@@ -311,7 +311,7 @@ impl Tracer {
         self.timing_data().cpu = reader;
     }
 
-    /// Timing is on: Tracing on and the Timing row ticked (one atomic load).
+    /// Timing is on: Tracing on and the Timing row selected (one atomic load).
     pub fn timing_fast(&self) -> bool {
         self.inner.timing_flag.load(Ordering::Acquire)
     }

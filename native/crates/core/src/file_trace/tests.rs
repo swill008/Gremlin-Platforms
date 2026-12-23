@@ -20,7 +20,7 @@ use crate::trace::{Line, FILE};
 /// The program's tracer is one for the whole test run: these tests take turns with it.
 static GLOBAL_TRACER: Mutex<()> = Mutex::new(());
 
-/// The program's tracer on with the Files row ticked; unticked and off again at the end.
+/// The program's tracer on with the Files row selected; cleared and off again at the end.
 struct FilesRowOn;
 
 impl FilesRowOn {
@@ -112,7 +112,7 @@ fn unticked_a_write_gives_no_line_and_ticked_exactly_one() {
     );
     assert!(!lines[0].warning);
 
-    // Ticked but tracing off: still nothing.
+    // Selected but tracing off: still nothing.
     tracer.set_enabled(false);
     written_to(&tracer, Location::caller(), &path, 10, None);
     assert_eq!(file_lines(&tracer.lines()).len(), 1);

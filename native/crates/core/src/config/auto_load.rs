@@ -8,7 +8,7 @@ use super::*;
 
 const AUTO_LOADING: (&str, &str, &str) = ("profile", "automation", "entries-auto-loading");
 
-/// The rows of "Auto-load profiles": `(profile path, program or pattern, ticked)`.
+/// The rows of "Auto-load profiles": `(profile path, program or pattern, selected)`.
 fn auto_loading_rows(config: &Config) -> Result<Vec<(String, String, bool)>> {
     let Value::Json(Json::Array(rows)) =
         config.value(AUTO_LOADING.0, AUTO_LOADING.1, AUTO_LOADING.2)?
@@ -33,7 +33,7 @@ fn json_text(value: &Json) -> String {
         .map_or_else(|| value.to_string(), str::to_owned)
 }
 
-/// The profile ticked for exactly this program, or none.
+/// The profile selected for exactly this program, or none.
 pub fn get_profile(config: &Config, exec_path: &str) -> Result<Option<String>> {
     Ok(auto_loading_rows(config)?
         .into_iter()
@@ -41,7 +41,7 @@ pub fn get_profile(config: &Config, exec_path: &str) -> Result<Option<String>> {
         .map(|(profile, _, _)| profile))
 }
 
-/// The profile for this program: the exact one first, then the first ticked pattern (rows sorted
+/// The profile for this program: the exact one first, then the first selected pattern (rows sorted
 /// by the pattern in lower case) that matches anywhere in the path, ignoring case. A blank
 /// row, one that names a real file (exact only) and a pattern that is not valid match nothing.
 pub fn get_profile_with_regex(config: &Config, exec_path: &str) -> Result<Option<String>> {

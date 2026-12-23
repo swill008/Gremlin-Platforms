@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Control tracing: while it is on, each ticked
+//! Control tracing: while it is on, each selected
 //! control is followed from the driver (RAW) through the wiring (WIRING) to the output
 //! (OUTPUT/BLOCKED), with EVENT, HIDHIDE, SCREEN SAVER, OSC, WINDOW, TIMING, RESPONSE, MEMORY
 //! (`trace_memory`) and OUT OF STEP lines, and the seven rows of 01 S225 ([`Row`]: API, FRAMES,
@@ -13,7 +13,7 @@
 //! is opened. Nothing here panics into the caller. Axis lines are rate limited like the
 //! Input Monitor: at most one per axis interval, the latest value in between kept and
 //! written when the stick goes still. Time comes from the [`Clock`]; a device is its
-//! UUID as a `u128`; control labels are built by the caller (only for a ticked control,
+//! UUID as a `u128`; control labels are built by the caller (only for a selected control,
 //! so a closure is taken). No Windows calls.
 
 use std::cell::Cell;
@@ -90,8 +90,8 @@ pub const FILE_NAME: &str = "trace.log";
 pub const AXIS_RATE_TEXT: &str = "Axis lines is 0.1 to 50 per second";
 /// The same drop/refusal (or log line) is written at most this many times per Run.
 pub const REPEAT_LIMIT: u32 = 10;
-pub const OSC_REPEAT_NOTE: &str = "(repeated; further lines not shown until the next Run)";
-pub const LOG_REPEAT_NOTE: &str = "(further lines like this not logged until the next Run)";
+pub const OSC_REPEAT_NOTE: &str = "(repeated; further lines not shown until the profile is started again)";
+pub const LOG_REPEAT_NOTE: &str = "(further lines like this not logged until the profile is started again)";
 /// Counter tables are cleared when they reach this size (memory bound).
 const MAX_KEYS: usize = 4096;
 /// The OSC module's device id.
@@ -352,7 +352,7 @@ struct State {
     response_parts: BTreeSet<ResponsePart>,
     memory_parts: BTreeSet<MemoryPart>,
     qt_categories: BTreeSet<QtCategory>,
-    /// The ticked rows of 01 S225 (`rows`).
+    /// The selected rows of 01 S225 (`rows`).
     rows: BTreeSet<Row>,
     /// `QT_LOGGING_RULES` is set outside the program and overrides the Qt categories ticks.
     qt_rules_outside: bool,
@@ -417,16 +417,16 @@ impl Drop for RunHintReset<'_> {
 
 pub(crate) struct Inner {
     enabled: AtomicBool,
-    /// Tracing on and Timing ticked, for the timing hops' one atomic load.
+    /// Tracing on and Timing selected, for the timing hops' one atomic load.
     pub(crate) timing_flag: AtomicBool,
     pub(crate) timing: crate::trace_timing::Timing,
     /// The Response Times row (gripe 16): steps, freezes.
     response: Response,
-    /// Tracing on and a Memory part that follows events ticked: the events' one atomic load.
+    /// Tracing on and a Memory part that follows events selected: the events' one atomic load.
     pub(crate) memory_flag: AtomicBool,
     /// The Memory row's sources, sampler and kept lines (`trace_memory`).
     pub(crate) memory: crate::trace_memory::Memory,
-    /// Tracing on and each ticked [`Row`], one bit each: a row hook's one atomic load.
+    /// Tracing on and each selected [`Row`], one bit each: a row hook's one atomic load.
     rows_flag: AtomicU8,
     /// 0 none, 1 stopped, 2 started; set while the Program section of the
     /// snapshot is written after a Profile started/stopped line. Outside the state lock: a

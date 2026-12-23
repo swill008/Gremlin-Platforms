@@ -28,7 +28,7 @@ pub enum Notice {
 /// Where the program wants [`Notice`]s sent. Called outside every lock of the module layer.
 pub type NoticeSink = Arc<dyn Fn(&Notice) + Send + Sync>;
 
-/// A ticked input's name for the trace's control column (the short device name
+/// A selected input's name for the trace's control column (the short device name
 /// plus "X Axis" / "Button n" / "Hat n"); the app knows the names.
 pub type ControlLabeler = Arc<dyn Fn(trace::DeviceKey, trace::Kind, u32) -> String + Send + Sync>;
 

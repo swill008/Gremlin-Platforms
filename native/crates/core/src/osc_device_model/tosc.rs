@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! The model's TouchOSC import (the preview, the import and the slots `previewTouchOsc`,
-//! `importTouchOsc`, 09 S162): the reader's rows ([`crate::osc_tosc`]) shown as a ticked list, then
+//! `importTouchOsc`, 09 S162): the reader's rows ([`crate::osc_tosc`]) shown as a selected list, then
 //! added through `add_input` like Import's lines.
 
 use std::path::Path;
@@ -78,7 +78,7 @@ pub fn touchosc_rows(tracer: &Tracer, path_or_url: &str) -> (Vec<ToscRow>, Vec<S
 }
 
 impl OscDevice {
-    /// `touchosc_preview(path_or_url)`: the list shown before adding, each row ticked unless
+    /// `touchosc_preview(path_or_url)`: the list shown before adding, each row selected unless
     /// an input already answers it.
     pub fn touchosc_preview(&self, path_or_url: &str) -> Value {
         let (rows, skipped, error) = touchosc_rows(&self.tracer, path_or_url);
@@ -149,7 +149,7 @@ impl OscDevice {
         (added, lines.join("\n"))
     }
 
-    /// The slot `importTouchOsc(path, chosen)`: adds the ticked rows as Import does, one page
+    /// The slot `importTouchOsc(path, chosen)`: adds the selected rows as Import does, one page
     /// Undo step; the answer text and the input to select (the last one added).
     pub fn import_touchosc_inputs(
         &self,

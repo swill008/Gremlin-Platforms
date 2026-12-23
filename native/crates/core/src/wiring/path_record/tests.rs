@@ -197,7 +197,7 @@ fn button(stick: &str, id: u32, pressed: bool) -> Event {
     )
 }
 
-/// A wiring in `mode` whose Trace tab is on with buttons 1 and 2 ticked; the Path row as
+/// A wiring in `mode` whose Trace tab is on with buttons 1 and 2 selected; the Path row as
 /// `path` says.
 fn traced(mode: &str, path: bool) -> (Wiring, Tracer) {
     let clock = VirtualClock::new(
@@ -263,7 +263,7 @@ impl RunObserver for Watch {
 
 // ---- 06 S196: the Path row -----------------------------------------------------------------
 
-/// 06 S196: with the Path row and the control ticked, a button whose binding's condition is
+/// 06 S196: with the Path row and the control selected, a button whose binding's condition is
 /// false writes one PATH line, and its record says "condition false" for that binding and
 /// "another mode" for the binding in the other mode; the control column is the device's
 /// name. Fails on the old code: there is no Path row, no PATH point and no record.
@@ -340,8 +340,8 @@ fn an_xbox_output_has_no_claim_step() {
     assert_eq!(record.outputs, ["Xbox 1 a"]);
 }
 
-/// 06 S196: with the Path row unticked (tracing on, the control ticked) the wiring's check
-/// allocates nothing and no record is built for an event; ticked, one is. Fails on the old
+/// 06 S196: with the Path row cleared (tracing on, the control selected) the wiring's check
+/// allocates nothing and no record is built for an event; selected, one is. Fails on the old
 /// code: there is no Path row or record to count.
 #[test]
 fn unticked_the_path_row_builds_nothing_and_allocates_nothing() {
@@ -353,11 +353,11 @@ fn unticked_the_path_row_builds_nothing_and_allocates_nothing() {
         let none = w.dispatch.path_begin(ticked);
         assert!(none.is_none());
     });
-    assert_eq!(made, 0, "the unticked check allocated");
+    assert_eq!(made, 0, "the cleared check allocated");
     let before = records_built();
     w.process_event(button(STICK, 2, true));
     w.process_event(button(STICK, 2, false));
-    assert_eq!(records_built(), before, "a record was built while unticked");
+    assert_eq!(records_built(), before, "a record was built while cleared");
     assert!(path_lines(&tracer).is_empty());
     tracer.set_row(Row::Path, true);
     w.process_event(button(STICK, 2, true));
@@ -493,7 +493,7 @@ fn explain_takes_the_programs_name_for_a_device_the_profile_does_not_name() {
     );
 }
 
-/// 06 S196 with 01 S225 ("Unticked means off"): an action's note while no record is built
+/// 06 S196 with 01 S225 ("Cleared means off"): an action's note while no record is built
 /// makes no text and allocates nothing; while one is built it is kept. A false condition with
 /// no words of its own has no bracket. Fails on the old code: `note_reason` took a ready
 /// `Reason`, so the action made its text before the check, and an empty condition gave "()".

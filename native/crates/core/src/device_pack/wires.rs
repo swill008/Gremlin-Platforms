@@ -24,7 +24,7 @@ use std::collections::HashSet;
 use super::*;
 
 impl<'a> PackImport<'a> {
-    /// `_plan_wires(wires, chosen, limits)`: what importing the ticked modes would write,
+    /// `_plan_wires(wires, chosen, limits)`: what importing the selected modes would write,
     /// before anything changes.
     pub fn plan_wires(
         &self,
@@ -143,7 +143,7 @@ impl<'a> PackImport<'a> {
         plan
     }
 
-    /// The pack's action ids the profile still holds once the ticked
+    /// The pack's action ids the profile still holds once the selected
     /// modes' wires are gone, each with the new id the import gives it. An action the same
     /// device's other modes still use, unchanged, keeps its id: it stays shared (08 S69).
     /// `draft_held()` (actions an open editor holds) is not known here, so none are kept for
@@ -264,7 +264,7 @@ impl<'a> PackImport<'a> {
         Ok(())
     }
 
-    /// Replaces the device's wires and actions in each ticked mode with
+    /// Replaces the device's wires and actions in each selected mode with
     /// the pack's. Returns the notes and what Restore Import needs. All or nothing: when a
     /// step fails, everything it made or replaced is put back as it was (08 S79).
     #[allow(clippy::too_many_arguments)]

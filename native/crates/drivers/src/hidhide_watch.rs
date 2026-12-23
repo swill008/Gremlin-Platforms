@@ -3,9 +3,9 @@
 //! The HidHide watch for control tracing (D-01-TRACE, contract item 7b-d).
 //!
 //!
-//! While tracing is on and the HidHide row is ticked, every [`INTERVAL`] (and soon after a
+//! While tracing is on and the HidHide row is selected, every [`INTERVAL`] (and soon after a
 //! device change) it reads HidHide's real state (cloak, mode, app list, device list),
-//! compares it with the last read and with the program's saved setup, and checks every ticked
+//! compares it with the last read and with the program's saved setup, and checks every selected
 //! stick is on the hidden list under its current Windows instance path. A change the program
 //! made itself (the driver's marks) is named "by Gremlin-Platforms"; any other is a HIDHIDE
 //! warning. HidHide held by another program gives one line and is read again when free.
@@ -504,7 +504,7 @@ impl HidHideWatch {
 
     /// `install()`: follows tracing on and off from now on (the watch runs while it is on).
     /// Safe to call again. HidHide is only read while tracing is on with the HidHide row
-    /// ticked.
+    /// selected.
     pub fn install(&self) {
         let first = !std::mem::replace(&mut lock(&self.inner.run).installed, true);
         if first {
@@ -879,7 +879,7 @@ impl HidHideWatch {
         rows
     }
 
-    /// Each ticked stick that isn't on the hidden list under its current instance path.
+    /// Each selected stick that isn't on the hidden list under its current instance path.
     fn not_hidden(&self, devices: Option<&[String]>) -> Result<Ordered, String> {
         let mut out = Ordered::new();
         let Some(devices) = devices else {

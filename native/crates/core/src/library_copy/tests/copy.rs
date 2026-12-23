@@ -99,8 +99,8 @@ fn copy_refusals() {
         &[],
         &Choices::default(),
     );
-    assert_eq!(r.error, "Tick at least one part to copy.");
-    // Only bindings and no profile: nothing of what was ticked.
+    assert_eq!(r.error, "Select at least one part to copy.");
+    // Only bindings and no profile: nothing of what was selected.
     let r = rig.copier().copy(
         &key,
         "Stick B",
@@ -112,7 +112,7 @@ fn copy_refusals() {
     );
     assert_eq!(
         r.error,
-        "The configuration has none of the parts you ticked."
+        "The configuration has none of the parts you selected."
     );
     // The autosave fails: nothing is changed.
     lock(&rig.build.fail).push("Stick B".to_owned());

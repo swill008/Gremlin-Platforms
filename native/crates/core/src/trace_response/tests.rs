@@ -27,7 +27,7 @@ fn lines(t: &Tracer) -> Vec<String> {
         .collect()
 }
 
-/// The row ticked and Tracing on, with a trace.log: what it holds is in [`file`].
+/// The row selected and Tracing on, with a trace.log: what it holds is in [`file`].
 fn traced() -> (Tracer, VirtualClock) {
     static NEXT: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
     let clock = VirtualClock::new(
@@ -125,7 +125,7 @@ fn a_fast_step_writes_nothing() {
     assert!(lines(&t).is_empty());
 }
 
-/// The row is off until the user ticks it and turns Tracing on (user, 2026-12-15: "we need to
+/// The row is off until the user selects it and turns Tracing on (user, 2026-12-15: "we need to
 /// put this behind the tracing tool"): no step is measured, no beat or sample is taken, and
 /// nothing is kept to be shown later.
 #[test]
@@ -160,8 +160,8 @@ fn nothing_is_measured_unless_tracing_is_on_and_a_part_is_ticked() {
     }
 }
 
-/// Only a ticked part is measured; what runs inside its step is part of it, and a ticked step
-/// inside one that is not ticked has its own line.
+/// Only a selected part is measured; what runs inside its step is part of it, and a selected step
+/// inside one that is not selected has its own line.
 #[test]
 fn only_the_ticked_parts_are_measured() {
     let (t, clock) = tracer();
@@ -397,7 +397,7 @@ fn the_three_new_rows_exist_and_start_unticked() {
     for key in ["device-answers", "lists-cards", "live-log"] {
         let name = format!("response-times/{key}");
         let row = rows.iter().find(|c| c.name == name).expect(&name);
-        assert!(!row.ticked, "{name} starts unticked");
+        assert!(!row.ticked, "{name} starts cleared");
     }
     assert!(t.response_ticked().is_empty());
     assert!(t.set_category("response-times/live-log", true));
@@ -451,7 +451,7 @@ fn the_listed_steps_are_in_their_new_areas() {
     }
 }
 
-/// A step of an unticked new area writes nothing; ticked, it writes its line.
+/// A step of an cleared new area writes nothing; selected, it writes its line.
 #[test]
 fn a_new_area_writes_only_when_it_is_ticked() {
     let (t, clock) = tracer();
@@ -962,10 +962,10 @@ fn a_slow_run_start_on_the_input_thread_is_its_own_line_with_its_parts() {
     assert_eq!(
         lines(&t),
         [
-            "Start the Run: 3005 ms",
-            "    Load the scripts for the Run: 2000 ms",
-            "    Open the output devices for the Run: 700 ms",
-            "    Build the Run's wiring: 300 ms",
+            "Start the profile: 3005 ms",
+            "    Load the scripts for the profile: 2000 ms",
+            "    Open the output devices for the profile: 700 ms",
+            "    Build the profile's wiring: 300 ms",
             "    Write the vJoy initial values: 5 ms",
         ]
     );

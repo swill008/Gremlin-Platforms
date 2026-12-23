@@ -107,8 +107,8 @@ impl ScreenSaverMode {
         }
     }
 
-    /// The ticked devices (S28): keyboard and mouse input from any other device doesn't
-    /// count; program input always does. None ticked holds both timers (S31).
+    /// The selected devices (S28): keyboard and mouse input from any other device doesn't
+    /// count; program input always does. None selected holds both timers (S31).
     pub fn set_wake_devices(&self, physical_ids: &[String]) {
         let ids: HashSet<String> = physical_ids
             .iter()
@@ -118,7 +118,7 @@ impl ScreenSaverMode {
         let n = ids.len();
         self.input.set_wake_ids(Some(ids.clone()));
         self.with(|i| i.wake = Some(ids));
-        self.trace(&format!("wake devices: {n} ticked"));
+        self.trace(&format!("wake devices: {n} selected"));
     }
 
     /// Each key or button press from any device reaches `listener(physical_id, kind)` on

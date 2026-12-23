@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! The seven Trace rows of 01 S225, after the Memory and Qt categories rows: API, Redraws,
-//! Path, User actions, System, Plugin activity and Files. Each is one tick, unticked by default
+//! Path, User actions, System, Plugin activity and Files. Each is one tick, cleared by default
 //! and saved like the others (`debug/trace/rows`). The tracer only keeps the ticks and writes
 //! the lines; each row's owner hooks, reads and times its own events, and checks
-//! [`Tracer::row_on`] first: one atomic load, so an unticked row (or Tracing off) costs one
+//! [`Tracer::row_on`] first: one atomic load, so an cleared row (or Tracing off) costs one
 //! check per event and nothing else.
 
 use super::*;
@@ -93,12 +93,12 @@ impl Tracer {
         self.state().rows.contains(&row)
     }
 
-    /// The ticked rows, in order.
+    /// The selected rows, in order.
     pub fn rows_ticked(&self) -> Vec<Row> {
         self.state().rows.iter().copied().collect()
     }
 
-    /// Ticks or unticks a row; saved; on_change hooks run (an owner starts or stops what it
+    /// Selects or clears a row; saved; on_change hooks run (an owner starts or stops what it
     /// hooks there).
     pub fn set_row(&self, row: Row, on: bool) {
         {
@@ -114,7 +114,7 @@ impl Tracer {
         self.run_hooks();
     }
 
-    /// Tracing is on and the row is ticked: one atomic load, every hook's first and only check
+    /// Tracing is on and the row is selected: one atomic load, every hook's first and only check
     /// while the row is off.
     pub fn row_on(&self, row: Row) -> bool {
         self.inner.rows_flag.load(Ordering::Acquire) & row.bit() != 0
@@ -129,7 +129,7 @@ impl Tracer {
             .add(row.point(), control, detail, warning, None);
     }
 
-    /// Keeps the mask [`row_on`](Self::row_on) reads: the ticked rows while Tracing is on, else
+    /// Keeps the mask [`row_on`](Self::row_on) reads: the selected rows while Tracing is on, else
     /// none. Worked out and stored under the state lock, so the last change wins.
     pub(super) fn rows_sync(&self) {
         let s = self.state();

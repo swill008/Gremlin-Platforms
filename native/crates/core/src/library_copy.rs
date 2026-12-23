@@ -54,7 +54,7 @@ fn part_items(part: &str) -> &'static [&'static str] {
         _ => &[],
     }
 }
-/// Put back by Undo too (a Copy leaves them unticked, as the pack window does).
+/// Put back by Undo too (a Copy leaves them cleared, as the pack window does).
 const MAP_SETTINGS: [&str; 2] = ["in.mapview", "in.print"];
 const LOGICAL_ITEM: &str = "in.logical";
 const OSC_ITEM: &str = "in.osc";

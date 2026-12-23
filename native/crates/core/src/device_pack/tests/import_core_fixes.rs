@@ -150,7 +150,7 @@ fn calibration_of_an_axis_that_is_not_chosen_is_said() {
     assert!(
         notes
             .iter()
-            .any(|n| n.starts_with("Calibration for axes you didn't tick was left out:")),
+            .any(|n| n.starts_with("Calibration for axes you didn't select was left out:")),
         "{notes:?}"
     );
 }
@@ -201,7 +201,7 @@ fn an_import_that_changes_nothing_is_found_on_the_first_import_too() {
     ));
 
     // Wires that send to a Logical Device input this profile lacks: with "Create missing"
-    // off nothing is made, so nothing changes; ticked, the input is a change.
+    // off nothing is made, so nothing changes; selected, the input is a change.
     let plan = Plan {
         modes: vec!["Default".into()],
         missing_logical: vec![("button".into(), 5, String::new())],

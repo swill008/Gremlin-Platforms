@@ -41,7 +41,7 @@ fn test_unticked_device_input_does_not_count() {
         (st.last_reset_by.as_str(), st.last_reset_kind.as_str()),
         ("Razer BlackWidow V3", "keyboard")
     );
-    assert!(e.has("not counted: G502 HERO Gaming Mouse (mouse) is not ticked"));
+    assert!(e.has("not counted: G502 HERO Gaming Mouse (mouse) is not selected"));
 }
 
 #[test]
@@ -357,7 +357,7 @@ fn test_detection_leaves_the_listener_to_the_mode() {
 fn test_trace_wake_devices_not_counted_and_press() {
     let e = wake_env();
     e.mode.set_wake_devices(&[KB_ID.into()]);
-    assert!(e.lines().iter().any(|l| l == "wake devices: 1 ticked"));
+    assert!(e.lines().iter().any(|l| l == "wake devices: 1 selected"));
     e.mode
         .set_press_listener(Some(Arc::new(|_: &str, _: &str| {})));
     e.mode.apply(&both());
@@ -365,7 +365,7 @@ fn test_trace_wake_devices_not_counted_and_press() {
         e.note(Some(MOUSE), "mouse", false, false);
     }
     e.run(1);
-    let line = "not counted: G502 HERO Gaming Mouse (mouse) is not ticked";
+    let line = "not counted: G502 HERO Gaming Mouse (mouse) is not selected";
     assert_eq!(e.count(line), 1);
     e.note(Some(KB), "keyboard", true, false);
     e.run(1);

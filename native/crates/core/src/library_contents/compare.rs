@@ -335,7 +335,7 @@ fn setup(left: &Contents, right: &Contents) -> Vec<DiffRow> {
         (!canon.is_empty()).then_some((text, canon))
     };
     let (a, b) = (ticked(left, &here), ticked(right, &there));
-    out.extend(row("Ticked controls", a, b));
+    out.extend(row("Selected controls", a, b));
     let image = |side: &Contents, doc: &Doc| {
         let stored = doc.get("deviceImage").and_then(Value::as_str)?;
         (!stored.trim().is_empty()).then(|| (plain("Picture"), side.picture_digest(stored)))

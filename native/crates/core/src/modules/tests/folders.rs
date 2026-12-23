@@ -149,7 +149,7 @@ pub(super) fn dir_for(base: &Path, ctx: &DeviceContext, name: &str, guid: &str) 
 
 /// 03 S151: the controls of a stick that isn't plugged in, from its folder. The stored axis
 /// ids win; without them the list is whole only when no other axes are possible; with no
-/// numbers at all it is what the module file ticks and names, never more.
+/// numbers at all it is what the module file selects and names, never more.
 #[test]
 fn an_unplugged_sticks_controls_come_from_its_folder() {
     let base = temp_folder("known");
@@ -163,12 +163,12 @@ fn an_unplugged_sticks_controls_come_from_its_folder() {
         (only.axes, only.buttons, only.hats, only.complete),
         (vec![1, 7], vec![1, 4, 9], vec![], false)
     );
-    // Three axes, two ticked: which the third is isn't known.
+    // Three axes, two selected: which the third is isn't known.
     store_controls(&base, "Stick", &a, "Stick", (12, 3, 1));
     let part = known_controls(&folder);
     assert_eq!((part.axes, part.complete), (vec![1, 7], false));
     assert_eq!((part.buttons.len(), part.hats), (12, vec![1]));
-    // As many as are ticked, or all eight: no doubt.
+    // As many as are selected, or all eight: no doubt.
     store_controls(&base, "Stick", &a, "Stick", (12, 2, 1));
     assert_eq!(
         known_controls(&folder),
@@ -191,7 +191,7 @@ fn an_unplugged_sticks_controls_come_from_its_folder() {
         known_controls(&folder),
         KnownControls::full(vec![1, 2, 7], 12, 1)
     );
-    // A ticked or named control the stored numbers leave out is listed all the same.
+    // A selected or named control the stored numbers leave out is listed all the same.
     store_controls(&base, "Stick", &a, "Stick", (3, 8, 1));
     assert_eq!(known_controls(&folder).buttons, vec![1, 2, 3, 4, 9]);
 }
@@ -257,7 +257,7 @@ fn a_folder_of_another_stick_is_taken_by_name_only_when_it_fits() {
     );
 }
 
-/// The same stick comes back with a new id and the user had unticked controls in its
+/// The same stick comes back with a new id and the user had cleared controls in its
 /// module file: its numbers are the stored ones, so it keeps its folder.
 #[test]
 fn a_stick_with_a_new_id_and_unticked_controls_keeps_its_folder() {

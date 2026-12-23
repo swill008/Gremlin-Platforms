@@ -10,16 +10,16 @@
 //! what no step covered), in the Trace tab and `trace.log`.
 //!
 //! The row is a trace row like the others: nothing is measured, sampled or kept unless
-//! Tracing is on and a part is ticked ([`Response::watch`]). A step of a ticked part is
+//! Tracing is on and a part is selected ([`Response::watch`]). A step of a selected part is
 //! measured with every step inside it.
 //!
 //! A freeze of the main thread is found by the program's heartbeat ([`Response::main_beat`],
 //! called from the window thread every 250 ms): a beat that comes [`FREEZE_MS`] or more
 //! after the one before it writes the length of the gap and the step that ran in it, or
 //! the last step before it when no step was running. That needs no step to cover the freeze,
-//! only one ticked part that [`Part::freezes`] (Log When Not Responding is its own option).
+//! only one selected part that [`Part::freezes`] (Log When Not Responding is its own option).
 //! The two ticks Calls per window open and Startup (01 S229, S230) measure only their own
-//! steps: ticked alone, they start no freeze detection and no stack sampling (setting 38).
+//! steps: selected alone, they start no freeze detection and no stack sampling (setting 38).
 //! Every Startup step is written, whatever its length (the start split into its parts), and
 //! [`startup_figure`] writes the one figure from the process start to the logs opening.
 //!
@@ -152,7 +152,7 @@ fn sample_lines(freeze: &Freeze) -> Vec<String> {
 }
 
 /// The nine ticks of the row (01 S205 D-TRACE-RESPONSE-ROWS added the three after Devices, 01
-/// S225 the last two; every one is unticked by default).
+/// S225 the last two; every one is cleared by default).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub enum Part {
     DeviceMaps,
@@ -434,11 +434,11 @@ pub const STEPS: &[Step] = &[
     step("pack.import", F, "Import a device pack"),
     step("pack.export_build", F, "Build a device pack"),
     step("pack.export_write", F, "Write and check a device pack"),
-    step("run.start", F, "Start the Run"),
-    step("run.stop", F, "Stop the Run"),
-    step("run.scripts_load", F, "Load the scripts for the Run"),
-    step("run.build", F, "Build the Run's wiring"),
-    step("run.open_outputs", F, "Open the output devices for the Run"),
+    step("run.start", F, "Start the profile"),
+    step("run.stop", F, "Stop the profile"),
+    step("run.scripts_load", F, "Load the scripts for the profile"),
+    step("run.build", F, "Build the profile's wiring"),
+    step("run.open_outputs", F, "Open the output devices for the profile"),
     step("run.initial_values", F, "Write the vJoy initial values"),
     // Devices.
     step("dev.scan", D, "Scan the devices"),
@@ -478,7 +478,7 @@ pub const STEPS: &[Step] = &[
         Part::Startup,
         "control API, OSC and plugins started",
     ),
-    step("startup.run", Part::Startup, "Run started"),
+    step("startup.run", Part::Startup, "Profile started"),
     // A window or page open's steps (01 S229).
     step(
         "open.command",
@@ -611,20 +611,20 @@ impl Response {
         self.watched.load(Ordering::Acquire) == 0
     }
 
-    /// A ticked part starts the freeze detection: the beats, the main thread's notes and the
+    /// A selected part starts the freeze detection: the beats, the main thread's notes and the
     /// samples are kept only then.
     fn freezing(&self) -> bool {
         self.watched.load(Ordering::Acquire) & FREEZE_BITS != 0
     }
 
-    /// Whether the step `id` is of a ticked part.
+    /// Whether the step `id` is of a selected part.
     fn watches(&self, id: &str) -> bool {
         let bits = self.watched.load(Ordering::Acquire);
         bits != 0 && step_of(id).is_some_and(|step| bits & step.part.bit() != 0)
     }
 
     /// A step that names what it is about (the window or page) starts on this thread.
-    /// Not measured when its part is not ticked, unless it runs inside a measured step.
+    /// Not measured when its part is not selected, unless it runs inside a measured step.
     pub(crate) fn begin_detail(&self, id: &'static str, detail: &str) {
         if self.off() || (OPEN.with(|open| open.borrow().is_empty()) && !self.watches(id)) {
             return;
@@ -1130,7 +1130,7 @@ pub fn exit_freeze() {
 
 /// The start's one figure (01 S230): the time from `process_start` to now, the logs having
 /// opened and Keep tracing on having turned Tracing on (`restore_trace`). Written once, only
-/// while Tracing is on and Startup is ticked; otherwise nothing is kept.
+/// while Tracing is on and Startup is selected; otherwise nothing is kept.
 pub fn startup_figure(tracer: &Tracer, process_start: SystemTime) {
     if !tracer.enabled() || !tracer.response_ticked().contains(&Part::Startup) {
         return;

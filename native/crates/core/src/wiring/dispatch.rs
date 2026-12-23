@@ -332,7 +332,7 @@ impl Dispatch {
         if let Some((device, kind, index)) = traced {
             self.trace_wiring(&event, device, kind, index, &natives);
         }
-        // Path row (06 S196): one check while unticked, nothing built.
+        // Path row (06 S196): one check while cleared, nothing built.
         let mut path = self.path_begin(traced);
         self.run_callbacks(outputs, &event, &natives, path.as_mut());
         if let Some(builder) = path {
@@ -343,7 +343,7 @@ impl Dispatch {
         }
     }
 
-    /// A reason record for this input: while the Path row and the control are ticked (axes
+    /// A reason record for this input: while the Path row and the control are selected (axes
     /// at the axis rate limit), or while an observer wants every record.
     pub(super) fn path_begin(
         &mut self,
@@ -357,7 +357,7 @@ impl Dispatch {
         Some(PathBuilder::new(self.run_scope.clock(), line))
     }
 
-    /// The Path row is ticked and, for an axis, its last PATH line is older than the axis
+    /// The Path row is selected and, for an axis, its last PATH line is older than the axis
     /// rate allows (01 S148).
     fn path_row_due(&mut self, device: trace::DeviceKey, kind: trace::Kind, index: u32) -> bool {
         let tracer = self.trace_tap.tracer();
@@ -389,7 +389,7 @@ impl Dispatch {
     }
 
     /// `trace_ticked`: the stick input's (device, kind, index) when tracing is on and it is
-    /// ticked, or an OSC input while the OSC Inputs area is ticked.
+    /// selected, or an OSC input while the OSC Inputs area is selected.
     fn trace_ticked(&self, event: &Event) -> Option<(trace::DeviceKey, trace::Kind, u32)> {
         let tracer = self.trace_tap.tracer();
         if !tracer.enabled() {

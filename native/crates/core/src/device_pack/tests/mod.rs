@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Mirrors `test/unit/test_device_pack_import` (a ticked mode replaces the device's
+//! Mirrors `test/unit/test_device_pack_import` (a selected mode replaces the device's
 //! wires, other devices keep theirs, a failed picture puts everything back, the notes),
 //! `test_library_pack_robust` (a pack read refuses what it can't read) and
 //! `test_device_zip` (`read_gmap`'s refusals), and compares the module files and

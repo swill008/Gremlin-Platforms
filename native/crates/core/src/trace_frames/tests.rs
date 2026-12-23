@@ -17,7 +17,7 @@ struct Rig {
     frames: Frames,
 }
 
-/// Tracing on and, with `ticked`, the Redraws row; the clock starts on a whole second.
+/// Tracing on and, with `selected`, the Redraws row; the clock starts on a whole second.
 fn rig(ticked: bool) -> Rig {
     let clock = VirtualClock::new(
         UNIX_EPOCH + Duration::from_secs(1_766_000_000),
@@ -136,7 +136,7 @@ fn unticked_nothing_is_kept_written_or_timed() {
     let read = r.frames.counts(None, None);
     assert!(!read.measuring);
     assert!(read.windows.is_empty());
-    // Ticked with Tracing off is off too.
+    // Selected with Tracing off is off too.
     let r = rig(true);
     r.tracer.set_enabled(false);
     r.draw("Main window", 2, 50);

@@ -100,7 +100,7 @@ pub(super) fn json_text(value: &Value, word: &dyn Fn(&str) -> String) -> String 
 }
 
 /// A module file without what is no setting: which device it is, how the map was last viewed,
-/// the ids of the actions OSC's feedback rows watch, and the order of the ticked controls.
+/// the ids of the actions OSC's feedback rows watch, and the order of the selected controls.
 pub(super) fn tidy(doc: &Doc) -> Doc {
     let mut out = doc.clone();
     for key in [

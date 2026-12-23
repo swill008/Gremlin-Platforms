@@ -649,7 +649,7 @@ fn the_question_says_what_the_file_does_here() {
              to them do nothing.",
         ]
     );
-    // Only the ticked modes count, and a saved setup asks only about what isn't linked.
+    // Only the selected modes count, and a saved setup asks only about what isn't linked.
     let one: HashSet<String> = HashSet::from(["wire:Keys".to_owned()]);
     let plan = imp.plan_wires(&loaded, &one, None);
     let facts = imp.facts(&loaded, &plan, &Selection::default());

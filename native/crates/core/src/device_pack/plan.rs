@@ -28,7 +28,7 @@ use std::collections::HashSet;
 
 use super::*;
 
-/// The wires plan's answer: what importing the ticked modes would write.
+/// The wires plan's answer: what importing the selected modes would write.
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct Plan {
     pub modes: Vec<String>,
@@ -226,7 +226,7 @@ pub(super) fn match_modes(profile: &ProfileModel, plan: &Plan, tree: &Tree) -> (
     (matched, new_tree)
 }
 
-/// The ticked modes and the parents made with them (`ensure_modes`).
+/// The selected modes and the parents made with them (`ensure_modes`).
 pub(super) fn modes_to_come(modes: &[String], tree: &Tree) -> HashSet<String> {
     let mut coming: HashSet<String> = HashSet::new();
     let mut pending: Vec<String> = modes.to_vec();
@@ -406,8 +406,8 @@ pub(super) fn output_moves(
 }
 
 /// Why the outputs can't go where they are put: two of them on one vJoy or pad (08 S118).
-/// "" when they can. An output counts when a piece of it is ticked, and every one does when
-/// wires are ticked, as the wires follow them all.
+/// "" when they can. An output counts when a piece of it is selected, and every one does when
+/// wires are selected, as the wires follow them all.
 pub(super) fn output_clash(
     outputs: &[Doc],
     selection: &Selection,

@@ -6,9 +6,9 @@
 //! the rules every caller shares (picture size, screen buffers, processor use, what counts as
 //! a change) and the MEMORY line text.
 //!
-//! Off means off (S214): with Tracing off or no part ticked an event is one atomic load, no
+//! Off means off (S214): with Tracing off or no part selected an event is one atomic load, no
 //! source is called, nothing is kept and no timer runs. The sampler (`sampler.rs`) runs only
-//! while Tracing is on and Process is ticked. No Windows or Qt calls here: the sources do them.
+//! while Tracing is on and Process is selected. No Windows or Qt calls here: the sources do them.
 
 use std::collections::VecDeque;
 use std::sync::{Arc, Mutex, MutexGuard};
@@ -37,7 +37,7 @@ pub const TICK: Duration = Duration::from_secs(1);
 pub const SETTLE: Duration = Duration::from_secs(30);
 /// Between events, the counters are looked at this often (setting 2).
 pub const CHECK: Duration = Duration::from_secs(10);
-/// A full line at least this often while Process is ticked (setting 2).
+/// A full line at least this often while Process is selected (setting 2).
 pub const FULL: Duration = Duration::from_secs(60);
 /// Object types per window in the window lines (S216 "its ten most common object types").
 pub const TOP_TYPES: usize = 10;
@@ -552,7 +552,7 @@ json_struct! {
 }
 
 json_struct! {
-    /// A read someone asked for (`perf.memory`, Save Diagnostics): works while unticked.
+    /// A read someone asked for (`perf.memory`, Save Diagnostics): works while cleared.
     #[derive(Clone, Debug, PartialEq)]
     pub struct MemoryRead {
         pub process: Result<ProcessMemory, String>,

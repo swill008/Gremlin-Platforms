@@ -146,7 +146,7 @@ pub(super) fn lines_of(tracer: &Tracer, point: &str) -> Vec<(String, String)> {
         .collect()
 }
 
-// The OUTPUT and BLOCKED lines follow a ticked input.
+// The OUTPUT and BLOCKED lines follow a selected input.
 #[test]
 fn a_vjoy_write_is_traced_for_a_ticked_input() {
     let (mut r, tracer, device) = tracing_rig("trace-output");

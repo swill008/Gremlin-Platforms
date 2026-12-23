@@ -533,7 +533,7 @@ fn keep_drafts_name_hold_and_cover_as_keep_does() {
     );
     assert_eq!(Value::Object(d.vjoys.clone()), json!({"1": 13, "2": 6}));
 
-    // Only the ticked parts are held.
+    // Only the selected parts are held.
     let some = vec!["bindings".to_owned()];
     let parts = KeepRequest {
         parts: Some(&some),

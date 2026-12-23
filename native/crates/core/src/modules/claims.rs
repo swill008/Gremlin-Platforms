@@ -101,7 +101,7 @@ pub struct Claim {
     /// Saved order (packed scan code and extended flag).
     pub keys: Vec<u32>,
     pub friendly: Map<String, Value>,
-    /// A Keyboard module saved with no key ticked: none pass.
+    /// A Keyboard module saved with no key selected: none pass.
     pub keys_chosen: bool,
 }
 
@@ -186,7 +186,7 @@ impl Claim {
 }
 
 /// `claim.claim_allows_key`: no saved keys pass every key (what Configure shows) unless
-/// saved with none ticked; a bare scan code from an older file still counts. No claim at
+/// saved with none selected; a bare scan code from an older file still counts. No claim at
 /// all passes every key too.
 pub fn claim_allows_key(claim: Option<&Claim>, scan_code: u32, extended: bool) -> bool {
     let Some(claim) = claim else {

@@ -233,7 +233,7 @@ impl Copier<'_> {
             if !done.ok && items.is_empty() {
                 out.ok = false;
                 out.error = if done.error.is_empty() {
-                    "None of the ticked profiles could be changed.".to_owned()
+                    "None of the selected profiles could be changed.".to_owned()
                 } else {
                     done.error
                 };

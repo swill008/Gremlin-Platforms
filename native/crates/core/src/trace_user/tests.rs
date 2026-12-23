@@ -76,7 +76,7 @@ fn a_value_writes_changed_and_never_the_text() {
     assert!(!all.contains("secret"), "{all}");
 }
 
-/// Off means off: the row unticked writes nothing, and neither does tracing being off.
+/// Off means off: the row cleared writes nothing, and neither does tracing being off.
 #[test]
 fn an_unticked_row_writes_nothing() {
     let t = tracer(false);
@@ -93,7 +93,7 @@ fn an_unticked_row_writes_nothing() {
 #[test]
 fn an_api_run_is_not_a_user_action() {
     let _only = GLOBAL_TRACER.lock().unwrap_or_else(|e| e.into_inner());
-    // `api_scope` reads the program's tracer, so this test ticks the row there. An unticked
+    // `api_scope` reads the program's tracer, so this test selects the row there. A cleared
     // row opens no scope, so a later tick is not blocked by it.
     global().set_row(Row::UserActions, false);
     assert!(!api_scope().counted);

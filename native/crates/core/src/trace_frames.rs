@@ -51,7 +51,7 @@ const TIMER_NAME: &str = "trace frames";
 /// What `perf.frames` answers.
 #[derive(Clone, Debug, PartialEq, Serialize)]
 pub struct FramesRead {
-    /// The Redraws row is on (Tracing on and the row ticked).
+    /// The Redraws row is on (Tracing on and the row selected).
     pub measuring: bool,
     /// The newest second's number: the next call's `after`.
     pub next: u64,

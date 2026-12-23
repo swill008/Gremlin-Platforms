@@ -522,7 +522,7 @@ pub(super) const ACTIONS_GLOBAL: &[Spec] = &[
         name: "start-with-windows",
         kind: PropertyType::Bool,
         default: Def::Bool(false),
-        description: "Gremlin-Platforms opens minimized when you sign in to Windows. It doesn't start Run.",
+        description: "Gremlin-Platforms opens minimized when you sign in to Windows. It doesn't start the profile.",
         properties: "",
         expose: true,
     },

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! `PackImport::merge_module`: the module file after the ticked pieces replace what is here.
+//! `PackImport::merge_module`: the module file after the selected pieces replace what is here.
 
 use crate::modules::is_output_name;
 use crate::modules::Curve;
@@ -17,7 +17,7 @@ impl<'a> PackImport<'a> {
         !guid.is_empty() && self.store.device_kind(guid, "") == kind
     }
 
-    /// The module file after the ticked pieces replace what is here
+    /// The module file after the selected pieces replace what is here
     /// (checked controls are added, 08 Q3). `limits`: the controls the device has (None:
     /// not known); others are left out.
     #[allow(clippy::too_many_arguments)]
@@ -126,7 +126,7 @@ impl<'a> PackImport<'a> {
             axes.extend(in_axes);
             hats.extend(in_hats);
             // Keys are added to the ones here, in the order they have been saved in; a
-            // Keyboard file saved with none ticked keeps that.
+            // Keyboard file saved with none selected keeps that.
             let (mut keys, mut chosen_keys) = checked_keys(&{
                 let mut d = Doc::new();
                 d.insert("claim".into(), Value::Object(claim.clone()));
@@ -192,11 +192,11 @@ impl<'a> PackImport<'a> {
                 }
             }
             if skipped > 0 {
-                notes.push("Names for controls you didn't tick were left out.".into());
+                notes.push("Names for controls you didn't select were left out.".into());
             }
             if written == 0 && skipped > 0 {
                 notes.push(
-                    "No names were imported, because none of their controls were ticked.".into(),
+                    "No names were imported, because none of their controls were selected.".into(),
                 );
             }
         }
@@ -221,7 +221,7 @@ impl<'a> PackImport<'a> {
                 }
                 if !not_checked.is_empty() {
                     notes.push(format!(
-                        "Calibration for axes you didn't tick was left out: {}.",
+                        "Calibration for axes you didn't select was left out: {}.",
                         not_checked.join(", ")
                     ));
                 }
@@ -265,7 +265,7 @@ impl<'a> PackImport<'a> {
                         "those axes"
                     };
                     notes.push(format!(
-                        "The Output View Appearance uses {}, but you didn't tick {noun}.",
+                        "The Output View Appearance uses {}, but you didn't select {noun}.",
                         missing
                             .into_iter()
                             .map(|n| axis_name_in(incoming, n))
@@ -316,7 +316,7 @@ impl<'a> PackImport<'a> {
             }
             if missing_picture {
                 notes.push(
-                    "The map uses an image you didn't tick, so the image was left out.".into(),
+                    "The map uses an image you didn't select, so the image was left out.".into(),
                 );
             }
             let mut covered: BTreeSet<(String, i64)> = BTreeSet::new();

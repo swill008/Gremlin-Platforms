@@ -4,7 +4,7 @@
 //!
 //! The sampler is one repeating timer on the tracer's clock ("trace-memory", so `threads.list`
 //! shows it and the test clock steps it), running only while Tracing is on and Process is
-//! ticked. Each tick does at most one thing: the queued event lines, else the line due 30 s
+//! selected. Each tick does at most one thing: the queued event lines, else the line due 30 s
 //! after the last event, else (every 10 s) a line when something moved, or a full line when
 //! a minute passed since the last one. The row's lock and the tracer's lock are never held
 //! together, and neither is held while a source is called.
@@ -36,8 +36,8 @@ impl Tracer {
 
     /// Follows Tracing and the Memory ticks (after every tick change, Tracing on or off, new
     /// sources or the census pin): the sampler runs only while Tracing is on and Process is
-    /// ticked, and forgets everything when it stops; the census counts only while pinned or
-    /// Tracing is on and QML objects is ticked (told when that changes).
+    /// selected, and forgets everything when it stops; the census counts only while pinned or
+    /// Tracing is on and QML objects is selected (told when that changes).
     pub(crate) fn memory_sync(&self) {
         let enabled = self.enabled();
         let ticked = self.memory_ticked();
@@ -102,7 +102,7 @@ impl Tracer {
             .is_some_and(|t| t.is_alive())
     }
 
-    /// A memory event (S215-S218). Off (Tracing off or no part that follows events ticked):
+    /// A memory event (S215-S218). Off (Tracing off or no part that follows events selected):
     /// one atomic load. Process: queued for the sampler's next tick, and the line due after
     /// the previous event is dropped. Windows: the window lines now (window kinds, raised on
     /// the window thread). QML objects: at a window close, the types still alive.
@@ -186,7 +186,7 @@ impl Tracer {
         Some(graphics_per_window(windows, &source.stats()))
     }
 
-    /// A read someone asked for (S214, setting 1): works while unticked and writes no line.
+    /// A read someone asked for (S214, setting 1): works while cleared and writes no line.
     /// Processor use is since the process started. Never on the window thread.
     pub fn memory_read(&self, breakdown: bool) -> MemoryRead {
         let source = self.memory_data().sources.process.clone();
@@ -209,7 +209,7 @@ impl Tracer {
         }
     }
 
-    /// The breakdown's lines while Breakdown is ticked and Tracing is on (S217: asked for,
+    /// The breakdown's lines while Breakdown is selected and Tracing is on (S217: asked for,
     /// never timed; `perf.memory {breakdown}` calls it off the window thread).
     pub fn memory_breakdown_lines(&self, b: &Breakdown) {
         if self.memory_on(MemoryPart::Breakdown) {

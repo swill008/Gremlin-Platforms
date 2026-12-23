@@ -209,7 +209,7 @@ fn a_run_phase_is_named_in_the_stall_line() {
     );
 }
 
-// Tracing off writes the last summary first (on_closing); Timing unticked writes nothing.
+// Tracing off writes the last summary first (on_closing); Timing cleared writes nothing.
 #[test]
 fn tracing_off_flushes_and_unticked_writes_nothing() {
     let (t, _) = on();
