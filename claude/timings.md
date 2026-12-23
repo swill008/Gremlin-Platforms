@@ -3333,3 +3333,7 @@ progress updates). Log those from now on so whole-batch quotes are measured.
 | 2026-12-23 | BINDING-FLOW: restyle the Flow pictures to the Device Mapping Editor's look (rulers, grey canvas, chip boxes, light wires), redraw two pictures | drawing | rough guess 10 min | about 9 min | about 13:45-11:13 |
 | 2026-12-23 | BINDING-FLOW: naming question (glossary map / flow / wire checked) | lead (design) | no timing data yet; rough guess 3 min | about 3 min | about 13:50-11:14 |
 | 2026-12-23 | BINDING-FLOW: record G; read the engine's build, output fakes and input table; draw H's dry-run picture (generator script, one fix) | lead (design) + drawing | rough guess 12 min | about 13 min | about 13:55-11:18 |
+| 2026-12-23 | DIAG-FIX3 (Opus): REVIEW-DIAG2 findings 1-3, 5, 8, 10, 11 (trace-first check on the save worker, Running now off the window thread, Selection::of, Description pause, renamed copies); os_win 65 + ui 59 + app 58 tests, 8 mutation proofs | agent fix with cargo (review findings) | rough guess 20-30 min | 31 min | 10:39-11:10 |
+| 2026-12-23 | DIAG-RUNNING2 (Opus): every Running now read safe off the window thread (HidHide 250 ms), the window state hop, real wiring test, owner pages | agent fix with cargo | rough guess 15-30 min | 24 min | 10:39-11:03 |
+| 2026-12-23 | REVIEW-DIAG3 (Opus, read only): 0 blockers, 4 should-fix, 5 nits, merge-tree check | independent code review | 4-7 min | 6 min | 11:10-11:16 |
+| 2026-12-23 | Lead: joined round 3 (word-merged map, README counts, S254 tag) | merge, lead | ~4 min | 2 min | 11:18-11:20 |
