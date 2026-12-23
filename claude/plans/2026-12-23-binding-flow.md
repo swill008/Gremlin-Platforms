@@ -9,6 +9,8 @@ user's. Working notes (the full trail, findings with file references, rejected o
 against the code (section 12); not built. Building waits for the user's word, in the separate "New features" batch, in
 three stages (section 10), after the spec pages (page 16 and the changes) are written and approved.
 
+**Spec questions and answers (keep; we come back to them):** [../drafts/2026-12-23-binding-flow/QUESTIONS.md](../drafts/2026-12-23-binding-flow/QUESTIONS.md): the 84 questions and 64 proposals from the ten spec drafts and the Opus check, each proposal with what it changes, its cost and the lead's reason, and the user's FINAL answers (2026-12-23: all as recommended; 8 a, retire the Reference action; 51, the Before box only when a choice is needed; 37 proposals taken, 16 not). The drafts themselves: [../drafts/2026-12-23-binding-flow/](../drafts/2026-12-23-binding-flow/).
+
 **Design at a glance:** bindings stop being lists of actions and become a graph of boxes joined by **connections**,
 saved in the profile. A new window, the **Binding Flow Editor** (toolbar **Flow Editor**), is the one place to edit
 them, drawn in the Device Mapping Editor's look; the binding pages show small pictures of each binding and open the

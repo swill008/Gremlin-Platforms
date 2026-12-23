@@ -60,7 +60,7 @@ Finished or replaced records. They are kept where they are and are not kept up t
 | `claude/test-plan.md` | The first full functional test plan (draft, 2026-09-30), built from a code inventory of every screen and menu; superseded by `claude/final-test-plan/`. |
 | `claude/hands-on-results/` | Results of the hands-on checks, one file per spec page. |
 | `claude/progress/` | The catch-up progress page. |
-| `claude/drafts/` | Early spec drafts (device folders, background planes) and the Screen Saver Mode mock-up. |
+| `claude/drafts/` | Spec drafts: device folders, background planes, the Screen Saver Mode mock-up, and `2026-12-23-binding-flow/` (the BINDING-FLOW spec drafts, the Opus check, and QUESTIONS.md with the user's final answers). |
 | `claude/archive/` | The two archived trackers (2026-10-10 and 2026-11-21) and the earlier Grok project's standing rules (`claude/archive/grok_rules.md`, plain-text copy `claude/archive/grok_rules`), kept as a record. |
 | `claude/grok-history-handoff.md` | The handoff from the earlier Grok project history (as of 2026-09-30); marked archived in the file itself. |
 | `claude/history-notes.md` | Program-wide history notes and design (2026-10-05), written before audits 2 and 3. |

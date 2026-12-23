@@ -456,3 +456,19 @@ design discussion. The user (11:45) wanted this build to finish
 as a checkpoint first, then "discuss the new design". After the checkpoint tag: discuss it with the user, then the build
 (spec page 16 and pages 01/04/05/06/08/13, glossary rows, Help, the converter's ONE-TIME entry), which is also the full
 build that runs the checks 11.1 lists as not done.
+
+## 12. State at 16:05: BINDING-FLOW after the checkpoint
+
+- The trace fix (tour/trace-fix3 with TRACE-FIX4 and TRACE-FIX5) and the sound stop race fix are merged into mem/tools
+  after the checkpoint; compile check 12 was green apart from the sound race, now fixed.
+- BINDING-FLOW (to-do 249): the 13 pictures are approved ("the images are approved"; the user: the screens are scope,
+  variance is fine, better designs welcome); the box's code map's 11 findings are folded into the design as technical
+  corrections (design section 12); ten spec drafts and an Opus check are in claude/drafts/2026-12-23-binding-flow/.
+- **The spec questions and answers to come back to:** claude/drafts/2026-12-23-binding-flow/QUESTIONS.md. 84 questions
+  and 64 proposals (each proposal with what it changes, what it touches, its cost, the lead's pick and reason, the
+  user's pick), and the user's FINAL answers (2026-12-23 15:58: "ok, I accept your recommendatins and all of your
+  selections."): a) on every question, 8 a (retire Reference), 51 the Before box only when a choice is needed, 37
+  proposals taken. Linked from to-do 249, the design, the plans index and claude/README.md.
+- Next: write the final spec pages from the drafts and the answers (page 16 and the changes to 01, 04, 05, 06, 08, 09,
+  10, 13 and the glossary), check them, show them to the user, then Stage 1 on the user's word. A worktree
+  E:\RustBuild\wt\spec-bf (branch spec/binding-flow) is ready for that and holds no changes yet.
