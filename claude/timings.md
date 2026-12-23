@@ -3382,3 +3382,4 @@ progress updates). Log those from now on so whole-batch quotes are measured.
 | 2026-12-23 | FINAL-DOCS (Sonnet): page 01 counts and stale paths, section 3 owners, S212/S213/S240 words, README counts by deltas (01 S 251, gaps 29; total S 1884, 135 open) | map pass / docs | rough guess 10-20 min | 4 min | 12:53-12:57 |
 | 2026-12-23 | Merge 16: tour/final-docs (clean); status format note for the box | merge, lead | ~2 min | 2 min | 13:00-13:02 |
 | 2026-12-23 | Compile check 9 on the fully merged tour build: fmt clean, 4 clippy lines clean, full crate suites all green: workspace 5793/0, ui 1512/0, app 1582/0 | compile check + full crate suites, lead | ~12-20 min | 10 min | 12:53-13:02 |
+| 2026-12-23 | PROSE-01 (Sonnet): page 01 checkbox prose (101 of 103 hits; 2 are the user's quoted words); lead: guard allow entry, map line, merge 17 | rewording sweep + lead | rough guess 5-12 min | 2 min + lead 3 min | 13:01-13:05 |
