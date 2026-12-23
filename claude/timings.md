@@ -3367,3 +3367,5 @@ progress updates). Log those from now on so whole-batch quotes are measured.
 | 2026-12-23 | TEST-FIX (Sonnet): the 6 behaviour pins (Options Logs page tests, action ids regenerated, ctl_option_answers and options_backend goldens); 31 + 55 + 33 tests pass | agent fix with cargo | rough guess 10-20 min | 20 min | 12:17-12:37 |
 | 2026-12-23 | TRACE-KIND (Sonnet): USER trace kind "tick" -> "select" in core and commands.js (5 files) | rewording sweep | rough guess 5-10 min | 3 min | 12:17-12:20 |
 | 2026-12-23 | Merge 10: tour/test-fix (clean, 0d4b4a478) | merge, lead | ~2 min | 1 min | 12:37 |
+| 2026-12-23 | LINT-FIX (Sonnet): 18 lint lines in 9 test/tool files; record-script findings reported | lint pass | rough guess 8-15 min | 3 min | 12:37-12:40 |
+| 2026-12-23 | Lead: merge 11 (lint-fix), record-script lint exemption widened (following 7bc4bce4d), 7 unused imports/variables; lint baseline 0 new | lint, lead | no timing data yet | 3 min | 12:39-12:42 |
