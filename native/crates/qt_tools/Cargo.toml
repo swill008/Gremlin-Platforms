@@ -1,9 +1,6 @@
 [package]
 name = "gremlin_qt_tools"
 description = "The Qt diagnostic tools the program and the Input Tester share (02 S155): the QML debug server start, the QML object census and the window walk (feature `qt`)."
-# The links key lets cxx-qt-build export the headers (`gremlin_qt_tools/...`): ui_shim's
-# `qml_debug_ready.cpp` (13 S157) calls the QML debug start in `src/qml_debug.cpp`.
-links = "gremlin_qt_tools"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -14,7 +11,7 @@ workspace = true
 
 [features]
 # Off by default: without it the crate builds no C++ and needs no Qt (CI has none yet).
-# The program (gremlin_ui_shim `qt`, gremlin_app `qt`) and the Input Tester (`qt`) turn it on.
+# The program (gremlin_app `qt`) and the Input Tester (`qt`) turn it on.
 # `gremlin_ui_shim/qt` is for this crate's own Qt tests only (a dev-dependency: the off-screen
 # application they make).
 qt = [

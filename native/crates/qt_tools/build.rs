@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Builds the shared Qt tools against the Qt that `QMAKE` names (feature `qt` only) and exports
-//! their headers (`gremlin_qt_tools/...`) to the crates that depend on this one.
+//! Builds the shared Qt tools against the Qt that `QMAKE` names (feature `qt` only).
 
 fn main() {
     #[cfg(feature = "qt")]
@@ -16,6 +15,11 @@ fn main() {
             .files(["src/qml_debug.rs"])
             .cpp_file("src/qml_debug.cpp");
 
+        // 13 S157: the QML debug server in a running copy (its C++ calls the start above).
+        builder = builder
+            .files(["src/qml_debug_ready.rs"])
+            .cpp_file("src/qml_debug_ready.cpp");
+
         // 01 S218, 13 S133: the census declares Qt's exported `qtHookData` itself (no private
         // include path).
         builder = builder
@@ -27,6 +31,6 @@ fn main() {
             .files(["src/memory_walk.rs"])
             .cpp_file("src/memory_walk.cpp");
 
-        builder.include_dir("include").build().export();
+        builder.include_dir("include").build();
     }
 }

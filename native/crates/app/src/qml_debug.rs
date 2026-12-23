@@ -254,7 +254,7 @@ pub(crate) fn set_ready(on: bool) {
     if !on {
         return;
     }
-    if gremlin_ui_shim::qml_debug_ready_ffi::qml_debug_ready::gremlin_qml_debug_ready() {
+    if gremlin_qt_tools::qml_debug_ready::ffi::gremlin_qml_debug_ready() {
         READY.store(true, Ordering::Relaxed);
         ::log::warn!(target: "system", "{READY_LINE}");
     } else {
@@ -277,9 +277,7 @@ pub(crate) fn start_now(
 ) -> Result<QmlDebugStatus, String> {
     let keys = services.qt_keys();
     let address = gremlin_qt_tools::qml_debug::on_free_port(|port| {
-        gremlin_ui_shim::qml_debug_ready_ffi::qml_debug_ready::gremlin_qml_debug_start_now(
-            &keys, port,
-        )
+        gremlin_qt_tools::qml_debug_ready::ffi::gremlin_qml_debug_start_now(&keys, port)
     });
     if address.is_empty() {
         ::log::error!(

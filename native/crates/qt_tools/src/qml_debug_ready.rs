@@ -3,10 +3,15 @@
 //! The QML debug server in a running copy, the bridge to `src/qml_debug_ready.cpp` (13 S157).
 //! The rules (`--qml-debug-ready`, `confirm`, the answer, the log line) are the program's
 //! (`app/src/qml_debug.rs`, `app/src/shell/qml_debug_calls.rs`); these are the two Qt calls.
-//! Window (Qt) thread only, with the application made.
+//! The listen itself is [`crate::qml_debug`]'s Qt start. Window (Qt) thread only, with the
+//! application made.
+
+// cxx-qt's generated bridge code holds `unsafe` blocks and `extern` blocks; this file has no
+// hand-written unsafe.
+#![allow(unsafe_code)]
 
 #[cxx_qt::bridge(namespace = "gremlin_qml_debug")]
-pub mod qml_debug_ready {
+pub mod ffi {
     unsafe extern "C++" {
         include!("gremlin_qml_debug_ready.h");
 

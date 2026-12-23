@@ -157,14 +157,14 @@ fn a_start_now_names_the_started_sets_that_miss_what_came_before() {
 // 13 S157: the start in a running copy needs one Qt internal (`QJSEnginePrivate::addToDebugServer`
 // from `private/qjsengine_p.h`); the C++ file names it and the Qt it was read in, and that Qt is
 // the pinned one, so a Qt upgrade fails here until the internal is read again. Fails on the old
-// code: `ui_shim/src/qml_debug_ready.cpp` did not exist.
+// code: `qt_tools/src/qml_debug_ready.cpp` did not exist.
 #[test]
 fn the_qt_internal_of_a_start_now_is_named_for_qt_upgrades() {
     let crates = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
         .parent()
         .expect("the crates folder");
-    let cpp = std::fs::read_to_string(crates.join("ui_shim/src/qml_debug_ready.cpp"))
-        .expect("ui_shim/src/qml_debug_ready.cpp");
+    let cpp = std::fs::read_to_string(crates.join("qt_tools/src/qml_debug_ready.cpp"))
+        .expect("qt_tools/src/qml_debug_ready.cpp");
     assert!(cpp.contains("`private/qjsengine_p.h`"));
     assert!(cpp.contains("QJSEnginePrivate::addToDebugServer(engine)"));
     let read_in = cpp
@@ -182,7 +182,7 @@ fn the_qt_internal_of_a_start_now_is_named_for_qt_upgrades() {
     assert_eq!(
         read_in, pinned,
         "Qt moved to {pinned}: read private/qjsengine_p.h and QJSEnginePrivate::addToDebugServer \
-         again, then update the \"Read in Qt\" line in ui_shim/src/qml_debug_ready.cpp"
+         again, then update the \"Read in Qt\" line in qt_tools/src/qml_debug_ready.cpp"
     );
 }
 

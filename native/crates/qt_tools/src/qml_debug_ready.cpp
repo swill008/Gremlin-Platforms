@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // The QML debug server in a running copy, Qt half (see include/gremlin_qml_debug_ready.h;
 // 13 S157). The listen itself is the restart start's (`gremlin_qml_debug_start`,
-// gremlin_qt_tools' src/qml_debug.cpp).
+// src/qml_debug.cpp).
 #include "gremlin_qml_debug_ready.h"
-#include "gremlin_qt_tools/gremlin_qml_debug.h"
+#include "gremlin_qml_debug.h"
 #include "gremlin_qt_tools/src/qml_debug.cxx.h"
 
 #include <QtCore/QCoreApplication>
