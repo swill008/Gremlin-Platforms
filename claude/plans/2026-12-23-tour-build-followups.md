@@ -20,6 +20,7 @@
 - core/src/doctor.rs doc-comment example "Data folders inside the data folder" (NAMES-DOCTOR, cosmetic).
 
 ## For the user at the picture compare
+- NAMES-FIX (13:18): the wider naming guard found more squeeze copies, now on its allow list (core history/helpers.rs, profile_xml.rs, search_tags.rs, os_win event_extract/rules.rs). history/helpers.rs also strips braces, so moving it onto naming::clean changes what History shows: a question for the user later, not part of this build. device_class/tests.rs keeps its own squeeze (test code).
 - Question 5 (asked 13:11): SF3, state.txt names the open profile's file ("Profile: Hornet.xml, running") when The open profile is not selected. SF4 (pictures and .gmap exports unchecked): stays as it is (user 13:10), recorded in D-TOUR-2026-12-23.
 - Small decision by the lead: the Log Files window's two tool tips lost their own 500 ms delay and use the shared tool tip delay (test_one_tooltip; behaviour, not wording; the Linux helper flagged it).
 - ~~Spec 01 S149 Clear Log wording~~: answered 10:46 (1 a), S149 updated in 12edbeb28.

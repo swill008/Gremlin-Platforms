@@ -3387,3 +3387,4 @@ progress updates). Log those from now on so whole-batch quotes are measured.
 | 2026-12-23 | Box review test-expectations applied by the lead: Help link, a parity pin, trace storage log words (7a922c2ac); HELP-LINK-GUARD started | lead fix | no timing data yet | 3 min | 13:06-13:07 |
 | 2026-12-23 | HELP-LINK-GUARD (Sonnet): test_help_show_links.py, 171 links, 6 kinds, none broken; merge 19 + map line | test with a clear contract | rough guess 8-15 min | 2 min + lead 2 min | 13:07-13:09 |
 | 2026-12-23 | Compile check 10 (fmt + 4 clippy lines) after SAVE-FIX, PROSE-01, HELP-LINK-GUARD merges: clean, one fmt change | compile check (clippy only) | ~4-8 min | 4 min | 13:10-13:14 |
+| 2026-12-23 | NAMES-FIX (Sonnet, cargo j3b): naming guard sees wrapped squeezes, 2 copies moved, Seen::of cleans then falls back, 3 tests (mutation-proven), doctor shows Last run; merge 20 | agent fix with cargo | rough guess 12-20 min | 10 min | 13:08-13:18 |
