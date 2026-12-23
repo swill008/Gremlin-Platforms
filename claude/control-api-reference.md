@@ -176,7 +176,7 @@ Whether an input would run each of its bindings now, and why not (another mode, 
 
 **Spec:**
 
-- **S147** **`binding.explain {device, control, value?}`** (R) answers, without running anything, whether that input would run each binding now and what stops it. It uses the same reason record as the Path row (06 S196). [new 2026-12-22, user: "Approved", D-FUTURE-TOOLS] [test: rs:app::shell::path_calls::tests::binding_explain_answers_the_runs_record_and_its_errors, rs:core::wiring::path_record::tests::explain_answers_another_mode_and_changes_no_output, test_future_calls.py]
+- **S147** **`binding.explain {device, control, value?}`** (R) answers, without running anything, whether that input would run each binding now and what stops it. It uses the same reason record as the Path row (06 S196), including its naming of the list a Condition ran ("Condition (true actions)" or "Condition (false actions)"). [new 2026-12-22, user: "Approved", D-FUTURE-TOOLS] [changed 2026-12-23, to-do 244: points at 06 S196] [changed 2026-12-23, taken as recommended (a) at 01:20 under the user's night approval ("you are pre approved to do all things related to what I have asked you to do"; "Yes install the fixes tonight"), the user not answering after 00:58; reversible in the morning, D-NIGHT-FIXES] [test: rs:app::shell::path_calls::tests::binding_explain_answers_the_runs_record_and_its_errors, rs:core::wiring::path_record::tests::explain_answers_another_mode_and_changes_no_output, test_future_calls.py]
 
 ### bindings.add
 

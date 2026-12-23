@@ -25,7 +25,8 @@ pytestmark = pytest.mark.skipif(os.name != "nt", reason="AF_PIPE is Windows only
 class Pipe:
     """Answers hello, then behaves as `mode` says for every other call:
     "close" closes the pipe, "silent" never answers, "error" answers a coded
-    error, "echo" answers {"call": <the call's name>}."""
+    error, "echo" answers {"call": <the call's name>}. A call named in `slow` is
+    answered only after 0.5 s, so the client's read of it is sure to wait."""
 
     def __init__(self, mode: str) -> None:
         self.mode = mode
@@ -35,6 +36,7 @@ class Pipe:
         self.done = threading.Event()
         # The calls that reached the fake program, in order.
         self.calls: list[str] = []
+        self.slow: set[str] = set()
         threading.Thread(target=self._serve, daemon=True).start()
 
     def _serve(self) -> None:
@@ -64,6 +66,8 @@ class Pipe:
                 elif self.mode == "close":
                     return
                 elif self.mode == "echo":
+                    if request["call"] in self.slow:
+                        self.done.wait(0.5)
                     reply = {"ok": True, "result": {"call": request["call"]}}
                 elif self.mode == "silent":
                     self.done.wait(10)
@@ -173,7 +177,10 @@ def test_a_call_interrupted_while_waiting_drops_the_connection(
 ) -> None:
     """H4: interrupted inside the wait for the answer (where the stall
     watch found the client), the call drops its connection; the next call
-    is not sent on a pipe with a stray read still posted."""
+    is not sent on a pipe with a stray read still posted. The fake holds the
+    answer back: an answer already in the pipe when the read was posted needed
+    no wait, so the interruption never came (flaky "DID NOT RAISE")."""
+    pipe.slow.add("window.resize")
     with client.connect() as conn:
         assert conn.call("program.ping") == {"call": "program.ping"}
         wire = conn._conn  # noqa: SLF001 - this client's pipe only, not the fake's

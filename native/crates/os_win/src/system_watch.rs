@@ -5,6 +5,8 @@
 //! disconnect, display changes and clock changes, and hands each as a [`SystemEvent`] to the
 //! sink. [`start`] is called only while the System row is ticked; dropping the [`SystemWatch`]
 //! ends the thread and removes every registration, so an unticked row listens to nothing.
+//! The window class alone is registered once for the process and kept (it hears nothing by
+//! itself): a watch ending while the next one starts must not take the class from it.
 //!
 //! The window is a hidden top-level window, not a message-only one: Windows sends the
 //! broadcast messages (`WM_POWERBROADCAST` suspend and resume, `WM_DISPLAYCHANGE`,
@@ -13,7 +15,7 @@
 use std::cell::RefCell;
 use std::panic::{catch_unwind, AssertUnwindSafe};
 use std::sync::atomic::{AtomicBool, AtomicU32, AtomicUsize, Ordering};
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, OnceLock};
 use std::time::Duration;
 
 use gremlin_core::clock::{Clock, SystemClock};
@@ -36,9 +38,8 @@ use windows::Win32::System::Threading::GetCurrentThreadId;
 use windows::Win32::UI::HiDpi::{GetDpiForMonitor, MDT_EFFECTIVE_DPI};
 use windows::Win32::UI::WindowsAndMessaging::{
     CreateWindowExW, DefWindowProcW, DestroyWindow, DispatchMessageW, GetMessageW, KillTimer,
-    PeekMessageW, PostThreadMessageW, RegisterClassExW, SetTimer, TranslateMessage,
-    UnregisterClassW, MSG, PM_NOREMOVE, REGISTER_NOTIFICATION_FLAGS, WINDOW_EX_STYLE, WINDOW_STYLE,
-    WNDCLASSEXW,
+    PeekMessageW, PostThreadMessageW, RegisterClassExW, SetTimer, TranslateMessage, MSG,
+    PM_NOREMOVE, REGISTER_NOTIFICATION_FLAGS, WINDOW_EX_STYLE, WINDOW_STYLE, WNDCLASSEXW,
 };
 
 #[cfg(test)]
@@ -370,20 +371,8 @@ fn listen(shared: &Shared, sink: Arc<dyn Fn(SystemEvent) + Send + Sync>) {
         .ok()
         .map(|m| windows::Win32::Foundation::HINSTANCE(m.0));
     let name = wide(CLASS_NAME);
-    let class = WNDCLASSEXW {
-        cbSize: std::mem::size_of::<WNDCLASSEXW>() as u32,
-        lpfnWndProc: Some(window_proc),
-        hInstance: instance.unwrap_or_default(),
-        lpszClassName: PCWSTR(name.as_ptr()),
-        ..Default::default()
-    };
-    // SAFETY: a valid class record; the name outlives the call.
-    let class_made = unsafe { RegisterClassExW(&class) } != 0;
-    let made = if !class_made
-        && windows::core::Error::from_thread().code().0 as u32 & 0xFFFF
-            != ERROR_CLASS_ALREADY_EXISTS
-    {
-        Err("the System row's window class was not registered".to_owned())
+    let made = if let Err(text) = register_class(instance) {
+        Err(text)
     } else {
         // SAFETY: a hidden top-level window of the class above, owned by this thread.
         unsafe {
@@ -409,7 +398,6 @@ fn listen(shared: &Shared, sink: Arc<dyn Fn(SystemEvent) + Send + Sync>) {
         Err(text) => {
             *lock(&shared.error) = text;
             shared.ready.set();
-            unregister_class(class_made, &name, instance);
             return;
         }
     };
@@ -466,17 +454,38 @@ fn listen(shared: &Shared, sink: Arc<dyn Fn(SystemEvent) + Send + Sync>) {
         }
         let _ = DestroyWindow(hwnd);
     }
-    unregister_class(class_made, &name, instance);
     LIVE.with(|c| *c.borrow_mut() = None);
 }
 
-fn unregister_class(
-    made: bool,
-    name: &[u16],
-    instance: Option<windows::Win32::Foundation::HINSTANCE>,
-) {
-    if made {
-        // SAFETY: the class this thread registered.
-        let _ = unsafe { UnregisterClassW(PCWSTR(name.as_ptr()), instance) };
+/// Set once the watch's window class is registered for this process; it is never taken away
+/// (Windows drops it at exit). Unregistering it at each watch's end let a watch ending while
+/// another started take the class between the other's register and its CreateWindowExW
+/// ("Cannot find window class").
+static CLASS_REGISTERED: OnceLock<()> = OnceLock::new();
+
+/// Registers the watch's window class the first time; a class already there (another thread
+/// won the race) is the same class. A failure is not remembered, so the next start tries again.
+fn register_class(instance: Option<windows::Win32::Foundation::HINSTANCE>) -> Result<(), String> {
+    if CLASS_REGISTERED.get().is_some() {
+        return Ok(());
+    }
+    let name = wide(CLASS_NAME);
+    let class = WNDCLASSEXW {
+        cbSize: std::mem::size_of::<WNDCLASSEXW>() as u32,
+        lpfnWndProc: Some(window_proc),
+        hInstance: instance.unwrap_or_default(),
+        lpszClassName: PCWSTR(name.as_ptr()),
+        ..Default::default()
+    };
+    // SAFETY: a valid class record; the name outlives the call (Windows copies it).
+    let made = unsafe { RegisterClassExW(&class) } != 0;
+    if made
+        || windows::core::Error::from_thread().code().0 as u32 & 0xFFFF
+            == ERROR_CLASS_ALREADY_EXISTS
+    {
+        let _ = CLASS_REGISTERED.set(());
+        Ok(())
+    } else {
+        Err("the System row's window class was not registered".to_owned())
     }
 }

@@ -414,8 +414,8 @@ fn an_exact_replay_gives_the_same_outputs_and_answers_the_first_difference() {
         json!({
             "t_ms": 20,
             "output": "vjoy 1",
-            "expected": {"button": 4, "on": false},
-            "got": {"button": 3, "on": false},
+            "expected": {"kind": "button", "id": 4, "value": false},
+            "got": {"kind": "button", "id": 3, "value": false},
         }),
         "{answer}"
     );
