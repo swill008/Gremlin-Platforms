@@ -314,7 +314,7 @@ _CASES.update(
             },
         ),
         "gremlin_trace_set": _same(
-            "trace.set", {"rows": {"hidhide": True}, "max_mb": 5.0, "keep_on": True}
+            "trace.set", {"rows": {"hidhide": True}, "keep_on": True}
         ),
         "gremlin_trace_controls": _same("trace.controls", {"device": "Stick"}),
         "gremlin_perf_response": ({}, "perf.response", {}),

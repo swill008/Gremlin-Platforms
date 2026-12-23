@@ -155,8 +155,28 @@ impl State {
         }
     }
 
+    /// trace.log's size limit in MB: the option `logs/trace-max-mb` (`global/logs/trace-max-mb`,
+    /// 1 to 1000, LOGS-CORE registers it, 01 S248). Only a registered, in-range whole number
+    /// counts: else the first choice. `exists` first, so no error is logged under this lock.
+    pub(super) fn max_mb(&self) -> u32 {
+        let (low, high) = MAX_MB_RANGE;
+        let Some(config) = self.config.as_ref() else {
+            return MAX_MB_CHOICES[0];
+        };
+        if !config.exists(LOG_SECTION, LOG_GROUP, LOG_TRACE_MAX_MB) {
+            return MAX_MB_CHOICES[0];
+        }
+        match config.value(LOG_SECTION, LOG_GROUP, LOG_TRACE_MAX_MB) {
+            Ok(Setting::Int(mb)) => u32::try_from(mb)
+                .ok()
+                .filter(|mb| (low..=high).contains(mb))
+                .unwrap_or(MAX_MB_CHOICES[0]),
+            _ => MAX_MB_CHOICES[0],
+        }
+    }
+
     pub(super) fn write_file(&mut self, text: &str) {
-        let max = self.max_bytes;
+        let max = u64::from(self.max_mb()) * 1024 * 1024;
         let Some(state) = self.file.as_mut() else {
             return;
         };

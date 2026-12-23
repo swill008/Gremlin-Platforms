@@ -1736,9 +1736,6 @@ def gremlin_trace_set(
         dict[str, Any] | None,
         Field(description="Trace rows (categories) to switch, by name."),
     ] = None,
-    max_mb: Annotated[
-        float | None, Field(description="The trace file's size limit in MB.")
-    ] = None,
     axis_rate: Annotated[
         float | None, Field(description="How often axis values are traced.")
     ] = None,
@@ -1758,7 +1755,6 @@ def gremlin_trace_set(
         devices=devices,
         controls=controls,
         rows=rows,
-        max_mb=max_mb,
         axis_rate=axis_rate,
         keep_on=keep_on,
         osc=osc,
@@ -1768,8 +1764,8 @@ def gremlin_trace_set(
 @_tool(_READ)
 def gremlin_trace_controls(device: _DeviceOpt = None) -> str:
     """The Trace tab's controls: each connected device's axes, buttons and hats
-    with their ticks and where each goes, the Trace rows, size limit and axis
-    rate."""
+    with their ticks and where each goes, the Trace rows and the axis rate (the
+    trace file's size is the option logs/trace-max-mb)."""
     return _call("trace.controls", device=device)
 
 

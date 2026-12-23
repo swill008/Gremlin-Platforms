@@ -190,6 +190,9 @@ impl gremlin_ui::backends::trace::TraceTargets for ProgramTraceTargets {
     }
 }
 
+mod tree;
+pub(crate) use tree::tree_devices;
+
 #[cfg(test)]
 mod parity_tests;
 

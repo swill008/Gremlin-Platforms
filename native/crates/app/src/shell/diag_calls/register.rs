@@ -84,9 +84,10 @@ pub(crate) fn register(api: &Arc<ControlApi>, parts: Parts) {
         "trace.set",
         CallSpec::new(
             "Changes the Trace tab's ticks and numbers {devices?, controls?, oos?, rows?, \
-             max_mb?, axis_rate?, keep_on?}; checked first, then applied; answers like \
+             axis_rate?, keep_on?}; checked first, then applied; answers like \
              trace.controls. Saved with the settings; no History entry; tracing itself stays \
-             with trace.on / trace.off. keep_on changes whether tracing starts with the program.",
+             with trace.on / trace.off. keep_on changes whether tracing starts with the program. \
+             The trace file's size is the option logs/trace-max-mb (option.set).",
         )
         .main_thread()
         .arg(
@@ -107,10 +108,6 @@ pub(crate) fn register(api: &Arc<ControlApi>, parts: Parts) {
             "rows",
             Arg::new(ArgType::Object)
                 .help("{\"window\": true, \"response-times/devices\": false, ...} (trace.status lists the names; the unticked-by-default response-times/device-answers, response-times/lists-cards and response-times/live-log time the window-speed steps, response-times/calls-per-window-open each window open's steps and response-times/startup the program's start (with keep_on), and these two start no freeze detection; memory, memory/process, memory/windows, memory/breakdown and memory/qml-objects are the Memory row, qt-categories, qt-categories/memory and qt-categories/speed the Qt categories row; api, redraws, path, user-actions, system, plugin-activity and files are one row each; all unticked by default)."),
-        )
-        .arg(
-            "max_mb",
-            Arg::new(ArgType::Float).help("The file's largest size, 1 to 1000 MB (whole)."),
         )
         .arg(
             "axis_rate",

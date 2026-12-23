@@ -617,11 +617,11 @@ fn the_file_appends_rolls_over_and_clears() {
     let (t, _c, dir) = make("file");
     let path = dir.join("trace.log");
     assert_eq!(t.file_path().unwrap(), path);
-    assert_eq!(t.set_max_mb(0.0), MAX_MB_TEXT);
-    assert_eq!(t.set_max_mb(1.5), MAX_MB_TEXT);
-    assert_eq!(t.set_max_mb(1001.0), MAX_MB_TEXT);
-    assert_eq!(t.set_max_mb(5.0), "");
-    assert_eq!(t.max_mb(), 5);
+    assert_eq!(t.max_mb(), 5, "no option yet: the first choice");
+    let config = config_in(&dir, &_c);
+    register_trace_size(&config);
+    t.attach_config(Arc::clone(&config));
+    assert_eq!(t.max_mb(), 5, "the option's default");
     t.set_enabled(true);
     t.event("first");
     t.set_enabled(false);
@@ -634,17 +634,24 @@ fn the_file_appends_rolls_over_and_clears() {
     let text = std::fs::read_to_string(&path).unwrap();
     assert!(text.contains("first") && text.contains("second"));
     // A tiny limit rolls over into trace.log.1 (one backup).
-    t.state().max_bytes = 300;
-    for i in 0..40 {
-        t.event(&format!("filler line number {i}"));
+    // The size is the option `logs/trace-max-mb` (a whole MB), read at each line.
+    config
+        .set("global", "logs", "trace-max-mb", Setting::Int(1))
+        .unwrap();
+    assert_eq!(t.max_mb(), 1);
+    let filler = "x".repeat(20_000);
+    for i in 0..60 {
+        t.event(&format!("filler line number {i} {filler}"));
     }
     let older = dir.join("trace.log.1");
     assert!(older.exists());
-    assert!(t.file_size() < 300);
+    assert!(t.file_size() < 1024 * 1024);
     assert!(!dir.join("trace.log.2").exists());
-    // Clear: empties the file, deletes the backup, empties the view; later lines start at the top.
+    // Clear: empties the file in place, leaves the older copy alone (01 S249), empties the view;
+    // later lines start at the top.
+    let older_before = std::fs::read(&older).unwrap();
     assert_eq!(t.clear_file(), Ok(()));
-    assert!(!older.exists());
+    assert_eq!(std::fs::read(&older).unwrap(), older_before);
     let after = std::fs::read_to_string(&path).unwrap();
     assert!(after.contains("Trace file cleared"));
     assert!(!after.contains("filler"));
@@ -736,6 +743,22 @@ fn config_in(dir: &Path, clock: &VirtualClock) -> Arc<Config> {
     ))
 }
 
+/// Registers the trace size option the way LOGS-CORE does (`global/logs/trace-max-mb`, 01 S248).
+fn register_trace_size(config: &Config) {
+    config
+        .register(
+            "global",
+            "logs",
+            "trace-max-mb",
+            PropertyType::Int,
+            Setting::Int(5),
+            "Trace file up to (MB).",
+            serde_json::Map::new(),
+            false,
+        )
+        .unwrap();
+}
+
 fn saved(config: &Config, name: &str) -> Setting {
     config.value("debug", "trace", name).unwrap()
 }
@@ -776,10 +799,9 @@ fn every_trace_setting_is_registered_as_python_does() {
         );
         assert!(!config.expose("debug", "trace", name).unwrap());
     }
-    assert_eq!(saved(&config, "max-mb"), Setting::Int(5));
-    assert_eq!(
-        config.properties("debug", "trace", "max-mb").unwrap(),
-        json!({"min": 1, "max": 1000}).as_object().cloned().unwrap()
+    assert!(
+        !config.exists("debug", "trace", "max-mb"),
+        "the size is an option of Logs now"
     );
     assert_eq!(saved(&config, "axis-rate"), Setting::Float(10.0));
     let props = config.properties("debug", "trace", "axis-rate").unwrap();
@@ -868,7 +890,7 @@ fn ticks_persist_in_config() {
 }
 
 /// A saved text that is not JSON stops the read there (the load gives up at the first
-/// error); a saved size or rate out of range is the first choice.
+/// error); a saved rate out of range is the first choice.
 #[test]
 fn a_bad_saved_text_stops_the_read_and_a_bad_number_is_the_default() {
     let (t, clock, dir) = make("bad");
@@ -881,34 +903,35 @@ fn a_bad_saved_text_stops_the_read_and_a_bad_number_is_the_default() {
     );
     set("out-of-step", Setting::Text("not json".into()));
     set("hidhide", Setting::Text("on".into()));
-    set("max-mb", Setting::Int(5000));
     set("axis-rate", Setting::Float(75.0));
     t.attach_config(Arc::clone(&config));
     assert!(t.ticked(9, Kind::Axis, 1), "read before the bad text");
     assert!(!t.hidhide_ticked(), "not read after it");
-    assert_eq!(t.max_mb(), 5);
     assert!((t.axis_rate() - 10.0).abs() < f64::EPSILON);
     // Good values are used.
-    set("max-mb", Setting::Int(50));
     set("axis-rate", Setting::Float(2.5));
     let (u, _c, _d) = make("bad2");
     u.attach_config(config);
-    assert_eq!(u.max_mb(), 50);
     assert!((u.axis_rate() - 2.5).abs() < f64::EPSILON);
 }
 
-/// `set_max_mb` / `set_axis_rate`: saved and applied; a refusal changes nothing.
+/// `set_axis_rate`: saved and applied; a refusal changes nothing. The trace size is the
+/// option `logs/trace-max-mb`: read each time, the first choice when it is missing or bad.
 #[test]
-fn the_max_size_and_the_axis_rate_are_saved() {
+fn the_axis_rate_is_saved_and_the_size_is_the_logs_option() {
     let (t, clock, dir) = make("sizes");
     let config = config_in(&dir, &clock);
+    register_trace_size(&config);
     t.attach_config(Arc::clone(&config));
-    assert_eq!(t.set_max_mb(25.0), "");
-    assert_eq!(saved(&config, "max-mb"), Setting::Int(25));
+    assert_eq!(t.max_mb(), 5);
+    config
+        .set("global", "logs", "trace-max-mb", Setting::Int(25))
+        .unwrap();
     assert_eq!(t.max_mb(), 25);
-    assert_eq!(t.set_max_mb(5000.0), MAX_MB_TEXT);
-    assert_eq!(t.set_max_mb(2.5), MAX_MB_TEXT);
-    assert_eq!(saved(&config, "max-mb"), Setting::Int(25));
+    config
+        .set("global", "logs", "trace-max-mb", Setting::Int(5000))
+        .unwrap();
+    assert_eq!(t.max_mb(), 5, "out of range: the first choice");
     assert_eq!(t.set_axis_rate(0.12345), "");
     assert_eq!(saved(&config, "axis-rate"), Setting::Float(0.123));
     assert!((t.axis_rate() - 0.123).abs() < f64::EPSILON);
@@ -1074,4 +1097,144 @@ fn labels_run_with_the_tracer_lock_free() {
         .into_iter()
         .filter(|l| l.control.starts_with("Button 2 ("));
     assert_eq!(wiring.count(), 3);
+}
+
+// --- every setter fires the change hook (01 S146, T23) ---
+
+/// Every setter of the Trace tab's settings runs the `on_change` hooks, so an open tab
+/// redraws for a change from anywhere (the API, Save Diagnostics' countdown). Fails on the old
+/// code: device and control selections, Out-of-step, HidHide, Screen Saver Mode, Response Times,
+/// OSC, the axis rate and Keep tracing on stayed silent.
+#[test]
+fn every_setter_fires_the_change_hook() {
+    let (t, clock, dir) = make("hooks");
+    let config = config_in(&dir, &clock);
+    t.attach_config(config);
+    let count = Arc::new(AtomicUsize::new(0));
+    let seen = Arc::clone(&count);
+    t.on_change(move || {
+        seen.fetch_add(1, Ordering::SeqCst);
+    });
+    let silent = |name: &str, run: &dyn Fn()| {
+        let before = count.load(Ordering::SeqCst);
+        run();
+        assert!(
+            count.load(Ordering::SeqCst) > before,
+            "{name} stayed silent"
+        );
+    };
+    silent("set_tick", &|| t.set_tick(DEV, Kind::Axis, 1, true));
+    silent("set_device", &|| t.set_device(DEV, true));
+    silent("set_oos", &|| t.set_oos(DEV, true));
+    silent("set_hidhide", &|| t.set_hidhide(true));
+    silent("set_screen_saver", &|| t.set_screen_saver(true));
+    silent("set_window", &|| t.set_window(true));
+    silent("set_timing", &|| t.set_timing(true));
+    silent("set_response", &|| {
+        t.set_response(ResponsePart::ALL[0], true)
+    });
+    silent("set_response_all", &|| t.set_response_all(true));
+    silent("set_osc", &|| t.set_osc(OscArea::Inputs, true));
+    silent("set_osc_all", &|| t.set_osc_all(true));
+    silent("set_memory", &|| t.set_memory(MemoryPart::ALL[0], true));
+    silent("set_memory_all", &|| t.set_memory_all(true));
+    silent("set_qt_category", &|| {
+        t.set_qt_category(QtCategory::ALL[0], true)
+    });
+    silent("set_qt_categories_all", &|| t.set_qt_categories_all(true));
+    silent("set_row", &|| t.set_row(Row::ALL[0], true));
+    silent("set_axis_rate", &|| {
+        assert_eq!(t.set_axis_rate(2.0), "");
+    });
+    silent("set_keep_on", &|| t.set_keep_on(true));
+    // The same through the category names the API uses.
+    for category in t.categories() {
+        silent(&category.name, &|| {
+            assert!(t.set_category(&category.name, !category.ticked));
+        });
+    }
+}
+
+/// A new setter cannot stay silent: every `pub fn set_*` of the files that hold the Trace tab's
+/// settings ends with `run_hooks` (the Qt rules flag, which is no tab setting, and `set_category`, which calls the others, are
+/// left out).
+#[test]
+fn no_setter_is_written_without_the_change_hook() {
+    for (file, source) in [
+        ("switches.rs", include_str!("switches.rs")),
+        ("rows.rs", include_str!("rows.rs")),
+        ("storage.rs", include_str!("storage.rs")),
+    ] {
+        for part in source.split("pub fn set_").skip(1) {
+            let name: String = part.chars().take_while(|c| *c != '(').collect();
+            if name == "qt_rules_outside" || name == "category" {
+                continue;
+            }
+            // The body runs to the next public function (or the end of the impl).
+            let body = part.split("\n    pub fn ").next().unwrap_or(part);
+            assert!(
+                body.contains("run_hooks"),
+                "{file}: set_{name} does not run the change hooks"
+            );
+        }
+    }
+}
+
+// --- what is selected, in words (01 S185) ---
+
+/// Every row the category list names has a label in the snapshot line; a row that declares
+/// itself in `categories()` but not in `selected_labels()` fails here. Fails on the old code:
+/// the snapshot named five fixed rows and left out Out-of-step, Response Times, Memory, Qt
+/// categories and the newer rows.
+#[test]
+fn every_row_names_itself_in_the_selected_labels() {
+    let (t, _c, _d) = make("labels");
+    assert!(t.selected_labels().is_empty());
+    let categories = t.categories();
+    let leaves = categories
+        .iter()
+        .filter(|c| {
+            !categories
+                .iter()
+                .any(|o| o.name.starts_with(&format!("{}/", c.name)))
+        })
+        .count();
+    for category in &categories {
+        assert!(t.set_category(&category.name, true));
+    }
+    t.set_oos(DEV, true);
+    let labels = t.selected_labels();
+    assert_eq!(labels.len(), leaves + 1, "{labels:?}");
+    assert!(labels.contains(&"Out-of-step check (1)".to_owned()));
+    assert!(labels.contains(&"Path".to_owned()));
+    assert!(labels.contains(&"Response Times: Devices".to_owned()));
+    assert!(labels.contains(&"Memory: Process".to_owned()));
+    assert!(labels.contains(&"Qt categories: Speed".to_owned()));
+    assert!(labels.contains(&"OSC Inputs".to_owned()));
+}
+
+/// The device count has both kinds: a device with settings that is not plugged in counts as
+/// "not plugged in" (the status bar said "0 devices" while the snapshot said 1). An
+/// Out-of-step-only device counts too; clearing every setting removes it.
+#[test]
+fn the_device_count_says_plugged_in_and_not() {
+    let (t, _c, _d) = make("counts");
+    assert_eq!(t.device_counts(&[]), DeviceCounts::default());
+    t.set_device(DEV, true);
+    t.set_oos(DEV + 1, true);
+    t.set_tick(DEV + 2, Kind::Button, 3, true);
+    assert_eq!(t.settings_devices(), vec![DEV, DEV + 1, DEV + 2]);
+    let counts = t.device_counts(&[DEV, DEV + 9]);
+    assert_eq!(
+        counts,
+        DeviceCounts {
+            plugged: 1,
+            unplugged: 2
+        }
+    );
+    assert_eq!(counts.text(), "1 plugged in · 2 not plugged in");
+    t.set_device(DEV, false);
+    t.set_oos(DEV + 1, false);
+    t.set_tick(DEV + 2, Kind::Button, 3, false);
+    assert!(t.settings_devices().is_empty());
 }
