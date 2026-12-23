@@ -125,6 +125,12 @@ pub fn jobs_log_path(data_dir: &Path, temp_dir: &Path) -> PathBuf {
     }
 }
 
+/// The jobs-mode log of this user: the one place the helper writes it and the program finds
+/// it (the Log Files window lists it as a log in use).
+pub fn jobs_log() -> PathBuf {
+    jobs_log_path(&crate::drivers::data_dir(), &std::env::temp_dir())
+}
+
 /// The program's settings file, where the log settings are read (Options › Logs, 01 S249):
 /// `configuration.json` in the Gremlin folder of the user profile.
 pub fn settings_path() -> PathBuf {
@@ -237,7 +243,7 @@ pub fn run(args: &[String], real: &RealParts) -> i32 {
             results,
             parent,
         } => {
-            let log_file = jobs_log_path(&crate::drivers::data_dir(), &std::env::temp_dir());
+            let log_file = jobs_log();
             setup_log(&log_file, &settings_path());
             log::info!("Jobs mode started (parent {parent:?})");
             let checks = crate::drivers::RealChecks {

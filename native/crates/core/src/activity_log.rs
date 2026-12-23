@@ -82,10 +82,10 @@ impl ActivityLog {
         std::fs::write(dest, "")
     }
 
-    /// Clear Log: the waiting lines go and the file is emptied, no line added in between.
+    /// Clear Log: the waiting lines go, then the file is emptied. The lock is let go before the
+    /// file is touched, so a thread adding a line never waits on the disk.
     pub fn empty(&self, dest: &Path) -> io::Result<()> {
-        let mut buffer = lock(&self.buffer);
-        buffer.clear();
+        self.clear();
         if let Some(parent) = dest.parent() {
             std::fs::create_dir_all(parent)?;
         }
