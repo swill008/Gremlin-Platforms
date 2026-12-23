@@ -408,6 +408,30 @@ fn explain_answers_another_mode_and_changes_no_output() {
     assert!(w.explain(STICK, "lever 1", None).is_err());
 }
 
+/// 13 S147: a control of a known device that no mode of the running profile binds is refused,
+/// as an unknown device is (the call answers `not_found`); a control bound only in another mode
+/// is the profile's and is answered. Fails on the old code: `explain` answered a record with no
+/// bindings for button 77.
+#[test]
+fn explain_refuses_a_control_no_mode_binds() {
+    let mut w = Wiring::build(&test_profile(), &factory()).unwrap();
+    w.start("Default");
+    let refused = w.explain("Test Stick", "button 77", None).unwrap_err();
+    assert!(
+        refused.contains("'button 77'") && refused.contains("'Test Stick'"),
+        "{refused}"
+    );
+    assert!(w.explain(STICK, "axis 1", None).is_err());
+    w.apply(crate::wiring::Request::SwitchMode("Other".into()));
+    let record = w.explain(STICK, "button 2", None).unwrap();
+    assert_eq!(
+        record.bindings[0].why,
+        Reason::AnotherMode {
+            mode: "Default".into()
+        }
+    );
+}
+
 /// 13 S147 with 06 S196 (FT-PATH-REASONS 2): `explain` asks the binding's actions, so a binding
 /// whose Condition is false answers "not run: condition false" with the Condition's words, and
 /// lists no action; a binding with no such action still answers "ran". Fails on the old code:

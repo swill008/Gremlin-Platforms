@@ -386,7 +386,8 @@ impl Dispatch {
     }
 
     /// `binding.explain`: the record of `control` of `device` (its id or the profile's name for
-    /// it) at `value`, from the tables and the bindings' state now; runs nothing.
+    /// it) at `value`, from the tables and the bindings' state now; runs nothing. A device or
+    /// a control the running profile does not have (no mode binds the control) is an error.
     pub(super) fn explain(
         &self,
         device: &str,
@@ -405,6 +406,13 @@ impl Dispatch {
         );
         event.mode = self.modes.current().to_owned();
         let key = event.key();
+        if !self.lookup.values().any(|table| table.contains_key(&key)) {
+            return Err(format!(
+                "No control '{}' of '{}' in the running profile: no mode binds it.",
+                control.trim(),
+                device.trim()
+            ));
+        }
         let mut bindings = Vec::new();
         if let Some(&list) = self
             .lookup

@@ -775,12 +775,16 @@ def test_session_record_needs_exactly_one_of_start_and_stop(program: Program) ->
 
 def test_session_replay_in_test_mode_gives_the_same_outputs(gremlin: Gremlin) -> None:
     gremlin.load(PROFILE)
+    # The Run's start writes vJoy 1's values at rest before the recording starts;
+    # the replay replays what was recorded, so it is compared with the writes after.
+    at_rest = len(gremlin.changes())
     _recording(gremlin.program)
     gremlin.press(1)
     gremlin.step(50)
     gremlin.release(1)
     path = gremlin.program.call("session.record", stop=True)["path"]
-    recorded = gremlin.changes()
+    recorded = gremlin.changes()[at_rest:]
+    assert any(c["kind"] == "button" for c in recorded), recorded
     assert gremlin.presses(5) == 1
     gremlin.program.call("test.reset")
     answer = gremlin.program.call("session.replay", path=path)
