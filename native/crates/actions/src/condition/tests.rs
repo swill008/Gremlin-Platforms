@@ -781,6 +781,7 @@ fn a_raised_test_ends_the_binding_and_runs_neither_list() {
     assert!(seen().is_empty());
 
     let cond = Condition {
+        id: String::new(),
         activation: Activation::new(ActivationMode::Both),
         behavior: InputType::JoystickButton,
         operator: Operator::All,
@@ -1045,14 +1046,19 @@ fn a_current_input_condition_with_no_test_is_left_out_and_the_rest_runs() {
 
 /// The bound stick of the reason tests, apart from the other tests' Test Stick.
 const WATCHED: &str = "7e570002-0002-7e57-7e57-000000000002";
+/// The bound stick of the list test, so that the reason tests running beside it see none of
+/// its records.
+const BRANCHED: &str = "7e570003-0003-7e57-7e57-000000000003";
 
-/// Keeps the reason records of the watched stick (and asks for one for every event).
-#[derive(Default)]
-struct Records(std::sync::Mutex<Vec<gremlin_core::wiring::PathRecord>>);
+/// Keeps the reason records of one stick (and asks for one for every event).
+struct Records(
+    std::sync::Mutex<Vec<gremlin_core::wiring::PathRecord>>,
+    &'static str,
+);
 
 impl gremlin_core::wiring::RunObserver for Records {
     fn path(&self, record: &gremlin_core::wiring::PathRecord) {
-        if guid_key(&record.device) == guid_key(WATCHED) {
+        if guid_key(&record.device) == guid_key(self.1) {
             gremlin_core::sync::lock(&self.0).push(record.clone());
         }
     }
@@ -1062,18 +1068,12 @@ impl gremlin_core::wiring::RunObserver for Records {
     }
 }
 
-/// The watched stick's button 1 runs a Condition of `checks` (All) with a true list only; the
-/// Run's build names the Test Stick "Throttle" (the program's names).
-fn reasons_wiring(checks: &[String]) -> (Wiring, InputStateTable) {
-    let p = profile(
-        &[(WATCHED, "button", "1", "r")],
-        &[
-            rec("t", "true"),
-            condition("c", "condition", "all", checks, &["t"], &[]),
-            root("r", &["c"]),
-        ],
-    );
+/// Button 1 of `device` runs the root "r" of `library`, with Map to vJoy too; the Run's build
+/// names the Test Stick "Throttle" (the program's names).
+fn watched_wiring(device: &str, library: &[String]) -> (Wiring, Recorder, InputStateTable) {
+    let p = profile(&[(device, "button", "1", "r")], library);
     let mut f = factory_all();
+    crate::map_to_vjoy::register(&mut f);
     f.set_device_namer(Arc::new(|guid: &str, held: &str| {
         if guid_key(guid) == guid_key(STICK) {
             "Throttle".to_owned()
@@ -1083,9 +1083,116 @@ fn reasons_wiring(checks: &[String]) -> (Wiring, InputStateTable) {
     }));
     let table = InputStateTable::new();
     table.set_connected(STICK, true);
-    let (mut w, _) = wiring(&p, &f, LogicalDevice::default());
+    let (mut w, rec) = wiring(&p, &f, LogicalDevice::default());
     w.set_input_state(Box::new(table.clone()));
+    (w, rec, table)
+}
+
+/// The watched stick's button 1 runs a Condition of `checks` (All) with a true list only.
+fn reasons_wiring(checks: &[String]) -> (Wiring, InputStateTable) {
+    let (w, _, table) = watched_wiring(
+        WATCHED,
+        &[
+            rec("t", "true"),
+            condition("c", "condition", "all", checks, &["t"], &[]),
+            root("r", &["c"]),
+        ],
+    );
     (w, table)
+}
+
+/// A Map to vJoy of the binding's button to vJoy 1 button `output`.
+fn map_button(id: &str, output: u32) -> String {
+    action(
+        id,
+        "map-to-vjoy",
+        &[
+            prop("int", "vjoy-device-id", "1"),
+            prop("int", "vjoy-input-id", &output.to_string()),
+            prop("input_type", "vjoy-input-type", "button"),
+            prop("bool", "button-inverted", "False"),
+            prop("activation-mode", "activation-mode", "both"),
+        ]
+        .concat(),
+    )
+}
+
+/// The reason records of `device` while `run` runs.
+fn recorded(device: &'static str, run: impl FnOnce()) -> Vec<gremlin_core::wiring::PathRecord> {
+    let watch = Arc::new(Records(std::sync::Mutex::default(), device));
+    let id = gremlin_core::wiring::observers()
+        .add(Arc::clone(&watch) as Arc<dyn gremlin_core::wiring::RunObserver>);
+    run();
+    gremlin_core::wiring::observers().remove(id);
+    let kept = gremlin_core::sync::lock(&watch.0);
+    kept.clone()
+}
+
+/// 06 S196, 13 S147 (to-do 244): a false Condition with false actions runs them, so its binding
+/// ran: the record names the list that ran ("Condition (false actions)") and lists the actions
+/// and outputs inside it, live and in `binding.explain`; a true test lists the true actions'.
+/// As in test/behaviour/profiles/condition_untimed.xml: button 1's Condition on button 2, true
+/// actions to vJoy 1 button 1, false actions to vJoy 1 button 2. Fails on the old code: the
+/// record said "not run: condition false" with no action or output while button 2 was up (and
+/// vJoy 1 button 2 was written), and listed only "Condition" with no output while it was down.
+#[test]
+fn the_record_lists_the_list_a_condition_ran_with_its_actions_and_outputs() {
+    let (mut w, rec, table) = watched_wiring(
+        BRANCHED,
+        &[
+            map_button("t", 1),
+            map_button("f", 2),
+            condition(
+                "c",
+                "condition",
+                "all",
+                &[stick_check("button", 2, &pressed(true))],
+                &["t"],
+                &["f"],
+            ),
+            root("r", &["c"]),
+        ],
+    );
+    let explained = w.explain(BRANCHED, "button 1", Some(1.0)).unwrap();
+    assert!(explained.bindings[0].ran, "{explained:?}");
+    assert_eq!(explained.bindings[0].why, Reason::Ran);
+    assert_eq!(
+        explained.actions,
+        ["Condition (false actions)", "Map to vJoy"]
+    );
+    assert_eq!(explained.outputs, ["vJoy 1 button 2"]);
+    assert!(writes(&rec).is_empty(), "explain wrote an output");
+
+    let records = recorded(BRANCHED, || w.process_event(button(BRANCHED, 1, true)));
+    assert_eq!(writes(&rec), [VJoyWrite::Button(2, true)]);
+    assert_eq!(records.len(), 1, "{records:?}");
+    assert!(records[0].bindings[0].ran);
+    assert_eq!(records[0].actions, explained.actions);
+    assert_eq!(records[0].outputs, explained.outputs);
+    let line = records[0].line_text();
+    assert!(
+        line.contains(
+            "binding 1 (Default) ran · Condition (false actions), Map to vJoy · vJoy 1 button 2"
+        ),
+        "{line}"
+    );
+    // The release goes to the list the press picked: the same record.
+    let records = recorded(BRANCHED, || w.process_event(button(BRANCHED, 1, false)));
+    assert_eq!(writes(&rec), [VJoyWrite::Button(2, false)]);
+    assert_eq!(records[0].actions, explained.actions);
+
+    table.set(&button(STICK, 2, true));
+    let explained = w.explain(BRANCHED, "button 1", Some(1.0)).unwrap();
+    assert!(explained.bindings[0].ran);
+    assert_eq!(
+        explained.actions,
+        ["Condition (true actions)", "Map to vJoy"]
+    );
+    assert_eq!(explained.outputs, ["vJoy 1 button 1"]);
+    let records = recorded(BRANCHED, || w.process_event(button(BRANCHED, 1, true)));
+    assert_eq!(writes(&rec), [VJoyWrite::Button(1, true)]);
+    assert_eq!(records[0].actions, explained.actions);
+    assert_eq!(records[0].outputs, ["vJoy 1 button 1"]);
 }
 
 fn throttle_button_2() -> Reason {
@@ -1103,12 +1210,7 @@ fn throttle_button_2() -> Reason {
 #[test]
 fn a_false_condition_gives_its_references_words_live_and_in_explain() {
     let (mut w, table) = reasons_wiring(&[stick_check("button", 2, &pressed(true))]);
-    let watch = Arc::new(Records::default());
-    let id = gremlin_core::wiring::observers()
-        .add(Arc::clone(&watch) as Arc<dyn gremlin_core::wiring::RunObserver>);
-    w.process_event(button(WATCHED, 1, true));
-    gremlin_core::wiring::observers().remove(id);
-    let records = gremlin_core::sync::lock(&watch.0).clone();
+    let records = recorded(WATCHED, || w.process_event(button(WATCHED, 1, true)));
     assert_eq!(records.len(), 1, "{records:?}");
     let live = &records[0].bindings[0];
     assert!(!live.ran);

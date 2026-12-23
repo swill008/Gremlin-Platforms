@@ -43,7 +43,7 @@ pub use factory::{ActionBuilder, ActionFactory, BuildContext, BuildHook, DeviceN
 pub use logical::{LogicalControl, LogicalDevice, LogicalValues};
 pub use modes::{Mode, ModeSequence, ModeStack, ResolutionMode, SharedModeSequence};
 pub use observe::{observers, BindingId, EventSeen, ObserverId, Observers, RunObserver};
-pub use path_record::{note_reason, BindingReason, ClaimStep, PathRecord, Reason};
+pub use path_record::{note_list, note_reason, BindingReason, ClaimStep, PathRecord, Reason};
 pub use runtime::Wiring;
 pub use state::{neutral, ControlId, DeviceSnapshot, InputState, InputStateTable, NoInputState};
 pub use virtual_buttons::{VirtualAxisButton, VirtualButton, VirtualHatButton};

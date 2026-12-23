@@ -9,7 +9,8 @@ use std::time::Duration;
 
 use super::actions::{ActionSequence, Request, Requests};
 use super::callbacks::{
-    monitor_binding, Callback, CallbackKind, MonitorBinding, MonitorTap, NoticeFn, Reentry,
+    monitor_binding, path_actions, Callback, CallbackKind, MonitorBinding, MonitorTap, NoticeFn,
+    Reentry,
 };
 use super::context::{same_binding, ModeWatchKey, ModeWatcher};
 use super::dispatch::{describe_input, device_name};
@@ -213,6 +214,7 @@ impl Wiring {
                     .unwrap_or_else(|| Box::new(ActionSequence::default()));
                 let always_execute = root.always_execute();
                 let monitor = monitor_binding(profile, &binding.root_action);
+                let path = path_actions(profile, &binding.root_action);
                 match &binding.virtual_button {
                     Some(element) => {
                         let button = VirtualButton::from_element(input_type, element)?;
@@ -234,6 +236,7 @@ impl Wiring {
                                 kind: Some(CallbackKind::Actions(root)),
                                 always_execute,
                                 monitor,
+                                path,
                             },
                         );
                         add(
@@ -245,6 +248,7 @@ impl Wiring {
                                 kind: Some(CallbackKind::Virtual { button, template }),
                                 always_execute,
                                 monitor: MonitorBinding::Script,
+                                path: Vec::new(),
                             },
                         );
                     }
@@ -257,6 +261,7 @@ impl Wiring {
                             kind: Some(CallbackKind::Actions(root)),
                             always_execute,
                             monitor,
+                            path,
                         },
                     ),
                 }
