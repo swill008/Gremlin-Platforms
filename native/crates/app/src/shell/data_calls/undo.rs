@@ -103,16 +103,16 @@ pub(super) fn replay(w: &World, args: &Map<String, Value>, back: bool) -> Result
                 "text": format!("{word}: {text}"),
                 "remaining_undo": undo.len(),
                 "remaining_redo": redo.len(),
-                "unticked": unticked,
-                "ticked": ticked,
+                "cleared": unticked,
+                "selected": ticked,
             }))
         }
     }
 }
 
-/// After the API's Undo or Redo (Q10): an output the API ticked is unticked when no binding
-/// of the open profile maps to it any more, and ticked again when one does (a Redo). The
-/// outputs (un)ticked, as "vJoy 1 Button 5". The module files are written with the profile
+/// After the API's Undo or Redo (Q10): an output the API selected is cleared when no binding
+/// of the open profile maps to it any more, and selected again when one does (a Redo). The
+/// outputs (un)selected, as "vJoy 1 Button 5". The module files are written with the profile
 /// let go.
 pub(super) fn follow_ticks(w: &World) -> (Vec<String>, Vec<String>) {
     let mut current = None;
@@ -140,14 +140,14 @@ pub(super) fn follow_ticks(w: &World) -> (Vec<String>, Vec<String>) {
                 if (w.unclaim)(t.vjoy, t.kind, t.id) {
                     unticked.push(name);
                 } else {
-                    ::log::warn!(target: "system", "API: {name} could not be unticked in its output module");
+                    ::log::warn!(target: "system", "API: {name} could not be cleared in its output module");
                 }
             }
             (true, Some(false)) => {
                 if w.claims.claim(t.vjoy, t.kind, t.id) {
                     ticked.push(name);
                 } else {
-                    ::log::warn!(target: "system", "API: {name} could not be ticked in its output module");
+                    ::log::warn!(target: "system", "API: {name} could not be selected in its output module");
                 }
             }
             _ => {}

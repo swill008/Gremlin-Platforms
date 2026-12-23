@@ -203,7 +203,7 @@ fn the_memory_and_facts_calls_are_registered_and_the_reads_marked() {
     assert!(!r.api.is_read("facts.keep"), "facts.keep keeps a set");
 }
 
-/// 13 S131, 01 S214: a read asked for works with nothing ticked and Tracing off; it reads the
+/// 13 S131, 01 S214: a read asked for works with nothing selected and Tracing off; it reads the
 /// process numbers once and nothing else (no windows, breakdown or release unless asked).
 #[test]
 fn perf_memory_reads_the_process_now_while_unticked_and_tracing_off() {
@@ -213,7 +213,7 @@ fn perf_memory_reads_the_process_now_while_unticked_and_tracing_off() {
     let got = result(&answer);
     assert_eq!(got["tracing"], json!(false));
     assert_eq!(got["sampling"], json!(false));
-    assert_eq!(got["ticked"], json!([]));
+    assert_eq!(got["selected"], json!([]));
     assert_eq!(got["process"]["private_bytes"], json!(500 * MIB));
     assert_eq!(got["process"]["drivers"], json!(["NVIDIA"]));
     assert!(got.get("processor_percent").is_some(), "{got}");
@@ -322,7 +322,7 @@ fn perf_memory_answers_the_newest_memory_lines_only() {
 }
 
 /// 01 S224: Save Diagnostics' Memory section is the same read as perf.memory, taken now,
-/// also with nothing ticked.
+/// also with nothing selected.
 #[test]
 fn the_diagnostics_section_is_the_perf_memory_read() {
     let r = rig();
@@ -331,7 +331,7 @@ fn the_diagnostics_section_is_the_perf_memory_read() {
     let body: Value = serde_json::from_str(&lines[1..].join("\n")).unwrap();
     let call = r.api.dispatch("perf.memory", None);
     let answer = result(&call);
-    for key in ["tracing", "sampling", "ticked", "process", "lines"] {
+    for key in ["tracing", "sampling", "selected", "process", "lines"] {
         assert_eq!(body[key], answer[key], "{key}");
     }
 }

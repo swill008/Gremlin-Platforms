@@ -349,7 +349,7 @@ impl Program for AppProgram {
 
     fn early_failure(&mut self) -> Option<StartupError> {
         // Start-up times (01 S230): the settings read is measured now and written once the logs
-        // are open and the ticks are known (`restore_trace`).
+        // are open and the selections are known (`restore_trace`).
         let settings_began = self.clock.monotonic();
         // Test mode runs only in a marked test home (13 S137), checked before anything is made.
         if self.test_mode() {

@@ -10,7 +10,7 @@
 //! - **Range.** A number entry with a `min` or `max` property outside them (a warning).
 //! - **Not at defaults.** The registered settings whose value differs from their default; only
 //!   the names are listed, never the values. Written in full only when the settings part is
-//!   ticked (`Scope::settings`); otherwise a count ("settings: 3 changed settings, not
+//!   selected (`Scope::settings`); otherwise a count ("settings: 3 changed settings, not
 //!   included", `doctor::counts_only`). The range line is gated the same way, since it holds
 //!   values.
 //!

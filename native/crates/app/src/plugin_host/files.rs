@@ -282,7 +282,7 @@ fn checked_path(path: &Path, rule: &Rule, manifest: &Manifest) -> Result<PathBuf
     };
     if !allowed {
         let hint = if manifest.writes_typed.is_some() {
-            " If you typed this folder in the plugin's window, tick Allow writing to this folder."
+            " If you typed this folder in the plugin's window, select Allow writing to this folder."
         } else {
             ""
         };

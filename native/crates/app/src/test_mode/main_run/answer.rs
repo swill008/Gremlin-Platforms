@@ -12,7 +12,7 @@ use gremlin_core::sync::lock;
 use super::super::Engine;
 
 /// The start's error when the job ended before it finished (a panic on the input thread).
-pub(super) const START_ENDED: &str = "The Run ended with an internal error (see the log).";
+pub(super) const START_ENDED: &str = "The profile ended with an internal error (see the log).";
 
 enum Owed {
     /// `on_run_started(ok, error)`: until the start finished, a failure with [`START_ENDED`]

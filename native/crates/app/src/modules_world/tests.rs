@@ -533,7 +533,7 @@ fn an_unplugged_stick_lists_what_its_folder_keeps() {
     let info = w
         .device_info("{AAAAAAAA-0000-4000-8000-000000000001}", "Old Stick")
         .expect("a device with a module");
-    // Every axis it has, ticked or not, with the gap in their numbers.
+    // Every axis it has, selected or not, with the gap in their numbers.
     assert_eq!(info.axis_ids, vec![1, 2, 6]);
     assert_eq!(info.button_ids, vec![1, 2, 3, 4]);
     assert_eq!(info.hat_ids, vec![1]);

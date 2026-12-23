@@ -41,7 +41,7 @@ pub(crate) fn register(api: &ControlApi, engine: &Arc<Engine>) {
         "vjoy.read",
         CallSpec::new(
             "What each vJoy device holds as this program set it (axes, buttons, hats); a device \
-             the Run has not taken reports owned false and no values.",
+             the running profile has not taken reports owned false and no values.",
         )
         .arg(
             "vjoy",
@@ -152,13 +152,13 @@ pub(crate) fn register(api: &ControlApi, engine: &Arc<Engine>) {
     );
     add(
         "outputs.held",
-        CallSpec::new("The keys and mouse buttons the Run holds down now."),
+        CallSpec::new("The keys and mouse buttons the running profile holds down now."),
         |e, _| e.live_held(),
     );
     add(
         "outputs.release_all",
         CallSpec::new(
-            "Lets go of every key and mouse button the Run holds down (what Stop does for \
+            "Lets go of every key and mouse button the running profile holds down (what Stop does for \
              them; vJoy is not held state). Needs confirm: true.",
         )
         .arg("confirm", Arg::new(ArgType::Bool).help("true to go ahead.")),
@@ -167,7 +167,7 @@ pub(crate) fn register(api: &ControlApi, engine: &Arc<Engine>) {
     add(
         "input.simulate",
         CallSpec::new(
-            "Only while a Run is on: a made-up input from a plugged-in device, run through the \
+            "Only while the profile is running: a made-up input from a plugged-in device, run through the \
              bindings as if the device sent it (never reaches the device). A press stays until \
              its release is simulated.",
         )
@@ -202,12 +202,12 @@ pub(crate) fn register(api: &ControlApi, engine: &Arc<Engine>) {
     );
     add(
         "run.pause",
-        CallSpec::new("Pauses the Run: only always-execute bindings run until run.resume."),
+        CallSpec::new("Pauses the running profile: only always-execute bindings run until run.resume."),
         |e, _| e.live_set_paused(true),
     );
     add(
         "run.resume",
-        CallSpec::new("Resumes a paused Run."),
+        CallSpec::new("Resumes a paused profile."),
         |e, _| e.live_set_paused(false),
     );
 }

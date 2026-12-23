@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The Plugin activity row's lines (15 S55): what each hook writes while the row is ticked and
-//! that it writes nothing unticked. Every test uses its own [`Tracer`]. None of them compiles on
+//! The Plugin activity row's lines (15 S55): what each hook writes while the row is selected and
+//! that it writes nothing cleared. Every test uses its own [`Tracer`]. None of them compiles on
 //! today's code: `Row`, `Tracer::row_on` and `plugin_trace` do not exist there.
 
 use std::collections::VecDeque;
@@ -76,8 +76,8 @@ fn an_event_writes_a_plugin_line_naming_its_kind() {
     assert_eq!(lines[0].detail, "event device_changed · 0.4 ms");
 }
 
-/// S55: unticked, nothing is written (the row off, and tracing off with the row ticked).
-/// Fails on the old code: there was no row to leave unticked.
+/// S55: cleared, nothing is written (the row off, and tracing off with the row selected).
+/// Fails on the old code: there was no row to leave cleared.
 #[test]
 fn unticked_writes_nothing() {
     let off = tracer(false);
@@ -89,7 +89,7 @@ fn unticked_writes_nothing() {
         Duration::from_millis(1),
         Some("x"),
     );
-    dropped(&off, "p", || panic!("built while unticked"), "why");
+    dropped(&off, "p", || panic!("built while cleared"), "why");
     assert!(plugin_lines(&off).is_empty());
     assert!(!off.row_on(Row::PluginActivity));
 

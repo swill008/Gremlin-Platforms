@@ -558,7 +558,7 @@ fn a_typed_folder_is_written_only_when_allowed() {
     write_settings(json!({"bindingsFolder": typed_text}));
     let refused = allowed(&typed).unwrap_err();
     assert!(
-        refused.contains("tick Allow writing to this folder"),
+        refused.contains("select Allow writing to this folder"),
         "{refused}"
     );
     write_settings(json!({"allowWrite": true}));
@@ -595,7 +595,7 @@ fn a_plugin_without_writes_typed_allows_no_typed_folder() {
 }
 
 /// 15 S4 (question 42): the Plugins window's "Files it can change" shows the typed folder too,
-/// while "Allow writing to this folder" is ticked, and only then. Fails on the old code: the
+/// while "Allow writing to this folder" is selected, and only then. Fails on the old code: the
 /// list was the manifest's `writes` lines alone.
 #[test]
 fn the_plugins_window_lists_the_typed_folder_only_while_allowed() {

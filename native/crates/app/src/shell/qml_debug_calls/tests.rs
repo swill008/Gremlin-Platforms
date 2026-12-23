@@ -307,7 +307,7 @@ fn now_while_on_starts_nothing_and_a_failed_start_is_failed() {
     assert_eq!(starts.lock().unwrap().len(), 1);
 }
 
-// 01 S241: a start in the running copy tells the window once, so its footer line and menu tick
+// 01 S241: a start in the running copy tells the window once, so its footer line and menu check mark
 // follow; a server already on, a failed start and a refusal tell it nothing. On the old code
 // `Now` had no `changed` (this does not compile there) and nothing told the window.
 #[test]

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! Records the results of Reset Devices (D-02-RESET-DEVICES): one system.log line per device,
-//! a HIDHIDE trace line per device when the Trace tab's HidHide row is ticked, and a fresh
+//! a HIDHIDE trace line per device when the Trace tab's HidHide row is selected, and a fresh
 //! expected.json for a running Input Tester. Never touches a device and never counts as a
 //! HidHide change.
 //!

@@ -368,7 +368,7 @@ fn register_batch_1(api: &Arc<ControlApi>, parts: &Arc<Parts>) {
         "program.exit",
         save_args(
             main_spec(
-                "Ends the program the ordinary way (the Run stops, the Device Helper closes, the \
+                "Ends the program the ordinary way (the profile stops running, the Device Helper closes, the \
                  window's place is saved) after answering; busy, naming them, while the profile \
                  or a window has unsaved changes, unless discard {save?, discard?}. In api.batch \
                  only as the last call.",

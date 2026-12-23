@@ -54,7 +54,7 @@ pub const RECEIVE_POLL: Duration = Duration::from_millis(50);
 /// Log lines per key per Run before the "not logged" note (`trace.REPEAT_LIMIT`).
 pub const REPEAT_LIMIT: u32 = 10;
 /// The note on the last line of a capped key (`trace.LOG_REPEAT_NOTE`).
-pub const REPEAT_NOTE: &str = "(further lines like this not logged until the next Run)";
+pub const REPEAT_NOTE: &str = "(further lines like this not logged until the profile is next started)";
 /// Most messages the queue holds; a flood past this drops the newest and counts them.
 pub const QUEUE_LIMIT: usize = 4096;
 /// Most keys a [`LimitedLog`] counts at once.

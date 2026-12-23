@@ -10,7 +10,7 @@
 //! - **Modes** and **actions**: the open profile's document, read through a reader handed in
 //!   once at start ([`install`]). Each finding is a problem.
 //!
-//! Every line here holds profile details, so with the open profile unticked
+//! Every line here holds profile details, so with the open profile cleared
 //! (`Scope::profile` false) it gives a count only: `profile: 2 problems, not included`
 //! (`doctor::counts_only`).
 
@@ -47,7 +47,7 @@ pub(crate) fn install(reader: ProfileReader) {
     *lock(slot()) = Some(reader);
 }
 
-/// The counts-only text of a line while the open profile is not ticked.
+/// The counts-only text of a line while the open profile is not selected.
 fn counted(count: usize) -> String {
     counts_only(AREA, count, "problem")
 }

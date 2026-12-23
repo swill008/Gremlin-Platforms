@@ -76,13 +76,13 @@ fn the_watch_exists_only_while_the_row_is_on() {
         Ok(Fake(Arc::clone(&drops)))
     };
     follow(false, &slot, make);
-    assert_eq!(starts.load(Ordering::SeqCst), 0, "unticked starts nothing");
+    assert_eq!(starts.load(Ordering::SeqCst), 0, "cleared starts nothing");
     follow(true, &slot, make);
     follow(true, &slot, make);
     assert_eq!(starts.load(Ordering::SeqCst), 1, "one watch, not two");
     assert_eq!(drops.load(Ordering::SeqCst), 0);
     follow(false, &slot, make);
-    assert_eq!(drops.load(Ordering::SeqCst), 1, "unticking drops the watch");
+    assert_eq!(drops.load(Ordering::SeqCst), 1, "clearing drops the watch");
     assert!(lock(&slot).is_none());
 }
 

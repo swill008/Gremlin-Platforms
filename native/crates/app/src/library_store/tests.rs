@@ -1404,8 +1404,8 @@ fn restore_to_a_stick_that_isnt_plugged_in_puts_its_setup_back() {
         )
     });
     assert!(done.ok, "{}", done.error);
-    // The Copy kept the stick's own autosave first, with button 7 ticked. Restore adds saved
-    // ticks to what is there, so start from a file without them.
+    // The Copy kept the stick's own autosave first, with button 7 selected. Restore adds saved
+    // selections to what is there, so start from a file without them.
     std::fs::write(
         &module,
         r#"{"kind": "control.hardware", "device": "Away stick", "claim": {"buttons": [], "axes": [], "hats": []}}"#,
@@ -1491,7 +1491,7 @@ fn swap_with_a_stick_that_isnt_plugged_in_is_still_refused() {
 #[test]
 fn the_import_limits_of_an_unplugged_stick_are_its_stored_list() {
     let (fix, _, _) = away_fix("libstore-away-limits");
-    // No stored counts: only the ticked controls are known, so no whole list.
+    // No stored counts: only the selected controls are known, so no whole list.
     assert!(ImportEnv::connected_limits(&*fix.store, AWAY_ID).is_none());
     assert!(PackStore::unplugged_limits(&*fix.store, AWAY_ID).is_none());
     std::fs::write(

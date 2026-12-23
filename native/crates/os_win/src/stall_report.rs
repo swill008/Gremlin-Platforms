@@ -2,7 +2,7 @@
 
 //! What Windows says about a stuck window thread, as plain text blocks (wait chain,
 //! native stack, CPU, Windows facts; 01 S113). The watchdog (`gremlin_app::watchdog`) writes them into system.log
-//! when the main loop has not ticked for 5 s.
+//! when the main loop has not selected for 5 s.
 //!
 //! Every function runs on the watchdog thread, never the thread it looks at, never panics and
 //! never fails: a call that doesn't work gives "... not available (reason)" in that block's

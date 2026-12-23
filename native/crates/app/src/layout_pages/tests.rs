@@ -165,7 +165,7 @@ pub(crate) mod unplugged {
         }
     }
 
-    /// The page's device answers over a modules folder holding the stick's module (ticks with
+    /// The page's device answers over a modules folder holding the stick's module (selected controls with
     /// gaps, no stored counts) and a list that has the stick or not.
     pub(crate) fn rig(tag: &str, plugged: bool) -> (Arc<DeviceControls>, PathBuf) {
         let modules =
@@ -207,7 +207,7 @@ pub(crate) mod unplugged {
         AppHardwareDevices::new(Arc::clone(controls), None)
     }
 
-    /// The page reads the module's ticks for a stick that isn't in the list: every ticked
+    /// The page reads the module's selected controls for a stick that isn't in the list: every selected
     /// control has an index (axes by their ids, buttons and hats by their numbers, with gaps),
     /// and the id is the stick's own, in the form a live stick has. Fails on the old code,
     /// which answered `None` for any stick not in the list.
@@ -231,7 +231,7 @@ pub(crate) mod unplugged {
         .collect();
         assert!(
             indices.iter().all(|i| *i >= 0),
-            "every ticked control: {indices:?}"
+            "every selected control: {indices:?}"
         );
         let mut unique = indices.clone();
         unique.sort_unstable();

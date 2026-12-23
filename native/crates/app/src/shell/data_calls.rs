@@ -83,11 +83,11 @@ type PackUndo = Arc<dyn Fn(bool, bool) -> Result<Value, CallError> + Send + Sync
 type EnvFor = Arc<dyn Fn(&str, InputType) -> CreateEnv + Send + Sync>;
 /// Writes a file safely; the reason when it couldn't.
 type WriteFile = Arc<dyn Fn(&Path, &[u8]) -> Result<(), String> + Send + Sync>;
-/// Unticks an output in its vJoy output module's file; false when it couldn't be written.
+/// Clears an output in its vJoy output module's file; false when it couldn't be written.
 type Unclaim = Arc<dyn Fn(u32, Kind, u32) -> bool + Send + Sync>;
 
-/// An output the API ticked in a vJoy output module (`bindings.add`), in a profile: the
-/// API's Undo unticks it when no binding uses it any more, its Redo ticks it again (Q10).
+/// An output the API selected in a vJoy output module (`bindings.add`), in a profile: the
+/// API's Undo clears it when no binding uses it any more, its Redo selects it again (Q10).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub(crate) struct ApiTick {
     pub profile: u64,
@@ -122,9 +122,9 @@ type ModesEdit = Arc<dyn Fn(ModeOp) -> Result<(), String> + Send + Sync>;
 pub(crate) struct World {
     pub open: Arc<dyn OpenProfile>,
     pub claims: Arc<dyn ClaimPort>,
-    /// Unticks an output the API ticked (Q10).
+    /// Clears an output the API selected (Q10).
     pub unclaim: Unclaim,
-    /// The outputs the API ticked (Q10).
+    /// The outputs the API selected (Q10).
     pub api_ticks: Mutex<Vec<ApiTick>>,
     /// Folders `profile.export` never writes into, each with its name: the program's own
     /// folder and the Gremlin Platforms user folder (S69, Q5).
@@ -305,7 +305,7 @@ fn program_modes_edit(op: ModeOp) -> Result<(), String> {
     Ok(())
 }
 
-/// Unticks an output in vJoy `vjoy`'s output module file, as `ProgramClaims::claim` ticks
+/// Clears an output in vJoy `vjoy`'s output module file, as `ProgramClaims::claim` selects
 /// it (the module file as it is now, less the one output).
 fn program_unclaim(vjoy: u32, kind: Kind, id: u32) -> bool {
     use gremlin_core::auto_mapping::MapperWorld;
@@ -425,7 +425,7 @@ pub(crate) fn register_over(api: &Arc<ControlApi>, world: Arc<World>) {
     };
     reg(
         "profile.state",
-        CallSpec::new("The open profile: file, unsaved changes (exact and the title's *), modes, Run, edit lock.")
+        CallSpec::new("The open profile: file, unsaved changes (exact and the title's *), modes, whether it is running, edit lock.")
             .reads(),
         profile_state,
     );
@@ -615,14 +615,14 @@ pub(crate) fn register_over(api: &Arc<ControlApi>, world: Arc<World>) {
     );
     reg(
         "modes.list",
-        CallSpec::new("The open profile's modes, the one shown, the Run's and the Startup Mode.")
+        CallSpec::new("The open profile's modes, the one shown, the running profile's and the Startup Mode.")
             .reads(),
         modes_list,
     );
     parts::register(api, &world);
     reg(
         "modes.switch",
-        CallSpec::new("Shows (and while running, switches the Run to) a mode {mode}.")
+        CallSpec::new("Shows (and while running, switches the running profile to) a mode {mode}.")
             .arg("mode", str_arg("The mode's name.").required())
             .wait_flag(),
         modes_switch,

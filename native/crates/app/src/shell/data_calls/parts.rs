@@ -95,7 +95,7 @@ pub(super) fn register(api: &Arc<ControlApi>, world: &Arc<World>) {
     );
     reg(
         "modes.rename",
-        CallSpec::new("Renames a mode {mode, name}; Change Mode actions, scripts, the Startup Mode and the Run's mode follow.")
+        CallSpec::new("Renames a mode {mode, name}; Change Mode actions, scripts, the Startup Mode and the running profile's mode follow.")
             .arg("mode", Arg::new(ArgType::Str).required().help("The mode's name now."))
             .arg("name", Arg::new(ArgType::Str).required().help("Its new name.")),
         modes_rename,

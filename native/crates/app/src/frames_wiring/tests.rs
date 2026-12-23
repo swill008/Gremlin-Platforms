@@ -26,7 +26,7 @@ fn unticked_the_frame_signals_are_never_connected() {
     tracer.set_window(true);
     tracer.set_row(Row::Api, true);
     tracer.set_enabled(false);
-    // Ticked with Tracing off is off too.
+    // Selected with Tracing off is off too.
     tracer.set_row(Row::Redraws, true);
     let seen = lock(&seen).clone();
     assert!(seen.is_empty(), "{seen:?}");

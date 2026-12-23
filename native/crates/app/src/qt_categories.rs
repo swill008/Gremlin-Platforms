@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! The Trace tab's Qt categories row (01 S219): Qt's own memory and speed lines, written to
-//! qt.log. A ticked set turns on Qt's logging categories with `QLoggingCategory::setFilterRules`
-//! (`gremlin_ui_shim::app_ffi::app_shim::qt_logging_rules`, window thread); unticked, the rules go
+//! qt.log. A selected set turns on Qt's logging categories with `QLoggingCategory::setFilterRules`
+//! (`gremlin_ui_shim::app_ffi::app_shim::qt_logging_rules`, window thread); cleared, the rules go
 //! back to the program's own. The program's own rule is always the first line. A
 //! `QT_LOGGING_RULES` set outside the program applies after these rules and wins; the tracer is
 //! told so, and the row's tip says it.
@@ -40,7 +40,7 @@ const SPEED_RULES: &[&str] = &["qt.scenegraph.time.*=true", "qt.qml.propertybind
 /// The outside variable Qt reads its own rules from.
 const OUTSIDE_VARIABLE: &str = "QT_LOGGING_RULES";
 
-/// The rules text for Qt: the program's rule first, then each ticked set, then the rules asked
+/// The rules text for Qt: the program's rule first, then each selected set, then the rules asked
 /// for at start; one rule per line.
 pub(crate) fn rules_text(memory: bool, speed: bool, start_rules: &[String]) -> String {
     let mut lines: Vec<&str> = vec![PROGRAM_RULE];
@@ -87,7 +87,7 @@ fn qt_apply() -> Apply {
 }
 
 /// Tells the tracer whether `QT_LOGGING_RULES` is set outside the program, applies the rules
-/// asked for at start, and follows the tracer's ticks. Once, after the application exists.
+/// asked for at start, and follows the tracer's selections. Once, after the application exists.
 pub(crate) fn wire(tracer: &Tracer) {
     let outside = std::env::var_os(OUTSIDE_VARIABLE).is_some_and(|value| !value.is_empty());
     wire_with(tracer, outside, qt_apply());
@@ -121,7 +121,7 @@ fn wire_with(tracer: &Tracer, outside: bool, apply: Apply) {
     };
     let hook = Arc::clone(&follow);
     tracer.on_change(move || hook());
-    // The rules asked for at start (nothing when there are none) apply now; the ticks follow
+    // The rules asked for at start (nothing when there are none) apply now; the selections follow
     // through the hook.
     follow();
 }

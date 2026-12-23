@@ -11,13 +11,13 @@
 //! are not plain data sit behind small ports ([`HealthPort`], [`UpdatesPort`]) so the tests use
 //! fakes.
 //!
-//! Safety classes: all reads are plain. `trace.set` changes the saved Trace tab ticks and
+//! Safety classes: all reads are plain. `trace.set` changes the saved Trace tab selections and
 //! numbers only, writes no History entry (13a) and never switches tracing on or off
 //! (`trace.on` / `trace.off` stay the owners of that). `perf.latency` presses a made-up input
 //! several times, so outside test mode it needs `confirm: true`. `support.bundle` writes one zip
 //! into `<data folder>/diagnostics`, never over an existing file, with no profile unless
 //! `include_profile` and `confirm: true` (10a). `updates.status` never checks, downloads or
-//! installs. `trace.set` and `trace.controls` run on the main thread (the tick hooks reach Qt).
+//! installs. `trace.set` and `trace.controls` run on the main thread (the selection hooks reach Qt).
 
 mod bundle;
 mod latency;

@@ -290,10 +290,10 @@ pub(super) fn bindings_add(w: &World, args: &Map<String, Value>) -> Result<Value
                 held.push(tick);
             }
         } else {
-            ::log::warn!(target: "system", "API: vJoy {vjoy} {} {id} could not be ticked in its output module", kind.name());
+            ::log::warn!(target: "system", "API: vJoy {vjoy} {} {id} could not be selected in its output module", kind.name());
         }
     }
-    answer["ticked"] = json!(ticked);
+    answer["selected"] = json!(ticked);
     answer["text"] = json!(finish_step(w, step));
     Ok(answer)
 }

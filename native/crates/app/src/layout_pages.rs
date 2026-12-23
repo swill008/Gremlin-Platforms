@@ -199,8 +199,8 @@ impl HardwareDevices for AppHardwareDevices {
 }
 
 /// What the page reads of a device that isn't plugged in (03 S150): the known axis ids, and
-/// buttons and hats counted up to their highest id, so every ticked control has an index even
-/// where the ids have gaps (the page makes rows only for the ticked ones).
+/// buttons and hats counted up to their highest id, so every selected control has an index even
+/// where the ids have gaps (the page makes rows only for the selected ones).
 fn page_device_of(known: &KnownControls) -> PageDevice {
     let top = |ids: &[u32]| i64::from(ids.iter().copied().max().unwrap_or(0));
     PageDevice {

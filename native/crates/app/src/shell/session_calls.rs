@@ -103,7 +103,7 @@ pub(crate) fn register(api: &Arc<ControlApi>, parts: Parts) {
              out), in order and value, each time within tolerance_ms (default 10; 0 is \
              exact), and answers the first difference and the tolerance used, or writes that \
              file from this replay's outputs when it does not exist yet. Outside test mode it \
-             needs confirm: true and a Run going, replays the input events only, through \
+             needs confirm: true and the profile running, replays the input events only, through \
              input.simulate, in the background: it answers at once, and status: true \
              (wait.until may poll it) follows it to the end. Every button, hat and key it \
              left pressed is let go at the end, at a stop and on any error.",
@@ -215,7 +215,7 @@ fn replay(
         }
         if !(parts.run_active)() {
             return Err(CallError::new(
-                "No profile is running: start the Run first (a replay outside test mode \
+                "The profile isn't running. Start the profile, then try again (a replay outside test mode \
                  presses the inputs through the running profile).",
                 Code::NotReady,
             ));

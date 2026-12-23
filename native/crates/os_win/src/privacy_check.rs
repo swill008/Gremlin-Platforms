@@ -196,7 +196,7 @@ impl PrivacyReport {
         &self.findings[..n.min(self.findings.len())]
     }
 
-    /// The entries that hold a finding, once each, in order (the parts the person may untick).
+    /// The entries that hold a finding, once each, in order (the parts the person may clear).
     pub fn files(&self) -> Vec<String> {
         let mut out: Vec<String> = Vec::new();
         for f in &self.findings {

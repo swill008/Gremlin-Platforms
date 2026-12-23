@@ -103,7 +103,7 @@ impl ImportEnv for LibraryStore {
 
     /// `store.connected_input_ids(guid)`: the buttons, axes and hats the connected device
     /// reports; else the owner's whole stored list of a device that isn't plugged in (03 S151);
-    /// None when only the ticked controls are known.
+    /// None when only the selected controls are known.
     fn connected_limits(&self, guid: &str) -> Option<Limits> {
         let key = guid_key(guid);
         if key.is_empty() {

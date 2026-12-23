@@ -48,7 +48,7 @@ pub(crate) struct Now {
     pub status: Arc<dyn Fn() -> Option<QmlDebugStatus> + Send + Sync>,
     pub start: StartFn,
     /// Said after a start in this copy took effect, so the window shows the server on (the
-    /// footer line and the Debug menu's tick, 01 S241).
+    /// footer line and the Debug menu's check mark, 01 S241).
     pub changed: Arc<dyn Fn() + Send + Sync>,
 }
 

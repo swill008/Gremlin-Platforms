@@ -411,7 +411,7 @@ impl MainRun {
     fn engine(&self) -> Result<&Arc<Engine>, MainError> {
         self.engine.as_ref().ok_or_else(|| {
             MainError::Internal(
-                "Run isn't available. Restart the program and try again.".to_owned(),
+                "Starting the profile isn't available. Restart the program and try again.".to_owned(),
             )
         })
     }
@@ -491,7 +491,7 @@ impl RunPort for MainRun {
             Ok(())
         } else {
             Err(MainError::Internal(format!(
-                "The Run didn't finish its command within {} s.",
+                "The profile didn't finish its command within {} s.",
                 RUN_WAIT.as_secs()
             )))
         }

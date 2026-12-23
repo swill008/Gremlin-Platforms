@@ -119,7 +119,7 @@ fn rig_on(api: &Arc<ControlApi>, fail_at: Option<usize>) -> Arc<Rig> {
                 let n = rig.simulated.fetch_add(1, Ordering::SeqCst) + 1;
                 if rig.fail_at == Some(n) {
                     return Err(CallError::new(
-                        "No profile is running: start the Run first.",
+                        "The profile isn't running. Start the profile, then try again.",
                         Code::NotReady,
                     ));
                 }

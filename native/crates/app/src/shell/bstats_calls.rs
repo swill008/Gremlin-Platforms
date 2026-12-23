@@ -67,7 +67,7 @@ fn call(
     if start {
         let all = bindings().ok_or_else(|| {
             CallError::new(
-                "bindings.stats start: no profile is running; start the Run first.",
+                "bindings.stats start: the profile isn't running. Start the profile, then try again.",
                 Code::NotReady,
             )
         })?;

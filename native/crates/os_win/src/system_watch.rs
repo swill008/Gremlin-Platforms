@@ -3,8 +3,8 @@
 //! The System row's Windows side (01 S228): one hidden window on its own thread that hears
 //! sleep and wake, the display state, session lock and unlock, Remote Desktop connect and
 //! disconnect, display changes and clock changes, and hands each as a [`SystemEvent`] to the
-//! sink. [`start`] is called only while the System row is ticked; dropping the [`SystemWatch`]
-//! ends the thread and removes every registration, so an unticked row listens to nothing.
+//! sink. [`start`] is called only while the System row is selected; dropping the [`SystemWatch`]
+//! ends the thread and removes every registration, so an cleared row listens to nothing.
 //! The window class alone is registered once for the process and kept (it hears nothing by
 //! itself): a watch ending while the next one starts must not take the class from it.
 //!

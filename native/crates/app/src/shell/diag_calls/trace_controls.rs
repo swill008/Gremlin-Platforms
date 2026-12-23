@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! `trace.controls` and `trace.set`: the Trace tab's ticks and numbers. The trace file's size is
+//! `trace.controls` and `trace.set`: what is selected on the Trace tab, and its numbers. The trace file's size is
 //! no argument or answer here: it is the option `logs/trace-max-mb` (01 S248, 13 S87).
 
 use super::{bad, not_ready, Parts};
@@ -18,7 +18,7 @@ fn id_list(set: &std::collections::BTreeSet<u32>) -> Vec<u32> {
     set.iter().copied().collect()
 }
 
-/// One device's entry: its controls with what is ticked and where each goes.
+/// One device's entry: its controls with what is selected and where each goes.
 fn device_json(
     tracer: &Tracer,
     targets: &dyn TraceTargets,
@@ -40,17 +40,17 @@ fn device_json(
         "oos": key.is_some_and(|k| tracer.oos_ticked(k)),
         "axes": device.axes.iter().map(|(id, label)| json!({
             "id": id, "label": label,
-            "ticked": u32::try_from(*id).is_ok_and(|i| ticks.axis.contains(&i)),
+            "selected": u32::try_from(*id).is_ok_and(|i| ticks.axis.contains(&i)),
             "goes_to": to("axis", *id),
         })).collect::<Vec<_>>(),
         "buttons": (1..=device.buttons).map(|id| json!({
             "id": id,
-            "ticked": u32::try_from(id).is_ok_and(|i| ticks.button.contains(&i)),
+            "selected": u32::try_from(id).is_ok_and(|i| ticks.button.contains(&i)),
             "goes_to": to("button", id),
         })).collect::<Vec<_>>(),
         "hats": (1..=device.hats).map(|id| json!({
             "id": id,
-            "ticked": u32::try_from(id).is_ok_and(|i| ticks.hat.contains(&i)),
+            "selected": u32::try_from(id).is_ok_and(|i| ticks.hat.contains(&i)),
             "goes_to": to("hat", id),
         })).collect::<Vec<_>>(),
     })
@@ -72,7 +72,7 @@ fn absent_json(
         "last_seen": last_seen,
         "all": ticks.all,
         "oos": tracer.oos_ticked(key),
-        "ticked": {
+        "selected": {
             "axis": id_list(&ticks.axis),
             "button": id_list(&ticks.button),
             "hat": id_list(&ticks.hat),
@@ -114,7 +114,7 @@ fn controls_answer(p: &Parts, only: Option<trace::DeviceKey>) -> Result<Value, C
                 devices.extend(found);
             } else {
                 return Err(CallError::new(
-                    "That device isn't connected and has no trace ticks (devices lists them).",
+                    "That device isn't connected and has nothing selected on the Trace tab (devices lists them).",
                     Code::NotFound,
                 ));
             }
@@ -145,7 +145,7 @@ pub(super) fn trace_controls(p: &Parts, args: &Map<String, Value>) -> Result<Val
     controls_answer(p, only)
 }
 
-/// `{"<guid>": bool}` checked: every key a device the program knows (connected or ticked).
+/// `{"<guid>": bool}` checked: every key a device the program knows (connected or selected).
 fn device_flags(
     p: &Parts,
     args: &Map<String, Value>,
@@ -171,7 +171,7 @@ fn device_flags(
     Ok(out)
 }
 
-/// The device is connected or already has ticks; otherwise `not_found`.
+/// The device is connected or already has selections; otherwise `not_found`.
 fn known_device(p: &Parts, key: trace::DeviceKey, text: &str) -> Result<(), CallError> {
     let connected = p.targets.as_ref().is_some_and(|t| {
         t.connected_devices()

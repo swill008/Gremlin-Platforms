@@ -2,7 +2,7 @@
 
 //! The control API's `perf.frames` (13 S146): the Redraws row's counts (01 S226) and whether
 //! they are being made (`measuring`). The counts' owner is `gremlin_core::trace_frames`; this
-//! file only shapes the call. Unticked it answers `measuring: false` and no windows.
+//! file only shapes the call. Cleared it answers `measuring: false` and no windows.
 
 use std::sync::Arc;
 
@@ -23,7 +23,7 @@ fn register_with(api: &ControlApi, frames: Frames) {
              longest frame and the pages built and torn down since the row went on, and each \
              finished second it drew in (numbered; next is the newest number). measuring is \
              false, with no windows, while the Redraws row is off (Tracing off or the row \
-             unticked).",
+             cleared).",
         )
         .reads()
         .arg(

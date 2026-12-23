@@ -255,7 +255,7 @@ fn stop_before_a_load_is_not_an_error() {
         .input_call(&InputCommand::Stop)
         .unwrap_err()
         .detail()
-        .contains("Run isn't available"));
+        .contains("Starting the profile isn't available"));
 }
 
 /// The toolbar's mode pick goes to the engine: stopped it is the next Run's mode, running it

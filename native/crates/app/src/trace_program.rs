@@ -129,7 +129,7 @@ mod tests {
             "{text}"
         );
         assert!(text.contains("Keep tracing on: off"), "{text}");
-        assert!(!text.contains("Trace rows ticked"), "{text}");
+        assert!(!text.contains("Trace rows selected"), "{text}");
         // Nothing selected: the count alone.
         assert!(
             text.contains("Selected on the Trace tab: 0 plugged in · 0 not plugged in"),
