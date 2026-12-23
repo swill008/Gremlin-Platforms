@@ -26,13 +26,17 @@
 //!
 //! It SKIPS (prints `SKIPPED: <why>` and passes; set `GREMLIN_WINDOW_AUDIT_REQUIRE=1` and a
 //! skip fails instead, which is how the batch build runs it) when there is no built program,
-//! no off-screen Qt platform plugin, no `qml/Main.qml`, another copy of the program is open, or
-//! the program has no windows (a build without the `qt` feature).
+//! the program has no Qt beside it (not deployed), no off-screen Qt platform plugin, no
+//! `qml/Main.qml`, another copy of the program is open, or the program has no windows (a build
+//! without the `qt` feature).
 //!
 //! Run it (a program built with `--features qt` must exist; the test never builds one):
 //! `cargo test -p gremlin_app --features qt --test window_audit`. Settings, all optional:
 //! * `GREMLIN_WINDOW_AUDIT_EXE`: the program; else the newest `gremlin_app.exe` in
-//!   `CARGO_TARGET_DIR` or `native/target` (release and debug);
+//!   `CARGO_TARGET_DIR` or `native/target` (release and debug). It must have its Qt DLLs
+//!   beside it (a folder made by `tools/deploy_batch.py`): the program loads DLLs at run time
+//!   only from its own folder and System32 (`dll_search.rs`), so a bare build's QML modules
+//!   cannot find theirs (`qtquickcontrols2plugin.dll` needs `Qt6QuickControls2.dll`);
 //! * `GREMLIN_RESOURCE_DIR`: the folder with `qml/Main.qml` (default: the repository);
 //! * `QT_PLUGIN_PATH`: where `platforms/qoffscreen.dll` is (the deployed folder does not ship
 //!   it: the audit found the program hangs without it); else the program's folder (and its
@@ -426,6 +430,23 @@ fn find_exe() -> Result<PathBuf, Skip> {
                 .to_owned(),
         )
     })
+}
+
+/// The program has its Qt beside it. Its run-time DLL loads look only in its own folder and
+/// System32 (`dll_search.rs`, first thing in `main`), not on `PATH`, so the QML modules' own
+/// Qt DLLs (`Qt6QuickControls2.dll`, not one of the exe's imports) must be there.
+fn check_deployed(exe: &Path) -> Result<(), Skip> {
+    let folder = exe.parent().unwrap_or(Path::new("."));
+    if folder.join("Qt6QuickControls2.dll").is_file() {
+        Ok(())
+    } else {
+        Err(Skip(format!(
+            "{} has no Qt beside it (no Qt6QuickControls2.dll); the program loads DLLs only \
+             from its own folder and System32, so deploy it (tools/deploy_batch.py) and set \
+             GREMLIN_WINDOW_AUDIT_EXE",
+            exe.display()
+        )))
+    }
 }
 
 /// The Qt plugin folder that has the off-screen platform: the audit found the deployed folder
@@ -853,22 +874,13 @@ fn spawn(exe: &Path, plugins: &Path) -> Result<Guard, Skip> {
     let log_err = log.try_clone().unwrap();
     let fonts =
         Path::new(&std::env::var("WINDIR").unwrap_or_else(|_| "C:/Windows".into())).join("Fonts");
+    // No Qt folder on PATH: the program has its Qt beside it (`check_deployed`) and its
+    // run-time loads never look on PATH.
     let qt_root = plugins.parent().map(Path::to_path_buf);
-    let mut path = std::env::var_os("PATH").unwrap_or_default();
-    if let Some(bin) = qt_root
-        .as_ref()
-        .map(|r| r.join("bin"))
-        .filter(|b| b.is_dir())
-    {
-        let mut parts = vec![bin];
-        parts.extend(std::env::split_paths(&path));
-        path = std::env::join_paths(parts).unwrap();
-    }
     let mut command = Command::new(exe);
     command
         .arg("--test-api")
         .current_dir(&root)
-        .env("PATH", path)
         .env("USERPROFILE", &home)
         .env("QT_QPA_PLATFORM", "offscreen")
         .env("QT_QPA_FONTDIR", fonts)
@@ -933,6 +945,7 @@ fn connect(guard: &mut Guard, clock: &SystemClock) -> Result<Client, Skip> {
 
 fn start() -> Result<Audit, Skip> {
     let exe = find_exe()?;
+    check_deployed(&exe)?;
     let plugins = find_plugins(&exe)?;
     let clock = SystemClock;
     let begun = clock.monotonic();

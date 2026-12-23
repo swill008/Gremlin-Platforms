@@ -383,23 +383,32 @@ fn the_profile_env_gives_a_new_actions_firsts_from_the_creation_owners() {
 #[test]
 fn both_backends_are_installed_and_search_reads_the_open_profile() {
     let w = world("install");
-    install_program(
+    let profile = install_program(
         &w.runtime,
         &w.config,
         &w.notices,
         Some(&w.folders),
         &w.clock,
         &ProfileOwnersSlot::default(),
-    );
+    )
+    .expect("the program's open profile");
     let search = gremlin_ui::search_window::backend().expect("Search has its backend");
-    let health = gremlin_ui::health_window::backend().expect("Health has its backend");
-    // A new, empty profile: no rows, nothing broken, and the index answers.
+    assert!(
+        gremlin_ui::health_window::backend().is_some(),
+        "Health has its backend"
+    );
+    // Nothing broken, and the index answers.
     search.follow();
-    assert!(search.rows().is_empty());
-    assert!(health.rows().is_empty());
     assert!(!search.can_undo());
     let index = search_index::current_index().expect("the program's one index");
     assert!(index.wait(Duration::from_secs(5)));
+    // A new, empty profile: no rows. Search and Health show the rows of the index they are
+    // given; the program's one index holds the profile, folder and sources of whichever test
+    // installed first (see `own_index`), so the rows are read from this world's index.
+    let own = own_index(&w, &profile);
+    assert!(own.wait(Duration::from_secs(5)));
+    assert!(own.rows().is_empty());
+    own.stop();
     // The notices the index follows reach it (a timer 300 ms after the last one).
     w.notices
         .send(Notice::Plain(Topic::ProfileChanged), Origin::Rust);

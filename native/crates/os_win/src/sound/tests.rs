@@ -261,9 +261,11 @@ fn overlap_plays_in_parallel() {
         r.enqueue("b", 30);
         r.wait_for("start a");
         r.wait_for("start b");
+        // One at a time: two sounds that end together close in the order the playback
+        // thread happens to see them done, so the golden's order needs a to end first.
         r.backend.finish("a");
-        r.backend.finish("b");
         r.wait_for("close a");
+        r.backend.finish("b");
         r.wait_for("close b");
         r.host.stop();
     });
