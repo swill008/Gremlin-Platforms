@@ -25,7 +25,10 @@ fn a_click_reports_from_the_one_action_list() {
     let used = run_own.find("_used(").expect("runOwn reports the use");
     let run = run_own.find("a.run(given)").expect("runOwn runs");
     assert!(enabled < used && used < run, "{run_own}");
-    assert!(run_own.contains("\"select\""), "a checkable action is a select");
+    assert!(
+        run_own.contains("\"select\""),
+        "a checkable action is a select"
+    );
 }
 
 /// A menu command, a toolbar button and a keyboard shortcut report through `trigger`, with
