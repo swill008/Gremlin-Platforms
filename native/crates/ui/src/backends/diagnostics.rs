@@ -3,7 +3,8 @@
 //! Save Diagnostics (01 S132), Rust backend: [`RustDiagnosticsBackend`] is
 //! [`DiagnosticsBackend`] over the zip owner (`gremlin_os_win::diagnostics`: what a zip holds,
 //! each part's files and the Suggested selection, the privacy check, writing it, the failure
-//! texts), with the desktop folder, the default name and Show Zip File (01 S251-S253).
+//! texts), with the desktop folder, the default name and Show Zip File (01 S251-S253). The
+//! dialog's save gathers every part on its worker ([`save`]; 01 S212).
 //!
 //! What stays a port: the running program's facts (`DiagSource`: logs folder, settings file,
 //! devices, versions, the open profile, window state, recent events, the trace's state) and
@@ -31,6 +32,7 @@ use crate::diagnostics_window::{
 };
 
 mod preview;
+mod save;
 mod show_file;
 
 /// What `collect` asks the running program, which can be read from any thread.
@@ -227,10 +229,11 @@ impl RustDiagnosticsBackend {
     }
 
     /// This backend with the window state read now (call on the window's thread), for a job
-    /// that runs off it.
-    fn held(&self) -> RustDiagnosticsBackend {
+    /// that runs off it; `pictures`: a save, which takes the window pictures (the list and its
+    /// checks never do).
+    fn held(&self, pictures: bool) -> RustDiagnosticsBackend {
         let mut backend = self.clone();
-        backend.source = Arc::new(preview::HeldState::read(Arc::clone(&self.source)));
+        backend.source = Arc::new(preview::HeldState::read(Arc::clone(&self.source), pictures));
         backend
     }
 
@@ -291,30 +294,26 @@ impl DiagnosticsBackend for RustDiagnosticsBackend {
             .collect()
     }
 
-    /// On the window's thread: the chosen files (a copy a rotation renamed since the list is
-    /// found under its new name) and, after a trace-first countdown, the trace it recorded (01
-    /// S213). Running now is left to the save worker ([`Self::save_selected`]).
+    /// On the window's thread: the selection and the window state only (01 S212); the save
+    /// worker gathers every part ([`Self::save_selected`], [`save::SaveOrder::gather`]).
     fn collect_parts(&self, selection: &Selection) -> Option<Plan> {
-        let (parts, files) = preview::zip_selection(&selection.files);
-        let plan = self.zip_plan(&parts).map(|mut plan| {
-            plan.only_files = Some(files);
-            plan.description = selection.description.clone();
-            plan.follow_renamed(&selection.listed_at);
-            if let Some(since) = selection.trace_since {
-                plan.take_trace_since(since);
-            }
-            plan
-        });
-        plan_or_log(plan)
+        Some(Box::new(save::SaveOrder::take(self, selection)))
+    }
+
+    /// support.bundle's Running now (01 S254), read from this backend's own program facts.
+    fn read_running_now(&self, plan: &mut Plan) {
+        if let Some(plan) = plan.downcast_mut::<ZipPlan>() {
+            plan.read_running_now(self.source.as_ref());
+        }
     }
 
     fn list(&self) -> ListJob {
-        let backend = self.held();
+        let backend = self.held(false);
         Box::new(move || preview::listing(&backend))
     }
 
     fn check(&self, selection: &Selection, held: &Held) -> CheckJob {
-        let backend = self.held();
+        let backend = self.held(false);
         let (selection, held) = (selection.clone(), held.clone());
         Box::new(move |progress| preview::check(&backend, &selection, &held, progress))
     }
@@ -336,11 +335,9 @@ impl DiagnosticsBackend for RustDiagnosticsBackend {
         self.write(&plan, dest)
     }
 
-    /// On the save worker: Running now is read here (its reads can wait: HidHide, a stack sample
-    /// of every thread, OSC), then `read` is told; the zip is checked through the program's
-    /// cache (only what changed since the dialog's check is read: a countdown's trace, Running
-    /// now), then it is written; the save goes ahead whatever the check finds (01 S213, S240,
-    /// S254).
+    /// On the save worker: every part is gathered (Running now last), then `read` is told; each
+    /// text of the zip is read once, checked through the program's cache and written as checked;
+    /// the save goes ahead whatever the check finds (01 S212, S213, S240, S254).
     fn save_selected(
         &self,
         plan: Plan,
@@ -348,20 +345,7 @@ impl DiagnosticsBackend for RustDiagnosticsBackend {
         read: Box<dyn FnOnce() + Send>,
         progress: CheckProgress<'_>,
     ) -> Option<Saved> {
-        let mut plan = plan.downcast::<ZipPlan>().ok();
-        if let Some(plan) = plan.as_mut() {
-            plan.read_running_now(self.source.as_ref());
-        }
-        // Told even for a plan this backend didn't make, so a countdown always ends.
-        read();
-        let plan = plan?;
-        let check = preview::check_zip(self, &plan, progress);
-        let (ok, message) = self.write(&plan, dest)?;
-        Some(Saved {
-            ok,
-            message,
-            check: Some(check),
-        })
+        save::save(self, plan, dest, read, progress)
     }
 
     fn desktop_folder(&self) -> String {

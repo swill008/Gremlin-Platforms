@@ -32,21 +32,24 @@ use crate::diagnostics_window::tree::{Listing, TreeFile, TreePart};
 use crate::diagnostics_window::{CheckProgress, Held, Selection};
 
 /// The program's facts with the window state already read (on the window's thread); every
-/// other read goes to the program as it is asked, except the window pictures, which are never
-/// taken for the list (the trait's default: none; the zip owner lists the screenshots part as
-/// one estimated row).
+/// other read goes to the program as it is asked. The window pictures are taken only for a save
+/// (through the program's bounded hop to the window's thread), never for the list or its checks
+/// (none: the zip owner lists the screenshots part as one estimated row).
 pub(super) struct HeldState {
     source: Arc<dyn ProgramFacts>,
     window_state: Result<String, DiagError>,
+    pictures: bool,
 }
 
 impl HeldState {
-    /// Reads the window state now: call on the window's thread.
-    pub(super) fn read(source: Arc<dyn ProgramFacts>) -> HeldState {
+    /// Reads the window state now: call on the window's thread. `pictures`: a save, which takes
+    /// the window pictures.
+    pub(super) fn read(source: Arc<dyn ProgramFacts>, pictures: bool) -> HeldState {
         let window_state = source.window_state();
         HeldState {
             source,
             window_state,
+            pictures,
         }
     }
 }
@@ -102,6 +105,13 @@ impl DiagSource for HeldState {
     }
     fn window_count(&self) -> usize {
         self.source.window_count()
+    }
+    fn window_screenshots(&self) -> Vec<Item> {
+        if self.pictures {
+            self.source.window_screenshots()
+        } else {
+            Vec::new()
+        }
     }
     fn running_now(&self) -> Vec<RunningSection> {
         self.source.running_now()
@@ -206,10 +216,10 @@ pub(super) fn check(
     check_zip(backend, &plan, progress)
 }
 
-/// The privacy check of the texts a zip of `plan` holds, through the program's cache (a file
-/// whose result is kept is not read again): the dialog's check of the selection, and every
-/// save's check of the zip it writes (01 S213, S240, S252).
-pub(super) fn check_zip(
+/// The dialog's privacy check of the texts a zip of `plan` holds, through the program's cache (a
+/// file whose result is kept is not read again; 01 S240, S252). A save checks the very texts it
+/// writes instead ([`super::save`]).
+fn check_zip(
     backend: &RustDiagnosticsBackend,
     plan: &ZipPlan,
     progress: CheckProgress<'_>,

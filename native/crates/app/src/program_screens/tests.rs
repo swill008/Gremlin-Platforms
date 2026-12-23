@@ -175,10 +175,11 @@ fn the_edit_lock_follows_the_run() {
     install_edit_lock(&w.runtime);
     let backend = edit_lock::backend().expect("the lock");
     assert!(!backend.locked(), "nothing runs");
+    // The lock follows the one owner's address. No made-up address is stored in it: another
+    // test's read of the main window (Save Diagnostics' Running now) would call through it
+    // (REVIEW-DIAG4 5).
     assert_eq!(backend.owner(), 0, "no main window backend yet");
-    set_backend_owner(7);
-    assert_eq!(backend.owner(), 7);
-    set_backend_owner(0);
+    assert_eq!(backend.owner(), backend_owner().unwrap_or(0));
     w.finish();
 }
 
