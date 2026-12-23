@@ -44,6 +44,7 @@ pub mod speech;
 pub mod stall_report; // WATCHDOG: gremlin/watchdog.py (Windows blocks of the freeze report)
 pub mod startup_entry;
 pub mod stderr_pipe;
+pub mod symbol_names; // 13 S154: program.stacks frames named from the .pdb files beside the exe (GX-B9)
 pub mod system_watch; // 01 S228: sleep, wake, session and display changes for the System row
 pub mod thread_times; // 01 S235: every thread of the process and its CPU time
 pub mod voice_downloads; // VOICE-SETTINGS: the one download owner for voice files (09 S183-S185)
