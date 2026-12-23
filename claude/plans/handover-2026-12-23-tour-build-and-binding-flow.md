@@ -244,3 +244,22 @@ Design it now, so that it can join "one large run".
 - **Small decisions by the lead, told to the user:** the API rename table; Clear Log is enabled only when trace.log has
   content; a failed privacy check says "The privacy check couldn't run: <reason>.".
 - Watchers: `scratchpad\watch_fixers.py` (3-minute heartbeat). The old run's results were read from its journal.
+
+## 10. State at 12:00
+
+- Merged into mem/tools and compile-checked: every wave 1 group, the Trace tab (TRACE-FIX, TRACE-FIX2, TRACE-NITS
+  + the lead's nested-step bound), Save Diagnostics (four fix rounds, each reviewed; merge 3334db2a5). The countdown's
+  unplugged-stick filter is the lead's (uncommitted until compile check 6 passes).
+- User answers today, all in the spec: S149 (Clear Log while trace.log has content), S254 (the profile's name and path
+  need The open profile), S240/S253 (every save checks its zip, then reports), S212 (Save gathers off the window's
+  thread). The gremlin MCP tools are fixed for sessions in plugins-study (5710000d2).
+- Next: wave 2 (script `E:\Claude\claude\s\386170182178\scratchpad\wave2.js`: six wording groups + SAVE-WORKER for 4 a and
+  REVIEW-DIAG4's points, then W-TESTS, then REVIEW-WORDING), merge, compile, one build, the full suites, the picture
+  compare, screenshots to the user, install only on the user's word, then a local checkpoint tag.
+- **BINDING-FLOW (to-do 249, T30): designed, not built, handed back to the lead.** The user (11:45): "before we begin the
+  binding flow design. I want this current build to finish and to be a check point. after that we can discuss the new
+  design." Design `claude/plans/2026-12-23-binding-flow.md`, notes beside it, 13 final screens in
+  `claude/plans/2026-12-23-binding-flow-pictures/final/`, the design session's hand-over note
+  `C:\Users\Stacie\AppData\Local\Claude-Data\claude_pzs8sxrjxfjjc\side-session-notes\local_caf21793-e9a4-4dc6-ade0-ac41d4bce98c\2026-12-23-binding-flow-handover.md`.
+  The user is reviewing the 13 screens. Lead's part at build time: spec page 16 and pages 01/04/05/06/08/13, the
+  glossary rows (decision K), Help, the converter's ONE-TIME entry.
