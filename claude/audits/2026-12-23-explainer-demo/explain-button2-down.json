@@ -1,0 +1,32 @@
+{
+ "device": "7e570001-0001-7e57-7e57-000000000001",
+ "device_name": "Test Stick",
+ "control": "button 1",
+ "raw": 1.0,
+ "claim": {
+  "kind": "free"
+ },
+ "mode": "Default",
+ "bindings": [
+  {
+   "binding": {
+    "device": "7e570001-0001-7e57-7e57-000000000001",
+    "control": "button 1",
+    "mode": "Default",
+    "n": 1
+   },
+   "ran": true,
+   "why": {
+    "kind": "ran"
+   }
+  }
+ ],
+ "actions": [
+  "Condition (true actions)",
+  "Map to vJoy"
+ ],
+ "outputs": [
+  "vJoy 1 button 1"
+ ],
+ "steps_us": []
+}
