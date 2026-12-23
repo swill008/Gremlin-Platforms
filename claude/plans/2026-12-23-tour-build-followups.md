@@ -20,6 +20,10 @@
 - app/src/watchdog.rs module comment says "Options > General > Diagnostics" (comment only).
 - core/src/doctor.rs doc-comment example "Data folders inside the data folder" (NAMES-DOCTOR, cosmetic).
 
+## Close-out (user 13:41: "for now, we need to close this out, so we can do the redesign that is waiting")
+- In the checkpoint: the four fixers running (LOGS-FIX, DOCTOR-FIX, TRACE-FIX3, SAVE-FIX3) and PRIV-FIX2 (it undoes false alarms PRIV-FIX itself added). Then compile check 11 with the full crate suites, the ONE build, postbuild.sh, the picture compare, screenshots, install on the user's word, the final docs pass, the local checkpoint tag, the hand-over.
+- After the checkpoint (not in this build): every other queued item above (SAVE-FIX4, the threads and glossary items, the doctor "Last run" double, WindowLogFiles' name click, the subject splits, the portability fixes), GROWTH-RATCHET (the user looks at it again at the checkpoint), and any new box finding that is not a blocker.
+
 ## Queued for agents (13:27), start when the owner is free
 - After SAVE-FIX2: SF3 code (5 a), the countdown traces no stick when the only selected device is unplugged (box trace.md: choice.rs:57 vs switches.rs:50), and the box diag.md should-fix list (listing waits for exports/Event Log/Running now before showing files, S252; a failed listing never shows its reason; the older-copy rule hides -before-/.old/.bak profiles and exports from Suggested; Running now read when not chosen; weak tests).
 - After DOCTOR-FIX: the doctor line reads "Last run · Last run: ..." and core hard-codes "previous-run": rename the registration at previous_run.rs:221-222 (box names-fix.md should-fix 2).
