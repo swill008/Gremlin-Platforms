@@ -3341,3 +3341,4 @@ progress updates). Log those from now on so whole-batch quotes are measured.
 | 2026-12-23 | BINDING-FLOW: record I; read the shared row menu and toolbar width rule; draw J's entry points on the real page (one fix) | lead (design) + drawing | rough guess 10 min | about 10 min | about 14:17-11:24 |
 | 2026-12-23 | BINDING-FLOW: record J; read the spec page list, Help topics and glossary for clashes (dry run, link, preset, Wait); prepare K | lead (design) | no timing data yet; rough guess 5 min | about 7 min | about 14:25-11:27 |
 | 2026-12-23 | BINDING-FLOW: record K; the logic helper question; draw the logic checker (generator, one fix round) | lead (design) + drawing | rough guess 10 min | about 11 min | about 14:36-11:30 |
+| 2026-12-23 | BINDING-FLOW: record the logic helper; L question 1 (files in today's shape: version check and shipped files read) | lead (design) | no timing data yet; rough guess 4 min | about 6 min | about 14:42-11:32 |
