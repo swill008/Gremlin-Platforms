@@ -13,6 +13,7 @@ import Gremlin.Menus
 import Gremlin.Style
 import Gremlin.UI
 import "control_menu.js" as ControlMenu
+import "row_lookup.js" as RowLookup
 import "window_actions.js" as WindowActions
 
 ApplicationWindow {
@@ -57,13 +58,13 @@ ApplicationWindow {
         }
         return out
     }
+    // The card a row argument names (the shared lookup, row_lookup.js: throws not_found, or
+    // bad_args when several cards have that title); _cardKnown is for `enabled`.
     function _cardFor(row) {
-        var key = String(row === undefined ? "" : row).toLowerCase()
-        var all = _cards()
-        for (var i = 0; i < all.length; i++)
-            if (String(all[i].title).toLowerCase() === key)
-                return all[i]
-        return null
+        return RowLookup.find(_cards(), row, null, c => c.title)
+    }
+    function _cardKnown(row) {
+        return RowLookup.lookup(_cards(), row, null, c => c.title).code !== "not_found"
     }
 
     Component.onCompleted: () => {
@@ -80,9 +81,9 @@ ApplicationWindow {
                         choices: () => _inputViewer._cards().map(c => c.title) },
                       { name: "checked", type: "bool", required: true,
                         about: "True to draw the axes over time." } ],
-              enabled: (a) => !a || a.row === undefined || !!_inputViewer._cardFor(a.row),
+              enabled: (a) => !a || a.row === undefined || _inputViewer._cardKnown(a.row),
               reason: () => qsTr("No such device in the viewer."),
-              run: (a) => { var c = _inputViewer._cardFor(a.row); if (c) c.setTemporal(a.checked) } }
+              run: (a) => { _inputViewer._cardFor(a.row).setTemporal(a.checked) } }
         ])
         if (_devices)
             _devices.reload()

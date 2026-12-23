@@ -6,6 +6,7 @@ import QtQuick.Controls
 import QtQuick.Layouts
 
 import Gremlin.Style
+import "row_lookup.js" as RowLookup
 
 // The control list shared by the control pages (Device Bindings, Logical
 // Device, OSC): group, parent and action rows from the page's layout model,
@@ -227,39 +228,35 @@ Item {
         return layout.data(layout.index(i, 0), 257 + role)
     }
 
-    function rowsNamed(name, kinds) {
+    function _rowsOfKinds(kinds) {
         var out = []
         if (!layout)
             return out
-        var want = String(name).toLowerCase()
         for (var i = 0; i < _list.count; ++i) {
             var kind = String(_roleOf(i, 0))
             if (kinds && kinds.length && kinds.indexOf(kind) < 0)
                 continue
-            var r = {
+            out.push({
                 key: String(_roleOf(i, 1)), title: String(_roleOf(i, 2)),
                 parentKey: String(_roleOf(i, 4)), groupKey: String(_roleOf(i, 5)),
                 groupName: String(_roleOf(i, 6)),
                 systemName: String(_roleOf(i, 7)), userName: String(_roleOf(i, 8)),
                 seq: Number(_roleOf(i, 13)), rowKind: kind
-            }
-            if (r.title.toLowerCase() === want || r.userName.toLowerCase() === want
-                    || r.systemName.toLowerCase() === want || r.key.toLowerCase() === want)
-                out.push(r)
+            })
         }
         return out
     }
+    function _rowKey(r) { return r.key }
+    function _rowNames(r) { return [r.title, r.userName, r.systemName] }
 
-    // The one row called `name`; throws "not_found: ..." or "bad_args: ..."
-    // (S124: no such row; several rows, listed).
+    function rowsNamed(name, kinds) {
+        return RowLookup.all(_rowsOfKinds(kinds), name, _rowKey, _rowNames)
+    }
+
+    // The one row called `name` (13 S124, the shared lookup in row_lookup.js);
+    // throws "not_found: ..." or "bad_args: ..." (no such row; several rows, listed).
     function rowNamed(name, kinds) {
-        var rows = rowsNamed(name, kinds)
-        if (rows.length === 0)
-            throw new Error("not_found: No row called '" + name + "'.")
-        if (rows.length > 1)
-            throw new Error("bad_args: Several rows are called '" + name + "': "
-                            + rows.map(function(r) { return r.key }).join(", ") + ".")
-        return rows[0]
+        return RowLookup.find(_rowsOfKinds(kinds), name, _rowKey, _rowNames)
     }
 
     // The shown names of the rows of these kinds (an action's `choices`).

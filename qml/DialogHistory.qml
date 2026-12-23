@@ -13,6 +13,7 @@ import Gremlin.Style
 import Gremlin.UI
 import "helpers.js" as Helpers
 import "confirm.js" as Confirm
+import "row_lookup.js" as RowLookup
 import "window_actions.js" as WindowActions
 
 // Tools > History: every saved change, newest first, under day headings,
@@ -245,16 +246,27 @@ ApplicationWindow {
     property string _actions: ""
     onClosing: _actions = WindowActions.closeWindow(_actions)
     Component.onDestruction: _actions = WindowActions.closeWindow(_actions)
-    function _entryFor(row) {
-        var key = String(row === undefined ? "" : row).toLowerCase()
-        if (key === "")
-            return selected
+    function _entryItems() {
+        var out = []
         for (var i = 0; i < _list.count; i++) {
             var it = _list.itemAtIndex(i)
-            if (it && (it.entryId.toLowerCase() === key || it.title.toLowerCase() === key))
-                return it.entryId
+            if (it)
+                out.push(it)
         }
-        return ""
+        return out
+    }
+    // The entry id a row argument names (the shared lookup, row_lookup.js: throws
+    // not_found, or bad_args when several changes have that title); no row: the change selected now.
+    function _entryFor(row) {
+        if (row === undefined || row === null || String(row) === "")
+            return selected
+        return RowLookup.find(_entryItems(), row, it => it.entryId, it => it.title).entryId
+    }
+    // Whether the row argument names a change; for `enabled` (several: yes, the run says which).
+    function _entryKnown(row) {
+        if (row === undefined || row === null || String(row) === "")
+            return selected !== ""
+        return RowLookup.lookup(_entryItems(), row, it => it.entryId, it => it.title).code !== "not_found"
     }
     function _rowArg(required) {
         return { name: "row", type: "string", required: required,
@@ -270,7 +282,7 @@ ApplicationWindow {
                  } }
     }
     function _needChange(a) {
-        return _entryFor(a && a.row) !== "" && !isCleared
+        return _entryKnown(a && a.row) && !isCleared
     }
     Component.onCompleted: {
         applyFilter()
@@ -292,21 +304,15 @@ ApplicationWindow {
               reason: () => qsTr("There are no new changes."),
               run: () => { _root.showNew() } },
             { id: "history.select", text: qsTr("Select a change"), args: [_rowArg(true)],
-              enabled: (a) => _entryFor(a && a.row) !== "",
+              enabled: (a) => _entryKnown(a && a.row),
               reason: () => qsTr("No such change in the list."),
               run: (a) => { _root.pick(_entryFor(a.row)) } },
             { id: "history.group.toggle", text: qsTr("Open or close a run of changes"),
               args: [_rowArg(true)],
-              enabled: (a) => _entryFor(a && a.row) !== "",
+              enabled: (a) => _entryKnown(a && a.row),
               reason: () => qsTr("No such change in the list."),
               run: (a) => {
-                  for (var i = 0; i < _list.count; i++) {
-                      var it = _list.itemAtIndex(i)
-                      if (it && it.entryId === _entryFor(a.row)) {
-                          _model.toggleGroup(it.groupKey)
-                          break
-                      }
-                  }
+                  _model.toggleGroup(RowLookup.find(_entryItems(), a.row, it => it.entryId, it => it.title).groupKey)
               } },
             { id: "history.restoreBefore", text: "Restore to before this change",
               args: [_rowArg(false)], destructive: true, undoable: true,

@@ -11,6 +11,7 @@ import Gremlin.Backend
 import Gremlin.Menus
 import Gremlin.Style
 import "confirm.js" as Confirm
+import "row_lookup.js" as RowLookup
 import "window_actions.js" as WindowActions
 
 // Plugins (15 S3-S5, S8, S11; drawings 1 and 2): every plugin found, its state, what it can do
@@ -129,12 +130,18 @@ ApplicationWindow {
         }
         return out
     }
+    // The plugin a row argument names (the shared lookup, row_lookup.js); no row: the one
+    // picked in the list. _byRow throws not_found, or bad_args when several are called that;
+    // _tryRow, for `enabled`, answers null for none or several.
     function _byRow(row) {
-        var key = String(row === undefined ? "" : row).toLowerCase()
-        if (key === "")
+        if (row === undefined || row === null || String(row) === "")
             return _win.picked
-        var hit = _infos().filter(p => p.name.toLowerCase() === key || p.pluginId.toLowerCase() === key)
-        return hit.length > 0 ? hit[0] : null
+        return RowLookup.find(_infos(), row, p => p.pluginId, p => p.name)
+    }
+    function _tryRow(row) {
+        if (row === undefined || row === null || String(row) === "")
+            return _win.picked
+        return RowLookup.lookup(_infos(), row, p => p.pluginId, p => p.name).row || null
     }
     function _rowArg(required) {
         return { name: "row", type: "string", required: required,
@@ -157,24 +164,24 @@ ApplicationWindow {
                   }
               } },
             { id: "plugins.open", text: "Settings", args: [self._rowArg(false)],
-              enabled: (a) => { var p = self._byRow(a && a.row); return !!p && p.state === "on" },
+              enabled: (a) => { var p = self._tryRow(a && a.row); return !!p && p.state === "on" },
               reason: () => qsTr("Turn the plugin on first."),
               run: (a) => { self.openIt(self._byRow(a && a.row)) } },
             { id: "plugins.enable", text: "Enable", args: [self._rowArg(false)],
-              enabled: (a) => { var p = self._byRow(a && a.row); return !!p && p.state !== "on" && p.state !== "needsUpdate" },
+              enabled: (a) => { var p = self._tryRow(a && a.row); return !!p && p.state !== "on" && p.state !== "needsUpdate" },
               reason: () => qsTr("This plugin is on already, or needs an update first."),
               run: (a) => { self.turnOn(self._byRow(a && a.row)) } },
             { id: "plugins.disable", text: "Disable", args: [self._rowArg(false)],
-              enabled: (a) => { var p = self._byRow(a && a.row); return !!p && p.state === "on" },
+              enabled: (a) => { var p = self._tryRow(a && a.row); return !!p && p.state === "on" },
               reason: () => qsTr("This plugin is not on."),
               run: (a) => { self.turnOff(self._byRow(a && a.row)) } },
             { id: "plugins.openFolder", text: "Open Plugin's Folder", args: [self._rowArg(false)],
-              enabled: (a) => !!self._byRow(a && a.row) && !!self.plugins,
+              enabled: (a) => !!self._tryRow(a && a.row) && !!self.plugins,
               reason: () => qsTr("Pick a plugin first."),
               run: (a) => { var p = self._byRow(a && a.row); if (self.plugins && p) self.plugins.openFolder(p.pluginId) } },
             { id: "plugins.remove", text: "Remove\u2026", args: [self._rowArg(false)],
               destructive: true, undoable: true,
-              enabled: (a) => !!self._byRow(a && a.row) && !!self.plugins,
+              enabled: (a) => !!self._tryRow(a && a.row) && !!self.plugins,
               reason: () => qsTr("Pick a plugin first."),
               run: (a) => { self.removeIt(self._byRow(a && a.row)) } },
             { id: "plugins.openPluginsFolder", text: "Open Plugins Folder",

@@ -7,6 +7,7 @@ import QtQuick.Controls
 import QtQuick.Layouts
 import Gremlin.Style
 import Gremlin.Menus
+import "row_lookup.js" as RowLookup
 
 // The Device Mapping Editor's Layers panel: the items of the plane being
 // edited (07 S119), top of the stack first, with an eye (show or hide) and a
@@ -99,23 +100,9 @@ Rectangle {
     }
 
     // The row the user sees under this name or key, matched without case;
-    // { row } or { error } (none, or several: they are listed).
+    // { row } or { error, code } (none, or several: they are listed). row_lookup.js.
     function rowNamed(name) {
-        var want = String(name).toLowerCase()
-        var list = rows || []
-        var hits = []
-        for (var i = 0; i < list.length; i++) {
-            if (rowKey(list[i]).toLowerCase() === want)
-                return { row: list[i] }
-            if (String(list[i].name).toLowerCase() === want)
-                hits.push(list[i])
-        }
-        if (hits.length === 1)
-            return { row: hits[0] }
-        if (hits.length)
-            return { error: "More than one row is called '" + name + "': " + hits.map(rowKey).join(", ") + ".",
-                     code: "bad_args" }
-        return { error: "No row called '" + name + "'.", code: "not_found" }
+        return RowLookup.lookup(rows || [], name, rowKey, function(r) { return r.name })
     }
 
     // Moves the row so it sits just above another (a row key or shown name;

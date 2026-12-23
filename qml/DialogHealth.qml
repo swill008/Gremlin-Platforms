@@ -14,6 +14,7 @@ import Gremlin.Style
 import Gremlin.UI
 import "confirm.js" as Confirm
 import "helpers.js" as Helpers
+import "row_lookup.js" as RowLookup
 import "search"
 import "search/search_text.js" as SearchText
 import "window_actions.js" as WindowActions
@@ -77,14 +78,21 @@ ApplicationWindow {
         var r = _model.get(i) || {}
         return [String(r.inputLabel || ""), String(r.customName || "")].filter(n => n.length > 0)
     }
+    function _lineKey(i) {
+        return String((_model.get(i) || {}).groupKey || "")
+    }
+    // The line a row argument names (the shared lookup, row_lookup.js: throws
+    // not_found, or bad_args when several lines are called that); no row: the line picked now.
     function _lineFor(row) {
-        var key = String(row === undefined ? "" : row).toLowerCase()
-        if (key === "")
+        if (row === undefined || row === null || String(row) === "")
             return current
-        for (var i = 0; i < _list.count; i++)
-            if (_lineNames(i).some(n => n.toLowerCase() === key))
-                return i
-        return -1
+        return RowLookup.find(RowLookup.indices(_list.count), row, _lineKey, _lineNames)
+    }
+    // Whether the row argument names a line; for `enabled` (several lines: yes, the run says which).
+    function _lineKnown(row) {
+        if (row === undefined || row === null || String(row) === "")
+            return current >= 0
+        return RowLookup.lookup(RowLookup.indices(_list.count), row, _lineKey, _lineNames).code !== "not_found"
     }
     function _rowArg(required) {
         return { name: "row", type: "string", required: required,
@@ -112,18 +120,15 @@ ApplicationWindow {
                       { name: "checked", type: "bool", required: true,
                         about: "True to show the lines this check finds." } ],
               run: (a) => {
-                  var key = String(a.row).toLowerCase()
-                  var cs = self._model.checks || []
-                  for (var i = 0; i < cs.length; i++)
-                      if (String(cs[i].label).toLowerCase() === key || cs[i].name === a.row)
-                          self._model.setCheck(cs[i].name, a.checked)
+                  var c = RowLookup.find(self._model.checks || [], a.row, c => c.name, c => c.label)
+                  self._model.setCheck(c.name, a.checked)
               } },
             { id: "health.select", text: qsTr("Pick a line"), args: [_rowArg(true)],
-              enabled: (a) => self._lineFor(a && a.row) >= 0,
+              enabled: (a) => self._lineKnown(a && a.row),
               reason: () => qsTr("No such line in the list."),
               run: (a) => { self.pick(self._lineFor(a.row), 0) } },
             { id: "health.open", text: "Open", args: [_rowArg(false)],
-              enabled: (a) => a && a.row ? self._lineFor(a.row) >= 0 : self._model.selectedCount === 1,
+              enabled: (a) => a && a.row ? self._lineKnown(a.row) : self._model.selectedCount === 1,
               reason: () => qsTr("Pick one line first."),
               run: (a) => {
                   if (a && a.row) self.pick(self._lineFor(a.row), 0)
@@ -153,8 +158,7 @@ ApplicationWindow {
               run: () => { self.undo() } },
             { id: "health.fold.toggle", text: qsTr("Fold or unfold a heading"), args: [_rowArg(true)],
               run: (a) => {
-                  var i = self._lineFor(a.row)
-                  if (i >= 0) self._model.toggleFold(i)
+                  self._model.toggleFold(self._lineFor(a.row))
               } },
             { id: "health.link", text: "Link\u2026",
               args: [ _rowArg(false),
