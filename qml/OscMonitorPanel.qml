@@ -413,8 +413,6 @@ Rectangle {
                     model: _model
                     ScrollBar.vertical: ScrollBar {
                         id: _bar
-                        policy: _list.contentHeight > _list.height ? ScrollBar.AsNeeded
-                                                                   : ScrollBar.AlwaysOff
                     }
 
                     // Keep to the newest unless scrolled up.

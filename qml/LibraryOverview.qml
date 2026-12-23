@@ -129,7 +129,6 @@ ListView {
     model: activity
     // In sight while there is more to see: the style hides a bar that isn't used.
     ScrollBar.vertical: ScrollBar {
-        policy: _view.contentHeight > _view.height ? ScrollBar.AlwaysOn : ScrollBar.AsNeeded
     }
 
     // The cards fill in when the contents arrive: a list that was at its top stays there.

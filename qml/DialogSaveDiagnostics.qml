@@ -172,7 +172,7 @@ ApplicationWindow {
                         clip: true
                         boundsBehavior: Flickable.StopAtBounds
                         model: _win._preview.files
-                        ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
+                        ScrollBar.vertical: ScrollBar {}
                         delegate: RowLayout {
                             required property var modelData
                             width: _files.width

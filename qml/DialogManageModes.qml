@@ -237,7 +237,6 @@ ApplicationWindow {
             Layout.fillWidth: true
             Layout.fillHeight: true
 
-            scrollbarAlwaysVisible: true
             spacing: Style.dp(10)
 
             model: modeList

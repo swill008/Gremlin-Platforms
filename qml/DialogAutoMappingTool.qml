@@ -190,7 +190,6 @@ ApplicationWindow {
 
                     id: _inputList
                     model: _inputModules
-                    scrollbarAlwaysVisible: true
 
                     delegate: CheckBox {
                         actionId: "autoMapping.input"
@@ -234,7 +233,6 @@ ApplicationWindow {
 
                     id: _outputList
                     model: _outputModules
-                    scrollbarAlwaysVisible: true
 
                     delegate: CheckBox {
                         actionId: "autoMapping.output"

@@ -186,7 +186,6 @@ Item {
                                                       : _grid.implicitHeight + 2 * Style.dp(12)
             boundsBehavior: Flickable.StopAtBounds
             ScrollBar.vertical: ScrollBar {
-                policy: _settings.contentHeight > _settings.height ? ScrollBar.AsNeeded : ScrollBar.AlwaysOff
             }
 
             GridLayout {

@@ -41,6 +41,11 @@ RowLayout {
         actionId: "sensitivity.remove"
         id: _removeButton
         objectName: "sensitivityRemove"
+        // The axis name is the user's: never past its room (01 S196, T26). The
+        // button cuts the text with "…" and the tool tip holds the whole of it.
+        Layout.maximumWidth: Style.dp(300)
+        ToolTip.visible: hovered && width < implicitWidth
+        ToolTip.text: text
         enabled: _model.hasSensitivity && !_model.running
         text: "Remove from " + (win._axisName.length ? win._axisName : "this axis")
         onClicked: win.act("remove")

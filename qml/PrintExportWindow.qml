@@ -460,7 +460,6 @@ Window {
                     contentY = Math.max(0, contentHeight - height)
             }
             ScrollBar.vertical: ScrollBar {
-                policy: _side.contentHeight > _side.height ? ScrollBar.AsNeeded : ScrollBar.AlwaysOff
             }
 
             ColumnLayout {

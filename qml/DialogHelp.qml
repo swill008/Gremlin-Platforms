@@ -677,7 +677,7 @@ ApplicationWindow {
                         clip: true
                         model: _win._rows
                         boundsBehavior: Flickable.StopAtBounds
-                        ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
+                        ScrollBar.vertical: ScrollBar {}
 
                         delegate: Item {
                             id: _row
@@ -918,8 +918,6 @@ ApplicationWindow {
                         // Shown while the topic goes on below, not only while scrolling.
                         ScrollBar.vertical: ScrollBar {
                             id: _bodyBar
-                            policy: _bodyFlick.contentHeight > _bodyFlick.height
-                                    ? ScrollBar.AlwaysOn : ScrollBar.AsNeeded
                         }
 
                         ColumnLayout {

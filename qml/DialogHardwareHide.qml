@@ -250,7 +250,7 @@ ApplicationWindow {
         interactive: contentHeight > height
         contentWidth: width
         contentHeight: _body.height + Style.dp(32)
-        ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
+        ScrollBar.vertical: ScrollBar {}
 
         ColumnLayout {
             id: _body

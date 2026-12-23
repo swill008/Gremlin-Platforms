@@ -311,8 +311,6 @@ Popup {
                 boundsBehavior: Flickable.StopAtBounds
                 model: _root.toscRows
                 ScrollBar.vertical: ScrollBar {
-                    policy: _toscList.contentHeight > _toscList.height ? ScrollBar.AsNeeded
-                                                                       : ScrollBar.AlwaysOff
                 }
 
                 delegate: Rectangle {

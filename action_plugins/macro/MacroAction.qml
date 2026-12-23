@@ -292,7 +292,6 @@ Item {
 
                 width: parent.width
                 spacing: Style.dp(2)
-                scrollbarAlwaysVisible: true
 
                 model: _root.action.actions
                 delegate: _delegateChooser

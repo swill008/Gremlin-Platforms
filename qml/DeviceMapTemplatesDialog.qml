@@ -45,7 +45,7 @@ Dialog {
             clip: true
             spacing: Style.dp(4)
             model: _editorWin.templateList
-            ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
+            ScrollBar.vertical: ScrollBar {}
             delegate: RowLayout {
                 required property var modelData
                 width: ListView.view.width

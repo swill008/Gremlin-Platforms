@@ -225,7 +225,7 @@ ColumnLayout {
         boundsBehavior: Flickable.StopAtBounds
         interactive: contentHeight > height
         spacing: pitch - boxHeight
-        ScrollBar.vertical: ScrollBar { policy: _column.interactive ? ScrollBar.AlwaysOn : ScrollBar.AsNeeded }
+        ScrollBar.vertical: ScrollBar {}
         delegate: LabelBox {
             required property var modelData
             width: ListView.view.width
@@ -350,7 +350,6 @@ ColumnLayout {
             spacing: Style.dp(3)
             model: _view._below ? _view._labels : []
             ScrollBar.vertical: ScrollBar {
-                policy: _labelList.contentHeight > _labelList.height ? ScrollBar.AlwaysOn : ScrollBar.AsNeeded
             }
             delegate: LabelBox {
                 required property var modelData
