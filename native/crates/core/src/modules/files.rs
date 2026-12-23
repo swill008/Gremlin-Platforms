@@ -198,9 +198,9 @@ pub(super) fn numbered(base: &str, number: u32) -> String {
     format!("{}{suffix}", fix_end(&cut))
 }
 
-/// The text with runs of spaces collapsed.
+/// The text cleaned by the naming rule (02 S151), case kept.
 pub(super) fn collapsed(text: &str) -> String {
-    text.split_whitespace().collect::<Vec<_>>().join(" ")
+    crate::naming::clean(text)
 }
 
 /// `store._same_name`: spaces collapsed, case ignored.

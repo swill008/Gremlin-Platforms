@@ -13,7 +13,7 @@ use std::sync::Arc;
 use gremlin_core::doctor::{CheckResult, DoctorCheck, Outcome, Scope};
 
 pub(super) const AREA: &str = "versions";
-pub(super) const CHECK: &str = "Program files and resources of one version";
+pub(super) const CHECK: &str = "Program file versions";
 const SOURCE: &str = "version.json and the program files' version information";
 pub(super) const REINSTALL_FIX: &str =
     "Install the program again: its files are from different installs.";

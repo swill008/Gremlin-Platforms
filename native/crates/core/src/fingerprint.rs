@@ -34,15 +34,9 @@ pub fn stored_guid_key(value: &str) -> String {
         .replace('-', "")
 }
 
-/// Whitespace collapsed to single spaces, trimmed, lower-cased. Mirrors
-/// Collapses white space (`str.split()` splits on
-/// Unicode white space, as `char::is_whitespace` does).
+/// The name cleaned by the naming rule (02 S151), lower-cased for comparing.
 fn collapsed(value: &str) -> String {
-    value
-        .split_whitespace()
-        .collect::<Vec<_>>()
-        .join(" ")
-        .to_lowercase()
+    crate::naming::clean(value).to_lowercase()
 }
 
 /// The Device Library key of a device the list does not hold yet:

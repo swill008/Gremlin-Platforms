@@ -50,11 +50,12 @@ impl Seen {
     pub(crate) fn of(device: &DeviceInfo, shown_name: String) -> Self {
         Self {
             ids: device.guid.clone(),
-            name: if shown_name.is_empty() {
-                device.name.clone()
+            // The one naming rule (02 S151, S154): trimmed, runs of spaces squeezed, case kept.
+            name: gremlin_core::naming::clean(if shown_name.is_empty() {
+                &device.name
             } else {
-                shown_name
-            },
+                &shown_name
+            }),
             vendor_id: device.vendor_id,
             product_id: device.product_id,
             kind: if device.is_virtual() {

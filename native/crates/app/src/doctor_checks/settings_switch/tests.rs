@@ -35,6 +35,9 @@ fn log_when_not_responding_on_is_a_warning() {
     let off = run();
     assert_eq!(off.len(), 1);
     assert_eq!(off[0].result, Outcome::Ok);
+    // Fails on the old code: the line was named "Log When Not Responding is off" and kept that
+    // name beside a warning that said it was on (01 S236, T5).
+    assert_eq!(off[0].check, "Log When Not Responding");
     assert_eq!(off[0].detail, "Log When Not Responding is off.");
 
     let (section, group, name) = crate::watchdog::OPTION;
@@ -43,5 +46,6 @@ fn log_when_not_responding_on_is_a_warning() {
     assert_eq!(on.len(), 1);
     assert_eq!(on[0].result, Outcome::Warning);
     assert_eq!(on[0].fix, ON_FIX);
+    assert_eq!(on[0].check, "Log When Not Responding");
     let _ = std::fs::remove_dir_all(&dir);
 }

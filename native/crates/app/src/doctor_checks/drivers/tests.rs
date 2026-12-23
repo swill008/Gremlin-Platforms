@@ -177,3 +177,15 @@ fn the_windows_reader_joins_versions_with_windows_state_and_passes_an_error_on()
     let failing = windows_reader(|| Err("not ready".to_owned()));
     assert_eq!(failing().unwrap_err(), "not ready");
 }
+
+// Fails on the old code: a driver line was named "vJoy is healthy" even beside a problem
+// (01 S236, T5); every line of one driver now carries the one name "vJoy driver".
+#[test]
+fn a_driver_line_is_named_by_the_driver_not_by_its_health() {
+    let mut f = fact("vJoy", "2.1.8", "older");
+    assert_eq!(driver_line(&f).check, "vJoy driver");
+    f.problem_code = Some(28);
+    assert_eq!(driver_line(&f).check, "vJoy driver");
+    assert_eq!(restart_line(Some(true)).check, "Pending Windows restart");
+    assert_eq!(restart_line(Some(false)).check, "Pending Windows restart");
+}

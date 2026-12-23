@@ -1,0 +1,28 @@
+// SPDX-License-Identifier: GPL-3.0-only
+
+//! The one cleaning step of the naming rule (spec 02 S151): a name loses the white space at
+//! its ends and runs of white space inside it become one space. Case is kept; the helpers that
+//! compare names call this and then lower-case.
+//!
+//! Every device name that is shown or written goes through here (device history, the control
+//! API's replies, the Trace tab). `test/unit/test_naming_rule.py` fails when another copy of
+//! the squeeze appears in a file that owns a name.
+
+/// The name with its ends trimmed and runs of white space squeezed to one space, case kept
+/// (`str.split()` splits on Unicode white space, as `char::is_whitespace` does).
+pub fn clean(name: &str) -> String {
+    name.split_whitespace().collect::<Vec<_>>().join(" ")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::clean;
+
+    #[test]
+    fn trims_and_squeezes_keeping_case() {
+        assert_eq!(clean(" VKBsim Gladiator EVO R  "), "VKBsim Gladiator EVO R");
+        assert_eq!(clean(" VKBSim NXT  SEM THQ FSM.GA "), "VKBSim NXT SEM THQ FSM.GA");
+        assert_eq!(clean("\tA \u{a0}\n B"), "A B");
+        assert_eq!(clean("   "), "");
+    }
+}

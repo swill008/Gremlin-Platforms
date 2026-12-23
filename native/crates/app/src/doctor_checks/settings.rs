@@ -30,6 +30,11 @@ mod tests;
 
 const AREA: &str = "settings";
 const SOURCE: &str = "the settings (configuration.json)";
+/// The checks are named by what they look at; the result and detail carry the state (01 S236).
+pub(super) const SAVING: &str = "Settings file saving";
+pub(super) const LIMITS: &str = "Setting limits";
+/// Always ok: it lists what the user changed, it is not a fault.
+pub(super) const CHANGED: &str = "Changed settings";
 /// Names listed before "and N more".
 const LISTED: usize = 30;
 
@@ -75,7 +80,7 @@ fn write_line(config: &Config) -> CheckResult {
     match write_back(file, config.last_save_failure().as_deref()) {
         Ok(()) => row(
             AREA,
-            "settings file can be written back",
+            SAVING,
             Outcome::Ok,
             file.display().to_string(),
             "",
@@ -83,7 +88,7 @@ fn write_line(config: &Config) -> CheckResult {
         ),
         Err(why) => row(
             AREA,
-            "settings file can be written back",
+            SAVING,
             Outcome::Problem,
             format!("{}: {why}", file.display()),
             "Make the settings file and its folder writable for your Windows account. Until then changes to settings are lost when the program closes.",
@@ -159,7 +164,7 @@ fn range_line(entries: &[(Key, Entry)], scope: &Scope) -> CheckResult {
     if found.is_empty() {
         return row(
             AREA,
-            "values in range",
+            LIMITS,
             Outcome::Ok,
             "Every number is inside its limits.",
             "",
@@ -173,7 +178,7 @@ fn range_line(entries: &[(Key, Entry)], scope: &Scope) -> CheckResult {
     };
     row(
         AREA,
-        "values in range",
+        LIMITS,
         Outcome::Warning,
         detail,
         "Change the setting in Options to a value inside its limits.",
@@ -200,7 +205,7 @@ fn defaults_line(entries: &[(Key, Entry)], scope: &Scope) -> CheckResult {
     };
     row(
         AREA,
-        "settings not at their defaults",
+        CHANGED,
         Outcome::Ok,
         detail,
         "",
@@ -230,7 +235,7 @@ pub(crate) fn checks() -> Vec<DoctorCheck> {
                 let held = lock(slot()).clone();
                 match held {
                     Some(config) => vec![write_line(&config)],
-                    None => not_installed("settings file can be written back"),
+                    None => not_installed(SAVING),
                 }
             }),
         },
@@ -242,7 +247,7 @@ pub(crate) fn checks() -> Vec<DoctorCheck> {
                 let held = lock(slot()).clone();
                 match held {
                     Some(config) => vec![range_line(&config.snapshot(), scope)],
-                    None => not_installed("values in range"),
+                    None => not_installed(LIMITS),
                 }
             }),
         },
@@ -254,7 +259,7 @@ pub(crate) fn checks() -> Vec<DoctorCheck> {
                 let held = lock(slot()).clone();
                 match held {
                     Some(config) => vec![defaults_line(&config.snapshot(), scope)],
-                    None => not_installed("settings not at their defaults"),
+                    None => not_installed(CHANGED),
                 }
             }),
         },

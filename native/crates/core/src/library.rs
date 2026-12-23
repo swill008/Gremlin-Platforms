@@ -120,19 +120,13 @@ const GONE: &str = "That's no longer in the Device Library.";
 
 // ---- helpers ---------------------------------------------------------------
 
-/// Whitespace collapsed to single spaces, trimmed, lower-cased.
+/// The name cleaned by the naming rule (02 S151), lower-cased for comparing.
 fn collapsed(value: &str) -> String {
-    value
-        .split_whitespace()
-        .collect::<Vec<_>>()
-        .join(" ")
-        .to_lowercase()
+    crate::naming::clean(value).to_lowercase()
 }
 
-/// Whitespace collapsed, case kept.
-pub fn clean(value: &str) -> String {
-    value.split_whitespace().collect::<Vec<_>>().join(" ")
-}
+/// The naming rule's cleaning, case kept (the one owner is `naming`).
+pub use crate::naming::clean;
 
 /// A device name as a file name: characters files can't hold become spaces
 /// (`store.pack_file_name`).

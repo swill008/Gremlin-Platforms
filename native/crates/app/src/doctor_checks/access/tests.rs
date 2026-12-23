@@ -82,3 +82,17 @@ fn the_registered_checks_read_what_was_installed() {
     let admin = all.iter().find(|c| c.name == "administrator").unwrap();
     assert!(((admin.run)(&BOTH))[0].detail.contains("as administrator"));
 }
+
+// Fails on the old code: the administrator line was named "program runs as administrator" and
+// stayed ok with the detail "The program runs as a normal user." (01 S237, T5: a false line).
+#[test]
+fn the_administrator_line_is_named_by_its_subject_for_both_answers() {
+    for elevated in [Some(true), Some(false), None] {
+        let line = elevated_row(elevated);
+        assert_eq!(line.check, "Administrator rights");
+        assert_eq!(line.result, Outcome::Ok);
+    }
+    let logs = temp_dir("named");
+    assert_eq!(folder_row("logs", &logs).check, "Logs folder writing");
+    let _ = std::fs::remove_dir_all(&logs);
+}
