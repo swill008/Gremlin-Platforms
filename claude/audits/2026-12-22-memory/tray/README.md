@@ -238,3 +238,7 @@ Committed (private) MiB, tray 60 s, n=3 interleaved with default copies unless s
 - **Processor in the tray with the segment heap:** no rise above 0.2 points of one core; a rise of about 0.15 points is likely but not proven (checker).
 - **Not reproduced:** "the segment heap keeps falling over time in the tray"; "GDI gains nothing over the symbol fix after a session" (the checker found GDI 3.5-9.9 MiB lower).
 - **Found on the way (to look into):** (a) in both variants the control pipe stopped answering between 60 s and 210 s in the tray (threads 20-21 -> 15-16; process still alive) - cause unverified; (b) every test copy started on a named screen briefly showed one Qt window (Qt6112QWindowIcon at -11,-585, 1761x596) partly on the main screen before the program placed its window.
+
+## 8. The user's answers (2026-12-22, ~18:58-19:16)
+
+1 segment heap: yes ("1, OK"; 01 S245). 2 GDI text: an Options setting, on by default ("approve the GDI picture, on by default"; 01 S246; picture claude/plans/2026-12-22-memory-cut-pictures/options-interface-gdi-text.png). 3 smaller script stacks: not now, kept as to-do 237 (`SMALL-STACKS.md`). 4 symbols from the icon font: not now, kept as to-do 238 (pictures in claude/plans/2026-12-22-memory-cut-pictures/). 5 the control pipe that stopped answering in the tray, 6 the window shown briefly at start: being looked into (`PIPE-IN-TRAY.md`, `START-FLASH.md`).
