@@ -55,7 +55,7 @@ Rectangle {
             focusPolicy: Qt.NoFocus
             checked: !!modelData.on
             text: modelData.label + " (" + modelData.count + ")"
-            onToggled: _side.runAction("search.filter", {row: modelData.label, checked: checked})
+            onToggled: _side.runAction("search.filter", {row: modelData.name, checked: checked})
             contentItem: Label {
                 text: parent.text
                 wrapMode: Text.Wrap

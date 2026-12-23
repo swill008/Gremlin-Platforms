@@ -3,6 +3,7 @@
 
 .pragma library
 .import "../../../qml/confirm.js" as ConfirmLib
+.import "../../../qml/row_lookup.js" as RowLookup
 
 // Every program-wide command, defined once: its name, shortcut, where it sits
 // in the menus and when it can be used. The menu bar, the shortcuts and the
@@ -378,21 +379,13 @@ function fail(code, sentence) {
 
 // S124: the row called wanted (its shown name, any case; or its key) among items.
 // nameOf(item) -> shown name; keyOf optional. Throws fail() when none or several match.
+// This is row_lookup.js (13 S124, T7), the one lookup: a key is exact and beats a name that
+// spells the same, and a name that fits several rows is refused with their keys listed.
 function matchRow(items, wanted, nameOf, keyOf) {
-    var want = String(wanted === undefined || wanted === null ? "" : wanted).trim().toLowerCase()
-    var found = []
-    for (var i = 0; i < items.length; i++) {
-        var name = String(nameOf(items[i]))
-        var key = keyOf ? String(keyOf(items[i])) : ""
-        if (name.toLowerCase() === want || (key.length && key.toLowerCase() === want))
-            found.push(items[i])
-    }
-    if (found.length === 1)
-        return found[0]
-    if (!found.length)
-        throw fail("not_found", "No row called '" + wanted + "'.")
-    throw fail("bad_args", found.length + " rows are called '" + wanted + "': "
-        + found.map(function(r) { return "'" + nameOf(r) + "'" }).join(", ") + ".")
+    var r = RowLookup.lookup(items, wanted, keyOf || null, nameOf)
+    if (r.error)
+        throw fail(r.code, r.error)
+    return r.row
 }
 
 // For the bridge: the function that opens a closed window by its title (or key) and
@@ -726,7 +719,15 @@ function runOwn(token, id, args, kind) {
         _used(w ? _titleOf(w.win) : "", typeof a.checked === "function" ? "select" : (kind || "button"),
               id, String(a.text || ""))
     }
-    return a.run(given)
+    // A refusal of the window's own action (a row that is not there, or that several
+    // are called) answers {error, code} and logs; it never throws out of the click handler.
+    try {
+        return a.run(given)
+    } catch (e) {
+        var failed = _failure(id, e)
+        console.warn("Commands.runOwn: '" + id + "' refused: " + failed.error + " (" + failed.code + ")")
+        return failed
+    }
 }
 
 // ---- User actions row of Trace (01 S227) -------------------------------------------

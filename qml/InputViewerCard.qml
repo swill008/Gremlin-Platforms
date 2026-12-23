@@ -262,7 +262,7 @@ ColumnLayout {
                     id: _temporal
                     actionId: "viewer.axesOverTime"
                     text: "Axes over time"
-                    onToggled: _root.runAction("viewer.axesOverTime", {row: title, checked: checked})
+                    onToggled: _root.runAction("viewer.axesOverTime", {row: deviceGuid, checked: checked})
                 }
             }
 

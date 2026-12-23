@@ -132,22 +132,23 @@ ApplicationWindow {
     }
     // The plugin a row argument names (the shared lookup, row_lookup.js); no row: the one
     // picked in the list. _byRow throws not_found, or bad_args when several are called that;
-    // _tryRow, for `enabled`, answers null for none or several.
+    // _ok, for `enabled`, is false for none, true for several (the run then refuses with
+    // bad_args, which says why) and else what test(plugin) says (null: none is picked).
     function _byRow(row) {
         if (row === undefined || row === null || String(row) === "")
             return _win.picked
         return RowLookup.find(_infos(), row, p => p.pluginId, p => p.name)
     }
-    function _tryRow(row) {
+    function _ok(row, test) {
         if (row === undefined || row === null || String(row) === "")
-            return _win.picked
-        return RowLookup.lookup(_infos(), row, p => p.pluginId, p => p.name).row || null
+            return !!test(_win.picked)
+        return RowLookup.ask(_infos(), row, p => p.pluginId, p => p.name, test)
     }
     function _rowArg(required) {
         return { name: "row", type: "string", required: required,
-                 about: "The plugin's shown name or id."
+                 about: "The plugin's id, or its shown name when only one is called that."
                      + (required ? "" : " Without it, the plugin picked in the list."),
-                 choices: () => _win._infos().map(p => p.name) }
+                 choices: () => RowLookup.choices(_win._infos(), p => p.pluginId, p => p.name) }
     }
     function _declare() {
         var self = _win
@@ -164,24 +165,24 @@ ApplicationWindow {
                   }
               } },
             { id: "plugins.open", text: "Settings", args: [self._rowArg(false)],
-              enabled: (a) => { var p = self._tryRow(a && a.row); return !!p && p.state === "on" },
+              enabled: (a) => self._ok(a && a.row, p => !!p && p.state === "on"),
               reason: () => qsTr("Turn the plugin on first."),
               run: (a) => { self.openIt(self._byRow(a && a.row)) } },
             { id: "plugins.enable", text: "Enable", args: [self._rowArg(false)],
-              enabled: (a) => { var p = self._tryRow(a && a.row); return !!p && p.state !== "on" && p.state !== "needsUpdate" },
+              enabled: (a) => self._ok(a && a.row, p => !!p && p.state !== "on" && p.state !== "needsUpdate"),
               reason: () => qsTr("This plugin is on already, or needs an update first."),
               run: (a) => { self.turnOn(self._byRow(a && a.row)) } },
             { id: "plugins.disable", text: "Disable", args: [self._rowArg(false)],
-              enabled: (a) => { var p = self._tryRow(a && a.row); return !!p && p.state === "on" },
+              enabled: (a) => self._ok(a && a.row, p => !!p && p.state === "on"),
               reason: () => qsTr("This plugin is not on."),
               run: (a) => { self.turnOff(self._byRow(a && a.row)) } },
             { id: "plugins.openFolder", text: "Open Plugin's Folder", args: [self._rowArg(false)],
-              enabled: (a) => !!self._tryRow(a && a.row) && !!self.plugins,
+              enabled: (a) => self._ok(a && a.row, p => !!p) && !!self.plugins,
               reason: () => qsTr("Pick a plugin first."),
               run: (a) => { var p = self._byRow(a && a.row); if (self.plugins && p) self.plugins.openFolder(p.pluginId) } },
             { id: "plugins.remove", text: "Remove\u2026", args: [self._rowArg(false)],
               destructive: true, undoable: true,
-              enabled: (a) => !!self._tryRow(a && a.row) && !!self.plugins,
+              enabled: (a) => self._ok(a && a.row, p => !!p) && !!self.plugins,
               reason: () => qsTr("Pick a plugin first."),
               run: (a) => { self.removeIt(self._byRow(a && a.row)) } },
             { id: "plugins.openPluginsFolder", text: "Open Plugins Folder",
@@ -199,7 +200,7 @@ ApplicationWindow {
         folder: "plugins.openFolder", remove: "plugins.remove" })
     function _do(id, info) {
         if (_buttonActions[id] && info)
-            Commands.runOwn(_acts, _buttonActions[id], {row: info.name})
+            Commands.runOwn(_acts, _buttonActions[id], {row: info.pluginId})
     }
 
     // The plugin the right-click menu was opened on.
@@ -490,7 +491,7 @@ ApplicationWindow {
                                 TapHandler {
                                     property string actionId: "plugins.select"
                                     onTapped: {
-                                        Commands.runOwn(_win._acts, "plugins.select", {row: _row.info.name})
+                                        Commands.runOwn(_win._acts, "plugins.select", {row: _row.info.pluginId})
                                         _list.forceActiveFocus()
                                     }
                                 }
