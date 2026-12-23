@@ -83,11 +83,11 @@ def test_trace_set_then_read_follows_a_running_line_number(program: Program) -> 
 
 
 def test_trace_set_refuses_a_number_out_of_range(program: Program) -> None:
-    """trace.set validates before it applies: max_mb 0 is bad_args and the
+    """trace.set validates before it applies: axis_rate 0 is bad_args and the
     old value stays. Fails on the old build: unknown call."""
-    before = need(program, "trace.controls")["max_mb"]
-    assert refused(program, "trace.set", max_mb=0).code == "bad_args"
-    assert need(program, "trace.controls")["max_mb"] == before
+    before = need(program, "trace.controls")["axis_rate"]
+    assert refused(program, "trace.set", axis_rate=0).code == "bad_args"
+    assert need(program, "trace.controls")["axis_rate"] == before
 
 
 def test_perf_response_says_whether_anything_is_measured(program: Program) -> None:

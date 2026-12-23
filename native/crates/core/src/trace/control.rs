@@ -53,7 +53,6 @@ impl Tracer {
                 log_counts: HashMap::new(),
                 last_raw: HashMap::new(),
                 last_written: HashMap::new(),
-                max_bytes: u64::from(MAX_MB_CHOICES[0]) * 1024 * 1024,
                 file: None,
                 config: None,
                 hooks: Vec::new(),

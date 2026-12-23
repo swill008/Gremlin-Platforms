@@ -2,7 +2,8 @@
 
 //! What the tracer traces: ticks per control and device, the switchable rows (HidHide,
 //! Screen Saver, Window, Timing, Response Times, OSC, Memory, Qt categories, and the seven rows
-//! of `rows`) and the category list.
+//! of `rows`) and the category list. Every setter ends with the on_change hooks (01 S146:
+//! an open Trace tab shows a change from anywhere at once; a guard test fails on a silent one).
 
 use super::*;
 
@@ -29,6 +30,7 @@ impl Tracer {
             }
         }
         self.persist();
+        self.run_hooks();
     }
 
     /// A device tick: all its controls on, or every tick of it off.
@@ -42,6 +44,7 @@ impl Tracer {
             }
         }
         self.persist();
+        self.run_hooks();
     }
 
     pub fn ticked_devices(&self) -> Vec<DeviceKey> {
@@ -70,6 +73,7 @@ impl Tracer {
             }
         }
         self.persist();
+        self.run_hooks();
     }
 
     /// The ticks as the saved JSON (`debug/trace/ticks`): device UUID to
@@ -147,6 +151,7 @@ impl Tracer {
     pub fn set_hidhide(&self, on: bool) {
         self.state().hidhide_on = on;
         self.persist();
+        self.run_hooks();
     }
 
     pub fn screen_saver_ticked(&self) -> bool {
@@ -156,6 +161,7 @@ impl Tracer {
     pub fn set_screen_saver(&self, on: bool) {
         self.state().screen_saver_on = on;
         self.persist();
+        self.run_hooks();
     }
 
     pub fn window_ticked(&self) -> bool {
@@ -197,6 +203,7 @@ impl Tracer {
         }
         self.response_sync();
         self.persist();
+        self.run_hooks();
     }
 
     /// The Response Times row's tick: every part on, or all off.
@@ -208,6 +215,7 @@ impl Tracer {
         };
         self.response_sync();
         self.persist();
+        self.run_hooks();
     }
 
     /// Tells the Response Times row what to measure: the ticked parts while Tracing is on,
@@ -304,6 +312,7 @@ impl Tracer {
             }
         }
         self.persist();
+        self.run_hooks();
     }
 
     /// The OSC row's tick: every area on, or all off.
@@ -314,6 +323,7 @@ impl Tracer {
             BTreeSet::new()
         };
         self.persist();
+        self.run_hooks();
     }
 
     /// Tracing is on and the OSC area is ticked.

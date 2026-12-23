@@ -37,6 +37,7 @@ use crate::trace_memory::{MemoryPart, QtCategory};
 use crate::trace_response::{Part as ResponsePart, Response};
 
 mod control;
+mod labels;
 mod lines;
 mod options;
 mod rows;
@@ -46,6 +47,7 @@ mod switches;
 #[cfg(test)]
 mod tests;
 
+pub use labels::DeviceCounts;
 pub use options::register_options;
 pub use rows::Row;
 
@@ -383,7 +385,6 @@ struct State {
     last_raw: HashMap<InputKey, (f64, SystemTime)>,
     last_written: HashMap<(u32, Kind, u32), (f64, SystemTime)>,
 
-    max_bytes: u64,
     file: Option<FileState>,
     /// The settings the ticks, sizes and rates are saved in (see [`Tracer::attach_config`]).
     config: Option<Arc<Config>>,
@@ -406,7 +407,10 @@ const CFG_RESPONSE: &str = "response-times";
 const CFG_MEMORY: &str = "memory";
 const CFG_QT_CATEGORIES: &str = "qt-categories";
 const CFG_ROWS: &str = "rows";
-const CFG_MAX_MB: &str = "max-mb";
+/// The trace size option (LOGS-CORE registers it; read here by its key, 01 S248).
+const LOG_SECTION: &str = "global";
+const LOG_GROUP: &str = "logs";
+const LOG_TRACE_MAX_MB: &str = "trace-max-mb";
 const CFG_AXIS_RATE: &str = "axis-rate";
 const CFG_KEEP_ON: &str = "keep-on";
 

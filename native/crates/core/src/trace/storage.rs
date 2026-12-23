@@ -4,7 +4,6 @@
 //! and the pending-line flush.
 
 use super::options::register_keep_on;
-use super::state::older_path;
 use super::*;
 
 impl Tracer {
@@ -33,23 +32,11 @@ impl Tracer {
             .map_or(0, |m| m.len())
     }
 
+    /// trace.log's size before it rolls over, in MB: the option `logs/trace-max-mb`
+    /// (01 S248; the settings' own key `global/logs/trace-max-mb`), read each time; the first
+    /// choice when the option is not registered yet or holds something out of range.
     pub fn max_mb(&self) -> u32 {
-        u32::try_from(self.state().max_bytes / (1024 * 1024)).unwrap_or(MAX_MB_CHOICES[0])
-    }
-
-    /// Sets the max size (1 to 1000 MB, whole numbers), applied at once: a file already
-    /// over it rolls over at the next line. Returns "" or why it was refused.
-    pub fn set_max_mb(&self, mb: f64) -> &'static str {
-        let (low, high) = MAX_MB_RANGE;
-        if !mb.is_finite() || mb.fract() != 0.0 || mb < f64::from(low) || mb > f64::from(high) {
-            return MAX_MB_TEXT;
-        }
-        #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
-        let bytes = mb as u64 * 1024 * 1024;
-        #[allow(clippy::cast_possible_truncation)]
-        self.save_value(CFG_MAX_MB, Setting::Int(mb as i64));
-        self.state().max_bytes = bytes;
-        ""
+        self.state().max_mb()
     }
 
     /// Axis lines per second per axis.
@@ -66,9 +53,12 @@ impl Tracer {
         }
         let rate = (rate * 1000.0).round() / 1000.0;
         self.save_value(CFG_AXIS_RATE, Setting::Float(rate));
-        let mut s = self.state();
-        s.axis_rate = rate;
-        s.axis_interval = Duration::from_secs_f64(1.0 / rate);
+        {
+            let mut s = self.state();
+            s.axis_rate = rate;
+            s.axis_interval = Duration::from_secs_f64(1.0 / rate);
+        }
+        self.run_hooks();
         ""
     }
 
@@ -76,8 +66,8 @@ impl Tracer {
 
     /// Hands the tracer the settings it keeps its ticks in: registers the `debug/trace/*`
     /// options (and `global/trace/keep-on`), then reads the saved ticks, out-of-step devices,
-    /// rows (Memory, Qt categories and the seven of `rows` too), max size and axis rate. From
-    /// now on every tick, row, size and rate change is saved. Call it after the settings are
+    /// rows (Memory, Qt categories and the seven of `rows` too) and axis rate. From
+    /// now on every tick, row and rate change is saved. Call it after the settings are
     /// loaded and before `purge_unused`.
     pub fn attach_config(&self, config: Arc<Config>) {
         if let Err(e) = register_options(&config) {
@@ -167,7 +157,7 @@ impl Tracer {
                 Err(_) => log::error!(target: "system", "Could not read the trace ticks"),
             }
         }
-        // The max size and the axis rate: a saved value out of range is the first choice.
+        // The axis rate: a saved value out of range is the first choice.
         let number = |name: &str| match config.value(CFG_SECTION, CFG_GROUP, name) {
             Ok(Setting::Int(i)) => Some(i as f64),
             Ok(Setting::Float(f)) if f.is_finite() => Some(f),
@@ -175,11 +165,6 @@ impl Tracer {
         };
         {
             let mut s = self.state();
-            let (low, high) = MAX_MB_RANGE;
-            let mb = number(CFG_MAX_MB)
-                .filter(|v| v.fract() == 0.0 && *v >= f64::from(low) && *v <= f64::from(high))
-                .map_or(MAX_MB_CHOICES[0], |v| v as u32);
-            s.max_bytes = u64::from(mb) * 1024 * 1024;
             let (low, high) = AXIS_RATE_RANGE;
             let rate = number(CFG_AXIS_RATE)
                 .filter(|v| *v >= low && *v <= high)
@@ -295,6 +280,7 @@ impl Tracer {
             }
         }
         self.snapshot_changed("Program");
+        self.run_hooks();
     }
 
     /// At start: with Keep tracing on, tracing and the ticked rows come back (the rows are
@@ -308,9 +294,9 @@ impl Tracer {
         }
     }
 
-    /// Empties trace.log, deletes trace.log.1 and clears the view. Works while tracing is
-    /// on (the next line starts at the top of the empty file). Err: the file and why
-    /// (nothing else changes then).
+    /// Empties trace.log in place and clears the view; trace.log.1 is left alone (01 S149,
+    /// S249). Works while tracing is on (the next line starts at the top of the empty file).
+    /// Err: the file and why (nothing else changes then).
     pub fn clear_file(&self) -> Result<(), String> {
         {
             let mut s = self.state();
@@ -318,18 +304,12 @@ impl Tracer {
                 return Ok(());
             };
             let path = dir.join(FILE_NAME);
-            let older = older_path(&path);
             if let Some(state) = s.file.as_mut() {
                 state.file = None;
                 state.size = 0;
             }
             if path.exists() {
                 File::create(&path).map_err(|e| format!("{}: {e}", path.display()))?;
-            }
-            match std::fs::remove_file(&older) {
-                Ok(()) => {}
-                Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
-                Err(e) => return Err(format!("{}: {e}", older.display())),
             }
             s.lines.clear();
             s.version += 1;
