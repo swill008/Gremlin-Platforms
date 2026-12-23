@@ -200,3 +200,22 @@ Design it now, so that it can join "one large run".
   the main screen (OLED).
 - Records go in the repo: the tour list, audits, plans, timings. Commit records as you go, with
   `git commit -- <paths>` while agents share the worktree.
+
+## 8. Update 09:05 (after the cleared chat)
+
+- **The build did NOT stop when the chat was cleared.** The run `wf_240b9a0c-9cf` (task wls2exhnm, owned by the cleared
+  chat) kept going: SPEC committed aca3f82b0 at 08:59:24, and the ten groups started at 08:59:49 in `E:\RustBuild\wt\tour-*`.
+  Its agents' transcript files are written late (SPEC's showed 08:51:25 while it worked until 08:59), so a file's time is no
+  proof that an agent stopped. The run reports to the cleared chat, so its results reach no one by themselves: **watch its
+  journal** (path in section 2). The lead's watcher is `E:\Claude\claude\s\386170182178\scratchpad\watch_tour.py`.
+- A second copy of the build (`wf_aac6d0b3-754`, task wvhq2hx1o) was started at 08:58 on the wrong belief that the first had
+  stopped. It was stopped at 09:01. Its ten agents only read files and ran `git status`; none wrote, committed or changed a
+  worktree (checked in their transcripts).
+- **T27 done** at 08:58 (user "3, ok"): backup `E:\RustBuild\backup-2026-12-23-t27` (788 files, identical), program closed,
+  the 4 paths and the two matching last-mode records removed, program started from its Start menu shortcut, clean log.
+  The program now runs as pid 26972 (parent explorer.exe), with no `--start-minimized`.
+- **BINDING-FLOW moved to its own session** at the user's request: "BINDING-FLOW design (to-do 249)",
+  `local_20f02f9b-33a9-437e-8822-cd41ff906184`, sharing act-stage2. It owns the notes, the final design document, the
+  pictures folder and the to-do 249 lines. The lead no longer carries decision A.
+- Next for the lead: unchanged from section 2 (read results, merge in small groups, compile check, wave 2, build, tests,
+  picture compare, show the user).
