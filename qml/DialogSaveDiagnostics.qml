@@ -121,7 +121,7 @@ ApplicationWindow {
               enabled: () => !_diag.busy && _diag.canSave,
               reason: () => _diag.busy ? qsTr("Saving is running.")
                           : _diag.counting ? qsTr("Wait for the trace countdown to end.")
-                          : !_win._tree.listed ? qsTr("Wait for the file list.")
+                          : !_win._tree.complete ? qsTr("Still finding files…")
                           : qsTr("Select at least one file."),
               run: (a) => {
                   if (a && a.path) {
