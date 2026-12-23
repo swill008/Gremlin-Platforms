@@ -89,7 +89,7 @@ Who else changes profile data (not single-owner)
 
 - vJoy Viewer batch (2026-12-20, to-do 211 VIEWER-COMPLAINT, built on branch vw/merge; spec: S101): the mode-change record (`ModeChange`) is owned by `gremlin_core::mode_notice`; every window shows the mode from it and remembers nothing.
 
-- Future tools batch (2026-12-22, FT-SPEC, D-FUTURE-TOOLS; Spec: 01 S225-S242, 02 S154-S155, 06 S196-S197, 09 S194, 13 S138-S158, 15 S55), section 3 (owns): `doctor_profile.rs` owns the profile checks Health lacks (modes no binding reaches, actions with no target); `doctor_checks/profile.rs` owns Health's findings as the doctor's `profile` part (counts only when the open profile is unticked, setting 15).
+- Future tools batch (2026-12-22, FT-SPEC, D-FUTURE-TOOLS; Spec: 01 S225-S242, 02 S154-S155, 06 S196-S197, 09 S194, 13 S138-S158, 15 S55), section 3 (owns): `doctor_profile.rs` owns the profile checks Health lacks (modes no binding reaches, actions with no target); `doctor_checks/profile.rs` owns Health's findings as the doctor's `profile` part (counts only when the open profile is cleared, setting 15).
 
 ## 4. Entry points
 
@@ -253,7 +253,7 @@ Who else changes profile data (not single-owner)
 
 ### Auto-load and the Load Profile action
 
-- S33. It should, with Options › Profiles › Auto-load on, load the profile chosen for the program that comes to the front and run it; an exact path match wins, then each ticked pattern (case ignored); blank or invalid patterns match nothing. [help: Options] [test-plan: SAFE-4] [tracker: B1, B2] [test: rs:core::config::tests::every_ticked_pattern_is_tried, rs:core::config::tests::blank_and_broken_patterns_match_nothing, rs:core::config::tests::a_typed_path_matches_whatever_the_slashes_and_case, rs:app::process_watch::tests::follows_the_auto_load_option_and_delivers_each_change_once]
+- S33. It should, with Options › Profiles › Auto-load on, load the profile chosen for the program that comes to the front and run it; an exact path match wins, then each selected pattern (case ignored); blank or invalid patterns match nothing. [help: Options] [test-plan: SAFE-4] [tracker: B1, B2] [test: rs:core::config::tests::every_ticked_pattern_is_tried, rs:core::config::tests::blank_and_broken_patterns_match_nothing, rs:core::config::tests::a_typed_path_matches_whatever_the_slashes_and_case, rs:app::process_watch::tests::follows_the_auto_load_option_and_delivers_each_change_once]
 - S34. It should not reload or restart the profile that is already open when its program comes back to the front. [tracker: AU-38]
 - S35. It should never switch over unsaved edits; it says "Auto-load Waited" once per profile. [test-plan: SAFE-4] [tracker: A11] [test: rs:app::test_mode::main_run::tests::gripes1::load_profile_over_unsaved_changes_waits] [test-gap: partly - "Auto-load Waited" once per profile]
 - S36. It should, when the matched profile file is missing, say so once and stop the running profile unless Keep running is on. [tracker: AU-95] [test: none]
@@ -296,7 +296,7 @@ Who else changes profile data (not single-owner)
 
 - S62. It should store Startup Mode, Macro Default Delay, vJoy Behavior and vJoy Initial Values in the profile; they need a save to stick. [help: Profile Settings]
 - S63. It should offer Last Active and every mode by name as Startup Mode (no Use Heuristic). [test-plan: PS-01] [changed 2026-10-09: D-04-LAST-ACTIVE]
-- S64. It should use Options › Action › Macro › Default delay while "Use the Options default" is ticked (box greyed, showing the Options value); unticking keeps today's value as the profile's own. [test-plan: MACRO-DELAY] [tracker: B27] [test: rs:actions::macro_action::tests::the_options_default_delay_spaces_the_steps, rs:actions::macro_action::tests::the_default_delay_is_the_profiles_or_the_options]
+- S64. It should use Options › Action › Macro › Default delay while "Use the Options default" is selected (box greyed, showing the Options value); clearing keeps today's value as the profile's own. [test-plan: MACRO-DELAY] [tracker: B27] [test: rs:actions::macro_action::tests::the_options_default_delay_spaces_the_steps, rs:actions::macro_action::tests::the_default_delay_is_the_profiles_or_the_options]
 - S65 (retired) ~~It should read old profiles' delay of 0.05 as "follow Options". [user confirmed 2026-10-06; was code only for the 0.05 rule]~~ [changed 2026-10-12, user: audit answer 16a] removed: a saved 0.05 is the profile's own delay and stays 0.05 (unreleased program, no old profiles).
 - S66. It should treat each vJoy device as an output by default; one switched to input is listed with the physical devices and not offered for Initial Values. [help: Profile Settings] [user confirmed 2026-10-06; was code only for the lists]
 - S67. It should set each vJoy axis to its Initial Value when the profile starts (values clamped to -1..1 on load). [help: Profile Settings] [user confirmed 2026-10-06; was code only for the clamp]
