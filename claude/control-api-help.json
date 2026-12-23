@@ -600,7 +600,7 @@
  {
   "args": {},
   "name": "commands",
-  "summary": "The main window's menu commands: id, text and group."
+  "summary": "The main window's menu commands (commands: id, text, group) and the ids of its pages and editors (open_ids: id, kind, args) that window.open takes."
  },
  {
   "args": {
@@ -2081,7 +2081,7 @@
    },
    "windows": {
     "choices": null,
-    "help": "true: also each open window's lines (graphics device, screen, size, items, types, pictures).",
+    "help": "true: also each open window's lines (graphics device, screen, size, items, types, pictures, Qt graphics figures).",
     "max": null,
     "min": null,
     "required": false,
@@ -2111,7 +2111,7 @@
    }
   },
   "name": "perf.response",
-  "summary": "The Response Times lines as data {after?, limit?}: how long windows, device maps, profile loads and saves, Run start and device steps took (a step of slow_ms or more is a line), and freezes of the window. Measured only while tracing is on and a response-times part is ticked (trace.set rows); the answer says measuring. For press-to-output delay see perf.latency."
+  "summary": "The Response Times lines as data {after?, limit?}: how long windows, device maps, profile loads and saves, Run start and device steps took (a step of slow_ms or more is a line), and freezes of the window. Measured only while tracing is on and a response-times part is ticked (trace.set rows); the answer says measuring. The parts: device-maps, windows-pages, profiles-files, devices, device-answers, lists-cards, live-log, calls-per-window-open, startup; calls-per-window-open is each window open's steps, startup the program's start (every step, and the time from the process start to the logs opening), and these two start no freeze detection. For press-to-output delay see perf.latency."
  },
  {
   "args": {
@@ -2951,7 +2951,7 @@
    }
   },
   "name": "support.bundle",
-  "summary": "Saves the Save Diagnostics zip {name?, include_profile?, confirm?} into the program's data folder, diagnostics subfolder, never over an existing file. No profile unless include_profile with confirm: true (it is the open profile as it is now, unsaved changes included). The Windows user name is replaced by <user name>, and the user's folder, the data folder and the Device Library folder by <user folder>, <data folder> and <Device Library folder>; nothing else is removed (settings and logs may hold file names)."
+  "summary": "Saves the Save Diagnostics zip {name?, include_profile?, confirm?} into the program's data folder, diagnostics subfolder, never over an existing file. No profile unless include_profile with confirm: true (it is the open profile as it is now, unsaved changes included). The Windows user name and the computer name are replaced by <user name> and <computer name>, and the user's folder, the data folder and the Device Library folder by <user folder>, <data folder> and <Device Library folder>; nothing else is removed (settings and logs may hold file names). The answer gives the privacy check's counts per kind, with file and line, never the matched text."
  },
  {
   "args": {
@@ -3572,7 +3572,7 @@
  {
   "args": {},
   "name": "threads.list",
-  "summary": "The program's threads and timers now, and the input thread's and the window thread's heartbeats (silent_ms) and how many driver events the input queue dropped (dropped_events). Queue depth and other threads' beats are not kept."
+  "summary": "The program's threads and timers now: each thread's processor time, each timer's runs and overruns, the input queue's depth and highest depth, the last 20 threads that ended (with reason and time), the input thread's and the window thread's heartbeats (silent_ms) and how many driver events the input queue dropped (dropped_events). Other threads' beats are not kept; thread stacks are program.stacks."
  },
  {
   "args": {
@@ -3586,7 +3586,7 @@
    }
   },
   "name": "trace.controls",
-  "summary": "What the Trace tab shows {device?}: each connected device with its controls, where each goes, and what is ticked; the rows (the Memory and Qt categories rows and their parts among them); the file's size and rate settings."
+  "summary": "What the Trace tab shows {device?}: each connected device with its controls, where each goes, and what is ticked; the rows (the Memory and Qt categories rows and their parts, and the API, Redraws, Path, User actions, System, Plugin activity and Files rows among them); the file's size and rate settings."
  },
  {
   "args": {
@@ -3644,7 +3644,7 @@
    },
    "points": {
     "choices": null,
-    "help": "Only these points: RAW, WIRING, OUTPUT, BLOCKED, EVENT, HIDHIDE, SCREEN SAVER, OSC, WINDOW, TIMING, RESPONSE, OUT OF STEP, MEMORY.",
+    "help": "Only these points: RAW, WIRING, OUTPUT, BLOCKED, EVENT, HIDHIDE, SCREEN SAVER, OSC, WINDOW, TIMING, RESPONSE, OUT OF STEP, MEMORY, API, FRAMES, PATH, USER, SYSTEM, PLUGIN, FILE.",
     "max": null,
     "min": null,
     "required": false,
@@ -3714,7 +3714,7 @@
    },
    "rows": {
     "choices": null,
-    "help": "{\"window\": true, \"response-times/devices\": false, ...} (trace.status lists the names; the unticked-by-default response-times/device-answers, response-times/lists-cards and response-times/live-log time the window-speed steps; memory, memory/process, memory/windows, memory/breakdown and memory/qml-objects are the Memory row, qt-categories, qt-categories/memory and qt-categories/speed the Qt categories row, all unticked by default).",
+    "help": "{\"window\": true, \"response-times/devices\": false, ...} (trace.status lists the names; the unticked-by-default response-times/device-answers, response-times/lists-cards and response-times/live-log time the window-speed steps, response-times/calls-per-window-open each window open's steps and response-times/startup the program's start (with keep_on), and these two start no freeze detection; memory, memory/process, memory/windows, memory/breakdown and memory/qml-objects are the Memory row, qt-categories, qt-categories/memory and qt-categories/speed the Qt categories row; api, redraws, path, user-actions, system, plugin-activity and files are one row each; all unticked by default).",
     "max": null,
     "min": null,
     "required": false,
@@ -4237,9 +4237,17 @@
  },
  {
   "args": {
+   "args": {
+    "choices": null,
+    "help": "the arguments an open id needs (its args in open_ids), such as device",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "object"
+   },
    "id": {
     "choices": null,
-    "help": "a menu command id from commands",
+    "help": "a menu command id or an open id from commands",
     "max": null,
     "min": null,
     "required": true,
@@ -4255,7 +4263,7 @@
    }
   },
   "name": "window.open",
-  "summary": "Opens a window by its menu command id {id} (commands lists them)."
+  "summary": "Opens a window by its menu command id, or a page or editor by its open id, {id, args?}; answers when it shows (commands lists the ids)."
  },
  {
   "args": {

@@ -422,7 +422,7 @@ Runs a main window menu command by its id, as the menus do.
 
 ### commands
 
-The main window's menu commands: id, text and group.
+The main window's menu commands (commands: id, text, group) and the ids of its pages and editors (open_ids: id, kind, args) that window.open takes.
 
 - MCP tool: `gremlin_commands`
 - Example: `gremlin-ctl call commands`
@@ -1496,7 +1496,7 @@ The program's memory read now {windows?, breakdown?, release?}: private memory, 
 |---|---|---|---|
 | `breakdown` | bool | no | true: also memory by kind, the largest loaded files and the heaps (tens of ms). |
 | `release` | bool | no | true: first run the memory release, then answer the numbers before and after. |
-| `windows` | bool | no | true: also each open window's lines (graphics device, screen, size, items, types, pictures). |
+| `windows` | bool | no | true: also each open window's lines (graphics device, screen, size, items, types, pictures, Qt graphics figures). |
 
 **Answer (MCP description):** The program's memory read now: private memory, memory in RAM, graphics memory per card, threads, handles, the graphics drivers loaded and processor use, plus the newest MEMORY trace lines and sampling (whether the Memory > Process trace row is sampling). Works with the Memory row unticked and tracing off.
 
@@ -1506,7 +1506,7 @@ The program's memory read now {windows?, breakdown?, release?}: private memory, 
 
 ### perf.response
 
-The Response Times lines as data {after?, limit?}: how long windows, device maps, profile loads and saves, Run start and device steps took (a step of slow_ms or more is a line), and freezes of the window. Measured only while tracing is on and a response-times part is ticked (trace.set rows); the answer says measuring. For press-to-output delay see perf.latency.
+The Response Times lines as data {after?, limit?}: how long windows, device maps, profile loads and saves, Run start and device steps took (a step of slow_ms or more is a line), and freezes of the window. Measured only while tracing is on and a response-times part is ticked (trace.set rows); the answer says measuring. The parts: device-maps, windows-pages, profiles-files, devices, device-answers, lists-cards, live-log, calls-per-window-open, startup; calls-per-window-open is each window open's steps, startup the program's start (every step, and the time from the process start to the logs opening), and these two start no freeze detection. For press-to-output delay see perf.latency.
 
 - MCP tool: `gremlin_perf_response`
 - Example: `gremlin-ctl call perf.response`
@@ -2249,7 +2249,7 @@ No arguments.
 
 ### support.bundle
 
-Saves the Save Diagnostics zip {name?, include_profile?, confirm?} into the program's data folder, diagnostics subfolder, never over an existing file. No profile unless include_profile with confirm: true (it is the open profile as it is now, unsaved changes included). The Windows user name is replaced by <user name>, and the user's folder, the data folder and the Device Library folder by <user folder>, <data folder> and <Device Library folder>; nothing else is removed (settings and logs may hold file names).
+Saves the Save Diagnostics zip {name?, include_profile?, confirm?} into the program's data folder, diagnostics subfolder, never over an existing file. No profile unless include_profile with confirm: true (it is the open profile as it is now, unsaved changes included). The Windows user name and the computer name are replaced by <user name> and <computer name>, and the user's folder, the data folder and the Device Library folder by <user folder>, <data folder> and <Device Library folder>; nothing else is removed (settings and logs may hold file names). The answer gives the privacy check's counts per kind, with file and line, never the matched text.
 
 - MCP tool: `gremlin_support_bundle`
 - Example: `gremlin-ctl call support.bundle`
@@ -2652,7 +2652,7 @@ Test mode: unplugs a device {device, settle?} (the Test Stick too).
 
 ### threads.list
 
-The program's threads and timers now, and the input thread's and the window thread's heartbeats (silent_ms) and how many driver events the input queue dropped (dropped_events). Queue depth and other threads' beats are not kept.
+The program's threads and timers now: each thread's processor time, each timer's runs and overruns, the input queue's depth and highest depth, the last 20 threads that ended (with reason and time), the input thread's and the window thread's heartbeats (silent_ms) and how many driver events the input queue dropped (dropped_events). Other threads' beats are not kept; thread stacks are program.stacks.
 
 - MCP tool: `gremlin_threads_list`
 - Example: `gremlin-ctl call threads.list`
@@ -2668,7 +2668,7 @@ No arguments.
 
 ### trace.controls
 
-What the Trace tab shows {device?}: each connected device with its controls, where each goes, and what is ticked; the rows (the Memory and Qt categories rows and their parts among them); the file's size and rate settings.
+What the Trace tab shows {device?}: each connected device with its controls, where each goes, and what is ticked; the rows (the Memory and Qt categories rows and their parts, and the API, Redraws, Path, User actions, System, Plugin activity and Files rows among them); the file's size and rate settings.
 
 - MCP tool: `gremlin_trace_controls`
 - Example: `gremlin-ctl call trace.controls`
@@ -2730,7 +2730,7 @@ The Trace tab's lines {after?, points?, find?, warnings?, limit?}: each has a ru
 | `after` | int, 0.. | no | Only lines numbered after this (the last answer's next). |
 | `find` | str | no | Only lines holding this text (any case). |
 | `limit` | int, 1..5000 | no | At most this many lines (default 500). |
-| `points` | list | no | Only these points: RAW, WIRING, OUTPUT, BLOCKED, EVENT, HIDHIDE, SCREEN SAVER, OSC, WINDOW, TIMING, RESPONSE, OUT OF STEP, MEMORY. |
+| `points` | list | no | Only these points: RAW, WIRING, OUTPUT, BLOCKED, EVENT, HIDHIDE, SCREEN SAVER, OSC, WINDOW, TIMING, RESPONSE, OUT OF STEP, MEMORY, API, FRAMES, PATH, USER, SYSTEM, PLUGIN, FILE. |
 | `warnings` | bool | no | true: only warning lines. |
 
 **Answer (MCP description):** The trace lines the Trace tab shows, with a running line number. Answers tracing, lines, next (pass it as after to follow) and first. Works with tracing off (old lines may remain).
@@ -2755,7 +2755,7 @@ Changes the Trace tab's ticks and numbers {devices?, controls?, oos?, rows?, max
 | `keep_on` | bool | no | Keep tracing on across starts. |
 | `max_mb` | float | no | The file's largest size, 1 to 1000 MB (whole). |
 | `oos` | object | no | {"<guid>": true\|false}: the Out of step check. |
-| `rows` | object | no | {"window": true, "response-times/devices": false, ...} (trace.status lists the names; the unticked-by-default response-times/device-answers, response-times/lists-cards and response-times/live-log time the window-speed steps; memory, memory/process, memory/windows, memory/breakdown and memory/qml-objects are the Memory row, qt-categories, qt-categories/memory and qt-categories/speed the Qt categories row, all unticked by default). |
+| `rows` | object | no | {"window": true, "response-times/devices": false, ...} (trace.status lists the names; the unticked-by-default response-times/device-answers, response-times/lists-cards and response-times/live-log time the window-speed steps, response-times/calls-per-window-open each window open's steps and response-times/startup the program's start (with keep_on), and these two start no freeze detection; memory, memory/process, memory/windows, memory/breakdown and memory/qml-objects are the Memory row, qt-categories, qt-categories/memory and qt-categories/speed the Qt categories row; api, redraws, path, user-actions, system, plugin-activity and files are one row each; all unticked by default). |
 
 **Answer (MCP description):** Change what the Trace tab traces (the saved Trace settings). Writes no History entry, only the log. Answers the read-back like gremlin_trace_controls. An out-of-range number is bad_args with the program's own text.
 
@@ -3131,14 +3131,15 @@ Moves one of the program's windows {window, x, y | screen}: to a position, kept 
 
 ### window.open
 
-Opens a window by its menu command id {id} (commands lists them).
+Opens a window by its menu command id, or a page or editor by its open id, {id, args?}; answers when it shows (commands lists the ids).
 
 - MCP tool: `gremlin_window_open`
 - Example: `gremlin-ctl call window.open '{"id": "..."}'`
 
 | Argument | Type | Required | What it is |
 |---|---|---|---|
-| `id` | str | yes | a menu command id from commands |
+| `args` | object | no | the arguments an open id needs (its args in open_ids), such as device |
+| `id` | str | yes | a menu command id or an open id from commands |
 | `wait` | bool | no | true: answer once the program has settled after the call (wait.idle). |
 
 **Answer (MCP description):** Open a window by running its menu command, or open a page or editor by its open id with args, where the program normally opens it. An id that isn't a main window command is not_found, a command that can't be used now is not_ready, and a command that opens no window is refused (use gremlin_run_command for it). With wait true the answer also has settled.
