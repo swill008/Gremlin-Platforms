@@ -102,7 +102,7 @@ fn the_walk_reads_a_window_its_picture_device_and_copies() {
     }
     // The platform is set inside Qt (`app_create`) and asserted before any Qt work.
     if app_shim::app_platform_name().is_empty() {
-        let args = vec!["gremlin_ui_memory_walk_test.exe".to_owned()];
+        let args = vec!["gremlin_qt_tools_memory_walk_test.exe".to_owned()];
         assert_ne!(app_shim::app_create(&args, false, "offscreen"), 0);
     }
     assert_eq!(app_shim::app_platform_name(), "offscreen");

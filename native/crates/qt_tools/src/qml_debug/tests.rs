@@ -14,9 +14,10 @@
 //! turns QML debugging on for every later engine in the process, and once the application goes
 //! (which stops the server's thread) any later engine hangs the same way. The child takes the
 //! application away at the end (a server thread still running when the process ends is a
-//! fatal error in Qt), and then ends the process from the Qt test thread: Qt destroys its debug
-//! services as the process ends and stops with a fatal error ("cleaned up from wrong thread")
-//! unless that happens on the thread that made them. In the program that is the main thread.
+//! fatal error in Qt), and then ends the process from the thread that made the application (the
+//! child's one test thread): Qt destroys its debug services as the process ends and stops with a
+//! fatal error ("cleaned up from wrong thread") unless that happens on the thread that made them.
+//! In the program that is the main thread.
 
 use std::io::{Read, Write};
 use std::net::{IpAddr, Ipv4Addr, SocketAddr, TcpListener, TcpStream, UdpSocket};
@@ -24,16 +25,17 @@ use std::process::{Command, Stdio};
 use std::sync::mpsc::channel;
 use std::time::Duration;
 
-use super::qml_debug::gremlin_qml_debug_start;
-use crate::app_ffi::app_shim::{
-    app_platform_name, app_send_deferred_deletes, engine_create, object_delete_later,
+use gremlin_ui_shim::app_ffi::app_shim::{
+    app_create, app_delete, app_hide_and_destroy_windows, app_platform_name,
+    app_send_deferred_deletes, engine_create, object_delete_later,
 };
-use crate::app_ffi::test_app::{on_qt_thread, remove_app, with_app};
+
+use super::ffi::gremlin_qml_debug_start;
 
 const LIMIT: Duration = Duration::from_secs(2);
 
 const NAME: &str =
-    "qml_debug_ffi::tests::the_tcp_server_listens_on_127_0_0_1_only_and_refuses_other_addresses";
+    "qml_debug::tests::the_tcp_server_listens_on_127_0_0_1_only_and_refuses_other_addresses";
 const CHILD: &str = "GREMLIN_QML_DEBUG_SERVER_CHILD";
 /// The child's last line before it ends (the test harness's own summary never comes).
 const PASSED: &str = "qml debug server child: passed";
@@ -125,20 +127,25 @@ fn the_tcp_server_listens_on_127_0_0_1_only_and_refuses_other_addresses() {
         in_own_process();
         return;
     }
+    // The off-screen application, made on this thread (the platform is set inside Qt by
+    // `app_create`) and asserted before any Qt work.
+    let args = vec!["gremlin_qt_tools_qml_debug_test.exe".to_owned()];
+    assert_ne!(
+        app_create(&args, false, "offscreen"),
+        0,
+        "the application was made"
+    );
+    assert_eq!(app_platform_name(), "offscreen");
     // First a port this PC already uses: "", and Qt never sees it.
     let taken = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).expect("a port to hold");
     let held = taken.local_addr().expect("its address").port();
-    let refused = with_app(move || {
-        assert_eq!(app_platform_name(), "offscreen");
-        gremlin_qml_debug_start(PROFILER, "tcp", held)
-    });
-    assert_eq!(refused, "");
+    assert_eq!(gremlin_qml_debug_start(PROFILER, "tcp", held), "");
     drop(taken);
     // Port 0 is never asked for: the address would not be known.
-    assert_eq!(with_app(|| gremlin_qml_debug_start(PROFILER, "tcp", 0)), "");
+    assert_eq!(gremlin_qml_debug_start(PROFILER, "tcp", 0), "");
     // Then a free one: listening on 127.0.0.1 only.
     let port = free_port();
-    let address = with_app(move || gremlin_qml_debug_start(PROFILER, "tcp", port));
+    let address = gremlin_qml_debug_start(PROFILER, "tcp", port);
     assert_eq!(address, format!("127.0.0.1:{port}"));
     let here = SocketAddr::from((Ipv4Addr::LOCALHOST, port));
     let local = TcpStream::connect_timeout(&here, LIMIT);
@@ -151,19 +158,21 @@ fn the_tcp_server_listens_on_127_0_0_1_only_and_refuses_other_addresses() {
         "{other}:{port} must not reach the debug server"
     );
     // The program's first QML engine joins the server (the old code hung here for ever).
-    with_app(|| {
-        let engine = engine_create(&Vec::new(), "", &Vec::new());
-        assert_ne!(engine, 0, "the engine was made");
-        assert!(object_delete_later(engine));
-        app_send_deferred_deletes();
-    });
-    on_qt_thread(end_child);
+    let engine = engine_create(&Vec::new(), "", &Vec::new());
+    assert_ne!(engine, 0, "the engine was made");
+    assert!(object_delete_later(engine));
+    app_send_deferred_deletes();
+    end_child();
 }
 
-/// The application goes (Qt stops the server's thread with it), and the child ends here, on
-/// the thread that made Qt's debug services (see the top of this file). Qt test thread only.
+/// The application goes in the program's tear-down order (Qt stops the server's thread with
+/// it), and the child ends here, on the thread that made Qt's debug services (see the top of
+/// this file).
 fn end_child() {
-    remove_app();
+    app_hide_and_destroy_windows();
+    app_send_deferred_deletes();
+    app_delete();
+    assert_eq!(app_platform_name(), "");
     let mut out = std::io::stdout();
     let _ = writeln!(out, "{PASSED}");
     let _ = out.flush();

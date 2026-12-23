@@ -143,3 +143,106 @@ fn a_failed_read_is_a_warning_line() {
         )
     );
 }
+
+/// The tester's one window as the walk reads it before its first frame.
+fn tester_window() -> WindowsRead {
+    WindowsRead {
+        windows: vec![gremlin_core::trace_memory::WindowMemory {
+            title: "Gremlin-Platforms Input Tester v1.0".to_owned(),
+            device: "not drawn".to_owned(),
+            items: 40,
+            texts: 12,
+            ..Default::default()
+        }],
+        took_ms: 2.0,
+    }
+}
+
+// 02 S155 wave 2: a window open writes the process line, then one window line per open window
+// in the program's own text (01 S216, `trace_memory::window_rows`). Fails on the old code:
+// `MemoryLines::opened` and `row_line` did not exist (the tester wrote process lines only); it
+// does not compile there.
+#[test]
+fn a_window_open_writes_the_process_line_then_the_window_lines() {
+    let lines = MemoryLines::new(Fake::new(100));
+    let written = lines.opened("Gremlin-Platforms Input Tester v1.0", Ok(tester_window()));
+    assert_eq!(written.len(), 2, "{written:?}");
+    assert!(
+        written[0]
+            .0
+            .starts_with("MEMORY  window opened: Gremlin-Platforms Input Tester v1.0 · private"),
+        "{written:?}"
+    );
+    assert_eq!(
+        written[1],
+        (
+            "MEMORY  Gremlin-Platforms Input Tester v1.0 · not drawn · 40 items · 12 texts · \
+             no pictures · walk 2.0 ms"
+                .to_owned(),
+            false
+        )
+    );
+    // A walk that failed is one warning line after the process line.
+    let failed = lines.opened(
+        "Logs",
+        Err("the window walk runs on the window thread only".to_owned()),
+    );
+    assert_eq!(
+        failed[1],
+        (
+            "MEMORY  Windows · memory read failed: the window walk runs on the window thread only"
+                .to_owned(),
+            true
+        )
+    );
+}
+
+// 02 S155 wave 2, 01 S218: with `--qml-census` counting, the window close writes the process
+// line, then each type with more alive than at the mark; without the census only the process
+// line. Fails on the old code: `MemoryLines::closed` did not exist; it does not compile there.
+#[test]
+fn a_window_close_writes_the_census_types_still_alive_while_it_counts() {
+    use gremlin_core::trace_memory::CensusType;
+    let lines = MemoryLines::new(Fake::new(100));
+    let census = CensusRead {
+        counting: true,
+        types: vec![
+            CensusType {
+                type_name: "QQuickText".to_owned(),
+                file: "tester/DeviceRow.qml".to_owned(),
+                made: 10,
+                ended: 7,
+                alive: 3,
+            },
+            CensusType {
+                type_name: "QQuickRectangle".to_owned(),
+                file: String::new(),
+                made: 4,
+                ended: 4,
+                alive: 0,
+            },
+        ],
+        ..Default::default()
+    };
+    let written = lines.closed("Gremlin Input Tester", Some(Ok(census.clone())));
+    assert_eq!(written.len(), 2, "{written:?}");
+    assert!(written[0]
+        .0
+        .starts_with("MEMORY  window closed: Gremlin Input Tester · private"));
+    assert_eq!(
+        written[1].0,
+        "MEMORY  QML objects · after closing Gremlin Input Tester: QQuickText \
+         (tester/DeviceRow.qml) 3 alive · 10 made · 7 ended"
+    );
+    assert_eq!(lines.closed("Gremlin Input Tester", None).len(), 1);
+    let stopped = CensusRead {
+        counting: false,
+        ..census
+    };
+    assert_eq!(
+        lines
+            .closed("Gremlin Input Tester", Some(Ok(stopped)))
+            .len(),
+        1
+    );
+}

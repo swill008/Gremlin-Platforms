@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // The QML debug server (01 S220): Qt's QQmlDebuggingEnabler, started on the program's own
-// command (`--qml-debug`, `qml.debug.start`) before the first QQmlEngine is made, with a
-// QApplication already made. Window (Qt) thread only.
+// command (`--qml-debug`, `qml.debug.start`; the Input Tester's `--qml-debug`, 02 S155) before
+// the first QQmlEngine is made, with the application already made. Window (Qt) thread only.
 #pragma once
 #include <cstdint>
 

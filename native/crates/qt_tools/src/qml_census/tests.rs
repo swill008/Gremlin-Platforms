@@ -17,10 +17,10 @@
 use std::ffi::c_void;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
-use gremlin_core::trace_memory::{CensusRead, CensusSource};
+use gremlin_core::trace_memory::CensusRead;
 use gremlin_ui_shim::app_ffi::app_shim;
 
-use super::{counting, ffi, mark, now, parse_read, start_now, QtCensus};
+use super::{counting, ffi, mark, now, parse_read, read as census_read, start_now};
 
 /// Runs `name` alone in a child copy of the test program with `child` set; the wait is
 /// bounded (2 min) and a child still running then is stopped.
@@ -170,10 +170,10 @@ fn a_window_made_and_closed_twice_leaves_its_types_listed() {
         in_own_process(ROUNDS_NAME, ROUNDS_CHILD);
         return;
     }
-    offscreen_app("gremlin_ui_qml_census_test.exe");
+    offscreen_app("gremlin_qt_tools_qml_census_test.exe");
     assert!(!counting(), "off until started");
     assert!(!mark(), "no mark while off");
-    let off = QtCensus.read(20).unwrap();
+    let off = census_read(20).unwrap();
     assert!(!off.counting && off.types.is_empty());
 
     assert!(start_now());
@@ -197,7 +197,7 @@ fn a_window_made_and_closed_twice_leaves_its_types_listed() {
     assert_eq!(app_shim::app_exec(), 0);
     app_shim::app_send_deferred_deletes();
 
-    let read = QtCensus.read(200).unwrap();
+    let read = census_read(200).unwrap();
     assert!(read.counting && read.since_start, "{read:?}");
     // Two probes per round: one in the window (ended with it), one kept by the holder.
     assert_eq!(of_type(&read, "CensusProbe"), (4, 2, 2), "{read:?}");
@@ -221,7 +221,7 @@ fn a_window_made_and_closed_twice_leaves_its_types_listed() {
         read.types.windows(2).all(|w| w[0].alive >= w[1].alive),
         "{read:?}"
     );
-    assert!(QtCensus.read(1).unwrap().types.len() <= 1, "top is kept to");
+    assert!(census_read(1).unwrap().types.len() <= 1, "top is kept to");
 
     // 13 S133 `qml.objects.now`: the kept probes are under the hidden main window.
     let counted = now(200).unwrap();
@@ -238,14 +238,14 @@ fn a_window_made_and_closed_twice_leaves_its_types_listed() {
 
     // The mark: every count starts again.
     assert!(mark());
-    let marked = QtCensus.read(200).unwrap();
+    let marked = census_read(200).unwrap();
     assert!(!marked.since_start, "{marked:?}");
     assert_eq!(of_type(&marked, "CensusProbe"), (0, 0, 0), "{marked:?}");
 
     // Off keeps nothing; `now` still counts.
     ffi::census_stop();
     assert!(!counting());
-    let stopped = QtCensus.read(200).unwrap();
+    let stopped = census_read(200).unwrap();
     assert!(!stopped.counting && stopped.types.is_empty(), "{stopped:?}");
     assert!(now(5).unwrap()["total"].as_u64().unwrap() > 0);
     let _ = std::fs::remove_dir_all(dir.parent().unwrap());
@@ -323,7 +323,7 @@ fn earlier_hooks_are_chained_and_given_back() {
     // Counting: the census's hooks are in front and the earlier ones still hear every object.
     assert!(start_now());
     assert_ne!(hook(data, 3), add, "the census's hook is in front");
-    offscreen_app("gremlin_ui_qml_census_hooks_test.exe");
+    offscreen_app("gremlin_qt_tools_qml_census_hooks_test.exe");
     let engine = app_shim::engine_create(&Vec::new(), "", &Vec::new());
     assert_ne!(engine, 0);
     assert!(
@@ -331,12 +331,12 @@ fn earlier_hooks_are_chained_and_given_back() {
         "the earlier hook heard the objects"
     );
     // A read reads the waiting objects' types (no event loop runs here), then they end.
-    let before = QtCensus.read(200).unwrap();
+    let before = census_read(200).unwrap();
     assert!(before.types.iter().any(|t| t.made > 0), "{before:?}");
     assert!(app_shim::object_delete_later(engine));
     app_shim::app_send_deferred_deletes();
     assert!(EARLIER_REMOVES.load(Ordering::SeqCst) > 0, "and their ends");
-    let read = QtCensus.read(200).unwrap();
+    let read = census_read(200).unwrap();
     assert!(read.counting, "{read:?}");
     assert!(
         read.types.iter().any(|t| t.made > 0 && t.ended > 0),

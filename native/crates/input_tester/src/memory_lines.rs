@@ -1,23 +1,28 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! `--memory-lines` (02 S155): the Input Tester's process memory lines for tester.log at each
-//! window open and close, in the program's own MEMORY line text
-//! (`gremlin_core::trace_memory::process_text`, 01 S215), each with its change since the line
-//! before.
+//! `--memory-lines` (02 S155): the Input Tester's memory lines for tester.log at each window open
+//! and close, in the program's own MEMORY line text: the process line
+//! (`gremlin_core::trace_memory::process_text`, 01 S215, with its change since the line before),
+//! then at an open one line per open window from the shared window walk
+//! (`trace_memory::window_rows`, 01 S216; `gremlin_qt_tools::memory_walk`) and at a close the QML
+//! object census's types still alive while `--qml-census` counts (`trace_memory::census_rows`,
+//! 01 S218; `gremlin_qt_tools::qml_census`).
 //!
 //! Off unless the flag is given: no source is made and nothing is read or kept. Without a
 //! data folder (`--gremlin-dir`), where tester.log is not a file, the flag writes nothing and the
 //! tester says so on start ([`Start::note`], for stderr; the window title is unchanged).
 //!
-//! A read asks Windows for the process numbers (milliseconds): [`MemoryLines::line`] is never
-//! called on the window thread.
+//! A read asks Windows for the process numbers (milliseconds): [`MemoryLines::line`],
+//! [`MemoryLines::opened`] and [`MemoryLines::closed`] are never called on the window thread; the
+//! walk and the census are read there and handed over.
 
 use std::sync::{Arc, Mutex};
 
 use gremlin_core::sync::lock;
 use gremlin_core::trace::MEMORY;
 use gremlin_core::trace_memory::{
-    failed_row, process_text, MemoryEvent, MemorySource, ProcessMemory,
+    census_rows, failed_row, process_text, window_rows, CensusRead, MemoryEvent, MemoryRow,
+    MemorySource, ProcessMemory, WindowsRead,
 };
 
 /// What the tester says on start when `--memory-lines` has no tester.log to write to.
@@ -115,6 +120,47 @@ impl MemoryLines {
             }
         }
     }
+
+    /// The lines of `title`'s window open: the process line, then one line per open window from
+    /// `walk` (read on the window thread; a failed walk is one warning line). Never on the
+    /// window thread.
+    pub fn opened(&self, title: &str, walk: Result<WindowsRead, String>) -> Vec<(String, bool)> {
+        let rows = match walk {
+            Ok(read) => window_rows(&read.windows, &self.source.screen_cards(), read.took_ms),
+            Err(why) => vec![failed_row("Windows", &why)],
+        };
+        let mut lines = vec![self.line(WindowEvent::Opened, title)];
+        lines.extend(rows.iter().map(row_line));
+        lines
+    }
+
+    /// The lines of `title`'s window close: the process line, then the QML object census's types
+    /// with more alive than at the mark (`census`: read on the window thread while
+    /// `--qml-census` counts, else None). Never on the window thread.
+    pub fn closed(
+        &self,
+        title: &str,
+        census: Option<Result<CensusRead, String>>,
+    ) -> Vec<(String, bool)> {
+        let rows = match census {
+            Some(Ok(read)) if read.counting => census_rows(title, &read),
+            Some(Err(why)) => vec![failed_row("QML objects", &why)],
+            Some(Ok(_)) | None => Vec::new(),
+        };
+        let mut lines = vec![self.line(WindowEvent::Closed, title)];
+        lines.extend(rows.iter().map(row_line));
+        lines
+    }
+}
+
+/// One of the program's MEMORY rows as a tester.log line and whether it is a warning:
+/// `MEMORY  <control> · <text>` (a detail row's indent dropped: tester.log has no columns).
+pub fn row_line(row: &MemoryRow) -> (String, bool) {
+    let (control, detail, warning) = row;
+    (
+        format!("{MEMORY}  {control} · {}", detail.trim_start()),
+        *warning,
+    )
 }
 
 #[cfg(test)]

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // The QML debug server, Qt half (see include/gremlin_qml_debug.h; 01 S220).
 #include "gremlin_qml_debug.h"
-#include "gremlin_ui_shim/src/qml_debug_ffi.cxx.h"
+#include "gremlin_qt_tools/src/qml_debug.cxx.h"
 
 #include <QtCore/QCoreApplication>
 #include <QtCore/QString>

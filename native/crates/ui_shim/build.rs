@@ -37,13 +37,9 @@ fn main() {
             .files(["src/window_tools_ffi.rs"])
             .cpp_file("src/window_tools.cpp");
 
-        // The QML debug server (01 S220).
-        builder = builder
-            .files(["src/qml_debug_ffi.rs"])
-            .cpp_file("src/qml_debug.cpp");
-
-        // 13 S157: the QML debug server in a running copy (its C++ file includes the generated
-        // header of qml_debug_ffi above).
+        // 13 S157: the QML debug server in a running copy. Its C++ file calls the QML debug
+        // start in gremlin_qt_tools (01 S220, 02 S155) through that crate's exported headers
+        // (`gremlin_qt_tools/gremlin_qml_debug.h` and its bridge's generated header).
         builder = builder
             .files(["src/qml_debug_ready_ffi.rs"])
             .cpp_file("src/qml_debug_ready.cpp");

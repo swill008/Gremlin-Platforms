@@ -379,12 +379,6 @@ pub mod signal_object;
 // MH-WIN: the `memoryRelease` and `windowTrace` context properties (hosts are traits).
 #[cfg(feature = "qt_base")]
 pub mod window_trace_model;
-// 01 S216: the Trace tab's Memory › Windows walk (core's `WindowSource` over Qt).
-#[cfg(feature = "qt_base")]
-pub mod memory_walk;
-// 01 S218, 13 S133: the QML object census (core's `CensusSource` over Qt's object hooks).
-#[cfg(feature = "qt_base")]
-pub mod qml_census;
 // 01 S221-S223: software drawing, hidden-window graphics release, one shared graphics device.
 #[cfg(feature = "qt_base")]
 pub mod graphics_options;

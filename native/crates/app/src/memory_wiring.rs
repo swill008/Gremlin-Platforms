@@ -20,8 +20,10 @@ use serde_json::{json, Value};
 pub(crate) fn wire(tracer: &Tracer, facts: &Facts) {
     tracer.set_memory_sources(MemorySources {
         process: Some(Arc::new(gremlin_os_win::memory::WindowsMemory::new())),
-        windows: Some(Arc::new(gremlin_ui::memory_walk::QtWindowWalk)),
-        census: Some(Arc::new(gremlin_ui::qml_census::QtCensus)),
+        windows: Some(Arc::new(gremlin_qt_tools::memory_walk::QtWindowWalk)),
+        census: Some(Arc::new(gremlin_qt_tools::qml_census::QtCensus::new(
+            Arc::new(gremlin_ui::main_thread_qt::QtMainThread),
+        ))),
         graphics: Some(Arc::new(gremlin_ui::graphics_stats::QtGraphicsStats)),
     });
     let reader = tracer.clone();
@@ -30,7 +32,7 @@ pub(crate) fn wire(tracer: &Tracer, facts: &Facts) {
 
 /// `--qml-census`: counting starts before the first QML engine and stays on (01 S218).
 pub(crate) fn census_from_start(tracer: &Tracer) {
-    if gremlin_ui::qml_census::start_now() {
+    if gremlin_qt_tools::qml_census::start_now() {
         tracer.set_census_pinned(true);
     } else {
         ::log::warn!(target: "system", "--qml-census: the QML object census couldn't start.");
