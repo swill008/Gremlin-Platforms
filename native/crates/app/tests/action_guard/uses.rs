@@ -93,64 +93,6 @@ fn computed_prefixes(masked: &str) -> Vec<(usize, String, bool)> {
     out
 }
 
-/// The string literal that is argument number `n` (0 is the first) of every call of `name(`, when
-/// the literal stands alone (`"a.b"` followed by `,` or `)`, not `"a." + x`).
-fn call_literals(masked: &str, name: &str, n: usize) -> Vec<(usize, String)> {
-    let b = masked.as_bytes();
-    let call = format!("{name}(");
-    let mut out = Vec::new();
-    let mut from = 0;
-    while let Some(p) = masked[from..].find(&call) {
-        let at = from + p;
-        from = at + call.len();
-        let before = masked[..at].chars().next_back();
-        if before.is_some_and(|c| c.is_alphanumeric() || c == '_') {
-            continue;
-        }
-        let mut i = from;
-        let mut depth = 0usize;
-        let mut arg = 0usize;
-        let mut open = None;
-        while i < b.len() {
-            match b[i] {
-                b'"' | b'\'' | b'`' => {
-                    if arg == n && depth == 0 && open.is_none() && b[i] == b'"' {
-                        open = Some(i);
-                    }
-                    i = string_end(b, i).max(i + 1);
-                    continue;
-                }
-                b'(' | b'[' | b'{' => depth += 1,
-                b')' | b']' | b'}' => {
-                    if depth == 0 {
-                        break;
-                    }
-                    depth -= 1;
-                }
-                b',' if depth == 0 => {
-                    arg += 1;
-                    if arg > n {
-                        break;
-                    }
-                }
-                _ => {}
-            }
-            i += 1;
-        }
-        let Some(q) = open else {
-            continue;
-        };
-        let end = string_end(b, q);
-        if end > q + 1 && b[end - 1] == b'"' {
-            let next = masked[end..].trim_start().chars().next();
-            if matches!(next, Some(',') | Some(')')) {
-                out.push((line_of(masked, q), masked[q + 1..end - 1].to_owned()));
-            }
-        }
-    }
-    out
-}
-
 /// What a program source runs by a literal id, with the line: `act("..")`, `runOwn(owner, "..")`,
 /// and (given `own_prefixes`, the window prefixes such as `deviceMap.`) a whole literal that starts
 /// with one.
@@ -208,9 +150,8 @@ fn own_prefixes(sites: &[(usize, String, bool)], windows: &BTreeSet<String>) -> 
 }
 
 /// Is a used id declared? Declared literally; or built by a computed prefix of two or more parts
-/// (`library.tab.` + name); or a window prefix plus a declared rest (the guard pins some
-/// `deviceMap.` ids without the prefix, as the helper adds it); or relative to a window prefix
-/// (`act("edit.copy")` in a `deviceMap` window); or a `_c("...")` command id.
+/// (`library.tab.` + name); or relative to a window prefix (`act("edit.copy")` in a `deviceMap`
+/// window); or a `_c("...")` command id.
 fn is_declared(
     id: &str,
     declared: &BTreeSet<String>,
@@ -226,7 +167,7 @@ fn is_declared(
     }
     prefixes.iter().any(|p| {
         id.strip_prefix(p.as_str())
-            .is_some_and(|rest| declared.contains(rest) || commands.contains(rest))
+            .is_some_and(|rest| commands.contains(rest))
             || declared.contains(&format!("{p}{id}"))
     })
 }
@@ -398,7 +339,7 @@ mod fixtures {
 
     #[test]
     fn a_used_id_with_a_window_prefix_is_found_and_a_relative_one_resolves() {
-        let declared = set(&["deviceMap.edit.copy", "item.set"]);
+        let declared = set(&["deviceMap.edit.copy", "deviceMap.item.set"]);
         let text = "Item {\n a: \"deviceMap.\" + id\n b: \"deviceMap.item.set\"\n c: \"deviceMap.item.nope\"\n d: ed.act(\"edit.copy\")\n}";
         let bad = undeclared_uses(&src(text), &declared);
         assert_eq!(
