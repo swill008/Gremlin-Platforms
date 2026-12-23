@@ -310,3 +310,84 @@ fn a_dotted_number_after_the_word_version_on_the_line_is_a_version() {
         vec![Kind::NetworkAddress]
     );
 }
+
+/// Fails on the old code: IPv6 was never looked for, so an OSC listener or sender on IPv6 (a
+/// doctor line, README.txt) passed the check.
+#[test]
+fn an_ipv6_address_is_a_network_address() {
+    for line in [
+        "OSC listens on [2601:2c3:8100:5a0::1a2b]:9000.",
+        "5 message(s) from [fd12:3456:789a::5]:50000 were blocked",
+        "link fe80::1c2b:3d4e:5f6a:7b8c%12",
+        "peer 2001:db8:0:0:0:0:0:7 up",
+        "blocked fd12::5: more",
+    ] {
+        assert_eq!(kinds(line, &[]), vec![Kind::NetworkAddress], "{line}");
+    }
+    // Quiet, as IPv4 loopback and 0.0.0.0 are; times, hex ids, MAC and C++ names are not addresses.
+    for quiet in [
+        "listen [::1]:9000",
+        "any [::]:9000",
+        "at 12:30:45 today",
+        "id FF0123456789 and deadbeef",
+        "std::string and Foo::bar",
+    ] {
+        assert!(kinds(quiet, &[]).is_empty(), "{quiet}");
+    }
+    // One address is one finding (an IPv4-mapped one is read by the dotted scan only).
+    assert_eq!(
+        kinds("from ::ffff:192.168.1.5 x", &[]),
+        vec![Kind::NetworkAddress]
+    );
+    assert_eq!(
+        kinds("mac 00:1A:2B:3C:4D:5E", &[]),
+        vec![Kind::NetworkAddress]
+    );
+}
+
+/// Fails on the old code: only text after the word "serial" counted, so the USB instance part
+/// of a Reset Devices line (system.log) passed.
+#[test]
+fn a_usb_instance_serial_is_serial_like_text() {
+    assert_eq!(
+        kinds(
+            r"Reset Devices: VPC Stick (USB\VID_3344&PID_412F\FF0123456789) -> reset",
+            &[]
+        ),
+        vec![Kind::Serial]
+    );
+    assert_eq!(
+        kinds(r#"{"usb_id": "USB\\VID_3344&PID_412F\\FF0123456789"}"#, &[]),
+        vec![Kind::Serial]
+    );
+    for quiet in [
+        r"Reset Devices: Stick (USB\VID_3344&PID_412F\7&2a3b4c&0&3) -> reset",
+        r"USB\VID_3344&PID_412F\<serial>",
+        r"HID\VID_3344&PID_412F\",
+        r"C:\Windows\System32\x",
+    ] {
+        let found = kinds(quiet, &[PathBuf::from(r"C:\Windows")]);
+        assert!(found.is_empty(), "{quiet}: {found:?}");
+    }
+}
+
+/// Fails on the old code: "version" inside a longer word counted as the word.
+#[test]
+fn conversion_is_not_the_word_version() {
+    assert_eq!(
+        kinds("conversion done; target 192.168.1.5", &[]),
+        vec![Kind::NetworkAddress]
+    );
+    assert!(kinds("Gremlin version 1.2.3, build 10.0.0.1", &[]).is_empty());
+}
+
+/// Fails on the old code: "serial_no" and "serial no" gave no hit.
+#[test]
+fn serial_no_is_found_as_serial_number_is() {
+    assert_eq!(
+        kinds(r#""serial_no": "FF0123456789""#, &[]),
+        vec![Kind::Serial]
+    );
+    assert_eq!(kinds("serial no: AB12-3456", &[]), vec![Kind::Serial]);
+    assert!(kinds("serial no", &[]).is_empty());
+}

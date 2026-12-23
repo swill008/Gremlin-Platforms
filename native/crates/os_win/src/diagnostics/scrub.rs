@@ -5,11 +5,13 @@
 //! size rule); the placeholders themselves stay in [`super`].
 
 use gremlin_core::pytext;
-use windows::core::GUID;
+use windows::core::{GUID, HSTRING};
+use windows::Win32::Storage::FileSystem::GetShortPathNameW;
 use windows::Win32::System::Com::CoTaskMemFree;
 use windows::Win32::UI::Shell::{
     FOLDERID_Desktop, FOLDERID_Documents, FOLDERID_Downloads, FOLDERID_Music, FOLDERID_Pictures,
-    FOLDERID_Videos, SHGetKnownFolderPath, KF_FLAG_DEFAULT,
+    FOLDERID_RoamingAppData, FOLDERID_SavedGames, FOLDERID_SkyDrive, FOLDERID_Videos,
+    SHGetKnownFolderPath, KF_FLAG_DEFAULT,
 };
 
 use super::{USER, USER_FOLDER, USER_IN_NAMES};
@@ -34,8 +36,15 @@ pub(crate) fn path_name(text: &str) -> String {
 /// name of the user's own folder (`USERPROFILE`'s last part), as they can differ; names of two
 /// characters or more, longest first.
 pub fn user_names(username: &str, userprofile: &str) -> Vec<String> {
+    user_names_with(username, userprofile, short_path(userprofile).as_deref())
+}
+
+/// [`user_names`] with the 8.3 short form of the user's folder (`C:\Users\STACIE~1`) given:
+/// its last part is a name too (tests give their own).
+pub fn user_names_with(username: &str, userprofile: &str, short: Option<&str>) -> Vec<String> {
     let mut names: Vec<String> = Vec::new();
-    for name in [username.to_owned(), path_name(userprofile)] {
+    let short_name = short.map(path_name).unwrap_or_default();
+    for name in [username.to_owned(), path_name(userprofile), short_name] {
         if name.chars().count() >= 2 && !names.contains(&name) {
             names.push(name);
         }
@@ -43,6 +52,24 @@ pub fn user_names(username: &str, userprofile: &str) -> Vec<String> {
     // Longest name first; equal lengths keep no particular order.
     names.sort_by_key(|n| std::cmp::Reverse(n.chars().count()));
     names
+}
+
+/// The 8.3 short form of an existing path as Windows gives it (`C:\Users\STACIE~1` for
+/// `C:\Users\Stacie Williamson`); `None` when the path is empty, does not exist, has no short
+/// form or it is the same as the path.
+pub fn short_path(path: &str) -> Option<String> {
+    if path.trim().is_empty() {
+        return None;
+    }
+    let mut buf = vec![0u16; 1024];
+    // SAFETY: the HSTRING is a valid null-terminated wide string and `buf` is a writable buffer
+    // whose length is given; the call writes at most that many units.
+    let len = unsafe { GetShortPathNameW(&HSTRING::from(path), Some(&mut buf)) } as usize;
+    if len == 0 || len >= buf.len() {
+        return None;
+    }
+    let short = String::from_utf16(&buf[..len]).ok()?;
+    (!short.eq_ignore_ascii_case(path)).then_some(short)
 }
 
 /// The characters `re` also matches with IGNORECASE for a lower-case letter (the
@@ -135,13 +162,16 @@ pub type Folder = (String, &'static str);
 
 /// Windows' known folders that are replaced wherever they are (01 S132): the mark each becomes
 /// and its id. The one list: the privacy check reads the marks from here too.
-const KNOWN_FOLDERS: [(&str, GUID); 6] = [
+const KNOWN_FOLDERS: [(&str, GUID); 9] = [
     ("<Desktop>", FOLDERID_Desktop),
     ("<Documents>", FOLDERID_Documents),
     ("<Downloads>", FOLDERID_Downloads),
     ("<Pictures>", FOLDERID_Pictures),
     ("<Music>", FOLDERID_Music),
     ("<Videos>", FOLDERID_Videos),
+    ("<OneDrive>", FOLDERID_SkyDrive),
+    ("<Saved Games>", FOLDERID_SavedGames),
+    ("<AppData>", FOLDERID_RoamingAppData),
 ];
 
 /// The marks of [`KNOWN_FOLDERS`] (the privacy check reads them as placeholders).
@@ -167,6 +197,9 @@ pub fn known_folders() -> Vec<Folder> {
     let paths: Vec<(String, &'static str)> = KNOWN_FOLDERS
         .iter()
         .filter_map(|(mark, id)| known_folder_path(id).map(|path| (path, *mark)))
+        // A known folder that is a whole drive (`D:\`) would hide every path on that drive and
+        // the privacy check would no longer see a drive: leave it out.
+        .filter(|(path, _)| path_parts(path).len() > 1)
         .collect();
     let list: Vec<(&str, &'static str)> = paths.iter().map(|(p, m)| (p.as_str(), *m)).collect();
     folder_pairs(&list)
@@ -176,7 +209,14 @@ pub fn known_folders() -> Vec<Folder> {
 /// none when it is empty) and the known folders ([`known_folders`]). Where a known folder lies
 /// inside the user's folder the longer one wins ([`scrub_folders`]).
 pub fn user_folders(userprofile: &str) -> Vec<Folder> {
+    user_folders_with(userprofile, short_path(userprofile).as_deref())
+}
+
+/// [`user_folders`] with the 8.3 short form of the user's folder given: it is hidden as the user's
+/// folder too (tests give their own).
+pub fn user_folders_with(userprofile: &str, short: Option<&str>) -> Vec<Folder> {
     let mut list = folder_pairs(&[(userprofile, USER_FOLDER)]);
+    list.extend(folder_pairs(&[(short.unwrap_or(""), USER_FOLDER)]));
     list.extend(known_folders());
     list
 }

@@ -17,8 +17,11 @@
 //! Notes:
 //! * The check is a heuristic and may find false matches (a version number that looks like a
 //!   network address, a serial that is not private); that is why it only warns.
-//! * Network addresses: dotted IPv4 other than `127.*` and `0.0.0.0`, and six-pair MAC
-//!   addresses. IPv6 and `\\server\share` names are not looked for.
+//! * Network addresses: dotted IPv4 other than `127.*` and `0.0.0.0`, IPv6 other than `::`
+//!   and `::1`, and six-pair MAC addresses. `\\server\share` names are not looked for.
+//! * Serial-like text: the word "serial" with a value after it, and the instance part of a
+//!   device instance path (`USB\VID_3344&PID_412F\FF0123456789`) when it holds no `&` (Windows
+//!   makes an instance part with a `&` itself; one without is the device's own serial).
 //! * Our own placeholders (`<user name>`, `<data folder>`, `<Documents>`, `(user)` ...) are
 //!   read as one neutral character before a line is read, so a user called "user" or "data" is
 //!   not found inside them, and a path that holds one (`C:\Users\<user name>\AppData\...`) is
@@ -246,6 +249,7 @@ pub fn check(
             email_hits(&line, &mut kinds);
             network_hits(&line, &mut kinds);
             serial_hits(&line, &mut kinds);
+            instance_serial_hits(&line, &mut kinds);
             path_hits(&line, &allowed, &mut kinds);
             for kind in kinds {
                 findings.push(Finding {
@@ -366,14 +370,30 @@ fn email_hits(line: &[char], out: &mut Vec<Kind>) {
     }
 }
 
-/// True when the word "version" stands anywhere earlier on the line, in any case: a dotted
+/// True when the word "version" (a whole word) stands anywhere earlier on the line, in any case: a dotted
 /// number after it is a version (as in "Version of our file: 1.0.0.0"), not an address.
 fn version_earlier(line: &[char], start: usize) -> bool {
     let before: String = line[..start]
         .iter()
         .collect::<String>()
         .to_ascii_lowercase();
-    before.contains("version")
+    let mut from = 0;
+    while let Some(at) = before[from..].find("version") {
+        let at = from + at;
+        let edge_before = before[..at]
+            .chars()
+            .next_back()
+            .is_none_or(|c| !c.is_ascii_alphanumeric());
+        let edge_after = before[at + 7..]
+            .chars()
+            .next()
+            .is_none_or(|c| !c.is_ascii_alphanumeric());
+        if edge_before && edge_after {
+            return true;
+        }
+        from = at + 7;
+    }
+    false
 }
 
 /// True when the word just before `start` (past spaces, `:` or `=`) is a version word such as
@@ -427,6 +447,7 @@ fn network_hits(line: &[char], out: &mut Vec<Kind>) {
             out.push(Kind::NetworkAddress);
         }
     }
+    ipv6_hits(line, out);
     // A MAC address: six hex pairs with one separator, `:` or `-`.
     let mut at = 0;
     while at + 17 <= line.len() {
@@ -446,6 +467,42 @@ fn network_hits(line: &[char], out: &mut Vec<Kind>) {
             at += 17;
         } else {
             at += 1;
+        }
+    }
+}
+
+/// An IPv6 address: a run of hex digits and `:` (inside `[ ]` or not, before a `%zone` or not)
+/// with two colons or more that parses as one, other than `::` and `::1`. A run with a dot is an
+/// IPv4-mapped address, which the dotted scan has read already. Times (`12:30:45`), MAC
+/// addresses and hex ids do not parse as IPv6.
+fn ipv6_hits(line: &[char], out: &mut Vec<Kind>) {
+    let in_run = |c: char| c.is_ascii_hexdigit() || c == ':' || c == '.';
+    let mut i = 0;
+    while i < line.len() {
+        if !in_run(line[i]) {
+            i += 1;
+            continue;
+        }
+        let start = i;
+        while i < line.len() && in_run(line[i]) {
+            i += 1;
+        }
+        let run: String = line[start..i].iter().collect();
+        if run.matches(':').count() < 2 || run.contains('.') {
+            continue;
+        }
+        let before = start.checked_sub(1).map(|p| line[p]);
+        let after = line.get(i).copied();
+        if !word_edge(before) || !word_edge(after) {
+            continue;
+        }
+        // A sentence's colon right after the address ("fd12::5: blocked") is not part of it.
+        let parsed = run
+            .parse::<std::net::Ipv6Addr>()
+            .ok()
+            .or_else(|| run.strip_suffix(':').and_then(|r| r.parse().ok()));
+        if parsed.is_some_and(|a| !a.is_unspecified() && !a.is_loopback()) {
+            out.push(Kind::NetworkAddress);
         }
     }
 }
@@ -472,6 +529,8 @@ fn serial_hits(line: &[char], out: &mut Vec<Kind>) {
         }
         if starts(k, "number") {
             j = k + 6;
+        } else if starts(k, "no") && lower.get(k + 2).is_none_or(|c| !c.is_ascii_alphanumeric()) {
+            j = k + 2;
         }
         let sep_start = j;
         while j < line.len() && " \t:=\"'#".contains(line[j]) {
@@ -486,6 +545,30 @@ fn serial_hits(line: &[char], out: &mut Vec<Kind>) {
             out.push(Kind::Serial);
         }
         i = j.max(i + 6);
+    }
+}
+
+/// A device instance path (`BUS\\HARDWARE_ID\\instance`, as event_extract reads it) whose instance
+/// part holds no `&`: Windows builds an instance part with `&` itself, so one without is the
+/// device's own serial number (Reset Devices writes these into system.log).
+fn instance_serial_hits(line: &[char], out: &mut Vec<Kind>) {
+    let ends = |c: char| c.is_whitespace() || "\"',;()[]<>".contains(c);
+    for token in line.split(|c| ends(*c)) {
+        let token: String = token.iter().collect();
+        let mut parts = token.splitn(3, '\\');
+        let (Some(bus), Some(hardware), Some(instance)) =
+            (parts.next(), parts.next(), parts.next())
+        else {
+            continue;
+        };
+        let instance = instance.split('\\').next().unwrap_or("");
+        let bus_ok = (2..=12).contains(&bus.len())
+            && bus
+                .chars()
+                .all(|c| c.is_ascii_uppercase() || c.is_ascii_digit());
+        if bus_ok && !hardware.is_empty() && instance.len() >= 4 && !instance.contains('&') {
+            out.push(Kind::Serial);
+        }
     }
 }
 
