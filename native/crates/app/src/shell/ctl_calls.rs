@@ -14,7 +14,8 @@
 //! The Options calls sit on the Options window's backend (`gremlin_ui::options_window`), which owns
 //! the settings layout (the layout, the shown words, `change_setting`); the command calls go to the
 //! main window's `Backend` rules over the menu's command list (`main_commands.js` through
-//! `command_list` / `api_command_run`).
+//! `command_list` / `api_command_run`); `commands` adds the page and editor open ids from their
+//! own `open_id_list` (`open_ids.js`, 13 S143).
 
 use std::collections::HashSet;
 use std::io::{Read, Seek, SeekFrom};
@@ -37,8 +38,6 @@ use gremlin_core::pytext;
 use gremlin_ui::backends::options_window::layout;
 use gremlin_ui::options_window::{self as options, EntryRole, Key, OptionsBackend};
 use serde_json::{json, Map, Value};
-
-use super::window_calls::split_open_ids;
 
 use gremlin_core::json_value::truthy;
 
@@ -709,10 +708,11 @@ pub(crate) fn backend_call_at(
 }
 
 /// `commands` (13 S17, S143): the menu commands, and beside them the open ids of the pages and
-/// editors `window.open` takes (they are never menu commands).
+/// editors `window.open` takes, from their own list (they are never menu commands, so
+/// `command.run` on one is `not_found`).
 fn commands(p: &Parts) -> Result<Value, CallError> {
-    let rows = backend_call(p, "command_list", &json!([]))?;
-    let (menu, open_ids) = split_open_ids(&rows);
+    let menu = backend_call(p, "command_list", &json!([]))?;
+    let open_ids = backend_call(p, "open_id_list", &json!([]))?;
     Ok(json!({"commands": menu, "open_ids": open_ids}))
 }
 

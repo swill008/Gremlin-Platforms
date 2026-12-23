@@ -94,6 +94,12 @@ impl BackendRules {
         self.action_run_set.set(run_set);
     }
 
+    /// `setOpenIdBridge(list_fn, run_fn)`: whether each function was handed over (13 S143).
+    pub fn set_open_id_bridge(&self, list_set: bool, run_set: bool) {
+        self.open_id_list_set.set(list_set);
+        self.open_id_run_set.set(run_set);
+    }
+
     /// Hands the UIState's signals to the host in order, as the Backend's own methods
     /// send them.
     pub fn flush_ui(&self, host: &mut dyn BackendHost) {

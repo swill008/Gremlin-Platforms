@@ -27,7 +27,8 @@ pub struct Command {
     pub args: Vec<String>,
 }
 
-/// The main window's menu commands and open ids (`Backend.command_list` / `run_command_id`).
+/// The main window's menu commands (`Backend.command_list` / `run_command_id`) and its page and
+/// editor open ids (`Backend.open_id_list` / `run_open_id`, 13 S143).
 pub trait Commands {
     /// The menu commands (`kind` empty) and the open ids (`kind` "page" or "editor").
     fn list(&self) -> Result<Vec<Command>, CallError>;

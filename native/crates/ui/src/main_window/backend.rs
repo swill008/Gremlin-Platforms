@@ -9,6 +9,7 @@
 //! What this file owns: the Run/Stop state (`_starting`, `_wanted_active`), the device-change
 //! behaviour, the toolbar mode pick, auto-load by the program in front, the input highlight
 //! decision, the command bridge's answers, the control API's `commands` and `command.run`,
+//! the page and editor open ids' own two calls (`open_id_list`, `run_open_id`, 13 S143),
 //! the window title and the save problem texts, the Action expanded state and the Recent list
 //! updates. It owns a [`UiStateRules`] (`ui_state`); its signals reach the host interleaved
 //! with Backend's own, as the old program sends them.
@@ -53,6 +54,7 @@ mod commands;
 mod devices;
 mod highlight;
 mod host;
+mod open_ids;
 mod profile_files;
 mod run;
 mod state;
@@ -98,6 +100,9 @@ pub struct BackendRules {
     /// `setActionBridge(list_fn, run_fn)` (13 S118): whether each function was handed over.
     action_list_set: Cell<bool>,
     action_run_set: Cell<bool>,
+    /// `setOpenIdBridge(list_fn, run_fn)` (13 S143): whether each function was handed over.
+    open_id_list_set: Cell<bool>,
+    open_id_run_set: Cell<bool>,
 }
 
 impl Default for BackendRules {
@@ -133,6 +138,8 @@ impl BackendRules {
             command_run_set: Cell::new(false),
             action_list_set: Cell::new(false),
             action_run_set: Cell::new(false),
+            open_id_list_set: Cell::new(false),
+            open_id_run_set: Cell::new(false),
         }
     }
 }

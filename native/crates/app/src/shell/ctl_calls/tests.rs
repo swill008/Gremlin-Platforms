@@ -1130,8 +1130,9 @@ fn the_back_doors_to_hidhide_and_the_displays_are_closed_outside_test_mode() {
     let _ = std::fs::remove_dir_all(&dir);
 }
 
-/// Fails on the old code (S143): `commands` listed only the menu's rows, with no `open_ids`
-/// beside them. Does not compile on the old code (`split_open_ids` is new).
+/// Fails on the code before FT-OPENIDS (S143): `commands` listed only the menu's rows, with no
+/// `open_ids` beside them. The open ids come from the Backend's own `open_id_list` (gap
+/// FT-OPENIDS-RUN; the Backend's rules are tested in `main_window/backend/open_ids/tests.rs`).
 #[test]
 fn commands_lists_the_open_ids_beside_the_menu_commands() {
     let dir = temp_dir("open-ids");
@@ -1144,15 +1145,5 @@ fn commands_lists_the_open_ids_beside_the_menu_commands() {
         .find(|c| c["name"] == "commands")
         .unwrap();
     assert!(call["summary"].as_str().unwrap().contains("open_ids"));
-    // A menu row stays a command; a page row becomes an open id with its argument names.
-    let (menu, opens) = split_open_ids(&json!([
-        {"id": "file.save", "text": "Save Profile", "group": "File", "window": false},
-        {"id": "page.deviceBindings", "text": "device", "group": "open-id:page", "window": false},
-    ]));
-    assert_eq!(menu.len(), 1);
-    assert_eq!(
-        opens,
-        vec![json!({"id": "page.deviceBindings", "kind": "page", "args": ["device"]})]
-    );
     let _ = std::fs::remove_dir_all(&dir);
 }
