@@ -41,13 +41,26 @@ use gremlin_core::os_errors::{os_error_class, os_error_text_paths, os_strerror, 
 use gremlin_core::pytext;
 use serde_json::{json, Map, Value};
 
-use crate::diag_readme;
 use crate::event_extract::{self, EventEntry};
 use crate::privacy_check::{computer_names, scrub_computer, scrub_computer_name};
 use crate::process_paths::{self, LocalTime};
 
 mod error;
+mod file_rows;
+mod privacy_cache;
+mod readme_top;
+mod running_now;
+mod suggest;
+mod trace_rows;
 pub use error::DiagError;
+// The tour build's pieces (01 S251-S254, S213): the file tree, Suggested, the zip's size, the
+// privacy check kept per file, the description in README.txt, Running now, the countdown rows.
+pub use file_rows::{files_by_part, is_older_copy, FileRow, PartFiles, ZipPlan, REPORT_ID};
+pub use privacy_cache::{CheckContext, CheckItem, FileKey, PrivacyCache};
+pub use readme_top::{readme, DESCRIPTION_HEADING};
+pub use running_now::{Needs, RunningSection, SECTIONS as RUNNING_SECTIONS};
+pub use suggest::{suggested, zip_estimate};
+pub use trace_rows::{CountdownRows, RowSwitch, COUNTDOWN_ROWS};
 
 pub const USER: &str = "<user name>";
 /// What a folder prefix becomes in the zip's texts (see [`scrub_folders`]).
@@ -625,12 +638,38 @@ pub struct Plan {
     pub screenshots: Vec<Item>,
     /// windows-errors.txt (01 S239), already scrubbed; `None` when the part is left out.
     pub windows_errors: Option<String>,
+    /// What the person wrote under "Please describe your issue here" (01 S253); "" writes
+    /// nothing.
+    pub description: String,
+    /// The Running now file's sections (01 S254); empty leaves the file out.
+    pub running_now: Vec<RunningSection>,
+    /// How many windows are open (the screenshots' one estimated row before they are taken).
+    pub window_count: usize,
+    /// The files of the zip chosen one by one (their zip names); `None` is every file of
+    /// every part the plan has. The report (README.txt, versions.json) is always in.
+    pub only_files: Option<Vec<String>>,
 }
 
 impl Plan {
     /// The part is in the zip.
     pub fn has(&self, id: &str) -> bool {
         !self.unticked.iter().any(|u| u == id)
+    }
+
+    /// The file (by its zip name) is chosen; versions.json is always in.
+    pub fn wants(&self, zip_name: &str) -> bool {
+        zip_name == "versions.json"
+            || self
+                .only_files
+                .as_ref()
+                .is_none_or(|l| l.iter().any(|n| n == zip_name))
+    }
+
+    /// Some file whose zip name starts with `prefix` is chosen.
+    fn wants_any(&self, prefix: &str) -> bool {
+        self.only_files
+            .as_ref()
+            .is_none_or(|l| l.iter().any(|n| n.starts_with(prefix)))
     }
 }
 
@@ -693,6 +732,11 @@ pub trait DiagSource {
     }
     /// One picture of every open window; runs on the main thread, within a bounded wait.
     fn window_screenshots(&self) -> Vec<Item> {
+        Vec::new()
+    }
+    /// The Running now file's sections (01 S254), read now from the existing read-only calls;
+    /// none leaves the file out.
+    fn running_now(&self) -> Vec<RunningSection> {
         Vec::new()
     }
     /// The Windows error extract (01 S239), read now (only for a zip that holds the part), with
@@ -843,6 +887,14 @@ pub fn collect_parts(
             Vec::new()
         },
         windows_errors,
+        description: String::new(),
+        running_now: if on("logs") {
+            source.running_now()
+        } else {
+            Vec::new()
+        },
+        window_count: source.window_count(),
+        only_files: None,
     })
 }
 
@@ -1056,7 +1108,10 @@ pub fn entries(plan: &Plan, max_log_bytes: u64) -> Result<Vec<(String, String)>,
     // Crash dumps in the logs folder: named in README.txt, not put in the zip (setting 27 a).
     let mut dumps: Vec<(String, u64)> = Vec::new();
     let mut add = |arcname: &str, text: &str| {
-        list.push((clean_name(plan, arcname), clean_text(plan, text)));
+        let name = clean_name(plan, arcname);
+        if plan.wants(&name) {
+            list.push((name, clean_text(plan, text)));
+        }
     };
     add("versions.json", &dumps_indent2(&plan.versions));
     if plan.has("devices") {
@@ -1092,6 +1147,9 @@ pub fn entries(plan: &Plan, max_log_bytes: u64) -> Result<Vec<(String, String)>,
                 dumps.push((clean_name(plan, &name), bytes));
                 continue;
             }
+            if !plan.wants(&clean_name(plan, &format!("logs/{name}"))) {
+                continue;
+            }
             match read_text(path, max_log_bytes) {
                 Ok(text) => add(&format!("logs/{name}"), &text),
                 Err((error, style)) => add(
@@ -1104,7 +1162,7 @@ pub fn entries(plan: &Plan, max_log_bytes: u64) -> Result<Vec<(String, String)>,
     if let Some(tester) = plan.tester.as_ref().filter(|_| plan.has("logs")) {
         for name in TESTER_FILES {
             let path = tester.join(name);
-            if !path.is_file() {
+            if !path.is_file() || !plan.wants(&clean_name(plan, &format!("tester/{name}"))) {
                 continue;
             }
             match read_text(&path, max_log_bytes) {
@@ -1144,6 +1202,16 @@ pub fn entries(plan: &Plan, max_log_bytes: u64) -> Result<Vec<(String, String)>,
             .map(|x| scrub_name(&scrub_folders(x, &plan.folders), names))
             .collect();
         add("state.txt", &state.join("\n"));
+        if !plan.running_now.is_empty() {
+            let scope = Scope {
+                profile: plan.has("profile") && plan.wants_any("profile/"),
+                settings: plan.has("settings") && plan.wants_any("settings/"),
+            };
+            add(
+                running_now::FILE_NAME,
+                &running_now::build(&plan.running_now, scope),
+            );
+        }
     }
     for (folder, text) in &plan.modules {
         add(&format!("modules/{folder}/module.json"), text);
@@ -1185,8 +1253,9 @@ pub fn entries(plan: &Plan, max_log_bytes: u64) -> Result<Vec<(String, String)>,
             .map(|(n, b)| (n, b.len() as u64)),
     );
     let doctor = plan.doctor.as_deref().map(|d| clean_text(plan, d));
-    let readme = diag_readme::build(
+    let readme = readme_top::readme(
         &plan.made,
+        &clean_text(plan, &plan.description),
         doctor.as_deref(),
         plan.profile_text.is_some(),
         &included,
@@ -1203,18 +1272,18 @@ pub fn binary_entries(plan: &Plan) -> Vec<(String, Vec<u8>)> {
     let mut out = Vec::new();
     for (name, result) in &plan.exports {
         if let Ok(bytes) = result {
-            out.push((
-                clean_name(plan, &format!("exports/{name}.gmap")),
-                bytes.clone(),
-            ));
+            let zip_name = clean_name(plan, &format!("exports/{name}.gmap"));
+            if plan.wants(&zip_name) {
+                out.push((zip_name, bytes.clone()));
+            }
         }
     }
     for (name, result) in &plan.screenshots {
         if let Ok(bytes) = result {
-            out.push((
-                clean_name(plan, &format!("screenshots/{name}.png")),
-                bytes.clone(),
-            ));
+            let zip_name = clean_name(plan, &format!("screenshots/{name}.png"));
+            if plan.wants(&zip_name) {
+                out.push((zip_name, bytes.clone()));
+            }
         }
     }
     out
@@ -1358,6 +1427,8 @@ pub fn save(
 
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod tour_tests;
 #[cfg(test)]
 mod windows_errors_tests;
 #[cfg(test)]
