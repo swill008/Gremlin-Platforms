@@ -39,7 +39,7 @@ function topics() {
                 ])
                 + _see([
                     "<b>On</b>, <b>Off</b> or <b>Needs update</b> beside each plugin, with its name, version and maker.",
-                    "The plugin you picked shows its details, one box for each part. They say what it can do, which files it reads and changes, and where it is. <b>Files it can change</b> also names a folder you typed in, while <b>Allow writing to this folder</b> is ticked.",
+                    "The plugin you picked shows its details, one box for each part. They say what it can do, which files it reads and changes, and where it is. <b>Files it can change</b> also names a folder you typed in, while <b>Allow writing to this folder</b> is selected.",
                     "<b>Enable</b> or <b>Disable</b>, <b>Settings</b>, <b>Open Plugins Folder</b> and <b>Remove…</b>. Right-click a plugin for <b>Settings</b>, <b>Enable</b> or <b>Disable</b>, <b>Open Plugin's Folder</b> and <b>Remove…</b>."
                 ])
                 + _good([
@@ -49,7 +49,7 @@ function topics() {
                     "<b>Remove…</b> asks first, then moves the plugin's folder to the Recycle Bin. Bindings the plugin made keep working. They are ordinary bindings.",
                     "Plugins live in the <b>Plugins</b> folder. You can change it in <b>Options › Folders</b>. The change applies from the next start.",
                     "Turning a plugin on or off is listed in <b>History</b> under the plugin's name.",
-                    "To follow what a plugin does, tick <b>Plugin activity</b> on the <b>Trace</b> tab. Each event the plugin gets and each call it makes is one line with its name and time."
+                    "To follow what a plugin does, select <b>Plugin activity</b> on the <b>Trace</b> tab. Each event the plugin gets and each call it makes is one line with its name and time."
                 ]),
             related: ["plugins-elite-commands", "plugins-map-to-control", "options-profile-folders"]
         },
@@ -77,7 +77,7 @@ function topics() {
                 + _good([
                     "<b>Elite's Bindings folder</b> is a setting of the plugin. It is the standard folder at first. <b>Folder found</b> sits on its row.",
                     "<b>Browse…</b> next to <b>Elite's Bindings folder</b> and <b>Game folder</b> opens the folder chooser. The folder you pick fills the box. Then choose <b>Use This Folder</b> or <b>Use This Game Folder</b>.",
-                    "Elite's files in a Bindings folder you typed in are changed only if you tick <b>Allow writing to this folder</b> under its row. The tick is off at first, and choosing another folder clears it. The standard folder needs no tick.",
+                    "Elite's files in a Bindings folder you typed in are changed only if you select <b>Allow writing to this folder</b> under its row. The checkbox is clear at first, and choosing another folder clears it. The standard folder needs no select.",
                     "<b>Open Folder</b> at the end of the <b>Elite's Bindings folder</b> row and the <b>Game folder</b> row opens that folder in Explorer. It is grayed out when the folder doesn't exist.",
                     "<b>Game folder</b> is where Elite is installed. Gremlin finds it in your Steam libraries, Epic and the Frontier launcher. A folder you type wins, and an empty box shows the folder it found in grey.",
                     "Each tab reads its own keybinds file. Elite's <b>StartPreset</b> file says which one.",
@@ -94,7 +94,7 @@ function topics() {
                     "Stop the profile if it is running. Pressing a control while it runs would also do what it is bound to.",
                     "Pick a command in <b>Elite Dangerous: Commands</b>.",
                     "Choose <b>Press to Bind Control</b> and press the control you want to use. A small box says <b>Press a control…</b>, and <b>Esc</b> cancels it.",
-                    "Read <b>What will be added</b>. It lists the actions and the vJoy outputs that will be ticked.",
+                    "Read <b>What will be added</b>. It lists the actions and the vJoy outputs that will be selected.",
                     "Choose <b>Map to Control</b>. The binding is added in the mode you chose, and its Note is the command's name.",
                     "Choose <b>Undo</b> to take back the plugin's last changes."
                 ])
@@ -105,7 +105,7 @@ function topics() {
                     "If another command already uses that control, an amber box names it with <b>Use Anyway</b>, <b>Change Mine</b> and <b>Change</b> followed by the other command."
                 ])
                 + _good([
-                    "If the vJoy output isn't ticked in Output Module Setup, the plugin ticks it and says so under <b>What will be added</b>.",
+                    "If the vJoy output isn't selected in Output Module Setup, the plugin selects it and says so under <b>What will be added</b>.",
                     "You can change the Note afterwards in Device Bindings. The new binding is saved with your profile, so choose <b>File › Save Profile</b>.",
                     "If Elite's file changes later, the plugin lists the bindings that no longer match and offers to update them. Nothing changes until you say so."
                 ]),
@@ -178,7 +178,7 @@ function topics() {
             body: "<p>These parts of the Elite window help you find a binding that is missing, taken twice or on the wrong stick.</p>"
                 + _how([
                     "Open <b>Elite Dangerous: Commands</b>.",
-                    "Tick the filter \"Not bound\" to list the commands that have nothing bound in the game. Each tab shows its own count.",
+                    "Select the filter \"Not bound\" to list the commands that have nothing bound in the game. Each tab shows its own count.",
                     "Read <b>Missing devices</b> at the top. It checks your current keybinds against the devices plugged in now.",
                     "Open the <b>Conflicts</b> tab to see keys used by two commands that are active at the same moment. Each key has one card. Choose <b>Change</b> and the command's name, or <b>Keep Both</b>.",
                     "The <b>Accepted</b> tab lists <b>Accepted conflicts</b> and <b>Accepted not bound</b>. Choose <b>Undo</b> on a line to bring it back.",
@@ -208,7 +208,7 @@ function topics() {
             body: "<p>With <b>Watch Elite's keybinds in the background</b> on, the Elite plugin notices when Elite saves its keybinds, even when its window is closed. It is on by default.</p>"
                 + _how([
                     "Open <b>Elite Dangerous: Commands</b>.",
-                    "Tick or clear <b>Watch Elite's keybinds in the background</b>.",
+                    "Select or clear <b>Watch Elite's keybinds in the background</b>.",
                     "To go back to an earlier copy, pick it in <b>Snapshots</b> and choose <b>Restore</b>."
                 ])
                 + _see([

@@ -168,9 +168,9 @@ function topics() {
                     "<b>Port</b>: the UDP port your app sends to (default 8001). UDP is the kind of network message OSC uses.",
                     "<b>Use one of these in your app:</b> this PC's addresses with the port, for example 192.168.1.10:8001. <b>Copy</b> copies one.",
                     "<b>Auto-release address-only messages after … ms</b>: some apps send only an address with no value, for example <code>/fire</code>.<ul>"
-                        + "<li>If you tick it, such a message presses a Button input and releases it after the delay.</li>"
-                        + "<li>If you leave it unticked, the button stays pressed.</li>"
-                        + "<li>Ticked by default, with 250 ms (from 0 to 10000).</li>"
+                        + "<li>If you select it, such a message presses a Button input and releases it after the delay.</li>"
+                        + "<li>If you leave it cleared, the button stays pressed.</li>"
+                        + "<li>Selected by default, with 250 ms (from 0 to 10000).</li>"
                         + "<li>Change and Message + data inputs use the same delay.</li>"
                         + "<li>An input's own <b>Trigger on message</b> setting overrides this one.</li></ul>",
                     "<b>Pad address-only messages</b> treats a message with no value as the value 1.0, so a Button stays pressed until the app sends 0. It's off by default.",
@@ -219,8 +219,8 @@ function topics() {
                 + "<p>You add and edit rows on the OSC page (see " + _link("osc-feedback-rows", "Feedback rows on the OSC page") + "). This tab holds the switches that apply to every row.</p>"
                 + _see([
                     "<b>Send feedback to OSC devices</b> turns Feedback on (on by default). If you have no rows, it sends nothing.",
-                    "<b>Send everything again at:</b> <b>Run start</b>, <b>Mode change</b> and <b>Profile switch</b>. At those moments the program sends every row's value again, so the device shows the right state. All three are ticked by default.",
-                    "<b>Send everything again when a message comes to</b> the sync address (default <code>/gremlin/sync</code>). A device can ask for every row again by sending to that address. It's ticked by default.",
+                    "<b>Send everything again at:</b> <b>Run start</b>, <b>Mode change</b> and <b>Profile switch</b>. At those moments the program sends every row's value again, so the device shows the right state. All three are selected by default.",
+                    "<b>Send everything again when a message comes to</b> the sync address (default <code>/gremlin/sync</code>). A device can ask for every row again by sending to that address. It's selected by default.",
                     "<b>At most … messages per second per address</b>: the default is 50, and you can use any whole number of 1 or more.",
                     "The list of rows is read-only. It shows each row's <b>On</b> or <b>Off</b>, address, source and target, and <b>Edit on the OSC page</b> takes you there.",
                     "<b>Companion custom variable…</b> adds a row that sends the current mode's name to a Companion custom variable.<ul>"
@@ -307,11 +307,11 @@ function topics() {
                     "Choose <b>Message only</b>, or choose <b>Message + data</b> to match the values in <b>Data:</b> too.",
                     "If the message has several values, choose which one to read in <b>Source value:</b> (P1, P2 …).",
                     "For an axis, set <b>Min:</b> and <b>Max:</b> (default 0 and 1). Under <b>Shaping</b>, add a deadzone if you want one.",
-                    "For a button, tick <b>Trigger on message</b> to press and release on any message, and set its delay in ms (default 250).",
+                    "For a button, select <b>Trigger on message</b> to press and release on any message, and set its delay in ms (default 250).",
                     "Choose <b>OK</b>. The new input opens in the action pane, where you add its actions."
                 ])
                 + _good([
-                    "A new or changed input shows its live value at once, and works in a Run at once, saved or not.",
+                    "A new or changed input shows its live value at once, and works while the profile is running at once, saved or not.",
                     "If the address is empty, doesn't start with \"/\", or is already used with the same data and source, the window tells you why. It stays open with what you typed.",
                     "While Listen waits, its <b>Listening for OSC</b> box shows where OSC listens and sends. <b>Stop</b> cancels.",
                     "Listen works even when the profile isn't running. Only the window that started Listen gets the message.",
@@ -332,9 +332,9 @@ function topics() {
             body: "<p>You can add many OSC inputs at once in three ways: capture them as they arrive, type a list, or read a TouchOSC layout.</p>"
                 + "<h4>Bulk capture</h4>"
                 + _steps([
-                    "In the Add window (<b>OSC Input Mapper</b>), tick <b>Bulk capture</b>.",
+                    "In the Add window (<b>OSC Input Mapper</b>), select <b>Bulk capture</b>.",
                     "Press every key or move every control once, for example on a Stream Deck.",
-                    "Untick <b>Bulk capture</b> to stop."
+                    "Clear <b>Bulk capture</b> to stop."
                 ])
                 + _list([
                     "Each new address becomes an input with the window's settings, including its <b>Action mode</b>.",
@@ -358,7 +358,7 @@ function topics() {
                 + "<h4>Read a TouchOSC layout</h4>"
                 + _steps([
                     "Right-click the list and choose <b>Add Inputs › From TouchOSC Layout…</b>, then pick the layout's .tosc file.",
-                    "The window lists every control that sends OSC, with the input it makes. Tick the ones you want.",
+                    "The window lists every control that sends OSC, with the input it makes. Select the ones you want.",
                     "Choose the button that adds them, for example \"Add 5 Inputs\"."
                 ])
                 + _list([
@@ -472,7 +472,7 @@ function topics() {
                     "<b>Format:</b> tells the program how the knob reports a turn.<ul>"
                         + "<li><b>1 = clockwise, 0 = counter-clockwise</b>: each message is one step.</li>"
                         + "<li><b>+n and −n</b>: the value is the number of steps. <code>/knob 3</code> is three steps clockwise, and <code>/knob -1</code> is one step back.</li>"
-                        + "<li><b>Auto</b> (the default) starts out reading 1 and 0. Once another value arrives, it reads steps until the next Run.</li></ul>",
+                        + "<li><b>Auto</b> (the default) starts out reading 1 and 0. Once another value arrives, it reads steps until the profile next starts.</li></ul>",
                     "<b>Output: Axis</b> moves an axis by the <b>Step size:</b> for each step (default 0.05, up to 2). It stops at the ends.",
                     "<b>Output: Pulses clockwise</b> or <b>Pulses counter-clockwise</b> gives a button that presses once for each step that way.<ul>"
                         + "<li>Each pulse releases after <b>Release after:</b> (default 100 ms).</li>"
@@ -549,7 +549,7 @@ function topics() {
                     "A row whose source is an OSC input, or an action on it, appears under that input, after its actions.",
                     "Any other row is in the group <b>Feedback not tied to an input</b> at the bottom.",
                     "<b>Show under this input</b>, in the row's editor, puts the row under another input. <b>By its source</b> (the default) follows the rules above.",
-                    "Each row reads like \"Sends this input's value to the sender · /fire\". Untick its <b>Send this feedback</b> box to turn it off.",
+                    "Each row reads like \"Sends this input's value to the sender · /fire\". Clear its <b>Send this feedback</b> box to turn it off.",
                     "Click a row to edit it. Right-click it for <b>Open</b>, <b>Turn Off</b> (or <b>Turn On</b>), <b>Duplicate</b> and <b>Delete…</b>."
                 ])
                 + "<h4>Each row's settings</h4>"
@@ -587,7 +587,7 @@ function topics() {
                 + "<p>While the profile runs, the program checks every Feedback row's source every 10 ms, and a row sends only when its value changes.</p>"
                 + _list([
                     "Each address sends at most the set number of messages a second (default 50). A value held back goes out as soon as the limit allows, always the newest one.",
-                    "Every row sends again at <b>Run start</b>, <b>Mode change</b> and <b>Profile switch</b>, when they are ticked.",
+                    "Every row sends again at <b>Run start</b>, <b>Mode change</b> and <b>Profile switch</b>, when they are selected.",
                     "A message to the sync address (default <code>/gremlin/sync</code>) sends every row again. Rows set to <b>Reply to sender</b> go to the device that asked.",
                     "If a row can't send yet (output off, or nobody to reply to), it sends as soon as it can."
                 ])
@@ -641,7 +641,7 @@ function topics() {
                     "In the program, right-click the OSC page's list and choose <b>Add Inputs › Listen</b>.",
                     "Press the key in Companion. Choose <b>Button</b>, then <b>OK</b>. The new input opens in the action pane.",
                     "Choose <b>Add Action › Map to vJoy</b>, pick the vJoy device and the output, for example Button 5. See " + _link("device-bindings-actions-map-to-vjoy", "Map to vJoy") + ".",
-                    "If Button 5 isn't offered, or it's shown in red with ⚠, tick it in the vJoy device's Output Module Setup and choose <b>Save Module</b>. See " + _link("home-devices-vjoy-output", "Set up a vJoy output module") + ".",
+                    "If Button 5 isn't offered, or it's shown in red with ⚠, select it in the vJoy device's Output Module Setup and choose <b>Save Module</b>. See " + _link("home-devices-vjoy-output", "Set up a vJoy output module") + ".",
                     "Choose <b>Run</b>" + _show("toolbar/Run") + ". Pressing the key now presses vJoy's button.",
                     "If you like, choose <b>Copy for Companion</b> in the input's menu for a written list of these settings."
                 ])
@@ -740,7 +740,7 @@ function topics() {
                 + _good([
                     "There's no separate OSC condition.",
                     "Scripts send only to named targets from the Output tab, never to a raw host and port.",
-                    "A send that can't go returns False, and the program writes it to the log once. The cause may be a missing target, a bad address, OSC output turned off, or no Run."
+                    "A send that can't go returns False, and the program writes it to the log once. The cause may be a missing target, a bad address, OSC output turned off, or the profile isn't running."
                 ]),
             related: ["osc-patterns", "osc-output-tab", "osc-send"]
         },
@@ -781,12 +781,12 @@ function topics() {
                 + _list([
                     "If the Monitor's <b>Input</b> says no input, the address or data doesn't match an input. Use <b>Add as Input…</b>.",
                     "The profile may not be running (<b>Run</b>" + _show("toolbar/Run") + "), or the open profile may give these OSC inputs no actions.",
-                    "If a Button never releases, the app sends only on press. Tick <b>Trigger on message</b>.",
+                    "If a Button never releases, the app sends only on press. Select <b>Trigger on message</b>.",
                     "To try an input's actions without the app, right-click it and choose <b>Send Test Press</b> or <b>Send Test Value</b> while the profile runs."
                 ])
                 + "<h4>The input is pressed, but the game sees no vJoy button</h4>"
                 + _list([
-                    "The Map to vJoy output may be red with ⚠, or read <b>(not claimed)</b>. Tick it in the vJoy device's Output Module Setup. See " + _link("device-bindings-actions-q-vjoy-not-claimed", "Why is a Map to vJoy output red with ⚠?") + " and " + _link("home-devices-q-not-claimed", "What does \"(not claimed)\" mean?") + ".",
+                    "The Map to vJoy output may be red with ⚠, or read <b>(not claimed)</b>. Select it in the vJoy device's Output Module Setup. See " + _link("device-bindings-actions-q-vjoy-not-claimed", "Why is a Map to vJoy output red with ⚠?") + " and " + _link("home-devices-q-not-claimed", "What does \"(not claimed)\" mean?") + ".",
                     "The profile may not be running, or the action may be in another mode.",
                     "Check vJoy itself: see " + _link("getting-started-nothing-reaches-vjoy", "Nothing reaches vJoy") + ".",
                     "In Trace (below), the <b>Inputs</b> area shows what the input's actions send: an OUTPUT line for the vJoy press, or BLOCKED with the reason."
@@ -803,7 +803,7 @@ function topics() {
                 + "<h4>Trace OSC step by step</h4>"
                 + _steps([
                     "Open <b>Debug › Live Log Reader</b> <a href=\"open:debug.liveLog\">Open ›</a> and choose the <b>Trace</b> tab.",
-                    "Tick the <b>OSC</b> row, or only the areas you need: <b>Receive</b>, <b>Inputs</b>, <b>Output</b>, <b>Feedback</b>, <b>Setup and files</b>.",
+                    "Select the <b>OSC</b> row, or only the areas you need: <b>Receive</b>, <b>Inputs</b>, <b>Output</b>, <b>Feedback</b>, <b>Setup and files</b>.",
                     "Turn <b>Tracing</b> on" + _show("menu/Debug/Tracing") + ", then send from the app or run the profile.",
                     "Read the lines. <b>Inputs</b> shows what the actions send, such as the vJoy output, and <b>Feedback</b> shows each key color or value that was sent. A <b>BLOCKED</b> line tells you what stopped the message and why, for example \"send refused: OSC output is Off\"."
                 ])
@@ -833,7 +833,7 @@ function topics() {
                 + "<h4>When the port is open</h4>"
                 + _list([
                     "The port is open whenever the program is open and <b>Listen for OSC messages</b> is on, with or without a running profile.",
-                    "So live values, the Monitor and Listen work without Run. A stopped profile still runs no actions.",
+                    "So live values, the Monitor and Listen work without the profile running. A stopped profile still runs no actions.",
                     "Turning <b>Listen for OSC messages</b> off closes the port at once and frees it for other programs.",
                     "Changing the host or port moves the open port at once. Quitting the program closes it."
                 ])
@@ -1006,7 +1006,7 @@ function topics() {
             id: "osc-q-stuck",
             section: questions,
             title: "Why does my OSC button stay pressed?",
-            body: "<p>The app sends a press but never a 0, so the button never releases. Tick <b>Trigger on message</b> on the input so it releases after the delay. See " + _link("osc-modes", "OSC input modes") + ".</p>",
+            body: "<p>The app sends a press but never a 0, so the button never releases. Select <b>Trigger on message</b> on the input so it releases after the delay. See " + _link("osc-modes", "OSC input modes") + ".</p>",
             related: ["osc-modes"]
         },
         {

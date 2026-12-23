@@ -24,13 +24,14 @@ function topics() {
                 + "</ol>"
                 + "<h4>What you see</h4>"
                 + "<ul>"
-                + "<li><b>General</b>: startup and the tray, devices, vJoy, diagnostics and History. See <a href=\"topic:options-profile-general\">General options</a>.</li>"
+                + "<li><b>General</b>: startup and the tray, devices, vJoy, control from other programs and History. See <a href=\"topic:options-profile-general\">General options</a>.</li>"
                 + "<li><b>Interface</b>: dark mode, size, input names and input highlighting. See <a href=\"topic:options-profile-interface\">Interface options</a>.</li>"
                 + "<li><b>Actions</b>: which actions the add-action menus offer, and the settings of each action. See <a href=\"topic:options-profile-add-action-menu\">Choose the actions you can add</a>.</li>"
                 + "<li><b>Voice Settings</b>: the engine, voice, speed and volume of every Text to Speech action. See <a href=\"topic:options-profile-voice-settings\">Choose how Text to Speech sounds</a>.</li>"
                 + "<li><b>Profiles</b>: load a profile automatically when a game comes to the front. See <a href=\"topic:options-profile-auto-load\">Load a profile automatically for a game</a>.</li>"
                 + "<li><b>Home</b>: the <b>Cards</b> group sets how the device cards look, and <b>Reset All Card Sizes</b>.</li>"
                 + "<li><b>Folders</b>: where the program keeps its files. See <a href=\"topic:options-profile-folders\">Change where files are kept</a>.</li>"
+                + "<li><b>Logs</b>, after Folders: every setting that affects log files. See <a href=\"topic:options-profile-diagnostics\">Log settings</a>.</li>"
                 + "<li><b>This profile</b>, below Folders: the open profile's own pages.<ul>"
                 + "<li><b>Startup and macros</b>: startup mode and macro delay. See <a href=\"topic:options-profile-profile-settings\">Profile Settings</a>.</li>"
                 + "<li><b>vJoy</b>: how the profile treats each vJoy device, and its initial values.</li>"
@@ -50,7 +51,7 @@ function topics() {
             id: "options-profile-general",
             section: "Options",
             title: "General options",
-            body: "<p>The <b>General</b> section of Options covers startup, devices, vJoy, control from other programs, diagnostics and History.</p>"
+            body: "<p>The <b>General</b> section of Options covers startup, devices, vJoy, control from other programs and History. The log settings are on their own page, <b>Logs</b>.</p>"
                 + "<h4>What you see</h4>"
                 + "<ul>"
                 + "<li><b>Startup and Tray</b>:<ul>"
@@ -66,7 +67,7 @@ function topics() {
                 + "<li><b>Ignore</b>: the profile keeps running as it is.</li>"
                 + "<li><b>Reload</b> (the default): the profile stops and runs again with the new devices.</li>"
                 + "</ul></li>"
-                + "<li><b>Refresh axes when Run starts</b> <a href=\"show:option/Refresh axes when Run starts\">Show me ›</a>: sends every axis's current position again when you choose Run.</li>"
+                + "<li><b>Refresh axes when Run starts</b> <a href=\"show:option/Refresh axes when Run starts\">Show me ›</a>: sends every axis's current position again when you choose <b>Run</b>.</li>"
                 + "<li><b>Refresh axis on mode change</b> <a href=\"show:option/Refresh axis on mode change\">Show me ›</a>: does the same when the mode changes.</li>"
                 + "</ul></li>"
                 + "<li><b>vJoy</b>:<ul>"
@@ -75,7 +76,6 @@ function topics() {
                 + "<li><b>Control</b>:<ul>"
                 + "<li><b>Allow control from other programs</b> <a href=\"show:option/Allow control from other programs\">Show me ›</a>: lets the gremlin-ctl command line and other programs on this PC read and control the program. It's off at first. See <a href=\"topic:getting-started-control\">Control the program from other programs</a>.</li>"
                 + "</ul></li>"
-                + "<li><b>Diagnostics</b>: <b>Diagnostic logs</b> and <b>Log When Not Responding</b>. See <a href=\"topic:options-profile-diagnostics\">Diagnostic logs</a>.</li>"
                 + "<li><b>History</b>:<ul>"
                 + "<li><b>Days to keep changes</b> <a href=\"show:option/Days to keep changes\">Show me ›</a>: how long <b>Tools › History</b> keeps each change.</li>"
                 + "<li><b>Largest history file (MB)</b> <a href=\"show:option/Largest history file (MB)\">Show me ›</a>: how big the history file may grow.</li>"
@@ -108,7 +108,7 @@ function topics() {
                 + "<li><b>Screen Saver Mode</b>: turns Screen Saver Mode on or off. See <a href=\"topic:tools-screen-saver-mode\">Let the screen rest with Screen Saver Mode</a>.</li>"
                 + "<li><b>Turn displays off now</b>: turns your monitors off at once. The program ignores mouse movement until the displays are off, and for 2 seconds after.</li>"
                 + "<li><b>Run Profile</b> or <b>Stop Profile</b>: runs or stops the profile.</li>"
-                + "<li><b>Start with Windows</b>: a tick item. See <a href=\"topic:options-profile-start-with-windows\">Start the program with Windows</a>.</li>"
+                + "<li><b>Start with Windows</b>: a checkbox item. See <a href=\"topic:options-profile-start-with-windows\">Start the program with Windows</a>.</li>"
                 + "<li><b>Exit Gremlin-Platforms</b>: quits the program.</li>"
                 + "</ul></li>"
                 + "</ul>"
@@ -134,19 +134,19 @@ function topics() {
                 + "<ol>"
                 + "<li>Choose <b>Tools › Options</b>, then <b>General</b>.</li>"
                 + "<li>Under <b>Startup and Tray</b>, turn on <b>Start Gremlin-Platforms when Windows starts</b>.</li>"
-                + "<li>Or right-click the tray icon and tick <b>Start with Windows</b>.</li>"
+                + "<li>Or right-click the tray icon and select <b>Start with Windows</b>.</li>"
                 + "</ol>"
                 + "<h4>Good to know</h4>"
                 + "<ul>"
                 + "<li>Both places control the same setting, so a change in one shows in the other.</li>"
-                + "<li>At sign-in the program opens minimized and doesn't start Run.</li>"
+                + "<li>At sign-in the program opens minimized and doesn't start the profile.</li>"
                 + "<li>With <b>Minimize to tray</b> on, it opens in the tray.</li>"
                 + "<li>It needs no administrator permission.</li>"
                 + "<li>Windows' own <b>Startup Apps</b> page lists the program while this is on.</li>"
                 + "<li>Turning it off, or uninstalling the program, removes it from that list.</li>"
                 + "<li>If you turned the program off in Windows' Startup Apps:<ul>"
                 + "<li>In Options, the switch shows off with the note <b>Turned off in Windows' Startup Apps</b>.</li>"
-                + "<li>In the tray menu, <b>Start with Windows</b> shows unticked.</li>"
+                + "<li>In the tray menu, <b>Start with Windows</b> shows cleared.</li>"
                 + "<li>Turning it on in either place opens Windows' Startup Apps page, so you can turn it back on there.</li>"
                 + "</ul></li>"
                 + "</ul>",
@@ -212,7 +212,7 @@ function topics() {
                 + "<h4>How to</h4>"
                 + "<ol>"
                 + "<li>Choose <b>Tools › Options</b>, then <b>Actions</b>.</li>"
-                + "<li>Under <b>Actions offered</b> <a href=\"show:option/Actions offered\">Show me ›</a>, tick an action to offer it, or clear the tick to leave it out.</li>"
+                + "<li>Under <b>Actions offered</b> <a href=\"show:option/Actions offered\">Show me ›</a>, select an action to offer it, or clear its checkbox to leave it out.</li>"
                 + "<li>Drag an action by its handle to move it. Actions move only within their own group.</li>"
                 + "</ol>"
                 + "<h4>Good to know</h4>"
@@ -250,7 +250,7 @@ function topics() {
                 + "<li>Nothing downloads until you click <b>Download</b>. Only one download runs at a time. <b>Cancel</b> deletes what was fetched, and every file is checked before it is used.</li>"
                 + "<li><b>Speed</b> and <b>Volume</b> here are the main settings, and each Text to Speech action's own <b>Rate</b> and <b>Volume</b> adjust them. At Rate 0 and Volume 1.0, an action speaks exactly at these settings. <b>Pitch</b> is set per action, and only Windows voices use it.</li>"
                 + "<li>A change applies from the next phrase, even while a profile runs.</li>"
-                + "<li><b>Test voice</b> works with or without a Run.</li>"
+                + "<li><b>Test voice</b> works whether or not the profile is running.</li>"
                 + "<li>If the saved voice is no longer offered, the engine's default voice speaks and the <b>Voice</b> row shows <b>(default)</b>.</li>"
                 + "<li>If the chosen engine can't speak, a Windows voice speaks the phrase instead. The gray line under the rows says why, such as files not downloaded, no internet, or an error from Microsoft.</li>"
                 + "</ul>"
@@ -279,10 +279,16 @@ function topics() {
         {
             id: "options-profile-diagnostics",
             section: "Options",
-            title: "Diagnostic logs",
-            body: "<p>The program writes what it does to log files. They help when you report a problem.</p>"
+            title: "Log settings",
+            body: "<p>The program writes what it does to log files. They help when you report a problem. The <b>Logs</b> section of Options holds every setting that affects log files, and only those.</p>"
+                + "<h4>How to</h4>"
+                + "<ol>"
+                + "<li>Choose <b>Tools › Options</b> <a href=\"open:tools.options\">Open ›</a>, then <b>Logs</b>.</li>"
+                + "<li>Change a setting. It takes effect at once, except the logs folder, which takes effect at the next start.</li>"
+                + "</ol>"
                 + "<h4>What you see</h4>"
                 + "<ul>"
+                + "<li><b>Logs folder</b> <a href=\"show:option/Logs folder\">Show me ›</a>: where the live log and the diagnostic logs are written. <b>Select</b> picks another folder and <b>Reset</b> puts the default back.</li>"
                 + "<li><b>Diagnostic logs</b> <a href=\"show:option/Diagnostic logs\">Show me ›</a>: how much the program writes. It starts at <b>Warning</b>.<ul>"
                 + "<li><b>Off</b>: nothing except errors, which still go to system.log.</li>"
                 + "<li><b>ALL</b>: the most detail. It also turns on <b>red debug mode</b>, a red frame with the badge <b>DEBUG</b>.</li>"
@@ -291,17 +297,51 @@ function topics() {
                 + "<li><b>Error</b>: only errors.</li>"
                 + "</ul></li>"
                 + "<li><b>Log When Not Responding</b> <a href=\"show:option/Log When Not Responding\">Show me ›</a>: when the program freezes for 5 seconds, it writes where it got stuck to system.log. It's off at first.</li>"
+                + "<li><b>Each log is up to (MB)</b> <a href=\"show:option/Each log is up to (MB)\">Show me ›</a>: a log that reaches this size is rotated, and the full log becomes the newest older copy. From 1 to 1000 MB; 1 at first.</li>"
+                + "<li><b>Older copies to keep of each log</b> <a href=\"show:option/Older copies to keep of each log\">Show me ›</a>: the copies are named .1 (newest) to .N, and the oldest copy is lost when a new one is made. From 1 to 10; 1 at first.</li>"
+                + "<li><b>Trace file (trace.log) up to (MB)</b> <a href=\"show:option/Trace file (trace.log) up to (MB)\">Show me ›</a>: the trace log has its own size, because it fills much faster. From 1 to 1000 MB; 5 at first.</li>"
+                + "<li><b>Crash dumps to keep</b> <a href=\"show:option/Crash dumps to keep\">Show me ›</a>: the newest crash dumps are kept, and when there are more, the oldest is deleted. From 1 to 100; 5 at first.</li>"
                 + "</ul>"
                 + "<h4>Good to know</h4>"
                 + "<ul>"
-                + "<li>Both take effect at once.</li>"
+                + "<li>All of these take effect at once, apart from the logs folder.</li>"
+                + "<li>Every program log rotates while it is written: system.log, user.log, qt.log, crash.log, the Device Helper's log and the Input Tester's log. crash.log rotates at the next start.</li>"
+                + "<li>To clear logs by hand, or to see every log file with its size, use <b>Debug › Log Files…</b>. See <a href=\"topic:options-profile-log-files\">Clear log files</a>.</li>"
                 + "<li>Log When Not Responding watches the window and the input thread, the part that handles your controls.</li>"
                 + "<li>It writes once per freeze, and again when the program responds.</li>"
                 + "<li>Your controls keep working while the window is frozen. Only what the window shows waits.</li>"
                 + "<li>Diagnostic logs is the same setting as in the <b>Live Log Reader</b>, so a change in one shows in the other.</li>"
-                + "<li>A change to the logs folder takes effect at the next start. See <a href=\"topic:options-profile-folders\">Change where files are kept</a>.</li>"
+                + "<li>A change to the logs folder takes effect at the next start.</li>"
                 + "</ul>",
-            related: ["options-profile-general", "options-profile-folders"]
+            related: ["options-profile-general", "options-profile-log-files", "tools-live-log"]
+        },
+        {
+            id: "options-profile-log-files",
+            section: "Options",
+            title: "Clear log files",
+            body: "<p>The <b>Log Files</b> window lists the program's log files, its Input Tester logs and its crash dumps, so you can see how big they are and clear the ones you don't need.</p>"
+                + "<h4>How to</h4>"
+                + "<ol>"
+                + "<li>Choose <b>Debug › Log Files…</b> <a href=\"show:menu/Debug/Log Files\">Show me ›</a>, or <b>Log Files…</b> on the <b>Debug</b> tab or the <b>Trace</b> tab of the <b>Live Log Reader</b> <a href=\"open:debug.liveLog\">Open ›</a>.</li>"
+                + "<li>Select the files to clear. <b>Suggested</b> selects the older copies, <b>All</b> selects every file you can clear, and <b>None</b> clears the selection.</li>"
+                + "<li>Choose <b>Clear N Logs</b>, or the red <b>Clear All Logs</b>, and answer the question.</li>"
+                + "</ol>"
+                + "<h4>What you see</h4>"
+                + "<ul>"
+                + "<li>The list, \"Log files (N, X MB)\", has the columns Name, Type, Date, Size and Action. Click a heading to sort.</li>"
+                + "<li>The groups are <b>In use by the program now</b>, <b>Older copies</b>, <b>Other logs</b>, <b>Input Tester</b>, <b>Crash dumps</b> and <b>Program records</b>.</li>"
+                + "<li>Every row has <b>Show</b>, which opens File Explorer with that file selected.</li>"
+                + "<li>A log the program is writing now has no checkbox, because it can't be deleted. Its <b>Empty</b> button empties it in place, and the program keeps writing to it.</li>"
+                + "<li>Under the list: \"N selected, X MB. Cleared files go to the Recycle Bin.\" <b>Open Logs Folder</b> opens the logs folder, and <b>Cancel</b> closes the window.</li>"
+                + "</ul>"
+                + "<h4>Good to know</h4>"
+                + "<ul>"
+                + "<li>Cleared files go to the Recycle Bin, so nothing is deleted outright. The program asks first.</li>"
+                + "<li><b>Program records</b> are files the program reads back, such as the device history and the start environments. They are listed, locked and can't be selected.</li>"
+                + "<li>The window opens on <b>Suggested</b>, and the Suggested button has a blue edge while the selection matches it.</li>"
+                + "<li>The sizes and the number of copies are set in <b>Options › Logs</b>. See <a href=\"topic:options-profile-diagnostics\">Log settings</a>.</li>"
+                + "</ul>",
+            related: ["options-profile-diagnostics", "tools-live-log", "getting-started-save-diagnostics"]
         },
         {
             id: "options-profile-auto-load",
@@ -360,12 +400,12 @@ function topics() {
                 + "</ol>"
                 + "<h4>What you see</h4>"
                 + "<ul>"
-                + "<li>The data folder, and the profiles, modules, scripts, export, logs and history folders. The row for the history folder ends with \"Takes effect on the next start\".</li>"
+                + "<li>The data folder, and the profiles, modules, scripts, export, plugins and history folders. The row for the history folder ends with \"Takes effect on the next start\".</li>"
                 + "<li><b>Reset</b> beside a folder puts the default folder back.</li>"
                 + "</ul>"
                 + "<h4>Good to know</h4>"
                 + "<ul>"
-                + "<li>A change to the logs folder <a href=\"show:option/Logs folder\">Show me ›</a> takes effect at the next start.</li>"
+                + "<li>The logs folder is no longer here. It is on the <b>Logs</b> page <a href=\"show:option/Logs folder\">Show me ›</a>.</li>"
                 + "<li>If the program can't create or open a folder, it uses the default folder instead.</li>"
                 + "</ul>",
             related: ["options-profile-options", "getting-started-saved-where"]
@@ -390,9 +430,9 @@ function topics() {
                 + "<li>A mode by name: always opens that mode.</li>"
                 + "</ul></li>"
                 + "<li><b>Macro Default Delay</b>: the pause between macro steps.<ul>"
-                + "<li>While <b>Use the Options default (Options › Actions › Macro)</b> is ticked, the profile uses <b>Default delay</b> <a href=\"show:option/Default delay\">Show me ›</a> from Options.</li>"
+                + "<li>While <b>Use the Options default (Options › Actions › Macro)</b> is selected, the profile uses <b>Default delay</b> <a href=\"show:option/Default delay\">Show me ›</a> from Options.</li>"
                 + "<li>The box is then grayed and shows that value.</li>"
-                + "<li>Clear the tick to give the profile its own delay.</li>"
+                + "<li>Clear the select to give the profile its own delay.</li>"
                 + "</ul></li>"
                 + "</ul></li>"
                 + "<li><b>vJoy</b>:<ul>"
@@ -438,7 +478,7 @@ function topics() {
                 + "</ul></li>"
                 + "<li>A script runs only when you've set the variables it requires. The program loads it again each time you choose <b>Run</b>.</li>"
                 + "<li>A script inside the scripts folder is saved by its place in that folder. Others keep their full path.</li>"
-                + "<li>A script's <code>vjoy</code> object can only use the vJoy outputs ticked in their output modules.</li>"
+                + "<li>A script's <code>vjoy</code> object can only use the vJoy outputs selected in their output modules.</li>"
                 + "<li>A Keyboard variable reacts to exactly the key you chose. Numpad 1 isn't End, and Numpad Enter isn't Enter.</li>"
                 + "<li>A script can use OSC inputs like stick inputs. A new OSC input variable starts with no input chosen.</li>"
                 + "<li><code>osc.send</code> sends only to an OSC target by its name, never to a typed host and port.</li>"
@@ -470,7 +510,7 @@ function topics() {
                 + "<h4>Good to know</h4>"
                 + "<ul>"
                 + "<li>The reason also goes to the log.</li>"
-                + "<li>Fix the script, or remove it from the profile, then choose Run again.</li>"
+                + "<li>Fix the script, or remove it from the profile, then choose <b>Run</b> again.</li>"
                 + "</ul>",
             related: ["options-profile-scripts", "options-profile-folders"]
         },
@@ -493,7 +533,7 @@ function topics() {
             id: "options-profile-q-start-with-windows",
             section: "Common questions",
             title: "How do I start the program when Windows starts?",
-            body: "<p>Turn on <b>Start Gremlin-Platforms when Windows starts</b> in Options, or tick <b>Start with Windows</b> in the tray menu. See <a href=\"topic:options-profile-start-with-windows\">Start the program with Windows</a>.</p>",
+            body: "<p>Turn on <b>Start Gremlin-Platforms when Windows starts</b> in Options, or select <b>Start with Windows</b> in the tray menu. See <a href=\"topic:options-profile-start-with-windows\">Start the program with Windows</a>.</p>",
             related: ["options-profile-start-with-windows"]
         },
         {

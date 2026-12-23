@@ -52,7 +52,7 @@ function topics() {
                 + "<li>An image and the device name. The image is the device image you added, or else one made from the device map's background.</li>"
                 + "<li>In <b>Compact view</b> the image is a small thumbnail on the left. A device with no image shows its icon there.</li>"
                 + "<li>Its status, for example <b>Connected</b>, <b>Virtual</b> or <b>No module</b>. A device that isn't plugged in has a <b>Not connected</b> tag in the corner of its card, and the whole card is grayed out.</li>"
-                + "<li>The buttons, axes and hats ticked in its module, in words (\"1 hat\", \"2 hats\").</li>"
+                + "<li>The buttons, axes and hats selected in its module, in words (\"1 hat\", \"2 hats\").</li>"
                 + "<li>On output cards only, <b>Driven by: [device]</b>: the input devices whose actions send to it. With none, it reads <b>Driven by: [nothing]</b>.</li>"
                 + "<li>The <b>last:</b> line: the last control you used. On an output card, it is the last thing sent while the profile runs.</li>"
                 + "</ul>"
@@ -69,7 +69,7 @@ function topics() {
                 + "<li>A red outline and \"⚠ n binding outputs not found\" mean some actions send to an output that isn't there. The output is missing or switched off.<ul>"
                 + "<li>Hover the warning to see which ones: the first 10, then \"… and n more\".</li>"
                 + "<li>To fix them, open the device's page and pick another output in each action.</li>"
-                + "<li>Tick <b>Binding output not found</b> in the page's Find bar to list them.</li>"
+                + "<li>Select <b>Binding output not found</b> in the page's Find bar to list them.</li>"
                 + "<li>To see them across devices and fix several at once, use Health. See <a href=\"topic:tools-health\">Find problems with Health</a>.</li>"
                 + "</ul></li>"
                 + "</ul>",
@@ -170,7 +170,7 @@ function topics() {
             body: "<p>Home can keep a card for every device you have set up before, even while it is unplugged. That way you can still edit it without plugging it in (see <a href=\"topic:home-devices-edit-unplugged\">Edit a device that isn't connected</a>) or delete it.</p>"
                 + "<h4>How to</h4>"
                 + "<ul>"
-                + "<li>To show or hide these cards, tick or clear <b>Show disconnected</b> on the Home bar, right after <b>Compact view</b>.</li>"
+                + "<li>To show or hide these cards, select or clear <b>Show disconnected</b> on the Home bar, right after <b>Compact view</b>.</li>"
                 + "<li>To use a device again, plug it in. Its card turns normal at once.</li>"
                 + "</ul>"
                 + "<h4>What you see</h4>"
@@ -185,7 +185,7 @@ function topics() {
                 + "<ul>"
                 + "<li><b>Show disconnected</b> is on until you turn it off, and Home remembers your choice the next time you start the program.</li>"
                 + "<li>You can change and save its Module Setup while it is unplugged. Your changes take effect when it's reconnected.</li>"
-                + "<li>The card keeps its place in the order and in its stack, whether <b>Show disconnected</b> is ticked or not. It's right where you left it when it comes back.</li>"
+                + "<li>The card keeps its place in the order and in its stack, whether <b>Show disconnected</b> is selected or not. It's right where you left it when it comes back.</li>"
                 + "<li>Only devices with a module file get a card. The Keyboard, OSC, the Logical Device, vJoy and Xbox are always there, so they never show as not connected.</li>"
                 + "<li>To get all of these cards off Home at once, clear <b>Show disconnected</b>. <b>Undo</b> (<b>Ctrl+Z</b>) takes that back.</li>"
                 + "</ul>",
@@ -195,7 +195,7 @@ function topics() {
             id: "home-devices-edit-unplugged",
             section: "Devices",
             title: "Edit a device that isn't connected",
-            body: "<p>You can set up a stick without plugging it in. That helps when it's on another desk, being repaired or in a drawer, and you still want to change its bindings, ticks or map. Your changes take effect when it's reconnected.</p>"
+            body: "<p>You can set up a stick without plugging it in. That helps when it's on another desk, being repaired or in a drawer, and you still want to change its bindings, selections or map. Your changes take effect when it's reconnected.</p>"
                 + "<h4>How to</h4>"
                 + "<ol>"
                 + "<li>On Home, right-click the card of the device that isn't plugged in, or double-click it. Its card is grayed out and tagged <b>Not connected</b>.</li>"
@@ -205,25 +205,25 @@ function topics() {
                 + "<h4>What you see</h4>"
                 + "<ul>"
                 + "<li>Device Bindings, Module Setup, Sensitivity and the Device Mapping Editor show a line at the top: <b>This device isn't connected. You can edit it, and your changes will take effect when it's reconnected.</b></li>"
-                + "<li>In <b>Module Setup</b>, a stick the program has never seen plugged in lists only its ticked controls. A line says <b>Connect this device to view its full controls.</b></li>"
+                + "<li>In <b>Module Setup</b>, a stick the program has never seen plugged in lists only its selected controls. A line says <b>Connect this device to view its full controls.</b></li>"
                 + "<li>In lists of sticks, such as the Device Library's To list, a device that isn't plugged in ends in <b>(Not connected)</b>.</li>"
                 + "</ul>"
                 + "<h4>What you can edit</h4>"
                 + "<ul>"
                 + "<li>Its actions on <b>Device Bindings</b> and its axis settings in <b>Sensitivity…</b>.</li>"
-                + "<li>Its ticks and names in <b>Module Setup…</b>, and its map in the <b>Device Mapping Editor</b>.</li>"
+                + "<li>Its selects and names in <b>Module Setup…</b>, and its map in the <b>Device Mapping Editor</b>.</li>"
                 + "<li><b>Search this device</b>, <b>Export Device…</b>, <b>Import Device…</b> and <b>Change vJoy Output…</b>.</li>"
                 + "<li>In the Device Library, <b>Copy to Another Stick…</b>, from it and to it, and <b>Make Active</b>.</li>"
                 + "</ul>"
                 + "<h4>What needs the device</h4>"
                 + "<ul>"
-                + "<li>Its inputs in a Run, live values and bars.</li>"
+                + "<li>Its inputs while the profile is running, live values and bars.</li>"
                 + "<li>Recording a press on it, because nothing can press a control that isn't there.</li>"
                 + "<li><b>Calibration</b>, the <b>vJoy Viewer</b>, <b>Device Information</b> and <b>Swap with Another Stick…</b>.</li>"
                 + "</ul>"
                 + "<h4>Good to know</h4>"
                 + "<ul>"
-                + "<li>Until the program has seen the device plugged in once, Module Setup shows only the controls you ticked. Plug it in once to see all of them.</li>"
+                + "<li>Until the program has seen the device plugged in once, Module Setup shows only the controls you selected. Plug it in once to see all of them.</li>"
                 + "<li>If you plug the device in while a window is open, the full list comes in and your unsaved changes stay.</li>"
                 + "<li>Only a device with a module file can be edited this way. A device the program has never seen has no card.</li>"
                 + "<li>Your changes belong to the device's Windows ID. If Windows gives the stick a new ID, its bindings stay under the old one.</li>"
@@ -321,7 +321,7 @@ function topics() {
                 + "<li>Its buttons are released, its hats centered and its axes read as centered, as if you had let go.</li>"
                 + "<li>Its actions stay in the profile, and its card stays on Home.</li>"
                 + "<li>A Merge Axis or Dual Axis Deadzone that uses it recalculates its result at once, with that axis centered.</li>"
-                + "<li>If <b>Device change behavior</b> is set to stop the run, a notice names the stick that was unplugged.</li>"
+                + "<li>If <b>Device change behavior</b> is set to stop the profile, a notice names the stick that was unplugged.</li>"
                 + "<li>If you were editing it in Module Setup, your changes stay on screen. You can save them with <b>Save Module</b> even while the stick is unplugged.</li>"
                 + "</ul>"
                 + "<h4>Good to know</h4>"
@@ -351,7 +351,7 @@ function topics() {
                 + "<li>A vJoy device is left out when Windows doesn't list it, or when it uses 8-way (discrete) hats.</li>"
                 + "<li>It is also left out when two vJoy devices have the same number of axes, buttons and hats, so the program can't tell them apart.</li>"
                 + "<li><b>Device Information</b> <a href=\"open:tools.deviceInfo\">Open ›</a> still lists a left-out device, marked \"left out (see message)\".</li>"
-                + "<li>A vJoy device another program holds shows \"In use by another program\" on its card. The program tells you once per Run and tries again every 3 seconds.</li>"
+                + "<li>A vJoy device another program holds shows \"In use by another program\" on its card. The program tells you once each time the profile starts and tries again every 3 seconds.</li>"
                 + "</ul>",
             related: ["getting-started-nothing-reaches-vjoy", "home-devices-vjoy-output", "tools-device-information"]
         },
@@ -380,28 +380,28 @@ function topics() {
             id: "home-devices-input-modules",
             section: "Modules",
             title: "Set up an input module",
-            body: "<p>An input module tells the program which controls on a device you use. Only the ticked controls reach your actions, the viewers and the Auto Mapping Tool.</p>"
+            body: "<p>An input module tells the program which controls on a device you use. Only the selected controls reach your actions, the viewers and the Auto Mapping Tool.</p>"
                 + "<h4>How to</h4>"
                 + "<ol>"
                 + "<li>Right-click the card and choose <b>Module Setup…</b> (under <b>Module</b>).</li>"
-                + "<li>Press a control on the device to tick it, or tick it yourself. Untick a control you don't use.</li>"
+                + "<li>Press a control on the device to select it, or select it yourself. Clear a control you don't use.</li>"
                 + "<li>Give a control a <b>Friendly name</b> if you like.</li>"
                 + "<li>Choose <b>Save Module</b> to keep your changes, or <b>Cancel</b> to drop them.</li>"
                 + "</ol>"
                 + "<h4>Good to know</h4>"
                 + "<ul>"
                 + "<li>Module Setup also opens from <b>Tools › Device Setup › Input Module Setup</b>. <a href=\"open:tools.configureInput\">Open ›</a></li>"
-                + "<li><b>Undo</b> and <b>Redo</b> (<b>Ctrl+Z</b>, <b>Ctrl+Y</b>) step through the ticks and names, up to 100 steps, until you open another device.</li>"
-                + "<li>The program keeps a friendly name only for a ticked control.</li>"
+                + "<li><b>Undo</b> and <b>Redo</b> (<b>Ctrl+Z</b>, <b>Ctrl+Y</b>) step through the selections and names, up to 100 steps, until you open another device.</li>"
+                + "<li>The program keeps a friendly name only for a selected control.</li>"
                 + "<li>If you have unsaved changes, Cancel or closing the window asks first. So does closing the program.</li>"
                 + "<li><b>Esc</b> and <b>Enter</b> do nothing in Module Setup, because sticks can send them.</li>"
                 + "<li>A module saved while the profile runs applies at once.</li>"
                 + "<li>You can change and save a stick's module while it is unplugged (see <a href=\"topic:home-devices-edit-unplugged\">Edit a device that isn't connected</a>).</li>"
                 + "<li>A stick's calibration is kept in its input module (see <a href=\"topic:tools-calibration\">Calibrate axes</a>).</li>"
                 + "<li><b>Keyboard</b> is an input module too:<ul>"
-                + "<li>Until you save it, every key counts as ticked.</li>"
-                + "<li>Press a key that isn't listed to add it, ticked.</li>"
-                + "<li>Key actions run only for ticked keys.</li>"
+                + "<li>Until you save it, every key counts as selected.</li>"
+                + "<li>Press a key that isn't listed to add it, selected.</li>"
+                + "<li>Key actions run only for selected keys.</li>"
                 + "<li>Your typing in Windows and games is never affected.</li>"
                 + "</ul></li>"
                 + "</ul>",
@@ -434,11 +434,11 @@ function topics() {
             id: "home-devices-vjoy-output",
             section: "Modules",
             title: "Set up a vJoy output module",
-            body: "<p>Each vJoy device has an output module. Only the outputs ticked there are sent to vJoy.</p>"
+            body: "<p>Each vJoy device has an output module. Only the outputs selected there are sent to vJoy.</p>"
                 + "<h4>How to</h4>"
                 + "<ol>"
                 + "<li>Right-click the vJoy card and choose <b>Module Setup…</b> (under <b>Module</b>).</li>"
-                + "<li>Tick the axes, buttons and hats you will use.</li>"
+                + "<li>Select the axes, buttons and hats you will use.</li>"
                 + "<li>Choose <b>Save Module</b>.</li>"
                 + "</ol>"
                 + "<h4>Good to know</h4>"
@@ -446,7 +446,7 @@ function topics() {
                 + "<li>It also opens from <b>Tools › Device Setup › Output Module Setup</b>. <a href=\"open:tools.configureOutput\">Open ›</a> With the Xbox card selected, it opens Xbox Setup.</li>"
                 + "<li>Saving an output module also saves the profile, if the profile has a file. If the profile has unfinished actions, the program doesn't save it, and the window tells you.</li>"
                 + "<li>The vJoy driver sets the most a device can have. The output module sets what the program may use.</li>"
-                + "<li>An action that sends to an output that isn't ticked sends nothing. The program keeps it and marks it <b>(not claimed)</b>. Tick the output to make it work.</li>"
+                + "<li>An action that sends to an output that isn't selected sends nothing. The program keeps it and marks it <b>(not claimed)</b>. Select the output to make it work.</li>"
                 + "<li>A module saved while the profile runs applies at once.</li>"
                 + "<li>A profile with Map to vJoy actions opens on a PC without vJoy, and keeps those actions.</li>"
                 + "<li>A vJoy device set to <b>Input</b> under <b>vJoy Behavior</b> on the <b>vJoy</b> page of Options is listed with your sticks. <a href=\"show:optionpage/vjoy\">Show me ›</a></li>"
@@ -458,7 +458,7 @@ function topics() {
             id: "home-devices-xbox-output",
             section: "Modules",
             title: "Xbox output module",
-            body: "<p>The program's Xbox pads are virtual Xbox 360 pads from the <b>ViGEmBus</b> driver (a driver that lets games see an Xbox 360 controller). Each pad passes every control straight to the driver, so there is nothing to tick. One Xbox card on Home stands for all of them.</p>"
+            body: "<p>The program's Xbox pads are virtual Xbox 360 pads from the <b>ViGEmBus</b> driver (a driver that lets games see an Xbox 360 controller). Each pad passes every control straight to the driver, so there is nothing to select. One Xbox card on Home stands for all of them.</p>"
                 + "<h4>How to</h4>"
                 + "<ol>"
                 + "<li>To set how many pads are on, right-click the Xbox card and choose <b>Xbox Setup…</b>.</li>"
@@ -482,7 +482,7 @@ function topics() {
                 + "<h4>Good to know</h4>"
                 + "<ul>"
                 + "<li>Pad 1 is <b>Xbox 360 Controller</b>; pads 2-4 are Xbox 360 2, Xbox 360 3 and Xbox 360 4.</li>"
-                + "<li>Lowering the number unplugs the extra pads at once, also during a Run.</li>"
+                + "<li>Lowering the number unplugs the extra pads at once, also while the profile is running.</li>"
                 + "<li>If you lower the number while a pad you turn off still has Map to Xbox actions, Xbox Setup lists them and asks first.<ul>"
                 + "<li><b>Yes</b> keeps them, marked with a red ⚠, until you move them to a pad that is on or raise the number again.</li>"
                 + "</ul></li>"
@@ -492,7 +492,7 @@ function topics() {
                 + "<li>A pad appears when a Map to Xbox action first sends to it while the profile runs. It disappears when the profile stops. The program never sends to a pad that is off in Xbox Setup.</li>"
                 + "<li>Each section opens the first time, and the program remembers which ones you fold. With no pad bound yet, the page says so.</li>"
                 + "<li>Use the arrow beside a control to show or hide its input lines. The type filter offers Sticks, Triggers, Buttons and D-Pad.</li>"
-                + "<li><b>Show only bound controls</b> is ticked at first, and the program remembers your choice.</li>"
+                + "<li><b>Show only bound controls</b> is selected at first, and the program remembers your choice.</li>"
                 + "<li><b>Appearance…</b> on the bar under the toolbar changes how the list looks; its <b>Live</b> section turns the bars and dots on or off.</li>"
                 + "<li>The section headings look like the list's group rows. <b>Group</b> in Appearance changes them; <b>Space between groups</b> sets the space between pads.</li>"
                 + "</ul>",
@@ -502,7 +502,7 @@ function topics() {
             id: "home-devices-module-files",
             section: "Modules",
             title: "Module files",
-            body: "<p>Each device has its own module file, kept apart from your profiles. It holds the device's ticked controls, friendly names, image, device map, Appearance and calibration.</p>"
+            body: "<p>Each device has its own module file, kept apart from your profiles. It holds the device's selected controls, friendly names, image, device map, Appearance and calibration.</p>"
                 + "<h4>What you see</h4>"
                 + "<p>In Module Setup, the <b>Module File</b> part shows the <b>Device folder</b>. It reads \"(not saved yet)\" until the file exists. It offers:</p>"
                 + "<table>"
@@ -517,7 +517,7 @@ function topics() {
                 + "<ul>"
                 + "<li>For an input device, the <b>Device Image</b> box sets the device image: <b>Add Device Image…</b> (or <b>Change Device Image…</b>) and <b>Remove Device Image</b>.</li>"
                 + "<li>The device image shows ahead of the image made from the device map's background. Nothing changes until you choose <b>Save Module</b>.</li>"
-                + "<li><b>Tick All</b> and <b>Clear All</b>, at the bottom right of Module Setup, tick or clear every input on screen. Nothing is saved until you choose <b>Save Module</b>, and each is one Undo step.</li>"
+                + "<li><b>Select All</b> and <b>Clear All</b>, at the bottom right of Module Setup, select or clear every input on screen. Nothing is saved until you choose <b>Save Module</b>, and each is one Undo step.</li>"
                 + "<li>Axes carry the same name in Module Setup, History and the vJoy Viewer's <b>Axes over time</b> (for example <b>X Axis</b>). If you gave an axis a name, that name comes first.</li>"
                 + "<li>For a vJoy output, <b>Add Background Image…</b> adds an image at the bottom of the device map's background.</li>"
                 + "<li>When the stick still opens a file of another name, a note says so. Import that file to copy it here.</li>"
@@ -533,7 +533,7 @@ function topics() {
                 + "<h4>How to</h4>"
                 + "<ol>"
                 + "<li>In Module Setup, open <b>Module File</b>.</li>"
-                + "<li>Choose a file under <b>Import from</b>, or choose <b>Browse for File</b>. If you have unsaved ticks, it asks first.</li>"
+                + "<li>Choose a file under <b>Import from</b>, or choose <b>Browse for File</b>. If you have unsaved selections, it asks first.</li>"
                 + "<li>Read the message line under Module File. It says what was imported.</li>"
                 + "<li>To take the import back, click the message's <b>Undo</b> link. The previous file comes back. Pictures the import copied in are removed, and so is a device folder it made.</li>"
                 + "</ol>"
@@ -580,7 +580,7 @@ function topics() {
                 + "<h4>How to</h4>"
                 + "<ol>"
                 + "<li>On the <b>Export</b> tab, pick the device.</li>"
-                + "<li>Under <b>Actions in these modes</b>, untick any modes you want to leave out. The row lists the device's actions in each mode. If no profile is open, the row doesn't appear and the window says the file won't include any actions.</li>"
+                + "<li>Under <b>Actions in these modes</b>, clear any modes you want to leave out. The row lists the device's actions in each mode. If no profile is open, the row doesn't appear and the window says the file won't include any actions.</li>"
                 + "<li>Fill in <b>Made by</b> and <b>Note</b>. Whoever imports the file sees them.</li>"
                 + "<li>Choose <b>Export…</b> and pick where to save it.</li>"
                 + "<li>To find the file later, choose <b>Show Folder</b>.</li>"
@@ -589,7 +589,7 @@ function topics() {
                 + "<ul>"
                 + "<li>A card's <b>Export Device…</b> opens this window on the Export tab, with that device picked. Otherwise it opens on the first device that can be exported.</li>"
                 + "<li>For a walk through the whole trip, see <a href=\"topic:home-devices-share-device\">Share a device with someone</a>.</li>"
-                + "<li>The file holds the device folder (its module file and images) and its actions in the ticked modes.</li>"
+                + "<li>The file holds the device folder (its module file and images) and its actions in the selected modes.</li>"
                 + "<li>It also holds the output modules those actions send to, with their images. That includes a vJoy or Xbox pad used only inside a Macro or a Condition.</li>"
                 + "<li>Every image the setup uses goes into the file, including images kept outside the device's folder. If the program can't read an image, the message after Export names it.</li>"
                 + "<li>The sounds the actions use go into the file too. If the program can't read a sound, the message after Export names it.</li>"
@@ -598,7 +598,7 @@ function topics() {
                 + "<li>Pictures lose the details that cameras and programs hide in them, such as where a photo was taken. The picture itself doesn't change.</li>"
                 + "<li>A keyboard's chosen keys, the Logical Device and OSC inputs the actions use, and the targets of Send OSC actions go into the file too.</li>"
                 + "<li>The window follows the open profile. Opening another profile, or plugging in or renaming a device, updates the modes and the list.</li>"
-                + "<li>The size shown counts everything the ticked modes will write. If a device is too big for one file (the limit is 64 MB), the program refuses before it writes anything. It never replaces your earlier file with one that can't be opened.</li>"
+                + "<li>The size shown counts everything the selected modes will write. If a device is too big for one file (the limit is 64 MB), the program refuses before it writes anything. It never replaces your earlier file with one that can't be opened.</li>"
                 + "<li>The file leaves out actions that aren't finished, such as a Play Sound with no sound chosen, and the message after Export names them. It also leaves out an input with no finished action, so an import never replaces a working input with an empty one.</li>"
                 + "<li>An axis calibration is left out when the axis isn't one of the checked controls, and the message says so.</li>"
                 + "<li>A vJoy is always named by its number, such as <b>vJoy 1</b>.</li>"
@@ -618,7 +618,7 @@ function topics() {
                 + "<ol>"
                 + "<li>Open <b>Export / Import Device</b> <a href=\"open:tools.devicePack\">Open ›</a>, then open the <b>Import</b> tab and choose <b>Choose File…</b>.</li>"
                 + "<li>Choose <b>As a new device</b>, or choose <b>Onto an existing device</b> and pick the device under <b>Put it on</b>.</li>"
-                + "<li>Tick the parts to bring in.</li>"
+                + "<li>Select the parts to bring in.</li>"
                 + "<li>Choose <b>Import</b> and read the warning. Choose <b>Link…</b> beside a program you trust, then confirm. See <a href=\"topic:home-devices-device-pack-import-warning\">What the import warning lists</a>.</li>"
                 + "<li>Read the message line. It says what was imported and has a <b>Restore Import</b> link.</li>"
                 + "</ol>"
@@ -647,9 +647,9 @@ function topics() {
                 + "<li>The file's <b>Made by</b> and <b>Note</b> show above the list.</li>"
                 + "<li>With <b>Onto an existing device</b>:<ul>"
                 + "<li>Import adds the file's checked controls, including a keyboard's chosen keys, and never unchecks one of yours.</li>"
-                + "<li>Each ticked mode under <b>Actions in these modes</b> replaces the device's actions in that mode.</li>"
+                + "<li>Each selected mode under <b>Actions in these modes</b> replaces the device's actions in that mode.</li>"
                 + "<li>Other parts replace only what they hold. Other modes and devices are left alone.</li>"
-                + "<li><b>Device image</b> (ticked at first) brings the file's device image. Untick it to keep yours.</li>"
+                + "<li><b>Device image</b> (selected at first) brings the file's device image. Clear it to keep yours.</li>"
                 + "<li>Each output module has an <b>Output name on this machine</b> box. Use <b>Open All</b> and <b>Close All</b> to fold the sections.</li>"
                 + "<li>Calibration of an axis that isn't one of the checked controls is left out, and the message says so.</li>"
                 + "</ul></li>"
@@ -690,7 +690,7 @@ function topics() {
                 + "<li>Actions that pointed at the original stick now point at the stick you import onto. An action that names another device keeps that device and says \"Uses another device\".</li>"
                 + "<li>When an output moves to another vJoy or Xbox pad, every action follows, including actions inside a Macro or a Condition.</li>"
                 + "<li>The import creates missing modes under their parent, or under Default when the parent isn't here. The warning names any Change Mode action that points to a mode that isn't here.</li>"
-                + "<li>Tick <b>Create the missing Logical Device inputs</b> to add the ones the file's actions need. The warning lists missing OSC inputs as \"Will be added to OSC\", and the import creates them in the same step.</li>"
+                + "<li>Select <b>Create the missing Logical Device inputs</b> to add the ones the file's actions need. The warning lists missing OSC inputs as \"Will be added to OSC\", and the import creates them in the same step.</li>"
                 + "<li>The import matches Send OSC targets by ID, then by name, and adds them to OSC when they aren't here.</li>"
                 + "<li>The import changes the open profile but doesn't save it. Save the profile to keep the new actions.</li>"
                 + "<li>If no profile is open, the program imports the files but not the actions, and the message says so in red.</li>"
@@ -762,7 +762,7 @@ function topics() {
             id: "home-devices-q-input-missing",
             section: "Common questions",
             title: "Why doesn't an input show on the Device Bindings page?",
-            body: "<p>Only the inputs ticked in the device's input module show. Tick it in Module Setup. See <a href=\"topic:home-devices-input-modules\">Set up an input module</a>.</p>",
+            body: "<p>Only the inputs selected in the device's input module show. Select it in Module Setup. See <a href=\"topic:home-devices-input-modules\">Set up an input module</a>.</p>",
             related: ["home-devices-input-modules"]
         },
         {
@@ -776,7 +776,7 @@ function topics() {
             id: "home-devices-q-not-claimed",
             section: "Common questions",
             title: "What does \"(not claimed)\" mean?",
-            body: "<p>That output isn't ticked in its output module, so nothing is sent to it. See <a href=\"topic:home-devices-vjoy-output\">Set up a vJoy output module</a>.</p>",
+            body: "<p>That output isn't selected in its output module, so nothing is sent to it. See <a href=\"topic:home-devices-vjoy-output\">Set up a vJoy output module</a>.</p>",
             related: ["home-devices-vjoy-output"]
         },
         {

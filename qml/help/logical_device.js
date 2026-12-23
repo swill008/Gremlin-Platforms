@@ -36,7 +36,7 @@ function topics() {
                 + _good([
                     "Controls are named by type and number: Button 1, Axis 1, Hat 1.",
                     "You can't edit it while the profile runs; the page says \"Profile running: stop it to edit\".",
-                    "At Stop and at the start of each Run, its axes go to 0, buttons go up and hats go to center. See <a href=\"topic:getting-started-what-stop-releases\">What Stop lets go of</a>.",
+                    "At Stop and each time the profile starts, its axes go to 0, buttons go up and hats go to center. See <a href=\"topic:getting-started-what-stop-releases\">What Stop lets go of</a>.",
                     "Its card always shows on <a href=\"topic:home-devices-home\">Home</a>.",
                     "To give its card an image, right-click the card and choose <b>Add Device Image…</b> in the menu's <b>Device</b> section. Later you can choose <b>Change Device Image…</b> or <b>Remove Device Image</b>.",
                     "Every profile uses the same Logical Device; see " + _link("logical-device-saved", "Where the Logical Device is saved") + "."
@@ -192,11 +192,11 @@ function topics() {
                 + "<h4>How to</h4>"
                 + "<ol>"
                 + "<li>Right-click the control and choose <b>Assign Hardware</b>.<ul>"
-                + "<li>It lists the physical controls of the same type that are ticked in their device's <a href=\"topic:home-devices-input-modules\">Module Setup</a>.</li>"
+                + "<li>It lists the physical controls of the same type that are selected in their device's <a href=\"topic:home-devices-input-modules\">Module Setup</a>.</li>"
                 + "<li>For a button, it lists keyboard keys and OSC addresses too.</li>"
                 + "</ul></li>"
                 + "<li>Type in <b>Search</b> to filter the list.</li>"
-                + "<li>Tick a control. It gets a " + _link("device-bindings-actions-map-to-logical-device", "Map to Logical Device") + " action in the current mode.</li>"
+                + "<li>Select a control. It gets a " + _link("device-bindings-actions-map-to-logical-device", "Map to Logical Device") + " action in the current mode.</li>"
                 + "</ol>"
                 + "<h4>What you see</h4>"
                 + "<p>The control shows its source on a row under it. Turn on <b>Show written by</b> in <b>Appearance…</b> to see it.</p>"
@@ -205,8 +205,8 @@ function topics() {
                 + "<li>You can invert a button with <b>Invert</b>.</li>"
                 + "</ul>"
                 + _good([
-                    "To remove the link, untick the control.",
-                    "You can tick two physical controls for one Logical Device control. Their values aren't added up, because the newest one wins. An axis takes whichever stick moved last, and a button is released when either source is released.",
+                    "To remove the link, clear the control.",
+                    "You can select two physical controls for one Logical Device control. Their values aren't added up, because the newest one wins. An axis takes whichever stick moved last, and a button is released when either source is released.",
                     "To combine two axes into one value, put a " + _link("device-bindings-actions-merge-axis", "Merge Axis") + " on one of the stick axes, and add Map to Logical Device inside it.",
                     "Assign Hardware only picks what feeds the control; it never lists vJoy or Xbox. To send on, see " + _link("logical-device-send-to-xbox-vjoy", "Send a control to Xbox or vJoy") + "."
                 ]),
@@ -247,7 +247,7 @@ function topics() {
                 + "</ol>"
                 + "<h4>Example: send to vJoy</h4>"
                 + "<ol>"
-                + "<li>Tick the vJoy outputs you will use in " + _link("home-devices-vjoy-output", "Output Module Setup") + " <a href=\"show:menu/Tools/Device Setup/Output Module Setup\">Show me ›</a>, then choose <b>Save Module</b>. The output list offers only ticked outputs.</li>"
+                + "<li>Select the vJoy outputs you will use in " + _link("home-devices-vjoy-output", "Output Module Setup") + " <a href=\"show:menu/Tools/Device Setup/Output Module Setup\">Show me ›</a>, then choose <b>Save Module</b>. The output list offers only selected outputs.</li>"
                 + "<li>Right-click Axis 1 on the Logical Device and choose <b>Add Action</b>.</li>"
                 + "<li>Choose <b>Map to vJoy</b>, pick the vJoy device, then an axis (for example X). Choose <b>OK</b>.</li>"
                 + "<li>Save the profile and choose <b>Run</b> <a href=\"show:toolbar/Run\">Show me ›</a>; see " + _link("getting-started-run", "Run and Stop") + ".</li>"
@@ -313,7 +313,7 @@ function topics() {
             id: "logical-device-q-feed",
             section: questions,
             title: "How do I get my stick's buttons onto the Logical Device?",
-            body: "<p>Right-click a Logical Device control, choose <b>Assign Hardware</b> and tick the stick's control.</p>",
+            body: "<p>Right-click a Logical Device control, choose <b>Assign Hardware</b> and select the stick's control.</p>",
             related: ["logical-device-assign-hardware"]
         },
         {
@@ -330,7 +330,7 @@ function topics() {
                 + _good([
                     "The count follows each input through the chain, so the program stops a slow loop too, even one that runs through a macro.",
                     "Fast presses on a button that isn't in a loop are never stopped.",
-                    "The notice names the loop, for example \"Axis 1 → Axis 1\". It shows once per Run, and one warning goes to <b>user.log</b>.",
+                    "The notice names the loop, for example \"Axis 1 → Axis 1\". It shows once each time the profile starts, and one warning goes to <b>user.log</b>.",
                     "Map to Logical Device never offers the control it sits on; see " + _link("device-bindings-actions-map-to-logical-device", "Map to Logical Device") + ".",
                     "If a saved action targets its own control, the picker marks it \"(this control: blocked by the loop guard)\". Pick another control."
                 ]),
