@@ -343,7 +343,7 @@
           },
           {
             "key": "global/general/refresh-axis-on-activation",
-            "title": "Refresh axes when Run starts",
+            "title": "Refresh axes when the profile starts",
             "section": "General",
             "group": "Devices",
             "type": "bool",
@@ -367,15 +367,6 @@
             "type": "bool",
             "value": true,
             "description": "The switch."
-          },
-          {
-            "key": "global/general/debug",
-            "title": "Diagnostic logs",
-            "section": "General",
-            "group": "Diagnostics",
-            "type": "string",
-            "value": "text",
-            "description": "Logs."
           },
           {
             "key": "global/history/keep-days",
@@ -423,6 +414,15 @@
               "Keep running",
               "Load the default profile"
             ]
+          },
+          {
+            "key": "global/general/debug",
+            "title": "Diagnostic logs",
+            "section": "Logs",
+            "group": "",
+            "type": "string",
+            "value": "text",
+            "description": "Logs."
           }
         ]
       }
@@ -435,7 +435,7 @@
       "answer": {
         "ok": {
           "key": "global/general/refresh-axis-on-activation",
-          "title": "Refresh axes when Run starts",
+          "title": "Refresh axes when the profile starts",
           "section": "General",
           "group": "Devices",
           "type": "bool",
@@ -568,8 +568,8 @@
         "ok": {
           "key": "global/general/debug",
           "title": "Diagnostic logs",
-          "section": "General",
-          "group": "Diagnostics",
+          "section": "Logs",
+          "group": "",
           "type": "string",
           "value": "text",
           "description": "Logs."
@@ -635,7 +635,7 @@
       "answer": {
         "ok": {
           "key": "global/general/refresh-axis-on-activation",
-          "title": "Refresh axes when Run starts",
+          "title": "Refresh axes when the profile starts",
           "section": "General",
           "group": "Devices",
           "type": "bool",
@@ -659,7 +659,7 @@
       "answer": {
         "ok": {
           "key": "global/general/refresh-axis-on-activation",
-          "title": "Refresh axes when Run starts",
+          "title": "Refresh axes when the profile starts",
           "section": "General",
           "group": "Devices",
           "type": "bool",
@@ -683,7 +683,7 @@
       "answer": {
         "ok": {
           "key": "global/general/refresh-axis-on-activation",
-          "title": "Refresh axes when Run starts",
+          "title": "Refresh axes when the profile starts",
           "section": "General",
           "group": "Devices",
           "type": "bool",
@@ -707,7 +707,7 @@
       "answer": {
         "ok": {
           "key": "global/general/refresh-axis-on-activation",
-          "title": "Refresh axes when Run starts",
+          "title": "Refresh axes when the profile starts",
           "section": "General",
           "group": "Devices",
           "type": "bool",
@@ -729,7 +729,7 @@
         "value": 2
       },
       "answer": {
-        "error": "'Refresh axes when Run starts' is on or off: true or false.",
+        "error": "'Refresh axes when the profile starts' is on or off: true or false.",
         "code": "bad_args"
       }
     },
@@ -740,7 +740,7 @@
         "value": 1.5
       },
       "answer": {
-        "error": "'Refresh axes when Run starts' is on or off: true or false.",
+        "error": "'Refresh axes when the profile starts' is on or off: true or false.",
         "code": "bad_args"
       }
     },
@@ -751,7 +751,7 @@
         "value": "maybe"
       },
       "answer": {
-        "error": "'Refresh axes when Run starts' is on or off: true or false.",
+        "error": "'Refresh axes when the profile starts' is on or off: true or false.",
         "code": "bad_args"
       }
     },
@@ -764,7 +764,7 @@
         ]
       },
       "answer": {
-        "error": "'Refresh axes when Run starts' is on or off: true or false.",
+        "error": "'Refresh axes when the profile starts' is on or off: true or false.",
         "code": "bad_args"
       }
     },
@@ -1159,8 +1159,8 @@
         "ok": {
           "key": "global/general/debug",
           "title": "Diagnostic logs",
-          "section": "General",
-          "group": "Diagnostics",
+          "section": "Logs",
+          "group": "",
           "type": "string",
           "value": "text",
           "description": "Logs."

@@ -95,11 +95,11 @@ def test_highlight_speed_starts_slow_and_a_pick_is_kept(
 
 def test_log_level_starts_warning_and_is_one_setting(program: Program, ui: Ui) -> None:
     levels = ("Off", "ALL", "Info", "Warning", "Error")
-    open_page(ui, "General")
+    open_page(ui, "Logs")
     assert checked(ui, *levels) == [False, False, False, True, False]
     ui.act(TITLE, "options.logLevel.set", level="Error")
     assert checked(ui, *levels) == [False, False, False, False, True]
-    reopen(ui, "General")
+    reopen(ui, "Logs")
     assert checked(ui, *levels) == [False, False, False, False, True]
 
 
@@ -123,8 +123,8 @@ def test_the_option_rows_are_on_their_pages(program: Program, ui: Ui) -> None:
     )
     checked(ui, "Ignore Windows display scaling")
     checked(ui, "Slow", "Medium", "Fast")
-    general = open_page(ui, "General")
-    assert "Diagnostic logs" in texts(general)
+    logs = open_page(ui, "Logs")
+    assert "Diagnostic logs" in texts(logs)
     checked(ui, "Off", "ALL", "Info", "Warning", "Error")
 
 
@@ -225,7 +225,7 @@ def test_search_finds_the_page_of_every_shown_setting(program: Program, ui: Ui) 
     # Words from each group title, setting name and description of every page
     # give a result, and the word is among the texts shown (the page's own
     # matching; the old test compared the model's with the page's).
-    pages = ("General", "Interface", "Actions", "Profiles", "Home", "Folders")
+    pages = ("General", "Interface", "Actions", "Profiles", "Home", "Folders", "Logs")
     asked = 0
     for page in pages:
         words = page_words(ui, page)
