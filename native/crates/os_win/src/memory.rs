@@ -194,6 +194,23 @@ fn process_times() -> (u64, f64) {
     (ticks(created), cpu_seconds_of(ticks(kernel), ticks(user)))
 }
 
+/// The moment Windows created this process (the loader's start, before `main`), or `None`
+/// when `GetProcessTimes` fails. The start-up figure counts from here (01 S230).
+pub fn process_created() -> Option<std::time::SystemTime> {
+    let (created, _) = process_times();
+    system_time_of(created)
+}
+
+/// Ticks between 1601-01-01 and 1970-01-01 (100 ns units).
+const UNIX_EPOCH_TICKS: u64 = 116_444_736_000_000_000;
+
+/// A Windows file time (100 ns ticks since 1601) as a `SystemTime`; `None` for 0 (no time) or
+/// a time before 1970.
+pub(crate) fn system_time_of(ticks: u64) -> Option<std::time::SystemTime> {
+    let since_unix = ticks.checked_sub(UNIX_EPOCH_TICKS).filter(|_| ticks != 0)?;
+    std::time::UNIX_EPOCH.checked_add(std::time::Duration::from_nanos(since_unix.checked_mul(100)?))
+}
+
 fn now_ticks() -> u64 {
     // SAFETY: no arguments; reads the system clock.
     ticks(unsafe { GetSystemTimeAsFileTime() })
