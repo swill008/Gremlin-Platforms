@@ -456,7 +456,8 @@ class Run:
                 # A connection left idle may have been closed by the program:
                 # open a new one before the exit call.
                 self.client.close()
-                self.client = ctl.connect(endpoint=Path(self.a.home) / DATA / "api" / "endpoint.json")
+                endpoint = Path(self.a.home) / DATA / "api" / "endpoint.json"
+                self.client = ctl.connect(endpoint=endpoint)
                 self.call("program.exit", discard=True)
                 self.client.close()
         except ctl.ClientError:

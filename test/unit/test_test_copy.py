@@ -184,7 +184,9 @@ def test_stop_kills_only_its_own_process_after_the_time_limit(tmp_path):
     assert killed == [True]
 
 
-def test_start_points_the_copy_at_the_res_folder_beside_the_program(tmp_path, monkeypatch):
+def test_start_points_the_copy_at_the_res_folder_beside_the_program(
+    tmp_path: pathlib.Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     """Deploy layout <deploy>/app/gremlin_app.exe + <deploy>/res: the copy gets
     GREMLIN_RESOURCE_DIR (without it: 'qml/Main.qml was not found')."""
     (tmp_path / "res" / "qml").mkdir(parents=True)
@@ -192,7 +194,10 @@ def test_start_points_the_copy_at_the_res_folder_beside_the_program(tmp_path, mo
     (tmp_path / "app").mkdir()
     exe = tmp_path / "app" / "gremlin_app.exe"
     assert test_copy.resource_dir_for(exe) == tmp_path / "res"
-    assert test_copy.resource_dir_for(tmp_path / "other" / "x" / "gremlin_app.exe") is None
+    other = tmp_path / "other" / "x" / "gremlin_app.exe"
+    assert test_copy.resource_dir_for(other) is None
+    monkeypatch.setattr(test_copy, "check_home", lambda h: h)  # tmp_path may be on C:
+    monkeypatch.setenv("USERPROFILE", str(tmp_path / "profile"))
     monkeypatch.delenv("GREMLIN_RESOURCE_DIR", raising=False)
     seen = {}
 
