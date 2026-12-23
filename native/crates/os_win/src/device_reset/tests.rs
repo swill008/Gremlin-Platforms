@@ -542,7 +542,7 @@ fn the_report_logs_traces_and_updates_the_tester_as_python_does() {
     for case in cases {
         let fail = case["fail"].as_str();
         let env = Recorder {
-            tracing: case["tracing"].as_bool().expect("t") && case["ticked"].as_bool().expect("k"),
+            tracing: case["tracing"].as_bool().expect("t") && case["selected"].as_bool().expect("k"),
             wants: Some(if fail == Some("running") {
                 Err("boom running".into())
             } else {

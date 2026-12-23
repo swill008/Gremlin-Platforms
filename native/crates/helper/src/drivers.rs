@@ -342,7 +342,7 @@ pub fn axis_label(name: &str) -> String {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct VJoyDevice {
     pub id: i64,
-    /// Ticked axis names, in `VJOY_AXES` order (unknown names last, sorted).
+    /// Selected axis names, in `VJOY_AXES` order (unknown names last, sorted).
     pub axes: Vec<String>,
     pub buttons: i64,
     pub hats: i64,
@@ -1092,7 +1092,7 @@ pub fn alike_devices(devices: &[VJoyDevice]) -> Vec<Vec<i64>> {
     groups
 }
 
-/// False when `name` is the device's only ticked axis (vJoyConfig without -a would give
+/// False when `name` is the device's only selected axis (vJoyConfig without -a would give
 /// the device every axis).
 pub fn can_untick_axis(device: &VJoyDevice, name: &str) -> bool {
     !(device.axes.iter().any(|a| a == name) && device.axes.len() <= 1)

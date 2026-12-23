@@ -5,12 +5,12 @@
 //! is one owner call, in this order:
 //!
 //! * [`register_settings`], then [`tidy_settings`]: every setting registered and the data
-//!   folders made; the trace's own settings attached before `purge_unused` (or the saved ticks
+//!   folders made; the trace's own settings attached before `purge_unused` (or the saved selections
 //!   go), then `purge_unused`.
 //! * [`restore_trace`]: Keep tracing on turns tracing back on (S186), once the logs are open;
-//!   then, while Response Times' Startup tick is on (S230), the settings step and the one figure
+//!   then, while Response Times' Startup checkbox is selected (S230), the settings step and the one figure
 //!   from the process start to here. The later start steps (`startup.*`) are written one line
-//!   each by [`StartStep`], only while tracing is on and Startup is ticked.
+//!   each by [`StartStep`], only while tracing is on and Startup is selected.
 //! * [`apply_hidhide_on_start`]: the saved HidHide setup, unless off-screen.
 //! * [`process_cmd_args`], [`announce_start_notices`]: after `Main.qml` loads, the command line
 //!   (`--profile`, `--enable`; S7-S10, S85) then the notices of the settings owner and the
@@ -537,7 +537,7 @@ pub(crate) fn register_settings(
     Ok(())
 }
 
-/// The trace's own settings, then `purge_unused`: attached before the purge, so a saved tick or
+/// The trace's own settings, then `purge_unused`: attached before the purge, so a saved selection or
 /// Keep tracing on is not taken for a setting nobody registered.
 pub(crate) fn tidy_settings(
     config: &Arc<Config>,
@@ -595,7 +595,7 @@ pub(crate) fn update_action_priorities(config: &Config) {
 }
 
 /// `trace_model.start()` (S186): with Keep tracing on, tracing and its rows come back. Then, only
-/// while Startup is ticked (01 S230, setting 1 a): the step of the settings read (`settings_took`,
+/// while Startup is selected (01 S230, setting 1 a): the step of the settings read (`settings_took`,
 /// measured before the logs were open) and the one figure from the process start to now.
 pub(crate) fn restore_trace(tracer: &Tracer, process_start: SystemTime, settings_took: Duration) {
     tracer.restore_at_start();
@@ -605,7 +605,7 @@ pub(crate) fn restore_trace(tracer: &Tracer, process_start: SystemTime, settings
     trace_response::startup_figure(tracer, process_start);
 }
 
-/// Whether the start steps are kept: tracing is on and Response Times' Startup is ticked.
+/// Whether the start steps are kept: tracing is on and Response Times' Startup is selected.
 fn startup_on(tracer: &Tracer) -> bool {
     tracer.enabled() && tracer.response_ticked().contains(&Part::Startup)
 }

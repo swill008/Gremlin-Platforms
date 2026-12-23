@@ -14,7 +14,7 @@ pub(super) const AREA: &str = "log-when-not-responding";
 pub(super) const CHECK: &str = "Log When Not Responding";
 const SOURCE: &str = "the setting Options \u{203a} General \u{203a} Diagnostics \u{203a} Log When \
                       Not Responding";
-pub(super) const ON_FIX: &str = "Options \u{203a} General \u{203a} Diagnostics: untick Log When \
+pub(super) const ON_FIX: &str = "Options \u{203a} General \u{203a} Diagnostics: clear Log When \
                                  Not Responding once the freeze it was for is found.";
 
 pub(super) fn checks(config: &Arc<Config>) -> Vec<DoctorCheck> {

@@ -452,7 +452,7 @@ pub(crate) fn install_program(inputs: MapperInputs) {
     let for_env = Arc::clone(&profile);
     let create_env: Arc<dyn Fn(InputType) -> CreateEnv + Send + Sync> =
         Arc::new(move |behavior| for_env.create_env(behavior));
-    // 15 S16: a plugin's binding ticks its vJoy output through the same module lists and
+    // 15 S16: a plugin's binding selects its vJoy output through the same module lists and
     // claim writer (`plugin_host::program::ProgramClaims`).
     *lock(claim_world_slot()) = Some(Arc::new(AppMapperWorld {
         lists: RustAutoMappingBackend::new(Arc::clone(&registry)),

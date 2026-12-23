@@ -190,7 +190,7 @@ impl Job {
                 return Err(CallError::new("The replay was stopped.", Code::NotReady));
             }
             if !(run_active)() {
-                return Err(CallError::new("The Run stopped.", Code::NotReady));
+                return Err(CallError::new("The profile stopped running.", Code::NotReady));
             }
             let now = clock.monotonic();
             if now >= due {

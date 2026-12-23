@@ -6,7 +6,7 @@
 //! no hooks and no restart.
 //!
 //! Both only read and run on the window thread (the census reads types there). The census is
-//! counted only while Memory › QML objects is ticked with Tracing on, or from the start with
+//! counted only while Memory › QML objects is selected with Tracing on, or from the start with
 //! `--qml-census`; a call never starts it (`not_ready` while it is off).
 
 use std::sync::Arc;
@@ -21,7 +21,7 @@ const TOP_DEFAULT: usize = 20;
 const TOP_MAX: usize = 200;
 
 /// The answer while the census is off.
-pub(crate) const OFF_TEXT: &str = "The census is off: tick Memory \u{203a} QML objects and turn \
+pub(crate) const OFF_TEXT: &str = "The census is off: select Memory \u{203a} QML objects and turn \
                                    Tracing on, or start with --qml-census.";
 
 /// What the calls need of the census (the program: Qt's; tests: a fake). Window thread.
@@ -125,7 +125,7 @@ pub(crate) fn register_over(api: &ControlApi, census: Arc<dyn Census>) {
         CallSpec::new(
             "QML objects made, ended and alive by type and file since the mark {mark?, since?, \
              top?}; mark: true sets the mark. Needs the census on (Memory \u{203a} QML objects \
-             ticked with Tracing on, or --qml-census).",
+             selected with Tracing on, or --qml-census).",
         )
         .reads()
         .main_thread()

@@ -228,7 +228,7 @@ pub(super) fn register(api: &ControlApi, engine: &Arc<Engine>) {
     add(
         "test.restore",
         CallSpec::new(
-            "Test mode: puts a snapshot back {name}: windows closed and the Run stopped first.",
+            "Test mode: puts a snapshot back {name}: windows closed and the profile stopped first.",
         )
         .timeout(LONG_TIMEOUT)
         .arg("name", name()),

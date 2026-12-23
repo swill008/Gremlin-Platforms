@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The Trace tab's Plugin activity row (15 S55; 01 S225): while it is ticked, an event given
+//! The Trace tab's Plugin activity row (15 S55; 01 S225): while it is selected, an event given
 //! to a plugin or script, a call and the time it took, an error or exception, and events
 //! dropped each write one PLUGIN line, named by the plugin or script in the line's control
-//! column. Unticked, each hook costs one atomic load ([`Tracer::row_on`]) and builds, reads
+//! column. Cleared, each hook costs one atomic load ([`Tracer::row_on`]) and builds, reads
 //! and keeps nothing. The lines are Trace lines only: never History.
 //!
 //! The plugin host's worker ([`crate::plugin_host::worker`]) writes a step's line after each
@@ -120,7 +120,7 @@ pub(crate) fn script(tracer: &Tracer, name: &str, what: &str, took: Duration, er
 }
 
 /// A call or event the plugin did not get: `what` names it ("event devices", "tick"; built
-/// only when the row is ticked) and `reason` says why ("too many waiting", "a newer one
+/// only when the row is selected) and `reason` says why ("too many waiting", "a newer one
 /// replaced it").
 pub(crate) fn dropped(tracer: &Tracer, plugin: &str, what: impl FnOnce() -> String, reason: &str) {
     if !tracer.row_on(Row::PluginActivity) {

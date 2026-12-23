@@ -302,7 +302,7 @@ impl World for AppWorld {
             });
         }
         // A device that isn't plugged in: what its module keeps (03 S150). Buttons and hats
-        // are counted up to their highest id, so every ticked control has an index.
+        // are counted up to their highest id, so every selected control has an index.
         let known = controls.of(&upper, "")?;
         let top = |ids: &[u32]| i64::from(ids.iter().copied().max().unwrap_or(0));
         Some(DeviceInfo {

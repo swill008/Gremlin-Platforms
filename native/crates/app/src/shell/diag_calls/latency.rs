@@ -18,7 +18,7 @@ pub(super) fn perf_latency(
     let engine = p.engine.as_ref().ok_or_else(|| not_ready("The engine"))?;
     if !engine.run_active() {
         return Err(CallError::new(
-            "No profile is running: start the Run first (perf.latency measures a running profile).",
+            "The profile isn't running. Start the profile, then try again (perf.latency measures a running profile).",
             Code::NotReady,
         ));
     }

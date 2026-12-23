@@ -309,7 +309,7 @@ fn the_scripts_page_labels_read_real_names() {
 }
 
 /// 03 S150 (D-OFFLINE-EDIT): a stick that isn't plugged in but has a module is read from the
-/// module, so "Use This Axis" (Merge Axis, Dual Axis Deadzone) can name its ticked inputs.
+/// module, so "Use This Axis" (Merge Axis, Dual Axis Deadzone) can name its selected inputs.
 /// Fails on the old code: `device_info` answered "not connected" and `set_guid` found no device.
 #[test]
 fn an_unplugged_device_with_a_module_gives_its_ticked_inputs_an_identifier() {

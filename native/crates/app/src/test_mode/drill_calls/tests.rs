@@ -341,8 +341,8 @@ fn the_power_and_display_drills_build_the_events_the_system_row_hears() {
     assert!(display_event(&args(&json!({"change": "added", "screen": ""})), &mut known).is_err());
 }
 
-/// 01 S228 end to end: with the System row ticked, both drills reach `system_row::handle` and
-/// a SYSTEM line is written; unticked, nothing is.
+/// 01 S228 end to end: with the System row selected, both drills reach `system_row::handle` and
+/// a SYSTEM line is written; cleared, nothing is.
 #[test]
 fn the_power_and_display_drills_write_system_lines_only_while_the_row_is_ticked() {
     let _tracer_lock = crate::test_mode::tests::GLOBAL_TRACER_LOCK
@@ -376,7 +376,7 @@ fn the_power_and_display_drills_write_system_lines_only_while_the_row_is_ticked(
         off["result"],
         json!({"change": "added", "screen": "DRILL-OFF"})
     );
-    assert!(drill_lines(tracer).is_empty(), "unticked: no line");
+    assert!(drill_lines(tracer).is_empty(), "cleared: no line");
 
     tracer.set_row(Row::System, true);
     let slept = api.dispatch("test.power_event", Some(&json!({"event": "sleep"})));

@@ -14,7 +14,7 @@
 //!   from a button, 05 S185, S186); the root's Note is the request's note and its
 //!   `plugin-command` property the link.
 //! - Beside what the control does, or replacing it (S18); a vJoy output its output module
-//!   doesn't claim is ticked there, as the Auto Mapping Tool's "Also claim the matching
+//!   doesn't claim is selected there, as the Auto Mapping Tool's "Also claim the matching
 //!   outputs" does (`MapperWorld::write_claim`).
 //! - Undo of the plugin's own changes: the inputs are kept as they were before (the pages'
 //!   `input_snapshot_keeping_empty` / `put_input` pair), one step per add, for this profile.
@@ -64,7 +64,7 @@ pub(crate) trait ClaimPort: Send + Sync {
     /// Whether vJoy `vjoy`'s output module claims the output; None when that vJoy has no
     /// output module (the output can't be sent to).
     fn claimed(&self, vjoy: u32, kind: Kind, id: u32) -> Option<bool>;
-    /// Ticks it in the output module's file; false when it couldn't be written.
+    /// Selects it in the output module's file; false when it couldn't be written.
     fn claim(&self, vjoy: u32, kind: Kind, id: u32) -> bool;
 }
 
@@ -130,7 +130,7 @@ struct Plan {
     behavior: InputType,
     virtual_button: Option<Element>,
     preview: PreviewAnswer,
-    /// vJoy outputs to tick: (vjoy, kind, id).
+    /// vJoy outputs to select: (vjoy, kind, id).
     ticks: Vec<(u32, Kind, u32)>,
 }
 
@@ -142,7 +142,7 @@ impl Applier {
         }
     }
 
-    /// `previewBindings`: what the control does now, what will be added and ticked.
+    /// `previewBindings`: what the control does now, what will be added and selected.
     pub(crate) fn preview(&self, plugin: &str, request_json: &str) -> PreviewAnswer {
         let request = match self.check(plugin, request_json) {
             Ok(request) => request,
@@ -197,7 +197,7 @@ impl Applier {
             if !self.world.claims.claim(*vjoy, *kind, *id) {
                 ::log::warn!(
                     target: "system",
-                    "Plugin {plugin}: vJoy {vjoy} {} {id} could not be ticked in its output module",
+                    "Plugin {plugin}: vJoy {vjoy} {} {id} could not be selected in its output module",
                     kind.name()
                 );
             }

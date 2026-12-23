@@ -295,7 +295,7 @@ def gremlin_perf_frames(
     ] = None,
 ) -> str:
     """Frame counts and the redraw loop warnings per window (the Trace tab's
-    Redraws row). Nothing is counted unless that row is ticked."""
+    Redraws row). Nothing is counted unless that row is selected."""
     return _call("perf.frames", window=window, after=after)
 
 
@@ -311,7 +311,7 @@ def gremlin_binding_explain(
     ] = None,
 ) -> str:
     """Follow one input through the running profile and say, step by step, why
-    each binding fires or not (conditions, modes, outputs). Needs a Run; an
+    each binding fires or not (conditions, modes, outputs). Needs the profile to be running; an
     unknown device or control is not_found."""
     return _call("binding.explain", device=device, control=control, value=value)
 
@@ -352,7 +352,7 @@ def gremlin_session_replay(
     """Replay a recorded session into the running profile. In test mode it is
     exact and answers when done, comparing with (or writing) an expectation
     file. Outside test mode the outputs really happen, so it needs confirm true
-    and a Run; it runs in the background and answers at once: read status true
+    and the profile running; it runs in the background and answers at once: read status true
     until running is false."""
     return _call(
         "session.replay", path=path, expect=expect, confirm=confirm, status=status

@@ -23,7 +23,7 @@ pub(crate) fn register(api: &ControlApi, explain: Explain) {
         CallSpec::new(
             "Whether an input would run each of its bindings now, and why not (another mode, a \
              false condition, paused, out of range), with the actions and outputs of those that \
-             would run. Runs nothing. Needs a Run.",
+             would run. Runs nothing. Needs the profile to be running.",
         )
         .reads()
         .arg(

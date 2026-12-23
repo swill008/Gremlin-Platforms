@@ -3,7 +3,7 @@
 //! The control API's memory and facts calls (13 S131, S132; 01 S214-S217, S224): `perf.memory`,
 //! `facts.read`, `facts.keep` and `facts.compare`.
 //!
-//! `perf.memory` is a read someone asks for, so it works with every Memory part unticked and
+//! `perf.memory` is a read someone asks for, so it works with every Memory part cleared and
 //! Tracing off (01 S214): the tracer reads its sources once, now. The window walk and the
 //! memory release run on the window thread (one hop each, at most `HOP_LIMIT`); the process
 //! numbers and the breakdown are read on the API thread (never the window thread). The answer's
@@ -78,7 +78,7 @@ fn register_with(api: &ControlApi, env: Env) {
             "The program's memory read now {windows?, breakdown?, release?}: private memory, \
              memory in RAM, graphics memory per card, threads, handles, the graphics drivers \
              loaded and processor use since start; the newest MEMORY lines; whether the Memory \
-             › Process sampler runs (sampling). Works with every Memory part unticked and \
+             › Process sampler runs (sampling). Works with every Memory part cleared and \
              tracing off.",
         )
         .reads()
@@ -165,7 +165,7 @@ fn line_text(line: &Line) -> String {
 }
 
 /// The read every memory answer starts from (`perf.memory` without its options, Save
-/// Diagnostics' Memory section): tracing, sampling, the ticked parts, the Process numbers, the
+/// Diagnostics' Memory section): tracing, sampling, the selected parts, the Process numbers, the
 /// processor percent and the newest MEMORY lines.
 pub(crate) fn read_answer(tracer: &Tracer, read: &MemoryRead) -> Value {
     let ticked: Vec<&str> = tracer
@@ -181,7 +181,7 @@ pub(crate) fn read_answer(tracer: &Tracer, read: &MemoryRead) -> Value {
     json!({
         "tracing": tracer.enabled(),
         "sampling": tracer.memory_sampling(),
-        "ticked": ticked,
+        "selected": ticked,
         "process": read.process.to_json(),
         "processor_percent": read.processor_percent,
         "lines": lines,
@@ -225,7 +225,7 @@ fn perf_memory(env: &Env, args: &Map<String, Value>) -> Result<Value, CallError>
         None
     };
     let read = env.tracer.memory_read(flag(args, "breakdown"));
-    // While Memory › Breakdown is ticked the breakdown is also written as MEMORY lines (S217),
+    // While Memory › Breakdown is selected the breakdown is also written as MEMORY lines (S217),
     // before the answer takes the newest lines.
     if let Some(Ok(breakdown)) = &read.breakdown {
         env.tracer.memory_breakdown_lines(breakdown);

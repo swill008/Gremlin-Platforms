@@ -350,7 +350,7 @@ impl Engine {
     ) -> Result<gremlin_core::wiring::PathRecord, CallError> {
         let not_ready = || {
             CallError::new(
-                "No profile is running: start the Run first.",
+                "The profile isn't running. Start the profile, then try again.",
                 Code::NotReady,
             )
         };
@@ -390,7 +390,7 @@ impl Engine {
     pub(crate) fn live_release_all(&self, confirm: bool) -> Result<Value, CallError> {
         if release_needs_confirm(self.is_test_mode(), confirm) {
             return Err(CallError::new(
-                "This lets go of the keys and mouse buttons the Run holds down. \
+                "This lets go of the keys and mouse buttons the running profile holds down. \
                  Call again with confirm: true.",
                 Code::Refused,
             ));
@@ -420,7 +420,7 @@ impl Engine {
     pub(crate) fn live_simulate(&self, args: &Map<String, Value>) -> Result<Value, CallError> {
         if !self.run_active() {
             return Err(CallError::new(
-                "No profile is running: start the Run first.",
+                "The profile isn't running. Start the profile, then try again.",
                 Code::NotReady,
             ));
         }
@@ -464,7 +464,7 @@ impl Engine {
     pub(crate) fn live_set_paused(&self, pause: bool) -> Result<Value, CallError> {
         if !self.run_active() {
             return Err(CallError::new(
-                "No profile is running: start the Run first.",
+                "The profile isn't running. Start the profile, then try again.",
                 Code::NotReady,
             ));
         }

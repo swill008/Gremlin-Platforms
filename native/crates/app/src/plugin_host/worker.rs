@@ -630,7 +630,7 @@ impl Worker {
                 .and_then(Value::as_str)
                 .filter(|_| request.method == "event")
                 .unwrap_or_default();
-            // One check while the Plugin activity row is unticked (15 S55).
+            // One check while the Plugin activity row is cleared (15 S55).
             plugin_trace::step(
                 trace::global(),
                 &self.setup.name,

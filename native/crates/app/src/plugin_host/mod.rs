@@ -655,7 +655,7 @@ impl PluginHost {
             .collect()
     }
 
-    /// "Files it can change": the manifest's `writes` lines and, while the user has ticked
+    /// "Files it can change": the manifest's `writes` lines and, while the user has selected
     /// "Allow writing to this folder", the folder they typed (15 S4, question 42).
     fn writes_text(&self, found: &Found) -> String {
         let mut lines = found.manifest.writes.clone();

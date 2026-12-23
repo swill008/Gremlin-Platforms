@@ -332,7 +332,7 @@ fn add_list_get_undo_redo() {
     );
 }
 
-/// A Map to vJoy with settings; an output its module doesn't claim is ticked; an unknown
+/// A Map to vJoy with settings; an output its module doesn't claim is selected; an unknown
 /// setting is refused naming the known ones and changes nothing; a vJoy that isn't an
 /// output is refused.
 #[test]
@@ -343,7 +343,7 @@ fn vjoy_settings_and_the_tick() {
         json!({"device": STICK, "input": {"type": "button", "id": 1},
                "action": {"type": "map-to-vjoy", "settings": {"vjoy-input-id": 7}}}),
     );
-    assert_eq!(added["ticked"], json!(["vJoy 1 Button 7"]));
+    assert_eq!(added["selected"], json!(["vJoy 1 Button 7"]));
     assert!(lock(&desk.claims.claimed).contains(&(1, "button", 7)));
     let got = desk.ok("bindings.get", json!({"id": added["action_id"]}));
     let vjoy = got["tree"]
@@ -754,9 +754,9 @@ fn import_leaves_out_a_missing_device() {
     assert_eq!(other.xml(), before);
 }
 
-/// Q10: the API's Undo unticks a vJoy output that bindings.add ticked once nothing uses it,
-/// and Redo ticks it again; an output another binding still uses stays ticked. Fails on the
-/// old code: Undo never unticked (the claim stayed in the module file).
+/// Q10: the API's Undo clears a vJoy output that bindings.add selected once nothing uses it,
+/// and Redo selects it again; an output another binding still uses stays selected. Fails on the
+/// old code: Undo never cleared (the claim stayed in the module file).
 #[test]
 fn undo_unticks_a_claim_the_api_ticked() {
     let desk = desk();
@@ -765,10 +765,10 @@ fn undo_unticks_a_claim_the_api_ticked() {
     desk.ok("bindings.add", vjoy7);
     assert!(lock(&desk.claims.claimed).contains(&(1, "button", 7)));
     let undone = desk.ok("undo", json!({}));
-    assert_eq!(undone["unticked"], json!(["vJoy 1 Button 7"]));
+    assert_eq!(undone["cleared"], json!(["vJoy 1 Button 7"]));
     assert!(!lock(&desk.claims.claimed).contains(&(1, "button", 7)));
     let redone = desk.ok("redo", json!({}));
-    assert_eq!(redone["ticked"], json!(["vJoy 1 Button 7"]));
+    assert_eq!(redone["selected"], json!(["vJoy 1 Button 7"]));
     assert!(lock(&desk.claims.claimed).contains(&(1, "button", 7)));
     // A second binding to the same output: undoing it leaves the claim (the first uses it).
     desk.ok(
@@ -777,7 +777,7 @@ fn undo_unticks_a_claim_the_api_ticked() {
                "action": {"type": "map-to-vjoy", "settings": {"vjoy-input-id": 7}}}),
     );
     let undone = desk.ok("undo", json!({}));
-    assert_eq!(undone["unticked"], json!([]));
+    assert_eq!(undone["cleared"], json!([]));
     assert!(lock(&desk.claims.claimed).contains(&(1, "button", 7)));
 }
 

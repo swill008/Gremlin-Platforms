@@ -101,7 +101,7 @@ This window tests what a blocked program sees. It's on HidHide's Block list, so 
 
 YOUR CONTROLLERS
   ✗ Left — Programs can see it: should be hidden (VID 044F · PID 0402 · {AA-1})
-      Tick it on Gremlin-Platforms' HidHide page, then press Restart tester.
+      Select it on Gremlin-Platforms' HidHide page, then press Restart tester.
   ✗ Rudder — Programs can't see it: should be shown (VID 1234 · PID 0001)
       Check it's plugged in and that Gremlin-Platforms' output for it is on.
   ? Mystery — Not set up in Gremlin-Platforms (VID 0009 · PID 0009 · {CC-3})

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! The Trace tab's Redraws row (01 S226), wired: Qt's frame signals are connected only while the
-//! row is on (Tracing on and Redraws ticked). A tracer hook tells the window thread
+//! row is on (Tracing on and Redraws selected). A tracer hook tells the window thread
 //! (`gremlin_ui::frame_counter::follow`) each time that changes, and nothing in between; when it
 //! goes off the kept counts are dropped (`gremlin_core::trace_frames`).
 

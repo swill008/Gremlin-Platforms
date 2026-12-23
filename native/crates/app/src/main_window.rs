@@ -274,7 +274,7 @@ impl ProgramPort for AppProgram {
             Ok(text) => engine.follow_open_profile(text, self.profile.profile_path()),
             Err(error) => ::log::warn!(
                 target: "system",
-                "The Run could not follow the open profile: {error}"
+                "The running profile could not follow the open profile: {error}"
             ),
         }
     }

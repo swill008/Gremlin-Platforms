@@ -68,7 +68,7 @@ pub(crate) fn register(api: &Arc<ControlApi>, parts: Parts) {
         "trace.controls",
         CallSpec::new(
             "What the Trace tab shows {device?}: each connected device with its controls, \
-             where each goes, and what is ticked; the rows (the Memory and Qt categories rows \
+             where each goes, and what is selected; the rows (the Memory and Qt categories rows \
              and their parts, and the API, Redraws, Path, User actions, System, Plugin \
              activity and Files rows among them); the file's size and rate settings.",
         )
@@ -83,7 +83,7 @@ pub(crate) fn register(api: &Arc<ControlApi>, parts: Parts) {
     add(
         "trace.set",
         CallSpec::new(
-            "Changes the Trace tab's ticks and numbers {devices?, controls?, oos?, rows?, \
+            "Changes what is selected on the Trace tab, and its numbers {devices?, controls?, oos?, rows?, \
              axis_rate?, keep_on?}; checked first, then applied; answers like \
              trace.controls. Saved with the settings; no History entry; tracing itself stays \
              with trace.on / trace.off. keep_on changes whether tracing starts with the program. \
@@ -107,7 +107,7 @@ pub(crate) fn register(api: &Arc<ControlApi>, parts: Parts) {
         .arg(
             "rows",
             Arg::new(ArgType::Object)
-                .help("{\"window\": true, \"response-times/devices\": false, ...} (trace.status lists the names; the unticked-by-default response-times/device-answers, response-times/lists-cards and response-times/live-log time the window-speed steps, response-times/calls-per-window-open each window open's steps and response-times/startup the program's start (with keep_on), and these two start no freeze detection; memory, memory/process, memory/windows, memory/breakdown and memory/qml-objects are the Memory row, qt-categories, qt-categories/memory and qt-categories/speed the Qt categories row; api, redraws, path, user-actions, system, plugin-activity and files are one row each; all unticked by default)."),
+                .help("{\"window\": true, \"response-times/devices\": false, ...} (trace.status lists the names; the cleared-by-default response-times/device-answers, response-times/lists-cards and response-times/live-log time the window-speed steps, response-times/calls-per-window-open each window open's steps and response-times/startup the program's start (with keep_on), and these two start no freeze detection; memory, memory/process, memory/windows, memory/breakdown and memory/qml-objects are the Memory row, qt-categories, qt-categories/memory and qt-categories/speed the Qt categories row; api, redraws, path, user-actions, system, plugin-activity and files are one row each; all cleared by default)."),
         )
         .arg(
             "axis_rate",
@@ -124,9 +124,9 @@ pub(crate) fn register(api: &Arc<ControlApi>, parts: Parts) {
         "perf.response",
         CallSpec::new(&format!(
             "The Response Times lines as data {{after?, limit?}}: how long windows, device maps, \
-             profile loads and saves, Run start and device steps took (a step of slow_ms or more \
+             profile loads and saves, profile start and device steps took (a step of slow_ms or more \
              is a line), and freezes of the window. Measured only while tracing is on and a \
-             response-times part is ticked (trace.set rows); the answer says measuring. The \
+             response-times part is selected (trace.set rows); the answer says measuring. The \
              parts: {}; calls-per-window-open is each window open's steps, startup the \
              program's start (every step, and the time from the process start to the logs \
              opening), and these two start no freeze detection. For press-to-output delay see \

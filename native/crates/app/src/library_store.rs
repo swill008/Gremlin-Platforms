@@ -315,7 +315,7 @@ impl LibraryStore {
     }
 
     /// The device's whole control list when it isn't plugged in and the owner knows all of it
-    /// (03 S151); None when only the ticked controls are known, or nothing is.
+    /// (03 S151); None when only the selected controls are known, or nothing is.
     pub(crate) fn stored_controls(&self, guid: &str) -> Option<KnownControls> {
         if guid_key(guid).is_empty() {
             return None;

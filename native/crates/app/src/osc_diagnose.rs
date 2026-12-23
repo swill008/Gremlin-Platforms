@@ -13,7 +13,7 @@
 //! of at most [`REPLY_WAIT`] for any reply.
 //!
 //! The Doctor's rows that name the listen address or a sender's address give counts only while
-//! the settings part is not ticked (01 S236, `doctor::counts_only`), so a Save Diagnostics zip
+//! the settings part is not selected (01 S236, `doctor::counts_only`), so a Save Diagnostics zip
 //! without the settings holds no network address.
 
 use std::net::{IpAddr, SocketAddr, UdpSocket};

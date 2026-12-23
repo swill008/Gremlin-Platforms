@@ -93,7 +93,7 @@ pub(super) fn perf_response(p: &Parts, args: &Map<String, Value>) -> Result<Valu
     });
     if !measuring {
         answer["note"] = json!(
-            "Nothing is measured: switch tracing on (trace.on) and tick a response-times part \
+            "Nothing is measured: switch tracing on (trace.on) and select a response-times part \
              (trace.set rows), so an empty list is not read as fast."
         );
     }

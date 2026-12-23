@@ -82,15 +82,15 @@ pub fn register_calls(api: &ControlApi, engine: &Arc<Engine>) {
     };
     add(
         "state",
-        CallSpec::new("Version, profile, Run state, mode, tracing, Health count."),
+        CallSpec::new("Version, profile, whether it is running, mode, tracing, Health count."),
         |e, _| Ok(e.state()),
     );
     add(
         "run.start",
-        CallSpec::new("Runs the open profile."),
+        CallSpec::new("Starts the open profile."),
         |e, _| e.ctl_run_start(),
     );
-    add("run.stop", CallSpec::new("Stops the Run."), |e, _| {
+    add("run.stop", CallSpec::new("Stops the profile."), |e, _| {
         e.ctl_run_stop()
     });
     add(

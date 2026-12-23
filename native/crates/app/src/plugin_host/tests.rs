@@ -555,7 +555,7 @@ fn a_keyboard_request_makes_map_to_keyboard_the_note_and_the_link() {
 }
 
 /// 05 S185, S186 and 15 S16: a hat direction and the end of an axis from a button, and an
-/// output its module doesn't claim is ticked and said. Fails on the old code: neither the
+/// output its module doesn't claim is selected and said. Fails on the old code: neither the
 /// properties nor the tick were written for a plugin.
 #[test]
 fn vjoy_requests_write_the_direction_the_end_and_tick_the_output() {
@@ -592,7 +592,7 @@ fn vjoy_requests_write_the_direction_the_end_and_tick_the_output() {
             Some("upper")
         );
     });
-    // Ticked now: the next preview has nothing to tick.
+    // Selected now: the next preview has nothing to select.
     let again = desk.applier.preview(
         "elite-dangerous",
         &request(7, false, json!([{"type": "map-to-vjoy", "vjoy": 1, "kind": "hat", "id": 1, "direction": "south"}])),
@@ -1060,9 +1060,9 @@ fn a_push_is_not_busy_and_replies_hand_their_notices_on() {
     assert!(lone.worker.answering());
 }
 
-/// 15 S55: with the Plugin activity row ticked, a pushed program call and a window's call each
+/// 15 S55: with the Plugin activity row selected, a pushed program call and a window's call each
 /// write a PLUGIN line naming the plugin by its shown name ("Lone Plugin", not the id "lone");
-/// unticked, none. Fails on the old code: the line's control column was the id "lone" (and `Row` did not exist, so it does not compile there).
+/// cleared, none. Fails on the old code: the line's control column was the id "lone" (and `Row` did not exist, so it does not compile there).
 #[test]
 fn a_ticked_plugin_row_writes_a_line_for_a_call_and_a_push_only() {
     use gremlin_core::trace::{self, Row};
@@ -1081,7 +1081,7 @@ fn a_ticked_plugin_row_writes_a_line_for_a_call_and_a_push_only() {
     tracer.set_row(Row::PluginActivity, false);
     assert!(lone.worker.push("row_off_push", json!({})));
     lone_call(&lone, 91, "row_off_call");
-    wait_calls(&lone.loader.calls, "the unticked push", |c| {
+    wait_calls(&lone.loader.calls, "the cleared push", |c| {
         c.iter().any(|(m, _)| m == "row_off_push")
     });
     assert_eq!(seen("row_off"), 0);

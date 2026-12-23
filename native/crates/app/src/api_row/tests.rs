@@ -10,7 +10,7 @@ use gremlin_core::trace::{Line, API};
 use serde_json::{json, Value};
 
 /// A control API with `window.type` (off the safe list), `window.open` (on it) and a call
-/// that fails, wired to a tracer with Tracing on and the API row ticked as given.
+/// that fails, wired to a tracer with Tracing on and the API row selected as given.
 fn setup(ticked: bool) -> (Arc<ControlApi>, Tracer) {
     let api = ControlApi::new(Arc::new(SystemClock), || true, "test");
     let echo: Handler = Arc::new(|_| Ok(json!({"body": "the answer's body"})));
@@ -125,8 +125,8 @@ fn a_failed_call_writes_its_error_code_and_an_unknown_client_is_unknown() {
     assert_eq!(result, "unknown_call");
 }
 
-// Fails on the old code only by not compiling (no `wire`); it pins "unticked: nothing" (13
-// S138, 01 S225): with the row unticked, or Tracing off, no API line.
+// Fails on the old code only by not compiling (no `wire`); it pins "cleared: nothing" (13
+// S138, 01 S225): with the row cleared, or Tracing off, no API line.
 #[test]
 fn unticked_or_with_tracing_off_nothing_is_written() {
     let (api, tracer) = setup(false);
@@ -175,8 +175,8 @@ impl Clock for CountingClock {
     }
 }
 
-// Fails on the old code (13 S138 "Unticked, one check per call"): the row's observer was told
-// of every call, so each call read the clock twice even with the row unticked.
+// Fails on the old code (13 S138 "Cleared, one check per call"): the row's observer was told
+// of every call, so each call read the clock twice even with the row cleared.
 #[test]
 fn an_unticked_row_costs_a_call_no_clock_reads() {
     let reads_with = |ticked: bool| {

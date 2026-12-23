@@ -763,7 +763,7 @@ impl Action for CallbackAction {
             self.held = held;
         }
         let script_event = script_event(event);
-        // One check while the Plugin activity row is unticked (15 S55).
+        // One check while the Plugin activity row is cleared (15 S55).
         let traced = trace::global().row_on(Row::PluginActivity);
         let began = traced.then(|| ctx.monotonic());
         let outcome = match self.target {

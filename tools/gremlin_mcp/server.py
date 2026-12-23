@@ -46,7 +46,7 @@ _INSTRUCTIONS = (
     "Reads and controls a running Gremlin-Platforms (joystick remapper) on "
     "this PC through its control API. Use these tools to read the program's "
     "state, devices, settings and logs, to look at, screenshot and drive its "
-    "windows, and to start and stop the Run while testing the program. The "
+    "windows, and to start and stop the profile while testing the program. The "
     "program must be running with Options > General > 'Allow control from "
     "other programs' switched on; otherwise every tool returns an error "
     "saying so. Windows are named by their shown title (case-insensitive). "
@@ -223,18 +223,18 @@ def gremlin_devices() -> str:
 @_tool(_CHANGE_SAME)
 def gremlin_run_start() -> str:
     """Start running the loaded profile, the same as the Run button. Answers
-    {"run": "running"} only once the Run has started; already running, it
-    answers at once. A Run that fails to start is an error with the
-    program's own reason; no start within 10 s is the error "The Run didn't
+    {"run": "running"} only once the profile has started; already running, it
+    answers at once. A profile that fails to start is an error with the
+    program's own reason; no start within 10 s is the error "The profile didn't
     start within 10 s." """
     return _call("run.start")
 
 
 @_tool(_CHANGE_SAME)
 def gremlin_run_stop() -> str:
-    """Stop running the profile. Answers {"run": "stopped"} only once the Run
+    """Stop running the profile. Answers {"run": "stopped"} only once the profile
     has stopped; already stopped, it answers at once. No stop within 10 s is
-    the error "The Run didn't stop within 10 s." """
+    the error "The profile didn't stop within 10 s." """
     return _call("run.stop")
 
 
@@ -727,7 +727,7 @@ def gremlin_program_exit(
         ),
     ] = None,
 ) -> str:
-    """Quit the program (the ordinary quit: the Run stops, the Device Helper
+    """Quit the program (the ordinary quit: the profile stops running, the Device Helper
     closes). It answers first and quits a moment later, so the answer is
     the last one this program gives. While the profile or a window has
     unsaved edits it answers busy, naming them, unless discard is true;
@@ -786,8 +786,8 @@ def gremlin_events_tail(
     ] = None,
     limit: _Limit = None,
 ) -> str:
-    """Events the program noted (profile, modes, bindings, devices, Run
-    changes), newest after the marker. Answers events, next (the marker to
+    """Events the program noted (profile, modes, bindings, devices, start and
+    stop changes), newest after the marker. Answers events, next (the marker to
     pass as after) and first (the oldest marker still kept)."""
     return _call("events.tail", after=after, kinds=kinds, limit=limit)
 
@@ -1037,7 +1037,7 @@ def gremlin_plugins_events(
 
 @_tool(_READ)
 def gremlin_profile_state() -> str:
-    """The open profile: path, name, saved or unsaved, Run state, mode, modes
+    """The open profile: path, name, saved or unsaved, whether it is running, mode, modes
     and whether editing is locked. Smaller than gremlin_state."""
     return _call("profile.state")
 
@@ -1108,7 +1108,7 @@ def gremlin_undo(
 @_tool(_DESTRUCTIVE)
 def gremlin_redo(scope: _Scope = None) -> str:
     """Redo what gremlin_undo undid in a scope (the API history by default).
-    The answer says unticked or ticked when the step changed a vJoy claim."""
+    The answer says cleared or selected when the step changed a vJoy claim."""
     return _call("redo", scope=scope)
 
 
@@ -1450,7 +1450,7 @@ def gremlin_osc_send(
     ] = None,
 ) -> str:
     """Send one OSC message to a target the OSC settings list (in test mode
-    only to 127.0.0.1). Refused while no Run is on."""
+    only to 127.0.0.1). Refused while the profile isn't running."""
     return _call("osc.send", target=target, address=address, args=args)
 
 
@@ -1527,7 +1527,7 @@ def gremlin_input_simulate(
     ],
 ) -> str:
     """Feed one input value into the bindings while a profile runs, as if the
-    device sent it (never touches the real device). Refused when no Run is on.
+    device sent it (never touches the real device). Refused when the profile isn't running.
     The bindings' outputs are real."""
     return _call("input.simulate", device=device, kind=kind, id=id, value=value)
 
@@ -1535,14 +1535,14 @@ def gremlin_input_simulate(
 @_tool(_CHANGE_SAME)
 def gremlin_run_pause() -> str:
     """Pause the actions of the running profile, as the Pause button does.
-    Refused (not_ready) when no Run is on."""
+    Refused (not_ready) when the profile isn't running."""
     return _call("run.pause")
 
 
 @_tool(_CHANGE_SAME)
 def gremlin_run_resume() -> str:
-    """Resume the actions of a paused Run, as the Pause button does.
-    Refused (not_ready) when no Run is on."""
+    """Resume the actions of a paused profile, as the Pause button does.
+    Refused (not_ready) when the profile isn't running."""
     return _call("run.resume")
 
 
@@ -1727,10 +1727,10 @@ def gremlin_trace_read(
 def gremlin_trace_set(
     devices: Annotated[
         dict[str, Any] | None,
-        Field(description="Per device: which controls' ticks to set."),
+        Field(description="Per device: which controls to select."),
     ] = None,
     controls: Annotated[
-        dict[str, Any] | None, Field(description="Control ticks to set.")
+        dict[str, Any] | None, Field(description="Controls to select.")
     ] = None,
     rows: Annotated[
         dict[str, Any] | None,
@@ -1764,16 +1764,16 @@ def gremlin_trace_set(
 @_tool(_READ)
 def gremlin_trace_controls(device: _DeviceOpt = None) -> str:
     """The Trace tab's controls: each connected device's axes, buttons and hats
-    with their ticks and where each goes, the Trace rows and the axis rate (the
+    with what is selected and where each goes, the Trace rows and the axis rate (the
     trace file's size is the option logs/trace-max-mb)."""
     return _call("trace.controls", device=device)
 
 
 @_tool(_READ)
 def gremlin_perf_response() -> str:
-    """The Response Times steps (windows, device maps, profile loads, Run start,
+    """The Response Times steps (windows, device maps, profile loads, profile start,
     freezes of the main thread) as data. Nothing is measured unless the
-    response-times part is ticked (gremlin_trace_set); the answer says so."""
+    response-times part is selected (gremlin_trace_set); the answer says so."""
     return _call("perf.response")
 
 
@@ -1805,7 +1805,7 @@ def gremlin_perf_memory(
     memory per card, threads, handles, the graphics drivers loaded and
     processor use, plus the newest MEMORY trace lines and sampling (whether
     the Memory > Process trace row is sampling). Works with the Memory row
-    unticked and tracing off."""
+    cleared and tracing off."""
     return _call("perf.memory", windows=windows, breakdown=breakdown, release=release)
 
 
@@ -1865,7 +1865,7 @@ def gremlin_qml_objects(
     top: _Top = None,
 ) -> str:
     """QML objects made, ended and alive by type and by the QML file that made
-    them, since the mark. Needs the census: tick Memory > QML objects with
+    them, since the mark. Needs the census: select Memory > QML objects with
     tracing on, or start the program with --qml-census; otherwise not_ready."""
     return _call("qml.objects", mark=mark, since=since, top=top)
 
@@ -1943,7 +1943,7 @@ def gremlin_perf_latency(
     confirm: _Confirm = None,
 ) -> str:
     """Measure the delay from a simulated input to the binding's output (min,
-    median, max in ms, above the driver only). Needs a Run; the bindings'
+    median, max in ms, above the driver only). Needs the profile to be running; the bindings'
     outputs really happen, so outside test mode it needs confirm true."""
     return _call(
         "perf.latency",
@@ -2487,7 +2487,7 @@ def gremlin_logical_read(
     ] = None,
 ) -> str:
     """The Logical Device's control values now (axis -1 to 1, button true or
-    false, hat [x, y]); with no Run the rest values, and running says so."""
+    false, hat [x, y]); with the profile not running the rest values, and running says so."""
     return _call("logical.read", control=control, kind=kind)
 
 

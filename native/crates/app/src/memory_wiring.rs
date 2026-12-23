@@ -5,7 +5,7 @@
 //! the tracer once at start, and the `memory` facts section. The `--qml-census` start flag
 //! starts the census before the first QML engine.
 //!
-//! Nothing here reads memory: the tracer reads its sources only while a Memory part is ticked
+//! Nothing here reads memory: the tracer reads its sources only while a Memory part is selected
 //! and Tracing is on, or when someone asks (`perf.memory`, Save Diagnostics, `facts.*`).
 
 use std::sync::Arc;
@@ -84,8 +84,8 @@ mod tests {
     }
 
     /// 13 S132: the `memory` section is the Process numbers with the processor percent, read
-    /// while nothing is ticked and Tracing is off (01 S214: a read someone asks for works
-    /// unticked). Fails on the old code: there was no memory fact and no facts owner.
+    /// while nothing is selected and Tracing is off (01 S214: a read someone asks for works
+    /// cleared). Fails on the old code: there was no memory fact and no facts owner.
     #[test]
     fn the_memory_fact_is_the_process_numbers_read_now_while_unticked() {
         let tracer = Tracer::new(Arc::new(SystemClock) as Arc<dyn Clock>, None);

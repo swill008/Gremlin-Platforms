@@ -10,7 +10,7 @@ use std::time::Instant;
 
 use super::*;
 
-/// Save Diagnostics with the settings part unticked.
+/// Save Diagnostics with the settings part cleared.
 const NO_SETTINGS: Scope = Scope {
     profile: true,
     settings: false,
@@ -247,7 +247,7 @@ fn texts(rows: &[CheckResult]) -> String {
 }
 
 /// 01 S236: the listen address and the senders' addresses are network details, named only
-/// with the settings part ticked; otherwise the rows give counts only. Fails on the old code:
+/// with the settings part selected; otherwise the rows give counts only. Fails on the old code:
 /// `results` had no scope and named every address.
 #[test]
 fn the_doctor_rows_count_the_addresses_while_the_settings_part_is_off() {
@@ -309,7 +309,7 @@ fn a_reason_naming_the_listen_address_is_counted_while_the_settings_part_is_off(
 }
 
 /// The registered check reads the wired source and hands on the zip's scope. Fails on the old
-/// code: the check ignored the scope, so the addresses were named with the settings unticked.
+/// code: the check ignored the scope, so the addresses were named with the settings cleared.
 #[test]
 fn the_doctor_check_is_on_page_09_area_osc_and_reads_the_wired_source() {
     let all = checks();

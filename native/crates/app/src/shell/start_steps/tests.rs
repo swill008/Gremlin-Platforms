@@ -604,7 +604,7 @@ fn keep_tracing_on_survives_the_purge_and_turns_tracing_back_on() {
     let logs = dir.join("logs");
     std::fs::create_dir_all(&logs).unwrap();
     let clock: Arc<dyn Clock> = Arc::new(SystemClock);
-    // One session: Keep tracing on is ticked and saved.
+    // One session: Keep tracing on is selected and saved.
     {
         let (config, _) = registered(&dir);
         let tracer = Tracer::new(Arc::clone(&clock), Some(logs.clone()));
@@ -779,7 +779,7 @@ fn tidying_the_settings_at_start_fills_the_list() {
     let _ = std::fs::remove_dir_all(&dir);
 }
 
-/// A tracer whose settings are attached, with Keep tracing on and Startup ticked as asked: the
+/// A tracer whose settings are attached, with Keep tracing on and Startup selected as asked: the
 /// state a start finds after `tidy_settings`.
 fn start_tracer(tag: &str, keep_on: bool, startup: bool) -> (Tracer, PathBuf) {
     let dir = temp(tag);
@@ -804,7 +804,7 @@ fn response_lines(tracer: &Tracer) -> Vec<String> {
         .collect()
 }
 
-/// 01 S230 (setting 1 a): Startup and Keep tracing on ticked: the settings step and the one
+/// 01 S230 (setting 1 a): Startup and Keep tracing on selected: the settings step and the one
 /// figure (`startup.before_logs`) are written once the logs are open. Fails on the old code,
 /// where `restore_trace` took no start time, wrote no step and no figure (it does not compile
 /// there: the new signature and `Part::Startup`).
@@ -831,7 +831,7 @@ fn startup_and_keep_tracing_on_write_the_settings_step_and_the_one_figure() {
     let _ = std::fs::remove_dir_all(&dir);
 }
 
-/// 01 S230: with Startup unticked, or Keep tracing on unticked (tracing stays off), nothing is
+/// 01 S230: with Startup cleared, or Keep tracing on cleared (tracing stays off), nothing is
 /// kept: no figure, no settings step, and the later steps run their work and write nothing.
 /// Fails on the old code: it does not compile there (`Part::Startup`).
 #[test]
@@ -876,7 +876,7 @@ fn start_steps_are_written_in_order_with_their_times() {
 }
 
 /// 01 S230: the command line's profile load and `--enable` are the `startup.profile` and
-/// `startup.run` steps, written only while Startup is ticked. Fails on the old code:
+/// `startup.run` steps, written only while Startup is selected. Fails on the old code:
 /// `process_cmd_args_on` does not exist.
 #[test]
 fn the_command_lines_profile_and_run_are_start_steps() {

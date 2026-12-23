@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The Trace tab's System row (01 S228): while it is ticked (and Tracing is on) the program
+//! The Trace tab's System row (01 S228): while it is selected (and Tracing is on) the program
 //! listens for sleep and wake, a display off or on, session lock and unlock, Remote Desktop
 //! connect and disconnect, screen changes and clock jumps, and writes a SYSTEM line for each.
-//! Unticked, no window, thread or registration exists: the watch is started when the row
+//! Cleared, no window, thread or registration exists: the watch is started when the row
 //! turns on and dropped when it turns off. `test.power_event` and `test.display` (13 S144)
 //! call [`handle`] with the event they stand for.
 
@@ -20,13 +20,13 @@ const CONTROL: &str = "Program";
 static WATCH: Mutex<Option<SystemWatch>> = Mutex::new(None);
 
 /// Follows the row: starts the watch while it is on, drops it when it turns off (an
-/// `on_change` hook, run on whatever thread changed the tick).
+/// `on_change` hook, run on whatever thread changed the checkbox).
 pub(crate) fn wire(tracer: &Tracer) {
     let reader = tracer.clone();
     tracer.on_change(move || {
         follow(reader.row_on(Row::System), &WATCH, start_watch);
     });
-    // Tracing may already be on with the row saved as ticked.
+    // Tracing may already be on with the row saved as selected.
     follow(tracer.row_on(Row::System), &WATCH, start_watch);
 }
 

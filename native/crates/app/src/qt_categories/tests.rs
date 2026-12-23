@@ -55,10 +55,10 @@ fn ticks_turn_the_rules_on_and_unticking_restores_the_program_rule() {
     let count = lock(&seen).len();
     tracer.set_qt_category(QtCategory::Speed, true);
     assert_eq!(lock(&seen).len(), count);
-    // Unticked: the program's rule only.
+    // Cleared: the program's rule only.
     tracer.set_qt_categories_all(false);
     assert_eq!(lock(&seen).last().unwrap(), PROGRAM_RULE);
-    // Tracing off with a tick set: off means off.
+    // Tracing off with a category selected: off means off.
     tracer.set_qt_category(QtCategory::Memory, true);
     tracer.set_enabled(false);
     assert_eq!(lock(&seen).last().unwrap(), PROGRAM_RULE);

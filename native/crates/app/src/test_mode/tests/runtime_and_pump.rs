@@ -997,7 +997,7 @@ fn the_open_profiles_owner_and_a_list_re_read_rename_a_shown_device() {
     let _ = fs::remove_dir_all(&dir);
 }
 
-/// The engine's own tracer on the test clock, with the stick's axis 1 ticked.
+/// The engine's own tracer on the test clock, with the stick's axis 1 selected.
 fn traced(engine: &Engine) -> (gremlin_core::trace::Tracer, gremlin_core::trace::DeviceKey) {
     let tracer =
         gremlin_core::trace::Tracer::new(Arc::new(engine.test_fakes().clock.clone()), None);
@@ -1036,7 +1036,7 @@ fn the_pump_stamps_a_driver_event_only_while_timing_is_on() {
     let _ = fs::remove_dir_all(&dir);
 }
 
-/// TRACE-WIRE (D-01-TRACE): a ticked axis is traced RAW, the value as the driver sent it
+/// TRACE-WIRE (D-01-TRACE): a selected axis is traced RAW, the value as the driver sent it
 /// with its calibrated value, before the claim gate (the watch compares with it).
 #[test]
 fn a_ticked_axis_is_traced_raw_with_its_driver_value() {
@@ -1047,7 +1047,7 @@ fn a_ticked_axis_is_traced_raw_with_its_driver_value() {
     assert!(engine.deliver(stick, INPUT_AXIS, 1, 16000));
     assert!(
         engine.deliver(stick, INPUT_AXIS, 2, 16000),
-        "axis 2 is not ticked"
+        "axis 2 is not selected"
     );
     let lines: Vec<(String, String)> = tracer
         .lines()

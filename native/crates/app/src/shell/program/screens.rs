@@ -382,7 +382,7 @@ impl AppProgram {
             )
         });
         // 15 S1-S10: the program plugins, after the Auto Mapping Tool's world (a plugin's
-        // binding ticks its vJoy output through it); found and started before any QML loads.
+        // binding selects its vJoy output through it); found and started before any QML loads.
         if let (Some(profile), Some(folders)) = (profile.as_ref(), self.folders.as_ref()) {
             let plugins =
                 crate::plugin_host::program::install(crate::plugin_host::program::PluginParts {

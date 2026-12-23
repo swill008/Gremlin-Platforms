@@ -39,7 +39,7 @@ copyLayout.apply
 copyLayout.cancel
 copyTo.go
 copyTo.open
-copyTo.tick
+copyTo.select
 curve.copy
 curve.resetDefault
 curve.resetLinear
@@ -180,7 +180,7 @@ draw.tool
 drivers.apply
 drivers.restartLater
 drivers.restartNow
-drivers.tick
+drivers.select
 drivers.vjoy.add
 drivers.vjoy.axis
 drivers.vjoy.remove
@@ -433,7 +433,7 @@ library.page.part
 library.page.profile
 library.page.swapOther
 library.page.target
-library.profiles.tickAll
+library.profiles.selectAll
 library.redo
 library.remove
 library.rename
@@ -476,10 +476,10 @@ liveLog.trace.keepOn
 liveLog.trace.oscSendTest
 liveLog.trace.oscTestMode
 liveLog.trace.point
+liveLog.trace.select
 liveLog.trace.show
 liveLog.trace.showFile
 liveLog.trace.switch
-liveLog.trace.tick
 liveLog.trace.toggleOpen
 logFiles.all
 logFiles.cancel
@@ -560,7 +560,7 @@ moduleSetup.osc.server.removeSender
 moduleSetup.osc.tab
 moduleSetup.removeImage
 moduleSetup.save
-moduleSetup.tickAll
+moduleSetup.selectAll
 options.actionOrder.move
 options.actionOrder.reset
 options.actionOrder.show
@@ -601,10 +601,10 @@ osc.feedbackEditor.enable
 osc.import.back
 osc.import.cancel
 osc.import.chooseFile
+osc.import.clearAll
 osc.import.ok
-osc.import.tick
-osc.import.tickAll
-osc.import.tickNone
+osc.import.select
+osc.import.selectAll
 osc.monitor.resize
 osc.monitor.toggle
 osc.row.invert
@@ -752,7 +752,7 @@ property.linkSize
 resetDevices.cancel
 resetDevices.close
 resetDevices.reset
-resetDevices.tick
+resetDevices.select
 screenSaver.device.remove
 screenSaver.devices.refresh
 screenSaver.devices.retry
@@ -763,7 +763,7 @@ screenSaver.holdFullscreen
 screenSaver.ignore
 screenSaver.showTab
 screenSaver.test
-screenSaver.wake.tick
+screenSaver.wake.select
 scripts.add
 scripts.configure
 scripts.remove
@@ -804,7 +804,7 @@ sensitivity.button.bind
 sensitivity.cancel
 sensitivity.copyTo.go
 sensitivity.copyTo.open
-sensitivity.copyTo.tick
+sensitivity.copyTo.select
 sensitivity.curve.copy
 sensitivity.curve.resetDefault
 sensitivity.curve.resetLinear

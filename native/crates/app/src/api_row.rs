@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The Trace tab's API row (13 S138): while it is ticked, each control call writes one API
+//! The Trace tab's API row (13 S138): while it is selected, each control call writes one API
 //! line with the caller, the call, its argument names (values only for calls on the safe
 //! list, `control_safe`), the time it took and the result (ok or the error code, never the
 //! answer's body). The line is one session-file call entry (13 S148), so a recording can read
-//! it. Unticked, the observer's one check per call (`row_on`).
+//! it. Cleared, the observer's one check per call (`row_on`).
 
 use std::sync::Arc;
 use std::time::Duration;

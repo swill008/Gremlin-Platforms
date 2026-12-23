@@ -186,7 +186,7 @@ fn the_qt_internal_of_a_start_now_is_named_for_qt_upgrades() {
     );
 }
 
-// 01 S241: ticking the Debug menu's QML Debug Server item restarts with the server on, with the
+// 01 S241: selecting the Debug menu's QML Debug Server item restarts with the server on, with the
 // default services (all) and connection (tcp). Old code: no `menu_next_start` (the compile
 // fails on it), and a restart's next start could only carry the server through the control API.
 #[test]
@@ -210,7 +210,7 @@ fn ticking_the_menu_item_asks_for_the_default_services_and_connection() {
     );
 }
 
-// 01 S241: unticking restarts without the server. Old code: no `menu_next_start` (fails to
+// 01 S241: clearing restarts without the server. Old code: no `menu_next_start` (fails to
 // compile).
 #[test]
 fn unticking_the_menu_item_asks_for_no_server_and_drops_the_running_flags() {

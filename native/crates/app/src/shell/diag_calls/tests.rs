@@ -367,7 +367,7 @@ fn trace_set_ticks_the_memory_and_qt_categories_parts() {
     );
 }
 
-/// trace.set ticks controls and rows, shows them in trace.controls, refuses a bad part
+/// trace.set selects controls and rows, shows them in trace.controls, refuses a bad part
 /// without applying any part, and uses the program's own range texts.
 #[test]
 fn trace_set_ticks_and_reads_back_all_or_nothing() {
@@ -379,7 +379,7 @@ fn trace_set_ticks_and_reads_back_all_or_nothing() {
     assert_eq!(device["name"], json!("Test Stick"));
     assert_eq!(device["buttons"].as_array().unwrap().len(), 2);
     assert_eq!(device["buttons"][0]["goes_to"], json!("\u{2192} vJoy 1 B1"));
-    assert_eq!(device["buttons"][0]["ticked"], json!(false));
+    assert_eq!(device["buttons"][0]["selected"], json!(false));
     let set = api.dispatch(
         "trace.set",
         Some(&json!({
@@ -389,8 +389,8 @@ fn trace_set_ticks_and_reads_back_all_or_nothing() {
         })),
     );
     let device = &result(&set)["devices"][0];
-    assert_eq!(device["buttons"][0]["ticked"], json!(true));
-    assert_eq!(device["buttons"][1]["ticked"], json!(false));
+    assert_eq!(device["buttons"][0]["selected"], json!(true));
+    assert_eq!(device["buttons"][1]["selected"], json!(false));
     assert_eq!(result(&set)["rows"]["window"], json!(true));
     assert_eq!(result(&set)["axis_rate"], json!(5.0));
     assert!(tracer.window_ticked());
@@ -425,7 +425,7 @@ fn trace_set_ticks_and_reads_back_all_or_nothing() {
         Some(&json!({"controls": [{"device": STICK, "kind": "knob", "id": 1, "on": true}]})),
     );
     assert_eq!(code(&kind), "bad_args");
-    // Ticking a whole device shows on every control.
+    // Selecting a whole device shows on every control.
     let all = api.dispatch("trace.set", Some(&json!({"devices": {STICK: true}})));
     assert_eq!(result(&all)["devices"][0]["all"], json!(true));
 }
@@ -460,7 +460,7 @@ fn trace_controls_names_an_unplugged_device_by_the_one_rule() {
 }
 
 /// perf.response says when nothing is measured, and shows the RESPONSE lines once a part is
-/// ticked and tracing is on.
+/// selected and tracing is on.
 #[test]
 fn perf_response_says_whether_it_measures() {
     let p = parts("perf-response");
@@ -892,7 +892,7 @@ fn the_bundle_file_list_names_the_exports_and_pictures_too() {
     );
 }
 
-// --- 01 S225: the seven rows, their points and the two Response Times ticks ---
+// --- 01 S225: the seven rows, their points and the two Response Times parts ---
 
 /// One call's entry in the `help` answer.
 fn call_help<'a>(help: &'a Value, name: &str) -> &'a Value {
@@ -948,8 +948,8 @@ fn every_row_point_is_a_trace_read_point_and_in_its_help() {
     }
 }
 
-/// trace.set takes the seven rows and the two Response Times ticks by name, trace.controls
-/// shows them unticked at first, and perf.response lists a ticked new part (01 S225, S229,
+/// trace.set takes the seven rows and the two Response Times parts by name, trace.controls
+/// shows them cleared at first, and perf.response lists a selected new part (01 S225, S229,
 /// S230). Fails on the old code: the names were unknown rows (`bad_args`, and no such rows in
 /// trace.controls).
 #[test]
@@ -970,7 +970,7 @@ fn trace_set_ticks_the_seven_rows_and_the_two_response_ticks() {
         "response-times/calls-per-window-open",
         "response-times/startup",
     ] {
-        assert_eq!(rows[name], json!(false), "{name} starts unticked: {rows}");
+        assert_eq!(rows[name], json!(false), "{name} starts cleared: {rows}");
     }
     let set = api.dispatch(
         "trace.set",

@@ -13,7 +13,7 @@
 //! The host hears running and profile through `plugins_port::listen` and devices from the
 //! engine's device listener (`shell/program.rs`). Nothing here holds a host lock while it
 //! pushes; the worker coalesces (the newest event of a kind wins). An event a plugin takes no
-//! more of is a PLUGIN line while the Plugin activity row is ticked (15 S55).
+//! more of is a PLUGIN line while the Plugin activity row is selected (15 S55).
 
 use std::sync::{Arc, Weak};
 
