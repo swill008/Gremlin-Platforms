@@ -45,6 +45,8 @@ impl TraceTargets for Targets {
                     .collect(),
                 buttons: d[3].as_i64().unwrap_or(0) as i32,
                 hats: d[4].as_i64().unwrap_or(0) as i32,
+                connected: true,
+                last_seen: None,
             })
             .collect()
     }
@@ -101,7 +103,7 @@ fn state(r: &Rig) -> Json {
         "axis_rate": b.axis_rate(), "keep_on": b.keep_on(), "file_size": b.file_size(),
         "main_is_file": b.main_is_file(), "older_is_file": b.older_is_file(),
         "older_size": b.older_size(), "notice": b.notice(),
-        "file_path": mark(&b.file_path(), &r.base), "lines": lines,
+        "file_path": mark(&b.path().display().to_string(), &r.base), "lines": lines,
         "hidhide": b.hidhide_ticked(), "screen_saver": b.screen_saver_ticked(),
         "window": b.window_ticked(), "timing": b.timing_ticked(), "osc": b.osc_ticked(),
     })
@@ -151,14 +153,12 @@ fn a_fresh_tracer_and_the_clock_read_as_python_did() {
     assert_eq!(r.backend.targets(&devices[0].uid).len(), 2);
 }
 
+/// The trace size is no longer set here: it is the option `logs/trace-max-mb` on
+/// Options › Logs (01 S149 (3), S248), so only Axis lines is typed on the Trace tab.
 #[test]
-fn max_size_and_axis_lines_accept_and_refuse_the_same_texts() {
+fn axis_lines_accepts_and_refuses_the_same_texts() {
     let g = golden();
     let r = rig("sizes");
-    for c in g["max_mb"].as_array().expect("cases") {
-        assert_eq!(r.backend.set_max_mb(&s(&c["text"])), s(&c["result"]), "{c}");
-        assert_eq!(r.backend.max_mb(), c["max_mb"].as_i64().expect("mb"), "{c}");
-    }
     for c in g["axis_rate"].as_array().expect("cases") {
         assert_eq!(
             r.backend.set_axis_rate(&s(&c["text"])),
@@ -385,4 +385,32 @@ fn ticks_set_from_many_threads_are_all_kept() {
         assert!(h.wait(Duration::from_secs(30)));
     }
     assert_eq!(r.backend.device_ticks(&a).button.len(), 200);
+}
+
+/// 01 S149 (2), S185 (3): the Trace tab counts devices the trace's one way
+/// (`Tracer::device_counts`), the count the state snapshot writes: a plugged-in stick with only
+/// its Out-of-step check counts, and a device with settings that is not plugged in counts as
+/// not plugged in. Does not compile on the old code: `TraceEnv::device_counts` did not exist,
+/// and the tab counted plugged-in sticks with a control selected, its own way.
+#[test]
+fn the_device_count_is_the_tracers_own() {
+    let r = rig("counts");
+    let alpha = "11111111-2222-3333-4444-555555555555".to_owned();
+    r.backend.set_oos(&alpha, true);
+    r.backend
+        .set_device("99999999-2222-3333-4444-555555555555", true);
+    assert_eq!(
+        r.backend.device_counts(std::slice::from_ref(&alpha)),
+        DeviceCounts {
+            plugged: 1,
+            unplugged: 1
+        }
+    );
+    assert_eq!(
+        r.backend.device_counts(&[]),
+        DeviceCounts {
+            plugged: 0,
+            unplugged: 2
+        }
+    );
 }

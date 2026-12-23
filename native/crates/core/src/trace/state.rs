@@ -155,8 +155,21 @@ impl State {
         }
     }
 
+    /// trace.log's size limit in MB: Options › Logs' **Trace file (trace.log) up to (MB)**, read
+    /// through its one owner (`log_file::limits::TRACE_MAX_MB`, 01 S248), which checks `exists`
+    /// first, so no error is logged under this lock. Before the settings are given: its default.
+    pub(super) fn max_mb(&self) -> u32 {
+        let setting = crate::log_file::limits::TRACE_MAX_MB;
+        let mb = self
+            .config
+            .as_ref()
+            .map_or(setting.default, |config| setting.read(config));
+        // In range (1 to 1000) by `read`, so it always fits.
+        u32::try_from(mb).unwrap_or(u32::MAX)
+    }
+
     pub(super) fn write_file(&mut self, text: &str) {
-        let max = self.max_bytes;
+        let max = u64::from(self.max_mb()) * 1024 * 1024;
         let Some(state) = self.file.as_mut() else {
             return;
         };

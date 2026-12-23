@@ -9,12 +9,31 @@
 //! because the old program model had no such row. golden.json is kept by hand. The same was
 //! done for the rows of 01 S225 (2026-12-22): every tree has the two new Response Times parts
 //! ("0 of 9") and the seven rows last (all unticked), every Points list the seven names after
-//! Memory, and each tree "data" change ends nine rows further on.
+//! Memory, and each tree "data" change ends nine rows further on. And for the feature tour
+//! (2026-12-23, D-TOUR-2026-12-23): the rows' shown names lost their notes (now tool tips,
+//! 01 S146 (4)), the Out-of-step row reads "Out-of-step check", "(one older copy kept)" left
+//! the file text, Points shows a count (S149 (1)), the Max size fields left the view (S149 (3);
+//! the harness now sets the size on the fake directly, as Options › Logs would) and Show Trace
+//! File's steps went (S149 (4)). The three snapshot cases changed only their line about the
+//! Trace tab ("Selected on the Trace tab: ...", S185 (2), (3)), their inputs the one device
+//! count and each selected row's own label.
+//! The old model's `hasFile` became `canClear` (Clear Log empties trace.log only, S149 (5)): on
+//! while trace.log is there and not empty, as the view's own rule reads it at each refresh. Of
+//! the old `hasFile` values only switch_and_status steps 20 and 21 changed (trace.log missing,
+//! only trace.log.1 there: nothing to clear).
+//! And the one device count (S149 (2), S185 (3)): a plugged-in stick counts while it has any
+//! trace setting, its Out-of-step check included, so the tree scenario's steps 22-24 (dev-a
+//! cleared but its Out-of-step check still on) count 3 devices, not 2. The fake asks a real
+//! tracer which devices have trace settings and how they count (`State::tracer`), so it holds
+//! no copy of the trace's rule.
 
 use super::*;
+use gremlin_core::clock::SystemClock;
 use gremlin_core::references::control_word;
+use gremlin_core::trace::{DeviceKey, Kind, Row, Tracer};
 use serde_json::{json, Value};
 use std::collections::BTreeSet;
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Mutex;
 
 const GOLDEN: &str = include_str!("testdata/golden.json");
@@ -60,8 +79,55 @@ struct State {
     fired: bool,
 }
 
+impl State {
+    /// The fake's settings held by a real tracer, each uid with a key of its own (`uids[n]` is
+    /// key `n + 1`): which devices have trace settings and how they count is the trace's own
+    /// rule (`Tracer::settings_devices`, `Tracer::device_counts`), never a copy of it here.
+    fn tracer(&self) -> (Tracer, Vec<String>) {
+        let tracer = Tracer::new(Arc::new(SystemClock), None);
+        let mut uids: Vec<String> = self.ticks.keys().chain(self.oos.iter()).cloned().collect();
+        uids.sort();
+        uids.dedup();
+        for (n, uid) in uids.iter().enumerate() {
+            let key = n as DeviceKey + 1;
+            if let Some(ticks) = self.ticks.get(uid) {
+                if ticks.all {
+                    tracer.set_device(key, true);
+                }
+                for (kind, set) in [
+                    (Kind::Axis, &ticks.axis),
+                    (Kind::Button, &ticks.button),
+                    (Kind::Hat, &ticks.hat),
+                ] {
+                    for index in set.iter().filter_map(|i| u32::try_from(*i).ok()) {
+                        tracer.set_tick(key, kind, index, true);
+                    }
+                }
+            }
+            if self.oos.contains(uid) {
+                tracer.set_oos(key, true);
+            }
+        }
+        (tracer, uids)
+    }
+}
+
+/// The key `State::tracer` gave a uid.
+fn key_of(uids: &[String], uid: &str) -> Option<DeviceKey> {
+    uids.iter()
+        .position(|u| u == uid)
+        .map(|n| n as DeviceKey + 1)
+}
+
+type Hook = Arc<dyn Fn() + Send + Sync>;
+
 struct Fake {
     state: Mutex<State>,
+    /// The change hooks: the trace calls them inside every setter; the fake does in the device
+    /// setters, with the state free.
+    hooks: Mutex<Vec<Hook>>,
+    /// How many times the list was built (each build asks for the devices once).
+    builds: AtomicUsize,
 }
 
 impl Fake {
@@ -73,7 +139,24 @@ impl Fake {
                 axis_rate: 10.0,
                 ..State::default()
             }),
+            hooks: Mutex::new(Vec::new()),
+            builds: AtomicUsize::new(0),
         }
+    }
+
+    fn on_change(&self, hook: impl Fn() + Send + Sync + 'static) {
+        self.hooks.lock().unwrap().push(Arc::new(hook));
+    }
+
+    fn changed(&self) {
+        let hooks = self.hooks.lock().unwrap().clone();
+        for hook in hooks {
+            hook();
+        }
+    }
+
+    fn builds(&self) -> usize {
+        self.builds.load(Ordering::SeqCst)
     }
 }
 
@@ -117,9 +200,6 @@ impl TraceEnv for Fake {
     }
     fn file_size(&self) -> u64 {
         self.state.lock().unwrap().size
-    }
-    fn file_path(&self) -> String {
-        "LOGS/trace.log".into()
     }
     fn main_is_file(&self) -> bool {
         self.state.lock().unwrap().main
@@ -230,8 +310,23 @@ impl TraceEnv for Fake {
         st.calls.push(json!(["set_keep_on", on]));
         st.keep_on = on;
     }
+    /// As the port gives them (in the port's order, plugged in first): a device not plugged in
+    /// is listed while it has trace settings, by the trace's own rule.
     fn connected_devices(&self) -> Vec<Device> {
-        self.state.lock().unwrap().devices.clone()
+        self.builds.fetch_add(1, Ordering::SeqCst);
+        let st = self.state.lock().unwrap();
+        let (tracer, uids) = st.tracer();
+        let with = tracer.settings_devices();
+        st.devices
+            .iter()
+            .filter(|d| d.connected || key_of(&uids, &d.uid).is_some_and(|k| with.contains(&k)))
+            .cloned()
+            .collect()
+    }
+    fn device_counts(&self, plugged: &[String]) -> DeviceCounts {
+        let (tracer, uids) = self.state.lock().unwrap().tracer();
+        let plugged: Vec<DeviceKey> = plugged.iter().filter_map(|p| key_of(&uids, p)).collect();
+        tracer.device_counts(&plugged)
     }
     fn targets(&self, device: &str) -> HashMap<(String, i32), String> {
         self.state
@@ -275,39 +370,48 @@ impl TraceEnv for Fake {
             .collect()
     }
     fn set_device(&self, device: &str, on: bool) {
-        let mut st = self.state.lock().unwrap();
-        st.calls.push(json!(["set_device", device, on]));
-        let row = st.ticks.entry(device.into()).or_default();
-        row.all = on;
-        if !on {
-            row.axis.clear();
-            row.button.clear();
-            row.hat.clear();
+        {
+            let mut st = self.state.lock().unwrap();
+            st.calls.push(json!(["set_device", device, on]));
+            let row = st.ticks.entry(device.into()).or_default();
+            row.all = on;
+            if !on {
+                row.axis.clear();
+                row.button.clear();
+                row.hat.clear();
+            }
         }
+        self.changed();
     }
     fn set_tick(&self, device: &str, kind: &str, index: i32, on: bool) {
-        let mut st = self.state.lock().unwrap();
-        st.calls.push(json!(["set_tick", device, kind, index, on]));
-        let row = st.ticks.entry(device.into()).or_default();
-        let set = match kind {
-            "axis" => &mut row.axis,
-            "button" => &mut row.button,
-            _ => &mut row.hat,
-        };
-        if on {
-            set.insert(index);
-        } else {
-            set.remove(&index);
+        {
+            let mut st = self.state.lock().unwrap();
+            st.calls.push(json!(["set_tick", device, kind, index, on]));
+            let row = st.ticks.entry(device.into()).or_default();
+            let set = match kind {
+                "axis" => &mut row.axis,
+                "button" => &mut row.button,
+                _ => &mut row.hat,
+            };
+            if on {
+                set.insert(index);
+            } else {
+                set.remove(&index);
+            }
         }
+        self.changed();
     }
     fn set_oos(&self, device: &str, on: bool) {
-        let mut st = self.state.lock().unwrap();
-        st.calls.push(json!(["set_oos", device, on]));
-        if on {
-            st.oos.insert(device.into());
-        } else {
-            st.oos.remove(device);
+        {
+            let mut st = self.state.lock().unwrap();
+            st.calls.push(json!(["set_oos", device, on]));
+            if on {
+                st.oos.insert(device.into());
+            } else {
+                st.oos.remove(device);
+            }
         }
+        self.changed();
     }
     fn set_hidhide(&self, on: bool) {
         let mut st = self.state.lock().unwrap();
@@ -366,18 +470,6 @@ impl TraceEnv for Fake {
         st.older = None;
         String::new()
     }
-    fn set_max_mb(&self, text: &str) -> String {
-        let mut st = self.state.lock().unwrap();
-        st.calls.push(json!(["set_max_mb", text]));
-        match text.parse::<i64>() {
-            Err(_) => "Max size must be a whole number of MB.".into(),
-            Ok(n) if !(1..=1000).contains(&n) => "Max size must be 1 to 1000 MB.".into(),
-            Ok(n) => {
-                st.max_mb = n;
-                String::new()
-            }
-        }
-    }
     fn set_axis_rate(&self, text: &str) -> String {
         let mut st = self.state.lock().unwrap();
         st.calls.push(json!(["set_axis_rate", text]));
@@ -388,6 +480,22 @@ impl TraceEnv for Fake {
             }
             Ok(r) => {
                 st.axis_rate = r;
+                String::new()
+            }
+        }
+    }
+}
+
+impl Fake {
+    /// The trace size as Options › Logs sets it (no longer a Trace tab field).
+    fn set_max_mb(&self, text: &str) -> String {
+        let mut st = self.state.lock().unwrap();
+        st.calls.push(json!(["set_max_mb", text]));
+        match text.parse::<i64>() {
+            Err(_) => "Max size must be a whole number of MB.".into(),
+            Ok(n) if !(1..=1000).contains(&n) => "Max size must be 1 to 1000 MB.".into(),
+            Ok(n) => {
+                st.max_mb = n;
                 String::new()
             }
         }
@@ -416,6 +524,8 @@ fn env_op(fake: &Fake, op: &[Value]) -> bool {
                         .collect(),
                     buttons: d[3].as_i64().unwrap() as i32,
                     hats: d[4].as_i64().unwrap() as i32,
+                    connected: true,
+                    last_seen: None,
                 })
                 .collect();
         }
@@ -502,13 +612,12 @@ fn view_state(view: &TraceView) -> Value {
         .collect();
     json!({
         "tracing": view.tracing(), "keepOn": view.keep_on(), "sinceText": view.since_text(),
-        "notice": view.notice(), "hidhide": view.hidhide(), "deviceCount": view.device_count(),
+        "notice": view.notice(), "hidhide": view.hidhide(),
+        "deviceCount": view.tree().counts().plugged,
         "controlCount": view.control_count(), "lineCount": view.line_count(),
         "shownCount": view.shown_count(), "fileText": view.file_text(),
-        "fileDetail": view.file_detail(), "hasFile": view.has_file(),
-        "clearError": view.clear_error(), "maxMbChoices": view.max_mb_choices(),
-        "maxMbText": view.max_mb_text(), "maxMb": view.max_mb(),
-        "maxMbError": view.max_mb_error(), "axisRateChoices": view.axis_rate_choices(),
+        "fileDetail": view.file_detail(), "canClear": view.can_clear(),
+        "clearError": view.clear_error(), "axisRateChoices": view.axis_rate_choices(),
         "axisRateText": view.axis_rate_text(), "axisRateError": view.axis_rate_error(),
         "pointNames": view.point_names(), "points": view.points(),
         "pointsText": view.points_text(), "find": view.find(),
@@ -552,7 +661,6 @@ fn trace_view_matches_python() {
                     }
                     ("noticeLine", ..) => result = json!(view.notice_line()),
                     ("copyShown", ..) => result = json!(view.shown_text()),
-                    ("showFile", ..) => result = json!(view.show_file_target()),
                     ("refresh", ..) => view.refresh(),
                     ("reloadTree", ..) => view.reload_tree(),
                     ("toggleOpen", Some(d), _) => view.toggle_open(str_of(d)),
@@ -581,7 +689,11 @@ fn trace_view_matches_python() {
                     ("clearView", ..) => view.clear_view(),
                     ("clearFile", ..) => view.clear_file(),
                     ("dismissClearError", ..) => view.dismiss_clear_error(),
-                    ("setMaxMb", Some(t), _) => view.set_max_mb_text(str_of(t)),
+                    ("setMaxMb", Some(t), _) => {
+                        // Options › Logs sets the size; the tab reads it at its next refresh.
+                        fake.set_max_mb(&typed(str_of(t), "MB"));
+                        view.refresh();
+                    }
                     ("setAxisRate", Some(t), _) => view.set_axis_rate_text(str_of(t)),
                     other => panic!("{other:?}"),
                 }
@@ -614,13 +726,17 @@ fn trace_view_matches_python() {
     }
 }
 
+/// The Program section against the old program's three cases. Only the line about the Trace tab
+/// changed: "Selected on the Trace tab: <the one device count>, <each selected row's own
+/// label>" (01 S185 (2), (3)), from the count and the labels the program gives (was "Trace rows
+/// ticked: N device(s), ..." from five fixed rows).
 #[test]
 fn program_snapshot_matches_python() {
     let golden = golden();
     for case in golden["snapshot"].as_array().unwrap() {
         let c = &case["case"];
-        let flags: Vec<&str> = c["flags"].as_array().unwrap().iter().map(str_of).collect();
         let has_profile = c["has_profile"].as_bool().unwrap();
+        let count = |kind: &str| c["devices"][kind].as_u64().unwrap() as usize;
         let info = ProgramInfo {
             version: str_of(&c["version"]).into(),
             build: str_of(&c["build"]).into(),
@@ -629,16 +745,15 @@ fn program_snapshot_matches_python() {
             profile_running: has_profile && c["running_profile"].as_bool().unwrap(),
             log_when_not_responding: c["wnr"] == json!(true),
             log_level: c["level"].as_str().map(str::to_string),
-            ticked_devices: c["devices"].as_u64().unwrap() as usize,
-            hidhide: flags.contains(&"hidhide"),
-            screen_saver: flags.contains(&"ss"),
-            window: flags.contains(&"window"),
-            timing: flags.contains(&"timing"),
-            osc: c["osc"]
+            devices: DeviceCounts {
+                plugged: count("plugged"),
+                unplugged: count("unplugged"),
+            },
+            selected: c["selected"]
                 .as_array()
                 .unwrap()
                 .iter()
-                .map(|a| str_of(a).to_string())
+                .map(|s| str_of(s).to_string())
                 .collect(),
             keep_on: c["keep"].as_bool().unwrap(),
         };
@@ -842,7 +957,8 @@ fn ticking_one_of_the_seven_rows_ticks_that_row_only() {
 
 #[test]
 fn the_response_times_row_has_the_two_new_ticks_after_live_log() {
-    // 01 S225 (S229, S230): "0 of 9", Calls per window open and Startup after Live Log.
+    // 01 S225 (S229, S230): "0 of 9", Calls per window open and Startup after Live Log
+    // (shown short, its note "(read and draw)" in the tool tip, S146 (4)).
     let view = TraceView::new(Arc::new(Fake::new()));
     let response = rows_from(&view, "response");
     assert_eq!(
@@ -852,13 +968,7 @@ fn the_response_times_row_has_the_two_new_ticks_after_live_log() {
     assert_eq!(
         response[7..10],
         [
-            row(
-                "response-part",
-                "Live Log (read and draw)",
-                0,
-                "",
-                "live-log"
-            ),
+            row("response-part", "Live Log", 0, "", "live-log"),
             row(
                 "response-part",
                 "Calls per window open",
@@ -959,3 +1069,5 @@ fn path_names_follow_pathlib() {
     assert_eq!(path_name("a/b/"), "b");
     assert_eq!(path_name("C:\\"), "");
 }
+
+mod rows;

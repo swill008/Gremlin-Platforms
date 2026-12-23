@@ -53,7 +53,6 @@ impl Tracer {
                 log_counts: HashMap::new(),
                 last_raw: HashMap::new(),
                 last_written: HashMap::new(),
-                max_bytes: u64::from(MAX_MB_CHOICES[0]) * 1024 * 1024,
                 file: None,
                 config: None,
                 hooks: Vec::new(),
@@ -107,8 +106,9 @@ impl Tracer {
         }
     }
 
-    /// `callback()` runs after tracing turns on or off, or the Window, Timing, Memory or Qt
-    /// categories row or one of the seven rows of 01 S225 ([`Row`]) changes.
+    /// `callback()` runs after every change of the trace's settings: tracing on or off, and
+    /// every setter (device and control selections, Out-of-step, every row, the numbers and
+    /// Keep tracing on; 01 S146 (2), 13 S87). It runs on the caller's thread.
     pub fn on_change(&self, callback: impl Fn() + Send + Sync + 'static) {
         self.state().hooks.push(Arc::new(callback));
     }

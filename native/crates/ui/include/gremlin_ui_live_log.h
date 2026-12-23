@@ -29,7 +29,6 @@ void gremlin_ui_doc_append(const GremlinDocHandle& handle, bool had, const QStri
 void gremlin_ui_doc_drop(const GremlinDocHandle& handle, int count);
 
 void gremlin_ui_set_clipboard(const QString& text);
-void gremlin_ui_open_local(const QString& path);
 QString gremlin_ui_file_url(const QString& path);
 QString gremlin_ui_local_file(const QString& url);
 

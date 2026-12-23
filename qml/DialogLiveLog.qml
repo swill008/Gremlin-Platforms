@@ -18,7 +18,7 @@ import "window_actions.js" as WindowActions
 // Debug → Live Log Reader.
 // Config: what the program read and saved this run (logs.txt), for checking
 // how profiles, modules and other files load.
-// Debug: the diagnostic log files that Options → General → Diagnostics
+// Debug: the diagnostic log files that Options › Logs › Diagnostic logs
 // writes; Live adds every line the program logs as it happens, whatever
 // the Diagnostic logs level (core log_feed.rs).
 // Input Monitor: each input the running profile handles and the actions it
@@ -165,7 +165,8 @@ ApplicationWindow {
               enabled: () => self._debug.session || (self._debug.exists && self._debug.file !== "all"),
               reason: () => qsTr("Pick one log first; All logs is not cleared at once."),
               run: () => { self._clearDebug_() } },
-            { id: "liveLog.debug.openFolder", text: qsTr("Open Logs Folder"), run: () => { self._debug.openFolder() } },
+            // The Log Files window (01 S250), as Debug › Log Files… opens it.
+            { id: "liveLog.debug.logFiles", text: qsTr("Log Files\u2026"), run: () => { self._openLogFiles() } },
             { id: "liveLog.debug.copyShown", text: qsTr("Copy Shown"), run: () => { self._debug.copyShown() } },
             { id: "liveLog.debug.saveFeed", text: qsTr("Save Feed\u2026"),
               args: [ { name: "path", type: "string", required: false,
@@ -200,23 +201,35 @@ ApplicationWindow {
               run: (a) => { _traceTab.pointChosen(String(a.row), a.checked) } },
             { id: "liveLog.trace.clearView", text: qsTr("Clear View"),
               run: () => { _traceTab.follow = true; self._trace.clearView() } },
-            { id: "liveLog.trace.showFile", text: qsTr("Show Trace File"), run: () => { self._trace.showFile() } },
-            { id: "liveLog.trace.clearFile", text: qsTr("Clear Trace File\u2026"),
+            { id: "liveLog.trace.logFiles", text: qsTr("Log Files\u2026"), run: () => { self._openLogFiles() } },
+            { id: "liveLog.trace.logSettings", text: qsTr("Log file settings"),
+              run: () => { self._openLogSettings() } },
+            { id: "liveLog.trace.clearLog", text: qsTr("Clear Log"),
               destructive: true, undoable: false,
-              enabled: () => self._trace.hasFile, reason: () => qsTr("There is no trace file."),
-              run: () => { _traceTab._askClearFile() } },
+              enabled: () => self._trace.canClear, reason: () => qsTr("trace.log is empty."),
+              run: () => { _traceTab._askClearLog() } },
+            // A row is named by its key (a click passes it) or its shown name, through the one
+            // shared lookup: no such row is not_found, a name several rows have is bad_args
+            // (13 S124).
             { id: "liveLog.trace.tick", text: qsTr("Tick a control"),
               args: [ { name: "row", type: "string", required: true,
-                        about: "The row's shown name; a control is \"<device> / <control>\".",
+                        about: "The row's key or shown name; a control is \"<device> / <control>\" "
+                            + "and a stick's Out-of-step check \"<device> / Out-of-step check\".",
                         choices: () => _traceTab.treeNames() },
                       { name: "checked", type: "bool", required: true, about: "True to follow it." } ],
-              enabled: (a) => !a || a.row === undefined || _traceTab.hasTreeRow(a.row),
-              reason: () => qsTr("No such row in the tree."),
               run: (a) => { _traceTab.tickNamed(String(a.row), a.checked) } },
             { id: "liveLog.trace.toggleOpen", text: qsTr("Open or close a device"),
-              args: [ { name: "row", type: "string", required: true, about: "The device's shown name.",
+              args: [ { name: "row", type: "string", required: true, about: "The device's key or shown name.",
                         choices: () => _traceTab.treeNames() } ],
               run: (a) => { _traceTab.toggleNamed(String(a.row)) } },
+            { id: "liveLog.trace.foldList", text: qsTr("Fold the list away"),
+              args: boolArg("True to fold the list away to its tab, false to open it."),
+              checked: () => _traceTab.listFolded,
+              run: (a) => { _traceTab.setListFolded(a.checked) } },
+            { id: "liveLog.trace.foldState", text: qsTr("Open or close a State block"),
+              args: [ { name: "line", type: "int", required: true,
+                        about: "The shown line's number, from 0." } ],
+              run: (a) => { self._trace.toggleFold(Number(a.line)) } },
             { id: "liveLog.trace.oscTestMode", text: qsTr("OSC test mode"), args: boolArg("True to turn OSC test mode on."),
               run: (a) => { _traceTab.oscTest.turn(a.checked) } },
             { id: "liveLog.trace.oscSendTest", text: qsTr("Send test message"),
@@ -233,6 +246,17 @@ ApplicationWindow {
               enabled: () => self._trace.notice.length > 0, reason: () => qsTr("There is no notice shown."),
               run: () => { self._trace.dismissNotice() } }
         ])
+    }
+    // The Log Files window (01 S250): Debug › Log Files…, the one command.
+    function _openLogFiles() { Commands.trigger("debug.logFiles") }
+    // Options on its Logs page (S248), where every log file setting is: the page holding the
+    // trace's own size row, shown the way Help's "Show me" links show a setting (S139). The
+    // Logs page is a section, not a profile page, so showPage can't open it.
+    function _openLogSettings() {
+        Commands.trigger("tools.options")
+        var options = Helpers.windowOf("DialogOptions.qml")
+        if (options && typeof options.revealSetting === "function")
+            options.revealSetting("Trace file (trace.log) up to (MB)")
     }
     property bool _choicesBack: false
     // Asks once (01 S140, 01 S108); doClear runs only on the red button.
@@ -300,6 +324,7 @@ ApplicationWindow {
         // The last tab, Log and Show chosen (Find starts empty, Live off).
         var last = _debug.restoreChoices()
         _tabs.currentIndex = last.tab
+        _traceTab.restoreList(last.traceWidth, last.traceFolded)
         _level.currentIndex = Math.max(0, _level.find(_debug.level))
         _file.currentIndex = _file.indexOfValue(_debug.file)
         _choicesBack = true
@@ -754,8 +779,9 @@ ApplicationWindow {
                     columnSpacing: Style.dp(16)
                     rowSpacing: Style.dp(8)
 
-                    // The same setting as Options → General → Diagnostics:
-                    // what is written to the files.
+                    // The same setting as Options › Logs › Diagnostic logs (01 S55,
+                    // kept here so the level can change while the log runs): what is
+                    // written to the files.
                     RowLayout {
                         id: _levels
                         spacing: Style.dp(8)
@@ -786,9 +812,10 @@ ApplicationWindow {
                             onClicked: Commands.runOwn(_win._acts, "liveLog.debug.clearLog")
                         }
                         Button {
-                            actionId: "liveLog.debug.openFolder"
-                            text: qsTr("Open Logs Folder")
-                            onClicked: Commands.runOwn(_win._acts, "liveLog.debug.openFolder")
+                            objectName: "liveLogLogFiles"
+                            actionId: "liveLog.debug.logFiles"
+                            text: qsTr("Log Files…")
+                            onClicked: Commands.runOwn(_win._acts, "liveLog.debug.logFiles")
                         }
                         Button {
                             actionId: "liveLog.debug.copyShown"
@@ -907,6 +934,8 @@ ApplicationWindow {
                 id: _traceTab
                 view: _trace
                 runAction: (id, args) => Commands.runOwn(_win._acts, id, args)
+                saveList: (width, folded) => _debug.saveTraceList(width, folded)
+                askClear: (title, text, doClear) => _win._askClear(title, text, doClear)
             }
         }
     }

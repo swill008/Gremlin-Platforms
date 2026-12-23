@@ -11,7 +11,9 @@
 //! told, so a view reading it between two calls sees what the rules' list showed), then `changed`
 //! and `linesAdded`. `trace.on_change` reaches `TraceSwitch.changed` and
 //! `TraceView._switched` through `GremlinUiNotifier` ([`crate::debug_mode_model`]): at once
-//! on the Qt thread, queued from another thread.
+//! on the Qt thread, queued from another thread. At once means inside a click's own step
+//! (every Tracer setter fires the hook): [`rules::TraceSlot`] keeps the rules out of the
+//! object while a step runs, so the hook is only noted and the step ends with one refresh.
 
 // cxx-qt's generated bridge code holds `unsafe` blocks, `extern` blocks and `export_name`;
 // this file has no hand-written unsafe.
@@ -103,25 +105,21 @@ pub mod qobject {
         #[qproperty(QString, since_text, READ = get_since_text, NOTIFY = changed)]
         #[qproperty(QString, notice, READ = get_notice, NOTIFY = changed)]
         #[qproperty(bool, hidhide, READ = get_hidhide, NOTIFY = changed)]
-        #[qproperty(i32, device_count, READ = get_device_count, NOTIFY = changed)]
-        #[qproperty(i32, control_count, READ = get_control_count, NOTIFY = changed)]
+        #[qproperty(QString, selected_text, READ = get_selected_text, NOTIFY = changed)]
         #[qproperty(i32, line_count, READ = get_line_count, NOTIFY = changed)]
         #[qproperty(i32, shown_count, READ = get_shown_count, NOTIFY = changed)]
         #[qproperty(QString, file_text, READ = get_file_text, NOTIFY = changed)]
         #[qproperty(QString, file_detail, READ = get_file_detail, NOTIFY = changed)]
         #[qproperty(bool, qt_rules_outside, READ = get_qt_rules_outside, NOTIFY = changed)]
-        #[qproperty(bool, has_file, READ = get_has_file, NOTIFY = changed)]
+        #[qproperty(bool, can_clear, READ = get_can_clear, NOTIFY = changed)]
         #[qproperty(QString, clear_error, READ = get_clear_error, NOTIFY = changed)]
-        #[qproperty(QList_QVariant, max_mb_choices, READ = get_max_mb_choices, CONSTANT)]
-        #[qproperty(QString, max_mb_text, READ = get_max_mb_text, NOTIFY = changed)]
-        #[qproperty(i32, max_mb, READ = get_max_mb, NOTIFY = changed)]
-        #[qproperty(QString, max_mb_error, READ = get_max_mb_error, NOTIFY = changed)]
         #[qproperty(QList_QVariant, axis_rate_choices, READ = get_axis_rate_choices, CONSTANT)]
         #[qproperty(QString, axis_rate_text, READ = get_axis_rate_text, NOTIFY = changed)]
         #[qproperty(QString, axis_rate_error, READ = get_axis_rate_error, NOTIFY = changed)]
         #[qproperty(QList_QVariant, point_names, READ = get_point_names, CONSTANT)]
         #[qproperty(QList_QVariant, points, READ = get_points, NOTIFY = changed)]
         #[qproperty(QString, points_text, READ = get_points_text, NOTIFY = changed)]
+        #[qproperty(QString, hidden_points_text, READ = get_hidden_points_text, NOTIFY = changed)]
         #[qproperty(QString, find, READ = get_find, WRITE = set_find, NOTIFY = changed)]
         #[qproperty(bool, warnings_only, READ = get_warnings_only, WRITE = set_warnings_only, NOTIFY = changed)]
         type TraceView = super::TraceViewRust;
@@ -135,25 +133,21 @@ pub mod qobject {
         fn get_since_text(self: &TraceView) -> QString;
         fn get_notice(self: &TraceView) -> QString;
         fn get_hidhide(self: &TraceView) -> bool;
-        fn get_device_count(self: &TraceView) -> i32;
-        fn get_control_count(self: &TraceView) -> i32;
+        fn get_selected_text(self: &TraceView) -> QString;
         fn get_line_count(self: &TraceView) -> i32;
         fn get_shown_count(self: &TraceView) -> i32;
         fn get_file_text(self: &TraceView) -> QString;
         fn get_file_detail(self: &TraceView) -> QString;
         fn get_qt_rules_outside(self: &TraceView) -> bool;
-        fn get_has_file(self: &TraceView) -> bool;
+        fn get_can_clear(self: &TraceView) -> bool;
         fn get_clear_error(self: &TraceView) -> QString;
-        fn get_max_mb_choices(self: &TraceView) -> QList_QVariant;
-        fn get_max_mb_text(self: &TraceView) -> QString;
-        fn get_max_mb(self: &TraceView) -> i32;
-        fn get_max_mb_error(self: &TraceView) -> QString;
         fn get_axis_rate_choices(self: &TraceView) -> QList_QVariant;
         fn get_axis_rate_text(self: &TraceView) -> QString;
         fn get_axis_rate_error(self: &TraceView) -> QString;
         fn get_point_names(self: &TraceView) -> QList_QVariant;
         fn get_points(self: &TraceView) -> QList_QVariant;
         fn get_points_text(self: &TraceView) -> QString;
+        fn get_hidden_points_text(self: &TraceView) -> QString;
         fn get_find(self: &TraceView) -> QString;
         fn set_find(self: Pin<&mut TraceView>, value: QString);
         fn get_warnings_only(self: &TraceView) -> bool;
@@ -175,47 +169,18 @@ pub mod qobject {
         /// Devices plugged or the profile changed: the list again.
         #[qinvokable]
         fn reload_tree(self: Pin<&mut TraceView>);
+        /// Every row a click or an action can name: `[{key, name}]` (13 S124).
         #[qinvokable]
-        fn toggle_open(self: Pin<&mut TraceView>, device: &QString);
+        fn tree_rows(self: &TraceView) -> QList_QVariant;
+        /// Selects or clears the row with that key (a click and `liveLog.trace.tick`).
         #[qinvokable]
-        fn set_device(self: Pin<&mut TraceView>, device: &QString, on: bool);
+        fn tick_row(self: Pin<&mut TraceView>, key: &QString, on: bool);
+        /// Opens or closes the device row with that key.
         #[qinvokable]
-        fn set_tick(
-            self: Pin<&mut TraceView>,
-            device: &QString,
-            kind: &QString,
-            index: i32,
-            on: bool,
-        );
+        fn toggle_row(self: Pin<&mut TraceView>, key: &QString);
+        /// Opens or closes the State block the shown line stands for.
         #[qinvokable]
-        fn set_out_of_step(self: Pin<&mut TraceView>, device: &QString, on: bool);
-        #[qinvokable]
-        fn set_hidhide(self: Pin<&mut TraceView>, on: bool);
-        #[qinvokable]
-        fn set_screen_saver(self: Pin<&mut TraceView>, on: bool);
-        #[qinvokable]
-        fn set_window(self: Pin<&mut TraceView>, on: bool);
-        #[qinvokable]
-        fn set_timing(self: Pin<&mut TraceView>, on: bool);
-        #[qinvokable]
-        fn set_osc(self: Pin<&mut TraceView>, area: &QString, on: bool);
-        #[qinvokable]
-        fn set_osc_all(self: Pin<&mut TraceView>, on: bool);
-        #[qinvokable]
-        fn set_response(self: Pin<&mut TraceView>, part: &QString, on: bool);
-        #[qinvokable]
-        fn set_response_all(self: Pin<&mut TraceView>, on: bool);
-        #[qinvokable]
-        fn set_memory(self: Pin<&mut TraceView>, part: &QString, on: bool);
-        #[qinvokable]
-        fn set_memory_all(self: Pin<&mut TraceView>, on: bool);
-        #[qinvokable]
-        fn set_qt_category(self: Pin<&mut TraceView>, category: &QString, on: bool);
-        #[qinvokable]
-        fn set_qt_categories_all(self: Pin<&mut TraceView>, on: bool);
-        /// One of the seven rows of 01 S225 (API to Files), by its key.
-        #[qinvokable]
-        fn set_row(self: Pin<&mut TraceView>, row: &QString, on: bool);
+        fn toggle_fold(self: Pin<&mut TraceView>, line: i32);
         #[qinvokable]
         fn set_point(self: Pin<&mut TraceView>, name: &QString, on: bool);
         /// The shown row of the latest warning (-1 when none is shown).
@@ -226,17 +191,13 @@ pub mod qobject {
         /// The view only; trace.log keeps every line.
         #[qinvokable]
         fn clear_view(self: Pin<&mut TraceView>);
-        /// Empties trace.log, deletes trace.log.1 and clears the view.
+        /// Clear Log: empties trace.log in place (trace.log.1 stays) and clears the view.
         #[qinvokable]
         fn clear_file(self: Pin<&mut TraceView>);
         #[qinvokable]
         fn dismiss_clear_error(self: Pin<&mut TraceView>);
         #[qinvokable]
-        fn set_max_mb(self: Pin<&mut TraceView>, text: &QString);
-        #[qinvokable]
         fn set_axis_rate(self: Pin<&mut TraceView>, text: &QString);
-        #[qinvokable]
-        fn show_file(self: &TraceView);
         #[qinvokable]
         fn copy_shown(self: &TraceView);
     }
@@ -319,13 +280,14 @@ use std::sync::{Arc, Mutex};
 
 use cxx_qt::CxxQtType;
 use cxx_qt_lib::{
-    QByteArray, QHash, QHashPair_i32_QByteArray, QList, QModelIndex, QString, QVariant,
+    QByteArray, QHash, QHashPair_i32_QByteArray, QList, QMap, QMapPair_QString_QVariant,
+    QModelIndex, QString, QVariant,
 };
 
-use crate::trace_window::{self as rules, Event, Line, ModelOp, TraceEnv, TreeRow};
+use crate::trace_window::{self as rules, Event, ModelOp, Shown, TraceEnv, TreeRow};
 
 const USER_ROLE: i32 = 0x0100;
-const TREE_ROLES: [&str; 9] = [
+const TREE_ROLES: [&str; 14] = [
     "rowKind",
     "rowText",
     "target",
@@ -335,8 +297,13 @@ const TREE_ROLES: [&str; 9] = [
     "device",
     "controlKind",
     "controlIndex",
+    "rowKey",
+    "rowName",
+    "tip",
+    "unplugged",
+    "expandable",
 ];
-const LINE_ROLES: [&str; 5] = ["time", "control", "point", "detail", "warning"];
+const LINE_ROLES: [&str; 6] = ["time", "control", "point", "detail", "warning", "fold"];
 
 static BACKEND: Mutex<Option<Arc<dyn TraceEnv>>> = Mutex::new(None);
 
@@ -422,6 +389,11 @@ impl qobject::TraceTree {
             6 => text(&row.device),
             7 => text(&row.control),
             8 => QVariant::from(&row.index),
+            9 => text(&row.key),
+            10 => text(&row.name),
+            11 => text(&row.tip),
+            12 => QVariant::from(&row.unplugged),
+            13 => QVariant::from(&row.expandable),
             _ => QVariant::default(),
         }
     }
@@ -465,7 +437,7 @@ impl qobject::TraceTree {
 /// Rust state behind `TraceLines`: the lines Qt was told.
 #[derive(Default)]
 pub struct TraceLinesRust {
-    rows: Vec<Line>,
+    rows: Vec<Shown>,
 }
 
 impl qobject::TraceLines {
@@ -487,6 +459,7 @@ impl qobject::TraceLines {
             2 => text(&row.2),
             3 => text(&row.3),
             4 => QVariant::from(&row.4),
+            5 => QVariant::from(&row.5),
             _ => QVariant::default(),
         }
     }
@@ -495,7 +468,7 @@ impl qobject::TraceLines {
         roles_of(&LINE_ROLES)
     }
 
-    fn apply(mut self: Pin<&mut Self>, op: &ModelOp, rows: &[Line]) {
+    fn apply(mut self: Pin<&mut Self>, op: &ModelOp, rows: &[Shown]) {
         let root = QModelIndex::default();
         match *op {
             ModelOp::Remove { first, last } => {
@@ -557,17 +530,17 @@ impl qobject::TraceSwitch {
 
 // --- TraceView ---------------------------------------------------------------------
 
-/// Rust state behind `TraceView`: the tab's rules (none without a backend).
+/// Rust state behind `TraceView`: the tab's rules (none without a backend), one step at a time.
 #[derive(Default)]
 pub struct TraceViewRust {
-    st: Option<rules::TraceView>,
+    slot: rules::TraceSlot,
 }
 
 impl cxx_qt::Initialize for qobject::TraceView {
     fn initialize(mut self: Pin<&mut Self>) {
         qobject::make_trace_children(self.as_mut());
         if let Some(env) = backend() {
-            self.as_mut().rust_mut().st = Some(rules::TraceView::new(env));
+            self.as_mut().rust_mut().slot = rules::TraceSlot::new(Some(rules::TraceView::new(env)));
         }
         qobject::follow_trace_view(self.as_mut());
         self.deliver();
@@ -576,22 +549,23 @@ impl cxx_qt::Initialize for qobject::TraceView {
 
 impl qobject::TraceView {
     fn st(&self) -> Option<&rules::TraceView> {
-        self.st.as_ref()
+        self.slot.view()
     }
 
     fn qtext(&self, f: impl FnOnce(&rules::TraceView) -> String) -> QString {
         QString::from(self.st().map(f).unwrap_or_default().as_str())
     }
 
-    /// Runs a rules step, then delivers what it did.
+    /// Runs a rules step, then delivers what it did. The rules are out of the slot while `f`
+    /// runs and no borrow of this object's state is held, so the change hook that a setter
+    /// fires (it reaches `_switched` at once on this thread) finds the step running and is only
+    /// noted; the step then ends with one refresh ([`rules::TraceSlot`]).
     fn step(mut self: Pin<&mut Self>, f: impl FnOnce(&mut rules::TraceView)) {
-        {
-            let mut rust = self.as_mut().rust_mut();
-            let Some(st) = rust.st.as_mut() else {
-                return;
-            };
-            f(st);
-        }
+        let Some(mut st) = self.as_mut().rust_mut().slot.begin() else {
+            return;
+        };
+        f(&mut st);
+        self.as_mut().rust_mut().slot.end(st);
         self.deliver();
     }
 
@@ -600,7 +574,7 @@ impl qobject::TraceView {
     fn deliver(mut self: Pin<&mut Self>) {
         let (events, tree_rows, line_rows) = {
             let mut rust = self.as_mut().rust_mut();
-            let Some(st) = rust.st.as_mut() else {
+            let Some(st) = rust.slot.view_mut() else {
                 return;
             };
             let events = st.take_events();
@@ -653,11 +627,8 @@ impl qobject::TraceView {
     fn get_hidhide(&self) -> bool {
         self.st().is_some_and(|st| st.hidhide())
     }
-    fn get_device_count(&self) -> i32 {
-        self.st().map_or(0, |st| st.device_count())
-    }
-    fn get_control_count(&self) -> i32 {
-        self.st().map_or(0, |st| st.control_count())
+    fn get_selected_text(&self) -> QString {
+        self.qtext(|st| st.selected_text())
     }
     fn get_line_count(&self) -> i32 {
         self.st().map_or(0, |st| st.line_count())
@@ -674,23 +645,11 @@ impl qobject::TraceView {
     fn get_qt_rules_outside(&self) -> bool {
         self.st().is_some_and(|st| st.qt_rules_outside())
     }
-    fn get_has_file(&self) -> bool {
-        self.st().is_some_and(|st| st.has_file())
+    fn get_can_clear(&self) -> bool {
+        self.st().is_some_and(|st| st.can_clear())
     }
     fn get_clear_error(&self) -> QString {
         self.qtext(|st| st.clear_error().to_string())
-    }
-    fn get_max_mb_choices(&self) -> QList<QVariant> {
-        string_list(&self.st().map(|st| st.max_mb_choices()).unwrap_or_default())
-    }
-    fn get_max_mb_text(&self) -> QString {
-        self.qtext(|st| st.max_mb_text())
-    }
-    fn get_max_mb(&self) -> i32 {
-        self.st().map_or(0, |st| st.max_mb() as i32)
-    }
-    fn get_max_mb_error(&self) -> QString {
-        self.qtext(|st| st.max_mb_error().to_string())
     }
     fn get_axis_rate_choices(&self) -> QList<QVariant> {
         string_list(
@@ -715,6 +674,9 @@ impl qobject::TraceView {
     fn get_points_text(&self) -> QString {
         self.qtext(|st| st.points_text())
     }
+    fn get_hidden_points_text(&self) -> QString {
+        self.qtext(|st| st.hidden_points_text())
+    }
     fn get_find(&self) -> QString {
         self.qtext(|st| st.find().to_string())
     }
@@ -731,8 +693,10 @@ impl qobject::TraceView {
 
     // --- the slots -------------------------------------------------------------
 
-    fn switched(self: Pin<&mut Self>) {
-        self.step(|st| st.switched());
+    /// The change hook: noted while a step of this tab runs, else shown at once.
+    fn switched(mut self: Pin<&mut Self>) {
+        self.as_mut().rust_mut().slot.switched();
+        self.deliver();
     }
     fn refresh(self: Pin<&mut Self>) {
         self.step(|st| st.refresh());
@@ -740,65 +704,26 @@ impl qobject::TraceView {
     fn reload_tree(self: Pin<&mut Self>) {
         self.step(|st| st.reload_tree());
     }
-    fn toggle_open(self: Pin<&mut Self>, device: &QString) {
-        let device = device.to_string();
-        self.step(|st| st.toggle_open(&device));
+    fn tree_rows(&self) -> QList<QVariant> {
+        let mut list = QList::<QVariant>::default();
+        for (key, name) in self.st().map(|st| st.tree_rows()).unwrap_or_default() {
+            let mut row = QMap::<QMapPair_QString_QVariant>::default();
+            row.insert(QString::from("key"), text(&key));
+            row.insert(QString::from("name"), text(&name));
+            list.append(QVariant::from(&row));
+        }
+        list
     }
-    fn set_device(self: Pin<&mut Self>, device: &QString, on: bool) {
-        let device = device.to_string();
-        self.step(|st| st.set_device(&device, on));
+    fn tick_row(self: Pin<&mut Self>, key: &QString, on: bool) {
+        let key = key.to_string();
+        self.step(|st| st.tick_row(&key, on));
     }
-    fn set_tick(self: Pin<&mut Self>, device: &QString, kind: &QString, index: i32, on: bool) {
-        let (device, kind) = (device.to_string(), kind.to_string());
-        self.step(|st| st.set_tick(&device, &kind, index, on));
+    fn toggle_row(self: Pin<&mut Self>, key: &QString) {
+        let key = key.to_string();
+        self.step(|st| st.toggle_row(&key));
     }
-    fn set_out_of_step(self: Pin<&mut Self>, device: &QString, on: bool) {
-        let device = device.to_string();
-        self.step(|st| st.set_out_of_step(&device, on));
-    }
-    fn set_hidhide(self: Pin<&mut Self>, on: bool) {
-        self.step(|st| st.set_hidhide(on));
-    }
-    fn set_screen_saver(self: Pin<&mut Self>, on: bool) {
-        self.step(|st| st.set_screen_saver(on));
-    }
-    fn set_window(self: Pin<&mut Self>, on: bool) {
-        self.step(|st| st.set_window(on));
-    }
-    fn set_timing(self: Pin<&mut Self>, on: bool) {
-        self.step(|st| st.set_timing(on));
-    }
-    fn set_osc(self: Pin<&mut Self>, area: &QString, on: bool) {
-        let area = area.to_string();
-        self.step(|st| st.set_osc(&area, on));
-    }
-    fn set_osc_all(self: Pin<&mut Self>, on: bool) {
-        self.step(|st| st.set_osc_all(on));
-    }
-    fn set_response(self: Pin<&mut Self>, part: &QString, on: bool) {
-        let part = part.to_string();
-        self.step(|st| st.set_response(&part, on));
-    }
-    fn set_response_all(self: Pin<&mut Self>, on: bool) {
-        self.step(|st| st.set_response_all(on));
-    }
-    fn set_memory(self: Pin<&mut Self>, part: &QString, on: bool) {
-        let part = part.to_string();
-        self.step(|st| st.set_memory(&part, on));
-    }
-    fn set_memory_all(self: Pin<&mut Self>, on: bool) {
-        self.step(|st| st.set_memory_all(on));
-    }
-    fn set_qt_category(self: Pin<&mut Self>, category: &QString, on: bool) {
-        let category = category.to_string();
-        self.step(|st| st.set_qt_category(&category, on));
-    }
-    fn set_qt_categories_all(self: Pin<&mut Self>, on: bool) {
-        self.step(|st| st.set_qt_categories_all(on));
-    }
-    fn set_row(self: Pin<&mut Self>, row: &QString, on: bool) {
-        let row = row.to_string();
-        self.step(|st| st.set_row(&row, on));
+    fn toggle_fold(self: Pin<&mut Self>, line: i32) {
+        self.step(|st| st.toggle_fold(line));
     }
     fn set_point(self: Pin<&mut Self>, name: &QString, on: bool) {
         let name = name.to_string();
@@ -819,18 +744,9 @@ impl qobject::TraceView {
     fn dismiss_clear_error(self: Pin<&mut Self>) {
         self.step(|st| st.dismiss_clear_error());
     }
-    fn set_max_mb(self: Pin<&mut Self>, text: &QString) {
-        let text = text.to_string();
-        self.step(|st| st.set_max_mb_text(&text));
-    }
     fn set_axis_rate(self: Pin<&mut Self>, text: &QString) {
         let text = text.to_string();
         self.step(|st| st.set_axis_rate_text(&text));
-    }
-    fn show_file(&self) {
-        if let Some(st) = self.st() {
-            crate::live_debug_model::open_local(&st.show_file_target());
-        }
     }
     fn copy_shown(&self) {
         if let Some(st) = self.st() {

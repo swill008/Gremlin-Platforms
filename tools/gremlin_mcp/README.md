@@ -115,7 +115,7 @@ One tool per API call (`@_tool` in `server.py`, and `more_tools.py` for the Futu
 | gremlin_window_scroll | window.scroll | window, item, to, target, by |
 | gremlin_window_close_all | window.close_all |  |
 | gremlin_trace_read | trace.read | after, points, find, warnings, limit (all optional) |
-| gremlin_trace_set | trace.set | devices, controls, rows, max_mb, axis_rate, keep_on, osc (all optional) |
+| gremlin_trace_set | trace.set | devices, controls, rows, axis_rate, keep_on, osc (all optional) |
 | gremlin_trace_controls | trace.controls | device (optional) |
 | gremlin_perf_response | perf.response |  |
 | gremlin_perf_latency | perf.latency | device, kind, id, value, count, confirm |

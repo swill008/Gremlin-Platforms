@@ -1,12 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! `trace.controls` and `trace.set`: the Trace tab's ticks and numbers.
+//! `trace.controls` and `trace.set`: the Trace tab's ticks and numbers. The trace file's size is
+//! no argument or answer here: it is the option `logs/trace-max-mb` (01 S248, 13 S87).
 
 use super::{bad, not_ready, Parts};
 use gremlin_core::control::{CallError, Code};
-use gremlin_core::trace::{
-    self, Kind, Tracer, AXIS_RATE_RANGE, AXIS_RATE_TEXT, MAX_MB_RANGE, MAX_MB_TEXT,
-};
+use gremlin_core::trace::{self, Kind, Tracer, AXIS_RATE_RANGE, AXIS_RATE_TEXT};
 use gremlin_ui::backends::trace::TraceTargets;
 use serde_json::{json, Map, Value};
 
@@ -57,12 +56,20 @@ fn device_json(
     })
 }
 
-/// A device that is ticked but not connected: only its ticks are known.
-fn absent_json(tracer: &Tracer, key: trace::DeviceKey) -> Value {
+/// A device that has trace settings but is not plugged in: its name (by the one rule, never
+/// empty), when the history last saw it, and its settings.
+fn absent_json(
+    tracer: &Tracer,
+    key: trace::DeviceKey,
+    name: &str,
+    last_seen: Option<&str>,
+) -> Value {
     let ticks = tracer.device_ticks(key);
     json!({
         "device": trace::uuid_text(key),
+        "name": name,
         "connected": false,
+        "last_seen": last_seen,
         "all": ticks.all,
         "oos": tracer.oos_ticked(key),
         "ticked": {
@@ -79,26 +86,32 @@ fn controls_answer(p: &Parts, only: Option<trace::DeviceKey>) -> Result<Value, C
         .targets
         .as_ref()
         .ok_or_else(|| not_ready("The device list"))?;
-    let connected = targets.connected_devices();
+    // The tree's own list (`trace_targets::tree_devices`): the plugged-in devices, then the
+    // unplugged ones with settings, named by the one rule.
+    let tree = targets.connected_devices();
     let mut devices: Vec<Value> = Vec::new();
-    for device in &connected {
+    for device in tree.iter().filter(|d| d.connected) {
         if only.is_none() || only == trace::parse_uuid(&device.uid) {
             devices.push(device_json(&p.tracer, targets.as_ref(), device));
         }
     }
+    let absent = |only: Option<trace::DeviceKey>| {
+        tree.iter()
+            .filter(|d| !d.connected)
+            .filter_map(|d| {
+                let key = trace::parse_uuid(&d.uid)?;
+                (only.is_none() || only == Some(key))
+                    .then(|| absent_json(&p.tracer, key, &d.name, d.last_seen.as_deref()))
+            })
+            .collect::<Vec<Value>>()
+    };
     if only.is_none() {
-        for key in p.tracer.ticked_devices() {
-            if !connected
-                .iter()
-                .any(|d| trace::parse_uuid(&d.uid) == Some(key))
-            {
-                devices.push(absent_json(&p.tracer, key));
-            }
-        }
+        devices.extend(absent(None));
     } else if devices.is_empty() {
         if let Some(key) = only {
-            if p.tracer.ticked_devices().contains(&key) {
-                devices.push(absent_json(&p.tracer, key));
+            let found = absent(Some(key));
+            if !found.is_empty() {
+                devices.extend(found);
             } else {
                 return Err(CallError::new(
                     "That device isn't connected and has no trace ticks (devices lists them).",
@@ -117,7 +130,6 @@ fn controls_answer(p: &Parts, only: Option<trace::DeviceKey>) -> Result<Value, C
         "tracing": p.tracer.enabled(),
         "devices": devices,
         "rows": rows,
-        "max_mb": p.tracer.max_mb(),
         "axis_rate": p.tracer.axis_rate(),
         "keep_on": p.tracer.keep_on(),
         "file": p.tracer.file_path().map(|f| f.display().to_string()).unwrap_or_default(),
@@ -164,9 +176,9 @@ fn known_device(p: &Parts, key: trace::DeviceKey, text: &str) -> Result<(), Call
     let connected = p.targets.as_ref().is_some_and(|t| {
         t.connected_devices()
             .iter()
-            .any(|d| trace::parse_uuid(&d.uid) == Some(key))
+            .any(|d| d.connected && trace::parse_uuid(&d.uid) == Some(key))
     });
-    if connected || p.tracer.ticked_devices().contains(&key) {
+    if connected || p.tracer.settings_devices().contains(&key) {
         Ok(())
     } else {
         Err(CallError::new(
@@ -239,13 +251,6 @@ pub(super) fn trace_set(p: &Parts, args: &Map<String, Value>) -> Result<Value, C
         }
         Some(_) => return Err(bad("rows is an object.")),
     }
-    let max_mb = args.get("max_mb").and_then(Value::as_f64);
-    if let Some(mb) = max_mb {
-        let (low, high) = MAX_MB_RANGE;
-        if mb.fract() != 0.0 || mb < f64::from(low) || mb > f64::from(high) {
-            return Err(bad(MAX_MB_TEXT));
-        }
-    }
     let axis_rate = args.get("axis_rate").and_then(Value::as_f64);
     if let Some(rate) = axis_rate {
         let (low, high) = AXIS_RATE_RANGE;
@@ -265,12 +270,6 @@ pub(super) fn trace_set(p: &Parts, args: &Map<String, Value>) -> Result<Value, C
     }
     for (name, on) in &rows {
         p.tracer.set_category(name, *on);
-    }
-    if let Some(mb) = max_mb {
-        let why = p.tracer.set_max_mb(mb);
-        if !why.is_empty() {
-            return Err(bad(why));
-        }
     }
     if let Some(rate) = axis_rate {
         let why = p.tracer.set_axis_rate(rate);

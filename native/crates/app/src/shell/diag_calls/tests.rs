@@ -26,17 +26,30 @@ use super::*;
 const STICK: &str = "11111111-2222-3333-4444-555555555555";
 const OTHER: &str = "99999999-2222-3333-4444-555555555555";
 
-struct FakeTargets;
+/// One plugged-in stick; the unplugged devices with settings come from the tracer through the
+/// program's own tree (`tree_devices`, named by the one rule).
+struct FakeTargets {
+    tracer: Tracer,
+}
 
 impl TraceTargets for FakeTargets {
     fn connected_devices(&self) -> Vec<Device> {
-        vec![Device {
+        let plugged = vec![Device {
             uid: STICK.to_owned(),
             name: "Test Stick".to_owned(),
             axes: vec![(1, "X".to_owned())],
             buttons: 2,
             hats: 1,
-        }]
+            connected: true,
+            last_seen: None,
+        }];
+        crate::trace_targets::tree_devices(
+            &self.tracer,
+            plugged,
+            &|_| String::new(),
+            &crate::trace_targets::LastSeen::default(),
+            &|_| None,
+        )
     }
 
     fn targets(&self, _device: &str) -> HashMap<(String, i32), String> {
@@ -171,9 +184,10 @@ fn parts(tag: &str) -> Parts {
         "## What's new in 2.0.5\n\n- Older.\n",
     )
     .unwrap();
+    let tracer = Tracer::new(Arc::new(SystemClock) as Arc<dyn Clock>, None);
     Parts {
-        tracer: Tracer::new(Arc::new(SystemClock) as Arc<dyn Clock>, None),
-        targets: Some(Arc::new(FakeTargets)),
+        tracer: tracer.clone(),
+        targets: Some(Arc::new(FakeTargets { tracer })),
         health: Some(Arc::new(FakeHealth {
             running: true,
             asked: Arc::default(),
@@ -384,10 +398,17 @@ fn trace_set_ticks_and_reads_back_all_or_nothing() {
     // One bad part: nothing at all is applied.
     let bad = api.dispatch(
         "trace.set",
-        Some(&json!({"devices": {STICK: true}, "rows": {"timing": true}, "max_mb": 5000})),
+        Some(&json!({"devices": {STICK: true}, "rows": {"timing": true}, "axis_rate": 5000})),
     );
     assert_eq!(code(&bad), "bad_args");
-    assert_eq!(bad["error"], json!(gremlin_core::trace::MAX_MB_TEXT));
+    assert_eq!(bad["error"], json!(gremlin_core::trace::AXIS_RATE_TEXT));
+    // The trace file's size is the option logs/trace-max-mb now: trace.set has no max_mb, and
+    // trace.controls does not answer it (13 S87, S88).
+    let gone = api.dispatch("trace.set", Some(&json!({"max_mb": 5})));
+    assert_eq!(code(&gone), "bad_args");
+    assert!(result(&api.dispatch("trace.controls", None))
+        .get("max_mb")
+        .is_none());
     assert!(!tracer.timing_ticked());
     assert!(!tracer.device_ticks(trace::parse_uuid(STICK).unwrap()).all);
     let rate = api.dispatch("trace.set", Some(&json!({"axis_rate": 99})));
@@ -407,6 +428,35 @@ fn trace_set_ticks_and_reads_back_all_or_nothing() {
     // Ticking a whole device shows on every control.
     let all = api.dispatch("trace.set", Some(&json!({"devices": {STICK: true}})));
     assert_eq!(result(&all)["devices"][0]["all"], json!(true));
+}
+
+/// 02 S151, 13 S88 (T24): an unplugged device that still has trace settings is listed with a
+/// name (never null) and `connected: false`, also when only its Out-of-step check is set. The
+/// old answer gave `name: null`, and left out a device with only the Out-of-step check.
+#[test]
+fn trace_controls_names_an_unplugged_device_by_the_one_rule() {
+    let p = parts("trace-unplugged");
+    let tracer = p.tracer.clone();
+    let api = api_of(p);
+    let gone = trace::parse_uuid(OTHER).unwrap();
+    tracer.set_device(gone, true);
+    let answer = api.dispatch("trace.controls", None);
+    let listed = result(&answer)["devices"].as_array().unwrap().clone();
+    let absent = listed
+        .iter()
+        .find(|d| d["connected"] == json!(false))
+        .expect("the unplugged device is listed");
+    let name = absent["name"].as_str().expect("the name is never null");
+    assert!(!name.trim().is_empty(), "{absent}");
+    assert_eq!(absent["all"], json!(true));
+    // Only the Out-of-step check set: still listed; every setting cleared: gone.
+    tracer.set_device(gone, false);
+    tracer.set_oos(gone, true);
+    let only_oos = api.dispatch("trace.controls", Some(&json!({"device": OTHER})));
+    assert_eq!(result(&only_oos)["devices"][0]["oos"], json!(true));
+    tracer.set_oos(gone, false);
+    let cleared = api.dispatch("trace.controls", Some(&json!({"device": OTHER})));
+    assert_eq!(code(&cleared), "not_found");
 }
 
 /// perf.response says when nothing is measured, and shows the RESPONSE lines once a part is

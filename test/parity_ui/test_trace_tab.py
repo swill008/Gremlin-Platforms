@@ -16,7 +16,15 @@ What differs: the trace module's own state (`trace.ticked(...)`,
 `trace.osc_ticked()`) is read from what the window shows instead (the
 tick's colour, the "k of 5" count, the status line "1 device"). The probe
 line the old test wrote with `trace.event` is replaced by lines the program
-writes itself when tracing starts ("Tracing on", "Trace rows ticked: ...").
+writes itself when tracing starts ("Tracing on" and the State block, which the
+tab shows folded, "State (N lines) ▸", 01 S185 (1)).
+
+The feature tour (2026-12-23, D-TOUR-2026-12-23): a row is named by its key or
+its name (a stick's Out-of-step check "<device> / Out-of-step check"), the
+headings show short names, the status bar counts "N plugged in · M not plugged
+in", Points shows a count at one size, and the Trace options panel points to
+Options › Logs with a Clear Log button; Show Trace File and Open Logs Folder are
+Log Files….
 """
 
 from __future__ import annotations
@@ -36,6 +44,10 @@ from . import wtools
 from .harness import Item, Ui, has_text
 
 LOG = "Live Log Reader"
+LOG_FILES = "Log Files"
+OPTIONS = "Options"
+# The Options › Logs row the Trace tab's "Log file settings" points to (01 S248).
+TRACE_SIZE_ROW = "Trace file (trace.log) up to (MB)"
 SIZE = (1200, 4000)  # tall: the list draws only the rows in view
 OSC_AREAS = ("Receive", "Inputs", "Output", "Feedback", "Setup and files")
 MEMORY_PARTS = ("Process", "Windows", "Breakdown", "QML objects")
@@ -56,7 +68,20 @@ OSC_TEST_STATUS = (
     "OSC test mode: listening on 127.0.0.1:{port} only. Your OSC settings are paused "
     "until you switch it off."
 )
-STARTED_LINES = ("Tracing on", "Trace rows ticked: 1 device(s)")
+STARTED = "Tracing on"
+
+
+def _folded_state(items: list[Item]) -> Item | None:
+    """The State block's folded line, "State (N lines) ▸"."""
+    return next(
+        (
+            i
+            for i in items
+            if str(i["text"]).startswith("State (")
+            and str(i["text"]).endswith(" lines) \u25b8")
+        ),
+        None,
+    )
 
 
 @pytest.fixture(scope="module")
@@ -183,7 +208,9 @@ def test_trace_tab_opens_and_a_device_is_ticked_by_a_click(ui: Ui) -> None:
     assert wtools.first(ticked, device)["color"] != unticked
     assert wtools.first(ticked, "traceTick_control_X Axis")["color"] != control_unticked
     status = wtools.first(ticked, "traceStatusTicked")["text"]
-    assert str(status).startswith("<b>1</b> device"), status
+    assert str(status).startswith("<b>1</b> plugged in · <b>0</b> not plugged in"), (
+        status
+    )
     _click_tick(ui, device)  # leave it unticked
 
 
@@ -258,7 +285,7 @@ def test_the_seven_rows_and_two_ticks_are_as_the_picture(ui: Ui) -> None:
     assert _count_of(items, "traceRow_response_Response Times", 9) == "0 of 9"
     speed = names.index("traceRow_qt-category_Speed")
     assert names[speed + 1 :] == [f"traceRow_trace-row_{n}" for n in NEW_ROWS]
-    timing = "traceTick_timing_Timing (waits, actions, end to end, stalls)"
+    timing = "traceTick_timing_Timing"
     off = wtools.first(items, timing)["color"]
     for n in NEW_ROWS:
         assert wtools.first(items, f"traceTick_trace-row_{n}")["color"] == off, n
@@ -406,8 +433,8 @@ def test_trace_lines_show_in_the_tab(program: Program, ui: Ui) -> None:
     items = wtools.wait(
         ui,
         LOG,
-        lambda i: all(has_text(i, line) for line in STARTED_LINES),
-        "the lines tracing writes when it starts",
+        lambda i: has_text(i, STARTED) and _folded_state(i) is not None,
+        "the lines tracing writes when it starts, the State block folded",
     )
     assert "lines" in str(wtools.first(items, "traceStatusLines")["text"])
     _api_tick(ui, "traceTick_device_", False)
@@ -419,7 +446,7 @@ def test_save_diagnostics_has_trace_log(
     _open_trace(ui)
     _api_tick(ui, "traceTick_device_", True)
     _tracing_on(program, ui)
-    wtools.wait(ui, LOG, lambda i: has_text(i, STARTED_LINES[1]), "trace lines")
+    wtools.wait(ui, LOG, lambda i: has_text(i, STARTED), "trace lines")
     _api_tick(ui, "traceTick_device_", False)
     ui.open("help.diagnostics", "Save Diagnostics")
     dest = tmp_path / "diag.zip"
@@ -515,3 +542,122 @@ def test_osc_test_mode_switch_status_and_send_test_message(ui: Ui) -> None:
         "the status line gone after the switch is turned off",
     )
     assert not wtools.named_all(off, "traceOscSendTest")
+
+
+def test_a_sticks_out_of_step_check_is_named_after_it_and_found_by_its_key(
+    ui: Ui,
+) -> None:
+    """T7 (01 S146 (1), 13 S124): to an action the row is "<device> / Out-of-step
+    check", so each stick's is its own."""
+    items = _open_trace(ui)
+    device = str(_tick(items, "traceTick_device_")["name"]).split("_", 2)[2]
+    oos = "traceTick_oos_Out-of-step check"
+    off = wtools.first(items, oos)["color"]
+    ui.act(LOG, "liveLog.trace.tick", row=f"{device} / Out-of-step check", checked=True)
+    wtools.wait(
+        ui,
+        LOG,
+        lambda i: wtools.first(i, oos)["color"] != off,
+        "the stick's own Out-of-step check selected by its name",
+    )
+    ui.act(
+        LOG, "liveLog.trace.tick", row=f"{device} / Out-of-step check", checked=False
+    )
+    wtools.wait(
+        ui, LOG, lambda i: wtools.first(i, oos)["color"] == off, "and cleared again"
+    )
+
+
+def test_points_shows_a_count_and_keeps_its_size(ui: Ui) -> None:
+    """T25 (01 S149 (1), 09 S196): clearing a point made the button list the rest and
+    the window grow; now it reads "18 of 19" at one size."""
+    items = _open_trace(ui)
+    before = wtools.first(items, "tracePoints")
+    ui.act(LOG, "liveLog.trace.point", row="Raw", checked=False)
+    after = wtools.wait(
+        ui,
+        LOG,
+        lambda i: str(wtools.first(i, "tracePoints")["text"]) != before["text"],
+        "the Points count",
+    )
+    points = wtools.first(after, "tracePoints")
+    assert points["text"] == "Points: 18 of 19 \u25be", points["text"]
+    assert points["width"] == before["width"]
+    ui.act(LOG, "liveLog.trace.point", row="Raw", checked=True)
+
+
+def test_the_log_files_buttons_and_the_options_panel(ui: Ui) -> None:
+    """T28 (01 S149 (3)-(5), S250; pictures 3, 5 and 6): Log Files… on the Trace and
+    Debug tabs; the options panel points to Options › Logs and has Clear Log, and no
+    Max size."""
+    items = _open_trace(ui)
+    assert wtools.first(items, "traceLogFiles")["text"] == "Log Files\u2026"
+    assert not any(
+        has_text(items, t) for t in ("Show Trace File", "(one older copy kept)")
+    )
+    # real click: what the options panel shows
+    ui.press(LOG, "Options \u25be")
+    panel = wtools.wait(
+        ui,
+        LOG,
+        lambda i: bool(wtools.named_all(i, "traceLogSettings")),
+        "the Trace options panel",
+    )
+    assert "Log file settings: see Options" in str(
+        wtools.first(panel, "traceLogSettings")["text"]
+    )
+    assert wtools.first(panel, "traceClearLog")["text"] == "Clear Log"
+    assert not wtools.named_all(panel, "traceMaxSize")
+    wtools.key(ui, LOG, "Esc")
+    ui.act(LOG, "liveLog.tab", value="Debug")
+    debug = wtools.wait(
+        ui,
+        LOG,
+        lambda i: bool(wtools.named_all(i, "liveLogLogFiles")),
+        "the Debug tab's Log Files… button",
+    )
+    assert not has_text(debug, "Open Logs Folder")
+
+
+def test_the_log_files_and_log_settings_actions_open_what_they_name(ui: Ui) -> None:
+    """T28 (01 S149 (3), (4), S248, S250): each tab's Log Files… opens the Log Files
+    window, and "Log file settings" opens Options at its Logs section with the trace
+    size row. TRACE-UI's link opened Options showing nothing, and a test that only read
+    the buttons' texts passed."""
+    _open_trace(ui)
+    for action in ("liveLog.trace.logFiles", "liveLog.debug.logFiles"):
+        ui.act(LOG, action)
+        ui.wait_for(LOG_FILES)
+        assert LOG_FILES in ui.shown_titles(), (action, ui.shown_titles())
+        ui.close(LOG_FILES)
+        ui.wait_for(LOG_FILES, gone=True)
+    ui.act(LOG, "liveLog.trace.logSettings")
+    # The Logs section is the one page with the trace size row.
+    ui.wait_for(OPTIONS, text=TRACE_SIZE_ROW, stable=True)
+    assert has_text(wtools.read(ui, OPTIONS), TRACE_SIZE_ROW)
+    ui.close(OPTIONS)
+    ui.wait_for(OPTIONS, gone=True)
+
+
+def test_the_list_folds_to_a_tab_and_opens_again(ui: Ui) -> None:
+    """T10 (01 S146 (4), trace-list-tab.png): folded, the list leaves a tab on the trace
+    view's edge; the tab opens it again."""
+    _open_trace(ui)
+    ui.act(LOG, "liveLog.trace.foldList", checked=True)
+    folded = wtools.wait(
+        ui,
+        LOG,
+        lambda i: bool(wtools.named_all(i, "traceListTab")),
+        "the folded list's tab",
+    )
+    assert not wtools.named_all(folded, "traceTree")
+    ui.act(LOG, "liveLog.trace.foldList", checked=False)
+    wtools.wait(
+        ui,
+        LOG,
+        lambda i: (
+            bool(wtools.named_all(i, "traceTree"))
+            and not wtools.named_all(i, "traceListTab")
+        ),
+        "the list open again",
+    )

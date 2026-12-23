@@ -61,16 +61,6 @@ pub fn register_options(config: &Config) -> crate::Result<()> {
     config.register(
         CFG_SECTION,
         CFG_GROUP,
-        CFG_MAX_MB,
-        PropertyType::Int,
-        Setting::Int(i64::from(MAX_MB_CHOICES[0])),
-        "Trace: trace.log max size in MB.",
-        range(json!(MAX_MB_RANGE.0), json!(MAX_MB_RANGE.1)),
-        false,
-    )?;
-    config.register(
-        CFG_SECTION,
-        CFG_GROUP,
         CFG_AXIS_RATE,
         PropertyType::Float,
         Setting::Float(AXIS_RATE_DEFAULT),

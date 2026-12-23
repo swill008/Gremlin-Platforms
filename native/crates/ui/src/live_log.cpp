@@ -8,7 +8,6 @@
 #include <QtCore/QCoreApplication>
 #include <QtCore/QUrl>
 #include <QtGui/QClipboard>
-#include <QtGui/QDesktopServices>
 #include <QtGui/QGuiApplication>
 #include <QtGui/QTextCursor>
 #include <QtGui/QTextDocument>
@@ -81,11 +80,6 @@ void gremlin_ui_set_clipboard(const QString& text)
     QClipboard* clipboard = QGuiApplication::clipboard();
     if (clipboard != nullptr)
         clipboard->setText(text);
-}
-
-void gremlin_ui_open_local(const QString& path)
-{
-    QDesktopServices::openUrl(QUrl::fromLocalFile(path));
 }
 
 QString gremlin_ui_file_url(const QString& path)

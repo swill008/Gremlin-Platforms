@@ -98,6 +98,7 @@ impl AppProgram {
                 Arc::new(crate::trace_targets::ProgramTraceTargets::new(
                     Arc::clone(devices),
                     engine,
+                    trace::global().clone(),
                 )),
                 Arc::clone(&self.clock),
             )));
@@ -133,6 +134,17 @@ impl AppProgram {
                     .map(|p| p.display().to_string())
                     .unwrap_or_default();
                 (Some(path), engine.as_ref().is_some_and(|e| e.run_active()))
+            }));
+        }
+        // The Trace tab's device count reads the plugged-in sticks from here (01 S185, S149).
+        if let Some(devices) = runtime.devices() {
+            let devices = Arc::clone(devices);
+            crate::trace_program::set_connected_devices(Arc::new(move || {
+                devices
+                    .physical_devices()
+                    .iter()
+                    .filter_map(|d| gremlin_core::trace::parse_uuid(&d.guid))
+                    .collect()
             }));
         }
         // The settings' trace, titles and History (`config.use`).
@@ -332,6 +344,10 @@ impl AppProgram {
                         engine.program_facts(),
                     );
                 }
+                // The Trace tab's last-seen time of a device not plugged in falls back to
+                // when the Library saw it (01 S146 (3)).
+                let seen = library.host.library_shared();
+                crate::trace_targets::set_library_seen(Arc::new(move |uid| seen.seen_at(uid)));
                 crate::program_screens::install_device_map_pairing(runtime, profile, &library);
                 crate::imported_setups::install(runtime, &library, config, notices);
                 if !crate::program_screens::install_library_model(

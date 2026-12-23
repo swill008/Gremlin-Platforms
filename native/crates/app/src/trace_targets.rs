@@ -1,17 +1,19 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! What the Trace tab reads from the program: the
-//! connected joystick devices (not the keyboard) and, for one device, where each control goes
-//! in the open profile, from its Map to vJoy actions in any mode.
+//! connected joystick devices (not the keyboard), then the devices not plugged in that still
+//! have trace settings (01 S146 (3), through [`tree_devices`]), and, for one device, where each
+//! control goes in the open profile, from its Map to vJoy actions in any mode.
 
 use std::collections::HashMap;
-use std::sync::{Arc, Weak};
+use std::sync::{Arc, Mutex, OnceLock, Weak};
 
 use gremlin_core::dest_text;
 use gremlin_core::profile_xml::Profile;
 use gremlin_core::pytext;
 use gremlin_core::references::control_word;
-use gremlin_core::trace::parse_uuid;
+use gremlin_core::sync::lock;
+use gremlin_core::trace::{parse_uuid, Tracer};
 use gremlin_core::usages::walk_actions;
 use gremlin_ui::trace_window::Device;
 
@@ -19,17 +21,42 @@ use crate::monitor_tap::Dest;
 use crate::runtime::devices::DeviceList;
 use crate::test_mode::Engine;
 
-/// The Trace tab's port over the device list and the engine (its open profile, the names).
+/// When the Device Library last saw a device, by its uid ("YYYY-MM-DDTHH:MM:SS", local; the
+/// Library's `seen_at`): the last-seen time of a device the device history never saw.
+pub(crate) type LibrarySeen = Arc<dyn Fn(&str) -> Option<String> + Send + Sync>;
+
+static LIBRARY_SEEN: OnceLock<Mutex<Option<LibrarySeen>>> = OnceLock::new();
+
+/// Where the last-seen times read the Device Library from, from now on (set once the Library
+/// is made; until then only the device history gives them).
+pub(crate) fn set_library_seen(source: LibrarySeen) {
+    *lock(LIBRARY_SEEN.get_or_init(Mutex::default)) = Some(source);
+}
+
+/// When the Device Library last saw `uid`; none before the Library is told.
+fn library_seen(uid: &str) -> Option<String> {
+    // The guard is a statement of its own: the Library is asked with the slot free.
+    let source = lock(LIBRARY_SEEN.get_or_init(Mutex::default)).clone();
+    source.and_then(|read| read(uid))
+}
+
+/// The Trace tab's port over the device list, the engine (its open profile, the names) and the
+/// tracer (which devices not plugged in still have trace settings), with the last-seen times of
+/// those devices kept for the set they were read for.
 pub(crate) struct ProgramTraceTargets {
     devices: Arc<DeviceList>,
     engine: Weak<Engine>,
+    tracer: Tracer,
+    seen: LastSeen,
 }
 
 impl ProgramTraceTargets {
-    pub(crate) fn new(devices: Arc<DeviceList>, engine: &Arc<Engine>) -> Self {
+    pub(crate) fn new(devices: Arc<DeviceList>, engine: &Arc<Engine>, tracer: Tracer) -> Self {
         Self {
             devices,
             engine: Arc::downgrade(engine),
+            tracer,
+            seen: LastSeen::default(),
         }
     }
 }
@@ -136,11 +163,18 @@ impl gremlin_ui::backends::trace::TraceTargets for ProgramTraceTargets {
                     axes,
                     buttons: i32::try_from(d.button_count).unwrap_or(0),
                     hats: i32::try_from(d.hat_count).unwrap_or(0),
+                    connected: true,
+                    last_seen: None,
                 }
             })
             .collect();
         found.sort_by_key(|d| pytext::casefold(&d.name));
-        found
+        let name_of = |uid: &str| {
+            engine
+                .as_ref()
+                .map_or_else(String::new, |e| e.device_shown_name(uid))
+        };
+        tree_devices(&self.tracer, found, &name_of, &self.seen, &library_seen)
     }
 
     fn targets(&self, device: &str) -> HashMap<(String, i32), String> {
@@ -189,6 +223,9 @@ impl gremlin_ui::backends::trace::TraceTargets for ProgramTraceTargets {
         })
     }
 }
+
+mod tree;
+pub(crate) use tree::{tree_devices, LastSeen};
 
 #[cfg(test)]
 mod parity_tests;

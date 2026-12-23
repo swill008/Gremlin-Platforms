@@ -2,49 +2,96 @@
 
 # SPDX-License-Identifier: GPL-3.0-only
 
-"""The Trace tab's Memory and Qt categories rows in LiveLogTrace.qml (01 S219): the
-tips,
-the QML actions and the one-name-per-row rule. Reads the QML source; the rows' look is
-checked by test/parity_ui/test_trace_tab.py."""
+"""The Trace tab's rows (01 S146, S219; 13 S124): each row declares its key, its
+name and its tip in the Rust list (`trace_window/tree.rs`), every kind is selected
+through its own setter (`TraceView::tick_row`), and the QML passes the row's key on a
+click and finds a named row only through the shared lookup (`qml/row_lookup.js`).
+Reads the sources; the rows' look is checked by test/parity_ui/test_trace_tab.py."""
 
 from __future__ import annotations
 
 import pathlib
+import re
 
-QML = pathlib.Path(__file__).resolve().parents[2] / "qml" / "LiveLogTrace.qml"
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+QML = ROOT / "qml"
+UI = ROOT / "native" / "crates" / "ui" / "src"
 
 
-def _source() -> str:
-    return QML.read_text(encoding="utf-8")
+def _text(path: pathlib.Path) -> str:
+    return path.read_text(encoding="utf-8")
 
 
-def test_the_two_rows_have_their_tips() -> None:
-    src = _source()
+def _tree() -> str:
+    return _text(UI / "trace_window" / "tree.rs")
+
+
+def test_the_rows_have_their_tips() -> None:
+    src = _tree()
     assert "What the program's memory does at each window, page and tray change" in src
     assert "Qt's own memory and speed lines, written to qt.log" in src
+    assert "How long windows, maps and files take to open" in src
+    assert "How fast your sticks' inputs are handled" in src
+    # The list shows the tip it is given, and the whole name when it is cut.
+    lst = _text(QML / "LiveLogTraceList.qml")
+    assert "required property string tip" in lst
+    assert "_row.tip.length > 0 ? _row.tip" in lst
+    assert "_name.truncated ? _row.rowText" in lst
 
 
 def test_the_qt_categories_tip_says_when_qt_logging_rules_overrides_the_ticks() -> None:
-    src = _source()
+    src = _tree()
     assert (
         "QT_LOGGING_RULES is set outside the program and overrides these ticks" in src
     )
-    assert "_root.view.qtRulesOutside" in src
+    assert "env.qt_rules_outside()" in src
 
 
 def test_each_row_kind_ticks_through_its_own_view_call() -> None:
-    src = _source()
+    src = _text(UI / "trace_window.rs")
+    body = src[src.index("pub fn tick_row(") :]
+    body = body[: body.index("\n    }\n")]
     for kind, call in (
-        ("memory", "setMemoryAll(on)"),
-        ("memory-part", "setMemory(controlKind, on)"),
-        ("qt-categories", "setQtCategoriesAll(on)"),
-        ("qt-category", "setQtCategory(controlKind, on)"),
+        ("device", "self.set_device(device, on)"),
+        ("oos", "self.set_out_of_step(device, on)"),
+        ("control", "self.set_tick(device, part, row.index, on)"),
+        ("memory", "self.set_memory_all(on)"),
+        ("memory-part", "self.set_memory(part, on)"),
+        ("qt-categories", "self.set_qt_categories_all(on)"),
+        ("qt-category", "self.set_qt_category(part, on)"),
+        ("trace-row", "self.set_row(part, on)"),
     ):
-        assert f'rowKind === "{kind}"\n' in src or f'rowKind === "{kind}")' in src
-        assert f"_root.view.{call}" in src, kind
+        assert f'"{kind}" => {call}' in body, kind
 
 
 def test_a_qt_category_has_its_own_action_name() -> None:
     """The Memory part and the Memory row would both be "Memory" to
     liveLog.trace.tick."""
-    assert '"Qt categories / " + rowText' in _source()
+    src = _tree()
+    assert 'if part_kind == "qt-category"' in src
+    assert 'row.name = format!("{text} / {}", row.text);' in src
+
+
+def test_a_sticks_rows_carry_its_name_and_key() -> None:
+    """T7: every Out-of-step row had one name, so a click found the first stick's."""
+    src = _tree()
+    assert 'oos.key = format!("oos:{}", dev.uid);' in src
+    assert 'oos.name = format!("{} / {oos_text}", dev.name);' in src
+    assert 'row.name = format!("{} / {text}", dev.name);' in src
+
+
+def test_a_click_passes_the_rows_key_never_its_shown_name() -> None:
+    lst = _text(QML / "LiveLogTraceList.qml")
+    clicks = re.findall(
+        r'runAction\("liveLog\.trace\.(?:tick|toggleOpen)",\s*\{row: ([^,}]+)', lst
+    )
+    assert clicks, "the list's clicks"
+    assert set(clicks) == {"_row.rowKey"}, clicks
+
+
+def test_the_trace_tab_finds_rows_only_through_the_shared_lookup() -> None:
+    trace = _text(QML / "LiveLogTrace.qml")
+    assert 'import "row_lookup.js" as RowLookup' in trace
+    assert "RowLookup.find(_rows(), row, _key, _name)" in trace
+    for own in ("itemAtIndex", "_treeRow", "toLowerCase()"):
+        assert own not in trace, own
