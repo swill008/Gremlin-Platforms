@@ -49,3 +49,59 @@ DRAFT, not approved: lines for the next release (the version is not decided yet;
 - **The Input Tester takes the memory options.** It now accepts `--qml-debug`, `--qml-census` and `--test-home`, and `--memory-lines` writes its memory figures to tester.log. New start options `--qml-debug-ready` and `--trim-after-close` are for testing.
 
 - **Claude's Gremlin tools.** A self-check, `python -m tools.gremlin_mcp.server --selftest`, and a tool for any call by name. New tools check that every window opens, sweep the UI scales and soak a test copy for hours. Others hunt flaky tests, read a diagnostics zip and read crash dump files.
+
+### 🔧 Improvements
+
+- **Save Diagnostics shows its file list at once.** Only the privacy check waits, with a spinner, a progress bar and a line saying the list above is ready. Each file is checked once, so selecting or clearing a file only checks what is new.
+
+- **Save Diagnostics is one tree.** Each part (Logs, Settings, Devices, Module files, Device exports, History and more) is a row, and its files are inside it. Select or clear any file, or use **All** and **None**. **Suggested** leaves out older log copies, unless the last run didn't end cleanly. Then the previous run's copies are selected too. It also selects the window screenshots. The dialog opens on **Suggested**, and the button's blue edge shows while your choices match it.
+
+- **Describe your issue in Save Diagnostics.** The text box **Please describe your issue here** is written at the top of README.txt.
+
+- **A Running now file in the zip.** It holds what the program is doing at the moment you save: its state, threads and input queue, where each thread is, memory, health findings, the last run, crash list, HidHide, screens, plugins and the OSC check.
+
+- **Trace for N minutes watches more.** During the countdown the Path, User actions and System rows are on too, along with your devices. Your own selections are put back afterwards.
+
+- **The saved zip's real size shows in the dialog,** so you can see it fits one upload. The device exports keep their pictures.
+
+- **Show Zip File.** After saving, this button next to "Diagnostics saved to..." opens File Explorer with the zip selected.
+
+- **Every save checks its zip and reports.** After the zip is written, the program reads it back and says whether it is complete. A save that gathers its files no longer freezes the window.
+
+- **Save Diagnostics needs the open profile for its name and path.** The profile's name and path are included only while a profile is open.
+
+- **Privacy check finds the install folder in every form.** Paths written with \, \\ inside JSON, / or file:/// are all recognised, and a folder inside a path is read as part of the path. Windows folders such as Desktop, Documents and Downloads are replaced with `<Desktop>`, `<Documents>` and so on. A dotted number counts as a version when the word "version" is earlier on the line.
+
+- **Debug › Log Files... clears old logs.** The new window lists every log with its details. **Suggested**, **All** and **None** select files, **Clear N Logs** removes the selected ones, a red **Clear All Logs** removes everything that isn't in use, and **Cancel** closes the window. Logs the program is using can't be selected, and a tool tip says why. Cleared files go to the Recycle Bin after asking.
+
+- **Clear Log works only while trace.log has content.** Otherwise the button is greyed.
+
+- **crash.log keeps to a size.** Like the other logs, it rotates at 1 MB and keeps one older copy.
+
+- **The Trace tab list is easier to use.** It opens wider so every name shows, can be dragged to a new width, has its scroll bar in its own lane and shows long notes in tool tips. It folds away to a tab. A list with more to scroll always shows its bar, in every window.
+
+- **The Trace tab is live.** Every change to the trace settings shows at once, including changes made through the control calls or by the Save Diagnostics countdown.
+
+- **Unplugged devices show in the Trace tab.** A device that is not plugged in but still has trace settings is listed under the plugged-in ones, greyed, with a "not plugged in" chip. Its checkboxes can be cleared. When all are cleared, the device leaves the list, and a tool tip gives when it was last seen.
+
+- **The State lines are folded.** When tracing starts, its block of about 25 lines shows as one line, "State (N lines)", that opens on a click. trace.log keeps every line.
+
+- **One count of selected devices.** The trace snapshot and the status bar give the same count, for example "0 plugged in · 1 not plugged in", and the snapshot line reads "Selected on the Trace tab: ...".
+
+- **The Points button stays one size.** It shows a count such as "Points: 18 of 19", with a tool tip naming the points that are cleared, instead of growing with every name.
+
+- **Long names no longer stretch buttons.** A button or drop-down whose text holds a name or a list stays within its space, cuts the text with "..." and shows the whole text in a tool tip. This covers a long user name, a long configuration name in the Replace choice and a long axis name in the Sensitivity header.
+
+- **Plain wording when a profile must be running.** Where a call or button needs it, the program now says "the profile must be running" in full sentences.
+
+### 🔄 Changed
+
+- **Select and clear instead of tick and untick.** Checkboxes and choices now say select, selected, clear and cleared, in the windows, the Help and the control call names.
+
+- **Device names lose their extra spaces.** Names are trimmed and squeezed to single spaces everywhere, including Device history, so " VKBsim Gladiator EVO R " reads "VKBsim Gladiator EVO R".
+
+- **The doctor names each check by what it looks at.** For example "Log When Not Responding", "Vjoy driver" and "Last run". The result and detail carry the state, so a warning no longer reads like a healthy line. Three lines that were always ok, and wrong, are fixed.
+
+### 🐛 Fixes
+
+- **The Out-of-step check could not be changed on the Trace tab.** Clicks now reach the right row, and each Out-of-step row is named after its stick.
