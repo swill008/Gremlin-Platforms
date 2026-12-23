@@ -479,9 +479,10 @@ impl Tree {
             + gremlin_os_win::diagnostics::ZIP_END_BYTES
     }
 
-    /// Save… works once the files are known and at least one besides the report is selected.
+    /// Save… works once the complete listing has arrived (the zip holds the slow exports and
+    /// Windows errors too, 01 S212) and at least one file besides the report is selected.
     pub fn can_save(&self) -> bool {
-        self.listed && !self.selected().is_empty()
+        self.complete() && !self.selected().is_empty()
     }
 
     /// "About 7.9 MB" beside Save… (the zip's real size); "Nothing selected"; "About ..."
@@ -565,6 +566,7 @@ impl Tree {
         json!({
             "heading": self.heading(),
             "listed": self.listed,
+            "complete": self.complete(),
             "onSuggested": self.on_suggested(),
             "sort": self.column.label(),
             "descending": self.descending,

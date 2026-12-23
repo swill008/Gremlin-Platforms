@@ -97,7 +97,10 @@ fn the_complete_listing_fills_in_and_keeps_the_persons_choice() {
     let (_facts, b) = noted_backend("complete", 17_000, now());
     let mut tree = waiting(&b);
     tree.set_listing(b.list_first()());
-    assert!(tree.can_save());
+    assert!(
+        !tree.can_save(),
+        "a quick listing alone lacks the slow parts (01 S212)"
+    );
     assert!(!tree.complete());
     assert_eq!(tree.total_text(), "About ...");
     let exports = tree
@@ -109,6 +112,10 @@ fn the_complete_listing_fills_in_and_keeps_the_persons_choice() {
     assert!(tree.select_file("logs", "logs/system.log", false));
     tree.set_listing(b.list()());
     assert!(tree.complete());
+    assert!(
+        tree.can_save(),
+        "the complete listing allows Save (01 S212)"
+    );
     assert!(
         !tree
             .parts()
