@@ -188,3 +188,73 @@ fn the_lists_are_newest_first() {
     assert!(panics[0].contains("Panic on b"));
     let _ = fs::remove_dir_all(&dir);
 }
+
+/// 01 S249, 13 S140: crash.log's and system.log's older copies are read too, newest first.
+/// Fails on the old code, which read crash.log and system.log only.
+#[test]
+fn the_lists_take_the_older_copies_too() {
+    let dir = logs("copies");
+    fs::write(dir.join("crash.log"), "2026-12-03 10:00:00 newest\n").unwrap();
+    fs::write(dir.join("crash.log.1"), "2026-12-02 10:00:00 older\n").unwrap();
+    fs::write(dir.join("crash.log.2"), "2026-12-01 10:00:00 oldest\n").unwrap();
+    fs::write(
+        dir.join("system.log.1"),
+        "2026-12-01 10:00:00      ERROR Panic on a at x:1:1: in the copy\n",
+    )
+    .unwrap();
+    assert_eq!(
+        crash_log_lines(&dir),
+        [
+            "2026-12-03 10:00:00 newest",
+            "2026-12-02 10:00:00 older",
+            "2026-12-01 10:00:00 oldest"
+        ]
+    );
+    let panics = panic_lines(&dir);
+    assert_eq!(panics.len(), 1);
+    assert!(panics[0].contains("in the copy"));
+    let _ = fs::remove_dir_all(&dir);
+}
+
+/// 01 S233, S249: after the check has read them, crash.log rotates once it is over the size
+/// (keeping the number of older copies) and the crash dumps keep the newest N; a crash.log
+/// under the size is left as it is. Fails on the old code: crash.log was only ever appended
+/// to and the dumps were never removed (no `tidy`).
+#[test]
+fn tidy_rotates_crash_log_over_the_size_and_keeps_the_newest_dumps() {
+    let dir = logs("tidy");
+    for (n, age) in [(1, 400), (2, 300), (3, 200), (4, 100)] {
+        file_at(&dir, &format!("crash-2026120{n}-100000.dmp"), age);
+    }
+    let small = Limits {
+        max_bytes: 100,
+        copies: 2,
+    };
+    fs::write(dir.join("crash.log"), "2026-12-01 10:00:00 short\n").unwrap();
+    tidy(&dir, small, 2);
+    assert!(
+        dir.join("crash.log").exists(),
+        "under the size: not rotated"
+    );
+    assert!(!dir.join("crash.log.1").exists());
+    let mut dumps: Vec<String> = files_matching(&dir, is_crash_dump)
+        .into_iter()
+        .map(|f| f.file)
+        .collect();
+    dumps.sort();
+    assert_eq!(
+        dumps,
+        ["crash-20261203-100000.dmp", "crash-20261204-100000.dmp"]
+    );
+    // Over the size: the next start rotates it, and the lines are still read from the copy.
+    fs::write(
+        dir.join("crash.log"),
+        format!("2026-12-01 10:00:00 {}\n", "x".repeat(200)),
+    )
+    .unwrap();
+    tidy(&dir, small, 2);
+    assert!(!dir.join("crash.log").exists());
+    assert!(dir.join("crash.log.1").exists());
+    assert_eq!(crash_log_lines(&dir).len(), 1);
+    let _ = fs::remove_dir_all(&dir);
+}

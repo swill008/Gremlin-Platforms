@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! The program's three log files:
-//! `system.log` and `user.log` (rotated at 1 MB, one backup) and `event.log` (new each
+//! `system.log` and `user.log` (rotated while written at the size, and keeping the number of
+//! older copies, set on Options › Logs: 01 S96, S248, S249) and `event.log` (new each
 //! session) in the logs folder, each with the old program's line format. The loggers' levels, the
 //! Diagnostic logs level and the Live feed are `core::log_feed` (`LiveFeed`, J2W5-FEED-OWNER):
 //! its `FeedLog` is the process logger and hands each record that passes a file's gate to
@@ -19,15 +20,11 @@ use gremlin_core::clock::{Clock, SystemClock};
 use gremlin_core::config::Config;
 use gremlin_core::log::{level_name, stamp};
 use gremlin_core::log_feed::{self, LiveFeed};
-use gremlin_core::log_file::{FileMode, LogFile};
+use gremlin_core::log_file::limits::{crash_dumps_kept as dumps_kept_in, CRASH_DUMPS};
+use gremlin_core::log_file::{FileMode, Limits, LimitsFn, LogFile};
 use gremlin_core::sync::lock;
 use gremlin_ui::diagnostics_window::normalize_level; // one owner of `log_level.normalize_level`
 
-/// `RotatingFileHandler(maxBytes=1 MB, backupCount=1)`.
-const ROTATE: FileMode = FileMode::Rotate {
-    max_bytes: 1024 * 1024,
-    backups: 1,
-};
 /// `DEFAULT_LEVEL`.
 pub(crate) const DEFAULT_LEVEL: &str = "Warning";
 
@@ -77,11 +74,21 @@ pub(crate) struct ProgramLogs {
 }
 
 impl ProgramLogs {
+    /// The files following the program's settings ([`limits`]).
     pub(crate) fn new() -> Self {
+        Self::following(Arc::new(limits))
+    }
+
+    /// The files, system.log and user.log rotating by what `limits` gives at each line.
+    pub(crate) fn following(limits: LimitsFn) -> Self {
         Self {
             clock: Arc::new(SystemClock),
-            system: File::new("system.log", ROTATE, Format::System),
-            user: File::new("user.log", ROTATE, Format::User),
+            system: File::new(
+                "system.log",
+                FileMode::Rotate(Arc::clone(&limits)),
+                Format::System,
+            ),
+            user: File::new("user.log", FileMode::Rotate(limits), Format::User),
             event: File::new("event.log", FileMode::Session, Format::Event),
         }
     }
@@ -101,7 +108,7 @@ impl ProgramLogs {
     /// error; the ones before it stay open.
     pub(crate) fn open(&self, folder: &Path) -> std::io::Result<()> {
         for file in [&self.system, &self.user, &self.event] {
-            let opened = LogFile::open(folder.join(file.name), file.mode)?;
+            let opened = LogFile::open(folder.join(file.name), file.mode.clone())?;
             *lock(&file.file) = Some(Arc::new(opened));
         }
         Ok(())
@@ -179,6 +186,23 @@ fn saved_level() -> String {
     )
 }
 
+/// The size and number of older copies the program's logs rotate at (Options › Logs, 01 S248,
+/// S249), read from the settings at each line: a change applies from the next line. The first
+/// values (1 MB, one older copy) before the settings are open.
+pub(crate) fn limits() -> Limits {
+    CONFIG
+        .get()
+        .map_or(Limits::DEFAULT, |config| Limits::from_config(config))
+}
+
+/// How many crash dumps the logs folder keeps (Options › Logs, **Crash dumps to keep**).
+pub(crate) fn crash_dumps_kept() -> usize {
+    CONFIG.get().map_or_else(
+        || usize::try_from(CRASH_DUMPS.default).unwrap_or(1),
+        |config| dumps_kept_in(config),
+    )
+}
+
 /// Makes `FeedLog` over the program's files the process's logger (once).
 pub(crate) fn install() -> Result<(), String> {
     let logs = Arc::new(ProgramLogs::new());
@@ -236,9 +260,11 @@ pub(crate) fn feed() -> Option<Arc<LiveFeed>> {
 
 /// The error report's install (01 S100): a hard crash in native code leaves a minidump and
 /// a line in `crash.log` ([`gremlin_os_win::crash_dump`]), and a Rust panic is appended there
-/// with its place and backtrace. Called once the log files are open, with
-/// the logs folder. The panic is already in the system log (the hook `main` installs first),
-/// so this hook only adds the `crash.log` line and runs the hook that was there.
+/// with its place and backtrace. A crash only appends: crash.log rotates at the next start,
+/// after the previous-run check has read it (`previous_run`, 01 S249). Called once the log
+/// files are open, with the logs folder. The panic is already in the system log (the hook
+/// `main` installs first), so this hook only adds the `crash.log` line and runs the hook that
+/// was there.
 #[cfg_attr(
     not(feature = "qt"),
     allow(dead_code, reason = "the program's start-up (feature qt)")
@@ -326,6 +352,62 @@ mod tests {
         assert!(read("event.log").trim_end().ends_with(",WARNING,e"));
         drop(logs);
         std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    // 01 S249: system.log and user.log rotate at the Options › Logs size and keep its number
+    // of older copies, both read at each line. Fails on the old code: a fixed 1 MB and one
+    // older copy (no `ProgramLogs::following`).
+    #[test]
+    fn the_logs_follow_the_log_settings_while_written() {
+        use gremlin_core::clock::VirtualClock;
+        use gremlin_core::config::Value;
+        use gremlin_core::log_file::{copies, numbered};
+        let dir = std::env::temp_dir().join(format!("logs-follow-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let config = Arc::new(Config::open(
+            dir.join("configuration.json"),
+            Arc::new(VirtualClock::starting_now()),
+        ));
+        gremlin_core::settings_registry::register_with(&config, "D", "P").unwrap();
+        config
+            .set("global", "logs", "copies", Value::Int(2))
+            .unwrap();
+        let read = Arc::clone(&config);
+        let logs = ProgramLogs::following(Arc::new(move || Limits::from_config(&read)));
+        logs.open(&dir).unwrap();
+        let text = "x".repeat(1000);
+        let write = |n: usize| {
+            for _ in 0..n {
+                logs.log(
+                    &Record::builder()
+                        .target("system")
+                        .level(Level::Warn)
+                        .args(format_args!("{text}"))
+                        .build(),
+                );
+            }
+        };
+        // About 3.4 MB at 1 MB a log: two older copies, never a third.
+        write(3400);
+        let system = dir.join("system.log");
+        assert_eq!(
+            copies(&system),
+            [numbered(&system, 1), numbered(&system, 2)]
+        );
+        let size = |p: &Path| std::fs::metadata(p).map_or(0, |m| m.len());
+        assert!(size(&system) <= 1024 * 1024);
+        assert!(size(&numbered(&system, 1)) <= 1024 * 1024);
+        // A larger size applies from the next line: no rotation until 2 MB.
+        config
+            .set("global", "logs", "max-mb", Value::Int(2))
+            .unwrap();
+        let before = size(&numbered(&system, 1));
+        write(1100);
+        assert_eq!(size(&numbered(&system, 1)), before, "not rotated yet");
+        assert!(size(&system) > 1024 * 1024);
+        drop(logs);
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]

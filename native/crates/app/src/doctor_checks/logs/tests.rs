@@ -130,3 +130,41 @@ fn the_check_reads_the_rotated_log_first_from_the_start_on() {
     assert!(details[0].starts_with("\"In the old file\""));
     assert!(details[1].starts_with("\"In the new file\""));
 }
+
+/// 01 S249: with more than one older copy kept, the check reads every copy, oldest first, so
+/// an error from before two rotations during this run still counts. Fails on the old code,
+/// which read only `system.log.1` (the error in `system.log.2` was missed).
+#[test]
+fn the_check_reads_every_older_copy_oldest_first() {
+    let dir = std::env::temp_dir().join(format!("gremlin-doctor-copies-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    let started = SystemTime::UNIX_EPOCH + Duration::from_secs(1_800_000_000);
+    let at =
+        |secs: u64| gremlin_core::log::stamp(SystemTime::UNIX_EPOCH + Duration::from_secs(secs));
+    for (name, secs, text) in [
+        ("system.log.2", 1_800_000_010, "In the oldest copy"),
+        ("system.log.1", 1_800_000_020, "In the newer copy"),
+        ("system.log", 1_800_000_030, "In the log"),
+    ] {
+        std::fs::write(
+            dir.join(name),
+            format!("{}      ERROR {text}\r\n", at(secs)),
+        )
+        .unwrap();
+    }
+    let doctor = Doctor::new();
+    for c in checks(dir.clone(), started) {
+        doctor.register(c);
+    }
+    let found = doctor.run(Some(AREA), &Scope::FULL).checks;
+    let _ = std::fs::remove_dir_all(&dir);
+    let details: Vec<&str> = found.iter().map(|l| l.detail.as_str()).collect();
+    assert_eq!(details.len(), 3, "{details:?}");
+    assert!(
+        details[0].starts_with("\"In the oldest copy\""),
+        "{details:?}"
+    );
+    assert!(details[1].starts_with("\"In the newer copy\""));
+    assert!(details[2].starts_with("\"In the log\""));
+}

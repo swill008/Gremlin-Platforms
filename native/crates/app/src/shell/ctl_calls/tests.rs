@@ -650,11 +650,14 @@ fn the_qt_log_call_gives_the_lines_since_the_start_or_a_marker() {
     let before = api.dispatch("qt.log", Some(&json!({})));
     assert!(before["ok"].as_bool().unwrap_or(true), "{before}");
     let marker = before["result"]["next"].as_u64().unwrap();
-    // A tiny file cap: the file is full after the first line, the call still has them all.
+    // A tiny file size: the file rotates after every line, the call still has them all.
+    let tiny = gremlin_core::log_file::Limits {
+        max_bytes: 10,
+        copies: 1,
+    };
     let mut log = super::super::qt_log::QtLog::open(
         &dir,
-        10,
-        super::super::qt_log::MAX_BYTES,
+        gremlin_core::log_file::limits::fixed(tiny),
         Arc::new(SystemClock) as Arc<dyn Clock>,
     );
     log.write_chunk(b"qml: QtLogCallTest binding loop one\r\nqml: QtLogCallTest two\nhalf");

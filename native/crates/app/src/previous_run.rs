@@ -11,6 +11,12 @@
 //! Windows restart): one Warning line goes to system.log and the answer is kept for `state`,
 //! `crash.list`, the doctor and Save Diagnostics. Always on (one tiny file, not a Trace row),
 //! never History, nothing on screen.
+//!
+//! Only after that check has read them ([`at_start`], 01 S249): crash.log rotates once it is
+//! over the Options › Logs size (a crash only appends to it), and the crash dumps keep the
+//! newest N (**Crash dumps to keep**), so the dump and line the check names are still there.
+//! The readers here take crash.log's and system.log's older copies too
+//! (`log_file::copies`).
 
 use std::fs;
 use std::io::{Read, Seek, SeekFrom};
@@ -21,6 +27,9 @@ use std::time::SystemTime;
 use gremlin_core::clock::Clock;
 use gremlin_core::doctor::{CheckResult, DoctorCheck, Outcome, Scope};
 use gremlin_core::log::stamp;
+use gremlin_core::log_file::{self, Limits};
+/// `crash-*.dmp` (the crash filter's dumps): the filter's own name rule.
+pub(crate) use gremlin_os_win::crash_dump::is_crash_dump;
 use serde_json::{json, Value};
 
 /// The marker's file name in the logs folder.
@@ -152,9 +161,37 @@ impl Record {
     }
 }
 
-/// At start: the marker is read, this run's is written. Returns what the last run left.
+/// At start: the marker is read, this run's is written; then crash.log and the crash dumps
+/// are tidied by the Options › Logs settings ([`tidy`]). Returns what the last run left.
 pub(crate) fn at_start(logs: &Path) -> PreviousExit {
-    GLOBAL.start(logs, gremlin_core::clock::program().as_ref())
+    let previous = GLOBAL.start(logs, gremlin_core::clock::program().as_ref());
+    tidy(logs, crate::logs::limits(), crate::logs::crash_dumps_kept());
+    previous
+}
+
+/// After the previous-run check (01 S233, S249): crash.log rotates once it is over the size,
+/// keeping the number of older copies, and the crash dumps keep the newest `dumps`. Each step
+/// that fails or removes something says so in system.log.
+pub(crate) fn tidy(logs: &Path, limits: Limits, dumps: usize) {
+    let crash_log = logs.join(gremlin_os_win::crash_dump::CRASH_LOG);
+    let over = fs::metadata(&crash_log).is_ok_and(|m| m.len() > limits.max_bytes);
+    if over {
+        if let Err(error) = log_file::rotate(&crash_log, limits.copies) {
+            ::log::warn!(target: "system", "Could not rotate crash.log: {error}");
+        }
+    }
+    match gremlin_os_win::crash_dump::prune(logs, dumps) {
+        Ok(removed) if !removed.is_empty() => ::log::info!(
+            target: "system",
+            "Crash dumps: removed the oldest {} (kept the newest {dumps}): {}",
+            removed.len(),
+            removed.join(", ")
+        ),
+        Ok(_) => {}
+        Err(error) => {
+            ::log::warn!(target: "system", "Could not remove old crash dumps: {error}");
+        }
+    }
 }
 
 /// At the clean end of the run: the marker goes (01 S233).
@@ -228,11 +265,6 @@ fn unclean(logs: &Path, start: &str) -> PreviousExit {
     }
 }
 
-/// `crash-*.dmp` (the crash filter's dumps).
-pub(crate) fn is_crash_dump(name: &str) -> bool {
-    name.starts_with("crash-") && name.ends_with(".dmp")
-}
-
 /// `YYYY-MM-DDTHH:MM:SS` in local time.
 pub(crate) fn iso(time: SystemTime) -> String {
     stamp(time).replacen(' ', "T", 1)
@@ -302,29 +334,38 @@ fn line_stamp(line: &str) -> &str {
     }
 }
 
-/// The lines of `crash.log` that start an entry (a panic's backtrace lines under it are not
-/// listed), newest first.
-pub(crate) fn crash_log_lines(logs: &Path) -> Vec<String> {
-    let text = read_tail(&logs.join(gremlin_os_win::crash_dump::CRASH_LOG));
-    let mut lines: Vec<String> = text
-        .lines()
-        .filter(|line| !line_stamp(line).is_empty())
-        .map(str::to_owned)
-        .collect();
-    lines.reverse();
-    lines
+/// The lines of a log and its older copies that pass `want`, newest first (the log's newest
+/// line, back to its oldest copy's first).
+fn lines_newest_first(log: &Path, want: impl Fn(&str) -> bool) -> Vec<String> {
+    std::iter::once(log.to_path_buf())
+        .chain(log_file::copies(log))
+        .flat_map(|path| {
+            let text = read_tail(&path);
+            let mut lines: Vec<String> = text
+                .lines()
+                .filter(|line| want(line))
+                .map(str::to_owned)
+                .collect();
+            lines.reverse();
+            lines
+        })
+        .collect()
 }
 
-/// The panic lines in system.log (`... Panic on <thread> at <place>: <message>`), newest first.
+/// The lines of `crash.log` and its older copies that start an entry (a panic's backtrace
+/// lines under it are not listed), newest first.
+pub(crate) fn crash_log_lines(logs: &Path) -> Vec<String> {
+    lines_newest_first(&logs.join(gremlin_os_win::crash_dump::CRASH_LOG), |line| {
+        !line_stamp(line).is_empty()
+    })
+}
+
+/// The panic lines in system.log and its older copies (`... Panic on <thread> at <place>:
+/// <message>`), newest first.
 pub(crate) fn panic_lines(logs: &Path) -> Vec<String> {
-    let text = read_tail(&logs.join(SYSTEM_LOG));
-    let mut lines: Vec<String> = text
-        .lines()
-        .filter(|line| !line_stamp(line).is_empty() && line.contains(" Panic on "))
-        .map(str::to_owned)
-        .collect();
-    lines.reverse();
-    lines
+    lines_newest_first(&logs.join(SYSTEM_LOG), |line| {
+        !line_stamp(line).is_empty() && line.contains(" Panic on ")
+    })
 }
 
 #[cfg(test)]

@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! The search mode of `log.since` (13 S155, setting 29 a): without `after`, `log.since` searches
-//! the program's log files and their `.1` backups, newest first, with no `next`. `pattern` is a
+//! the program's log files and their older copies (`log_file::copies`, as many as are kept,
+//! 01 S249), newest first, with no `next`. `pattern` is a
 //! regular expression, `contains` stays plain text, `since` is a time (written like the logs'
 //! own, local time) and `context` is the number of lines kept around each find.
 //!
@@ -30,8 +31,16 @@ pub(crate) const CONTEXT_MAX: usize = 10;
 /// The size a compiled pattern may take (a runaway pattern is a bad argument, not a stall).
 const PATTERN_SIZE_MAX: usize = 1 << 20;
 
-/// The logs `which: "all"` searches, each with its `.1` backup.
-fn all_names() -> Vec<String> {
+/// A log's name in `dir`, then its older copies' names on disk, newest first.
+fn with_copies(dir: &Path, name: &str) -> Vec<String> {
+    let copies = gremlin_core::log_file::copies(&dir.join(name))
+        .into_iter()
+        .filter_map(|p| p.file_name().map(|n| n.to_string_lossy().into_owned()));
+    std::iter::once(name.to_owned()).chain(copies).collect()
+}
+
+/// The logs `which: "all"` searches, each with its older copies.
+fn all_names(dir: &Path) -> Vec<String> {
     [
         "system.log",
         "user.log",
@@ -41,20 +50,23 @@ fn all_names() -> Vec<String> {
         gremlin_os_win::crash_dump::CRASH_LOG,
     ]
     .iter()
-    .flat_map(|name| [(*name).to_owned(), format!("{name}.1")])
+    .flat_map(|name| with_copies(dir, name))
     .collect()
 }
 
-/// The file names (in the logs folder) a `which` stands for.
-fn names_of(which: &str) -> Result<Vec<String>, CallError> {
+/// The file names (in the logs folder `dir`) a `which` stands for.
+fn names_of(dir: &Path, which: &str) -> Result<Vec<String>, CallError> {
     match which {
-        "all" => Ok(all_names()),
+        "all" => Ok(all_names(dir)),
         "system" | "trace" => {
             let name = log_path(Path::new(""), which)
                 .file_name()
                 .map(|n| n.to_string_lossy().into_owned())
                 .unwrap_or_default();
-            Ok(vec![format!("{name}.1"), name])
+            // The oldest copy first, the log last.
+            let mut names = with_copies(dir, &name);
+            names.reverse();
+            Ok(names)
         }
         other => Err(CallError::new(
             format!("which is all, system or trace, not {other}."),
@@ -285,7 +297,7 @@ fn hit_json(hit: Hit, context: usize) -> Value {
 
 /// `log.since` without `after`: the finds in `which`'s files in `dir`, newest first.
 pub(crate) fn search(dir: &Path, which: &str, query: &Query) -> Result<Value, CallError> {
-    let names = names_of(which)?;
+    let names = names_of(dir, which)?;
     let mut hits: Vec<Hit> = Vec::new();
     let mut searched = Vec::new();
     let mut capped = false;
