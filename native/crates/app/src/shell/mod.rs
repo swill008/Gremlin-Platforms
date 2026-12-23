@@ -90,9 +90,9 @@ pub(crate) mod start_steps; // HYBRID-AUDIT G2-G6: the command line, the start n
 #[cfg(feature = "qt")]
 pub(crate) mod tray_calls; // 13 S153: tray.set, tray.state
 #[cfg(feature = "qt")]
-pub(crate) mod window_place_calls; // 13 S142: window.move, window.state, screens.list
+pub(crate) mod window_calls;
 #[cfg(feature = "qt")]
-pub(crate) mod window_calls; // J3: the control API's window calls // CTL-CALLS: option, command, trace, log, save and test-rig calls
+pub(crate) mod window_place_calls; // 13 S142: window.move, window.state, screens.list // J3: the control API's window calls // CTL-CALLS: option, command, trace, log, save and test-rig calls
 
 #[cfg(test)]
 mod tests;

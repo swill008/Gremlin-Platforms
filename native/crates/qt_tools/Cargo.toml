@@ -18,6 +18,7 @@ workspace = true
 # `gremlin_ui_shim/qt` is for this crate's own Qt tests only (a dev-dependency: the off-screen
 # application they make).
 qt = [
+    "dep:gremlin_core",
     "dep:cxx",
     "dep:cxx-qt",
     "dep:cxx-qt-lib",
@@ -27,8 +28,8 @@ qt = [
 
 [dependencies]
 # The walk's and the census's structs and source traits (trace_memory), the window-thread
-# poster (notices::MainThread).
-gremlin_core = { path = "../core" }
+# poster (notices::MainThread). Used only by the Qt modules, so it comes in with feature `qt`.
+gremlin_core = { path = "../core", optional = true }
 serde_json.workspace = true
 log.workspace = true
 cxx = { workspace = true, optional = true }

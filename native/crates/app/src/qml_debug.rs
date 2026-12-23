@@ -316,7 +316,7 @@ pub(crate) fn is_on() -> bool {
 /// a plain restart starts without it).
 pub(crate) fn menu_next_start(on: bool) -> crate::start_flags::NextStart {
     crate::start_flags::NextStart {
-        qml_debug: on.then(|| crate::start_flags::QmlDebugAsk {
+        qml_debug: on.then_some(crate::start_flags::QmlDebugAsk {
             services: crate::start_flags::Services::All,
             transport: crate::start_flags::Transport::Tcp,
         }),

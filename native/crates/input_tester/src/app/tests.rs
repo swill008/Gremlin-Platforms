@@ -186,8 +186,9 @@ fn the_status_bar_has_a_gold_qml_debug_sign_at_its_right_end() {
     assert!(sign.contains("anchors.right: parent.right"), "{sign}");
     assert!(sign.contains("text: tester.qmlDebugSign"), "{sign}");
     assert!(sign.contains("color: Style.warn"), "{sign}");
-    let model = std::fs::read_to_string(repo_root().join("native/crates/input_tester/src/qt_model.rs"))
-        .expect("qt_model.rs");
+    let model =
+        std::fs::read_to_string(repo_root().join("native/crates/input_tester/src/qt_model.rs"))
+            .expect("qt_model.rs");
     assert!(model.contains("qml_debug_sign, READ = get_qml_debug_sign"));
     assert!(model.contains("qml_debug_server_on().map_or(\"\""));
     assert!(model.contains("\"QML debug server on\""));

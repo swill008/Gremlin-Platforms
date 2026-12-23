@@ -208,7 +208,9 @@ const UNIX_EPOCH_TICKS: u64 = 116_444_736_000_000_000;
 /// a time before 1970.
 pub(crate) fn system_time_of(ticks: u64) -> Option<std::time::SystemTime> {
     let since_unix = ticks.checked_sub(UNIX_EPOCH_TICKS).filter(|_| ticks != 0)?;
-    std::time::UNIX_EPOCH.checked_add(std::time::Duration::from_nanos(since_unix.checked_mul(100)?))
+    std::time::UNIX_EPOCH.checked_add(std::time::Duration::from_nanos(
+        since_unix.checked_mul(100)?,
+    ))
 }
 
 fn now_ticks() -> u64 {

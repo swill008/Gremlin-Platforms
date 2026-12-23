@@ -69,11 +69,8 @@ impl Now {
             changed: Arc::new(move || {
                 // No window yet (0): it reads the state when it is made.
                 if backend != 0 {
-                    let _ = super::ctl_calls::backend_call_at(
-                        backend,
-                        "qml_debug_changed",
-                        &json!([]),
-                    );
+                    let _ =
+                        super::ctl_calls::backend_call_at(backend, "qml_debug_changed", &json!([]));
                 }
             }),
         }

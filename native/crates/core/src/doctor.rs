@@ -202,7 +202,10 @@ const INDENT: &str = "         ";
 fn plural<N: std::fmt::Display + PartialEq + From<u8>>(n: N, word: &str) -> String {
     if n == N::from(1_u8) {
         format!("1 {word}")
-    } else if ["s", "x", "sh", "ch"].iter().any(|end| word.ends_with(*end)) {
+    } else if ["s", "x", "sh", "ch"]
+        .iter()
+        .any(|end| word.ends_with(*end))
+    {
         format!("{n} {word}es")
     } else {
         format!("{n} {word}s")

@@ -214,9 +214,7 @@ fn fail_start<P: Program>(program: &mut P, error: &StartupError, clean_up: bool)
 /// when the creation time can't be read.
 pub(crate) fn process_entered() -> SystemTime {
     static ENTERED: OnceLock<SystemTime> = OnceLock::new();
-    *ENTERED.get_or_init(|| {
-        start_of(gremlin_os_win::memory::process_created(), SystemClock.now())
-    })
+    *ENTERED.get_or_init(|| start_of(gremlin_os_win::memory::process_created(), SystemClock.now()))
 }
 
 /// The start to count from: the process creation time when it is known and not in the future,
@@ -225,23 +223,6 @@ pub(crate) fn start_of(created: Option<SystemTime>, now: SystemTime) -> SystemTi
     match created {
         Some(c) if c <= now => c,
         _ => now,
-    }
-}
-
-#[cfg(test)]
-mod start_tests {
-    use super::start_of;
-    use std::time::{Duration, SystemTime, UNIX_EPOCH};
-
-    #[test]
-    fn start_counts_from_creation_time_with_fallback() {
-        // Fails today: `start_of` does not exist (the start was always the first call).
-        let now = UNIX_EPOCH + Duration::from_secs(100);
-        let created = UNIX_EPOCH + Duration::from_secs(98);
-        assert_eq!(start_of(Some(created), now), created);
-        assert_eq!(start_of(None, now), now);
-        let future: SystemTime = now + Duration::from_secs(5);
-        assert_eq!(start_of(Some(future), now), now);
     }
 }
 
@@ -290,4 +271,21 @@ pub(crate) fn run<P: Program>(program: &mut P) -> i32 {
     quit::about_to_quit(program, &mut app);
     quit::after_exec(program, &mut app, lock);
     0
+}
+
+#[cfg(test)]
+mod start_tests {
+    use super::start_of;
+    use std::time::{Duration, SystemTime, UNIX_EPOCH};
+
+    #[test]
+    fn start_counts_from_creation_time_with_fallback() {
+        // Fails today: `start_of` does not exist (the start was always the first call).
+        let now = UNIX_EPOCH + Duration::from_secs(100);
+        let created = UNIX_EPOCH + Duration::from_secs(98);
+        assert_eq!(start_of(Some(created), now), created);
+        assert_eq!(start_of(None, now), now);
+        let future: SystemTime = now + Duration::from_secs(5);
+        assert_eq!(start_of(Some(future), now), now);
+    }
 }

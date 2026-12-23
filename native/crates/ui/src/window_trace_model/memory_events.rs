@@ -132,7 +132,9 @@ fn release_in(
 ) {
     let mut trim_now = false;
     {
-        let mut guard = held.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+        let mut guard = held
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
         finish_release(trim, &mut guard, released, emit, &mut || trim_now = true);
     }
     if trim_now {
