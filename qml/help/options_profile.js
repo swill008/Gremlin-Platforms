@@ -67,7 +67,7 @@ function topics() {
                 + "<li><b>Ignore</b>: the profile keeps running as it is.</li>"
                 + "<li><b>Reload</b> (the default): the profile stops and runs again with the new devices.</li>"
                 + "</ul></li>"
-                + "<li><b>Refresh axes when Run starts</b> <a href=\"show:option/Refresh axes when Run starts\">Show me ›</a>: sends every axis's current position again when you choose <b>Run</b>.</li>"
+                + "<li><b>Refresh axes when the profile starts</b> <a href=\"show:option/Refresh axes when the profile starts\">Show me ›</a>: sends every axis's current position again when you choose <b>Run</b>.</li>"
                 + "<li><b>Refresh axis on mode change</b> <a href=\"show:option/Refresh axis on mode change\">Show me ›</a>: does the same when the mode changes.</li>"
                 + "</ul></li>"
                 + "<li><b>vJoy</b>:<ul>"

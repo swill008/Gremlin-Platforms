@@ -786,10 +786,10 @@ def test_window_s30_s33_a_press_ticks_movement_lights_and_the_highlight_fades(
     ui.program.call("test.send_wake_press", device="Logitech G815")
     items = ss.rows(ui)
     notes = [str(i.get("text")) for i in items if i.get("name") == "ssmWakeNote"]
-    assert notes[0] == "ticked when you pressed a key · in use now"
+    assert notes[0] == "selected when you pressed a key · in use now"
     ui.program.call("test.step_clock", ms=2100)
     notes = [str(i.get("text")) for i in ss.rows(ui) if i.get("name") == "ssmWakeNote"]
-    assert notes[0] == "ticked when you pressed a key"
+    assert notes[0] == "selected when you pressed a key"
 
 
 def test_window_settings_stay_after_closing_with_escape(ui: Ui) -> None:

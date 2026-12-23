@@ -72,7 +72,7 @@ impl Tracer {
     /// loaded and before `purge_unused`.
     pub fn attach_config(&self, config: Arc<Config>) {
         if let Err(e) = register_options(&config) {
-            log::error!(target: "system", "Could not read the trace ticks: {e}");
+            log::error!(target: "system", "Could not read the trace selections: {e}");
         }
         let text = |name: &str| match config.value(CFG_SECTION, CFG_GROUP, name) {
             Ok(Setting::Text(t)) => t,
@@ -85,13 +85,13 @@ impl Tracer {
         'read: {
             let ticks = or(text(CFG_TICKS), "{}");
             if !valid(&ticks) {
-                log::error!(target: "system", "Could not read the trace ticks");
+                log::error!(target: "system", "Could not read the trace selections");
                 break 'read;
             }
             self.load_ticks_json(&ticks);
             let oos = or(text(CFG_OOS), "[]");
             if !valid(&oos) {
-                log::error!(target: "system", "Could not read the trace ticks");
+                log::error!(target: "system", "Could not read the trace selections");
                 break 'read;
             }
             self.load_oos_json(&oos);
@@ -155,7 +155,7 @@ impl Tracer {
                         .collect();
                 }
                 Ok(_) => self.state().osc_areas = BTreeSet::new(),
-                Err(_) => log::error!(target: "system", "Could not read the trace ticks"),
+                Err(_) => log::error!(target: "system", "Could not read the trace selections"),
             }
         }
         // The axis rate: a saved value out of range is the first choice.
@@ -242,7 +242,7 @@ impl Tracer {
         .into_iter()
         .try_for_each(|(name, text)| config.set(CFG_SECTION, CFG_GROUP, name, Setting::Text(text)));
         if let Err(e) = result {
-            log::error!(target: "system", "Could not save the trace ticks: {e}");
+            log::error!(target: "system", "Could not save the trace selections: {e}");
         }
     }
 
