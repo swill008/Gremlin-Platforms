@@ -1183,7 +1183,8 @@ of correct for this subsystem.
 | start-up failure box summary | 2026-12-21 (user, 16 a): the "Gremlin-Platforms could not start" box keeps showing the program's own summary words; 23 a later set the summary to the message alone, with the kind in the details |
 | "could not start" details, Save Diagnostics words | 2026-12-21 (user, 20 a #2, #6 / 24 a): a profile file that isn't XML reads "unreadable file" in the details (`MainError::NotXml`, `main_window.rs` `issue`; a disk error reads "profile", not "program error"); the folder is called "Device Library folder" in the zip README, the `scrubbed` answer and the control API help. Test: `main_window/tests.rs` `a_broken_or_unreadable_profile_is_not_a_program_error` |
 | S225-S244 (D-FUTURE-TOOLS) | 2026-12-22 (user: "Approved", all settings a)): Future (picked) rows; the decision and its 46 settings are written out below this table |
-| S245,S246 memory cuts (D-MEM-CUTS)(D-MEM-CUTS-GDI; memory question 2) | 2026-12-22 (user: "1, OK"): the segment heap is on; questions 2, 3 and 4 of that message are open;"approve the GDI ispicture, on by default", about 19:10, to memory D-FUTURE-TOOLSquestion 2 "What to do about the font database?"; picture `claude/plans/2026-12-22-memory-cut-pictures/options-interface-gdi-text.png`): the GDI font database becomes an Options switch, **Draw text with Windows GDI (uses less memory)**, on by default, under S223 in Interface › Display, read at start; off keeps DirectWrite. Saving about 23 MiB committed in the tray, text pixel-identical in 37 of 41 windows. |
+| S245, memory cuts (D-MEM-CUTS) | 2026-12-22 (user: "1, OK"): the segment heap is on; questions 2, 3 and 4 of that message are open; the decision is written out below D-FUTURE-TOOLS |
+| S246 (D-MEM-CUTS-GDI; memory question 2) | 2026-12-22 (user: "approve the GDI picture, on by default", about 19:10, to memory question 2 "What to do about the font database?"; picture `claude/plans/2026-12-22-memory-cut-pictures/options-interface-gdi-text.png`): the GDI font database becomes an Options switch, **Draw text with Windows GDI (uses less memory)**, on by default, under S223 in Interface › Display, read at start; off keeps DirectWrite. Saving about 23 MiB committed in the tray, text pixel-identical in 37 of 41 windows. |
 | S226, S237, S238 (01); S154 (02); S196 (06); S143, S148 (13); S55 (15) (D-FUTURE-ANSWERS) | 2026-12-22 (user: "7 thru 18 approved as recommended"): the answers to the gap questions 1-12; written out below D-FUTURE-TOOLS |
 
 
@@ -1254,6 +1255,8 @@ of correct for this subsystem.
 The user's 21, "ok": the doctor's new counts-only wording (`counts_only`, S236) stays.
 
 **D-MEM-CUTS (2026-12-22, about 18:58, user's answers to the tray memory cuts, `claude/audits/2026-12-22-memory/tray/README.md` section 7).**
+
+Later answers (2026-12-22): question 2, GDI text, became an Options setting, on by default (S246, D-MEM-CUTS-GDI, "approve the GDI picture, on by default"); question 3, smaller script-engine stacks, first "not now", then "go ahead with the smaller stacks, as planned. I changed my mind." (S247); question 4, symbols from the icon font: "4, not now, document it incase we decide to later" (to-do 238).
 - 1, "1, OK": the segment heap is on, as new S245 (set in the manifests of the program and the Input Tester; no setting).
 - 2, "2, can that be an set in the main program options? if not, then approved": OPEN. To check first: whether it can be a setting in the program's Options; if not, it is approved as recommended.
 - 3, "3, what are the impacts?": OPEN. The user asked for the impacts.
