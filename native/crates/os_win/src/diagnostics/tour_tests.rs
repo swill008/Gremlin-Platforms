@@ -630,7 +630,9 @@ fn a_saves_check_reads_each_text_once_and_checks_that_text() {
         .expect("the log");
     assert_eq!(log.1, "mail z@example.org\n");
     assert!(entries[0].1.contains("logs/a.log"), "{}", entries[0].1);
-    // The zip writes those very texts.
+    // The zip writes those very texts: the file changes once more after the read, and the write
+    // of the texts read (never of the file again) holds the checked line, not the new one.
+    std::fs::write(&a, "mail late@example.net\n").expect("w");
     let dest = dir.join("once.zip");
     let stamp = crate::process_paths::LocalTime {
         year: 2026,
@@ -641,17 +643,7 @@ fn a_saves_check_reads_each_text_once_and_checks_that_text() {
         second: 0,
         microsecond: 0,
     };
-    let (ok, message, checked) = save_checked(
-        &plan,
-        &cache,
-        &context(),
-        &|_, _, _| {},
-        &dest,
-        &stamp,
-        &mut |_| {},
-    );
-    assert!(ok, "{message}");
-    assert!(checked.is_ok());
+    super::zip_write::write_entries(&plan, texts.entries(), &dest, &stamp).expect("written");
     let mut zip = zip::ZipArchive::new(std::fs::File::open(&dest).expect("zip")).expect("archive");
     let mut text = String::new();
     std::io::Read::read_to_string(&mut zip.by_name("logs/a.log").expect("entry"), &mut text)

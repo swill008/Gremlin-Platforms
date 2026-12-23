@@ -693,23 +693,7 @@ fn profile_of(source: &dyn DiagSource) -> Result<(String, Option<String>), Strin
     }
 }
 
-/// What to save: the default parts, and the open profile when
-/// `include_profile`. `names` are [`user_names`] of the program's environment; `now` is
-/// [`now_local`] of the program clock. `Err` is a failed clock read.
-pub fn collect(
-    include_profile: bool,
-    source: &dyn DiagSource,
-    names: Vec<String>,
-    now: &LocalTime,
-) -> Result<Plan, String> {
-    let mut ticked = default_ticked();
-    if include_profile {
-        ticked.push("profile");
-    }
-    collect_parts(&ticked, source, names, now)
-}
-
-/// [`collect`] for the ticked parts: only those are read from the program (the screenshots
+/// The plan for the ticked parts: only those are read from the program (the screenshots
 /// are taken now, through the source's bounded hop to the window's thread; the dialog's save
 /// gathers its plan on the save worker, 01 S212). The Running now file is not read here: its
 /// reads can wait (HidHide, a stack sample of every thread, OSC), so the caller reads it with

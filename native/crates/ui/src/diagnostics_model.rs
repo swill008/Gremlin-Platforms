@@ -248,15 +248,18 @@ impl DiagnosticsEnv for ModelEnv {
                 // writes it; what the window's thread owns is read through bounded hops.
                 let tell = progress_teller(handle.clone(), |model, p| model.save_progress(p));
                 let read = Box::new(move || drop(hold));
-                let saved = backend
-                    .save_selected(plan, &dest, read, &tell)
-                    .unwrap_or_else(|| Saved {
-                        ok: false,
-                        message: backend.failure_text(&dest),
-                        check: None,
-                    });
-                // The window closed while it ran: nobody to tell.
-                let _ = handle.queue(move |model| model.finish(saved));
+                // Always told, a panic included (the dialog is never left busy); the window
+                // closed while it ran: nobody to tell.
+                crate::diagnostics_window::run_save(
+                    backend.as_ref(),
+                    plan,
+                    &dest,
+                    read,
+                    &tell,
+                    |saved| {
+                        let _ = handle.queue(move |model| model.finish(saved));
+                    },
+                );
             }),
         );
         match started {

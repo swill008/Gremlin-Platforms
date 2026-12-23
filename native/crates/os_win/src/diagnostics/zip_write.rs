@@ -36,7 +36,7 @@ pub fn write_zip_limited(
 
 /// Writes the zip of `plan` at `dest` with `texts` (name, text) as its text entries, README.txt
 /// first, then the plan's pictures and .gmap files.
-fn write_entries(
+pub(super) fn write_entries(
     plan: &Plan,
     texts: &[(String, String)],
     dest: &Path,
