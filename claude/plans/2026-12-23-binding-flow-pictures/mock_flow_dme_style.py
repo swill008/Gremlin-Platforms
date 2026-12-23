@@ -21,7 +21,7 @@ d = ImageDraw.Draw(im)
 MENU, PANEL, HEAD, FIELD, BORDER, STATUS = (17, 17, 19), (24, 24, 27), (39, 39, 42), (0, 0, 0), (82, 82, 91), (31, 31, 31)
 TEXT, MUTED, DIM = (228, 228, 231), (150, 150, 158), (100, 100, 108)
 BLUE, GREEN, AMBER, ORANGE, RED = (52, 98, 235), (72, 200, 120), (232, 196, 110), (251, 191, 36), (225, 80, 80)
-CANVAS, DOT, LANE = (20, 20, 23), (48, 48, 54), (27, 27, 31)
+CANVAS, DOT, LANE = (46, 46, 48), (60, 60, 64), (38, 38, 41)
 F = "C:/Windows/Fonts/"
 f15 = ImageFont.truetype(F + "segoeui.ttf", 16)
 f18 = ImageFont.truetype(F + "segoeui.ttf", 19)
@@ -68,25 +68,20 @@ d.text((18, y + 36), "or onto an open end.", font=f15, fill=MUTED)
 marks.append((2, 120, 72))
 
 # ---- canvas: rulers and the device picture go; a dotted grid, mode lanes, the boxes
-d.rectangle((400, 56, 1812, 1166), fill=(0, 0, 0))
-d.rectangle((405, 60, 1808, 1162), fill=CANVAS)
-for gx in range(425, 1808, 30):
-    for gy in range(80, 1162, 30):
+d.rectangle((436, 93, 1806, 1159), fill=CANVAS)
+for gx in range(450, 1806, 30):
+    for gy in range(105, 1159, 30):
         d.point((gx, gy), fill=DOT)
-d.rounded_rectangle((420, 74, 860, 110), radius=18, fill=(40, 52, 98))
-d.text((438, 79), "Showing: T.16000M · Button 3", font=f20, fill=TEXT)
-d.rounded_rectangle((870, 74, 1060, 110), radius=18, fill=(51, 51, 51))
-d.text((888, 79), "Show everything", font=f20, fill=TEXT)
-marks.append((3, 420, 92))
+marks.append((3, 422, 76))
 
 
 def lane(y0, y1, label):
-    d.rectangle((420, y0, 1792, y1), fill=LANE, outline=(52, 52, 58))
-    d.text((436, y0 + 8), label, font=f18, fill=MUTED)
+    d.rounded_rectangle((450, y0, 1792, y1), radius=10, fill=LANE, outline=(70, 70, 76))
+    d.text((466, y0 + 8), label, font=f18, fill=MUTED)
 
 
-def box(x, y, title, sub, kind="action", edge=BORDER, outs=None, w=None, dashed=False):
-    fill = {"input": (30, 38, 60), "gate": (34, 34, 40), "action": (36, 36, 41), "output": (30, 44, 36)}[kind]
+def box(x, y, title, sub, kind="action", edge=(150, 158, 175), outs=None, w=None, dashed=False):
+    fill = {"input": (20, 24, 36), "gate": (24, 24, 28), "action": (22, 22, 26), "output": (20, 30, 26)}[kind]
     w = w or int(max(d.textlength(title, font=f20b), d.textlength(sub, font=f18))) + 40
     b = (x, y, x + w, y + 78)
     if dashed:
@@ -97,7 +92,7 @@ def box(x, y, title, sub, kind="action", edge=BORDER, outs=None, w=None, dashed=
                 t0, t1 = i / n, (i + 1) / n
                 d.line((ax + (bx - ax) * t0, ay + (by - ay) * t0, ax + (bx - ax) * t1, ay + (by - ay) * t1), fill=edge, width=3)
     else:
-        d.rounded_rectangle(b, radius=10, fill=fill, outline=edge, width=3)
+        d.rounded_rectangle(b, radius=26, fill=fill, outline=edge, width=3)
     d.text((x + 16, y + 10), title, font=f20b, fill=TEXT)
     d.text((x + 16, y + 44), sub, font=f18, fill=MUTED)
     d.ellipse((x - 8, y + 31, x + 8, y + 47), fill=edge)
@@ -114,7 +109,7 @@ def box(x, y, title, sub, kind="action", edge=BORDER, outs=None, w=None, dashed=
     return ports
 
 
-def wire(a, b, col=(110, 110, 120), width=4, label=None):
+def wire(a, b, col=(190, 190, 196), width=4, label=None):
     (x1, y1), (x2, y2) = a, b
     pts = []
     for i in range(41):
@@ -145,7 +140,7 @@ wire(k5["out"], wt["in"])
 # the loop: from Wait's out, under the row, back into Map to Keyboard's in
 lx, ly = wt["out"]
 kx, ky = k5["in"]
-d.line([(lx, ly), (lx + 14, ly), (lx + 14, ly + 80), (kx - 30, ly + 80), (kx - 30, ky), (kx, ky)], fill=(110, 110, 120), width=4, joint="curve")
+d.line([(lx, ly), (lx + 14, ly), (lx + 14, ly + 80), (kx - 30, ly + 80), (kx - 30, ky), (kx, ky)], fill=(190, 190, 196), width=4, joint="curve")
 d.text((1420, 528), "loop through the Wait box", font=f15, fill=MUTED)
 marks.append((4, 1000, 296))
 
@@ -203,7 +198,7 @@ marks.append((6, 2020, 72))
 
 # ---- status bar
 d.rectangle((0, 1172, 1500, SH), fill=STATUS)
-d.text((10, 1178), "View 100%    Mode Default    Last change: Add wire Tempo (short) → Smart Toggle    Profile file …\\profiles\\test profile Gremlin Platforms.xml",
+d.text((10, 1178), "View 100%    Showing: T.16000M · Button 3    Mode Default    Last change: Add wire Tempo (short) → Smart Toggle",
        font=f18, fill=TEXT)
 marks.append((7, 1520, 1188))
 
@@ -211,11 +206,11 @@ marks.append((7, 1520, 1188))
 notes = [
     (1, "The Device Mapping Editor's frame kept: its menu bar (File, Edit, View, Insert, Arrange, Help; Undo and Redo in Edit, Ctrl+Z), \"Not running\" at the right."),
     (2, "Left panel, where the editor has its Chips pool: the Setup tree of controls, folded per device; drag a control onto the chart or onto an open end."),
-    (3, "The canvas: \"Showing: Button 3\" or Show everything; a dotted grid instead of the rulers; mode lanes with drawn Mode gates (dashed, not saved)."),
+    (3, "The canvas keeps the editor's rulers and grey; what it shows (one control or everything) is in the status bar; mode lanes with drawn Mode gates (dashed, not saved)."),
     (4, "Boxes and wires as decided: a value-changing box's own out point, one memory per box, a loop only through a Wait box."),
     (5, "Combat inherits Button 3 from Default and has its own Button 4: inheritance and its override as today."),
     (6, "Right panel, where the editor has Layers: the Action Library's items docked, with Show filters like Layers' chips; (i) opens the item in the Library."),
-    (7, "The status bar as in the editor: zoom, mode, the last change (what Undo would take back) and the profile file."),
+    (7, "The status bar as in the editor: zoom, what the chart shows, the mode and the last change (what Undo would take back)."),
 ]
 yy = SH + 10
 for n, t in notes:
