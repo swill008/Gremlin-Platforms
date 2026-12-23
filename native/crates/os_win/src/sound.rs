@@ -39,7 +39,8 @@ const STOP_JOIN: Duration = Duration::from_secs(2);
 pub trait Sample: Send + Sync {
     /// Starts the playback (`AudioSample.play`); `Err` is the text of the failure.
     fn start(&self) -> Result<(), String>;
-    /// Stops the playback; the sound ends within a moment (`cancel`).
+    /// Stops the playback; the sound ends within a moment (`cancel`). Returns at once,
+    /// without waiting: a stop calls it while it holds the player's list.
     fn cancel(&self);
     /// The sound has played out or was cancelled.
     fn is_done(&self) -> bool;
@@ -169,15 +170,16 @@ impl SoundHost {
 }
 
 impl Inner {
+    /// The sounds are cancelled while the list is held. The playback thread takes a sound off
+    /// the list before it closes its device, so every sound cancelled here is still open, and
+    /// one that has closed is never cancelled again. (Cancelled after letting the list go, a
+    /// sound read from it could be closed by the playback thread before its cancel came.)
     fn ask_to_stop(&self) {
         self.ready.store(false, Ordering::SeqCst);
         self.wake.set();
-        let playing = {
-            let mut state = lock(&self.state);
-            state.play_list.clear();
-            state.playing.clone()
-        };
-        for sample in playing {
+        let mut state = lock(&self.state);
+        state.play_list.clear();
+        for sample in &state.playing {
             sample.cancel();
         }
     }
@@ -252,8 +254,9 @@ impl Inner {
         }
     }
 
-    /// Closes the devices of sounds that ended. A sound leaves the list
-    /// before its device closes, so a stop arriving meanwhile cannot cancel it a second time.
+    /// Closes the devices of sounds that ended. A sound leaves the list before its device
+    /// closes, and a stop cancels only what is listed while it holds the list, so a stop
+    /// arriving meanwhile cannot cancel it a second time.
     fn close_finished(&self) {
         let finished: Vec<Arc<dyn Sample>> = {
             let mut state = lock(&self.state);

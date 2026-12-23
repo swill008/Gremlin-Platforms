@@ -18,9 +18,32 @@ use super::*;
 type Log = Arc<Mutex<Vec<String>>>;
 /// Runs on the playback thread when a sample's device has closed (the race test).
 type CloseHook = Arc<Mutex<Option<Arc<dyn Fn() + Send + Sync>>>>;
+/// Runs at the start of a sample's cancel, on the thread that cancels, with the sample's name
+/// (the race test).
+type CancelHook = Arc<Mutex<Option<Arc<dyn Fn(&str) + Send + Sync>>>>;
+
+/// How long the race test holds the stop at its cancel of `b`: on the old code the playback
+/// thread, already woken by the stop, closes `b` in a few milliseconds.
+const HOLD: Duration = Duration::from_millis(500);
 
 fn note(log: &Log, text: impl Into<String>) {
     lock(log).push(text.into());
+}
+
+/// Waits up to `limit` for `text` in the log; true if it came.
+fn wait_up_to(log: &Log, text: &str, limit: Duration) -> bool {
+    let clock = gremlin_core::clock::program();
+    let deadline = clock.monotonic() + limit;
+    let tick = Event::new();
+    loop {
+        if lock(log).iter().any(|line| line == text) {
+            return true;
+        }
+        if clock.monotonic() >= deadline {
+            return false;
+        }
+        tick.wait_timeout(Duration::from_millis(5));
+    }
 }
 
 struct FakeSample {
@@ -29,6 +52,7 @@ struct FakeSample {
     done: Event,
     closed: AtomicBool,
     on_close: CloseHook,
+    on_cancel: CancelHook,
 }
 
 impl Sample for FakeSample {
@@ -37,6 +61,10 @@ impl Sample for FakeSample {
         Ok(())
     }
     fn cancel(&self) {
+        let hook = lock(&self.on_cancel).clone();
+        if let Some(hook) = hook {
+            hook(&self.name);
+        }
         note(&self.log, format!("cancel {}", self.name));
         self.done.set();
     }
@@ -75,6 +103,7 @@ struct FakeBackend {
     /// Sounds end by themselves at once (the race test).
     instant: bool,
     on_close: CloseHook,
+    on_cancel: CancelHook,
 }
 
 impl FakeBackend {
@@ -95,6 +124,7 @@ impl SoundBackend for FakeBackend {
             done: Event::new(),
             closed: AtomicBool::new(false),
             on_close: Arc::clone(&self.on_close),
+            on_cancel: Arc::clone(&self.on_cancel),
         });
         if self.instant {
             sample.done.set();
@@ -142,19 +172,12 @@ impl Rig {
     }
 
     fn wait_for(&self, text: &str) {
-        let clock = gremlin_core::clock::program();
-        let deadline = clock.monotonic() + Duration::from_secs(5);
-        let tick = Event::new();
-        while clock.monotonic() < deadline {
-            if lock(&self.backend.log).iter().any(|line| line == text) {
-                return;
-            }
-            tick.wait_timeout(Duration::from_millis(5));
+        if !wait_up_to(&self.backend.log, text, Duration::from_secs(5)) {
+            panic!(
+                "timed out waiting for {text:?}; log {:?}",
+                lock(&self.backend.log)
+            );
         }
-        panic!(
-            "timed out waiting for {text:?}; log {:?}",
-            lock(&self.backend.log)
-        );
     }
 
     fn pause(&self, ms: u64) {
@@ -249,6 +272,35 @@ fn a_stop_while_an_interrupted_sound_closes_does_not_cancel_it_again() {
     rig.wait_for("close b");
     *lock(&rig.backend.on_close) = None;
     rig.host.stop();
+    let want = golden()["scenarios"]["interrupt"]["log"].clone();
+    assert_eq!(*lock(&rig.backend.log), texts(&want));
+}
+
+/// A stop that has read the list of playing sounds must not cancel the last sound, `b`, after
+/// the playback thread has closed its device. The stop is held at the start of its cancel of
+/// `b` until `b` has closed (at most `HOLD`). It failed on the code that let the list go before
+/// cancelling: the playback thread, woken by the stop, cancelled and closed `b` meanwhile and
+/// the stop then cancelled it again (the extra "cancel b" at the end, seen in two loaded full
+/// runs of `interrupt_cancels_the_sound_playing`).
+#[test]
+fn a_stop_does_not_cancel_the_last_sound_again_after_its_device_closed() {
+    let rig = Rig::new(PlaybackMode::Interrupt, false);
+    rig.host.start();
+    rig.enqueue("a", 100);
+    rig.wait_for("start a");
+    rig.enqueue("b", 100);
+    rig.wait_for("start b");
+    rig.wait_for("close a");
+    let stopper = thread::current().id();
+    let log = Arc::clone(&rig.backend.log);
+    let hold_the_stop: Arc<dyn Fn(&str) + Send + Sync> = Arc::new(move |name| {
+        if name == "b" && thread::current().id() == stopper {
+            wait_up_to(&log, "close b", HOLD);
+        }
+    });
+    *lock(&rig.backend.on_cancel) = Some(hold_the_stop);
+    rig.host.stop();
+    *lock(&rig.backend.on_cancel) = None;
     let want = golden()["scenarios"]["interrupt"]["log"].clone();
     assert_eq!(*lock(&rig.backend.log), texts(&want));
 }
