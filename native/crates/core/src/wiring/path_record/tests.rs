@@ -19,7 +19,7 @@ use crate::trace::{self, Row, Tracer};
 use crate::wiring::observe::Observers;
 use crate::wiring::{
     note_reason, observers, Action, ActionContext, ActionFactory, BindingId, BuildContext,
-    ClaimStep, EventSeen, PathRecord, Reason, RunObserver, Wiring,
+    ClaimStep, EventSeen, InputState, PathRecord, Reason, RunObserver, Wiring,
 };
 
 // ---- Counting allocations on this thread ------------------------------------------------
@@ -78,15 +78,23 @@ impl Action for Press {
     }
 }
 
-/// A Condition whose test is false: it says so while a record is built.
+/// A Condition whose test is false: it says so while a record is built, and to `explain`.
 struct FalseCondition;
+
+fn button_9() -> Reason {
+    Reason::ConditionFalse {
+        condition: "button 9 is pressed".into(),
+    }
+}
 
 impl Action for FalseCondition {
     fn process(&mut self, _: &Event, _: &mut Value, _: &mut ActionContext<'_>) -> bool {
-        note_reason(Reason::ConditionFalse {
-            condition: "button 9 is pressed".into(),
-        });
+        note_reason(button_9);
         true
+    }
+
+    fn explain(&self, _: &Value, _: &dyn InputState) -> Option<Reason> {
+        Some(button_9())
     }
 }
 
@@ -398,6 +406,70 @@ fn explain_answers_another_mode_and_changes_no_output() {
     assert!(recorder.writes().is_empty(), "explain wrote an output");
     assert!(w.explain("No Such Stick", "button 1", None).is_err());
     assert!(w.explain(STICK, "lever 1", None).is_err());
+}
+
+/// 13 S147 with 06 S196 (FT-PATH-REASONS 2): `explain` asks the binding's actions, so a binding
+/// whose Condition is false answers "not run: condition false" with the Condition's words, and
+/// lists no action; a binding with no such action still answers "ran". Fails on the old code:
+/// `Action` has no `explain`, and `explain` answered "ran" for the conditional binding.
+#[test]
+fn explain_asks_the_actions_so_a_false_condition_does_not_run() {
+    let mut w = Wiring::build(&test_profile(), &factory()).unwrap();
+    w.start("Default");
+    let record = w.explain(STICK, "button 1", None).unwrap();
+    let own = record
+        .bindings
+        .iter()
+        .find(|b| b.binding.mode == "Default")
+        .unwrap();
+    assert!(!own.ran);
+    assert_eq!(own.why, button_9());
+    assert!(record.actions.is_empty(), "{:?}", record.actions);
+    assert!(
+        record
+            .line_text()
+            .contains("binding 1 (Default) not run: condition false (button 9 is pressed)"),
+        "{}",
+        record.line_text()
+    );
+    let record = w.explain(STICK, "button 2", None).unwrap();
+    assert_eq!(record.bindings[0].why, Reason::Ran);
+}
+
+/// 06 S196 with 01 S225 ("Unticked means off"): an action's note while no record is built
+/// makes no text and allocates nothing; while one is built it is kept. A false condition with
+/// no words of its own has no bracket. Fails on the old code: `note_reason` took a ready
+/// `Reason`, so the action made its text before the check, and an empty condition gave "()".
+#[test]
+fn a_note_makes_no_text_while_no_record_is_built() {
+    let called = Cell::new(false);
+    let made = allocations(|| {
+        note_reason(|| {
+            called.set(true);
+            Reason::ConditionFalse {
+                condition: "Condition: Throttle Button 3".to_owned(),
+            }
+        });
+    });
+    assert_eq!(made, 0, "a note while no record is built allocated");
+    assert!(
+        !called.get(),
+        "the note's text was made while no record is built"
+    );
+    assert_eq!(
+        Reason::ConditionFalse {
+            condition: String::new()
+        }
+        .text(),
+        "not run: condition false"
+    );
+    assert_eq!(
+        Reason::ConditionFalse {
+            condition: "Condition: Throttle Button 3".into()
+        }
+        .text(),
+        "not run: condition false (Condition: Throttle Button 3)"
+    );
 }
 
 // ---- The run observers ---------------------------------------------------------------------

@@ -14,8 +14,9 @@ use gremlin_core::modules::{guid_key, UUID_OSC};
 use gremlin_core::output::OscRuntime;
 use gremlin_core::profile_xml::Element;
 use gremlin_core::wiring::{
-    action_ids, property_text, Action, ActionContext, ActionFactory, ActionProperty, Activation,
-    ActivationMode, BuildContext, ControlId, InputState, LogicalDevice, Request,
+    action_ids, note_reason, property_text, Action, ActionContext, ActionFactory, ActionProperty,
+    Activation, ActivationMode, BuildContext, ControlId, InputState, LogicalDevice, Reason,
+    Request,
 };
 
 use crate::props::{read_bool, read_float, read_int, read_named, read_string, truthy};
@@ -500,6 +501,10 @@ struct Condition {
     behavior: InputType,
     operator: Operator,
     checks: Vec<Check>,
+    /// Each check's References words, in the same order, taken with the program's device
+    /// names when the Run was built ([`BuildContext::condition_words`]): the input thread
+    /// never looks a name up.
+    words: Vec<String>,
     logical: LogicalDevice,
     /// OSC's rows (`osc_rows()`), for a test on an OSC input.
     osc: Option<Arc<dyn OscRuntime>>,
@@ -510,36 +515,62 @@ struct Condition {
 }
 
 impl Condition {
+    /// Each test's answer in order, outputs untouched (a missing OSC input is traced where
+    /// it is found); `Err`: why a test gave none.
+    fn outcomes(
+        &self,
+        value: &Value,
+        inputs: &dyn InputState,
+    ) -> std::result::Result<Vec<bool>, Failure> {
+        let reads = Reads {
+            inputs,
+            logical: &self.logical,
+            osc: self.osc.as_deref(),
+        };
+        self.checks
+            .iter()
+            .map(|c| c.evaluate(value, &reads))
+            .collect()
+    }
+
+    /// All / Any over the tests' answers.
+    fn truth(&self, outcomes: &[bool]) -> bool {
+        match self.operator {
+            Operator::All => outcomes.iter().all(|o| *o),
+            Operator::Any => outcomes.iter().any(|o| *o),
+        }
+    }
+
+    /// "condition false" with the References words of the conditions that are false
+    /// ("Condition: Throttle Button 3"; none for those that read only the binding's input).
+    fn condition_false(&self, outcomes: &[bool]) -> Reason {
+        let condition = self
+            .words
+            .iter()
+            .zip(outcomes)
+            .filter(|(words, held)| !**held && !words.is_empty())
+            .map(|(words, _)| words.as_str())
+            .collect::<Vec<_>>()
+            .join(", ");
+        Reason::ConditionFalse { condition }
+    }
+
     /// Every test runs, then All / Any; a `GremlinError` runs no list. Any other error
     /// is raised: the call ends (the core catches the panic and logs
     /// it), no list runs and the Condition's memory of the last list stays as it was.
+    /// A false test is the binding's reason while the wiring builds a record (06 S196).
     /// `Err`: a vJoy output's driver fails (the reason).
     fn select(
         &self,
         value: &Value,
         inputs: &dyn InputState,
     ) -> std::result::Result<Branch, String> {
-        let reads = Reads {
-            inputs,
-            logical: &self.logical,
-            osc: self.osc.as_deref(),
-        };
-        let outcomes = self
-            .checks
-            .iter()
-            .map(|c| c.evaluate(value, &reads))
-            .collect::<std::result::Result<Vec<_>, _>>();
-        Ok(match outcomes {
+        Ok(match self.outcomes(value, inputs) {
+            Ok(outcomes) if self.truth(&outcomes) => Branch::True,
             Ok(outcomes) => {
-                let truth = match self.operator {
-                    Operator::All => outcomes.iter().all(|o| *o),
-                    Operator::Any => outcomes.iter().any(|o| *o),
-                };
-                if truth {
-                    Branch::True
-                } else {
-                    Branch::False
-                }
+                // Made only while a record is built: one check otherwise.
+                note_reason(|| self.condition_false(&outcomes));
+                Branch::False
             }
             // `MissingOscInput` was logged (bounded) and traced where it was found.
             Err(Failure::Gremlin(e)) if is_missing_osc(&e) => Branch::Neither,
@@ -711,6 +742,38 @@ impl Action for Condition {
         let branch = self.pick(value, ctx);
         gremlin_core::wiring::work_out_readers(self.list(branch), device_guid, event, value, ctx);
     }
+
+    /// `binding.explain` (13 S147), the record `process` would make (06 S196), running
+    /// nothing: a false test is "condition false" with the false conditions' words; a true
+    /// one, or a release going to the list its press picked, asks that list. As at Run, an
+    /// error that runs neither list gives no reason and a raised one ends the binding.
+    fn explain(&self, value: &Value, inputs: &dyn InputState) -> Option<Reason> {
+        // A copy: asking changes nothing.
+        let mut activation = self.activation;
+        if !activation.should_execute(value, false) {
+            return None;
+        }
+        let release = match self.behavior {
+            InputType::JoystickAxis => false,
+            InputType::JoystickHat => value.current == InputValue::Hat(HatDirection::Center),
+            _ => !truthy(value.current),
+        };
+        let branch = match (release, self.cache) {
+            (true, Some(branch)) => branch,
+            _ => match self.outcomes(value, inputs) {
+                Ok(outcomes) if self.truth(&outcomes) => Branch::True,
+                Ok(outcomes) => return Some(self.condition_false(&outcomes)),
+                Err(Failure::Raised(text)) => return Some(Reason::Other { text }),
+                Err(Failure::Gremlin(_) | Failure::VJoy(_)) => Branch::Neither,
+            },
+        };
+        let list: &[Box<dyn Action>] = match branch {
+            Branch::True => &self.true_actions,
+            Branch::False => &self.false_actions,
+            Branch::Neither => &[],
+        };
+        list.iter().find_map(|a| a.explain(value, inputs))
+    }
 }
 
 /// Every `condition` element below `element`, in file order.
@@ -766,11 +829,13 @@ fn build_with(element: &Element, ctx: &BuildContext<'_>, behavior: InputType) ->
         .into_iter()
         .map(|n| Check::from_element(n, &logical, osc.as_deref()))
         .collect::<Result<Vec<_>>>()?;
+    let words = ctx.condition_words(element);
     Ok(Condition {
         activation,
         behavior,
         operator,
         checks,
+        words,
         logical,
         osc,
         true_actions,

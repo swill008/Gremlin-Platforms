@@ -4,7 +4,7 @@
 
 use std::any::{Any, TypeId};
 use std::cell::{Cell, RefCell};
-use std::collections::{HashMap, HashSet};
+use std::collections::{BTreeSet, HashMap, HashSet};
 use std::sync::{Arc, Mutex};
 
 use super::actions::{action_ids, Action, ActionSequence, Requests, UnknownAction};
@@ -12,7 +12,9 @@ use super::logical::LogicalDevice;
 use super::BUILD_DEPTH_LIMIT;
 use crate::error::{ErrorText, GremlinError, Result};
 use crate::event::InputType;
+use crate::health::Facts;
 use crate::keys::{KeyLayout, KeyTables};
+use crate::modules::{Claim, Kind};
 use crate::output::{Key, OscRuntime, VJoyReader};
 use crate::profile_xml::{Element, Profile};
 use crate::sync::lock;
@@ -28,6 +30,10 @@ pub type ActionBuilder = fn(&Element, &BuildContext<'_>) -> Result<Option<Box<dy
 /// need what the builders reach (the Run's macro scheduler) without owning a binding.
 pub type BuildHook = fn(&BuildContext<'_>);
 
+/// The program's name for a device by the one naming rule (02 S151): its id, and the name the
+/// profile being built stores for it ("" when none). Asked only while a Run is built.
+pub type DeviceNamer = Arc<dyn Fn(&str, &str) -> String + Send + Sync>;
+
 /// The action builders by tag (the `type` attribute). `root` is built in.
 pub struct ActionFactory {
     builders: HashMap<String, ActionBuilder>,
@@ -40,6 +46,9 @@ pub struct ActionFactory {
     /// that ask outside an event (`waits_for_end`).
     vjoy_reader: Option<Arc<dyn VJoyReader>>,
     osc_runtime: Option<Arc<dyn OscRuntime>>,
+    /// The program's device names ([`ActionFactory::set_device_namer`]); none: the names the
+    /// profile stores.
+    device_namer: Option<DeviceNamer>,
 }
 
 /// A keyboard with no keys beyond the built-in table: every other key is refused. The
@@ -91,6 +100,14 @@ impl KeyService {
             virtual_code: found.virtual_code(),
         })
     }
+
+    /// A key's name on this layout ("A"; "" when it has none), as the References list names it.
+    pub fn key_name(&self, scan_code: u32, extended: bool) -> String {
+        lock(&self.tables)
+            .key_from_code(self.layout.as_ref(), scan_code, extended)
+            .map(|key| key.name().to_owned())
+            .unwrap_or_default()
+    }
 }
 
 impl Default for ActionFactory {
@@ -102,6 +119,7 @@ impl Default for ActionFactory {
             options_macro_delay: 0.05,
             vjoy_reader: None,
             osc_runtime: None,
+            device_namer: None,
         };
         factory.register("root", build_root);
         factory
@@ -154,6 +172,12 @@ impl ActionFactory {
     /// input by uid.
     pub fn set_osc_runtime(&mut self, runtime: Arc<dyn OscRuntime>) {
         self.osc_runtime = Some(runtime);
+    }
+
+    /// Sets the program's device names: a Condition takes its References words with them
+    /// when the Run is built (06 S196), so the input thread never looks a name up.
+    pub fn set_device_namer(&mut self, namer: DeviceNamer) {
+        self.device_namer = Some(namer);
     }
 }
 
@@ -214,6 +238,14 @@ impl BuildContext<'_> {
     /// OSC's rows the app set, if any ([`ActionFactory::set_osc_runtime`]).
     pub fn osc_runtime(&self) -> Option<Arc<dyn OscRuntime>> {
         self.factory.osc_runtime.clone()
+    }
+
+    /// The References list's words for each condition of this Condition action, in the order
+    /// it tests them ("Condition: Throttle Button 3"; the References list is their one owner),
+    /// with the program's device names: what the Path row and `binding.explain` name a false
+    /// condition by (06 S196).
+    pub fn condition_words(&self, action: &Element) -> Vec<String> {
+        crate::usages::actions::condition_words(&BuildFacts(self), action, Some(self.profile))
     }
 
     /// The one `T` of this wiring, made on first ask: what is kept once for
@@ -365,5 +397,77 @@ impl BuildContext<'_> {
             }
         }
         Ok(built)
+    }
+}
+
+/// What a Condition's References words read, from the Run's build: the program's device names
+/// (the profile's stored name when the app set none), this build's keyboard layout, OSC's rows
+/// and the Logical Device. Those words ask nothing else, so the rest answers "nothing".
+struct BuildFacts<'a, 'b>(&'a BuildContext<'b>);
+
+impl Facts for BuildFacts<'_, '_> {
+    fn plugged(&self, _: &str, _: &str) -> bool {
+        false
+    }
+
+    fn device_name(&self, guid: &str, held: &str) -> String {
+        match &self.0.factory.device_namer {
+            Some(namer) => namer(guid, held),
+            None => held.to_owned(),
+        }
+    }
+
+    fn vjoy_off(&self, _: u32) -> bool {
+        false
+    }
+
+    fn vjoy_claim(&self, _: u32) -> Claim {
+        Claim::default()
+    }
+
+    fn vjoy_driver_ids(&self, _: u32, _: Kind) -> BTreeSet<u32> {
+        BTreeSet::new()
+    }
+
+    fn xbox_pad_count(&self) -> u32 {
+        0
+    }
+
+    fn xbox_pad_label(&self, _: u32) -> String {
+        String::new()
+    }
+
+    fn xbox_available(&self) -> bool {
+        false
+    }
+
+    fn osc_target_ids(&self) -> Vec<String> {
+        Vec::new()
+    }
+
+    fn osc_output_enabled(&self) -> bool {
+        false
+    }
+
+    fn osc_input(&self, uid: &str) -> Option<(InputType, i64)> {
+        let (input_type, id) = self
+            .0
+            .factory
+            .osc_runtime
+            .as_ref()?
+            .identifier_of_uid(uid)?;
+        Some((input_type, i64::from(id)))
+    }
+
+    fn file_accessible(&self, _: &str) -> bool {
+        false
+    }
+
+    fn logical(&self) -> LogicalDevice {
+        self.0.logical.clone()
+    }
+
+    fn key_name(&self, scan_code: u32, extended: bool) -> String {
+        self.0.factory.keys.key_name(scan_code, extended)
     }
 }

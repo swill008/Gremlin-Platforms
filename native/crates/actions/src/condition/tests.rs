@@ -789,6 +789,7 @@ fn a_raised_test_ends_the_binding_and_runs_neither_list() {
             comparator: Comparator::Direction(Vec::new()),
             states: Vec::new(),
         }],
+        words: vec![String::new()],
         logical: LogicalDevice::new(Vec::new()),
         osc: None,
         true_actions: Vec::new(),
@@ -1038,4 +1039,118 @@ fn a_current_input_condition_with_no_test_is_left_out_and_the_rest_runs() {
     let (mut w, _) = setup(&p, &table);
     send(&mut w, &table, button(STICK, 2, true));
     assert_eq!(seen(), ["other true"]);
+}
+
+// ---- 06 S196, 13 S147: why a Condition stops its binding --------------------------------
+
+/// The bound stick of the reason tests, apart from the other tests' Test Stick.
+const WATCHED: &str = "7e570002-0002-7e57-7e57-000000000002";
+
+/// Keeps the reason records of the watched stick (and asks for one for every event).
+#[derive(Default)]
+struct Records(std::sync::Mutex<Vec<gremlin_core::wiring::PathRecord>>);
+
+impl gremlin_core::wiring::RunObserver for Records {
+    fn path(&self, record: &gremlin_core::wiring::PathRecord) {
+        if guid_key(&record.device) == guid_key(WATCHED) {
+            gremlin_core::sync::lock(&self.0).push(record.clone());
+        }
+    }
+
+    fn wants_path(&self) -> bool {
+        true
+    }
+}
+
+/// The watched stick's button 1 runs a Condition of `checks` (All) with a true list only; the
+/// Run's build names the Test Stick "Throttle" (the program's names).
+fn reasons_wiring(checks: &[String]) -> (Wiring, InputStateTable) {
+    let p = profile(
+        &[(WATCHED, "button", "1", "r")],
+        &[
+            rec("t", "true"),
+            condition("c", "condition", "all", checks, &["t"], &[]),
+            root("r", &["c"]),
+        ],
+    );
+    let mut f = factory_all();
+    f.set_device_namer(Arc::new(|guid: &str, held: &str| {
+        if guid_key(guid) == guid_key(STICK) {
+            "Throttle".to_owned()
+        } else {
+            held.to_owned()
+        }
+    }));
+    let table = InputStateTable::new();
+    table.set_connected(STICK, true);
+    let (mut w, _) = wiring(&p, &f, LogicalDevice::default());
+    w.set_input_state(Box::new(table.clone()));
+    (w, table)
+}
+
+fn throttle_button_2() -> Reason {
+    Reason::ConditionFalse {
+        condition: "Condition: Throttle Button 2".into(),
+    }
+}
+
+/// 06 S196 (FT-PATH-REASONS 1; question 1 a): while a record is built, a false Condition
+/// gives its binding "not run: condition false" with the References list's words, the device
+/// named as the Run's build named it. `binding.explain` (13 S147; FT-PATH-REASONS 2) answers
+/// the same without running anything, and "ran" once the test is true. Fails on the old code:
+/// the Condition noted nothing (the record said "ran"), the factory had no device names and
+/// `Action` had no `explain`.
+#[test]
+fn a_false_condition_gives_its_references_words_live_and_in_explain() {
+    let (mut w, table) = reasons_wiring(&[stick_check("button", 2, &pressed(true))]);
+    let watch = Arc::new(Records::default());
+    let id = gremlin_core::wiring::observers()
+        .add(Arc::clone(&watch) as Arc<dyn gremlin_core::wiring::RunObserver>);
+    w.process_event(button(WATCHED, 1, true));
+    gremlin_core::wiring::observers().remove(id);
+    let records = gremlin_core::sync::lock(&watch.0).clone();
+    assert_eq!(records.len(), 1, "{records:?}");
+    let live = &records[0].bindings[0];
+    assert!(!live.ran);
+    assert_eq!(live.why, throttle_button_2());
+    let line = records[0].line_text();
+    assert!(
+        line.contains(
+            "binding 1 (Default) not run: condition false (Condition: Throttle Button 2)"
+        ),
+        "{line}"
+    );
+    seen();
+    let explained = w.explain(WATCHED, "button 1", None).unwrap();
+    assert!(!explained.bindings[0].ran);
+    assert_eq!(explained.bindings[0].why, throttle_button_2());
+    table.set(&button(STICK, 2, true));
+    let explained = w.explain(WATCHED, "button 1", None).unwrap();
+    assert!(explained.bindings[0].ran);
+    assert_eq!(explained.bindings[0].why, Reason::Ran);
+    assert!(seen().is_empty(), "explain ran an action");
+}
+
+/// 06 S196: only the false conditions are named; a test of the binding's own input reads
+/// nothing else, so a Condition false on that alone says "condition false" with no bracket.
+/// Fails on the old code: no Condition gave a reason (`explain` answered "ran").
+#[test]
+fn only_the_false_conditions_are_named() {
+    let (w, _) = reasons_wiring(&[
+        stick_check("button", 2, &pressed(true)),
+        check("current_input", &pressed(true)),
+    ]);
+    let explained = w.explain(WATCHED, "button 1", None).unwrap();
+    assert_eq!(explained.bindings[0].why, throttle_button_2());
+    let (w, _) = reasons_wiring(&[check("current_input", &pressed(false))]);
+    let explained = w.explain(WATCHED, "button 1", None).unwrap();
+    assert!(!explained.bindings[0].ran);
+    assert!(
+        explained
+            .line_text()
+            .contains("binding 1 (Default) not run: condition false"),
+        "{}",
+        explained.line_text()
+    );
+    assert!(!explained.line_text().contains("condition false ("));
 }

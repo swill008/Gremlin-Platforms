@@ -23,7 +23,9 @@ use super::callbacks::{CallbackKind, MonitorAction, MonitorBinding};
 use super::observe::{BindingId, EventSeen};
 use super::runtime::Dispatch;
 use crate::clock::Clock;
-use crate::event::{normalize_guid, Event, HatDirection, InputId, InputKey, InputType, InputValue};
+use crate::event::{
+    normalize_guid, Event, HatDirection, InputId, InputKey, InputType, InputValue, ModeType, Value,
+};
 use crate::trace;
 
 /// One input's way through the wiring.
@@ -78,7 +80,9 @@ pub enum Reason {
     AnotherMode {
         mode: String,
     },
-    /// A Condition's test was false.
+    /// A Condition's test was false: the References list's words for its false conditions
+    /// ("Condition: Throttle Button 3"); "" when they read nothing else (the binding's own
+    /// input).
     ConditionFalse {
         condition: String,
     },
@@ -96,6 +100,9 @@ impl Reason {
         match self {
             Self::Ran => "ran".to_owned(),
             Self::AnotherMode { mode } => format!("not run: another mode ({mode})"),
+            Self::ConditionFalse { condition } if condition.is_empty() => {
+                "not run: condition false".to_owned()
+            }
             Self::ConditionFalse { condition } => format!("not run: condition false ({condition})"),
             Self::Paused => "not run: paused".to_owned(),
             Self::OutOfRange => "not run: out of range".to_owned(),
@@ -110,8 +117,14 @@ thread_local! {
 }
 
 /// An action's own reason for the binding that runs it (a Condition whose test is false),
-/// kept only while the wiring builds a record on this thread: one check otherwise.
-pub fn note_reason(reason: Reason) {
+/// made and kept only while the wiring builds a record on this thread: one check otherwise,
+/// and `reason` is not called (no text is made while the Path row is unticked).
+pub fn note_reason(reason: impl FnOnce() -> Reason) {
+    if !NOTES.with(|notes| notes.borrow().is_some()) {
+        return;
+    }
+    // Made with no borrow held, then kept.
+    let reason = reason();
     NOTES.with(|notes| {
         if let Some(list) = notes.borrow_mut().as_mut() {
             list.push(reason);
@@ -403,6 +416,8 @@ impl Dispatch {
                     (false, Reason::Paused)
                 } else if self.out_of_range(cb) {
                     (false, Reason::OutOfRange)
+                } else if let Some(why) = self.actions_explain(cb, event.value) {
+                    (false, why)
                 } else {
                     (true, Reason::Ran)
                 };
@@ -412,6 +427,33 @@ impl Dispatch {
         }
         self.not_run(&key, &event.mode, &mut bindings);
         Ok(self.record(&event, raw_of(event.value), bindings, Vec::new()))
+    }
+
+    /// What the actions of binding `cb` say would stop them at `value` now ([`Action::explain`],
+    /// running nothing). An axis or hat used as a button asks its virtual button's actions,
+    /// with the press they would get.
+    ///
+    /// [`Action::explain`]: super::Action::explain
+    fn actions_explain(&self, cb: usize, value: InputValue) -> Option<Reason> {
+        let ask = |root: &dyn super::Action, value: InputValue| {
+            root.explain(&Value::new(value, ModeType::Native), &self.inputs)
+        };
+        match &self.callbacks[cb].kind {
+            Some(CallbackKind::Actions(root)) => ask(&**root, value),
+            Some(CallbackKind::Virtual { .. }) => {
+                let binding = &self.binding_ids[cb];
+                self.callbacks
+                    .iter()
+                    .zip(&self.binding_ids)
+                    .find_map(|(other, id)| match &other.kind {
+                        Some(CallbackKind::Actions(root)) if id == binding => {
+                            ask(&**root, InputValue::Button(true))
+                        }
+                        _ => None,
+                    })
+            }
+            None => None,
+        }
     }
 
     /// A device the running profile knows, by id or by the profile's name for it.
