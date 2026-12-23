@@ -128,10 +128,6 @@ impl TraceEnv for RustTraceBackend {
         std::fs::metadata(self.path()).map_or(0, |m| m.len())
     }
 
-    fn file_path(&self) -> String {
-        self.path().display().to_string()
-    }
-
     fn main_is_file(&self) -> bool {
         self.path().is_file()
     }

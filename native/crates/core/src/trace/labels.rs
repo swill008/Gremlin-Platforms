@@ -30,6 +30,61 @@ impl DeviceCounts {
     }
 }
 
+/// The four Trace rows with one tick and no parts, in the Trace tab's order (01 S146): each
+/// names itself, so the tab's list and the snapshot's labels read the one name (01 S185 (2)).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum PlainRow {
+    HidHide,
+    ScreenSaverMode,
+    Window,
+    Timing,
+}
+
+impl PlainRow {
+    pub const ALL: [PlainRow; 4] = [
+        Self::HidHide,
+        Self::ScreenSaverMode,
+        Self::Window,
+        Self::Timing,
+    ];
+
+    /// The row's key: the Trace tab's row key and the name `trace.set` and `trace.on` take.
+    pub fn key(self) -> &'static str {
+        match self {
+            Self::HidHide => "hidhide",
+            Self::ScreenSaverMode => "screen-saver-mode",
+            Self::Window => "window",
+            Self::Timing => "timing",
+        }
+    }
+
+    /// The declared name: the shown name, then its notes in brackets (the Trace tab shows the
+    /// notes as the row's tool tip, 01 S146 (4)).
+    pub fn declared(self) -> &'static str {
+        match self {
+            Self::HidHide => "HidHide (calls, changes, sticks not hidden)",
+            Self::ScreenSaverMode => "Screen Saver Mode (listening, countdown, holds, scans)",
+            Self::Window => "Window (shown, hidden, tray, pages, display and sleep)",
+            Self::Timing => "Timing (waits, actions, end to end, stalls)",
+        }
+    }
+
+    /// The shown name, without the notes ("HidHide").
+    pub fn name(self) -> &'static str {
+        let declared = self.declared();
+        declared.split_once(" (").map_or(declared, |(name, _)| name)
+    }
+
+    pub(super) fn ticked(self, s: &State) -> bool {
+        match self {
+            Self::HidHide => s.hidhide_on,
+            Self::ScreenSaverMode => s.screen_saver_on,
+            Self::Window => s.window_on,
+            Self::Timing => s.timing_on,
+        }
+    }
+}
+
 impl Tracer {
     /// Every device that has trace settings: a selected control or the Out-of-step check
     /// (so a device leaves this list only when every setting of it is cleared, 01 S146).
@@ -67,16 +122,12 @@ impl Tracer {
         if !s.oos.is_empty() {
             out.push(format!("Out-of-step check ({})", s.oos.len()));
         }
-        for (on, label) in [
-            (s.hidhide_on, "HidHide"),
-            (s.screen_saver_on, "Screen Saver Mode"),
-            (s.window_on, "Window"),
-            (s.timing_on, "Timing"),
-        ] {
-            if on {
-                out.push(label.to_owned());
-            }
-        }
+        out.extend(
+            PlainRow::ALL
+                .iter()
+                .filter(|r| r.ticked(&s))
+                .map(|r| r.name().to_owned()),
+        );
         out.extend(
             OscArea::ALL
                 .iter()

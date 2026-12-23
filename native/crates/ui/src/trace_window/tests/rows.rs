@@ -7,7 +7,11 @@
 //! the snapshot's "Selected on the Trace tab" line (S185 (1), (2)).
 
 use std::collections::HashSet;
-use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, Mutex};
+
+use gremlin_core::clock::SystemClock;
+use gremlin_core::trace::{PlainRow, Tracer};
 
 use super::super::*;
 use super::Fake;
@@ -173,9 +177,10 @@ fn a_device_not_plugged_in_is_listed_while_it_has_settings() {
     let fake = Arc::new(Fake::new());
     {
         let mut st = fake.state.lock().unwrap();
+        // In the port's order: plugged in, then not plugged in.
         st.devices = vec![
-            unplugged("dev-u", "Unnamed device", Some("2026-12-16 17:25")),
             stick("dev-a", "Alpha"),
+            unplugged("dev-u", "Unnamed device", Some("2026-12-16 17:25")),
             unplugged("dev-gone", "Gone Stick", None),
         ];
         st.ticks.entry("dev-u".into()).or_default().all = true;
@@ -189,7 +194,7 @@ fn a_device_not_plugged_in_is_listed_while_it_has_settings() {
         .take_while(|r| r.kind != "sep")
         .map(|r| (r.kind.as_str(), r.key.as_str()))
         .collect();
-    // Plugged in first; a device with no settings left isn't listed.
+    // Plugged in first; a device with no settings left isn't listed (the port's rule).
     assert_eq!(
         kinds,
         [
@@ -209,13 +214,19 @@ fn a_device_not_plugged_in_is_listed_while_it_has_settings() {
     );
     assert!(row(&view, "oos:dev-u").unplugged);
     assert_eq!(row(&view, "oos:dev-u").check, 2);
-    assert_eq!((view.device_count(), view.unplugged_count()), (0, 1));
+    assert_eq!(
+        view.tree().counts(),
+        DeviceCounts {
+            plugged: 0,
+            unplugged: 1
+        }
+    );
     // Cleared, it leaves the list.
     view.tick_row("device:dev-u", false);
     assert!(view.tree().row("device:dev-u").is_some());
     view.tick_row("oos:dev-u", false);
     assert!(view.tree().row("device:dev-u").is_none());
-    assert_eq!(view.unplugged_count(), 0);
+    assert_eq!(view.tree().counts().unplugged, 0);
 }
 
 #[test]
@@ -391,4 +402,77 @@ fn clear_log_is_on_only_while_trace_log_has_content() {
     fake.state.lock().unwrap().size = 120;
     view.refresh();
     assert!(view.can_clear());
+    // trace.log gone while a size is still read for it (golden switch_and_status steps 20-24):
+    // nothing to clear. The size alone said there was.
+    fake.state.lock().unwrap().main = false;
+    view.refresh();
+    assert!(!view.can_clear(), "trace.log is missing");
+}
+
+/// Review finding 4: every Tracer setter fires the change hook, and the hook reaches the
+/// model's `_switched` at once on the window's thread, inside the click's own step. The step
+/// keeps the rules out of the slot, so the hook finds the slot free (no second borrow of the
+/// tab while the first is live), is only noted, and the list is built once per click. Does not
+/// compile on the old code: there was no `TraceSlot`; the model held the rules borrowed across
+/// the setter, the hook entered `switched` inside it, and a click built the list twice.
+#[test]
+fn a_click_builds_the_list_once_and_never_enters_the_tab_twice() {
+    let (fake, view) = three_sticks();
+    let shared = Arc::new(Mutex::new(TraceSlot::new(Some(view))));
+    let reentered = Arc::new(AtomicBool::new(false));
+    let hooks = Arc::new(AtomicBool::new(false));
+    {
+        let (shared, reentered, hooks) = (shared.clone(), reentered.clone(), hooks.clone());
+        fake.on_change(move || {
+            hooks.store(true, Ordering::SeqCst);
+            // What `_switched` does: a slot still held here is the second borrow.
+            match shared.try_lock() {
+                Ok(mut slot) => slot.switched(),
+                Err(_) => reentered.store(true, Ordering::SeqCst),
+            }
+        });
+    }
+    let before = fake.builds();
+    // What the model's `step` does around `tickRow`.
+    let mut view = shared.lock().unwrap().begin().expect("the rules");
+    view.tick_row("oos:dev-r", true);
+    shared.lock().unwrap().end(view);
+    assert!(hooks.load(Ordering::SeqCst), "the setter fired the hook");
+    assert!(
+        !reentered.load(Ordering::SeqCst),
+        "the hook found the tab borrowed"
+    );
+    assert_eq!(fake.builds() - before, 1, "one build per click");
+    {
+        let slot = shared.lock().unwrap();
+        let view = slot.view().expect("the rules are back");
+        assert_eq!(view.tree().row("oos:dev-r").map(|r| r.check), Some(2));
+    }
+    // Outside a step the hook shows the change at once (a change made elsewhere, S146 (2)).
+    fake.set_oos("dev-n", true);
+    let slot = shared.lock().unwrap();
+    let view = slot.view().expect("the rules");
+    assert_eq!(view.tree().row("oos:dev-n").map(|r| r.check), Some(2));
+    assert!(!reentered.load(Ordering::SeqCst));
+}
+
+/// Review finding 12: the four plain rows name themselves in the core (`PlainRow`); the tab
+/// shows those names and the snapshot's labels use them. Does not compile on the old code:
+/// there was no `PlainRow`, and the tab and `selected_labels` each wrote the four names.
+#[test]
+fn the_plain_rows_show_the_names_the_snapshot_labels_use() {
+    let (_, view) = three_sticks();
+    let tracer = Tracer::new(Arc::new(SystemClock), None);
+    tracer.set_hidhide(true);
+    tracer.set_screen_saver(true);
+    tracer.set_window(true);
+    tracer.set_timing(true);
+    let names: Vec<&str> = PlainRow::ALL.iter().map(|r| r.name()).collect();
+    assert_eq!(names, ["HidHide", "Screen Saver Mode", "Window", "Timing"]);
+    assert_eq!(tracer.selected_labels(), names);
+    for plain in PlainRow::ALL {
+        let shown = row(&view, plain.key());
+        assert_eq!(shown.text, plain.name(), "{plain:?}");
+        assert_eq!(shown.name, plain.name(), "{plain:?}");
+    }
 }

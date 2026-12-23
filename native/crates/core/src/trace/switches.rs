@@ -446,28 +446,17 @@ impl Tracer {
     /// key), each with whether it is ticked. A parent is ticked when all its parts are.
     pub fn categories(&self) -> Vec<Category> {
         let s = self.state();
-        let mut out = vec![
-            Category {
-                name: "hidhide".into(),
-                ticked: s.hidhide_on,
-            },
-            Category {
-                name: "screen-saver-mode".into(),
-                ticked: s.screen_saver_on,
-            },
-            Category {
-                name: "window".into(),
-                ticked: s.window_on,
-            },
-            Category {
-                name: "timing".into(),
-                ticked: s.timing_on,
-            },
-            Category {
-                name: "osc".into(),
-                ticked: s.osc_areas.len() == OscArea::ALL.len(),
-            },
-        ];
+        let mut out: Vec<Category> = PlainRow::ALL
+            .iter()
+            .map(|r| Category {
+                name: r.key().into(),
+                ticked: r.ticked(&s),
+            })
+            .collect();
+        out.push(Category {
+            name: "osc".into(),
+            ticked: s.osc_areas.len() == OscArea::ALL.len(),
+        });
         out.extend(OscArea::ALL.iter().map(|a| Category {
             name: format!("osc/{}", a.key()),
             ticked: s.osc_areas.contains(a),

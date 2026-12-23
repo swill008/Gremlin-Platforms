@@ -217,3 +217,27 @@ fn note_seen_keeps_when_without_adding_a_device() {
     ]);
     assert_eq!(f.row("dev-1").seen, "2026-12-11T10:30:00");
 }
+
+/// The Trace tab's last-seen time falls back to this for a stick the device history never saw
+/// (01 S146 (3), tour T24). Does not compile on the old code: there was no `seen_at`, so only
+/// the Library's own window could read the seen list.
+#[test]
+fn seen_at_gives_when_the_library_last_saw_a_stick() {
+    let f = fx();
+    assert_eq!(f.lib.seen_at("{AAAA-BBBB}"), None);
+    f.lib.note_seen(&["AAAABBBB".to_owned()]);
+    assert_eq!(
+        f.lib.seen_at("{aaaa-bbbb}").as_deref(),
+        Some("2026-12-11T10:30:00")
+    );
+    // A record's own time counts when it is the newer one.
+    f.add_records(vec![
+        json!({"key": "dev-2", "name": "T", "guid": "{CCCCDDDD}",
+        "kind": "setup", "seen": "2026-12-12T08:00:00"}),
+    ]);
+    assert_eq!(
+        f.lib.seen_at("cccc-dddd").as_deref(),
+        Some("2026-12-12T08:00:00")
+    );
+    assert_eq!(f.lib.seen_at(""), None);
+}

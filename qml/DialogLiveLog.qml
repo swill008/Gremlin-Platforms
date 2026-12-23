@@ -935,6 +935,7 @@ ApplicationWindow {
                 view: _trace
                 runAction: (id, args) => Commands.runOwn(_win._acts, id, args)
                 saveList: (width, folded) => _debug.saveTraceList(width, folded)
+                askClear: (title, text, doClear) => _win._askClear(title, text, doClear)
             }
         }
     }

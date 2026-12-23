@@ -143,8 +143,6 @@ pub trait TraceEnv: Send + Sync {
     fn notice(&self) -> String;
     fn clear_notice(&self);
     fn file_size(&self) -> u64;
-    /// The trace file's path.
-    fn file_path(&self) -> String;
     fn main_is_file(&self) -> bool;
     fn older_is_file(&self) -> bool;
     /// The size of `trace.log.1`; `None` when it can't be read.
@@ -428,6 +426,18 @@ impl TraceView {
         self.events.push(Event::Changed);
     }
 
+    /// Ends a step of this tab during which the change hook fired (a click's own setter fires
+    /// it, [`TraceSlot`]): a step that built the list again already shows the change, so only
+    /// the numbers and new lines are read and a click builds the list once; any other step
+    /// (Tracing, Keep tracing on, Axis lines) takes the whole [`switched`](Self::switched).
+    pub fn hooked(&mut self) {
+        if self.events.iter().any(|e| matches!(e, Event::Tree(_))) {
+            self.refresh();
+        } else {
+            self.switched();
+        }
+    }
+
     // --- the properties --------------------------------------------------------
 
     pub fn tracing(&self) -> bool {
@@ -457,14 +467,6 @@ impl TraceView {
     }
     pub fn hidhide(&self) -> bool {
         self.env.hidhide_ticked()
-    }
-    /// The plugged-in devices with a control selected.
-    pub fn device_count(&self) -> i32 {
-        self.tree.counts().plugged as i32
-    }
-    /// The devices listed while not plugged in.
-    pub fn unplugged_count(&self) -> i32 {
-        self.tree.counts().unplugged as i32
     }
     pub fn control_count(&self) -> i32 {
         self.tree.controls()
@@ -634,8 +636,9 @@ impl TraceView {
             self.file_detail = detail;
             notify = true;
         }
-        // A missing trace.log reads as size 0.
-        let can_clear = size > 0;
+        // Only trace.log is emptied: nothing to clear while it is missing or empty, an
+        // older copy alone included (S149 (5)).
+        let can_clear = env.main_is_file() && size > 0;
         if self.can_clear != can_clear {
             self.can_clear = can_clear;
             notify = true;
@@ -870,6 +873,74 @@ impl TraceView {
             .map(|r| format!("{}  {}  {}  {}", r.0, r.1, r.2, r.3))
             .collect::<Vec<_>>()
             .join("\n")
+    }
+}
+
+/// The Trace tab between its Qt model (`trace_model.rs`) and its rules, one step at a time.
+/// Every Tracer setter fires the change hook, and the hook reaches the model's `_switched` at
+/// once on the window's thread, so a click's own setter calls back into the model while its
+/// step runs. The rules are taken out of the slot for the step and no borrow of the model is
+/// held: a hook that arrives then finds the step running and is only noted, and the step ends
+/// with one [`TraceView::hooked`]. So the rules are never entered twice and a click builds the
+/// list once.
+#[derive(Default)]
+pub struct TraceSlot {
+    view: Option<TraceView>,
+    busy: bool,
+    hooked: bool,
+}
+
+impl TraceSlot {
+    /// The slot holding the tab's rules (none without a trace backend).
+    pub fn new(view: Option<TraceView>) -> TraceSlot {
+        TraceSlot {
+            view,
+            busy: false,
+            hooked: false,
+        }
+    }
+
+    /// The rules between steps (none during one).
+    pub fn view(&self) -> Option<&TraceView> {
+        self.view.as_ref()
+    }
+
+    pub fn view_mut(&mut self) -> Option<&mut TraceView> {
+        self.view.as_mut()
+    }
+
+    /// Starts a step: the rules, taken out of the slot. None without a backend, and none for a
+    /// step asked for inside another (a handler of a signal the hook emitted): the running step
+    /// then ends with the hook's refresh.
+    pub fn begin(&mut self) -> Option<TraceView> {
+        if self.busy {
+            self.hooked = true;
+            return None;
+        }
+        let view = self.view.take()?;
+        self.busy = true;
+        self.hooked = false;
+        Some(view)
+    }
+
+    /// Ends the step [`begin`](Self::begin) started: the rules go back, after one
+    /// [`TraceView::hooked`] when the change hook fired during the step.
+    pub fn end(&mut self, mut view: TraceView) {
+        if std::mem::take(&mut self.hooked) {
+            view.hooked();
+        }
+        self.view = Some(view);
+        self.busy = false;
+    }
+
+    /// The trace's change hook (`_switched`): only noted while a step runs, else the rules show
+    /// the change at once ([`TraceView::switched`]).
+    pub fn switched(&mut self) {
+        if self.busy {
+            self.hooked = true;
+        } else if let Some(view) = self.view.as_mut() {
+            view.switched();
+        }
     }
 }
 

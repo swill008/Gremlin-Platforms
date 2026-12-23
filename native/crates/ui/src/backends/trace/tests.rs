@@ -103,7 +103,7 @@ fn state(r: &Rig) -> Json {
         "axis_rate": b.axis_rate(), "keep_on": b.keep_on(), "file_size": b.file_size(),
         "main_is_file": b.main_is_file(), "older_is_file": b.older_is_file(),
         "older_size": b.older_size(), "notice": b.notice(),
-        "file_path": mark(&b.file_path(), &r.base), "lines": lines,
+        "file_path": mark(&b.path().display().to_string(), &r.base), "lines": lines,
         "hidhide": b.hidhide_ticked(), "screen_saver": b.screen_saver_ticked(),
         "window": b.window_ticked(), "timing": b.timing_ticked(), "osc": b.osc_ticked(),
     })

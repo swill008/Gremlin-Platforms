@@ -11,7 +11,6 @@ import Gremlin.Backend
 import Gremlin.Style
 import Gremlin.UI
 
-import "confirm.js" as Confirm
 import "row_lookup.js" as RowLookup
 
 // Live Log Reader › Trace (D-01-TRACE): tick the controls to follow, turn
@@ -29,6 +28,9 @@ ColumnLayout {
     // Keeps the list's width (logical px at 100 % scale) and whether it is folded: (width,
     // folded) => ... (set by DialogLiveLog, which keeps the window's choices).
     property var saveList: function(width, folded) {}
+    // Asks the one Clear Log question of the window: (title, text, doClear) => ... (set by
+    // DialogLiveLog, whose other Clear Log buttons ask it too, 01 S108, S140).
+    property var askClear: function(title, text, doClear) {}
 
     // The list's rows, as the view declares them ({key, name}): a click passes the key and an
     // action may name a row by its key or its name, through the one shared lookup (13 S124).
@@ -71,18 +73,12 @@ ColumnLayout {
         _lines.positionViewAtIndex(at, ListView.Center)
     }
 
-    // Asks once with the other Clear Log buttons' question (01 S140, S108); the red button
-    // empties trace.log in place, and trace.log.1 stays (S149 (5)).
+    // Asks the window's one Clear Log question (01 S140, S108); the red button empties
+    // trace.log in place, and trace.log.1 stays (S149 (5)).
     function _askClearLog() {
-        Confirm.ask(_root, {
-            title: "Clear trace.log?",
-            text: "This removes every line in the file.",
-            undoable: false,
-            action: "Clear Log",
-            onAccept: function() {
-                _root.follow = true
-                _root.view.clearFile()
-            }
+        _root.askClear("Clear trace.log?", "This removes every line in the file.", function() {
+            _root.follow = true
+            _root.view.clearFile()
         })
     }
 

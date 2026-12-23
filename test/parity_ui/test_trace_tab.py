@@ -44,6 +44,10 @@ from . import wtools
 from .harness import Item, Ui, has_text
 
 LOG = "Live Log Reader"
+LOG_FILES = "Log Files"
+OPTIONS = "Options"
+# The Options › Logs row the Trace tab's "Log file settings" points to (01 S248).
+TRACE_SIZE_ROW = "Trace file (trace.log) up to (MB)"
 SIZE = (1200, 4000)  # tall: the list draws only the rows in view
 OSC_AREAS = ("Receive", "Inputs", "Output", "Feedback", "Setup and files")
 MEMORY_PARTS = ("Process", "Windows", "Breakdown", "QML objects")
@@ -613,6 +617,26 @@ def test_the_log_files_buttons_and_the_options_panel(ui: Ui) -> None:
         "the Debug tab's Log Files… button",
     )
     assert not has_text(debug, "Open Logs Folder")
+
+
+def test_the_log_files_and_log_settings_actions_open_what_they_name(ui: Ui) -> None:
+    """T28 (01 S149 (3), (4), S248, S250): each tab's Log Files… opens the Log Files
+    window, and "Log file settings" opens Options at its Logs section with the trace
+    size row. TRACE-UI's link opened Options showing nothing, and a test that only read
+    the buttons' texts passed."""
+    _open_trace(ui)
+    for action in ("liveLog.trace.logFiles", "liveLog.debug.logFiles"):
+        ui.act(LOG, action)
+        ui.wait_for(LOG_FILES)
+        assert LOG_FILES in ui.shown_titles(), (action, ui.shown_titles())
+        ui.close(LOG_FILES)
+        ui.wait_for(LOG_FILES, gone=True)
+    ui.act(LOG, "liveLog.trace.logSettings")
+    # The Logs section is the one page with the trace size row.
+    ui.wait_for(OPTIONS, text=TRACE_SIZE_ROW, stable=True)
+    assert has_text(wtools.read(ui, OPTIONS), TRACE_SIZE_ROW)
+    ui.close(OPTIONS)
+    ui.wait_for(OPTIONS, gone=True)
 
 
 def test_the_list_folds_to_a_tab_and_opens_again(ui: Ui) -> None:

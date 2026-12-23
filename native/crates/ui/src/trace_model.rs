@@ -11,7 +11,9 @@
 //! told, so a view reading it between two calls sees what the rules' list showed), then `changed`
 //! and `linesAdded`. `trace.on_change` reaches `TraceSwitch.changed` and
 //! `TraceView._switched` through `GremlinUiNotifier` ([`crate::debug_mode_model`]): at once
-//! on the Qt thread, queued from another thread.
+//! on the Qt thread, queued from another thread. At once means inside a click's own step
+//! (every Tracer setter fires the hook): [`rules::TraceSlot`] keeps the rules out of the
+//! object while a step runs, so the hook is only noted and the step ends with one refresh.
 
 // cxx-qt's generated bridge code holds `unsafe` blocks, `extern` blocks and `export_name`;
 // this file has no hand-written unsafe.
@@ -167,8 +169,6 @@ pub mod qobject {
         /// Devices plugged or the profile changed: the list again.
         #[qinvokable]
         fn reload_tree(self: Pin<&mut TraceView>);
-        #[qinvokable]
-        fn toggle_open(self: Pin<&mut TraceView>, device: &QString);
         /// Every row a click or an action can name: `[{key, name}]` (13 S124).
         #[qinvokable]
         fn tree_rows(self: &TraceView) -> QList_QVariant;
@@ -181,45 +181,6 @@ pub mod qobject {
         /// Opens or closes the State block the shown line stands for.
         #[qinvokable]
         fn toggle_fold(self: Pin<&mut TraceView>, line: i32);
-        #[qinvokable]
-        fn set_device(self: Pin<&mut TraceView>, device: &QString, on: bool);
-        #[qinvokable]
-        fn set_tick(
-            self: Pin<&mut TraceView>,
-            device: &QString,
-            kind: &QString,
-            index: i32,
-            on: bool,
-        );
-        #[qinvokable]
-        fn set_out_of_step(self: Pin<&mut TraceView>, device: &QString, on: bool);
-        #[qinvokable]
-        fn set_hidhide(self: Pin<&mut TraceView>, on: bool);
-        #[qinvokable]
-        fn set_screen_saver(self: Pin<&mut TraceView>, on: bool);
-        #[qinvokable]
-        fn set_window(self: Pin<&mut TraceView>, on: bool);
-        #[qinvokable]
-        fn set_timing(self: Pin<&mut TraceView>, on: bool);
-        #[qinvokable]
-        fn set_osc(self: Pin<&mut TraceView>, area: &QString, on: bool);
-        #[qinvokable]
-        fn set_osc_all(self: Pin<&mut TraceView>, on: bool);
-        #[qinvokable]
-        fn set_response(self: Pin<&mut TraceView>, part: &QString, on: bool);
-        #[qinvokable]
-        fn set_response_all(self: Pin<&mut TraceView>, on: bool);
-        #[qinvokable]
-        fn set_memory(self: Pin<&mut TraceView>, part: &QString, on: bool);
-        #[qinvokable]
-        fn set_memory_all(self: Pin<&mut TraceView>, on: bool);
-        #[qinvokable]
-        fn set_qt_category(self: Pin<&mut TraceView>, category: &QString, on: bool);
-        #[qinvokable]
-        fn set_qt_categories_all(self: Pin<&mut TraceView>, on: bool);
-        /// One of the seven rows of 01 S225 (API to Files), by its key.
-        #[qinvokable]
-        fn set_row(self: Pin<&mut TraceView>, row: &QString, on: bool);
         #[qinvokable]
         fn set_point(self: Pin<&mut TraceView>, name: &QString, on: bool);
         /// The shown row of the latest warning (-1 when none is shown).
@@ -569,17 +530,17 @@ impl qobject::TraceSwitch {
 
 // --- TraceView ---------------------------------------------------------------------
 
-/// Rust state behind `TraceView`: the tab's rules (none without a backend).
+/// Rust state behind `TraceView`: the tab's rules (none without a backend), one step at a time.
 #[derive(Default)]
 pub struct TraceViewRust {
-    st: Option<rules::TraceView>,
+    slot: rules::TraceSlot,
 }
 
 impl cxx_qt::Initialize for qobject::TraceView {
     fn initialize(mut self: Pin<&mut Self>) {
         qobject::make_trace_children(self.as_mut());
         if let Some(env) = backend() {
-            self.as_mut().rust_mut().st = Some(rules::TraceView::new(env));
+            self.as_mut().rust_mut().slot = rules::TraceSlot::new(Some(rules::TraceView::new(env)));
         }
         qobject::follow_trace_view(self.as_mut());
         self.deliver();
@@ -588,22 +549,23 @@ impl cxx_qt::Initialize for qobject::TraceView {
 
 impl qobject::TraceView {
     fn st(&self) -> Option<&rules::TraceView> {
-        self.st.as_ref()
+        self.slot.view()
     }
 
     fn qtext(&self, f: impl FnOnce(&rules::TraceView) -> String) -> QString {
         QString::from(self.st().map(f).unwrap_or_default().as_str())
     }
 
-    /// Runs a rules step, then delivers what it did.
+    /// Runs a rules step, then delivers what it did. The rules are out of the slot while `f`
+    /// runs and no borrow of this object's state is held, so the change hook that a setter
+    /// fires (it reaches `_switched` at once on this thread) finds the step running and is only
+    /// noted; the step then ends with one refresh ([`rules::TraceSlot`]).
     fn step(mut self: Pin<&mut Self>, f: impl FnOnce(&mut rules::TraceView)) {
-        {
-            let mut rust = self.as_mut().rust_mut();
-            let Some(st) = rust.st.as_mut() else {
-                return;
-            };
-            f(st);
-        }
+        let Some(mut st) = self.as_mut().rust_mut().slot.begin() else {
+            return;
+        };
+        f(&mut st);
+        self.as_mut().rust_mut().slot.end(st);
         self.deliver();
     }
 
@@ -612,7 +574,7 @@ impl qobject::TraceView {
     fn deliver(mut self: Pin<&mut Self>) {
         let (events, tree_rows, line_rows) = {
             let mut rust = self.as_mut().rust_mut();
-            let Some(st) = rust.st.as_mut() else {
+            let Some(st) = rust.slot.view_mut() else {
                 return;
             };
             let events = st.take_events();
@@ -731,18 +693,16 @@ impl qobject::TraceView {
 
     // --- the slots -------------------------------------------------------------
 
-    fn switched(self: Pin<&mut Self>) {
-        self.step(|st| st.switched());
+    /// The change hook: noted while a step of this tab runs, else shown at once.
+    fn switched(mut self: Pin<&mut Self>) {
+        self.as_mut().rust_mut().slot.switched();
+        self.deliver();
     }
     fn refresh(self: Pin<&mut Self>) {
         self.step(|st| st.refresh());
     }
     fn reload_tree(self: Pin<&mut Self>) {
         self.step(|st| st.reload_tree());
-    }
-    fn toggle_open(self: Pin<&mut Self>, device: &QString) {
-        let device = device.to_string();
-        self.step(|st| st.toggle_open(&device));
     }
     fn tree_rows(&self) -> QList<QVariant> {
         let mut list = QList::<QVariant>::default();
@@ -764,62 +724,6 @@ impl qobject::TraceView {
     }
     fn toggle_fold(self: Pin<&mut Self>, line: i32) {
         self.step(|st| st.toggle_fold(line));
-    }
-    fn set_device(self: Pin<&mut Self>, device: &QString, on: bool) {
-        let device = device.to_string();
-        self.step(|st| st.set_device(&device, on));
-    }
-    fn set_tick(self: Pin<&mut Self>, device: &QString, kind: &QString, index: i32, on: bool) {
-        let (device, kind) = (device.to_string(), kind.to_string());
-        self.step(|st| st.set_tick(&device, &kind, index, on));
-    }
-    fn set_out_of_step(self: Pin<&mut Self>, device: &QString, on: bool) {
-        let device = device.to_string();
-        self.step(|st| st.set_out_of_step(&device, on));
-    }
-    fn set_hidhide(self: Pin<&mut Self>, on: bool) {
-        self.step(|st| st.set_hidhide(on));
-    }
-    fn set_screen_saver(self: Pin<&mut Self>, on: bool) {
-        self.step(|st| st.set_screen_saver(on));
-    }
-    fn set_window(self: Pin<&mut Self>, on: bool) {
-        self.step(|st| st.set_window(on));
-    }
-    fn set_timing(self: Pin<&mut Self>, on: bool) {
-        self.step(|st| st.set_timing(on));
-    }
-    fn set_osc(self: Pin<&mut Self>, area: &QString, on: bool) {
-        let area = area.to_string();
-        self.step(|st| st.set_osc(&area, on));
-    }
-    fn set_osc_all(self: Pin<&mut Self>, on: bool) {
-        self.step(|st| st.set_osc_all(on));
-    }
-    fn set_response(self: Pin<&mut Self>, part: &QString, on: bool) {
-        let part = part.to_string();
-        self.step(|st| st.set_response(&part, on));
-    }
-    fn set_response_all(self: Pin<&mut Self>, on: bool) {
-        self.step(|st| st.set_response_all(on));
-    }
-    fn set_memory(self: Pin<&mut Self>, part: &QString, on: bool) {
-        let part = part.to_string();
-        self.step(|st| st.set_memory(&part, on));
-    }
-    fn set_memory_all(self: Pin<&mut Self>, on: bool) {
-        self.step(|st| st.set_memory_all(on));
-    }
-    fn set_qt_category(self: Pin<&mut Self>, category: &QString, on: bool) {
-        let category = category.to_string();
-        self.step(|st| st.set_qt_category(&category, on));
-    }
-    fn set_qt_categories_all(self: Pin<&mut Self>, on: bool) {
-        self.step(|st| st.set_qt_categories_all(on));
-    }
-    fn set_row(self: Pin<&mut Self>, row: &QString, on: bool) {
-        let row = row.to_string();
-        self.step(|st| st.set_row(&row, on));
     }
     fn set_point(self: Pin<&mut Self>, name: &QString, on: bool) {
         let name = name.to_string();

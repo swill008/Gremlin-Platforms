@@ -33,8 +33,9 @@ impl Tracer {
     }
 
     /// trace.log's size before it rolls over, in MB: the option `logs/trace-max-mb`
-    /// (01 S248; the settings' own key `global/logs/trace-max-mb`), read each time; the first
-    /// choice when the option is not registered yet or holds something out of range.
+    /// (01 S248; the settings' own key `global/logs/trace-max-mb`), read each time; the
+    /// option's default (`log_file::limits::TRACE_MAX_MB`) when it is not registered yet or
+    /// holds something out of range.
     pub fn max_mb(&self) -> u32 {
         self.state().max_mb()
     }

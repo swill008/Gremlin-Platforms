@@ -2,16 +2,48 @@
 
 //! The Trace tab's device tree (01 S146 (3), S185): the plugged-in sticks and, below them, the
 //! unplugged devices that still have trace settings. Every name goes through the one naming
-//! rule (02 S151) and is never empty; the tool tip's "last seen" comes from the device history.
+//! rule (02 S151) and is never empty; the tool tip's "last seen" comes from the device history,
+//! else from when the Device Library saw the device, read again only when the set of unplugged
+//! devices changes ([`LastSeen`]).
 
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 use std::path::Path;
+use std::sync::Mutex;
 
 use gremlin_core::modules::UNNAMED_DEVICE;
 use gremlin_core::pytext;
+use gremlin_core::sync::lock;
 use gremlin_core::trace::{parse_uuid, uuid_text, DeviceKey, Tracer};
 use gremlin_ui::trace_window::Device;
 use serde_json::Value;
+
+/// Each unplugged device's last-seen time ("YYYY-MM-DD HH:MM", local), by its key.
+pub(crate) type Times = HashMap<DeviceKey, Option<String>>;
+
+/// The last-seen times of the unplugged devices, kept for the set they were read for: every
+/// list build (each click, every change hook) asks, and the device history and the Library are
+/// read again only when the set of unplugged devices changes, so a click reads no file on the
+/// window's thread.
+#[derive(Default)]
+pub(crate) struct LastSeen {
+    held: Mutex<(Vec<DeviceKey>, Times)>,
+}
+
+impl LastSeen {
+    /// The times of `unplugged` (the keys in the tracer's order); `read` runs only when the set
+    /// is not the one read last.
+    pub(crate) fn of(
+        &self,
+        unplugged: &[DeviceKey],
+        read: impl FnOnce(&[DeviceKey]) -> Times,
+    ) -> Times {
+        let mut held = lock(&self.held);
+        if held.0 != unplugged {
+            *held = (unplugged.to_vec(), read(unplugged));
+        }
+        held.1.clone()
+    }
+}
 
 /// The name for a device by the one rule: what `name_of` says, trimmed; "Unnamed device" when
 /// that is empty (02 S151).
@@ -25,15 +57,12 @@ pub(crate) fn rule_name(name: &str) -> String {
 }
 
 /// The devices with trace settings that are not in `connected`, named by `name_of`, sorted by
-/// name; no controls are known for them (`connected: false`, the last time the history saw
-/// them as `last_seen`). `history` is the device history's lines (oldest first), `offset_of`
-/// the local zone's offset at a Unix time in seconds.
+/// name; no controls are known for them (`connected: false`, `last_seen` from `times`).
 pub(crate) fn unplugged_devices(
     settings: &[DeviceKey],
     connected: &HashSet<DeviceKey>,
     name_of: &dyn Fn(&str) -> String,
-    history: &[Value],
-    offset_of: &dyn Fn(i64) -> Option<i32>,
+    times: &Times,
 ) -> Vec<Device> {
     let mut out: Vec<Device> = settings
         .iter()
@@ -42,7 +71,7 @@ pub(crate) fn unplugged_devices(
             let uid = uuid_text(*key);
             Device {
                 name: rule_name(&name_of(&uid)),
-                last_seen: last_seen(history, *key, offset_of),
+                last_seen: times.get(key).cloned().flatten(),
                 uid,
                 axes: Vec::new(),
                 buttons: 0,
@@ -53,6 +82,27 @@ pub(crate) fn unplugged_devices(
         .collect();
     out.sort_by_key(|d| pytext::casefold(&d.name));
     out
+}
+
+/// When each of `keys` was last seen: the newest device history line for it (`history`, oldest
+/// first; `offset_of` the local zone's offset at a Unix time in seconds), else when the Device
+/// Library saw it (`library`: its time for a uid, "YYYY-MM-DDTHH:MM:SS" local; the device of
+/// tour T24 is known only there). Both as local "YYYY-MM-DD HH:MM".
+pub(crate) fn last_seen_times(
+    keys: &[DeviceKey],
+    history: &[Value],
+    offset_of: &dyn Fn(i64) -> Option<i32>,
+    library: &dyn Fn(&str) -> Option<String>,
+) -> Times {
+    keys.iter()
+        .map(|key| {
+            let seen = last_seen(history, *key, offset_of).or_else(|| {
+                library(&uuid_text(*key))
+                    .and_then(|time| time.get(..16).map(|minutes| minutes.replace('T', " ")))
+            });
+            (*key, seen)
+        })
+        .collect()
 }
 
 /// The time of the newest history line for `key`, as local "YYYY-MM-DD HH:MM".
@@ -91,13 +141,16 @@ fn local_minutes(time: &str, offset_of: &dyn Fn(i64) -> Option<i32>) -> Option<S
 /// Every device of the tree (the Trace tab's list and `trace.controls`): `plugged` in its
 /// order (sorted by name), each named by the one rule and marked plugged in, then the unplugged
 /// devices that still have trace settings (a device with every setting cleared is not listed).
-/// `name_of` is the one naming rule's answer for an id (`Engine::device_shown_name`); the
-/// device history is read from the tracer's own logs folder, only when an unplugged device
-/// needs its last-seen time.
+/// `name_of` is the one naming rule's answer for an id (`Engine::device_shown_name`). The
+/// last-seen times come from `seen`, which reads the device history (in the tracer's own logs
+/// folder) and `library` (when the Device Library saw a uid) only when the set of unplugged
+/// devices changes.
 pub(crate) fn tree_devices(
     tracer: &Tracer,
     plugged: Vec<Device>,
     name_of: &dyn Fn(&str) -> String,
+    seen: &LastSeen,
+    library: &dyn Fn(&str) -> Option<String>,
 ) -> Vec<Device> {
     let connected: HashSet<DeviceKey> = plugged.iter().filter_map(|d| parse_uuid(&d.uid)).collect();
     let mut out: Vec<Device> = plugged
@@ -110,17 +163,21 @@ pub(crate) fn tree_devices(
         })
         .collect();
     let settings = tracer.settings_devices();
-    if settings.iter().any(|key| !connected.contains(key)) {
+    let unplugged: Vec<DeviceKey> = settings
+        .iter()
+        .copied()
+        .filter(|key| !connected.contains(key))
+        .collect();
+    let times = seen.of(&unplugged, |keys| {
         let history = tracer
             .file_path()
             .and_then(|file| file.parent().map(Path::to_path_buf))
             .map(|logs| crate::device_history::read(&logs).0)
             .unwrap_or_default();
         let offset_of = |at: i64| gremlin_os_win::process_paths::local_offset(at);
-        out.extend(unplugged_devices(
-            &settings, &connected, name_of, &history, &offset_of,
-        ));
-    }
+        last_seen_times(keys, &history, &offset_of, library)
+    });
+    out.extend(unplugged_devices(&settings, &connected, name_of, &times));
     out
 }
 
@@ -164,13 +221,8 @@ mod tests {
             }
         };
         let plus_one_hour = |_: i64| Some(3600);
-        let found = unplugged_devices(
-            &[GONE, OTHER],
-            &HashSet::new(),
-            &name_of,
-            &history,
-            &plus_one_hour,
-        );
+        let times = last_seen_times(&[GONE, OTHER], &history, &plus_one_hour, &|_| None);
+        let found = unplugged_devices(&[GONE, OTHER], &HashSet::new(), &name_of, &times);
         assert_eq!(found.len(), 2);
         let by = |uid: DeviceKey| found.iter().find(|d| d.uid == uuid_text(uid)).unwrap();
         assert_eq!(by(GONE).name, "Unnamed device");
@@ -179,15 +231,62 @@ mod tests {
         assert_eq!(by(OTHER).last_seen.as_deref(), Some("2026-12-17 02:02"));
         // A device that is plugged in is not in the unplugged list; one with no history line
         // has no time.
-        let none = unplugged_devices(
-            &[GONE],
-            &HashSet::from([GONE]),
-            &name_of,
-            &history,
-            &plus_one_hour,
-        );
+        let none = unplugged_devices(&[GONE], &HashSet::from([GONE]), &name_of, &times);
         assert!(none.is_empty());
-        let no_line = unplugged_devices(&[GONE], &HashSet::new(), &name_of, &[], &plus_one_hour);
-        assert_eq!(no_line[0].last_seen, None);
+        let no_line = last_seen_times(&[GONE], &[], &plus_one_hour, &|_| None);
+        assert_eq!(no_line[&GONE], None);
+    }
+
+    /// Review finding 11 (01 S146 (3), tour T24): the motivating device has no device history
+    /// line; only the Device Library's seen list knows it, so the tool tip takes that time. A
+    /// history line still comes first. Does not compile on the old code (no `last_seen_times`):
+    /// the time came from the device history only, and that device had none.
+    #[test]
+    fn the_last_seen_time_falls_back_to_when_the_library_saw_the_device() {
+        let library =
+            |uid: &str| (uid == uuid_text(GONE)).then(|| "2026-12-16T17:25:48".to_owned());
+        let utc = |_: i64| Some(0);
+        let times = last_seen_times(&[GONE, OTHER], &[], &utc, &library);
+        assert_eq!(times[&GONE].as_deref(), Some("2026-12-16 17:25"));
+        assert_eq!(times[&OTHER], None);
+        let history = vec![line(
+            "2E8681B0-A954-11F1-8001-444553540000",
+            "2026-12-18T09:30:59Z",
+        )];
+        let times = last_seen_times(&[GONE], &history, &utc, &library);
+        assert_eq!(times[&GONE].as_deref(), Some("2026-12-18 09:30"));
+    }
+
+    /// Review finding 10: every list build (each click, every change hook) asked for the
+    /// last-seen times, and each read and parsed device-history.log on the window's thread.
+    /// Now they are read once per set of unplugged devices. Does not compile on the old code
+    /// (no `LastSeen`): `tree_devices` read the history at every build.
+    #[test]
+    fn the_last_seen_times_are_read_once_per_set_of_unplugged_devices() {
+        use std::sync::atomic::{AtomicUsize, Ordering};
+        let tracer = Tracer::new(std::sync::Arc::new(gremlin_core::clock::SystemClock), None);
+        tracer.set_device(GONE, true);
+        let seen = LastSeen::default();
+        let reads = AtomicUsize::new(0);
+        let library = |_: &str| {
+            reads.fetch_add(1, Ordering::SeqCst);
+            Some("2026-12-16T17:25:48".to_owned())
+        };
+        let build = || tree_devices(&tracer, Vec::new(), &|_| String::new(), &seen, &library);
+        let first = build();
+        assert_eq!(first[0].last_seen.as_deref(), Some("2026-12-16 17:25"));
+        for _ in 0..3 {
+            assert_eq!(build(), first);
+        }
+        assert_eq!(reads.load(Ordering::SeqCst), 1);
+        // Another device not plugged in: the set changed, so the times are read again.
+        tracer.set_oos(OTHER, true);
+        assert_eq!(build().len(), 2);
+        assert_eq!(reads.load(Ordering::SeqCst), 3);
+        // Every setting cleared: nothing left to read for.
+        tracer.set_device(GONE, false);
+        tracer.set_oos(OTHER, false);
+        assert!(build().is_empty());
+        assert_eq!(reads.load(Ordering::SeqCst), 3);
     }
 }

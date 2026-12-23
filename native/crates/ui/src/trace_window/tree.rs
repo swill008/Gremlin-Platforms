@@ -8,12 +8,14 @@
 //!
 //! Every row declares itself: its key (what a click passes and an action may name, 13 S124),
 //! the name an action finds it by (a stick's rows carry the stick's name), a short shown name
-//! and its notes as a tool tip. The one device count (`DeviceCounts`, the trace's own,
-//! `TraceEnv::device_counts`) is the status bar's and the state snapshot's (S149 (2), S185 (3)).
+//! and its notes as a tool tip. The devices are the port's list as it gives it (which ones are
+//! listed is the port's and the trace's rule, not the list's). The one device count
+//! (`DeviceCounts`, the trace's own, `TraceEnv::device_counts`) is the status bar's and the
+//! state snapshot's (S149 (2), S185 (3)).
 
 use std::collections::HashSet;
 
-use gremlin_core::trace::Row;
+use gremlin_core::trace::{PlainRow, Row};
 
 use super::{
     check, Device, DeviceCounts, ModelOp, Ticks, TraceEnv, MEMORY_PARTS, OSC_AREAS, QT_CATEGORIES,
@@ -190,23 +192,10 @@ impl TraceTree {
     fn build(&self, env: &dyn TraceEnv) -> Built {
         let mut rows: Vec<TreeRow> = Vec::new();
         let mut controls = 0;
-        // Plugged in first, then those not plugged in (each part in the owner's order). A
+        // The port's list as it gives it: plugged in first, then those not plugged in that
+        // still have trace settings (the trace's own rule, `Tracer::settings_devices`), so a
         // device not plugged in leaves the list once every setting is cleared (S146 (3)).
-        let mut devices: Vec<Device> = env
-            .connected_devices()
-            .into_iter()
-            .filter(|d| {
-                d.connected || {
-                    let t = env.device_ticks(&d.uid);
-                    t.all
-                        || !t.axis.is_empty()
-                        || !t.button.is_empty()
-                        || !t.hat.is_empty()
-                        || env.oos_ticked(&d.uid)
-                }
-            })
-            .collect();
-        devices.sort_by_key(|d| !d.connected);
+        let devices: Vec<Device> = env.connected_devices();
         // The one count, from the trace's owner (S149 (2), S185 (3)).
         let plugged: Vec<String> = devices
             .iter()
@@ -317,24 +306,18 @@ impl TraceTree {
             }
         }
         rows.push(TreeRow::new("sep"));
-        rows.push(TreeRow::flag(
-            "hidhide",
-            "hidhide",
-            "HidHide (calls, changes, sticks not hidden)",
-            env.hidhide_ticked(),
-        ));
-        rows.push(TreeRow::flag(
-            "screen-saver",
-            "screen-saver-mode",
-            "Screen Saver Mode (listening, countdown, holds, scans)",
-            env.screen_saver_ticked(),
-        ));
-        rows.push(TreeRow::flag(
-            "window",
-            "window",
-            "Window (shown, hidden, tray, pages, display and sleep)",
-            env.window_ticked(),
-        ));
+        // The four plain rows name themselves (`PlainRow`, the names the snapshot's labels use).
+        for (kind, row, on) in [
+            ("hidhide", PlainRow::HidHide, env.hidhide_ticked()),
+            (
+                "screen-saver",
+                PlainRow::ScreenSaverMode,
+                env.screen_saver_ticked(),
+            ),
+            ("window", PlainRow::Window, env.window_ticked()),
+        ] {
+            rows.push(TreeRow::flag(kind, row.key(), row.declared(), on));
+        }
         Self::counted_group(
             &mut rows,
             ("osc", "osc", "OSC", "osc-area"),
@@ -344,8 +327,8 @@ impl TraceTree {
         );
         let mut timing = TreeRow::flag(
             "timing",
-            "timing",
-            "Timing (waits, actions, end to end, stalls)",
+            PlainRow::Timing.key(),
+            PlainRow::Timing.declared(),
             env.timing_ticked(),
         );
         timing.tip = described("How fast your sticks' inputs are handled", &timing.tip);

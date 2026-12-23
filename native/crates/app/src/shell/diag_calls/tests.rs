@@ -43,7 +43,13 @@ impl TraceTargets for FakeTargets {
             connected: true,
             last_seen: None,
         }];
-        crate::trace_targets::tree_devices(&self.tracer, plugged, &|_| String::new())
+        crate::trace_targets::tree_devices(
+            &self.tracer,
+            plugged,
+            &|_| String::new(),
+            &crate::trace_targets::LastSeen::default(),
+            &|_| None,
+        )
     }
 
     fn targets(&self, _device: &str) -> HashMap<(String, i32), String> {

@@ -47,7 +47,7 @@ mod switches;
 #[cfg(test)]
 mod tests;
 
-pub use labels::DeviceCounts;
+pub use labels::{DeviceCounts, PlainRow};
 pub use options::register_options;
 pub use rows::Row;
 

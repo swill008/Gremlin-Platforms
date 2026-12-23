@@ -51108,7 +51108,7 @@
       "shownCount": 0,
       "fileText": "trace.log 900 bytes of 5 MB",
       "fileDetail": "trace.log 900 bytes · trace.log.1 —",
-      "canClear": true,
+      "canClear": false,
       "clearError": "",
       "axisRateChoices": [
        "10",
@@ -51584,7 +51584,7 @@
       "shownCount": 0,
       "fileText": "trace.log 900 bytes of 5 MB",
       "fileDetail": "trace.log 900 bytes · trace.log.1 —",
-      "canClear": true,
+      "canClear": false,
       "clearError": "",
       "axisRateChoices": [
        "10",
@@ -52062,7 +52062,7 @@
       "shownCount": 0,
       "fileText": "trace.log 900 bytes of 5 MB",
       "fileDetail": "trace.log — · trace.log.1 —",
-      "canClear": true,
+      "canClear": false,
       "clearError": "",
       "axisRateChoices": [
        "10",
@@ -52538,7 +52538,7 @@
       "shownCount": 0,
       "fileText": "trace.log 900 bytes of 5 MB",
       "fileDetail": "trace.log — · trace.log.1 —",
-      "canClear": true,
+      "canClear": false,
       "clearError": "",
       "axisRateChoices": [
        "10",
@@ -53014,7 +53014,7 @@
       "shownCount": 0,
       "fileText": "trace.log 900 bytes of 5 MB",
       "fileDetail": "trace.log — · trace.log.1 —",
-      "canClear": true,
+      "canClear": false,
       "clearError": "",
       "axisRateChoices": [
        "10",
@@ -54448,7 +54448,7 @@
       "shownCount": 0,
       "fileText": "trace.log 4 KB of 5 MB",
       "fileDetail": "trace.log — · trace.log.1 —",
-      "canClear": true,
+      "canClear": false,
       "clearError": "",
       "axisRateChoices": [
        "10",
@@ -68534,6 +68534,95 @@
      ],
      "switch": false
     }
+   ]
+  }
+ ],
+ "snapshot": [
+  {
+   "case": {
+    "version": "1.2.3",
+    "build": "abc123",
+    "fpath": "C:\\p\\My Profile.xml",
+    "has_profile": true,
+    "run_hint": null,
+    "running_profile": false,
+    "wnr": true,
+    "level": "ALL",
+    "devices": {
+     "plugged": 2,
+     "unplugged": 0
+    },
+    "selected": [
+     "HidHide",
+     "Window",
+     "OSC Inputs",
+     "OSC Feedback"
+    ],
+    "keep": true
+   },
+   "lines": [
+    "Program: version 1.2.3, build abc123",
+    "Profile: My Profile.xml, not running",
+    "Log When Not Responding: on",
+    "Diagnostic logs: ALL",
+    "Selected on the Trace tab: 2 plugged in · 0 not plugged in, HidHide, Window, OSC Inputs, OSC Feedback",
+    "Keep tracing on: on"
+   ]
+  },
+  {
+   "case": {
+    "version": "1.2.3",
+    "build": "",
+    "fpath": "",
+    "has_profile": true,
+    "run_hint": true,
+    "running_profile": false,
+    "wnr": false,
+    "level": "Off",
+    "devices": {
+     "plugged": 0,
+     "unplugged": 0
+    },
+    "selected": [],
+    "keep": false
+   },
+   "lines": [
+    "Program: version 1.2.3",
+    "Profile: Untitled.xml, running",
+    "Log When Not Responding: off",
+    "Diagnostic logs: Off",
+    "Selected on the Trace tab: 0 plugged in · 0 not plugged in",
+    "Keep tracing on: off"
+   ]
+  },
+  {
+   "case": {
+    "version": "9",
+    "build": "x",
+    "fpath": null,
+    "has_profile": false,
+    "run_hint": false,
+    "running_profile": true,
+    "wnr": "yes",
+    "level": null,
+    "devices": {
+     "plugged": 1,
+     "unplugged": 0
+    },
+    "selected": [
+     "Screen Saver Mode",
+     "Timing",
+     "OSC Receive"
+    ],
+    "keep": false
+   },
+   "lines": [
+    "Program: version 9, build x",
+    "Profile: none open, not running",
+    "Log When Not Responding: off",
+    "Diagnostic logs: not available",
+    "Selected on the Trace tab: 1 plugged in · 0 not plugged in, Screen Saver Mode, Timing, OSC Receive",
+    "Keep tracing on: off"
    ]
   }
  ],
