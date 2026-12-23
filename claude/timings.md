@@ -3418,3 +3418,4 @@ progress updates). Log those from now on so whole-batch quotes are measured.
 | 2026-12-23 | Pre-check 11a on snapshot bd29ada65 (j3b): fmt reflows 7 files, 1 clippy error (action_guard), workspace 5841/1, ui 1501/1 (one golden key), app 1602/0 | compile check + full crate suites | ~10-15 min | 14 min | 13:48-14:03 |
 | 2026-12-23 | SAVE-FIX3 (Sonnet, cargo split-rust2): 5 a in state.txt and trace logs, unplugged-stick countdown, quick list first, failed listings shown, older copies for logs only, Running now only when chosen, dead save code deleted, tests split; merge 45 | agent fix with cargo | rough guess 20-35 min | 36 min | 13:27-14:03 |
 | 2026-12-23 | Box job 22 sent: fix plans for the after-checkpoint items (user: a) | box study | no timing data yet; rough guess 15-25 min | - | 14:10- |
+| 2026-12-23 | Box jobs 23 (growth triage) and 24 (BINDING-FLOW code map) sent (user: a, b and c) | box study | no timing data yet; rough guess 20-45 min | - | 14:12- |
