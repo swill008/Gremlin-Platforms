@@ -1725,7 +1725,7 @@
     "Devices: Stick, automatic",
     "Devices: Pedals, manual",
     "Devices: vJoy Device (virtual), manual",
-    "Wake PC ticked: Keyboard",
+    "Wake PC selected: Keyboard",
     "Ignore Programs: a.exe, b.exe",
     "Ignore System: Audio"
    ]
@@ -1748,7 +1748,7 @@
     "Devices: Stick, automatic",
     "Devices: Pedals, manual",
     "Devices: vJoy Device (virtual), manual",
-    "Wake PC ticked: Keyboard",
+    "Wake PC selected: Keyboard",
     "Ignore Programs: a.exe, b.exe",
     "Ignore System: Audio"
    ]

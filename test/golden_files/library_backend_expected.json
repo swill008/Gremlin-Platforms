@@ -1289,7 +1289,7 @@
       "at": 10,
       "out": {
         "ok": false,
-        "error": "Tick at least one profile.",
+        "error": "Select at least one profile.",
         "warnings": [],
         "notes": []
       },
@@ -4012,7 +4012,7 @@
       "at": 100,
       "out": {
         "ok": false,
-        "error": "Tick at least one part to copy.",
+        "error": "Select at least one part to copy.",
         "warnings": [],
         "notes": []
       },
@@ -4829,7 +4829,7 @@
       "at": 131,
       "out": {
         "ok": false,
-        "error": "The configuration has none of the parts you ticked.",
+        "error": "The configuration has none of the parts you selected.",
         "warnings": [],
         "notes": []
       },

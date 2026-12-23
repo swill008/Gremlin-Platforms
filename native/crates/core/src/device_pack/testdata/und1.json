@@ -357,7 +357,7 @@
  "answer": {
   "ok": true,
   "error": null,
-  "report": "Saved Right stick\\module.json for Right stick.\nThe previous file was kept as Right stick\\imported\\module 2026-01-JAN_00_00_00.json.\nLeft out controls that Right stick doesn't have: Button 5, Throttle.\nNames for controls you didn't tick were left out.\nThe Output View Appearance uses Throttle, but you didn't tick that axis.\n\nReplaced the actions of Right stick in Combat, Default. 0 controls had actions there before. Save the profile to keep the new ones.\nCombat: 2 actions from the file.\nDefault: 5 actions from the file.\nAdded these modes to the profile: Combat.\nLeft out actions for controls that Right stick doesn't have: Throttle, Button 5.",
+  "report": "Saved Right stick\\module.json for Right stick.\nThe previous file was kept as Right stick\\imported\\module 2026-01-JAN_00_00_00.json.\nLeft out controls that Right stick doesn't have: Button 5, Throttle.\nNames for controls you didn't select were left out.\nThe Output View Appearance uses Throttle, but you didn't select that axis.\n\nReplaced the actions of Right stick in Combat, Default. 0 controls had actions there before. Save the profile to keep the new ones.\nCombat: 2 actions from the file.\nDefault: 5 actions from the file.\nAdded these modes to the profile: Combat.\nLeft out actions for controls that Right stick doesn't have: Throttle, Button 5.",
   "device": "Right stick"
  },
  "files_before": {
