@@ -195,7 +195,7 @@ Rectangle {
         Style.dp(150),
         Style.dp(150),
     ]
-    readonly property int _addWidth: _addMetric.implicitWidth + Style.dp(10)
+    readonly property int _addWidth: Math.ceil(_addMetric.advanceWidth) + Style.dp(10)
     readonly property int _addressMin: Style.dp(220)
 
     TextMetrics { id: _tmTimeHead; font.family: _root.font.family; font.pixelSize: _root._headPx; text: qsTr("Time") }
