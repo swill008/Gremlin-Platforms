@@ -4,9 +4,11 @@
 //! its ends and runs of white space inside it become one space. Case is kept; the helpers that
 //! compare names call this and then lower-case.
 //!
-//! Every device name that is shown or written goes through here (device history, the control
-//! API's replies, the Trace tab). `test/unit/test_naming_rule.py` fails when another copy of
-//! the squeeze appears in a file that owns a name.
+//! Callers today: device history (`Seen::of`), `binding_edit::device_name`, the History line
+//! text (`history::describe`), the internal-input lookup (`device_class::input_by_name`), and
+//! the Device Library, fingerprint and module-file name comparisons. The places not yet moved
+//! are listed in 02 S151. `test/unit/test_naming_rule.py` fails when another copy of the
+//! squeeze appears in a file that owns a name.
 
 /// The name with its ends trimmed and runs of white space squeezed to one space, case kept
 /// (`str.split()` splits on Unicode white space, as `char::is_whitespace` does).

@@ -197,3 +197,16 @@ fn a_device_is_written_under_the_naming_rule_not_the_drivers_padding() {
         "VKBsim Gladiator EVO R"
     );
 }
+
+// Fails on the old code: the fallback was tested on the raw shown name, so a spaces-only shown
+// name was cleaned to "" and written as "" (02 S151: clean, then the driver's name, then
+// "Unnamed device").
+#[test]
+fn a_spaces_only_shown_name_falls_back_to_the_driver_then_unnamed() {
+    let driver = raw(" VKB  Gladiator ");
+    assert_eq!(Seen::of(&driver, "   ".to_owned()).name, "VKB Gladiator");
+    assert_eq!(
+        Seen::of(&raw("  "), "\t ".to_owned()).name,
+        "Unnamed device"
+    );
+}

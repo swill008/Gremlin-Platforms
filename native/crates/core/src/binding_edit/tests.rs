@@ -423,3 +423,44 @@ fn link_file_writes_the_path_into_the_right_action_and_undoes() {
     };
     assert!(link_file(&mut model, &env, &other, "C:\\x.exe").is_err());
 }
+
+/// An env that gives a device's names with padding and inner double spaces.
+struct PaddedNames {
+    alias: String,
+    internal: Option<String>,
+}
+
+impl EditEnv for PaddedNames {
+    fn editing_locked(&self) -> bool {
+        false
+    }
+    fn targets(&self, _action: &Element) -> Vec<Target> {
+        Vec::new()
+    }
+    fn input_label(&self, _input_type: InputType, _input_id: &InputId) -> String {
+        String::new()
+    }
+    fn internal_name(&self, _uid: &str) -> Option<String> {
+        self.internal.clone()
+    }
+    fn alias_name(&self, _uid: &str) -> String {
+        self.alias.clone()
+    }
+}
+
+/// 02 S151: `device_name` trims and squeezes inner spaces, for the user's name and for an
+/// internal device's name alike. Fails on the old code: the internal name came back untouched
+/// and the others were only trimmed at the ends ("My  Stick" kept its two spaces).
+#[test]
+fn device_name_squeezes_inner_spaces_under_the_naming_rule() {
+    let alias = PaddedNames {
+        alias: " My  Stick ".to_owned(),
+        internal: None,
+    };
+    assert_eq!(device_name(STICK, None, &alias), "My Stick");
+    let internal = PaddedNames {
+        alias: String::new(),
+        internal: Some("  Logical   device ".to_owned()),
+    };
+    assert_eq!(device_name(STICK, None, &internal), "Logical device");
+}

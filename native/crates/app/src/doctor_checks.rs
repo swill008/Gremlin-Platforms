@@ -9,7 +9,7 @@
 //! * [`copies`]: other running copies of the program and whether they use this data folder;
 //! * [`logs`]: errors in system.log since this start that are not on the allowed list
 //!   (setting 19);
-//! * [`settings_switch`]: Log When Not Responding is off.
+//! * [`settings_switch`]: Log When Not Responding (the setting's state is in the result).
 //!
 //! Each module's `checks` takes the parts it reads, so its closures hold them; nothing here
 //! runs until the doctor is asked.

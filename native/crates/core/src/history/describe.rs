@@ -189,10 +189,7 @@ in the plugin's backups folder first."
         if kind == "library" {
             return "the Device Library's setups and files this change touched".into();
         }
-        let mut device = py_or_empty(subject.get("device"))
-            .split_whitespace()
-            .collect::<Vec<_>>()
-            .join(" ");
+        let mut device = crate::naming::clean(&py_or_empty(subject.get("device")));
         if device.is_empty() {
             let file = py_or_empty(subject.get("fileName"));
             if !file.is_empty() {

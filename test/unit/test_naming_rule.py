@@ -17,11 +17,22 @@ S154, 01 S236 and S237, tour items T4 and T5). Pure file reading; no Qt.
 
 from __future__ import annotations
 
+import re
 from pathlib import Path
 
 _ROOT = Path(__file__).resolve().parents[2]
 _CRATES = _ROOT / "native" / "crates"
 _SQUEEZE = 'split_whitespace().collect::<Vec<_>>().join(" ")'
+
+
+def _flat(text: str) -> str:
+    """The text without any white space, so a chain rustfmt wrapped over several lines matches."""
+    return re.sub(r"\s+", "", text)
+
+
+def has_squeeze(text: str) -> bool:
+    return _flat(_SQUEEZE) in _flat(text)
+
 
 # Copies that predate the rule, in files other groups own. Shrink this list,
 # never grow it.
@@ -35,9 +46,13 @@ _OTHER_OWNERS = {
     "core/src/device_pack/values.rs",
     "core/src/library_copy/plan.rs",
     "core/src/module_folders.rs",
+    "core/src/history/helpers.rs",
     "core/src/profile_model/modes.rs",
+    "core/src/profile_xml.rs",
+    "core/src/search_tags.rs",
     "helper/src/runner.rs",
     "input_tester/src/pytext.rs",
+    "os_win/src/event_extract/rules.rs",
     "ui/src/backends/hardware_host.rs",
     "ui/src/backends/modules/python_text.rs",
 }
@@ -52,13 +67,22 @@ def test_only_the_naming_owner_squeezes_white_space() -> None:
     found = {
         path.relative_to(_CRATES).as_posix()
         for path in _CRATES.rglob("*.rs")
-        if _SQUEEZE in path.read_text(encoding="utf-8", errors="replace")
+        if not path.name.endswith("tests.rs")  # test text is not a name owner
+        if has_squeeze(path.read_text(encoding="utf-8", errors="replace"))
     }
     new = sorted(found - _OTHER_OWNERS - {_OWNER})
     assert not new, f"Use gremlin_core::naming::clean instead of a new squeeze: {new}"
     assert _OWNER in found, "naming::clean must hold the one squeeze"
     gone = sorted(_OTHER_OWNERS - found)
     assert not gone, f"Remove these from _OTHER_OWNERS (they use the rule now): {gone}"
+
+
+def test_the_squeeze_matcher_sees_a_wrapped_chain() -> None:
+    wrapped = "name\n    .split_whitespace()\n    .collect::<Vec<_>>()\n    .join(\" \")"
+    assert has_squeeze(wrapped)
+    assert has_squeeze(f"let x = {_SQUEEZE};")
+    assert not has_squeeze("name.split_whitespace().collect::<Vec<_>>().join(\",\")")
+    assert not has_squeeze("name.trim()")
 
 
 def test_the_former_squeeze_helpers_call_the_one_rule() -> None:
