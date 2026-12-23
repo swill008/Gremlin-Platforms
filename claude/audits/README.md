@@ -71,6 +71,7 @@ Standing rule (user, 2026-10-12): every audit, plan, scout finding and crash pos
 - `2026-12-19-library-configurations/` — the Device Library read function by function before D-LIB-CONFIGS (core, copy, pack, app, qml, affected files, read-only): start with its README.md (what each file is, the faults found and which are fixed)
 - `2026-12-19-plugins-gripes/` — the user's gripe list from trying program plugins step 1 (all 11 answered and built 2026-12-19): README.md
 - `2026-12-19-plugins-gripes-2/` — the user's second gripe list, from checking the installed plugins build (16 items, built 2026-12-19): README.md
+- `2026-12-23-gap-recount.md` — a full recount of the program map's open gaps by the README's own rule (GAP-COUNT, 13:05): 139 open against 135 shown, page by page, with the counted and left-out entries and the arguable calls; applied in the final docs pass of the tour build.
 - `2026-12-20-plugins-base-code-audit.md` — read-only code audit of everything plugins/base adds (7 agents, after the Device Library freeze): 3 high, 18 medium, low items and spec drift; none fixed yet, the user picks
 - `2026-12-20-vjoy-viewer-complaint/` — a diagnostics bundle from another user: why Slider 1, the Power/Extra mode buttons and the mode switch don't show in the vJoy Viewer, what the Output View lists, why vJoy 1 is missing from the Auto Mapping Tool; with a four-question plan (read-only)
 - `2026-12-20-process-audit.md` — why the 2026-12-20 afternoon went in circles (4 CI round trips, layered failures, a PC freeze) and the five rules adopted

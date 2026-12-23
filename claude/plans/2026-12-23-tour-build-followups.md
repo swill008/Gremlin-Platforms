@@ -14,6 +14,7 @@
 - Flip "(not built yet: tour build wave 1)" spec tags after the build and the picture compare.
 
 ## Living documents before any install
+- After the build and picture compare: flip the "(not built yet: tour build ...)" tags (the box's spec-vs-code list), close the gaps now merged (DOCTOR-FALSE-OK, NAMES-DEVICE-HISTORY and the other "awaiting merge" ones), then set the README Gaps column from a full recount by its own rule (GAP-COUNT 13:05: 139 open against 135 shown, per-page lists and the arguable calls in E:\Claude\claude\s\386170182178\scratchpad\gap_count.md; copy that file into claude/audits/ with the pass).
 - Help: qml/help/options_profile.js line 78 lists Diagnostics under General; Help needs Options › Logs and Log Files… (LOGS-UI).
 - app/src/watchdog.rs module comment says "Options > General > Diagnostics" (comment only).
 - core/src/doctor.rs doc-comment example "Data folders inside the data folder" (NAMES-DOCTOR, cosmetic).
