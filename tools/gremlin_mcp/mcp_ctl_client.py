@@ -29,6 +29,7 @@ import ctypes
 import json
 import os
 import threading
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
@@ -203,8 +204,11 @@ class Client:
         *,
         call_timeout_s: float = DEFAULT_CALL_TIMEOUT_S,
         client_name: str | None = None,
+        reopen: Callable[[], pipe_wire.Connection] | None = None,
     ) -> None:
         self._conn: pipe_wire.Connection | None = conn
+        # Opens a new connection to the same program; None never reconnects.
+        self._reopen = reopen
         # Sent as "client" with every request (13 S138); None sends none.
         self.client_name = client_name
         self._lock = threading.Lock()
@@ -214,7 +218,9 @@ class Client:
     def call(self, name: str, /, **args: Any) -> Any:  # noqa: ANN401
         """Makes one call; returns its result or raises CallError or
         StoppedAnswering (no answer within call_timeout_s, or the program
-        closed the pipe during the call)."""
+        closed the pipe during the call). When the program had already
+        closed an idle connection, the send fails at once with "closed" and
+        the request never left: the call reconnects once and sends again."""
         with self._lock:
             conn = self._conn
             if conn is None:
@@ -223,7 +229,19 @@ class Client:
                 request: dict[str, Any] = {"call": name, "args": args}
                 if self.client_name:
                     request["client"] = self.client_name
-                conn.send(request)
+                try:
+                    conn.send(request)
+                except pipe_wire.PipeError as error:
+                    if error.code != "closed" or self._reopen is None:
+                        raise
+                    # Only a send that failed as closed: nothing was sent, so
+                    # sending again cannot run the call twice. Once, no loop.
+                    self._drop()
+                    try:
+                        conn = self._conn = self._reopen()
+                    except ClientError:
+                        raise StoppedAnswering() from None
+                    conn.send(request)
                 reply = conn.recv(timeout=self.call_timeout_s)
             except pipe_wire.PipeError as error:
                 if error.code == "bad_frame":  # read whole; the pipe is fine
@@ -316,9 +334,11 @@ def connect(
         raise Off(_off("endpoint key unreadable")) from None
     # The pipe must belong to the program that wrote the file (S12).
     expect_pid = pid if isinstance(pid, int) and pid > 0 else None
+    address = str(info["address"])
     client = Client(
-        _open_pipe(str(info["address"]), key, timeout_s, expect_pid),
+        _open_pipe(address, key, timeout_s, expect_pid),
         client_name=client_name,
+        reopen=lambda: _open_pipe(address, key, timeout_s, expect_pid),
     )
     try:
         hello = client.call("hello")

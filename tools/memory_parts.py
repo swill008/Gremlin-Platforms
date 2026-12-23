@@ -379,8 +379,8 @@ class Run:
         try:
             more = self.call("qt.log", after=len(self.qt_lines))
             self.qt_lines += more["lines"]
-        except ctl.ClientError:
-            pass
+        except ctl.ClientError as e:
+            print(f"qt.log failed at step {name}: {e}", flush=True)
         row.update(rhi_summary(self.qt_lines))
         if self.a.platform == "windows":
             mons = monitors()
@@ -453,6 +453,10 @@ class Run:
     def stop(self) -> None:
         try:
             if not self.a.keep_open and getattr(self, "client", None):
+                # A connection left idle may have been closed by the program:
+                # open a new one before the exit call.
+                self.client.close()
+                self.client = ctl.connect(endpoint=Path(self.a.home) / DATA / "api" / "endpoint.json")
                 self.call("program.exit", discard=True)
                 self.client.close()
         except ctl.ClientError:

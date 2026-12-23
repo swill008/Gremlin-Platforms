@@ -38,12 +38,17 @@ class Pipe:
         threading.Thread(target=self._serve, daemon=True).start()
 
     def _serve(self) -> None:
-        try:
-            conn = self.listener.accept(self.done)
-        except Exception:  # noqa: BLE001 - closed, or a client with the wrong key
-            return
-        if conn is None:
-            return
+        # Every connection (a client may reconnect) is served on its own thread.
+        while not self.done.is_set():
+            try:
+                conn = self.listener.accept(self.done)
+            except Exception:  # noqa: BLE001 - closed, or a client with the wrong key
+                return
+            if conn is None:
+                return
+            threading.Thread(target=self._serve_one, args=(conn,), daemon=True).start()
+
+    def _serve_one(self, conn: pipe_wire.Connection) -> None:
         try:
             while True:
                 try:
@@ -273,3 +278,68 @@ def test_a_wire_version_refusal_is_a_version_mismatch(
     )
     with pytest.raises(client.VersionMismatch, match="the server speaks 9"):
         client.connect()
+
+
+def _count_opens(monkeypatch: pytest.MonkeyPatch) -> list[int]:
+    opened: list[int] = []
+    real_connect = pipe_wire.connect
+
+    def counting(*args: object, **kw: object) -> pipe_wire.Connection:
+        opened.append(1)
+        return real_connect(*args, **kw)
+
+    monkeypatch.setattr(pipe_wire, "connect", counting)
+    return opened
+
+
+@pytest.mark.parametrize("pipe", ["echo"], indirect=True)
+def test_a_send_that_fails_closed_reconnects_once_and_answers(
+    pipe: Pipe, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The program closed an idle connection: the next send fails as closed
+    and the request never left, so the call opens one new connection and
+    returns the answer. On the old code the call raised StoppedAnswering."""
+    with client.connect() as conn:
+        opened = _count_opens(monkeypatch)
+        wire = conn._conn  # noqa: SLF001
+        assert wire is not None
+
+        def closed(*_a: object, **_k: object) -> None:
+            raise pipe_wire.PipeError("closed", "the pipe is closed")
+
+        monkeypatch.setattr(wire, "send", closed)
+        assert conn.call("state") == {"call": "state"}
+        assert len(opened) == 1
+        assert conn.call("state") == {"call": "state"}  # the new one is kept
+        assert len(opened) == 1
+
+
+@pytest.mark.parametrize("pipe", ["echo"], indirect=True)
+def test_a_send_that_fails_closed_again_does_not_reconnect_twice(
+    pipe: Pipe, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Reconnects once, never in a loop: the second failure is the error."""
+    with client.connect() as conn:
+        opened = _count_opens(monkeypatch)
+
+        def closed(*_a: object, **_k: object) -> None:
+            raise pipe_wire.PipeError("closed", "the pipe is closed")
+
+        monkeypatch.setattr(pipe_wire.Connection, "send", closed)
+        with pytest.raises(client.StoppedAnswering):
+            conn.call("state")
+        assert len(opened) == 1
+
+
+@pytest.mark.parametrize("pipe", ["silent"], indirect=True)
+def test_a_timeout_after_the_send_never_reconnects(
+    pipe: Pipe, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The request left, so sending again could run the call twice."""
+    with client.connect() as conn:
+        opened = _count_opens(monkeypatch)
+        conn.call_timeout_s = 0.3
+        with pytest.raises(client.StoppedAnswering):
+            conn.call("state")
+        assert opened == []
+        assert pipe.calls.count("state") == 1
