@@ -169,6 +169,10 @@ fn registered_in(source: &str) -> BTreeSet<String> {
         while let Some(at) = code[from..].find(opener) {
             let start = from + at;
             from = start + opener.len();
+            // The facts registry's `global().register("screens", ..)` is not a call.
+            if opener == ".register(" && code[..start].ends_with("global()") {
+                continue;
+            }
             if opener != ".register(" {
                 let before = code[..start].chars().next_back();
                 if before.is_some_and(|c| c.is_alphanumeric() || c == '_' || c == '.') {

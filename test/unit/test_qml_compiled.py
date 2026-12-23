@@ -25,13 +25,13 @@ import os
 import pathlib
 import re
 import shutil
-import subprocess
 import sys
 import time
 import uuid
 from collections.abc import Callable
 from typing import Any
 
+import proc_tree  # pyright: ignore[reportMissingImports]  (test/)
 import pytest
 
 _ROOT = pathlib.Path(__file__).resolve().parents[2]
@@ -133,11 +133,10 @@ def test_a_qml_error_stops_the_build() -> None:
     env.setdefault("PYO3_PYTHON", sys.executable)
     env.setdefault("QMAKE", str(pn.DEFAULT_QT_DIR / "bin" / "qmake.exe"))
     try:
-        done = subprocess.run(
+        done = proc_tree.run(
             pn.cargo_command(),
             cwd=pn.NATIVE,
             env=env,
-            capture_output=True,
             text=True,
             errors="replace",
             timeout=BUILD_LIMIT_S,
@@ -161,12 +160,10 @@ def _check_qt_honours_cache_path(folder: pathlib.Path) -> None:
     )
     cache = folder / "cache"
     env = dict(os.environ, QML_DISK_CACHE_PATH=str(cache), QT_QPA_PLATFORM="offscreen")
-    subprocess.run(
+    proc_tree.run(
         [str(_qt_bin() / "qml.exe"), str(probe)],
         env=env,
-        capture_output=True,
         timeout=QT_TOOL_LIMIT_S,
-        check=False,
     )
     assert any(p.is_file() for p in cache.rglob("*")), (
         f"Qt's qml tool wrote no cache to QML_DISK_CACHE_PATH ({cache}): this Qt "
@@ -256,7 +253,7 @@ def test_live_preview_still_works() -> None:
     env["GREMLIN_RESOURCE_DIR"] = str(res)
     guard = tc.RealDataGuard().__enter__()
     log = open(home / "program-output.txt", "w", encoding="utf-8", errors="replace")
-    proc = subprocess.Popen(
+    tree = proc_tree.popen(
         command,
         cwd=exe.parent,
         env=env,
@@ -264,6 +261,7 @@ def test_live_preview_still_works() -> None:
         stderr=log,
         creationflags=0x00000200 if os.name == "nt" else 0,
     )
+    proc = tree.process
     qt_log = home / tc.DATA / "logs" / "qt.log"
     with tc.TestCopy(home, proc, log, guard) as copy:
         copy.connect(START_LIMIT_S)
@@ -280,4 +278,5 @@ def test_live_preview_still_works() -> None:
             f" s (no {MARKER!r} in {qt_log}; qmlpreview's words in "
             f"{home / 'program-output.txt'})"
         )
+    tree.close()
     shutil.rmtree(work)

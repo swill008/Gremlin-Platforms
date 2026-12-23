@@ -113,6 +113,36 @@
  },
  {
   "args": {
+   "control": {
+    "choices": null,
+    "help": "The control: \"button 3\", \"axis 2\", \"hat 1\" or \"key 30\".",
+    "max": null,
+    "min": null,
+    "required": true,
+    "type": "str"
+   },
+   "device": {
+    "choices": null,
+    "help": "The device's id or the profile's name for it.",
+    "max": null,
+    "min": null,
+    "required": true,
+    "type": "str"
+   },
+   "value": {
+    "choices": null,
+    "help": "The value to ask about: an axis -1 to 1, a button 1 or 0, a hat in degrees (north 0, centre -1). Default: pressed, centred, north.",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "float"
+   }
+  },
+  "name": "binding.explain",
+  "summary": "Whether an input would run each of its bindings now, and why not (another mode, a false condition, paused, out of range), with the actions and outputs of those that would run. Runs nothing. Needs a Run."
+ },
+ {
+  "args": {
    "action": {
     "choices": null,
     "help": "{type: <tag from actions.types>, settings: {name: value}}; Map to Keyboard takes settings.keys [{scan, extended}].",
@@ -369,6 +399,36 @@
  },
  {
   "args": {
+   "read": {
+    "choices": null,
+    "help": "true: answer the counts (the default).",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "bool"
+   },
+   "start": {
+    "choices": null,
+    "help": "true: start counting (a profile must be running).",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "bool"
+   },
+   "stop": {
+    "choices": null,
+    "help": "true: end the count; its numbers stay readable.",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "bool"
+   }
+  },
+  "name": "bindings.stats",
+  "summary": "Counts how often each binding ran {start | stop | read}: start counts from now (up to 1 h, or until the profile stops), stop ends it, read (the default) answers the counts, the bindings that never ran and, per device, the events heard and dropped (06 S197). Before a start it answers not counting."
+ },
+ {
+  "args": {
    "axis": {
     "choices": null,
     "help": "Only this axis.",
@@ -544,6 +604,20 @@
  },
  {
   "args": {
+   "limit": {
+    "choices": null,
+    "help": "How many entries of each list (20 if not given).",
+    "max": 100,
+    "min": 1,
+    "required": false,
+    "type": "int"
+   }
+  },
+  "name": "crash.list",
+  "summary": "The crash dumps (crash-*.dmp in the logs folder), the lines of crash.log, the panic lines in system.log and the on-request dumps in the diagnostics folder, each newest first (13 S140)."
+ },
+ {
+  "args": {
    "author": {
     "choices": null,
     "help": "Written in the file.",
@@ -667,6 +741,36 @@
   "args": {
    "device": {
     "choices": null,
+    "help": "Only this device: a part of its name, or its id.",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "str"
+   },
+   "limit": {
+    "choices": null,
+    "help": "The most lines (the newest ones; default 200).",
+    "max": 2000,
+    "min": 1,
+    "required": false,
+    "type": "int"
+   },
+   "since": {
+    "choices": null,
+    "help": "Only lines at or after this UTC time (YYYY-MM-DDTHH:MM:SSZ).",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "str"
+   }
+  },
+  "name": "devices.history",
+  "summary": "The device history {since?, device?, limit?}: when devices arrived, were removed or were there at start, oldest first. since is a UTC time, device a part of the name or the id, limit 1-2000 (default 200). Read only."
+ },
+ {
+  "args": {
+   "device": {
+    "choices": null,
     "help": "Only this device (name, shown name or id).",
     "max": null,
     "min": null,
@@ -693,6 +797,20 @@
  },
  {
   "args": {
+   "area": {
+    "choices": null,
+    "help": "Only this area's checks (folders, logs, ...); unknown: not_found.",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "str"
+   }
+  },
+  "name": "doctor.run",
+  "summary": "The doctor's list (01 S236) {area?}: each registered read-only check with its result (ok, warning or problem), detail, fix and where it was read, and the counts of each result."
+ },
+ {
+  "args": {
    "devices": {
     "choices": null,
     "help": "List vJoy's devices (true if not given).",
@@ -704,6 +822,50 @@
   },
   "name": "drivers.status",
   "summary": "vJoy, ViGEmBus and HidHide: installed, version, state {devices?}; read only."
+ },
+ {
+  "args": {
+   "a": {
+    "choices": null,
+    "help": "The start to compare from, counted back from the newest (0). Default 1.",
+    "max": null,
+    "min": 0,
+    "required": false,
+    "type": "int"
+   },
+   "b": {
+    "choices": null,
+    "help": "The start to compare to, counted back from the newest (0). Default 0.",
+    "max": null,
+    "min": 0,
+    "required": false,
+    "type": "int"
+   }
+  },
+  "name": "env.changes",
+  "summary": "What changed between two start environments {a?, b?}: Windows version and update, administrator, session, graphics cards and driver versions, screens, power plan, Efficiency mode, Qt's drawing method. Starts count back from the newest (0); default a=1 (the one before) and b=0 (the newest). The last 20 starts are kept. Answers each difference (path, a, b) and how many fields are the same."
+ },
+ {
+  "args": {
+   "limit": {
+    "choices": null,
+    "help": "The most entries (default 200).",
+    "max": 200,
+    "min": 1,
+    "required": false,
+    "type": "int"
+   },
+   "since": {
+    "choices": null,
+    "help": "Start time, UTC: YYYY-MM-DD or YYYY-MM-DDTHH:MM:SSZ (default 7 days back).",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "str"
+   }
+  },
+  "name": "env.events",
+  "summary": "The Windows error extract {since?, limit?}: a short fixed list of Windows Event Log entries since `since` (an ISO UTC time; default 7 days back, at most 30): this program's crashes, display driver resets, HID and game devices and the vJoy, HidHide and ViGEmBus services, Windows Update installs, blue screens, and the names and dates of crash dump files. Each is cut to time, source, number, level and a short text, with the user name, computer name, paths and device serials replaced. Read when asked; nothing is kept."
  },
  {
   "args": {
@@ -888,6 +1050,28 @@
   },
   "name": "hidhide.state",
   "summary": "What HidHide holds now and what the program saved {devices?}: the cloak, the list mode, the programs, the hidden devices; in_use when another program holds the driver. Read only."
+ },
+ {
+  "args": {
+   "a": {
+    "choices": null,
+    "help": "A History entry's number: its place in history.list, 1 for the newest.",
+    "max": null,
+    "min": 1,
+    "required": true,
+    "type": "int"
+   },
+   "b": {
+    "choices": null,
+    "help": "A History entry's number: its place in history.list, 1 for the newest.",
+    "max": null,
+    "min": 1,
+    "required": true,
+    "type": "int"
+   }
+  },
+  "name": "history.diff",
+  "summary": "What differs between the profile as two History entries {a, b} left it, in the same shape as profile.diff. Only reads."
  },
  {
   "args": {
@@ -1343,10 +1527,10 @@
   "args": {
    "after": {
     "choices": null,
-    "help": "A marker: log.mark's mark or an earlier answer's next.",
+    "help": "A marker: log.mark's mark or an earlier answer's next. Not given: search.",
     "max": null,
     "min": 0,
-    "required": true,
+    "required": false,
     "type": "int"
    },
    "contains": {
@@ -1357,20 +1541,45 @@
     "required": false,
     "type": "str"
    },
+   "context": {
+    "choices": null,
+    "help": "Search: the lines kept before and after each find.",
+    "max": 10,
+    "min": 0,
+    "required": false,
+    "type": "int"
+   },
    "lines": {
     "choices": null,
-    "help": "The most lines read (2000 if not given).",
+    "help": "The most lines (2000 if not given; a search gives at most 500).",
     "max": 2000,
     "min": 1,
     "required": false,
     "type": "int"
    },
+   "pattern": {
+    "choices": null,
+    "help": "Search: only the lines this regular expression finds.",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "str"
+   },
+   "since": {
+    "choices": null,
+    "help": "Search: only lines from this time on, like 2026-12-22 09:30 (local time).",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "str"
+   },
    "which": {
     "choices": [
+     "all",
      "system",
      "trace"
     ],
-    "help": "The system or trace log.",
+    "help": "The system or trace log; all (search only: every log and its backup).",
     "max": null,
     "min": null,
     "required": false,
@@ -1378,7 +1587,7 @@
    }
   },
   "name": "log.since",
-  "summary": "The whole lines a log got after a marker {after, which?, contains?, lines?}: lines, next, rotated, more."
+  "summary": "The log lines after a marker {after, which?, contains?, lines?}: lines, next, rotated, more; or, without after, a search {which?, pattern?, contains?, since?, context?, lines?} newest first: lines (file, line, text, before?, after?), capped, searched; line is null when the file's start was not read."
  },
  {
   "args": {
@@ -1638,6 +1847,28 @@
  },
  {
   "args": {
+   "send_test": {
+    "choices": null,
+    "help": "true: send one test message and wait up to 2 s for a reply (test mode only).",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "bool"
+   },
+   "target": {
+    "choices": null,
+    "help": "With send_test: a send target's name or id, or host:port on this PC (the first send target on this PC if not given).",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "str"
+   }
+  },
+  "name": "osc.diagnose",
+  "summary": "Why a game may not hear OSC {send_test?, target?}: on, port, listening, held_by, addresses, listener_address, firewall_rule, allowed_senders, senders_seen, send_targets; changes nothing. send_test (test mode only) sends one message to a target on this PC and says whether a reply came within 2 s."
+ },
+ {
+  "args": {
    "after": {
     "choices": null,
     "help": "A marker: the next an earlier answer gave.",
@@ -1755,6 +1986,42 @@
   },
   "name": "outputs.release_all",
   "summary": "Lets go of every key and mouse button the Run holds down (what Stop does for them; vJoy is not held state). Needs confirm: true."
+ },
+ {
+  "args": {
+   "seconds": {
+    "choices": null,
+    "help": "How long to measure.",
+    "max": 60,
+    "min": 0.1,
+    "required": true,
+    "type": "float"
+   }
+  },
+  "name": "perf.cpu",
+  "summary": "Which threads of the program use the processor over {seconds} (0.1 to 60), busiest first: name, Windows id, share_percent (of one processor core over those seconds) and cpu_s (processor seconds used in them). Every thread of the process counts, the program's, Qt's and the drivers'. Other calls are answered while it measures; a second perf.cpu while one runs is refused (busy)."
+ },
+ {
+  "args": {
+   "after": {
+    "choices": null,
+    "help": "Only the seconds numbered after this (the last answer's next).",
+    "max": null,
+    "min": 0,
+    "required": false,
+    "type": "int"
+   },
+   "window": {
+    "choices": null,
+    "help": "Only this window, by its name (any case), e.g. Main window.",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "str"
+   }
+  },
+  "name": "perf.frames",
+  "summary": "The Trace tab's Redraws counts {window?, after?}: per window, the frames drawn, the longest frame and the pages built and torn down since the row went on, and each finished second it drew in (numbered; next is the newest number). measuring is false, with no windows, while the Redraws row is off (Tracing off or the row unticked)."
  },
  {
   "args": {
@@ -1999,6 +2266,28 @@
  },
  {
   "args": {
+   "a": {
+    "choices": null,
+    "help": "A profile file's path, or 'open' for the open profile.",
+    "max": null,
+    "min": null,
+    "required": true,
+    "type": "str"
+   },
+   "b": {
+    "choices": null,
+    "help": "A profile file's path, or 'open' for the open profile.",
+    "max": null,
+    "min": null,
+    "required": true,
+    "type": "str"
+   }
+  },
+  "name": "profile.diff",
+  "summary": "What differs between two profile files {a, b}, field by field: each difference has its path (e.g. modes.Default.bindings[<device>/button/20].configs[0].actions[0].button) and both values (null where a field is missing on that side), and how many fields are the same. Bindings, actions, modes, devices and settings are compared. Only reads."
+ },
+ {
+  "args": {
    "overwrite": {
     "choices": null,
     "help": "Replace a file that is there.",
@@ -2120,6 +2409,20 @@
  },
  {
   "args": {
+   "confirm": {
+    "choices": null,
+    "help": "true: write the dump (it can hold profile data).",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "bool"
+   }
+  },
+  "name": "program.dump",
+  "summary": "Writes a memory dump of the running program into the diagnostics folder and answers its path and size {confirm}. A dump can hold file names and profile data; it is never added to Save Diagnostics (13 S156)."
+ },
+ {
+  "args": {
    "discard": {
     "choices": null,
     "help": "true: end without saving any unsaved changes.",
@@ -2191,6 +2494,11 @@
  },
  {
   "args": {},
+  "name": "program.stacks",
+  "summary": "A stack sample of every thread of the program now: each thread's name, its frames (named from the program's .pdb files when they are beside the exe, otherwise how_to_name says how to name them), the wait chain of the threads that wait, and the exe's build id. Works while the window thread is frozen; a second call while one runs is busy (13 S154). A test build also names each thread that waits for the program's own lock, the lock and the thread holding it (lock_waits, 01 S243)."
+ },
+ {
+  "args": {},
   "name": "program.version",
   "summary": "The program's version, release, commit, build time and API version."
  },
@@ -2207,6 +2515,14 @@
    "discard": {
     "choices": null,
     "help": "true: end without saving any unsaved changes.",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "bool"
+   },
+   "now": {
+    "choices": null,
+    "help": "true: start the server in this running copy, without a restart (a copy started with --qml-debug-ready).",
     "max": null,
     "min": null,
     "required": false,
@@ -2238,7 +2554,7 @@
    }
   },
   "name": "qml.debug.start",
-  "summary": "Restarts the program with the QML debug server on {services?, transport?, save?, discard?, confirm}: services all (the default) or a comma list of debugger, inspector, profiler, native, preview, messages, eventreplay; transport tcp (the default: 127.0.0.1 at a port picked at start), local:<name> or native. The same checks for unsaved work as program.restart; refused in test mode and without confirm: true."
+  "summary": "Restarts the program with the QML debug server on {services?, transport?, save?, discard?, confirm}: services all (the default) or a comma list of debugger, inspector, profiler, native, preview, messages, eventreplay; transport tcp (the default: 127.0.0.1 at a port picked at start), local:<name> or native. The same checks for unsaved work as program.restart; refused in test mode and without confirm: true. With now: true it starts the server in this running copy instead (13 S157): only in a copy started with --qml-debug-ready, still with confirm: true, allowed in a test copy, tcp on 127.0.0.1 only; it answers as qml.debug.status, plus cannot_see_earlier: the started sets that cannot see what was made before the start."
  },
  {
   "args": {},
@@ -2343,6 +2659,11 @@
   "args": {},
   "name": "run.stop",
   "summary": "Stops the Run."
+ },
+ {
+  "args": {},
+  "name": "screens.list",
+  "summary": "Every screen {name, x, y, width, height, scale, refresh, primary, windows} with the titles of the program's shown windows on it (13 S142)."
  },
  {
   "args": {
@@ -2470,6 +2791,66 @@
   },
   "name": "search.query",
   "summary": "Searches the Search index {query, case?, word?, regex?, source?, limit?}."
+ },
+ {
+  "args": {
+   "start": {
+    "choices": null,
+    "help": "true: start a recording.",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "bool"
+   },
+   "stop": {
+    "choices": null,
+    "help": "true: stop the running recording.",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "bool"
+   }
+  },
+  "name": "session.record",
+  "summary": "Records the input events, control calls and window actions, with their times, into one JSON-lines file in the data folder's diagnostics folder {start: true | stop: true}: from start to stop or for at most 30 minutes. Outside test mode Keyboard events are not recorded. The file's first line says that it holds what was pressed; it is never added to Save Diagnostics, and the newest 5 recordings are kept."
+ },
+ {
+  "args": {
+   "confirm": {
+    "choices": null,
+    "help": "true to go ahead (outside test mode).",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "bool"
+   },
+   "expect": {
+    "choices": null,
+    "help": "Test mode: an expectation file's full path; written from this replay's outputs when it does not exist yet.",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "str"
+   },
+   "path": {
+    "choices": null,
+    "help": "The recording's full path (needed unless status).",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "str"
+   },
+   "status": {
+    "choices": null,
+    "help": "true: only read the background replay (running now, or the last one); no other argument.",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "bool"
+   }
+  },
+  "name": "session.replay",
+  "summary": "Replays a recording {path, expect?, confirm?}, or reads the background replay {status: true}. In test mode exactly (inputs through test.send_input, with the recorded control calls and window actions), answering when done; with expect (JSON lines of {t_ms, output, value}) it answers the first difference in the outputs, or writes that file from this replay's outputs when it does not exist yet. Outside test mode it needs confirm: true and a Run going, replays the input events only, through input.simulate, in the background: it answers at once, and status: true (wait.until may poll it) follows it to the end. Every button, hat and key it left pressed is let go at the end, at a stop and on any error."
  },
  {
   "args": {},
@@ -2654,6 +3035,56 @@
  },
  {
   "args": {
+   "change": {
+    "choices": [
+     "added",
+     "removed",
+     "changed"
+    ],
+    "help": "added, removed or changed.",
+    "max": null,
+    "min": null,
+    "required": true,
+    "type": "str"
+   },
+   "height": {
+    "choices": null,
+    "help": "The screen's height in pixels (after the change).",
+    "max": 100000,
+    "min": 1,
+    "required": false,
+    "type": "int"
+   },
+   "scale": {
+    "choices": null,
+    "help": "The screen's scale in percent (after the change).",
+    "max": 1000,
+    "min": 1,
+    "required": false,
+    "type": "int"
+   },
+   "screen": {
+    "choices": null,
+    "help": "The screen's name, e.g. \\\\.\\DISPLAY2.",
+    "max": null,
+    "min": null,
+    "required": true,
+    "type": "str"
+   },
+   "width": {
+    "choices": null,
+    "help": "The screen's width in pixels (after the change).",
+    "max": 100000,
+    "min": 1,
+    "required": false,
+    "type": "int"
+   }
+  },
+  "name": "test.display",
+  "summary": "Test mode: the System row's handler hears a screen added, removed or changed."
+ },
+ {
+  "args": {
    "timer": {
     "choices": null,
     "help": "Only the Timer with this objectName.",
@@ -2676,6 +3107,28 @@
  },
  {
   "args": {
+   "lines": {
+    "choices": null,
+    "help": "How many lines, 1 to 100000.",
+    "max": 100000,
+    "min": 1,
+    "required": true,
+    "type": "int"
+   },
+   "seconds": {
+    "choices": null,
+    "help": "Spread them over this many seconds (0 to 60); none: at once.",
+    "max": 60,
+    "min": 0,
+    "required": false,
+    "type": "float"
+   }
+  },
+  "name": "test.log_flood",
+  "summary": "Test mode: writes lines log lines, spread over seconds when given."
+ },
+ {
+  "args": {
    "on": {
     "choices": null,
     "help": "true: open the port; false: close it.",
@@ -2687,6 +3140,11 @@
   },
   "name": "test.osc_loopback",
   "summary": "Test mode: OSC's listener on 127.0.0.1 with an OS-picked port {on}; the answer is {port} when on, {} when off."
+ },
+ {
+  "args": {},
+  "name": "test.panic",
+  "summary": "Test mode: a panic in a short-lived test thread."
  },
  {
   "args": {},
@@ -2768,6 +3226,23 @@
   },
   "name": "test.plug_keyboard",
   "summary": "Test mode: plugs in a fake keyboard or mouse {name, kinds} on Screen Saver Mode's Wake PC list."
+ },
+ {
+  "args": {
+   "event": {
+    "choices": [
+     "sleep",
+     "wake"
+    ],
+    "help": "sleep or wake.",
+    "max": null,
+    "min": null,
+    "required": true,
+    "type": "str"
+   }
+  },
+  "name": "test.power_event",
+  "summary": "Test mode: the System row's handler hears the PC sleep or wake."
  },
  {
   "args": {
@@ -3036,6 +3511,32 @@
   "args": {
    "ms": {
     "choices": null,
+    "help": "How long, in milliseconds.",
+    "max": 30000,
+    "min": 1,
+    "required": true,
+    "type": "int"
+   },
+   "thread": {
+    "choices": [
+     "window",
+     "input",
+     "api"
+    ],
+    "help": "window, input or api.",
+    "max": null,
+    "min": null,
+    "required": true,
+    "type": "str"
+   }
+  },
+  "name": "test.stall",
+  "summary": "Test mode: stalls the window, input or api thread for ms and answers when it is over (the other calls are answered meanwhile)."
+ },
+ {
+  "args": {
+   "ms": {
+    "choices": null,
     "help": "Milliseconds.",
     "max": 3600000,
     "min": 0,
@@ -3227,6 +3728,36 @@
   "args": {},
   "name": "trace.status",
   "summary": "Tracing and its categories."
+ },
+ {
+  "args": {
+   "confirm": {
+    "choices": null,
+    "help": "true: needed outside test mode, because the call changes what is on the screen",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "bool"
+   },
+   "state": {
+    "choices": [
+     "in",
+     "out"
+    ],
+    "help": "in: hide the main window to the tray; out: show it again",
+    "max": null,
+    "min": null,
+    "required": true,
+    "type": "str"
+   }
+  },
+  "name": "tray.set",
+  "summary": "Hides the main window to the tray, or shows it again, as the tray menu's Show/Hide entry does {state: in|out}; in is refused when no tray icon is shown. Outside test mode it needs confirm: true (13 S153)."
+ },
+ {
+  "args": {},
+  "name": "tray.state",
+  "summary": "The tray: {shown, trayed, tooltip} (13 S153)."
  },
  {
   "args": {
@@ -3660,6 +4191,52 @@
  },
  {
   "args": {
+   "confirm": {
+    "choices": null,
+    "help": "true: needed outside test mode, because the call changes what is on the screen",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "bool"
+   },
+   "screen": {
+    "choices": null,
+    "help": "a screen's name from screens.list (instead of x and y)",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "str"
+   },
+   "window": {
+    "choices": null,
+    "help": "the window's shown title, any case; only the program's own windows",
+    "max": null,
+    "min": null,
+    "required": true,
+    "type": "str"
+   },
+   "x": {
+    "choices": null,
+    "help": "the left edge in desktop pixels (with y)",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "int"
+   },
+   "y": {
+    "choices": null,
+    "help": "the top edge in desktop pixels (with x)",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "int"
+   }
+  },
+  "name": "window.move",
+  "summary": "Moves one of the program's windows {window, x, y | screen}: to a position, kept inside a screen's area, or centred on a screen by its name (screens.list). Outside test mode it needs confirm: true (13 S142)."
+ },
+ {
+  "args": {
    "id": {
     "choices": null,
     "help": "a menu command id from commands",
@@ -3885,6 +4462,41 @@
   },
   "name": "window.set",
   "summary": "Sets a combo box, spin box, slider or tab bar {window, item, value}."
+ },
+ {
+  "args": {
+   "confirm": {
+    "choices": null,
+    "help": "true: needed outside test mode, because the call changes what is on the screen",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "bool"
+   },
+   "state": {
+    "choices": [
+     "normal",
+     "minimized",
+     "maximized",
+     "hidden"
+    ],
+    "help": "normal, minimized, maximized or hidden",
+    "max": null,
+    "min": null,
+    "required": true,
+    "type": "str"
+   },
+   "window": {
+    "choices": null,
+    "help": "the window's shown title, any case; only the program's own windows",
+    "max": null,
+    "min": null,
+    "required": true,
+    "type": "str"
+   }
+  },
+  "name": "window.state",
+  "summary": "Puts one of the program's windows in a state {window, state}: normal, minimized, maximized or hidden (the main window can't be hidden; tray.set sends it to the tray). Outside test mode it needs confirm: true (13 S142)."
  },
  {
   "args": {

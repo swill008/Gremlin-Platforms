@@ -149,6 +149,10 @@ ALLOWED: dict[str, str] = {
     "native/crates/os_win/src/crash_dump.rs": (
         "the memory dump program.dump asks for (13 S156), a new file, never a data file"
     ),
+    "native/crates/app/src/shell/session_calls.rs": (
+        "the expectation file session.replay writes: a new file, never over one that "
+        "is already there, not a data file"
+    ),
     "native/crates/core/src/plugins/state.rs": (
         "the plugins' in-call, quit and remove markers (15 S7), not data; the state "
         "file goes through the shared save"

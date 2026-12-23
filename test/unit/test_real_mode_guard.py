@@ -87,6 +87,7 @@ def test_no_runtime_cargo_manifest_dir_outside_the_owner() -> None:
         f"{_rel(p)}:{n}"
         for p in _rust_files()
         if p not in (_OWNER, _OWNER_TESTS)
+        and p.name != "build.rs"  # a build script: cargo always sets the variable
         for n, line in enumerate(p.read_text(encoding="utf-8").splitlines(), 1)
         if _RUNTIME_MANIFEST.search(line)
     ]
