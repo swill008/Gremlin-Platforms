@@ -324,3 +324,43 @@ def test_memory_parts_starts_the_copy_through_test_copy(tmp_path, monkeypatch):
     assert cmd[1] == "--test-home" and "--qt-env" in cmd and "--shared-graphics-device" in cmd
     assert "--test-api" not in cmd
     assert seen["env"].get("USERPROFILE") == __import__("os").environ.get("USERPROFILE")
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="memory_parts uses the Windows API")
+def test_run_record_prints_the_client_error_it_used_to_swallow(tmp_path, monkeypatch, capsys):
+    a = memory_parts.build_parser().parse_args(["--home", str(tmp_path), "--out", str(tmp_path / "o.jsonl"), "--settle", "0"])
+    run = memory_parts.Run(a, "set")
+    run.pid, run.t0 = 0, 0.0
+    monkeypatch.setattr(memory_parts, "measure", lambda pid: {})
+
+    def failing(name, **args):
+        raise memory_parts.ctl.StoppedAnswering()
+
+    monkeypatch.setattr(run, "call", failing)
+    run.record("step-x")
+    assert "qt.log failed at step step-x" in capsys.readouterr().out
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="memory_parts uses the Windows API")
+def test_run_stop_opens_a_new_connection_before_program_exit(tmp_path, monkeypatch):
+    a = memory_parts.build_parser().parse_args(["--home", str(tmp_path), "--out", str(tmp_path / "o.jsonl")])
+    run = memory_parts.Run(a, "set")
+    order = []
+
+    class Old:
+        def close(self):
+            order.append("old closed")
+
+    class New:
+        def call(self, name, **args):
+            order.append(name)
+
+        def close(self):
+            order.append("new closed")
+
+    run.client, run.guard = Old(), None
+    run.pid = 1
+    run.proc = type("P", (), {"wait": lambda self, timeout=None: 0})()
+    monkeypatch.setattr(memory_parts.ctl, "connect", lambda endpoint=None: order.append("connect") or New())
+    run.stop()
+    assert order == ["old closed", "connect", "program.exit", "new closed"]

@@ -182,3 +182,30 @@ def test_stop_kills_only_its_own_process_after_the_time_limit(tmp_path):
 
     test_copy.TestCopy(tmp_path, Slow(), _Log(), guard).stop(timeout_s=0.01)  # type: ignore[arg-type]
     assert killed == [True]
+
+
+def test_start_points_the_copy_at_the_res_folder_beside_the_program(
+    tmp_path: pathlib.Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Deploy layout <deploy>/app/gremlin_app.exe + <deploy>/res: the copy gets
+    GREMLIN_RESOURCE_DIR (without it: 'qml/Main.qml was not found')."""
+    (tmp_path / "res" / "qml").mkdir(parents=True)
+    (tmp_path / "res" / "qml" / "Main.qml").write_text("", encoding="utf-8")
+    (tmp_path / "app").mkdir()
+    exe = tmp_path / "app" / "gremlin_app.exe"
+    assert test_copy.resource_dir_for(exe) == tmp_path / "res"
+    other = tmp_path / "other" / "x" / "gremlin_app.exe"
+    assert test_copy.resource_dir_for(other) is None
+    monkeypatch.setattr(test_copy, "check_home", lambda h: h)  # tmp_path may be on C:
+    monkeypatch.setenv("USERPROFILE", str(tmp_path / "profile"))
+    monkeypatch.delenv("GREMLIN_RESOURCE_DIR", raising=False)
+    seen = {}
+
+    def fake_popen(command, **kw):
+        seen["env"] = kw["env"]
+        raise RuntimeError("stop here")
+
+    monkeypatch.setattr(test_copy.subprocess, "Popen", fake_popen)
+    with pytest.raises(RuntimeError, match="stop here"):
+        test_copy.start(tmp_path / "home", exe=exe)
+    assert seen["env"]["GREMLIN_RESOURCE_DIR"] == str(tmp_path / "res")
