@@ -271,19 +271,31 @@ class _Timed(_Fake):
 
 def test_long_calls_get_a_longer_wait(monkeypatch: pytest.MonkeyPatch) -> None:
     # Fails on the old code: the client's fixed 40 s wait cut perf.cpu with
-    # 60 s and a long replay short.
+    # 60 s short.
     fake = _Timed(result={})
     monkeypatch.setattr(server, "_connect", lambda: fake)
     asyncio.run(server.mcp.call_tool("gremlin_perf_cpu", {"seconds": 60}))
     assert fake.call_timeout_s >= 60
     assert fake.calls == [("perf.cpu", {"seconds": 60})]
+
+
+def test_a_replay_answers_at_once_and_its_status_is_read(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # 13 S148, answer 8 a: a replay outside test mode runs in the background,
+    # so the tool keeps the usual wait and reads the replay with status. Fails
+    # on the old code: the tool waited 31 min and had no status.
     fake = _Timed(result={})
     monkeypatch.setattr(server, "_connect", lambda: fake)
     asyncio.run(
         server.mcp.call_tool("gremlin_session_replay", {"path": "a", "confirm": True})
     )
-    assert fake.call_timeout_s >= 30 * 60
-    assert "_wait_s" not in fake.calls[0][1]
+    asyncio.run(server.mcp.call_tool("gremlin_session_replay", {"status": True}))
+    assert fake.call_timeout_s == 40.0
+    assert fake.calls == [
+        ("session.replay", {"path": "a", "confirm": True}),
+        ("session.replay", {"status": True}),
+    ]
 
 
 def test_window_open_takes_args(monkeypatch: pytest.MonkeyPatch) -> None:

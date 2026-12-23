@@ -1046,6 +1046,37 @@ fn wait_until_polls_a_read_call_and_lets_other_calls_run() {
     let _ = std::fs::remove_dir_all(dir);
 }
 
+// 13 S148 (answer 8 a): wait.until follows `session.replay {status: true}`, a call that
+// reads only with that argument. Fails on the old code: `reads_when` didn't exist (this test
+// did not compile there), and wait.until refused any call not read-only by its name.
+#[test]
+fn wait_until_polls_a_call_that_reads_with_an_argument() {
+    let dir = temp_dir("waitreadswhen");
+    let (api, _) = batch_api(&dir, None, Vec::new(), false);
+    api.register(
+        "t.both",
+        CallSpec::new("Writes, or reads with status.")
+            .reads_when("status")
+            .arg("status", Arg::new(ArgType::Bool)),
+        Arc::new(|args| Ok(json!({"running": args.get("status").is_none()}))),
+    );
+    let got = api.dispatch(
+        "wait.until",
+        Some(&json!({
+            "what": "t.both",
+            "args": {"status": true},
+            "field": "running",
+            "equals": false,
+        })),
+    );
+    assert_eq!(got["result"]["met"], true, "{got}");
+    for args in [json!({}), json!({"status": false})] {
+        let refused = api.dispatch("wait.until", Some(&json!({"what": "t.both", "args": args})));
+        assert_eq!(refused["code"], "refused", "{args}: {refused}");
+    }
+    let _ = std::fs::remove_dir_all(dir);
+}
+
 // Fails on the old code: wait.idle, the `wait: true` flag and api.batch didn't exist.
 #[test]
 fn wait_idle_the_wait_flag_and_the_batch() {

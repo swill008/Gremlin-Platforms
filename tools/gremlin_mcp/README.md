@@ -196,7 +196,7 @@ own `_tool` and `_call`. The control API guard reads both files.
 | gremlin_perf_frames | perf.frames | window, after |
 | gremlin_binding_explain | binding.explain | device, control, value |
 | gremlin_session_record | session.record | start or stop |
-| gremlin_session_replay | session.replay | path, expect, confirm |
+| gremlin_session_replay | session.replay | path, expect, confirm, status |
 | gremlin_bindings_stats | bindings.stats | start, stop or read |
 | gremlin_profile_diff | profile.diff | a, b |
 | gremlin_history_diff | history.diff | a, b |
