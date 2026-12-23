@@ -138,37 +138,84 @@ pub(crate) fn usable(ip: &IpAddr) -> bool {
     }
 }
 
-/// Whether Windows Firewall has an active inbound Allow rule for the program file `exe` (for
-/// UDP or any protocol). None when the rules can't be read.
+/// Whether Windows Firewall lets the program file `exe` receive UDP: an active inbound Allow
+/// rule for it (or with no program, which covers every program) and no matching Block rule,
+/// since Block wins. None when the rules can't be read.
 pub fn firewall_rule_for(exe: &Path) -> Option<bool> {
     let exe = exe.to_string_lossy().into_owned();
-    let mut found = false;
+    let (mut allowed, mut blocked) = (false, false);
     let read = for_each_rule(&mut |rule| {
-        found = rule_allows(rule, &exe);
-        !found
+        match rule_verdict(rule, &exe) {
+            Some(true) => allowed = true,
+            Some(false) => blocked = true,
+            None => {}
+        }
+        !blocked
     });
-    read.then_some(found)
+    read.then_some(allowed && !blocked)
 }
 
 /// One firewall rule's text (`v2.31|Action=Allow|Active=TRUE|Dir=In|Protocol=17|App=...|`):
-/// does it let `exe` receive UDP?
-pub(crate) fn rule_allows(rule: &str, exe: &str) -> bool {
-    let (mut allow, mut active, mut inbound, mut app, mut udp) = (false, false, false, false, true);
+/// Some(true) when it is an active inbound Allow for UDP covering `exe`, Some(false) when it
+/// is such a Block, None when it does not apply. A rule with no `App=` covers every program,
+/// unless it is tied to something else (Store app, service, users) or limited to ports or
+/// addresses; an `App=` value is expanded for `%NAME%` variables and compared without regard to case.
+pub(crate) fn rule_verdict(rule: &str, exe: &str) -> Option<bool> {
+    let (mut allow, mut active, mut inbound, mut udp) = (None, false, false, true);
+    let mut app = true;
+    let mut narrowed = false;
     for part in rule.split('|') {
         let Some((key, value)) = part.split_once('=') else {
             continue;
         };
         match key {
-            "Action" => allow = value.eq_ignore_ascii_case("Allow"),
+            "Action" => allow = Some(value.eq_ignore_ascii_case("Allow")),
             "Active" => active = value.eq_ignore_ascii_case("TRUE"),
             "Dir" => inbound = value.eq_ignore_ascii_case("In"),
-            "App" => app = same_file(value, exe),
+            "App" => app = same_file(&expand_variables(value), exe),
             // 17 is UDP, 256 is any protocol; no Protocol key also means any.
             "Protocol" => udp = matches!(value, "17" | "256"),
+            // Tied to a Store app, a service or users, or limited to ports or addresses.
+            "PFN" | "AppPkgId" | "Svc" | "LUAuth" | "RUAuth" | "LPort" | "LPort2_10" | "RPort"
+            | "RPort2_10" | "LA4" | "LA6" | "RA4" | "RA6" | "RA42" | "RA62" | "LA42" | "LA62" => {
+                narrowed = true
+            }
             _ => {}
         }
     }
-    allow && active && inbound && app && udp
+    if active && inbound && app && udp && !narrowed {
+        allow
+    } else {
+        None
+    }
+}
+
+/// `text` with each `%NAME%` replaced by that environment variable; an unknown name stays.
+pub(crate) fn expand_variables(text: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+    let mut rest = text;
+    while let Some(start) = rest.find('%') {
+        out.push_str(&rest[..start]);
+        let after = &rest[start + 1..];
+        match after.find('%') {
+            Some(end) => match std::env::var(&after[..end]) {
+                Ok(value) if end > 0 => {
+                    out.push_str(&value);
+                    rest = &after[end + 1..];
+                }
+                _ => {
+                    out.push('%');
+                    rest = after;
+                }
+            },
+            None => {
+                out.push('%');
+                rest = after;
+            }
+        }
+    }
+    out.push_str(rest);
+    out
 }
 
 fn same_file(a: &str, b: &str) -> bool {
