@@ -3360,3 +3360,6 @@ progress updates). Log those from now on so whole-batch quotes are measured.
 | 2026-12-23 | Compile check 7 after the wave 2 wording merges: fmt changed 12 files, 4 clippy lines clean, full crate suites: workspace 5775/13 failed, ui 1503/7, app 1576/5 (17 distinct, all wording pins or TEST-FIX items) | compile check + full crate suites, lead | ~12-20 min | 11 min | 12:15-12:26 |
 | 2026-12-23 | Side work (Sonnet x5): TRACE-KIND, MAP-CHECK (109 items), HELP-REVIEW, NOTES-REVIEW, then HELP-FIX and NOTES-FIX | agent docs / read-only reviews | rough guess 5-15 min each | 1-4 min each | 12:17-12:26 |
 | 2026-12-23 | Merge 8: tour/help-fix and tour/trace-kind (clean) | merge, lead | ~2 min | 1 min | 12:26 |
+| 2026-12-23 | WRITING-FIX (Sonnet): 19 Help + 9 What's New sentences split, one narrow test exception for the user's heading | docs agent | rough guess 6-12 min | 2 min | 12:27-12:29 |
+| 2026-12-23 | MAP-FIX (Haiku): MAP-CHECK list on 11 pages (line counts, stale paths) | map pass from a given list | rough guess 8-15 min | 2 min | 12:27-12:29 |
+| 2026-12-23 | Merge 9: tour/writing-fix and tour/map-fix (clean) | merge, lead | ~2 min | 1 min | 12:30 |
