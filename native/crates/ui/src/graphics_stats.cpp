@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // 01 S231: Qt's graphics statistics per window (see include/gremlin_ui_graphics_stats.h); the Rust
 // side is src/graphics_stats.rs. Asked for only (a window event while Memory > Windows is
-// ticked, or `perf.memory {windows}`): no signal is connected and nothing is kept between calls
+// selected, or `perf.memory {windows}`): no signal is connected and nothing is kept between calls
 // (off means off, S214).
 //
 // QRhi is Qt's semi-public graphics layer: its header lives under QtGui's private include folder

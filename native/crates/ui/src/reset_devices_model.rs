@@ -60,7 +60,7 @@ pub mod qobject {
         #[qinvokable]
         fn set_ticked(self: Pin<&mut ResetDevicesModel>, index: i32, on: bool);
 
-        /// Resets the ticked devices on a worker; the window stays live.
+        /// Resets the selected devices on a worker; the window stays live.
         #[qinvokable]
         fn start_reset(self: Pin<&mut ResetDevicesModel>);
     }
@@ -106,7 +106,7 @@ impl Default for ResetDevicesModelRust {
             game_lines: QStringList::default(),
             ticked_count: 0,
             plugged_count: 0,
-            summary: QString::from("0 of 0 plugged-in devices ticked"),
+            summary: QString::from("0 of 0 plugged-in devices selected"),
             running: false,
             done: false,
         }

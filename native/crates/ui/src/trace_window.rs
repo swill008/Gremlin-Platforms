@@ -111,7 +111,7 @@ pub struct Device {
     pub last_seen: Option<String>,
 }
 
-/// What is ticked on one device.
+/// What is selected on one device.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Ticks {
     pub all: bool,
@@ -168,9 +168,9 @@ pub trait TraceEnv: Send + Sync {
     fn screen_saver_ticked(&self) -> bool;
     fn window_ticked(&self) -> bool;
     fn timing_ticked(&self) -> bool;
-    /// The ticked OSC areas, in `OSC_AREAS` order.
+    /// The selected OSC areas, in `OSC_AREAS` order.
     fn osc_ticked(&self) -> Vec<String>;
-    /// The ticked Response Times parts, in `RESPONSE_PARTS` order.
+    /// The selected Response Times parts, in `RESPONSE_PARTS` order.
     fn response_ticked(&self) -> Vec<String>;
     fn set_device(&self, device: &str, on: bool);
     fn set_tick(&self, device: &str, kind: &str, index: i32, on: bool);
@@ -183,19 +183,19 @@ pub trait TraceEnv: Send + Sync {
     fn set_osc_all(&self, on: bool);
     fn set_response(&self, part: &str, on: bool);
     fn set_response_all(&self, on: bool);
-    /// The ticked Memory parts, in `MEMORY_PARTS` order.
+    /// The selected Memory parts, in `MEMORY_PARTS` order.
     fn memory_ticked(&self) -> Vec<String>;
     fn set_memory(&self, part: &str, on: bool);
     fn set_memory_all(&self, on: bool);
-    /// The ticked Qt categories, in `QT_CATEGORIES` order.
+    /// The selected Qt categories, in `QT_CATEGORIES` order.
     fn qt_categories_ticked(&self) -> Vec<String>;
     fn set_qt_category(&self, category: &str, on: bool);
     fn set_qt_categories_all(&self, on: bool);
     /// True while `QT_LOGGING_RULES` is set outside the program (01 S219).
     fn qt_rules_outside(&self) -> bool;
-    /// The ticked rows of 01 S225 by key (`Row::key`), in `Row::ALL` order.
+    /// The selected rows of 01 S225 by key (`Row::key`), in `Row::ALL` order.
     fn rows_ticked(&self) -> Vec<String>;
-    /// Ticks or unticks the row with that key; an unknown key changes nothing.
+    /// Selects or clears the row with that key; an unknown key changes nothing.
     fn set_row(&self, row: &str, on: bool);
     fn clear_view(&self);
     /// Empties trace.log in place (trace.log.1 stays): "" when done, else why not.
@@ -685,7 +685,7 @@ impl TraceView {
     }
 
     /// Selects or clears the row with that key, through the row's own setter (a click and
-    /// `liveLog.trace.tick` take this one path); an unknown key changes nothing.
+    /// `liveLog.trace.select` take this one path); an unknown key changes nothing.
     pub fn tick_row(&mut self, key: &str, on: bool) {
         let Some(row) = self.tree.row(key).cloned() else {
             return;

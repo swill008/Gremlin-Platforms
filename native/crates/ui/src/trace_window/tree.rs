@@ -361,7 +361,7 @@ impl TraceTree {
                 "qt-category",
             ),
             if env.qt_rules_outside() {
-                "QT_LOGGING_RULES is set outside the program and overrides these ticks"
+                "QT_LOGGING_RULES is set outside the program and overrides these selections"
             } else {
                 "Qt's own memory and speed lines, written to qt.log"
             },

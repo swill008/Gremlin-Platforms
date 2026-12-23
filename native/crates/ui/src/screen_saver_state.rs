@@ -693,7 +693,7 @@ impl ScreenSaverState {
         }
     }
 
-    /// Saves the list; the core gets the ticked set (S28).
+    /// Saves the list; the core gets the selected set (S28).
     fn save_wake(&mut self, be: &dyn ScreenSaverBackend) {
         let stored = Value::Array(w::stored_wake_rows(&self.wake.rows));
         let changed = stored != be.value(w::WAKE_PC);

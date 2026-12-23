@@ -8,7 +8,7 @@
 //! reported".
 //!
 //! Core writes the lines and owns their text. The read runs only when core asks (an event while
-//! Windows is ticked, or `perf.memory {windows}`): nothing is connected or kept between reads.
+//! Windows is selected, or `perf.memory {windows}`): nothing is connected or kept between reads.
 
 // cxx-qt's generated bridge code holds `unsafe` blocks and `extern` blocks; this file has no
 // hand-written unsafe.

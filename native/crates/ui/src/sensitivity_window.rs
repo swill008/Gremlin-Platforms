@@ -20,7 +20,7 @@
 //! Every method that is a slot or a property getter has the same name in snake
 //! case. Signals the model emits are counted in [`Rules::signals`] so the model can
 //! emit them again in the same order; the trace lines it writes are collected in
-//! [`Rules::trace`] (the model drains them when the Window row is ticked).
+//! [`Rules::trace`] (the model drains them when the Window row is selected).
 
 use gremlin_actions::math::{
     clamp_curvature, clamp_output_range, py_max, py_min, response_value, sensitivity,

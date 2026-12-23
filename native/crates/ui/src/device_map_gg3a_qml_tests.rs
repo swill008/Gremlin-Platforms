@@ -9,7 +9,7 @@
 //!   again each time its menu opens (`cmdRev`).
 //! - 65: `qml/RigPropsPanel.qml` scrolls to the picture's Look sliders.
 //! - 71: the message is at the right of the status bar and goes with the next action or device.
-//! - 73 (07 S133, S135): a ticked menu row keeps its key; the Edit menu greys, not hides.
+//! - 73 (07 S133, S135): a selected menu row keeps its key; the Edit menu greys, not hides.
 //! - 74 (07 S2): the window opens on the device it was last on.
 //!
 //! Each test runs alone in a child copy of the test program (the one-application-per-process
@@ -432,7 +432,7 @@ fn the_message_sits_in_the_status_bar() {
     );
 }
 
-// ---- 73: a ticked row keeps its key; Edit greys, not hides ------------------------------------
+// ---- 73: a selected row keeps its key; Edit greys, not hides ------------------------------------
 
 fn tick_qml() -> String {
     let src =

@@ -2,7 +2,7 @@
 
 //! Export / Import Device fixes, agent X5 (D-XI-FIXES): the destination name, the question
 //! before replacing, the refusal before the autosave, the export that belongs to the
-//! backend, the plan given back, the size for the ticked modes. The window's own QML is
+//! backend, the plan given back, the size for the selected modes. The window's own QML is
 //! pinned by its source here only where it can't be run; X6's tests drive it.
 
 use super::tests::Fake;
@@ -151,7 +151,7 @@ fn pack_done_tells_the_kept_result_once() {
     assert_eq!(r.take_events(), vec![Event::PackExportingChanged]);
 }
 
-/// Old code gave the size of the files, leaving out the wires of the ticked modes.
+/// Old code gave the size of the files, leaving out the wires of the selected modes.
 #[test]
 fn the_size_is_asked_for_the_ticked_modes() {
     let mut sc = base();

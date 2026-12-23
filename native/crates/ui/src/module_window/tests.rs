@@ -868,7 +868,7 @@ fn the_view_text_matches_python() {
     }
 }
 
-// ---- Show disconnected (03 S81, S88, S90a, S96, Q10; the Home band's tick box) ---------------
+// ---- Show disconnected (03 S81, S88, S90a, S96, Q10; the Home band's checkbox) ---------------
 
 /// One plugged-in stick, and a pedal set seen before that isn't plugged in.
 fn gone_tables() -> Value {
@@ -1065,7 +1065,7 @@ fn the_home_band_has_show_disconnected_right_after_compact_view() {
     let compact = page.find("text: \"Compact view\"").expect("Compact view");
     let show = page
         .find("text: \"Show disconnected\"")
-        .expect("Show disconnected tick box");
+        .expect("Show disconnected checkbox");
     let layout = page
         .find("objectName: \"homeLayoutLabel\"")
         .expect("Layout label");
@@ -1225,7 +1225,7 @@ fn home_follows_the_three_view_settings_changed_in_options() {
             reload: false
         }
     );
-    // Show disconnected: the tick box and the card list.
+    // Show disconnected: the checkbox and the card list.
     st.write(CFG_COMPACT, json!(false));
     st.write(CFG_SHOW_DISCONNECTED, json!(false));
     assert_eq!(

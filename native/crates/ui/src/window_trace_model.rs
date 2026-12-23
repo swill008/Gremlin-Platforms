@@ -400,8 +400,8 @@ pub fn set_trim_after_close(on: bool) {
 
 static OPENS: Mutex<opens::Opens> = Mutex::new(opens::Opens::new());
 
-/// A QML step event, kept for the open's one line when it is an open step and the part is ticked
-/// (one check per event: not an open step, nothing; Tracing off or the part unticked, nothing).
+/// A QML step event, kept for the open's one line when it is an open step and the part is selected
+/// (one check per event: not an open step, nothing; Tracing off or the part cleared, nothing).
 fn open_event(id: &str, event: opens::Event<'_>) {
     open_event_in(gremlin_core::trace::global(), &OPENS, id, event);
 }

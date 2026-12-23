@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! Result maps for QML and the cleaning of what QML hands in (`setSettings`, `_moves`, the
-//! ticked guids), and the saved-profile maps.
+//! selected guids), and the saved-profile maps.
 
 use gremlin_core::library::PARTS;
 use serde_json::{json, Map, Value};
@@ -85,7 +85,7 @@ pub fn moves(moves: &Value) -> Option<Vec<(i64, i64)>> {
     Some(out)
 }
 
-/// The ticked guids as the owners take them: `[str(g) for g in guids if str(g)]`.
+/// The selected guids as the owners take them: `[str(g) for g in guids if str(g)]`.
 pub fn clean_guids(guids: &[Value]) -> Vec<String> {
     guids.iter().map(py_str).filter(|g| !g.is_empty()).collect()
 }

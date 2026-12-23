@@ -388,7 +388,7 @@ fn ticks(m: &Input) -> Vec<bool> {
     m.rows.iter().map(|r| r.claimed).collect()
 }
 
-// Gripe 80: Tick All and Clear All are one Undo step each and change only the screen.
+// Gripe 80: Select All and Clear All are one Undo step each and change only the screen.
 // (Fails on the old code: there is no set_all_claimed, so the file does not even compile.)
 #[test]
 fn tick_all_and_clear_all_are_one_undo_step_each() {
@@ -474,7 +474,7 @@ fn an_unplugged_stick_with_a_list_can_be_edited_and_saved() {
     m.set_claimed(1, false);
     m.set_friendly(1, "Fire 2");
     let input = m.save_input();
-    // Axis 2 stays ticked, button 3 is unticked, and the name is the one changed here.
+    // Axis 2 stays selected, button 3 is cleared, and the name is the one changed here.
     assert_eq!(input.axes, vec![2]);
     assert!(input.buttons.is_empty());
     assert_eq!(
@@ -566,7 +566,7 @@ fn plugging_in_keeps_the_edits_on_screen() {
     assert!(!button3.claimed);
     assert_eq!(text_or_empty(&button3.friendly), "Trigger");
     // Only the name changed here is written; Undo steps from before the merge still work and
-    // leave the new rows as the file has them (not ticked).
+    // leave the new rows as the file has them (not selected).
     assert_eq!(
         m.save_input().edited,
         vec![("button:3".to_owned(), "Trigger".to_owned())]
@@ -603,7 +603,7 @@ fn unplugging_keeps_the_list_and_save() {
     );
     assert!(m.shows_not_connected());
     assert_eq!(m.save_blocked_reason(), "");
-    // Button 1 was ticked on screen (the second row), nothing else.
+    // Button 1 was selected on screen (the second row), nothing else.
     assert_eq!(m.save_input().buttons, vec![1]);
     assert!(m.save_input().axes.is_empty());
 }

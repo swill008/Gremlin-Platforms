@@ -509,7 +509,7 @@ impl qobject::DriversModel {
             .rust_mut()
             .st
             .set_axis(i64::from(index), &name.to_string(), on);
-        // Always: a refused untick makes the view re-read the tick.
+        // Always: a refused clear makes the view re-read the tick.
         self.settle();
     }
 

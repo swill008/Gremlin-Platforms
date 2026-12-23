@@ -68,8 +68,8 @@ fn the_device_list_holds_the_logical_device_and_is_offered_there() {
     assert!(choose.contains("openLogicalDevice()"), "{choose}");
 }
 
-/// 80: Undo and Redo stay with the left buttons; Tick All and Clear All sit at the right.
-/// Old source: the Undo bar filled the width, so Cancel and Save Module sat beside Tick All.
+/// 80: Undo and Redo stay with the left buttons; Select All and Clear All sit at the right.
+/// Old source: the Undo bar filled the width, so Cancel and Save Module sat beside Select All.
 #[test]
 fn module_setup_bottom_row_matches_the_picture() {
     let src = src(include_str!("../../../../qml/DialogConfigureModule.qml"));

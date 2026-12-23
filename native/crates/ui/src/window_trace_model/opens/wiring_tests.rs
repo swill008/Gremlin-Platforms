@@ -59,7 +59,7 @@ fn a_window_open_with_the_tick_writes_one_response_line() {
     assert!(lines[0].contains("first frame"), "{lines:?}");
 }
 
-// Off means off: unticked, or Tracing off, nothing is kept or written.
+// Off means off: cleared, or Tracing off, nothing is kept or written.
 #[test]
 fn unticked_or_tracing_off_keeps_and_writes_nothing() {
     for (on, ticked) in [(true, false), (false, true)] {

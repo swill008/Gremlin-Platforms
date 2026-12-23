@@ -40,7 +40,7 @@ pub fn hold_now_line(hold: &str, program: &str) -> String {
 }
 
 /// `snapshot_lines`: every setting, the hold in effect, the Devices by name with each one's
-/// choice, the ticked Wake PC devices and the Ignore lists.
+/// choice, the selected Wake PC devices and the Ignore lists.
 pub fn snapshot_lines(s: &Snapshot<'_>) -> Vec<String> {
     let wait = |seconds: i64| {
         if seconds != 0 {
@@ -91,7 +91,7 @@ pub fn snapshot_lines(s: &Snapshot<'_>) -> Vec<String> {
         })
         .collect();
     lines.push(format!(
-        "Wake PC ticked: {}",
+        "Wake PC selected: {}",
         if ticked.is_empty() {
             "none".into()
         } else {

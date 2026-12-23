@@ -164,7 +164,7 @@ fn greyed_controls_name_their_reason_through_the_shared_handler() {
         style.contains("readonly property string stopToEdit: \"Stop the profile to change this.\"")
     );
 
-    // Options during a Run (Startup Mode, macro delay, its tick box, the vJoy switch and
+    // Options during a Run (Startup Mode, macro delay, its checkbox, the vJoy switch and
     // initial values), and the macro delay that follows the Options default.
     let general = src(include_str!("../../../../qml/ProfileSettingsGeneral.qml"));
     assert!(general.contains("DisabledReason { target: _startupBox; reason: Style.stopToEdit }"));

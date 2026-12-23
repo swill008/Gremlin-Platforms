@@ -98,7 +98,7 @@ pub trait Cards {
     fn physical_devices(&self) -> Vec<PhysicalDevice>;
     fn vjoy_devices(&self) -> Vec<VJoyDevice>;
     /// Every input device with a module file that is not in [`physical_devices`](Self::physical_devices)
-    /// (03 S96): the cards Home shows while Show disconnected is ticked. The Keyboard, OSC,
+    /// (03 S96): the cards Home shows while Show disconnected is selected. The Keyboard, OSC,
     /// the Logical Device, vJoy and Xbox are never listed here.
     fn disconnected_devices(&self) -> Vec<DisconnectedDevice>;
     /// `store.card_key(name)`.
@@ -723,7 +723,7 @@ impl Home {
         }
 
         // Devices seen before that are not plugged in (03 S96): a greyed card each, in the
-        // saved order like the others, while Show disconnected is ticked. A hidden one stays
+        // saved order like the others, while Show disconnected is selected. A hidden one stays
         // hidden; its name is listed with the other hidden cards.
         if show_disconnected(st) {
             for gone in be.disconnected_devices_in(&reads) {

@@ -9,7 +9,7 @@
 //! twins, open and closed devices), the selection ([`Library::pick`]), the device and saved
 //! setup details QML reads ([`Library::details`]), the status line, the lookups (find a device,
 //! newest setup, the owners' target, Home card key), the Result map ([`result`]) and the
-//! cleaning of what QML hands in (`setSettings`, `moves`, the ticked guids).
+//! cleaning of what QML hands in (`setSettings`, `moves`, the selected guids).
 //!
 //! What is not here ("model/async", parts 2-3): the ticketed worker operations (start,
 //! finish, done), the replan timers and plans, the History group of Remove

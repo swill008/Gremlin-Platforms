@@ -327,7 +327,7 @@ fn the_memory_and_qt_categories_rows_tick_through_the_backend() {
 
 #[test]
 fn the_seven_rows_tick_through_the_backend() {
-    // 01 S225: unticked by default; ticked by key on the tracer (which saves them, tested in
+    // 01 S225: cleared by default; selected by key on the tracer (which saves them, tested in
     // core::trace::rows::tests); an unknown key changes nothing.
     let r = rig("rows");
     assert!(r.backend.rows_ticked().is_empty());

@@ -1015,7 +1015,7 @@ impl<B: HardwareBackend> super::control_layout::ControlLayout<HardwarePage<B>> {
             return;
         }
         // Plugged in or unplugged with a module (D-OFFLINE-EDIT): the owner of the controls
-        // answers with another list (the stick's own, or the ticked ones), so the rows' places
+        // answers with another list (the stick's own, or the selected ones), so the rows' places
         // follow it. A device that is gone with no module keeps its rows until reload.
         let now = if pytext::lower(&guid) == "unknown" {
             None

@@ -16,7 +16,7 @@ const ENTRY_TITLES: &[(&str, &str)] = &[
     ("mirror-pictures", "Mirror images"),
     ("gaming-only", "Gaming devices only"),
     ("ui-scale", "UI scale"),
-    ("refresh-axis-on-activation", "Refresh axes when Run starts"),
+    ("refresh-axis-on-activation", "Refresh axes when the profile starts"),
     ("keep-days", "Days to keep changes"),
     ("max-megabytes", "Largest history file (MB)"),
     ("disable-windows-scaling", "Ignore Windows display scaling"),

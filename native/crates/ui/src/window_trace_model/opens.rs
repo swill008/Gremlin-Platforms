@@ -11,7 +11,7 @@
 //! sits in front of them, and the QML profiler needs the debug server, which the program does not
 //! run unasked. The line ends after the steps (the spec's answer to a failed check).
 //!
-//! The records are kept only while the part is ticked ([`super::open_event`] asks before it calls
+//! The records are kept only while the part is selected ([`super::open_event`] asks before it calls
 //! here); an open that never reaches its first frame (the window was hidden or closed) is dropped.
 
 use std::time::Duration;
