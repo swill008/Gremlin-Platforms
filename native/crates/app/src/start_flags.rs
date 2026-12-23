@@ -461,6 +461,12 @@ pub(crate) fn set_next_start(next: NextStart) {
     *NEXT_START.lock().unwrap_or_else(PoisonError::into_inner) = Some(next);
 }
 
+/// Forgets what [`set_next_start`] kept: a quit that is not a restart (or a restart called off)
+/// leaves nothing for a later start.
+pub(crate) fn clear_next_start() {
+    drop(take_next_start());
+}
+
 /// What [`set_next_start`] kept (taken: read once).
 pub(crate) fn take_next_start() -> Option<NextStart> {
     NEXT_START

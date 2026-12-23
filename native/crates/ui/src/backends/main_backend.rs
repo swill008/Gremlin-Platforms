@@ -161,6 +161,11 @@ pub trait ProgramPort: Send + Sync {
     fn open_folder(&self, folder: &str);
     /// `Backend.restart_on_exit = restart` (read by `main()` after the event loop).
     fn set_restart_on_exit(&self, restart: bool);
+    /// Whether the QML debug server is on in this copy (01 S241).
+    fn qml_debug_on(&self) -> bool;
+    /// Keeps what the next start gets from the Debug menu's QML Debug Server item: the server
+    /// on with the default services and connection, or none (01 S241).
+    fn set_next_start_qml_debug(&self, on: bool);
     /// `audio_player.AudioPlayer().refresh()`.
     fn refresh_audio(&self);
     /// `trace.screen_saver(text)`.
@@ -484,6 +489,13 @@ impl BackendLink for RustBackendLink {
     }
     fn set_restart_on_exit(&self, restart: bool) -> Result<(), MainError> {
         self.ports.program.set_restart_on_exit(restart);
+        Ok(())
+    }
+    fn qml_debug_on(&self) -> Result<bool, MainError> {
+        Ok(self.ports.program.qml_debug_on())
+    }
+    fn set_next_start_qml_debug(&self, on: bool) -> Result<(), MainError> {
+        self.ports.program.set_next_start_qml_debug(on);
         Ok(())
     }
     fn emit_config_changed(&self) -> Result<(), MainError> {

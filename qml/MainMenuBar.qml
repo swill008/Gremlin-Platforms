@@ -126,6 +126,7 @@ ThemedMenuBar {
 
         ThemedMenuItem { command: "debug.liveLog" }
         ThemedMenuItem { command: "debug.tracing" }
+        ThemedMenuItem { command: "debug.qmlDebugServer" }
         ThemedMenuItem { command: "debug.saveWindowState" }
     }
 

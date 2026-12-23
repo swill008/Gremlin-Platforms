@@ -181,6 +181,19 @@ function commandList() {
           keywords: "trace controls stick vjoy hidhide out of step",
           checked: function() { return _tracing.on },
           run: function() { _tracing.toggle() } },
+        // The QML debug server (01 S241): ticked means the program is running with it on.
+        // Ticking restarts with it on (the default services and connection), unticking
+        // restarts without it; the same unsaved-work question as a restart. The next
+        // start's flags are kept only for this restart (a quit called off clears them).
+        { id: "debug.qmlDebugServer", text: "QML Debug Server", group: "Debug",
+          keywords: "qml debug server profiler inspector qt creator",
+          checked: function() { return !!(backend && backend.qmlDebugOn) },
+          run: function() {
+              if (!backend)
+                  return
+              backend.setNextStartQmlDebug(!backend.qmlDebugOn)
+              quitGremlin(true, false)
+          } },
         // The main window's state to system.log (01 S178): changes nothing.
         { id: "debug.saveWindowState", text: "Save Window State", group: "Debug",
           keywords: "window tray pages blank state trace",

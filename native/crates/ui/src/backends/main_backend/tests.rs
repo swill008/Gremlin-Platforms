@@ -200,6 +200,12 @@ impl ProgramPort for Program {
         lock(&self.log).push(format!("open_folder:{folder}"));
     }
     fn set_restart_on_exit(&self, _: bool) {}
+    fn qml_debug_on(&self) -> bool {
+        lock(&self.log).iter().any(|l| l == "next_qml_debug:true")
+    }
+    fn set_next_start_qml_debug(&self, on: bool) {
+        lock(&self.log).push(format!("next_qml_debug:{on}"));
+    }
     fn refresh_audio(&self) {
         lock(&self.log).push("refresh_audio".into());
     }
@@ -669,4 +675,16 @@ fn paths_follow_links_and_the_stored_case_as_python_resolve_does() {
     assert_eq!(Value::from(out), recent_case["out"]);
     std::fs::remove_dir(root.join("link")).unwrap();
     std::fs::remove_dir_all(&root).unwrap();
+}
+
+// 01 S241: the Debug menu's QML Debug Server item reaches the program through the link: the
+// tick reads the program's state, and ticking keeps what the next start gets. Old code: the link
+// had neither call (fails to compile).
+#[test]
+fn the_qml_debug_server_item_goes_to_the_program() {
+    let rig = rig();
+    assert!(!rig.link.qml_debug_on().unwrap());
+    rig.link.set_next_start_qml_debug(true).unwrap();
+    assert_eq!(*lock(&rig.log), vec!["next_qml_debug:true"]);
+    assert!(rig.link.qml_debug_on().unwrap());
 }

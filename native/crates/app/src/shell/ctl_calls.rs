@@ -415,7 +415,7 @@ fn register_batch_1(api: &Arc<ControlApi>, parts: &Arc<Parts>) {
             program_calls::restart_with(&parts, args, "qml.debug.start", next, &api)
         })
     };
-    super::qml_debug_calls::register(api, parts.test_mode, restart_with);
+    super::qml_debug_calls::register(api, parts.test_mode, restart_with, parts.backend);
     add(
         "program.version",
         CallSpec::new("The program's version, release, commit, build time and API version.")

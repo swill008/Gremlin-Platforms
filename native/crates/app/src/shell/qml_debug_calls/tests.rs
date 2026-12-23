@@ -38,6 +38,7 @@ impl Fake {
 
 type Asked = Arc<Mutex<Vec<NextStart>>>;
 type Started = Arc<Mutex<Vec<Services>>>;
+type Changes = Arc<Mutex<u32>>;
 
 /// A server on at `address`, started now.
 fn started(services: &Services, address: &str) -> QmlDebugStatus {
@@ -54,6 +55,14 @@ fn started(services: &Services, address: &str) -> QmlDebugStatus {
 /// The API with both calls, a restart that records the next start it was given and `fake` for
 /// the running copy (its starts recorded).
 fn api_with(test_mode: bool, fake: Fake) -> (Arc<ControlApi>, Asked, Started) {
+    let (api, asked, starts, _) = api_changes(test_mode, fake);
+    (api, asked, starts)
+}
+
+/// [`api_with`] that also counts the window being told the server started.
+fn api_changes(test_mode: bool, fake: Fake) -> (Arc<ControlApi>, Asked, Started, Changes) {
+    let changes: Changes = Arc::new(Mutex::new(0));
+    let told = Arc::clone(&changes);
     let api = ControlApi::new(Arc::new(SystemClock), || true, "test");
     let asked = Arc::new(Mutex::new(Vec::new()));
     let kept = Arc::clone(&asked);
@@ -67,6 +76,7 @@ fn api_with(test_mode: bool, fake: Fake) -> (Arc<ControlApi>, Asked, Started) {
             seen.lock().unwrap().push(services.clone());
             answer.clone().map(|address| started(services, &address))
         }),
+        changed: Arc::new(move || *told.lock().unwrap() += 1),
     };
     register_with(
         &api,
@@ -77,7 +87,7 @@ fn api_with(test_mode: bool, fake: Fake) -> (Arc<ControlApi>, Asked, Started) {
         }),
         now,
     );
-    (api, asked, starts)
+    (api, asked, starts, changes)
 }
 
 /// [`api_with`] for a copy started without `--qml-debug-ready`.
@@ -295,4 +305,25 @@ fn now_while_on_starts_nothing_and_a_failed_start_is_failed() {
     assert_eq!(got["code"], "failed", "{got}");
     assert!(got["error"].as_str().unwrap().contains("127.0.0.1"));
     assert_eq!(starts.lock().unwrap().len(), 1);
+}
+
+// 01 S241: a start in the running copy tells the window once, so its footer line and menu tick
+// follow; a server already on, a failed start and a refusal tell it nothing. On the old code
+// `Now` had no `changed` (this does not compile there) and nothing told the window.
+#[test]
+fn an_in_place_start_tells_the_window_once() {
+    let (api, _, _, changes) = api_changes(false, Fake::ready());
+    let args = json!({"now": true, "confirm": true});
+    api.dispatch("qml.debug.start", Some(&args));
+    assert_eq!(*changes.lock().unwrap(), 1);
+    let (api, _, _, changes) = api_changes(false, Fake::ready());
+    api.dispatch("qml.debug.start", Some(&json!({"now": true})));
+    assert_eq!(*changes.lock().unwrap(), 0, "refused: nothing started");
+    let failing = Fake {
+        answer: Err("no port".into()),
+        ..Fake::ready()
+    };
+    let (api, _, _, changes) = api_changes(false, failing);
+    api.dispatch("qml.debug.start", Some(&args));
+    assert_eq!(*changes.lock().unwrap(), 0, "failed: still off");
 }
