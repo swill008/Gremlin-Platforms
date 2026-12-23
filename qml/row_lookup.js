@@ -11,7 +11,7 @@
 // answer even when another row has that text as a name. Otherwise the shown
 // names are compared, and a name that fits several rows is refused, listing
 // their keys, so a click never lands on "the first one". No window finds its
-// rows its own way (test/parity_ui/test_row_lookup.py fails on one that does).
+// rows its own way (test/unit/test_row_lookup.py fails on one that does).
 //
 //   rows    an array of anything
 //   keyOf   function(row) -> the row's key (a string; "" for none)

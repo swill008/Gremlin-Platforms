@@ -53,7 +53,6 @@ _OTHER_OWNERS = {
     "helper/src/runner.rs",
     "input_tester/src/pytext.rs",
     "os_win/src/event_extract/rules.rs",
-    "ui/src/backends/hardware_host.rs",
     "ui/src/backends/modules/python_text.rs",
 }
 _OWNER = "core/src/naming.rs"

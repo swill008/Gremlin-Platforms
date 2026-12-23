@@ -153,6 +153,16 @@ def test_the_user_named_texts_cut_with_dots_and_a_tool_tip() -> None:
             ),
         ),
         (
+            "LibraryBefore.qml",
+            (
+                'objectName: "libraryBeforeOutput:"',
+                "Layout.maximumWidth: Style.dp(360)",
+                "elide: Text.ElideRight",
+                "_outputShown.truncated",
+                "ToolTip.text: displayText",
+            ),
+        ),
+        (
             "SensitivityBottomBar.qml",
             (
                 'objectName: "sensitivityRemove"',
