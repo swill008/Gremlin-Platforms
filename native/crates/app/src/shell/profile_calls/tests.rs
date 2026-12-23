@@ -416,10 +416,11 @@ impl MainThread for Frozen {
 
 /// 01 S254: Save Diagnostics' Running now reads `state` from any thread. The window's own fields
 /// (profile, title, unsaved, run, paused, mode) come through one hop to the window's thread;
-/// a window thread that doesn't answer within the limit leaves them null with the reason, and
-/// the engine's part and how the previous run ended are there either way. Fails on the old
-/// code: there was no `state_now`, so the Running now file had the engine's part only (it
-/// doesn't compile there).
+/// a window thread that doesn't answer within the limit leaves the engine's own six facts with
+/// the reason (REVIEW-DIAG3 3: no nulls over what the engine knew), and the engine's part and
+/// how the previous run ended are there either way. Fails on the old code: there was no
+/// `state_now`, so the Running now file had the engine's part only (it doesn't compile there);
+/// the code before REVIEW-DIAG3 3 wrote null over the engine's six facts.
 #[test]
 fn the_running_now_state_reads_the_windows_fields_through_a_bounded_hop() {
     let w = world("ctl-state-now");
@@ -449,9 +450,19 @@ fn the_running_now_state_reads_the_windows_fields_through_a_bounded_hop() {
         &frozen,
         limit,
     );
-    for field in WINDOW_FIELDS {
-        assert_eq!(late[field], Value::Null, "{field}: {late}");
+    let own = engine.state();
+    for field in [
+        "profile",
+        "profile_name",
+        "unsaved",
+        "run",
+        "paused",
+        "mode",
+    ] {
+        assert!(!own[field].is_null(), "{field}: {own}");
+        assert_eq!(late[field], own[field], "{field}: {late}");
     }
+    assert_ne!(late["profile"], "C:\\profiles\\one.xml", "{late}");
     assert_eq!(
         late["window_error"], "The window's own facts took over 0.05 s and wasn't done.",
         "{late}"

@@ -8,7 +8,7 @@
 //! (01 S254) are read in [`running`].
 
 use std::path::{Path, PathBuf};
-use std::sync::{Arc, Weak};
+use std::sync::{Arc, OnceLock, Weak};
 use std::time::Duration;
 
 use gremlin_core::device_pack::PackExport;
@@ -375,6 +375,20 @@ fn state_text(tracer: &trace::Tracer) -> String {
         text.push('\n');
     }
     text
+}
+
+/// The program's facts for Save Diagnostics, for the reads `support.bundle` makes after its hop
+/// to the window's thread (Running now, 01 S254); set once by `install_diagnostics`.
+static PROGRAM_SOURCE: OnceLock<Arc<ProgramDiagSource>> = OnceLock::new();
+
+/// `install_diagnostics` made the program's facts (the first call wins).
+pub(crate) fn set_program_source(source: Arc<ProgramDiagSource>) {
+    let _ = PROGRAM_SOURCE.set(source);
+}
+
+/// The program's facts for Save Diagnostics; none before `install_diagnostics`.
+pub(crate) fn program_source() -> Option<&'static ProgramDiagSource> {
+    PROGRAM_SOURCE.get().map(Arc::as_ref)
 }
 
 /// `<data folder>/tester` (`input_tester_link.tester_dir`).

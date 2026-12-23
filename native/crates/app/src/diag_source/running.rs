@@ -187,10 +187,18 @@ fn from_call(
 }
 
 /// The `state` call's answer (the version, profile, Run, mode, tracing, Health count, the
-/// window's own fields and how the previous run ended).
+/// window's own fields and how the previous run ended). The open profile's name and path are
+/// profile details (01 S254), so the short text says only that a profile is open (the window
+/// always holds one, a new one has no path yet) and whether it is running.
 fn state(read: &CallRead) -> RunningSection {
     from_call("state", read, |answer| {
-        format!("Run: {}", answer["run"].as_str().unwrap_or("unknown"))
+        let run = match answer["run"].as_str() {
+            Some("running") => "it is running",
+            Some("starting") => "it is starting",
+            Some("stopped") => "it isn't running",
+            _ => "whether it is running isn't known",
+        };
+        format!("A profile is open; {run}.")
     })
 }
 

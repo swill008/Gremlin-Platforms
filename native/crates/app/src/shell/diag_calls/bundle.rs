@@ -5,7 +5,8 @@
 use super::{bad, flag, not_ready, Parts};
 use gremlin_core::control::{CallError, Code, ControlApi, Handler};
 use gremlin_core::sync::lock;
-use gremlin_ui::diagnostics_window::Plan;
+use gremlin_os_win::diagnostics::DiagSource;
+use gremlin_ui::diagnostics_window::{DiagnosticsBackend, Plan};
 use serde_json::{json, Map, Value};
 use std::path::Path;
 use std::sync::{Arc, Mutex, Weak};
@@ -119,25 +120,13 @@ pub(super) fn support_bundle(
             Code::Refused,
         ));
     }
-    // What the zip holds is read on the main thread (the open profile and the window state).
-    let slot: Arc<Mutex<Option<Plan>>> = Arc::new(Mutex::new(None));
-    let hop: Handler = {
-        let (slot, backend) = (Arc::clone(&slot), Arc::clone(&backend));
-        Arc::new(move |_| match backend.collect(include_profile) {
-            Some(plan) => {
-                *lock(&slot) = Some(plan);
-                Ok(Value::Null)
-            }
-            None => Err(CallError::failed(
-                "Diagnostics: collecting the facts failed.",
-            )),
-        })
-    };
-    let left = api.time_left(gremlin_core::control::DEFAULT_TIMEOUT);
-    api.on_main("support.bundle", hop, Map::new(), left)?;
-    let plan = lock(&slot)
-        .take()
-        .ok_or_else(|| CallError::failed("Diagnostics: nothing was collected."))?;
+    let source = crate::diag_source::program_source();
+    let plan = collect(
+        &api,
+        &backend,
+        include_profile,
+        source.map(|s| s as &dyn DiagSource),
+    )?;
     let files = zip_files(&plan);
     let privacy = privacy_of(&plan);
     let profile_included = plan_has_profile(&plan);
@@ -171,6 +160,43 @@ pub(super) fn support_bundle(
         Some((false, text)) => Err(CallError::failed(text)),
         None => Err(CallError::failed(backend.failure_text(&shown))),
     }
+}
+
+/// What the zip holds: the plan is collected on the window's thread (the open profile and the
+/// window state), then Running now is read into it here, after the hop, because its reads can
+/// wait (a stack sample of every thread, HidHide, OSC) and the window's thread is never held by
+/// them (01 S254). `running` is the program's facts; none leaves Running now out.
+fn collect(
+    api: &ControlApi,
+    backend: &Arc<dyn DiagnosticsBackend>,
+    include_profile: bool,
+    running: Option<&dyn DiagSource>,
+) -> Result<Plan, CallError> {
+    let slot: Arc<Mutex<Option<Plan>>> = Arc::new(Mutex::new(None));
+    let hop: Handler = {
+        let (slot, backend) = (Arc::clone(&slot), Arc::clone(backend));
+        Arc::new(move |_| match backend.collect(include_profile) {
+            Some(plan) => {
+                *lock(&slot) = Some(plan);
+                Ok(Value::Null)
+            }
+            None => Err(CallError::failed(
+                "Diagnostics: collecting the facts failed.",
+            )),
+        })
+    };
+    let left = api.time_left(gremlin_core::control::DEFAULT_TIMEOUT);
+    api.on_main("support.bundle", hop, Map::new(), left)?;
+    let mut plan = lock(&slot)
+        .take()
+        .ok_or_else(|| CallError::failed("Diagnostics: nothing was collected."))?;
+    if let (Some(zip), Some(source)) = (
+        plan.downcast_mut::<gremlin_os_win::diagnostics::Plan>(),
+        running,
+    ) {
+        zip.read_running_now(source);
+    }
+    Ok(plan)
 }
 
 /// The entry names of the zip a plan makes, text and binary (the .gmap exports and window
