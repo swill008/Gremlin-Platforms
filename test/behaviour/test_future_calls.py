@@ -958,6 +958,40 @@ def test_session_replay_writes_a_missing_expectation_file_then_compares(
     assert again["expect"] == "compared" and again["difference"] is None
 
 
+def test_session_replay_of_two_taps_with_clock_steps_matches_every_time(
+    gremlin: Gremlin, tmp_path: pathlib.Path
+) -> None:
+    # 13 S148, to-do 245, the night test's pattern (audit 2026-12-22 section 4,
+    # defect 2): 2 taps with clock steps of 80 and 120 ms. The Run's own writes of
+    # an axis at rest come and go with its state, between the presses too; only
+    # value changes are compared, so the file holds the 4 button changes and
+    # every replay matches it. Fails on the old code: the file held the settle
+    # writes after the first input, and later replays differed at t_ms 1 to 3.
+    gremlin.load(PROFILE)
+    _recording(gremlin.program)
+    for _ in range(2):
+        gremlin.press(1)
+        gremlin.step(80)
+        gremlin.release(1)
+        gremlin.step(120)
+    path = gremlin.program.call("session.record", stop=True)["path"]
+    expect = tmp_path / "expect.jsonl"
+    gremlin.program.call("test.reset")
+    first = gremlin.program.call("session.replay", path=path, expect=str(expect))
+    assert first["expect"] == "written" and first["difference"] is None
+    lines = [
+        json.loads(line) for line in expect.read_text(encoding="utf-8").splitlines()
+    ]
+    buttons = [line["value"] for line in lines if line["value"].get("kind") == "button"]
+    assert buttons == [
+        {"kind": "button", "id": 5, "value": on} for on in (True, False, True, False)
+    ], lines
+    for _ in range(3):
+        gremlin.program.call("test.reset")
+        again = gremlin.program.call("session.replay", path=path, expect=str(expect))
+        assert again["expect"] == "compared" and again["difference"] is None, again
+
+
 def test_session_replay_status_is_a_read_wait_until_follows(program: Program) -> None:
     # 13 S148, answer 8 a. Fails on the old code: status was no argument
     # (bad_args), and wait.until refused session.replay (not a read call).

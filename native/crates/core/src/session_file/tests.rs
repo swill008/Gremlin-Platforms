@@ -118,11 +118,11 @@ fn first_difference_names_the_first_changed_output() {
         out(10, "vjoy 1", json!({"button": 1, "on": true})),
         out(40, "vjoy 1", json!({"button": 1, "on": false})),
     ];
-    assert_eq!(first_difference(&got, &got), None);
+    assert_eq!(first_difference(&got, &got, DEFAULT_TOLERANCE_MS), None);
     let mut expected = got.clone();
     expected[1].value = json!({"button": 2, "on": false});
     assert_eq!(
-        first_difference(&expected, &got),
+        first_difference(&expected, &got, DEFAULT_TOLERANCE_MS),
         Some(json!({
             "t_ms": 40,
             "output": "vjoy 1",
@@ -132,7 +132,7 @@ fn first_difference_names_the_first_changed_output() {
     );
     let short = &got[..1];
     assert_eq!(
-        first_difference(short, &got),
+        first_difference(short, &got, DEFAULT_TOLERANCE_MS),
         Some(json!({
             "t_ms": 40,
             "output": "vjoy 1",
@@ -142,5 +142,74 @@ fn first_difference_names_the_first_changed_output() {
     );
     for output in &got {
         assert_eq!(parse_output_line(&output_line(output)).as_ref(), Ok(output));
+    }
+}
+
+/// To-do 245: an output 7 ms late matches with the default tolerance (10 ms) and is a
+/// difference with `tolerance_ms` 0, which answers both times; 7 ms early is the same. Fails on
+/// the old code: the compare was exact (and took no tolerance), so 7 ms late was a difference.
+#[test]
+fn an_output_7_ms_late_matches_within_the_default_tolerance_only() {
+    assert_eq!(DEFAULT_TOLERANCE_MS, 10);
+    let expected = vec![
+        out(0, "vjoy 1", json!({"button": 1, "on": true})),
+        out(80, "vjoy 1", json!({"button": 1, "on": false})),
+    ];
+    let mut late = expected.clone();
+    late[1].t_ms = 87;
+    let mut early = expected.clone();
+    early[1].t_ms = 73;
+    for got in [&late, &early] {
+        assert_eq!(first_difference(&expected, got, DEFAULT_TOLERANCE_MS), None);
+        assert_eq!(
+            first_difference(&expected, got, 0),
+            Some(json!({
+                "t_ms": 80,
+                "output": "vjoy 1",
+                "expected": {"button": 1, "on": false},
+                "got": {"button": 1, "on": false},
+                "got_t_ms": got[1].t_ms,
+            }))
+        );
+    }
+    late[1].t_ms = 91;
+    assert!(
+        first_difference(&expected, &late, DEFAULT_TOLERANCE_MS).is_some(),
+        "11 ms late is past the default"
+    );
+}
+
+/// To-do 245: a different value, or the same value at another output, is a difference at any
+/// tolerance, and so is a missing or an extra output. Fails on the old code: `first_difference`
+/// took no tolerance (none of these compile there).
+#[test]
+fn a_changed_missing_or_extra_output_differs_at_any_tolerance() {
+    let expected = vec![
+        out(0, "vjoy 1", json!({"button": 1, "on": true})),
+        out(80, "vjoy 1", json!({"button": 1, "on": false})),
+    ];
+    let mut value = expected.clone();
+    value[1].value = json!({"button": 1, "on": true});
+    let mut place = expected.clone();
+    place[1].output = "vjoy 2".into();
+    let mut extra = expected.clone();
+    extra.push(out(80, "vjoy 1", json!({"axis": 2, "value": 0.0})));
+    for tolerance in [0, DEFAULT_TOLERANCE_MS, 1_000_000] {
+        for got in [&value, &place, &extra] {
+            assert!(
+                first_difference(&expected, got, tolerance).is_some(),
+                "{tolerance}: {got:?}"
+            );
+        }
+        assert_eq!(
+            first_difference(&expected, &expected[..1], tolerance),
+            Some(json!({
+                "t_ms": 80,
+                "output": "vjoy 1",
+                "expected": {"button": 1, "on": false},
+                "got": null,
+            })),
+            "missing at {tolerance}"
+        );
     }
 }

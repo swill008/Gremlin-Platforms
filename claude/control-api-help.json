@@ -2826,7 +2826,7 @@
    },
    "expect": {
     "choices": null,
-    "help": "Test mode: an expectation file's full path; written from this replay's outputs when it does not exist yet.",
+    "help": "Test mode: an expectation file's full path; written from this replay's outputs (from the first replayed input on, value changes only) when it does not exist yet.",
     "max": null,
     "min": null,
     "required": false,
@@ -2847,10 +2847,18 @@
     "min": null,
     "required": false,
     "type": "bool"
+   },
+   "tolerance_ms": {
+    "choices": null,
+    "help": "Test mode, with expect: how many ms an output's time may differ from the expected time [10]; 0 is exact.",
+    "max": null,
+    "min": 0,
+    "required": false,
+    "type": "int"
    }
   },
   "name": "session.replay",
-  "summary": "Replays a recording {path, expect?, confirm?}, or reads the background replay {status: true}. In test mode exactly (inputs through test.send_input, with the recorded control calls and window actions), answering when done; with expect (JSON lines of {t_ms, output, value}) it answers the first difference in the outputs, or writes that file from this replay's outputs when it does not exist yet. Outside test mode it needs confirm: true and a Run going, replays the input events only, through input.simulate, in the background: it answers at once, and status: true (wait.until may poll it) follows it to the end. Every button, hat and key it left pressed is let go at the end, at a stop and on any error."
+  "summary": "Replays a recording {path, expect?, tolerance_ms?, confirm?}, or reads the background replay {status: true}. In test mode exactly (inputs through test.send_input, with the recorded control calls and window actions), answering when done; with expect (JSON lines of {t_ms, output, value}, t_ms counted from the first replayed input) it compares the outputs from the first replayed input on, value changes only (a write of the value an output already has is left out), in order and value, each time within tolerance_ms (default 10; 0 is exact), and answers the first difference and the tolerance used, or writes that file from this replay's outputs when it does not exist yet. Outside test mode it needs confirm: true and a Run going, replays the input events only, through input.simulate, in the background: it answers at once, and status: true (wait.until may poll it) follows it to the end. Every button, hat and key it left pressed is let go at the end, at a stop and on any error."
  },
  {
   "args": {},
