@@ -10,7 +10,8 @@ Choosing something with a checkbox is "select" / "selected", taking the check
 away is "clear" / "cleared", the box is a "checkbox", and counts read "N
 selected". The words tick, ticked, untick, unticked, ticking, tick box and
 tick list are not used for a checkbox. The profile running is "the profile is
-running", never "Needs a Run", "No Run", "Start the Run" or "while Run is on".
+running", never "Needs a Run", "No Run", "Start the Run" or "while Run is on"
+(the lowercase "needs a run", "start the run" and "while run is on" too).
 
 Scans the text people read: string literals passed to qsTr(...) and plain
 text: / title: / ToolTip.text: / placeholderText: literals in qml/**/*.qml and
@@ -37,8 +38,15 @@ _TICK = re.compile(
     re.IGNORECASE,
 )
 
-# Only the capital R is wrong ("no run" in a sentence about a test run is not).
-_RUN_CASE = re.compile(r"Needs a Run\b|No Run\b|Start the Run\b|[Ww]hile Run is on\b")
+# The capital forms are wrong anywhere. "No Run" stays capital-only ("no run" in a
+# sentence about a test run is fine); the others are wrong in any case: reader
+# text must say "the profile must be running", "start the profile",
+# "while the profile is running" (the lowercase "needs a run" slipped through
+# when this was capital-only, 13 S160 / glossary row 253).
+_RUN_CASE = re.compile(
+    r"No Run\b"
+    r"|(?i:\bneeds? a run\b|\bstart the run\b|\bwhile run is on\b)"
+)
 
 # A tick of a timer or clock is a real tick: one of these words near it.
 _REAL_TICK = re.compile(
@@ -219,6 +227,11 @@ def test_matcher_flags_profile_running_words() -> None:
         "Start the Run first",
         "while Run is on, the card is locked",
         "While Run is on",
+        "A call that needs a run",
+        "This needs a run first.",
+        "Where a button needs a run, say so",
+        "start the run first",
+        "while run is on, the card is locked",
     ):
         assert find_words(text), text
 
@@ -238,6 +251,11 @@ def test_matcher_allows_the_permitted_forms() -> None:
         "a Qt timer tick",
         "Select and clear instead of tick and untick.",
         "no run of the test",
+        "If a run didn't end cleanly, the next start warns",
+        "the last run ended cleanly",
+        "the old wording (was: needs a run)",
+        'user: "needs a run"',
+        "never `needs a run`",
         "the profile is running",
     ):
         assert find_words(text) == [], text
