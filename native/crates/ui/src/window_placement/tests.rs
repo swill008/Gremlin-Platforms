@@ -293,3 +293,29 @@ fn has_tool_is_true_only_for_a_tool_window_with_a_saved_size() {
     assert!(!has_tool(&settings, "half"));
     assert!(!has_tool(&settings, "history"));
 }
+
+/// START-FLASH: restoring the main window while it is hidden must not show it. Fails on the old
+/// code (it compiles there): the first call was `setVisibility Windowed`, which shows a hidden
+/// window at Qt's automatic place before it is moved.
+#[test]
+fn restore_window_never_shows_a_hidden_window() {
+    let case = json!({
+        "store": {"window-x": 100, "window-y": 100, "window-width": 800, "window-height": 600,
+                  "window-maximized": true},
+        "screens": [[0, 0, 1920, 1080, 1.0]],
+        "cursor": 0,
+        "window": {"dpr": 1.0, "geom": [0, 0, 800, 600], "margins": [0, 0, 0, 0],
+                   "maximized": false, "min": [100, 100], "visible": false},
+    });
+    let fake = fake_of(&case);
+    Store::ensure(&fake);
+    fake.log.borrow_mut().clear();
+    restore_window(&fake, &fake, &fake);
+    let log = fake.log.borrow();
+    assert!(
+        log.iter().all(|l| !l.starts_with("setVisibility")),
+        "a hidden window was shown: {log:?}"
+    );
+    assert!(log.contains(&"setWindowStates None".to_string()), "{log:?}");
+    assert!(log.contains(&"setWindowStates Max".to_string()), "{log:?}");
+}
