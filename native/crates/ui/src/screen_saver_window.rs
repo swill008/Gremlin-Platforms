@@ -68,7 +68,7 @@ pub use typed::{
     TRACE_TEST_CANCELLED, TRACE_TEST_NOW, TRACE_TRY_AGAIN, TRACE_TURN_OFF_NOW,
 };
 pub use wake::{
-    kinds_of, merge_wake_rows, saved_wake_rows, stored_wake_rows, selected_wake_ids,
+    kinds_of, merge_wake_rows, saved_wake_rows, selected_wake_ids, stored_wake_rows,
     wake_found_trace, wake_row, wake_view, ActivityStep, InputDevice, WakeRow, WakeState, WakeStep,
     WAKE_NO_DETECTION_LOG, WAKE_TAB_CLOSED, WAKE_TAB_OPENED,
 };

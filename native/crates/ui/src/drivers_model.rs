@@ -521,7 +521,10 @@ impl qobject::DriversModel {
     }
 
     fn set_selected(mut self: Pin<&mut Self>, key: &QString, on: bool) {
-        self.as_mut().rust_mut().st.set_selected(&key.to_string(), on);
+        self.as_mut()
+            .rust_mut()
+            .st
+            .set_selected(&key.to_string(), on);
         self.settle();
     }
 

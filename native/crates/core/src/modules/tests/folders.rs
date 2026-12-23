@@ -592,9 +592,6 @@ fn a_folder_the_user_renamed_is_still_found_by_the_sticks_id() {
         sticks: vec![connected("Stick A", &a)],
         ..DeviceContext::default()
     };
-    assert_eq!(
-        dir_for(&base, &plugged, "Stick A", &a),
-        "My Renamed Folder"
-    );
+    assert_eq!(dir_for(&base, &plugged, "Stick A", &a), "My Renamed Folder");
     let _ = fs::remove_dir_all(&base);
 }

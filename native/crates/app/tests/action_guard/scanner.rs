@@ -52,7 +52,9 @@ fn a_short_reason_or_an_empty_id_fails() {
 
 #[test]
 fn a_child_element_does_not_satisfy_its_parent() {
-    let f = why("Button {\n Item { property string actionId: \"a.b\"; Button { actionId: \"a.c\" } }\n}");
+    let f = why(
+        "Button {\n Item { property string actionId: \"a.b\"; Button { actionId: \"a.c\" } }\n}",
+    );
     assert_eq!(f.len(), 1, "{f:?}");
 }
 
@@ -71,7 +73,10 @@ fn a_link_may_declare_its_action_inline() {
         why("Item {\n MouseArea { property string actionId: \"a.b\"; onClicked: x() }\n}")
             .is_empty()
     );
-    assert!(why("Item {\n TapHandler { property string noAction: \"only shows a tip\"; onTapped: x() }\n}").is_empty());
+    assert!(why(
+        "Item {\n TapHandler { property string noAction: \"only shows a tip\"; onTapped: x() }\n}"
+    )
+    .is_empty());
     assert_eq!(
         why("Item {\n MouseArea { property string actionId: \"\"; onClicked: x() }\n}").len(),
         1
@@ -115,9 +120,7 @@ fn only_a_mouse_area_with_a_click_handler_is_a_link() {
     assert!(why("MouseArea { hoverEnabled: true }").is_empty());
     assert_eq!(why("MouseArea { onClicked: { doIt() } }").len(), 1);
     assert_eq!(why("TapHandler { onTapped: doIt() }").len(), 1);
-    assert!(
-        why("MouseArea { actionId: \"home.card.open\"; onClicked: { doIt() } }").is_empty()
-    );
+    assert!(why("MouseArea { actionId: \"home.card.open\"; onClicked: { doIt() } }").is_empty());
     // a handler of a nested element is not the area's
     assert!(why("MouseArea { Button { actionId: \"a.b\"; onClicked: x() } }").is_empty());
 }
@@ -130,9 +133,7 @@ fn a_files_root_element_is_the_definition_not_a_use() {
 
 #[test]
 fn comments_and_strings_are_not_elements() {
-    assert!(
-        why("// Button { }\n/* Switch {\n} */\nProperty { text: \"Button { }\" }").is_empty()
-    );
+    assert!(why("// Button { }\n/* Switch {\n} */\nProperty { text: \"Button { }\" }").is_empty());
 }
 
 #[test]
@@ -150,14 +151,11 @@ fn operable_control_kinds_are_checked_by_the_widened_scan() {
                 TooltipComboBox { }\nHelpMark { }\nItemDelegate { }\nAbstractButton { }";
     assert_eq!(wide_why(bare).len(), 9);
     assert!(why(bare).is_empty(), "the original check is unchanged");
-    assert!(
-        wide_why("Label { text: \"x\" }\nTabBar { }\nTextField { readOnly: true }").is_empty()
-    );
+    assert!(wide_why("Label { text: \"x\" }\nTabBar { }\nTextField { readOnly: true }").is_empty());
     assert!(wide_why("TextField { actionId: \"a.b\" }").is_empty());
     // S129: a value box is covered by its objectName; an empty one is not
     assert!(
-        wide_why("TextField { objectName: \"a_b\" }\nSlider { objectName: n + \"_x\" }")
-            .is_empty()
+        wide_why("TextField { objectName: \"a_b\" }\nSlider { objectName: n + \"_x\" }").is_empty()
     );
     assert_eq!(wide_why("SpinBox { objectName: \"\" }").len(), 1);
     assert_eq!(wide_why("ItemDelegate { objectName: \"a\" }").len(), 1);
@@ -233,9 +231,8 @@ fn an_inline_declared_action_id_on_a_custom_component_is_collected() {
 
 #[test]
 fn js_spec_ids_are_collected() {
-    let ids = js_ids(
-        "{ id: \"library.delete\", text: \"Delete\" }\n// id: \"x.y\"\n{ guid: \"a.b\" }",
-    );
+    let ids =
+        js_ids("{ id: \"library.delete\", text: \"Delete\" }\n// id: \"x.y\"\n{ guid: \"a.b\" }");
     assert_eq!(ids, vec!["library.delete".to_owned()]);
 }
 
@@ -260,7 +257,9 @@ const HEAD: &str = "import QtQuick\nimport QtQuick.Controls\nimport QtQuick.Temp
 
 #[test]
 fn a_styled_button_has_the_action_properties() {
-    let t = format!("{HEAD}Item {{\n Button {{ actionId: \"a.b\" }}\n Button {{ noAction: \"x y z\" }}\n}}\n");
+    let t = format!(
+        "{HEAD}Item {{\n Button {{ actionId: \"a.b\" }}\n Button {{ noAction: \"x y z\" }}\n}}\n"
+    );
     assert!(props(&[STYLED], "qml/A.qml", &t).is_empty());
 }
 

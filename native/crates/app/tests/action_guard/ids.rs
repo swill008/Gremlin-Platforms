@@ -70,10 +70,7 @@ pub fn id_matches_pattern(id: &str) -> bool {
 /// table (`row_list_ids`).
 pub fn js_ids(text: &str) -> Vec<String> {
     let masked = mask_comments(text);
-    let mut ids: Vec<String> = spec_ids(&masked)
-        .into_iter()
-        .map(|(_, id)| id)
-        .collect();
+    let mut ids: Vec<String> = spec_ids(&masked).into_iter().map(|(_, id)| id).collect();
     ids.extend(row_list_ids(&masked).into_iter().map(|(_, id)| id));
     ids
 }
@@ -171,7 +168,6 @@ pub fn call_literals(masked: &str, name: &str, n: usize) -> Vec<(usize, String)>
     }
     out
 }
-
 
 // ---- Ids built by a helper, a command table or a page key (13 S120, S124, S127) ---------------
 

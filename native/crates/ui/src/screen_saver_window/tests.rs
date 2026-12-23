@@ -718,7 +718,8 @@ fn golden_wake_tab_matches_python() {
         };
         match op.as_str() {
             "select" => {
-                if let Some(step) = state.set_selected(&text(&args[0]), args[1].as_bool().unwrap()) {
+                if let Some(step) = state.set_selected(&text(&args[0]), args[1].as_bool().unwrap())
+                {
                     finish(&step, &state, &mut store);
                 }
             }

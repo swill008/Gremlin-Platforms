@@ -82,7 +82,9 @@ fn module_setup_bottom_row_matches_the_picture() {
         .find("Item { Layout.fillWidth: true }")
         .expect("spacer")
         + save;
-    let tick = src.find("objectName: \"moduleSelectAll\"").expect("Tick All");
+    let tick = src
+        .find("objectName: \"moduleSelectAll\"")
+        .expect("Tick All");
     assert!(save < spacer && spacer < tick);
 }
 
