@@ -20,6 +20,7 @@ use std::sync::{Arc, Mutex, OnceLock};
 use gremlin_core::doctor::{CheckResult, DoctorCheck, Outcome, Scope};
 use gremlin_core::sync::lock;
 use gremlin_helper::drivers::{status_of, DRIVERS};
+use gremlin_os_win::driver_state;
 
 use super::access::row;
 
@@ -89,6 +90,38 @@ pub(crate) fn facts_from_versions(versions: &[(String, String)]) -> Vec<DriverFa
             }
         })
         .collect()
+}
+
+/// Puts Windows' own answers on the facts: each driver's service state and problem code and
+/// whether a restart waits. `facts` come from [`facts_from_versions`].
+pub(crate) fn with_windows_state(
+    mut facts: Vec<DriverFact>,
+    seams: &dyn driver_state::StateSeams,
+) -> DriverFacts {
+    for fact in &mut facts {
+        let state = driver_state::read_driver(seams, &fact.key);
+        fact.service = state.service;
+        fact.problem_code = state.problem_code;
+    }
+    DriverFacts {
+        drivers: facts,
+        restart_pending: driver_state::restart_pending(seams),
+    }
+}
+
+/// The reader over Windows (01 S237): the installed versions from `versions` (the Drivers
+/// owner's answer), joined with each driver's service state, problem code and the restart
+/// answer from Windows' Service Control Manager, PnP manager and registry. Read only.
+pub(crate) fn windows_reader(
+    versions: impl Fn() -> Result<Vec<(String, String)>, String> + Send + Sync + 'static,
+) -> DriverReader {
+    Arc::new(move || {
+        let versions = versions()?;
+        Ok(with_windows_state(
+            facts_from_versions(&versions),
+            &driver_state::WindowsSeams,
+        ))
+    })
 }
 
 /// Windows' reason for a Device Manager problem code (the common ones).

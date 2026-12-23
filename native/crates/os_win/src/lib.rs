@@ -11,6 +11,7 @@ pub mod device_watch_win;
 pub mod diag_readme; // 01 S236: the zip's README.txt
 pub mod diagnostics;
 pub mod dll_search;
+pub mod driver_state; // 01 S237: driver service state, problem code, restart pending (doctor)
 pub mod environment; // 01 S238, 13 S141: what this start ran on (env.changes)
 pub mod event_extract; // 01 S239, 13 S158: the Windows error entries (env.events)
 pub mod event_hook;
