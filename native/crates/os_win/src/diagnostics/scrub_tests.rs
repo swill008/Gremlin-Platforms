@@ -3,7 +3,7 @@
 //! The folder scrub of Save Diagnostics (01 S132, tour T2): every way a path is written and
 //! Windows' known folders. Each test fails on the old code, as its note says.
 
-use super::scrub::{short_path, user_folders_with, user_names_with};
+use super::scrub::{known_folders_from, short_path, user_folders_with, user_names_with};
 use super::*;
 
 fn zed() -> Vec<Folder> {
@@ -115,7 +115,10 @@ fn windows_known_folders_are_read_and_marked() {
             "<Videos>",
             "<OneDrive>",
             "<Saved Games>",
-            "<AppData>"
+            "<AppData>",
+            "<Local AppData>",
+            "<Favorites>",
+            "<Links>"
         ]
     );
     let found = known_folders();
@@ -211,14 +214,23 @@ fn short_path_is_asked_of_windows() {
 }
 
 /// Fails on the old code: a known folder that is a whole drive hid every path on it, so the
-/// privacy check no longer saw a drive. A folder with one part is left out.
+/// privacy check no longer saw a drive. A folder with one part is left out. (The old test read this
+/// PC's folders, which are never a drive root, so it passed without the filter.)
 #[test]
 fn a_known_folder_at_a_drive_root_is_left_out() {
-    // known_folders() reads this PC: whatever it gives has at least two parts.
-    for (path, _) in known_folders() {
-        assert!(
-            path.trim_matches(['\\', '/']).contains(['\\', '/']),
-            "{path}"
-        );
+    let kept = known_folders_from(vec![
+        (r"D:\".to_owned(), "<Documents>"),
+        ("E:/".to_owned(), "<Music>"),
+        (r"D:\Docs".to_owned(), "<Pictures>"),
+    ]);
+    assert_eq!(kept, vec![(r"D:\Docs".to_owned(), "<Pictures>")]);
+}
+
+/// Fails on the old code: Local AppData, Favorites and Links were not known folders.
+#[test]
+fn local_appdata_favorites_and_links_are_known_folders() {
+    let marks: Vec<&str> = known_folder_marks().collect();
+    for mark in ["<Local AppData>", "<Favorites>", "<Links>"] {
+        assert!(marks.contains(&mark), "{mark}");
     }
 }

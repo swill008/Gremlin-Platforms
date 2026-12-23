@@ -200,7 +200,7 @@ ColumnLayout {
         CheckBox {
             id: _cantSend
             actionId: _bar.actionKey + ".find.cantSend"
-            objectName: "cantSendTick"
+            objectName: "cantSendSelect"
             visible: _bar.showCantSend
             text: "Binding output not found"
             onClicked: {

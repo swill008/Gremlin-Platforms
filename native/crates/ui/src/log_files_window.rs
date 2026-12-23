@@ -6,7 +6,9 @@
 //! Logs Folder. The rules live here: which group a file is in, what can be selected, the
 //! texts, the questions and the sort. The files themselves (listing them, emptying a log
 //! through its owner, the Recycle Bin, File Explorer) are the program's, behind
-//! [`LogFilesEnv`].
+//! [`LogFilesEnv`]. The window's thread never touches them: listing, Clear and Empty are a
+//! [`Job`] done on a worker ([`start`]), whose [`Done`] the window takes back
+//! ([`LogFiles::apply`]); one job at a time.
 
 use std::cmp::Ordering;
 use std::collections::BTreeSet;
@@ -172,8 +174,18 @@ fn join(folder: &str, name: &str) -> String {
 }
 
 fn is_dump(name: &str) -> bool {
+    gremlin_os_win::crash_dump::is_crash_dump(name)
+}
+
+/// A log file by its name: `<name>.log`, or one of its numbered copies (`<name>.log.3`). Other
+/// files a person keeps in the logs folder are not listed, so Clear All never takes them.
+fn is_log_name(name: &str) -> bool {
     let name = name.to_lowercase();
-    name.starts_with("crash-") && name.ends_with(".dmp")
+    let stem = match name.rsplit_once('.') {
+        Some((stem, n)) if !n.is_empty() && n.bytes().all(|b| b.is_ascii_digit()) => stem,
+        _ => name.as_str(),
+    };
+    stem.ends_with(".log")
 }
 
 /// The Type column for a file that is not an older copy or a dump.
@@ -208,8 +220,10 @@ fn row(group: Group, file: Found, copy: bool) -> FileRow {
 
 /// Sorts what the program found into the window's groups (01 S250): program records first
 /// (kept), then the logs written now, their older copies (with crash.log's and the
-/// `-before-` copies made by hand), the crash dumps, and every other file of the logs folder;
-/// then the Input Tester's log and its copies from its own folder.
+/// `-before-` copies made by hand), the crash dumps, and the other log files of the logs
+/// folder (a file that isn't a log is not listed); then the Input Tester's log and its copies
+/// from its own folder. It reads the folders: it runs in a [`Job`], never on the window's
+/// thread.
 pub fn classify(env: &dyn LogFilesEnv) -> Vec<FileRow> {
     let logs = env.logs_dir();
     let live_paths = env.live_logs();
@@ -226,12 +240,16 @@ pub fn classify(env: &dyn LogFilesEnv) -> Vec<FileRow> {
             Group::Records
         } else if live.contains(&path) {
             Group::InUse
-        } else if copies.contains(&path) || file.name.to_lowercase().contains("-before-") {
+        } else if copies.contains(&path)
+            || (file.name.to_lowercase().contains("-before-") && is_log_name(&file.name))
+        {
             Group::Older
         } else if is_dump(&file.name) {
             Group::Dumps
-        } else {
+        } else if is_log_name(&file.name) {
             Group::Other
+        } else {
+            continue;
         };
         rows.push(row(group, file, false));
     }
@@ -247,6 +265,78 @@ pub fn classify(env: &dyn LogFilesEnv) -> Vec<FileRow> {
         }
     }
     rows
+}
+
+/// The window's file work, done on a worker (the program's thread rules: the window's thread
+/// never waits on the disk, and a Clear of many large dumps can take a while).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Job {
+    /// Lists the files.
+    List,
+    /// Moves these rows' files to the Recycle Bin: each one only while it is still the file
+    /// the list showed (same name, size and date), since a log may have rotated meanwhile.
+    Clear(Vec<FileRow>),
+    /// Empties this log in use through its owner.
+    Empty(FileRow),
+}
+
+/// What a job did, with the files listed again after it.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Done {
+    rows: Vec<FileRow>,
+    outcome: Outcome,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+enum Outcome {
+    Listed,
+    Cleared { moved: usize, failures: Vec<String> },
+    Emptied { name: String, error: Option<String> },
+}
+
+/// Does `job`'s file work and lists the files again (on the worker).
+pub fn run(env: &dyn LogFilesEnv, job: Job) -> Done {
+    let outcome = match job {
+        Job::List => Outcome::Listed,
+        Job::Clear(rows) => {
+            let now = classify(env);
+            let (mut moved, mut failures) = (0, Vec::new());
+            for row in rows {
+                if !now.iter().any(|n| n.key == row.key && n.file == row.file) {
+                    failures.push(format!(
+                        "{} (it changed since the list was shown)",
+                        row.file.name
+                    ));
+                    continue;
+                }
+                match env.recycle(&row.file.path) {
+                    Ok(()) => moved += 1,
+                    Err(why) => failures.push(format!("{} ({why})", row.file.name)),
+                }
+            }
+            Outcome::Cleared { moved, failures }
+        }
+        Job::Empty(row) => Outcome::Emptied {
+            error: env.empty(&row.file.path).err(),
+            name: row.file.name,
+        },
+    };
+    Done {
+        rows: classify(env),
+        outcome,
+    }
+}
+
+/// Starts `job` on a worker thread and gives what it did to `deliver` there (the caller hands
+/// it back to the window's thread). Err: the worker didn't start, and nothing was done.
+pub fn start(
+    env: Arc<dyn LogFilesEnv>,
+    job: Job,
+    deliver: impl FnOnce(Done) + Send + 'static,
+) -> Result<(), String> {
+    gremlin_core::threads::start("Log files", move || deliver(run(&*env, job)), None)
+        .map(|_| ())
+        .map_err(|e| e.to_string())
 }
 
 fn plural(count: usize, one: &str, many: &str) -> String {
@@ -267,12 +357,17 @@ pub struct LogFiles {
     descending: bool,
     message: String,
     failed: bool,
+    /// A job is out: no other starts, and Clear waits.
+    busy: bool,
+    /// The first listing came back (it selects Suggested).
+    listed: bool,
 }
 
 impl LogFiles {
-    /// Lists the files and selects Suggested (01 S250: the selection the window opens with).
-    pub fn new(env: Arc<dyn LogFilesEnv>) -> Self {
-        let mut list = LogFiles {
+    /// The window as it opens, with the job that lists its files: nothing is read here. The
+    /// first listing selects Suggested (01 S250: the selection the window opens with).
+    pub fn opened(env: Arc<dyn LogFilesEnv>) -> (Self, Job) {
+        let list = LogFiles {
             env,
             rows: Vec::new(),
             selected: BTreeSet::new(),
@@ -284,17 +379,66 @@ impl LogFiles {
             descending: true,
             message: String::new(),
             failed: false,
+            busy: true,
+            listed: false,
         };
-        list.refresh();
-        list.select_suggested();
-        list
+        (list, Job::List)
     }
 
-    /// Lists the files again; a selected file that is still there stays selected.
-    pub fn refresh(&mut self) {
-        self.rows = classify(&*self.env);
-        let keys: BTreeSet<String> = self.selectable().map(|r| r.key.clone()).collect();
-        self.selected.retain(|k| keys.contains(k));
+    /// The program's side, for a worker.
+    pub fn env(&self) -> Arc<dyn LogFilesEnv> {
+        Arc::clone(&self.env)
+    }
+
+    /// A job is out.
+    pub fn busy(&self) -> bool {
+        self.busy
+    }
+
+    /// Takes `job` out; none while another is out.
+    fn begin(&mut self, job: Job) -> Option<Job> {
+        if self.busy {
+            return None;
+        }
+        self.busy = true;
+        Some(job)
+    }
+
+    /// The job that lists the files again (Refresh); none while a job is out.
+    pub fn refresh(&mut self) -> Option<Job> {
+        self.begin(Job::List)
+    }
+
+    /// The worker didn't start: nothing was done.
+    pub fn not_started(&mut self, why: &str) {
+        self.busy = false;
+        self.failed = true;
+        self.message = format!("The files couldn't be read: {why}");
+    }
+
+    /// Takes a job's result: the files as listed after it, and what it did. A selected file
+    /// that is still there stays selected.
+    pub fn apply(&mut self, done: Done) {
+        self.busy = false;
+        self.rows = done.rows;
+        if self.listed {
+            let keys: BTreeSet<String> = self.selectable().map(|r| r.key.clone()).collect();
+            self.selected.retain(|k| keys.contains(k));
+        } else {
+            self.listed = true;
+            self.select_suggested();
+        }
+        match done.outcome {
+            Outcome::Listed => {}
+            Outcome::Cleared { moved, failures } => self.cleared(moved, failures),
+            Outcome::Emptied { name, error } => {
+                self.failed = error.is_some();
+                self.message = match error {
+                    None => format!("{name} emptied."),
+                    Some(why) => format!("{name} couldn't be emptied: {why}"),
+                };
+            }
+        }
     }
 
     pub fn rows(&self) -> &[FileRow] {
@@ -478,6 +622,16 @@ impl LogFiles {
         self.selectable().count()
     }
 
+    /// Clear N Logs can start: something is selected and no job is out.
+    pub fn can_clear(&self) -> bool {
+        !self.busy && self.selected_count() > 0
+    }
+
+    /// Clear All Logs can start.
+    pub fn can_clear_all(&self) -> bool {
+        !self.busy && self.clearable_count() > 0
+    }
+
     /// "Clear 7 Logs (9.8 MB)"; "Clear Logs" with nothing selected.
     pub fn clear_text(&self) -> String {
         let chosen = self.selected_rows();
@@ -556,7 +710,7 @@ impl LogFiles {
         (&self.message, self.failed)
     }
 
-    fn finish(&mut self, moved: usize, failures: Vec<String>) {
+    fn cleared(&mut self, moved: usize, failures: Vec<String>) {
         self.failed = !failures.is_empty();
         self.message = if failures.is_empty() {
             format!(
@@ -570,57 +724,33 @@ impl LogFiles {
                 failures.join("; ")
             )
         };
-        self.refresh();
     }
 
-    fn recycle(&mut self, keys: Vec<String>) {
-        let mut moved = 0;
-        let mut failures = Vec::new();
-        for key in keys {
-            let Some(row) = self.row(&key).filter(|r| r.group.selectable()).cloned() else {
-                continue;
-            };
-            match self.env.recycle(&row.file.path) {
-                Ok(()) => {
-                    moved += 1;
-                    self.selected.remove(&key);
-                }
-                Err(why) => failures.push(format!("{} ({why})", row.file.name)),
-            }
+    /// Clear N Logs, after the question: the job that moves the selected files to the Recycle
+    /// Bin. None with nothing selected or while a job is out.
+    pub fn clear_selected(&mut self) -> Option<Job> {
+        let rows: Vec<FileRow> = self.selected_rows().into_iter().cloned().collect();
+        self.clear_job(rows)
+    }
+
+    /// Clear All Logs, after the question: every file that can be cleared.
+    pub fn clear_all(&mut self) -> Option<Job> {
+        let rows: Vec<FileRow> = self.selectable().cloned().collect();
+        self.clear_job(rows)
+    }
+
+    fn clear_job(&mut self, rows: Vec<FileRow>) -> Option<Job> {
+        if rows.is_empty() {
+            return None;
         }
-        self.finish(moved, failures);
+        self.begin(Job::Clear(rows))
     }
 
-    /// Clear N Logs: the selected files go to the Recycle Bin (after the question).
-    pub fn clear_selected(&mut self) {
-        let keys: Vec<String> = self.selected_rows().iter().map(|r| r.key.clone()).collect();
-        self.recycle(keys);
-    }
-
-    /// Clear All Logs: every file that can be cleared goes to the Recycle Bin.
-    pub fn clear_all(&mut self) {
-        let keys: Vec<String> = self.selectable().map(|r| r.key.clone()).collect();
-        self.recycle(keys);
-    }
-
-    /// Empty: a log in use is emptied in place through its owner. False for a row that isn't a
-    /// log in use.
-    pub fn empty(&mut self, key: &str) -> bool {
-        let Some(row) = self.row(key).filter(|r| r.group == Group::InUse).cloned() else {
-            return false;
-        };
-        match self.env.empty(&row.file.path) {
-            Ok(()) => {
-                self.failed = false;
-                self.message = format!("{} emptied.", row.file.name);
-            }
-            Err(why) => {
-                self.failed = true;
-                self.message = format!("{} couldn't be emptied: {why}", row.file.name);
-            }
-        }
-        self.refresh();
-        true
+    /// Empty, after the question: the job that empties a log in use in place through its
+    /// owner. None for a row that isn't a log in use, or while a job is out.
+    pub fn empty(&mut self, key: &str) -> Option<Job> {
+        let row = self.row(key).filter(|r| r.group == Group::InUse).cloned()?;
+        self.begin(Job::Empty(row))
     }
 
     /// Show: File Explorer with the file selected. False for a row that isn't listed.

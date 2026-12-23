@@ -587,7 +587,7 @@ function topics() {
             + "<h4>Good to know</h4>"
             + "<ul>"
             + "<li>A device that has a matching configuration opens to show it.</li>"
-            + "<li>The box also has a <b>Tag</b> select, described in <a href=\"topic:getting-started-search-boxes\">Filter lists with search boxes and tags</a>.</li>"
+            + "<li>The box also has a <b>Tag</b> checkbox, described in <a href=\"topic:getting-started-search-boxes\">Filter lists with search boxes and tags</a>.</li>"
             + "</ul>",
             ["device-library-filters", "device-library-select"]),
         t("device-library-filters", "Finding things", "Filter the list",

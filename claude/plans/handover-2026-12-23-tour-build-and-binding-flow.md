@@ -263,3 +263,196 @@ Design it now, so that it can join "one large run".
   `C:\Users\Stacie\AppData\Local\Claude-Data\claude_pzs8sxrjxfjjc\side-session-notes\local_caf21793-e9a4-4dc6-ade0-ac41d4bce98c\2026-12-23-binding-flow-handover.md`.
   The user is reviewing the 13 screens. Lead's part at build time: spec page 16 and pages 01/04/05/06/08/13, the
   glossary rows (decision K), Help, the converter's ONE-TIME entry.
+
+## 11. State at 14:45: the tour build's local checkpoint
+
+### 11.1 What the checkpoint is
+
+The user closed the tour build out at 13:41 ("for now, we need to close this out, so we can do the redesign that is
+waiting") and answered question 10 with "a" at 13:57. The checkpoint is therefore a local one (no push, no install):
+
+- The code, with every group merged into mem/tools.
+- The quick tests: cargo fmt, the four clippy lines, the Rust crate suites, the changed Python tests, the lint
+  baseline, and the helper box's Windows compile check (11.3).
+- ONE build, and every window opened off-screen (postbuild.sh step 2).
+
+**Not checked at the checkpoint** (all of them move to the BINDING-FLOW redesign's first full build): the window audit,
+parity_ui, the behaviour test, the picture compare, the screenshot review, and any install. The control API reference
+(claude/control-api-reference.md, control-api-help.json) was regenerated from the checkpoint build (186 calls), because
+the unit suite needs it. The
+"(not built yet: tour build ...)" tags in the spec stay until that build. Nothing from this build is installed on the PC.
+
+Results:
+
+- Checkpoint tag: `checkpoint-tour-2026-12-23` (local only, nothing pushed) on the mem/tools commit that adds this
+  section; `git rev-parse checkpoint-tour-2026-12-23` gives it.
+- The ONE build: release, a warm-up at 14:29 (3m52s) and the rebuild after SAVE-WAIT at 14:33-14:35 (2m12s), deployed
+  by deploy_batch to E:\RustBuild\act-stage2-deploy (app, res). Nothing installed.
+- Every window opened off-screen (postbuild.sh step 2, 14:37): ok 36, warnings 0, failed 0, skipped 13 (Options pages,
+  the QML debug server restart, the update check; each with its reason). Evidence: E:\RustBuild\tmp\postbuild-open-windows.
+  The first try stopped after 3 s on a script fault (the `commands` reply is an object since FT-OPENIDS), fixed in the script.
+- Compile check 11 (14:04-14:15, mem/tools after SAVE-FIX3): fmt reflowed 7 files (committed f96abcca5), the 4 clippy
+  lines clean, workspace 5,867 passed, ui 1,529, app 1,605, 0 failed. Re-check 11b (14:33-14:38, after PRIV-FIX3 and
+  SAVE-WAIT): fmt clean, os_win and ui clippy clean, ui 1,529 passed; os_win 582 passed and 1 failed under the full
+  PC load (sound::tests::interrupt_cancels_the_sound_playing, a timing test; it passed 3 of 3 alone, untouched today).
+  The helper box's Windows check on abcc48ee2: 8 non-Qt crates check, clippy and fmt clean; core's tests under Wine
+  2,025 passed, 0 failed. Python: the unit suite's 4 failures were the control API reference (regenerated) and the
+  safe-save list (zip_write.rs); then the unit suite passed in full at 14:42 (1,593 passed, 0 failed); lint baseline "No new errors" after LINT-FIX (7630f4719: annotations and line lengths in today's new tests). Pre-check 11a on bd29ada65 (13:48-14:03)
+  found 7 files to reflow, 1 clippy error (fixed in 38f1ddd40), one golden key (fixed in 16d5c6825); the last
+  merge since then is SAVE-FIX3 (4bc44282c, 14:04).
+
+### 11.2 What was built after section 10 (every merge since 12:06)
+
+Wave 2, wording (12:07-12:14, merged 12:14, no cargo):
+- W-DOCS, W-UI, W-QML, W-CORE, W-APP, W-HELP: checkboxes are "selected / cleared" and "select / clear" (T21), "the
+  profile is running" (T29, T6), in about 330 files and Help; glossary rows and the API rename table (13 S160).
+- TRACE-KIND (12:17, merge 12:26): the USER trace line kind "tick" is "select" in core and commands.js.
+- HELP-FIX, WRITING-FIX (12:26-12:30): leftover nouns, new Help notes, 19 Help and 9 What's New sentences split.
+- MAP-FIX (12:30): the map check's list on 11 pages.
+
+Tests and lint after the wording (12:31-12:43):
+- TEST-FIX (12:37): six behaviour pins (Options Logs page, action ids, two goldens). LINT-FIX (12:40): 18 lint lines.
+  GOLDEN-FIX (12:42): 14 wording pins. GUARD-CHECK (12:43): the action guard now reads a window's action-list
+  entries (60 declared ids had been unseen).
+
+Save Diagnostics:
+- SAVE-WORKER (12:49): Save gathers every part on its own worker and checks the very texts it writes; with W-TESTS
+  (12:52) and the old test ids (12:54).
+- SAVE-FIX (13:08): support.bundle saves through the checked save. SAVE-FIX2 (13:26): a panicking save worker still
+  ends the save; support.bundle gathers off the window's thread; two tests made to prove their names.
+- SAVE-FIX3 (14:04, merge 4bc44282c): no profile name without The open profile (5 a), quick file list first,
+  older copies only for logs, failed listings shown, the unplugged-stick countdown, dead save code deleted.
+
+Words and guards:
+- PROSE-A, PROSE-01, WORD-GUARD (12:58-13:05): checkbox prose on all map pages and test_checkbox_words.py.
+- WORDS-REST, TICK-KEYS, TICK-KEYS2 (13:26-13:31): installer and plugin words, seen keys "select", Screen Saver and
+  the Drivers, Reset Devices and OSC import clicks, the narrowed timer-tick exemption.
+- HELP-LINK-GUARD (13:09): test_help_show_links.py (171 links, none broken). ACTION-GUARD2 (13:26) and ACTION-PINS
+  (13:39): the pin holds 1080 full ids, nine new checks, guard split by subject.
+- MCP-FIX (13:31): gremlin_trace_set sends exactly trace.set's arguments.
+
+Clicks, names, scrolling:
+- ROWLOOKUP-FIX (13:22) and ROWLOOKUP-FIX2 (13:37): a window's clicks pass the row's key, never a shown name;
+  Screen Saver clicks by key; runOwn catches refusals only; wake rows say "selected".
+- NAMES-FIX (13:19): the naming guard sees wrapped squeezes; device_class and history use naming::clean.
+- GROW-FIX (13:19) and GROW-FIX2 (13:37): scroll bars with room, the growth guard widened (104 known places held in a
+  ratchet), Remove tool tip. LEFTOVERS (13:27): Library Before drop-down, Module Setup and HidHide clicks by key.
+  TESTS-GAP (13:27): tst_long_name_cut.qml.
+
+Privacy, logs, doctor:
+- PRIV-FIX (13:22): IPv6 and USB instance serials flagged, nine known folders, 8.3 short names scrubbed.
+- PRIV-FIX2 (13:48): false alarms removed (device buses only, version words, hex words).
+- LOGS-FIX (13:49): rotation never loses a copy, Log Files work off the window's thread, last good settings kept
+  after a failed read (question 9). DOCTOR-FIX (13:45): one previous-run marker per live copy, marker failures told,
+  crash-dump keep fixes.
+
+Records: MAP-KEEPER 1-4, FINAL-DOCS, LIVING-DOCS, NOTES-FIX, MAP lines for every group above; the tour completeness
+check (T1-T29: 25 done, 4 partly at 13:25, none missing) and the gap recount are audits (11.5).
+
+After 14:05: PRIV-FIX3 (14:19): a letters-only compressed IPv6 address is flagged again (the box found PRIV-FIX2 lost
+it), version words narrowed. SAVE-WAIT (14:33, answer 12 a): Save waits for the full file list, tool tip "Still finding
+files…". MAP-KEEPER4 (14:00): the map lines of the last six agents.
+
+Held back (answer 13 a): the trace fix, branch tour/trace-fix3 (TRACE-FIX3 20a60d5ec + TRACE-FIX4 29e332e65), is NOT in
+the checkpoint; it merges first thing after it (11.5).
+
+### 11.3 The Linux helper box "master"
+
+What it is: a Linux PC with a Ryzen 9 9950X3D, reached from Windows as the share \\aibox\z (drive Z:). It was set up at
+12:42-12:44 and runs read-only jobs on source archives; it edits nothing in the repo.
+
+What it did today:
+- About 30 independent reviews of the tour build's groups and of each fix round, finding 8 blockers that the PC's tests
+  had missed: three in test-expectations (a Help link, old API ids in parity tests, a wording pin), the Search click by
+  name (rowlookup), a QML test still pinning the old scroll bar (grow-scroll), two in logs (rotation could lose every copy;
+  Log Files I/O on the window's thread), and a lost IPv6 catch (priv-fix2). Every finding file is on the share
+  (Z:\projects\program-plugins\findings\); the SAVE-WORKER review is kept as claude/audits/2026-12-23-box-save-worker-review.md.
+- Three read-only studies at the close-out (user: "a", then "send all of these, a b and c"): the after-checkpoint fix
+  plans (claude/plans/2026-12-23-after-checkpoint-fix-plans.md), the growth triage (claude/audits/2026-12-23-growth-triage.md)
+  and the BINDING-FLOW code map (claude/plans/2026-12-23-binding-flow-code-map.md).
+- A qmllint pass (two QML fixes made: OSC Monitor width, ListAppearancePanel line break) and a second core-test check
+  (the rmtree-text test is Windows-only).
+- The Windows compile check (live since 13:47, user: "we can do work now"): cargo-xwin 0.25 with clang-cl 21 against the
+  real MSVC libraries checks core, os_win, drivers, actions, helper, ctl and the two plugins for x86_64-pc-windows-msvc,
+  with clippy and fmt, and runs core's tests under Wine, in about 90 s per archive. The Qt crates (ui, app, Input
+  Tester, qt_tools) still build only on the PC.
+- A Windows 11 virtual machine (win11-build, 12 processors, 24 GB) on the 90-day evaluation copy: the ISO
+  (8,225,329,152 bytes, SHA-256 BC3F2408…0E38, the same on both sides) was copied to Z:\projects\program-plugins\vm\; its
+  install is running on the box; the user does the licence step.
+- Research on building the program on Linux. host_golden passes on the PC, so its Linux failure is not a Windows bug;
+  the portability fixes it found are queued (11.5).
+
+What the user decided (relayed through the helper, 13:36-13:38): question 7 was "1, set it up while we do the virtual
+machine, 90 days is plenty for what we are doing. we have more work comming." So: set up the Windows compile check now,
+and plan a Windows virtual machine on the box on the 90-day evaluation copy of Windows. The privacy gap fixes stay:
+"3a, Yes, keep them all" (D-TOUR-2026-12-23).
+
+How to use it: put a source archive in `Z:\...\src\`; review diffs go in `review\`; the helper writes its results in
+`findings\` (one .md per job, e.g. save-worker.md, priv-fix.md, grow-fix.md); it sends a message when each job lands.
+Give each job a one-line brief in the lead's box_job.txt form (what to review, which archive, which diff).
+
+### 11.4 The user's answers today, numbered as asked
+
+5. (asked 13:11) State.txt names the open profile's file when The open profile is not selected: "5 a" (spec S254; SF3
+   built). SF4 (pictures and .gmap exports unchecked) stays as it is (user 13:10).
+6. "6 a": Options > Logs page (spec S248). The user's exact words are in D-TOUR-2026-12-23, not repeated here.
+7. (through the helper, 13:36) The Windows compile check now plus a Windows virtual machine on the 90-day copy; the
+   privacy fixes kept: "1, set it up while we do the virtual machine, 90 days is plenty ..." and "3a, Yes, keep them all".
+8. (13:40) "c": a growth place is fixed when its window is next changed (D-GROWTH-WHEN-TOUCHED; gap GROWTH-RATCHET on
+   page 09). The user looks at it again at the checkpoint.
+9. (13:51) "a": a log settings read that fails for a moment keeps the last good values (02 S116).
+10. (13:57) "a": the checkpoint is what 11.1 says.
+11. (14:10) "a", then (14:12) "send all of these, a b and c": the three box studies in 11.3.
+12. (14:15) "a": Save Diagnostics' Save waits for the full list (S252, D-TOUR-2026-12-23).
+13. (14:21) "a": the trace fix stays out of the checkpoint and merges first after it.
+
+### 11.5 Open for after the checkpoint
+
+The redesign's first full build (claude/plans/2026-12-23-tour-build-followups.md, "Living documents"):
+- Flip the "(not built yet: tour build ...)" tags; close the merged gaps (DOCTOR-FALSE-OK, NAMES-DEVICE-HISTORY, the
+  "awaiting merge" ones); set the README Gaps column from the recount (139 open against 135 shown; per-page
+  differences in claude/audits/2026-12-23-gap-recount.md).
+- The window audit, parity_ui, the behaviour test, the picture compare, screenshots; install on the user's word.
+- Map lines still owed: SAVE-FIX3, PRIV-FIX3, SAVE-WAIT, and the trace fix when it merges (lists in the follow-ups file).
+
+Fixes (queued; the box's fix plans give each a file:line plan, a failing test and an order in 3 waves of side-by-side
+jobs, with 7 questions for the user: claude/plans/2026-12-23-after-checkpoint-fix-plans.md):
+- FIRST: merge the trace fix (tour/trace-fix3) with its open items: no writer stop, so every quit after tracing waits
+  2 s; Clear Log still waits up to 5 s for the writer on the window thread; until tracing is first on, the Trace tab
+  shows empty trace.log numbers (a TRACE-FIX3 regression). TRACE-FIX4 found the old RAW-line fault (an axis's first
+  value held near program start) and fixed it there.
+- SAVE-FIX4 (the box's save-fix2 review): trace.log also names the profile; five doc comments say save_checked; put the
+  bundle's bound back; two tests that must prove their names. Delete write_plan_zip and write_zip_limited (test-only now).
+- Doctor "Last run · Last run" double (previous_run.rs:221-222); WindowLogFiles.qml:335 passes a shown name.
+- Tester-folder gap TESTER-LOG-FOLDER (screens.rs:161 vs S116); DOCTOR-MARKER-PER-FOLDER.
+- Threads: rotate() back-off, check and list workers' panic gap, .gmap exports under the profile lock, Trace tree reads
+  on the window thread, a thread per key press in the description box. Glossary words (LiveLogTraceList "not plugged
+  in", "The selected file (2 MB) go to", tooltips).
+- Portability: actions/src/validity.rs:676 #[path] in tests; drivers/src/lib.rs:38 real_mode_tests cfg; qmllint nits.
+- Subject splits: ui backends/diagnostics/tests.rs, core trace/tests.rs, qml/help/tools.js (near the 1,500 limit).
+- GROWTH-RATCHET (104 places: 29 real, 75 false hits, the guard printing the wrong line for 29; claude/audits/2026-12-23-growth-triage.md),
+  ROWLOOKUP's remaining files, the naming squeeze copies, zip_estimate's 5:1.
+- The os_win sound timing test fails under full PC load (interrupt_cancels_the_sound_playing).
+
+Questions and points for the user (at the redesign's first full build):
+- The second copy started with Continue keeps no marker, so its crash is not reported next start (DOCTOR-FIX).
+- The Save tree total says "About ..." while Save works from the quick list (SAVE-FIX3); "the previous run's copies"
+  cannot be told apart (logs rotate by size); -before- copies are never Suggested even after an unclean run.
+- The crash-dump cap (logs/crash-dumps, 1-100, default 5) was built though the approval does not name it; two small caps
+  GROW-SCROLL added; TRACE-COPIES-OPEN; the Options window title grew 6 characters.
+- history/helpers.rs strips braces: moving it onto naming::clean changes what History shows.
+- Clear N Logs is grey (picture 7) while S140 says destructive buttons are red; the Input Tester's pointer line is plain
+  text; the description box's place; the Log Files tool tips use the shared delay.
+- The glossary has no sentence form for "start the profile" (about 12 strings).
+- Records: the follow-ups file, claude/audits/2026-12-23-tour-completeness.md, 2026-12-23-gap-recount.md and
+  2026-12-23-box-save-worker-review.md.
+
+### 11.6 Next
+
+The BINDING-FLOW redesign (to-do 249, T30): the design is finished in claude/plans/2026-12-23-binding-flow.md with its
+13 final screens in claude/plans/2026-12-23-binding-flow-pictures/final/. The helper box's code map
+(claude/plans/2026-12-23-binding-flow-code-map.md) lists 11 places where today's code disagrees with the design, for the
+design discussion. The user (11:45) wanted this build to finish
+as a checkpoint first, then "discuss the new design". After the checkpoint tag: discuss it with the user, then the build
+(spec page 16 and pages 01/04/05/06/08/13, glossary rows, Help, the converter's ONE-TIME entry), which is also the full
+build that runs the checks 11.1 lists as not done.

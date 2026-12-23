@@ -5,8 +5,9 @@ user's. Working notes (the full trail, findings with file references, rejected o
 [2026-12-23-binding-flow.notes.md](2026-12-23-binding-flow.notes.md). Pictures:
 [2026-12-23-binding-flow-pictures/](2026-12-23-binding-flow-pictures/).
 
-**Status:** designed, not built. Building waits for the user's word, in the separate "New features" batch, in three
-stages (section 10).
+**Status:** designed and approved, pictures approved (the user, 2026-12-23: "the images are approved"), corrected
+against the code (section 12); not built. Building waits for the user's word, in the separate "New features" batch, in
+three stages (section 10), after the spec pages (page 16 and the changes) are written and approved.
 
 **Design at a glance:** bindings stop being lists of actions and become a graph of boxes joined by **connections**,
 saved in the profile. A new window, the **Binding Flow Editor** (toolbar **Flow Editor**), is the one place to edit
@@ -342,7 +343,7 @@ hand editing to the editor.
 | Area | Files (main ones) |
 |---|---|
 | Profile model, file format | `native/crates/core/src/profile_model/*`, `core/src/profile_xml.rs` |
-| Every reader of the old lists | 54 program files (27 in actions, 20 in core, 3 in app, 4 in ui), 49 test files, 97 test data files (git grep for `action_ids(`, `true-actions`, `false-actions`, `action-id`) |
+| Every reader of the old lists | about 90 program files (29 in actions, 30 in core, 8 in app, 23 in ui), about 150 test text files and 29 binary packs (section 12, correction 1) |
 | Engine and reason record | `core/src/wiring/*`, `native/crates/actions/src/*` |
 | Action kinds | `actions/src/*` declarations, `wiring/factory.rs`, `profile_model/validity.rs`, `qml/action_kinds.js` |
 | History | `core/src/history_profile` (skip places), `app/src/profile_host.rs` |
@@ -429,7 +430,7 @@ A and B).
 
 - **Three stages,** each merged, built, installed as a dev build and checked by the user before the next (the user's
   choice). Rough sizes (no timing data for a feature this size; timings.md batch figures): Stage 1 foundation, editor,
-  converter ≈ 33 agents, ~4 batches, rough 2-4 h; Stage 2 Action Library and flows ≈ 11 agents, rough 1-1.5 h; Stage 3
+  converter ≈ 45-55 agents, ~5-6 batches, rough 3-6 h (was ≈ 33 agents and 2-4 h before the code map, section 12); Stage 2 Action Library and flows ≈ 11 agents, rough 1-1.5 h; Stage 3
   Preview and the logic checker ≈ 8 agents, rough 1 h.
 - **Stage 1:** R1-R16, R23. **Stage 2:** R17-R20 with a starter set of built-ins (editable later): Toggle on press,
   Short / long press, Double tap for a second button, Hold to repeat a key, Mode shift, Cycle through modes, Axis curve
@@ -450,11 +451,38 @@ A and B).
 - **Joins that wait for all inputs:** the Condition with All covers it.
 - **Converting History's records in place:** old entries convert when restored.
 
+
+## 12. Corrections from the code map (2026-12-23)
+
+The Linux helper mapped this design against the code (read only: [2026-12-23-binding-flow-code-map.md](2026-12-23-binding-flow-code-map.md)).
+Its 11 findings are folded in as technical corrections; none changes the behaviour the requirements list (the user,
+2026-12-23: "they seem to be technical and not behavior based", then "a" to questions 14-18).
+
+| # | Correction | Requirement it serves |
+|---|---|---|
+| 1 | The old lists have about 90 program readers (29 actions, 30 core, 8 app, 23 ui), about 150 test text files and 29 binary `.gmap` / `.zip` packs; Stage 1 grows to ≈ 45-55 agents (section 10) | R1 |
+| 2 | The converter also reads format versions 14 and 15 (`profile_xml.rs` READABLE_VERSIONS), not only 16; map 04:71 is corrected with it | R23, C11 |
+| 3 | Device Packs and Library configurations carry no profile format version: the converter finds the old layout by its shape (the list tags) | R23, C11 |
+| 4 | Preview gets its own observer registry (today one program-wide `OBSERVERS` list, `wiring/observe.rs`), so its presses never reach the binding counters (06 S197) or Session Record | R21, C7 |
+| 5 | The live layer limits axis updates itself to Trace's axis rate (today a path observer gets every axis event, `dispatch.rs:354`), with a test | R14 |
+| 6 | A box's place is kept outside the action's settings (or skipped by the draft fingerprint, `library_ops.rs` `binding_fingerprint`), so moving a box never makes an open settings editor's OK fail as changed | R12, F |
+| 7 | `qml/action_kinds.js` keeps its control-API part (lines 33-255, the editors' declared actions); only its list of kinds moves to the registry, and a form opened in the Flow Editor names that window | R6, C2, C12 |
+| 8 | The registry replaces seven partial lists, not three (also `usages.rs` `children_of` and `leaf_actions`, `profile_model/actions.rs` `child_behavior`, the shown names in `actions/validity.rs` and `binding_summary.rs`); the guard test covers all seven | R6, C2 |
+| 9 | One Undo list for the person's own binding edits in the editor and the pages; the program-driven scopes stay as today (the control API's `undo {scope: api}` journal, the plugin Applier, Search, Manage Modes; 13 S70 unchanged) | R10, C4 |
+| 10 | When the converter splits a shared Tempo or Smart Toggle into one box per place, an OSC Feedback row that named it covers all the copies and is on when any is on, as today (09 S157, S158) | R23, C11 |
+| 11 | The 10 container settings forms (Condition, Tempo, Double Tap, Split Axis, Axis Delta, Dual Axis Deadzone, Merge Axis, Chain, Smart Toggle, Hat Buttons) keep only their own settings; their child lists are part of the tree editor that goes, and their branches are the box's connection points | R15, C10 |
+
+The code map also lists where Stage 1 should start: the action registry with its guard test, one observer registry per
+run, seen-sets in the two graph walks without a loop guard (`action_analysis.rs:146`, `usages.rs:276`), Preview's
+engine with no window, places skipped by History, `profile.diff`, Library compare and the stale-draft check, the
+converter's old-layout detector, and the spec pages first.
+
 ## Approved pictures
 
 - **Final screen set, for the user's review (2026-12-23):** `2026-12-23-binding-flow-pictures/final/`, 13 pictures
   showing the new program only (no before / after), in the approved look with the final words, checked against
-  decisions A-L. Awaiting the user's critique. Where an earlier picture and this set differ, this set is current.
+  decisions A-L. **Approved by the user (2026-12-23): "the images are approved".** Where an earlier picture and this
+  set differ, this set is current.
   - `01-main-window-device-bindings.png`, `02-main-window-ways-in.png` (main window: rows, toolbar, row menu, Tools)
   - `03-flow-editor-editing.png`, `04-flow-editor-box-settings.png`, `05-flow-editor-running.png`,
     `06-flow-editor-preview.png`, `07-flow-editor-overview.png`, `08-flow-editor-hints.png`,

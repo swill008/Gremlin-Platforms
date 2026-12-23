@@ -22,10 +22,13 @@ impl Drop for Lock {
     }
 }
 
-// This is the only test that uses the process-wide record; the others in `previous_run` use
-// their own `Record`.
+// This test and `last_run_clean_follows_what_this_start_found` use the process-wide record: both
+// hold `GLOBAL_TEST_LOCK`; the other tests in `previous_run` use their own `Record`.
 #[test]
 fn the_instance_release_drops_the_lock_then_removes_the_marker() {
+    let _global = crate::previous_run::GLOBAL_TEST_LOCK
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
     let dir = std::env::temp_dir().join(format!("quitmark-{}", std::process::id()));
     let _ = fs::remove_dir_all(&dir);
     let started = crate::previous_run::at_start(&dir);

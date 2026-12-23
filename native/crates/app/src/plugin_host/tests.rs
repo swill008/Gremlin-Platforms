@@ -568,7 +568,7 @@ fn vjoy_requests_write_the_direction_the_end_and_tick_the_output() {
         .applier
         .preview("elite-dangerous", &request(6, false, actions.clone()));
     assert!(preview.ok, "{}", preview.refused);
-    assert_eq!(preview.will_tick, ["vJoy 1 Hat 1", "vJoy 1 Axis 4"]);
+    assert_eq!(preview.will_select, ["vJoy 1 Hat 1", "vJoy 1 Axis 4"]);
 
     assert!(
         desk.applier
@@ -597,7 +597,7 @@ fn vjoy_requests_write_the_direction_the_end_and_tick_the_output() {
         "elite-dangerous",
         &request(7, false, json!([{"type": "map-to-vjoy", "vjoy": 1, "kind": "hat", "id": 1, "direction": "south"}])),
     );
-    assert!(again.will_tick.is_empty());
+    assert!(again.will_select.is_empty());
 }
 
 /// 15 S18: beside keeps what the control does, replace takes it away; the preview says what

@@ -68,7 +68,7 @@ Item {
                 }
                 CheckBox {
                     noAction: "Only sets the Show foreground faintly option value."
-                    objectName: "dmeFgFaintTick"
+                    objectName: "dmeFgFaintSelect"
                     text: "Show foreground faintly"
                     font.pixelSize: Style.dp(11)
                     checked: _opts.values["bm-fg-faint"] !== false

@@ -472,8 +472,8 @@ impl Inner {
     fn apply_saved(&self) {
         let done = (|| -> Result<(), String> {
             let wanted = self.saved_settings()?;
-            let ticked = w::ticked_wake_ids(&self.saved_wake_rows()?);
-            self.manager.set_wake_devices(&ticked);
+            let selected = w::selected_wake_ids(&self.saved_wake_rows()?);
+            self.manager.set_wake_devices(&selected);
             self.send_controller_ignored()?;
             if self.manager.settings() != wanted {
                 self.manager.apply(&wanted);

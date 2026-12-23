@@ -27,13 +27,13 @@ Popup {
     // index -> selected
     // No {} here: a literal is a binding, and the window assigns it
     // (qt.qml.binding.removal); null = nothing selected.
-    property var _ticked: null
+    property var _selected: null
     readonly property bool previewing: toscPath.length > 0
     readonly property var chosen: {
         var out = []
         for (var i = 0; i < toscRows.length; i++) {
             var row = toscRows[i]
-            if (!row.exists && (_ticked || {})[row.index] === true)
+            if (!row.exists && (_selected || {})[row.index] === true)
                 out.push(row.index)
         }
         return out
@@ -73,17 +73,17 @@ Popup {
             { id: "osc.import.selectAll", text: "Select All", page: "osc",
               enabled: function() { return previewing },
               reason: function() { return "No TouchOSC layout is shown." },
-              run: function() { tickAll(true) } },
+              run: function() { selectAll(true) } },
             { id: "osc.import.clearAll", text: "Clear All", page: "osc",
               enabled: function() { return previewing },
               reason: function() { return "No TouchOSC layout is shown." },
-              run: function() { tickAll(false) } },
+              run: function() { selectAll(false) } },
             { id: "osc.import.select", text: "Select a control", page: "osc",
               args: [{ name: "index", type: "int", required: true, about: "The control's number in the layout list." },
                      { name: "on", type: "bool", required: true, about: "Selected or not." }],
               enabled: function() { return previewing },
               reason: function() { return "No TouchOSC layout is shown." },
-              run: function(a) { setTicked(Number(a.index), !!a.on) } },
+              run: function(a) { setSelected(Number(a.index), !!a.on) } },
             { id: "osc.import.back", text: "Back to Typed Messages", page: "osc",
               enabled: function() { return previewing },
               reason: function() { return "No TouchOSC layout is shown." },
@@ -118,7 +118,7 @@ Popup {
         toscName = ""
         toscRows = []
         toscSkipped = []
-        _ticked = ({})
+        _selected = ({})
     }
 
     // From TouchOSC Layout… and Choose File…: the file chooser.
@@ -161,28 +161,28 @@ Popup {
             return false
         }
         var rows = res.rows || []
-        var ticked = {}
+        var chosen = {}
         for (var i = 0; i < rows.length; i++)
-            ticked[rows[i].index] = rows[i].ticked === true && !rows[i].exists
+            chosen[rows[i].index] = rows[i].selected === true && !rows[i].exists
         toscRows = rows
         toscSkipped = res.skipped || []
-        _ticked = ticked
+        _selected = chosen
         toscName = _fileName(path)
         toscPath = String(path)
         return true
     }
 
-    function setTicked(index, on) {
-        var next = Object.assign({}, _ticked)
+    function setSelected(index, on) {
+        var next = Object.assign({}, _selected)
         next[index] = on
-        _ticked = next
+        _selected = next
     }
 
-    function tickAll(on) {
+    function selectAll(on) {
         var next = {}
         for (var i = 0; i < toscRows.length; i++)
             next[toscRows[i].index] = on && !toscRows[i].exists
-        _ticked = next
+        _selected = next
     }
 
     function accept() {
@@ -278,17 +278,17 @@ Popup {
             }
             Button {
                 actionId: "osc.import.selectAll"
-                objectName: "oscToscTickAll"
+                objectName: "oscToscSelectAll"
                 text: "Select All"
                 implicitHeight: Style.dp(28)
-                onClicked: _root.tickAll(true)
+                onClicked: _root.selectAll(true)
             }
             Button {
                 actionId: "osc.import.clearAll"
-                objectName: "oscToscTickNone"
+                objectName: "oscToscClearAll"
                 text: "Clear All"
                 implicitHeight: Style.dp(28)
-                onClicked: _root.tickAll(false)
+                onClicked: _root.selectAll(false)
             }
         }
 
@@ -329,10 +329,10 @@ Popup {
                         spacing: Style.dp(8)
                         CheckBox {
                             actionId: "osc.import.select"
-                            objectName: "oscToscTick" + _toscRow.index
+                            objectName: "oscToscSelect" + _toscRow.index
                             enabled: !_toscRow.modelData.exists
-                            checked: (_root._ticked || {})[_toscRow.modelData.index] === true
-                            onClicked: _root.setTicked(_toscRow.modelData.index, checked)
+                            checked: (_root._selected || {})[_toscRow.modelData.index] === true
+                            onClicked: _root.setSelected(_toscRow.modelData.index, checked)
                         }
                         Label {
                             text: _toscRow.modelData.label

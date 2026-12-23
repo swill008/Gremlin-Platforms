@@ -203,7 +203,7 @@ fn run_case(fn_name: &str, i: &[Value]) -> Value {
                 .map(|r| r.to_json(false))
                 .collect(),
         ),
-        "ticked_wake_ids" => json!(ticked_wake_ids(&wake_rows_of(&i[0]))),
+        "selected_wake_ids" => json!(selected_wake_ids(&wake_rows_of(&i[0]))),
         "merge_wake_rows" => {
             let found = input_devices_of(&i[1]);
             let merged = merge_wake_rows(&wake_rows_of(&i[0]), found.as_deref());
@@ -717,8 +717,9 @@ fn golden_wake_tab_matches_python() {
             }
         };
         match op.as_str() {
-            "tick" => {
-                if let Some(step) = state.set_ticked(&text(&args[0]), args[1].as_bool().unwrap()) {
+            "select" => {
+                if let Some(step) = state.set_selected(&text(&args[0]), args[1].as_bool().unwrap())
+                {
                     finish(&step, &state, &mut store);
                 }
             }

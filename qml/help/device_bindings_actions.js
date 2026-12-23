@@ -221,7 +221,7 @@ function topics() {
             body: "<p>If an action has a problem, the program flags it so you can fix it before you run. An action with a problem shows a warning or error icon on its row, and you can point at the icon to see why.</p>"
                 + _see([
                     "A warning means the action still runs.",
-                    "An error means the action isn't finished, and <b>Run</b> skips it.",
+                    "An error means the action isn't finished, and the running profile skips it.",
                     "When you save, an <b>Unfinished Actions</b> box lists them, each with its first error. They won't be saved.",
                     "Choose <b>Save without them</b> to save the rest, or <b>Cancel</b> to go back and finish them."
                 ])
@@ -554,7 +554,7 @@ function topics() {
                 + _good([
                     "Motion from several inputs adds up. Two buttons pushing right move the pointer faster, and left and right cancel out.",
                     "Each button or hat speeds up on its own, from its minimum to its maximum speed.",
-                    "A mode change or <b>Stop</b> stops the pointer. <b>Pause</b> doesn't.",
+                    "A mode change, or the profile stopping, stops the pointer. <b>Pause</b> doesn't.",
                     "After a mode change, the pointer keeps moving only if the new mode also moves the mouse from the same input.",
                     "With tracing on, the Trace tab shows a line for each mouse change.",
                     "The running profile never reads the mouse, so a mouse button can't start actions. You can only send mouse buttons."
@@ -949,7 +949,7 @@ function topics() {
                     "It ignores letting go too, so a button or hat you release while paused stays on until you use it again.",
                     "Anything already under way carries on, such as a macro or a moving pointer.",
                     "It doesn't hold a button down. To hold one with a quick press and let it go with the next, use <a href=\"topic:device-bindings-actions-smart-toggle\">Smart Toggle</a>.",
-                    "Each <b>Run</b> starts un-paused.",
+                    "Each time the profile starts, it starts un-paused.",
                     "A saved Pause and Resume action whose choice the program can't read loads as Pause. The system log says so."
                 ]),
             related: ["device-bindings-actions-smart-toggle", "device-bindings-actions-change-mode"]

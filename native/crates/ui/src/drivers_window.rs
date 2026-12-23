@@ -4,7 +4,7 @@
 //! (`DriversModel`). The driver facts, the vJoy checks, the box texts and the job, results,
 //! lost-devices and pending files are `gremlin_helper::drivers`, the one owner Gremlin Device
 //! Helper shares; this module decides what the window shows and sends: the rows and their
-//! ticks, the vJoy device layout, the plan of jobs, the prompts before Apply, and the run
+//! checkboxes, the vJoy device layout, the plan of jobs, the prompts before Apply, and the run
 //! (start, poll, finish) with its two-half HidHide update. No Qt.
 //!
 //! What stays with the host, behind a [`DriversBackend`] that the host installs once
@@ -242,8 +242,8 @@ pub struct ResultRow {
 pub struct DriverRow {
     pub status: DriverStatus,
     pub label: String,
-    pub ticked: bool,
-    pub tickable: bool,
+    pub selected: bool,
+    pub selectable: bool,
 }
 
 /// One device of the list, with what the rows show besides the layout.
@@ -289,7 +289,7 @@ pub struct DriversWindow {
     clock: Arc<dyn Clock>,
     statuses: Vec<DriverStatus>,
     /// Selected per driver that can be selected, in the driver order.
-    ticked: Vec<(String, bool)>,
+    selected: Vec<(String, bool)>,
     preset: String,
     devices: Vec<VJoyDevice>,
     current: Vec<VJoyDevice>,
@@ -325,7 +325,7 @@ impl DriversWindow {
         Self {
             clock,
             statuses: Vec::new(),
-            ticked: Vec::new(),
+            selected: Vec::new(),
             preset: DEFAULT_PRESET.to_owned(),
             devices: hd::preset(DEFAULT_PRESET).unwrap_or_default(),
             current: Vec::new(),
@@ -375,22 +375,22 @@ impl DriversWindow {
             .iter()
             .filter_map(|(key, installed)| info(key).map(|i| hd::status_of(i, installed)))
             .collect();
-        let mut ticked = Vec::new();
+        let mut selected = Vec::new();
         for status in &self.statuses {
             if status.state == "missing" || status.state == "older" {
                 // Missing selected, older cleared (01 S187); a reload keeps what the user chose.
                 let kept = self
-                    .ticked
+                    .selected
                     .iter()
                     .find(|(k, _)| *k == status.key)
                     .map(|(_, on)| *on);
-                ticked.push((
+                selected.push((
                     status.key.clone(),
                     kept.unwrap_or(status.state == "missing"),
                 ));
             }
         }
-        self.ticked = ticked;
+        self.selected = selected;
         self.read_pending(be);
         self.read_lost(be);
         let vjoy_there = self.status("vjoy").is_some_and(|s| s.state != "missing");
@@ -568,7 +568,7 @@ impl DriversWindow {
     }
 
     /// Selects or clears one axis of one device; unknown names are ignored. `true`: it
-    /// changed something (the view re-reads the tick either way).
+    /// changed something (the view re-reads the checkbox either way).
     pub fn set_axis(&mut self, index: i64, name: &str, on: bool) {
         let name = name.to_lowercase();
         if index < 0
@@ -625,14 +625,14 @@ impl DriversWindow {
             .collect()
     }
 
-    pub fn set_ticked(&mut self, key: &str, on: bool) {
-        if let Some(entry) = self.ticked.iter_mut().find(|(k, _)| k == key) {
+    pub fn set_selected(&mut self, key: &str, on: bool) {
+        if let Some(entry) = self.selected.iter_mut().find(|(k, _)| k == key) {
             entry.1 = on;
         }
     }
 
-    fn is_ticked(&self, key: &str) -> bool {
-        self.ticked.iter().any(|(k, on)| k == key && *on)
+    fn is_selected(&self, key: &str) -> bool {
+        self.selected.iter().any(|(k, on)| k == key && *on)
     }
 
     // -- the jobs -------------------------------------------------------------
@@ -661,7 +661,7 @@ impl DriversWindow {
         let vjoy = self.status("vjoy");
         let mut vjoy_new = false;
         for status in &self.statuses {
-            if !self.is_ticked(&status.key) {
+            if !self.is_selected(&status.key) {
                 continue;
             }
             let job = |op: &str, files: Vec<JobFile>, devices: Vec<VJoyDevice>| Job {
@@ -690,8 +690,8 @@ impl DriversWindow {
                 jobs.push(self.setup_job());
             }
         }
-        let vjoy_ticked = jobs.iter().any(|j| j.driver == "vjoy");
-        if !vjoy_ticked && self.vjoy_edited() && vjoy.is_some_and(|v| v.state != "missing") {
+        let vjoy_selected = jobs.iter().any(|j| j.driver == "vjoy");
+        if !vjoy_selected && self.vjoy_edited() && vjoy.is_some_and(|v| v.state != "missing") {
             jobs.insert(0, self.setup_job());
         }
         jobs
@@ -1158,8 +1158,8 @@ impl DriversWindow {
             .iter()
             .map(|s| DriverRow {
                 label: hd::label_for(s),
-                ticked: self.is_ticked(&s.key),
-                tickable: self.ticked.iter().any(|(k, _)| *k == s.key),
+                selected: self.is_selected(&s.key),
+                selectable: self.selected.iter().any(|(k, _)| *k == s.key),
                 status: s.clone(),
             })
             .collect()

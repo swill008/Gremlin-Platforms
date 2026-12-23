@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The Wake PC list (S28-S33): cleaning, merging, ticking, the "in use now" highlight and the wake
+//! The Wake PC list (S28-S33): cleaning, merging, selecting, the "in use now" highlight and the wake
 //! steps ([`WakeState`]).
 
 use gremlin_core::pytext::casefold;
 use serde_json::{json, Value};
 use std::collections::{HashMap, HashSet};
 
-use super::options::{how_note, HOW_CLICK, HOW_KEY, HOW_UNTICK, HOW_YOU, IN_USE_S, KINDS};
+use super::options::{how_note, HOW_CLEAR, HOW_CLICK, HOW_KEY, HOW_YOU, IN_USE_S, KINDS};
 use super::parse::text_of;
 use super::{py_strip, py_truthy};
 
@@ -17,20 +17,20 @@ pub struct WakeRow {
     pub id: String,
     pub name: String,
     pub kinds: Vec<String>,
-    pub ticked: bool,
+    pub selected: bool,
     pub how: String,
     pub connected: bool,
 }
 
 impl WakeRow {
-    /// The row as a dict: `{"id", "name", "kinds", "ticked", "how"}` and, with
+    /// The row as a dict: `{"id", "name", "kinds", "selected", "how"}` and, with
     /// `with_connected`, `"connected"` (merged rows have it, saved rows don't).
     pub fn to_json(&self, with_connected: bool) -> Value {
         let mut row = json!({
             "id": self.id,
             "name": self.name,
             "kinds": self.kinds,
-            "ticked": self.ticked,
+            "selected": self.selected,
             "how": self.how,
         });
         if with_connected {
@@ -65,7 +65,7 @@ pub fn wake_row(row: &Value) -> Option<WakeRow> {
         id,
         name: text_of(row, "name"),
         kinds: kinds_of(row.get("kinds").unwrap_or(&Value::Null)),
-        ticked: row.get("ticked").is_some_and(py_truthy),
+        selected: row.get("selected").is_some_and(py_truthy),
         how: if known { how } else { String::new() },
         connected: true,
     })
@@ -85,10 +85,10 @@ pub fn saved_wake_rows(raw: &Value) -> Vec<WakeRow> {
     out
 }
 
-/// `ticked_wake_ids`.
-pub fn ticked_wake_ids(rows: &[WakeRow]) -> Vec<String> {
+/// `selected_wake_ids`.
+pub fn selected_wake_ids(rows: &[WakeRow]) -> Vec<String> {
     rows.iter()
-        .filter(|r| r.ticked)
+        .filter(|r| r.selected)
         .map(|r| r.id.clone())
         .collect()
 }
@@ -98,16 +98,16 @@ pub fn stored_wake_rows(rows: &[WakeRow]) -> Vec<Value> {
     rows.iter()
         .filter_map(|r| {
             wake_row(&json!({
-                "id": r.id, "name": r.name, "kinds": r.kinds, "ticked": r.ticked, "how": r.how,
+                "id": r.id, "name": r.name, "kinds": r.kinds, "selected": r.selected, "how": r.how,
             }))
         })
-        .filter(|r| r.ticked || !r.how.is_empty())
+        .filter(|r| r.selected || !r.how.is_empty())
         .map(|r| {
             json!({
                 "id": r.id,
                 "name": r.name,
                 "kinds": r.kinds,
-                "ticked": r.ticked,
+                "selected": r.selected,
                 "how": r.how,
             })
         })
@@ -154,7 +154,7 @@ pub fn merge_wake_rows(saved: &[WakeRow], found: Option<&[InputDevice]>) -> Vec<
                 id: physical_id.clone(),
                 name: String::new(),
                 kinds: Vec::new(),
-                ticked: false,
+                selected: false,
                 how: String::new(),
                 connected: true,
             });
@@ -185,7 +185,7 @@ pub fn wake_view(row: &WakeRow, in_use: bool) -> Value {
         "id": row.id,
         "name": if row.name.is_empty() { &row.id } else { &row.name },
         "kinds": row.kinds.join(", "),
-        "ticked": row.ticked,
+        "selected": row.selected,
         "note": how_note(&row.how),
         "connected": row.connected,
         "inUse": in_use,
@@ -234,9 +234,9 @@ impl WakeState {
             .collect()
     }
 
-    /// `setWakeTicked` (S30): a tick set or cleared by hand; the trace line, and the caller
+    /// `setWakeSelected` (S30): a selection set or cleared by hand; the trace line, and the caller
     /// saves. `None` for an unknown row.
-    pub fn set_ticked(&mut self, physical_id: &str, ticked: bool) -> Option<WakeStep> {
+    pub fn set_selected(&mut self, physical_id: &str, selected: bool) -> Option<WakeStep> {
         let row = self.rows.iter_mut().find(|r| r.id == physical_id)?;
         let trace = format!(
             "Wake PC: {} {} by hand",
@@ -245,10 +245,10 @@ impl WakeState {
             } else {
                 &row.name
             },
-            if ticked { "selected" } else { "cleared" }
+            if selected { "selected" } else { "cleared" }
         );
-        row.ticked = ticked;
-        row.how = if ticked { HOW_YOU } else { HOW_UNTICK }.into();
+        row.selected = selected;
+        row.how = if selected { HOW_YOU } else { HOW_CLEAR }.into();
         Some(WakeStep {
             trace: Some(trace),
             save: true,
@@ -330,7 +330,7 @@ impl WakeState {
                 id: id.clone(),
                 name: String::new(),
                 kinds: kinds_of(&json!([kind])),
-                ticked: false,
+                selected: false,
                 how: String::new(),
                 connected: true,
             });
@@ -339,10 +339,10 @@ impl WakeState {
         let Some(row) = self.rows.iter_mut().find(|r| r.id == id) else {
             return (step, activity);
         };
-        if row.ticked || row.how == HOW_UNTICK {
+        if row.selected || row.how == HOW_CLEAR {
             return (step, activity);
         }
-        row.ticked = true;
+        row.selected = true;
         row.how = if kind == "keyboard" {
             HOW_KEY
         } else {

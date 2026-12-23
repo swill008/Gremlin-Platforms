@@ -192,3 +192,13 @@ fn the_filters_own_code_allocates_nothing() {
     }
     let _ = std::fs::remove_dir_all(&folder);
 }
+
+// Fails on the old code: `is_crash_dump` took any `crash-*.dmp`; the strict rule must still
+// take every name the filter writes.
+#[test]
+fn every_name_the_filter_writes_is_a_crash_dump_to_keep() {
+    for n in [1, 2, 3, 19, 20] {
+        let name = dump_file_name(&stamp(), n);
+        assert!(is_crash_dump(&name), "{name}");
+    }
+}

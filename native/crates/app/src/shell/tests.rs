@@ -883,6 +883,34 @@ fn qt_log_rotates_while_written_at_the_log_settings() {
     let _ = std::fs::remove_dir_all(&folder);
 }
 
+/// 01 S101, S249: qt.log that couldn't be opened again after a rotation is opened at the next
+/// write. Fails on the old code: one refused open left qt.log dark for the rest of the run.
+#[test]
+fn qt_log_that_couldnt_be_opened_after_a_rotation_is_opened_at_the_next_write() {
+    use gremlin_core::log_file::{limits, Limits};
+    let folder = temp_folder("qtlog_reopen");
+    let path = folder.join(qt_log::NAME);
+    let limits = limits::fixed(Limits {
+        max_bytes: 60,
+        copies: 1,
+    });
+    let clock: Arc<dyn Clock> = Arc::new(VirtualClock::starting_now());
+    let mut log = qt_log::QtLog::open(&folder, limits, clock);
+    log.write_chunk(b"qml: the first message\n");
+    // The folder goes: the rotation at the next write has nothing to move, and the file
+    // can't be opened again.
+    assert!(
+        std::fs::remove_dir_all(&folder).is_ok(),
+        "the folder could go"
+    );
+    log.write_chunk(b"qml: written while the folder is gone\n");
+    std::fs::create_dir_all(&folder).unwrap();
+    log.write_chunk(b"qml: back\n");
+    let text = std::fs::read_to_string(&path).unwrap_or_default();
+    assert!(text.ends_with("qml: back\n"), "{text:?}");
+    let _ = std::fs::remove_dir_all(&folder);
+}
+
 #[test]
 fn a_message_with_several_lines_is_stamped_per_line() {
     let (text, stamp) = run_qt_log("qtlog_multi", &[b"first\nsecond\n".to_vec()]);

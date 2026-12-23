@@ -101,7 +101,7 @@ ALLOWED: dict[str, str] = {
     "native/crates/app/src/shell/diag_calls/bundle.rs": (
         "the Save Diagnostics zip the person asked for"
     ),
-    "native/crates/os_win/src/diagnostics.rs": (
+    "native/crates/os_win/src/diagnostics/zip_write.rs": (
         "the Save Diagnostics zip, written as .part and renamed"
     ),
     "native/crates/os_win/src/pipe.rs": (

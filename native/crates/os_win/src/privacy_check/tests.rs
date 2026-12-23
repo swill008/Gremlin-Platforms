@@ -391,3 +391,78 @@ fn serial_no_is_found_as_serial_number_is() {
     assert_eq!(kinds("serial no: AB12-3456", &[]), vec![Kind::Serial]);
     assert!(kinds("serial no", &[]).is_empty());
 }
+
+/// Fails on the old code: any three-part capitalised backslash text counted as an instance serial.
+#[test]
+fn only_real_device_instance_ids_are_serials_not_other_backslash_text() {
+    for quiet in [
+        r"ROOT\HIDCLASS\0000",
+        r"SWD\MMDEVAPI\{0.0.0.00000000}.{abcdef12-3456}",
+        r"HKLM\SYSTEM\CurrentControlSet\Services\HidHide",
+        r"DCS\Config\Input\joystick",
+    ] {
+        assert!(kinds(quiet, &[]).is_empty(), "{quiet}");
+    }
+    // Guard: real ones are still found.
+    assert_eq!(
+        kinds(r"Stick (HID\VID_3344&PID_412F\FF0123456789)", &[]),
+        vec![Kind::Serial]
+    );
+}
+
+/// Fails on the old code: "version" joined to a word did not count, so these were addresses.
+#[test]
+fn a_word_that_ends_in_version_counts_but_conversion_does_not() {
+    for line in [
+        "DriverVersion 2.1.9.1",
+        r#""programVersion": "1.4.0.2""#,
+        "fileversion=3.1.2.9",
+    ] {
+        assert!(kinds(line, &[]).is_empty(), "{line}");
+    }
+    assert_eq!(
+        kinds("conversion 10.1.2.3", &[]),
+        vec![Kind::NetworkAddress]
+    );
+}
+
+/// Fails on the old code: hex words around `::` were IPv6, and "fd12::5." at a sentence end was missed.
+#[test]
+fn hex_words_around_double_colon_are_not_ipv6_but_a_sentence_end_address_is() {
+    for quiet in ["see ab::cd here", "dead::beef", "ns::face"] {
+        assert!(kinds(quiet, &[]).is_empty(), "{quiet}");
+    }
+    for line in [
+        "blocked fd12::5.",
+        "peer fd12::5. Next",
+        "from 2001:db8::1.",
+    ] {
+        assert_eq!(kinds(line, &[]), vec![Kind::NetworkAddress], "{line}");
+    }
+}
+
+/// Fails on the old code: a word ending in "version" (inversion) hid the address after it.
+#[test]
+fn only_words_that_name_a_version_exempt_an_address() {
+    assert_eq!(
+        kinds("the inversion 10.0.0.5", &[]),
+        vec![Kind::NetworkAddress]
+    );
+    assert_eq!(
+        kinds("Subversion 10.0.0.5", &[]),
+        vec![Kind::NetworkAddress]
+    );
+    assert!(kinds("file_version 3.1.2.9", &[]).is_empty());
+}
+
+/// Fails on the old code: a compressed address of letters only was no longer flagged.
+#[test]
+fn a_compressed_letters_only_address_is_flagged() {
+    assert_eq!(
+        kinds("peer fdab:cdef:abcd::beef up", &[]),
+        vec![Kind::NetworkAddress]
+    );
+    for quiet in ["see ab::cd here", "dead::beef", "ns::face"] {
+        assert!(kinds(quiet, &[]).is_empty(), "{quiet}");
+    }
+}

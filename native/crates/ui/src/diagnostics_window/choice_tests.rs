@@ -225,6 +225,7 @@ fn the_selection_carries_the_countdowns_start_and_the_listed_times() {
             ("logs".to_owned(), "running-now.txt".to_owned()),
         ],
         held: super::Held::default(),
+        ..Listing::default()
     });
     let mut choice = Choice::new();
     let before = Selection::of(&tree, "It froze", Some(&choice));

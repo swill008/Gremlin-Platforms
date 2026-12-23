@@ -102,7 +102,7 @@ pub mod qobject {
         ) -> QString;
 
         #[qinvokable]
-        fn set_ticked(self: Pin<&mut DriversModel>, key: &QString, on: bool);
+        fn set_selected(self: Pin<&mut DriversModel>, key: &QString, on: bool);
 
         /// The prompt before Apply (06 S187).
         #[qinvokable]
@@ -304,8 +304,8 @@ impl qobject::DriversModel {
                     ("bundled", text(&r.status.bundled)),
                     ("state", text(r.status.state)),
                     ("label", text(&r.label)),
-                    ("ticked", flag(r.ticked)),
-                    ("tickable", flag(r.tickable)),
+                    ("selected", flag(r.selected)),
+                    ("selectable", flag(r.selectable)),
                 ])
             }));
             rust.vjoy_preset = QString::from(st.preset());
@@ -509,7 +509,7 @@ impl qobject::DriversModel {
             .rust_mut()
             .st
             .set_axis(i64::from(index), &name.to_string(), on);
-        // Always: a refused clear makes the view re-read the tick.
+        // Always: a refused clear makes the view re-read the checkbox.
         self.settle();
     }
 
@@ -520,8 +520,11 @@ impl qobject::DriversModel {
         )
     }
 
-    fn set_ticked(mut self: Pin<&mut Self>, key: &QString, on: bool) {
-        self.as_mut().rust_mut().st.set_ticked(&key.to_string(), on);
+    fn set_selected(mut self: Pin<&mut Self>, key: &QString, on: bool) {
+        self.as_mut()
+            .rust_mut()
+            .st
+            .set_selected(&key.to_string(), on);
         self.settle();
     }
 

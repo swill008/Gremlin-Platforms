@@ -147,12 +147,15 @@ type Stamp = (u64, Option<SystemTime>);
 /// The limits in the settings file at `path`, for a program that doesn't hold the settings
 /// (the Device Helper, the Input Tester). The file is read again when its size or time
 /// changes, so an Options change reaches a running helper or tester at its next line; a file
-/// that is missing or can't be read gives the defaults.
+/// that isn't JSON gives the defaults. A file that can't be found or read for a moment (the
+/// program is saving it, a scanner holds it) keeps the values read last, and is tried again at
+/// the next line; before any good read that is the defaults.
 pub fn from_settings_file(path: PathBuf) -> LimitsFn {
     let seen: Mutex<Option<(Stamp, Limits)>> = Mutex::new(None);
     Arc::new(move || {
+        let last = |seen: &Option<(Stamp, Limits)>| seen.map_or(Limits::DEFAULT, |(_, l)| l);
         let Ok(meta) = std::fs::metadata(&path) else {
-            return Limits::DEFAULT;
+            return last(&lock(&seen));
         };
         let stamp = (meta.len(), meta.modified().ok());
         let mut seen = lock(&seen);
@@ -161,9 +164,11 @@ pub fn from_settings_file(path: PathBuf) -> LimitsFn {
                 return limits;
             }
         }
-        let limits = std::fs::read(&path)
+        let Ok(bytes) = std::fs::read(&path) else {
+            return last(&seen);
+        };
+        let limits = serde_json::from_slice::<Json>(&bytes)
             .ok()
-            .and_then(|bytes| serde_json::from_slice::<Json>(&bytes).ok())
             .map_or(Limits::DEFAULT, |file| Limits::from_json(&file));
         *seen = Some((stamp, limits));
         limits
@@ -249,6 +254,39 @@ mod tests {
         );
         std::fs::write(&path, b"not json").unwrap_or_default();
         assert_eq!(limits(), Limits::DEFAULT);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    // Fails on the old code: one failed look at the file gave 1 MB and one copy, so the next
+    // rotation of a Device Helper or Input Tester log deleted every copy above the first.
+    #[test]
+    fn a_settings_file_that_cant_be_read_for_a_moment_keeps_the_last_values() {
+        let dir = temp("moment");
+        let path = dir.join(SETTINGS_FILE);
+        let limits = from_settings_file(path.clone());
+        std::fs::write(&path, settings("50", "10")).unwrap_or_default();
+        let good = Limits {
+            max_bytes: 50 * MB,
+            copies: 10,
+        };
+        assert_eq!(limits(), good);
+        // Gone for a moment (the program is replacing it).
+        let _ = std::fs::remove_file(&path);
+        assert_eq!(limits(), good, "a missing file keeps the last values");
+        // There but can't be read (a folder stands in for a file another program holds).
+        std::fs::create_dir_all(&path).unwrap_or_default();
+        assert_eq!(limits(), good, "a failed read keeps the last values");
+        assert_eq!(limits(), good, "and isn't remembered as the defaults");
+        let _ = std::fs::remove_dir_all(&path);
+        std::fs::write(&path, settings("3", "2")).unwrap_or_default();
+        assert_eq!(
+            limits(),
+            Limits {
+                max_bytes: 3 * MB,
+                copies: 2
+            },
+            "the next good read is taken"
+        );
         let _ = std::fs::remove_dir_all(&dir);
     }
 }

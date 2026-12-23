@@ -24,7 +24,9 @@ fn same(a: &Path, b: &Path) -> bool {
 }
 
 /// The logs the program and its Device Helper write now (01 S250: listed, never removed).
-fn live_logs(logs_dir: &Path, data_dir: &Path) -> Vec<PathBuf> {
+/// The Device Helper's log is where the helper itself writes it (`<profile>\Gremlin
+/// Platforms\logs`), whichever data folder Options names.
+fn live_logs(logs_dir: &Path) -> Vec<PathBuf> {
     let mut out: Vec<PathBuf> = crate::logs::open_files()
         .iter()
         .map(|(_, file)| file.path().to_path_buf())
@@ -32,10 +34,7 @@ fn live_logs(logs_dir: &Path, data_dir: &Path) -> Vec<PathBuf> {
     out.extend(trace::global().file_path());
     out.push(logs_dir.join(crate::shell::qt_log::NAME));
     out.push(crate::activity::log_path(logs_dir));
-    out.push(gremlin_helper::cli::jobs_log_path(
-        data_dir,
-        &std::env::temp_dir(),
-    ));
+    out.push(gremlin_helper::cli::jobs_log());
     out
 }
 
@@ -104,12 +103,12 @@ pub(crate) fn install(folders: &DataFolders, activity: Option<Arc<ActivityLog>>)
         start_records::path(&logs_dir, Record::Environments),
         logs_dir.join(crate::previous_run::MARKER),
     ];
-    let (live_logs_dir, live_data_dir) = (logs_dir.clone(), data_dir.clone());
+    let live_logs_dir = logs_dir.clone();
     let empty_logs_dir = logs_dir.clone();
     let ports = LogFilesPorts {
         logs_dir,
         tester_dir: Some(crate::diag_source::tester_dir(&data_dir)),
-        live_logs: Arc::new(move || live_logs(&live_logs_dir, &live_data_dir)),
+        live_logs: Arc::new(move || live_logs(&live_logs_dir)),
         records,
         empty: Arc::new(move |path: &Path| empty(path, &empty_logs_dir, activity.as_ref())),
         recycle: Arc::new(recycle),
@@ -121,4 +120,23 @@ pub(crate) fn install(folders: &DataFolders, activity: Option<Arc<ActivityLog>>)
         }),
     };
     gremlin_ui::backends::log_files::install(Arc::new(RustLogFilesBackend::new(ports)));
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    // S6 of the logs review: the Device Helper's log is listed as in use where the helper
+    // writes it, not under the data folder Options names. Fails on the old code: the path
+    // was made from the data folder, so with a moved data folder the helper's log was a
+    // plain file that Clear could take.
+    #[test]
+    fn the_device_helpers_log_is_in_use_where_the_helper_writes_it() {
+        let live = live_logs(Path::new("D:\\moved\\logs"));
+        let helper = gremlin_helper::cli::jobs_log();
+        assert!(
+            live.iter().any(|p| same(p, &helper)),
+            "{live:?} lacks {helper:?}"
+        );
+    }
 }

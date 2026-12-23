@@ -99,10 +99,19 @@ impl TraceControl for TracerControl {
     fn set_enabled(&self, on: bool) {
         self.tracer.set_enabled(on);
     }
+    /// The ticked sticks that are plugged in: an unplugged stick keeps its ticks on the Trace
+    /// tab but traces nothing, so a countdown whose only ticked stick is unplugged still traces
+    /// every plugged-in one (01 S213, S146 (3)).
     fn ticked_devices(&self) -> Vec<String> {
+        let plugged: Vec<_> = self
+            .all_devices()
+            .iter()
+            .filter_map(|uid| core_trace::parse_uuid(uid))
+            .collect();
         self.tracer
             .ticked_devices()
             .into_iter()
+            .filter(|key| plugged.contains(key))
             .map(core_trace::uuid_text)
             .collect()
     }
@@ -237,17 +246,6 @@ impl RustDiagnosticsBackend {
         backend
     }
 
-    /// Writes the zip of `plan` at `dest`: (ok, the line saying where it went or why it failed).
-    fn write(&self, plan: &ZipPlan, dest: &str) -> Option<(bool, String)> {
-        let stamp = self.now()?;
-        Some(diagnostics::save(
-            plan,
-            Path::new(dest),
-            &stamp,
-            &mut |line| log::warn!("{line}"),
-        ))
-    }
-
     /// `diagnostics.desktop_folder()`: Qt's Desktop, else `<USERPROFILE or home>\Desktop`.
     fn desktop(&self) -> String {
         let found = self.host.desktop_location();
@@ -267,16 +265,15 @@ impl DiagnosticsBackend for RustDiagnosticsBackend {
         to_local_path(url)
     }
 
+    /// On the window's thread: the window state only (like [`Self::collect_parts`]).
     fn collect(&self, include_profile: bool) -> Option<Plan> {
-        let mut ticked: Vec<String> = diagnostics::default_ticked()
-            .into_iter()
-            .map(str::to_owned)
-            .collect();
-        if include_profile {
-            ticked.push("profile".to_owned());
-        }
-        // Without Running now: support.bundle reads it after its hop to the window's thread.
-        plan_or_log(self.zip_plan(&ticked))
+        Some(Box::new(save::BundleOrder::take(self, include_profile)))
+    }
+
+    /// Off the window's thread: every default part and Running now.
+    fn gather_bundle(&self, order: Plan) -> Option<Plan> {
+        let order = order.downcast::<save::BundleOrder>().ok()?;
+        plan_or_log(order.gather())
     }
 
     fn parts(&self) -> Vec<PartInfo> {
@@ -300,16 +297,14 @@ impl DiagnosticsBackend for RustDiagnosticsBackend {
         Some(Box::new(save::SaveOrder::take(self, selection)))
     }
 
-    /// support.bundle's Running now (01 S254), read from this backend's own program facts.
-    fn read_running_now(&self, plan: &mut Plan) {
-        if let Some(plan) = plan.downcast_mut::<ZipPlan>() {
-            plan.read_running_now(self.source.as_ref());
-        }
-    }
-
     fn list(&self) -> ListJob {
         let backend = self.held(false);
         Box::new(move || preview::listing(&backend))
+    }
+
+    fn list_first(&self) -> ListJob {
+        let backend = self.held(false);
+        Box::new(move || preview::listing_first(&backend))
     }
 
     fn check(&self, selection: &Selection, held: &Held) -> CheckJob {
@@ -328,11 +323,6 @@ impl DiagnosticsBackend for RustDiagnosticsBackend {
 
     fn failure_text(&self, dest: &str) -> String {
         diagnostics::failure_text(Path::new(dest), None)
-    }
-
-    fn save(&self, plan: Plan, dest: &str) -> Option<(bool, String)> {
-        let plan = plan.downcast::<ZipPlan>().ok()?;
-        self.write(&plan, dest)
     }
 
     /// support.bundle's save: the zip's texts are read once, checked and written as checked.

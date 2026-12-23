@@ -506,7 +506,7 @@ pub struct PreviewAnswer {
     /// e.g. "Map to Keyboard: Left Control + L".
     pub will_add: Vec<String>,
     /// vJoy outputs that will be selected in the vJoy output module, e.g. "vJoy 1 Button 5".
-    pub will_tick: Vec<String>,
+    pub will_select: Vec<String>,
     /// Why it can't be done; empty when it can.
     pub refused: String,
 }
@@ -526,7 +526,7 @@ impl PreviewAnswer {
             "ok": self.ok,
             "now": self.now,
             "willAdd": self.will_add,
-            "willTick": self.will_tick,
+            "willSelect": self.will_select,
             "refused": self.refused,
         })
     }
@@ -568,7 +568,7 @@ impl PreviewAnswer {
             ok,
             now: text("now")?,
             will_add: list("willAdd")?,
-            will_tick: list("willTick")?,
+            will_select: list("willSelect")?,
             refused: text("refused")?,
         })
     }

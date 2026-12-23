@@ -300,7 +300,7 @@ fn the_in_use_timer_racing_a_press() {
     let be = Fake::default();
     be.put(
         "wake-pc",
-        json!([{"id": "K", "name": "Keys", "kinds": ["keyboard"], "ticked": true, "how": "you"}]),
+        json!([{"id": "K", "name": "Keys", "kinds": ["keyboard"], "selected": true, "how": "you"}]),
     );
     let mut st = ScreenSaverState::new(&be);
     st.wake_tab_open(&be, true);
@@ -536,7 +536,7 @@ fn a_failed_wake_list_save_is_the_backends_to_log_and_sends_no_signal() {
     st.wake_tab_open(&be, true);
     st.take(&be, Done::InputDevices(Some(vec![keyboard("A", "Kbd")])));
     st.take_emits();
-    st.set_wake_ticked(&be, "A", true);
+    st.set_wake_selected(&be, "A", true);
     assert!(be.calls().contains(&"save_wake".to_string()));
     assert!(!be.calls().contains(&"changed".to_string()));
     assert!(!st.take_emits().contains(&Sig::WakeRows));

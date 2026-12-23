@@ -96,12 +96,25 @@ impl DiagnosticsBackend for FakeBundle {
         url.to_owned()
     }
     fn collect(&self, include_profile: bool) -> Option<Plan> {
+        Some(Box::new(include_profile))
+    }
+    fn gather_bundle(&self, order: Plan) -> Option<Plan> {
+        let include_profile = *order.downcast::<bool>().ok()?;
         Some(Box::new(gremlin_os_win::diagnostics::Plan {
             versions: json!({"program": "test"}),
             devices: json!([]),
             profile_text: include_profile.then(|| "<profile/>".to_owned()),
             ..Default::default()
         }))
+    }
+    fn save_selected(
+        &self,
+        _plan: Plan,
+        _dest: &str,
+        _read: Box<dyn FnOnce() + Send>,
+        _progress: gremlin_ui::diagnostics_window::CheckProgress<'_>,
+    ) -> Option<gremlin_ui::diagnostics_window::Saved> {
+        None
     }
     fn parts(&self) -> Vec<gremlin_ui::diagnostics_window::tree::PartInfo> {
         Vec::new()
@@ -117,10 +130,6 @@ impl DiagnosticsBackend for FakeBundle {
     }
     fn failure_text(&self, dest: &str) -> String {
         format!("Diagnostics not saved. {dest}")
-    }
-    fn save(&self, _plan: Plan, dest: &str) -> Option<(bool, String)> {
-        fs::write(dest, b"zip").ok()?;
-        Some((true, format!("Diagnostics saved to {dest}.")))
     }
     fn save_bundle(&self, plan: Plan, dest: &str) -> Option<BundleSaved> {
         fs::write(dest, b"zip").ok()?;
@@ -741,6 +750,18 @@ fn support_bundle_makes_its_folder_only_after_collecting() {
         fn collect(&self, _include_profile: bool) -> Option<Plan> {
             None
         }
+        fn gather_bundle(&self, _order: Plan) -> Option<Plan> {
+            None
+        }
+        fn save_selected(
+            &self,
+            _plan: Plan,
+            _dest: &str,
+            _read: Box<dyn FnOnce() + Send>,
+            _progress: gremlin_ui::diagnostics_window::CheckProgress<'_>,
+        ) -> Option<gremlin_ui::diagnostics_window::Saved> {
+            None
+        }
         fn parts(&self) -> Vec<gremlin_ui::diagnostics_window::tree::PartInfo> {
             Vec::new()
         }
@@ -755,9 +776,6 @@ fn support_bundle_makes_its_folder_only_after_collecting() {
         }
         fn failure_text(&self, dest: &str) -> String {
             dest.to_owned()
-        }
-        fn save(&self, _plan: Plan, _dest: &str) -> Option<(bool, String)> {
-            None
         }
         fn save_bundle(&self, _plan: Plan, _dest: &str) -> Option<BundleSaved> {
             None

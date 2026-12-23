@@ -48,6 +48,7 @@ use crate::process_paths::{self, LocalTime};
 mod error;
 mod file_rows;
 mod privacy_cache;
+mod profile_line;
 mod readme_top;
 mod running_now;
 mod suggest;
@@ -68,10 +69,10 @@ pub use file_rows::{
 pub use privacy_cache::{CheckContext, FileKey, PrivacyCache, ZipTexts};
 pub use readme_top::{readme, DESCRIPTION_HEADING};
 pub use running_now::{Needs, RunningSection, SECTIONS as RUNNING_SECTIONS};
-pub use suggest::{suggested, zip_estimate};
+pub use suggest::{entry_estimate, suggested, zip_estimate, ZIP_END_BYTES};
 pub use trace_rows::{CountdownRows, RowSwitch, COUNTDOWN_ROWS};
 pub use zip_write::{
-    save, save_checked, save_checked_files, write_plan_zip, write_zip_limited, CheckedSave,
+    save_checked, save_checked_files, write_plan_zip, write_zip_limited, CheckedSave,
 };
 
 pub const USER: &str = "<user name>";
@@ -105,6 +106,9 @@ pub struct DiagPart {
     pub label: &'static str,
     /// Ticked when the dialog opens.
     pub ticked: bool,
+    /// Making it takes a while (the device exports, the Windows Event Log): the dialog lists
+    /// every other part's files first and this part's after (01 S252).
+    pub slow: bool,
 }
 
 /// The parts, in the dialog's order. A part added here needs its label, and its files in
@@ -114,52 +118,62 @@ pub const PARTS: [DiagPart; 10] = [
         id: "logs",
         label: "Logs (with the trace when there is one)",
         ticked: true,
+        slow: false,
     },
     DiagPart {
         id: "settings",
         label: "Settings",
         ticked: true,
+        slow: false,
     },
     DiagPart {
         id: "devices",
         label: "Devices",
         ticked: true,
+        slow: false,
     },
     DiagPart {
         id: "modules",
         label: "Module files",
         ticked: true,
+        slow: false,
     },
     DiagPart {
         id: "exports",
         label: "Device exports (.gmap, all modes)",
         ticked: true,
+        slow: true,
     },
     DiagPart {
         id: "history",
         label: "History",
         ticked: true,
+        slow: false,
     },
     DiagPart {
         id: "vjoy_report",
         label: "vJoy driver report",
         ticked: true,
+        slow: false,
     },
     DiagPart {
         id: "screenshots",
         label: "Window screenshots (every open window)",
         ticked: false,
+        slow: false,
     },
     DiagPart {
         id: "profile",
         label: "The open profile",
         ticked: false,
+        slow: false,
     },
     // 01 S239: the Windows error extract, unticked by default (setting 7).
     DiagPart {
         id: "windows-errors",
         label: "Windows errors",
         ticked: false,
+        slow: true,
     },
 ];
 
@@ -561,9 +575,16 @@ impl Plan {
     /// is in. Its reads can wait (HidHide, a stack sample of every thread, OSC): call it off the
     /// window's thread (the dialog's list and check workers, the save worker).
     pub fn read_running_now(&mut self, source: &dyn DiagSource) {
-        if self.has("logs") {
+        // Not read when the file isn't among the chosen ones (a save of the settings alone
+        // doesn't sample every thread).
+        if self.has("logs") && self.wants(running_now::FILE_NAME) {
             self.running_now = source.running_now();
         }
+    }
+
+    /// **The open profile** is selected: its part is ticked and a file of it is chosen.
+    fn profile_selected(&self) -> bool {
+        self.has("profile") && self.wants_any("profile/")
     }
 
     /// Some file whose zip name starts with `prefix` is chosen.
@@ -693,23 +714,7 @@ fn profile_of(source: &dyn DiagSource) -> Result<(String, Option<String>), Strin
     }
 }
 
-/// What to save: the default parts, and the open profile when
-/// `include_profile`. `names` are [`user_names`] of the program's environment; `now` is
-/// [`now_local`] of the program clock. `Err` is a failed clock read.
-pub fn collect(
-    include_profile: bool,
-    source: &dyn DiagSource,
-    names: Vec<String>,
-    now: &LocalTime,
-) -> Result<Plan, String> {
-    let mut ticked = default_ticked();
-    if include_profile {
-        ticked.push("profile");
-    }
-    collect_parts(&ticked, source, names, now)
-}
-
-/// [`collect`] for the ticked parts: only those are read from the program (the screenshots
+/// The plan for the ticked parts: only those are read from the program (the screenshots
 /// are taken now, through the source's bounded hop to the window's thread; the dialog's save
 /// gathers its plan on the save worker, 01 S212). The Running now file is not read here: its
 /// reads can wait (HidHide, a stack sample of every thread, OSC), so the caller reads it with
@@ -928,8 +933,15 @@ fn is_dump(path: &Path) -> bool {
 
 /// The one scrub of a zip text: folders and user name ([`scrub_text`]), then the computer name.
 fn clean_text(plan: &Plan, text: &str) -> String {
+    // Without The open profile selected the Program snapshot's profile line (state.txt, trace
+    // logs) names no profile (01 S254).
+    let text = if plan.profile_selected() {
+        text.to_owned()
+    } else {
+        profile_line::hide_profile_name(text)
+    };
     scrub_computer(
-        &scrub_text(text, &plan.names, &plan.folders),
+        &scrub_text(&text, &plan.names, &plan.folders),
         &plan.computer,
     )
 }
@@ -1131,7 +1143,7 @@ pub(crate) fn pending(plan: &Plan) -> Result<(Vec<Pending>, Dumps), WriteError> 
         out.text("state.txt", &state.join("\n"));
         if !plan.running_now.is_empty() {
             let scope = Scope {
-                profile: plan.has("profile") && plan.wants_any("profile/"),
+                profile: plan.profile_selected(),
                 settings: plan.has("settings") && plan.wants_any("settings/"),
             };
             out.text(

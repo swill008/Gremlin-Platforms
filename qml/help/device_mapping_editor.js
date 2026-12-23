@@ -822,7 +822,7 @@ function topics() {
             + "<li>While you edit, press <b>Ctrl+F</b> or choose <b>View › Search layers…</b>. Layers comes out if it's folded.</li>"
             + "<li>Type in the <b>Search layers…</b> box under the panel's header.</li>"
             + "<li>Press <b>Enter</b> to select every match on the map and bring the first into view.</li>"
-            + "<li>To clear the search, press <b>Esc</b>, double-click the box or select its <b>×</b>. This box has no Tag select.</li>"
+            + "<li>To clear the search, press <b>Esc</b>, double-click the box or select its <b>×</b>. This box has no <b>Tag</b> checkbox.</li>"
             + "</ol>"
             + "<h4>What you see</h4>"
             + "<p>The search matches any part of these, ignoring capitals:</p>"

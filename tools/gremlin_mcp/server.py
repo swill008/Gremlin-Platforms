@@ -1727,10 +1727,22 @@ def gremlin_trace_read(
 def gremlin_trace_set(
     devices: Annotated[
         dict[str, Any] | None,
-        Field(description="Per device: which controls to select."),
+        Field(
+            description=(
+                '{"<device guid>": true|false}: select every control of a device.'
+            )
+        ),
     ] = None,
     controls: Annotated[
-        dict[str, Any] | None, Field(description="Controls to select.")
+        list[dict[str, Any]] | None,
+        Field(
+            description="[{device, kind: axis|button|hat, id, on}]: single controls, "
+            "ids as the Trace tab lists them."
+        ),
+    ] = None,
+    oos: Annotated[
+        dict[str, Any] | None,
+        Field(description='{"<device guid>": true|false}: the Out of step check.'),
     ] = None,
     rows: Annotated[
         dict[str, Any] | None,
@@ -1742,22 +1754,20 @@ def gremlin_trace_set(
     keep_on: Annotated[
         bool | None, Field(description="Keep tracing on at the next start.")
     ] = None,
-    osc: Annotated[
-        dict[str, Any] | None, Field(description="OSC trace rows to switch.")
-    ] = None,
 ) -> str:
     """Change what the Trace tab traces (the saved Trace settings). Writes no
     History entry, only the log. Answers the read-back like
     gremlin_trace_controls. An out-of-range number is bad_args with the
-    program's own text."""
+    program's own text. The trace file's size is not set here: it is the option
+    logs/trace-max-mb (gremlin_option_set)."""
     return _call(
         "trace.set",
         devices=devices,
         controls=controls,
+        oos=oos,
         rows=rows,
         axis_rate=axis_rate,
         keep_on=keep_on,
-        osc=osc,
     )
 
 
@@ -1765,7 +1775,8 @@ def gremlin_trace_set(
 def gremlin_trace_controls(device: _DeviceOpt = None) -> str:
     """The Trace tab's controls: each connected device's axes, buttons and hats
     with what is selected and where each goes, the Trace rows and the axis rate (the
-    trace file's size is the option logs/trace-max-mb)."""
+    trace file's size is the option logs/trace-max-mb). Unplugged devices that still
+    have trace settings are listed too (connected false, last_seen)."""
     return _call("trace.controls", device=device)
 
 

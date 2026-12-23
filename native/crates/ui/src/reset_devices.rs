@@ -99,7 +99,7 @@ pub struct Row {
     pub vid_pid: String,
     pub hidden: bool,
     pub in_profile: bool,
-    pub ticked: bool,
+    pub selected: bool,
     pub note: &'static str,
     pub result: String,
     /// `ok`, `warn`, `bad` or "" (the result's colour).
@@ -123,7 +123,7 @@ impl Row {
             vid_pid: format!("{:04X} · {:04X}", d.vid, d.pid),
             hidden: d.hidden,
             in_profile: d.in_profile,
-            ticked: d.hidden && !xbox,
+            selected: d.hidden && !xbox,
             note: if xbox { XBOX_NOTE } else { "" },
             result: String::new(),
             result_kind: String::new(),
@@ -328,8 +328,8 @@ impl ResetWindow {
         backend.report_back(dev);
     }
 
-    /// The tick of row `index`; nothing while a reset runs or after it.
-    pub fn set_ticked(&mut self, index: i32, on: bool) {
+    /// The checkbox of row `index`; nothing while a reset runs or after it.
+    pub fn set_selected(&mut self, index: i32, on: bool) {
         if self.running || self.done {
             return;
         }
@@ -339,7 +339,7 @@ impl ResetWindow {
         else {
             return;
         };
-        row.ticked = on;
+        row.selected = on;
         self.bump();
     }
 
@@ -353,14 +353,14 @@ impl ResetWindow {
             .devices
             .iter()
             .zip(&self.rows)
-            .filter(|(_, r)| r.present && r.ticked)
+            .filter(|(_, r)| r.present && r.selected)
             .map(|(d, _)| d.clone())
             .collect();
         if chosen.is_empty() {
             return None;
         }
         self.running = true;
-        for row in self.rows.iter_mut().filter(|r| r.present && r.ticked) {
+        for row in self.rows.iter_mut().filter(|r| r.present && r.selected) {
             row.result = RESETTING.to_string();
             row.result_kind.clear();
             row.busy = true;
@@ -406,8 +406,8 @@ impl ResetWindow {
         self.games.iter().map(|g| game_line(g)).collect()
     }
 
-    pub fn ticked_count(&self) -> i32 {
-        self.rows.iter().filter(|r| r.present && r.ticked).count() as i32
+    pub fn selected_count(&self) -> i32 {
+        self.rows.iter().filter(|r| r.present && r.selected).count() as i32
     }
 
     pub fn plugged_count(&self) -> i32 {
@@ -417,7 +417,7 @@ impl ResetWindow {
     pub fn summary(&self) -> String {
         format!(
             "{} of {} plugged-in devices selected",
-            self.ticked_count(),
+            self.selected_count(),
             self.plugged_count()
         )
     }
@@ -598,36 +598,36 @@ mod tests {
     }
 
     #[test]
-    fn a_new_hidden_device_arrives_ticked_and_footer_follows() {
+    fn a_new_hidden_device_arrives_selected_and_footer_follows() {
         let fake = Fake::new(&[STICK_USB, PEDAL_USB]);
         let mut w = open(&fake, &[STICK_HID, THR_HID]);
-        assert_eq!(w.ticked_count(), 1);
+        assert_eq!(w.selected_count(), 1);
         fake.plug(&[STICK_USB, PEDAL_USB, THR_USB]);
         w.device_change(&fake);
-        assert!(row(&w, THR_USB).ticked);
-        assert_eq!(w.ticked_count(), 2);
+        assert!(row(&w, THR_USB).selected);
+        assert_eq!(w.selected_count(), 2);
         assert_eq!(w.summary(), "2 of 3 plugged-in devices selected");
     }
 
     #[test]
-    fn a_tick_survives_a_device_change() {
+    fn a_selection_survives_a_device_change() {
         let fake = Fake::new(&[STICK_USB, PEDAL_USB]);
         let mut w = open(&fake, &[]);
-        w.set_ticked(0, true);
+        w.set_selected(0, true);
         fake.plug(&[STICK_USB, PEDAL_USB, THR_USB]);
         w.device_change(&fake);
-        assert!(row(&w, PEDAL_USB).ticked);
+        assert!(row(&w, PEDAL_USB).selected);
     }
 
     #[test]
     fn a_hidden_change_follows_the_device_not_the_row() {
-        // The row keeps its tick; only its "hidden" tag is read again.
+        // The row keeps its selection; only its "hidden" tag is read again.
         let fake = Fake::new(&[STICK_USB, PEDAL_USB]);
         let mut w = open(&fake, &[STICK_HID]);
-        assert!(row(&w, STICK_USB).hidden && row(&w, STICK_USB).ticked);
+        assert!(row(&w, STICK_USB).hidden && row(&w, STICK_USB).selected);
         w.hidden.clear();
         w.device_change(&fake);
-        assert!(!row(&w, STICK_USB).hidden && row(&w, STICK_USB).ticked);
+        assert!(!row(&w, STICK_USB).hidden && row(&w, STICK_USB).selected);
     }
 
     #[test]
@@ -646,15 +646,15 @@ mod tests {
     }
 
     #[test]
-    fn only_present_ticked_rows_count_and_are_reset() {
+    fn only_present_selected_rows_count_and_are_reset() {
         let fake = Fake::new(&[STICK_USB, PEDAL_USB]);
         let mut w = open(&fake, &[STICK_HID, PEDAL_HID]);
         assert_eq!(w.start_reset().unwrap().len(), 2);
         assert!(w.running());
         // Running or done: nothing starts again, nothing can be selected.
         assert!(w.start_reset().is_none());
-        w.set_ticked(0, false);
-        assert!(row(&w, PEDAL_USB).ticked);
+        w.set_selected(0, false);
+        assert!(row(&w, PEDAL_USB).selected);
         // Nothing selected: nothing to do.
         let mut none = open(&fake, &[]);
         assert!(none.start_reset().is_none());
@@ -802,30 +802,30 @@ mod tests {
     }
 
     #[test]
-    fn xbox_pads_start_unticked_with_a_note() {
+    fn xbox_pads_start_cleared_with_a_note() {
         // S145: hidden or not, an Xbox pad (VID 045E) is not selected; it can be.
         let fake = Fake::new(&[STICK_USB, PAD_USB]);
         let mut w = open(&fake, &[STICK_HID, PAD_HID]);
         let pad = row(&w, PAD_USB);
-        assert!(!pad.ticked && pad.hidden);
+        assert!(!pad.selected && pad.hidden);
         assert_eq!(
             pad.note,
             "Xbox pads can't be restarted live: unplug and plug back in"
         );
         assert_eq!(row(&w, STICK_USB).note, "");
         let index = usb_ids(&w).iter().position(|u| *u == PAD_USB).unwrap();
-        w.set_ticked(index as i32, true);
-        assert!(row(&w, PAD_USB).ticked);
+        w.set_selected(index as i32, true);
+        assert!(row(&w, PAD_USB).selected);
     }
 
     #[test]
-    fn an_xbox_pad_plugged_in_later_is_unticked() {
+    fn an_xbox_pad_plugged_in_later_is_cleared() {
         let fake = Fake::new(&[STICK_USB, PEDAL_USB]);
         let mut w = open(&fake, &[PAD_HID]);
         fake.plug(&[STICK_USB, PEDAL_USB, PAD_USB]);
         w.device_change(&fake);
         let pad = row(&w, PAD_USB);
-        assert!(!pad.ticked && pad.note == XBOX_NOTE);
+        assert!(!pad.selected && pad.note == XBOX_NOTE);
     }
 
     #[test]
@@ -849,7 +849,7 @@ mod tests {
         w.load(&fake, vec![STICK_HID.into()], &[], HashMap::new());
         assert!(!w.done() && !w.running());
         assert_eq!(row(&w, STICK_USB).result, "");
-        assert!(row(&w, STICK_USB).ticked);
+        assert!(row(&w, STICK_USB).selected);
     }
 
     #[test]
@@ -900,12 +900,12 @@ while a device restarts, the program keeps its axes where they were and releases
     }
 
     #[test]
-    fn a_tick_outside_the_list_does_nothing() {
+    fn a_selection_outside_the_list_does_nothing() {
         let fake = Fake::new(&[STICK_USB]);
         let mut w = open(&fake, &[]);
         let gen = w.generation();
-        w.set_ticked(5, true);
-        w.set_ticked(-1, true);
+        w.set_selected(5, true);
+        w.set_selected(-1, true);
         assert_eq!(w.generation(), gen);
         assert!(w.row(0).is_some() && w.row(1).is_none() && w.row(-1).is_none());
     }

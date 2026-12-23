@@ -70,7 +70,9 @@ pub(crate) fn register(api: &Arc<ControlApi>, parts: Parts) {
             "What the Trace tab shows {device?}: each connected device with its controls, \
              where each goes, and what is selected; the rows (the Memory and Qt categories rows \
              and their parts, and the API, Redraws, Path, User actions, System, Plugin \
-             activity and Files rows among them); the file's size and rate settings.",
+             activity and Files rows among them); the axis rate and keep_on; and the trace file's \
+             name and size. Unplugged devices that still have trace settings are listed too \
+             (connected false, with last_seen). The size limit is the option logs/trace-max-mb.",
         )
         .main_thread()
         .reads()

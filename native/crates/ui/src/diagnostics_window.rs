@@ -143,15 +143,17 @@ impl Selection {
 pub trait DiagnosticsBackend: Send + Sync {
     /// `str(to_local_path(url))`.
     fn to_local_path(&self, url: &str) -> String;
-    /// `diagnostics.collect(include_profile)`; `None` when it raised (logged as
-    /// "Diagnostics: collect failed"). The control API's `support.bundle` uses this one, on the
-    /// window's thread. It never reads Running now (01 S254; its reads can wait): the caller
-    /// reads it off the window's thread with [`DiagnosticsBackend::read_running_now`].
+    /// The window's thread's part of a `support.bundle` zip (01 S240, 13 S93): only what that
+    /// thread alone may read (the window state), cheap and bounded, no file read; the caller then
+    /// gathers the zip's plan off that thread with [`DiagnosticsBackend::gather_bundle`]. `None`
+    /// when it can't be made.
     fn collect(&self, include_profile: bool) -> Option<Plan>;
-    /// Running now (01 S254) read into a [`DiagnosticsBackend::collect`] plan from the backend's
-    /// own program facts, off the window's thread (`support.bundle`, after its hop). Nothing by
-    /// default.
-    fn read_running_now(&self, _plan: &mut Plan) {}
+    /// The plan of a [`DiagnosticsBackend::collect`] order, every default part (and the open
+    /// profile when asked) read now, with Running now (01 S254), off the window's thread: the
+    /// module files, History, the device exports and the doctor checks do file I/O and wait.
+    /// `None` when the plan can't be made (logged as "Diagnostics: collect failed") or the order
+    /// isn't one this backend made.
+    fn gather_bundle(&self, order: Plan) -> Option<Plan>;
     /// Every part of the dialog's tree with its label (quick: the window shows the parts at
     /// once, with "..." for the sizes until [`DiagnosticsBackend::list`] answers).
     fn parts(&self) -> Vec<tree::PartInfo>;
@@ -167,6 +169,12 @@ pub trait DiagnosticsBackend: Send + Sync {
     fn list(&self) -> ListJob {
         Box::new(tree::Listing::default)
     }
+    /// A quick first listing, made like [`Self::list`] and run before it (01 S252: the list shows
+    /// at once, the slow reads fill in after): the parts that are cheap to read, the others as
+    /// waiting parts ([`tree::Listing::pending`]). Blank by default (the complete listing only).
+    fn list_first(&self) -> ListJob {
+        Box::new(tree::Listing::default)
+    }
     /// The privacy check of the selected files and the description (01 S240, S252), as a job
     /// made on the window's thread and run off it; `held` is what the listing kept (the parts a
     /// selection can't change are not made again). Nothing by default.
@@ -179,8 +187,6 @@ pub trait DiagnosticsBackend: Send + Sync {
     fn trace(&self) -> Arc<dyn choice::TraceControl>;
     /// `diagnostics.failure_text(dest)`.
     fn failure_text(&self, dest: &str) -> String;
-    /// `diagnostics.save(plan, dest)` (on the worker); `None` when it raised.
-    fn save(&self, plan: Plan, dest: &str) -> Option<(bool, String)>;
     /// The control API's `support.bundle` save of a [`DiagnosticsBackend::collect`] plan, on the
     /// calling thread (01 S240, 13 S93): like the dialog's save, each text of the zip is read
     /// once, checked and written as checked, so the answer's counts describe what the zip holds.
@@ -192,22 +198,15 @@ pub trait DiagnosticsBackend: Send + Sync {
     /// save's countdown puts tracing back then, so the file shows the countdown's tracing); each
     /// text of the zip is read once and privacy-checked, telling `progress` as it goes, then the
     /// zip writes those very texts (the save goes ahead and the check comes back with the result,
-    /// so the box describes what the zip holds). `None` when it raised. By default `read`, then
-    /// [`DiagnosticsBackend::save`], unchecked.
+    /// so the box describes what the zip holds). `None` when it raised. Required: there is no
+    /// default, because no unchecked zip may be written for the dialog (01 S240).
     fn save_selected(
         &self,
         plan: Plan,
         dest: &str,
         read: Box<dyn FnOnce() + Send>,
-        _progress: CheckProgress<'_>,
-    ) -> Option<Saved> {
-        read();
-        self.save(plan, dest).map(|(ok, message)| Saved {
-            ok,
-            message,
-            check: None,
-        })
-    }
+        progress: CheckProgress<'_>,
+    ) -> Option<Saved>;
     /// `diagnostics.desktop_folder()`.
     fn desktop_folder(&self) -> String;
     /// `str(diagnostics.desktop_folder() / diagnostics.default_name())`.
@@ -241,7 +240,8 @@ pub trait DiagnosticsEnv: Send + Sync {
     fn to_local_path(&self, url: &str) -> String;
     /// The window's thread's part of a save of the selected files
     /// ([`DiagnosticsBackend::collect_parts`]: only what that thread alone may read); false when
-    /// it failed. The save worker gathers the rest.
+    /// it failed (the program's backend always makes its order, so only another backend
+    /// fails here). The save worker gathers the rest.
     fn collect(&self, selection: &Selection) -> bool;
     /// `diagnostics.failure_text(dest)`.
     fn failure_text(&self, dest: &str) -> String;
@@ -251,6 +251,48 @@ pub trait DiagnosticsEnv: Send + Sync {
     fn start_save(&self, dest: &str) -> bool;
     /// A slot that failed: logged, nothing else (RUST-H8-SLOT-RAISE).
     fn log_error(&self, text: &str);
+}
+
+/// What the save worker does for one dialog save (01 S212): the backend's
+/// [`DiagnosticsBackend::save_selected`], then `deliver` is told the result, on the worker (the
+/// model queues it to its thread). `deliver` is told exactly once: a save that raised, and one
+/// that panicked (the panic is caught and logged by the thread owner, which can't tell the
+/// dialog), are told as the failure text, so the dialog is never left busy.
+pub fn run_save(
+    backend: &dyn DiagnosticsBackend,
+    plan: Plan,
+    dest: &str,
+    read: Box<dyn FnOnce() + Send>,
+    progress: CheckProgress<'_>,
+    deliver: impl FnOnce(Saved),
+) {
+    let failed = || Saved {
+        ok: false,
+        message: backend.failure_text(dest),
+        check: None,
+    };
+    /// Tells the failure when the worker is unwinding before it told a result.
+    struct Told<'a, D: FnOnce(Saved)> {
+        deliver: Option<D>,
+        failed: &'a dyn Fn() -> Saved,
+    }
+    impl<D: FnOnce(Saved)> Drop for Told<'_, D> {
+        fn drop(&mut self) {
+            if let Some(deliver) = self.deliver.take() {
+                deliver((self.failed)());
+            }
+        }
+    }
+    let mut told = Told {
+        deliver: Some(deliver),
+        failed: &failed,
+    };
+    let saved = backend
+        .save_selected(plan, dest, read, progress)
+        .unwrap_or_else(&failed);
+    if let Some(deliver) = told.deliver.take() {
+        deliver(saved);
+    }
 }
 
 /// `pathlib.PurePath.suffix` of a file name.
@@ -337,6 +379,17 @@ impl Diagnostics {
         }
         self.events.push(Event::BusyChanged);
         true
+    }
+
+    /// A problem that isn't a save's (the files couldn't be listed): the dialog's result line
+    /// says it, red as a failed save's is.
+    pub fn note_problem(&mut self, message: &str) {
+        self.message = message.to_string();
+        self.events.push(Event::BusyChanged);
+        self.events.push(Event::Saved {
+            ok: false,
+            message: message.to_string(),
+        });
     }
 
     /// The worker's result, on the model's thread.

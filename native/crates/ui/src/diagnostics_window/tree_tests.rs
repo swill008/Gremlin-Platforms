@@ -206,7 +206,8 @@ fn the_total_is_the_zips_real_size() {
     let mut tree = listed();
     tree.select_none();
     tree.select_file("logs", "trace.log", true);
-    let want = 9 * KB + 2 * MB / 17;
+    // The files' packed sizes and the zip's one end record.
+    let want = 9 * KB + 2 * MB / 17 + gremlin_os_win::diagnostics::ZIP_END_BYTES;
     assert_eq!(tree.zip_bytes(), want);
     assert_eq!(tree.total_text(), format!("About {}", bytes_text(want)));
     assert!(tree.can_save());

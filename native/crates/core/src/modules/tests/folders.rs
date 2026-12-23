@@ -556,3 +556,42 @@ fn osc_names_are_by_input_uid() {
     assert_eq!(plain.friendly_with(Kind::Axis, 2, &uid_of), "Roll");
     assert_eq!(plain.friendly(Kind::Axis, 2), "Roll");
 }
+
+/// 03 S94 (the id in each folder's id file does the file bindings' job): a folder the user
+/// renamed in Explorer is still the device's by its id; the name it was made with, the name
+/// Windows reports and the new folder name all stay out of the lookup when the id matches.
+/// It stands where `test_store_folders::test_lookup_by_id_after_the_folder_was_renamed` stood
+/// (that Python test went with the Python tree). Fails on any code that finds a folder by its
+/// directory name first: "My Renamed Folder" does not match "Stick A", so the lookup would
+/// answer "(new) Stick A".
+#[test]
+fn a_folder_the_user_renamed_is_still_found_by_the_sticks_id() {
+    let base = temp_folder("dir-renamed");
+    let a = stored_guid_key(STICK);
+    put_folder(&base, "Stick A", &a, "Stick A", None);
+    let none = DeviceContext::default();
+    assert_eq!(
+        dir_for(&base, &none, "Stick A", &a),
+        "Stick A",
+        "before the rename"
+    );
+    fs::rename(base.join("Stick A"), base.join("My Renamed Folder")).unwrap();
+    // The id file went with the folder; the stick is asked for by its old name and its id.
+    assert_eq!(
+        dir_for(&base, &none, "Stick A", &a),
+        "My Renamed Folder",
+        "by id, after the folder was renamed"
+    );
+    // Windows reports yet another name: still the same folder.
+    assert_eq!(
+        dir_for(&base, &none, "Stick A (renamed in Windows)", &a),
+        "My Renamed Folder"
+    );
+    // A stick plugged in under its id finds it too.
+    let plugged = DeviceContext {
+        sticks: vec![connected("Stick A", &a)],
+        ..DeviceContext::default()
+    };
+    assert_eq!(dir_for(&base, &plugged, "Stick A", &a), "My Renamed Folder");
+    let _ = fs::remove_dir_all(&base);
+}

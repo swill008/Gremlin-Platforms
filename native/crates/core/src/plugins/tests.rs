@@ -991,7 +991,7 @@ fn a_preview_answer_has_the_contract_keys() {
         ok: true,
         now: "Map to Keyboard: A".into(),
         will_add: vec!["Map to Keyboard: Left Control + L".into()],
-        will_tick: vec!["vJoy 1 Button 5".into()],
+        will_select: vec!["vJoy 1 Button 5".into()],
         refused: String::new(),
     };
     let value: Value = serde_json::from_str(&answer.to_json()).unwrap();
@@ -999,7 +999,7 @@ fn a_preview_answer_has_the_contract_keys() {
         value,
         json!({"ok": true, "now": "Map to Keyboard: A",
                "willAdd": ["Map to Keyboard: Left Control + L"],
-               "willTick": ["vJoy 1 Button 5"], "refused": ""})
+               "willSelect": ["vJoy 1 Button 5"], "refused": ""})
     );
     assert_eq!(PreviewAnswer::from_value(&value).unwrap(), answer);
     let refused = PreviewAnswer::refused("The profile is running.");

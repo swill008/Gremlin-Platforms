@@ -52,7 +52,12 @@ Popup {
                 CheckBox {
                     actionId: "sensitivity.copyTo.select"
                     objectName: "sensitivityCopyTo_" + modelData.key
+                    // The axis name is the user's: never past 160 dp (09 S196, T26);
+                    // cut with "…", the whole name in the tool tip.
                     Layout.preferredWidth: Style.dp(160)
+                    Layout.maximumWidth: Style.dp(160)
+                    ToolTip.visible: hovered && contentItem.truncated
+                    ToolTip.text: text
                     text: modelData.name
                     checked: !!win._copyTicks[modelData.key]
                     onToggled: win.act("copyTo.select", {row: modelData.name, on: checked})

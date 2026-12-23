@@ -139,7 +139,7 @@
    }
   },
   "name": "binding.explain",
-  "summary": "Whether an input would run each of its bindings now, and why not (another mode, a false condition, paused, out of range), with the actions and outputs of those that would run. Runs nothing. Needs a Run."
+  "summary": "Whether an input would run each of its bindings now, and why not (another mode, a false condition, paused, out of range), with the actions and outputs of those that would run. Runs nothing. Needs the profile to be running."
  },
  {
   "args": {
@@ -1198,7 +1198,7 @@
    }
   },
   "name": "input.simulate",
-  "summary": "Only while a Run is on: a made-up input from a plugged-in device, run through the bindings as if the device sent it (never reaches the device). A press stays until its release is simulated."
+  "summary": "Only while the profile is running: a made-up input from a plugged-in device, run through the bindings as if the device sent it (never reaches the device). A press stays until its release is simulated."
  },
  {
   "args": {
@@ -1650,7 +1650,7 @@
  {
   "args": {},
   "name": "modes.list",
-  "summary": "The open profile's modes, the one shown, the Run's and the Startup Mode."
+  "summary": "The open profile's modes, the one shown, the running profile's and the Startup Mode."
  },
  {
   "args": {
@@ -1694,7 +1694,7 @@
    }
   },
   "name": "modes.rename",
-  "summary": "Renames a mode {mode, name}; Change Mode actions, scripts, the Startup Mode and the Run's mode follow."
+  "summary": "Renames a mode {mode, name}; Change Mode actions, scripts, the Startup Mode and the running profile's mode follow."
  },
  {
   "args": {
@@ -1716,7 +1716,7 @@
    }
   },
   "name": "modes.switch",
-  "summary": "Shows (and while running, switches the Run to) a mode {mode}."
+  "summary": "Shows (and while running, switches the running profile to) a mode {mode}."
  },
  {
   "args": {
@@ -1933,7 +1933,7 @@
  {
   "args": {},
   "name": "outputs.held",
-  "summary": "The keys and mouse buttons the Run holds down now."
+  "summary": "The keys and mouse buttons the running profile holds down now."
  },
  {
   "args": {
@@ -1985,7 +1985,7 @@
    }
   },
   "name": "outputs.release_all",
-  "summary": "Lets go of every key and mouse button the Run holds down (what Stop does for them; vJoy is not held state). Needs confirm: true."
+  "summary": "Lets go of every key and mouse button the running profile holds down (what Stop does for them; vJoy is not held state). Needs confirm: true."
  },
  {
   "args": {
@@ -2021,7 +2021,7 @@
    }
   },
   "name": "perf.frames",
-  "summary": "The Trace tab's Redraws counts {window?, after?}: per window, the frames drawn, the longest frame and the pages built and torn down since the row went on, and each finished second it drew in (numbered; next is the newest number). measuring is false, with no windows, while the Redraws row is off (Tracing off or the row unticked)."
+  "summary": "The Trace tab's Redraws counts {window?, after?}: per window, the frames drawn, the longest frame and the pages built and torn down since the row went on, and each finished second it drew in (numbered; next is the newest number). measuring is false, with no windows, while the Redraws row is off (Tracing off or the row cleared)."
  },
  {
   "args": {
@@ -2089,7 +2089,7 @@
    }
   },
   "name": "perf.memory",
-  "summary": "The program's memory read now {windows?, breakdown?, release?}: private memory, memory in RAM, graphics memory per card, threads, handles, the graphics drivers loaded and processor use since start; the newest MEMORY lines; whether the Memory \u203a Process sampler runs (sampling). Works with every Memory part unticked and tracing off."
+  "summary": "The program's memory read now {windows?, breakdown?, release?}: private memory, memory in RAM, graphics memory per card, threads, handles, the graphics drivers loaded and processor use since start; the newest MEMORY lines; whether the Memory \u203a Process sampler runs (sampling). Works with every Memory part cleared and tracing off."
  },
  {
   "args": {
@@ -2111,7 +2111,7 @@
    }
   },
   "name": "perf.response",
-  "summary": "The Response Times lines as data {after?, limit?}: how long windows, device maps, profile loads and saves, Run start and device steps took (a step of slow_ms or more is a line), and freezes of the window. Measured only while tracing is on and a response-times part is ticked (trace.set rows); the answer says measuring. The parts: device-maps, windows-pages, profiles-files, devices, device-answers, lists-cards, live-log, calls-per-window-open, startup; calls-per-window-open is each window open's steps, startup the program's start (every step, and the time from the process start to the logs opening), and these two start no freeze detection. For press-to-output delay see perf.latency."
+  "summary": "The Response Times lines as data {after?, limit?}: how long windows, device maps, profile loads and saves, profile start and device steps took (a step of slow_ms or more is a line), and freezes of the window. Measured only while tracing is on and a response-times part is selected (trace.set rows); the answer says measuring. The parts: device-maps, windows-pages, profiles-files, devices, device-answers, lists-cards, live-log, calls-per-window-open, startup; calls-per-window-open is each window open's steps, startup the program's start (every step, and the time from the process start to the logs opening), and these two start no freeze detection. For press-to-output delay see perf.latency."
  },
  {
   "args": {
@@ -2405,7 +2405,7 @@
  {
   "args": {},
   "name": "profile.state",
-  "summary": "The open profile: file, unsaved changes (exact and the title's *), modes, Run, edit lock."
+  "summary": "The open profile: file, unsaved changes (exact and the title's *), modes, whether it is running, edit lock."
  },
  {
   "args": {
@@ -2441,7 +2441,7 @@
    }
   },
   "name": "program.exit",
-  "summary": "Ends the program the ordinary way (the Run stops, the Device Helper closes, the window's place is saved) after answering; busy, naming them, while the profile or a window has unsaved changes, unless discard {save?, discard?}. In api.batch only as the last call."
+  "summary": "Ends the program the ordinary way (the profile stops running, the Device Helper closes, the window's place is saved) after answering; busy, naming them, while the profile or a window has unsaved changes, unless discard {save?, discard?}. In api.batch only as the last call."
  },
  {
   "args": {},
@@ -2589,7 +2589,7 @@
    }
   },
   "name": "qml.objects",
-  "summary": "QML objects made, ended and alive by type and file since the mark {mark?, since?, top?}; mark: true sets the mark. Needs the census on (Memory \u203a QML objects ticked with Tracing on, or --qml-census)."
+  "summary": "QML objects made, ended and alive by type and file since the mark {mark?, since?, top?}; mark: true sets the mark. Needs the census on (Memory \u203a QML objects selected with Tracing on, or --qml-census)."
  },
  {
   "args": {
@@ -2643,22 +2643,22 @@
  {
   "args": {},
   "name": "run.pause",
-  "summary": "Pauses the Run: only always-execute bindings run until run.resume."
+  "summary": "Pauses the running profile: only always-execute bindings run until run.resume."
  },
  {
   "args": {},
   "name": "run.resume",
-  "summary": "Resumes a paused Run."
+  "summary": "Resumes a paused profile."
  },
  {
   "args": {},
   "name": "run.start",
-  "summary": "Runs the open profile."
+  "summary": "Starts the open profile."
  },
  {
   "args": {},
   "name": "run.stop",
-  "summary": "Stops the Run."
+  "summary": "Stops the profile."
  },
  {
   "args": {},
@@ -2858,7 +2858,7 @@
    }
   },
   "name": "session.replay",
-  "summary": "Replays a recording {path, expect?, tolerance_ms?, confirm?}, or reads the background replay {status: true}. In test mode exactly (inputs through test.send_input, with the recorded control calls and window actions), answering when done; with expect (JSON lines of {t_ms, output, value}, t_ms counted from the first replayed input) it compares the outputs from the first replayed input on, value changes only (a write of the value an output already has is left out), in order and value, each time within tolerance_ms (default 10; 0 is exact), and answers the first difference and the tolerance used, or writes that file from this replay's outputs when it does not exist yet. Outside test mode it needs confirm: true and a Run going, replays the input events only, through input.simulate, in the background: it answers at once, and status: true (wait.until may poll it) follows it to the end. Every button, hat and key it left pressed is let go at the end, at a stop and on any error."
+  "summary": "Replays a recording {path, expect?, tolerance_ms?, confirm?}, or reads the background replay {status: true}. In test mode exactly (inputs through test.send_input, with the recorded control calls and window actions), answering when done; with expect (JSON lines of {t_ms, output, value}, t_ms counted from the first replayed input) it compares the outputs from the first replayed input on, value changes only (a write of the value an output already has is left out), in order and value, each time within tolerance_ms (default 10; 0 is exact), and answers the first difference and the tolerance used, or writes that file from this replay's outputs when it does not exist yet. Outside test mode it needs confirm: true and the profile running, replays the input events only, through input.simulate, in the background: it answers at once, and status: true (wait.until may poll it) follows it to the end. Every button, hat and key it left pressed is let go at the end, at a stop and on any error."
  },
  {
   "args": {},
@@ -2929,7 +2929,7 @@
  {
   "args": {},
   "name": "state",
-  "summary": "Version, profile, Run state, mode, tracing, Health count."
+  "summary": "Version, profile, whether the profile is running, mode, tracing, Health count."
  },
  {
   "args": {
@@ -3288,7 +3288,7 @@
    }
   },
   "name": "test.restore",
-  "summary": "Test mode: puts a snapshot back {name}: windows closed and the Run stopped first."
+  "summary": "Test mode: puts a snapshot back {name}: windows closed and the profile stopped first."
  },
  {
   "args": {
@@ -3594,7 +3594,7 @@
    }
   },
   "name": "trace.controls",
-  "summary": "What the Trace tab shows {device?}: each connected device with its controls, where each goes, and what is ticked; the rows (the Memory and Qt categories rows and their parts, and the API, Redraws, Path, User actions, System, Plugin activity and Files rows among them); the file's size and rate settings."
+  "summary": "What the Trace tab shows {device?}: each connected device with its controls, where each goes, and what is selected; the rows (the Memory and Qt categories rows and their parts, and the API, Redraws, Path, User actions, System, Plugin activity and Files rows among them); the axis rate and keep_on; and the trace file's name and size. Unplugged devices that still have trace settings are listed too (connected false, with last_seen). The size limit is the option logs/trace-max-mb."
  },
  {
   "args": {
@@ -3704,14 +3704,6 @@
     "required": false,
     "type": "bool"
    },
-   "max_mb": {
-    "choices": null,
-    "help": "The file's largest size, 1 to 1000 MB (whole).",
-    "max": null,
-    "min": null,
-    "required": false,
-    "type": "float"
-   },
    "oos": {
     "choices": null,
     "help": "{\"<guid>\": true|false}: the Out of step check.",
@@ -3722,7 +3714,7 @@
    },
    "rows": {
     "choices": null,
-    "help": "{\"window\": true, \"response-times/devices\": false, ...} (trace.status lists the names; the unticked-by-default response-times/device-answers, response-times/lists-cards and response-times/live-log time the window-speed steps, response-times/calls-per-window-open each window open's steps and response-times/startup the program's start (with keep_on), and these two start no freeze detection; memory, memory/process, memory/windows, memory/breakdown and memory/qml-objects are the Memory row, qt-categories, qt-categories/memory and qt-categories/speed the Qt categories row; api, redraws, path, user-actions, system, plugin-activity and files are one row each; all unticked by default).",
+    "help": "{\"window\": true, \"response-times/devices\": false, ...} (trace.status lists the names; the cleared-by-default response-times/device-answers, response-times/lists-cards and response-times/live-log time the window-speed steps, response-times/calls-per-window-open each window open's steps and response-times/startup the program's start (with keep_on), and these two start no freeze detection; memory, memory/process, memory/windows, memory/breakdown and memory/qml-objects are the Memory row, qt-categories, qt-categories/memory and qt-categories/speed the Qt categories row; api, redraws, path, user-actions, system, plugin-activity and files are one row each; all cleared by default).",
     "max": null,
     "min": null,
     "required": false,
@@ -3730,7 +3722,7 @@
    }
   },
   "name": "trace.set",
-  "summary": "Changes the Trace tab's ticks and numbers {devices?, controls?, oos?, rows?, max_mb?, axis_rate?, keep_on?}; checked first, then applied; answers like trace.controls. Saved with the settings; no History entry; tracing itself stays with trace.on / trace.off. keep_on changes whether tracing starts with the program."
+  "summary": "Changes what is selected on the Trace tab, and its numbers {devices?, controls?, oos?, rows?, axis_rate?, keep_on?}; checked first, then applied; answers like trace.controls. Saved with the settings; no History entry; tracing itself stays with trace.on / trace.off. keep_on changes whether tracing starts with the program. The trace file's size is the option logs/trace-max-mb (option.set)."
  },
  {
   "args": {},
@@ -3826,7 +3818,7 @@
    }
   },
   "name": "vjoy.read",
-  "summary": "What each vJoy device holds as this program set it (axes, buttons, hats); a device the Run has not taken reports owned false and no values."
+  "summary": "What each vJoy device holds as this program set it (axes, buttons, hats); a device the running profile has not taken reports owned false and no values."
  },
  {
   "args": {
