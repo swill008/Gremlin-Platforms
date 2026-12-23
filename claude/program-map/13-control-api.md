@@ -519,6 +519,7 @@ Test-mode tools (2026-12-12, CTL-TOOLS second batch, S46-S49): `test/behaviour/t
 - NF-EXPLAIN (2026-12-23, to-do 244; S147, 06 S196): `rs:actions::condition::tests::the_record_lists_the_list_a_condition_ran_with_its_actions_and_outputs` and `test/behaviour/test_future_calls.py::test_a_condition_with_false_actions_ran_them_live_and_in_explain` (page 06 section 11).
 - FX2-PIPE (2026-12-22; Spec: 13 S9, S159): `rs:app::server::tests::a_connection_the_server_ends_is_seen_closed_by_the_client_at_once`, `rs:app::server::tests::an_idle_connection_is_closed_and_the_client_is_told_at_once`, `rs:app::server::tests::closing_the_server_closes_a_connection_it_still_serves` (3 tests).
 - FX2-TOOLS (2026-12-22): `test/unit/test_ctl_client.py` has 3 new tests (the client reconnects once when the send fails closed, never twice, never after a timeout); its fake pipe now serves every connection, not just the first. These are tools, not program code, so no section 2 row. PIPE-IN-TRAY part b) (the Python client end) is done; part a) (the program closing the handle at the idle limit) is done by FX2-PIPE.
+- NF-STALL (2026-12-23, to-do 248; Spec: 01 S113, 13 S91, S144): `test/behaviour/test_future_calls.py::test_test_stall_on_the_input_thread_silences_its_heartbeat_in_real_time` (`test.stall {thread: input}` makes `threads.list` `input.silent_ms` grow in real time; 0 on the old code) and `rs:app::test_mode::drill_calls::tests::an_input_stall_drill_is_reported_by_the_watchdog_on_the_programs_clock`; the cause and fix are page 01 gap NF-STALL-INPUT.
 
 ## 12. Review
 

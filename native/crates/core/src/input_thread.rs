@@ -9,7 +9,9 @@
 //! The idle wait for the next work is a real bounded wait ([`BEAT`]), never a `Clock` sleep.
 //! Timers ([`InputThread::timer`]) wait on the [`Clock`] and run their function on this
 //! thread; under a `VirtualClock` a step fires them in time order and returns after each has
-//! run. The loop bumps a heartbeat every [`BEAT`] ([`InputThread::silent_for`]).
+//! run. The loop bumps a heartbeat every [`BEAT`] ([`InputThread::silent_for`]), read on its
+//! own clock ([`InputThread::with_heartbeat_clock`]): the program's is real time, whatever
+//! clock the timers run on (test mode's fake clock moves only on `test.step_clock`, 13 S32).
 //!
 //! [`InputThread::stop`] runs what was queued before it, refuses anything after, and waits
 //! within its limit. A panic in a call or the handler is caught and logged; the loop goes on.
@@ -59,6 +61,8 @@ struct HandlerSlot<E> {
 
 struct Shared<E> {
     clock: Arc<dyn Clock>,
+    /// The clock the heartbeat is stamped and read on.
+    heartbeat_clock: Arc<dyn Clock>,
     inline: AtomicBool,
     stopping: AtomicBool,
     wake: Event,
@@ -66,7 +70,7 @@ struct Shared<E> {
     sender: Mutex<Option<SyncSender<Msg<E>>>>,
     handle: Mutex<Option<ThreadHandle>>,
     thread: Mutex<Option<ThreadId>>,
-    /// clock.monotonic() of the latest beat in nanoseconds plus one; 0 is none.
+    /// heartbeat_clock.monotonic() of the latest beat in nanoseconds plus one; 0 is none.
     beat: AtomicU64,
     handler: Mutex<HandlerSlot<E>>,
     dropped: AtomicU64,
@@ -78,7 +82,8 @@ struct Shared<E> {
 
 impl<E: Send + 'static> Shared<E> {
     fn beat(&self) {
-        let nanos = u64::try_from(self.clock.monotonic().as_nanos()).unwrap_or(u64::MAX - 1);
+        let nanos =
+            u64::try_from(self.heartbeat_clock.monotonic().as_nanos()).unwrap_or(u64::MAX - 1);
         self.beat.store(nanos + 1, Ordering::SeqCst);
     }
 
@@ -244,11 +249,19 @@ impl<E: Send + 'static> InputThread<E> {
         Arc::clone(&self.shared.clock)
     }
 
-    /// Not started: [`start`](Self::start) it, or use inline mode.
+    /// Not started: [`start`](Self::start) it, or use inline mode. The heartbeat runs on
+    /// `clock` too.
     pub fn new(clock: Arc<dyn Clock>) -> Self {
+        Self::with_heartbeat_clock(Arc::clone(&clock), clock)
+    }
+
+    /// [`new`](Self::new), with the heartbeat on `heartbeat_clock` (01 S113: the watchdog
+    /// reads it in real time) while the timers run on `clock`.
+    pub fn with_heartbeat_clock(clock: Arc<dyn Clock>, heartbeat_clock: Arc<dyn Clock>) -> Self {
         Self {
             shared: Arc::new(Shared {
                 clock,
+                heartbeat_clock,
                 inline: AtomicBool::new(false),
                 stopping: AtomicBool::new(false),
                 wake: Event::new(),
@@ -529,7 +542,7 @@ impl<E: Send + 'static> InputThread<E> {
         InputTimer { clock_timer, live }
     }
 
-    /// The clock's monotonic time of the latest heartbeat (`None` when not running).
+    /// The heartbeat clock's monotonic time of the latest heartbeat (`None` when not running).
     pub fn last_beat(&self) -> Option<Duration> {
         match self.shared.beat.load(Ordering::SeqCst) {
             0 => None,
@@ -540,7 +553,7 @@ impl<E: Send + 'static> InputThread<E> {
     /// Time since the latest heartbeat (zero when not running).
     pub fn silent_for(&self) -> Duration {
         self.last_beat().map_or(Duration::ZERO, |beat| {
-            self.shared.clock.monotonic().saturating_sub(beat)
+            self.shared.heartbeat_clock.monotonic().saturating_sub(beat)
         })
     }
 }
@@ -957,6 +970,51 @@ mod tests {
         );
         release.set();
         sync_and_beat(&t);
+        assert_eq!(t.silent_for(), Duration::ZERO);
+        finish(&t);
+    }
+
+    /// To-do 248 (01 S113): the heartbeat is stamped and read on its own clock, not the
+    /// timers'. A thread stuck in a call is silent on the heartbeat clock however the timers'
+    /// clock stands, and a step of the timers' clock alone is no silence (test mode's
+    /// `test.step_clock`). Does not compile on the old code (no `with_heartbeat_clock`), where
+    /// the heartbeat followed the timers' clock, which in test mode stood still.
+    #[test]
+    fn the_heartbeat_runs_on_its_own_clock_whatever_clock_the_timers_run_on() {
+        let timers = VirtualClock::new(SystemTime::UNIX_EPOCH, Duration::from_secs(100));
+        let beats = VirtualClock::new(SystemTime::UNIX_EPOCH, Duration::from_secs(500));
+        let t: InputThread<u32> =
+            InputThread::with_heartbeat_clock(Arc::new(timers.clone()), Arc::new(beats.clone()));
+        t.start().unwrap();
+        assert_eq!(t.last_beat(), Some(Duration::from_secs(500)));
+        assert_eq!(
+            t.clock().monotonic(),
+            Duration::from_secs(100),
+            "the timers' clock"
+        );
+        timers.step(Duration::from_secs(10));
+        assert_eq!(
+            t.silent_for(),
+            Duration::ZERO,
+            "the timers' clock is no silence"
+        );
+        let (stuck, release) = (Arc::new(Event::new()), Arc::new(Event::new()));
+        let (s, r) = (Arc::clone(&stuck), Arc::clone(&release));
+        t.call(move || {
+            s.set();
+            r.wait_timeout(LONG);
+        })
+        .unwrap();
+        assert!(stuck.wait_timeout(LONG));
+        beats.step(Duration::from_secs(6));
+        assert!(
+            t.silent_for() >= Duration::from_secs(6),
+            "{:?}",
+            t.silent_for()
+        );
+        release.set();
+        sync_and_beat(&t);
+        assert_eq!(t.last_beat(), Some(Duration::from_secs(506)));
         assert_eq!(t.silent_for(), Duration::ZERO);
         finish(&t);
     }
