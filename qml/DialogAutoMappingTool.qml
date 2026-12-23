@@ -41,7 +41,7 @@ ApplicationWindow {
     // Declared actions (13 S119-S125): this window's key is "autoMapping".
     property string _actions: ""
     function _act(id, args) { return Menus.Commands.runOwn(_actions, id, args || {}) }
-    // The module tick box (a delegate) a name or slug names, or null.
+    // The module checkbox (a delegate) a name or slug names, or null.
     function _box(list, row) {
         var n = String(row || "").toLowerCase()
         for (var i = 0; i < list.count; i++) {
@@ -70,7 +70,7 @@ ApplicationWindow {
                 _mapper.toolbarMode
             )
             _undoRun.undoable = tools.canUndoRun()
-            // The ticked modules stay ticked and selected, so
+            // The selected modules stay selected, so
             // Create again uses them (08 S105, D-08-AUTOMAP-KEEP).
         }
         // The action panes close first, asking when one has
@@ -104,13 +104,13 @@ ApplicationWindow {
                      choices: function() { return _mapper._boxNames(list) } }
         }
         Menus.Commands.defineActions(_actions, [
-            { id: "autoMapping.input", text: "Tick an input module",
-              args: [rowArg(_inputList), onArg("True to tick the module.")],
+            { id: "autoMapping.input", text: "Select an input module",
+              args: [rowArg(_inputList), onArg("True to select the module.")],
               enabled: function(a) { return !!_mapper._box(_inputList, a.row) },
               reason: function(a) { return "No input module called " + a.row + "." },
               run: function(a) { _mapper._box(_inputList, a.row).checked = !!a.on } },
-            { id: "autoMapping.output", text: "Tick an output module",
-              args: [rowArg(_outputList), onArg("True to tick the module.")],
+            { id: "autoMapping.output", text: "Select an output module",
+              args: [rowArg(_outputList), onArg("True to select the module.")],
               enabled: function(a) { return !!_mapper._box(_outputList, a.row) },
               reason: function(a) { return "No output module called " + a.row + "." },
               run: function(a) { _mapper._box(_outputList, a.row).checked = !!a.on } },
@@ -153,7 +153,7 @@ ApplicationWindow {
     property var _question: null
     property var selectedInputModules: ({})
     property var selectedOutputModules: ({})
-    // The card it was opened from: its module starts ticked.
+    // The card it was opened from: its module starts selected.
     property string initialSlug: ""
     // The toolbar's mode (the one being edited), and the mode picked here.
     readonly property string toolbarMode:
@@ -198,7 +198,7 @@ ApplicationWindow {
                         width: ListView.view.width - Style.dp(10)
 
                         text: model.name
-                        // A tick stays when the list is rebuilt (a stick
+                        // A checkbox stays when the list is rebuilt (a stick
                         // plugged in or out); else the card's own module.
                         checked: (model.slug in selectedInputModules)
                                  ? selectedInputModules[model.slug]
@@ -241,7 +241,7 @@ ApplicationWindow {
                         width: ListView.view.width - Style.dp(10)
 
                         text: model.name
-                        // A tick stays when the list is rebuilt (a stick
+                        // A checkbox stays when the list is rebuilt (a stick
                         // plugged in or out); else the card's own module.
                         checked: (model.slug in selectedOutputModules)
                                  ? selectedOutputModules[model.slug]
@@ -386,9 +386,9 @@ ApplicationWindow {
                 PointerTip {
                     text: "More in Help (F1): Tools › Auto Mapping Tool. This tool builds starting 1:1 Map to vJoy actions.\n\n"
                         + "Select Mode starts on the toolbar's mode; pick another to make actions there.\n\n"
-                        + "It doesn't match devices by name. It uses the order shown in the lists. The first ticked input gets an action to the first ticked output, the second input to the second output, and so on.\n\n"
+                        + "It doesn't match devices by name. It uses the order shown in the lists. The first selected input gets an action to the first selected output, the second input to the second output, and so on.\n\n"
                         + "Overwrite used inputs: replaces the actions those controls already have in the selected mode. Leave it off, and those actions stay as they are.\n\n"
-                        + "Combine onto selected outputs: leave it off when each input should have its own output. Turn it on when you tick more inputs than outputs.\n\n"
+                        + "Combine onto selected outputs: leave it off when each input should have its own output. Turn it on when you select more inputs than outputs.\n\n"
                         + "Also claim the matching outputs: when it's off, the program makes actions only for outputs the output module already claims. It lists the rest as skipped. When it's on, it claims the outputs the new actions need first."
                 }
             }

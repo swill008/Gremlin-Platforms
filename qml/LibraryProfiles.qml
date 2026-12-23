@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 // The profiles a Copy, Swap or Change vJoy Output page works on (10 S23, S27, S30, S33, S34):
-// one tick each, Tick All, the open one ticked first. A profile that can't be read is named
+// one select each, Select All, the open one selected first. A profile that can't be read is named
 // and left as it is.
 //
 //   LibraryProfiles { id: _profiles; heading: "..."; onChanged: replan() }
@@ -21,16 +21,16 @@ ColumnLayout {
     property string heading: ""
     // [{name, path, open, problem, checked}]
     property var profiles: []
-    // The ticks changed (by the user, or from "Tick All").
+    // The checkboxes changed (by the user, or from "Select All").
     signal changed()
     // The notes for the profiles that can't be read (10 S34).
-    // Ticks every profile that can be read (10 S34); library.profiles.tickAll runs it.
+    // Selects every profile that can be read (10 S34); library.profiles.selectAll runs it.
     function tickAll() {
-        // A profile that can't be read stays unticked (10 S34).
+        // A profile that can't be read stays cleared (10 S34).
         _root.profiles = _root.profiles.map(p => Object.assign({}, p, { checked: p.problem.length === 0 }))
         _root.changed()
     }
-    // library.page.profile: a profile's tick, by its shown name; {} or {error, code}.
+    // library.page.profile: a profile's checkbox, by its shown name; {} or {error, code}.
     function names() { return profiles.map(p => p.name) }
     function setChecked(name, on) {
         var at = -1, n = 0
@@ -53,7 +53,7 @@ ColumnLayout {
 
     spacing: Style.dp(2)
 
-    // res.profiles of the model's "profiles" answer: the open profile starts ticked.
+    // res.profiles of the model's "profiles" answer: the open profile starts selected.
     function take(list) {
         var out = []
         for (var i = 0; i < (list || []).length; i++) {
@@ -79,8 +79,8 @@ ColumnLayout {
         Label { text: _root.heading; color: Style.fgSoft; Layout.fillWidth: true }
         Button {
             objectName: "libraryProfilesTickAll"
-            actionId: "library.profiles.tickAll"
-            text: "Tick All"
+            actionId: "library.profiles.selectAll"
+            text: "Select All"
             flat: true
             font.pixelSize: Style.dp(12)
             onClicked: Window.window.act(actionId)

@@ -81,7 +81,7 @@ QtObject {
     }
 
     // The editor's view settings changed (the Background row's eye and
-    // Opacity slider, the banner's tick): kept as program settings. The
+    // Opacity slider, the banner's checkbox): kept as program settings. The
     // slider is kept once it rests.
     function keepPlaneView(key) {
         var e = _ed()

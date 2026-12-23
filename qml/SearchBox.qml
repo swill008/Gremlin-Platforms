@@ -5,9 +5,9 @@
 // Ctrl+F in its window goes to it; ×, a double-click in the box and Esc clear
 // everything, and Esc then leaves the box (01 S134; the leaving is done by
 // the leave-text filter, window_plumbing.cpp); a line under it says "N found"
-// or "Nothing matches". With tagWindow set it has the Tag tick: on, Enter
+// or "Nothing matches". With tagWindow set it has the Tag checkbox: on, Enter
 // turns the typed text into a tag with its own ×, a click on a tag turns it
-// back into text, and turning the tick off turns them all back.
+// back into text, and turning the checkbox off turns them all back.
 //
 // The caller does the searching: it reads `query` (the tags and the typed
 // text in one text; gremlin_core::search_tags takes it apart and matches)
@@ -41,10 +41,10 @@ Item {
     // Ctrl+F anywhere in the window goes to the box. Turn it off where the
     // window has its own Ctrl+F or more than one search box.
     property bool findShortcut: true
-    // The window the Tag tick is remembered for; "" = no tick and no tags.
+    // The window the Tag checkbox is remembered for; "" = no checkbox and no tags.
     property string tagWindow: ""
     readonly property alias tagging: _tick.checked
-    // The room the tick takes before the box, for a caller's smallest width.
+    // The room the checkbox takes before the box, for a caller's smallest width.
     readonly property real tickRoom: tagWindow !== "" ? _tick.implicitWidth + _bar.spacing : 0
     property real boxHeight: Style.dp(28)
     // Gets the box's keys first (arrows, Enter on a list of its own).
@@ -70,7 +70,7 @@ Item {
         _box.cleared()
     }
 
-    // Shows a query (a remembered or recent search); without the Tag tick its
+    // Shows a query (a remembered or recent search); without the Tag checkbox its
     // tags are plain text.
     function load(query) {
         // The caller may be ready before this box is.
@@ -125,7 +125,7 @@ Item {
         }
     }
 
-    // The window's tick as it is remembered now (another box of the same
+    // The window's checkbox as it is remembered now (another box of the same
     // window may have changed it).
     function _readTick() {
         if (tagWindow !== "")

@@ -141,14 +141,14 @@ ApplicationWindow {
     Connections {
         target: _driver
         function onUserEdited() { claimDirty = true }
-        // One row's tick or name changed: one step (a press ticks too).
+        // One row's checkbox or name changed: one step (a press selects too).
         function onDataChanged(topLeft, bottomRight, roles) {
             if (_win._stepping || !topLeft || !bottomRight)
                 return
-            // Tick All / Clear All: every row at once, one step (80).
+            // Select All / Clear All: every row at once, one step (80).
             if (topLeft.row !== bottomRight.row) {
                 if (roles.indexOf(Qt.UserRole + 4) >= 0)
-                    _win.noteStep(_driver.data(topLeft, Qt.UserRole + 4) ? "All ticked" : "All cleared")
+                    _win.noteStep(_driver.data(topLeft, Qt.UserRole + 4) ? "All selected" : "All cleared")
                 return
             }
             var row = topLeft.row
@@ -161,7 +161,7 @@ ApplicationWindow {
                 _win.noteStep(name.length ? label + " named " + name : label + " name cleared")
             }
         }
-        // A key pressed that wasn't listed is added ticked.
+        // A key pressed that wasn't listed is added selected.
         function onRowsInserted(parent, first) {
             if (!_win._stepping)
                 _win.noteStep(_win.rowLabel(first) + " claimed")
@@ -337,7 +337,7 @@ ApplicationWindow {
     }
 
     // 01 S143: the Undo / Redo pair says what the last change was. Each
-    // step of _driver is one edit of one row (a tick, a name, a key added),
+    // step of _driver is one edit of one row (a checkbox, a name, a key added),
     // so the names are kept here beside its steps.
     property var _undoNames: []
     property var _redoNames: []
@@ -441,7 +441,7 @@ ApplicationWindow {
               run: function() { _win.close() } },
             { id: "moduleSetup.save", text: "Save Module",
               run: function() { saveIntent = "stay"; commitModule() } },
-            { id: "moduleSetup.tickAll", text: "Tick All",
+            { id: "moduleSetup.selectAll", text: "Select All",
               enabled: hasList, reason: function() { return "There are no controls listed." },
               run: function() { _driver.setAllClaimed(true) } },
             { id: "moduleSetup.clearAll", text: "Clear All",
@@ -646,15 +646,15 @@ ApplicationWindow {
 
         Label {
             visible: !_driver.notConnected
-            // An output can't be pressed: its controls are ticked. A pressed
-            // key is found (or added) and ticked (_on_key).
+            // An output can't be pressed: its controls are selected. A pressed
+            // key is found (or added) and selected (_on_key).
             text: direction === "dest"
-                ? "Tick each output this module can use. Untick one to free it."
+                ? "Select each output this module can use. Clear one to free it."
                 : _driver.isOsc
                 ? "Your OSC inputs and the settings for receiving and sending. Inputs are added on the OSC page."
                 : deviceName.toLowerCase() === "keyboard"
-                ? "Press a key to find it and add it to this module. Untick it to remove it."
-                : "Press a control on the device to add it to this module. Untick it to remove it."
+                ? "Press a key to find it and add it to this module. Clear it to remove it."
+                : "Press a control on the device to add it to this module. Clear it to remove it."
             color: Style.fgMuted
             wrapMode: Text.WordWrap
             Layout.fillWidth: true
@@ -725,7 +725,7 @@ ApplicationWindow {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
 
-                // Only the ticked controls are known (03 S151): the line says so above the list.
+                // Only the selected controls are known (03 S151): the line says so above the list.
                 Label {
                     id: _partialList
                     objectName: "moduleListPartial"
@@ -873,16 +873,16 @@ ApplicationWindow {
                 focusPolicy: Qt.NoFocus
                 onClicked: _win._act("moduleSetup.save")
             }
-            // Tick All and Clear All sit at the bottom right (80).
+            // Select All and Clear All sit at the bottom right (80).
             Item { Layout.fillWidth: true }
-            // Only the ticks on screen change; Save Module writes them (80).
+            // Only the checkboxes on screen change; Save Module writes them (80).
             Button {
                 objectName: "moduleTickAll"
-                actionId: "moduleSetup.tickAll"
-                text: "Tick All"
+                actionId: "moduleSetup.selectAll"
+                text: "Select All"
                 focusPolicy: Qt.NoFocus
                 enabled: _list.count > 0
-                onClicked: _win._act("moduleSetup.tickAll")
+                onClicked: _win._act("moduleSetup.selectAll")
             }
             Button {
                 objectName: "moduleClearAll"
@@ -943,7 +943,7 @@ ApplicationWindow {
                     if (claimDirty) {
                         pendingFileSlug = slug
                         saveIntent = "file"
-                        _saveGate.detail = "You haven't saved the ticks on this screen. If you import now, they'll be lost."
+                        _saveGate.detail = "You haven't saved the selections on this screen. If you import now, they'll be lost."
                         _saveGate.ask()
                         return
                     }
@@ -1011,11 +1011,11 @@ ApplicationWindow {
         onPicked: (selected) => {
             if (!moduleModel)
                 return
-            // Unsaved ticks: the same question as Import from (03 S61).
+            // Unsaved selections: the same question as Import from (03 S61).
             pendingFileSlug = String(selected)
             if (claimDirty) {
                 saveIntent = "file"
-                _saveGate.detail = "You haven't saved the ticks on this screen. If you import now, they'll be lost."
+                _saveGate.detail = "You haven't saved the selections on this screen. If you import now, they'll be lost."
                 _saveGate.ask()
                 return
             }

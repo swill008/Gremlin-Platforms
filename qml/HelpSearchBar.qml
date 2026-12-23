@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 // The Help window's search row (01 S137): the search box, "N topics match",
-// the Search all of Help tick box (only when Help shows one chapter) and
+// the Search all of Help checkbox (only when Help shows one chapter) and
 // "k of n" with previous / next. The search box (SearchBox) gives Ctrl+F;
 // the window owns F3 / Shift+F3,
 // the topic list and the highlighting (help_search.highlight).

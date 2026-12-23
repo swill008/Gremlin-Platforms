@@ -13,8 +13,8 @@ import Gremlin.UI
 
 import "row_lookup.js" as RowLookup
 
-// Live Log Reader › Trace (D-01-TRACE): tick the controls to follow, turn
-// Tracing on, and each ticked control's RAW, WIRING and OUTPUT lines show
+// Live Log Reader › Trace (D-01-TRACE): select the controls to follow, turn
+// Tracing on, and each selected control's RAW, WIRING and OUTPUT lines show
 // here (and in trace.log). Tracing keeps running when the window closes;
 // the red debug mode shows it is on.
 ColumnLayout {
@@ -217,7 +217,7 @@ ColumnLayout {
             ToolTip.visible: hovered
             ToolTip.text: _root.view.tracing
                 ? "Stop tracing (it also stops from Debug › Tracing)"
-                : "Follows the ticked controls from the device to vJoy. "
+                : "Follows the selected controls from the device to vJoy. "
                     + "It keeps running when you close this window."
         }
         CheckBox {
@@ -227,7 +227,7 @@ ColumnLayout {
             checked: _root.view.keepOn
             onToggled: _root.runAction("liveLog.trace.keepOn", {checked: checked})
             ToolTip.visible: hovered
-            ToolTip.text: "Tracing and the ticked rows start again when the "
+            ToolTip.text: "Tracing and the selected rows start again when the "
                 + "program starts"
         }
         Label {
@@ -703,8 +703,8 @@ ColumnLayout {
                             wrapMode: Text.WordWrap
                             color: Style.fgMuted
                             text: _root.view.tracing
-                                ? "Tracing is on. Use a ticked control and its lines show here."
-                                : "Tick the controls to follow, then turn Tracing on."
+                                ? "Tracing is on. Use a selected control and its lines show here."
+                                : "Select the controls to follow, then turn Tracing on."
                         }
                     }
                 }

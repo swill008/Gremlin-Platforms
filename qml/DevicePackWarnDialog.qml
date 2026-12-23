@@ -10,7 +10,7 @@ import Gremlin.Style
 import "confirm.js" as Confirm
 
 // The question before an import (Import as a New Device? / Replace with This File?). `_win` is
-// the window (DialogDevicePack.qml); it reads the texts and the tick boxes through the aliases.
+// the window (DialogDevicePack.qml); it reads the texts and the checkboxes through the aliases.
 
 Dialog {
     required property var _win
@@ -113,7 +113,7 @@ Dialog {
             color: Style.fg
         }
         CheckBox {
-            noAction: "A tick that chooses what goes in the file."
+            noAction: "A checkbox that chooses what goes in the file."
             id: _createLogical
             objectName: "packCreateLogical"
             visible: ((_win.preview || {}).missingLogical || []).length > 0

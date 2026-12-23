@@ -370,7 +370,7 @@ ApplicationWindow {
               { enabled: function() { return _root._canEdit && _root._canRevert }, reason: function() { return _root._canEdit ? "There is nothing to revert." : editWhy() } }),
             a("copyTo.open", "Copy to other axes…", function() { _root._copyTicks = ({}); _copyPopup.open() },
               { enabled: function() { return _root._canEdit && _root._otherAxes.length > 0 }, reason: function() { return _root._canEdit ? "No other axes." : editWhy() } }),
-            a("copyTo.tick", "Tick an axis to copy to", function(args) {
+            a("copyTo.select", "Select an axis to copy to", function(args) {
                   var row = Menus.Commands.matchRow(_root._otherAxes, args.row, function(r) { return String(r.name) },
                                               function(r) { return String(r.key) })
                   var ticks = Object.assign({}, _root._copyTicks)
@@ -381,7 +381,7 @@ ApplicationWindow {
                 enabled: function() { return _copyPopup.opened }, reason: function() { return "Copy to other axes is not open." } }),
             a("copyTo.go", "Copy", function() { _root._copyTo() },
               { enabled: function() { for (var k in _root._copyTicks) { if (_root._copyTicks[k]) return _root._canEdit } return false },
-                reason: function() { return "Tick an axis first." } }),
+                reason: function() { return "Select an axis first." } }),
             a("kind.set", "Curve kind", function(args) { _root._setKind(_root._which, args.kind) },
               { args: [ { name: "kind", type: "choice", required: true, about: "Basic or Advanced.", choices: function() { return ["basic", "advanced"] } } ],
                 enabled: function() { return _root._editable }, reason: function() { return "The profile is running." } }),
@@ -547,7 +547,7 @@ ApplicationWindow {
         _commit()
     }
 
-    // Copy to other axes… (D-SENS-FLOW): the ticked axes get this axis's
+    // Copy to other axes… (D-SENS-FLOW): the selected axes get this axis's
     // settings as their kept edits; nothing is written until Save, Cancel
     // drops them.
     property var _copyTicks: ({})
@@ -800,7 +800,7 @@ ApplicationWindow {
     }
 
     // +---------------------------------------------------------------------
-    // | Copy to other axes… (D-SENS-FLOW): a tick list of the other axes
+    // | Copy to other axes… (D-SENS-FLOW): a checkbox list of the other axes
     // | under the header button.
 
     SensitivityCopyPopup {
@@ -811,7 +811,7 @@ ApplicationWindow {
 
     // +---------------------------------------------------------------------
     // | Bind Button (S158): the next press of a stick button or key the input
-    // | modules read (an unticked button isn't heard); a held Esc cancels.
+    // | modules read (a cleared button isn't heard); a held Esc cancels.
 
     SensitivityPressPopup {
         id: _pressPopup

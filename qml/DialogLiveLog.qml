@@ -23,7 +23,7 @@ import "window_actions.js" as WindowActions
 // the Diagnostic logs level (core log_feed.rs).
 // Input Monitor: each input the running profile handles and the actions it
 // ran (core input_monitor.rs).
-// Trace: the ticked controls followed from the device to vJoy
+// Trace: the selected controls followed from the device to vJoy
 // (core trace.rs, LiveLogTrace.qml); tracing keeps running when the
 // window closes.
 ApplicationWindow {
@@ -211,7 +211,7 @@ ApplicationWindow {
             // A row is named by its key (a click passes it) or its shown name, through the one
             // shared lookup: no such row is not_found, a name several rows have is bad_args
             // (13 S124).
-            { id: "liveLog.trace.tick", text: qsTr("Tick a control"),
+            { id: "liveLog.trace.select", text: qsTr("Select a control"),
               args: [ { name: "row", type: "string", required: true,
                         about: "The row's key or shown name; a control is \"<device> / <control>\" "
                             + "and a stick's Out-of-step check \"<device> / Out-of-step check\".",
@@ -871,7 +871,7 @@ ApplicationWindow {
 
                 Note {
                     visible: _monitor.monitoring && !_monitor.running
-                    text: "No profile is running. Run the profile, then use your "
+                    text: "No profile is running. Start the profile, then use your "
                         + "devices, and each input shows here with the actions it ran."
                 }
 
@@ -929,7 +929,7 @@ ApplicationWindow {
                 }
             }
 
-            // Trace: the ticked controls, from the device to vJoy.
+            // Trace: the selected controls, from the device to vJoy.
             LiveLogTrace {
                 id: _traceTab
                 view: _trace

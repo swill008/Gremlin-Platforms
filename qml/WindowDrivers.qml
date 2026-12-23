@@ -163,14 +163,14 @@ ApplicationWindow {
         var vjoyArg = { name: "row", type: "string", required: true, about: "The vJoy device's number, e.g. 1.",
                         choices: function() { return (_drv.vjoyDevices || []).map((d) => String(d.id)) } }
         Commands.defineActions(_actions, [
-            { id: "drivers.tick", text: "Tick a driver",
+            { id: "drivers.select", text: "Select a driver",
               args: [{ name: "row", type: "string", required: true, about: "The driver's shown name or key.",
                        choices: function() { return (_drv.rows || []).filter((r) => r.tickable).map((r) => r.name) } },
                      { name: "on", type: "bool", required: true, about: "True to install or update it on Apply." }],
               enabled: function(a) { var r = _win._driverRow(a.row); return !!r && !!r.tickable },
-              reason: function(a) { return _win._driverRow(a.row) ? "This driver has nothing to tick." : "No driver called " + a.row + "." },
+              reason: function(a) { return _win._driverRow(a.row) ? "This driver has nothing to select." : "No driver called " + a.row + "." },
               run: function(a) { _drv.setTicked(_win._driverRow(a.row).key, !!a.on) } },
-            { id: "drivers.vjoy.axis", text: "Tick a vJoy axis",
+            { id: "drivers.vjoy.axis", text: "Select a vJoy axis",
               args: [vjoyArg,
                      { name: "axis", type: "string", required: true, about: "The axis's name.",
                        choices: function() { return (_drv.vjoyAxes || []).map((x) => x.name) } },
@@ -178,7 +178,7 @@ ApplicationWindow {
               enabled: function(a) { return !_drv.busy && _win._vjoyIndex(a.row) >= 0
                                           && _drv.vjoyDevices[_win._vjoyIndex(a.row)].locked.indexOf(a.axis) < 0 },
               reason: function(a) { return _win._vjoyIndex(a.row) < 0 ? "No vJoy numbered " + a.row + "."
-                                         : _drv.busy ? busy() : "The last ticked axis can't be unticked." },
+                                         : _drv.busy ? busy() : "The last selected axis can't be cleared." },
               run: function(a) { _drv.setAxis(_win._vjoyIndex(a.row), a.axis, !!a.on) } },
             { id: "drivers.vjoy.remove", text: "Remove a vJoy", args: [vjoyArg],
               enabled: function(a) { return !_drv.busy && _drv.vjoyDevices.length > 1 && _win._vjoyIndex(a.row) >= 0 },
@@ -430,7 +430,7 @@ ApplicationWindow {
                 wrapMode: Text.Wrap
                 color: Style.fgMuted
                 font.pixelSize: Style.dp(12)
-                text: "Tick the drivers to install or update, then press Apply. "
+                text: "Select the drivers to install or update, then press Apply. "
                       + "Windows asks for administrator permission once."
             }
 
@@ -458,10 +458,10 @@ ApplicationWindow {
 
                         CheckBox {
                             objectName: "driverTick_" + modelData.key
-                            actionId: "drivers.tick"
+                            actionId: "drivers.select"
                             visible: modelData.tickable
                             checked: modelData.ticked
-                            onToggled: _win._act("drivers.tick", { row: modelData.key, on: checked })
+                            onToggled: _win._act("drivers.select", { row: modelData.key, on: checked })
                         }
                         Label {
                             objectName: "driverName_" + modelData.key
@@ -713,7 +713,7 @@ ApplicationWindow {
                                                             implicitWidth: indicator.implicitWidth
                                                             implicitHeight: indicator.implicitHeight
                                                             checked: _dev.modelData.axes.indexOf(modelData.name) >= 0
-                                                            // The last ticked axis can't be unticked (the model's rule).
+                                                            // The last selected axis can't be cleared (the model's rule).
                                                             enabled: !_drv.busy
                                                                      && _dev.modelData.locked.indexOf(modelData.name) < 0
                                                             onToggled: _win._act("drivers.vjoy.axis", { row: String(_dev.modelData.id), axis: modelData.name, on: checked })

@@ -401,7 +401,7 @@ Item {
             Layout.minimumWidth: Style.dp(360)
             spacing: Style.dp(6)
 
-            // The device has a module and isn't plugged in (03 S150): its ticked
+            // The device has a module and isn't plugged in (03 S150): its selected
             // inputs are listed and can be edited; live bars and press lights stay quiet.
             NotConnectedNote {
                 Layout.fillWidth: true

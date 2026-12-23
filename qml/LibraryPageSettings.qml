@@ -10,7 +10,7 @@ import Gremlin.Style
 import Gremlin.Menus
 
 // Device Library Settings (10 S36-S37), as a page of the Library window: how many autosaves
-// are kept per stick, what Copy and Swap tick by default, and the library folder.
+// are kept per stick, what Copy and Swap select by default, and the library folder.
 // Autosaves are always on (D-10-STREAMLINE).
 Item {
     id: _page
@@ -106,7 +106,7 @@ Item {
                 color: Style.fgMuted
             }
 
-            SectionHeading { text: "Copy and Swap tick by default"; Layout.fillWidth: true; Layout.topMargin: Style.dp(6) }
+            SectionHeading { text: "Copy and Swap select by default"; Layout.fillWidth: true; Layout.topMargin: Style.dp(6) }
             Flow {
                 Layout.fillWidth: true
                 spacing: Style.dp(12)
@@ -149,7 +149,7 @@ Item {
         }
     }
 
-    // library.page.part (the window declares it): a default Copy and Swap tick.
+    // library.page.part (the window declares it): a default that Copy and Swap select.
     function setPart(key, on) {
         var p = Object.assign({}, parts)
         p[key] = on

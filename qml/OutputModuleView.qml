@@ -1195,7 +1195,7 @@ Item {
                                 font.pixelSize: Style.dp(11)
                             }
                             Label {
-                                text: "Untick an axis to hide its bar."
+                                text: "Clear an axis to hide its bar."
                                 color: Style.fgMuted
                                 font.pixelSize: Style.dp(11)
                                 wrapMode: Text.WordWrap

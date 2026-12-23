@@ -13,9 +13,9 @@ import Gremlin.Style
 import Gremlin.UI
 import "window_actions.js" as WindowActions
 
-// Reset Devices (D-02-RESET-DEVICES): restarts the ticked USB game
+// Reset Devices (D-02-RESET-DEVICES): restarts the selected USB game
 // controllers so every program opens them again and HidHide checks them.
-// The hidden ones are ticked each time it opens (Xbox pads never are);
+// The hidden ones are selected each time it opens (Xbox pads never are);
 // vJoy and Gremlin's Xbox pad are never listed. While open, the list
 // follows plug/unplug. Opened from the HidHide page.
 ApplicationWindow {
@@ -59,9 +59,9 @@ ApplicationWindow {
     function _declare() {
         _actions = Commands.openWindow(_win, "resetDevices")
         Commands.defineActions(_actions, [
-            { id: "resetDevices.tick", text: "Tick", args: [
+            { id: "resetDevices.select", text: "Select", args: [
                   { name: "row", type: "string", required: true, about: "The device's shown name.", choices: _names },
-                  { name: "ticked", type: "bool", required: false, about: "On or off; without it the tick flips." }],
+                  { name: "selected", type: "bool", required: false, about: "On or off; without it the checkbox flips." }],
               enabled: function() { return !_m.running && !_m.done },
               reason: function() { return _m.running ? "Resetting is going on." : "The reset is done." },
               checked: function() { return _m.tickedCount > 0 },
@@ -78,12 +78,12 @@ ApplicationWindow {
                   if (hits.length > 1)
                       return { error: "More than one device is called '" + a.row + "'.", code: "bad_args" }
                   var now = !!_m.rowAt(hits[0]).ticked
-                  _m.setTicked(hits[0], a.ticked === undefined ? !now : a.ticked === true)
+                  _m.setTicked(hits[0], a.selected === undefined ? !now : a.selected === true)
                   return {}
               } },
             { id: "resetDevices.reset", text: "Reset Devices", args: [], destructive: true, undoable: false,
               enabled: function() { return _m.tickedCount > 0 && !_m.running && !_m.done },
-              reason: function() { return _m.done ? "The reset is done." : (_m.running ? "Resetting is going on." : "Tick a device first.") },
+              reason: function() { return _m.done ? "The reset is done." : (_m.running ? "Resetting is going on." : "Select a device first.") },
               run: function() { _m.startReset(); return {} } },
             { id: "resetDevices.cancel", text: "Cancel", args: [], enabled: function() { return !_m.running && !_m.done },
               reason: function() { return _m.running ? "Resetting is going on." : "The reset is done." },
@@ -260,12 +260,12 @@ ApplicationWindow {
 
                             CheckBox {
                                 objectName: "resetDevicesTick"
-                                actionId: "resetDevices.tick"
+                                actionId: "resetDevices.select"
                                 Layout.preferredWidth: Style.dp(30)
                                 padding: 0
                                 checked: !!row.ticked
                                 enabled: !_m.running && !_m.done
-                                onToggled: _win.act(actionId, { row: String(row.name || row.windowsName || ""), ticked: checked })
+                                onToggled: _win.act(actionId, { row: String(row.name || row.windowsName || ""), selected: checked })
                             }
                             ColumnLayout {
                                 Layout.fillWidth: true

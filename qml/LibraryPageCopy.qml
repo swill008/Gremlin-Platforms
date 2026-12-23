@@ -98,7 +98,7 @@ Item {
         var guids = [sourceGuid]
         if (target)
             guids.push(target.guid)
-        // The open profile always, ticked (S23, D-10-PROFILES).
+        // The open profile always, selected (S23, D-10-PROFILES).
         profileTicket = lib.profilesUsing(guids, true)
     }
 
@@ -150,7 +150,7 @@ Item {
                 out.push(modes[i].name)
         return out
     }
-    // Current settings: what they hold and the modes with bindings in the ticked profiles,
+    // Current settings: what they hold and the modes with bindings in the selected profiles,
     // from the plan. True when that added modes (planned again with them).
     function takeCurrent(res) {
         if (res.holds) {
@@ -175,7 +175,7 @@ Item {
         replan()
         return true
     }
-    // The rows are made again after a tick: the list stays where it was scrolled.
+    // The rows are made again after a checkbox: the list stays where it was scrolled.
     function keepModeScroll(at) {
         Qt.callLater(function() {
             _modeScroll.contentY = Math.max(0, Math.min(at, _modeScroll.contentHeight - _modeScroll.height))
@@ -374,7 +374,7 @@ Item {
         }
     }
 
-    // library.profiles.tickAll (the window declares it, it asks the open page).
+    // library.profiles.selectAll (the window declares it, it asks the open page).
     function profilesTickAll() { _profiles.tickAll() }
     Component.onCompleted: {
         parts = {}

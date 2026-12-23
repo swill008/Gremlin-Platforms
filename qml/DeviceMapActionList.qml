@@ -9,7 +9,7 @@ import QtQuick
 import Gremlin.Menus
 
 QtObject {
-    // A tick-like action: `on` sets it, no `on` flips it.
+    // A checkbox-like action: `on` sets it, no `on` flips it.
     function _onArg(args, now) {
         return (args && args.on !== undefined) ? !!args.on : !now
     }
@@ -321,8 +321,8 @@ QtObject {
                   _copyDlg.close()
                   _dmLayouts.copyLayoutFrom(row, mirror, bg)
               },
-              { args: [ { name: "mirror", type: "bool", required: false, about: "Mirror left to right (the question's tick)." },
-                        { name: "background", type: "bool", required: false, about: "Copy the background too (the question's tick)." } ],
+              { args: [ { name: "mirror", type: "bool", required: false, about: "Mirror left to right (the question's checkbox)." },
+                        { name: "background", type: "bool", required: false, about: "Copy the background too (the question's checkbox)." } ],
                 enabled: function() { return _copyDlg.visible }, reason: function() { return "The copy question is not open." } }),
             a("style.cancel", "Cancel", function() { _styleNameDlg.close() },
               { enabled: function() { return _styleNameDlg.visible }, reason: function() { return "The style name question is not open." } }),
