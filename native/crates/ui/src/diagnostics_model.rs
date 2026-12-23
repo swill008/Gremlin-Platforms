@@ -314,11 +314,16 @@ impl cxx_qt::Initialize for qobject::Diagnostics {
         self.as_mut().rust_mut().choice = Some(Choice::new());
         // The parts show at once; their files are listed off this thread (01 S252).
         self.as_mut().rust_mut().tree = Some(Tree::waiting(backend.parts()));
-        let job = backend.list();
+        let (first, job) = (backend.list_first(), backend.list());
         let handle = self.qt_thread();
-        let _ = start_worker(
+        let started = start_worker(
             "Diagnostics list",
             Box::new(move || {
+                // The quick listing at once, then the complete one with the slow reads.
+                let quick = first();
+                if !quick.is_blank() {
+                    let _ = handle.queue(move |model| model.listing_arrived(quick));
+                }
                 let listing = job();
                 let _ = handle.queue(move |model| model.listing_arrived(listing));
             }),
@@ -331,6 +336,13 @@ impl cxx_qt::Initialize for qobject::Diagnostics {
         });
         self.as_mut().rust_mut().env = Some(Arc::clone(&env));
         self.as_mut().rust_mut().st = Some(rules::Diagnostics::new(env));
+        // The list worker didn't start: the tree would show "..." forever, so say why.
+        if let Err(why) = started {
+            log::error!("Diagnostics: list worker not started");
+            self.listing_arrived(Listing::failure(&format!(
+                "The files couldn't be listed: {why}."
+            )));
+        }
     }
 }
 
@@ -414,13 +426,27 @@ impl qobject::Diagnostics {
 
     /// The files arrived: the tree opens on Suggested and the privacy check starts.
     fn listing_arrived(mut self: Pin<&mut Self>, mut listing: Listing) {
-        self.as_mut().rust_mut().held = std::mem::take(&mut listing.held);
+        let (failed, complete) = (listing.failed.clone(), listing.pending.is_empty());
+        if failed.is_none() {
+            self.as_mut().rust_mut().held = std::mem::take(&mut listing.held);
+        }
         if let Some(tree) = self.as_mut().rust_mut().tree.as_mut() {
+            // A failed listing leaves the tree as it is (its parts, no files).
             tree.set_listing(listing);
         }
         self.as_mut().tree_changed();
         self.as_mut().choice_changed();
-        self.request_check();
+        if let Some(why) = &failed {
+            if let Some(st) = self.as_mut().rust_mut().st.as_mut() {
+                st.note_problem(why);
+            }
+            self.as_mut().deliver();
+        }
+        // The privacy check runs after the list (01 S252), once the whole list is in (or when
+        // it failed: the check then says why in its own box).
+        if complete {
+            self.request_check();
+        }
     }
 
     /// Changes the tree; a change of selection starts the check again (only what is new is

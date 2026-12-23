@@ -169,6 +169,12 @@ pub trait DiagnosticsBackend: Send + Sync {
     fn list(&self) -> ListJob {
         Box::new(tree::Listing::default)
     }
+    /// A quick first listing, made like [`Self::list`] and run before it (01 S252: the list shows
+    /// at once, the slow reads fill in after): the parts that are cheap to read, the others as
+    /// waiting parts ([`tree::Listing::pending`]). Blank by default (the complete listing only).
+    fn list_first(&self) -> ListJob {
+        Box::new(tree::Listing::default)
+    }
     /// The privacy check of the selected files and the description (01 S240, S252), as a job
     /// made on the window's thread and run off it; `held` is what the listing kept (the parts a
     /// selection can't change are not made again). Nothing by default.
@@ -181,8 +187,6 @@ pub trait DiagnosticsBackend: Send + Sync {
     fn trace(&self) -> Arc<dyn choice::TraceControl>;
     /// `diagnostics.failure_text(dest)`.
     fn failure_text(&self, dest: &str) -> String;
-    /// `diagnostics.save(plan, dest)` (on the worker); `None` when it raised.
-    fn save(&self, plan: Plan, dest: &str) -> Option<(bool, String)>;
     /// The control API's `support.bundle` save of a [`DiagnosticsBackend::collect`] plan, on the
     /// calling thread (01 S240, 13 S93): like the dialog's save, each text of the zip is read
     /// once, checked and written as checked, so the answer's counts describe what the zip holds.
@@ -375,6 +379,17 @@ impl Diagnostics {
         }
         self.events.push(Event::BusyChanged);
         true
+    }
+
+    /// A problem that isn't a save's (the files couldn't be listed): the dialog's result line
+    /// says it, red as a failed save's is.
+    pub fn note_problem(&mut self, message: &str) {
+        self.message = message.to_string();
+        self.events.push(Event::BusyChanged);
+        self.events.push(Event::Saved {
+            ok: false,
+            message: message.to_string(),
+        });
     }
 
     /// The worker's result, on the model's thread.

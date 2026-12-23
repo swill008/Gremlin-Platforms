@@ -131,10 +131,6 @@ impl DiagnosticsBackend for FakeBundle {
     fn failure_text(&self, dest: &str) -> String {
         format!("Diagnostics not saved. {dest}")
     }
-    fn save(&self, _plan: Plan, dest: &str) -> Option<(bool, String)> {
-        fs::write(dest, b"zip").ok()?;
-        Some((true, format!("Diagnostics saved to {dest}.")))
-    }
     fn save_bundle(&self, plan: Plan, dest: &str) -> Option<BundleSaved> {
         fs::write(dest, b"zip").ok()?;
         let plan = plan.downcast::<gremlin_os_win::diagnostics::Plan>().ok()?;
@@ -780,9 +776,6 @@ fn support_bundle_makes_its_folder_only_after_collecting() {
         }
         fn failure_text(&self, dest: &str) -> String {
             dest.to_owned()
-        }
-        fn save(&self, _plan: Plan, _dest: &str) -> Option<(bool, String)> {
-            None
         }
         fn save_bundle(&self, _plan: Plan, _dest: &str) -> Option<BundleSaved> {
             None

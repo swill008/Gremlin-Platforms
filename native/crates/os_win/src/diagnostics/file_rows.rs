@@ -124,8 +124,15 @@ fn made_stamp(made: &str) -> String {
         .unwrap_or_default()
 }
 
+/// Only the logs (the program's and the Input Tester's) have older copies: a profile, a device
+/// export or a picture named `-before-`, `.old` or `.bak` is the person's own file and is
+/// Suggested like any other (01 S251).
+fn has_older_copies(zip_name: &str) -> bool {
+    zip_name.starts_with("logs/") || zip_name.starts_with("tester/")
+}
+
 fn row(plan: &Plan, name: &str, bytes: u64, modified: &str) -> FileRow {
-    let older = is_older_copy(name.rsplit('/').next().unwrap_or(name));
+    let older = has_older_copies(name) && is_older_copy(name.rsplit('/').next().unwrap_or(name));
     FileRow {
         name: clean_name(plan, name),
         kind: kind_of(name, older),

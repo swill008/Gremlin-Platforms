@@ -910,3 +910,156 @@ fn every_countdown_row_is_a_trace_row() {
         );
     }
 }
+
+/// 01 S254 (SF3): without The open profile, state.txt and a trace log in the Logs part say only
+/// that a profile is open; with it, both keep the name. Fails on the old code: both kept
+/// "Hornet.xml".
+#[test]
+fn without_the_open_profile_the_zip_names_no_profile_in_state_or_the_trace_log() {
+    let dir = temp("profile_line");
+    std::fs::write(
+        dir.join("logs").join("trace.log"),
+        "13:01:02.345  State  Profile: Hornet.xml, running\n13:01:03.000  State  Log When Not Responding: on\n",
+    )
+    .expect("trace.log");
+    let texts = |unticked: &[&str]| {
+        let plan = Plan {
+            unticked: unticked.iter().map(|s| (*s).to_owned()).collect(),
+            state: "Program: version 1\nProfile: Hornet.xml, not running\n".into(),
+            ..plan_in(&dir)
+        };
+        entries(&plan, MAX_LOG_BYTES).expect("entries")
+    };
+    let text_of = |list: &[(String, String)], name: &str| {
+        list.iter()
+            .find(|(n, _)| n == name)
+            .map(|(_, t)| t.clone())
+            .unwrap_or_else(|| panic!("no {name}"))
+    };
+    let without = texts(&["profile"]);
+    assert_eq!(
+        text_of(&without, "state.txt"),
+        "Program: version 1\nA profile is open; it is not running.\n"
+    );
+    let trace = text_of(&without, "logs/trace.log");
+    assert!(!trace.contains("Hornet"), "{trace}");
+    assert!(
+        trace.contains("A profile is open; it is running."),
+        "{trace}"
+    );
+    assert!(trace.contains("Log When Not Responding: on"), "{trace}");
+    let with = texts(&[]);
+    assert!(text_of(&with, "state.txt").contains("Profile: Hornet.xml, not running"));
+    assert!(text_of(&with, "logs/trace.log").contains("Hornet.xml"));
+}
+
+/// 01 S254 (SF3 fix 3): Running now is read only when its file is among the chosen ones. Fails on
+/// the old code: a save of one log still sampled every thread, HidHide and OSC.
+#[test]
+fn running_now_is_read_only_when_its_file_is_chosen() {
+    let clock = gremlin_core::clock::program();
+    let now = now_local(clock.as_ref()).expect("clock");
+    let read = |only: Option<Vec<&str>>| {
+        let mut plan = collect_parts(&["logs"], &Running, vec![], &now).expect("plan");
+        plan.only_files = only.map(|l| l.into_iter().map(str::to_owned).collect());
+        plan.read_running_now(&Running);
+        !plan.running_now.is_empty()
+    };
+    assert!(!read(Some(vec!["logs/system.log"])), "another log only");
+    assert!(read(Some(vec!["logs/system.log", "running-now.txt"])));
+    assert!(read(None), "the dialog's list reads it for its row");
+}
+
+/// 01 S251 (SF3 fix 3): only the logs have older copies. A profile, a device export or a picture
+/// named `-before-`, `.old` or `.bak` is the person's file: not older, and Suggested takes it.
+/// A log with the same name part is still an older copy. Fails on the old code: every part's
+/// names were tested, so these were never Suggested.
+#[test]
+fn only_logs_have_older_copies_so_a_profile_named_before_is_suggested() {
+    let dir = temp("older_only_logs");
+    std::fs::write(dir.join("logs").join("a-before-x.log"), "x").expect("log");
+    std::fs::write(dir.join("logs").join("system.log.1"), "x").expect("log");
+    let plan = Plan {
+        profile_name: "Hornet-before-update.xml".into(),
+        profile_text: Some("<profile/>".into()),
+        exports: vec![
+            ("Stick.old".into(), Ok(b"GMAP".to_vec())),
+            ("Stick-before-1".into(), Ok(b"GMAP".to_vec())),
+        ],
+        ..plan_in(&dir)
+    };
+    let found = files_by_part(&plan);
+    let part = |id: &str| found.iter().find(|p| p.id == id).expect("part");
+    for id in ["profile", "exports"] {
+        assert!(part(id).files.iter().all(|f| !f.older), "{id}");
+    }
+    let logs = part("logs");
+    let older = |name: &str| {
+        logs.files
+            .iter()
+            .find(|f| f.name == name)
+            .expect(name)
+            .older
+    };
+    assert!(older("logs/a-before-x.log") && older("logs/system.log.1"));
+    for last_run_clean in [true, false] {
+        let chosen = suggested(&found, last_run_clean);
+        for want in [
+            ("profile", "profile/Hornet-before-update.xml"),
+            ("exports", "exports/Stick.old.gmap"),
+            ("exports", "exports/Stick-before-1.gmap"),
+        ] {
+            assert!(
+                chosen.iter().any(|(p, n)| (*p, n.as_str()) == want),
+                "{want:?} when clean is {last_run_clean}: {chosen:?}"
+            );
+        }
+    }
+}
+
+/// 01 S251 (SF3 fix 3, finding nit 1): the zip's end record is counted once, not once per file.
+/// Fails on the old code: `zip_estimate` of each row carried its own end record, so a tree
+/// summing its rows ran 22 bytes over for every file but one.
+#[test]
+fn the_end_record_is_counted_once_in_a_zips_estimate() {
+    let rows = [
+        row("a.log", "Log", 1700, false),
+        row("b.log", "Log", 1700, false),
+        row("c.log", "Log", 1700, false),
+    ];
+    let entries: u64 = rows.iter().map(entry_estimate).sum();
+    assert_eq!(zip_estimate(&rows), entries + ZIP_END_BYTES);
+    assert_eq!(entry_estimate(&rows[0]), 100 + 76 + 10);
+}
+
+/// An empty logs folder still lists the texts the program makes, and no log (finding: no test).
+#[test]
+fn an_empty_logs_folder_lists_the_made_texts_and_no_log() {
+    let dir = temp("empty_logs");
+    let plan = Plan {
+        state: "s".into(),
+        ..plan_in(&dir)
+    };
+    let found = files_by_part(&plan);
+    let logs = found.iter().find(|p| p.id == "logs").expect("logs");
+    assert_eq!(
+        names(logs),
+        ["window-state.txt", "recent-window-events.txt", "state.txt"]
+    );
+}
+
+/// A log that vanishes between the list and the save is left out without failing the save
+/// (finding: no test).
+#[test]
+fn a_log_that_vanished_since_the_list_is_left_out_of_the_zip() {
+    let dir = temp("vanished");
+    std::fs::write(dir.join("logs").join("gone.log"), "x").expect("log");
+    std::fs::write(dir.join("logs").join("stays.log"), "y").expect("log");
+    let mut plan = plan_in(&dir);
+    plan.only_files = Some(vec!["logs/gone.log".into(), "logs/stays.log".into()]);
+    assert!(names(&files_by_part(&plan)[1]).contains(&"logs/gone.log"));
+    std::fs::remove_file(dir.join("logs").join("gone.log")).expect("remove");
+    let texts = entries(&plan, MAX_LOG_BYTES).expect("the save still works");
+    assert!(texts.iter().any(|(n, _)| n == "logs/stays.log"));
+    assert!(!texts.iter().any(|(n, _)| n == "logs/gone.log"));
+}

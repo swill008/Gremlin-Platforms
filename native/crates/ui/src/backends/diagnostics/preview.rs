@@ -5,7 +5,7 @@
 //! scrub), without photographing the windows, and
 //! [`gremlin_os_win::diagnostics::files_by_part`] gives each part's files (the screenshots part
 //! as its one estimated row), [`gremlin_os_win::diagnostics::suggested`] the Suggested selection
-//! and [`gremlin_os_win::diagnostics::zip_estimate`] each file's size in the zip; the listing's
+//! and [`gremlin_os_win::diagnostics::entry_estimate`] each file's size in the zip; the listing's
 //! plan is kept for the dialog's life ([`Held`]). The check: that plan narrowed to the selected
 //! files and the description ([`ZipPlan::for_parts`]; the device exports, the Event Log, the
 //! module files and History are not made again), checked by the zip owner's
@@ -121,19 +121,12 @@ impl DiagSource for HeldState {
     }
 }
 
-/// Every part's files, with the Suggested selection (01 S251), and the plan they came from kept
-/// for the dialog's checks; empty when the plan can't be made (the save then says why). The
-/// window pictures are not taken: the zip owner lists their part as one estimated row, which
-/// Suggested selects (T19).
-pub(super) fn listing(backend: &RustDiagnosticsBackend) -> Listing {
-    let every: Vec<String> = diagnostics::PARTS.iter().map(|p| p.id.to_owned()).collect();
-    let Ok(mut plan) = backend.zip_plan(&every) else {
-        return Listing::default();
-    };
-    // On this worker, never on the window's thread.
-    plan.read_running_now(backend.source.as_ref());
-    let found = diagnostics::files_by_part(&plan);
-    let suggested = diagnostics::suggested(&found, (backend.last_run_clean)())
+/// The tree's rows of the files `found` (the zip owner's parts), and the Suggested selection.
+fn tree_parts(
+    backend: &RustDiagnosticsBackend,
+    found: &[diagnostics::PartFiles],
+) -> (Vec<TreePart>, Vec<(String, String)>) {
+    let suggested = diagnostics::suggested(found, (backend.last_run_clean)())
         .into_iter()
         .map(|(part, file)| (part.to_owned(), file))
         .collect();
@@ -152,7 +145,7 @@ pub(super) fn listing(backend: &RustDiagnosticsBackend) -> Listing {
                     kind: row.kind.to_owned(),
                     modified: row.modified.clone(),
                     bytes: row.bytes,
-                    packed: diagnostics::zip_estimate(std::slice::from_ref(row)),
+                    packed: diagnostics::entry_estimate(row),
                     older: row.older,
                     estimated: row.estimated,
                     selected: false,
@@ -161,10 +154,73 @@ pub(super) fn listing(backend: &RustDiagnosticsBackend) -> Listing {
                 .collect(),
         })
         .collect();
+    (parts, suggested)
+}
+
+/// The quick first listing (01 S252: the list shows at once): every part but the slow ones
+/// ([`diagnostics::DiagPart::slow`]: the device exports, the Windows Event Log) from a plan made
+/// without them, and without Running now; the slow parts stay as waiting parts with no files
+/// ([`Listing::pending`]) until [`listing`] arrives. Blank when that plan can't be made (the
+/// complete listing then says why).
+pub(super) fn listing_first(backend: &RustDiagnosticsBackend) -> Listing {
+    let quick: Vec<String> = diagnostics::PARTS
+        .iter()
+        .filter(|p| !p.slow)
+        .map(|p| p.id.to_owned())
+        .collect();
+    let Ok(plan) = backend.zip_plan(&quick) else {
+        return Listing::default();
+    };
+    let found = diagnostics::files_by_part(&plan);
+    let (mut parts, suggested) = tree_parts(backend, &found);
+    let mut pending = Vec::new();
+    for slow in diagnostics::PARTS.iter().filter(|p| p.slow) {
+        pending.push(slow.id.to_owned());
+        let waiting = TreePart {
+            id: slow.id.to_owned(),
+            label: slow.label.to_owned(),
+            fixed: false,
+            open: false,
+            files: Vec::new(),
+        };
+        // In the dialog's order: before the first part that comes after it in PARTS.
+        let rank = |id: &str| diagnostics::PARTS.iter().position(|p| p.id == id);
+        let at = parts
+            .iter()
+            .position(|p| rank(&p.id) > rank(slow.id))
+            .unwrap_or(parts.len());
+        parts.insert(at, waiting);
+    }
+    Listing {
+        parts,
+        suggested,
+        pending,
+        ..Listing::default()
+    }
+}
+
+/// Every part's files, with the Suggested selection (01 S251), and the plan they came from kept
+/// for the dialog's checks. When the plan can't be made the listing says why
+/// ([`Listing::failed`]; the dialog shows it where the tree is). The window pictures are not
+/// taken: the zip owner lists their part as one estimated row, which Suggested selects (T19).
+pub(super) fn listing(backend: &RustDiagnosticsBackend) -> Listing {
+    let every: Vec<String> = diagnostics::PARTS.iter().map(|p| p.id.to_owned()).collect();
+    let mut plan = match backend.zip_plan(&every) {
+        Ok(plan) => plan,
+        Err(why) => {
+            log::error!("Diagnostics: list failed");
+            return Listing::failure(&format!("The files couldn't be listed: {why}."));
+        }
+    };
+    // On this worker, never on the window's thread.
+    plan.read_running_now(backend.source.as_ref());
+    let found = diagnostics::files_by_part(&plan);
+    let (parts, suggested) = tree_parts(backend, &found);
     Listing {
         parts,
         suggested,
         held: Held::new(plan),
+        ..Listing::default()
     }
 }
 
@@ -203,6 +259,8 @@ pub(super) fn check(
             Ok(plan)
         }
         None => backend.zip_plan(&parts).map(|mut plan| {
+            // The chosen files first: Running now is read only when it is one of them.
+            plan.only_files = Some(files.clone());
             plan.read_running_now(backend.source.as_ref());
             plan
         }),

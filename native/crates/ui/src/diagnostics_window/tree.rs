@@ -9,7 +9,7 @@
 //! The total is the zip's real size (each file's packed size, from the zip owner). No Qt.
 //!
 //! The rows come from the zip owner (`gremlin_os_win::diagnostics::files_by_part`,
-//! `suggested`, `zip_estimate`) through
+//! `suggested`, `entry_estimate`) through
 //! [`crate::diagnostics_window::DiagnosticsBackend::list`]; until they arrive the parts show
 //! with "..." for their sizes ([`Tree::waiting`]).
 
@@ -41,7 +41,7 @@ pub struct TreeFile {
     pub modified: String,
     /// Its size on disk (or as written in the zip).
     pub bytes: u64,
-    /// What it takes in the zip (`zip_estimate` of this one row).
+    /// What it takes in the zip (`entry_estimate` of this one row).
     pub packed: u64,
     /// An older copy (`.1` and higher, a `-before-` copy, an older trace).
     pub older: bool,
@@ -126,7 +126,31 @@ pub struct Listing {
     pub suggested: Vec<(String, String)>,
     /// What the dialog keeps for the checks ([`super::Held`]); the tree doesn't hold it.
     pub held: super::Held,
+    /// Parts of a first, quick listing whose files are still being read (the device exports,
+    /// the Windows Event Log); the listing holds them as empty waiting parts. Empty in the
+    /// complete listing (01 S252: the list shows at once, the slow reads fill in after).
+    pub pending: Vec<String>,
+    /// Why the files couldn't be listed; the dialog says it where the tree is.
+    pub failed: Option<String>,
 }
+
+impl Listing {
+    /// Nothing listed and nothing wrong: a job with no quick listing to give.
+    pub fn is_blank(&self) -> bool {
+        self.parts.is_empty() && self.failed.is_none()
+    }
+
+    /// A listing that failed: `why` is shown to the person.
+    pub fn failure(why: &str) -> Listing {
+        Listing {
+            failed: Some(why.to_owned()),
+            ..Listing::default()
+        }
+    }
+}
+
+/// (part id, file name) of files.
+type Keys = BTreeSet<(String, String)>;
 
 /// A file's name as the tree shows it: after its part's folder (`logs/system.log` shows
 /// `system.log`, as the pictures); the zip name stays the row's key.
@@ -144,8 +168,10 @@ pub struct Tree {
     suggested: BTreeSet<(String, String)>,
     column: Column,
     descending: bool,
-    /// The files are known (the listing arrived).
+    /// The files are known (a listing arrived).
     listed: bool,
+    /// Part ids whose files are still being read ([`Listing::pending`]).
+    pending: BTreeSet<String>,
 }
 
 /// "12 KB", "2.4 MB".
@@ -199,12 +225,33 @@ impl Tree {
             column: Column::Size,
             descending: true,
             listed: false,
+            pending: BTreeSet::new(),
         }
     }
 
     /// The listing arrived: the parts and files replace the waiting rows, a part that was
     /// open stays open, and the selection is Suggested (the dialog opens on it).
+    ///
+    /// A quick first listing (some parts [`Listing::pending`]) is followed by the complete one:
+    /// a file the person already knew keeps the person's choice, a file that is new takes
+    /// Suggested's. A failed listing leaves the parts waiting with no files.
     pub fn set_listing(&mut self, listing: Listing) {
+        if listing.failed.is_some() {
+            self.listed = true;
+            self.pending.clear();
+            return;
+        }
+        let earlier: Option<(Keys, Keys)> = self.listed.then(|| {
+            let keys = |only_selected: bool| {
+                self.parts
+                    .iter()
+                    .flat_map(|p| p.files.iter().map(move |f| (p, f)))
+                    .filter(|(_, f)| f.selected || !only_selected)
+                    .map(|(p, f)| (p.id.clone(), f.name.clone()))
+                    .collect()
+            };
+            (keys(false), keys(true))
+        });
         let open: Vec<String> = self
             .parts
             .iter()
@@ -216,8 +263,28 @@ impl Tree {
             part.open = part.open || open.contains(&part.id);
         }
         self.suggested = listing.suggested.into_iter().collect();
+        self.pending = listing.pending.into_iter().collect();
         self.listed = true;
-        self.select_suggested();
+        match earlier {
+            None => self.select_suggested(),
+            Some((known, chosen)) => {
+                let suggested = std::mem::take(&mut self.suggested);
+                self.select_where(|part, file| {
+                    let key = (part.to_owned(), file.name.clone());
+                    if known.contains(&key) {
+                        chosen.contains(&key)
+                    } else {
+                        suggested.contains(&key)
+                    }
+                });
+                self.suggested = suggested;
+            }
+        }
+    }
+
+    /// Every part's files are known (no quick listing is still waiting for its slow reads).
+    pub fn complete(&self) -> bool {
+        self.listed && self.pending.is_empty()
     }
 
     /// The files are known.
@@ -401,14 +468,15 @@ impl Tree {
         format!("Files in the zip ({} selected)", self.selected_count())
     }
 
-    /// The zip's size: the packed size of every selected file.
+    /// The zip's size: the packed size of every selected file, and the zip's one end record.
     pub fn zip_bytes(&self) -> u64 {
         self.parts
             .iter()
             .flat_map(|p| p.files.iter())
             .filter(|f| f.selected)
             .map(|f| f.packed)
-            .sum()
+            .sum::<u64>()
+            + gremlin_os_win::diagnostics::ZIP_END_BYTES
     }
 
     /// Save… works once the files are known and at least one besides the report is selected.
@@ -419,7 +487,7 @@ impl Tree {
     /// "About 7.9 MB" beside Save… (the zip's real size); "Nothing selected"; "About ..."
     /// until the files are known.
     pub fn total_text(&self) -> String {
-        if !self.listed {
+        if !self.complete() {
             return "About ...".to_owned();
         }
         if self.selected().is_empty() {
@@ -431,7 +499,7 @@ impl Tree {
     /// The size at a part's right: "58 KB", "3.2 of 13.0 MB" when only some files are
     /// selected, "about 500 KB" for a guess, "..." until the files are known.
     pub fn part_size_text(&self, part: &TreePart) -> String {
-        if !self.listed {
+        if !self.listed || self.pending.contains(&part.id) {
             return "...".to_owned();
         }
         let whole: u64 = part.files.iter().map(|f| f.bytes).sum();

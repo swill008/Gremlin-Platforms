@@ -492,7 +492,21 @@ fn save_and_failure_text_match_python() {
         let label = s(&case["label"]);
         let dest = tree.real(&s(&case["dest"]));
         let mut lines: Vec<String> = Vec::new();
-        let (ok, message) = save(&plan, &dest, &stamp(), &mut |l| lines.push(l.to_owned()));
+        let context = CheckContext {
+            names: &plan.names,
+            computer: &plan.computer,
+            allowed: &[],
+        };
+        let saved = save_checked_files(
+            &plan,
+            &PrivacyCache::new(),
+            &context,
+            &|_, _, _| {},
+            &dest,
+            &stamp(),
+            &mut |l| lines.push(l.to_owned()),
+        );
+        let (ok, message) = (saved.ok, saved.message);
         assert_eq!(ok, case["ok"].as_bool().expect("ok"), "{label}");
         assert_eq!(tree.mark(&message), s(&case["message"]), "{label}");
         let want: Vec<String> = case["log"]

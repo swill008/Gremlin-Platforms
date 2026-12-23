@@ -8,6 +8,8 @@ use std::panic::{catch_unwind, AssertUnwindSafe};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Mutex;
 
+use super::checked_save::Noted;
+use super::trace_first::{Switch, TracedFacts};
 use super::*;
 use crate::diagnostics_window::{run_save, Diagnostics, DiagnosticsEnv};
 use crate::test_log::{capture_logs, logged};
