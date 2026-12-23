@@ -40,7 +40,7 @@ ApplicationWindow {
     property bool _failed: false
 
     // Starts writing the zip at url (the Save dialog's choice): at once, or after the
-    // trace countdown when "Trace for N minutes first" is ticked.
+    // trace countdown when "Trace for N minutes first" is selected.
     function saveTo(url) {
         _failed = false
         return _diag.saveAsync(String(url))
@@ -171,7 +171,7 @@ ApplicationWindow {
                 Label {
                     Layout.fillWidth: true
                     wrapMode: Text.WordWrap
-                    text: "This saves one zip to send with a problem report. Tick what goes in it. "
+                    text: "This saves one zip to send with a problem report. Select what goes in it. "
                         + "Your user name and computer name are replaced by <user name> and <computer name>, "
                         + "and your user, data and Device Library folders by <user folder>, <data folder> "
                         + "and <Device Library folder>."
@@ -244,8 +244,8 @@ ApplicationWindow {
                     wrapMode: Text.WordWrap
                     color: Style.fgMuted
                     textFormat: Text.PlainText
-                    text: "Traces the devices ticked on the Trace tab, or every device when none is "
-                        + "ticked. Do the steps while it counts down."
+                    text: "Traces the devices selected on the Trace tab, or every device when none is "
+                        + "selected. Do the steps while it counts down."
                 }
 
                 Label {

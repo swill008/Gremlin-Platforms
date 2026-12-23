@@ -145,8 +145,6 @@ impl AppProgram {
                 ),
             },
         });
-        // support.bundle reads Running now through it after its hop to the window's thread.
-        crate::diag_source::set_program_source(Arc::clone(&source));
         let targets = Arc::new(crate::trace_targets::ProgramTraceTargets::new(
             Arc::clone(devices),
             engine,

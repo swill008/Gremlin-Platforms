@@ -2,11 +2,12 @@
 
 //! `Diagnostics`: Help > Save Diagnostics... and the Debug tab's button (01 S132; the same name,
 //! `Diagnostics {}` in `DialogSaveDiagnostics.qml`,
-//! `import Gremlin.Backend`). The rules are [`crate::diagnostics_window::Diagnostics`]: the
-//! collect runs on the calling (Qt) thread, the zip is written on a `gremlin_core::threads`
-//! worker ("Save diagnostics", which also reads Running now, then ends a trace-first save's
-//! countdown, and checks the zip it writes, its progress shown in the privacy box; 01 S213, S240,
-//! S254) and `saved(ok, message)` comes back on the Qt thread. If the
+//! `import Gremlin.Backend`). The rules are [`crate::diagnostics_window::Diagnostics`]: the Qt
+//! thread takes only what it alone may read, and a `gremlin_core::threads` worker ("Save
+//! diagnostics") gathers every selected part (Running now last), then ends a trace-first save's
+//! countdown, and checks and writes the zip, its progress shown in the privacy box while it
+//! gathers and checks (01 S212, S213, S240, S254); `saved(ok, message)` comes back on the Qt
+//! thread. If the
 //! window closed while the zip was written, the result is dropped (the deleted object's
 //! error is caught).
 //!
@@ -243,8 +244,8 @@ impl DiagnosticsEnv for ModelEnv {
         let started = start_worker(
             "Save diagnostics",
             Box::new(move || {
-                // Reads Running now, ends the countdown, checks the zip and writes it; touches no
-                // window or profile.
+                // Gathers every part (Running now last), ends the countdown, checks the zip and
+                // writes it; what the window's thread owns is read through bounded hops.
                 let tell = progress_teller(handle.clone(), |model, p| model.save_progress(p));
                 let read = Box::new(move || drop(hold));
                 let saved = backend
@@ -684,7 +685,8 @@ impl qobject::Diagnostics {
             None => return false,
         };
         if started {
-            // The save checks the zip it writes: the box follows that check (01 S240, S252).
+            // The save gathers the parts, then checks the zip it writes: the box shows its
+            // progress from now on (01 S212, S240, S252).
             self.as_mut().rust_mut().previews.save_started();
             self.as_mut().preview_changed();
         }
@@ -695,7 +697,7 @@ impl qobject::Diagnostics {
     /// The save's result, back on this thread: its check of the zip shows in the box (unless the
     /// selection changed meanwhile), and the result line says what it found (01 S213, S240).
     fn finish(mut self: Pin<&mut Self>, saved: Saved) {
-        let start = self.as_mut().rust_mut().previews.saved(saved.check.clone());
+        let start = self.as_mut().rust_mut().previews.saved(&saved);
         self.as_mut().preview_changed();
         if start {
             self.as_mut().start_check();

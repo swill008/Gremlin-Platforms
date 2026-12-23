@@ -10,9 +10,9 @@
 //! 27 a), README.txt starts with the doctor's list and gives every file's size (01 S236, S240,
 //! [`crate::diag_readme`]), and [`files_by_part`] gives the dialog the files before saving.
 //!
-//! [`collect`] runs on the main thread (it asks the program, through [`DiagSource`], for the
-//! devices and the open profile's text); [`write_zip`] only reads files and writes the zip, so
-//! it runs on a worker.
+//! [`collect_parts`] asks the program, through [`DiagSource`], for what the zip holds (its reads
+//! are safe off the window's thread; what that thread owns is read through a bounded hop);
+//! [`write_plan_zip`] and [`save_checked`] read the files and write the zip, on a worker.
 //!
 //! Notes:
 //! * What the running program holds (`util`, `trace`, `window_state`, the open
@@ -29,7 +29,7 @@
 //! * Why a file can't be written is `gremlin_core::library_build::write_problem`, the one owner
 //!   the Library and the Device Mapping Editor ask too.
 
-use std::io::{self, Read, Seek, SeekFrom, Write};
+use std::io::{self, Read, Seek, SeekFrom};
 use std::path::{Path, PathBuf};
 
 use gremlin_core::clock::Clock;
@@ -52,6 +52,7 @@ mod readme_top;
 mod running_now;
 mod suggest;
 mod trace_rows;
+mod zip_write;
 pub use error::DiagError;
 mod scrub;
 pub use scrub::{
@@ -64,11 +65,12 @@ pub(crate) use scrub::{matches_at, path_name, replace_name};
 pub use file_rows::{
     files_by_part, is_older_copy, FileRow, PartFiles, ZipPlan, REPORT_ID, REPORT_LABEL, SHOTS_ROW,
 };
-pub use privacy_cache::{CheckContext, FileKey, PrivacyCache};
+pub use privacy_cache::{CheckContext, FileKey, PrivacyCache, ZipTexts};
 pub use readme_top::{readme, DESCRIPTION_HEADING};
 pub use running_now::{Needs, RunningSection, SECTIONS as RUNNING_SECTIONS};
 pub use suggest::{suggested, zip_estimate};
 pub use trace_rows::{CountdownRows, RowSwitch, COUNTDOWN_ROWS};
+pub use zip_write::{save, save_checked, write_plan_zip, write_zip_limited};
 
 pub const USER: &str = "<user name>";
 /// What a folder prefix becomes in the zip's texts (see [`scrub_folders`]).
@@ -386,7 +388,8 @@ pub fn devices_read(
 
 // ---------------------------------------------------------------- the plan
 
-/// What goes in the zip: read on the main thread, written on a worker.
+/// What goes in the zip: gathered off the window's thread (01 S212; what that thread owns is read
+/// through the source's bounded hops), written on a worker.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Plan {
     pub logs: Option<PathBuf>,
@@ -596,8 +599,8 @@ pub trait DiagSource {
     /// The program's own failure line.
     fn log_exception(&self, text: &str);
     /// The doctor's list as text for README.txt (01 S236): lines holding profile or settings
-    /// details only for the parts `scope` allows, counts only otherwise. Read on the main
-    /// thread; `None` when the program has no doctor.
+    /// details only for the parts `scope` allows, counts only otherwise; `None` when the program
+    /// has no doctor.
     fn doctor_text(&self, _scope: Scope) -> Option<String> {
         None
     }
@@ -626,7 +629,7 @@ pub trait DiagSource {
     fn window_count(&self) -> usize {
         0
     }
-    /// One picture of every open window; runs on the main thread, within a bounded wait.
+    /// One picture of every open window, taken on the window's thread through a bounded hop.
     fn window_screenshots(&self) -> Vec<Item> {
         Vec::new()
     }
@@ -688,7 +691,7 @@ fn profile_of(source: &dyn DiagSource) -> Result<(String, Option<String>), Strin
     }
 }
 
-/// What to save, read on the main thread: the default parts, and the open profile when
+/// What to save: the default parts, and the open profile when
 /// `include_profile`. `names` are [`user_names`] of the program's environment; `now` is
 /// [`now_local`] of the program clock. `Err` is a failed clock read.
 pub fn collect(
@@ -705,9 +708,10 @@ pub fn collect(
 }
 
 /// [`collect`] for the ticked parts: only those are read from the program (the screenshots
-/// are taken now, on the main thread). The Running now file is not read here: its reads can
-/// wait (HidHide, a stack sample of every thread, OSC), so the caller reads it off the window's
-/// thread with [`Plan::read_running_now`].
+/// are taken now, through the source's bounded hop to the window's thread; the dialog's save
+/// gathers its plan on the save worker, 01 S212). The Running now file is not read here: its
+/// reads can wait (HidHide, a stack sample of every thread, OSC), so the caller reads it with
+/// [`Plan::read_running_now`].
 pub fn collect_parts(
     ticked: &[&str],
     source: &dyn DiagSource,
@@ -857,20 +861,6 @@ impl Plan {
     }
 }
 
-/// Saves the ticked parts as a zip at `path` (the zip's own part-file-then-rename write),
-/// returning the path. Runs on the main thread: the program is read now, the screenshots are
-/// taken now. `Err` is the sentence [`failure_text`] makes.
-pub fn write_zip(source: &dyn DiagSource, ticked: &[&str], path: &Path) -> Result<PathBuf, String> {
-    let clock = gremlin_core::clock::program();
-    let now = now_local(clock.as_ref())
-        .ok_or_else(|| format!("{FAILURE_LEAD} the clock couldn't be read."))?;
-    let mut plan = collect_parts(ticked, source, program_user_names(), &now)?;
-    plan.read_running_now(source);
-    write_plan_zip(&plan, path, &now)
-        .map(|()| path.to_path_buf())
-        .map_err(|e| failure_text(path, Some(&e.failure())))
-}
-
 // ---------------------------------------------------------------- writing
 
 /// `str(Path)`: backslashes.
@@ -932,14 +922,6 @@ fn read_text(path: &Path, max: u64) -> Result<String, (io::Error, OsStyle)> {
 fn is_dump(path: &Path) -> bool {
     path.extension()
         .is_some_and(|e| e.eq_ignore_ascii_case("dmp"))
-}
-
-/// The user names of this program's environment ([`user_names`] of `USERNAME`, `USERPROFILE`).
-fn program_user_names() -> Vec<String> {
-    user_names(
-        &std::env::var("USERNAME").unwrap_or_default(),
-        &std::env::var("USERPROFILE").unwrap_or_default(),
-    )
 }
 
 /// The one scrub of a zip text: folders and user name ([`scrub_text`]), then the computer name.
@@ -1246,84 +1228,6 @@ pub fn binary_entries(plan: &Plan) -> Vec<(String, Vec<u8>)> {
         .collect()
 }
 
-/// Writes a plan's zip at `dest` (a part file, then swapped in, so a failure leaves no half
-/// zip). `stamp` is the time the entries are marked with.
-pub fn write_plan_zip(plan: &Plan, dest: &Path, stamp: &LocalTime) -> Result<(), WriteError> {
-    write_zip_limited(plan, dest, stamp, MAX_LOG_BYTES)
-}
-
-/// [`write_zip`] with the size limit of a log given (tests use a small one).
-pub fn write_zip_limited(
-    plan: &Plan,
-    dest: &Path,
-    stamp: &LocalTime,
-    max_log_bytes: u64,
-) -> Result<(), WriteError> {
-    let mut part_name = dest.as_os_str().to_owned();
-    part_name.push(".part");
-    let part = PathBuf::from(part_name);
-    let result = write_part(plan, &part, stamp, max_log_bytes).and_then(|()| {
-        std::fs::rename(&part, dest)
-            .map_err(|e| WriteError::from_io(e, &[&shown(&part), &shown(dest)], OsStyle::WinError))
-    });
-    if result.is_err() {
-        let _ = std::fs::remove_file(&part);
-    }
-    result
-}
-
-fn write_part(
-    plan: &Plan,
-    part: &Path,
-    stamp: &LocalTime,
-    max_log_bytes: u64,
-) -> Result<(), WriteError> {
-    let entries = entries(plan, max_log_bytes)?;
-    let part_text = shown(part);
-    let file = std::fs::File::create(part)
-        .map_err(|e| WriteError::from_io(e, &[&part_text], OsStyle::Errno))?;
-    let to_error = |e: zip::result::ZipError| {
-        let io_error = match e {
-            zip::result::ZipError::Io(io_error) => io_error,
-            other => io::Error::other(other.to_string()),
-        };
-        WriteError {
-            text: os_error_text_paths(&io_error, &[], OsStyle::Errno),
-            error: io_error,
-            style: OsStyle::Errno,
-        }
-    };
-    let mut zip = zip::ZipWriter::new(file);
-    // `ZipFile.writestr(name, data)`: `external_attr` is `0o600 << 16` (no file-type bits).
-    let mut options = zip::write::SimpleFileOptions::default()
-        .compression_method(zip::CompressionMethod::Deflated)
-        .external_attributes(0o600 << 16);
-    if let Ok(year) = u16::try_from(stamp.year) {
-        if let Ok(time) = zip::DateTime::from_date_and_time(
-            year,
-            stamp.month as u8,
-            stamp.day as u8,
-            stamp.hour as u8,
-            stamp.minute as u8,
-            stamp.second as u8,
-        ) {
-            options = options.last_modified_time(time);
-        }
-    }
-    for (name, text) in &entries {
-        zip.start_file(name.as_str(), options).map_err(to_error)?;
-        zip.write_all(text.as_bytes())
-            .map_err(|e| WriteError::from_io(e, &[], OsStyle::Errno))?;
-    }
-    for (name, bytes) in binary_entries(plan) {
-        zip.start_file(name.as_str(), options).map_err(to_error)?;
-        zip.write_all(&bytes)
-            .map_err(|e| WriteError::from_io(e, &[], OsStyle::Errno))?;
-    }
-    zip.finish().map_err(to_error)?;
-    Ok(())
-}
-
 // ---------------------------------------------------------------- failures
 
 /// An exception as `failure_text` reads it.
@@ -1360,26 +1264,6 @@ pub fn failure_text(dest: &Path, failure: Option<&Failure>) -> String {
         "{FAILURE_LEAD} {} couldn't be written to {parent}: {why}.",
         file_name(dest)
     )
-}
-
-/// `write_zip`, then (ok, message): where the zip went, or the failure. A failure is logged to
-/// `log` as the "system" log's warning.
-pub fn save(
-    plan: &Plan,
-    dest: &Path,
-    stamp: &LocalTime,
-    log: &mut dyn FnMut(&str),
-) -> (bool, String) {
-    match write_plan_zip(plan, dest, stamp) {
-        Ok(()) => (true, format!("Diagnostics saved to {}.", shown(dest))),
-        Err(error) => {
-            log(&format!(
-                "Diagnostics: {} not written: {error}",
-                shown(dest)
-            ));
-            (false, failure_text(dest, Some(&error.failure())))
-        }
-    }
 }
 
 #[cfg(test)]
