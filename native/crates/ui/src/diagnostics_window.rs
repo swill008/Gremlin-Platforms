@@ -5,9 +5,9 @@
 //! (see `debug_mode`).
 //!
 //! No Qt. [`Diagnostics`] is the Save Diagnostics rules: one zip at a time (`saveAsync`
-//! refuses while one is being written), the `.zip` ending, the collect on the calling thread,
-//! the write on a worker, and the result delivered back on the model's thread as `saved(ok,
-//! message)`. [`debug_mode_active`] is when the red frame shows (Diagnostic logs is ALL, the
+//! refuses while one is being written), the `.zip` ending, the window's thread taking only what
+//! it alone may read, the gathering and the write on a worker (01 S212), and the result delivered
+//! back on the model's thread as `saved(ok, message)`. [`debug_mode_active`] is when the red frame shows (Diagnostic logs is ALL, the
 //! Live log feed runs, or tracing is on), and [`normalize_level`] reads the saved level the
 //! way the program's log level setting does.
 //!
@@ -146,13 +146,19 @@ pub trait DiagnosticsBackend: Send + Sync {
     /// `diagnostics.collect(include_profile)`; `None` when it raised (logged as
     /// "Diagnostics: collect failed"). The control API's `support.bundle` uses this one, on the
     /// window's thread. It never reads Running now (01 S254; its reads can wait): the caller
-    /// reads it off the window's thread with `Plan::read_running_now`.
+    /// reads it off the window's thread with [`DiagnosticsBackend::read_running_now`].
     fn collect(&self, include_profile: bool) -> Option<Plan>;
+    /// Running now (01 S254) read into a [`DiagnosticsBackend::collect`] plan from the backend's
+    /// own program facts, off the window's thread (`support.bundle`, after its hop). Nothing by
+    /// default.
+    fn read_running_now(&self, _plan: &mut Plan) {}
     /// Every part of the dialog's tree with its label (quick: the window shows the parts at
     /// once, with "..." for the sizes until [`DiagnosticsBackend::list`] answers).
     fn parts(&self) -> Vec<tree::PartInfo>;
-    /// The plan for the selected files only, with the person's description
-    /// (`diagnostics::write_plan_zip` writes it).
+    /// The window's thread's part of the dialog's save of the selected files, with the person's
+    /// description (01 S212): only what that thread alone may read, cheap and bounded (no file or
+    /// Event Log read); the save worker gathers every part from it
+    /// ([`DiagnosticsBackend::save_selected`]). `None` when it can't be made.
     fn collect_parts(&self, selection: &Selection) -> Option<Plan>;
     /// The dialog's file tree and the Suggested selection (01 S251), as a job: this call runs
     /// on the window's thread (it reads there what only that thread may read), the job off it
@@ -175,14 +181,14 @@ pub trait DiagnosticsBackend: Send + Sync {
     fn failure_text(&self, dest: &str) -> String;
     /// `diagnostics.save(plan, dest)` (on the worker); `None` when it raised.
     fn save(&self, plan: Plan, dest: &str) -> Option<(bool, String)>;
-    /// The dialog's save of a [`DiagnosticsBackend::collect_parts`] plan, on the worker (01 S213,
-    /// S240, S254): what the window's thread must not wait for is read now (Running now), then
-    /// `read` is called (a trace-first save's countdown puts tracing back then, so the file
-    /// shows the countdown's tracing); the zip is privacy-checked before it is written, telling
-    /// `progress` as it goes (kept results are not read again; the save goes ahead and the check
-    /// comes back with the result, so the box describes what the zip holds), then the zip is
-    /// written. `None` when it raised. By default `read`, then [`DiagnosticsBackend::save`],
-    /// unchecked.
+    /// The dialog's save of a [`DiagnosticsBackend::collect_parts`] order, on the worker (01 S212,
+    /// S213, S240, S254): every selected part is gathered now (the device exports, History, the
+    /// module files, the Windows Event Log, Running now), then `read` is called (a trace-first
+    /// save's countdown puts tracing back then, so the file shows the countdown's tracing); each
+    /// text of the zip is read once and privacy-checked, telling `progress` as it goes, then the
+    /// zip writes those very texts (the save goes ahead and the check comes back with the result,
+    /// so the box describes what the zip holds). `None` when it raised. By default `read`, then
+    /// [`DiagnosticsBackend::save`], unchecked.
     fn save_selected(
         &self,
         plan: Plan,
@@ -216,8 +222,9 @@ pub enum Event {
 pub trait DiagnosticsEnv: Send + Sync {
     /// `to_local_path(url)` as text (an empty path is ".").
     fn to_local_path(&self, url: &str) -> String;
-    /// `diagnostics.collect` for the selected files on the calling thread; false when it
-    /// failed (the backend logs "Diagnostics: collect failed").
+    /// The window's thread's part of a save of the selected files
+    /// ([`DiagnosticsBackend::collect_parts`]: only what that thread alone may read); false when
+    /// it failed. The save worker gathers the rest.
     fn collect(&self, selection: &Selection) -> bool;
     /// `diagnostics.failure_text(dest)`.
     fn failure_text(&self, dest: &str) -> String;

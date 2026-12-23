@@ -5,7 +5,6 @@
 use super::{bad, flag, not_ready, Parts};
 use gremlin_core::control::{CallError, Code, ControlApi, Handler};
 use gremlin_core::sync::lock;
-use gremlin_os_win::diagnostics::DiagSource;
 use gremlin_ui::diagnostics_window::{DiagnosticsBackend, Plan};
 use serde_json::{json, Map, Value};
 use std::path::Path;
@@ -120,13 +119,7 @@ pub(super) fn support_bundle(
             Code::Refused,
         ));
     }
-    let source = crate::diag_source::program_source();
-    let plan = collect(
-        &api,
-        &backend,
-        include_profile,
-        source.map(|s| s as &dyn DiagSource),
-    )?;
+    let plan = collect(&api, &backend, include_profile)?;
     let files = zip_files(&plan);
     let privacy = privacy_of(&plan);
     let profile_included = plan_has_profile(&plan);
@@ -163,14 +156,13 @@ pub(super) fn support_bundle(
 }
 
 /// What the zip holds: the plan is collected on the window's thread (the open profile and the
-/// window state), then Running now is read into it here, after the hop, because its reads can
-/// wait (a stack sample of every thread, HidHide, OSC) and the window's thread is never held by
-/// them (01 S254). `running` is the program's facts; none leaves Running now out.
+/// window state), then the backend reads Running now into it here, after the hop, from its own
+/// program facts, because its reads can wait (a stack sample of every thread, HidHide, OSC) and
+/// the window's thread is never held by them (01 S254).
 fn collect(
     api: &ControlApi,
     backend: &Arc<dyn DiagnosticsBackend>,
     include_profile: bool,
-    running: Option<&dyn DiagSource>,
 ) -> Result<Plan, CallError> {
     let slot: Arc<Mutex<Option<Plan>>> = Arc::new(Mutex::new(None));
     let hop: Handler = {
@@ -190,12 +182,7 @@ fn collect(
     let mut plan = lock(&slot)
         .take()
         .ok_or_else(|| CallError::failed("Diagnostics: nothing was collected."))?;
-    if let (Some(zip), Some(source)) = (
-        plan.downcast_mut::<gremlin_os_win::diagnostics::Plan>(),
-        running,
-    ) {
-        zip.read_running_now(source);
-    }
+    backend.read_running_now(&mut plan);
     Ok(plan)
 }
 

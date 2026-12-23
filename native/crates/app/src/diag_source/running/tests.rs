@@ -236,10 +236,13 @@ fn the_programs_own_reads_answer_each_section_in_test_mode() {
         "{state}"
     );
     assert!(state.get("previous_exit").is_some(), "{state}");
-    // No main window in a test (another test may set its address for a moment, so only that
-    // the reason is given is checked here; profile_calls' test checks the words): the
-    // engine's own profile and Run stay (REVIEW-DIAG3 3).
-    assert!(state["window_error"].is_string(), "{state}");
+    // No main window in a test (no test stores a main window's address, REVIEW-DIAG4 5): the
+    // engine's own profile and Run stay (REVIEW-DIAG3 3), and `unsaved` is not known.
+    assert_eq!(
+        state["window_error"], "The main window isn't built yet.",
+        "{state}"
+    );
+    assert!(state["unsaved"].is_null(), "{state}");
     assert_eq!(state["profile"], engine.state()["profile"], "{state}");
     assert_eq!(state["run"], "stopped", "{state}");
     assert_eq!(of("state").short, "A profile is open; it isn't running.");

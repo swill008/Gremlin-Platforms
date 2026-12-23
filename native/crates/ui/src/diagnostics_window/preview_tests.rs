@@ -257,7 +257,7 @@ fn a_trace_first_saves_check_shows_in_the_box() {
     let mut previews = Previews::default();
     assert!(previews.request(), "a check of the selection runs");
     previews.save_started();
-    assert!(!previews.saved(Some(Preview::new(&picture_report()))));
+    assert!(!previews.saved(&written(Some(Preview::new(&picture_report())))));
     let lines = json(&previews)["found"].clone();
     assert_eq!(json(&previews)["ready"], true);
     assert!(
@@ -331,14 +331,17 @@ fn a_saves_check_shows_its_progress_in_the_box() {
         json(&previews)["progress"],
         "logs/trace.log · 1 of 4 KB checked"
     );
-    assert!(!previews.saved(Some(Preview::new(&picture_report()))));
+    assert!(!previews.saved(&written(Some(Preview::new(&picture_report())))));
     assert_eq!(json(&previews)["ready"], true);
     assert!(json(&previews)["found"].as_u64().unwrap_or(0) > 0);
     // A save that checked nothing: the selection is checked again.
     assert!(previews.request());
     assert!(!previews.arrived(Preview::default()));
     previews.save_started();
-    assert!(previews.saved(None), "a check of the selection starts");
+    assert!(
+        previews.saved(&written(None)),
+        "a check of the selection starts"
+    );
     assert_eq!(json(&previews)["ready"], false);
 }
 
@@ -368,7 +371,7 @@ fn a_selection_changed_during_a_save_keeps_its_own_check() {
         "",
         "the box follows the new check"
     );
-    assert!(!previews.saved(Some(Preview::new(&picture_report()))));
+    assert!(!previews.saved(&written(Some(Preview::new(&picture_report())))));
     assert_eq!(
         json(&previews)["ready"],
         false,
@@ -378,4 +381,37 @@ fn a_selection_changed_during_a_save_keeps_its_own_check() {
     let shown = json(&previews);
     assert_eq!(shown["ready"], true);
     assert_eq!(shown["found"], 0, "the newer selection's own check shows");
+}
+
+/// A save's result whose zip was written, with its check.
+fn written(check: Option<Preview>) -> Saved {
+    Saved {
+        ok: true,
+        message: "Diagnostics saved to C:\\out\\d.zip.".to_owned(),
+        check,
+    }
+}
+
+/// 01 S240 (REVIEW-DIAG4 7): when the zip couldn't be written, the box doesn't show the check of
+/// a zip that doesn't exist: the selection is checked again. While the save runs the box keeps
+/// its spinner and progress without the line saying the person can save now. Fails on the old
+/// code: `saved` showed the save's check whether or not the zip was written.
+#[test]
+fn a_save_that_wrote_no_zip_shows_no_zip_check() {
+    let mut previews = Previews::default();
+    assert!(previews.request());
+    assert!(!previews.arrived(Preview::default()), "the dialog's check");
+    previews.save_started();
+    assert_eq!(json(&previews)["readyLine"], "", "Save waits for the save");
+    let failed = Saved {
+        ok: false,
+        message: "Diagnostics not saved. d.zip couldn't be written to C:\\out: no room.".to_owned(),
+        check: Some(Preview::new(&picture_report())),
+    };
+    assert!(previews.saved(&failed), "the selection is checked again");
+    let shown = json(&previews);
+    assert_eq!(shown["ready"], false, "no zip's check: {shown}");
+    assert_eq!(shown["readyLine"], READY_LINE, "{shown}");
+    assert!(!previews.arrived(Preview::default()));
+    assert_eq!(json(&previews)["found"], 0, "the selection's own check");
 }

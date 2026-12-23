@@ -7,7 +7,7 @@ use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
 
 use gremlin_core::clock::{Clock, SystemClock};
-use gremlin_os_win::diagnostics::{DiagError, ProfileFacts, RunningSection};
+use gremlin_os_win::diagnostics::{DiagError, DiagSource, ProfileFacts, RunningSection};
 
 use super::*;
 
@@ -118,51 +118,66 @@ impl DiagSource for Facts {
     }
 }
 
-/// A Save Diagnostics backend whose collect makes a plan of every part (the logs part is in,
-/// so Running now belongs in the zip) and reads nothing else.
-struct Collects;
+/// This PC as the real backend asks it: a user called Zed, no Desktop.
+struct Pc;
 
-impl DiagnosticsBackend for Collects {
-    fn to_local_path(&self, url: &str) -> String {
-        url.to_owned()
+impl gremlin_ui::backends::diagnostics::DiagHost for Pc {
+    fn username(&self) -> String {
+        "Zed".to_owned()
     }
-    fn collect(&self, _include_profile: bool) -> Option<Plan> {
-        Some(Box::new(gremlin_os_win::diagnostics::Plan::default()))
+    fn userprofile(&self) -> String {
+        "C:\\Users\\Zed".to_owned()
     }
-    fn parts(&self) -> Vec<gremlin_ui::diagnostics_window::tree::PartInfo> {
-        Vec::new()
-    }
-    fn collect_parts(
-        &self,
-        _selection: &gremlin_ui::diagnostics_window::Selection,
-    ) -> Option<Plan> {
-        None
-    }
-    fn trace(&self) -> Arc<dyn gremlin_ui::diagnostics_window::choice::TraceControl> {
-        unreachable!("support.bundle never traces")
-    }
-    fn failure_text(&self, dest: &str) -> String {
-        dest.to_owned()
-    }
-    fn save(&self, _plan: Plan, _dest: &str) -> Option<(bool, String)> {
-        None
-    }
-    fn desktop_folder(&self) -> String {
+    fn desktop_location(&self) -> String {
         String::new()
     }
-    fn default_file(&self) -> String {
-        "x.zip".to_owned()
+    fn home(&self) -> String {
+        "C:\\Users\\Zed".to_owned()
     }
-    fn log_start_failed(&self, _error: &str) {}
 }
 
-/// 01 S254 (DIAG-FIX3-LEFT 1): support.bundle's hop to the window's thread only collects;
-/// Running now is read after it, on the call's own thread (its reads can wait: a stack sample
-/// of every thread, HidHide, OSC), once, and the plan it lists and writes holds the sections.
-/// Fails on the old code: there was no read after the hop (Running now was read inside it, by
-/// `DiagnosticsBackend::collect`); a mutation run with the read moved into the hop fails here.
+/// A tracer support.bundle never asks.
+struct NoTrace;
+
+impl gremlin_os_win::diagnostics::RowSwitch for NoTrace {
+    fn row_on(&self, _key: &str) -> bool {
+        false
+    }
+    fn set_row(&self, _key: &str, _on: bool) {}
+}
+
+impl gremlin_ui::diagnostics_window::choice::TraceControl for NoTrace {
+    fn enabled(&self) -> bool {
+        false
+    }
+    fn set_enabled(&self, _on: bool) {}
+    fn ticked_devices(&self) -> Vec<String> {
+        Vec::new()
+    }
+    fn all_devices(&self) -> Vec<String> {
+        Vec::new()
+    }
+    fn tick_device(&self, _id: &str, _on: bool) {}
+}
+
+/// `<temp>/gremlin-bundle-<tag>-<pid>`, empty.
+fn temp_dir(tag: &str) -> PathBuf {
+    let dir = std::env::temp_dir().join(format!("gremlin-bundle-{tag}-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    dir
+}
+
+/// 01 S254 (DIAG-FIX3-LEFT 1, REVIEW-DIAG4 3): support.bundle over the program's own Save
+/// Diagnostics backend: its hop to the window's thread only collects, and the backend reads
+/// Running now after it, on the call's own thread (its reads can wait: a stack sample of every
+/// thread, HidHide, OSC), once, from the backend's own program facts; the answer lists the
+/// Running now file in the zip it wrote. Fails on the old code: support.bundle read Running now
+/// from an app-side holder that tests never set, so the zip left it out (and a call that reads
+/// nothing, or reads it inside the hop, fails here too).
 #[test]
 fn running_now_is_read_after_the_hop_to_the_windows_thread() {
+    use gremlin_ui::backends::diagnostics::{ProgramFacts, RustDiagnosticsBackend};
     let api = ControlApi::new(Arc::new(SystemClock) as Arc<dyn Clock>, || true, "test");
     let in_hop = Arc::new(AtomicBool::new(false));
     let flag = Arc::clone(&in_hop);
@@ -172,23 +187,44 @@ fn running_now_is_read_after_the_hop_to_the_windows_thread() {
         flag.store(false, Ordering::SeqCst);
         answer
     }));
-    let facts = Facts {
+    let facts = Arc::new(Facts {
         in_hop,
         reads: Mutex::new(Vec::new()),
+    });
+    let backend: Arc<dyn DiagnosticsBackend> = Arc::new(RustDiagnosticsBackend::new(
+        Arc::clone(&facts) as Arc<dyn ProgramFacts>,
+        Arc::new(Pc),
+        Arc::new(SystemClock),
+        Arc::new(NoTrace),
+    ));
+    let dir = temp_dir("running");
+    let p = Parts {
+        tracer: gremlin_core::trace::Tracer::new(Arc::new(SystemClock) as Arc<dyn Clock>, None),
+        targets: None,
+        health: None,
+        engine: None,
+        threads: Box::leak(Box::new(gremlin_core::threads::Registry::new())),
+        bundle: Arc::new(move || Some(Arc::clone(&backend))),
+        updates: Arc::new(super::super::ports::ProgramUpdates),
+        notes_dir: dir.join("release-notes"),
+        version: "2.0.7".to_owned(),
+        banner: Arc::new(|| None),
+        data_dir: dir.join("Gremlin Platforms"),
+        home: dir.clone(),
+        test_mode: true,
     };
-    let backend: Arc<dyn DiagnosticsBackend> = Arc::new(Collects);
-    let plan = collect(&api, &backend, false, Some(&facts)).unwrap();
+    let api = Arc::new(api);
+    let mut args = Map::new();
+    args.insert("name".into(), json!("running.zip"));
+    let answer = support_bundle(&p, &Arc::downgrade(&api), &args).expect("the zip");
     assert_eq!(*lock(&facts.reads), vec![false], "read once, after the hop");
-    let zip = plan
-        .downcast_ref::<gremlin_os_win::diagnostics::Plan>()
-        .unwrap();
-    assert_eq!(zip.running_now, vec![memory()]);
-    let files = zip_files(&plan);
-    assert!(files.contains(&"running-now.txt".to_owned()), "{files:?}");
-    // Without the program's facts (before `install_diagnostics`) nothing is read.
-    let plan = collect(&api, &backend, false, None).unwrap();
-    let zip = plan
-        .downcast_ref::<gremlin_os_win::diagnostics::Plan>()
-        .unwrap();
-    assert!(zip.running_now.is_empty());
+    let files: Vec<&str> = answer["files"]
+        .as_array()
+        .expect("files")
+        .iter()
+        .filter_map(Value::as_str)
+        .collect();
+    assert!(files.contains(&"running-now.txt"), "{answer}");
+    assert!(answer["bytes"].as_u64().unwrap_or(0) > 0, "{answer}");
+    let _ = std::fs::remove_dir_all(&dir);
 }

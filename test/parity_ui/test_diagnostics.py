@@ -112,14 +112,14 @@ PARTS = [
     "Windows errors",
 ]
 INTRO = (
-    "This saves one zip to send with a problem report. Tick what goes in it. "
+    "This saves one zip to send with a problem report. Select what goes in it. "
     "Your user name and computer name are replaced by <user name> and <computer name>, "
     "and your user, data and Device Library folders by <user folder>, <data folder> "
     "and <Device Library folder>."
 )
 TRACE_NOTE = (
-    "Traces the devices ticked on the Trace tab, or every device when none is "
-    "ticked. Do the steps while it counts down."
+    "Traces the devices selected on the Trace tab, or every device when none is "
+    "selected. Do the steps while it counts down."
 )
 
 

@@ -572,6 +572,94 @@ fn the_check_of_a_plan_reads_only_what_is_new() {
     let _ = std::fs::remove_dir_all(&dir);
 }
 
+/// 01 S240 (DIAG-FIX3-LEFT 5): a save's check reads each text once and checks the very text the
+/// zip writes. A log the dialog's check kept, whose text then changed behind the same size and
+/// modified time (its key is the same), is checked again from the text read now, so the new
+/// address is found; the texts handed to the write are the ones checked, README.txt first with
+/// their sizes, and the zip written from them holds them. Fails on the old code: there was no
+/// `check_and_read` (a save checked through `check_plan`, which reuses a kept file's result by
+/// its key, and the zip read the file again); a mutation that reuses a kept result by its key
+/// alone misses the new address.
+#[test]
+fn a_saves_check_reads_each_text_once_and_checks_that_text() {
+    let dir = temp("readonce");
+    let a = dir.join("logs").join("a.log");
+    std::fs::write(&a, "mail a@example.com\n").expect("w");
+    let cache = PrivacyCache::new();
+    let plan = logs_plan(&dir, &["logs/a.log"]);
+    let first = cache
+        .check_plan(&plan, &context(), &|_, _, _| {})
+        .expect("checked");
+    assert_eq!(first.count(crate::privacy_check::Kind::Email), 1);
+    let stamp = std::fs::metadata(&a)
+        .and_then(|m| m.modified())
+        .expect("time");
+    std::fs::write(&a, "mail z@example.org\n").expect("w");
+    std::fs::File::options()
+        .write(true)
+        .open(&a)
+        .and_then(|f| f.set_modified(stamp))
+        .expect("time back");
+    assert!(
+        cache.knows(&FileKey::of_file(&a).expect("key")),
+        "the same key"
+    );
+    let told = RefCell::new(Vec::new());
+    let (report, texts) = cache
+        .check_and_read(&plan, &context(), &|_, _, name| {
+            told.borrow_mut().push(name.to_owned());
+        })
+        .expect("checked");
+    let emails: Vec<&str> = report
+        .findings
+        .iter()
+        .filter(|f| f.kind == crate::privacy_check::Kind::Email)
+        .map(|f| f.text.as_str())
+        .collect();
+    assert_eq!(emails.len(), 1, "{emails:?}");
+    assert!(
+        emails[0].contains("z@example.org"),
+        "the text read now is checked: {emails:?}"
+    );
+    assert!(told.borrow().contains(&"logs/a.log".to_owned()), "{told:?}");
+    let entries = texts.entries();
+    assert_eq!(entries[0].0, "README.txt");
+    let log = entries
+        .iter()
+        .find(|(n, _)| n == "logs/a.log")
+        .expect("the log");
+    assert_eq!(log.1, "mail z@example.org\n");
+    assert!(entries[0].1.contains("logs/a.log"), "{}", entries[0].1);
+    // The zip writes those very texts.
+    let dest = dir.join("once.zip");
+    let stamp = crate::process_paths::LocalTime {
+        year: 2026,
+        month: 12,
+        day: 23,
+        hour: 9,
+        minute: 0,
+        second: 0,
+        microsecond: 0,
+    };
+    let (ok, message, checked) = save_checked(
+        &plan,
+        &cache,
+        &context(),
+        &|_, _, _| {},
+        &dest,
+        &stamp,
+        &mut |_| {},
+    );
+    assert!(ok, "{message}");
+    assert!(checked.is_ok());
+    let mut zip = zip::ZipArchive::new(std::fs::File::open(&dest).expect("zip")).expect("archive");
+    let mut text = String::new();
+    std::io::Read::read_to_string(&mut zip.by_name("logs/a.log").expect("entry"), &mut text)
+        .expect("text");
+    assert_eq!(text, "mail z@example.org\n");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
 /// 01 S252: a path keeps only its newest result (a growing log doesn't pile up results for the
 /// program's run), and every result goes when the check is asked against other names or
 /// folders. Fails on the old code: each size of a log stayed kept beside the older ones.

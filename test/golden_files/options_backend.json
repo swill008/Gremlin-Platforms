@@ -109,7 +109,7 @@
    ],
    "type": "string",
    "value": "",
-   "description": "Trace: HidHide row ticked (on or empty).",
+   "description": "Trace: HidHide row selected (on or empty).",
    "properties": {},
    "expose": false
   },
@@ -121,7 +121,7 @@
    ],
    "type": "string",
    "value": "[]",
-   "description": "Trace: ticked OSC areas.",
+   "description": "Trace: selected OSC areas.",
    "properties": {},
    "expose": false
   },
@@ -145,7 +145,7 @@
    ],
    "type": "string",
    "value": "",
-   "description": "Trace: Screen Saver Mode row ticked (on or empty).",
+   "description": "Trace: Screen Saver Mode row selected (on or empty).",
    "properties": {},
    "expose": false
   },
@@ -157,7 +157,7 @@
    ],
    "type": "string",
    "value": "{}",
-   "description": "Trace: ticked controls per device.",
+   "description": "Trace: selected controls per device.",
    "properties": {},
    "expose": false
   },
@@ -169,7 +169,7 @@
    ],
    "type": "string",
    "value": "",
-   "description": "Trace: Timing row ticked (on or empty).",
+   "description": "Trace: Timing row selected (on or empty).",
    "properties": {},
    "expose": false
   },
@@ -181,7 +181,7 @@
    ],
    "type": "string",
    "value": "",
-   "description": "Trace: Window row ticked (on or empty).",
+   "description": "Trace: Window row selected (on or empty).",
    "properties": {},
    "expose": false
   },
@@ -1739,7 +1739,7 @@
    ],
    "type": "list",
    "value": [],
-   "description": "Screen Saver Mode: the keyboards and mice on the Wake PC tab; only the ticked ones' input counts.",
+   "description": "Screen Saver Mode: the keyboards and mice on the Wake PC tab; only the selected ones' input counts.",
    "properties": {},
    "expose": true
   },
@@ -5553,12 +5553,12 @@
    "roles": {
     "name": "Wake PC list",
     "enabled": true,
-    "description": "Screen Saver Mode: the keyboards and mice on the Wake PC tab; only the ticked ones' input counts.",
+    "description": "Screen Saver Mode: the keyboards and mice on the Wake PC tab; only the selected ones' input counts.",
     "value": [],
     "data_type": "list",
     "properties": {}
    },
-   "description": "Screen Saver Mode: the keyboards and mice on the Wake PC tab; only the ticked ones' input counts.",
+   "description": "Screen Saver Mode: the keyboards and mice on the Wake PC tab; only the selected ones' input counts.",
    "full_title": "Wake PC list",
    "title": "Wake PC list"
   },

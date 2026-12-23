@@ -4,9 +4,11 @@
 //! modified time, so selecting or clearing one file checks only what is new, and the check can
 //! report its progress. One cache serves one program run; a path keeps only its newest result,
 //! and every result goes when what the check compares against (the names, the folders) changes.
-//! [`PrivacyCache::check_plan`] is the check of a zip's plan: it goes through the zip's own
-//! entries ([`super::pending`]), so it checks the same texts the zip writes, and a file whose
-//! result is kept is not read again.
+//! [`PrivacyCache::check_plan`] is the dialog's check of a zip's plan: it goes through the zip's
+//! own entries ([`super::pending`]), so it checks the same texts the zip writes, and a file whose
+//! result is kept is not read again. [`PrivacyCache::check_and_read`] is a save's check (01 S240):
+//! each text is read once, checked as read and written as checked ([`ZipTexts`]), so nothing a
+//! log gains between the check and the write goes in unchecked (DIAG-FIX3-LEFT 5).
 
 use std::collections::HashMap;
 use std::path::PathBuf;
@@ -65,11 +67,27 @@ pub struct CheckContext<'a> {
 }
 
 /// One file's result: (kind, line, text) of each finding (the entry's name is added when the
-/// report is made), and the length of its text as the zip writes it (README.txt lists it).
+/// report is made), the length of its text as the zip writes it (README.txt lists it), and a hash
+/// of that text (a result stands for a text only when the text it was made from is the same).
 #[derive(Clone, Debug, Default)]
 struct Kept {
     found: Vec<(Kind, usize, String)>,
     len: u64,
+    hash: u64,
+}
+
+/// The text entries of a zip as a save read them, README.txt first: checked by
+/// [`PrivacyCache::check_and_read`], then written as they are ([`super::save_checked`]).
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct ZipTexts {
+    pub(crate) entries: Vec<(String, String)>,
+}
+
+impl ZipTexts {
+    /// (name, text) of each entry, in the zip's order.
+    pub fn entries(&self) -> &[(String, String)] {
+        &self.entries
+    }
 }
 
 #[derive(Default)]
@@ -132,9 +150,14 @@ impl PrivacyCache {
         }
     }
 
-    /// One text's result: kept, or checked now and kept.
+    /// The kept result of `key`, when it was made from this very text.
+    fn kept_for(&self, key: &FileKey, text: &str) -> Option<Kept> {
+        self.kept(key).filter(|kept| kept.hash == fnv(text))
+    }
+
+    /// One text's result: kept (made from the same text), or checked now and kept.
     fn result(&self, key: FileKey, name: &str, text: &str, context: &CheckContext<'_>) -> Kept {
-        if let Some(kept) = self.kept(&key) {
+        if let Some(kept) = self.kept_for(&key, text) {
             return kept;
         }
         let one = [(name.to_owned(), text.to_owned())];
@@ -146,6 +169,7 @@ impl PrivacyCache {
                 .map(|f| (f.kind, f.line, f.text))
                 .collect(),
             len: text.len() as u64,
+            hash: fnv(text),
         };
         self.keep(key, kept.clone());
         kept
@@ -212,12 +236,92 @@ impl PrivacyCache {
             &readme,
             context,
         );
-        let mut findings: Vec<Finding> = found_in("README.txt", readme_kept).collect();
-        for (name, kept) in results {
-            findings.extend(found_in(&name, kept));
-        }
-        Ok(PrivacyReport { findings })
+        Ok(report_of(readme_kept, results))
     }
+
+    /// A save's check (01 S240; DIAG-FIX3-LEFT 5): each text entry of a zip of `plan`, in the
+    /// zip's order, is read once and checked as read, and README.txt is made from those texts;
+    /// the zip then writes these very texts ([`ZipTexts`], [`super::save_checked`]). A kept
+    /// result stands for a file only when it was made from the same text, so lines a log gained
+    /// since the dialog's check are checked now. `progress(done, total, file)` moves with each
+    /// text checked now (a file whose kept result stands adds none). `Err` when the logs folder
+    /// can't be listed.
+    pub fn check_and_read(
+        &self,
+        plan: &Plan,
+        context: &CheckContext<'_>,
+        progress: &dyn Fn(u64, u64, &str),
+    ) -> Result<(PrivacyReport, ZipTexts), WriteError> {
+        self.check_against(context, plan);
+        let (list, dumps) = pending(plan)?;
+        // (key, bytes to check) of each entry, the key taken before the read.
+        let plans: Vec<(Option<FileKey>, u64)> = list
+            .iter()
+            .map(|entry| match &entry.source {
+                Source::Disk { path, .. } => {
+                    let key = FileKey::of_file(path);
+                    let size = match &key {
+                        Some(k) if self.kept(k).is_none() => k.size.min(MAX_LOG_BYTES),
+                        _ => 0,
+                    };
+                    (key, size)
+                }
+                Source::Text(text) => (None, text.len() as u64),
+            })
+            .collect();
+        let mut total: u64 = plans.iter().map(|(_, size)| size).sum();
+        progress(0, total, "");
+        let mut done = 0_u64;
+        let mut texts: Vec<(String, String)> = Vec::with_capacity(list.len() + 1);
+        let mut results: Vec<(String, Kept)> = Vec::with_capacity(list.len());
+        for (entry, (key, planned)) in list.iter().zip(plans) {
+            let (name, text) = entry.read(plan, MAX_LOG_BYTES);
+            // A note (the file couldn't be read) is keyed by its own text.
+            let key = key
+                .filter(|_| name == entry.name)
+                .unwrap_or_else(|| FileKey::of_text(&name, &text));
+            let stands = self.kept_for(&key, &text).is_some();
+            // A file kept by its key whose text is not the one checked is checked now.
+            let size = if planned == 0 && !stands {
+                total += text.len() as u64;
+                text.len() as u64
+            } else {
+                planned
+            };
+            if size > 0 {
+                progress(done, total, &name);
+            }
+            let kept = self.result(key, &name, &text, context);
+            done += size;
+            if size > 0 {
+                progress(done, total, &name);
+            }
+            results.push((name.clone(), kept));
+            texts.push((name, text));
+        }
+        let sizes: Vec<(String, u64)> = texts
+            .iter()
+            .map(|(n, t)| (n.clone(), t.len() as u64))
+            .collect();
+        let readme = readme_of(plan, &sizes, &dumps);
+        let readme_kept = self.result(
+            FileKey::of_text("README.txt", &readme),
+            "README.txt",
+            &readme,
+            context,
+        );
+        texts.insert(0, ("README.txt".to_owned(), readme));
+        Ok((report_of(readme_kept, results), ZipTexts { entries: texts }))
+    }
+}
+
+/// The report of README.txt's result and each entry's, in the zip's order.
+fn report_of(readme: Kept, results: Vec<(String, Kept)>) -> PrivacyReport {
+    let mut findings: Vec<Finding> = found_in("README.txt", readme).collect();
+    for (name, kept) in results {
+        findings.extend(found_in(&name, kept));
+    }
+    PrivacyReport { findings }
 }
 
 /// A kept result's findings, named by their entry.

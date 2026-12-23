@@ -163,14 +163,16 @@ fn window_facts(p: &Parts) -> Map<String, Value> {
     facts
 }
 
-/// The engine's `state` with the window's fields over the engine's own (when they couldn't be
-/// read, the engine's stay and `window_error` says why) and how the previous run ended
-/// (01 S233, 13 S140).
+/// The engine's `state` with the window's fields over the engine's own and how the previous run
+/// ended (01 S233, 13 S140). When the window's fields couldn't be read, `window_error` says why,
+/// the five facts the engine holds stay (profile, title, Run, paused, mode) and `unsaved` is null:
+/// only the window knows whether its profile has unsaved changes.
 fn with_window(mut state: Value, window: Result<Map<String, Value>, String>) -> Value {
     if let Some(map) = state.as_object_mut() {
         match window {
             Ok(facts) => map.extend(facts),
             Err(why) => {
+                map.insert("unsaved".into(), Value::Null);
                 map.insert("window_error".into(), Value::String(why));
             }
         }
@@ -189,7 +191,8 @@ pub(crate) fn program_window() -> Option<Arc<dyn Window>> {
 /// The `state` call's answer from any thread (Save Diagnostics' Running now, 01 S254): the
 /// window's fields are read on the window's thread through one bounded hop (at once when
 /// called there). When `window` is none or the hop isn't answered within `limit`, the answer
-/// keeps the engine's own profile, Run, paused and mode facts, and `window_error` says why.
+/// keeps the engine's own profile, title, Run, paused and mode facts, `unsaved` is null (not
+/// known), and `window_error` says why.
 pub(crate) fn state_now(
     engine: Arc<Engine>,
     window: Option<Arc<dyn Window>>,

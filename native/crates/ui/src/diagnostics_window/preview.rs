@@ -23,7 +23,7 @@ use super::tree::part_of_text;
 /// How many found lines the box shows; the rest are counted ("and 1 more line").
 pub const FIRST_LINES: usize = 3;
 /// The box's last line (picture save-diagnostics-future).
-pub const HINT: &str = "Untick the part that holds them, or save anyway.";
+pub const HINT: &str = "Clear the part that holds them, or save anyway.";
 
 /// One line the check found: where it is (`devices.json:57`) and its text.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -253,21 +253,22 @@ impl Previews {
         }
     }
 
-    /// The save's check of the zip it wrote (the trace a countdown recorded and Running now as
-    /// read for the zip included): shown until the selection changes. Dropped when the selection
-    /// changed since the save started (the box describes the newer selection). `None`: the save
-    /// checked nothing; true when a check of the selection should start now.
-    pub fn saved(&mut self, preview: Option<Preview>) -> bool {
+    /// The save's result: the check of the zip it wrote (the trace a countdown recorded and
+    /// Running now as read for the zip included) is shown until the selection changes. Dropped
+    /// when the selection changed since the save started (the box describes the newer
+    /// selection). A save that checked nothing, or whose zip wasn't written (the check describes
+    /// no zip), has the selection checked again: true when that check should start now.
+    pub fn saved(&mut self, saved: &super::Saved) -> bool {
         if !std::mem::take(&mut self.saving) {
             return false;
         }
         self.progress = Progress::default();
-        match preview {
-            Some(preview) => {
-                self.shown = Some(preview);
+        match &saved.check {
+            Some(preview) if saved.ok => {
+                self.shown = Some(preview.clone());
                 false
             }
-            None => self.request(),
+            _ => self.request(),
         }
     }
 
