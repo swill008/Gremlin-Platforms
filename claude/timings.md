@@ -3261,3 +3261,6 @@ progress updates). Log those from now on so whole-batch quotes are measured.
 | 2026-12-23 | NF-FCHECK: 4 test fixes, build, full suites, window audit, end-to-end, hand checks | agent check | rough guess 20 min | 23 min | 01:41-02:04 |
 | 2026-12-23 | NF-INSTALL: backups, package, installer build, silent install (refused, nothing changed) | agent install | rough guess 5 min | 2 min | 02:04-02:06 |
 | 2026-12-23 | NF-FRECORDS: close to-do 239 (test copy screenshot at 2274 wide, picture swap), decisions, handover subsection, to-do lines | agent docs | rough guess 10-20 min | 5 min | 02:05-02:10 |
+| 2026-12-23 | Lead's install of the fixed build (exit save, wait, silent install, start) | lead install | rough guess 5 min | 2 min | 02:08-02:10 |
+| 2026-12-23 | NT-POST2: installed-build fixes check (85 of 85, 6 defects fixed) | agent test run | rough guess 15-30 min | 8 min | 02:11-02:19 |
+| 2026-12-23 | NF-RECORDS3: handover subsection, post-install audit, to-do 243-248 removed, timing rows | agent docs | rough guess 5-10 min | 6 min | 02:20-02:26 |
