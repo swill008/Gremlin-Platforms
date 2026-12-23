@@ -4967,7 +4967,7 @@
   "is_open": true,
   "lines": [
    {
-    "fix": "Tick \"Listen for OSC messages\" on the Server tab.",
+    "fix": "Select \"Listen for OSC messages\" on the Server tab.",
     "label": "OSC is off.",
     "ok": false,
     "warn": false
@@ -5001,7 +5001,7 @@
      null
     ],
     [
-     "Companion check to fix: OSC is off. Tick \"Listen for OSC messages\" on the Server tab.",
+     "Companion check to fix: OSC is off. Select \"Listen for OSC messages\" on the Server tab.",
      true,
      "companion-check"
     ],
@@ -5058,7 +5058,7 @@
   "is_open": false,
   "lines": [
    {
-    "fix": "Tick \"Listen for OSC messages\" on the Server tab.",
+    "fix": "Select \"Listen for OSC messages\" on the Server tab.",
     "label": "OSC is off.",
     "ok": false,
     "warn": false
@@ -5092,7 +5092,7 @@
      null
     ],
     [
-     "Companion check to fix: OSC is off. Tick \"Listen for OSC messages\" on the Server tab.",
+     "Companion check to fix: OSC is off. Select \"Listen for OSC messages\" on the Server tab.",
      true,
      "companion-check"
     ],
@@ -5152,7 +5152,7 @@
   "is_open": false,
   "lines": [
    {
-    "fix": "Tick \"Listen for OSC messages\" on the Server tab.",
+    "fix": "Select \"Listen for OSC messages\" on the Server tab.",
     "label": "OSC is off.",
     "ok": false,
     "warn": false
@@ -5186,7 +5186,7 @@
      null
     ],
     [
-     "Companion check to fix: OSC is off. Tick \"Listen for OSC messages\" on the Server tab.",
+     "Companion check to fix: OSC is off. Select \"Listen for OSC messages\" on the Server tab.",
      true,
      "companion-check"
     ],
@@ -5246,7 +5246,7 @@
   "is_open": false,
   "lines": [
    {
-    "fix": "Tick \"Listen for OSC messages\" on the Server tab.",
+    "fix": "Select \"Listen for OSC messages\" on the Server tab.",
     "label": "OSC is off.",
     "ok": false,
     "warn": false
@@ -5280,7 +5280,7 @@
      null
     ],
     [
-     "Companion check to fix: OSC is off. Tick \"Listen for OSC messages\" on the Server tab.",
+     "Companion check to fix: OSC is off. Select \"Listen for OSC messages\" on the Server tab.",
      true,
      "companion-check"
     ],
@@ -5361,7 +5361,7 @@
   "is_open": true,
   "lines": [
    {
-    "fix": "Tick \"Listen for OSC messages\" on the Server tab.",
+    "fix": "Select \"Listen for OSC messages\" on the Server tab.",
     "label": "OSC is off.",
     "ok": false,
     "warn": false
@@ -5401,7 +5401,7 @@
      null
     ],
     [
-     "Companion check to fix: OSC is off. Tick \"Listen for OSC messages\" on the Server tab.",
+     "Companion check to fix: OSC is off. Select \"Listen for OSC messages\" on the Server tab.",
      true,
      "companion-check"
     ],
@@ -5492,7 +5492,7 @@
   "is_open": false,
   "lines": [
    {
-    "fix": "Tick \"Listen for OSC messages\" on the Server tab.",
+    "fix": "Select \"Listen for OSC messages\" on the Server tab.",
     "label": "OSC is off.",
     "ok": false,
     "warn": false
@@ -5532,7 +5532,7 @@
      null
     ],
     [
-     "Companion check to fix: OSC is off. Tick \"Listen for OSC messages\" on the Server tab.",
+     "Companion check to fix: OSC is off. Select \"Listen for OSC messages\" on the Server tab.",
      true,
      "companion-check"
     ],
@@ -5626,7 +5626,7 @@
   "is_open": false,
   "lines": [
    {
-    "fix": "Tick \"Listen for OSC messages\" on the Server tab.",
+    "fix": "Select \"Listen for OSC messages\" on the Server tab.",
     "label": "OSC is off.",
     "ok": false,
     "warn": false
@@ -5666,7 +5666,7 @@
      null
     ],
     [
-     "Companion check to fix: OSC is off. Tick \"Listen for OSC messages\" on the Server tab.",
+     "Companion check to fix: OSC is off. Select \"Listen for OSC messages\" on the Server tab.",
      true,
      "companion-check"
     ],
@@ -5760,7 +5760,7 @@
   "is_open": false,
   "lines": [
    {
-    "fix": "Tick \"Listen for OSC messages\" on the Server tab.",
+    "fix": "Select \"Listen for OSC messages\" on the Server tab.",
     "label": "OSC is off.",
     "ok": false,
     "warn": false
@@ -5800,7 +5800,7 @@
      null
     ],
     [
-     "Companion check to fix: OSC is off. Tick \"Listen for OSC messages\" on the Server tab.",
+     "Companion check to fix: OSC is off. Select \"Listen for OSC messages\" on the Server tab.",
      true,
      "companion-check"
     ],
@@ -5864,7 +5864,7 @@
   "is_open": true,
   "lines": [
    {
-    "fix": "Tick \"Listen for OSC messages\" on the Server tab.",
+    "fix": "Select \"Listen for OSC messages\" on the Server tab.",
     "label": "OSC is off.",
     "ok": false,
     "warn": false
@@ -5904,7 +5904,7 @@
      null
     ],
     [
-     "Companion check to fix: OSC is off. Tick \"Listen for OSC messages\" on the Server tab.",
+     "Companion check to fix: OSC is off. Select \"Listen for OSC messages\" on the Server tab.",
      true,
      "companion-check"
     ],
@@ -5973,7 +5973,7 @@
   "is_open": false,
   "lines": [
    {
-    "fix": "Tick \"Listen for OSC messages\" on the Server tab.",
+    "fix": "Select \"Listen for OSC messages\" on the Server tab.",
     "label": "OSC is off.",
     "ok": false,
     "warn": false
@@ -6013,7 +6013,7 @@
      null
     ],
     [
-     "Companion check to fix: OSC is off. Tick \"Listen for OSC messages\" on the Server tab.",
+     "Companion check to fix: OSC is off. Select \"Listen for OSC messages\" on the Server tab.",
      true,
      "companion-check"
     ],
@@ -6085,7 +6085,7 @@
   "is_open": false,
   "lines": [
    {
-    "fix": "Tick \"Listen for OSC messages\" on the Server tab.",
+    "fix": "Select \"Listen for OSC messages\" on the Server tab.",
     "label": "OSC is off.",
     "ok": false,
     "warn": false
@@ -6125,7 +6125,7 @@
      null
     ],
     [
-     "Companion check to fix: OSC is off. Tick \"Listen for OSC messages\" on the Server tab.",
+     "Companion check to fix: OSC is off. Select \"Listen for OSC messages\" on the Server tab.",
      true,
      "companion-check"
     ],
@@ -6197,7 +6197,7 @@
   "is_open": false,
   "lines": [
    {
-    "fix": "Tick \"Listen for OSC messages\" on the Server tab.",
+    "fix": "Select \"Listen for OSC messages\" on the Server tab.",
     "label": "OSC is off.",
     "ok": false,
     "warn": false
@@ -6237,7 +6237,7 @@
      null
     ],
     [
-     "Companion check to fix: OSC is off. Tick \"Listen for OSC messages\" on the Server tab.",
+     "Companion check to fix: OSC is off. Select \"Listen for OSC messages\" on the Server tab.",
      true,
      "companion-check"
     ],
@@ -6330,7 +6330,7 @@
   "is_open": true,
   "lines": [
    {
-    "fix": "Tick \"Listen for OSC messages\" on the Server tab.",
+    "fix": "Select \"Listen for OSC messages\" on the Server tab.",
     "label": "OSC is off.",
     "ok": false,
     "warn": false
@@ -6376,7 +6376,7 @@
      null
     ],
     [
-     "Companion check to fix: OSC is off. Tick \"Listen for OSC messages\" on the Server tab.",
+     "Companion check to fix: OSC is off. Select \"Listen for OSC messages\" on the Server tab.",
      true,
      "companion-check"
     ],
@@ -6479,7 +6479,7 @@
   "is_open": false,
   "lines": [
    {
-    "fix": "Tick \"Listen for OSC messages\" on the Server tab.",
+    "fix": "Select \"Listen for OSC messages\" on the Server tab.",
     "label": "OSC is off.",
     "ok": false,
     "warn": false
@@ -6525,7 +6525,7 @@
      null
     ],
     [
-     "Companion check to fix: OSC is off. Tick \"Listen for OSC messages\" on the Server tab.",
+     "Companion check to fix: OSC is off. Select \"Listen for OSC messages\" on the Server tab.",
      true,
      "companion-check"
     ],
@@ -6631,7 +6631,7 @@
   "is_open": false,
   "lines": [
    {
-    "fix": "Tick \"Listen for OSC messages\" on the Server tab.",
+    "fix": "Select \"Listen for OSC messages\" on the Server tab.",
     "label": "OSC is off.",
     "ok": false,
     "warn": false
@@ -6677,7 +6677,7 @@
      null
     ],
     [
-     "Companion check to fix: OSC is off. Tick \"Listen for OSC messages\" on the Server tab.",
+     "Companion check to fix: OSC is off. Select \"Listen for OSC messages\" on the Server tab.",
      true,
      "companion-check"
     ],
@@ -6783,7 +6783,7 @@
   "is_open": false,
   "lines": [
    {
-    "fix": "Tick \"Listen for OSC messages\" on the Server tab.",
+    "fix": "Select \"Listen for OSC messages\" on the Server tab.",
     "label": "OSC is off.",
     "ok": false,
     "warn": false
@@ -6829,7 +6829,7 @@
      null
     ],
     [
-     "Companion check to fix: OSC is off. Tick \"Listen for OSC messages\" on the Server tab.",
+     "Companion check to fix: OSC is off. Select \"Listen for OSC messages\" on the Server tab.",
      true,
      "companion-check"
     ],
@@ -6898,7 +6898,7 @@
   "is_open": true,
   "lines": [
    {
-    "fix": "Tick \"Listen for OSC messages\" on the Server tab.",
+    "fix": "Select \"Listen for OSC messages\" on the Server tab.",
     "label": "OSC is off.",
     "ok": false,
     "warn": false
@@ -6938,7 +6938,7 @@
      null
     ],
     [
-     "Companion check to fix: OSC is off. Tick \"Listen for OSC messages\" on the Server tab.",
+     "Companion check to fix: OSC is off. Select \"Listen for OSC messages\" on the Server tab.",
      true,
      "companion-check"
     ],
@@ -7007,7 +7007,7 @@
   "is_open": false,
   "lines": [
    {
-    "fix": "Tick \"Listen for OSC messages\" on the Server tab.",
+    "fix": "Select \"Listen for OSC messages\" on the Server tab.",
     "label": "OSC is off.",
     "ok": false,
     "warn": false
@@ -7047,7 +7047,7 @@
      null
     ],
     [
-     "Companion check to fix: OSC is off. Tick \"Listen for OSC messages\" on the Server tab.",
+     "Companion check to fix: OSC is off. Select \"Listen for OSC messages\" on the Server tab.",
      true,
      "companion-check"
     ],
@@ -7119,7 +7119,7 @@
   "is_open": false,
   "lines": [
    {
-    "fix": "Tick \"Listen for OSC messages\" on the Server tab.",
+    "fix": "Select \"Listen for OSC messages\" on the Server tab.",
     "label": "OSC is off.",
     "ok": false,
     "warn": false
@@ -7159,7 +7159,7 @@
      null
     ],
     [
-     "Companion check to fix: OSC is off. Tick \"Listen for OSC messages\" on the Server tab.",
+     "Companion check to fix: OSC is off. Select \"Listen for OSC messages\" on the Server tab.",
      true,
      "companion-check"
     ],
@@ -7231,7 +7231,7 @@
   "is_open": false,
   "lines": [
    {
-    "fix": "Tick \"Listen for OSC messages\" on the Server tab.",
+    "fix": "Select \"Listen for OSC messages\" on the Server tab.",
     "label": "OSC is off.",
     "ok": false,
     "warn": false
@@ -7271,7 +7271,7 @@
      null
     ],
     [
-     "Companion check to fix: OSC is off. Tick \"Listen for OSC messages\" on the Server tab.",
+     "Companion check to fix: OSC is off. Select \"Listen for OSC messages\" on the Server tab.",
      true,
      "companion-check"
     ],
@@ -7364,7 +7364,7 @@
   "is_open": true,
   "lines": [
    {
-    "fix": "Tick \"Listen for OSC messages\" on the Server tab.",
+    "fix": "Select \"Listen for OSC messages\" on the Server tab.",
     "label": "OSC is off.",
     "ok": false,
     "warn": false
@@ -7410,7 +7410,7 @@
      null
     ],
     [
-     "Companion check to fix: OSC is off. Tick \"Listen for OSC messages\" on the Server tab.",
+     "Companion check to fix: OSC is off. Select \"Listen for OSC messages\" on the Server tab.",
      true,
      "companion-check"
     ],
@@ -7513,7 +7513,7 @@
   "is_open": false,
   "lines": [
    {
-    "fix": "Tick \"Listen for OSC messages\" on the Server tab.",
+    "fix": "Select \"Listen for OSC messages\" on the Server tab.",
     "label": "OSC is off.",
     "ok": false,
     "warn": false
@@ -7559,7 +7559,7 @@
      null
     ],
     [
-     "Companion check to fix: OSC is off. Tick \"Listen for OSC messages\" on the Server tab.",
+     "Companion check to fix: OSC is off. Select \"Listen for OSC messages\" on the Server tab.",
      true,
      "companion-check"
     ],
@@ -7665,7 +7665,7 @@
   "is_open": false,
   "lines": [
    {
-    "fix": "Tick \"Listen for OSC messages\" on the Server tab.",
+    "fix": "Select \"Listen for OSC messages\" on the Server tab.",
     "label": "OSC is off.",
     "ok": false,
     "warn": false
@@ -7711,7 +7711,7 @@
      null
     ],
     [
-     "Companion check to fix: OSC is off. Tick \"Listen for OSC messages\" on the Server tab.",
+     "Companion check to fix: OSC is off. Select \"Listen for OSC messages\" on the Server tab.",
      true,
      "companion-check"
     ],
@@ -7817,7 +7817,7 @@
   "is_open": false,
   "lines": [
    {
-    "fix": "Tick \"Listen for OSC messages\" on the Server tab.",
+    "fix": "Select \"Listen for OSC messages\" on the Server tab.",
     "label": "OSC is off.",
     "ok": false,
     "warn": false
@@ -7863,7 +7863,7 @@
      null
     ],
     [
-     "Companion check to fix: OSC is off. Tick \"Listen for OSC messages\" on the Server tab.",
+     "Companion check to fix: OSC is off. Select \"Listen for OSC messages\" on the Server tab.",
      true,
      "companion-check"
     ],
@@ -7932,7 +7932,7 @@
   "is_open": true,
   "lines": [
    {
-    "fix": "Tick \"Listen for OSC messages\" on the Server tab.",
+    "fix": "Select \"Listen for OSC messages\" on the Server tab.",
     "label": "OSC is off.",
     "ok": false,
     "warn": false
@@ -7972,7 +7972,7 @@
      null
     ],
     [
-     "Companion check to fix: OSC is off. Tick \"Listen for OSC messages\" on the Server tab.",
+     "Companion check to fix: OSC is off. Select \"Listen for OSC messages\" on the Server tab.",
      true,
      "companion-check"
     ],
@@ -8041,7 +8041,7 @@
   "is_open": false,
   "lines": [
    {
-    "fix": "Tick \"Listen for OSC messages\" on the Server tab.",
+    "fix": "Select \"Listen for OSC messages\" on the Server tab.",
     "label": "OSC is off.",
     "ok": false,
     "warn": false
@@ -8081,7 +8081,7 @@
      null
     ],
     [
-     "Companion check to fix: OSC is off. Tick \"Listen for OSC messages\" on the Server tab.",
+     "Companion check to fix: OSC is off. Select \"Listen for OSC messages\" on the Server tab.",
      true,
      "companion-check"
     ],
@@ -8153,7 +8153,7 @@
   "is_open": false,
   "lines": [
    {
-    "fix": "Tick \"Listen for OSC messages\" on the Server tab.",
+    "fix": "Select \"Listen for OSC messages\" on the Server tab.",
     "label": "OSC is off.",
     "ok": false,
     "warn": false
@@ -8193,7 +8193,7 @@
      null
     ],
     [
-     "Companion check to fix: OSC is off. Tick \"Listen for OSC messages\" on the Server tab.",
+     "Companion check to fix: OSC is off. Select \"Listen for OSC messages\" on the Server tab.",
      true,
      "companion-check"
     ],
@@ -8265,7 +8265,7 @@
   "is_open": false,
   "lines": [
    {
-    "fix": "Tick \"Listen for OSC messages\" on the Server tab.",
+    "fix": "Select \"Listen for OSC messages\" on the Server tab.",
     "label": "OSC is off.",
     "ok": false,
     "warn": false
@@ -8305,7 +8305,7 @@
      null
     ],
     [
-     "Companion check to fix: OSC is off. Tick \"Listen for OSC messages\" on the Server tab.",
+     "Companion check to fix: OSC is off. Select \"Listen for OSC messages\" on the Server tab.",
      true,
      "companion-check"
     ],
@@ -8398,7 +8398,7 @@
   "is_open": true,
   "lines": [
    {
-    "fix": "Tick \"Listen for OSC messages\" on the Server tab.",
+    "fix": "Select \"Listen for OSC messages\" on the Server tab.",
     "label": "OSC is off.",
     "ok": false,
     "warn": false
@@ -8444,7 +8444,7 @@
      null
     ],
     [
-     "Companion check to fix: OSC is off. Tick \"Listen for OSC messages\" on the Server tab.",
+     "Companion check to fix: OSC is off. Select \"Listen for OSC messages\" on the Server tab.",
      true,
      "companion-check"
     ],
@@ -8547,7 +8547,7 @@
   "is_open": false,
   "lines": [
    {
-    "fix": "Tick \"Listen for OSC messages\" on the Server tab.",
+    "fix": "Select \"Listen for OSC messages\" on the Server tab.",
     "label": "OSC is off.",
     "ok": false,
     "warn": false
@@ -8593,7 +8593,7 @@
      null
     ],
     [
-     "Companion check to fix: OSC is off. Tick \"Listen for OSC messages\" on the Server tab.",
+     "Companion check to fix: OSC is off. Select \"Listen for OSC messages\" on the Server tab.",
      true,
      "companion-check"
     ],
@@ -8699,7 +8699,7 @@
   "is_open": false,
   "lines": [
    {
-    "fix": "Tick \"Listen for OSC messages\" on the Server tab.",
+    "fix": "Select \"Listen for OSC messages\" on the Server tab.",
     "label": "OSC is off.",
     "ok": false,
     "warn": false
@@ -8745,7 +8745,7 @@
      null
     ],
     [
-     "Companion check to fix: OSC is off. Tick \"Listen for OSC messages\" on the Server tab.",
+     "Companion check to fix: OSC is off. Select \"Listen for OSC messages\" on the Server tab.",
      true,
      "companion-check"
     ],
@@ -8851,7 +8851,7 @@
   "is_open": false,
   "lines": [
    {
-    "fix": "Tick \"Listen for OSC messages\" on the Server tab.",
+    "fix": "Select \"Listen for OSC messages\" on the Server tab.",
     "label": "OSC is off.",
     "ok": false,
     "warn": false
@@ -8897,7 +8897,7 @@
      null
     ],
     [
-     "Companion check to fix: OSC is off. Tick \"Listen for OSC messages\" on the Server tab.",
+     "Companion check to fix: OSC is off. Select \"Listen for OSC messages\" on the Server tab.",
      true,
      "companion-check"
     ],
@@ -8966,7 +8966,7 @@
   "is_open": true,
   "lines": [
    {
-    "fix": "Tick \"Listen for OSC messages\" on the Server tab.",
+    "fix": "Select \"Listen for OSC messages\" on the Server tab.",
     "label": "OSC is off.",
     "ok": false,
     "warn": false
@@ -9000,7 +9000,7 @@
      null
     ],
     [
-     "Companion check to fix: OSC is off. Tick \"Listen for OSC messages\" on the Server tab.",
+     "Companion check to fix: OSC is off. Select \"Listen for OSC messages\" on the Server tab.",
      true,
      "companion-check"
     ],
@@ -9064,7 +9064,7 @@
   "is_open": false,
   "lines": [
    {
-    "fix": "Tick \"Listen for OSC messages\" on the Server tab.",
+    "fix": "Select \"Listen for OSC messages\" on the Server tab.",
     "label": "OSC is off.",
     "ok": false,
     "warn": false
@@ -9098,7 +9098,7 @@
      null
     ],
     [
-     "Companion check to fix: OSC is off. Tick \"Listen for OSC messages\" on the Server tab.",
+     "Companion check to fix: OSC is off. Select \"Listen for OSC messages\" on the Server tab.",
      true,
      "companion-check"
     ],
@@ -9165,7 +9165,7 @@
   "is_open": false,
   "lines": [
    {
-    "fix": "Tick \"Listen for OSC messages\" on the Server tab.",
+    "fix": "Select \"Listen for OSC messages\" on the Server tab.",
     "label": "OSC is off.",
     "ok": false,
     "warn": false
@@ -9199,7 +9199,7 @@
      null
     ],
     [
-     "Companion check to fix: OSC is off. Tick \"Listen for OSC messages\" on the Server tab.",
+     "Companion check to fix: OSC is off. Select \"Listen for OSC messages\" on the Server tab.",
      true,
      "companion-check"
     ],
@@ -9266,7 +9266,7 @@
   "is_open": false,
   "lines": [
    {
-    "fix": "Tick \"Listen for OSC messages\" on the Server tab.",
+    "fix": "Select \"Listen for OSC messages\" on the Server tab.",
     "label": "OSC is off.",
     "ok": false,
     "warn": false
@@ -9300,7 +9300,7 @@
      null
     ],
     [
-     "Companion check to fix: OSC is off. Tick \"Listen for OSC messages\" on the Server tab.",
+     "Companion check to fix: OSC is off. Select \"Listen for OSC messages\" on the Server tab.",
      true,
      "companion-check"
     ],
@@ -9388,7 +9388,7 @@
   "is_open": true,
   "lines": [
    {
-    "fix": "Tick \"Listen for OSC messages\" on the Server tab.",
+    "fix": "Select \"Listen for OSC messages\" on the Server tab.",
     "label": "OSC is off.",
     "ok": false,
     "warn": false
@@ -9428,7 +9428,7 @@
      null
     ],
     [
-     "Companion check to fix: OSC is off. Tick \"Listen for OSC messages\" on the Server tab.",
+     "Companion check to fix: OSC is off. Select \"Listen for OSC messages\" on the Server tab.",
      true,
      "companion-check"
     ],
@@ -9526,7 +9526,7 @@
   "is_open": false,
   "lines": [
    {
-    "fix": "Tick \"Listen for OSC messages\" on the Server tab.",
+    "fix": "Select \"Listen for OSC messages\" on the Server tab.",
     "label": "OSC is off.",
     "ok": false,
     "warn": false
@@ -9566,7 +9566,7 @@
      null
     ],
     [
-     "Companion check to fix: OSC is off. Tick \"Listen for OSC messages\" on the Server tab.",
+     "Companion check to fix: OSC is off. Select \"Listen for OSC messages\" on the Server tab.",
      true,
      "companion-check"
     ],
@@ -9667,7 +9667,7 @@
   "is_open": false,
   "lines": [
    {
-    "fix": "Tick \"Listen for OSC messages\" on the Server tab.",
+    "fix": "Select \"Listen for OSC messages\" on the Server tab.",
     "label": "OSC is off.",
     "ok": false,
     "warn": false
@@ -9707,7 +9707,7 @@
      null
     ],
     [
-     "Companion check to fix: OSC is off. Tick \"Listen for OSC messages\" on the Server tab.",
+     "Companion check to fix: OSC is off. Select \"Listen for OSC messages\" on the Server tab.",
      true,
      "companion-check"
     ],
@@ -9808,7 +9808,7 @@
   "is_open": false,
   "lines": [
    {
-    "fix": "Tick \"Listen for OSC messages\" on the Server tab.",
+    "fix": "Select \"Listen for OSC messages\" on the Server tab.",
     "label": "OSC is off.",
     "ok": false,
     "warn": false
@@ -9848,7 +9848,7 @@
      null
     ],
     [
-     "Companion check to fix: OSC is off. Tick \"Listen for OSC messages\" on the Server tab.",
+     "Companion check to fix: OSC is off. Select \"Listen for OSC messages\" on the Server tab.",
      true,
      "companion-check"
     ],
@@ -14855,7 +14855,7 @@
     "warn": false
    },
    {
-    "fix": "Tick \"OSC output\" above.",
+    "fix": "Select \"OSC output\" above.",
     "label": "OSC output is off.",
     "ok": false,
     "warn": false
@@ -14887,7 +14887,7 @@
      null
     ],
     [
-     "Companion check to fix: OSC output is off. Tick \"OSC output\" above.",
+     "Companion check to fix: OSC output is off. Select \"OSC output\" above.",
      true,
      "companion-check"
     ],
@@ -14946,7 +14946,7 @@
     "warn": false
    },
    {
-    "fix": "Tick \"OSC output\" above.",
+    "fix": "Select \"OSC output\" above.",
     "label": "OSC output is off.",
     "ok": false,
     "warn": false
@@ -14978,7 +14978,7 @@
      null
     ],
     [
-     "Companion check to fix: OSC output is off. Tick \"OSC output\" above.",
+     "Companion check to fix: OSC output is off. Select \"OSC output\" above.",
      true,
      "companion-check"
     ],
@@ -15040,7 +15040,7 @@
     "warn": false
    },
    {
-    "fix": "Tick \"OSC output\" above.",
+    "fix": "Select \"OSC output\" above.",
     "label": "OSC output is off.",
     "ok": false,
     "warn": false
@@ -15072,7 +15072,7 @@
      "companion-check"
     ],
     [
-     "Companion check to fix: OSC output is off. Tick \"OSC output\" above.",
+     "Companion check to fix: OSC output is off. Select \"OSC output\" above.",
      true,
      "companion-check"
     ],
@@ -15134,7 +15134,7 @@
     "warn": false
    },
    {
-    "fix": "Tick \"OSC output\" above.",
+    "fix": "Select \"OSC output\" above.",
     "label": "OSC output is off.",
     "ok": false,
     "warn": false
@@ -15166,7 +15166,7 @@
      "companion-check"
     ],
     [
-     "Companion check to fix: OSC output is off. Tick \"OSC output\" above.",
+     "Companion check to fix: OSC output is off. Select \"OSC output\" above.",
      true,
      "companion-check"
     ],
@@ -15249,7 +15249,7 @@
     "warn": false
    },
    {
-    "fix": "Tick \"OSC output\" above.",
+    "fix": "Select \"OSC output\" above.",
     "label": "OSC output is off.",
     "ok": false,
     "warn": false
@@ -15287,7 +15287,7 @@
      null
     ],
     [
-     "Companion check to fix: OSC output is off. Tick \"OSC output\" above.",
+     "Companion check to fix: OSC output is off. Select \"OSC output\" above.",
      true,
      "companion-check"
     ],
@@ -15380,7 +15380,7 @@
     "warn": false
    },
    {
-    "fix": "Tick \"OSC output\" above.",
+    "fix": "Select \"OSC output\" above.",
     "label": "OSC output is off.",
     "ok": false,
     "warn": false
@@ -15418,7 +15418,7 @@
      null
     ],
     [
-     "Companion check to fix: OSC output is off. Tick \"OSC output\" above.",
+     "Companion check to fix: OSC output is off. Select \"OSC output\" above.",
      true,
      "companion-check"
     ],
@@ -15514,7 +15514,7 @@
     "warn": false
    },
    {
-    "fix": "Tick \"OSC output\" above.",
+    "fix": "Select \"OSC output\" above.",
     "label": "OSC output is off.",
     "ok": false,
     "warn": false
@@ -15552,7 +15552,7 @@
      "companion-check"
     ],
     [
-     "Companion check to fix: OSC output is off. Tick \"OSC output\" above.",
+     "Companion check to fix: OSC output is off. Select \"OSC output\" above.",
      true,
      "companion-check"
     ],
@@ -15648,7 +15648,7 @@
     "warn": false
    },
    {
-    "fix": "Tick \"OSC output\" above.",
+    "fix": "Select \"OSC output\" above.",
     "label": "OSC output is off.",
     "ok": false,
     "warn": false
@@ -15686,7 +15686,7 @@
      "companion-check"
     ],
     [
-     "Companion check to fix: OSC output is off. Tick \"OSC output\" above.",
+     "Companion check to fix: OSC output is off. Select \"OSC output\" above.",
      true,
      "companion-check"
     ],
@@ -15752,7 +15752,7 @@
     "warn": false
    },
    {
-    "fix": "Tick \"OSC output\" above.",
+    "fix": "Select \"OSC output\" above.",
     "label": "OSC output is off.",
     "ok": false,
     "warn": false
@@ -15790,7 +15790,7 @@
      null
     ],
     [
-     "Companion check to fix: OSC output is off. Tick \"OSC output\" above.",
+     "Companion check to fix: OSC output is off. Select \"OSC output\" above.",
      true,
      "companion-check"
     ],
@@ -15861,7 +15861,7 @@
     "warn": false
    },
    {
-    "fix": "Tick \"OSC output\" above.",
+    "fix": "Select \"OSC output\" above.",
     "label": "OSC output is off.",
     "ok": false,
     "warn": false
@@ -15899,7 +15899,7 @@
      null
     ],
     [
-     "Companion check to fix: OSC output is off. Tick \"OSC output\" above.",
+     "Companion check to fix: OSC output is off. Select \"OSC output\" above.",
      true,
      "companion-check"
     ],
@@ -15973,7 +15973,7 @@
     "warn": false
    },
    {
-    "fix": "Tick \"OSC output\" above.",
+    "fix": "Select \"OSC output\" above.",
     "label": "OSC output is off.",
     "ok": false,
     "warn": false
@@ -16011,7 +16011,7 @@
      "companion-check"
     ],
     [
-     "Companion check to fix: OSC output is off. Tick \"OSC output\" above.",
+     "Companion check to fix: OSC output is off. Select \"OSC output\" above.",
      true,
      "companion-check"
     ],
@@ -16085,7 +16085,7 @@
     "warn": false
    },
    {
-    "fix": "Tick \"OSC output\" above.",
+    "fix": "Select \"OSC output\" above.",
     "label": "OSC output is off.",
     "ok": false,
     "warn": false
@@ -16123,7 +16123,7 @@
      "companion-check"
     ],
     [
-     "Companion check to fix: OSC output is off. Tick \"OSC output\" above.",
+     "Companion check to fix: OSC output is off. Select \"OSC output\" above.",
      true,
      "companion-check"
     ],
@@ -16218,7 +16218,7 @@
     "warn": false
    },
    {
-    "fix": "Tick \"OSC output\" above.",
+    "fix": "Select \"OSC output\" above.",
     "label": "OSC output is off.",
     "ok": false,
     "warn": false
@@ -16262,7 +16262,7 @@
      null
     ],
     [
-     "Companion check to fix: OSC output is off. Tick \"OSC output\" above.",
+     "Companion check to fix: OSC output is off. Select \"OSC output\" above.",
      true,
      "companion-check"
     ],
@@ -16367,7 +16367,7 @@
     "warn": false
    },
    {
-    "fix": "Tick \"OSC output\" above.",
+    "fix": "Select \"OSC output\" above.",
     "label": "OSC output is off.",
     "ok": false,
     "warn": false
@@ -16411,7 +16411,7 @@
      null
     ],
     [
-     "Companion check to fix: OSC output is off. Tick \"OSC output\" above.",
+     "Companion check to fix: OSC output is off. Select \"OSC output\" above.",
      true,
      "companion-check"
     ],
@@ -16519,7 +16519,7 @@
     "warn": false
    },
    {
-    "fix": "Tick \"OSC output\" above.",
+    "fix": "Select \"OSC output\" above.",
     "label": "OSC output is off.",
     "ok": false,
     "warn": false
@@ -16563,7 +16563,7 @@
      "companion-check"
     ],
     [
-     "Companion check to fix: OSC output is off. Tick \"OSC output\" above.",
+     "Companion check to fix: OSC output is off. Select \"OSC output\" above.",
      true,
      "companion-check"
     ],
@@ -16671,7 +16671,7 @@
     "warn": false
    },
    {
-    "fix": "Tick \"OSC output\" above.",
+    "fix": "Select \"OSC output\" above.",
     "label": "OSC output is off.",
     "ok": false,
     "warn": false
@@ -16715,7 +16715,7 @@
      "companion-check"
     ],
     [
-     "Companion check to fix: OSC output is off. Tick \"OSC output\" above.",
+     "Companion check to fix: OSC output is off. Select \"OSC output\" above.",
      true,
      "companion-check"
     ],
@@ -16786,7 +16786,7 @@
     "warn": false
    },
    {
-    "fix": "Tick \"OSC output\" above.",
+    "fix": "Select \"OSC output\" above.",
     "label": "OSC output is off.",
     "ok": false,
     "warn": false
@@ -16824,7 +16824,7 @@
      null
     ],
     [
-     "Companion check to fix: OSC output is off. Tick \"OSC output\" above.",
+     "Companion check to fix: OSC output is off. Select \"OSC output\" above.",
      true,
      "companion-check"
     ],
@@ -16895,7 +16895,7 @@
     "warn": false
    },
    {
-    "fix": "Tick \"OSC output\" above.",
+    "fix": "Select \"OSC output\" above.",
     "label": "OSC output is off.",
     "ok": false,
     "warn": false
@@ -16933,7 +16933,7 @@
      null
     ],
     [
-     "Companion check to fix: OSC output is off. Tick \"OSC output\" above.",
+     "Companion check to fix: OSC output is off. Select \"OSC output\" above.",
      true,
      "companion-check"
     ],
@@ -17007,7 +17007,7 @@
     "warn": false
    },
    {
-    "fix": "Tick \"OSC output\" above.",
+    "fix": "Select \"OSC output\" above.",
     "label": "OSC output is off.",
     "ok": false,
     "warn": false
@@ -17045,7 +17045,7 @@
      "companion-check"
     ],
     [
-     "Companion check to fix: OSC output is off. Tick \"OSC output\" above.",
+     "Companion check to fix: OSC output is off. Select \"OSC output\" above.",
      true,
      "companion-check"
     ],
@@ -17119,7 +17119,7 @@
     "warn": false
    },
    {
-    "fix": "Tick \"OSC output\" above.",
+    "fix": "Select \"OSC output\" above.",
     "label": "OSC output is off.",
     "ok": false,
     "warn": false
@@ -17157,7 +17157,7 @@
      "companion-check"
     ],
     [
-     "Companion check to fix: OSC output is off. Tick \"OSC output\" above.",
+     "Companion check to fix: OSC output is off. Select \"OSC output\" above.",
      true,
      "companion-check"
     ],
@@ -17252,7 +17252,7 @@
     "warn": false
    },
    {
-    "fix": "Tick \"OSC output\" above.",
+    "fix": "Select \"OSC output\" above.",
     "label": "OSC output is off.",
     "ok": false,
     "warn": false
@@ -17296,7 +17296,7 @@
      null
     ],
     [
-     "Companion check to fix: OSC output is off. Tick \"OSC output\" above.",
+     "Companion check to fix: OSC output is off. Select \"OSC output\" above.",
      true,
      "companion-check"
     ],
@@ -17401,7 +17401,7 @@
     "warn": false
    },
    {
-    "fix": "Tick \"OSC output\" above.",
+    "fix": "Select \"OSC output\" above.",
     "label": "OSC output is off.",
     "ok": false,
     "warn": false
@@ -17445,7 +17445,7 @@
      null
     ],
     [
-     "Companion check to fix: OSC output is off. Tick \"OSC output\" above.",
+     "Companion check to fix: OSC output is off. Select \"OSC output\" above.",
      true,
      "companion-check"
     ],
@@ -17553,7 +17553,7 @@
     "warn": false
    },
    {
-    "fix": "Tick \"OSC output\" above.",
+    "fix": "Select \"OSC output\" above.",
     "label": "OSC output is off.",
     "ok": false,
     "warn": false
@@ -17597,7 +17597,7 @@
      "companion-check"
     ],
     [
-     "Companion check to fix: OSC output is off. Tick \"OSC output\" above.",
+     "Companion check to fix: OSC output is off. Select \"OSC output\" above.",
      true,
      "companion-check"
     ],
@@ -17705,7 +17705,7 @@
     "warn": false
    },
    {
-    "fix": "Tick \"OSC output\" above.",
+    "fix": "Select \"OSC output\" above.",
     "label": "OSC output is off.",
     "ok": false,
     "warn": false
@@ -17749,7 +17749,7 @@
      "companion-check"
     ],
     [
-     "Companion check to fix: OSC output is off. Tick \"OSC output\" above.",
+     "Companion check to fix: OSC output is off. Select \"OSC output\" above.",
      true,
      "companion-check"
     ],
@@ -17820,7 +17820,7 @@
     "warn": false
    },
    {
-    "fix": "Tick \"OSC output\" above.",
+    "fix": "Select \"OSC output\" above.",
     "label": "OSC output is off.",
     "ok": false,
     "warn": false
@@ -17858,7 +17858,7 @@
      null
     ],
     [
-     "Companion check to fix: OSC output is off. Tick \"OSC output\" above.",
+     "Companion check to fix: OSC output is off. Select \"OSC output\" above.",
      true,
      "companion-check"
     ],
@@ -17929,7 +17929,7 @@
     "warn": false
    },
    {
-    "fix": "Tick \"OSC output\" above.",
+    "fix": "Select \"OSC output\" above.",
     "label": "OSC output is off.",
     "ok": false,
     "warn": false
@@ -17967,7 +17967,7 @@
      null
     ],
     [
-     "Companion check to fix: OSC output is off. Tick \"OSC output\" above.",
+     "Companion check to fix: OSC output is off. Select \"OSC output\" above.",
      true,
      "companion-check"
     ],
@@ -18041,7 +18041,7 @@
     "warn": false
    },
    {
-    "fix": "Tick \"OSC output\" above.",
+    "fix": "Select \"OSC output\" above.",
     "label": "OSC output is off.",
     "ok": false,
     "warn": false
@@ -18079,7 +18079,7 @@
      "companion-check"
     ],
     [
-     "Companion check to fix: OSC output is off. Tick \"OSC output\" above.",
+     "Companion check to fix: OSC output is off. Select \"OSC output\" above.",
      true,
      "companion-check"
     ],
@@ -18153,7 +18153,7 @@
     "warn": false
    },
    {
-    "fix": "Tick \"OSC output\" above.",
+    "fix": "Select \"OSC output\" above.",
     "label": "OSC output is off.",
     "ok": false,
     "warn": false
@@ -18191,7 +18191,7 @@
      "companion-check"
     ],
     [
-     "Companion check to fix: OSC output is off. Tick \"OSC output\" above.",
+     "Companion check to fix: OSC output is off. Select \"OSC output\" above.",
      true,
      "companion-check"
     ],
@@ -18286,7 +18286,7 @@
     "warn": false
    },
    {
-    "fix": "Tick \"OSC output\" above.",
+    "fix": "Select \"OSC output\" above.",
     "label": "OSC output is off.",
     "ok": false,
     "warn": false
@@ -18330,7 +18330,7 @@
      null
     ],
     [
-     "Companion check to fix: OSC output is off. Tick \"OSC output\" above.",
+     "Companion check to fix: OSC output is off. Select \"OSC output\" above.",
      true,
      "companion-check"
     ],
@@ -18435,7 +18435,7 @@
     "warn": false
    },
    {
-    "fix": "Tick \"OSC output\" above.",
+    "fix": "Select \"OSC output\" above.",
     "label": "OSC output is off.",
     "ok": false,
     "warn": false
@@ -18479,7 +18479,7 @@
      null
     ],
     [
-     "Companion check to fix: OSC output is off. Tick \"OSC output\" above.",
+     "Companion check to fix: OSC output is off. Select \"OSC output\" above.",
      true,
      "companion-check"
     ],
@@ -18587,7 +18587,7 @@
     "warn": false
    },
    {
-    "fix": "Tick \"OSC output\" above.",
+    "fix": "Select \"OSC output\" above.",
     "label": "OSC output is off.",
     "ok": false,
     "warn": false
@@ -18631,7 +18631,7 @@
      "companion-check"
     ],
     [
-     "Companion check to fix: OSC output is off. Tick \"OSC output\" above.",
+     "Companion check to fix: OSC output is off. Select \"OSC output\" above.",
      true,
      "companion-check"
     ],
@@ -18739,7 +18739,7 @@
     "warn": false
    },
    {
-    "fix": "Tick \"OSC output\" above.",
+    "fix": "Select \"OSC output\" above.",
     "label": "OSC output is off.",
     "ok": false,
     "warn": false
@@ -18783,7 +18783,7 @@
      "companion-check"
     ],
     [
-     "Companion check to fix: OSC output is off. Tick \"OSC output\" above.",
+     "Companion check to fix: OSC output is off. Select \"OSC output\" above.",
      true,
      "companion-check"
     ],
@@ -18854,7 +18854,7 @@
     "warn": false
    },
    {
-    "fix": "Tick \"OSC output\" above.",
+    "fix": "Select \"OSC output\" above.",
     "label": "OSC output is off.",
     "ok": false,
     "warn": false
@@ -18886,7 +18886,7 @@
      null
     ],
     [
-     "Companion check to fix: OSC output is off. Tick \"OSC output\" above.",
+     "Companion check to fix: OSC output is off. Select \"OSC output\" above.",
      true,
      "companion-check"
     ],
@@ -18952,7 +18952,7 @@
     "warn": false
    },
    {
-    "fix": "Tick \"OSC output\" above.",
+    "fix": "Select \"OSC output\" above.",
     "label": "OSC output is off.",
     "ok": false,
     "warn": false
@@ -18984,7 +18984,7 @@
      null
     ],
     [
-     "Companion check to fix: OSC output is off. Tick \"OSC output\" above.",
+     "Companion check to fix: OSC output is off. Select \"OSC output\" above.",
      true,
      "companion-check"
     ],
@@ -19053,7 +19053,7 @@
     "warn": false
    },
    {
-    "fix": "Tick \"OSC output\" above.",
+    "fix": "Select \"OSC output\" above.",
     "label": "OSC output is off.",
     "ok": false,
     "warn": false
@@ -19085,7 +19085,7 @@
      "companion-check"
     ],
     [
-     "Companion check to fix: OSC output is off. Tick \"OSC output\" above.",
+     "Companion check to fix: OSC output is off. Select \"OSC output\" above.",
      true,
      "companion-check"
     ],
@@ -19154,7 +19154,7 @@
     "warn": false
    },
    {
-    "fix": "Tick \"OSC output\" above.",
+    "fix": "Select \"OSC output\" above.",
     "label": "OSC output is off.",
     "ok": false,
     "warn": false
@@ -19186,7 +19186,7 @@
      "companion-check"
     ],
     [
-     "Companion check to fix: OSC output is off. Tick \"OSC output\" above.",
+     "Companion check to fix: OSC output is off. Select \"OSC output\" above.",
      true,
      "companion-check"
     ],
@@ -19276,7 +19276,7 @@
     "warn": false
    },
    {
-    "fix": "Tick \"OSC output\" above.",
+    "fix": "Select \"OSC output\" above.",
     "label": "OSC output is off.",
     "ok": false,
     "warn": false
@@ -19314,7 +19314,7 @@
      null
     ],
     [
-     "Companion check to fix: OSC output is off. Tick \"OSC output\" above.",
+     "Companion check to fix: OSC output is off. Select \"OSC output\" above.",
      true,
      "companion-check"
     ],
@@ -19414,7 +19414,7 @@
     "warn": false
    },
    {
-    "fix": "Tick \"OSC output\" above.",
+    "fix": "Select \"OSC output\" above.",
     "label": "OSC output is off.",
     "ok": false,
     "warn": false
@@ -19452,7 +19452,7 @@
      null
     ],
     [
-     "Companion check to fix: OSC output is off. Tick \"OSC output\" above.",
+     "Companion check to fix: OSC output is off. Select \"OSC output\" above.",
      true,
      "companion-check"
     ],
@@ -19555,7 +19555,7 @@
     "warn": false
    },
    {
-    "fix": "Tick \"OSC output\" above.",
+    "fix": "Select \"OSC output\" above.",
     "label": "OSC output is off.",
     "ok": false,
     "warn": false
@@ -19593,7 +19593,7 @@
      "companion-check"
     ],
     [
-     "Companion check to fix: OSC output is off. Tick \"OSC output\" above.",
+     "Companion check to fix: OSC output is off. Select \"OSC output\" above.",
      true,
      "companion-check"
     ],
@@ -19696,7 +19696,7 @@
     "warn": false
    },
    {
-    "fix": "Tick \"OSC output\" above.",
+    "fix": "Select \"OSC output\" above.",
     "label": "OSC output is off.",
     "ok": false,
     "warn": false
@@ -19734,7 +19734,7 @@
      "companion-check"
     ],
     [
-     "Companion check to fix: OSC output is off. Tick \"OSC output\" above.",
+     "Companion check to fix: OSC output is off. Select \"OSC output\" above.",
      true,
      "companion-check"
     ],
@@ -20199,7 +20199,7 @@
     "warn": false
    },
    {
-    "fix": "Tick \"Send feedback to OSC devices\" on the Feedback tab.",
+    "fix": "Select \"Send feedback to OSC devices\" on the Feedback tab.",
     "label": "Feedback is off, so its 2 row(s) send nothing.",
     "ok": false,
     "warn": false
@@ -20235,7 +20235,7 @@
      "companion-check"
     ],
     [
-     "Companion check to fix: Feedback is off, so its 2 row(s) send nothing. Tick \"Send feedback to OSC devices\" on the Feedback tab.",
+     "Companion check to fix: Feedback is off, so its 2 row(s) send nothing. Select \"Send feedback to OSC devices\" on the Feedback tab.",
      true,
      "companion-check"
     ]
@@ -20330,7 +20330,7 @@
     "warn": false
    },
    {
-    "fix": "Tick \"Send feedback to OSC devices\" on the Feedback tab.",
+    "fix": "Select \"Send feedback to OSC devices\" on the Feedback tab.",
     "label": "Feedback is off, so its 2 row(s) send nothing.",
     "ok": false,
     "warn": false
@@ -20366,7 +20366,7 @@
      "companion-check"
     ],
     [
-     "Companion check to fix: Feedback is off, so its 2 row(s) send nothing. Tick \"Send feedback to OSC devices\" on the Feedback tab.",
+     "Companion check to fix: Feedback is off, so its 2 row(s) send nothing. Select \"Send feedback to OSC devices\" on the Feedback tab.",
      true,
      "companion-check"
     ]
@@ -20464,7 +20464,7 @@
     "warn": false
    },
    {
-    "fix": "Tick \"Send feedback to OSC devices\" on the Feedback tab.",
+    "fix": "Select \"Send feedback to OSC devices\" on the Feedback tab.",
     "label": "Feedback is off, so its 2 row(s) send nothing.",
     "ok": false,
     "warn": false
@@ -20500,7 +20500,7 @@
      "companion-check"
     ],
     [
-     "Companion check to fix: Feedback is off, so its 2 row(s) send nothing. Tick \"Send feedback to OSC devices\" on the Feedback tab.",
+     "Companion check to fix: Feedback is off, so its 2 row(s) send nothing. Select \"Send feedback to OSC devices\" on the Feedback tab.",
      true,
      "companion-check"
     ]
@@ -20598,7 +20598,7 @@
     "warn": false
    },
    {
-    "fix": "Tick \"Send feedback to OSC devices\" on the Feedback tab.",
+    "fix": "Select \"Send feedback to OSC devices\" on the Feedback tab.",
     "label": "Feedback is off, so its 2 row(s) send nothing.",
     "ok": false,
     "warn": false
@@ -20634,7 +20634,7 @@
      "companion-check"
     ],
     [
-     "Companion check to fix: Feedback is off, so its 2 row(s) send nothing. Tick \"Send feedback to OSC devices\" on the Feedback tab.",
+     "Companion check to fix: Feedback is off, so its 2 row(s) send nothing. Select \"Send feedback to OSC devices\" on the Feedback tab.",
      true,
      "companion-check"
     ]
@@ -21174,7 +21174,7 @@
     "warn": false
    },
    {
-    "fix": "Tick \"Send feedback to OSC devices\" on the Feedback tab.",
+    "fix": "Select \"Send feedback to OSC devices\" on the Feedback tab.",
     "label": "Feedback is off, so its 2 row(s) send nothing.",
     "ok": false,
     "warn": false
@@ -21215,7 +21215,7 @@
      null
     ],
     [
-     "Companion check to fix: Feedback is off, so its 2 row(s) send nothing. Tick \"Send feedback to OSC devices\" on the Feedback tab.",
+     "Companion check to fix: Feedback is off, so its 2 row(s) send nothing. Select \"Send feedback to OSC devices\" on the Feedback tab.",
      true,
      "companion-check"
     ]
@@ -21323,7 +21323,7 @@
     "warn": false
    },
    {
-    "fix": "Tick \"Send feedback to OSC devices\" on the Feedback tab.",
+    "fix": "Select \"Send feedback to OSC devices\" on the Feedback tab.",
     "label": "Feedback is off, so its 2 row(s) send nothing.",
     "ok": false,
     "warn": false
@@ -21364,7 +21364,7 @@
      null
     ],
     [
-     "Companion check to fix: Feedback is off, so its 2 row(s) send nothing. Tick \"Send feedback to OSC devices\" on the Feedback tab.",
+     "Companion check to fix: Feedback is off, so its 2 row(s) send nothing. Select \"Send feedback to OSC devices\" on the Feedback tab.",
      true,
      "companion-check"
     ]
@@ -21475,7 +21475,7 @@
     "warn": false
    },
    {
-    "fix": "Tick \"Send feedback to OSC devices\" on the Feedback tab.",
+    "fix": "Select \"Send feedback to OSC devices\" on the Feedback tab.",
     "label": "Feedback is off, so its 2 row(s) send nothing.",
     "ok": false,
     "warn": false
@@ -21516,7 +21516,7 @@
      null
     ],
     [
-     "Companion check to fix: Feedback is off, so its 2 row(s) send nothing. Tick \"Send feedback to OSC devices\" on the Feedback tab.",
+     "Companion check to fix: Feedback is off, so its 2 row(s) send nothing. Select \"Send feedback to OSC devices\" on the Feedback tab.",
      true,
      "companion-check"
     ]
@@ -21627,7 +21627,7 @@
     "warn": false
    },
    {
-    "fix": "Tick \"Send feedback to OSC devices\" on the Feedback tab.",
+    "fix": "Select \"Send feedback to OSC devices\" on the Feedback tab.",
     "label": "Feedback is off, so its 2 row(s) send nothing.",
     "ok": false,
     "warn": false
@@ -21668,7 +21668,7 @@
      null
     ],
     [
-     "Companion check to fix: Feedback is off, so its 2 row(s) send nothing. Tick \"Send feedback to OSC devices\" on the Feedback tab.",
+     "Companion check to fix: Feedback is off, so its 2 row(s) send nothing. Select \"Send feedback to OSC devices\" on the Feedback tab.",
      true,
      "companion-check"
     ]
@@ -22208,7 +22208,7 @@
     "warn": true
    },
    {
-    "fix": "Tick \"Send feedback to OSC devices\" on the Feedback tab.",
+    "fix": "Select \"Send feedback to OSC devices\" on the Feedback tab.",
     "label": "Feedback is off, so its 2 row(s) send nothing.",
     "ok": false,
     "warn": false
@@ -22249,7 +22249,7 @@
      "companion-check"
     ],
     [
-     "Companion check to fix: Feedback is off, so its 2 row(s) send nothing. Tick \"Send feedback to OSC devices\" on the Feedback tab.",
+     "Companion check to fix: Feedback is off, so its 2 row(s) send nothing. Select \"Send feedback to OSC devices\" on the Feedback tab.",
      true,
      "companion-check"
     ]
@@ -22357,7 +22357,7 @@
     "warn": true
    },
    {
-    "fix": "Tick \"Send feedback to OSC devices\" on the Feedback tab.",
+    "fix": "Select \"Send feedback to OSC devices\" on the Feedback tab.",
     "label": "Feedback is off, so its 2 row(s) send nothing.",
     "ok": false,
     "warn": false
@@ -22398,7 +22398,7 @@
      "companion-check"
     ],
     [
-     "Companion check to fix: Feedback is off, so its 2 row(s) send nothing. Tick \"Send feedback to OSC devices\" on the Feedback tab.",
+     "Companion check to fix: Feedback is off, so its 2 row(s) send nothing. Select \"Send feedback to OSC devices\" on the Feedback tab.",
      true,
      "companion-check"
     ]
@@ -22509,7 +22509,7 @@
     "warn": true
    },
    {
-    "fix": "Tick \"Send feedback to OSC devices\" on the Feedback tab.",
+    "fix": "Select \"Send feedback to OSC devices\" on the Feedback tab.",
     "label": "Feedback is off, so its 2 row(s) send nothing.",
     "ok": false,
     "warn": false
@@ -22550,7 +22550,7 @@
      "companion-check"
     ],
     [
-     "Companion check to fix: Feedback is off, so its 2 row(s) send nothing. Tick \"Send feedback to OSC devices\" on the Feedback tab.",
+     "Companion check to fix: Feedback is off, so its 2 row(s) send nothing. Select \"Send feedback to OSC devices\" on the Feedback tab.",
      true,
      "companion-check"
     ]
@@ -22661,7 +22661,7 @@
     "warn": true
    },
    {
-    "fix": "Tick \"Send feedback to OSC devices\" on the Feedback tab.",
+    "fix": "Select \"Send feedback to OSC devices\" on the Feedback tab.",
     "label": "Feedback is off, so its 2 row(s) send nothing.",
     "ok": false,
     "warn": false
@@ -22702,7 +22702,7 @@
      "companion-check"
     ],
     [
-     "Companion check to fix: Feedback is off, so its 2 row(s) send nothing. Tick \"Send feedback to OSC devices\" on the Feedback tab.",
+     "Companion check to fix: Feedback is off, so its 2 row(s) send nothing. Select \"Send feedback to OSC devices\" on the Feedback tab.",
      true,
      "companion-check"
     ]
@@ -23242,7 +23242,7 @@
     "warn": false
    },
    {
-    "fix": "Tick \"Send feedback to OSC devices\" on the Feedback tab.",
+    "fix": "Select \"Send feedback to OSC devices\" on the Feedback tab.",
     "label": "Feedback is off, so its 2 row(s) send nothing.",
     "ok": false,
     "warn": false
@@ -23283,7 +23283,7 @@
      null
     ],
     [
-     "Companion check to fix: Feedback is off, so its 2 row(s) send nothing. Tick \"Send feedback to OSC devices\" on the Feedback tab.",
+     "Companion check to fix: Feedback is off, so its 2 row(s) send nothing. Select \"Send feedback to OSC devices\" on the Feedback tab.",
      true,
      "companion-check"
     ]
@@ -23391,7 +23391,7 @@
     "warn": false
    },
    {
-    "fix": "Tick \"Send feedback to OSC devices\" on the Feedback tab.",
+    "fix": "Select \"Send feedback to OSC devices\" on the Feedback tab.",
     "label": "Feedback is off, so its 2 row(s) send nothing.",
     "ok": false,
     "warn": false
@@ -23432,7 +23432,7 @@
      null
     ],
     [
-     "Companion check to fix: Feedback is off, so its 2 row(s) send nothing. Tick \"Send feedback to OSC devices\" on the Feedback tab.",
+     "Companion check to fix: Feedback is off, so its 2 row(s) send nothing. Select \"Send feedback to OSC devices\" on the Feedback tab.",
      true,
      "companion-check"
     ]
@@ -23543,7 +23543,7 @@
     "warn": false
    },
    {
-    "fix": "Tick \"Send feedback to OSC devices\" on the Feedback tab.",
+    "fix": "Select \"Send feedback to OSC devices\" on the Feedback tab.",
     "label": "Feedback is off, so its 2 row(s) send nothing.",
     "ok": false,
     "warn": false
@@ -23584,7 +23584,7 @@
      null
     ],
     [
-     "Companion check to fix: Feedback is off, so its 2 row(s) send nothing. Tick \"Send feedback to OSC devices\" on the Feedback tab.",
+     "Companion check to fix: Feedback is off, so its 2 row(s) send nothing. Select \"Send feedback to OSC devices\" on the Feedback tab.",
      true,
      "companion-check"
     ]
@@ -23695,7 +23695,7 @@
     "warn": false
    },
    {
-    "fix": "Tick \"Send feedback to OSC devices\" on the Feedback tab.",
+    "fix": "Select \"Send feedback to OSC devices\" on the Feedback tab.",
     "label": "Feedback is off, so its 2 row(s) send nothing.",
     "ok": false,
     "warn": false
@@ -23736,7 +23736,7 @@
      null
     ],
     [
-     "Companion check to fix: Feedback is off, so its 2 row(s) send nothing. Tick \"Send feedback to OSC devices\" on the Feedback tab.",
+     "Companion check to fix: Feedback is off, so its 2 row(s) send nothing. Select \"Send feedback to OSC devices\" on the Feedback tab.",
      true,
      "companion-check"
     ]
@@ -24226,7 +24226,7 @@
     "warn": false
    },
    {
-    "fix": "Tick \"Send feedback to OSC devices\" on the Feedback tab.",
+    "fix": "Select \"Send feedback to OSC devices\" on the Feedback tab.",
     "label": "Feedback is off, so its 2 row(s) send nothing.",
     "ok": false,
     "warn": false
@@ -24262,7 +24262,7 @@
      "companion-check"
     ],
     [
-     "Companion check to fix: Feedback is off, so its 2 row(s) send nothing. Tick \"Send feedback to OSC devices\" on the Feedback tab.",
+     "Companion check to fix: Feedback is off, so its 2 row(s) send nothing. Select \"Send feedback to OSC devices\" on the Feedback tab.",
      true,
      "companion-check"
     ]
@@ -24364,7 +24364,7 @@
     "warn": false
    },
    {
-    "fix": "Tick \"Send feedback to OSC devices\" on the Feedback tab.",
+    "fix": "Select \"Send feedback to OSC devices\" on the Feedback tab.",
     "label": "Feedback is off, so its 2 row(s) send nothing.",
     "ok": false,
     "warn": false
@@ -24400,7 +24400,7 @@
      "companion-check"
     ],
     [
-     "Companion check to fix: Feedback is off, so its 2 row(s) send nothing. Tick \"Send feedback to OSC devices\" on the Feedback tab.",
+     "Companion check to fix: Feedback is off, so its 2 row(s) send nothing. Select \"Send feedback to OSC devices\" on the Feedback tab.",
      true,
      "companion-check"
     ]
@@ -24505,7 +24505,7 @@
     "warn": false
    },
    {
-    "fix": "Tick \"Send feedback to OSC devices\" on the Feedback tab.",
+    "fix": "Select \"Send feedback to OSC devices\" on the Feedback tab.",
     "label": "Feedback is off, so its 2 row(s) send nothing.",
     "ok": false,
     "warn": false
@@ -24541,7 +24541,7 @@
      "companion-check"
     ],
     [
-     "Companion check to fix: Feedback is off, so its 2 row(s) send nothing. Tick \"Send feedback to OSC devices\" on the Feedback tab.",
+     "Companion check to fix: Feedback is off, so its 2 row(s) send nothing. Select \"Send feedback to OSC devices\" on the Feedback tab.",
      true,
      "companion-check"
     ]
@@ -24646,7 +24646,7 @@
     "warn": false
    },
    {
-    "fix": "Tick \"Send feedback to OSC devices\" on the Feedback tab.",
+    "fix": "Select \"Send feedback to OSC devices\" on the Feedback tab.",
     "label": "Feedback is off, so its 2 row(s) send nothing.",
     "ok": false,
     "warn": false
@@ -24682,7 +24682,7 @@
      "companion-check"
     ],
     [
-     "Companion check to fix: Feedback is off, so its 2 row(s) send nothing. Tick \"Send feedback to OSC devices\" on the Feedback tab.",
+     "Companion check to fix: Feedback is off, so its 2 row(s) send nothing. Select \"Send feedback to OSC devices\" on the Feedback tab.",
      true,
      "companion-check"
     ]

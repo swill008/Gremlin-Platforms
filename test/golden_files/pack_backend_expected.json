@@ -1410,7 +1410,7 @@
    ],
    "out": {
     "ok": false,
-    "error": "Tick at least one piece to import."
+    "error": "Select at least one piece to import."
    },
    "tree": {
     "Broken/module.json": "99ffcc7492ed2d680241c50826f969576126fea6",
@@ -1854,7 +1854,7 @@
    ],
    "out": {
     "ok": false,
-    "error": "Tick at least one piece to import."
+    "error": "Select at least one piece to import."
    },
    "tree": {
     "Broken/module.json": "99ffcc7492ed2d680241c50826f969576126fea6",

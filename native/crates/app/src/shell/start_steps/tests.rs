@@ -915,7 +915,7 @@ fn the_command_lines_profile_and_run_are_start_steps() {
         assert_eq!(steps.len(), expected, "{steps:?}");
         if startup {
             assert!(steps[0].starts_with("profile loaded: "), "{steps:?}");
-            assert!(steps[1].starts_with("Run started: "), "{steps:?}");
+            assert!(steps[1].starts_with("Profile started: "), "{steps:?}");
         }
         let _ = std::fs::remove_dir_all(&dir);
     }

@@ -2194,7 +2194,7 @@
  "report": [
   {
    "tracing": false,
-   "ticked": false,
+   "selected": false,
    "tester_running": false,
    "expected_exists": false,
    "fail": null,
@@ -2256,7 +2256,7 @@
   },
   {
    "tracing": true,
-   "ticked": true,
+   "selected": true,
    "tester_running": true,
    "expected_exists": false,
    "fail": null,
@@ -2335,7 +2335,7 @@
   },
   {
    "tracing": true,
-   "ticked": false,
+   "selected": false,
    "tester_running": false,
    "expected_exists": true,
    "fail": null,
@@ -2397,7 +2397,7 @@
   },
   {
    "tracing": false,
-   "ticked": true,
+   "selected": true,
    "tester_running": false,
    "expected_exists": false,
    "fail": null,
@@ -2459,7 +2459,7 @@
   },
   {
    "tracing": true,
-   "ticked": true,
+   "selected": true,
    "tester_running": false,
    "expected_exists": true,
    "fail": null,
@@ -2471,7 +2471,7 @@
   },
   {
    "tracing": false,
-   "ticked": false,
+   "selected": false,
    "tester_running": true,
    "expected_exists": true,
    "fail": "running",
@@ -2501,7 +2501,7 @@
   },
   {
    "tracing": false,
-   "ticked": false,
+   "selected": false,
    "tester_running": true,
    "expected_exists": true,
    "fail": "write",

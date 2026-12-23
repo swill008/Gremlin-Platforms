@@ -439,7 +439,7 @@ fn tick_qml() -> String {
         include_str!("../../../../theme/Gremlin/Menus/ThemedMenuItem.qml").replace("\r\n", "\n");
     let content = block(
         &src,
-        "// A ticked row keeps its shortcut",
+        "// A selected row keeps its shortcut",
         "contentItem: Item {",
     )
     .replacen("contentItem: Item {", "Item {", 1)
