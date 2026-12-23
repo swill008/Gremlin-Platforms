@@ -1,6 +1,7 @@
 # Tour build: follow-ups from the group reports (lead's list)
 
 ## Lead wiring at the merges
+- DIAG merge: S254 (user "approved" 2 a, 10:46): the Running now State section writes the open profile's name and path only when The open profile is selected; otherwise "a profile is open" and whether it is running. Code in os_win running_now.rs / app diag_source/running.rs after DIAG-RUNNING2, with a test.
 (app tests: run with --features gremlin_app/qt, or most of them are not built)
 - Final merge: `ui/src/backends/diagnostics/tests.rs:446` Device literal gets `connected: true, last_seen: None`; `TracerControl::all_devices` (ui/src/backends/diagnostics.rs) skips devices with `connected == false` (TRACE-FIX notes 1, 2).
 - TRACE merge: `trace_program::set_connected_devices` after `set_open_profile` in app/src/shell/program/screens.rs (code ready in wire_connected.rs.txt).
@@ -16,7 +17,7 @@
 - core/src/doctor.rs doc-comment example "Data folders inside the data folder" (NAMES-DOCTOR, cosmetic).
 
 ## For the user at the picture compare
-- Spec 01 S149 says Clear Log is "disabled when there is no trace file"; it is now disabled whenever trace.log is empty, also when only trace.log.1 exists (lead's small decision; spec text needs the user's word).
+- ~~Spec 01 S149 Clear Log wording~~: answered 10:46 (1 a), S149 updated in 12edbeb28.
 - The Trace tab's "Log file settings" link opens Options and pulses the trace size row (TRACE-FIX).
 - Clear N Logs is grey as in picture 7, while 01 S140 says every destructive button is red (LOGS-UI).
 - The Input Tester's pointer line is plain text, not the link in picture 8 (the tester can't open Options) (LOGS-UI).
