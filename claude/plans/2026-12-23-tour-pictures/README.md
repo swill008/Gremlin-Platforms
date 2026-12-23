@@ -5,4 +5,5 @@ Mock-ups for the feature tour list (claude/audits/2026-12-23-feature-tour-list.m
 - save-diagnostics-tree.png (T14): the parts become parents of a file tree, with All / None, sortable columns, a dash on a partly ticked parent and a tick on each file. Approved by the user 2026-12-23 ("yes thats what I mean").
 - save-diagnostics-suggested.png (T14): the same tree after pressing **Suggested**. The suggested set has since changed: the device pictures stay in and the screenshots are ticked (T19).
 - log-files-window.png (T20): Debug › Log Files…. In-use files are locked and have a tool tip, program records are kept, and the window has Suggested / All / None, Clear N Logs, a red Clear All Logs and Cancel. Approved by the user 2026-12-23 ("approved").
-- mock_tree.py, mock_suggested.py, mock_logfiles.py: the scripts that drew them (`python -I <script> <screenshot.png> <out.png>`).
+- trace-list-open.png, trace-list-folded.png (T8, T10): the Trace tab's left list made wider by default, with a drag edge, a fold button, a scroll bar in its own lane and short names (the notes in tool tips); and the list folded to the side.
+- mock_tree.py, mock_suggested.py, mock_logfiles.py, mock_trace.py: the scripts that drew them (`python -I <script> <screenshot.png> <out.png>`).
