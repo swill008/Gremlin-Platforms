@@ -261,6 +261,7 @@ Item {
                     flickableDirection: Flickable.HorizontalFlick
                     boundsBehavior: Flickable.StopAtBounds
                     clip: true
+                    ScrollBar.horizontal: ScrollBar {}
                     onContentWidthChanged: contentX = Math.max(0, contentWidth - width)
                     onWidthChanged: contentX = Math.max(0, contentWidth - width)
 

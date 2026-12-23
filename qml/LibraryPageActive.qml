@@ -149,7 +149,7 @@ Item {
                     RadioButton {
                         actionId: "library.page.edits"
                         objectName: "libraryEdits_replace"
-                        // The title is the user's: never past the page (01 S196, T26).
+                        // The title is the user's: never past the page (09 S196, T26).
                         // Cut with "…", the whole text in the tool tip.
                         Layout.fillWidth: true
                         ToolTip.visible: hovered && contentItem.truncated

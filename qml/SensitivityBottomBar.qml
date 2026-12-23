@@ -41,7 +41,7 @@ RowLayout {
         actionId: "sensitivity.remove"
         id: _removeButton
         objectName: "sensitivityRemove"
-        // The axis name is the user's: never past its room (01 S196, T26). The
+        // The axis name is the user's: never past its room (09 S196, T26). The
         // button cuts the text with "…" and the tool tip holds the whole of it.
         Layout.maximumWidth: Style.dp(300)
         ToolTip.visible: hovered && width < implicitWidth
@@ -49,6 +49,12 @@ RowLayout {
         enabled: _model.hasSensitivity && !_model.running
         text: "Remove from " + (win._axisName.length ? win._axisName : "this axis")
         onClicked: win.act("remove")
+    }
+    // Greyed, the button gets no hover of its own: the reason is the tool tip.
+    DisabledReason {
+        target: _removeButton
+        reason: _model.running ? "Not while the profile runs."
+                               : "This axis has no saved sensitivity to remove."
     }
     Item { Layout.fillWidth: true }
     // With unsaved edits it asks first (onClosing).

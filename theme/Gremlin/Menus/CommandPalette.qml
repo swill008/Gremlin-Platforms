@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 import QtQuick
+import QtQuick.Controls
 import QtQuick.Templates as T
 
 import Gremlin.Style
@@ -133,6 +134,7 @@ T.Popup {
             clip: true
             model: _palette.results
             boundsBehavior: Flickable.StopAtBounds
+            ScrollBar.vertical: ScrollBar {}
             delegate: MenuRowBackground {
                 id: _row
                 required property var modelData

@@ -144,6 +144,7 @@ ColumnLayout {
             id: _findType
             objectName: _bar.namePrefix + "FindType"
             Layout.alignment: Qt.AlignTop
+            Layout.maximumWidth: Style.dp(240)
             model: _bar.typeChoices.map((c) => c.label)
             onActivated: _bar.changed()
         }

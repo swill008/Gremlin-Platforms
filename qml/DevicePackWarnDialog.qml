@@ -48,10 +48,7 @@ Dialog {
             contentHeight: _warnList.implicitHeight
             clip: true
             boundsBehavior: Flickable.StopAtBounds
-            ScrollBar.vertical: ScrollBar {
-                policy: _warnScroll.contentHeight > _warnScroll.height + 1
-                        ? ScrollBar.AlwaysOn : ScrollBar.AlwaysOff
-            }
+            ScrollBar.vertical: ScrollBar {}
             ColumnLayout {
                 id: _warnList
                 readonly property var facts: (_win.preview || {}).facts || {}

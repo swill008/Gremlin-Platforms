@@ -152,6 +152,7 @@ Item {
                         contentWidth: width
                         contentHeight: _resFlow.implicitHeight
                         boundsBehavior: Flickable.StopAtBounds
+                        ScrollBar.vertical: ScrollBar {}
                         Flow {
                             id: _resFlow
                             width: parent.width

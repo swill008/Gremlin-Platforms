@@ -127,9 +127,8 @@ ListView {
     boundsBehavior: Flickable.StopAtBounds
     spacing: -1
     model: activity
-    // In sight while there is more to see: the style hides a bar that isn't used.
-    ScrollBar.vertical: ScrollBar {
-    }
+    // In sight while there is more to see (the style's default).
+    ScrollBar.vertical: ScrollBar {}
 
     // The cards fill in when the contents arrive: a list that was at its top stays there.
     property bool _atTop: true

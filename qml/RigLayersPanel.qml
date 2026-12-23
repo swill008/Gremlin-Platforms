@@ -465,7 +465,7 @@ Rectangle {
             boundsBehavior: Flickable.StopAtBounds
             // Scrolls only when the rows do not fit, and never during a row drag.
             interactive: _panel.dragRow < 0 && contentHeight > height + 1
-            ScrollBar.vertical: ScrollBar { policy: _flick.contentHeight > _flick.height + 1 ? ScrollBar.AlwaysOn : ScrollBar.AlwaysOff }
+            ScrollBar.vertical: ScrollBar {}
 
             Column {
                 id: _rowsColumn
