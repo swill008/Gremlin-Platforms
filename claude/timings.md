@@ -3337,3 +3337,4 @@ progress updates). Log those from now on so whole-batch quotes are measured.
 | 2026-12-23 | DIAG-RUNNING2 (Opus): every Running now read safe off the window thread (HidHide 250 ms), the window state hop, real wiring test, owner pages | agent fix with cargo | rough guess 15-30 min | 24 min | 10:39-11:03 |
 | 2026-12-23 | REVIEW-DIAG3 (Opus, read only): 0 blockers, 4 should-fix, 5 nits, merge-tree check | independent code review | 4-7 min | 6 min | 11:10-11:16 |
 | 2026-12-23 | Lead: joined round 3 (word-merged map, README counts, S254 tag) | merge, lead | ~4 min | 2 min | 11:18-11:20 |
+| 2026-12-23 | BINDING-FLOW: record H; read the Mapping Editor's arrange / select / find code; draw I's overview picture (generator, one fix round) | lead (design) + drawing | rough guess 12 min | about 12 min | about 14:08-11:22 |
