@@ -485,6 +485,7 @@ fn scan_qml(text: &str) -> Scan {
         }
     }
     scan.ids.extend(helper_ids(&masked));
+    scan.ids.extend(spec_ids(&masked));
     for (line, id) in option_ids(&masked) {
         if !scan.ids.iter().any(|(_, i)| *i == id) {
             scan.ids.push((line, id));
@@ -719,7 +720,16 @@ fn id_matches_pattern(id: &str) -> bool {
 
 /// JS spec ids: `id: "a.b.c"` string literals that follow the pattern.
 fn js_ids(text: &str) -> Vec<String> {
-    let masked = mask_comments(text);
+    spec_ids(&mask_comments(text))
+        .into_iter()
+        .map(|(_, id)| id)
+        .collect()
+}
+
+/// `id: "a.b.c"` literals of already masked text, with their lines. A QML window declares
+/// its actions as a list of these (`Commands.defineActions(_actions, [ { id: "x.y", ... } ])`);
+/// an action no control carries (a text box, set by the control API only) has no `actionId`.
+fn spec_ids(masked: &str) -> Vec<(usize, String)> {
     let mut out = Vec::new();
     let mut from = 0;
     while let Some(p) = masked[from..].find("id") {
@@ -737,7 +747,7 @@ fn js_ids(text: &str) -> Vec<String> {
         if let Some(body) = rest.strip_prefix('"') {
             if let Some(end) = body.find('"') {
                 if id_matches_pattern(&body[..end]) {
-                    out.push(body[..end].to_owned());
+                    out.push((line_of(masked, at), body[..end].to_owned()));
                 }
             }
         }
@@ -1248,6 +1258,18 @@ fn actionid_and_noaction_are_only_set_where_the_type_declares_them() {
         bad.len(),
         bad.join("\n")
     );
+}
+
+#[test]
+fn an_action_list_entry_no_control_carries_is_declared() {
+    // A window's action list names `diagnostics.describe`; the text box it sets has only an
+    // `objectName`, so no `actionId` shows the id. The scanner must still see the list entry.
+    let text = include_str!("../../../../qml/DialogSaveDiagnostics.qml");
+    let ids: Vec<String> = scan_qml(text).ids.into_iter().map(|(_, i)| i).collect();
+    assert!(ids.iter().any(|i| i == "diagnostics.describe"), "{ids:?}");
+    let small = "Item { Component.onCompleted: defineActions(a, [\n { id: \"x.y\", text: 1 } ]) }";
+    assert_eq!(scan_qml(small).ids.len(), 1);
+    assert_eq!(scan_qml(small).ids[0].1, "x.y");
 }
 
 #[test]
