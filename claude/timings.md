@@ -3331,3 +3331,4 @@ progress updates). Log those from now on so whole-batch quotes are measured.
 | 2026-12-23 | BINDING-FLOW: the user's small-pictures-on-rows idea (read binding_summary's role), drawn on the real Device Bindings page (one fix) | drawing | rough guess 10 min (timings.md drawing rows) | about 10 min | about 13:25-11:08 |
 | 2026-12-23 | BINDING-FLOW: record the pages decision; read the path record, observers and axis rate; draw G's live-layer picture (one fix round) | lead (design) + drawing | rough guess 10 min | about 12 min | about 13:30-11:10 |
 | 2026-12-23 | BINDING-FLOW: restyle the Flow pictures to the Device Mapping Editor's look (rulers, grey canvas, chip boxes, light wires), redraw two pictures | drawing | rough guess 10 min | about 9 min | about 13:45-11:13 |
+| 2026-12-23 | BINDING-FLOW: naming question (glossary map / flow / wire checked) | lead (design) | no timing data yet; rough guess 3 min | about 3 min | about 13:50-11:14 |
