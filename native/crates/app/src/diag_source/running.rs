@@ -2,22 +2,115 @@
 
 //! Save Diagnostics' Running now file (01 S254): each section read now from the owner that
 //! already answers it (the engine's state and input beat, the thread registry, the memory read,
-//! Health's findings, the previous run and the crash list, the plugins). Which sections there
-//! are, their order and which part a section's details need belong to the zip owner
-//! ([`gremlin_os_win::diagnostics::RUNNING_SECTIONS`]). The sections not read here (the thread
-//! stacks, HidHide, the screens, the OSC check: their owners sit behind the control API's call
-//! parts) are left out, and the file says "Not read." for each. Every read here only reads and
-//! takes no window, so it runs on any thread.
+//! Health's findings, the previous run and the crash list, the plugins and the open profile's
+//! scripts) and, through [`CallReads`], the owners the control API's call parts use
+//! (`program.stacks`' sample, `hidhide.state`, the facts' `screens` section, `osc.diagnose`),
+//! never through `ControlApi::dispatch` (refused while control from other programs is off).
+//! Which sections there are, their order and which part a section's details need belong to the
+//! zip owner ([`gremlin_os_win::diagnostics::RUNNING_SECTIONS`]). Every read here only reads;
+//! the screens hop to the window's thread when they are read from another (bounded).
 
-use std::path::Path;
+use std::path::{Path, PathBuf};
+use std::sync::{Arc, Weak};
 
+use gremlin_core::owners::ConfigOwner;
+use gremlin_core::script_list::ScriptView;
 use gremlin_os_win::diagnostics::RunningSection;
 use serde_json::{json, Value};
 
+use crate::shell::{data_calls, device_calls, dump_calls, osc_diag_calls};
 use crate::test_mode::Engine;
 
 /// How many crash-list rows of each kind go in (as `crash.list` gives by default).
 const CRASH_ROWS: usize = crate::shell::crash_calls::DEFAULT_LIMIT;
+
+/// One read over a control API call's owner: the call's answer, or why it couldn't be read.
+pub(crate) type CallRead = Arc<dyn Fn() -> Result<Value, String> + Send + Sync>;
+
+/// The open profile's scripts as the Scripts page lists them; none before the list is made.
+pub(crate) type ScriptsRead = Arc<dyn Fn() -> Option<Vec<ScriptView>> + Send + Sync>;
+
+/// The reads of the sections whose owners sit behind the control API's call parts.
+pub(crate) struct CallReads {
+    /// `program.stacks`' sample (without opening the symbol files).
+    pub stacks: CallRead,
+    /// `hidhide.state` (without the HID device list).
+    pub hidhide: CallRead,
+    /// The facts `screens` section, without the window titles (as the start environment).
+    pub screens: CallRead,
+    /// `osc.diagnose` (without the test send).
+    pub osc: CallRead,
+    pub scripts: ScriptsRead,
+}
+
+impl CallReads {
+    /// The program's reads; `engine` is the program's (HidHide's call parts need it), `config`
+    /// the settings owner HidHide's saved setup is read from.
+    pub(crate) fn program(
+        engine: Weak<Engine>,
+        config: Arc<dyn ConfigOwner>,
+        test_mode: bool,
+    ) -> Self {
+        Self {
+            stacks: Arc::new(|| Ok(dump_calls::sample_now(&dump_calls::WindowsSource))),
+            hidhide: Arc::new(move || {
+                let engine = engine
+                    .upgrade()
+                    .ok_or_else(|| "The program is closing.".to_owned())?;
+                device_calls::hidhide_now(engine, Arc::clone(&config), test_mode)
+                    .map_err(|e| e.text)
+            }),
+            screens: Arc::new(|| {
+                let screens = crate::env_wiring::screens_now(gremlin_core::facts::global());
+                if screens.is_null() {
+                    return Err("The screens aren't read yet.".to_owned());
+                }
+                match screens.get("error").and_then(Value::as_str) {
+                    Some(why) => Err(why.to_owned()),
+                    None => Ok(screens),
+                }
+            }),
+            osc: Arc::new(|| {
+                osc_diag_calls::answer_now()
+                    .ok_or_else(|| "The OSC check isn't set up yet.".to_owned())
+            }),
+            scripts: Arc::new(|| {
+                data_calls::program_scripts().map(|list| {
+                    (0..list.script_count())
+                        .filter_map(|row| list.script(row))
+                        .collect()
+                })
+            }),
+        }
+    }
+}
+
+/// What the Running now file reads beside the engine and the logs folder.
+pub(crate) struct RunningNow {
+    /// `<data folder>/diagnostics` (`crash.list`'s folder, [`super::diagnostics_dir`]).
+    pub diagnostics: PathBuf,
+    pub reads: CallReads,
+}
+
+impl RunningNow {
+    /// The sections this program reads now; `engine` is `None` once the program is closing.
+    pub(crate) fn sections(&self, engine: Option<&Engine>, logs: &Path) -> Vec<RunningSection> {
+        let mut out = Vec::new();
+        if let Some(engine) = engine {
+            out.push(state(engine));
+            out.push(threads(engine));
+        }
+        out.push(stacks(&self.reads.stacks));
+        out.push(memory());
+        out.push(health());
+        out.push(last_run(logs, &self.diagnostics));
+        out.push(hidhide(&self.reads.hidhide));
+        out.push(screens(&self.reads.screens));
+        out.push(plugins(&self.reads.scripts));
+        out.push(osc(&self.reads.osc));
+        out
+    }
+}
 
 fn pretty(value: &Value) -> String {
     serde_json::to_string_pretty(value).unwrap_or_default()
@@ -27,22 +120,36 @@ fn plural(n: usize, one: &str, many: &str) -> String {
     format!("{n} {}", if n == 1 { one } else { many })
 }
 
-/// The sections this program reads now; `engine` is `None` once the program is closing.
-pub(super) fn sections(
-    engine: Option<&Engine>,
-    logs: &Path,
-    diagnostics: &Path,
-) -> Vec<RunningSection> {
-    let mut out = Vec::new();
-    if let Some(engine) = engine {
-        out.push(state(engine));
-        out.push(threads(engine));
+fn count(value: &Value) -> usize {
+    value.as_array().map_or(0, Vec::len)
+}
+
+fn on_off(value: &Value) -> &'static str {
+    match value.as_bool() {
+        Some(true) => "on",
+        Some(false) => "off",
+        None => "unknown",
     }
-    out.push(memory());
-    out.push(health());
-    out.push(last_run(logs, diagnostics));
-    out.push(plugins());
-    out
+}
+
+/// A section from a call read: the answer in full, `short` (counts only) made from it.
+fn from_call(
+    id: &'static str,
+    read: &CallRead,
+    short: impl Fn(&Value) -> String,
+) -> RunningSection {
+    match read() {
+        Ok(answer) => RunningSection {
+            id,
+            full: Ok(pretty(&answer)),
+            short: short(&answer),
+        },
+        Err(why) => RunningSection {
+            id,
+            full: Err(why),
+            short: String::new(),
+        },
+    }
 }
 
 /// The `state` call's engine part (the version, profile, Run, mode, tracing, Health count) and
@@ -95,6 +202,21 @@ fn threads(engine: &Engine) -> RunningSection {
     }
 }
 
+/// `program.stacks`' sample of every thread.
+fn stacks(read: &CallRead) -> RunningSection {
+    from_call("stacks", read, |answer| {
+        format!(
+            "{}, {} waiting",
+            plural(
+                count(&answer["threads"]),
+                "thread sampled",
+                "threads sampled"
+            ),
+            count(&answer["wait_chain"])
+        )
+    })
+}
+
 /// The `perf.memory` read (the same lines state.txt ends with).
 fn memory() -> RunningSection {
     let lines = crate::shell::memory_calls::diagnostics_lines(gremlin_core::trace::global());
@@ -105,7 +227,7 @@ fn memory() -> RunningSection {
     }
 }
 
-/// The open profile's Health findings (`health.list`'s owner).
+/// The open profile's Health findings (`health.list`'s owner); profile details (01 S236).
 fn health() -> RunningSection {
     let found = crate::main_health::program_health()
         .ok_or_else(|| "Health isn't installed yet.".to_owned())
@@ -141,7 +263,11 @@ fn health() -> RunningSection {
 /// How the previous run ended and the crash list (`crash.list`'s owner).
 fn last_run(logs: &Path, diagnostics: &Path) -> RunningSection {
     let crashes = crate::shell::crash_calls::answer(logs, diagnostics, CRASH_ROWS);
-    let count = |key: &str| crashes[key].as_array().map_or(0, Vec::len);
+    let short = format!(
+        "{} crash dumps, {} panics",
+        count(&crashes["dumps"]),
+        count(&crashes["panics"])
+    );
     let answer = json!({
         "previous_exit": crate::previous_run::state_json(),
         "crashes": crashes,
@@ -149,64 +275,129 @@ fn last_run(logs: &Path, diagnostics: &Path) -> RunningSection {
     RunningSection {
         id: "last-run",
         full: Ok(pretty(&answer)),
-        short: format!("{} crash dumps, {} panics", count("dumps"), count("panics")),
+        short,
     }
 }
 
-/// The plugins and their state (`plugins.list`'s owner, the Plugins window's port).
-fn plugins() -> RunningSection {
-    let Some(port) = gremlin_ui::plugins_port::port() else {
-        return RunningSection {
-            id: "plugins",
-            full: Err("The plugins are not available yet.".to_owned()),
-            short: String::new(),
+/// `hidhide.state`: the programs and hidden devices are settings details (01 S236), so the
+/// short text counts them.
+fn hidhide(read: &CallRead) -> RunningSection {
+    from_call("hidhide", read, |answer| {
+        let installed = match answer["installed"].as_bool() {
+            Some(true) => "installed",
+            Some(false) => "not installed",
+            None => "not known whether installed",
         };
+        format!(
+            "{installed}, cloak {}, {}, {}",
+            on_off(&answer["cloak"]["driver"]),
+            plural(count(&answer["programs"]["driver"]), "program", "programs"),
+            plural(
+                count(&answer["hidden"]["driver"]),
+                "hidden device",
+                "hidden devices"
+            )
+        )
+    })
+}
+
+/// The screens as the facts `screens` section reads them.
+fn screens(read: &CallRead) -> RunningSection {
+    from_call("screens", read, |answer| {
+        plural(count(&answer["screens"]), "screen", "screens")
+    })
+}
+
+/// One script's line: its name, its file and how its start went.
+fn script_line(view: &ScriptView) -> String {
+    let state = if view.starting {
+        "starting".to_owned()
+    } else if view.load_error.is_empty() {
+        "loaded".to_owned()
+    } else {
+        format!("didn't load: {}", view.load_error)
     };
-    let rows = port.rows();
-    let mut text = String::new();
-    for row in &rows {
-        text.push_str(&format!("{} {}: {}", row.name, row.version, row.state));
-        if !row.note.is_empty() {
-            text.push_str(&format!(" ({})", row.note));
+    format!("{} ({}): {state}", view.name, view.path)
+}
+
+/// The plugins and their state (`plugins.list`'s owner, the Plugins window's port) and the
+/// open profile's scripts (the Scripts page's list, as `scripts.list` and the doctor read it).
+fn plugins(scripts: &ScriptsRead) -> RunningSection {
+    let mut text = String::from("Plugins:\n");
+    let mut short = Vec::new();
+    match gremlin_ui::plugins_port::port() {
+        Some(port) => {
+            let rows = port.rows();
+            for row in &rows {
+                text.push_str(&format!("  {} {}: {}", row.name, row.version, row.state));
+                if !row.note.is_empty() {
+                    text.push_str(&format!(" ({})", row.note));
+                }
+                text.push('\n');
+            }
+            let on = rows.iter().filter(|r| r.state == "on").count();
+            short.push(format!(
+                "{}, {on} on",
+                plural(rows.len(), "plugin", "plugins")
+            ));
         }
-        text.push('\n');
+        None => {
+            text.push_str("  Not available yet.\n");
+            short.push("plugins not available yet".to_owned());
+        }
     }
-    let on = rows.iter().filter(|r| r.state == "on").count();
+    text.push_str("Scripts:\n");
+    match scripts() {
+        Some(list) => {
+            for view in &list {
+                text.push_str(&format!("  {}\n", script_line(view)));
+            }
+            let failed = list
+                .iter()
+                .filter(|v| !v.starting && !v.load_error.is_empty())
+                .count();
+            short.push(format!(
+                "{}, {failed} didn't load",
+                plural(list.len(), "script", "scripts")
+            ));
+        }
+        None => {
+            text.push_str("  Not available yet.\n");
+            short.push("scripts not available yet".to_owned());
+        }
+    }
     RunningSection {
         id: "plugins",
         full: Ok(text),
-        short: format!("{}, {on} on", plural(rows.len(), "plugin", "plugins")),
+        short: short.join("; "),
     }
+}
+
+/// `osc.diagnose`: the addresses and senders are network details (01 S236), so the short text
+/// counts them.
+fn osc(read: &CallRead) -> RunningSection {
+    from_call("osc", read, |answer| {
+        format!(
+            "OSC {}, {}listening, {}, {}",
+            on_off(&answer["on"]),
+            if answer["listening"].as_bool() == Some(true) {
+                ""
+            } else {
+                "not "
+            },
+            plural(
+                count(&answer["senders_seen"]),
+                "sender seen",
+                "senders seen"
+            ),
+            plural(
+                count(&answer["send_targets"]),
+                "send target",
+                "send targets"
+            )
+        )
+    })
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-    use gremlin_os_win::diagnostics::RUNNING_SECTIONS;
-
-    /// 01 S254: every section read here is one of the zip owner's, each once, with its short
-    /// text; the ones whose owner isn't reachable here are left for the file's "Not read.".
-    /// Fails on the old code: the program gave no Running now sections (`running_now` was the
-    /// trait's empty default).
-    #[test]
-    fn the_diag_running_now_sections_are_the_zip_owners_and_each_comes_once() {
-        let dir = std::env::temp_dir().join(format!("diag_running_{}", std::process::id()));
-        let _ = std::fs::create_dir_all(&dir);
-        let got = sections(None, &dir, &dir);
-        let ids: Vec<&str> = got.iter().map(|s| s.id).collect();
-        assert_eq!(ids, ["memory", "health", "last-run", "plugins"]);
-        for id in &ids {
-            assert!(
-                RUNNING_SECTIONS.iter().any(|(known, _, _)| known == id),
-                "{id}"
-            );
-        }
-        let last = got.iter().find(|s| s.id == "last-run").expect("last run");
-        assert!(last
-            .full
-            .as_ref()
-            .is_ok_and(|t| t.contains("previous_exit")));
-        assert!(last.short.contains("crash dumps"), "{}", last.short);
-        let _ = std::fs::remove_dir_all(&dir);
-    }
-}
+mod tests;

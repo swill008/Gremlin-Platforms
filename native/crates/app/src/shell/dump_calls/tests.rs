@@ -277,6 +277,38 @@ fn a_thread_without_frames_or_with_a_bare_address_is_not_named_and_nothing_is_as
     assert!(source.asked.lock().unwrap().is_empty());
 }
 
+/// 01 S254: Save Diagnostics' Running now takes the same sample as `program.stacks` (threads,
+/// wait chain, build id) without opening the symbol files, so its frames stay as sampled and
+/// the answer says how to name them. Fails on the old code: there was no `sample_now`.
+#[test]
+fn the_running_now_sample_is_the_calls_answer_without_asking_the_symbol_files() {
+    let mut fake = Fake::new(vec![
+        thread(Some("window"), 11, &["gremlin.exe+0x10"]),
+        thread(Some("input"), 12, &["kernel32.dll!Sleep+0x4"]),
+    ]);
+    fake.names.insert(
+        "gremlin.exe+0x10".to_owned(),
+        "gremlin.exe+0x10  gremlin_app::main+0x10".to_owned(),
+    );
+    let source = Arc::new(fake);
+    let got = sample_now(&*source);
+    assert_eq!(got["build_id"], "ABCD1234", "{got}");
+    assert_eq!(
+        got["threads"][0]["frames"],
+        json!(["gremlin.exe+0x10"]),
+        "{got}"
+    );
+    assert_eq!(got["threads"][1]["named"], true, "{got}");
+    assert_eq!(got["wait_chain"].as_array().map(Vec::len), Some(1), "{got}");
+    assert!(got["how_to_name"]
+        .as_str()
+        .is_some_and(|t| t.contains("resolve_freeze.py")));
+    assert!(
+        source.asked.lock().unwrap().is_empty(),
+        "the symbol files were asked"
+    );
+}
+
 #[test]
 fn the_stacks_call_reads_and_waits_so_the_one_call_lock_is_not_held() {
     let source = Arc::new(Fake::new(Vec::new()));

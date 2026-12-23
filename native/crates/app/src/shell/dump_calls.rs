@@ -203,10 +203,28 @@ fn stacks(source: &dyn Source, running: &AtomicBool) -> Result<Value, CallError>
         ));
     }
     let _running = Running(running);
+    Ok(sample(source, true))
+}
+
+/// `program.stacks`' answer for Save Diagnostics' Running now (01 S254): the same sample,
+/// with the frames as the sample names them; the symbol files are not opened (the dialog
+/// reads Running now again on every selection change), so the answer says how to name the
+/// `module+0xoffset` frames with the build id.
+pub(crate) fn sample_now(source: &dyn Source) -> Value {
+    sample(source, false)
+}
+
+/// One sample of every thread as `program.stacks` answers it; `name_offsets`: the
+/// `module+0xoffset` frames are named from the symbol files beside the exe.
+fn sample(source: &dyn Source, name_offsets: bool) -> Value {
     let threads = source.threads();
     let wait_chain = source.wait_chain(&threads);
     let lock_waits = source.lock_waits();
-    let names = offset_names(source, &threads);
+    let names = if name_offsets {
+        offset_names(source, &threads)
+    } else {
+        HashMap::new()
+    };
     let mut unnamed_frames = false;
     let list: Vec<Value> = threads
         .iter()
@@ -245,7 +263,7 @@ fn stacks(source: &dyn Source, running: &AtomicBool) -> Result<Value, CallError>
     if !lock_waits.is_empty() {
         answer["lock_waits"] = json!(lock_waits);
     }
-    Ok(answer)
+    answer
 }
 
 /// The names the symbol files give the sample's `module+0xoffset` frames, by frame text: each

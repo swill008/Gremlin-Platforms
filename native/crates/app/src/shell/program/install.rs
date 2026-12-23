@@ -109,16 +109,19 @@ impl AppProgram {
     }
 
     /// Save Diagnostics (01 S126-S132, S212, S213): the program's facts and its device exports
-    /// (the Library's pack owners), this PC's names and Desktop, and the tracer for the
-    /// trace-first countdown.
+    /// (the Library's pack owners), the Running now file's reads (S254), this PC's names and
+    /// Desktop, the tracer for the trace-first countdown and how the last run ended (S251).
     pub(super) fn install_diagnostics(
         &self,
         runtime: &Runtime,
         pack_owners: Arc<crate::pack_owners::AppPackOwners>,
     ) {
-        let (Some(engine), Some(devices), Some(folders)) =
-            (runtime.engine(), runtime.devices(), self.folders.as_ref())
-        else {
+        let (Some(engine), Some(devices), Some(folders), Some(config)) = (
+            runtime.engine(),
+            runtime.devices(),
+            self.folders.as_ref(),
+            self.config.as_ref(),
+        ) else {
             return;
         };
         let source = crate::diag_source::ProgramDiagSource {
@@ -132,6 +135,14 @@ impl AppProgram {
             window_state: crate::diag_source::window_state(),
             version: self.version.clone(),
             pack_owners,
+            running: crate::diag_source::RunningNow {
+                diagnostics: crate::diag_source::diagnostics_dir(&self.user_folder),
+                reads: crate::diag_source::CallReads::program(
+                    Arc::downgrade(engine),
+                    Arc::clone(config) as _,
+                    self.test_mode(),
+                ),
+            },
         };
         let targets = Arc::new(crate::trace_targets::ProgramTraceTargets::new(
             Arc::clone(devices),
@@ -148,7 +159,8 @@ impl AppProgram {
                     trace::global().clone(),
                     targets,
                 )),
-            ),
+            )
+            .with_last_run(Arc::new(crate::previous_run::last_run_clean)),
         ));
     }
 

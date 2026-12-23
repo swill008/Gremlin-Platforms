@@ -115,6 +115,25 @@ fn a_clean_exit_removes_the_marker_and_the_next_start_is_clean() {
     let _ = fs::remove_dir_all(&dir);
 }
 
+/// 01 S251: Suggested asks the program's own record whether the last run ended cleanly.
+/// Fails on the old code: there was no `last_run_clean`, so Save Diagnostics always took the
+/// last run as clean.
+#[test]
+fn last_run_clean_follows_what_this_start_found() {
+    let left = logs("left-for-suggested");
+    fs::write(left.join(MARKER), "2026-12-22T10:00:00\npid 1\n").unwrap();
+    GLOBAL.start(&left, &SystemClock);
+    let after_a_crash = last_run_clean();
+    // Put the program's record back as a clean start finds it.
+    let fresh = logs("fresh-for-suggested");
+    GLOBAL.start(&fresh, &SystemClock);
+    GLOBAL.clean_exit();
+    assert!(!after_a_crash);
+    assert!(last_run_clean());
+    let _ = fs::remove_dir_all(&left);
+    let _ = fs::remove_dir_all(&fresh);
+}
+
 #[test]
 fn a_logs_folder_that_cannot_be_made_does_not_stop_the_start() {
     let dir = logs("blocked");

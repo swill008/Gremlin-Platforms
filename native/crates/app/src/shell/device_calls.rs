@@ -1009,6 +1009,17 @@ fn saved_list(text: &str, name: &str, errors: &mut Vec<String>) -> Option<Vec<Va
     }
 }
 
+/// `hidhide.state` as the call answers it without `devices`, over the program's own HidHide
+/// driver and lock and the saved setup in `config` (Save Diagnostics' Running now, 01 S254).
+pub(crate) fn hidhide_now(
+    engine: Arc<Engine>,
+    config: Arc<dyn ConfigOwner>,
+    test_mode: bool,
+) -> Result<Value, CallError> {
+    let parts = Parts::program(engine, None, None, config, test_mode);
+    hidhide_state(&parts, &Map::new())
+}
+
 fn hidhide_state(p: &Parts, args: &Map<String, Value>) -> Result<Value, CallError> {
     let driver = p.hidhide()?;
     // One open for all four settings (the driver allows one opener at a time), taken while the

@@ -32,6 +32,8 @@ use crate::test_mode::Engine;
 
 mod running;
 
+pub(crate) use running::{CallReads, RunningNow};
+
 /// `window_state.state_text()` (main thread); an `Err` is a failed read, which the report notes.
 pub(crate) type WindowStateFn = Arc<dyn Fn() -> Result<String, DiagError> + Send + Sync>;
 
@@ -180,6 +182,8 @@ pub(crate) struct ProgramDiagSource {
     pub version: String,
     /// The Library's Export / Import Device owners: the device exports are built over them.
     pub pack_owners: Arc<AppPackOwners>,
+    /// What the Running now file reads beside the engine and the logs (01 S254).
+    pub running: RunningNow,
 }
 
 /// `versions()`'s facts (D-J3-DIAG-VERSIONS: the Qt version, and the embedded Python's under
@@ -342,12 +346,8 @@ impl DiagSource for ProgramDiagSource {
     }
 
     fn running_now(&self) -> Vec<RunningSection> {
-        // `<data folder>/diagnostics`, beside the settings file (`crash.list`'s folder).
-        let diagnostics = self
-            .settings
-            .parent()
-            .map_or_else(|| self.logs.clone(), |data| data.join("diagnostics"));
-        running::sections(self.engine.upgrade().as_deref(), &self.logs, &diagnostics)
+        self.running
+            .sections(self.engine.upgrade().as_deref(), &self.logs)
     }
 
     fn window_screenshots(&self) -> Vec<Item> {
@@ -378,6 +378,12 @@ fn state_text(tracer: &trace::Tracer) -> String {
 /// `<data folder>/tester` (`input_tester_link.tester_dir`).
 pub(crate) fn tester_dir(data_folder: &Path) -> PathBuf {
     data_folder.join("tester")
+}
+
+/// `<data folder>/diagnostics`: the folder `support.bundle` writes its zips to, `program.dump`
+/// its dumps and the session recordings theirs; `crash.list` and the Running now file read it.
+pub(crate) fn diagnostics_dir(data_folder: &Path) -> PathBuf {
+    data_folder.join(gremlin_core::session_file::FOLDER)
 }
 
 #[cfg(test)]
