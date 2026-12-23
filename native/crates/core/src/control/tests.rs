@@ -715,14 +715,17 @@ type Seen = Arc<Mutex<Vec<(String, String, Value, String)>>>;
 fn watch(api: &ControlApi) -> Seen {
     let seen: Seen = Arc::new(Mutex::new(Vec::new()));
     let kept = seen.clone();
-    api.add_observer(Arc::new(move |call: &CallSeen<'_>| {
-        lock(&kept).push((
-            call.caller.to_string(),
-            call.call.to_string(),
-            call.args.clone(),
-            call.result.to_string(),
-        ));
-    }));
+    api.add_listening_observer(
+        Arc::new(|| true),
+        Arc::new(move |call: &CallSeen<'_>| {
+            lock(&kept).push((
+                call.caller.to_string(),
+                call.call.to_string(),
+                call.args.clone(),
+                call.result.to_string(),
+            ));
+        }),
+    );
     seen
 }
 
@@ -835,9 +838,12 @@ fn the_observer_is_told_the_time_the_call_took() {
     );
     let took = Arc::new(Mutex::new(None));
     let kept = took.clone();
-    api.add_observer(Arc::new(move |call: &CallSeen<'_>| {
-        *lock(&kept) = Some(call.took);
-    }));
+    api.add_listening_observer(
+        Arc::new(|| true),
+        Arc::new(move |call: &CallSeen<'_>| {
+            *lock(&kept) = Some(call.took);
+        }),
+    );
     api.dispatch("t.slow", None);
     assert_eq!(*lock(&took), Some(Duration::from_millis(40)));
 }
@@ -855,13 +861,16 @@ fn the_observer_runs_outside_the_one_call_lock_and_its_calls_are_not_told() {
     let weak = Arc::downgrade(&api);
     let inner = Arc::new(Mutex::new(Value::Null));
     let got = inner.clone();
-    api.add_observer(Arc::new(move |call: &CallSeen<'_>| {
-        if call.call == "t.text" {
-            if let Some(api) = weak.upgrade() {
-                *lock(&got) = api.dispatch("t.inner", None);
+    api.add_listening_observer(
+        Arc::new(|| true),
+        Arc::new(move |call: &CallSeen<'_>| {
+            if call.call == "t.text" {
+                if let Some(api) = weak.upgrade() {
+                    *lock(&got) = api.dispatch("t.inner", None);
+                }
             }
-        }
-    }));
+        }),
+    );
     let seen = watch(&api);
     api.dispatch("t.text", None);
     assert_eq!(lock(&inner)["result"], "inner");
@@ -874,7 +883,10 @@ fn the_observer_runs_outside_the_one_call_lock_and_its_calls_are_not_told() {
 #[test]
 fn a_panicking_observer_leaves_the_answer_and_the_other_observers() {
     let api = build(Arc::new(Mutex::new(true)), "v");
-    api.add_observer(Arc::new(|_: &CallSeen<'_>| panic!("observer test")));
+    api.add_listening_observer(
+        Arc::new(|| true),
+        Arc::new(|_: &CallSeen<'_>| panic!("observer test")),
+    );
     let seen = watch(&api);
     assert_eq!(api.dispatch("t.text", None)["result"], "plain");
     assert_eq!(lock(&seen).len(), 1);

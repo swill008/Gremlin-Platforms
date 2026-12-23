@@ -280,22 +280,22 @@ pub struct CallSeen<'a> {
     pub result: &'a str,
 }
 
-/// Told of each top-level call after it ran (see [`ControlApi::add_observer`]).
+/// Told of each top-level call after it ran (see [`ControlApi::add_listening_observer`]).
 pub type CallObserver = Arc<dyn Fn(&CallSeen<'_>) + Send + Sync>;
 
 /// An observer's "is it listening now" check (see [`ControlApi::add_listening_observer`]).
 pub type Listening = Arc<dyn Fn() -> bool + Send + Sync>;
 
-/// One added observer and, if it has one, its listening check.
+/// One added observer and its listening check.
 #[derive(Clone)]
 struct Watcher {
-    listening: Option<Listening>,
+    listening: Listening,
     observer: CallObserver,
 }
 
 impl Watcher {
     fn is_listening(&self) -> bool {
-        self.listening.as_ref().is_none_or(|on| on())
+        (self.listening)()
     }
 }
 
@@ -523,21 +523,13 @@ impl ControlApi {
     /// Adds an observer told of every top-level call after it ran (13 S138: the API row, a
     /// recording), on the calling thread, outside the one-call lock, before the after-answer
     /// work. It must not wait; a call it makes is not told to the observers. With none, a
-    /// call does one check and reads no clock. This observer always listens.
-    pub fn add_observer(&self, observer: CallObserver) {
-        self.push_watcher(Watcher {
-            listening: None,
-            observer,
-        });
-    }
-
-    /// As [`add_observer`](Self::add_observer), with a check of whether the observer is
-    /// listening now (13 S138, 01 S225). A call is timed and told only when some observer
-    /// listens; otherwise it does the one check and reads no clock. Only listening observers
-    /// are told. The check must be quick and must not wait.
+    /// call does one check and reads no clock. `listening` checks whether the observer
+    /// listens now (13 S138, 01 S225): a call is timed and told only when some observer
+    /// listens, and only listening observers are told. The check must be quick and must
+    /// not wait.
     pub fn add_listening_observer(&self, listening: Listening, observer: CallObserver) {
         self.push_watcher(Watcher {
-            listening: Some(listening),
+            listening,
             observer,
         });
     }
