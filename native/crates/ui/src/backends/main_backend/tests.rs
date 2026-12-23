@@ -204,11 +204,11 @@ impl ProgramPort for Program {
         lock(&self.log).iter().any(|l| l == "next_qml_debug:true")
     }
     fn qml_debug_restart_refusal(&self) -> String {
-        lock(&self.log)
-            .iter()
-            .any(|l| l == "refuse_restart")
-            .then(|| "refused".to_owned())
-            .unwrap_or_default()
+        if lock(&self.log).iter().any(|l| l == "refuse_restart") {
+            "refused".to_owned()
+        } else {
+            String::new()
+        }
     }
     fn set_next_start_qml_debug(&self, on: bool) {
         lock(&self.log).push(format!("next_qml_debug:{on}"));

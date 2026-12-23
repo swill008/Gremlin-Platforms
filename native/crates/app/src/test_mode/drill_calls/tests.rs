@@ -256,6 +256,7 @@ fn a_log_flood_writes_the_lines_asked_and_spreads_them_over_the_seconds() {
     }
 }
 
+#[cfg(feature = "qt")] // the program's log files (`crate::logs`) are built with the Qt program
 #[test]
 fn a_log_flood_reaches_the_system_log_file() {
     use ::log::Log;

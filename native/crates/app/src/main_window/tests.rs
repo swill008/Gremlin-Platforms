@@ -181,6 +181,7 @@ fn a_plug_or_unplug_reaches_the_window_and_the_run_follows_device_change_behavio
             script_path: Mutex::new(Vec::new()),
             restart_on_exit: Arc::default(),
             held: crate::layout_pages::HeldSlot::default(),
+            test_mode: false,
         }),
         config: Arc::clone(&w.config) as Arc<dyn ConfigOwner>,
         notices: Arc::clone(&w.notices),
