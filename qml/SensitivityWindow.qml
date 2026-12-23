@@ -722,10 +722,8 @@ ApplicationWindow {
                     Layout.fillHeight: true
                     contentWidth: availableWidth
                     clip: true
-                    // A scrollbar always shows while the steps don't fit
-                    // (D-SENS-SPACE); none when they do.
-                    ScrollBar.vertical.policy: _content.implicitHeight > _scroll.availableHeight
-                        ? ScrollBar.AlwaysOn : ScrollBar.AlwaysOff
+                    // The style's bar shows while the steps don't fit
+                    // (D-SENS-SPACE, 09 S195); none when they do.
                     ScrollBar.horizontal.policy: ScrollBar.AlwaysOff
                     // Room for the bar kept always, so it never covers the
                     // steps.

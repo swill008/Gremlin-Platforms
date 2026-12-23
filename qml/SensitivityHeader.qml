@@ -24,7 +24,7 @@ ColumnLayout {
             objectName: "sensitivityAxisName"
             // The name is the user's: never more than half the row (09 S196, T26);
             // cut with "…", the whole name in the tool tip.
-            Layout.maximumWidth: Math.max(Style.dp(160), parent.width * 0.5)
+            Layout.maximumWidth: Math.max(Style.dp(160), _header.width * 0.5)
             elide: Text.ElideRight
             ToolTip.visible: _axisNameHover.hovered && truncated
             ToolTip.text: text

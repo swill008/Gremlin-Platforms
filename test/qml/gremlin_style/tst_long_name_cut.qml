@@ -94,6 +94,31 @@ TestCase {
         compare(button.ToolTip.text, "Remove from " + longName)
     }
 
+    // Greyed, the tool tip is the reason first, then the whole name when it is cut.
+    function greyedBarFor(axis) {
+        var w = createTemporaryObject(winMaker, testCase,
+            { _axisName: axis, _model: { hasSensitivity: false, running: false, canSave: true } })
+        return createTemporaryObject(barMaker, w, { win: w, width: 900 })
+    }
+    function reasonOf(bar) {
+        for (var i = 0; i < bar.data.length; i++)
+            if (bar.data[i].hasOwnProperty("reason"))
+                return bar.data[i].reason
+        return null
+    }
+
+    function test_greyed_remove_tip_gives_the_reason_then_the_whole_cut_name() {
+        var reason = reasonOf(greyedBarFor(longName))
+        verify(reason !== null, "the greyed reason")
+        var parts = reason.split("\n")
+        compare(parts[0], "This axis has no saved sensitivity to remove.")
+        compare(parts[1], "Remove from " + longName)
+    }
+
+    function test_greyed_remove_tip_with_a_short_name_is_the_reason_only() {
+        compare(reasonOf(greyedBarFor("X Axis")), "This axis has no saved sensitivity to remove.")
+    }
+
     function test_remove_button_with_a_short_axis_name_is_whole_and_has_no_tip() {
         var button = barFor("X Axis")
         compare(button.text, "Remove from X Axis")
@@ -104,9 +129,6 @@ TestCase {
     }
 
     function test_header_cuts_a_long_axis_name_and_keeps_it_in_the_tip() {
-        // The header lays itself out in a loop once (Qt says "recursive rearrange"); the
-        // cut is what is checked here.
-        ignoreWarning(/Detected recursive rearrange/)
         var label = headerFor(longName)
         verify(label, "the axis name")
         compare(label.text, longName)

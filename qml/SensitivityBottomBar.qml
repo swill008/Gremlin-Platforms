@@ -50,11 +50,14 @@ RowLayout {
         text: "Remove from " + (win._axisName.length ? win._axisName : "this axis")
         onClicked: win.act("remove")
     }
-    // Greyed, the button gets no hover of its own: the reason is the tool tip.
+    // Greyed, the button gets no hover of its own: the reason is the tool tip, and
+    // when the name is cut the whole of it follows the reason (09 S196, T26).
     DisabledReason {
         target: _removeButton
-        reason: _model.running ? "Not while the profile runs."
-                               : "This axis has no saved sensitivity to remove."
+        reason: (_model.running ? "Not while the profile runs."
+                                : "This axis has no saved sensitivity to remove.")
+                + (_removeButton.width < _removeButton.implicitWidth
+                   ? "\n" + _removeButton.text : "")
     }
     Item { Layout.fillWidth: true }
     // With unsaved edits it asks first (onClosing).

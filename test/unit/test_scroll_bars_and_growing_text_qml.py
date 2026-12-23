@@ -46,16 +46,35 @@ def test_the_style_shows_the_bar_whenever_there_is_more_to_scroll() -> None:
 # style's rule with its own size test and a pixel of slack ("... height + 1").
 _BAR_HIDERS = re.compile(
     r"\bAsNeeded\b|scrollbarAlwaysVisible|policy\s*:[^\n]*[+]\s*1\b"
+    r"|policy\s*:[^\n{}]*\?|policy\s*:[^\n]*\n\s*\?"
 )
 
 
+# Exact-compare policies that re-decide the style's rule with a condition and agree with
+# it (the style already shows the bar when size < 1): per file, a ratchet like the one
+# below. Not fixed yet; none may be added, and a removed one lowers its count.
+_OWN_POLICY_KNOWN = {
+    "qml/ControlTree.qml": 1,
+    "qml/DialogDeviceInformation.qml": 1,
+    "qml/MessageLine.qml": 1,
+    "qml/RigPropsPanel.qml": 1,
+    "theme/Gremlin/Menus/ContextMenu.qml": 2,
+}
+
+
 def test_no_list_asks_for_the_bar_only_as_needed() -> None:
-    found = [
-        f"{path.relative_to(_ROOT).as_posix()}: {m.group(0).strip()[:60]}"
-        for path in _QML + sorted((_ROOT / "theme").glob("**/*.qml"))
-        for m in _BAR_HIDERS.finditer(_code(path))
-    ]
-    assert not found, f"lists that hide the bar until it is used: {found}"
+    found: dict[str, int] = {}
+    for path in _QML + sorted((_ROOT / "theme").glob("**/*.qml")):
+        name = path.relative_to(_ROOT).as_posix()
+        for m in _BAR_HIDERS.finditer(_code(path)):
+            found[name] = found.get(name, 0) + 1
+            if found[name] > _OWN_POLICY_KNOWN.get(name, 0):
+                raise AssertionError(
+                    f"{name}: a list hides the bar until used, or decides its own "
+                    f"policy: {m.group(0).strip()[:60]}"
+                )
+    stale = {n: c for n, c in _OWN_POLICY_KNOWN.items() if found.get(n, 0) < c}
+    assert not stale, f"fixed: lower these counts in _OWN_POLICY_KNOWN: {stale}"
 
 
 def test_the_scrolling_views_name_no_bar_policy_with_a_pixel_of_slack() -> None:
@@ -70,30 +89,46 @@ def test_the_scrolling_views_name_no_bar_policy_with_a_pixel_of_slack() -> None:
     )
     assert not _BAR_HIDERS.search("ScrollBar.vertical: ScrollBar {}")
     assert not _BAR_HIDERS.search("policy: ScrollBar.AlwaysOff")
+    # Any policy that decides for itself (a condition) is caught, whatever it tests.
+    assert _BAR_HIDERS.search(
+        "ScrollBar.vertical.policy: _content.implicitHeight > _scroll.availableHeight\n"
+        " ? ScrollBar.AlwaysOn : ScrollBar.AlwaysOff"
+    )
+    assert _BAR_HIDERS.search(
+        "policy: a.b > a.c ? ScrollBar.AlwaysOn : ScrollBar.AlwaysOff"
+    )
 
 
 # ---- growing text ----------------------------------------------------------------
 
-_CONTROL = re.compile(r"^(\s*)(Button|RadioButton|CheckBox|ComboBox|Label)\s*\{", re.M)
-# A text, a drop-down's shown text or its model built from something the user names
-# or from a list.
-_GROWS = re.compile(
-    r"^\s*(text|displayText|model)\s*:.*(\.join\(|\"\s*\+\s*\(?\s*"
-    r"(win|_page|_model|root|modelData)\b|\.map\()",
-    re.M,
+# Every button-like, check, switch, drop-down and label type: the program's own wrappers
+# (DangerButton, TooltipComboBox, LabelValueComboBox ...) end in the same words.
+_CONTROL = re.compile(
+    r"^(\s*)(\w*(?:Button|CheckBox|ComboBox|Switch|Label)|Label)\s*\{", re.M
 )
-# A real limit: a maximum, the room the layout gives, or a width taken from the
-# parent. A bare "width: <anything>" is no limit (it may be the text's own size).
+# A text, a drop-down's shown text or its model that is not a plain literal AND holds a
+# name, a title or a list (anything called ...name / ...title, or built with .join( or
+# .map(, or taken from a delegate's modelData): it can grow without end, so it needs a
+# limit. A literal (a quoted string, qsTr of one, a number) never grows past what was
+# written.
+_LITERAL = re.compile(
+    r'^\s*(?:qsTr\(\s*)?"(?:[^"\\]|\\.)*"\s*\)?\s*;?\s*$|^\s*-?[\d.]+\s*$|^\s*$'
+)
+_NAMING = re.compile(r"(?i)name|title|\.join\(|\.map\(|modelData|\blabel\b")
+_TEXT_LINE = re.compile(r"^\s*(?:text|displayText|model)\s*:(.*)$", re.M)
+# A real limit is a maximum width, or a width taken from the parent (a label's limit is
+# its cut, below). A fill or a preferred width is no limit (a preferred width is only
+# the starting size; a fill takes whatever the layout gives it), and neither is a bare
+# "width: <anything>" (it may be the text's own size).
 _LIMIT = re.compile(
-    r"Layout\.(maximum|preferred)Width|(?<![\w.])maximumWidth\b"
-    r"|Layout\.fillWidth\s*:\s*true"
+    r"Layout\.maximumWidth|(?<![\w.])maximumWidth\b"
     r"|(?<![\w.])width\s*:\s*(parent\.|Math\.min)"
 )
-# A label also has to cut or wrap its text, else it runs past the limit.
+# A label has to cut or wrap its text, else it runs past its room.
 _CUT = re.compile(r"\belide\s*:|\bwrapMode\s*:|\bmaximumLineCount\s*:")
 
 
-def _blocks(src: str) -> Iterator[tuple[str, str]]:
+def _blocks(src: str) -> Iterator[tuple[str, str, int]]:
     for match in _CONTROL.finditer(src):
         depth, i = 0, match.end() - 1
         while i < len(src):
@@ -104,41 +139,145 @@ def _blocks(src: str) -> Iterator[tuple[str, str]]:
                 if depth == 0:
                     break
             i += 1
-        yield match.group(2), src[match.start() : i + 1]
+        yield (
+            match.group(2),
+            src[match.start() : i + 1],
+            src.count("\n", 0, match.start()) + 1,
+        )
 
 
 def _own_lines(block: str) -> str:
-    # Only the control's own lines, not its children's.
-    return "\n".join(
-        line for line in block.splitlines() if not re.search(r"^\s*\w+\s*\{", line)
-    )
+    # Only the control's own lines, not its children's: a line counts when it starts
+    # directly inside the control's braces (a child's body is deeper).
+    own, depth = [], 0
+    for line in block.splitlines():
+        if depth == 1:
+            own.append(line)
+        depth += line.count("{") - line.count("}")
+    return "\n".join(own)
 
 
-def _block_problems(kind: str, block: str, where: str) -> list[str]:
+def _block_problems(kind: str, block: str, where: str, line: int = 0) -> list[str]:
     own = _own_lines(block)
-    if not _GROWS.search(own):
+    if not any(
+        not _LITERAL.match(m.group(1)) and _NAMING.search(m.group(1))
+        for m in _TEXT_LINE.finditer(own)
+    ):
         return []
     name = re.search(r'objectName\s*:\s*"([^"]+)"', block)
     label = name.group(1) if name else block.splitlines()[0].strip()
     problems = []
-    if not _LIMIT.search(own):
-        problems.append(f"{where}: {label}: no width limit")
-    elif kind == "Label" and not _CUT.search(own):
-        problems.append(f"{where}: {label}: a label with a limit but no elide or wrap")
+    if kind.endswith("Label"):
+        if not _CUT.search(own):
+            problems.append(f"{where}:{line}: {label}: no elide or wrap")
+    elif not _LIMIT.search(own):
+        problems.append(f"{where}:{line}: {label}: no width limit")
     return problems
 
 
 def _grow_problems(path: pathlib.Path) -> list[str]:
     return [
         problem
-        for kind, block in _blocks(_code(path))
-        for problem in _block_problems(kind, block, path.name)
+        for kind, block, line in _blocks(_code(path))
+        for problem in _block_problems(kind, block, path.name, line)
     ]
 
 
+# Controls the strict check found when it was widened (T26, 2026-12-23), not
+# fixed yet, per file: a ratchet. A file may not get MORE of them; when one is fixed
+# its count here must go down (the test fails on a stale number): the list only shrinks.
+# Not this job's files (LiveLogTrace*, WindowLogFiles, the Save Diagnostics pieces) have
+# their own fix jobs; their entries go when those land.
+_KNOWN_UNFIXED = {
+    "ConditionAction.qml": 1,
+    "ConfigGroup.qml": 1,
+    "ConfigSection.qml": 1,
+    "ControlTree.qml": 1,
+    "DeviceBindingsPage.qml": 1,
+    "DevicePackImportPage.qml": 1,
+    "DevicePackWarnDialog.qml": 1,
+    "DiagnosticsFileTree.qml": 2,
+    "DiagnosticsPrivacyBox.qml": 3,
+    "DialogAbout.qml": 1,
+    "DialogConfigureModule.qml": 2,
+    "DialogHelp.qml": 3,
+    "DialogManageModes.qml": 2,
+    "DialogOptions.qml": 2,
+    "DialogResetDevices.qml": 2,
+    "DialogSearch.qml": 1,
+    "DualAxisDeadzoneAction.qml": 3,
+    "ErrorDialog.qml": 1,
+    "InputViewerCard.qml": 2,
+    "LabelValueComboBox.qml": 1,
+    "LibraryBefore.qml": 1,
+    "LibraryBindings.qml": 2,
+    "LibraryCompare.qml": 1,
+    "LibraryListPane.qml": 2,
+    "LibraryPageActive.qml": 1,
+    "LibraryPageCopy.qml": 1,
+    "LibraryPageImport.qml": 2,
+    "LibraryPageOutput.qml": 3,
+    "LibraryPageSave.qml": 2,
+    "LibraryPageSwap.qml": 1,
+    "LibraryPageTidy.qml": 1,
+    "ListAppearancePanel.qml": 2,
+    "LogicalPage.qml": 2,
+    "MacroAction.qml": 1,
+    "MergeAxisAction.qml": 1,
+    "OptionActionSequenceOrdering.qml": 2,
+    "OptionDeviceMapLibrary.qml": 1,
+    "OptionHighlightSpeed.qml": 1,
+    "OptionLogLevel.qml": 1,
+    "OptionVoiceSettings.qml": 2,
+    "OscAddDialog.qml": 2,
+    "OscFeedbackSection.qml": 2,
+    "OscImportDialog.qml": 1,
+    "OscOutputTab.qml": 1,
+    "OscSetupTabs.qml": 1,
+    "OutputModuleView.qml": 3,
+    "PrintExportWindow.qml": 1,
+    "RigLayersPanel.qml": 2,
+    "RigPropsPanel.qml": 2,
+    "ScriptConfiguration.qml": 2,
+    "ScriptManager.qml": 1,
+    "SearchBox.qml": 1,
+    "SearchResultRow.qml": 1,
+    "SearchSidebar.qml": 1,
+    "SendOscAction.qml": 1,
+    "SensitivityCurveTools.qml": 1,
+    "SensitivitySliderRow.qml": 1,
+    "SensitivityStickReadouts.qml": 2,
+    "SensitivityWindowGraph.qml": 1,
+    "SidePanel.qml": 1,
+    "StatusDoneDialog.qml": 1,
+    "StatusPane.qml": 1,
+    "WhatsNewBanner.qml": 1,
+    "WindowDrivers.qml": 3,
+    "WindowScreenSaverMode.qml": 6,
+    "WindowWhatsNew.qml": 1,
+    "XboxPadCard.qml": 1,
+}
+
+
 def test_no_button_or_drop_down_text_grows_without_a_limit() -> None:
-    problems = [p for path in _QML for p in _grow_problems(path)]
-    assert not problems, problems
+    found: dict[str, list[str]] = {}
+    for path in _QML:
+        if problems := _grow_problems(path):
+            found[path.name] = problems
+    worse = {
+        name: probs
+        for name, probs in found.items()
+        if len(probs) > _KNOWN_UNFIXED.get(name, 0)
+    }
+    assert not worse, f"text that can grow without a limit: {worse}"
+    stale = {
+        name: (known, len(found.get(name, [])))
+        for name, known in _KNOWN_UNFIXED.items()
+        if len(found.get(name, [])) < known
+    }
+    assert not stale, (
+        f"fixed: lower these counts in _KNOWN_UNFIXED (known, now): {stale}"
+    )
 
 
 def test_the_user_named_texts_cut_with_dots_and_a_tool_tip() -> None:
@@ -243,3 +382,44 @@ def test_the_growth_check_catches_the_old_shapes() -> None:
     assert _block_problems("ComboBox", combo, "x")
     model = "ComboBox {\n model: rows.map(r => r.name)\n}"
     assert _block_problems("ComboBox", model, "x")
+
+
+def test_the_growth_check_catches_every_shape_it_missed_before() -> None:
+    # The original bug: the label holds only the name, with no literal before it.
+    assert _block_problems("Label", "Label {\n text: win._axisName\n}", "x")
+    assert _block_problems("Label", "Label {\n text: modelData.name\n}", "x")
+    assert _block_problems("Label", "Label {\n text: _row.title\n}", "x")
+    assert _block_problems("ComboBox", "ComboBox {\n model: names\n}", "x")
+    # Other control types: the program's own buttons, a switch, a tool button.
+    assert _block_problems(
+        "DangerButton", "DangerButton {\n text: win._axisName\n}", "x"
+    )
+    assert _block_problems("Switch", "Switch {\n text: row.title\n}", "x")
+    assert _block_problems("ToolButton", "ToolButton {\n text: modelData.name\n}", "x")
+    assert [
+        k for k, _, _ in _blocks("DangerButton {\n}\nSwitch {\n}\nTooltipComboBox {\n}")
+    ] == [
+        "DangerButton",
+        "Switch",
+        "TooltipComboBox",
+    ]
+    # A fill or a preferred width is no limit; a maximum, an elide or a wrap is.
+    combo = "ComboBox {\n model: names\n %s\n}"
+    assert _block_problems("ComboBox", combo % "Layout.fillWidth: true", "x")
+    assert _block_problems("ComboBox", combo % "Layout.preferredWidth: 200", "x")
+    assert not _block_problems("ComboBox", combo % "Layout.maximumWidth: 200", "x")
+    label = "Label {\n text: win._axisName\n %s\n}"
+    assert _block_problems("Label", label % "Layout.fillWidth: true", "x")
+    assert not _block_problems("Label", label % "elide: Text.ElideRight", "x")
+    assert not _block_problems("Label", label % "wrapMode: Text.WordWrap", "x")
+    # A literal text never grows.
+    assert not _block_problems("Label", 'Label {\n text: "Save"\n}', "x")
+    assert not _block_problems("Button", 'Button {\n text: qsTr("Close")\n}', "x")
+
+
+def test_a_childs_limit_is_not_the_controls_limit() -> None:
+    # The maximum belongs to the child Item, not to the label that holds the name.
+    block = "Label {\n text: win._axisName\n Item {\n  Layout.maximumWidth: 100\n }\n}"
+    assert _block_problems("Label", block, "x")
+    outer = "ComboBox {\n model: names\n delegate: Item {\n  width: parent.width\n }\n}"
+    assert _block_problems("ComboBox", outer, "x")
