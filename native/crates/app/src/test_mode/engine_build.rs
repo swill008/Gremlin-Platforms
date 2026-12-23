@@ -79,7 +79,10 @@ impl Engine {
             live,
             own_pads,
         } = drivers;
-        let input = InputThread::new(Arc::clone(&clock));
+        // The heartbeat is real time in both modes (01 S113): the watchdog and `threads.list`
+        // read it on the program's clock, and test mode's fake clock moves only on
+        // `test.step_clock` (13 S32), so a stall on it would never show (to-do 248).
+        let input = InputThread::with_heartbeat_clock(Arc::clone(&clock), Arc::new(SystemClock));
         let (queue, receiver) = event_queue(QUEUE_CAPACITY);
         let pump_wake = queue.clone();
         source.start(queue).map_err(|e| e.to_string())?;

@@ -59,13 +59,12 @@ const AREA_MAIN: &str = "Main window";
 /// The window events' area for the input thread.
 const AREA_INPUT: &str = "Input thread";
 
-/// The input thread's heartbeat.
+/// The input thread's heartbeat. Only its silence is read, a length of time on the
+/// heartbeat's own clock, never a time on it: that clock need not be the watchdog's.
 pub trait Heartbeat: Send + Sync {
     fn is_running(&self) -> bool;
     /// Time since the latest beat (zero when not running).
     fn silent_for(&self) -> Duration;
-    /// The clock's monotonic time of the latest beat.
-    fn last_beat(&self) -> Option<Duration>;
 }
 
 impl<E: Send + 'static> Heartbeat for InputThread<E> {
@@ -74,9 +73,6 @@ impl<E: Send + 'static> Heartbeat for InputThread<E> {
     }
     fn silent_for(&self) -> Duration {
         InputThread::silent_for(self)
-    }
-    fn last_beat(&self) -> Option<Duration> {
-        InputThread::last_beat(self)
     }
 }
 
@@ -170,8 +166,7 @@ impl Shared {
         }
         if let Some(since) = stalled_since {
             if silent < self.threshold {
-                let beat = input.last_beat().unwrap_or_else(|| self.now());
-                let took = beat.saturating_sub(since);
+                let took = self.now().saturating_sub(silent).saturating_sub(since);
                 let text = format!("Input thread responding again after {} s", secs(took));
                 self.reporter
                     .note(AREA_INPUT, &format!("stall ended after {} s", secs(took)));

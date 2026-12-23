@@ -508,6 +508,32 @@ def test_test_stall_makes_the_window_thread_busy_while_other_calls_answer(
     ), ping
 
 
+def test_test_stall_on_the_input_thread_silences_its_heartbeat_in_real_time(
+    program: Program,
+) -> None:
+    """To-do 248 (01 S113, 13 S91): while the drill holds the input thread, its
+    heartbeat's silence grows in real time. Fails on the old code: the heartbeat was
+    read on the fake clock, which only test.step_clock moves, so silent_ms stayed 0
+    and Log When Not Responding never saw an input stall."""
+    other = _second_client(program)
+    answers: list[Any] = []
+    try:
+        worker = threading.Thread(
+            target=lambda: answers.append(
+                program.call("test.stall", thread="input", ms=2000)
+            )
+        )
+        worker.start()
+        time.sleep(1.2)
+        listed = other.call("threads.list")
+        worker.join(timeout=15)
+    finally:
+        other.close()
+    assert answers == [{"thread": "input", "ms": 2000}]
+    assert listed["input"]["running"] is True, listed["input"]
+    assert (listed["input"]["silent_ms"] or 0) >= 700, listed["input"]
+
+
 def test_test_stall_refuses_a_bad_thread_and_a_bad_time(program: Program) -> None:
     _refused(program, "bad_args", "test.stall", thread="gpu", ms=100)
     for bad in (0, 30001):

@@ -81,9 +81,6 @@ impl Heartbeat for FakeInput {
     fn silent_for(&self) -> Duration {
         self.clock.monotonic().saturating_sub(*lock(&self.beat))
     }
-    fn last_beat(&self) -> Option<Duration> {
-        Some(*lock(&self.beat))
-    }
 }
 
 struct Rig {

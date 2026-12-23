@@ -9,11 +9,13 @@
 
 use std::time::{Duration, Instant};
 
+use gremlin_core::clock::{ShiftedClock, SystemClock};
 use gremlin_core::trace::{self, Row};
 
 use super::*;
 use crate::test_mode::control_api;
 use crate::test_mode::tests::engine;
+use crate::watchdog::{Reporter, Watchdog};
 
 const WAIT: Duration = Duration::from_secs(10);
 
@@ -122,6 +124,94 @@ fn an_input_stall_keeps_the_input_thread_busy_while_other_calls_are_answered() {
     assert!(
         engine.input.wait_idle(WAIT),
         "the input thread is free again"
+    );
+}
+
+/// The watchdog's system.log lines, kept; the rest of a report is left empty here.
+#[derive(Default)]
+struct Warnings(Mutex<Vec<String>>);
+
+impl Warnings {
+    /// The lines about the input thread.
+    fn input(&self) -> Vec<String> {
+        lock(&self.0)
+            .iter()
+            .filter(|line| line.starts_with("Input thread"))
+            .cloned()
+            .collect()
+    }
+}
+
+impl Reporter for Warnings {
+    fn warn(&self, text: &str) {
+        lock(&self.0).push(text.to_owned());
+    }
+    fn note(&self, _area: &str, _text: &str) {}
+    fn event(&self, _text: &str) {}
+    fn thread_stacks(&self) -> String {
+        String::new()
+    }
+    fn main_thread_blocks(&self) -> Vec<String> {
+        Vec::new()
+    }
+    fn recent_block(&self) -> String {
+        String::new()
+    }
+}
+
+/// To-do 248 (01 S113, 13 S144, 13 S91): in test mode `test.stall {thread: input}` is an
+/// input stall to Log When Not Responding. The watchdog runs on the program's clock as
+/// `shell/program.rs` makes it in test mode (real time), here with a 1 s limit (twice the idle
+/// loop's beat); while the drill holds the input thread, the heartbeat's silence (`silent_ms`
+/// in `threads.list` and `program.ping`) grows past it, one "Input thread not responding" dump
+/// is written, and one "responding again" once the drill ends. Fails on the old code: the
+/// heartbeat was stamped and read on the fakes' clock, which only `test.step_clock` moves, so
+/// its silence stayed 0 and nothing was written.
+#[test]
+fn an_input_stall_drill_is_reported_by_the_watchdog_on_the_programs_clock() {
+    const LIMIT: Duration = Duration::from_secs(1);
+    let (engine, _dir) = engine("drills-input-watchdog");
+    let api = control_api(&engine, "test");
+    let warnings = Arc::new(Warnings::default());
+    let program_clock: Arc<dyn Clock> = Arc::new(ShiftedClock::new(Arc::new(SystemClock)));
+    let dog = Watchdog::with_threshold(
+        program_clock,
+        Arc::clone(&warnings) as Arc<dyn Reporter>,
+        LIMIT,
+    );
+    let heartbeat = engine.input_heartbeat();
+    dog.watch_input(Arc::clone(&heartbeat));
+    dog.apply_wanted(true);
+    let call = dispatch_apart(&api, "test.stall", json!({"thread": "input", "ms": 2500}));
+    let mut loudest = Duration::ZERO;
+    let deadline = Instant::now() + WAIT;
+    while !call.is_finished() && Instant::now() < deadline {
+        // The window thread answers throughout: only the input thread is held.
+        dog.beat();
+        loudest = loudest.max(heartbeat.silent_for());
+        std::thread::sleep(Duration::from_millis(20));
+    }
+    let answer = call.join().expect("the call ended");
+    assert_eq!(answer["ok"], json!(true), "{answer}");
+    assert!(
+        loudest >= LIMIT,
+        "the heartbeat fell silent while the drill held the thread: {loudest:?}"
+    );
+    let deadline = Instant::now() + WAIT;
+    while warnings.input().len() < 2 && Instant::now() < deadline {
+        dog.beat();
+        std::thread::sleep(Duration::from_millis(20));
+    }
+    dog.apply_wanted(false);
+    let input = warnings.input();
+    assert_eq!(input.len(), 2, "one dump, then one recovery: {input:?}");
+    assert!(
+        input[0].starts_with("Input thread not responding for "),
+        "{input:?}"
+    );
+    assert!(
+        input[1].starts_with("Input thread responding again after "),
+        "{input:?}"
     );
 }
 
