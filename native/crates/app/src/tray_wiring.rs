@@ -129,6 +129,12 @@ pub(crate) fn read() -> Option<String> {
     (tray != 0).then(|| gremlin_ui::system_tray::system_tray_read(tray))
 }
 
+/// Whether the tray icon is there: `--start-minimized` goes to the tray only then (01 S194).
+pub(crate) fn icon_shown() -> bool {
+    let tray = TRAY.load(Ordering::SeqCst);
+    tray != 0 && gremlin_ui::system_tray::system_tray_get(tray, "icon_present") == 1
+}
+
 /// The program quit: the tray icon, its window and the native filter go.
 pub(crate) fn release() {
     let tray = TRAY.swap(0, Ordering::SeqCst);

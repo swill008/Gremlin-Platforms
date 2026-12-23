@@ -55,6 +55,8 @@ void gremlin_ui_st_install_filters(uint64_t glue);
 // Its state; -1 when the window is gone.
 int32_t gremlin_ui_st_visibility(uint64_t glue);
 int32_t gremlin_ui_st_is_visible(uint64_t glue);
+// 1 when the window's own states hold Maximized (also while hidden), 0 when not; -1 when gone.
+int32_t gremlin_ui_st_placed_maximized(uint64_t glue);
 // setVisibility / hide / raise / requestActivate; false when the window is gone.
 bool gremlin_ui_st_set_visibility(uint64_t glue, int32_t mode);
 bool gremlin_ui_st_hide(uint64_t glue);

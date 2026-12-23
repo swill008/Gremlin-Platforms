@@ -118,7 +118,13 @@ void gremlin_ui_place_window_set(std::size_t window, int32_t op, int64_t a, int6
     case 3: w->setMinimumWidth(static_cast<int>(a)); break;
     case 4: w->setMinimumHeight(static_cast<int>(a)); break;
     case 5: w->setWidth(static_cast<int>(a)); break;
-    case 7: w->setVisibility(QWindow::Minimized); break; // Backend.minimize (--start-minimized)
+    // The start's one show of the main window (01 S79, S194), placed while hidden: 7 minimized,
+    // keeping a maximized state for when it is restored; 8 in the state it was placed in.
+    case 7:
+        w->setWindowStates((w->windowStates() & Qt::WindowMaximized) | Qt::WindowMinimized);
+        w->setVisible(true);
+        break;
+    case 8: w->setVisible(true); break;
     default: w->setHeight(static_cast<int>(a)); break;
     }
 }

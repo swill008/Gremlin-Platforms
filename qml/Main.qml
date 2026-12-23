@@ -108,7 +108,9 @@ ApplicationWindow {
     // WindowPlacement sets the saved or default size at startup.
     width: 1400
     height: 900
-    visible: true
+    // Made hidden and placed while hidden (_windowPlacement.restore below); the start shows it
+    // once, in its saved state (start_steps.rs show_main_window; 01 S79, S194).
+    visible: false
     id: _root
 
     property string lastSaveText: ""

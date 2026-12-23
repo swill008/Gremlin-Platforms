@@ -570,6 +570,15 @@ int32_t gremlin_ui_st_is_visible(uint64_t glue)
     return window == nullptr ? -1 : (window->isVisible() ? 1 : 0);
 }
 
+int32_t gremlin_ui_st_placed_maximized(uint64_t glue)
+{
+    QWindow* window = glue_of(glue)->m_window.data();
+    if (window == nullptr) {
+        return -1;
+    }
+    return window->windowStates().testFlag(Qt::WindowMaximized) ? 1 : 0;
+}
+
 bool gremlin_ui_st_set_visibility(uint64_t glue, int32_t mode)
 {
     QWindow* window = glue_of(glue)->m_window.data();

@@ -131,7 +131,7 @@ pub mod qobject {
     impl cxx_qt::Initialize for WindowPlacement {}
 }
 
-use std::sync::Arc;
+use std::sync::{Arc, Mutex, PoisonError};
 
 use cxx_qt_lib::QString;
 
@@ -258,11 +258,22 @@ fn store(what: &str) -> Option<BackendStore> {
     be.map(BackendStore)
 }
 
+/// The screens every placement goes by instead of Qt's (a test copy's `--test-screen`, 13 S136);
+/// none in normal use.
+static PLACED_BY: Mutex<Option<Arc<dyn Host + Send + Sync>>> = Mutex::new(None);
+
+/// Test mode's `--test-screen` (13 S136): every window placed from now on (the main window and
+/// each tool window as it opens) goes by `host`'s screens instead of Qt's. The start calls it
+/// once, before `Main.qml` loads, and only in test mode.
+pub fn place_by(host: Arc<dyn Host + Send + Sync>) {
+    *PLACED_BY.lock().unwrap_or_else(PoisonError::into_inner) = Some(host);
+}
+
 /// Runs `f` on a window from QML; nothing for a null one (`if window is None`).
 fn with_window(
     what: &str,
     window: *mut QObject,
-    f: impl FnOnce(&BackendStore, &QtHost, &QtWindow),
+    f: impl FnOnce(&BackendStore, &dyn Host, &QtWindow),
 ) {
     if window.is_null() {
         return;
@@ -275,10 +286,19 @@ fn with_window(
     let Some(store) = store(what) else {
         return;
     };
-    let host = QtHost {
-        backend: store.0.clone(),
-    };
-    f(&store, &host, &QtWindow(address));
+    let placed_by = PLACED_BY
+        .lock()
+        .unwrap_or_else(PoisonError::into_inner)
+        .clone();
+    match placed_by {
+        Some(host) => f(&store, &*host, &QtWindow(address)),
+        None => {
+            let host = QtHost {
+                backend: store.0.clone(),
+            };
+            f(&store, &host, &QtWindow(address));
+        }
+    }
 }
 
 /// `window_placement.save_window(window)` for the window at `address` (the tray's call).
@@ -288,9 +308,15 @@ pub fn save_window_at(address: usize) {
     });
 }
 
-/// `Backend.minimize()` for the window at `address`: its visibility becomes Minimized (the
-/// start's `--start-minimized`).
-pub fn minimize_window_at(address: usize) {
+/// The start's one show of the main window at `address`, placed while hidden (01 S79): in the
+/// state it was placed in, normal or maximized.
+pub fn show_placed_window_at(address: usize) {
+    qobject::place_window_set(address, 8, 0, 0, 0, 0);
+}
+
+/// The start's one show of the main window at `address` with `--start-minimized` (S194):
+/// minimized, never shown first; restored, it comes back maximized when it was placed so.
+pub fn show_minimized_window_at(address: usize) {
     qobject::place_window_set(address, 7, 0, 0, 0, 0);
 }
 

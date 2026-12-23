@@ -68,6 +68,8 @@ pub mod ffi {
         fn st_visibility(glue: u64) -> i32;
         #[cxx_name = "gremlin_ui_st_is_visible"]
         fn st_is_visible(glue: u64) -> i32;
+        #[cxx_name = "gremlin_ui_st_placed_maximized"]
+        fn st_placed_maximized(glue: u64) -> i32;
         #[cxx_name = "gremlin_ui_st_set_visibility"]
         fn st_set_visibility(glue: u64, mode: i32) -> bool;
         #[cxx_name = "gremlin_ui_st_hide"]
@@ -342,6 +344,14 @@ impl ffi::SystemTray {
 
     fn win_is_visible(&self) -> Step<bool> {
         match ffi::st_is_visible(self.glue()) {
+            v if v < 0 => Err(Fail::Gone),
+            v => Ok(v == 1),
+        }
+    }
+
+    /// Whether the window's own states say maximized (a hidden window placed maximized).
+    fn win_placed_maximized(&self) -> Step<bool> {
+        match ffi::st_placed_maximized(self.glue()) {
             v if v < 0 => Err(Fail::Gone),
             v => Ok(v == 1),
         }
@@ -723,6 +733,12 @@ impl ffi::SystemTray {
             ffi::st_install_filters(glue);
             let _ = be.set_tray_reader(address);
             let mode = self.win_visibility()?;
+            if mode == rules::HIDDEN {
+                // Made hidden and placed (01 S79): shown again from the tray, it takes the state
+                // it was placed in, not Windowed.
+                let maximized = self.win_placed_maximized()?;
+                self.st().last_mode = rules::placed_mode(maximized);
+            }
             self.window_mode_changed(mode)
         })();
         if let Err(fail) = result {

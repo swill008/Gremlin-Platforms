@@ -521,6 +521,9 @@ impl Program for AppProgram {
         super::window_place_calls::register_facts(Arc::new(
             gremlin_ui::window_plumbing::tools::qt::QtPlace,
         ));
+        // A test copy on a named screen (13 S136) places every window on it, from the main
+        // window (below, as Main.qml loads) on; test mode only, never in normal use.
+        self.place_on_test_screen();
         if let Some(folders) = self.folders.as_ref() {
             crate::env_wiring::wire(gremlin_core::facts::global(), &folders.logs_dir());
         }
@@ -652,6 +655,16 @@ impl Program for AppProgram {
             if roots <= 0 {
                 self.runtime = Some(runtime);
                 return Err(StartupError::new("The main window couldn't load.", errors));
+            }
+            // The main window's one show (01 S79, S194): Main.qml made it hidden and placed it,
+            // the command line ran and the tray is made; before the event loop runs.
+            if window != 0 {
+                let how = start_steps::start_show(
+                    &start_args,
+                    start_steps::minimize_to_tray(&config),
+                    crate::tray_wiring::icon_shown(),
+                );
+                start_steps::show_main_window(how, &mut start_window::MainShow(window));
             }
         }
         // The doctor's checks (01 S236, S237), with or without the control API: Save
