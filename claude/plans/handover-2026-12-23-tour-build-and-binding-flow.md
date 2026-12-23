@@ -219,3 +219,28 @@ Design it now, so that it can join "one large run".
   pictures folder and the to-do 249 lines. The lead no longer carries decision A.
 - Next for the lead: unchanged from section 2 (read results, merge in small groups, compile check, wave 2, build, tests,
   picture compare, show the user).
+
+## 9. State at 10:02 (read first after a compaction)
+
+- **Wave 1 is finished** (all 11 agents of run wf_240b9a0c-9cf, 08:49-09:24). Merged into mem/tools, compile-checked
+  and tested: GROW-SCROLL, NAMES-DOCTOR, PRIV, DIAG-CORE, ROWLOOKUP, LOGS-CORE, LOGS-UI (lead compile fixes f8e1819af:
+  new `app/src/log_settings.rs`; ed2cf97c5 safe-save guard entry; 1cbe14a8d finished a conflict that a CRLF slip had
+  committed with its markers).
+- **Not merged yet, each being joined by a fixer** (the halves were written to different interfaces):
+  - Save Diagnostics: branch `tour/diag-fix` (worktree `tour-diag-fix`) = DIAG-UI joined to DIAG-CORE (DIAG-FIX), then
+    REVIEW-DIAG found 2 blockers + 10 should-fix (`E:\Claude\claude\s\386170182178\scratchpad\review_diag.md`). Round 2
+    (workflow wf_d334ea9e-c7e, task wsx81ccwv, from 10:00): DIAG-FIX2 on `tour/diag-fix` (zip and dialog, build folder
+    split-rust2) and DIAG-RUNNING on `tour/diag-running` (worktree `tour-diag-running`, Running now's sections, the
+    Health section's privacy scope, last-run wiring; build folder j3b), then REVIEW-DIAG2 over both. Merge both into
+    mem/tools after that review.
+  - Trace tab: branch `tour/trace-fix` (worktree `tour-trace-fix`) = TRACE-CORE + TRACE-UI joined on top of the LOGS pair
+    (workflow wf_102579c5-db1, task w489ygesp, from 09:26; build folder split-rust1), then REVIEW-TRACE.
+  - At the last merge: the `trace_window::Device` literal in `ui/src/backends/diagnostics/tests.rs` needs
+    `connected: true, last_seen: None` (TRACE-UI's new fields; the diag fixers don't own that change).
+- **Wave 2 (wording)** is planned in the contract (section "Wave 2", 77226f7b4): seven groups and the API rename table.
+  It starts once diag and trace are merged.
+- **Follow-ups from every report:** `claude/plans/2026-12-23-tour-build-followups.md` (lead wiring, living documents,
+  things to show the user at the picture compare, recorded-not-built).
+- **Small decisions by the lead, told to the user:** the API rename table; Clear Log is enabled only when trace.log has
+  content; a failed privacy check says "The privacy check couldn't run: <reason>.".
+- Watchers: `scratchpad\watch_fixers.py` (3-minute heartbeat). The old run's results were read from its journal.
