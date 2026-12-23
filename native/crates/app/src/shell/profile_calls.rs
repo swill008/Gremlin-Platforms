@@ -111,18 +111,18 @@ fn register_over(
     let run = Arc::clone(&parts);
     api.register(
         "run.start",
-        CallSpec::new("Runs the open profile.").timeout(LONG),
+        CallSpec::new("Starts the open profile.").timeout(LONG),
         Arc::new(move |_| run_set(&run, true)),
     );
     let stop = Arc::clone(&parts);
     api.register(
         "run.stop",
-        CallSpec::new("Stops the Run.").timeout(LONG),
+        CallSpec::new("Stops the profile.").timeout(LONG),
         Arc::new(move |_| run_set(&stop, false)),
     );
     api.register(
         "state",
-        CallSpec::new("Version, profile, Run state, mode, tracing, Health count.").main_thread(),
+        CallSpec::new("Version, profile, whether the profile is running, mode, tracing, Health count.").main_thread(),
         Arc::new(move |_| Ok(state(&p))),
     );
     api.register(
