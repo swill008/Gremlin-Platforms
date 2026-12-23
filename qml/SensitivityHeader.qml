@@ -22,7 +22,7 @@ ColumnLayout {
         spacing: Style.dp(28)
         Label {
             objectName: "sensitivityAxisName"
-            // The name is the user's: never more than half the row (01 S196, T26);
+            // The name is the user's: never more than half the row (09 S196, T26);
             // cut with "…", the whole name in the tool tip.
             Layout.maximumWidth: Math.max(Style.dp(160), parent.width * 0.5)
             elide: Text.ElideRight

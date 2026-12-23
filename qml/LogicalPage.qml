@@ -654,6 +654,7 @@ Item {
                 Layout.fillHeight: true
                 contentHeight: _hwCol.childrenRect.height
                 clip: true
+                ScrollBar.vertical: ScrollBar {}
                 Column {
                     id: _hwCol
                     width: parent.width

@@ -122,10 +122,7 @@ ColumnLayout {
                     contentHeight: _modeFlow.implicitHeight
                     clip: true
                     boundsBehavior: Flickable.StopAtBounds
-                    ScrollBar.vertical: ScrollBar {
-                        policy: _modeScroll.contentHeight > _modeScroll.height + 1
-                                ? ScrollBar.AlwaysOn : ScrollBar.AlwaysOff
-                    }
+                    ScrollBar.vertical: ScrollBar {}
                     Flow {
                         id: _modeFlow
                         width: _modeScroll.width - Style.dp(14)

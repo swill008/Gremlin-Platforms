@@ -6,6 +6,7 @@
 // to the InputTesterModel context property `tester`; reads only.
 
 import QtQuick
+import QtQuick.Controls
 import QtQuick.Layouts
 import QtQuick.Window
 
@@ -362,6 +363,7 @@ Window {
                         clip: true
                         contentHeight: _listCol.implicitHeight
                         boundsBehavior: Flickable.StopAtBounds
+                        ScrollBar.vertical: ScrollBar {}
 
                         Column {
                             id: _listCol
@@ -586,6 +588,7 @@ Window {
                     clip: true
                     contentHeight: _cards.implicitHeight
                     boundsBehavior: Flickable.StopAtBounds
+                    ScrollBar.vertical: ScrollBar {}
 
                     GridLayout {
                         id: _cards
@@ -623,6 +626,7 @@ Window {
                     clip: true
                     contentHeight: _detailCol.implicitHeight + Style.dp(28)
                     boundsBehavior: Flickable.StopAtBounds
+                    ScrollBar.vertical: ScrollBar {}
 
                     ColumnLayout {
                         id: _detailCol
@@ -760,6 +764,7 @@ Window {
                             contentHeight: rowCount * rowH
                             boundsBehavior: Flickable.StopAtBounds
                             interactive: rowCount > shownRows
+                            ScrollBar.vertical: ScrollBar {}
 
                             // Brings button `index` (0-based) into view.
                             function showButton(index) {

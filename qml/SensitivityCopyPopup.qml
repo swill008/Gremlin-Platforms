@@ -31,6 +31,14 @@ Popup {
         Label {
             objectName: "sensitivityCopyTitle"
             Layout.bottomMargin: Style.dp(4)
+            // The axis name is the user's: never past the popup (09 S196, T26);
+            // cut with "…", the whole title in the tool tip.
+            Layout.fillWidth: true
+            Layout.maximumWidth: _copyPopup.availableWidth
+            elide: Text.ElideRight
+            ToolTip.visible: _copyTitleHover.hovered && truncated
+            ToolTip.text: text
+            HoverHandler { id: _copyTitleHover }
             text: "Copy " + (win._axisName.length ? win._axisName : "this axis") + "'s settings to:"
             font.bold: true
             color: Style.fgStrong

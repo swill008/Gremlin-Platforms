@@ -16,7 +16,7 @@ T.ScrollBar {
     implicitHeight: Math.max(implicitBackgroundHeight + topInset + bottomInset,
                              implicitContentHeight + topPadding + bottomPadding)
 
-    // Shown whenever there is something to scroll (01 S195, T8), whatever the
+    // Shown whenever there is something to scroll (09 S195, T8), whatever the
     // policy: never only while in use, so rows below the fold are never silently
     // hidden. A view that fits draws nothing. Only AlwaysOff hides it.
     visible: control.policy !== T.ScrollBar.AlwaysOff && control.size < 1.0
@@ -39,7 +39,6 @@ T.ScrollBar {
         implicitHeight: control.interactive ? Style.dp(12): Style.dp(6)
 
         color: (Style.isDarkMode ? control.U.Universal.chromeLowColor : Style._light.scroll)
-        visible: control.size < 1.0
         opacity: 0.0
     }
 

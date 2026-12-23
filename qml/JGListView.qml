@@ -10,7 +10,7 @@ ListView {
     // Prevent content being shown outside the widget's bounds.
     clip: true
 
-    // The style's bar: shown whenever there is more to scroll (01 S195).
+    // The style's bar: shown whenever there is more to scroll (09 S195).
     ScrollBar.vertical: ScrollBar {}
     // Disable mobile device scrolling behaviors.
     flickableDirection: Flickable.VerticalFlick

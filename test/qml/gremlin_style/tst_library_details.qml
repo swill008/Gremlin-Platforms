@@ -365,7 +365,10 @@ TestCase {
             many.push({ text: "Saved " + i, at: "2026-12-18" })
         var view = createTemporaryObject(overviewMaker, testCase, { details: { kind: "device", key: "d", activity: many }, contents: { ok: true } })
         waitForRendering(view)
-        compare(view.ScrollBar.vertical.policy, ScrollBar.AlwaysOn)
+        // 09 S195: a bar whenever there is more to scroll (the style's rule), no policy asked.
+        verify(view.contentHeight > view.height, "the list has more than it shows")
+        verify(view.ScrollBar.vertical.size < 1.0)
+        verify(view.ScrollBar.vertical.visible, "the scroll bar is shown")
         view.positionViewAtEnd()
         verify(texts(view).indexOf("Saved 39") >= 0)
     }

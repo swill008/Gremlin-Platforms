@@ -6,6 +6,7 @@
 // warnings, copy, open its folder. Reads only.
 
 import QtQuick
+import QtQuick.Controls
 import QtQuick.Layouts
 
 import Gremlin.Style
@@ -210,6 +211,7 @@ Rectangle {
                 clip: true
                 boundsBehavior: Flickable.StopAtBounds
                 model: _logs.lines
+                ScrollBar.vertical: ScrollBar {}
                 // A user scroll away from the end stops Follow.
                 onMovementEnded: if (tester.logFollow && !atYEnd) tester.logFollow = false
 
