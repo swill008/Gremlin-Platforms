@@ -8,17 +8,16 @@
 #![allow(clippy::unwrap_used, clippy::expect_used, reason = "test code")]
 
 use std::path::PathBuf;
-use std::sync::{Arc, Mutex};
+use std::sync::Arc;
 
 use super::*;
 use crate::clock::SystemClock;
 use crate::config::Config;
 use crate::history::{FolderFiles, HistoryFiles};
 use crate::sync::lock;
-use crate::trace::{Line, FILE};
-
-/// The program's tracer is one for the whole test run: these tests take turns with it.
-static GLOBAL_TRACER: Mutex<()> = Mutex::new(());
+// The program's tracer is one for the whole test run: these tests take turns with it, with
+// every other test of the crate that switches it (the User actions row's turned it off).
+use crate::trace::{Line, FILE, GLOBAL_TEST_TURN as GLOBAL_TRACER};
 
 /// The program's tracer on with the Files row selected; cleared and off again at the end.
 struct FilesRowOn;

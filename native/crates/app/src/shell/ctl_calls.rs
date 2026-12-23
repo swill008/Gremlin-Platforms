@@ -1323,6 +1323,11 @@ fn log_lines(p: &Parts, args: &Map<String, Value>) -> Result<Value, CallError> {
         answer["file"] = json!(path.display().to_string());
         return Ok(answer);
     }
+    if which == "trace" {
+        // The trace's lines written before the call are on disk first (the writer's queue,
+        // bounded; this call runs on the control thread, never the window's).
+        gremlin_core::trace::global().file_sync();
+    }
     let path = log_calls::log_path(&dir, which);
     Ok(json!({"file": path.display().to_string(), "lines": tail(&path, count)}))
 }

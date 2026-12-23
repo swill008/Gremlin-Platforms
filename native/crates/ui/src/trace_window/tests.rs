@@ -73,6 +73,10 @@ struct State {
     qt_outside: bool,
     rows: BTreeSet<String>,
     clear_error: String,
+    /// The finished Clear Log's result, not taken yet (`take_clear_result`).
+    cleared: Option<String>,
+    /// Clear Log is left running: its result comes when the test says (the writer is busy).
+    clear_later: bool,
     devices: Vec<Device>,
     targets: HashMap<String, HashMap<(String, i32), String>>,
     calls: Vec<Value>,
@@ -80,6 +84,20 @@ struct State {
 }
 
 impl State {
+    /// The fake's writer did the Clear Log it was asked for.
+    fn finish_clear(&mut self) {
+        if !self.clear_error.is_empty() {
+            self.cleared = Some(self.clear_error.clone());
+            return;
+        }
+        self.lines.clear();
+        self.version += 1;
+        self.size = 0;
+        self.main = false;
+        self.older = None;
+        self.cleared = Some(String::new());
+    }
+
     /// The fake's settings held by a real tracer, each uid with a key of its own (`uids[n]` is
     /// key `n + 1`): which devices have trace settings and how they count is the trace's own
     /// rule (`Tracer::settings_devices`, `Tracer::device_counts`), never a copy of it here.
@@ -457,18 +475,15 @@ impl TraceEnv for Fake {
         st.lines.clear();
         st.version += 1;
     }
-    fn clear_file(&self) -> String {
+    fn clear_file(&self) {
         let mut st = self.state.lock().unwrap();
         st.calls.push(json!(["clear_file"]));
-        if !st.clear_error.is_empty() {
-            return st.clear_error.clone();
+        if !st.clear_later {
+            st.finish_clear();
         }
-        st.lines.clear();
-        st.version += 1;
-        st.size = 0;
-        st.main = false;
-        st.older = None;
-        String::new()
+    }
+    fn take_clear_result(&self) -> Option<String> {
+        self.state.lock().unwrap().cleared.take()
     }
     fn set_axis_rate(&self, text: &str) -> String {
         let mut st = self.state.lock().unwrap();
@@ -1051,6 +1066,40 @@ fn each_new_points_choice_shows_and_hides_its_rows_lines() {
     assert_eq!(shown, ["FRAMES"]);
 }
 
+/// 01 S149 (5): Clear Log never waits for the trace's writer on the window's thread; the tab
+/// shows the result at a refresh once the writer has done it (a failure in the tab, the lines
+/// read again). Fails on the old code: the tab took the result from the call itself, so the
+/// window's thread waited for the disk.
+#[test]
+fn clear_log_shows_its_result_when_the_writer_is_done() {
+    let fake = Arc::new(Fake::new());
+    {
+        let mut st = fake.state.lock().unwrap();
+        st.clear_later = true;
+        st.clear_error = "trace.log: in use".into();
+    }
+    let mut view = TraceView::new(fake.clone());
+    view.take_events();
+    view.clear_file();
+    assert_eq!(
+        view.clear_error(),
+        "",
+        "nothing to show before the writer is done"
+    );
+    view.refresh();
+    assert_eq!(view.clear_error(), "");
+    fake.state.lock().unwrap().finish_clear();
+    view.take_events();
+    view.refresh();
+    assert_eq!(view.clear_error(), "trace.log: in use");
+    assert!(view.take_events().contains(&Event::Changed));
+    // Shown once: the next refresh keeps it until it is dismissed.
+    view.refresh();
+    assert_eq!(view.clear_error(), "trace.log: in use");
+    view.dismiss_clear_error();
+    assert_eq!(view.clear_error(), "");
+}
+
 #[test]
 fn format_g_is_python_g() {
     assert_eq!(format_g(10.0), "10");
@@ -1072,4 +1121,5 @@ fn path_names_follow_pathlib() {
 
 #[cfg(feature = "qt_base")]
 mod qt_model;
+mod ring;
 mod rows;

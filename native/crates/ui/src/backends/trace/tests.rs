@@ -67,6 +67,22 @@ struct Rig {
     backend: RustTraceBackend,
 }
 
+/// Clear Log through the backend: it returns at once, and the result comes when the trace's
+/// writer has emptied the file (waited for here, bounded).
+fn cleared(r: &Rig) -> String {
+    r.backend.clear_file();
+    let clock = gremlin_core::clock::SystemClock;
+    let deadline = clock.monotonic() + Duration::from_secs(10);
+    loop {
+        if let Some(result) = r.backend.take_clear_result() {
+            r.backend.tracer.file_sync();
+            return result;
+        }
+        assert!(clock.monotonic() < deadline, "Clear Log gave no result");
+        clock.sleep(Duration::from_millis(5));
+    }
+}
+
 fn rig(tag: &str) -> Rig {
     let base = std::env::temp_dir().join(format!("tracebk_{tag}_{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&base);
@@ -93,6 +109,8 @@ fn mark(text: &str, base: &std::path::Path) -> String {
 /// The state the generator's `state()` recorded.
 fn state(r: &Rig) -> Json {
     let b = &r.backend;
+    // The writer thread has every line on disk and the numbers read (`path` waits for it).
+    let _ = b.path();
     let lines: Vec<Json> = b
         .lines()
         .into_iter()
@@ -265,7 +283,7 @@ fn turning_on_clearing_and_turning_off_write_the_same_lines_and_file() {
     same(&state(&r), &want("on"), &keys, "on");
     r.backend.clear_view();
     assert!(r.backend.lines().is_empty());
-    let result = r.backend.clear_file();
+    let result = cleared(&r);
     assert_eq!(result, s(&want("clear_file")["result"]));
     same(&state(&r), &want("clear_file"), &keys, "clear_file");
     r.backend.clear_notice();
@@ -355,7 +373,7 @@ fn a_file_that_cannot_be_emptied_says_which_and_why() {
     let path = r.base.join("logs").join("trace.log");
     // A folder where the file should be.
     std::fs::create_dir_all(&path).expect("folder");
-    let text = r.backend.clear_file();
+    let text = cleared(&r);
     assert!(text.starts_with(&path.display().to_string()), "{text}");
 }
 

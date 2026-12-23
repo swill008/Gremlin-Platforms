@@ -198,8 +198,11 @@ pub trait TraceEnv: Send + Sync {
     /// Selects or clears the row with that key; an unknown key changes nothing.
     fn set_row(&self, row: &str, on: bool);
     fn clear_view(&self);
-    /// Empties trace.log in place (trace.log.1 stays): "" when done, else why not.
-    fn clear_file(&self) -> String;
+    /// Clear Log: starts emptying trace.log in place (trace.log.1 stays) and returns at once,
+    /// on the window's thread too; the result comes through `take_clear_result`.
+    fn clear_file(&self);
+    /// The last Clear Log's result once it is done, given once: "" when emptied, else why not.
+    fn take_clear_result(&self) -> Option<String>;
     /// "" when saved, else why the value was refused.
     fn set_axis_rate(&self, text: &str) -> String;
 }
@@ -312,20 +315,52 @@ pub struct TraceLines {
 }
 
 impl TraceLines {
-    pub fn show(&mut self, rows: Vec<Shown>, ops: &mut Vec<ModelOp>) {
+    /// Shows `rows`, telling the list what changed. The ring (5000 lines) drops its oldest
+    /// line for each new one once full, so the old rows are matched against the new ones
+    /// from the front: the lines that fell off are removed there and the new ones appended,
+    /// never a reset (a reset sends the view back to the top and stops it following).
+    pub fn show(&mut self, rows: Vec<Shown>, ops: &mut Vec<ModelOp>, slid: bool) {
         let old = self.rows.len();
-        if rows.len() >= old && rows[..old] == self.rows[..] {
-            if rows.len() > old {
+        if let Some(dropped) = Self::dropped(&self.rows, &rows, slid) {
+            if dropped > 0 {
+                ops.push(ModelOp::Remove {
+                    first: 0,
+                    last: dropped - 1,
+                });
+            }
+            if rows.len() > old - dropped {
                 ops.push(ModelOp::Insert {
-                    first: old,
+                    first: old - dropped,
                     last: rows.len() - 1,
                 });
+            }
+            if dropped > 0 || rows.len() > old {
                 self.rows = rows;
             }
             return;
         }
         ops.push(ModelOp::Reset);
         self.rows = rows;
+    }
+
+    /// How many of `old`'s first rows are gone from `new` when `new` is `old` without them and
+    /// with rows added at the end; none when it is anything else.
+    fn dropped(old: &[Shown], new: &[Shown], slid: bool) -> Option<usize> {
+        if old.is_empty() {
+            return Some(0);
+        }
+        if !slid {
+            let kept = new.len() >= old.len() && new[..old.len()] == *old;
+            return kept.then_some(0);
+        }
+        // The new rows start at the first old row that is still there.
+        let start = if new.is_empty() {
+            return None;
+        } else {
+            old.iter().position(|row| *row == new[0])?
+        };
+        let kept = &old[start..];
+        (new.len() >= kept.len() && new[..kept.len()] == *kept).then_some(start)
     }
 }
 
@@ -546,7 +581,7 @@ impl TraceView {
     pub fn set_find(&mut self, value: &str) {
         if self.find != value {
             self.find = value.to_string();
-            self.apply();
+            self.apply(false);
             self.events.push(Event::Changed);
         }
     }
@@ -556,12 +591,14 @@ impl TraceView {
     pub fn set_warnings_only(&mut self, value: bool) {
         if self.warnings_only != value {
             self.warnings_only = value;
-            self.apply();
+            self.apply(false);
             self.events.push(Event::Changed);
         }
     }
 
-    fn apply(&mut self) {
+    /// Shows the lines again; `slid` is true only when the ring itself moved on (a refresh
+    /// with the same filters), the one case where lines leave the front without a reset.
+    fn apply(&mut self, slid: bool) {
         let shown_points: HashSet<&str> = POINTS
             .iter()
             .filter(|(n, _)| self.points.contains(*n))
@@ -585,12 +622,14 @@ impl TraceView {
             .cloned()
             .collect();
         let rows = fold::fold(rows, &self.open_states, search.is_blank());
-        let before = self.lines.rows.len();
+        let (before, count) = (self.lines.rows.len(), rows.len());
         let mut ops = Vec::new();
-        let count = rows.len();
-        self.lines.show(rows, &mut ops);
+        self.lines.show(rows, &mut ops, slid);
+        // New lines at the end: the view follows them (also when the full ring dropped as many
+        // lines from the front as were added, so the count did not grow).
+        let added = ops.iter().any(|op| matches!(op, ModelOp::Insert { .. }));
         self.events.extend(ops.into_iter().map(Event::Lines));
-        if count > before {
+        if added || count > before {
             self.events.push(Event::LinesAdded);
         }
     }
@@ -600,6 +639,12 @@ impl TraceView {
     pub fn refresh(&mut self) {
         let env = self.env.clone();
         let mut notify = false;
+        // A Clear Log done since: its failure shows, and the lines are read again.
+        if let Some(result) = env.take_clear_result() {
+            self.clear_error = result;
+            self.version = -1;
+            notify = true;
+        }
         let since = since_text(env.as_ref());
         let notice = env.notice();
         let size = env.file_size();
@@ -651,7 +696,7 @@ impl TraceView {
         if current != self.version {
             self.version = current;
             self.all = env.lines();
-            self.apply();
+            self.apply(true);
             notify = true;
         }
         if notify {
@@ -736,7 +781,7 @@ impl TraceView {
         if !self.open_states.remove(&id) {
             self.open_states.insert(id);
         }
-        self.apply();
+        self.apply(false);
         self.events.push(Event::Changed);
     }
 
@@ -820,7 +865,7 @@ impl TraceView {
         } else {
             self.points.remove(name);
         }
-        self.apply();
+        self.apply(false);
         self.events.push(Event::Changed);
     }
 
@@ -845,12 +890,16 @@ impl TraceView {
     }
 
     /// Clear Log: empties trace.log in place (trace.log.1 stays, S149 (5)) and clears the
-    /// view. A failure shows in the tab.
+    /// view. Never waits for the disk: the trace's writer does it, and the result shows when it
+    /// is done (now, or at a later refresh). A failure shows in the tab.
     pub fn clear_file(&mut self) {
-        self.clear_error = self.env.clear_file();
-        self.version = -1;
-        self.refresh();
-        self.events.push(Event::Changed);
+        self.env.clear_file();
+        if let Some(result) = self.env.take_clear_result() {
+            self.clear_error = result;
+            self.version = -1;
+            self.refresh();
+            self.events.push(Event::Changed);
+        }
     }
 
     pub fn dismiss_clear_error(&mut self) {

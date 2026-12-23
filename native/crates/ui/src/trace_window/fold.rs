@@ -42,39 +42,42 @@ pub fn fold(lines: Vec<Line>, open: &HashSet<String>, fold: bool) -> Vec<Shown> 
     if !fold {
         return lines.into_iter().map(|l| shown(l, FOLD_NONE)).collect();
     }
-    let mut out = Vec::with_capacity(lines.len());
-    let mut lines = lines.into_iter().peekable();
-    while let Some(first) = lines.next() {
-        if !starts_block(&first) {
-            out.push(shown(first, FOLD_NONE));
-            continue;
-        }
-        let mut block = vec![first];
-        while let Some(next) = lines.peek() {
-            if next.1 != STATE || starts_block(next) {
-                break;
-            }
-            block.extend(lines.next());
-        }
-        let count = block.len();
-        let mut rest = block.into_iter();
-        let Some((time, control, point, detail, warning)) = rest.next() else {
-            continue;
-        };
-        if open.contains(&block_id(&time)) {
-            out.push((
-                time,
-                control,
-                point,
-                format!("{detail} ▾"),
-                warning,
-                FOLD_OPEN,
-            ));
-            out.extend(rest.map(|l| shown(l, FOLD_NONE)));
-        } else {
-            let folded = format!("State ({count} lines) ▸");
-            out.push((time, control, point, folded, warning, FOLD_CLOSED));
+    let mut out: Vec<Shown> = Vec::with_capacity(lines.len());
+    // The block being read: where its first line stands in `out`, how many lines it has so
+    // far, and whether it shows open. A line of the State control belongs to the block that
+    // began before it even when lines of other controls came in between (the tracer writes the
+    // sections one at a time), so those lines stay where they are and only the block folds.
+    let mut current: Option<(usize, usize, bool)> = None;
+    fn close(out: &mut [Shown], block: Option<(usize, usize, bool)>) {
+        if let Some((at, count, false)) = block {
+            out[at].3 = format!("State ({count} lines) ▸");
         }
     }
+    for line in lines {
+        if starts_block(&line) {
+            close(&mut out, current.take());
+            let is_open = open.contains(&block_id(&line.0));
+            let kind = if is_open { FOLD_OPEN } else { FOLD_CLOSED };
+            let mut first = shown(line, kind);
+            if is_open {
+                first.3 = format!("{} ▾", first.3);
+            }
+            current = Some((out.len(), 1, is_open));
+            out.push(first);
+        } else if line.1 == STATE {
+            match current.as_mut() {
+                Some((_, count, is_open)) => {
+                    *count += 1;
+                    if *is_open {
+                        out.push(shown(line, FOLD_NONE));
+                    }
+                }
+                None => out.push(shown(line, FOLD_NONE)),
+            }
+        } else {
+            out.push(shown(line, FOLD_NONE));
+        }
+    }
+    close(&mut out, current);
     out
 }

@@ -12,16 +12,19 @@
 //! as the old reader did (`python_float`).
 
 use std::collections::{HashMap, HashSet};
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
 
 use gremlin_core::clock::Clock;
 use gremlin_core::pyfloat::python_float;
+use gremlin_core::sync::lock;
 use gremlin_core::trace::{self as core_trace, DeviceKey, Kind, OscArea, Row, Tracer};
 use gremlin_core::trace_memory::{MemoryPart, QtCategory};
 use gremlin_core::trace_response::Part as ResponsePart;
 use gremlin_os_win::process_paths;
 
-use crate::trace_window::{Device, DeviceCounts, Line, Ticks, TraceEnv, FILE_NAME};
+#[cfg(test)]
+use crate::trace_window::FILE_NAME;
+use crate::trace_window::{Device, DeviceCounts, Line, Ticks, TraceEnv};
 
 /// The connected joystick devices and where their controls go.
 pub trait TraceTargets: Send + Sync {
@@ -38,6 +41,9 @@ pub struct RustTraceBackend {
     targets: Arc<dyn TraceTargets>,
     clock: Arc<dyn Clock>,
     offset: Arc<dyn Fn(i64) -> Option<i32> + Send + Sync>,
+    /// The last Clear Log's result, put here by the trace's writer when it is done and taken by
+    /// the tab's next refresh.
+    clear_result: Arc<Mutex<Option<String>>>,
 }
 
 impl RustTraceBackend {
@@ -47,6 +53,7 @@ impl RustTraceBackend {
             targets,
             clock,
             offset: Arc::new(process_paths::local_offset),
+            clear_result: Arc::default(),
         }
     }
 
@@ -56,13 +63,10 @@ impl RustTraceBackend {
         self
     }
 
-    fn older(&self) -> std::path::PathBuf {
-        let mut name = self.path().into_os_string();
-        name.push(".1");
-        name.into()
-    }
-
+    /// trace.log's path (tests; the file's lines are on disk when this returns).
+    #[cfg(test)]
     fn path(&self) -> std::path::PathBuf {
+        self.tracer.file_sync();
         self.tracer
             .file_path()
             .unwrap_or_else(|| std::path::PathBuf::from(FILE_NAME))
@@ -123,21 +127,22 @@ impl TraceEnv for RustTraceBackend {
         self.tracer.clear_notice();
     }
 
+    // The four file numbers come from the tracer's writer thread (it reads the disk and keeps
+    // them), so a poll of the tab never touches the disk on the window's thread.
     fn file_size(&self) -> u64 {
-        // `file_path().stat().st_size`, 0 when it can't be read.
-        std::fs::metadata(self.path()).map_or(0, |m| m.len())
+        self.tracer.file_facts().size
     }
 
     fn main_is_file(&self) -> bool {
-        self.path().is_file()
+        self.tracer.file_facts().main_is_file
     }
 
     fn older_is_file(&self) -> bool {
-        self.older().is_file()
+        self.tracer.file_facts().older_is_file
     }
 
     fn older_size(&self) -> Option<u64> {
-        std::fs::metadata(self.older()).ok().map(|m| m.len())
+        self.tracer.file_facts().older_size
     }
 
     fn max_mb(&self) -> i64 {
@@ -347,8 +352,15 @@ impl TraceEnv for RustTraceBackend {
         self.tracer.clear_view();
     }
 
-    fn clear_file(&self) -> String {
-        self.tracer.clear_file().err().unwrap_or_default()
+    fn clear_file(&self) {
+        let result = Arc::clone(&self.clear_result);
+        self.tracer.clear_file_then(move |done| {
+            *lock(&result) = Some(done.err().unwrap_or_default());
+        });
+    }
+
+    fn take_clear_result(&self) -> Option<String> {
+        lock(&self.clear_result).take()
     }
 
     fn set_axis_rate(&self, text: &str) -> String {

@@ -22,14 +22,75 @@ impl Tracer {
         true
     }
 
+    /// trace.log's path, at once: it never waits for the writer, so the window's thread may ask
+    /// (the control API's `trace.status` and `trace.controls` run there). Lines queued just
+    /// before may not be on disk yet: a reader of the file calls [`Tracer::file_sync`] first.
     pub fn file_path(&self) -> Option<PathBuf> {
         self.state().dir.as_ref().map(|d| d.join(FILE_NAME))
     }
 
+    /// Waits (bounded) until the writer has every queued line on disk, for a reader that must
+    /// see every line written before it asked (Save Diagnostics' zip on its worker, the control
+    /// API's `log` of the trace on the control thread). Never on the window's thread. The state
+    /// lock is not held while waiting.
+    pub fn file_sync(&self) {
+        // A cheap handle clone: the wait must not hold the state lock.
+        let writer = self.state().file.clone();
+        if let Some(writer) = writer {
+            writer.flush();
+        }
+    }
+
+    #[cfg(test)]
+    pub(super) fn rotations(&self) -> u64 {
+        self.state()
+            .file
+            .as_ref()
+            .map_or(0, file_io::Writer::rotations)
+    }
+
+    /// Starts the writer and the file reads on `threads` instead of the program's list (tests:
+    /// a quit of their own). Before tracing is on.
+    #[cfg(test)]
+    pub(super) fn with_threads(self, threads: &'static crate::threads::Registry) -> Self {
+        self.state().threads = threads;
+        self
+    }
+
+    /// The writer's queue (tests: hold the writer so lines stay queued).
+    #[cfg(test)]
+    pub(super) fn file_queue(&self) -> Option<Arc<file_io::Queue>> {
+        self.state().file.as_ref().map(file_io::Writer::queue)
+    }
+
+    /// trace.log's size as the writer last saw it ([`Tracer::file_facts`]): no wait and no disk
+    /// access, so the window's thread may ask. After [`Tracer::file_sync`] it counts every line.
     pub fn file_size(&self) -> u64 {
-        self.file_path()
-            .and_then(|p| std::fs::metadata(p).ok())
-            .map_or(0, |m| m.len())
+        self.file_facts().size
+    }
+
+    /// The numbers the Trace tab shows of trace.log and trace.log.1, as last read: no disk
+    /// access on the caller's thread (they are read again in the background after a call: by
+    /// the writer, or before tracing was first on by a metadata read that opens neither file,
+    /// 01 S149). Before the file has a folder: all empty.
+    pub fn file_facts(&self) -> FileFacts {
+        let (path, facts, now, threads) = {
+            let s = self.state();
+            if let Some(writer) = s.file.as_ref().filter(|w| w.running()) {
+                return writer.facts();
+            }
+            let Some(dir) = s.dir.as_ref() else {
+                return FileFacts::default();
+            };
+            (
+                dir.join(FILE_NAME),
+                Arc::clone(&s.facts),
+                s.clock.monotonic(),
+                s.threads,
+            )
+        };
+        facts.read_later(path, now, threads);
+        facts.get()
     }
 
     /// trace.log's size before it rolls over, in MB: the option `logs/trace-max-mb`
@@ -79,85 +140,86 @@ impl Tracer {
             _ => String::new(),
         };
         let or = |t: String, empty: &str| if t.is_empty() { empty.to_owned() } else { t };
-        let valid = |t: &str| serde_json::from_str::<Json>(t).is_ok();
-        // A saved text that is not JSON stops the read there; what came before stays
-        // (the read gives up at the first bad entry and keeps what it had gathered).
-        'read: {
-            let ticks = or(text(CFG_TICKS), "{}");
-            if !valid(&ticks) {
-                log::error!(target: "system", "Could not read the trace selections");
-                break 'read;
+        // A saved text that is not JSON is skipped and logged, one row at a time; every good
+        // row is read. A skipped row is not saved again (its saved text stays as it was), so
+        // the defaults never overwrite rows that were not read.
+        let mut unread: BTreeSet<&'static str> = BTreeSet::new();
+        let mut good = |name: &'static str, empty: &str| -> Option<Json> {
+            match serde_json::from_str::<Json>(&or(text(name), empty)) {
+                Ok(json) => Some(json),
+                Err(_) => {
+                    log::error!(target: "system", "Could not read the trace selection {name}");
+                    unread.insert(name);
+                    None
+                }
             }
-            self.load_ticks_json(&ticks);
-            let oos = or(text(CFG_OOS), "[]");
-            if !valid(&oos) {
-                log::error!(target: "system", "Could not read the trace selections");
-                break 'read;
-            }
-            self.load_oos_json(&oos);
-            {
-                let mut s = self.state();
-                s.hidhide_on = text(CFG_HIDHIDE) == "on";
-                s.screen_saver_on = text(CFG_SCREEN_SAVER) == "on";
-                s.window_on = text(CFG_WINDOW) == "on";
-                s.timing_on = text(CFG_TIMING) == "on";
-            }
-            let response = or(text(CFG_RESPONSE), "[]");
-            self.state().response_parts = match serde_json::from_str::<Json>(&response) {
-                Ok(Json::Array(rows)) => rows
+        };
+        let ticks = good(CFG_TICKS, "{}").map(|_| or(text(CFG_TICKS), "{}"));
+        let oos = good(CFG_OOS, "[]").map(|_| or(text(CFG_OOS), "[]"));
+        let response = good(CFG_RESPONSE, "[]");
+        let memory = good(CFG_MEMORY, "[]");
+        let qt = good(CFG_QT_CATEGORIES, "[]");
+        let rows = good(CFG_ROWS, "[]");
+        let osc = good(CFG_OSC, "[]");
+        let keys = |json: Option<Json>| -> Vec<String> {
+            match json {
+                Some(Json::Array(rows)) => rows
                     .iter()
                     .filter_map(Json::as_str)
-                    .filter_map(ResponsePart::from_key)
+                    .map(str::to_owned)
                     .collect(),
-                _ => BTreeSet::new(),
-            };
-            self.response_sync();
-            let keys = |name: &str| -> Vec<String> {
-                match serde_json::from_str::<Json>(&or(text(name), "[]")) {
-                    Ok(Json::Array(rows)) => rows
-                        .iter()
-                        .filter_map(Json::as_str)
-                        .map(str::to_owned)
-                        .collect(),
-                    _ => Vec::new(),
-                }
-            };
-            {
-                let memory = keys(CFG_MEMORY);
-                let qt = keys(CFG_QT_CATEGORIES);
-                let rows = keys(CFG_ROWS);
-                let mut s = self.state();
-                s.memory_parts = memory
-                    .iter()
-                    .map(String::as_str)
-                    .filter_map(MemoryPart::from_key)
-                    .collect();
-                s.qt_categories = qt
-                    .iter()
-                    .map(String::as_str)
-                    .filter_map(QtCategory::from_key)
-                    .collect();
-                s.rows = rows
-                    .iter()
-                    .map(String::as_str)
-                    .filter_map(Row::from_key)
-                    .collect();
+                _ => Vec::new(),
             }
-            self.memory_sync();
-            self.rows_sync();
-            let osc = or(text(CFG_OSC), "[]");
-            match serde_json::from_str::<Json>(&osc) {
-                Ok(Json::Array(rows)) => {
-                    self.state().osc_areas = rows
-                        .iter()
-                        .filter_map(Json::as_str)
-                        .filter_map(OscArea::from_key)
-                        .collect();
-                }
-                Ok(_) => self.state().osc_areas = BTreeSet::new(),
-                Err(_) => log::error!(target: "system", "Could not read the trace selections"),
-            }
+        };
+        if let Some(ticks) = ticks {
+            self.load_ticks_json(&ticks);
         }
+        if let Some(oos) = oos {
+            self.load_oos_json(&oos);
+        }
+        {
+            let mut s = self.state();
+            s.hidhide_on = text(CFG_HIDHIDE) == "on";
+            s.screen_saver_on = text(CFG_SCREEN_SAVER) == "on";
+            s.window_on = text(CFG_WINDOW) == "on";
+            s.timing_on = text(CFG_TIMING) == "on";
+        }
+        let response = keys(response);
+        let memory = keys(memory);
+        let qt = keys(qt);
+        let rows = keys(rows);
+        let osc = keys(osc);
+        {
+            let mut s = self.state();
+            s.response_parts = response
+                .iter()
+                .map(String::as_str)
+                .filter_map(ResponsePart::from_key)
+                .collect();
+            s.memory_parts = memory
+                .iter()
+                .map(String::as_str)
+                .filter_map(MemoryPart::from_key)
+                .collect();
+            s.qt_categories = qt
+                .iter()
+                .map(String::as_str)
+                .filter_map(QtCategory::from_key)
+                .collect();
+            s.rows = rows
+                .iter()
+                .map(String::as_str)
+                .filter_map(Row::from_key)
+                .collect();
+            s.osc_areas = osc
+                .iter()
+                .map(String::as_str)
+                .filter_map(OscArea::from_key)
+                .collect();
+        }
+        self.response_sync();
+        self.memory_sync();
+        self.rows_sync();
         // The axis rate: a saved value out of range is the first choice.
         let number = |name: &str| match config.value(CFG_SECTION, CFG_GROUP, name) {
             Ok(Setting::Int(i)) => Some(i as f64),
@@ -172,13 +234,19 @@ impl Tracer {
                 .unwrap_or(AXIS_RATE_DEFAULT);
             s.axis_rate = rate;
             s.axis_interval = Duration::from_secs_f64(1.0 / rate);
+            *lock(&s.config_slot) = Some(Arc::clone(&config));
             s.config = Some(config);
+            s.unread = unread;
         }
     }
 
     /// The ticks, the out-of-step devices and the rows go to the settings.
     pub(super) fn persist(&self) {
-        let Some(config) = self.state().config.clone() else {
+        let (config, unread) = {
+            let s = self.state();
+            (s.config.clone(), s.unread.clone())
+        };
+        let Some(config) = config else {
             return;
         };
         let (hidhide, saver, window, timing, response, osc, memory, qt, rows) = {
@@ -240,6 +308,7 @@ impl Tracer {
             (CFG_ROWS, rows),
         ]
         .into_iter()
+        .filter(|(name, _)| !unread.contains(name))
         .try_for_each(|(name, text)| config.set(CFG_SECTION, CFG_GROUP, name, Setting::Text(text)));
         if let Err(e) = result {
             log::error!(target: "system", "Could not save the trace selections: {e}");
@@ -295,30 +364,55 @@ impl Tracer {
         }
     }
 
-    /// Empties trace.log in place and clears the view; trace.log.1 is left alone (01 S149,
-    /// S249). Works while tracing is on (the next line starts at the top of the empty file).
-    /// Err: the file and why (nothing else changes then).
-    pub fn clear_file(&self) -> Result<(), String> {
-        let Some(dir) = self.state().dir.clone() else {
-            return Ok(());
+    /// Clear Log: empties trace.log in place and clears the view; trace.log.1 is left alone
+    /// (01 S149, S249). Works while tracing is on (the lines traced before the click are
+    /// written first, the next line starts at the top of the empty file). Returns at once, so
+    /// the window's thread may call it even while a slow disk keeps the queue full: the
+    /// writer (or, before tracing was first on, a short thread of its own) empties the file,
+    /// then the view is cleared, the EVENT line "Trace file cleared" written and `done` called
+    /// there with `Ok`; with Err (the file and why) nothing else changes.
+    pub fn clear_file_then(&self, done: impl FnOnce(Result<(), String>) + Send + 'static) {
+        let (dir, writer, facts, threads) = {
+            let s = self.state();
+            (
+                s.dir.clone(),
+                s.file.clone(),
+                Arc::clone(&s.facts),
+                s.threads,
+            )
         };
-        let path = dir.join(FILE_NAME);
-        // Emptied without the trace's lock, so the input thread's trace lines never wait on
-        // the disk. The open handle appends, so a line written meanwhile lands at the new end.
-        if path.exists() {
-            File::create(&path).map_err(|e| format!("{}: {e}", path.display()))?;
-        }
-        {
-            let mut s = self.state();
-            if let Some(state) = s.file.as_mut() {
-                state.file = None;
-                state.size = 0;
+        let Some(dir) = dir else {
+            done(Ok(()));
+            return;
+        };
+        let me = Arc::downgrade(&self.inner);
+        let finish: file_io::Reply = Box::new(move |result| {
+            if let (Ok(()), Some(inner)) = (&result, me.upgrade()) {
+                let tracer = Tracer { inner };
+                {
+                    let mut s = tracer.state();
+                    s.lines.clear();
+                    s.version += 1;
+                }
+                tracer.event("Trace file cleared");
             }
-            s.lines.clear();
-            s.version += 1;
+            done(result);
+        });
+        match writer.filter(file_io::Writer::running) {
+            Some(writer) => writer.clear_then(finish),
+            None => file_io::clear_alone(dir.join(FILE_NAME), facts, threads, finish),
         }
-        self.event("Trace file cleared");
-        Ok(())
+    }
+
+    /// [`Tracer::clear_file_then`] for a caller on a worker (the Log Files window's Empty):
+    /// waits up to 5 s for the result.
+    pub fn clear_file(&self) -> Result<(), String> {
+        let (done, wait) = std::sync::mpsc::sync_channel(1);
+        self.clear_file_then(move |result| {
+            let _ = done.send(result);
+        });
+        wait.recv_timeout(file_io::WAIT)
+            .unwrap_or_else(|_| Err("the trace file writer did not answer".to_owned()))
     }
 
     /// Writes the pending axis and OSC lines now (the flush timer's job; for tests and Stop).

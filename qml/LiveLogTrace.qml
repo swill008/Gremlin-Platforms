@@ -43,7 +43,14 @@ ColumnLayout {
     function _rowCalled(row) { return RowLookup.find(_rows(), row, _key, _name) }
     function tickNamed(row, on) { _root.view.tickRow(_rowCalled(row).key, on) }
     function toggleNamed(row) { _root.view.toggleRow(_rowCalled(row).key) }
-    function pointChosen(name, on) { view.setPoint(name, on) }
+    // The Points menu's rows ({key, name}): a point is keyed by its name (the one id the trace
+    // owner knows it by); a click passes the row's key and an action names it by key or name,
+    // through the same shared lookup (13 S124).
+    function pointRows() { return _root.view.pointNames.map(function(n) { return {key: n, name: n} }) }
+    function pointNamesShown() { return pointRows().map(_name) }
+    function pointChosen(row, on) {
+        _root.view.setPoint(RowLookup.find(pointRows(), row, _key, _name).key, on)
+    }
 
     // The list: wider by default so every name shows, its width dragged and kept, and
     // folded away to a tab on the trace view's edge (01 S146 (4)).
@@ -283,14 +290,14 @@ ColumnLayout {
                 id: _pointsMenu
                 y: _pointsButton.height
                 Repeater {
-                    model: _root.view.pointNames
+                    model: _root.pointRows()
                     delegate: ThemedMenuItem {
-                        required property string modelData
+                        required property var modelData
                         actionId: "liveLog.trace.point"
-                        text: modelData
+                        text: modelData.name
                         checkable: true
-                        checked: _root.view.points.indexOf(modelData) >= 0
-                        onTriggered: _root.runAction("liveLog.trace.point", {row: modelData, checked: checked})
+                        checked: _root.view.points.indexOf(modelData.name) >= 0
+                        onTriggered: _root.runAction("liveLog.trace.point", {row: modelData.key, checked: checked})
                     }
                 }
             }

@@ -96,6 +96,9 @@ fn checked(
     progress: CheckProgress<'_>,
 ) -> Option<diagnostics::CheckedSave> {
     let stamp = backend.now()?;
+    // trace.log is written on the tracer's own thread: every line queued before the save is on
+    // disk before the zip reads it (a bounded wait, on the save worker or the control thread).
+    gremlin_core::trace::global().file_sync();
     let allowed = privacy_check::allowed_folders();
     let context = CheckContext {
         names: &plan.names,

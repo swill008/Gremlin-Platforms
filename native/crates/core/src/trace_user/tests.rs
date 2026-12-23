@@ -4,11 +4,8 @@
 
 use super::*;
 use crate::clock::SystemClock;
-use crate::trace::Line;
-use std::sync::{Arc, Mutex};
-
-/// Tests that use the program's own tracer run one at a time.
-static GLOBAL_TRACER: Mutex<()> = Mutex::new(());
+use crate::trace::{Line, GLOBAL_TEST_TURN as GLOBAL_TRACER};
+use std::sync::Arc;
 
 fn tracer(row_on: bool) -> Tracer {
     let t = Tracer::new(Arc::new(SystemClock), None);

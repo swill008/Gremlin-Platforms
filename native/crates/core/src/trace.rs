@@ -37,6 +37,7 @@ use crate::trace_memory::{MemoryPart, QtCategory};
 use crate::trace_response::{Part as ResponsePart, Response};
 
 mod control;
+mod file_io;
 mod labels;
 mod lines;
 mod options;
@@ -47,6 +48,7 @@ mod switches;
 #[cfg(test)]
 mod tests;
 
+pub use file_io::FileFacts;
 pub use labels::{DeviceCounts, PlainRow};
 pub use options::register_options;
 pub use rows::Row;
@@ -332,12 +334,6 @@ pub fn output_name(kind: Kind, index: u32) -> String {
     }
 }
 
-struct FileState {
-    path: PathBuf,
-    file: Option<File>,
-    size: u64,
-}
-
 struct State {
     clock: Arc<dyn Clock>,
     offset: Option<UtcOffset>,
@@ -383,7 +379,17 @@ struct State {
     last_raw: HashMap<InputKey, (f64, SystemTime)>,
     last_written: HashMap<(u32, Kind, u32), (f64, SystemTime)>,
 
-    file: Option<FileState>,
+    /// trace.log's writer thread (started when tracing is first on).
+    file: Option<file_io::Writer>,
+    /// The numbers the Trace tab shows of trace.log and trace.log.1 (the writer's, and before
+    /// it runs a metadata read's).
+    facts: Arc<file_io::Facts>,
+    /// The thread list the writer and the file reads are started on (the program's).
+    threads: &'static crate::threads::Registry,
+    /// Where the writer reads the size limit.
+    config_slot: file_io::ConfigSlot,
+    /// Saved rows that were not valid JSON at the load: never written back.
+    unread: BTreeSet<&'static str>,
     /// The settings the ticks, sizes and rates are saved in (see [`Tracer::attach_config`]).
     config: Option<Arc<Config>>,
 
@@ -487,6 +493,12 @@ pub fn global() -> &'static Tracer {
 }
 
 static GLOBAL: OnceLock<Tracer> = OnceLock::new();
+
+/// The crate's tests that switch the program's tracer on or off, or select its rows, take
+/// turns with this one lock (one per test file let one file's test turn tracing off while
+/// another's was reading its lines).
+#[cfg(test)]
+pub(crate) static GLOBAL_TEST_TURN: Mutex<()> = Mutex::new(());
 
 /// Gives the program's tracer its logs folder; false if it already has one. The tracer may be
 /// in use before that (the start-up steps of Response Times run first).

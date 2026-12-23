@@ -48,7 +48,7 @@ impl TraceTargets for FakeTargets {
             plugged,
             &|_| String::new(),
             &crate::trace_targets::LastSeen::default(),
-            &|_| Vec::new(),
+            &(Arc::new(|_: &[String]| Vec::new()) as crate::trace_targets::LibrarySeen),
         )
     }
 

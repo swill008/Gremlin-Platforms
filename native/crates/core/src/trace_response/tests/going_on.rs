@@ -19,6 +19,7 @@ fn silent_for(t: &Tracer, clock: &VirtualClock, sampler: &FakeSampler, ms: u64) 
 
 /// [`file`], or nothing when trace.log was never written.
 fn written(t: &Tracer) -> Vec<String> {
+    t.file_sync();
     match t.file_path() {
         Some(path) if path.exists() => file(t),
         _ => Vec::new(),
