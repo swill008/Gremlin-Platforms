@@ -304,6 +304,7 @@ impl PluginHost {
         let me = self.me.clone();
         let setup = WorkerSetup {
             id: id.clone(),
+            name: found.manifest.name.clone(),
             dll: found.folder.join(&found.manifest.dll),
             timeout: Duration::from_millis(found.manifest.timeout_ms),
             markers: self.setup.user.clone(),

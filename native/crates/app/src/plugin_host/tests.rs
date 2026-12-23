@@ -977,6 +977,7 @@ fn lone(tag: &str, timeout_ms: u64, tick: Option<Duration>) -> Lone {
     });
     let worker = Worker::start(WorkerSetup {
         id: "lone".to_owned(),
+        name: "Lone Plugin".to_owned(),
         dll: dir.0.join("lone.dll"),
         timeout: Duration::from_millis(timeout_ms),
         markers: dir.0.clone(),
@@ -1060,8 +1061,8 @@ fn a_push_is_not_busy_and_replies_hand_their_notices_on() {
 }
 
 /// 15 S55: with the Plugin activity row ticked, a pushed program call and a window's call each
-/// write a PLUGIN line naming the plugin; unticked, none. Fails on the old code: the worker wrote
-/// no PLUGIN lines (and `Row` did not exist, so it does not compile there).
+/// write a PLUGIN line naming the plugin by its shown name ("Lone Plugin", not the id "lone");
+/// unticked, none. Fails on the old code: the line's control column was the id "lone" (and `Row` did not exist, so it does not compile there).
 #[test]
 fn a_ticked_plugin_row_writes_a_line_for_a_call_and_a_push_only() {
     use gremlin_core::trace::{self, Row};
@@ -1069,7 +1070,9 @@ fn a_ticked_plugin_row_writes_a_line_for_a_call_and_a_push_only() {
         trace::global()
             .lines()
             .iter()
-            .filter(|l| l.point == "PLUGIN" && l.control == "lone" && l.detail.contains(method))
+            .filter(|l| {
+                l.point == "PLUGIN" && l.control == "Lone Plugin" && l.detail.contains(method)
+            })
             .count()
     };
     let tracer = trace::global();
@@ -1642,6 +1645,7 @@ fn setup_with(
     let told = Arc::clone(events);
     WorkerSetup {
         id: "lone".to_owned(),
+        name: "Lone Plugin".to_owned(),
         dll: dir.0.join("lone.dll"),
         timeout: Duration::from_millis(timeout_ms),
         markers: dir.0.clone(),

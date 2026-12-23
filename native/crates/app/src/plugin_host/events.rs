@@ -107,7 +107,7 @@ fn send(host: &PluginHost, kind: &str, args: Value) {
         if !worker.push("event", args.clone()) {
             plugin_trace::dropped(
                 trace::global(),
-                worker.id(),
+                worker.name(),
                 || format!("event {kind}"),
                 "the plugin takes no more calls",
             );
