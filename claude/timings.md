@@ -3258,3 +3258,6 @@ progress updates). Log those from now on so whole-batch quotes are measured.
 | 2026-12-23 | NF-MERGE: merge four branches, fmt, clippy, 3 compile fixes | agent merge | rough guess 10 min | 6 min | 00:36-00:42 |
 | 2026-12-23 | NF-CHECK: build, full suites, window audit, four defect re-checks | agent check | rough guess 15-20 min | 14 min | 00:42-00:56 |
 | 2026-12-23 | NF-RECORDS: night fixes handover subsection, timing rows | agent docs | rough guess 5 min | 3 min | 00:57-01:00 |
+| 2026-12-23 | NF-FCHECK: 4 test fixes, build, full suites, window audit, end-to-end, hand checks | agent check | rough guess 20 min | 23 min | 01:41-02:04 |
+| 2026-12-23 | NF-INSTALL: backups, package, installer build, silent install (refused, nothing changed) | agent install | rough guess 5 min | 2 min | 02:04-02:06 |
+| 2026-12-23 | NF-FRECORDS: close to-do 239 (test copy screenshot at 2274 wide, picture swap), decisions, handover subsection, to-do lines | agent docs | rough guess 10-20 min | 5 min | 02:05-02:10 |

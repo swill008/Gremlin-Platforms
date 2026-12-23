@@ -19,3 +19,7 @@ For the question "draw ⚠ ✓ ✕ ✗ ★ ☆ ✦ ⓘ ▦ ⌄ ▾ ▸ ▶ 🛡 
 Today's font per symbol is the first family in Qt's fallback list that has it (read from each font's cmap, checked by eye against the crops): MS UI Gothic for ▾ ▸ ✓ ✕ ☆ ★ ✗ ▶ ✦ ⓘ ▦, Segoe UI Emoji (colour) for ⚠ and 🛡, Segoe UI Symbol for ⌄. Scripts and raw shots: `E:\RustBuild\mem\answers\PIC-SYM\` (`shoot*.py`, `glyphs.py`, `edit.py`, `counts.py`, `make_pictures.py`; not in git).
 
 The five symbol pictures (symbols-today-vs-icon-font.png, before-after-*.png; PIC-SYM) were shown to the user 2026-12-22 ~19:15; the user: "4, not now, document it incase we decide to later" (to-do 238). Kept for that later decision.
+
+## Build's look approved (2026-12-23, to-do 239, D-PICTURES-KEEP-BUILD)
+
+The user, 2026-12-23 about 00:45-00:50: "Keep the build. I like the images." and "Ok images of the program is approved." The build's look is now the reference: `options-interface-gdi-text.png` is the real screenshot of the build (1059x816, NT-PICS, test copy of the deployed dev build; the two Display rows 2 to 3 px lower and 12 px descriptions). The drawn picture is kept as `history/options-interface-gdi-text.png`. The symbol pictures (PIC-SYM) are unchanged.
