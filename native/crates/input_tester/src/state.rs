@@ -1293,7 +1293,7 @@ impl TesterCore {
             .file_name()
             .map_or_else(String::new, |n| n.to_string_lossy().into_owned());
         if self.log_source == logfiles::TESTER {
-            return format!("{name} {size} of {TESTER_LOG_LIMIT} (one older copy kept) · {count}");
+            return format!("{name} {size} of {TESTER_LOG_LIMIT} · {count}");
         }
         format!("{name} {size} · {count}")
     }

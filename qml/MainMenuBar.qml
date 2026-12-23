@@ -125,6 +125,8 @@ ThemedMenuBar {
         title: qsTr("Debug")
 
         ThemedMenuItem { command: "debug.liveLog" }
+        // 01 S250: right below Live Log Reader.
+        ThemedMenuItem { command: "debug.logFiles" }
         ThemedMenuItem { command: "debug.tracing" }
         ThemedMenuItem { command: "debug.qmlDebugServer" }
         ThemedMenuItem { command: "debug.saveWindowState" }

@@ -44,6 +44,7 @@ pub mod input_listener; // screen 25: the input listener's rules
 pub mod input_viewer_window; // H17: vJoy Viewer rules
 pub mod live_log_window; // H16: Live Log Reader rules (Config, Debug, Input Monitor tabs)
 pub mod local_file; // the one `QUrl.toLocalFile()` reading of a `file:` URL (Qt)
+pub mod log_files_window; // 01 S250: Debug › Log Files… rules
 #[cfg(feature = "qt_base")]
 pub mod main_thread_qt; // The notice hub's way to the Qt main thread
 pub mod main_window; // H25: the main window's models: rules
@@ -193,6 +194,8 @@ pub mod debug_mode_model;
 // PILL (to-do 211): the mode badge's shared object
 #[cfg(feature = "qt_base")]
 pub mod diagnostics_model;
+#[cfg(feature = "qt_base")]
+pub mod log_files_model; // 01 S250: Debug › Log Files…
 #[cfg(feature = "qt_base")]
 pub mod live_debug_model;
 #[cfg(feature = "qt_base")]

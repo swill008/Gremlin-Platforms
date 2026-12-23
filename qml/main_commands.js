@@ -27,7 +27,8 @@ var _windowCommands = {
     deviceMap: "tools.deviceMappingEditor", autoMapping: "tools.autoMappingTool",
     modes: "tools.manageModes", search: "tools.search", health: "tools.health",
     plugins: "plugins.window", screenSaver: "tools.screenSaverMode", history: "tools.history",
-    options: "tools.options", liveLog: "debug.liveLog", help: "help.guide",
+    options: "tools.options", liveLog: "debug.liveLog", logFiles: "debug.logFiles",
+    help: "help.guide",
     update: "help.updates", whatsNew: "help.whatsNew", diagnostics: "help.diagnostics",
     about: "help.about"
 }
@@ -175,6 +176,11 @@ function commandList() {
         // Debug
         { id: "debug.liveLog", text: "Live Log Reader", group: "Debug", window: true,
           run: function() { openTool("DialogLiveLog.qml") } },
+        // Log Files (01 S250): every log file, its older copies and the crash dumps; clear
+        // them to the Recycle Bin, or empty a log in use. Right below Live Log Reader.
+        { id: "debug.logFiles", text: "Log Files\u2026", group: "Debug", window: true,
+          keywords: "logs log files clear old copies delete recycle bin crash dumps empty size",
+          run: function() { openTool("WindowLogFiles.qml") } },
         // Control tracing (D-01-TRACE): the same switch as the Live Log
         // Reader's Trace tab; it keeps running with the window closed.
         { id: "debug.tracing", text: "Tracing", group: "Debug",

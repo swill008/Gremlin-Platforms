@@ -21,6 +21,8 @@ ColumnLayout {
     required property int index
     required property string groupName
     required property ConfigEntryModel entryModel
+    // A line under the card ("" for none; 01 S248, the Logs page).
+    required property string groupNote
     property string filterText: ""
 
     spacing: Style.dp(4)
@@ -89,6 +91,18 @@ ColumnLayout {
                 delegate: _entryDelegateChooser
             }
         }
+    }
+
+    Label {
+        objectName: "configGroupNote"
+        visible: _group.groupNote.length > 0
+        Layout.fillWidth: true
+        Layout.topMargin: Style.dp(2)
+        wrapMode: Text.WordWrap
+        textFormat: Text.PlainText
+        text: _group.groupNote
+        color: Style.fgMuted
+        font.pixelSize: Style.dp(12)
     }
 
     DelegateChooser {

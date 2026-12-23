@@ -77,6 +77,7 @@ WINDOW_COMMANDS = [
     "tools.options.vjoy",
     "tools.options.scripts",
     "debug.liveLog",
+    "debug.logFiles",
     "help.guide",
     "help.updates",
     "help.whatsNew",

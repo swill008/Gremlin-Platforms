@@ -696,3 +696,74 @@ fn gdi_text_is_the_row_under_software_drawing_and_on_by_default() {
          restart."
     );
 }
+
+/// 01 S248 (tour T28, picture 1b): Options has a Logs page right after Folders that holds every
+/// setting affecting log files: the logs folder, then Diagnostic logs and Log When Not
+/// Responding, then the sizes and copies, in that order; General has no Diagnostics group and
+/// Folders no Logs folder row. Fails on the old layout: no Logs page, Diagnostics under General
+/// and the logs folder on Folders.
+#[test]
+fn the_logs_page_follows_folders_and_holds_every_log_setting() {
+    let logs = [
+        key("global", "files", "logs-folder"),
+        key("global", "general", "debug"),
+        key("global", "general", "log-when-not-responding"),
+        key("global", "logs", "max-mb"),
+        key("global", "logs", "copies"),
+        key("global", "logs", "trace-max-mb"),
+        key("global", "logs", "crash-dumps"),
+    ];
+    let mut available: std::collections::BTreeSet<Key> = logs.iter().cloned().collect();
+    available.insert(key("global", "files", "data-folder"));
+    available.insert(key("global", "general", "check-for-updates"));
+    let sections = layout::main_layout(&available);
+    let titles: Vec<&str> = sections.iter().map(|s| s.title.as_str()).collect();
+    assert_eq!(titles, ["General", "Folders", "Logs"]);
+    let groups = |title: &str| -> Vec<Vec<Key>> {
+        sections
+            .iter()
+            .find(|s| s.title == title)
+            .and_then(|s| s.groups.clone())
+            .unwrap_or_default()
+            .into_iter()
+            .map(|g| g.keys)
+            .collect()
+    };
+    assert_eq!(
+        groups("Logs"),
+        [logs[..1].to_vec(), logs[1..3].to_vec(), logs[3..].to_vec()]
+    );
+    assert!(groups("General").concat().iter().all(|k| !logs.contains(k)));
+    assert!(groups("Folders").concat().iter().all(|k| !logs.contains(k)));
+}
+
+/// 01 S248: the Logs page's rows are named as in picture 1b, and the sentence "When a log is
+/// full, the oldest copy is deleted." sits under their card only. Fails on the old code: the
+/// rows had no names of their own and no group had a line under it.
+#[test]
+fn the_logs_rows_have_the_pictures_names_and_the_line_under_them() {
+    let names: Vec<String> = ["max-mb", "copies", "trace-max-mb", "crash-dumps"]
+        .iter()
+        .map(|n| layout::row_name(&key("global", "logs", n)))
+        .collect();
+    assert_eq!(
+        names,
+        [
+            "Each log is up to (MB)",
+            "Older copies to keep of each log",
+            "Trace file (trace.log) up to (MB)",
+            "Crash dumps to keep",
+        ]
+    );
+    // The Trace's old Max size keeps its own name in History.
+    assert_eq!(
+        layout::entry_title("max-mb", "debug/trace/max-mb"),
+        "Max mb"
+    );
+    assert_eq!(
+        layout::group_note(&[key("global", "logs", "max-mb")]),
+        "When a log is full, the oldest copy is deleted."
+    );
+    assert_eq!(layout::group_note(&[key("global", "general", "debug")]), "");
+    assert_eq!(layout::group_note(&[]), "");
+}

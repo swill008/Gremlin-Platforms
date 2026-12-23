@@ -44,6 +44,7 @@ curve.copy
 curve.resetDefault
 curve.resetLinear
 debug.liveLog
+debug.logFiles
 debug.qmlDebugServer
 debug.saveWindowState
 debug.tracing
@@ -472,6 +473,19 @@ liveLog.trace.showFile
 liveLog.trace.switch
 liveLog.trace.tick
 liveLog.trace.toggleOpen
+logFiles.all
+logFiles.cancel
+logFiles.clear
+logFiles.clearAll
+logFiles.empty
+logFiles.group.fold
+logFiles.group.select
+logFiles.none
+logFiles.openFolder
+logFiles.select
+logFiles.show
+logFiles.sort
+logFiles.suggested
 logical.hardware.close
 logical.hardware.link
 logical.hardware.setDevice
