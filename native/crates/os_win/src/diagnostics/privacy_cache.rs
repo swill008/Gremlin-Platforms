@@ -57,13 +57,6 @@ fn fnv(text: &str) -> u64 {
     })
 }
 
-/// One text to check: the zip entry's name, its text, and its key.
-pub struct CheckItem<'a> {
-    pub key: FileKey,
-    pub name: &'a str,
-    pub text: &'a str,
-}
-
 /// What the check compares against ([`privacy_check::check`]'s arguments).
 pub struct CheckContext<'a> {
     pub names: &'a [String],
@@ -97,18 +90,16 @@ impl PrivacyCache {
         Self::default()
     }
 
-    /// The file's result is kept already (the caller can leave its text unread).
-    pub fn knows(&self, key: &FileKey) -> bool {
+    /// The file's result is kept already (the tests' view of the cache).
+    #[cfg(test)]
+    pub(crate) fn knows(&self, key: &FileKey) -> bool {
         self.store().kept.contains_key(key)
     }
 
-    /// How many files' results are kept.
-    pub fn len(&self) -> usize {
+    /// How many files' results are kept (the tests' view of the cache).
+    #[cfg(test)]
+    pub(crate) fn len(&self) -> usize {
         self.store().kept.len()
-    }
-
-    pub fn is_empty(&self) -> bool {
-        self.store().kept.is_empty()
     }
 
     fn store(&self) -> std::sync::MutexGuard<'_, Store> {
@@ -158,28 +149,6 @@ impl PrivacyCache {
         };
         self.keep(key, kept.clone());
         kept
-    }
-
-    /// The report over `items`, in their order. A file whose key is kept costs nothing; the
-    /// others are checked and kept. `progress(done_bytes, total_bytes, file)` is called before
-    /// the first file (with an empty name) and after each file.
-    pub fn check(
-        &self,
-        items: &[CheckItem<'_>],
-        context: &CheckContext<'_>,
-        progress: &dyn Fn(u64, u64, &str),
-    ) -> PrivacyReport {
-        let total: u64 = items.iter().map(|i| i.text.len() as u64).sum();
-        progress(0, total, "");
-        let mut done = 0_u64;
-        let mut findings = Vec::new();
-        for item in items {
-            let kept = self.result(item.key.clone(), item.name, item.text, context);
-            findings.extend(found_in(item.name, kept));
-            done += item.text.len() as u64;
-            progress(done, total, item.name);
-        }
-        PrivacyReport { findings }
     }
 
     /// The check of the texts a zip of `plan` holds (pictures and .gmap files aren't text), in

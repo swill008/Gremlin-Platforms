@@ -64,7 +64,7 @@ pub(crate) use scrub::{matches_at, path_name, replace_name};
 pub use file_rows::{
     files_by_part, is_older_copy, FileRow, PartFiles, ZipPlan, REPORT_ID, REPORT_LABEL, SHOTS_ROW,
 };
-pub use privacy_cache::{CheckContext, CheckItem, FileKey, PrivacyCache};
+pub use privacy_cache::{CheckContext, FileKey, PrivacyCache};
 pub use readme_top::{readme, DESCRIPTION_HEADING};
 pub use running_now::{Needs, RunningSection, SECTIONS as RUNNING_SECTIONS};
 pub use suggest::{suggested, zip_estimate};
@@ -506,6 +506,49 @@ impl Plan {
         self.unticked.retain(|id| id != "logs");
     }
 
+    /// The chosen log files found by their modified time as well as their name (01 S213,
+    /// S251): `listed` is (zip name, modified time) of each chosen file when the dialog listed
+    /// it. A rotation renames the older copies (`trace.log.1` becomes `trace.log.2`) and keeps
+    /// their times, so a chosen copy whose name now holds another file is taken under its new
+    /// name too. Nothing when the plan takes every file.
+    pub fn follow_renamed(&mut self, listed: &[(String, std::time::SystemTime)]) {
+        let Some(logs) = self.logs.clone().filter(|p| p.is_dir()) else {
+            return;
+        };
+        let paths: Vec<PathBuf> = std::fs::read_dir(&logs)
+            .map(|rd| rd.filter_map(Result::ok).map(|e| e.path()).collect())
+            .unwrap_or_default();
+        let now: Vec<(String, std::time::SystemTime)> = paths
+            .iter()
+            .filter_map(|path| {
+                let time = std::fs::metadata(path).and_then(|m| m.modified()).ok()?;
+                let name = clean_name(self, &format!("logs/{}", file_name(path)));
+                Some((name, time))
+            })
+            .collect();
+        let Some(list) = self.only_files.as_mut() else {
+            return;
+        };
+        for (name, time) in listed.iter().filter(|(n, _)| n.starts_with("logs/")) {
+            if now.iter().any(|(n, t)| n == name && t == time) {
+                continue;
+            }
+            let moved = now.iter().find(|(_, t)| t == time).map(|(n, _)| n);
+            if let Some(moved) = moved.filter(|n| !list.contains(n)) {
+                list.push(moved.clone());
+            }
+        }
+    }
+
+    /// The Running now file's sections (01 S254), read now from the program when the logs part
+    /// is in. Its reads can wait (HidHide, a stack sample of every thread, OSC): call it off the
+    /// window's thread (the dialog's list and check workers, the save worker).
+    pub fn read_running_now(&mut self, source: &dyn DiagSource) {
+        if self.has("logs") {
+            self.running_now = source.running_now();
+        }
+    }
+
     /// Some file whose zip name starts with `prefix` is chosen.
     fn wants_any(&self, prefix: &str) -> bool {
         self.only_files
@@ -650,7 +693,9 @@ pub fn collect(
 }
 
 /// [`collect`] for the ticked parts: only those are read from the program (the screenshots
-/// are taken now, on the main thread).
+/// are taken now, on the main thread). The Running now file is not read here: its reads can
+/// wait (HidHide, a stack sample of every thread, OSC), so the caller reads it off the window's
+/// thread with [`Plan::read_running_now`].
 pub fn collect_parts(
     ticked: &[&str],
     source: &dyn DiagSource,
@@ -729,11 +774,8 @@ pub fn collect_parts(
         },
         windows_errors,
         description: String::new(),
-        running_now: if on("logs") {
-            source.running_now()
-        } else {
-            Vec::new()
-        },
+        // Read apart, off the window's thread ([`Plan::read_running_now`]).
+        running_now: Vec::new(),
         window_count: source.window_count(),
         only_files: None,
     })
@@ -810,7 +852,8 @@ pub fn write_zip(source: &dyn DiagSource, ticked: &[&str], path: &Path) -> Resul
     let clock = gremlin_core::clock::program();
     let now = now_local(clock.as_ref())
         .ok_or_else(|| format!("{FAILURE_LEAD} the clock couldn't be read."))?;
-    let plan = collect_parts(ticked, source, program_user_names(), &now)?;
+    let mut plan = collect_parts(ticked, source, program_user_names(), &now)?;
+    plan.read_running_now(source);
     write_plan_zip(&plan, path, &now)
         .map(|()| path.to_path_buf())
         .map_err(|e| failure_text(path, Some(&e.failure())))

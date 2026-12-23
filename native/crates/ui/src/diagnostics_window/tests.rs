@@ -190,7 +190,7 @@ fn show_zip_file_knows_the_zip_only_after_a_good_save() {
     let selection = Selection {
         files: vec![("logs".to_owned(), "system.log".to_owned())],
         description: "It froze".to_owned(),
-        trace_since: None,
+        ..Selection::default()
     };
     assert_eq!(model.saved_path(), None);
     assert!(model.save_async("C:\\out\\diag", &selection));

@@ -8,6 +8,7 @@ use gremlin_os_win::privacy_check::{Finding, Kind, PrivacyReport};
 use serde_json::Value;
 
 use super::preview::{Preview, Previews, Progress, CHECKING, FIRST_LINES, HINT, READY_LINE};
+use super::Saved;
 
 fn found(kind: Kind, file: &str, line: usize, text: &str) -> Finding {
     Finding {
@@ -244,4 +245,63 @@ fn a_check_that_could_not_run_says_why_and_stops_the_spinner() {
         .as_str()
         .unwrap_or_default()
         .contains("0 lines"));
+}
+
+/// 01 S213, S240: a trace-first save's check of the zip it wrote shows in the box (the trace it
+/// recorded included), and a check still running for the selection before it is dropped when it
+/// arrives; the next change of selection checks again. Fails on the old code: the box had no
+/// `saved` (the zip's trace was never checked, and the box kept the check from before the
+/// countdown).
+#[test]
+fn a_trace_first_saves_check_shows_in_the_box() {
+    let mut previews = Previews::default();
+    assert!(previews.request(), "a check of the selection runs");
+    previews.saved(Preview::new(&picture_report()));
+    let lines = json(&previews)["found"].clone();
+    assert_eq!(json(&previews)["ready"], true);
+    assert!(
+        lines.as_u64().unwrap_or(0) > 0,
+        "the save's findings: {lines}"
+    );
+    assert!(
+        !previews.arrived(Preview::new(&PrivacyReport::default())),
+        "the older check starts nothing"
+    );
+    assert_eq!(json(&previews)["found"], lines, "the save's check stays");
+    assert!(previews.request(), "a change of selection checks again");
+    assert!(!previews.arrived(Preview::new(&PrivacyReport::default())));
+    assert_eq!(json(&previews)["found"], 0);
+}
+
+/// 01 S213, S240: after a trace-first save the result line says what the check found; a clean
+/// check, a save without one and a failed save keep the plain line. Fails on the old code: there
+/// was no `Saved` (a save brought back only its line).
+#[test]
+fn the_result_line_says_what_a_trace_first_saves_check_found() {
+    let saved = |check: Option<Preview>, ok: bool| Saved {
+        ok,
+        message: "Diagnostics saved to C:\\out\\d.zip.".to_owned(),
+        check,
+    };
+    assert_eq!(
+        saved(Some(Preview::new(&picture_report())), true).line(),
+        format!(
+            "Diagnostics saved to C:\\out\\d.zip. {}.",
+            Preview::new(&picture_report()).check_title()
+        )
+    );
+    assert_eq!(
+        saved(Some(Preview::failed("the logs folder couldn't be read")), true).line(),
+        "Diagnostics saved to C:\\out\\d.zip. The privacy check couldn't run: the logs folder couldn't be read."
+    );
+    let plain = "Diagnostics saved to C:\\out\\d.zip.";
+    assert_eq!(
+        saved(Some(Preview::new(&PrivacyReport::default())), true).line(),
+        plain
+    );
+    assert_eq!(saved(None, true).line(), plain);
+    assert_eq!(
+        saved(Some(Preview::new(&picture_report())), false).line(),
+        plain
+    );
 }

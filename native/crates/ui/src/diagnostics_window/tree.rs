@@ -48,6 +48,8 @@ pub struct TreeFile {
     /// The size is a guess (the window pictures are taken only when the zip is written).
     pub estimated: bool,
     pub selected: bool,
+    /// A file on disk: its modified time as listed (the zip owner's `FileRow.at`).
+    pub at: Option<std::time::SystemTime>,
 }
 
 /// One part: a parent row.
@@ -368,6 +370,17 @@ impl Tree {
                     .filter(|f| f.selected)
                     .map(|f| (p.id.clone(), f.name.clone()))
             })
+            .collect()
+    }
+
+    /// (file name, modified time as listed) of each selected file on disk besides the report.
+    pub fn selected_times(&self) -> Vec<(String, std::time::SystemTime)> {
+        self.parts
+            .iter()
+            .filter(|p| !p.fixed)
+            .flat_map(|p| p.files.iter())
+            .filter(|f| f.selected)
+            .filter_map(|f| f.at.map(|at| (f.name.clone(), at)))
             .collect()
     }
 

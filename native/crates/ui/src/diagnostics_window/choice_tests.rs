@@ -181,3 +181,79 @@ fn the_countdown_adds_the_path_user_actions_and_system_rows_then_puts_them_back(
     }
     assert_eq!(t.rows(), ["api", "system"]);
 }
+
+/// 01 S213, S251, S253 (REVIEW-DIAG2 3): the model's selection ([`super::Selection::of`]) holds
+/// the selected files with the times they were listed with, the description, and, only while a
+/// countdown runs, when tracing started; after the countdown, none. Fails on the old code: the
+/// model built it inline (no `Selection::of`), so a model that dropped `trace_since` passed
+/// every test.
+#[test]
+fn the_selection_carries_the_countdowns_start_and_the_listed_times() {
+    use super::tree::{Listing, PartInfo, Tree, TreeFile, TreePart};
+    use super::Selection;
+    let at = std::time::SystemTime::UNIX_EPOCH + std::time::Duration::from_secs(1_700_000_000);
+    let file = |name: &str, at: Option<std::time::SystemTime>| TreeFile {
+        name: name.to_owned(),
+        kind: "Log".to_owned(),
+        modified: String::new(),
+        bytes: 10,
+        packed: 1,
+        older: false,
+        estimated: false,
+        selected: false,
+        at,
+    };
+    let mut tree = Tree::waiting(vec![PartInfo {
+        id: "logs".to_owned(),
+        label: "Logs".to_owned(),
+        fixed: false,
+    }]);
+    tree.set_listing(Listing {
+        parts: vec![TreePart {
+            id: "logs".to_owned(),
+            label: "Logs".to_owned(),
+            fixed: false,
+            files: vec![
+                file("logs/trace.log.1", Some(at)),
+                file("running-now.txt", None),
+                file("logs/a.log", Some(at)),
+            ],
+            open: false,
+        }],
+        suggested: vec![
+            ("logs".to_owned(), "logs/trace.log.1".to_owned()),
+            ("logs".to_owned(), "running-now.txt".to_owned()),
+        ],
+        held: super::Held::default(),
+    });
+    let mut choice = Choice::new();
+    let before = Selection::of(&tree, "It froze", Some(&choice));
+    let mut files = before.files.clone();
+    files.sort();
+    assert_eq!(
+        files,
+        [
+            ("logs".to_owned(), "logs/trace.log.1".to_owned()),
+            ("logs".to_owned(), "running-now.txt".to_owned())
+        ]
+    );
+    assert_eq!(before.listed_at, [("logs/trace.log.1".to_owned(), at)]);
+    assert_eq!(before.description, "It froze");
+    assert_eq!(before.trace_since, None, "no countdown yet");
+    let control: Arc<dyn TraceControl> = FakeTrace::with(false, &["dev1"], &["dev1"]);
+    choice.set_trace_first(true);
+    choice.begin_countdown(&control, "x.zip");
+    let during = Selection::of(&tree, "It froze", Some(&choice));
+    assert!(during.trace_since.is_some(), "the countdown's start");
+    assert_eq!(during.trace_since, choice.trace_since());
+    let ended = (0..120).find_map(|_| choice.tick());
+    assert_eq!(ended.as_deref(), Some("x.zip"));
+    assert_eq!(
+        Selection::of(&tree, "", Some(&choice)).trace_since,
+        during.trace_since,
+        "still known when the countdown reaches zero (the zip is collected then)"
+    );
+    choice.end_countdown();
+    assert_eq!(Selection::of(&tree, "", Some(&choice)).trace_since, None);
+    assert_eq!(Selection::of(&tree, "", None).trace_since, None);
+}

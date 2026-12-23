@@ -117,9 +117,11 @@ impl DiagSource for HeldState {
 /// Suggested selects (T19).
 pub(super) fn listing(backend: &RustDiagnosticsBackend) -> Listing {
     let every: Vec<String> = diagnostics::PARTS.iter().map(|p| p.id.to_owned()).collect();
-    let Ok(plan) = backend.zip_plan(&every) else {
+    let Ok(mut plan) = backend.zip_plan(&every) else {
         return Listing::default();
     };
+    // On this worker, never on the window's thread.
+    plan.read_running_now(backend.source.as_ref());
     let found = diagnostics::files_by_part(&plan);
     let suggested = diagnostics::suggested(&found, (backend.last_run_clean)())
         .into_iter()
@@ -144,6 +146,7 @@ pub(super) fn listing(backend: &RustDiagnosticsBackend) -> Listing {
                     older: row.older,
                     estimated: row.estimated,
                     selected: false,
+                    at: row.at,
                 })
                 .collect(),
         })
@@ -169,8 +172,9 @@ pub(super) fn zip_selection(selected: &[(String, String)]) -> (Vec<String>, Vec<
 
 /// The privacy check of the selected files and the description (README.txt holds it; the
 /// pictures are not text and are not taken), with its progress. The listing's kept plan is
-/// narrowed to the selection; without one, the plan is made now. When the plan can't be made or
-/// the logs folder can't be read, the box says the check couldn't run, and why.
+/// narrowed to the selection; without one, the plan is made now (Running now read with it, on
+/// this worker). When the plan can't be made or the logs folder can't be read, the box says the
+/// check couldn't run, and why.
 pub(super) fn check(
     backend: &RustDiagnosticsBackend,
     selection: &Selection,
@@ -188,7 +192,10 @@ pub(super) fn check(
             });
             Ok(plan)
         }
-        None => backend.zip_plan(&parts),
+        None => backend.zip_plan(&parts).map(|mut plan| {
+            plan.read_running_now(backend.source.as_ref());
+            plan
+        }),
     };
     let mut plan = match plan {
         Ok(plan) => plan,
@@ -196,15 +203,25 @@ pub(super) fn check(
     };
     plan.only_files = Some(files);
     plan.description = selection.description.clone();
-    let (names, computer) = (plan.names.clone(), plan.computer.clone());
+    check_zip(backend, &plan, progress)
+}
+
+/// The privacy check of the texts a zip of `plan` holds, through the program's cache (a file
+/// whose result is kept is not read again): the dialog's check of the selection, and a
+/// trace-first save's check of the zip it writes (01 S213, S240, S252).
+pub(super) fn check_zip(
+    backend: &RustDiagnosticsBackend,
+    plan: &ZipPlan,
+    progress: CheckProgress<'_>,
+) -> Preview {
     let allowed = privacy_check::allowed_folders();
     let context = CheckContext {
-        names: &names,
-        computer: &computer,
+        names: &plan.names,
+        computer: &plan.computer,
         allowed: &allowed,
     };
     let cache: &PrivacyCache = &backend.privacy;
-    match cache.check_plan(&plan, &context, progress) {
+    match cache.check_plan(plan, &context, progress) {
         Ok(report) => Preview::new(&report),
         Err(error) => Preview::failed(&format!(
             "the logs folder couldn't be read ({})",

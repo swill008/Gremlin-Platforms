@@ -167,7 +167,7 @@ fn chosen(files: &[(String, String)], description: &str) -> Selection {
     Selection {
         files: files.to_vec(),
         description: description.to_owned(),
-        trace_since: None,
+        ..Selection::default()
     }
 }
 
@@ -245,6 +245,30 @@ fn the_check_reads_the_selected_files_and_tells_its_progress() {
     assert!(!told.is_empty(), "the check told no progress");
     let (done, total, _) = told.last().cloned().unwrap();
     assert!(done <= total && total > 0, "{told:?}");
+}
+
+/// 01 S251, S233 (REVIEW-DIAG2 8): Suggested leaves the older log copies out after a clean run,
+/// and takes them when the last run didn't end cleanly (`with_last_run`, the app's previous-run
+/// record). Fails on the old code when the listing ignores `last_run_clean` (Suggested would
+/// never take the older copies).
+#[test]
+fn an_unclean_last_run_makes_suggested_take_the_older_copies() {
+    let (facts, clean) = setup("lastrun");
+    std::fs::write(facts.base.join("logs").join("system.log.1"), "before\n").expect("copy");
+    let older = pair("logs", "logs/system.log.1");
+    let listed = clean.list()();
+    assert!(
+        listed.parts.iter().any(|p| p
+            .files
+            .iter()
+            .any(|f| f.name == "logs/system.log.1" && f.older)),
+        "listed as an older copy"
+    );
+    assert!(!listed.suggested.contains(&older), "{:?}", listed.suggested);
+    assert!(listed.suggested.contains(&pair("logs", "logs/system.log")));
+    let unclean = clean.clone().with_last_run(Arc::new(|| false));
+    let listed = unclean.list()();
+    assert!(listed.suggested.contains(&older), "{:?}", listed.suggested);
 }
 
 /// 01 S239: the Windows errors part is listed with its file (and so can be checked).

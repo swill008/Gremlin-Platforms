@@ -39,8 +39,37 @@ pub type CheckJob = Box<dyn FnOnce(CheckProgress<'_>) -> preview::Preview + Send
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Selection {
     pub files: Vec<(String, String)>,
+    /// (file name, modified time) of each selected file on disk as the tree listed it: a copy a
+    /// rotation renames before the save is found by its time (01 S213, S251).
+    pub listed_at: Vec<(String, std::time::SystemTime)>,
     pub description: String,
     pub trace_since: Option<std::time::SystemTime>,
+}
+
+/// A dialog save's result ([`DiagnosticsBackend::save_selected`], on the worker): ok, the line
+/// "Diagnostics saved to <path>." or why it failed, and for a trace-first save the privacy check
+/// of the zip it wrote (01 S213, S240).
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Saved {
+    pub ok: bool,
+    pub message: String,
+    pub check: Option<preview::Preview>,
+}
+
+impl Saved {
+    /// The dialog's result line: the message, and after a zip written whose check found
+    /// something (or couldn't run) the check's own line, e.g. "Diagnostics saved to C:\x.zip.
+    /// Privacy check: 2 lines may hold private details." The box shows the check in full.
+    pub fn line(&self) -> String {
+        match &self.check {
+            Some(check) if self.ok && (check.lines > 0 || check.failure.is_some()) => {
+                let title = check.check_title();
+                let title = title.trim_end_matches('.');
+                format!("{} {title}.", self.message)
+            }
+            _ => self.message.clone(),
+        }
+    }
 }
 
 /// What a dialog keeps for its life from its file list: the parts a change of selection can't
@@ -84,6 +113,19 @@ impl PartialEq for Held {
 impl Eq for Held {}
 
 impl Selection {
+    /// What the zip holds now (01 S213, S251, S253): the tree's selected files with the times they
+    /// were listed with, the description as it is, and, while a trace-first countdown runs, when
+    /// it started (the trace written since then goes in). The model makes every save's and every
+    /// check's selection here.
+    pub fn of(tree: &tree::Tree, description: &str, choice: Option<&choice::Choice>) -> Selection {
+        Selection {
+            files: tree.selected(),
+            listed_at: tree.selected_times(),
+            description: description.to_owned(),
+            trace_since: choice.and_then(choice::Choice::trace_since),
+        }
+    }
+
     /// The parts that have at least one selected file, in the order first met.
     pub fn part_ids(&self) -> Vec<String> {
         let mut ids: Vec<String> = Vec::new();
@@ -131,6 +173,18 @@ pub trait DiagnosticsBackend: Send + Sync {
     fn failure_text(&self, dest: &str) -> String;
     /// `diagnostics.save(plan, dest)` (on the worker); `None` when it raised.
     fn save(&self, plan: Plan, dest: &str) -> Option<(bool, String)>;
+    /// The dialog's save of a [`DiagnosticsBackend::collect_parts`] plan, on the worker (01 S213,
+    /// S240, S254): what the window's thread must not wait for is read now (Running now), a
+    /// trace-first save's zip is privacy-checked before it is written (the trace it recorded was
+    /// never checked; the save goes ahead and the check comes back with the result), then the
+    /// zip is written. `None` when it raised. By default [`DiagnosticsBackend::save`], unchecked.
+    fn save_selected(&self, plan: Plan, dest: &str) -> Option<Saved> {
+        self.save(plan, dest).map(|(ok, message)| Saved {
+            ok,
+            message,
+            check: None,
+        })
+    }
     /// `diagnostics.desktop_folder()`.
     fn desktop_folder(&self) -> String;
     /// `str(diagnostics.desktop_folder() / diagnostics.default_name())`.
@@ -317,11 +371,15 @@ pub fn debug_mode_active(env: &dyn DebugModeEnv) -> bool {
 }
 
 pub mod choice;
+pub mod description;
 pub mod preview;
 pub mod tree;
 
 #[cfg(test)]
 mod choice_tests;
+
+#[cfg(test)]
+mod description_tests;
 
 #[cfg(test)]
 mod preview_tests;

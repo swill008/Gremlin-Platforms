@@ -42,6 +42,10 @@ pub struct FileRow {
     pub older: bool,
     /// The size is a guess ([`SHOTS_ROW`]: the pictures aren't taken yet).
     pub estimated: bool,
+    /// A file on disk: its modified time as read (a rotation keeps it, so a chosen copy that is
+    /// renamed before the save is found by it, [`Plan::follow_renamed`]); `None` for a text made
+    /// now.
+    pub at: Option<SystemTime>,
 }
 
 /// One part and its files.
@@ -129,19 +133,19 @@ fn row(plan: &Plan, name: &str, bytes: u64, modified: &str) -> FileRow {
         bytes,
         older,
         estimated: false,
+        at: None,
     }
 }
 
 /// A real file's row: its size (as far as the zip takes) and modified time.
 fn disk_row(plan: &Plan, zip_name: &str, path: &Path) -> Option<FileRow> {
     let meta = std::fs::metadata(path).ok()?;
-    let modified = meta.modified().map(stamp_of).unwrap_or_default();
-    Some(row(
-        plan,
-        zip_name,
-        meta.len().min(MAX_LOG_BYTES),
-        &modified,
-    ))
+    let at = meta.modified().ok();
+    let modified = at.map(stamp_of).unwrap_or_default();
+    Some(FileRow {
+        at,
+        ..row(plan, zip_name, meta.len().min(MAX_LOG_BYTES), &modified)
+    })
 }
 
 fn part(id: &'static str) -> PartFiles {

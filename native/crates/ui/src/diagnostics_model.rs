@@ -4,7 +4,8 @@
 //! `Diagnostics {}` in `DialogSaveDiagnostics.qml`,
 //! `import Gremlin.Backend`). The rules are [`crate::diagnostics_window::Diagnostics`]: the
 //! collect runs on the calling (Qt) thread, the zip is written on a `gremlin_core::threads`
-//! worker ("Save diagnostics") and `saved(ok, message)` comes back on the Qt thread. If the
+//! worker ("Save diagnostics", which also reads Running now and checks a trace-first zip, 01
+//! S213, S254) and `saved(ok, message)` comes back on the Qt thread. If the
 //! window closed while the zip was written, the result is dropped (the deleted object's
 //! error is caught).
 //!
@@ -147,9 +148,10 @@ use cxx_qt::{CxxQtType, Threading};
 use cxx_qt_lib::QString;
 
 use crate::diagnostics_window::choice::Choice;
+use crate::diagnostics_window::description::Description;
 use crate::diagnostics_window::preview::{Preview, Previews, Progress};
 use crate::diagnostics_window::tree::{Column, Listing, Tree};
-use crate::diagnostics_window::{self as rules, DiagnosticsEnv, Event, Held, Selection};
+use crate::diagnostics_window::{self as rules, DiagnosticsEnv, Event, Held, Saved, Selection};
 
 pub use crate::diagnostics_window::{DiagnosticsBackend, Plan};
 
@@ -210,12 +212,13 @@ impl DiagnosticsEnv for ModelEnv {
         let started = start_worker(
             "Save diagnostics",
             Box::new(move || {
-                // Writes the zip; touches no window or profile.
-                let Some((ok, message)) = backend.save(plan, &dest) else {
+                // Reads Running now, checks a trace-first zip and writes it; touches no window
+                // or profile.
+                let Some(saved) = backend.save_selected(plan, &dest) else {
                     return;
                 };
                 // The window closed while it ran: nobody to tell.
-                let _ = handle.queue(move |model| model.finish(ok, &message));
+                let _ = handle.queue(move |model| model.finish(saved));
             }),
         );
         match started {
@@ -239,8 +242,8 @@ pub struct DiagnosticsRust {
     choice: Option<Choice>,
     /// The parts and their files (01 S251).
     tree: Option<Tree>,
-    /// "Please describe your issue here" (01 S253).
-    description: String,
+    /// "Please describe your issue here" and its typing pause (01 S253).
+    description: Description,
     /// The privacy check of the selected files (01 S240, S252).
     previews: Previews,
     /// What the file list kept for the checks (the parts a selection can't change); dropped
@@ -248,20 +251,13 @@ pub struct DiagnosticsRust {
     held: Held,
     /// The 1 s repeating timer of a countdown (`gremlin_core::threads`).
     timer: Option<gremlin_core::threads::TimerHandle>,
-    /// The pause after typing in the description before it is checked.
-    typing: Option<gremlin_core::threads::TimerHandle>,
 }
-
-/// How long the description must stay unchanged before it is checked (not on every key).
-const TYPING_PAUSE: std::time::Duration = std::time::Duration::from_millis(700);
 
 impl Drop for DiagnosticsRust {
     fn drop(&mut self) {
-        // The window went away mid-countdown: no more ticks; `Choice` puts tracing back.
-        for timer in [self.timer.take(), self.typing.take()]
-            .into_iter()
-            .flatten()
-        {
+        // The window went away mid-countdown: no more ticks; `Choice` puts tracing back (the
+        // description's pause stops with its `Description`).
+        if let Some(timer) = self.timer.take() {
             timer.cancel();
         }
     }
@@ -442,30 +438,18 @@ impl qobject::Diagnostics {
     }
 
     /// The description changed: kept at once (a save takes it as it is), and checked once the
-    /// typing pauses for [`TYPING_PAUSE`] (README.txt holds it, 01 S240, S253).
+    /// typing pauses ([`Description`]; README.txt holds it, 01 S240, S253).
     fn set_description(mut self: Pin<&mut Self>, text: &QString) {
         let text = text.to_string();
-        if self.description == text {
-            return;
-        }
-        self.as_mut().rust_mut().description = text;
-        if let Some(timer) = self.as_mut().rust_mut().typing.take() {
-            timer.cancel();
-        }
         let handle = self.qt_thread();
-        let paused =
-            gremlin_core::threads::timer("Diagnostics description", TYPING_PAUSE, move || {
-                let _ = handle.queue(|model| model.description_settled());
-            });
-        match paused {
-            Ok(timer) => self.as_mut().rust_mut().typing = Some(timer),
-            Err(e) => log::error!("Diagnostics: the description's pause didn't start: {e}"),
-        }
+        self.as_mut().rust_mut().description.set(&text, move || {
+            let _ = handle.queue(|model| model.description_settled());
+        });
     }
 
     /// The typing paused: the check runs again with the description (after the file list).
     fn description_settled(mut self: Pin<&mut Self>) {
-        self.as_mut().rust_mut().typing = None;
+        self.as_mut().rust_mut().description.settled();
         if self.tree.as_ref().is_some_and(Tree::listed) {
             self.request_check();
         }
@@ -551,14 +535,12 @@ impl qobject::Diagnostics {
         self.choice_changed();
     }
 
-    /// What the zip holds now: the selected files and the description; while a countdown runs,
-    /// the trace it records (01 S213).
+    /// What the zip holds now ([`Selection::of`]): the selected files and the description;
+    /// while a countdown runs, the trace it records (01 S213).
     fn selection(&self) -> Option<Selection> {
-        self.tree.as_ref().map(|tree| Selection {
-            files: tree.selected(),
-            description: self.description.clone(),
-            trace_since: self.choice.as_ref().and_then(Choice::trace_since),
-        })
+        self.tree
+            .as_ref()
+            .map(|tree| Selection::of(tree, self.description.text(), self.choice.as_ref()))
     }
 
     fn save_async(mut self: Pin<&mut Self>, url: &QString) -> bool {
@@ -652,9 +634,16 @@ impl qobject::Diagnostics {
         started
     }
 
-    fn finish(mut self: Pin<&mut Self>, ok: bool, message: &str) {
+    /// The save's result, back on this thread: a trace-first save's check shows in the box, and
+    /// the result line says what it found (01 S213, S240).
+    fn finish(mut self: Pin<&mut Self>, saved: Saved) {
+        if let Some(check) = saved.check.clone() {
+            self.as_mut().rust_mut().previews.saved(check);
+            self.as_mut().preview_changed();
+        }
+        let line = saved.line();
         if let Some(st) = self.as_mut().rust_mut().st.as_mut() {
-            st.finish(ok, message);
+            st.finish(saved.ok, &line);
         }
         self.deliver();
     }

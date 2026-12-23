@@ -26,7 +26,9 @@ use crate::backends::scripts::to_local_path;
 use crate::backends::trace::TraceTargets;
 use crate::diagnostics_window::choice::TraceControl;
 use crate::diagnostics_window::tree::PartInfo;
-use crate::diagnostics_window::{CheckJob, DiagnosticsBackend, Held, ListJob, Plan, Selection};
+use crate::diagnostics_window::{
+    CheckJob, DiagnosticsBackend, Held, ListJob, Plan, Saved, Selection,
+};
 
 mod preview;
 mod show_file;
@@ -128,8 +130,16 @@ impl RowSwitch for TracerControl {
     }
 }
 
+/// The dialog's plan (01 S213, S254): the zip's plan as the window's thread collects it, without
+/// Running now (the save worker reads it), and whether the save checks the zip first (a
+/// trace-first save: the trace it recorded was never checked).
+struct DialogPlan {
+    zip: ZipPlan,
+    check_first: bool,
+}
+
 /// The plan, or `None` with the log line "Diagnostics: collect failed".
-fn plan_or_log(plan: Result<ZipPlan, String>) -> Option<Plan> {
+fn plan_or_log<T: std::any::Any + Send>(plan: Result<T, String>) -> Option<Plan> {
     match plan {
         Ok(plan) => Some(Box::new(plan)),
         Err(_) => {
@@ -229,6 +239,17 @@ impl RustDiagnosticsBackend {
         backend
     }
 
+    /// Writes the zip of `plan` at `dest`: (ok, the line saying where it went or why it failed).
+    fn write(&self, plan: &ZipPlan, dest: &str) -> Option<(bool, String)> {
+        let stamp = self.now()?;
+        Some(diagnostics::save(
+            plan,
+            Path::new(dest),
+            &stamp,
+            &mut |line| log::warn!("{line}"),
+        ))
+    }
+
     /// `diagnostics.desktop_folder()`: Qt's Desktop, else `<USERPROFILE or home>\Desktop`.
     fn desktop(&self) -> String {
         let found = self.host.desktop_location();
@@ -256,7 +277,12 @@ impl DiagnosticsBackend for RustDiagnosticsBackend {
         if include_profile {
             ticked.push("profile".to_owned());
         }
-        plan_or_log(self.zip_plan(&ticked))
+        // support.bundle lists the zip's files from this plan before it is written, so Running
+        // now is read with it (on the thread that collects).
+        plan_or_log(self.zip_plan(&ticked).map(|mut plan| {
+            plan.read_running_now(self.source.as_ref());
+            plan
+        }))
     }
 
     fn parts(&self) -> Vec<PartInfo> {
@@ -274,16 +300,22 @@ impl DiagnosticsBackend for RustDiagnosticsBackend {
             .collect()
     }
 
+    /// On the window's thread: the chosen files (a copy a rotation renamed since the list is
+    /// found by its time) and, after a trace-first countdown, the trace it recorded (01 S213).
+    /// Running now is left to the save worker ([`Self::save_selected`]).
     fn collect_parts(&self, selection: &Selection) -> Option<Plan> {
         let (parts, files) = preview::zip_selection(&selection.files);
         let plan = self.zip_plan(&parts).map(|mut plan| {
             plan.only_files = Some(files);
             plan.description = selection.description.clone();
-            // After a trace-first countdown, the trace it recorded goes in (01 S213).
+            plan.follow_renamed(&selection.listed_at);
             if let Some(since) = selection.trace_since {
                 plan.take_trace_since(since);
             }
-            plan
+            DialogPlan {
+                zip: plan,
+                check_first: selection.trace_since.is_some(),
+            }
         });
         plan_or_log(plan)
     }
@@ -313,13 +345,22 @@ impl DiagnosticsBackend for RustDiagnosticsBackend {
 
     fn save(&self, plan: Plan, dest: &str) -> Option<(bool, String)> {
         let plan = plan.downcast::<ZipPlan>().ok()?;
-        let stamp = self.now()?;
-        Some(diagnostics::save(
-            &plan,
-            Path::new(dest),
-            &stamp,
-            &mut |line| log::warn!("{line}"),
-        ))
+        self.write(&plan, dest)
+    }
+
+    /// On the save worker: Running now is read here (its reads can wait: HidHide, a stack sample
+    /// of every thread, OSC), a trace-first zip is checked through the program's cache (only the
+    /// trace and what changed are read), then it is written; the save goes ahead whatever the
+    /// check finds (01 S213, S240, S254).
+    fn save_selected(&self, plan: Plan, dest: &str) -> Option<Saved> {
+        let DialogPlan {
+            zip: mut plan,
+            check_first,
+        } = *plan.downcast::<DialogPlan>().ok()?;
+        plan.read_running_now(self.source.as_ref());
+        let check = check_first.then(|| preview::check_zip(self, &plan, &|_, _, _| {}));
+        let (ok, message) = self.write(&plan, dest)?;
+        Some(Saved { ok, message, check })
     }
 
     fn desktop_folder(&self) -> String {

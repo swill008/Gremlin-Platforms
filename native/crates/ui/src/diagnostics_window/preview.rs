@@ -180,6 +180,8 @@ pub struct Previews {
     running: bool,
     /// The selection changed while one was worked out: its answer is dropped.
     stale: bool,
+    /// A trace-first save's check is shown: the answer of a check still running is dropped.
+    pinned: bool,
     shown: Option<Preview>,
     progress: Progress,
 }
@@ -189,6 +191,7 @@ impl Previews {
     /// should start now, false when one is running (it is worked out again when it ends).
     pub fn request(&mut self) -> bool {
         self.shown = None;
+        self.pinned = false;
         if self.running {
             self.stale = true;
             return false;
@@ -209,6 +212,13 @@ impl Previews {
     /// A check's answer: shown, or dropped when the selection changed meanwhile; true when
     /// one more should start now.
     pub fn arrived(&mut self, preview: Preview) -> bool {
+        if self.pinned {
+            // A trace-first save's check of the whole zip stays shown.
+            self.pinned = false;
+            self.running = false;
+            self.stale = false;
+            return false;
+        }
         if self.stale {
             self.stale = false;
             self.progress = Progress::default();
@@ -217,6 +227,15 @@ impl Previews {
         self.running = false;
         self.shown = Some(preview);
         false
+    }
+
+    /// A trace-first save checked the zip it wrote, the trace it recorded included (01 S213,
+    /// S240): the box shows that check until the selection changes; a check still running for
+    /// the selection before it is dropped when it arrives.
+    pub fn saved(&mut self, preview: Preview) {
+        self.progress = Progress::default();
+        self.shown = Some(preview);
+        self.pinned = self.running;
     }
 
     /// The check could not run (its worker didn't start, or there was nothing to check

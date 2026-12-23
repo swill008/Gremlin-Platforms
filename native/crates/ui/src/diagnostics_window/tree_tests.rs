@@ -26,6 +26,7 @@ fn file(name: &str, kind: &str, modified: &str, bytes: u64) -> TreeFile {
         older: kind.starts_with("Older") || name.contains("-before-"),
         estimated: false,
         selected: false,
+        at: None,
     }
 }
 
