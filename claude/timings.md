@@ -3267,3 +3267,5 @@ progress updates). Log those from now on so whole-batch quotes are measured.
 | 2026-12-23 | Growing-buttons check: FIND-QML, FIND-RUST (Sonnet, read only) | read-only scout | 1-6 min | 1-2 min | 06:36-06:38; FIND-QML 28 candidates, FIND-RUST 1 |
 | 2026-12-23 | Growing-buttons check: VERIFY-QML, VERIFY-RUST (Sonnet, read only) | independent code review | 3-7 min | 2-4 min | 06:37-06:41; whole workflow 2.2 min wall clock |
 | 2026-12-23 | Show growing controls on test copies: SHOW-LIB, SHOW-SENS (Sonnet, one off-screen copy each) | agent test run | rough guess 10-20 min | 2-3 min | 06:44-06:46; workflow 2.5 min wall clock; lead's highlighting about 5 min |
+| 2026-12-23 | T2 privacy check: PRIV-CODE (read), PRIV-RUN (test copy without logs) | read-only scout / agent test run | rough guess 10-15 min | 1-2 min | 06:53-06:55 |
+| 2026-12-23 | T2 privacy check: PRIV-RUN2 (test copy with the user's logs, Python port of the check) | agent test run | rough guess 5-10 min | 6 min | 06:55-07:01; support.bundle alone took 82 s |
