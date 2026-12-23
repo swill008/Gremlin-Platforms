@@ -377,3 +377,16 @@ fn clearing_the_next_start_leaves_nothing_for_a_later_start() {
     clear_next_start();
     assert_eq!(take_next_start(), None);
 }
+
+// To-do 246: the Debug menu's QML Debug Server item and `qml.debug.start` ask one rule before
+// anything is ended. Old code: no `restart_refusal` (fails to compile); the menu item ended a
+// test copy, whose restart then failed.
+#[test]
+fn a_restart_is_refused_in_a_test_copy_and_allowed_elsewhere() {
+    assert_eq!(restart_refusal("qml.debug.start", false), None);
+    let text = restart_refusal("qml.debug.start", true).expect("refused in test mode");
+    assert!(
+        text.starts_with("qml.debug.start is refused in test mode"),
+        "{text}"
+    );
+}

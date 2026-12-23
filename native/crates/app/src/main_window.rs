@@ -160,6 +160,8 @@ struct AppProgram {
     restart_on_exit: Arc<std::sync::atomic::AtomicBool>,
     /// The Device Bindings page's unsaved layouts.
     held: crate::layout_pages::HeldSlot,
+    /// A test copy: it is never restarted by the program.
+    test_mode: bool,
 }
 
 impl ProgramPort for AppProgram {
@@ -228,6 +230,13 @@ impl ProgramPort for AppProgram {
     }
     fn qml_debug_on(&self) -> bool {
         crate::qml_debug::is_on()
+    }
+    fn qml_debug_restart_refusal(&self) -> String {
+        crate::start_flags::restart_refusal(
+            "The QML Debug Server menu item (it restarts the program)",
+            self.test_mode,
+        )
+        .unwrap_or_default()
     }
     fn set_next_start_qml_debug(&self, on: bool) {
         crate::start_flags::set_next_start(crate::qml_debug::menu_next_start(on));
@@ -392,6 +401,8 @@ pub(crate) struct Inputs<'a> {
     pub version: String,
     pub exe: &'a Path,
     pub root: &'a Path,
+    /// A test copy (`--test-api`).
+    pub test_mode: bool,
 }
 
 /// The main window's objects and the owners behind them.
@@ -458,6 +469,7 @@ pub(crate) fn build(inputs: Inputs<'_>) -> MainWindow {
             profile: Arc::clone(&profile),
             script_path: Mutex::new(Vec::new()),
             restart_on_exit: Arc::clone(&restart_on_exit),
+            test_mode: inputs.test_mode,
         }),
         config: Arc::clone(inputs.config) as Arc<dyn ConfigOwner>,
         notices: inputs.notices,

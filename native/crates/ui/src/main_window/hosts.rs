@@ -213,6 +213,9 @@ pub trait BackendLink {
     /// Whether the QML debug server is on in this copy (the Debug menu's tick and the main
     /// window's "QML debug server on" line, 01 S241).
     fn qml_debug_on(&self) -> Result<bool, MainError>;
+    /// Why the Debug menu's QML Debug Server item must not end this copy (a restart cannot
+    /// happen here, as in a test copy), or "" when it can (01 S241).
+    fn qml_debug_restart_refusal(&self) -> Result<String, MainError>;
     /// What the next start gets from the Debug menu's QML Debug Server item: `on`, the server
     /// with the default services and connection; off, none (01 S241).
     fn set_next_start_qml_debug(&self, on: bool) -> Result<(), MainError>;

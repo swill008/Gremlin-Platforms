@@ -582,6 +582,9 @@ impl ProgramPort for Program {
     fn qml_debug_on(&self) -> bool {
         false
     }
+    fn qml_debug_restart_refusal(&self) -> String {
+        String::new()
+    }
     fn set_next_start_qml_debug(&self, _on: bool) {}
     fn refresh_audio(&self) {}
     fn trace_screen_saver(&self, _text: &str) {}

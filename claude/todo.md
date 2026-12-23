@@ -328,6 +328,7 @@ Program behaviour on the spec pages with no Rust or Python test (audits AUDIT-TA
     Proof: NT-POST: 2 taps recorded with test.step_clock 80/120, test.reset before each replay; replay 1 writes the file, replays 2 to 4 report a difference; the axis-2 writes fade out after the Run start, so the replay depends on program state. test_future_calls.py uses one press and one release with a single step and passes. Audit section 4 defect 2.
 
 246. OPEN (checked 2026-12-23) In a test copy the Debug menu's QML Debug Server item ends the copy: it terminates first, then the restart fails ("real ports are off"), so no program is left; qml.debug.start refuses the same form before doing anything.
+    Fixed in code 2026-12-23 (NF-MENU, branch mem/nf-menu; not built or run yet, the builder compiles after the merge: the menu item asks Backend.qmlDebugRestartRefusal() first, which answers the same start_flags::restart_refusal rule as program.restart and qml.debug.start; a refusal shows the message and ends nothing).
     Proof: NT-POST copy b1 system.log: "Terminating Gremlin", "Restarting: ... --qml-debug --asked-by=Debug menu (QML Debug Server)", "ERROR Restart failed: real ports are off". The real restart path was not tried in the user's copy. Audit section 4 defect 3.
 
 247. OPEN (checked 2026-12-23) test.log_flood answers {written: 30000} but writes nothing to any log file, so the drill never loads the log writer (S144).

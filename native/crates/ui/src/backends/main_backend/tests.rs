@@ -203,6 +203,13 @@ impl ProgramPort for Program {
     fn qml_debug_on(&self) -> bool {
         lock(&self.log).iter().any(|l| l == "next_qml_debug:true")
     }
+    fn qml_debug_restart_refusal(&self) -> String {
+        lock(&self.log)
+            .iter()
+            .any(|l| l == "refuse_restart")
+            .then(|| "refused".to_owned())
+            .unwrap_or_default()
+    }
     fn set_next_start_qml_debug(&self, on: bool) {
         lock(&self.log).push(format!("next_qml_debug:{on}"));
     }
@@ -687,4 +694,14 @@ fn the_qml_debug_server_item_goes_to_the_program() {
     rig.link.set_next_start_qml_debug(true).unwrap();
     assert_eq!(*lock(&rig.log), vec!["next_qml_debug:true"]);
     assert!(rig.link.qml_debug_on().unwrap());
+}
+
+// To-do 246: the menu item asks the program whether a restart can happen before it ends
+// anything. Old code: the link had no such call (fails to compile).
+#[test]
+fn the_qml_debug_server_item_asks_the_program_for_a_refusal_first() {
+    let rig = rig();
+    assert_eq!(rig.link.qml_debug_restart_refusal().unwrap(), "");
+    lock(&rig.log).push("refuse_restart".into());
+    assert_eq!(rig.link.qml_debug_restart_refusal().unwrap(), "refused");
 }

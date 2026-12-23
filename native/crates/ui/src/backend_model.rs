@@ -138,6 +138,8 @@ pub mod qobject {
         #[qinvokable]
         fn set_next_start_qml_debug(self: &Backend, on: bool);
         #[qinvokable]
+        fn qml_debug_restart_refusal(self: &Backend) -> QString;
+        #[qinvokable]
         fn emit_config_changed(self: &Backend);
         #[qinvokable]
         fn toggle_active_state(self: &Backend);
@@ -549,6 +551,13 @@ impl qobject::Backend {
 
     fn set_restart_on_exit(&self, restart: bool) {
         self.link_slot(|l, _| l.set_restart_on_exit(restart));
+    }
+
+    fn qml_debug_restart_refusal(&self) -> QString {
+        QString::from(
+            self.read("qmlDebugRestartRefusal", |l| l.qml_debug_restart_refusal())
+                .as_str(),
+        )
     }
 
     fn set_next_start_qml_debug(&self, on: bool) {
