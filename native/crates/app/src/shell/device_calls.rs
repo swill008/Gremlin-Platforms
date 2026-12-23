@@ -37,6 +37,7 @@ use gremlin_core::owners::{ConfigOwner, Doc, ModuleStoreOwner};
 use gremlin_core::screen_saver::Settings as SsmSettings;
 use gremlin_core::sync::lock;
 use gremlin_drivers::hidhide::{HidHide, ERROR_ACCESS_DENIED, ERROR_FILE_NOT_FOUND};
+use gremlin_drivers::hidhide_watch::HidHideWatch;
 use gremlin_ui::calibration::{refused_reason, CalibrationBackend, ModuleRow};
 use gremlin_ui::driver_input_window::{apply_claim, claim_mismatch, SaveInput, SaveParams};
 use serde_json::{json, Map, Value};
@@ -63,6 +64,17 @@ pub(crate) type HidHideExclusive = Arc<dyn Fn(&mut dyn FnMut()) -> bool + Send +
 
 /// How long `hidhide.state` waits for the program's own HidHide check to finish.
 const HIDHIDE_WAIT: Duration = Duration::from_secs(2);
+/// How long Save Diagnostics' Running now waits for it (01 S254): a moment, so a check that
+/// holds the driver never holds the save.
+const RUNNING_NOW_WAIT: Duration = Duration::from_millis(250);
+/// The Running now file's HidHide section while the program's own HidHide check holds the
+/// driver.
+pub(crate) const RUNNING_NOW_BUSY: &str = "HidHide was busy, so it wasn't read.";
+
+/// The HidHide watch's check lock as a read's lock, waiting at most `wait` for a check.
+fn watch_lock(watch: HidHideWatch, wait: Duration) -> HidHideExclusive {
+    Arc::new(move |read: &mut dyn FnMut()| watch.while_idle(wait, read).is_some())
+}
 
 pub(crate) struct Parts {
     pub test_mode: bool,
@@ -132,12 +144,7 @@ impl Parts {
     /// The program's own HidHide lock (the watch's check lock); none before the program built it.
     fn hidhide_lock(&self) -> Option<HidHideExclusive> {
         self.hidhide_lock.clone().or_else(|| {
-            crate::tester_wiring::program().map(|wiring| {
-                let watch = wiring.watch;
-                Arc::new(move |read: &mut dyn FnMut()| {
-                    watch.while_idle(HIDHIDE_WAIT, read).is_some()
-                }) as HidHideExclusive
-            })
+            crate::tester_wiring::program().map(|wiring| watch_lock(wiring.watch, HIDHIDE_WAIT))
         })
     }
 
@@ -1009,15 +1016,24 @@ fn saved_list(text: &str, name: &str, errors: &mut Vec<String>) -> Option<Vec<Va
     }
 }
 
-/// `hidhide.state` as the call answers it without `devices`, over the program's own HidHide
-/// driver and lock and the saved setup in `config` (Save Diagnostics' Running now, 01 S254).
+/// `hidhide.state` as the call answers it without `devices`, over `driver` (the program's own)
+/// inside `watch`'s check lock and the saved setup in `config` (Save Diagnostics' Running now,
+/// 01 S254). Any thread: it waits for a check of the watch only [`RUNNING_NOW_WAIT`], then
+/// gives [`RUNNING_NOW_BUSY`] (the call itself waits 2 s).
 pub(crate) fn hidhide_now(
     engine: Arc<Engine>,
     config: Arc<dyn ConfigOwner>,
     test_mode: bool,
-) -> Result<Value, CallError> {
-    let parts = Parts::program(engine, None, None, config, test_mode);
-    hidhide_state(&parts, &Map::new())
+    driver: Arc<dyn HidHide>,
+    watch: &HidHideWatch,
+) -> Result<Value, String> {
+    let mut parts = Parts::program(engine, None, None, config, test_mode);
+    parts.hidhide = Some(driver);
+    parts.hidhide_lock = Some(watch_lock(watch.clone(), RUNNING_NOW_WAIT));
+    hidhide_state(&parts, &Map::new()).map_err(|error| match error.code {
+        Code::Busy => RUNNING_NOW_BUSY.to_owned(),
+        _ => error.text,
+    })
 }
 
 fn hidhide_state(p: &Parts, args: &Map<String, Value>) -> Result<Value, CallError> {

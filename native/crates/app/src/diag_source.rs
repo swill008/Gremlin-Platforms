@@ -345,6 +345,8 @@ impl DiagSource for ProgramDiagSource {
         .unwrap_or(0)
     }
 
+    /// Any thread (the save collects the zip on a worker): every read in [`running`] is safe
+    /// there, and what the window's thread owns is read through a bounded hop.
     fn running_now(&self) -> Vec<RunningSection> {
         self.running
             .sections(self.engine.upgrade().as_deref(), &self.logs)

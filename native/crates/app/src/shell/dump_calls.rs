@@ -207,9 +207,10 @@ fn stacks(source: &dyn Source, running: &AtomicBool) -> Result<Value, CallError>
 }
 
 /// `program.stacks`' answer for Save Diagnostics' Running now (01 S254): the same sample,
-/// with the frames as the sample names them; the symbol files are not opened (the dialog
-/// reads Running now again on every selection change), so the answer says how to name the
-/// `module+0xoffset` frames with the build id.
+/// with the frames as the sample names them. The symbol files are not opened: loading them
+/// would cost time and memory at every Save (the lead's decision, 2026-12-23). The answer
+/// keeps the build id and `how_to_name`, so the `module+0xoffset` frames can be named later
+/// from the matching .pdb.
 pub(crate) fn sample_now(source: &dyn Source) -> Value {
     sample(source, false)
 }

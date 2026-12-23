@@ -2,8 +2,13 @@
 
 //! The Running now sections (01 S254) over a real engine, with the call parts' reads given.
 
-use super::*;
+use std::sync::mpsc;
+
+use gremlin_core::clock::{Clock, SystemClock};
 use gremlin_os_win::diagnostics::RUNNING_SECTIONS;
+
+use super::*;
+use crate::program_screens::tests::world;
 
 fn folder(tag: &str) -> PathBuf {
     let dir = std::env::temp_dir().join(format!("diag_running_{tag}_{}", std::process::id()));
@@ -30,6 +35,11 @@ fn script(name: &str, path: &str, error: &str) -> ScriptView {
 /// address and a script file in them.
 fn reads() -> CallReads {
     CallReads {
+        state: answer(json!({
+            "run": "stopped",
+            "profile": "C:\\Profiles\\one.xml",
+            "previous_exit": {"clean": true},
+        })),
         stacks: answer(json!({
             "build_id": "ABCD1234",
             "threads": [
@@ -66,7 +76,7 @@ fn reads() -> CallReads {
 }
 
 /// 01 S254: with the program running, every section of the zip owner's list is read, each
-/// once, so none says "Not read.": the state and threads from the engine, the stack sample,
+/// once, so none says "Not read.": the threads from the engine, the state, the stack sample,
 /// HidHide, the screens and the OSC check from the call parts' owners, and the scripts with
 /// the plugins. Fails on the old code: the stack sample, HidHide, the screens and the OSC
 /// check were never read (the file said "Not read." for each), no script was listed, and
@@ -159,4 +169,135 @@ fn the_short_texts_count_and_never_name_the_details() {
     );
     assert!(of("screens").short.is_empty());
     let _ = std::fs::remove_dir_all(&dir);
+}
+
+fn parsed(section: &RunningSection) -> Value {
+    let text = section
+        .full
+        .as_ref()
+        .unwrap_or_else(|why| panic!("{}: {why}", section.id));
+    serde_json::from_str(text).unwrap()
+}
+
+/// 01 S254 (REVIEW-DIAG2 7): the program's own reads over a test-mode program, whose HidHide
+/// driver is the test-mode fake inside the real watch's lock: the `state` answer with the
+/// engine's part (no main window in a test, so the window's fields say why they're missing),
+/// a stack sample of this process, `hidhide.state` over that driver, and the screens and the
+/// OSC check from their owners or why not. Fails on the old code: `CallReads::program` had no
+/// state read and no HidHide wiring (it doesn't compile there); a closure that reads the wrong
+/// owner fails an assertion here.
+#[test]
+fn the_programs_own_reads_answer_each_section_in_test_mode() {
+    let w = world("diag-running-program");
+    let engine = Arc::clone(w.runtime.engine().unwrap());
+    let wiring = crate::tester_wiring::tests::inert(&w.dir, &w.config, &w.clock);
+    let reads = CallReads::program(
+        Arc::downgrade(&engine),
+        Arc::clone(&w.config) as _,
+        true,
+        Some(wiring),
+    );
+    let running = RunningNow {
+        diagnostics: w.dir.join("diagnostics"),
+        reads,
+    };
+    let got = running.sections(Some(&engine), &w.dir.join("logs"));
+    let of = |id: &str| got.iter().find(|s| s.id == id).expect(id);
+    let state = parsed(of("state"));
+    assert_eq!(
+        state["api_version"],
+        engine.state()["api_version"],
+        "{state}"
+    );
+    assert!(state.get("previous_exit").is_some(), "{state}");
+    assert_eq!(state["window_error"], "The main window isn't built yet.");
+    assert_eq!(state["profile"], Value::Null, "{state}");
+    assert_eq!(of("state").short, "Run: unknown");
+    let stacks = parsed(of("stacks"));
+    assert!(stacks["build_id"].is_string(), "{stacks}");
+    assert!(count(&stacks["threads"]) > 0, "{stacks}");
+    let hidhide = parsed(of("hidhide"));
+    assert_eq!(hidhide["test_mode_fake"], true, "{hidhide}");
+    assert_eq!(hidhide["installed"], true, "{hidhide}");
+    assert!(of("hidhide").short.starts_with("installed, cloak "));
+    // Nothing registers the facts `screens` section in a test.
+    assert_eq!(
+        of("screens").full,
+        Err("The screens aren't read yet.".to_owned())
+    );
+    // Another test may have registered `osc.diagnose` (and so its source) first.
+    match &of("osc").full {
+        Err(why) => assert_eq!(why, "The OSC check isn't set up yet."),
+        Ok(text) => assert!(text.contains("\"listening\""), "{text}"),
+    }
+    drop(running);
+    w.finish();
+}
+
+/// 01 S254 (REVIEW-DIAG2 5): the Running now file may be read on any thread, so HidHide waits
+/// for the program's own HidHide check only a moment: while a check of the watch holds the
+/// driver the section says "HidHide was busy, so it wasn't read." well inside the call's 2 s
+/// wait, and reads the driver once the check is done. Fails on the old code: the read waited
+/// the call's full 2 s and gave the call's busy text.
+#[test]
+fn a_held_hidhide_check_gives_busy_without_the_calls_wait() {
+    let w = world("diag-running-hidhide");
+    let engine = Arc::clone(w.runtime.engine().unwrap());
+    let wiring = crate::tester_wiring::tests::inert(&w.dir, &w.config, &w.clock);
+    let watch = wiring.watch.clone();
+    let reads = CallReads::program(
+        Arc::downgrade(&engine),
+        Arc::clone(&w.config) as _,
+        true,
+        Some(wiring),
+    );
+    let (held, is_held) = mpsc::channel();
+    let (free, freed) = mpsc::channel::<()>();
+    let holder = std::thread::spawn(move || {
+        watch.while_idle(std::time::Duration::from_secs(10), || {
+            held.send(()).unwrap();
+            let _ = freed.recv_timeout(std::time::Duration::from_secs(10));
+        })
+    });
+    is_held
+        .recv_timeout(std::time::Duration::from_secs(5))
+        .unwrap();
+    let clock = SystemClock;
+    let began = clock.monotonic();
+    let busy = (reads.hidhide)();
+    let took = clock.monotonic().saturating_sub(began);
+    free.send(()).unwrap();
+    assert!(holder.join().unwrap().is_some());
+    assert_eq!(busy, Err(device_calls::RUNNING_NOW_BUSY.to_owned()));
+    assert!(took < std::time::Duration::from_secs(1), "{took:?}");
+    let read = (reads.hidhide)().unwrap();
+    assert_eq!(read["installed"], true, "{read}");
+    w.finish();
+}
+
+/// 01 S254 (REVIEW-DIAG2 12): the screens section gives the facts reader's own reason when it
+/// fails (its hop to the window's thread timed out), says the screens aren't read yet while
+/// nobody registered the section, and leaves out the window titles. (The old code gave the
+/// same; this pins it now that the read is named.)
+#[test]
+fn the_screens_section_keeps_the_readers_reason() {
+    let facts = Facts::default();
+    assert_eq!(
+        screens_read(&facts),
+        Err("The screens aren't read yet.".to_owned())
+    );
+    facts.register(
+        "screens",
+        Arc::new(|| Err("screens: Qt's main thread did not answer in time".to_owned())),
+    );
+    assert_eq!(
+        screens_read(&facts),
+        Err("screens: Qt's main thread did not answer in time".to_owned())
+    );
+    let facts = Facts::default();
+    facts.register(
+        "screens",
+        Arc::new(|| Ok(json!([{"name": "DISPLAY1", "windows": ["Private title"]}]))),
+    );
+    assert_eq!(screens_read(&facts), Ok(json!([{"name": "DISPLAY1"}])));
 }

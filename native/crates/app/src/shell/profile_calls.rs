@@ -7,14 +7,17 @@
 //! window's `Backend` (the one profile the pages edit; the file is read once, and the window's
 //! profile change hands the engine the window's copy). `run.start` / `run.stop` ask the window
 //! (`Backend.activate_gremlin`, on the main thread) and wait here for its answer (`runStartHandled`
-//! / `runStopHandled`), bounded.
+//! / `runStopHandled`), bounded. [`state_now`] gives the `state` answer from any thread (Save
+//! Diagnostics' Running now, 01 S254), the window's fields through one bounded hop.
 
 use std::path::Path;
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Arc;
 use std::time::Duration;
 
 use gremlin_core::clock::{Clock, SystemClock};
-use gremlin_core::control::{Arg, ArgType, CallError, CallSpec, Code, ControlApi};
+use gremlin_core::control::{timeout_error, Arg, ArgType, CallError, CallSpec, Code, ControlApi};
+use gremlin_core::notices::MainThread;
 use serde_json::{json, Map, Value};
 
 use crate::main_run::RunWaits;
@@ -140,24 +143,93 @@ fn register_over(
 
 /// `control_api._state`: the engine's answer with the window's profile fields.
 fn state(p: &Parts) -> Value {
-    let mut state = p.engine.state();
+    with_window(p.engine.state(), Ok(window_facts(p)))
+}
+
+/// The `state` fields the window owns, set to null when its facts couldn't be read.
+const WINDOW_FIELDS: [&str; 6] = [
+    "profile",
+    "profile_name",
+    "unsaved",
+    "run",
+    "paused",
+    "mode",
+];
+
+/// The window's own fields of `state`, read on the window's thread: the open profile's path and
+/// title, whether it has unsaved changes, and its Run facts (`_run_state`, `gremlinPaused`,
+/// `currentMode`); a value the window cannot read is null (`_guarded`).
+fn window_facts(p: &Parts) -> Map<String, Value> {
+    let read = |name: &str| p.call(name, &json!([])).unwrap_or(Value::Null);
+    let mut facts = Map::new();
+    facts.insert("profile".into(), Value::String(p.text("profile_path")));
+    facts.insert("profile_name".into(), Value::String(p.text("window_title")));
+    facts.insert("unsaved".into(), Value::Bool(p.unsaved()));
+    facts.insert(
+        "run".into(),
+        run_state(p).map_or(Value::Null, |text| Value::String(text.to_owned())),
+    );
+    facts.insert("paused".into(), read("gremlin_paused"));
+    facts.insert("mode".into(), read("current_mode"));
+    facts
+}
+
+/// The engine's `state` with the window's fields (or, when they couldn't be read, nulls and
+/// `window_error` saying why) and how the previous run ended (01 S233, 13 S140).
+fn with_window(mut state: Value, window: Result<Map<String, Value>, String>) -> Value {
     if let Some(map) = state.as_object_mut() {
-        map.insert("profile".into(), Value::String(p.text("profile_path")));
-        map.insert("profile_name".into(), Value::String(p.text("window_title")));
-        map.insert("unsaved".into(), Value::Bool(p.unsaved()));
-        // The window's own Run facts (`_run_state`, `gremlinPaused`, `currentMode`); a value
-        // the window cannot read is null (`_guarded`).
-        map.insert(
-            "run".into(),
-            run_state(p).map_or(Value::Null, |text| Value::String(text.to_owned())),
-        );
-        let read = |name: &str| p.call(name, &json!([])).unwrap_or(Value::Null);
-        map.insert("paused".into(), read("gremlin_paused"));
-        map.insert("mode".into(), read("current_mode"));
-        // How the previous run ended (01 S233, 13 S140).
+        match window {
+            Ok(facts) => map.extend(facts),
+            Err(why) => {
+                for field in WINDOW_FIELDS {
+                    map.insert(field.into(), Value::Null);
+                }
+                map.insert("window_error".into(), Value::String(why));
+            }
+        }
         map.insert("previous_exit".into(), crate::previous_run::state_json());
     }
     state
+}
+
+/// The main window's `Backend` for the reads made outside the control API (Save Diagnostics'
+/// Running now, 01 S254); 0 until `install_main_window` sets it.
+static PROGRAM_WINDOW: AtomicUsize = AtomicUsize::new(0);
+
+/// The main window's `Backend` was made at `backend`.
+pub(crate) fn set_program_window(backend: usize) {
+    PROGRAM_WINDOW.store(backend, Ordering::SeqCst);
+}
+
+/// The main window's `Backend`; none before it was made.
+pub(crate) fn program_window() -> Option<Arc<dyn Window>> {
+    let backend = PROGRAM_WINDOW.load(Ordering::SeqCst);
+    (backend != 0).then(|| Arc::new(BackendObject(backend)) as Arc<dyn Window>)
+}
+
+/// The `state` call's answer from any thread (Save Diagnostics' Running now, 01 S254): the
+/// window's fields are read on the window's thread through one bounded hop (at once when
+/// called there). When `window` is none or the hop isn't answered within `limit`, the answer
+/// is the engine's part with the window's fields null and `window_error` saying why.
+pub(crate) fn state_now(
+    engine: Arc<Engine>,
+    window: Option<Arc<dyn Window>>,
+    main: &dyn MainThread,
+    limit: Duration,
+) -> Value {
+    let facts = match window {
+        None => Err("The main window isn't built yet.".to_owned()),
+        Some(window) => {
+            let parts = Parts {
+                engine: Arc::clone(&engine),
+                window,
+                waits: crate::main_run::program_waits(),
+            };
+            super::window_calls::hop(main, limit, move || window_facts(&parts))
+                .map_err(|started| timeout_error("The window's own facts", limit, started).text)
+        }
+    };
+    with_window(engine.state(), facts)
 }
 
 /// `control_api._profile_load`.
