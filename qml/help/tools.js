@@ -685,7 +685,7 @@ function topics() {
                 + "</ol>"
                 + "<h4>What you see</h4>"
                 + "<ul>"
-                + "<li><b>Tag</b> is a select between <b>Listen</b> and the box. It's off at first. With it on, <b>Enter</b> turns what you typed into a tag, and a second <b>Enter</b> opens the selected result.</li>"
+                + "<li><b>Tag</b> is a checkbox between <b>Listen</b> and the box. It's off at first. With it on, <b>Enter</b> turns what you typed into a tag, and a second <b>Enter</b> opens the selected result.</li>"
                 + "<li>A tag matches exactly, so <b>Button 5</b> finds Button 5 but not Button 15. With several tags, all must match. See <a href=\"topic:getting-started-search-boxes\">Filter lists with search boxes and tags</a>.</li>"
                 + "<li><b>Listen</b> is the button at the left of the box. Press a stick control or a key, or send an OSC message, and Search looks for it.<ul>"
                 + "<li>Search shows <b>Heard: …</b>, and <b>Esc</b> stops listening.</li>"
@@ -824,7 +824,7 @@ function topics() {
                 + "<li><b>Undo</b> (<b>Ctrl+Z</b>) takes the whole change back until you save or close the profile.</li>"
                 + "<li>While the profile runs, a box tells you the binding can't be changed. Choose <b>Stop</b> first.</li>"
                 + "<li>A fix updates Health and the toolbar count at once.</li>"
-                + "<li>The Device Bindings page keeps its own red ⚠ and its Find select <b>Binding output not found</b>.</li>"
+                + "<li>The Device Bindings page keeps its own red ⚠ and its Find checkbox <b>Binding output not found</b>.</li>"
                 + "<li>You can also fix a single binding from Search. See <a href=\"topic:tools-search-fix\">Fix a binding from Search</a>.</li>"
                 + "</ul>",
             related: ["tools-search-fix", "tools-search", "tools-drivers", "getting-started-nothing-reaches-vjoy"]
@@ -1129,6 +1129,7 @@ function topics() {
                 + "<li>The list of sticks on the left is wide enough to show every name. Drag its right edge to change its width, which the program remembers. Choose the fold control to fold the list away to a small tab at the left edge of the trace view, so the trace uses the full width. Click the tab to open the list again.</li>"
                 + "<li>Below the sticks that are plugged in, the list shows sticks that aren't plugged in but still have trace settings. They are grayed and marked <b>not plugged in</b>, and a tool tip gives the last time the program saw each one. Clear their checkboxes to remove them. A stick leaves the list when every setting for it is cleared.</li>"
                 + "<li>The notes of a heading, such as \"(calls, changes, sticks not hidden)\", are in its tool tip, so the names stay short.</li>"
+                + "<li>The list of trace lines has its own scroll bar, in a lane of its own beside the lines.</li>"
                 + "<li>The <b>State</b> block shows as one folded line, \"State (N lines) ▸\". Click it to read the lines. trace.log keeps every line.</li>"
                 + "<li>The bar at the bottom counts the sticks, \"N plugged in · M not plugged in\", then the controls selected, the lines and \"trace.log X MB of N MB\".</li>"
                 + "<li><b>Clear View</b> empties the view but never the file. The tab keeps the last 5000 lines.</li>"
