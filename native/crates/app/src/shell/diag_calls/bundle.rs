@@ -5,7 +5,7 @@
 use super::{bad, flag, not_ready, Parts};
 use gremlin_core::control::{CallError, Code, ControlApi, Handler};
 use gremlin_core::sync::lock;
-use gremlin_ui::diagnostics_window::{DiagnosticsBackend, Plan};
+use gremlin_ui::diagnostics_window::{BundleSaved, DiagnosticsBackend, Plan};
 use serde_json::{json, Map, Value};
 use std::path::Path;
 use std::sync::{Arc, Mutex, Weak};
@@ -120,8 +120,6 @@ pub(super) fn support_bundle(
         ));
     }
     let plan = collect(&api, &backend, include_profile)?;
-    let files = zip_files(&plan);
-    let privacy = privacy_of(&plan);
     let profile_included = plan_has_profile(&plan);
     let shown = dest.display().to_string();
     // The folder is made only now that there is something to put in it.
@@ -134,13 +132,20 @@ pub(super) fn support_bundle(
         ))
     })?;
     reserve_new(&dest)?;
-    let saved = backend.save(plan, &shown);
-    if !matches!(saved, Some((true, _))) {
+    // The zip's texts are read once, checked and written as checked (01 S240): the counts and the
+    // file list below are of what the zip holds, not of an earlier read.
+    let saved = backend.save_bundle(plan, &shown);
+    if !matches!(saved, Some(BundleSaved { ok: true, .. })) {
         // Nothing was written: the empty file this call made goes again.
         let _ = std::fs::remove_file(&dest);
     }
     match saved {
-        Some((true, text)) => Ok(json!({
+        Some(BundleSaved {
+            ok: true,
+            message: text,
+            files,
+            privacy,
+        }) => Ok(json!({
             "path": shown,
             "bytes": std::fs::metadata(&dest).map_or(0, |m| m.len()),
             "files": files,
@@ -150,7 +155,7 @@ pub(super) fn support_bundle(
             "privacy": privacy,
             "text": text,
         })),
-        Some((false, text)) => Err(CallError::failed(text)),
+        Some(BundleSaved { message, .. }) => Err(CallError::failed(message)),
         None => Err(CallError::failed(backend.failure_text(&shown))),
     }
 }
@@ -184,44 +189,6 @@ fn collect(
         .ok_or_else(|| CallError::failed("Diagnostics: nothing was collected."))?;
     backend.read_running_now(&mut plan);
     Ok(plan)
-}
-
-/// The entry names of the zip a plan makes, text and binary (the .gmap exports and window
-/// pictures); empty for a plan this program did not make.
-pub(super) fn zip_files(plan: &Plan) -> Vec<String> {
-    let Some(zip) = plan.downcast_ref::<gremlin_os_win::diagnostics::Plan>() else {
-        return Vec::new();
-    };
-    let mut names: Vec<String> =
-        gremlin_os_win::diagnostics::entries(zip, gremlin_os_win::diagnostics::MAX_LOG_BYTES)
-            .map(|entries| entries.into_iter().map(|(name, _)| name).collect())
-            .unwrap_or_default();
-    names.extend(
-        gremlin_os_win::diagnostics::binary_entries(zip)
-            .into_iter()
-            .map(|(name, _)| name),
-    );
-    names
-}
-
-/// The privacy check's answer for the zip a plan makes (01 S240, setting 34 a): the count of
-/// each kind and the places (file and line), never the matched text. All counts are 0 for a
-/// plan this program did not make.
-pub(super) fn privacy_of(plan: &Plan) -> Value {
-    use gremlin_os_win::privacy_check;
-    let Some(zip) = plan.downcast_ref::<gremlin_os_win::diagnostics::Plan>() else {
-        return privacy_check::check(&[], &[], &[], &[]).to_json();
-    };
-    let entries =
-        gremlin_os_win::diagnostics::entries(zip, gremlin_os_win::diagnostics::MAX_LOG_BYTES)
-            .unwrap_or_default();
-    privacy_check::check(
-        &entries,
-        &zip.names,
-        &zip.computer,
-        &privacy_check::allowed_folders(),
-    )
-    .to_json()
 }
 
 fn plan_has_profile(plan: &Plan) -> bool {

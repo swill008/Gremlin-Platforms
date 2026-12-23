@@ -16,7 +16,7 @@ use gremlin_os_win::privacy_check;
 
 use super::{preview, RustDiagnosticsBackend};
 use crate::diagnostics_window::preview::Preview;
-use crate::diagnostics_window::{CheckProgress, Plan, Saved, Selection};
+use crate::diagnostics_window::{BundleSaved, CheckProgress, Plan, Saved, Selection};
 
 /// What the window's thread takes for a save of the selected files: the selection, and a backend
 /// whose window state was read there ([`RustDiagnosticsBackend::held`]). Nothing else is read
@@ -54,6 +54,50 @@ impl SaveOrder {
     }
 }
 
+/// The zip of `plan` read once, checked and written as checked (01 S240), for both the dialog's
+/// save and `support.bundle`'s. `None` when the clock can't be read.
+fn checked(
+    backend: &RustDiagnosticsBackend,
+    plan: &ZipPlan,
+    dest: &str,
+    progress: CheckProgress<'_>,
+) -> Option<diagnostics::CheckedSave> {
+    let stamp = backend.now()?;
+    let allowed = privacy_check::allowed_folders();
+    let context = CheckContext {
+        names: &plan.names,
+        computer: &plan.computer,
+        allowed: &allowed,
+    };
+    Some(diagnostics::save_checked_files(
+        plan,
+        &backend.privacy,
+        &context,
+        progress,
+        Path::new(dest),
+        &stamp,
+        &mut |line| log::warn!("{line}"),
+    ))
+}
+
+/// `support.bundle`'s save of a plan (01 S240, 13 S93): the same checked save as the dialog's,
+/// answered as the counts and places of the zip it wrote and the entries it holds.
+pub(super) fn save_bundle(
+    backend: &RustDiagnosticsBackend,
+    plan: &ZipPlan,
+    dest: &str,
+) -> Option<BundleSaved> {
+    let saved = checked(backend, plan, dest, &|_, _, _| {})?;
+    Some(BundleSaved {
+        ok: saved.ok,
+        message: saved.message,
+        files: saved.files,
+        privacy: saved
+            .report
+            .map_or(serde_json::Value::Null, |report| report.to_json()),
+    })
+}
+
 /// The dialog's save of a [`SaveOrder`], on the save worker: the plan is gathered, then `read` is
 /// told (a trace-first save puts tracing back then, after Running now is read); each text of the
 /// zip is read once, checked through the program's cache (telling `progress`; a file whose kept
@@ -79,22 +123,8 @@ pub(super) fn save(
             return None;
         }
     };
-    let stamp = backend.now()?;
-    let allowed = privacy_check::allowed_folders();
-    let context = CheckContext {
-        names: &plan.names,
-        computer: &plan.computer,
-        allowed: &allowed,
-    };
-    let (ok, message, report) = diagnostics::save_checked(
-        &plan,
-        &backend.privacy,
-        &context,
-        progress,
-        Path::new(dest),
-        &stamp,
-        &mut |line| log::warn!("{line}"),
-    );
+    let saved = checked(backend, &plan, dest, progress)?;
+    let (ok, message, report) = (saved.ok, saved.message, saved.report);
     let check = match report {
         Ok(report) => Preview::new(&report),
         Err(failure) => Preview::failed(&format!(

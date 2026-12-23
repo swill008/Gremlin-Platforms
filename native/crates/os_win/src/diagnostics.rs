@@ -70,7 +70,9 @@ pub use readme_top::{readme, DESCRIPTION_HEADING};
 pub use running_now::{Needs, RunningSection, SECTIONS as RUNNING_SECTIONS};
 pub use suggest::{suggested, zip_estimate};
 pub use trace_rows::{CountdownRows, RowSwitch, COUNTDOWN_ROWS};
-pub use zip_write::{save, save_checked, write_plan_zip, write_zip_limited};
+pub use zip_write::{
+    save, save_checked, save_checked_files, write_plan_zip, write_zip_limited, CheckedSave,
+};
 
 pub const USER: &str = "<user name>";
 /// What a folder prefix becomes in the zip's texts (see [`scrub_folders`]).

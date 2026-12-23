@@ -181,6 +181,11 @@ pub trait DiagnosticsBackend: Send + Sync {
     fn failure_text(&self, dest: &str) -> String;
     /// `diagnostics.save(plan, dest)` (on the worker); `None` when it raised.
     fn save(&self, plan: Plan, dest: &str) -> Option<(bool, String)>;
+    /// The control API's `support.bundle` save of a [`DiagnosticsBackend::collect`] plan, on the
+    /// calling thread (01 S240, 13 S93): like the dialog's save, each text of the zip is read
+    /// once, checked and written as checked, so the answer's counts describe what the zip holds.
+    /// `None` when it raised or the plan isn't one this backend made.
+    fn save_bundle(&self, plan: Plan, dest: &str) -> Option<BundleSaved>;
     /// The dialog's save of a [`DiagnosticsBackend::collect_parts`] order, on the worker (01 S212,
     /// S213, S240, S254): every selected part is gathered now (the device exports, History, the
     /// module files, the Windows Event Log, Running now), then `read` is called (a trace-first
@@ -209,6 +214,18 @@ pub trait DiagnosticsBackend: Send + Sync {
     fn default_file(&self) -> String;
     /// The worker could not start: logged as "Diagnostics: could not start".
     fn log_start_failed(&self, error: &str);
+}
+
+/// What a `support.bundle` save did ([`DiagnosticsBackend::save_bundle`]).
+#[derive(Clone, Debug, PartialEq)]
+pub struct BundleSaved {
+    pub ok: bool,
+    pub message: String,
+    /// The entries the zip was written with; empty when nothing was written.
+    pub files: Vec<String>,
+    /// The privacy check of those very entries: the counts and the places, never the matched
+    /// text; null when the check couldn't run.
+    pub privacy: serde_json::Value,
 }
 
 /// What happened, for the model layer to deliver in order.

@@ -12,13 +12,13 @@ use gremlin_core::control::{timeout_error, ControlApi};
 use gremlin_core::sync::{lock, Event};
 use gremlin_core::threads::stop_on;
 use gremlin_core::trace_response::Part;
-use gremlin_ui::diagnostics_window::Plan;
+use gremlin_ui::diagnostics_window::{BundleSaved, Plan};
 use gremlin_ui::trace_window::Device;
 use gremlin_ui::update::StatusSnapshot;
 use serde_json::json;
 use std::sync::Mutex;
 
-use super::bundle::{reserve_new, zip_files};
+use super::bundle::reserve_new;
 use super::latency::{measure, LatencyPort};
 use super::ports::{HealthPort, InputBeat, UpdateFacts, UpdatesPort};
 use super::*;
@@ -121,6 +121,20 @@ impl DiagnosticsBackend for FakeBundle {
     fn save(&self, _plan: Plan, dest: &str) -> Option<(bool, String)> {
         fs::write(dest, b"zip").ok()?;
         Some((true, format!("Diagnostics saved to {dest}.")))
+    }
+    fn save_bundle(&self, plan: Plan, dest: &str) -> Option<BundleSaved> {
+        fs::write(dest, b"zip").ok()?;
+        let plan = plan.downcast::<gremlin_os_win::diagnostics::Plan>().ok()?;
+        let mut files = vec!["versions.json".to_owned()];
+        if plan.profile_text.is_some() {
+            files.push("profile/profile.xml".to_owned());
+        }
+        Some(BundleSaved {
+            ok: true,
+            message: format!("Diagnostics saved to {dest}."),
+            files,
+            privacy: json!({"counts": {}, "places": []}),
+        })
     }
     fn desktop_folder(&self) -> String {
         String::new()
@@ -745,6 +759,9 @@ fn support_bundle_makes_its_folder_only_after_collecting() {
         fn save(&self, _plan: Plan, _dest: &str) -> Option<(bool, String)> {
             None
         }
+        fn save_bundle(&self, _plan: Plan, _dest: &str) -> Option<BundleSaved> {
+            None
+        }
         fn desktop_folder(&self) -> String {
             String::new()
         }
@@ -867,29 +884,6 @@ fn whatsnew_lists_and_gets_the_shipped_notes() {
     assert_eq!(code(&missing), "not_found");
     let bad = api.dispatch("whatsnew.get", Some(&json!({"version": "..\\x"})));
     assert_eq!(code(&bad), "bad_args");
-}
-
-/// Fails on the old code: `zip_files` listed only the text entries, so a bundle's file list
-/// left out the .gmap exports and the window pictures it held.
-#[test]
-fn the_bundle_file_list_names_the_exports_and_pictures_too() {
-    let plan: Plan = Box::new(gremlin_os_win::diagnostics::Plan {
-        versions: json!({"program": "test"}),
-        devices: json!([]),
-        exports: vec![("Stick".to_owned(), Ok(vec![1, 2, 3]))],
-        screenshots: vec![("Main".to_owned(), Ok(vec![4]))],
-        ..Default::default()
-    });
-    let files = zip_files(&plan);
-    assert!(files.contains(&"versions.json".to_owned()), "{files:?}");
-    assert!(
-        files.contains(&"exports/Stick.gmap".to_owned()),
-        "{files:?}"
-    );
-    assert!(
-        files.contains(&"screenshots/Main.png".to_owned()),
-        "{files:?}"
-    );
 }
 
 // --- 01 S225: the seven rows, their points and the two Response Times parts ---

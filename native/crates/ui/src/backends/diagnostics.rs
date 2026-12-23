@@ -28,7 +28,7 @@ use crate::backends::trace::TraceTargets;
 use crate::diagnostics_window::choice::TraceControl;
 use crate::diagnostics_window::tree::PartInfo;
 use crate::diagnostics_window::{
-    CheckJob, CheckProgress, DiagnosticsBackend, Held, ListJob, Plan, Saved, Selection,
+    BundleSaved, CheckJob, CheckProgress, DiagnosticsBackend, Held, ListJob, Plan, Saved, Selection,
 };
 
 mod preview;
@@ -333,6 +333,12 @@ impl DiagnosticsBackend for RustDiagnosticsBackend {
     fn save(&self, plan: Plan, dest: &str) -> Option<(bool, String)> {
         let plan = plan.downcast::<ZipPlan>().ok()?;
         self.write(&plan, dest)
+    }
+
+    /// support.bundle's save: the zip's texts are read once, checked and written as checked.
+    fn save_bundle(&self, plan: Plan, dest: &str) -> Option<BundleSaved> {
+        let plan = plan.downcast::<ZipPlan>().ok()?;
+        save::save_bundle(self, &plan, dest)
     }
 
     /// On the save worker: every part is gathered (Running now last), then `read` is told; each

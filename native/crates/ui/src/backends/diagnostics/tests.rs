@@ -110,6 +110,13 @@ impl DiagSource for Facts {
     fn log_exception(&self, text: &str) {
         log::error!("{text}");
     }
+    /// No events: the tests never read this PC's real Windows Event Log (the trait's default).
+    fn windows_errors(
+        &self,
+        _scrub: &dyn Fn(&str) -> String,
+    ) -> Result<Vec<gremlin_os_win::event_extract::EventEntry>, String> {
+        Ok(Vec::new())
+    }
 }
 
 struct Pc {
@@ -662,6 +669,12 @@ impl DiagSource for Counted {
     fn log_exception(&self, text: &str) {
         self.facts.log_exception(text);
     }
+    fn windows_errors(
+        &self,
+        scrub: &dyn Fn(&str) -> String,
+    ) -> Result<Vec<gremlin_os_win::event_extract::EventEntry>, String> {
+        self.facts.windows_errors(scrub)
+    }
     fn running_now(&self) -> Vec<gremlin_os_win::diagnostics::RunningSection> {
         self.running_reads
             .fetch_add(1, std::sync::atomic::Ordering::SeqCst);
@@ -921,6 +934,12 @@ impl DiagSource for TracedFacts {
     }
     fn log_exception(&self, text: &str) {
         self.facts.log_exception(text);
+    }
+    fn windows_errors(
+        &self,
+        scrub: &dyn Fn(&str) -> String,
+    ) -> Result<Vec<gremlin_os_win::event_extract::EventEntry>, String> {
+        self.facts.windows_errors(scrub)
     }
     fn running_now(&self) -> Vec<gremlin_os_win::diagnostics::RunningSection> {
         self.traced
@@ -1285,4 +1304,57 @@ fn a_save_writes_the_very_texts_it_checked() {
     assert_eq!(text, "started\n", "the zip holds the log as checked");
     let check = saved.check.expect("checked");
     assert_eq!(check.lines, 0, "{check:?}");
+}
+
+/// 01 S240, 13 S93 (DIAG-FIX3-LEFT 7): `support.bundle`'s save lists every entry the zip was
+/// written with (the .gmap exports and window pictures too) and counts what is in the texts it
+/// wrote, never the matched text. Fails on the old code: `save_bundle` did not exist, and the
+/// call counted and listed the files before the write read them again.
+#[test]
+fn a_bundle_save_lists_and_counts_what_it_wrote() {
+    let base = fresh("bundlesave");
+    let b = backend(&base, None, "", "C:\\Users\\Zed");
+    let mut plan = plan_of(b.collect(false).expect("a plan"));
+    plan.exports = vec![("Stick".to_owned(), Ok(vec![1, 2, 3]))];
+    plan.screenshots = vec![("Main".to_owned(), Ok(vec![4]))];
+    std::fs::write(
+        base.join("logs").join("system.log"),
+        "started; mail pilot@example.net\n",
+    )
+    .expect("log");
+    let dest = base.join("out").join("bundle.zip");
+    std::fs::create_dir_all(dest.parent().expect("folder")).expect("folder");
+    let saved = b
+        .save_bundle(Box::new(plan), &dest.display().to_string())
+        .expect("a result");
+    assert!(saved.ok, "{}", saved.message);
+    assert_eq!(
+        saved.files,
+        zip_names(&dest),
+        "the list is the zip's entries"
+    );
+    assert!(
+        saved.files.contains(&"exports/Stick.gmap".to_owned()),
+        "{:?}",
+        saved.files
+    );
+    assert!(
+        saved.files.contains(&"screenshots/Main.png".to_owned()),
+        "{:?}",
+        saved.files
+    );
+    assert_eq!(saved.privacy["counts"]["email"], 1, "{}", saved.privacy);
+    let shown = saved.privacy.to_string();
+    assert!(
+        !shown.contains("example.net"),
+        "never the matched text: {shown}"
+    );
+}
+
+/// A plan another program made answers nothing, so the call reports the failure text.
+#[test]
+fn a_bundle_save_of_another_plan_saves_nothing() {
+    let base = fresh("bundlealien");
+    let b = backend(&base, None, "", "C:\\Users\\Zed");
+    assert!(b.save_bundle(Box::new(5_u8), "x.zip").is_none());
 }
