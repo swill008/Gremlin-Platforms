@@ -955,7 +955,6 @@ impl AppProgram {
                 },
             );
             access::install(access::AccessFacts {
-                data: PathBuf::from(folders.data_folder()),
                 logs: folders.logs_dir(),
                 elevated: Some(gremlin_os_win::environment::is_administrator()),
             });

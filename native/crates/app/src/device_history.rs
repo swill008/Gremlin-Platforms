@@ -66,7 +66,7 @@ impl Seen {
     }
 
     fn line(&self, time: &str, change: &str) -> String {
-        let mut line = json!({
+        json!({
             "time": time,
             "change": change,
             "name": self.name,
@@ -75,9 +75,7 @@ impl Seen {
             "kind": self.kind,
             "ids": self.ids,
         })
-        .to_string();
-        line.push('\n');
-        line
+        .to_string()
     }
 }
 

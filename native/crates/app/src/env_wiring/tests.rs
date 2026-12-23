@@ -72,6 +72,23 @@ fn wire_registers_the_section_and_writes_one_start_record_with_the_screens() {
     assert!(read[SECTION].get("graphics").is_some());
 }
 
+// Fails on the old code: the screens' window titles went into the environment (01 S238).
+#[test]
+fn the_environment_keeps_each_screens_own_fields_not_the_window_titles() {
+    let dir = Dir::new();
+    let facts = leaked_facts();
+    facts.register(
+        SCREENS,
+        Arc::new(|| Ok(json!([{"name": "DISPLAY1", "width": 5120, "windows": ["Secret title"]}]))),
+    );
+    wire(facts, &dir.0);
+    let environment = &read_starts(&dir.0)[0].environment;
+    assert_eq!(environment["screens"][0]["width"], json!(5120));
+    assert!(environment["screens"][0].get("windows").is_none());
+    let nested = without_windows(json!({"screens": [{"name": "A", "windows": ["x"]}]}));
+    assert_eq!(nested, json!({"screens": [{"name": "A"}]}));
+}
+
 #[test]
 fn without_a_screens_section_the_environment_still_reads_with_null_screens() {
     let facts = leaked_facts();

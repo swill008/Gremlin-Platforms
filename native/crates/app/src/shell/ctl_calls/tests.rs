@@ -944,6 +944,13 @@ fn events_tail_follows_the_notices_and_the_log_marks() {
     let _ = std::fs::remove_dir_all(dir);
 }
 
+// Fails on the old code: the description did not say that `line` is null when a file's start
+// was not read (13 S155).
+#[test]
+fn log_since_says_when_line_is_null() {
+    assert!(log_calls::since_spec().summary.contains("line is null"));
+}
+
 // Fails on the old code: log.mark, log.since and the log call's errors view didn't exist.
 #[test]
 fn log_marks_since_and_the_errors_view() {
