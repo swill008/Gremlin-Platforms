@@ -4,6 +4,8 @@
 #   cargo test -p gremlin_app --test action_guard print_action_ids -- --ignored --nocapture
 #   cargo test -p gremlin_app --test action_guard write_action_ids -- --ignored
 # (the lead fills it at the batch merge; an id is removed or renamed only by a spec change)
+about.openRepository
+about.openUpstream
 area.move
 area.zoom
 around.add
@@ -21,6 +23,9 @@ background.done
 background.edit
 background.include
 background.toggle
+bindings.moduleSetup
+bindings.row.deleteActions
+bindings.row.sensitivity
 button.bind
 calibration.axis.calibrateCenter
 calibration.axis.calibrateExtrema
@@ -28,7 +33,9 @@ calibration.axis.reset
 calibration.axis.save
 calibration.axis.withCenter
 calibration.history
+calibration.redo
 calibration.saveAll
+calibration.undo
 chip.add
 chipText.set
 color.pick
@@ -166,6 +173,7 @@ devicePack.warn.cancel
 devicePack.warn.confirm
 diagnostics.all
 diagnostics.close
+diagnostics.describe
 diagnostics.expand
 diagnostics.file
 diagnostics.none
@@ -197,6 +205,7 @@ editor.axisSensitivity.set.shape.oneEnd
 editor.behavior.treatAs.axis
 editor.behavior.treatAs.button
 editor.behavior.treatAs.hat
+editor.binding.move
 editor.binding.remove
 editor.bindingAction
 editor.chain.add.sequence
@@ -306,6 +315,8 @@ guides.clear
 health.changeTarget
 health.check
 health.copyText
+health.fix.follow
+health.fold.toggle
 health.link
 health.lookIn
 health.open
@@ -322,6 +333,7 @@ help.collapseAll
 help.diagnostics
 help.expandAll
 help.guide
+help.link.open
 help.listWidth.reset
 help.open
 help.search.all
@@ -354,12 +366,19 @@ history.nextChange
 history.open
 history.previousChange
 history.refresh
+history.restoreAfter
 history.restoreBefore
 history.select
 history.showAll
+history.showNew
+history.toggleFull
+home.card.claim
+home.card.menu
+home.card.open
 home.card.outputView
 home.card.resize
 home.card.select
+home.card.setUp
 home.compactView.set
 home.done.ok
 home.explain.cancel
@@ -376,6 +395,7 @@ item.set
 item.setDraw
 keyboard.addKey
 keyboard.listen.cancel
+keyboard.row.delete
 kind.set
 labelsMode.set
 layers.close
@@ -439,6 +459,7 @@ library.rename
 library.resetName
 library.save
 library.search
+library.select
 library.settings
 library.settings.moveFolder
 library.showInHistory
@@ -500,6 +521,8 @@ logical.hardware.close
 logical.hardware.link
 logical.hardware.setDevice
 logical.hardware.toggleDevice
+logical.row.assignHardware
+logical.row.delete
 logical.writer.invert
 main.device.choose
 main.device.list
@@ -522,7 +545,10 @@ message.option
 message.yes
 modes.add
 modes.delete
+modes.findUses
+modes.redo
 modes.rename
+modes.undo
 moduleSetup.browseFile
 moduleSetup.cancel
 moduleSetup.claim
@@ -560,9 +586,12 @@ moduleSetup.osc.server.enable
 moduleSetup.osc.server.padArgs
 moduleSetup.osc.server.removeSender
 moduleSetup.osc.tab
+moduleSetup.redo
 moduleSetup.removeImage
 moduleSetup.save
 moduleSetup.selectAll
+moduleSetup.undo
+moduleSetup.undoImport
 options.actionOrder.move
 options.actionOrder.reset
 options.actionOrder.show
@@ -594,12 +623,19 @@ options.voice.test
 options.windowsScale.ignore
 orientation.landscape
 orientation.portrait
+osc.add
 osc.add.bulkCapture
 osc.add.cancel
 osc.add.listen
 osc.add.ok
+osc.clear
+osc.feedback.delete
+osc.feedback.duplicate
 osc.feedback.enable
+osc.feedback.open
 osc.feedbackEditor.enable
+osc.feedbackSettings
+osc.import
 osc.import.back
 osc.import.cancel
 osc.import.chooseFile
@@ -607,9 +643,18 @@ osc.import.clearAll
 osc.import.ok
 osc.import.select
 osc.import.selectAll
+osc.importTouchOsc
+osc.listen
 osc.monitor.resize
 osc.monitor.toggle
+osc.row.addFeedback
+osc.row.changeAddress
+osc.row.companionFeedback
+osc.row.copyForCompanion
+osc.row.delete
+osc.row.editSettings
 osc.row.invert
+osc.row.sendTestPress
 osc.row.sendTestValue
 osc.setup
 oscMonitor.clear
@@ -618,6 +663,7 @@ oscMonitor.fold
 oscMonitor.pause
 oscMonitor.popOut
 oscMonitor.row.addAsInput
+oscMonitor.row.allowSender
 oscMonitor.showOutgoing
 outputView.appearance.close
 outputView.appearance.closeAll
@@ -722,6 +768,8 @@ plugin.example.command.select
 plugin.example.control.cancel
 plugin.example.control.press
 plugin.example.undo
+plugins.disable
+plugins.enable
 plugins.open
 plugins.openFolder
 plugins.openPluginsFolder
@@ -755,15 +803,23 @@ resetDevices.cancel
 resetDevices.close
 resetDevices.reset
 resetDevices.select
+screenSaver.device.choose
 screenSaver.device.remove
 screenSaver.devices.refresh
 screenSaver.devices.retry
+screenSaver.devices.show
 screenSaver.enable
 screenSaver.helper.tryAgain
 screenSaver.holdController
 screenSaver.holdFullscreen
 screenSaver.ignore
+screenSaver.off.clearWait
+screenSaver.off.enable
+screenSaver.programs.refresh
+screenSaver.saver.clearWait
+screenSaver.saver.enable
 screenSaver.showTab
+screenSaver.system.refresh
 screenSaver.test
 screenSaver.wake.select
 scripts.add
@@ -776,8 +832,10 @@ search.clearRecent
 search.copyText
 search.detail.close
 search.detail.show
+search.didYouMean
 search.example
 search.filter
+search.fold.toggle
 search.foldAll
 search.help
 search.hint.apply
@@ -898,6 +956,7 @@ view.zoomOut
 view.zoomPage
 view.zoomSelection
 viewer.axesOverTime
+viewer.findUses
 whatsNew.checkForUpdates
 whatsNew.getUpdate
 whatsNew.showMore
@@ -909,4 +968,5 @@ xboxSetup.ok
 xboxSetup.openDrivers
 xboxSetup.output
 xboxSetup.testDriver
+xboxView.findUses
 xboxView.pad.toggle
