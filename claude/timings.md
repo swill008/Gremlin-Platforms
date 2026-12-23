@@ -3332,3 +3332,4 @@ progress updates). Log those from now on so whole-batch quotes are measured.
 | 2026-12-23 | BINDING-FLOW: record the pages decision; read the path record, observers and axis rate; draw G's live-layer picture (one fix round) | lead (design) + drawing | rough guess 10 min | about 12 min | about 13:30-11:10 |
 | 2026-12-23 | BINDING-FLOW: restyle the Flow pictures to the Device Mapping Editor's look (rulers, grey canvas, chip boxes, light wires), redraw two pictures | drawing | rough guess 10 min | about 9 min | about 13:45-11:13 |
 | 2026-12-23 | BINDING-FLOW: naming question (glossary map / flow / wire checked) | lead (design) | no timing data yet; rough guess 3 min | about 3 min | about 13:50-11:14 |
+| 2026-12-23 | BINDING-FLOW: record G; read the engine's build, output fakes and input table; draw H's dry-run picture (generator script, one fix) | lead (design) + drawing | rough guess 12 min | about 13 min | about 13:55-11:18 |
