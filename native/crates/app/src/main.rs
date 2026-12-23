@@ -72,7 +72,7 @@ mod frames_wiring; // 01 S226: the Redraws row's frame signals
     not(feature = "qt"),
     allow(dead_code, reason = "the Qt program's start calls it (feature qt)")
 )]
-mod graphics_start; // 01 S221-S223: software drawing, hidden-window release, shared device
+mod graphics_start; // 01 S221-S223, S246: the graphics and text choices made at start
 #[cfg(feature = "qt")]
 mod hardware_world; // J3: what the Device Mapping Editor's hardware host asks of the program
 mod history_host; // J3-ASM: History's host (what the History owner asks of the app)

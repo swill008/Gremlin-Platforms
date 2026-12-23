@@ -156,13 +156,17 @@ function topics() {
             id: "options-profile-interface",
             section: "Options",
             title: "Interface options",
-            body: "<p>The <b>Interface</b> section of Options sets how the program looks and how inputs are named. It has two groups: <b>Display</b> (dark mode, size and software drawing) and <b>Inputs</b> (input names and input highlighting).</p>"
+            body: "<p>The <b>Interface</b> section of Options sets how the program looks and how inputs are named. It has two groups: <b>Display</b> (dark mode, size, software drawing and GDI text) and <b>Inputs</b> (input names and input highlighting).</p>"
                 + "<h4>What you see</h4>"
                 + "<ul>"
                 + "<li><b>Dark mode</b> <a href=\"show:option/Dark mode\">Show me ›</a>: dark colors, in every window at once.</li>"
                 + "<li><b>UI scale</b> and <b>Ignore Windows display scaling</b>: the size of the program. See <a href=\"topic:options-profile-ui-scale\">Change the size of the program</a>.</li>"
                 + "<li><b>Draw with the processor (software)</b> <a href=\"show:option/Draw with the processor (software)\">Show me ›</a>: draws the program with the processor instead of the graphics card. It's off at first.<ul>"
                 + "<li>It saves memory while windows are shown, but it uses more processor, and the program keeps more memory while it's in the tray.</li>"
+                + "<li>It takes effect the next time the program starts.</li>"
+                + "</ul></li>"
+                + "<li><b>Draw text with Windows GDI (uses less memory)</b> <a href=\"show:option/Draw text with Windows GDI (uses less memory)\">Show me ›</a>: draws the program's text through Windows GDI (Graphics Device Interface) instead of DirectWrite. It's on at first.<ul>"
+                + "<li>It saves memory while the program is in the tray. Text looks the same in most windows.</li>"
                 + "<li>It takes effect the next time the program starts.</li>"
                 + "</ul></li>"
                 + "<li><b>Input names</b> <a href=\"show:option/Input names\">Show me ›</a>: how inputs are named on screen.<ul>"
