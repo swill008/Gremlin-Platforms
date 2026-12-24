@@ -48,10 +48,7 @@ pub(super) fn py_or_empty(v: Option<&Value>) -> String {
 
 /// `_norm`: case, spacing and a GUID's braces don't matter.
 pub(super) fn norm(v: Option<&Value>) -> String {
-    py_or_empty(v)
-        .split_whitespace()
-        .collect::<Vec<_>>()
-        .join(" ")
+    crate::naming::clean(&py_or_empty(v))
         .trim_matches(['{', '}'])
         .to_lowercase()
 }

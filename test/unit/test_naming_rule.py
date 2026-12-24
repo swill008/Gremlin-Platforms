@@ -7,8 +7,7 @@ S154, 01 S236 and S237, tour items T4 and T5). Pure file reading; no Qt.
 
 * `gremlin_core::naming::clean` is the only place that trims a name and squeezes
   its white space. A new copy of the squeeze fails here. The files in
-  `_OTHER_OWNERS` are copies that are not device or shown names (text compares), plus
-  `core/src/history/helpers.rs`, which waits for NAMES-HISTORY-NORM.
+  `_OTHER_OWNERS` are copies that are not device or shown names (text compares).
 * Device history writes every name through the rule.
 * A doctor check is named by what it looks at; the result and the detail carry the state
   (never "X is off", "X can be written", "X is healthy", an id such as "previous-run").
@@ -60,8 +59,6 @@ _OTHER_OWNERS = {
     "helper/src/runner.rs",
     # event text
     "os_win/src/event_extract/rules.rs",
-    # NAMES-HISTORY-NORM: waits for the user's word on what History shows
-    "core/src/history/helpers.rs",
 }
 _OWNER = "core/src/naming.rs"
 
@@ -160,3 +157,17 @@ def test_doctor_checks_are_named_by_what_they_look_at() -> None:
     ]
     assert not back, f"A check named by its healthy state came back: {back}"
     assert 'check: "Last run"' in _text("app/src/previous_run.rs")
+
+
+def test_the_call_spec_says_which_name_a_script_filters_on() -> None:
+    # 13 S139: `check` is the name the user reads, `area` the stable id a script filters
+    # on. Fails until the S139 sentence (SPEC-FIXQ, CA-6) is in the page.
+    page = (_ROOT / "claude" / "program-map" / "13-control-api.md").read_text(
+        encoding="utf-8"
+    )
+    s139 = next(
+        line for line in page.splitlines() if line.startswith("- **S139** ")
+    )
+    assert re.search(r"`area`[^.]*\bstable\b|\bstable\b[^.]*`area`", s139), (
+        "S139 must say `area` is the stable id a script should filter on"
+    )
