@@ -5,9 +5,12 @@
 
 use crate::qml_text_tests::src;
 
-/// 26: both actions' buttons say what they do, on both axes.
+/// 26, 16 S130 (Stage 1 question 5 a): both forms keep only **First axis** and **Second axis**,
+/// each set by pressing the axis on a stick (an input listener that hands its inputs to
+/// `setAxisFromInputs`); no **Use This Axis** button is left. Fails on the old forms, which had
+/// the two Use This Axis record buttons.
 #[test]
-fn merge_axis_and_dual_axis_deadzone_say_use_this_axis() {
+fn merge_axis_and_dual_axis_deadzone_pick_their_axes_by_a_press() {
     for (name, text) in [
         (
             "Merge Axis",
@@ -21,9 +24,15 @@ fn merge_axis_and_dual_axis_deadzone_say_use_this_axis() {
         ),
     ] {
         let text = src(text);
-        let said = text.matches("description: \"Use This Axis\"").count();
-        assert_eq!(said, 2, "{name}");
-        assert_eq!(text.matches("Compact.RecordButton {").count(), 2, "{name}");
+        assert!(!text.contains("Use This Axis"), "{name}: no Use This Axis");
+        assert_eq!(text.matches("Compact.RecordButton {").count(), 0, "{name}");
+        assert_eq!(text.matches("text: \"First axis").count(), 1, "{name}");
+        assert_eq!(text.matches("text: \"Second axis").count(), 1, "{name}");
+        assert_eq!(text.matches("InputListener {").count(), 2, "{name}");
+        for which in [1, 2] {
+            let call = format!("action.setAxisFromInputs({which}, inputs)");
+            assert!(text.contains(&call), "{name}: axis {which} is set by a press");
+        }
     }
 }
 
