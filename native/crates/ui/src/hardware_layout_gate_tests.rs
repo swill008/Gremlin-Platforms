@@ -10,7 +10,7 @@
 
 use std::sync::Arc;
 
-use gremlin_core::held_layouts::HeldLayouts;
+use gremlin_core::held_layouts::{HeldLayouts, LayoutFiles};
 use gremlin_ui_shim::app_ffi::app_shim;
 
 use crate::backends::hardware_layout::{
@@ -31,6 +31,30 @@ struct NoDevices;
 impl HardwareDevices for NoDevices {
     fn device(&self, _guid: &str) -> Option<DeviceFacts> {
         None
+    }
+}
+
+/// Module files that hold no file for the shown device on the first looks (it has no module
+/// yet) and hold it from then on (its module is found between two loads of the store).
+struct FoundLater {
+    inner: Arc<MemFiles>,
+    looks: std::sync::atomic::AtomicU32,
+}
+
+/// Looks before the module is found: the null device (1) and the shown device's own load (2, 3);
+/// the load of the `_on_pending` notice finds it.
+const FOUND_AT: u32 = 3;
+
+impl LayoutFiles for FoundLater {
+    fn path(&self, guid: &str, name: &str) -> Option<std::path::PathBuf> {
+        self.inner.path(guid, name)
+    }
+    fn doc(&self, guid: &str, name: &str) -> Option<serde_json::Map<String, serde_json::Value>> {
+        let n = self.looks.fetch_add(1, std::sync::atomic::Ordering::SeqCst) + 1;
+        (n > FOUND_AT).then(|| self.inner.doc(guid, name)).flatten()
+    }
+    fn file_exists(&self, guid: &str, name: &str) -> bool {
+        self.inner.file_exists(guid, name)
     }
 }
 
@@ -60,7 +84,10 @@ impl LayoutPageMakers for Makers {
         let (hub, _main) = crate::backends::test_support::hub();
         let parts = HardwarePageParts {
             held: Arc::new(HeldLayouts::new(files.clone(), files.clone(), hub.clone())),
-            files,
+            files: Arc::new(FoundLater {
+                inner: files,
+                looks: std::sync::atomic::AtomicU32::new(0),
+            }),
             devices: std::rc::Rc::new(NoDevices),
             hub,
             redraw: RedrawNotice::new(),
@@ -84,7 +111,9 @@ impl LayoutPageMakers for Makers {
 }
 
 /// A fresh model shows no device and says why; showing the null device (what the main window
-/// does with no card) says the same.
+/// does with no card) says the same. A device that appears while the store reloads on the
+/// page's own `_on_pending` notice (no `setDevice`) lifts the reason, and `deviceChanged` tells
+/// it once: the one place every reload passes tells it, not each caller.
 const QML: &str = r#"
 import QtQml
 import Gremlin.Backend 1.0
@@ -95,8 +124,15 @@ QtObject {
     property string result: {
         var first = page.layoutOffReason
         page.setDevice("{00000000-0000-0000-0000-000000000000}", "")
-        return "first=" + first + " same=" + (page.layoutOffReason === first)
+        var same = page.layoutOffReason === first
+        page.setDevice("{11111111-2222-3333-4444-555555555555}", "")
+        var before = page.layoutOffReason
+        page.deviceChanged.connect(function() { root.told += 1 })
+        page._onNotice("_on_pending", "discarded", "{11111111-2222-3333-4444-555555555555}")
+        return "first=" + first + " same=" + same + " before=" + before
+            + " after=[" + page.layoutOffReason + "] told=" + told
     }
+    property int told: 0
 }
 "#;
 
@@ -153,6 +189,7 @@ fn the_page_model_says_why_its_layout_is_off() {
     crate::layout_pages::uninstall();
     assert_eq!(
         result,
-        "first=Plug in a device to change its layout. same=true"
+        "first=Plug in a device to change its layout. same=true \
+         before=Plug in a device to change its layout. after=[] told=1"
     );
 }

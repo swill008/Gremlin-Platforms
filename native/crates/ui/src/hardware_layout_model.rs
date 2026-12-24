@@ -194,16 +194,23 @@ impl qobject::HardwareLayoutModel {
     }
 
     /// `f` as one step of the page (the slot's name for the log); the base's sink sends the
-    /// stream. `None`: no backend, or skipped (a step was running).
+    /// stream. `None`: no backend, or skipped (a step was running). The one place every path
+    /// that reloads the store passes: when the step flips `layoutOffReason` (a device plugged
+    /// in, its module found, a pending notice), `deviceChanged` tells it.
     fn step<R>(
-        self: Pin<&mut Self>,
+        mut self: Pin<&mut Self>,
         slot: &'static str,
         kind: Call,
         f: impl FnOnce(&mut ControlLayout<HardwarePage<HardwareBackendOfPage>>) -> R,
     ) -> Option<R> {
         let driver = self.rust().driver.clone()?;
-        let mut sink = base(self).sink();
-        driver.step(slot, kind, &mut sink, f)
+        let was = self.layout_reason();
+        let mut sink = base(self.as_mut()).sink();
+        let out = driver.step(slot, kind, &mut sink, f);
+        if self.layout_reason() != was {
+            self.device_changed();
+        }
+        out
     }
 
     fn get_guid(&self) -> QString {
@@ -271,18 +278,8 @@ impl qobject::HardwareLayoutModel {
         self.apply_device(&guid.to_string(), &device_name.to_string());
     }
 
-    fn reload(mut self: Pin<&mut Self>) {
-        let was = self.layout_reason();
-        self.as_mut().step("reload", Call::Slot, |e| e.reload());
-        self.reason_changed(&was);
-    }
-
-    /// A reload that plugs the shown device in (or finds its module) lifts the layout refusal
-    /// without a `setDevice`: `layoutOffReason` is told as `deviceChanged`.
-    fn reason_changed(self: Pin<&mut Self>, was: &str) {
-        if self.layout_reason() != was {
-            self.device_changed();
-        }
+    fn reload(self: Pin<&mut Self>) {
+        self.step("reload", Call::Slot, |e| e.reload());
     }
 
     fn set_action_filters(self: Pin<&mut Self>, type_key: &QString, dest: &QString) {
@@ -346,7 +343,7 @@ impl qobject::HardwareLayoutModel {
 
     /// A slot that may raise: logged, the default returned (see `Driver::slot`).
     fn slot<T>(
-        self: Pin<&mut Self>,
+        mut self: Pin<&mut Self>,
         name: &'static str,
         default: T,
         f: impl FnOnce(
@@ -356,24 +353,25 @@ impl qobject::HardwareLayoutModel {
         let Some(driver) = self.rust().driver.clone() else {
             return default;
         };
-        let mut sink = base(self).sink();
-        driver.slot(name, &mut sink, default, f)
+        let was = self.layout_reason();
+        let mut sink = base(self.as_mut()).sink();
+        let out = driver.slot(name, &mut sink, default, f);
+        if self.layout_reason() != was {
+            self.device_changed();
+        }
+        out
     }
 
-    fn on_notice(mut self: Pin<&mut Self>, what: &QString, first: &QString, second: &QString) {
+    fn on_notice(self: Pin<&mut Self>, what: &QString, first: &QString, second: &QString) {
         let (first, second) = (first.to_string(), second.to_string());
-        let was = self.layout_reason();
         match what.to_string().as_str() {
             "_on_config_changed" => {
-                self.as_mut().step("reload", Call::Notice, |e| e.reload());
-                self.reason_changed(&was);
+                self.step("reload", Call::Notice, |e| e.reload());
             }
             "_on_devices_changed" => {
-                self.as_mut()
-                    .step("_on_devices_changed", Call::Notice, |e| {
-                        e.on_devices_changed();
-                    });
-                self.reason_changed(&was);
+                self.step("_on_devices_changed", Call::Notice, |e| {
+                    e.on_devices_changed();
+                });
             }
             "_on_input_changed" => {
                 if !self.rust().announcing.get() {

@@ -10,6 +10,7 @@ import QtQuick
 import QtQuick.Controls
 import QtTest
 import Gremlin.Menus
+import "../../../qml"
 import "../../../qml/control_menu.js" as ControlMenu
 
 TestCase {
@@ -24,7 +25,8 @@ TestCase {
         "bindings.row.move", "bindings.group.move", "bindings.row.groupAs",
         "bindings.row.moveToGroup", "bindings.group.add", "bindings.group.rename",
         "bindings.group.moveUp", "bindings.group.moveDown", "bindings.group.delete",
-        "bindings.order.bySystem", "bindings.order.byName", "bindings.order.groupNames"
+        "bindings.order.bySystem", "bindings.order.byName", "bindings.order.groupNames",
+        "bindings.row.rename", "bindings.row.clearName"
     ]
 
     Component {
@@ -149,6 +151,8 @@ TestCase {
             ["bindings.group.add", { name: "Panel" }],
             ["bindings.group.rename", { group: "Left", name: "Right" }],
             ["bindings.row.moveToGroup", { row: "Button 1", group: "Left" }],
+            ["bindings.row.rename", { row: "Button 1", name: "Fire" }],
+            ["bindings.row.clearName", { row: "Button 1" }],
             ["bindings.order.byName", {}],
             ["bindings.order.bySystem", {}],
             ["bindings.order.groupNames", {}]
@@ -199,6 +203,87 @@ TestCase {
             compare(o.tip, "", names[k])
         }
         compare(itemNamed(open, "New Group").enabled, true)
+    }
+
+    // Rename and Clear Name are layout steps of the page too (05, 01 S206): greyed in the row
+    // menu with the sentence, and the rename that names a row reaches no model while off.
+    function test_rename_and_clear_name_follow_the_layout_gate() {
+        var page = createTemporaryObject(harness, testCase)
+        page._menuOnRow = true
+        page._picked = ["dev:button:1"]
+        page._menuUser = "Fire"
+        page.layout.layoutOffReason = why
+        var row = menuOf(page)
+        var names = ["Rename", "Clear Name"]
+        for (var i = 0; i < names.length; i++) {
+            var it = itemNamed(row, names[i])
+            verify(it !== null, names[i])
+            compare(it.enabled, false, names[i])
+            compare(it.shownOff, true, names[i])
+            compare(it.tip, why, names[i])
+        }
+        page.layout.layoutOffReason = ""
+        var open = menuOf(page)
+        for (var j = 0; j < names.length; j++) {
+            compare(itemNamed(open, names[j]).enabled, true, names[j])
+            compare(itemNamed(open, names[j]).tip, "", names[j])
+        }
+    }
+
+    Component {
+        id: treeHarness
+        ApplicationWindow {
+            id: _win
+            width: 400
+            height: 200
+            visible: true
+            property alias tree: _tree
+            property alias model: _model
+            ListModel {
+                id: _model
+                property string layoutOffReason: ""
+                ListElement { rowKind: "parent"; key: "dev:button:1"; title: "Button 1"
+                              subtitle: ""; parentKey: ""; groupKey: ""; groupName: ""
+                              systemName: "Button 1"; userName: ""; childCount: 0 }
+            }
+            ControlTree {
+                id: _tree
+                anchors.fill: parent
+                layout: _model
+                actionPrefix: "bindings"
+            }
+        }
+    }
+
+    // The drag grip and the drop area are off while the layout is, the grip is dimmed and
+    // says why through DisabledReason; with a device shown they are on again.
+    function test_the_grip_and_the_drop_area_are_greyed_with_the_sentence() {
+        var win = createTemporaryObject(treeHarness, testCase)
+        var grip = null
+        tryVerify(function() {
+            grip = findChild(win.tree, "rowGrip")
+            return grip !== null
+        })
+        // A handler is no child item: it is found in the grip box's data.
+        var reason = null
+        for (var d = 0; d < grip.data.length; d++) {
+            if (grip.data[d].objectName === "rowGripReason")
+                reason = grip.data[d]
+        }
+        verify(reason !== null)
+        compare(win.tree.layoutOn, true)
+        compare(grip.opacity, 1)
+        compare(reason.reason, "")
+        win.model.layoutOffReason = why
+        compare(win.tree.layoutOn, false)
+        compare(win.tree.layoutOffReason, why)
+        compare(reason.reason, why)
+        compare(reason.target.enabled, false)
+        verify(grip.opacity < 1)
+        win.model.layoutOffReason = ""
+        compare(reason.reason, "")
+        compare(reason.target.enabled, true)
+        compare(grip.opacity, 1)
     }
 
     function test_a_model_without_the_property_greys_nothing() {
