@@ -42,7 +42,8 @@ fn a_loop_without_a_wait_box_leaves_out_only_its_boxes() {
         w.left_out(),
         [LeftOut {
             boxes: vec!["x".to_owned(), "y".to_owned()],
-            why: LeftOutWhy::LoopWithoutWait
+            why: LeftOutWhy::LoopWithoutWait,
+            detail: String::new(),
         }]
     );
     w.start("Default");

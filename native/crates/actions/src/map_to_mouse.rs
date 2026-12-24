@@ -809,10 +809,11 @@ mod tests {
     #[test]
     fn an_unknown_mode_fails_the_build() {
         let p = single("button", "1", "map-to-mouse", &[("mode", "string", "Spin")]);
-        assert!(
-            gremlin_core::wiring::Wiring::build(&p, &crate::props::testkit::factory(register))
-                .is_err()
-        );
+        assert!(crate::testkit::strict(gremlin_core::wiring::Wiring::build(
+            &p,
+            &crate::props::testkit::factory(register)
+        ))
+        .is_err());
     }
 
     #[test]

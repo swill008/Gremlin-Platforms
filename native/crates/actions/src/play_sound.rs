@@ -149,7 +149,7 @@ mod tests {
         let profile = read(&xml).unwrap();
         let mut factory = ActionFactory::new();
         register(&mut factory);
-        Wiring::build(&profile, &factory)
+        crate::testkit::strict(Wiring::build(&profile, &factory))
     }
 
     fn wiring(filename: &str, activation: &str) -> (Wiring, HostRecorder) {

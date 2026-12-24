@@ -1101,7 +1101,7 @@ fn a_bad_repeat_mode_or_missing_property_fails_the_build() {
         let p = read(&profile(&[(1, "r")], &[xml, root("r", &["m"])], "0.0")).unwrap();
         let mut factory = ActionFactory::new();
         register(&mut factory);
-        assert!(Wiring::build(&p, &factory).is_err());
+        assert!(crate::testkit::strict(Wiring::build(&p, &factory)).is_err());
     }
     assert_eq!(RepeatMode::lookup("HOLD").unwrap(), RepeatMode::Hold);
 }

@@ -218,8 +218,10 @@ mod tests {
             &[("button", "1", "r")],
             &[keyboard("a", "both", &refs), root("r", "a")],
         );
-        let mut w =
-            gremlin_core::wiring::Wiring::build(&p, &crate::props::testkit::factory(register))?;
+        let mut w = crate::testkit::strict(gremlin_core::wiring::Wiring::build(
+            &p,
+            &crate::props::testkit::factory(register),
+        ))?;
         let (outputs, rec) = gremlin_core::output::Outputs::recording();
         w.set_outputs(outputs);
         w.start("Default");
@@ -277,10 +279,10 @@ mod tests {
     #[test]
     fn a_key_with_a_missing_property_fails_the_build() {
         let broken = profile_with_input(&prop("scan-code", "int", "5"));
-        assert!(gremlin_core::wiring::Wiring::build(
+        assert!(crate::testkit::strict(gremlin_core::wiring::Wiring::build(
             &broken,
             &crate::props::testkit::factory(register)
-        )
+        ))
         .is_err());
     }
 

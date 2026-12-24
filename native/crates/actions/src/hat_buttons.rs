@@ -357,7 +357,7 @@ mod tests {
             &[(STICK, "hat", "1", "r")],
             &[hat_buttons("hb", 5, &[]), root("r", &["hb"])],
         );
-        assert!(Wiring::build(&p, &factory(&[register])).is_err());
+        assert!(crate::testkit::strict(Wiring::build(&p, &factory(&[register]))).is_err());
     }
 
     /// 16 S23, S48: a 4-way box has five points (the four directions and Center), an 8-way box

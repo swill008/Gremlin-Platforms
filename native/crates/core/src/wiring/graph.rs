@@ -129,6 +129,8 @@ pub(super) struct Reentry {
 pub struct LeftOut {
     pub boxes: Vec<BoxId>,
     pub why: LeftOutWhy,
+    /// For [`LeftOutWhy::Unreadable`], the box's reader error; empty otherwise.
+    pub detail: String,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -137,4 +139,6 @@ pub enum LeftOutWhy {
     LoopWithoutWait,
     /// The box is not finished (05 S99).
     Unfinished,
+    /// The box is of a known kind but its settings can't be read (16 S5).
+    Unreadable,
 }
