@@ -199,6 +199,40 @@ fn the_axis_rate_is_saved_and_the_size_is_the_logs_option() {
     assert_eq!(saved(&config, "axis-rate"), Setting::Float(0.123));
 }
 
+/// 01 S248 (after-checkpoint question 7 a): the Trace options' old saved Max size
+/// (`debug/trace/max-mb`) is not read: trace.log starts at the Options › Logs value (default
+/// 5 MB), nothing is carried over, and the start's tidy removes the old setting like any other
+/// no option registers. There is no one-time code for it. Passes on the code before this
+/// change (it already read only the Logs option); it fails on the trace that read its size
+/// from `debug/trace/max-mb` (here 25) and on a carry-over.
+#[test]
+fn a_saved_trace_size_from_the_old_key_is_dropped() {
+    let (t, clock, dir) = make("old_size");
+    std::fs::create_dir_all(&dir).unwrap();
+    let old = serde_json::json!({"debug": {"trace": {"max-mb": {
+        "data_type": "int", "expose": false, "properties": {}, "value": "25"
+    }}}});
+    std::fs::write(dir.join("configuration.json"), old.to_string()).unwrap();
+    let config = config_in(&dir, &clock);
+    assert_eq!(
+        saved(&config, "max-mb"),
+        Setting::Int(25),
+        "the old file is read"
+    );
+    register_trace_size(&config);
+    t.attach_config(Arc::clone(&config));
+    assert_eq!(t.max_mb(), 5, "the Options › Logs default, not the old 25");
+    assert_eq!(
+        config.value("global", "logs", "trace-max-mb").unwrap(),
+        Setting::Int(5),
+        "nothing is carried over"
+    );
+    config.purge_unused("2.0.7").unwrap();
+    assert!(!config.exists("debug", "trace", "max-mb"));
+    assert_eq!(t.max_mb(), 5);
+    let _ = std::fs::remove_dir_all(dir);
+}
+
 /// LOCK-FIX (LOCK-AUDIT item 2): `set_keep_on` saves with the Tracer lock let go. The old
 /// `if let Some(config) = self.state().config.clone()` kept the lock for the whole body
 /// (edition 2021), so the settings' change hook writing a trace line waited on it on the

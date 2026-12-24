@@ -364,9 +364,9 @@ impl Tracer {
         }
     }
 
-    /// Clear Log: empties trace.log in place and clears the view; trace.log.1 is left alone
-    /// (01 S149, S249). Works while tracing is on (the lines traced before the click are
-    /// written first, the next line starts at the top of the empty file). Returns at once, so
+    /// Clear Log: empties trace.log in place and clears the view; every older copy is left
+    /// alone (01 S149, S249). Works while tracing is on (the lines traced before the click are
+    /// written first, the next line starts the empty file with its date line). Returns at once, so
     /// the window's thread may call it even while a slow disk keeps the queue full: the
     /// writer (or, before tracing was first on, a short thread of its own) empties the file,
     /// then the view is cleared, the EVENT line "Trace file cleared" written and `done` called

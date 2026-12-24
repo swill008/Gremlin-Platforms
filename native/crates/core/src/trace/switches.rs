@@ -47,6 +47,28 @@ impl Tracer {
         self.run_hooks();
     }
 
+    /// A device's "all its controls" flag only: on, or off with its single controls left
+    /// selected (the Save Diagnostics countdown clears only the flag it set, 01 S213). A
+    /// device left with nothing selected is dropped, as [`Tracer::set_device`] drops it.
+    pub fn set_device_all(&self, device: DeviceKey, on: bool) {
+        {
+            let mut s = self.state();
+            if on {
+                s.ticks.entry(device).or_default().all = true;
+            } else {
+                let left = s.ticks.get_mut(&device).map(|row| {
+                    row.all = false;
+                    row.any()
+                });
+                if left == Some(false) {
+                    s.ticks.remove(&device);
+                }
+            }
+        }
+        self.persist();
+        self.run_hooks();
+    }
+
     pub fn ticked_devices(&self) -> Vec<DeviceKey> {
         let mut out: Vec<DeviceKey> = self
             .state()
