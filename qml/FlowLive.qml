@@ -35,8 +35,10 @@ Item {
     readonly property var controls: Find.controls(setup)
     // One reader per device, changed only when the devices change: a Setup
     // filter or Find text gives a new tree but keeps the readers.
-    property var _setDevices: []
-    readonly property var devices: _setDevices
+    // No initial value: _keepDevices sets it, and an initial `[]` would be a binding that
+    // the first set overwrites (qt.qml.binding.removal, the window audit).
+    property var _setDevices
+    readonly property var devices: _setDevices || []
     property var _prev
 
     onControlsChanged: _keepDevices()
