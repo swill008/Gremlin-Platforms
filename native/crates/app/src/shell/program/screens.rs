@@ -332,6 +332,9 @@ impl AppProgram {
             }
             crate::flow_editor_host::install(profile, config, notices, runtime);
             if let Some(library) = library {
+                // The editor's library insert: the Library's store (facts) and the program's Logical Device
+                // and OSC owners (what an insert's Create makes, in memory; 16 S197, 09 S200).
+                crate::flow_editor_host::insert_world::install(&library.store, &library.owners);
                 let _ = self.library_store.set(Arc::clone(&library.store));
                 // Save Diagnostics reads the device exports through the Library's pack owners.
                 self.install_diagnostics(runtime, Arc::clone(&library.pack_owners));
