@@ -718,6 +718,46 @@ fn the_open_profile_follows_notices_after_the_last_one() {
     assert_eq!(clock.timers(), 0);
 }
 
+/// `settle_open` rebuilds a waiting follow at once: a read right after a notice (`health.list`
+/// after `profile.load`) sees the new profile, not the one before. Fails on the old code: there
+/// was no way to read before the 300 ms, so the open rows were the old profile's.
+#[test]
+fn settling_the_open_profile_does_not_wait_for_the_delay() {
+    let facts = Hooked::new("partly");
+    let temp = TempFolder::new("settle");
+    let path = temp.0.join("open.xml");
+    copy_fixture("test/unit/xml/profile_simple.xml", &path);
+    let clock = VirtualClock::new(SystemTime::UNIX_EPOCH, Duration::ZERO);
+    let holder = Arc::new(OpenSlot::new(Some(load(&path))));
+    let folder = temp.0.clone();
+    let mut config = IndexConfig::new(move || folder.clone(), facts);
+    config.registry = registry();
+    config.clock = Arc::new(clock.clone());
+    config.open = Some(Arc::clone(&holder) as Arc<dyn OpenProfile>);
+    let index = SearchIndex::new(config);
+    index.build();
+    assert!(index.wait(LONG));
+    let key = lock(&holder.profile)
+        .as_ref()
+        .unwrap()
+        .document()
+        .inputs
+        .iter()
+        .find(|i| !i.bindings.is_empty())
+        .map(InputKey::of)
+        .unwrap();
+    lock(&holder.profile)
+        .as_mut()
+        .unwrap()
+        .set_action_name(&key, "Renamed")
+        .unwrap();
+    index.profile_notice();
+    assert!(!index.rows().iter().any(|r| r.custom_name == "Renamed"));
+    index.settle_open();
+    assert!(index.rows().iter().any(|r| r.custom_name == "Renamed"));
+    assert_eq!(clock.timers(), 0);
+}
+
 #[test]
 fn progress_is_announced_at_most_every_quarter_second() {
     for (step, want) in [(Duration::ZERO, 2), (Duration::from_millis(300), 5)] {

@@ -75,7 +75,8 @@ impl<'a> PackImport<'a> {
     /// the profile is running and the wires would change it, or two outputs of the file
     /// would be put on one vJoy. The window's backend asks this before the autosave, so a
     /// refused import leaves nothing behind (no autosave, no History entry). `bytes` is the
-    /// file; a file that can't be read gives "" (the import itself says why).
+    /// file; a file that can't be read gives the reason `read_zip` gives (a file from a newer
+    /// program is one, 08 S60).
     pub fn refusal(
         &self,
         bytes: &[u8],
@@ -87,14 +88,41 @@ impl<'a> PackImport<'a> {
         if collapse(target_name).is_empty() {
             return String::new();
         }
-        let Ok(loaded) = read_zip(bytes) else {
-            return String::new();
+        let loaded = match read_zip(bytes) {
+            Ok(loaded) => loaded,
+            Err(why) => return why,
         };
+        if let Err(why) = Self::early_refusal(&loaded, selection) {
+            return why;
+        }
         let chosen: HashSet<String> = selection.items.iter().cloned().collect();
         let (_, _, guid) = self.resolve_target(target_name, target_guid, selection);
         let limits = self.target_limits(&guid);
         let plan = self.plan_wires(&loaded, &chosen, limits.as_ref());
         self.refusal_of(&loaded, &plan, selection, profile)
+    }
+
+    /// The refusals every import makes before it writes anything and whatever device it goes
+    /// onto: a file from a newer program, one with no device name, nothing chosen (08 S60). The
+    /// one owner: `refusal` (asked before the autosave, so a refused import leaves no History
+    /// line) and `apply_zip_steps` both ask it. Gives the file's device name.
+    fn early_refusal(loaded: &Loaded, selection: &Selection) -> Result<String, String> {
+        let doc = &loaded.doc;
+        let newer = too_new(doc);
+        if !newer.is_empty() {
+            return Err(newer);
+        }
+        let label = pack_label(doc);
+        let exported = first_text(&[label.get("exportedName"), doc.get("device")])
+            .trim()
+            .to_owned();
+        if exported.is_empty() {
+            return Err("This file has no device name, so it can't be imported.".into());
+        }
+        if selection.items.is_empty() {
+            return Err("Select at least one piece to import.".into());
+        }
+        Ok(exported)
     }
 
     pub(super) fn refusal_of(
@@ -159,17 +187,10 @@ impl<'a> PackImport<'a> {
             Err(e) => return ApplyOutcome::fail(e),
         };
         let doc = &loaded.doc;
-        let newer = too_new(doc);
-        if !newer.is_empty() {
-            return ApplyOutcome::fail(newer);
-        }
-        let label = pack_label(doc);
-        let exported = first_text(&[label.get("exportedName"), doc.get("device")])
-            .trim()
-            .to_owned();
-        if exported.is_empty() {
-            return ApplyOutcome::fail("This file has no device name, so it can't be imported.");
-        }
+        let exported = match Self::early_refusal(&loaded, selection) {
+            Ok(name) => name,
+            Err(why) => return ApplyOutcome::fail(why),
+        };
         let (target, target_guid, guid) = self.resolve_target(target_name, target_guid, selection);
         let doc_dir = doc_direction(doc, &exported);
         if doc_dir != self.direction_of(&target, &target_guid) {
@@ -180,9 +201,6 @@ impl<'a> PackImport<'a> {
             });
         }
         let chosen: HashSet<String> = selection.items.iter().cloned().collect();
-        if chosen.is_empty() {
-            return ApplyOutcome::fail("Select at least one piece to import.");
-        }
         let folder_name = |n: &str| self.store.folder_name_for(n);
         let mut moves = output_moves(&loaded.outputs, &selection.outputs, &folder_name);
         let limits = self.target_limits(&guid);

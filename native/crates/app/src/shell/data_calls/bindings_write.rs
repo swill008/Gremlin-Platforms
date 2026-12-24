@@ -501,13 +501,15 @@ pub(super) fn bindings_move(w: &World, args: &Map<String, Value>) -> Result<Valu
                 count - 1
             )));
         }
+        // `to` counts from 0 (the argument's help says so); the words count places from 1
+        // (13 S72: "place 1" is the first), the same number the model takes.
+        let place = u32::try_from(to + 1).unwrap_or(u32::MAX);
         let text = format!(
-            "Move a binding of {} {} in {} to place {to}",
+            "Move a binding of {} {} in {} to place {place}",
             key.input_type.name(),
             key.input_id,
             key.mode
         );
-        let place = u32::try_from(to + 1).unwrap_or(u32::MAX);
         recorded(model, text, |model| {
             model.move_start(&id, place).map_err(refusal_error)
         })

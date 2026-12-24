@@ -45,4 +45,20 @@ impl SearchIndex {
             }),
         ));
     }
+
+    /// Rebuilds the open profile's rows now when a notice's rebuild is still waiting out
+    /// [`FOLLOW_DELAY`], so a read that must see the profile as it is now (`health.list`,
+    /// `state.health`, right after `profile.load`) never gets the rows of the one before. Does
+    /// nothing when no notice is waiting.
+    pub fn settle_open(&self) {
+        let pending = lock(&self.follow).take();
+        let waiting = pending.is_some_and(|timer| {
+            let alive = timer.is_alive();
+            timer.cancel();
+            alive
+        });
+        if waiting {
+            self.rebuild_open_from_holder();
+        }
+    }
 }

@@ -73,6 +73,9 @@ impl HealthCount {
     /// `health.broken_count()`: the open profile's bindings whose output isn't found or whose
     /// boxes loop without a Wait box.
     pub(crate) fn count(&self) -> i32 {
+        // A notice's rebuild still waiting (300 ms) is done first: right after `profile.load`
+        // the number is the new profile's, never the one before's.
+        self.index.settle_open();
         let open: Vec<Arc<SearchRow>> = self
             .index
             .rows()
@@ -99,6 +102,7 @@ impl HealthCount {
         if self.index.status().state != "ready" {
             return Err("Search is still reading the profiles. Try again in a moment.".to_owned());
         }
+        self.index.settle_open();
         Ok(self
             .index
             .rows()
@@ -138,7 +142,24 @@ pub(crate) fn set_program_health(count: Arc<HealthCount>) {
 
 /// The program's Health count; `None` before the program's Search and Health are installed.
 pub(crate) fn program_health() -> Option<Arc<HealthCount>> {
+    #[cfg(test)]
+    if let Some(count) = TEST_HEALTH.with(|held| held.borrow().clone()) {
+        return Some(count);
+    }
     PROGRAM_HEALTH.get().cloned()
+}
+
+#[cfg(test)]
+thread_local! {
+    /// The count a test gives the calling thread's `program_health()` (never the process's).
+    static TEST_HEALTH: std::cell::RefCell<Option<Arc<HealthCount>>> =
+        const { std::cell::RefCell::new(None) };
+}
+
+/// A test's count for `program_health()` on this thread only (`None` takes it away).
+#[cfg(test)]
+pub(crate) fn set_test_program_health(count: Option<Arc<HealthCount>>) {
+    TEST_HEALTH.with(|held| *held.borrow_mut() = count);
 }
 
 /// One binding output that can't be sent (a dictionary of `output.cant_send_bindings`).

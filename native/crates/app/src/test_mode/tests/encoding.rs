@@ -110,7 +110,7 @@ fn profile_load_says_replaced_characters_in_load_warnings() {
     fs::write(&good, AVJOY).unwrap();
     assert_eq!(
         engine.profile_load(&load_args(&good)).unwrap(),
-        json!({"profile": good.to_str().unwrap()})
+        json!({"profile": good.to_str().unwrap(), "load_warnings": []})
     );
     engine.shutdown();
     let _ = fs::remove_dir_all(&dir);

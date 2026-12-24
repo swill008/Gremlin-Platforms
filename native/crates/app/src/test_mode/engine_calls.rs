@@ -58,11 +58,13 @@ impl Engine {
                 let stop = if reason.ends_with('.') { "" } else { "." };
                 CallError::failed(format!("The profile '{path}' didn't open: {reason}{stop}"))
             })?;
-        if replaced {
-            let sentence = gremlin_core::error::CHARACTERS_REPLACED_SENTENCE;
-            return Ok(json!({"profile": path, "load_warnings": [sentence]}));
-        }
-        Ok(json!({"profile": path}))
+        // A list, empty when the read noted nothing (13 S72).
+        let warnings = if replaced {
+            vec![gremlin_core::error::CHARACTERS_REPLACED_SENTENCE]
+        } else {
+            Vec::new()
+        };
+        Ok(json!({"profile": path, "load_warnings": warnings}))
     }
 
     /// What Health asks the running program for one question (Health reads the device list,
