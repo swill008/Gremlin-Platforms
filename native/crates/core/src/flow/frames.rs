@@ -25,7 +25,7 @@ pub const MIN: Size = BOX;
 
 /// One labelled frame: its id (a uuid), its label and its rectangle, a point on the chart's
 /// world plane and a size, in chart units.
-#[derive(Clone, Debug, PartialEq, Eq, Hash, serde::Serialize)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Frame {
     pub id: String,
     pub label: String,

@@ -5,7 +5,6 @@ import QtQuick
 import QtQuick.Controls
 import Gremlin.Style
 import "flow_cull.js" as Cull
-import "flow_drag.js" as FlowDrag
 
 // One mode's lane on the Binding Flow Editor's chart (16 S69, S74, S104): a
 // lighter frame titled "Mode <name>" at its top left, its bindings' control
@@ -129,8 +128,9 @@ Item {
                     layout: _lane.layout
                     chip: _lane.chips
                     paused: _lane.canvas.paused
-                    readonly property var place: FlowDrag.movedPlace(_lane.canvas.drag, modelData.id,
-                                                                     modelData.x, modelData.y)
+                    // FRAMES hook (pf9/frames, 16 S337): the canvas's movedPlace, so a frame's
+                    // drag carries the box on screen too, as it does the gates and the chip.
+                    readonly property var place: _lane.canvas.movedPlace(modelData.id, modelData.x, modelData.y)
                     x: place.x
                     y: place.y
                     selected: _lane.canvas.isBoxSelected(modelData.id)

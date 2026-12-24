@@ -96,7 +96,11 @@ function _selected(w) {
 // right-click menu) needs no selection.
 function canDelete(w) {
     var s = _selected(w)
-    return !w.editor.running && (s.all > 0 || s.frames > 0)
+    // FRAMES hook (pf9/frames, 16 S338): a frame is layout, so a selection of frames alone is
+    // deleted while the profile is running too, as a move is (16 S93).
+    if (s.all === 0)
+        return s.frames > 0
+    return !w.editor.running
 }
 function canDuplicate(w, box) {
     return !w.editor.running && (box !== undefined || _selected(w).boxes === 1)

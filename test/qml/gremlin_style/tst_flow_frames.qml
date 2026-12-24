@@ -7,13 +7,16 @@
 // under every lane, box and connection, with its label on a tab at its top left; selected, it
 // shows eight handles; a double-click on the label starts its rename and Enter runs
 // flowEditor.frame.rename; Ctrl+drag on the tab runs one frame.move with `alone`; Insert ›
-// Frame's drag runs frame.add. Any QML warning fails the case. Every case fails on the old code:
+// Frame's drag runs frame.add; while a frame is dragged every item it carries is drawn moved
+// (the boxes too, not only the gates); Delete takes a selection of frames alone while the
+// profile is running. Any QML warning fails the case. Every case fails on the old code:
 // FlowFrames.qml and FlowFrame.qml did not exist and the canvas drew no frame.
 import QtQuick
 import QtQuick.Controls
 import QtTest
 import Gremlin.Style
 import "../../../qml"
+import "../../../qml/flow_actions.js" as FlowActions
 
 TestCase {
     id: testCase
@@ -82,6 +85,41 @@ TestCase {
             connections: [],
             frames: [{ id: "f1", label: "Throttle", rect: { x: 100, y: 80, w: 600, h: 300 },
                        inside: ["s1", "b1"] }]
+        })
+    }
+
+    // One lane (the lane fields the canvas reads today; WMERGE's world chart changes them, see
+    // FRAMES-MERGE): s1 (T.16000M · Button 3) with its Mode and Claim gates and a Tempo b1, all
+    // inside the frame "Throttle", and b2 below it, outside.
+    function laneChart() {
+        return JSON.stringify({
+            layout: layout,
+            size: { w: 1200, h: 300 },
+            bounds: { x: 0, y: 0, w: 1200, h: 300 },
+            lanes: [
+                { mode: "Default", title: "Mode Default", active: true, total: 1, top: 0, height: 300,
+                  rest_top: 240,
+                  bindings: [{ start: "s1", n: 0, placed: false,
+                               control: { device: "dev", device_name: "T.16000M", control: "button 3",
+                                          label: "Button 3" },
+                               place: { x: 24, y: 40 }, origin: { x: 0, y: 0 },
+                               gates: { mode: { text: "active", state: "active" },
+                                        claim: { text: "claimed: T.16000M", state: "active" }, pause: false },
+                               gate_places: { mode: { x: 224, y: 40 }, claim: { x: 424, y: 40 } } }] }
+            ],
+            boxes: [
+                { id: "b1", kind: "tempo", name: "Tempo", line: "300 ms", lane: 0, binding: "s1",
+                  place: { x: 624, y: 40 }, origin: { x: 0, y: 0 }, placed: false,
+                  keeps_running_while_paused: false,
+                  points: [{ name: "short", label: "short", number_shown: true },
+                           { name: "long", label: "long", number_shown: false }] },
+                { id: "b2", kind: "map-to-vjoy", name: "Map to vJoy", line: "", lane: 0,
+                  place: { x: 824, y: 160 }, origin: { x: 0, y: 0 }, placed: false,
+                  keeps_running_while_paused: false, points: [] }
+            ],
+            connections: [{ id: "c1", from: "s1", point: "", to: "b1", order: 0, loop_back: false }],
+            frames: [{ id: "f1", label: "Throttle", rect: { x: 10, y: 20, w: 790, h: 100 },
+                       inside: ["b1", "s1", "s1/claim", "s1/mode"] }]
         })
     }
 
@@ -201,5 +239,51 @@ TestCase {
         verify(adds[0].args.width >= 200 && adds[0].args.height >= 150)
         verify(!draw.visible, "one frame per Insert › Frame")
         compare(find("flowFrames").renaming, "f9")
+    }
+
+    // 16 S337 (the approved picture: dragging the frame carries the boxes): while a frame is
+    // dragged, every item it carries is drawn moved with it before anything runs, the control
+    // box and the box inside as well as the gate; a box outside it stays. Old code: the lane
+    // drew its boxes through flow_drag.js directly, so they stayed put while the frame and the
+    // gates moved, and jumped on release.
+    function test_a_drag_draws_what_the_frame_carries_moved() {
+        win.ed.chartJson = laneChart()
+        tryVerify(function() { return find("flowBox:b1") !== null && find("flowGate:s1/mode") !== null })
+        var items = ["flowBox:s1", "flowBox:b1", "flowGate:s1/mode", "flowBox:b2"].map(function(n) { return find(n) })
+        items.forEach(function(item) { verify(item !== null) })
+        var before = items.map(function(item) { return item.x })
+        var tab = find("flowFrameTab")
+        var world = find("flowCanvasWorld")
+        var p = tab.mapToItem(world, 10, tab.height / 2)
+        mousePress(tab, 10, tab.height / 2)
+        mouseMove(world, p.x + 20, p.y + 10, -1, Qt.LeftButton)
+        mouseMove(world, p.x + 100, p.y + 50, -1, Qt.LeftButton)
+        compare(items[0].x, before[0] + 100, "the control box is carried")
+        compare(items[1].x, before[1] + 100, "the box inside is carried")
+        compare(items[2].x, before[2] + 100, "its gate is carried")
+        compare(items[3].x, before[3], "the box outside stays")
+        mouseRelease(world, p.x + 100, p.y + 50, Qt.LeftButton)
+        var moves = callsOf("frame.move")
+        compare(moves.length, 1)
+        compare(moves[0].args.alone, false)
+        compare(moves[0].args.x, 110)
+        compare(moves[0].args.y, 70)
+    }
+
+    // 16 S338: a frame is layout, so Delete takes a selection of frames alone while the profile
+    // is running, as a move works then (16 S93); a selection of boxes stays greyed (16 S82, S92).
+    // flow_actions.js canDelete is the one rule the Edit menu's row and the declared
+    // flowEditor.delete read. Old code: canDelete refused anything while running.
+    function test_delete_takes_a_selected_frame_while_the_profile_runs() {
+        function w(running, selection) {
+            return { editor: { running: running, selectionJson: JSON.stringify(selection) } }
+        }
+        var frame = { boxes: [], connections: [], frames: ["f1"] }
+        var box = { boxes: ["b1"], connections: [], frames: [] }
+        verify(FlowActions.canDelete(w(true, frame)), "a frame while running")
+        verify(FlowActions.canDelete(w(false, frame)), "a frame while stopped")
+        verify(!FlowActions.canDelete(w(true, box)), "a box while running stays greyed")
+        verify(FlowActions.canDelete(w(false, box)), "a box while stopped")
+        verify(!FlowActions.canDelete(w(true, { boxes: [], connections: [], frames: [] })), "nothing selected")
     }
 }

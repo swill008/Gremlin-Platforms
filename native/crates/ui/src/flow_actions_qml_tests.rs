@@ -113,6 +113,9 @@ Item {
         select(["b1"], [])
         _editor.running = true
         lines.push("running " + listed())
+        // FRAMES (pf9/frames, 16 S338): a selection of frames alone is deleted while running.
+        _editor.selectionJson = JSON.stringify({ boxes: [], connections: [], frames: ["f1"] })
+        lines.push("running frame " + listed())
         Commands.closeWindow(token)
         return lines.join("\n")
     }
@@ -321,7 +324,8 @@ fn in_own_process(name: &str) {
 /// With nothing selected `action.list` gives Delete, Duplicate, Tidy Selection and Align as
 /// disabled, as the menus grey them, and `action.run` refuses with the shared reason; each
 /// follows the selection as its menu row does, and Delete and Duplicate are greyed while the
-/// profile runs ("The profile is running.") while Tidy and Align are not (16 S93, S100, S101).
+/// profile runs ("The profile is running.") while Tidy and Align are not (16 S93, S100, S101),
+/// except that Delete takes a selection of frames alone then (a frame is layout, 16 S338).
 #[test]
 fn action_list_reads_the_menus_rule() {
     if std::env::var_os(CHILD).is_none() {
@@ -347,6 +351,8 @@ fn action_list_reads_the_menus_rule() {
          tidy.selection=off:Select a box to tidy. align=off:Select two or more boxes to align.",
         "running delete=off:The profile is running. box.duplicate=off:The profile is running. \
          tidy.selection=on align=off:Select two or more boxes to align.",
+        "running frame delete=on box.duplicate=off:The profile is running. \
+         tidy.selection=off:Select a box to tidy. align=off:Select two or more boxes to align.",
     ]
     .join("\n");
     assert_eq!(got, want);

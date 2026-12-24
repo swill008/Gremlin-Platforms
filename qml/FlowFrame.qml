@@ -27,8 +27,6 @@ Item {
     readonly property string frameId: frame.id
     readonly property real _px: 1 / Math.max(0.01, zoom)
     readonly property real _grip: 8 * _px
-    readonly property alias tab: _tab
-    readonly property alias editor: _edit
 
     // A press on the tab or an edge (`part` "move") or on a handle (its name), at (x, y) in the
     // layer's chart units, Ctrl held or not; then the pointer's moves and its letting go.
