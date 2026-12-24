@@ -2366,10 +2366,18 @@
     "min": null,
     "required": true,
     "type": "str"
+   },
+   "without_unfinished": {
+    "choices": null,
+    "help": "true: write the copy without the unfinished boxes, as a Save does (the answer's left_out names them); otherwise unfinished boxes make the call busy and nothing is written.",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "bool"
    }
   },
   "name": "profile.export",
-  "summary": "Writes a copy of the open profile to a file {path}; the open profile, its unsaved state and History stay as they are. Never into the program's own folder, the Gremlin Platforms folder or onto the open profile's own file."
+  "summary": "Writes a copy of the open profile to a file {path, overwrite?, without_unfinished?}; busy, naming them, while the profile has unfinished boxes the copy would leave out, unless without_unfinished; the open profile, its unsaved state and History stay as they are. Never into the program's own folder, the Gremlin Platforms folder or onto the open profile's own file."
  },
  {
   "args": {
@@ -2446,10 +2454,18 @@
     "min": null,
     "required": false,
     "type": "bool"
+   },
+   "without_unfinished": {
+    "choices": null,
+    "help": "true: save without the unfinished boxes, as the window's \"Save without them\" does (the answer's left_out names them). On program.exit, and on program.restart and qml.debug.start without now, only with save: true (not with discard), else bad_args; qml.debug.start with now: true takes none of save, discard, without_unfinished.",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "bool"
    }
   },
   "name": "profile.save",
-  "summary": "Saves the open profile to its file."
+  "summary": "Saves the open profile to its file {without_unfinished?}; busy, naming them, while the profile has unfinished boxes (the save would leave them out), unless without_unfinished. The answer lists what was left out (left_out)."
  },
  {
   "args": {
@@ -2501,10 +2517,18 @@
     "min": null,
     "required": false,
     "type": "bool"
+   },
+   "without_unfinished": {
+    "choices": null,
+    "help": "true: save without the unfinished boxes, as the window's \"Save without them\" does (the answer's left_out names them). On program.exit, and on program.restart and qml.debug.start without now, only with save: true (not with discard), else bad_args; qml.debug.start with now: true takes none of save, discard, without_unfinished.",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "bool"
    }
   },
   "name": "program.exit",
-  "summary": "Ends the program the ordinary way (the profile stops running, the Device Helper closes, the window's place is saved) after answering; busy, naming them, while the profile or a window has unsaved changes, unless discard {save?, discard?}. In api.batch only as the last call."
+  "summary": "Ends the program the ordinary way (the profile stops running, the Device Helper closes, the window's place is saved) after answering; busy, naming them, while the profile or a window has unsaved changes, unless discard {save?, discard?, without_unfinished?}; save is busy, naming them, while the profile has unfinished boxes, unless without_unfinished. In api.batch only as the last call."
  },
  {
   "args": {},
@@ -2550,10 +2574,18 @@
     "min": null,
     "required": false,
     "type": "bool"
+   },
+   "without_unfinished": {
+    "choices": null,
+    "help": "true: save without the unfinished boxes, as the window's \"Save without them\" does (the answer's left_out names them). On program.exit, and on program.restart and qml.debug.start without now, only with save: true (not with discard), else bad_args; qml.debug.start with now: true takes none of save, discard, without_unfinished.",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "bool"
    }
   },
   "name": "program.restart",
-  "summary": "Ends the program and starts it again, as program.exit {save?, discard?, qt_env?}; refused in test mode."
+  "summary": "Ends the program and starts it again, as program.exit {save?, discard?, without_unfinished?, qt_env?}; refused in test mode."
  },
  {
   "args": {},
@@ -2614,10 +2646,18 @@
     "min": null,
     "required": false,
     "type": "str"
+   },
+   "without_unfinished": {
+    "choices": null,
+    "help": "true: save without the unfinished boxes, as the window's \"Save without them\" does (the answer's left_out names them). On program.exit, and on program.restart and qml.debug.start without now, only with save: true (not with discard), else bad_args; qml.debug.start with now: true takes none of save, discard, without_unfinished.",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "bool"
    }
   },
   "name": "qml.debug.start",
-  "summary": "Restarts the program with the QML debug server on {services?, transport?, save?, discard?, confirm}: services all (the default) or a comma list of debugger, inspector, profiler, native, preview, messages, eventreplay; transport tcp (the default: 127.0.0.1 at a port picked at start), local:<name> or native. The same checks for unsaved work as program.restart; refused in test mode and without confirm: true. With now: true it starts the server in this running copy instead (13 S157): only in a copy started with --qml-debug-ready, still with confirm: true, allowed in a test copy, tcp on 127.0.0.1 only; it answers as qml.debug.status, plus cannot_see_earlier: the started sets that cannot see what was made before the start."
+  "summary": "Restarts the program with the QML debug server on {services?, transport?, save?, discard?, without_unfinished?, confirm}: services all (the default) or a comma list of debugger, inspector, profiler, native, preview, messages, eventreplay; transport tcp (the default: 127.0.0.1 at a port picked at start), local:<name> or native. The same checks for unsaved work as program.restart; refused in test mode and without confirm: true. With now: true it starts the server in this running copy instead (13 S157): only in a copy started with --qml-debug-ready, still with confirm: true, allowed in a test copy, tcp on 127.0.0.1 only, and it takes none of save, discard or without_unfinished (bad_args); it answers as qml.debug.status, plus cannot_see_earlier: the started sets that cannot see what was made before the start."
  },
  {
   "args": {},

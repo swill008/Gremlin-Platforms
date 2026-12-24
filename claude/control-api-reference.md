@@ -1680,7 +1680,7 @@ What differs between two profile files {a, b}, field by field: each difference h
 
 ### profile.export
 
-Writes a copy of the open profile to a file {path}; the open profile, its unsaved state and History stay as they are. Never into the program's own folder, the Gremlin Platforms folder or onto the open profile's own file.
+Writes a copy of the open profile to a file {path, overwrite?, without_unfinished?}; busy, naming them, while the profile has unfinished boxes the copy would leave out, unless without_unfinished; the open profile, its unsaved state and History stay as they are. Never into the program's own folder, the Gremlin Platforms folder or onto the open profile's own file.
 
 - MCP tool: `gremlin_profile_export`
 - Example: `gremlin-ctl call profile.export '{"path": "..."}'`
@@ -1689,6 +1689,7 @@ Writes a copy of the open profile to a file {path}; the open profile, its unsave
 |---|---|---|---|
 | `overwrite` | bool | no | Replace a file that is there. |
 | `path` | str | yes | The copy's full path. |
+| `without_unfinished` | bool | no | true: write the copy without the unfinished boxes, as a Save does (the answer's left_out names them); otherwise unfinished boxes make the call busy and nothing is written. |
 
 **Answer (MCP description):** Write a copy of the open profile to a file. An existing file is refused unless overwrite is true. A profile with unfinished boxes is busy, naming them, and nothing is written, unless without_unfinished is true: then the copy leaves them out and the answer's left_out names them.
 
@@ -1756,7 +1757,7 @@ Opens a profile file {path}.
 
 ### profile.save
 
-Saves the open profile to its file.
+Saves the open profile to its file {without_unfinished?}; busy, naming them, while the profile has unfinished boxes (the save would leave them out), unless without_unfinished. The answer lists what was left out (left_out).
 
 - MCP tool: `gremlin_profile_save`
 - Example: `gremlin-ctl call profile.save`
@@ -1764,6 +1765,7 @@ Saves the open profile to its file.
 | Argument | Type | Required | What it is |
 |---|---|---|---|
 | `wait` | bool | no | true: answer once the program has settled after the call (wait.idle). |
+| `without_unfinished` | bool | no | true: save without the unfinished boxes, as the window's "Save without them" does (the answer's left_out names them). On program.exit, and on program.restart and qml.debug.start without now, only with save: true (not with discard), else bad_args; qml.debug.start with now: true takes none of save, discard, without_unfinished. |
 
 **Answer (MCP description):** Save the open profile to its file, overwriting it. Its History entries are marked as made by the API. Refused for an Untitled profile (one that has never been saved to a file: save it once in the program). While the profile has unfinished boxes (the save would leave them out) it answers busy, naming each with its control, mode and first error, and saves nothing, unless without_unfinished is true; the answer's left_out lists what was left out.
 
@@ -1824,7 +1826,7 @@ Writes a memory dump of the running program into the diagnostics folder and answ
 
 ### program.exit
 
-Ends the program the ordinary way (the profile stops running, the Device Helper closes, the window's place is saved) after answering; busy, naming them, while the profile or a window has unsaved changes, unless discard {save?, discard?}. In api.batch only as the last call.
+Ends the program the ordinary way (the profile stops running, the Device Helper closes, the window's place is saved) after answering; busy, naming them, while the profile or a window has unsaved changes, unless discard {save?, discard?, without_unfinished?}; save is busy, naming them, while the profile has unfinished boxes, unless without_unfinished. In api.batch only as the last call.
 
 - MCP tool: `gremlin_program_exit`
 - Example: `gremlin-ctl call program.exit`
@@ -1833,6 +1835,7 @@ Ends the program the ordinary way (the profile stops running, the Device Helper 
 |---|---|---|---|
 | `discard` | bool | no | true: end without saving any unsaved changes. |
 | `save` | bool | no | true: save the open profile's changes first. |
+| `without_unfinished` | bool | no | true: save without the unfinished boxes, as the window's "Save without them" does (the answer's left_out names them). On program.exit, and on program.restart and qml.debug.start without now, only with save: true (not with discard), else bad_args; qml.debug.start with now: true takes none of save, discard, without_unfinished. |
 
 **Answer (MCP description):** Quit the program (the ordinary quit: the profile stops running, the Device Helper closes). It answers first and quits a moment later, so the answer is the last one this program gives. While the profile or a window has unsaved edits it answers busy, naming them, unless discard is true; save saves the profile only (not a window's edits, so those still make it busy); save on an Untitled profile is not_ready; save on a profile with unfinished boxes is busy, naming them, unless without_unfinished.
 
@@ -1875,7 +1878,7 @@ Tells a busy program from a dead API {timeout_s?}: the main thread and the input
 
 ### program.restart
 
-Ends the program and starts it again, as program.exit {save?, discard?, qt_env?}; refused in test mode.
+Ends the program and starts it again, as program.exit {save?, discard?, without_unfinished?, qt_env?}; refused in test mode.
 
 - MCP tool: `gremlin_program_restart`
 - Example: `gremlin-ctl call program.restart`
@@ -1885,6 +1888,7 @@ Ends the program and starts it again, as program.exit {save?, discard?, qt_env?}
 | `discard` | bool | no | true: end without saving any unsaved changes. |
 | `qt_env` | object | no | Qt switches for the next start only {NAME: VALUE} (13 S135), never saved: QSG_RENDER_LOOP, QSG_NO_DEPTH_BUFFER, QSG_NO_STENCIL_BUFFER, QSG_SAMPLES, QSG_ATLAS_WIDTH, QSG_ATLAS_HEIGHT, QSG_ATLAS_OVERLAY, QT_D3D_NO_SUBALLOC, QT_D3D_MAX_FRAME_LATENCY, QT_RHI_LEAK_CHECK, QML_DISABLE_DISK_CACHE, QV4_MM_AGGRESSIVE_GC, QML_IMPORT_TRACE, GREMLIN_QT_GLYPH_CACHE_LOG. Slow ones are only for test copies. |
 | `save` | bool | no | true: save the open profile's changes first. |
+| `without_unfinished` | bool | no | true: save without the unfinished boxes, as the window's "Save without them" does (the answer's left_out names them). On program.exit, and on program.restart and qml.debug.start without now, only with save: true (not with discard), else bad_args; qml.debug.start with now: true takes none of save, discard, without_unfinished. |
 
 **Answer (MCP description):** Quit the program and start it again. The same unsaved-changes rules as gremlin_program_exit. Refused in test mode (the test harness restarts its own program). qt_env starts the new copy with those Qt settings, logged with who asked; a plain restart starts without them.
 
@@ -1926,7 +1930,7 @@ No arguments.
 
 ### qml.debug.start
 
-Restarts the program with the QML debug server on {services?, transport?, save?, discard?, confirm}: services all (the default) or a comma list of debugger, inspector, profiler, native, preview, messages, eventreplay; transport tcp (the default: 127.0.0.1 at a port picked at start), local:<name> or native. The same checks for unsaved work as program.restart; refused in test mode and without confirm: true. With now: true it starts the server in this running copy instead (13 S157): only in a copy started with --qml-debug-ready, still with confirm: true, allowed in a test copy, tcp on 127.0.0.1 only; it answers as qml.debug.status, plus cannot_see_earlier: the started sets that cannot see what was made before the start.
+Restarts the program with the QML debug server on {services?, transport?, save?, discard?, without_unfinished?, confirm}: services all (the default) or a comma list of debugger, inspector, profiler, native, preview, messages, eventreplay; transport tcp (the default: 127.0.0.1 at a port picked at start), local:<name> or native. The same checks for unsaved work as program.restart; refused in test mode and without confirm: true. With now: true it starts the server in this running copy instead (13 S157): only in a copy started with --qml-debug-ready, still with confirm: true, allowed in a test copy, tcp on 127.0.0.1 only, and it takes none of save, discard or without_unfinished (bad_args); it answers as qml.debug.status, plus cannot_see_earlier: the started sets that cannot see what was made before the start.
 
 - MCP tool: `gremlin_qml_debug_start`
 - Example: `gremlin-ctl call qml.debug.start`
@@ -1939,6 +1943,7 @@ Restarts the program with the QML debug server on {services?, transport?, save?,
 | `save` | bool | no | true: save the open profile's changes first. |
 | `services` | str | no | all (the default) or a comma list of service sets. |
 | `transport` | str | no | tcp (the default), local:<name> or native. |
+| `without_unfinished` | bool | no | true: save without the unfinished boxes, as the window's "Save without them" does (the answer's left_out names them). On program.exit, and on program.restart and qml.debug.start without now, only with save: true (not with discard), else bad_args; qml.debug.start with now: true takes none of save, discard, without_unfinished. |
 
 **Answer (MCP description):** Restart the program with Qt's QML debug server on (only for that run; never remembered), or with now true start it without a restart. The same unsaved-changes rules as gremlin_program_restart (save true with unfinished boxes is busy, naming them, unless without_unfinished); the restart form is refused in test mode and without confirm true.
 
