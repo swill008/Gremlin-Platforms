@@ -19,12 +19,14 @@ RB8; D-TOUR-2026-12-23 T21).
 3. No "tick" in the words a person reads in the new flow code (RB8): the profile
    is running, there is no tick of the program. Only the files stage 1 adds are
    scanned (the globs below, so a new file is covered without editing this test:
-   Rust, QML and the lowercase qml/flow_*.js files), and only user-visible strings
-   and comments (QML text and JS/Rust string literals and comments), NOT
-   identifiers: a Timer's `tick()` callback and a ruler's `ticks` property are
-   code names and pass. A tick next to timer, clock, heartbeat, interval or per
-   second is a real timer tick and stays. test_checkbox_words.py scans the text
-   people read in the whole tree; this one also covers the comments of the new files.
+   Rust, QML and the lowercase qml/flow_*.js files), and only the words on screen
+   (RB8 "Words on screen: no tick"): the string literals of QML, JS and Rust and
+   the text of JSON. NOT identifiers and NOT comments: a Timer's `tick()`
+   callback and a ruler's `ticks` property are code names, and a comment about a
+   poll's tick ("at the last tick") is not shown to anyone; they pass. A tick next to
+   timer, clock, heartbeat, interval or per second is a real timer tick and stays.
+   test_checkbox_words.py scans the text
+   people read in the whole tree.
 
 Each scan is also run on planted text (it finds the bad line and leaves the good
 one), so a scan that goes blind fails here. No Qt is needed.
@@ -214,11 +216,17 @@ NEW_CODE = (
     "native/crates/ui/src/convert_window",
     "native/crates/app/src/flow_editor_host",
     "native/crates/app/src/convert",
+    "native/crates/app/tests/window_audit_flow",
+    "native/crates/core/src/profile_model/flow_edit",
+    "native/crates/core/src/profile_model/tests_flow_edit",
+    "native/crates/ui/src/backends/flow_editor",
+    "native/crates/ui/src/binding_pages/control_layout/flow_calls",
     "qml/Flow",
     "qml/flow_",
     "qml/MainConvert",
     "qml/ConvertFiles",
-    "test/qml/flow",
+    "qml/WindowBindingFlowEditor",
+    "test/qml/gremlin_style/tst_flow",
 )
 NEW_SUFFIXES = (".rs", ".qml", ".js", ".json")
 
@@ -241,13 +249,16 @@ def _new_code_files() -> list:
 
 
 def _ticks(text: str, language: str = "js") -> list[int]:
-    """Lines whose strings or comments say tick; code is blanked first."""
-    if language != "data":
-        text = scan.strings_and_comments(text, language)
+    """Lines of the words on screen that say tick: the string literals only (RB8).
+    Code and comments are not read; JSON is read whole."""
+    if language == "data":
+        parts = list(enumerate(text.splitlines(), 1))
+    else:
+        parts = []
+        for n, body in scan.string_literals(text, language):
+            parts += [(n + i, line) for i, line in enumerate(body.split("\n"))]
     return [
-        n
-        for n, line in enumerate(text.splitlines(), 1)
-        if TICK.search(line) and not TIMER_WORDS.search(line)
+        n for n, line in parts if TICK.search(line) and not TIMER_WORDS.search(line)
     ]
 
 
@@ -282,18 +293,27 @@ def test_the_new_code_globs_cover_the_lowercase_flow_js_files() -> None:
 
 
 def test_a_planted_tick_is_found_and_a_timer_tick_is_not() -> None:
-    # Words a person reads: strings and comments.
+    # Words a person reads: string literals (and JSON text).
     assert _ticks('text: qsTr("Create ticks")')
-    assert _ticks("// untick the box")
+    assert _ticks("let s = 'untick the box';")
     assert _ticks('let s = "a ticked item";', "rust")
-    assert _ticks("/* the tick list */", "rust")
     assert _ticks('"the tick list"', "data")
-    assert _ticks("// flow_find.js: tick the rows")
     assert not _ticks('qsTr("a timer tick")')
     assert not _ticks('"one tick per second"')
     assert not _ticks("// the heartbeat ticks")
     assert not _ticks('"a stick, a ticket, a ticker"')
     assert not _ticks('qsTr("select the checkbox")')
+
+
+def test_a_tick_in_a_comment_is_not_a_word_on_screen() -> None:
+    # RB8 is "Words on screen: no tick": a comment about a poll's tick passes.
+    assert not _ticks("// One tick: read the poll")
+    assert not _ticks("// at the last tick")
+    assert not _ticks("/* the tick list */", "rust")
+    assert not _ticks("/// untick the box\nfn f() {}", "rust")
+    assert not _ticks("// flow_find.js: tick the rows")
+    # A comment beside a string: the string is still read.
+    assert _ticks('// at the last tick\nlet s = "Create ticks";') == [2]
 
 
 def test_a_tick_in_code_is_not_a_word_a_person_reads() -> None:

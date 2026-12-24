@@ -41,7 +41,8 @@ if a listed path is no longer in that row, so the allowance goes when OT-8 goes;
 (ii) the test files that hold the old layout on purpose to test the conversion
 (OT8_TEST_FILES, each with its reason; they go with OT-8, so each is also named in
 the OT-8 row, and each must still hold an old mark); (iii) the files kept old on
-purpose that stay (the converter's own tests, the refusals); (iv) this file.
+purpose that stay (the converter's own tests, the refusals); (iv) the guards that
+name a removed component to forbid it (FORBIDDING_GUARDS), and this file.
 The tests, tests/ folders and testdata/ of an OT-8 program file are NOT exempt:
 they are fixtures to convert.
 
@@ -147,11 +148,14 @@ OT8_TEST_FILES: dict[str, str] = {
     "native/crates/core/src/history/tests.rs": (
         "an old History entry's text is converted when described and restored"
     ),
-    "test/golden_files/history_describe.json": (
-        "expected output of describing old History entries"
-    ),
     "test/golden_files/history_window_backend_expected.json": (
-        "expected output of the History window for an old entry"
+        "the input of ui/src/backends/history/tests.rs: its History files hold old "
+        "`<root-action>` input snapshots, and the test pins the History window's "
+        "answers for them"
+    ),
+    "test/behaviour/test_binding_flow.py": (
+        "its update-window part writes old-layout files for the converter to "
+        "convert (16 S302)"
     ),
 }
 # (iii) Kept old on purpose and staying: the converter's own tests and the reader
@@ -165,15 +169,24 @@ KEPT_OLD_ON_PURPOSE = (
     "native/crates/core/src/stores/tests/pack_layout.rs",
     "native/crates/core/src/profile_xml/tests_v17.rs",
 )
-# (iv) This guard quotes the patterns.
+# (iv) Guards that quote an old name to forbid it (each with its reason), and this
+# guard, which quotes the patterns.
 THIS_FILE = "test/unit/test_no_old_layout_fixtures.py"
+FORBIDDING_GUARDS: dict[str, str] = {
+    "test/unit/test_removed_names.py": "names the removed component to forbid it",
+    "test/unit/test_list_pages_alike.py": "names the removed component to forbid it",
+}
 
 TODO = scan.ROOT / "claude" / "todo.md"
 
 
 def _allowed(path: str) -> bool:
     names = (
-        OT8_PROGRAM_FILES + tuple(OT8_TEST_FILES) + KEPT_OLD_ON_PURPOSE + (THIS_FILE,)
+        OT8_PROGRAM_FILES
+        + tuple(OT8_TEST_FILES)
+        + KEPT_OLD_ON_PURPOSE
+        + tuple(FORBIDDING_GUARDS)
+        + (THIS_FILE,)
     )
     return any(path == n or (n.endswith("/") and path.startswith(n)) for n in names)
 
@@ -298,7 +311,7 @@ def test_every_ot8_program_file_is_named_in_the_ot8_row() -> None:
 def test_every_named_exception_exists() -> None:
     # A stale name would silently allow a future file of that name.
     names = OT8_PROGRAM_FILES + tuple(OT8_TEST_FILES) + KEPT_OLD_ON_PURPOSE
-    for name in names + (THIS_FILE,):
+    for name in names + tuple(FORBIDDING_GUARDS) + (THIS_FILE,):
         assert (scan.ROOT / name).exists(), (
             f"{name} is gone: drop it from the exceptions"
         )
@@ -307,8 +320,9 @@ def test_every_named_exception_exists() -> None:
 def test_every_old_test_file_still_holds_an_old_mark() -> None:
     # A test file that was converted comes off OT8_TEST_FILES: a stale name would
     # silently allow a future old fixture in it.
-    for name, why in OT8_TEST_FILES.items():
+    for name, why in {**OT8_TEST_FILES, **FORBIDDING_GUARDS}.items():
         assert why, f"{name} has no reason"
+    for name, why in OT8_TEST_FILES.items():
         assert _scan_file(scan.ROOT / name), (
             f"{name} holds no old-layout mark any more: drop it from OT8_TEST_FILES"
         )
