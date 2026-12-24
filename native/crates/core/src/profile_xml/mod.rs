@@ -22,7 +22,7 @@ mod tests;
 #[cfg(test)]
 mod tests_v17;
 
-pub(crate) use read::read_input;
+pub(crate) use read::{canonical_ids, read_input};
 pub use read::{is_old_layout, mode_warnings, parse_element, read, read_with_warnings};
 pub(crate) use write::qualify_namespaces;
 #[cfg(test)]

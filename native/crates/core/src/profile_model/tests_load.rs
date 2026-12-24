@@ -844,3 +844,342 @@ fn connections_places_and_order_survive_save_and_load_for_every_input_type() {
         assert!(input.bindings[0].place.is_some());
     }
 }
+
+const SPELLED_BOX: &str = "aaaaaaaa-0000-4111-8222-333344445555";
+const SPELLED_START: &str = "cccccccc-0000-4111-8222-333344445555";
+
+/// A kept copy or Device Pack snapshot of Button 7 whose ids are written three ways: the start's id
+/// in braces and upper case, the connection's `to` as `urn:uuid:`, the box's id in braces.
+fn spelled_snapshot() -> InputSnapshot {
+    let input = button(
+        7,
+        "Default",
+        &format!(
+            "<connect id=\"c7\" to=\"urn:uuid:{}\"/>",
+            SPELLED_BOX.to_uppercase()
+        ),
+    )
+    .replace(
+        "binding id=\"s7\"",
+        &format!("binding id=\"{{{}}}\"", SPELLED_START.to_uppercase()),
+    );
+    let input = input
+        .split_once("<input>")
+        .map(|(_, rest)| {
+            format!(
+                "<input>{}",
+                rest.split_once("</inputs>").map_or(rest, |p| p.0)
+            )
+        })
+        .unwrap();
+    InputSnapshot {
+        input,
+        actions: vec![a_box(&format!("{{{SPELLED_BOX}}}"), "test-holder", "")],
+    }
+}
+
+fn assert_spelled_ids_are_one(model: &ProfileModel) {
+    assert_eq!(ids_of(model), [SPELLED_BOX]);
+    let key = InputKey::new(STICK, InputType::JoystickButton, 7, "Default");
+    let start = &model.input(&key).unwrap().bindings[0];
+    assert_eq!(start.id, SPELLED_START);
+    let to: Vec<&str> = start.connections.iter().map(|c| c.to.as_str()).collect();
+    assert_eq!(to, [SPELLED_BOX]);
+    let graph = FlowGraph::of(model.document());
+    assert_eq!(graph.reach(&[SPELLED_START]), [SPELLED_BOX]);
+}
+
+/// RF-5 on a kept copy (job 61 follow-up): `put_input` reads the copy through `parse_input`, which
+/// takes ids as written, so a copy with braced, upper-case or `urn:uuid:` ids put back is one id
+/// with the box it names. Fails on the old code: the box kept its braces, the start its upper case.
+#[test]
+fn a_kept_copy_with_braced_upper_case_or_urn_ids_loads_as_one_id() {
+    let mut model = load(&profile("", ""));
+    let key = InputKey::new(STICK, InputType::JoystickButton, 7, "Default");
+    model
+        .put_input(&key, Some(&spelled_snapshot()), false)
+        .unwrap();
+    assert_spelled_ids_are_one(&model);
+}
+
+/// RF-5 on a Device Pack snapshot: `add_inputs` takes the blocks as written. Fails on the old
+/// code the same way.
+#[test]
+fn a_device_pack_snapshot_with_braced_upper_case_or_urn_ids_loads_as_one_id() {
+    let mut model = load(&profile("", ""));
+    let snap = spelled_snapshot();
+    model
+        .add_inputs(STICK, &[snap.input], &snap.actions, &HashSet::new())
+        .unwrap();
+    assert_spelled_ids_are_one(&model);
+}
+
+/// RF-5 with `remap` (Device Pack apply, Library copy, control API import): the same snapshot added
+/// to a profile that has it, written with braces, upper case, `urn:uuid:` or no hyphens, gets new
+/// ids for the box, the start and the connection, and the box already there stays. Fails on the
+/// old code: a hyphenless id was not remapped, became the existing id, and replaced that box.
+fn assert_remap_keeps_existing(box_id: &str, start_id: &str, to: &str) {
+    let existing = a_box(SPELLED_BOX, "test-holder", "");
+    let first = button(
+        7,
+        "Default",
+        &format!("<connect id=\"c7\" to=\"{SPELLED_BOX}\"/>"),
+    )
+    .replace(
+        "binding id=\"s7\"",
+        &format!("binding id=\"{SPELLED_START}\""),
+    );
+    let mut model = load(&profile(&first, &existing));
+    let kept = model.document().library[0].clone();
+    let snap = spelled_snapshot();
+    let input = snap
+        .input
+        .replace("<input-id>7</input-id>", "<input-id>8</input-id>")
+        .replace(&format!("{{{}}}", SPELLED_START.to_uppercase()), start_id)
+        .replace(&format!("urn:uuid:{}", SPELLED_BOX.to_uppercase()), to);
+    assert!(input.contains(&format!("binding id=\"{start_id}\"")));
+    assert!(input.contains(&format!("to=\"{to}\"")));
+    let actions = [a_box(box_id, "test-holder", "")];
+    let keys = model
+        .add_inputs(STICK, &[input], &actions, &HashSet::new())
+        .unwrap()
+        .keys;
+    assert_eq!(keys.len(), 1);
+    assert_eq!(model.document().library.len(), 2, "the existing box stays");
+    assert_eq!(model.document().library[0], kept);
+    let key = InputKey::new(STICK, InputType::JoystickButton, 8, "Default");
+    let start = &model.input(&key).unwrap().bindings[0];
+    assert_ne!(start.id, SPELLED_START);
+    let new_box = model.document().library[1]
+        .attribute("id")
+        .unwrap()
+        .to_owned();
+    assert_ne!(new_box, SPELLED_BOX);
+    assert_eq!(start.connections[0].to, new_box);
+    // Input 7's connection is `c7` too: input 8's gets its own.
+    assert_ne!(start.connections[0].id, "c7");
+}
+
+#[test]
+fn a_remapped_add_of_hyphenless_ids_leaves_the_existing_box_and_start() {
+    let bare = SPELLED_BOX.replace('-', "");
+    let start = SPELLED_START.replace('-', "");
+    assert_remap_keeps_existing(&bare, &start, &bare);
+}
+
+#[test]
+fn a_remapped_add_of_braced_and_urn_ids_leaves_the_existing_box_and_start() {
+    let braced = format!("{{{}}}", SPELLED_BOX.to_uppercase());
+    let start = format!("{{{}}}", SPELLED_START.to_uppercase());
+    let urn = format!("urn:uuid:{}", SPELLED_BOX.to_uppercase());
+    assert_remap_keeps_existing(&braced, &start, &urn);
+}
+
+/// An id that is no UUID and is already taken gets a fresh one too, so the box there is not dropped.
+#[test]
+fn a_remapped_add_of_a_taken_plain_id_gets_a_fresh_id() {
+    assert_taken_id_gets_a_fresh_one("plain", "test-holder");
+}
+
+/// `text` written as an XML attribute value.
+fn attr(text: &str) -> String {
+    text.replace('&', "&amp;")
+        .replace('<', "&lt;")
+        .replace('"', "&quot;")
+}
+
+/// RF-5 with `remap`: the box `id` (as read, any form) is in the profile, reached by input 7; the
+/// same id added again, on input 8's box of kind `kind` and its connection, gets a fresh one. The
+/// box there stays as it was and input 7 still reaches it; only ids change, so the kind stays.
+fn assert_taken_id_gets_a_fresh_one(id: &str, kind: &str) {
+    let existing = a_box(&attr(id), "test-holder", "");
+    let first = button(
+        7,
+        "Default",
+        &format!("<connect id=\"c7\" to=\"{}\"/>", attr(id)),
+    );
+    let mut model = load(&profile(&first, &existing));
+    let kept = model.document().library[0].clone();
+    assert_eq!(kept.attribute("id"), Some(id));
+    let input = button(
+        8,
+        "Default",
+        &format!("<connect id=\"c8\" to=\"{}\"/>", attr(id)),
+    );
+    model
+        .add_inputs(
+            STICK,
+            &[input],
+            &[a_box(&attr(id), kind, "")],
+            &HashSet::new(),
+        )
+        .unwrap();
+    let to_of = |n| {
+        let key = InputKey::new(STICK, InputType::JoystickButton, n, "Default");
+        model.input(&key).unwrap().bindings[0].connections[0]
+            .to
+            .clone()
+    };
+    let library = &model.document().library;
+    assert_eq!(library.len(), 2, "the existing box stays");
+    assert_eq!(library[0], kept);
+    assert_eq!(to_of(7), id);
+    let fresh = to_of(8);
+    assert_ne!(fresh, id);
+    assert_eq!(library[1].attribute("id"), Some(fresh.as_str()));
+    assert_eq!(library[1].attribute("type"), Some(kind), "only ids change");
+}
+
+/// An id that holds a UUID but is not one is a plain id: taken, it gets a fresh one.
+#[test]
+fn a_remapped_add_of_a_taken_id_with_a_uuid_in_it_gets_a_fresh_id() {
+    assert_taken_id_gets_a_fresh_one(&format!("{SPELLED_BOX}-copy"), "test-holder");
+}
+
+/// A taken plain id with characters XML escapes (`&`, `"`, `<`) gets a fresh one too.
+#[test]
+fn a_remapped_add_of_a_taken_id_with_xml_escaped_characters_gets_a_fresh_id() {
+    assert_taken_id_gets_a_fresh_one("fire&\"go\"<1", "test-holder");
+}
+
+/// A taken plain id written the same as another attribute (the box's kind) changes only as an id.
+#[test]
+fn a_remapped_add_of_a_taken_id_leaves_an_attribute_written_the_same() {
+    assert_taken_id_gets_a_fresh_one("remap", "remap");
+}
+
+/// A taken connection id gets a fresh one: input 8's connection is its own, so disconnecting it
+/// leaves input 7's as it was (an edit acts on the first connection with the id).
+#[test]
+fn a_remapped_add_of_a_taken_connection_id_gets_its_own_id() {
+    let first = button(7, "Default", "<connect id=\"c7\" to=\"b7\"/>");
+    let mut model = load(&profile(&first, &a_box("b7", "test-holder", "")));
+    let input = button(8, "Default", "<connect id=\"c7\" to=\"b8\"/>");
+    model
+        .add_inputs(
+            STICK,
+            &[input],
+            &[a_box("b8", "test-holder", "")],
+            &HashSet::new(),
+        )
+        .unwrap();
+    let key = |n| InputKey::new(STICK, InputType::JoystickButton, n, "Default");
+    let added = model.input(&key(8)).unwrap().bindings[0].connections[0].clone();
+    assert_ne!(added.id, "c7");
+    assert_eq!(added.to, "b8");
+    model.disconnect(&added.id).unwrap();
+    assert!(model.input(&key(8)).unwrap().bindings[0]
+        .connections
+        .is_empty());
+    let kept = &model.input(&key(7)).unwrap().bindings[0].connections;
+    assert_eq!(kept.len(), 1);
+    assert_eq!((kept[0].id.as_str(), kept[0].to.as_str()), ("c7", "b7"));
+}
+
+/// The profile with input 7's start `s7` linked by `c7` to box `b7`, and the start of input 8.
+fn seven_and_eight() -> (ProfileModel, String) {
+    let one = button(7, "Default", "<connect id=\"c7\" to=\"b7\"/>");
+    let model = load(&profile(&one, &a_box("b7", "test-holder", "")));
+    let key = InputKey::new(STICK, InputType::JoystickButton, 7, "Default");
+    let start = model.input(&key).unwrap().bindings[0].id.clone();
+    (model, start)
+}
+
+fn key_of_button(n: i64) -> InputKey {
+    InputKey::new(STICK, InputType::JoystickButton, n, "Default")
+}
+
+/// Nit 5 (job 61 follow-up 4): a taken plain start id gets a fresh one, input 7 keeps its own, and
+/// the move is returned. Old code: passes (round 2 fixed it); kept as the case's guard.
+#[test]
+fn a_remapped_add_of_a_taken_plain_start_id_gets_a_fresh_id() {
+    let (mut model, kept) = seven_and_eight();
+    assert_eq!(kept, "s7");
+    let input = button(8, "Default", "<connect id=\"c8\" to=\"b8\"/>")
+        .replace("binding id=\"s8\"", "binding id=\"s7\"");
+    let added = model
+        .add_inputs(
+            STICK,
+            &[input],
+            &[a_box("b8", "test-holder", "")],
+            &HashSet::new(),
+        )
+        .unwrap();
+    let eight = &model.input(&key_of_button(8)).unwrap().bindings[0];
+    assert_ne!(eight.id, "s7");
+    assert_eq!(model.input(&key_of_button(7)).unwrap().bindings[0].id, "s7");
+    assert_eq!(added.moved, [("s7".to_owned(), eight.id.clone())]);
+}
+
+/// Nit 5: ids that differ only in case are one id (RF-5): the profile's box `fire` stays, the added
+/// `FIRE` gets a fresh id and input 8 follows it. Old code: passes (taken was compared without
+/// case); kept as the case's guard.
+#[test]
+fn a_remapped_add_of_an_id_differing_only_in_case_gets_a_fresh_id() {
+    let one = button(7, "Default", "<connect id=\"c7\" to=\"fire\"/>");
+    let mut model = load(&profile(&one, &a_box("fire", "test-holder", "")));
+    let kept = model.document().library[0].clone();
+    let input = button(8, "Default", "<connect id=\"c8\" to=\"FIRE\"/>");
+    let added = model
+        .add_inputs(
+            STICK,
+            &[input],
+            &[a_box("FIRE", "test-holder", "")],
+            &HashSet::new(),
+        )
+        .unwrap();
+    let library = &model.document().library;
+    assert_eq!(library.len(), 2, "the existing box stays");
+    assert_eq!(library[0], kept);
+    let to = &model.input(&key_of_button(8)).unwrap().bindings[0].connections[0].to;
+    assert!(!to.eq_ignore_ascii_case("fire"), "{to}");
+    assert_eq!(library[1].attribute("id"), Some(to.as_str()));
+    assert_eq!(added.moved, [("FIRE".to_owned(), to.clone())]);
+}
+
+/// Nit 1: a block whose root is not `<action>` is refused, and nothing changes (only an `<action>`
+/// has its ids read). Fails on the old code: the `<box>` with the taken id `b7` was added as it
+/// was and the box `b7` here was dropped.
+#[test]
+fn an_added_block_that_is_not_an_action_is_refused() {
+    let (mut model, _) = seven_and_eight();
+    let before = model.xml_text();
+    let input = button(8, "Default", "<connect id=\"c8\" to=\"b7\"/>");
+    let bad = model.add_inputs(
+        STICK,
+        &[input],
+        &["<box id=\"b7\" type=\"test-holder\"/>".to_owned()],
+        &HashSet::new(),
+    );
+    assert_eq!(
+        bad.unwrap_err().to_string(),
+        "Incomplete library action specification"
+    );
+    assert_eq!(model.xml_text(), before);
+}
+
+/// A shared box (a Device Pack's, 08 S69) keeps its id: input 8 links to `b7` as it is, while its
+/// connection id, taken by input 7's, gets a fresh one, and the move is returned. A shared id that
+/// isn't a box here, or that comes as a block, is refused and nothing changes.
+#[test]
+fn a_shared_box_keeps_its_id_and_the_other_taken_ids_move() {
+    let (mut model, _) = seven_and_eight();
+    let shared = HashSet::from(["B7".to_owned()]);
+    let input = button(8, "Default", "<connect id=\"c7\" to=\"b7\"/>");
+    let before = model.xml_text();
+    let missing = HashSet::from(["b9".to_owned()]);
+    assert!(model
+        .add_inputs(STICK, std::slice::from_ref(&input), &[], &missing)
+        .is_err());
+    let as_block = [a_box("b7", "test-holder", "")];
+    assert!(model
+        .add_inputs(STICK, std::slice::from_ref(&input), &as_block, &shared)
+        .is_err());
+    assert_eq!(model.xml_text(), before);
+    let added = model.add_inputs(STICK, &[input], &[], &shared).unwrap();
+    assert_eq!(model.document().library.len(), 1);
+    let eight = &model.input(&key_of_button(8)).unwrap().bindings[0].connections[0];
+    assert_eq!(eight.to, "b7");
+    assert_ne!(eight.id, "c7");
+    assert_eq!(added.moved, [("c7".to_owned(), eight.id.clone())]);
+}

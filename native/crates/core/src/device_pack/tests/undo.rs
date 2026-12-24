@@ -34,11 +34,10 @@ fn run_undo(
     let store = FakeStore::new(&dir.0);
     let world = FakeWorld::default();
     let (_n, next) = counter();
-    let mut profile = load_profile(g.input, next.clone());
+    let mut profile = load_profile(g.input, next);
     let importer = PackImport {
         store: &store,
         world: &world,
-        new_id: &next,
         places: Places::default(),
     };
     let mut undo = ImportUndo::new();
@@ -129,14 +128,13 @@ fn an_import_and_a_restore_that_edit_modes_are_refused_while_a_run_goes() {
     let store = FakeStore::new(&dir.0);
     let world = FakeWorld::default();
     let (_n, next) = counter();
-    let mut profile = load_profile(g.input, next.clone());
+    let mut profile = load_profile(g.input, next);
     let running = Arc::new(AtomicBool::new(true));
     let flag = Arc::clone(&running);
     profile.set_edit_lock(Some(Box::new(move || flag.load(Ordering::SeqCst))));
     let importer = PackImport {
         store: &store,
         world: &world,
-        new_id: &next,
         places: Places::default(),
     };
     let mut undo = ImportUndo::new();
@@ -586,11 +584,10 @@ fn one_book_keeps_module_setups_undo_beside_restore_import() {
     let store = FakeStore::new(&dir.0);
     let world = FakeWorld::default();
     let (_n, next) = counter();
-    let mut profile = load_profile(g.input, next.clone());
+    let mut profile = load_profile(g.input, next);
     let importer = PackImport {
         store: &store,
         world: &world,
-        new_id: &next,
         places: Places::default(),
     };
     let module = store.module_file("Right stick", "");

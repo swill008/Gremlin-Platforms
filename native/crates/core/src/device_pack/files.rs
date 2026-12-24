@@ -135,7 +135,6 @@ impl<'a> PackImport<'a> {
             return false;
         }
         let tree = tree_of(&loaded.wires);
-        let mut id_moves: Vec<(String, String)> = Vec::new();
         if wires {
             let Some(profile) = profile else {
                 return false;
@@ -177,22 +176,12 @@ impl<'a> PackImport<'a> {
             let moves = output_moves(&loaded.outputs, &selection.outputs, &|n| {
                 self.store.folder_name_for(n)
             });
-            id_moves = self.action_id_moves(plan, &tree, guid, Some(&copy), &moves);
-            if !id_moves.is_empty() {
-                // An action id here is taken by an action that stays: a new id each time.
-                return false;
-            }
-            let (_, undo) = self.apply_wires(
-                plan,
-                &tree,
-                guid,
-                target,
-                &moves,
-                false,
-                Some(&mut copy),
-                &id_moves,
-            );
-            if undo.is_none() || profile_parts(&copy).as_ref() != Some(&before) {
+            let done = self.apply_wires(plan, &tree, guid, target, &moves, false, Some(&mut copy));
+            // An id here is taken by a box, start or connection that stays: a new id each time.
+            if done.undo.is_none()
+                || !done.moved.is_empty()
+                || profile_parts(&copy).as_ref() != Some(&before)
+            {
                 return false;
             }
         }
@@ -204,10 +193,8 @@ impl<'a> PackImport<'a> {
             if !self.store.damage_of(&dest).is_empty() {
                 return false;
             }
-            let incoming = feedback_moved(doc, &id_moves);
-            if !self.module_matches(
-                loaded, &incoming, &dest, chosen, "in.", target, guid, limits,
-            ) {
+            // No id moved (above): the file's Feedback rows are as they come.
+            if !self.module_matches(loaded, doc, &dest, chosen, "in.", target, guid, limits) {
                 return false;
             }
         }

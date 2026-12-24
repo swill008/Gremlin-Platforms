@@ -169,8 +169,6 @@ impl ApplyOutcome {
 pub struct PackImport<'a> {
     pub store: &'a dyn PackStore,
     pub world: &'a dyn PackWorld,
-    /// A new action id (`uuid.uuid4()`).
-    pub new_id: &'a dyn Fn() -> String,
     /// What Export hides in a path, so the user's own file is known again (08 S116).
     pub places: Places,
 }
@@ -196,7 +194,8 @@ pub mod xml_error;
 
 use sounds::SoundPlan;
 
-use apply::*;
+#[cfg(test)]
+use apply::feedback_moved;
 pub(crate) use describe::{
     base_name, calibration_text, groups_lines, logical_lines, mouse_word, osc_lines, view_lines,
 };
@@ -232,8 +231,8 @@ use read::{
     node_controls, pack_label, plain_pack_problem, Loaded,
 };
 use refs::{
-    capitalize, device_image_ref, doc_direction, find_child_mut, find_text, input_ref,
-    is_background, is_picture, layout_is_empty, named_refs, plain_refs, swap_ids, uuid_spans,
+    capitalize, device_image_ref, doc_direction, find_child_mut, find_text, id_key, ids_in,
+    input_ref, is_background, is_picture, layout_is_empty, named_refs, plain_refs,
 };
 use values::{collapse, dict_of, first_text, py_int, py_int_strict, py_str, stem_of, suffix_of};
 use wires::{block_id, copy_names_onto_nodes, ids_value, skeleton};

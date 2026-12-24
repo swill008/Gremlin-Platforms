@@ -180,6 +180,14 @@ impl ProfileModel {
         self.note_edit();
     }
 
+    /// Takes a device out of the profile's device list: a step that put it there
+    /// ([`Self::remember_device`]) is taken back.
+    pub fn forget_device_name(&mut self, device_id: &str) {
+        let device_id = normalize_uuid(device_id);
+        self.doc.devices.retain(|d| d.device_id != device_id);
+        self.note_edit();
+    }
+
     /// Updates the device names from the device database, at a save only (GL-153).
     pub fn update_device_names(&mut self, name_of: impl Fn(&str) -> Option<String>) {
         let order: Vec<String> = self.groups.iter().map(|(d, _)| d.clone()).collect();

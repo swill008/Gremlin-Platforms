@@ -3,8 +3,10 @@
 //! Reference text in a file: ids in action XML, picture names, layers and the layout (08 S72-S79).
 
 use crate::event::InputType;
+use crate::flow::for_each_id;
 use crate::modules::is_output_name;
 use crate::profile_model::normalize_uuid;
+use crate::profile_xml::parse_element;
 use crate::profile_xml::Element;
 use crate::profile_xml::Node;
 use serde_json::Value;
@@ -15,67 +17,21 @@ use crate::device_zip::{layer_refs, replace_strings};
 
 use super::*;
 
-/// UUID-shaped text in `text` (`_UUID_RE.findall`): (offset, text).
-pub(super) fn uuid_spans(text: &str) -> Vec<(usize, &str)> {
-    let bytes = text.as_bytes();
-    let shape = [8usize, 4, 4, 4, 12];
-    let mut out = Vec::new();
-    let mut i = 0;
-    while i + 36 <= bytes.len() {
-        let mut pos = i;
-        let mut ok = true;
-        for (g, len) in shape.iter().enumerate() {
-            if !bytes[pos..pos + len].iter().all(u8::is_ascii_hexdigit) {
-                ok = false;
-                break;
-            }
-            pos += len;
-            if g < 4 {
-                if bytes[pos] != b'-' {
-                    ok = false;
-                    break;
-                }
-                pos += 1;
-            }
-        }
-        if ok {
-            out.push((i, &text[i..i + 36]));
-            i += 36;
-        } else {
-            i += 1;
-        }
-    }
-    out
+/// An id as the import compares it: canonical, without case (RF-5).
+pub(super) fn id_key(id: &str) -> String {
+    normalize_uuid(id).to_ascii_lowercase()
 }
 
-/// The blocks with each moved action id replaced.
-pub(super) fn swap_ids(blocks: &[String], moves: &[(String, String)]) -> Vec<String> {
-    if moves.is_empty() {
-        return blocks.to_vec();
-    }
-    // The first move of an id is the one that counts.
-    let mut new_ids: HashMap<&str, &str> = HashMap::new();
-    for (old, new) in moves {
-        new_ids.entry(old).or_insert(new);
-    }
-    blocks
-        .iter()
-        .map(|block| {
-            let mut out = String::with_capacity(block.len());
-            let mut last = 0;
-            for (at, found) in uuid_spans(block) {
-                out.push_str(&block[last..at]);
-                let key = found.to_ascii_lowercase();
-                match new_ids.get(key.as_str()) {
-                    Some(new) => out.push_str(new),
-                    None => out.push_str(found),
-                }
-                last = at + found.len();
-            }
-            out.push_str(&block[last..]);
-            out
-        })
-        .collect()
+/// The ids in an action or input block ([`id_key`]), in file order: the one list of ids, made
+/// canonical first ([`crate::flow::for_each_id`], RF-5). A block that can't be read has none.
+pub(super) fn ids_in(block: &str) -> Vec<String> {
+    let Ok(mut node) = parse_element(block) else {
+        return Vec::new();
+    };
+    crate::profile_xml::canonical_ids(&mut node);
+    let mut ids = Vec::new();
+    for_each_id(&mut node, &mut |id| ids.push(id_key(id)));
+    ids
 }
 
 pub(super) fn find_child_mut<'a>(node: &'a mut Element, tag: &str) -> Option<&'a mut Element> {

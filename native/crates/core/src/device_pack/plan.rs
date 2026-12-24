@@ -252,6 +252,8 @@ pub struct WiresUndo {
     pub osc: Vec<String>,
     /// The ids of the Send OSC targets the import added.
     pub osc_targets: Vec<String>,
+    /// The import put the device in the profile's device list: it wasn't there.
+    pub remembered: bool,
 }
 
 /// What Restore Import needs to put a replaced input back.

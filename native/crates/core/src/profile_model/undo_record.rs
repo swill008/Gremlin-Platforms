@@ -424,6 +424,10 @@ impl ModelChange {
                 .flatten()
                 .all(|h| lane_of(&h.item).is_none_or(|lane| lane.mode != mode))
         });
+        // The side tables of a box the step no longer puts back go with it (3.5: only the parts
+        // that name the mode are dropped).
+        let kept: HashSet<&str> = self.boxes.iter().map(|c| c.key.as_str()).collect();
+        self.tables.retain(|id, _| kept.contains(id.as_str()));
         self.modes.retain(|m| m != mode);
         self.marked.retain(|k| k.mode != mode);
         !self.is_empty()

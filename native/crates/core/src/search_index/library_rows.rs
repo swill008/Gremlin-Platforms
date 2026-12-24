@@ -63,7 +63,7 @@ pub fn setup_profile(wires: &Value, uid: &str) -> Result<ProfileModel, String> {
         .map(text)
         .collect();
     let mut made = ProfileModel::new();
-    made.add_inputs(uid, &inputs, &actions, false)
+    made.add_inputs(uid, &inputs, &actions, &std::collections::HashSet::new())
         .map_err(|e| e.to_string())?;
     Ok(made)
 }

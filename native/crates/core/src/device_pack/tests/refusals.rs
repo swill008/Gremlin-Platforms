@@ -126,7 +126,7 @@ fn a_ticked_mode_replaces_only_that_devices_wires() {
             other,
             &[input_block("button", 5, "Default", other)],
             &[WIRE_ACTION.into(), WIRE_CHILD.into()],
-            false,
+            &HashSet::new(),
         )
         .unwrap();
     profile
@@ -139,7 +139,8 @@ fn a_ticked_mode_replaces_only_that_devices_wires() {
                     .replace("2222-4222-8222-222222222222", "2222-4222-8222-333333333333"),
                 WIRE_CHILD.replace("2222-4222-8222-222222222222", "2222-4222-8222-333333333333"),
             ],
-            false,
+            // Its input links to the box the other device's has, as it is.
+            &HashSet::from(["11111111-1111-4111-8111-111111111111".to_owned()]),
         )
         .unwrap();
     let out = imp.apply_zip(

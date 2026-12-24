@@ -124,46 +124,64 @@ impl ProfileModel {
         Ok(())
     }
 
-    /// Adds inputs, and the boxes they hold, given as XML (a Device Pack, a History entry). All
-    /// or nothing. `remap`: ids the profile already has (a box's, a start's or a connection's)
-    /// get new ones, so the same blocks added twice never clash.
+    /// Adds inputs, and the boxes they hold, given as XML (a Device Pack, a Library copy, a control
+    /// API import). All or nothing. Every id is made canonical first (RF-5). Every id the profile
+    /// already has (a box's, a start's or a connection's, compared without case) gets a new one, so
+    /// the same blocks added twice never clash and no box here is replaced; `shared` are the boxes
+    /// here the inputs link to as they are (a Device Pack's shared boxes, 08 S69): their ids stay,
+    /// each must be a box in the profile, and none comes as a block. History's restore is not a way
+    /// in here: it puts back a kept copy ([`Self::put_input`]).
     pub fn add_inputs(
         &mut self,
         device_id: &str,
         input_xml: &[String],
         action_xml: &[String],
-        remap: bool,
-    ) -> Result<Vec<InputKey>> {
+        shared: &HashSet<String>,
+    ) -> Result<AddedInputs> {
         self.note_edit();
         let device = normalize_uuid(device_id);
-        let (action_xml, input_xml) = if remap {
-            self.remap_action_ids(action_xml, input_xml)
-        } else {
-            (action_xml.to_vec(), input_xml.to_vec())
-        };
-        let mut library = self.doc.library.clone();
+        let mut actions = canonical_blocks(action_xml)?;
+        let mut nodes = canonical_blocks(input_xml)?;
+        let shared: HashSet<String> = shared.iter().map(|id| id_key(id)).collect();
+        let here: HashSet<String> = self
+            .doc
+            .library
+            .iter()
+            .filter_map(|a| a.attribute("id").map(id_key))
+            .collect();
+        if let Some(id) = shared.iter().find(|id| !here.contains(*id)) {
+            return Err(profile_error(format!(
+                "The shared library action '{id}' isn't in the profile."
+            )));
+        }
         let mut added_ids: HashSet<String> = HashSet::new();
-        let mut new_actions = Vec::new();
-        for block in &action_xml {
-            let action = parse_element(block)?;
-            let (Some(id), Some(_)) = (action.attribute("id"), action.attribute("type")) else {
+        for action in &actions {
+            // Only an `<action>` has its ids read and given fresh ones.
+            let (true, Some(id), Some(_)) = (
+                action.tag == "action",
+                action.attribute("id"),
+                action.attribute("type"),
+            ) else {
                 return Err(profile_error("Incomplete library action specification"));
             };
-            if !added_ids.insert(id.to_owned()) {
+            if !added_ids.insert(id.to_owned()) || shared.contains(&id_key(id)) {
                 return Err(profile_error(format!(
                     "Duplicate library action entry with id '{id}'"
                 )));
             }
-            new_actions.push(action);
         }
+        let moved = self.remap_action_ids(&mut actions, &mut nodes, &shared);
+        let added_ids: Vec<String> = actions
+            .iter()
+            .filter_map(|a| a.attribute("id").map(str::to_owned))
+            .collect();
         // Actions already here stay first, the file's in order.
-        library.retain(|a| a.attribute("id").is_none_or(|id| !added_ids.contains(id)));
-        library.extend(new_actions);
+        let mut library = self.doc.library.clone();
+        library.extend(actions);
         let known: HashSet<&str> = library.iter().filter_map(|a| a.attribute("id")).collect();
         let mut items = Vec::new();
-        for block in &input_xml {
-            let node = parse_element(block)?;
-            let mut input = parse_input(&node, |id| known.contains(id))?;
+        for node in &nodes {
+            let mut input = parse_input(node, |id| known.contains(id))?;
             input.device_id = device.clone();
             if input.mode.is_empty() {
                 input.mode = "Default".into();
@@ -177,14 +195,21 @@ impl ProfileModel {
         let keys = items.iter().map(InputKey::of).collect();
         self.group_mut(&device).extend(items);
         self.sync();
-        Ok(keys)
+        Ok(AddedInputs { keys, moved })
     }
 
+    /// Gives every incoming id the profile already has a fresh one, on the parsed blocks, through
+    /// the one list of ids ([`flow::for_each_id`]), but for the `shared` ones (lower case). An id is
+    /// taken when a box, start or connection here has it, compared without case, whatever its form
+    /// (a UUID, a word, or a word with a UUID in it). The same id written in a box, a start and the
+    /// connections or lanes that name it gets the same fresh one; nothing that is not an id is
+    /// touched. Returns each id moved, as written, with its new id, in file order.
     pub(super) fn remap_action_ids(
         &mut self,
-        action_xml: &[String],
-        input_xml: &[String],
-    ) -> (Vec<String>, Vec<String>) {
+        actions: &mut [Element],
+        inputs: &mut [Element],
+        shared: &HashSet<String>,
+    ) -> Vec<(String, String)> {
         let mut taken: HashSet<String> = HashSet::new();
         for action in &self.doc.library {
             taken.extend(action.attribute("id").map(str::to_ascii_lowercase));
@@ -203,19 +228,38 @@ impl ProfileModel {
                     .map(|c| c.id.to_ascii_lowercase()),
             );
         }
+        let mut moved: Vec<(String, String)> = Vec::new();
         let mut mapping: HashMap<String, String> = HashMap::new();
-        for block in action_xml.iter().chain(input_xml) {
-            for (_, found) in uuids_in(block) {
-                if taken.contains(&found) && !mapping.contains_key(&found) {
-                    let new = (self.new_id)();
-                    mapping.insert(found, new);
+        for block in actions.iter_mut().chain(inputs.iter_mut()) {
+            flow::for_each_id(block, &mut |id| {
+                let key = id.to_ascii_lowercase();
+                if taken.contains(&key) && !shared.contains(&key) && !mapping.contains_key(id) {
+                    let fresh = (self.new_id)();
+                    mapping.insert(id.clone(), fresh.clone());
+                    moved.push((id.clone(), fresh));
                 }
-            }
+            });
         }
-        let swap = |text: &String| swap_uuids(text, &mapping);
-        (
-            action_xml.iter().map(swap).collect(),
-            input_xml.iter().map(swap).collect(),
-        )
+        for block in actions.iter_mut().chain(inputs.iter_mut()) {
+            flow::remap_ids(block, &mapping);
+        }
+        moved
     }
+}
+
+/// An id as the ways in compare it: canonical, without case (RF-5).
+fn id_key(id: &str) -> String {
+    normalize_uuid(id).to_ascii_lowercase()
+}
+
+/// The blocks read, with every id made canonical ([`crate::profile_xml::canonical_ids`], RF-5).
+fn canonical_blocks(blocks: &[String]) -> Result<Vec<Element>> {
+    blocks
+        .iter()
+        .map(|block| {
+            let mut node = parse_element(block)?;
+            crate::profile_xml::canonical_ids(&mut node);
+            Ok(node)
+        })
+        .collect()
 }

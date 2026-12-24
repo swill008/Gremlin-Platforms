@@ -339,11 +339,55 @@ impl FlowGraph {
 }
 ```
 
-RF-5: ids are made canonical once, when the file is read (FORMAT's `profile_xml` reader, through
-`profile_model::normalize_uuid`: lower case, no braces, no `urn:uuid:`): every box's `id`, its `<connect to>` and
-`<lane binding>`, and every start's `id` and its connections' `from` and `to`. An id that is not a UUID stays as
-written. So LOAD, ENGINE, UNDO and every other reader compare ids raw, and agree with `FlowGraph`, which also
-compares through `normalize_uuid` (ids it hands back are the ones given).
+RF-5: ids are made canonical once, as they come in, by one owner: `profile_xml::canonical_ids`. The one list of ids
+is `flow::xml::for_each_id` (a box's and a start's `id`, a `<connect id>` and `to`, a `<lane binding>`, anywhere under
+the node); `canonical_ids` and `flow::remap_ids` both walk it, and nothing else in a box or start is an id (its kind, a
+lane's mode, a point and a place are never changed). `read_input` reads each start from canonical text, so the starts
+it returns are canonical (id, connection ids, `from` and `to`). Canonical is `profile_model::normalize_uuid`: lower case,
+no braces, no `urn:uuid:`, hyphens in place. An id that is not a UUID stays as written. The ways in, all through that
+owner: the profile file (`read_root`); a kept copy (`check_snapshot`, so every `put_input` caller, History's restore
+among them); a Device Pack, Library-copy or control API import snapshot (`add_inputs`, which reads the blocks and makes
+them canonical once, before anything else); and a Library file (`bound_inputs`). `add_inputs(device, inputs, actions,
+shared)` gives every incoming id the profile already has (a box's, a start's or a connection's, compared without case,
+whatever its form: a UUID, a word, a word with a UUID in it, one with `&`, `<` or `"`) a fresh id on the parsed blocks
+through `flow::remap_ids`, so a box, start or connection already there is never replaced; one id written on a box, a
+start and the connections or lanes that name it gets one fresh id. `shared` (empty for the Library copy and the control
+API import) are boxes already here that the inputs link to as they are, the Device Pack's shared boxes (08 S69): their
+ids stay, each must be a box in the profile, and none may come as a block. Only an `<action>` block is taken
+("Incomplete library action specification" otherwise). It returns the inputs added and each id it moved (old as written,
+made canonical, with its new id, in file order). The Device Pack apply has no id finder of its own: its plan's choice of
+boxes, its shared boxes and its question facts follow ids through `for_each_id` on canonical blocks
+(`device_pack::refs::ids_in`), the wires go in through `add_inputs` with the shared set, and the device's module file is
+written after the wires so its Feedback rows follow the ids `add_inputs` moved (09 S158); when that write fails, the
+wires are taken back (`take_wires_back`, the device-list entry they added included) and every file the import wrote is
+put back (`undo_writes`), 08 S79. This holds on every way in, so
+LOAD, ENGINE, UNDO and every other reader compare ids raw, and agree with `FlowGraph`, which also compares through
+`normalize_uuid` (ids it hands back are the ones given).
+
+RF-5 known gaps (job 61 follow-ups 4 and 5, left for the lead): (1) a `<connect>` with no `id` attribute is never visited by
+`for_each_id`: it is read as id `""` and written back as `id=""`, so with a hand-written profile that already has one,
+the two share `""` and `move_connection` / `take_connection` act on the first (an explicit `id=""` is remapped); the fix
+belongs at the reader (refuse it or give it a fresh id), a spec question. (2) Two incoming starts or connections with the
+same id that is not taken are both added (two incoming boxes with one id are refused); existing ids are not touched.
+(3) `profile_diff.rs` (about line 389) keeps its own rule for which attribute is an id (`id` on `<action>` only), outside
+`for_each_id`, so a remapped copy's connection ids still show as differences.
+(4) A kept copy can reuse an id an import has since taken (`profile_model/snapshots.rs:113`, `put_input`): input A's box X
+is freed when its binding is deleted, a pack imported onto another stick keeps X, and restoring A's old copy from History
+then overwrites that box in place (04 S74), so the two inputs share one box; whether that is wanted is a spec question.
+(5) The export still finds box ids by UUID text (`device_zip/wires.rs:28-70`, `uuid_matches` and its `ids_in`, in
+`only_modes`): a box with an id that is not a UUID is left out of an export limited to some modes, and the import then
+refuses the pack ("links to an invalid library item").
+(6) `add_inputs` checks only the starts' links against the boxes (`known` in `parse_input`,
+`profile_model/snapshots.rs:181-184`), not a box's own `<connect to>`: a box-to-box link to a box already here that is
+not shared and not sent is moved by `remap_action_ids` (`snapshots.rs:233-241`) to a fresh id that names nothing, and
+dangles until the next load drops it; only a hand-edited pack reaches this.
+(7) Ids that differ only in case are handled unevenly: the duplicate-block check compares exact text
+(`profile_model/snapshots.rs:167`) while the shared check uses `id_key`, so a block `FIRE` that is not shared next to a
+shared `fire` is refused as "Duplicate library action entry"; two taken ids of a pack that differ only in case each get
+their own fresh id (`snapshots.rs:236`, keyed by exact text), and `feedback_moved` takes the first `id_key` match
+(`device_pack/apply.rs:580`), which may be the other's. Only contrived files reach this.
+(8) Restore Import (`device_pack/undo.rs:128`) leaves a device-list entry the import added: `WiresUndo::remembered` is
+read only when a failed import takes its wires back.
 
 A box is a Wait box when its kind is `action_registry::WAIT`. Health's loop check and LOAD read loops through
 `FlowGraph::of(profile).loops_without_wait()`; there is no separate loop report type.
@@ -674,6 +718,23 @@ modes from the inputs it changed and the `<lane mode>` of the boxes it changed. 
 their edits never call `record_step`. A journal step keeps, before and after, the inputs and the boxes it touched
 (each box's element, or none when it didn't exist) and puts back exactly those; it never removes a box by a rule
 (13 S188: the box `bindings.disconnect` leaves unreached stays through Undo and Redo).
+
+Side tables of a step (U-12, `undo_record.rs`). Beside the library the model keeps three tables per box id:
+`obj_gen` (the box's object generation: a new object is a new generation, 05 S41), `made_types` (the input type the box
+was made with, set by `create_action` (every box made from a template: `add_box` and `add_box_after` through `make_box`, and the app and UI callers) and by `duplicate_box`; a refused `add_box_after` removes it) and `bound_types` (the type a binding read from the file
+gave it; it wins over `made_types`). A step's change carries, for each box it changed, those three entries before and
+after (`BoxTables { generation, made, bound }`, None meaning no entry), and every play of a side writes that side's
+`made_types` and `bound_types` entries back. The split rule, by how a side is played (`Play`):
+
+| Play | `made_types` and `bound_types` | `obj_gen` (the object) |
+|---|---|---|
+| Rollback: a refused edit, or a locked Move that changed more than places (`record_step`'s Err arm) | restored to the entry the box had before the edit | restored too: a rolled-back edit never happened, so the box keeps its old object (U2-1) |
+| Undo, Redo: carried per side | the step's own side, so Undo gives back the type the box had before the step and Redo the type after it | U-12's rule: a new object when the box is put back where none is, or over a box of another type; the same object when it is put back over one of its own type (an Undo or Redo is a change) |
+
+A mode delete drops only the parts of a step that name the mode (16 S91): the mode's inputs, the boxes put into or taken
+from its lane, the mode among those the step names, and a page part that names it. A step whose boxes all still exist
+keeps its other parts and stays playable; it goes only when the delete took a box the step changes or nothing is left
+of it (`forget_mode_in_binding_steps`, the same split `forget_page_steps` makes for a combined step's page part).
 
 The edit lock (UNDO, `load.rs` 184-200): `refuse_edit` stays for every edit; `move_boxes`, `record_step` with
 `StepKind::Move` and a page step with `passes_lock` pass it; Undo and Redo while the profile is running run only for

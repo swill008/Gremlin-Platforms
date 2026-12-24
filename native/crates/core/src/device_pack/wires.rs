@@ -4,13 +4,11 @@
 
 use crate::event::InputType;
 use crate::flow::strip_places;
-use crate::flow::xml::connections_of;
 use crate::flow::FlowGraph;
 use crate::modules::is_output_name;
 use crate::pack_refs::refs_of;
 use crate::pack_refs::PackRef;
 use crate::pack_refs::RefMoves;
-use crate::profile_model::normalize_uuid;
 use crate::profile_model::Controls;
 use crate::profile_model::InputKey;
 use crate::profile_model::ProfileModel;
@@ -97,7 +95,7 @@ impl<'a> PackImport<'a> {
                 continue;
             };
             if let Some(aid) = node.attribute("id").filter(|a| !a.is_empty()) {
-                let key = aid.to_lowercase();
+                let key = id_key(aid);
                 match at.get(&key) {
                     Some(n) => by_id[*n].1 = text,
                     None => {
@@ -107,12 +105,9 @@ impl<'a> PackImport<'a> {
                 }
             }
         }
+        // The boxes the inputs reach, through the one list of ids (RF-5).
         let mut reach: HashSet<String> = HashSet::new();
-        let mut pending: Vec<String> = plan
-            .inputs
-            .iter()
-            .flat_map(|b| uuid_spans(b).into_iter().map(|(_, f)| f.to_lowercase()))
-            .collect();
+        let mut pending: Vec<String> = plan.inputs.iter().flat_map(|b| ids_in(b)).collect();
         while let Some(aid) = pending.pop() {
             if reach.contains(&aid) {
                 continue;
@@ -121,7 +116,7 @@ impl<'a> PackImport<'a> {
                 continue;
             };
             reach.insert(aid);
-            pending.extend(uuid_spans(block).into_iter().map(|(_, f)| f.to_lowercase()));
+            pending.extend(ids_in(block));
         }
         plan.actions = by_id
             .into_iter()
@@ -143,52 +138,6 @@ impl<'a> PackImport<'a> {
         }
         plan.other_devices = others;
         plan
-    }
-
-    /// The pack's box, start and connection ids the profile still holds once the selected
-    /// modes' wires are gone, each with the new id the import gives it (08 S69, 04 S72): the ids
-    /// in the boxes the import adds and in the inputs' blocks. A box the same device's other
-    /// modes still use, unchanged but for its place, keeps its id: it stays shared (08 S69).
-    /// `moves`: what the outputs follow.
-    pub(super) fn action_id_moves(
-        &self,
-        plan: &Plan,
-        tree: &Tree,
-        target_guid: &str,
-        profile: Option<&ProfileModel>,
-        moves: &RefMoves,
-    ) -> Vec<(String, String)> {
-        if plan.modes.is_empty() || target_guid.is_empty() {
-            return Vec::new();
-        }
-        let (Some(profile), Some(uid)) = (profile, parse_guid(target_guid)) else {
-            return Vec::new();
-        };
-        let (plan, _tree) = match_modes(profile, plan, tree);
-        let (removed, kept) = split_inputs(profile, &uid, &plan.modes);
-        let shared = shared_actions(profile, &moved_actions(&plan, &uid, moves), &uid, &kept);
-        let taken = taken_ids(profile, &removed, &kept);
-        // What the import adds: the boxes that aren't shared (a shared box stays as it is), and
-        // the inputs with their starts and the starts' connections.
-        let added = plan
-            .actions
-            .iter()
-            .filter(|block| block_id(block).is_none_or(|id| !shared.contains(&id)));
-        let mut seen: HashSet<String> = HashSet::new();
-        let mut moves: Vec<(String, String)> = Vec::new();
-        for block in added.chain(&plan.inputs) {
-            for (_, found) in uuid_spans(block) {
-                let key = found.to_lowercase();
-                if !seen.insert(key.clone()) {
-                    continue;
-                }
-                let id = normalize_uuid(found);
-                if taken.contains(&id) && !shared.contains(&id) {
-                    moves.push((key, (self.new_id)()));
-                }
-            }
-        }
-        moves
     }
 
     /// Creates the modes that aren't in the profile, under their parent
@@ -261,8 +210,10 @@ impl<'a> PackImport<'a> {
     }
 
     /// Replaces the device's wires and actions in each selected mode with
-    /// the pack's. Returns the notes and what Restore Import needs. All or nothing: when a
-    /// step fails, everything it made or replaced is put back as it was (08 S79).
+    /// the pack's. Returns the notes, what Restore Import needs and the ids the profile already
+    /// had that the pack's boxes, starts and connections were given new ones for (08 S69, 04 S72;
+    /// [`ProfileModel::add_inputs`]). All or nothing: when a step fails, everything it made or
+    /// replaced is put back as it was (08 S79).
     #[allow(clippy::too_many_arguments)]
     pub(super) fn apply_wires(
         &self,
@@ -273,30 +224,25 @@ impl<'a> PackImport<'a> {
         moves: &RefMoves,
         create_logical: bool,
         profile: Option<&mut ProfileModel>,
-        id_moves: &[(String, String)],
-    ) -> (Vec<String>, Option<WiresUndo>) {
+    ) -> WiresDone {
+        let not_done = |note: &str| WiresDone {
+            notes: vec![note.to_owned()],
+            ..WiresDone::default()
+        };
         if plan.modes.is_empty() {
-            return (Vec::new(), None);
+            return WiresDone::default();
         }
         if target_guid.is_empty() {
-            return (
-                vec!["The actions weren't imported because this device has no device id.".into()],
-                None,
-            );
+            return not_done("The actions weren't imported because this device has no device id.");
         }
         let Some(profile) = profile else {
-            return (
-                vec!["The actions weren't imported because no profile is open. Open a profile first if you \
-                     want them."
-                    .into()],
-                None,
+            return not_done(
+                "The actions weren't imported because no profile is open. Open a profile first if \
+                 you want them.",
             );
         };
         let Some(uid) = parse_guid(target_guid) else {
-            return (
-                vec!["The actions weren't imported because this device has no device id.".into()],
-                None,
-            );
+            return not_done("The actions weren't imported because this device has no device id.");
         };
         let (plan, tree) = match_modes(profile, plan, tree);
         let mut undo = WiresUndo {
@@ -309,20 +255,38 @@ impl<'a> PackImport<'a> {
             target_name,
             moves,
             create_logical,
-            id_moves,
         };
         match self.wire_steps(&steps, profile, &mut undo) {
-            Ok(notes) => (notes, Some(undo)),
+            Ok((notes, moved)) => WiresDone {
+                notes,
+                undo: Some(undo),
+                moved,
+            },
             Err(why) => {
                 self.undo_wire_steps(profile, &undo);
-                (vec![not_written(&why)], None)
+                not_done(&not_written(&why))
             }
+        }
+    }
+
+    /// Takes back wires [`Self::apply_wires`] wrote when a later step of the import fails: the
+    /// steps' one way back, and the Logical Device's and OSC's files saved again when they changed.
+    pub(super) fn take_wires_back(&self, profile: &mut ProfileModel, undo: &WiresUndo) {
+        self.undo_wire_steps(profile, undo);
+        if !undo.logical.is_empty() {
+            let _ = self.world.logical_save();
+        }
+        if !undo.osc.is_empty() {
+            let _ = self.world.osc_save();
         }
     }
 
     /// The one way back for every step of [`Self::wire_steps`] that fails.
     pub(super) fn undo_wire_steps(&self, profile: &mut ProfileModel, undo: &WiresUndo) {
         let _ = put_inputs_back(profile, &undo.uid, &undo.restore, &undo.added);
+        if undo.remembered {
+            profile.forget_device_name(&undo.uid);
+        }
         for mode in undo.modes.iter().rev() {
             let _ = profile.delete_mode(mode);
         }
@@ -338,13 +302,13 @@ impl<'a> PackImport<'a> {
     }
 
     /// The steps of [`Self::apply_wires`]; `undo` has what each one made or replaced as soon
-    /// as it did. Returns the notes.
+    /// as it did. Returns the notes and the ids moved.
     pub(super) fn wire_steps(
         &self,
         steps: &WireSteps<'_>,
         profile: &mut ProfileModel,
         undo: &mut WiresUndo,
-    ) -> Result<Vec<String>, String> {
+    ) -> Result<(Vec<String>, MovedIds), String> {
         let plan = steps.plan;
         let target_name = steps.target_name;
         let uid = undo.uid.clone();
@@ -400,8 +364,7 @@ impl<'a> PackImport<'a> {
                 added_targets.join(", ")
             ));
         }
-        let (osc_inputs, osc_left) =
-            self.resolve_osc_inputs(&swap_ids(&plan.inputs, steps.id_moves));
+        let (osc_inputs, osc_left) = self.resolve_osc_inputs(&plan.inputs);
         if !osc_left.is_empty() {
             later.push(format!(
                 "These actions use OSC inputs that aren't here, so they were left out: {}.",
@@ -435,15 +398,16 @@ impl<'a> PackImport<'a> {
             })
             .collect();
         profile.drop_inputs(&uid, &removed_keys);
-        // The shared ones are in the profile as they are: only the others are added.
+        // The shared ones are in the profile as they are: only the others are added, and every
+        // id of theirs the profile still has gets a new one (08 S69, 04 S72).
         let fresh: Vec<String> = moved
             .into_iter()
             .filter(|block| block_id(block).is_none_or(|id| !shared.contains(&id)))
             .collect();
-        let fresh = swap_ids(&fresh, steps.id_moves);
-        undo.added = profile
-            .add_inputs(&uid, &osc_inputs, &fresh, shared.is_empty())
+        let added = profile
+            .add_inputs(&uid, &osc_inputs, &fresh, &shared)
             .map_err(|e| e.to_string())?;
+        undo.added = added.keys;
         if !profile
             .document()
             .devices
@@ -451,6 +415,7 @@ impl<'a> PackImport<'a> {
             .any(|d| d.device_id == uid)
         {
             profile.remember_device(&uid, target_name);
+            undo.remembered = true;
         }
         let mut notes = vec![format!(
             "Replaced the actions of {target_name} in {}. {had} {} had actions there before. Save \
@@ -481,7 +446,7 @@ impl<'a> PackImport<'a> {
                 notes.push(e);
             }
         }
-        Ok(notes)
+        Ok((notes, added.moved))
     }
 
     /// What the imported actions use that isn't on this PC or in this profile.
@@ -535,7 +500,19 @@ pub(super) struct WireSteps<'p> {
     target_name: &'p str,
     moves: &'p RefMoves,
     create_logical: bool,
-    id_moves: &'p [(String, String)],
+}
+
+/// Each id the profile already had, as the pack writes it (made canonical), with the new one the
+/// import gave it ([`ProfileModel::add_inputs`]).
+pub(super) type MovedIds = Vec<(String, String)>;
+
+/// What [`PackImport::apply_wires`] did: its notes, what Restore Import needs (None: nothing was
+/// written), and the ids it moved.
+#[derive(Default)]
+pub(super) struct WiresDone {
+    pub notes: Vec<String>,
+    pub undo: Option<WiresUndo>,
+    pub moved: MovedIds,
 }
 
 /// The plan's actions as they go onto device `uid`: the file's own device is that one now,
@@ -562,15 +539,16 @@ pub(super) fn split_inputs<'p>(
         .partition(|i| i.device_id == uid && modes.iter().any(|m| m == mode_or_default(i)))
 }
 
-/// The id of an action block, as the profile spells it.
+/// The id of an action block, as the import compares it ([`id_key`]).
 pub(super) fn block_id(block: &str) -> Option<String> {
     let node = parse_element(block).ok()?;
-    node.attribute("id").map(normalize_uuid)
+    node.attribute("id").map(id_key)
 }
 
 /// The file's boxes that the device's `kept` inputs already reach and that are the same in the
 /// profile, with every box after them: the import shares them, as the file does. One another
-/// device reaches too is never shared: a change for one would change the other.
+/// device reaches too is never shared: a change for one would change the other. Ids as
+/// [`id_key`] gives them, found through the one list of ids ([`ids_in`]).
 pub(super) fn shared_actions(
     profile: &ProfileModel,
     blocks: &[String],
@@ -581,7 +559,7 @@ pub(super) fn shared_actions(
         let inputs = kept.iter().copied().filter(|i| (i.device_id == uid) == own);
         reached_by(profile, inputs)
             .iter()
-            .map(|id| normalize_uuid(id))
+            .map(|id| id_key(id))
             .collect()
     };
     let (own, others) = (used_by(true), used_by(false));
@@ -591,15 +569,14 @@ pub(super) fn shared_actions(
         let Ok(node) = parse_element(block) else {
             continue;
         };
-        let Some(id) = node.attribute("id").map(normalize_uuid) else {
+        let Some(id) = node.attribute("id").map(id_key) else {
             continue;
         };
         // A box that only moved is the same box (16 S97): places aren't compared.
         let same = own.contains(&id)
             && !others.contains(&id)
             && profile.library().iter().any(|a| {
-                a.attribute("id")
-                    .is_some_and(|held| normalize_uuid(held) == id)
+                a.attribute("id").is_some_and(|held| id_key(held) == id)
                     && strip_places(a) == strip_places(&node)
             });
         if same {
@@ -612,42 +589,14 @@ pub(super) fn shared_actions(
         let before = shared.len();
         // An action with one below it that is not shared is not the same action.
         shared.retain(|(_, block)| {
-            uuid_spans(block).into_iter().all(|(_, found)| {
-                let id = normalize_uuid(found);
-                !in_file.contains(&id) || ids.contains(&id)
-            })
+            ids_in(block)
+                .iter()
+                .all(|id| !in_file.contains(id) || ids.contains(id))
         });
         if shared.len() == before {
             return ids;
         }
     }
-}
-
-/// The box, start and connection ids the profile keeps once the import has replaced the device's
-/// `removed` inputs (08 S69, 04 S72): an incoming box, start or connection with one of these ids
-/// gets a new id. The removed inputs' starts and their connections, and the boxes only they
-/// reach with their connections, are free again; every other box stays (04 S71).
-fn taken_ids(profile: &ProfileModel, removed: &[&Input], kept: &[&Input]) -> HashSet<String> {
-    let keep: HashSet<String> = reached_by(profile, kept.iter().copied())
-        .into_iter()
-        .collect();
-    let gone: HashSet<String> = reached_by(profile, removed.iter().copied())
-        .into_iter()
-        .filter(|id| !keep.contains(id))
-        .collect();
-    let mut taken: HashSet<String> = HashSet::new();
-    for binding in kept.iter().flat_map(|input| &input.bindings) {
-        taken.insert(normalize_uuid(&binding.id));
-        taken.extend(binding.connections.iter().map(|c| normalize_uuid(&c.id)));
-    }
-    for action in profile.library() {
-        let Some(id) = action.attribute("id").filter(|id| !gone.contains(*id)) else {
-            continue;
-        };
-        taken.insert(normalize_uuid(id));
-        taken.extend(connections_of(action).iter().map(|c| normalize_uuid(&c.id)));
-    }
-    taken
 }
 
 /// The ids of the boxes these inputs' binding starts reach through their connections, each

@@ -1422,3 +1422,27 @@ fn model_change_inputs_lists_inputs_reaching_a_deleted_or_added_box() {
     });
     assert_eq!(change.inputs(), [key(1, "Default"), key(2, "Default")]);
 }
+
+/// 3.5: a mode delete drops only the parts of a step that name the mode, side tables included: the
+/// kept step, played again, writes no `made_types` entry for a box it no longer puts back. Fails
+/// on the old code: the dropped box's entry stayed in the step and came back on Redo.
+#[test]
+fn a_kept_step_after_a_mode_delete_writes_no_side_table_entry_for_a_dropped_box() {
+    let mut m = ProfileModel::new();
+    m.add_mode("Combat").unwrap();
+    m.record_step(StepPlace::FlowEditor, StepKind::Wiring, "Add two", |m| {
+        m.doc.library.push(a_box("kept"));
+        m.doc.library.push(in_lane("gone", "Combat"));
+        m.made_types.insert("kept".to_owned(), InputType::Keyboard);
+        m.made_types.insert("gone".to_owned(), InputType::Keyboard);
+        Ok(())
+    })
+    .unwrap();
+    m.forget_mode_in_binding_steps("Combat");
+    assert_eq!(m.binding_undo(), MODEL);
+    assert!(!m.made_types.contains_key("kept"));
+    m.made_types.remove("gone");
+    assert_eq!(m.binding_redo(), MODEL);
+    assert!(m.made_types.contains_key("kept"));
+    assert!(!m.made_types.contains_key("gone"));
+}

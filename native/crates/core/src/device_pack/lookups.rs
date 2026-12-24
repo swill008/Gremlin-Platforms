@@ -9,7 +9,6 @@ use crate::modules::is_output_name;
 use crate::pack_refs::refs_of;
 use crate::pack_refs::PackRef;
 use crate::profile_model::actions::et_tostring;
-use crate::profile_model::random_uuid;
 use crate::profile_model::Controls;
 use crate::profile_xml::parse_element;
 use serde_json::Value;
@@ -29,7 +28,6 @@ impl<'a> PackImport<'a> {
         PackImport {
             store,
             world,
-            new_id: &random_uuid,
             places: Places::default(),
         }
     }

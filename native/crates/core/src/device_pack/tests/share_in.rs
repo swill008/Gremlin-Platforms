@@ -391,7 +391,7 @@ fn restore_import_leaves_a_sound_that_is_played_now() {
     let own = on_button(2, "Default", 8).replace(OWN, RIGHT_ID);
     let actions = [holds(8, HOLDER, &[9]), play(9, &right_sound("beep.wav"))];
     profile
-        .add_inputs(RIGHT_ID, &[own], &actions, false)
+        .add_inputs(RIGHT_ID, &[own], &actions, &HashSet::new())
         .unwrap();
     let back = undo.undo_import(false, &store, &NoWorld, Some(("p", &mut profile)));
     assert!(
