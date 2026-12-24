@@ -514,9 +514,7 @@ impl ConvertFiles {
             out.push(format!("{} not carried over: {why}", shown_name(kind)));
         }
         for input in &unused.inputs {
-            out.push(format!(
-                "Input not kept (its bindings reach nothing): {input}"
-            ));
+            out.push(input.clone());
         }
         out
     }

@@ -145,7 +145,11 @@ fn an_input_the_new_layout_drops_is_listed_by_name() {
     assert_eq!(new.inputs.len(), 1, "only the input that reaches something");
     assert_eq!(
         done.unused.inputs,
-        ["Gear lever", "button 2 in mode Default", "Flaps"]
+        [
+            "Gear lever wasn't carried over, because none of its actions led anywhere.",
+            "Button 2 in mode Default wasn't carried over, because none of its actions led anywhere.",
+            "Flaps wasn't carried over, because none of its actions led anywhere.",
+        ]
     );
     assert!(
         !done.text.contains("gone"),

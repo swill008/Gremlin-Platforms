@@ -293,7 +293,9 @@ fn failed_and_kept_by_hand() {
         Unused {
             kept: vec!["tempo".to_owned()],
             left_out: vec![("root".to_owned(), "no input used this Root".to_owned())],
-            inputs: vec!["Fire".to_owned()],
+            inputs: vec![
+                "Fire wasn't carried over, because none of its actions led anywhere.".to_owned(),
+            ],
         },
     )];
     converted(&mut window, &env, done);
