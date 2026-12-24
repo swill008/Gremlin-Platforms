@@ -7,8 +7,8 @@
 //! one point is a change; a box two controls share is an entry for each. A child of `tests`,
 //! for its host and file fakes. The Before and After lines and the restores of an entry are
 //! in the app's `history_host` tests (HISTORY); the whole-profile part here is the text an
-//! entry keeps. Every test fails on today's code: History reads `<action-configuration>`
-//! lists and keeps every attribute of an element but its `id`.
+//! entry keeps. A box's place is never recorded as a change, but an entry's box keeps its
+//! place so a Restore puts it back (16 S97).
 
 #![allow(clippy::unwrap_used, clippy::expect_used, reason = "test code")]
 #![allow(dead_code, reason = "the fixture is shared by the tests of this file")]
@@ -307,8 +307,8 @@ fn chain_xml(length: u32, last_ms: u32) -> String {
 
 /// 08 S2, S30, S142, S143: a binding added in a save is one entry per input, covering what its
 /// start reaches, once each, though the Wait box leads back to the Tempo; Button 2's entry holds
-/// only the shared box it reaches, and no place is in an entry. Fails on the old code: it finds
-/// no actions in a version 17 input ("Added the actions" is never made, or says "No actions").
+/// only the shared box it reaches. Fails on the old code: it finds no actions in a version 17
+/// input ("Added the actions" is never made, or says "No actions").
 #[test]
 fn an_input_entry_covers_what_its_start_reaches_once() {
     let text = flow_xml(FLOW);
@@ -328,18 +328,16 @@ fn an_input_entry_covers_what_its_start_reaches_once() {
         );
     }
     let one = entries[0].after.to_string();
-    for kind in ["tempo", "wait", "map-to-vjoy"] {
-        assert!(one.contains(kind), "Button 1 reaches {kind}: {one}");
+    for (kind, count) in [("tempo", 1), ("wait", 1), ("map-to-vjoy", 2)] {
+        assert_eq!(
+            one.matches(&format!("type=\\\"{kind}\\\"")).count(),
+            count,
+            "Button 1 reaches {kind} {count} time(s): {one}"
+        );
     }
     let two = entries[1].after.to_string();
-    assert!(
-        two.contains("map-to-vjoy") && !two.contains("tempo"),
-        "{two}"
-    );
-    for entry in &entries {
-        let all = format!("{} {} {:?}", entry.before, entry.after, entry.subject);
-        assert!(!all.contains("place"), "a place is never recorded: {all}");
-    }
+    assert_eq!(two.matches("type=\\\"map-to-vjoy\\\"").count(), 1, "{two}");
+    assert!(!two.contains("tempo"), "{two}");
 }
 
 /// 08 S141, S15, 16 S97: a save in which only places changed records no input entry, and
@@ -438,7 +436,8 @@ fn a_whole_profile_entry_keeps_the_text_with_its_places() {
         .iter()
         .find(|e| e["kind"] == "profile")
         .expect("the Saved entry");
-    let kept = history_unpack_text(whole["after"].as_str().unwrap()).unwrap();
+    // A whole profile's side is kept compressed: {"packed": text} (08 S5).
+    let kept = history_unpack_text(whole["after"]["packed"].as_str().unwrap()).unwrap();
     assert_eq!(kept.as_deref(), Some(text.as_str()));
     assert!(kept.unwrap().contains("<place x=\"40\" y=\"120\"/>"));
 }

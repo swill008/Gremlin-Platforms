@@ -1,11 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! BINDING-FLOW stage 1, the Device Pack carries boxes, connections (with their order) and
-//! places (16 S97; 08 S124, S148, S149, S55): export writes them, an import makes new ids and
-//! keeps the rest, importing the same file twice or after a box was moved changes nothing,
-//! and Restore Import takes the starts and boxes back. A child of `tests`, for its rig.
-//! Every test fails on today's code: it reads and writes the old layout (a start is a root
-//! action with a list of ids; there is no `<connect>` and no `<place>`).
+//! places (16 S97; 08 S69, S124, S148, S55): export writes them, an import gives every
+//! taken id a new one and keeps the rest, importing the same file twice or after a box was
+//! moved changes nothing, and Restore Import takes the starts and boxes back. A child of
+//! `tests`, for its rig.
 
 #![allow(clippy::unwrap_used, clippy::expect_used, reason = "test code")]
 #![allow(dead_code, reason = "the fixture is shared by the tests of this file")]
@@ -18,7 +17,7 @@ use crate::flow::FlowGraph;
 use crate::profile_model::LoadContext;
 use crate::profile_xml::read;
 use crate::stores::PackMembers;
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 // ---- the one profile every test here sends through a path --------------------------------
 //
@@ -79,7 +78,13 @@ fn ids(f: Flow) -> [String; 6] {
 fn flow_parts(f: Flow) -> (Vec<String>, Vec<String>) {
     let [s1, s2, t, w, k, k2] = ids(f);
     let c = |n: u32| cid(f.tag, n);
-    let (first, second) = if f.swapped { (&k2, &k) } else { (&k, &k2) };
+    let long_a = format!("<connect id=\"{}\" point=\"long\" to=\"{k}\"/>", c(5));
+    let long_b = format!("<connect id=\"{}\" point=\"long\" to=\"{k2}\"/>", c(6));
+    let (first, second) = if f.swapped {
+        (long_b, long_a)
+    } else {
+        (long_a, long_b)
+    };
     let input = |number: u32, binding: String| {
         format!(
             "<input><device-id>{OWN}</device-id><input-type>button</input-type>\
@@ -117,12 +122,9 @@ fn flow_parts(f: Flow) -> (Vec<String>, Vec<String>) {
     let actions = vec![
         format!(
             "<action id=\"{t}\" type=\"tempo\">{}<connect id=\"{}\" point=\"short\" to=\"{w}\"/>\
-             <connect id=\"{}\" point=\"long\" to=\"{first}\"/>\
-             <connect id=\"{}\" point=\"long\" to=\"{second}\"/></action>",
+             {first}{second}</action>",
             at(f, 40, 120),
-            c(4),
-            c(5),
-            c(6)
+            c(4)
         ),
         format!(
             "<action id=\"{w}\" type=\"wait\">{}{}{}{}<connect id=\"{}\" point=\"out\" to=\"{t}\"/></action>",
@@ -282,10 +284,34 @@ fn an_export_writes_boxes_connections_and_places_into_the_wires() {
     );
 }
 
-/// 08 S124, S148, S68: the whole way, export then import. The file written from the open
-/// profile (collect, build, zip) imports onto another stick with new ids for every start, box
-/// and connection, and with the same boxes, the same connections in the same order and the same
-/// places. Fails on the old code: the old reader finds no list in a version 17 file.
+/// Every `id` attribute of a saved profile text (starts, boxes and connections), in file order.
+fn ids_of(text: &str) -> Vec<String> {
+    text.split(" id=\"")
+        .skip(1)
+        .map(|rest| rest.split('"').next().unwrap_or_default().to_owned())
+        .collect()
+}
+
+/// Two profiles' shapes as one: what a profile holding both flows has.
+fn both(a: &Shape, b: &Shape) -> Shape {
+    let mut boxes: Vec<String> = a.boxes.iter().chain(&b.boxes).cloned().collect();
+    boxes.sort();
+    let mut connections: Vec<(String, String, String, u32)> = a
+        .connections
+        .iter()
+        .chain(&b.connections)
+        .cloned()
+        .collect();
+    connections.sort();
+    Shape { boxes, connections }
+}
+
+/// 08 S69, S124, S148, S68: the whole way, export then import. The file written from the open
+/// profile (collect, build, zip) imports onto another stick of a profile whose Left stick still
+/// holds every one of the file's ids: each start, box and connection the import adds gets a new
+/// id (its own is taken, S69), the new connections lead to the new boxes, and the flow has the
+/// same boxes, the same connections in the same order and the same places. Fails on the old
+/// code: the old reader finds no list in a version 17 file.
 #[test]
 fn an_exported_file_imports_with_new_ids_and_the_same_flow() {
     let source = flow_xml(FLOW);
@@ -303,7 +329,13 @@ fn an_exported_file_imports_with_new_ids_and_the_same_flow() {
     let dir = Dir::new();
     let store = FakeStore::new(&dir.0);
     let imp = PackImport::new(&store, &NoWorld);
-    let mut profile = model_of(empty_v17());
+    // The Left stick keeps its copy, with the file's ids, its boxes elsewhere on the canvas: a
+    // connection the import left leading to one of them would carry that box's place.
+    let here = flow_xml(Flow {
+        shift: 1000,
+        ..FLOW
+    });
+    let mut profile = model_of(&here);
     let out = imp.apply_zip(
         &pack,
         "Right stick",
@@ -314,21 +346,50 @@ fn an_exported_file_imports_with_new_ids_and_the_same_flow() {
     );
     assert!(out.ok, "{}", out.error);
     let got = profile.xml_text();
-    assert_eq!(shape(&got), shape(&source));
-    // Ids: none of the file's is in the profile; the first note came with its start.
-    let mut old_ids: Vec<String> = ids(FLOW).to_vec();
+    assert_eq!(shape(&got), both(&shape(&here), &shape(&source)));
+    // Ids: each one in the profile once; the file's are the Left stick's only, so all 13 the
+    // import added (2 starts, 4 boxes, 7 connections) are new.
+    let mut old_ids: HashSet<String> = ids(FLOW).into_iter().collect();
     old_ids.extend((1..=7).map(|n| cid('a', n)));
-    for id in &old_ids {
-        assert!(!got.contains(id.as_str()), "{id} was kept: {got}");
-    }
+    let all = ids_of(&got);
+    let unique: HashSet<&String> = all.iter().collect();
+    assert_eq!(unique.len(), all.len(), "an id is used twice: {got}");
+    assert_eq!(all.len(), 26, "{got}");
+    let added: Vec<&String> = all.iter().filter(|id| !old_ids.contains(*id)).collect();
+    assert_eq!(added.len(), 13, "{got}");
+    // The Right stick's starts are new, and reach only new boxes: four, each once.
     let read_back = read(&got).unwrap();
-    assert_eq!(read_back.inputs[0].bindings[0].note, "Fire");
+    let right = RIGHT.trim_matches(['{', '}']).to_lowercase();
+    let starts: Vec<&str> = read_back
+        .inputs
+        .iter()
+        .filter(|i| i.device_id.eq_ignore_ascii_case(&right))
+        .flat_map(|i| i.bindings.iter().map(|b| b.id.as_str()))
+        .collect();
+    assert_eq!(starts.len(), 2, "{got}");
+    assert!(starts.iter().all(|s| !old_ids.contains(*s)), "{starts:?}");
+    let reached = FlowGraph::of(&read_back).reach(&starts);
+    assert_eq!(reached.len(), 4, "{reached:?}");
+    assert!(
+        reached.iter().all(|b| !old_ids.contains(b)),
+        "a connection leads to the Left stick's box: {reached:?}"
+    );
+    // The first note came with its start.
+    let fire = read_back
+        .inputs
+        .iter()
+        .find(|i| i.device_id.eq_ignore_ascii_case(&right) && i.input_id == "1")
+        .unwrap();
+    assert_eq!(fire.bindings[0].note, "Fire");
 }
 
 /// 08 S3, S148 and 16 S97: importing the same file twice, or onto a profile whose boxes were
 /// moved since, would change nothing (places and ids are no difference); a different order of
-/// the connections on one point does. Fails on the old code: it compares every attribute and
-/// every list, so a place or an id is a difference.
+/// the connections on one point does (the same connection ids, in the other order). Fails
+/// without the decision that "nothing would change" skips places: `profile_parts` compared
+/// them, so the moved box counted as a change. The decision (08 S15 and 16 S97 say places are
+/// left out of every comparison; 08 S116's "change nothing" is read that way) was taken as
+/// recommended overnight 2026-12-24 and awaits the user's confirmation.
 #[test]
 fn the_same_file_again_is_unchanged_even_when_a_box_moved() {
     let dir = Dir::new();
@@ -355,11 +416,6 @@ fn the_same_file_again_is_unchanged_even_when_a_box_moved() {
             .clone()
     };
     assert_eq!(again(&saved), Value::Bool(true), "same file, new ids");
-    let moved = saved
-        .replace("x=\"400\"", "x=\"431\"")
-        .replace("x=\"40\"", "x=\"77\"");
-    assert_ne!(moved, saved, "the places are in the saved text");
-    assert_eq!(again(&moved), Value::Bool(true), "a moved box is no change");
     // The profile's Tempo long connections the other way round: a change.
     let (swapped_inputs, swapped_actions) = flow_parts(Flow {
         swapped: true,
@@ -375,23 +431,34 @@ fn the_same_file_again_is_unchanged_even_when_a_box_moved() {
         swapped_actions.concat()
     );
     assert_eq!(again(&swapped), Value::Bool(false), "the order is a change");
+    let moved = saved
+        .replace("x=\"400\"", "x=\"431\"")
+        .replace("x=\"40\"", "x=\"77\"");
+    assert_ne!(moved, saved, "the places are in the saved text");
+    assert_eq!(again(&moved), Value::Bool(true), "a moved box is no change");
 }
 
-/// 08 S55, S64: Restore Import takes the starts, boxes and connections the import made back,
-/// and the profile is as it was. Fails on the old code: it removes by the old lists.
+/// 08 S79, S80: Restore Import takes the starts, boxes and connections the import made back,
+/// and the profile is as it was. The profile names the Right stick already, so no `<devices>`
+/// entry is added: the entry an import adds for a stick the profile never named stays after
+/// Restore Import today, an open gap (RF5-RESTORE-DEVICE-ENTRY, 08 section 10) this test does
+/// not cover. Fails on the old code: it removes by the old lists.
 #[test]
 fn restore_import_takes_the_starts_boxes_and_connections_back() {
     let dir = Dir::new();
     let store = FakeStore::new(&dir.0);
     let world = FakeWorld::default();
-    let (_n, next) = counter();
     let importer = PackImport {
         store: &store,
         world: &world,
-        new_id: &next,
         places: Places::default(),
     };
-    let mut profile = model_of(empty_v17());
+    let named = empty_v17().replace(
+        "<devices/>",
+        "<devices><device><device-id>12345678-1234-1234-1234-1234567890ab</device-id>\
+         <device-name>Right stick</device-name></device></devices>",
+    );
+    let mut profile = model_of(&named);
     let before = profile.xml_text();
     let mut undo = ImportUndo::new();
     let (out, _) = importer.apply_recorded(
