@@ -15,3 +15,13 @@ Asked in the chat by pc-lead. Answers in the user's words, with the clock.
    quote changed (a, recommended) / keep one sentence, correct 13 S74's quote only (b). OPEN.
 5. (from the box's f8b, FIX-LIST 65) "vJoy 9 is not Found." capital F is the approved glossary wording (rows 150-151,
    04 S2a): a) no change (recommended) / b) lower-case everywhere. OPEN.
+6. (asked ~15:38 after the user: "I dont see why we need a band, can the graphics not be driectly deposited onto the
+   map? or is the band the formatting lane so to speak? Im not following") Should the map have mode bands at all?
+   a) (recommended) keep bands as starting strips with the mode's name (the user's "start out straight and in lanes");
+   question 1 still open; b) no bands: one blank map, new items on the first free row at the bottom or where dropped,
+   each control box shows its mode; question 1 goes away. Pictures of both offered (5-10 min). OPEN.
+7. (from the box's f8b, FIX-LIST 59, NOT YET ASKED: waits until the band subject is settled) a control box's Move
+   Earlier/Later at the ends: 16 S21 has no words. a) (recommended) "It is already the first binding." / "It is already
+   the last binding." (the connection's pattern), rows hidden at the ends like the connection's today; b) as a, but both
+   the connection's and the control box's rows show greyed with the reason as the tip; c) "It is already this control's
+   first binding." / "...last binding.".
