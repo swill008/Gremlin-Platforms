@@ -13,7 +13,12 @@ import pytest
 
 from .harness import Gremlin
 
-_MERGE = "3c3ab772-a723-4ccb-a4ca-cf09061aa4d1"
+# The profile has one Merge Axis action per bound input (axis 1 and axis 2):
+# the operation is set on both, or the second input's chain stays on "average".
+_MERGES = (
+    "3c3ab772-a723-4ccb-a4ca-cf09061aa4d1",
+    "4a82027b-96cd-855b-b9c8-9f20e6d053b3",
+)
 
 # operation: [(axis 1, axis 2, vJoy axis 1), ...] in order.
 _CASES = {
@@ -48,7 +53,7 @@ _CASES = {
 
 @pytest.mark.parametrize("operation", list(_CASES))
 def test_merge(gremlin: Gremlin, operation: str) -> None:
-    gremlin.load("merge_axis.xml", {_MERGE: {"operation": operation}})
+    gremlin.load("merge_axis.xml", {m: {"operation": operation} for m in _MERGES})
 
     for first, second, expected in _CASES[operation]:
         gremlin.axis_in(1, first)
