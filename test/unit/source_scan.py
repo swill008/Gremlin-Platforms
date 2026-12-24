@@ -26,7 +26,13 @@ _RAW_START = re.compile(r'r(#*)"')
 
 def mask_comments(text: str, language: str) -> str:
     """The text with every comment blanked out; language is "rust" or "js" (QML too)."""
+    return _scan(text, language)[0]
+
+
+def _scan(text: str, language: str) -> tuple[str, list[tuple[int, int]]]:
+    """(the comment-masked text, the span of each string literal with its quotes)."""
     rust = language == "rust"
+    spans: list[tuple[int, int]] = []
     out: list[str] = []
     i = 0
     n = len(text)
@@ -62,12 +68,14 @@ def mask_comments(text: str, language: str) -> str:
             end = text.find(close, m.end())
             end = n if end < 0 else end + len(close)
             out.append(text[i:end])
+            spans.append((i, end))
             i = end
         elif c == '"' or (not rust and c in "'`"):
             j = i + 1
             while j < n and text[j] != c:
                 j += 2 if text[j] == "\\" else 1
             out.append(text[i : j + 1])
+            spans.append((i, j + 1))
             i = j + 1
         elif rust and c == "'":
             # A character literal ('"', '\n', 'x') or a lifetime ('a).
@@ -81,13 +89,24 @@ def mask_comments(text: str, language: str) -> str:
         else:
             out.append(c)
             i += 1
-    return "".join(out)
+    return "".join(out), spans
 
 
-def string_literals(masked: str) -> Iterator[tuple[int, str]]:
-    """(line, body) of each double-quoted literal in comment-masked source."""
-    for m in re.finditer(r'"((?:[^"\\]|\\.)*)"', masked, re.DOTALL):
-        yield masked.count("\n", 0, m.start()) + 1, m.group(1)
+def string_literals(text: str, language: str) -> Iterator[tuple[int, str]]:
+    """(line, body) of each string literal in source; comments and character
+    literals are not strings (the masker's own spans, so a `'"'` is not a quote)."""
+    for start, end in _scan(text, language)[1]:
+        yield text.count("\n", 0, start) + 1, text[start + 1 : end - 1]
+
+
+def strings_and_comments(text: str, language: str) -> str:
+    """Only what a person reads in source: string literals and comments. Code is
+    blanked (identifiers are not words a person reads); line breaks are kept."""
+    masked, spans = _scan(text, language)
+    keep = [a != b for a, b in zip(text, masked)]
+    for start, end in spans:
+        keep[start:end] = [True] * (end - start)
+    return "".join(c if k or c == "\n" else " " for c, k in zip(text, keep))
 
 
 def line_of(text: str, offset: int) -> int:

@@ -16,13 +16,15 @@ RB8; D-TOUR-2026-12-23 T21).
    claude/: the spec, the glossary and page 16's proposals quote the phrase to
    forbid it. A "(was: ...)" history part may name it. The Help test
    test_help_binding_flow.py asserts the absence in the built Help book.
-3. No "tick" in the new flow code (RB8): the profile is running, there is no tick
-   of the program. Only the files stage 1 adds are scanned (the globs below, so a
-   new file is covered without editing this test), code and comments: the Rig
-   code and qml/help/tools_live_log.js use `tick` for a redraw counter and are
-   legal. A tick next to timer, clock, heartbeat, interval or per second is a
-   real timer tick and stays. test_checkbox_words.py scans the text people read in
-   the whole tree; this one also covers names and comments in the new files.
+3. No "tick" in the words a person reads in the new flow code (RB8): the profile
+   is running, there is no tick of the program. Only the files stage 1 adds are
+   scanned (the globs below, so a new file is covered without editing this test:
+   Rust, QML and the lowercase qml/flow_*.js files), and only user-visible strings
+   and comments (QML text and JS/Rust string literals and comments), NOT
+   identifiers: a Timer's `tick()` callback and a ruler's `ticks` property are
+   code names and pass. A tick next to timer, clock, heartbeat, interval or per
+   second is a real timer tick and stays. test_checkbox_words.py scans the text
+   people read in the whole tree; this one also covers the comments of the new files.
 
 Each scan is also run on planted text (it finds the bad line and leaves the good
 one), so a scan that goes blind fails here. No Qt is needed.
@@ -31,6 +33,7 @@ one), so a scan that goes blind fails here. No Qt is needed.
 from __future__ import annotations
 
 import re
+from pathlib import Path
 
 import pytest
 
@@ -154,10 +157,9 @@ def _flow_window_in_text(text: str) -> list[int]:
 
 
 def _flow_window_in_rust(text: str) -> list[int]:
-    masked = scan.mask_comments(text, "rust")
     return [
         n
-        for n, body in scan.string_literals(masked)
+        for n, body in scan.string_literals(text, "rust")
         if FLOW_WINDOW.search(body) and "(was:" not in body
     ]
 
@@ -202,7 +204,7 @@ TICK = re.compile(
     r"\b(?:un)?tick(?:s|ed|ing)?\b|\btick[ -]?(?:box(?:es)?|list)s?\b", re.IGNORECASE
 )
 TIMER_WORDS = re.compile(
-    r"\b(?:timers?|clocks?|recovery|encoders?|intervals?|heartbeat)\b|per second",
+    r"\b(?:timers?|clocks?|intervals?|heartbeat)\b|per second",
     re.IGNORECASE,
 )
 # The files stage 1 adds, by glob (a new file is covered without editing the test).
@@ -213,6 +215,7 @@ NEW_CODE = (
     "native/crates/app/src/flow_editor_host",
     "native/crates/app/src/convert",
     "qml/Flow",
+    "qml/flow_",
     "qml/MainConvert",
     "qml/ConvertFiles",
     "test/qml/flow",
@@ -237,7 +240,10 @@ def _new_code_files() -> list:
     return sorted(set(found))
 
 
-def _ticks(text: str) -> list[int]:
+def _ticks(text: str, language: str = "js") -> list[int]:
+    """Lines whose strings or comments say tick; code is blanked first."""
+    if language != "data":
+        text = scan.strings_and_comments(text, language)
     return [
         n
         for n, line in enumerate(text.splitlines(), 1)
@@ -245,11 +251,18 @@ def _ticks(text: str) -> list[int]:
     ]
 
 
+def _language(path: Path) -> str:
+    return {".rs": "rust", ".json": "data"}.get(path.suffix, "js")
+
+
 def test_no_tick_in_the_flow_code() -> None:
-    # Fails on a tree where a new flow file says "tick" for a checkbox or the program.
+    # Fails on a tree where a new flow file says "tick" in a string or comment
+    # for a checkbox or the program.
     found = []
     for path in _new_code_files():
-        found += [f"{scan.rel(path)}:{n}" for n in _ticks(scan.read(path))]
+        found += [
+            f"{scan.rel(path)}:{n}" for n in _ticks(scan.read(path), _language(path))
+        ]
     assert not found, (
         'RB8: no "tick" in the new flow code (select / clear):\n' + "\n".join(found)
     )
@@ -261,13 +274,34 @@ def test_the_new_code_globs_find_the_flow_files() -> None:
     assert any(n.startswith("native/crates/core/src/flow") for n in names), names[:5]
 
 
+def test_the_new_code_globs_cover_the_lowercase_flow_js_files() -> None:
+    assert "qml/flow_" in NEW_CODE
+    assert any(
+        prefix.startswith("qml/") and prefix.endswith("_") for prefix in NEW_CODE
+    )
+
+
 def test_a_planted_tick_is_found_and_a_timer_tick_is_not() -> None:
-    assert _ticks("Create ticks")
+    # Words a person reads: strings and comments.
+    assert _ticks('text: qsTr("Create ticks")')
     assert _ticks("// untick the box")
-    assert _ticks("a ticked item")
-    assert _ticks("the tick list")
-    assert not _ticks("a timer tick")
-    assert not _ticks("one tick per second")
-    assert not _ticks("the heartbeat ticks")
-    assert not _ticks("a stick, a ticket, a ticker")
-    assert not _ticks("select the checkbox")
+    assert _ticks('let s = "a ticked item";', "rust")
+    assert _ticks("/* the tick list */", "rust")
+    assert _ticks('"the tick list"', "data")
+    assert _ticks("// flow_find.js: tick the rows")
+    assert not _ticks('qsTr("a timer tick")')
+    assert not _ticks('"one tick per second"')
+    assert not _ticks("// the heartbeat ticks")
+    assert not _ticks('"a stick, a ticket, a ticker"')
+    assert not _ticks('qsTr("select the checkbox")')
+
+
+def test_a_tick_in_code_is_not_a_word_a_person_reads() -> None:
+    # A Timer's callback and a ruler's property are identifiers, even with no
+    # timer word on their line.
+    assert not _ticks("function tick() {\n    Find.tick(a)\n}")
+    assert not _ticks("onTriggered: _live.tick()")
+    assert not _ticks("readonly property var ticks: marks")
+    assert not _ticks("let ticks = 3; fn tick() {}", "rust")
+    # Only the identifier is spared: the same line's string is still read.
+    assert _ticks('Text { text: "Create ticks"; property var ticks: 1 }')

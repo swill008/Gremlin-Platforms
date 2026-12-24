@@ -179,9 +179,9 @@ def test_the_two_stored_pane_keys_are_out_of_the_settings_goldens() -> None:
 
 
 def test_no_rust_defines_a_list_the_registry_replaced() -> None:
-    # Fails today: the functions of core/usages.rs, core/health.rs, profile_model/
-    # actions.rs and core/action_tree.rs (KNOWN_TAGS) are still defined. Passes once
-    # READERS, HEALTH and EDIT (wave 1) are merged and their callers are switched.
+    # Passes today (wave 1 deleted the functions of core/usages.rs, core/health.rs,
+    # profile_model/actions.rs and core/action_tree.rs, KNOWN_TAGS); it fails when a
+    # list the registry replaced is defined again.
     found = _scan(_rust_files(), "rust", [RUST_DEFINITIONS])
     assert not found, "a list the registry replaced is still defined:\n" + "\n".join(
         found[:40]

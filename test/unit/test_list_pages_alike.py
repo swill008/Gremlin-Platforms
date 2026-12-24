@@ -20,12 +20,16 @@ import pytest
 QML = pathlib.Path(__file__).resolve().parents[2] / "qml"
 PAGES = ["DeviceBindingsPage.qml", "LogicalPage.qml", "KeyboardPage.qml", "OscPage.qml"]
 PANE_FUNCTIONS = [
-    "requestLeave", "closePaneNow", "savePane",
-    "hasUnsaved", "paneHasChanges", "closeActionPane",
+    "requestLeave",
+    "closePaneNow",
+    "savePane",
+    "hasUnsaved",
+    "paneHasChanges",
+    "closeActionPane",
 ]
 # What a page that still had a pane would say, in code or in a comment.
 PANE_WORDS = re.compile(
-    r"ActionPane|actionPane|paneUnits|closeActionPane|paneHasChanges"
+    r"\b(?:ActionPane|actionPane|paneUnits|closeActionPane|paneHasChanges)s?\b"
 )
 
 
@@ -42,7 +46,7 @@ def _function_body(text: str, name: str) -> str:
     while depth:
         depth += {"{": 1, "}": -1}.get(text[i], 0)
         i += 1
-    return text[match.end():i - 1]
+    return text[match.end() : i - 1]
 
 
 # --- the menu: ControlMenu.standardMenu --------------------------------------
@@ -73,7 +77,7 @@ def test_standard_menu_has_appearance_row() -> None:
 @pytest.mark.parametrize("page", PAGES)
 def test_page_uses_page_appearance(page: str) -> None:
     text = _source(page)
-    part = text[text.index("PageAppearance {"):]
+    part = text[text.index("PageAppearance {") :]
     part = part[: part.index("}")]
     assert "id: _appear" in part
     assert "pageKey:" in part and "buttonName:" in part

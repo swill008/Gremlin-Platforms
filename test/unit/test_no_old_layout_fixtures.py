@@ -21,7 +21,13 @@ that the OSC `source.actions` form still uses, is NOT scanned, 16 S290):
     `<negative-actions`, `<single-actions`, `<double-actions`,
     `<output1-actions`, `<output2-actions`, `<lower-actions`, `<upper-actions`,
     `<short-actions`, `<long-actions`, and `<chain-0`, `<chain-1`, ...
-  G a profile root of version 14, 15 or 16, plain or `\\"`-escaped in a string.
+  G a profile root of version 14, 15 or 16, plain or `\\"`-escaped in a string
+    (up to two backslashes); C also matches the escaped `&lt;action-id&gt;`.
+  H the code name `RootAction` / `rootAction...` (program code that still names
+    the old root is a cleanup item, not an exception).
+  JSON keys: any quoted key that the converter's own OLD_KEYS list names
+    (`"rootAction"`, `"true-actions":`, ...), read from
+    native/crates/core/tests/convert_fixtures.rs, not copied.
 
 Scanned: every tracked file under native/, test/, tools/, action_plugins/ and
 qml/, the members of `.gmap` and `.zip` files and the content of `.gz` files.
@@ -32,7 +38,10 @@ Exceptions are a NAMED list, each by path, nothing implied by "their tests and
 testdata": (i) the OT-8 program files, each by path as the OT-8 row of
 claude/todo.md names it (they hold the detection literals), and the test fails
 if a listed path is no longer in that row, so the allowance goes when OT-8 goes;
-(ii) the files kept old on purpose for the converter's tests; (iii) this file.
+(ii) the test files that hold the old layout on purpose to test the conversion
+(OT8_TEST_FILES, each with its reason; they go with OT-8, so each is also named in
+the OT-8 row, and each must still hold an old mark); (iii) the files kept old on
+purpose that stay (the converter's own tests, the refusals); (iv) this file.
 The tests, tests/ folders and testdata/ of an OT-8 program file are NOT exempt:
 they are fixtures to convert.
 
@@ -62,11 +71,41 @@ _LIST_TAGS = (
 PATTERNS: dict[str, re.Pattern[str]] = {
     "A <root-action": re.compile(r"<root-action\b"),
     "B <action-configuration": re.compile(r"<action-configuration\b"),
-    "C <action-id>": re.compile(r"<action-id>"),
+    "C <action-id>": re.compile(r"(?:<|&lt;)action-id(?:>|&gt;)"),
     "D root_action": re.compile(r"\broot_action\b"),
     "E old list tag": re.compile(rf"<(?:(?:{_LIST_TAGS})-actions|chain-\d+)\b"),
-    "G profile version 14-16": re.compile(r'<profile\b[^<>]*?\bversion=\\?"1[456]\\?"'),
+    "G profile version 14-16": re.compile(
+        r'<profile\b[^<>]*?\bversion=\\{0,2}"1[456]\\{0,2}"'
+    ),
+    # The code name of the old root (`RootAction`, `"rootActionId"`). A hit in program
+    # code is old-layout naming for the cleanup, not an exception.
+    "H RootAction": re.compile(r"\b[Rr]ootAction"),
 }
+
+# The JSON keys of the old layout come from ONE list: the converter's own OLD_KEYS
+# (compared lower case, with `-` and `_` left out). It is parsed here, not copied.
+CONVERTER_TESTS = scan.ROOT / "native/crates/core/tests/convert_fixtures.rs"
+_QUOTED_KEY = re.compile(r'\\?"([A-Za-z0-9_-]+)\\?"\s*:')
+
+
+def _old_keys() -> frozenset[str]:
+    body = re.search(
+        r"const OLD_KEYS: \[&str; \d+\] = \[(.*?)\];",
+        scan.read(CONVERTER_TESTS),
+        re.DOTALL,
+    )
+    assert body, "convert_fixtures.rs no longer has `const OLD_KEYS`"
+    return frozenset(re.findall(r'"(\w+)"', body.group(1)))
+
+
+def _key_hits(masked: str) -> list[tuple[int, str]]:
+    keys = _old_keys()
+    return [
+        (scan.line_of(masked, m.start()), m.group(1))
+        for m in _QUOTED_KEY.finditer(masked)
+        if m.group(1).replace("-", "").replace("_", "").lower() in keys
+    ]
+
 
 # (i) The OT-8 program files, as the OT-8 row of claude/todo.md names them. A path
 # ending in "/" is a folder (the row's `converter/**`).
@@ -94,9 +133,30 @@ OT8_PROGRAM_FILES = (
     "native/crates/ui/src/main_window/backend/profile_files.rs",
     "qml/help/update_files.js",
 )
-# (ii) Kept old on purpose: the converter's own tests and the reader tests of the
-# refusals (WAVE1-PC-BLOCKERS). `tests_v17.rs` holds the "only version 17" refusal,
-# which stays after OT-8.
+# (ii) Test files that hold the old layout on purpose, to test the conversion itself
+# (08 S145, S146; 16 S302): path -> why. They go with OT-8, so each is also named in
+# the OT-8 row of claude/todo.md, and each must still hold an old mark (else it is
+# converted and comes off this list).
+OT8_TEST_FILES: dict[str, str] = {
+    "native/crates/core/src/profile_diff/tests.rs": (
+        "08 S146: the diff of an old-layout file is refused with the old-layout answer"
+    ),
+    "native/crates/app/src/history_host/tests.rs": (
+        "08 S145, 16 S302: an old History entry is shown and restored converted"
+    ),
+    "native/crates/core/src/history/tests.rs": (
+        "an old History entry's text is converted when described and restored"
+    ),
+    "test/golden_files/history_describe.json": (
+        "expected output of describing old History entries"
+    ),
+    "test/golden_files/history_window_backend_expected.json": (
+        "expected output of the History window for an old entry"
+    ),
+}
+# (iii) Kept old on purpose and staying: the converter's own tests and the reader
+# tests of the refusals (WAVE1-PC-BLOCKERS). `tests_v17.rs` holds the "only version
+# 17" refusal, which stays after OT-8.
 KEPT_OLD_ON_PURPOSE = (
     "native/crates/core/src/converter/",
     "native/crates/core/tests/convert_fixtures.rs",
@@ -105,14 +165,16 @@ KEPT_OLD_ON_PURPOSE = (
     "native/crates/core/src/stores/tests/pack_layout.rs",
     "native/crates/core/src/profile_xml/tests_v17.rs",
 )
-# (iii) This guard quotes the patterns.
+# (iv) This guard quotes the patterns.
 THIS_FILE = "test/unit/test_no_old_layout_fixtures.py"
 
 TODO = scan.ROOT / "claude" / "todo.md"
 
 
 def _allowed(path: str) -> bool:
-    names = OT8_PROGRAM_FILES + KEPT_OLD_ON_PURPOSE + (THIS_FILE,)
+    names = (
+        OT8_PROGRAM_FILES + tuple(OT8_TEST_FILES) + KEPT_OLD_ON_PURPOSE + (THIS_FILE,)
+    )
     return any(path == n or (n.endswith("/") and path.startswith(n)) for n in names)
 
 
@@ -150,7 +212,7 @@ def _hits(name: str, text: str) -> list[str]:
         f"{name}:{scan.line_of(masked, m.start())}: {label}"
         for label, pattern in PATTERNS.items()
         for m in pattern.finditer(masked)
-    ]
+    ] + [f"{name}:{n}: old JSON key {key}" for n, key in _key_hits(masked)]
 
 
 def _decode(data: bytes) -> str | None:
@@ -226,7 +288,7 @@ def test_every_ot8_program_file_is_named_in_the_ot8_row() -> None:
     # The allowance goes when OT-8 goes: a path that left the row (or was renamed)
     # fails here, and the entry comes out of OT8_PROGRAM_FILES.
     row = _ot8_row()
-    for name in OT8_PROGRAM_FILES:
+    for name in OT8_PROGRAM_FILES + tuple(OT8_TEST_FILES):
         cited = name + "**" if name.endswith("/") else name
         assert f"`{cited}`" in row, (
             f"{name} is not named in the OT-8 row of claude/todo.md"
@@ -235,10 +297,27 @@ def test_every_ot8_program_file_is_named_in_the_ot8_row() -> None:
 
 def test_every_named_exception_exists() -> None:
     # A stale name would silently allow a future file of that name.
-    for name in OT8_PROGRAM_FILES + KEPT_OLD_ON_PURPOSE + (THIS_FILE,):
+    names = OT8_PROGRAM_FILES + tuple(OT8_TEST_FILES) + KEPT_OLD_ON_PURPOSE
+    for name in names + (THIS_FILE,):
         assert (scan.ROOT / name).exists(), (
             f"{name} is gone: drop it from the exceptions"
         )
+
+
+def test_every_old_test_file_still_holds_an_old_mark() -> None:
+    # A test file that was converted comes off OT8_TEST_FILES: a stale name would
+    # silently allow a future old fixture in it.
+    for name, why in OT8_TEST_FILES.items():
+        assert why, f"{name} has no reason"
+        assert _scan_file(scan.ROOT / name), (
+            f"{name} holds no old-layout mark any more: drop it from OT8_TEST_FILES"
+        )
+
+
+def test_the_old_keys_are_read_from_the_converters_list() -> None:
+    keys = _old_keys()
+    assert len(keys) == 16
+    assert {"rootaction", "trueactions", "output2actions"} <= keys
 
 
 def test_the_scan_reads_the_tree() -> None:
@@ -277,6 +356,14 @@ def test_the_converter_files_are_exempt_but_their_neighbours_are_not() -> None:
         '<profile version="16">',
         '<profile name="x" version="14">',
         'let t = "<profile version=\\"15\\">";',
+        'let t = "<profile version=\\\\"15\\\\">";',
+        "&lt;action-id&gt;abc&lt;/action-id&gt;",
+        "BaseProp::RootActionId",
+        '{"rootActionId": "abc"}',
+        '{"true-actions": []}',
+        '{"short_actions": 1}',
+        '{"Root_Action": 1}',
+        'let j = "{\\"falseActions\\": []}";',
     ],
 )
 def test_a_planted_old_shape_is_found(planted: str) -> None:
@@ -296,6 +383,9 @@ def test_a_planted_old_shape_is_found(planted: str) -> None:
         "<true-points/>",
         "let root_actions_count = 1;",
         "<root-actions-kept>",
+        '{"actions": []}',
+        '{"true-points": []}',
+        "let route_action_name = 1;",
     ],
 )
 def test_a_look_alike_is_left_alone(fine: str) -> None:
