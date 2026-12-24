@@ -810,6 +810,9 @@ pub(crate) struct ProgramLibrary {
     pub(crate) library_owners: Arc<AppLibraryOwners>,
     /// Export / Import Device's owners.
     pub(crate) pack_owners: Arc<AppPackOwners>,
+    /// The Action Library's store (16 S170): B's and C's installs read it from here.
+    #[cfg_attr(not(test), allow(dead_code, reason = "B's and C's installs read it"))]
+    pub(crate) action_library: Arc<gremlin_core::action_library::ActionLibrary>,
 }
 
 /// What the Library is built over.
@@ -846,7 +849,7 @@ pub(crate) fn build(parts: LibraryParts<'_>) -> ProgramLibrary {
         parts.engine,
         parts.devices,
         Arc::clone(&parts.profile),
-        parts.version,
+        parts.version.clone(),
         Arc::clone(&parts.clock),
         Arc::clone(&parts.aliases),
         ProgramWires::new(
@@ -893,6 +896,14 @@ pub(crate) fn build(parts: LibraryParts<'_>) -> ProgramLibrary {
     let places = gremlin_core::file_refs::Places::new(
         &user.to_string_lossy(),
         &parts.folders.profiles_dir().to_string_lossy(),
+    );
+    // The Action Library's store (S2 A): beside the Device Library's folder, over the same places.
+    let action_library = crate::action_library_host::install_action_library(
+        parts.folders,
+        &parts.version,
+        places.clone(),
+        Arc::clone(&parts.notices),
+        Arc::clone(&parts.clock),
     );
     let library_owners = Arc::new(
         AppLibraryOwners::new(
@@ -968,6 +979,7 @@ pub(crate) fn build(parts: LibraryParts<'_>) -> ProgramLibrary {
         host,
         library_owners,
         pack_owners,
+        action_library,
     }
 }
 
