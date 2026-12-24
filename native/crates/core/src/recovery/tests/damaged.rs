@@ -153,3 +153,45 @@ fn the_keep_never_writes_over_an_unreadable_copy() {
     let _ = std::fs::remove_dir_all(dir);
     let _ = std::fs::remove_dir_all(dir2);
 }
+
+/// R1, the keep (the lead: "The keep never writes over a copy that hasn't been offered or
+/// deliberately set aside", with question 2 (a)): a crash's good copy that was never offered
+/// is kept aside as "<name> (kept <date time>).json", said in the log and the dialog, before
+/// the keep writes this session's copy; one that was offered (Not now) is replaced, as before.
+/// Old code: the keep wrote over the copy nobody was shown.
+#[test]
+fn the_keep_never_writes_over_a_copy_that_was_never_offered() {
+    let (dir, mut keeper) = on_disk();
+    let file = crashed_with(&keeper, R0);
+    keeper.tick(
+        1,
+        1,
+        Some(SEED),
+        || "<profile>new</profile>".into(),
+        Some("<profile/>"),
+    );
+    let stem = file.file_stem().unwrap().to_string_lossy().into_owned();
+    let aside = dir.join(format!("{stem} (kept 2026-12-11 103000).json"));
+    assert_eq!(std::fs::read(&aside).unwrap(), R0);
+    assert!(std::fs::read_to_string(&file).unwrap().contains("new"));
+    assert_eq!(
+        keeper.take_set_aside(),
+        [format!("A recovery copy was kept as {}.", aside.display())]
+    );
+    // Offered (and put off with Not now): this session's edits replace it, as 04 S94's keep does.
+    let (dir2, mut keeper2) = on_disk();
+    let file2 = crashed_with(&keeper2, R0);
+    assert!(keeper2.offer_for(Some(SEED)).is_some());
+    keeper2.tick(
+        1,
+        1,
+        Some(SEED),
+        || "<profile>new</profile>".into(),
+        Some("<profile/>"),
+    );
+    assert!(std::fs::read_to_string(&file2).unwrap().contains("new"));
+    assert_eq!(std::fs::read_dir(&dir2).unwrap().count(), 1);
+    assert!(keeper2.take_set_aside().is_empty());
+    let _ = std::fs::remove_dir_all(dir);
+    let _ = std::fs::remove_dir_all(dir2);
+}

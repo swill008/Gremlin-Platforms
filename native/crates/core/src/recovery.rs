@@ -125,6 +125,8 @@ pub struct ProfileRecovery {
     /// What the start's recovery dialog says of the copies kept aside and not yet handed over
     /// ([`Self::take_set_aside`], R2).
     set_aside: Mutex<Vec<String>>,
+    /// Copies [`Self::offer_for`] gave out: a keep may replace these (R1).
+    offered: Mutex<std::collections::HashSet<PathBuf>>,
 }
 
 impl ProfileRecovery {
@@ -144,6 +146,7 @@ impl ProfileRecovery {
             written: HashMap::new(),
             seen: None,
             set_aside: Mutex::new(Vec::new()),
+            offered: Mutex::new(std::collections::HashSet::new()),
         }
     }
 
@@ -243,12 +246,19 @@ impl ProfileRecovery {
     }
 
     fn write(&mut self, target: &Path, path: Option<&str>, text: String) -> bool {
-        // A copy this session didn't write is never written over unread (R2).
-        if !self.written.contains_key(target)
-            && self.fs.is_file(target)
-            && matches!(self.read_file(target), CopyRead::Unreadable)
-            && !self.keep_aside(target)
-        {
+        // A copy this session didn't write is never written over: one that can't be read (R2), or
+        // one never offered (R1), is kept aside first.
+        let aside = if self.written.contains_key(target) || !self.fs.is_file(target) {
+            None
+        } else {
+            match self.read_file(target) {
+                CopyRead::Missing => None,
+                CopyRead::Unreadable => Some(Aside::Unreadable),
+                CopyRead::Copy(_) if lock(&self.offered).contains(target) => None,
+                CopyRead::Copy(_) => Some(Aside::NotOffered),
+            }
+        };
+        if aside.is_some_and(|why| !self.keep_aside(target, why)) {
             ::log::warn!(
                 target: "system",
                 "The profile's recovery copy could not be written to {}.",
@@ -315,7 +325,7 @@ impl ProfileRecovery {
             CopyRead::Copy(copy) => Some(copy),
             CopyRead::Missing => None,
             CopyRead::Unreadable => {
-                self.keep_aside(&file);
+                self.keep_aside(&file, Aside::Unreadable);
                 None
             }
         }
@@ -351,7 +361,7 @@ impl ProfileRecovery {
     /// [`Self::take_set_aside`], in the start's recovery dialog: "A recovery copy couldn't be read
     /// and was kept as <file>.". It is never written over: when that name is taken, nothing is
     /// renamed. False when it wasn't moved.
-    fn keep_aside(&self, file: &Path) -> bool {
+    fn keep_aside(&self, file: &Path, why: Aside) -> bool {
         let stem = file
             .file_stem()
             .map(|s| s.to_string_lossy().into_owned())
@@ -362,14 +372,20 @@ impl ProfileRecovery {
                 "[year]-[month]-[day] [hour][minute][second]"
             ))
             .unwrap_or_default();
-        let aside = file.with_file_name(format!("{stem} (couldn't be read {stamp}).json"));
+        let aside = file.with_file_name(match why {
+            Aside::Unreadable => format!("{stem} (couldn't be read {stamp}).json"),
+            Aside::NotOffered => format!("{stem} (kept {stamp}).json"),
+        });
         if self.fs.is_file(&aside) || self.fs.rename(file, &aside).is_err() {
             return false;
         }
-        let said = format!(
-            "A recovery copy couldn't be read and was kept as {}.",
-            aside.display()
-        );
+        let said = match why {
+            Aside::Unreadable => format!(
+                "A recovery copy couldn't be read and was kept as {}.",
+                aside.display()
+            ),
+            Aside::NotOffered => format!("A recovery copy was kept as {}.", aside.display()),
+        };
         ::log::warn!(target: "system", "{said}");
         lock(&self.set_aside).push(said);
         true
@@ -388,6 +404,7 @@ impl ProfileRecovery {
             return None;
         }
         let (saved_at, _, replaced) = self.read(path)?;
+        lock(&self.offered).insert(self.file_for(path));
         let where_ = path.unwrap_or("");
         let name = if where_.is_empty() {
             "Untitled".to_string()
@@ -462,6 +479,15 @@ impl ProfileRecovery {
         self.seen = None;
         Some(built)
     }
+}
+
+/// Why a copy is kept aside ([`ProfileRecovery::keep_aside`]).
+#[derive(Clone, Copy)]
+enum Aside {
+    /// It can't be read (R2).
+    Unreadable,
+    /// A good copy no offer gave out, in the way of a keep (R1, question 2 (a)).
+    NotOffered,
 }
 
 /// What a copy's file holds, as [`ProfileRecovery::read`] reads it.
