@@ -311,12 +311,32 @@ impl Reporter for Kept {
 }
 
 /// The real input thread on the test clock, held in a call (as a stuck binding holds it).
+///
+/// Its heartbeat is stamped on a clock of its own (`beats`, as the program's is real time,
+/// `InputThread::with_heartbeat_clock`), stepped with the watchdog's clock but always before
+/// the input thread's beats of that second. The loop beats again a moment after each call has
+/// answered (`core::input_thread` `run_loop`), so a beat can land after the test has moved on.
+/// On the watchdog's own clock such a beat could come just after a step and before the check
+/// it wakes, and the stall's length would move by a second. On `beats` every beat between two
+/// steps is stamped the same time.
 struct HeldInput {
     clock: VirtualClock,
+    beats: VirtualClock,
     input: InputThread<u32>,
 }
 
 impl HeldInput {
+    fn on(clock: &VirtualClock) -> Self {
+        let beats = VirtualClock::starting_now();
+        let input =
+            InputThread::with_heartbeat_clock(Arc::new(clock.clone()), Arc::new(beats.clone()));
+        Self {
+            clock: clock.clone(),
+            beats,
+            input,
+        }
+    }
+
     /// Everything queued has run and the loop has beaten after it, at the clock's time now
     /// (a call's result is set a moment before the loop's own beat, so twice).
     fn beat_now(&self) {
@@ -342,9 +362,12 @@ impl HeldInput {
     }
 
     /// `seconds` one second at a time, the window thread beating; each step ends with the
-    /// watchdog back on its wait (a dump may take longer than the step waits for it).
+    /// watchdog back on its wait (a dump may take longer than the step waits for it). The
+    /// heartbeat's clock moves first, so a live input thread's beats of this second, a late one
+    /// of the second before among them, carry the time the watchdog checks at.
     fn run(&self, dog: &Watchdog, seconds: u32, input_alive: bool) {
         for _ in 0..seconds {
+            self.beats.step(Duration::from_secs(1));
             if input_alive {
                 self.beat_now();
             }
@@ -352,6 +375,19 @@ impl HeldInput {
             self.clock.step(Duration::from_secs(1));
             waiting(&self.clock);
         }
+    }
+
+    /// One second as [`run`](Self::run) with a live input thread, plus a beat that lands
+    /// after the watchdog's clock has moved and before the check that step wakes (the
+    /// watchdog's clock moves in two parts, the beat between them).
+    fn run_with_a_late_beat(&self, dog: &Watchdog) {
+        self.beats.step(Duration::from_secs(1));
+        self.beat_now();
+        dog.beat();
+        self.clock.step(Duration::from_millis(999));
+        self.beat_now();
+        self.clock.step(Duration::from_millis(1));
+        waiting(&self.clock);
     }
 }
 
@@ -363,7 +399,10 @@ const HOLD_LIMIT: Duration = Duration::from_secs(60);
 /// (over the test's tracer and window store): a real input thread held in a call for 7 s gives
 /// one "Input thread not responding for 5 s." dump with every thread's stack (the input
 /// thread's among them), then the recent events (the stall's own Window event in them) and the
-/// last known window state; once it is let go, one "Input thread responding again after 7 s".
+/// last known window state; once it is let go, one "Input thread responding again after 8 s":
+/// the watchdog's rule (watchdog.rs `check_input`) is the time from the last beat before the
+/// stall to the latest beat it reads, and the first check after the let-go (one second after
+/// the seventh held check) reads that second's beats.
 /// Both enter the Window events (area "Input thread"); trace.log has them only while Timing is
 /// on. A second stall gives a second dump. A stopped input thread writes nothing. Fails if the
 /// real input thread's heartbeat goes on while it is stuck (no dump), if a stall is reported
@@ -382,10 +421,7 @@ fn the_real_input_thread_held_in_a_call_gives_one_dump_per_stall_with_the_stacks
         warnings: Mutex::default(),
     });
     let dog = Watchdog::new(Arc::new(clock.clone()), kept.clone());
-    let held = HeldInput {
-        clock: clock.clone(),
-        input: InputThread::new(Arc::new(clock.clone())),
-    };
+    let held = HeldInput::on(&clock);
     held.input.start().unwrap();
     dog.watch_input(Arc::new(held.input.clone()));
     dog.apply_wanted(true);
@@ -442,13 +478,13 @@ fn the_real_input_thread_held_in_a_call_gives_one_dump_per_stall_with_the_stacks
     held.run(&dog, 1, true);
     assert_eq!(
         kept.warnings()[1..],
-        ["Input thread responding again after 7 s".to_owned()]
+        ["Input thread responding again after 8 s".to_owned()]
     );
     assert_eq!(
         window_events(&tracer),
         [
             "stall began: no heartbeat for 5 s".to_owned(),
-            "stall ended after 7 s".to_owned()
+            "stall ended after 8 s".to_owned()
         ]
     );
     assert_eq!(trace_events(&tracer), Vec::<String>::new(), "Timing is off");
@@ -473,13 +509,13 @@ fn the_real_input_thread_held_in_a_call_gives_one_dump_per_stall_with_the_stacks
     held.run(&dog, 1, true);
     assert_eq!(
         kept.warnings()[3..],
-        ["Input thread responding again after 6 s".to_owned()]
+        ["Input thread responding again after 7 s".to_owned()]
     );
     assert_eq!(
         trace_events(&tracer),
         [
             "Input thread not responding for 5 s.".to_owned(),
-            "Input thread responding again after 6 s".to_owned()
+            "Input thread responding again after 7 s".to_owned()
         ],
         "trace.log while Timing is on"
     );
@@ -492,6 +528,59 @@ fn the_real_input_thread_held_in_a_call_gives_one_dump_per_stall_with_the_stacks
         4,
         "nothing for a stopped input thread"
     );
+    dog.apply_wanted(false);
+}
+
+/// 01 S113: how long an input-thread stall is said to have lasted does not hang on when the
+/// loop's last beat lands. Two stalls of the real input thread, both held 7 s; the second ends
+/// with a beat forced in after the watchdog's clock moved and before its check (the beat the
+/// loop gives a moment after a call answers can land there). Both say "responding again after
+/// 8 s". Fails when the beats are stamped on the watchdog's own clock: the late beat makes the
+/// second "after 8 s" and the first "after 7 s".
+#[test]
+fn a_late_input_beat_does_not_change_how_long_the_stall_is_said_to_last() {
+    let clock = VirtualClock::starting_now();
+    let tracer = trace::Tracer::new(Arc::new(clock.clone()), None);
+    let windows: &'static window_state::WindowState = Box::leak(Box::new(
+        window_state::WindowState::new(tracer.clone(), Arc::new(|| "12:34:56".to_owned())),
+    ));
+    let kept = Arc::new(Kept {
+        program: ProgramReporter::over(Arc::new(clock.clone()), tracer.clone(), windows),
+        warnings: Mutex::default(),
+    });
+    let dog = Watchdog::new(Arc::new(clock.clone()), kept.clone());
+    let held = HeldInput::on(&clock);
+    held.input.start().unwrap();
+    dog.watch_input(Arc::new(held.input.clone()));
+    dog.apply_wanted(true);
+    waiting(&clock);
+    let ended = |kept: &Kept| -> Vec<String> {
+        kept.warnings()
+            .into_iter()
+            .filter(|w| w.starts_with("Input thread responding again"))
+            .collect()
+    };
+
+    held.run(&dog, 2, true);
+    let gate = held.hold();
+    held.run(&dog, 7, false);
+    gate.set();
+    held.run(&dog, 1, true);
+
+    held.run(&dog, 2, true);
+    let gate = held.hold();
+    held.run(&dog, 7, false);
+    gate.set();
+    held.run_with_a_late_beat(&dog);
+
+    assert_eq!(
+        ended(&kept),
+        [
+            "Input thread responding again after 8 s".to_owned(),
+            "Input thread responding again after 8 s".to_owned()
+        ]
+    );
+    assert!(held.input.stop(WAIT).unwrap());
     dog.apply_wanted(false);
 }
 
