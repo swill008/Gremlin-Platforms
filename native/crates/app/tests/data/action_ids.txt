@@ -334,7 +334,6 @@ editor.behavior.treatAs.button
 editor.behavior.treatAs.hat
 editor.binding.move
 editor.binding.remove
-editor.bindingAction
 editor.chain.add.sequence
 editor.chain.remove.sequence
 editor.changeMode.add.mode

@@ -65,14 +65,16 @@ QtObject {
             go()
             return true
         }
-        leaveDisplayThen(function() {
-            guardUnsavedChanges(function() {
-                // An old-layout file goes to the update window first (16 Q69).
-                loadProfileByPerson(path)
-                // Only once that file is the open profile (a file that
-                // didn't load leaves the old one, and its error).
-                if (_mainSearch.samePath(path, backend.profilePath()))
-                    Qt.callLater(go)
+        askBoxSettings(function() {
+            leaveDisplayThen(function() {
+                guardUnsavedChanges(function() {
+                    // An old-layout file goes to the update window first (16 Q69).
+                    loadProfileByPerson(path)
+                    // Only once that file is the open profile (a file that
+                    // didn't load leaves the old one, and its error).
+                    if (_mainSearch.samePath(path, backend.profilePath()))
+                        Qt.callLater(go)
+                })
             })
         })
         return true

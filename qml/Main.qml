@@ -415,15 +415,19 @@ ApplicationWindow {
         }
         var next = _afterDisplayLeave
         _afterDisplayLeave = null
-        if (!next)
-            return
-        // Box settings with changes not applied ask last (05 S26): Save or
-        // Discard goes on, Cancel stays where it was.
+        if (next)
+            next()
+    }
+
+    // Box settings with changes not applied ask Save / Discard / Cancel before Load, New and
+    // Quit (05 S26); Cancel stays where it was and nothing after it runs. With nothing open it
+    // goes on at once. Page switches never ask.
+    function askBoxSettings(proceed) {
         var editor = Helpers.windowOf("WindowBindingFlowEditor.qml")
         if (editor && typeof editor.guardSettings === "function")
-            editor.guardSettings(next, cancelDisplayLeave)
+            editor.guardSettings(proceed)
         else
-            next()
+            proceed()
     }
 
     function toggleRun() { return _mainRun.toggleRun() }
@@ -723,8 +727,7 @@ ApplicationWindow {
         id: _notificationDialog
     }
 
-    // The one locked-while-running rule (B5a, 06 S13): Run asks about
-    // open box settings only when it starts a Run.
+    // The one locked-while-running rule (B5a, 06 S13).
     readonly property EditLock _editLock: EditLock {}
 
     MainDialogs {

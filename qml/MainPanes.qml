@@ -22,11 +22,6 @@ QtObject {
         return _pageHost.oscPageLoader.item
     }
 
-    // The Keyboard page (CF-Q7).
-    function keyboardPane() {
-        return _pageHost.keyboardPageLoader.item
-    }
-
     // The pages that ask before a leave (Save / Discard / Cancel); its
     // leaveResolved() comes back to Main.qml's continueDisplayLeave.
     function leavePages() {

@@ -173,8 +173,10 @@ Item {
 
         onPicked: (file) => {
             if (backend)
-                mainWindow.leaveDisplayThen(function() {
-                    mainWindow.guardUnsavedChanges(function() { mainWindow.loadProfileByPerson(file) })
+                mainWindow.askBoxSettings(function() {
+                    mainWindow.leaveDisplayThen(function() {
+                        mainWindow.guardUnsavedChanges(function() { mainWindow.loadProfileByPerson(file) })
+                    })
                 })
         }
     }

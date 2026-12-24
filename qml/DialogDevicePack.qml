@@ -94,7 +94,6 @@ ApplicationWindow {
     property bool _reloading: false
     // One click, one import: set from the click until the import is done.
     property bool _importing: false
-    property bool _importStarted: false
     // Whether the message line shows the result of an action (Wrote..., imported,
     // restored): changing tab or refreshing keeps it.
     property bool _statusIsResult: false
@@ -145,13 +144,10 @@ ApplicationWindow {
         function onModeDeleted(name) { Qt.callLater(_win.refreshAll) }
     }
     // Coming back to the window reads everything again (a mode added, wires
-    // changed in the main window). A cancelled "Unsaved Changes" ends the
-    // import that was waiting for it.
+    // changed in the main window).
     onActiveChanged: {
         if (!active)
             return
-        if (_importing && !_importStarted)
-            _importing = false
         reloadDevices()
     }
 
@@ -636,18 +632,15 @@ ApplicationWindow {
         if (_importing)
             return
         _importing = true
-        _importStarted = false
         var chosen = JSON.parse(selectionJson())
         chosen.links = _warn.links.chosen
         // Read from the preview: the warning has closed by now.
         chosen.createLogical = (preview.missingLogical || []).length > 0 && _warn.createLogical.checked
         var target = _importPage.saveAs.text
         var url = fileUrl
-        _importStarted = true
         var info = _parse(_hw.importPack(url, target, JSON.stringify(chosen)))
         // A profile in the old layout is updated first (16 Q69): the import runs again once it is.
         if (info.old_layout === true) {
-            _importStarted = false
             _importing = false
             var main = Helpers.mainWindow()
             if (main)

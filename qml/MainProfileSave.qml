@@ -13,8 +13,10 @@ QtObject {
     // The open panes and drafts ask first, then the profile (01 S71), as
     // Load and Recent do.
     function requestNewProfile() {
-        leaveDisplayThen(function() {
-            guardUnsavedChanges(function() { backend.newProfile() }, false)
+        askBoxSettings(function() {
+            leaveDisplayThen(function() {
+                guardUnsavedChanges(function() { backend.newProfile() }, false)
+            })
         })
     }
 
@@ -66,9 +68,11 @@ QtObject {
     // it with recentProfileFailed instead of an error box.
     function loadRecent(file) {
         if (backend)
-            leaveDisplayThen(function() {
-                guardUnsavedChanges(function() {
-                    backend.loadRecentProfile(file)
+            askBoxSettings(function() {
+                leaveDisplayThen(function() {
+                    guardUnsavedChanges(function() {
+                        backend.loadRecentProfile(file)
+                    })
                 })
             })
     }
@@ -78,15 +82,18 @@ QtObject {
     function quitGremlin(restart, update) {
         if (_mainQuit.stopQuitForToolWindow())
             return
-        if (backend)
-            backend.setRestartOnExit(!!restart)
-        if (updater)
-            updater.setInstallOnExit(!!update)
-        // Panels and the Logical pane first, then the profile, then quit.
-        _quitPending = true
-        leaveDisplayThen(function() {
-            _quitPending = false
-            guardUnsavedChanges(_mainQuit.deactivateThenQuit, true)
+        // Box settings ask first, before the restart or install is armed: Cancel arms nothing.
+        askBoxSettings(function() {
+            if (backend)
+                backend.setRestartOnExit(!!restart)
+            if (updater)
+                updater.setInstallOnExit(!!update)
+            // Panels and the Logical pane first, then the profile, then quit.
+            _quitPending = true
+            leaveDisplayThen(function() {
+                _quitPending = false
+                guardUnsavedChanges(_mainQuit.deactivateThenQuit, true)
+            })
         })
     }
 

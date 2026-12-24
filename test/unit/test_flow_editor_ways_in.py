@@ -139,15 +139,27 @@ def test_the_window_has_its_key_and_the_update_window_is_not_ready() -> None:
     assert '"convert"' in commands
 
 
-# ---- Run and Load / New / Quit ask the editor about open settings (05 S26, answer 7 b) ----
+# ---- Run just runs; Load, New and Quit ask the editor about open settings (05 S26, answer 7 a) ----
 
 
-def test_run_and_the_leave_flow_ask_the_editors_settings_guard() -> None:
+def test_run_just_runs_and_load_new_quit_ask_the_editors_settings_guard() -> None:
     run = _qml("MainRun.qml")
-    assert 'Helpers.windowOf("WindowBindingFlowEditor.qml")' in run
-    assert "editor.guardSettings(run)" in run
+    assert "guardSettings" not in run and "windowOf" not in run
+    assert "backend.toggleActiveState()" in run
     main = _qml("Main.qml")
-    assert "editor.guardSettings(next, cancelDisplayLeave)" in main
+    assert "editor.guardSettings(proceed)" in main
+    # The question is not part of the page-switch flow (it would ask on every page change).
+    leave = main[main.index("function continueDisplayLeave"):main.index("function askBoxSettings")]
+    assert "guardSettings" not in leave
+    save = _qml("MainProfileSave.qml")
+    new = save[save.index("function requestNewProfile"):save.index("function saveCurrentProfile")]
+    recent = save[save.index("function loadRecent"):save.index("function quitGremlin")]
+    quit_ = save[save.index("function quitGremlin"):save.index("function guardUnsavedChanges")]
+    for body in (new, recent, quit_):
+        assert "askBoxSettings(" in body
+    # Cancel on Quit arms no restart or install: the guard comes before them.
+    assert quit_.index("askBoxSettings(") < quit_.index("setRestartOnExit")
+    assert "askBoxSettings(" in _qml("MainDialogs.qml")
 
 
 # ---- the pane code is gone (S54, S147: nothing opens in a pane any more) ----
