@@ -310,7 +310,17 @@ fn the_main_window_is_first_shown_at_its_saved_place_after_the_restore() {
             assert_eq!(window.shows.get(), 0, "the restore showed the window");
             // The command line, then the one show (the tray icon is there).
             let mut calls = BackendCalls::default();
-            process_cmd_args(&args, &dir, &config, None, &NoHub, &mut calls).unwrap();
+            process_cmd_args_after(
+                gremlin_core::trace::global(),
+                &args,
+                &dir,
+                &config,
+                None,
+                &NoHub,
+                &mut calls,
+                Closed::Clear,
+            )
+            .unwrap();
             assert_eq!(window.shows.get(), 0, "the command line showed the window");
             show_main_window(start_show(&args, to_tray, true), &mut window);
             let case = format!("{args:?} to tray {to_tray} maximized {maximized}");

@@ -15,7 +15,7 @@
 //!   any, the Update your files window opens first (or waits, for a start in the tray, S264) and
 //!   the command line, the update check and the once-only messages are its continuation (S268).
 //! * [`apply_hidhide_on_start`]: the saved HidHide setup, unless off-screen.
-//! * [`process_cmd_args`], [`announce_start_notices`]: after `Main.qml` loads, the command line
+//! * [`process_cmd_args_after`], [`announce_start_notices`]: after `Main.qml` loads, the command line
 //!   (`--profile`, `--enable`; S7-S10, S85) then the notices of the settings owner and the
 //!   folders owner (S11, S26, S126). The update check (S11) is the program's own call of the
 //!   Update model's `startup`. A command line `argparse` would refuse ends the start with its
@@ -368,54 +368,12 @@ pub(crate) fn last_profile(config: &Config, folders: Option<&DataFolders>) -> St
 /// profile opens instead; with no `--profile` the last profile opens. Then `--enable` starts Run.
 /// The window is not shown or minimized here: `--start-minimized` is the show step's
 /// ([`start_show`], S194). A call that fails ends the steps and the start (`Err`), as an exception
-/// does.
-#[cfg(test)]
-pub(crate) fn process_cmd_args(
-    args: &StartArgs,
-    launch_dir: &Path,
-    config: &Config,
-    folders: Option<&DataFolders>,
-    notices: &dyn NoticeHub,
-    window: &mut dyn StartWindow,
-) -> Result<(), StartupError> {
-    process_cmd_args_on(
-        gremlin_core::trace::global(),
-        args,
-        launch_dir,
-        config,
-        folders,
-        notices,
-        window,
-    )
-}
-
-/// [`process_cmd_args`] with the tracer that gets the `startup.profile` and `startup.run` steps
-/// (01 S230).
-#[cfg(test)]
-pub(crate) fn process_cmd_args_on(
-    tracer: &Tracer,
-    args: &StartArgs,
-    launch_dir: &Path,
-    config: &Config,
-    folders: Option<&DataFolders>,
-    notices: &dyn NoticeHub,
-    window: &mut dyn StartWindow,
-) -> Result<(), StartupError> {
-    process_cmd_args_after(
-        tracer,
-        args,
-        launch_dir,
-        config,
-        folders,
-        notices,
-        window,
-        Closed::Clear,
-    )
-}
-
-/// [`process_cmd_args_on`] after the update gate (16 S282; 01 S266): with [`Closed::NotNow`] the
-/// last profile is not opened (a new empty profile stays, the last-profile setting is not
-/// touched, and no Forget It question follows, because the profile did not fail).
+/// does. The tracer gets the `startup.profile` and `startup.run` steps (01 S230).
+///
+/// It runs after the update gate (16 S282; 01 S266): with [`Closed::NotNow`] the last profile is
+/// not opened (a new empty profile stays, the last-profile setting is not touched, and no Forget
+/// It question follows, because the profile did not fail); a start with no gate passes
+/// [`Closed::Clear`].
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn process_cmd_args_after(
     tracer: &Tracer,

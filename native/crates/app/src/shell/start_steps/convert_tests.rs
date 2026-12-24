@@ -334,13 +334,11 @@ fn update_action_priorities_keeps_shown_names_and_adds_wait_at_the_end() {
 }
 
 /// The start's call sites: the gate is called, and the command line, the update check and the
-/// once-only messages are what it holds (01 S268), in that order; the ungated `process_cmd_args`
-/// is not called from the program's start.
+/// once-only messages are what it holds (01 S268), in that order.
 #[test]
 fn the_programs_start_runs_everything_after_the_gate() {
     let install = include_str!("../program/install.rs");
     let at = |text: &str| install.find(text).unwrap_or_else(|| panic!("{text}"));
-    assert!(!install.contains("start_steps::process_cmd_args("));
     assert!(at("start_steps::process_cmd_args_after(") < at("invoke_json(updater, \"startup\""));
     assert!(at("invoke_json(updater, \"startup\"") < at("start_steps::announce_start_notices("));
     assert!(at("start_steps::announce_start_notices(") < at("start_steps::convert_gate("));
