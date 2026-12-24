@@ -11,7 +11,7 @@ use std::sync::{Arc, Mutex};
 
 use gremlin_core::flow_insert::outside::OutsideState;
 use gremlin_core::flow_insert::shared_edit::{SharedChange, SharedEdit};
-use gremlin_core::notices::NoticeHub;
+use gremlin_core::notices::{Notice, NoticeHub, Topic};
 use gremlin_core::profile_model::{LoadContext, PageRestore, ProfileModel, StepPlace};
 use gremlin_core::usages::UsageFacts;
 use gremlin_core::wiring::ObserverId;
@@ -514,4 +514,55 @@ fn the_status_bar_says_editing_box_and_value() {
         parsed(&ed.status_json())["selected"],
         "Selected: 3 boxes (Send OSC)"
     );
+}
+
+/// 05 S26, 3.10 l: a profileChanged that keeps the open value's box (the same profile, told
+/// again) leaves the editor open. Fails on the old code: `on_notice` cancelled it on every
+/// profileChanged.
+#[test]
+fn an_open_value_survives_a_profile_change_that_keeps_its_box() {
+    let env = env();
+    let mut ed = editor(&env);
+    assert_eq!(parsed(&ed.value_edit("osc1", "max"))["value"], "max");
+    ed.on_notice(&Notice::Plain(Topic::ProfileChanged));
+    assert_eq!(
+        ed.open_value().map(|open| open.box_id.as_str()),
+        Some("osc1")
+    );
+    assert_eq!(ed.value_set("osc1", "max", &json!(0.5), false), "");
+    assert_eq!(env.undo_label().as_deref(), Some("Edit Send OSC: Max"));
+}
+
+/// 05 S26, 3.10 l: the open value's box goes (another window deleted it), and the profileChanged
+/// that tells of it cancels the editor as Esc does. Its first half passes on the old code
+/// (it cancelled every time); the box that stays fails there.
+#[test]
+fn an_open_value_is_cancelled_when_its_box_goes() {
+    let env = env();
+    let mut ed = editor(&env);
+    let mut other = editor(&env);
+    assert_eq!(parsed(&ed.value_edit("osc1", "max"))["value"], "max");
+    assert_eq!(other.delete_box("osc1"), "");
+    ed.on_notice(&Notice::Plain(Topic::ProfileChanged));
+    assert!(ed.open_value().is_none());
+    // Another box's editor is not touched by the deletion of a box it doesn't use.
+    assert_eq!(parsed(&ed.value_edit("osc2", "max"))["value"], "max");
+    assert_eq!(other.delete_box("osc3"), "");
+    ed.on_notice(&Notice::Plain(Topic::ProfileChanged));
+    assert!(ed.open_value().is_some());
+}
+
+/// 05 S26, 3.10 l: another profile opens (Load, New) while a value is open, even one that has
+/// a box of the same id: the editor is cancelled as Esc does, nothing changed.
+#[test]
+fn an_open_value_is_cancelled_when_another_profile_opens() {
+    let env = env();
+    let mut ed = editor(&env);
+    assert_eq!(parsed(&ed.value_edit("osc1", "max"))["value"], "max");
+    env.with(|m| {
+        *m = ProfileModel::load(&profile(), None, &LoadContext::default()).expect("loads");
+    });
+    ed.on_notice(&Notice::Plain(Topic::ProfileChanged));
+    assert!(ed.open_value().is_none());
+    assert_eq!(env.undo_label(), None);
 }

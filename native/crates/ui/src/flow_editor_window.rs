@@ -1115,8 +1115,9 @@ impl FlowEditor {
                 // sentence (the guard before the load asked first, 05 S26). The box Before you
                 // insert closes as Cancel does.
                 let now = self.read(|m| m.id());
-                // An open value closes as Esc closes it (05 S26).
-                self.cancel_open_value();
+                // An open value closes as Esc closes it (05 S26) when another profile opened or
+                // its box went; one that keeps its box stays open (3.10 l).
+                self.cancel_open_value_on_profile_change();
                 if self.insert_profile().is_some_and(|p| Some(p) != now) {
                     self.cancel_insert_quietly();
                 }

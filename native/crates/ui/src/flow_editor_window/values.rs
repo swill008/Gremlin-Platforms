@@ -53,6 +53,8 @@ pub struct ValueEdit {
     pub editor: ValueEditor,
     /// Some for a shared item edited as one item (3.7): every box that uses it changes.
     pub shared: Option<SharedRef>,
+    /// The profile the editor was opened on (05 S26: another profile opening cancels it).
+    pub profile: Option<u64>,
 }
 
 /// A value named by a call: the box, its declared value, its shown text and, for a shared item,
@@ -392,11 +394,13 @@ impl FlowEditor {
                 shared = Some(item.clone());
             }
         }
+        let profile = self.read(|m| m.id());
         self.value_edit = Some(ValueEdit {
             box_id: found.box_id,
             key: found.value.key,
             editor: found.value.editor,
             shared,
+            profile,
         });
         self.refusal.clear();
         answer.to_string()
@@ -492,6 +496,21 @@ impl FlowEditor {
 
     /// The open value's box is no longer drawn (it was deleted, or its binding went): its editor
     /// closes as Esc does.
+    /// A profileChanged told with a value open (05 S26, 3.10 l): cancelled as Esc does only when
+    /// another profile opened (Load, New) or its box went; the same profile with the box still
+    /// drawn keeps it.
+    pub fn cancel_open_value_on_profile_change(&mut self) {
+        let Some(open) = &self.value_edit else {
+            return;
+        };
+        let opened_on = open.profile;
+        if self.read(|m| m.id()) != opened_on {
+            self.value_edit = None;
+            return;
+        }
+        self.drop_value_if_gone();
+    }
+
     pub fn drop_value_if_gone(&mut self) {
         let Some(open) = &self.value_edit else {
             return;
