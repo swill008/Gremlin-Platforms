@@ -6,6 +6,13 @@
 # (the lead fills it at the batch merge; an id is removed or renamed only by a spec change)
 about.openRepository
 about.openUpstream
+actionLibrary.delete
+actionLibrary.describe
+actionLibrary.duplicateToMine
+actionLibrary.filter
+actionLibrary.rename
+actionLibrary.select
+actionLibrary.showInFolder
 autoMapping.claimOutputs
 autoMapping.combine
 autoMapping.create
