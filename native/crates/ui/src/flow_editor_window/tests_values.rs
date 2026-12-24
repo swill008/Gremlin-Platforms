@@ -90,7 +90,8 @@ pub(super) fn profile() -> String {
     );
     format!(
         "<?xml version=\"1.0\" ?><profile version=\"17\"><inputs>{inputs}</inputs>\
-         <settings><startup-mode>Last Active</startup-mode></settings><library>{}{}{}{change_mode}{}{}{}\
+         <settings><startup-mode>Last Active</startup-mode>\
+         <macro-default-delay>0.05</macro-default-delay><macro-delay-source>options</macro-delay-source></settings><library>{}{}{}{change_mode}{}{}{}\
          </library><modes><mode>Default</mode><mode parent=\"Default\">Combat</mode></modes>\
          <scripts/><devices><device><device-id>{STICK}</device-id><device-name>Test Stick</device-name>\
          </device></devices></profile>",
