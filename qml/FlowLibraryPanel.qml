@@ -204,8 +204,8 @@ Item {
                     Drag.active: _rowArea.drag.active
                     Drag.dragType: Drag.Internal
                     Drag.keys: [_library.dragKey]
-                    Drag.hotSpot.x: Style.dp(12)
-                    Drag.hotSpot.y: height / 2
+                    // The drop lands where the pointer is: the hot spot is the press point
+                    // (set by _rowArea), and the ghost is kept with it under the pointer.
                     Rectangle {
                         anchors.fill: parent
                         visible: _rowArea.drag.active
@@ -249,6 +249,19 @@ Item {
                     drag.target: _win.editor.running || !_row.modelData.enabled ? null : _ghost
                     drag.threshold: Style.dp(6)
                     onClicked: _win.act("library.select", { row: _row.modelData.name })
+                    onPressed: (m) => {
+                        _ghost.Drag.hotSpot.x = m.x
+                        _ghost.Drag.hotSpot.y = m.y
+                    }
+                    // Qt moves drag.target from where the threshold was crossed, which leaves the
+                    // ghost behind the pointer: put its hot spot back under the pointer.
+                    onPositionChanged: (m) => {
+                        if (!drag.active)
+                            return
+                        var p = mapToItem(_ghost.parent, m.x, m.y)
+                        _ghost.x = p.x - _ghost.Drag.hotSpot.x
+                        _ghost.y = p.y - _ghost.Drag.hotSpot.y
+                    }
                     drag.onActiveChanged: {
                         if (!drag.active)
                             return
