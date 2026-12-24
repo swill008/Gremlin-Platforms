@@ -2,10 +2,12 @@
 
 //! `ControlLayoutModel`: the binding pages' shared base `QAbstractListModel` (05 S142).
 //! Every QML-facing name of the base is
-//! kept: the roles (`ROLES` order, `UserRole + 1 + index`, then the page's own), the signals
-//! `revisionChanged`, `groupsChanged`, `selectionChanged`, `paneModelChanged`, `paneLost`,
+//! kept except the pane's (16 S149: a binding is edited in the Binding Flow Editor, so no row holds a
+//! draft): the roles (`ROLES` order, `UserRole + 1 + index`, then the page's own), the signals
+//! `revisionChanged`, `groupsChanged`, `selectionChanged`,
 //! the properties `canUndo`, `canRedo`, `lastChange`, `undone`, `undoTip`, `redoTip`,
-//! `paneModel`, `parentCount`, `parentTitles`, `selectionLabel`, `groups` and the 30 slots.
+//! `parentCount`, `parentTitles`, `selectionLabel`, `groups`, the slots the pages share and the
+//! three row calls `editInFlow`, `insertKinds` and `insertItem` (16 S149).
 //! The page models (Logical, Keyboard, Device Bindings) are cxx-qt subclasses
 //! (`#[base = ControlLayoutModel]`) that [`install`](qobject::ControlLayoutModel::install)
 //! their page's [`LayoutDriver`]; the rules and the contract are in
@@ -25,8 +27,6 @@ pub mod qobject {
     unsafe extern "C++" {
         include!(<QtCore/QAbstractListModel>);
         type QAbstractListModel;
-        include!(<QtCore/QObject>);
-        type QObject;
 
         include!("cxx-qt-lib/qmodelindex.h");
         type QModelIndex = cxx_qt_lib::QModelIndex;
@@ -66,10 +66,6 @@ pub mod qobject {
         /// this is not the models' thread.
         #[cxx_name = "gremlin_ui_layout_notice"]
         fn layout_notice(name: &QString, a: &QString, b: &QString) -> bool;
-
-        /// The model's `QObject*` (the pane model's parent).
-        #[cxx_name = "gremlin_ui_layout_pane"]
-        fn layout_pane(address: usize) -> *mut QObject;
     }
 
     #[auto_cxx_name]
@@ -88,7 +84,6 @@ pub mod qobject {
         #[qproperty(QString, redo_tip, READ = get_redo_tip, NOTIFY = revision_changed)]
         #[qproperty(QString, selection_label, READ = get_selection_label, NOTIFY = selection_changed)]
         #[qproperty(QList_QVariant, groups, READ = get_groups, NOTIFY = groups_changed)]
-        #[qproperty(*mut QObject, pane_model, READ = get_pane_model, NOTIFY = pane_model_changed)]
         type ControlLayoutModel = super::ControlLayoutModelRust;
 
         #[qsignal]
@@ -97,10 +92,6 @@ pub mod qobject {
         fn groups_changed(self: Pin<&mut ControlLayoutModel>);
         #[qsignal]
         fn selection_changed(self: Pin<&mut ControlLayoutModel>);
-        #[qsignal]
-        fn pane_model_changed(self: Pin<&mut ControlLayoutModel>);
-        #[qsignal]
-        fn pane_lost(self: Pin<&mut ControlLayoutModel>);
 
         fn get_can_undo(self: &ControlLayoutModel) -> bool;
         fn get_can_redo(self: &ControlLayoutModel) -> bool;
@@ -112,7 +103,6 @@ pub mod qobject {
         fn get_redo_tip(self: &ControlLayoutModel) -> QString;
         fn get_selection_label(self: &ControlLayoutModel) -> QString;
         fn get_groups(self: &ControlLayoutModel) -> QList_QVariant;
-        fn get_pane_model(self: &ControlLayoutModel) -> *mut QObject;
 
         #[cxx_override]
         fn row_count(self: &ControlLayoutModel, parent: &QModelIndex) -> i32;
@@ -189,23 +179,18 @@ pub mod qobject {
         #[qinvokable]
         fn set_selection(self: Pin<&mut ControlLayoutModel>, keys: &QStringList);
         #[qinvokable]
-        fn begin_pane(
-            self: Pin<&mut ControlLayoutModel>,
-            parent_key: &QString,
-            sequence_index: i32,
-        ) -> i32;
-        #[qinvokable]
-        fn begin_new_action(self: Pin<&mut ControlLayoutModel>, parent_key: &QString) -> i32;
-        #[qinvokable]
-        fn pane_dirty(self: Pin<&mut ControlLayoutModel>) -> bool;
-        #[qinvokable]
-        fn commit_pane(self: Pin<&mut ControlLayoutModel>) -> i32;
-        #[qinvokable]
-        fn discard_pane(self: Pin<&mut ControlLayoutModel>);
-        #[qinvokable]
-        fn end_pane(self: Pin<&mut ControlLayoutModel>);
-        #[qinvokable]
         fn key_at(self: Pin<&mut ControlLayoutModel>, row: i32) -> QString;
+        /// The row's control as JSON `{device, control, mode}` for the Binding Flow Editor's
+        /// opener; "" for a group row (16 S149).
+        #[qinvokable]
+        fn edit_in_flow(self: Pin<&mut ControlLayoutModel>, row: i32) -> QString;
+        /// The kinds the row's input type offers, as JSON (`OfferedKinds`) (16 S134, S149).
+        #[qinvokable]
+        fn insert_kinds(self: Pin<&mut ControlLayoutModel>, row: i32) -> QString;
+        /// Inserts the kind `tag` as the row's next box, one step "Insert <action>"; "" when done,
+        /// else the refusal sentence (16 S134, S149).
+        #[qinvokable]
+        fn insert_item(self: Pin<&mut ControlLayoutModel>, row: i32, tag: &QString) -> QString;
 
         /// The engine's state as JSON text, for the test helper.
         #[qinvokable]
@@ -226,6 +211,8 @@ pub mod qobject {
             b: &QString,
         );
     }
+
+    impl cxx_qt::Threading for ControlLayoutModel {}
 
     #[auto_cxx_name]
     unsafe extern "RustQt" {
@@ -273,7 +260,7 @@ use std::pin::Pin;
 use std::rc::Rc;
 use std::sync::Arc;
 
-use cxx_qt::CxxQtType;
+use cxx_qt::{CxxQtType, Threading};
 use cxx_qt_lib::{
     QByteArray, QHash, QHashPair_i32_QByteArray, QList, QMap, QMapPair_QString_QVariant,
     QModelIndex, QString, QStringList, QVariant,
@@ -348,8 +335,6 @@ impl QtSink for ModelSink<'_> {
             BaseSignal::Revision => model.revision_changed(),
             BaseSignal::Groups => model.groups_changed(),
             BaseSignal::Selection => model.selection_changed(),
-            BaseSignal::PaneModel => model.pane_model_changed(),
-            BaseSignal::PaneLost => model.pane_lost(),
         }
     }
     fn page_signal(&mut self, name: &str) {
@@ -375,17 +360,6 @@ impl QtSink for ModelSink<'_> {
             host.actions_changed();
         }
     }
-    fn make_pane_model(&mut self) -> usize {
-        let address = std::ptr::from_ref::<qobject::ControlLayoutModel>(&self.model) as usize;
-        self.host
-            .as_ref()
-            .map_or(0, |host| host.make_pane_model(address))
-    }
-    fn drop_pane_model(&mut self, model: usize) {
-        if let Some(host) = &self.host {
-            host.drop_pane_model(model);
-        }
-    }
 }
 
 impl qobject::ControlLayoutModel {
@@ -395,14 +369,15 @@ impl qobject::ControlLayoutModel {
         driver: Rc<dyn LayoutDriver>,
         host: Arc<dyn LayoutHost>,
     ) {
-        // PLG-PANE-CHECK: a plugin's add is refused while any live model's pane has edits.
-        static CHECK: std::sync::Once = std::sync::Once::new();
-        CHECK.call_once(|| {
-            crate::plugins_port::install_pane_check(Arc::new(
-                crate::binding_pages::qt_base::any_pane_has_edits,
-            ));
-        });
-        crate::binding_pages::qt_base::register_live(&driver);
+        // A restore the model's Undo list plays (the editor's Undo, or the other page's) only
+        // queues; this wake runs it on the Qt thread, never inside the model's lock (D3).
+        // `queue` posts even from the Qt thread.
+        let thread = self.qt_thread();
+        driver.set_restore_wake(Some(Box::new(move || {
+            let _ = thread.queue(|model| {
+                model.call(BaseCall::RestoreQueued);
+            });
+        })));
         {
             let mut rust = self.as_mut().rust_mut();
             rust.driver = Some(driver);
@@ -483,10 +458,6 @@ impl qobject::ControlLayoutModel {
     }
     fn get_groups(&self) -> QList<QVariant> {
         list_value(&self.property(BaseProperty::Groups))
-    }
-    fn get_pane_model(&self) -> *mut qobject::QObject {
-        let pane = self.rust().driver.as_ref().map_or(0, |d| d.pane_model());
-        qobject::layout_pane(pane)
     }
 
     fn row_count(&self, _parent: &QModelIndex) -> i32 {
@@ -624,33 +595,21 @@ impl qobject::ControlLayoutModel {
     fn set_selection(self: Pin<&mut Self>, keys: &QStringList) {
         self.call(BaseCall::SetSelection(strings_of(keys)));
     }
-    fn begin_pane(self: Pin<&mut Self>, parent_key: &QString, sequence_index: i32) -> i32 {
-        int_of(&self.call(BaseCall::BeginPane(
-            parent_key.to_string(),
-            i64::from(sequence_index),
-        )))
-    }
-    fn begin_new_action(self: Pin<&mut Self>, parent_key: &QString) -> i32 {
-        int_of(&self.call(BaseCall::BeginNewAction(parent_key.to_string())))
-    }
-    fn pane_dirty(self: Pin<&mut Self>) -> bool {
-        self.call(BaseCall::PaneDirty).as_bool().unwrap_or(false)
-    }
-    fn commit_pane(self: Pin<&mut Self>) -> i32 {
-        int_of(&self.call(BaseCall::CommitPane))
-    }
-    fn discard_pane(self: Pin<&mut Self>) {
-        self.call(BaseCall::DiscardPane);
-    }
-    fn end_pane(self: Pin<&mut Self>) {
-        self.call(BaseCall::EndPane);
-    }
     fn key_at(self: Pin<&mut Self>, row: i32) -> QString {
         QString::from(
             self.call(BaseCall::KeyAt(i64::from(row)))
                 .as_str()
                 .unwrap_or(""),
         )
+    }
+    fn edit_in_flow(self: Pin<&mut Self>, row: i32) -> QString {
+        text_of(&self.call(BaseCall::EditInFlow(i64::from(row))))
+    }
+    fn insert_kinds(self: Pin<&mut Self>, row: i32) -> QString {
+        text_of(&self.call(BaseCall::InsertKinds(i64::from(row))))
+    }
+    fn insert_item(self: Pin<&mut Self>, row: i32, tag: &QString) -> QString {
+        text_of(&self.call(BaseCall::InsertItem(i64::from(row), tag.to_string())))
     }
 
     fn layout_state(&self) -> QString {
@@ -689,11 +648,9 @@ impl qobject::ControlLayoutModel {
     }
 }
 
-pub(crate) fn int_of(value: &Value) -> i32 {
-    value
-        .as_i64()
-        .and_then(|n| i32::try_from(n).ok())
-        .unwrap_or(0)
+/// A call's text answer ("" for none).
+fn text_of(value: &Value) -> QString {
+    QString::from(value.as_str().unwrap_or(""))
 }
 
 pub(crate) fn strings_of(list: &QStringList) -> Vec<String> {

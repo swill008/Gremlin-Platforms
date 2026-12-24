@@ -192,12 +192,6 @@ impl QtSink for LogicalSink<'_> {
     fn actions_changed(&mut self) {
         self.base.actions_changed();
     }
-    fn make_pane_model(&mut self) -> usize {
-        self.base.make_pane_model()
-    }
-    fn drop_pane_model(&mut self, model: usize) {
-        self.base.drop_pane_model(model);
-    }
 }
 
 impl cxx_qt::Initialize for qobject::LogicalLayoutModel {

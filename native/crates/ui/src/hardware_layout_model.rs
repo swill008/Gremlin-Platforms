@@ -2,12 +2,11 @@
 
 //! `HardwareLayoutModel`: the Device Bindings page's row model (05 S121-S131, S142), made by QML (`HardwareLayoutModel {}`,
 //! `import Gremlin.Backend`). A subclass of [`ControlLayoutModel`](crate::control_layout_model):
-//! the roles, the rows, Undo, the pane and the 30 base slots are the base's; this file adds the
-//! page's own names, all kept: the properties `guid`, `deviceName`, `actionType`,
-//! `typeFilterNames`, `typeFilterKeys`, `destChoices`, `paneKey`, the signals `deviceChanged`,
-//! `filtersChanged`, `paneChanged` and the slots `setDevice`, `setActionFilters`, `reload`,
-//! `canDelete`, `deleteAction` (the pane's input is not deleted), `deleteActions`,
-//! `keyForDeviceIndex` and `commitPane` (tells the other views the input changed).
+//! the roles, the rows, Undo, the row calls and the shared base slots are the base's; this file adds the
+//! page's own names: the properties `guid`, `deviceName`, `actionType`,
+//! `typeFilterNames`, `typeFilterKeys`, `destChoices`, the signals `deviceChanged`,
+//! `filtersChanged` and the slots `setDevice`, `setActionFilters`, `reload`,
+//! `canDelete`, `deleteAction`, `deleteActions` and `keyForDeviceIndex`.
 //!
 //! The page's rules are [`HardwarePage`] over [`RustHardwareBackend`], one backend per model
 //! (made by the program's makers, [`crate::layout_pages`]). The program's notices reach the model through the one hub every
@@ -50,15 +49,12 @@ pub mod qobject {
         #[qproperty(QList_QVariant, type_filter_names, READ = get_type_filter_names, CONSTANT)]
         #[qproperty(QList_QVariant, type_filter_keys, READ = get_type_filter_keys, CONSTANT)]
         #[qproperty(QList_QVariant, dest_choices, READ = get_dest_choices, NOTIFY = filters_changed)]
-        #[qproperty(QString, pane_key, READ = get_pane_key, NOTIFY = pane_changed)]
         type HardwareLayoutModel = super::HardwareLayoutModelRust;
 
         #[qsignal]
         fn device_changed(self: Pin<&mut HardwareLayoutModel>);
         #[qsignal]
         fn filters_changed(self: Pin<&mut HardwareLayoutModel>);
-        #[qsignal]
-        fn pane_changed(self: Pin<&mut HardwareLayoutModel>);
 
         fn get_guid(self: &HardwareLayoutModel) -> QString;
         fn set_guid(self: Pin<&mut HardwareLayoutModel>, guid: &QString);
@@ -68,7 +64,6 @@ pub mod qobject {
         fn get_type_filter_names(self: &HardwareLayoutModel) -> QList_QVariant;
         fn get_type_filter_keys(self: &HardwareLayoutModel) -> QList_QVariant;
         fn get_dest_choices(self: &HardwareLayoutModel) -> QList_QVariant;
-        fn get_pane_key(self: &HardwareLayoutModel) -> QString;
 
         #[qinvokable]
         fn reload(self: Pin<&mut HardwareLayoutModel>);
@@ -92,15 +87,6 @@ pub mod qobject {
         fn delete_actions(self: Pin<&mut HardwareLayoutModel>, parent_key: &QString) -> bool;
         #[qinvokable]
         fn key_for_device_index(self: Pin<&mut HardwareLayoutModel>, device_index: i32) -> QString;
-        #[qinvokable]
-        fn commit_pane(self: Pin<&mut HardwareLayoutModel>) -> i32;
-        /// The Sensitivity window's write as one Undo step (see `apply_edit`).
-        #[qinvokable]
-        fn apply_edit(
-            self: Pin<&mut HardwareLayoutModel>,
-            parent_key: &QString,
-            label: &QString,
-        ) -> bool;
         /// The page's device uuid text.
         #[qinvokable]
         fn device_uuid(self: &HardwareLayoutModel) -> QString;
@@ -138,9 +124,7 @@ use cxx_qt::casting::Upcast;
 use cxx_qt::CxxQtType;
 use cxx_qt_lib::{QList, QString, QVariant};
 
-use crate::backends::hardware_layout::{
-    forget_page_edit, register_page_edit, AnnouncedInputs, RustHardwareBackend,
-};
+use crate::backends::hardware_layout::{AnnouncedInputs, RustHardwareBackend};
 use crate::backends::layout_profile::RustLayoutProfile;
 use crate::binding_pages::control_layout::ControlLayout;
 use crate::binding_pages::hardware_layout::{HardwareBackend, HardwarePage, TYPE_FILTERS};
@@ -156,16 +140,6 @@ pub struct HardwareLayoutModelRust {
     inputs: AnnouncedInputs,
     /// True while this model emits `inputItemChanged`: its own listener ignores it.
     announcing: Cell<bool>,
-    /// This model's `QObject*` address in the pending-edit registry (0: none).
-    address: Cell<usize>,
-}
-
-impl Drop for HardwareLayoutModelRust {
-    fn drop(&mut self) {
-        if self.address.get() != 0 {
-            forget_page_edit(self.address.get());
-        }
-    }
 }
 
 impl cxx_qt::Initialize for qobject::HardwareLayoutModel {
@@ -185,18 +159,6 @@ impl cxx_qt::Initialize for qobject::HardwareLayoutModel {
             rust.driver = Some(driver.clone());
             rust.inputs = inputs;
         }
-        // The Sensitivity window sets this page's pending edit by the model's address.
-        let address = std::ptr::from_ref::<qobject::HardwareLayoutModel>(&*self) as usize;
-        self.rust().address.set(address);
-        let page = Rc::downgrade(&driver);
-        register_page_edit(
-            address,
-            Box::new(move |edit| {
-                if let Some(driver) = page.upgrade() {
-                    driver.read(|e| e.page.b.set_pending_edit(edit));
-                }
-            }),
-        );
         let layout_driver: Rc<dyn LayoutDriver> = driver;
         base(self).install(layout_driver, made.host);
     }
@@ -291,13 +253,6 @@ impl qobject::HardwareLayoutModel {
                 .unwrap_or_else(|| vec!["All devices".to_owned()]),
         )
     }
-    fn get_pane_key(&self) -> QString {
-        QString::from(
-            self.read(|e| e.pane_key_property())
-                .unwrap_or_default()
-                .as_str(),
-        )
-    }
 
     /// `setDevice`.
     fn apply_device(self: Pin<&mut Self>, guid: &str, device_name: &str) {
@@ -347,11 +302,6 @@ impl qobject::HardwareLayoutModel {
         )
     }
 
-    fn apply_edit(self: Pin<&mut Self>, parent_key: &QString, label: &QString) -> bool {
-        let (key, label) = (parent_key.to_string(), label.to_string());
-        self.slot("applyEdit", false, |e| e.apply_edit(&key, &label))
-    }
-
     fn device_uuid(&self) -> QString {
         QString::from(
             self.read(|e| e.page.store.device_uuid(&e.page.b))
@@ -382,11 +332,6 @@ impl qobject::HardwareLayoutModel {
             })
             .unwrap_or_default();
         QString::from(serde_json::Value::Array(items).to_string().as_str())
-    }
-
-    fn commit_pane(self: Pin<&mut Self>) -> i32 {
-        let index = self.slot("commitPane", 0, |e| e.commit_pane_announced());
-        i32::try_from(index).unwrap_or(0)
     }
 
     /// A slot that may raise: logged, the default returned (see `Driver::slot`).

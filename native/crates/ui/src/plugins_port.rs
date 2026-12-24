@@ -235,28 +235,6 @@ pub fn tell(event: PortEvent) {
     lock(&LISTENERS).retain(|listener| listener(event));
 }
 
-/// Whether an action pane has edits not yet applied (05 S31-S34): a plugin's change of the
-/// open profile waits until they are applied or discarded. The binding pages install it.
-pub type PaneCheck = Arc<dyn Fn() -> bool + Send + Sync>;
-
-static PANE_CHECK: RwLock<Option<PaneCheck>> = RwLock::new(None);
-
-/// Installs the pages' check; replaces an earlier one.
-pub fn install_pane_check(check: PaneCheck) {
-    *PANE_CHECK
-        .write()
-        .unwrap_or_else(std::sync::PoisonError::into_inner) = Some(check);
-}
-
-/// True when an action pane has edits not yet applied (false before a check is installed).
-pub fn pane_has_changes() -> bool {
-    let check = PANE_CHECK
-        .read()
-        .unwrap_or_else(std::sync::PoisonError::into_inner)
-        .clone();
-    check.is_some_and(|c| c())
-}
-
 #[cfg(test)]
 mod notice_tests {
     use super::*;

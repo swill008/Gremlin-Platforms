@@ -19,9 +19,6 @@ bool gremlin_ui_layout_emit(ControlLayoutModel& model, const QString& name);
 bool gremlin_ui_layout_emit_text(ControlLayoutModel& model, const QString& name,
                                  const QString& text);
 
-// The QObject* at `address` (0: none).
-QObject* gremlin_ui_layout_pane(std::size_t address);
-
 // Lists a page model (the base's `install`) so the program's change notices reach it at once.
 void gremlin_ui_layout_register(const ControlLayoutModel& model);
 

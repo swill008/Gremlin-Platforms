@@ -2,7 +2,7 @@
 
 //! `OscLayoutModel`: the OSC page's row model (09 S122, S134, S141, S145-S164), made by QML
 //! (`OscLayoutModel {}`, `import Gremlin.Backend`). A subclass of
-//! [`ControlLayoutModel`](crate::control_layout_model): the roles, rows, Undo, the pane and the 30
+//! [`ControlLayoutModel`](crate::control_layout_model): the roles, rows, Undo, the row calls and the
 //! base slots are the base's; this file adds the page's own names, all kept.
 //!
 //! The page's rules are [`OscPage`] over [`RustOscBackend`], one backend per model (made by the
