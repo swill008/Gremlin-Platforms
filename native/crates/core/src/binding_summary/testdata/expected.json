@@ -633,7 +633,7 @@
       [
        0,
        "4 actions",
-       "⚠ vJoy 1 Button 12, Xbox 360 Controller · B, Label pause & <15>, Combat"
+       "⚠ Gremlin vJoy 1 · Button 12, Xbox 360 Controller · B, Label pause & <15>, Combat"
       ]
      ],
      "note": "",
@@ -642,7 +642,7 @@
       [
        "map-to-vjoy",
        "Map to vJoy",
-       "⚠ vJoy 1 Button 12"
+       "⚠ Gremlin vJoy 1 · Button 12"
       ],
       [
        "map-to-xbox",
@@ -661,7 +661,7 @@
       ]
      ],
      "targets": [
-      "⚠ vJoy 1 Button 12",
+      "⚠ Gremlin vJoy 1 · Button 12",
       "Xbox 360 Controller · B",
       "Label pause & <15>",
       "Combat"
@@ -687,7 +687,7 @@
       [
        0,
        "6 actions",
-       "A + Right Control, Label ld-b & <6>, alert.wav, tool.exe, ⚠ vJoy 1 Button 12, Label macro & <25>"
+       "A + Right Control, Label ld-b & <6>, alert.wav, tool.exe, ⚠ Gremlin vJoy 1 · Button 12, Label macro & <25>"
       ]
      ],
      "note": "",
@@ -716,7 +716,7 @@
       [
        "map-to-vjoy",
        "Map to vJoy",
-       "⚠ vJoy 1 Button 12"
+       "⚠ Gremlin vJoy 1 · Button 12"
       ],
       [
        "macro",
@@ -729,7 +729,7 @@
       "Label ld-b & <6>",
       "alert.wav",
       "tool.exe",
-      "⚠ vJoy 1 Button 12",
+      "⚠ Gremlin vJoy 1 · Button 12",
       "Label macro & <25>"
      ],
      "types": [
@@ -1006,7 +1006,7 @@
       [
        0,
        "4 actions",
-       "Label hatbtn & <33>, ⚠ vJoy 1 Hat 2, Label ld-h & <8>, Xbox 360 Controller · DPad"
+       "Label hatbtn & <33>, ⚠ Gremlin vJoy 1 · Hat 2, Label ld-h & <8>, Xbox 360 Controller · DPad"
       ]
      ],
      "note": "",
@@ -1020,7 +1020,7 @@
       [
        "map-to-vjoy",
        "Map to vJoy",
-       "⚠ vJoy 1 Hat 2"
+       "⚠ Gremlin vJoy 1 · Hat 2"
       ],
       [
        "map-to-logical-device",
@@ -1035,7 +1035,7 @@
      ],
      "targets": [
       "Label hatbtn & <33>",
-      "⚠ vJoy 1 Hat 2",
+      "⚠ Gremlin vJoy 1 · Hat 2",
       "Label ld-h & <8>",
       "Xbox 360 Controller · DPad"
      ],
@@ -1097,7 +1097,7 @@
      "id": "f5380bc0-e5c4-525a-a2af-657080a53ac5",
      "summary": [
       "Map to vJoy",
-      "⚠ vJoy 1 Button 12"
+      "⚠ Gremlin vJoy 1 · Button 12"
      ]
     },
     {
@@ -1111,7 +1111,7 @@
      "id": "82a26537-8c7f-55fc-9b0d-34c6fe1e95e2",
      "summary": [
       "Map to vJoy",
-      "⚠ vJoy 1 Hat 2"
+      "⚠ Gremlin vJoy 1 · Hat 2"
      ]
     },
     {
@@ -1353,7 +1353,7 @@
       [
        0,
        "4 actions",
-       "⚠ vJoy 1 Button 12, Xbox 360 Controller · B, Label pause & <15>, Combat"
+       "⚠ vJoy 1 · Button 12, Xbox 360 Controller · B, Label pause & <15>, Combat"
       ]
      ],
      "note": "",
@@ -1362,7 +1362,7 @@
       [
        "map-to-vjoy",
        "Map to vJoy",
-       "⚠ vJoy 1 Button 12"
+       "⚠ vJoy 1 · Button 12"
       ],
       [
        "map-to-xbox",
@@ -1381,7 +1381,7 @@
       ]
      ],
      "targets": [
-      "⚠ vJoy 1 Button 12",
+      "⚠ vJoy 1 · Button 12",
       "Xbox 360 Controller · B",
       "Label pause & <15>",
       "Combat"
@@ -1407,7 +1407,7 @@
       [
        0,
        "6 actions",
-       "A + Right Control, Label ld-b & <6>, alert.wav, tool.exe, ⚠ vJoy 1 Button 12, Label macro & <25>"
+       "A + Right Control, Label ld-b & <6>, alert.wav, tool.exe, ⚠ vJoy 1 · Button 12, Label macro & <25>"
       ]
      ],
      "note": "",
@@ -1436,7 +1436,7 @@
       [
        "map-to-vjoy",
        "Map to vJoy",
-       "⚠ vJoy 1 Button 12"
+       "⚠ vJoy 1 · Button 12"
       ],
       [
        "macro",
@@ -1449,7 +1449,7 @@
       "Label ld-b & <6>",
       "alert.wav",
       "tool.exe",
-      "⚠ vJoy 1 Button 12",
+      "⚠ vJoy 1 · Button 12",
       "Label macro & <25>"
      ],
      "types": [
@@ -1658,7 +1658,7 @@
       [
        0,
        "6 actions",
-       "Label dual & <34>, Label merge & <35>, Xbox 360 Controller · Right Trigger, ⚠ vJoy 1 Z Axis, Label ld-a & <7>, Label delta-leaf-p & <24>"
+       "Label dual & <34>, Label merge & <35>, Xbox 360 Controller · Right Trigger, ⚠ vJoy 1 · Z Axis, Label ld-a & <7>, Label delta-leaf-p & <24>"
       ]
      ],
      "note": "",
@@ -1682,7 +1682,7 @@
       [
        "map-to-vjoy",
        "Map to vJoy",
-       "⚠ vJoy 1 Z Axis"
+       "⚠ vJoy 1 · Z Axis"
       ],
       [
        "map-to-logical-device",
@@ -1699,7 +1699,7 @@
       "Label dual & <34>",
       "Label merge & <35>",
       "Xbox 360 Controller · Right Trigger",
-      "⚠ vJoy 1 Z Axis",
+      "⚠ vJoy 1 · Z Axis",
       "Label ld-a & <7>",
       "Label delta-leaf-p & <24>"
      ],
@@ -1726,7 +1726,7 @@
       [
        0,
        "4 actions",
-       "Label hatbtn & <33>, ⚠ vJoy 1 Hat 2, Label ld-h & <8>, Xbox 360 Controller · DPad"
+       "Label hatbtn & <33>, ⚠ vJoy 1 · Hat 2, Label ld-h & <8>, Xbox 360 Controller · DPad"
       ]
      ],
      "note": "",
@@ -1740,7 +1740,7 @@
       [
        "map-to-vjoy",
        "Map to vJoy",
-       "⚠ vJoy 1 Hat 2"
+       "⚠ vJoy 1 · Hat 2"
       ],
       [
        "map-to-logical-device",
@@ -1755,7 +1755,7 @@
      ],
      "targets": [
       "Label hatbtn & <33>",
-      "⚠ vJoy 1 Hat 2",
+      "⚠ vJoy 1 · Hat 2",
       "Label ld-h & <8>",
       "Xbox 360 Controller · DPad"
      ],
@@ -1780,7 +1780,7 @@
       [
        0,
        "Map to vJoy",
-       "⚠ vJoy 1 Button 5"
+       "⚠ vJoy 1 · Button 5"
       ]
      ],
      "note": "",
@@ -1789,11 +1789,11 @@
       [
        "map-to-vjoy",
        "Map to vJoy",
-       "⚠ vJoy 1 Button 5"
+       "⚠ vJoy 1 · Button 5"
       ]
      ],
      "targets": [
-      "⚠ vJoy 1 Button 5"
+      "⚠ vJoy 1 · Button 5"
      ],
      "types": [
       "Map to vJoy"
@@ -1817,28 +1817,28 @@
      "id": "f5380bc0-e5c4-525a-a2af-657080a53ac5",
      "summary": [
       "Map to vJoy",
-      "⚠ vJoy 1 Button 12"
+      "⚠ vJoy 1 · Button 12"
      ]
     },
     {
      "id": "7073f0f2-99f8-5a73-9d3d-6369514a9ea7",
      "summary": [
       "Map to vJoy",
-      "⚠ vJoy 1 Z Axis"
+      "⚠ vJoy 1 · Z Axis"
      ]
     },
     {
      "id": "82a26537-8c7f-55fc-9b0d-34c6fe1e95e2",
      "summary": [
       "Map to vJoy",
-      "⚠ vJoy 1 Hat 2"
+      "⚠ vJoy 1 · Hat 2"
      ]
     },
     {
      "id": "8ea79b91-741e-5dce-8967-4493e33b4770",
      "summary": [
       "Map to vJoy",
-      "⚠ vJoy 1 Button 5"
+      "⚠ vJoy 1 · Button 5"
      ]
     },
     {
@@ -2378,7 +2378,7 @@
       [
        0,
        "6 actions",
-       "Label dual & <34>, Label merge & <35>, Xbox 360 Controller · Right Trigger, ⚠ vJoy 1 Z Axis, Label ld-a & <7>, Label delta-leaf-p & <24>"
+       "Label dual & <34>, Label merge & <35>, Xbox 360 Controller · Right Trigger, ⚠ vJoy 1 · Z Axis, Label ld-a & <7>, Label delta-leaf-p & <24>"
       ]
      ],
      "note": "",
@@ -2402,7 +2402,7 @@
       [
        "map-to-vjoy",
        "Map to vJoy",
-       "⚠ vJoy 1 Z Axis"
+       "⚠ vJoy 1 · Z Axis"
       ],
       [
        "map-to-logical-device",
@@ -2419,7 +2419,7 @@
       "Label dual & <34>",
       "Label merge & <35>",
       "Xbox 360 Controller · Right Trigger",
-      "⚠ vJoy 1 Z Axis",
+      "⚠ vJoy 1 · Z Axis",
       "Label ld-a & <7>",
       "Label delta-leaf-p & <24>"
      ],
@@ -2446,7 +2446,7 @@
       [
        0,
        "4 actions",
-       "Label hatbtn & <33>, ⚠ vJoy 1 Hat 2, Label ld-h & <8>, Xbox 360 Controller · DPad"
+       "Label hatbtn & <33>, ⚠ vJoy 1 · Hat 2, Label ld-h & <8>, Xbox 360 Controller · DPad"
       ]
      ],
      "note": "",
@@ -2460,7 +2460,7 @@
       [
        "map-to-vjoy",
        "Map to vJoy",
-       "⚠ vJoy 1 Hat 2"
+       "⚠ vJoy 1 · Hat 2"
       ],
       [
        "map-to-logical-device",
@@ -2475,7 +2475,7 @@
      ],
      "targets": [
       "Label hatbtn & <33>",
-      "⚠ vJoy 1 Hat 2",
+      "⚠ vJoy 1 · Hat 2",
       "Label ld-h & <8>",
       "Xbox 360 Controller · DPad"
      ],
@@ -2500,7 +2500,7 @@
       [
        0,
        "Map to vJoy",
-       "⚠ vJoy 1 Button 5"
+       "⚠ vJoy 1 · Button 5"
       ]
      ],
      "note": "",
@@ -2509,11 +2509,11 @@
       [
        "map-to-vjoy",
        "Map to vJoy",
-       "⚠ vJoy 1 Button 5"
+       "⚠ vJoy 1 · Button 5"
       ]
      ],
      "targets": [
-      "⚠ vJoy 1 Button 5"
+      "⚠ vJoy 1 · Button 5"
      ],
      "types": [
       "Map to vJoy"
@@ -2544,21 +2544,21 @@
      "id": "7073f0f2-99f8-5a73-9d3d-6369514a9ea7",
      "summary": [
       "Map to vJoy",
-      "⚠ vJoy 1 Z Axis"
+      "⚠ vJoy 1 · Z Axis"
      ]
     },
     {
      "id": "82a26537-8c7f-55fc-9b0d-34c6fe1e95e2",
      "summary": [
       "Map to vJoy",
-      "⚠ vJoy 1 Hat 2"
+      "⚠ vJoy 1 · Hat 2"
      ]
     },
     {
      "id": "8ea79b91-741e-5dce-8967-4493e33b4770",
      "summary": [
       "Map to vJoy",
-      "⚠ vJoy 1 Button 5"
+      "⚠ vJoy 1 · Button 5"
      ]
     },
     {
@@ -3261,7 +3261,7 @@
       [
        0,
        "8 actions",
-       "The quick brown fox jumps over the lazy , launcher.exe, Command, beep.wav, Macro, A, Mode, ⚠ vJoy 2 Button 9"
+       "The quick brown fox jumps over the lazy , launcher.exe, Command, beep.wav, Macro, A, Mode, ⚠ vJoy 2 · Button 9"
       ]
      ],
      "note": "",
@@ -3305,7 +3305,7 @@
       [
        "map-to-vjoy",
        "Map to vJoy",
-       "⚠ vJoy 2 Button 9"
+       "⚠ vJoy 2 · Button 9"
       ]
      ],
      "targets": [
@@ -3316,7 +3316,7 @@
       "Macro",
       "A",
       "Mode",
-      "⚠ vJoy 2 Button 9"
+      "⚠ vJoy 2 · Button 9"
      ],
      "types": [
       "Text to Speech",
@@ -3359,7 +3359,7 @@
      "id": "00000000-0000-4000-8000-000000000004",
      "summary": [
       "Map to vJoy",
-      "⚠ vJoy 2 Button 9"
+      "⚠ vJoy 2 · Button 9"
      ]
     },
     {
@@ -3818,7 +3818,7 @@
       [
        0,
        "3 actions",
-       "Sensitivity · Precision (Advanced): Button 5 (hold) · ⚠ vJoy 1 X Rotation"
+       "Sensitivity · Precision (Advanced): Button 5 (hold) · ⚠ Gremlin vJoy 1 · X Rotation"
       ]
      ],
      "note": "",
@@ -3837,13 +3837,13 @@
       [
        "map-to-vjoy",
        "Map to vJoy",
-       "⚠ vJoy 1 X Rotation"
+       "⚠ Gremlin vJoy 1 · X Rotation"
       ]
      ],
      "targets": [
       "Response Curve",
       "Axis Sensitivity",
-      "⚠ vJoy 1 X Rotation"
+      "⚠ Gremlin vJoy 1 · X Rotation"
      ],
      "types": [
       "Response Curve",
@@ -3905,7 +3905,7 @@
       [
        0,
        "2 actions",
-       "⚠ vJoy 1 Y Rotation, Axis Sensitivity"
+       "⚠ Gremlin vJoy 1 · Y Rotation, Axis Sensitivity"
       ]
      ],
      "note": "",
@@ -3914,7 +3914,7 @@
       [
        "map-to-vjoy",
        "Map to vJoy",
-       "⚠ vJoy 1 Y Rotation"
+       "⚠ Gremlin vJoy 1 · Y Rotation"
       ],
       [
        "axis-sensitivity",
@@ -3923,7 +3923,7 @@
       ]
      ],
      "targets": [
-      "⚠ vJoy 1 Y Rotation",
+      "⚠ Gremlin vJoy 1 · Y Rotation",
       "Axis Sensitivity"
      ],
      "types": [
@@ -4179,7 +4179,7 @@
       [
        0,
        "2 actions",
-       "⚠ vJoy 1 Z Rotation, Axis Sensitivity"
+       "⚠ Gremlin vJoy 1 · Z Rotation, Axis Sensitivity"
       ]
      ],
      "note": "",
@@ -4188,7 +4188,7 @@
       [
        "map-to-vjoy",
        "Map to vJoy",
-       "⚠ vJoy 1 Z Rotation"
+       "⚠ Gremlin vJoy 1 · Z Rotation"
       ],
       [
        "axis-sensitivity",
@@ -4197,7 +4197,7 @@
       ]
      ],
      "targets": [
-      "⚠ vJoy 1 Z Rotation",
+      "⚠ Gremlin vJoy 1 · Z Rotation",
       "Axis Sensitivity"
      ],
      "types": [
@@ -4269,7 +4269,7 @@
       [
        1,
        "Map to vJoy",
-       "⚠ vJoy 1 Slider 1"
+       "⚠ Gremlin vJoy 1 · Slider 1"
       ]
      ],
      "note": "Second",
@@ -4283,12 +4283,12 @@
       [
        "map-to-vjoy",
        "Map to vJoy",
-       "⚠ vJoy 1 Slider 1"
+       "⚠ Gremlin vJoy 1 · Slider 1"
       ]
      ],
      "targets": [
       "Axis Sensitivity",
-      "⚠ vJoy 1 Slider 1"
+      "⚠ Gremlin vJoy 1 · Slider 1"
      ],
      "types": [
       "Axis Sensitivity",
@@ -4412,7 +4412,7 @@
      "id": "f1547247-3224-4bed-b818-ef5ce848616f",
      "summary": [
       "Map to vJoy",
-      "⚠ vJoy 1 X Rotation"
+      "⚠ Gremlin vJoy 1 · X Rotation"
      ]
     },
     {
@@ -4468,7 +4468,7 @@
      "id": "9225c334-67f1-45f8-9b37-c20c1c660c76",
      "summary": [
       "Map to vJoy",
-      "⚠ vJoy 1 Y Rotation"
+      "⚠ Gremlin vJoy 1 · Y Rotation"
      ]
     },
     {
@@ -4615,7 +4615,7 @@
      "id": "168156df-c274-491a-9211-c2a474445f41",
      "summary": [
       "Map to vJoy",
-      "⚠ vJoy 1 Z Rotation"
+      "⚠ Gremlin vJoy 1 · Z Rotation"
      ]
     },
     {
@@ -4657,7 +4657,7 @@
      "id": "b6f7c22d-95e0-4496-916d-13da4bca7c0f",
      "summary": [
       "Map to vJoy",
-      "⚠ vJoy 1 Slider 1"
+      "⚠ Gremlin vJoy 1 · Slider 1"
      ]
     }
    ]
@@ -4715,7 +4715,7 @@
       [
        0,
        "3 actions",
-       "Sensitivity · Precision: Button 5 (hold) · ⚠ vJoy 1 Y Axis"
+       "Sensitivity · Precision: Button 5 (hold) · ⚠ vJoy 1 · Y Axis"
       ]
      ],
      "note": "",
@@ -4734,13 +4734,13 @@
       [
        "map-to-vjoy",
        "Map to vJoy",
-       "⚠ vJoy 1 Y Axis"
+       "⚠ vJoy 1 · Y Axis"
       ]
      ],
      "targets": [
       "Axis Sensitivity",
       "Axis Sensitivity",
-      "⚠ vJoy 1 Y Axis"
+      "⚠ vJoy 1 · Y Axis"
      ],
      "types": [
       "Axis Sensitivity",
@@ -4844,7 +4844,7 @@
       [
        1,
        "Map to vJoy",
-       "⚠ vJoy 1 Z Axis"
+       "⚠ vJoy 1 · Z Axis"
       ]
      ],
      "note": "",
@@ -4858,12 +4858,12 @@
       [
        "map-to-vjoy",
        "Map to vJoy",
-       "⚠ vJoy 1 Z Axis"
+       "⚠ vJoy 1 · Z Axis"
       ]
      ],
      "targets": [
       "Response Curve",
-      "⚠ vJoy 1 Z Axis"
+      "⚠ vJoy 1 · Z Axis"
      ],
      "types": [
       "Response Curve",
@@ -4885,7 +4885,7 @@
       [
        0,
        "3 actions",
-       "Sensitivity · Precision (Advanced): Button 5 (hold) · ⚠ vJoy 1 X Rotation"
+       "Sensitivity · Precision (Advanced): Button 5 (hold) · ⚠ vJoy 1 · X Rotation"
       ]
      ],
      "note": "",
@@ -4904,13 +4904,13 @@
       [
        "map-to-vjoy",
        "Map to vJoy",
-       "⚠ vJoy 1 X Rotation"
+       "⚠ vJoy 1 · X Rotation"
       ]
      ],
      "targets": [
       "Response Curve",
       "Axis Sensitivity",
-      "⚠ vJoy 1 X Rotation"
+      "⚠ vJoy 1 · X Rotation"
      ],
      "types": [
       "Response Curve",
@@ -4972,7 +4972,7 @@
       [
        0,
        "2 actions",
-       "⚠ vJoy 1 Y Rotation, Axis Sensitivity"
+       "⚠ vJoy 1 · Y Rotation, Axis Sensitivity"
       ]
      ],
      "note": "",
@@ -4981,7 +4981,7 @@
       [
        "map-to-vjoy",
        "Map to vJoy",
-       "⚠ vJoy 1 Y Rotation"
+       "⚠ vJoy 1 · Y Rotation"
       ],
       [
        "axis-sensitivity",
@@ -4990,7 +4990,7 @@
       ]
      ],
      "targets": [
-      "⚠ vJoy 1 Y Rotation",
+      "⚠ vJoy 1 · Y Rotation",
       "Axis Sensitivity"
      ],
      "types": [
@@ -5246,7 +5246,7 @@
       [
        0,
        "2 actions",
-       "⚠ vJoy 1 Z Rotation, Axis Sensitivity"
+       "⚠ vJoy 1 · Z Rotation, Axis Sensitivity"
       ]
      ],
      "note": "",
@@ -5255,7 +5255,7 @@
       [
        "map-to-vjoy",
        "Map to vJoy",
-       "⚠ vJoy 1 Z Rotation"
+       "⚠ vJoy 1 · Z Rotation"
       ],
       [
        "axis-sensitivity",
@@ -5264,7 +5264,7 @@
       ]
      ],
      "targets": [
-      "⚠ vJoy 1 Z Rotation",
+      "⚠ vJoy 1 · Z Rotation",
       "Axis Sensitivity"
      ],
      "types": [
@@ -5336,7 +5336,7 @@
       [
        1,
        "Map to vJoy",
-       "⚠ vJoy 1 Slider 1"
+       "⚠ vJoy 1 · Slider 1"
       ]
      ],
      "note": "Second",
@@ -5350,12 +5350,12 @@
       [
        "map-to-vjoy",
        "Map to vJoy",
-       "⚠ vJoy 1 Slider 1"
+       "⚠ vJoy 1 · Slider 1"
       ]
      ],
      "targets": [
       "Axis Sensitivity",
-      "⚠ vJoy 1 Slider 1"
+      "⚠ vJoy 1 · Slider 1"
      ],
      "types": [
       "Axis Sensitivity",
@@ -5395,7 +5395,7 @@
      "id": "0b8edb2a-dc11-425d-951b-e321e9fcc5b9",
      "summary": [
       "Map to vJoy",
-      "⚠ vJoy 1 Y Axis"
+      "⚠ vJoy 1 · Y Axis"
      ]
     },
     {
@@ -5472,14 +5472,14 @@
      "id": "696fbc7a-20de-4330-8694-07ea14565525",
      "summary": [
       "Map to vJoy",
-      "⚠ vJoy 1 Z Axis"
+      "⚠ vJoy 1 · Z Axis"
      ]
     },
     {
      "id": "f1547247-3224-4bed-b818-ef5ce848616f",
      "summary": [
       "Map to vJoy",
-      "⚠ vJoy 1 X Rotation"
+      "⚠ vJoy 1 · X Rotation"
      ]
     },
     {
@@ -5535,7 +5535,7 @@
      "id": "9225c334-67f1-45f8-9b37-c20c1c660c76",
      "summary": [
       "Map to vJoy",
-      "⚠ vJoy 1 Y Rotation"
+      "⚠ vJoy 1 · Y Rotation"
      ]
     },
     {
@@ -5682,7 +5682,7 @@
      "id": "168156df-c274-491a-9211-c2a474445f41",
      "summary": [
       "Map to vJoy",
-      "⚠ vJoy 1 Z Rotation"
+      "⚠ vJoy 1 · Z Rotation"
      ]
     },
     {
@@ -5724,7 +5724,7 @@
      "id": "b6f7c22d-95e0-4496-916d-13da4bca7c0f",
      "summary": [
       "Map to vJoy",
-      "⚠ vJoy 1 Slider 1"
+      "⚠ vJoy 1 · Slider 1"
      ]
     }
    ]

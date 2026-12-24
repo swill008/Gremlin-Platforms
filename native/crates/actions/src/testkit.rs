@@ -13,6 +13,21 @@ use gremlin_core::wiring::{
     Wiring,
 };
 
+/// A Run build as the readers' tests read it. A box whose settings can't be read is left out of
+/// the Run and the rest runs (16 S5); these tests are about the box's reader, so that box's
+/// reader error is the answer here, as the build's own error was before.
+pub fn strict(built: Result<Wiring>) -> Result<Wiring> {
+    let w = built?;
+    match w
+        .left_out()
+        .iter()
+        .find(|l| l.why == gremlin_core::wiring::LeftOutWhy::Unreadable)
+    {
+        Some(l) => Err(gremlin_core::error::GremlinError::profile(l.detail.clone())),
+        None => Ok(w),
+    }
+}
+
 /// The Test Stick of test/behaviour/profiles.
 pub const STICK: &str = "7e570001-0001-7e57-7e57-000000000001";
 

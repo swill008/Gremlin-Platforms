@@ -523,26 +523,38 @@ fn written_starts(text: &str) -> Result<HashSet<String>, ConvertError> {
         .collect())
 }
 
-/// The inputs the version 17 writer left out (none of their starts in `starts`, 04 S68) that had
-/// a name or an OSC uid: each one's name, or its control and uid (box review E-5).
+/// The inputs the version 17 writer left out (none of their starts in `starts`, 04 S68), every
+/// one, so none goes unsaid (16 S297): each one as the report sentence (16 S317; box review E-5).
 fn dropped_inputs(inputs: &[Input], starts: &HashSet<String>) -> Vec<String> {
     inputs
         .iter()
         .filter(|i| !i.bindings.iter().any(|b| starts.contains(&b.id)))
-        .filter_map(named_input)
+        .map(input_name)
         .collect()
 }
 
-/// The input's name, or its control and OSC uid; None when it has neither.
-fn named_input(input: &Input) -> Option<String> {
-    if !input.action_name.trim().is_empty() {
-        return Some(input.action_name.clone());
-    }
-    let uid = input.osc_uid.as_ref()?;
-    Some(format!(
-        "{} {} in mode {} (OSC uid {uid})",
-        input.input_type, input.input_id, input.mode
-    ))
+/// The report line for a dropped input, in the user's words (16 S317): "<control> in mode <mode>
+/// wasn't carried over, because none of its actions led anywhere." A named input is its name; a
+/// nameless one is its control (with its OSC uid when it has one), its first letter a capital.
+fn input_name(input: &Input) -> String {
+    let control = if input.action_name.trim().is_empty() {
+        let control = format!(
+            "{} {} in mode {}",
+            input.input_type, input.input_id, input.mode
+        );
+        match &input.osc_uid {
+            Some(uid) => format!("{control} (OSC uid {uid})"),
+            None => control,
+        }
+    } else {
+        input.action_name.clone()
+    };
+    let mut chars = control.chars();
+    let shown = match chars.next() {
+        Some(first) => first.to_uppercase().chain(chars).collect(),
+        None => control,
+    };
+    format!("{shown} wasn't carried over, because none of its actions led anywhere.")
 }
 
 /// The old profile root with its inputs and library replaced by the converted ones, version 17.

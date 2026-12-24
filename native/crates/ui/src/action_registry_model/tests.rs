@@ -12,7 +12,7 @@ const GOLDEN: &str = include_str!("../../../../../test/golden_files/action_regis
 /// heading's words added (fails today: no such model).
 #[test]
 fn kinds_json_has_every_kind_in_the_json_form() {
-    gremlin_actions::registry::install();
+    crate::binding_pages::testkit::ensure_registry();
     let have: Vec<Value> = serde_json::from_str(&kinds_json()).unwrap();
     let want: Vec<Value> = serde_json::from_str(GOLDEN).unwrap();
     assert_eq!(have.len(), want.len());

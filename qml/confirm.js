@@ -39,8 +39,11 @@ function _rootItem(host) {
     return item
 }
 
+// A window's questions are kept under its topmost item (_top), the one an
+// Item host finds: an ApplicationWindow host gives its contentItem, which is
+// not its root, so the same window is found whichever host is named.
 function isOpen(host) {
-    var root = _rootItem(host)
+    var root = _top(_rootItem(host))
     for (var i = 0; i < _open.length; ++i) {
         if (_open[i].root === root)
             return true
@@ -150,7 +153,7 @@ function ask(host, options) {
     if (!dialog)
         return null
     _seq++
-    _open.push({ root: root, dialog: dialog, title: String(opts.title || ""), seq: _seq })
+    _open.push({ root: _top(root), dialog: dialog, title: String(opts.title || ""), seq: _seq })
     var finish = function(fn) {
         _forget(dialog)
         dialog.destroy()

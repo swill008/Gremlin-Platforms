@@ -227,9 +227,9 @@ ColumnLayout {
         // Why a greyed Undo or Redo waits (05 S36): the Run first, else an open settings
         // dialog (the page's settingsOpen, the open profile's one fact).
         undoOffTip: _bar.locked ? Style.stopToEdit
-            : (!!_bar.layout && _bar.layout.settingsOpen ? "Close the box's settings to undo." : "")
+            : (!!_bar.layout && _bar.layout.settingsOpen ? Style.closeSettingsToUndo : "")
         redoOffTip: _bar.locked ? Style.stopToEdit
-            : (!!_bar.layout && _bar.layout.settingsOpen ? "Close the box's settings to redo." : "")
+            : (!!_bar.layout && _bar.layout.settingsOpen ? Style.closeSettingsToRedo : "")
         redoTip: _bar.layout ? _bar.layout.redoTip : ""
         lastChange: _bar.layout ? _bar.layout.lastChange : ""
         undone: _bar.layout ? _bar.layout.undone : ""

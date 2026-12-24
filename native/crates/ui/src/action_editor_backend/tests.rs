@@ -358,7 +358,7 @@ pub(crate) fn replay_with(
     setup: impl Fn(&RustEditorBackend),
     before: impl Fn(Handle, &Value),
 ) -> usize {
-    gremlin_actions::registry::install();
+    crate::binding_pages::testkit::ensure_registry();
     let expected: Value = serde_json::from_str(golden).unwrap();
     let mut model = fake::load("actions_all.xml");
     model.set_rules(Some(Arc::new(gremlin_actions::validity::rules())));
@@ -559,7 +559,7 @@ fn boxes() -> (Arc<FakePort>, RustEditorBackend) {
 
 /// A backend over this profile text.
 fn boxes_from(text: &str) -> (Arc<FakePort>, RustEditorBackend) {
-    gremlin_actions::registry::install();
+    crate::binding_pages::testkit::ensure_registry();
     let model = ProfileModel::load(
         text,
         None,
@@ -627,7 +627,7 @@ fn a_box_editor_opens_by_its_draft_and_gets_its_form_from_the_registry() {
 /// are no kind. Fails today: the hand lists keep Reference and Root.
 #[test]
 fn names_forms_and_icons_are_the_registrys() {
-    gremlin_actions::registry::install();
+    crate::binding_pages::testkit::ensure_registry();
     for d in gremlin_core::action_registry::all() {
         assert_eq!(display_name(d.tag), d.name, "{}", d.tag);
         assert_eq!(icon(d.tag), d.icon, "{}", d.tag);
@@ -860,5 +860,53 @@ fn an_unreached_box_has_no_behavior() {
             .base_get(reached, base_calls::BaseProp::ActionBehavior)
             .unwrap(),
         Some(json!("button"))
+    );
+}
+
+/// 05 S21 (the container warning, ACT-FB): the editor of a Chain, Double Tap, Smart Toggle, Split
+/// Axis or Tempo that has connections out never says it is empty, as its draft holds only the
+/// settings and the connections stay the box's; a Tempo with no connection out still says so.
+/// Fails today: the warning was read from the draft, which has no connections.
+#[test]
+fn an_editor_on_a_filled_container_never_says_it_is_empty() {
+    const EMPTY: &str = "There's nothing inside yet. Add an action, or this does nothing.";
+    let feedback = |port: &FakePort, backend: &RustEditorBackend, id: &str| {
+        let (_, handle) = editor(port, backend, id);
+        backend
+            .base_get(handle, base_calls::BaseProp::UserFeedback)
+            .unwrap()
+            .unwrap()
+    };
+    crate::binding_pages::testkit::ensure_registry();
+    let mut model = fake::load("actions_all.xml");
+    model.set_rules(Some(Arc::new(gremlin_actions::validity::rules())));
+    let port = Arc::new(FakePort::new(Some(model)));
+    let world = Arc::new(FakeWorld {
+        port: Arc::clone(&port),
+        facts: json!({}),
+        trace_on: Mutex::new(false),
+    });
+    let backend = RustEditorBackend::new(port.clone(), world);
+    for (id, kind) in [
+        ("1a1ca0b8-0bdc-5c04-ae13-ec5a48c3a112", "tempo"),
+        ("9cc1acc4-401b-575d-939a-1742f6db081a", "double-tap"),
+        ("dc2ec175-f89d-5e9b-bd7a-c9d64a92f369", "smart-toggle"),
+        ("30b0b50b-7349-5a0e-ad2d-d8b926a78168", "chain"),
+        ("9559311c-9caa-595c-97b1-c7c10921ac42", "split-axis"),
+    ] {
+        let (tag, out) = with_open(&*port, |m| {
+            let action = m.action(id).unwrap();
+            let out = gremlin_core::flow::xml::connections_of(action).len();
+            (action.attribute("type").unwrap_or_default().to_owned(), out)
+        })
+        .unwrap();
+        assert_eq!((tag.as_str(), out > 0), (kind, true), "{id}");
+        assert_eq!(feedback(&port, &backend, id), json!([]), "{kind}");
+    }
+    // The BOXES fixture's Tempo has no connection out.
+    let (port, backend) = boxes();
+    assert_eq!(
+        feedback(&port, &backend, TEMPO),
+        json!([{"type": 2, "message": EMPTY}])
     );
 }

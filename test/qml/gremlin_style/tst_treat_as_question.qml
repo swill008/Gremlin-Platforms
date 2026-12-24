@@ -82,7 +82,9 @@ TestCase {
     function test_the_question_names_connections_and_does_not_say_it_cannot_be_undone() {
         var w = make(2)
         w.behaviorRow.treatAs("button")
-        var dlg = Confirm._open[0].dialog
+        // The newest question: confirm.js is one library for the whole run,
+        // so an earlier case's question (its window gone) is still listed.
+        var dlg = Confirm._open[Confirm._open.length - 1].dialog
         var text = dlg.bodyText + "|" + dlg.lastLine
         verify(text.indexOf("2 connections it has now.") >= 0, text)
         verify(text.indexOf("can't be undone") < 0, text)

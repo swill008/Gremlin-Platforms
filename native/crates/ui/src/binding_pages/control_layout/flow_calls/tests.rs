@@ -54,7 +54,7 @@ fn starts(m: &ControlLayout<FakePage>, kind: InputType, id: i64) -> usize {
 /// "Insert <action>"; a second Insert connects after the first.
 #[test]
 fn insert_item_adds_one_step_and_makes_the_binding() {
-    gremlin_actions::registry::install();
+    crate::binding_pages::testkit::ensure_registry();
     let mut m = page(json!({}));
     let row = row_of(&m, "parent:button:3");
     let pushed = m.page.undo.pushed;

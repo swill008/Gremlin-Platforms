@@ -35,7 +35,7 @@ pub(crate) fn install(
         notices: Arc::clone(notices),
         devices: runtime.devices().cloned(),
         engine: runtime.engine().map(Arc::downgrade),
-        watches: live::Watches::new(gremlin_core::wiring::observers()),
+        watches: live::Watches::new(gremlin_core::wiring::observers(), live::program_sinks()),
     };
     gremlin_ui::backends::flow_editor::install(Arc::new(env));
 }

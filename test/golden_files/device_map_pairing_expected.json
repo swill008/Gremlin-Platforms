@@ -989,6 +989,30 @@
         ]
        ],
        [
+        "sends-output",
+        true,
+        "map-to-mouse",
+        [
+         "",
+         0,
+         0,
+         0,
+         ""
+        ]
+       ],
+       [
+        "uses-action",
+        true,
+        "map-to-mouse",
+        [
+         "",
+         0,
+         0,
+         0,
+         ""
+        ]
+       ],
+       [
         "reads-input",
         true,
         "",
@@ -2893,36 +2917,6 @@
         ]
        ]
       ]
-     ],
-     [
-      3,
-      3,
-      [
-       [
-        "reads-input",
-        true,
-        "",
-        [
-         "",
-         0,
-         0,
-         0,
-         ""
-        ]
-       ],
-       [
-        "runs-in-mode",
-        true,
-        "",
-        [
-         "",
-         0,
-         0,
-         0,
-         ""
-        ]
-       ]
-      ]
      ]
     ],
     "22222222-2222-4222-8222-222222222222": [
@@ -3424,7 +3418,7 @@
        [
         "uses-action",
         true,
-        "text-to-speech",
+        "play-sound",
         [
          "",
          0,
@@ -3436,7 +3430,7 @@
        [
         "uses-action",
         true,
-        "play-sound",
+        "text-to-speech",
         [
          "",
          0,

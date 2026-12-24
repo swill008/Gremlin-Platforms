@@ -170,7 +170,7 @@ fn the_dialog_and_the_notice_say_the_users_name_for_the_stick() {
 }
 
 #[test]
-fn delete_matches_python() {
+fn delete_matches_the_saved_answers() {
     let golden: Value = serde_json::from_str(GOLDEN).unwrap();
     let dir = root();
     let env = Env {

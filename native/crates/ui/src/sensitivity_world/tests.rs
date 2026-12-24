@@ -677,7 +677,7 @@ mod window {
     #[test]
     fn a_save_from_the_card_is_a_step_in_the_one_list() {
         let r = rig();
-        gremlin_actions::registry::install();
+        crate::binding_pages::testkit::ensure_registry();
         let inner = TestWorld::empty();
         inner.set_facts(ScenarioFacts::from_spec(&json!({}), &json!({})));
         let world = Arc::new(Card {

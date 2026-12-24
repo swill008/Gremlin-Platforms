@@ -1,0 +1,38 @@
+# ONE-TIME capture edit (job 69, checkpoint C): never committed to the test; with GOLDEN_CAPTURE=<file> the test
+# writes each step's effects, error, return, state and stick list instead of comparing (U1 a) reading).
+diff --git a/native/crates/ui/src/action_editors/condition/tests.rs b/native/crates/ui/src/action_editors/condition/tests.rs
+index 266d5371a..7b47393bd 100644
+--- a/native/crates/ui/src/action_editors/condition/tests.rs
++++ b/native/crates/ui/src/action_editors/condition/tests.rs
+@@ -237,6 +237,8 @@ fn texts(v: &Value) -> Vec<String> {
+ fn matches_the_python_model_step_by_step() {
+     let golden: Vec<Value> = serde_json::from_str(GOLDEN).expect("golden");
+     let mut steps = 0;
++    let capture = std::env::var("GOLDEN_CAPTURE").ok();
++    let mut cap: Vec<Value> = Vec::new();
+     for sc in &golden {
+         let label = sc["name"].as_str().unwrap();
+         let mut table = Table {
+@@ -366,6 +368,12 @@ fn matches_the_python_model_step_by_step() {
+                 other => panic!("unknown op {other}"),
+             };
+             let effects: Vec<String> = o.effects.iter().map(Effect::text).collect();
++            if capture.is_some() {
++                let error = o.result.err().map(|e| e.to_string());
++                cap.push(json!({"scenario": label, "n": n, "effects": effects, "error": error, "ret": ret, "state": e.state(&table), "connected": table.connected}));
++                steps += 1;
++                continue;
++            }
+             assert_eq!(effects, texts(&want["effects"]), "effects: {ctx}");
+             let error = o.result.err().map(|e| e.to_string());
+             assert_eq!(error.as_deref(), want["error"].as_str(), "error: {ctx}");
+@@ -379,6 +387,9 @@ fn matches_the_python_model_step_by_step() {
+             steps += 1;
+         }
+     }
++    if let Some(path) = capture {
++        std::fs::write(path, serde_json::to_string(&cap).unwrap()).unwrap();
++    }
+     assert!(steps > 400, "{steps} steps");
+ }
+ 

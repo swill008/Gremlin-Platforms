@@ -198,7 +198,7 @@ fn undo_greys_while_a_settings_dialog_is_open_and_while_running() {
 /// 16 S120: the row's small paths follow every change, Undo included.
 #[test]
 fn the_paths_role_follows_an_undo() {
-    gremlin_actions::registry::install();
+    crate::binding_pages::testkit::ensure_registry();
     let mut m = page();
     let row = |m: &ControlLayout<FakePage>| {
         m.rows()

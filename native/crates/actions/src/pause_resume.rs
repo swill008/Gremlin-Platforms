@@ -285,6 +285,6 @@ mod tests {
         let profile = read(&xml).unwrap();
         let mut factory = ActionFactory::new();
         register(&mut factory);
-        assert!(Wiring::build(&profile, &factory).is_err());
+        assert!(crate::testkit::strict(Wiring::build(&profile, &factory)).is_err());
     }
 }

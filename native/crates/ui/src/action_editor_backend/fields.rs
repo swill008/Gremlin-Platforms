@@ -684,7 +684,7 @@ mod tests {
     /// called `root` is left.
     #[test]
     fn the_fields_table_follows_the_registry() {
-        gremlin_actions::registry::install();
+        crate::binding_pages::testkit::ensure_registry();
         for (tag, _) in FIELDS {
             assert!(
                 gremlin_core::action_registry::get(tag).is_some(),

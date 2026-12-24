@@ -1,0 +1,63 @@
+# ONE-TIME capture edit (job 69, checkpoint C): never committed to the test; with GOLDEN_CAPTURE=<file> the test
+# writes every snapshot, and the checks, labels, links and roles instead of comparing, for the U1 a) regeneration (each changed leaf read by hand).
+diff --git a/native/crates/ui/src/health_window/tests.rs b/native/crates/ui/src/health_window/tests.rs
+index 39e09a9f3..02f3c1c69 100644
+--- a/native/crates/ui/src/health_window/tests.rs
++++ b/native/crates/ui/src/health_window/tests.rs
+@@ -443,6 +443,8 @@ fn run_op(win: &mut HealthWindow, be: &Fake, op: &Value, log: &mut Vec<Value>) -
+ fn the_window_matches_the_python_model() {
+     let expected: Value = serde_json::from_str(EXPECTED).unwrap();
+     let mut steps = 0;
++    let capture = std::env::var("GOLDEN_CAPTURE").ok();
++    let mut cap: Vec<Value> = Vec::new();
+     for scenario in expected["scenarios"].as_array().unwrap() {
+         let name = scenario["name"].as_str().unwrap();
+         let be = Fake::new(&scenario["config"], &scenario["rows"]);
+@@ -450,18 +452,30 @@ fn the_window_matches_the_python_model() {
+         let mut log = Vec::new();
+         let started = win.start(&be);
+         apply(&mut win, &started, &mut log);
+-        assert_eq!(snapshot(&win, &be), scenario["initial"], "{name}: initial");
++        if capture.is_some() {
++            cap.push(json!({"scenario": name, "initial": snapshot(&win, &be)}));
++        } else {
++            assert_eq!(snapshot(&win, &be), scenario["initial"], "{name}: initial");
++        }
+         for (i, step) in scenario["steps"].as_array().unwrap().iter().enumerate() {
+             log.clear();
+             let op = &step["op"];
+             let ret = run_op(&mut win, &be, op, &mut log);
+             let at = format!("{name}: step {i} {op}");
++            if capture.is_some() {
++                cap.push(json!({"scenario": name, "i": i, "ret": ret, "signals": log.clone(), "after": snapshot(&win, &be)}));
++                steps += 1;
++                continue;
++            }
+             assert_eq!(ret, step["ret"], "{at}: returned");
+             assert_eq!(Value::Array(log.clone()), step["signals"], "{at}: signals");
+             assert_eq!(snapshot(&win, &be), step["after"], "{at}: state");
+             steps += 1;
+         }
+     }
++    if let Some(path) = capture {
++        std::fs::write(format!("{path}.window"), serde_json::to_string(&cap).unwrap()).unwrap();
++    }
+     assert!(steps > 250, "{steps} steps");
+ }
+ 
+@@ -510,6 +524,15 @@ fn open_works_for_an_unplugged_device_with_a_module_and_says_so_for_one_without(
+ #[test]
+ fn checks_labels_links_and_roles_are_the_programs() {
+     let expected: Value = serde_json::from_str(EXPECTED).unwrap();
++    if let Ok(path) = std::env::var("GOLDEN_CAPTURE") {
++        let mut labels = serde_json::Map::new();
++        for name in core_health::CHECKS.iter().map(|c| c.to_string()).chain(expected["labels"].as_object().unwrap().keys().cloned()) {
++            labels.insert(name.clone(), json!(core_health::label(&name)));
++        }
++        let links: serde_json::Map<String, Value> = FIX_LINKS.iter().map(|(n, c)| (n.to_string(), json!(c))).collect();
++        let got = json!({"checks": core_health::CHECKS, "labels": labels, "fix_links": links, "role_names": roles()});
++        std::fs::write(format!("{path}.checks"), got.to_string()).unwrap();
++    }
+     let checks: Vec<&str> = expected["checks"]
+         .as_array()
+         .unwrap()

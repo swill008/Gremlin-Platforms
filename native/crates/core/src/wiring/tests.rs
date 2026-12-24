@@ -76,6 +76,14 @@ fn build_unfinished(_: &Element, _: &BuildContext<'_>) -> Result<Option<Box<dyn 
     Ok(None)
 }
 
+/// A known kind whose settings can't be read: its build fails, as a box's reader fails on a
+/// missing property (16 S5).
+fn build_unreadable(_: &Element, _: &BuildContext<'_>) -> Result<Option<Box<dyn Action>>> {
+    Err(crate::error::GremlinError::profile(
+        "A property named 'button-inverted' is missing",
+    ))
+}
+
 /// Doubles the value for the boxes after it (its one point, `out`).
 struct Doubler;
 
@@ -165,6 +173,7 @@ fn factory() -> ActionFactory {
     let mut f = ActionFactory::new();
     f.register("recorder", build_recorder);
     f.register("unfinished", build_unfinished);
+    f.register("unreadable", build_unreadable);
     f.register("doubler", build_doubler);
     f.register("switcher", build_switcher);
     f.register("echo", build_echo);

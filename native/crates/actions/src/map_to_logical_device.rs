@@ -501,10 +501,14 @@ mod tests {
                 root("s1", &["a1"]),
             ],
         );
-        let error = Wiring::build_with_logical_device(&p, &factory(&[register]), logical())
-            .err()
-            .expect("the build fails")
-            .to_string();
+        let error = crate::testkit::strict(Wiring::build_with_logical_device(
+            &p,
+            &factory(&[register]),
+            logical(),
+        ))
+        .err()
+        .expect("the build fails")
+        .to_string();
         assert!(
             error.contains("The saved value 'sideways' of 'axis-mode' isn't a known axis mode."),
             "{error}"

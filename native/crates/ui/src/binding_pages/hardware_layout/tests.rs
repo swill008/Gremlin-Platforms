@@ -326,6 +326,8 @@ fn run_op(m: &mut Model, op: &Value) -> Res<Value> {
             unit
         }
         "mode_deleted" => {
+            // The profile model deletes the mode first; the page only hears the notice.
+            m.page.b.base.delete_mode(&a(0));
             m.on_mode_deleted(&a(0));
             unit
         }
@@ -364,7 +366,7 @@ fn props(m: &Model) -> Value {
 }
 
 #[test]
-fn matches_the_python_device_bindings_page_step_by_step() {
+fn the_device_bindings_page_matches_the_saved_answers_step_by_step() {
     let mut g = golden();
     let mut steps_run = 0;
     for (si, sc) in g.scenarios().iter().enumerate() {
@@ -395,6 +397,36 @@ fn matches_the_python_device_bindings_page_step_by_step() {
         steps_run > 110,
         "the golden file holds the steps ({steps_run})"
     );
+}
+
+/// F1 probe (job 69 checkpoint C, the lead's call): in the recorded run
+/// delete_actions_pane_and_announce, step 16 deletes the mode Default; the steps of the one Undo
+/// list whose parts named it go (16 S91: "a step left with no part goes"), so the Undo at steps
+/// 20 and 21 must not put "Delete actions of Fire" / "... of Trigger" back into the deleted mode.
+/// Fails today (the fix goes to the Undo writer, at the one list's prune).
+#[test]
+fn a_deleted_mode_s_undo_steps_do_not_play_back_into_it() {
+    let g = golden();
+    let sc = g
+        .scenarios()
+        .into_iter()
+        .find(|s| s["name"] == "delete_actions_pane_and_announce")
+        .expect("the recorded run");
+    let log: Log = Rc::new(RefCell::new(Vec::new()));
+    let mut m = ControlLayout::new(HardwarePage::new(HFake::new(&sc["setup"], log.clone())));
+    m.rebuild();
+    let steps = sc["steps"].as_array().unwrap();
+    assert_eq!(
+        steps[16]["op"],
+        serde_json::json!({"op": "mode_deleted", "args": ["Default"]})
+    );
+    for (n, step) in steps.iter().enumerate().take(22) {
+        let _ = run_op(&mut m, &step["op"]);
+        if n == 20 || n == 21 {
+            let undone = props(&m)["undone"].as_str().unwrap_or_default().to_owned();
+            assert!(!undone.contains("Delete actions of"), "step {n}: {undone}");
+        }
+    }
 }
 
 #[test]
@@ -499,6 +531,56 @@ fn a_discard_forgets_only_that_devices_steps() {
         .map(|s| s.label.clone())
         .collect();
     assert_eq!(left, ["New Group Throttle"], "only Stick A's step went");
+}
+
+/// A deleted mode takes the Undo steps that name it (16 S91): two "Delete actions of …" steps
+/// in Default, then Default is deleted; Undo has nothing to take back and plays nothing into
+/// the deleted mode. Fails on f4bceb0e3: the fake's list kept both steps, and #20/#21 of
+/// golden.json's delete_actions_pane_and_announce played them back (c-regen-pages-check F1).
+#[test]
+fn a_deleted_mode_takes_its_undo_steps_with_it() {
+    let setup = golden().data["scenarios"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|s| s["name"] == "delete_actions_pane_and_announce")
+        .unwrap()["setup"]
+        .clone();
+    let log: Log = Rc::new(RefCell::new(Vec::new()));
+    let mut m = ControlLayout::new(HardwarePage::new(HFake::new(&setup, log)));
+    m.rebuild();
+    let op = |text: &str| -> Value { serde_json::from_str(text).unwrap() };
+    run_op(
+        &mut m,
+        &op(&format!(
+            r#"{{"op":"setDevice","args":["{DEV}","Stick A"]}}"#
+        )),
+    )
+    .unwrap();
+    assert!(m.delete_actions("parent:button:2").unwrap());
+    assert!(m.delete_actions("parent:button:1").unwrap());
+    m.undo().unwrap();
+    assert!(m.can_undo() && m.can_redo());
+    run_op(&mut m, &op(r#"{"op":"mode_deleted","args":["Default"]}"#)).unwrap();
+    assert!(!m.can_undo() && !m.can_redo(), "{:?}", m.undo_tip());
+    assert_eq!(
+        (m.undo_tip(), m.redo_tip(), m.undone()),
+        (String::new(), String::new(), String::new())
+    );
+    let modes = |m: &Model| {
+        m.page
+            .b
+            .base
+            .inputs
+            .iter()
+            .map(|i| i.mode.clone())
+            .collect::<Vec<_>>()
+    };
+    let before = modes(&m);
+    m.undo().unwrap();
+    m.redo().unwrap();
+    assert_eq!(modes(&m), before);
+    assert!(!before.iter().any(|mode| mode == "Default"), "{before:?}");
 }
 
 // -- no device shown (the lead, checkpoint C, D1 follow-up) -----------------------------------

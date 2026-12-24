@@ -15,20 +15,13 @@ import QtQuick.Layouts
 
 import Gremlin.Menus
 
+import "flow_actions.js" as FlowActions
+
 ThemedMenuBar {
     id: _menuBar
     Layout.fillWidth: true
 
     readonly property bool _stopped: !_win.editor.running
-    readonly property var _selection: {
-        try {
-            return JSON.parse(String(_win.editor.selectionJson || "{}")) || {}
-        } catch (e) {
-            return {}
-        }
-    }
-    readonly property int _selectedBoxes: (_selection.boxes || []).length
-    readonly property int _selectedCount: _selectedBoxes + (_selection.connections || []).length
 
     ThemedMenu {
         objectName: "flowMenuFile"
@@ -71,14 +64,14 @@ ThemedMenuBar {
             actionId: "flowEditor.box.duplicate"
             text: "Duplicate"
             hint: "Ctrl+D"
-            enabled: _menuBar._stopped && _menuBar._selectedBoxes === 1
+            enabled: FlowActions.canDuplicate(_win)
             onTriggered: _win.act("box.duplicate", {}, "menu-item")
         }
         ThemedMenuItem {
             actionId: "flowEditor.delete"
             text: "Delete"
             hint: "Delete"
-            enabled: _menuBar._stopped && _menuBar._selectedCount > 0
+            enabled: FlowActions.canDelete(_win)
             onTriggered: _win.act("delete", {}, "menu-item")
         }
     }
@@ -223,7 +216,7 @@ ThemedMenuBar {
         ThemedMenuItem {
             actionId: "flowEditor.tidy.selection"
             text: "Tidy Selection"
-            enabled: _menuBar._selectedBoxes > 0
+            enabled: FlowActions.canTidySelection(_win)
             onTriggered: _win.act("tidy.selection", {}, "menu-item")
         }
         ThemedMenuSeparator {}
@@ -234,7 +227,7 @@ ThemedMenuBar {
                 required property var modelData
                 actionId: "flowEditor.align"
                 text: modelData[0]
-                enabled: _menuBar._selectedBoxes > 1
+                enabled: FlowActions.canAlign(_win)
                 onTriggered: _win.act("align", { how: modelData[1] }, "menu-item")
             }
         }
@@ -242,13 +235,13 @@ ThemedMenuBar {
         ThemedMenuItem {
             actionId: "flowEditor.distribute"
             text: "Distribute Across"
-            enabled: _menuBar._selectedBoxes > 2
+            enabled: FlowActions.canDistribute(_win)
             onTriggered: _win.act("distribute", { how: "horizontal" }, "menu-item")
         }
         ThemedMenuItem {
             actionId: "flowEditor.distribute"
             text: "Distribute Down"
-            enabled: _menuBar._selectedBoxes > 2
+            enabled: FlowActions.canDistribute(_win)
             onTriggered: _win.act("distribute", { how: "vertical" }, "menu-item")
         }
         ThemedMenuSeparator {}
@@ -256,7 +249,7 @@ ThemedMenuBar {
             actionId: "flowEditor.zoomToSelection"
             text: "Zoom to Selection"
             hint: "Ctrl+2"
-            enabled: _menuBar._selectedCount > 0
+            enabled: FlowActions.canZoomToSelection(_win)
             onTriggered: _win.act("zoomToSelection", {}, "menu-item")
         }
         ThemedMenuItem {

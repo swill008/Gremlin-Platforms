@@ -299,6 +299,8 @@ mod system_row; // 01 S228: the System row over Windows' sleep, session and disp
     allow(dead_code, reason = "used by the Qt program (feature qt)")
 )]
 mod test_mode;
+#[cfg(test)]
+mod test_registry; // test helper: the program's table of box kinds, installed as main does
 #[cfg(feature = "qt")]
 mod tester_wiring; // J3: the Input Tester's link and the HidHide watch over the program
 #[cfg(feature = "qt")]

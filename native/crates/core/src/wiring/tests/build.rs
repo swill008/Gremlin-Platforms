@@ -44,7 +44,39 @@ fn unknown_and_unfinished_actions_are_skipped() {
         w.left_out(),
         [LeftOut {
             boxes: vec!["n".to_owned()],
-            why: LeftOutWhy::Unfinished
+            why: LeftOutWhy::Unfinished,
+            detail: String::new(),
+        }]
+    );
+}
+
+/// 16 S5: a box of a known kind whose settings can't be read is left out of the Run (and listed)
+/// and the rest of the profile runs; nothing leaves it. Fails on the old code: its build error
+/// refused the whole profile.
+#[test]
+fn a_box_whose_settings_cant_be_read_is_left_out_and_the_rest_runs() {
+    let p = profile(
+        &[("button", "Default", "1", "r1", "")],
+        &[
+            root("r1", &["bad", "a1"]),
+            linked(
+                action("bad", "unreadable", &[]),
+                &connects("bad", "out", &["a2"]),
+            ),
+            recorder("a1", "known", "both"),
+            recorder("a2", "after-unreadable", "both"),
+        ],
+        MODES,
+    );
+    let mut w = wiring(&p, "Default");
+    w.process_event(button(1, true));
+    assert_eq!(seen(), ["known true Native"]);
+    assert_eq!(
+        w.left_out(),
+        [LeftOut {
+            boxes: vec!["bad".to_owned()],
+            why: LeftOutWhy::Unreadable,
+            detail: "A property named 'button-inverted' is missing".to_owned(),
         }]
     );
 }

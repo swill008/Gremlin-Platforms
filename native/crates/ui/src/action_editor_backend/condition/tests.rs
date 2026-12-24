@@ -490,6 +490,11 @@ struct Rig {
 }
 
 fn rig() -> Rig {
+    rig_with(FakeEnv::quiet())
+}
+
+/// [`rig`] over this program around the editor.
+fn rig_with(env: FakeEnv) -> Rig {
     let mut model = fake::load("actions_all.xml");
     model.set_rules(Some(Arc::new(gremlin_actions::validity::rules())));
     let port = Arc::new(FakePort::new(Some(model)));
@@ -499,7 +504,7 @@ fn rig() -> Rig {
         trace_on: Mutex::new(false),
     });
     let backend = RustEditorBackend::new(port.clone(), world);
-    let env = Arc::new(FakeEnv::quiet());
+    let env = Arc::new(env);
     let calls = register(&backend, env.clone());
     let (_draft, handle) = open_the_condition(&backend, &port);
     Rig {
@@ -694,7 +699,8 @@ fn a_new_mode_test_starts_on_the_editors_mode() {
 /// old code (no mode kind).
 #[test]
 fn a_mode_test_round_trips_and_joins_with_all_and_any() {
-    let r = rig();
+    // The list reads each stick test's state (joystick_present, has_mapping): the recorded world's.
+    let r = rig_with(FakeEnv::from_golden(&serde_json::from_str(GOLDEN).unwrap()));
     let draft = r
         .backend
         .record(r.handle)

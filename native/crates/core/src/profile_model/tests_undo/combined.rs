@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! A profile change and a page's layout in one step (`record_step_with_page`), and a Discard's reach.
+//! A profile change and a page's layout in one step (`record_step_with_page`), and the Discard of one device's layout.
 
 use super::*;
 
@@ -50,9 +50,11 @@ fn a_combined_step_is_one_undo_from_either_place() {
     assert_eq!(*lock(&seen), [shown.clone(), gone, shown]);
 }
 
-/// 06 S83; 16 S90: a combined step plays nothing when one half can't be put back: its page has
-/// no restore (the profile is left as it is), or its input was changed since (the restore isn't
-/// called). The step is dropped and the older ones stay.
+/// 06 S83; 16 S90; 05 S39: a combined step plays nothing when one half can't be put back. When
+/// its page has no restore the profile is left as it is and the step is dropped (contract 3.5).
+/// When its input was changed since, the restore isn't called and the step stays, so it plays
+/// once the outside change is taken back. Fails on the old code: the second step was dropped
+/// too.
 #[test]
 fn a_combined_step_plays_nothing_when_a_half_cant_be_put_back() {
     let mut m = ProfileModel::new();
@@ -71,6 +73,7 @@ fn a_combined_step_plays_nothing_when_a_half_cant_be_put_back() {
     add_key(&mut m, 1);
     assert_eq!(m.binding_undo(), cant, "no restore");
     assert!(m.input(&key(1, "Default")).is_some());
+    assert_eq!(m.binding_undo_label().as_deref(), Some("Add a"), "dropped");
     let seen = Arc::new(Mutex::new(Vec::new()));
     m.set_page_restore(keyboard, Some(restore_into(&seen)));
     add_key(&mut m, 2);
@@ -79,6 +82,15 @@ fn a_combined_step_plays_nothing_when_a_half_cant_be_put_back() {
     assert!(lock(&seen).is_empty());
     let name = m.input(&key(2, "Default")).map(|i| i.action_name.clone());
     assert_eq!(name.as_deref(), Some("api"));
+    assert_eq!(
+        m.binding_undo_label().as_deref(),
+        Some("Add key"),
+        "it stays"
+    );
+    "key".clone_into(&mut m.groups[0].1[1].action_name);
+    assert_eq!(m.binding_undo(), page(keyboard));
+    assert!(m.input(&key(2, "Default")).is_none());
+    assert_eq!(*lock(&seen), [json!(2)]);
     assert_eq!(m.binding_undo_label().as_deref(), Some("Add a"));
 }
 

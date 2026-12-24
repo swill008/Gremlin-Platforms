@@ -432,6 +432,7 @@ mod notes_over_the_profile {
     }
 
     fn model() -> ProfileModel {
+        crate::binding_pages::testkit::ensure_registry();
         let text = include_str!("../../../../../../test/golden_files/profile/actions_all.xml");
         ProfileModel::load(
             text.trim_start_matches('\u{feff}'),

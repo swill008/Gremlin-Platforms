@@ -25,13 +25,15 @@ use crate::wiring::LogicalDevice;
 
 /// The checks, in the order they are shown (`CHECKS`). "notLinked" is no fault: it is not in
 /// the toolbar's number and the window's top line counts it by itself (01 S208).
-pub const CHECKS: [&str; 6] = [
+pub const CHECKS: [&str; 8] = [
     "notFound",
     "usedTwice",
     "noBindings",
     "notPlugged",
     "notLinked",
     loops::CHECK,
+    boxes::UNREADABLE,
+    boxes::NO_MODE,
 ];
 
 /// A check's label (`LABELS`).
@@ -43,6 +45,8 @@ pub fn label(check: &str) -> &'static str {
         "notPlugged" => "Not plugged in",
         "notLinked" => "Not linked",
         loops::CHECK => loops::LABEL,
+        boxes::UNREADABLE => boxes::UNREADABLE_LABEL,
+        boxes::NO_MODE => boxes::NO_MODE_LABEL,
         _ => "",
     }
 }
@@ -62,6 +66,8 @@ pub fn fix(check: &str) -> &'static str {
         }
         "notLinked" => "You don't have to link it.",
         loops::CHECK => loops::FIX,
+        boxes::UNREADABLE => boxes::UNREADABLE_FIX,
+        boxes::NO_MODE => boxes::NO_MODE_FIX,
         _ => "",
     }
 }
@@ -1070,6 +1076,27 @@ pub fn loop_findings(lines: &[loops::LoopLine]) -> Vec<Finding> {
         .collect()
 }
 
+/// The box checks' findings, one per line, in the lines' order (16 S5, 04 S46). Like the loop
+/// lines they belong to profile lines: the owner of the window's results puts each on its
+/// binding's row.
+pub fn box_findings(lines: &[boxes::BoxLine]) -> Vec<Finding> {
+    lines
+        .iter()
+        .map(|line| {
+            let why = if line.check == boxes::UNREADABLE {
+                boxes::UNREADABLE_WHY
+            } else {
+                boxes::NO_MODE_WHY
+            };
+            Finding {
+                check: line.check,
+                why: why.to_owned(),
+                fix: fix(line.check),
+            }
+        })
+        .collect()
+}
+
 /// Rows with each check among `rows` (`counts`).
 pub fn counts(rows: &[Row], found: &[RowFindings]) -> BTreeMap<&'static str, usize> {
     let mut total: BTreeMap<&'static str, usize> = CHECKS.iter().map(|c| (*c, 0)).collect();
@@ -1092,12 +1119,18 @@ pub fn broken_count(rows: &[Row]) -> usize {
     not_found(&open).len()
 }
 
-/// The open profile's Health count, from its document: the bindings whose output isn't found
-/// and the bindings whose boxes loop without a Wait box (01 S197, S270).
-pub fn broken_count_of(profile: &Profile, facts: &dyn Facts) -> usize {
-    broken_count(&rows_of(profile, "open", "", "", facts)) + loops::loop_lines_of(profile).len()
+/// The open profile's Health count, from its document: the bindings whose output isn't found,
+/// the bindings whose boxes loop without a Wait box (01 S197, S270), and its box lines
+/// (`boxes`: a box whose settings can't be read, a Change Mode with no mode, 16 S5, 04 S46),
+/// which the caller reads with [`boxes::box_lines_of`] as the toolbar's number and
+/// `health.list` do.
+pub fn broken_count_of(profile: &Profile, facts: &dyn Facts, boxes: &[boxes::BoxLine]) -> usize {
+    broken_count(&rows_of(profile, "open", "", "", facts))
+        + loops::loop_lines_of(profile).len()
+        + boxes.len()
 }
 
+pub mod boxes;
 pub mod loops;
 
 #[cfg(test)]

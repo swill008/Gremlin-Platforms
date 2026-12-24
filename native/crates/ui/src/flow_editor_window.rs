@@ -278,7 +278,8 @@ impl FlowEditor {
 
     /// `f` over the chart last made (made now when there is none).
     /// The gates read the Run's mode and pause (R8; 16 S70, S73, S75), and no notice reports a
-    /// mode switch or a Pause during a Run, so a chart made for another state is made again.
+    /// mode switch during a Run (a Pause or Resume with no press comes as `LiveNews::RunState`),
+    /// so a chart made for another state is made again.
     fn with_chart<T>(&self, f: impl FnOnce(&Chart) -> T) -> Option<T> {
         let known = self.known();
         let stale = self
@@ -1054,12 +1055,26 @@ impl FlowEditor {
     /// Run's thread (`flow_editor_model.rs`), not when this thread handles it.
     /// True when the rest of the window must be read again too (`changed`): a stop, or a run
     /// state the chart's gates were not made for (a Change Mode action, a Pause; 16 S70, S75).
-    /// A record alone asks only for the lights: its status line is `lights_json.status`.
+    /// A record alone asks only for the lights: its status line is `lights_json.status`. A
+    /// Pause or Resume with no press (`RunState`) asks for the window only when the chart drawn
+    /// was made for the other state; the lights stay.
     pub fn live(&mut self, news: LiveNews, at: Stamp) -> bool {
         match news {
             LiveNews::Stopped => {
                 self.clear_lights();
                 true
+            }
+            LiveNews::RunState => {
+                let known = self.known();
+                let gates_stale = self
+                    .chart
+                    .borrow()
+                    .as_ref()
+                    .is_some_and(|c| !c.made_for(&known.run));
+                if gates_stale {
+                    self.refresh();
+                }
+                gates_stale
             }
             LiveNews::Path(record) => {
                 let known = self.known();

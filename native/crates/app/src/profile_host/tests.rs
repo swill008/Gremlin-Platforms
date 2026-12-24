@@ -260,6 +260,7 @@ impl Drop for World {
 }
 
 pub(crate) fn world(tag: &str, offset_seconds: i32) -> World {
+    crate::test_registry::ensure_registry();
     let dir = TempDir::new(tag);
     let env = TestEnv::new(&dir.0);
     let clock = VirtualClock::new(
@@ -475,7 +476,7 @@ fn step(world: &World, op: &[Value]) -> Value {
 }
 
 #[test]
-fn every_scenario_matches_the_python_record() {
+fn every_scenario_matches_the_saved_answers() {
     let expected: Value = serde_json::from_str(EXPECTED).unwrap();
     let offset = i32::try_from(expected["utc_offset_seconds"].as_i64().unwrap()).unwrap();
     for scenario in expected["scenarios"].as_array().unwrap() {
@@ -504,7 +505,7 @@ fn every_scenario_matches_the_python_record() {
 }
 
 #[test]
-fn the_known_action_types_are_pythons() {
+fn the_known_action_types_are_the_v17_kinds() {
     let expected: Value = serde_json::from_str(EXPECTED).unwrap();
     let python: Vec<String> = expected["known_action_types"]
         .as_array()

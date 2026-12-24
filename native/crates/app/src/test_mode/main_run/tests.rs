@@ -513,3 +513,63 @@ mod e2e;
 mod encoding_window;
 #[cfg(feature = "qt")]
 mod gripes1;
+
+/// Button 1 reaches a Tempo whose threshold is gone (its settings can't be read, 16 S5);
+/// button 2 a Change Mode Switch with no mode (04 S46).
+const BOX_LINES: &str = r#"<?xml version="1.0" ?>
+<profile version="17"><inputs>
+<input><device-id>7e570001-0001-7e57-7e57-000000000001</device-id><input-type>button</input-type><mode>Default</mode><input-id>1</input-id>
+<binding id="11111111-0000-4000-8000-000000000001"><behavior>button</behavior><connect id="cccccccc-0000-4000-8000-000000000001" to="aaaaaaaa-0000-4000-8000-000000000001"/></binding></input>
+<input><device-id>7e570001-0001-7e57-7e57-000000000001</device-id><input-type>button</input-type><mode>Default</mode><input-id>2</input-id>
+<binding id="11111111-0000-4000-8000-000000000002"><behavior>button</behavior><connect id="cccccccc-0000-4000-8000-000000000002" to="aaaaaaaa-0000-4000-8000-000000000002"/></binding></input>
+</inputs>
+<settings><startup-mode>Default</startup-mode><macro-default-delay>0.05</macro-default-delay></settings>
+<library>
+<action id="aaaaaaaa-0000-4000-8000-000000000001" type="tempo"><property type="string"><name>activate-on</name><value>press</value></property><property type="string"><name>action-label</name><value>Tempo</value></property><property type="activation-mode"><name>activation-mode</name><value>both</value></property></action>
+<action id="aaaaaaaa-0000-4000-8000-000000000002" type="change-mode"><property type="string"><name>change-type</name><value>Switch</value></property><property type="string"><name>action-label</name><value>Change Mode</value></property><property type="activation-mode"><name>activation-mode</name><value>both</value></property></action>
+</library>
+<modes><mode>Default</mode></modes>
+</profile>
+"#;
+
+/// One owner for the count (the lead, 2026-12-24): on a profile holding a box whose settings
+/// can't be read and a Change Mode with no mode, test mode's `state.health`, the toolbar's
+/// number and `health.list` agree, 2 each. Fails on the old code: test mode's count left both
+/// out.
+#[test]
+fn test_modes_count_the_toolbar_and_health_list_agree_on_the_box_lines() {
+    use crate::main_health::tests::{index_over, FakeFacts, FixedBoxes};
+    use gremlin_core::health::boxes::{NO_MODE, UNREADABLE};
+    let w = World::new("box-lines", BOX_LINES);
+    let test_mode = w.engine.state()["health"].clone();
+    // The toolbar's number and health.list over the same profile, with the program's rules.
+    let profile = gremlin_core::profile_xml::read(BOX_LINES).unwrap();
+    let rules = gremlin_actions::validity::rules();
+    let facts = FakeFacts::new(false);
+    let open = gremlin_core::search_index::profile_rows(
+        &profile,
+        facts.as_ref(),
+        "open",
+        "Boxes",
+        "boxes.xml",
+        "",
+    );
+    let made = index_over(&facts, open, Vec::new());
+    made.results
+        .set_loops(Arc::new(FixedBoxes(crate::main_health::box_lines(
+            &profile,
+            Some(&rules),
+        ))));
+    let toolbar = made.count.count();
+    let listed = made
+        .count
+        .open_findings()
+        .unwrap()
+        .iter()
+        .flat_map(|(_, found)| found)
+        .filter(|f| [UNREADABLE, NO_MODE].contains(&f.check))
+        .count();
+    assert_eq!(test_mode, json!(2));
+    assert_eq!(toolbar, 2);
+    assert_eq!(listed, 2);
+}

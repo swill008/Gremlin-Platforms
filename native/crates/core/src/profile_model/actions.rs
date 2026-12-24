@@ -113,6 +113,35 @@ pub fn rename_mode_in_box(action: &mut Element, old: &str, new: &str) -> bool {
     changed
 }
 
+/// A deleted mode taken out of a Change Mode box's targets (04 S46): every `<target-mode>` at or
+/// below `action` whose name is `mode` goes. True when one went. The caller finds the boxes by
+/// their kind's declared modes (`action_registry::modes_named`). A box left with no target keeps
+/// today's warning ("You haven't chosen a mode yet, …"); the one-owner move of this rule into the
+/// kind's own file is to-do 253.
+pub fn forget_target_mode(action: &mut Element, mode: &str) -> bool {
+    let before = action.children.len();
+    action.children.retain(|node| {
+        !matches!(node, Node::Element(target)
+            if target.tag == "target-mode" && names_target(target, mode))
+    });
+    let mut changed = action.children.len() != before;
+    for node in &mut action.children {
+        if let Node::Element(child) = node {
+            changed |= forget_target_mode(child, mode);
+        }
+    }
+    changed
+}
+
+/// A `<target-mode>` whose `name` property is `mode`.
+fn names_target(target: &Element, mode: &str) -> bool {
+    target.elements().any(|p| {
+        p.tag == "property"
+            && p.child("name").and_then(Element::text).as_deref() == Some("name")
+            && p.child("value").and_then(Element::text).as_deref() == Some(mode)
+    })
+}
+
 /// A deleted mode taken out of a Condition's **current mode is …** tests (16 S44; 04 S46). True
 /// when a test is left with no mode (unfinished, 05 S45).
 pub fn forget_mode_in_box(action: &mut Element, mode: &str) -> bool {

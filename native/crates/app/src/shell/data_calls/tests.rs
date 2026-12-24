@@ -126,7 +126,7 @@ pub(super) fn desk() -> Desk {
 
 /// A desk whose script files start only once `gate` opens (None: at once).
 pub(super) fn desk_with(gate: Option<Arc<super::parts_tests::Gate>>) -> Desk {
-    gremlin_actions::registry::install();
+    crate::test_registry::ensure_registry();
     let dir = TempDir::new("data-calls");
     let guarded = vec![
         ("the program's own folder", dir.0.join("Program")),

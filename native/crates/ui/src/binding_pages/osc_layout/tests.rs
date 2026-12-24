@@ -735,7 +735,7 @@ fn props(m: &Model) -> Value {
 }
 
 #[test]
-fn matches_the_python_osc_page_step_by_step() {
+fn the_osc_page_matches_the_saved_answers_step_by_step() {
     let mut g = golden();
     let mut steps_run = 0;
     for (si, sc) in g.scenarios().iter().enumerate() {

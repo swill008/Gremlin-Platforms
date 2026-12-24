@@ -226,7 +226,7 @@ pub(super) fn start_world(golden: &Value, tags: &[&str]) -> Arc<TestWorld> {
     let guid = golden["guid"].as_str().unwrap_or_default();
     let mode = golden["mode"].as_str().unwrap_or_default();
     // The kinds' names and points, as the program installs them at its start.
-    gremlin_actions::registry::install();
+    crate::binding_pages::testkit::ensure_registry();
     let world = TestWorld::empty();
     world.set_facts(ScenarioFacts::from_spec(
         &json!({}),
@@ -329,8 +329,7 @@ fn pieces_of(world: &TestWorld) -> Vec<String> {
 }
 
 /// The settings of the window's boxes in the old program's saved profile text (the golden's
-/// `xml`, its library without its lists), sorted: the layout of the boxes is not part of it. The
-/// old program made the pieces once and gave every selected axis the same ones.
+/// `xml`, its library without its lists), sorted: the layout of the boxes is not part of it.
 fn pieces_of_saved(xml: &str) -> Vec<String> {
     let profile = parse_element(xml).expect("the saved profile");
     let mut all: Vec<String> = profile
@@ -345,27 +344,6 @@ fn pieces_of_saved(xml: &str) -> Vec<String> {
         .unwrap_or_default();
     all.sort();
     all
-}
-
-/// The axes that have the window's pieces: the starts that reach one.
-fn axes_with_pieces(world: &TestWorld) -> usize {
-    world
-        .run_model(|model| {
-            let graph = FlowGraph::of(model.document());
-            graph
-                .starts()
-                .iter()
-                .filter(|s| {
-                    graph.reach(&[s.start.as_str()]).iter().any(|id| {
-                        matches!(
-                            graph.kind(id),
-                            Some("axis-sensitivity" | "response-curve" | "condition")
-                        )
-                    })
-                })
-                .count()
-        })
-        .expect("a profile")
 }
 
 /// What the replay's boxes are connected as, which a set of settings cannot show (05 S156): no
@@ -566,17 +544,11 @@ fn the_golden_replays_over_the_backend() {
             .unwrap_or_default();
         assert_eq!(lines, wanted, "{what}: INFO Sensitivity lines");
         if let Some(xml) = step["xml"].as_str().filter(|_| name.ends_with("_write")) {
-            // The write made the pieces the old program saved: the same settings, but each
-            // selected axis has its own copy of them (answer 2 a: one step per axis; a shared
-            // box would send one axis's value to the other axis's outputs), so the count is the
-            // old set once per axis. The layout of the boxes is the new program's.
-            let axes = axes_with_pieces(&rig.world.inner);
-            let mut wanted: Vec<String> = Vec::new();
-            for _ in 0..axes {
-                wanted.extend(pieces_of_saved(xml));
-            }
-            wanted.sort();
-            assert_eq!(pieces_of(&rig.world.inner), wanted, "{what}");
+            // The write made the pieces the saved text holds: the same settings, each selected
+            // axis with its own copy of them (answer 2 a: one step per axis; a shared box would
+            // send one axis's value to the other axis's outputs). The saved texts are the
+            // program's own (U1 a), so they already hold one copy per axis.
+            assert_eq!(pieces_of(&rig.world.inner), pieces_of_saved(xml), "{what}");
             check_wiring(&rig.world.inner, &what);
         }
         compared += 1;

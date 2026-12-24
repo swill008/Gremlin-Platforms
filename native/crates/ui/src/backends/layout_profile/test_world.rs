@@ -317,6 +317,7 @@ impl TestWorld {
 
     /// An open profile read from `xml`, new ids counting from 1.
     pub(crate) fn from_xml(xml: &str) -> Arc<Self> {
+        crate::binding_pages::testkit::ensure_registry();
         let mut model = ProfileModel::load(xml, None, &load_context()).expect("test profile");
         python_ids(&mut model, 1);
         Self::with_model(Some(model))
@@ -324,6 +325,7 @@ impl TestWorld {
 
     /// An open profile that is new and empty.
     pub(crate) fn empty() -> Arc<Self> {
+        crate::binding_pages::testkit::ensure_registry();
         let mut model = ProfileModel::new();
         model.set_rules(Some(Arc::new(gremlin_actions::validity::rules())));
         python_ids(&mut model, 1);

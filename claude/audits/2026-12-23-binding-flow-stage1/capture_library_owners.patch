@@ -1,0 +1,17 @@
+# ONE-TIME capture edit (job 69, checkpoint C): never committed to the test; with GOLDEN_CAPTURE=<file> the test
+# writes the profile text behind each profiles-folder hash (with GREMLIN_RECORD_GOLDEN=1) instead of comparing, for the U1 a) regeneration (each changed leaf read by hand).
+diff --git a/native/crates/app/src/library_owners/tests.rs b/native/crates/app/src/library_owners/tests.rs
+index b1836f1b6..14c2fe986 100644
+--- a/native/crates/app/src/library_owners/tests.rs
++++ b/native/crates/app/src/library_owners/tests.rs
+@@ -313,6 +313,10 @@ pub(super) fn profile_files(dir: &std::path::Path) -> Value {
+     for p in names {
+         let text = String::from_utf8_lossy(&std::fs::read(&p).unwrap()).into_owned();
+         let name = stamps(&p.file_name().unwrap().to_string_lossy());
++        if let Ok(dir) = std::env::var("GOLDEN_CAPTURE") {
++            let hash = sha1_hex(blank_uuids(&text).as_bytes(), 40);
++            std::fs::write(format!("{dir}.{hash}.xml"), blank_uuids(&text)).unwrap();
++        }
+         map.insert(name, json!(sha1_hex(blank_uuids(&text).as_bytes(), 40)));
+     }
+     Value::Object(map)

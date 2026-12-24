@@ -288,7 +288,6 @@
      "answer": [
       "Release",
       "Label desc & <1>",
-      null,
       false
      ],
      "log": [],
@@ -417,7 +416,6 @@
      "answer": [
       "Both",
       "Label vjoy-b & <2>",
-      null,
       false
      ],
      "log": [],
@@ -556,7 +554,6 @@
      "answer": [
       "Deactivated",
       "Label tempo & <27>",
-      null,
       false
      ],
      "log": [],
@@ -676,7 +673,6 @@
      "answer": [
       "Press",
       "Label dtap & <28>",
-      null,
       false
      ],
      "log": [],
@@ -796,7 +792,6 @@
      "answer": [
       "Release",
       "Label xbox-b & <9>",
-      null,
       false
      ],
      "log": [],
@@ -929,7 +924,6 @@
      "answer": [
       "Release",
       "Label desc & <1>",
-      null,
       false
      ],
      "log": [],
@@ -1058,7 +1052,6 @@
      "answer": [
       "Both",
       "Label vjoy-b & <2>",
-      null,
       false
      ],
      "log": [],
@@ -1197,7 +1190,6 @@
      "answer": [
       "Deactivated",
       "Label pause & <15>",
-      null,
       false
      ],
      "log": [],
@@ -1321,7 +1313,6 @@
      "answer": [
       "Press",
       "Label mode-sw & <16>",
-      null,
       false
      ],
      "log": [],
@@ -1411,13 +1402,7 @@
      "who": "9f36fc0b-e362-5169-bd56-084a6cf1db8e#9",
      "name": "shared_with",
      "args": [],
-     "answer": [
-      [
-       "Device 11111111",
-       "button 4",
-       "Landing"
-      ]
-     ],
+     "answer": [],
      "log": [],
      "box": "18ab5d14-88e9-5e8a-b667-25f1885a0912"
     },
@@ -1676,7 +1661,6 @@
      "answer": [
       "Release",
       "Label toggle & <29>",
-      null,
       false
      ],
      "log": [],
@@ -1794,7 +1778,6 @@
      "answer": [
       "Both",
       "Label chain & <30>",
-      null,
       false
      ],
      "log": [],
@@ -1899,17 +1882,7 @@
      ],
      "answer": {
       "fields": {
-       "timeout": 2.0,
-       "chain_sequences": [
-        [
-         "d62efa89-d73c-5fa8-b019-30b71c46c27a"
-        ],
-        [],
-        [
-         "6e36491e-3f19-5dc1-9bc4-85fa3ede09f8",
-         "86cd9940-b309-5436-b5c5-47318b728c33"
-        ]
-       ]
+       "timeout": 2.0
       },
       "first_mode": "Default"
      },
@@ -1923,7 +1896,6 @@
      "answer": [
       "Press",
       "Label cond & <36>",
-      null,
       false
      ],
      "log": [],
@@ -2024,7 +1996,6 @@
      "answer": [
       "Release",
       "Label macro & <25>",
-      null,
       false
      ],
      "log": [],
@@ -2125,7 +2096,6 @@
      "answer": [
       "Both",
       "Label keys & <14>",
-      null,
       false
      ],
      "log": [],
@@ -2232,7 +2202,6 @@
      "answer": [
       "Both",
       "Label ld-b & <6>",
-      null,
       false
      ],
      "log": [],
@@ -2369,7 +2338,6 @@
      "answer": [
       "Deactivated",
       "Label sound & <19>",
-      null,
       false
      ],
      "log": [],
@@ -2494,7 +2462,6 @@
      "answer": [
       "Press",
       "Label run & <20>",
-      null,
       false
      ],
      "log": [],
@@ -2614,7 +2581,6 @@
      "answer": [
       "Both",
       "Label vjoy-b & <2>",
-      null,
       false
      ],
      "log": [],
@@ -2707,7 +2673,7 @@
      "answer": [
       [
        "Device 11111111",
-       "button 1",
+       "button 2",
        "Default"
       ],
       [
@@ -2753,7 +2719,6 @@
      "answer": [
       "Press",
       "New & <label>",
-      null,
       false
      ],
      "log": [],
@@ -2846,7 +2811,7 @@
      "answer": [
       [
        "Device 11111111",
-       "button 1",
+       "button 2",
        "Default"
       ],
       [
@@ -2887,7 +2852,6 @@
      "answer": [
       "Both",
       "Label keys & <14>",
-      null,
       false
      ],
      "log": [],
@@ -2980,8 +2944,8 @@
      "answer": [
       [
        "Device 11111111",
-       "button 2",
-       "Default"
+       "button 3",
+       "Combat"
       ]
      ],
      "log": [],
@@ -2994,7 +2958,6 @@
      "answer": [
       "Deactivated",
       "Label pause & <15>",
-      null,
       false
      ],
      "log": [],
@@ -3087,8 +3050,8 @@
      "answer": [
       [
        "Device 11111111",
-       "button 1",
-       "Default"
+       "button 3",
+       "Combat"
       ]
      ],
      "log": [],
@@ -3118,7 +3081,6 @@
      "answer": [
       "Release",
       "Label mode-cycle & <17>",
-      null,
       false
      ],
      "log": [],
@@ -3242,7 +3204,6 @@
      "answer": [
       "Both",
       "Label load & <18>",
-      null,
       false
      ],
      "log": [],
@@ -3365,7 +3326,6 @@
      "answer": [
       "Release",
       "Label tts & <21>",
-      null,
       false
      ],
      "log": [],
@@ -3491,7 +3451,6 @@
      "answer": [
       "Both",
       "Label osc & <22>",
-      null,
       false
      ],
      "log": [],
@@ -3592,7 +3551,6 @@
      "answer": [
       "Release",
       "Label xbox-b & <9>",
-      null,
       false
      ],
      "log": [],
@@ -3685,8 +3643,8 @@
      "answer": [
       [
        "Device 11111111",
-       "button 1",
-       "Default"
+       "button 3",
+       "Combat"
       ],
       [
        "Device 11111111",
@@ -3725,7 +3683,6 @@
      "answer": [
       "Press",
       "Label mouse-b & <12>",
-      null,
       false
      ],
      "log": [],
@@ -3853,7 +3810,6 @@
      "answer": [
       "Both",
       "Label ld-b & <6>",
-      null,
       false
      ],
      "log": [],
@@ -3946,8 +3902,8 @@
      "answer": [
       [
        "Device 11111111",
-       "button 2",
-       "Default"
+       "button 3",
+       "Combat"
       ],
       [
        "Device 11111111",
@@ -3995,11 +3951,10 @@
      "answer": [
       "Press",
       "Label mode-sw & <16>",
-      null,
       false
      ],
      "log": [],
-     "box": "18ab5d14-88e9-5e8a-b667-25f1885a0912"
+     "box": "a81c09e4-6726-890b-9a1e-adf012f6c331"
     },
     {
      "who": "8645fdd3-8ac8-58b3-a97e-745677ceae69#1",
@@ -4009,7 +3964,7 @@
      ],
      "answer": 3,
      "log": [],
-     "box": "18ab5d14-88e9-5e8a-b667-25f1885a0912"
+     "box": "a81c09e4-6726-890b-9a1e-adf012f6c331"
     },
     {
      "who": "8645fdd3-8ac8-58b3-a97e-745677ceae69#1",
@@ -4019,7 +3974,7 @@
      ],
      "answer": "Change Mode",
      "log": [],
-     "box": "18ab5d14-88e9-5e8a-b667-25f1885a0912"
+     "box": "a81c09e4-6726-890b-9a1e-adf012f6c331"
     },
     {
      "who": "8645fdd3-8ac8-58b3-a97e-745677ceae69#1",
@@ -4029,7 +3984,7 @@
      ],
      "answer": "file:///core_plugins:change_mode/ChangeModeAction.qml",
      "log": [],
-     "box": "18ab5d14-88e9-5e8a-b667-25f1885a0912"
+     "box": "a81c09e4-6726-890b-9a1e-adf012f6c331"
     },
     {
      "who": "8645fdd3-8ac8-58b3-a97e-745677ceae69#1",
@@ -4039,7 +3994,7 @@
      ],
      "answer": "",
      "log": [],
-     "box": "18ab5d14-88e9-5e8a-b667-25f1885a0912"
+     "box": "a81c09e4-6726-890b-9a1e-adf012f6c331"
     },
     {
      "who": "8645fdd3-8ac8-58b3-a97e-745677ceae69#1",
@@ -4049,7 +4004,7 @@
      ],
      "answer": [],
      "log": [],
-     "box": "18ab5d14-88e9-5e8a-b667-25f1885a0912"
+     "box": "a81c09e4-6726-890b-9a1e-adf012f6c331"
     },
     {
      "who": "8645fdd3-8ac8-58b3-a97e-745677ceae69#1",
@@ -4059,7 +4014,7 @@
      ],
      "answer": true,
      "log": [],
-     "box": "18ab5d14-88e9-5e8a-b667-25f1885a0912"
+     "box": "a81c09e4-6726-890b-9a1e-adf012f6c331"
     },
     {
      "who": "8645fdd3-8ac8-58b3-a97e-745677ceae69#1",
@@ -4067,9 +4022,9 @@
      "args": [
       "id"
      ],
-     "answer": "18ab5d14-88e9-5e8a-b667-25f1885a0912",
+     "answer": "a81c09e4-6726-890b-9a1e-adf012f6c331",
      "log": [],
-     "box": "18ab5d14-88e9-5e8a-b667-25f1885a0912"
+     "box": "a81c09e4-6726-890b-9a1e-adf012f6c331"
     },
     {
      "who": "8645fdd3-8ac8-58b3-a97e-745677ceae69#1",
@@ -4079,21 +4034,15 @@
      ],
      "answer": "button",
      "log": [],
-     "box": "18ab5d14-88e9-5e8a-b667-25f1885a0912"
+     "box": "a81c09e4-6726-890b-9a1e-adf012f6c331"
     },
     {
      "who": "8645fdd3-8ac8-58b3-a97e-745677ceae69#1",
      "name": "shared_with",
      "args": [],
-     "answer": [
-      [
-       "Device 11111111",
-       "button 1",
-       "Default"
-      ]
-     ],
+     "answer": [],
      "log": [],
-     "box": "18ab5d14-88e9-5e8a-b667-25f1885a0912"
+     "box": "a81c09e4-6726-890b-9a1e-adf012f6c331"
     },
     {
      "who": "8645fdd3-8ac8-58b3-a97e-745677ceae69#1",
@@ -4114,7 +4063,7 @@
       "first_mode": "Default"
      },
      "log": [],
-     "box": "18ab5d14-88e9-5e8a-b667-25f1885a0912"
+     "box": "a81c09e4-6726-890b-9a1e-adf012f6c331"
     }
    ]
   },
@@ -4128,7 +4077,6 @@
      "answer": [
       "Deactivated",
       "Label sens & <23>",
-      null,
       false
      ],
      "log": [],
@@ -4252,7 +4200,6 @@
      "answer": [
       "Both",
       "Label curve & <26>",
-      null,
       false
      ],
      "log": [],
@@ -4353,7 +4300,6 @@
      "answer": [
       "Deactivated",
       "Label delta & <31>",
-      null,
       false
      ],
      "log": [],
@@ -4471,7 +4417,6 @@
      "answer": [
       "Press",
       "Label split & <32>",
-      null,
       false
      ],
      "log": [],
@@ -4589,11 +4534,10 @@
      "answer": [
       "Release",
       "Label mouse-a & <13>",
-      null,
       false
      ],
      "log": [],
-     "box": "2f703ab6-2887-50ae-a0c0-900aa89a057b"
+     "box": "ddfd0160-9ec2-8b87-84f9-50fcc49019e2"
     },
     {
      "who": "69a42b5a-c478-5b20-8fdd-0336752fa946#5",
@@ -4603,7 +4547,7 @@
      ],
      "answer": 2,
      "log": [],
-     "box": "2f703ab6-2887-50ae-a0c0-900aa89a057b"
+     "box": "ddfd0160-9ec2-8b87-84f9-50fcc49019e2"
     },
     {
      "who": "69a42b5a-c478-5b20-8fdd-0336752fa946#5",
@@ -4613,7 +4557,7 @@
      ],
      "answer": "Map to Mouse",
      "log": [],
-     "box": "2f703ab6-2887-50ae-a0c0-900aa89a057b"
+     "box": "ddfd0160-9ec2-8b87-84f9-50fcc49019e2"
     },
     {
      "who": "69a42b5a-c478-5b20-8fdd-0336752fa946#5",
@@ -4623,7 +4567,7 @@
      ],
      "answer": "file:///core_plugins:map_to_mouse/MapToMouseAction.qml",
      "log": [],
-     "box": "2f703ab6-2887-50ae-a0c0-900aa89a057b"
+     "box": "ddfd0160-9ec2-8b87-84f9-50fcc49019e2"
     },
     {
      "who": "69a42b5a-c478-5b20-8fdd-0336752fa946#5",
@@ -4633,7 +4577,7 @@
      ],
      "answer": "",
      "log": [],
-     "box": "2f703ab6-2887-50ae-a0c0-900aa89a057b"
+     "box": "ddfd0160-9ec2-8b87-84f9-50fcc49019e2"
     },
     {
      "who": "69a42b5a-c478-5b20-8fdd-0336752fa946#5",
@@ -4643,7 +4587,7 @@
      ],
      "answer": [],
      "log": [],
-     "box": "2f703ab6-2887-50ae-a0c0-900aa89a057b"
+     "box": "ddfd0160-9ec2-8b87-84f9-50fcc49019e2"
     },
     {
      "who": "69a42b5a-c478-5b20-8fdd-0336752fa946#5",
@@ -4653,7 +4597,7 @@
      ],
      "answer": true,
      "log": [],
-     "box": "2f703ab6-2887-50ae-a0c0-900aa89a057b"
+     "box": "ddfd0160-9ec2-8b87-84f9-50fcc49019e2"
     },
     {
      "who": "69a42b5a-c478-5b20-8fdd-0336752fa946#5",
@@ -4661,9 +4605,9 @@
      "args": [
       "id"
      ],
-     "answer": "2f703ab6-2887-50ae-a0c0-900aa89a057b",
+     "answer": "ddfd0160-9ec2-8b87-84f9-50fcc49019e2",
      "log": [],
-     "box": "2f703ab6-2887-50ae-a0c0-900aa89a057b"
+     "box": "ddfd0160-9ec2-8b87-84f9-50fcc49019e2"
     },
     {
      "who": "69a42b5a-c478-5b20-8fdd-0336752fa946#5",
@@ -4673,7 +4617,7 @@
      ],
      "answer": "axis",
      "log": [],
-     "box": "2f703ab6-2887-50ae-a0c0-900aa89a057b"
+     "box": "ddfd0160-9ec2-8b87-84f9-50fcc49019e2"
     },
     {
      "who": "69a42b5a-c478-5b20-8fdd-0336752fa946#5",
@@ -4681,7 +4625,7 @@
      "args": [],
      "answer": [],
      "log": [],
-     "box": "2f703ab6-2887-50ae-a0c0-900aa89a057b"
+     "box": "ddfd0160-9ec2-8b87-84f9-50fcc49019e2"
     },
     {
      "who": "69a42b5a-c478-5b20-8fdd-0336752fa946#5",
@@ -4708,7 +4652,7 @@
       "first_mode": "Default"
      },
      "log": [],
-     "box": "2f703ab6-2887-50ae-a0c0-900aa89a057b"
+     "box": "ddfd0160-9ec2-8b87-84f9-50fcc49019e2"
     },
     {
      "who": "69a42b5a-c478-5b20-8fdd-0336752fa946#6",
@@ -4717,7 +4661,6 @@
      "answer": [
       "Deactivated",
       "Label vjoy-a & <3>",
-      null,
       false
      ],
      "log": [],
@@ -4729,7 +4672,7 @@
      "args": [
       "inputType"
      ],
-     "answer": 2,
+     "answer": 3,
      "log": [],
      "box": "7073f0f2-99f8-5a73-9d3d-6369514a9ea7"
     },
@@ -4851,7 +4794,6 @@
      "answer": [
       "Deactivated",
       "Label ld-a & <7>",
-      null,
       false
      ],
      "log": [],
@@ -4863,7 +4805,7 @@
      "args": [
       "inputType"
      ],
-     "answer": 2,
+     "answer": 3,
      "log": [],
      "box": "75425a3c-1ea0-5d77-b786-3350064a6249"
     },
@@ -4983,7 +4925,6 @@
      "answer": [
       "Release",
       "Label mouse-a & <13>",
-      null,
       false
      ],
      "log": [],
@@ -5111,7 +5052,6 @@
      "answer": [
       "Both",
       "Label xbox-a & <10>",
-      null,
       false
      ],
      "log": [],
@@ -5244,7 +5184,6 @@
      "answer": [
       "Both",
       "Label dual & <34>",
-      null,
       false
      ],
      "log": [],
@@ -5366,7 +5305,6 @@
      "answer": [
       "Deactivated",
       "Label merge & <35>",
-      null,
       false
      ],
      "log": [],
@@ -5486,7 +5424,6 @@
      "answer": [
       "Deactivated",
       "Label vjoy-a & <3>",
-      null,
       false
      ],
      "log": [],
@@ -5498,7 +5435,7 @@
      "args": [
       "inputType"
      ],
-     "answer": 2,
+     "answer": 3,
      "log": [],
      "box": "7073f0f2-99f8-5a73-9d3d-6369514a9ea7"
     },
@@ -5568,7 +5505,7 @@
      "args": [
       "actionBehavior"
      ],
-     "answer": "axis",
+     "answer": "button",
      "log": [],
      "box": "7073f0f2-99f8-5a73-9d3d-6369514a9ea7"
     },
@@ -5579,8 +5516,8 @@
      "answer": [
       [
        "Device 11111111",
-       "axis 1",
-       "Default"
+       "axis 2",
+       "Cargo & <bay>"
       ]
      ],
      "log": [],
@@ -5620,7 +5557,6 @@
      "answer": [
       "Deactivated",
       "Label ld-a & <7>",
-      null,
       false
      ],
      "log": [],
@@ -5632,7 +5568,7 @@
      "args": [
       "inputType"
      ],
-     "answer": 2,
+     "answer": 3,
      "log": [],
      "box": "75425a3c-1ea0-5d77-b786-3350064a6249"
     },
@@ -5702,7 +5638,7 @@
      "args": [
       "actionBehavior"
      ],
-     "answer": "axis",
+     "answer": "button",
      "log": [],
      "box": "75425a3c-1ea0-5d77-b786-3350064a6249"
     },
@@ -5713,8 +5649,8 @@
      "answer": [
       [
        "Device 11111111",
-       "axis 1",
-       "Default"
+       "axis 2",
+       "Cargo & <bay>"
       ]
      ],
      "log": [],
@@ -5752,7 +5688,6 @@
      "answer": [
       "Both",
       "Label xbox-a & <10>",
-      null,
       false
      ],
      "log": [],
@@ -5845,8 +5780,8 @@
      "answer": [
       [
        "Device 11111111",
-       "axis 1",
-       "Default"
+       "axis 2",
+       "Cargo & <bay>"
       ]
      ],
      "log": [],
@@ -5880,7 +5815,6 @@
      "answer": [
       "Press",
       "Label delta-leaf-p & <24>",
-      null,
       false
      ],
      "log": [],
@@ -5998,7 +5932,6 @@
      "answer": [
       "Deactivated",
       "Label vjoy-a & <3>",
-      null,
       false
      ],
      "log": [],
@@ -6010,7 +5943,7 @@
      "args": [
       "inputType"
      ],
-     "answer": 2,
+     "answer": 3,
      "log": [],
      "box": "7073f0f2-99f8-5a73-9d3d-6369514a9ea7"
     },
@@ -6080,7 +6013,7 @@
      "args": [
       "actionBehavior"
      ],
-     "answer": "axis",
+     "answer": "button",
      "log": [],
      "box": "7073f0f2-99f8-5a73-9d3d-6369514a9ea7"
     },
@@ -6091,8 +6024,8 @@
      "answer": [
       [
        "Device 11111111",
-       "axis 1",
-       "Default"
+       "axis 2",
+       "Cargo & <bay>"
       ]
      ],
      "log": [],
@@ -6132,7 +6065,6 @@
      "answer": [
       "Deactivated",
       "Label ld-a & <7>",
-      null,
       false
      ],
      "log": [],
@@ -6144,7 +6076,7 @@
      "args": [
       "inputType"
      ],
-     "answer": 2,
+     "answer": 3,
      "log": [],
      "box": "75425a3c-1ea0-5d77-b786-3350064a6249"
     },
@@ -6214,7 +6146,7 @@
      "args": [
       "actionBehavior"
      ],
-     "answer": "axis",
+     "answer": "button",
      "log": [],
      "box": "75425a3c-1ea0-5d77-b786-3350064a6249"
     },
@@ -6225,8 +6157,8 @@
      "answer": [
       [
        "Device 11111111",
-       "axis 1",
-       "Default"
+       "axis 2",
+       "Cargo & <bay>"
       ]
      ],
      "log": [],
@@ -6264,7 +6196,6 @@
      "answer": [
       "Both",
       "Label xbox-a & <10>",
-      null,
       false
      ],
      "log": [],
@@ -6357,8 +6288,8 @@
      "answer": [
       [
        "Device 11111111",
-       "axis 1",
-       "Default"
+       "axis 2",
+       "Cargo & <bay>"
       ]
      ],
      "log": [],
@@ -6397,7 +6328,6 @@
      "answer": [
       "Release",
       "Label hatbtn & <33>",
-      null,
       false
      ],
      "log": [],
@@ -6515,7 +6445,6 @@
      "answer": [
       "Press",
       "Label vjoy-h & <4>",
-      null,
       false
      ],
      "log": [],
@@ -6643,7 +6572,6 @@
      "answer": [
       "Press",
       "Label ld-h & <8>",
-      null,
       false
      ],
      "log": [],
@@ -6769,7 +6697,6 @@
      "answer": [
       "Deactivated",
       "Label xbox-h & <11>",
-      null,
       false
      ],
      "log": [],
@@ -6891,7 +6818,6 @@
      "answer": [
       "Both",
       "Label vjoy-b & <2>",
-      null,
       false
      ],
      "log": [],
@@ -6903,7 +6829,7 @@
      "args": [
       "inputType"
      ],
-     "answer": 4,
+     "answer": 3,
      "log": [],
      "box": "f5380bc0-e5c4-525a-a2af-657080a53ac5"
     },
@@ -6984,12 +6910,12 @@
      "answer": [
       [
        "Device 11111111",
-       "button 1",
+       "button 2",
        "Default"
       ],
       [
        "Device 11111111",
-       "button 2",
+       "hat 1",
        "Default"
       ]
      ],
@@ -7030,7 +6956,6 @@
      "answer": [
       "Both",
       "Label ld-b & <6>",
-      null,
       false
      ],
      "log": [],
@@ -7042,7 +6967,7 @@
      "args": [
       "inputType"
      ],
-     "answer": 4,
+     "answer": 3,
      "log": [],
      "box": "d62efa89-d73c-5fa8-b019-30b71c46c27a"
     },
@@ -7123,13 +7048,13 @@
      "answer": [
       [
        "Device 11111111",
-       "button 2",
-       "Default"
+       "button 3",
+       "Combat"
       ],
       [
        "Device 11111111",
-       "button 3",
-       "Combat"
+       "hat 1",
+       "Default"
       ]
      ],
      "log": [],
@@ -7167,7 +7092,6 @@
      "answer": [
       "Release",
       "Label xbox-b & <9>",
-      null,
       false
      ],
      "log": [],
@@ -7179,7 +7103,7 @@
      "args": [
       "inputType"
      ],
-     "answer": 4,
+     "answer": 3,
      "log": [],
      "box": "8dbe14e3-ba46-5cbb-819f-9ec2450dd7db"
     },
@@ -7260,13 +7184,13 @@
      "answer": [
       [
        "Device 11111111",
-       "button 1",
-       "Default"
+       "button 3",
+       "Combat"
       ],
       [
        "Device 11111111",
-       "button 3",
-       "Combat"
+       "hat 1",
+       "Default"
       ]
      ],
      "log": [],
@@ -7300,7 +7224,6 @@
      "answer": [
       "Press",
       "New & <label>",
-      null,
       false
      ],
      "log": [],
@@ -7312,7 +7235,7 @@
      "args": [
       "inputType"
      ],
-     "answer": 4,
+     "answer": 3,
      "log": [],
      "box": "0cc10f87-1b31-5ea8-b192-176a1a13b743"
     },
@@ -7393,12 +7316,12 @@
      "answer": [
       [
        "Device 11111111",
-       "button 1",
+       "button 2",
        "Default"
       ],
       [
        "Device 11111111",
-       "button 2",
+       "hat 1",
        "Default"
       ]
      ],
@@ -7434,7 +7357,6 @@
      "answer": [
       "Release",
       "Label vjoy-k & <5>",
-      null,
       false
      ],
      "log": [],
@@ -7516,7 +7438,7 @@
      "args": [
       "actionBehavior"
      ],
-     "answer": "button",
+     "answer": "key",
      "log": [],
      "box": "8ea79b91-741e-5dce-8967-4493e33b4770"
     },
@@ -7601,7 +7523,7 @@
        ]
       }
      },
-     "box": "0cc10f87-1b31-5ea8-b192-176a1a13b743"
+     "box": "f5380bc0-e5c4-525a-a2af-657080a53ac5"
     },
     {
      "who": "9f36fc0b-e362-5169-bd56-084a6cf1db8e#1",
@@ -8728,6 +8650,10 @@
         "float",
         "1.5"
        ],
+       "steps": [
+        "int",
+        "3"
+       ],
        "action-label": [
         "string",
         "Label chain & <30>"
@@ -8751,17 +8677,7 @@
      ],
      "answer": {
       "fields": {
-       "timeout": 1.5,
-       "chain_sequences": [
-        [
-         "d62efa89-d73c-5fa8-b019-30b71c46c27a"
-        ],
-        [],
-        [
-         "6e36491e-3f19-5dc1-9bc4-85fa3ede09f8",
-         "86cd9940-b309-5436-b5c5-47318b728c33"
-        ]
-       ]
+       "timeout": 1.5
       },
       "first_mode": "Default"
      },
@@ -8787,7 +8703,7 @@
        "chain_sequences"
       ]
      ],
-     "answer": null,
+     "error": "no such part: the action has no field 'chain_sequences'",
      "log": [],
      "box": "30b0b50b-7349-5a0e-ad2d-d8b926a78168"
     },
@@ -8802,16 +8718,7 @@
      ],
      "answer": {
       "fields": {
-       "timeout": 1.5,
-       "chain_sequences": [
-        [
-         "6e36491e-3f19-5dc1-9bc4-85fa3ede09f8",
-         "86cd9940-b309-5436-b5c5-47318b728c33"
-        ],
-        [
-         "d62efa89-d73c-5fa8-b019-30b71c46c27a"
-        ]
-       ]
+       "timeout": 1.5
       },
       "first_mode": "Default"
      },
@@ -8834,7 +8741,7 @@
        "chain_sequences"
       ]
      ],
-     "answer": null,
+     "error": "no such part: the action has no field 'chain_sequences'",
      "log": [],
      "box": "30b0b50b-7349-5a0e-ad2d-d8b926a78168"
     },
@@ -8849,13 +8756,7 @@
      ],
      "answer": {
       "fields": {
-       "timeout": 1.5,
-       "chain_sequences": [
-        [
-         "6e36491e-3f19-5dc1-9bc4-85fa3ede09f8",
-         "86cd9940-b309-5436-b5c5-47318b728c33"
-        ]
-       ]
+       "timeout": 1.5
       },
       "first_mode": "Default"
      },
@@ -10325,6 +10226,32 @@
     },
     {
      "who": "4a94f393-8f08-5406-8313-e2162d021c38#1",
+     "name": "setButtonCount",
+     "args": [
+      8
+     ],
+     "answer": true,
+     "log": [],
+     "props": {
+      "3b09ef63-6753-595e-87c5-3b1bb848249c": {
+       "button-count": [
+        "int",
+        "8"
+       ],
+       "action-label": [
+        "string",
+        "Label hatbtn & <33>"
+       ],
+       "activation-mode": [
+        "activation-mode",
+        "release"
+       ]
+      }
+     },
+     "box": "3b09ef63-6753-595e-87c5-3b1bb848249c"
+    },
+    {
+     "who": "4a94f393-8f08-5406-8313-e2162d021c38#1",
      "name": "simple_state",
      "args": [
       [
@@ -10338,6 +10265,32 @@
       "first_mode": "Default"
      },
      "log": [],
+     "box": "3b09ef63-6753-595e-87c5-3b1bb848249c"
+    },
+    {
+     "who": "4a94f393-8f08-5406-8313-e2162d021c38#1",
+     "name": "setButtonCount",
+     "args": [
+      8
+     ],
+     "answer": false,
+     "log": [],
+     "props": {
+      "3b09ef63-6753-595e-87c5-3b1bb848249c": {
+       "button-count": [
+        "int",
+        "8"
+       ],
+       "action-label": [
+        "string",
+        "Label hatbtn & <33>"
+       ],
+       "activation-mode": [
+        "activation-mode",
+        "release"
+       ]
+      }
+     },
      "box": "3b09ef63-6753-595e-87c5-3b1bb848249c"
     },
     {
@@ -10372,6 +10325,32 @@
       "first_mode": "Default"
      },
      "log": [],
+     "box": "3b09ef63-6753-595e-87c5-3b1bb848249c"
+    },
+    {
+     "who": "4a94f393-8f08-5406-8313-e2162d021c38#1",
+     "name": "setButtonCount",
+     "args": [
+      4
+     ],
+     "answer": true,
+     "log": [],
+     "props": {
+      "3b09ef63-6753-595e-87c5-3b1bb848249c": {
+       "button-count": [
+        "int",
+        "4"
+       ],
+       "action-label": [
+        "string",
+        "Label hatbtn & <33>"
+       ],
+       "activation-mode": [
+        "activation-mode",
+        "release"
+       ]
+      }
+     },
      "box": "3b09ef63-6753-595e-87c5-3b1bb848249c"
     },
     {

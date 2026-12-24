@@ -316,6 +316,8 @@ pub mod output_devices_model; // MH-OUTDEV
 #[cfg(all(test, feature = "qt_base"))]
 mod config_group_heading_qml_tests;
 #[cfg(all(test, feature = "qt_base"))]
+mod control_tree_reveal_qml_tests; // ROWS-QML (F5): a jump still queued when its page is rebuilt writes no error
+#[cfg(all(test, feature = "qt_base"))]
 mod device_map_gg3a_qml_tests; // GG3-A: gripes 30, 31, 65, 71, 73, 74 of the mapping editor, as QML runs them
 #[cfg(feature = "qt_base")]
 pub mod device_names_model;
@@ -323,6 +325,8 @@ pub mod device_names_model;
 mod export_import_fix_tests; // D-XI-FIXES: the Export / Import Device window loaded whole, off-screen, over a pretend backend
 #[cfg(all(test, feature = "qt_base"))]
 mod find_pool_qml_tests; // FIND-POOL: Press to find for a control with no chip, as QML runs it
+#[cfg(all(test, feature = "qt_base"))]
+mod flow_actions_qml_tests; // checkpoint C F1: the flow editor's selection rows, one rule for the menus and action.list
 #[cfg(test)]
 mod gg4_x4_gripes_tests; // GRIPES 74/71/38/32/111: check-fix QML wiring
 #[cfg(all(test, feature = "qt_base"))]

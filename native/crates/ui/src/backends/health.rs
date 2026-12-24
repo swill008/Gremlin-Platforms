@@ -20,6 +20,8 @@
 use std::collections::{BTreeMap, HashMap};
 use std::sync::{Arc, Mutex};
 
+use gremlin_core::flow::StartRef;
+use gremlin_core::health::boxes::{self, BoxLine};
 use gremlin_core::health::loops::{self, LoopLine};
 use gremlin_core::health::{self as core_health, Finding, Row, Target, CHECKS};
 use gremlin_core::notices::{Delivery, Handler, NoticeHub, SubscriptionId, Topic};
@@ -54,6 +56,11 @@ pub trait DeviceChanges: Send + Sync {
 pub trait LoopSource: Send + Sync {
     /// The open profile's bindings whose boxes loop without a Wait box (none: no profile).
     fn lines(&self) -> Vec<LoopLine>;
+    /// The open profile's bindings that reach a box whose settings can't be read or a Change
+    /// Mode with no mode (16 S5, 04 S46; none: no profile). Placed on rows as the loop lines.
+    fn box_lines(&self) -> Vec<BoxLine> {
+        Vec::new()
+    }
 }
 
 /// What the window's model hears (the Qt side: `health_model::health_changed` and `notice`).
@@ -128,8 +135,7 @@ pub fn key_of(row: &SearchRow) -> String {
 /// The row is of the open profile, is the binding's own (not a child mode's copy) and belongs
 /// to the start `line` names: the first such row carries the line (01 S269: the ⚠ is on the
 /// binding's action).
-fn carries(row: &SearchRow, line: &LoopLine) -> bool {
-    let start = &line.start;
+fn carries(row: &SearchRow, start: &StartRef) -> bool {
     row.source == "open"
         && row.inherited_from.is_empty()
         && row.mode == start.mode
@@ -148,8 +154,9 @@ fn carries(row: &SearchRow, line: &LoopLine) -> bool {
 #[derive(Default)]
 pub struct Worked {
     by_key: HashMap<String, Vec<Finding>>,
-    /// The row's address (valid while the snapshot is held) -> the loop finding and the boxes.
-    loops: HashMap<usize, (Finding, String)>,
+    /// The row's address (valid while the snapshot is held) -> its line findings (the loop
+    /// line, then the box lines, in `CHECKS` order) and the boxes each names.
+    loops: HashMap<usize, Vec<(Finding, String)>>,
 }
 
 type Found = Arc<Worked>;
@@ -261,16 +268,30 @@ impl HealthResults {
             .into_iter()
             .map(|found| (found.key, found.findings))
             .collect();
-        // The loop lines, each on its binding's first row, after the row's other findings
-        // (the loop check is last in `CHECKS`).
-        let mut loop_rows: HashMap<usize, (Finding, String)> = HashMap::new();
+        // The loop lines, then the box lines, each on its binding's first row, after the row's
+        // other findings (the line checks are last in `CHECKS`).
+        let mut loop_rows: HashMap<usize, Vec<(Finding, String)>> = HashMap::new();
         let source = lock(&self.loops).clone();
-        let lines = source.map(|s| s.lines()).unwrap_or_default();
-        for (line, finding) in lines.iter().zip(core_health::loop_findings(&lines)) {
-            let Some(row) = snapshot.iter().find(|r| carries(r, line)) else {
+        let lines = source.as_ref().map(|s| s.lines()).unwrap_or_default();
+        let box_lines = source.map(|s| s.box_lines()).unwrap_or_default();
+        let placed = lines
+            .iter()
+            .map(|l| (&l.start, &l.names))
+            .zip(core_health::loop_findings(&lines))
+            .chain(
+                box_lines
+                    .iter()
+                    .map(|l| (&l.start, &l.names))
+                    .zip(core_health::box_findings(&box_lines)),
+            );
+        for ((start, names), finding) in placed {
+            let Some(row) = snapshot.iter().find(|r| carries(r, start)) else {
                 continue;
             };
-            loop_rows.insert(identity(row), (finding, line.names.join(", ")));
+            let on_row = loop_rows.entry(identity(row)).or_default();
+            // One line of a check per row (a binding is one start).
+            on_row.retain(|(f, _)| f.check != finding.check);
+            on_row.push((finding, names.join(", ")));
         }
         let worked = Arc::new(Worked {
             by_key,
@@ -289,9 +310,15 @@ impl HealthResults {
 
     /// The boxes a loop line names ("" for a row that carries no loop line).
     pub fn loop_boxes(&self, row: &SearchRow) -> String {
+        self.line_boxes(row, loops::CHECK)
+    }
+
+    /// The boxes the row's line of `check` names ("" for a row that carries no such line).
+    pub fn line_boxes(&self, row: &SearchRow, check: &str) -> String {
         self.results()
             .loops
             .get(&identity(row))
+            .and_then(|on_row| on_row.iter().find(|(f, _)| f.check == check))
             .map(|(_, boxes)| boxes.clone())
             .unwrap_or_default()
     }
@@ -300,7 +327,14 @@ impl HealthResults {
     pub fn findings(&self, row: &SearchRow) -> Vec<Finding> {
         let found = self.results();
         let mut own = found.by_key.get(&key_of(row)).cloned().unwrap_or_default();
-        own.extend(found.loops.get(&identity(row)).map(|(f, _)| f.clone()));
+        own.extend(
+            found
+                .loops
+                .get(&identity(row))
+                .into_iter()
+                .flatten()
+                .map(|(f, _)| f.clone()),
+        );
         own
     }
 
@@ -312,8 +346,8 @@ impl HealthResults {
             for finding in found.by_key.get(&key_of(row)).into_iter().flatten() {
                 *total.entry(finding.check).or_default() += 1;
             }
-            // A loop is one line, on one row (not on every row that shares its key).
-            if let Some((finding, _)) = found.loops.get(&identity(row)) {
+            // A loop or box line is one line, on one row (not on every row that shares its key).
+            for (finding, _) in found.loops.get(&identity(row)).into_iter().flatten() {
                 *total.entry(finding.check).or_default() += 1;
             }
         }
@@ -392,8 +426,10 @@ impl HealthBackend for RustHealthBackend {
                     .findings(&found)
                     .into_iter()
                     .map(|f| HealthFinding {
-                        detail: if f.check == loops::CHECK {
-                            self.results.loop_boxes(&found)
+                        detail: if [loops::CHECK, boxes::UNREADABLE, boxes::NO_MODE]
+                            .contains(&f.check)
+                        {
+                            self.results.line_boxes(&found, f.check)
                         } else {
                             found
                                 .unlinked

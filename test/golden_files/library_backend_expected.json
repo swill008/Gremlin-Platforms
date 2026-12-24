@@ -382,7 +382,7 @@
       },
       "put": {},
       "profiles": {
-        "e2e.xml": "f662ed516db6fd3a9bbb49376ebc25be57221b88"
+        "e2e.xml": "a4bf9761aa2a49ea24b175822e2394516b61cec7"
       }
     },
     {
@@ -1140,7 +1140,6 @@
         "warnings": [
           "Right stick has no Z Axis: Left stick's setup for them stays where it was.",
           "Right stick has no Z Axis: Left stick's bindings on them in e2e stay where they were.",
-          "Root in e2e refers to Left stick Button 12; Right stick has no Button 12. The reference moves with the swap and isn't changed: check it.",
           "Condition in e2e refers to Left stick Button 12; Right stick has no Button 12. The reference moves with the swap and isn't changed: check it."
         ],
         "notes": []
@@ -1390,7 +1389,7 @@
       },
       "put": {},
       "profiles": {
-        "e2e.xml": "f662ed516db6fd3a9bbb49376ebc25be57221b88"
+        "e2e.xml": "a4bf9761aa2a49ea24b175822e2394516b61cec7"
       }
     },
     {
@@ -1514,7 +1513,7 @@
       },
       "put": {},
       "profiles": {
-        "e2e.xml": "f662ed516db6fd3a9bbb49376ebc25be57221b88"
+        "e2e.xml": "a4bf9761aa2a49ea24b175822e2394516b61cec7"
       }
     },
     {
@@ -1551,7 +1550,7 @@
       },
       "put": {},
       "profiles": {
-        "e2e.xml": "f662ed516db6fd3a9bbb49376ebc25be57221b88"
+        "e2e.xml": "a4bf9761aa2a49ea24b175822e2394516b61cec7"
       }
     },
     {
@@ -1642,7 +1641,7 @@
       },
       "put": {},
       "profiles": {
-        "e2e.xml": "f662ed516db6fd3a9bbb49376ebc25be57221b88"
+        "e2e.xml": "a4bf9761aa2a49ea24b175822e2394516b61cec7"
       }
     },
     {
@@ -1909,7 +1908,7 @@
       },
       "put": {},
       "profiles": {
-        "e2e.xml": "f662ed516db6fd3a9bbb49376ebc25be57221b88"
+        "e2e.xml": "a4bf9761aa2a49ea24b175822e2394516b61cec7"
       }
     },
     {
@@ -1962,7 +1961,7 @@
       },
       "put": {},
       "profiles": {
-        "e2e.xml": "f662ed516db6fd3a9bbb49376ebc25be57221b88"
+        "e2e.xml": "a4bf9761aa2a49ea24b175822e2394516b61cec7"
       }
     },
     {
@@ -2218,7 +2217,7 @@
       },
       "put": {},
       "profiles": {
-        "e2e.xml": "f662ed516db6fd3a9bbb49376ebc25be57221b88"
+        "e2e.xml": "a4bf9761aa2a49ea24b175822e2394516b61cec7"
       }
     },
     {
@@ -2253,7 +2252,7 @@
       },
       "put": {},
       "profiles": {
-        "e2e.xml": "f662ed516db6fd3a9bbb49376ebc25be57221b88"
+        "e2e.xml": "a4bf9761aa2a49ea24b175822e2394516b61cec7"
       }
     },
     {
@@ -2288,7 +2287,7 @@
       },
       "put": {},
       "profiles": {
-        "e2e.xml": "f662ed516db6fd3a9bbb49376ebc25be57221b88"
+        "e2e.xml": "a4bf9761aa2a49ea24b175822e2394516b61cec7"
       }
     },
     {
@@ -2443,7 +2442,7 @@
       },
       "put": {},
       "profiles": {
-        "e2e.xml": "f662ed516db6fd3a9bbb49376ebc25be57221b88"
+        "e2e.xml": "a4bf9761aa2a49ea24b175822e2394516b61cec7"
       }
     },
     {
@@ -2482,7 +2481,7 @@
       },
       "put": {},
       "profiles": {
-        "e2e.xml": "f662ed516db6fd3a9bbb49376ebc25be57221b88"
+        "e2e.xml": "a4bf9761aa2a49ea24b175822e2394516b61cec7"
       }
     },
     {
@@ -2539,7 +2538,7 @@
       },
       "put": {},
       "profiles": {
-        "e2e.xml": "f662ed516db6fd3a9bbb49376ebc25be57221b88"
+        "e2e.xml": "a4bf9761aa2a49ea24b175822e2394516b61cec7"
       }
     },
     {
@@ -2636,7 +2635,7 @@
       },
       "put": {},
       "profiles": {
-        "e2e.xml": "f662ed516db6fd3a9bbb49376ebc25be57221b88"
+        "e2e.xml": "a4bf9761aa2a49ea24b175822e2394516b61cec7"
       }
     },
     {
@@ -2735,7 +2734,7 @@
       },
       "put": {},
       "profiles": {
-        "e2e.xml": "f662ed516db6fd3a9bbb49376ebc25be57221b88"
+        "e2e.xml": "a4bf9761aa2a49ea24b175822e2394516b61cec7"
       }
     },
     {
@@ -2811,10 +2810,10 @@
         "vJoy 1/module.json": "29794bf4258b0920c98969b2197044586787198a"
       },
       "put": {
-        "<exports>/phantom.gmap": "504b0304140000000800c3828c5d4f40c4d8bc0000002301000009000000676d61702e6a736f6e658f310fc2201085ff4a73b3368249876e1a47631cdc4c072c57251668e06a34c6ffee418d0e260cbcf73db8774fe87cb08aa02ee01cd0f6c6cd35de4c8b302be086211aef180a561f9f93fb8b72e46d11c9b457f8a29db2196fb1a31f333a798e59fdffce046c691a01d18f619a8bf7c10742bdcabde442567321f91c44554b592faa1452c390a82845b94c7a5081223b475ea9d7189277324e1b778ed0b0b04ae3fa91fbf3c26c384fb9af2af22d45bcc6e98f0d766aec099ad71b504b0304140000000800c3828c5d9b24727cbf000000970100000b0000006d6f64756c652e6a736f6e858f4d0e83201085f79e82b036366d773d436fd0b8180181aa4070ac4d8c772fa2adb631e90678ef9b9fc79010422b6d38bd10caac416feb4c81e73d7841d38972f1d04c4cfc2a4a242d6a56cd84d5a09b008620822c3a446bda60dca241c8315d1ea778e7b3a4f014dbaaf317548011e6418e718db17c533f2c5d54c7cc85a4ef259f7f700ffdeab60a5c8caf1b9062f55d0d26fa05b04a7adb85e6b5c9b30939cdb0f3a23d3865d166772769ac18d3bd2ce54e969fa5ffe686334fc6e405504b0304140000000800c3828c5d54633fe50c0000000a0000001200000070696374757265732f70686f746f2e6a7067cb494d2b5128c8c82fc90700504b0304140000000800c3828c5d86c1a428db0800006f5e00001300000062696e64696e67732f77697265732e6a736f6eed5c5b6fdbc8157ecfaf10fcd4a23dd5dc2f0bd540bd451114e8cb761fb66d8ac55c13b5b22848941b6391ffde435952249a8a4776bccb9594074724670e0fbf3997efcc70f8d39bc1e0eab68a6971f5cde05f783018fcb4fa8ba7a7ee36e1d9ab3fa7ec9693faeaf79b0b93f174a7fdead49f3e8e17033a78b764d4b2c1dd5fab7b3cfa61f09b69550fc2c48d6f53fced56c0a63d6bb5ffc77efbc1ef3617fef98420be27880dbefbd8741854cb7ab6ac07f878cb49da8ac3cbf75fb84cd7bdbbf478e8d8adc8cdb2aeabe9230c6ee8935dda30dc507a488147973ac4f147e2e4937dc4eeb9b7ae7ef4186f0fa8c4d6570e82f9961decc83a3a76e8265b837b23bf38b837ea8bfadcc883d8aa164c6b4dfebdb5fbf11445b60c7fb43a793d8ae96e1c128ce3b5d55e6b2f08101d0d509a0918c20c0821a4e45210fc371a7e6eff2001eafb59ba7668cda3e1ce8951e39bd76b0f1c0d5747eb0ed8956eda36625ca8c7d5144235cde3f7cbb96b8eae47f3aaaae1e1d2b52194ea942c284a3988a82d58e92cf064739694b268ec68b8db63e4d3077737aee66bcdb687a361f7ed1ef4b9de1dc65f1421761c42c2e418943290a264201cf36034cd608ca52905ad35912786103f0ea16cb94e5a0a60313910c908b03ea1a29e3a13b9619ab2172254304c2a31e64846cb0d01848a1e6c0a14ed9a278a473c33ddf761f2abe8f67ace4e0c93c42a74764110234b1538953de49cac0b8e396bf9218c36bafd0a513ad2e103d71191e240934094f02758911b7346f3b29e44a6c509a274a4d31ba733e14403975a83308a82d3685ae8f09428ce34c9ee045112c7a1c4d05c54a01630fa508c4ac280379e612eb19413c319cbbf025bfae0ead70b4a8ec6ec04a7c028474352e86e4ea2e3a1176aa942b442924310ad14fb0ac9837b63544811240f044416111cb70cb2202e516a88f5070363990efdb36479dc30d9984de084400a2481d001f3ab5509902c321b3c2391aa175b7281b5e8e8110c0bda366c8c1b0e262069d5dc6b97a2a72ca7afe6501bb6bffaffd39b35efbf7ae8f499f45fadf51e8ce31fdf5d9530ea7757836684b075a3e9bbabcd932fb610e0a0f8983ccd98879c49128967cce01c721b933de19a452d8cdf3e413388c3ad90d9bc9aa5797dbfb9cba29e8fa7ef9bfb3405fcf5bacfc4f934190d57a746776eb24cd7dfa13aa3e1c3efd17023e6b1c046c2dd0a2d68cc6a4ff2cef97de171bc709349f5bf14bb6eb1d67ee322fba09660f119d45b3783ba82bbff54f78d666de5c7d37aab70d306b61eb5af2f2d41e291b08d533d4b1676fdb139e812d99cdf17fac05b0b460bdbfdb83f4e78a663849c5f5493659d4a84e649e5ea7d818be0266867ad27ff032911576ca27f73b3415dad2af457b3545fd51f8eb6d19242b1c8f19d74245ae94125e40b225206866365e594f65e33af7488e7e2f825587c0615e3781c379dbbdcbe85c5a47a3f467b85a691abab79cb1326932e5db7377852fcb66587dfa24f2fea71f86ff71d6e676ea550c12d364d3bee319ba7c5a21bf0b6585f5593ad5074e36dd75d79dfcf974561a1a5639d1675b162c3dd875fb3a3b6fce5721cb7d2d781fbfdb21d6ecb98d4b322f2a160bc6117c7a58c23b2c59a9534286d8db0c651818e10a2324958d033d0c86341a48cf9920bacce18618106450d0bfb21645f52769345a7e024b16449ca01b109d9bab7040b1acccb824527b4466c09db17dc12f5ec08f5ede6a9fb15f54b90ee353361176672eacca4c4697b6da3fc62a3a76ea3258b0845ec3949c58df414543498f05374c8184d0666620e2129823c7d2f43ed644dc5b2204c435089355d9be94c1ac153ef621486737b36c4bb04c6af1e330a735151cc10979871ea31a3c45f7b6da3f262a3a76ea325ebd245794d66c223b71c321548dd3c961c8e20898bdec6804119a99d3f90d724c1222569062458ac51a21058a3280d51f2a64c2649c57c2e79ad04c65e73e14b5e3bf99851e2afbdb6d14b5e3b791b2d7997a828af3163ac49390025c8df84cf144ca21a4c304a38667576e95c92530916bd76fc5759e62c9f59df5bc978e88652efb0497b39e32fcdacf479786ac9fb6c459edaaca9481323c480dd8560063c0a07ef82e2597b2e153b174f2dc1e2b22e7959973cb175c9cec98f631626a58b343925413b9640d014c1da66ca86b0c029b12464ffac85c94ca841d9146c241e5367cc886ca410684c2a19e3753067b530598274bfb9c4854cf48f4c94b8d9c5aa2e56759c55956c2628a2a886f3c8d106d11e0545414878bdb0094cf386b7714919aece85a29660b143513fb8f18a9eae7e00d945953069ac7358dc0b9591ab284c9bbee1be9a7a9f2ce182db7d54b742be3c8f528f6f53b56c1131f295a750be6d74e9e30095c0daef58fa2af37c9758faa2585ab2e5a828960a451d234e6189eb7db3ba1ac1252fc1b26623884992c9b359352ac162d755c3bcea72d276459b3e86c97231be4bcfb4d68e0a39ddceeae70b6c0dd43ccd92ab3ba0fc3bb69a1449dc0d256b71a15a4eeb6744a5fddcb11616d3c4ddb71348a7b8d5a8acebbd8dc8e268fab5263a7f962a5d1d6d3babe665132bc35d1cbb519db9e52275c1ba3f8271bde1aa28fd17dcf632980707f3600068c1fa827488625e2d72afe6e68edf3b52b0b3b46c898a06ed4272c08c2618fd0905d3d428566a4caf9cd940f581572f4cf084e1dd2011d2bcd688e58df58642c26c625d3626e9b329484a60ec37df7d0dbabbda3f7c0ec4b4c4157afdb6de65f85f32fc257beccbb64752c33ccf6847ce6158474302dfec6ba039c4a4a254949b03d1381a2e6d881a480a1284661cb00267109d085211acbe0d3d97685c0263afa3f1ab6c5c3a1b772c71855e47e3cbf0bf64f84b3ee751f8fa1609222b0bba79514958dd4c306b0b3e38eb23e5de7a79201a233f374c212177786b104c2be483cd4c55d6814499ad5467f4e6d7d330f6da1d2f53c1fd73f21207ebb55115cd7d5c8ceae735aa822f3095ad2f3861a4f11458c6a2502866b020e0be79df9d3a4e3831521cc81c3c308a6d345216855d3577603327c0a8e64c59afa43a9b599512187bcde32f99a37f4e5ee260bd36aa4be6f8658d6afbb1bc7a9e9a2fc63f7c417efbddf86f06574d934f6f3ebdf93f504b0304140000000800c3828c5d445efd506f000000aa0000001c00000062696e64696e67732f6f7574707574732f764a6f7920312e6a736f6eabe6525050cacecc4b51b252504acecf2b29cacfd1cb482c4a294f2c4a55d201c9a6a4966526a782e4cbbcf22b150ca1a29945a9c92599f979208994d4e21288704162723650a41ac806f2522b0af28b4a5253fc1273d10d4092752fcd045b0f132fce294d47520d14ace5aae50200504b01021400140000000800c3828c5d4f40c4d8bc00000023010000090000000000000000000000800100000000676d61702e6a736f6e504b01021400140000000800c3828c5d9b24727cbf000000970100000b00000000000000000000008001e30000006d6f64756c652e6a736f6e504b01021400140000000800c3828c5d54633fe50c0000000a0000001200000000000000000000008001cb01000070696374757265732f70686f746f2e6a7067504b01021400140000000800c3828c5d86c1a428db0800006f5e000013000000000000000000000080010702000062696e64696e67732f77697265732e6a736f6e504b01021400140000000800c3828c5d445efd506f000000aa0000001c00000000000000000000008001130b000062696e64696e67732f6f7574707574732f764a6f7920312e6a736f6e504b050600000000050005003b010000bc0b00000000"
+        "<exports>/phantom.gmap": "504b0304140000000800ae31985da3146612c80000005201000009000000676d61702e6a736f6e6d903f0bc23010c5f77e8a90d98a4da14337c551c4c14d1c6273d5609394e41445fcee5eaf0a1d840c79eff7727ff2ca84906d884ea3ac853c47709df5b981bb6d40ce067a87986cf0844bd65f46e9dd457b0c4e24b4cd554ee0563b0e6ca0c529b566703dd1fadf5b1ba1c1b1954ce1167f13c0a30f11c12c7946b550555e283afba2aa95aa17d518d37d3ff0625ecccbd1e975c444de8104efd919888c489dac37d69f932479e4b8d306564fde8cbe832d1f9037d1826f632c1898545d43ab6f1d7299ec9d7d00504b0304140000000800ae31985d9b24727cbf000000970100000b0000006d6f64756c652e6a736f6e858f4d0e83201085f79e82b036366d773d436fd0b8180181aa4070ac4d8c772fa2adb631e90678ef9b9fc79010422b6d38bd10caac416feb4c81e73d7841d38972f1d04c4cfc2a4a242d6a56cd84d5a09b008620822c3a446bda60dca241c8315d1ea778e7b3a4f014dbaaf317548011e6418e718db17c533f2c5d54c7cc85a4ef259f7f700ffdeab60a5c8caf1b9062f55d0d26fa05b04a7adb85e6b5c9b30939cdb0f3a23d3865d166772769ac18d3bd2ce54e969fa5ffe686334fc6e405504b0304140000000800ae31985d54633fe50c0000000a0000001200000070696374757265732f70686f746f2e6a7067cb494d2b5128c8c82fc90700504b0304140000000800ae31985db178e313a40a0000b65200001300000062696e64696e67732f77697265732e6a736f6eed5cd96e1bcb117df757107a4a9074d4fb72a1088813044680bc2479c8e2e0a27ab3995022210e151b17fef79ce666911a5a23dbf22564ea811287ddd5d555a74e553567f4d38bd1e8ec6a9acbfcec87d1bff06634fa69f98acbd7745570f5ec0fa5d262d29dfd7af3c1647c7d67fcf2d2efde8de723317abd9022c8d1ed9fa6eff1eeefa35f5c4fbb519ad0f8aae45f6e056cc6cbbdf1ffd81d3ffad5e6837f3e2048ed0892a3bfbc6b1346d345375b74236c6f31295b71f8f8fd273e16ebd97d7aac26f62bf272d175d3eb7b3678291e9cb26f8697421c52e0de473de2d43d71e6c139faeeb557d4dddbc6ab032ac9f527078df94a1e9c287b26f6e866f69cfbd27cd2b92fed27f579690edad6ee9969adc9bfb7b81f5f43e41ef02f96172f2f72b91da7c2c6f932b8e85cd49c71973d13a272e6b9f44c6b6d8c329ae3e7e2fce3f89504d6bd9f954b029a2fceef5cb868b179b98ec08bf3e5bbf5044c159bb14d4c1c5fe7f1f59bd138fff6f599e742b85202b34228a6b30b2c180a4c9550ab1142661f5e9f6152794bb7e3e9cd7ae5eddb8b34bdbe2ea95b49c36eaa0c3533a79d67de6bcf0224309b7c1525579d8b7a7d36eaa66d6c2e5154a918f96298a65c19514accd7c89593d9691f31f6fc12abad34be5cefe2f2aef37f56bbca8376d5bee664ad67251b89ddc9c8bc13153609a294e49ce366b85d293827a326262a4106f908bb72cd940a262befa31275635732c4733091d902f3eb2c24f3aa1023eb628414eb523e76bbaa8376ad41b9e28c6632634fba78cd422cd0290af2308574420eb7ab0f940401aa462898897b803654b8aaeac48da9d555bfb16b3156791305b319c374c904bbfacaa4cf35a562395cbeb2ebce12927490213a1675c380e196851a2a332e1a57788188b259c25a5935978e255b645b22309f45665144ca597bb8fb9eeb76518779927845f82292b4cdc049495059a822f04e55e91e11cd31540e1599f524601d088a4670269cf02261bfded88deaa672955550ac0a0d1e895232e208ee1c434eb050282ef65827642995c16645d416c16138a3d004a45a550d1e788bdb2538b4294e329e4200b0b566a4ac63d9a8064c5e6caedf1cd871997bbe0a15732f0d0f1654ac399c178445cc028cb516c0942485a0769cb759fb80fb9c4d008d122b7bc185babd606f598b64bc1460ea8d6d2578c9979a980077c07d15fe2ec2319fbc05790557a91cbf6d0fd371522ec3be8a89a2615bfcc982ae8d36102d21f22c9d7e8c6d93a21a2b985d26c0d04b9d1949975b2e4b30aeaa3ad0c6b6cd02c6e7cc72c28a5a63f711fab048c9aaeaa232561ebf6d0f53b22787e0e78e29e31cd3de0a46ce36ea52825b251daff418db7ad8d5240f2688d0db1b83178eeaa0e810adcf215023b1956d418919d19f58125a606d3837ea80092a7aefa958afecf1db561fb4ad04346d128181b8b13f8b8c1e7d94a82a8250dc2b8984f1384eb096cb027b05535b9a0b8c126a05a7a506926d26bf4d78da0a929c2c701b63cb468077890695874f58bbc04bdf9e6fdf52f755c89644aed4c8510a84a2b6200432400f78c2191067d086ef1876b9f021c482201d07bf4a47a565319411dc5516828e14ad71c26cb39814c95142ed22bd031b140ea66d21138c8377950c49b89e44a94a45f68f9a159f326638dd220309b9f0c45d09c8c6791b1429a288309615ce5b8d84a80cd10b56e0cd40d5fbe2ee05c58e715af0d85432332a41c7dad84d05c9509c5011c2f310d560e39072516af4158a50c0fa666e2ab230e77cfb91563708af6b57e1258a14684e04af4075165139a0ec4d19e9dda08ef13dc6111c08d528aa7872adce268e1a0bc90c649150aa94e4e5b6c6ca5e9990b263bc24b41d0e390155a0649974329653cc5e1c3f639883c00eb9b6f0e4ac24546eda259480c11686a60ed88a9267611fc3182a25ee09bd867011c003a3c3c0a87d156a6de96d94b6f28f55044fba82fa5dab1d74708d88e1f99828c42c540cd1f495c8856a76a8189d6b4ed36807d1a97856a3b0a87c5db61f4b64c46d834c4299182cd3d2b5aab111627589675383b1f70a95ddc07739c221d031b4c64c79f83f4147873442254721db62c3ed63d03fc0bf60e8da8a26d78a2695810250332fc1661ec4965149831bd042c88ae8d416e820a562ab650529e4506f748f7d601deb38471f102db66b03904555370651b98a50c1279b25549202b2a044c058ed1421141407cd39252d12a8b10713e2e61c63f9fbc38bf589c619a56e3cbdfe789c7176b1bab26e1286b5f10dd3187d4533d64dd9ed7fa6ef9b916737d359b9e9de6f3e1e5f77ed723b50bc6c63d8365c2ece97172f6e69b2288dd7577f5c9c6f440c10b68998cf9285a93fb6377d22dbf55da1abbeea61b96ddc8f2db6b762db15d6aeec098cf3e964d1952142eb644addaec079a2097cbdb7f3dff021e2e6dd0da67e94b7743e9b502c935d797fa61940b83c261bb47708baa5a5b05d0bec5edf5d234ebbb77dc2cf576a6d387a17a3038f44d67a21f6f2b84dee43e89e3126d337639896b541d44d6ff69c3699f4e9ba5de041f1db913d1003fce6dd38fdb77f85ab192d151ab0c46668cf1ab39b329f973cc49b713a9d6c850271dba977e5fded663108c17b3a7665de0d56ecfceee6d7597a5ffe6231ce5be96b8e79b3d867866119fdb3c8e3106f6c92cde3d8ed11c4b6e6fa66a5a1203c1cf0bfdfc8f8e6e1be9b1fbda94ae8ca6a6aa77806e9ce1b5959ca3256191452516bc66753d80cc33b80707be2861c9da8951e2870512a57642f85a6c84b2ed1c85bd4a3a92723575550aed7c8543be8f2d657165d56ccd988d2198d11997c67c54a93f97649f44d28312c31de2a5b1d91cd633b99d01225a8730016df1c077c8ad3066a7ebc79579ef2ee73cfbb03a17ebc1855278c3e7f8c0efa5ae7eb627420f70dc2a83e61f4b96374e0f782c78b5173c2e873c7e8c02f808f37d79f78f4f96374d81d04c78bd1138f3e7b8c0ebc13e37831fa24e7e9c3cfc576ce2157d320f51643f60f23ffd84e65be0f500dbc05e574007e3a007f4e07e0bd2dcc733c010fd50b832e11c577bb3b243acba878bc48e3c85a9e13890327e086b228640d73240bd3a2641642eb2db94c4af0c053edbb7133db6a4ccc91592d90a1826cb7b114c382d0498864822df5d00978e5c26355c142e611292ed77683976049e4628b87fac90f38011fa8f91167ca53aa3cbe5439109c27549d50f508540dbc4f755380bda5716ff1b5db2d75e3ab325dec15067c58a374174cf3aecce69f01c8e159b2ede7c91c92c773d499d3fff55743bbdf1467697231846ca122f3d96a16ad552c38939df74af258ee64aded8d5b5c1a1f8822abda56943fb6308aad9c7622c612b8d22a0cc85803c51c31b73cc901c4895bbe885b06dea7bd4555ba99f6e169bf7f29efd264311fdf96cf346c4f3f54ae66dde70bdcf3d44d9915ea7a8cf8578c9a0c927817f56b7169bab8ee3e23807699792d2c9709bddfa7e75e714bafb0b557d7220707fed73a81f9263d997d347696c387b5d1e777edd86fd5192de6e5e1dc9a1737b4eaeb0624d701cb9e9c79d099070960cfac5fc0dc10f3649cbd3c8979fc31efb0c7408eb814788a4a60f91cc9f790b3073ea273bcdfe89fdcff4537a40f7bcee978a3ff496edefc6edc3ff019b4e38dfe93fbbfec2bde418fc91daffb4fa700c707aa810f461e2fa806f51227507ddba3a5610fac1e6f9d7262aae303d5c047948f175427a6fa7941b57d32bdbb29ed1f4faefe11e5f6df4ffe303a6b433ebcf8f0e2ff504b0304140000000800ae31985d445efd506f000000aa0000001c00000062696e64696e67732f6f7574707574732f764a6f7920312e6a736f6eabe6525050cacecc4b51b252504acecf2b29cacfd1cb482c4a294f2c4a55d201c9a6a4966526a782e4cbbcf22b150ca1a29945a9c92599f979208994d4e21288704162723650a41ac806f2522b0af28b4a5253fc1273d10d4092752fcd045b0f132fce294d47520d14ace5aae50200504b01021400140000000800ae31985da3146612c800000052010000090000000000000000000000800100000000676d61702e6a736f6e504b01021400140000000800ae31985d9b24727cbf000000970100000b00000000000000000000008001ef0000006d6f64756c652e6a736f6e504b01021400140000000800ae31985d54633fe50c0000000a0000001200000000000000000000008001d701000070696374757265732f70686f746f2e6a7067504b01021400140000000800ae31985db178e313a40a0000b652000013000000000000000000000080011302000062696e64696e67732f77697265732e6a736f6e504b01021400140000000800ae31985d445efd506f000000aa0000001c00000000000000000000008001e80c000062696e64696e67732f6f7574707574732f764a6f7920312e6a736f6e504b050600000000050005003b010000910d00000000"
       },
       "profiles": {
-        "e2e.xml": "f662ed516db6fd3a9bbb49376ebc25be57221b88"
+        "e2e.xml": "a4bf9761aa2a49ea24b175822e2394516b61cec7"
       }
     },
     {
@@ -3245,7 +3244,7 @@
       },
       "put": {},
       "profiles": {
-        "e2e.xml": "f662ed516db6fd3a9bbb49376ebc25be57221b88"
+        "e2e.xml": "a4bf9761aa2a49ea24b175822e2394516b61cec7"
       }
     },
     {
@@ -3380,7 +3379,7 @@
       },
       "put": {},
       "profiles": {
-        "e2e.xml": "f662ed516db6fd3a9bbb49376ebc25be57221b88"
+        "e2e.xml": "a4bf9761aa2a49ea24b175822e2394516b61cec7"
       }
     },
     {
@@ -4103,7 +4102,7 @@
       },
       "put": {},
       "profiles": {
-        "e2e.xml": "f662ed516db6fd3a9bbb49376ebc25be57221b88"
+        "e2e.xml": "a4bf9761aa2a49ea24b175822e2394516b61cec7"
       }
     },
     {
@@ -4610,7 +4609,7 @@
       },
       "put": {},
       "profiles": {
-        "e2e.xml": "f662ed516db6fd3a9bbb49376ebc25be57221b88"
+        "e2e.xml": "a4bf9761aa2a49ea24b175822e2394516b61cec7"
       }
     },
     {
@@ -4682,7 +4681,7 @@
       },
       "put": {},
       "profiles": {
-        "e2e.xml": "f662ed516db6fd3a9bbb49376ebc25be57221b88"
+        "e2e.xml": "a4bf9761aa2a49ea24b175822e2394516b61cec7"
       }
     },
     {
@@ -4746,7 +4745,7 @@
       },
       "put": {},
       "profiles": {
-        "e2e.xml": "f662ed516db6fd3a9bbb49376ebc25be57221b88"
+        "e2e.xml": "a4bf9761aa2a49ea24b175822e2394516b61cec7"
       }
     },
     {
@@ -4809,7 +4808,7 @@
       },
       "put": {},
       "profiles": {
-        "e2e.xml": "f662ed516db6fd3a9bbb49376ebc25be57221b88"
+        "e2e.xml": "a4bf9761aa2a49ea24b175822e2394516b61cec7"
       }
     },
     {
@@ -4865,7 +4864,7 @@
       },
       "put": {},
       "profiles": {
-        "e2e.xml": "f662ed516db6fd3a9bbb49376ebc25be57221b88"
+        "e2e.xml": "a4bf9761aa2a49ea24b175822e2394516b61cec7"
       }
     },
     {
@@ -4897,7 +4896,6 @@
         "warnings": [
           "Right stick has no Z Axis: Left stick's setup for them stays where it was.",
           "Right stick has no Z Axis: Left stick's bindings on them in e2e stay where they were.",
-          "Root in e2e refers to Left stick Button 12; Right stick has no Button 12. The reference moves with the swap and isn't changed: check it.",
           "Condition in e2e refers to Left stick Button 12; Right stick has no Button 12. The reference moves with the swap and isn't changed: check it."
         ],
         "notes": []
@@ -4936,7 +4934,6 @@
         "warnings": [
           "Right stick has no Z Axis: Left stick's setup for them stays where it was.",
           "Right stick has no Z Axis: Left stick's bindings on them in e2e stay where they were.",
-          "Root in e2e refers to Left stick Button 12; Right stick has no Button 12. The reference moves with the swap and isn't changed: check it.",
           "Condition in e2e refers to Left stick Button 12; Right stick has no Button 12. The reference moves with the swap and isn't changed: check it."
         ],
         "notes": [
@@ -4981,7 +4978,7 @@
       },
       "put": {},
       "profiles": {
-        "e2e.xml": "6170eef8f4704f830417be6284cdd03c3f5268f8"
+        "e2e.xml": "a0024e21df6aede14cd1bedb3c7e9bbcb1ea1f04"
       }
     },
     {
@@ -5189,7 +5186,7 @@
       },
       "put": {},
       "profiles": {
-        "e2e.xml": "c60b6d34d3ba1a5f2802fd254132982e5710e891"
+        "e2e.xml": "c5b1d85752fcb22fe7bc95e3af69e2356d778557"
       }
     },
     {
@@ -5259,7 +5256,7 @@
       },
       "put": {},
       "profiles": {
-        "e2e.xml": "c60b6d34d3ba1a5f2802fd254132982e5710e891"
+        "e2e.xml": "c5b1d85752fcb22fe7bc95e3af69e2356d778557"
       }
     },
     {
@@ -5438,7 +5435,7 @@
       },
       "put": {},
       "profiles": {
-        "e2e.xml": "2e1e483d94c28a5e73db4d19b4e99135aa2f87a7"
+        "e2e.xml": "d4248971b0c1ae8a2feaa4235fca6b729d9cdf45"
       }
     },
     {
@@ -5525,7 +5522,7 @@
       },
       "put": {},
       "profiles": {
-        "e2e.xml": "237964e301be79b2009eb5b91e7b2ec1f0bea667"
+        "e2e.xml": "f08285783e655be23895c45e184fc99826ff3cce"
       }
     },
     {
@@ -5568,7 +5565,7 @@
         "Twin stick/Autosave 2026-12-11 103210.gmap": "pack",
         "Twin stick/Autosave 2026-12-11 103245 2.gmap": "pack",
         "Twin stick/Autosave 2026-12-11 103245.gmap": "pack",
-        "library.json": "a0e0baf05bd77e95bf8dd5905b2c349297e0a51e"
+        "library.json": "76ab78343d4437936f8112566a1ff732e56bf9e1"
       },
       "modules": {
         "Broken/module.json": "99ffcc7492ed2d680241c50826f969576126fea6",
@@ -5593,7 +5590,7 @@
       },
       "put": {},
       "profiles": {
-        "e2e.xml": "237964e301be79b2009eb5b91e7b2ec1f0bea667"
+        "e2e.xml": "f08285783e655be23895c45e184fc99826ff3cce"
       }
     },
     {
@@ -5633,7 +5630,7 @@
         "Twin stick/Autosave 2026-12-11 103210.gmap": "pack",
         "Twin stick/Autosave 2026-12-11 103245 2.gmap": "pack",
         "Twin stick/Autosave 2026-12-11 103245.gmap": "pack",
-        "library.json": "c160efedf1e43353d2ce48611e3225fa6a39d77f"
+        "library.json": "45cec9ad7af628f39bbfa9baaa5d677938ec8ae2"
       },
       "modules": {
         "Broken/module.json": "99ffcc7492ed2d680241c50826f969576126fea6",
@@ -5659,7 +5656,7 @@
       },
       "put": {},
       "profiles": {
-        "e2e.xml": "237964e301be79b2009eb5b91e7b2ec1f0bea667"
+        "e2e.xml": "f08285783e655be23895c45e184fc99826ff3cce"
       }
     },
     {
@@ -5691,7 +5688,7 @@
         "Twin stick/Autosave 2026-12-11 103210.gmap": "pack",
         "Twin stick/Autosave 2026-12-11 103245 2.gmap": "pack",
         "Twin stick/Autosave 2026-12-11 103245.gmap": "pack",
-        "library.json": "d7ec05f662ed22ef3325d4e125fc3064fe21ec23"
+        "library.json": "baa9d29e3dc9c2f1a63a899023f863c691fef7d9"
       },
       "modules": {
         "Broken/module.json": "99ffcc7492ed2d680241c50826f969576126fea6",
@@ -5717,7 +5714,7 @@
       },
       "put": {},
       "profiles": {
-        "e2e.xml": "237964e301be79b2009eb5b91e7b2ec1f0bea667"
+        "e2e.xml": "f08285783e655be23895c45e184fc99826ff3cce"
       }
     },
     {
@@ -6574,7 +6571,7 @@
         "Twin stick/Autosave 2026-12-11 103210.gmap": "pack",
         "Twin stick/Autosave 2026-12-11 103245 2.gmap": "pack",
         "Twin stick/Autosave 2026-12-11 103245.gmap": "pack",
-        "library.json": "d7ec05f662ed22ef3325d4e125fc3064fe21ec23"
+        "library.json": "baa9d29e3dc9c2f1a63a899023f863c691fef7d9"
       },
       "modules": {
         "Broken/module.json": "99ffcc7492ed2d680241c50826f969576126fea6",
@@ -6600,7 +6597,7 @@
       },
       "put": {},
       "profiles": {
-        "e2e.xml": "237964e301be79b2009eb5b91e7b2ec1f0bea667"
+        "e2e.xml": "f08285783e655be23895c45e184fc99826ff3cce"
       }
     },
     {
@@ -6637,7 +6634,7 @@
         "Twin stick/Autosave 2026-12-11 103210.gmap": "pack",
         "Twin stick/Autosave 2026-12-11 103245 2.gmap": "pack",
         "Twin stick/Autosave 2026-12-11 103245.gmap": "pack",
-        "library.json": "84b5acb2ee90d947b83cdda346959ac39d578cab"
+        "library.json": "31b263e8cfc369c4adadab00b763e025a7376f58"
       },
       "modules": {
         "Broken/module.json": "99ffcc7492ed2d680241c50826f969576126fea6",
@@ -6663,7 +6660,7 @@
       },
       "put": {},
       "profiles": {
-        "e2e.xml": "237964e301be79b2009eb5b91e7b2ec1f0bea667"
+        "e2e.xml": "f08285783e655be23895c45e184fc99826ff3cce"
       }
     },
     {
@@ -6736,7 +6733,7 @@
         "Twin stick/Autosave 2026-12-11 103210.gmap": "pack",
         "Twin stick/Autosave 2026-12-11 103245 2.gmap": "pack",
         "Twin stick/Autosave 2026-12-11 103245.gmap": "pack",
-        "library.json": "ecfd02155ed764c7b6420d7b7a5e052d677b9a99"
+        "library.json": "65912a35270be47d2c13accd643c68724b364a04"
       },
       "modules": {
         "Broken/module.json": "99ffcc7492ed2d680241c50826f969576126fea6",
@@ -6762,7 +6759,7 @@
       },
       "put": {},
       "profiles": {
-        "e2e.xml": "237964e301be79b2009eb5b91e7b2ec1f0bea667"
+        "e2e.xml": "f08285783e655be23895c45e184fc99826ff3cce"
       }
     },
     {
@@ -6805,7 +6802,7 @@
         "Twin stick/Autosave 2026-12-11 103210.gmap": "pack",
         "Twin stick/Autosave 2026-12-11 103245 2.gmap": "pack",
         "Twin stick/Autosave 2026-12-11 103245.gmap": "pack",
-        "library.json": "075cabf6e7a152a5ed16be4f063c007898e3249c"
+        "library.json": "247a55354ce8dd01e18bbc65ef511dbc70ff5222"
       },
       "modules": {
         "Broken/module.json": "99ffcc7492ed2d680241c50826f969576126fea6",
@@ -6831,7 +6828,7 @@
       },
       "put": {},
       "profiles": {
-        "e2e.xml": "237964e301be79b2009eb5b91e7b2ec1f0bea667"
+        "e2e.xml": "f08285783e655be23895c45e184fc99826ff3cce"
       }
     },
     {
@@ -6887,7 +6884,7 @@
         "Twin stick/Autosave 2026-12-11 103210.gmap": "pack",
         "Twin stick/Autosave 2026-12-11 103245 2.gmap": "pack",
         "Twin stick/Autosave 2026-12-11 103245.gmap": "pack",
-        "library.json": "ea0b00de723eb136db9cc6f52860cba1446b0015"
+        "library.json": "3a5086c1f9a3508ad4a0eb15c3f4cdbcbd89dbb2"
       },
       "modules": {
         "Broken/module.json": "99ffcc7492ed2d680241c50826f969576126fea6",
@@ -6913,7 +6910,7 @@
       },
       "put": {},
       "profiles": {
-        "e2e.xml": "237964e301be79b2009eb5b91e7b2ec1f0bea667"
+        "e2e.xml": "f08285783e655be23895c45e184fc99826ff3cce"
       }
     },
     {
@@ -6960,7 +6957,7 @@
         "Twin stick/Autosave 2026-12-11 103210.gmap": "pack",
         "Twin stick/Autosave 2026-12-11 103245 2.gmap": "pack",
         "Twin stick/Autosave 2026-12-11 103245.gmap": "pack",
-        "library.json": "ea0b00de723eb136db9cc6f52860cba1446b0015"
+        "library.json": "3a5086c1f9a3508ad4a0eb15c3f4cdbcbd89dbb2"
       },
       "modules": {
         "Broken/module.json": "99ffcc7492ed2d680241c50826f969576126fea6",
@@ -6986,7 +6983,7 @@
       },
       "put": {},
       "profiles": {
-        "e2e.xml": "237964e301be79b2009eb5b91e7b2ec1f0bea667"
+        "e2e.xml": "f08285783e655be23895c45e184fc99826ff3cce"
       }
     },
     {
@@ -7010,7 +7007,7 @@
         "Twin stick/Autosave 2026-12-11 103210.gmap": "pack",
         "Twin stick/Autosave 2026-12-11 103245 2.gmap": "pack",
         "Twin stick/Autosave 2026-12-11 103245.gmap": "pack",
-        "library.json": "e87c5ea4aa118062d9235cd3d3ce9f2275d3e745"
+        "library.json": "5eb1c37e76fed513771552442bdecd4a5780f6c6"
       },
       "modules": {
         "Broken/module.json": "99ffcc7492ed2d680241c50826f969576126fea6",
@@ -7036,7 +7033,7 @@
       },
       "put": {},
       "profiles": {
-        "e2e.xml": "237964e301be79b2009eb5b91e7b2ec1f0bea667"
+        "e2e.xml": "f08285783e655be23895c45e184fc99826ff3cce"
       }
     },
     {
@@ -7060,7 +7057,7 @@
         "Twin stick/Autosave 2026-12-11 103210.gmap": "pack",
         "Twin stick/Autosave 2026-12-11 103245 2.gmap": "pack",
         "Twin stick/Autosave 2026-12-11 103245.gmap": "pack",
-        "library.json": "e87c5ea4aa118062d9235cd3d3ce9f2275d3e745"
+        "library.json": "5eb1c37e76fed513771552442bdecd4a5780f6c6"
       },
       "modules": {
         "Broken/module.json": "99ffcc7492ed2d680241c50826f969576126fea6",
@@ -7086,7 +7083,7 @@
       },
       "put": {},
       "profiles": {
-        "e2e.xml": "237964e301be79b2009eb5b91e7b2ec1f0bea667"
+        "e2e.xml": "f08285783e655be23895c45e184fc99826ff3cce"
       }
     },
     {
@@ -7111,7 +7108,7 @@
         "Twin stick/Autosave 2026-12-11 103210.gmap": "pack",
         "Twin stick/Autosave 2026-12-11 103245 2.gmap": "pack",
         "Twin stick/Autosave 2026-12-11 103245.gmap": "pack",
-        "library.json": "e87c5ea4aa118062d9235cd3d3ce9f2275d3e745"
+        "library.json": "5eb1c37e76fed513771552442bdecd4a5780f6c6"
       },
       "modules": {
         "Broken/module.json": "99ffcc7492ed2d680241c50826f969576126fea6",
@@ -7137,7 +7134,7 @@
       },
       "put": {},
       "profiles": {
-        "e2e.xml": "237964e301be79b2009eb5b91e7b2ec1f0bea667"
+        "e2e.xml": "f08285783e655be23895c45e184fc99826ff3cce"
       }
     },
     {
@@ -7587,7 +7584,7 @@
               "setup": "set-00000002",
               "profile": ".",
               "module": "2b1fe2567e6b25fd3c8480db26def30ad6cb0c6e6e5b3d54bb692b5282e3c914",
-              "bindings": "ff5e240b3d8ed86e514c1561b83c069ca0a0709f2d70b35bd8dad47c488e8ca8",
+              "bindings": "4b3c9eab6bf060a5fd11e59d606955b80d14c53a3207cb5fd47371673051918f",
               "model": "<model>",
               "editedModule": false,
               "editedBindings": false

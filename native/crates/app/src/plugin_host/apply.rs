@@ -251,7 +251,7 @@ impl Applier {
     /// `undo`: the plugin's last change is taken back. `{ok, text}`.
     pub(crate) fn undo(&self, plugin: &str) -> Value {
         let popped = lock(&self.undo).get_mut(plugin).and_then(Vec::pop);
-        let Some(step) = popped else {
+        let Some(mut step) = popped else {
             return json!({"ok": false, "text": NOTHING_TO_UNDO});
         };
         let mut outcome: Result<(), String> = Err(NO_PROFILE.to_owned());
@@ -265,7 +265,7 @@ impl Applier {
                 Err(PANE_OPEN.to_owned())
             } else {
                 model
-                    .play_change(&step.change, true)
+                    .play_journal_change(&mut step.change, true)
                     .map_err(|refusal| refusal.0)
             };
         });

@@ -1,0 +1,26 @@
+# ONE-TIME capture edit (job 69, checkpoint C): never committed to the test; with GOLDEN_CAPTURE=<file> the test
+# writes the final profile texts of the settings and bindings runs instead of comparing, for the U1 a) regeneration (each changed leaf read by hand).
+diff --git a/native/crates/ui/src/profile_qml/tests.rs b/native/crates/ui/src/profile_qml/tests.rs
+index b66a8a8a1..045a6d37c 100644
+--- a/native/crates/ui/src/profile_qml/tests.rs
++++ b/native/crates/ui/src/profile_qml/tests.rs
+@@ -540,6 +540,9 @@ fn settings_match_the_saved_answers_step_by_step() {
+         check_step("settings", i, step, "vjoy_rows", &json!(vrows));
+         check_step("settings", i, step, "outputs", &initial(&outs));
+     }
++    if let Ok(path) = std::env::var("GOLDEN_CAPTURE") {
++        std::fs::write(format!("{path}.settings.xml"), port.xml()).unwrap();
++    }
+     assert_eq!(
+         by_shape(&port.xml()),
+         by_shape(gold["settings"]["xml"].as_str().unwrap_or_default())
+@@ -771,6 +774,9 @@ fn bindings_and_virtual_buttons_match_the_saved_answers_step_by_step() {
+         }
+         check_step("bindings", i, step, "roots", &roots_of(&port, &item));
+     }
++    if let Ok(path) = std::env::var("GOLDEN_CAPTURE") {
++        std::fs::write(format!("{path}.bindings.xml"), port.xml()).unwrap();
++    }
+     assert_eq!(
+         by_shape(&port.xml()),
+         by_shape(gold["bindings"]["xml"].as_str().unwrap_or_default())

@@ -1,0 +1,52 @@
+diff --git a/native/crates/ui/src/backends/history/tests.rs b/native/crates/ui/src/backends/history/tests.rs
+--- a/native/crates/ui/src/backends/history/tests.rs
++++ b/native/crates/ui/src/backends/history/tests.rs
+@@ -232,7 +232,8 @@ fn every_call_of_the_python_backend_gives_the_same_answer() {
+     let be = RustHistoryBackend::new(history);
+     let mut bad: Vec<String> = Vec::new();
+     let calls = doc["calls"].as_array().unwrap();
+-    for call in calls {
++    let mut cap = serde_json::Map::new();
++    for (index, call) in calls.iter().enumerate() {
+         let (method, args, py) = (
+             call["method"].as_str().unwrap(),
+             &call["args"],
+@@ -284,6 +285,7 @@ fn every_call_of_the_python_backend_gives_the_same_answer() {
+                     ("blocks", blocks, p_blocks),
+                 ] {
+                     let mine: Value = serde_json::from_str(&mine).unwrap();
++                    cap.entry(index.to_string()).or_insert_with(|| json!([])).as_array_mut().unwrap().push(mine.clone());
+                     if mine != parsed(theirs) {
+                         bad.push(format!(
+                             "detail {what} {args}\n  Python {theirs}\n  Rust   {mine}"
+@@ -307,6 +309,7 @@ fn every_call_of_the_python_backend_gives_the_same_answer() {
+                     (py, None)
+                 };
+                 let mine_value: Value = serde_json::from_str(&mine).unwrap();
++                cap.insert(index.to_string(), json!([mine_value.clone(), ok]));
+                 if mine_value != parsed(p_text) || ok != p_ok {
+                     bad.push(format!(
+                         "{method} {args}\n  Python {p_text}\n  Rust   {mine}"
+@@ -322,17 +325,21 @@ fn every_call_of_the_python_backend_gives_the_same_answer() {
+         } else {
+             (rust, py.clone())
+         };
++        cap.insert(index.to_string(), rust.clone());
+         if method != "read" && rust != py {
+             bad.push(format!("{method} {args}\n  Python {py}\n  Rust   {rust}"));
+         }
+     }
+     let _ = std::fs::remove_dir_all(&dir);
++    if let Ok(path) = std::env::var("GOLDEN_CAPTURE") {
++        std::fs::write(path, serde_json::to_string(&Value::Object(cap)).unwrap()).unwrap();
++    }
+     assert!(
+         bad.is_empty(),
+         "{} of {} calls differ:\n{}",
+         bad.len(),
+         calls.len(),
+-        bad.iter().take(12).cloned().collect::<Vec<_>>().join("\n")
++        bad.iter().cloned().collect::<Vec<_>>().join("\n")
+     );
+ }
+ 

@@ -79,6 +79,39 @@ function _pointAnswer(text) {
     return answer(t)
 }
 
+// The selection's counts, from the editor's selectionJson ({boxes, connections}).
+function _selected(w) {
+    var s = _json(String(w.editor.selectionJson || "{}")) || {}
+    var boxes = (s.boxes || []).length
+    return { boxes: boxes, all: boxes + (s.connections || []).length }
+}
+
+// When the rows that work on the selection can be used: the one rule that both the menus
+// (FlowMenuBar.qml binds each row's enabled to it) and the declared actions (action.list,
+// action.run) read, so an action's state is its control's (13 S127). Delete and Duplicate
+// change the profile, so not while it is running; Tidy, Align and Distribute only move boxes
+// and work while it is running (16 S93, S100, S101). A duplicate of a named box (the box's
+// right-click menu) needs no selection.
+function canDelete(w) {
+    return !w.editor.running && _selected(w).all > 0
+}
+function canDuplicate(w, box) {
+    return !w.editor.running && (box !== undefined || _selected(w).boxes === 1)
+}
+function canTidySelection(w) {
+    return _selected(w).boxes > 0
+}
+function canAlign(w) {
+    return _selected(w).boxes > 1
+}
+function canDistribute(w) {
+    return _selected(w).boxes > 2
+}
+// View › Zoom to Selection: anything selected; it works while the profile runs.
+function canZoomToSelection(w) {
+    return _selected(w).all > 0
+}
+
 function list(w) {
     function a(id, text, run, o) {
         var s = { id: "flowEditor." + id, text: text, run: run }
@@ -171,7 +204,9 @@ function list(w) {
           { args: [ onArg ], checked: function() { return w.editor.followPresses } }),
         a("zoom", "Zoom", function(args) { return answer(w.editor.setZoom(Math.round(Number(args.percent)))) },
           { args: [ arg("percent", "int", true, "The zoom, 10 to 400 (Reset View is 100).") ] }),
-        a("zoomToSelection", "Zoom to Selection", function() { w.canvas.zoomToSelection() }, { shortcut: "Ctrl+2" }),
+        a("zoomToSelection", "Zoom to Selection", function() { w.canvas.zoomToSelection() },
+          { shortcut: "Ctrl+2", enabled: function() { return canZoomToSelection(w) },
+            reason: function() { return "Select a box to zoom to." } }),
         a("zoomFit", "Zoom to Fit", function() { w.canvas.zoomFit() }, { shortcut: "Ctrl+1" }),
         a("panel.fold", "Show or Fold a Panel",
           function(args) { w.panels.fold(String(args.panel), args.folded) },
@@ -220,11 +255,14 @@ function list(w) {
           { args: [ boxArg, arg("x", "number", true, "Its left, as bindings.get gives its place (a saved place)."),
                     arg("y", "number", true, "Its top.") ] }),
         a("align", "Align", function(args) { return answer(w.editor.align(String(args.how))) },
-          { args: [ arg("how", "choice", true, "Which edge or middle.", ["left", "center", "right", "top", "middle", "bottom"]) ] }),
+          { args: [ arg("how", "choice", true, "Which edge or middle.", ["left", "center", "right", "top", "middle", "bottom"]) ],
+            enabled: function() { return canAlign(w) } }),
         a("distribute", "Distribute", function(args) { return answer(w.editor.distribute(String(args.how))) },
-          { args: [ arg("how", "choice", true, "Across or down.", ["horizontal", "vertical"]) ] }),
+          { args: [ arg("how", "choice", true, "Across or down.", ["horizontal", "vertical"]) ],
+            enabled: function() { return canDistribute(w) } }),
         a("tidy.everything", "Tidy Everything", function() { return answer(w.editor.tidyEverything()) }),
-        a("tidy.selection", "Tidy Selection", function() { return answer(w.editor.tidySelection()) }),
+        a("tidy.selection", "Tidy Selection", function() { return answer(w.editor.tidySelection()) },
+          { enabled: function() { return canTidySelection(w) } }),
 
         // ---- Connections (13 S172, S173) ---------------------------------------------------
         a("connection.add", "Add a Connection",
@@ -289,9 +327,12 @@ function list(w) {
                   throw Menus.Commands.fail("bad_args", "Select one box to duplicate.")
               return _withBox(w, box, function(id) { return answer(w.editor.duplicateBox(id)) })
           },
-          edit({ shortcut: "Ctrl+D", args: [ arg("box", "string", false, "The box; left out, the one selected box.") ] })),
+          { shortcut: "Ctrl+D", args: [ arg("box", "string", false, "The box; left out, the one selected box.") ],
+            enabled: function(args) { return canDuplicate(w, args.box) },
+            reason: function() { return w.editor.running ? RUNNING : "Select one box to duplicate." } }),
         a("delete", "Delete", function() { return answer(w.editor.deleteSelection()) },
-          edit({ shortcut: "Delete", undoable: true })),
+          { shortcut: "Delete", undoable: true, enabled: function() { return canDelete(w) },
+            reason: function() { return w.editor.running ? RUNNING : "" } }),
         a("box.edit", "Edit Box Settings",
           function(args) { return _withBox(w, args.box, function(id) { return w.editBoxNow(id) }) },
           { args: [ arg("box", "string", true, "The box's id or label, or a binding's start id for the control's box.") ] }),

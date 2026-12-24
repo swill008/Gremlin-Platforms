@@ -681,7 +681,7 @@ fn a_condition_with_an_unknown_comparator_fails_the_build() {
             root("r", &["c"]),
         ],
     );
-    assert!(Wiring::build(&p, &factory_all()).is_err());
+    assert!(crate::testkit::strict(Wiring::build(&p, &factory_all())).is_err());
 }
 
 fn range_comparator() -> String {

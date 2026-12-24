@@ -122,8 +122,9 @@ fn an_inputs_name_and_osc_uid_are_kept_and_checked() {
 /// E-5 (lead, answer b) and the ops_filter rule: an input whose bindings reach nothing is not
 /// written in the new layout (04 S68), whether its lists were empty or named only actions the
 /// file doesn't hold (05 Q3: they ran nothing). The version 17 writer decides, on what the old
-/// file holds: the converter adds no connection of its own. When the input had a name or an OSC
-/// uid, it is listed by name; a pack's blocks follow the same writer.
+/// file holds: the converter adds no connection of its own. Every input it drops is listed (16
+/// S297: no silent drop): by its name, else by its control (usages_extra's button 3, D7); a pack's
+/// blocks follow the same writer.
 #[test]
 fn an_input_the_new_layout_drops_is_listed_by_name() {
     let inputs = [
@@ -142,7 +143,14 @@ fn an_input_the_new_layout_drops_is_listed_by_name() {
     let old = profile(16, &inputs, &actions);
     let (done, new) = converted(&old);
     assert_eq!(new.inputs.len(), 1, "only the input that reaches something");
-    assert_eq!(done.unused.inputs, ["Gear lever", "Flaps"]);
+    assert_eq!(
+        done.unused.inputs,
+        [
+            "Gear lever wasn't carried over, because none of its actions led anywhere.",
+            "Button 2 in mode Default wasn't carried over, because none of its actions led anywhere.",
+            "Flaps wasn't carried over, because none of its actions led anywhere.",
+        ]
+    );
     assert!(
         !done.text.contains("gone"),
         "no connection to an action the file lacks"

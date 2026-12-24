@@ -11143,7 +11143,7 @@ true
 ],
 [
 "osc",
-2,
+3,
 "gone"
 ],
 [
@@ -11157,7 +11157,7 @@ true
 ],
 [
 "osc",
-2,
+3,
 "o-axs"
 ],
 [
@@ -11170,7 +11170,7 @@ true
 ],
 [
 "osc",
-1,
+2,
 "o-hat"
 ],
 [
@@ -13210,8 +13210,11 @@ true
 ]
 },
 {
-"effects": [],
-"error": "bad value: 6 is not a valid condition type",
+"effects": [
+"program:actionsChanged",
+"sig:conditionsChanged"
+],
+"error": null,
 "ret": null,
 "state": {
 "op": "1",
@@ -13261,9 +13264,17 @@ true
 "upper": "1.0"
 },
 "typeName": "range"
+},
+{
+"type": "current_mode",
+"canSwitch": false,
+"isValid": false,
+"states": [],
+"comparator": null,
+"modes": []
 }
 ],
-"n": 2
+"n": 3
 },
 "connected": [
 "33333333-3333-3333-3333-333333333333",
@@ -13323,9 +13334,17 @@ true
 "upper": "1.0"
 },
 "typeName": "range"
+},
+{
+"type": "current_mode",
+"canSwitch": false,
+"isValid": false,
+"states": [],
+"comparator": null,
+"modes": []
 }
 ],
-"n": 2
+"n": 3
 },
 "connected": [
 "33333333-3333-3333-3333-333333333333",
@@ -13383,9 +13402,17 @@ true
 "upper": "1.0"
 },
 "typeName": "range"
+},
+{
+"type": "current_mode",
+"canSwitch": false,
+"isValid": false,
+"states": [],
+"comparator": null,
+"modes": []
 }
 ],
-"n": 2
+"n": 3
 },
 "connected": [
 "33333333-3333-3333-3333-333333333333",
@@ -13446,9 +13473,17 @@ true
 "upper": "1.0"
 },
 "typeName": "range"
+},
+{
+"type": "current_mode",
+"canSwitch": false,
+"isValid": false,
+"states": [],
+"comparator": null,
+"modes": []
 }
 ],
-"n": 2
+"n": 3
 },
 "connected": [
 "33333333-3333-3333-3333-333333333333",
@@ -13510,9 +13545,17 @@ true
 "upper": "1.0"
 },
 "typeName": "range"
+},
+{
+"type": "current_mode",
+"canSwitch": false,
+"isValid": false,
+"states": [],
+"comparator": null,
+"modes": []
 }
 ],
-"n": 2
+"n": 3
 },
 "connected": [
 "33333333-3333-3333-3333-333333333333",
@@ -13572,9 +13615,17 @@ true
 "upper": "1.0"
 },
 "typeName": "range"
+},
+{
+"type": "current_mode",
+"canSwitch": false,
+"isValid": false,
+"states": [],
+"comparator": null,
+"modes": []
 }
 ],
-"n": 2
+"n": 3
 },
 "connected": [
 "22222222-2222-2222-2222-222222222222",
@@ -13636,9 +13687,17 @@ true
 "upper": "1.0"
 },
 "typeName": "range"
+},
+{
+"type": "current_mode",
+"canSwitch": false,
+"isValid": false,
+"states": [],
+"comparator": null,
+"modes": []
 }
 ],
-"n": 2
+"n": 3
 },
 "connected": [
 "22222222-2222-2222-2222-222222222222",
@@ -13697,9 +13756,17 @@ true
 "upper": "1.0"
 },
 "typeName": "range"
+},
+{
+"type": "current_mode",
+"canSwitch": false,
+"isValid": false,
+"states": [],
+"comparator": null,
+"modes": []
 }
 ],
-"n": 2
+"n": 3
 },
 "connected": [
 "22222222-2222-2222-2222-222222222222",
@@ -13763,6 +13830,14 @@ true
 "typeName": "range"
 },
 {
+"type": "current_mode",
+"canSwitch": false,
+"isValid": false,
+"states": [],
+"comparator": null,
+"modes": []
+},
+{
 "type": "joystick",
 "canSwitch": false,
 "isValid": false,
@@ -13770,7 +13845,7 @@ true
 "comparator": null
 }
 ],
-"n": 3
+"n": 4
 },
 "connected": [
 "22222222-2222-2222-2222-222222222222",
@@ -13831,6 +13906,14 @@ true
 "typeName": "range"
 },
 {
+"type": "current_mode",
+"canSwitch": false,
+"isValid": false,
+"states": [],
+"comparator": null,
+"modes": []
+},
+{
 "type": "joystick",
 "canSwitch": false,
 "isValid": false,
@@ -13838,7 +13921,7 @@ true
 "comparator": null
 }
 ],
-"n": 3
+"n": 4
 },
 "connected": [
 "22222222-2222-2222-2222-222222222222",
@@ -13899,6 +13982,14 @@ true
 "typeName": "range"
 },
 {
+"type": "current_mode",
+"canSwitch": false,
+"isValid": false,
+"states": [],
+"comparator": null,
+"modes": []
+},
+{
 "type": "joystick",
 "canSwitch": false,
 "isValid": false,
@@ -13906,7 +13997,7 @@ true
 "comparator": null
 }
 ],
-"n": 3
+"n": 4
 },
 "connected": [
 "22222222-2222-2222-2222-222222222222"
@@ -13968,6 +14059,14 @@ true
 "typeName": "range"
 },
 {
+"type": "current_mode",
+"canSwitch": false,
+"isValid": false,
+"states": [],
+"comparator": null,
+"modes": []
+},
+{
 "type": "joystick",
 "canSwitch": false,
 "isValid": false,
@@ -13975,7 +14074,7 @@ true
 "comparator": null
 }
 ],
-"n": 3
+"n": 4
 },
 "connected": [
 "22222222-2222-2222-2222-222222222222"
@@ -13983,9 +14082,9 @@ true
 },
 {
 "effects": [
-"sig:comparatorChanged[2]",
-"sig:statesChanged[2]",
-"sig:comparatorChanged[2]"
+"sig:comparatorChanged[3]",
+"sig:statesChanged[3]",
+"sig:comparatorChanged[3]"
 ],
 "error": null,
 "ret": null,
@@ -14039,81 +14138,12 @@ true
 "typeName": "range"
 },
 {
-"type": "joystick",
+"type": "current_mode",
 "canSwitch": false,
-"isValid": true,
-"states": [
-"OSC - /Throttle"
-],
-"comparator": {
-"type": "range",
-"lower": "-1.0",
-"upper": "1.0"
-},
-"typeName": "range"
-}
-],
-"n": 3
-},
-"connected": [
-"22222222-2222-2222-2222-222222222222"
-]
-},
-{
-"effects": [
-"program:actionsChanged",
-"sig:conditionsChanged"
-],
-"error": null,
-"ret": null,
-"state": {
-"op": "1",
-"conds": [
-{
-"type": "vjoy",
-"canSwitch": false,
-"isValid": true,
-"states": [
-"vJoy 1 - Hat: 2"
-],
-"comparator": {
-"type": "direction",
-"directions": [
-"NorthWest",
-"North",
-"East"
-]
-},
-"typeName": "direction",
-"hats": {
-"North": true,
-"NorthEast": false,
-"East": true,
-"SouthEast": false,
-"South": false,
-"SouthWest": false,
-"West": false,
-"NorthWest": true
-},
-"vjoy": [
-1,
-2,
-"hat"
-]
-},
-{
-"type": "current_input",
-"canSwitch": false,
-"isValid": true,
-"states": [
-"Current Input"
-],
-"comparator": {
-"type": "range",
-"lower": "-0.25",
-"upper": "-1.0"
-},
-"typeName": "range"
+"isValid": false,
+"states": [],
+"comparator": null,
+"modes": []
 },
 {
 "type": "joystick",
@@ -14128,29 +14158,6 @@ true
 "upper": "1.0"
 },
 "typeName": "range"
-},
-{
-"type": "current_input",
-"canSwitch": false,
-"isValid": true,
-"states": [
-"Current Input"
-],
-"comparator": {
-"type": "direction",
-"directions": []
-},
-"typeName": "direction",
-"hats": {
-"North": false,
-"NorthEast": false,
-"East": false,
-"SouthEast": false,
-"South": false,
-"SouthWest": false,
-"West": false,
-"NorthWest": false
-}
 }
 ],
 "n": 4
@@ -14202,6 +14209,28 @@ true
 ]
 },
 {
+"type": "current_input",
+"canSwitch": false,
+"isValid": true,
+"states": [
+"Current Input"
+],
+"comparator": {
+"type": "range",
+"lower": "-0.25",
+"upper": "-1.0"
+},
+"typeName": "range"
+},
+{
+"type": "current_mode",
+"canSwitch": false,
+"isValid": false,
+"states": [],
+"comparator": null,
+"modes": []
+},
+{
 "type": "joystick",
 "canSwitch": false,
 "isValid": true,
@@ -14239,7 +14268,7 @@ true
 }
 }
 ],
-"n": 3
+"n": 5
 },
 "connected": [
 "22222222-2222-2222-2222-222222222222"
@@ -14247,9 +14276,8 @@ true
 },
 {
 "effects": [
-"sig:comparatorChanged[1]",
-"sig:statesChanged[1]",
-"sig:comparatorChanged[1]"
+"program:actionsChanged",
+"sig:conditionsChanged"
 ],
 "error": null,
 "ret": null,
@@ -14287,6 +14315,109 @@ true
 2,
 "hat"
 ]
+},
+{
+"type": "current_mode",
+"canSwitch": false,
+"isValid": false,
+"states": [],
+"comparator": null,
+"modes": []
+},
+{
+"type": "joystick",
+"canSwitch": false,
+"isValid": true,
+"states": [
+"OSC - /Throttle"
+],
+"comparator": {
+"type": "range",
+"lower": "-1.0",
+"upper": "1.0"
+},
+"typeName": "range"
+},
+{
+"type": "current_input",
+"canSwitch": false,
+"isValid": true,
+"states": [
+"Current Input"
+],
+"comparator": {
+"type": "direction",
+"directions": []
+},
+"typeName": "direction",
+"hats": {
+"North": false,
+"NorthEast": false,
+"East": false,
+"SouthEast": false,
+"South": false,
+"SouthWest": false,
+"West": false,
+"NorthWest": false
+}
+}
+],
+"n": 4
+},
+"connected": [
+"22222222-2222-2222-2222-222222222222"
+]
+},
+{
+"effects": [
+"sig:comparatorChanged[2]",
+"sig:statesChanged[2]",
+"sig:comparatorChanged[2]"
+],
+"error": null,
+"ret": null,
+"state": {
+"op": "1",
+"conds": [
+{
+"type": "vjoy",
+"canSwitch": false,
+"isValid": true,
+"states": [
+"vJoy 1 - Hat: 2"
+],
+"comparator": {
+"type": "direction",
+"directions": [
+"NorthWest",
+"North",
+"East"
+]
+},
+"typeName": "direction",
+"hats": {
+"North": true,
+"NorthEast": false,
+"East": true,
+"SouthEast": false,
+"South": false,
+"SouthWest": false,
+"West": false,
+"NorthWest": true
+},
+"vjoy": [
+1,
+2,
+"hat"
+]
+},
+{
+"type": "current_mode",
+"canSwitch": false,
+"isValid": false,
+"states": [],
+"comparator": null,
+"modes": []
 },
 {
 "type": "joystick",
@@ -14335,7 +14466,7 @@ true
 }
 }
 ],
-"n": 3
+"n": 4
 },
 "connected": [
 "22222222-2222-2222-2222-222222222222"
@@ -14381,6 +14512,14 @@ true
 ]
 },
 {
+"type": "current_mode",
+"canSwitch": false,
+"isValid": false,
+"states": [],
+"comparator": null,
+"modes": []
+},
+{
 "type": "joystick",
 "canSwitch": false,
 "isValid": true,
@@ -14427,7 +14566,7 @@ true
 }
 }
 ],
-"n": 3
+"n": 4
 },
 "connected": [
 "22222222-2222-2222-2222-222222222222"
@@ -28073,8 +28212,11 @@ true
 ]
 },
 {
-"effects": [],
-"error": "bad value: 6 is not a valid condition type",
+"effects": [
+"program:actionsChanged",
+"sig:conditionsChanged"
+],
+"error": null,
 "ret": null,
 "state": {
 "op": "2",
@@ -28136,9 +28278,17 @@ true
 "test": "pressed"
 },
 "typeName": "pressed"
+},
+{
+"type": "current_mode",
+"canSwitch": false,
+"isValid": false,
+"states": [],
+"comparator": null,
+"modes": []
 }
 ],
-"n": 3
+"n": 4
 },
 "connected": [
 "11111111-1111-1111-1111-111111111111",
@@ -28146,8 +28296,11 @@ true
 ]
 },
 {
-"effects": [],
-"error": "bad value: 6 is not a valid condition type",
+"effects": [
+"program:actionsChanged",
+"sig:conditionsChanged"
+],
+"error": null,
 "ret": null,
 "state": {
 "op": "2",
@@ -28209,9 +28362,25 @@ true
 "test": "pressed"
 },
 "typeName": "pressed"
+},
+{
+"type": "current_mode",
+"canSwitch": false,
+"isValid": false,
+"states": [],
+"comparator": null,
+"modes": []
+},
+{
+"type": "current_mode",
+"canSwitch": false,
+"isValid": false,
+"states": [],
+"comparator": null,
+"modes": []
 }
 ],
-"n": 3
+"n": 5
 },
 "connected": [
 "11111111-1111-1111-1111-111111111111",
@@ -28282,9 +28451,25 @@ true
 "test": "pressed"
 },
 "typeName": "pressed"
+},
+{
+"type": "current_mode",
+"canSwitch": false,
+"isValid": false,
+"states": [],
+"comparator": null,
+"modes": []
+},
+{
+"type": "current_mode",
+"canSwitch": false,
+"isValid": false,
+"states": [],
+"comparator": null,
+"modes": []
 }
 ],
-"n": 3
+"n": 5
 },
 "connected": [
 "11111111-1111-1111-1111-111111111111",
@@ -28357,9 +28542,25 @@ true
 "test": "pressed"
 },
 "typeName": "pressed"
+},
+{
+"type": "current_mode",
+"canSwitch": false,
+"isValid": false,
+"states": [],
+"comparator": null,
+"modes": []
+},
+{
+"type": "current_mode",
+"canSwitch": false,
+"isValid": false,
+"states": [],
+"comparator": null,
+"modes": []
 }
 ],
-"n": 3
+"n": 5
 },
 "connected": [
 "11111111-1111-1111-1111-111111111111",
@@ -28434,9 +28635,25 @@ true
 "test": "pressed"
 },
 "typeName": "pressed"
+},
+{
+"type": "current_mode",
+"canSwitch": false,
+"isValid": false,
+"states": [],
+"comparator": null,
+"modes": []
+},
+{
+"type": "current_mode",
+"canSwitch": false,
+"isValid": false,
+"states": [],
+"comparator": null,
+"modes": []
 }
 ],
-"n": 3
+"n": 5
 },
 "connected": [
 "11111111-1111-1111-1111-111111111111",
@@ -28500,9 +28717,25 @@ true
 "test": "pressed"
 },
 "typeName": "pressed"
+},
+{
+"type": "current_mode",
+"canSwitch": false,
+"isValid": false,
+"states": [],
+"comparator": null,
+"modes": []
+},
+{
+"type": "current_mode",
+"canSwitch": false,
+"isValid": false,
+"states": [],
+"comparator": null,
+"modes": []
 }
 ],
-"n": 3
+"n": 5
 },
 "connected": [
 "11111111-1111-1111-1111-111111111111",
@@ -28563,9 +28796,25 @@ true
 "test": "pressed"
 },
 "typeName": "pressed"
+},
+{
+"type": "current_mode",
+"canSwitch": false,
+"isValid": false,
+"states": [],
+"comparator": null,
+"modes": []
+},
+{
+"type": "current_mode",
+"canSwitch": false,
+"isValid": false,
+"states": [],
+"comparator": null,
+"modes": []
 }
 ],
-"n": 3
+"n": 5
 },
 "connected": [
 "11111111-1111-1111-1111-111111111111",
@@ -28660,9 +28909,25 @@ true
 "test": "pressed"
 },
 "typeName": "pressed"
+},
+{
+"type": "current_mode",
+"canSwitch": false,
+"isValid": false,
+"states": [],
+"comparator": null,
+"modes": []
+},
+{
+"type": "current_mode",
+"canSwitch": false,
+"isValid": false,
+"states": [],
+"comparator": null,
+"modes": []
 }
 ],
-"n": 3
+"n": 5
 },
 "connected": [
 "11111111-1111-1111-1111-111111111111",
@@ -28757,9 +29022,25 @@ true
 "test": "pressed"
 },
 "typeName": "pressed"
+},
+{
+"type": "current_mode",
+"canSwitch": false,
+"isValid": false,
+"states": [],
+"comparator": null,
+"modes": []
+},
+{
+"type": "current_mode",
+"canSwitch": false,
+"isValid": false,
+"states": [],
+"comparator": null,
+"modes": []
 }
 ],
-"n": 3
+"n": 5
 },
 "connected": [
 "11111111-1111-1111-1111-111111111111",
@@ -28823,9 +29104,25 @@ true
 "test": "pressed"
 },
 "typeName": "pressed"
+},
+{
+"type": "current_mode",
+"canSwitch": false,
+"isValid": false,
+"states": [],
+"comparator": null,
+"modes": []
+},
+{
+"type": "current_mode",
+"canSwitch": false,
+"isValid": false,
+"states": [],
+"comparator": null,
+"modes": []
 }
 ],
-"n": 3
+"n": 5
 },
 "connected": [
 "11111111-1111-1111-1111-111111111111",
@@ -28888,9 +29185,25 @@ true
 "test": "pressed"
 },
 "typeName": "pressed"
+},
+{
+"type": "current_mode",
+"canSwitch": false,
+"isValid": false,
+"states": [],
+"comparator": null,
+"modes": []
+},
+{
+"type": "current_mode",
+"canSwitch": false,
+"isValid": false,
+"states": [],
+"comparator": null,
+"modes": []
 }
 ],
-"n": 3
+"n": 5
 },
 "connected": [
 "11111111-1111-1111-1111-111111111111",
@@ -28953,9 +29266,25 @@ true
 "test": "pressed"
 },
 "typeName": "pressed"
+},
+{
+"type": "current_mode",
+"canSwitch": false,
+"isValid": false,
+"states": [],
+"comparator": null,
+"modes": []
+},
+{
+"type": "current_mode",
+"canSwitch": false,
+"isValid": false,
+"states": [],
+"comparator": null,
+"modes": []
 }
 ],
-"n": 3
+"n": 5
 },
 "connected": [
 "11111111-1111-1111-1111-111111111111",
@@ -29050,9 +29379,25 @@ true
 "test": "pressed"
 },
 "typeName": "pressed"
+},
+{
+"type": "current_mode",
+"canSwitch": false,
+"isValid": false,
+"states": [],
+"comparator": null,
+"modes": []
+},
+{
+"type": "current_mode",
+"canSwitch": false,
+"isValid": false,
+"states": [],
+"comparator": null,
+"modes": []
 }
 ],
-"n": 3
+"n": 5
 },
 "connected": [
 "11111111-1111-1111-1111-111111111111",
@@ -29113,9 +29458,25 @@ true
 "test": "pressed"
 },
 "typeName": "pressed"
+},
+{
+"type": "current_mode",
+"canSwitch": false,
+"isValid": false,
+"states": [],
+"comparator": null,
+"modes": []
+},
+{
+"type": "current_mode",
+"canSwitch": false,
+"isValid": false,
+"states": [],
+"comparator": null,
+"modes": []
 }
 ],
-"n": 3
+"n": 5
 },
 "connected": [
 "11111111-1111-1111-1111-111111111111",
@@ -29176,9 +29537,25 @@ true
 "test": "pressed"
 },
 "typeName": "pressed"
+},
+{
+"type": "current_mode",
+"canSwitch": false,
+"isValid": false,
+"states": [],
+"comparator": null,
+"modes": []
+},
+{
+"type": "current_mode",
+"canSwitch": false,
+"isValid": false,
+"states": [],
+"comparator": null,
+"modes": []
 }
 ],
-"n": 3
+"n": 5
 },
 "connected": [
 "11111111-1111-1111-1111-111111111111",
@@ -29241,9 +29618,25 @@ true
 "test": "pressed"
 },
 "typeName": "pressed"
+},
+{
+"type": "current_mode",
+"canSwitch": false,
+"isValid": false,
+"states": [],
+"comparator": null,
+"modes": []
+},
+{
+"type": "current_mode",
+"canSwitch": false,
+"isValid": false,
+"states": [],
+"comparator": null,
+"modes": []
 }
 ],
-"n": 3
+"n": 5
 },
 "connected": [
 "11111111-1111-1111-1111-111111111111",
@@ -29307,9 +29700,25 @@ true
 "test": "pressed"
 },
 "typeName": "pressed"
+},
+{
+"type": "current_mode",
+"canSwitch": false,
+"isValid": false,
+"states": [],
+"comparator": null,
+"modes": []
+},
+{
+"type": "current_mode",
+"canSwitch": false,
+"isValid": false,
+"states": [],
+"comparator": null,
+"modes": []
 }
 ],
-"n": 3
+"n": 5
 },
 "connected": [
 "11111111-1111-1111-1111-111111111111",
@@ -29373,9 +29782,25 @@ true
 "test": "pressed"
 },
 "typeName": "pressed"
+},
+{
+"type": "current_mode",
+"canSwitch": false,
+"isValid": false,
+"states": [],
+"comparator": null,
+"modes": []
+},
+{
+"type": "current_mode",
+"canSwitch": false,
+"isValid": false,
+"states": [],
+"comparator": null,
+"modes": []
 }
 ],
-"n": 3
+"n": 5
 },
 "connected": [
 "11111111-1111-1111-1111-111111111111",
@@ -29438,9 +29863,25 @@ true
 "test": "pressed"
 },
 "typeName": "pressed"
+},
+{
+"type": "current_mode",
+"canSwitch": false,
+"isValid": false,
+"states": [],
+"comparator": null,
+"modes": []
+},
+{
+"type": "current_mode",
+"canSwitch": false,
+"isValid": false,
+"states": [],
+"comparator": null,
+"modes": []
 }
 ],
-"n": 3
+"n": 5
 },
 "connected": [
 "11111111-1111-1111-1111-111111111111",
@@ -29503,9 +29944,25 @@ true
 "test": "pressed"
 },
 "typeName": "pressed"
+},
+{
+"type": "current_mode",
+"canSwitch": false,
+"isValid": false,
+"states": [],
+"comparator": null,
+"modes": []
+},
+{
+"type": "current_mode",
+"canSwitch": false,
+"isValid": false,
+"states": [],
+"comparator": null,
+"modes": []
 }
 ],
-"n": 3
+"n": 5
 },
 "connected": [
 "11111111-1111-1111-1111-111111111111",
@@ -29568,9 +30025,25 @@ true
 "test": "pressed"
 },
 "typeName": "pressed"
+},
+{
+"type": "current_mode",
+"canSwitch": false,
+"isValid": false,
+"states": [],
+"comparator": null,
+"modes": []
+},
+{
+"type": "current_mode",
+"canSwitch": false,
+"isValid": false,
+"states": [],
+"comparator": null,
+"modes": []
 }
 ],
-"n": 3
+"n": 5
 },
 "connected": [
 "11111111-1111-1111-1111-111111111111",
@@ -29631,162 +30104,210 @@ true
 "test": "pressed"
 },
 "typeName": "pressed"
-}
-],
-"n": 3
-},
-"connected": [
-"11111111-1111-1111-1111-111111111111",
-"22222222-2222-2222-2222-222222222222"
-]
 },
 {
-"effects": [
-"program:actionsChanged",
-"sig:conditionsChanged"
-],
-"error": null,
-"ret": null,
-"state": {
-"op": "1",
-"conds": [
-{
-"type": "logical_device",
-"canSwitch": false,
-"isValid": true,
-"states": [
-"LD Axis 1"
-],
-"comparator": {
-"type": "range",
-"lower": "-1.0",
-"upper": "2.0"
-},
-"typeName": "range",
-"logical": [
-"axis",
-1,
-"f0af472f-8e17-493b-a1eb-7333ee8543f2"
-]
-},
-{
-"type": "keyboard",
-"canSwitch": true,
-"isValid": true,
-"states": [
-"A",
-"Left"
-],
-"comparator": {
-"type": "pressed",
-"is_pressed": false,
-"test": "switched"
-},
-"typeName": "pressed"
-},
-{
-"type": "current_input",
-"canSwitch": false,
-"isValid": true,
-"states": [
-"Current Input"
-],
-"comparator": {
-"type": "pressed",
-"is_pressed": true,
-"test": "pressed"
-},
-"typeName": "pressed"
-},
-{
-"type": "joystick",
+"type": "current_mode",
 "canSwitch": false,
 "isValid": false,
 "states": [],
-"comparator": null
-}
-],
-"n": 4
-},
-"connected": [
-"11111111-1111-1111-1111-111111111111",
-"22222222-2222-2222-2222-222222222222"
-]
+"comparator": null,
+"modes": []
 },
 {
-"effects": [
-"program:actionsChanged",
-"sig:conditionsChanged"
-],
-"error": null,
-"ret": null,
-"state": {
-"op": "1",
-"conds": [
-{
-"type": "logical_device",
-"canSwitch": false,
-"isValid": true,
-"states": [
-"LD Axis 1"
-],
-"comparator": {
-"type": "range",
-"lower": "-1.0",
-"upper": "2.0"
-},
-"typeName": "range",
-"logical": [
-"axis",
-1,
-"f0af472f-8e17-493b-a1eb-7333ee8543f2"
-]
-},
-{
-"type": "keyboard",
-"canSwitch": true,
-"isValid": true,
-"states": [
-"A",
-"Left"
-],
-"comparator": {
-"type": "pressed",
-"is_pressed": false,
-"test": "switched"
-},
-"typeName": "pressed"
-},
-{
-"type": "current_input",
-"canSwitch": false,
-"isValid": true,
-"states": [
-"Current Input"
-],
-"comparator": {
-"type": "pressed",
-"is_pressed": true,
-"test": "pressed"
-},
-"typeName": "pressed"
-},
-{
-"type": "joystick",
+"type": "current_mode",
 "canSwitch": false,
 "isValid": false,
 "states": [],
-"comparator": null
-},
-{
-"type": "joystick",
-"canSwitch": false,
-"isValid": false,
-"states": [],
-"comparator": null
+"comparator": null,
+"modes": []
 }
 ],
 "n": 5
+},
+"connected": [
+"11111111-1111-1111-1111-111111111111",
+"22222222-2222-2222-2222-222222222222"
+]
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:conditionsChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"op": "1",
+"conds": [
+{
+"type": "logical_device",
+"canSwitch": false,
+"isValid": true,
+"states": [
+"LD Axis 1"
+],
+"comparator": {
+"type": "range",
+"lower": "-1.0",
+"upper": "2.0"
+},
+"typeName": "range",
+"logical": [
+"axis",
+1,
+"f0af472f-8e17-493b-a1eb-7333ee8543f2"
+]
+},
+{
+"type": "keyboard",
+"canSwitch": true,
+"isValid": true,
+"states": [
+"A",
+"Left"
+],
+"comparator": {
+"type": "pressed",
+"is_pressed": false,
+"test": "switched"
+},
+"typeName": "pressed"
+},
+{
+"type": "current_input",
+"canSwitch": false,
+"isValid": true,
+"states": [
+"Current Input"
+],
+"comparator": {
+"type": "pressed",
+"is_pressed": true,
+"test": "pressed"
+},
+"typeName": "pressed"
+},
+{
+"type": "current_mode",
+"canSwitch": false,
+"isValid": false,
+"states": [],
+"comparator": null,
+"modes": []
+},
+{
+"type": "current_mode",
+"canSwitch": false,
+"isValid": false,
+"states": [],
+"comparator": null,
+"modes": []
+},
+{
+"type": "joystick",
+"canSwitch": false,
+"isValid": false,
+"states": [],
+"comparator": null
+}
+],
+"n": 6
+},
+"connected": [
+"11111111-1111-1111-1111-111111111111",
+"22222222-2222-2222-2222-222222222222"
+]
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:conditionsChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"op": "1",
+"conds": [
+{
+"type": "logical_device",
+"canSwitch": false,
+"isValid": true,
+"states": [
+"LD Axis 1"
+],
+"comparator": {
+"type": "range",
+"lower": "-1.0",
+"upper": "2.0"
+},
+"typeName": "range",
+"logical": [
+"axis",
+1,
+"f0af472f-8e17-493b-a1eb-7333ee8543f2"
+]
+},
+{
+"type": "keyboard",
+"canSwitch": true,
+"isValid": true,
+"states": [
+"A",
+"Left"
+],
+"comparator": {
+"type": "pressed",
+"is_pressed": false,
+"test": "switched"
+},
+"typeName": "pressed"
+},
+{
+"type": "current_input",
+"canSwitch": false,
+"isValid": true,
+"states": [
+"Current Input"
+],
+"comparator": {
+"type": "pressed",
+"is_pressed": true,
+"test": "pressed"
+},
+"typeName": "pressed"
+},
+{
+"type": "current_mode",
+"canSwitch": false,
+"isValid": false,
+"states": [],
+"comparator": null,
+"modes": []
+},
+{
+"type": "current_mode",
+"canSwitch": false,
+"isValid": false,
+"states": [],
+"comparator": null,
+"modes": []
+},
+{
+"type": "joystick",
+"canSwitch": false,
+"isValid": false,
+"states": [],
+"comparator": null
+},
+{
+"type": "joystick",
+"canSwitch": false,
+"isValid": false,
+"states": [],
+"comparator": null
+}
+],
+"n": 7
 },
 "connected": [
 "11111111-1111-1111-1111-111111111111",
@@ -31260,8 +31781,11 @@ true
 ]
 },
 {
-"effects": [],
-"error": "bad value: 6 is not a valid condition type",
+"effects": [
+"program:actionsChanged",
+"sig:conditionsChanged"
+],
+"error": null,
 "ret": null,
 "state": {
 "op": "1",
@@ -31284,9 +31808,17 @@ true
 1,
 "axis"
 ]
+},
+{
+"type": "current_mode",
+"canSwitch": false,
+"isValid": false,
+"states": [],
+"comparator": null,
+"modes": []
 }
 ],
-"n": 1
+"n": 2
 },
 "connected": [
 "33333333-3333-3333-3333-333333333333",
@@ -31318,9 +31850,17 @@ true
 1,
 "axis"
 ]
+},
+{
+"type": "current_mode",
+"canSwitch": false,
+"isValid": false,
+"states": [],
+"comparator": null,
+"modes": []
 }
 ],
-"n": 1
+"n": 2
 },
 "connected": [
 "33333333-3333-3333-3333-333333333333",
@@ -31354,9 +31894,17 @@ true
 1,
 "axis"
 ]
+},
+{
+"type": "current_mode",
+"canSwitch": false,
+"isValid": false,
+"states": [],
+"comparator": null,
+"modes": []
 }
 ],
-"n": 1
+"n": 2
 },
 "connected": [
 "33333333-3333-3333-3333-333333333333",
@@ -31388,9 +31936,17 @@ true
 1,
 "axis"
 ]
+},
+{
+"type": "current_mode",
+"canSwitch": false,
+"isValid": false,
+"states": [],
+"comparator": null,
+"modes": []
 }
 ],
-"n": 1
+"n": 2
 },
 "connected": [
 "33333333-3333-3333-3333-333333333333",
@@ -31424,9 +31980,17 @@ true
 1,
 "axis"
 ]
+},
+{
+"type": "current_mode",
+"canSwitch": false,
+"isValid": false,
+"states": [],
+"comparator": null,
+"modes": []
 }
 ],
-"n": 1
+"n": 2
 },
 "connected": [
 "33333333-3333-3333-3333-333333333333",
@@ -31460,9 +32024,17 @@ true
 1,
 "axis"
 ]
+},
+{
+"type": "current_mode",
+"canSwitch": false,
+"isValid": false,
+"states": [],
+"comparator": null,
+"modes": []
 }
 ],
-"n": 1
+"n": 2
 },
 "connected": [
 "33333333-3333-3333-3333-333333333333",
@@ -31499,6 +32071,14 @@ true
 ]
 },
 {
+"type": "current_mode",
+"canSwitch": false,
+"isValid": false,
+"states": [],
+"comparator": null,
+"modes": []
+},
+{
 "type": "joystick",
 "canSwitch": false,
 "isValid": false,
@@ -31506,7 +32086,7 @@ true
 "comparator": null
 }
 ],
-"n": 2
+"n": 3
 },
 "connected": [
 "33333333-3333-3333-3333-333333333333",
@@ -31543,6 +32123,14 @@ true
 ]
 },
 {
+"type": "current_mode",
+"canSwitch": false,
+"isValid": false,
+"states": [],
+"comparator": null,
+"modes": []
+},
+{
 "type": "joystick",
 "canSwitch": false,
 "isValid": false,
@@ -31550,7 +32138,7 @@ true
 "comparator": null
 }
 ],
-"n": 2
+"n": 3
 },
 "connected": [
 "33333333-3333-3333-3333-333333333333",
@@ -31586,6 +32174,14 @@ true
 ]
 },
 {
+"type": "current_mode",
+"canSwitch": false,
+"isValid": false,
+"states": [],
+"comparator": null,
+"modes": []
+},
+{
 "type": "joystick",
 "canSwitch": false,
 "isValid": false,
@@ -31593,7 +32189,7 @@ true
 "comparator": null
 }
 ],
-"n": 2
+"n": 3
 },
 "connected": [
 "33333333-3333-3333-3333-333333333333",
@@ -31627,6 +32223,14 @@ true
 ]
 },
 {
+"type": "current_mode",
+"canSwitch": false,
+"isValid": false,
+"states": [],
+"comparator": null,
+"modes": []
+},
+{
 "type": "joystick",
 "canSwitch": false,
 "isValid": false,
@@ -31634,7 +32238,7 @@ true
 "comparator": null
 }
 ],
-"n": 2
+"n": 3
 },
 "connected": [
 "33333333-3333-3333-3333-333333333333",
@@ -31670,6 +32274,14 @@ true
 ]
 },
 {
+"type": "current_mode",
+"canSwitch": false,
+"isValid": false,
+"states": [],
+"comparator": null,
+"modes": []
+},
+{
 "type": "joystick",
 "canSwitch": false,
 "isValid": false,
@@ -31677,7 +32289,7 @@ true
 "comparator": null
 }
 ],
-"n": 2
+"n": 3
 },
 "connected": [
 "33333333-3333-3333-3333-333333333333",
@@ -31760,6 +32372,14 @@ true
 ]
 },
 {
+"type": "current_mode",
+"canSwitch": false,
+"isValid": false,
+"states": [],
+"comparator": null,
+"modes": []
+},
+{
 "type": "joystick",
 "canSwitch": false,
 "isValid": false,
@@ -31767,7 +32387,7 @@ true
 "comparator": null
 }
 ],
-"n": 2
+"n": 3
 },
 "connected": [
 "33333333-3333-3333-3333-333333333333",
@@ -34091,7 +34711,7 @@ true
 ],
 [
 "remove",
--1
+-2
 ],
 [
 "readonly"
@@ -34202,7 +34822,7 @@ false
 ],
 [
 "remove",
-1
+2
 ],
 [
 "add",
@@ -35052,8 +35672,11 @@ true
 ]
 },
 {
-"effects": [],
-"error": "bad value: 6 is not a valid condition type",
+"effects": [
+"program:actionsChanged",
+"sig:conditionsChanged"
+],
+"error": null,
 "ret": null,
 "state": {
 "op": "1",
@@ -35085,9 +35708,17 @@ true
 "test": "switched"
 },
 "typeName": "pressed"
+},
+{
+"type": "current_mode",
+"canSwitch": false,
+"isValid": false,
+"states": [],
+"comparator": null,
+"modes": []
 }
 ],
-"n": 2
+"n": 3
 },
 "connected": [
 "11111111-1111-1111-1111-111111111111",
@@ -35132,9 +35763,17 @@ true
 "test": "switched"
 },
 "typeName": "pressed"
+},
+{
+"type": "current_mode",
+"canSwitch": false,
+"isValid": false,
+"states": [],
+"comparator": null,
+"modes": []
 }
 ],
-"n": 2
+"n": 3
 },
 "connected": [
 "11111111-1111-1111-1111-111111111111",
@@ -35189,9 +35828,17 @@ true
 "test": "switched"
 },
 "typeName": "pressed"
+},
+{
+"type": "current_mode",
+"canSwitch": false,
+"isValid": false,
+"states": [],
+"comparator": null,
+"modes": []
 }
 ],
-"n": 2
+"n": 3
 },
 "connected": [
 "11111111-1111-1111-1111-111111111111",
@@ -35242,9 +35889,17 @@ true
 "test": "switched"
 },
 "typeName": "pressed"
+},
+{
+"type": "current_mode",
+"canSwitch": false,
+"isValid": false,
+"states": [],
+"comparator": null,
+"modes": []
 }
 ],
-"n": 2
+"n": 3
 },
 "connected": [
 "11111111-1111-1111-1111-111111111111",
@@ -35283,9 +35938,17 @@ true
 "West": false,
 "NorthWest": false
 }
+},
+{
+"type": "current_mode",
+"canSwitch": false,
+"isValid": false,
+"states": [],
+"comparator": null,
+"modes": []
 }
 ],
-"n": 1
+"n": 2
 },
 "connected": [
 "11111111-1111-1111-1111-111111111111",
@@ -35370,9 +36033,17 @@ true
 "West": false,
 "NorthWest": false
 }
+},
+{
+"type": "current_mode",
+"canSwitch": false,
+"isValid": false,
+"states": [],
+"comparator": null,
+"modes": []
 }
 ],
-"n": 1
+"n": 2
 },
 "connected": [
 "11111111-1111-1111-1111-111111111111",
@@ -35404,9 +36075,17 @@ true
 "test": "pressed"
 },
 "typeName": "pressed"
+},
+{
+"type": "current_mode",
+"canSwitch": false,
+"isValid": false,
+"states": [],
+"comparator": null,
+"modes": []
 }
 ],
-"n": 1
+"n": 2
 },
 "connected": [
 "11111111-1111-1111-1111-111111111111",
@@ -35436,9 +36115,17 @@ true
 "test": "pressed"
 },
 "typeName": "pressed"
+},
+{
+"type": "current_mode",
+"canSwitch": false,
+"isValid": false,
+"states": [],
+"comparator": null,
+"modes": []
 }
 ],
-"n": 1
+"n": 2
 },
 "connected": [
 "11111111-1111-1111-1111-111111111111",
@@ -35515,9 +36202,17 @@ true
 "test": "pressed"
 },
 "typeName": "pressed"
+},
+{
+"type": "current_mode",
+"canSwitch": false,
+"isValid": false,
+"states": [],
+"comparator": null,
+"modes": []
 }
 ],
-"n": 1
+"n": 2
 },
 "connected": [
 "11111111-1111-1111-1111-111111111111",
@@ -35545,9 +36240,17 @@ true
 "test": "pressed"
 },
 "typeName": "pressed"
+},
+{
+"type": "current_mode",
+"canSwitch": false,
+"isValid": false,
+"states": [],
+"comparator": null,
+"modes": []
 }
 ],
-"n": 1
+"n": 2
 },
 "connected": [
 "11111111-1111-1111-1111-111111111111",
@@ -35575,9 +36278,17 @@ true
 "test": "pressed"
 },
 "typeName": "pressed"
+},
+{
+"type": "current_mode",
+"canSwitch": false,
+"isValid": false,
+"states": [],
+"comparator": null,
+"modes": []
 }
 ],
-"n": 1
+"n": 2
 },
 "connected": [
 "11111111-1111-1111-1111-111111111111",
@@ -35605,9 +36316,17 @@ true
 "test": "pressed"
 },
 "typeName": "pressed"
+},
+{
+"type": "current_mode",
+"canSwitch": false,
+"isValid": false,
+"states": [],
+"comparator": null,
+"modes": []
 }
 ],
-"n": 1
+"n": 2
 },
 "connected": [
 "11111111-1111-1111-1111-111111111111"
@@ -35683,9 +36402,17 @@ true
 "test": "pressed"
 },
 "typeName": "pressed"
+},
+{
+"type": "current_mode",
+"canSwitch": false,
+"isValid": false,
+"states": [],
+"comparator": null,
+"modes": []
 }
 ],
-"n": 1
+"n": 2
 },
 "connected": [
 "11111111-1111-1111-1111-111111111111"
@@ -35715,9 +36442,17 @@ true
 "test": "pressed"
 },
 "typeName": "pressed"
+},
+{
+"type": "current_mode",
+"canSwitch": false,
+"isValid": false,
+"states": [],
+"comparator": null,
+"modes": []
 }
 ],
-"n": 1
+"n": 2
 },
 "connected": [
 "11111111-1111-1111-1111-111111111111"
@@ -35793,9 +36528,17 @@ true
 "test": "pressed"
 },
 "typeName": "pressed"
+},
+{
+"type": "current_mode",
+"canSwitch": false,
+"isValid": false,
+"states": [],
+"comparator": null,
+"modes": []
 }
 ],
-"n": 1
+"n": 2
 },
 "connected": [
 "11111111-1111-1111-1111-111111111111"
@@ -35824,9 +36567,17 @@ true
 "test": "pressed"
 },
 "typeName": "pressed"
+},
+{
+"type": "current_mode",
+"canSwitch": false,
+"isValid": false,
+"states": [],
+"comparator": null,
+"modes": []
 }
 ],
-"n": 1
+"n": 2
 },
 "connected": [
 "11111111-1111-1111-1111-111111111111"
@@ -35853,9 +36604,17 @@ true
 "test": "pressed"
 },
 "typeName": "pressed"
+},
+{
+"type": "current_mode",
+"canSwitch": false,
+"isValid": false,
+"states": [],
+"comparator": null,
+"modes": []
 }
 ],
-"n": 1
+"n": 2
 },
 "connected": [
 "11111111-1111-1111-1111-111111111111"
@@ -35882,9 +36641,17 @@ true
 "test": "pressed"
 },
 "typeName": "pressed"
+},
+{
+"type": "current_mode",
+"canSwitch": false,
+"isValid": false,
+"states": [],
+"comparator": null,
+"modes": []
 }
 ],
-"n": 1
+"n": 2
 },
 "connected": [
 "11111111-1111-1111-1111-111111111111"
@@ -35913,9 +36680,17 @@ true
 "test": "pressed"
 },
 "typeName": "pressed"
+},
+{
+"type": "current_mode",
+"canSwitch": false,
+"isValid": false,
+"states": [],
+"comparator": null,
+"modes": []
 }
 ],
-"n": 1
+"n": 2
 },
 "connected": [
 "11111111-1111-1111-1111-111111111111"
@@ -35944,9 +36719,17 @@ true
 "test": "pressed"
 },
 "typeName": "pressed"
+},
+{
+"type": "current_mode",
+"canSwitch": false,
+"isValid": false,
+"states": [],
+"comparator": null,
+"modes": []
 }
 ],
-"n": 1
+"n": 2
 },
 "connected": [
 "11111111-1111-1111-1111-111111111111"
@@ -35973,9 +36756,17 @@ true
 "test": "pressed"
 },
 "typeName": "pressed"
+},
+{
+"type": "current_mode",
+"canSwitch": false,
+"isValid": false,
+"states": [],
+"comparator": null,
+"modes": []
 }
 ],
-"n": 1
+"n": 2
 },
 "connected": [
 "11111111-1111-1111-1111-111111111111",
@@ -36003,9 +36794,17 @@ true
 "test": "pressed"
 },
 "typeName": "pressed"
+},
+{
+"type": "current_mode",
+"canSwitch": false,
+"isValid": false,
+"states": [],
+"comparator": null,
+"modes": []
 }
 ],
-"n": 1
+"n": 2
 },
 "connected": [
 "33333333-3333-3333-3333-333333333333"
@@ -36032,9 +36831,17 @@ true
 "test": "pressed"
 },
 "typeName": "pressed"
+},
+{
+"type": "current_mode",
+"canSwitch": false,
+"isValid": false,
+"states": [],
+"comparator": null,
+"modes": []
 }
 ],
-"n": 1
+"n": 2
 },
 "connected": [
 "33333333-3333-3333-3333-333333333333",
@@ -36064,9 +36871,17 @@ true
 "test": "pressed"
 },
 "typeName": "pressed"
+},
+{
+"type": "current_mode",
+"canSwitch": false,
+"isValid": false,
+"states": [],
+"comparator": null,
+"modes": []
 }
 ],
-"n": 1
+"n": 2
 },
 "connected": [
 "33333333-3333-3333-3333-333333333333",
@@ -36094,9 +36909,17 @@ true
 "test": "pressed"
 },
 "typeName": "pressed"
+},
+{
+"type": "current_mode",
+"canSwitch": false,
+"isValid": false,
+"states": [],
+"comparator": null,
+"modes": []
 }
 ],
-"n": 1
+"n": 2
 },
 "connected": [
 "33333333-3333-3333-3333-333333333333",
@@ -36126,9 +36949,17 @@ true
 "test": "pressed"
 },
 "typeName": "pressed"
+},
+{
+"type": "current_mode",
+"canSwitch": false,
+"isValid": false,
+"states": [],
+"comparator": null,
+"modes": []
 }
 ],
-"n": 1
+"n": 2
 },
 "connected": [
 "33333333-3333-3333-3333-333333333333",
@@ -36158,9 +36989,17 @@ true
 "test": "pressed"
 },
 "typeName": "pressed"
+},
+{
+"type": "current_mode",
+"canSwitch": false,
+"isValid": false,
+"states": [],
+"comparator": null,
+"modes": []
 }
 ],
-"n": 1
+"n": 2
 },
 "connected": [
 "33333333-3333-3333-3333-333333333333",

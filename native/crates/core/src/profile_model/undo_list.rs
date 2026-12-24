@@ -15,16 +15,16 @@
 //! `record_step` (or `record_step_with_page`), and a `record_step` inside another one (or inside
 //! the program-driven lists' `capture_change`) makes no step of its own (16 S89, S90).
 
-use std::collections::{HashMap, HashSet};
+use std::collections::HashMap;
 use std::sync::atomic::AtomicBool;
 use std::sync::Arc;
 
 use serde_json::Value;
 
-use crate::profile_xml::Element;
+use crate::profile_xml::{Element, Profile};
 
 use super::refusal::Refusal;
-use super::undo_record::{rename_in, ModelChange, NotPlayed, Play};
+use super::undo_record::{rename_in, DeleteChanges, ModelChange, NotPlayed, Play};
 use super::ProfileModel;
 
 /// Steps the list keeps (16 S91).
@@ -119,6 +119,7 @@ fn no_restore(place: StepPlace) -> NotPlayed {
     NotPlayed {
         why: format!("the {} page can't put it back", place.words()),
         refusal: Refusal(CANT_PUT_BACK.to_owned()),
+        stays: false,
     }
 }
 
@@ -161,20 +162,19 @@ impl Step {
         mut self,
         mode: &str,
         now: bool,
-        exists: &dyn Fn(&str) -> bool,
+        met: &Profile,
+        changed: &DeleteChanges,
     ) -> Option<Self> {
-        if !self.names(mode) {
-            return Some(self);
-        }
+        let names = self.names(mode);
         match self.change {
-            Change::Page { .. } => None,
+            Change::Page { .. } => (!names).then_some(self),
             Change::Model {
                 kind,
                 mut change,
                 page,
             } => {
                 let page = page.filter(|p| !p.modes.iter().any(|m| m == mode));
-                if change.forget_mode(mode, now, exists) {
+                if change.forget_mode(mode, now, met, changed) {
                     self.change = Change::Model { kind, change, page };
                     return Some(self);
                 }
@@ -191,6 +191,14 @@ impl Step {
                     _ => None,
                 }
             }
+        }
+    }
+
+    /// This step's profile part played on `profile` (`back`: its Undo), for the steps older than
+    /// it on the list (they meet the profile it leaves).
+    fn play_on(&self, profile: &mut Profile, back: bool) {
+        if let Change::Model { change, .. } = &self.change {
+            change.put_on(profile, back);
         }
     }
 
@@ -315,9 +323,11 @@ impl ProfileModel {
 
     /// Takes back the newest step. `Ok(None)`: no step, or a settings dialog is open (16 S84).
     /// Refused while the profile is running unless the step is a move or an OSC feedback step, and
-    /// the step stays (04 S49, 16 S93); a step that can't be played is dropped and logged, and the
-    /// profile is left as it is (06 S83): [`CANT_PUT_BACK`], or "The mode '<name>' isn't in the
-    /// profile." when it would put an input or box back into a mode that is gone (04 S48).
+    /// the step stays (04 S49, 16 S93); a step that can't be played is logged, the profile is
+    /// left as it is (06 S83) and the step stays (05 S39), so it plays once what blocks it is
+    /// undone: [`CANT_PUT_BACK`], or "The mode '<name>' isn't in the profile." when it would put
+    /// an input or box back into a mode that is gone (04 S48). A step whose page part's place has
+    /// no restore is dropped (contract 3.5).
     pub fn binding_undo(&mut self) -> Result<Option<UndoOutcome>, Refusal> {
         self.play_binding_step(true)
     }
@@ -349,10 +359,10 @@ impl ProfileModel {
         } else {
             list.redo.pop()
         };
-        let Some(step) = popped else {
+        let Some(mut step) = popped else {
             return Ok(None);
         };
-        let played = match &step.change {
+        let played = match &mut step.change {
             Change::Model { change, page, .. } => {
                 self.play_model_step(step.place, change, page.as_ref(), back)
             }
@@ -369,12 +379,25 @@ impl ProfileModel {
                 list.just_undid = back;
                 Ok(Some(outcome))
             }
-            Err(NotPlayed { why, refusal }) => {
+            Err(NotPlayed {
+                why,
+                refusal,
+                stays,
+            }) => {
                 log::warn!(target: "system", "Undo step not played: {}: {why}", step.label);
-                if !back {
+                let list = &mut self.binding_undo;
+                if stays {
+                    // 05 S39: it stays and says "That change couldn't be put back.", so it plays
+                    // once what blocks it is undone (the API's change first, 16 S90).
+                    if back {
+                        list.undo.push(step);
+                    } else {
+                        list.redo.push(step);
+                    }
+                } else if !back {
                     // U-25: the Redo step that went was the one undone last; "Undone: …" names
                     // it no more.
-                    self.binding_undo.just_undid = false;
+                    list.just_undid = false;
                 }
                 Err(refusal)
             }
@@ -382,11 +405,13 @@ impl ProfileModel {
     }
 
     /// A model step: its profile part put back, then its page part, if any, through the restore
-    /// of `place` (one step, both halves). Nothing is played when either can't be.
+    /// of `place` (one step, both halves). Nothing is played when either can't be. A box the
+    /// play lets go of (held before it, held by nothing after it) goes too, and the step keeps it
+    /// as one of its parts, so the other play puts it back (16 S91).
     fn play_model_step(
         &mut self,
         place: StepPlace,
-        change: &ModelChange,
+        change: &mut ModelChange,
         page: Option<&PagePart>,
         back: bool,
     ) -> Result<UndoOutcome, NotPlayed> {
@@ -394,7 +419,11 @@ impl ProfileModel {
         if page.is_some() && !self.binding_undo.restores.contains_key(&place) {
             return Err(no_restore(place));
         }
+        let held_before = self.held_boxes();
         self.put_back_change(change, back, Play::UndoRedo);
+        // 16 S91: a box nothing holds after the play goes too, and the step keeps it (Redo puts
+        // it back).
+        self.let_go_of_unheld(change, &held_before, back);
         match page {
             Some(part) => self.restore_page(place, part.side(back)),
             None => Ok(UndoOutcome::Model),
@@ -489,40 +518,58 @@ impl ProfileModel {
 
     /// A mode was deleted (16 S91; 04 S46), called after the delete took its inputs and boxes: a
     /// step that names it stays while every box it changes is still there (04 S46 keeps a box
-    /// another mode's binding reaches), with only its parts for the mode dropped: the mode's
-    /// inputs, the boxes of its lane or whose settings name it (a Change Mode target, a Condition's
-    /// mode test), a part whose Undo or Redo would connect to one of those boxes or to a box that
-    /// wouldn't be there, a page part naming it. A step goes when the delete took a box it
-    /// changes, when nothing else is left of it, and a page step naming the mode goes.
+    /// another mode's binding reaches), with only the parts it can't put back dropped: a part
+    /// whose side put back names the mode (an input of it, a box in its lane or whose settings
+    /// name it: a Change Mode target, a Condition's mode test), a part the delete itself changed,
+    /// then, for every step, a part whose Undo or Redo would connect to a box that won't be there,
+    /// a box part nothing would hold after the play, and a page part naming the mode. A step goes
+    /// when the delete took a box it changes, when nothing else is left of it, and a page step
+    /// naming the mode goes. Each step is judged against the profile it will meet: the list is
+    /// walked newest first, with each kept newer step's Undo (or Redo) played on a copy of the
+    /// profile (the lead, review-c-cleanup SF1). Called on its own (no delete), nothing counts as
+    /// changed by a delete.
     pub fn forget_mode_in_binding_steps(&mut self, mode: &str) {
-        let library: HashSet<String> = self
-            .doc
-            .library
-            .iter()
-            .filter_map(|b| b.attribute("id").map(str::to_owned))
-            .collect();
-        let exists = |id: &str| library.contains(id);
+        self.forget_mode_steps(mode, &DeleteChanges::default());
+    }
+
+    /// [`forget_mode_in_binding_steps`](Self::forget_mode_in_binding_steps) with what the delete
+    /// changed (`delete_mode`).
+    pub(super) fn forget_mode_steps(&mut self, mode: &str, changed: &DeleteChanges) {
+        // The graph of what a play would leave reads the inputs, which follow the lists.
+        self.sync();
+        let start = Profile {
+            inputs: self.doc.inputs.clone(),
+            library: self.doc.library.clone(),
+            ..Profile::default()
+        };
         let list = &mut self.binding_undo;
-        // An Undo step's profile is at its `after`, a Redo step's at its `before`.
-        let undo: Vec<Step> = std::mem::take(&mut list.undo);
-        list.undo = undo
-            .into_iter()
-            .filter_map(|s| s.without_mode(mode, false, &exists))
-            .collect();
-        let top = list.redo.len();
-        let redo: Vec<Step> = std::mem::take(&mut list.redo);
-        list.redo = redo
-            .into_iter()
-            .enumerate()
-            .filter_map(|(at, s)| {
-                let kept = s.without_mode(mode, true, &exists);
-                if kept.is_none() && at + 1 == top {
-                    // "Undone: …" no longer names the step that was undone last once it goes.
-                    list.just_undid = false;
+        // An Undo step's profile is at its `after`, and its Undo puts back its `before`.
+        let mut met = start.clone();
+        let mut undo: Vec<Step> = Vec::new();
+        for step in std::mem::take(&mut list.undo).into_iter().rev() {
+            if let Some(step) = step.without_mode(mode, false, &met, changed) {
+                step.play_on(&mut met, true);
+                undo.push(step);
+            }
+        }
+        undo.reverse();
+        list.undo = undo;
+        // A Redo step's profile is at its `before`; the top meets the profile now.
+        let mut met = start;
+        let mut redo: Vec<Step> = Vec::new();
+        for (at, step) in std::mem::take(&mut list.redo).into_iter().rev().enumerate() {
+            match step.without_mode(mode, true, &met, changed) {
+                Some(step) => {
+                    step.play_on(&mut met, false);
+                    redo.push(step);
                 }
-                kept
-            })
-            .collect();
+                // "Undone: …" no longer names the step that was undone last once it goes.
+                None if at == 0 => list.just_undid = false,
+                None => {}
+            }
+        }
+        redo.reverse();
+        list.redo = redo;
     }
 
     /// A page's own steps go, from Undo and Redo: its Discard, and its file read again (Restore,

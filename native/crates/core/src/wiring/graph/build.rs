@@ -116,6 +116,7 @@ pub(in crate::wiring) fn build(shared: &Shared<'_>) -> Result<Built> {
         left_out.push(LeftOut {
             boxes,
             why: LeftOutWhy::LoopWithoutWait,
+            detail: String::new(),
         });
     }
     let returns = graph.loop_returns();
@@ -153,11 +154,24 @@ pub(in crate::wiring) fn build(shared: &Shared<'_>) -> Result<Built> {
             (Some(element), Some(&(behavior, first))) if !out.contains(id.as_str()) => {
                 let input = &inputs[first];
                 let ctx = shared.context(input.place.clone(), Some(input.source.clone()), behavior);
-                let built = ctx.build(element)?;
+                // A box of a known kind whose settings can't be read is left out and the rest
+                // runs (16 S5); it is kept in the profile as written.
+                let (built, why, detail) = match ctx.build(element) {
+                    Ok(built) => (built, LeftOutWhy::Unfinished, String::new()),
+                    Err(e) => {
+                        log::warn!(
+                            target: "system",
+                            "can't be read: {kind} on {}: {e} (left out of the running profile)",
+                            input.place
+                        );
+                        (None, LeftOutWhy::Unreadable, e.to_string())
+                    }
+                };
                 if built.is_none() {
                     left_out.push(LeftOut {
                         boxes: vec![id.clone()],
-                        why: LeftOutWhy::Unfinished,
+                        why,
+                        detail,
                     });
                 }
                 built

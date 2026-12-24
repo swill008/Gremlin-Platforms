@@ -210,7 +210,9 @@ pub(crate) mod harness {
         let mut factory = ActionFactory::new();
         register(&mut factory);
         register_out(&mut factory);
-        let mut w = Wiring::build_with_logical_device(&profile, &factory, logical)?;
+        let mut w = crate::testkit::strict(Wiring::build_with_logical_device(
+            &profile, &factory, logical,
+        ))?;
         let (outputs, rec) = Outputs::recording();
         w.set_outputs(outputs);
         let sticks = InputStateTable::new();

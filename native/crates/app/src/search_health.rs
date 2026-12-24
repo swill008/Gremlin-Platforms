@@ -28,6 +28,7 @@ use gremlin_core::config::Config;
 use gremlin_core::data_folder::DataFolders;
 use gremlin_core::device_aliases::DeviceAliases;
 use gremlin_core::event::InputType;
+use gremlin_core::health::boxes::BoxLine;
 use gremlin_core::health::loops::{loop_lines_of, LoopLine};
 use gremlin_core::history::History;
 use gremlin_core::library_profiles::ProfileHistory;
@@ -111,6 +112,13 @@ struct ProgramLoops(Arc<ProfileHost>);
 impl LoopSource for ProgramLoops {
     fn lines(&self) -> Vec<LoopLine> {
         self.0.with_open(|model| loop_lines_of(model.document()))
+    }
+
+    /// The boxes whose settings can't be read and the Change Modes with no mode (16 S5,
+    /// 04 S46).
+    fn box_lines(&self) -> Vec<BoxLine> {
+        self.0
+            .with_open(|model| crate::main_health::box_lines(model.document(), model.rules()))
     }
 }
 

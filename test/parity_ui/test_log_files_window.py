@@ -107,6 +107,19 @@ def _summary(ui: Ui) -> str:
     return str(item["text"])
 
 
+def _wait_message(ui: Ui, text: str) -> None:
+    """Waits until the window shows `text` as the result of its last Clear or
+    Empty (`logFilesMessage`). Those run as jobs on a worker and the window
+    applies their result when they end, so the window's message is the real
+    "done"."""
+
+    def shown(items: list[Item]) -> bool:
+        item = named(items, "logFilesMessage")
+        return item is not None and str(item.get("text", "")) == text
+
+    ui.wait(TITLE, shown, f"the window to say '{text}'")
+
+
 def test_the_window_opens_with_its_words_and_cancel_closes_it(
     program: Program, ui: Ui
 ) -> None:
@@ -181,7 +194,9 @@ def test_empty_asks_first_then_empties_the_log_in_use_in_place(
     assert QT_OLD in qt_log.read_text(encoding="utf-8")
     done = ui.act(TITLE, "logFiles.empty", row="qt.log", confirm=True)
     assert done["ran"] is True and not done.get("asked"), done
-    ui.idle()
+    # Empty runs as a job on a worker (01 S250), which `wait.idle` does not cover:
+    # the window says "qt.log emptied." when the job is done (S250).
+    _wait_message(ui, "qt.log emptied.")
     # The log stays and the program may write to it again; the old lines are gone.
     assert qt_log.is_file()
     assert QT_OLD not in qt_log.read_text(encoding="utf-8")

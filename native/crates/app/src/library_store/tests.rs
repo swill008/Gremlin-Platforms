@@ -1032,7 +1032,7 @@ fn two_operations_at_once_finish_independently() {
 /// Swap, then Restore to This Stick from the Swap's autosave, over the real store, against
 /// what the old program's real Library did for the same layout and profile.
 #[test]
-fn swap_then_restore_match_pythons_whole_run() {
+fn swap_then_restore_match_the_saved_whole_run() {
     let fix = Fix::build("libstore-e2e", true);
     let g = golden();
     let r = fix.swap(
@@ -1173,6 +1173,7 @@ const FLOW_PROFILE: &str = r#"<?xml version="1.0" ?>
             <property type="int"><name>vjoy-device-id</name><value>1</value></property>
             <property type="int"><name>vjoy-input-id</name><value>1</value></property>
             <property type="input_type"><name>vjoy-input-type</name><value>button</value></property>
+            <property type="bool"><name>button-inverted</name><value>False</value></property>
             <property type="string"><name>action-label</name><value>Map to vJoy</value></property>
             <property type="activation-mode"><name>activation-mode</name><value>both</value></property>
             <place x="220" y="10"/>
@@ -1181,6 +1182,7 @@ const FLOW_PROFILE: &str = r#"<?xml version="1.0" ?>
             <property type="int"><name>vjoy-device-id</name><value>1</value></property>
             <property type="int"><name>vjoy-input-id</name><value>2</value></property>
             <property type="input_type"><name>vjoy-input-type</name><value>button</value></property>
+            <property type="bool"><name>button-inverted</name><value>False</value></property>
             <property type="string"><name>action-label</name><value>Map to vJoy</value></property>
             <property type="activation-mode"><name>activation-mode</name><value>both</value></property>
             <place x="220" y="150"/>
@@ -1189,6 +1191,8 @@ const FLOW_PROFILE: &str = r#"<?xml version="1.0" ?>
             <property type="int"><name>vjoy-device-id</name><value>1</value></property>
             <property type="int"><name>vjoy-input-id</name><value>1</value></property>
             <property type="input_type"><name>vjoy-input-type</name><value>axis</value></property>
+            <property type="axis_mode"><name>axis-mode</name><value>absolute</value></property>
+            <property type="float"><name>axis-scaling</name><value>1.0</value></property>
             <property type="string"><name>action-label</name><value>Map to vJoy</value></property>
             <property type="activation-mode"><name>activation-mode</name><value>both</value></property>
             <place x="200" y="300"/>
@@ -1281,6 +1285,54 @@ fn save_configuration_then_restore_keeps_boxes_connections_and_places() {
     assert!(back.ok, "{}", back.error);
     let saved = std::fs::read_to_string(&fix.profile).unwrap();
     assert_eq!(flow_shapes(&saved, LEFT_ID), before);
+}
+
+/// 16 S5, 10 S87: a box of a known kind whose settings can't be read (here FLOW_PROFILE's Map to
+/// vJoy boxes without button-inverted, axis-mode and axis-scaling) travels exactly as written
+/// through the Swap's autosave and Restore, with its connections, its place and the inputs it
+/// serves. Fails on the old code: the autosave's write hook dropped the boxes, so it held no
+/// bindings and Restore brought nothing back.
+#[test]
+fn the_swap_autosave_keeps_a_box_whose_settings_cant_be_read_and_its_inputs() {
+    let fix = Fix::build("libstore-flow-unreadable", true);
+    let unread = ["button-inverted", "axis-mode", "axis-scaling"];
+    let text: String = FLOW_PROFILE
+        .replace("{LEFT}", LEFT_ID)
+        .lines()
+        .filter(|line| {
+            !unread
+                .iter()
+                .any(|name| line.contains(&format!("<name>{name}</name>")))
+        })
+        .map(|line| format!("{line}\n"))
+        .collect();
+    std::fs::write(&fix.profile, &text).unwrap();
+    let before = flow_shapes(&text, LEFT_ID);
+    assert_eq!(before.len(), 2);
+    let r = fix.swap(
+        &stick("Left stick", LEFT_ID),
+        &stick("Right stick", RIGHT_ID),
+    );
+    assert!(r.ok, "{}", r.error);
+    let packs = device_pack::PackImport::new(&*fix.store, &*fix.store);
+    let world = StoreWorld {
+        packs: &packs,
+        sticks: &*fix.store,
+        swap: &*fix.store,
+        gmap: &*fix.store,
+    };
+    fix.w.host.load(&fix.profile).unwrap();
+    let back = fix
+        .library
+        .make_active(&world, &r.autosaves[0], &Choices::default(), "");
+    fix.w.host.save(&fix.profile).unwrap();
+    assert!(back.ok, "{}", back.error);
+    let saved = std::fs::read_to_string(&fix.profile).unwrap();
+    assert_eq!(flow_shapes(&saved, LEFT_ID), before);
+    // Kept as written: nothing filled in.
+    for name in unread {
+        assert!(!saved.contains(&format!("<name>{name}</name>")), "{name}");
+    }
 }
 
 /// Every uuid but a device's (a binding start, a box, a connection) replaced by `U` (ids Restore

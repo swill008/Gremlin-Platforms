@@ -24,6 +24,19 @@ use super::logical_layout::uuid_text;
 use super::page_restore::RedrawNotice;
 use crate::action_editors::offered::{OfferedKind, OfferedKinds};
 
+mod page_profile;
+
+/// The program's table of box kinds, installed as the program installs it
+/// (`gremlin_actions::register_all` starts with `registry::install()`). Every ui test that builds
+/// a profile model or reads kinds calls it first. Core's table is empty until one is installed
+/// (core is not built for its own tests here), and the first install stays for the whole test
+/// process: a test that skipped it saw an empty table only when no other test had installed
+/// one yet, so its result depended on the order the tests ran in. The app's tests call
+/// `test_registry::ensure_registry`, the same one line.
+pub(crate) fn ensure_registry() {
+    gremlin_actions::registry::install();
+}
+
 /// A hook that runs once inside the next `emit_store_changed`.
 pub(crate) type EmitHook = Rc<RefCell<Option<Box<dyn FnMut()>>>>;
 
@@ -294,6 +307,27 @@ pub(crate) struct FakeSide {
     links: Vec<Value>,
 }
 
+// TEMP (TMP-1244): removed at to-do 259: when the pages' tests run over the real profile backend.
+impl FakeSide {
+    /// The side without what is in `mode`: its inputs and its links there.
+    fn without_mode(&self, mode: &str) -> Self {
+        Self {
+            inputs: self
+                .inputs
+                .iter()
+                .filter(|i| i.mode != mode)
+                .cloned()
+                .collect(),
+            links: self
+                .links
+                .iter()
+                .filter(|l| l["mode"] != mode)
+                .cloned()
+                .collect(),
+        }
+    }
+}
+
 pub(crate) struct FakeStep {
     pub(crate) label: String,
     pub(crate) place: StepPlace,
@@ -327,6 +361,37 @@ pub(crate) struct FakeUndo {
 }
 
 impl FakeUndo {
+    /// After `mode` was deleted, as the one list does it (16 S91; core `forget_mode_steps`) at
+    /// the fake's grain (its steps hold whole inputs and links, no boxes): a step's page part
+    /// goes when it names the mode, its profile part loses the inputs and links in the mode
+    /// and goes when nothing else of it changed, and a step left with no part goes. When the
+    /// newest Redo step goes, "Undone: …" no longer names it.
+    // TEMP (TMP-1244): removed at to-do 259: when the pages' tests run over the real profile backend.
+    fn forget_mode(&mut self, mode: &str) {
+        let without = |mut step: FakeStep| {
+            step.page = step.page.filter(|p| !p.modes.iter().any(|m| m == mode));
+            step.profile = step.profile.and_then(|(before, after)| {
+                let (before, after) = (before.without_mode(mode), after.without_mode(mode));
+                (before != after).then_some((before, after))
+            });
+            (step.page.is_some() || step.profile.is_some()).then_some(step)
+        };
+        let newest_redo = self.redo.len();
+        self.undo = std::mem::take(&mut self.undo)
+            .into_iter()
+            .filter_map(without)
+            .collect();
+        let mut redo = Vec::new();
+        for (at, step) in std::mem::take(&mut self.redo).into_iter().enumerate() {
+            match without(step) {
+                Some(step) => redo.push(step),
+                None if at + 1 == newest_redo => self.just_undid = false,
+                None => {}
+            }
+        }
+        self.redo = redo;
+    }
+
     fn push(&mut self, step: FakeStep) {
         self.redo.clear();
         self.undo.push(step);
@@ -891,31 +956,25 @@ impl ProfileAccess for FakePage {
     fn control_text(&self, kind: InputType, id: i64) -> String {
         format!("{} {id}", kind.name())
     }
-    /// The fake's small paths and hover: one entry per binding, named by the binding's label.
+    /// The rows' small paths from core, over the fake's inputs as a real profile (16 S116-S122):
+    /// `SummaryView::row_paths` as `backends/layout_profile/paths.rs` asks it. The hover lists
+    /// the same bindings by their starts.
     fn paths_of(&self, guid: &str, rows: &[(InputType, i64)], mode: &str) -> Vec<RowPicture> {
+        ensure_registry();
+        let profile = page_profile::profile_of(&self.inputs, &self.modes);
+        let facts = page_profile::PageFacts::of(&self.inputs);
+        let view = gremlin_core::binding_summary::SummaryView::of(&profile);
         rows.iter()
             .map(|(kind, id)| {
-                let key = InputKey {
-                    device: guid.into(),
-                    kind: *kind,
-                    id: *id,
-                    mode: mode.into(),
-                };
-                let seqs = self
-                    .input_pos(&key)
-                    .map(|at| self.inputs[at].seqs.clone())
-                    .unwrap_or_default();
-                let all: Vec<Value> = seqs
+                let paths = view.row_paths(&facts, None, guid, kind.name(), &id.to_string(), mode);
+                let starts: Vec<Value> = paths
+                    .all
                     .iter()
-                    .map(|b| json!({"start": b["label"], "plain": b["dest"], "tags": [], "folded": 0}))
+                    .map(|p| json!({"start": p.start}))
                     .collect();
                 RowPicture {
-                    paths: json!({
-                        "paths": all.iter().take(3).cloned().collect::<Vec<_>>(),
-                        "more": all.len().saturating_sub(3),
-                        "all": all,
-                    }),
-                    hover: json!({"bindings": seqs.iter().map(|b| json!({"start": b["label"]})).collect::<Vec<_>>()}),
+                    paths: serde_json::to_value(&paths).unwrap_or(Value::Null),
+                    hover: json!({"bindings": starts}),
                 }
             })
             .collect()
@@ -1068,6 +1127,16 @@ impl ProfileAccess for FakePage {
 }
 
 impl FakePage {
+    /// A mode deleted in the profile, as the program's profile model deletes it before the
+    /// pages hear of it (core `ProfileModel::delete_mode`): the mode, its inputs and its
+    /// Logical Device links go, and the one list forgets what of its steps names the mode.
+    pub(crate) fn delete_mode(&mut self, mode: &str) {
+        self.modes.retain(|m| m != mode);
+        self.inputs.retain(|i| i.mode != mode);
+        self.links.retain(|l| l["mode"] != mode);
+        self.undo.forget_mode(mode);
+    }
+
     /// The program's wiring when this fake answers a real backend's profile questions (B1): the
     /// list plays a page step through the place's backend restore, which the program keeps on
     /// the profile questions before it installs the backend (app `layout_pages/install.rs`,

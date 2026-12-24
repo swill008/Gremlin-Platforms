@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Job 61, wave 0 fixes, round 2: modes two boxes reach, missing boxes, object generation, input type.
+//! Job 61, the wave 0 fixes, round 2: a mode delete keeps a playable step, the loose-connection check, a rollback's object generation, the side tables a step carries, "Undone:" after a failed Redo.
 
 use super::*;
 
@@ -144,9 +144,11 @@ fn a_step_carries_the_input_type_a_box_was_made_with() {
     );
 }
 
-/// U-25 (U2-7; job 61 item 6): a Redo that can't be played drops the step that was undone last,
-/// so "Undone: …" names no other step: the newest change is the Undo list's. Fails on the old
-/// code: it said "Undone: Add c".
+/// U-25 (U2-7; job 61 item 6), with 05 S39: a Redo that can't be played stays, so the step undone
+/// last is still the Redo top and "Undone: …" still names it, no other step; once what blocks it
+/// goes, it plays. (Before 05 S39 was followed the step was dropped, and "Undone:" had to be
+/// cleared: that clearing stays for a dropped step, a page part whose page has no restore.)
+/// Fails on the old code: the refused Redo step was dropped and the Redo top was "Add c".
 #[test]
 fn after_a_failed_redo_undone_names_no_other_step() {
     let mut m = ProfileModel::new();
@@ -159,6 +161,9 @@ fn after_a_failed_redo_undone_names_no_other_step() {
     // Outside the list: a box b again, so "Add b" can't be played.
     m.doc.library.push(a_box("b"));
     assert_eq!(m.binding_redo(), Err(Refusal(CANT_PUT_BACK.to_owned())));
+    assert_eq!(m.binding_redo_label().as_deref(), Some("Add b"), "it stays");
+    assert_eq!(m.last_change().as_deref(), Some("Undone: Add b"));
+    m.doc.library.retain(|b| b.attribute("id") != Some("b"));
+    assert_eq!(m.binding_redo(), MODEL);
     assert_eq!(m.binding_redo_label().as_deref(), Some("Add c"));
-    assert_eq!(m.last_change().as_deref(), Some("Last change: Add a"));
 }

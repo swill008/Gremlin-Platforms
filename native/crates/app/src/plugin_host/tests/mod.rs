@@ -337,7 +337,7 @@ struct Desk {
 }
 
 fn desk() -> Desk {
-    gremlin_actions::registry::install();
+    crate::test_registry::ensure_registry();
     let running = Arc::new(AtomicBool::new(false));
     let mut model = ProfileModel::new();
     model.set_rules(Some(Arc::new(gremlin_actions::validity::rules())));

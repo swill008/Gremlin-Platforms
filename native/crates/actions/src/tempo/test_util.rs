@@ -187,7 +187,7 @@ pub fn factory() -> ActionFactory {
 }
 
 pub fn build(p: &Profile) -> Result<Wiring> {
-    Wiring::build(p, &factory())
+    crate::testkit::strict(Wiring::build(p, &factory()))
 }
 
 /// A Run of `profile` on a started input thread under a virtual clock (the contract's

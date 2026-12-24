@@ -517,7 +517,7 @@ fn skipped(method: &str) -> bool {
 /// `GREMLIN_RECORD_GOLDEN=1` and read the diff of `library_backend_expected.json` against the
 /// spec before committing it.
 #[test]
-fn every_call_of_the_python_backend_gives_the_recorded_answer_and_leaves_the_recorded_files() {
+fn every_call_gives_the_saved_answer_and_leaves_the_saved_files() {
     let rig = Rig::new();
     let golden = golden();
     let calls = golden["calls"].as_array().unwrap();

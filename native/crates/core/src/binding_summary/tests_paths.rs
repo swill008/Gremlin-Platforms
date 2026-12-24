@@ -346,6 +346,31 @@ fn a_plain_chip_that_cant_be_sent_keeps_its_tooltip() {
     assert_eq!(sent.paths[0].plain_cant_send, None);
 }
 
+/// 16 S122, 05 S142: a plain chip whose output can't be sent has the same label a chip that
+/// can be sent has, "vJoy 1 · Button 20", marked with "⚠ ". Fails on a5b4c3207: the can't-send
+/// chip had its own format, "⚠ vJoy 1 Button 20" (no " · ").
+#[test]
+fn a_chip_that_cant_be_sent_has_the_same_label_marked() {
+    let (facts, profile) = (facts(), profile());
+    let view = SummaryView::of(&profile);
+    let chip = |number: &str| {
+        view.row_paths(&facts, None, DEV, "button", number, "Default")
+            .paths[0]
+            .plain
+            .clone()
+            .unwrap_or_default()
+    };
+    // Button 1 sends to vJoy 1 Button 5, Button 8 to vJoy 1 Button 20, which can't be sent.
+    let sent = chip("1");
+    assert!(!sent.contains('\u{26a0}'), "{sent}");
+    assert_eq!(
+        chip("8"),
+        format!("\u{26a0} {}", sent.replace("Button 5", "Button 20"))
+    );
+    // The test facts name vJoy 1 "Gremlin vJoy 1" (its module name).
+    assert_eq!(chip("8"), "\u{26a0} Gremlin vJoy 1 \u{b7} Button 20");
+}
+
 /// 16 S70, S73: the Mode gate is active in its own mode, "active (inherited by <child>)"
 /// while a child that has no bindings of its own for the control is current, and not active
 /// otherwise.

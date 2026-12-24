@@ -269,7 +269,7 @@ fn describe_and_helpers_match_the_saved_answers() {
 }
 
 #[test]
-fn tags_match_python() {
+fn tags_match_the_saved_answers() {
     let doc = golden();
     let h = history(&doc);
     let mut bad = Vec::new();

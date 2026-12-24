@@ -191,7 +191,7 @@ fn waiting_device_events_merge() {
 /// `ApplyWorld::program` taking the shown mode), so the binding landed in "Default".
 #[test]
 fn the_programs_applier_adds_into_the_mode_the_window_shows() {
-    gremlin_actions::registry::install();
+    crate::test_registry::ensure_registry();
     let mut model = ProfileModel::new();
     model.set_rules(Some(Arc::new(gremlin_actions::validity::rules())));
     model.add_mode("Landing").unwrap();

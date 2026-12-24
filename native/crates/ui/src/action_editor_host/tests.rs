@@ -63,6 +63,16 @@ struct Open {
     backend: Arc<RustEditorBackend>,
 }
 
+/// The backend slot is process-wide, and the Binding Flow Editor's Library offers its kinds
+/// through it (`flow_editor_window::edits::offered`): a test's backend is taken away when its
+/// `Open` goes, so a later test in the same process starts with none installed. This world's
+/// person's order hides Macro.
+impl Drop for Open {
+    fn drop(&mut self) {
+        editors::uninstall();
+    }
+}
+
 impl Open {
     /// The editor of a box: a draft of its settings and the editor over it.
     fn editor(&self, box_id: &str) -> Handle {
@@ -96,7 +106,7 @@ impl Open {
 }
 
 fn open() -> Open {
-    gremlin_actions::registry::install();
+    crate::binding_pages::testkit::ensure_registry();
     let model = ProfileModel::load(&profile_text(), None, &LoadContext::default()).unwrap();
     let port = Arc::new(FakePort::new(Some(model)));
     let world = Arc::new(FakeWorld {
@@ -184,10 +194,11 @@ fn a_call_made_during_the_replay_sees_the_written_state() {
     assert_eq!(sink.seen, ["sig:actionChanged", "inner sig:actionChanged"]);
 }
 
-/// A backend line the base rules no longer have (the child lists went, 16 S129) is logged, and
-/// changes nothing.
+/// A backend line the sink doesn't know (a Macro editor's `list.rowsInserted` at a base editor,
+/// whose rules have no line left since the child lists went, 16 S129) is logged, and changes
+/// nothing.
 #[test]
-fn a_backend_line_that_is_gone_changes_nothing() {
+fn a_backend_line_the_sink_does_not_know_changes_nothing() {
     let _g = serial();
     let o = open();
     let first = o.editor(FIRST);
@@ -195,7 +206,7 @@ fn a_backend_line_that_is_gone_changes_nothing() {
     let mut sink = rec();
     replay(
         first,
-        vec![Effect::Backend("binding.sync_data", String::new())],
+        vec![Effect::Backend("list.rowsInserted", "0".to_owned())],
         &mut sink,
     );
     assert!(sink.seen.is_empty());
@@ -329,4 +340,36 @@ fn a_changed_part_re_reads_the_feedback_once_and_an_unchanged_one_not_at_all() {
         part(true, vec![Effect::Signal("actionChanged")]),
         ["sig:actionChanged"]
     );
+}
+
+/// Checkpoint C (D9): a test's backend is gone when the test ends. Fails on the old fixture,
+/// which left this world's backend installed for the rest of the run.
+#[test]
+fn a_test_s_backend_is_taken_away_when_the_test_ends() {
+    let _g = serial();
+    drop(open());
+    assert!(editors::installed().is_none());
+}
+
+/// Checkpoint C (D9): this module's tests, then the Binding Flow Editor's Find (16 S153), in one
+/// process in the full run's order, in a child copy of the test program. Fails on the old
+/// fixture: the leftover backend's person's order hid Macro, so "sequence" found no row.
+#[test]
+fn the_flow_editor_s_find_still_finds_macro_after_these_tests_in_one_process() {
+    let exe = std::env::current_exe().expect("the test program");
+    let out = std::process::Command::new(exe)
+        .args([
+            "--exact",
+            "action_editor_host::tests::a_failed_read_reads_as_nothing",
+            "flow_editor_window::tests::find_matches_the_name_or_the_one_line_what_it_does",
+            "--test-threads=1",
+        ])
+        .output()
+        .expect("the child test program");
+    let text = format!(
+        "{}{}",
+        String::from_utf8_lossy(&out.stdout),
+        String::from_utf8_lossy(&out.stderr)
+    );
+    assert!(out.status.success() && text.contains("2 passed"), "{text}");
 }

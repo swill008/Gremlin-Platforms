@@ -17,6 +17,7 @@ use gremlin_core::event::InputType;
 
 mod binding_counts;
 mod one_list;
+mod row_paths;
 mod scan_batch;
 mod walk;
 
@@ -85,6 +86,8 @@ fn run_op(m: &mut ControlLayout<FakePage>, op: &Value) -> Result<Value, PageErro
             Ok(Value::Null)
         }
         "mode_deleted" => {
+            // The profile model deletes the mode first; the page only hears the notice.
+            m.page.delete_mode(&a(0));
             m.on_mode_deleted(&a(0));
             Ok(Value::Null)
         }
@@ -141,7 +144,7 @@ fn row_json(m: &ControlLayout<FakePage>, row: &Row) -> Value {
 }
 
 #[test]
-fn matches_the_python_model_step_by_step() {
+fn matches_the_saved_answers_step_by_step() {
     let mut g = golden();
     let mut steps_run = 0;
     for (si, sc) in g.scenarios().iter().enumerate() {

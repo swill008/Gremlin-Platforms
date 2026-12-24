@@ -48,7 +48,7 @@ fn a_loop_through_a_wait_box_is_no_line() {
 /// The check is listed last, with its label and the API's fix text (13 S74).
 #[test]
 fn the_check_has_its_label_and_fix() {
-    assert_eq!(*crate::health::CHECKS.last().unwrap(), "loop");
+    assert_eq!(crate::health::CHECKS[5], "loop");
     assert_eq!(crate::health::label("loop"), "Loop without a Wait box");
     assert_eq!(
         crate::health::fix("loop"),
@@ -77,7 +77,7 @@ fn a_looped_file_gives_one_finding_and_counts_in_the_toolbar_number() {
     assert_eq!(rows.len(), 3, "a, b once each, and k");
     let keys: std::collections::HashSet<String> = rows.iter().map(crate::health::row_key).collect();
     assert_eq!(keys.len(), 3, "each box's row has its own key (H-5)");
-    assert_eq!(crate::health::broken_count_of(&file, &facts), 1);
+    assert_eq!(crate::health::broken_count_of(&file, &facts, &[]), 1);
     let fine = profile("wait");
-    assert_eq!(crate::health::broken_count_of(&fine, &facts), 0);
+    assert_eq!(crate::health::broken_count_of(&fine, &facts, &[]), 0);
 }

@@ -69,7 +69,7 @@ fn profile_text(inputs: Inputs<'_>) -> String {
 }
 
 fn open(inputs: Inputs<'_>) -> (Arc<TestWorld>, RustLayoutProfile) {
-    gremlin_actions::registry::install();
+    crate::binding_pages::testkit::ensure_registry();
     let world = TestWorld::from_xml(&profile_text(inputs));
     let layout = world.profile(STICK);
     (world, layout)
@@ -509,7 +509,7 @@ fn link_ids(world: &TestWorld) -> Vec<String> {
 /// a Logical Device control never has, so the box was written with no `logical-input-uid`.
 #[test]
 fn assign_hardware_through_the_page_step_writes_the_controls_uid() {
-    gremlin_actions::registry::install();
+    crate::binding_pages::testkit::ensure_registry();
     let world = TestWorld::from_xml(&profile_text(&[(2, "Default", 1)]));
     *world.logical_uids.lock().unwrap() =
         vec![(InputType::JoystickButton, 2, "uid-of-logical-2".to_owned())];
@@ -556,7 +556,7 @@ fn assign_hardware_through_the_page_step_writes_the_controls_uid() {
 /// type and number, so it deleted the wrong box.
 #[test]
 fn delete_through_the_page_step_removes_only_that_controls_writers() {
-    gremlin_actions::registry::install();
+    crate::binding_pages::testkit::ensure_registry();
     let (a, b) = (uid_n(9001), uid_n(9002));
     let world = TestWorld::from_xml(&linked_profile(&[
         (a.as_str(), 7, "uid-b2"),

@@ -186,12 +186,12 @@ ApplicationWindow {
     function undoWhy() {
         if (_editor.running)
             return FlowActions.RUNNING
-        return _editor.settingsOpen ? "Close the box's settings first." : "There is nothing to undo."
+        return _editor.settingsOpen ? Style.closeSettingsToUndo : "There is nothing to undo."
     }
     function redoWhy() {
         if (_editor.running)
             return FlowActions.RUNNING
-        return _editor.settingsOpen ? "Close the box's settings first." : "There is nothing to redo."
+        return _editor.settingsOpen ? Style.closeSettingsToRedo : "There is nothing to redo."
     }
 
     // box.edit (16 S83, S85): the editor's openSettings opens the dialog, or raises the one

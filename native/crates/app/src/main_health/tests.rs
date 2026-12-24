@@ -405,7 +405,7 @@ fn loop_numbers(xml: &str) -> (i32, usize) {
     made.results.set_loops(Arc::new(FixedLoops(
         gremlin_core::health::loops::loop_lines_of(&profile),
     )));
-    let api = gremlin_core::health::broken_count_of(&profile, facts.as_ref());
+    let api = gremlin_core::health::broken_count_of(&profile, facts.as_ref(), &[]);
     (made.count.count(), api)
 }
 
@@ -423,4 +423,114 @@ fn a_loop_of_two_same_named_boxes_counts_once() {
 fn a_loop_on_a_keyboard_key_counts_in_the_toolbar_number() {
     // 302 = scan code 46 with the extended bit (256).
     assert_eq!(loop_numbers(&looped_xml("key", "302")), (1, 1));
+}
+
+/// The box lines of a profile read with the program's rules, handed to Health as the program's
+/// loop source hands them (16 S5, 04 S46).
+pub(crate) struct FixedBoxes(pub(crate) Vec<gremlin_core::health::boxes::BoxLine>);
+
+impl gremlin_ui::backends::health::LoopSource for FixedBoxes {
+    fn lines(&self) -> Vec<gremlin_core::health::loops::LoopLine> {
+        Vec::new()
+    }
+    fn box_lines(&self) -> Vec<gremlin_core::health::boxes::BoxLine> {
+        self.0.clone()
+    }
+}
+
+/// One button whose start reaches the box `body` (the box's settings, label and mode).
+fn one_box_xml(kind: &str, body: &str) -> String {
+    format!(
+        r#"<profile version="17"><inputs><input><device-id>11111111-1111-4111-8111-111111111111</device-id>
+<input-type>button</input-type><mode>Default</mode><input-id>4</input-id>
+<binding id="11111111-0000-4000-8000-000000000001"><behavior>button</behavior><connect id="cccccccc-0000-4000-8000-000000000001" to="aaaaaaaa-0000-4000-8000-000000000001"/></binding></input></inputs>
+<library>
+<action id="aaaaaaaa-0000-4000-8000-000000000001" type="{kind}">{body}<property type="string"><name>action-label</name><value>Box</value></property><property type="activation-mode"><name>activation-mode</name><value>both</value></property></action>
+</library><settings><startup-mode>Default</startup-mode><macro-default-delay>0.05</macro-default-delay></settings><modes><mode>Default</mode></modes></profile>"#
+    )
+}
+
+/// The toolbar's count and the checks on the open rows, for a profile read with the program's
+/// rules.
+fn box_numbers(xml: &str) -> (i32, Vec<String>) {
+    let ctx = gremlin_core::profile_model::LoadContext {
+        rules: Some(Arc::new(gremlin_actions::validity::rules())),
+        ..gremlin_core::profile_model::LoadContext::default()
+    };
+    let model = gremlin_core::profile_model::ProfileModel::load(xml, None, &ctx).expect("loads");
+    let facts = FakeFacts::new(false);
+    let open = profile_rows(
+        model.document(),
+        facts.as_ref(),
+        "open",
+        "Boxes",
+        "boxes.xml",
+        "",
+    );
+    let made = index_over(&facts, open, Vec::new());
+    made.results.set_loops(Arc::new(FixedBoxes(box_lines(
+        model.document(),
+        model.rules(),
+    ))));
+    let checks = made
+        .index
+        .rows()
+        .iter()
+        .filter(|r| r.source == "open")
+        .flat_map(|r| made.results.findings(r))
+        .map(|f| f.check.to_owned())
+        .collect();
+    (made.count.count(), checks)
+}
+
+/// 16 S5: a Map to vJoy whose settings can't be read (no button-inverted) is listed in Health on
+/// its binding's row and counts in the toolbar's number. Fails on the old code: no such check.
+#[test]
+fn a_box_whose_settings_cant_be_read_is_listed_and_counts() {
+    let vjoy = |extra: &str| {
+        one_box_xml(
+            "map-to-vjoy",
+            &format!(
+                "<property type=\"int\"><name>vjoy-device-id</name><value>1</value></property>\
+                 <property type=\"int\"><name>vjoy-input-id</name><value>1</value></property>\
+                 <property type=\"input_type\"><name>vjoy-input-type</name><value>button</value></property>{extra}"
+            ),
+        )
+    };
+    let (count, checks) = box_numbers(&vjoy(""));
+    assert!(checks.iter().any(|c| c == "unreadableBox"), "{checks:?}");
+    assert_eq!(
+        checks.iter().filter(|c| *c == "unreadableBox").count(),
+        1,
+        "one line"
+    );
+    let (whole, whole_checks) = box_numbers(&vjoy(
+        "<property type=\"bool\"><name>button-inverted</name><value>False</value></property>",
+    ));
+    assert!(!whole_checks.iter().any(|c| c == "unreadableBox"));
+    assert_eq!(count, whole + 1, "the line counts in the toolbar's number");
+}
+
+/// 04 S46: a Change Mode Switch with no mode is kept (not unfinished), listed in Health on its
+/// binding's row and counted in the toolbar's number; a Previous needs no mode and is not.
+/// Fails on the old code: no such check.
+#[test]
+fn a_change_mode_switch_with_no_mode_is_listed_and_counts() {
+    let change = |kind: &str| {
+        one_box_xml(
+            "change-mode",
+            &format!(
+                "<property type=\"string\"><name>change-type</name><value>{kind}</value></property>"
+            ),
+        )
+    };
+    let (count, checks) = box_numbers(&change("Switch"));
+    assert_eq!(
+        checks.iter().filter(|c| *c == "noModeChosen").count(),
+        1,
+        "{checks:?}"
+    );
+    let (none, back) = box_numbers(&change("Previous"));
+    assert!(!back.iter().any(|c| c == "noModeChosen"), "{back:?}");
+    assert_eq!(count, none + 1, "the line counts in the toolbar's number");
 }

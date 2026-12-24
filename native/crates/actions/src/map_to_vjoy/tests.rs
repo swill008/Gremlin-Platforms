@@ -280,9 +280,11 @@ fn a_hat_off_centre_is_centred_by_the_end_in_another_mode() {
 fn a_missing_property_fails_the_build() {
     let props = [("vjoy-device-id", "int", "1")];
     let p = single("button", "1", "map-to-vjoy", &props);
-    assert!(
-        gremlin_core::wiring::Wiring::build(&p, &crate::props::testkit::factory(register)).is_err()
-    );
+    assert!(crate::testkit::strict(gremlin_core::wiring::Wiring::build(
+        &p,
+        &crate::props::testkit::factory(register)
+    ))
+    .is_err());
 }
 
 fn register_with_holder(factory: &mut gremlin_core::wiring::ActionFactory) {
@@ -1184,13 +1186,13 @@ fn a_wrong_direction_fails_the_build() {
         let p = buttons_on(&[hat_from_button("n", bad)]);
         let f = crate::props::testkit::factory(register);
         assert!(
-            gremlin_core::wiring::Wiring::build(&p, &f).is_err(),
+            crate::testkit::strict(gremlin_core::wiring::Wiring::build(&p, &f)).is_err(),
             "{bad}"
         );
     }
     let p = buttons_on(&[axis_from_button("a", "absolute", "middle")]);
     let f = crate::props::testkit::factory(register);
-    assert!(gremlin_core::wiring::Wiring::build(&p, &f).is_err());
+    assert!(crate::testkit::strict(gremlin_core::wiring::Wiring::build(&p, &f)).is_err());
 }
 
 /// S186: a button holds the axis at its end while held, back in the middle on release.

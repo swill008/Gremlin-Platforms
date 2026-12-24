@@ -550,7 +550,7 @@
    },
    {
     "tag": "root",
-    "out": "Root"
+    "out": "root"
    },
    {
     "tag": "response-curve",

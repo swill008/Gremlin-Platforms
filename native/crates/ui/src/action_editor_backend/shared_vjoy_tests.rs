@@ -25,6 +25,7 @@ const ACTIONS_ALL: &str = include_str!("../../../../../test/golden_files/profile
 const SHARED_VJOY: &str = "7073f0f2-99f8-5a73-9d3d-6369514a9ea7";
 
 fn load() -> ProfileModel {
+    crate::binding_pages::testkit::ensure_registry();
     let ctx = LoadContext {
         rules: Some(Arc::new(gremlin_actions::validity::rules())),
         ..LoadContext::default()

@@ -86,7 +86,10 @@ impl Engine {
             None => {
                 let profile = lock(&self.state).profile.clone();
                 profile.as_ref().map_or(0, |profile| {
-                    health::broken_count_of(profile, &self.build_facts())
+                    // The box lines from the one owner the toolbar and health.list read.
+                    let rules = gremlin_actions::validity::rules();
+                    let boxes = crate::main_health::box_lines(profile, Some(&rules));
+                    health::broken_count_of(profile, &self.build_facts(), &boxes)
                 })
             }
         };

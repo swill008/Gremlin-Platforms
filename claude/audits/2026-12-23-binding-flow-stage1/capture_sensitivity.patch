@@ -1,0 +1,37 @@
+# ONE-TIME capture edit (job 69, checkpoint C): never committed to the test; with GOLDEN_CAPTURE=<file> the test
+# writes the profile text after each Save and Remove step instead of comparing, for the U1 a) regeneration (each changed leaf read by hand).
+diff --git a/native/crates/ui/src/backends/sensitivity/tests.rs b/native/crates/ui/src/backends/sensitivity/tests.rs
+index 56bbefed8..507bcdb30 100644
+--- a/native/crates/ui/src/backends/sensitivity/tests.rs
++++ b/native/crates/ui/src/backends/sensitivity/tests.rs
+@@ -529,6 +529,8 @@ fn the_golden_replays_over_the_backend() {
+     let steps = golden["scenarios"][0]["steps"].as_array().expect("steps");
+     let rig = rig(&golden);
+     let mut compared = 0;
++    let capture = std::env::var("GOLDEN_CAPTURE").ok();
++    let mut cap: Vec<Value> = Vec::new();
+     for (index, step) in steps.iter().enumerate() {
+         let name = step["name"].as_str().unwrap_or_default();
+         let what = format!("step {index} {name} {}", step["args"]);
+@@ -565,6 +567,11 @@ fn the_golden_replays_over_the_backend() {
+             })
+             .unwrap_or_default();
+         assert_eq!(lines, wanted, "{what}: INFO Sensitivity lines");
++        if capture.is_some() && name.ends_with("_write") && step.get("xml").is_some() {
++            cap.push(json!({"index": index, "xml": rig.world.inner.xml()}));
++            compared += 1;
++            continue;
++        }
+         if let Some(xml) = step["xml"].as_str().filter(|_| name.ends_with("_write")) {
+             // The write made the pieces the old program saved: the same settings, but each
+             // selected axis has its own copy of them (answer 2 a: one step per axis; a shared
+@@ -581,6 +588,9 @@ fn the_golden_replays_over_the_backend() {
+         }
+         compared += 1;
+     }
++    if let Some(path) = capture {
++        std::fs::write(path, serde_json::to_string(&cap).unwrap()).unwrap();
++    }
+     // All 59 steps, the 10 of Save and Remove included, run through the backend.
+     assert_eq!(steps.len(), 59);
+     assert_eq!(compared, 59);

@@ -8,10 +8,11 @@ use std::cmp::Ordering;
 use std::collections::HashMap;
 
 use crate::error::{GremlinError, Result};
-use crate::profile_xml::{Element, Mode, Node};
+use crate::profile_xml::{Element, Input, Mode, Node};
 
 use crate::flow::xml::lane_of;
 
+use super::undo_record::DeleteChanges;
 use super::{actions, InputKey, InputSnapshot, ProfileModel, EDIT_REFUSED_TEXT, LAST_ACTIVE};
 
 /// What [`ProfileModel::restore_mode`] needs to put a deleted mode back (GL-027, 04 Q6).
@@ -405,6 +406,7 @@ impl ProfileModel {
             tests: Vec::new(),
         };
         let library_before = self.doc.library.clone();
+        let inputs_before: Vec<Input> = self.groups.iter().flat_map(|(_, i)| i.clone()).collect();
         self.forget_mode_in_mode_tests(name);
         self.doc.modes.retain(|m| m.name != name);
         for child in &children {
@@ -424,7 +426,14 @@ impl ProfileModel {
         self.doc
             .library
             .retain(|a| !lane_of(a).is_some_and(|lane| lane.mode == name));
-        self.forget_mode_in_binding_steps(name);
+        let inputs_after: Vec<Input> = self.groups.iter().flat_map(|(_, i)| i.clone()).collect();
+        let changed = DeleteChanges::between(
+            &library_before,
+            &inputs_before,
+            &self.doc.library,
+            &inputs_after,
+        );
+        self.forget_mode_steps(name, &changed);
         if self.settings.startup_mode == name {
             self.settings.startup_mode = LAST_ACTIVE.to_owned();
         }

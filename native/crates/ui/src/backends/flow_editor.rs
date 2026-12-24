@@ -73,6 +73,9 @@ pub struct FlowRunState {
 pub enum LiveNews {
     Path(PathRecord),
     Stopped,
+    /// The Run was paused or resumed with no press (`run.pause`, `run.resume`): the gates may
+    /// need drawing again (16 S75).
+    RunState,
 }
 
 /// When a record was made, read on the Run's thread as the sink hears it, so the window's

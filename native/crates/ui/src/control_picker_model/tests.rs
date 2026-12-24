@@ -57,7 +57,7 @@ impl Identifiers for Ids {
 /// The backend over the golden profile, its port, and a Map to Logical Device editor's
 /// action id and handle; the action drives button 2.
 fn open() -> (Arc<RustEditorBackend>, Arc<FakePort>, String, Handle) {
-    gremlin_actions::registry::install();
+    crate::binding_pages::testkit::ensure_registry();
     let mut model = fake::load("actions_all.xml");
     model.set_rules(Some(Arc::new(gremlin_actions::validity::rules())));
     let port = Arc::new(FakePort::new(Some(model)));

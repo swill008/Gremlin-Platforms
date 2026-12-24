@@ -333,6 +333,7 @@ fn manage_modes_undoes_and_redoes_each_edit() {
 /// Gripe 50: Inherits from, Startup Mode and the mode list show one order.
 #[test]
 fn the_mode_lists_do_not_put_capitals_first() {
+    crate::binding_pages::testkit::ensure_registry();
     let port = FakePort::new(Some(gremlin_core::profile_model::ProfileModel::new()));
     for name in ["Zulu", "alpha", "Bravo"] {
         ModeHierarchy.new_mode(&port, name).unwrap();
@@ -934,6 +935,7 @@ const ANALYSIS: &str = include_str!("../../../core/src/action_analysis/testdata/
 
 #[test]
 fn a_binding_shows_the_warnings_of_its_action_sequence() {
+    crate::binding_pages::testkit::ensure_registry();
     let expected: Value = serde_json::from_str(ANALYSIS).expect("golden json");
     let crafted = &expected["profiles"][0];
     let model = gremlin_core::profile_model::ProfileModel::load(

@@ -52,7 +52,7 @@ pub(crate) fn typed<T>(
 }
 
 /// What a model does with the effects only it knows: its own signals and its own backend
-/// lines (`binding.sync_data`, `library.release` ...).
+/// lines (the Macro editor's `list.rowsInserted`, `listener.connect` ...).
 pub trait Sink {
     fn signal(&mut self, name: &'static str);
     fn item_signal(&mut self, name: &'static str, index: usize);

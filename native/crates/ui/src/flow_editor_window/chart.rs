@@ -758,7 +758,10 @@ fn box_json(p: BoxParts) -> Value {
         .into_iter()
         .find(|r| r.role == "sends-output" && !r.why.is_empty())
         .map(|r| r.why);
-    if let Some(text) = cant_send {
+    // A box whose settings can't be read runs nothing (16 S5): that is the box's problem.
+    if health::boxes::is_unreadable(p.model, p.action) {
+        entry["mark"] = json!({"kind": "error", "text": health::boxes::UNREADABLE_WHY});
+    } else if let Some(text) = cant_send {
         entry["mark"] = json!({"kind": "error", "text": text});
     } else if p.looped {
         entry["mark"] = json!({"kind": "warning", "text": LOOP_TEXT});

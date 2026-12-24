@@ -174,6 +174,12 @@ Item {
     // The row last shown by showKey(); _flashKey outlines it for a moment.
     property string highlightKey: ""
     property string _flashKey: ""
+    // False once the tree is being torn down. An unloading Loader ends the
+    // page's context (and so the tree's) before it deletes the page; the
+    // tree's functions can't run after that, so a call queued before it
+    // (showKey()'s second look) checks this first.
+    property bool _alive: true
+    Component.onDestruction: _alive = false
 
     // Selected parent keys; open parents; folded groups. No [] / {} here:
     // a literal is a binding, and select() / toggleOpen() / toggleGroup()
@@ -491,75 +497,6 @@ Item {
         return out
     }
 
-    // A details line: pieces with " · " between, wrapped onto more lines or
-    // kept to one cut with "…" and every piece on hover.
-    component DetailLine: Item {
-        id: _dl
-        property var pieces: []
-        property bool wrap: false
-        property string pieceName: ""
-        property string fontFamily: ""
-        property int fontSize: 12
-        property color textColor: Style.fg
-        readonly property bool overflow: !wrap && _flow.implicitWidth > width + 1
-        clip: true
-        implicitWidth: Math.ceil(_metrics.advanceWidth) + Style.dp(2) * pieces.length
-        implicitHeight: _flow.implicitHeight
-        TextMetrics {
-            id: _metrics
-            font.family: _dl.fontFamily
-            font.pixelSize: _dl.fontSize
-            text: _dl.pieces.map(function(p) { return p.text }).join(" · ")
-        }
-        Item {
-            clip: true
-            width: _dl.overflow ? Math.max(0, _dl.width - _dots.implicitWidth - Style.dp(4)) : _dl.width
-            height: _dl.height
-            Flow {
-                id: _flow
-                width: _dl.wrap ? _dl.width : 100000
-                Repeater {
-                    model: _dl.pieces
-                    delegate: Row {
-                        id: _bit
-                        required property var modelData
-                        required property int index
-                        Text {
-                            visible: _bit.index > 0
-                            text: " · "
-                            color: _dl.textColor
-                            font.family: _dl.fontFamily
-                            font.pixelSize: _dl.fontSize
-                        }
-                        Text {
-                            objectName: _dl.pieceName
-                            text: _bit.modelData.text
-                            color: _bit.modelData.warn ? Style.warn : _dl.textColor
-                            font.family: _dl.fontFamily
-                            font.pixelSize: _dl.fontSize
-                        }
-                    }
-                }
-            }
-        }
-        Text {
-            id: _dots
-            objectName: _dl.objectName + "More"
-            visible: _dl.overflow
-            text: "…"
-            color: _dl.textColor
-            font.family: _dl.fontFamily
-            font.pixelSize: _dl.fontSize
-            anchors.right: parent.right
-            anchors.top: parent.top
-        }
-        PointerTip {
-            objectName: _dl.objectName + "Tip"
-            text: _dl.pieces.map(function(p) { return p.text }).join("\n")
-            show: _dl.overflow
-        }
-    }
-
     function _hasList(kind, childCount, extraWriters) {
         if (kind === "group")
             return childCount > 0
@@ -612,8 +549,14 @@ Item {
         highlightKey = key
         _flashKey = key
         _flashTimer.restart()
+        // Once more on the next pass, after the folds open. The page may be
+        // rebuilt before then (a Loader unloads it): the queued call belongs
+        // to this tree and does nothing once the tree is gone.
+        var tree = _tree
         Qt.callLater(function() {
-            var again = _rowOf(key)
+            if (!tree || !tree._alive)
+                return
+            var again = tree._rowOf(key)
             if (again >= 0)
                 _list.positionViewAtIndex(again, ListView.Contain)
         })

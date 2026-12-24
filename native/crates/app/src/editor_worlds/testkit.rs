@@ -82,6 +82,7 @@ pub(crate) struct FakePort {
 
 impl FakePort {
     pub(crate) fn new() -> Arc<Self> {
+        crate::test_registry::ensure_registry();
         let mut model = ProfileModel::new();
         model.set_rules(Some(Arc::new(gremlin_actions::validity::rules())));
         Arc::new(Self {

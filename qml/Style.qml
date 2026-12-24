@@ -245,6 +245,10 @@ Item {
 
     // The reason on a control greyed because the profile runs (gripe 76).
     readonly property string stopToEdit: "Stop the profile to change this."
+    // The reason on a greyed Undo or Redo while a box's settings dialog is open (05 S36): one
+    // sentence for the control pages and the Binding Flow Editor (P1 SF7).
+    readonly property string closeSettingsToUndo: "Close the box's settings to undo."
+    readonly property string closeSettingsToRedo: "Close the box's settings to redo."
 
     // Help's Open › / Show me › links (01 S139). The main window sets this to
     // an object with check(link) -> "" or why it can't be shown now, and

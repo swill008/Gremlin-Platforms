@@ -185,6 +185,39 @@ fn every_call_gives_the_saved_answer_and_profile() {
     assert!(calls > 150, "{calls} calls");
 }
 
+/// A run that only reads (no create, drop or other edit call) saved, after every call, the
+/// profile as it was opened: a read changes nothing, and opening changes nothing the file holds
+/// (04 S25). Each saved text of the "reads" run is compared with the file opened again here, so a
+/// golden with a text left over from an older capture (the Python program's counted
+/// `<connect>` ids at steps 27 and 28) is found by name.
+#[test]
+fn a_run_that_only_reads_saved_the_profile_as_opened_at_every_step() {
+    let golden: Value = serde_json::from_str(GOLDEN).unwrap();
+    let run = golden["runs"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|run| run["name"] == "reads")
+        .expect("the reads run");
+    let opened = TestWorld::from_xml(&repo_file(run["profile"].as_str().unwrap())).xml();
+    let mut texts = 0;
+    for (n, step) in run["steps"].as_array().unwrap().iter().enumerate() {
+        assert!(
+            !matches!(step["call"].as_str(), Some("create_input" | "drop_inputs")),
+            "reads step {n} edits"
+        );
+        if let Some(xml) = step.get("xml") {
+            assert_eq!(
+                xml.as_str().unwrap(),
+                opened,
+                "reads step {n}: saved profile text"
+            );
+            texts += 1;
+        }
+    }
+    assert!(texts > 20, "{texts} texts");
+}
+
 // ---- what the golden cannot show: the program's side, the pane's port, a replaced profile ----
 
 const STICK: &str = "11111111-1111-4111-8111-111111111111";

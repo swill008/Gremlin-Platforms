@@ -811,18 +811,50 @@ fn rules_with(
 }
 
 #[test]
-fn an_action_the_hook_drops_is_left_out_of_the_actions_and_its_wire_with_it() {
-    // D-XI-FIXES 8: not kept as a wire with an empty action, so an import never replaces a
-    // working wire by it; it is said instead.
+fn an_unfinished_action_is_left_out_of_the_actions_and_its_wire_with_it() {
+    // D-XI-FIXES 8, 08 S124: not kept as a wire with an empty action, so an import never
+    // replaces a working wire by it; it is said instead.
     let mut model = profile();
     let before = collect_wires(&model, LEFT_ID, None, &Env::new());
     assert!(!vjoy_blocks(&before).is_empty());
-    model.set_rules(Some(rules_with(|_, _| None)));
+    let mut rules = crate::profile_model::ActionRules::new();
+    rules.register("map-to-vjoy", "Map to vJoy", |_| {
+        vec!["Choose a vJoy device.".to_owned()]
+    });
+    rules.register_writer("map-to-vjoy", |a, _| Some(a.clone()));
+    model.set_rules(Some(std::sync::Arc::new(rules)));
     let after = collect_wires_report(&model, LEFT_ID, None, &Env::new());
     assert!(vjoy_blocks(&after.wires).is_empty());
     // Still named by the Macro's vJoy step, which is written (D-XI-FIXES 5).
     assert_eq!(after.wires["outputs"], json!(["vJoy 1"]));
     assert!(!after.left_out.is_empty());
+}
+
+/// 16 S5: a finished box of a known kind whose settings can't be read (its write hook can't load
+/// it) is kept exactly as written, with its connections and place, and its wire with it; it is
+/// not left out. Fails on the old code: the hook's None dropped it like an unfinished box.
+#[test]
+fn a_box_whose_settings_cant_be_read_is_kept_as_written_with_its_wire() {
+    let mut model = profile();
+    let before = vjoy_blocks(&collect_wires(&model, LEFT_ID, None, &Env::new()));
+    assert!(!before.is_empty());
+    model.set_rules(Some(rules_with(|_, _| None)));
+    let after = collect_wires_report(&model, LEFT_ID, None, &Env::new());
+    let kept = vjoy_blocks(&after.wires);
+    assert_eq!(kept.len(), before.len());
+    let as_written: Vec<String> = model
+        .library()
+        .iter()
+        .filter(|a| a.attribute("type") == Some("map-to-vjoy"))
+        .map(crate::profile_model::actions::et_tostring)
+        .collect();
+    for block in &kept {
+        assert!(
+            as_written.contains(block),
+            "kept exactly as written: {block}"
+        );
+    }
+    assert!(after.left_out.is_empty(), "{:?}", after.left_out);
 }
 
 #[test]

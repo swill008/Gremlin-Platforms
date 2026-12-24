@@ -95,7 +95,7 @@
        "name_is_key": true,
        "path": "",
        "savedAt": "2026-12-11T04:30:00",
-       "xml_sha1": "941557bff4289fad0f61c61d0616044f453d80d1"
+       "xml_sha1": "16e66f55ce92cb4aa1e570902a4eb3fb2cd00a26"
       }
      ]
     },
@@ -111,7 +111,7 @@
        "name_is_key": true,
        "path": "",
        "savedAt": "2026-12-11T04:30:00",
-       "xml_sha1": "941557bff4289fad0f61c61d0616044f453d80d1"
+       "xml_sha1": "16e66f55ce92cb4aa1e570902a4eb3fb2cd00a26"
       }
      ]
     },
@@ -127,7 +127,7 @@
        "name_is_key": true,
        "path": "",
        "savedAt": "2026-12-11T04:30:00",
-       "xml_sha1": "941557bff4289fad0f61c61d0616044f453d80d1"
+       "xml_sha1": "16e66f55ce92cb4aa1e570902a4eb3fb2cd00a26"
       }
      ]
     },
@@ -142,7 +142,7 @@
        "name_is_key": true,
        "path": "",
        "savedAt": "2026-12-11T04:31:10",
-       "xml_sha1": "75a59aab801c2d3145549800df052967f117df13"
+       "xml_sha1": "bb41a01316b63a8ff97c56b52ab69e15fa1c2241"
       }
      ]
     },
@@ -157,7 +157,7 @@
        "name_is_key": true,
        "path": "",
        "savedAt": "2026-12-11T04:31:10",
-       "xml_sha1": "75a59aab801c2d3145549800df052967f117df13"
+       "xml_sha1": "bb41a01316b63a8ff97c56b52ab69e15fa1c2241"
       }
      ]
     },
@@ -169,7 +169,7 @@
      "answer": {
       "ok": true,
       "file": {
-       "sha1": "b8f79d1b34b136f2fd9cba85ff412ab237b3c6f4",
+       "sha1": "34fcc034190d36acdc3d024ef253f14c54dcab6b",
        "length": 305
       }
      },
@@ -181,8 +181,8 @@
       [
        "record_save",
        "{ROOT}\\one.xml",
-       "915e6db6aa0a0bca72335d82671fe979bd02e97f",
-       "75a59aab801c2d3145549800df052967f117df13"
+       "e4cb081e1cf1ca3edac3622ae1cf8436527865be",
+       "bb41a01316b63a8ff97c56b52ab69e15fa1c2241"
       ],
       [
        "trace",
@@ -210,7 +210,7 @@
        "name_is_key": true,
        "path": "",
        "savedAt": "2026-12-11T04:31:10",
-       "xml_sha1": "75a59aab801c2d3145549800df052967f117df13"
+       "xml_sha1": "bb41a01316b63a8ff97c56b52ab69e15fa1c2241"
       }
      ]
     },
@@ -291,7 +291,8 @@
      "answer": [
       "Play Sound: Choose a sound file.",
       "Text to Speech: The text field is empty. Type some text.",
-      "Run Command: Choose the program to run."
+      "Run Command: Choose the program to run.",
+      "Text to Speech: The text field is empty. Type some text."
      ],
      "events": [],
      "copies": []
@@ -316,7 +317,7 @@
        "name_is_key": true,
        "path": "{ROOT}\\ops.xml",
        "savedAt": "2026-12-11T04:31:10",
-       "xml_sha1": "b860f556b0c7ef81315b53b4d07dc4b387dee667"
+       "xml_sha1": "e551ff6fda50d03c0e8a36208894a0df38f76bbb"
       }
      ]
     },
@@ -332,7 +333,7 @@
        "name_is_key": true,
        "path": "{ROOT}\\ops.xml",
        "savedAt": "2026-12-11T04:31:10",
-       "xml_sha1": "b860f556b0c7ef81315b53b4d07dc4b387dee667"
+       "xml_sha1": "e551ff6fda50d03c0e8a36208894a0df38f76bbb"
       }
      ]
     },
@@ -350,7 +351,7 @@
        "name_is_key": true,
        "path": "{ROOT}\\ops.xml",
        "savedAt": "2026-12-11T04:31:10",
-       "xml_sha1": "b860f556b0c7ef81315b53b4d07dc4b387dee667"
+       "xml_sha1": "e551ff6fda50d03c0e8a36208894a0df38f76bbb"
       }
      ]
     },
@@ -366,7 +367,7 @@
        "name_is_key": true,
        "path": "{ROOT}\\ops.xml",
        "savedAt": "2026-12-11T04:31:10",
-       "xml_sha1": "b860f556b0c7ef81315b53b4d07dc4b387dee667"
+       "xml_sha1": "e551ff6fda50d03c0e8a36208894a0df38f76bbb"
       }
      ]
     },
@@ -386,8 +387,8 @@
      "answer": {
       "ok": true,
       "file": {
-       "sha1": "2f943f1d9ad73ecfe46a71add7cc71dc3b124510",
-       "length": 9760
+       "sha1": "e5fe0ed53bf922b309d5f26b899fc9068da61345",
+       "length": 7066
       }
      },
      "events": [
@@ -398,8 +399,8 @@
       [
        "record_save",
        "{ROOT}\\ops.xml",
-       "3fc0767ac92ea3e670a3f0d3595a629b9083a5a7",
-       "2c17896a343334d8ba0a10a8a3c13b790096ec9a"
+       "3e2492674202e68ce8c2b7a6536e85bc109dab25",
+       "3e74c2379485af5e5d18650bbe81d4b612c57199"
       ],
       [
        "trace",
@@ -510,7 +511,7 @@
       "snapshot"
      ],
      "answer": {
-      "sha1": "7db84c5f5f5b0b76b53c93e09b7af76a7a08d897"
+      "sha1": "3e2492674202e68ce8c2b7a6536e85bc109dab25"
      },
      "events": [],
      "copies": []
@@ -524,7 +525,7 @@
       "2026-12-01T09:00:00"
      ],
      "answer": {
-      "xml_sha1": "4d2263bd5ef6e6945773efc91fc27c094332cb2c"
+      "xml_sha1": "33e1d861c15401e8f895b5cf8ca932facf55f62f"
      },
      "events": [
       [
@@ -541,7 +542,7 @@
        "name_is_key": true,
        "path": "{ROOT}\\ops.xml",
        "savedAt": "2026-12-01T09:00:00",
-       "xml_sha1": "4d2263bd5ef6e6945773efc91fc27c094332cb2c"
+       "xml_sha1": "33e1d861c15401e8f895b5cf8ca932facf55f62f"
       }
      ]
     },
@@ -561,7 +562,7 @@
        "name_is_key": true,
        "path": "{ROOT}\\ops.xml",
        "savedAt": "2026-12-01T09:00:00",
-       "xml_sha1": "4d2263bd5ef6e6945773efc91fc27c094332cb2c"
+       "xml_sha1": "33e1d861c15401e8f895b5cf8ca932facf55f62f"
       }
      ]
     },
@@ -577,7 +578,7 @@
        "name_is_key": true,
        "path": "{ROOT}\\ops.xml",
        "savedAt": "2026-12-01T09:00:00",
-       "xml_sha1": "4d2263bd5ef6e6945773efc91fc27c094332cb2c"
+       "xml_sha1": "33e1d861c15401e8f895b5cf8ca932facf55f62f"
       }
      ]
     },
@@ -593,7 +594,7 @@
        "name_is_key": true,
        "path": "{ROOT}\\ops.xml",
        "savedAt": "2026-12-01T09:00:00",
-       "xml_sha1": "4d2263bd5ef6e6945773efc91fc27c094332cb2c"
+       "xml_sha1": "33e1d861c15401e8f895b5cf8ca932facf55f62f"
       }
      ]
     },
@@ -618,7 +619,7 @@
        "name_is_key": true,
        "path": "{ROOT}\\ops.xml",
        "savedAt": "2026-12-01T09:00:00",
-       "xml_sha1": "4d2263bd5ef6e6945773efc91fc27c094332cb2c"
+       "xml_sha1": "33e1d861c15401e8f895b5cf8ca932facf55f62f"
       }
      ]
     },
@@ -636,7 +637,7 @@
        "name_is_key": true,
        "path": "{ROOT}\\ops.xml",
        "savedAt": "2026-12-01T09:00:00",
-       "xml_sha1": "4d2263bd5ef6e6945773efc91fc27c094332cb2c"
+       "xml_sha1": "33e1d861c15401e8f895b5cf8ca932facf55f62f"
       }
      ]
     },
@@ -652,7 +653,7 @@
        "name_is_key": true,
        "path": "{ROOT}\\ops.xml",
        "savedAt": "2026-12-01T09:00:00",
-       "xml_sha1": "4d2263bd5ef6e6945773efc91fc27c094332cb2c"
+       "xml_sha1": "33e1d861c15401e8f895b5cf8ca932facf55f62f"
       }
      ]
     },
@@ -667,7 +668,7 @@
        "name_is_key": true,
        "path": "{ROOT}\\ops.xml",
        "savedAt": "2026-12-01T09:00:00",
-       "xml_sha1": "4d2263bd5ef6e6945773efc91fc27c094332cb2c"
+       "xml_sha1": "33e1d861c15401e8f895b5cf8ca932facf55f62f"
       }
      ]
     },
@@ -696,8 +697,8 @@
      "answer": {
       "ok": true,
       "file": {
-       "sha1": "e5b474432281c4aa239a7720b381985285dd67f5",
-       "length": 9761
+       "sha1": "73415123979696afd6c7080c89dd29fa9bef4ee7",
+       "length": 7067
       }
      },
      "events": [
@@ -708,8 +709,8 @@
       [
        "record_save",
        "{ROOT}\\ops.xml",
-       "3fc0767ac92ea3e670a3f0d3595a629b9083a5a7",
-       "b5ca7f0651b462ffb9640c754afe52a2f3304722"
+       "3e2492674202e68ce8c2b7a6536e85bc109dab25",
+       "a0701c647ae9082c69ec36bcf7a970271dd08e12"
       ],
       [
        "trace",
@@ -763,7 +764,7 @@
       "2026-12-01T10:00:00"
      ],
      "answer": {
-      "xml_sha1": "0a901b0e0b644a0f951d936e414a36cd171b9e51"
+      "xml_sha1": "94c9a55ef1a37220aa418af45e3d3cb735065d9f"
      },
      "events": [
       [
@@ -780,7 +781,7 @@
        "name_is_key": true,
        "path": "{ROOT}\\ops.xml",
        "savedAt": "2026-12-01T10:00:00",
-       "xml_sha1": "0a901b0e0b644a0f951d936e414a36cd171b9e51"
+       "xml_sha1": "94c9a55ef1a37220aa418af45e3d3cb735065d9f"
       }
      ]
     },
@@ -800,7 +801,7 @@
        "name_is_key": true,
        "path": "{ROOT}\\ops.xml",
        "savedAt": "2026-12-01T10:00:00",
-       "xml_sha1": "0a901b0e0b644a0f951d936e414a36cd171b9e51"
+       "xml_sha1": "94c9a55ef1a37220aa418af45e3d3cb735065d9f"
       }
      ]
     },
@@ -825,7 +826,7 @@
        "name_is_key": true,
        "path": "{ROOT}\\ops.xml",
        "savedAt": "2026-12-01T10:00:00",
-       "xml_sha1": "0a901b0e0b644a0f951d936e414a36cd171b9e51"
+       "xml_sha1": "94c9a55ef1a37220aa418af45e3d3cb735065d9f"
       }
      ]
     },
@@ -843,7 +844,7 @@
        "name_is_key": true,
        "path": "{ROOT}\\ops.xml",
        "savedAt": "2026-12-01T10:00:00",
-       "xml_sha1": "0a901b0e0b644a0f951d936e414a36cd171b9e51"
+       "xml_sha1": "94c9a55ef1a37220aa418af45e3d3cb735065d9f"
       }
      ]
     },
@@ -858,7 +859,7 @@
        "name_is_key": true,
        "path": "{ROOT}\\ops.xml",
        "savedAt": "2026-12-01T10:00:00",
-       "xml_sha1": "0a901b0e0b644a0f951d936e414a36cd171b9e51"
+       "xml_sha1": "94c9a55ef1a37220aa418af45e3d3cb735065d9f"
       }
      ]
     },
@@ -874,7 +875,7 @@
        "name_is_key": true,
        "path": "{ROOT}\\ops.xml",
        "savedAt": "2026-12-01T10:00:00",
-       "xml_sha1": "0a901b0e0b644a0f951d936e414a36cd171b9e51"
+       "xml_sha1": "94c9a55ef1a37220aa418af45e3d3cb735065d9f"
       }
      ]
     },
@@ -892,7 +893,7 @@
        "name_is_key": true,
        "path": "{ROOT}\\ops.xml",
        "savedAt": "2026-12-01T10:00:00",
-       "xml_sha1": "0a901b0e0b644a0f951d936e414a36cd171b9e51"
+       "xml_sha1": "94c9a55ef1a37220aa418af45e3d3cb735065d9f"
       }
      ]
     },
@@ -907,7 +908,7 @@
        "name_is_key": true,
        "path": "{ROOT}\\ops.xml",
        "savedAt": "2026-12-11T04:30:00",
-       "xml_sha1": "f40888f68aead8768778a9e9ae9e27798f3541a6"
+       "xml_sha1": "ce751ffa6953668018dd3fa3d0eaef424935880a"
       }
      ]
     },
@@ -922,7 +923,7 @@
        "name_is_key": true,
        "path": "{ROOT}\\ops.xml",
        "savedAt": "2026-12-11T04:30:00",
-       "xml_sha1": "f40888f68aead8768778a9e9ae9e27798f3541a6"
+       "xml_sha1": "ce751ffa6953668018dd3fa3d0eaef424935880a"
       }
      ]
     },
@@ -935,7 +936,7 @@
       "2026-12-02T08:00:00"
      ],
      "answer": {
-      "xml_sha1": "c4628c91c13bd7c09f05cac69272cf91b502dcb2"
+      "xml_sha1": "1dfb5ee63826e1ac049c6239661ce8bf3a37bc74"
      },
      "events": [],
      "copies": [
@@ -943,13 +944,13 @@
        "name_is_key": true,
        "path": "",
        "savedAt": "2026-12-02T08:00:00",
-       "xml_sha1": "c4628c91c13bd7c09f05cac69272cf91b502dcb2"
+       "xml_sha1": "1dfb5ee63826e1ac049c6239661ce8bf3a37bc74"
       },
       {
        "name_is_key": true,
        "path": "{ROOT}\\ops.xml",
        "savedAt": "2026-12-11T04:30:00",
-       "xml_sha1": "f40888f68aead8768778a9e9ae9e27798f3541a6"
+       "xml_sha1": "ce751ffa6953668018dd3fa3d0eaef424935880a"
       }
      ]
     },
@@ -969,13 +970,13 @@
        "name_is_key": true,
        "path": "",
        "savedAt": "2026-12-02T08:00:00",
-       "xml_sha1": "c4628c91c13bd7c09f05cac69272cf91b502dcb2"
+       "xml_sha1": "1dfb5ee63826e1ac049c6239661ce8bf3a37bc74"
       },
       {
        "name_is_key": true,
        "path": "{ROOT}\\ops.xml",
        "savedAt": "2026-12-11T04:30:00",
-       "xml_sha1": "f40888f68aead8768778a9e9ae9e27798f3541a6"
+       "xml_sha1": "ce751ffa6953668018dd3fa3d0eaef424935880a"
       }
      ]
     },
@@ -1000,13 +1001,13 @@
        "name_is_key": true,
        "path": "",
        "savedAt": "2026-12-02T08:00:00",
-       "xml_sha1": "c4628c91c13bd7c09f05cac69272cf91b502dcb2"
+       "xml_sha1": "1dfb5ee63826e1ac049c6239661ce8bf3a37bc74"
       },
       {
        "name_is_key": true,
        "path": "{ROOT}\\ops.xml",
        "savedAt": "2026-12-11T04:30:00",
-       "xml_sha1": "f40888f68aead8768778a9e9ae9e27798f3541a6"
+       "xml_sha1": "ce751ffa6953668018dd3fa3d0eaef424935880a"
       }
      ]
     },
@@ -1024,13 +1025,13 @@
        "name_is_key": true,
        "path": "",
        "savedAt": "2026-12-02T08:00:00",
-       "xml_sha1": "c4628c91c13bd7c09f05cac69272cf91b502dcb2"
+       "xml_sha1": "1dfb5ee63826e1ac049c6239661ce8bf3a37bc74"
       },
       {
        "name_is_key": true,
        "path": "{ROOT}\\ops.xml",
        "savedAt": "2026-12-11T04:30:00",
-       "xml_sha1": "f40888f68aead8768778a9e9ae9e27798f3541a6"
+       "xml_sha1": "ce751ffa6953668018dd3fa3d0eaef424935880a"
       }
      ]
     },
@@ -1049,13 +1050,13 @@
        "name_is_key": true,
        "path": "",
        "savedAt": "2026-12-02T08:00:00",
-       "xml_sha1": "c4628c91c13bd7c09f05cac69272cf91b502dcb2"
+       "xml_sha1": "1dfb5ee63826e1ac049c6239661ce8bf3a37bc74"
       },
       {
        "name_is_key": true,
        "path": "{ROOT}\\ops.xml",
        "savedAt": "2026-12-11T04:30:00",
-       "xml_sha1": "f40888f68aead8768778a9e9ae9e27798f3541a6"
+       "xml_sha1": "ce751ffa6953668018dd3fa3d0eaef424935880a"
       }
      ]
     },
@@ -1074,13 +1075,13 @@
        "name_is_key": true,
        "path": "",
        "savedAt": "2026-12-02T08:00:00",
-       "xml_sha1": "c4628c91c13bd7c09f05cac69272cf91b502dcb2"
+       "xml_sha1": "1dfb5ee63826e1ac049c6239661ce8bf3a37bc74"
       },
       {
        "name_is_key": true,
        "path": "{ROOT}\\ops.xml",
        "savedAt": "2026-12-11T04:30:00",
-       "xml_sha1": "f40888f68aead8768778a9e9ae9e27798f3541a6"
+       "xml_sha1": "ce751ffa6953668018dd3fa3d0eaef424935880a"
       }
      ]
     },
@@ -1099,13 +1100,13 @@
        "name_is_key": true,
        "path": "",
        "savedAt": "2026-12-02T08:00:00",
-       "xml_sha1": "c4628c91c13bd7c09f05cac69272cf91b502dcb2"
+       "xml_sha1": "1dfb5ee63826e1ac049c6239661ce8bf3a37bc74"
       },
       {
        "name_is_key": true,
        "path": "{ROOT}\\ops.xml",
        "savedAt": "2026-12-11T04:30:00",
-       "xml_sha1": "f40888f68aead8768778a9e9ae9e27798f3541a6"
+       "xml_sha1": "ce751ffa6953668018dd3fa3d0eaef424935880a"
       }
      ]
     },
@@ -1124,13 +1125,13 @@
        "name_is_key": true,
        "path": "",
        "savedAt": "2026-12-02T08:00:00",
-       "xml_sha1": "c4628c91c13bd7c09f05cac69272cf91b502dcb2"
+       "xml_sha1": "1dfb5ee63826e1ac049c6239661ce8bf3a37bc74"
       },
       {
        "name_is_key": true,
        "path": "{ROOT}\\ops.xml",
        "savedAt": "2026-12-11T04:30:00",
-       "xml_sha1": "f40888f68aead8768778a9e9ae9e27798f3541a6"
+       "xml_sha1": "ce751ffa6953668018dd3fa3d0eaef424935880a"
       }
      ]
     },
@@ -1158,13 +1159,13 @@
        "name_is_key": true,
        "path": "",
        "savedAt": "2026-12-02T08:00:00",
-       "xml_sha1": "c4628c91c13bd7c09f05cac69272cf91b502dcb2"
+       "xml_sha1": "1dfb5ee63826e1ac049c6239661ce8bf3a37bc74"
       },
       {
        "name_is_key": true,
        "path": "{ROOT}\\ops.xml",
        "savedAt": "2026-12-11T04:30:00",
-       "xml_sha1": "f40888f68aead8768778a9e9ae9e27798f3541a6"
+       "xml_sha1": "ce751ffa6953668018dd3fa3d0eaef424935880a"
       }
      ]
     }
@@ -1176,18 +1177,18 @@
     "ops.xml": "<?xml version=\"1.0\" ?>\n<profile version=\"17\">\n    <inputs>\n        <input>\n            <device-id>11111111-1111-4111-8111-111111111111</device-id>\n            <input-type>button</input-type>\n            <mode>Default</mode>\n            <input-id>1</input-id>\n            <binding id=\"aaaaaaaa-0000-4000-8000-000000000001\">\n                <behavior>button</behavior>\n                <connect id=\"36d74884-311e-8c84-a013-c85681179797\" to=\"aaaaaaaa-0000-4000-8000-000000000002\"/>\n                <connect id=\"95812856-dd1a-8799-b610-ef79cf572396\" to=\"aaaaaaaa-0000-4000-8000-000000000005\"/>\n            </binding>\n        </input>\n        <input>\n            <device-id>11111111-1111-4111-8111-111111111111</device-id>\n            <input-type>button</input-type>\n            <mode>Default</mode>\n            <input-id>2</input-id>\n            <binding id=\"aaaaaaaa-0000-4000-8000-000000000006\">\n                <behavior>button</behavior>\n                <connect id=\"39872dbb-17e7-8d77-bf19-dddd84fe6aa7\" to=\"aaaaaaaa-0000-4000-8000-000000000007\"/>\n                <connect id=\"b4af7738-38e1-8b5a-912c-5811ae0fc780\" to=\"aaaaaaaa-0000-4000-8000-000000000008\"/>\n            </binding>\n        </input>\n        <input>\n            <device-id>11111111-1111-4111-8111-111111111111</device-id>\n            <input-type>button</input-type>\n            <mode>Default</mode>\n            <input-id>4</input-id>\n            <binding id=\"aaaaaaaa-0000-4000-8000-000000000009\">\n                <behavior>button</behavior>\n                <connect id=\"adf20032-a4e4-801e-b4d6-18e26824a254\" to=\"aaaaaaaa-0000-4000-8000-000000000010\"/>\n            </binding>\n        </input>\n        <input>\n            <device-id>11111111-1111-4111-8111-111111111111</device-id>\n            <input-type>button</input-type>\n            <mode>Default</mode>\n            <input-id>5</input-id>\n            <binding id=\"aaaaaaaa-0000-4000-8000-000000000011\">\n                <behavior>button</behavior>\n                <connect id=\"e3c90e73-32f9-8e84-86fb-c26a6e7abda5\" to=\"aaaaaaaa-0000-4000-8000-000000000010\"/>\n                <connect id=\"96083016-efcc-8465-a804-103d46137f54\" to=\"aaaaaaaa-0000-4000-8000-000000000012\"/>\n            </binding>\n        </input>\n    </inputs>\n    <settings>\n        <startup-mode>Last Active</startup-mode>\n        <macro-default-delay>0.05</macro-default-delay>\n        <macro-delay-source>options</macro-delay-source>\n    </settings>\n    <library>\n        <action id=\"aaaaaaaa-0000-4000-8000-000000000002\" type=\"chain\">\n            <property type=\"float\">\n                <name>timeout</name>\n                <value>2.0</value>\n            </property>\n            <property type=\"int\">\n                <name>steps</name>\n                <value>3</value>\n            </property>\n            <property type=\"string\">\n                <name>action-label</name>\n                <value/>\n            </property>\n            <property type=\"activation-mode\">\n                <name>activation-mode</name>\n                <value>both</value>\n            </property>\n            <connect id=\"be202ed1-4759-8525-8be5-099aaff72b2c\" point=\"1\" to=\"aaaaaaaa-0000-4000-8000-000000000003\"/>\n            <connect id=\"c74e0d5c-d0cb-8183-ad09-8e758029ec1d\" point=\"2\" to=\"aaaaaaaa-0000-4000-8000-000000000004\"/>\n        </action>\n        <action id=\"aaaaaaaa-0000-4000-8000-000000000003\" type=\"play-sound\">\n            <property type=\"string\">\n                <name>filename</name>\n                <value/>\n            </property>\n            <property type=\"int\">\n                <name>volume</name>\n                <value>75</value>\n            </property>\n            <property type=\"string\">\n                <name>action-label</name>\n                <value/>\n            </property>\n            <property type=\"activation-mode\">\n                <name>activation-mode</name>\n                <value>both</value>\n            </property>\n        </action>\n        <action id=\"aaaaaaaa-0000-4000-8000-000000000004\" type=\"run-command\">\n            <property type=\"string\">\n                <name>executable</name>\n                <value>ok.exe</value>\n            </property>\n            <property type=\"string\">\n                <name>arguments</name>\n                <value/>\n            </property>\n            <property type=\"string\">\n                <name>action-label</name>\n                <value/>\n            </property>\n            <property type=\"activation-mode\">\n                <name>activation-mode</name>\n                <value>both</value>\n            </property>\n        </action>\n        <action id=\"aaaaaaaa-0000-4000-8000-000000000005\" type=\"map-to-vjoy\">\n            <property type=\"int\">\n                <name>vjoy-device-id</name>\n                <value>1</value>\n            </property>\n            <property type=\"int\">\n                <name>vjoy-input-id</name>\n                <value>5</value>\n            </property>\n            <property type=\"input_type\">\n                <name>vjoy-input-type</name>\n                <value>button</value>\n            </property>\n            <property type=\"bool\">\n                <name>button-inverted</name>\n                <value>False</value>\n            </property>\n            <property type=\"string\">\n                <name>action-label</name>\n                <value>vj5</value>\n            </property>\n            <property type=\"activation-mode\">\n                <name>activation-mode</name>\n                <value>both</value>\n            </property>\n        </action>\n        <action id=\"aaaaaaaa-0000-4000-8000-000000000007\" type=\"text-to-speech\">\n            <property type=\"string\">\n                <name>text</name>\n                <value/>\n            </property>\n            <property type=\"string\">\n                <name>queue-mode</name>\n                <value>queue-front</value>\n            </property>\n            <property type=\"float\">\n                <name>playback-rate</name>\n                <value>0.0</value>\n            </property>\n            <property type=\"float\">\n                <name>playback-volume</name>\n                <value>1.0</value>\n            </property>\n            <property type=\"float\">\n                <name>playback-pitch</name>\n                <value>0.0</value>\n            </property>\n            <property type=\"string\">\n                <name>action-label</name>\n                <value/>\n            </property>\n            <property type=\"activation-mode\">\n                <name>activation-mode</name>\n                <value>both</value>\n            </property>\n        </action>\n        <action id=\"aaaaaaaa-0000-4000-8000-000000000008\" type=\"run-command\">\n            <property type=\"string\">\n                <name>executable</name>\n                <value/>\n            </property>\n            <property type=\"string\">\n                <name>arguments</name>\n                <value/>\n            </property>\n            <property type=\"string\">\n                <name>action-label</name>\n                <value/>\n            </property>\n            <property type=\"activation-mode\">\n                <name>activation-mode</name>\n                <value>both</value>\n            </property>\n        </action>\n        <action id=\"aaaaaaaa-0000-4000-8000-000000000010\" type=\"map-to-vjoy\">\n            <property type=\"int\">\n                <name>vjoy-device-id</name>\n                <value>1</value>\n            </property>\n            <property type=\"int\">\n                <name>vjoy-input-id</name>\n                <value>6</value>\n            </property>\n            <property type=\"input_type\">\n                <name>vjoy-input-type</name>\n                <value>button</value>\n            </property>\n            <property type=\"bool\">\n                <name>button-inverted</name>\n                <value>False</value>\n            </property>\n            <property type=\"string\">\n                <name>action-label</name>\n                <value>shared</value>\n            </property>\n            <property type=\"activation-mode\">\n                <name>activation-mode</name>\n                <value>both</value>\n            </property>\n        </action>\n        <action id=\"aaaaaaaa-0000-4000-8000-000000000012\" type=\"chain\">\n            <property type=\"float\">\n                <name>timeout</name>\n                <value>2.0</value>\n            </property>\n            <property type=\"int\">\n                <name>steps</name>\n                <value>1</value>\n            </property>\n            <property type=\"string\">\n                <name>action-label</name>\n                <value/>\n            </property>\n            <property type=\"activation-mode\">\n                <name>activation-mode</name>\n                <value>both</value>\n            </property>\n            <connect id=\"3c504508-488d-8a65-8d0c-d0a8ae6b887d\" point=\"1\" to=\"aaaaaaaa-0000-4000-8000-000000000013\"/>\n        </action>\n        <action id=\"aaaaaaaa-0000-4000-8000-000000000013\" type=\"map-to-vjoy\">\n            <property type=\"int\">\n                <name>vjoy-device-id</name>\n                <value>2</value>\n            </property>\n            <property type=\"int\">\n                <name>vjoy-input-id</name>\n                <value>7</value>\n            </property>\n            <property type=\"input_type\">\n                <name>vjoy-input-type</name>\n                <value>button</value>\n            </property>\n            <property type=\"bool\">\n                <name>button-inverted</name>\n                <value>False</value>\n            </property>\n            <property type=\"string\">\n                <name>action-label</name>\n                <value>inner</value>\n            </property>\n            <property type=\"activation-mode\">\n                <name>activation-mode</name>\n                <value>both</value>\n            </property>\n        </action>\n        <action id=\"aaaaaaaa-0000-4000-8000-000000000015\" type=\"text-to-speech\">\n            <property type=\"string\">\n                <name>text</name>\n                <value/>\n            </property>\n            <property type=\"string\">\n                <name>queue-mode</name>\n                <value>queue-front</value>\n            </property>\n            <property type=\"float\">\n                <name>playback-rate</name>\n                <value>0.0</value>\n            </property>\n            <property type=\"float\">\n                <name>playback-volume</name>\n                <value>1.0</value>\n            </property>\n            <property type=\"float\">\n                <name>playback-pitch</name>\n                <value>0.0</value>\n            </property>\n            <property type=\"string\">\n                <name>action-label</name>\n                <value/>\n            </property>\n            <property type=\"activation-mode\">\n                <name>activation-mode</name>\n                <value>both</value>\n            </property>\n            <lane mode=\"Default\"/>\n        </action>\n    </library>\n    <modes>\n        <mode>Default</mode>\n    </modes>\n    <scripts/>\n    <devices/>\n</profile>\n",
     "broken.xml": "<profile version='16'><inputs></profile>",
     "old.xml": "<?xml version=\"1.0\" ?><profile version=\"13\"><inputs/></profile>",
-    "warned.xml": "<?xml version=\"1.0\" ?>\n<profile version=\"17\">\n    <inputs/>\n    <settings>\n        <startup-mode>Last Active</startup-mode>\n        <macro-default-delay>0.05</macro-default-delay>\n        <macro-delay-source>options</macro-delay-source>\n    </settings>\n    <library>\n        <action id=\"aaaaaaaa-0000-4000-8000-0000000000ff\" type=\"no-such-action\">\n            <property type=\"string\">\n                <name>action-label</name>\n                <value/>\n            </property>\n            <property type=\"activation-mode\">\n                <name>activation-mode</name>\n                <value>disallowed</value>\n            </property>\n            <lane mode=\"Default\"/>\n        </action>\n    </library>\n    <modes>\n        <mode>Default</mode>\n    </modes>\n    <scripts/>\n    <devices/>\n</profile>\n",
-    "dangling_button.xml": "<?xml version=\"1.0\" ?><profile version=\"16\"><inputs><input><device-id>{11111111-1111-4111-8111-111111111111}</device-id><input-type>button</input-type><mode>Default</mode><input-id>3</input-id><action-configuration><root-action>AAAAAAAA-0000-4000-8000-000000000001</root-action><behavior>button</behavior></action-configuration></input></inputs><settings><startup-mode>Last Active</startup-mode><macro-default-delay>0.05</macro-default-delay><macro-delay-source>options</macro-delay-source></settings><library/><modes><mode>Default</mode></modes><scripts/><devices/></profile>",
-    "dangling_key.xml": "<?xml version=\"1.0\" ?><profile version=\"16\"><inputs><input><device-id>{11111111-1111-4111-8111-111111111111}</device-id><input-type>key</input-type><mode>Default</mode><input-id>286</input-id><action-configuration><root-action>AAAAAAAA-0000-4000-8000-000000000001</root-action><behavior>button</behavior></action-configuration></input></inputs><settings><startup-mode>Last Active</startup-mode><macro-default-delay>0.05</macro-default-delay><macro-delay-source>options</macro-delay-source></settings><library/><modes><mode>Default</mode></modes><scripts/><devices/></profile>",
+    "warned.xml": "<?xml version=\"1.0\" ?>\n<profile version=\"17\">\n    <inputs/>\n    <settings>\n        <startup-mode>Last Active</startup-mode>\n        <macro-default-delay>0.05</macro-default-delay>\n        <macro-delay-source>options</macro-delay-source>\n    </settings>\n    <library>\n        <action id=\"aaaaaaaa-0000-4000-8000-0000000000ff\" type=\"no-such-action\">\n            <property type=\"string\">\n                <name>action-label</name>\n                <value/>\n            </property>\n            <property type=\"activation-mode\">\n                <name>activation-mode</name>\n                <value>disallowed</value>\n            </property>\n            <lane mode=\"Default\"/>\n        </action>\n    </library>\n    <modes>\n        <mode>Default</mode>\n        <mode>Default</mode>\n        <mode>  </mode>\n    </modes>\n    <scripts/>\n    <devices/>\n</profile>\n",
+    "dangling_button.xml": "<?xml version=\"1.0\" ?>\n<profile version=\"17\">\n    <inputs>\n        <input>\n            <device-id>{11111111-1111-4111-8111-111111111111}</device-id>\n            <input-type>button</input-type>\n            <mode>Default</mode>\n            <input-id>3</input-id>\n            <binding id=\"cccccccc-0000-4000-8000-0000000000c0\">\n                <behavior>button</behavior>\n                <connect id=\"c1\" to=\"aaaaaaaa-0000-4000-8000-000000000001\"/>\n            </binding>\n        </input>\n    </inputs>\n    <settings>\n        <startup-mode>Last Active</startup-mode>\n        <macro-default-delay>0.05</macro-default-delay>\n        <macro-delay-source>options</macro-delay-source>\n    </settings>\n    <library/>\n    <modes>\n        <mode>Default</mode>\n    </modes>\n    <scripts/>\n    <devices/>\n</profile>\n",
+    "dangling_key.xml": "<?xml version=\"1.0\" ?>\n<profile version=\"17\">\n    <inputs>\n        <input>\n            <device-id>{11111111-1111-4111-8111-111111111111}</device-id>\n            <input-type>key</input-type>\n            <mode>Default</mode>\n            <input-id>286</input-id>\n            <binding id=\"cccccccc-0000-4000-8000-0000000000c0\">\n                <behavior>button</behavior>\n                <connect id=\"c1\" to=\"aaaaaaaa-0000-4000-8000-000000000001\"/>\n            </binding>\n        </input>\n    </inputs>\n    <settings>\n        <startup-mode>Last Active</startup-mode>\n        <macro-default-delay>0.05</macro-default-delay>\n        <macro-delay-source>options</macro-delay-source>\n    </settings>\n    <library/>\n    <modes>\n        <mode>Default</mode>\n    </modes>\n    <scripts/>\n    <devices/>\n</profile>\n",
     "bad_delay.xml": "<?xml version=\"1.0\" ?>\n<profile version=\"17\">\n    <inputs/>\n    <settings>\n        <startup-mode>Last Active</startup-mode>\n        <macro-default-delay>x</macro-default-delay>\n    </settings>\n    <library/>\n    <modes>\n        <mode>Default</mode>\n    </modes>\n    <scripts/>\n    <devices/>\n</profile>\n",
     "empty_delay.xml": "<?xml version=\"1.0\" ?>\n<profile version=\"17\">\n    <inputs/>\n    <settings>\n        <startup-mode>Last Active</startup-mode>\n        <macro-default-delay/>\n    </settings>\n    <library/>\n    <modes>\n        <mode>Default</mode>\n    </modes>\n    <scripts/>\n    <devices/>\n</profile>\n",
     "bad_version.xml": "<?xml version=\"1.0\" ?><profile version=\"x\"><inputs></inputs><settings><startup-mode>Last Active</startup-mode><macro-default-delay>0.05</macro-default-delay><macro-delay-source>options</macro-delay-source></settings><library></library><modes><mode>Default</mode></modes><scripts/><devices/></profile>",
     "bad_vjoy_input.xml": "<?xml version=\"1.0\" ?>\n<profile version=\"17\">\n    <inputs/>\n    <settings>\n        <startup-mode>Last Active</startup-mode>\n        <macro-default-delay>0.05</macro-default-delay>\n        <vjoy-input-id>x</vjoy-input-id>\n    </settings>\n    <library/>\n    <modes>\n        <mode>Default</mode>\n    </modes>\n    <scripts/>\n    <devices/>\n</profile>\n",
     "bad_initial.xml": "<?xml version=\"1.0\" ?>\n<profile version=\"17\">\n    <inputs/>\n    <settings>\n        <startup-mode>Last Active</startup-mode>\n        <macro-default-delay>0.05</macro-default-delay>\n        <vjoy-initial-value>\n            <vjoy-id>1</vjoy-id>\n            <axis-id>2</axis-id>\n            <value>y</value>\n        </vjoy-initial-value>\n    </settings>\n    <library/>\n    <modes>\n        <mode>Default</mode>\n    </modes>\n    <scripts/>\n    <devices/>\n</profile>\n",
     "no_axis_id.xml": "<?xml version=\"1.0\" ?>\n<profile version=\"17\">\n    <inputs/>\n    <settings>\n        <startup-mode>Last Active</startup-mode>\n        <macro-default-delay>0.05</macro-default-delay>\n        <vjoy-initial-value>\n            <vjoy-id>1</vjoy-id>\n            <value>0.5</value>\n        </vjoy-initial-value>\n    </settings>\n    <library/>\n    <modes>\n        <mode>Default</mode>\n    </modes>\n    <scripts/>\n    <devices/>\n</profile>\n",
-    "no_type_and_dangling.xml": "<?xml version=\"1.0\" ?><profile version=\"16\"><inputs><input><device-id>11111111-1111-4111-8111-111111111111</device-id><input-type>button</input-type><mode>Default</mode><input-id>2</input-id><action-configuration><root-action>bbbbbbbb-0000-4000-8000-000000000002</root-action><behavior>button</behavior></action-configuration></input></inputs><settings><startup-mode>Last Active</startup-mode><macro-default-delay>0.05</macro-default-delay><macro-delay-source>options</macro-delay-source></settings><library><action id=\"aaaaaaaa-0000-4000-8000-000000000001\"/></library><modes><mode>Default</mode></modes><scripts/><devices/></profile>",
-    "duplicate_and_dangling.xml": "<?xml version=\"1.0\" ?><profile version=\"16\"><inputs><input><device-id>11111111-1111-4111-8111-111111111111</device-id><input-type>button</input-type><mode>Default</mode><input-id>2</input-id><action-configuration><root-action>bbbbbbbb-0000-4000-8000-000000000002</root-action><behavior>button</behavior></action-configuration></input></inputs><settings><startup-mode>Last Active</startup-mode><macro-default-delay>0.05</macro-default-delay><macro-delay-source>options</macro-delay-source></settings><library><action id=\"AAAAAAAA-0000-4000-8000-000000000001\" type=\"root\"><actions/><property type=\"string\"><name>action-label</name><value></value></property><property type=\"activation-mode\"><name>activation-mode</name><value>disallowed</value></property></action><action id=\"aaaaaaaa-0000-4000-8000-000000000001\" type=\"root\"><actions/><property type=\"string\"><name>action-label</name><value></value></property><property type=\"activation-mode\"><name>activation-mode</name><value>disallowed</value></property></action></library><modes><mode>Default</mode></modes><scripts/><devices/></profile>",
-    "settings_and_dangling.xml": "<?xml version=\"1.0\" ?><profile version=\"16\"><inputs><input><device-id>11111111-1111-4111-8111-111111111111</device-id><input-type>button</input-type><mode>Default</mode><input-id>2</input-id><action-configuration><root-action>bbbbbbbb-0000-4000-8000-000000000002</root-action><behavior>button</behavior></action-configuration></input></inputs><settings><startup-mode>Last Active</startup-mode></settings><library></library><modes><mode>Default</mode></modes><scripts/><devices/></profile>",
+    "no_type_and_dangling.xml": "<?xml version=\"1.0\" ?>\n<profile version=\"17\">\n    <inputs>\n        <input>\n            <device-id>11111111-1111-4111-8111-111111111111</device-id>\n            <input-type>button</input-type>\n            <mode>Default</mode>\n            <input-id>2</input-id>\n            <binding id=\"bbbbbbbb-0000-4000-8000-0000000000b0\">\n                <behavior>button</behavior>\n                <connect id=\"c1\" to=\"bbbbbbbb-0000-4000-8000-000000000002\"/>\n            </binding>\n        </input>\n    </inputs>\n    <settings>\n        <startup-mode>Last Active</startup-mode>\n        <macro-default-delay>0.05</macro-default-delay>\n        <macro-delay-source>options</macro-delay-source>\n    </settings>\n    <library>\n        <action id=\"aaaaaaaa-0000-4000-8000-000000000001\"/>\n    </library>\n    <modes>\n        <mode>Default</mode>\n    </modes>\n    <scripts/>\n    <devices/>\n</profile>\n",
+    "duplicate_and_dangling.xml": "<?xml version=\"1.0\" ?>\n<profile version=\"17\">\n    <inputs>\n        <input>\n            <device-id>11111111-1111-4111-8111-111111111111</device-id>\n            <input-type>button</input-type>\n            <mode>Default</mode>\n            <input-id>2</input-id>\n            <binding id=\"bbbbbbbb-0000-4000-8000-0000000000b0\">\n                <behavior>button</behavior>\n                <connect id=\"c1\" to=\"bbbbbbbb-0000-4000-8000-000000000002\"/>\n            </binding>\n        </input>\n    </inputs>\n    <settings>\n        <startup-mode>Last Active</startup-mode>\n        <macro-default-delay>0.05</macro-default-delay>\n        <macro-delay-source>options</macro-delay-source>\n    </settings>\n    <library>\n        <action id=\"AAAAAAAA-0000-4000-8000-000000000001\" type=\"description\">\n            <property type=\"string\">\n                <name>action-label</name>\n                <value/>\n            </property>\n            <property type=\"activation-mode\">\n                <name>activation-mode</name>\n                <value>disallowed</value>\n            </property>\n            <lane mode=\"Default\"/>\n        </action>\n        <action id=\"aaaaaaaa-0000-4000-8000-000000000001\" type=\"description\">\n            <property type=\"string\">\n                <name>action-label</name>\n                <value/>\n            </property>\n            <property type=\"activation-mode\">\n                <name>activation-mode</name>\n                <value>disallowed</value>\n            </property>\n            <lane mode=\"Default\"/>\n        </action>\n    </library>\n    <modes>\n        <mode>Default</mode>\n    </modes>\n    <scripts/>\n    <devices/>\n</profile>\n",
+    "settings_and_dangling.xml": "<?xml version=\"1.0\" ?>\n<profile version=\"17\">\n    <inputs>\n        <input>\n            <device-id>11111111-1111-4111-8111-111111111111</device-id>\n            <input-type>button</input-type>\n            <mode>Default</mode>\n            <input-id>2</input-id>\n            <binding id=\"bbbbbbbb-0000-4000-8000-0000000000b0\">\n                <behavior>button</behavior>\n                <connect id=\"c1\" to=\"bbbbbbbb-0000-4000-8000-000000000002\"/>\n            </binding>\n        </input>\n    </inputs>\n    <settings>\n        <startup-mode>Last Active</startup-mode>\n    </settings>\n    <library/>\n    <modes>\n        <mode>Default</mode>\n    </modes>\n    <scripts/>\n    <devices/>\n</profile>\n",
     "no_settings.xml": "<?xml version=\"1.0\" ?>\n<profile version=\"17\">\n    <inputs/>\n    <settings/>\n    <library/>\n    <modes>\n        <mode>Default</mode>\n    </modes>\n    <scripts/>\n    <devices/>\n</profile>\n"
    },
    "steps": [
@@ -1253,8 +1254,8 @@
        "a Device Bindings layout's module file: boom"
       ],
       "file": {
-       "sha1": "0f52f67201b8d0b03db867b0b4fc3d4c1ab71504",
-       "length": 9762
+       "sha1": "86e1c572d11c26a8a3b968cd15abf6f8be39d6a2",
+       "length": 7068
       }
      },
      "events": [
@@ -1265,8 +1266,8 @@
       [
        "record_save",
        "{ROOT}\\three.xml",
-       "3fc0767ac92ea3e670a3f0d3595a629b9083a5a7",
-       "ff9ae2745a209096276a90693a0192f81fa1730a"
+       "3e2492674202e68ce8c2b7a6536e85bc109dab25",
+       "c07f3fcfe2a2a48516acb0c697f3c6b42be0c7e5"
       ],
       [
        "trace",
@@ -1336,8 +1337,8 @@
        "OSC's file (module.json): RuntimeError"
       ],
       "file": {
-       "sha1": "0f52f67201b8d0b03db867b0b4fc3d4c1ab71504",
-       "length": 9762
+       "sha1": "86e1c572d11c26a8a3b968cd15abf6f8be39d6a2",
+       "length": 7068
       }
      },
      "events": [
@@ -1393,8 +1394,8 @@
      "answer": {
       "ok": true,
       "file": {
-       "sha1": "0f52f67201b8d0b03db867b0b4fc3d4c1ab71504",
-       "length": 9762
+       "sha1": "86e1c572d11c26a8a3b968cd15abf6f8be39d6a2",
+       "length": 7068
       }
      },
      "events": [
@@ -1448,7 +1449,7 @@
       "load",
       "old.xml"
      ],
-     "answer": "The profile can't be used: This profile is of version 13; only versions 14 and 15 and 16 can be read.",
+     "answer": "The profile can't be used: This profile is of version 13; only version 17 can be read.",
      "events": [
       [
        "trace",
@@ -1481,42 +1482,6 @@
        "Profile",
        "from_xml",
        "{ROOT}\\warned.xml",
-       "ok"
-      ]
-     ],
-     "copies": []
-    },
-    {
-     "op": [
-      "load",
-      "dangling_button.xml"
-     ],
-     "answer": "The profile can't be used: 11111111-1111-4111-8111-111111111111: button 3 links to an invalid library item aaaaaaaa-0000-4000-8000-000000000001",
-     "events": [
-      [
-       "trace",
-       "READ",
-       "Profile",
-       "from_xml",
-       "{ROOT}\\dangling_button.xml",
-       "ok"
-      ]
-     ],
-     "copies": []
-    },
-    {
-     "op": [
-      "load",
-      "dangling_key.xml"
-     ],
-     "answer": "The profile can't be used: 11111111-1111-4111-8111-111111111111: key (30, True) links to an invalid library item aaaaaaaa-0000-4000-8000-000000000001",
-     "events": [
-      [
-       "trace",
-       "READ",
-       "Profile",
-       "from_xml",
-       "{ROOT}\\dangling_key.xml",
        "ok"
       ]
      ],
@@ -1731,8 +1696,8 @@
      "answer": {
       "ok": true,
       "file": {
-       "sha1": "28930561383453b32d7835be9557ab62c24bd936",
-       "length": 366
+       "sha1": "0093023021d2a9c997ae3b5bc8e031410b67ae17",
+       "length": 799
       }
      },
      "events": [
@@ -1759,6 +1724,52 @@
       [
        "save_other",
        "layouts"
+      ]
+     ],
+     "copies": []
+    },
+    {
+     "op": [
+      "load",
+      "dangling_button.xml"
+     ],
+     "answer": {
+      "ok": true,
+      "warnings": [
+       "1 connection to a box this profile doesn't have was left out: Button 3 (Default)."
+      ]
+     },
+     "events": [
+      [
+       "trace",
+       "READ",
+       "Profile",
+       "from_xml",
+       "{ROOT}\\dangling_button.xml",
+       "ok"
+      ]
+     ],
+     "copies": []
+    },
+    {
+     "op": [
+      "load",
+      "dangling_key.xml"
+     ],
+     "answer": {
+      "ok": true,
+      "warnings": [
+       "1 connection to a box this profile doesn't have was left out: Key 286 (Default)."
+      ]
+     },
+     "events": [
+      [
+       "trace",
+       "READ",
+       "Profile",
+       "from_xml",
+       "{ROOT}\\dangling_key.xml",
+       "ok"
       ]
      ],
      "copies": []

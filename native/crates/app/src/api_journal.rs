@@ -5,10 +5,11 @@
 //! step per call (`bindings.connect` / `disconnect` too, 13 S187, S188). Built as the plugin
 //! Applier's Undo is (`plugin_host::apply`): a step keeps the change the model captured
 //! (`capture_change`): the inputs and boxes it touched, each as it was before and after, and
-//! plays one side back with `play_change`, so Undo and Redo put back exactly those and remove
-//! nothing by a rule: a box a step left unreached and unlaned stays through both (13 S188;
-//! 16 S8, S9). A side whose inputs or boxes were changed since is refused, nothing played
-//! (16 S90: "That change couldn't be put back.").
+//! plays one side back with `play_journal_change`, so Undo and Redo put back exactly those and
+//! remove nothing else by a rule (13 S188; 16 S8, S9), but a box the play lets go of (held by
+//! nothing after it) goes too and comes back with the other play (16 S91). A side whose inputs
+//! or boxes were changed since is refused, nothing played, and the step stays (16 S90: "That
+//! change couldn't be put back."; 05 S39).
 //!
 //! - A step belongs to the profile it was made in (`ProfileModel::id`); another profile
 //!   open refuses it, and [`Journal::forget_other_profiles`] drops it.
@@ -110,7 +111,7 @@ impl Journal {
                 stacks.redo.pop()
             }
         };
-        let Some(step) = popped else {
+        let Some(mut step) = popped else {
             return Err(if back {
                 NOTHING_TO_UNDO
             } else {
@@ -119,6 +120,7 @@ impl Journal {
             .to_owned());
         };
         let mut outcome: Result<(), String> = Err(NO_PROFILE.to_owned());
+        let mut refused = false;
         open.with(&mut |model| {
             let Some(model) = model else { return };
             outcome = if model.id() != step.profile {
@@ -130,9 +132,12 @@ impl Journal {
             } else {
                 let played = step
                     .change
-                    .as_ref()
-                    .map_or(Ok(()), |change| model.play_change(change, back))
-                    .map_err(|refusal| refusal.0);
+                    .as_mut()
+                    .map_or(Ok(()), |change| model.play_journal_change(change, back))
+                    .map_err(|refusal| {
+                        refused = true;
+                        refusal.0
+                    });
                 played.map(|()| {
                     if let Some((before, after)) = &step.settings {
                         let mut wanted = if back { before } else { after }.clone();
@@ -163,9 +168,12 @@ impl Journal {
                 Ok(text)
             }
             Err(text) => {
-                // A refusal while running or while a dialog holds edits keeps the step for
-                // later (the profile may stop, the dialog close).
-                if text == RUNNING || text == PANE_OPEN {
+                // 05 S39: a step that can't be played stays and says "That change couldn't be
+                // put back." (16 S90), as the editor's list does; one refused while running or
+                // while a dialog holds edits stays too (the profile may stop, the dialog close).
+                // Another profile open drops it (forget_other_profiles), and so does a script
+                // play-back that failed after the profile part played (half played).
+                if text == RUNNING || text == PANE_OPEN || refused {
                     let mut stacks = lock(&self.stacks);
                     if back {
                         stacks.undo.push(step);
@@ -252,7 +260,7 @@ mod tests {
     const STICK: &str = "11111111-1111-4111-8111-111111111111";
 
     fn slot(running: &Arc<AtomicBool>) -> OpenSlot {
-        gremlin_actions::registry::install();
+        crate::test_registry::ensure_registry();
         let mut model = ProfileModel::new();
         model.set_rules(Some(Arc::new(gremlin_actions::validity::rules())));
         let flag = Arc::clone(running);
@@ -603,6 +611,44 @@ mod tests {
         assert!(reached, "Undo put the connection back");
         journal.redo(&slot).unwrap();
         assert_eq!(kept(&slot), (library, true));
+    }
+
+    /// 05 S39 (F4, the API journal's side, cdiag-d5): an API step whose box the person's own
+    /// edit changed since is refused ("That change couldn't be put back.", 16 S90) and STAYS;
+    /// once the editor's Undo takes its edit back, the API's Undo plays and the box goes. Fails
+    /// on the old code: the refused step was dropped, so the second API Undo had nothing to
+    /// undo and the box stayed.
+    #[test]
+    fn a_refused_step_stays_and_plays_once_the_editor_undoes_its_edit() {
+        use gremlin_core::profile_model::{StepKind, StepPlace, UndoOutcome, CANT_PUT_BACK};
+        let running = Arc::new(AtomicBool::new(false));
+        let slot = slot(&running);
+        let journal = Journal::default();
+        let (_start, made) = add(&slot, &journal, 3);
+        {
+            let mut guard = lock(&slot.profile);
+            let m = guard.as_mut().unwrap();
+            m.record_step(StepPlace::FlowEditor, StepKind::Settings, "Edit", |m| {
+                let mut settings = gremlin_core::flow::settings_of(m.action(&made).unwrap());
+                settings
+                    .children
+                    .push(gremlin_core::profile_xml::Node::Element(
+                        gremlin_core::profile_model::actions::property("string", "note", "by hand"),
+                    ));
+                m.set_box_settings(&made, &settings)
+            })
+            .unwrap();
+        }
+        assert_eq!(journal.undo(&slot).unwrap_err(), CANT_PUT_BACK);
+        assert_eq!(
+            journal.texts().0,
+            vec!["Add a binding to button 3".to_owned()],
+            "it stays"
+        );
+        let editor = lock(&slot.profile).as_mut().unwrap().binding_undo();
+        assert_eq!(editor, Ok(Some(UndoOutcome::Model)));
+        assert_eq!(journal.undo(&slot).unwrap(), "Add a binding to button 3");
+        assert!(with(&slot, |m| m.action(&made).is_none()));
     }
 
     /// A step's own play-back runs on Undo (true) and Redo (false), after the profile's

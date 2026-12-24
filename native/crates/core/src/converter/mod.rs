@@ -70,8 +70,10 @@ pub struct Unused {
     /// The old actions not carried over (kind, why): a Root no input used, actions holding each
     /// other. The original in the zip and the Old layout folder keeps them.
     pub left_out: Vec<(String, String)>,
-    /// The inputs the new layout doesn't keep (their bindings reach nothing, 04 S68) that had a
-    /// name or an OSC uid: the name, or the control and its uid.
+    /// The inputs the new layout doesn't keep (their bindings reach nothing, 04 S68), every one:
+    /// each as the report line, "<control> in mode <mode> wasn't carried over, because none of its
+    /// actions led anywhere." (16 S317; a named input is its name, else its control with its OSC uid
+    /// when it has one).
     pub inputs: Vec<String>,
 }
 
