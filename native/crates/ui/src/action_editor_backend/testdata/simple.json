@@ -2679,7 +2679,7 @@
      "answer": [
       [
        "Device 11111111",
-       "button 1",
+       "button 2",
        "Default"
       ],
       [
@@ -2817,7 +2817,7 @@
      "answer": [
       [
        "Device 11111111",
-       "button 1",
+       "button 2",
        "Default"
       ],
       [
@@ -2950,8 +2950,8 @@
      "answer": [
       [
        "Device 11111111",
-       "button 2",
-       "Default"
+       "button 3",
+       "Combat"
       ]
      ],
      "log": [],
@@ -3056,8 +3056,8 @@
      "answer": [
       [
        "Device 11111111",
-       "button 1",
-       "Default"
+       "button 3",
+       "Combat"
       ]
      ],
      "log": [],
@@ -3649,8 +3649,8 @@
      "answer": [
       [
        "Device 11111111",
-       "button 1",
-       "Default"
+       "button 3",
+       "Combat"
       ],
       [
        "Device 11111111",
@@ -3908,8 +3908,8 @@
      "answer": [
       [
        "Device 11111111",
-       "button 2",
-       "Default"
+       "button 3",
+       "Combat"
       ],
       [
        "Device 11111111",
@@ -4684,7 +4684,7 @@
      "args": [
       "inputType"
      ],
-     "answer": 2,
+     "answer": 3,
      "log": [],
      "box": "7073f0f2-99f8-5a73-9d3d-6369514a9ea7"
     },
@@ -4817,7 +4817,7 @@
      "args": [
       "inputType"
      ],
-     "answer": 2,
+     "answer": 3,
      "log": [],
      "box": "75425a3c-1ea0-5d77-b786-3350064a6249"
     },
@@ -5447,7 +5447,7 @@
      "args": [
       "inputType"
      ],
-     "answer": 2,
+     "answer": 3,
      "log": [],
      "box": "7073f0f2-99f8-5a73-9d3d-6369514a9ea7"
     },
@@ -5517,7 +5517,7 @@
      "args": [
       "actionBehavior"
      ],
-     "answer": "axis",
+     "answer": "button",
      "log": [],
      "box": "7073f0f2-99f8-5a73-9d3d-6369514a9ea7"
     },
@@ -5528,8 +5528,8 @@
      "answer": [
       [
        "Device 11111111",
-       "axis 1",
-       "Default"
+       "axis 2",
+       "Cargo & <bay>"
       ]
      ],
      "log": [],
@@ -5580,7 +5580,7 @@
      "args": [
       "inputType"
      ],
-     "answer": 2,
+     "answer": 3,
      "log": [],
      "box": "75425a3c-1ea0-5d77-b786-3350064a6249"
     },
@@ -5650,7 +5650,7 @@
      "args": [
       "actionBehavior"
      ],
-     "answer": "axis",
+     "answer": "button",
      "log": [],
      "box": "75425a3c-1ea0-5d77-b786-3350064a6249"
     },
@@ -5661,8 +5661,8 @@
      "answer": [
       [
        "Device 11111111",
-       "axis 1",
-       "Default"
+       "axis 2",
+       "Cargo & <bay>"
       ]
      ],
      "log": [],
@@ -5792,8 +5792,8 @@
      "answer": [
       [
        "Device 11111111",
-       "axis 1",
-       "Default"
+       "axis 2",
+       "Cargo & <bay>"
       ]
      ],
      "log": [],
@@ -5955,7 +5955,7 @@
      "args": [
       "inputType"
      ],
-     "answer": 2,
+     "answer": 3,
      "log": [],
      "box": "7073f0f2-99f8-5a73-9d3d-6369514a9ea7"
     },
@@ -6025,7 +6025,7 @@
      "args": [
       "actionBehavior"
      ],
-     "answer": "axis",
+     "answer": "button",
      "log": [],
      "box": "7073f0f2-99f8-5a73-9d3d-6369514a9ea7"
     },
@@ -6036,8 +6036,8 @@
      "answer": [
       [
        "Device 11111111",
-       "axis 1",
-       "Default"
+       "axis 2",
+       "Cargo & <bay>"
       ]
      ],
      "log": [],
@@ -6088,7 +6088,7 @@
      "args": [
       "inputType"
      ],
-     "answer": 2,
+     "answer": 3,
      "log": [],
      "box": "75425a3c-1ea0-5d77-b786-3350064a6249"
     },
@@ -6158,7 +6158,7 @@
      "args": [
       "actionBehavior"
      ],
-     "answer": "axis",
+     "answer": "button",
      "log": [],
      "box": "75425a3c-1ea0-5d77-b786-3350064a6249"
     },
@@ -6169,8 +6169,8 @@
      "answer": [
       [
        "Device 11111111",
-       "axis 1",
-       "Default"
+       "axis 2",
+       "Cargo & <bay>"
       ]
      ],
      "log": [],
@@ -6300,8 +6300,8 @@
      "answer": [
       [
        "Device 11111111",
-       "axis 1",
-       "Default"
+       "axis 2",
+       "Cargo & <bay>"
       ]
      ],
      "log": [],
@@ -6841,7 +6841,7 @@
      "args": [
       "inputType"
      ],
-     "answer": 4,
+     "answer": 3,
      "log": [],
      "box": "f5380bc0-e5c4-525a-a2af-657080a53ac5"
     },
@@ -6922,12 +6922,12 @@
      "answer": [
       [
        "Device 11111111",
-       "button 1",
+       "button 2",
        "Default"
       ],
       [
        "Device 11111111",
-       "button 2",
+       "hat 1",
        "Default"
       ]
      ],
@@ -6979,7 +6979,7 @@
      "args": [
       "inputType"
      ],
-     "answer": 4,
+     "answer": 3,
      "log": [],
      "box": "d62efa89-d73c-5fa8-b019-30b71c46c27a"
     },
@@ -7060,13 +7060,13 @@
      "answer": [
       [
        "Device 11111111",
-       "button 2",
-       "Default"
+       "button 3",
+       "Combat"
       ],
       [
        "Device 11111111",
-       "button 3",
-       "Combat"
+       "hat 1",
+       "Default"
       ]
      ],
      "log": [],
@@ -7115,7 +7115,7 @@
      "args": [
       "inputType"
      ],
-     "answer": 4,
+     "answer": 3,
      "log": [],
      "box": "8dbe14e3-ba46-5cbb-819f-9ec2450dd7db"
     },
@@ -7196,13 +7196,13 @@
      "answer": [
       [
        "Device 11111111",
-       "button 1",
-       "Default"
+       "button 3",
+       "Combat"
       ],
       [
        "Device 11111111",
-       "button 3",
-       "Combat"
+       "hat 1",
+       "Default"
       ]
      ],
      "log": [],
@@ -7247,7 +7247,7 @@
      "args": [
       "inputType"
      ],
-     "answer": 4,
+     "answer": 3,
      "log": [],
      "box": "0cc10f87-1b31-5ea8-b192-176a1a13b743"
     },
@@ -7328,12 +7328,12 @@
      "answer": [
       [
        "Device 11111111",
-       "button 1",
+       "button 2",
        "Default"
       ],
       [
        "Device 11111111",
-       "button 2",
+       "hat 1",
        "Default"
       ]
      ],
@@ -7450,7 +7450,7 @@
      "args": [
       "actionBehavior"
      ],
-     "answer": "button",
+     "answer": "key",
      "log": [],
      "box": "8ea79b91-741e-5dce-8967-4493e33b4770"
     },
