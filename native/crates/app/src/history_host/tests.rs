@@ -775,88 +775,155 @@ fn a_restore_of_settings_through_history_applies_at_once_or_sets() {
 
 // ---- the open profile ----------------------------------------------------------------------------
 
-#[test]
-fn restoring_an_input_leaves_what_python_leaves() {
-    let doc = golden();
-    let r = rig("input");
-    let dir = r.w.dir.0.clone();
-    let profile = dir.join("p.xml");
-    std::fs::write(&profile, doc["inputsSetup"]["start"].as_str().unwrap()).unwrap();
+/// The device of the test profile (connected in the test world).
+const STICK: &str = "11111111-1111-4111-8111-111111111111";
+
+/// A version 17 profile: button 1 reaches `a`; buttons 2 and 5 both reach `x`.
+fn input_profile() -> String {
+    let input = |id: u32, start: &str, to: &str| {
+        format!(
+            "<input><device-id>{STICK}</device-id><input-type>button</input-type>\
+             <mode>Default</mode><input-id>{id}</input-id><binding id=\"{start}\">\
+             <behavior>button</behavior><connect id=\"c{id}\" to=\"{to}\"/></binding></input>"
+        )
+    };
+    let note = |id: &str, label: &str| {
+        format!(
+            "<action id=\"{id}\" type=\"description\"><property type=\"string\">\
+             <name>action-label</name><value>{label}</value></property></action>"
+        )
+    };
+    format!(
+        "<?xml version=\"1.0\" ?><profile version=\"17\"><inputs>{}{}{}</inputs>\
+         <settings><startup-mode>Last Active</startup-mode></settings><library>{}{}</library>\
+         <modes><mode>Default</mode></modes><scripts/><devices/></profile>",
+        input(1, "s1", "a"),
+        input(2, "s2", "x"),
+        input(5, "s5", "x"),
+        note("a", "alone"),
+        note("x", "shared"),
+    )
+}
+
+/// The rig with `input_profile` open at `p.xml`.
+fn input_rig(tag: &str) -> (Rig, PathBuf) {
+    let r = rig(tag);
+    let profile = r.w.dir.0.join("p.xml");
+    std::fs::write(&profile, input_profile()).unwrap();
     r.w.host.load(&profile).unwrap();
     r.w.host.set_profile_path(Some(profile.clone()));
-    let snapshot = &doc["inputsSetup"]["snapshot"];
-    for case in doc["inputs"].as_array().unwrap() {
-        let name = case["name"].as_str().unwrap();
-        let mut subject = case["subject"].clone();
-        let named = subject["profile"].as_str().unwrap().to_owned();
-        subject["profile"] = json!(if named == "{PROFILE}" {
-            profile.to_string_lossy().into_owned()
-        } else {
-            dir.join("other.xml").to_string_lossy().into_owned()
-        });
-        // The snapshot cases give the kept actions; the others are as recorded.
-        let side = if case["side"].is_object() && !case["side"].as_object().unwrap().is_empty() {
-            Some(snapshot.as_object().unwrap().clone())
-        } else if case["side"].is_object() {
-            Some(Entry::new())
-        } else {
-            None
-        };
-        let entry = entry_of(&json!({"subject": subject}));
-        r.heard.lock().unwrap().clear();
-        let got = r.host.restore_input(&entry, side.as_ref());
-        let want = &case["result"];
-        assert_eq!(got.0, want[0].as_bool().unwrap(), "{name}: {}", got.1);
-        assert_eq!(got.1, want[1].as_str().unwrap(), "{name}");
-        let xml = r.w.host.with_open(|m| m.xml_text());
-        assert_eq!(
-            xml.replace("\r\n", "\n"),
-            case["xml"].as_str().unwrap().replace("\r\n", "\n"),
-            "{name}: the open profile afterwards"
-        );
-        let heard = r.heard.lock().unwrap().clone();
-        if got.0 {
-            assert_eq!(heard, ["configChanged", "profileChanged"], "{name}");
-        } else {
-            assert!(heard.is_empty(), "{name}: {heard:?}");
-        }
+    (r, profile)
+}
+
+fn input_entry(profile: Option<&Path>, device: &str, kind: &str, id: &str, mode: &str) -> Entry {
+    let named = profile.map_or_else(
+        || "other.xml".to_owned(),
+        |p| p.to_string_lossy().into_owned(),
+    );
+    entry_of(&json!({"subject": {
+        "profile": named, "profileName": "p.xml", "deviceId": device,
+        "inputType": kind, "inputId": id, "mode": mode}}))
+}
+
+fn snapshot_of(input: &str, actions: &[&str]) -> Entry {
+    entry_of(&json!({"input": input, "actions": actions}))
+}
+
+/// 08 S40: what a restore says when it can't put an input back, and nothing changes.
+#[test]
+fn restoring_an_input_says_why_it_cant_and_changes_nothing() {
+    let (r, profile) = input_rig("input-refused");
+    let before = r.w.host.with_open(|m| m.xml_text());
+    let cases = [
+        (
+            input_entry(None, STICK, "button", "1", "Default"),
+            "Open p.xml first.",
+        ),
+        (
+            input_entry(Some(&profile), "nonsense", "button", "1", "Default"),
+            "That device isn't known.",
+        ),
+        (
+            input_entry(Some(&profile), STICK, "button", "x", "Default"),
+            "It couldn't be restored: the saved value 'x' isn't a whole number",
+        ),
+    ];
+    for (entry, said) in cases {
+        let got = r.host.restore_input(&entry, None);
+        assert_eq!(got, (false, said.to_owned()));
     }
+    assert_eq!(r.w.host.with_open(|m| m.xml_text()), before);
+}
+
+/// 08 S40: an input's boxes go back as an unsaved change; a box another control also reaches
+/// stays one box, takes the entry's settings, and the message names the other control. Fails
+/// today: the restore read `<action-configuration>` and said nothing of other controls.
+#[test]
+fn a_restored_input_keeps_a_shared_box_one_and_names_the_other_control() {
+    let (r, profile) = input_rig("input-shared");
+    let start = format!(
+        "<input><device-id>{STICK}</device-id><input-type>button</input-type><mode>Default</mode>\
+         <input-id>5</input-id><binding id=\"s5\"><behavior>button</behavior>\
+         <connect id=\"c5\" to=\"x\"/></binding></input>"
+    );
+    let boxed = "<action id=\"x\" type=\"description\"><property type=\"string\">\
+         <name>action-label</name><value>was</value></property></action>";
+    let side = snapshot_of(&start, &[boxed]);
+    let entry = input_entry(Some(&profile), STICK, "button", "5", "Default");
+    r.heard.lock().unwrap().clear();
+    let (ok, said) = r.host.restore_input(&entry, Some(&side));
+    assert!(ok, "{said}");
+    assert!(said.starts_with("Restored into the open profile. Save the profile to keep it."));
+    assert!(said.contains("Description is also used by"), "{said}");
+    assert!(said.contains("Button 2 in Default"), "{said}");
+    let xml = r.w.host.with_open(|m| m.xml_text());
+    assert_eq!(xml.matches("type=\"description\"").count(), 2, "{xml}");
+    assert!(xml.contains("<value>was</value>"));
+    assert_eq!(
+        *r.heard.lock().unwrap(),
+        ["configChanged", "profileChanged"]
+    );
+}
+
+/// 08 S145, 16 S302: an input saved before the Binding Flow Editor is put back in the new layout,
+/// and the entry's side is not changed. Fails today: no converter.
+#[test]
+fn an_old_layout_input_is_put_back_in_the_new_layout() {
+    let (r, profile) = input_rig("input-old");
+    let old_input = format!(
+        "<input><device-id>{STICK}</device-id><input-type>button</input-type><mode>Default</mode>\
+         <input-id>1</input-id><action-configuration><root-action>r</root-action>\
+         <behavior>button</behavior></action-configuration></input>"
+    );
+    let old_actions = [
+        "<action id=\"r\" type=\"root\"><actions><action-id>m</action-id></actions></action>",
+        "<action id=\"m\" type=\"description\"><property type=\"string\"><name>action-label</name>\
+         <value>old</value></property></action>",
+    ];
+    let side = snapshot_of(&old_input, &old_actions);
+    let kept = side.clone();
+    let entry = input_entry(Some(&profile), STICK, "button", "1", "Default");
+    let (ok, said) = r.host.restore_input(&entry, Some(&side));
+    assert!(ok, "{said}");
+    let xml = r.w.host.with_open(|m| m.xml_text());
+    assert!(xml.contains("<value>old</value>"), "{xml}");
+    assert!(xml.contains("<binding "));
+    assert!(!xml.contains("action-configuration") && !xml.contains("root-action"));
+    assert_eq!(side, kept);
 }
 
 /// 04 S49 (D-04-NO-PROFILE-EDITS-RUNNING): while a Run goes, History Restore of an input puts
 /// nothing back and says nothing; after Stop it works.
 #[test]
 fn restoring_an_input_does_nothing_while_a_run_goes() {
-    let doc = golden();
-    let r = rig("input-locked");
-    let dir = r.w.dir.0.clone();
-    let profile = dir.join("p.xml");
-    std::fs::write(&profile, doc["inputsSetup"]["start"].as_str().unwrap()).unwrap();
-    r.w.host.load(&profile).unwrap();
-    r.w.host.set_profile_path(Some(profile.clone()));
-    let case = doc["inputs"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .find(|c| c["result"][0].as_bool() == Some(true) && c["subject"]["profile"] == "{PROFILE}")
-        .expect("a case that puts an input back");
-    let mut subject = case["subject"].clone();
-    subject["profile"] = json!(profile.to_string_lossy().into_owned());
-    let side = if case["side"].as_object().is_some_and(|o| !o.is_empty()) {
-        Some(doc["inputsSetup"]["snapshot"].as_object().unwrap().clone())
-    } else {
-        None
-    };
-    let entry = entry_of(&json!({"subject": subject}));
+    let (r, profile) = input_rig("input-locked");
+    let entry = input_entry(Some(&profile), STICK, "button", "1", "Default");
     let running = Arc::new(AtomicBool::new(true));
     let flag = Arc::clone(&running);
     *r.w.env.run_going.lock().unwrap() = Some(Arc::new(move || flag.load(Ordering::SeqCst)));
     let before = r.w.host.with_open(|m| m.xml_text());
     r.heard.lock().unwrap().clear();
-    assert_eq!(
-        r.host.restore_input(&entry, side.as_ref()),
-        (false, String::new())
-    );
+    assert_eq!(r.host.restore_input(&entry, None), (false, String::new()));
     assert_eq!(
         r.w.host.with_open(|m| m.xml_text()),
         before,
@@ -864,7 +931,7 @@ fn restoring_an_input_does_nothing_while_a_run_goes() {
     );
     assert!(r.heard.lock().unwrap().is_empty(), "nothing announced");
     running.store(false, Ordering::SeqCst);
-    let (ok, _) = r.host.restore_input(&entry, side.as_ref());
+    let (ok, _) = r.host.restore_input(&entry, None);
     assert!(ok, "after Stop it is put back");
 }
 
