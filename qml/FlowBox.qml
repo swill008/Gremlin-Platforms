@@ -238,12 +238,14 @@ Item {
                 color: _box.pathHover && !_box.isBox ? Style.accent : Style.fgMuted
                 border.color: Style.lineStrong
             }
-            // Named beside the point only on a box with two or more (16 S68).
+            // Named beside the point only on a box with two or more (16 S68). The word sits just
+            // above the connection's first stretch, which leaves the point level (the order number
+            // is on the same side, past it), so no line runs through it (16 S20, S68).
             Text {
                 renderType: Text.QtRendering
                 objectName: "flowPointLabel:" + _pt.modelData.name
                 visible: !_box.chip && Hit.pointLabelShown(_box.points, _pt.index)
-                x: 8; y: -height / 2
+                x: 8; y: -height - 1
                 text: _pt.modelData.label
                 color: Style.fgMuted
                 font.pixelSize: 10

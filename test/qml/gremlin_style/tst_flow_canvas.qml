@@ -1151,4 +1151,27 @@ TestCase {
         verify(view.contentY > y0, "the canvas scrolled: " + view.contentY)
         compare(find("flowLaneScroll"), null)
     }
+
+    // 16 S21 (FIX-LIST 67): a right-click on a connection's line, or within the line's reach,
+    // opens that connection's menu, not the chart's Insert menu. Check on trial 9's base (the
+    // 8b run got only an Insert popup); it holds, so this stays as the guard.
+    function test_a_right_click_on_a_connection_opens_its_menu_not_insert() {
+        var m = win.canvas.menu
+        win.ed.kinds = JSON.stringify({ quick: [{ tag: "tempo", name: "Tempo" }], groups: [] })
+        var pts = find("flowConnection:c4").pts
+        verify(pts.length >= 2)
+        var i = pts.length >= 4 ? 1 : 0
+        var x = (pts[i].x + pts[i + 1].x) / 2
+        var y = (pts[i].y + pts[i + 1].y) / 2
+        var near = pts[i].x === pts[i + 1].x ? [3, 0] : [0, 3]
+        compare(win.canvas.menuAt(x, y, win.contentItem, 200, 200), true)
+        tryVerify(function() { return m.opened })
+        compare(m.context.kind, "connection")
+        compare(m.context.connection, "c4")
+        m.close()
+        compare(win.canvas.menuAt(x + near[0], y + near[1], win.contentItem, 200, 200), true)
+        tryVerify(function() { return m.opened })
+        compare(m.context.kind, "connection")
+        m.close()
+    }
 }

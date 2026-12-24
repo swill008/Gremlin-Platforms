@@ -76,6 +76,11 @@ pub trait HistoryBackend: Send + Sync {
     fn summary(&self) -> String;
     /// Clear History: the result JSON.
     fn clear_all(&self) -> String;
+    /// What the last read says of the files it read: the shared sentence while a History file was
+    /// read with a byte that isn't UTF-8 replaced (`History::read_warning`, H2), else "".
+    fn read_warning(&self) -> String {
+        String::new()
+    }
 }
 
 static BACKEND: Mutex<Option<Arc<dyn HistoryBackend>>> = Mutex::new(None);
@@ -217,6 +222,8 @@ pub struct HistoryWindow {
     /// The change `detail()` last read: its rows and blocks as JSON.
     diff_rows: String,
     diff_blocks: String,
+    /// What the last read said of the files ([`HistoryBackend::read_warning`]).
+    read_warning: String,
 }
 
 impl HistoryWindow {
@@ -248,6 +255,12 @@ impl HistoryWindow {
 
     pub fn diff_blocks(&self) -> &str {
         &self.diff_blocks
+    }
+
+    /// `readWarning`: what the last read (a reload or a refresh) said of History's files, ""
+    /// when nothing; the window shows it on a line of its own while it is set.
+    pub fn read_warning(&self) -> &str {
+        &self.read_warning
     }
 
     /// The ids of the rows, top to bottom.
@@ -295,6 +308,7 @@ impl HistoryWindow {
     /// resets, then calls [`HistoryWindow::commit`].
     pub fn reload(&mut self, be: &dyn HistoryBackend) -> Pending {
         be.read(true);
+        self.read_warning = be.read_warning();
         self.prepare(be)
     }
 
@@ -327,6 +341,7 @@ impl HistoryWindow {
     /// The second value is true when the count changed.
     pub fn refresh(&mut self, be: &dyn HistoryBackend) -> (Vec<usize>, bool) {
         be.read(false);
+        self.read_warning = be.read_warning();
         let tags = Self::tag_map(be);
         let before = std::mem::replace(&mut self.tags, tags);
         let changed: Vec<usize> = self

@@ -34,6 +34,28 @@ impl History {
             Ok(text) => text,
             Err(why) => return (false, format!("It couldn't be restored: {why}")),
         };
+        // Post-C batch 2 (the lead): "A whole-profile copy the program can't open is not
+        // written. Restore refuses with the reason, instead of writing it and telling the user
+        // to open it." The reason is the one File › Load Profile gives, from the program's own
+        // reader, whole; V3b/V3c (rv4-N3, the lead: "one refusal sentence, not two stacked; keep
+        // the reader's own reason"): only the doubled "The profile can't be used:" in front of a
+        // refused profile is left out ("A setting isn't a number: ..." and the parser's "The file
+        // can't be read as a profile: ..." stay whole). The copy is only checked, not opened, so
+        // Open's own log lines are left out (V3b, rv4-N7).
+        let opens = crate::log::without_open_lines(|| {
+            crate::profile_model::ProfileModel::load_python(
+                &text,
+                None,
+                &crate::profile_model::LoadContext::default(),
+            )
+        });
+        if let Err(why) = opens {
+            let reason = match &why {
+                crate::profile_model::ProfileLoadError::Profile(text) => text.clone(),
+                other => other.to_string(),
+            };
+            return (false, format!("It couldn't be restored: {reason}"));
+        }
         let original = Self::profile_path(entry);
         let at = at_of(entry);
         let stamp = civil(at, self.host.local_offset(at))
@@ -141,7 +163,15 @@ profile until you delete it.",
         }
         self.end_group(&token);
         match failed {
-            Some(m) => (false, m),
+            // V3b (rv4-N8): the parts restored before the one that failed stay restored, so
+            // what they said is shown too, before the failure.
+            Some(m) => {
+                let mut said = messages;
+                if !m.is_empty() {
+                    said.push(m);
+                }
+                (false, said.join(" "))
+            }
             None if messages.is_empty() => (true, "Restored.".into()),
             None => (true, messages.join(" ")),
         }

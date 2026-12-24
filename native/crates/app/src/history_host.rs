@@ -642,11 +642,16 @@ impl AppHistoryHost {
             .map(|s| history_profile::old_entry::snapshot_in_new_layout(&s))
             .transpose()?;
         let key = InputKey::new(&uid, kind, number, &mode);
-        let shared = t
+        // `restore_input` is `put_input` that also gives the other inputs the kept copy changed
+        // (C6).
+        let (shared, changed) = t
             .profile
             .with_open(|model| {
-                model.put_input(&key, snapshot.as_ref(), false)?;
-                Ok::<_, gremlin_core::error::GremlinError>(shared_boxes(model.document(), &key))
+                let changed = model.restore_input(&key, snapshot.as_ref())?;
+                Ok::<_, gremlin_core::error::GremlinError>((
+                    shared_boxes(model.document(), &key),
+                    changed,
+                ))
             })
             .map_err(|e| plain(&e))?;
         self.changed_everywhere();
@@ -662,6 +667,23 @@ impl AppHistoryHost {
                 })
                 .collect();
             said += &format!(" {name} is also used by {}.", controls.join(", "));
+        }
+        // C6 (post-C batch 2, the lead): "a shared box may be restored (04 S74), and the notice
+        // names every other input it changed". Both lines are kept: used, then changed.
+        if !changed.is_empty() {
+            let controls: Vec<String> = changed
+                .iter()
+                .map(|k| {
+                    let device = t.profile.device_name(&k.device_id, "");
+                    history_profile::control_title(
+                        &device,
+                        k.input_type.name(),
+                        &k.input_id.to_string(),
+                        &k.mode,
+                    )
+                })
+                .collect();
+            said += &format!(" This also changed the actions of {}.", controls.join(", "));
         }
         Ok((true, said))
     }

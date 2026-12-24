@@ -177,11 +177,19 @@ impl PackWorld for ProgramWorld {
         });
     }
     fn logical_save(&self) -> Result<(), String> {
-        self.owners.logical.save(PACK_WHO).map(|_| ()).map_err(|error| {
-            // The exact cause goes to the log; the Device Pack's note gets the plain sentence.
-            log::error!(target: "system", "Device Pack: the Logical Device file could not be saved: {error}");
-            gremlin_core::stores::last_write_failure_notice_closed()
-        })
+        match self.owners.logical.save(PACK_WHO) {
+            Ok(true) => Ok(()),
+            // C3: a damaged file is never saved over; that is no save, and the store says why.
+            Ok(false) => Err(match self.owners.logical.file_path() {
+                Ok(path) => gremlin_core::logical_device::damaged_file_sentence(&path),
+                Err(_) => gremlin_core::stores::last_write_failure_notice_closed(),
+            }),
+            Err(error) => {
+                // The exact cause goes to the log; the Device Pack's note gets the plain sentence.
+                log::error!(target: "system", "Device Pack: the Logical Device file could not be saved: {error}");
+                Err(gremlin_core::stores::last_write_failure_notice_closed())
+            }
+        }
     }
     /// `osc_persist.resolve_osc_reference(uid, kind, number)`: a uid wins (one the file lacks
     /// is missing, never re-targeted by number); no uid, the type and number.

@@ -1,0 +1,1 @@
+{"kind": "control.hardware", "device": "Logical Device", "direction": "source", "logical-device": {"controls": [{"type": "button", "id": 1, "label": "Button 1", "uid": "cccc0000000000000000000000000001"}], "groups": []}}

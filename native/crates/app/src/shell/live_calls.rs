@@ -152,7 +152,9 @@ pub(crate) fn register(api: &ControlApi, engine: &Arc<Engine>) {
     );
     add(
         "outputs.held",
-        CallSpec::new("The keys and mouse buttons the running profile holds down now."),
+        CallSpec::new(
+            "The keys, mouse buttons and vJoy buttons the running profile holds down now.",
+        ),
         |e, _| e.live_held(),
     );
     add(

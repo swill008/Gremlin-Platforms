@@ -751,14 +751,39 @@ fn parse_input(node: &Element, has_box: impl Fn(&str) -> bool) -> Result<Input> 
 /// The snapshot's actions and input read back on their own (the duplicate-id repair's report
 /// is not wanted: a check).
 fn check_snapshot(snapshot: &InputSnapshot) -> Result<(Vec<Element>, Input)> {
-    check_snapshot_mended(snapshot).map(|(library, input, _)| (library, input))
+    check_snapshot_mended(snapshot, &|_| HashSet::new()).map(|(library, input, _)| (library, input))
+}
+
+/// C5 (post-C batch 2, the lead): "Restore puts the copy back on ITS row. If the kept copy names
+/// another control, Restore refuses, saying which control. It never empties a row." The copy's
+/// input must be the key's control, as [`InputKey::matches`] finds a row; the key names the
+/// device and the mode ([`ProfileModel::put_input`]).
+fn check_same_control(key: &InputKey, input: &Input) -> Result<()> {
+    let mut on_the_row = input.clone();
+    on_the_row.device_id.clone_from(&key.device_id);
+    on_the_row.mode.clone_from(&key.mode);
+    if key.matches(&on_the_row) {
+        return Ok(());
+    }
+    let copy = crate::references::control_word(&key.device_id, &input.input_type, &input.input_id);
+    let row = crate::references::control_word(
+        &key.device_id,
+        key.input_type.name(),
+        &key.input_id.to_string(),
+    );
+    Err(profile_error(format!(
+        "The kept copy is of {copy}, not {row}."
+    )))
 }
 
 /// [`check_snapshot`], with the duplicate-id repair of every way in
 /// ([`crate::flow::fresh_duplicate_ids`], post-C batch 1 F1-F3; the same copy gives the same
-/// ids), and what it did.
+/// ids), and what it did. `taken` gives, for the copy's boxes, the ids of the profile the copy
+/// doesn't put back ([`crate::flow::fresh_ids_against`]; V3b, rv4-S3): a start or connection id
+/// of the copy that one of them has gets a fresh id too, so another input's id is never reused.
 fn check_snapshot_mended(
     snapshot: &InputSnapshot,
+    taken: &dyn Fn(&[Element]) -> HashSet<String>,
 ) -> Result<(Vec<Element>, Input, crate::flow::FreshIds)> {
     let wrap = |e: GremlinError| match e {
         GremlinError::Profile(_) => e,
@@ -794,7 +819,13 @@ fn check_snapshot_mended(
     }
     let mut node = node;
     profile_xml::canonical_ids(&mut node);
-    let fresh = crate::flow::fresh_duplicate_ids(std::slice::from_mut(&mut node), &mut library);
+    let mut fresh = crate::flow::fresh_duplicate_ids(std::slice::from_mut(&mut node), &mut library);
+    let held = taken(&library);
+    let against =
+        crate::flow::fresh_ids_against(std::slice::from_mut(&mut node), &mut library, &held);
+    fresh.count += against.count;
+    fresh.starts.extend(against.starts);
+    fresh.boxes.extend(against.boxes);
     let input = parse_input(&node, |id| {
         library.iter().any(|a| a.attribute("id") == Some(id))
     })

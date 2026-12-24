@@ -1,0 +1,4 @@
+{"kind": "control.hardware", "device": "OSC", "direction": "source", "inputs": [
+ {"uid": "aaaa0000000000000000000000000001", "type": "button", "id": 1, "label": "/a", "mode": "button"},
+ {"uid": "aaaa0000000000000000000000000002", "type": "button", "id": 1, "label": "/b", "mode": "button"},
+ {"uid": "aaaa0000000000000000000000000003", "type": "button", "id": 2, "label": "/c", "mode": "button"}]}

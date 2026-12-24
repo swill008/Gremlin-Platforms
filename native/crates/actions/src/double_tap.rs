@@ -11,9 +11,7 @@ use gremlin_core::event::{Event, InputValue, ModeType, Value};
 use gremlin_core::profile_xml::Element;
 use gremlin_core::run_scope::{ActionTimer, AtStop};
 use gremlin_core::sync::lock;
-use gremlin_core::wiring::{
-    Action, ActionContext, ActionFactory, ActionProperty, BoxIndex, BuildContext,
-};
+use gremlin_core::wiring::{Action, ActionContext, ActionFactory, BoxIndex, BuildContext};
 
 use crate::tempo::{
     pulse, read_activation, required_float, required_text, seconds, send, sequence_value, Held,
@@ -220,14 +218,16 @@ impl Inner {
         pulse(self.from, in_timer, "single", &event, &value, ctx);
     }
 
-    /// Back to the start, the single then the double connections get the event. What the tap
-    /// held (`held`, read before the event) stays held by its source until that source's
-    /// release lets it go ([`LeftHeld`]).
+    /// Back to the start, the single then the double connections get the event of `source`.
+    /// What the tap held (`held`, read before the event) stays held by its source until that
+    /// source's release lets it go, and so does what any press that resets it sends here
+    /// ([`LeftHeld::reset`]).
     fn reset_fsm(
         &mut self,
         held: Option<Held>,
+        source: u64,
         event: &Event,
-        value: &mut Value,
+        value: &Value,
         ctx: &mut ActionContext<'_>,
     ) {
         log::warn!(target: "event", "DoubleTap: Resetting due to invalid FSM transition.");
@@ -235,16 +235,8 @@ impl Inner {
             timer.cancel();
         }
         self.state = State::Neutral;
-        if let Some(held) = held {
-            self.left.keep(held);
-        }
-        // The release that would end a press here may have been dropped (a Pause), so the
-        // press only sets the buttons: no hold that nothing would end.
-        let from = self.from;
-        ctx.with_property(ActionProperty::OneEnd, |ctx| {
-            send(ctx, from, false, "single", event, value);
-            send(ctx, from, false, "double", event, value);
-        });
+        self.left
+            .reset(held, source, &["single", "double"], event, value, ctx);
     }
 }
 
@@ -300,7 +292,7 @@ impl Action for DoubleTap {
         }
         let step = if pressed { Step::Press } else { Step::Release };
         if !inner.perform(me, step, Some((event, &mut *value)), ctx) {
-            inner.reset_fsm(held, event, value, ctx);
+            inner.reset_fsm(held, source, event, value, ctx);
         }
         true
     }

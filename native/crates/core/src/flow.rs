@@ -21,9 +21,9 @@ pub use graph::{FlowGraph, Holder};
 pub use items::{chip_id, free_id, gate_id, is_drawn_only, item_of, Gate, GatePlaces, Item};
 pub use places::{strip_places, strip_places_text};
 pub use xml::{
-    add_connection, connections_of, for_each_id, fresh_duplicate_ids, fresh_ids_line,
-    fresh_repeated_connection_ids, gate_places_of, lane_of, move_connection, place_of,
-    remap_box_names, remap_ids, remove_connection, set_gate_places, set_lane, set_place,
+    add_connection, connections_of, for_each_id, fresh_duplicate_ids, fresh_ids_against,
+    fresh_ids_line, fresh_repeated_connection_ids, gate_places_of, lane_of, move_connection,
+    place_of, remap_box_names, remap_ids, remove_connection, set_gate_places, set_lane, set_place,
     settings_of, with_settings, FreshIds,
 };
 

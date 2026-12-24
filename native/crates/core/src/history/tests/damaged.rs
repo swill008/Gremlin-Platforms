@@ -197,3 +197,169 @@ fn a_kept_copy_only_an_unread_line_names_stays() {
     );
     let _ = std::fs::remove_dir_all(dir);
 }
+
+/// A whole-profile entry whose "after" side holds `text`, for the profile `profiles/seed.xml`.
+fn whole_profile_entry(h: &History, text: &str) -> String {
+    h.record(
+        "profile",
+        "Saved seed.xml",
+        serde_json::json!({"profile": "profiles/seed.xml", "profileName": "seed.xml"}),
+        Value::Null,
+        serde_json::json!({"packed": crate::stores::history_pack_text(text)}),
+        "save",
+    )
+}
+
+/// Post-C batch 2 (Q3c's HP2 and HP3; the lead: "A whole-profile copy the program can't open is
+/// not written. Restore refuses with the reason, instead of writing it and telling the user to
+/// open it."): a kept profile cut short, and one marked version "17.0", are not written, and the
+/// Restore says why in the words File › Load Profile uses. Old code: both were written as
+/// "Written as ... Open it with File › Load Profile.", and neither opened.
+#[test]
+fn a_whole_profile_copy_the_program_cant_open_is_not_written() {
+    let (h, host, dir, _) = setup(FakeHost::default());
+    for (text, reason) in [
+        (
+            include_str!("../testdata/q3c_hp2_snapshot_cut_short.xml"),
+            crate::profile_model::ProfileModel::load_python(
+                include_str!("../testdata/q3c_hp2_snapshot_cut_short.xml"),
+                None,
+                &Default::default(),
+            )
+            .expect_err("the kept text doesn't open")
+            .to_string(),
+        ),
+        // V3c (the lead): the reader's whole reason, as File › Load Profile gives it.
+        (
+            include_str!("../testdata/q3c_hp3_snapshot_version_17_0.xml"),
+            "A setting isn't a number: '17.0' isn't a whole number".to_owned(),
+        ),
+    ] {
+        let id = whole_profile_entry(&h, text);
+        let r = h.restore(&id, "after", false);
+        assert!(!r.ok, "{r:?}");
+        assert_eq!(r.message, format!("It couldn't be restored: {reason}"));
+        assert!(lock(&host.written).is_empty(), "nothing is written");
+    }
+    let _ = std::fs::remove_dir_all(dir);
+}
+
+/// The control: a kept profile that opens is written, as before.
+#[test]
+fn a_whole_profile_copy_that_opens_is_written() {
+    let (h, host, dir, _) = setup(FakeHost::default());
+    let text = include_str!("../testdata/q3c_h_open_profile.xml");
+    let id = whole_profile_entry(&h, text);
+    let r = h.restore(&id, "after", false);
+    assert!(r.ok, "{r:?}");
+    assert!(r.message.starts_with("Written as "), "{}", r.message);
+    assert_eq!(lock(&host.written).len(), 1);
+    assert_eq!(lock(&host.written)[0].1, text);
+    let _ = std::fs::remove_dir_all(dir);
+}
+
+/// V3b (rv4-N3; the lead: "one refusal sentence, not two stacked; keep the reader's own
+/// reason"): Q3c's HP1 (a version 17 body marked 16, which the converter leaves alone by its
+/// shape) is refused in one sentence, the reader's own reason after "It couldn't be restored:".
+/// Old code: "It couldn't be restored: The profile can't be used: This file says ...".
+#[test]
+fn a_refused_whole_profile_copy_says_one_refusal_with_the_readers_own_reason() {
+    let (h, host, dir, _) = setup(FakeHost::default());
+    let id = whole_profile_entry(
+        &h,
+        include_str!("../testdata/q3c_hp1_snapshot_v17_marked_16.xml"),
+    );
+    let r = h.restore(&id, "after", false);
+    assert!(!r.ok, "{r:?}");
+    assert_eq!(
+        r.message,
+        "It couldn't be restored: This file says version 16 but is already in the new layout."
+    );
+    assert!(lock(&host.written).is_empty(), "nothing is written");
+    let _ = std::fs::remove_dir_all(dir);
+}
+
+/// A profile that opens, with a Startup Mode that isn't a mode and a mode listed twice: Open
+/// writes a line to the system log for each.
+const OPENS_WITH_LINES: &str = "<profile version=\"17\"><inputs/><settings><startup-mode>\
+V3b not a mode</startup-mode><macro-default-delay>0.05</macro-default-delay></settings>\
+<library/><modes><mode>Default</mode><mode>V3b twice</mode><mode>V3b twice</mode></modes>\
+</profile>";
+
+/// The system log's lines that hold `text` (the process log; only distinctive text).
+fn log_lines_with(text: &str) -> usize {
+    crate::log::tests::test_log()
+        .lines()
+        .iter()
+        .filter(|l| l.contains(text))
+        .count()
+}
+
+/// V3b (rv4-N7): the Restore's check reads the copy only to see whether it opens, so the
+/// system log doesn't get Open's lines for it; the copy is written. The control: opening the
+/// same text writes them. Old code: the Restore wrote "Startup Mode 'V3b not a mode' isn't a
+/// mode of this profile; ..." and "The mode 'V3b twice' is listed more than once; ...".
+#[test]
+fn the_restore_check_writes_no_open_lines_to_the_log() {
+    let _ = crate::log::tests::test_log();
+    let (h, host, dir, _) = setup(FakeHost::default());
+    let id = whole_profile_entry(&h, OPENS_WITH_LINES);
+    let r = h.restore(&id, "after", false);
+    assert!(r.ok, "{r:?}");
+    assert_eq!(lock(&host.written).len(), 1);
+    assert_eq!(log_lines_with("V3b not a mode"), 0);
+    assert_eq!(log_lines_with("'V3b twice' is listed more than once"), 0);
+    let opened = crate::profile_model::ProfileModel::load_python(
+        OPENS_WITH_LINES,
+        None,
+        &Default::default(),
+    )
+    .unwrap();
+    assert_eq!(
+        opened.load_warnings().len(),
+        2,
+        "{:?}",
+        opened.load_warnings()
+    );
+    assert_eq!(log_lines_with("V3b not a mode"), 1);
+    assert_eq!(log_lines_with("'V3b twice' is listed more than once"), 1);
+    let _ = std::fs::remove_dir_all(dir);
+}
+
+/// V3b (rv4-N8): a group whose whole-profile part is refused stops there; the parts before it
+/// stay restored, and the message says what they did before the refusal. Old code: only the
+/// refusal was said, and the settings part's "Settings restored." was dropped.
+#[test]
+fn a_group_stopped_by_a_refused_profile_part_still_says_what_the_earlier_parts_did() {
+    let (h, host, dir, _) = setup(FakeHost::default());
+    let token = h.begin_group("Saved two things", "profile", None);
+    h.record(
+        "settings",
+        "Changed an option",
+        serde_json::json!({"keys": ["a/b/c"]}),
+        serde_json::json!({"a/b/c": 1}),
+        serde_json::json!({"a/b/c": 2}),
+        "save",
+    );
+    whole_profile_entry(
+        &h,
+        include_str!("../testdata/q3c_hp1_snapshot_v17_marked_16.xml"),
+    );
+    h.end_group(&token);
+    let group = h.entries(None)[0].clone();
+    assert_eq!(str_of(&group, "kind"), "group");
+    let r = h.restore(str_of(&group, "id"), "after", false);
+    assert!(!r.ok, "{r:?}");
+    assert_eq!(
+        r.message,
+        "Settings restored. It couldn't be restored: This file says version 16 but is already \
+         in the new layout."
+    );
+    assert!(
+        lock(&host.calls).iter().any(|c| c == "set a/b/c=2"),
+        "{:?}",
+        lock(&host.calls)
+    );
+    assert!(lock(&host.written).is_empty());
+    let _ = std::fs::remove_dir_all(dir);
+}

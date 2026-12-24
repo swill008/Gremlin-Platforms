@@ -1414,7 +1414,7 @@ Test mode: sends an OSC message the Send OSC action's way {target, address, args
 
 ### outputs.held
 
-The keys and mouse buttons the running profile holds down now.
+The keys, mouse buttons and vJoy buttons the running profile holds down now.
 
 - MCP tool: `gremlin_outputs_held`
 - Example: `gremlin-ctl call outputs.held`
