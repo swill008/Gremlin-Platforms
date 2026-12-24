@@ -266,3 +266,40 @@ fn an_import_lands_below_a_tall_box_as_it_is_drawn() {
         moved[0]
     );
 }
+
+/// 16 S99, S340 (LEAD ADDENDUM 1; the Opus check's B1): while Snap to Grid is on, a new binding is
+/// laid out on the grid: the picked control's pending box is drawn on the grid, and the binding
+/// made from it is drawn there too, not on the next free row off the grid. Fails on 1b01602e2: the
+/// first layout wasn't told the grid, so the binding jumped from the pending box's point.
+#[test]
+fn a_new_binding_lands_where_its_pending_box_was_drawn_on_the_grid() {
+    use super::tests_values::STICK;
+    let env = env();
+    let mut ed = editor(&env);
+    env.with(|m| m.set_new_item_grid(Some(8)));
+    assert_eq!(ed.show_control(STICK, "button 3", "Combat"), "");
+    let chart = parsed(&ed.chart_json());
+    let pending = chart["bindings"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .find(|b| b["pending"] == true)
+        .map(|b| b["place"].clone())
+        .unwrap_or_else(|| panic!("{chart}"));
+    let (x, y) = (
+        pending["x"].as_i64().unwrap(),
+        pending["y"].as_i64().unwrap(),
+    );
+    assert_eq!(
+        (x % 8, y % 8),
+        (0, 0),
+        "the pending box is on the grid: {pending}"
+    );
+    let made = parsed(&ed.add_binding(STICK, "button 3", "Combat", "", ""));
+    let start = made["binding"]
+        .as_str()
+        .unwrap_or_else(|| panic!("{made}"))
+        .to_owned();
+    let at = drawn_at(&ed, &start);
+    assert_eq!((i64::from(at.x), i64::from(at.y)), (x, y), "{pending}");
+}

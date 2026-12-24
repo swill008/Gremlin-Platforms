@@ -55,6 +55,7 @@ fn laid_with(profile: &Profile, placed: &HashMap<BoxId, Place>) -> Laid {
         lanes: &lanes,
         heights: &HashMap::new(),
         central: &[],
+        grid: None,
     })
 }
 
@@ -77,6 +78,7 @@ fn tidy_with(
         lanes: &lanes,
         heights: &HashMap::new(),
         central: &[],
+        grid: None,
     };
     tidy(&input, which)
 }
@@ -328,6 +330,7 @@ fn a_view_of_one_control_draws_its_unplaced_boxes_where_everything_does() {
         lanes: &lanes,
         heights: &HashMap::new(),
         central: &[],
+        grid: None,
     });
     let mut ids: Vec<&str> = one.places.keys().map(String::as_str).collect();
     ids.sort_unstable();
@@ -380,6 +383,7 @@ fn a_hover_picture_draws_placed_and_unplaced_boxes_in_one_frame() {
         lanes: &lanes,
         heights: &HashMap::new(),
         central: &[],
+        grid: None,
     };
     let hover = lay_out(&input);
     assert_eq!(hover.places["s3"], world.places["s3"]);

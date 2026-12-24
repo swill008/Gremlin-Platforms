@@ -94,6 +94,7 @@ impl Chart {
             lanes: &self.lanes,
             heights: &self.heights,
             central: &[],
+            grid: None,
         }
     }
 

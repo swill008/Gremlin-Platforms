@@ -97,6 +97,10 @@ pub struct LayoutInput<'a> {
     /// LEAD ADDENDUM 3 answer 2 a), each its place and size ([`central::joined_rects`]): new
     /// items, Tidy and imports keep off them, and [`Laid::next_row`] counts them.
     pub central: &'a [(Place, Size)],
+    /// The grid a new block with no place starts on (16 S99, S340: the profile's
+    /// `new_item_grid`, Snap to Grid; None: off): its first row's point is rounded up to it
+    /// ([`snap_up`]), as [`Laid::next_row`] gives it.
+    pub grid: Option<i32>,
 }
 
 /// What the chart shows.
@@ -355,9 +359,20 @@ pub const TOP: i32 = 24;
 /// One path for every view: the view of everything laid out, then only what `input.shown` shows
 /// kept ([`keep_shown`]).
 pub fn lay_out(input: &LayoutInput) -> Laid {
-    let mut laid = lay_out_everything(input, arrange::Start::BelowAll).0;
+    lay_out_views(input).0
+}
+
+/// [`lay_out`], and the view of everything it was made from when `input.shown` is another view
+/// (None for the view of everything itself): what the view leaves out is laid out too, so the
+/// places it first gave every item can be kept (16 S99: laid out once), not only the shown ones.
+pub fn lay_out_views(input: &LayoutInput) -> (Laid, Option<Laid>) {
+    let everything = lay_out_everything(input, arrange::Start::BelowAll).0;
+    if input.shown == Shown::Everything {
+        return (everything, None);
+    }
+    let mut laid = everything.clone();
     keep_shown(&mut laid, input);
-    laid
+    (laid, Some(everything))
 }
 
 /// [`lay_out`] with the blocks whose control box has no place laid out from `at` down as Tidy
@@ -381,6 +396,7 @@ fn lay_out_everything(input: &LayoutInput, from: arrange::Start) -> (Laid, Vec<B
         lanes: input.lanes,
         heights: input.heights,
         central: input.central,
+        grid: input.grid,
     };
     let modes = lanes::shown_modes(&everything);
     let plan = order::plan(&everything, &modes);
@@ -497,6 +513,7 @@ pub fn tidy(input: &LayoutInput, which: Option<&[&str]>) -> Vec<(BoxId, Place)> 
         lanes: input.lanes,
         heights: input.heights,
         central: input.central,
+        grid: input.grid,
     };
     let (laid, order) = lay_out_everything(&fresh, arrange::Start::At(anchor));
     let named = |id: &str| which.is_none_or(|ids| ids.contains(&id)) && tidied(id);
@@ -630,6 +647,7 @@ pub fn loop_backs_of(graph: &FlowGraph) -> HashSet<ConnectionId> {
         lanes: &lanes,
         heights: &heights,
         central: &[],
+        grid: None,
     };
     let mode = lanes::ShownMode {
         mode: String::new(),

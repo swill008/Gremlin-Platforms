@@ -88,6 +88,7 @@ impl ProfileModel {
             lanes: &lanes,
             heights: self.drawn_heights(),
             central: &central,
+            grid: self.new_item_grid(),
         };
         let items: Vec<Arriving> = arriving.iter().map(|(_, a)| a.clone()).collect();
         let by = flow_layout::arrival_shift(&target, &items, self.new_item_grid());

@@ -199,23 +199,24 @@ pub fn kept_places(model: &ProfileModel) -> HashMap<String, Place> {
 #[cfg(test)]
 pub fn lay_out(model: &ProfileModel, view: &View) -> (FlowGraph, Laid) {
     let graph = FlowGraph::of(model.document());
-    let laid = lay_out_graph(model, view, &graph, &HashMap::new());
+    let laid = lay_out_graph(model, view, &graph, &HashMap::new()).0;
     (graph, laid)
 }
 
 /// The layout of `graph`, each box as tall as `heights` says (16 S324; a box not named is
-/// `BOX.h`): a block's row step is its tallest box plus the gap.
+/// `BOX.h`): a block's row step is its tallest box plus the gap. With it the view of everything
+/// it was made from, for another view (`flow_layout::lay_out_views`).
 fn lay_out_graph(
     model: &ProfileModel,
     view: &View,
     graph: &FlowGraph,
     heights: &HashMap<String, i32>,
-) -> Laid {
+) -> (Laid, Option<Laid>) {
     let doc = model.document();
     let placed = kept_places(model);
     let lanes = flow_layout::lanes_of(doc);
     let central = flow_layout::central::joined_rects(graph, doc);
-    flow_layout::lay_out(&LayoutInput {
+    flow_layout::lay_out_views(&LayoutInput {
         graph,
         modes: model.mode_list(),
         shown: shown_of(doc, view),
@@ -223,6 +224,7 @@ fn lay_out_graph(
         lanes: &lanes,
         heights,
         central: &central,
+        grid: model.new_item_grid(),
     })
 }
 
@@ -570,7 +572,7 @@ pub fn build_with(
     let names = Names::new(doc, known.facts());
     let mut lines = lines_of_boxes(&graph, &names, known);
     let heights: HashMap<String, i32> = lines.iter().map(|(id, (_, h))| (id.clone(), *h)).collect();
-    let mut laid = lay_out_graph(model, view, &graph, &heights);
+    let (mut laid, everything) = lay_out_graph(model, view, &graph, &heights);
     // 16 S70-S75 (the central box): the gates drawn once, and while paused the Pause column.
     let central = central_json::build(model, &graph, &mut laid, &names, known);
     let usage = known.facts();
@@ -593,9 +595,31 @@ pub fn build_with(
                 h: height,
             },
         ));
-        if !saved.contains_key(id) && !first.contains_key(id) {
+        if everything.is_none() && !saved.contains_key(id) && !first.contains_key(id) {
             if let Some(kept) = laid.saved_place(id, *place) {
                 fresh.push((id.clone(), kept));
+            }
+        }
+    }
+    // Laid out once (16 S99): in the view of one control, every item the view of everything laid
+    // out, shown or not, keeps the place it was given, so what the view leaves out doesn't move
+    // when the shown items get theirs (D-16-NO-BANDS: one layout).
+    if let Some(all) = &everything {
+        let mut ids: Vec<(&String, &Place)> = all.places.iter().collect();
+        ids.sort_by(|a, b| a.0.cmp(b.0));
+        for (id, place) in ids {
+            if !saved.contains_key(id) && !first.contains_key(id) {
+                if let Some(kept) = all.saved_place(id, *place) {
+                    fresh.push((id.clone(), kept));
+                }
+            }
+        }
+        for group in &all.modes {
+            let id = flow::chip_id(&group.mode);
+            if let Some(place) = group.inherited_place {
+                if !saved.contains_key(&id) && !first.contains_key(&id) {
+                    fresh.push((id, place));
+                }
             }
         }
     }
@@ -603,12 +627,11 @@ pub fn build_with(
     // 16 S63, S99 (D-16-NO-BANDS): where a picked control with no binding waits, the next free
     // row below everything (the view of everything's, as its binding will be laid out), made only
     // when one is drawn (the view of one control).
-    let next_row_once = std::cell::OnceCell::new();
     let next_row = || {
-        *next_row_once.get_or_init(|| {
-            lay_out_graph(model, &View::Everything, &graph, &heights)
-                .next_row(model.new_item_grid())
-        })
+        everything
+            .as_ref()
+            .unwrap_or(&laid)
+            .next_row(model.new_item_grid())
     };
     // 16 S69, D-16-NO-BANDS: a control box shows its mode's name when the profile has 2+ modes.
     let tagged = model.mode_list().len() > 1;
@@ -701,7 +724,7 @@ pub fn build_with(
             entry["inherited"]["id"] = json!(id);
             entry["inherited"]["place"] = place_json(place);
             entry["inherited"]["tag"] = json!(tag);
-            if !saved.contains_key(&id) && !first.contains_key(&id) {
+            if everything.is_none() && !saved.contains_key(&id) && !first.contains_key(&id) {
                 fresh.push((id.clone(), place));
             }
             drawn.insert(id.clone());

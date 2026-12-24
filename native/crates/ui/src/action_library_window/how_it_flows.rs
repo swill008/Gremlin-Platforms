@@ -73,6 +73,7 @@ pub fn how_it_flows(flow: &SavedFlow, facts: &dyn UsageFacts) -> Value {
             lanes: &lanes,
             heights: &Default::default(),
             central: &[],
+            grid: None,
         },
         Place { x: LEFT, y: TOP },
     );

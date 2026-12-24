@@ -29,8 +29,8 @@ use std::collections::{HashMap, HashSet};
 use super::lanes::{control_text_of, ShownMode};
 use super::order::{Block, Plan};
 use super::{
-    gate_home, Align, Distribute, Laid, LayoutInput, Member, ModeGroup, Size, BOX, CHIP, COLUMN,
-    GATES, LEFT, ROW, TOP, UNDER_ROW,
+    gate_home, snap_up, Align, Distribute, Laid, LayoutInput, Member, ModeGroup, Size, BOX, CHIP,
+    COLUMN, GATES, LEFT, ROW, TOP, UNDER_ROW,
 };
 use crate::flow::{self, BoxId, Gate, Item, Place};
 
@@ -137,12 +137,16 @@ pub(super) fn place(
             at.y = at.y.saturating_add(ROW);
         }
         gap_due = true;
+        // The first layout's next free row, on the grid while Snap to Grid is on (16 S99, S340).
         let origin = |sheet: &Sheet, cursor: Option<Place>| match cursor {
             Some(at) => at,
-            None => Place {
-                x: LEFT,
-                y: sheet.taken.next_y(),
-            },
+            None => snap_up(
+                Place {
+                    x: LEFT,
+                    y: sheet.taken.next_y(),
+                },
+                input.grid,
+            ),
         };
         if chip_due {
             let at = origin(&sheet, cursor);

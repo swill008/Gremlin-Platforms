@@ -52,6 +52,7 @@ fn next_free_row(profile: &ProfileModel) -> i32 {
         lanes: &lanes,
         heights: &Default::default(),
         central: &[],
+        grid: None,
     });
     laid.next_row(None).y
 }

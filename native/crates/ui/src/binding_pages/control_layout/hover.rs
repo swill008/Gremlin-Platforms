@@ -58,6 +58,7 @@ impl<'a> PictureSource<'a> {
             lanes: &lanes,
             heights: &heights,
             central: &central,
+            grid: None,
         });
         Self {
             profile,
@@ -93,6 +94,7 @@ impl<'a> PictureSource<'a> {
             lanes: &self.lanes,
             heights: &self.heights,
             central: &[],
+            grid: None,
         };
         let mut laid = self.everything.clone();
         keep_shown(&mut laid, &input);

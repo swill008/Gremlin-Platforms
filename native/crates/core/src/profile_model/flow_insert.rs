@@ -340,6 +340,7 @@ impl ProfileModel {
             lanes: &lanes,
             heights: &Default::default(),
             central: &flow_layout::central::joined_rects(&graph, &self.doc),
+            grid: self.new_item_grid(),
         });
         let drawn = *laid.places.get(id)?;
         laid.saved_place(id, drawn)

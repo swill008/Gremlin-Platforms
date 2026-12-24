@@ -121,6 +121,7 @@ impl Chart {
             lanes: &self.lanes,
             heights: &HashMap::new(),
             central: &[],
+            grid: None,
         })
     }
 

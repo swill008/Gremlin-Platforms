@@ -1021,6 +1021,7 @@ impl FlowEditor {
                 lanes: &lanes,
                 heights: &heights,
                 central: &central,
+                grid: m.new_item_grid(),
             };
             let ids: Option<Vec<&str>> = which
                 .as_ref()
