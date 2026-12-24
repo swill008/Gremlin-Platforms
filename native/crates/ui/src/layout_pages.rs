@@ -13,7 +13,7 @@ use std::sync::{Arc, RwLock};
 
 use crate::backends::hardware_layout::{AnnouncedInputs, RustHardwareBackend};
 use crate::backends::keyboard_layout::RustKeyboardBackend;
-use crate::backends::layout_profile::{PaneModels, RustLayoutProfile};
+use crate::backends::layout_profile::RustLayoutProfile;
 use crate::backends::logical_layout::RustLogicalBackend;
 use crate::backends::osc_layout::{Notices, RustOscBackend};
 use crate::binding_pages::qt_base::{EventQueue, LayoutHost};
@@ -42,8 +42,7 @@ pub struct OscMade {
     pub host: Arc<dyn LayoutHost>,
 }
 
-/// What the program makes for a new page model (each on the main thread, one per model: the
-/// pane's draft is the page's own).
+/// What the program makes for a new page model (each on the main thread, one per model).
 pub trait LayoutPageMakers: Send + Sync {
     /// `queue` is the model's event queue, `inputs` its announced input indices.
     fn hardware(&self, queue: EventQueue, inputs: AnnouncedInputs) -> HardwareMade;
@@ -68,23 +67,4 @@ pub fn uninstall() {
 /// The installed makers; `None` (logged by the model) before the program installs them.
 pub fn makers() -> Option<Arc<dyn LayoutPageMakers>> {
     MAKERS.read().unwrap_or_else(|e| e.into_inner()).clone()
-}
-
-/// The pane's `InputItemModel` over a draft of the open profile (QML-PROFILE's model), a child
-/// of the page model; dropped with `deleteLater()` (`make_pane_model` /
-/// `drop_pane_model`).
-pub struct QtPaneModels;
-
-impl PaneModels for QtPaneModels {
-    fn make(&self, page_model: usize, draft: gremlin_core::profile_model::DraftId) -> usize {
-        crate::profile_qml_model::new_input_item(
-            page_model,
-            gremlin_core::profile_model::library_ops::ItemRef::Draft(draft),
-            0,
-        )
-    }
-
-    fn drop_model(&self, pane: usize) {
-        crate::action_editor_models::delete_later(pane);
-    }
 }

@@ -5,7 +5,7 @@
 //! properties and slots are the base's ([`crate::control_layout_model`]); this object adds the
 //! page's `liveIndex` role, `stamp` and `stampChanged`, `followInput`, `kindAt`, `valueAt`,
 //! `addMany`, `setAxisMode`, `setAxisScale`, `setInverted`, `hardware` and `setLinks`. The rules
-//! are [`LogicalPage`] over [`PyLogical`]; the contract is in [`crate::binding_pages::qt_base`].
+//! are [`LogicalPage`] over [`RustLogicalBackend`]; the contract is in [`crate::binding_pages::qt_base`].
 //!
 //! The program connects its signals to the new model when the page backend is made (the
 //! factory installed with `set_logical_layout_backend`) and
@@ -164,6 +164,9 @@ impl QtSink for LogicalSink<'_> {
     fn data_changed(&mut self, first: usize, last: usize) {
         self.base.data_changed(first, last);
     }
+    fn data_changed_roles(&mut self, first: usize, last: usize, roles: &[i32]) {
+        self.base.data_changed_roles(first, last, roles);
+    }
     fn begin_reset(&mut self) {
         self.base.begin_reset();
     }
@@ -188,15 +191,6 @@ impl QtSink for LogicalSink<'_> {
     }
     fn notify(&mut self, title: &str, text: &str) {
         self.base.notify(title, text);
-    }
-    fn actions_changed(&mut self) {
-        self.base.actions_changed();
-    }
-    fn make_pane_model(&mut self) -> usize {
-        self.base.make_pane_model()
-    }
-    fn drop_pane_model(&mut self, model: usize) {
-        self.base.drop_pane_model(model);
     }
 }
 

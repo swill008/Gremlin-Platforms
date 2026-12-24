@@ -3,9 +3,7 @@
 // src/control_layout_model.rs); defined in src/binding_pages.cpp.
 #pragma once
 
-#include <QtCore/QObject>
 #include <QtCore/QString>
-#include <cstddef>
 
 class ControlLayoutModel;
 
@@ -18,9 +16,6 @@ bool gremlin_ui_layout_emit(ControlLayoutModel& model, const QString& name);
 // false when it has none.
 bool gremlin_ui_layout_emit_text(ControlLayoutModel& model, const QString& name,
                                  const QString& text);
-
-// The QObject* at `address` (0: none).
-QObject* gremlin_ui_layout_pane(std::size_t address);
 
 // Lists a page model (the base's `install`) so the program's change notices reach it at once.
 void gremlin_ui_layout_register(const ControlLayoutModel& model);

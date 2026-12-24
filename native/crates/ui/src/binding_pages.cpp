@@ -28,11 +28,6 @@ bool gremlin_ui_layout_emit_text(ControlLayoutModel& model, const QString& name,
                                      Q_ARG(QString, text));
 }
 
-QObject* gremlin_ui_layout_pane(std::size_t address)
-{
-    return reinterpret_cast<QObject*>(address);
-}
-
 namespace {
 std::mutex g_models_lock;
 
