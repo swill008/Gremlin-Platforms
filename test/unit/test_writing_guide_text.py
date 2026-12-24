@@ -245,3 +245,78 @@ def test_log_files_window_says_show_opens_file_explorer() -> None:
     text = text.replace("\r\n", "\n")
     assert "Show opens File Explorer with the file selected." in text
     assert "Show opens a file." not in text
+
+
+# ---- Words the glossary retired (after-checkpoint questions 36 and 37) ----------
+# The checks above skip text inside quotes (on-screen text quoted from the program), so
+# a retired word on the chip, or quoted in Help and What's New, needs its own check.
+
+
+def _text(rel: str) -> str:
+    return (_ROOT / rel).read_text(encoding="utf-8").replace("\r\n", "\n")
+
+
+def test_the_unplugged_device_chip_reads_not_connected() -> None:
+    """Glossary row 69: Not connected ("Unplugged" is in its Instead-of list). The
+    row's tool tip sentence ("Not plugged in. Last seen ...") stays."""
+    chip = _text("qml/LiveLogTraceList.qml")
+    assert 'text: "Not connected"' in chip
+    assert 'text: "not plugged in"' not in chip
+    help_text = _text("qml/help/tools_live_log.js")
+    assert "marked <b>Not connected</b>" in help_text
+    assert "marked <b>not plugged in</b>" not in help_text
+    draft = _text("release-notes/DRAFT-next.md")
+    assert 'with a "Not connected" chip' in draft
+    assert 'a "not plugged in" chip' not in draft
+
+
+# "click" is for a step in Help only; a tool tip, an about: line and a release note
+# say select. These lines wait for the user's wording or belong to other owners; an
+# entry goes when its line is reworded (the test after this one fails if it is stale).
+_WAITS = "question 37 a): the wording waits for the user"
+_OTHER = "not among question 37's four places: another owner's file"
+_CLICK_PENDING: dict[tuple[str, str], str] = {
+    ("qml/DialogSaveDiagnostics.qml", "The heading clicked"): _WAITS,
+    ("release-notes/DRAFT-next.md", "Clicks now reach the right row"): _WAITS,
+    ("qml/DeviceMapColorPopup.qml", "a click outside closes"): _OTHER,
+    ("qml/DeviceMapOptionsWindow.qml", "when you click elsewhere"): _OTHER,
+    ("qml/ShortcutsWindow.qml", "when you click elsewhere"): _OTHER,
+    ("qml/SidePanel.qml", "when you click the map"): _OTHER,
+    ("qml/OscPage.qml", "as a click does"): _OTHER,
+}
+_CLICK = re.compile(r"\bclick(?:s|ed|ing)?\b", re.IGNORECASE)
+_TIP_OR_ABOUT = re.compile(r"\b(?:ToolTip\.text|about)\s*:")
+
+
+def _click_lines() -> list[tuple[str, str]]:
+    """(file, line) for every QML tool tip or about: line and every line of the draft
+    release notes that has a click word."""
+    found: list[tuple[str, str]] = []
+    for path in sorted((_ROOT / "qml").rglob("*.qml")):
+        rel = path.relative_to(_ROOT).as_posix()
+        for line in _text(rel).splitlines():
+            if _TIP_OR_ABOUT.search(line) and _CLICK.search(line):
+                found.append((rel, line.strip()))
+    for line in _text("release-notes/DRAFT-next.md").splitlines():
+        if _CLICK.search(line):
+            found.append(("release-notes/DRAFT-next.md", line.strip()))
+    return found
+
+
+def test_click_is_not_used_in_tool_tips_about_lines_and_release_notes() -> None:
+    fails = [
+        f"{rel}: {line[:140]}"
+        for rel, line in _click_lines()
+        if not any(f == rel and sub in line for (f, sub) in _CLICK_PENDING)
+    ]
+    assert not fails, "click (the glossary says select):\n" + "\n".join(fails)
+
+
+def test_every_pending_click_line_still_exists() -> None:
+    lines = _click_lines()
+    stale = [
+        key
+        for key in _CLICK_PENDING
+        if not any(key[0] == rel and key[1] in line for rel, line in lines)
+    ]
+    assert not stale, f"reworded already, remove from _CLICK_PENDING: {stale}"

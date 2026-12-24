@@ -148,7 +148,8 @@ pub(super) fn folder_writable(dir: &Path) -> Writable {
 }
 
 /// What the administrator line looks at (named by its subject, never by a state: the line
-/// is ok for a normal user and for an administrator alike).
+/// is ok for a normal user and for an administrator alike; it is a Warning only when the
+/// answer could not be read).
 pub(super) const ADMIN_CHECK: &str = "Administrator rights";
 
 /// "logs" as a name starts: "Logs".
@@ -205,18 +206,23 @@ pub(super) fn evaluate(facts: &AccessFacts) -> Vec<CheckResult> {
 
 /// The administrator line.
 pub(super) fn elevated_row(elevated: Option<bool>) -> CheckResult {
-    let (detail, fix) = match elevated {
+    let (outcome, detail, fix) = match elevated {
         Some(true) => (
+            Outcome::Ok,
             "The program runs as administrator. Files it makes may belong to the administrator account.",
             "",
         ),
-        Some(false) => ("The program runs as a normal user.", ""),
-        None => ("Whether the program runs as administrator could not be read.", ""),
+        Some(false) => (Outcome::Ok, "The program runs as a normal user.", ""),
+        None => (
+            Outcome::Warning,
+            "Whether the program runs as administrator could not be read.",
+            "Restart the program; if it stays, report it.",
+        ),
     };
     row(
         "access",
         ADMIN_CHECK,
-        Outcome::Ok,
+        outcome,
         detail,
         fix,
         "the program's own process",

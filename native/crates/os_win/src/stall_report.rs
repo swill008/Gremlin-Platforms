@@ -18,14 +18,16 @@
 //! a lock runs while it is stopped. The old `faulthandler` stacks of every thread were interpreter
 //! frames; the Rust program has none, so [`thread_stacks_block`] gives one native sample of
 //! every thread in the process instead (frames named by the nearest function their module
-//! exports).
+//! exports). A module's headers, export table and unwind table are read with
+//! ReadProcessMemory, never through a pointer, as it may be unloaded while its frames are
+//! walked or named.
 //!
 //! Lock owners (01 S243, test builds only): built with `gremlin_core`'s `lock-owners` switch,
 //! [`thread_stacks_block`] ends with the threads that wait for the program's own lock, the lock,
 //! where each waits and the thread holding it (`gremlin_core::sync::lock_waits`, read after
 //! every thread is resumed). A release build keeps no lock records, so the block is never there.
 
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::collections::{BTreeMap, HashMap};
 use std::ffi::c_void;
 use std::sync::{Condvar, Mutex, PoisonError};
@@ -441,10 +443,64 @@ unsafe extern "system" fn read_memory(
     true.into()
 }
 
+thread_local! {
+    /// The function-table entry last handed to dbghelp, a copy (begin, end, unwind data):
+    /// dbghelp reads it before it asks again, as with its own SymFunctionTableAccess64 buffer,
+    /// and the module it came from may be unloaded meanwhile.
+    static WALK_ENTRY: Cell<[u32; 3]> = const { Cell::new([0; 3]) };
+}
+
+/// A function-table entry's three words from its 12 bytes.
+fn entry_words(bytes: &[u8]) -> [u32; 3] {
+    let words = u32s(bytes);
+    [0, 1, 2].map(|i| words.get(i).copied().unwrap_or(0))
+}
+
+/// The unwind entry of `address` in the image at `base`, found in its exception table through
+/// [`peek_bytes`] the way RtlLookupFunctionEntry finds it (an entry whose unwind data has the
+/// low bit set points to the entry to use).
+fn image_function_entry(base: usize, address: u64) -> Option<[u32; 3]> {
+    let (rva, size) = data_directory(image_headers(base)?, 3)?;
+    let target = u32::try_from(address.checked_sub(base as u64)?).ok()?;
+    let entry = |at: usize| peek_bytes(at, 12).map(|b| entry_words(&b));
+    let (mut low, mut high) = (0usize, size / 12);
+    while low < high {
+        let mid = low + (high - low) / 2;
+        let [begin, end, unwind] = entry(base + rva + 12 * mid)?;
+        if target < begin {
+            high = mid;
+        } else if target >= end {
+            low = mid + 1;
+        } else if unwind & 1 != 0 {
+            return entry(base + (unwind & !1) as usize);
+        } else {
+            return Some([begin, end, unwind]);
+        }
+    }
+    None
+}
+
 unsafe extern "system" fn function_table(_process: HANDLE, address: u64) -> *mut c_void {
-    let mut base = 0u64;
-    // SAFETY: a lookup in the loaded modules' unwind tables.
-    unsafe { RtlLookupFunctionEntry(address, &mut base, None) }.cast()
+    let base = module_of(address);
+    let found = if base != 0 {
+        image_function_entry(base, address)
+    } else {
+        // Code outside any image (a JIT's own table): looked up by Windows, copied out.
+        let mut image = 0u64;
+        // SAFETY: a lookup in the process's unwind tables.
+        let entry = unsafe { RtlLookupFunctionEntry(address, &mut image, None) };
+        (!entry.is_null())
+            .then(|| peek_bytes(entry as usize, 12))
+            .flatten()
+            .map(|b| entry_words(&b))
+    };
+    match found {
+        Some(copy) => WALK_ENTRY.with(|e| {
+            e.set(copy);
+            e.as_ptr().cast()
+        }),
+        None => std::ptr::null_mut(),
+    }
 }
 
 unsafe extern "system" fn module_base(_process: HANDLE, address: u64) -> u64 {
@@ -517,9 +573,66 @@ impl ExportCache {
     }
 }
 
-fn read<T: Copy>(address: usize) -> T {
-    // SAFETY: only called on addresses inside a loaded module's headers and export table.
-    unsafe { std::ptr::read_unaligned(address as *const T) }
+/// `len` bytes of this process at `address`; None when any of them can't be read. A module is
+/// only ever read this way, never through a pointer: another thread may unload it while a
+/// sample is walked or named, and ReadProcessMemory then fails where a plain read faults.
+/// Windows' wait-chain call loads user32.dll and frees it again on every read; in a process
+/// that has no window code of its own (the VM's `wait_chain_threads` test, 2026-12-23) a stack
+/// sample beside such a read named frames of a module that was gone a moment later, and the
+/// read of its export names faulted (0xC0000005; `tests/stack_sample_unload.rs`).
+fn peek_bytes(address: usize, len: usize) -> Option<Vec<u8>> {
+    let mut bytes = vec![0u8; len];
+    let mut got = 0usize;
+    // SAFETY: a read of this process into a buffer of `len` bytes; an unreadable range gives
+    // an error, not a fault.
+    let ok = unsafe {
+        ReadProcessMemory(
+            GetCurrentProcess(),
+            address as *const c_void,
+            bytes.as_mut_ptr().cast(),
+            len,
+            Some(&mut got),
+        )
+    };
+    (ok.is_ok() && got == len).then_some(bytes)
+}
+
+fn peek_u16(address: usize) -> Option<u16> {
+    peek_bytes(address, 2).map(|b| u16::from_le_bytes([b[0], b[1]]))
+}
+
+fn peek_u32(address: usize) -> Option<u32> {
+    peek_bytes(address, 4).map(|b| u32::from_le_bytes([b[0], b[1], b[2], b[3]]))
+}
+
+fn u32s(bytes: &[u8]) -> Vec<u32> {
+    bytes
+        .as_chunks::<4>()
+        .0
+        .iter()
+        .map(|b| u32::from_le_bytes(*b))
+        .collect()
+}
+
+/// The most functions or names read from one export table (ordinals are 16 bits).
+const EXPORTS_MAX: usize = 0x1_0000;
+/// The longest export name read.
+const EXPORT_NAME_MAX: usize = 256;
+const PAGE: usize = 0x1000;
+
+/// The address of a 64-bit image's NT headers at `base`; None for anything else.
+fn image_headers(base: usize) -> Option<usize> {
+    if peek_u16(base)? != 0x5A4D {
+        return None;
+    }
+    let nt = base + peek_u32(base + 0x3C)? as usize;
+    (peek_u32(nt)? == 0x4550 && peek_u16(nt + 24)? == 0x20B).then_some(nt)
+}
+
+/// `(rva, size)` of data directory `index` of the image whose NT headers are at `nt`.
+fn data_directory(nt: usize, index: usize) -> Option<(usize, usize)> {
+    let at = nt + 24 + 112 + 8 * index;
+    Some((peek_u32(at)? as usize, peek_u32(at + 4)? as usize))
 }
 
 /// `(file name, sorted export addresses, their names)` of the module at `base`, parsed from its
@@ -528,9 +641,11 @@ fn module_exports(cache: &mut ExportCache, base: usize) -> &Exports {
     cache.0.entry(base).or_insert_with(|| read_exports(base))
 }
 
+/// The module's file name and exports; no exports when its table can't be read (the module was
+/// unloaded meanwhile: its frames are then `module+0xoff`).
 fn read_exports(base: usize) -> Exports {
     let mut buf = [0u16; 520];
-    // SAFETY: `base` came from the loader.
+    // SAFETY: `base` came from the loader; an unloaded one gives 0.
     let n = unsafe { GetModuleFileNameW(Some(HMODULE(base as *mut c_void)), &mut buf) } as usize;
     let full = String::from_utf16_lossy(&buf[..n.min(buf.len())]);
     let name = if n == 0 {
@@ -538,50 +653,77 @@ fn read_exports(base: usize) -> Exports {
     } else {
         full.rsplit(['\\', '/']).next().unwrap_or(&full).to_owned()
     };
-    let mut pairs: Vec<(u64, String)> = Vec::new();
-    let nt = read::<u32>(base + 0x3C) as usize;
-    if read::<u16>(base) == 0x5A4D
-        && read::<u32>(base + nt) == 0x4550
-        && read::<u16>(base + nt + 24) == 0x20B
-    {
-        let exp_rva = read::<u32>(base + nt + 24 + 112) as usize;
-        let exp_size = read::<u32>(base + nt + 24 + 116) as usize;
-        if exp_rva != 0 {
-            let ordinal_base = read::<u32>(base + exp_rva + 16);
-            let n_funcs = read::<u32>(base + exp_rva + 20) as usize;
-            let n_names = read::<u32>(base + exp_rva + 24) as usize;
-            let funcs = read::<u32>(base + exp_rva + 28) as usize;
-            let name_rvas = read::<u32>(base + exp_rva + 32) as usize;
-            let ords = read::<u32>(base + exp_rva + 36) as usize;
-            let mut by_index: HashMap<usize, String> = HashMap::new();
-            for i in 0..n_names {
-                let index = read::<u16>(base + ords + 2 * i) as usize;
-                let at = base + read::<u32>(base + name_rvas + 4 * i) as usize;
-                let mut text = Vec::new();
-                for k in 0..256 {
-                    let b = read::<u8>(at + k);
-                    if b == 0 {
-                        break;
-                    }
-                    text.push(b);
-                }
-                by_index.insert(index, String::from_utf8_lossy(&text).into_owned());
-            }
-            for i in 0..n_funcs {
-                let rva = read::<u32>(base + funcs + 4 * i) as usize;
-                // forwarders point into the export table: skip them
-                if rva != 0 && !(exp_rva..exp_rva + exp_size).contains(&rva) {
-                    let label = by_index
-                        .remove(&i)
-                        .unwrap_or_else(|| format!("#{}", u64::from(ordinal_base) + i as u64));
-                    pairs.push(((base + rva) as u64, label));
-                }
-            }
-            pairs.sort();
-        }
-    }
+    let mut pairs = export_pairs(base).unwrap_or_default();
+    pairs.sort();
     let (addrs, names): (Vec<u64>, Vec<String>) = pairs.into_iter().unzip();
     (name, addrs, names)
+}
+
+/// The export table of the image at `base` as `(address, name)`, read through [`peek_bytes`];
+/// None when any part of it can't be read.
+fn export_pairs(base: usize) -> Option<Vec<(u64, String)>> {
+    let (exp_rva, exp_size) = data_directory(image_headers(base)?, 0)?;
+    if exp_rva == 0 {
+        return Some(Vec::new());
+    }
+    let dir = base + exp_rva;
+    let ordinal_base = peek_u32(dir + 16)?;
+    let n_funcs = (peek_u32(dir + 20)? as usize).min(EXPORTS_MAX);
+    let n_names = (peek_u32(dir + 24)? as usize).min(EXPORTS_MAX);
+    let funcs = u32s(&peek_bytes(
+        base + peek_u32(dir + 28)? as usize,
+        4 * n_funcs,
+    )?);
+    let name_rvas = u32s(&peek_bytes(
+        base + peek_u32(dir + 32)? as usize,
+        4 * n_names,
+    )?);
+    let ords = peek_bytes(base + peek_u32(dir + 36)? as usize, 2 * n_names)?;
+    // The names are in the export data in every linked image: one read for all of them.
+    let block = peek_bytes(dir, exp_size).unwrap_or_default();
+    let mut by_index: HashMap<usize, String> = HashMap::new();
+    for (rva, index) in name_rvas.iter().zip(ords.as_chunks::<2>().0) {
+        let rva = *rva as usize;
+        let from_block = rva
+            .checked_sub(exp_rva)
+            .and_then(|start| block.get(start..))
+            .map(|rest| &rest[..rest.len().min(EXPORT_NAME_MAX)])
+            .and_then(|rest| rest.iter().position(|b| *b == 0).map(|end| &rest[..end]));
+        let text = match from_block {
+            Some(text) => String::from_utf8_lossy(text).into_owned(),
+            None => export_name(base + rva)?,
+        };
+        by_index.insert(usize::from(u16::from_le_bytes(*index)), text);
+    }
+    let mut pairs = Vec::new();
+    for (i, rva) in funcs.iter().enumerate() {
+        let rva = *rva as usize;
+        // forwarders point into the export table: skip them
+        if rva != 0 && !(exp_rva..exp_rva + exp_size).contains(&rva) {
+            let label = by_index
+                .remove(&i)
+                .unwrap_or_else(|| format!("#{}", u64::from(ordinal_base) + i as u64));
+            pairs.push(((base + rva) as u64, label));
+        }
+    }
+    Some(pairs)
+}
+
+/// The export name at `at` (at most [`EXPORT_NAME_MAX`] bytes), read a page at a time.
+fn export_name(at: usize) -> Option<String> {
+    let mut text = Vec::new();
+    let mut next = at;
+    while text.len() < EXPORT_NAME_MAX {
+        let room = (PAGE - next % PAGE).min(EXPORT_NAME_MAX - text.len());
+        let chunk = peek_bytes(next, room)?;
+        if let Some(end) = chunk.iter().position(|b| *b == 0) {
+            text.extend_from_slice(&chunk[..end]);
+            break;
+        }
+        text.extend_from_slice(&chunk);
+        next += room;
+    }
+    Some(String::from_utf8_lossy(&text).into_owned())
 }
 
 /// `module!nearest_export+0xoff` for a code address in this process.
@@ -934,6 +1076,76 @@ mod tests {
         let second = module_exports(&mut cache, base) as *const Exports;
         assert_eq!(first, second, "a second lookup must borrow, not copy");
         assert_eq!(cache.len(), 1);
+    }
+
+    /// The address of `name` exported by the loaded module `module`.
+    fn export_of(module: windows::core::PCWSTR, name: windows::core::PCSTR) -> u64 {
+        use windows::Win32::System::LibraryLoader::{GetModuleHandleW, GetProcAddress};
+        // SAFETY: lookups by name in a loaded module.
+        unsafe {
+            GetModuleHandleW(module)
+                .ok()
+                .and_then(|m| GetProcAddress(m, name))
+        }
+        .map_or(0, |f| f as usize as u64)
+    }
+
+    #[test]
+    fn exports_read_through_read_process_memory_name_a_function() {
+        let at = export_of(
+            windows::core::w!("ntdll.dll"),
+            windows::core::s!("RtlLookupFunctionEntry"),
+        );
+        assert_ne!(at, 0);
+        let named = name_address(&mut ExportCache::new(), at + 4);
+        assert!(named.ends_with("!RtlLookupFunctionEntry+0x4"), "{named}");
+        assert!(
+            named.to_ascii_lowercase().starts_with("ntdll.dll!"),
+            "{named}"
+        );
+    }
+
+    #[test]
+    fn a_module_that_is_gone_reads_as_no_exports_not_a_fault() {
+        use windows::Win32::System::Memory::{
+            VirtualAlloc, VirtualFree, MEM_RELEASE, MEM_RESERVE, PAGE_NOACCESS,
+        };
+        // SAFETY: a region reserved and let go at once: its address is not mapped after.
+        let gone = unsafe {
+            let at = VirtualAlloc(None, 0x1_0000, MEM_RESERVE, PAGE_NOACCESS);
+            assert!(!at.is_null());
+            VirtualFree(at, 0, MEM_RELEASE).unwrap();
+            at as usize
+        };
+        let (name, addrs, names) = read_exports(gone);
+        assert_eq!(name, format!("0x{gone:x}"));
+        assert!(addrs.is_empty() && names.is_empty());
+        assert_eq!(image_function_entry(gone, gone as u64 + 0x10), None);
+    }
+
+    #[test]
+    fn the_unwind_entry_read_is_the_one_windows_finds() {
+        let ntdll = export_of(windows::core::w!("ntdll.dll"), windows::core::s!("NtClose"));
+        let here = the_unwind_entry_read_is_the_one_windows_finds as *const () as usize as u64;
+        for at in [here, here + 8, ntdll, ntdll + 4] {
+            let mut image = 0u64;
+            // SAFETY: a lookup of loaded code; the entry is read at once.
+            let windows = unsafe {
+                let e = RtlLookupFunctionEntry(at, &mut image, None);
+                assert!(!e.is_null(), "{at:#x}");
+                [
+                    (*e).BeginAddress,
+                    (*e).EndAddress,
+                    (*e).Anonymous.UnwindData,
+                ]
+            };
+            assert_eq!(image as usize, module_of(at));
+            assert_eq!(
+                image_function_entry(module_of(at), at),
+                Some(windows),
+                "{at:#x}"
+            );
+        }
     }
 
     #[test]

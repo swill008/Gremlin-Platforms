@@ -3,6 +3,10 @@
 //! The scrub of Save Diagnostics (01 S132, S240): the user's name and folders replaced by
 //! placeholders in the zip's texts and file names. Moved out of `diagnostics.rs` (the file
 //! size rule); the placeholders themselves stay in [`super`].
+//!
+//! Limit: a path is split on `\`, `/` only. A percent-encoded one (`C%3A%5CUsers%5C...`) is not
+//! scrubbed and the privacy check does not read it either: no writer of such a line was found
+//! (after-checkpoint question 2 a; 01 S132 lists the forms that are read).
 
 use gremlin_core::pytext;
 use windows::core::{GUID, HSTRING};

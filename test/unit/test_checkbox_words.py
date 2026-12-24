@@ -428,6 +428,9 @@ def test_matcher_allows_the_permitted_forms() -> None:
         'user: "needs a run"',
         "never `needs a run`",
         "the profile is running",
+        # Approved verb phrases (glossary row 253, user 2026-12-23, question 39 a).
+        "Start the profile first.",
+        "The profile must be running. Stop the profile to change it.",
     ):
         assert find_words(text) == [], text
 

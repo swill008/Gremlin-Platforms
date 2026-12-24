@@ -9,8 +9,8 @@
 //!   lines that still hold the Windows user name, the computer name, an email address, a
 //!   network address, text that looks like a serial number, or a full path outside the folders
 //!   the program replaces and outside the folders in `allowed` (the program's install folder,
-//!   the Windows folder and Program Files; setting 33 a). It only reports: nothing is changed
-//!   (setting 18 a). The matched text is kept in [`Finding::text`] for the dialog's "first few
+//!   the Windows folder, Program Files, `C:\Users\Public` and `C:\ProgramData`; setting 33 a). It
+//!   only reports: nothing is changed (setting 18 a). The matched text is kept in [`Finding::text`] for the dialog's "first few
 //!   lines"; [`PrivacyReport::to_json`] (the `support.bundle` answer) never holds it
 //!   (setting 34 a).
 //!
@@ -108,8 +108,9 @@ fn swap(text: &str, computer: &[String], repl: &str) -> String {
     text
 }
 
-/// The folders whose paths are not findings: the program's install folder, the Windows folder
-/// and Program Files.
+/// The folders whose paths are not findings: the program's install folder, the Windows folder,
+/// Program Files, and the two shared folders `C:\Users\Public` and `C:\ProgramData`, which hold
+/// nothing of the user's (01 S240).
 pub fn allowed_folders() -> Vec<PathBuf> {
     let mut list: Vec<PathBuf> = Vec::new();
     if let Some(dir) = std::env::current_exe()
@@ -124,6 +125,8 @@ pub fn allowed_folders() -> Vec<PathBuf> {
         "ProgramFiles",
         "ProgramFiles(x86)",
         "ProgramW6432",
+        "PUBLIC",
+        "ProgramData",
     ] {
         if let Some(value) = std::env::var_os(var).filter(|v| !v.is_empty()) {
             list.push(PathBuf::from(value));
@@ -403,8 +406,9 @@ fn email_hits(line: &[char], out: &mut Vec<Kind>) {
     }
 }
 
-/// True when a word that ends in "version" stands anywhere earlier on the line, in any case: a dotted
-/// number after it is a version (as in "Version of our file: 1.0.0.0"), not an address.
+/// True when a word that ends in "version" stands earlier on the line, in any case, with no other
+/// dotted number between it and `start`: the first dotted number after the word is a version (as in
+/// "Version of our file: 1.0.0.0"), a later one is read as an address (01 S240).
 fn version_earlier(line: &[char], start: usize) -> bool {
     let original: String = line[..start].iter().collect();
     let before = original.to_ascii_lowercase();
@@ -429,11 +433,20 @@ fn version_earlier(line: &[char], start: usize) -> bool {
             || original[at..].starts_with('V')
             || matches!(lead.as_str(), "file" | "product" | "driver");
         if edge_after && names_version {
-            return true;
+            let word_end = original[..at + 7].chars().count();
+            if !has_dotted_number(&line[word_end..start]) {
+                return true;
+            }
         }
         from = at + 7;
     }
     false
+}
+
+/// True when `text` holds a dotted number: a `.` with a digit on each side (`1.2`, `10.0.0.1`).
+fn has_dotted_number(text: &[char]) -> bool {
+    text.windows(3)
+        .any(|w| w[0].is_ascii_digit() && w[1] == '.' && w[2].is_ascii_digit())
 }
 
 /// True when the word just before `start` (past spaces, `:` or `=`) is a version word such as

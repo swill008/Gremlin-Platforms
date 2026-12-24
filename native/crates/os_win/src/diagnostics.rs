@@ -86,6 +86,10 @@ pub const USER_IN_NAMES: &str = "(user)";
 /// A log bigger than this goes in as its last part only.
 pub const MAX_LOG_BYTES: u64 = 8 * 1024 * 1024;
 pub const FAILURE_LEAD: &str = "Diagnostics not saved.";
+/// What the save says when its worker failed inside (a panic) and the zip's folder was fine:
+/// [`failure_text`] says "couldn't be written", which would be false (after-checkpoint question
+/// 26). Only the save worker's panic guard uses it.
+pub const SAVE_PANIC_TEXT: &str = "The zip couldn't be made (see the log).";
 /// The Input Tester's files in `<data>\tester` (D-02-INPUT-TESTER addendum item 5).
 pub const TESTER_FILES: [&str; 4] = ["tester.log", "tester.log.1", "expected.json", "result.json"];
 const FALLBACK: &str = "the zip couldn't be written there";
@@ -1070,6 +1074,8 @@ pub(crate) fn pending(plan: &Plan) -> Result<(Vec<Pending>, Dumps), WriteError> 
         list: Vec::new(),
     };
     let mut dumps: Dumps = Vec::new();
+    // The zip names of the logs found on disk now.
+    let mut present: Vec<String> = Vec::new();
     out.text("versions.json", &dumps_indent2(&plan.versions));
     if plan.has("devices") {
         out.text("devices.json", &dumps_indent2(&plan.devices));
@@ -1095,6 +1101,7 @@ pub(crate) fn pending(plan: &Plan) -> Result<(Vec<Pending>, Dumps), WriteError> 
         paths.sort_by_key(|p| windows_lower(&file_name(p)));
         for path in paths.iter().filter(|p| p.is_file()) {
             let name = file_name(path);
+            present.push(clean_name(plan, &format!("logs/{name}")));
             if is_dump(path) {
                 let bytes = std::fs::metadata(path).map_or(0, |m| m.len());
                 dumps.push((clean_name(plan, &name), bytes));
@@ -1105,6 +1112,24 @@ pub(crate) fn pending(plan: &Plan) -> Result<(Vec<Pending>, Dumps), WriteError> 
                 &format!("logs/{name}.not-read.txt"),
                 path,
             );
+        }
+    }
+    // A chosen log that is no longer on disk (deleted or rotated away after the list) leaves a
+    // note in the same style as an unreadable one (after-checkpoint question 22). Only the logs
+    // folder's files are named `logs/...`: the texts made now have no folder.
+    if let Some(chosen) = plan.only_files.as_ref().filter(|_| plan.has("logs")) {
+        for name in chosen
+            .iter()
+            .filter(|n| n.starts_with("logs/") && !n.ends_with(".not-read.txt"))
+            .filter(|n| !present.contains(n))
+        {
+            out.list.push(Pending {
+                name: clean_name(plan, &format!("{name}.not-read.txt")),
+                source: Source::Text(format!(
+                    "{} was gone when the zip was made.",
+                    name.trim_start_matches("logs/")
+                )),
+            });
         }
     }
     if let Some(tester) = plan.tester.as_ref().filter(|_| plan.has("logs")) {

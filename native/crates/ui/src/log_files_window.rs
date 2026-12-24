@@ -219,10 +219,10 @@ fn row(group: Group, file: Found, copy: bool) -> FileRow {
 }
 
 /// Sorts what the program found into the window's groups (01 S250): program records first
-/// (kept), then the logs written now, their older copies (with crash.log's and the
-/// `-before-` copies made by hand), the crash dumps, and the other log files of the logs
-/// folder (a file that isn't a log is not listed); then the Input Tester's log and its copies
-/// from its own folder. It reads the folders: it runs in a [`Job`], never on the window's
+/// (kept), then the logs written now, their older copies (with crash.log's), the crash dumps,
+/// and the other log files of the logs folder (a log made by hand, such as a `-before-` copy,
+/// is one of them; a file that isn't a log is not listed); then the Input Tester's log and its
+/// copies from its own folder. It reads the folders: it runs in a [`Job`], never on the window's
 /// thread.
 pub fn classify(env: &dyn LogFilesEnv) -> Vec<FileRow> {
     let logs = env.logs_dir();
@@ -240,9 +240,7 @@ pub fn classify(env: &dyn LogFilesEnv) -> Vec<FileRow> {
             Group::Records
         } else if live.contains(&path) {
             Group::InUse
-        } else if copies.contains(&path)
-            || (file.name.to_lowercase().contains("-before-") && is_log_name(&file.name))
-        {
+        } else if copies.contains(&path) {
             Group::Older
         } else if is_dump(&file.name) {
             Group::Dumps
@@ -716,12 +714,12 @@ impl LogFiles {
         self.failed = !failures.is_empty();
         self.message = if failures.is_empty() {
             format!(
-                "{} moved to the Recycle Bin.",
+                "{} went to the Recycle Bin.",
                 plural(moved, "file", "files")
             )
         } else {
             format!(
-                "{} moved to the Recycle Bin. Not moved: {}.",
+                "{} went to the Recycle Bin. Not moved: {}.",
                 plural(moved, "file", "files"),
                 failures.join("; ")
             )

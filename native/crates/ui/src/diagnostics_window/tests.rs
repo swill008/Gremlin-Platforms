@@ -231,6 +231,7 @@ fn quick_listing() -> tree::Listing {
             fixed: false,
             files: Vec::new(),
             open: false,
+            note: None,
         }],
         pending: vec!["exports".to_owned()],
         ..tree::Listing::default()

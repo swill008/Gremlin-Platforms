@@ -25,6 +25,7 @@ fn file(name: &str, kind: &str, modified: &str, bytes: u64) -> TreeFile {
         },
         older: kind.starts_with("Older") || name.contains("-before-"),
         estimated: false,
+        capped: false,
         selected: false,
         at: None,
     }
@@ -37,6 +38,7 @@ fn part(id: &str, label: &str, files: Vec<TreeFile>) -> TreePart {
         fixed: false,
         files,
         open: false,
+        note: None,
     }
 }
 
@@ -339,4 +341,78 @@ fn a_file_shows_its_name_after_its_parts_folder() {
     );
     assert_eq!(shown_name("logs", "tester/tester.log"), "tester/tester.log");
     assert_eq!(shown_name("logs", "state.txt"), "state.txt");
+}
+
+/// 01 S251 (question 24): equal sizes list by name A to Z whichever way the Size heading
+/// sorts. Fails on the old code: ascending listed equal sizes Z to A.
+#[test]
+fn equal_sizes_keep_name_order_in_both_directions() {
+    let mut listing = picture();
+    listing.parts[1].files = vec![
+        file("b.log", "Log", "", 5 * KB),
+        file("a.log", "Log", "", 5 * KB),
+        file("c.log", "Log", "", 9 * KB),
+    ];
+    listing.suggested.clear();
+    let mut tree = waiting();
+    tree.set_listing(listing);
+    let names = |tree: &Tree| -> Vec<String> {
+        json(tree)["parts"][1]["files"]
+            .as_array()
+            .expect("files")
+            .iter()
+            .map(|f| f["name"].as_str().expect("name").to_owned())
+            .collect()
+    };
+    // Size starts biggest first (descending): c, then the pair A to Z.
+    assert_eq!(tree.sort(), (Column::Size, true));
+    assert_eq!(names(&tree), ["c.log", "a.log", "b.log"]);
+    tree.sort_by(Column::Size);
+    assert_eq!(tree.sort(), (Column::Size, false));
+    assert_eq!(names(&tree), ["a.log", "b.log", "c.log"]);
+}
+
+/// 01 S251 (question 20): a log cut at the cap says "last 8 MB" in its Size cell, in place of
+/// its size; the other rows show their sizes. Fails on the old code: `TreeFile` had no
+/// `capped`, and the cell read "8.0 MB".
+#[test]
+fn a_capped_row_says_last_8_mb_in_its_size_cell() {
+    let mut listing = picture();
+    let mut big = file("big.log", "Log", "", 8 * MB);
+    big.capped = true;
+    listing.parts[1].files = vec![big, file("small.log", "Log", "", 3 * KB)];
+    listing.suggested.clear();
+    let mut tree = waiting();
+    tree.set_listing(listing);
+    let shown = json(&tree);
+    let files = shown["parts"][1]["files"].as_array().expect("files");
+    let size_of = |name: &str| {
+        files
+            .iter()
+            .find(|f| f["name"] == name)
+            .map(|f| f["size"].as_str().expect("size").to_owned())
+    };
+    assert_eq!(size_of("big.log").as_deref(), Some("last 8 MB"));
+    assert_eq!(size_of("small.log").as_deref(), Some("3 KB"));
+}
+
+/// 01 S251, S252 (question 23 a): a part whose files couldn't be listed shows its note where
+/// the size goes, and the other parts stay selectable and can be saved. Fails on the old code:
+/// the whole listing failed, so nothing could be selected or saved.
+#[test]
+fn a_part_with_a_note_shows_it_and_the_other_parts_stay_selectable() {
+    let mut listing = picture();
+    listing.parts[1].files.clear();
+    listing.parts[1].note = Some("the logs folder couldn't be read (access is denied)".to_owned());
+    let mut tree = waiting();
+    tree.set_listing(listing);
+    let shown = json(&tree);
+    let note = "the logs folder couldn't be read (access is denied)";
+    assert_eq!(shown["parts"][1]["size"], note);
+    assert_eq!(shown["parts"][1]["note"], note);
+    assert_eq!(shown["parts"][0]["note"], Value::Null);
+    // Another part's file can be chosen and saved.
+    tree.select_none();
+    assert!(tree.select_part("settings", true));
+    assert!(tree.can_save());
 }

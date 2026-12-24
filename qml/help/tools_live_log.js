@@ -113,7 +113,7 @@ function topics() {
                 + "<li><b>Find</b>, <b>Show</b> (<b>All</b> or <b>Warnings</b>) and <b>Points</b> narrow the view. <b>Points</b> shows a count, such as \"Points: 18 of 19\", and \"Points: All\" when nothing is hidden. Hold the pointer over it to read which points are hidden.</li>"
                 + "<li>The list of sticks on the left is wide enough to show every name. Drag its right edge to change its width, which the program remembers.</li>"
                 + "<li>Choose the fold control to fold the list away to a small tab at the left edge of the trace view. The trace then uses the full width. Click the tab to open the list again.</li>"
-                + "<li>Below the sticks that are plugged in, the list shows sticks that aren't plugged in but still have trace settings. They are grayed and marked <b>not plugged in</b>, and a tool tip gives the last time the program saw each one.</li>"
+                + "<li>Below the sticks that are plugged in, the list shows sticks that aren't plugged in but still have trace settings. They are grayed and marked <b>Not connected</b>, and a tool tip gives the last time the program saw each one.</li>"
                 + "<li>Clear their checkboxes to remove them. A stick leaves the list when every setting for it is cleared.</li>"
                 + "<li>The notes of a heading, such as \"(calls, changes, sticks not hidden)\", are in its tool tip, so the names stay short.</li>"
                 + "<li>The list of trace lines has its own scroll bar, in a lane of its own beside the lines.</li>"

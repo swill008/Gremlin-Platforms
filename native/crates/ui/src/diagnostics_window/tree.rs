@@ -47,6 +47,9 @@ pub struct TreeFile {
     pub older: bool,
     /// The size is a guess (the window pictures are taken only when the zip is written).
     pub estimated: bool,
+    /// A log longer than the cap: the zip holds only its last 8 MB, so the Size cell says so
+    /// (the zip owner's `FileRow.capped`).
+    pub capped: bool,
     pub selected: bool,
     /// A file on disk: its modified time as listed (the zip owner's `FileRow.at`).
     pub at: Option<std::time::SystemTime>,
@@ -62,6 +65,9 @@ pub struct TreePart {
     pub files: Vec<TreeFile>,
     /// Its files show under it.
     pub open: bool,
+    /// Why its files couldn't be listed (the logs folder can't be read); shown at the part's
+    /// right where the size goes. The other parts stay selectable and can be saved.
+    pub note: Option<String>,
 }
 
 /// Whether a part's files are all, some or none selected: its checkbox shows a check, a dash
@@ -219,6 +225,7 @@ impl Tree {
                     fixed: p.fixed,
                     files: Vec::new(),
                     open: false,
+                    note: None,
                 })
                 .collect(),
             suggested: BTreeSet::new(),
@@ -405,11 +412,20 @@ impl Tree {
 
     fn compare(&self, a: &TreeFile, b: &TreeFile) -> Ordering {
         let by_name = || a.name.to_lowercase().cmp(&b.name.to_lowercase());
+        if self.column == Column::Size {
+            // Only the size turns round; equal sizes stay A to Z either way (01 S251).
+            let size = a.bytes.cmp(&b.bytes);
+            let size = if self.descending {
+                size.reverse()
+            } else {
+                size
+            };
+            return size.then_with(by_name);
+        }
         let order = match self.column {
             Column::Name => by_name(),
             Column::Type => a.kind.cmp(&b.kind).then_with(by_name),
-            Column::Date => a.modified.cmp(&b.modified).then_with(by_name),
-            Column::Size => a.bytes.cmp(&b.bytes).then_with(|| by_name().reverse()),
+            _ => a.modified.cmp(&b.modified).then_with(by_name),
         };
         if self.descending {
             order.reverse()
@@ -503,6 +519,9 @@ impl Tree {
         if !self.listed || self.pending.contains(&part.id) {
             return "...".to_owned();
         }
+        if let Some(note) = &part.note {
+            return note.clone();
+        }
         let whole: u64 = part.files.iter().map(|f| f.bytes).sum();
         if part.files.iter().any(|f| f.estimated) {
             return estimate_text(whole);
@@ -522,7 +541,12 @@ impl Tree {
     }
 
     fn file_size_text(file: &TreeFile) -> String {
-        if file.estimated {
+        if file.capped {
+            format!(
+                "last {} MB",
+                gremlin_os_win::diagnostics::MAX_LOG_BYTES / MB
+            )
+        } else if file.estimated {
             estimate_text(file.bytes)
         } else {
             bytes_text(file.bytes)
@@ -559,6 +583,7 @@ impl Tree {
                     "open": p.open,
                     "mark": Tree::mark(p).key(),
                     "size": self.part_size_text(p),
+                    "note": p.note,
                     "files": files,
                 })
             })
