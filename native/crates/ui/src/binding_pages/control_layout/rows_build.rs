@@ -57,9 +57,12 @@ impl<P: Page> ControlLayout<P> {
             None => self.page.scan(real.as_ref()),
         };
         let leaves = self.page.leaves(real.as_ref());
+        // A binding is one start of the control in the shown mode (16 S123, S116), however many
+        // actions its path holds: "Bindings [n]" and the group counts count starts, not leaves.
+        let starts = real.as_ref().map_or(0, |r| self.page.start_count(r));
         Details {
-            binding_count: leaves.len() as i64,
-            starts: real.as_ref().map_or(0, |r| self.page.start_count(r)),
+            binding_count: starts as i64,
+            starts,
             action_types: action_types(&leaves),
             output_not_found: !scan.cant.is_empty(),
             other_modes: self.modes_bound(item, others),

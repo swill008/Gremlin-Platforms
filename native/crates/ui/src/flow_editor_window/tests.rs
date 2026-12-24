@@ -380,6 +380,46 @@ fn fits_follows_the_shown_control_and_the_toggle_holds_across_picks() {
     );
 }
 
+/// 16 S156: Plain actions lists its rows under the kind headings in the Add Action Menu's order
+/// (Map to, Axis and Hat, Logic and Timing, Other), with Fits on or off.
+#[test]
+fn plain_actions_rows_come_under_their_headings_with_or_without_fits() {
+    use crate::action_editors::offered::HEADING_ORDER;
+    let env = fake();
+    let mut ed = editor(&env);
+    let order_of = |library: &Value| -> Vec<String> {
+        library["groups"][0]["rows"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|r| r["heading"].as_str().unwrap().to_owned())
+            .collect()
+    };
+    let titles: Vec<&str> = HEADING_ORDER.iter().map(|h| h.title()).collect();
+    for fits_on in [false, true] {
+        if fits_on {
+            ed.show_control(STICK, "button 1", "");
+        }
+        let library = parsed(&ed.library_json());
+        let headings = order_of(&library);
+        assert!(!headings.is_empty());
+        // Every row has a heading, and the headings never go back: each heading's rows are together.
+        let mut seen: Vec<&str> = Vec::new();
+        for h in &headings {
+            assert!(titles.contains(&h.as_str()), "{h}");
+            if seen.last() != Some(&h.as_str()) {
+                assert!(!seen.contains(&h.as_str()), "{h} is split: {headings:?}");
+                seen.push(h);
+            }
+        }
+        let positions: Vec<usize> = seen
+            .iter()
+            .map(|h| titles.iter().position(|t| t == h).unwrap())
+            .collect();
+        assert!(positions.windows(2).all(|w| w[0] < w[1]), "{seen:?}");
+    }
+}
+
 /// 16 S80 (R3): a refused connection is not made, sets `refusal` and makes no step;
 /// `check_connection` gives the same sentence and sets nothing.
 #[test]

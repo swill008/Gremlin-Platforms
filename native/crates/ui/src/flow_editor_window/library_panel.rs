@@ -11,7 +11,7 @@ use gremlin_core::pytext;
 use serde_json::{json, Value};
 
 use super::chart::type_words;
-use crate::action_editors::offered::OfferedKinds;
+use crate::action_editors::offered::{OfferedKinds, HEADING_ORDER};
 
 /// The panel's Find and whether **Fits** was switched off (16 S160; not remembered, S158).
 #[derive(Clone, Debug, Default)]
@@ -50,6 +50,28 @@ pub fn offered_tags(offered: &OfferedKinds) -> Vec<(String, String)> {
     out
 }
 
+/// The kinds offered under their headings (16 S156): Map to, Axis and Hat, Logic and Timing,
+/// Other, each heading's kinds in the Add Action Menu's order. The same with or without Fits.
+pub fn tags_by_heading(offered: &OfferedKinds) -> Vec<(String, String)> {
+    let all = offered_tags(offered);
+    let heading_of = |tag: &str| action_registry::get(tag).map(|d| d.heading);
+    let mut out = Vec::with_capacity(all.len());
+    for heading in HEADING_ORDER {
+        out.extend(
+            all.iter()
+                .filter(|(tag, _)| heading_of(tag) == Some(heading))
+                .cloned(),
+        );
+    }
+    // A kind with no heading of its own is never dropped: it goes last.
+    out.extend(
+        all.iter()
+            .filter(|(tag, _)| heading_of(tag).is_none_or(|h| !HEADING_ORDER.contains(&h)))
+            .cloned(),
+    );
+    out
+}
+
 /// `library_json` (2.1). `fits` is the control **Fits** filters by (None: off, or not one
 /// control shown); `offered` was asked for that control's type (or for every kind).
 pub fn library_json(
@@ -59,7 +81,7 @@ pub fn library_json(
     running: bool,
 ) -> Value {
     let find = pytext::casefold(state.find.trim());
-    let rows: Vec<Value> = offered_tags(offered)
+    let rows: Vec<Value> = tags_by_heading(offered)
         .into_iter()
         .filter_map(|(tag, name)| {
             let declared = action_registry::get(&tag);
