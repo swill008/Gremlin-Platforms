@@ -465,6 +465,7 @@ mod tests {
             virtual_button: None,
             note: String::new(),
             place: None,
+            plugin_command: None,
             connections: to
                 .iter()
                 .zip(1u32..)

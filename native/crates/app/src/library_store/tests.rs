@@ -1204,11 +1204,33 @@ const FLOW_PROFILE: &str = r#"<?xml version="1.0" ?>
 /// input of `device`, its start's place and, point by point and in order, each box with its
 /// kind and place.
 fn flow_shapes(text: &str, device: &str) -> Vec<String> {
-    use gremlin_core::flow::{connections_of, place_of};
+    use gremlin_core::flow::{connections_of, place_of, BoxConnection};
+    use gremlin_core::profile_xml::Profile;
     let profile = gremlin_core::profile_xml::read(text).unwrap();
     let place = |p: Option<gremlin_core::flow::Place>| {
         p.map_or("-".to_owned(), |p| format!("{},{}", p.x, p.y))
     };
+    // Each connection in its order: point, kind, place and, in brackets, where that box leads.
+    fn onward(profile: &Profile, wires: &[BoxConnection], depth: u32) -> String {
+        let shown: Vec<String> = wires
+            .iter()
+            .map(|c| {
+                let boxed = profile.action(&c.to).unwrap();
+                let further = if depth == 0 {
+                    String::from("...")
+                } else {
+                    onward(profile, &connections_of(boxed), depth - 1)
+                };
+                format!(
+                    "{}:{}@{}[{further}]",
+                    c.point,
+                    boxed.attribute("type").unwrap_or_default(),
+                    place_of(boxed).map_or("-".to_owned(), |p| format!("{},{}", p.x, p.y)),
+                )
+            })
+            .collect();
+        shown.join(",")
+    }
     let mut shapes = Vec::new();
     for input in profile
         .inputs
@@ -1216,29 +1238,13 @@ fn flow_shapes(text: &str, device: &str) -> Vec<String> {
         .filter(|i| i.device_id.eq_ignore_ascii_case(device))
     {
         for start in &input.bindings {
-            let leaving: Vec<String> = start
-                .connections
-                .iter()
-                .map(|c| {
-                    let boxed = profile.action(&c.to).unwrap();
-                    let onward: Vec<String> = connections_of(boxed)
-                        .iter()
-                        .map(|c| c.point.clone())
-                        .collect();
-                    format!(
-                        "{}>{}@{}{onward:?}",
-                        c.point,
-                        boxed.attribute("type").unwrap_or_default(),
-                        place(place_of(boxed))
-                    )
-                })
-                .collect();
             shapes.push(format!(
-                "{} {} {} @{} {leaving:?}",
+                "{} {} {} @{} {}",
                 input.input_type,
                 input.input_id,
                 start.behavior,
-                place(start.place)
+                place(start.place),
+                onward(&profile, &start.connections, 8)
             ));
         }
     }

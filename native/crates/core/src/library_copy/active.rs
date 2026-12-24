@@ -184,6 +184,7 @@ impl Copier<'_> {
         let Some((dev, _)) = self.find_setup(setup_key) else {
             return OpResult::fail(NOT_HERE);
         };
+        // ONE-TIME (OT-8): old-layout branch, goes with the converter.
         // A configuration in the old layout is not made active (10 S85): refused before any
         // edit is kept or anything is asked.
         let pack = self.lib.pack_path(setup_key).unwrap_or_default();

@@ -6,6 +6,7 @@
 use super::*;
 use crate::flow::{lane_of, FlowGraph};
 
+/// ONE-TIME (OT-8): the old-layout branch of this function goes with the converter.
 /// Why a configuration can't be read, as the window says it (10 S85, S86; 16 S304): a file in
 /// the old layout gets the program's one sentence alone, so the update window can follow it;
 /// any other reason follows "The configuration couldn't be read: ".
@@ -291,11 +292,13 @@ pub(super) fn inputs_of(profile: &ProfileModel, uid: &str) -> Vec<Input> {
         .collect()
 }
 
-/// The boxes of an input: those its starts reach through their connections, and those only a
+/// The boxes of an input: those its starts reach (`FlowGraph::reach`, the one walk, as
+/// `usages::reached_boxes` does for one start) through their connections, and those only a
 /// lane of its starts holds (04 S14), each once (`graph` is the profile's, made once).
 fn tree_of<'a>(profile: &'a ProfileModel, graph: &FlowGraph, item: &Input) -> Vec<&'a Element> {
     let starts: Vec<&str> = item.bindings.iter().map(|b| b.id.as_str()).collect();
     let mut ids: Vec<String> = graph.reach(&starts);
+    let mut seen: std::collections::HashSet<String> = ids.iter().cloned().collect();
     let held: Vec<&str> = profile
         .library()
         .iter()
@@ -307,7 +310,7 @@ fn tree_of<'a>(profile: &'a ProfileModel, graph: &FlowGraph, item: &Input) -> Ve
         .filter_map(|a| a.attribute("id"))
         .collect();
     for id in graph.reach(&held) {
-        if !ids.contains(&id) {
+        if seen.insert(id.clone()) {
             ids.push(id);
         }
     }
