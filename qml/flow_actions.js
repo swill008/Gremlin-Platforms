@@ -266,7 +266,8 @@ function list(w) {
         a("box.add", "Insert an Action",
           function(args) {
               function add(after) {
-                  var at = _boxPoint(args)
+                  // With "after" the box is connected, so x and y are not used and not asked.
+                  var at = after === "" ? _boxPoint(args) : [-1, -1]
                   return _pointAnswer(w.editor.addBox(String(args.kind), at[0], at[1], after))
               }
               if (args.after === undefined || args.after === null)
