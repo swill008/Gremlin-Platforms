@@ -282,17 +282,31 @@ fn page() -> String {
     fs::read_to_string(&path).unwrap_or_else(|e| panic!("{}: {e}", path.display()))
 }
 
-/// The MCP server's tool lines: `server.py`, `more_tools.py` (the Future rows' tools) and
-/// `bindings_tools.py` (the binding connection tools), which `server.py` imports.
+/// The MCP server's tool lines: `server.py`, the subject files that hold its tools (split by
+/// subject, job 65), `more_tools.py` (the Future rows' tools) and `bindings_tools.py` (the
+/// binding connection tools), which `server.py` imports.
 fn server() -> String {
-    ["server.py", "more_tools.py", "bindings_tools.py"]
-        .iter()
-        .map(|name| {
-            let path = repo().join("tools/gremlin_mcp").join(name);
-            fs::read_to_string(&path).unwrap_or_else(|e| panic!("{}: {e}", path.display()))
-        })
-        .collect::<Vec<_>>()
-        .join("\n")
+    [
+        "server.py",
+        "window_tools.py",
+        "run_trace_tools.py",
+        "profile_tools.py",
+        "device_tools.py",
+        "library_tools.py",
+        "io_tools.py",
+        "plugin_tools.py",
+        "program_tools.py",
+        "diag_tools.py",
+        "more_tools.py",
+        "bindings_tools.py",
+    ]
+    .iter()
+    .map(|name| {
+        let path = repo().join("tools/gremlin_mcp").join(name);
+        fs::read_to_string(&path).unwrap_or_else(|e| panic!("{}: {e}", path.display()))
+    })
+    .collect::<Vec<_>>()
+    .join("\n")
 }
 
 /// The scanner must see the calls that exist today; if it found nothing it would pass every

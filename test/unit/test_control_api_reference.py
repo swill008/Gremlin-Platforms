@@ -131,7 +131,7 @@ def test_the_reference_is_the_generated_one() -> None:
     module = _load()
     expected = module.render(
         _help(),
-        module.SERVER.read_text(encoding="utf-8"),
+        module.server_source(),
         module.SPEC.read_text(encoding="utf-8"),
     )
     actual = module.REFERENCE.read_text(encoding="utf-8")
