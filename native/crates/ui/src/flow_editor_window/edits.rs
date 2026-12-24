@@ -1,0 +1,794 @@
+// SPDX-License-Identifier: GPL-3.0-only
+
+//! The editor's changes to the profile (16 S77-S82, S96, S99-S101, S134, S189-S203; 13
+//! S170-S177): each one named step on the one Undo list ("Add connection Tempo (short) → Smart
+//! Toggle", "Tidy Everything", "Insert Macro"), refused with the model's sentence and no step.
+//! A new box gets its kind's template and its own start through FORMS-A's backend, asked
+//! before the profile's lock (`new_box_env`) and run inside the same step (`start_new_box`).
+
+use std::sync::Arc;
+
+use gremlin_core::action_registry;
+use gremlin_core::event::InputType;
+use gremlin_core::flow::{FlowGraph, Lane, Place, OUT};
+use gremlin_core::flow_layout::{self, Align, Distribute, LayoutInput, BOX};
+use gremlin_core::profile_model::{
+    normalize_uuid, CreateEnv, InputKey, ProfileModel, Refusal, StepKind,
+};
+use serde_json::{json, Value};
+
+use super::chart::{self, box_name, Known, Names};
+use super::library_panel::{doesnt_fit, tag_of_name};
+use super::setup::{control_label, device_name, held_name, parse_control};
+use super::{answer, Dialog, FlowEditor, View, CONTROL_FORM, NO_PROFILE};
+use crate::action_editor_backend::{self, RustEditorBackend};
+use crate::action_editors::offered::{offered_kinds, OfferedKinds};
+
+/// The kinds offered for `input` (None: every kind), in the person's order (16 S135).
+pub(super) fn offered(input: Option<InputType>) -> OfferedKinds {
+    match action_editor_backend::installed() {
+        Some(backend) => backend.offered(input),
+        None => offered_kinds(input, false, &Value::Null),
+    }
+}
+
+/// A new box's template settings, asked before the lock (R7).
+fn new_box_env(
+    backend: Option<&Arc<RustEditorBackend>>,
+    kind: &str,
+    input: InputType,
+) -> CreateEnv {
+    backend.map_or_else(CreateEnv::default, |b| b.new_box_env(kind, input))
+}
+
+fn refused(sentence: &str) -> String {
+    json!({"refused": sentence}).to_string()
+}
+
+/// What a point passes (16 S6): a start its Treat as; a box's point its declared type, else
+/// what reaches the box.
+fn sent_type(m: &ProfileModel, from: &str, point: &str) -> Option<InputType> {
+    let doc = m.document();
+    let Some(action) = doc.action(from) else {
+        return m.input_type_of(from);
+    };
+    let _ = point;
+    let kind = action.attribute("type").unwrap_or_default();
+    action_registry::get(kind)
+        .and_then(|d| d.point_type)
+        .or_else(|| m.input_type_of(from))
+}
+
+/// The point a connection leaves from: `point`, or "" for a start or a box with one point
+/// (2.1); with several: "Name the point: <names>." (13 S172).
+fn point_of(m: &ProfileModel, from: &str, point: &str) -> Result<String, Refusal> {
+    if !point.is_empty() {
+        return Ok(point.to_owned());
+    }
+    let points = m.points_of(from);
+    match points.as_slice() {
+        [] => Ok(OUT.to_owned()),
+        [(one, _)] => Ok(one.clone()),
+        several => {
+            let names: Vec<&str> = several.iter().map(|(n, _)| n.as_str()).collect();
+            Err(Refusal(format!("Name the point: {}.", names.join(", "))))
+        }
+    }
+}
+
+/// A connection's name for a step: "<from> (<point>) → <to>".
+fn connection_name(m: &ProfileModel, names: &Names, id: &str) -> Option<String> {
+    let graph = FlowGraph::of(m.document());
+    let c = graph
+        .starts()
+        .iter()
+        .map(|s| s.start.clone())
+        .chain(graph.boxes().iter().cloned())
+        .flat_map(|from| graph.outs(&from).into_iter().cloned().collect::<Vec<_>>())
+        .find(|c| c.id == id)?;
+    Some(format!(
+        "{} → {}",
+        names.with_point(m, &c.from, &c.point),
+        names.name(&c.to)
+    ))
+}
+
+/// The box's dialog (3.5, 16 S83, S128) or the control box's (16 S85), opened.
+pub(super) fn open_dialog(
+    m: &mut ProfileModel,
+    known: &Known,
+    id: &str,
+    status_mode: &str,
+) -> Result<Dialog, Refusal> {
+    let doc = m.document().clone();
+    let names = Names::new(&doc, known.facts());
+    if let Some((input, _)) = names.start(id) {
+        let label = names.input_label(input);
+        let device = device_name(
+            known.facts(),
+            &input.device_id,
+            &held_name(&doc, &input.device_id),
+        );
+        let title = format!("{label} · {device} · Mode {}", input.mode);
+        let answer = json!({
+            "form": CONTROL_FORM,
+            "title": title,
+            "box": id,
+            "mode": input.mode,
+            "in_loop": false,
+            "draft": 0,
+        })
+        .to_string();
+        m.set_settings_open(true);
+        return Ok(Dialog::Control {
+            start: id.to_owned(),
+            key: InputKey::of(input),
+            mode: input.mode.clone(),
+            name: label,
+            answer,
+            model: 0,
+        });
+    }
+    let Some(action) = doc.action(id) else {
+        return Err(Refusal(format!("No box is named {id}.")));
+    };
+    let graph = FlowGraph::of(&doc);
+    let name = box_name(action);
+    let first = graph.starts_reaching(id).into_iter().next();
+    let (mode, title) = match &first {
+        Some(start) => {
+            let held = held_name(&doc, &start.device);
+            let device = device_name(known.facts(), &start.device, &held);
+            let control = parse_control(&chart::start_control(start))
+                .map(|(k, n)| control_label(known.facts(), &start.device, k, n))
+                .unwrap_or_default();
+            (
+                start.mode.clone(),
+                format!("{name} · {device} · {control} · Mode {}", start.mode),
+            )
+        }
+        None => {
+            let mode = graph
+                .lane(id)
+                .map_or_else(|| status_mode.to_owned(), |l| l.mode.clone());
+            let title = format!("{name} · Mode {mode}");
+            (mode, title)
+        }
+    };
+    let in_loop = graph
+        .outs(id)
+        .iter()
+        .any(|c| graph.reach(&[c.to.as_str()]).iter().any(|r| r == id));
+    let kind = action.attribute("type").unwrap_or_default();
+    let draft = m.open_box_draft(id)?;
+    let answer = json!({
+        "form": action_registry::get(kind).map_or("", |d| d.form),
+        "title": title,
+        "box": id,
+        "mode": mode,
+        "in_loop": in_loop,
+        "draft": draft.number(),
+    })
+    .to_string();
+    Ok(Dialog::Box {
+        box_id: id.to_owned(),
+        draft,
+        mode,
+        name,
+        answer,
+    })
+}
+
+/// Where a new box goes (R4; 16 S189, S202, S203; USER 12 a).
+enum Target {
+    /// Connected after this start's or box's point.
+    After { from: String, point: String },
+    /// After the shown control's first binding in `mode`, made when there is none.
+    Control { key: InputKey },
+    /// In a lane, at a saved place or laid out.
+    Lane { lane: Lane, place: Option<Place> },
+}
+
+fn align_named(how: &str) -> Option<Align> {
+    Some(match how {
+        "left" => Align::Left,
+        "right" => Align::Right,
+        "top" => Align::Top,
+        "bottom" => Align::Bottom,
+        "center" => Align::Center,
+        "middle" => Align::Middle,
+        _ => return None,
+    })
+}
+
+fn align_words(how: Align) -> &'static str {
+    match how {
+        Align::Left => "Align Left",
+        Align::Right => "Align Right",
+        Align::Top => "Align Top",
+        Align::Bottom => "Align Bottom",
+        Align::Center => "Align Center",
+        Align::Middle => "Align Middle",
+    }
+}
+
+impl FlowEditor {
+    /// Names for step labels, read before the step.
+    fn named<T>(&self, f: impl FnOnce(&ProfileModel, &Names) -> T) -> Option<T> {
+        let known = self.known();
+        self.read(|m| {
+            let doc = m.document().clone();
+            let names = Names::new(&doc, known.facts());
+            f(m, &names)
+        })
+    }
+
+    // ---- connections (16 S77-S81; 13 S172, S173) --------------------------------------------
+
+    /// A connection drawn (16 S78): "" or the refusal sentence (16 S80).
+    pub fn connect(&mut self, from: &str, point: &str, to: &str) -> String {
+        let point = match self.read(|m| point_of(m, from, point)) {
+            Some(Ok(p)) => p,
+            Some(Err(r)) => return self.refuse(r.0),
+            None => return self.refuse(NO_PROFILE.to_owned()),
+        };
+        let label = self
+            .named(|m, n| {
+                format!(
+                    "Add connection {} → {}",
+                    n.with_point(m, from, &point),
+                    n.name(to)
+                )
+            })
+            .unwrap_or_default();
+        answer(
+            self.edit(StepKind::Wiring, &label, |m| m.connect(from, &point, to))
+                .map(|_| ()),
+        )
+    }
+
+    /// The drag's red preview (16 S79): pure, it sets no refusal (R3).
+    pub fn check_connection(&self, from: &str, point: &str, to: &str) -> String {
+        self.read(|m| point_of(m, from, point).and_then(|p| m.check_connection(from, &p, to)))
+            .map_or_else(|| NO_PROFILE.to_owned(), answer)
+    }
+
+    pub fn delete_connection(&mut self, id: &str) -> String {
+        let label = self
+            .named(|m, n| connection_name(m, n, id))
+            .flatten()
+            .map_or_else(
+                || "Delete connection".to_owned(),
+                |c| format!("Delete connection {c}"),
+            );
+        answer(self.edit(StepKind::Wiring, &label, |m| m.disconnect(id)))
+    }
+
+    fn move_one(&mut self, id: &str, earlier: bool) -> String {
+        let word = if earlier {
+            "Move Earlier"
+        } else {
+            "Move Later"
+        };
+        let label = self
+            .named(|m, n| connection_name(m, n, id))
+            .flatten()
+            .map_or_else(|| word.to_owned(), |c| format!("{word} {c}"));
+        answer(self.edit(StepKind::Wiring, &label, |m| m.move_connection(id, earlier)))
+    }
+
+    /// Right-click › Move Earlier (16 S21, S81).
+    pub fn move_earlier(&mut self, connection: &str) -> String {
+        self.move_one(connection, true)
+    }
+
+    pub fn move_later(&mut self, connection: &str) -> String {
+        self.move_one(connection, false)
+    }
+
+    // ---- deleting (16 S82; 13 S174) ----------------------------------------------------------
+
+    /// Edit › Delete: the selection as one step, no question (16 S82). A selected control box
+    /// removes its binding (13 S72).
+    pub fn delete_selection(&mut self) -> String {
+        let selection = self.selection().clone();
+        if selection.boxes.is_empty() && selection.connections.is_empty() {
+            return String::new();
+        }
+        let label = self
+            .named(
+                |m, n| match (selection.boxes.as_slice(), selection.connections.as_slice()) {
+                    ([one], []) => format!("Delete {}", n.name(one)),
+                    ([], [one]) => connection_name(m, n, one).map_or_else(
+                        || "Delete connection".to_owned(),
+                        |c| format!("Delete connection {c}"),
+                    ),
+                    _ => "Delete selection".to_owned(),
+                },
+            )
+            .unwrap_or_default();
+        let result = self.edit(StepKind::Wiring, &label, |m| {
+            let graph = FlowGraph::of(m.document());
+            let starts: Vec<&str> = selection
+                .boxes
+                .iter()
+                .map(String::as_str)
+                .filter(|id| graph.starts().iter().any(|s| s.start == *id))
+                .collect();
+            let boxes: Vec<&str> = selection
+                .boxes
+                .iter()
+                .map(String::as_str)
+                .filter(|id| !starts.contains(id))
+                .collect();
+            let connections: Vec<&str> = selection.connections.iter().map(String::as_str).collect();
+            m.delete_boxes(&boxes, &connections)?;
+            for start in starts {
+                m.remove_start(start)?;
+            }
+            Ok(())
+        });
+        if result.is_ok() {
+            self.selection = super::Selection::default();
+        }
+        answer(result)
+    }
+
+    /// A box's right-click Delete (13 S174).
+    pub fn delete_box(&mut self, id: &str) -> String {
+        let label = self
+            .named(|_, n| format!("Delete {}", n.name(id)))
+            .unwrap_or_default();
+        let is_start = self
+            .read(|m| {
+                FlowGraph::of(m.document())
+                    .starts()
+                    .iter()
+                    .any(|s| s.start == id)
+            })
+            .unwrap_or(false);
+        answer(self.edit(StepKind::Wiring, &label, |m| {
+            if is_start {
+                m.remove_start(id)
+            } else {
+                m.delete_boxes(&[id], &[])
+            }
+        }))
+    }
+
+    // ---- boxes (16 S15, S134, S189-S203; 13 S174, S177) -------------------------------------
+
+    /// Edit › Duplicate (16 S15): `{"box": id}` or `{"refused": …}`.
+    pub fn duplicate_box(&mut self, id: &str) -> String {
+        let label = self
+            .named(|_, n| format!("Duplicate {}", n.name(id)))
+            .unwrap_or_default();
+        match self.edit(StepKind::Wiring, &label, |m| m.duplicate_box(id)) {
+            Ok(new) => json!({"box": new}).to_string(),
+            Err(r) => refused(&r.0),
+        }
+    }
+
+    /// Where a new box goes, from the gesture's arguments.
+    fn target(
+        &mut self,
+        x: i32,
+        y: i32,
+        after: Option<(String, String)>,
+        onto: &str,
+    ) -> Result<Target, Refusal> {
+        if let Some((from, point)) = after {
+            let point = self
+                .read(|m| point_of(m, &from, &point))
+                .unwrap_or_else(|| Err(Refusal(NO_PROFILE.to_owned())))?;
+            return Ok(Target::After { from, point });
+        }
+        if !onto.is_empty() {
+            let point = self
+                .read(|m| point_of(m, onto, ""))
+                .unwrap_or_else(|| Err(Refusal(NO_PROFILE.to_owned())))?;
+            return Ok(Target::After {
+                from: onto.to_owned(),
+                point,
+            });
+        }
+        let run = self.env.run_state();
+        if x >= 0 && y >= 0 {
+            let laid = self.with_chart(|c| c.laid.clone());
+            if let Some((lane, place)) = laid.and_then(|l| chart::band_at(&l, Place { x, y })) {
+                return Ok(Target::Lane {
+                    lane,
+                    place: Some(place),
+                });
+            }
+        }
+        if let View::Control { device, control } = &self.view {
+            if let Some((kind, id)) = parse_control(control) {
+                let mode = self.shown_mode(&run);
+                return Ok(Target::Control {
+                    key: InputKey::new(device, kind, id, &mode),
+                });
+            }
+        }
+        Ok(Target::Lane {
+            lane: Lane {
+                mode: self.status_mode(&run),
+                binding: None,
+            },
+            place: None,
+        })
+    }
+
+    /// The input a new box is made for: what its point passes, else the shown control's,
+    /// else the band's binding's, else the kind's first accepted input (2.1).
+    fn input_for(&self, kind: &str, target: &Target) -> InputType {
+        let first = || {
+            action_registry::get(kind)
+                .and_then(|d| d.inputs.first().copied())
+                .unwrap_or(InputType::JoystickButton)
+        };
+        let found = self.read(|m| match target {
+            Target::After { from, point } => sent_type(m, from, point),
+            Target::Control { key } => {
+                let starts = m.starts_of(key);
+                starts
+                    .first()
+                    .and_then(|s| m.input_type_of(s))
+                    .or(Some(key.input_type))
+            }
+            Target::Lane { lane, .. } => lane.binding.as_deref().and_then(|s| m.input_type_of(s)),
+        });
+        found.flatten().unwrap_or_else(first)
+    }
+
+    /// 16 S190's check for a kind put after a target: the sentence, or None when it fits.
+    fn fit_problem(&self, kind: &str, target: &Target) -> Option<String> {
+        let (from, input) = match target {
+            Target::After { from, .. } => (from.clone(), self.input_for(kind, target)),
+            Target::Control { key } => (
+                String::new(),
+                self.input_for(kind, &Target::Control { key: key.clone() }),
+            ),
+            Target::Lane { .. } => return None,
+        };
+        let known = self.known();
+        let control = self.read(|m| {
+            let doc = m.document().clone();
+            let names = Names::new(&doc, known.facts());
+            match target {
+                Target::Control { key } => {
+                    control_label(known.facts(), &key.device_id, key.input_type, key.input_id)
+                }
+                _ => names.name(&from),
+            }
+        })?;
+        doesnt_fit(kind, &control, input)
+    }
+
+    /// Makes a box of `kind` at `target` as one step `label`: `{"box": id}` or `{"refused": …}`.
+    fn make_box(&mut self, kind: &str, target: Target, label: &str) -> String {
+        if let Some(sentence) = self.fit_problem(kind, &target) {
+            self.refuse(sentence.clone());
+            return refused(&sentence);
+        }
+        let input = self.input_for(kind, &target);
+        let backend = action_editor_backend::installed();
+        let env = new_box_env(backend.as_ref(), kind, input);
+        let result = self.edit(StepKind::Wiring, label, |m| {
+            let id = match &target {
+                Target::After { from, point } => m.add_box_after(from, point, kind, &env)?.0,
+                Target::Control { key } => {
+                    let start = match m.starts_of(key).first() {
+                        Some(start) => start.clone(),
+                        None => m.add_start(key, key.input_type)?,
+                    };
+                    m.add_box_after(&start, OUT, kind, &env)?.0
+                }
+                Target::Lane { lane, place } => {
+                    m.add_box(kind, input, lane.clone(), *place, &env)?
+                }
+            };
+            if let Some(backend) = &backend {
+                backend.start_new_box(m, &id);
+            }
+            Ok(id)
+        });
+        match result {
+            Ok(id) => json!({"box": id}).to_string(),
+            Err(r) => refused(&r.0),
+        }
+    }
+
+    /// Insert › Action… and the canvas menu's Insert (13 S174; USER 12 a): `after` is "" or
+    /// `{"box": id, "point": name}`; `x < 0` lays the box out (connected after the shown
+    /// control's first binding when one control is shown, else in the current mode's lane).
+    pub fn add_box(&mut self, kind: &str, x: i32, y: i32, after: &str) -> String {
+        let after = serde_json::from_str::<Value>(after).ok().and_then(|v| {
+            let from = v["box"].as_str()?.to_owned();
+            let point = v["point"].as_str().unwrap_or_default().to_owned();
+            Some((from, point))
+        });
+        if action_registry::get(kind).is_none() {
+            return refused(&self.refuse(format!("No action kind {kind}.")));
+        }
+        let verb = if after.is_some() { "Insert" } else { "Add" };
+        let label = format!("{verb} {}", action_registry::shown_name(kind));
+        match self.target(x, y, after, "") {
+            Ok(target) => self.make_box(kind, target, &label),
+            Err(r) => refused(&self.refuse(r.0)),
+        }
+    }
+
+    /// A Plain action put in (16 S189, S202, S203; 13 S177): dropped on empty chart (`x`, `y`),
+    /// on a control's box (`onto`), or Enter on a panel row (`x < 0`). One step "Insert <name>".
+    pub fn insert_item(&mut self, name: &str, x: i32, y: i32, onto: &str) -> String {
+        let Some(tag) = tag_of_name(name) else {
+            return refused(&self.refuse(format!("No Plain action is named {name}.")));
+        };
+        if self.env.run_state().running {
+            // 16 S199: refused with no new text.
+            return refused(&self.refuse(Refusal::running().0));
+        }
+        let label = format!("Insert {}", action_registry::shown_name(tag));
+        match self.target(x, y, None, onto) {
+            Ok(target) => self.make_box(tag, target, &label),
+            Err(r) => refused(&self.refuse(r.0)),
+        }
+    }
+
+    /// The drop highlight's check (16 S190, S200): "" when the item can land on `onto` (or on
+    /// empty chart), else the sentence. Pure.
+    pub fn check_insert(&self, name: &str, onto: &str) -> String {
+        let Some(tag) = tag_of_name(name) else {
+            return format!("No Plain action is named {name}.");
+        };
+        if onto.is_empty() {
+            return String::new();
+        }
+        let point = match self.read(|m| point_of(m, onto, "")) {
+            Some(Ok(p)) => p,
+            Some(Err(r)) => return r.0,
+            None => return NO_PROFILE.to_owned(),
+        };
+        let target = Target::After {
+            from: onto.to_owned(),
+            point,
+        };
+        self.fit_problem(tag, &target).unwrap_or_default()
+    }
+
+    /// The kinds that fit what `box`'s `point` passes (the canvas menu's Insert); with no box,
+    /// the shown control's type (3.10): `OfferedKinds` as JSON.
+    pub fn insert_menu(&self, from: &str, point: &str) -> String {
+        let input = if from.is_empty() {
+            let known = self.known();
+            self.shown_control(&known).map(|f| f.input)
+        } else {
+            self.read(|m| {
+                let point = point_of(m, from, point).unwrap_or_else(|_| OUT.to_owned());
+                sent_type(m, from, &point)
+            })
+            .flatten()
+        };
+        serde_json::to_string(&offered(input)).unwrap_or_else(|_| "{}".to_owned())
+    }
+
+    // ---- bindings (16 S21, S63; 13 S172; USER 6 a) ------------------------------------------
+
+    /// A binding on a control with none (16 S63): with `to` also connected to that box, with
+    /// `kind` also a box of that kind after it, each as one step. `{"binding": start}`.
+    pub fn add_binding(
+        &mut self,
+        device: &str,
+        control: &str,
+        mode: &str,
+        to: &str,
+        kind: &str,
+    ) -> String {
+        let Some((input_type, id)) = parse_control(control) else {
+            return refused(&self.refuse(format!("No control {control}.")));
+        };
+        let run = self.env.run_state();
+        let mode = if mode.is_empty() {
+            self.status_mode(&run)
+        } else {
+            mode.to_owned()
+        };
+        let key = InputKey::new(&normalize_uuid(device), input_type, id, &mode);
+        let known = self.known();
+        let control_name = control_label(known.facts(), &key.device_id, input_type, id);
+        let backend = action_editor_backend::installed();
+        let new_box = (!kind.is_empty()).then(|| new_box_env(backend.as_ref(), kind, input_type));
+        if !kind.is_empty() {
+            if let Some(sentence) = doesnt_fit(kind, &control_name, input_type) {
+                return refused(&self.refuse(sentence));
+            }
+        }
+        let label = if !to.is_empty() {
+            let to_name = self.named(|_, n| n.name(to)).unwrap_or_default();
+            format!("Add connection {control_name} → {to_name}")
+        } else if !kind.is_empty() {
+            format!("Insert {}", action_registry::shown_name(kind))
+        } else {
+            format!("Add binding {control_name}")
+        };
+        let result = self.edit(StepKind::Wiring, &label, |m| {
+            let start = m.add_start(&key, input_type)?;
+            if !to.is_empty() {
+                m.connect(&start, OUT, to)?;
+            }
+            if let Some(env) = &new_box {
+                let (made, _) = m.add_box_after(&start, OUT, kind, env)?;
+                if let Some(backend) = &backend {
+                    backend.start_new_box(m, &made);
+                }
+            }
+            Ok(start)
+        });
+        match result {
+            Ok(start) => json!({"binding": start}).to_string(),
+            Err(r) => refused(&r.0),
+        }
+    }
+
+    /// The control box's right-click Move Earlier / Move Later (16 S21): among that control's
+    /// bindings in its mode.
+    pub fn move_binding(&mut self, start: &str, earlier: bool) -> String {
+        let found = self.read(|m| {
+            let graph = FlowGraph::of(m.document());
+            graph
+                .starts()
+                .iter()
+                .find(|s| s.start == start)
+                .map(|s| s.n)
+        });
+        let Some(Some(n)) = found else {
+            return self.refuse(format!("No binding {start}."));
+        };
+        let to = if earlier {
+            n.saturating_sub(1).max(1)
+        } else {
+            n + 1
+        };
+        let word = if earlier {
+            "Move Earlier"
+        } else {
+            "Move Later"
+        };
+        let label = self
+            .named(|_, names| format!("{word} {}", names.name(start)))
+            .unwrap_or_default();
+        answer(self.edit(StepKind::Wiring, &label, |m| m.move_start(start, to)))
+    }
+
+    // ---- places (16 S96, S99-S101; 13 S171) --------------------------------------------------
+
+    /// A drag let go (16 S96): `[{"id", "x", "y"}]` in drawn places, one step.
+    pub fn move_boxes(&mut self, places: &str) -> String {
+        let Ok(Value::Array(rows)) = serde_json::from_str::<Value>(places) else {
+            return self.refuse("The places aren't a list.".to_owned());
+        };
+        let mut saved: Vec<(String, Place)> = Vec::new();
+        for row in &rows {
+            let (Some(id), Some(x), Some(y)) =
+                (row["id"].as_str(), row["x"].as_i64(), row["y"].as_i64())
+            else {
+                continue;
+            };
+            let drawn = Place {
+                x: i32::try_from(x).unwrap_or(0),
+                y: i32::try_from(y).unwrap_or(0),
+            };
+            if let Some(place) = self.saved_place(id, drawn) {
+                saved.push((id.to_owned(), place));
+            }
+        }
+        if saved.is_empty() {
+            return String::new();
+        }
+        let label = match saved.as_slice() {
+            [(one, _)] => {
+                let name = self.named(|_, n| n.name(one)).unwrap_or_default();
+                format!("Move {name}")
+            }
+            more => format!("Move {} boxes", more.len()),
+        };
+        self.save_places(&label, saved)
+    }
+
+    fn save_places(&mut self, label: &str, places: Vec<(String, Place)>) -> String {
+        answer(self.edit(StepKind::Move, label, |m| {
+            let refs: Vec<(&str, Place)> = places.iter().map(|(id, p)| (id.as_str(), *p)).collect();
+            m.move_boxes(&refs)
+        }))
+    }
+
+    fn tidy(&mut self, which: Option<Vec<String>>, label: &str) -> String {
+        let view = self.view.clone();
+        answer(self.edit(StepKind::Move, label, |m| {
+            let doc = m.document();
+            let graph = FlowGraph::of(doc);
+            let placed = flow_layout::places_of(doc);
+            let lanes = flow_layout::lanes_of(doc);
+            let input = LayoutInput {
+                graph: &graph,
+                modes: m.mode_list(),
+                shown: chart::shown_of(doc, &view),
+                placed: &placed,
+                lanes: &lanes,
+            };
+            let ids: Option<Vec<&str>> = which
+                .as_ref()
+                .map(|w| w.iter().map(String::as_str).collect());
+            let places = flow_layout::tidy(&input, ids.as_deref());
+            let refs: Vec<(&str, Place)> = places.iter().map(|(id, p)| (id.as_str(), *p)).collect();
+            m.move_boxes(&refs)
+        }))
+    }
+
+    /// Arrange › Tidy Everything (16 S100).
+    pub fn tidy_everything(&mut self) -> String {
+        self.tidy(None, "Tidy Everything")
+    }
+
+    /// Arrange › Tidy Selection (16 S100).
+    pub fn tidy_selection(&mut self) -> String {
+        let which = self.selection().boxes.clone();
+        if which.is_empty() {
+            return String::new();
+        }
+        self.tidy(Some(which), "Tidy Selection")
+    }
+
+    /// The selection's drawn places with the box size.
+    fn selected_places(&self) -> Vec<(String, Place, flow_layout::Size)> {
+        let boxes = self.selection().boxes.clone();
+        self.with_chart(|chart| {
+            boxes
+                .iter()
+                .filter_map(|id| Some((id.clone(), *chart.laid.places.get(id)?, BOX)))
+                .collect()
+        })
+        .unwrap_or_default()
+    }
+
+    /// Drawn places back to saved ones, then one Move step.
+    fn save_drawn(&mut self, label: &str, drawn: Vec<(String, Place)>) -> String {
+        let saved: Vec<(String, Place)> = drawn
+            .into_iter()
+            .filter_map(|(id, p)| Some((id.clone(), self.saved_place(&id, p)?)))
+            .collect();
+        if saved.is_empty() {
+            return String::new();
+        }
+        self.save_places(label, saved)
+    }
+
+    /// Arrange › Align (16 S101): `left` … `middle`.
+    pub fn align(&mut self, how: &str) -> String {
+        let Some(how) = align_named(how) else {
+            return self.refuse(format!("No Align {how}."));
+        };
+        let places = self.selected_places();
+        if places.len() < 2 {
+            return String::new();
+        }
+        let moved = flow_layout::align(&places, how);
+        self.save_drawn(align_words(how), moved)
+    }
+
+    /// Arrange › Distribute Across / Down (16 S101): `horizontal`, `vertical`.
+    pub fn distribute(&mut self, how: &str) -> String {
+        let (how, label) = match how {
+            "horizontal" => (Distribute::Horizontal, "Distribute Across"),
+            "vertical" => (Distribute::Vertical, "Distribute Down"),
+            _ => return self.refuse(format!("No Distribute {how}.")),
+        };
+        let places = self.selected_places();
+        if places.len() < 3 {
+            return String::new();
+        }
+        let moved = flow_layout::distribute(&places, how);
+        self.save_drawn(label, moved)
+    }
+}

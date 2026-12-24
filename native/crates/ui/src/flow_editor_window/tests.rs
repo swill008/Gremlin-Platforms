@@ -1,0 +1,760 @@
+// SPDX-License-Identifier: GPL-3.0-only
+
+//! The Binding Flow Editor's rules over a fake program side (no Qt). Every test fails on the
+//! code before stage 1's wave 2: there was no Binding Flow Editor window and no module.
+
+use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
+use std::sync::{Arc, Mutex};
+
+use gremlin_core::event::InputType;
+use gremlin_core::flow::{self, FlowGraph, Lane};
+use gremlin_core::notices::{Delivery, Handler, Notice, NoticeHub, Origin, SubscriptionId, Topic};
+use gremlin_core::profile_model::{LoadContext, ProfileModel};
+use gremlin_core::usages::UsageFacts;
+use gremlin_core::wiring::path_record::{
+    BindingReason, ClaimStep, PathRecord, PathStep, Reason, TakenConnection,
+};
+use gremlin_core::wiring::BindingId;
+use serde_json::{json, Map, Value};
+
+use super::*;
+use crate::backends::flow_editor::{
+    FlowEditorEnv, FlowRunState, LiveNews, LiveSink, SetupControl, SetupDevice, SetupSource,
+};
+
+const STICK: &str = "11111111-1111-4111-8111-111111111111";
+
+/// Button 1 (Default) → Tempo: short → Key A, long → Key A (two boxes of one name); X Axis
+/// (Default) → Response Curve; Button 2 (Combat, a child of Default) → Smart Toggle.
+const PROFILE: &str = r#"<?xml version="1.0" ?>
+<profile version="17">
+    <inputs>
+        <input>
+            <device-id>11111111-1111-4111-8111-111111111111</device-id>
+            <input-type>button</input-type>
+            <mode>Default</mode>
+            <input-id>1</input-id>
+            <binding id="s1">
+                <behavior>button</behavior>
+                <connect id="c1" to="t1"/>
+            </binding>
+        </input>
+        <input>
+            <device-id>11111111-1111-4111-8111-111111111111</device-id>
+            <input-type>axis</input-type>
+            <mode>Default</mode>
+            <input-id>1</input-id>
+            <binding id="s2">
+                <behavior>axis</behavior>
+                <connect id="c2" to="rc1"/>
+            </binding>
+        </input>
+        <input>
+            <device-id>11111111-1111-4111-8111-111111111111</device-id>
+            <input-type>button</input-type>
+            <mode>Combat</mode>
+            <input-id>2</input-id>
+            <binding id="s3">
+                <behavior>button</behavior>
+                <connect id="c5" to="st1"/>
+            </binding>
+        </input>
+    </inputs>
+    <settings>
+        <startup-mode>Last Active</startup-mode>
+        <macro-default-delay>0.05</macro-default-delay>
+        <macro-delay-source>options</macro-delay-source>
+    </settings>
+    <library>
+        <action id="t1" type="tempo">
+            <property type="float"><name>threshold</name><value>0.75</value></property>
+            <property type="string"><name>activate-on</name><value>press</value></property>
+            <property type="activation-mode"><name>activation-mode</name><value>both</value></property>
+            <connect id="c3" point="short" to="k1"/>
+            <connect id="c4" point="long" to="k2"/>
+        </action>
+        <action id="k1" type="map-to-keyboard">
+            <input>
+                <property type="int"><name>scan-code</name><value>30</value></property>
+                <property type="bool"><name>is-extended</name><value>False</value></property>
+            </input>
+            <property type="string"><name>action-label</name><value>Key A</value></property>
+            <property type="activation-mode"><name>activation-mode</name><value>press</value></property>
+        </action>
+        <action id="k2" type="map-to-keyboard">
+            <input>
+                <property type="int"><name>scan-code</name><value>30</value></property>
+                <property type="bool"><name>is-extended</name><value>False</value></property>
+            </input>
+            <property type="string"><name>action-label</name><value>Key A</value></property>
+            <property type="activation-mode"><name>activation-mode</name><value>press</value></property>
+        </action>
+        <action id="rc1" type="response-curve">
+            <control-points>
+                <property type="point2d"><name>point</name><value>-1.0,-1.0</value></property>
+                <property type="point2d"><name>point</name><value>1.0,1.0</value></property>
+            </control-points>
+            <property type="string"><name>curve-type</name><value>CubicSpline</value></property>
+            <property type="bool"><name>symmetric</name><value>True</value></property>
+            <property type="activation-mode"><name>activation-mode</name><value>both</value></property>
+        </action>
+        <action id="st1" type="smart-toggle">
+            <property type="activation-mode"><name>activation-mode</name><value>both</value></property>
+        </action>
+    </library>
+    <modes>
+        <mode>Default</mode>
+        <mode parent="Default">Combat</mode>
+    </modes>
+    <scripts/>
+    <devices>
+        <device>
+            <device-id>11111111-1111-4111-8111-111111111111</device-id>
+            <device-name>Stick</device-name>
+        </device>
+    </devices>
+</profile>
+"#;
+
+/// A hub that delivers nothing (the rules are told notices directly).
+struct QuietHub;
+
+impl NoticeHub for QuietHub {
+    fn subscribe(&self, _: Topic, _: Delivery, _: Handler) -> SubscriptionId {
+        SubscriptionId(0)
+    }
+    fn unsubscribe(&self, _: SubscriptionId) {}
+    fn send(&self, _: Notice, _: Origin) {}
+}
+
+/// The program side: one open profile, a Run that can be switched on, one device.
+struct Fake {
+    model: Mutex<ProfileModel>,
+    running: Arc<AtomicBool>,
+    mode: Mutex<String>,
+    source: SetupSource,
+    announced: AtomicU32,
+    panels: Mutex<Map<String, Value>>,
+}
+
+impl FlowEditorEnv for Fake {
+    fn with_profile(&self, f: &mut dyn FnMut(&mut ProfileModel)) -> bool {
+        f(&mut self.model.lock().unwrap());
+        true
+    }
+    fn profile_file(&self) -> String {
+        "Flight.xml".to_owned()
+    }
+    fn facts(&self) -> Option<Arc<dyn UsageFacts + Send + Sync>> {
+        None
+    }
+    fn run_state(&self) -> FlowRunState {
+        FlowRunState {
+            running: self.running.load(Ordering::SeqCst),
+            paused: false,
+            mode: self.mode.lock().unwrap().clone(),
+        }
+    }
+    fn setup_source(&self) -> SetupSource {
+        self.source.clone()
+    }
+    fn panel_state(&self, id: &str) -> Map<String, Value> {
+        self.panels.lock().unwrap()[id]
+            .as_object()
+            .cloned()
+            .unwrap_or_default()
+    }
+    fn set_panel_state(&self, id: &str, state: &Value) -> bool {
+        self.panels
+            .lock()
+            .unwrap()
+            .insert(id.to_owned(), state.clone());
+        true
+    }
+    fn reset_panels(&self, ids: &[&str]) {
+        self.panels
+            .lock()
+            .unwrap()
+            .retain(|k, _| !ids.contains(&k.as_str()));
+    }
+    fn announce(&self) {
+        self.announced.fetch_add(1, Ordering::SeqCst);
+    }
+    fn hub(&self) -> Arc<dyn NoticeHub> {
+        Arc::new(QuietHub)
+    }
+    fn watch(&self, _: LiveSink) -> u64 {
+        1
+    }
+    fn unwatch(&self, _: u64) {}
+}
+
+fn control(kind: InputType, index: u32, label: &str) -> SetupControl {
+    SetupControl {
+        input_type: kind,
+        index,
+        label: label.to_owned(),
+    }
+}
+
+fn fake_with(controls: Vec<SetupControl>) -> Arc<Fake> {
+    gremlin_actions::registry::install();
+    let running = Arc::new(AtomicBool::new(false));
+    let mut model = ProfileModel::load(PROFILE, None, &LoadContext::default()).expect("loads");
+    model.set_rules(Some(Arc::new(gremlin_actions::validity::rules())));
+    let lock = Arc::clone(&running);
+    model.set_edit_lock(Some(Box::new(move || lock.load(Ordering::SeqCst))));
+    Arc::new(Fake {
+        model: Mutex::new(model),
+        running,
+        mode: Mutex::new(String::new()),
+        source: SetupSource {
+            devices: vec![SetupDevice {
+                guid: STICK.to_owned(),
+                name: "Stick".to_owned(),
+                plugged: true,
+                controls,
+            }],
+            logical: Vec::new(),
+            outputs: Vec::new(),
+        },
+        announced: AtomicU32::new(0),
+        panels: Mutex::new(Map::new()),
+    })
+}
+
+fn fake() -> Arc<Fake> {
+    fake_with(vec![
+        control(InputType::JoystickAxis, 1, "X Axis"),
+        control(InputType::JoystickButton, 1, "Button 1"),
+        control(InputType::JoystickButton, 2, "Button 2"),
+        control(InputType::JoystickButton, 3, "Button 3"),
+    ])
+}
+
+fn editor(env: &Arc<Fake>) -> FlowEditor {
+    FlowEditor::new(Arc::clone(env) as Arc<dyn FlowEditorEnv>)
+}
+
+fn parsed(text: &str) -> Value {
+    serde_json::from_str(text).expect("JSON")
+}
+
+fn undo_label(env: &Fake) -> Option<String> {
+    env.model.lock().unwrap().binding_undo_label()
+}
+
+/// 3.14's status bar texts (16 S57, S63, S66): the zoom, what is shown, the mode, the last
+/// change, "Editing: …" while a dialog is open, the running note and Running / Stopped.
+#[test]
+fn status_texts_of_3_14() {
+    let env = fake();
+    let mut ed = editor(&env);
+    let status = parsed(&ed.status_json());
+    assert_eq!(status["view"], "View 100%");
+    assert_eq!(
+        status["shown"],
+        "Showing: everything (1 device, 2 modes, 3 bindings)"
+    );
+    assert_eq!(status["mode"], "Mode Default");
+    assert_eq!(status["last"], "");
+    assert_eq!(status["run_word"], "Stopped");
+    assert!(status.get("running_note").is_none());
+
+    assert_eq!(ed.connect("t1", "short", "k2"), "");
+    let status = parsed(&ed.status_json());
+    assert_eq!(
+        status["last"],
+        "Last change: Add connection Tempo (short) → Key A"
+    );
+    assert_eq!(ed.undo_text(), "Undo Add connection Tempo (short) → Key A");
+
+    ed.set_zoom(250);
+    assert_eq!(parsed(&ed.status_json())["view"], "View 250%");
+    ed.set_zoom(9000);
+    assert_eq!(ed.zoom_percent(), 400);
+
+    assert_eq!(ed.show_control(STICK, "button 1", ""), "");
+    assert_eq!(
+        parsed(&ed.status_json())["shown"],
+        "Showing: Stick · Button 1"
+    );
+    assert_eq!(ed.setup_select(&format!("{STICK}/")), "");
+    assert_eq!(
+        parsed(&ed.status_json())["shown"],
+        "Showing: Stick (3 controls)"
+    );
+
+    ed.edit_box("k1");
+    assert_eq!(
+        parsed(&ed.status_json())["editing"],
+        "Editing: Key A (OK is one Undo step)"
+    );
+    ed.box_cancel(ed_draft(&ed));
+
+    env.running.store(true, Ordering::SeqCst);
+    *env.mode.lock().unwrap() = "Combat".to_owned();
+    let status = parsed(&ed.status_json());
+    assert_eq!(status["run_word"], "Running");
+    assert_eq!(status["running_note"], "The profile is running.");
+    assert_eq!(status["mode"], "Mode Combat");
+    assert_eq!(ed.title(), "Binding Flow Editor - Flight.xml");
+}
+
+fn ed_draft(ed: &FlowEditor) -> u64 {
+    match ed.dialog() {
+        Some(Dialog::Box { draft, .. }) => draft.number(),
+        _ => 0,
+    }
+}
+
+/// 16 S159, S160: Fits follows the shown control; a click switches it off and it stays off
+/// while other controls are picked, until the second click.
+#[test]
+fn fits_follows_the_shown_control_and_the_toggle_holds_across_picks() {
+    let env = fake();
+    let mut ed = editor(&env);
+    let library = parsed(&ed.library_json());
+    assert_eq!(
+        library["fits"],
+        json!({"text": "Fits: any control", "on": false})
+    );
+
+    ed.show_control(STICK, "axis 1", "");
+    let library = parsed(&ed.library_json());
+    assert_eq!(library["fits"]["text"], "Fits: X Axis (an axis)");
+    assert_eq!(library["fits"]["on"], true);
+    let rows = library["groups"][0]["rows"].as_array().unwrap().clone();
+    assert!(!rows.is_empty());
+    for row in &rows {
+        let tag = row["tag"].as_str().unwrap();
+        assert!(
+            gremlin_core::action_registry::accepts(tag, InputType::JoystickAxis),
+            "{tag}"
+        );
+    }
+    assert_eq!(
+        library["groups"][0]["title"],
+        format!("Plain actions ({})", rows.len())
+    );
+
+    ed.fits_toggle();
+    assert_eq!(
+        parsed(&ed.library_json())["fits"]["text"],
+        "Fits: any control"
+    );
+    ed.show_control(STICK, "button 1", "");
+    assert_eq!(
+        parsed(&ed.library_json())["fits"]["text"],
+        "Fits: any control"
+    );
+    ed.fits_toggle();
+    assert_eq!(
+        parsed(&ed.library_json())["fits"]["text"],
+        "Fits: Button 1 (a button)"
+    );
+}
+
+/// 16 S80 (R3): a refused connection is not made, sets `refusal` and makes no step;
+/// `check_connection` gives the same sentence and sets nothing.
+#[test]
+fn a_refusing_call_sets_refusal_and_check_connection_does_not() {
+    let env = fake();
+    let mut ed = editor(&env);
+    let checked = ed.check_connection("s1", "", "rc1");
+    assert!(checked.starts_with("Not connected:"), "{checked}");
+    assert_eq!(ed.refusal(), "");
+    let before = undo_label(&env);
+    let announced = env.announced.load(Ordering::SeqCst);
+    let said = ed.connect("s1", "", "rc1");
+    assert_eq!(said, checked);
+    assert_eq!(ed.refusal(), said);
+    assert_eq!(undo_label(&env), before, "no step");
+    assert_eq!(env.announced.load(Ordering::SeqCst), announced);
+    // A point that must be named (13 S172).
+    assert_eq!(ed.connect("t1", "", "k1"), "Name the point: short, long.");
+    // A good one is one step, and clears the refusal.
+    assert_eq!(ed.connect("t1", "long", "k1"), "");
+    assert_eq!(ed.refusal(), "");
+    assert_eq!(
+        undo_label(&env).as_deref(),
+        Some("Add connection Tempo (long) → Key A")
+    );
+    assert!(env.announced.load(Ordering::SeqCst) > announced, "R6");
+}
+
+/// 16 S84, S93: Undo is greyed while a settings dialog is open, and while the profile is
+/// running unless the newest step is a move.
+#[test]
+fn undo_is_greyed_while_settings_are_open_and_while_running_unless_newest_is_a_move() {
+    let env = fake();
+    let mut ed = editor(&env);
+    assert_eq!(ed.connect("t1", "long", "k1"), "");
+    assert!(ed.can_undo());
+    let opened = parsed(&ed.edit_box("k1"));
+    let form = gremlin_core::action_registry::get("map-to-keyboard").map(|d| d.form);
+    assert_eq!(opened["form"], json!(form.unwrap()));
+    assert!(ed.settings_open());
+    assert!(!ed.can_undo(), "settings open");
+    assert_eq!(ed.box_cancel(ed_draft(&ed)), "");
+    assert!(ed.can_undo());
+
+    env.running.store(true, Ordering::SeqCst);
+    assert!(!ed.can_undo(), "the newest step is wiring");
+    assert_eq!(ed.connect("t1", "short", "k2"), "The profile is running.");
+    env.running.store(false, Ordering::SeqCst);
+
+    let place = ed.with_chart(|c| c.laid.places["k1"]).unwrap();
+    let moved = json!([{"id": "k1", "x": place.x + 40, "y": place.y}]).to_string();
+    assert_eq!(ed.move_boxes(&moved), "");
+    assert_eq!(undo_label(&env).as_deref(), Some("Move Key A"));
+    env.running.store(true, Ordering::SeqCst);
+    assert!(ed.can_undo(), "a move undoes while running");
+    assert_eq!(ed.undo(), "");
+    assert!(!ed.can_undo(), "the wiring step under it waits");
+}
+
+/// 13 S170: a label two boxes share answers the sentence; one box by its label is selected.
+#[test]
+fn select_box_by_label_with_two_of_one_name_answers_the_sentence() {
+    let env = fake();
+    let mut ed = editor(&env);
+    assert_eq!(ed.select_box_by_label("Key A"), "2 boxes are named Key A.");
+    assert_eq!(
+        ed.select_box_by_label("Nothing"),
+        "No box is named Nothing."
+    );
+    assert_eq!(ed.select_box_by_label("Tempo"), "");
+    assert_eq!(
+        parsed(&ed.selection_json()),
+        json!({"boxes": ["t1"], "connections": []})
+    );
+}
+
+/// 16 S105, S106; USER 11 a): a press finds a shown control; with Follow Presses clear a
+/// control not shown is named in the status bar; a key finds nothing.
+#[test]
+fn press_found_sets_found_json() {
+    let env = fake();
+    let mut ed = editor(&env);
+    assert_eq!(ed.press_found(STICK, "button 1"), "");
+    assert_eq!(
+        parsed(&ed.found_json()),
+        json!({"device": STICK, "control": "button 1", "text": "found: you pressed it"})
+    );
+    assert!(ed.take_out().contains(&Out::Found));
+
+    ed.show_control(STICK, "axis 1", "");
+    ed.press_found(STICK, "button 2");
+    assert_eq!(
+        parsed(&ed.status_json())["pressed"],
+        "Pressed: Stick · Button 2 (not shown)"
+    );
+    assert_eq!(
+        parsed(&ed.found_json())["control"],
+        "button 1",
+        "not found again"
+    );
+
+    ed.set_follow_presses(true);
+    ed.press_found(STICK, "button 2");
+    assert_eq!(
+        *ed.view(),
+        View::Control {
+            device: STICK.to_owned(),
+            control: "button 2".to_owned()
+        }
+    );
+    ed.take_out();
+    ed.press_found(gremlin_core::device_class::UUID_KEYBOARD, "key 30");
+    assert!(
+        ed.take_out().is_empty(),
+        "a key is the editor's own shortcut"
+    );
+}
+
+/// R4, 04 S14: a Plain action dropped inside a shown binding's band belongs to that binding,
+/// its saved place measured from the band's top.
+#[test]
+fn a_drop_inside_a_band_belongs_to_that_binding() {
+    let env = fake();
+    let mut ed = editor(&env);
+    let band_top = ed.with_chart(|c| c.laid.members["s1"].band_top).unwrap();
+    let made = parsed(&ed.insert_item("Map to Keyboard", 700, band_top + 10, ""));
+    let id = made["box"]
+        .as_str()
+        .unwrap_or_else(|| panic!("{made}"))
+        .to_owned();
+    let model = env.model.lock().unwrap();
+    let action = model.document().action(&id).unwrap();
+    assert_eq!(
+        flow::lane_of(action),
+        Some(Lane {
+            mode: "Default".to_owned(),
+            binding: Some("s1".to_owned())
+        })
+    );
+    assert_eq!(flow::place_of(action).map(|p| p.y), Some(10));
+    assert_eq!(
+        model.binding_undo_label().as_deref(),
+        Some("Insert Map to Keyboard")
+    );
+    drop(model);
+
+    // While the profile is running nothing is inserted (16 S199).
+    env.running.store(true, Ordering::SeqCst);
+    assert_eq!(
+        parsed(&ed.insert_item("Map to Keyboard", 700, 20, "")),
+        json!({"refused": "The profile is running."})
+    );
+    // An item that doesn't fit (16 S190).
+    env.running.store(false, Ordering::SeqCst);
+    assert_eq!(
+        ed.check_insert("Response Curve", "s1"),
+        "Response Curve doesn't fit Button 1: it takes an axis."
+    );
+    assert_eq!(ed.check_insert("Map to Keyboard", "s1"), "");
+}
+
+fn record(raw: f64, step_box: &str, runs: u32) -> PathRecord {
+    PathRecord {
+        device: STICK.to_owned(),
+        device_name: "Stick".to_owned(),
+        control: "button 1".to_owned(),
+        raw,
+        claim: ClaimStep::Free,
+        mode: "Default".to_owned(),
+        bindings: vec![BindingReason {
+            binding: BindingId {
+                device: STICK.to_owned(),
+                control: "button 1".to_owned(),
+                mode: "Default".to_owned(),
+                n: 1,
+            },
+            ran: true,
+            why: Reason::Ran,
+        }],
+        steps: vec![PathStep {
+            binding: 1,
+            box_id: step_box.to_owned(),
+            kind: "tempo".to_owned(),
+            name: "Tempo".to_owned(),
+            came_in_on: Some("c1".to_owned()),
+            took: vec![TakenConnection {
+                connection: "c3".to_owned(),
+                point: "short".to_owned(),
+            }],
+            stop: None,
+            value_in: None,
+            value_out: None,
+            runs,
+            us: 20,
+        }],
+        round: None,
+        actions: vec!["Tempo".to_owned()],
+        outputs: vec!["Key A".to_owned()],
+        steps_us: vec![("Tempo".to_owned(), 20)],
+    }
+}
+
+/// 16 S107, S108, S111-S113: the newest record replaces the lights; a box run three times
+/// says "×3"; a lit connection's tip names its step and time; a stop clears the lights, and
+/// nothing lights while the profile is stopped.
+#[test]
+fn lights_keep_only_the_newest_record() {
+    let env = fake();
+    let mut ed = editor(&env);
+    ed.live(LiveNews::Path(record(1.0, "t1", 1)));
+    assert_eq!(ed.lights_json(), "{}", "not running: no lights (16 S113)");
+
+    env.running.store(true, Ordering::SeqCst);
+    ed.live(LiveNews::Path(record(1.0, "t1", 3)));
+    let lights = parsed(&ed.lights_json());
+    assert_eq!(lights["event"], "press");
+    assert_eq!(lights["boxes"][0], json!({"id": "s1"}));
+    assert_eq!(lights["boxes"][1]["count"], "×3");
+    assert_eq!(
+        lights["connections"][0]["tip"],
+        "Button 1 → Tempo · 0.02 ms"
+    );
+    assert_eq!(
+        lights["status"],
+        "Last press: Button 1 → Key A in 0.02 ms end to end"
+    );
+
+    ed.live(LiveNews::Path(record(0.0, "t1", 1)));
+    let lights = parsed(&ed.lights_json());
+    assert_eq!(lights["event"], "release");
+    assert!(lights["boxes"][1].get("count").is_none(), "only the newest");
+    assert_eq!(
+        parsed(&ed.status_json())["last"],
+        "Last release: Button 1 → Key A in 0.02 ms end to end"
+    );
+
+    ed.live(LiveNews::Stopped);
+    assert_eq!(ed.lights_json(), "{}");
+    assert!(ed.take_out().contains(&Out::Lights));
+}
+
+/// 04 S46, 05 S29 (B-22): deleting the mode of the open dialog closes it, discards its draft
+/// and says so.
+#[test]
+fn a_deleted_mode_closes_its_settings_dialog() {
+    let env = fake();
+    let mut ed = editor(&env);
+    let opened = parsed(&ed.edit_box("st1"));
+    assert_eq!(opened["mode"], "Combat");
+    assert_eq!(
+        opened["title"],
+        "Smart Toggle · Stick · Button 2 · Mode Combat"
+    );
+    ed.take_out();
+    ed.on_notice(&Notice::ModeDeleted("Combat".to_owned()));
+    assert!(!ed.settings_open());
+    assert_eq!(
+        ed.refusal(),
+        "The mode Combat was deleted, so its action editor closed."
+    );
+    assert!(ed.take_out().contains(&Out::CloseSettings));
+    assert!(!env.model.lock().unwrap().box_drafts_have_edits());
+    assert!(
+        ed.can_undo() || undo_label(&env).is_none(),
+        "settings no longer open"
+    );
+}
+
+/// 13 S124, S162: a shown name two controls share is `bad_args` naming them; an unknown one
+/// is `not_found`; a name any case finds its control.
+#[test]
+fn show_control_names_a_shared_name_as_bad_args() {
+    let env = fake_with(vec![
+        control(InputType::JoystickButton, 1, "Trigger"),
+        control(InputType::JoystickButton, 2, "Trigger"),
+        control(InputType::JoystickAxis, 1, "X Axis"),
+    ]);
+    let mut ed = editor(&env);
+    assert_eq!(
+        parsed(&ed.show_control(STICK, "trigger", "")),
+        json!({"error": "2 controls on Stick are called trigger: button 1, button 2.", "code": "bad_args"})
+    );
+    assert_eq!(
+        parsed(&ed.show_control(STICK, "button 9", "")),
+        json!({"error": "No control button 9 on Stick.", "code": "not_found"})
+    );
+    assert_eq!(ed.show_control(STICK, "x axis", "Default"), "");
+    assert_eq!(
+        *ed.view(),
+        View::Control {
+            device: STICK.to_owned(),
+            control: "axis 1".to_owned()
+        }
+    );
+}
+
+/// 16 S63, USER 6 a): a picked control with no binding is drawn pending; `add_binding` with
+/// `kind` makes the binding and its box as one step.
+#[test]
+fn a_new_binding_and_its_box_are_one_step() {
+    let env = fake();
+    let mut ed = editor(&env);
+    ed.show_control(STICK, "button 3", "Default");
+    let chart = parsed(&ed.chart_json());
+    let pending: Vec<&Value> = chart["lanes"][0]["bindings"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|b| b["pending"] == true)
+        .collect();
+    assert_eq!(pending.len(), 1);
+    assert_eq!(pending[0]["control"]["control"], "button 3");
+
+    let made = parsed(&ed.add_binding(STICK, "button 3", "Default", "", "macro"));
+    let start = made["binding"]
+        .as_str()
+        .unwrap_or_else(|| panic!("{made}"))
+        .to_owned();
+    assert_eq!(undo_label(&env).as_deref(), Some("Insert Macro"));
+    let model = env.model.lock().unwrap();
+    let graph = FlowGraph::of(model.document());
+    assert_eq!(graph.outs(&start).len(), 1);
+    drop(model);
+    assert_eq!(ed.undo(), "");
+    let model = env.model.lock().unwrap();
+    assert!(FlowGraph::of(model.document())
+        .starts()
+        .iter()
+        .all(|s| s.start != start));
+}
+
+/// USER 1 a): the control box dialog's held edits are written at OK as one step "Edit
+/// <control>"; Undo is greyed while it is open; Cancel writes nothing.
+#[test]
+fn the_control_box_dialog_writes_its_edits_at_ok() {
+    let env = fake();
+    let mut ed = editor(&env);
+    let opened = parsed(&ed.edit_box("s1"));
+    assert_eq!(opened["form"], CONTROL_FORM);
+    assert_eq!(opened["draft"], 0);
+    assert!(ed.take_out().contains(&Out::MakeControlModel));
+    assert!(!ed.can_undo());
+    ed.edits_flag().store(true, Ordering::SeqCst);
+    assert!(ed.control_box_has_edits());
+    let edits = ControlEdits {
+        note: Some("Fire".to_owned()),
+        ..ControlEdits::default()
+    };
+    assert_eq!(ed.box_ok_control(edits), "");
+    assert!(!ed.settings_open());
+    assert!(!ed.control_box_has_edits(), "the model is let go");
+    assert_eq!(undo_label(&env).as_deref(), Some("Edit Button 1"));
+    let model = env.model.lock().unwrap();
+    let note = model
+        .document()
+        .inputs
+        .iter()
+        .flat_map(|i| &i.bindings)
+        .find(|b| b.id == "s1")
+        .map(|b| b.note.clone());
+    assert_eq!(note.as_deref(), Some("Fire"));
+}
+
+/// 16 S69, S74, S46: lanes in Manage Modes' order with their titles; the child's lane shows
+/// the inherited chip; boxes carry their names and points; a point with one connection shows
+/// no number.
+#[test]
+fn the_chart_names_lanes_boxes_and_points() {
+    let env = fake();
+    let ed = editor(&env);
+    let chart = parsed(&ed.chart_json());
+    assert_eq!(chart["layout"]["box"], json!({"w": 160, "h": 56}));
+    assert_eq!(chart["layout"]["zoom"], json!({"min": 10, "max": 400}));
+    assert_eq!(chart["lanes"][0]["title"], "Mode Default");
+    assert_eq!(
+        chart["lanes"][1]["title"],
+        "Mode Combat · inherits from Default"
+    );
+    assert_eq!(
+        chart["lanes"][1]["inherited"]["text"],
+        "Button 1, X Axis · inherited from Default"
+    );
+    let tempo = chart["boxes"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|b| b["id"] == "t1")
+        .unwrap()
+        .clone();
+    assert_eq!(tempo["name"], "Tempo");
+    assert_eq!(
+        tempo["points"],
+        json!([
+            {"name": "short", "label": "short", "number_shown": false},
+            {"name": "long", "label": "long", "number_shown": false}
+        ])
+    );
+    assert_eq!(
+        ed.lane_title("Default", 1),
+        "Mode Default · 1 of 2 bindings shown (the lane scrolls)"
+    );
+    assert_eq!(ed.lane_title("Default", 2), "Mode Default");
+}

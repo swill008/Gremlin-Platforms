@@ -1,0 +1,1084 @@
+// SPDX-License-Identifier: GPL-3.0-only
+
+//! The Binding Flow Editor's rules (16 S54-S114, S153-S161, S189-S203; 13 S161-S177): the
+//! window's state (what is shown, the selection, the Setup and Library panels, the zoom, Follow
+//! Presses, the last refusal, the lights, the one open settings dialog) and every invokable's
+//! rule, with no Qt. The Qt object is [`crate::flow_editor_model`]; the program is the
+//! installed [`FlowEditorEnv`].
+//!
+//! Every change the window makes to the profile is one named step on the profile's one Undo
+//! list (`record_step` with `StepPlace::FlowEditor`, 16 S77, S86, S88), and the window then
+//! calls the env's `announce` once the lock is let go (R6). A refused change makes no step and
+//! sets `refusal` (16 S80, R3). No env call is made inside `with_profile` (R7). Every text is
+//! made here; QML only lays it out.
+
+mod chart;
+mod edits;
+mod library_panel;
+mod lights;
+mod setup;
+mod status;
+#[cfg(test)]
+mod tests;
+
+use std::cell::RefCell;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::Arc;
+use std::time::UNIX_EPOCH;
+
+use gremlin_core::event::InputType;
+use gremlin_core::flow::{FlowGraph, Place};
+use gremlin_core::flow_layout::BOX;
+use gremlin_core::notices::Notice;
+use gremlin_core::profile_model::{
+    normalize_uuid, DraftId, InputKey, ProfileModel, Refusal, StepKind, StepPlace,
+};
+use gremlin_core::profile_xml::Element;
+use serde_json::{json, Value};
+
+pub use chart::{Chart, Known};
+pub use library_panel::{FitsControl, LibraryState};
+pub use setup::{Filter, SetupState};
+
+use crate::backends::flow_editor::{self as env_mod, FlowEditorEnv, FlowRunState, LiveNews};
+
+/// The window's own title (01 S57; the title bar puts the program and version first).
+pub const WINDOW_TITLE: &str = "Binding Flow Editor";
+/// The control box's settings form (16 S85).
+pub const CONTROL_FORM: &str = "qml/FlowControlSettings.qml";
+/// The panels and the ids their state is kept under (16 S55, S65; 2.1).
+pub const PANELS: [(&str, &str); 3] = [
+    ("setup", "flow-setup"),
+    ("library", "flow-library"),
+    ("shortcuts", "flow-shortcuts"),
+];
+/// The zoom's range (16 S102).
+pub const ZOOM_PERCENT: (i32, i32) = (10, 400);
+/// An edit with no open profile.
+pub const NO_PROFILE: &str = "No profile is open.";
+
+/// What the chart shows (16 S63): everything, a device's controls (`control` "") or one control.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum View {
+    Everything,
+    Control { device: String, control: String },
+}
+
+/// The selection (`selection_json`), Rust's (2.1).
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Selection {
+    pub boxes: Vec<String>,
+    pub connections: Vec<String>,
+}
+
+/// What the control box dialog holds at OK (USER 1 a; CONTROLBOX's `HeldBindingEdits`): each
+/// None when unchanged.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct ControlEdits {
+    pub behavior: Option<InputType>,
+    pub virtual_button: Option<Option<Element>>,
+    pub note: Option<String>,
+}
+
+/// The one settings dialog the window has open (USER 4 a).
+#[derive(Clone, Debug)]
+pub enum Dialog {
+    /// A box's dialog over its box draft (3.5).
+    Box {
+        box_id: String,
+        draft: DraftId,
+        mode: String,
+        name: String,
+        answer: String,
+    },
+    /// The control box's dialog (16 S85): CONTROLBOX's model at `model` holds its edits.
+    Control {
+        start: String,
+        key: InputKey,
+        mode: String,
+        name: String,
+        answer: String,
+        model: usize,
+    },
+}
+
+impl Dialog {
+    fn mode(&self) -> &str {
+        match self {
+            Self::Box { mode, .. } | Self::Control { mode, .. } => mode,
+        }
+    }
+
+    fn name(&self) -> &str {
+        match self {
+            Self::Box { name, .. } | Self::Control { name, .. } => name,
+        }
+    }
+
+    fn answer(&self) -> &str {
+        match self {
+            Self::Box { answer, .. } | Self::Control { answer, .. } => answer,
+        }
+    }
+
+    fn set_mode(&mut self, to: &str) {
+        match self {
+            Self::Box { mode, .. } | Self::Control { mode, .. } => to.clone_into(mode),
+        }
+    }
+}
+
+/// What a rule asks the Qt object to do afterwards, in order.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Out {
+    /// `openSettings(json)`.
+    OpenSettings(String),
+    /// `closeSettings`.
+    CloseSettings,
+    /// Make CONTROLBOX's binding model for the control box dialog (16 S85).
+    MakeControlModel,
+    /// Free the control box model at this address (`delete_later`).
+    FreeModel(usize),
+    /// `lightsChanged`.
+    Lights,
+    /// `found`.
+    Found,
+}
+
+/// The Binding Flow Editor's state and rules.
+pub struct FlowEditor {
+    env: Arc<dyn FlowEditorEnv>,
+    view: View,
+    /// The mode a picked control with no binding is drawn in (16 S63).
+    picked_mode: String,
+    selection: Selection,
+    setup: SetupState,
+    library: LibraryState,
+    zoom: i32,
+    follow: bool,
+    refusal: String,
+    found: Option<Value>,
+    pressed: Option<String>,
+    lights: Option<Value>,
+    last_event: Option<String>,
+    dialog: Option<Dialog>,
+    chart: RefCell<Option<Chart>>,
+    /// The control box model stores whether it holds edits here (USER 1 a).
+    edits_flag: Arc<AtomicBool>,
+    out: Vec<Out>,
+}
+
+/// "" when done, else the sentence.
+fn answer(result: Result<(), Refusal>) -> String {
+    result.err().map(|r| r.0).unwrap_or_default()
+}
+
+fn now_ms() -> u64 {
+    gremlin_core::clock::program()
+        .now()
+        .duration_since(UNIX_EPOCH)
+        .map_or(0, |d| u64::try_from(d.as_millis()).unwrap_or(u64::MAX))
+}
+
+impl FlowEditor {
+    /// A window opened as it was left: everything shown the first time (16 S141).
+    pub fn new(env: Arc<dyn FlowEditorEnv>) -> Self {
+        Self {
+            env,
+            view: View::Everything,
+            picked_mode: String::new(),
+            selection: Selection::default(),
+            setup: SetupState::default(),
+            library: LibraryState::default(),
+            zoom: 100,
+            follow: false,
+            refusal: String::new(),
+            found: None,
+            pressed: None,
+            lights: None,
+            last_event: None,
+            dialog: None,
+            chart: RefCell::new(None),
+            edits_flag: env_mod::new_edits_flag(),
+            out: Vec::new(),
+        }
+    }
+
+    pub fn env(&self) -> Arc<dyn FlowEditorEnv> {
+        Arc::clone(&self.env)
+    }
+
+    /// What the Qt object must do now, oldest first.
+    pub fn take_out(&mut self) -> Vec<Out> {
+        std::mem::take(&mut self.out)
+    }
+
+    /// The held-edits flag CONTROLBOX's model stores into (`set_edits_flag`).
+    pub fn edits_flag(&self) -> Arc<AtomicBool> {
+        Arc::clone(&self.edits_flag)
+    }
+
+    /// USER 1 a): this window's control box dialog holds edits not applied yet.
+    pub fn control_box_has_edits(&self) -> bool {
+        self.edits_flag.load(Ordering::SeqCst)
+    }
+
+    // ---- reading the profile --------------------------------------------------------------
+
+    /// `f` over the open profile; None when there is none. The env is not called inside.
+    fn read<T>(&self, f: impl FnOnce(&mut ProfileModel) -> T) -> Option<T> {
+        let mut f = Some(f);
+        let mut out = None;
+        self.env.with_profile(&mut |model| {
+            if let Some(f) = f.take() {
+                out = Some(f(model));
+            }
+        });
+        out
+    }
+
+    fn known(&self) -> Known {
+        Known {
+            facts: self.env.facts(),
+            run: self.env.run_state(),
+        }
+    }
+
+    /// The profile or another window changed something: the chart is made again on the next
+    /// read, and the selection keeps what is still drawn.
+    pub fn refresh(&mut self) {
+        *self.chart.borrow_mut() = None;
+        let drawn = self.with_chart(|chart| (chart.drawn.clone(), connection_ids(chart)));
+        if let Some((boxes, connections)) = drawn {
+            self.selection.boxes.retain(|id| boxes.contains(id));
+            self.selection
+                .connections
+                .retain(|id| connections.contains(id));
+        }
+    }
+
+    /// `f` over the chart last made (made now when there is none).
+    fn with_chart<T>(&self, f: impl FnOnce(&Chart) -> T) -> Option<T> {
+        if self.chart.borrow().is_none() {
+            let known = self.known();
+            let picked = self.shown_mode(&known.run);
+            let built = self.read(|m| chart::build(m, &known, &self.view, &picked));
+            *self.chart.borrow_mut() = built;
+        }
+        self.chart.borrow().as_ref().map(f)
+    }
+
+    /// The mode the status bar shows (R8), else the profile's first mode.
+    fn status_mode(&self, run: &FlowRunState) -> String {
+        if !run.mode.is_empty() {
+            return run.mode.clone();
+        }
+        self.read(|m| m.first_mode()).unwrap_or_default()
+    }
+
+    /// The mode a picked control is shown in: the mode it was asked for, else the status mode.
+    fn shown_mode(&self, run: &FlowRunState) -> String {
+        if self.picked_mode.is_empty() {
+            self.status_mode(run)
+        } else {
+            self.picked_mode.clone()
+        }
+    }
+
+    // ---- properties -----------------------------------------------------------------------
+
+    /// The window's own title (01 S57): "Binding Flow Editor - <profile file>".
+    pub fn title(&self) -> String {
+        let file = self.env.profile_file();
+        if file.is_empty() {
+            WINDOW_TITLE.to_owned()
+        } else {
+            format!("{WINDOW_TITLE} - {file}")
+        }
+    }
+
+    pub fn chart_json(&self) -> String {
+        self.with_chart(|c| c.json.to_string())
+            .unwrap_or_else(|| "{}".to_owned())
+    }
+
+    pub fn selection_json(&self) -> String {
+        json!({"boxes": self.selection.boxes, "connections": self.selection.connections})
+            .to_string()
+    }
+
+    pub fn selection(&self) -> &Selection {
+        &self.selection
+    }
+
+    pub fn setup_json(&self) -> String {
+        let source = self.env.setup_source();
+        let known = self.known();
+        self.read(|m| setup::setup_json(&self.setup, &source, m, known.facts()))
+            .map_or_else(|| "{}".to_owned(), |v| v.to_string())
+    }
+
+    /// The control **Fits** follows: one control shown and Fits not switched off (16 S159,
+    /// S160).
+    fn fits(&self, known: &Known) -> Option<FitsControl> {
+        if self.library.fits_off {
+            return None;
+        }
+        self.shown_control(known)
+    }
+
+    /// The one shown control's name and what it passes (its first binding's Treat as in the
+    /// shown mode, else its own type).
+    fn shown_control(&self, known: &Known) -> Option<FitsControl> {
+        let View::Control { device, control } = &self.view else {
+            return None;
+        };
+        let (kind, id) = setup::parse_control(control)?;
+        let mode = self.shown_mode(&known.run);
+        self.read(|m| {
+            let graph = FlowGraph::of(m.document());
+            let first = chart::control_starts(&graph, device, control, &mode)
+                .into_iter()
+                .next();
+            let input = first
+                .and_then(|s| m.input_type_of(&s.start))
+                .unwrap_or(kind);
+            FitsControl {
+                label: setup::control_label(known.facts(), device, kind, id),
+                input,
+            }
+        })
+    }
+
+    pub fn library_json(&self) -> String {
+        let known = self.known();
+        let fits = self.fits(&known);
+        let offered = edits::offered(fits.as_ref().map(|f| f.input));
+        library_panel::library_json(&self.library, fits.as_ref(), &offered, known.run.running)
+            .to_string()
+    }
+
+    pub fn status_json(&self) -> String {
+        let known = self.known();
+        let mode = self.status_mode(&known.run);
+        let (device_name, label) = match &self.view {
+            View::Control { device, control } => self
+                .read(|m| {
+                    let held = setup::held_name(m.document(), device);
+                    let name = setup::device_name(known.facts(), device, &held);
+                    let label = setup::parse_control(control)
+                        .map(|(k, id)| setup::control_label(known.facts(), device, k, id))
+                        .unwrap_or_default();
+                    (name, label)
+                })
+                .unwrap_or_default(),
+            View::Everything => (String::new(), String::new()),
+        };
+        let editing = self.dialog.as_ref().map(Dialog::name);
+        self.read(|m| {
+            let parts = status::StatusParts {
+                zoom_percent: self.zoom,
+                shown: status::shown_text(m, &self.view, &device_name, &label),
+                mode: &mode,
+                running: known.run.running,
+                last_event: self.last_event.as_deref(),
+                editing,
+                pressed: self.pressed.as_deref(),
+            };
+            status::status_json(m, &parts).to_string()
+        })
+        .unwrap_or_else(|| "{}".to_owned())
+    }
+
+    pub fn lights_json(&self) -> String {
+        self.lights
+            .as_ref()
+            .map_or_else(|| "{}".to_owned(), Value::to_string)
+    }
+
+    pub fn found_json(&self) -> String {
+        self.found
+            .as_ref()
+            .map_or_else(|| "{}".to_owned(), Value::to_string)
+    }
+
+    pub fn refusal(&self) -> &str {
+        &self.refusal
+    }
+
+    pub fn running(&self) -> bool {
+        self.env.run_state().running
+    }
+
+    pub fn paused(&self) -> bool {
+        self.env.run_state().paused
+    }
+
+    pub fn settings_open(&self) -> bool {
+        self.dialog.is_some()
+    }
+
+    pub fn dialog(&self) -> Option<&Dialog> {
+        self.dialog.as_ref()
+    }
+
+    /// 16 S84, S93: greyed while a settings dialog is open, and while the profile is running
+    /// unless the newest step is a move.
+    pub fn can_undo(&self) -> bool {
+        self.read(|m| m.can_binding_undo()).unwrap_or(false)
+    }
+
+    pub fn can_redo(&self) -> bool {
+        self.read(|m| m.can_binding_redo()).unwrap_or(false)
+    }
+
+    /// "Undo <name>" (16 S86).
+    pub fn undo_text(&self) -> String {
+        match self
+            .read(|m| m.binding_undo_label_in(StepPlace::FlowEditor))
+            .flatten()
+        {
+            Some(label) => format!("Undo {label}"),
+            None => "Undo".to_owned(),
+        }
+    }
+
+    /// "Redo <name>" (16 S86).
+    pub fn redo_text(&self) -> String {
+        match self
+            .read(|m| m.binding_redo_label_in(StepPlace::FlowEditor))
+            .flatten()
+        {
+            Some(label) => format!("Redo {label}"),
+            None => "Redo".to_owned(),
+        }
+    }
+
+    pub fn follow_presses(&self) -> bool {
+        self.follow
+    }
+
+    pub fn zoom_percent(&self) -> i32 {
+        self.zoom
+    }
+
+    pub fn view(&self) -> &View {
+        &self.view
+    }
+
+    // ---- looking (13 S169) ----------------------------------------------------------------
+
+    /// Shows one control (16 S63; 13 S162): "" when shown, else `{"error", "code"}`. `control`
+    /// is R5's text or the control's shown name on that device, any case.
+    pub fn show_control(&mut self, device: &str, control: &str, mode: &str) -> String {
+        let device = normalize_uuid(device);
+        let source = self.env.setup_source();
+        let known = self.known();
+        let found = self
+            .read(|m| setup::find_control(&source, m, known.facts(), &device, control))
+            .unwrap_or_else(|| setup::Lookup::Missing(NO_PROFILE.to_owned()));
+        match found {
+            setup::Lookup::One(text) => {
+                self.setup.selected = format!("{device}/{text}");
+                self.view = View::Control {
+                    device,
+                    control: text,
+                };
+                mode.clone_into(&mut self.picked_mode);
+                self.pressed = None;
+                self.refresh();
+                String::new()
+            }
+            setup::Lookup::Missing(sentence) => {
+                json!({"error": sentence, "code": "not_found"}).to_string()
+            }
+            setup::Lookup::Several(sentence) => {
+                json!({"error": sentence, "code": "bad_args"}).to_string()
+            }
+        }
+    }
+
+    /// View › Show Everything (16 S63).
+    pub fn show_everything(&mut self) -> String {
+        self.view = View::Everything;
+        self.picked_mode.clear();
+        self.pressed = None;
+        self.refresh();
+        String::new()
+    }
+
+    /// The Setup tree's filter and Find (16 S62; 13 S169).
+    pub fn setup_filter(&mut self, filter: &str, find: &str) -> String {
+        let Some(filter) = Filter::named(filter) else {
+            return format!("No filter {filter}.");
+        };
+        self.setup.filter = filter;
+        find.clone_into(&mut self.setup.find);
+        String::new()
+    }
+
+    /// A Setup row picked (R5's ids): a control shows it, a device row shows its controls, a
+    /// mode or output row only selects.
+    pub fn setup_select(&mut self, row: &str) -> String {
+        if row.starts_with("mode/") || row.starts_with("output/") {
+            row.clone_into(&mut self.setup.selected);
+            return String::new();
+        }
+        let Some((device, control)) = row.split_once('/') else {
+            return format!("No row {row}.");
+        };
+        if control.is_empty() {
+            self.setup.selected = format!("{}/", normalize_uuid(device));
+            self.view = View::Control {
+                device: normalize_uuid(device),
+                control: String::new(),
+            };
+            self.picked_mode.clear();
+            self.refresh();
+            return String::new();
+        }
+        let shown = self.show_control(device, control, "");
+        match serde_json::from_str::<Value>(&shown) {
+            Ok(v) => v["error"].as_str().unwrap_or_default().to_owned(),
+            Err(_) => shown,
+        }
+    }
+
+    pub fn set_zoom(&mut self, percent: i32) -> String {
+        self.zoom = percent.clamp(ZOOM_PERCENT.0, ZOOM_PERCENT.1);
+        String::new()
+    }
+
+    /// View › Follow Presses (16 S106).
+    pub fn set_follow_presses(&mut self, on: bool) -> String {
+        self.follow = on;
+        String::new()
+    }
+
+    /// The panel's Find (16 S153).
+    pub fn library_filter(&mut self, find: &str) -> String {
+        find.clone_into(&mut self.library.find);
+        String::new()
+    }
+
+    /// A click on the **Fits** line (16 S160): off, then back to following the control.
+    pub fn fits_toggle(&mut self) -> String {
+        self.library.fits_off = !self.library.fits_off;
+        String::new()
+    }
+
+    /// A panel's kept state (16 S55, S65): `setup`, `library`, `shortcuts`.
+    pub fn panel_state(&self, panel: &str) -> String {
+        match PANELS.iter().find(|(name, _)| *name == panel) {
+            Some((_, id)) => Value::Object(self.env.panel_state(id)).to_string(),
+            None => "{}".to_owned(),
+        }
+    }
+
+    pub fn set_panel_state(&mut self, panel: &str, state: &str) -> String {
+        let Some((_, id)) = PANELS.iter().find(|(name, _)| *name == panel) else {
+            return format!("No panel {panel}.");
+        };
+        let Ok(state) = serde_json::from_str::<Value>(state) else {
+            return format!("The state of {panel} isn't JSON.");
+        };
+        self.env.set_panel_state(id, &state);
+        String::new()
+    }
+
+    /// View › Reset Panels (16 S59): this window's panels only.
+    pub fn reset_panels(&mut self) -> String {
+        let ids: Vec<&str> = PANELS.iter().map(|(_, id)| *id).collect();
+        self.env.reset_panels(&ids);
+        String::new()
+    }
+
+    /// A lane partly shown (16 S104): "Mode Default · 12 of 74 bindings shown (the lane
+    /// scrolls)"; the plain title when all are shown.
+    pub fn lane_title(&self, mode: &str, shown: i32) -> String {
+        let total = self
+            .with_chart(|c| c.lanes.iter().find(|(m, _)| m == mode).map(|(_, t)| *t))
+            .flatten()
+            .unwrap_or(0);
+        let shown = u32::try_from(shown.max(0)).unwrap_or(0);
+        self.read(|m| chart::partly_shown(&chart::lane_heading(m, mode), shown, total))
+            .unwrap_or_default()
+    }
+
+    /// The device whose Module Setup a Claim gate opens (16 S72): "" when no Claim gate is
+    /// drawn for the start.
+    pub fn gate_device(&self, start: &str) -> String {
+        self.with_chart(|chart| {
+            chart.json["lanes"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .flat_map(|lane| lane["bindings"].as_array().into_iter().flatten())
+                .find(|b| b["start"] == start && b["gates"].get("claim").is_some())
+                .and_then(|b| b["control"]["device"].as_str().map(str::to_owned))
+        })
+        .flatten()
+        .unwrap_or_default()
+    }
+
+    // ---- selecting (13 S170) --------------------------------------------------------------
+
+    pub fn select_box(&mut self, id: &str, add: bool) -> String {
+        let drawn = self.with_chart(|c| c.drawn.contains(id)).unwrap_or(false);
+        if !drawn {
+            return format!("No box is named {id}.");
+        }
+        if !add {
+            self.selection = Selection::default();
+        }
+        if let Some(at) = self.selection.boxes.iter().position(|b| b == id) {
+            if add {
+                self.selection.boxes.remove(at);
+            }
+        } else {
+            self.selection.boxes.push(id.to_owned());
+        }
+        String::new()
+    }
+
+    pub fn select_connection(&mut self, id: &str) -> String {
+        let known = self
+            .with_chart(|c| connection_ids(c).iter().any(|c| c == id))
+            .unwrap_or(false);
+        if !known {
+            return format!("No connection {id}.");
+        }
+        self.selection = Selection {
+            boxes: Vec::new(),
+            connections: vec![id.to_owned()],
+        };
+        String::new()
+    }
+
+    /// The drag on empty chart (16 S82), in drawn units (R4): the boxes it touches and the
+    /// connections between them.
+    pub fn select_area(&mut self, x: i32, y: i32, width: i32, height: i32) -> String {
+        let (left, right) = (x.min(x + width), x.max(x + width));
+        let (top, bottom) = (y.min(y + height), y.max(y + height));
+        let picked = self.with_chart(|chart| {
+            let mut boxes: Vec<String> = chart
+                .laid
+                .places
+                .iter()
+                .filter(|(_, p)| {
+                    p.x < right && p.x + BOX.w > left && p.y < bottom && p.y + BOX.h > top
+                })
+                .map(|(id, _)| id.clone())
+                .collect();
+            boxes.sort();
+            let connections: Vec<String> = chart.json["connections"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .filter(|c| {
+                    let inside = |end: &Value| boxes.iter().any(|b| *end == b.as_str());
+                    inside(&c["from"]) && inside(&c["to"])
+                })
+                .filter_map(|c| c["id"].as_str().map(str::to_owned))
+                .collect();
+            Selection { boxes, connections }
+        });
+        if let Some(selection) = picked {
+            self.selection = selection;
+        }
+        String::new()
+    }
+
+    /// Edit › Select All (16 S82): everything shown.
+    pub fn select_all(&mut self) -> String {
+        let all = self.with_chart(|chart| {
+            let mut boxes: Vec<String> = chart.drawn.iter().cloned().collect();
+            boxes.sort();
+            Selection {
+                boxes,
+                connections: connection_ids(chart),
+            }
+        });
+        if let Some(selection) = all {
+            self.selection = selection;
+        }
+        String::new()
+    }
+
+    pub fn select_none(&mut self) -> String {
+        self.selection = Selection::default();
+        String::new()
+    }
+
+    /// A box by its shown label when exactly one drawn box has it (13 S170), or by its id:
+    /// "No box is named <label>.", "<n> boxes are named <label>.".
+    pub fn select_box_by_label(&mut self, label: &str) -> String {
+        let named: Vec<String> = self
+            .with_chart(|chart| {
+                if chart.drawn.contains(label) {
+                    return vec![label.to_owned()];
+                }
+                chart.json["boxes"]
+                    .as_array()
+                    .into_iter()
+                    .flatten()
+                    .filter(|b| b["name"] == label)
+                    .filter_map(|b| b["id"].as_str().map(str::to_owned))
+                    .collect()
+            })
+            .unwrap_or_default();
+        match named.as_slice() {
+            [] => format!("No box is named {label}."),
+            [one] => {
+                self.selection = Selection {
+                    boxes: vec![one.clone()],
+                    connections: Vec::new(),
+                };
+                String::new()
+            }
+            several => format!("{} boxes are named {label}.", several.len()),
+        }
+    }
+
+    // ---- Undo (16 S84, S86, S88, S93) ------------------------------------------------------
+
+    pub fn undo(&mut self) -> String {
+        self.play(true)
+    }
+
+    pub fn redo(&mut self) -> String {
+        self.play(false)
+    }
+
+    fn play(&mut self, back: bool) -> String {
+        let played = self
+            .read(|m| {
+                if back {
+                    m.binding_undo()
+                } else {
+                    m.binding_redo()
+                }
+            })
+            .unwrap_or(Ok(None));
+        match played {
+            Ok(Some(_)) => {
+                self.refusal.clear();
+                self.changed_profile();
+                String::new()
+            }
+            Ok(None) => String::new(),
+            Err(refusal) => {
+                self.refusal = refusal.0.clone();
+                refusal.0
+            }
+        }
+    }
+
+    // ---- edits: the one step and its answer ------------------------------------------------
+
+    /// One named step (16 S77, S86) and its announcement (R6); a refusal sets `refusal` (R3).
+    fn edit<R>(
+        &mut self,
+        kind: StepKind,
+        label: &str,
+        f: impl FnOnce(&mut ProfileModel) -> Result<R, Refusal>,
+    ) -> Result<R, Refusal> {
+        let result = self
+            .read(|m| m.record_step(StepPlace::FlowEditor, kind, label, f))
+            .unwrap_or_else(|| Err(Refusal(NO_PROFILE.to_owned())));
+        match &result {
+            Ok(_) => {
+                self.refusal.clear();
+                self.changed_profile();
+            }
+            Err(refusal) => self.refusal = refusal.0.clone(),
+        }
+        result
+    }
+
+    fn refuse(&mut self, sentence: String) -> String {
+        sentence.clone_into(&mut self.refusal);
+        sentence
+    }
+
+    /// The profile changed: the chart is made again, and the others follow (R6).
+    fn changed_profile(&mut self) {
+        self.env.announce();
+        self.refresh();
+    }
+
+    // ---- the settings dialogs (16 S83-S85; 05 S29) -----------------------------------------
+
+    /// Opens a box's or the control box's settings (16 S83, S85): `{form, title, box, mode,
+    /// in_loop, draft}`, and `openSettings`. With a dialog open it answers that dialog again
+    /// and changes nothing (USER 4 a).
+    pub fn edit_box(&mut self, id: &str) -> String {
+        if let Some(open) = &self.dialog {
+            let answer = open.answer().to_owned();
+            self.out.push(Out::OpenSettings(answer.clone()));
+            return answer;
+        }
+        let known = self.known();
+        let status_mode = self.status_mode(&known.run);
+        let opened = self.read(|m| edits::open_dialog(m, &known, id, &status_mode));
+        match opened {
+            Some(Ok(dialog)) => {
+                let answer = dialog.answer().to_owned();
+                let control = matches!(dialog, Dialog::Control { .. });
+                self.dialog = Some(dialog);
+                if control {
+                    self.out.push(Out::MakeControlModel);
+                }
+                self.out.push(Out::OpenSettings(answer.clone()));
+                self.refusal.clear();
+                answer
+            }
+            Some(Err(refusal)) => self.refuse(refusal.0),
+            None => self.refuse(NO_PROFILE.to_owned()),
+        }
+    }
+
+    /// The control box model the Qt object made for the open control box dialog.
+    pub fn set_control_model(&mut self, address: usize) {
+        if let Some(Dialog::Control { model, .. }) = &mut self.dialog {
+            *model = address;
+        }
+    }
+
+    /// The open control box dialog's model; 0 when none.
+    pub fn control_box_model(&self) -> usize {
+        match &self.dialog {
+            Some(Dialog::Control { model, .. }) => *model,
+            _ => 0,
+        }
+    }
+
+    /// The open control box dialog's binding, for CONTROLBOX's model.
+    pub fn control_binding(&self) -> Option<(InputKey, String)> {
+        match &self.dialog {
+            Some(Dialog::Control { key, start, .. }) => Some((key.clone(), start.clone())),
+            _ => None,
+        }
+    }
+
+    /// A box dialog's OK (16 S83): its draft as one step "Edit <name>"; refused, the dialog
+    /// stays open with the sentence (16 S87, S92).
+    pub fn box_ok(&mut self, draft: u64) -> String {
+        let Some(Dialog::Box {
+            draft: open, name, ..
+        }) = &self.dialog
+        else {
+            return self.refuse(format!("No settings dialog {draft} is open."));
+        };
+        if open.number() != draft {
+            return self.refuse(format!("No settings dialog {draft} is open."));
+        }
+        let open = *open;
+        let label = format!("Edit {name}");
+        match self.edit(StepKind::Settings, &label, |m| m.commit_box_draft(open)) {
+            Ok(_) => {
+                self.dialog = None;
+                self.out.push(Out::CloseSettings);
+                String::new()
+            }
+            Err(refusal) => refusal.0,
+        }
+    }
+
+    /// The control box dialog's OK (USER 1 a): the edits it holds as one step "Edit
+    /// <control>" (Treat as first, as it puts a new virtual button in, then the virtual button
+    /// and the Note).
+    pub fn box_ok_control(&mut self, edits: ControlEdits) -> String {
+        let Some(Dialog::Control { start, name, .. }) = &self.dialog else {
+            return self.refuse("No settings dialog 0 is open.".to_owned());
+        };
+        let start = start.clone();
+        let label = format!("Edit {name}");
+        // Settings are open while the dialog is: Undo waits (16 S84); the step itself is not
+        // held back by it.
+        let result = self.edit(StepKind::Settings, &label, |m| {
+            if let Some(behavior) = edits.behavior {
+                m.set_behavior(&start, behavior)?;
+            }
+            if let Some(virtual_button) = edits.virtual_button {
+                m.set_virtual_button(&start, virtual_button)?;
+            }
+            if let Some(note) = &edits.note {
+                m.set_note(&start, note)?;
+            }
+            Ok(())
+        });
+        match result {
+            Ok(()) => {
+                self.close_dialog();
+                String::new()
+            }
+            Err(refusal) => refusal.0,
+        }
+    }
+
+    /// Cancel (16 S83): the dialog closes and nothing changes.
+    pub fn box_cancel(&mut self, draft: u64) -> String {
+        let open = match &self.dialog {
+            Some(Dialog::Box { draft: open, .. }) => open.number() == draft,
+            Some(Dialog::Control { .. }) => draft == 0,
+            None => false,
+        };
+        if !open {
+            return format!("No settings dialog {draft} is open.");
+        }
+        self.close_dialog();
+        String::new()
+    }
+
+    /// Closes the open dialog: its box draft discarded, or the control box model freed.
+    fn close_dialog(&mut self) {
+        match self.dialog.take() {
+            Some(Dialog::Box { draft, .. }) => {
+                self.read(|m| m.discard_box_draft(draft));
+            }
+            Some(Dialog::Control { model, .. }) => {
+                self.read(|m| m.set_settings_open(false));
+                self.edits_flag.store(false, Ordering::SeqCst);
+                if model != 0 {
+                    self.out.push(Out::FreeModel(model));
+                }
+            }
+            None => return,
+        }
+        self.out.push(Out::CloseSettings);
+    }
+
+    /// The window goes (a forced close): the open dialog closes as Cancel does.
+    pub fn closing(&mut self) {
+        self.close_dialog();
+    }
+
+    // ---- what the program tells the window -------------------------------------------------
+
+    /// A notice the window follows (16 S87; 05 S29, S30): the chart is made again; a deleted
+    /// mode closes its dialog (04 S46, B-22); a renamed one keeps it (05 S29); a stop clears
+    /// the lights (16 S113).
+    pub fn on_notice(&mut self, notice: &Notice) {
+        match notice {
+            Notice::ModeDeleted(name) => {
+                if self.dialog.as_ref().is_some_and(|d| d.mode() == name) {
+                    self.close_dialog();
+                    self.refusal =
+                        format!("The mode {name} was deleted, so its action editor closed.");
+                }
+            }
+            Notice::ModeRenamed { old, new } => {
+                if let Some(dialog) = self.dialog.as_mut().filter(|d| d.mode() == old) {
+                    dialog.set_mode(new);
+                }
+                if self.picked_mode == *old {
+                    new.clone_into(&mut self.picked_mode);
+                }
+            }
+            Notice::Event { topic, .. } if *topic == gremlin_core::notices::Topic::RunStopped => {
+                self.clear_lights();
+            }
+            _ => {}
+        }
+        self.refresh();
+    }
+
+    fn clear_lights(&mut self) {
+        if self.lights.take().is_some() || self.last_event.take().is_some() {
+            self.out.push(Out::Lights);
+        }
+        self.last_event = None;
+    }
+
+    /// What the live observer heard (06 S202): the newest record replaces the lights (16
+    /// S107), only while the profile is running (16 S113); a stop clears them.
+    pub fn live(&mut self, news: LiveNews) {
+        match news {
+            LiveNews::Stopped => self.clear_lights(),
+            LiveNews::Path(record) => {
+                let known = self.known();
+                if !known.run.running {
+                    return;
+                }
+                let built = self.read(|m| {
+                    let doc = m.document();
+                    let graph = FlowGraph::of(doc);
+                    let names = chart::Names::new(doc, known.facts());
+                    let lights = lights::lights_json(&record, &graph, &names, now_ms());
+                    let status = lights::status_line(&record, &names);
+                    (lights, status)
+                });
+                if let Some((lights, status)) = built {
+                    self.lights = Some(lights);
+                    self.last_event = Some(status);
+                    self.out.push(Out::Lights);
+                }
+            }
+        }
+    }
+
+    /// Press to find (16 S105, S106): with Follow Presses selected the pressed control is
+    /// shown; with it clear it is found when it is shown (or everything is), else named in the
+    /// status bar.
+    pub fn press_found(&mut self, device: &str, control: &str) -> String {
+        let device = normalize_uuid(device);
+        // USER 11 a): pressing finds joystick buttons, axes and hats only; a key typed in the
+        // editor is its own shortcut, and the Logical Device is not pressed by hand.
+        let joystick = setup::parse_control(control).is_some_and(|(kind, _)| {
+            matches!(
+                kind,
+                InputType::JoystickButton | InputType::JoystickAxis | InputType::JoystickHat
+            )
+        });
+        if !joystick || device == gremlin_core::device_class::UUID_LOGICAL_DEVICE {
+            return String::new();
+        }
+        if self.follow {
+            let shown = self.show_control(&device, control, "");
+            if !shown.is_empty() {
+                return String::new();
+            }
+        }
+        let is_shown = match &self.view {
+            View::Everything => true,
+            View::Control {
+                device: d,
+                control: c,
+            } => *d == device && (c.is_empty() || c == control),
+        };
+        if is_shown {
+            self.pressed = None;
+            self.setup.selected = format!("{device}/{control}");
+            self.found = Some(lights::found_json(&device, control));
+            self.out.push(Out::Found);
+        } else {
+            let known = self.known();
+            let words = self.read(|m| {
+                let held = setup::held_name(m.document(), &device);
+                let name = setup::device_name(known.facts(), &device, &held);
+                let label = setup::parse_control(control)
+                    .map(|(k, id)| setup::control_label(known.facts(), &device, k, id))
+                    .unwrap_or_else(|| control.to_owned());
+                format!("Pressed: {name} · {label} (not shown)")
+            });
+            self.pressed = words;
+        }
+        String::new()
+    }
+
+    /// A drawn place's saved place (R4), by the chart last made.
+    fn saved_place(&self, id: &str, drawn: Place) -> Option<Place> {
+        self.with_chart(|c| c.laid.saved_place(id, drawn)).flatten()
+    }
+}
+
+/// Every connection the chart draws, by id.
+fn connection_ids(chart: &Chart) -> Vec<String> {
+    chart.json["connections"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(|c| c["id"].as_str().map(str::to_owned))
+        .collect()
+}
