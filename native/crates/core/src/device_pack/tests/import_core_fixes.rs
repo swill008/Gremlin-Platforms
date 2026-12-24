@@ -639,3 +639,29 @@ fn the_map_views_width_height_link_is_carried_by_the_map_view_row() {
     assert_eq!(merged["ui"]["linkSize"], serde_json::json!(false));
     assert_eq!(merged["ui"]["gridOn"], serde_json::json!(true));
 }
+
+/// 08 S60 (CP-21): a pack from a newer program and one with nothing chosen are refused by
+/// `refusal`, the question the window's backend asks before its autosave, so a refused import
+/// leaves no History line. Fails on the old code: `refusal` answered "" for both and the import
+/// went on to the autosave before `apply_zip` refused it.
+#[test]
+fn refusals_the_import_makes_are_asked_before_the_autosave() {
+    let dir = Dir::new();
+    let store = FakeStore::new(&dir.0);
+    let imp = PackImport::new(&store, &NoWorld);
+    let sel = selection(&["in.checks"]);
+    let newer = LABEL.replace("\"version\":1", "\"version\":4");
+    let pack = pack_bytes(&[("gmap.json", &newer), ("module.json", STICK_MODULE)]);
+    let said = imp.refusal(&pack, "Right stick", RIGHT, &sel, None);
+    assert!(
+        said.starts_with("This file was made by a newer Gremlin-Platforms"),
+        "{said}"
+    );
+    let plain = pack_bytes(&[("gmap.json", LABEL), ("module.json", STICK_MODULE)]);
+    assert_eq!(
+        imp.refusal(&plain, "Right stick", RIGHT, &selection(&[]), None),
+        "Select at least one piece to import."
+    );
+    assert_eq!(imp.refusal(&plain, "Right stick", RIGHT, &sel, None), "");
+    assert!(files_under(&dir.0).is_empty());
+}

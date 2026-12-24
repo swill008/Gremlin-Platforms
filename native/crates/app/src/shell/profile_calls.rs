@@ -270,13 +270,20 @@ fn profile_load(p: &Parts, args: &Map<String, Value>) -> Result<Value, CallError
     if !p.engine.wait_input(FOLLOW_WAIT) {
         log::warn!(target: "system", "The engine did not follow the loaded profile in time.");
     }
-    // What the read noted (replaced characters), in the same field and form as `profile.import`'s.
-    // A failed call counts as "no warnings": the profile did open.
-    let warnings = p.call("load_warnings", &json!([])).unwrap_or(Value::Null);
-    if warnings.as_array().is_some_and(|w| !w.is_empty()) {
-        return Ok(json!({"profile": path, "load_warnings": warnings}));
+    // Health is worked out for the new profile before the answer, so a script asking
+    // `health.list` or `state` at once gets the new count (13 S72: not the old profile's).
+    if let Some(health) = crate::main_health::program_health() {
+        health.count();
     }
-    Ok(json!({"profile": path}))
+    // What the read noted (replaced characters), in the same field and form as `profile.import`'s:
+    // a list, empty when there is none (13 S72). A failed call counts as "no warnings": the
+    // profile did open.
+    let warnings = p
+        .call("load_warnings", &json!([]))
+        .ok()
+        .filter(Value::is_array)
+        .unwrap_or_else(|| json!([]));
+    Ok(json!({"profile": path, "load_warnings": warnings}))
 }
 
 /// `control_api._run_state`.

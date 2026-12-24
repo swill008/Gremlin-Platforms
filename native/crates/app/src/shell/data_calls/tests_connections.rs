@@ -404,6 +404,22 @@ fn bindings_move_orders_starts_and_refuses_a_parent() {
     );
 }
 
+/// 13 S72: the words of a move count places from 1 ("place 1" is the first) while `to` counts
+/// from 0. Fails on the old code: `to: 0` said "to place 0".
+#[test]
+fn bindings_move_says_places_from_one() {
+    let desk = desk();
+    let b = build(&desk);
+    let key = InputKey::new(STICK, InputType::JoystickButton, 1, "Default");
+    let extra = desk
+        .with(|m| m.add_start(&key, InputType::JoystickButton))
+        .unwrap();
+    let first = desk.ok("bindings.move", json!({"id": extra, "to": 0}));
+    assert!(first["text"].as_str().unwrap().ends_with("to place 1"));
+    let second = desk.ok("bindings.move", json!({"id": b.s1, "to": 1}));
+    assert!(second["text"].as_str().unwrap().ends_with("to place 2"));
+}
+
 /// 16 S97, 08 S124: the profile's own text and the files carry the flow. The text read back writes
 /// the same boxes, connections in the same order and places; `profile.export` writes it and
 /// `profile.import` into another profile adds both controls with the same flow. Fails on the old

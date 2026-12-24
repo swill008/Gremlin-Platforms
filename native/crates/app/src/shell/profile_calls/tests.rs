@@ -392,7 +392,7 @@ fn profile_load_reads_the_file_once_and_leaves_the_runs_copy_to_the_window() {
     let path = file.display().to_string();
     assert_eq!(
         profile_load(&parts, &args(&path)).unwrap(),
-        json!({"profile": path})
+        json!({"profile": path, "load_warnings": []})
     );
     // The engine did not read the file itself (its own `profile.load` would have set this).
     assert_eq!(engine.state()["profile"], "");
@@ -426,7 +426,8 @@ fn profile_load_says_what_the_read_noted_in_load_warnings() {
 }
 
 /// A failed `load_warnings` call counts as "no warnings": a profile that opened never answers
-/// `failed`. Fails on the old code: the `?` made `profile.load` fail for an opened profile.
+/// `failed`, and `load_warnings` is an empty list, never missing (13 S72). Fails on the old
+/// code: the key was left out when there was nothing to say (the first test above too).
 #[test]
 fn a_failed_load_warnings_call_does_not_fail_an_opened_profile() {
     let w = world("ctl-warnings-fail");
@@ -444,7 +445,7 @@ fn a_failed_load_warnings_call_does_not_fail_an_opened_profile() {
     let path = file.display().to_string();
     assert_eq!(
         profile_load(&parts, &args(&path)).unwrap(),
-        json!({"profile": path})
+        json!({"profile": path, "load_warnings": []})
     );
     w.finish();
 }
