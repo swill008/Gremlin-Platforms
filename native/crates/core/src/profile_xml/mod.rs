@@ -22,10 +22,10 @@ mod tests;
 #[cfg(test)]
 mod tests_v17;
 
-pub(crate) use read::{canonical_ids, read_input};
+pub(crate) use read::{canonical_ids, read_input, OLD_VERSIONS};
 pub use read::{
-    is_old_layout, mode_warnings, parse_element, read, read_with_warnings, MAX_DEPTH,
-    NESTED_TOO_DEEPLY_SENTENCE,
+    is_new_layout, is_old_layout, mode_warnings, parse_element, read, read_with_warnings,
+    MAX_DEPTH, NESTED_TOO_DEEPLY_SENTENCE,
 };
 pub(crate) use write::qualify_namespaces;
 #[cfg(test)]

@@ -3,7 +3,7 @@
 //! Reading a profile file: the XML text into a [`Profile`] and [`Element`] trees. Only version
 //! 17 is read (04 S25); the older layouts are refused with [`GremlinError::old_layout`].
 
-use crate::error::{ErrorText, GremlinError, Result};
+use crate::error::{already_new_layout_sentence, ErrorText, GremlinError, Result};
 use crate::flow::xml::{connections_of, for_each_id, place_of};
 use crate::profile_model::normalize_uuid;
 
@@ -14,7 +14,7 @@ use super::{
 
 /// ONE-TIME (OT-8): the versions of the layout before the Binding Flow Editor, each binding a
 /// list of actions (04 S25). Once the converter goes they get the "only version 17" sentence.
-const OLD_VERSIONS: [u32; 3] = [14, 15, 16];
+pub(crate) const OLD_VERSIONS: [u32; 3] = [14, 15, 16];
 
 /// What a file nested deeper than [`MAX_DEPTH`] says (F7: refused, never a stack overflow).
 pub const NESTED_TOO_DEEPLY_SENTENCE: &str = "This file is nested too deeply to read.";
@@ -78,7 +78,9 @@ pub fn mode_warnings(root: &Element) -> Vec<String> {
 /// The file's version when it can be read: version 17 only (04 S25, 09 S48). Versions 14, 15
 /// and 16, and a file of any other version that has the old shape ([`is_old_layout`]), are the
 /// old layout; any other version gets "This profile is of version N; only version 17 can be
-/// read.".
+/// read.". A file that says 14, 15 or 16 but has the new layout's shape and not the old one
+/// ([`is_new_layout`]) gets [`already_new_layout_sentence`] (16 S279: found by shape; Update
+/// would not convert it).
 fn readable_version(root: &Element) -> Result<u32> {
     let version_text = root.attribute("version").unwrap_or("0");
     let version: u32 = version_text.trim().parse().map_err(|_| {
@@ -87,7 +89,11 @@ fn readable_version(root: &Element) -> Result<u32> {
         ))
     })?;
     // ONE-TIME (OT-8): the old layout, by number and by shape (16 S279).
-    if OLD_VERSIONS.contains(&version) || is_old_layout(root) {
+    let old_shape = is_old_layout(root);
+    if OLD_VERSIONS.contains(&version) && !old_shape && is_new_layout(root) {
+        return Err(GremlinError::profile(already_new_layout_sentence(version)));
+    }
+    if OLD_VERSIONS.contains(&version) || old_shape {
         return Err(GremlinError::old_layout());
     }
     if !READABLE_VERSIONS.contains(&version) {
@@ -114,6 +120,21 @@ pub fn is_old_layout(root: &Element) -> bool {
         element.elements().any(|child| old(child, in_action))
     }
     old(root, false)
+}
+
+/// ONE-TIME (OT-8): the new layout's shape (16 S279): a `<binding>` under an `<input>` of
+/// `<inputs>`, or a `<connect>` or `<lane>` in an `<action>` of `<library>`. A file with this
+/// shape and none of the old one ([`is_old_layout`]) is in the new layout whatever number it
+/// says.
+pub fn is_new_layout(root: &Element) -> bool {
+    let sections = |tag: &'static str| root.elements().filter(move |e| e.tag == tag);
+    let starts = sections("inputs")
+        .flat_map(|s| s.elements().filter(|e| e.tag == "input"))
+        .any(|input| input.child("binding").is_some());
+    starts
+        || sections("library")
+            .flat_map(|l| l.elements().filter(|a| a.tag == "action"))
+            .any(|action| action.child("connect").is_some() || action.child("lane").is_some())
 }
 
 fn read_root(root: &Element, version: u32) -> Result<Profile> {

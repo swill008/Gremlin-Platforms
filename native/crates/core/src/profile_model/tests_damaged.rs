@@ -75,3 +75,65 @@ fn a_file_at_the_depth_limit_opens_and_one_level_more_is_refused() {
     );
     assert_eq!(refused, NESTED_TOO_DEEPLY_SENTENCE);
 }
+
+/// F6, the reader's side (H6: a version 17 body that says version 16): opening it says "This
+/// file says version 16 but is already in the new layout." (the one sentence the converter
+/// says too), not the old-layout sentence, and the window shows it; the file is byte-identical
+/// afterwards. Old code: "This file uses the old layout. Update it to open it.".
+#[test]
+fn a_new_layout_file_that_says_version_16_is_named_so_and_left_as_it_is() {
+    let bytes = include_bytes!("testdata/q3_h6_v17_marked_16.xml");
+    let dir = std::env::temp_dir().join(format!("gremlin-q3-h6-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let path = dir.join("h6.xml");
+    std::fs::write(&path, bytes).unwrap();
+    let text = std::fs::read_to_string(&path).unwrap();
+    let (detail, window) = refusal(&text);
+    let sentence = crate::error::already_new_layout_sentence(16);
+    assert_eq!(
+        sentence,
+        "This file says version 16 but is already in the new layout."
+    );
+    assert_eq!(detail, sentence);
+    assert_eq!(window, sentence);
+    let read = profile_xml::read(&text).unwrap_err();
+    assert!(!read.is_old_layout(), "{read}");
+    assert_eq!(read.to_string(), sentence);
+    assert_eq!(std::fs::read(&path).unwrap(), bytes);
+    std::fs::remove_dir_all(&dir).unwrap();
+}
+
+/// F6: a file that says 14, 15 or 16 with the old shape, or with neither shape, is still the
+/// old layout; a box's `<connect>` or `<lane>` is the new shape as much as a `<binding>` is.
+#[test]
+fn only_the_new_shape_without_the_old_one_gets_the_new_layout_sentence() {
+    let old_list = "<inputs><input><device-id>d</device-id><input-type>button</input-type>\
+        <mode>Default</mode><input-id>1</input-id><action-configuration>\
+        <root-action>r</root-action><behavior>button</behavior></action-configuration>\
+        <binding id=\"s\"><behavior>button</behavior></binding></input></inputs>";
+    for text in [
+        "<profile version=\"16\"><inputs/><library/></profile>".to_owned(),
+        format!("<profile version=\"15\">{old_list}</profile>"),
+    ] {
+        let error = profile_xml::read(&text).unwrap_err();
+        assert!(error.is_old_layout(), "{text}: {error}");
+    }
+    for (version, library) in [
+        (
+            14,
+            "<action id=\"a\" type=\"x\"><lane mode=\"Default\"/></action>",
+        ),
+        (
+            15,
+            "<action id=\"a\" type=\"x\"><connect id=\"c\" to=\"a\"/></action>",
+        ),
+    ] {
+        let text = format!("<profile version=\"{version}\"><library>{library}</library></profile>");
+        let error = profile_xml::read(&text).unwrap_err();
+        assert_eq!(
+            error.to_string(),
+            crate::error::already_new_layout_sentence(version),
+            "{text}"
+        );
+    }
+}
