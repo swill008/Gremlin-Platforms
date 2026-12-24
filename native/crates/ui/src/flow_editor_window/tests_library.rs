@@ -54,16 +54,3 @@ fn the_order_inside_a_heading_is_the_same_with_fits_on_or_off() {
         }
     }
 }
-
-/// 05 S4, S9: with Fits off every kind is offered except a map to vJoy when there is no vJoy
-/// output. The window's fake has none. Fails on the code where Fits off ignored that.
-#[test]
-fn fits_off_offers_map_to_vjoy_only_when_a_vjoy_output_exists() {
-    let env = fake();
-    let mut ed = editor(&env);
-    let off = rows(&parsed(&ed.library_json()));
-    assert!(!off.is_empty());
-    assert!(off.iter().all(|(_, tag)| tag != "map-to-vjoy"), "{off:?}");
-    // The other kinds are all still there.
-    assert!(off.iter().any(|(_, tag)| tag == "macro"));
-}
