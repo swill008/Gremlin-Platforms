@@ -276,7 +276,7 @@ impl LibraryWindow {
         }
     }
 
-    /// 16 S172: Rename... (one line cut to 40, the store's rule); the row stays selected under
+    /// 16 S172: Rename… (one line cut to 40, the store's rule); the row stays selected under
     /// its new key.
     pub fn rename(&mut self, row: &str, name: &str) -> String {
         let items = self.items();
@@ -294,7 +294,7 @@ impl LibraryWindow {
         }
     }
 
-    /// 16 S172: Edit Description... (any length).
+    /// 16 S172: Edit Description… (any length).
     pub fn describe(&mut self, row: &str, description: &str) -> String {
         let items = self.items();
         let answer = match self.lookup(row, &items) {
@@ -304,7 +304,7 @@ impl LibraryWindow {
         self.answer(answer)
     }
 
-    /// The question Delete... asks first (16 S174; 01 S140): `{title, text, warning, yes, no}`.
+    /// The question Delete… asks first (16 S174; 01 S140): `{title, text, warning, yes, no}`.
     pub fn delete_question(&mut self, row: &str) -> String {
         let items = self.items();
         let answer = match self.lookup(row, &items) {

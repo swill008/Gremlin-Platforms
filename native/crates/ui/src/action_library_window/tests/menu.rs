@@ -43,11 +43,11 @@ fn the_menu_rows_of_each_kind_of_item() {
 
     let own_window = pairs(&[
         ("Duplicate to Mine", "actionLibrary.duplicateToMine"),
-        ("Rename...", "actionLibrary.rename"),
-        ("Edit Description...", "actionLibrary.describe"),
-        ("Export Flow...", "actionLibrary.export"),
+        ("Rename…", "actionLibrary.rename"),
+        ("Edit Description…", "actionLibrary.describe"),
+        ("Export Flow…", "actionLibrary.export"),
         ("Show in Folder", "actionLibrary.showInFolder"),
-        ("Delete...", "actionLibrary.delete"),
+        ("Delete…", "actionLibrary.delete"),
     ]);
     for key in [mine.text(), imported.text()] {
         let menu = parsed(&win.menu_json(&key, MenuPlace::Window));
@@ -58,7 +58,7 @@ fn the_menu_rows_of_each_kind_of_item() {
         rows(&parsed(&win.menu_json("builtIn:0", MenuPlace::Window))),
         pairs(&[
             ("Duplicate to Mine", "actionLibrary.duplicateToMine"),
-            ("Export Flow...", "actionLibrary.export"),
+            ("Export Flow…", "actionLibrary.export"),
         ])
     );
     assert_eq!(
@@ -69,11 +69,11 @@ fn the_menu_rows_of_each_kind_of_item() {
     let own_panel = pairs(&[
         ("Use in Flow Editor", "flowEditor.flow.insert"),
         ("Duplicate to Mine", "flowEditor.library.duplicateToMine"),
-        ("Rename...", "flowEditor.library.rename"),
-        ("Edit Description...", "flowEditor.library.describe"),
-        ("Export Flow...", "flowEditor.flow.export"),
+        ("Rename…", "flowEditor.library.rename"),
+        ("Edit Description…", "flowEditor.library.describe"),
+        ("Export Flow…", "flowEditor.flow.export"),
         ("Show in Folder", "flowEditor.library.showInFolder"),
-        ("Delete...", "flowEditor.library.delete"),
+        ("Delete…", "flowEditor.library.delete"),
     ]);
     for key in [mine.text(), imported.text()] {
         assert_eq!(
@@ -86,7 +86,7 @@ fn the_menu_rows_of_each_kind_of_item() {
         pairs(&[
             ("Use in Flow Editor", "flowEditor.flow.insert"),
             ("Duplicate to Mine", "flowEditor.library.duplicateToMine"),
-            ("Export Flow...", "flowEditor.flow.export"),
+            ("Export Flow…", "flowEditor.flow.export"),
         ])
     );
     assert_eq!(

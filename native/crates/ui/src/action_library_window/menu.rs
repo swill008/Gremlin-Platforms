@@ -116,13 +116,13 @@ pub fn menu_rows(origin: Option<ItemOrigin>, place: MenuPlace, running: bool) ->
     rows.push(MenuRow::on("Duplicate to Mine", ids.duplicate));
     let own = origin != ItemOrigin::BuiltIn;
     if own {
-        rows.push(MenuRow::on("Rename...", ids.rename));
-        rows.push(MenuRow::on("Edit Description...", ids.describe));
+        rows.push(MenuRow::on("Rename…", ids.rename));
+        rows.push(MenuRow::on("Edit Description…", ids.describe));
     }
-    rows.push(MenuRow::on("Export Flow...", ids.export));
+    rows.push(MenuRow::on("Export Flow…", ids.export));
     if own {
         rows.push(MenuRow::on("Show in Folder", ids.show_in_folder));
-        rows.push(MenuRow::on("Delete...", ids.delete));
+        rows.push(MenuRow::on("Delete…", ids.delete));
     }
     rows
 }

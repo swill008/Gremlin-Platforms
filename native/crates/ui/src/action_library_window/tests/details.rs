@@ -174,7 +174,7 @@ fn a_plain_action_shows_heading_fits_and_points_and_no_chart() {
     );
 }
 
-/// 16 S164 at S2-2: Duplicate to Mine and Export Flow... for a flow, nothing for a Plain action,
+/// 16 S164 at S2-2: Duplicate to Mine and Export Flow… for a flow, nothing for a Plain action,
 /// and no Use in Flow Editor anywhere (its D2 part lands with the action, contract B 2.3).
 #[test]
 fn the_buttons_of_a_flow_and_of_a_plain_action() {
@@ -188,7 +188,7 @@ fn the_buttons_of_a_flow_and_of_a_plain_action() {
         d["buttons"],
         json!([
             {"actionId": "actionLibrary.duplicateToMine", "text": "Duplicate to Mine", "enabled": true, "reason": ""},
-            {"actionId": "actionLibrary.export", "text": "Export Flow...", "enabled": true, "reason": ""},
+            {"actionId": "actionLibrary.export", "text": "Export Flow…", "enabled": true, "reason": ""},
         ])
     );
     win.select("Tempo");
