@@ -23,7 +23,7 @@ Item {
         ActionKinds.choice("editor.tempo.set.activateOn.press", "press", "activateOn", "press"),
         ActionKinds.choice("editor.tempo.set.activateOn.release", "release", "activateOn", "release"),
     ])
-    Component.onDestruction: ActionKinds.detach(_root, "tempo")
+    Component.onDestruction: ActionKinds.detach(_root)
 
     implicitHeight: _content.height
 

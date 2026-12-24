@@ -32,17 +32,20 @@ Item {
         ActionKinds.choice("editor.mapToMouse.set.direction.xAxis", "X Axis", "direction", 90),
         ActionKinds.choice("editor.mapToMouse.set.direction.yAxis", "Y Axis", "direction", 0),
     ])
-    Component.onDestruction: ActionKinds.detach(_root, "mapToMouse")
+    Component.onDestruction: ActionKinds.detach(_root)
 
     implicitHeight: _content.height
 
     // The part of the settings for an input type: the type the box takes from its
     // connections, which the model answers as actionBehavior. A box with no type yet
-    // answers "" and shows every part, so its saved settings can be seen and changed
+    // answers "" (L6) and shows every part, so its saved settings can be seen and changed
     // before it is connected (U3).
     function showsPart(type) {
         var behavior = _root.action.actionBehavior
-        return behavior === "" || behavior === type
+        // Only "button", "axis" and "hat" name a type (L6); "" or anything else shows all.
+        if (behavior !== "button" && behavior !== "axis" && behavior !== "hat")
+            return true
+        return behavior === type
     }
 
     // Templates: each use is named by its Loader (mapToMouse...), so these names never show.

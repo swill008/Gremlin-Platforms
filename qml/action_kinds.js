@@ -7,8 +7,7 @@
 
 // ---- The action editor's declared actions (13 S119-S127, to-do 214) ----
 //
-// An editor (an action's own editor in action_plugins/, the action header,
-// the pane, the selectors) declares its actions here once per kind and takes
+// An editor (an action's own editor in action_plugins/) declares its actions here once per kind and takes
 // them away when its last copy goes. Several copies of one kind can be on a
 // page (two Map to vJoy actions): the actions are declared once, every action
 // has an optional `action` argument naming the editor (its label or name,
@@ -18,7 +17,7 @@
 // Editor and in the Sensitivity window), so the actions are declared once per kind and
 // per window: the entry's key is `type + "@" + token`, the token of the window the editor
 // sits in (Commands.tokenOfItem walks its parents; 13 S167). The registry of kinds, their
-// headings and titles, is the Backend's ActionKinds type (3.10), not this file.
+// headings and titles, is the ActionRegistry (L16), not this file.
 //
 // A spec written by an editor:
 //   { id, text, args: [..], enabled(node, args), reason(node, args),
@@ -84,7 +83,6 @@ function _resolve(key, args) {
 }
 
 function _wrap(key, s) {
-    var type = String(key).split("@")[0]
     var nodeArg = { name: "action", type: "choice", required: false,
         about: "Which editor, when several are open: its label or name.",
         choices: function() {
@@ -187,7 +185,7 @@ function _entryOf(item) {
 
 // An editor calls this as it goes; the last one of a kind in a window takes that
 // window's actions away.
-function detach(item, type) {
+function detach(item) {
     var id = _entryOf(item)
     var t = id ? _types[id] : null
     if (!t)

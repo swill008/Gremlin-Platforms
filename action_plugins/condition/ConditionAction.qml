@@ -66,7 +66,7 @@ Item {
                      { name: "on", type: "bool", required: false,
                        about: "In the test or not; leave it out to flip it." }] }),
     ])
-    Component.onDestruction: ActionKinds.detach(_root, "condition")
+    Component.onDestruction: ActionKinds.detach(_root)
 
     implicitHeight: _content.height
 
@@ -376,6 +376,7 @@ Item {
     }
 
     component ConditionComponent : RowLayout {
+        Layout.fillWidth: true
         property alias conditionItem: _actionLoader.sourceComponent
         property string typeIcon: ""
         property string typeIconSource: ""

@@ -26,7 +26,7 @@ Item {
             function(n, a) { n.setButtonCount(8) },
             { checked: function(n) { return n.action.buttonCount == 8 } }),
     ])
-    Component.onDestruction: ActionKinds.detach(_hat, "hatButtons")
+    Component.onDestruction: ActionKinds.detach(_hat)
 
     // 4 way asks first when it would remove the diagonals' connections (05 S49).
     function setButtonCount(count) {

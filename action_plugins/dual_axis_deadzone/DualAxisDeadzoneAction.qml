@@ -30,11 +30,11 @@ Item {
             function(n, a) { n.action.setSecondAxisFromInput(_root.axisInput(a)) },
             { args: _root.axisArgs }),
     ])
-    Component.onDestruction: ActionKinds.detach(_root, "dualAxisDeadzone")
+    Component.onDestruction: ActionKinds.detach(_root)
 
     readonly property var axisArgs: [
         { name: "device", type: "string", required: true,
-          about: "The device's name or id." },
+          about: "The device's id." },
         { name: "axis", type: "int", required: true,
           about: "The axis's id on that device." }
     ]
@@ -134,7 +134,7 @@ Item {
                     text: _root.action.axis1.label
                     multipleInputs: false
                     eventTypes: ["axis"]
-                    callback: (inputs) => { _root.action.setFirstAxisFromInput(inputs) }
+                    callback: (inputs) => { if (inputs.length > 0) _root.action.setFirstAxisFromInput(inputs) }
                 }
             }
 
@@ -152,7 +152,7 @@ Item {
                     text: _root.action.axis2.label
                     multipleInputs: false
                     eventTypes: ["axis"]
-                    callback: (inputs) => { _root.action.setSecondAxisFromInput(inputs) }
+                    callback: (inputs) => { if (inputs.length > 0) _root.action.setSecondAxisFromInput(inputs) }
                 }
             }
         }

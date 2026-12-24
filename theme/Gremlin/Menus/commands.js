@@ -313,7 +313,11 @@ function tokenOfItem(item) {
     for (var p = item; p; p = p.parent) {
         for (var i = 0; i < _windows.length; i++) {
             var w = _windows[i].win
-            if (w === p || w.contentItem === p)
+            if (!w)
+                continue
+            // An ApplicationWindow's Popup and Dialog sit under the overlay, a child of the
+            // window's root item: that root is the contentItem's parent.
+            if (w === p || w.contentItem === p || (w.contentItem && w.contentItem.parent === p))
                 return _windows[i].token
         }
     }

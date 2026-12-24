@@ -67,7 +67,7 @@ def test_merge_and_dual_forms_keep_only_the_two_axes() -> None:
         assert not banned.findall(code), (rel, banned.findall(code))
         # First axis and Second axis are set by the press-to-pick listener.
         assert code.count("InputListener {") == 2, rel
-        assert "First axis" in code and "Second axis" in code or "axis1" in code, rel
+        assert "First axis" in code and "Second axis" in code, rel
 
 
 def test_the_axis_ids_stay_as_the_apis_way_to_set_an_axis() -> None:

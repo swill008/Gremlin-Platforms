@@ -38,10 +38,25 @@ TestCase {
     }
 
     Component {
+        id: popupBox
+        Popup {
+            width: 80
+            height: 40
+        }
+    }
+
+    Component {
         id: form
         Item {
             property int hits: 0
         }
+    }
+
+    // A failed check skips the closeWindow calls: close what is left so it cannot leak.
+    function cleanup() {
+        var left = Commands.windowKeys()
+        for (var i = 0; i < left.length; i++)
+            Commands.closeWindow(left[i].token)
     }
 
     readonly property string curveId: "editor.responseCurve.press.reset"
@@ -111,8 +126,19 @@ TestCase {
         verify(Commands.actionState(tb, testCase.curveId) !== null)
         compare(Commands.actionState(ta, testCase.curveId), null)
         compare(ActionKinds.run(it, testCase.curveId), "inPanel")
-        ActionKinds.detach(it, "responseCurve")
+        ActionKinds.detach(it)
         Commands.closeWindow(ta)
+        Commands.closeWindow(tb)
+    }
+
+    function test_a_form_in_a_popup_declares_under_the_window_holding_it() {
+        var b = createTemporaryObject(harness, testCase)
+        var tb = Commands.openWindow(b, "flowEditor")
+        var pop = createTemporaryObject(popupBox, b, { parent: b.contentItem })
+        pop.open()
+        var inner = form.createObject(pop.contentItem)
+        // The popup's items sit under the overlay, beside the window's content area.
+        compare(Commands.tokenOfItem(inner), tb)
         Commands.closeWindow(tb)
     }
 }

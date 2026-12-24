@@ -24,7 +24,7 @@ Item {
         ActionKinds.choice("editor.doubleTap.set.activateOn.exclusive", "exclusive", "activateOn", "exclusive"),
         ActionKinds.choice("editor.doubleTap.set.activateOn.combined", "combined", "activateOn", "combined"),
     ])
-    Component.onDestruction: ActionKinds.detach(_root, "doubleTap")
+    Component.onDestruction: ActionKinds.detach(_root)
 
     implicitHeight: _content.height
 

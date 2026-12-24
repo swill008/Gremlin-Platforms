@@ -62,7 +62,7 @@ Item {
         "options.actionOrder.move": function(a) {
             var from = _root._indexOf(a.row)
             var before = a.before ? _root._indexOf(a.before) : -1
-            _data.moveAmong(_root.rowsOf(_root.headingOf(a.row)), from, before)
+            _data.moveAmong(_root.rowsOf(_root.headingOf(_root.nameAt(from))), from, before)
         }
     })
     // A click runs its declared action; with no hosting owner, its own code.

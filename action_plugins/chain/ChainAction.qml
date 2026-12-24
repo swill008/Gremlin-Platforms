@@ -37,8 +37,7 @@ Item {
             (lost === 1 ? "1 connection" : lost + " connections") + " from "
             + (count + 1 === steps ? "step " + steps : "steps " + (count + 1) + " to " + steps)
             + " will be removed. "
-            + (count === 1 ? "Step 1 keeps its" : "Steps 1 to " + count + " keep their")
-            + " connections.",
+            + (count === 1 ? "Step 1 keeps its connections." : "Steps 1 to " + count + " keep theirs."),
             "Remove Steps", function() { _edit.action.steps = count },
             function() { _stepsBox.value = Qt.binding(function() { return _edit.action.steps }) },
             true)
@@ -46,14 +45,16 @@ Item {
 
     Component.onCompleted: ActionKinds.attach(_edit, "chain", [
         ActionKinds.press("editor.chain.add.sequence", "Add Step",
-            function(n, a) { n.setSteps(n.action.steps + 1) }),
+            function(n, a) { n.setSteps(n.action.steps + 1) },
+            { enabled: function(n, a) { return n.action.steps < 99 },
+              reason: function(n, a) { return "A Chain has at most 99 steps." } }),
         ActionKinds.press("editor.chain.remove.sequence", "Remove Step",
             function(n, a) { n.setSteps(n.action.steps - 1) },
             { destructive: true,
               enabled: function(n, a) { return n.action.steps > 1 },
               reason: function(n, a) { return "A Chain has at least 1 step." } }),
     ])
-    Component.onDestruction: ActionKinds.detach(_edit, "chain")
+    Component.onDestruction: ActionKinds.detach(_edit)
 
     implicitHeight: _content.height
 
