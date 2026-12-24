@@ -196,6 +196,9 @@ Item {
     // A double-click, Enter or the hover picture's button on an input row: the
     // page opens the Binding Flow Editor on it (16 S136, S149).
     signal openRequested(string key)
+    // An Action Library item (its key) dropped on an input row it fits (16 S145, S207;
+    // RowLibraryDrop.qml): the page runs its declared <key>.row.insertItem {row, item}.
+    signal libraryItemDropped(string key, string item)
     // Rows of kind "feedback" (OSC, 09 S153): offered while locked too,
     // since feedback stays editable while a profile runs (S155).
     signal feedbackMenu(string key, string title, bool enabled, var item, real x, real y)
@@ -1184,6 +1187,8 @@ Item {
                     color: Style.info
                 }
             }
+
+            RowLibraryDrop { row: _row; tree: _tree }
 
             // The hover picture (16 S121): the pointer resting on an input row.
             HoverHandler {

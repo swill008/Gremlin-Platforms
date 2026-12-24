@@ -69,6 +69,9 @@ TestCase {
                     return refuse
                 }
                 function checkInsert(name, onto) { return insertRefuse }
+                // What checkFromSetup answers (a Setup control onto a box's way in).
+                property string setupRefuse: ""
+                function checkFromSetup(device, control, target) { return setupRefuse }
                 function laneTitle(mode, shown) {
                     titles.push([mode, shown])
                     return "Mode " + mode + " · " + shown + " shown"
@@ -522,6 +525,92 @@ TestCase {
         verify(!win.canvas.dropAt("builtIn:3", 500, 300))
         verify(!win.canvas.dropAt("builtIn:3", 104, 68))
         compare(callsOf("flow.insert").length, 0)
+    }
+
+    // 16 S204, D-Q7 a: a control dragged from the Setup tree and dropped on a box's way in runs
+    // flowEditor.connection.fromSetup {device, control, target}. The source carries
+    // `setupControl` (FlowSetupPanel.qml); an in-window drag, so the DropArea's event has that
+    // source. Fails on f8c8078d3: the canvas took no Setup drop.
+    function test_a_setup_control_on_an_in_point_runs_from_setup() {
+        var control = { device: "dev", control: "button 3" }
+        compare(win.canvas.setupKey, "application/x-gremlin-setup-control")
+        compare(win.canvas.setupControlOf({ source: { setupControl: control } }), control)
+        compare(win.canvas.setupControlOf({ source: { flowItem: "x" } }), null)
+        verify(win.canvas.setupCheck(control, 824, 168).ok)          // Map to vJoy's way in
+        verify(win.canvas.setupDropAt(control, 824, 168))
+        var ins = callsOf("connection.fromSetup")
+        compare(ins.length, 1)
+        compare(ins[0].args, { device: "dev", control: "button 3", target: "b3" })
+        // The box lights as a library drop's target does while the drag is over it.
+        win.canvas.setupCheck(control, 824, 168)
+        compare(win.canvas.targetOf("b3"), "ok")
+        win.canvas.dropLeave()
+        compare(win.canvas.targetOf("b3"), "")
+        // A control the box doesn't take (S190) or a running profile is refused: no call.
+        win.ed.setupRefuse = "Not connected: Button 3 can't go into Map to vJoy."
+        verify(!win.canvas.setupCheck(control, 824, 168).ok)
+        verify(!win.canvas.setupDropAt(control, 824, 168))
+        win.ed.setupRefuse = ""
+        win.ed.running = true
+        verify(!win.canvas.setupDropAt(control, 824, 168))
+        compare(callsOf("connection.fromSetup").length, 1)
+    }
+
+    // 16 S204 / 16 S63: a Setup control on empty chart, a gate, a box's body or a control's box does
+    // nothing (pin).
+    function test_a_setup_control_on_empty_chart_does_nothing() {
+        var control = { device: "dev", control: "button 3" }
+        verify(!win.canvas.setupDropAt(control, 500, 300))    // empty chart
+        verify(!win.canvas.setupDropAt(control, 300, 68))     // a gate
+        verify(!win.canvas.setupDropAt(control, 704, 68))     // an action box
+        verify(!win.canvas.setupDropAt(control, 104, 68))     // a control's box
+        verify(!win.canvas.setupDropAt(null, 824, 168))       // no control carried
+        compare(callsOf("connection.fromSetup").length, 0)
+        compare(win.calls.length, 0)
+    }
+
+    // 16 S205 (source): with boxes selected, pressing one and moving it off the chart starts
+    // FlowSelectionDrag (one system drag, MIME application/x-gremlin-flow-selection, the selected
+    // ids); the boxes are not moved. Inside the chart the same move still moves the boxes (S96),
+    // and with nothing selected no drag starts. The drag runs as Qt's own in this window
+    // (`system` false): a system drag can't be driven offscreen (contract D risk 1).
+    // Fails on f8c8078d3: no FlowSelectionDrag.
+    function test_selected_boxes_start_a_selection_drag() {
+        var mime = "application/x-gremlin-flow-selection"
+        var sd = win.canvas.selectionDrag
+        sd.system = false
+        win.ed.selectionJson = JSON.stringify({ boxes: ["b1", "b2"], connections: [] })
+        var m = mouse()
+        mousePress(m, 704, 68)                     // Tempo, selected with Smart Toggle
+        mouseMove(m, 720, 80, 0, Qt.LeftButton)
+        mouseMove(m, 760, 90, 0, Qt.LeftButton)
+        verify(!sd.active)                         // still on the chart: it moves the boxes
+        mouseMove(m, 760, -10, 0, Qt.LeftButton)   // off the chart
+        verify(sd.active)
+        compare(sd.Drag.keys, [mime])
+        compare(JSON.parse(sd.Drag.mimeData[mime]), { boxes: ["b1", "b2"] })
+        compare(sd.payload, { boxes: ["b1", "b2"] })
+        mouseRelease(m, 760, -10)
+        sd.stop()
+        compare(callsOf("box.move").length, 0)
+        verify(!win.canvas.drag.kind)
+    }
+
+    function test_no_selection_drag_without_a_selection_or_inside_the_chart() {
+        var sd = win.canvas.selectionDrag
+        sd.system = false
+        // Nothing selected: a press on empty chart is a band, which never becomes a drag.
+        dragPath(500, 300, 600, -10, false)
+        verify(!sd.active)
+        mouseRelease(mouse(), 600, -10)
+        // A box moved inside the chart is a move, not a drag.
+        win.ed.selectionJson = JSON.stringify({ boxes: ["b1", "b2"], connections: [] })
+        dragPath(704, 68, 740, 100, true)
+        verify(!sd.active)
+        compare(callsOf("box.move").length, 1)
+        // A start with nothing to carry starts none.
+        verify(!sd.start([]))
+        verify(!sd.active)
     }
 
     // ---- the live layer (16 S105, S107-S113) ----------------------------------

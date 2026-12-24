@@ -66,3 +66,29 @@ function item(event) {
 function fitsInput(p, input) {
     return !!p && (p.fits || []).indexOf(input) >= 0
 }
+
+// The selected boxes' drag off the chart (16 S205, FlowSelectionDrag.qml): its own data type, with
+// the editor's selection as JSON `{boxes: [ids]}`. The drop (B's Mine heading, C's saveAsFlow)
+// reads nothing from it: the editor's own selection is what Save as Flow saves.
+var SELECTION_MIME = "application/x-gremlin-flow-selection"
+
+function selectionMime(ids) {
+    var m = {}
+    m[SELECTION_MIME] = JSON.stringify({ boxes: (ids || []).slice() })
+    return m
+}
+
+// The ids a drag or drop event carries under SELECTION_MIME; null when it carries none.
+function readSelection(event) {
+    if (!event)
+        return null
+    try {
+        if (event.hasFormat && !event.hasFormat(SELECTION_MIME))
+            return null
+        var text = event.getDataAsString ? String(event.getDataAsString(SELECTION_MIME) || "") : ""
+        var p = text.length ? JSON.parse(text) : null
+        return p && Array.isArray(p.boxes) ? p.boxes : null
+    } catch (e) {
+        return null
+    }
+}

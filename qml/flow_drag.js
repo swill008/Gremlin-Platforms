@@ -190,6 +190,31 @@ function finishDrop(name, target, x, y) {
     return { id: "flow.insert", args: { item: name, x: Math.max(0, Math.round(x)), y: Math.max(0, Math.round(y)), onto: "" } }
 }
 
+// A Setup control over the chart (16 S200, S204; D-Q7 a): a target only on a box's way in (an
+// in-point), and only where checkFromSetup answers "" (S190). On empty chart, a gate, a box's
+// body or a control's box nothing is taken (S63). `control` is {device, control}; answers
+// {ok, target} (`target` the box whose way in it is).
+function setupTarget(control, hit, running, checkFromSetup) {
+    if (running || !control || !hit || hit.kind !== "inpoint")
+        return { ok: false, target: "" }
+    return { ok: checkFromSetup(control.device, control.control, hit.node.id) === "", target: hit.node.id }
+}
+
+// The id a Setup control's drop runs: `connection.fromSetup` on a target, nothing elsewhere.
+function finishSetupDrop(control, target) {
+    if (!control || !target || !target.ok)
+        return null
+    return { id: "connection.fromSetup", args: { device: control.device, control: control.control,
+                                                 target: target.target } }
+}
+
+// Whether a box move hands over to the selection's system drag (16 S205): the move has started,
+// something is selected and the pointer has left the chart (outside), so the drop can land on
+// Mine. Inside the chart a drag keeps moving the boxes (16 S96).
+function handsOver(state, selected, outside) {
+    return state.kind === "move" && state.started && selected > 0 && !!outside
+}
+
 // What a left press on `hit` (flow_cull.js hitAt) starts: {drag, call}, the
 // call a select the press runs at once (or null). A press on a point draws a
 // connection (greyed while the profile runs, 16 S92); on a box or a control's
