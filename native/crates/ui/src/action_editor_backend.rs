@@ -258,7 +258,7 @@ impl CallCx<'_> {
                 .map(|(_, count)| count)
                 .sum::<u32>())
         })
-        .unwrap_or_else(|| Err(EditorError::NoProfile))
+        .unwrap_or(Err(EditorError::NoProfile))
     }
 
     /// The box's input type name, the same text as `actionBehavior`
