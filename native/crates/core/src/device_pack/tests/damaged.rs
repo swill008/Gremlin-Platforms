@@ -432,3 +432,43 @@ fn restore_import_after_p1_takes_the_kept_box_out_too() {
         assert_eq!(left, [], "{name}: Restore Import left a box");
     }
 }
+
+/// rv4-S2 (the lead: "a lane whose mode isn't in the profile counts as no lane, so W1's
+/// first-mode rule keeps the box and names it"): P1's box with a lane of its own in mode
+/// "Second", imported (Default chosen) onto a profile that has only Default, is kept in
+/// Default's lane and named in the kept-box line. Old code (17dbaf1f3): it stayed in the lane of
+/// "Second", a mode the profile doesn't have, and nothing said where it went.
+#[test]
+fn a_box_whose_own_lane_is_in_a_mode_not_here_is_kept_by_the_first_mode_rule() {
+    let input = "<input><device-id>97b77b40-07d8-11f0-8028-444553540000</device-id><input-type>button</input-type><mode>Default</mode><input-id>1</input-id><binding id=\"51111111-1111-4000-8000-000000000001\"><behavior>button</behavior><connect id=\"c1111111-1111-4000-8000-000000000001\" to=\"22222222-2222-4222-8222-222222222222\"/></binding></input>";
+    let vjoy = |n: u8, lane: &str| {
+        format!("<action id=\"22222222-2222-4222-8222-222222222222\" type=\"map-to-vjoy\"><property type=\"int\"><name>vjoy-device-id</name><value>{n}</value></property>{lane}</action>")
+    };
+    let wires = serde_json::json!({
+        "modes": [{"name": "Default", "inputs": [input]}],
+        "actions": [vjoy(2, ""), vjoy(3, "<lane mode=\"Second\"/>")],
+        "tree": {"Default": ""},
+    })
+    .to_string();
+    let module = r#"{"kind":"control.hardware","device":"Left stick","claim":{"buttons":[1],"axes":[],"hats":[],"keys":[],"friendly":{}},"nodes":[]}"#;
+    let file = pack_bytes(&[
+        ("gmap.json", LABEL),
+        ("module.json", module),
+        ("bindings/wires.json", &wires),
+    ]);
+    let mut profile = empty_profile();
+    let out = import(&file, &mut profile);
+    assert!(out.ok, "{}", out.error);
+    let lanes: Vec<Option<String>> = profile
+        .library()
+        .iter()
+        .map(|a| crate::flow::lane_of(a).map(|l| l.mode))
+        .collect();
+    assert_eq!(lanes, [None, Some("Default".to_owned())]);
+    assert!(
+        out.report
+            .contains("1 box that nothing reaches was kept: Map to vJoy."),
+        "{}",
+        out.report
+    );
+}

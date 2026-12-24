@@ -163,11 +163,22 @@ fn push_once(names: &mut Vec<String>, name: String) {
 impl ProfileModel {
     /// F4's rule for boxes a way in added that nothing reaches and no lane holds (`ids`, as the
     /// profile holds them): each is kept in the first mode's lane, as the load keeps such a box
-    /// ([`keep_unreached_boxes_among`]); a box with a lane of its own keeps it, and no other box
-    /// is touched. Returns the kept-box line in the load's words ([`kept_boxes_report`]: "1 box
-    /// that nothing reaches was kept: ..."), None when no box needed it. The Device Pack import
+    /// ([`keep_unreached_boxes_among`]); a box with a lane of its own keeps it, unless that lane's
+    /// mode isn't in the profile (it counts as no lane then, rv4-S2); no other box is touched.
+    /// Returns the kept-box line in the load's words ([`kept_boxes_report`]: "1 box that nothing
+    /// reaches was kept: ..."), None when no box needed it. The Device Pack import
     /// (P1, the lead's W3c) calls it for the boxes it gave new ids.
     pub fn keep_unreached_added_boxes(&mut self, ids: &HashSet<String>) -> Option<LoadWarning> {
+        // A lane whose mode isn't in the profile counts as no lane (rv4-S2, the lead): the box is
+        // kept by the first-mode rule and named, never left in a mode nobody sees.
+        let modes: HashSet<String> = self.doc.modes.iter().map(|m| m.name.clone()).collect();
+        for action in self.doc.library.iter_mut() {
+            let ours = action.attribute("id").is_some_and(|id| ids.contains(id));
+            if ours && crate::flow::lane_of(action).is_some_and(|lane| !modes.contains(&lane.mode))
+            {
+                crate::flow::set_lane(action, None);
+            }
+        }
         let kept = keep_unreached_boxes_among(&mut self.doc, Some(ids));
         if kept.is_empty() {
             return None;
