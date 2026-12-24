@@ -5,6 +5,7 @@
 .import Gremlin.Menus 1.0 as Menus
 .import "helpers.js" as Helpers
 .import "control_menu_insert.js" as Insert
+.import "flow_insert_open.js" as FlowInsertOpen
 
 // The right-click menus the four list pages share (Device Bindings, Logical
 // Device, Keyboard, OSC). Each page passes itself and the bits only it has;
@@ -175,6 +176,26 @@ function openRow(page, key, rowKey) {
     _C().runOwn(page._actionOwner, key + ".row.editInFlow", { row: rowKey })
 }
 
+// An Action Library item dropped on a row (RowLibraryDrop: ControlTree's libraryItemDropped):
+// the page's declared Insert action for it, so the drop, the menu and the control API run the
+// same code (16 S145, S207; contract D 3.8). Answers what the action answers.
+function dropItem(page, key, rowKey, item) {
+    return _C().runOwn(page._actionOwner, key + ".row.insertItem", { row: rowKey, item: String(item) })
+}
+
+// Whether `item` is exactly a kind's tag: every kind the program has, as actions.types lists
+// them (the ActionRegistry's kindsJson, 16 S47). Read once, with `parent` as the reader's
+// parent for that moment; the registry never changes.
+var _kindTags = null
+function isKindTag(item, parent) {
+    if (_kindTags === null) {
+        var registry = Qt.createQmlObject("import Gremlin.Backend\nActionRegistry {}", parent, "control_menu_kinds")
+        _kindTags = JSON.parse(String(registry.kindsJson || "[]")).map(function(k) { return String(k.tag) })
+        registry.destroy()
+    }
+    return _kindTags.indexOf(String(item)) >= 0
+}
+
 // The Find bar's actions (ControlFindBar `bar`) for the page key: Clear, the
 // filter checkboxes and "Binding output not found".
 function findActions(key, bar) {
@@ -257,16 +278,32 @@ function standardActions(page, key, o) {
         { id: key + ".row.editInFlow", text: "Edit in Flow Editor", page: key,
           args: [_rowArg(T, "The input whose binding opens in the Binding Flow Editor.")],
           run: function(a) { openInFlow(L, T, T.rowNamed(a.row, ["parent"]).key) } },
-        // Insert (16 S134): one box into the row's binding, one Undo step.
+        // Insert (16 S134; 13 S164): one box into the row's binding, one Undo step; or an Action
+        // Library item (a row drop runs this too, 16 S145, S207). The tag check comes first
+        // (contract D-Q4 a, risk 8): an item that is exactly a kind's tag is the stage 1 Insert,
+        // even when a library flow has that same name. Anything else is a library item: the
+        // Binding Flow Editor opens at the row's control in the page's mode and inserts it as
+        // flowEditor.flow.insert does (flow_insert_open.js), and its answer ({ran: true, asked}
+        // included) is this run's.
         { id: key + ".row.insertItem", text: "Insert", page: key,
           args: [_rowArg(T, "The input whose binding gets the box."),
                  { name: "item", type: "string", required: true,
-                   about: "The kind of box to insert (its tag, as the Insert menu lists them)." }],
+                   about: "The kind of box to insert (its tag, as the Insert menu lists them), or an Action Library item's shown name or key (plain:<tag>, builtIn:<n>, file:<file name>)." }],
           enabled: unlocked, reason: function() { return "The profile is running." },
           run: function(a) {
-              var why = String(L.insertItem(T._rowOf(T.rowNamed(a.row, ["parent"]).key), String(a.item)) || "")
-              if (why.length)
-                  return _C().refused(why)
+              var at = T._rowOf(T.rowNamed(a.row, ["parent"]).key)
+              var item = String(a.item)
+              if (isKindTag(item, page)) {
+                  var why = String(L.insertItem(at, item) || "")
+                  if (why.length)
+                      return _C().refused(why)
+                  return undefined
+              }
+              var text = at < 0 ? "" : String(L.editInFlow(at) || "")
+              if (!text.length)
+                  return undefined
+              var j = JSON.parse(text)
+              return FlowInsertOpen.useInFlowEditor(item, j.device, j.control, j.mode)
           } },
         { id: key + ".row.rename", text: "Rename", page: key,
           args: [_rowArg(T),

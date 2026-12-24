@@ -593,6 +593,7 @@ Item {
                 // Flow opens with the name filled. The drag is the chart's (group D).
                 DropArea {
                     id: _mineDrop
+                    objectName: "flowLibraryMineDrop"
                     anchors.fill: parent
                     enabled: _row.isGroup && _row.modelData.takesBoxes
                     keys: [_library.boxesKey]

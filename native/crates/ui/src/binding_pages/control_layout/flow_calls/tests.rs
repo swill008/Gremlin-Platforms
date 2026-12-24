@@ -162,3 +162,62 @@ fn insert_from_a_row_gives_a_new_vjoy_box_its_output() {
         .expect("the step got the env");
     assert!(read < made, "{lines:?}");
 }
+
+/// 16 S146 (contract D 3.8): `rowInput(row)` is what the row's control passes in the shown mode,
+/// as the Action Library's `fits` names it: its first binding's Treat as, else the control's own
+/// type; a type outside button, axis and hat, and a group row, give ""
+/// (the row drop refuses then). Read only, so it answers while the profile is running. Fails
+/// on the base: there is no `row_input` and no `passed_type`.
+#[test]
+fn row_input_is_what_the_rows_control_passes_in_the_shown_mode() {
+    let mut m = page(json!({
+        "items": [
+            {"kind": "button", "id": 3, "system_name": "Button 3", "row_title": "Button 3", "choice_label": "Button 3"},
+            {"kind": "axis", "id": 1, "system_name": "X Axis", "row_title": "X Axis", "choice_label": "X Axis"},
+            {"kind": "hat", "id": 2, "system_name": "Hat 2", "row_title": "Hat 2", "choice_label": "Hat 2"},
+        ],
+        // The first binding's Treat as, by "<type>:<id>:<mode>": X Axis treated as a button in
+        // Combat only; Hat 2 passes a type no library item fits.
+        "passed": {"axis:1:Combat": "button", "hat:2:Default": "mouse"},
+    }));
+    let input = |m: &ControlLayout<FakePage>, key: &str| m.row_input(row_of(m, key));
+    assert_eq!(input(&m, "parent:button:3"), "button");
+    assert_eq!(
+        input(&m, "parent:axis:1"),
+        "axis",
+        "no Treat as in Default: its own type"
+    );
+    assert_eq!(
+        input(&m, "parent:hat:2"),
+        "",
+        "a type outside button, axis and hat"
+    );
+    assert_eq!(input(&m, "group:"), "", "a group row");
+    assert_eq!(m.row_input(9999), "", "no row");
+    m.set_mode("Combat");
+    m.page.state.locked = true;
+    assert_eq!(
+        input(&m, "parent:axis:1"),
+        "button",
+        "its Treat as in the shown mode"
+    );
+    assert_eq!(
+        input(&m, "parent:hat:2"),
+        "hat",
+        "no Treat as in Combat: its own type"
+    );
+}
+
+/// The words `fits` uses, for every input type: a key passes as a button (the Keyboard page's
+/// rows); a mouse, a virtual button or an invalid type has none.
+#[test]
+fn fits_word_names_every_input_type() {
+    use super::fits_word;
+    assert_eq!(fits_word(InputType::JoystickButton), "button");
+    assert_eq!(fits_word(InputType::Keyboard), "button");
+    assert_eq!(fits_word(InputType::JoystickAxis), "axis");
+    assert_eq!(fits_word(InputType::JoystickHat), "hat");
+    assert_eq!(fits_word(InputType::Mouse), "");
+    assert_eq!(fits_word(InputType::VirtualButton), "");
+    assert_eq!(fits_word(InputType::Invalid), "");
+}

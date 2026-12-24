@@ -62,6 +62,13 @@ pub trait ProfileAccess {
     /// as), else the control's own type; the person's order and hiding (16 S134, S135).
     /// `RustEditorBackend::offered` (R7).
     fn offered(&self, guid: &str, kind: InputType, id: i64, mode: &str) -> OfferedKinds;
+    /// What the control passes in `mode`: its first binding's Treat as, else the control's own
+    /// type (`kind`, the default). What `offered` and `new_box_env` read, and the row drop's
+    /// Fits check (`rowInput`, 16 S146).
+    fn passed_type(&self, guid: &str, kind: InputType, id: i64, mode: &str) -> InputType {
+        let _ = (guid, id, mode);
+        kind
+    }
     /// What the row's Insert of `tag` reads from the program, for the input type `offered` uses
     /// (`RustEditorBackend::new_box_env`); taken before the step's lock (R7).
     fn new_box_env(&self, guid: &str, kind: InputType, id: i64, mode: &str, tag: &str)

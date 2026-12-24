@@ -321,6 +321,7 @@ Item {
                     _root._openLayoutMenu(false, true, item, x, y)
                 }
                 onOpenRequested: (key) => ControlMenu.openRow(_root, "logical", key)
+                onLibraryItemDropped: (key, item) => ControlMenu.dropItem(_root, "logical", key, item)
             }
         }
 

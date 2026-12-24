@@ -5,6 +5,8 @@ import QtQuick
 import QtQuick.Controls
 
 import Gremlin.Style
+import "library_drag.js" as LibraryDrag
+import "helpers.js" as Helpers
 
 // The Action Library window's list (16 S154, S201): the four folding groups with their counts
 // (Plain actions closed at first, the others open; the folding is the Rust rules') and a
@@ -34,7 +36,8 @@ FocusScope {
         var groups = listData.groups || []
         for (var g = 0; g < groups.length; g++) {
             var group = groups[g]
-            out.push({ kind: "group", key: String(group.key), text: String(group.title), open: !!group.open })
+            out.push({ kind: "group", key: String(group.key), text: String(group.title), open: !!group.open,
+                       takesBoxes: !!group.takesBoxes })
             if (!group.open)
                 continue
             var rows = group.rows || []
@@ -162,6 +165,26 @@ FocusScope {
                         _list.forceActiveFocus()
                         if (_list.lib)
                             _list.lib.toggleGroup(_line.modelData.key)
+                    }
+                }
+                // The selected boxes dragged off the Binding Flow Editor's chart (FlowSelectionDrag,
+                // 16 S205): only Mine's heading takes them (takesBoxes); the drop runs the editor's
+                // declared flowEditor.flow.save with no name (C: Save as Flow opens, Name filled).
+                DropArea {
+                    objectName: "actionLibraryMineDrop"
+                    anchors.fill: parent
+                    keys: [LibraryDrag.SELECTION_MIME]
+                    enabled: _line.modelData.kind === "group" && !!_line.modelData.takesBoxes
+                    onEntered: (drag) => { drag.accepted = LibraryDrag.readSelection(drag) !== null }
+                    onDropped: (drop) => {
+                        if (LibraryDrag.readSelection(drop) === null)
+                            return
+                        drop.accept(Qt.CopyAction)
+                        Qt.callLater(function() {
+                            var editor = Helpers.windowOf("WindowBindingFlowEditor.qml")
+                            if (editor && typeof editor.act === "function")
+                                editor.act("flow.save", {}, "drop")
+                        })
                     }
                 }
             }

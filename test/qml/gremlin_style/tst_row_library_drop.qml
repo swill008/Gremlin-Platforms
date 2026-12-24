@@ -152,6 +152,27 @@ TestCase {
         compare(win.dropped.length, 0)
     }
 
+    // S146 with rowInput's answers (flow_calls.rs row_input: "axis" for an axis row, "button"
+    // for a button row): an axis item is taken on the axis row and refused on the button row.
+    // A pin of the QML side (the base had it); the bridge's rowInput is pinned in
+    // test_row_bridges_source.py and row_input itself in the ui unit tests.
+    function test_an_axis_item_fits_an_axis_row_only() {
+        var axis = item(["axis"])
+        win.row.index = 1
+        var over = event(axis)
+        win.drop.over(over)
+        verify(over.accepted)
+        verify(win.drop.take(event(axis)))
+        tryVerify(function() { return win.dropped.length === 1 })
+        win.row.index = 0
+        over = event(axis)
+        win.drop.over(over)
+        verify(!over.accepted)
+        verify(!win.drop.take(event(axis)))
+        wait(50)
+        compare(win.dropped.length, 1)
+    }
+
     // S147, S199: while the profile is running (the tree is locked) a drop on a row does nothing;
     // a group row and a read-only tree take none either.
     function test_no_drop_while_the_profile_is_running() {

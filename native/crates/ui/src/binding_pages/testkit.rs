@@ -924,6 +924,14 @@ impl ProfileAccess for FakePage {
             groups: Vec::new(),
         }
     }
+    /// The first binding's Treat as: the setup's `passed` by "<type>:<id>:<mode>" (a type
+    /// name), else the control's own type.
+    fn passed_type(&self, _guid: &str, kind: InputType, id: i64, mode: &str) -> InputType {
+        self.sc["passed"][format!("{}:{id}:{mode}", kind.name())]
+            .as_str()
+            .and_then(|name| InputType::from_name(name).ok())
+            .unwrap_or(kind)
+    }
     /// The program's facts for a new box, read before the step: the setup's `vjoy_first`.
     fn new_box_env(
         &self,
@@ -1149,6 +1157,7 @@ pub(crate) fn run_engine_op<P: Page>(
         "redo" => unit(m.redo()),
         "editInFlow" => Ok(json!(m.edit_in_flow(args[0].as_u64().unwrap() as usize))),
         "insertKinds" => Ok(json!(m.insert_kinds(args[0].as_u64().unwrap() as usize))),
+        "rowInput" => Ok(json!(m.row_input(args[0].as_u64().unwrap() as usize))),
         "insertItem" => Ok(json!(
             m.insert_item(args[0].as_u64().unwrap() as usize, &a(1))
         )),
