@@ -88,7 +88,7 @@ pub fn plan_flow(
     });
     let outputs = outputs_of(flow, &blocks, model, facts, choices);
     let moved = moved_blocks(&blocks, &outputs);
-    let own_device = key.map(|k| plain_id(&k.device_id)).unwrap_or_default();
+    let own_device = key.map(|k| stick_id(&k.device_id));
     // On a stick's control the copy moves open end 1's stick to the control's (Q3 a, 08 S120):
     // no other device either. On empty chart, a lane, or a Keyboard, Logical Device, OSC or vJoy
     // control it keeps its id, so it stays listed (the copy's one rule, `drop_stick`).
@@ -114,7 +114,10 @@ pub fn plan_flow(
         other_devices: facts
             .other_devices
             .iter()
-            .filter(|(id, _)| plain_id(id) != own_device && Some(stick_id(id)) != moved_stick)
+            .filter(|(id, _)| {
+                let id = Some(stick_id(id));
+                id != own_device && id != moved_stick
+            })
             .map(|(_, name)| name.clone())
             .collect(),
         facts: flow_facts(&moved, facts, place.as_ref()),
@@ -249,15 +252,6 @@ fn control_name(key: &InputKey) -> String {
         key.input_type.name(),
         &key.input_id.to_string(),
     )
-}
-
-/// A device id compared as text: lower case, no braces or dashes.
-fn plain_id(id: &str) -> String {
-    id.trim()
-        .to_lowercase()
-        .chars()
-        .filter(|c| !matches!(c, '{' | '}' | '-'))
-        .collect()
 }
 
 fn is_vjoy(name: &str) -> bool {
