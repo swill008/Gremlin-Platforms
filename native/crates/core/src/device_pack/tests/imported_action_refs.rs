@@ -845,27 +845,80 @@ fn a_logical_input_of_a_kind_that_is_not_one_is_named() {
     }
 }
 
-/// V2b (the lead: "A Logical reference with NO type is named in the C4 sentence ... instead of
-/// being neither added nor named"): L3's Condition and Macro step with their type taken out.
-/// Fails on the old code: the report said only "Default: 1 action from the file.".
-#[test]
-fn a_logical_input_with_no_type_is_named() {
+/// L3's Condition and Macro step with their type taken out, and each of `strip` the form holds.
+fn untyped_l3(strip: &[&str]) -> Vec<(Value, &'static str)> {
     let knob =
         r#"<property type=\"input_type\"><name>input-type</name><value>knob</value></property>"#;
-    for (wires, form) in [(L3_CONDITION, "Condition"), (L3_MACRO, "Macro step")] {
-        assert!(wires.contains(knob), "{form}: the fixture names its type");
-        let wires: Value = serde_json::from_str(&wires.replace(knob, "")).unwrap();
-        let world = World::default();
-        let mut sel = selection(&["wire:Default"]);
-        sel.create_logical = true;
-        let out = import(&world, &file(&wires, &[]), &sel, &mut empty_profile());
-        says(
-            &out,
-            "These actions use Logical Device inputs of a type the Logical Device doesn't \
-             have, so they do nothing until you choose another input: Input 7.",
+    [(L3_CONDITION, "Condition"), (L3_MACRO, "Macro step")]
+        .into_iter()
+        .map(|(wires, form)| {
+            let mut text = wires.to_owned();
+            assert!(text.contains(knob), "{form}: the fixture names its type");
+            for cut in std::iter::once(&knob).chain(strip) {
+                text = text.replace(cut, "");
+            }
+            (serde_json::from_str(&text).unwrap(), form)
+        })
+        .collect()
+}
+
+/// The import of untyped L3 wires with Create missing on: what it said, and that it made nothing.
+fn import_untyped(wires: &Value, form: &str) -> String {
+    let world = World::default();
+    let mut sel = selection(&["wire:Default"]);
+    sel.create_logical = true;
+    let out = import(&world, &file(wires, &[]), &sel, &mut empty_profile());
+    assert!(out.ok, "{form}: {}", out.error);
+    assert!(!out.report.contains("Added to"), "{form}: {}", out.report);
+    assert!(
+        !out.report
+            .contains("of a type the Logical Device doesn't have"),
+        "{form}: {}",
+        out.report
+    );
+    assert!(world.is_empty(), "{form}");
+    out.report
+}
+
+/// rv4-N6 (the lead's call, word for word): a Logical reference with NO type has its own line,
+/// not C4's "of a type the Logical Device doesn't have". Fails on 868e66f6c: it was in C4's line
+/// ("...doesn't have, so they do nothing until you choose another input: Input 7.").
+#[test]
+fn a_logical_input_with_no_type_is_named_in_its_own_line() {
+    for (wires, form) in untyped_l3(&[]) {
+        let report = import_untyped(&wires, form);
+        assert!(
+            report.contains(
+                "These actions use Logical Device inputs with no type, so they do nothing until \
+                 you choose another input: Input 7."
+            ),
+            "{form}: {report}"
         );
-        assert!(!out.report.contains("Added to"), "{form}: {}", out.report);
-        assert!(world.is_empty(), "{form}");
+    }
+}
+
+/// rv4-N6: one with no type, no number and no uid is "an unnamed input". Fails on 868e66f6c: it
+/// was named nowhere.
+#[test]
+fn a_logical_input_with_no_type_number_or_uid_is_an_unnamed_input() {
+    let number = r#"<property type=\"int\"><name>input-id</name><value>7</value></property>"#;
+    let uid_property =
+        format!(r#"<property type=\"string\"><name>uid</name><value>{L_UID}</value></property>"#);
+    let uid_attribute = format!(r#" uid=\"{L_UID}\""#);
+    for (wires, form) in untyped_l3(&[number, &uid_property, &uid_attribute]) {
+        let text = wires.to_string();
+        assert!(
+            !text.contains(L_UID) && !text.contains("<name>input-id</name>"),
+            "{form}: {text}"
+        );
+        let report = import_untyped(&wires, form);
+        assert!(
+            report.contains(
+                "These actions use Logical Device inputs with no type, so they do nothing until \
+                 you choose another input: an unnamed input."
+            ),
+            "{form}: {report}"
+        );
     }
 }
 

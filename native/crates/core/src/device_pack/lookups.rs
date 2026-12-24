@@ -151,29 +151,51 @@ impl<'a> PackImport<'a> {
             || InputType::from_name(kind).is_ok_and(|t| self.world.logical_exists(t, number))
     }
 
-    /// C4 (Q3c): the Logical Device inputs the actions name by a kind that isn't one, by no kind
-    /// at all ("Input 7"), or by a real kind the Logical Device has no controls of ("key",
-    /// "mouse", "virtual-button"), and
+    /// C4 (Q3c): the Logical Device inputs the actions name by a kind that isn't one, or by a
+    /// real kind the Logical Device has no controls of ("key", "mouse", "virtual-button"), and
     /// that aren't here by their uid; each once, as the report names them ("Knob 7"). They can't
-    /// be made, so the actions do nothing; the rest of the import goes on.
+    /// be made, so the actions do nothing; the rest of the import goes on. A reference with no
+    /// kind at all is [`Self::untyped_logical`]'s.
     pub(super) fn unknown_logical(&self, action_xml: &[String]) -> Vec<String> {
         let mut named: Vec<String> = Vec::new();
         for found in action_xml.iter().flat_map(|block| refs_of(block)) {
             let PackRef::Logical { uid, kind, number } = found else {
                 continue;
             };
-            if logical_kind(&kind).is_some() || self.logical_is_here(&uid, &kind, number) {
+            if kind.is_empty()
+                || logical_kind(&kind).is_some()
+                || self.logical_is_here(&uid, &kind, number)
+            {
                 continue;
             }
-            // A reference with no type at all is an input of no type: "Input 7".
-            let word = if kind.is_empty() {
-                "Input".to_owned()
-            } else {
-                capitalize(&kind)
-            };
             let shown = match number {
-                0 => format!("{word} {uid}"),
-                number => format!("{word} {number}"),
+                0 => format!("{} {uid}", capitalize(&kind)),
+                number => format!("{} {number}", capitalize(&kind)),
+            };
+            if !named.contains(&shown) {
+                named.push(shown);
+            }
+        }
+        named
+    }
+
+    /// rv4-N6 (the lead's call): the Logical Device inputs the actions name with no type at all,
+    /// that aren't here by their uid; each once: "Input 7" by its number, else "Input <uid>",
+    /// else (no number and no uid) "an unnamed input". They can't be made, so the actions do
+    /// nothing; the rest of the import goes on.
+    pub(super) fn untyped_logical(&self, action_xml: &[String]) -> Vec<String> {
+        let mut named: Vec<String> = Vec::new();
+        for found in action_xml.iter().flat_map(|block| refs_of(block)) {
+            let PackRef::Logical { uid, kind, number } = found else {
+                continue;
+            };
+            if !kind.is_empty() || (!uid.is_empty() && self.world.logical_by_uid(&uid)) {
+                continue;
+            }
+            let shown = match (number, uid.is_empty()) {
+                (0, true) => "an unnamed input".to_owned(),
+                (0, false) => format!("Input {uid}"),
+                (number, _) => format!("Input {number}"),
             };
             if !named.contains(&shown) {
                 named.push(shown);

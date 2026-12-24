@@ -435,6 +435,15 @@ impl<'a> PackImport<'a> {
                 unknown.join(", ")
             ));
         }
+        // rv4-N6: one with no type at all has its own line.
+        let untyped = self.untyped_logical(&plan.actions);
+        if wires_undo.is_some() && !untyped.is_empty() {
+            wire_notes.push(format!(
+                "These actions use Logical Device inputs with no type, so they do nothing until \
+                 you choose another input: {}.",
+                untyped.join(", ")
+            ));
+        }
         if let Some((merged, merged_notes)) = main_merge {
             // Merged again when the wires moved ids: the same merge with the rows following them.
             let main = if wires.moved.is_empty() {
