@@ -221,3 +221,166 @@ fn a_listing_problem_goes_to_the_result_line() {
         [Event::BusyChanged, Event::Saved { ok: false, .. }]
     ));
 }
+
+/// A quick listing that has parts (a first listing whose slow parts still wait).
+fn quick_listing() -> tree::Listing {
+    tree::Listing {
+        parts: vec![tree::TreePart {
+            id: "logs".to_owned(),
+            label: "Logs".to_owned(),
+            fixed: false,
+            files: Vec::new(),
+            open: false,
+        }],
+        pending: vec!["exports".to_owned()],
+        ..tree::Listing::default()
+    }
+}
+
+/// The complete listing.
+fn complete_listing() -> tree::Listing {
+    tree::Listing {
+        pending: Vec::new(),
+        ..quick_listing()
+    }
+}
+
+/// What the list worker told, in order.
+fn listed(first: ListJob, job: ListJob) -> (Vec<tree::Listing>, bool) {
+    let told = Mutex::new(Vec::new());
+    let outcome = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        run_listing(first, job, |listing| told.lock().unwrap().push(listing));
+    }));
+    (told.into_inner().unwrap(), outcome.is_err())
+}
+
+/// D-THREADS-S2 (01 S252): the list worker tells the quick listing at once (not a blank one),
+/// then the complete one, once each. Fails to build on the old code (the worker's steps were in
+/// the Qt model; no `run_listing`).
+#[test]
+fn the_list_worker_tells_the_quick_listing_then_the_complete_one() {
+    let (told, panicked) = listed(Box::new(quick_listing), Box::new(complete_listing));
+    assert!(!panicked);
+    assert_eq!(told, [quick_listing(), complete_listing()]);
+    let (told, _) = listed(Box::new(tree::Listing::default), Box::new(complete_listing));
+    assert_eq!(
+        told,
+        [complete_listing()],
+        "a blank quick listing isn't told"
+    );
+}
+
+/// D-THREADS-S2 (01 S252; the program's rule that a worker's failure is told): a list job that
+/// panics, in the quick listing or the complete one, still tells the dialog a failed listing,
+/// once, with the reason, so the tree is not left waiting and Save is not dead for good; a quick
+/// listing told before the panic stays told. The panic goes on to the thread owner, which logs
+/// it. Fails on the old code: the worker queued each listing after its job returned, so a panic
+/// told nothing.
+#[test]
+fn a_panic_in_the_list_job_tells_a_failure() {
+    let failed =
+        tree::Listing::failure("The files couldn't be listed: an internal error (see the log).");
+    let (told, panicked) = listed(
+        Box::new(quick_listing),
+        Box::new(|| -> tree::Listing { panic!("the slow reads raised") }),
+    );
+    assert!(panicked, "the panic goes on to the thread owner");
+    assert_eq!(told, [quick_listing(), failed.clone()]);
+    let (told, panicked) = listed(
+        Box::new(|| -> tree::Listing { panic!("the quick reads raised") }),
+        Box::new(complete_listing),
+    );
+    assert!(panicked);
+    assert_eq!(told, [failed], "told once, as a failure");
+}
+
+/// What the check worker told (its answers and the progress it passed on), and whether the
+/// check panicked.
+fn checked(job: CheckJob) -> (Vec<preview::Preview>, Vec<(u64, u64, String)>, bool) {
+    let (told, progress) = (Mutex::new(Vec::new()), Mutex::new(Vec::new()));
+    let outcome = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        run_check(
+            job,
+            &|done, total, file| {
+                progress
+                    .lock()
+                    .unwrap()
+                    .push((done, total, file.to_owned()))
+            },
+            |preview| told.lock().unwrap().push(preview),
+        );
+    }));
+    (
+        told.into_inner().unwrap(),
+        progress.into_inner().unwrap(),
+        outcome.is_err(),
+    )
+}
+
+/// D-THREADS-S2 (01 S240, S252): the check worker passes its progress on and tells the check's
+/// answer once; a check that panics is told as a check that couldn't run, once, so the box's
+/// spinner stops ("The privacy check couldn't run: an internal error (see the log).") and the
+/// next change of selection checks again. Fails on the old code: the worker queued the answer
+/// after the check returned, so a panic left the box checking for good (no `run_check`).
+#[test]
+fn a_panic_in_the_check_tells_a_failure() {
+    let found = preview::Preview {
+        lines: 2,
+        ..preview::Preview::default()
+    };
+    let answer = found.clone();
+    let (told, progress, panicked) = checked(Box::new(move |tell| {
+        tell(5, 10, "logs/system.log");
+        answer
+    }));
+    assert!(!panicked);
+    assert_eq!(told, [found]);
+    assert_eq!(progress, [(5, 10, "logs/system.log".to_owned())]);
+    let (told, progress, panicked) = checked(Box::new(|tell| -> preview::Preview {
+        tell(1, 10, "devices.json");
+        panic!("the check raised")
+    }));
+    assert!(panicked, "the panic goes on to the thread owner");
+    assert_eq!(progress.len(), 1);
+    assert_eq!(told.len(), 1, "told once");
+    assert_eq!(
+        told[0].check_title(),
+        "The privacy check couldn't run: an internal error (see the log)."
+    );
+}
+
+/// D-SAVE4d (01 S253): the save worker's result reaches the model the way its hand-off gives it
+/// ([`Diagnostics::finish_saved`]): the save ends, and the result line is the save's line, with
+/// its check's sentence. Fails to build on the old code (the Qt model made the line itself).
+#[test]
+fn a_saves_result_ends_the_save_with_its_line() {
+    let mut model = Diagnostics::new(Arc::new(Fake::default()));
+    assert!(model.save_async("C:\\out\\diag.zip", &Selection::default()));
+    model.take_events();
+    let saved = Saved {
+        ok: true,
+        message: "Diagnostics saved to C:\\out\\diag.zip.".to_owned(),
+        check: Some(preview::Preview {
+            lines: 1,
+            ..preview::Preview::default()
+        }),
+    };
+    model.finish_saved(&saved);
+    assert!(!model.busy());
+    assert_eq!(model.message(), saved.line());
+    assert_eq!(
+        model.message(),
+        "Diagnostics saved to C:\\out\\diag.zip. Privacy check: 1 line may hold private details."
+    );
+    assert_eq!(model.saved_path(), Some("C:\\out\\diag.zip"));
+    assert_eq!(
+        model.take_events(),
+        [
+            Event::BusyChanged,
+            Event::Saved {
+                ok: true,
+                message: saved.line()
+            }
+        ]
+    );
+}

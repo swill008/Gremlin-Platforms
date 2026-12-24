@@ -232,24 +232,13 @@ fn the_window_threads_part_of_a_save_reads_no_file_and_no_event_log() {
         "every read of the save ran on the worker: {asked_on:?}"
     );
     let asked: Vec<&str> = asked_on.iter().map(|(what, _)| *what).collect();
-    // Running now is the last read of the gather (tracing is put back after it, 01 S213).
-    let running = asked
-        .iter()
-        .position(|what| *what == "running_now")
-        .expect("Running now was read");
-    for part in [
-        "module_files",
-        "device_exports",
-        "history_files",
-        "windows_errors",
-        "window_screenshots",
-    ] {
-        let at = asked.iter().rposition(|what| *what == part);
-        assert!(
-            at.is_some_and(|at| at < running),
-            "{part} before Running now: {asked:?}"
-        );
-    }
+    // Running now is the save's last read, after every other part's (tracing is put back after
+    // it, 01 S213, S254; A-SAVE-1: any read, not only the five parts named below).
+    assert_eq!(
+        asked.last(),
+        Some(&"running_now"),
+        "Running now is read last: {asked:?}"
+    );
     for read in [
         "logs_dir",
         "module_files",
@@ -331,6 +320,44 @@ fn a_save_writes_the_very_texts_it_checked() {
     assert_eq!(check.lines, 0, "{check:?}");
 }
 
+/// 01 S240 (A-SAVE-6, T3's text case): a text the program gives (a History file, made in
+/// memory, not read from disk) is written as checked too, and a changed text is checked again,
+/// not answered from the result the program kept for the same entry's earlier text. Two saves of
+/// the same plan through the one backend (the save `support.bundle` and the dialog share): the
+/// first writes the plain text and finds nothing; the second writes the text with an email
+/// address and finds it in that entry. Fails on a check that kept a text's result by its entry's
+/// name: the second zip would hold the address with the check saying nothing.
+#[test]
+fn a_changed_text_from_the_program_is_checked_again_and_written_as_checked() {
+    let base = fresh("textonce");
+    let b = backend(&base, None, "", "C:\\Users\\Zed");
+    let mut plan = plan_of(bundle_plan(&b, false).expect("a plan"));
+    let entry = "history/a.jsonl";
+    for (n, text) in ["{\"plain\": 1}\n", "{\"mail\": \"pilot@example.net\"}\n"]
+        .into_iter()
+        .enumerate()
+    {
+        plan.history = vec![("a.jsonl".to_owned(), text.to_owned())];
+        let dest = base.join("out").join(format!("text{n}.zip"));
+        let saved = b
+            .save_bundle(Box::new(plan.clone()), &dest.display().to_string())
+            .expect("a result");
+        assert!(saved.ok, "{}", saved.message);
+        let written = zip_entries(&dest, &base)
+            .into_iter()
+            .find(|e| e["name"] == entry)
+            .map(|e| s(&e["text"]))
+            .expect("the History file is in the zip");
+        assert_eq!(written, text, "the zip holds the text as checked");
+        let found_there = saved.privacy["places"]
+            .as_array()
+            .expect("places")
+            .iter()
+            .any(|p| p["kind"] == "email" && p["file"] == entry);
+        assert_eq!(found_there, n == 1, "{}", saved.privacy);
+    }
+}
+
 /// 01 S240, 13 S93 (DIAG-FIX3-LEFT 7): `support.bundle`'s save lists every entry the zip was
 /// written with (the .gmap exports and window pictures too) and counts what is in the texts it
 /// wrote, never the matched text. Fails on the old code: `save_bundle` did not exist, and the
@@ -374,6 +401,56 @@ fn a_bundle_save_lists_and_counts_what_it_wrote() {
         !shown.contains("example.net"),
         "never the matched text: {shown}"
     );
+}
+
+/// 01 S132, S240, 13 S93 (TC-12): `support.bundle` leaves the open profile out unless it is asked
+/// for, through the real collect, gather and zip writer: without it no entry is under `profile/`
+/// and no entry holds the profile's text; with it `profile/<name>` holds the text as it is now.
+/// Fails if the gather or the writer ignored the choice (the app's bundle test proves only that
+/// the choice is handed on, to a fake save).
+#[test]
+fn a_bundle_save_holds_the_profile_only_when_chosen() {
+    let base = fresh("bundleprofile");
+    std::fs::write(base.join("logs").join("system.log"), "started\n").expect("log");
+    let xml = "<profile>Hornet bindings</profile>";
+    let b = backend(
+        &base,
+        Some(ProfileFacts {
+            fpath: base.join("Hornet.xml").display().to_string(),
+            xml: Ok(xml.to_owned()),
+        }),
+        "",
+        "C:\\Users\\Zed",
+    );
+    for chosen in [false, true] {
+        let plan = bundle_plan(&b, chosen).expect("a plan");
+        let dest = base.join("out").join(format!("profile-{chosen}.zip"));
+        let saved = b
+            .save_bundle(plan, &dest.display().to_string())
+            .expect("a result");
+        assert!(saved.ok, "{}", saved.message);
+        let entries = zip_entries(&dest, &base);
+        let profile: Vec<&Value> = entries
+            .iter()
+            .filter(|e| s(&e["name"]).starts_with("profile/"))
+            .collect();
+        let listed = saved.files.iter().any(|n| n.starts_with("profile/"));
+        if chosen {
+            assert_eq!(profile.len(), 1, "{entries:?}");
+            assert_eq!(s(&profile[0]["name"]), "profile/Hornet.xml");
+            assert_eq!(s(&profile[0]["text"]), xml, "the profile as it is now");
+            assert!(listed, "the answer lists it: {:?}", saved.files);
+        } else {
+            assert!(profile.is_empty(), "left out: {entries:?}");
+            assert!(
+                entries
+                    .iter()
+                    .all(|e| !s(&e["text"]).contains("Hornet bindings")),
+                "no entry holds the profile's text: {entries:?}"
+            );
+            assert!(!listed, "the answer doesn't list it: {:?}", saved.files);
+        }
+    }
 }
 
 /// A plan another program made answers nothing, so the call reports the failure text.

@@ -247,17 +247,52 @@ pub trait DiagnosticsEnv: Send + Sync {
     fn failure_text(&self, dest: &str) -> String;
     /// Starts the worker that writes the collected zip to `dest`; false when the thread could
     /// not start (the backend logs "Diagnostics: could not start"). The worker's result goes
-    /// back through [`Diagnostics::finish`] on the model's thread.
+    /// back through [`Diagnostics::finish_saved`] on the model's thread.
     fn start_save(&self, dest: &str) -> bool;
     /// A slot that failed: logged, nothing else (RUST-H8-SLOT-RAISE).
     fn log_error(&self, text: &str);
 }
 
+/// The reason a list or a check gives when its worker ended by a panic (the thread owner logs
+/// the panic): "The files couldn't be listed: an internal error (see the log)." and "The privacy
+/// check couldn't run: an internal error (see the log)."
+pub const WORKER_FAILED: &str = "an internal error (see the log)";
+
+/// Tells a worker's result once: [`Told::tell`] with it, or, when the worker unwinds before it
+/// told one, `failed`'s answer as it goes. The thread owner catches and logs a panic but can't
+/// tell the dialog, so without this a panic would leave it waiting for good.
+struct Told<T, D: FnOnce(T), F: FnOnce() -> T> {
+    deliver: Option<(D, F)>,
+    result: std::marker::PhantomData<fn(T)>,
+}
+
+impl<T, D: FnOnce(T), F: FnOnce() -> T> Told<T, D, F> {
+    fn new(deliver: D, failed: F) -> Self {
+        Told {
+            deliver: Some((deliver, failed)),
+            result: std::marker::PhantomData,
+        }
+    }
+
+    fn tell(mut self, result: T) {
+        if let Some((deliver, _)) = self.deliver.take() {
+            deliver(result);
+        }
+    }
+}
+
+impl<T, D: FnOnce(T), F: FnOnce() -> T> Drop for Told<T, D, F> {
+    fn drop(&mut self) {
+        if let Some((deliver, failed)) = self.deliver.take() {
+            deliver(failed());
+        }
+    }
+}
+
 /// What the save worker does for one dialog save (01 S212): the backend's
 /// [`DiagnosticsBackend::save_selected`], then `deliver` is told the result, on the worker (the
 /// model queues it to its thread). `deliver` is told exactly once: a save that raised, and one
-/// that panicked (the panic is caught and logged by the thread owner, which can't tell the
-/// dialog), are told as the failure text, so the dialog is never left busy.
+/// that panicked, are told as the failure text, so the dialog is never left busy.
 pub fn run_save(
     backend: &dyn DiagnosticsBackend,
     plan: Plan,
@@ -271,28 +306,41 @@ pub fn run_save(
         message: backend.failure_text(dest),
         check: None,
     };
-    /// Tells the failure when the worker is unwinding before it told a result.
-    struct Told<'a, D: FnOnce(Saved)> {
-        deliver: Option<D>,
-        failed: &'a dyn Fn() -> Saved,
+    let told = Told::new(deliver, failed);
+    told.tell(
+        backend
+            .save_selected(plan, dest, read, progress)
+            .unwrap_or_else(failed),
+    );
+}
+
+/// What the list worker does when the dialog opens (01 S252): the quick listing, told at once
+/// unless it is blank, then the complete one with the slow reads. `deliver` runs on the worker
+/// (the model queues each listing to its thread) and is told the complete listing exactly once:
+/// a job that panicked is told as a failed listing ([`WORKER_FAILED`]), so the tree is never
+/// left waiting and the result line says why.
+pub fn run_listing(first: ListJob, job: ListJob, deliver: impl Fn(tree::Listing)) {
+    let told = Told::new(&deliver, || {
+        tree::Listing::failure(&format!("The files couldn't be listed: {WORKER_FAILED}."))
+    });
+    let quick = first();
+    if !quick.is_blank() {
+        deliver(quick);
     }
-    impl<D: FnOnce(Saved)> Drop for Told<'_, D> {
-        fn drop(&mut self) {
-            if let Some(deliver) = self.deliver.take() {
-                deliver((self.failed)());
-            }
-        }
-    }
-    let mut told = Told {
-        deliver: Some(deliver),
-        failed: &failed,
-    };
-    let saved = backend
-        .save_selected(plan, dest, read, progress)
-        .unwrap_or_else(&failed);
-    if let Some(deliver) = told.deliver.take() {
-        deliver(saved);
-    }
+    told.tell(job());
+}
+
+/// What the check worker does (01 S240, S252): the privacy check, telling `progress` as it goes,
+/// then `deliver` is told its answer, on the worker. `deliver` is told exactly once: a check that
+/// panicked is told as a check that couldn't run ([`WORKER_FAILED`]), so the box's spinner stops
+/// and the next change of selection starts a check again.
+pub fn run_check(
+    job: CheckJob,
+    progress: CheckProgress<'_>,
+    deliver: impl FnOnce(preview::Preview),
+) {
+    let told = Told::new(deliver, || preview::Preview::failed(WORKER_FAILED));
+    told.tell(job(progress));
 }
 
 /// `pathlib.PurePath.suffix` of a file name.
@@ -390,6 +438,12 @@ impl Diagnostics {
             ok: false,
             message: message.to_string(),
         });
+    }
+
+    /// The save worker's result ([`run_save`]), on the model's thread: the save ends and the
+    /// result line is the save's ([`Saved::line`], 01 S253).
+    pub fn finish_saved(&mut self, saved: &Saved) {
+        self.finish(saved.ok, &saved.line());
     }
 
     /// The worker's result, on the model's thread.
