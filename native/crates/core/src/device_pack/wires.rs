@@ -294,6 +294,7 @@ impl<'a> PackImport<'a> {
     /// The one way back for every step of [`Self::wire_steps`] that fails.
     pub(super) fn undo_wire_steps(&self, profile: &mut ProfileModel, undo: &WiresUndo) {
         let _ = put_inputs_back(profile, &undo.uid, &undo.restore, &undo.added);
+        profile.drop_kept_boxes(&undo.kept_boxes);
         if undo.remembered {
             profile.forget_device_name(&undo.uid);
         }
@@ -422,7 +423,8 @@ impl<'a> PackImport<'a> {
         let mended = added.fresh_line;
         // P1's boxes with new ids that nothing reaches: the load's one rule (F4) keeps them, in the
         // first mode's lane; one with a lane of its own keeps it (the lead's W3c).
-        let kept = keep_fresh_boxes(profile, &plan.fresh_boxes, &added.moved);
+        let (kept, kept_ids) = keep_fresh_boxes(profile, &plan.fresh_boxes, &added.moved);
+        undo.kept_boxes = kept_ids;
         undo.added = added.keys;
         if !profile
             .document()
@@ -766,14 +768,15 @@ fn box_name(action: &Element) -> String {
 /// any id the profile already had another, `moved`), handed to the load's one rule for boxes
 /// nothing reaches ([`ProfileModel::keep_unreached_added_boxes`], W1's F4): one with no lane is
 /// kept in the first mode's lane and named in the load's words; one with a lane of its own keeps
-/// it, so nothing is moved silently. Returns that line, None when no box needed it.
+/// it, so nothing is moved silently. Returns that line (None when no box needed it) and the
+/// boxes' ids as the profile holds them, for Restore Import (rv4-S1).
 fn keep_fresh_boxes(
     profile: &mut ProfileModel,
     fresh: &[(String, String)],
     moved: &MovedIds,
-) -> Option<String> {
+) -> (Option<String>, Vec<String>) {
     if fresh.is_empty() {
-        return None;
+        return (None, Vec::new());
     }
     let mut keys: HashSet<String> = fresh.iter().map(|(key, _)| key.clone()).collect();
     for (old, new) in moved {
@@ -788,9 +791,12 @@ fn keep_fresh_boxes(
         .filter(|id| keys.contains(&id_key(id)))
         .map(str::to_owned)
         .collect();
-    profile
+    let line = profile
         .keep_unreached_added_boxes(&ids)
-        .map(|warning| warning.text().to_owned())
+        .map(|warning| warning.text().to_owned());
+    let mut ids: Vec<String> = ids.into_iter().collect();
+    ids.sort();
+    (line, ids)
 }
 
 /// The report's line for the boxes [`fresh_box_id`] moved, in the lead's shape (2026-12-24

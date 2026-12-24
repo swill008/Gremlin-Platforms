@@ -395,3 +395,40 @@ fn a_box_given_a_new_id_keeps_its_own_lane() {
         out.report
     );
 }
+
+/// Restore Import after an import into an empty profile: the boxes left, and what it says.
+fn import_then_restore(file: &[u8]) -> (Vec<(String, bool)>, UndoOutcome) {
+    let dir = Dir::new();
+    let store = FakeStore::new(&dir.0);
+    let imp = PackImport::new(&store, &NoWorld);
+    let mut profile = empty_profile();
+    let mut undo = ImportUndo::new();
+    let (out, _) = imp.apply_recorded(
+        &mut undo,
+        "profile-1",
+        file,
+        "Right stick",
+        &selection(&["wire:Default"]),
+        Some(&mut profile),
+        false,
+        RIGHT,
+    );
+    assert!(out.ok, "{}", out.error);
+    assert!(!vjoy_boxes(&profile).is_empty());
+    let done = undo.undo_import(false, &store, &NoWorld, Some(("profile-1", &mut profile)));
+    (vjoy_boxes(&profile), done)
+}
+
+/// rv4-S1 (the lead: "the undo record keeps the ids of the boxes the import made, and Restore
+/// Import takes them out, so its sentence is true"): after a P1 import (a box given a new id,
+/// kept in a lane), Restore Import leaves no box the import made, as for P0 (one box), the
+/// control. (The device stays in the profile's device list after either, as before.) Old code (17dbaf1f3): the kept box stayed, and the answer said "Restored the device
+/// as it was before the import."
+#[test]
+fn restore_import_after_p1_takes_the_kept_box_out_too() {
+    for (name, file) in [("P0", P0), ("P1", P1)] {
+        let (left, done) = import_then_restore(file);
+        assert!(done.ok, "{name}: {}", done.error);
+        assert_eq!(left, [], "{name}: Restore Import left a box");
+    }
+}

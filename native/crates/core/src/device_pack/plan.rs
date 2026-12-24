@@ -260,6 +260,9 @@ pub struct WiresUndo {
     pub osc_targets: Vec<String>,
     /// The import put the device in the profile's device list: it wasn't there.
     pub remembered: bool,
+    /// The boxes the import kept in a lane with nothing reaching them (P1's boxes given new ids),
+    /// as the profile holds them: Restore Import takes them out too (rv4-S1).
+    pub kept_boxes: Vec<String>,
 }
 
 /// What Restore Import needs to put a replaced input back.
