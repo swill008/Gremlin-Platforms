@@ -540,7 +540,8 @@ impl Copier<'_> {
             guid: &dev.guid,
             choices,
             keep_links: keeps_links(setup),
-            keep_places: setup.origin == super::plan::AUTOSAVE,
+            // A plan (Make Active's preview): no place is written.
+            keep_places: false,
         };
         let got = match self.gather(
             &setup.key,

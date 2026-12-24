@@ -640,3 +640,60 @@ fn a_configuration_in_the_old_layout_is_not_made_active() {
     assert_eq!(copied.error, sentence);
     assert!(rig.packs.applied().is_empty());
 }
+
+/// 16 S97, 10 S87 (the user, question 36 a: "the Swap's automatic backup puts its boxes back
+/// where they were, like a restore. Configurations from another profile still land as one
+/// block"): Make Active of an autosave keeps its places only in a profile it was saved from;
+/// into another profile its bindings land as one block below everything. A user's own
+/// configuration never keeps them. Fails on 7954723e5: an autosave kept its places in any
+/// profile (the open one here).
+#[test]
+fn make_active_of_an_autosave_keeps_places_only_in_its_own_profile() {
+    let dir = Dir::new();
+    let lib = library(&dir, &[]);
+    let mut rig = own_stick(&lib);
+    rig.packs.plan.modes = parts(&["Default"]);
+    rig.build.stick_is("m1", "b1");
+    let there = write(&dir, "there.xml", XML.as_bytes());
+    let profiles = opened(&dir);
+    let open = profiles.open.clone().unwrap();
+    let both = ["setup", "bindings"];
+    let saved_in = |path: &str, autosave: bool, name: &str| {
+        keep(
+            &lib,
+            "Stick A",
+            A,
+            name,
+            autosave,
+            &both,
+            None,
+            "",
+            &[path.to_owned()],
+        )
+    };
+    let wires = |rig: &Rig<'_>| {
+        rig.packs
+            .applied()
+            .into_iter()
+            .filter(|call| call.profile)
+            .map(|call| call.keep_places)
+            .collect::<Vec<bool>>()
+    };
+    let none = Choices::default();
+    for (path, autosave, name, kept) in [
+        (
+            there.as_str(),
+            true,
+            "Autosave: before a Swap (there)",
+            false,
+        ),
+        (open.as_str(), true, "Autosave: before a Swap (open)", true),
+        (open.as_str(), false, "Evening", false),
+    ] {
+        let key = saved_in(path, autosave, name);
+        let before = wires(&rig).len();
+        let r = rig.copier_over(&profiles).make_active(&key, &none, "drop");
+        assert!(r.ok, "{name}: {}", r.error);
+        assert_eq!(&wires(&rig)[before..], [kept], "{name}");
+    }
+}

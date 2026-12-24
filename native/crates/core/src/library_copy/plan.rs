@@ -662,8 +662,8 @@ impl Copier<'_> {
             guid: target_guid,
             choices,
             keep_links: keeps_links(&checked.setup),
-            // Make Active of the program's own backup puts its places back (question 36 a).
-            keep_places: active.is_some() && checked.setup.origin == AUTOSAVE,
+            // Each target profile decides for itself (`keeps_places` below).
+            keep_places: false,
         };
         let (reason, label) = if active.is_some() {
             let title = setup_title(&checked.setup);
@@ -709,9 +709,29 @@ impl Copier<'_> {
                 format!("Copy to {target}")
             };
             let mut made = Made::default();
+            // Make Active of the program's own backup puts its places back, like a restore, in
+            // the profiles it was saved from only; into any other profile it lands as one block
+            // below everything (question 36 a: "Configurations from another profile still land
+            // as one block").
+            let saved_in: Vec<String> = if active.is_some() && checked.setup.origin == AUTOSAVE {
+                checked.setup.profiles.iter().filter_map(row_path).collect()
+            } else {
+                Vec::new()
+            };
+            let keeps_places = |profile: &ProfileModel| {
+                let path = profile
+                    .fpath()
+                    .map(|p| p.to_string_lossy().into_owned())
+                    .unwrap_or_default();
+                saved_in.iter().any(|saved| same_file(saved, &path))
+            };
             let done = self
                 .profiles
                 .batch(profiles, &batch, &mut |profile, _open| {
+                    let onto = Onto {
+                        keep_places: keeps_places(profile),
+                        ..onto
+                    };
                     let (source, these) = if current {
                         match self.current_wires(setup_key, Some(profile), &mut scratch) {
                             Ok((path, pack_modes)) => {

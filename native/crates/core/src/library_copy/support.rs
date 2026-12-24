@@ -340,6 +340,7 @@ pub struct ApplyCall {
     pub target_guid: String,
     pub choices: Choices,
     pub keep_links: bool,
+    pub keep_places: bool,
 }
 
 pub struct FakePacks {
@@ -457,6 +458,7 @@ impl PackPort for FakePacks {
             target_guid: onto.guid.to_owned(),
             choices: onto.choices.clone(),
             keep_links: onto.keep_links,
+            keep_places: onto.keep_places,
         });
         if *lock(&self.fail_apply) || (profile.is_some() && *lock(&self.fail_wires)) {
             return ApplyAnswer {
