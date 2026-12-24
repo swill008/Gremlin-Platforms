@@ -1,12 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Golden: `testdata/expected.json`, made by the old program's history profile module
-//! (saved answers, kept by hand): for each pair of profile texts,
-//! `changes()`, the entries `_record()` writes and `pack_text()` of both sides.
+//! History's profile record: what a save changes, the entries it writes, the "(by API)" mark. The
+//! box tests (an input as boxes and connections) are in `tests/boxes.rs`.
 
 use std::collections::HashMap;
 use std::io;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::sync::{Arc, Mutex};
 
 use serde_json::Value;
@@ -14,28 +13,6 @@ use serde_json::Value;
 use super::*;
 use crate::clock::VirtualClock;
 use crate::history::{Entry, HistoryFiles, HistoryHost, KeptFiles};
-
-fn root() -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR")).join("../../..")
-}
-
-fn expected() -> Value {
-    let path =
-        Path::new(env!("CARGO_MANIFEST_DIR")).join("src/history_profile/testdata/expected.json");
-    crate::pyjson::parse(&std::fs::read_to_string(path).expect("expected.json")).expect("json")
-}
-
-/// A side of a case: a file of the repository (its bytes as text) or inline text.
-fn side(value: &Value) -> Option<String> {
-    if value.is_null() {
-        return None;
-    }
-    if let Some(text) = value.get("text").and_then(Value::as_str) {
-        return Some(text.to_owned());
-    }
-    let file = value["file"].as_str().expect("file");
-    Some(String::from_utf8(std::fs::read(root().join(file)).expect(file)).expect("utf-8"))
-}
 
 /// The area files, in memory.
 #[derive(Default)]
@@ -201,16 +178,6 @@ impl HistoryHost for RecHost {
     }
 }
 
-fn change_json(change: &Change) -> Value {
-    serde_json::json!({
-        "kind": change.kind,
-        "title": change.title,
-        "subject": Value::Object(change.subject.clone()),
-        "before": change.before,
-        "after": change.after,
-    })
-}
-
 /// The one naming rule (02 S151) where the program knows no device: a built-in's name, the
 /// name the saved profile stored, else the id.
 struct NoDevices<'a>(&'a str);
@@ -269,69 +236,6 @@ fn history_names_a_device_by_the_one_rule() {
     );
 }
 
-#[test]
-fn changes_and_entries_match_python() {
-    let doc = expected();
-    let path = doc["path"].as_str().unwrap();
-    let file_name = doc["fileName"].as_str().unwrap();
-    let cases = doc["cases"].as_array().unwrap();
-    assert!(cases.len() > 30);
-    for case in cases {
-        let name = case["name"].as_str().unwrap();
-        let before = side(&case["before"]);
-        let after = side(&case["after"]).expect("after");
-        // changes()
-        let found: Vec<Value> = changes(before.as_deref(), &after, &rule)
-            .iter()
-            .map(change_json)
-            .collect();
-        assert_eq!(Value::Array(found), case["changes"], "{name}: changes");
-        // pack_text()
-        let packed = [before.as_deref(), Some(after.as_str())]
-            .map(|t| t.map_or(Value::Null, |t| Value::String(history_pack_text(t))));
-        assert_eq!(
-            Value::Array(packed.to_vec()),
-            case["packed"],
-            "{name}: packed"
-        );
-        // _record(): the entries, in order, without their id and time.
-        let files = Arc::new(Files::default());
-        let history = History::new(
-            Box::new(SharedFiles(Arc::clone(&files))),
-            Arc::new(Host),
-            Arc::new(VirtualClock::starting_now()),
-        );
-        record_save(
-            &history,
-            path,
-            file_name,
-            before.as_deref(),
-            &after,
-            &rule,
-            &[],
-        );
-        let text = files
-            .read_area("profile")
-            .map(|d| String::from_utf8(d).unwrap());
-        let written: Vec<Value> = text
-            .unwrap_or_default()
-            .lines()
-            .map(|line| {
-                let entry = crate::pyjson::parse(line).expect("line");
-                serde_json::json!({
-                    "area": entry["area"],
-                    "title": entry["title"],
-                    "subject": entry["subject"],
-                    "before": entry["before"],
-                    "after": entry["after"],
-                    "kind": entry["kind"],
-                })
-            })
-            .collect();
-        assert_eq!(Value::Array(written), case["written"], "{name}: written");
-    }
-}
-
 /// The in-memory files, shared with the test that reads them back.
 struct SharedFiles(Arc<Files>);
 
@@ -385,8 +289,6 @@ fn an_element_ends_with_its_tail_and_comments_are_dropped() {
 fn python_string_rules() {
     assert_eq!(squeezed("  My \u{2003} Stick\u{1c}"), "My Stick");
     assert_eq!(capitalize("sLIDER"), "Slider");
-    assert!(is_uuid("aaaaaaaa-aaaa-4aaa-8aaa-AAAAAAAAAAAA"));
-    assert!(!is_uuid("aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa"));
 }
 
 /// 13 S7: a save marks the entries of the inputs the control API changed "(by API)" (the
@@ -663,3 +565,5 @@ fn an_input_edited_after_the_run_gets_its_own_entry_at_save() {
     assert!(titles[1].contains("Button 5"), "{titles:?}");
     assert!(titles[2].starts_with("Saved"), "{titles:?}");
 }
+
+mod boxes;

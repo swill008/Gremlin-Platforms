@@ -10,11 +10,17 @@
 //! - `version`; `modes.<mode>.parent` (empty for a top-level mode, null for a missing mode);
 //!   `devices.<device id>.name`; `settings...`; `scripts...`.
 //! - `modes.<mode>.bindings[<device>/<type>/<input>]` is one bound input (a second input with
-//!   the same identity gets `#2`, `#3`...): its `action_name`, `osc_uid`, and each binding as
-//!   `configs[<n>]` with its `behavior`, `virtual_button...` and the binding's action, followed
-//!   into the library: `configs[<n>].actions[<k>].button` is a field of the k-th action under
-//!   the binding's root action. Library ids are not compared (a profile names its actions with
-//!   ids of its own); an action no binding reaches is `library.<id>...`.
+//!   the same identity gets `#2`, `#3`...): its `action_name`, `osc_uid`, and each binding start
+//!   as `configs[<n>]` with its `behavior`, `virtual_button...` and `note`.
+//! - Under a start, `configs[<n>].boxes[<k>]` is the k-th box its connections reach, in the order
+//!   a press reaches them (boxes it keeps by their lane follow): `.@type` and its settings,
+//!   field by field. A box is named by that place, never by its id.
+//! - `configs[<n>].connections[<from>.<point>#<order>]` is one connection, `<from>` being `start`
+//!   or `boxes[<k>]`, its value `boxes[<j>]` (`nothing` for a box that isn't there): where it goes
+//!   and its order number on that point.
+//! - `library[<k>]...` is a box no start reaches, by its place among those.
+//! - A box's place and every id are never a difference (08 S146); a profile in the old layout is
+//!   converted in memory first, and the file is not changed.
 //! - Inside an element: `@name` is an attribute, a child element is `.tag` (`.tag[<n>]` when
 //!   either side has more than one), the text of an element is the element's own path.
 
@@ -23,11 +29,10 @@ use std::collections::{HashMap, HashSet};
 use serde_json::{json, Value};
 
 use crate::error::{GremlinError, Quiet, Result};
-use crate::profile_model::normalize_uuid;
-use crate::profile_xml::{self, Element, Input, Node, Profile};
-
-/// How deep an action is followed into the library (a loop of references stops sooner).
-const MAX_DEPTH: usize = 32;
+use crate::flow::{self, FlowGraph};
+use crate::history_profile::old_entry;
+use crate::history_profile::reached::covered_ids;
+use crate::profile_xml::{self, Binding, Element, Input, Profile};
 
 /// One field that differs; `a` or `b` is `None` where the field is missing on that side.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -67,8 +72,11 @@ pub fn diff_texts(a: &str, b: &str) -> Result<Diff> {
             return Err(GremlinError::profile("That file isn't a profile."));
         }
     }
-    let a = profile_xml::read(a)?;
-    let b = profile_xml::read(b)?;
+    // ONE-TIME (OT-8): a file in the old layout is converted in memory first (08 S146).
+    let a = old_entry::profile_in_new_layout(a).map_err(GremlinError::profile)?;
+    let b = old_entry::profile_in_new_layout(b).map_err(GremlinError::profile)?;
+    let a = profile_xml::read(&a)?;
+    let b = profile_xml::read(&b)?;
     Ok(diff_profiles(&a, &b))
 }
 
@@ -157,61 +165,57 @@ fn diff_devices(a: &Profile, b: &Profile, out: &mut Out) {
     }
 }
 
-type Library<'a> = HashMap<String, &'a Element>;
-
-fn library_of(profile: &Profile) -> Library<'_> {
-    let mut library = Library::new();
-    for action in &profile.library {
-        if let Some(id) = action.attribute("id") {
-            library.entry(normalize_uuid(id)).or_insert(action);
-        }
-    }
-    library
+/// A start's box in the compare: the boxes it covers, by reach order, and where each connection
+/// goes. No id appears in it (08 S146).
+struct StartView<'a> {
+    start: &'a Binding,
+    boxes: Vec<&'a Element>,
+    /// (`start.out#1`, `boxes[1]`): where each connection leaves from and goes to.
+    edges: Vec<(String, String)>,
 }
 
-/// An action with every `<action-id>` reference inside it replaced by the library action it
-/// names (the action's own `id` is left in; the compare skips it). The ids reached go in `used`.
-fn expand(
-    element: &Element,
-    library: &Library<'_>,
-    used: &mut HashSet<String>,
-    stack: &mut Vec<String>,
-) -> Element {
-    let mut out = Element {
-        tag: element.tag.clone(),
-        attributes: element.attributes.clone(),
-        children: Vec::new(),
-    };
-    for node in &element.children {
-        let Node::Element(child) = node else {
-            out.children.push(node.clone());
-            continue;
-        };
-        if child.tag == "action-id" {
-            let id = child.text().map(|t| normalize_uuid(&t));
-            if let Some((id, found)) = id.and_then(|id| library.get(&id).map(|e| (id, *e))) {
-                if stack.len() < MAX_DEPTH && !stack.contains(&id) {
-                    used.insert(id.clone());
-                    stack.push(id);
-                    out.children
-                        .push(Node::Element(expand(found, library, used, stack)));
-                    stack.pop();
-                    continue;
+fn start_views<'a>(
+    profile: &'a Profile,
+    graph: &FlowGraph,
+    input: &'a Input,
+) -> Vec<StartView<'a>> {
+    let by_id: HashMap<&str, &Element> = profile
+        .library
+        .iter()
+        .rev()
+        .filter_map(|b| Some((b.attribute("id")?, b)))
+        .collect();
+    input
+        .bindings
+        .iter()
+        .map(|start| {
+            let ids = covered_ids(graph, &[start.id.as_str()], &profile.library);
+            let boxes: Vec<&Element> = ids
+                .iter()
+                .filter_map(|id| by_id.get(id.as_str()).copied())
+                .collect();
+            let place = |id: &str| {
+                ids.iter()
+                    .position(|x| x == id)
+                    .map_or_else(|| "nothing".to_owned(), |k| format!("boxes[{k}]"))
+            };
+            let mut edges = Vec::new();
+            let mut from = |label: String, id: &str| {
+                for c in graph.outs(id) {
+                    edges.push((format!("{label}.{}#{}", c.point, c.order), place(&c.to)));
                 }
+            };
+            from("start".to_owned(), &start.id);
+            for (k, id) in ids.iter().enumerate() {
+                from(format!("boxes[{k}]"), id);
             }
-        }
-        out.children
-            .push(Node::Element(expand(child, library, used, stack)));
-    }
-    out
-}
-
-/// The library action `id` with its references followed.
-fn resolve(id: &str, library: &Library<'_>, used: &mut HashSet<String>) -> Option<Element> {
-    let id = normalize_uuid(id);
-    let found = *library.get(&id)?;
-    used.insert(id.clone());
-    Some(expand(found, library, used, &mut vec![id]))
+            StartView {
+                start,
+                boxes,
+                edges,
+            }
+        })
+        .collect()
 }
 
 /// One bound input's identity: mode, then `device/type/input` (with `#n` for a repeat).
@@ -236,8 +240,7 @@ fn keyed(profile: &Profile) -> Vec<((String, String), &Input)> {
 }
 
 fn diff_inputs(a: &Profile, b: &Profile, out: &mut Out) {
-    let (lib_a, lib_b) = (library_of(a), library_of(b));
-    let (mut used_a, mut used_b) = (HashSet::new(), HashSet::new());
+    let (graph_a, graph_b) = (FlowGraph::of(a), FlowGraph::of(b));
     let (keys_a, keys_b) = (keyed(a), keyed(b));
     let find_a: HashMap<&(String, String), &Input> = keys_a.iter().map(|(k, i)| (k, *i)).collect();
     let find_b: HashMap<&(String, String), &Input> = keys_b.iter().map(|(k, i)| (k, *i)).collect();
@@ -248,6 +251,7 @@ fn diff_inputs(a: &Profile, b: &Profile, out: &mut Out) {
             order.push(key);
         }
     }
+    let (mut covered_a, mut covered_b) = (HashSet::new(), HashSet::new());
     for key in order {
         let (ia, ib) = (find_a.get(key).copied(), find_b.get(key).copied());
         let prefix = format!("modes.{}.bindings[{}]", key.0, key.1);
@@ -261,60 +265,111 @@ fn diff_inputs(a: &Profile, b: &Profile, out: &mut Out) {
             ia.and_then(|i| i.osc_uid.clone()),
             ib.and_then(|i| i.osc_uid.clone()),
         );
-        let count = |i: Option<&Input>| i.map_or(0, |i| i.bindings.len());
-        for n in 0..count(ia).max(count(ib)) {
-            let (ba, bb) = (
-                ia.and_then(|i| i.bindings.get(n)),
-                ib.and_then(|i| i.bindings.get(n)),
-            );
+        let views = |p: &'_ Profile, g: &FlowGraph, i: Option<&'_ Input>| {
+            i.map_or_else(Vec::new, |i| start_views(p, g, i))
+        };
+        let (va, vb) = (views(a, &graph_a, ia), views(b, &graph_b, ib));
+        for view in &va {
+            covered_a.extend(view.boxes.iter().map(|e| std::ptr::from_ref(*e)));
+        }
+        for view in &vb {
+            covered_b.extend(view.boxes.iter().map(|e| std::ptr::from_ref(*e)));
+        }
+        for n in 0..va.len().max(vb.len()) {
+            let (sa, sb) = (va.get(n), vb.get(n));
             let config = format!("{prefix}.configs[{n}]");
-            out.leaf(
-                format!("{config}.behavior"),
-                ba.map(|x| x.behavior.clone()),
-                bb.map(|x| x.behavior.clone()),
-            );
-            diff_element(
-                &format!("{config}.virtual_button"),
-                ba.and_then(|x| x.virtual_button.as_ref()),
-                bb.and_then(|x| x.virtual_button.as_ref()),
-                out,
-            );
-            let root_a = ba.and_then(|x| resolve(&x.root_action, &lib_a, &mut used_a));
-            let root_b = bb.and_then(|x| resolve(&x.root_action, &lib_b, &mut used_b));
-            diff_element(&config, root_a.as_ref(), root_b.as_ref(), out);
+            diff_start(&config, sa, sb, out);
         }
     }
-    // Library actions no binding reaches.
-    let loose = |library: &Library<'_>, used: &HashSet<String>| {
-        let mut left: Vec<(String, Element)> = Vec::new();
-        for (id, action) in library {
-            if !used.contains(id) {
-                let mut scratch = HashSet::new();
-                left.push((
-                    id.clone(),
-                    expand(action, library, &mut scratch, &mut vec![id.clone()]),
+    // Boxes no start reaches, by their place among those, and their connections.
+    let loose = |p: &Profile, g: &FlowGraph, covered: &HashSet<*const Element>| {
+        let boxes: Vec<&Element> = p
+            .library
+            .iter()
+            .filter(|e| !covered.contains(&std::ptr::from_ref(*e)))
+            .collect();
+        let place = |id: &str| {
+            boxes
+                .iter()
+                .position(|e| e.attribute("id") == Some(id))
+                .map_or_else(|| "nothing".to_owned(), |k| format!("library[{k}]"))
+        };
+        let mut edges: Vec<(String, String)> = Vec::new();
+        for (k, e) in boxes.iter().enumerate() {
+            for c in g.outs(e.attribute("id").unwrap_or_default()) {
+                edges.push((
+                    format!("library[{k}].{}#{}", c.point, c.order),
+                    place(&c.to),
                 ));
             }
         }
-        left.sort_by(|x, y| x.0.cmp(&y.0));
-        left
+        let settings: Vec<Element> = boxes.iter().map(|e| flow::settings_of(e)).collect();
+        (settings, edges)
     };
-    let (left_a, left_b) = (loose(&lib_a, &used_a), loose(&lib_b, &used_b));
-    let ids = union(
-        left_a.iter().map(|(id, _)| id.as_str()),
-        left_b.iter().map(|(id, _)| id.as_str()),
+    let (left_a, edges_a) = loose(a, &graph_a, &covered_a);
+    let (left_b, edges_b) = loose(b, &graph_b, &covered_b);
+    for k in 0..left_a.len().max(left_b.len()) {
+        diff_element(&format!("library[{k}]"), left_a.get(k), left_b.get(k), out);
+    }
+    diff_edges("", &edges_a, &edges_b, out);
+}
+
+/// The connections of two sides, each `(where from, where to)`, by what leaves from where.
+fn diff_edges(prefix: &str, a: &[(String, String)], b: &[(String, String)], out: &mut Out) {
+    let keys = union(
+        a.iter().map(|(k, _)| k.as_str()),
+        b.iter().map(|(k, _)| k.as_str()),
     );
-    let pick = |left: &[(String, Element)], id: &str| {
-        left.iter().find(|(x, _)| x == id).map(|(_, e)| e.clone())
+    let to = |list: &[(String, String)], key: &str| {
+        list.iter()
+            .find(|(k, _)| k == key)
+            .map(|(_, to)| to.clone())
     };
-    for id in ids {
+    for key in keys {
+        let path = if prefix.is_empty() {
+            key.to_owned()
+        } else {
+            format!("{prefix}.connections[{key}]")
+        };
+        out.leaf(path, to(a, key), to(b, key));
+    }
+}
+
+/// One start of an input on both sides: Treat as, its settings, its boxes and connections.
+fn diff_start(config: &str, a: Option<&StartView<'_>>, b: Option<&StartView<'_>>, out: &mut Out) {
+    let start = |v: Option<&StartView<'_>>| v.map(|v| v.start);
+    out.leaf(
+        format!("{config}.behavior"),
+        start(a).map(|s| s.behavior.clone()),
+        start(b).map(|s| s.behavior.clone()),
+    );
+    out.leaf(
+        format!("{config}.note"),
+        start(a).map(|s| s.note.clone()),
+        start(b).map(|s| s.note.clone()),
+    );
+    diff_element(
+        &format!("{config}.virtual_button"),
+        start(a).and_then(|s| s.virtual_button.as_ref()),
+        start(b).and_then(|s| s.virtual_button.as_ref()),
+        out,
+    );
+    let count = |v: Option<&StartView<'_>>| v.map_or(0, |v| v.boxes.len());
+    for k in 0..count(a).max(count(b)) {
+        let settings = |v: Option<&StartView<'_>>| {
+            v.and_then(|v| v.boxes.get(k)).map(|e| flow::settings_of(e))
+        };
         diff_element(
-            &format!("library.{id}"),
-            pick(&left_a, id).as_ref(),
-            pick(&left_b, id).as_ref(),
+            &format!("{config}.boxes[{k}]"),
+            settings(a).as_ref(),
+            settings(b).as_ref(),
             out,
         );
     }
+    let edges = |v: Option<&StartView<'_>>| -> Vec<(String, String)> {
+        v.map_or_else(Vec::new, |v| v.edges.clone())
+    };
+    diff_edges(config, &edges(a), &edges(b), out);
 }
 
 /// The fields of two elements (either may be missing), as the module comment says.
@@ -329,7 +384,7 @@ fn diff_element(path: &str, a: Option<&Element>, b: Option<&Element>, out: &mut 
             .flat_map(|e| e.attributes.iter().map(|(k, _)| k.as_str())),
     );
     for name in names {
-        // A profile names its own actions with ids; they say nothing about the action.
+        // A profile names its own boxes with ids; they say nothing about the box (08 S146).
         if name == "id" && tag == "action" {
             continue;
         }
@@ -341,18 +396,6 @@ fn diff_element(path: &str, a: Option<&Element>, b: Option<&Element>, out: &mut 
         out.leaf(path.to_owned(), text_a, text_b);
     }
     let (kids_a, kids_b) = (children(a), children(b));
-    if tag == "actions" {
-        // An action list is compared by position.
-        for n in 0..kids_a.len().max(kids_b.len()) {
-            diff_element(
-                &format!("{path}[{n}]"),
-                kids_a.get(n).copied(),
-                kids_b.get(n).copied(),
-                out,
-            );
-        }
-        return;
-    }
     let tags = union(
         kids_a.iter().map(|e| e.tag.as_str()),
         kids_b.iter().map(|e| e.tag.as_str()),

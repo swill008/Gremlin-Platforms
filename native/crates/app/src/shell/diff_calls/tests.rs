@@ -8,18 +8,22 @@ use gremlin_core::clock::{Clock, SystemClock};
 use super::*;
 
 fn profile(button: &str) -> String {
+    profile_placed(button, "")
+}
+
+/// A start joined to one box; `place` is the box's `<place>` ("" for none).
+fn profile_placed(button: &str, place: &str) -> String {
     format!(
-        "<profile version=\"16\"><inputs><input><device-id>stick</device-id>\
+        "<profile version=\"17\"><inputs><input><device-id>stick</device-id>\
          <input-type>button</input-type><mode>Default</mode><input-id>20</input-id>\
-         <action-configuration><root-action>r</root-action><behavior>button</behavior>\
-         </action-configuration></input></inputs><settings/><library>\
-         <action id=\"r\" type=\"root\"><actions><action-id>a1</action-id></actions></action>\
-         <action id=\"a1\" type=\"remap\"><button>{button}</button></action></library>\
-         <modes><mode>Default</mode></modes></profile>"
+         <binding id=\"s1\"><behavior>button</behavior><connect id=\"c1\" to=\"a1\"/></binding>\
+         </input></inputs><settings/><library>\
+         <action id=\"a1\" type=\"map-to-keyboard\"><button>{button}</button>{place}</action>\
+         </library><modes><mode>Default</mode></modes></profile>"
     )
 }
 
-const FIELD: &str = "modes.Default.bindings[stick/button/20].configs[0].actions[0].button";
+const FIELD: &str = "modes.Default.bindings[stick/button/20].configs[0].boxes[0].button";
 
 /// The open profile, and History's entries: each entry's title is its "after" text.
 struct Fake {
@@ -103,7 +107,7 @@ fn the_compare_calls_are_registered_and_only_read() {
 }
 
 #[test]
-fn two_files_differing_in_one_action_answer_that_one_field() {
+fn two_files_differing_in_one_box_answer_that_one_field() {
     let api = rig(plain());
     let answer = api.dispatch(
         "profile.diff",
@@ -180,4 +184,23 @@ fn an_unknown_history_entry_is_not_found() {
 fn the_file_reader_refuses_a_missing_path() {
     let missing = read_profile_file("Z:/no/such/dir/profile.xml").unwrap_err();
     assert_eq!(missing.code, Code::NotFound);
+}
+
+/// 08 S146, 13 S150: a box that only moved is no difference, in a file and in History. Fails on
+/// the old code, which compared `place` as an attribute.
+#[test]
+fn a_moved_box_is_no_difference_in_either_call() {
+    let moved = profile_placed("1", "<place x=\"300\" y=\"80\"/>");
+    let api = rig(Fake {
+        open: Some(moved.clone()),
+        entries: vec![
+            ("new".into(), Some(moved)),
+            ("old".into(), Some(profile("1"))),
+            ("settings".into(), None),
+        ],
+    });
+    let answer = api.dispatch("profile.diff", Some(&json!({"a": "open", "b": "one.xml"})));
+    assert_eq!(result(&answer)["differences"], json!([]));
+    let answer = api.dispatch("history.diff", Some(&json!({"a": 2, "b": 1})));
+    assert_eq!(result(&answer)["differences"], json!([]));
 }

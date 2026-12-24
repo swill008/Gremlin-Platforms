@@ -628,7 +628,7 @@ fn the_device_list_reads_the_open_profiles_names() {
     std::fs::write(
         w.dir.0.join("p.xml"),
         format!(
-            "<?xml version=\"1.0\" ?><profile version=\"16\"><inputs/><settings><startup-mode>Last Active</startup-mode>\n             <macro-default-delay>0.05</macro-default-delay></settings><library/>\
+            "<?xml version=\"1.0\" ?><profile version=\"17\"><inputs/><settings><startup-mode>Last Active</startup-mode>\n             <macro-default-delay>0.05</macro-default-delay></settings><library/>\
              <modes><mode>Default</mode></modes><scripts/><devices><device>\
              <device-id>{{{}}}</device-id><device-name>Old Stick</device-name></device>\
              </devices></profile>",
@@ -653,7 +653,7 @@ fn open_with_gone(tag: &str, stored: &str) -> World {
     std::fs::write(
         w.dir.0.join("p.xml"),
         format!(
-            "<?xml version=\"1.0\" ?><profile version=\"16\"><inputs/><settings><startup-mode>Last Active</startup-mode>\n             <macro-default-delay>0.05</macro-default-delay></settings><library/>\
+            "<?xml version=\"1.0\" ?><profile version=\"17\"><inputs/><settings><startup-mode>Last Active</startup-mode>\n             <macro-default-delay>0.05</macro-default-delay></settings><library/>\
              <modes><mode>Default</mode></modes><scripts/><devices><device>\
              <device-id>{{{}}}</device-id><device-name>{stored}</device-name></device>\
              </devices></profile>",
@@ -1354,4 +1354,49 @@ fn a_not_written_file_is_said_in_plain_words() {
         !said.contains("WinError") && !said.contains("Errno"),
         "{said}"
     );
+}
+
+/// A version 17 profile with one placed box (`description`, which takes any input) reached from a
+/// button's start.
+fn placed_profile() -> String {
+    format!(
+        "<?xml version=\"1.0\" ?><profile version=\"17\"><inputs><input><device-id>{STICK}</device-id>\
+         <input-type>button</input-type><mode>Default</mode><input-id>1</input-id>\
+         <binding id=\"s1\"><behavior>button</behavior><connect id=\"c1\" to=\"b1\"/></binding>\
+         </input></inputs><settings><startup-mode>Last Active</startup-mode></settings><library>\
+         <action id=\"b1\" type=\"description\"><property type=\"string\"><name>action-label</name>\
+         <value>Note</value></property><place x=\"10\" y=\"10\"/></action></library>\
+         <modes><mode>Default</mode></modes><scripts/></profile>"
+    )
+}
+
+/// 04 S104, 08 S141: a move of boxes alone writes no recovery copy and a save of it records
+/// nothing in History; a real change after it records as usual. Fails today: the unsaved text
+/// differed by the place, so the tick kept a copy and the save recorded an entry.
+#[test]
+fn a_move_alone_writes_no_recovery_copy_and_no_history_entry() {
+    let w = world("move-only", 0);
+    let path = w.dir.0.join("moved.xml");
+    std::fs::write(&path, placed_profile()).unwrap();
+    w.host.load(&path).unwrap();
+    w.host.keep_recovery_copy();
+    assert!(copies(&w).is_empty());
+    w.host
+        .with_open(|m| m.move_boxes(&[("b1", gremlin_core::flow::Place { x: 900, y: 40 })]))
+        .unwrap();
+    w.host.keep_recovery_copy();
+    assert!(copies(&w).is_empty(), "{:?}", copies(&w));
+    lock(&w.env.events).clear();
+    w.host.save(&path).unwrap();
+    let recorded = |w: &World| {
+        lock(&w.env.events)
+            .iter()
+            .filter(|e| e[0] == "record_save")
+            .count()
+    };
+    assert_eq!(recorded(&w), 0, "a places-only save is recorded");
+    w.host
+        .with_open(|m| m.edit_settings(|s| s.macro_default_delay = Some(0.2)));
+    w.host.save(&path).unwrap();
+    assert_eq!(recorded(&w), 1);
 }

@@ -219,15 +219,6 @@ pub fn size_text(size: i64) -> String {
     }
 }
 
-pub(super) fn is_uuid(s: &str) -> bool {
-    let groups: Vec<&str> = s.split('-').collect();
-    groups.len() == 5
-        && groups
-            .iter()
-            .zip([8, 4, 4, 4, 12])
-            .all(|(g, n)| g.len() == n && g.bytes().all(|b| b.is_ascii_hexdigit()))
-}
-
 pub(super) fn elem_children<'a, 'i>(
     node: roxmltree::Node<'a, 'i>,
     tag: &'static str,

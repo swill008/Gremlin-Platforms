@@ -356,7 +356,7 @@ fn describe_texts_for_cleared_group_input_and_module() {
     assert_eq!(size(10), "10 bytes");
 
     let action = r#"<action id="11111111-1111-1111-1111-111111111111" type="map-to-vjoy"><property><name>vjoy-device-id</name><value>1</value></property><property><name>vjoy-input-id</name><value>3</value></property><property><name>vjoy-input-type</name><value>button</value></property><property><name>button-inverted</name><value>False</value></property><property><name>action-label</name><value>x</value></property></action>"#;
-    let input = r#"<button id="1"><action-configuration><root-action>11111111-1111-1111-1111-111111111111</root-action></action-configuration></button>"#;
+    let input = r#"<input><device-id>d</device-id><input-type>button</input-type><mode>Default</mode><input-id>1</input-id><binding id="s1"><behavior>button</behavior><connect id="c1" to="11111111-1111-1111-1111-111111111111"/></binding></input>"#;
     let e = entry(
         json!({"id": "i", "at": 0, "area": "profile", "kind": "input",
         "title": "Added", "subject": {"profileName": "P"},
@@ -392,6 +392,73 @@ fn describe_texts_for_cleared_group_input_and_module() {
     let _ = std::fs::remove_dir_all(dir);
 }
 
+/// One `<input>` with a start joined to `first`, and one box.
+fn boxed_input(connects: &str) -> String {
+    format!(
+        "<input><device-id>d</device-id><input-type>button</input-type><mode>Default</mode>\
+         <input-id>1</input-id><binding id=\"s1\"><behavior>button</behavior>{connects}</binding></input>"
+    )
+}
+
+fn box_text(id: &str, kind: &str, connects: &str) -> String {
+    format!("<action id=\"{id}\" type=\"{kind}\">{connects}</action>")
+}
+
+/// 08 S30: an input's boxes are lines, each once, with the connections that leave it; a loop through
+/// a Wait box reads "\u{21ba}" and the Wait box is named once. Fails today: the old reader looked for
+/// `<action-configuration>` and said "No actions." for a version 17 entry.
+#[test]
+fn a_version_17_entry_is_described_by_its_boxes_each_once() {
+    let (h, _, dir, _) = setup(FakeHost::default());
+    let input = boxed_input(r#"<connect id="c0" to="t"/>"#);
+    let actions = [
+        box_text(
+            "t",
+            "tempo",
+            r#"<connect id="c1" point="short" to="a"/><connect id="c2" point="long" to="w"/>"#,
+        ),
+        box_text("a", "map-to-keyboard", ""),
+        box_text("w", "wait", r#"<connect id="c3" point="out" to="t"/>"#),
+    ];
+    let e = entry(
+        json!({"id": "i", "at": 0, "area": "profile", "kind": "input", "title": "Added",
+        "subject": {"profileName": "P"}, "before": null, "after": {"input": input, "actions": actions}}),
+    );
+    let d = h.describe(&e);
+    assert_eq!(d.before, "No actions.");
+    assert_eq!(
+        d.after,
+        "tempo: short \u{2192} map-to-keyboard, long \u{2192} wait\n\
+         map-to-keyboard\n\
+         wait: \u{21ba} tempo"
+    );
+    let _ = std::fs::remove_dir_all(dir);
+}
+
+/// 08 S30, S145, 16 S302: an entry saved before the Binding Flow Editor is shown as if it had been
+/// saved in the new layout, and what is on disk is not changed. Fails today: no converter.
+#[test]
+fn an_old_layout_entry_is_shown_converted_and_kept_as_it_was() {
+    let (h, _, dir, _) = setup(FakeHost::default());
+    let old_input =
+        "<input><device-id>d</device-id><input-type>button</input-type><mode>Default</mode>\
+        <input-id>1</input-id><action-configuration><root-action>r</root-action>\
+        <behavior>button</behavior></action-configuration></input>";
+    let old_actions = [
+        r#"<action id="r" type="root"><actions><action-id>m</action-id></actions></action>"#,
+        r#"<action id="m" type="map-to-vjoy"><property><name>vjoy-device-id</name><value>1</value></property></action>"#,
+    ];
+    let e = entry(
+        json!({"id": "i", "at": 0, "area": "profile", "kind": "input", "title": "Added",
+        "subject": {"profileName": "P"}, "before": null,
+        "after": {"input": old_input, "actions": old_actions}}),
+    );
+    let d = h.describe(&e);
+    assert_eq!(d.after, "Map to vJoy (vJoy 1)");
+    assert_eq!(e["after"]["input"], old_input);
+    let _ = std::fs::remove_dir_all(dir);
+}
+
 #[test]
 fn settings_go_back_through_apply_now_or_the_host() {
     // test_history_restore::test_settings_go_back
@@ -423,6 +490,41 @@ fn settings_go_back_through_apply_now_or_the_host() {
     );
     // A restore of a restore names the first original, never stacked.
     assert_eq!(h.restore_title(restore, "after"), "Reapplied: Changed");
+    let _ = std::fs::remove_dir_all(dir);
+}
+
+/// 08 S145, 16 S302: restoring an old whole profile writes a copy in the new layout, and the entry
+/// keeps what it held. Fails today: the copy was the old text, which no longer opens.
+#[test]
+fn an_old_whole_profile_is_restored_as_a_copy_in_the_new_layout() {
+    let (h, host, dir, _) = setup(FakeHost::default());
+    let old = "<profile version=\"16\"><inputs><input><device-id>d</device-id>\
+        <input-type>button</input-type><mode>Default</mode><input-id>1</input-id>\
+        <action-configuration><root-action>r</root-action><behavior>button</behavior>\
+        </action-configuration></input></inputs><library>\
+        <action id=\"r\" type=\"root\"><actions><action-id>m</action-id></actions></action>\
+        <action id=\"m\" type=\"map-to-vjoy\"/></library><modes><mode>Default</mode></modes></profile>";
+    let id = h.record(
+        "profile",
+        "Saved P",
+        json!({"profile": "profiles/P.xml", "profileName": "P"}),
+        Value::Null,
+        json!({"packed": crate::stores::history_pack_text(old)}),
+        "save",
+    );
+    let r = h.restore(&id, "after", false);
+    assert!(r.ok, "{r:?}");
+    let written = lock(&host.written).clone();
+    assert_eq!(written.len(), 1);
+    assert!(
+        written[0].1.contains("<profile version=\"17\""),
+        "{}",
+        written[0].1
+    );
+    assert!(written[0].1.contains("<binding "));
+    assert!(!written[0].1.contains("action-configuration"));
+    let kept = h.side_text(&h.entry(&id).unwrap(), "after").unwrap();
+    assert_eq!(kept, old);
     let _ = std::fs::remove_dir_all(dir);
 }
 

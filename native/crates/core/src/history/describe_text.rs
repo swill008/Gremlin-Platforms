@@ -175,30 +175,78 @@ impl History {
         let Some(input) = map.get("input").and_then(Value::as_str) else {
             return "Can't be read.".into();
         };
-        let Ok(node_doc) = roxmltree::Document::parse(input) else {
-            return "Can't be read.".into();
-        };
-        let mut docs = Vec::new();
+        let mut texts: Vec<String> = Vec::new();
         for block in &blocks {
             let Some(text) = block.as_str() else {
                 return "Can't be read.".into();
             };
-            match roxmltree::Document::parse(text) {
-                Ok(d) => docs.push(d),
-                Err(_) => return "Can't be read.".into(),
+            texts.push(text.to_owned());
+        }
+        // ONE-TIME (OT-8): an entry saved before the Binding Flow Editor is converted in memory
+        // for showing (08 S30, 16 S302); the entry on disk is not changed.
+        let (input, texts) = match crate::history_profile::old_entry::in_new_layout(input, &texts) {
+            Ok(pair) => pair,
+            Err(_) => return "Can't be read.".into(),
+        };
+        let Ok(input_element) = crate::profile_xml::parse_element(&input) else {
+            return "Can't be read.".into();
+        };
+        let mut library = Vec::new();
+        let mut docs = Vec::new();
+        for text in &texts {
+            match (
+                crate::profile_xml::parse_element(text),
+                roxmltree::Document::parse(text),
+            ) {
+                (Ok(element), Ok(doc)) => {
+                    library.push(element);
+                    docs.push(doc);
+                }
+                _ => return "Can't be read.".into(),
             }
         }
-        let mut actions: HashMap<String, roxmltree::Node> = HashMap::new();
-        for d in &docs {
-            let root = d.root_element();
-            actions.insert(root.attribute("id").unwrap_or("").to_lowercase(), root);
-        }
+        let graph = crate::history_profile::reached::graph_of(&input_element, &library);
+        let returns = graph.loop_returns();
+        let nodes: HashMap<String, roxmltree::Node> = docs
+            .iter()
+            .map(|d| {
+                let root = d.root_element();
+                (root.attribute("id").unwrap_or("").to_owned(), root)
+            })
+            .collect();
+        let name_of = |id: &str| {
+            nodes
+                .get(id)
+                .map(|n| self.plugin_label(n.attribute("type").unwrap_or("")))
+                .unwrap_or_default()
+        };
         let mut lines = Vec::new();
-        for config in elem_children(node_doc.root_element(), "action-configuration") {
-            let root_id = child_text(config, "root-action").trim().to_lowercase();
-            if let Some(node) = actions.get(&root_id) {
-                self.action_lines(*node, &actions, 0, &mut lines);
+        for i in crate::history_profile::reached::reached(&input_element, &library) {
+            let id = library[i].attribute("id").unwrap_or_default();
+            let Some(node) = nodes.get(id) else { continue };
+            let mut line = self.action_line(*node);
+            let parts: Vec<String> = graph
+                .outs(id)
+                .into_iter()
+                .filter(|c| nodes.contains_key(c.to.as_str()))
+                .map(|c| {
+                    let arrow = if returns.contains(&c.id) {
+                        "\u{21ba}"
+                    } else {
+                        "\u{2192}"
+                    };
+                    let target = name_of(&c.to);
+                    if c.point == crate::flow::OUT {
+                        format!("{arrow} {target}")
+                    } else {
+                        format!("{} {arrow} {target}", c.point)
+                    }
+                })
+                .collect();
+            if !parts.is_empty() {
+                line += &format!(": {}", parts.join(", "));
             }
+            lines.push(line);
         }
         if lines.is_empty() {
             "No actions.".into()
@@ -207,13 +255,8 @@ impl History {
         }
     }
 
-    pub(super) fn action_lines(
-        &self,
-        node: roxmltree::Node,
-        actions: &HashMap<String, roxmltree::Node>,
-        depth: usize,
-        out: &mut Vec<String>,
-    ) {
+    /// One box's line: its name and its settings in plain words (gripe 100).
+    pub(super) fn action_line(&self, node: roxmltree::Node) -> String {
         // Gripe 100: plain words. A Map to vJoy reads "vJoy 1 · Button 3" (device, then the
         // control it sends to); every other setting reads its name and a value, with a
         // switch as Off / On.
@@ -256,23 +299,11 @@ impl History {
             }
             props.insert(0, target);
         }
-        let mut line =
-            "  ".repeat(depth) + &self.plugin_label(node.attribute("type").unwrap_or(""));
+        let mut line = self.plugin_label(node.attribute("type").unwrap_or(""));
         if !props.is_empty() {
             line += &format!(" ({})", props.join(", "));
         }
-        out.push(line);
-        if depth > 100 {
-            return;
-        }
-        for element in node.descendants().skip(1).filter(|n| n.is_element()) {
-            let text = elem_text(element).trim().to_lowercase();
-            if is_uuid(&text) {
-                if let Some(next) = actions.get(&text) {
-                    self.action_lines(*next, actions, depth + 1, out);
-                }
-            }
-        }
+        line
     }
 
     pub(super) fn parts_of(&self, entry: &Entry) -> Vec<Entry> {
