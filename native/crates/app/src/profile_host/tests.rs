@@ -1369,7 +1369,8 @@ fn placed_profile() -> String {
         "<?xml version=\"1.0\" ?><profile version=\"17\"><inputs><input><device-id>{STICK}</device-id>\
          <input-type>button</input-type><mode>Default</mode><input-id>1</input-id>\
          <binding id=\"s1\"><behavior>button</behavior><connect id=\"c1\" to=\"b1\"/></binding>\
-         </input></inputs><settings><startup-mode>Last Active</startup-mode></settings><library>\
+         </input></inputs><settings><startup-mode>Last Active</startup-mode>\
+         <macro-default-delay>0.05</macro-default-delay></settings><library>\
          <action id=\"b1\" type=\"description\"><property type=\"string\"><name>action-label</name>\
          <value>Note</value></property><place x=\"10\" y=\"10\"/></action></library>\
          <modes><mode>Default</mode></modes><scripts/></profile>"
