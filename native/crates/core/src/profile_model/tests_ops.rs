@@ -1,19 +1,18 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The editor drafts, copies, `change` rollback, save-time pruning, OSC refresh and script
-//! editing of the profile model. Expected texts under `testdata/` were written by the old
-//! program's profile writer after the same steps (saved answers, kept by hand,
-//! ids counting from 1 after the profile was loaded).
+//! What a save leaves out, input snapshots, `change` rollback, the vJoy outputs used, OSC
+//! refresh and script editing of the profile model, on version 17 profiles (boxes, connections,
+//! places, lanes). The box drafts of a settings dialog are tested in `box_drafts/tests.rs`.
 
 use std::sync::Mutex;
 
 use super::*;
+use crate::flow::xml::{connections_of, lane_of};
 use crate::profile_xml::{parse_element, Mode, Node};
 
 const ACTIONS_ALL: &str = include_str!("../../../../../test/golden_files/profile/actions_all.xml");
 const DEVICES_MIXED: &str =
     include_str!("../../../../../test/golden_files/profile/devices_mixed.xml");
-const OPS_IN: &str = include_str!("testdata/ops_in.xml");
 const STICK: &str = "11111111-1111-4111-8111-111111111111";
 
 /// Tests that read the global part of the edit count run one at a time.
@@ -69,9 +68,6 @@ fn mini_rules() -> Arc<ActionRules> {
             Vec::new()
         }
     });
-    rules.register("reference", "Reference", |_| {
-        vec!["Always invalid, use to insert an existing action into the profile.".to_owned()]
-    });
     Arc::new(rules)
 }
 
@@ -82,8 +78,140 @@ fn ctx() -> LoadContext {
     }
 }
 
+/// A box id: `aaaaaaaa-0000-4000-8000-<n>`.
+fn fid(n: u32) -> String {
+    format!("aaaaaaaa-0000-4000-8000-{n:012}")
+}
+
+/// A binding start's id.
+fn sid(n: u32) -> String {
+    format!("5aaaaaaa-0000-4000-8000-{n:012}")
+}
+
+/// A connection's id.
+fn cid(n: u32) -> String {
+    format!("caaaaaaa-0000-4000-8000-{n:012}")
+}
+
+fn prop(kind: &str, name: &str, value: &str) -> String {
+    format!("<property type=\"{kind}\"><name>{name}</name><value>{value}</value></property>")
+}
+
+fn connect(n: u32, point: &str, to: u32) -> String {
+    format!(
+        "<connect id=\"{}\" point=\"{point}\" to=\"{}\"/>",
+        cid(n),
+        fid(to)
+    )
+}
+
+/// A start of `behavior` with its connections (`(connection, box)`).
+fn start(n: u32, behavior: &str, to: &[(u32, u32)]) -> String {
+    let connects: String = to
+        .iter()
+        .map(|(c, b)| format!("<connect id=\"{}\" to=\"{}\"/>", cid(*c), fid(*b)))
+        .collect();
+    format!(
+        "<binding id=\"{}\"><behavior>{behavior}</behavior>{connects}</binding>",
+        sid(n)
+    )
+}
+
+fn input(kind: &str, number: u32, mode: &str, starts: &str) -> String {
+    format!(
+        "<input><device-id>{STICK}</device-id><input-type>{kind}</input-type><mode>{mode}</mode>\
+         <input-id>{number}</input-id>{starts}</input>"
+    )
+}
+
+fn a_box(n: u32, kind: &str, rest: &str) -> String {
+    format!("<action id=\"{}\" type=\"{kind}\">{rest}</action>", fid(n))
+}
+
+fn vjoy(n: u32, kind: &str, number: u32) -> String {
+    a_box(
+        n,
+        "map-to-vjoy",
+        &[
+            prop("int", "vjoy-device-id", "1"),
+            prop("string", "vjoy-input-type", kind),
+            prop("int", "vjoy-input-id", &number.to_string()),
+        ]
+        .concat(),
+    )
+}
+
+fn profile(modes: &[&str], inputs: &str, library: &str) -> String {
+    let modes: String = modes.iter().map(|m| format!("<mode>{m}</mode>")).collect();
+    format!(
+        "<profile version=\"17\"><inputs>{inputs}</inputs><settings>\
+         <startup-mode>Default</startup-mode><macro-default-delay>0.05</macro-default-delay>\
+         <macro-delay-source>options</macro-delay-source></settings><library>{library}</library>\
+         <modes>{modes}</modes><scripts/><devices/></profile>"
+    )
+}
+
+/// Button 1: a Tempo (placed) whose short point reaches Map to vJoy 2 and whose long point
+/// reaches an unfinished Play Sound 3; an unfinished Text to Speech 8 sits in its lane. Button 2:
+/// the same Map to vJoy 2 and a finished Play Sound 4. Axis 1: an unfinished Dual Axis Deadzone 5
+/// whose points reach Map to vJoy 6 and a Response Curve 7. Run Command 9 (unfinished) is held
+/// only for Undo: nothing reaches it and it has no lane.
+fn ops_text() -> String {
+    let inputs = [
+        input("button", 1, "Default", &start(1, "button", &[(1, 1)])),
+        input(
+            "button",
+            2,
+            "Default",
+            &start(2, "button", &[(2, 2), (3, 4)]),
+        ),
+        input("axis", 1, "Default", &start(3, "axis", &[(4, 5)])),
+    ]
+    .concat();
+    let library = [
+        a_box(
+            1,
+            "tempo",
+            &format!(
+                "{}<place x=\"40\" y=\"120\"/>{}{}",
+                prop("string", "action-label", "Fire"),
+                connect(5, "short", 2),
+                connect(6, "long", 3)
+            ),
+        ),
+        vjoy(2, "button", 5),
+        a_box(3, "play-sound", &prop("string", "filename", "")),
+        a_box(4, "play-sound", &prop("string", "filename", "x.wav")),
+        a_box(
+            5,
+            "dual-axis-deadzone",
+            &format!(
+                "{}{}{}{}",
+                prop("float", "inner-deadzone", "0.5"),
+                prop("float", "outer-deadzone", "0.5"),
+                connect(7, "first", 6),
+                connect(8, "second", 7)
+            ),
+        ),
+        vjoy(6, "axis", 1),
+        a_box(7, "response-curve", &prop("string", "action-label", "")),
+        a_box(
+            8,
+            "text-to-speech",
+            &format!(
+                "{}<lane mode=\"Default\" binding=\"{}\"/>",
+                prop("string", "text", ""),
+                sid(1)
+            ),
+        ),
+        a_box(9, "run-command", &prop("string", "executable", "")),
+    ]
+    .concat();
+    profile(&["Default"], &inputs, &library)
+}
+
 fn ops() -> ProfileModel {
-    let mut model = ProfileModel::load(OPS_IN, None, &ctx()).unwrap();
+    let mut model = ProfileModel::load(&ops_text(), None, &ctx()).unwrap();
     python_ids(&mut model, 1);
     model
 }
@@ -96,10 +224,6 @@ fn python_ids(model: &mut ProfileModel, first: u64) {
         n += 1;
         id
     });
-}
-
-fn fid(n: u32) -> String {
-    format!("aaaaaaaa-0000-4000-8000-{n:012}")
 }
 
 fn button(n: i64) -> InputKey {
@@ -123,582 +247,305 @@ fn same_text(name: &str, got: &str, want: &str) {
     );
 }
 
-fn set_label(model: &mut ProfileModel, id: &str, text: &str) {
-    model
-        .edit_action(id, |action| {
-            for node in &mut action.children {
-                let Node::Element(p) = node else { continue };
-                let named =
-                    p.child("name").and_then(Element::text).as_deref() == Some("action-label");
-                if p.tag == "property" && named {
-                    for inner in &mut p.children {
-                        if let Node::Element(value) = inner {
-                            if value.tag == "value" {
-                                value.set_text(text);
-                            }
-                        }
+/// Sets the box's `action-label` property.
+fn relabel(action: &mut Element, text: &str) {
+    for node in &mut action.children {
+        let Node::Element(p) = node else { continue };
+        let named = p.child("name").and_then(Element::text).as_deref() == Some("action-label");
+        if p.tag == "property" && named {
+            for inner in &mut p.children {
+                if let Node::Element(value) = inner {
+                    if value.tag == "value" {
+                        value.set_text(text);
                     }
                 }
             }
-        })
+        }
+    }
+}
+
+fn set_label(model: &mut ProfileModel, id: &str, text: &str) {
+    model
+        .edit_action(id, |action| relabel(action, text))
         .unwrap();
 }
 
-fn root_of(model: &ProfileModel, key: &InputKey, index: usize) -> String {
-    model.input(key).unwrap().bindings[index]
-        .root_action
-        .clone()
+/// The points of a box's connections, in order.
+fn points_of_box(model: &ProfileModel, n: u32) -> Vec<(String, String)> {
+    connections_of(model.action(&fid(n)).unwrap())
+        .into_iter()
+        .map(|c| (c.point, c.to))
+        .collect()
 }
 
-fn first_child(model: &ProfileModel, root: &str) -> String {
-    model.container(root, "actions").unwrap()[0].clone()
-}
-
-// ---- save-time clean-up (Library.to_xml, unfinished_actions, prune_for_save) -------------
+// ---- what a save leaves out (04 S11, S12; 05 S34, S65, S66) ------------------------------
 
 #[test]
-fn unfinished_actions_are_left_out_of_the_text_but_stay_in_the_profile() {
-    // The library check does not drop unfinished actions
-    // and the library's write: an invalid action isn't written, the open profile is untouched.
+fn unfinished_boxes_are_left_out_of_the_text_but_stay_in_the_open_profile() {
+    // 04 S11; 05 S65: the file gets every box a start or a lane reaches, unfinished ones left
+    // out with the connections into them; the boxes after an unfinished box are still written.
     let model = ops();
-    same_text(
-        "ops_filter",
-        &model.xml_text(),
-        include_str!("testdata/ops_filter.xml"),
-    );
-    assert_eq!(model.container(&fid(6), "actions").unwrap().len(), 2);
-    assert!(model.action(&fid(3)).is_some());
-    assert!(model.action(&fid(15)).is_some());
+    let text = model.xml_text();
+    for gone in [3, 5, 8, 9] {
+        assert!(
+            !text.contains(&fid(gone)),
+            "box {gone} is not written: {text}"
+        );
+    }
+    for kept in [1, 2, 4, 6, 7] {
+        assert!(text.contains(&fid(kept)), "box {kept} is written: {text}");
+    }
+    for held in [3, 5, 8, 9] {
+        assert!(
+            model.action(&fid(held)).is_some(),
+            "box {held} is still open"
+        );
+    }
 }
 
 #[test]
-fn unfinished_actions_name_their_first_error() {
-    // Unfinished actions are named with their first error: only
-    // what an input uses is listed (the unused 15 is not), in the library's order.
+fn unfinished_boxes_are_named_with_their_first_error_and_a_box_held_for_undo_is_not() {
+    // 04 S11; 05 S66: every unfinished box the file would get, the laned one included, in the
+    // library's order; Run Command 9 is not written, so it is not asked about.
     let model = ops();
-    let want = include_str!("testdata/ops_unfinished.txt");
-    assert_eq!(model.unfinished_actions().join("\n"), want);
     assert_eq!(
         model.unfinished_actions(),
         [
             "Play Sound: Choose a sound file.",
+            "Dual Axis Deadzone: Outer and inner deadzone are too close to each other.",
             "Text to Speech: The text field is empty. Type some text.",
-            "Run Command: Choose the program to run.",
         ]
     );
 }
 
 #[test]
-fn a_save_prunes_unfinished_actions_like_python() {
+fn a_save_prunes_unfinished_boxes_with_their_connections_and_keeps_the_boxes_after() {
+    // 04 S11: out of the file and out of the open profile, with their connections; a box reached
+    // only through an unfinished box stays, in its lane, and is saved (16 S9).
     let mut model = ops();
     model.prune_for_save();
-    same_text(
-        "ops_pruned",
-        &model.xml_text(),
-        include_str!("testdata/ops_pruned.xml"),
+    for gone in [3, 5, 8] {
+        assert!(model.action(&fid(gone)).is_none(), "box {gone} is pruned");
+    }
+    assert!(
+        model.action(&fid(9)).is_some(),
+        "a box held for Undo is not the save's"
     );
-    // The unfinished actions themselves stay for Undo.
-    assert!(model.action(&fid(3)).is_some());
-    assert_eq!(model.container(&fid(6), "actions").unwrap().len(), 0);
+    assert_eq!(points_of_box(&model, 1), [("short".to_owned(), fid(2))]);
+    let axis = InputKey::new(STICK, InputType::JoystickAxis, 1, "Default");
+    let axis_start = &model.input(&axis).unwrap().bindings[0];
+    assert!(axis_start.connections.is_empty());
+    for after in [6, 7] {
+        let lane = lane_of(model.action(&fid(after)).unwrap()).expect("a lane");
+        assert_eq!(lane.mode, "Default");
+    }
+    let text = model.xml_text();
+    assert!(text.contains(&fid(6)) && text.contains(&fid(7)), "{text}");
 
     let mut model = ops();
     let saved = model
         .save(Path::new("p.xml"), |_| None, |_, _| Ok(()))
         .unwrap();
-    same_text(
-        "saved",
-        &saved.text,
-        include_str!("testdata/ops_pruned.xml"),
-    );
+    assert_eq!(saved.text, model.xml_text());
     assert!(!model.has_unsaved_changes());
 }
 
 #[test]
-fn a_save_without_prune_leaves_the_actions_in_the_containers() {
+fn a_save_without_pruning_and_the_unsaved_check_delete_nothing() {
+    // 04 S12: only an explicit save takes unfinished boxes out.
     let mut model = ops();
+    let _ = model.has_unsaved_changes();
+    for held in [3, 5, 8] {
+        assert!(model.action(&fid(held)).is_some());
+    }
     model
         .save_with(Path::new("p.xml"), false, |_| None, |_, _| Ok(()))
         .unwrap();
-    assert_eq!(model.container(&fid(6), "actions").unwrap().len(), 2);
-}
-
-/// A save removes every invalid child: removing
-/// the early one first used to crash on a position that no longer existed.
-#[test]
-fn dropping_invalid_children_removes_every_one() {
-    let mut model = ProfileModel::new();
-    model.set_rules(Some(mini_rules()));
-    let root = model.create_root();
-    let mut ids = Vec::new();
-    for i in 0..13 {
-        let id = format!("bbbbbbbb-0000-4000-8000-{i:012}");
-        let filename = if i == 0 || i == 12 { "" } else { "x.wav" };
-        model.add_action(
-            parse_element(&format!(
-                "<action id=\"{id}\" type=\"play-sound\"><property type=\"string\"><name>filename</name><value>{filename}</value></property></action>"
-            ))
-            .unwrap(),
-        );
-        model.insert_action(&root, "actions", None, &id).unwrap();
-        ids.push(id);
+    for held in [3, 5, 8] {
+        assert!(model.action(&fid(held)).is_some());
     }
-    model.drop_invalid_actions();
-    assert_eq!(model.container(&root, "actions").unwrap(), ids[1..12]);
+    assert_eq!(points_of_box(&model, 1).len(), 2);
 }
 
 #[test]
-fn a_child_missing_from_the_library_goes_at_a_save() {
-    let mut model = ProfileModel::new();
-    let root = model.create_root();
-    model.add_action(
-        parse_element(&format!(
-            "<action id=\"{}\" type=\"description\"/>",
-            fid(40)
-        ))
-        .unwrap(),
-    );
-    model
-        .insert_action(&root, "actions", None, &fid(40))
-        .unwrap();
-    model
-        .edit_action(&root, |r| {
-            if let Some(c) = actions::container_mut(r, "actions") {
-                c.children
-                    .push(Node::Element(Element::with_text("action-id", &fid(41))));
-            }
-        })
-        .unwrap();
-    model.drop_invalid_actions();
-    assert_eq!(model.container(&root, "actions").unwrap(), [fid(40)]);
-}
-
-// ---- drafts --------------------------------------------------------
-
-#[test]
-fn drafts_follow_python() {
+fn a_save_leaves_open_settings_dialogs_as_they_are() {
+    // 05 S34: a dialog whose input the pruning changed (Play Sound 3 goes from the Tempo's long
+    // point) still accepts OK, and the box a dialog edits stays in the open profile; the file
+    // leaves it out while it is unfinished.
     let mut model = ops();
-    let item4 = button(4);
+    let tempo = model.open_box_draft(&fid(1)).unwrap();
+    let mut settings = model.draft_settings(tempo).unwrap().clone();
+    relabel(&mut settings, "Shoot");
+    model.set_draft_settings(tempo, settings);
+    model.prune_for_save();
+    assert!(model.action(&fid(3)).is_none());
+    assert_eq!(model.commit_box_draft(tempo), Ok(true));
+    assert!(actions::et_tostring(model.action(&fid(1)).unwrap()).contains("Shoot"));
 
-    // OK writes an edit of a shared action back for every input using it (decision A1).
-    let d = model
-        .open_draft(Some(&item4), Some(0), None, false)
-        .unwrap();
-    let root_copy = model.draft(d).unwrap().item().bindings[0]
-        .root_action
-        .clone();
-    assert_ne!(root_copy, fid(9));
-    assert_eq!(model.draft(d).unwrap().index(), Some(0));
-    let shared_copy = first_child(&model, &root_copy);
-    assert_eq!(
-        model.draft(d).unwrap().original_of(&shared_copy),
-        Some(fid(10).as_str())
-    );
-    set_label(&mut model, &shared_copy, "edited shared");
-    // Nothing reaches the input until OK.
-    assert_eq!(first_child(&model, &fid(9)), fid(10));
-    assert!(model.action(&fid(10)).is_some());
-    assert_eq!(model.commit(d, &item4, CommitAt::Own).unwrap(), 0);
-    same_text(
-        "drafts_commit",
-        &model.xml_text(),
-        include_str!("testdata/drafts_commit.xml"),
-    );
-    assert!(model.drafts().is_empty());
-
-    // Cancel leaves everything.
-    let d = model
-        .open_draft(Some(&item4), Some(0), None, false)
-        .unwrap();
-    let root_copy = model.draft(d).unwrap().item().bindings[0]
-        .root_action
-        .clone();
-    let copy = first_child(&model, &root_copy);
-    set_label(&mut model, &copy, "never");
-    model.discard(Some(d));
-    same_text(
-        "drafts_discard",
-        &model.xml_text(),
-        include_str!("testdata/drafts_discard.xml"),
-    );
-    // What the pane made went with it.
-    assert!(model.action(&root_copy).is_none());
-    assert!(model.action(&copy).is_none());
-
-    // A blank draft is a new binding, written at the end.
-    let d = model.open_draft(Some(&item4), None, None, true).unwrap();
-    let root_copy = model.draft(d).unwrap().item().bindings[0]
-        .root_action
-        .clone();
-    set_label(&mut model, &root_copy, "second");
-    let index = model.commit(d, &item4, CommitAt::Own).unwrap();
-    assert_eq!(
-        index.to_string(),
-        include_str!("testdata/drafts_blank_index.txt")
-    );
-    same_text(
-        "drafts_blank",
-        &model.xml_text(),
-        include_str!("testdata/drafts_blank.xml"),
-    );
-
-    // The whole input, a new binding added in the pane.
-    let item5 = button(5);
-    let d = model.open_draft(Some(&item5), None, None, false).unwrap();
-    assert!(model.draft(d).unwrap().whole());
-    model.draft_add_binding(d).unwrap();
-    let first = model.draft(d).unwrap().item().bindings[0]
-        .root_action
-        .clone();
-    set_label(&mut model, &first, "top");
-    model.commit(d, &item5, CommitAt::Own).unwrap();
-    same_text(
-        "drafts_whole",
-        &model.xml_text(),
-        include_str!("testdata/drafts_whole.xml"),
-    );
-
-    // A pane for an input that has nothing yet, written to the new input.
-    let new_key = button(20);
-    let d = model.open_draft(None, None, Some(&new_key), false).unwrap();
-    assert!(!model.draft(d).unwrap().whole());
-    assert!(model.input(&new_key).is_none());
-    model.get_or_create_input(&new_key);
-    model.commit(d, &new_key, CommitAt::Own).unwrap();
-    same_text(
-        "drafts_new_input",
-        &model.xml_text(),
-        include_str!("testdata/drafts_new_input.xml"),
-    );
-
-    // The input changed under an open pane: OK is refused and writes nothing (05 Q8).
-    let d = model
-        .open_draft(Some(&item5), Some(0), None, false)
-        .unwrap();
-    let root5 = root_of(&model, &item5, 0);
-    set_label(&mut model, &root5, "changed under it");
-    let before = model.xml_text();
-    let error = model.commit(d, &item5, CommitAt::Own).unwrap_err();
-    assert!(is_draft_outdated(&error), "{error}");
-    assert_eq!(model.xml_text(), before);
-    same_text(
-        "drafts_outdated",
-        &before,
-        include_str!("testdata/drafts_outdated.xml"),
-    );
-    model.discard(Some(d));
-    // A closed pane can't be committed.
-    assert!(model.commit(d, &item5, CommitAt::Own).is_err());
-}
-
-#[test]
-fn a_draft_holds_its_actions_against_release() {
     let mut model = ops();
-    let item5 = button(5);
-    let d = model
-        .open_draft(Some(&item5), Some(0), None, false)
-        .unwrap();
-    let copy_root = model.draft(d).unwrap().item().bindings[0]
-        .root_action
-        .clone();
-    // Not users, but not removed under the pane: release leaves them.
-    assert!(!model.in_use().contains(&copy_root));
-    model.release(std::slice::from_ref(&copy_root));
-    assert!(model.action(&copy_root).is_some());
-    assert!(model.draft_held().contains(&copy_root));
-    // Written to a file they stay out: the text is the same as without the pane.
-    assert_eq!(model.xml_text(), ops().xml_text());
-    model.discard(Some(d));
-    assert!(model.action(&copy_root).is_none());
+    let unfinished = model.open_box_draft(&fid(3)).unwrap();
+    model.prune_for_save();
+    assert!(model.action(&fid(3)).is_some(), "held by its dialog");
+    assert!(model.action(&fid(5)).is_none());
+    assert!(!model.xml_text().contains(&fid(3)));
+    assert_eq!(model.draft_box(unfinished), Some(fid(3).as_str()));
 }
+
+// ---- snapshots (04 S73, S74; 05 S41; 13 S188) -------------------------------------------
 
 #[test]
-fn shared_actions_are_seen_from_the_pane() {
-    let mut model = ops();
-    let item4 = button(4);
-    let item5 = button(5);
-    // The shared action is used by the inputs 4 and 5.
-    assert_eq!(model.users_of(&fid(10)), [item4.clone(), item5.clone()]);
-    assert_eq!(
-        model.shared_with(&fid(10), Some(&ItemRef::Input(item4.clone()))),
-        std::slice::from_ref(&item5)
-    );
-    assert!(model.used_elsewhere(&fid(10), Some(&ItemRef::Input(item4.clone()))));
-    assert!(!model.used_elsewhere(&fid(13), Some(&ItemRef::Input(item5.clone()))));
-    // In a pane the copy counts as its original; the pane's own input doesn't count.
-    let d = model
-        .open_draft(Some(&item4), Some(0), None, false)
-        .unwrap();
-    let root_copy = model.draft(d).unwrap().item().bindings[0]
-        .root_action
-        .clone();
-    let copy = first_child(&model, &root_copy);
-    assert_eq!(
-        model.shared_with(&copy, Some(&ItemRef::Draft(d))),
-        std::slice::from_ref(&item5)
-    );
-    // An action the pane made itself isn't shared.
-    let own = model.create_root();
-    assert!(model.shared_with(&own, Some(&ItemRef::Draft(d))).is_empty());
-}
-
-#[test]
-fn adopting_copies_live_actions_into_a_pane() {
-    let mut model = ops();
-    let item4 = button(4);
-    let d = model
-        .open_draft(Some(&item4), Some(0), None, false)
-        .unwrap();
-    // A live action (an input uses it) comes in as a copy until OK (decision A4).
-    let picked = model.adopt(Some(d), &fid(13));
-    assert_ne!(picked, fid(13));
-    assert_eq!(
-        model.draft(d).unwrap().original_of(&picked),
-        Some(fid(13).as_str())
-    );
-    // Again: the same copy; the copy itself comes back as it is.
-    assert_eq!(model.adopt(Some(d), &fid(13)), picked);
-    assert_eq!(model.adopt(Some(d), &picked), picked);
-    // A new action (nothing uses it) comes back as it is, and so does any action with no pane.
-    let new = model.create_root();
-    assert_eq!(model.adopt(Some(d), &new), new);
-    assert_eq!(model.adopt(None, &fid(13)), fid(13));
-}
-
-#[test]
-fn drafts_stay_current_through_a_mode_rename() {
-    // Library.keeping_drafts_current: a Change Mode target follows a rename in the pane's
-    // copy too, so OK isn't refused.
-    let text = OPS_IN.replace(
-        "<modes><mode>Default</mode></modes>",
-        "<modes><mode>Default</mode><mode>Combat</mode></modes>",
-    );
-    let text = text.replace(
-        &format!("<action-id>{}</action-id></actions>", fid(5)),
-        &format!(
-            "<action-id>{}</action-id><action-id>{}</action-id></actions>",
-            fid(5),
-            fid(50)
-        ),
-    );
-    let change = format!(
-        "<action id=\"{}\" type=\"change-mode\"><property type=\"string\"><name>change-type</name><value>Switch</value></property><target-mode><property type=\"string\"><name>name</name><value>Combat</value></property></target-mode><property type=\"string\"><name>action-label</name><value/></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>",
-        fid(50)
-    );
-    let text = text.replace("</library>", &format!("{change}</library>"));
-    let mut model = ProfileModel::load(&text, None, &ctx()).unwrap();
-    let item1 = button(1);
-    let d = model
-        .open_draft(Some(&item1), Some(0), None, false)
-        .unwrap();
-    model.rename_mode("Combat", "Fight").unwrap();
-    assert_eq!(model.commit(d, &item1, CommitAt::Own).unwrap(), 0);
-    assert!(model.xml_text().contains("<value>Fight</value>"));
-    assert!(!model.xml_text().contains("Combat"));
-}
-
-// ---- copies ------------------------------------------------------------------------------
-
-#[test]
-fn duplicate_copies_everything_inside_under_new_ids() {
-    let mut model = ops();
-    let dup = model.duplicate(&fid(12)).unwrap();
-    model
-        .insert_action(&fid(14), "actions", None, &dup)
-        .unwrap();
-    same_text(
-        "drafts_duplicate",
-        &model.xml_text(),
-        include_str!("testdata/drafts_duplicate.xml"),
-    );
-    // Editing the copy never changes the original.
-    let inner = first_chain_child(&model, &dup);
-    let original = first_chain_child(&model, &fid(12));
-    assert_ne!(inner, original);
-    set_label(&mut model, &inner, "copy only");
-    assert!(actions::et_tostring(model.action(&inner).unwrap()).contains("copy only"));
-    assert!(!actions::et_tostring(model.action(&original).unwrap()).contains("copy only"));
-    assert!(model.duplicate("not an action").is_none());
-}
-
-fn first_chain_child(model: &ProfileModel, id: &str) -> String {
-    model.container(id, "chain-0").unwrap()[0].clone()
-}
-
-#[test]
-fn a_reference_is_copied_with_its_label_and_one_new_id() {
-    // Copying an unfinished Reference draws one id (a writable action
-    // draws two: the map's and the new object's).
-    let mut model = ProfileModel::new();
-    let text = format!(
-        "<action id=\"{}\" type=\"reference\"><property type=\"string\"><name>action-label</name><value>pick me</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>both</value></property></action>",
-        fid(60)
-    );
-    model.add_action(parse_element(&text).unwrap());
-    python_ids(&mut model, 1);
-    let copy = model.duplicate(&fid(60)).unwrap();
-    assert_eq!(copy, "00000000-0000-4000-8000-000000000001");
-    let element = model.action(&copy).unwrap();
-    assert_eq!(element.attribute("type"), Some("reference"));
-    assert!(actions::et_tostring(element).contains("pick me"));
-    // The next draw is the 2nd id: nothing else was drawn.
-    assert_eq!(model.create_root(), "00000000-0000-4000-8000-000000000002");
-}
-
-#[test]
-fn copies_of_a_shared_child_are_one_copy() {
-    let mut model = ProfileModel::new();
-    for (id, kids) in [(70u32, vec![71u32, 71]), (71, vec![])] {
-        let ids: String = kids
-            .iter()
-            .map(|k| format!("<action-id>{}</action-id>", fid(*k)))
-            .collect();
-        model.add_action(
-            parse_element(&format!(
-                "<action id=\"{}\" type=\"root\"><actions>{ids}</actions></action>",
-                fid(id)
-            ))
-            .unwrap(),
-        );
-    }
-    let copy = model.duplicate(&fid(70)).unwrap();
-    let kids = model.container(&copy, "actions").unwrap();
-    assert_eq!(kids.len(), 2);
-    assert_eq!(kids[0], kids[1]);
-    assert_ne!(kids[0], fid(71));
-}
-
-#[test]
-fn put_back_returns_released_actions_to_their_places() {
-    let mut model = ops();
-    let order: Vec<String> = model
-        .entries()
+fn a_snapshot_carries_the_starts_boxes_connections_places_and_laned_boxes() {
+    let model = ops();
+    let snap = model.input_snapshot(&button(1)).unwrap();
+    assert!(snap.input.contains(&sid(1)) && snap.input.contains(&cid(1)));
+    let ids: Vec<String> = snap
+        .actions
         .iter()
-        .map(|a| a.attribute("id").unwrap().to_owned())
-        .collect();
-    let before = model.entries();
-    let released: Vec<Element> = before
-        .iter()
-        .filter(|a| {
-            a.attribute("id") == Some(fid(10).as_str())
-                || a.attribute("id") == Some(fid(13).as_str())
+        .map(|a| {
+            parse_element(a)
+                .unwrap()
+                .attribute("id")
+                .unwrap()
+                .to_owned()
         })
-        .cloned()
         .collect();
-    model.delete_action(&fid(10));
-    model.delete_action(&fid(13));
-    model
-        .add_action(parse_element(&format!("<action id=\"{}\" type=\"root\"/>", fid(90))).unwrap());
-    model.put_back(&released, &order);
-    let now: Vec<String> = model
+    assert_eq!(
+        ids,
+        [fid(1), fid(2), fid(3), fid(8)],
+        "reach order, then the lane"
+    );
+    assert!(snap.actions[0].contains("<place x=\"40\" y=\"120\"/>"));
+    assert!(snap.actions[0].contains(&cid(6)));
+    assert!(snap.actions[3].contains("<lane mode=\"Default\""));
+}
+
+#[test]
+fn putting_an_input_back_removes_no_box() {
+    // 13 S188 and the one removal rule: putting "none" back takes the input out and leaves its
+    // boxes; putting the snapshot back gives the same input and boxes.
+    let mut model = ops();
+    let snap = model.input_snapshot(&button(2)).unwrap();
+    let four = model.action(&fid(4)).unwrap().clone();
+    model.put_input(&button(2), None, false).unwrap();
+    assert!(model.input(&button(2)).is_none());
+    assert_eq!(model.action(&fid(4)), Some(&four), "the box stays");
+    model.put_input(&button(2), Some(&snap), false).unwrap();
+    assert_eq!(model.input(&button(2)).unwrap().bindings[0].id, sid(2));
+    assert_eq!(model.action(&fid(4)), Some(&four));
+}
+
+#[test]
+fn putting_back_an_input_that_shares_a_box_keeps_one_box() {
+    // 04 S74; 05 S41: the restored settings go into the one box both inputs reach.
+    let mut model = ops();
+    let snap = model.input_snapshot(&button(2)).unwrap();
+    set_label(&mut model, &fid(2), "changed");
+    model.put_input(&button(2), Some(&snap), false).unwrap();
+    let copies = model
         .library()
         .iter()
-        .map(|a| a.attribute("id").unwrap().to_owned())
-        .collect();
-    let mut want = order;
-    want.push(fid(90));
-    assert_eq!(now, want);
+        .filter(|a| a.attribute("id") == Some(fid(2).as_str()))
+        .count();
+    assert_eq!(copies, 1);
+    assert!(!actions::et_tostring(model.action(&fid(2)).unwrap()).contains("changed"));
+    assert_eq!(points_of_box(&model, 1)[0], ("short".to_owned(), fid(2)));
 }
 
-// ---- pick lists --------------------------------------------------------------------------
+#[test]
+fn a_snapshot_keeping_empty_is_none_only_for_an_input_that_is_not_there() {
+    // `Library.snapshot(item, keep_empty=True)` (the pages' Undo steps, KBD-REDO-LAST-ACTION).
+    let mut model = ops();
+    let held = button(1);
+    let snap = model.input_snapshot_keeping_empty(&held).unwrap();
+    assert!(!snap.actions.is_empty());
+    assert_eq!(model.input_snapshot(&held), Some(snap));
+    let empty = button(9);
+    model.get_or_create_input(&empty);
+    assert!(model.input_snapshot(&empty).is_none());
+    let kept = model.input_snapshot_keeping_empty(&empty).unwrap();
+    assert!(kept.actions.is_empty());
+    assert!(kept.input.contains("<input-id>9</input-id>"));
+    assert!(model.input_snapshot_keeping_empty(&button(77)).is_none());
+    // Putting it back keeps the input; putting back "none" takes it out.
+    model.put_input(&empty, Some(&kept), false).unwrap();
+    assert!(model.input(&empty).is_some());
+    model.put_input(&empty, None, false).unwrap();
+    assert!(model.input(&empty).is_none());
+}
 
 #[test]
-fn pick_lists_follow_python() {
+fn the_same_blocks_added_twice_get_new_box_start_and_connection_ids() {
+    // A Device Pack or History entry added again: every id the profile has is given a new one,
+    // starts and connections included, so no two starts or connections share an id.
     let mut model = ops();
-    let item = button(5);
-    let d = model.open_draft(Some(&item), Some(0), None, false).unwrap();
-    let is_vjoy = |a: &Element| a.attribute("type") == Some("map-to-vjoy");
-    let join = |ids: Vec<String>| ids.join(",");
-    let got = [
-        format!(
-            "item={}",
-            join(model.pick_list(is_vjoy, None, Some(&ItemRef::Input(item.clone()))))
-        ),
-        format!(
-            "draft={}",
-            join(model.pick_list(is_vjoy, None, Some(&ItemRef::Draft(d))))
-        ),
-        format!(
-            "all={}",
-            join(model.pick_list(|_| true, None, Some(&ItemRef::Draft(d))))
-        ),
-        format!("none={}", join(model.pick_list(is_vjoy, None, None))),
-    ]
-    .join("\n");
-    same_text(
-        "picklist",
-        &got,
-        include_str!("testdata/drafts_picklist.txt"),
-    );
-    let map: Vec<String> = {
-        let draft = model.draft(d).unwrap();
-        let mut pairs: Vec<(String, String)> = model
-            .library()
-            .iter()
-            .filter_map(|a| a.attribute("id"))
-            .filter_map(|c| draft.original_of(c).map(|o| (c.to_owned(), o.to_owned())))
-            .collect();
-        pairs.sort();
-        pairs.into_iter().map(|(c, o)| format!("{c}={o}")).collect()
-    };
-    same_text(
-        "picklist map",
-        &map.join("\n"),
-        include_str!("testdata/drafts_picklist_map.txt"),
-    );
-    // The current action is offered first, even when no input uses it; then those in use.
-    let current = model.pick_list(
-        |a| a.attribute("type") == Some("text-to-speech"),
-        Some(&fid(15)),
-        None,
-    );
-    assert_eq!(current, [fid(15), fid(7)]);
+    let snap = model.input_snapshot(&button(2)).unwrap();
+    let again = snap
+        .input
+        .replace("<input-id>2</input-id>", "<input-id>12</input-id>");
+    let keys = model
+        .add_inputs(STICK, &[again], &snap.actions, true)
+        .unwrap();
+    assert_eq!(keys, [button(12)]);
+    let added = &model.input(&button(12)).unwrap().bindings[0];
+    assert_ne!(added.id, sid(2));
+    let targets: Vec<&str> = added.connections.iter().map(|c| c.to.as_str()).collect();
+    assert_eq!(targets.len(), 2);
+    for (connection, old) in added.connections.iter().zip([cid(2), cid(3)]) {
+        assert_ne!(connection.id, old);
+        assert!(model.action(&connection.to).is_some());
+    }
+    assert!(!targets.contains(&fid(2).as_str()) && !targets.contains(&fid(4).as_str()));
+    assert_eq!(model.input(&button(2)).unwrap().bindings[0].id, sid(2));
 }
 
 // ---- Library.change ----------------------------------------------------------------------
 
 #[test]
 fn a_failed_change_puts_everything_back() {
-    // Library.change: the library, inputs and their bindings, the modes and the device list.
+    // The library, inputs and their starts, the modes, the open box drafts and the device list.
     let mut model = ops();
     model.remember_device(STICK, "Stick");
     let before = model.xml_text();
     let library = model.entries();
     let result: Result<()> = model.change(|m| {
-        m.add_binding(&button(30));
-        m.add_binding(&button(1));
         m.add_mode("Extra")?;
         m.remember_device("33333333-3333-4333-8333-333333333333", "Other");
-        m.release(&[fid(1)]);
         m.drop_inputs(STICK, &[button(2)]);
-        let _ = m.open_draft(Some(&button(4)), Some(0), None, false)?;
+        m.open_box_draft(&fid(4)).ok();
+        m.doc
+            .library
+            .retain(|a| a.attribute("id") != Some(fid(1).as_str()));
         Err(profile_error("undo"))
     });
     assert_eq!(result.unwrap_err().to_string(), "undo");
     assert_eq!(model.xml_text(), before);
     assert_eq!(model.entries(), library);
-    assert!(model.drafts().is_empty());
-    assert!(model.input(&button(30)).is_none());
+    assert!(model.draft_held().is_empty());
+    assert!(!model.settings_open);
+    assert!(model.input(&button(2)).is_some());
     assert!(!model.mode_exists("Extra"));
 }
 
 #[test]
-fn a_failed_change_keeps_an_action_edited_in_place() {
-    // Library.change keeps the dict's objects: an action edited in place keeps the edit,
-    // a deleted action and one replaced by another object come back as they were.
+fn a_failed_change_keeps_a_box_edited_in_place() {
+    // Library.change keeps the list's objects: a box edited in place keeps the edit, a deleted
+    // box and one replaced by another object come back as they were.
     let mut model = ops();
-    let thirteen = model.action(&fid(13)).unwrap().clone();
+    let three = model.action(&fid(3)).unwrap().clone();
     let five = model.action(&fid(5)).unwrap().clone();
     let result: Result<()> = model.change(|m| {
-        set_label(m, &fid(10), "edited in place");
+        set_label(m, &fid(1), "edited in place");
         m.add_action(
-            parse_element(&format!("<action id=\"{}\" type=\"root\"/>", fid(13))).unwrap(),
+            parse_element(&format!("<action id=\"{}\" type=\"description\"/>", fid(3))).unwrap(),
         );
-        m.delete_action(&fid(5));
+        m.doc
+            .library
+            .retain(|a| a.attribute("id") != Some(fid(5).as_str()));
         Err(profile_error("undo"))
     });
     assert!(result.is_err());
-    assert!(actions::et_tostring(model.action(&fid(10)).unwrap()).contains("edited in place"));
-    assert_eq!(model.action(&fid(13)), Some(&thirteen));
+    assert!(actions::et_tostring(model.action(&fid(1)).unwrap()).contains("edited in place"));
+    assert_eq!(model.action(&fid(3)), Some(&three));
     assert_eq!(model.action(&fid(5)), Some(&five));
     let ids: Vec<&str> = model
         .library()
@@ -711,14 +558,15 @@ fn a_failed_change_keeps_an_action_edited_in_place() {
 #[test]
 fn a_change_that_works_is_kept() {
     let mut model = ops();
-    let added = model
+    model
         .change(|m| {
             m.add_mode("Extra")?;
-            Ok(m.add_binding(&button(30)))
+            m.open_box_draft(&fid(4))
+                .map_err(|refusal| profile_error(refusal.0))
         })
         .unwrap();
-    assert!(model.action(&added).is_some());
     assert!(model.mode_exists("Extra"));
+    assert_eq!(model.draft_held().len(), 1);
 }
 
 #[test]
@@ -728,7 +576,7 @@ fn a_panic_in_a_change_also_puts_everything_back() {
     let before = model.xml_text();
     let caught = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
         let _ = model.change(|m| -> Result<()> {
-            m.add_binding(&button(30));
+            m.add_mode("Extra")?;
             panic!("stop");
         });
     }));
@@ -786,11 +634,37 @@ fn edits_outside_the_profile_move_its_count_too() {
     );
 }
 
+#[test]
+fn an_unnoted_edit_notes_nothing() {
+    // Macro's step lists: a change to the list notes no edit.
+    let _one_at_a_time = GLOBAL_COUNT.lock().unwrap_or_else(|e| e.into_inner());
+    let mut model = ops();
+    let before = model.edit_count();
+    assert!(model.edit_action_unnoted(&fid(4), |_| ()).is_some());
+    assert_eq!(model.edit_count(), before);
+    assert!(model.edit_action(&fid(4), |_| ()).is_some());
+    assert_eq!(model.edit_count(), before + 1);
+}
+
 // ---- vJoy outputs used -------------------------------------------------------------------
 
 #[test]
+fn vjoy_outputs_used_follow_the_connections_once_per_input() {
+    // 05 S115; 08 Q7: every box an input's starts reach, through a Tempo and an unfinished box
+    // too; a box two inputs reach counts for each.
+    let model = ops();
+    let used: Vec<String> = model
+        .vjoy_outputs_used("Default")
+        .iter()
+        .map(|u| format!("{}/{}/{}", u.vjoy_id, u.input_type.name(), u.input_id))
+        .collect();
+    assert_eq!(used, ["1/button/5", "1/button/5", "1/axis/1"]);
+    assert!(model.vjoy_outputs_used("Combat").is_empty());
+}
+
+#[test]
 fn vjoy_outputs_used_follow_python() {
-    // Map to vJoy inside others count, per mode.
+    // Map to vJoy behind others count, per mode.
     let model = ProfileModel::load(ACTIONS_ALL, None, &LoadContext::default()).unwrap();
     let want = include_str!("testdata/vjoy_used.txt");
     let got: Vec<String> = ["Default", "Combat", "Landing", "Nope"]
@@ -815,9 +689,9 @@ const OSC_UID: &str = "osc-uid-1";
 fn osc_profile(uid: Option<&str>, number: i64) -> String {
     let uid_node = uid.map_or(String::new(), |u| format!("<osc-uid>{u}</osc-uid>"));
     format!(
-        "<?xml version=\"1.0\" ?><profile version=\"16\"><inputs><input><device-id>{}</device-id><input-type>button</input-type><mode>Default</mode><input-id>{number}</input-id>{uid_node}<action-configuration><root-action>{}</root-action><behavior>button</behavior></action-configuration></input></inputs><settings><startup-mode>Last Active</startup-mode><macro-default-delay>0.05</macro-default-delay><macro-delay-source>options</macro-delay-source></settings><library><action id=\"{}\" type=\"root\"><actions/></action></library><modes><mode>Default</mode></modes><scripts/><devices/></profile>",
+        "<?xml version=\"1.0\" ?><profile version=\"17\"><inputs><input><device-id>{}</device-id><input-type>button</input-type><mode>Default</mode><input-id>{number}</input-id>{uid_node}{}</input></inputs><settings><startup-mode>Last Active</startup-mode><macro-default-delay>0.05</macro-default-delay><macro-delay-source>options</macro-delay-source></settings><library><action id=\"{}\" type=\"description\"/></library><modes><mode>Default</mode></modes><scripts/><devices/></profile>",
         crate::modules::UUID_OSC,
-        fid(1),
+        start(1, "button", &[(1, 1)]),
         fid(1)
     )
 }
@@ -1025,111 +899,6 @@ fn script_settings_are_set_and_counted_as_an_edit() {
     assert_eq!(scripts[0].name, "Instance 1");
 }
 
-#[test]
-fn an_unfinished_action_is_left_out_but_what_it_holds_is_written() {
-    // Library.to_xml leaves the unfinished action out; the valid actions inside it are still
-    // used by an input, so they are written. A save prunes it from its parent, and they go.
-    const INPUT: &str = include_str!("testdata/orphan_in.xml");
-    let mut model = ProfileModel::load(INPUT, None, &ctx()).unwrap();
-    same_text(
-        "orphan_filter",
-        &model.xml_text(),
-        include_str!("testdata/orphan_filter.xml"),
-    );
-    assert!(model.xml_text().contains("kept one"));
-    assert!(!model.xml_text().contains("dual-axis-deadzone"));
-    model.prune_for_save();
-    same_text(
-        "orphan_pruned",
-        &model.xml_text(),
-        include_str!("testdata/orphan_pruned.xml"),
-    );
-    assert!(!model.xml_text().contains("kept one"));
-}
-
-#[test]
-fn a_draft_behaviour_change_follows_python() {
-    // InputItemBindingModel._set_behavior on a pane's copy: a new virtual button, the root
-    // emptied, and OK writes it.
-    let mut model = ProfileModel::load(ACTIONS_ALL, None, &LoadContext::default()).unwrap();
-    python_ids(&mut model, 1);
-    let axis = InputKey::new(STICK, InputType::JoystickAxis, 1, "Default");
-    let d = model.open_draft(Some(&axis), Some(0), None, false).unwrap();
-    model
-        .draft_set_behavior(d, 0, InputType::JoystickButton)
-        .unwrap();
-    // The same behaviour again changes nothing; a binding that isn't there is refused.
-    model
-        .draft_set_behavior(d, 0, InputType::JoystickButton)
-        .unwrap();
-    assert!(model
-        .draft_set_behavior(d, 5, InputType::JoystickButton)
-        .is_err());
-    model.commit(d, &axis, CommitAt::Own).unwrap();
-    same_text(
-        "drafts_behavior",
-        &model.xml_text(),
-        include_str!("testdata/drafts_behavior.xml"),
-    );
-}
-
-#[test]
-fn a_snapshot_keeping_empty_is_none_only_for_an_input_that_is_not_there() {
-    // `Library.snapshot(item, keep_empty=True)` (the pages' Undo steps, KBD-REDO-LAST-ACTION).
-    let mut model = ops();
-    let held = button(1);
-    let snap = model.input_snapshot_keeping_empty(&held).unwrap();
-    assert!(!snap.actions.is_empty());
-    assert_eq!(model.input_snapshot(&held), Some(snap));
-    let empty = button(9);
-    model.get_or_create_input(&empty);
-    assert!(model.input_snapshot(&empty).is_none());
-    let kept = model.input_snapshot_keeping_empty(&empty).unwrap();
-    assert!(kept.actions.is_empty());
-    assert!(kept.input.contains("<input-id>9</input-id>"));
-    assert!(model.input_snapshot_keeping_empty(&button(77)).is_none());
-    // Putting it back keeps the input; putting back "none" takes it out.
-    model.put_input(&empty, Some(&kept), false).unwrap();
-    assert!(model.input(&empty).is_some());
-    model.put_input(&empty, None, false).unwrap();
-    assert!(model.input(&empty).is_none());
-}
-
-#[test]
-fn a_draft_tells_its_fingerprint_and_follows_a_renamed_mode() {
-    let mut model = ops();
-    let key = button(1);
-    let d = model.open_draft(Some(&key), None, None, false).unwrap();
-    let fingerprint = model.draft_fingerprint(d).unwrap();
-    assert!(fingerprint.contains("map-to-vjoy"));
-    assert_eq!(model.draft(d).unwrap().item().mode, "Default");
-    model.draft_set_mode(d, "Main");
-    assert_eq!(model.draft(d).unwrap().item().mode, "Main");
-    assert_eq!(model.draft_fingerprint(d).unwrap(), fingerprint);
-    model.discard(Some(d));
-    assert!(model.draft_fingerprint(d).is_none());
-    model.draft_set_mode(d, "Other");
-}
-
-#[test]
-fn a_copy_takes_its_originals_input_type_and_an_unnoted_edit_notes_nothing() {
-    // A copy takes its original's input type, and an unnoted edit notes nothing.
-    let _one_at_a_time = GLOBAL_COUNT.lock().unwrap_or_else(|e| e.into_inner());
-    let mut model = ops();
-    let root = model.add_binding(&button(1));
-    model.bind_behavior(&root, InputType::JoystickButton, "test");
-    let dup = model.duplicate(&root).unwrap();
-    assert_eq!(model.behavior_of(&dup), Some(InputType::JoystickButton));
-    let again = model.duplicate(&dup).unwrap();
-    assert_eq!(model.behavior_of(&again), Some(InputType::JoystickButton));
-    // Macro's step lists: a change to the list notes no edit.
-    let before = model.edit_count();
-    assert!(model.edit_action_unnoted(&dup, |_| ()).is_some());
-    assert_eq!(model.edit_count(), before);
-    assert!(model.edit_action(&dup, |_| ()).is_some());
-    assert_eq!(model.edit_count(), before + 1);
-}
-
 /// 04 gap 22 (to-do 55): Undo Delete Mode after the mode its Change Mode names was renamed.
 /// Every mode edit is one Manage Modes step, so Undo takes the rename back first and the
 /// restored action names the mode as it is then; Redo and Undo again keep them in step.
@@ -1137,28 +906,28 @@ fn a_copy_takes_its_originals_input_type_and_an_unnoted_edit_notes_nothing() {
 /// outside Manage Modes' steps, and no program path makes one.
 #[test]
 fn undo_delete_mode_after_a_rename_names_the_mode_as_it_is() {
-    let text = OPS_IN.replace(
-        "<modes><mode>Default</mode></modes>",
-        "<modes><mode>Default</mode><mode>Combat</mode><mode>Spare</mode></modes>",
-    );
-    let text = text.replacen(
-        "<mode>Default</mode><input-id>1</input-id>",
-        "<mode>Spare</mode><input-id>1</input-id>",
-        1,
-    );
-    let text = text.replace(
-        &format!("<action-id>{}</action-id></actions>", fid(5)),
+    let change = a_box(
+        50,
+        "change-mode",
         &format!(
-            "<action-id>{}</action-id><action-id>{}</action-id></actions>",
-            fid(5),
-            fid(50)
+            "{}<target-mode>{}</target-mode>{}{}",
+            prop("string", "change-type", "Switch"),
+            prop("string", "name", "Combat"),
+            prop("string", "action-label", ""),
+            prop("activation-mode", "activation-mode", "press")
         ),
     );
-    let change = format!(
-        "<action id=\"{}\" type=\"change-mode\"><property type=\"string\"><name>change-type</name><value>Switch</value></property><target-mode><property type=\"string\"><name>name</name><value>Combat</value></property></target-mode><property type=\"string\"><name>action-label</name><value/></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>",
-        fid(50)
-    );
-    let text = text.replace("</library>", &format!("{change}</library>"));
+    let inputs = [
+        input("button", 1, "Spare", &start(1, "button", &[(1, 50)])),
+        input("button", 2, "Default", &start(2, "button", &[(2, 4)])),
+    ]
+    .concat();
+    let library = [
+        change,
+        a_box(4, "play-sound", &prop("string", "filename", "x.wav")),
+    ]
+    .concat();
+    let text = profile(&["Default", "Combat", "Spare"], &inputs, &library);
     let mut model = ProfileModel::load(&text, None, &ctx()).unwrap();
     let spare = InputKey::new(STICK, InputType::JoystickButton, 1, "Spare");
     assert!(model.input(&spare).is_some());
