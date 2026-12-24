@@ -3521,3 +3521,6 @@ progress updates). Log those from now on so whole-batch quotes are measured.
 | 2026-12-24 | QUICKTAP-3 + RECHECK (once_each two-pass, press-time test, Qt-feature clippy) | agent fix + check | 20-30 min | 26 min | 06:52-07:18 |
 | 2026-12-24 | SPEC-S2-FIX + RECHECK (docs, 4 should-fix + 9 nits) | agent docs + check | 15-20 min | 19 min | 06:59-07:18 |
 | 2026-12-24 | Hand-over section 22 + memory pointer | lead records | 3-5 min | 3 min | 07:17-07:20 |
+| 2026-12-24 | XTHREAD (106 off-Qt-thread API calls audited, 1 unsafe fixed: tray.set; tray_trayed gated) + CHECK | agent audit + fix | 30-45 min (no data before; guess) | 47 min + check 6 min | 06:37-07:31 |
+| 2026-12-24 | API-SAVE (profile.save / program.exit ask about unfinished boxes; 2 app builds of ~8 min) + CHECK | agent fix + check | 20-30 min | 39 min + check 4 min | 06:47-07:31 |
+| 2026-12-24 | Trial build 5 (release, warm j3, pf/trial2 b4eef1928) | lead build | 3-6 min | about 5 min | 07:25-07:30 |
