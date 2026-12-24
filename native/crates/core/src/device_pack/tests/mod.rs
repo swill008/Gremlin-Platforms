@@ -719,6 +719,7 @@ mod imported_action_refs;
 mod library_port;
 mod library_port_import_undo;
 mod library_port_undo_rules;
+mod module_without_claim;
 mod module_written_last;
 mod new_device;
 mod pack_id_forms;
