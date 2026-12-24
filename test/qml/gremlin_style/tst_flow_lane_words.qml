@@ -166,15 +166,16 @@ TestCase {
 
     // The check's case (CHECK-LIVEFIX-2 blocker 1): Button 3 -> Mode -> Claim ->
     // Condition (624) -> Map to vJoy (824), one row, as flow_layout places it,
-    // 984 across; `paused` draws the Pause gate under the Claim gate (16 S75,
-    // flow_cull.js gatesOf()).
+    // 984 across; `paused` gives the binding its own Pause gate in the column
+    // after Claim (624) and draws every action box one column on, as
+    // chart_json does while paused (16 S75; D-8; flow_layout/central.rs).
     function conditionRow(paused) {
-        var b = binding("sA", "button 3", 40)
-        b.gates.pause = !!paused
+        var b = paused ? pausedBinding("sA", "button 3", 40) : binding("sA", "button 3", 40)
+        var on = paused ? 200 : 0
         var out = [{ name: "true", label: "true", number_shown: false },
                    { name: "false", label: "false", number_shown: false }]
-        var boxes = [box("c", "condition", "Condition", "sA", 624, 40, out),
-                     box("m", "map-to-vjoy", "Map to vJoy", "sA", 824, 40, [])]
+        var boxes = [box("c", "condition", "Condition", "sA", 624 + on, 40, out),
+                     box("m", "map-to-vjoy", "Map to vJoy", "sA", 824 + on, 40, [])]
         return JSON.stringify({
             layout: layout, size: { w: widthOf([b], boxes), h: 40 + row + 16 },
             lanes: [{ mode: "Default", title: "Mode Default", active: true, total: 1, top: 0,
@@ -628,16 +629,18 @@ TestCase {
     // flow_cull.js's band is where they are. Fails on 9087b1275: a gate's
     // words have no fixed place (they wrap and hang below the band), and long
     // stop words run past the frame; on 2d399b35d the stop words run past
-    // the chart's right edge at 100%.
+    // the chart's right edge at 100%. While paused the reason is the Pause
+    // gate's own note (16 S109; D-8), so that chart has two live words: the
+    // box's and the Pause gate's.
     function test_every_live_word_fits_its_place_whatever_the_font() {
-        var charts = [{ json: loopUnderFound(true, true), found: "button 3", start: "sA",
+        var charts = [{ json: loopUnderFound(true, true), found: "button 3", start: "sA", words: 3,
                         lights: { event: "press", at_ms: 1,
                                   boxes: [{ id: "k", stop: "stopped here: Button 1 isn't held (nothing on false)" },
                                           { id: "m2", count: "×2" }],
                                   gates: [{ start: "sB", gate: "mode", text: "not run: another mode" }] } },
-                      { json: conditionRow(true), found: "button 3", start: "sA", paused: true,
+                      { json: conditionRow(true), found: "button 3", start: "sA", paused: true, words: 2,
                         lights: { event: "press", at_ms: 1, boxes: [{ id: "c", count: "×3", stop: longStop }],
-                                  gates: [{ start: "sA", gate: "mode", text: "not run: paused" }] } }]
+                                  gates: [{ start: "sA", gate: "pause", text: "not run: paused" }] } }]
         var sizes = [0, 13, 20]
         // A view narrower than the charts (984 across), as the editor often is.
         win.width = 900
@@ -679,7 +682,7 @@ TestCase {
                             verify(within(paintedOf(item), insideOf(outline)), name + " " + JSON.stringify(paintedOf(item))
                                    + " is not painted inside the found frame " + JSON.stringify(insideOf(outline)))
                     })
-                    verify(seen >= 3, where + ": live words found: " + seen)
+                    verify(seen >= charts[c].words, where + ": live words found: " + seen)
                     // Nothing cut: every word inside the chart's scroll area.
                     insideTheChart(where)
                 }

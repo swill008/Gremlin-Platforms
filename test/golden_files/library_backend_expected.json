@@ -3914,7 +3914,8 @@
             "here": true,
             "to": "vJoy 1",
             "choices": [],
-            "shared": 0
+            "shared": 0,
+            "inUse": 0
           },
           {
             "name": "vJoy 2",
@@ -3922,7 +3923,8 @@
             "here": true,
             "to": "vJoy 2",
             "choices": [],
-            "shared": 0
+            "shared": 0,
+            "inUse": 0
           }
         ],
         "missingLogical": [],
