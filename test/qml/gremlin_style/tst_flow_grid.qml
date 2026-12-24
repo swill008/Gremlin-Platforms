@@ -206,7 +206,7 @@ TestCase {
         mousePress(drag, 301, 300)
         mouseMove(drag, 330, 300, 0, Qt.LeftButton)
         mouseRelease(drag, 341, 300)
-        compare(callsOf("guide.move")[0].args, { axis: "x", index: 0, at: 340 })
+        compare(callsOf("guide.move")[0].args, { axis: "x", index: 0, at: 341 }, "where it is let go")
         compare(callsOf("select.none").length, 0, "the press was the guide's, not the chart's")
         mousePress(drag, 300, 300)
         mouseMove(drag, 100, 300, 0, Qt.LeftButton)
