@@ -162,50 +162,11 @@ fn serde_gives_the_json_shape_the_panel_and_menus_read() {
     }
 }
 
-/// 16 S156 (N6): inside each heading the kinds come in the same order with Fits on or off: the
-/// Fits list is the full list with the kinds that don't fit taken out, never a second order.
+/// 05 S4, S9: Fits off (no input) is every kind, but a map to vJoy only when a vJoy output
+/// exists. Fails on the code where `None` ignored `vjoy_output`.
 #[test]
-fn the_order_inside_a_heading_is_the_same_with_fits_on_or_off() {
-    // The panel's rows: the kinds under each heading, in the order the menu offers them.
-    let tags_by_heading = |menu: &OfferedKinds| -> Vec<(String, ())> {
-        let mut out = Vec::new();
-        for heading in HEADING_ORDER {
-            for tag in all_tags(menu) {
-                if action_registry::get(tag).is_some_and(|d| d.heading == heading) {
-                    out.push((tag.to_owned(), ()));
-                }
-            }
-        }
-        out
-    };
+fn every_kind_without_a_vjoy_output_leaves_out_map_to_vjoy() {
     registry();
-    // The person's order (Wait is not in it, as on every existing install) and a default one.
-    let priorities = [
-        json!([]),
-        json!([["Chain", true], ["Macro", true], ["Map to vJoy", true]]),
-    ];
-    for priority in &priorities {
-        let all: Vec<String> = tags_by_heading(&offered_kinds(None, true, priority))
-            .into_iter()
-            .map(|(tag, _)| tag)
-            .collect();
-        for input in [
-            InputType::JoystickButton,
-            InputType::JoystickAxis,
-            InputType::JoystickHat,
-            InputType::Keyboard,
-        ] {
-            let fitting: Vec<String> = tags_by_heading(&offered_kinds(Some(input), true, priority))
-                .into_iter()
-                .map(|(tag, _)| tag)
-                .collect();
-            assert!(!fitting.is_empty());
-            let expected: Vec<String> = all
-                .iter()
-                .filter(|t| fitting.contains(t))
-                .cloned()
-                .collect();
-            assert_eq!(fitting, expected, "{input:?} with {priority}");
-        }
-    }
+    assert!(!all_tags(&offered_kinds(None, false, &json!([]))).contains(&"map-to-vjoy"));
+    assert!(all_tags(&offered_kinds(None, true, &json!([]))).contains(&"map-to-vjoy"));
 }

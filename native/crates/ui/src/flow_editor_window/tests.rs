@@ -22,7 +22,7 @@ use crate::backends::flow_editor::{
     FlowEditorEnv, FlowRunState, LiveNews, LiveSink, SetupControl, SetupDevice, SetupSource,
 };
 
-const STICK: &str = "11111111-1111-4111-8111-111111111111";
+pub(super) const STICK: &str = "11111111-1111-4111-8111-111111111111";
 
 /// Button 1 (Default) → Tempo: short → Key A, long → Key A (two boxes of one name); X Axis
 /// (Default) → Response Curve; Button 2 (Combat, a child of Default) → Smart Toggle.
@@ -128,7 +128,7 @@ impl NoticeHub for QuietHub {
 }
 
 /// The program side: one open profile, a Run that can be switched on, one device.
-struct Fake {
+pub(super) struct Fake {
     model: Mutex<ProfileModel>,
     running: Arc<AtomicBool>,
     mode: Mutex<String>,
@@ -248,7 +248,7 @@ fn fake_with(controls: Vec<SetupControl>) -> Arc<Fake> {
     })
 }
 
-fn fake() -> Arc<Fake> {
+pub(super) fn fake() -> Arc<Fake> {
     fake_with(vec![
         control(InputType::JoystickAxis, 1, "X Axis"),
         control(InputType::JoystickButton, 1, "Button 1"),
@@ -257,11 +257,11 @@ fn fake() -> Arc<Fake> {
     ])
 }
 
-fn editor(env: &Arc<Fake>) -> FlowEditor {
+pub(super) fn editor(env: &Arc<Fake>) -> FlowEditor {
     FlowEditor::new(Arc::clone(env) as Arc<dyn FlowEditorEnv>)
 }
 
-fn parsed(text: &str) -> Value {
+pub(super) fn parsed(text: &str) -> Value {
     serde_json::from_str(text).expect("JSON")
 }
 

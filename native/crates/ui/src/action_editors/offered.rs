@@ -65,7 +65,11 @@ fn fitting(input: Option<InputType>, vjoy_output: bool) -> Vec<(String, String)>
                 .filter(|(_, tag)| fits.contains(&tag.as_str()))
                 .collect()
         }
-        None => all,
+        // Fits off is every kind, except a map to vJoy with no vJoy output (05 S4, S9).
+        None => all
+            .into_iter()
+            .filter(|(_, tag)| vjoy_output || tag != "map-to-vjoy")
+            .collect(),
     }
 }
 

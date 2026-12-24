@@ -30,7 +30,7 @@ choose Save Zip and Convert.";
 pub const ZIP_PROMPT: &str =
     "Save the original files as a zip, in case you want to go back to an older version:";
 
-/// The bold step 3 line of the list (picture 12, legend 3; 16 S294).
+/// The bold step 3 line of the list (picture 12, legend 3; 16 S292, S293).
 pub const CHECK_STEP: &str =
     "Convert and check every file (each one is opened again and compared with the original).";
 
