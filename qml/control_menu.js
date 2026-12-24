@@ -133,7 +133,7 @@ function _unlocked(page) {
 // Opens the Binding Flow Editor on the control of the row `rowKey` (16 S133,
 // S136, S149). The layout model answers the control as JSON {device, control,
 // mode} ("" for a group row: nothing opens); the main window opens the
-// window, and answers "" or its {error, code}.
+// window, and answers "" or the object {error, code} of a refusal.
 function openInFlow(layout, tree, rowKey) {
     var at = tree._rowOf(rowKey)
     var text = at < 0 ? "" : String(layout.editInFlow(at) || "")
@@ -143,12 +143,9 @@ function openInFlow(layout, tree, rowKey) {
     var main = Helpers.mainWindow()
     if (!main || typeof main.openBindingFlowEditor !== "function")
         throw _C().fail("not_ready", "The main window is not available.")
-    var back = String(main.openBindingFlowEditor(j.device, j.control, j.mode) || "")
-    if (!back.length)
-        return
-    var e = JSON.parse(back)
-    if (e && e.error)
-        throw _C().fail(e.code || "failed", e.error)
+    var back = main.openBindingFlowEditor(j.device, j.control, j.mode)
+    if (back && typeof back === "object" && back.error)
+        throw _C().fail(String(back.code || "failed"), String(back.error))
 }
 
 // A double-click, Enter or the hover button on a row: the page's declared

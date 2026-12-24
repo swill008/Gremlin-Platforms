@@ -21,6 +21,18 @@ function kindsOf(layout, rowIndex) {
     return { quick: k.quick || [], groups: k.groups || [] }
 }
 
+// The Insert submenu for the OfferedKinds object `kinds` ({quick, groups}):
+// `item(kind)` makes the menu row of one kind. The one converter the row menu
+// and the Binding Flow canvas menu share; `opts` goes to MenuModel.submenu.
+function submenu(kinds, item, opts) {
+    var M = Menus.MenuModel
+    var k = kinds || {}
+    var sections = (k.groups || []).map(function(g, i) {
+        return M.section("insert" + i, g.title, (g.kinds || []).map(item))
+    })
+    return M.submenu("Insert", (k.quick || []).map(item), sections, opts)
+}
+
 // The Insert row for the row `rowKey`: Menus.MenuModel.submenu(...).
 function insertRow(page, tree, layout, key, rowKey) {
     var M = Menus.MenuModel
@@ -34,8 +46,5 @@ function insertRow(page, tree, layout, key, rowKey) {
             })
         }, true, { actionId: key + ".row.insertItem" })
     }
-    var sections = kinds.groups.map(function(g, i) {
-        return M.section("insert" + i, g.title, (g.kinds || []).map(item))
-    })
-    return M.submenu("Insert", kinds.quick.map(item), sections)
+    return submenu(kinds, item)
 }

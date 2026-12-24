@@ -746,7 +746,7 @@ Item {
                 return q
             },
             rowItems: function(st) {
-                return [!st.many
+                return [!st.many && _layout.canDelete(_menuKey)
                     ? ControlMenu.actionRow(_root, "bindings.row.deleteActions", "Delete actions…", true,
                                             { danger: true }, { row: _menuKey })
                     : null]

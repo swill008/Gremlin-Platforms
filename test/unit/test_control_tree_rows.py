@@ -222,7 +222,37 @@ def test_the_form_declares_the_ids_the_addendum_names() -> None:
     assert "osc.feedbackForm.ok" not in form
 
 
-def test_the_device_bindings_menu_asks_no_removed_slot() -> None:
-    # HardwareLayoutModel has no canDelete: every Hardware row is deletable.
-    # Fails on the first build, which called _layout.canDelete(_menuKey).
-    assert "_layout.canDelete" not in _text("DeviceBindingsPage.qml")
+def test_the_device_bindings_menu_offers_delete_only_with_a_binding() -> None:
+    # W2-SYNC: canDelete stays ("this control has a binding in the shown mode");
+    # Delete actions... is not offered on a control with nothing to delete.
+    # Fails on the sync build, which dropped the call.
+    assert "!st.many && _layout.canDelete(_menuKey)" in _text("DeviceBindingsPage.qml")
+
+
+def test_the_editor_answer_is_an_object_not_json_text() -> None:
+    # Main.openBindingFlowEditor answers "" or the object {error, code}; a
+    # refusal is thrown with its code. Fails on the sync build, which parsed it.
+    text = (QML / "control_menu.js").read_text(encoding="utf-8-sig")
+    body = text[text.index("function openInFlow") : text.index("function openRow")]
+    assert "JSON.parse(back)" not in body
+    assert "typeof back === \"object\"" in body
+    assert "_C().fail(String(back.code" in body
+
+
+def test_the_insert_converter_is_shared_with_the_canvas_menu() -> None:
+    # FlowCanvasMenu calls InsertMenu.submenu(kinds, item, opts); the row menu
+    # ends in the same call. Fails on the sync build, which had no submenu().
+    text = (QML / "control_menu_insert.js").read_text(encoding="utf-8")
+    assert "function submenu(kinds, item, opts)" in text
+    assert "return submenu(kinds, item)" in text
+    assert "M.submenu(\"Insert\", (k.quick || []).map(item), sections, opts)" in text
+
+
+def test_the_feedback_form_takes_one_step_and_is_not_gated_on_the_run() -> None:
+    # 09 S198, S155: OK is one commitFeedback (one page step) and the form's
+    # actions depend on the form being open only, so they work while it runs.
+    form = _text("OscFeedbackForm.qml")
+    accept = form[form.index("function accept()") : form.index("function cancel()")]
+    assert accept.count("commitFeedback()") == 1
+    assert "editorLocked" not in form
+    assert form.count("enabled: function() { return opened }") == 2

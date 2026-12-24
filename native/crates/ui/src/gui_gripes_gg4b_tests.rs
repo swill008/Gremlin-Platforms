@@ -1,9 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! GG4-B (gripe list 62, 83, 84, 85): the Macro editor's Record Inputs row wraps instead of
-//! cutting Start Recording off, recording an input has a Cancel button, the action pane names
-//! the mode it was opened in, and the title of Device Bindings opens the list of the devices
-//! that < and > step through. The QML sources are read as the program ships them (an old
+//! GG4-B (gripe list 62, 83, 85): the Macro editor's Record Inputs row wraps instead of
+//! cutting Start Recording off, recording an input has a Cancel button, and the title of
+//! Device Bindings opens the list of the devices that < and > step through. The QML sources are read as the program ships them (an old
 //! source fails each of these); nothing here opens a window.
 
 use crate::qml_text_tests::{cut_before, src};
