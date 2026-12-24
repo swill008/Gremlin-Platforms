@@ -10,21 +10,21 @@ Draft only, for release-notes/DRAFT-next.md on pf9/trial9. The version stays 2.0
 
 - **See each box's mode.** When a profile has more than one mode, each control box shows a small tag with its mode's name. [CHECK: no-bands change]
 
-- **Grid, snap and guides.** The Binding Flow Editor has a copy of the Device Mapping Editor's alignment tools. **View › Show Grid** (Ctrl+'), **Snap to Grid** (Ctrl+Shift+') and **Snap to Entities** (Ctrl+Shift+;) are on at first, with a grid size of 8. Hold Ctrl while dragging to turn snapping off for that drag. Drag a ruler guide out of a ruler to line boxes up. **Show Guides** (Ctrl+;) and **Clear Guides** are in the View menu. The grid settings are program-wide. Guides are saved with the profile's layout, and each add, move or delete of a guide is one Undo step ("Add Guide", "Move Guide", "Delete Guide"). New items land on the grid. [CHECK: grid, snap, guides]
+- **Grid, snap and guides.** The Binding Flow Editor has a copy of the Device Mapping Editor's alignment tools. **View › Grid › Show Grid** (Ctrl+') with a **Size** list (1 to 400, 8 at first), **Snap to Grid** (Ctrl+Shift+') and **Snap to Entities** (Ctrl+Shift+;) are on at first. Hold Ctrl while dragging to turn snapping off for that drag (listed in Help › Keyboard Shortcuts…). Drag a ruler guide out of a ruler to line boxes up. **Show Guides** (Ctrl+;) and **Clear Guides** are in the View menu. The grid settings are program-wide. Guides are saved with the profile's layout, and each add, move or delete of a guide is one Undo step ("Add Guide", "Move Guide", "Delete Guide"); **Clear Guides** is one step. New items land on the grid, and a guide edit works while the profile is running. [CHECK: grid, snap, guides]
 
-- **Labelled frames.** **Insert › Frame** lets you draw a labelled rectangle on the map to group boxes, for example "Throttle". Select a frame to see its resize handles. Dragging a frame carries every box fully inside it. Ctrl+drag moves the frame alone. Double-click the label to rename it. Nothing is forced into a frame, and Tidy never moves a frame. Each add, move, resize, rename and delete is one Undo step, and works while the profile is running. Frames are saved with the profile's layout. [CHECK: frames]
+- **Labelled frames.** **Insert › Frame** lets you draw a labelled rectangle on the map to group boxes, for example "Throttle". Select a frame to see its resize handles. Dragging a frame carries every box fully inside it. Ctrl+drag moves the frame alone. Double-click the label to rename it. Nothing is forced into a frame, and Tidy never moves a frame. Each add, move, resize, rename and delete is one Undo step, and **Insert › Frame** works while the profile is running. Frames are saved with the profile's layout. [CHECK: frames]
 
-- **Show Only a Mode.** **View › Show Only a Mode** dims every other mode: those boxes stay visible but faint and can't be clicked. Frames always stay normal. [CHECK: Show Only a Mode, answer 24 a]
+- **Show Only a Mode.** **View › Show Only a Mode** dims every other mode: those boxes stay visible but faint and can't be clicked or selected. The first row, **All Modes**, shows everything again. Frames always stay normal, and a frame drag carries only the normal boxes. The choice is kept for every profile and is not saved in the profile. [CHECK: Show Only a Mode, answer 24 a]
 
 - **Gates and chips are boxes too.** Mode gates, Claim gates, Pause gates and inherited chips can be selected and moved like boxes, each move is one Undo step, and the place is saved. They can't be deleted or given connections. Double-clicking a Claim gate opens Module Setup for that device.
 
-- **Make a Central Box.** Right-click a Mode or Claim gate and choose **Make a Central Box** to join every path that passes the same gate into one dashed box with numbered points. Right-click the central box and choose **Split into Gates** to put them back. Nothing combines on its own. While the profile is paused, a joined Claim box gets a Pause central box right after it. [CHECK: central box opt-in] [REPLACES the line "Gates show who may run" only where it speaks of one gate for each path]
+- **Make a Central Box.** Right-click a Mode or Claim gate and choose **Make a Central Box** to join every path that passes the same gate into one dashed box with numbered points. Right-click the central box and choose **Split into Gates** to put them back. A central box can be selected and moved like any box, and Delete splits it back into gates. Nothing combines on its own. While the profile is paused, a joined Claim box gets a Pause central box right after it. [CHECK: central box opt-in] [REPLACES the line "Gates show who may run" only where it speaks of one gate for each path]
 
 - **Free control boxes.** Drop a control from the Setup tree on an empty part of the map and it becomes a control box where you dropped it, with no connection. It is saved in the layout and becomes a binding when you make its first connection, in one Undo step.
 
 - **Move any box and keep it.** Everything on the map can be moved and the place is stored. **Arrange › Tidy Everything** and **Tidy Selection** lay items in rows only when you choose them. Adding, connecting or deleting other boxes never moves an item. Tidy Selection starts from the selection's own top left, and Tidy leaves one empty row between modes. [REPLACES "Tidy and arrange" where it says a box keeps its place only in some cases]
 
-- **Items from another profile keep their shape.** A Device Pack or Device Library configuration brought in lands as one block on the first free rows below everything. Restore and a whole-profile import keep their places. [CHECK: world2 reworded for no bands]
+- **Items from another profile keep their shape.** A Device Pack or Device Library configuration brought in lands as one block on the first free rows below everything. Restore and a whole-profile import keep their places, and so does a Swap's automatic backup of the same profile when you Make it Active. [CHECK: world2 reworded for no bands; the backup line needs the answer 36 change]
 
 - **The Action Library.** Ready-made actions and saved **flows** (groups of boxes with open ends) are listed in a window and docked beside the chart, in four groups: **Built-in**, **Mine**, **Imported** and **Plain actions**. A flow is one `.gflow` file in the Action Library folder, named from the flow's name. **Save as Flow…** keeps the selected boxes. **Export Flow…** and **Import Flow…** share a flow as a file, and you can drop a `.gflow` file from File Explorer. **Rename…**, **Edit Description…** and **Show in Folder** are on a flow's menu. Nine starter flows come with the program. [CHECK: Stage 2 merge; confirm the starter flows' names against the built program]
 
@@ -50,9 +50,11 @@ Draft only, for release-notes/DRAFT-next.md on pf9/trial9. The version stays 2.0
 
 - **The keys list reads in one line.** Short keys such as Ctrl+Z no longer wrap in Help › Keyboard Shortcuts…. [CHECK: needs a look on the real window]
 
+- **Pause and Resume show at once.** While the profile runs, choosing Pause or Resume (or changing mode) shows on an open Binding Flow Editor straight away, with no control pressed first. [CHECK: box s2/central-optin d530e523d, b50d7af6d]
+
 - **Move Earlier and Move Later at the ends.** On a control box and on a connection the rows stay in the menu, grayed, with the reason as a tip: "It is already the first binding." or "It is already the last binding." [CHECK: box f8b]
 
-- **Control calls take more values.** A new argument type, `value`, lets `box.value.set` and `boxes.set` take numbers, on/off values and objects. `outputs.held` also answers vJoy buttons held, by device. [CHECK: box s2beh and f8b]
+- **Control calls take more values.** A new argument type, `value`, lets `box.value.set` and `boxes.set` take numbers, on/off values and objects. `outputs.held` also answers vJoy buttons held, by device. `window.read` on the Binding Flow Editor answers a `flowEditor` key with the chart's data. `profile.save` refuses a profile with unfinished boxes and names them (`without_unfinished` saves without them), and `program.exit` with `save: true` asks first (`without_unfinished` or `discard`). [CHECK: box s2beh, f8b, flowread; the save and exit calls apply at post-C 8]
 
 - **Loop warning text.** A loop without a Wait box is explained in Health, the control call and the Why panel with the same two sentences. [CHECK: question 4 a, box f8b]
 
@@ -75,6 +77,8 @@ Draft only, for release-notes/DRAFT-next.md on pf9/trial9. The version stays 2.0
 - **"That point isn't on the chart."** Any point on the map is a place.
 
 ### 🐛 Fixes
+
+- **A Library change reaches the right profile.** A change meant for one profile no longer lands on another profile that is being loaded at the same moment. [CHECK: box/libflake]
 
 - **A found path stays in view.** The chart now scrolls left of the start when needed, and shows a found path again when a side panel opens.
 
