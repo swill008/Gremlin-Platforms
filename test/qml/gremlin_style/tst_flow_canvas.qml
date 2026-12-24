@@ -13,7 +13,6 @@ import QtTest
 import Gremlin.Style
 import "../../../qml"
 import "../../../qml/flow_zoom.js" as Zoom
-import "../../../qml/flow_lights.js" as Lights
 import "../../../qml/flow_find.js" as Find
 
 TestCase {
@@ -53,6 +52,7 @@ TestCase {
                 property string lightsJson: ""
                 property string foundJson: ""
                 property string setupJson: ""
+                property string statusJson: ""
                 property int zoomPercent: 100
                 property bool running: false
                 property bool paused: false
@@ -71,7 +71,9 @@ TestCase {
                     titles.push([mode, shown])
                     return "Mode " + mode + " · " + shown + " shown"
                 }
-                function insertMenu(box, point) { return "{\"quick\":[],\"groups\":[]}" }
+                // What insertMenu answers (OfferedKinds JSON).
+                property string kinds: "{\"quick\":[],\"groups\":[]}"
+                function insertMenu(box, point) { return kinds }
                 function pressFound(device, control) {}
             }
 
@@ -99,7 +101,7 @@ TestCase {
                   bindings: [{ start: "s1", n: 0, placed: false,
                                control: { device: "dev", device_name: "T.16000M", control: "button 3",
                                           label: "Button 3" },
-                               place: { x: 24, y: 40 },
+                               place: { x: 24, y: 40 }, origin: { x: 0, y: 0 },
                                gates: { mode: { text: "Mode: Default · active", state: "active" },
                                         claim: { text: "claimed: T.16000M", state: "active" }, pause: false },
                                gate_places: { mode: { x: 224, y: 40 }, claim: { x: 424, y: 40 } } }] },
@@ -110,16 +112,17 @@ TestCase {
             ],
             boxes: [
                 { id: "b1", kind: "tempo", name: "Tempo", line: "short 300 ms", lane: 0, binding: "s1",
-                  place: { x: 624, y: 40 }, placed: false, keeps_running_while_paused: false,
+                  place: { x: 624, y: 40 }, origin: { x: 0, y: 0 }, placed: false, keeps_running_while_paused: false,
                   points: [{ name: "short", label: "short", number_shown: true },
                            { name: "long", label: "long", number_shown: false }] },
                 { id: "b2", kind: "smart-toggle", name: "Smart Toggle", line: "one memory", lane: 0,
-                  place: { x: 824, y: 40 }, placed: false, keeps_running_while_paused: false,
+                  place: { x: 824, y: 40 }, origin: { x: 0, y: 20 }, placed: false, keeps_running_while_paused: false,
                   points: [{ name: "out", label: "out", number_shown: false }] },
                 { id: "b3", kind: "map-to-vjoy", name: "Map to vJoy", line: "vJoy 1 · Button 5", lane: 0,
-                  place: { x: 824, y: 140 }, placed: false, keeps_running_while_paused: false, points: [] },
+                  place: { x: 824, y: 140 }, origin: { x: 0, y: 20 }, placed: false, keeps_running_while_paused: false,
+                  points: [] },
                 { id: "b4", kind: "wait", name: "Wait", line: "200 ms", lane: 0,
-                  place: { x: 1024, y: 140 }, placed: false, keeps_running_while_paused: false,
+                  place: { x: 1024, y: 140 }, origin: { x: 0, y: 0 }, placed: false, keeps_running_while_paused: false,
                   points: [{ name: "out", label: "", number_shown: false }] }
             ],
             connections: [
@@ -296,8 +299,29 @@ TestCase {
         compare(callsOf("connection.moveLater")[0].args.connection, "c2")
     }
 
+    // Insert is the row menu's submenu, from the one OfferedKinds converter
+    // (control_menu_insert.js): on empty chart a kind runs box.add there; on a
+    // control's box it runs box.add after it, with no point.
+    function test_insert_lists_the_kinds_that_fit_and_runs_box_add() {
+        win.ed.kinds = JSON.stringify({ quick: [{ tag: "map-to-vjoy", name: "Map to vJoy" }],
+                                        groups: [{ title: "Logic and Timing",
+                                                   kinds: [{ tag: "tempo", name: "Tempo" }] }] })
+        var m = win.canvas.menu.modelFor({ kind: "chart", x: 300.4, y: 250 })
+        var insert = m.quick[0]
+        compare(insert.kind, "submenu")
+        compare(insert.quick.map(function(r) { return r.text }), ["Map to vJoy"])
+        compare(insert.sections[0].items[0].text, "Tempo")
+        insert.quick[0].run()
+        compare(callsOf("box.add")[0].args, { kind: "map-to-vjoy", x: 300, y: 250 })
+        var start = win.canvas.menu.modelFor({ kind: "start", node: win.canvas.nodes["s1"] })
+        start.quick[3].sections[0].items[0].run()
+        compare(callsOf("box.add")[1].args, { kind: "tempo", after: { box: "s1" } })
+    }
+
     // ---- selecting and moving (16 S82, S96) -----------------------------------
 
+    // One call for the grabbed box, in saved units (drawn place less its
+    // `origin`, user question 16 a); Rust moves the rest of the selection.
     function test_a_move_of_selected_boxes_is_one_call_on_release() {
         win.ed.selectionJson = JSON.stringify({ boxes: ["b2", "b3"], connections: [] })
         var m = mouse()
@@ -305,13 +329,12 @@ TestCase {
         for (var i = 1; i <= 5; i++)
             mouseMove(m, 880 + 6 * i, 50 + 4 * i, 0, Qt.LeftButton)
         compare(callsOf("box.move").length, 0)
+        // Both selected boxes are drawn where the drag has them.
+        compare(find("flowBox:b3").y, 160)
         mouseRelease(m, 910, 70)
         var moves = callsOf("box.move")
         compare(moves.length, 1)
-        compare(moves[0].args.box, "b2")
-        compare(moves[0].args.x, 854)
-        compare(moves[0].args.y, 60)
-        compare(moves[0].args.boxes, [{ id: "b2", x: 854, y: 60 }, { id: "b3", x: 854, y: 160 }])
+        compare(moves[0].args, { box: "b2", x: 854, y: 40 })
         compare(callsOf("select.box").length, 0)
     }
 
@@ -386,6 +409,34 @@ TestCase {
         verify(find("flowBox:s0") === null)
     }
 
+    // A small lane scroll or a resize step keeps the boxes already made
+    // (16 S103); before, each one made every box again.
+    function test_a_small_lane_scroll_or_resize_remakes_nothing() {
+        win.ed.chartJson = bigChart()
+        var box = find("flowBox:s2")
+        var lane = find("flowLane:Default")
+        verify(box !== null)
+        win.canvas.setLaneScroll(0, 40)
+        compare(win.canvas.scrollOf(0), 40)
+        verify(find("flowBox:s2") === box)
+        win.height = 660
+        verify(find("flowLane:Default") === lane)
+        verify(find("flowBox:s2") === box)
+        // Far away, what is made follows.
+        win.canvas.setLaneScroll(0, 20000)
+        verify(find("flowBox:s2") === null)
+    }
+
+    // A new view (status_json.shown) brings each lane's first binding into view (2.3).
+    function test_a_new_view_brings_its_bindings_into_view() {
+        win.ed.chartJson = bigChart()
+        win.canvas.setLaneScroll(0, 20000)
+        verify(find("flowBox:s0") === null)
+        win.ed.statusJson = JSON.stringify({ view: "View 100%", shown: "Showing: Stick · Button 1" })
+        tryVerify(function() { return find("flowBox:s0") !== null })
+        compare(win.canvas.scrollOf(0), 0)
+    }
+
     function test_a_scrolling_lane_says_how_many_are_shown() {
         compare(find("flowLaneTitle", find("flowLane:Default")).text, "Mode Default")
         compare(win.ed.titles.length, 0)
@@ -433,11 +484,13 @@ TestCase {
     // ---- the live layer (16 S105, S107-S113) ----------------------------------
 
     function test_lights_fade_after_2_s_and_a_new_record_replaces_the_old() {
-        var l = Lights.parse(JSON.stringify({ event: "press", at_ms: 0, boxes: [{ id: "b1" }] }))
-        verify(Lights.shown(l, true, 1000, 2999))
-        verify(!Lights.shown(l, true, 1000, 3000))
-        verify(!Lights.shown(l, false, 1000, 1000))
         win.ed.running = true
+        // The canvas's own fade (16 S107): still lit at 1.5 s, out by 2 s.
+        win.ed.lightsJson = JSON.stringify({ event: "press", at_ms: 0, boxes: [{ id: "b4" }] })
+        compare(find("flowBox:b4").light, "lit")
+        wait(1500)
+        compare(find("flowBox:b4").light, "lit")
+        tryCompare(find("flowBox:b4"), "light", "", 1100)
         win.ed.lightsJson = JSON.stringify({ event: "press", at_ms: 1, boxes: [{ id: "b1" }],
                                              connections: [{ id: "c2", tip: "Tempo → Smart Toggle · 0.02 ms" }] })
         compare(find("flowBox:b1").light, "lit")
@@ -502,5 +555,50 @@ TestCase {
         values.axis = 0.5
         t = Find.tick(list, read, t.prev)
         compare(t.hit, null)
+    }
+
+    // A throttle resting at idle (|v| = 1) when the editor opens is not a
+    // press; moving it back and out again is.
+    function test_a_resting_axis_is_not_found_when_the_editor_opens() {
+        var list = [{ device: "dev", control: "axis 3", kind: "axis", index: 3 }]
+        var value = -1
+        var read = function() { return value }
+        var t = Find.tick(list, read, undefined)
+        compare(t.hit, null)
+        t = Find.tick(list, read, t.prev)
+        compare(t.hit, null)
+        value = 0
+        t = Find.tick(list, read, t.prev)
+        value = -1
+        t = Find.tick(list, read, t.prev)
+        compare(t.hit.control, "axis 3")
+        // A control new to the list (a device plugged in, a filter changed) is only noted.
+        var more = list.concat([{ device: "pad", control: "button 1", kind: "button", index: 1 }])
+        var held = function(device) { return device === "pad" ? 1 : value }
+        t = Find.tick(more, held, t.prev)
+        compare(t.hit, null)
+    }
+
+    // While paused a box that keeps running carries its mark (16 S75), and a
+    // box two modes reach carries Rust's "shared" (16 S69); neither as a chip.
+    function test_paused_and_shared_marks() {
+        var c = JSON.parse(smallChart())
+        c.boxes[1].keeps_running_while_paused = true
+        c.boxes[2].shared = "shared"
+        win.ed.chartJson = JSON.stringify(c)
+        var mark = function(name, id) { return find(name, find("flowBox:" + id)) }
+        verify(!mark("flowBoxRunsPaused", "b2").visible)
+        win.ed.paused = true
+        verify(mark("flowBoxRunsPaused", "b2").visible)
+        verify(!mark("flowBoxRunsPaused", "b1").visible)
+        verify(mark("flowBoxShared", "b3").visible)
+        compare(mark("flowBoxShared", "b3").text, "shared")
+        verify(!mark("flowBoxShared", "b2").visible)
+        win.ed.zoomPercent = 50
+        verify(!mark("flowBoxRunsPaused", "b2").visible)
+        verify(!mark("flowBoxShared", "b3").visible)
+        win.ed.paused = false
+        win.ed.zoomPercent = 100
+        verify(!mark("flowBoxRunsPaused", "b2").visible)
     }
 }

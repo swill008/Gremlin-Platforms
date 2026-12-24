@@ -60,20 +60,23 @@ function pressed(kind, value, was) {
     return value > 0.5
 }
 
-// One tick: `read(device, kind, index)` gives the value now; `prev` is what
-// was pressed at the last tick. Answers {prev, hit}: hit is the first control
-// that is pressed now and was not before, or null.
+// One tick: `read(device, kind, index)` gives the value now; `prev` is each
+// control's state at the last tick ({"<device>/<control>": pressed}). Answers
+// {prev, hit}: hit is the first control that is pressed now and was let go at
+// the last tick, or null. A control read for the first time (the window has
+// just opened, or the device or control is new to the list) is only noted, so
+// an axis resting at an end, such as a throttle at idle, is never a press.
 function tick(list, read, prev) {
     var next = {}
     var hit = null
+    var last = prev || {}
     for (var i = 0; i < list.length; i++) {
         var c = list[i]
         var key = c.device + "/" + c.control
-        var was = !!(prev || {})[key]
-        var now = pressed(c.kind, read(c.device, c.kind, c.index), was)
-        if (now)
-            next[key] = true
-        if (now && !was && !hit)
+        var was = last[key]
+        var now = pressed(c.kind, read(c.device, c.kind, c.index), !!was)
+        next[key] = now
+        if (now && was === false && !hit)
             hit = c
     }
     return { prev: next, hit: hit }

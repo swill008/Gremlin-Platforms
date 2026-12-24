@@ -3,6 +3,7 @@
 
 import QtQuick
 import Gremlin.Menus
+import "control_menu_insert.js" as InsertMenu
 
 // The right-click menu of the Binding Flow Editor's chart, on the program's
 // shared ContextMenu. Each row runs a declared id through the canvas's `act`
@@ -10,9 +11,9 @@ import Gremlin.Menus
 // Insert after its point; a control's box's Move Earlier, Move Later (16 S21)
 // and Insert; a connection's Move Earlier, Move Later and Delete (16 S81);
 // Insert on empty chart. Insert lists `editor.insertMenu(box, point)` (the
-// kinds that point passes, in the Add Action Menu's order) through ROWS-QML's
-// `MenuModel.submenu`. Rows that change the profile are greyed while it runs
-// (16 S92).
+// kinds that point passes, in the Add Action Menu's order) through the one
+// converter the row menu uses too (control_menu_insert.js `submenu`, 2.3).
+// Rows that change the profile are greyed while it runs (16 S92).
 ContextMenu {
     id: _menu
 
@@ -40,23 +41,17 @@ ContextMenu {
         return !(_menu.canvas && _menu.canvas.editor && _menu.canvas.editor.running)
     }
 
-    // The Insert rows for `editor.insertMenu(box, point)`; `make(tag)` gives
-    // the id and arguments a row runs.
+    // The Insert submenu for `editor.insertMenu(box, point)`, or null when no
+    // kind fits; `make(tag)` gives the id and arguments a row runs.
     function insertRows(box, point, make) {
         var editor = canvas ? canvas.editor : null
-        var offered = editor ? JSON.parse(editor.insertMenu(box, point) || "{}") : {}
+        var kinds = editor ? JSON.parse(editor.insertMenu(box, point) || "{}") : {}
         var on = _editing()
-        function row(k) {
+        var sub = InsertMenu.submenu(kinds, function(k) {
             var call = make(k.tag)
             return MenuModel.action(k.name, _run(call.id, call.args), on, { actionId: "flowEditor." + call.id })
-        }
-        var quick = (offered.quick || []).map(row)
-        var sections = (offered.groups || []).map(function(g) {
-            return MenuModel.section(g.title, g.title, (g.kinds || []).map(row))
-        })
-        if (!quick.length && !sections.length)
-            return null
-        return MenuModel.submenu(qsTr("Insert"), quick, sections, { enabled: on, actionId: "flowEditor.box.add" })
+        }, { enabled: on, actionId: "flowEditor.box.add" })
+        return sub.quick.length || sub.sections.length ? sub : null
     }
 
     function modelFor(ctx) {
@@ -104,7 +99,7 @@ ContextMenu {
                 MenuModel.action(qsTr("Move Later"), _run("binding.moveLater", { binding: s.start }), on,
                                  { actionId: "flowEditor.binding.moveLater" }),
                 insertRows(s.start, "", function(tag) {
-                    return { id: "box.add", args: { kind: tag, after: { box: s.start, point: "" } } }
+                    return { id: "box.add", args: { kind: tag, after: { box: s.start } } }
                 })
             ], [])
         }

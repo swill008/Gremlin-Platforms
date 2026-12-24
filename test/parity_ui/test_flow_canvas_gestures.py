@@ -26,6 +26,11 @@ from .harness import POLL_S, WAIT_S, Ui
 
 _TITLE = "Binding Flow Editor"
 _MODE = "Default"
+# An empty place on the drawn chart, below the one binding: a box added there
+# is placed with nothing connected (13 S174). Without a place, `box.add` with
+# one control shown connects after its first binding (wave 2 question 12 a),
+# and the drag would then not be what connects it.
+_EMPTY = {"x": 640, "y": 240}
 
 
 def _title(program: Program) -> str:
@@ -129,7 +134,9 @@ def test_a_drag_onto_empty_chart_makes_no_connection(program: Program, ui: Ui) -
 
 def test_a_drag_onto_a_box_connects_it(program: Program, ui: Ui) -> None:
     title, guid = _open(program, ui, "Flow Connect Stick")
-    added = _run(ui, title, "flowEditor.box.add", kind=_kind(program, "button"))
+    added = _run(
+        ui, title, "flowEditor.box.add", kind=_kind(program, "button"), **_EMPTY
+    )
     assert added.get("ran") is True, added
     new_box = str(added["result"]["box"])
     got = _binding(program, guid)
@@ -145,8 +152,9 @@ def test_a_drag_onto_a_box_connects_it(program: Program, ui: Ui) -> None:
 def test_a_refused_drag_says_why_and_makes_nothing(program: Program, ui: Ui) -> None:
     title, guid = _open(program, ui, "Flow Refuse Stick")
     added = _run(
-        ui, title, "flowEditor.box.add", kind=_kind(program, "axis", refuses="button")
-    )
+        ui, title, "flowEditor.box.add",
+        kind=_kind(program, "axis", refuses="button"), **_EMPTY,
+    )  # fmt: skip
     assert added.get("ran") is True, added
     axis_box = str(added["result"]["box"])
     got = _binding(program, guid)

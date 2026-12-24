@@ -42,7 +42,9 @@ function pendingId(lane, n) {
 }
 
 // Every drawn box by id: {id, kind: "start" | "pending" | "box", lane, x, y,
-// box?, binding?}.
+// origin, box?, binding?}. `origin` is chart_json's drawn point the saved place
+// counts from (user question 16 a); a pending control box has none and never
+// moves.
 function nodes(chart) {
     var out = {}
     for (var i = 0; i < chart.lanes.length; i++) {
@@ -51,12 +53,25 @@ function nodes(chart) {
             var b = list[j]
             var id = b.pending ? pendingId(i, j) : b.start
             out[id] = { id: id, kind: b.pending ? "pending" : "start", lane: i,
-                        x: b.place.x, y: b.place.y, binding: b }
+                        x: b.place.x, y: b.place.y, origin: b.origin, binding: b }
         }
     }
     for (var k = 0; k < chart.boxes.length; k++) {
         var bx = chart.boxes[k]
-        out[bx.id] = { id: bx.id, kind: "box", lane: bx.lane, x: bx.place.x, y: bx.place.y, box: bx }
+        out[bx.id] = { id: bx.id, kind: "box", lane: bx.lane, x: bx.place.x, y: bx.place.y,
+                       origin: bx.origin, box: bx }
+    }
+    return out
+}
+
+// The id of each lane's first binding (a start or a pending control box):
+// what a new view brings into view (2.3).
+function firstBindings(chart) {
+    var out = []
+    for (var i = 0; i < chart.lanes.length; i++) {
+        var b = (chart.lanes[i].bindings || [])[0]
+        if (b)
+            out.push(b.pending ? pendingId(i, 0) : b.start)
     }
     return out
 }
@@ -179,13 +194,31 @@ function _bounds(pts) {
     return { x: x0, y: y0, w: Math.max(1, x1 - x0), h: Math.max(1, y1 - y0) }
 }
 
-// One lane's window in chart units, cut to the view (screen units).
-function _laneRect(frame, scroll, view) {
-    var y0 = Math.max(frame.screenTop, view.y)
-    var y1 = Math.min(frame.screenTop + frame.drawnHeight, view.y + view.h)
-    if (y1 <= y0)
-        return null
-    return { x: view.x, y: chartY(frame, scroll, y0), w: view.w, h: y1 - y0 }
+// Each lane's window cut to `view` (screen units), in chart units, or null
+// where the lane is out of view; `grow` adds that part of the lane's drawn
+// height above and below, so a small lane scroll stays inside it.
+function windows(frames, scrolls, view, grow) {
+    var out = []
+    for (var i = 0; i < frames.length; i++) {
+        var f = frames[i]
+        var y0 = Math.max(f.screenTop, view.y)
+        var y1 = Math.min(f.screenTop + f.drawnHeight, view.y + view.h)
+        var g = f.drawnHeight * (grow || 0)
+        out.push(y1 <= y0 ? null
+                 : { x: view.x, y: chartY(f, scrollOf(scrolls, i), y0) - g, w: view.w, h: y1 - y0 + 2 * g })
+    }
+    return out
+}
+
+// Whether every lane window of `now` is inside the grown one `made` was culled for.
+function windowsInside(now, made) {
+    if (!made || now.length !== made.length)
+        return false
+    for (var i = 0; i < now.length; i++) {
+        if (now[i] && !(made[i] && inside(now[i], made[i])))
+            return false
+    }
+    return true
 }
 
 // The gates of one binding as drawn: [{start, gate: "mode" | "claim" |
@@ -212,16 +245,13 @@ function gatesOf(b, layout, chips) {
 }
 
 // What is made now (16 S103): per lane the nodes, gates and connections whose
-// place meets both the lane's window and the view, and the connections that
-// cross from one lane into another (a shared box, 16 S69) in screen places.
-// view: {x, y, w, h} in screen units (unzoomed).
-function visible(chart, all, frames, scrolls, view, layout, chips) {
+// place meets the lane's window (`rects`, windows()'s answer), in chart places,
+// so a lane's scroll inside its grown window remakes nothing: [{nodes, gates,
+// connections}].
+function visible(chart, all, rects, layout, chips) {
     var lanes = []
-    var rects = []
-    for (var i = 0; i < frames.length; i++) {
-        rects.push(_laneRect(frames[i], scrollOf(scrolls, i), view))
+    for (var i = 0; i < rects.length; i++)
         lanes.push({ nodes: [], gates: [], connections: [] })
-    }
     var bw = layout.box.w
     var bh = layout.box.h
     var seen = {}
@@ -243,25 +273,36 @@ function visible(chart, all, frames, scrolls, view, layout, chips) {
             }
         }
     }
-    var cross = []
     for (var k = 0; k < chart.connections.length; k++) {
         var c = chart.connections[k]
         var from = all[c.from]
         var to = all[c.to]
-        if (!from || !to)
+        if (!from || !to || from.lane !== to.lane)
             continue
         var pts = pathOf(c, from, to, layout)
-        if (from.lane === to.lane) {
-            var lr = rects[from.lane]
-            if (lr && (seen[c.from] || seen[c.to] || Hit.intersects(lr, _bounds(pts))))
-                lanes[from.lane].connections.push({ id: c.id, c: c, pts: pts })
+        var lr = rects[from.lane]
+        if (lr && (seen[c.from] || seen[c.to] || Hit.intersects(lr, _bounds(pts))))
+            lanes[from.lane].connections.push({ id: c.id, c: c, pts: pts })
+    }
+    return lanes
+}
+
+// The connections that cross from one lane into another (a shared box, 16
+// S69), in screen places, each end in its own lane's drawn window: they follow
+// the lanes' scrolls, and there are few.
+function crossings(chart, all, frames, scrolls, view, layout) {
+    var cross = []
+    for (var k = 0; view && k < chart.connections.length; k++) {
+        var c = chart.connections[k]
+        var from = all[c.from]
+        var to = all[c.to]
+        if (!from || !to || from.lane === to.lane)
             continue
-        }
-        // Across lanes: each end in its own lane's drawn window.
         var fs = frames[from.lane]
         var ts = frames[to.lane]
         if (!fs || !ts)
             continue
+        var pts = pathOf(c, from, to, layout)
         var a = pts[0]
         var b = pts[pts.length - 1]
         var sa = { x: a.x, y: _clampY(fs, screenY(fs, scrollOf(scrolls, from.lane), a.y)) }
@@ -270,7 +311,7 @@ function visible(chart, all, frames, scrolls, view, layout, chips) {
         if (Hit.intersects(view, _bounds(line)))
             cross.push({ id: c.id, c: c, pts: line })
     }
-    return { lanes: lanes, cross: cross }
+    return cross
 }
 
 function _clampY(frame, y) {
@@ -292,10 +333,11 @@ function inside(view, made) {
 // What is under the point (wx, wy) of the drawn stack (chart units): an out
 // point, a box ("start", "pending" or "box"), a gate, a connection or empty
 // chart, each with the drawn place under the pointer as x, y (R4). `made` is
-// visible()'s answer; the point and line reach are view pixels at `zoom`.
-function hitAt(made, frames, scrolls, layout, zoom, wx, wy) {
+// visible()'s answer and `crossed` crossings()'s; the point and line reach
+// are view pixels at `zoom`.
+function hitAt(made, crossed, frames, scrolls, layout, zoom, wx, wy) {
     var tol = 5 / zoom
-    var cross = Hit.connectionAt(made.cross, wx, wy, tol)
+    var cross = Hit.connectionAt(crossed, wx, wy, tol)
     var li = laneAt(frames, wy)
     if (li < 0) {
         if (cross)
@@ -303,7 +345,7 @@ function hitAt(made, frames, scrolls, layout, zoom, wx, wy) {
         return { kind: "chart", lane: -1, x: wx, y: wy }
     }
     var cy = chartY(frames[li], scrollOf(scrolls, li), wy)
-    var L = made.lanes[li] || { nodes: [], gates: [], connections: [] }
+    var L = made[li] || { nodes: [], gates: [], connections: [] }
     var p = Hit.pointAt(L.nodes, wx, cy, layout, 8 / zoom)
     if (p)
         return { kind: "point", node: p.node, point: p.point.name, lane: li, x: wx, y: cy }

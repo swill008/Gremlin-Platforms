@@ -7,27 +7,28 @@ import Gremlin.Style
 // One ruler beside the Binding Flow Editor's chart (16 S57): along the top a
 // number every 50 chart units, down the left every 100, each written as tenths
 // (5, 10, 15 … and 10, 20, 30 …), as the approved look draws them. It follows
-// the chart's scroll (`offset`, view pixels) and zoom (`scale`).
+// the chart's scroll (`offset`, view pixels) and zoom (`zoom`, 1 = 100%; not
+// Item's `scale`, which would scale the ruler itself).
 Item {
     id: _ruler
     objectName: vertical ? "flowRulerLeft" : "flowRulerTop"
 
     property bool vertical: false
     property real offset: 0
-    property real scale: 1
+    property real zoom: 1
 
     readonly property real unit: vertical ? 100 : 50
     readonly property real length: vertical ? height : width
     readonly property var ticks: {
         var out = []
-        if (!(scale > 0) || !(length > 0))
+        if (!(zoom > 0) || !(length > 0))
             return out
         // At small zooms every second (or fourth) number only, so they never run together.
         var step = unit
-        while (step * scale < 36)
+        while (step * zoom < 36)
             step *= 2
-        var first = Math.floor(offset / scale / step) * step
-        for (var v = first; v * scale <= offset + length; v += step)
+        var first = Math.floor(offset / zoom / step) * step
+        for (var v = first; v * zoom <= offset + length; v += step)
             out.push(v)
         return out
     }
@@ -50,7 +51,7 @@ Item {
         model: _ruler.ticks
         delegate: Item {
             required property var modelData
-            readonly property real at: modelData * _ruler.scale - _ruler.offset
+            readonly property real at: modelData * _ruler.zoom - _ruler.offset
             x: _ruler.vertical ? 0 : at
             y: _ruler.vertical ? at : 0
             Rectangle {

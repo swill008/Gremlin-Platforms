@@ -94,6 +94,7 @@ Item {
                     node: modelData
                     layout: _lane.layout
                     chip: _lane.chips
+                    paused: _lane.canvas.paused
                     readonly property var place: FlowDrag.movedPlace(_lane.canvas.drag, modelData.id,
                                                                      modelData.x, modelData.y)
                     x: place.x

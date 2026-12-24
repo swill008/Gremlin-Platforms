@@ -102,9 +102,10 @@ function finishConnect(state) {
     return { id: "connection.add", args: { from: state.from, point: state.point, to: to } }
 }
 
-// A move of `ids` whose drawn places are `places` ({id: {x, y}}).
-function startMove(ids, places, x, y, scale) {
-    return { kind: "move", ids: ids, places: places, x0: x, y0: y, dx: 0, dy: 0,
+// A move of `ids` (the selection, or the grabbed box alone) by the box
+// `grabbed` ({id, x, y, origin}: its drawn place and chart_json's `origin`).
+function startMove(ids, grabbed, x, y, scale) {
+    return { kind: "move", ids: ids, grabbed: grabbed, x0: x, y0: y, dx: 0, dy: 0,
              started: false, scale: scale || 1 }
 }
 
@@ -124,26 +125,16 @@ function movedPlace(state, id, x, y) {
     return { x: x + state.dx, y: y + state.dy }
 }
 
-// One `box.move` for every moved box, on release only (16 S96: one step per
-// drag): {box, x, y} name the box under the pointer (13 S171), `boxes` all of
-// them for `move_boxes`.
-function finishMove(state, pressed) {
+// The one `box.move` a drag runs, on release only (16 S96: one step per
+// drag), for the grabbed box (13 S171): its saved place, which is its drawn
+// place less its `origin` (user question 16 a; arithmetic only). Rust moves
+// the rest of the selection by the same offset (`move_box`, 2.1).
+function finishMove(state) {
     if (state.kind !== "move" || !state.started || (state.dx === 0 && state.dy === 0))
         return null
-    var boxes = []
-    for (var i = 0; i < state.ids.length; i++) {
-        var p = state.places[state.ids[i]]
-        if (p)
-            boxes.push({ id: state.ids[i], x: Math.round(p.x + state.dx), y: Math.round(p.y + state.dy) })
-    }
-    var first = boxes[0]
-    for (var j = 0; j < boxes.length; j++) {
-        if (boxes[j].id === pressed)
-            first = boxes[j]
-    }
-    if (!first)
-        return null
-    return { id: "box.move", args: { box: first.id, x: first.x, y: first.y, boxes: boxes } }
+    var g = state.grabbed
+    return { id: "box.move", args: { box: g.id, x: Math.round(g.x + state.dx - g.origin.x),
+                                     y: Math.round(g.y + state.dy - g.origin.y) } }
 }
 
 // A band on empty chart (16 S82).
@@ -202,8 +193,8 @@ function finishDrop(name, target, x, y) {
 // connection (greyed while the profile runs, 16 S92); on a box or a control's
 // box it selects it (unless Ctrl is held: that waits for the release) and
 // moves it with the selection; on a connection it selects it; on empty chart
-// it starts a band. `nodes` are flow_cull.js nodes(), `lanes` chart_json's.
-function press(hit, running, selection, nodes, lanes, add, wx, wy, scale) {
+// it starts a band. `lanes` are chart_json's.
+function press(hit, running, selection, lanes, add, wx, wy, scale) {
     if (hit.kind === "point") {
         if (running)
             return { drag: idle(), call: null }
@@ -217,17 +208,12 @@ function press(hit, running, selection, nodes, lanes, add, wx, wy, scale) {
     if (hit.kind === "inpoint")
         return { drag: running ? idle() : startReverse(hit.node.id, wx, wy), call: null }
     if (hit.kind === "box" || hit.kind === "start") {
-        var id = hit.node.id
+        var box = hit.node
+        var id = box.id
         var chosen = Select.hasBox(selection, id)
-        var ids = Select.moving(selection, id)
-        var places = {}
-        for (var i = 0; i < ids.length; i++) {
-            var m = nodes[ids[i]]
-            if (m)
-                places[ids[i]] = { x: m.x, y: m.y }
-        }
+        var grabbed = { id: id, x: box.x, y: box.y, origin: box.origin }
         var call = !add && !chosen ? { id: "select.box", args: { box: id, add: false } } : null
-        return { drag: startMove(ids, places, wx, wy, scale), call: call }
+        return { drag: startMove(Select.moving(selection, id), grabbed, wx, wy, scale), call: call }
     }
     if (hit.kind === "connection")
         return { drag: idle(), call: { id: "select.connection", args: { connection: hit.connection } } }
@@ -244,7 +230,7 @@ function release(state, pressed, add, selected, top, bottom) {
         return finishConnect(state)
     if (state.kind === "move") {
         if (state.started)
-            return finishMove(state, pressed)
+            return finishMove(state)
         return add || selected > 1 ? { id: "select.box", args: { box: pressed, add: add } } : null
     }
     if (state.kind === "band")

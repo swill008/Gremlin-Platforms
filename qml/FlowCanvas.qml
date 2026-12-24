@@ -13,11 +13,12 @@ import "flow_lights.js" as Lights
 // The Binding Flow Editor's canvas (16 S67-S82, S96, S99, S102-S113, S200-S203):
 // the rulers, the mode lanes, the boxes, gates and connections, the right-click
 // menu, the wheel, the drags, Esc and Enter; press to find and the live lights
-// are FlowLive.qml's.
+// are FlowLive.qml's, the tips at the pointer FlowCanvasTips.qml's.
 // Hosted by WindowBindingFlowEditor.qml (EDFRAME), which gives it:
 //   editor   the window's FlowEditor (reads chartJson, selectionJson, lightsJson,
-//            foundJson, zoomPercent, running, paused, setupJson; calls the reads
-//            checkConnection, checkInsert, laneTitle, insertMenu and pressFound)
+//            foundJson, statusJson, zoomPercent, running, paused, setupJson;
+//            calls the reads checkConnection, checkInsert, laneTitle,
+//            insertMenu and pressFound)
 //   act      function(id, args): runs "flowEditor." + id (R2). Every gesture
 //            here runs a declared id; nothing here changes the profile itself.
 // and calls zoomFit(), zoomToSelection(), zoomStep(sign) and bringIntoView(ids).
@@ -43,6 +44,13 @@ Item {
     readonly property int percent: editor ? editor.zoomPercent : 100
     readonly property real zoom: Math.max(0.01, percent / 100)
     readonly property bool chips: Zoom.isChip(percent, layout)
+    // While paused a box that keeps running is marked (16 S75).
+    readonly property bool paused: !!(editor && editor.paused)
+    // What the editor shows ("Showing: …"): a new view brings its bindings into view (2.3).
+    readonly property string shownText: {
+        var s = editor && editor.statusJson ? JSON.parse(editor.statusJson) : null
+        return s ? (s.shown || "") : ""
+    }
     // A lane's title row, in chart units: its text and padding (FlowLane).
     readonly property real titleRow: _titleProbe.implicitHeight + 8
     readonly property var frames: Cull.laneFrames(chart, _view.height / zoom, titleRow)
@@ -58,21 +66,21 @@ Item {
     property var _setDrag
     // Each lane's own scroll, chart units, by lane index (16 S104).
     readonly property var laneScrolls: _setScrolls || ({})
-    // The grown view what is made was made for (set by _recull), and what is
-    // made now (flow_cull.js visible()): a binding, so it follows the chart, the
-    // zoom and the lanes' scrolls by itself.
+    // The grown view and lane windows what is made was made for (set by
+    // _recull), and what is made now per lane (flow_cull.js visible()): it
+    // follows the chart and the zoom, and is made again only when the view or a
+    // lane's scroll leaves the grown windows (16 S103). The connections that
+    // cross lanes follow every scroll.
     property var _madeFor: null
-    readonly property var made: _madeFor
-        ? Cull.visible(chart, nodes, frames, _scrolls(), _madeFor, layout, chips)
-        : ({ lanes: [], cross: [] })
+    readonly property var made: _madeFor ? Cull.visible(chart, nodes, _madeFor.lanes, layout, chips) : []
+    readonly property var crossed: Cull.crossings(chart, nodes, frames, _scrolls(), _madeFor ? _madeFor.view : null,
+                                                  layout)
     readonly property var drag: _setDrag || FlowDrag.idle()
     property bool _ready: false
     property var _pressHit: null
     property bool _pressAdd: false
     property var _dropTarget: null
     property var _dropAt: null
-    property string _hoverTip: ""
-    property point _hoverAt
 
     // The live layer's record and found control (FlowLive.qml).
     readonly property var shownLights: _live.shown
@@ -81,8 +89,14 @@ Item {
     focus: true
     activeFocusOnTab: true
 
-    onFramesChanged: _clampScrolls()
+    onFramesChanged: {
+        _clampScrolls()
+        _recull(false)
+    }
+    onLaneScrollsChanged: _recull(false)
     onZoomChanged: _recull(true)
+    // After the chart is rebuilt (one `changed` sends both).
+    onShownTextChanged: Qt.callLater(_showView)
     Component.onCompleted: {
         _ready = true
         _recull(true)
@@ -128,6 +142,10 @@ Item {
             _view.contentY = c.y
         }
         return r
+    }
+
+    function _showView() {
+        bringIntoView(Cull.firstBindings(chart))
     }
 
     // ---- reads for the lanes -------------------------------------------------
@@ -187,15 +205,14 @@ Item {
     // ---- hits and gestures (chart units; `x, y` of a hit are drawn places) ---
 
     function hitAt(wx, wy) {
-        return Cull.hitAt(made, frames, _scrolls(), layout, zoom, wx, wy)
+        return Cull.hitAt(made, crossed, frames, _scrolls(), layout, zoom, wx, wy)
     }
 
     function pressAt(wx, wy, add) {
         var hit = hitAt(wx, wy)
         _pressHit = hit
         _pressAdd = add
-        var p = FlowDrag.press(hit, !!(editor && editor.running), selection, nodes, chart.lanes,
-                               add, wx, wy, zoom)
+        var p = FlowDrag.press(hit, !!(editor && editor.running), selection, chart.lanes, add, wx, wy, zoom)
         _setDrag = p.drag
         _runCall(p.call)
     }
@@ -320,9 +337,12 @@ Item {
         if (!_ready)
             return
         var v = _viewRect()
-        if (!force && Cull.inside(v, _madeFor))
+        var sc = _scrolls()
+        if (!force && _madeFor && Cull.inside(v, _madeFor.view)
+                && Cull.windowsInside(Cull.windows(frames, sc, v, 0), _madeFor.lanes))
             return
-        _madeFor = Cull.margin(v)
+        var grown = Cull.margin(v)
+        _madeFor = { view: grown, lanes: Cull.windows(frames, sc, grown, 0.5) }
     }
 
     function _zoomTo(next, px, py) {
@@ -389,7 +409,7 @@ Item {
         width: parent.width - x
         height: 18
         offset: _view.contentX
-        scale: _canvas.zoom
+        zoom: _canvas.zoom
     }
     FlowRulers {
         id: _rulerLeft
@@ -398,7 +418,7 @@ Item {
         width: 26
         height: parent.height - y
         offset: _view.contentY
-        scale: _canvas.zoom
+        zoom: _canvas.zoom
     }
 
     Flickable {
@@ -414,8 +434,8 @@ Item {
         contentHeight: _canvas.stackHeight * _canvas.zoom
         onContentXChanged: _canvas._recull(false)
         onContentYChanged: _canvas._recull(false)
-        onWidthChanged: _canvas._recull(true)
-        onHeightChanged: _canvas._recull(true)
+        onWidthChanged: _canvas._recull(false)
+        onHeightChanged: _canvas._recull(false)
         ScrollBar.vertical: ScrollBar {}
         ScrollBar.horizontal: ScrollBar {}
 
@@ -444,13 +464,14 @@ Item {
             onPositionChanged: function(mouse) {
                 if (_canvas.drag.kind !== "") {
                     _canvas.dragTo(mouse.x / _canvas.zoom, mouse.y / _canvas.zoom)
-                    _canvas._hoverTip = ""
+                    _tips.leave()
                     return
                 }
                 var hit = _canvas.hitAt(mouse.x / _canvas.zoom, mouse.y / _canvas.zoom)
-                _canvas._hoverTip = hit.kind === "connection" ? _canvas.connectionLight(hit.connection).tip : ""
-                _canvas._hoverAt = Qt.point(mouse.x - _view.contentX, mouse.y - _view.contentY)
+                _tips.hover(hit.kind === "connection" ? _canvas.connectionLight(hit.connection).tip : "",
+                            mouse.x, mouse.y)
             }
+            onExited: _tips.leave()
             onReleased: function(mouse) {
                 if (mouse.button === Qt.LeftButton)
                     _canvas.release()
@@ -470,15 +491,15 @@ Item {
             scale: _canvas.zoom
             transformOrigin: Item.TopLeft
 
+            // By count: a resize or a lane scroll changes `frames`, not the lanes.
             Repeater {
-                model: _canvas.frames
+                model: _canvas.frames.length
                 delegate: FlowLane {
-                    required property var modelData
                     canvas: _canvas
-                    frame: modelData
+                    frame: _canvas.frames[index]
                     lane: _canvas.chart.lanes[index]
                     scroll: _canvas.scrollOf(index)
-                    made: _canvas.made.lanes[index] || ({ nodes: [], gates: [], connections: [] })
+                    made: _canvas.made[index] || ({ nodes: [], gates: [], connections: [] })
                     title: _canvas.laneTitle(index)
                     layout: _canvas.layout
                     chips: _canvas.chips
@@ -488,7 +509,7 @@ Item {
 
             // Connections that cross into another lane (a shared box, 16 S69).
             Repeater {
-                model: _canvas.made.cross
+                model: _canvas.crossed
                 delegate: FlowConnection {
                     required property var modelData
                     connectionId: modelData.id
@@ -547,8 +568,7 @@ Item {
         anchors.fill: _view
         keys: [_canvas.dragKey]
         onEntered: function(drag) {
-            drag.accepted = true
-            _canvas.dropCheck(drag.getDataAsString(_canvas.dragKey), drag.x, drag.y)
+            drag.accepted = _canvas.dropCheck(drag.getDataAsString(_canvas.dragKey), drag.x, drag.y).ok
         }
         onPositionChanged: function(drag) {
             drag.accepted = _canvas.dropCheck(drag.getDataAsString(_canvas.dragKey), drag.x, drag.y).ok
@@ -560,37 +580,11 @@ Item {
         }
     }
 
-    // The refusal sentence at the pointer while a connection is dragged (16 S79).
-    Rectangle {
-        objectName: "flowRefusalTip"
-        visible: _canvas.drag.kind === "connect" && _canvas.drag.refused !== ""
-        x: _view.x + _canvas.drag.x * _canvas.zoom - _view.contentX + 14
-        y: _view.y + _canvas.drag.y * _canvas.zoom - _view.contentY + 14
-        width: Math.min(_refusal.implicitWidth + 12, Math.max(80, _canvas.width / 2))
-        height: _refusal.implicitHeight + 8
-        radius: 4
-        color: Style.bgRaised
-        border.color: Style.danger
-        Text {
-            id: _refusal
-            objectName: "flowRefusalText"
-            x: 6
-            y: 4
-            width: parent.width - 12
-            text: _canvas.drag.refused || ""
-            color: Style.dangerText
-            font.pixelSize: 12
-            wrapMode: Text.WordWrap
-        }
-    }
-
-    // A lit connection's step time on hover (16 S111).
-    ToolTip {
-        objectName: "flowHoverTip"
-        visible: _canvas._hoverTip !== ""
-        text: _canvas._hoverTip
-        x: _view.x + _canvas._hoverAt.x + 12
-        y: _view.y + _canvas._hoverAt.y + 16
+    FlowCanvasTips {
+        id: _tips
+        anchors.fill: parent
+        canvas: _canvas
+        view: _view
     }
 
     FlowCanvasMenu {

@@ -9,9 +9,9 @@ import "flow_find.js" as Find
 
 // The live layer of the Binding Flow Editor's canvas: the lights of the
 // newest record (16 S107-S113: shown while the profile runs, out 2 s after the
-// record arrived, gone when the profile stops) and press to find (16 S105:
-// one PairLiveThrottle per joystick device of the Setup tree, read every 50 ms
-// while the window is shown, contract decision 14; a new press calls
+// record arrived by `_fade`, gone when the profile stops) and press to find
+// (16 S105: one PairLiveThrottle per joystick device of the Setup tree, read
+// every 50 ms while the window is shown, contract decision 14; a new press calls
 // `editor.pressFound(device, control)`, and the editor's `found` outlines the
 // control's boxes and brings them into view). Nothing here changes the profile.
 Item {
@@ -33,8 +33,20 @@ Item {
 
     readonly property var setup: editor && editor.setupJson ? JSON.parse(editor.setupJson) : null
     readonly property var controls: Find.controls(setup)
-    readonly property var devices: Find.devices(controls)
+    // One reader per device, changed only when the devices change: a Setup
+    // filter or Find text gives a new tree but keeps the readers.
+    property var _setDevices: []
+    readonly property var devices: _setDevices
     property var _prev
+
+    onControlsChanged: _keepDevices()
+    Component.onCompleted: _keepDevices()
+
+    function _keepDevices() {
+        var d = Find.devices(controls)
+        if (String(d) !== String(_setDevices))
+            _setDevices = d
+    }
 
     onLightsChanged: {
         _lightsOn = !!lights

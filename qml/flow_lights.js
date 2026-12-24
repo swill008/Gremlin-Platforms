@@ -18,7 +18,7 @@ function parse(json) {
     var r = JSON.parse(json)
     if (!r || !r.event)
         return null
-    var out = { event: r.event, round: r.round, boxes: {}, connections: {}, gates: {}, status: r.status || "" }
+    var out = { event: r.event, boxes: {}, connections: {}, gates: {}, status: r.status || "" }
     var bs = r.boxes || []
     for (var i = 0; i < bs.length; i++)
         out.boxes[bs[i].id] = bs[i]
@@ -29,11 +29,6 @@ function parse(json) {
     for (var k = 0; k < gs.length; k++)
         out.gates[gs[k].start + "/" + gs[k].gate] = gs[k].text || ""
     return out
-}
-
-// Whether a record that arrived at `since` (ms) still shows at `now`.
-function shown(lights, running, since, now) {
-    return !!lights && !!running && now - since < FADE_MS
 }
 
 // "" (grey), "lit" (the press took it) or "stop" (it stopped there, 16 S109).

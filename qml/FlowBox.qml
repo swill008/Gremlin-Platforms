@@ -19,6 +19,8 @@ Item {
     property var node: null
     property var layout: null
     property bool chip: false
+    // The profile is paused: a box that keeps running then carries its mark (16 S75).
+    property bool paused: false
     property bool selected: false
     // "", "lit" or "stop" (flow_lights.js boxState).
     property string light: ""
@@ -129,8 +131,10 @@ Item {
         }
     }
 
-    // The box's mark (warning or error) and the shared mark (16 S69).
+    // The box's mark (warning or error) and the shared mark (16 S69, Rust's
+    // word "shared").
     Text {
+        id: _mark
         objectName: "flowBoxMark"
         readonly property var mark: _box.isBox ? (_box.node.box.mark || null) : null
         visible: !_box.chip && !!mark
@@ -142,16 +146,29 @@ Item {
         font.pixelSize: 12
         color: mark && mark.kind === "error" ? Style.danger : Style.warn
     }
+    // While paused, the mark of a box that keeps running (16 S75): a sign
+    // only, as the spec and glossary give it no words.
+    Text {
+        objectName: "flowBoxRunsPaused"
+        visible: !_box.chip && _box.paused && _box.isBox && !!_box.node.box.keeps_running_while_paused
+        anchors.right: _mark.visible ? _mark.left : parent.right
+        anchors.rightMargin: _mark.visible ? 4 : _body.radius * 0.5
+        y: parent.height * 0.12
+        text: "▶"
+        font.family: Style.symbolFont
+        font.pixelSize: 11
+        color: Style.fgStrong
+    }
     Text {
         objectName: "flowBoxShared"
-        readonly property var shared: _box.isBox ? (_box.node.box.shared || "") : ""
+        readonly property string shared: _box.isBox ? (_box.node.box.shared || "") : ""
         visible: !_box.chip && shared !== ""
         anchors.right: parent.right
         anchors.rightMargin: _body.radius * 0.5
         anchors.bottom: parent.bottom
         anchors.bottomMargin: parent.height * 0.12
         width: Math.min(implicitWidth, parent.width / 2)
-        text: shared === true ? "" : String(shared)
+        text: shared
         color: Style.fgMuted
         font.pixelSize: 9
         elide: Text.ElideRight
