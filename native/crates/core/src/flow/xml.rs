@@ -257,8 +257,9 @@ pub fn fresh_repeated_connection_ids(action: &mut Element, place: &str) -> usize
 /// The fresh id the duplicate-id repair gives (N3: ids are canonical on every way in, so two
 /// opens of one file give the same ids): made from what is mended (`role`), its id as read,
 /// where it is in the file (`place`) and which occurrence of that id it is. UUID form
-/// (version 8, from SHA-256).
-fn repaired_id(role: &str, id: &str, place: &str, occurrence: u32) -> String {
+/// (version 8, from SHA-256). Also the Device Pack import's, for a box with a box's id (P1),
+/// so one owner gives every way in repeatable ids.
+pub(crate) fn repaired_id(role: &str, id: &str, place: &str, occurrence: u32) -> String {
     use sha2::{Digest, Sha256};
     let mut hasher = Sha256::new();
     for part in ["repaired id", role, id, place] {

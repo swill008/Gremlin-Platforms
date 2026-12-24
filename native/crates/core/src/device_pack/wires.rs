@@ -84,11 +84,13 @@ impl<'a> PackImport<'a> {
         }
         let mut by_id: Vec<(String, String)> = Vec::new();
         let mut at: HashMap<String, usize> = HashMap::new();
-        for block in wires
+        let mut times: HashMap<String, u32> = HashMap::new();
+        for (place, block) in wires
             .get("actions")
             .and_then(Value::as_array)
             .into_iter()
             .flatten()
+            .enumerate()
         {
             let text = py_str(block);
             let Ok(mut node) = parse_element(&text) else {
@@ -98,9 +100,11 @@ impl<'a> PackImport<'a> {
                 plan.file_boxes += 1;
                 let mut key = id_key(aid);
                 let mut text = text;
+                let seen = times.entry(key.clone()).or_default();
+                *seen += 1;
                 if at.contains_key(&key) {
                     // P1: a later box with a box's id is kept, under a fresh id.
-                    key = fresh_box_id(&mut node);
+                    key = fresh_box_id(&mut node, place, *seen);
                     text = et_tostring(&node);
                     plan.fresh_boxes.push((key.clone(), box_name(&node)));
                 }
@@ -736,9 +740,13 @@ pub(super) fn copy_names_onto_nodes(nodes: &mut [Value], names: &Doc) -> Result<
 /// P1 (the lead: "the same fresh-id rule as W1"): a box with the id of a box before it in the
 /// file is given a fresh id, so both are kept (the first keeps the id; what reaches it reaches
 /// that one). W1's one owner ([`crate::flow::fresh_duplicate_ids`]) leaves two boxes with one
-/// id to each way in, so this is the import's. Returns the fresh id as [`id_key`] gives it.
-fn fresh_box_id(action: &mut Element) -> String {
-    let fresh = crate::profile_model::random_uuid();
+/// id to each way in, so this is the import's. The fresh id is the owner's
+/// ([`crate::flow::xml::repaired_id`]): from the id as read, the box's place among the file's actions
+/// and which occurrence of the id it is, so the same file always gives the same ids. Returns it
+/// as [`id_key`] gives it.
+fn fresh_box_id(action: &mut Element, place: usize, occurrence: u32) -> String {
+    let id = action.attribute("id").unwrap_or_default().to_owned();
+    let fresh = crate::flow::xml::repaired_id("box", &id, &format!("box {place}"), occurrence);
     action.set_attribute("id", &fresh);
     id_key(&fresh)
 }

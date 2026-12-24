@@ -284,3 +284,22 @@ fn three_boxes_with_one_id_are_named_in_the_plural() {
         ]
     );
 }
+
+/// P1's new id is the one owner's (`flow::xml::repaired_id`, the lead's follow-up): the same file
+/// gives the box the same new id on every import. Old code: a random id each time.
+#[test]
+fn the_same_file_gives_the_same_new_id_on_two_imports() {
+    let new_ids = || {
+        let mut profile = empty_profile();
+        assert!(import(P1, &mut profile).ok);
+        profile
+            .library()
+            .iter()
+            .filter_map(|a| a.attribute("id").map(str::to_owned))
+            .collect::<Vec<_>>()
+    };
+    let (first, second) = (new_ids(), new_ids());
+    assert_eq!(first.len(), 2);
+    assert_eq!(first, second);
+    assert_ne!(first[0], first[1]);
+}
