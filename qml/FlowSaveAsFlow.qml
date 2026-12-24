@@ -208,7 +208,9 @@ Popup {
             implicitHeight: _noteText.implicitHeight + Style.dp(16)
             Label {
                 id: _noteText
-                anchors.fill: parent
+                anchors.left: parent.left
+                anchors.top: parent.top
+                width: parent.width - Style.dp(16)
                 anchors.margins: Style.dp(8)
                 text: (_root.form.note || []).join("\n")
                 color: Style.fgMuted
