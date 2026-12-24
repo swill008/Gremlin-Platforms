@@ -16,7 +16,6 @@ mod bridge;
 
 pub use self::bridge::qobject;
 
-use crate::action_editor_backend::axis_pair::SwitchFacts;
 use crate::action_editor_backend::map_to_keyboard::{code_of, KeyCode};
 use crate::action_editor_backend::send_osc::OscChanges;
 use crate::action_editors::axis_pair::{AxisId, AxisPairEditor};
@@ -366,18 +365,15 @@ fn ap_index(idx: usize) -> i64 {
     i64::try_from(idx).unwrap_or_default()
 }
 
-/// Replays an axis flow. A raise in one of its backend lines (`library.get_action` ...)
-/// stops the rest; it is logged as `<slot> raised: ...`.
+/// Replays an axis flow: the model's own signals (the view's own `changed` went out when its
+/// fields were set, see `ap_view_write`).
 struct AxisSink {
     address: usize,
-    slot: String,
-    failed: bool,
 }
 
 impl Sink for AxisSink {
     fn signal(&mut self, name: &'static str) {
-        // The view's own `changed` went out when its fields were set (see `ap_view_write`).
-        if self.failed || name == "axis1View.changed" || name == "axis2View.changed" {
+        if name == "axis1View.changed" || name == "axis2View.changed" {
             return;
         }
         emit(self.address, name);
@@ -385,26 +381,6 @@ impl Sink for AxisSink {
 
     fn item_signal(&mut self, name: &'static str, index: usize) {
         log::error!("no signal {name}[{index}]");
-    }
-
-    fn backend_effect(&mut self, handle: Handle, name: &'static str, arg: &str) {
-        if self.failed {
-            return;
-        }
-        let done = if name == "binding.rootActionChanged" {
-            host::typed_try(|be| {
-                be.root_action_changed(handle);
-                Ok(Some(()))
-            })
-        } else {
-            editor_try(handle, |cx| {
-                cx.backend.axis_pair()?.of(cx)?.rule_line(cx, name, arg)
-            })
-        };
-        if let Err(e) = done {
-            log::error!("{} raised: {e}", self.slot);
-            self.failed = true;
-        }
     }
 }
 
@@ -437,11 +413,7 @@ fn ap_show(handle: Handle, address: usize, idx: usize, slot: &str) -> QVariant {
                 .view_write(cx, ap_index(idx), editor.view(idx))
         });
     }
-    let mut sink = AxisSink {
-        address,
-        slot: slot.to_owned(),
-        failed: false,
-    };
+    let mut sink = AxisSink { address };
     host::finish(handle, slot, outcome, &mut sink);
     let found = editor_call(handle, slot, |cx| {
         Ok(cx
@@ -466,6 +438,48 @@ fn ap_set(handle: Handle, address: usize, idx: usize, value: &QVariant, slot: &s
             return;
         }
     };
+    ap_apply(handle, address, idx, axis, slot);
+}
+
+/// The first axis the press-to-pick listener recorded (`deviceGuid`, `eventType`,
+/// `identifier`): None when it recorded none (16 S16, 05 S120).
+fn axis_of_inputs(data: &QList<QVariant>) -> Option<AxisId> {
+    data.iter().find_map(|v| {
+        let v = json_of(v);
+        if !v.get("eventType")?.as_str()?.eq_ignore_ascii_case("axis") {
+            return None;
+        }
+        Some(AxisId {
+            device_guid: Some(v.get("deviceGuid")?.as_str()?.to_owned()),
+            input_type: Some("JoystickAxis".to_owned()),
+            // The listener sends `[number]`; the control API's ids send the bare number.
+            input_id: match v.get("identifier")? {
+                Value::Array(parts) => parts.first()?.as_i64(),
+                other => other.as_i64(),
+            },
+        })
+    })
+}
+
+/// `setAxisFromInputs(which, inputs)`: the axis the listener recorded becomes axis `idx`.
+fn ap_set_from_inputs(
+    handle: Handle,
+    address: usize,
+    idx: i32,
+    data: &QList<QVariant>,
+    slot: &str,
+) {
+    let Some(axis) = axis_of_inputs(data) else {
+        return;
+    };
+    match idx {
+        1 | 2 => ap_apply(handle, address, usize::from(idx == 2) + 1, axis, slot),
+        other => log::error!("{slot} raised: no axis {other}"),
+    }
+}
+
+/// Puts `axis` into the box as axis `idx` when it differs, then replays the rule's effects.
+fn ap_apply(handle: Handle, address: usize, idx: usize, axis: AxisId, slot: &str) {
     let Some(mut editor) = ap_editor(handle, slot) else {
         return;
     };
@@ -478,64 +492,8 @@ fn ap_set(handle: Handle, address: usize, idx: usize, value: &QVariant, slot: &s
                 .axis_write(cx, ap_index(idx), &axis)
         });
     }
-    let mut sink = AxisSink {
-        address,
-        slot: slot.to_owned(),
-        failed: false,
-    };
+    let mut sink = AxisSink { address };
     host::finish(handle, slot, outcome, &mut sink);
-}
-
-/// Shows the instance `uuid` in this editor's place (`switch_instance`).
-fn ap_switch(handle: Handle, address: usize, uuid: &str, slot: &str) {
-    let facts = editor_try(handle, |cx| {
-        cx.backend.axis_pair()?.of(cx)?.switch_facts(cx, uuid)
-    });
-    // An editor whose binding is gone knows nothing of the instance.
-    let (same, used, here, seq) = match facts {
-        Ok(Some(SwitchFacts::Same)) => (true, false, AxisId::default(), 0),
-        Ok(Some(SwitchFacts::Other { used, here, seq })) => {
-            (false, used, here, i64::try_from(seq).unwrap_or_default())
-        }
-        Ok(None) => (false, false, AxisId::default(), 0),
-        Err(e) => {
-            log::error!("{slot} raised: {e}");
-            return;
-        }
-    };
-    let Some(mut editor) = ap_editor(handle, slot) else {
-        return;
-    };
-    let before = [editor.axis(1).clone(), editor.axis(2).clone()];
-    let outcome = editor.switch_instance(uuid, same, used, &here, seq);
-    // This input comes off the instance left behind before the picked one is looked up.
-    for idx in 1..=2 {
-        if editor.axis(idx) != &before[idx - 1] {
-            editor_call(handle, slot, |cx| {
-                cx.backend
-                    .axis_pair()?
-                    .of(cx)?
-                    .axis_write(cx, ap_index(idx), editor.axis(idx))
-            });
-        }
-    }
-    let mut sink = AxisSink {
-        address,
-        slot: slot.to_owned(),
-        failed: false,
-    };
-    host::finish(handle, slot, outcome, &mut sink);
-}
-
-/// "+": always a new instance, then shown as when picked from the list.
-fn ap_new(handle: Handle, address: usize, slot: &str) {
-    match editor_try(handle, |cx| {
-        cx.backend.axis_pair()?.of(cx)?.new_instance(cx)
-    }) {
-        Ok(Some(Some(id))) => ap_switch(handle, address, &id, slot),
-        Ok(_) => {}
-        Err(e) => log::error!("{slot} raised: {e}"),
-    }
 }
 
 /// A list the editor hands QML (a selection model owned by the editor): `list` gives its
@@ -567,12 +525,6 @@ impl qobject::MergeAxisModel {
         })
     }
 
-    fn merge_action_list_get(&self) -> QVariant {
-        ap_list(self.handle(), "mergeActionList", |cx| {
-            cx.backend.axis_pair()?.of(cx)?.pick_list(cx)
-        })
-    }
-
     fn label_get(&self) -> QString {
         val_qstring(simple_get(self.handle(), "merge_axis", "label"))
     }
@@ -586,15 +538,6 @@ impl qobject::MergeAxisModel {
             "label",
             Val::S(value.to_string()),
         );
-    }
-
-    fn merge_action_get(&self) -> QString {
-        text_of(&host::base_get(self.handle(), BaseProp::Id))
-    }
-
-    fn merge_action_set(self: Pin<&mut Self>, value: &QString) {
-        let address = self.rust().address;
-        ap_switch(self.handle(), address, &value.to_string(), "mergeAction");
     }
 
     fn first_axis_get(&self) -> QVariant {
@@ -630,9 +573,19 @@ impl qobject::MergeAxisModel {
         );
     }
 
-    fn new_merge_axis(self: Pin<&mut Self>) {
+    fn set_axis_from_inputs(self: Pin<&mut Self>, which: i32, data: &QList<QVariant>) {
         let address = self.rust().address;
-        ap_new(self.handle(), address, "newMergeAxis");
+        ap_set_from_inputs(self.handle(), address, which, data, "setAxisFromInputs");
+    }
+
+    fn set_first_axis_from_input(self: Pin<&mut Self>, data: &QList<QVariant>) {
+        let address = self.rust().address;
+        ap_set_from_inputs(self.handle(), address, 1, data, "setFirstAxisFromInput");
+    }
+
+    fn set_second_axis_from_input(self: Pin<&mut Self>, data: &QList<QVariant>) {
+        let address = self.rust().address;
+        ap_set_from_inputs(self.handle(), address, 2, data, "setSecondAxisFromInput");
     }
 }
 
@@ -648,15 +601,19 @@ impl Behavior for DualAxisDeadzoneModelRust {}
 action_base!(DualAxisDeadzoneModel);
 
 impl qobject::DualAxisDeadzoneModel {
-    fn new_deadzone(self: Pin<&mut Self>) {
+    fn set_axis_from_inputs(self: Pin<&mut Self>, which: i32, data: &QList<QVariant>) {
         let address = self.rust().address;
-        ap_new(self.handle(), address, "newDeadzone");
+        ap_set_from_inputs(self.handle(), address, which, data, "setAxisFromInputs");
     }
 
-    fn deadzone_action_list_get(&self) -> QVariant {
-        ap_list(self.handle(), "deadzoneActionList", |cx| {
-            cx.backend.axis_pair()?.of(cx)?.pick_list(cx)
-        })
+    fn set_first_axis_from_input(self: Pin<&mut Self>, data: &QList<QVariant>) {
+        let address = self.rust().address;
+        ap_set_from_inputs(self.handle(), address, 1, data, "setFirstAxisFromInput");
+    }
+
+    fn set_second_axis_from_input(self: Pin<&mut Self>, data: &QList<QVariant>) {
+        let address = self.rust().address;
+        ap_set_from_inputs(self.handle(), address, 2, data, "setSecondAxisFromInput");
     }
 
     fn inner_deadzone_get(&self) -> f64 {
@@ -728,14 +685,5 @@ impl qobject::DualAxisDeadzoneModel {
     fn axis2_set(self: Pin<&mut Self>, value: &QVariant) {
         let address = self.rust().address;
         ap_set(self.handle(), address, 2, value, "axis2");
-    }
-
-    fn deadzone_get(&self) -> QString {
-        text_of(&host::base_get(self.handle(), BaseProp::Id))
-    }
-
-    fn deadzone_set(self: Pin<&mut Self>, value: &QString) {
-        let address = self.rust().address;
-        ap_switch(self.handle(), address, &value.to_string(), "deadzone");
     }
 }

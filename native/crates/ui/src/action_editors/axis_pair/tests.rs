@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Golden test: the Merge Axis editor's axis properties and `switch_instance`, step by step,
-//! against the saved answers in `testdata/axis_pair_golden.json`.
+//! Golden test: the Merge Axis editor's axis properties, step by step, against the saved
+//! answers in `testdata/axis_pair_golden.json` (the `switch` steps of the old pick list were
+//! taken out with it, 16 S16).
 
 use super::*;
 use serde_json::Value;
@@ -33,13 +34,12 @@ fn state(e: &AxisPairEditor) -> Value {
 }
 
 #[test]
-fn matches_the_python_model_step_by_step() {
+fn matches_the_saved_answers_step_by_step() {
     let golden: Vec<Value> = serde_json::from_str(GOLDEN).expect("golden");
     let mut steps = 0;
     for sc in &golden {
         let label = sc["name"].as_str().unwrap();
         let mut e = AxisPairEditor::new([ident(&sc["axis1"]), ident(&sc["axis2"])]);
-        let here = ident(&sc["here"]);
         for (n, (step, want)) in sc["steps"]
             .as_array()
             .unwrap()
@@ -58,13 +58,6 @@ fn matches_the_python_model_step_by_step() {
                     }
                 }
                 "set" => e.set_axis(step[1].as_u64().unwrap() as usize, ident(&step[2])),
-                "switch" => e.switch_instance(
-                    step[1].as_str().unwrap(),
-                    step[2].as_bool().unwrap(),
-                    step[3].as_bool().unwrap(),
-                    &here,
-                    0,
-                ),
                 other => panic!("unknown op {other}"),
             };
             let effects: Vec<String> = o.effects.iter().map(Effect::text).collect();

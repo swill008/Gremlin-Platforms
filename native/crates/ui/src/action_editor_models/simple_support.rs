@@ -15,20 +15,6 @@ pub(super) fn val_of(v: &Value) -> Option<Val> {
         Value::Number(n) if !n.is_f64() => Val::I(n.as_i64()?),
         Value::Number(n) => Val::F(n.as_f64()?),
         Value::String(t) => Val::S(t.clone()),
-        Value::Array(items) if items.iter().all(Value::is_array) && !items.is_empty() => Val::LL(
-            items
-                .iter()
-                .map(|l| {
-                    l.as_array()
-                        .map(|ids| {
-                            ids.iter()
-                                .map(|id| id.as_str().unwrap_or_default().to_owned())
-                                .collect()
-                        })
-                        .unwrap_or_default()
-                })
-                .collect(),
-        ),
         Value::Array(items) => Val::L(
             items
                 .iter()
@@ -48,7 +34,6 @@ pub(super) fn val_json(v: &Val) -> Value {
         Val::S(x) => json!(x),
         Val::B(x) => json!(x),
         Val::L(x) => json!(x),
-        Val::LL(x) => json!(x),
     }
 }
 
@@ -84,10 +69,8 @@ pub(super) fn simple_run<T>(
         }
     };
     // An editor whose binding is gone reads no fields.
-    let (found, first_mode, enumeration_index) = state.map_or_else(
-        || (Map::new(), String::new(), 0),
-        |s| (s.fields, s.first_mode, s.enumeration_index),
-    );
+    let (found, first_mode) =
+        state.map_or_else(|| (Map::new(), String::new()), |s| (s.fields, s.first_mode));
     let mut data = std::collections::BTreeMap::new();
     for (field, value) in &found {
         if let Some(v) = val_of(value) {
@@ -96,7 +79,6 @@ pub(super) fn simple_run<T>(
     }
     let mut editor = SimpleEditor::new(spec, data);
     editor.first_mode = first_mode;
-    editor.enumeration_index = enumeration_index;
     let before = editor.data().clone();
     let outcome = f(&mut editor);
     let mut changed = Map::new();
@@ -182,11 +164,6 @@ pub(super) fn val_list(v: Option<Val>) -> QList<QVariant> {
                 list.append(QVariant::from(&QString::from(item.as_str())));
             }
         }
-        Some(Val::LL(items)) => {
-            for item in items {
-                list.append(variant_of(&json!(item)));
-            }
-        }
         _ => {}
     }
     list
@@ -209,21 +186,12 @@ pub(super) fn simple_graph(handle: Handle, name: &str) -> QList<QVariant> {
 }
 
 /// A setter changed the data: for each of `signals`, the program's notice and then the
-/// signal, in the setter's order; then `inputItemChanged(row)` when there is a row.
-pub(super) fn setter_changed(
-    handle: Handle,
-    address: usize,
-    what: &str,
-    signals: &[&'static str],
-    row: Option<i64>,
-) {
+/// signal, in the setter's order.
+pub(super) fn setter_changed(handle: Handle, address: usize, what: &str, signals: &[&'static str]) {
     let mut effects = Vec::new();
     for &signal in signals {
         effects.push(Effect::ActionsChanged);
         effects.push(Effect::Signal(signal));
-    }
-    if let Some(row) = row {
-        effects.push(Effect::ItemChanged(row));
     }
     let outcome: Outcome = Outcome {
         effects,

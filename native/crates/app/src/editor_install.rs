@@ -15,7 +15,7 @@ use gremlin_core::clock::Clock;
 use gremlin_core::config::Config;
 use gremlin_core::event::UUID_LOGICAL_DEVICE;
 use gremlin_core::modules::UUID_OSC;
-use gremlin_core::notices::{Notice, NoticeHub, Origin};
+use gremlin_core::notices::NoticeHub;
 use gremlin_core::owners::{ConfigOwner, ModuleStoreOwner, OscFilesOwner};
 use gremlin_core::wiring::KeyService;
 
@@ -51,25 +51,12 @@ pub(crate) struct EditorInstallParts<'a> {
 /// What [`install_program`] keeps for [`close`].
 static INSTALLED: Mutex<Option<InstalledEditors>> = Mutex::new(None);
 
-/// The signal `QTimer.singleShot(0, lambda: signal.<name>.emit(arg))` emits: the editors ask
-/// for `inputItemChanged(int)` only.
-fn later_notice(name: &str, arg: i64) -> Option<Notice> {
-    match name {
-        "inputItemChanged" => i32::try_from(arg).ok().map(Notice::InputItemChanged),
-        _ => None,
-    }
-}
-
-/// `QTimer.singleShot(0, ...)` then the signal's emit: the notice goes out at the main
-/// thread's next turn, after the slot that asked has returned.
-fn later(hub: Arc<dyn NoticeHub>) -> LaterFn {
-    Arc::new(move |name, arg| {
-        let Some(notice) = later_notice(name, arg) else {
-            ::log::error!(target: "system", "An editor asked for the unknown signal '{name}'");
-            return;
-        };
-        let hub = Arc::clone(&hub);
-        gremlin_ui::main_thread_qt::next_turn(Box::new(move || hub.send(notice, Origin::Rust)));
+/// `QTimer.singleShot(0, ...)` then the signal's emit. No editor asks for one now (a box draft
+/// has no input row to redraw, so `inputItemChanged` is gone, 05 S21): a name that arrives is
+/// logged.
+fn later(_hub: Arc<dyn NoticeHub>) -> LaterFn {
+    Arc::new(move |name, _arg| {
+        ::log::error!(target: "system", "An editor asked for the unknown signal '{name}'");
     })
 }
 

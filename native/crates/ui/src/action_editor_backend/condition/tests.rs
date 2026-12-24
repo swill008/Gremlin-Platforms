@@ -12,18 +12,13 @@ use std::sync::{Arc, Mutex};
 
 use serde_json::{json, Map, Value};
 
-use gremlin_core::profile_model::library_ops::ItemRef;
-use gremlin_core::profile_model::{InputKey, ProfileModel};
+use gremlin_core::profile_model::{DraftId, ProfileModel};
 use gremlin_core::profile_xml::Element;
 
 use super::*;
 use crate::action_editor_backend::tests::{golden_call, FakeWorld};
-use crate::profile_qml::bindings::BindingAt;
 use crate::profile_qml::fake::{self, FakePort};
 use crate::profile_qml::with_open;
-
-/// The binding model's parent's enumeration index in the generator.
-const ENUMERATION_INDEX: i64 = 5;
 
 // ---- the recorded JSON and the typed answers ----------------------------------------
 
@@ -271,7 +266,6 @@ fn golden(
     args: Vec<Value>,
 ) -> Option<Result<Value, EditorError>> {
     let int = |i: usize| args.get(i).and_then(Value::as_i64).unwrap_or(0);
-    let edits = |i: usize| args.get(i).and_then(Value::as_u64).unwrap_or(0);
     let states = |v: &Value| -> Vec<State> {
         v["states"]
             .as_array()
@@ -310,19 +304,19 @@ fn golden(
             let cj = args.get(1).cloned().unwrap_or(Value::Null);
             let comparator = cj.get("comparator").and_then(cmp_of);
             on(backend, handle, |cx, c| {
-                c.apply(cx, int(0), comparator.as_ref(), &states(&cj), edits(2))
+                c.apply(cx, int(0), comparator.as_ref(), &states(&cj))
                     .map(|()| Value::Null)
             })
         }
         "cond_apply_cmp" => {
             let comparator = cmp_of(args.get(1)?)?;
             on(backend, handle, |cx, c| {
-                c.apply_comparator(cx, int(0), &comparator, edits(2))
+                c.apply_comparator(cx, int(0), &comparator)
                     .map(|()| Value::Null)
             })
         }
         "cond_set_operator" => on(backend, handle, |cx, c| {
-            c.set_operator(cx, int(0), edits(1)).map(|()| Value::Null)
+            c.set_operator(cx, int(0)).map(|()| Value::Null)
         }),
         "cond_append" => {
             let kind = Kind::from_name(args.first()?.as_str()?)?;
@@ -331,16 +325,16 @@ fn golden(
                 kind,
                 comparator: cj.get("comparator").and_then(cmp_of),
                 states: states(&cj),
+                modes: Vec::new(),
             };
             on(backend, handle, |cx, c| {
-                c.append(cx, &cond, edits(2)).map(|key| json!(key))
+                c.append(cx, &cond).map(|key| json!(key))
             })
         }
-        "cond_note" => on(backend, handle, |cx, c| {
-            c.note(cx, edits(0)).map(|()| Value::Null)
-        }),
+        // A draft counts no edits (05 S21): the recorded counted-edit notes do nothing.
+        "cond_note" => Ok(Value::Null),
         "cond_remove" => on(backend, handle, |cx, c| {
-            c.remove(cx, int(0), edits(1)).map(|key| json!(key))
+            c.remove(cx, int(0)).map(|key| json!(key))
         }),
         "cond_created" => {
             let address = u64::try_from(int(1)).unwrap_or(0);
@@ -409,23 +403,29 @@ fn xml_of(action: &Element) -> Value {
     Value::Array(found)
 }
 
-/// The binding whose root action is `root`.
-fn binding_at(model: &ProfileModel, root: &str) -> BindingAt {
-    let input = model
-        .inputs()
-        .find(|i| i.bindings.iter().any(|b| b.root_action == root))
-        .expect("the binding's input");
-    BindingAt {
-        item: ItemRef::Input(InputKey::of(input)),
-        root: root.to_owned(),
-    }
+/// Opens the settings draft of the file's one Condition box (the old binding's `condition`
+/// node) and the editor of that draft (05 S21): the draft's number and the editor's handle.
+fn open_the_condition(backend: &RustEditorBackend, port: &FakePort) -> (DraftId, Handle) {
+    let draft = with_open(port, |m: &mut ProfileModel| {
+        let id = m
+            .library()
+            .iter()
+            .find(|a| a.attribute("type") == Some("condition"))
+            .and_then(|a| a.attribute("id"))
+            .expect("the file's Condition box")
+            .to_owned();
+        m.open_box_draft(&id).expect("the draft opens")
+    })
+    .expect("the open profile");
+    let handle = backend.open_box_editor(draft).expect("the draft's editor");
+    (draft, handle)
 }
 
 /// Every recorded call answers as the old program's did (or raises the same), notes the same
 /// edits, tells the program the same and leaves the conditions' XML as the old program's `to_xml`
 /// wrote them.
 #[test]
-fn the_condition_calls_answer_and_write_as_python() {
+fn the_condition_calls_answer_and_write_as_the_saved_answers_say() {
     let golden_text = include_str!("../testdata/condition.json");
     let expected: Value = serde_json::from_str(golden_text).unwrap();
     let mut model = fake::load("actions_all.xml");
@@ -438,22 +438,13 @@ fn the_condition_calls_answer_and_write_as_python() {
     });
     let backend = RustEditorBackend::new(port.clone(), world);
     register(&backend, Arc::new(FakeEnv::from_golden(&expected)));
-    let mut handles: HashMap<String, Handle> = HashMap::new();
+    let (draft, handle) = open_the_condition(&backend, &port);
     let mut calls = 0;
     for binding in expected["bindings"].as_array().unwrap() {
-        let root = binding["root"].as_str().unwrap();
-        let at = with_open(&*port, |m| binding_at(m, root)).unwrap();
         for (i, step) in binding["steps"].as_array().unwrap().iter().enumerate() {
             let who = step["who"].as_str().unwrap().to_owned();
             let name = step["name"].as_str().unwrap();
             let what = format!("{who} step {i} {name} {}", step["args"]);
-            let node: usize = who.rsplit('#').next().unwrap().parse().unwrap();
-            let handle = *handles.entry(who.clone()).or_insert_with(|| {
-                backend
-                    .open_editor(&at, node, ENUMERATION_INDEX)
-                    .unwrap_or_else(|| panic!("{what}: no node"))
-            });
-            let action = backend.record(handle).unwrap().action;
             let counts = || with_open(&*port, |m| (m.edit_count(), m.own_edit_count())).unwrap();
             let before = counts();
             let args = step["args"].as_array().unwrap().clone();
@@ -466,24 +457,16 @@ fn the_condition_calls_answer_and_write_as_python() {
                 // Arguments no typed call takes: the old program raised for them.
                 None => assert!(step.get("error").is_some(), "{what}: Python answered"),
             }
-            let after = counts();
-            assert_eq!(
-                after.0 - before.0,
-                step["edits"].as_u64().unwrap(),
-                "{what}: edits"
-            );
-            assert_eq!(
-                after.1 - before.1,
-                step["edits"].as_u64().unwrap(),
-                "{what}: own edits"
-            );
+            // The editor writes the draft's settings: nothing counts as an edit until OK (05 S21,
+            // S24), whatever the old program counted for the call.
+            assert_eq!(counts(), before, "{what}: edits");
             let log: Vec<String> = port
                 .take()
                 .into_iter()
                 .filter(|l| !l.starts_with("redrawn:"))
                 .collect();
             assert_eq!(json!(log), step["log"], "{what}: log");
-            let xml = with_open(&*port, |m| xml_of(m.action(&action).unwrap())).unwrap();
+            let xml = with_open(&*port, |m| xml_of(m.draft_settings(draft).unwrap())).unwrap();
             assert_eq!(xml, step["xml"], "{what}: xml");
             calls += 1;
         }
@@ -512,25 +495,13 @@ fn rig() -> Rig {
     let backend = RustEditorBackend::new(port.clone(), world);
     let env = Arc::new(FakeEnv::quiet());
     let calls = register(&backend, env.clone());
-    let golden: Value = serde_json::from_str(include_str!("../testdata/condition.json")).unwrap();
-    let root = golden["bindings"][0]["root"].as_str().unwrap().to_owned();
-    let at = with_open(&*port, |m: &mut ProfileModel| binding_at(m, &root)).unwrap();
-    let mut handle = None;
-    for node in 0..20 {
-        let Some(h) = backend.open_editor(&at, node, ENUMERATION_INDEX) else {
-            break;
-        };
-        if backend.record(h).unwrap().tag == "condition" {
-            handle = Some(h);
-            break;
-        }
-    }
+    let (_draft, handle) = open_the_condition(&backend, &port);
     Rig {
         backend,
         calls,
         env,
         port,
-        handle: handle.expect("the Condition editor"),
+        handle,
     }
 }
 
@@ -633,4 +604,149 @@ fn the_watchers_follow_a_condition_while_its_editor_is_open() {
     r.backend.close_editor(r.handle);
     assert!(r.env.seen.lock().unwrap().is_empty());
     assert!(lock(&r.calls.state).get(&r.handle).is_none());
+}
+
+// ---- the mode test (16 S41-S46; 05 S195) -----------------------------------------------
+
+/// The `<condition>` elements of the draft's settings that are mode tests, as their mode lists.
+fn mode_tests(port: &FakePort, draft: DraftId) -> Vec<Vec<String>> {
+    with_open(port, |m: &mut ProfileModel| {
+        m.draft_settings(draft)
+            .expect("the draft")
+            .elements()
+            .filter(|e| gremlin_actions::condition::mode_test::is_mode_test(e))
+            .map(gremlin_actions::condition::mode_test::modes_of)
+            .collect()
+    })
+    .expect("the open profile")
+}
+
+fn mode_cond(modes: &[&str]) -> Cond {
+    Cond {
+        kind: Kind::Mode,
+        comparator: None,
+        states: Vec::new(),
+        modes: modes.iter().map(|m| (*m).to_owned()).collect(),
+    }
+}
+
+/// 16 S45: a new mode test starts on the mode the dialog names, else the mode of the input of
+/// the first start that reaches the box, else the box's own lane; it is written with
+/// `current_mode` and `<modes>` (3.1). Fails on the old code: no mode kind, no `default_mode`.
+#[test]
+fn a_new_mode_test_starts_on_the_editors_mode() {
+    // A box reached from the file's input starts on that input's mode.
+    let r = rig();
+    let record = r.backend.record(r.handle).unwrap();
+    let want = with_open(&*r.port, |m: &mut ProfileModel| {
+        m.item_input(&record.item).map(|i| i.mode.clone())
+    })
+    .unwrap()
+    .expect("a start reaches the box");
+    assert_eq!(r.on(|cx, c| c.default_mode(cx)).unwrap(), want);
+    let draft = record.draft().expect("a box draft");
+    r.on(|cx, c| c.append(cx, &mode_cond(&[want.as_str()])))
+        .unwrap();
+    assert_eq!(mode_tests(&r.port, draft), vec![vec![want]]);
+
+    // A box alone in the lane of mode Combat starts on Combat.
+    let mut model = fake::load("actions_all.xml");
+    model.set_rules(Some(Arc::new(gremlin_actions::validity::rules())));
+    let lone = model
+        .add_box(
+            "condition",
+            gremlin_core::event::InputType::JoystickButton,
+            gremlin_core::flow::Lane {
+                mode: "Combat".to_owned(),
+                binding: None,
+            },
+            None,
+            &gremlin_core::profile_model::CreateEnv::default(),
+        )
+        .expect("a box in the Combat lane");
+    let port = Arc::new(FakePort::new(Some(model)));
+    let world = Arc::new(FakeWorld {
+        port: Arc::clone(&port),
+        facts: json!({}),
+        trace_on: Mutex::new(false),
+    });
+    let backend = RustEditorBackend::new(port.clone(), world);
+    let calls = register(&backend, Arc::new(FakeEnv::quiet()));
+    let draft = with_open(&*port, |m: &mut ProfileModel| m.open_box_draft(&lone))
+        .unwrap()
+        .expect("the draft opens");
+    let handle = backend.open_box_editor(draft).expect("the editor");
+    let mode = backend
+        .on_editor(handle, |cx| calls.default_mode(cx))
+        .unwrap()
+        .expect("the binding is there");
+    assert_eq!(mode, "Combat");
+}
+
+/// 05 S195: a mode test is one more `<condition>` after the others, joined by the operator
+/// they share; its modes read back as written and changes of the list are written. Fails on the
+/// old code (no mode kind).
+#[test]
+fn a_mode_test_round_trips_and_joins_with_all_and_any() {
+    let r = rig();
+    let draft = r
+        .backend
+        .record(r.handle)
+        .unwrap()
+        .draft()
+        .expect("a draft");
+    let before = r.on(|cx, c| c.list(cx)).unwrap();
+    let key = r
+        .on(|cx, c| c.append(cx, &mode_cond(&["Default", "Combat"])))
+        .unwrap();
+    let list = r.on(|cx, c| c.list(cx)).unwrap();
+    assert_eq!(list.conds.len(), before.conds.len() + 1);
+    let last = list.conds.last().unwrap();
+    assert_eq!((last.key, last.cond.kind), (key, Kind::Mode));
+    assert_eq!(last.cond.modes, ["Default", "Combat"]);
+    assert_eq!(last.comparator_key, 0);
+    // The operator is the list's: unchanged by the new test, and changed for all tests at once.
+    assert_eq!(list.op, before.op);
+    r.on(|cx, c| c.set_operator(cx, 2)).unwrap();
+    assert_eq!(r.on(|cx, c| c.list(cx)).unwrap().op, 2);
+    // A mode taken out and one put in.
+    r.on(|cx, c| c.apply_modes(cx, key, &["Combat".to_owned(), "Landing".to_owned()]))
+        .unwrap();
+    assert_eq!(mode_tests(&r.port, draft), vec![vec!["Combat", "Landing"]]);
+    let one = r.on(|cx, c| c.one(cx, key)).unwrap().expect("the test");
+    assert_eq!(one.1.cond.modes, ["Combat", "Landing"]);
+    // An empty list stays written (the test is unfinished, not gone).
+    r.on(|cx, c| c.apply_modes(cx, key, &[])).unwrap();
+    assert_eq!(mode_tests(&r.port, draft), vec![Vec::<String>::new()]);
+    // The profile's modes are the check boxes of the row, in Manage Modes' order.
+    let all = r.on(|cx, c| c.all_modes(cx)).unwrap();
+    assert!(all.iter().any(|m| m == "Combat"));
+}
+
+/// 16 S129: the Condition's editor holds only its settings: no child list, no root, no tree
+/// calls in its replay or in its model's bridge. Fails on the old code (the replay recorded
+/// `get_actions`, `compatible_inputs` and the root's calls).
+#[test]
+fn the_condition_editor_has_no_child_list_calls() {
+    let golden = include_str!("../testdata/condition.json");
+    for gone in [
+        "get_actions",
+        "compatible_inputs",
+        "sequenceIndex",
+        "rootActionId",
+        "lastInContainer",
+    ] {
+        assert!(!golden.contains(gone), "the replay still has {gone}");
+    }
+    let bridge = include_str!("../../action_editor_condition_model_bridge.rs");
+    for gone in [
+        "get_actions",
+        "append_action",
+        "drop_action",
+        "remove_action",
+        "root_action_id",
+        "compatible_actions",
+    ] {
+        assert!(!bridge.contains(gone), "the bridge still has {gone}");
+    }
 }

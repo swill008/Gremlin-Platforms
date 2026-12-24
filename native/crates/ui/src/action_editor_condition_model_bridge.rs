@@ -7,8 +7,8 @@
 use super::{
     ConditionModelRust, CurrentInputConditionModelRust, DirectionComparatorModelRust,
     HatDirectionsRust, JoystickConditionModelRust, KeyboardConditionModelRust,
-    LogicalDeviceConditionModelRust, PressedComparatorModelRust, RangeComparatorModelRust,
-    VJoyConditionModelRust,
+    LogicalDeviceConditionModelRust, ModeConditionModelRust, PressedComparatorModelRust,
+    RangeComparatorModelRust, VJoyConditionModelRust,
 };
 
 #[cxx_qt::bridge]
@@ -93,6 +93,7 @@ pub mod qobject {
         #[qproperty(QVariant, comparator, READ = comparator_get, NOTIFY = comparator_changed)]
         #[qproperty(QString, condition_type, cxx_name = "conditionType", READ = condition_type_get, NOTIFY = condition_type_changed)]
         #[qproperty(QList_QVariant, states, READ = states_get, NOTIFY = states_changed)]
+        #[qproperty(QStringList, comparator_kinds, cxx_name = "comparatorKinds", READ = comparator_kinds_get, NOTIFY = comparator_changed)]
         type CurrentInputConditionModel = super::CurrentInputConditionModelRust;
 
         #[qsignal]
@@ -109,6 +110,13 @@ pub mod qobject {
         fn states_get(self: &CurrentInputConditionModel) -> QList_QVariant;
         /// Its editor's record and its condition; set once by the factory.
         fn set_ref(self: Pin<&mut CurrentInputConditionModel>, handle: u64, key: i64);
+        /// The test kinds it offers: its box's input type's, or all three for a box nothing
+        /// reaches (`range`, `pressed`, `direction`).
+        fn comparator_kinds_get(self: &CurrentInputConditionModel) -> QStringList;
+        /// Its test becomes one of `comparatorKinds`.
+        #[qinvokable]
+        #[cxx_name = "setComparatorKind"]
+        fn set_comparator_kind(self: Pin<&mut CurrentInputConditionModel>, name: &QString);
         /// Device names changed (a Joystick condition's editor follows them).
         #[qinvokable]
         fn follow_names(self: Pin<&mut CurrentInputConditionModel>);
@@ -269,6 +277,29 @@ pub mod qobject {
         fn hat_north_west_set(self: Pin<&mut HatDirections>, value: bool);
         /// Its condition's record and the comparator's number; set once by the factory.
         fn set_ref(self: Pin<&mut HatDirections>, handle: u64, key: i64);
+
+        /// A mode test (16 S41, S45): "current mode is" any of the listed modes.
+        #[qobject]
+        #[qproperty(QString, condition_type, cxx_name = "conditionType", READ = condition_type_get, CONSTANT)]
+        #[qproperty(bool, is_valid, cxx_name = "isValid", READ = is_valid_get, NOTIFY = modes_changed)]
+        #[qproperty(QStringList, modes, cxx_name = "modes", READ = modes_get, NOTIFY = modes_changed)]
+        #[qproperty(QStringList, all_modes, cxx_name = "allModes", READ = all_modes_get, NOTIFY = modes_changed)]
+        type ModeConditionModel = super::ModeConditionModelRust;
+
+        #[qsignal]
+        #[cxx_name = "modesChanged"]
+        fn modes_changed(self: Pin<&mut ModeConditionModel>);
+
+        fn condition_type_get(self: &ModeConditionModel) -> QString;
+        fn is_valid_get(self: &ModeConditionModel) -> bool;
+        fn modes_get(self: &ModeConditionModel) -> QStringList;
+        fn all_modes_get(self: &ModeConditionModel) -> QStringList;
+        /// Its editor's record and its condition; set once by the factory.
+        fn set_ref(self: Pin<&mut ModeConditionModel>, handle: u64, key: i64);
+        /// Adds the mode to the test or takes it out.
+        #[qinvokable]
+        #[cxx_name = "setMode"]
+        fn set_mode(self: Pin<&mut ModeConditionModel>, name: &QString, on: bool);
         // END CONDITION OBJECTS
         // BEGIN EDITOR ConditionModel
         #[qobject]
@@ -287,12 +318,8 @@ pub mod qobject {
         #[qproperty(QString, shared_with, cxx_name = "sharedWith", READ = shared_with_get, NOTIFY = action_changed)]
         #[qproperty(bool, is_valid, cxx_name = "isValid", READ = is_valid_get, NOTIFY = action_changed)]
         #[qproperty(QString, id, READ = id_get, NOTIFY = action_changed)]
-        #[qproperty(i32, sequence_index, cxx_name = "sequenceIndex", READ = sequence_index_get, NOTIFY = action_changed)]
-        #[qproperty(QString, root_action_id, cxx_name = "rootActionId", READ = root_action_id_get, NOTIFY = action_changed)]
-        #[qproperty(bool, last_in_container, cxx_name = "lastInContainer", READ = last_in_container_get, NOTIFY = action_changed)]
         #[qproperty(bool, can_change_activation, cxx_name = "canChangeActivation", READ = can_change_activation_get, CONSTANT)]
         #[qproperty(QString, action_behavior, cxx_name = "actionBehavior", READ = action_behavior_get, NOTIFY = action_changed)]
-        #[qproperty(QStringList, compatible_actions, cxx_name = "compatibleActions", READ = compatible_actions_get, NOTIFY = action_changed)]
         #[qproperty(QString, action_label, cxx_name = "actionLabel", READ = action_label_get, WRITE = action_label_set, NOTIFY = action_changed)]
         #[qproperty(bool, activate_on_press, cxx_name = "activateOnPress", READ = activate_on_press_get, WRITE = activate_on_press_set, NOTIFY = action_changed)]
         #[qproperty(bool, activate_on_release, cxx_name = "activateOnRelease", READ = activate_on_release_get, WRITE = activate_on_release_set, NOTIFY = action_changed)]
@@ -317,17 +344,9 @@ pub mod qobject {
 
         fn id_get(self: &ConditionModel) -> QString;
 
-        fn sequence_index_get(self: &ConditionModel) -> i32;
-
-        fn root_action_id_get(self: &ConditionModel) -> QString;
-
-        fn last_in_container_get(self: &ConditionModel) -> bool;
-
         fn can_change_activation_get(self: &ConditionModel) -> bool;
 
         fn action_behavior_get(self: &ConditionModel) -> QString;
-
-        fn compatible_actions_get(self: &ConditionModel) -> QStringList;
 
         fn action_label_get(self: &ConditionModel) -> QString;
         fn action_label_set(self: Pin<&mut ConditionModel>, value: &QString);
@@ -337,22 +356,6 @@ pub mod qobject {
 
         fn activate_on_release_get(self: &ConditionModel) -> bool;
         fn activate_on_release_set(self: Pin<&mut ConditionModel>, value: bool);
-
-        /// The child editors in the container `selector`.
-        #[qinvokable]
-        fn get_actions(self: &ConditionModel, selector: &QString) -> QList_QVariant;
-
-        /// Adds a new action to the end of the container.
-        #[qinvokable]
-        fn append_action(self: Pin<&mut ConditionModel>, action_name: &QString, selector: &QString);
-
-        /// Handles dropping an action on another.
-        #[qinvokable]
-        fn drop_action(self: Pin<&mut ConditionModel>, source: i32, target: i32, method: &QString);
-
-        /// Removes the action with that sequence index.
-        #[qinvokable]
-        fn remove_action(self: Pin<&mut ConditionModel>, index: i32);
 
         /// The binding's `behaviorChanged`.
         #[qinvokable]
@@ -383,9 +386,11 @@ pub mod qobject {
         fn logical_operator_get(self: &ConditionModel) -> QString;
         fn logical_operator_set(self: Pin<&mut ConditionModel>, value: &QString);
 
+        /// Adds a test of kind `a0`; `mode` is the mode a new mode test starts on ("" = the
+        /// box's own, 16 S45).
         #[qinvokable]
         #[cxx_name = "addCondition"]
-        fn add_condition(self: Pin<&mut ConditionModel>, a0: i32);
+        fn add_condition(self: Pin<&mut ConditionModel>, a0: i32, mode: &QString);
 
         #[qinvokable]
         #[cxx_name = "removeCondition"]

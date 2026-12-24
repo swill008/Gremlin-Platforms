@@ -4,10 +4,9 @@
 
 use serde_json::json;
 
-use gremlin_core::profile_model::{InputKey, ItemRef};
+use gremlin_core::profile_model::{DraftId, ItemRef};
 use gremlin_ui::action_editor_backend::rest_world::PickerFacts;
 use gremlin_ui::action_editor_backend::Record;
-use gremlin_ui::profile_qml::bindings::BindingAt;
 
 use super::*;
 use crate::editor_worlds::objects::FakeObjects;
@@ -25,16 +24,8 @@ fn record(handle: Handle) -> Record {
     Record {
         handle,
         tag: "map-to-logical-device".to_owned(),
-        at: BindingAt {
-            item: ItemRef::Input(InputKey::new("x", InputType::JoystickButton, 1, "Default")),
-            root: "root".to_owned(),
-        },
-        node: 0,
-        parent: None,
+        item: ItemRef::Draft(DraftId::from_number(1)),
         action: "a".to_owned(),
-        enumeration_index: 0,
-        pending: None,
-        released: Vec::new(),
     }
 }
 

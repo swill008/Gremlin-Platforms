@@ -4,11 +4,11 @@
 //! module) and the fake Qt objects: events travel the real path (driver queue, pump, the
 //! modules' claim gate, the module feed).
 
-use gremlin_core::profile_model::{InputKey, ItemRef};
+use gremlin_core::flow::{Lane, OUT};
+use gremlin_core::profile_model::{CreateEnv, InputKey, ItemRef};
 use gremlin_drivers::events::{INPUT_AXIS, INPUT_BUTTON};
 use gremlin_drivers::fakes::{stick_axis_raw, stick_guid};
 use gremlin_ui::action_editor_backend::Record;
-use gremlin_ui::profile_qml::bindings::BindingAt;
 
 use super::*;
 use crate::editor_worlds::testkit::{kit, FakePort, Kit};
@@ -18,16 +18,8 @@ fn record(handle: Handle, item: ItemRef) -> Record {
     Record {
         handle,
         tag: "response-curve".to_owned(),
-        at: BindingAt {
-            item,
-            root: "root".to_owned(),
-        },
-        node: 0,
-        parent: None,
+        item,
         action: String::new(),
-        enumeration_index: 0,
-        pending: None,
-        released: Vec::new(),
     }
 }
 
@@ -55,10 +47,28 @@ fn world(tag: &str) -> World {
     World { port, kit, curve }
 }
 
+/// The settings draft of one box that every start of `controls` (kind, number) reaches, in
+/// that order (the box's input is the first start's, 16 S6).
+fn reached_by(w: &World, controls: &[(InputType, i64)]) -> ItemRef {
+    let mut model = w.port.model.lock().unwrap();
+    let lane = Lane {
+        mode: "Default".to_owned(),
+        binding: None,
+    };
+    let kind = controls.first().map_or(InputType::JoystickButton, |c| c.0);
+    let made = model
+        .add_box("description", kind, lane, None, &CreateEnv::default())
+        .unwrap();
+    for &(kind, id) in controls {
+        let key = InputKey::new(&guid_text(&stick_guid()), kind, id, "Default");
+        let start = model.add_start(&key, kind).unwrap();
+        model.connect(&start, OUT, &made).unwrap();
+    }
+    ItemRef::Draft(model.open_box_draft(&made).unwrap())
+}
+
 fn input(w: &World, kind: InputType, id: i64) -> ItemRef {
-    let key = InputKey::new(&guid_text(&stick_guid()), kind, id, "Default");
-    w.port.model.lock().unwrap().add_binding(&key);
-    ItemRef::Input(key)
+    reached_by(w, &[(kind, id)])
 }
 
 /// One axis value through the driver's queue, the pump and the claim gate.
@@ -141,5 +151,49 @@ fn a_let_go_editor_hears_no_more_and_a_second_connect_does_not_double() {
     w.curve.disconnect_feed(5);
     send(&w, 2, -0.5);
     assert_eq!(w.kit.objects.posted_count(), 0);
+    w.kit.finish();
+}
+
+// A box draft has no input of its own: it listens to the axis of the first start that reaches
+// it (16 S6). Fails on the old code, which read `model.draft(..).item()`.
+#[test]
+fn the_response_curve_editor_of_a_box_draft_follows_the_first_start_axis() {
+    let w = world("curve-first-start");
+    // The first start is axis 2 (claimed); axis 1 reaches the box too and is not heard.
+    let item = reached_by(
+        &w,
+        &[(InputType::JoystickAxis, 2), (InputType::JoystickAxis, 1)],
+    );
+    w.curve.connect_feed(&record(5, item));
+    send(&w, 1, 0.75);
+    w.kit.objects.run_posted();
+    assert!(w.kit.objects.live().is_empty());
+    send(&w, 2, 0.25);
+    w.kit.objects.run_posted();
+    let live = w.kit.objects.live();
+    assert_eq!(live.len(), 1);
+    assert_eq!(live[0].0, 5);
+    // A box with no start reaching it has no axis: it listens to nothing.
+    let lone = {
+        let mut model = w.port.model.lock().unwrap();
+        let lane = Lane {
+            mode: "Default".to_owned(),
+            binding: None,
+        };
+        let made = model
+            .add_box(
+                "description",
+                InputType::JoystickAxis,
+                lane,
+                None,
+                &CreateEnv::default(),
+            )
+            .unwrap();
+        ItemRef::Draft(model.open_box_draft(&made).unwrap())
+    };
+    w.curve.connect_feed(&record(6, lone));
+    send(&w, 2, -0.5);
+    w.kit.objects.run_posted();
+    assert!(w.kit.objects.live().iter().all(|(handle, _)| *handle != 6));
     w.kit.finish();
 }

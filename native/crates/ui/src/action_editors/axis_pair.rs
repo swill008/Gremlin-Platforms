@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The axis half of Merge Axis and Dual Axis Deadzone (`AxisView`, `switch_instance`, and the
-//! two models' axis properties): the QML view of each
-//! axis, setting an axis, and switching to another instance of the action. The label,
-//! operation and dead zone limits are `simple.rs`.
+//! The axis half of Merge Axis and Dual Axis Deadzone (`AxisView` and the two models' axis
+//! properties): the QML view of each axis and setting an axis. Each new Merge Axis or Dual
+//! Axis Deadzone is its own box (16 S16): there is no switching to another instance. The
+//! label, operation and dead zone limits are `simple.rs`.
 
 use super::{Effect, Outcome};
 
@@ -80,54 +80,6 @@ impl AxisPairEditor {
             self.out.push(Effect::EditNoted);
             self.out.push(Effect::ActionsChanged);
             self.out.push(Effect::Signal("modelChanged"));
-        }
-        Outcome {
-            effects: std::mem::take(&mut self.out),
-            result: Ok(()),
-        }
-    }
-
-    /// `switch_instance(model, uuid_str, axes)`: shows another instance in this one's place.
-    /// `same` is whether `uuid_str` is this action's id (nothing happens); `used_elsewhere`
-    /// is `library.used_elsewhere(data, item)`; `here` is the edited input as an axis.
-    pub fn switch_instance(
-        &mut self,
-        uuid_str: &str,
-        same: bool,
-        used_elsewhere: bool,
-        here: &AxisId,
-        sequence_index: i64,
-    ) -> Outcome {
-        self.out.clear();
-        if !same {
-            self.out
-                .push(Effect::Backend("library.used_elsewhere", String::new()));
-            // This input comes off the instance left behind, unless another input uses it.
-            if !used_elsewhere {
-                for axis in &mut self.axes {
-                    if axis == here {
-                        // An axis already empty set to empty again is not an edit.
-                        if *axis != AxisId::default() {
-                            self.out.push(Effect::EditNoted);
-                        }
-                        *axis = AxisId::default();
-                    }
-                }
-            }
-            self.out
-                .push(Effect::Backend("library.get_action", uuid_str.to_owned()));
-            self.out
-                .push(Effect::Backend("library.adopt", String::new()));
-            self.out.push(Effect::Backend(
-                "binding.append_action",
-                sequence_index.to_string(),
-            ));
-            self.out.push(Effect::Backend(
-                "binding.remove_action",
-                sequence_index.to_string(),
-            ));
-            self.out
-                .push(Effect::Backend("binding.rootActionChanged", String::new()));
         }
         Outcome {
             effects: std::mem::take(&mut self.out),

@@ -3,30 +3,25 @@
 //! What Merge Axis and Dual Axis Deadzone's editors share, built once and typed: the two
 //! axes as the
 //! action keeps them and the QML views of them ([`AxisPairCalls::state`], `view_write`,
-//! `view_address`, `axis_of`, `axis_write`), switching to another instance (`switch_facts`;
-//! the lines of the switch rule, `library.used_elsewhere`, `library.get_action`,
-//! `library.adopt`, `binding.append_action`, `binding.remove_action`,
-//! `binding.rootActionChanged`, are still answered by name), "+" (`new_instance`) and the
-//! instance pick list (`pick_list`). The models reach the calls of their editor's action
-//! type through [`AxisPairFamily::of`]. Merge Axis adds its operation list and the label
+//! `view_address`, `axis_of`, `axis_write`). Each new Merge Axis or Dual Axis Deadzone is its
+//! own box (16 S16): there is no instance pick list, no "+" and no switching. The box's
+//! settings are the draft's ([`CallCx::settings`], [`CallCx::write_settings`]). The models
+//! reach the calls of their editor's action type through [`AxisPairFamily::of`]. Merge Axis adds its operation list and the label
 //! and operation table (`merge_axis.rs`); Dual Axis Deadzone's label and limits are table
 //! fields.
 //!
-//! An axis is the action's `axisN-guid` and `axisN-axis` properties. An axis not chosen is
+//! An axis is the box's `axisN-guid` and `axisN-axis` properties. An axis not chosen is
 //! stored as empty properties (not as null values; the invalid action is left out of the
 //! saved file); it reads back as `[null, null, null]`. An input number that is not a whole
 //! number below 2^60 (a UUID of a Logical Device input) crosses to the editor as a number
 //! this module hands out (`_token`): the editor only compares them.
 
-use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
 
 use serde_json::{json, Value};
 
 use gremlin_core::action_write::{first_property, py_uuid, raw_value};
 use gremlin_core::event::InputType;
-use gremlin_core::profile_model::library_ops::ItemRef;
-use gremlin_core::profile_model::ProfileModel;
 use gremlin_core::profile_xml::Element;
 use gremlin_core::pyfloat::PyInt;
 
@@ -35,10 +30,8 @@ use crate::action_editors::axis_pair::AxisId;
 use crate::editor_error::EditorError;
 
 use super::fields::set_property;
-use super::rest_world::{
-    action_of, from_py_enum_name, py_enum_name, IdFields, Identifiers, SelectionLists,
-};
-use super::{display_name, CallCx, RustEditorBackend};
+use super::rest_world::{from_py_enum_name, py_enum_name, IdFields, Identifiers, SelectionLists};
+use super::{CallCx, RustEditorBackend};
 
 const TOKEN_BASE: i64 = 1 << 60;
 
@@ -82,13 +75,8 @@ impl Tokens {
 
 /// The calls of one axis pair action type.
 pub struct AxisPairCalls {
-    tag: &'static str,
     ids: Arc<dyn Identifiers>,
-    lists: Arc<dyn SelectionLists>,
     tokens: Arc<Tokens>,
-    /// The instance `library.get_action` found, until `library.adopt` and
-    /// `binding.append_action` have put it in place.
-    picked: Mutex<HashMap<Handle, String>>,
 }
 
 /// The axes and the views of one axis pair editor (`ap_state`).
@@ -96,20 +84,6 @@ pub struct AxisPairCalls {
 pub struct AxisPairState {
     pub axes: [AxisId; 2],
     pub views: [AxisId; 2],
-}
-
-/// What switching to an instance needs to know (`ap_switch_facts`).
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub enum SwitchFacts {
-    /// The instance is the editor's own action.
-    Same,
-    /// Another instance: whether this action is used elsewhere, the input the editor sits
-    /// on and its node (sequence index).
-    Other {
-        used: bool,
-        here: AxisId,
-        seq: usize,
-    },
 }
 
 /// The axis pair action types' calls, held by the backend.
@@ -150,17 +124,10 @@ pub fn register(
     lists: Arc<dyn SelectionLists>,
 ) {
     let tokens = Arc::new(Tokens::default());
-    let make = |tag| {
-        AxisPairCalls::new(
-            tag,
-            Arc::clone(&ids),
-            Arc::clone(&lists),
-            Arc::clone(&tokens),
-        )
-    };
-    let dual = Arc::new(DualAxisDeadzoneCalls(make("dual-axis-deadzone")));
+    let make = || AxisPairCalls::new(Arc::clone(&ids), Arc::clone(&tokens));
+    let dual = Arc::new(DualAxisDeadzoneCalls(make()));
     let merge = Arc::new(super::merge_axis::MergeAxisCalls::new(
-        make("merge-axis"),
+        make(),
         Arc::clone(&lists),
     ));
     backend.set_family(Arc::new(AxisPairFamily { dual, merge }));
@@ -201,47 +168,9 @@ fn axis_of(action: &Element, n: usize) -> IdFields {
     }
 }
 
-/// The input the editor sits on (`AxisRef(item.device_id, item.input_type, item.input_id)`).
-fn here_of(m: &ProfileModel, item: &ItemRef) -> IdFields {
-    let (guid, kind, id) = match item {
-        ItemRef::Input(key) => (
-            Some(key.device_id.clone()),
-            Some(key.input_type),
-            json!(key.input_id),
-        ),
-        ItemRef::Draft(draft) => match m.draft(*draft) {
-            Some(d) => {
-                let input = d.item();
-                (
-                    py_uuid(&input.device_id),
-                    InputType::from_name(&input.input_type).ok(),
-                    input
-                        .input_id
-                        .trim()
-                        .parse::<i64>()
-                        .map_or(Value::Null, |n| json!(n)),
-                )
-            }
-            None => (None, None, Value::Null),
-        },
-    };
-    IdFields { guid, kind, id }
-}
-
 impl AxisPairCalls {
-    pub fn new(
-        tag: &'static str,
-        ids: Arc<dyn Identifiers>,
-        lists: Arc<dyn SelectionLists>,
-        tokens: Arc<Tokens>,
-    ) -> Self {
-        Self {
-            tag,
-            ids,
-            lists,
-            tokens,
-            picked: Mutex::new(HashMap::new()),
-        }
+    pub fn new(ids: Arc<dyn Identifiers>, tokens: Arc<Tokens>) -> Self {
+        Self { ids, tokens }
     }
 
     /// `_wire`: the axis as the editor holds it.
@@ -297,10 +226,8 @@ impl AxisPairCalls {
     /// `ap_state`: the action's two axes and the editor's two views.
     pub fn state(&self, cx: &CallCx<'_>) -> Result<AxisPairState, EditorError> {
         let handle = cx.record.handle;
-        let axes = cx.with_action(|m, id| {
-            let a = action_of(m, id)?;
-            Ok([axis_of(a, 1), axis_of(a, 2)])
-        })?;
+        let settings = cx.settings()?;
+        let axes = [axis_of(&settings, 1), axis_of(&settings, 2)];
         Ok(AxisPairState {
             axes: [self.wire(&axes[0]), self.wire(&axes[1])],
             views: [self.view_wire(handle, 1), self.view_wire(handle, 2)],
@@ -335,149 +262,10 @@ impl AxisPairCalls {
             .filter(|i| (1..=2).contains(i))
             .ok_or_else(|| EditorError::OutOfRange("tuple index out of range".into()))?;
         let axis = self.axis_of_wire(axis)?;
-        cx.with_action(|m, id| {
-            m.edit_action(id, |a| Self::write_axis(a, idx, &axis));
+        cx.write_settings(|_, a| {
+            Self::write_axis(a, idx, &axis);
             Ok(())
         })
-    }
-
-    /// `ap_new_instance`: always a new one, numbered after the action's name; its id (None
-    /// when none could be made).
-    pub fn new_instance(&self, cx: &CallCx<'_>) -> Result<Option<String>, EditorError> {
-        let env = cx.world().create_env(InputType::JoystickAxis);
-        let at = cx.record.at.clone();
-        let tag = self.tag;
-        cx.with_action(|m, _| {
-            let kind = at
-                .binding(m)
-                .and_then(|b| InputType::from_name(&b.behavior).ok())
-                .ok_or_else(|| EditorError::NoSuchPart("the binding has no behavior".into()))?;
-            let Some(made) = m.create_action(tag, kind, None, false, &env) else {
-                return Ok(None);
-            };
-            let name = display_name(tag);
-            let taken: Vec<String> = m
-                .library()
-                .iter()
-                .filter(|a| a.attribute("type") == Some(tag))
-                .map(|a| gremlin_core::action_write::read_string(a, "label").unwrap_or_default())
-                .collect();
-            let label = (1..)
-                .map(|n| format!("{name} {n}"))
-                .find(|l| !taken.contains(l))
-                .unwrap_or_default();
-            m.edit_action(&made, |a| set_property(a, "label", "string", &label));
-            Ok(Some(made))
-        })
-    }
-
-    /// `ap_pick_list`: the instances the editor offers, by label; the list's address.
-    pub fn pick_list(&self, cx: &CallCx<'_>) -> Result<u64, EditorError> {
-        let tag = self.tag;
-        let (labels, values) = cx.with_action(|m, id| {
-            let ids = m.pick_list(
-                |a| a.attribute("type") == Some(tag),
-                Some(id),
-                Some(&cx.record.at.item),
-            );
-            let mut found: Vec<(String, String)> = ids
-                .into_iter()
-                .map(|i| {
-                    let label = m
-                        .action(&i)
-                        .and_then(|a| gremlin_core::action_write::read_string(a, "label"))
-                        .unwrap_or_default();
-                    (label, i)
-                })
-                .collect();
-            found.sort_by(|a, b| a.0.cmp(&b.0));
-            Ok(found.into_iter().unzip::<String, String, Vec<_>, Vec<_>>())
-        })?;
-        Ok(self
-            .lists
-            .reuse_or_replace(cx.record.handle, "pick", &labels, &values, &[]))
-    }
-
-    /// `ap_switch_facts`: what switching to the instance `text` needs to know.
-    pub fn switch_facts(&self, cx: &CallCx<'_>, text: &str) -> Result<SwitchFacts, EditorError> {
-        let wanted =
-            py_uuid(text).ok_or_else(|| EditorError::BadValue("not a valid device id".into()))?;
-        let r = &cx.record;
-        cx.with_action(|m, id| {
-            if py_uuid(id).as_deref() == Some(wanted.as_str()) {
-                return Ok(SwitchFacts::Same);
-            }
-            Ok(SwitchFacts::Other {
-                used: m.used_elsewhere(id, Some(&r.at.item)),
-                here: self.wire(&here_of(m, &r.at.item)),
-                seq: r.node,
-            })
-        })
-    }
-
-    /// One line of the switch rule (`action_editors::axis_pair`'s `Effect::Backend`):
-    /// `library.used_elsewhere` (asked before the rule ran), `library.get_action` (the
-    /// picked instance `arg`), `library.adopt`, `binding.append_action` and
-    /// `binding.remove_action` (this editor's own node). `binding.rootActionChanged` is the
-    /// backend's [`RustEditorBackend::root_action_changed`].
-    pub fn rule_line(&self, cx: &CallCx<'_>, name: &str, arg: &str) -> Result<(), EditorError> {
-        let handle = cx.record.handle;
-        match name {
-            "library.used_elsewhere" => Ok(()),
-            "library.get_action" => {
-                let key = py_uuid(arg)
-                    .ok_or_else(|| EditorError::BadValue("not a valid device id".into()))?;
-                let found = cx.with_action(|m, _| Ok(m.action(&key).is_some()))?;
-                if !found {
-                    return Err(EditorError::Refused(format!(
-                        "Invalid key for library action: {key}"
-                    )));
-                }
-                self.picked
-                    .lock()
-                    .unwrap_or_else(|e| e.into_inner())
-                    .insert(handle, key);
-                Ok(())
-            }
-            "library.adopt" => {
-                let picked = self
-                    .picked
-                    .lock()
-                    .unwrap_or_else(|e| e.into_inner())
-                    .get(&handle)
-                    .cloned()
-                    .ok_or_else(|| EditorError::NotFound("'picked'".into()))?;
-                let draft = match &cx.record.at.item {
-                    ItemRef::Draft(d) => Some(*d),
-                    ItemRef::Input(_) => None,
-                };
-                let adopted = cx.with_action(|m, _| Ok(m.adopt(draft, &picked)))?;
-                self.picked
-                    .lock()
-                    .unwrap_or_else(|e| e.into_inner())
-                    .insert(handle, adopted);
-                Ok(())
-            }
-            "binding.append_action" => {
-                let picked = self
-                    .picked
-                    .lock()
-                    .unwrap_or_else(|e| e.into_inner())
-                    .remove(&handle)
-                    .ok_or_else(|| EditorError::NotFound("'picked'".into()))?;
-                let tree = cx.backend.tree(&cx.record.at);
-                cx.with_action(|m, _| {
-                    tree.tree()
-                        .append_action(m, &picked, cx.record.node, None)
-                        .map_err(|e| super::gremlin_err(&e))
-                })
-            }
-            "binding.remove_action" => {
-                let node = i64::try_from(cx.record.node).unwrap_or(-1);
-                cx.backend.remove_action(handle, node).map(|_| ())
-            }
-            other => Err(EditorError::NotFound(format!("'{other}'"))),
-        }
     }
 }
 
@@ -534,20 +322,87 @@ pub(crate) fn golden(
             pair.axis_write(cx, idx()?, &second())?;
             Ok(Value::Null)
         }),
-        "ap_switch_facts" => answer(&|cx, pair| {
-            let text = args.first().and_then(Value::as_str).unwrap_or_default();
-            Ok(match pair.switch_facts(cx, text)? {
-                SwitchFacts::Same => json!({"same": true}),
-                SwitchFacts::Other { used, here, seq } => json!({
-                    "same": false,
-                    "used": used,
-                    "here": wire(&here),
-                    "seq": seq,
-                }),
-            })
-        }),
-        "ap_new_instance" => answer(&|cx, pair| Ok(json!(pair.new_instance(cx)?))),
-        "ap_pick_list" => answer(&|cx, pair| Ok(json!(pair.pick_list(cx)?))),
         _ => return None,
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::action_editor_backend::tests::FakeWorld;
+    use crate::profile_qml::fake::FakePort;
+
+    /// 16 S16: each new Merge Axis or Dual Axis Deadzone is its own box: its editor has no
+    /// instance pick list, no "+" and no switching, neither in the backend's calls nor in the
+    /// two models' bridge.
+    #[test]
+    fn a_merge_axis_editor_has_no_pick_list_call() {
+        let port = Arc::new(FakePort::new(None));
+        let world = Arc::new(FakeWorld {
+            port: Arc::clone(&port),
+            facts: json!({}),
+            trace_on: Mutex::new(false),
+        });
+        let backend = RustEditorBackend::new(port, world);
+        for name in [
+            "ap_pick_list",
+            "ap_new_instance",
+            "ap_switch_facts",
+            "ap_new",
+            "ap_switch",
+        ] {
+            assert!(
+                golden(&backend, 1, name, &[]).is_none(),
+                "{name} is answered"
+            );
+        }
+        let bridge = include_str!("../action_editor_group_b_bridge.rs");
+        for gone in [
+            "merge_action_list",
+            "merge_action",
+            "deadzone_action_list",
+            "new_merge_axis",
+            "new_deadzone",
+            "pick_list",
+        ] {
+            assert!(!bridge.contains(gone), "the bridge still has {gone}");
+        }
+        assert!(bridge.contains("setAxisFromInputs"));
+    }
+
+    /// FORMS-QML's two axis rows call `setFirstAxisFromInput` / `setSecondAxisFromInput`, and
+    /// the shared `setAxisFromInputs(which, inputs)` stays (05 S120, USER 5 a); both models
+    /// have all three. Fails on the branch's first form, which had only the shared one.
+    #[test]
+    fn both_axis_models_take_an_axis_from_the_listener_by_the_names_the_forms_call() {
+        let bridge = include_str!("../action_editor_group_b_bridge.rs");
+        for name in [
+            "setAxisFromInputs",
+            "setFirstAxisFromInput",
+            "setSecondAxisFromInput",
+        ] {
+            assert_eq!(bridge.matches(name).count(), 2, "{name}: one per model");
+        }
+    }
+
+    /// The Wait editor's model has the three settings its form binds (no Qt build needed:
+    /// the bridge text is read). Fails on the old code: no `WaitModel`.
+    #[test]
+    fn the_wait_model_properties_exist() {
+        let bridge = include_str!("../action_editor_simple_editors_bridge.rs");
+        let from = bridge
+            .find("// BEGIN EDITOR WaitModel")
+            .expect("its marker");
+        let end = bridge
+            .find("// END EDITOR WaitModel")
+            .expect("its end marker");
+        let wait = &bridge[from..end];
+        for name in ["waitMs", "repeatMode", "repeatCount"] {
+            assert!(
+                wait.contains(&format!("cxx_name = \"{name}\"")),
+                "WaitModel has no {name}"
+            );
+        }
+        assert!(wait.contains("NOTIFY = changed"));
+    }
 }

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 // The table-driven editors that only hold settings (Axis Delta, Smart Toggle, Load Profile,
-// Description, Pause/Resume, Split Axis, Double Tap, Tempo): each one's bridge and its Rust
+// Description, Pause/Resume, Split Axis, Double Tap, Tempo, Wait): each one's bridge and its Rust
 // impl (kept by hand; the rules are in `action_editors/simple.rs`).
 
 use super::*;
@@ -221,3 +221,42 @@ impl qobject::TempoModel {
     }
 }
 // END IMPL TempoModel
+// BEGIN IMPL WaitModel
+/// Rust state behind `WaitModel` (table-driven: action_editors/simple.rs).
+#[derive(Default)]
+pub struct WaitModelRust {
+    handle: Handle,
+    address: usize,
+}
+
+impl Behavior for WaitModelRust {}
+
+action_base!(WaitModel);
+
+impl qobject::WaitModel {
+    fn wait_ms_get(&self) -> i32 {
+        let (h, _a) = (self.handle(), self.rust().address);
+        val_i32(simple_get(h, "wait", "waitMs"))
+    }
+    fn wait_ms_set(self: Pin<&mut Self>, value: i32) {
+        let (h, a) = (self.handle(), self.rust().address);
+        simple_set(h, a, "wait", "waitMs", Val::I(i64::from(value)));
+    }
+    fn repeat_mode_get(&self) -> QString {
+        let (h, _a) = (self.handle(), self.rust().address);
+        val_qstring(simple_get(h, "wait", "repeatMode"))
+    }
+    fn repeat_mode_set(self: Pin<&mut Self>, value: &QString) {
+        let (h, a) = (self.handle(), self.rust().address);
+        simple_set(h, a, "wait", "repeatMode", Val::S(value.to_string()));
+    }
+    fn repeat_count_get(&self) -> i32 {
+        let (h, _a) = (self.handle(), self.rust().address);
+        val_i32(simple_get(h, "wait", "repeatCount"))
+    }
+    fn repeat_count_set(self: Pin<&mut Self>, value: i32) {
+        let (h, a) = (self.handle(), self.rust().address);
+        simple_set(h, a, "wait", "repeatCount", Val::I(i64::from(value)));
+    }
+}
+// END IMPL WaitModel

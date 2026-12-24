@@ -9,7 +9,6 @@ use std::collections::HashMap;
 use std::sync::{Arc, Mutex, Weak};
 
 use gremlin_core::event::{normalize_guid, Event, InputId, InputType, InputValue};
-use gremlin_core::profile_model::ItemRef;
 use gremlin_ui::action_editor_backend::response_curve::CurveWorld;
 use gremlin_ui::action_editor_backend::Record;
 use gremlin_ui::action_editor_host::Handle;
@@ -60,13 +59,12 @@ impl AppCurveWorld {
         Self { profile, feeds }
     }
 
-    /// The input the editor sits on: (device, number); None for anything but an axis.
+    /// The axis the editor listens to: (device, number) of the first start that reaches the box;
+    /// None for anything but an axis (or a box no start reaches).
     fn axis_of(&self, record: &Record) -> Option<(String, u32)> {
         with_open(&*self.profile, |model| {
-            let item = match &record.at.item {
-                ItemRef::Input(key) => model.input(key).cloned(),
-                ItemRef::Draft(draft) => model.draft(*draft).map(|d| d.item().clone()),
-            }?;
+            // The input of the first start that reaches the box (16 S6).
+            let item = model.item_input(&record.item).cloned()?;
             (InputType::from_name(&item.input_type).ok() == Some(InputType::JoystickAxis))
                 .then(|| item.input_id.trim().parse::<u32>().ok())
                 .flatten()

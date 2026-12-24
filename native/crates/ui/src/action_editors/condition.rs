@@ -219,6 +219,8 @@ pub enum Kind {
     CurrentInput,
     VJoy,
     LogicalDevice,
+    /// "Current Mode" (16 S41, S45): true when the program's mode is any of the listed modes.
+    Mode,
 }
 
 impl Kind {
@@ -229,6 +231,7 @@ impl Kind {
             3 => Kind::CurrentInput,
             4 => Kind::VJoy,
             5 => Kind::LogicalDevice,
+            6 => Kind::Mode,
             _ => return None,
         })
     }
@@ -241,6 +244,7 @@ impl Kind {
             Kind::CurrentInput => "current_input",
             Kind::VJoy => "vjoy",
             Kind::LogicalDevice => "logical_device",
+            Kind::Mode => "current_mode",
         }
     }
 
@@ -251,6 +255,7 @@ impl Kind {
             Kind::CurrentInput,
             Kind::VJoy,
             Kind::LogicalDevice,
+            Kind::Mode,
         ]
         .into_iter()
         .find(|k| k.name() == text)
@@ -263,6 +268,7 @@ impl Kind {
             Kind::CurrentInput => "Current Input",
             Kind::VJoy => "vJoy",
             Kind::LogicalDevice => "Logical Device",
+            Kind::Mode => "Current Mode",
         }
     }
 
@@ -273,6 +279,7 @@ impl Kind {
             Kind::CurrentInput => 3,
             Kind::VJoy => 4,
             Kind::LogicalDevice => 5,
+            Kind::Mode => 6,
         }
     }
 }
@@ -283,6 +290,9 @@ pub struct Cond {
     pub kind: Kind,
     pub comparator: Option<Comparator>,
     pub states: Vec<State>,
+    /// The modes of a mode test (empty for every other kind): it holds when the program's
+    /// mode is any of them.
+    pub modes: Vec<String>,
 }
 
 /// An input event the picker sends (`Event`): a key (`scan`, `ext`) or a stick input.
@@ -441,6 +451,7 @@ impl ConditionEditor {
                 Kind::CurrentInput,
                 Kind::VJoy,
                 Kind::LogicalDevice,
+                Kind::Mode,
             ]
             .iter()
             .map(|k| json!({"value": k.value().to_string(), "text": k.display()}))
@@ -472,8 +483,10 @@ impl ConditionEditor {
         })
     }
 
-    /// `addCondition(condition)`.
-    pub fn add_condition(&mut self, condition: i64, env: &dyn Env) -> Outcome {
+    /// `addCondition(condition, mode)`: `mode` is the mode a new mode test starts on (16 S45;
+    /// the caller names the editor's own mode, so it is never an empty list); other kinds
+    /// ignore it.
+    pub fn add_condition(&mut self, condition: i64, mode: &str, env: &dyn Env) -> Outcome {
         self.run(|s| {
             let kind = Kind::from_value(condition).ok_or_else(|| {
                 SlotError::BadValue(format!("{condition} is not a valid condition type"))
@@ -509,8 +522,19 @@ impl ConditionEditor {
                         kind,
                         comparator: None,
                         states,
+                        modes: Vec::new(),
                     }
                 }
+                Kind::Mode => Cond {
+                    kind,
+                    comparator: None,
+                    states: Vec::new(),
+                    modes: if mode.is_empty() {
+                        Vec::new()
+                    } else {
+                        vec![mode.to_owned()]
+                    },
+                },
                 Kind::VJoy => {
                     let mut c = Cond {
                         kind,
@@ -520,6 +544,7 @@ impl ConditionEditor {
                             it: It::Button,
                             input: 1,
                         }],
+                        modes: Vec::new(),
                     };
                     s.out.push(Effect::EditNoted);
                     s.out.push(Effect::EditNoted);
@@ -531,6 +556,7 @@ impl ConditionEditor {
                         kind,
                         comparator: None,
                         states: Vec::new(),
+                        modes: Vec::new(),
                     };
                     s.out.push(Effect::EditNoted);
                     if let Some(&(it, id)) = env.logical_controls().first() {
@@ -546,7 +572,9 @@ impl ConditionEditor {
                 cond.states = vec![State::VJoy { id: vid, it, input }];
                 s.out.push(Effect::EditNoted);
             }
-            if kind == Kind::CurrentInput {
+            // A box nothing reaches has no input type: Current Input then starts with no test
+            // and offers every type's (stage 1 Q7 a), U3 a); `comparator_kinds`).
+            if kind == Kind::CurrentInput && s.behavior != It::Invalid {
                 s.counted(cond.create_comparator(s.behavior)?);
             }
             s.conds.push(cond);
@@ -755,6 +783,10 @@ impl ConditionEditor {
     /// `isValid`.
     pub fn is_valid(&self, i: usize) -> bool {
         let c = &self.conds[i];
+        // A mode test is finished when it lists a mode (16 S44; 05 S195).
+        if c.kind == Kind::Mode {
+            return !c.modes.is_empty();
+        }
         // Current Input has no input to choose, but a test it needs (GC-ACTIONS-2-2).
         c.comparator.is_some() && (c.kind == Kind::CurrentInput || !c.states.is_empty())
     }
@@ -768,6 +800,66 @@ impl ConditionEditor {
     /// `conditionType`.
     pub fn condition_type(&self, i: usize) -> &'static str {
         self.conds[i].kind.name()
+    }
+
+    // ---- Current Input's test ---------------------------------------------------------
+
+    /// The kinds of test a Current Input condition offers: its box's input type's one, or all
+    /// three (range, pressed, direction) for a box nothing reaches (no input type yet). None
+    /// for any other kind of condition.
+    pub fn comparator_kinds(&self, i: usize) -> Vec<&'static str> {
+        if self.conds[i].kind != Kind::CurrentInput {
+            return Vec::new();
+        }
+        if self.behavior == It::Invalid {
+            return vec!["range", "pressed", "direction"];
+        }
+        Comparator::for_input(self.behavior)
+            .map(|c| vec![c.type_name()])
+            .unwrap_or_default()
+    }
+
+    /// `setComparatorKind(name)` of a Current Input condition: its test becomes one of
+    /// `comparator_kinds` (a test of that kind already held stays as it is).
+    pub fn set_comparator_kind(&mut self, i: usize, name: &str, env: &dyn Env) -> Outcome {
+        self.run(|s| {
+            if !s.comparator_kinds(i).contains(&name) {
+                return Err(SlotError::BadValue(format!(
+                    "{name} is not a test this condition offers"
+                )));
+            }
+            let it = match name {
+                "range" => It::Axis,
+                "pressed" => It::Button,
+                _ => It::Hat,
+            };
+            s.make_comparator(i, it, env)
+        })
+    }
+
+    // ---- Mode test --------------------------------------------------------------------
+
+    /// `modes`: the modes a mode test lists.
+    pub fn modes(&self, i: usize) -> &[String] {
+        &self.conds[i].modes
+    }
+
+    /// `setMode(name, on)` of a mode test: the mode joins the list (at its end) or leaves it;
+    /// asking for what already holds changes nothing (05 S195).
+    pub fn set_mode(&mut self, i: usize, name: &str, on: bool) -> Outcome {
+        self.run(|s| {
+            let held = s.conds[i].modes.iter().position(|m| m == name);
+            match (held, on) {
+                (None, true) => s.conds[i].modes.push(name.to_owned()),
+                (Some(at), false) => {
+                    s.conds[i].modes.remove(at);
+                }
+                _ => return Ok(()),
+            }
+            s.out.push(Effect::EditNoted);
+            s.sig("modesChanged", i);
+            Ok(())
+        })
     }
 
     // ---- vJoy condition -------------------------------------------------------------
@@ -1084,6 +1176,9 @@ impl ConditionEditor {
                         .collect();
                     d.insert("hats".into(), Value::Object(hats));
                 }
+            }
+            if self.conds[i].kind == Kind::Mode {
+                d.insert("modes".into(), json!(self.conds[i].modes));
             }
             if self.conds[i].kind == Kind::VJoy {
                 let (a, b, c) = self.vjoy(i);
