@@ -112,7 +112,12 @@ impl ProfileModel {
         // 05 S67, 04 S26: a connection to a box the file doesn't have is left out and told once;
         // the file itself changes only at Save. A loop with no Wait box is no load error: the
         // graph lists it, Health names it and a Run leaves its boxes out (04 S105).
-        if let Some(text) = leave_out_missing_connections(&mut doc) {
+        let left_out = leave_out_missing_connections(&mut doc);
+        // F4 (post-C batch 1; 04 S14 "written too", 16 S316): a box nothing reaches and no lane
+        // holds is kept, in the first mode's lane, and named: on the missing-connection line
+        // when the load left one out, else in a line of its own.
+        let kept = load_repair::keep_unreached_boxes(&mut doc);
+        if let Some(text) = load_repair::kept_boxes_report(left_out, &kept) {
             model.load_warnings.push(text);
         }
         let inputs = doc.inputs.clone();

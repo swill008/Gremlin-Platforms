@@ -573,8 +573,9 @@ fn normalize_input(input: &mut Input) {
 /// Takes out of the profile every connection (a start's or a box's) whose box the library doesn't
 /// have (05 S67, 04 S26): it is left out in memory, the file changes only at Save. The message
 /// counts the connections left out and names the inputs whose bindings held them ("Button 3
-/// (Default)"), a box no input reaches by its label; None when nothing was missing.
-fn leave_out_missing_connections(doc: &mut Profile) -> Option<String> {
+/// (Default)"), a box no input reaches by its label; with how many were left out; None when
+/// nothing was missing.
+fn leave_out_missing_connections(doc: &mut Profile) -> Option<(usize, String)> {
     let known: HashSet<String> = doc
         .library
         .iter()
@@ -632,7 +633,10 @@ fn leave_out_missing_connections(doc: &mut Profile) -> Option<String> {
             "were",
         )
     };
-    Some(format!("{count} {verb} left out: {}.", names.join(", ")))
+    Some((
+        total,
+        format!("{count} {verb} left out: {}.", names.join(", ")),
+    ))
 }
 
 /// "Button 3 (Default)": an input as the message names it.

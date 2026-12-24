@@ -1,0 +1,4 @@
+<?xml version="1.0" ?>
+<profile version="17"><inputs/><settings><startup-mode>Last Active</startup-mode><macro-default-delay>0.05</macro-default-delay><macro-delay-source>options</macro-delay-source></settings><library>
+<action id="bbbbbbbb-0000-4000-8000-00000000000a" type="description"><property type="string"><name>description</name><value>a</value></property><property type="string"><name>action-label</name><value>Description</value></property><property type="activation-mode"><name>activation-mode</name><value>both</value></property></action>
+</library><modes><mode>Default</mode></modes><scripts/><devices/></profile>

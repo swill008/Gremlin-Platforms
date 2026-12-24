@@ -298,3 +298,97 @@ fn connections_follow_a_box_given_a_fresh_id_and_a_starts_repeated_connection_id
     );
     assert_stable(&saved);
 }
+
+/// F4 (H4: a start's only connection names a missing box, and the boxes A -> B have no lane):
+/// A and B are kept, A in the first mode's lane with no binding (16 S316's form) and B after
+/// it, and the missing-connection line says the boxes were kept. Old code: the line named only
+/// the connection, and the save left A and B out.
+#[test]
+fn boxes_a_broken_connection_cut_off_are_kept_and_named() {
+    let mut model = load(include_str!(
+        "testdata/q3_h4_broken_connection_cuts_off_boxes.xml"
+    ));
+    assert_eq!(
+        model.load_warnings(),
+        [
+            "1 connection to a box this profile doesn't have was left out: Button 1 (Default). \
+          The boxes it cut off were kept: Description, Description."
+        ]
+    );
+    let doc = model.document();
+    let lane = lane_of(doc.action(BOX_A).unwrap()).unwrap();
+    assert_eq!((lane.mode.as_str(), lane.binding), ("Default", None));
+    assert!(lane_of(doc.action(BOX_B).unwrap()).is_none());
+    let saved = model.xml_text();
+    for id in [BOX_A, BOX_B] {
+        assert!(saved.contains(&format!("<action id=\"{id}\"")), "{saved}");
+    }
+    assert!(!saved.contains("dddddddd"), "{saved}");
+    assert!(!model.has_unsaved_changes());
+    assert_stable(&saved);
+}
+
+/// F4 (H5: one box, no lane, nothing reaches it, no broken connection): it is kept in the first
+/// mode's lane and named in a line of its own. Old code: no word, and the save left it out.
+#[test]
+fn a_box_nothing_reaches_without_a_lane_is_kept_and_named() {
+    let model = load(include_str!(
+        "testdata/q3_h5_box_with_no_lane_nothing_reaches.xml"
+    ));
+    assert_eq!(
+        model.load_warnings(),
+        ["1 box that nothing reaches was kept: Description."]
+    );
+    let saved = model.xml_text();
+    assert!(
+        saved.contains(&format!("<action id=\"{BOX_A}\"")),
+        "{saved}"
+    );
+    assert!(saved.contains("<lane mode=\"Default\"/>"), "{saved}");
+    assert_stable(&saved);
+}
+
+/// F4: the plural forms; a loop of boxes nothing reaches gets one lane (its first box, in
+/// library order); the lane is the profile's FIRST mode.
+#[test]
+fn several_cut_off_boxes_and_a_loop_of_them_are_kept_with_one_lane_each_part() {
+    let stick = "11111111-1111-4111-8111-111111111111";
+    let library = "<action id=\"p\" type=\"zz\"><connect id=\"c1\" point=\"out\" to=\"q\"/>\
+                   </action><action id=\"q\" type=\"zz\"><connect id=\"c2\" point=\"out\" \
+                   to=\"p\"/></action><action id=\"r\" type=\"zz\"/>";
+    let text = |inputs: &str| {
+        format!(
+            "<?xml version=\"1.0\" ?><profile version=\"17\"><inputs>{inputs}</inputs><settings>\
+             <startup-mode>Last Active</startup-mode><macro-default-delay>0.05\
+             </macro-default-delay></settings><library>{library}</library><modes>\
+             <mode>Combat</mode><mode>Default</mode></modes><scripts/><devices/></profile>"
+        )
+    };
+    let model = load(&text(""));
+    assert_eq!(
+        model.load_warnings(),
+        ["3 boxes that nothing reaches were kept: zz, zz, zz."]
+    );
+    let doc = model.document();
+    let laned: Vec<&str> = ["p", "q", "r"]
+        .into_iter()
+        .filter(|id| lane_of(doc.action(id).unwrap()).is_some())
+        .collect();
+    assert_eq!(laned, ["p", "r"]);
+    assert_eq!(lane_of(doc.action("p").unwrap()).unwrap().mode, "Combat");
+    assert_stable(&model.xml_text());
+    let broken = format!(
+        "<input><device-id>{stick}</device-id><input-type>button</input-type><mode>Default\
+         </mode><input-id>5</input-id><binding id=\"s\"><behavior>button</behavior>\
+         <connect id=\"c3\" to=\"gone\"/><connect id=\"c4\" to=\"gone2\"/></binding></input>"
+    );
+    let model = load(&text(&broken));
+    assert_eq!(
+        model.load_warnings(),
+        [
+            "2 connections to boxes this profile doesn't have were left out: Button 5 (Default). \
+          The boxes they cut off were kept: zz, zz, zz."
+        ]
+    );
+    assert_stable(&model.xml_text());
+}

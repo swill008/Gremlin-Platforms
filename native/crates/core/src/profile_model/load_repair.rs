@@ -96,6 +96,81 @@ pub(super) fn fresh_duplicate_ids(
     })
 }
 
+/// F4 (the lead: "follow 04 S14 ('written too')"): every box the file holds that nothing reaches
+/// and no lane holds (a damaged file: a broken connection, a garbled id, a renamed element cut
+/// it off) is kept as a box nothing reaches, like the converter's (16 S316): in the lane of the
+/// profile's first mode, with no binding. Only the first box of each cut-off part gets the
+/// lane (in library order); the boxes after it are reached from it. Returns the labels of all
+/// the boxes kept so, in library order (each box once, so the count and the names agree).
+pub(super) fn keep_unreached_boxes(doc: &mut Profile) -> Vec<String> {
+    let graph = crate::flow::FlowGraph::of(doc);
+    let held: HashSet<String> = graph.held().into_iter().collect();
+    let loose: Vec<usize> = (0..doc.library.len())
+        .filter(|&i| {
+            doc.library[i]
+                .attribute("id")
+                .is_some_and(|id| !held.contains(id))
+        })
+        .collect();
+    if loose.is_empty() {
+        return Vec::new();
+    }
+    let mode = doc
+        .modes
+        .first()
+        .map_or_else(|| "Default".to_owned(), |m| m.name.clone());
+    let mut covered: HashSet<String> = HashSet::new();
+    let mut labels = Vec::new();
+    for at in loose {
+        let action = &mut doc.library[at];
+        labels.push(action_label(action));
+        let id = action.attribute("id").unwrap_or_default().to_owned();
+        if covered.contains(&id) {
+            continue;
+        }
+        crate::flow::set_lane(
+            action,
+            Some(crate::flow::Lane {
+                mode: mode.clone(),
+                binding: None,
+            }),
+        );
+        // The load's graph has no box that passes nothing on, so what a press reaches from the
+        // box is what its lane holds.
+        covered.extend(graph.reach(&[id.as_str()]));
+    }
+    labels
+}
+
+/// The load report's line for the boxes [`keep_unreached_boxes`] kept (the lead's words):
+/// added to the missing-connection line when the load left a connection out (`left_out`, with
+/// how many), "... The boxes it cut off were kept: Description, Description."; else a line of
+/// its own, "1 box that nothing reaches was kept: Description.". None when there is neither.
+pub(super) fn kept_boxes_report(
+    left_out: Option<(usize, String)>,
+    kept: &[String],
+) -> Option<String> {
+    let names = kept.join(", ");
+    match left_out {
+        Some((_, text)) if kept.is_empty() => Some(text),
+        Some((connections, text)) => {
+            let cut = if connections == 1 { "it" } else { "they" };
+            let boxes = if kept.len() == 1 {
+                format!("The box {cut} cut off was kept")
+            } else {
+                format!("The boxes {cut} cut off were kept")
+            };
+            Some(format!("{text} {boxes}: {names}."))
+        }
+        None if kept.is_empty() => None,
+        None if kept.len() == 1 => Some(format!("1 box that nothing reaches was kept: {names}.")),
+        None => Some(format!(
+            "{} boxes that nothing reaches were kept: {names}.",
+            kept.len()
+        )),
+    }
+}
+
 /// Adds the names of the boxes `ids` as the load report gives them: the controls whose bindings
 /// reach a box ("Button 3 (Default)"), the box's own label when none does; each name once.
 pub(super) fn name_boxes(doc: &Profile, ids: &[String], names: &mut Vec<String>) {

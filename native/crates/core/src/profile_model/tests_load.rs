@@ -116,7 +116,9 @@ fn a_loop_without_a_wait_box_opens_and_the_graph_lists_it() {
             "test-holder",
             "<connect id=\"c3\" point=\"out\" to=\"a\"/>",
         ),
-        a_box("tail", "test-holder", ""),
+        // A box nothing reaches, with its lane (a loaded box with neither is kept and named,
+        // F4).
+        a_box("tail", "test-holder", "<lane mode=\"Default\"/>"),
     ]
     .concat();
     let text = profile(
@@ -462,8 +464,9 @@ fn the_type_warning_names_an_input_as_the_runs_line_does() {
     );
 }
 
-/// 04 S14, S68: Save writes the boxes a start or a lane reaches; a box nothing reaches and no lane
-/// holds stays out.
+/// 04 S14, S68: Save writes the boxes a start or a lane reaches; a box the file holds that nothing
+/// reaches and no lane holds is kept too, in the first mode's lane, and the load names it (F4,
+/// post-C batch 1: was left out of the save with no word).
 #[test]
 fn the_file_gets_the_boxes_a_start_or_a_lane_reaches() {
     let library = [
@@ -479,7 +482,17 @@ fn the_file_gets_the_boxes_a_start_or_a_lane_reaches() {
     let model = load(&text);
     let saved = model.xml_text();
     assert!(saved.contains("id=\"b1\"") && saved.contains("id=\"held\""));
-    assert!(!saved.contains("loose"));
+    assert!(saved.contains("id=\"loose\""), "{saved}");
+    assert_eq!(
+        lane_of(model.document().action("loose").unwrap())
+            .unwrap()
+            .mode,
+        "Default"
+    );
+    assert_eq!(
+        model.load_warnings(),
+        ["1 box that nothing reaches was kept: test-holder."]
+    );
 }
 
 /// 04 S25, 16 S303: the old layout is refused with its own error, by number and by shape, and
