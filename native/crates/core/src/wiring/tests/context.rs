@@ -149,7 +149,12 @@ pub(super) fn context_factory() -> ActionFactory {
 }
 
 pub(super) fn recorded(p: &Profile) -> (Wiring, OutputLog) {
-    let mut w = Wiring::build(p, &context_factory()).unwrap();
+    recorded_with(p, &context_factory())
+}
+
+/// [`recorded`] with these builders.
+pub(super) fn recorded_with(p: &Profile, f: &ActionFactory) -> (Wiring, OutputLog) {
+    let mut w = Wiring::build(p, f).unwrap();
     let (outputs, r) = Outputs::recording();
     w.set_outputs(outputs);
     w.start("Default");

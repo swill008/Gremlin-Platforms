@@ -1,0 +1,123 @@
+// SPDX-License-Identifier: GPL-3.0-only
+
+//! The Run's boxes and connections (16 S1, S2, S10): one run object per box, built once
+//! from its element, however many connections lead into it, so it has one memory (06 S198). A
+//! binding start runs the connections of its one point; a box passes what it does on with
+//! [`ActionContext::emit`](super::ActionContext::emit) along the connections of a point, lowest
+//! number first (16 S19), each with its own copy of the value (16 S17).
+//!
+//! [`build`] makes the box table from the profile's [`FlowGraph`] (the loops without a Wait
+//! box left out, 16 S26); [`run`] is the walk of one arrival after another; [`pause`] is what a
+//! press reaches while the profile is paused (16 S39, S40).
+
+pub(super) mod build;
+mod pause;
+mod run;
+
+use std::collections::HashSet;
+use std::sync::Arc;
+
+use super::actions::Action;
+use super::callbacks::MonitorAction;
+use super::context::{ActionProperty, Arrival, BoxIndex};
+use super::runtime::LdPath;
+use crate::event::{Event, Value};
+use crate::flow::{BoxId, ConnectionId};
+
+pub(super) use run::Explained;
+
+/// One connection of the Run: where it goes (None: to a box the profile doesn't have, 05 S67).
+#[derive(Clone, Debug)]
+pub(super) struct Link {
+    pub(super) connection: ConnectionId,
+    pub(super) to: Option<BoxIndex>,
+    /// It comes back round a loop into its Wait box (16 S79).
+    pub(super) around_loop: bool,
+}
+
+/// One point of a box with its connections, lowest number first.
+#[derive(Clone, Debug)]
+pub(super) struct RunPoint {
+    pub(super) name: String,
+    pub(super) links: Arc<[Link]>,
+}
+
+/// One box of the Run.
+pub(super) struct RunBox {
+    pub(super) id: BoxId,
+    pub(super) kind: String,
+    /// Its run object; None while it runs (an arrival then waits, [`Reentry`]) and for a box
+    /// left out.
+    pub(super) action: Option<Box<dyn Action>>,
+    /// Never runs: unfinished (05 S99), in a loop without a Wait box (16 S26), or reached by
+    /// no binding. A connection into it brings it nothing.
+    pub(super) left_out: bool,
+    pub(super) points: Vec<RunPoint>,
+    /// What the Input Monitor and the WIRING line call it.
+    pub(super) monitor: MonitorAction,
+    /// A Wait box: the round of the last arrival round its loop, since it last acted on an
+    /// arrival from outside the loop (its next timer round is this plus one, 16 S108).
+    pub(super) round: u32,
+}
+
+impl RunBox {
+    /// The connections leaving `point`, lowest number first (none when it has none).
+    pub(super) fn links(&self, point: &str) -> Option<Arc<[Link]>> {
+        self.points
+            .iter()
+            .find(|p| p.name == point)
+            .map(|p| Arc::clone(&p.links))
+    }
+}
+
+/// The binding one run belongs to and what it may reach.
+#[derive(Clone, Debug, Default)]
+pub(super) struct Walk {
+    /// The binding start's callback; None for a run no binding started.
+    pub(super) start: Option<usize>,
+    /// While the profile is paused: the boxes the run may reach (16 S39, S40). None: every box.
+    pub(super) only: Option<Arc<HashSet<BoxIndex>>>,
+}
+
+impl Walk {
+    /// The walk a Run timer set now goes on with: the same binding, every box (what is under
+    /// way goes on while paused, 06 S36).
+    pub(super) fn timer_walk(&self) -> Self {
+        Self {
+            start: self.start,
+            only: None,
+        }
+    }
+
+    pub(super) fn reaches(&self, index: BoxIndex) -> bool {
+        self.only.as_ref().is_none_or(|only| only.contains(&index))
+    }
+}
+
+/// An arrival at a box that was running already (a Logical Device send that came back to it):
+/// the old program ran it inside itself; here it runs right after the box returns.
+pub(super) struct Reentry {
+    pub(super) index: BoxIndex,
+    pub(super) event: Event,
+    pub(super) value: Value,
+    pub(super) arrival: Arrival,
+    pub(super) properties: Vec<ActionProperty>,
+    pub(super) walk: Walk,
+    pub(super) live: bool,
+    pub(super) path: LdPath,
+}
+
+/// Boxes the Run leaves out, and why (16 S26, 05 S99).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct LeftOut {
+    pub boxes: Vec<BoxId>,
+    pub why: LeftOutWhy,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum LeftOutWhy {
+    /// They form a loop with no Wait box in it (16 S26, 06 S199).
+    LoopWithoutWait,
+    /// The box is not finished (05 S99).
+    Unfinished,
+}

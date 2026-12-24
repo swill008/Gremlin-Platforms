@@ -5,7 +5,7 @@
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, SystemTime};
 
-use super::context::{recorded, vjoy_buttons};
+use super::context::{context_factory, recorded_with, vjoy_buttons};
 use super::{action, button, profile, root, MODES};
 use crate::clock::VirtualClock;
 use crate::input_thread::InputThread;
@@ -13,7 +13,7 @@ use crate::output::Recorder as OutputLog;
 use crate::profile_xml::Profile;
 use crate::run_scope::{AtStop, RunScope};
 use crate::sync::lock;
-use crate::wiring::Wiring;
+use crate::wiring::{ActionFactory, Wiring};
 
 pub(super) const LONG: Duration = Duration::from_secs(5);
 
@@ -26,10 +26,23 @@ pub(super) fn on_input_thread(
     InputThread<u32>,
     OutputLog,
 ) {
+    on_input_thread_with(p, &context_factory())
+}
+
+/// [`on_input_thread`] with these builders.
+pub(super) fn on_input_thread_with(
+    p: &Profile,
+    f: &ActionFactory,
+) -> (
+    Arc<Mutex<Wiring>>,
+    VirtualClock,
+    InputThread<u32>,
+    OutputLog,
+) {
     let clock = VirtualClock::new(SystemTime::UNIX_EPOCH, Duration::from_secs(100));
     let t: InputThread<u32> = InputThread::new(Arc::new(clock.clone()));
     t.start().unwrap();
-    let (w, r) = recorded(p);
+    let (w, r) = recorded_with(p, f);
     let scope = w.run_scope().clone();
     let w = Arc::new(Mutex::new(w));
     scope.set_host(Arc::new(t.clone()));

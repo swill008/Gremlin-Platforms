@@ -67,7 +67,7 @@ fn a_ticked_input_writes_the_wiring_line_and_is_current_while_it_runs() {
     let device = trace::parse_uuid(STICK).unwrap();
     assert_eq!(seen_input(), [Some((device, trace::Kind::Button, 1))]);
     assert_eq!(trace::current_input(), None);
-    let ran = crate::health::action_name("recorder");
+    let ran = crate::action_registry::shown_name("recorder");
     assert_eq!(
         wiring_lines(&tracer),
         [(
