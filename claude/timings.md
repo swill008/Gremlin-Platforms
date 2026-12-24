@@ -3500,3 +3500,9 @@ progress updates). Log those from now on so whole-batch quotes are measured.
 | 2026-12-23 | Box job 70: checkpoint B gate on the VM (core + actions tests, clippy, fmt, native-check) | box checkpoint gate | no timing data yet | about 10 min (native-check 126 s) | 23:43-23:53 |
 | 2026-12-24 | Box job 61: wave 0 fix round 2 (7 items, Opus, with 3 questions to the lead) | box agent fix with cargo | no timing data yet | about 25 min | 23:42-00:07 |
 | 2026-12-24 | MAP-W2: wave 2 + early wave 3 map lines (23 branches) | map batch | rough 30-45 min | about 21 min | 23:45-00:06 |
+| 2026-12-24 | J61-FOLLOW rounds 1-5 (ids canonical on every way in; add_inputs shared set; Device Pack apply on the one id list) + 5 re-checks, cargo | agent fix with cargo, multi-round | rough 20-30 min first round | rounds 5 + 25 + 12 + 23 + 15 min; checks 6 + 6 + 8 + 7 + 4 min | 00:05-01:42 |
+| 2026-12-24 | CHECK-PLAN (check-every-function plan) + critic | study, read only | rough 30-40 + 15-20 min | 8 + 7 min | 00:02-00:16 |
+| 2026-12-24 | CHECK-FIX fixtures + review | fixture writing | rough 15-25 + 10-15 min | 2 + 8 min | 00:27-00:37 |
+| 2026-12-24 | SPEC-PASS4 + check + fix + re-check (+ lead's 3 fixes) | spec pass | rough 10-20 min | 2 + 4 + 1 + 3 min (lead 4 min) | 01:07-01:22 |
+| 2026-12-24 | MAP-W2-FIX + re-check | map fix round | rough 10-15 min | 2 + 3 min | 00:15-00:20 |
+| 2026-12-24 | Box job 69: wave 2 batches 8-12 merged (19 groups, checks after each) | box merge | no timing data yet | batch 8 5 min, 9 4 min, 10 12 min, 11 19 min, 12 5 min | 00:07-00:52 |
