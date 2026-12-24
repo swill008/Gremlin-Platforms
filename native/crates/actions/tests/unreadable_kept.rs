@@ -53,7 +53,7 @@ fn on_a_binding(id: &str, action: &str) -> ProfileModel {
         rules: Some(Arc::new(gremlin_actions::validity::rules())),
         ..LoadContext::default()
     };
-    ProfileModel::load(&xml, None, &ctx).expect("the profile opens")
+    ProfileModel::load(&xml, None, &ctx).unwrap_or_else(|e| panic!("the profile opens: {e}"))
 }
 
 /// The wires keep the box exactly as the profile holds it, with `id`, and leave nothing out;
@@ -65,7 +65,7 @@ fn kept_as_written(id: &str, action: &str) -> bool {
     assert!(got.left_out.is_empty(), "{id}: {:?}", got.left_out);
     let blocks: Vec<&str> = got.wires["actions"]
         .as_array()
-        .unwrap()
+        .unwrap_or_else(|| panic!("{id}: the wires have no actions list"))
         .iter()
         .filter_map(Value::as_str)
         .collect();
