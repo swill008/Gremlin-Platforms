@@ -71,9 +71,9 @@ pub use readme_top::{readme, DESCRIPTION_HEADING};
 pub use running_now::{Needs, RunningSection, SECTIONS as RUNNING_SECTIONS};
 pub use suggest::{entry_estimate, suggested, zip_estimate, ZIP_END_BYTES};
 pub use trace_rows::{CountdownRows, RowSwitch, COUNTDOWN_ROWS};
+pub use zip_write::{save_checked_files, CheckedSave};
 #[cfg(test)]
 use zip_write::{write_plan_zip, write_zip_limited};
-pub use zip_write::{save_checked_files, CheckedSave};
 
 pub const USER: &str = "<user name>";
 /// What a folder prefix becomes in the zip's texts (see [`scrub_folders`]).
