@@ -524,22 +524,6 @@ fn a_cut_whose_open_end_one_has_no_stick_has_none() {
         assert_eq!(cut.flow.open_ends.len(), 1, "{device}");
         assert_eq!(cut.flow.stick, None, "{device}");
     }
-    // An end from a box that is not selected (a lane's box, no binding of its own) names none.
-    let p = profile(
-        &input_on(DEVICE, 1, "s1", "t9"),
-        &format!(
-            "{}{}{}",
-            tempo("t9", &connect("c9", "short", "k1")),
-            tempo("t1", &connect("c3", "short", "k1")),
-            key_a("k1", "")
-        ),
-    );
-    let cut = cut_of(&p, &["k1"], &[], &[]).unwrap();
-    assert!(cut
-        .ends
-        .iter()
-        .all(|e| matches!(e.from, Outside::Box { .. })));
-    assert_eq!(cut.flow.stick, None);
     // Nothing leads in: no open end, no stick.
     let p = profile("", &lib);
     let cut = cut_of(&p, &["t1", "k1"], &[], &[]).unwrap();
@@ -571,6 +555,7 @@ fn only_open_end_one_decides_the_stick() {
     assert_eq!(cut.flow.stick.as_deref(), Some(DEVICE));
 }
 
+const OTHER: &str = "22222222-2222-4222-8222-222222222222";
 const VJOY: &str = "33333333-3333-4333-8333-333333333333";
 
 /// The device list entry naming `VJOY` as a vJoy (a vJoy used as an input has no fixed id).
@@ -594,4 +579,49 @@ fn a_vjoy_control_is_no_stick() {
     let cut = cut_of(&p, &["t1", "k1"], &[], &[]).unwrap();
     assert_eq!(cut.ends[0].from, Outside::Start("s1".to_owned()));
     assert_eq!(cut.flow.stick, None);
+}
+
+/// Review s2 finding 2, the lead: "Follow open end 1 back through the unselected box to the
+/// binding that reaches it, and use its stick if exactly one stick reaches it; else None."
+/// Fails on the old cut, which gave None for every box source.
+#[test]
+fn open_end_one_from_an_unselected_box_takes_the_one_stick_that_reaches_it() {
+    let lib = |extra: &str| {
+        format!(
+            "{}{}{}",
+            tempo("t8", &connect("c8", "short", "t9")),
+            tempo("t9", &connect("c9", "short", "k1")),
+            key_a("k1", extra)
+        )
+    };
+    let stick_of = |inputs: String, devices: &str| {
+        let p = profile_naming(&inputs, &lib(""), devices);
+        let cut = cut_of(&p, &["k1"], &[], &[]).unwrap();
+        assert_eq!(
+            cut.ends[0].from,
+            Outside::Box {
+                id: "t9".to_owned(),
+                point: "short".to_owned()
+            }
+        );
+        cut.flow.stick
+    };
+    let one = Some(DEVICE.to_owned());
+    // One stick, straight into the box or through another unselected box.
+    assert_eq!(stick_of(input_on(DEVICE, 1, "s1", "t9"), ""), one);
+    assert_eq!(stick_of(input_on(DEVICE, 1, "s1", "t8"), ""), one);
+    // Two bindings of the same stick are one stick.
+    let both = input_on(DEVICE, 1, "s1", "t9") + &input_on(DEVICE, 2, "s2", "t8");
+    assert_eq!(stick_of(both, ""), one);
+    // The Keyboard or a vJoy beside it is no stick, so one stick still reaches it.
+    let keys = input_on(DEVICE, 1, "s1", "t9")
+        + &input_on(crate::device_class::UUID_KEYBOARD, 2, "s2", "t9");
+    assert_eq!(stick_of(keys, ""), one);
+    let vjoy = input_on(DEVICE, 1, "s1", "t9") + &input_on(VJOY, 2, "s2", "t8");
+    assert_eq!(stick_of(vjoy, &vjoy_named()), one);
+    // Two sticks, or none: None.
+    let two = input_on(DEVICE, 1, "s1", "t9") + &input_on(OTHER, 2, "s2", "t8");
+    assert_eq!(stick_of(two, ""), None);
+    assert_eq!(stick_of(input_on(VJOY, 1, "s1", "t9"), &vjoy_named()), None);
+    assert_eq!(stick_of(String::new(), ""), None);
 }

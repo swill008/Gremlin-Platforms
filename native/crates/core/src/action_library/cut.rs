@@ -245,7 +245,9 @@ fn open_ends(
 
 /// Rule 6 (the user's Q3 a): open end 1's stick, in its one form. From a binding: its device,
 /// when that is a stick (`flow::is_stick`, the one rule: not the Keyboard, OSC, the Logical
-/// Device or a vJoy). None when end 1 comes from a box (a lane's).
+/// Device or a vJoy). From a box not selected: the lead's words, "Follow open end 1 back through
+/// the unselected box to the binding that reaches it, and use its stick if exactly one stick
+/// reaches it; else None" (`FlowGraph::starts_reaching`).
 fn first_end_stick(profile: &Profile, graph: &FlowGraph, ends: &[CutEnd]) -> Option<String> {
     let starts: Vec<StartRef> = match &ends.iter().find(|e| e.n == 1)?.from {
         Outside::Start(start) => graph
@@ -254,7 +256,7 @@ fn first_end_stick(profile: &Profile, graph: &FlowGraph, ends: &[CutEnd]) -> Opt
             .filter(|s| key(&s.start) == key(start))
             .cloned()
             .collect(),
-        Outside::Box { .. } => return None,
+        Outside::Box { id, .. } => graph.starts_reaching(id),
     };
     let mut sticks: Vec<String> = Vec::new();
     for start in &starts {
