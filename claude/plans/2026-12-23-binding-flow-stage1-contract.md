@@ -310,7 +310,8 @@ attribute (3.1). FORMAT's reader and writer of `Binding.connections` call them; 
 
 `core/flow/places.rs`: `pub fn strip_places(element: &Element) -> Element` (a deep copy with every `<place>` removed;
 used by History's compare, `profile.diff`, the Library's same-configuration text and the draft fingerprint: 16 S97,
-S98; 08 S141, S146, S147) and `pub fn strip_places_text(xml: &str) -> String`.
+S98; 08 S141, S146, S147) and `pub fn strip_places_text(xml: &str) -> String` (RF-8: for comparing two texts that
+both went through it only; it rewrites the text in a normalized form, so never compare it with a raw text or show it).
 
 `core/flow/graph.rs` (the one walker of connections; every walk has a seen-set, 06 S200):
 
@@ -322,6 +323,8 @@ impl FlowGraph {
     pub fn from_parts(starts: Vec<(StartRef, Vec<BoxConnection>)>, boxes: &[Element]) -> Self;
     pub fn of(profile: &Profile) -> Self;                      // FORMAT, `core/flow/of_profile.rs` (3.2)
     pub fn kind(&self, id: &str) -> Option<&str>;              // None for a start
+    pub fn lane(&self, id: &str) -> Option<&Lane>;            // RF-6: the box's `<lane>` as written; None for a start
+                                                               // or no lane. LAYOUT uses it for `unreached()` boxes
     pub fn out(&self, from: &str, point: &str) -> &[BoxConnection];
     pub fn outs(&self, from: &str) -> Vec<&BoxConnection>;     // all points, point order then number
     pub fn ins(&self, to: &str) -> &[BoxConnection];
@@ -335,6 +338,12 @@ impl FlowGraph {
     pub fn unreached(&self) -> Vec<BoxId>;                     // boxes no connection reaches
 }
 ```
+
+RF-5: ids are made canonical once, when the file is read (FORMAT's `profile_xml` reader, through
+`profile_model::normalize_uuid`: lower case, no braces, no `urn:uuid:`): every box's `id`, its `<connect to>` and
+`<lane binding>`, and every start's `id` and its connections' `from` and `to`. An id that is not a UUID stays as
+written. So LOAD, ENGINE, UNDO and every other reader compare ids raw, and agree with `FlowGraph`, which also
+compares through `normalize_uuid` (ids it hands back are the ones given).
 
 A box is a Wait box when its kind is `action_registry::WAIT`. Health's loop check and LOAD read loops through
 `FlowGraph::of(profile).loops_without_wait()`; there is no separate loop report type.
@@ -398,8 +407,10 @@ pub fn point_names(tag: &str, settings: &Element) -> Vec<String>; // FromSetting
                                                         // the distinct `point`s of its `<connect>`s, in file order
 pub fn offered_order() -> Vec<&'static str>;            // tags: OFFERED_FIRST, then the rest by shown name (today's
                                                         // `plugin_names`: the default `action-priorities` order)
-pub fn offered_for(input: InputType, vjoy_output: bool) -> Vec<&'static ActionDeclaration>; // today's `actions_for`:
-                                                        // the kinds that accept `input`, in `offered_order`; Map to
+pub fn offered_for(input: InputType, vjoy_output: bool) -> Vec<&'static ActionDeclaration>; // RF-N11: today's
+                                                        // `actions_for` order: the kinds that accept `input`, by
+                                                        // tag (not `offered_order`; the Add Action Menu sorts it by
+                                                        // the person's own order); Map to
                                                         // vJoy only when a vJoy output is set up
 pub fn with_declarations<R>(declarations: Vec<ActionDeclaration>, f: impl FnOnce() -> R) -> R; // tests: a stand-in
 ```

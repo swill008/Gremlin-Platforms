@@ -326,15 +326,37 @@ impl FlowGraph {
     /// a connection that leaves a Wait box and whose target can reach that Wait box again (for
     /// `A -> Wait -> A` it is `Wait -> A`; for `A -> B -> Wait -> C -> A` it is `Wait -> C`). The
     /// answer does not depend on where a walk enters the loop. A loop without a Wait box has none
-    /// (Health and the Run name it).
+    /// (Health and the Run name it). One pass: the Wait box reaches the target, so the target
+    /// reaches the Wait box again exactly when both are in one strongly connected part of the
+    /// boxes' connections (Wait boxes included; a connection into a start leads nowhere).
     pub fn loop_returns(&self) -> HashSet<ConnectionId> {
+        let index = self.box_index();
+        let succ: Vec<Vec<usize>> = self
+            .boxes
+            .iter()
+            .map(|id| {
+                self.outs(id)
+                    .into_iter()
+                    .filter_map(|connection| index.get(&key(&connection.to)).copied())
+                    .collect()
+            })
+            .collect();
+        let mut part_of = vec![0usize; succ.len()];
+        for (part, boxes) in strongly_connected(&succ).into_iter().enumerate() {
+            for v in boxes {
+                part_of[v] = part;
+            }
+        }
         let mut returns = HashSet::new();
-        for wait in self.boxes.iter().filter(|id| self.is_wait(id)) {
-            let leads_back = self.back_from(&[wait.as_str()], false);
+        for (w, wait) in self.boxes.iter().enumerate() {
+            if !self.is_wait(wait) {
+                continue;
+            }
             for connection in self.outs(wait) {
-                let to = key(&connection.to);
-                if self.is_box(&to) && leads_back.contains(&to) {
-                    returns.insert(connection.id.clone());
+                if let Some(&t) = index.get(&key(&connection.to)) {
+                    if part_of[t] == part_of[w] {
+                        returns.insert(connection.id.clone());
+                    }
                 }
             }
         }
@@ -419,15 +441,19 @@ impl FlowGraph {
         seen
     }
 
-    /// For each box (by its place in `boxes`), the boxes its connections lead to, in run order,
-    /// with every Wait box and its connections taken out.
-    fn wait_free_successors(&self) -> Vec<Vec<usize>> {
-        let index: HashMap<String, usize> = self
-            .boxes
+    /// Each box's place in `boxes`, by [`key`].
+    fn box_index(&self) -> HashMap<String, usize> {
+        self.boxes
             .iter()
             .enumerate()
             .map(|(i, id)| (key(id), i))
-            .collect();
+            .collect()
+    }
+
+    /// For each box (by its place in `boxes`), the boxes its connections lead to, in run order,
+    /// with every Wait box and its connections taken out.
+    fn wait_free_successors(&self) -> Vec<Vec<usize>> {
+        let index = self.box_index();
         self.boxes
             .iter()
             .map(|id| {

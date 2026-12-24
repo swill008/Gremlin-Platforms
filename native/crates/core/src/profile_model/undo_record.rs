@@ -14,8 +14,9 @@ use std::hash::Hash;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
 
+use crate::event::InputType;
 use crate::flow::xml::{connections_of, lane_of};
-use crate::flow::FlowGraph;
+use crate::flow::{BoxConnection, FlowGraph};
 use crate::profile_xml::{input_element, Element, Input, Profile};
 
 use super::refusal::Refusal;
@@ -61,12 +62,53 @@ pub struct ModelChange {
     /// The inputs it changed and those whose starts reach a box it changed, each once: what
     /// [`inputs`](Self::inputs) answers (`inputs` above is the changed inputs' copies).
     marked: Vec<InputKey>,
+    /// U-12: what the model keeps beside the library for each box it changed, before and after.
+    tables: HashMap<String, (BoxTables, BoxTables)>,
 }
 
-/// The inputs and boxes before an edit.
+/// What the model keeps beside the library for one box (U-12): its object generation
+/// (`obj_gen`), the input type it was made with (`made_types`) and the one a binding read from
+/// the file gave it (`bound_types`); None: no entry.
+#[derive(Clone, Debug, Default, PartialEq)]
+struct BoxTables {
+    generation: Option<u64>,
+    made: Option<InputType>,
+    bound: Option<InputType>,
+}
+
+/// The side tables a [`BoxTables`] is read from.
+struct SideTables<'a> {
+    obj_gen: &'a HashMap<String, u64>,
+    made_types: &'a HashMap<String, InputType>,
+    bound_types: &'a HashMap<String, InputType>,
+}
+
+impl SideTables<'_> {
+    fn of(&self, id: &str) -> BoxTables {
+        BoxTables {
+            generation: self.obj_gen.get(id).copied(),
+            made: self.made_types.get(id).copied(),
+            bound: self.bound_types.get(id).copied(),
+        }
+    }
+}
+
+/// How a side of a change is played: a rollback of a refused edit (the edit never happened, so
+/// every box gets back what it had: its object generation too, U2-1), or an Undo or Redo (a
+/// change: a box put back where none is, or over one of another type, is a new object, U-12).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum Play {
+    Rollback,
+    UndoRedo,
+}
+
+/// The inputs and boxes before an edit, and the side tables beside the library.
 struct Capture {
     groups: Vec<(String, Vec<Input>)>,
     library: Vec<Element>,
+    obj_gen: HashMap<String, u64>,
+    made_types: HashMap<String, InputType>,
+    bound_types: HashMap<String, InputType>,
 }
 
 impl Capture {
@@ -74,6 +116,9 @@ impl Capture {
         Self {
             groups: model.groups.clone(),
             library: model.doc.library.clone(),
+            obj_gen: model.obj_gen.clone(),
+            made_types: model.made_types.clone(),
+            bound_types: model.bound_types.clone(),
         }
     }
 
@@ -220,6 +265,18 @@ fn reaching(profile: &Profile, boxes: &HashSet<&str>) -> (Vec<String>, Vec<Input
     (modes, inputs.into_iter().map(InputKey::of).collect())
 }
 
+/// Sets `id`'s entry in a side table to `value`; None takes it out.
+fn put_entry<T>(table: &mut HashMap<String, T>, id: &str, value: Option<T>) {
+    match value {
+        Some(value) => {
+            table.insert(id.to_owned(), value);
+        }
+        None => {
+            table.remove(id);
+        }
+    }
+}
+
 /// Each item once, in the order first met.
 fn each_once<T: Clone + Eq + Hash>(items: Vec<T>) -> Vec<T> {
     let mut seen = HashSet::new();
@@ -264,6 +321,20 @@ impl ModelChange {
             })
             .collect();
         let mut marked: Vec<InputKey> = inputs.iter().map(|c| c.key.clone()).collect();
+        let then = SideTables {
+            obj_gen: &before.obj_gen,
+            made_types: &before.made_types,
+            bound_types: &before.bound_types,
+        };
+        let now = SideTables {
+            obj_gen: &model.obj_gen,
+            made_types: &model.made_types,
+            bound_types: &model.bound_types,
+        };
+        let tables = boxes
+            .iter()
+            .map(|c| (c.key.clone(), (then.of(&c.key), now.of(&c.key))))
+            .collect();
         if !boxes.is_empty() {
             // The graph reads `doc.inputs`, which follow the lists.
             model.sync();
@@ -281,6 +352,7 @@ impl ModelChange {
             boxes,
             modes: each_once(found),
             marked: each_once(marked),
+            tables,
         }
     }
 
@@ -316,6 +388,45 @@ impl ModelChange {
                 (Some(a), Some(b)) => same(&a.item, &b.item),
                 _ => false,
             })
+    }
+
+    /// The mode `mode` was deleted (04 S46; U2-4): false when the change can't be played any more
+    /// because the delete took a box it changes (one on the side the profile is at, `now`, that
+    /// `exists` no longer finds). Otherwise its parts for the mode go (the inputs of the mode,
+    /// the boxes put in or taken from the mode's lane, the mode among those it names) and the
+    /// rest stays; true when something is left. A change that doesn't name the mode stays whole.
+    pub(super) fn forget_mode(
+        &mut self,
+        mode: &str,
+        now: bool,
+        exists: &dyn Fn(&str) -> bool,
+    ) -> bool {
+        if !self.modes.iter().any(|m| m == mode) {
+            return true;
+        }
+        let taken = self
+            .boxes
+            .iter()
+            .any(|c| c.side(now).is_some() && !exists(&c.key));
+        if taken {
+            return false;
+        }
+        self.inputs.retain(|c| {
+            c.key.mode != mode
+                && [&c.before, &c.after]
+                    .into_iter()
+                    .flatten()
+                    .all(|h| h.item.mode != mode)
+        });
+        self.boxes.retain(|c| {
+            [&c.before, &c.after]
+                .into_iter()
+                .flatten()
+                .all(|h| lane_of(&h.item).is_none_or(|lane| lane.mode != mode))
+        });
+        self.modes.retain(|m| m != mode);
+        self.marked.retain(|k| k.mode != mode);
+        !self.is_empty()
     }
 
     /// A mode was renamed (04 S44): the keys, the inputs, the modes and inputs named and (through
@@ -378,7 +489,7 @@ impl ProfileModel {
             log::warn!(target: "system", "Change not played: {}", not.why);
             return Err(not.refusal);
         }
-        self.put_back_change(change, back);
+        self.put_back_change(change, back, Play::UndoRedo);
         Ok(())
     }
 
@@ -458,7 +569,7 @@ impl ProfileModel {
         let value = match result {
             Ok(value) => value,
             Err(refusal) => {
-                self.put_back_change(&change, true);
+                self.put_back_change(&change, true, Play::Rollback);
                 return Err(refusal);
             }
         };
@@ -467,7 +578,7 @@ impl ProfileModel {
         }
         let kind = if moving && !change.places_only() {
             if self.edits_locked() {
-                self.put_back_change(&change, true);
+                self.put_back_change(&change, true, Play::Rollback);
                 log::info!(target: "system", "{EDIT_REFUSED_TEXT}");
                 return Err(Refusal::running());
             }
@@ -519,7 +630,9 @@ impl ProfileModel {
 
     /// 05 S40; 16 S90: the side put back leaves no connection to a box or start that isn't there:
     /// no input or box outside the change connects to one it takes away (the control API
-    /// connected to the box a step added), and none of its own connects to one gone since.
+    /// connected to the box a step added), and no connection the play adds (one the item does not
+    /// hold now) connects to one gone since. A connection the item already holds is not the
+    /// play's: it stays as it is.
     fn leaves_no_loose_connection(
         &self,
         change: &ModelChange,
@@ -577,15 +690,35 @@ impl ProfileModel {
             .chain(self.inputs().flat_map(starts_of))
             .collect();
         let there = |id: &str| put.contains(id) || (here.contains(id) && !gone.contains(id));
-        let own_boxes = change.boxes.iter().filter_map(|c| c.side(back));
-        let own_inputs = change.inputs.iter().filter_map(|c| c.side(back));
-        let own = own_boxes
-            .flat_map(|h| connections_of(&h.item))
-            .chain(own_inputs.flat_map(|h| {
-                h.item
-                    .bindings
-                    .iter()
-                    .flat_map(|b| b.connections.iter().cloned())
+        // U-8: only the connections the play adds; one the item already holds stays as it is.
+        let added = |then: Vec<BoxConnection>, now: Vec<BoxConnection>| {
+            let held: HashSet<(String, String, String)> =
+                now.into_iter().map(|c| (c.from, c.id, c.to)).collect();
+            then.into_iter()
+                .filter(move |c| !held.contains(&(c.from.clone(), c.id.clone(), c.to.clone())))
+        };
+        let box_connections =
+            |h: Option<&Held<Element>>| h.map(|h| connections_of(&h.item)).unwrap_or_default();
+        let input_connections = |h: Option<&Held<Input>>| -> Vec<BoxConnection> {
+            h.into_iter()
+                .flat_map(|h| &h.item.bindings)
+                .flat_map(|b| b.connections.iter().cloned())
+                .collect()
+        };
+        let own = change
+            .boxes
+            .iter()
+            .flat_map(|c| {
+                added(
+                    box_connections(c.side(back)),
+                    box_connections(c.side(!back)),
+                )
+            })
+            .chain(change.inputs.iter().flat_map(|c| {
+                added(
+                    input_connections(c.side(back)),
+                    input_connections(c.side(!back)),
+                )
             }));
         for connection in own {
             if !there(connection.to.as_str()) {
@@ -596,10 +729,12 @@ impl ProfileModel {
     }
 
     /// Puts one side of the change back (`back`: before): the changed inputs and boxes go, then
-    /// that side's come back in their places, lowest first, so the lists read as they did. A box
-    /// put back where none is now, or over one of another type, is a new object, as `put_input`
-    /// makes it.
-    pub(super) fn put_back_change(&mut self, change: &ModelChange, back: bool) {
+    /// that side's come back in their places, lowest first, so the lists read as they did. Each
+    /// changed box's side tables (U-12: the input type it was made with, the one its binding
+    /// gave it) are that side's again. Its object generation: a [`Play::Rollback`] gives back the
+    /// one it had (the refused edit never happened, U2-1); on an Undo or Redo a box put back where
+    /// none is now, or over one of another type, is a new object, as `put_input` makes it.
+    pub(super) fn put_back_change(&mut self, change: &ModelChange, back: bool, play: Play) {
         let fresh: Vec<&str> = change
             .boxes
             .iter()
@@ -611,8 +746,18 @@ impl ProfileModel {
             })
             .map(|c| c.key.as_str())
             .collect();
-        for id in fresh {
-            self.new_object(id);
+        for (id, (before, after)) in &change.tables {
+            let side = if back { before } else { after };
+            put_entry(&mut self.made_types, id, side.made);
+            put_entry(&mut self.bound_types, id, side.bound);
+            if play == Play::Rollback {
+                put_entry(&mut self.obj_gen, id, side.generation);
+            }
+        }
+        if play == Play::UndoRedo {
+            for id in fresh {
+                self.new_object(id);
+            }
         }
         for c in &change.inputs {
             for (_, items) in &mut self.groups {

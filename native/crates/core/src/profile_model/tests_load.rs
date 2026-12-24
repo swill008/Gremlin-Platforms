@@ -187,6 +187,88 @@ fn several_missing_connections_are_counted_in_the_plural() {
     assert!(graph.outs("b1").is_empty());
 }
 
+/// RF-5 (job 61 item 1): the ids of a file are made canonical once, as it is read, so ids that
+/// differ only in braces or case are one id for LOAD, the graph and Undo: the connections are
+/// kept (none is "to a box this profile doesn't have"), and a step that deletes the box undoes
+/// with its connections. Fails on the old code: LOAD compared raw and left both connections
+/// out.
+#[test]
+fn ids_that_differ_only_in_braces_or_case_are_one_id() {
+    const BOX: &str = "aaaaaaaa-0000-4111-8222-333344445555";
+    const LANED: &str = "bbbbbbbb-0000-4111-8222-333344445555";
+    const START: &str = "cccccccc-0000-4111-8222-333344445555";
+    let library = [
+        a_box(&BOX.to_uppercase(), "test-holder", ""),
+        a_box(
+            &format!("{{{LANED}}}"),
+            "test-holder",
+            &format!(
+                "<connect id=\"c2\" point=\"out\" to=\"{{{}}}\"/>\
+                 <lane mode=\"Default\" binding=\"urn:uuid:{}\"/>",
+                BOX.to_uppercase(),
+                START.to_uppercase()
+            ),
+        ),
+    ]
+    .concat();
+    let input = button(
+        3,
+        "Default",
+        &format!("<connect id=\"c1\" to=\"{{{BOX}}}\"/>"),
+    )
+    .replace(
+        "binding id=\"s3\"",
+        &format!("binding id=\"{{{}}}\"", START.to_uppercase()),
+    );
+    let mut model = load(&profile(&input, &library));
+    assert!(
+        model.load_warnings().is_empty(),
+        "{:?}",
+        model.load_warnings()
+    );
+    assert_eq!(ids_of(&model), [BOX, LANED]);
+    let start = &model.document().inputs[0].bindings[0];
+    assert_eq!(start.id, START);
+    let to: Vec<&str> = start.connections.iter().map(|c| c.to.as_str()).collect();
+    assert_eq!(to, [BOX]);
+    let laned = model.document().action(LANED).unwrap();
+    let lane = lane_of(laned).unwrap();
+    assert_eq!(lane.binding.as_deref(), Some(START));
+    let graph = FlowGraph::of(model.document());
+    assert_eq!(graph.reach(&[START]), [BOX]);
+    assert_eq!(graph.covered_by(&[START]), [BOX, LANED]);
+    model
+        .record_step(StepPlace::FlowEditor, StepKind::Wiring, "Delete", |m| {
+            m.delete_action(BOX);
+            Ok(())
+        })
+        .unwrap();
+    assert!(model.document().action(BOX).is_none());
+    assert!(model.document().inputs[0].bindings[0]
+        .connections
+        .is_empty());
+    assert_eq!(model.binding_undo(), Ok(Some(UndoOutcome::Model)));
+    let start = &model.document().inputs[0].bindings[0];
+    assert_eq!(start.connections.len(), 1, "the start's connection is back");
+    let back = crate::flow::xml::connections_of(model.document().action(LANED).unwrap());
+    assert_eq!(back.len(), 1, "the lane box's connection is back");
+    let opened = load(&model.xml_text());
+    assert!(
+        opened.load_warnings().is_empty(),
+        "{:?}",
+        opened.load_warnings()
+    );
+}
+
+fn ids_of(model: &ProfileModel) -> Vec<&str> {
+    model
+        .document()
+        .library
+        .iter()
+        .filter_map(|a| a.attribute("id"))
+        .collect()
+}
+
 /// 16 S5: a box of a kind this program doesn't know is read and written back with every child, its
 /// connections and place included, and the load says so once.
 #[test]
