@@ -18,8 +18,9 @@ QtObject {
         Helpers.toggleComponent("DialogInputViewer.qml")
     }
 
-    // The component Module Setup is made from (the QML test swaps in a stand-in window).
-    property url _configureModuleSource: "DialogConfigureModule.qml"
+    // Left empty, Module Setup is made from DialogConfigureModule.qml; the QML test sets a
+    // stand-in window here.
+    property url _configureModuleOverride: ""
 
     // card: the card a card command came from; menu commands leave it out
     // and get the selected card. opener: the window that asked (the Binding Flow
@@ -100,7 +101,9 @@ QtObject {
     }
 
     function _makeConfigureModule(want, name, guid, timing, opener) {
-        var comp = Qt.createComponent(_configureModuleSource)
+        var comp = _configureModuleOverride.toString() !== ""
+            ? Qt.createComponent(_configureModuleOverride)
+            : Qt.createComponent("DialogConfigureModule.qml")
         if (comp.status !== Component.Ready) {
             if (timing)
                 windowTrace.responseDrop("window.first_frame", "Module Setup")
