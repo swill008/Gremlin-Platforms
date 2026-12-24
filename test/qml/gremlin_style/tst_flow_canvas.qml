@@ -1,0 +1,627 @@
+// SPDX-License-Identifier: GPL-3.0-only
+//
+// qml/FlowCanvas.qml, the Binding Flow Editor's canvas (16 S67-S82, S96, S99,
+// S102-S113, S200-S203), driven with the mouse and keys over a stand-in for the
+// window's FlowEditor (a QtObject with the reads the canvas calls and the JSON
+// it draws) and an `act` that records each declared id the canvas runs (R2).
+// No Rust: the canvas only draws chart_json and runs ids; what Rust answers is
+// the stand-in's. Every case fails on the code before BINDING-FLOW wave 2: there
+// was no canvas. Any QML warning fails the case.
+import QtQuick
+import QtQuick.Controls
+import QtTest
+import Gremlin.Style
+import "../../../qml"
+import "../../../qml/flow_zoom.js" as Zoom
+import "../../../qml/flow_find.js" as Find
+
+TestCase {
+    id: testCase
+    name: "FlowCanvas"
+    when: windowShown
+    width: 100
+    height: 100
+
+    readonly property var layout: ({ box: { w: 160, h: 56 }, chip_below: 0.6, zoom: { min: 10, max: 400 } })
+
+    Component {
+        id: harness
+        ApplicationWindow {
+            id: _win
+            width: 1300
+            height: 700
+            visible: true
+
+            property alias ed: _ed
+            property alias canvas: _canvas
+            property var calls: []
+
+            function act(id, args) {
+                calls.push({ id: id, args: args })
+                if (id === "select.box")
+                    _ed.selectionJson = JSON.stringify({ boxes: [args.box], connections: [] })
+                else if (id === "zoom")
+                    _ed.zoomPercent = args.percent
+                return ""
+            }
+
+            QtObject {
+                id: _ed
+                property string chartJson: ""
+                property string selectionJson: "{\"boxes\":[],\"connections\":[]}"
+                property string lightsJson: ""
+                property string foundJson: ""
+                property string setupJson: ""
+                property string statusJson: ""
+                property int zoomPercent: 100
+                property bool running: false
+                property bool paused: false
+                // What checkConnection and checkInsert answer.
+                property string refuse: ""
+                property string insertRefuse: ""
+                property var checks: []
+                property var titles: []
+                signal found()
+                function checkConnection(from, point, to) {
+                    checks.push([from, point, to])
+                    return refuse
+                }
+                function checkInsert(name, onto) { return insertRefuse }
+                function laneTitle(mode, shown) {
+                    titles.push([mode, shown])
+                    return "Mode " + mode + " · " + shown + " shown"
+                }
+                // What insertMenu answers (OfferedKinds JSON).
+                property string kinds: "{\"quick\":[],\"groups\":[]}"
+                function insertMenu(box, point) { return kinds }
+                function pressFound(device, control) {}
+            }
+
+            FlowCanvas {
+                id: _canvas
+                anchors.fill: parent
+                editor: _ed
+                act: function(id, args) { return _win.act(id, args) }
+            }
+        }
+    }
+
+    property var win: null
+
+    // One lane, a binding s1 (T.16000M · Button 3) -> Tempo b1; Tempo's short
+    // point -> Smart Toggle b2 (1) and Map to vJoy b3 (2); b2 -> b3; Wait b4
+    // loops back to b2. A second lane, Combat, with an inherited chip.
+    function smallChart() {
+        return JSON.stringify({
+            layout: layout,
+            size: { w: 1200, h: 520 },
+            lanes: [
+                { mode: "Default", title: "Mode Default", active: true, total: 1, top: 0, height: 400,
+                  rest_top: 300,
+                  bindings: [{ start: "s1", n: 0, placed: false,
+                               control: { device: "dev", device_name: "T.16000M", control: "button 3",
+                                          label: "Button 3" },
+                               place: { x: 24, y: 40 }, origin: { x: 0, y: 0 },
+                               gates: { mode: { text: "Mode: Default · active", state: "active" },
+                                        claim: { text: "claimed: T.16000M", state: "active" }, pause: false },
+                               gate_places: { mode: { x: 224, y: 40 }, claim: { x: 424, y: 40 } } }] },
+                { mode: "Combat", title: "Mode Combat · inherits from Default", active: false, total: 0,
+                  top: 400, height: 120, rest_top: 440, inherited_top: 440,
+                  inherited: { text: "Button 3 · inherited from Default", sub: "they run Default's paths above" },
+                  bindings: [] }
+            ],
+            boxes: [
+                { id: "b1", kind: "tempo", name: "Tempo", line: "short 300 ms", lane: 0, binding: "s1",
+                  place: { x: 624, y: 40 }, origin: { x: 0, y: 0 }, placed: false, keeps_running_while_paused: false,
+                  points: [{ name: "short", label: "short", number_shown: true },
+                           { name: "long", label: "long", number_shown: false }] },
+                { id: "b2", kind: "smart-toggle", name: "Smart Toggle", line: "one memory", lane: 0,
+                  place: { x: 824, y: 40 }, origin: { x: 0, y: 20 }, placed: false, keeps_running_while_paused: false,
+                  points: [{ name: "out", label: "out", number_shown: false }] },
+                { id: "b3", kind: "map-to-vjoy", name: "Map to vJoy", line: "vJoy 1 · Button 5", lane: 0,
+                  place: { x: 824, y: 140 }, origin: { x: 0, y: 20 }, placed: false, keeps_running_while_paused: false,
+                  points: [] },
+                { id: "b4", kind: "wait", name: "Wait", line: "200 ms", lane: 0,
+                  place: { x: 1024, y: 140 }, origin: { x: 0, y: 0 }, placed: false, keeps_running_while_paused: false,
+                  points: [{ name: "out", label: "", number_shown: false }] }
+            ],
+            connections: [
+                { id: "c1", from: "s1", point: "", to: "b1", order: 0, loop_back: false },
+                { id: "c2", from: "b1", point: "short", to: "b2", order: 0, number: 1, loop_back: false },
+                { id: "c3", from: "b1", point: "short", to: "b3", order: 1, number: 2, loop_back: false },
+                { id: "c4", from: "b2", point: "out", to: "b3", order: 0, number: 1, loop_back: false },
+                { id: "c5", from: "b4", point: "out", to: "b2", order: 0, loop_back: true }
+            ]
+        })
+    }
+
+    // 500 bindings in one lane, each a start and one box, 80 units apart.
+    function bigChart() {
+        var bindings = []
+        var boxes = []
+        for (var i = 0; i < 500; i++) {
+            bindings.push({ start: "s" + i, n: 0, placed: false,
+                            control: { device: "dev", device_name: "Stick", control: "button " + (i + 1),
+                                       label: "Button " + (i + 1) },
+                            place: { x: 24, y: 40 + 80 * i },
+                            gates: { mode: { text: "Mode: Default · active", state: "active" }, pause: false },
+                            gate_places: { mode: { x: 224, y: 40 + 80 * i } } })
+            boxes.push({ id: "x" + i, kind: "map-to-vjoy", name: "Map to vJoy", line: "", lane: 0,
+                         place: { x: 424, y: 40 + 80 * i }, placed: false, points: [],
+                         keeps_running_while_paused: false })
+        }
+        return JSON.stringify({
+            layout: layout, size: { w: 800, h: 40 + 80 * 500 },
+            lanes: [{ mode: "Default", title: "Mode Default", active: true, total: 500, top: 0,
+                      height: 40 + 80 * 500, rest_top: 40 + 80 * 500, bindings: bindings }],
+            boxes: boxes, connections: []
+        })
+    }
+
+    function init() {
+        failOnWarning(/.*/)
+        win = createTemporaryObject(harness, testCase)
+        verify(win !== null)
+        win.ed.chartJson = smallChart()
+        win.requestActivate()
+        tryVerify(function() { return win.active })
+        wait(50)
+    }
+
+    function find(name, from) {
+        var start = from || win.contentItem
+        if (start.objectName === name)
+            return start
+        for (var i = 0; i < start.children.length; i++) {
+            var found = find(name, start.children[i])
+            if (found)
+                return found
+        }
+        return null
+    }
+
+    function countPrefix(prefix, from) {
+        var start = from || win.contentItem
+        var n = (start.objectName || "").indexOf(prefix) === 0 ? 1 : 0
+        for (var i = 0; i < start.children.length; i++)
+            n += countPrefix(prefix, start.children[i])
+        return n
+    }
+
+    function mouse() { return find("flowCanvasMouse") }
+
+    function callsOf(id) {
+        return win.calls.filter(function(c) { return c.id === id })
+    }
+
+    // A drag from (x0, y0) to (x1, y1) in content units, in a few steps.
+    function dragPath(x0, y0, x1, y1, release) {
+        var m = mouse()
+        mousePress(m, x0, y0)
+        for (var i = 1; i <= 4; i++)
+            mouseMove(m, x0 + (x1 - x0) * i / 4, y0 + (y1 - y0) * i / 4, 0, Qt.LeftButton)
+        if (release)
+            mouseRelease(m, x1, y1)
+    }
+
+    // ---- connections (16 S78-S81) ---------------------------------------------
+
+    function test_a_drag_ending_outside_a_target_makes_no_call() {
+        // From the control's out point to empty chart.
+        dragPath(184, 68, 500, 300, true)
+        compare(win.calls.length, 0)
+        verify(!find("flowDragLine").visible)
+    }
+
+    function test_esc_cancels_a_drag() {
+        dragPath(784, 59, 900, 68, false)
+        verify(find("flowDragLine").visible)
+        keyClick(Qt.Key_Escape)
+        verify(!find("flowDragLine").visible)
+        mouseRelease(mouse(), 900, 68)
+        compare(callsOf("connection.add").length, 0)
+        compare(callsOf("select.none").length, 0)
+    }
+
+    function test_a_drag_onto_a_box_runs_connection_add_once() {
+        dragPath(784, 59, 904, 168, true)
+        var adds = callsOf("connection.add")
+        compare(adds.length, 1)
+        compare(adds[0].args.from, "b1")
+        compare(adds[0].args.point, "short")
+        compare(adds[0].args.to, "b3")
+        compare(win.ed.checks[win.ed.checks.length - 1], ["b1", "short", "b3"])
+    }
+
+    function test_a_drag_from_a_boxs_way_in_onto_a_point_connects_it() {
+        // From Map to vJoy's way in back to Tempo, nearest its long point (16 S78).
+        dragPath(824, 168, 700, 77, true)
+        var adds = callsOf("connection.add")
+        compare(adds.length, 1)
+        compare(adds[0].args, { from: "b1", point: "long", to: "b3" })
+        compare(win.ed.checks[win.ed.checks.length - 1], ["b1", "long", "b3"])
+    }
+
+    function test_release_over_a_red_target_runs_connection_add_once_and_makes_no_step() {
+        var sentence = "Not connected: that would make a loop without a Wait box."
+        win.ed.refuse = sentence
+        dragPath(984, 68, 704, 68, false)
+        verify(find("flowDragLine").refused)
+        verify(find("flowRefusalTip").visible)
+        compare(find("flowRefusalText").text, sentence)
+        mouseRelease(mouse(), 704, 68)
+        var adds = callsOf("connection.add")
+        compare(adds.length, 1)
+        compare(adds[0].args.from, "b2")
+        compare(adds[0].args.to, "b1")
+        verify(!find("flowRefusalTip").visible)
+    }
+
+    function test_drawing_is_greyed_while_the_profile_is_running() {
+        win.ed.running = true
+        dragPath(784, 59, 904, 168, true)
+        compare(callsOf("connection.add").length, 0)
+    }
+
+    function test_a_number_shows_only_on_a_point_with_two_connections() {
+        compare(find("flowConnection:c2").number, "1")
+        compare(find("flowConnection:c3").number, "2")
+        // b2's point has one connection: no number, whatever chart_json sends.
+        compare(find("flowConnection:c4").number, "")
+        compare(find("flowConnection:c1").number, "")
+        verify(find("flowConnectionNumber", find("flowConnection:c2")).visible)
+        verify(!find("flowConnectionNumber", find("flowConnection:c4")).visible)
+    }
+
+    function test_a_single_point_has_no_label() {
+        var single = find("flowBox:b2")
+        verify(!find("flowPointLabel:out", single).visible)
+        var two = find("flowBox:b1")
+        verify(find("flowPointLabel:short", two).visible)
+        verify(find("flowPointLabel:long", two).visible)
+    }
+
+    function test_the_wait_loop_back_is_dashed_with_a_mark() {
+        var loop = find("flowConnection:c5")
+        verify(loop.loopBack)
+        verify(find("flowLoopMark", loop).visible)
+        var plain = find("flowConnection:c2")
+        verify(!plain.loopBack)
+        verify(!find("flowLoopMark", plain).visible)
+    }
+
+    function test_the_connection_menu_offers_move_earlier_and_later() {
+        var m = win.canvas.menu.modelFor({ kind: "connection", connection: "c2" })
+        compare(m.quick.map(function(r) { return r.text }), ["Move Earlier", "Move Later", "Delete"])
+        m.quick[0].run()
+        m.quick[1].run()
+        compare(callsOf("connection.moveEarlier")[0].args.connection, "c2")
+        compare(callsOf("connection.moveLater")[0].args.connection, "c2")
+    }
+
+    // Insert is the row menu's submenu, from the one OfferedKinds converter
+    // (control_menu_insert.js): on empty chart a kind runs box.add there; on a
+    // control's box it runs box.add after it, with no point.
+    function test_insert_lists_the_kinds_that_fit_and_runs_box_add() {
+        win.ed.kinds = JSON.stringify({ quick: [{ tag: "map-to-vjoy", name: "Map to vJoy" }],
+                                        groups: [{ title: "Logic and Timing",
+                                                   kinds: [{ tag: "tempo", name: "Tempo" }] }] })
+        var m = win.canvas.menu.modelFor({ kind: "chart", x: 300.4, y: 250 })
+        var insert = m.quick[0]
+        compare(insert.kind, "submenu")
+        compare(insert.quick.map(function(r) { return r.text }), ["Map to vJoy"])
+        compare(insert.sections[0].items[0].text, "Tempo")
+        insert.quick[0].run()
+        compare(callsOf("box.add")[0].args, { kind: "map-to-vjoy", x: 300, y: 250 })
+        var start = win.canvas.menu.modelFor({ kind: "start", node: win.canvas.nodes["s1"] })
+        start.quick[3].sections[0].items[0].run()
+        compare(callsOf("box.add")[1].args, { kind: "tempo", after: { box: "s1" } })
+    }
+
+    // ---- selecting and moving (16 S82, S96) -----------------------------------
+
+    // One call for the grabbed box, in saved units (drawn place less its
+    // `origin`, user question 16 a); Rust moves the rest of the selection.
+    function test_a_move_of_selected_boxes_is_one_call_on_release() {
+        win.ed.selectionJson = JSON.stringify({ boxes: ["b2", "b3"], connections: [] })
+        var m = mouse()
+        mousePress(m, 880, 50)
+        for (var i = 1; i <= 5; i++)
+            mouseMove(m, 880 + 6 * i, 50 + 4 * i, 0, Qt.LeftButton)
+        compare(callsOf("box.move").length, 0)
+        // Both selected boxes are drawn where the drag has them.
+        compare(find("flowBox:b3").y, 160)
+        mouseRelease(m, 910, 70)
+        var moves = callsOf("box.move")
+        compare(moves.length, 1)
+        compare(moves[0].args, { box: "b2", x: 854, y: 40 })
+        compare(callsOf("select.box").length, 0)
+    }
+
+    function test_a_band_on_empty_chart_selects_the_area_and_a_click_selects_none() {
+        dragPath(450, 200, 950, 380, true)
+        var areas = callsOf("select.area")
+        compare(areas.length, 1)
+        compare(areas[0].args, { x: 450, y: 200, width: 500, height: 180 })
+        mouseClick(mouse(), 500, 300)
+        compare(callsOf("select.none").length, 1)
+    }
+
+    function test_double_click_on_a_box_runs_box_edit() {
+        mouseDoubleClickSequence(mouse(), 700, 60)
+        var edits = callsOf("box.edit")
+        compare(edits.length, 1)
+        compare(edits[0].args.box, "b1")
+    }
+
+    function test_double_click_runs_gate_open_on_a_claim_gate_only() {
+        mouseDoubleClickSequence(mouse(), 300, 68)
+        compare(callsOf("gate.open").length, 0)
+        mouseDoubleClickSequence(mouse(), 500, 68)
+        var opens = callsOf("gate.open")
+        compare(opens.length, 1)
+        compare(opens[0].args, { start: "s1", gate: "claim" })
+    }
+
+    // ---- zoom and lanes (16 S102-S104) -----------------------------------------
+
+    function test_below_60_percent_boxes_draw_as_chips() {
+        win.ed.zoomPercent = 59
+        verify(win.canvas.chips)
+        verify(!find("flowBoxLine", find("flowBox:b1")).visible)
+        verify(find("flowGate:s1/folded") !== null)
+        compare(find("flowGateText", find("flowGate:s1/folded")).text, "Mode · Claim")
+        verify(find("flowGate:s1/mode") === null)
+        var combat = find("flowLane:Combat")
+        verify(find("flowInheritedChip", combat).visible)
+        verify(!find("flowInheritedSub", combat).visible)
+        verify(!find("flowInheritedChip", find("flowLane:Default")).visible)
+        win.ed.zoomPercent = 60
+        verify(!win.canvas.chips)
+        verify(find("flowBoxLine", find("flowBox:b1")).visible)
+        verify(find("flowGate:s1/mode") !== null)
+        verify(find("flowGate:s1/claim") !== null)
+        verify(find("flowInheritedSub", combat).visible)
+    }
+
+    function test_zoom_is_kept_from_10_to_400_percent() {
+        compare(Zoom.clamp(5, layout), 10)
+        compare(Zoom.clamp(1000, layout), 400)
+        compare(Zoom.step(100, 1, layout), 125)
+        compare(Zoom.step(100, -1, layout), 80)
+        compare(Zoom.step(400, 1, layout), 400)
+        compare(Zoom.step(10, -1, layout), 10)
+        verify(Zoom.isChip(59, layout))
+        verify(!Zoom.isChip(60, layout))
+        win.canvas.zoomStep(1)
+        compare(callsOf("zoom")[0].args.percent, 125)
+    }
+
+    function test_only_boxes_in_view_are_made() {
+        win.ed.chartJson = bigChart()
+        var made = countPrefix("flowBox:")
+        verify(made > 0)
+        verify(made < 200, "made " + made + " of 1000 boxes")
+        verify(find("flowBox:s0") !== null)
+        verify(find("flowBox:s499") === null)
+        win.canvas.bringIntoView(["s499"])
+        verify(find("flowBox:s499") !== null)
+        verify(find("flowBox:s0") === null)
+    }
+
+    // A small lane scroll or a resize step keeps the boxes already made
+    // (16 S103); before, each one made every box again.
+    function test_a_small_lane_scroll_or_resize_remakes_nothing() {
+        win.ed.chartJson = bigChart()
+        var box = find("flowBox:s2")
+        var lane = find("flowLane:Default")
+        verify(box !== null)
+        win.canvas.setLaneScroll(0, 40)
+        compare(win.canvas.scrollOf(0), 40)
+        verify(find("flowBox:s2") === box)
+        win.height = 660
+        verify(find("flowLane:Default") === lane)
+        verify(find("flowBox:s2") === box)
+        // Far away, what is made follows.
+        win.canvas.setLaneScroll(0, 20000)
+        verify(find("flowBox:s2") === null)
+    }
+
+    // A new view (status_json.shown) brings each lane's first binding into view (2.3).
+    function test_a_new_view_brings_its_bindings_into_view() {
+        win.ed.chartJson = bigChart()
+        win.canvas.setLaneScroll(0, 20000)
+        verify(find("flowBox:s0") === null)
+        win.ed.statusJson = JSON.stringify({ view: "View 100%", shown: "Showing: Stick · Button 1" })
+        tryVerify(function() { return find("flowBox:s0") !== null })
+        compare(win.canvas.scrollOf(0), 0)
+    }
+
+    function test_a_scrolling_lane_says_how_many_are_shown() {
+        compare(find("flowLaneTitle", find("flowLane:Default")).text, "Mode Default")
+        compare(win.ed.titles.length, 0)
+        win.ed.chartJson = bigChart()
+        var text = find("flowLaneTitle", find("flowLane:Default")).text
+        var last = win.ed.titles[win.ed.titles.length - 1]
+        compare(last[0], "Default")
+        verify(last[1] > 0 && last[1] < 500, "shown " + last[1])
+        compare(text, "Mode Default · " + last[1] + " shown")
+    }
+
+    function test_places_sent_undo_the_lanes_own_scroll() {
+        win.ed.chartJson = bigChart()
+        win.canvas.setLaneScroll(0, 800)
+        // x 700 is empty chart beside the boxes' columns.
+        verify(win.canvas.dropAt("Map to vJoy", 700, 300))
+        var ins = callsOf("flow.insert")
+        compare(ins.length, 1)
+        compare(ins[0].args, { item: "Map to vJoy", x: 620, y: 300 + 800 - 28, onto: "" })
+    }
+
+    // ---- drops from the library (16 S200, S202, S203) -------------------------
+
+    function test_a_drop_on_empty_chart_inserts_it_there() {
+        verify(win.canvas.dropAt("Map to vJoy", 500, 300))
+        compare(callsOf("flow.insert")[0].args, { item: "Map to vJoy", x: 420, y: 272, onto: "" })
+    }
+
+    function test_a_drop_on_a_control_box_inserts_and_connects() {
+        verify(win.canvas.dropAt("Map to vJoy", 104, 68))
+        compare(callsOf("flow.insert")[0].args, { item: "Map to vJoy", x: -1, y: -1, onto: "s1" })
+    }
+
+    function test_a_drop_anywhere_else_does_nothing() {
+        verify(!win.canvas.dropAt("Map to vJoy", 704, 68))   // an action box
+        verify(!win.canvas.dropAt("Map to vJoy", 300, 68))   // a gate
+        win.ed.insertRefuse = "Not inserted: Map to vJoy takes a button."
+        verify(!win.canvas.dropAt("Map to vJoy", 104, 68))
+        win.ed.insertRefuse = ""
+        win.ed.running = true
+        verify(!win.canvas.dropAt("Map to vJoy", 500, 300))
+        compare(callsOf("flow.insert").length, 0)
+    }
+
+    // The library row's drag stays inside the window (Drag.Internal), which
+    // carries no mime data: the drop reads the row's name from the dragged
+    // item's `flowItem` (EDFRAME's FlowLibraryPanel.qml).
+    function test_a_dragged_library_row_drops_by_its_name() {
+        var row = createTemporaryQmlObject("import QtQuick\nItem { property string flowItem: \"Map to vJoy\";"
+                                           + " width: 10; height: 10;"
+                                           + " Drag.keys: [\"application/x-gremlin-flow-item\"] }",
+                                           win.contentItem)
+        var at = find("flowCanvasView").mapToItem(win.contentItem, 500, 300)
+        row.x = at.x
+        row.y = at.y
+        row.Drag.active = true
+        row.Drag.drop()
+        compare(callsOf("flow.insert").length, 1)
+        compare(callsOf("flow.insert")[0].args, { item: "Map to vJoy", x: 420, y: 272, onto: "" })
+    }
+
+    // ---- the live layer (16 S105, S107-S113) ----------------------------------
+
+    function test_lights_fade_after_2_s_and_a_new_record_replaces_the_old() {
+        win.ed.running = true
+        // The canvas's own fade (16 S107): still lit at 1.5 s, out by 2 s.
+        win.ed.lightsJson = JSON.stringify({ event: "press", at_ms: 0, boxes: [{ id: "b4" }] })
+        compare(find("flowBox:b4").light, "lit")
+        wait(1500)
+        compare(find("flowBox:b4").light, "lit")
+        tryCompare(find("flowBox:b4"), "light", "", 1100)
+        win.ed.lightsJson = JSON.stringify({ event: "press", at_ms: 1, boxes: [{ id: "b1" }],
+                                             connections: [{ id: "c2", tip: "Tempo → Smart Toggle · 0.02 ms" }] })
+        compare(find("flowBox:b1").light, "lit")
+        verify(find("flowConnection:c2").lit)
+        win.ed.lightsJson = JSON.stringify({ event: "release", at_ms: 2, boxes: [{ id: "b2" }] })
+        compare(find("flowBox:b1").light, "")
+        compare(find("flowBox:b2").light, "lit")
+        verify(!find("flowConnection:c2").lit)
+        // Stopping the profile clears the lights (16 S113).
+        win.ed.running = false
+        compare(find("flowBox:b2").light, "")
+    }
+
+    function test_a_stop_turns_red_with_its_words_and_a_count_shows() {
+        var words = "stopped here: Button 5 isn't held (nothing on false)"
+        win.ed.running = true
+        win.ed.lightsJson = JSON.stringify({ event: "press", at_ms: 1,
+                                             boxes: [{ id: "b1", count: "×3" }, { id: "b2", stop: words }] })
+        compare(find("flowBox:b2").light, "stop")
+        compare(find("flowBoxNote", find("flowBox:b2")).text, words)
+        compare(find("flowBoxNote", find("flowBox:b1")).text, "×3")
+    }
+
+    function test_found_outlines_the_control_and_says_so() {
+        win.ed.foundJson = JSON.stringify({ device: "dev", control: "button 3", text: "found: you pressed it" })
+        win.ed.found()
+        verify(find("flowBox:s1").found)
+        verify(find("flowBoxFound", find("flowBox:s1")).visible)
+        compare(find("flowBoxFound", find("flowBox:s1")).text, "found: you pressed it")
+        verify(!find("flowBox:b1").found)
+    }
+
+    // Joystick buttons, axes and hats only (user question 11 a): not the
+    // Keyboard's bound keys, not the Logical Device (setup_json's `logical`).
+    function test_a_press_is_found_once_per_press() {
+        var setup = { devices: [{ id: "dev/", device: "dev", name: "Stick", plugged: true, groups: [
+            { title: "Buttons (1)", rows: [{ id: "dev/button 3", device: "dev", control: "button 3",
+                                              label: "Button 3", bound: true, kind: "button", index: 3 }] },
+            { title: "Axes (1)", rows: [{ id: "dev/axis 1", device: "dev", control: "axis 1",
+                                           label: "X Axis", bound: true, kind: "axis", index: 1 }] }] },
+            { id: "kbd/", device: "kbd", name: "Keyboard", plugged: true, groups: [
+            { title: "Keys (1)", rows: [{ id: "kbd/key 30", device: "kbd", control: "key 30",
+                                           label: "A", bound: true, kind: "key", index: 30 }] }] }],
+            logical: { id: "ld/", name: "Logical Device", groups: [
+            { title: "Buttons (1)", rows: [{ id: "ld/button 1", device: "ld", control: "button 1",
+                                              label: "Button 1", bound: true, kind: "button", index: 1 }] }] } }
+        var list = Find.controls(setup)
+        compare(list.length, 2)
+        compare(Find.devices(list), ["dev"])
+        var values = { button: 0, axis: 0 }
+        var read = function(device, kind, index) { return values[kind] }
+        var t = Find.tick(list, read, {})
+        compare(t.hit, null)
+        values.button = 1
+        t = Find.tick(list, read, t.prev)
+        compare(t.hit.control, "button 3")
+        t = Find.tick(list, read, t.prev)
+        compare(t.hit, null)
+        values.button = 0
+        values.axis = 0.65
+        t = Find.tick(list, read, t.prev)
+        compare(t.hit.control, "axis 1")
+        values.axis = 0.4
+        t = Find.tick(list, read, t.prev)
+        compare(t.hit, null)
+        values.axis = 0.2
+        t = Find.tick(list, read, t.prev)
+        values.axis = 0.5
+        t = Find.tick(list, read, t.prev)
+        compare(t.hit, null)
+    }
+
+    // A throttle resting at idle (|v| = 1) when the editor opens is not a
+    // press; moving it back and out again is.
+    function test_a_resting_axis_is_not_found_when_the_editor_opens() {
+        var list = [{ device: "dev", control: "axis 3", kind: "axis", index: 3 }]
+        var value = -1
+        var read = function() { return value }
+        var t = Find.tick(list, read, undefined)
+        compare(t.hit, null)
+        t = Find.tick(list, read, t.prev)
+        compare(t.hit, null)
+        value = 0
+        t = Find.tick(list, read, t.prev)
+        value = -1
+        t = Find.tick(list, read, t.prev)
+        compare(t.hit.control, "axis 3")
+        // A control new to the list (a device plugged in, a filter changed) is only noted.
+        var more = list.concat([{ device: "pad", control: "button 1", kind: "button", index: 1 }])
+        var held = function(device) { return device === "pad" ? 1 : value }
+        t = Find.tick(more, held, t.prev)
+        compare(t.hit, null)
+    }
+
+    // While paused a box that keeps running carries its mark (16 S75), and a
+    // box two modes reach carries Rust's "shared" (16 S69); neither as a chip.
+    function test_paused_and_shared_marks() {
+        var c = JSON.parse(smallChart())
+        c.boxes[1].keeps_running_while_paused = true
+        c.boxes[2].shared = "shared"
+        win.ed.chartJson = JSON.stringify(c)
+        var mark = function(name, id) { return find(name, find("flowBox:" + id)) }
+        verify(!mark("flowBoxRunsPaused", "b2").visible)
+        win.ed.paused = true
+        verify(mark("flowBoxRunsPaused", "b2").visible)
+        verify(!mark("flowBoxRunsPaused", "b1").visible)
+        verify(mark("flowBoxShared", "b3").visible)
+        compare(mark("flowBoxShared", "b3").text, "shared")
+        verify(!mark("flowBoxShared", "b2").visible)
+        win.ed.zoomPercent = 50
+        verify(!mark("flowBoxRunsPaused", "b2").visible)
+        verify(!mark("flowBoxShared", "b3").visible)
+        win.ed.paused = false
+        win.ed.zoomPercent = 100
+        verify(!mark("flowBoxRunsPaused", "b2").visible)
+    }
+}
