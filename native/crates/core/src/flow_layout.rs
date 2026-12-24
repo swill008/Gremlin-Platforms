@@ -67,6 +67,12 @@ pub struct LayoutInput<'a> {
     /// lane box (one with a `<lane>`, reached by a connection or not) is drawn in (16 S69) and
     /// the binding it belongs to.
     pub lanes: &'a HashMap<BoxId, Lane>,
+    /// The height a box is drawn at when it is taller than [`BOX`] (16 S324: a box shows up to
+    /// three value lines; the control box its own value lines), by box or start id. A box it
+    /// doesn't name is `BOX.h`. A band's row step is its tallest box plus the gap between rows
+    /// (`ROW - BOX.h`), so a taller box moves the rows below it down; every box keeps the top of
+    /// its row, so its way in stays at `BOX.h / 2` from its top.
+    pub heights: &'a HashMap<BoxId, i32>,
 }
 
 /// What the chart shows.
@@ -145,8 +151,9 @@ impl Laid {
     }
 }
 
-/// Every box, start and gate is drawn this size (a long name is elided, and a chip drawn below
-/// [`CHIP_BELOW_ZOOM`] sits inside the same footprint), so the layout needs no text sizes.
+/// Every box, start and gate is drawn this size or, when [`LayoutInput::heights`] names it,
+/// that height (a long name is elided, and a chip drawn below [`CHIP_BELOW_ZOOM`] sits inside
+/// the same footprint), so the layout needs no text sizes.
 pub const BOX: Size = Size { w: 160, h: 56 };
 /// Below this zoom a box is drawn as a chip with its title only (16 S102).
 pub const CHIP_BELOW_ZOOM: f64 = 0.6;
@@ -155,7 +162,8 @@ pub const ZOOM_MIN: f64 = 0.1;
 pub const ZOOM_MAX: f64 = 4.0;
 /// From one column's left edge to the next: a box and the room for its connections.
 pub const COLUMN: i32 = 200;
-/// From one row's top to the next.
+/// From one row's top to the next in a band of boxes of [`BOX`]'s size (a taller box makes its
+/// band's rows taller by the difference, [`LayoutInput::heights`]).
 pub const ROW: i32 = 80;
 /// The left edge of the first column (the controls).
 pub const LEFT: i32 = 24;
@@ -194,6 +202,7 @@ pub fn tidy(input: &LayoutInput, which: Option<&[&str]>) -> Vec<(BoxId, Place)> 
         shown: input.shown.clone(),
         placed: &kept,
         lanes: input.lanes,
+        heights: input.heights,
     };
     let (laid, order) = lay_out_in_order(&fresh);
     order
@@ -240,12 +249,14 @@ pub fn loop_backs_of(graph: &FlowGraph) -> HashSet<ConnectionId> {
         .filter_map(|id| Some((id.clone(), graph.lane(id)?.clone())))
         .collect();
     let placed = HashMap::new();
+    let heights = HashMap::new();
     let input = LayoutInput {
         graph,
         modes: &[],
         shown: Shown::Everything,
         placed: &placed,
         lanes: &lanes,
+        heights: &heights,
     };
     let lane = lanes::ShownLane {
         mode: String::new(),
