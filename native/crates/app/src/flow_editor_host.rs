@@ -9,6 +9,7 @@ pub(crate) mod env;
 #[cfg(feature = "qt")]
 pub(crate) mod insert_world;
 pub(crate) mod live;
+pub(crate) mod shared_world;
 
 #[cfg(feature = "qt")]
 use std::sync::Arc;
