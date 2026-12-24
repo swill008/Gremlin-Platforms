@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! The central boxes the person made (16 S70; the user, 2026-12-24: "make a central box only
-//! when I choose it"): a Mode or Claim gate is drawn once for the paths of a lane only after
+//! when I choose it"): a Mode or Claim gate is drawn once for the paths of a mode only after
 //! Make a Central Box, and Split into Gates puts the paths' own gates back. Nothing combines on
 //! its own.
 //!
@@ -16,7 +16,7 @@
 //! ```
 //!
 //! It names the gate, not its paths, so a path added later that passes the same gate in that
-//! lane is drawn into it. `x`, `y` is the box's top left as a plain point on the chart's one
+//! mode is drawn into it. `x`, `y` is the box's top left as a plain point on the chart's one
 //! world plane (D-16-WORLD-CANVAS), the same in every view: it is drawn there as it is, like
 //! every saved place. An entry this chart can't read (another gate, no device on a Claim box) is
 //! kept as read and drawn as nothing; one whose `x`, `y` can't be read is placed by the gates'
@@ -35,7 +35,7 @@ pub const CENTRAL_BOX: &str = "central-box";
 pub struct Joined {
     /// Made when it is joined; Split into Gates and a move name it.
     pub id: String,
-    /// The lane's mode.
+    /// The mode whose drawn paths it joins (every one of them, wherever it is drawn; D-16-NO-BANDS).
     pub mode: String,
     /// Mode or Claim (16 S70: the person joins only these).
     pub kind: GateKind,
