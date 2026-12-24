@@ -89,7 +89,7 @@ Item {
     }
 
     function _to() {
-        return kind === "number" ? Number(String(_field.text).replace(",", ".")) : _field.text
+        return _field.text
     }
 
     // Enter: keeps the value as one Undo step. True when it closed; a refusal (a bad value, the
@@ -99,7 +99,7 @@ Item {
             return false
         if (!_ed.editor)
             return false
-        var sentence = Values.refusalOf(_ed.editor.valueSet(boxId, key, _to()))
+        var sentence = Values.refusalOf(_ed.editor.valueSet(boxId, key, JSON.stringify(_to())))
         if (sentence !== "") {
             error = sentence
             return false

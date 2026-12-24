@@ -78,7 +78,7 @@ Rectangle {
     function setField(key, to) {
         if (!isOpen)
             return ""
-        var r = Values.refusalOf(editor ? editor.boxesSet(key, to) : "")
+        var r = Values.refusalOf(editor ? editor.boxesSet(key, JSON.stringify(to)) : "")
         if (r !== "") {
             error = r
             return r
@@ -100,14 +100,13 @@ Rectangle {
     // Activate on press / release: a flag changed in this window's copy.
     function setActivation(which, on) {
         var key = which === "press" ? "activateOnPress" : "activateOnRelease"
-        var r = Values.refusalOf(editor ? editor.boxesSet(key, on) : "")
+        var r = Values.refusalOf(editor ? editor.boxesSet(key, JSON.stringify(on)) : "")
         if (r !== "") {
             error = r
             return r
         }
         var a = Object.assign({}, activation || {})
-        delete a.mixed
-        a[which] = on
+        a[which] = { "value": on }
         activation = a
         return ""
     }
@@ -115,9 +114,11 @@ Rectangle {
     function _flag(which) {
         if (!activation)
             return Qt.Unchecked
-        if (activation.mixed === true || activation[which] === "mixed")
-            return Qt.PartiallyChecked
-        return activation[which] ? Qt.Checked : Qt.Unchecked
+        // {"press": {"value": bool} | {"mixed": true}, "release": same} (S6).
+        var f = activation[which]
+        if (!f || f.mixed === true)
+            return f ? Qt.PartiallyChecked : Qt.Unchecked
+        return f.value ? Qt.Checked : Qt.Unchecked
     }
 
     // OK (flowEditor.box.ok): "" when applied (the window closes), else the sentence (the action
@@ -265,8 +266,7 @@ Rectangle {
                             placeholderText: _fieldRow.modelData.mixed ? "(mixed)" : ""
                             onEditingFinished: {
                                 if (text !== _dlg.fieldText(_fieldRow.modelData))
-                                    _dlg.setField(_fieldRow.modelData.key,
-                                                  _fieldRow.modelData.editor === "number" ? Number(text) : text)
+                                    _dlg.setField(_fieldRow.modelData.key, text)
                             }
                         }
                     }

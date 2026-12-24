@@ -132,8 +132,8 @@ function list(w) {
               return FlowActions._withBox(w, args.box, function(id) {
                   var key = String(args.value)
                   // `confirm` is a control box's Treat as that removes connections: 05 S46's yes.
-                  var r = args.confirm ? w.editor.valueSet(id, key, args.to, true)
-                                       : w.editor.valueSet(id, key, args.to)
+                  var r = args.confirm ? w.editor.valueSet(id, key, JSON.stringify(args.to), true)
+                                       : w.editor.valueSet(id, key, JSON.stringify(args.to))
                   var sentence = Values.refusalOf(r)
                   if (sentence === "")
                       closeValues()

@@ -19,7 +19,7 @@ import "flow_values.js" as Values
 //
 // Edit on the chart (16 S67, S83-S92, S324-S328): an action box shows its main values as
 // text lines (`node.box.lines`, the box as tall as `node.box.h` says); a control box keeps its
-// own line and shows its values under it (`node.binding.lines`). A part that has a key is a
+// own line and shows its values under it (`node.binding.control.lines`). A part that has a key is a
 // value: it gets a dotted underline while the pointer is over the box and the profile is
 // stopped (`editable`), and a click on it edits it in place (the canvas asks `valueAt`).
 Item {

@@ -123,7 +123,7 @@ FocusScope {
     function _set(to, confirmed) {
         if (!editor)
             return false
-        var r = confirmed ? editor.valueSet(boxId, key, to, true) : editor.valueSet(boxId, key, to)
+        var r = confirmed ? editor.valueSet(boxId, key, JSON.stringify(to), true) : editor.valueSet(boxId, key, JSON.stringify(to))
         var sentence = Values.refusalOf(r)
         if (sentence === "") {
             var b = boxId

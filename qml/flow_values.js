@@ -9,7 +9,7 @@
 // is a function(text) -> width in chart units (FlowBox gives its own font's, so the drawing and
 // the click use the same rectangles; flow_hit.js `valueAt` takes it too).
 //
-// A box's lines come from chart_json (`box.lines`, a control box's `binding.lines`): each line
+// A box's lines come from chart_json (`box.lines`, a control box's `binding.control.lines`): each line
 // is a list of parts {text, key?, card?, shared?, cant_send?}; a part with a `key` is a value
 // (a click edits it), one without is a joining word (" · ", "Switch to").
 
@@ -28,7 +28,7 @@ function boxLines(node) {
         return []
     if (node.kind === "box")
         return (node.box && node.box.lines) || []
-    return (node.binding && node.binding.lines) || []
+    return (node.binding && node.binding.control && node.binding.control.lines) || []
 }
 
 // The declared values of a box (3.1): {key, label, editor, step?, min?, max?, decimals?}.
@@ -37,7 +37,7 @@ function boxValues(node) {
         return []
     if (node.kind === "box")
         return (node.box && node.box.values) || []
-    return (node.binding && node.binding.values) || []
+    return (node.binding && node.binding.control && node.binding.control.values) || []
 }
 
 // The row the first value line takes: an action box's first line is its settings line; a control
@@ -142,18 +142,23 @@ function formatNumber(v, decimals) {
 // Up and Down change by the step, Page Up and Page Down by ten steps; clamped to the range
 // (3.10 c). `dir` is 1 or -1, `pages` true for Page keys. Gives the new text.
 function nudge(text, meta, dir, pages) {
-    var step = meta && meta.step ? Number(meta.step) : 1
+    // Everything is in SHOWN units: the declared step and range are stored units, times scale.
+    var scale = meta && meta.scale ? Number(meta.scale) : 1
+    var step = (meta && meta.step ? Number(meta.step) : 1) * scale
     var v = _num(text) + dir * step * (pages ? 10 : 1)
     if (meta && meta.min !== undefined && meta.min !== null)
-        v = Math.max(Number(meta.min), v)
+        v = Math.max(Number(meta.min) * scale, v)
     if (meta && meta.max !== undefined && meta.max !== null)
-        v = Math.min(Number(meta.max), v)
-    return formatNumber(v, meta ? meta.decimals : 2)
+        v = Math.min(Number(meta.max) * scale, v)
+    // The unit stays: the text's own tail, else the declared unit.
+    var tail = String(text).replace(/^\s*[-+]?[0-9]*[.,]?[0-9]*/, "")
+    var unit = tail.trim() !== "" ? tail : (meta && meta.unit ? " " + meta.unit : "")
+    return formatNumber(v, meta ? meta.decimals : 2) + unit
 }
 
 // The note under a number: "↑ ↓ to change by 0.1" (C-6).
 function stepNote(meta) {
-    var step = meta && meta.step ? Number(meta.step) : 1
+    var step = (meta && meta.step ? Number(meta.step) : 1) * (meta && meta.scale ? Number(meta.scale) : 1)
     return "↑ ↓ to change by " + String(parseFloat(step.toFixed(6)))
 }
 

@@ -37,9 +37,9 @@ TestCase {
             property string setAnswer: ""
             property string okAnswer: ""
             function valueCheck(box, key, text) { calls.push(["check", box, key, text]); return checkAnswer }
-            function valueSet(box, key, to, confirm) { calls.push(["set", box, key, to, confirm]); return setAnswer }
+            function valueSet(box, key, to, confirm) { if (typeof to !== "string") return "to must be a JSON string"; calls.push(["set", box, key, JSON.parse(to), confirm]); return setAnswer }
             function valueCancel() { calls.push(["cancel"]); return "" }
-            function boxesSet(key, to) { calls.push(["boxesSet", key, to]); return "" }
+            function boxesSet(key, to) { if (typeof to !== "string") return "to must be a JSON string"; calls.push(["boxesSet", key, JSON.parse(to)]); return "" }
             function boxOk(draft) { calls.push(["boxOk", draft]); return okAnswer }
             function boxCancel(draft) { calls.push(["boxCancel", draft]); return "" }
             function of(kind) { return calls.filter(function(c) { return c[0] === kind }) }
@@ -107,7 +107,7 @@ TestCase {
         h.value.field.text = "2.50"
         verify(h.value.enter())
         compare(h.edObj.of("set").length, 1)
-        compare(h.edObj.of("set")[0].slice(0, 4), ["set", "b1", "max", 2.5])
+        compare(h.edObj.of("set")[0].slice(0, 4), ["set", "b1", "max", "2.50"])
         compare(h.value.isOpen, false)
         compare(h.keptLog, [["b1", "max"]])
     }
@@ -179,6 +179,30 @@ TestCase {
         // The nudges are one change, kept at Enter as one set.
         h.value.enter()
         compare(h.edObj.of("set").length, 1)
+    }
+
+    function test_arrows_work_in_shown_units_and_keep_the_unit() {
+        var meta = { step: 0.05, min: 0, max: 1, decimals: 0, scale: 1000, unit: "ms" }
+        compare(Values.nudge("250 ms", meta, 1, false), "300 ms")
+        compare(Values.nudge("990 ms", meta, 1, true), "1000 ms")
+        compare(Values.nudge("20 ms", meta, -1, true), "0 ms")
+        compare(Values.nudge("250", meta, 1, false), "300 ms")
+    }
+
+    function test_a_control_boxs_lines_come_from_binding_control() {
+        var n = { id: "s1", kind: "start", binding: { control: { h: 88, lines: [[{ text: "x", key: "k" }]],
+                  values: [{ key: "k" }] } } }
+        compare(Values.boxLines(n).length, 1)
+        compare(Values.boxValues(n)[0].key, "k")
+        compare(Hit.nodeHeight(n, layout), 88)
+    }
+
+    function test_several_boxes_press_off_is_unchecked() {
+        var h = make()
+        var a = manyAnswer()
+        a.activation.press = { value: false }
+        h.boxes.openWith(a)
+        compare(h.boxes._flag("press"), Qt.Unchecked)
     }
 
     function test_the_note_says_what_the_arrows_do_and_the_shared_count() {
@@ -486,9 +510,9 @@ TestCase {
     function test_a_taller_box_keeps_its_points() {
         // A control box of 88 units (a Note and a virtual button's value lines): its out point is
         // still the middle of the first 56, and gates and saved places don't move.
-        var start = { id: "s1", kind: "start", lane: 0, x: 24, y: 40, binding: { h: 88,
+        var start = { id: "s1", kind: "start", lane: 0, x: 24, y: 40, binding: { control: { h: 88,
             lines: [[{ text: "Treat as", key: "" }], [{ text: "Button", key: "treat_as" }]],
-            control: { device_name: "T.16000M", label: "X Axis" } } }
+            device_name: "T.16000M", label: "X Axis" } } }
         var out = Hit.outPoints(start, layout)
         compare(out.length, 1)
         compare(out[0].x, 24 + 160)
@@ -517,7 +541,7 @@ TestCase {
         return { form: "FlowBoxesSettings.qml", title: "Edit Settings of 3 Boxes · Send OSC", boxes: ["b1", "b2", "b3"], draft: 7,
                  fields: [{ key: "address", label: "Address", editor: "text", mixed: true },
                           { key: "max", label: "Max", editor: "number", value: 1.0 }],
-                 label: { mixed: true }, activation: { press: true, release: "mixed" } }
+                 label: { mixed: true }, activation: { press: { value: true }, release: { mixed: true } } }
     }
 
     function test_the_several_box_window_shows_mixed_and_an_untouched_field_writes_nothing() {

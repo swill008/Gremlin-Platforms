@@ -75,8 +75,8 @@ function nodeHeight(node, layout) {
         return node.h
     if (node && node.kind === "box" && node.box && node.box.h)
         return node.box.h
-    if (node && node.binding && node.binding.h)
-        return node.binding.h
+    if (node && node.binding && node.binding.control && node.binding.control.h)
+        return node.binding.control.h
     return layout.box.h
 }
 
