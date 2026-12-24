@@ -18,9 +18,12 @@ listed in claude/plans/rust-port-window-tests.md, family H.
 
 from __future__ import annotations
 
+import re
+
 from behaviour.harness import Program  # pyright: ignore[reportMissingImports]
 
 from . import window_tools as wt
+from . import wtools
 from .harness import Item, Ui, named, texts
 
 TITLE = "Options"
@@ -144,6 +147,62 @@ def test_gdi_text_row_is_under_software_drawing_and_on(
     assert {above, name, words} <= set(shown), shown
     assert shown.index(above) < shown.index(name), shown
     assert program.call("option.get", key=GDI_TEXT_KEY)["value"] is True
+
+
+# --- Options > Logs (01 S248) ------------------------------------------------
+
+# The four rows of sizes and copies: shown name, saved key, lowest, highest, first.
+LOG_ROWS = (
+    ("Each log is up to (MB)", "global/logs/max-mb", 1, 1000, 1),
+    ("Older copies to keep of each log", "global/logs/copies", 1, 10, 1),
+    ("Trace file (trace.log) up to (MB)", "global/logs/trace-max-mb", 1, 1000, 5),
+    ("Crash dumps to keep", "global/logs/crash-dumps", 1, 100, 5),
+)
+
+
+def _box(ui: Ui, row: str) -> str:
+    """The object name of a row's number box (ConfigGroup.entryKey: the group and
+    the row's name, letters and digits only)."""
+    ends = "_" + re.sub(r"[^A-Za-z0-9_]+", "", row)
+    found = [
+        str(i["name"])
+        for i in read_details(ui)
+        if str(i.get("name", "")).startswith("configEntry_")
+        and str(i["name"]).endswith(ends)
+    ]
+    assert found, (row, ends)
+    return found[0]
+
+
+def test_the_logs_page_shows_four_number_rows_with_their_ranges(
+    program: Program, ui: Ui
+) -> None:
+    # 01 S248: each row is on the page under its name with its sentence under the
+    # sizes card, starts at its default, and the box keeps to its range (the window
+    # sets the box as the user typing would; the control clamps).
+    shown = texts(open_page(ui, "Logs"))
+    for name, key, low, high, first in LOG_ROWS:
+        assert name in shown, (name, shown)
+        assert program.call("option.get", key=key)["value"] == first, key
+        box = _box(ui, name)
+        assert int(wtools.set_value(ui, TITLE, box, 0)) == low, name
+        assert int(wtools.set_value(ui, TITLE, box, high + 5000)) == high, name
+        program.call("option.set", key=key, value=first)
+    assert "When a log is full, the oldest copy is deleted." in shown
+
+
+def test_older_copies_to_keep_is_saved_and_read_back(program: Program, ui: Ui) -> None:
+    name, key, _low, _high, first = LOG_ROWS[1]
+    open_page(ui, "Logs")
+    box = _box(ui, name)
+    assert int(wtools.set_value(ui, TITLE, box, 3)) == 3
+    assert program.call("option.get", key=key)["value"] == 3
+    # Saved: the window opened again shows it in the box.
+    reopen(ui, "Logs")
+    again = [i for i in read_details(ui) if i.get("name") == _box(ui, name)]
+    assert again and int(again[0]["value"]) == 3, again
+    wtools.set_value(ui, TITLE, _box(ui, name), first)
+    assert program.call("option.get", key=key)["value"] == first
 
 
 # --- OSC (test_osc_options.py) -----------------------------------------------
