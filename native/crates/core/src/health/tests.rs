@@ -23,7 +23,7 @@ const GONE: &str = "{11111111-2222-3333-4444-555555555555}";
 type VjoyFake = (bool, Claim, BTreeMap<&'static str, BTreeSet<u32>>);
 
 #[derive(Default)]
-struct Fake {
+pub(in crate::health) struct Fake {
     unplugged: HashSet<String>,
     vjoy: BTreeMap<u32, VjoyFake>,
     xbox_count: u32,
@@ -238,6 +238,9 @@ fn tables_cover_every_check() {
         );
     }
     assert_eq!(label("notFound"), "Binding output not found");
+    // The loop check is the last of six (01 S197, S269).
+    assert_eq!(CHECKS.len(), 6);
+    assert_eq!(CHECKS[5], "loop");
 }
 
 /// Not found takes the reference reason
@@ -432,12 +435,11 @@ fn a_program_waiting_to_be_linked_is_its_own_check() {
 
 #[test]
 fn rows_of_marks_a_run_command_and_a_load_profile_that_wait_for_a_link() {
-    let text = "<profile version=\"16\"><inputs>\
+    let text = "<profile version=\"17\"><inputs>\
         <input><device-id>11111111-1111-4111-8111-111111111111</device-id><input-type>button</input-type><mode>Default</mode><input-id>20</input-id>\
-        <action-configuration><root-action>r</root-action><behavior>button</behavior></action-configuration></input></inputs><library>\
+        <binding id=\"r\"><behavior>button</behavior><connect id=\"c1\" to=\"a\"/></binding></input></inputs><library>\
         <action id=\"a\" type=\"run-command\"><property type=\"string\"><name>executable</name><value>&lt;unlinked&gt;C:\\t\\hello.exe</value></property>\
-        <property type=\"string\"><name>arguments</name><value>--quiet</value></property></action>\
-        <action id=\"r\" type=\"root\"><actions><action-id>a</action-id></actions></action></library>\
+        <property type=\"string\"><name>arguments</name><value>--quiet</value></property></action></library>\
         <modes><mode>Default</mode></modes></profile>";
     let profile = crate::profile_xml::read(text).unwrap();
     let rows = rows_of(&profile, "open", "p", "", &Fake::default());

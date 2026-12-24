@@ -20,7 +20,7 @@ import "search/search_text.js" as SearchText
 import "window_actions.js" as WindowActions
 
 // Health (01 S197, D-01-HEALTH): Search's layout for the bindings with a
-// problem. Left: Look in and the four checks with counts; middle: the
+// problem. Left: Look in and the checks with counts; middle: the
 // lines grouped profile › device with the ⚠ and the "Not plugged in" chip
 // (SearchResultRow with showStatus); right: Why, the reason and what can
 // be done. The Rust HealthModel (ui health_model.rs) holds the lines;
@@ -145,7 +145,7 @@ ApplicationWindow {
                   self.open(self.current)
               } },
             { id: "health.changeTarget", text: "Change target\u2026", args: [_rowArg(false)],
-              enabled: () => !!_rowMenu.fixes.changeTarget,
+              enabled: () => !!_rowMenu.fixes.changeTarget && !self._isLoopLine(self.current),
               reason: () => qsTr("This line has no target to change."),
               run: (a) => {
                   if (a && a.row) self.pick(self._lineFor(a.row), 0)
@@ -253,11 +253,30 @@ ApplicationWindow {
         return row
     }
 
+    // A "Loop without a Wait box" line (01 S269): its check is the line's own.
+    function _isLoopLine(index) {
+        var roles = _model.get(index) || {}
+        var checks = roles.checks || []
+        for (var i = 0; i < checks.length; i++) {
+            if (String(checks[i]) === "loop")
+                return true
+        }
+        return false
+    }
+
     function open(index) {
         var row = rowOf(index)
         var main = Helpers.mainWindow()
         if (!row || !main)
             return
+        // Open on a loop line shows the loop in the Binding Flow Editor at that control
+        // (01 S272; 16 S148); every other line opens its binding page.
+        if (_isLoopLine(index)) {
+            main.openBindingFlowEditor(String(row.device_guid || ""),
+                                       String(row.input_type || "") + " " + String(row.input_id || ""),
+                                       String(row.mode || ""))
+            return
+        }
         var why = String(_model.openMessage(index) || "")
         if (why.length) {
             tell("", why)

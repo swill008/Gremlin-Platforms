@@ -16,8 +16,8 @@ use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::path::Path;
 
 use crate::event::{InputType, UUID_KEYBOARD};
+use crate::flow::FlowGraph;
 use crate::modules::{guid_key, Claim, Kind};
-use crate::profile_model::actions::child_ids;
 use crate::profile_model::ProfileModel;
 use crate::profile_xml::{Element, Input, Profile};
 use crate::usages::Unlinked;
@@ -563,10 +563,23 @@ fn own_inputs(action: &Element) -> Vec<(usize, String, InputType, u128)> {
     found
 }
 
-/// The reference walk over one library action: its own controls and, through its
-/// children (two levels of objects each), theirs, as deep as the walk goes.
+/// The boxes of the library by id, for the walks that follow connections.
+type Boxes<'a> = HashMap<&'a str, &'a Element>;
+
+fn boxes_of(profile: &Profile) -> Boxes<'_> {
+    profile
+        .library
+        .iter()
+        .filter_map(|b| Some((b.attribute("id")?, b)))
+        .collect()
+}
+
+/// The reference walk over one library box: its own controls and, through its connections
+/// (two levels of objects each, as the old walk counted a child), theirs, as deep as the walk
+/// goes.
 fn walk_inputs(
-    profile: &ProfileModel,
+    graph: &FlowGraph,
+    boxes: &Boxes<'_>,
     action: &Element,
     depth: usize,
     seen: &mut HashSet<String>,
@@ -587,9 +600,10 @@ fn walk_inputs(
         }
     };
     let children = |seen: &mut HashSet<String>, found: &mut Vec<(String, String, u128)>| {
-        for id in child_ids(action) {
-            if let Some(child) = profile.action(&id) {
-                walk_inputs(profile, child, depth + 2, seen, found);
+        let id = action.attribute("id").unwrap_or("");
+        for connection in graph.outs(id) {
+            if let Some(child) = boxes.get(connection.to.as_str()) {
+                walk_inputs(graph, boxes, child, depth + 2, seen, found);
             }
         }
     };
@@ -650,13 +664,16 @@ fn script_rows(profile: &ProfileModel) -> Vec<DeviceRef> {
 /// then the script variables bound to a stick control.
 pub fn device_references(profile: &ProfileModel) -> Vec<DeviceRef> {
     let mut out = Vec::new();
+    let document = profile.document();
+    let graph = FlowGraph::of(document);
+    let boxes = boxes_of(document);
     for action in profile.library() {
         let label = match action.attribute("type") {
             Some(tag) if !tag.is_empty() => crate::action_registry::shown_name(tag),
             _ => String::new(),
         };
         let mut found = Vec::new();
-        walk_inputs(profile, action, 0, &mut HashSet::new(), &mut found);
+        walk_inputs(&graph, &boxes, action, 0, &mut HashSet::new(), &mut found);
         let mut seen = HashSet::new();
         for (device, kind, number) in found {
             if seen.insert((device.clone(), kind.clone(), number)) {
@@ -745,6 +762,8 @@ pub fn rows_of(
             .or_default()
             .insert(&item.mode);
     }
+    let graph = FlowGraph::of(profile);
+    let boxes = boxes_of(profile);
     let mut rows = Vec::new();
     for item in &profile.inputs {
         let own = bound
@@ -758,33 +777,30 @@ pub fn rows_of(
         let inheriting = inheriting(&item.mode, &children, &own);
         let mut seen: HashSet<String> = HashSet::new();
         for (index, binding) in item.bindings.iter().enumerate() {
-            let Some(root) = profile.action(&binding.root_action) else {
-                continue;
-            };
             let first = rows.len();
-            walk(
-                profile,
-                root,
-                &mut Vec::new(),
-                &mut seen,
-                &mut |action, path| {
-                    let tag = action.attribute("type").unwrap_or("");
-                    let declared = declared(action, facts, Some(profile));
-                    if tag != "root" {
-                        rows.push(row_for(
-                            item,
-                            profile,
-                            facts,
-                            (source, source_name, source_path),
-                            index,
-                            tag,
-                            path,
-                            &declared,
-                            crate::usages::actions::unlinked(action),
-                        ));
-                    }
-                },
-            );
+            // Every box the binding reaches, each once: the graph's walk keeps a seen-set, so a
+            // looped file ends (06 S200).
+            for id in graph.reach(&[binding.id.as_str()]) {
+                let Some(action) = boxes.get(id.as_str()) else {
+                    continue;
+                };
+                if !seen.insert(id) {
+                    continue;
+                }
+                let tag = action.attribute("type").unwrap_or("");
+                let declared = declared(action, facts, Some(profile));
+                rows.push(row_for(
+                    item,
+                    profile,
+                    facts,
+                    (source, source_name, source_path),
+                    index,
+                    tag,
+                    &[],
+                    &declared,
+                    crate::usages::actions::unlinked(action),
+                ));
+            }
             let own_rows: Vec<Row> = rows[first..].to_vec();
             for child in &inheriting {
                 for row in &own_rows {
@@ -844,34 +860,6 @@ fn row_for(
         target_keys: declared.iter().map(|r| r.target.clone()).collect(),
         references: declared.to_vec(),
         unlinked,
-    }
-}
-
-/// `usages._walk`: the action and every action inside it, depth first, each once.
-fn walk<'a>(
-    profile: &'a Profile,
-    action: &'a Element,
-    path: &mut Vec<String>,
-    seen: &mut HashSet<String>,
-    visit: &mut dyn FnMut(&'a Element, &[String]),
-) {
-    let id = action.attribute("id").unwrap_or("").to_owned();
-    if !seen.insert(id) {
-        return;
-    }
-    visit(action, path);
-    let tag = action.attribute("type").unwrap_or("");
-    let here = tag != "root";
-    if here {
-        path.push(tag.to_owned());
-    }
-    for child_id in child_ids(action) {
-        if let Some(child) = profile.action(&child_id) {
-            walk(profile, child, path, seen, visit);
-        }
-    }
-    if here {
-        path.pop();
     }
 }
 
@@ -1066,6 +1054,20 @@ pub fn compute(rows: &[Row], facts: &dyn Facts) -> Vec<RowFindings> {
         .collect()
 }
 
+/// The loop check's findings, one per line, in the lines' order (01 S269, S271). They belong to
+/// profile lines, not to rows: the owner of the window's results puts each on its binding's row,
+/// beside what [`compute`] finds.
+pub fn loop_findings(lines: &[loops::LoopLine]) -> Vec<Finding> {
+    lines
+        .iter()
+        .map(|_| Finding {
+            check: loops::CHECK,
+            why: loops::WHY.to_owned(),
+            fix: loops::FIX,
+        })
+        .collect()
+}
+
 /// Rows with each check among `rows` (`counts`).
 pub fn counts(rows: &[Row], found: &[RowFindings]) -> BTreeMap<&'static str, usize> {
     let mut total: BTreeMap<&'static str, usize> = CHECKS.iter().map(|c| (*c, 0)).collect();
@@ -1088,9 +1090,10 @@ pub fn broken_count(rows: &[Row]) -> usize {
     not_found(&open).len()
 }
 
-/// The open profile's Health count, from its document.
+/// The open profile's Health count, from its document: the bindings whose output isn't found
+/// and the bindings whose boxes loop without a Wait box (01 S197, S270).
 pub fn broken_count_of(profile: &Profile, facts: &dyn Facts) -> usize {
-    broken_count(&rows_of(profile, "open", "", "", facts))
+    broken_count(&rows_of(profile, "open", "", "", facts)) + loops::loop_lines_of(profile).len()
 }
 
 pub mod loops;

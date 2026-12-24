@@ -20,6 +20,8 @@ pub const FIX: &str =
     "Open the Binding Flow Editor and route one connection through a Wait box, or remove it.";
 /// The ⚠'s reason on hover (01 S271).
 pub const WHY: &str = "These boxes loop without a Wait box, so the profile leaves them out.";
+/// The Why panel's words (01 S271).
+pub const PANEL: &str = "These boxes make a loop with no Wait box in it, so the profile doesn't run them. Open the Binding Flow Editor and send one connection of the loop through a Wait box, or remove it.";
 
 /// One binding that reaches a loop without a Wait box.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -27,6 +29,8 @@ pub struct LoopLine {
     pub start: StartRef,
     /// The boxes of its loops that it reaches, each once, in the order a press first reaches them.
     pub boxes: Vec<BoxId>,
+    /// The same boxes by their shown names (`action_registry::shown_name`).
+    pub names: Vec<String>,
 }
 
 /// Every binding whose boxes loop with no Wait box, one line each, in the graph's start order.
@@ -45,9 +49,14 @@ pub fn loop_lines(graph: &FlowGraph) -> Vec<LoopLine> {
                 .into_iter()
                 .filter(|id| looped.contains(id))
                 .collect();
+            let names = boxes
+                .iter()
+                .map(|id| action_registry::shown_name(graph.kind(id).unwrap_or("")))
+                .collect();
             (!boxes.is_empty()).then(|| LoopLine {
                 start: start.clone(),
                 boxes,
+                names,
             })
         })
         .collect()
@@ -56,22 +65,6 @@ pub fn loop_lines(graph: &FlowGraph) -> Vec<LoopLine> {
 /// The loop lines of a profile.
 pub fn loop_lines_of(profile: &Profile) -> Vec<LoopLine> {
     loop_lines(&FlowGraph::of(profile))
-}
-
-/// The shown names of a line's boxes (`profile` holds the boxes in its library).
-pub fn box_names(profile: &Profile, line: &LoopLine) -> Vec<String> {
-    line.boxes
-        .iter()
-        .map(|id| {
-            let tag = profile
-                .library
-                .iter()
-                .find(|b| b.attribute("id") == Some(id.as_str()))
-                .and_then(|b| b.attribute("type"))
-                .unwrap_or("");
-            action_registry::shown_name(tag)
-        })
-        .collect()
 }
 
 #[cfg(test)]

@@ -31,7 +31,7 @@ fn a_loop_without_a_wait_box_is_one_line_naming_its_boxes() {
     assert_eq!(lines[0].start.start, "s1");
     assert_eq!(lines[0].boxes, ["a", "b"]);
     assert_eq!(
-        box_names(&file, &lines[0]),
+        lines[0].names,
         [
             action_registry::shown_name("map-to-keyboard"),
             action_registry::shown_name("response-curve")
@@ -58,4 +58,24 @@ fn the_check_has_its_label_and_fix() {
         WHY,
         "These boxes loop without a Wait box, so the profile leaves them out."
     );
+}
+
+/// `loop_findings` makes one finding per line with the hover text and the API's fix; the rows of
+/// a looped file end (each box once) and the toolbar's count adds the loop. Old code: a looped
+/// file could not be read, and no check counted it.
+#[test]
+fn a_looped_file_gives_one_finding_and_counts_in_the_toolbar_number() {
+    let file = profile("response-curve");
+    let lines = loop_lines_of(&file);
+    let found = crate::health::loop_findings(&lines);
+    assert_eq!(found.len(), 1);
+    assert_eq!(found[0].check, "loop");
+    assert_eq!(found[0].why, WHY);
+    assert_eq!(found[0].fix, FIX);
+    let facts = crate::health::tests::Fake::default();
+    let rows = crate::health::rows_of(&file, "open", "p", "", &facts);
+    assert_eq!(rows.len(), 3, "a, b once each, and k");
+    assert_eq!(crate::health::broken_count_of(&file, &facts), 1);
+    let fine = profile("wait");
+    assert_eq!(crate::health::broken_count_of(&fine, &facts), 0);
 }
