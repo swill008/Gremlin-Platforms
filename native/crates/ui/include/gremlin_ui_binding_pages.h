@@ -3,9 +3,7 @@
 // src/control_layout_model.rs); defined in src/binding_pages.cpp.
 #pragma once
 
-#include <QtCore/QObject>
 #include <QtCore/QString>
-#include <cstddef>
 
 class ControlLayoutModel;
 

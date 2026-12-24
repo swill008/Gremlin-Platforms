@@ -2,7 +2,7 @@
 
 //! `ControlLayoutModel`: the binding pages' shared base `QAbstractListModel` (05 S142).
 //! Every QML-facing name of the base is
-//! kept except the pane's (16 S149: a binding is edited in the Binding Flow Editor, so no row holds a
+//! kept except the pane's (16 S124: a binding is edited in the Binding Flow Editor, so no row holds a
 //! draft): the roles (`ROLES` order, `UserRole + 1 + index`, then the page's own), the signals
 //! `revisionChanged`, `groupsChanged`, `selectionChanged`,
 //! the properties `canUndo`, `canRedo`, `lastChange`, `undone`, `undoTip`, `redoTip`,
@@ -119,12 +119,6 @@ pub mod qobject {
         fn find_query(self: Pin<&mut ControlLayoutModel>, key: &QString) -> QMap_QString_QVariant;
         #[qinvokable]
         fn set_mode(self: Pin<&mut ControlLayoutModel>, mode: &QString);
-        #[qinvokable]
-        fn delete_action(
-            self: Pin<&mut ControlLayoutModel>,
-            parent_key: &QString,
-            sequence_index: i32,
-        ) -> bool;
         #[qinvokable]
         fn add_group(self: Pin<&mut ControlLayoutModel>, name: &QString);
         #[qinvokable]
@@ -506,14 +500,6 @@ impl qobject::ControlLayoutModel {
     }
     fn set_mode(self: Pin<&mut Self>, mode: &QString) {
         self.call(BaseCall::SetMode(mode.to_string()));
-    }
-    fn delete_action(self: Pin<&mut Self>, parent_key: &QString, sequence_index: i32) -> bool {
-        self.call(BaseCall::DeleteAction(
-            parent_key.to_string(),
-            i64::from(sequence_index),
-        ))
-        .as_bool()
-        .unwrap_or(false)
     }
     fn add_group(self: Pin<&mut Self>, name: &QString) {
         self.call(BaseCall::AddGroup(name.to_string()));
