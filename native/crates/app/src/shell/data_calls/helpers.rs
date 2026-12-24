@@ -114,9 +114,22 @@ pub(super) fn follow_profile(w: &World) {
     w.journal.forget_other_profiles(current);
 }
 
-/// A step made: kept for Undo, the pages told, logged.
+/// The step changed something: its model change, its settings or its own play-back. A write
+/// that changed nothing (the same Note, a binding moved to its own place) keeps no step, as the
+/// person's own list makes none (16 S91): its Undo would play nothing and it would clear Redo.
+pub(super) fn keeps(step: &Step) -> bool {
+    step.settings.is_some()
+        || step.replay.is_some()
+        || step.change.as_ref().is_some_and(|c| !c.is_empty())
+}
+
+/// A step made: kept for Undo (when it [`keeps`] anything), the pages told, logged.
 pub(super) fn finish_step(w: &World, step: Step) -> String {
     let text = step.text.clone();
+    if !keeps(&step) {
+        ::log::info!(target: "system", "API: {text} (nothing changed)");
+        return text;
+    }
     w.journal.push(step);
     w.open.announce();
     ::log::info!(target: "system", "API: {text}");
@@ -234,13 +247,10 @@ pub(super) fn unfinished(model: &ProfileModel, action: &Element) -> bool {
     model.rules().is_some_and(|r| !r.is_valid(action))
 }
 
-/// A box's shown name: its own label (a Merge Axis' "Merge Axis 2"), else its kind's name.
+/// A box's shown name: core's one rule (its own label, a Merge Axis' "Merge Axis 2", else its
+/// kind's name; `profile_model::box_name`, public at the merge).
 pub(super) fn box_name(action: &Element) -> String {
-    property_text(action, "action-label")
-        .filter(|t| !t.trim().is_empty())
-        .unwrap_or_else(|| {
-            action_registry::shown_name(action.attribute("type").unwrap_or_default())
-        })
+    gremlin_core::profile_model::box_name(action)
 }
 
 /// One box as `bindings.get` gives it (13 S71): {id, kind, name, properties, place?}, with
@@ -281,7 +291,7 @@ pub(super) fn name_inputs<'a>(w: &World, rows: impl IntoIterator<Item = &'a mut 
         let device = row["device"].as_str().unwrap_or_default().to_owned();
         let input = &mut row["input"];
         let (Ok(kind), Some(id)) = (
-            input_type_of(input["type"].as_str().unwrap_or_default()),
+            InputType::from_name(input["type"].as_str().unwrap_or_default()),
             input["id"].as_i64(),
         ) else {
             continue;

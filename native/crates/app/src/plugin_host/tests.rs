@@ -721,9 +721,9 @@ fn undo_restores_the_input_as_it_was() {
 }
 
 /// 15 PLG-PANE-CHECK, 13 S58 (4): while a box's settings dialog holds edits not applied, the
-/// preview, the add and the removal are refused with the one sentence, and nothing changes; a
-/// dialog open with no edits refuses nothing. Fails on the old code: the check read the action
-/// panes (`pane_dirty`), never the box drafts.
+/// preview, the add, the removal and the plugin's Undo are refused with the one sentence, and
+/// nothing changes; a dialog open with no edits refuses nothing. Fails on the old code: the
+/// check read the action panes (`pane_dirty`), never the box drafts.
 #[test]
 fn refused_while_a_settings_dialog_has_edits() {
     let desk = desk();
@@ -765,6 +765,9 @@ fn refused_while_a_settings_dialog_has_edits() {
     assert_eq!(added.preview.refused, PANE_OPEN);
     let removed = desk.applier.remove("elite-dangerous", "LandingGearToggle");
     assert_eq!(removed["text"], PANE_OPEN);
+    // The plugin's Undo waits too (13 S58 (4)), and its step is kept.
+    assert_eq!(desk.applier.undo("elite-dangerous")["text"], PANE_OPEN);
+    assert!(desk.applier.can_undo("elite-dangerous"));
     assert_eq!(
         with_model(&desk, ProfileModel::xml_text_keeping_unfinished),
         text

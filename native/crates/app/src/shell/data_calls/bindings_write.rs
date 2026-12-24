@@ -162,8 +162,10 @@ pub(super) fn new_box_args(
 > {
     let tag = action["type"].as_str().unwrap_or_default().to_owned();
     let Some(kind) = action_registry::get(&tag) else {
+        let known: Vec<&str> = action_registry::all().iter().map(|d| d.tag).collect();
         return Err(bad(format!(
-            "No action type '{tag}' (actions.types lists them)."
+            "No action type '{tag}'; the types are: {}.",
+            known.join(", ")
         )));
     };
     let settings = match &action["settings"] {
@@ -259,8 +261,8 @@ pub(super) fn bindings_add(w: &World, args: &Map<String, Value>) -> Result<Value
     follow_profile(w);
     let claims = Arc::clone(&w.claims);
     let (answer, step, tick) = with_model(w, |model| {
-        let key = with_mode(model, key)?;
         edit_check(model)?;
+        let key = with_mode(model, key)?;
         let text = format!(
             "Add {} to {} {} in {}",
             shown_name(&tag),
@@ -306,6 +308,7 @@ pub(super) fn bindings_add(w: &World, args: &Map<String, Value>) -> Result<Value
     })?;
     let mut answer = answer;
     answer["selected"] = json!(select_tick(w, step.profile, tick));
+    answer["undo"] = json!(keeps(&step));
     answer["text"] = json!(finish_step(w, step));
     Ok(answer)
 }
@@ -348,6 +351,7 @@ pub(super) fn bindings_set(w: &World, args: &Map<String, Value>) -> Result<Value
     }
     follow_profile(w);
     let (answer, step) = with_model(w, |model| {
+        edit_check(model)?;
         let start = start_of(model, &id);
         let action = model.action(&id).cloned();
         if start.is_none() && action.is_none() {
@@ -363,7 +367,6 @@ pub(super) fn bindings_set(w: &World, args: &Map<String, Value>) -> Result<Value
                 "A binding has no settings; give one of its boxes' ids.",
             ));
         }
-        edit_check(model)?;
         // Treat as (04 S69-S70): checked, and confirmed when it removes connections, before
         // anything changes.
         let behavior = match (&treat_as, &start) {
@@ -431,6 +434,7 @@ pub(super) fn bindings_set(w: &World, args: &Map<String, Value>) -> Result<Value
         ))
     })?;
     let mut answer = answer;
+    answer["undo"] = json!(keeps(&step));
     answer["text"] = json!(finish_step(w, step));
     Ok(answer)
 }
@@ -441,13 +445,13 @@ pub(super) fn bindings_remove(w: &World, args: &Map<String, Value>) -> Result<Va
     let id = text_arg(args, "id").unwrap_or_default().to_owned();
     follow_profile(w);
     let (removed, step) = with_model(w, |model| {
+        edit_check(model)?;
         let start = start_of(model, &id);
         if start.is_none() && model.action(&id).is_none() {
             return Err(not_found(format!(
                 "No binding or box '{id}' in the open profile."
             )));
         }
-        edit_check(model)?;
         let text = match &start {
             Some((key, _)) => format!(
                 "Remove a binding of {} {} in {}",
@@ -472,8 +476,9 @@ pub(super) fn bindings_remove(w: &World, args: &Map<String, Value>) -> Result<Va
             }
         })
     })?;
+    let undo = keeps(&step);
     let text = finish_step(w, step);
-    Ok(json!({"id": id, "removed": 1, "changed": [removed], "undo": true, "text": text}))
+    Ok(json!({"id": id, "removed": 1, "changed": [removed], "undo": undo, "text": text}))
 }
 
 /// `bindings.move {id, to}`: a binding's place among its input's starts (`move_start`), and
@@ -483,6 +488,7 @@ pub(super) fn bindings_move(w: &World, args: &Map<String, Value>) -> Result<Valu
     let to = args.get("to").and_then(Value::as_u64).unwrap_or(0) as usize;
     follow_profile(w);
     let step = with_model(w, |model| {
+        edit_check(model)?;
         let (key, _) = start_of(model, &id).ok_or_else(|| {
             not_found(format!(
                 "No binding '{id}' in the open profile (give the binding's id)."
@@ -495,7 +501,6 @@ pub(super) fn bindings_move(w: &World, args: &Map<String, Value>) -> Result<Valu
                 count - 1
             )));
         }
-        edit_check(model)?;
         let text = format!(
             "Move a binding of {} {} in {} to place {to}",
             key.input_type.name(),
@@ -508,6 +513,8 @@ pub(super) fn bindings_move(w: &World, args: &Map<String, Value>) -> Result<Valu
         })
         .map(|((), step)| step)
     })?;
+    let undo = keeps(&step);
     let text = finish_step(w, step);
-    Ok(json!({"id": id, "index": to, "changed": ["order"], "undo": true, "text": text}))
+    let changed: &[&str] = if undo { &["order"] } else { &[] };
+    Ok(json!({"id": id, "index": to, "changed": changed, "undo": undo, "text": text}))
 }

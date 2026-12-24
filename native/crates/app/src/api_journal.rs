@@ -12,7 +12,8 @@
 //!
 //! - A step belongs to the profile it was made in (`ProfileModel::id`); another profile
 //!   open refuses it, and [`Journal::forget_other_profiles`] drops it.
-//! - While the profile runs Undo and Redo are refused and the step is kept (04 S49).
+//! - While the profile runs, or a settings dialog of the Binding Flow Editor has edits not
+//!   applied, Undo and Redo are refused and the step is kept (04 S49; 13 S58 (4)).
 //! - A new change clears Redo. At most [`STEPS`] steps are kept.
 //! - The journal never reaches a window's own Undo (the pages', Search's, Manage Modes').
 //! - A step may also hold the profile's settings as they were before and after
@@ -31,7 +32,7 @@ use gremlin_core::profile_model::{ModelChange, Settings, LAST_ACTIVE};
 use gremlin_core::profile_xml::Element;
 use gremlin_core::sync::lock;
 
-use crate::binding_builder::{NO_PROFILE, RUNNING};
+use crate::binding_builder::{settings_have_edits, NO_PROFILE, PANE_OPEN, RUNNING};
 
 /// Steps kept.
 pub(crate) const STEPS: usize = 50;
@@ -124,6 +125,8 @@ impl Journal {
                 Err(OTHER_PROFILE.to_owned())
             } else if model.edits_locked() {
                 Err(RUNNING.to_owned())
+            } else if settings_have_edits(model) {
+                Err(PANE_OPEN.to_owned())
             } else {
                 let played = step
                     .change
@@ -160,8 +163,9 @@ impl Journal {
                 Ok(text)
             }
             Err(text) => {
-                // A refusal while running keeps the step for later (the profile may stop).
-                if text == RUNNING {
+                // A refusal while running or while a dialog holds edits keeps the step for
+                // later (the profile may stop, the dialog close).
+                if text == RUNNING || text == PANE_OPEN {
                     let mut stacks = lock(&self.stacks);
                     if back {
                         stacks.undo.push(step);
@@ -348,6 +352,39 @@ mod tests {
         assert!(journal.texts().1.is_empty());
         assert_eq!(journal.undo(&slot).unwrap(), "Add a binding to button 2");
         assert_eq!(journal.undo(&slot).unwrap_err(), NOTHING_TO_UNDO);
+    }
+
+    /// 13 S58 (4): while a box's settings dialog holds edits not applied, Undo and Redo are
+    /// refused with the Applier's sentence and the step is kept; once the dialog closes they
+    /// play. Fails on the old code: the journal never read the settings dialogs, so Undo changed
+    /// the profile under an open dialog.
+    #[test]
+    fn a_settings_dialog_with_edits_holds_undo_and_redo() {
+        let running = Arc::new(AtomicBool::new(false));
+        let slot = slot(&running);
+        let journal = Journal::default();
+        let (_, made) = add(&slot, &journal, 3);
+        let draft = {
+            let mut guard = lock(&slot.profile);
+            let model = guard.as_mut().unwrap();
+            let draft = model.open_box_draft(&made).unwrap();
+            let mut held = model.draft_settings(draft).unwrap().clone();
+            crate::binding_builder::set_property(&mut held, "action-label", "string", "held");
+            model.set_draft_settings(draft, held);
+            draft
+        };
+        assert_eq!(journal.undo(&slot).unwrap_err(), PANE_OPEN);
+        assert!(
+            with(&slot, |m| m.action(&made).is_some()),
+            "nothing changed"
+        );
+        assert_eq!(journal.texts().0.len(), 1, "the step is kept");
+        lock(&slot.profile)
+            .as_mut()
+            .unwrap()
+            .discard_box_draft(draft);
+        journal.undo(&slot).unwrap();
+        assert!(with(&slot, |m| m.action(&made).is_none()));
     }
 
     /// A step of another profile is refused and then forgotten.

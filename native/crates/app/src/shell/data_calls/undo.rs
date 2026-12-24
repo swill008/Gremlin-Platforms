@@ -15,11 +15,12 @@ pub(super) fn redo(w: &World, args: &Map<String, Value>) -> Result<Value, CallEr
 }
 
 /// `undo` / `redo` with a scope (answer 7a). A bare call is the API's own changes: it never
-/// reaches a window's Undo the user is looking at.
+/// reaches a window's Undo the user is looking at. The API's and Manage Modes' steps wait,
+/// `not_ready`, while the profile runs or a settings dialog has edits not applied (13 S58 (4)).
 pub(super) fn replay(w: &World, args: &Map<String, Value>, back: bool) -> Result<Value, CallError> {
     let word = if back { "Undid" } else { "Redid" };
     let refused = |text: String| {
-        let code = if text == RUNNING || text == NO_PROFILE {
+        let code = if text == RUNNING || text == NO_PROFILE || text == PANE_OPEN {
             Code::NotReady
         } else {
             Code::Refused
@@ -28,6 +29,8 @@ pub(super) fn replay(w: &World, args: &Map<String, Value>, back: bool) -> Result
     };
     match text_arg(args, "scope").unwrap_or("api") {
         "modes" => {
+            // Manage Modes' Undo changes the profile too: not under a dialog's edits (S58 (4)).
+            with_model(w, |m| edit_check(m))?;
             let label = (w.modes_replay)(back).map_err(refused)?;
             Ok(json!({"ok": true, "scope": "modes", "text": format!("{word}: {label}")}))
         }

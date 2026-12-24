@@ -27,9 +27,11 @@ pub(crate) const PANE_OPEN: &str =
 pub(crate) const NO_PROFILE: &str = "No profile is open.";
 
 /// A settings dialog of the Binding Flow Editor holds edits not applied: a box's (its draft,
-/// 05 S21) or the control box's (USER 1 a). Read inside the lend the caller already holds.
+/// 05 S21) or the control box's (USER 1 a, read through the editor's env slot, EDBACK's
+/// `FlowEditorEnv::control_box_has_edits`). Read inside the lend the caller already holds.
 pub(crate) fn settings_have_edits(model: &ProfileModel) -> bool {
-    model.box_drafts_have_edits() || gremlin_ui::backends::flow_editor::control_box_has_edits()
+    model.box_drafts_have_edits()
+        || gremlin_ui::backends::flow_editor::env().is_some_and(|e| e.control_box_has_edits())
 }
 
 /// What a new box needs from the program (addendum L5, one way for every adder): what its

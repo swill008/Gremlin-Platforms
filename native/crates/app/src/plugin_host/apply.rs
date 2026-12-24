@@ -84,19 +84,6 @@ pub(crate) struct ApplyWorld {
 /// The mode Device Bindings shows; None: none (the profile's first mode is used).
 pub(crate) type ShownMode = Arc<dyn Fn() -> Option<String> + Send + Sync>;
 
-/// A key's name on this PC's keyboard layout (scan code, extended), as the plugin window and
-/// the control API's `bindings.list` show it.
-pub(crate) fn program_key_name() -> Arc<dyn Fn(u16, bool) -> String + Send + Sync> {
-    let layout = crate::program_key_layout::key_layout();
-    let tables = Arc::new(Mutex::new(KeyTables::new()));
-    Arc::new(move |scan, extended| {
-        lock(&tables)
-            .key_from_code(&*layout, u32::from(scan), extended)
-            .map(|k| k.name().to_owned())
-            .unwrap_or_else(|_| format!("Scan code {scan}"))
-    })
-}
-
 impl ApplyWorld {
     /// The world over the running program: the open profile, the vJoy output modules'
     /// `claims`, this PC's key names and the mode the main window shows (15 S16, PLG-MODE).
@@ -108,7 +95,16 @@ impl ApplyWorld {
         Self {
             open,
             claims,
-            key_name: program_key_name(),
+            key_name: {
+                let layout = crate::program_key_layout::key_layout();
+                let tables = Arc::new(Mutex::new(KeyTables::new()));
+                Arc::new(move |scan, extended| {
+                    lock(&tables)
+                        .key_from_code(&*layout, u32::from(scan), extended)
+                        .map(|k| k.name().to_owned())
+                        .unwrap_or_else(|_| format!("Scan code {scan}"))
+                })
+            },
             current_mode: shown_mode,
             boxes: Arc::new(ProgramBoxes),
         }
@@ -265,6 +261,8 @@ impl Applier {
                 Err(OTHER_PROFILE.to_owned())
             } else if model.edits_locked() {
                 Err(RUNNING.to_owned())
+            } else if settings_have_edits(model) {
+                Err(PANE_OPEN.to_owned())
             } else {
                 model
                     .play_change(&step.change, true)
@@ -277,8 +275,9 @@ impl Applier {
                 json!({"ok": true, "text": "The plugin's last change was taken back."})
             }
             Err(text) => {
-                // A refusal keeps the step for later (the profile may stop running).
-                if text == RUNNING {
+                // A refusal keeps the step for later (the profile may stop running, the
+                // dialog close).
+                if text == RUNNING || text == PANE_OPEN {
                     lock(&self.undo)
                         .entry(plugin.to_owned())
                         .or_default()

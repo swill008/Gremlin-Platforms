@@ -39,6 +39,17 @@ fn point_of(model: &ProfileModel, from: &str, point: Option<&str>) -> Result<Str
     }
 }
 
+/// What a connection from `from` passes: a box's points' own type when its kind declares one
+/// (a Tempo's points pass a button), else what the box (or a start, by its Treat as) works as.
+fn arriving_type(model: &ProfileModel, from: &str) -> Option<InputType> {
+    let declared = model
+        .action(from)
+        .and_then(|a| a.attribute("type"))
+        .and_then(action_registry::get)
+        .and_then(|d| d.point_type);
+    declared.or_else(|| model.input_type_of(from))
+}
+
 /// A start's or a box's id that is in the open profile.
 fn known(model: &ProfileModel, id: &str) -> bool {
     start_of(model, id).is_some() || model.action(id).is_some()
@@ -62,12 +73,13 @@ pub(super) fn bindings_connect(w: &World, args: &Map<String, Value>) -> Result<V
             if tag == "map-to-vjoy" && !(w.vjoy_output)() {
                 return Err(not_ready("No vJoy device is set up as an output."));
             }
-            let input = kind
-                .inputs
-                .first()
-                .copied()
+            // The type the new box gets is what arrives from `from` (the model makes it for
+            // that type): read in a short first lend, then the env is asked with the profile
+            // let go (R7), then the second lend writes.
+            let arriving = with_model(w, |model| Ok(arriving_type(model, &from)))?;
+            let input = arriving
+                .or_else(|| kind.inputs.first().copied())
                 .unwrap_or(InputType::JoystickButton);
-            // What the new box's template reads, asked before the profile is lent (R7).
             let env = w.boxes.env(&tag, input);
             Some((tag, settings, env))
         }
@@ -81,6 +93,7 @@ pub(super) fn bindings_connect(w: &World, args: &Map<String, Value>) -> Result<V
     follow_profile(w);
     let claims = Arc::clone(&w.claims);
     let (answer, step, tick) = with_model(w, |model| {
+        edit_check(model)?;
         if !known(model, &from) {
             return Err(unknown_binding(&from));
         }
@@ -88,7 +101,6 @@ pub(super) fn bindings_connect(w: &World, args: &Map<String, Value>) -> Result<V
             return Err(not_found(format!("No box '{to}' in the open profile.")));
         }
         let point = point_of(model, &from, point.as_deref())?;
-        edit_check(model)?;
         let to_name = match (&to, &new_box) {
             (Some(to), _) => end_name(model, to),
             (None, Some((tag, _, _))) => format!("a new {}", shown_name(tag)),
@@ -142,6 +154,7 @@ pub(super) fn bindings_connect(w: &World, args: &Map<String, Value>) -> Result<V
     if tick.is_some() {
         answer["selected"] = json!(select_tick(w, step.profile, tick));
     }
+    answer["undo"] = json!(keeps(&step));
     answer["text"] = json!(finish_step(w, step));
     Ok(answer)
 }
@@ -172,12 +185,12 @@ pub(super) fn bindings_disconnect(
     let id = text_arg(args, "id").unwrap_or_default().to_owned();
     follow_profile(w);
     let step = with_model(w, |model| {
+        edit_check(model)?;
         let connection = connection_by_id(model, &id).ok_or_else(|| {
             not_found(format!(
                 "No connection '{id}' in the open profile (bindings.get lists them)."
             ))
         })?;
-        edit_check(model)?;
         let text = format!(
             "Disconnect {} from {}",
             end_name(model, &connection.from),
@@ -188,6 +201,7 @@ pub(super) fn bindings_disconnect(
         })
         .map(|((), step)| step)
     })?;
+    let undo = keeps(&step);
     let text = finish_step(w, step);
-    Ok(json!({"id": id, "changed": ["connection"], "undo": true, "text": text}))
+    Ok(json!({"id": id, "changed": ["connection"], "undo": undo, "text": text}))
 }

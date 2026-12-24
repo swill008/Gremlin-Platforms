@@ -37,10 +37,15 @@ impl ClaimPort for FakeClaims {
 /// The program's new box starts (L5) as these tests see them: a vJoy output set up, and a new
 /// Map to vJoy starts on the first output no other Map to vJoy box of the profile sends to (as
 /// the editor backend's start does, 05 S115).
-pub(super) struct FakeBoxes;
+#[derive(Default)]
+pub(super) struct FakeBoxes {
+    /// Each env asked: (kind, the input type it was asked for).
+    asked: Mutex<Vec<(String, InputType)>>,
+}
 
 impl NewBoxes for FakeBoxes {
-    fn env(&self, _kind: &str, _input: InputType) -> CreateEnv {
+    fn env(&self, kind: &str, input: InputType) -> CreateEnv {
+        lock(&self.asked).push((kind.to_owned(), input));
         CreateEnv {
             vjoy_first: Some((1, Some(1))),
             ..CreateEnv::default()
@@ -96,6 +101,7 @@ pub(super) struct Desk {
     pub(super) slot: Arc<OpenSlot>,
     claims: Arc<FakeClaims>,
     pub(super) running: Arc<AtomicBool>,
+    boxes: Arc<FakeBoxes>,
     window: Arc<FakeWindow>,
     vjoy: Arc<AtomicBool>,
     /// Setting a new mode's parent fails (a `modes.add` that fails half way).
@@ -142,6 +148,7 @@ pub(super) fn desk_with(gate: Option<Arc<super::parts_tests::Gate>>) -> Desk {
     model.mark_clean();
     let slot = Arc::new(OpenSlot::new(Some(model)));
     let claims = Arc::new(FakeClaims::default());
+    let boxes = Arc::new(FakeBoxes::default());
     let vjoy = Arc::new(AtomicBool::new(true));
     let window = Arc::new(FakeWindow {
         mode: Mutex::new("Default".to_owned()),
@@ -165,7 +172,7 @@ pub(super) fn desk_with(gate: Option<Arc<super::parts_tests::Gate>>) -> Desk {
         }),
         api_ticks: Mutex::new(Vec::new()),
         guarded_folders: Arc::new(move || guarded.clone()),
-        boxes: Arc::new(FakeBoxes),
+        boxes: Arc::clone(&boxes) as Arc<dyn NewBoxes>,
         input_name: Arc::new(|_: &str, kind: InputType, id: i64| match kind {
             InputType::JoystickAxis => format!("Axis {id}"),
             InputType::JoystickHat => format!("Hat {id}"),
@@ -242,6 +249,7 @@ pub(super) fn desk_with(gate: Option<Arc<super::parts_tests::Gate>>) -> Desk {
         slot,
         claims,
         running,
+        boxes,
         window,
         vjoy,
         parent_fails,
@@ -517,6 +525,98 @@ fn vjoy_settings_and_the_tick() {
     );
 }
 
+/// 13 S58 (4): the API's Undo and Redo, and Manage Modes' through the API, wait while a box's
+/// settings dialog holds edits not applied: `not_ready` with the Applier's sentence, the step
+/// kept, nothing changed. Fails on the old code: the journal never read the settings dialogs.
+#[test]
+fn undo_and_redo_wait_while_a_settings_dialog_has_edits() {
+    let desk = desk();
+    let added = desk.ok("bindings.add", keyboard_add(3));
+    let held = desk.hold_settings();
+    for args in [json!({}), json!({"scope": "modes"})] {
+        let answer = desk.call("undo", args);
+        assert_eq!(answer["code"], "not_ready", "{answer}");
+        assert_eq!(answer["error"], PANE_OPEN);
+    }
+    assert!(desk.box_kind(&added["box"]).is_some(), "nothing changed");
+    desk.let_go(held);
+    desk.ok("undo", json!({}));
+    assert_eq!(desk.box_kind(&added["box"]), None);
+    let held = desk.hold_settings();
+    assert_eq!(desk.code("redo", json!({})), "not_ready");
+    desk.let_go(held);
+    desk.ok("redo", json!({}));
+}
+
+/// A write that changes nothing (the same Note, a binding moved to its own place) makes no
+/// journal step and answers `undo: false`, as the person's own list makes none (16 S91). Fails
+/// on the old code: every write pushed a step, whose Undo played nothing.
+#[test]
+fn a_write_that_changes_nothing_makes_no_step() {
+    let desk = desk();
+    let added = desk.ok("bindings.add", keyboard_add(3));
+    let steps = |desk: &Desk| {
+        desk.ok("undo.list", json!({}))["api"]["undo"]
+            .as_array()
+            .unwrap()
+            .len()
+    };
+    let same = desk.ok("bindings.set", json!({"id": added["id"], "note": "Gear"}));
+    assert_eq!(same["undo"], false);
+    let moved = desk.ok("bindings.move", json!({"id": added["id"], "to": 0}));
+    assert_eq!(moved["undo"], false);
+    assert_eq!(moved["changed"], json!([]));
+    assert_eq!(steps(&desk), 1, "only the add");
+    let changed = desk.ok("bindings.set", json!({"id": added["id"], "note": "Lights"}));
+    assert_eq!(changed["undo"], true);
+    assert_eq!(steps(&desk), 2);
+}
+
+/// 13 S71, S72: an action type the program doesn't have (the retired Reference) is `bad_args`
+/// naming the known ones. Fails on the old code: the answer named none.
+#[test]
+fn an_unknown_kind_is_bad_args_naming_the_known_ones() {
+    let desk = desk();
+    let answer = desk.call(
+        "bindings.add",
+        json!({"device": STICK, "input": {"type": "button", "id": 1},
+               "action": {"type": "reference"}}),
+    );
+    assert_eq!(answer["code"], "bad_args", "{answer}");
+    let text = answer["error"].as_str().unwrap();
+    assert!(
+        text.contains("map-to-vjoy") && text.contains("wait"),
+        "{text}"
+    );
+}
+
+/// 13 S187: the new box of `bindings.connect {action}` is made for the type that arrives from
+/// `from` (a Tempo's points pass a button), so its env is asked for that type, not for the
+/// kind's first input (Map to Logical Device's is an axis). Fails on the old code: the env
+/// was asked for `kind.inputs.first()`.
+#[test]
+fn bindings_connect_asks_the_new_box_for_the_type_that_arrives() {
+    let desk = desk();
+    let tempo = desk.ok(
+        "bindings.add",
+        json!({"device": STICK, "input": {"type": "button", "id": 2},
+               "action": {"type": "tempo"}}),
+    );
+    lock(&desk.boxes.asked).clear();
+    desk.call(
+        "bindings.connect",
+        json!({"from": tempo["box"], "point": "long",
+               "action": {"type": "map-to-logical-device"}}),
+    );
+    assert_eq!(
+        *lock(&desk.boxes.asked),
+        [(
+            "map-to-logical-device".to_owned(),
+            InputType::JoystickButton
+        )]
+    );
+}
+
 /// 05 S115, addendum L5: a Map to vJoy made by `bindings.add` gets its own start (here the first
 /// output no other box sends to) before the call's settings are written, so a setting the
 /// caller gives wins. Fails on the old code: `bindings.add` never started a new box, so every
@@ -557,6 +657,19 @@ fn writes_are_refused_while_running_or_a_settings_dialog_has_edits() {
     );
     assert_eq!(desk.code("undo", json!({})), "not_ready");
     desk.ok("bindings.list", json!({}));
+    // Running is said first, before an unknown id or mode (Q10; the module's order).
+    assert_eq!(
+        desk.code("bindings.remove", json!({"id": "nope"})),
+        "not_ready"
+    );
+    assert_eq!(
+        desk.code("bindings.add", {
+            let mut args = keyboard_add(4);
+            args["mode"] = json!("Nowhere");
+            args
+        }),
+        "not_ready"
+    );
     desk.running.store(false, Ordering::SeqCst);
     let held = desk.hold_settings();
     for (name, args) in [
