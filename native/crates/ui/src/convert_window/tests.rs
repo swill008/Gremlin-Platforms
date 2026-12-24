@@ -271,6 +271,7 @@ fn declared(tag: &'static str, name: &'static str) -> action_registry::ActionDec
         what_it_does: "",
         form: "",
         icon: "",
+        modes: None,
     }
 }
 
