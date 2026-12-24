@@ -334,20 +334,17 @@ pub(super) struct DeviceBatch {
 pub(super) fn per_device(take: &[&(InputKey, InputSnapshot, String)]) -> Vec<DeviceBatch> {
     let mut out: Vec<DeviceBatch> = Vec::new();
     for (key, snap, _) in take.iter().copied() {
-        let at = out
-            .iter()
-            .position(|b| b.device.eq_ignore_ascii_case(&key.device_id));
-        let batch = match at {
-            Some(at) => &mut out[at],
-            None => {
-                out.push(DeviceBatch {
-                    device: key.device_id.clone(),
-                    keys: Vec::new(),
-                    inputs: Vec::new(),
-                    actions: Vec::new(),
-                });
-                out.last_mut().expect("just pushed")
-            }
+        let same = |b: &DeviceBatch| b.device.eq_ignore_ascii_case(&key.device_id);
+        if !out.iter().any(same) {
+            out.push(DeviceBatch {
+                device: key.device_id.clone(),
+                keys: Vec::new(),
+                inputs: Vec::new(),
+                actions: Vec::new(),
+            });
+        }
+        let Some(batch) = out.iter_mut().find(|b| same(b)) else {
+            continue;
         };
         batch.keys.push(key.clone());
         batch.inputs.push(snap.input.clone());

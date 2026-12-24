@@ -16,6 +16,8 @@ use gremlin_core::trace::Tracer;
 use super::*;
 
 type Log = Arc<Mutex<Vec<String>>>;
+/// The start the gate holds until the window closes.
+type Held = Arc<Mutex<Option<Box<dyn FnOnce(Closed) + Send>>>>;
 
 fn temp(tag: &str) -> PathBuf {
     let dir = std::env::temp_dir().join(format!("start-convert-{tag}-{}", std::process::id()));
@@ -65,7 +67,7 @@ impl StartWindow for Window {
 struct Converter {
     files: bool,
     log: Log,
-    held: Arc<Mutex<Option<Box<dyn FnOnce(Closed) + Send>>>>,
+    held: Held,
 }
 
 impl StartConvert for Converter {
@@ -91,7 +93,7 @@ struct Start {
     config: Arc<Config>,
     log: Log,
     hub: Arc<Hub>,
-    held: Arc<Mutex<Option<Box<dyn FnOnce(Closed) + Send>>>>,
+    held: Held,
     late: Arc<Mutex<Vec<String>>>,
 }
 
