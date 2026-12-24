@@ -23,6 +23,18 @@ use crate::sync::lock;
 /// The folder below `%USERPROFILE%` for `configuration.json` and the default user data.
 pub const USER_DATA_FOLDER: &str = "Gremlin Platforms";
 
+/// Where the Action Library's folder is (10 S84, 01 S124): named `action library` (see
+/// [`crate::action_library::FOLDER_NAME`]) in the parent of the Device Library's folder, so it
+/// follows that folder's Move... With the Device Library at a drive's root (no parent), the
+/// data folder holds it. The one rule of where the folder is: the program's install and the
+/// Move... step both ask here.
+pub fn action_library_dir(device_library: &Path, data_folder: &Path) -> PathBuf {
+    device_library
+        .parent()
+        .unwrap_or(data_folder)
+        .join(crate::action_library::FOLDER_NAME)
+}
+
 #[derive(Default)]
 struct State {
     /// Folders fixed for the session.
@@ -280,6 +292,13 @@ impl DataFolders {
         self.configured_child("device-library-folder", "device library")
     }
 
+    /// The Action Library's folder (10 S84, 01 S124): beside the Device Library's, moving with it
+    /// ([`action_library_dir`]). No setting, and not in [`Self::kinds`]: Options does not name it
+    /// and nothing makes it here (the store makes it at its first write).
+    pub fn action_library_dir(&self) -> PathBuf {
+        action_library_dir(&self.library_dir(), Path::new(&self.data_folder()))
+    }
+
     /// Device files, pictures and imported copies.
     pub fn modules_dir(&self) -> PathBuf {
         self.child_dir("modules")
@@ -502,6 +521,66 @@ mod tests {
         );
         let data = PathBuf::from(f.data_folder());
         assert_eq!(f.kinds()[0].1, data.join("profiles"));
+    }
+
+    /// 10 S84, 01 S124: the Action Library's folder sits beside the Device Library's: the
+    /// default, a chosen Device Library folder, and one at a drive's root. Fails on the old
+    /// code: there was no `action_library_dir`.
+    #[test]
+    fn the_action_library_sits_beside_the_device_library() {
+        let dir = Dir::new();
+        let (f, config) = folders(&dir);
+        let data = PathBuf::from(f.data_folder());
+        assert_eq!(f.action_library_dir(), data.join("action library"));
+        config
+            .register(
+                "global",
+                "files",
+                "device-library-folder",
+                PropertyType::String,
+                Value::Text(String::new()),
+                "",
+                Map::new(),
+                false,
+            )
+            .unwrap();
+        let chosen = dir.0.join("Games").join("Libs").join("Mine");
+        choose(&config, "device-library-folder", &chosen);
+        assert_eq!(
+            f.action_library_dir(),
+            resolved(&dir.0.join("Games").join("Libs")).join("action library")
+        );
+        // A Device Library at a drive's root has no parent: the data folder holds it.
+        let root = Path::new(if cfg!(windows) { "D:\\" } else { "/" });
+        assert_eq!(
+            action_library_dir(root, Path::new("C:\\data")),
+            Path::new("C:\\data").join("action library")
+        );
+        assert_eq!(
+            action_library_dir(Path::new("D:\\Libs\\Mine"), Path::new("C:\\data")),
+            Path::new("D:\\Libs").join("action library")
+        );
+    }
+
+    /// 10 S84: no setting holds the Action Library's folder and Options' folder list does not
+    /// name it. Passes on the old code by design: a guard.
+    #[test]
+    fn the_action_library_has_no_setting_and_no_folders_row() {
+        let dir = Dir::new();
+        let (f, _) = folders(&dir);
+        assert!(f.kinds().iter().all(|(k, _)| !k.contains("action")));
+        let keys: Vec<&str> = crate::settings_registry::SPECS
+            .iter()
+            .map(|s| s.name)
+            .collect();
+        assert!(
+            keys.iter().all(|k| !k.contains("action-library")),
+            "{keys:?}"
+        );
+        f.ensure_data_folders();
+        assert!(!PathBuf::from(f.data_folder())
+            .join("action library")
+            .exists());
     }
 
     /// A missing data folder uses the default and says so once.
