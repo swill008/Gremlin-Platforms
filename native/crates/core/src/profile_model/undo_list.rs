@@ -88,6 +88,10 @@ pub type PageRestore = Box<dyn FnMut(&Value) + Send>;
 /// A page's own part of a step: its layout before and after, put back through the page's restore.
 #[derive(Clone, Debug, PartialEq)]
 pub struct PagePart {
+    /// The device whose layout it is (Device Bindings holds one per device); None on a page with
+    /// one layout (Keyboard, Logical Device, OSC). A Discard of one device forgets only its parts
+    /// (06 S83).
+    pub device: Option<String>,
     /// The modes it names (16 S91: a step naming a deleted mode goes).
     pub modes: Vec<String>,
     pub before: Value,
@@ -95,6 +99,11 @@ pub struct PagePart {
 }
 
 impl PagePart {
+    /// It is `device`'s layout; every part is when `device` is None.
+    fn is_layout_of(&self, device: Option<&str>) -> bool {
+        device.is_none_or(|d| self.device.as_deref() == Some(d))
+    }
+
     /// `before` when `back` (what Undo puts back), else `after`.
     fn side(&self, back: bool) -> &Value {
         if back {
@@ -145,9 +154,10 @@ impl Step {
         own.iter().chain(page).any(|m| m == mode)
     }
 
-    /// A page's own step made on `place`.
-    fn is_page_step_of(&self, place: StepPlace) -> bool {
-        self.place == place && matches!(self.change, Change::Page { .. })
+    /// A page's own step made on `place`, of `device`'s layout (any layout when None).
+    fn is_page_step_of(&self, place: StepPlace, device: Option<&str>) -> bool {
+        self.place == place
+            && matches!(&self.change, Change::Page { part, .. } if part.is_layout_of(device))
     }
 
     /// The edit lock lets it through (04 S49): a move of boxes, an OSC feedback step.
@@ -213,11 +223,14 @@ impl BindingUndo {
 
 impl ProfileModel {
     /// A page's own layout step (groups, order, names; the OSC page's address and settings): its
-    /// before and after. `passes_lock`: the OSC page's feedback steps, the one page step the edit
-    /// lock lets through (04 S49). A change to nothing makes no step (06 S83).
+    /// before and after. `device`: the device whose layout it is, as [`PagePart::device`] (None on
+    /// a page with one layout). `passes_lock`: the OSC page's feedback steps, the one page step
+    /// the edit lock lets through (04 S49). A change to nothing makes no step (06 S83).
+    #[allow(clippy::too_many_arguments)]
     pub fn push_page_step(
         &mut self,
         place: StepPlace,
+        device: Option<String>,
         label: &str,
         modes: Vec<String>,
         before: Value,
@@ -232,6 +245,7 @@ impl ProfileModel {
             place,
             change: Change::Page {
                 part: PagePart {
+                    device,
                     modes,
                     before,
                     after,
@@ -434,16 +448,18 @@ impl ProfileModel {
     }
 
     /// A page's own steps go, from Undo and Redo: its Discard, and its file read again (Restore,
-    /// Import, History Restore) (06 S83; the OSC page, 09 S131). The steps it made in the
-    /// profile's inputs and boxes stay, and so do the other pages' and the editor's; a step that
-    /// changed the profile and the page's layout together keeps only its profile part.
-    pub fn forget_page_steps(&mut self, place: StepPlace) {
+    /// Import, History Restore) (06 S83; the OSC page, 09 S131). `device`: None, every layout of
+    /// the page; a device, only the steps of its layout (Device Bindings' Discard of one device's
+    /// held layout). The steps it made in the profile's inputs and boxes stay, and so do the
+    /// other layouts', the other pages' and the editor's; a step that changed the profile and a
+    /// forgotten layout together keeps only its profile part.
+    pub fn forget_page_steps(&mut self, place: StepPlace, device: Option<&str>) {
         let list = &mut self.binding_undo;
-        list.drop_steps(|s| !s.is_page_step_of(place));
+        list.drop_steps(|s| !s.is_page_step_of(place, device));
         let steps = list.undo.iter_mut().chain(list.redo.iter_mut());
         for step in steps.filter(|s| s.place == place) {
             if let Change::Model { page, .. } = &mut step.change {
-                *page = None;
+                page.take_if(|part| part.is_layout_of(device));
             }
         }
     }

@@ -446,11 +446,12 @@ impl ProfileModel {
         if change.is_empty() {
             if let (Ok(_), Some(page), false) = (&result, page, inside) {
                 let PagePart {
+                    device,
                     modes,
                     before,
                     after,
                 } = page;
-                self.push_page_step(place, label, modes, before, after, false);
+                self.push_page_step(place, device, label, modes, before, after, false);
             }
             return result;
         }

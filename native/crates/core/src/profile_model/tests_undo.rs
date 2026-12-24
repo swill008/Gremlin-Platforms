@@ -23,6 +23,7 @@ use crate::flow::{BoxConnection, Lane, Place, OUT};
 use crate::sync::lock;
 
 const STICK: &str = "11111111-1111-4111-8111-111111111111";
+const THROTTLE: &str = "22222222-2222-4222-8222-222222222222";
 const MODEL: std::result::Result<Option<UndoOutcome>, Refusal> = Ok(Some(UndoOutcome::Model));
 
 /// A box of the library.
@@ -81,6 +82,11 @@ fn a_start(id: &str, to: &[&str]) -> Binding {
     }
 }
 
+/// The stick, as a Device Bindings page step names the device whose layout it is.
+fn stick() -> Option<String> {
+    Some(STICK.to_owned())
+}
+
 fn key(n: i64, mode: &str) -> InputKey {
     InputKey::new(STICK, InputType::JoystickButton, n, mode)
 }
@@ -126,9 +132,10 @@ fn page(place: StepPlace) -> std::result::Result<Option<UndoOutcome>, Refusal> {
     Ok(Some(UndoOutcome::Page { place }))
 }
 
-/// A page's part of a step naming `modes`.
+/// A page's part of a step naming `modes`, on a page with one layout.
 fn layout(modes: &[&str], before: Value, after: Value) -> PagePart {
     PagePart {
+        device: None,
         modes: modes.iter().map(|m| (*m).to_owned()).collect(),
         before,
         after,
@@ -274,6 +281,7 @@ fn a_change_to_nothing_makes_no_step() {
     let same = json!({"name": "Fire"});
     m.push_page_step(
         StepPlace::DeviceBindings,
+        stick(),
         "Rename Button 3",
         vec!["Default".to_owned()],
         same.clone(),
@@ -289,7 +297,15 @@ fn a_change_to_nothing_makes_no_step() {
 fn another_profile_opened_starts_with_no_steps() {
     let mut m = ProfileModel::new();
     let place = StepPlace::DeviceBindings;
-    m.push_page_step(place, "Rename", Vec::new(), json!(1), json!(2), false);
+    m.push_page_step(
+        place,
+        stick(),
+        "Rename",
+        Vec::new(),
+        json!(1),
+        json!(2),
+        false,
+    );
     assert!(m.can_binding_undo());
     let opened = ProfileModel::load(&m.xml_text(), None, &LoadContext::default()).unwrap();
     assert!(!opened.can_binding_undo());
@@ -313,6 +329,7 @@ fn the_editor_and_the_pages_share_one_list() {
     let (editor, bindings) = (StepPlace::FlowEditor, StepPlace::DeviceBindings);
     m.push_page_step(
         bindings,
+        stick(),
         "Rename Button 3",
         Vec::new(),
         fire.clone(),
@@ -352,7 +369,15 @@ fn a_page_step_plays_through_its_page_restore() {
     m.set_page_restore(place, Some(restore_into(&seen)));
     let (before, after) = (json!({"name": "Fire"}), json!({"name": "Shoot"}));
     let modes = vec!["Default".to_owned()];
-    m.push_page_step(place, "Rename", modes, before.clone(), after.clone(), false);
+    m.push_page_step(
+        place,
+        None,
+        "Rename",
+        modes,
+        before.clone(),
+        after.clone(),
+        false,
+    );
     assert_eq!(m.binding_undo(), page(place));
     assert_eq!(m.binding_redo(), page(place));
     assert_eq!(*lock(&seen), [before, after]);
@@ -368,7 +393,15 @@ fn a_page_step_with_no_restore_is_dropped() {
     m.set_page_restore(StepPlace::Keyboard, Some(restore_into(&seen)));
     m.set_page_restore(StepPlace::Keyboard, None);
     let place = StepPlace::Keyboard;
-    m.push_page_step(place, "Move key A", Vec::new(), json!(1), json!(2), false);
+    m.push_page_step(
+        place,
+        None,
+        "Move key A",
+        Vec::new(),
+        json!(1),
+        json!(2),
+        false,
+    );
     assert_eq!(m.binding_undo(), Err(Refusal(CANT_PUT_BACK.to_owned())));
     assert!(lock(&seen).is_empty());
     assert!(!m.can_binding_redo());
@@ -415,6 +448,7 @@ fn a_step_naming_a_deleted_mode_is_dropped() {
     let modes = vec!["Combat".to_owned()];
     m.push_page_step(
         StepPlace::Keyboard,
+        None,
         "Move key A",
         modes,
         json!(1),
@@ -582,6 +616,7 @@ fn an_osc_feedback_step_plays_while_the_profile_is_running() {
     m.set_page_restore(osc, Some(restore_into(&seen)));
     m.push_page_step(
         osc,
+        None,
         "Rename group",
         Vec::new(),
         json!("a"),
@@ -589,7 +624,15 @@ fn an_osc_feedback_step_plays_while_the_profile_is_running() {
         false,
     );
     let (off, on) = (json!({"feedback": false}), json!({"feedback": true}));
-    m.push_page_step(osc, "Feedback", Vec::new(), off.clone(), on.clone(), true);
+    m.push_page_step(
+        osc,
+        None,
+        "Feedback",
+        Vec::new(),
+        off.clone(),
+        on.clone(),
+        true,
+    );
     let running = lock_of(&mut m);
     running.store(true, Ordering::SeqCst);
     assert!(m.can_binding_undo());
@@ -715,14 +758,38 @@ fn a_page_s_steps_go_on_its_discard() {
     let (logical, bindings) = (StepPlace::LogicalDevice, StepPlace::DeviceBindings);
     m.set_page_restore(logical, Some(restore_into(&seen)));
     m.set_page_restore(bindings, Some(restore_into(&seen)));
-    m.push_page_step(logical, "Rename A", Vec::new(), json!(1), json!(2), false);
+    m.push_page_step(
+        logical,
+        None,
+        "Rename A",
+        Vec::new(),
+        json!(1),
+        json!(2),
+        false,
+    );
     add(&mut m, a_box("a"));
-    m.push_page_step(logical, "Rename C", Vec::new(), json!(3), json!(4), false);
-    m.push_page_step(bindings, "Rename B", Vec::new(), json!(5), json!(6), false);
+    m.push_page_step(
+        logical,
+        None,
+        "Rename C",
+        Vec::new(),
+        json!(3),
+        json!(4),
+        false,
+    );
+    m.push_page_step(
+        bindings,
+        stick(),
+        "Rename B",
+        Vec::new(),
+        json!(5),
+        json!(6),
+        false,
+    );
     assert_eq!(m.binding_undo(), page(bindings));
     assert_eq!(m.binding_undo(), page(logical));
     assert_eq!(m.last_change().as_deref(), Some("Undone: Rename C"));
-    m.forget_page_steps(logical);
+    m.forget_page_steps(logical, None);
     assert_eq!(m.binding_undo_label().as_deref(), Some("Add a"));
     assert_eq!(m.binding_redo_label().as_deref(), Some("Rename B"));
     assert_eq!(m.last_change().as_deref(), Some("Last change: Add a"));
@@ -890,7 +957,7 @@ fn a_combined_step_is_one_undo_from_either_place() {
     // Ctrl+Z on the page: both halves.
     assert_eq!(m.binding_undo(), page(bindings));
     assert_eq!(lists(&m), before);
-    assert_eq!(*lock(&seen), [shown.clone()]);
+    assert_eq!(*lock(&seen), std::slice::from_ref(&shown));
     assert!(!m.can_binding_undo(), "one step");
     // Ctrl+Y, then Ctrl+Z in the editor: the same step, whole.
     assert_eq!(m.binding_redo_label_in(editor).as_deref(), Some(elsewhere));
@@ -1004,10 +1071,90 @@ fn a_page_s_discard_keeps_the_profile_half_of_a_combined_step() {
     }
     m.forget_mode_in_binding_steps("Combat");
     assert_eq!(m.binding_undo_label().as_deref(), Some("Add a"));
-    m.forget_page_steps(logical);
+    m.forget_page_steps(logical, None);
     assert_eq!(m.binding_undo(), MODEL);
     assert!(lock(&seen).is_empty());
     assert_eq!(ids(&m), ["b"]);
+}
+
+/// Device Bindings' layout steps on two devices: a combined step and a page step each, then a
+/// step of the stick's layout undone (in Redo). The page's restore keeps what it is given.
+fn two_devices_steps(m: &mut ProfileModel, seen: &Arc<Mutex<Vec<Value>>>) {
+    let bindings = StepPlace::DeviceBindings;
+    m.set_page_restore(bindings, Some(restore_into(seen)));
+    for (id, device) in [("a", STICK), ("b", THROTTLE)] {
+        let part = PagePart {
+            device: Some(device.to_owned()),
+            ..layout(
+                &[],
+                json!(format!("{id} shown")),
+                json!(format!("{id} gone")),
+            )
+        };
+        m.record_step_with_page(
+            bindings,
+            StepKind::Wiring,
+            &format!("Add {id}"),
+            part,
+            |m| {
+                m.doc.library.push(a_box(id));
+                Ok(())
+            },
+        )
+        .unwrap();
+    }
+    for (device, label, n) in [
+        (STICK, "Rename A", 1),
+        (THROTTLE, "Rename B", 3),
+        (STICK, "Move A", 5),
+    ] {
+        let (before, after, device) = (json!(n), json!(n + 1), Some(device.to_owned()));
+        m.push_page_step(bindings, device, label, Vec::new(), before, after, false);
+    }
+    assert_eq!(m.binding_undo(), page(bindings));
+    lock(seen).clear();
+}
+
+/// 06 S83; 16 S88: a Discard on Device Bindings of one device's held layout forgets only that
+/// layout's steps: the other device's page steps stay, its combined step keeps both halves, and
+/// the discarded device's combined step keeps its profile half. Fails on the old code: there was
+/// no `PagePart::device` and `forget_page_steps` took the place only, so it forgot every device's
+/// layout steps (Rename B and Add b's page half went with the stick's).
+#[test]
+fn a_discard_of_one_device_keeps_the_other_device_s_steps() {
+    let mut m = ProfileModel::new();
+    let seen = Arc::new(Mutex::new(Vec::new()));
+    let bindings = StepPlace::DeviceBindings;
+    two_devices_steps(&mut m, &seen);
+    m.forget_page_steps(bindings, Some(STICK));
+    assert!(!m.can_binding_redo(), "the stick's Move A went from Redo");
+    assert_eq!(m.last_change().as_deref(), Some("Last change: Rename B"));
+    assert_eq!(m.binding_undo(), page(bindings));
+    assert_eq!(m.binding_undo_label().as_deref(), Some("Add b"));
+    assert_eq!(m.binding_undo(), page(bindings), "Add b: both halves");
+    assert_eq!(ids(&m), ["a"]);
+    assert_eq!(m.binding_undo(), MODEL, "Add a: its profile half");
+    assert!(ids(&m).is_empty());
+    assert_eq!(m.binding_undo(), Ok(None));
+    assert_eq!(*lock(&seen), [json!(3), json!("b shown")]);
+}
+
+/// 06 S83: a Discard naming no device (the page's file read again) forgets every device's layout
+/// steps; the combined steps keep their profile halves. Fails on the old code: `forget_page_steps`
+/// took no device and `PagePart` had none, so this does not compile there.
+#[test]
+fn a_discard_of_no_device_forgets_every_device_s_steps() {
+    let mut m = ProfileModel::new();
+    let seen = Arc::new(Mutex::new(Vec::new()));
+    two_devices_steps(&mut m, &seen);
+    m.forget_page_steps(StepPlace::DeviceBindings, None);
+    assert!(!m.can_binding_redo());
+    assert_eq!(m.binding_undo_label().as_deref(), Some("Add b"));
+    assert_eq!(m.binding_undo(), MODEL);
+    assert_eq!(m.binding_undo(), MODEL);
+    assert_eq!(m.binding_undo(), Ok(None));
+    assert!(ids(&m).is_empty());
+    assert!(lock(&seen).is_empty());
 }
 
 /// 04 S44: the public whole-box rename (`modes::rename_mode_in_whole_box`, which the user's own
