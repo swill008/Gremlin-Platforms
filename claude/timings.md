@@ -3489,3 +3489,8 @@ progress updates). Log those from now on so whole-batch quotes are measured.
 | 2026-12-23 | FX triage fixers (HOLDS, LIB, CONV, TESTS) -> check -> apply -> re-check | agent fix with checks | 3-8 min per item | 45 min wall for the 4 | 21:24-22:11 |
 | 2026-12-23 | Independent Opus reviews of box wave 2 branches (7 groups) | adversarial review | about 15 min | 8-15 min each | 21:36-22:09 |
 | 2026-12-23 | W2-CORE (Opus, cargo j3b) + check + apply; sync to the final addendum; device follow-up | core fixer | rough 15-25 min | 16 + 5 + 9 min; sync 6; device 7 | 21:20-22:20 |
+| 2026-12-23 | Checkpoint B round 2: MERGE-B2 (5 branches, conflicts) then B2-MODEL + B2-FIXTURES (cargo) + checks | checkpoint compile round | rough 25-40 min | MERGE-B2 11 min; B2-MODEL 23 min; B2-FIXTURES 32 min; checks 5-8 min | 22:19-23:10 |
+| 2026-12-23 | Wave 2 PC sync pass (6 groups) -> check -> apply -> re-check | sync to a final addendum | rough 10-20 min | sync 10-20; check 4-5; apply 6-8; re-check 2-4 | 22:16-22:42 |
+| 2026-12-23 | Spec pass 3 (overnight decisions) + check + fix + re-check | spec pass | rough 15-25 min | 2 + 6 + 2 + 3 min (lead fix 4 min) | 22:27-22:46 |
+| 2026-12-23 | GUARDS early (wave 3 tests) + check + 2 apply rounds + 2 re-checks | guard tests with simulation checks | rough 20-30 min | write 7; check 10; apply 20 + 12; re-checks 8 + 7 | 22:37-23:22 |
+| 2026-12-23 | FX-ENGINE3 (Opus, cargo) + check | agent fix with cargo | 9-24 min (3 items) | 22 + 6 min | 22:17-22:45 |
