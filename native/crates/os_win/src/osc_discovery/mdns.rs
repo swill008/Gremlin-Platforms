@@ -281,7 +281,7 @@ impl HostInfo for SystemHost {
 
 /// The PC name: Windows asks `GetComputerNameExW` for the physical DNS
 /// host name, whole when it is longer than 15 characters (it retries on `ERROR_MORE_DATA`).
-fn host_name() -> Option<String> {
+pub(crate) fn host_name() -> Option<String> {
     use windows::core::PWSTR;
     use windows::Win32::System::SystemInformation::{
         ComputerNamePhysicalDnsHostname, GetComputerNameExW,

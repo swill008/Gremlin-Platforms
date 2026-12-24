@@ -100,7 +100,8 @@ fn the_longest_folder_still_wins_among_known_folders() {
 }
 
 /// Fails on the old code (it does not compile: `known_folders` did not exist): Windows names
-/// the known folders and the scrub hides each under its own mark.
+/// the known folders and every one it names carries one of our marks. A smoke test only: what
+/// Windows names is this PC's own, so the scrub is proved on given paths below.
 #[test]
 fn windows_known_folders_are_read_and_marked() {
     let marks: Vec<&str> = known_folder_marks().collect();
@@ -121,19 +122,47 @@ fn windows_known_folders_are_read_and_marked() {
             "<Links>"
         ]
     );
-    let found = known_folders();
-    assert!(!found.is_empty(), "Windows names no known folder");
-    for (path, mark) in &found {
+    for (path, mark) in &known_folders() {
         assert!(marks.contains(mark), "{mark}");
         assert!(!path.trim().is_empty());
-        let text = format!("{path}\\a.txt");
+    }
+}
+
+/// Fails on the old code only on a PC where two known folders share one path (Music and Videos
+/// moved to one folder made the old test's mark check fail); its value is that it no longer
+/// reads this PC's folders: each of the 12 given folders is hidden under its own mark, and where
+/// two marks share one path the first wins and nothing panics.
+#[test]
+fn known_folders_from_hides_each_under_its_mark_and_survives_a_shared_path() {
+    let marks: Vec<&'static str> = known_folder_marks().collect();
+    let paths: Vec<(String, &'static str)> = marks
+        .iter()
+        .enumerate()
+        .map(|(n, mark)| (format!(r"X:\Fake\Folder{n}"), *mark))
+        .collect();
+    let found = known_folders_from(paths);
+    assert_eq!(found.len(), 12);
+    for (n, mark) in marks.iter().enumerate() {
         assert_eq!(
-            scrub_folders(&text, &found),
-            format!("{mark}\\a.txt"),
-            "{path}"
+            scrub_folders(&format!(r"X:\Fake\Folder{n}\a.txt"), &found),
+            format!(r"{mark}\a.txt")
         );
     }
-    assert!(found.iter().any(|(_, mark)| *mark == "<Documents>"));
+    // Two marks, one path: the first listed wins (equal lengths keep their order).
+    let shared = known_folders_from(vec![
+        (r"X:\Media".to_owned(), "<Music>"),
+        (r"X:\Media".to_owned(), "<Videos>"),
+    ]);
+    assert_eq!(scrub_folders(r"X:\Media\a.txt", &shared), r"<Music>\a.txt");
+    // A folder inside another: the longer one wins.
+    let nested = known_folders_from(vec![
+        (r"X:\Media".to_owned(), "<Music>"),
+        (r"X:\Media\Clips".to_owned(), "<Videos>"),
+    ]);
+    assert_eq!(
+        scrub_folders(r"X:\Media\Clips\a.txt", &nested),
+        r"<Videos>\a.txt"
+    );
 }
 
 /// Fails on the old code: `user_folders` held the user's folder only, so a moved Documents

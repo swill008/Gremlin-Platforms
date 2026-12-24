@@ -466,3 +466,97 @@ fn a_compressed_letters_only_address_is_flagged() {
         assert!(kinds(quiet, &[]).is_empty(), "{quiet}");
     }
 }
+
+// ---------------------------------------------------------------- after the checkpoint (FX-PRIV)
+
+/// Fails on the old code: the character after the folder's name only had to be no letter or
+/// digit, so the `.` of `Windows.old` (the old user's files) and of `Program Files.bak` passed.
+#[test]
+fn an_allowed_folder_is_not_a_prefix_of_a_longer_folder_name() {
+    let allowed = vec![
+        PathBuf::from(r"C:\Windows"),
+        PathBuf::from(r"C:\Program Files"),
+    ];
+    assert_eq!(
+        kinds(r"C:\Windows.old\Users\<user name>\Desktop\x", &allowed),
+        vec![Kind::FullPath]
+    );
+    assert_eq!(
+        kinds(r"C:\Program Files.bak\Secret", &allowed),
+        vec![Kind::FullPath]
+    );
+    assert!(kinds(r"C:\Windows\System32\hid.dll", &allowed).is_empty());
+    assert!(kinds(r"C:\Windows.", &allowed).is_empty());
+    assert!(kinds(r"C:\Program Files", &allowed).is_empty());
+}
+
+/// Fails on the old code: `(user)` is one placeholder character after the scrub and the local
+/// part of an email did not take it.
+#[test]
+fn a_scrubbed_local_part_is_still_an_email() {
+    assert_eq!(kinds("(user)@williamsonfamily.net", &[]), vec![Kind::Email]);
+    assert!(kinds("(user) wrote", &[]).is_empty());
+}
+
+/// Fails on the old code: `computer_names_with` did not exist (it does not compile there), and
+/// with only the 15-character short name the text kept `RIG`.
+#[test]
+fn the_dns_host_name_is_scrubbed_before_the_short_one() {
+    let names = computer_names_with("STACIES-GAMING-", Some("STACIES-GAMING-RIG"));
+    assert_eq!(names[0], "STACIES-GAMING-RIG");
+    assert_eq!(
+        scrub_computer("host STACIES-GAMING-RIG.local", &names),
+        "host <computer name>.local"
+    );
+    // Guard: the same name twice is one entry; a one-character name is left out.
+    assert_eq!(computer_names_with("ZEDS-PC", Some("zeds-pc")), ["ZEDS-PC"]);
+    assert!(computer_names_with("X", None).is_empty());
+}
+
+/// Fails on the old code: the IPv6 scan and the MAC scan each counted the same eight bytes.
+#[test]
+fn an_eight_group_hex_run_is_one_address_not_two() {
+    assert_eq!(
+        kinds("ab:cd:ef:01:23:45:67:89", &[]),
+        vec![Kind::NetworkAddress]
+    );
+    assert_eq!(kinds("00:1a:2b:3c:4d:5e", &[]), vec![Kind::NetworkAddress]);
+}
+
+/// Fails on the old code: `=` did not end a token, the bus was read in capitals only and the
+/// full stop after "no" was not a separator.
+#[test]
+fn instance_serials_after_an_equals_sign_or_in_lower_case_are_found() {
+    for text in [
+        r"usb_id=USB\VID_3344&PID_412F\FF0123456789",
+        r"usb\vid_3344&pid_412f\ff0123456789",
+        "serial no. 123456",
+    ] {
+        assert_eq!(kinds(text, &[]), vec![Kind::Serial], "{text}");
+    }
+    for quiet in [
+        r"ROOT\HIDCLASS\0000",
+        r"hkey\system\x",
+        r"usb\vid_3344&pid_412f\7&2a3b4c&0&3",
+    ] {
+        assert!(kinds(quiet, &[]).is_empty(), "{quiet}");
+    }
+}
+
+/// Fails on the old code: `allowed_keys_with` did not exist (it does not compile there), and
+/// the 8.3 form was never compared, so `C:\PROGRA~1\...` was a full path.
+#[test]
+fn the_short_form_of_an_allowed_folder_is_allowed_too() {
+    let folder = vec![PathBuf::from(r"C:\Program Files")];
+    let keys = allowed_keys_with(&folder, &[], &[], &|p| {
+        (p == r"C:\Program Files").then(|| r"C:\PROGRA~1".to_owned())
+    });
+    let line: Vec<char> = r"C:\PROGRA~1\vJoy\x64\vJoyInterface.dll".chars().collect();
+    let mut found = Vec::new();
+    path_hits(&line, &keys, &mut found);
+    assert!(found.is_empty(), "{keys:?}");
+    // Guard: with no short form the same line is a full path.
+    let plain = allowed_keys_with(&folder, &[], &[], &|_| None);
+    path_hits(&line, &plain, &mut found);
+    assert_eq!(found, vec![Kind::FullPath]);
+}
