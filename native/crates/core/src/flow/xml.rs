@@ -265,6 +265,112 @@ pub fn remap_ids(element: &mut Element, map: &HashMap<String, String>) {
     });
 }
 
+/// What [`fresh_duplicate_ids`] did: how many ids it gave anew, and the holders it touched (a
+/// start or box given a fresh id, or holding a connection that was), each by its id afterwards,
+/// in file order. The caller names them in its own report ([`fresh_ids_line`]).
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct FreshIds {
+    /// How many ids were given anew: starts, boxes and connections.
+    pub count: usize,
+    /// The starts touched.
+    pub starts: Vec<String>,
+    /// The boxes touched.
+    pub boxes: Vec<String>,
+}
+
+/// THE one owner of the duplicate-id repair on every way in (post-C batch 1, F1-F3; the lead:
+/// "keep both"), on the blocks as read, after their ids are canonical
+/// ([`crate::profile_xml::canonical_ids`]): `starts` holds `<input>` elements (their `<binding>`
+/// children are the starts) or `<binding>` elements, `boxes` the `<action>` elements, both in
+/// file order. In file order the first holder keeps an id and a later one gets a fresh id from
+/// `new_id`:
+/// - a second start with a start's id;
+/// - a box with a start's id: every `<connect to>` naming it, in the boxes and the starts,
+///   follows it ([`remap_box_names`]; a `to` names only a box), a `<lane binding>` names the
+///   start and stays;
+/// - a second `<connect>` with the same id inside one box or one start.
+///
+/// Two boxes with one id are not mended here: every way in refuses them as before.
+pub fn fresh_duplicate_ids(
+    starts: &mut [Element],
+    boxes: &mut [Element],
+    new_id: &mut dyn FnMut() -> String,
+) -> FreshIds {
+    let mut done = FreshIds::default();
+    let mut seen: HashSet<String> = HashSet::new();
+    for holder in starts.iter_mut() {
+        let bindings: Vec<&mut Element> = if is_start(holder) {
+            vec![holder]
+        } else {
+            holder
+                .children
+                .iter_mut()
+                .filter_map(|node| match node {
+                    Node::Element(e) if is_start(e) => Some(e),
+                    _ => None,
+                })
+                .collect()
+        };
+        for binding in bindings {
+            let id = binding.attribute("id").unwrap_or_default().to_owned();
+            let mut moved = fresh_repeated_connection_ids(binding, new_id);
+            if !seen.insert(id) {
+                let fresh = new_id();
+                binding.set_attribute("id", &fresh);
+                seen.insert(fresh);
+                moved += 1;
+            }
+            if moved > 0 {
+                done.count += moved;
+                done.starts
+                    .push(binding.attribute("id").unwrap_or_default().to_owned());
+            }
+        }
+    }
+    let mut renamed: HashMap<String, String> = HashMap::new();
+    for action in boxes.iter_mut() {
+        let mut moved = fresh_repeated_connection_ids(action, new_id);
+        let id = action.attribute("id").map(str::to_owned);
+        if let Some(id) = id.filter(|id| seen.contains(id)) {
+            let fresh = new_id();
+            action.set_attribute("id", &fresh);
+            renamed.insert(id, fresh);
+            moved += 1;
+        }
+        if moved > 0 {
+            done.count += moved;
+            done.boxes
+                .push(action.attribute("id").unwrap_or_default().to_owned());
+        }
+    }
+    if !renamed.is_empty() {
+        for element in boxes.iter_mut().chain(starts.iter_mut()) {
+            remap_box_names(element, &renamed);
+        }
+    }
+    done
+}
+
+/// The one line that tells what [`fresh_duplicate_ids`] did, the lead's words: "1 box or
+/// connection had the same id as another; it was given a new id and kept: Button 2
+/// (Default)." / "N boxes or connections had the same id as others; they were given new ids and
+/// kept: <names>.". `names` are the caller's (as the load names them: the controls whose
+/// bindings hold them, a box no input reaches by its label). None when no id was given anew.
+pub fn fresh_ids_line(count: usize, names: &[String]) -> Option<String> {
+    let names = names.join(", ");
+    match count {
+        0 => None,
+        1 => Some(format!(
+            "1 box or connection had the same id as another; it was given a new id and kept: \
+             {names}."
+        )),
+        n => Some(format!(
+            "{n} boxes or connections had the same id as others; they were given new ids and \
+             kept: {names}."
+        )),
+    }
+}
+
 fn is_start(element: &Element) -> bool {
     element.tag == START
 }
