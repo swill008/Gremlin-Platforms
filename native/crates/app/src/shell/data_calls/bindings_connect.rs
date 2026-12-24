@@ -68,7 +68,7 @@ pub(super) fn bindings_connect(w: &World, args: &Map<String, Value>) -> Result<V
                 .copied()
                 .unwrap_or(InputType::JoystickButton);
             // What the new box's template reads, asked before the profile is lent (R7).
-            let env = (w.env_for)(&tag, input);
+            let env = w.boxes.env(&tag, input);
             Some((tag, settings, env))
         }
         (None, Some(_)) => None,
@@ -91,7 +91,7 @@ pub(super) fn bindings_connect(w: &World, args: &Map<String, Value>) -> Result<V
         edit_check(model)?;
         let to_name = match (&to, &new_box) {
             (Some(to), _) => end_name(model, to),
-            (None, Some((tag, _, _))) => format!("a new {}", action_title(tag)),
+            (None, Some((tag, _, _))) => format!("a new {}", shown_name(tag)),
             (None, None) => String::new(),
         };
         let text = format!("Connect {} to {to_name}", end_name(model, &from));
@@ -109,6 +109,8 @@ pub(super) fn bindings_connect(w: &World, args: &Map<String, Value>) -> Result<V
                     let (made, connection) = model
                         .add_box_after(&from, &point, &tag, &env)
                         .map_err(refusal_error)?;
+                    // Its own start, then the caller's settings (L5).
+                    w.boxes.start(model, &made);
                     let tick = fill_new_box(model, claims.as_ref(), &made, &settings)?;
                     if let Some(order) = order {
                         // The new connection is last on its point: moved earlier to `order`.

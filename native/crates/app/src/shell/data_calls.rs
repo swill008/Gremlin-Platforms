@@ -30,7 +30,7 @@
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, Weak};
 
-use gremlin_core::action_registry;
+use gremlin_core::action_registry::{self, shown_name};
 use gremlin_core::binding_summary::binding_note;
 use gremlin_core::control::{Arg, ArgType, CallError, CallSpec, Code, ControlApi};
 use gremlin_core::event::InputType;
@@ -38,7 +38,7 @@ use gremlin_core::flow::{self, BoxConnection, FlowGraph, Lane, OUT};
 use gremlin_core::library_profiles::OpenProfile;
 use gremlin_core::modules::Kind;
 use gremlin_core::profile_model::{
-    default_virtual_button, CreateEnv, InputKey, LoadContext, ProfileModel, Refusal,
+    default_virtual_button, InputKey, LoadContext, ProfileModel, Refusal,
 };
 use gremlin_core::profile_xml::{Element, Input, Node};
 use gremlin_core::script_list::ScriptList;
@@ -49,8 +49,8 @@ use serde_json::{json, Map, Value};
 use super::profile_calls::{BackendObject, Window};
 use crate::api_journal::{Journal, Step};
 use crate::binding_builder::{
-    action_title, build, fill_box, property_text, set_property, settings_have_edits, write_keys,
-    NewAction, NewBinding, NO_PROFILE, PANE_OPEN, RUNNING,
+    build, fill_box, property_text, set_property, settings_have_edits, write_keys, NewAction,
+    NewBinding, NewBoxes, ProgramBoxes, NO_PROFILE, PANE_OPEN, RUNNING,
 };
 use crate::plugin_host::apply::ClaimPort;
 use crate::profile_host::ProfileHost;
@@ -85,10 +85,8 @@ type Query<T> = Arc<dyn Fn() -> T + Send + Sync>;
 type PluginUndo = Arc<dyn Fn(&str) -> Option<Value> + Send + Sync>;
 /// The Device Pack import's Restore: (a Run is going, force).
 type PackUndo = Arc<dyn Fn(bool, bool) -> Result<Value, CallError> + Send + Sync>;
-/// A key's name on this keyboard layout (scan code, extended).
-type KeyName = Arc<dyn Fn(u16, bool) -> String + Send + Sync>;
-/// What a new action of a type reads.
-type EnvFor = Arc<dyn Fn(&str, InputType) -> CreateEnv + Send + Sync>;
+/// A control's own title (device, type, id), as its binding page row shows it.
+type InputName = Arc<dyn Fn(&str, InputType, i64) -> String + Send + Sync>;
 /// Writes a file safely; the reason when it couldn't.
 type WriteFile = Arc<dyn Fn(&Path, &[u8]) -> Result<(), String> + Send + Sync>;
 /// Clears an output in its vJoy output module's file; false when it couldn't be written.
@@ -137,10 +135,11 @@ pub(crate) struct World {
     /// Folders `profile.export` never writes into, each with its name: the program's own
     /// folder and the Gremlin Platforms user folder (S69, Q5).
     pub guarded_folders: Query<Vec<(&'static str, PathBuf)>>,
-    /// What a new action of a type reads (`ProfileHost::create_env_for`).
-    pub env_for: EnvFor,
-    /// A key's name on this keyboard layout (`bindings.list`'s `input.name`).
-    pub key_name: KeyName,
+    /// What a new box reads and its own start (L5; the editor backend's in the program).
+    pub boxes: Arc<dyn NewBoxes>,
+    /// A control's own title, for `bindings.list`'s `input.name` (13 S71): the stick's name for
+    /// it, else the default label. Asked with the profile let go (R7).
+    pub input_name: InputName,
     /// What a profile load needs (`ProfileHost::load_context`).
     pub load_context: Query<LoadContext>,
     /// Writes a file safely (`module_file_io::write_bytes`); the reason when it couldn't.
@@ -359,6 +358,23 @@ fn program_guarded_folders() -> Vec<(&'static str, PathBuf)> {
     out
 }
 
+/// A control's own title as its binding page row shows it with no custom name (13 S71): the
+/// stick's name for it (`AppInputNames`), else the forms' default label (`input_label`).
+fn program_input_name(device: &str, kind: InputType, id: i64) -> String {
+    if let Some(name) = crate::device_names::program().and_then(|n| n.input_name(device, kind, id))
+    {
+        return name;
+    }
+    match program_profile().and_then(|h| h.facts()) {
+        Some(facts) => gremlin_core::references::input_label(
+            facts.as_ref(),
+            kind,
+            &gremlin_core::references::IdKey::Num(id),
+        ),
+        None => String::new(),
+    }
+}
+
 fn nothing_in_modes(back: bool) -> String {
     format!(
         "Manage Modes has nothing to {}.",
@@ -381,10 +397,8 @@ pub(crate) fn register(api: &Arc<ControlApi>, engine: Arc<Engine>, backend: usiz
         unclaim: Arc::new(program_unclaim),
         api_ticks: Mutex::new(Vec::new()),
         guarded_folders: Arc::new(program_guarded_folders),
-        env_for: Arc::new(|tag: &str, behavior: InputType| {
-            program_profile().map_or_else(CreateEnv::default, |h| h.create_env_for(tag, behavior))
-        }),
-        key_name: crate::plugin_host::apply::program_key_name(),
+        boxes: Arc::new(ProgramBoxes),
+        input_name: Arc::new(program_input_name),
         load_context: Arc::new(|| {
             program_profile().map_or_else(LoadContext::default, |h| h.load_context())
         }),

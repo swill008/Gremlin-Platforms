@@ -5,7 +5,8 @@
 //! (`shell::data_calls`) all build through [`build`] and [`fill_box`], over the model's own
 //! edits (3.5): a start (`add_start`, Treat as, its virtual button, its Note and the plugin's
 //! link as its `plugin-command`), then one box per action connected from the start's point
-//! (`add_box_after`) with its settings written through `set_box_settings`. It only edits the
+//! (`add_box_after`), given its own start ([`NewBoxes`], L5: 05 S115, S120) and then its
+//! settings, written through `set_box_settings`. It only edits the
 //! model it is lent; the caller holds the profile's lock, checks the refusals first, captures
 //! the change for its own Undo (`capture_change`) and announces.
 //!
@@ -13,7 +14,6 @@
 //! window and the API say the same words, and the one fact both refuse on: a settings dialog
 //! with edits not applied ([`settings_have_edits`], 13 S58 (4), S68; 15 PLG-PANE-CHECK).
 
-use gremlin_core::action_registry::shown_name;
 use gremlin_core::action_write::{first_property, property_node};
 use gremlin_core::event::InputType;
 use gremlin_core::flow::{self, BoxId, OUT};
@@ -32,8 +32,34 @@ pub(crate) fn settings_have_edits(model: &ProfileModel) -> bool {
     model.box_drafts_have_edits() || gremlin_ui::backends::flow_editor::control_box_has_edits()
 }
 
-/// One box of a new binding: its kind, what its template reads, and what is written into its
-/// settings once made.
+/// What a new box needs from the program (addendum L5, one way for every adder): what its
+/// template reads, asked before the profile's lock (R7), and its own start (a Map to vJoy's
+/// free output, 05 S115; a Merge Axis' "<name> N", 05 S120), made inside the same change right
+/// after the box and before the caller's settings, so a setting the caller gives wins.
+pub(crate) trait NewBoxes: Send + Sync {
+    fn env(&self, kind: &str, input: InputType) -> CreateEnv;
+    fn start(&self, model: &mut ProfileModel, box_id: &str);
+}
+
+/// The program's: the installed editor backend's `new_box_env` and `start_new_box`; with none
+/// installed, `CreateEnv::default()` and no start.
+pub(crate) struct ProgramBoxes;
+
+impl NewBoxes for ProgramBoxes {
+    fn env(&self, kind: &str, input: InputType) -> CreateEnv {
+        gremlin_ui::action_editor_backend::installed()
+            .map_or_else(CreateEnv::default, |b| b.new_box_env(kind, input))
+    }
+
+    fn start(&self, model: &mut ProfileModel, box_id: &str) {
+        if let Some(backend) = gremlin_ui::action_editor_backend::installed() {
+            backend.start_new_box(model, box_id);
+        }
+    }
+}
+
+/// One box of a new binding: its kind, what its template reads (`NewBoxes::env`, asked before
+/// the lend), and what is written into its settings once made and started.
 pub(crate) struct NewAction<'a> {
     pub tag: String,
     pub env: CreateEnv,
@@ -69,9 +95,14 @@ pub(crate) struct Built {
     pub boxes: Vec<BoxId>,
 }
 
-/// Makes the binding in the model (the profile's lock is held by the caller). On a refusal the
-/// caller plays its captured change back: half a binding is never left behind.
-pub(crate) fn build(model: &mut ProfileModel, binding: NewBinding<'_>) -> Result<Built, Refusal> {
+/// Makes the binding in the model (the profile's lock is held by the caller); each box gets its
+/// own start from `boxes` before its settings are written. On a refusal the caller plays its
+/// captured change back: half a binding is never left behind.
+pub(crate) fn build(
+    model: &mut ProfileModel,
+    binding: NewBinding<'_>,
+    boxes: &dyn NewBoxes,
+) -> Result<Built, Refusal> {
     let key = &binding.key;
     if binding.replace {
         for start in model.starts_of(key) {
@@ -89,16 +120,17 @@ pub(crate) fn build(model: &mut ProfileModel, binding: NewBinding<'_>) -> Result
         model.set_plugin_command(&start, Some(link.as_str()))?;
     }
     let index = model.starts_of(key).len().saturating_sub(1);
-    let mut boxes = Vec::new();
+    let mut made = Vec::new();
     for action in binding.actions {
         let (id, _) = model.add_box_after(&start, OUT, &action.tag, &action.env)?;
+        boxes.start(model, &id);
         fill_box(model, &id, action.fill)?;
-        boxes.push(id);
+        made.push(id);
     }
     Ok(Built {
         start,
         index,
-        boxes,
+        boxes: made,
     })
 }
 
@@ -116,11 +148,6 @@ pub(crate) fn fill_box<T>(
     let out = fill(&mut settings);
     model.set_box_settings(id, &settings)?;
     Ok(out)
-}
-
-/// "Map to Keyboard" for "map-to-keyboard" (the registry's shown name, else the tag).
-pub(crate) fn action_title(tag: &str) -> String {
-    shown_name(tag)
 }
 
 /// Map to Keyboard's keys, modifiers first as given: one `<input>` per key.

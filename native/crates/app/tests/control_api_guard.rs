@@ -282,10 +282,10 @@ fn page() -> String {
     fs::read_to_string(&path).unwrap_or_else(|e| panic!("{}: {e}", path.display()))
 }
 
-/// The MCP server's tool lines: `server.py` and `more_tools.py` (the Future rows' tools, which
-/// `server.py` imports, are in the second).
+/// The MCP server's tool lines: `server.py`, `more_tools.py` (the Future rows' tools) and
+/// `bindings_tools.py` (the binding connection tools), which `server.py` imports.
 fn server() -> String {
-    ["server.py", "more_tools.py"]
+    ["server.py", "more_tools.py", "bindings_tools.py"]
         .iter()
         .map(|name| {
             let path = repo().join("tools/gremlin_mcp").join(name);

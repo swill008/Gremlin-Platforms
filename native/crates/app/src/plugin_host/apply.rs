@@ -46,7 +46,7 @@ use serde_json::{json, Map, Value};
 
 use crate::binding_builder::{
     build, drop_property, property_text, set_property, settings_have_edits, write_keys, NewAction,
-    NewBinding,
+    NewBinding, NewBoxes, ProgramBoxes,
 };
 pub(crate) use crate::binding_builder::{NO_PROFILE, PANE_OPEN, RUNNING};
 /// Map to vJoy, hat output from a button (05 S185).
@@ -77,6 +77,8 @@ pub(crate) struct ApplyWorld {
     pub key_name: Arc<dyn Fn(u16, bool) -> String + Send + Sync>,
     /// The mode shown in Device Bindings; None: the profile's first mode.
     pub current_mode: ShownMode,
+    /// What a new box reads and its own start (L5; the editor backend's in the program).
+    pub boxes: Arc<dyn NewBoxes>,
 }
 
 /// The mode Device Bindings shows; None: none (the profile's first mode is used).
@@ -108,6 +110,7 @@ impl ApplyWorld {
             claims,
             key_name: program_key_name(),
             current_mode: shown_mode,
+            boxes: Arc::new(ProgramBoxes),
         }
     }
 }
@@ -173,11 +176,15 @@ impl Applier {
             Ok(request) => request,
             Err(reason) => return refused(&reason),
         };
+        // What each new box's template reads, asked before the profile is lent (R7, L5).
+        let envs = self.envs(&request);
         let mut outcome: Result<(Plan, UndoStep), String> = Err(NO_PROFILE.to_owned());
         self.world.open.with(&mut |model| {
             if let Some(model) = model {
                 outcome = self.plan(model, &request).and_then(|plan| {
-                    let (made, change) = model.capture_change(|m| make(m, &request, &plan));
+                    let boxes = self.world.boxes.as_ref();
+                    let (made, change) =
+                        model.capture_change(|m| make(m, &request, &plan, &envs, boxes));
                     if let Err(reason) = made {
                         // Half a binding is never left behind.
                         if let Err(refusal) = model.play_change(&change, true) {
@@ -515,6 +522,25 @@ impl Applier {
         })
     }
 
+    /// Each action's new box env (`NewBoxes::env` for its kind and the binding's Treat as); a Map
+    /// to vJoy names the vJoy and output the request asks for, so its template can be made.
+    fn envs(&self, request: &BindingRequest) -> Vec<CreateEnv> {
+        let input = behavior_of(request).map_or(InputType::JoystickButton, |(b, _)| b);
+        request
+            .actions
+            .iter()
+            .map(|action| match action {
+                ActionRequest::MapToKeyboard { .. } => {
+                    self.world.boxes.env("map-to-keyboard", input)
+                }
+                ActionRequest::MapToVjoy { vjoy, id, .. } => CreateEnv {
+                    vjoy_first: Some((i64::from(*vjoy), Some(i64::from(*id)))),
+                    ..self.world.boxes.env("map-to-vjoy", input)
+                },
+            })
+            .collect()
+    }
+
     /// "Map to Keyboard: Left Control + L", "Map to vJoy: vJoy 1 Hat 1 North-East".
     fn action_text(&self, action: &ActionRequest) -> String {
         match action {
@@ -741,17 +767,24 @@ fn does_now(model: &ProfileModel, key: &InputKey) -> String {
 
 /// Makes the binding in the model (the profile's lock is held by the caller, the change is
 /// captured by `add`), through the one binding builder the control API's `bindings.add` uses
-/// too.
-fn make(model: &mut ProfileModel, request: &BindingRequest, plan: &Plan) -> Result<(), String> {
+/// too: each box gets its own start, then the request's settings (L5).
+fn make(
+    model: &mut ProfileModel,
+    request: &BindingRequest,
+    plan: &Plan,
+    envs: &[CreateEnv],
+    boxes: &dyn NewBoxes,
+) -> Result<(), String> {
     let mut actions = Vec::new();
-    for action in &request.actions {
+    for (action, env) in request.actions.iter().zip(envs) {
+        let env = env.clone();
         actions.push(match action {
             ActionRequest::MapToKeyboard { keys } => {
                 let keys: Vec<(u16, bool)> =
                     keys.iter().map(|k| (k.scan_code, k.extended)).collect();
                 NewAction {
                     tag: "map-to-keyboard".to_owned(),
-                    env: CreateEnv::default(),
+                    env,
                     fill: Box::new(move |a: &mut Element| write_keys(a, &keys)),
                 }
             }
@@ -766,10 +799,7 @@ fn make(model: &mut ProfileModel, request: &BindingRequest, plan: &Plan) -> Resu
                     (*vjoy, *kind, *id, *direction, *button_end);
                 NewAction {
                     tag: "map-to-vjoy".to_owned(),
-                    env: CreateEnv {
-                        vjoy_first: Some((i64::from(vjoy), Some(i64::from(id)))),
-                        ..CreateEnv::default()
-                    },
+                    env,
                     fill: Box::new(move |a: &mut Element| {
                         set_property(a, "vjoy-device-id", "int", &vjoy.to_string());
                         set_property(a, "vjoy-input-id", "int", &id.to_string());
@@ -820,6 +850,7 @@ fn make(model: &mut ProfileModel, request: &BindingRequest, plan: &Plan) -> Resu
             note: request.note.clone(),
             plugin_command: Some(request.link.property_value()),
         },
+        boxes,
     )
     .map(|_| ())
     .map_err(|refusal| refusal.0)

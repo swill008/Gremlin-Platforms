@@ -1250,62 +1250,6 @@ def gremlin_bindings_move(
     return _call("bindings.move", id=id, to=to, wait=wait)
 
 
-@_tool(_DESTRUCTIVE)
-def gremlin_bindings_connect(
-    from_: Annotated[
-        str,
-        Field(
-            alias="from",
-            description="A box's id, or a binding's id for its start.",
-        ),
-    ],
-    point: Annotated[
-        str | None,
-        Field(description="The out point's name (left out for a box with one)."),
-    ] = None,
-    to: Annotated[str | None, Field(description="The box it goes to.")] = None,
-    action: Annotated[
-        dict[str, Any] | None,
-        Field(
-            description='A new box at the end instead of to: {"type": a tag from '
-            'gremlin_actions_types, "settings": {..}}.'
-        ),
-    ] = None,
-    order: Annotated[
-        int | None,
-        Field(ge=1, description="Its place among the point's connections, from 1."),
-    ] = None,
-    wait: _Wait = None,
-) -> str:
-    """Draw one connection as the Binding Flow Editor does: from a box (or a
-    binding's start) to a box (to), or to a new box (action) made in the same
-    step. A loop with no Wait box, or a box that doesn't take what arrives, is
-    refused with the reason. Undoable with gremlin_undo. With wait true the
-    answer also has settled."""
-    return _call(
-        "bindings.connect",
-        **{"from": from_},
-        point=point,
-        to=to,
-        action=action,
-        order=order,
-        wait=wait,
-    )
-
-
-@_tool(_DESTRUCTIVE)
-def gremlin_bindings_disconnect(
-    id: Annotated[
-        str, Field(description="The connection's id, from gremlin_bindings_get.")
-    ],
-    wait: _Wait = None,
-) -> str:
-    """Remove one connection; the boxes it joined stay, also one nothing
-    reaches any more. Undoable with gremlin_undo. With wait true the answer
-    also has settled."""
-    return _call("bindings.disconnect", id=id, wait=wait)
-
-
 @_tool(_READ)
 def gremlin_actions_types(
     input: Annotated[
@@ -2577,10 +2521,13 @@ def gremlin_xbox_read(
     return _call("xbox.read", pad=pad)
 
 
-# The tools of the Future rows (more_tools.py) go last: they use this module's
-# helpers and register through them.
+# The tools of the Future rows (more_tools.py) and the binding connection tools
+# (bindings_tools.py) go last: they use this module's helpers and register
+# through them.
+import bindings_tools  # noqa: E402
 import more_tools  # noqa: E402
 
+bindings_tools.register(sys.modules[__name__])
 more_tools.register(sys.modules[__name__])
 
 

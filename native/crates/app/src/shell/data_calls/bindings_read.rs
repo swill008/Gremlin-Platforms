@@ -30,7 +30,7 @@ pub(super) fn bindings_list(w: &World, args: &Map<String, Value>) -> Result<Valu
     };
     let limit = args.get("limit").and_then(Value::as_u64).unwrap_or(200) as usize;
     let offset = args.get("offset").and_then(Value::as_u64).unwrap_or(0) as usize;
-    with_model(w, |model| {
+    let listed = with_model(w, |model| {
         if let Some(mode) = &mode {
             if !model.mode_exists(mode) {
                 return Err(not_found(format!("The profile has no mode '{mode}'.")));
@@ -87,7 +87,7 @@ pub(super) fn bindings_list(w: &World, args: &Map<String, Value>) -> Result<Valu
             .skip(offset)
             .take(limit)
             .map(|(i, index, inherited)| {
-                let mut row = binding_row(w, model, &graph, i, index);
+                let mut row = binding_row(model, &graph, i, index);
                 if let (Some(from), Some(mode)) = (inherited, &mode) {
                     row["mode"] = json!(mode);
                     row["inherited_from"] = json!(from);
@@ -95,12 +95,15 @@ pub(super) fn bindings_list(w: &World, args: &Map<String, Value>) -> Result<Valu
                 row
             })
             .collect();
-        Ok(json!({
-            "count": count,
-            "truncated": offset + page.len() < count,
-            "bindings": page,
-        }))
-    })
+        Ok((count, page))
+    })?;
+    let (count, mut page) = listed;
+    name_inputs(w, page.iter_mut());
+    Ok(json!({
+        "count": count,
+        "truncated": offset + page.len() < count,
+        "bindings": page,
+    }))
 }
 
 /// `bindings.get {id}`: a binding by its start's id, with its boxes (the ones it covers, a box
@@ -108,7 +111,7 @@ pub(super) fn bindings_list(w: &World, args: &Map<String, Value>) -> Result<Valu
 /// connection among them. A box's id is not a binding's: `not_found`.
 pub(super) fn bindings_get(w: &World, args: &Map<String, Value>) -> Result<Value, CallError> {
     let id = text_arg(args, "id").unwrap_or_default().to_owned();
-    with_model(w, |model| {
+    let mut row = with_model(w, |model| {
         let not_a_binding = || {
             not_found(format!(
                 "No binding '{id}' in the open profile (give the binding's id, its start)."
@@ -117,7 +120,7 @@ pub(super) fn bindings_get(w: &World, args: &Map<String, Value>) -> Result<Value
         let (key, index) = start_of(model, &id).ok_or_else(not_a_binding)?;
         let input = model.input(&key).ok_or_else(not_a_binding)?;
         let graph = FlowGraph::of(model.document());
-        let mut row = binding_row(w, model, &graph, input, index);
+        let mut row = binding_row(model, &graph, input, index);
         let start = &input.bindings[index];
         let boxes: Vec<&Element> = graph
             .covered_by(&[start.id.as_str()])
@@ -134,12 +137,15 @@ pub(super) fn bindings_get(w: &World, args: &Map<String, Value>) -> Result<Value
         row["boxes"] = Value::Array(boxes.iter().map(|b| box_json(model, b)).collect());
         row["connections"] = Value::Array(connections);
         Ok(row)
-    })
+    })?;
+    name_inputs(w, std::iter::once(&mut row));
+    Ok(row)
 }
 
 /// `actions.types`: the registry's kinds (16 S47: each declares itself), Wait listed and the
 /// retired Reference not; with `details`, each kind's settings from a box made in a scratch
-/// profile (never the open one).
+/// profile (never the open one), from the template alone (no start: a scratch has nothing to
+/// start from).
 pub(super) fn actions_types(w: &World, args: &Map<String, Value>) -> Result<Value, CallError> {
     let only = match text_arg(args, "input") {
         Some(name) => Some(input_type_of(name)?),
@@ -174,7 +180,7 @@ pub(super) fn actions_types(w: &World, args: &Map<String, Value>) -> Result<Valu
                 mode: scratch.first_mode(),
                 binding: None,
             };
-            let env = (w.env_for)(kind.tag, behavior);
+            let env = w.boxes.env(kind.tag, behavior);
             let made = scratch
                 .add_box(kind.tag, behavior, lane, None, &env)
                 .ok()

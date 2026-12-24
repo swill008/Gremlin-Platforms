@@ -61,7 +61,7 @@ pub(super) fn write_settings(
     settings: &Map<String, Value>,
 ) -> Result<Vec<String>, String> {
     let known: Vec<String> = properties_of(action).keys().cloned().collect();
-    let title = action_title(action.attribute("type").unwrap_or_default());
+    let title = shown_name(action.attribute("type").unwrap_or_default());
     let mut changed = Vec::new();
     for (name, value) in settings {
         if name == "keys" && action.attribute("type") == Some("map-to-keyboard") {
@@ -196,7 +196,7 @@ pub(super) fn fill_new_box(
             .unwrap_or_default();
         return Err(bad(format!(
             "{} isn't complete with these settings: {why}",
-            action_title(tag)
+            shown_name(tag)
         )));
     }
     match vjoy_output_of(&action) {
@@ -245,14 +245,15 @@ pub(super) fn bindings_add(w: &World, args: &Map<String, Value>) -> Result<Value
     if !kind.inputs.contains(&behavior) {
         return Err(bad(format!(
             "{} doesn't work on a {}.",
-            action_title(&tag),
+            shown_name(&tag),
             behavior.name()
         )));
     }
     if tag == "map-to-vjoy" && !(w.vjoy_output)() {
         return Err(not_ready("No vJoy device is set up as an output."));
     }
-    let env = (w.env_for)(&tag, behavior);
+    // What the new box's template reads, asked before the profile is lent (R7, L5).
+    let env = w.boxes.env(&tag, behavior);
     let note = text_arg(args, "note").unwrap_or_default().to_owned();
     let replace = flag(args, "replace");
     follow_profile(w);
@@ -262,7 +263,7 @@ pub(super) fn bindings_add(w: &World, args: &Map<String, Value>) -> Result<Value
         edit_check(model)?;
         let text = format!(
             "Add {} to {} {} in {}",
-            action_title(&tag),
+            shown_name(&tag),
             key.input_type.name(),
             key.input_id,
             key.mode
@@ -283,6 +284,7 @@ pub(super) fn bindings_add(w: &World, args: &Map<String, Value>) -> Result<Value
                     note,
                     plugin_command: None,
                 },
+                w.boxes.as_ref(),
             )
             .map_err(refusal_error)?;
             let made = built.boxes.first().cloned().unwrap_or_default();
@@ -419,7 +421,7 @@ pub(super) fn bindings_set(w: &World, args: &Map<String, Value>) -> Result<Value
             Ok(changed)
         })?;
         let what = match &action {
-            Some(a) => action_title(a.attribute("type").unwrap_or_default()),
+            Some(a) => shown_name(a.attribute("type").unwrap_or_default()),
             None => "a binding".to_owned(),
         };
         step.text = format!("Change {what} ({})", changed.join(", "));

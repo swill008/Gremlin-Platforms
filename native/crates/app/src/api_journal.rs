@@ -26,7 +26,7 @@
 use std::sync::{Arc, Mutex};
 
 use gremlin_core::library_profiles::OpenProfile;
-use gremlin_core::profile_model::actions::rename_mode_in_box;
+use gremlin_core::profile_model::modes::rename_mode_in_whole_box;
 use gremlin_core::profile_model::{ModelChange, Settings, LAST_ACTIVE};
 use gremlin_core::profile_xml::Element;
 use gremlin_core::sync::lock;
@@ -189,7 +189,7 @@ impl Journal {
         for step in undo.iter_mut().chain(redo.iter_mut()) {
             if let Some(change) = &mut step.change {
                 change.rename_mode(old, new, &|action: &mut Element| {
-                    rename_mode_in_box(action, old, new);
+                    rename_mode_in_whole_box(action, old, new);
                 });
             }
             if let Some((before, after)) = &mut step.settings {
@@ -450,6 +450,69 @@ mod tests {
         assert_eq!(journal.texts().0.len(), 2);
         journal.forget_mode("Air");
         assert_eq!(journal.texts().0, ["settings"]);
+    }
+
+    /// 04 S44 (addendum 2.5 Q3): a held step's Change Mode target follows a rename of the mode
+    /// it targets, so Undo still finds the box as the profile has it, and Undo and Redo play.
+    /// Fails on the old code: the journal held whole inputs (`Touched`), no `ModelChange`, and a
+    /// box rename of mode tests and lanes alone (`actions::rename_mode_in_box`) leaves the held
+    /// target on the old name, so the box reads "changed since".
+    #[test]
+    fn a_journal_steps_change_mode_target_follows_a_rename() {
+        let running = Arc::new(AtomicBool::new(false));
+        let slot = slot(&running);
+        let journal = Journal::default();
+        let key = button(5, "Default");
+        let made = {
+            let mut guard = lock(&slot.profile);
+            let model = guard.as_mut().unwrap();
+            let (made, change) = model.capture_change(|m| {
+                let start = m.add_start(&key, InputType::JoystickButton).unwrap();
+                let (made, _) = m
+                    .add_box_after(&start, OUT, "change-mode", &CreateEnv::default())
+                    .unwrap();
+                let mut settings = gremlin_core::flow::settings_of(m.action(&made).unwrap());
+                let first = m.first_mode();
+                gremlin_core::profile_model::actions::rename_target_modes(
+                    &mut settings,
+                    &first,
+                    "Flight",
+                );
+                m.set_box_settings(&made, &settings).unwrap();
+                made
+            });
+            journal.push(Step {
+                profile: model.id(),
+                text: "Add Change Mode".to_owned(),
+                change: Some(change),
+                settings: None,
+                replay: None,
+            });
+            made
+        };
+        let target = |slot: &OpenSlot| {
+            with(slot, |m| {
+                let action = m.action(&made)?.clone();
+                action
+                    .elements()
+                    .find(|e| e.tag == "target-mode")
+                    .and_then(|t| gremlin_core::action_write::first_property(t, "name"))
+                    .and_then(|p| p.child("value"))
+                    .and_then(Element::text)
+            })
+        };
+        assert_eq!(target(&slot).as_deref(), Some("Flight"));
+        lock(&slot.profile)
+            .as_mut()
+            .unwrap()
+            .rename_mode("Flight", "Air")
+            .unwrap();
+        assert_eq!(target(&slot).as_deref(), Some("Air"));
+        journal.follow_mode("Flight", "Air");
+        journal.undo(&slot).unwrap();
+        assert_eq!(target(&slot), None, "the box went with Undo");
+        journal.redo(&slot).unwrap();
+        assert_eq!(target(&slot).as_deref(), Some("Air"));
     }
 
     /// 13 S188, C-3: a step keeps the boxes it touched. A disconnect leaves the box after it

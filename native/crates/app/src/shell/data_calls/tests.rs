@@ -12,7 +12,7 @@ use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 
 use gremlin_core::clock::SystemClock;
 use gremlin_core::library_profiles::OpenSlot;
-use gremlin_core::profile_model::ModeEdit;
+use gremlin_core::profile_model::{CreateEnv, ModeEdit};
 
 use super::*;
 use crate::profile_host::tests::TempDir;
@@ -31,6 +31,38 @@ impl ClaimPort for FakeClaims {
     fn claim(&self, vjoy: u32, kind: Kind, id: u32) -> bool {
         lock(&self.claimed).insert((vjoy, kind.name(), id));
         true
+    }
+}
+
+/// The program's new box starts (L5) as these tests see them: a vJoy output set up, and a new
+/// Map to vJoy starts on the first output no other Map to vJoy box of the profile sends to (as
+/// the editor backend's start does, 05 S115).
+pub(super) struct FakeBoxes;
+
+impl NewBoxes for FakeBoxes {
+    fn env(&self, _kind: &str, _input: InputType) -> CreateEnv {
+        CreateEnv {
+            vjoy_first: Some((1, Some(1))),
+            ..CreateEnv::default()
+        }
+    }
+
+    fn start(&self, model: &mut ProfileModel, box_id: &str) {
+        if model.action(box_id).and_then(|a| a.attribute("type")) != Some("map-to-vjoy") {
+            return;
+        }
+        let used: Vec<u32> = model
+            .library()
+            .iter()
+            .filter(|a| a.attribute("id") != Some(box_id))
+            .filter_map(vjoy_output_of)
+            .map(|(_, _, id)| id)
+            .collect();
+        let free = (1..).find(|id| !used.contains(id)).unwrap_or(1);
+        fill_box(model, box_id, |s| {
+            set_property(s, "vjoy-input-id", "int", &free.to_string());
+        })
+        .unwrap();
     }
 }
 
@@ -133,11 +165,13 @@ pub(super) fn desk_with(gate: Option<Arc<super::parts_tests::Gate>>) -> Desk {
         }),
         api_ticks: Mutex::new(Vec::new()),
         guarded_folders: Arc::new(move || guarded.clone()),
-        env_for: Arc::new(|_: &str, _: InputType| CreateEnv {
-            vjoy_first: Some((1, Some(1))),
-            ..CreateEnv::default()
+        boxes: Arc::new(FakeBoxes),
+        input_name: Arc::new(|_: &str, kind: InputType, id: i64| match kind {
+            InputType::JoystickAxis => format!("Axis {id}"),
+            InputType::JoystickHat => format!("Hat {id}"),
+            InputType::Keyboard => format!("Key {id}"),
+            _ => format!("Button {id}"),
         }),
-        key_name: Arc::new(|scan, _| format!("Key {scan}")),
         load_context: Arc::new(rules_context),
         write_file: Arc::new(|path: &Path, bytes: &[u8]| {
             std::fs::write(path, bytes).map_err(|e| e.to_string())
@@ -481,6 +515,29 @@ fn vjoy_settings_and_the_tick() {
         ),
         "not_ready"
     );
+}
+
+/// 05 S115, addendum L5: a Map to vJoy made by `bindings.add` gets its own start (here the first
+/// output no other box sends to) before the call's settings are written, so a setting the
+/// caller gives wins. Fails on the old code: `bindings.add` never started a new box, so every
+/// new Map to vJoy kept the template's output 1.
+#[test]
+fn bindings_add_gives_a_new_vjoy_box_a_free_output() {
+    let desk = desk();
+    let output = |answer: &Value| {
+        let got = desk.ok("bindings.get", json!({"id": answer["id"]}));
+        got["boxes"][0]["properties"]["vjoy-input-id"].clone()
+    };
+    let vjoy = |id: i64, settings: Value| {
+        json!({"device": STICK, "input": {"type": "button", "id": id},
+               "action": {"type": "map-to-vjoy", "settings": settings}})
+    };
+    let first = desk.ok("bindings.add", vjoy(1, json!({})));
+    assert_eq!(output(&first), "1");
+    let second = desk.ok("bindings.add", vjoy(2, json!({})));
+    assert_eq!(output(&second), "2", "the next free output");
+    let given = desk.ok("bindings.add", vjoy(3, json!({"vjoy-input-id": 9})));
+    assert_eq!(output(&given), "9", "the caller's setting wins");
 }
 
 /// 04 S49 and 13 S58 (4): while running or while a settings dialog has edits not applied

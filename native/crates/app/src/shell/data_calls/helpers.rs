@@ -274,27 +274,28 @@ pub(super) fn connection_json(c: &BoxConnection) -> Value {
     })
 }
 
-/// An input as the program shows it: "Button 3", "X Axis", a key's name on this keyboard.
-pub(super) fn input_name(w: &World, key: &InputKey) -> String {
-    match key.input_type {
-        InputType::Keyboard => {
-            let scan = u16::try_from(key.input_id & 0xFF).unwrap_or_default();
-            (w.key_name)(scan, key.input_id >> 8 == 1)
-        }
-        InputType::JoystickAxis => gremlin_core::references::axis_long_name(
-            &gremlin_core::references::IdKey::Num(key.input_id),
-        ),
-        InputType::JoystickHat => format!("Hat {}", key.input_id),
-        _ => format!("Button {}", key.input_id),
+/// Gives each row's `input.name` (13 S71: the control's own title, `World::input_name`), with
+/// the profile let go: the stick's names are the program's, never asked inside the lend (R7).
+pub(super) fn name_inputs<'a>(w: &World, rows: impl IntoIterator<Item = &'a mut Value>) {
+    for row in rows {
+        let device = row["device"].as_str().unwrap_or_default().to_owned();
+        let input = &mut row["input"];
+        let (Ok(kind), Some(id)) = (
+            input_type_of(input["type"].as_str().unwrap_or_default()),
+            input["id"].as_i64(),
+        ) else {
+            continue;
+        };
+        input["name"] = json!((w.input_name)(&device, kind, id));
     }
 }
 
 /// One binding as `bindings.list` gives it (13 S71): {id (its start), device, device_name,
 /// mode, input {type, id, direction?, name, custom_name}, actions (the names of the boxes it
 /// reaches, in connection order), behavior, note}. A row a mode inherits gets
-/// `inherited_from` from its caller.
+/// `inherited_from` from its caller; `input.name` is given by [`name_inputs`] once the profile
+/// is let go.
 pub(super) fn binding_row(
-    w: &World,
     model: &ProfileModel,
     graph: &FlowGraph,
     input: &Input,
@@ -314,7 +315,7 @@ pub(super) fn binding_row(
     let mut input_json = json!({
         "type": key.input_type.name(),
         "id": key.input_id,
-        "name": input_name(w, &key),
+        "name": "",
         "custom_name": input.action_name,
     });
     if let Some(direction) = direction {

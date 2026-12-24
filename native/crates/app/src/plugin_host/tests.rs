@@ -432,10 +432,34 @@ impl ClaimPort for FakeClaims {
     }
 }
 
+/// New box starts (L5) as these tests see them: each started box is noted, and a new Map to
+/// vJoy starts on output 99, which the request's own output must replace.
+#[derive(Default)]
+struct FakeBoxes {
+    started: Mutex<Vec<String>>,
+}
+
+impl crate::binding_builder::NewBoxes for FakeBoxes {
+    fn env(&self, _kind: &str, _input: InputType) -> gremlin_core::profile_model::CreateEnv {
+        gremlin_core::profile_model::CreateEnv::default()
+    }
+
+    fn start(&self, model: &mut ProfileModel, box_id: &str) {
+        lock(&self.started).push(box_id.to_owned());
+        if model.action(box_id).and_then(|a| a.attribute("type")) == Some("map-to-vjoy") {
+            crate::binding_builder::fill_box(model, box_id, |s| {
+                crate::binding_builder::set_property(s, "vjoy-input-id", "int", "99");
+            })
+            .unwrap();
+        }
+    }
+}
+
 struct Desk {
     slot: Arc<OpenSlot>,
     claims: Arc<FakeClaims>,
     running: Arc<AtomicBool>,
+    boxes: Arc<FakeBoxes>,
     applier: Applier,
 }
 
@@ -448,6 +472,7 @@ fn desk() -> Desk {
     model.set_edit_lock(Some(Box::new(move || flag.load(Ordering::SeqCst))));
     let slot = Arc::new(OpenSlot::new(Some(model)));
     let claims = Arc::new(FakeClaims::default());
+    let boxes = Arc::new(FakeBoxes::default());
     let applier = Applier::new(ApplyWorld {
         open: Arc::clone(&slot) as Arc<dyn OpenProfile>,
         claims: Arc::clone(&claims) as Arc<dyn ClaimPort>,
@@ -457,11 +482,13 @@ fn desk() -> Desk {
             other => format!("Key {other}"),
         }),
         current_mode: Arc::new(|| None),
+        boxes: Arc::clone(&boxes) as Arc<dyn crate::binding_builder::NewBoxes>,
     });
     Desk {
         slot,
         claims,
         running,
+        boxes,
         applier,
     }
 }
@@ -742,6 +769,39 @@ fn refused_while_a_settings_dialog_has_edits() {
         with_model(&desk, ProfileModel::xml_text_keeping_unfinished),
         text
     );
+}
+
+/// 05 S115, S120, addendum L5: the Applier gives each new box its own start (the program's
+/// editor backend; here a fake that starts a Map to vJoy on output 99) inside the add's one
+/// change, before the request's settings are written, so the request's output wins. Undo takes
+/// the started boxes away too. (The addendum names this `the_applier_names_a_new_merge_axis_box`;
+/// a plugin's request makes only Map to Keyboard and Map to vJoy boxes, so the start is pinned
+/// on those.) Fails on the old code: the Applier never started a new box.
+#[test]
+fn the_applier_starts_each_new_box_before_the_request_writes_it() {
+    let desk = desk();
+    let both = json!([vjoy_button(1, 3), {"type": "map-to-keyboard", "keys": [
+        {"scanCode": 38, "extended": false}]}]);
+    assert!(
+        desk.applier
+            .add("elite-dangerous", &request(9, false, both))
+            .undo
+    );
+    let started = lock(&desk.boxes.started).clone();
+    with_model(&desk, |m| {
+        let kids = children(m, &key(9), 0);
+        let ids: Vec<String> = kids
+            .iter()
+            .map(|b| b.attribute("id").unwrap().to_owned())
+            .collect();
+        assert_eq!(
+            started, ids,
+            "each new box was started, in the request's order"
+        );
+        assert_eq!(prop(&kids[0], "vjoy-input-id").as_deref(), Some("3"));
+    });
+    assert_eq!(desk.applier.undo("elite-dangerous")["ok"], true);
+    with_model(&desk, |m| assert!(m.library().is_empty()));
 }
 
 /// 15 S9, 13 S72: the Applier's add and the control API's `bindings.add` build through one
