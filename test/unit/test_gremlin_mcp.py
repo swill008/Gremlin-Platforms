@@ -52,7 +52,11 @@ _CASES: dict[str, tuple[dict[str, Any], str, dict[str, Any]]] = {
         "profile.load",
         {"path": "C:/p/x.xml"},
     ),
-    "gremlin_profile_save": ({}, "profile.save", {}),
+    "gremlin_profile_save": (
+        {"without_unfinished": True},
+        "profile.save",
+        {"without_unfinished": True},
+    ),
     "gremlin_commands": ({}, "commands", {}),
     "gremlin_run_command": (
         {"id": "tools.history"},
@@ -162,8 +166,12 @@ def _same(
 # A tool's default (log_since's "system", profile_get's "summary") is sent too.
 _CASES.update(
     {
-        "gremlin_program_exit": _same("program.exit", {"discard": True}),
-        "gremlin_program_restart": _same("program.restart", {"discard": True}),
+        "gremlin_program_exit": _same(
+            "program.exit", {"save": True, "without_unfinished": True}
+        ),
+        "gremlin_program_restart": _same(
+            "program.restart", {"save": True, "without_unfinished": True}
+        ),
         "gremlin_program_version": ({}, "program.version", {}),
         "gremlin_program_paths": ({}, "program.paths", {}),
         "gremlin_events_tail": _same(
@@ -453,7 +461,8 @@ _CASES.update(
             {
                 "services": "profiler",
                 "transport": "tcp",
-                "discard": True,
+                "save": True,
+                "without_unfinished": True,
                 "confirm": True,
             },
         ),
@@ -491,6 +500,27 @@ def test_lists_one_tool_per_call() -> None:
     assert sorted(t.name for t in tools if t.name not in _MORE) == sorted(_CASES)
     for tool in tools:
         assert tool.description and len(tool.description) > 20, tool.name
+
+
+def test_every_tool_that_takes_without_unfinished_has_a_case_sending_it() -> None:
+    """13 S20, S61, S69: the save, the exits, the QML debug restart and the export."""
+    tools = asyncio.run(server.mcp.list_tools())
+    takes = sorted(
+        t.name
+        for t in tools
+        if "without_unfinished" in (t.input_schema.get("properties") or {})
+    )
+    assert takes == [
+        "gremlin_profile_export",
+        "gremlin_profile_save",
+        "gremlin_program_exit",
+        "gremlin_program_restart",
+        "gremlin_qml_debug_start",
+    ]
+    for tool in takes:
+        arguments, _, expected = _CASES[tool]
+        assert arguments.get("without_unfinished") is True, tool
+        assert expected.get("without_unfinished") is True, tool
 
 
 @pytest.mark.parametrize("tool", sorted(_CASES))

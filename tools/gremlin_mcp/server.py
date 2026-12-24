@@ -261,8 +261,10 @@ def gremlin_profile_load(
 _WithoutUnfinished = Annotated[
     bool | None,
     Field(
-        description="Save without the unfinished boxes, as the window's "
-        "\"Save without them\" does (the answer's left_out names them)."
+        description="Leave the unfinished boxes out of the save or export, as "
+        "the window's \"Save without them\" does (the answer's left_out names "
+        "them). For the exits and the QML debug restart only together with "
+        "save true; otherwise bad_args."
     ),
 ]
 
@@ -1960,12 +1962,14 @@ def gremlin_qml_debug_start(
             "--qml-debug-ready; otherwise refused)."
         ),
     ] = None,
+    without_unfinished: _WithoutUnfinished = None,
     confirm: _Confirm = None,
 ) -> str:
     """Restart the program with Qt's QML debug server on (only for that run;
     never remembered), or with now true start it without a restart. The same
-    unsaved-changes rules as gremlin_program_restart; the restart form is
-    refused in test mode and without confirm true."""
+    unsaved-changes rules as gremlin_program_restart (save true with
+    unfinished boxes is busy, naming them, unless without_unfinished); the
+    restart form is refused in test mode and without confirm true."""
     return _call(
         "qml.debug.start",
         services=services,
@@ -1973,6 +1977,7 @@ def gremlin_qml_debug_start(
         save=save,
         discard=discard,
         now=now,
+        without_unfinished=without_unfinished,
         confirm=confirm,
     )
 

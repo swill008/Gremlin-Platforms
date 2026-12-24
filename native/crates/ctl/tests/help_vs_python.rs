@@ -189,7 +189,7 @@ fn usage_errors_match_python() {
     );
     wrong(
         &["profile", "load"],
-        "usage: gremlin-ctl profile [-h] {load,save} [file]\n",
+        "usage: gremlin-ctl profile [-h] [--without-unfinished]\n                           {load,save,export} [file]\n",
         "profile load needs a file",
     );
     wrong(
@@ -244,7 +244,7 @@ fn json_mode_writes_the_error_as_json_too() {
 /// these texts are the ones the parser prints for the new fixtures.
 #[test]
 fn the_new_words_refuse_a_mistyped_line() {
-    let program = "usage: gremlin-ctl program [-h] {exit,restart,version,paths} [{save,discard}]\n";
+    let program = "usage: gremlin-ctl program [-h] [--without-unfinished]\n                           {exit,restart,version,paths} [{save,discard}]\n";
     wrong(
         &["program"],
         program,
