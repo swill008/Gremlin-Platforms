@@ -1074,3 +1074,16 @@ fn clear_with_an_unencodable_entry_shows_plain_words() {
     assert!(!msg.contains("codec") && !msg.contains("surrogate"));
     let _ = std::fs::remove_dir_all(dir);
 }
+
+// Golden from the code before `norm` moved onto `naming::clean` (02 S151): the squeeze, then
+// the brace trim, then lower case. Written first on the old code.
+#[test]
+fn norm_keeps_its_result_after_the_move() {
+    assert_eq!(helpers::norm(Some(&json!(" {AB12}  cd "))), "ab12} cd");
+    assert_eq!(helpers::norm(Some(&json!("{x}"))), "x");
+    assert_eq!(helpers::norm(Some(&json!("a\t b"))), "a b");
+    assert_eq!(helpers::norm(Some(&json!("  {AB-12}\u{a0} "))), "ab-12");
+    assert_eq!(helpers::norm(Some(&json!(null))), "");
+    assert_eq!(helpers::norm(None), "");
+    assert_eq!(helpers::id_of(Some(&json!("{AB-12}"))), "ab12");
+}
