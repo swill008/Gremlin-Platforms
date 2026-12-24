@@ -82,6 +82,7 @@ fn a_start(id: &str, to: &[&str]) -> Binding {
         note: String::new(),
         plugin_command: None,
         place: None,
+        gate_places: crate::flow::GatePlaces::default(),
         connections,
     }
 }

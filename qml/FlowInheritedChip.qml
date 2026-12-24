@@ -17,6 +17,8 @@ Item {
     // chart_json lane `inherited`: {text, sub}.
     property var inherited: null
     property bool chip: false
+    // Selected (D-16-MOVE-ANY): the chip is selected and moved like a box.
+    property bool selected: false
     // The canvas zoom: a chip's words keep a readable size on screen (16 S102).
     property real zoom: 1
     // A chip's words: 10 px on screen, or what a line in the chip's height holds.
@@ -43,8 +45,8 @@ Item {
     Shape {
         anchors.fill: parent
         ShapePath {
-            strokeWidth: 1
-            strokeColor: Style.lineStrong
+            strokeWidth: _chip.selected ? 2 : 1
+            strokeColor: _chip.selected ? Style.accent : Style.lineStrong
             strokeStyle: ShapePath.DashLine
             dashPattern: [4, 3]
             fillColor: Style.bgWell

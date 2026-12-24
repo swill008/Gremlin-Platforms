@@ -208,6 +208,39 @@ Item {
                     color: _row.modelData.muted ? Style.fgMuted
                            : (_row.modelData.kind === "group" ? Style.fgSoft : Style.fg)
                 }
+                // A control row dragged onto empty chart places its free control box there
+                // (16 S63, D-16-FREE-CONTROL): the dragged copy (Drag.Internal, no system drag)
+                // carries the row id in `flowControl`, read by the chart's DropArea; while it is
+                // dragged it is drawn over the whole window, and the release drops it.
+                Item {
+                    id: _ghost
+                    property string flowControl: _row.modelData.id
+                    z: 1000
+                    width: _row.width
+                    height: _row.height
+                    Drag.active: _rowArea.drag.active
+                    Drag.dragType: Drag.Internal
+                    Drag.keys: ["application/x-gremlin-flow-control"]
+                    Drag.hotSpot.x: Style.dp(12)
+                    Drag.hotSpot.y: height / 2
+                    Rectangle {
+                        anchors.fill: parent
+                        visible: _rowArea.drag.active
+                        radius: Style.dp(3)
+                        color: Style.bgRaised
+                        border.color: Style.accent
+                        opacity: 0.85
+                        Label {
+                            x: Style.dp(8)
+                            width: parent.width - Style.dp(16)
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: _row.modelData.text
+                            elide: Text.ElideRight
+                            font.pixelSize: Style.dp(12)
+                            color: Style.fg
+                        }
+                    }
+                }
                 MouseArea {
                     id: _rowArea
                     property string actionId: "flowEditor.setup.select"
@@ -215,11 +248,32 @@ Item {
                     anchors.leftMargin: _arrow.x + Style.dp(14)
                     hoverEnabled: true
                     cursorShape: _row.modelData.id.length ? Qt.PointingHandCursor : Qt.ArrowCursor
+                    drag.target: _row.modelData.kind === "control" && !_win.editor.running ? _ghost : null
+                    drag.threshold: Style.dp(6)
                     onClicked: {
                         if (_row.modelData.id.length)
                             _win.act("setup.select", { row: _row.modelData.id })
                         else if (_row.foldable)
                             _setup.toggleFold(_row.modelData.key, _row.modelData.folded)
+                    }
+                    drag.onActiveChanged: {
+                        if (!drag.active)
+                            return
+                        var p = _ghost.mapToItem(_win.contentItem, 0, 0)
+                        _ghost.parent = _win.contentItem
+                        _ghost.x = p.x
+                        _ghost.y = p.y
+                    }
+                    onReleased: {
+                        if (_ghost.Drag.active)
+                            _ghost.Drag.drop()
+                        _putGhostBack()
+                    }
+                    onCanceled: _putGhostBack()
+                    function _putGhostBack() {
+                        _ghost.parent = _row
+                        _ghost.x = 0
+                        _ghost.y = 0
                     }
                 }
             }

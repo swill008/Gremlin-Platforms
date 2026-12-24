@@ -634,7 +634,8 @@ fn moving_a_selected_box_moves_the_selection_as_one_step() {
             y: k2.y + 8
         })
     );
-    assert_eq!(place("t1"), None, "not selected, not moved");
+    // Not selected, not moved: kept where it was first laid out (16 S99), saved with the step.
+    assert_eq!(place("t1"), Some(t1), "not selected, not moved");
     drop(model);
     // The chart's origin turns a drawn place into these numbers (drawn - origin).
     let chart = parsed(&ed.chart_json());

@@ -8,17 +8,17 @@
 //! box is still the last one on its row, else on the first free row below; so the first way out
 //! of a box goes straight on and every other starts a row of its own, and the connections of a
 //! tree never cross. A box with a saved place keeps it and takes the cells it covers, so no box
-//! is laid over it.
+//! is laid over it; so does a start's gate moved off its column (D-16-MOVE-ANY).
 
 use std::collections::{HashMap, HashSet};
 
-use super::lanes::ShownLane;
+use super::lanes::{control_text_of, ShownLane};
 use super::order::{Band, Plan};
 use super::{
-    Align, Distribute, Laid, LaneBox, LayoutInput, Member, Size, BOX, COLUMN, GATES, LANE_FOOT,
-    LANE_GAP, LANE_HEAD, LEFT, ROW,
+    gate_home, Align, Distribute, Laid, LaneBox, LayoutInput, Member, Size, BOX, CHIP_HOME, COLUMN,
+    GATES, LANE_FOOT, LANE_GAP, LANE_HEAD, LEFT, ROW,
 };
-use crate::flow::{BoxId, Place};
+use crate::flow::{self, BoxId, Gate, Place};
 
 /// A saved place is kept within this many chart units of the origin, so a damaged file's
 /// number can't overflow the sums below.
@@ -44,7 +44,29 @@ pub(super) fn place(input: &LayoutInput, lanes: &[ShownLane], plan: &Plan) -> (L
         let rest_top = y;
         let height = sheet.band(input, plan, &lane_plan.rest, index, y);
         y = y.saturating_add(height);
+        // The lane's free control boxes (16 S63), each at its place from the lane's top; the
+        // lane reaches below the lowest.
+        let mut lowest = y;
+        for (id, saved) in free_in(input, &lane.mode) {
+            let drawn = Place {
+                x: saved.x,
+                y: top.saturating_add(saved.y),
+            };
+            lowest = lowest.max(drawn.y.saturating_add(ROW));
+            sheet.laid.free.insert(id, drawn);
+        }
+        let y = lowest;
         let height = (y - top).max(first - top + ROW).saturating_add(LANE_FOOT);
+        let inherited_place = inherited_top.map(|row| {
+            let saved = input
+                .placed
+                .get(&flow::chip_id(&lane.mode))
+                .map_or(CHIP_HOME, |place| near(*place));
+            Place {
+                x: saved.x,
+                y: row.saturating_add(saved.y),
+            }
+        });
         sheet.laid.lanes.push(LaneBox {
             mode: lane.mode.clone(),
             top,
@@ -52,6 +74,7 @@ pub(super) fn place(input: &LayoutInput, lanes: &[ShownLane], plan: &Plan) -> (L
             bindings_total: u32::try_from(lane.starts.len()).unwrap_or(u32::MAX),
             inherited: lane.inherited.clone(),
             inherited_top,
+            inherited_place,
             rest_top,
         });
         top = top.saturating_add(height).saturating_add(LANE_GAP);
@@ -82,6 +105,12 @@ impl Sheet {
             if let Some(saved) = saved_of(visit.id.as_str()) {
                 take(&mut cells, saved, span(visit.is_start));
                 bottom = bottom.max(saved.y + ROW);
+                if visit.is_start {
+                    for gate in moved_gates(input, &visit.id, saved) {
+                        take(&mut cells, gate, 1);
+                        bottom = bottom.max(gate.y + ROW);
+                    }
+                }
             }
         }
         // Each member's row and last column; the last column used on each row.
@@ -120,9 +149,20 @@ impl Sheet {
                         cells.insert((row, taken));
                     }
                     next_row = next_row.max(row + 1);
-                    let drawn = Place {
+                    let at = Place {
                         x: LEFT + col * COLUMN,
-                        y: band_top.saturating_add(row * ROW),
+                        y: row * ROW,
+                    };
+                    if visit.is_start {
+                        // A moved gate of a start laid out here keeps the boxes off it too.
+                        for gate in moved_gates(input, &visit.id, at) {
+                            take(&mut cells, gate, 1);
+                            bottom = bottom.max(gate.y + ROW);
+                        }
+                    }
+                    let drawn = Place {
+                        x: at.x,
+                        y: band_top.saturating_add(at.y),
                     };
                     (row, col, drawn)
                 }
@@ -131,13 +171,15 @@ impl Sheet {
             let last = row_end.entry(row).or_insert(end);
             *last = (*last).max(end);
             at.insert(&visit.id, (row, end));
-            self.put(&visit.id, visit.is_start, drawn, lane, band, band_top);
+            self.put(input, &visit.id, visit.is_start, drawn, lane, band, band_top);
         }
         (next_row * ROW).max(bottom)
     }
 
+    #[allow(clippy::too_many_arguments)]
     fn put(
         &mut self,
+        input: &LayoutInput,
         id: &str,
         is_start: bool,
         drawn: Place,
@@ -155,14 +197,79 @@ impl Sheet {
             },
         );
         if is_start {
-            let gate = |n: i32| Place {
-                x: drawn.x + n * COLUMN,
-                y: drawn.y,
+            let gate = |gate: Gate| {
+                let saved = gate_saved(input, id, gate);
+                Place {
+                    x: drawn.x.saturating_add(saved.x),
+                    y: drawn.y.saturating_add(saved.y),
+                }
             };
-            self.laid.gates.insert(id.to_owned(), (gate(1), gate(2)));
+            self.laid
+                .gates
+                .insert(id.to_owned(), (gate(Gate::Mode), gate(Gate::Claim)));
         }
         self.order.push(id.to_owned());
     }
+}
+
+/// The free control boxes of `mode` the view shows (16 S63, D-16-FREE-CONTROL), by id, with
+/// their saved places from the lane's top, in id order: the views of everything and of their
+/// control (or of their device) draw them; a row's hover picture doesn't.
+fn free_in(input: &LayoutInput, mode: &str) -> Vec<(String, Place)> {
+    let mut out: Vec<(String, Place)> = input
+        .placed
+        .iter()
+        .filter_map(|(id, place)| match flow::item_of(id) {
+            flow::Item::Free {
+                device,
+                input_type,
+                input_id,
+                mode: of,
+            } if of == mode && shows_free(&input.shown, device, input_type, input_id) => {
+                Some((id.clone(), near(*place)))
+            }
+            _ => None,
+        })
+        .collect();
+    out.sort_by(|a, b| a.0.cmp(&b.0));
+    out
+}
+
+fn shows_free(shown: &super::Shown, device: &str, input_type: &str, input_id: &str) -> bool {
+    use crate::profile_model::normalize_uuid;
+    match shown {
+        super::Shown::Everything => true,
+        super::Shown::Control {
+            device: of,
+            control,
+        } => {
+            normalize_uuid(of) == normalize_uuid(device)
+                && (control.is_empty() || *control == control_text_of(input_type, input_id))
+        }
+        super::Shown::Binding { .. } => false,
+    }
+}
+
+/// A start's gate's saved place, from the start's (D-16-MOVE-ANY): its own, else its home.
+fn gate_saved(input: &LayoutInput, start: &str, gate: Gate) -> Place {
+    input
+        .placed
+        .get(&flow::gate_id(start, gate))
+        .map_or_else(|| gate_home(gate), |place| near(*place))
+}
+
+/// The places, in the band, of a start's gates that have a saved place (one moved off its
+/// column: a gate at home has none), for a start at `start_at` in the band.
+fn moved_gates(input: &LayoutInput, start: &str, start_at: Place) -> Vec<Place> {
+    Gate::ALL
+        .into_iter()
+        .filter(|gate| input.placed.contains_key(&flow::gate_id(start, *gate)))
+        .map(|gate| gate_saved(input, start, gate))
+        .map(|saved| Place {
+            x: start_at.x.saturating_add(saved.x),
+            y: start_at.y.saturating_add(saved.y),
+        })
+        .collect()
 }
 
 /// The columns a member covers: a start's gates come with it.

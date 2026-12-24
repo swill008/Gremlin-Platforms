@@ -6,12 +6,13 @@
 //! A new box gets its kind's template and its own start through FORMS-A's backend, asked
 //! before the profile's lock (`new_box_env`) and run inside the same step (`start_new_box`).
 
+use std::collections::HashMap;
 use std::sync::Arc;
 
 use gremlin_core::action_registry;
 use gremlin_core::event::InputType;
-use gremlin_core::flow::{FlowGraph, Lane, Place, StartRef, OUT};
-use gremlin_core::flow_layout::{self, Align, Distribute, LayoutInput, BOX};
+use gremlin_core::flow::{self, FlowGraph, Lane, Place, StartRef, OUT};
+use gremlin_core::flow_layout::{self, Align, Distribute, LayoutInput, COLUMN, GATES, ROW};
 use gremlin_core::profile_model::{
     box_name, normalize_uuid, CreateEnv, InputKey, ProfileModel, Refusal, StepKind,
 };
@@ -371,12 +372,22 @@ impl FlowEditor {
     // ---- deleting (16 S82; 13 S174) ----------------------------------------------------------
 
     /// Edit › Delete: the selection as one step, no question (16 S82). A selected control box
-    /// removes its binding (13 S72).
+    /// removes its binding (13 S72). A selected gate or inherited chip can't be deleted (16
+    /// S72): the boxes and connections go, it stays selected.
     pub fn delete_selection(&mut self) -> String {
-        let selection = self.selection().clone();
+        let mut selection = self.selection().clone();
+        let kept: Vec<String> = selection
+            .boxes
+            .iter()
+            .filter(|id| flow::is_drawn_only(id))
+            .cloned()
+            .collect();
+        selection.boxes.retain(|id| !flow::is_drawn_only(id));
         if selection.boxes.is_empty() && selection.connections.is_empty() {
             return String::new();
         }
+        // A free control box goes by its own rule (16 S63, D-16-FREE-CONTROL).
+        let is_free = |id: &str| matches!(flow::item_of(id), flow::Item::Free { .. });
         let label = self
             .named(
                 |m, n| match (selection.boxes.as_slice(), selection.connections.as_slice()) {
@@ -404,6 +415,11 @@ impl FlowEditor {
                 .filter(|id| !starts.contains(id))
                 .collect();
             let connections: Vec<&str> = selection.connections.iter().map(String::as_str).collect();
+            let (free, boxes): (Vec<&str>, Vec<&str>) =
+                boxes.into_iter().partition(|id| is_free(id));
+            if !free.is_empty() {
+                m.remove_free_controls(&free)?;
+            }
             m.delete_boxes(&boxes, &connections)?;
             for start in starts {
                 m.remove_start(start)?;
@@ -411,7 +427,10 @@ impl FlowEditor {
             Ok(())
         });
         if result.is_ok() {
-            self.selection = super::Selection::default();
+            self.selection = super::Selection {
+                boxes: kept,
+                connections: Vec::new(),
+            };
         }
         answer(result)
     }
@@ -429,9 +448,12 @@ impl FlowEditor {
                     .any(|s| s.start == id)
             })
             .unwrap_or(false);
+        let is_free = matches!(flow::item_of(id), flow::Item::Free { .. });
         answer(self.edit(StepKind::Wiring, &label, |m| {
             if is_start {
                 m.remove_start(id)
+            } else if is_free {
+                m.remove_free_controls(&[id]).map(|_| ())
             } else {
                 m.delete_boxes(&[id], &[])
             }
@@ -566,15 +588,33 @@ impl FlowEditor {
         let input = self.input_for(kind, &target);
         let backend = action_editor_backend::installed();
         let env = new_box_env(backend.as_ref(), kind, input);
+        // An inserted box goes just right of the box it follows (16 S99), the shown control's
+        // first binding for one with no point.
+        let follows = match &target {
+            Target::After { from, .. } => Some(from.clone()),
+            Target::Control { key } => self.read(|m| m.starts_of(key).first().cloned()).flatten(),
+            Target::Lane { .. } => None,
+        };
+        let beside = follows.and_then(|from| self.place_after(&from));
         let result = self.edit(StepKind::Wiring, label, |m| {
             let id = match &target {
-                Target::After { from, point } => m.add_box_after(from, point, kind, &env)?.0,
+                Target::After { from, point } => {
+                    let id = m.add_box_after(from, point, kind, &env)?.0;
+                    if let Some(place) = beside {
+                        m.move_boxes(&[(id.as_str(), place)])?;
+                    }
+                    id
+                }
                 Target::Control { key } => {
                     let start = match m.starts_of(key).first() {
                         Some(start) => start.clone(),
                         None => m.add_start(key, key.input_type)?,
                     };
-                    m.add_box_after(&start, OUT, kind, &env)?.0
+                    let id = m.add_box_after(&start, OUT, kind, &env)?.0;
+                    if let Some(place) = beside {
+                        m.move_boxes(&[(id.as_str(), place)])?;
+                    }
+                    id
                 }
                 Target::Lane { lane, place } => {
                     m.add_box(kind, input, lane.clone(), *place, &env)?
@@ -667,6 +707,41 @@ impl FlowEditor {
 
     // ---- bindings (16 S21, S63; 13 S172; USER 6 a) ------------------------------------------
 
+    /// `flowEditor.control.place {device, control, x, y}` (16 S63, D-16-FREE-CONTROL): a control
+    /// dragged from the Setup tree onto empty chart at the drawn point (x, y). With a binding in
+    /// that lane's mode it shows the control, as picking it does; else its free control box goes
+    /// there, one step "Place <control>". A point the chart can't place is refused.
+    pub fn place_control(&mut self, device: &str, control: &str, x: i32, y: i32) -> String {
+        let Some((input_type, id)) = parse_control(control) else {
+            return self.refuse(format!("No control {control}."));
+        };
+        let Some(laid) = self.with_chart(|c| c.laid.clone()) else {
+            return self.refuse(NO_PROFILE.to_owned());
+        };
+        let lane = (x >= 0 && y >= 0)
+            .then(|| chart::band_at(&laid, Place { x, y }))
+            .flatten()
+            .map(|(lane, _)| lane.mode);
+        let Some(mode) = lane else {
+            return self.refuse(NOT_ON_A_ROW.to_owned());
+        };
+        let top = laid
+            .lanes
+            .iter()
+            .find(|lane| lane.mode == mode)
+            .map_or(0, |lane| lane.top);
+        let key = InputKey::new(&normalize_uuid(device), input_type, id, &mode);
+        if self.read(|m| !m.starts_of(&key).is_empty()).unwrap_or(false) {
+            return self.show_control(device, control, &mode);
+        }
+        let known = self.known();
+        let name = control_label(known.facts(), &key.device_id, input_type, id);
+        let place = Place { x, y: y - top };
+        answer(self.edit(StepKind::Wiring, &format!("Place {name}"), |m| {
+            m.place_free_control(&key, place)
+        }))
+    }
+
     /// A binding on a control with none (16 S63): with `to` also connected to that box, with
     /// `kind` also a box of that kind after it, each as one step. `{"binding": start}`.
     pub fn add_binding(
@@ -704,15 +779,43 @@ impl FlowEditor {
         } else {
             format!("Add binding {control_name}")
         };
+        // A free control box of the control becomes the binding where it is (16 S63,
+        // D-16-FREE-CONTROL): its place, from its lane's top, is turned into the new binding's.
+        let free_at = self
+            .read(|m| m.free_control_of(&key).map(|f| f.place))
+            .flatten();
+        let view = self.view.clone();
+        let given = self.given_places();
         let result = self.edit(StepKind::Wiring, &label, |m| {
             let start = m.add_start(&key, input_type)?;
             if !to.is_empty() {
                 m.connect(&start, OUT, to)?;
             }
+            let mut first = None;
             if let Some(env) = &new_box {
                 let (made, _) = m.add_box_after(&start, OUT, kind, env)?;
                 if let Some(backend) = &backend {
                     backend.start_new_box(m, &made);
+                }
+                first = Some(made);
+            }
+            if let Some(free) = free_at {
+                let (_, laid) = chart::lay_out(m, &view, &given);
+                let band = laid.members.get(&start).map(|member| member.band_top);
+                let lane = laid.lanes.iter().find(|lane| lane.mode == key.mode);
+                if let (Some(band_top), Some(lane)) = (band, lane) {
+                    let place = Place {
+                        x: free.x,
+                        y: lane.top + free.y - band_top,
+                    };
+                    m.move_boxes(&[(start.as_str(), place)])?;
+                    if let Some(made) = &first {
+                        let after = Place {
+                            x: free.x + (1 + GATES) * COLUMN,
+                            y: place.y,
+                        };
+                        m.move_boxes(&[(made.as_str(), after)])?;
+                    }
                 }
             }
             Ok(start)
@@ -755,12 +858,50 @@ impl FlowEditor {
 
     // ---- places (16 S96, S99-S101; 13 S171) --------------------------------------------------
 
-    /// A box's or start's saved place now (16 S96): its saved place, or the one its drawn
-    /// place stands for when it has none yet (R4).
+    /// A drawn item's saved place now (16 S96): its saved place, or the one its drawn place
+    /// stands for when it has none yet (R4).
     pub(super) fn saved_now(&self, id: &str) -> Option<Place> {
         self.with_chart(|c| {
-            let drawn = *c.laid.places.get(id)?;
+            let drawn = c.laid.drawn_place(id)?;
             c.laid.saved_place(id, drawn)
+        })
+        .flatten()
+    }
+
+    /// Where a box inserted after `from` goes (D-16-MOVE-ANY; 16 S99): just right of it (of a
+    /// start's last drawn gate), the first row down that no drawn item covers, as a saved place
+    /// in `from`'s band. Nothing else moves. None when the chart doesn't draw `from`.
+    fn place_after(&self, from: &str) -> Option<Place> {
+        self.with_chart(|c| {
+            let gates = [flow::Gate::Claim, flow::Gate::Mode].map(|g| flow::gate_id(from, g));
+            let anchor = gates
+                .iter()
+                .find(|id| c.drawn.contains(*id))
+                .and_then(|id| c.laid.drawn_place(id))
+                .or_else(|| c.laid.places.get(from).copied())?;
+            let mut at = Place {
+                x: anchor.x + COLUMN,
+                y: anchor.y,
+            };
+            let covered = |at: Place| {
+                c.items.iter().any(|(_, p, size)| {
+                    p.x < at.x + flow_layout::BOX.w
+                        && p.x + size.w > at.x
+                        && p.y < at.y + flow_layout::BOX.h
+                        && p.y + size.h > at.y
+                })
+            };
+            for _ in 0..1000 {
+                if !covered(at) {
+                    break;
+                }
+                at.y += ROW;
+            }
+            let band_top = c.laid.members.get(from)?.band_top;
+            Some(Place {
+                x: at.x,
+                y: at.y - band_top,
+            })
         })
         .flatten()
     }
@@ -788,28 +929,30 @@ impl FlowEditor {
                 vec![(id.to_owned(), Place { x, y })],
             );
         };
+        // Every item moves by the same drawn offset; their saved places are worked out
+        // together, so a gate whose start moves with it keeps its place from the start.
         let (dx, dy) = (x - from.x, y - from.y);
-        let mut places = vec![(id.to_owned(), Place { x, y })];
+        let mut ids = vec![id.to_owned()];
         if self.selection().boxes.iter().any(|b| b == id) {
-            let others: Vec<String> = self
-                .selection()
-                .boxes
-                .iter()
-                .filter(|b| *b != id)
-                .cloned()
-                .collect();
-            for other in others {
-                if let Some(p) = self.saved_now(&other) {
-                    places.push((
-                        other,
-                        Place {
-                            x: p.x + dx,
-                            y: p.y + dy,
-                        },
-                    ));
-                }
-            }
+            ids.extend(self.selection().boxes.iter().filter(|b| *b != id).cloned());
         }
+        let drawn: Vec<(String, Place)> = self
+            .with_chart(|c| {
+                ids.iter()
+                    .filter_map(|item| {
+                        let p = c.laid.drawn_place(item)?;
+                        Some((
+                            item.clone(),
+                            Place {
+                                x: p.x + dx,
+                                y: p.y + dy,
+                            },
+                        ))
+                    })
+                    .collect()
+            })
+            .unwrap_or_default();
+        let places = self.saved_places(&drawn);
         let label = match places.as_slice() {
             [(one, _)] => {
                 let name = self.named(|_, n| n.name(one)).unwrap_or_default();
@@ -829,10 +972,11 @@ impl FlowEditor {
 
     fn tidy(&mut self, which: Option<Vec<String>>, label: &str) -> String {
         let view = self.view.clone();
+        let given: HashMap<String, Place> = self.given_places();
         answer(self.edit(StepKind::Move, label, |m| {
             let doc = m.document();
             let graph = FlowGraph::of(doc);
-            let placed = flow_layout::places_of(doc);
+            let placed = chart::kept_places(doc, &given);
             let lanes = flow_layout::lanes_of(doc);
             let input = LayoutInput {
                 graph: &graph,
@@ -864,24 +1008,22 @@ impl FlowEditor {
         self.tidy(Some(which), "Tidy Selection")
     }
 
-    /// The selection's drawn places with the box size.
+    /// The selection's drawn places with each item's size (a box's, a gate's, a chip's).
     fn selected_places(&self) -> Vec<(String, Place, flow_layout::Size)> {
         let boxes = self.selection().boxes.clone();
         self.with_chart(|chart| {
             boxes
                 .iter()
-                .filter_map(|id| Some((id.clone(), *chart.laid.places.get(id)?, BOX)))
+                .filter_map(|id| chart.items.iter().find(|(item, _, _)| item == id).cloned())
                 .collect()
         })
         .unwrap_or_default()
     }
 
-    /// Drawn places back to saved ones, then one Move step.
+    /// Drawn places back to saved ones (together: a gate keeps its place from a start that
+    /// moves with it), then one Move step.
     fn save_drawn(&mut self, label: &str, drawn: Vec<(String, Place)>) -> String {
-        let saved: Vec<(String, Place)> = drawn
-            .into_iter()
-            .filter_map(|(id, p)| Some((id.clone(), self.saved_place(&id, p)?)))
-            .collect();
+        let saved = self.saved_places(&drawn);
         if saved.is_empty() {
             return String::new();
         }

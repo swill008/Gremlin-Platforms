@@ -152,6 +152,9 @@ function list(w) {
         return o
     }
     var boxArg = arg("box", "string", true, "The box's id as bindings.get gives it, or a label one box has.")
+    // Selecting and moving take every item of the chart (D-16-MOVE-ANY): a box, a gate, a chip.
+    var itemArg = arg("box", "string", true, "The box's id as bindings.get gives it, or a label one box has; "
+                      + "a gate as \"<start>/mode\" or \"<start>/claim\"; a lane's inherited chip as \"inherited/<mode>\".")
     var connectionArg = arg("connection", "string", true, "The connection's id as bindings.get gives it.")
     var bindingArg = arg("binding", "string", true, "The binding's id (its start's id, as bindings.list gives it).")
     var onArg = arg("on", "bool", false, "On or off; left out, it flips.")
@@ -247,8 +250,7 @@ function list(w) {
           function(args) {
               return _withBox(w, args.box, function(id) { return answer(w.editor.selectBox(id, !!args.add)) })
           },
-          { args: [ arg("box", "string", true, "The box's id, or its shown label when one box has it."),
-                    arg("add", "bool", false, "Add it to the selection (Ctrl+click).") ] }),
+          { args: [ itemArg, arg("add", "bool", false, "Add it to the selection (Ctrl+click).") ] }),
         a("select.connection", "Select a Connection",
           function(args) { return answer(w.editor.selectConnection(String(args.connection))) },
           { args: [ connectionArg ] }),
@@ -269,7 +271,7 @@ function list(w) {
                   return answer(w.editor.moveBox(id, Math.round(Number(args.x)), Math.round(Number(args.y))))
               })
           },
-          { args: [ boxArg, arg("x", "number", true, "Its left, as bindings.get gives its place (a saved place)."),
+          { args: [ itemArg, arg("x", "number", true, "Its left, as bindings.get gives its place (a saved place)."),
                     arg("y", "number", true, "Its top.") ] }),
         a("align", "Align", function(args) { return answer(w.editor.align(String(args.how))) },
           { args: [ arg("how", "choice", true, "Which edge or middle.", ["left", "center", "right", "top", "middle", "bottom"]) ],
@@ -316,6 +318,17 @@ function list(w) {
                          arg("mode", "string", true, "The mode."),
                          arg("to", "string", false, "A box to connect the new binding to, in the same step."),
                          arg("kind", "string", false, "An action tag: a box of that kind is added after it, in the same step.") ] })),
+        // A control dropped from the Setup tree on empty chart: its free control box goes there
+        // (16 S63, D-16-FREE-CONTROL); with a binding in that lane's mode it is shown instead.
+        a("control.place", "Place a Control",
+          function(args) {
+              return answer(w.editor.placeControl(String(args.device), String(args.control),
+                                                  Math.round(Number(args.x)), Math.round(Number(args.y))))
+          },
+          edit({ args: [ arg("device", "string", true, "The device's GUID."),
+                         arg("control", "string", true, "The control: \"<input type> <id>\"."),
+                         arg("x", "number", true, "Left, a drawn place on the chart."),
+                         arg("y", "number", true, "Top.") ] })),
         a("binding.moveEarlier", "Move Earlier", function(args) { return answer(w.editor.moveBinding(String(args.binding), true)) },
           edit({ args: [ bindingArg ] })),
         a("binding.moveLater", "Move Later", function(args) { return answer(w.editor.moveBinding(String(args.binding), false)) },

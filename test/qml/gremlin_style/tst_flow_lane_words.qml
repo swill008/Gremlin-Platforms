@@ -170,7 +170,8 @@ TestCase {
                 { mode: "Combat", parent: "Default", title: "Mode Combat · inherits from Default",
                   active: false, total: 1, top: 160, height: 216, rest_top: 360, inherited_top: 200,
                   inherited: { text: "Button 1, Button 2, X Axis · inherited from Default",
-                               sub: "they run Default's paths above" },
+                               sub: "they run Default's paths above",
+                               id: "inherited/Combat", place: { x: 24, y: 200 }, origin: { x: 0, y: 200 } },
                   bindings: [binding("s1", "button 40", 280)] }
             ],
             boxes: [], connections: []

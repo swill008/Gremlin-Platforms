@@ -27,6 +27,8 @@ Item {
     property var gate: null
     property var layout: null
     property bool lit: false
+    // Selected (D-16-MOVE-ANY): a gate is selected and moved like a box, never edited.
+    property bool selected: false
     property string note: ""
     // This gate carries the path's Pause gate under it.
     property bool paused: false
@@ -79,8 +81,9 @@ Item {
         visible: _gate._inView(0, _gate.height)
         preferredRendererType: Shape.CurveRenderer
         ShapePath {
-            strokeWidth: 1
-            strokeColor: _gate.note !== "" ? Style.danger : _gate.lit ? Style.okBright : Style.lineStrong
+            strokeWidth: _gate.selected ? 2 : 1
+            strokeColor: _gate.note !== "" ? Style.danger : _gate.selected ? Style.accent
+                         : _gate.lit ? Style.okBright : Style.lineStrong
             strokeStyle: ShapePath.DashLine
             dashPattern: [4, 3]
             fillColor: _gate.lit ? Style.okFill : Style.bgWell

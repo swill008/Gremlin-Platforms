@@ -79,7 +79,12 @@ pub(super) fn shows(shown: &Shown, start: &StartRef) -> bool {
 
 /// A start's control as the `BindingId` writes it: "button 3", "axis 1", "key 285".
 pub(super) fn control_text(start: &StartRef) -> String {
-    format!("{} {}", start.input_type.trim(), start.input_id.trim())
+    control_text_of(&start.input_type, &start.input_id)
+}
+
+/// A control as the `BindingId` writes it, from its type and number as the file spells them.
+pub(super) fn control_text_of(input_type: &str, input_id: &str) -> String {
+    format!("{} {}", input_type.trim(), input_id.trim())
 }
 
 fn add_mode(modes: &mut Vec<String>, mode: &str) {

@@ -69,6 +69,7 @@ fn bind(profile: &mut Profile, mode: &str, input_id: &str, to: &[&str]) {
             virtual_button: None,
             note: String::new(),
             place: None,
+            gate_places: crate::flow::GatePlaces::default(),
             plugin_command: None,
             connections,
         }],
