@@ -1,0 +1,80 @@
+// -*- coding: utf-8; -*-
+// SPDX-License-Identifier: GPL-3.0-only
+
+.pragma library
+
+// Press to find in the Binding Flow Editor (16 S105): a control pressed on a
+// device is found, whether the profile is running or not. Pure: the canvas
+// reads the hardware (one PairLiveThrottle per device) every 50 ms and passes a
+// reader in; a newly pressed control is the hit, which the canvas gives to
+// `pressFound(device, control)` with R5's texts. Joystick buttons, axes and
+// hats only: keys typed in the editor are its own shortcuts (user question
+// 11 a). The rule is the Device Mapping Editor's (rig_find.js _findPressed and
+// findTick, copied, not imported).
+
+// An axis counts as pressed past this far from centre, and as let go again
+// below the second value, so a resting axis that wobbles does not refire.
+var AXIS_ON = 0.6
+var AXIS_OFF = 0.3
+
+var _KINDS = { button: true, axis: true, hat: true }
+
+// The joystick controls of setup_json's devices: [{device, control, kind, index}].
+function controls(setup) {
+    var out = []
+    var devices = (setup && setup.devices) || []
+    for (var i = 0; i < devices.length; i++) {
+        var groups = devices[i].groups || []
+        for (var g = 0; g < groups.length; g++) {
+            var rows = groups[g].rows || []
+            for (var r = 0; r < rows.length; r++) {
+                var row = rows[r]
+                if (_KINDS[row.kind])
+                    out.push({ device: row.device, control: row.control, kind: row.kind, index: row.index })
+            }
+        }
+    }
+    return out
+}
+
+// The devices that have a joystick control, each once, for the reads.
+function devices(list) {
+    var seen = {}
+    var out = []
+    for (var i = 0; i < list.length; i++) {
+        if (!seen[list[i].device]) {
+            seen[list[i].device] = true
+            out.push(list[i].device)
+        }
+    }
+    return out
+}
+
+// Whether a control is pressed now; `was` keeps an axis pressed until it comes
+// back below AXIS_OFF.
+function pressed(kind, value, was) {
+    if (kind === "axis") {
+        var v = Math.abs(value)
+        return was ? v > AXIS_OFF : v > AXIS_ON
+    }
+    return value > 0.5
+}
+
+// One tick: `read(device, kind, index)` gives the value now; `prev` is what
+// was pressed at the last tick. Answers {prev, hit}: hit is the first control
+// that is pressed now and was not before, or null.
+function tick(list, read, prev) {
+    var next = {}
+    var hit = null
+    for (var i = 0; i < list.length; i++) {
+        var c = list[i]
+        var key = c.device + "/" + c.control
+        var was = !!(prev || {})[key]
+        var now = pressed(c.kind, read(c.device, c.kind, c.index), was)
+        if (now)
+            next[key] = true
+        if (now && !was && !hit)
+            hit = c
+    }
+    return { prev: next, hit: hit }
+}

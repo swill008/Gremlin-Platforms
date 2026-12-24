@@ -1,0 +1,104 @@
+// -*- coding: utf-8; -*-
+// SPDX-License-Identifier: GPL-3.0-only
+
+import QtQuick
+import QtQuick.Shapes
+import Gremlin.Style
+
+// One connection on the Binding Flow Editor's chart (16 S68, S79, S81, S110):
+// a light line from a box's out point into the next box. Green, red and blue
+// only for state (lit, refused while being drawn, selected). A Wait box's loop
+// back is dashed and carries a loop mark (16 S79); the order number shows on a
+// point with two or more connections (16 S81); a lit axis connection shows its
+// value (16 S110). Also the line a connection drag draws (`preview`).
+Item {
+    id: _line
+    objectName: "flowConnection:" + connectionId
+
+    property string connectionId: ""
+    // [{x, y}] in the parent's units.
+    property var pts: []
+    property bool loopBack: false
+    property bool selected: false
+    property bool lit: false
+    property bool preview: false
+    property bool refused: false
+    // The order number when its point has two or more connections, else "".
+    property string number: ""
+    property string value: ""
+
+    readonly property color ink: refused ? Style.danger
+                               : selected ? Style.accent
+                               : lit ? Style.okBright
+                               : preview ? Style.fg
+                               : Style.fgSoft
+    readonly property var _mid: pts.length >= 2 ? _middle(pts) : { x: 0, y: 0 }
+
+    function _middle(list) {
+        if (loopBack && list.length >= 4)
+            return { x: (list[2].x + list[3].x) / 2, y: list[2].y }
+        var a = list[Math.floor((list.length - 1) / 2)]
+        var b = list[Math.floor(list.length / 2)]
+        return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }
+    }
+
+    Shape {
+        objectName: "flowConnectionShape"
+        preferredRendererType: Shape.CurveRenderer
+        ShapePath {
+            strokeWidth: _line.selected || _line.lit ? 2 : 1.5
+            strokeColor: _line.ink
+            fillColor: "transparent"
+            strokeStyle: _line.loopBack || _line.preview ? ShapePath.DashLine : ShapePath.SolidLine
+            dashPattern: [5, 3]
+            capStyle: ShapePath.RoundCap
+            joinStyle: ShapePath.RoundJoin
+            PathPolyline {
+                path: _line.pts.map(function(p) { return Qt.point(p.x, p.y) })
+            }
+        }
+    }
+
+    // The loop mark (16 S79).
+    Text {
+        objectName: "flowLoopMark"
+        visible: _line.loopBack
+        x: _line._mid.x - width / 2
+        y: _line._mid.y + 1
+        text: "↺"
+        font.family: Style.symbolFont
+        font.pixelSize: 12
+        color: _line.ink
+    }
+
+    // The order number beside the out point (16 S81).
+    Rectangle {
+        objectName: "flowConnectionNumber"
+        visible: _line.number !== "" && _line.pts.length > 0
+        x: _line.pts.length ? _line.pts[0].x + 6 : 0
+        y: _line.pts.length ? _line.pts[0].y - height - 1 : 0
+        width: _num.implicitWidth + 6
+        height: _num.implicitHeight + 2
+        radius: height / 2
+        color: Style.bgRaised
+        border.color: _line.ink
+        Text {
+            id: _num
+            anchors.centerIn: parent
+            text: _line.number
+            color: Style.fg
+            font.pixelSize: 9
+        }
+    }
+
+    // A lit axis connection's value (16 S110).
+    Text {
+        objectName: "flowConnectionValue"
+        visible: _line.lit && _line.value !== ""
+        x: _line._mid.x + 3
+        y: _line._mid.y - height - 1
+        text: _line.value
+        color: Style.okText
+        font.pixelSize: 10
+    }
+}

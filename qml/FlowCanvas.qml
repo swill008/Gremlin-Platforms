@@ -1,0 +1,596 @@
+// -*- coding: utf-8; -*-
+// SPDX-License-Identifier: GPL-3.0-only
+
+import QtQuick
+import QtQuick.Controls
+import Gremlin.Style
+import "flow_cull.js" as Cull
+import "flow_select.js" as Select
+import "flow_zoom.js" as Zoom
+import "flow_drag.js" as FlowDrag
+import "flow_lights.js" as Lights
+
+// The Binding Flow Editor's canvas (16 S67-S82, S96, S99, S102-S113, S200-S203):
+// the rulers, the mode lanes, the boxes, gates and connections, the right-click
+// menu, the wheel, the drags, Esc and Enter; press to find and the live lights
+// are FlowLive.qml's.
+// Hosted by WindowBindingFlowEditor.qml (EDFRAME), which gives it:
+//   editor   the window's FlowEditor (reads chartJson, selectionJson, lightsJson,
+//            foundJson, zoomPercent, running, paused, setupJson; calls the reads
+//            checkConnection, checkInsert, laneTitle, insertMenu and pressFound)
+//   act      function(id, args): runs "flowEditor." + id (R2). Every gesture
+//            here runs a declared id; nothing here changes the profile itself.
+// and calls zoomFit(), zoomToSelection(), zoomStep(sign) and bringIntoView(ids).
+// Every x, y sent is a drawn place in chart units, the lane's own scroll undone
+// (R4). Only what is in view is made (16 S103, flow_cull.js).
+Item {
+    id: _canvas
+    objectName: "flowCanvas"
+
+    property var editor: null
+    property var act: null
+    // The right-click menu (FlowCanvasMenu.qml): its rows' model by context.
+    readonly property alias menu: _menu
+
+    // The drag key the Action Library panel's rows carry (EDFRAME), the row's
+    // shown name as its data.
+    readonly property string dragKey: "application/x-gremlin-flow-item"
+
+    readonly property var chart: Cull.parse(editor ? editor.chartJson : "")
+    readonly property var layout: Cull.layoutOf(chart)
+    readonly property var nodes: Cull.nodes(chart)
+    readonly property var selection: Select.parse(editor ? editor.selectionJson : "")
+    readonly property int percent: editor ? editor.zoomPercent : 100
+    readonly property real zoom: Math.max(0.01, percent / 100)
+    readonly property bool chips: Zoom.isChip(percent, layout)
+    // A lane's title row, in chart units: its text and padding (FlowLane).
+    readonly property real titleRow: _titleProbe.implicitHeight + 8
+    readonly property var frames: Cull.laneFrames(chart, _view.height / zoom, titleRow)
+    readonly property real stackHeight: Cull.stackHeight(chart, frames)
+    readonly property real chartWidth: Math.max(chart.size.w, _view.width / zoom)
+    // Where the control boxes start: the inherited chips line up with them.
+    readonly property real leftEdge: Cull.leftEdge(chart)
+
+    // State the gestures assign is kept in plain properties that are never
+    // bound (`_set*`; a binding there would be overwritten by the first
+    // assignment) and read through the readonly ones beside them.
+    property var _setScrolls
+    property var _setDrag
+    // Each lane's own scroll, chart units, by lane index (16 S104).
+    readonly property var laneScrolls: _setScrolls || ({})
+    // The grown view what is made was made for (set by _recull), and what is
+    // made now (flow_cull.js visible()): a binding, so it follows the chart, the
+    // zoom and the lanes' scrolls by itself.
+    property var _madeFor: null
+    readonly property var made: _madeFor
+        ? Cull.visible(chart, nodes, frames, _scrolls(), _madeFor, layout, chips)
+        : ({ lanes: [], cross: [] })
+    readonly property var drag: _setDrag || FlowDrag.idle()
+    property bool _ready: false
+    property var _pressHit: null
+    property bool _pressAdd: false
+    property var _dropTarget: null
+    property var _dropAt: null
+    property string _hoverTip: ""
+    property point _hoverAt
+
+    // The live layer's record and found control (FlowLive.qml).
+    readonly property var shownLights: _live.shown
+    readonly property string foundText: _live.foundText
+
+    focus: true
+    activeFocusOnTab: true
+
+    onFramesChanged: _clampScrolls()
+    onZoomChanged: _recull(true)
+    Component.onCompleted: {
+        _ready = true
+        _recull(true)
+    }
+
+    // ---- what the window's actions call -------------------------------------
+
+    function zoomStep(sign) {
+        _zoomTo(Zoom.step(percent, sign, layout), _view.width / 2, _view.height / 2)
+    }
+
+    function zoomFit() {
+        run("zoom", { percent: Zoom.fit(chart.size.w, chart.size.h, _view.width, _view.height, layout) })
+        _view.contentX = 0
+        _view.contentY = 0
+    }
+
+    function zoomToSelection() {
+        var r = bringIntoView(selection.boxIds)
+        if (!r)
+            return
+        var pad = layout.box.h
+        var area = { x: r.x - pad, y: r.y - pad, w: r.w + 2 * pad, h: r.h + 2 * pad }
+        var p = Zoom.fit(area.w, area.h, _view.width, _view.height, layout)
+        run("zoom", { percent: p })
+        var c = Zoom.centreOn(area, p / 100, _view.width, _view.height)
+        _view.contentX = c.x
+        _view.contentY = c.y
+    }
+
+    // Scrolls each lane, then the chart, so the boxes are in view (16 S105).
+    // Answers the drawn rectangle round them, or null.
+    function bringIntoView(ids) {
+        var shown = Cull.bringIntoView(nodes, frames, _scrolls(), ids || [], layout, titleRow)
+        _setScrolls = shown.scrolls
+        var r = shown.rect
+        if (!r)
+            return null
+        var v = _viewRect()
+        if (!(r.x >= v.x && r.y >= v.y && r.x + r.w <= v.x + v.w && r.y + r.h <= v.y + v.h)) {
+            var c = Zoom.centreOn(r, zoom, _view.width, _view.height)
+            _view.contentX = c.x
+            _view.contentY = c.y
+        }
+        return r
+    }
+
+    // ---- reads for the lanes -------------------------------------------------
+
+    function run(id, args) {
+        if (act)
+            act(id, args)
+    }
+
+    function scrollOf(i) {
+        return frames[i] ? Cull.clampScroll(frames[i], laneScrolls[i] || 0) : 0
+    }
+
+    function setLaneScroll(i, s) {
+        if (!frames[i])
+            return
+        var next = _copy(laneScrolls)
+        next[i] = Cull.clampScroll(frames[i], s)
+        _setScrolls = next
+    }
+
+    function laneTitle(i) {
+        var lane = chart.lanes[i]
+        var f = frames[i]
+        if (!lane || !f)
+            return ""
+        if (f.maxScroll > 0 && editor)
+            return editor.laneTitle(lane.mode, Cull.shownBindings(lane, f, scrollOf(i), layout))
+        return lane.title
+    }
+
+    function isBoxSelected(id) { return Select.hasBox(selection, id) }
+    function isConnectionSelected(id) { return Select.hasConnection(selection, id) }
+    function boxLight(id) { return Lights.boxState(shownLights, id) }
+    function boxNote(id) { return Lights.boxNote(shownLights, id) }
+    function connectionLight(id) { return Lights.connection(shownLights, id) }
+    function gateLit(start, gate) { return Lights.gateLit(shownLights, start, gate === "folded" ? "mode" : gate) }
+    function gateNote(start, gate) {
+        if (gate === "folded")
+            return Lights.gateText(shownLights, start, "mode") || Lights.gateText(shownLights, start, "claim")
+        return Lights.gateText(shownLights, start, gate)
+    }
+    function isFound(id) { return !!_live.foundIds[id] }
+
+    // The order number on a connection whose point has two or more (16 S81).
+    function numberOf(c) { return Cull.numberOf(nodes, c) }
+
+    // "", "ok" or "refused": a connection drag or a drop over this box.
+    function targetOf(id) {
+        if (drag.kind === "connect" && drag.to === id)
+            return drag.refused !== "" ? "refused" : "ok"
+        if (_dropTarget && _dropTarget.ok && _dropTarget.onto === id)
+            return "ok"
+        return ""
+    }
+
+    // ---- hits and gestures (chart units; `x, y` of a hit are drawn places) ---
+
+    function hitAt(wx, wy) {
+        return Cull.hitAt(made, frames, _scrolls(), layout, zoom, wx, wy)
+    }
+
+    function pressAt(wx, wy, add) {
+        var hit = hitAt(wx, wy)
+        _pressHit = hit
+        _pressAdd = add
+        var p = FlowDrag.press(hit, !!(editor && editor.running), selection, nodes, chart.lanes,
+                               add, wx, wy, zoom)
+        _setDrag = p.drag
+        _runCall(p.call)
+    }
+
+    function dragTo(wx, wy) {
+        if (drag.kind === "connect") {
+            var s = FlowDrag.pointer(drag, wx, wy)
+            var on = FlowDrag.targetOf(drag, hitAt(wx, wy))
+            if (on !== drag.to) {
+                var refused = on && !drag.pending && editor ? editor.checkConnection(drag.from, drag.point, on) : ""
+                s = FlowDrag.over(s, on, refused)
+            }
+            _setDrag = s
+        } else if (drag.kind === "move") {
+            _setDrag = FlowDrag.moveTo(drag, wx, wy)
+        } else if (drag.kind === "band") {
+            _setDrag = FlowDrag.bandTo(drag, wx, wy)
+        }
+    }
+
+    function release() {
+        var d = drag
+        _setDrag = FlowDrag.idle()
+        var sc = _scrolls()
+        var top = d.kind === "band" ? Cull.toDrawn(frames, sc, Math.min(d.x0, d.x), Math.min(d.y0, d.y)) : null
+        var bottom = d.kind === "band" ? Cull.toDrawn(frames, sc, Math.max(d.x0, d.x), Math.max(d.y0, d.y)) : null
+        var pressed = _pressHit && _pressHit.node ? _pressHit.node.id : ""
+        _runCall(FlowDrag.release(d, pressed, _pressAdd, selection.boxIds.length, top, bottom))
+    }
+
+    // Esc during a drag drops it: no call, no line left (16 S78).
+    function cancelDrag() {
+        if (drag.kind === "")
+            return false
+        _setDrag = FlowDrag.idle()
+        return true
+    }
+
+    function doubleAt(wx, wy) {
+        _setDrag = FlowDrag.idle()
+        _runCall(FlowDrag.doubleClick(hitAt(wx, wy)))
+    }
+
+    function menuAt(wx, wy, item, ix, iy) {
+        var ctx = FlowDrag.menuContext(hitAt(wx, wy))
+        return ctx ? _menu.openFor(ctx, item, ix, iy) : false
+    }
+
+    // ---- drops from the Action Library panel (16 S200, S202, S203) ----------
+
+    // The target under view point (vx, vy) for a row named `name`; kept for the
+    // highlight. Answers {ok, onto}.
+    function dropCheck(name, vx, vy) {
+        var w = _toWorld(vx, vy)
+        var hit = hitAt(w.x, w.y)
+        _dropTarget = FlowDrag.dropTarget(name, hit, editor && editor.running,
+                                          function(n, onto) { return editor ? editor.checkInsert(n, onto) : "x" })
+        _dropAt = hit
+        return _dropTarget
+    }
+
+    function dropAt(name, vx, vy) {
+        var t = dropCheck(name, vx, vy)
+        var hit = _dropAt
+        dropLeave()
+        var call = FlowDrag.finishDrop(name, t, hit.x - layout.box.w / 2, hit.y - layout.box.h / 2)
+        _runCall(call)
+        return call !== null
+    }
+
+    function dropLeave() {
+        _dropTarget = null
+        _dropAt = null
+    }
+
+    // ---- inside ------------------------------------------------------------------
+
+    function _runCall(call) {
+        if (call)
+            run(call.id, call.args)
+    }
+
+    function _copy(o) {
+        var out = {}
+        for (var k in o)
+            out[k] = o[k]
+        return out
+    }
+
+    function _scrolls() {
+        var out = {}
+        for (var i = 0; i < frames.length; i++)
+            out[i] = scrollOf(i)
+        return out
+    }
+
+    function _clampScrolls() {
+        if (!_ready)
+            return
+        var next = _scrolls()
+        for (var i = 0; i < frames.length; i++) {
+            if (next[i] !== (laneScrolls[i] || 0)) {
+                _setScrolls = next
+                return
+            }
+        }
+    }
+
+    function _viewRect() {
+        return { x: _view.contentX / zoom, y: _view.contentY / zoom, w: _view.width / zoom, h: _view.height / zoom }
+    }
+
+    function _toWorld(vx, vy) {
+        return { x: (vx + _view.contentX) / zoom, y: (vy + _view.contentY) / zoom }
+    }
+
+    function _recull(force) {
+        if (!_ready)
+            return
+        var v = _viewRect()
+        if (!force && Cull.inside(v, _madeFor))
+            return
+        _madeFor = Cull.margin(v)
+    }
+
+    function _zoomTo(next, px, py) {
+        if (next === percent)
+            return
+        var old = zoom
+        run("zoom", { percent: next })
+        var p = Zoom.around(old, next / 100, _view.contentX, _view.contentY, px, py)
+        _view.contentX = p.x
+        _view.contentY = p.y
+    }
+
+    function _wheel(wheel) {
+        if (wheel.modifiers & Qt.ControlModifier) {
+            _zoomTo(Zoom.step(percent, wheel.angleDelta.y > 0 ? 1 : -1, layout),
+                    wheel.x - _view.contentX, wheel.y - _view.contentY)
+            return
+        }
+        var steps = -(wheel.angleDelta.y || wheel.angleDelta.x) / 120
+        var by = steps * layout.box.h
+        if (wheel.modifiers & Qt.ShiftModifier) {
+            _view.contentX = Math.max(0, Math.min(_view.contentWidth - _view.width, _view.contentX + by * zoom))
+            return
+        }
+        var li = Cull.laneAt(frames, wheel.y / zoom)
+        if (li >= 0 && frames[li].maxScroll > 0) {
+            var now = scrollOf(li)
+            var next = Cull.clampScroll(frames[li], now + by)
+            if (next !== now) {
+                setLaneScroll(li, next)
+                return
+            }
+        }
+        _view.contentY = Math.max(0, Math.min(_view.contentHeight - _view.height, _view.contentY + by * zoom))
+    }
+
+    Keys.onPressed: function(event) {
+        if (event.key === Qt.Key_Escape) {
+            if (!cancelDrag())
+                run("select.none", {})
+            event.accepted = true
+        } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
+            if (selection.boxIds.length === 1)
+                run("box.edit", { box: selection.boxIds[0] })
+            event.accepted = true
+        }
+    }
+
+    Text {
+        id: _titleProbe
+        visible: false
+        text: "Mode"
+        font.pixelSize: 12
+    }
+
+    FlowLive {
+        id: _live
+        canvas: _canvas
+    }
+
+    FlowRulers {
+        id: _rulerTop
+        x: _rulerLeft.width
+        width: parent.width - x
+        height: 18
+        offset: _view.contentX
+        scale: _canvas.zoom
+    }
+    FlowRulers {
+        id: _rulerLeft
+        vertical: true
+        y: _rulerTop.height
+        width: 26
+        height: parent.height - y
+        offset: _view.contentY
+        scale: _canvas.zoom
+    }
+
+    Flickable {
+        id: _view
+        objectName: "flowCanvasView"
+        x: _rulerLeft.width
+        y: _rulerTop.height
+        width: parent.width - x
+        height: parent.height - y
+        clip: true
+        interactive: false
+        contentWidth: _canvas.chartWidth * _canvas.zoom
+        contentHeight: _canvas.stackHeight * _canvas.zoom
+        onContentXChanged: _canvas._recull(false)
+        onContentYChanged: _canvas._recull(false)
+        onWidthChanged: _canvas._recull(true)
+        onHeightChanged: _canvas._recull(true)
+        ScrollBar.vertical: ScrollBar {}
+        ScrollBar.horizontal: ScrollBar {}
+
+        Rectangle {
+            width: Math.max(_view.width, _view.contentWidth)
+            height: Math.max(_view.height, _view.contentHeight)
+            color: Style.bgWell
+        }
+
+        MouseArea {
+            id: _mouse
+            objectName: "flowCanvasMouse"
+            width: Math.max(_view.width, _view.contentWidth)
+            height: Math.max(_view.height, _view.contentHeight)
+            acceptedButtons: Qt.LeftButton | Qt.RightButton
+            hoverEnabled: true
+            onPressed: function(mouse) {
+                _canvas.forceActiveFocus()
+                if (mouse.button === Qt.RightButton) {
+                    _canvas.menuAt(mouse.x / _canvas.zoom, mouse.y / _canvas.zoom, _mouse, mouse.x, mouse.y)
+                    return
+                }
+                _canvas.pressAt(mouse.x / _canvas.zoom, mouse.y / _canvas.zoom,
+                                (mouse.modifiers & Qt.ControlModifier) !== 0)
+            }
+            onPositionChanged: function(mouse) {
+                if (_canvas.drag.kind !== "") {
+                    _canvas.dragTo(mouse.x / _canvas.zoom, mouse.y / _canvas.zoom)
+                    _canvas._hoverTip = ""
+                    return
+                }
+                var hit = _canvas.hitAt(mouse.x / _canvas.zoom, mouse.y / _canvas.zoom)
+                _canvas._hoverTip = hit.kind === "connection" ? _canvas.connectionLight(hit.connection).tip : ""
+                _canvas._hoverAt = Qt.point(mouse.x - _view.contentX, mouse.y - _view.contentY)
+            }
+            onReleased: function(mouse) {
+                if (mouse.button === Qt.LeftButton)
+                    _canvas.release()
+            }
+            onDoubleClicked: function(mouse) {
+                if (mouse.button === Qt.LeftButton)
+                    _canvas.doubleAt(mouse.x / _canvas.zoom, mouse.y / _canvas.zoom)
+            }
+            onWheel: function(wheel) { _canvas._wheel(wheel) }
+        }
+
+        Item {
+            id: _world
+            objectName: "flowCanvasWorld"
+            width: _canvas.chartWidth
+            height: _canvas.stackHeight
+            scale: _canvas.zoom
+            transformOrigin: Item.TopLeft
+
+            Repeater {
+                model: _canvas.frames
+                delegate: FlowLane {
+                    required property var modelData
+                    canvas: _canvas
+                    frame: modelData
+                    lane: _canvas.chart.lanes[index]
+                    scroll: _canvas.scrollOf(index)
+                    made: _canvas.made.lanes[index] || ({ nodes: [], gates: [], connections: [] })
+                    title: _canvas.laneTitle(index)
+                    layout: _canvas.layout
+                    chips: _canvas.chips
+                    width: _canvas.chartWidth
+                }
+            }
+
+            // Connections that cross into another lane (a shared box, 16 S69).
+            Repeater {
+                model: _canvas.made.cross
+                delegate: FlowConnection {
+                    required property var modelData
+                    connectionId: modelData.id
+                    pts: modelData.pts
+                    loopBack: !!modelData.c.loop_back
+                    selected: _canvas.isConnectionSelected(modelData.id)
+                    lit: _canvas.connectionLight(modelData.id).lit
+                    value: _canvas.connectionLight(modelData.id).value
+                    number: _canvas.numberOf(modelData.c)
+                }
+            }
+
+            // The line a connection drag draws, red over a refused target (16 S79).
+            FlowConnection {
+                objectName: "flowDragLine"
+                visible: _canvas.drag.kind === "connect"
+                preview: true
+                refused: _canvas.drag.kind === "connect" && _canvas.drag.refused !== ""
+                pts: _canvas.drag.kind === "connect"
+                     ? [{ x: _canvas.drag.x0, y: _canvas.drag.y0 }, { x: _canvas.drag.x, y: _canvas.drag.y }] : []
+            }
+
+            // The selection band (16 S82).
+            Rectangle {
+                objectName: "flowBand"
+                visible: _canvas.drag.kind === "band" && _canvas.drag.started
+                x: Math.min(_canvas.drag.x0 || 0, _canvas.drag.x || 0)
+                y: Math.min(_canvas.drag.y0 || 0, _canvas.drag.y || 0)
+                width: Math.abs((_canvas.drag.x || 0) - (_canvas.drag.x0 || 0))
+                height: Math.abs((_canvas.drag.y || 0) - (_canvas.drag.y0 || 0))
+                color: Style.infoFill
+                opacity: 0.35
+                border.color: Style.accent
+            }
+
+            // Where a library row dropped on empty chart lands (16 S200, S202).
+            Rectangle {
+                objectName: "flowDropGhost"
+                readonly property bool on: !!_canvas._dropTarget && _canvas._dropTarget.ok
+                                           && _canvas._dropTarget.onto === "" && !!_canvas._dropAt
+                visible: on
+                x: on ? _canvas._dropAt.x - width / 2 : 0
+                y: on ? Cull.screenY(_canvas.frames[Math.max(0, _canvas._dropAt.lane)] || { screenTop: 0, top: 0 },
+                                     _canvas.scrollOf(_canvas._dropAt.lane), _canvas._dropAt.y) - height / 2 : 0
+                width: _canvas.layout.box.w
+                height: _canvas.layout.box.h
+                radius: height / 2
+                color: "transparent"
+                border.color: Style.accent
+                border.width: 2
+            }
+        }
+    }
+
+    DropArea {
+        anchors.fill: _view
+        keys: [_canvas.dragKey]
+        onEntered: function(drag) {
+            drag.accepted = true
+            _canvas.dropCheck(drag.getDataAsString(_canvas.dragKey), drag.x, drag.y)
+        }
+        onPositionChanged: function(drag) {
+            drag.accepted = _canvas.dropCheck(drag.getDataAsString(_canvas.dragKey), drag.x, drag.y).ok
+        }
+        onExited: _canvas.dropLeave()
+        onDropped: function(drop) {
+            if (_canvas.dropAt(drop.getDataAsString(_canvas.dragKey), drop.x, drop.y))
+                drop.accept()
+        }
+    }
+
+    // The refusal sentence at the pointer while a connection is dragged (16 S79).
+    Rectangle {
+        objectName: "flowRefusalTip"
+        visible: _canvas.drag.kind === "connect" && _canvas.drag.refused !== ""
+        x: _view.x + _canvas.drag.x * _canvas.zoom - _view.contentX + 14
+        y: _view.y + _canvas.drag.y * _canvas.zoom - _view.contentY + 14
+        width: Math.min(_refusal.implicitWidth + 12, Math.max(80, _canvas.width / 2))
+        height: _refusal.implicitHeight + 8
+        radius: 4
+        color: Style.bgRaised
+        border.color: Style.danger
+        Text {
+            id: _refusal
+            objectName: "flowRefusalText"
+            x: 6
+            y: 4
+            width: parent.width - 12
+            text: _canvas.drag.refused || ""
+            color: Style.dangerText
+            font.pixelSize: 12
+            wrapMode: Text.WordWrap
+        }
+    }
+
+    // A lit connection's step time on hover (16 S111).
+    ToolTip {
+        objectName: "flowHoverTip"
+        visible: _canvas._hoverTip !== ""
+        text: _canvas._hoverTip
+        x: _view.x + _canvas._hoverAt.x + 12
+        y: _view.y + _canvas._hoverAt.y + 16
+    }
+
+    FlowCanvasMenu {
+        id: _menu
+        canvas: _canvas
+    }
+}

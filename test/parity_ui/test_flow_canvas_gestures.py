@@ -1,0 +1,160 @@
+# -*- coding: utf-8; -*-
+
+# SPDX-License-Identifier: GPL-3.0-only
+
+"""The Binding Flow Editor's canvas gestures on the real window (16 S78, S80,
+S96, S200; 13 S171-S173): real drags through `window.drag` on the canvas that
+qml/FlowCanvas.qml draws, read back through the control API (`bindings.get`)
+and the editor's own status bar. The QML stand-in test
+(test/qml/gremlin_style/tst_flow_canvas.qml) checks the canvas's rules; this
+file checks that a person's drag reaches the profile through the declared ids
+(R2) and the real FlowEditor.
+
+Needs the BINDING-FLOW stage 1 build (checkpoint C): on the old program there is
+no `tools.bindingFlowEditor` window, so every test fails at the open.
+"""
+
+from __future__ import annotations
+
+import time
+from typing import Any
+
+from behaviour.harness import Program  # pyright: ignore[reportMissingImports]
+
+from . import wtools
+from .harness import POLL_S, WAIT_S, Ui
+
+_TITLE = "Binding Flow Editor"
+_MODE = "Default"
+
+
+def _title(program: Program) -> str:
+    """The editor's shown title ("… - Binding Flow Editor - <profile file>")."""
+    deadline = time.monotonic() + WAIT_S
+    while time.monotonic() < deadline:
+        for w in program.call("window.list"):
+            if w.get("visible") and _TITLE in str(w.get("title", "")):
+                return str(w["title"])
+        time.sleep(POLL_S)
+    raise AssertionError("the Binding Flow Editor did not open")
+
+
+def _run(ui: Ui, title: str, action: str, **args: Any) -> dict[str, Any]:  # noqa: ANN401
+    return dict(ui.call("action.run", window=title, action=action, args=args))
+
+
+def _kind(program: Program, takes: str, refuses: str | None = None) -> str:
+    """An action tag that a `takes` input suits (and a `refuses` one doesn't)."""
+    answer = program.call("actions.types")
+    kinds = answer.get("types", answer)
+    for k in kinds:
+        inputs = k.get("inputs", [])
+        if not k.get("can_create", True) or takes not in inputs:
+            continue
+        if refuses is not None and refuses in inputs:
+            continue
+        if k.get("points"):
+            continue
+        return str(k["tag"])
+    raise AssertionError(f"no kind takes {takes} (and not {refuses}): {kinds}")
+
+
+def _binding(program: Program, device: str) -> dict[str, Any]:
+    rows = program.call("bindings.list", device=device)
+    rows = rows.get("bindings", rows) if isinstance(rows, dict) else rows
+    mine = [r for r in rows if r.get("mode") == _MODE]
+    assert len(mine) == 1, rows
+    return dict(program.call("bindings.get", id=mine[0]["id"]))
+
+
+def _open(program: Program, ui: Ui, name: str) -> tuple[str, str]:
+    """A plugged stick with a binding on Button 1 (one box), shown in the
+    editor; answers (window title, device guid)."""
+    guid = str(
+        program.call("test.plug", name=name, axes=2, buttons=4, hats=0)["device"]
+    )
+    ui.call(
+        "window.open",
+        id="tools.bindingFlowEditor",
+        args={"device": guid, "control": "button 1", "mode": _MODE},
+    )
+    title = _title(program)
+    answer = _run(
+        ui, title, "flowEditor.binding.add",
+        device=guid, control="button 1", mode=_MODE, kind=_kind(program, "button"),
+    )  # fmt: skip
+    assert answer.get("ran") is True, answer
+    return title, guid
+
+
+def _item(ui: Ui, title: str, name: str) -> dict[str, Any]:
+    items = wtools.wait(
+        ui, title, lambda found: any(i.get("name") == name for i in found), name
+    )
+    return dict(wtools.first(items, name))
+
+
+def _out_point(item: dict[str, Any]) -> list[float]:
+    """A control's box's out point: the middle of its right edge."""
+    return [item["x"] + item["width"] - 1, item["y"] + item["height"] // 2]
+
+
+def test_a_box_drag_is_one_move_step(program: Program, ui: Ui) -> None:
+    title, guid = _open(program, ui, "Flow Move Stick")
+    got = _binding(program, guid)
+    box = got["boxes"][0]
+    assert box.get("place") is None, box
+    start = _item(ui, title, f"flowBox:{box['id']}")
+    to = [
+        start["x"] + start["width"] // 2 + 120,
+        start["y"] + start["height"] // 2 + 60,
+    ]
+    wtools.drag(ui, title, wtools.centre(start), to)
+    moved = _binding(program, guid)["boxes"][0]
+    assert moved.get("place") is not None, moved
+    # One drag, one step (16 S96): one Undo puts the box back where it was laid out.
+    _run(ui, title, "flowEditor.undo")
+    assert _binding(program, guid)["boxes"][0].get("place") is None
+
+
+def test_a_drag_onto_empty_chart_makes_no_connection(program: Program, ui: Ui) -> None:
+    title, guid = _open(program, ui, "Flow Empty Stick")
+    got = _binding(program, guid)
+    before = len(got["connections"])
+    control = _item(ui, title, f"flowBox:{got['id']}")
+    geo = wtools.geometry(ui, title)
+    wtools.drag(ui, title, _out_point(control), [geo["width"] - 60, geo["height"] - 80])
+    assert len(_binding(program, guid)["connections"]) == before
+
+
+def test_a_drag_onto_a_box_connects_it(program: Program, ui: Ui) -> None:
+    title, guid = _open(program, ui, "Flow Connect Stick")
+    added = _run(ui, title, "flowEditor.box.add", kind=_kind(program, "button"))
+    assert added.get("ran") is True, added
+    new_box = str(added["result"]["box"])
+    got = _binding(program, guid)
+    before = len(got["connections"])
+    control = _item(ui, title, f"flowBox:{got['id']}")
+    target = _item(ui, title, f"flowBox:{new_box}")
+    wtools.drag(ui, title, _out_point(control), wtools.centre(target))
+    after = _binding(program, guid)["connections"]
+    assert len(after) == before + 1, after
+    assert any(c["to"]["box"] == new_box for c in after), after
+
+
+def test_a_refused_drag_says_why_and_makes_nothing(program: Program, ui: Ui) -> None:
+    title, guid = _open(program, ui, "Flow Refuse Stick")
+    added = _run(
+        ui, title, "flowEditor.box.add", kind=_kind(program, "axis", refuses="button")
+    )
+    assert added.get("ran") is True, added
+    axis_box = str(added["result"]["box"])
+    got = _binding(program, guid)
+    before = len(got["connections"])
+    control = _item(ui, title, f"flowBox:{got['id']}")
+    target = _item(ui, title, f"flowBox:{axis_box}")
+    wtools.drag(ui, title, _out_point(control), wtools.centre(target))
+    assert len(_binding(program, guid)["connections"]) == before
+    # The status bar says why in one line, no message box (16 S80).
+    texts = [str(i.get("text", "")) for i in wtools.read(ui, title)]
+    assert any(t.startswith("Not connected:") for t in texts), texts
