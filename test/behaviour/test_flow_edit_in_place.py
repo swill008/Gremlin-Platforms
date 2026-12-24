@@ -416,7 +416,7 @@ def test_edit_settings_of_three_boxes_is_one_undo_step(
     before = [shown(ui, b, "address") for b in osc_boxes]
     opened = run(ui, "boxes.edit", boxes=",".join(osc_boxes))
     assert opened["ran"] is True, opened
-    assert opened["result"]["form"] == "FlowBoxesSettings.qml", opened
+    assert opened["result"]["form"] == "qml/FlowBoxesSettings.qml", opened
     assert run(ui, "boxes.set", value="address", to="/bus/1")["ran"] is True
     assert [shown(ui, b, "address") for b in osc_boxes] == before, "nothing applied before OK"
     assert run(ui, "box.cancel")["ran"] is True
