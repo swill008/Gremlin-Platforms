@@ -9,6 +9,7 @@
 
 use std::sync::{Arc, Mutex};
 
+use gremlin_core::action_library::{ActionLibrary, FlowOscTarget};
 use gremlin_core::event::InputType;
 use gremlin_core::notices::NoticeHub;
 use gremlin_core::profile_model::ProfileModel;
@@ -46,6 +47,17 @@ pub trait FlowEditorEnv: Send + Sync {
     fn watch(&self, sink: LiveSink) -> ObserverId;
     /// Removes the observer `watch` added; an id not added does nothing.
     fn unwatch(&self, id: ObserverId);
+    /// The Action Library's store (16 S151-S210): Save as Flow, Import and Export call it. None
+    /// before the program has made it (and in a test with no store): those actions then refuse.
+    fn action_library(&self) -> Option<Arc<ActionLibrary>> {
+        None
+    }
+    /// OSC's Send OSC targets as OSC's file holds them (id, name, network address, port), read
+    /// before a cut so Save as Flow can keep each named target's address (16 S180; question D-Q9 a).
+    /// Empty when OSC's file can't be read. Only read; no profile lock is held.
+    fn osc_targets(&self) -> Vec<FlowOscTarget> {
+        Vec::new()
+    }
 }
 
 /// R8: whether the profile runs, whether it is paused, and the mode the gates read (the Run's
