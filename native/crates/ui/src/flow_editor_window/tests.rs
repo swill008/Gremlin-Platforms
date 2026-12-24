@@ -712,6 +712,17 @@ fn lights_keep_only_the_newest_record() {
         "Last press: Button 1 → Key A in 0.02 ms end to end"
     );
 
+    // 16 S112: the whole input's measured time, to three decimals under 0.01 ms, and the
+    // output as the row chips write it.
+    let mut quick = record(1.0, "t1", 1);
+    quick.outputs = vec!["vJoy 1 button 5".to_owned()];
+    quick.steps_us = vec![("Tempo".to_owned(), 20), ("total".to_owned(), 4)];
+    ed.live(LiveNews::Path(quick));
+    assert_eq!(
+        parsed(&ed.lights_json())["status"],
+        "Last press: Button 1 → vJoy 1 Button 5 in 0.004 ms end to end"
+    );
+
     ed.live(LiveNews::Path(record(0.0, "t1", 1)));
     let lights = parsed(&ed.lights_json());
     assert_eq!(lights["event"], "release");
@@ -879,6 +890,8 @@ fn the_chart_names_lanes_boxes_and_points() {
         .unwrap()
         .clone();
     assert_eq!(tempo["name"], "Tempo");
+    // 16 S67: the settings line is the settings, never the box's name again.
+    assert_eq!(tempo["line"], "750 ms");
     assert_eq!(
         tempo["points"],
         json!([
