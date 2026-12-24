@@ -248,7 +248,7 @@ impl CallCx<'_> {
     pub fn connections_lost_by(&self, after: &Element) -> Result<u32, EditorError> {
         let id = &self.record.action;
         with_open(self.port(), |m| {
-            let action = m.action(id).ok_or_else(|| key_error(id))?;
+            let action = m.action(id).ok_or(key_error(id))?;
             let kind = action.attribute("type").unwrap_or_default();
             let whole = flow::with_settings(action, after);
             let kept = action_registry::point_names(kind, &whole);
