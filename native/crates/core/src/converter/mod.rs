@@ -35,7 +35,9 @@ pub use convert::{
 };
 pub use delete::delete_old;
 pub use detect::{is_old_layout_pack, is_old_layout_profile, is_old_layout_recovery};
-pub use plan::{scan, single, zip_problem, ConvertFs, ConvertPlan, ConvertPorts, PlanItem};
+pub use plan::{
+    flush_to_disk, scan, single, zip_problem, ConvertFs, ConvertPlan, ConvertPorts, PlanItem,
+};
 pub use run::{run, Progress, Report};
 
 /// ONE-TIME (OT-8): the folder in the data folder that receives the originals (16 S289).
@@ -50,6 +52,30 @@ pub struct Converted {
     /// Old action id to the id of every box made for it, first box first (the first keeps the old
     /// id). Only the actions made into more than one box are here (16 S311, S312).
     pub copies: HashMap<String, Vec<String>>,
+    /// What no binding used, for the report (box review E-4, E-5).
+    pub unused: Unused,
+}
+
+/// ONE-TIME (OT-8): what no binding of an old file used, listed in the report so nothing goes
+/// unsaid (box review E-4, E-5; the lead's readings, on the user's list to confirm).
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Unused {
+    /// The kind of each old action no binding reached, in file order: each is kept as a box
+    /// nothing reaches, in the lane of the first mode, with no binding (it never runs).
+    pub kept: Vec<String>,
+    /// The old actions not carried over (kind, why): a Root no input used, actions holding each
+    /// other. The original in the zip and the Old layout folder keeps them.
+    pub left_out: Vec<(String, String)>,
+    /// The inputs the new layout doesn't keep (their bindings reach nothing, 04 S68) that had a
+    /// name or an OSC uid: the name, or the control and its uid.
+    pub inputs: Vec<String>,
+}
+
+impl Unused {
+    /// True when there is nothing to list.
+    pub fn is_empty(&self) -> bool {
+        self.kept.is_empty() && self.left_out.is_empty() && self.inputs.is_empty()
+    }
 }
 
 /// ONE-TIME (OT-8): one old action kept as several boxes (16 S297): "1 shared Tempo kept as 2
@@ -84,4 +110,34 @@ impl std::error::Error for ConvertError {}
 /// ONE-TIME (OT-8): old action id to every copy's id, for the OSC Feedback rows (16 S311, S312).
 pub fn split_ids(kept: &Converted) -> HashMap<String, Vec<String>> {
     kept.copies.clone()
+}
+
+/// ONE-TIME (OT-8): ids made from the old content (box review E-16): the same old text gives
+/// the same ids every time it is converted, so History reads an old entry the same way each
+/// time and PACK's goldens stay as they are. UUID form (version 8, made from SHA-256 of the
+/// text and a count).
+pub fn ids_from(old: &str) -> impl FnMut() -> String {
+    use sha2::{Digest, Sha256};
+    let seed = Sha256::digest(old.as_bytes());
+    let mut n = 0u64;
+    move || {
+        n += 1;
+        let mut hasher = Sha256::new();
+        hasher.update(seed);
+        hasher.update(n.to_le_bytes());
+        let digest = hasher.finalize();
+        let mut bytes = [0u8; 16];
+        bytes.copy_from_slice(&digest[..16]);
+        bytes[6] = (bytes[6] & 0x0f) | 0x80;
+        bytes[8] = (bytes[8] & 0x3f) | 0x80;
+        let hex = hex::encode(bytes);
+        format!(
+            "{}-{}-{}-{}-{}",
+            &hex[0..8],
+            &hex[8..12],
+            &hex[12..16],
+            &hex[16..20],
+            &hex[20..32]
+        )
+    }
 }

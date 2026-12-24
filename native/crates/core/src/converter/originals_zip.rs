@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! ONE-TIME (OT-8): the zip of the originals (16 S286-S288): every original under its place in
-//! the data folder, written as a part file and renamed, then read back and checked, each entry
-//! with the right size, before anything is moved or converted.
+//! the data folder, written as a part file, flushed to the disk and renamed, then read back and
+//! checked, each entry with the right size, before anything is moved or converted.
 
 use std::collections::HashMap;
 use std::io::{Cursor, Read, Write};
@@ -45,7 +45,8 @@ pub(super) fn save(
     writer.finish().map_err(zip_error)?;
     let bytes = out.into_inner();
     let part = part_path(zip);
-    if let Err(e) = fs.write(&part, &bytes) {
+    // Flushed to the disk before its rename, so a power cut never leaves a torn zip (E-2).
+    if let Err(e) = fs.write(&part, &bytes).and_then(|()| fs.sync(&part)) {
         let _ = fs.remove(&part);
         return Err(zip_error(e));
     }

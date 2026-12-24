@@ -256,8 +256,9 @@ fn a_zip_that_cant_be_written_changes_nothing() {
     );
 }
 
-/// 16 S291, S280: an original moved into the Old layout folder whose place is still empty (a run
-/// that stopped) is listed again and converted into its place.
+/// 16 S291, S280: an original moved into the Old layout folder whose place is still empty and
+/// whose part file is still there (a run that stopped) is listed again and converted into its
+/// place.
 #[test]
 fn a_file_left_moved_by_a_stopped_run_is_listed_and_converted() {
     let world = World::new();
@@ -270,6 +271,8 @@ fn a_file_left_moved_by_a_stopped_run_is_listed_and_converted() {
         .join("good.xml");
     std::fs::create_dir_all(kept.parent().expect("folder")).expect("folder");
     std::fs::rename(profiles.join("good.xml"), &kept).expect("moved");
+    // The part file is written before the original moves, so a stopped run leaves it (E-8).
+    write(&profiles.join("good.xml.part"), "half a file");
     let plan = scan(&world.data, &ports);
     assert!(plan
         .profiles
@@ -370,4 +373,227 @@ fn the_zip_place_is_checked() {
     assert!(problem(&world.dir.0.join("no such folder").join("a.zip")).is_some());
     assert_eq!(problem(&world.root.join("old.zip")), None);
     assert_eq!(problem(&world.zip()), None);
+}
+
+fn part_files(folder: &Path) -> Vec<PathBuf> {
+    TestFs::default()
+        .list(folder)
+        .unwrap_or_default()
+        .into_iter()
+        .filter(|p| p.to_string_lossy().ends_with(".part"))
+        .collect()
+}
+
+/// E-3, 16 S296: when the last rename fails, the original goes back in its place, so the place
+/// is never empty; the file is reported failed and no part file is left.
+#[test]
+fn a_failed_last_rename_puts_the_original_back() {
+    let world = World::new();
+    let good = world.data.profiles_dir().join("good.xml");
+    let ports = TestPorts {
+        fs: TestFs {
+            refuse_renames_to: Some(good.clone()),
+            ..TestFs::default()
+        },
+        ..TestPorts::default()
+    };
+    let plan = scan(&world.data, &ports);
+    let (report, _) = world.run(&plan, &ports);
+    assert!(report.failed.iter().any(|(i, _)| i.shown == "good.xml"));
+    assert_eq!(read(&good), good_profile(), "the original is in its place");
+    assert!(!world
+        .root
+        .join(OLD_FOLDER)
+        .join("profiles")
+        .join("good.xml")
+        .exists());
+    assert!(part_files(&world.data.profiles_dir()).is_empty());
+}
+
+/// E-9, 16 S296: a part file that can't be written leaves the file in its place, unchanged.
+#[test]
+fn a_failed_part_write_leaves_the_file_in_its_place() {
+    let world = World::new();
+    let good = world.data.profiles_dir().join("good.xml");
+    let ports = TestPorts {
+        fs: TestFs {
+            refuse_writes_to: Some(PathBuf::from(format!("{}.part", good.display()))),
+            ..TestFs::default()
+        },
+        ..TestPorts::default()
+    };
+    let plan = scan(&world.data, &ports);
+    let (report, _) = world.run(&plan, &ports);
+    let (_, why) = report
+        .failed
+        .iter()
+        .find(|(i, _)| i.shown == "good.xml")
+        .expect("good.xml failed");
+    assert!(why.contains("no space left"), "{why}");
+    assert_eq!(read(&good), good_profile());
+    assert!(part_files(&world.data.profiles_dir()).is_empty());
+}
+
+/// E-2, 16 S291: every part file, the zip's too, is flushed to the disk before it is renamed.
+#[test]
+fn every_part_file_is_flushed_before_its_rename() {
+    let world = World::new();
+    let ports = TestPorts::default();
+    let plan = scan(&world.data, &ports);
+    world.run(&plan, &ports);
+    let done = ports.fs.done.borrow();
+    let renames: Vec<(usize, &str)> = done
+        .iter()
+        .enumerate()
+        .filter_map(|(n, line)| {
+            let from = line.strip_prefix("rename ")?.split(" -> ").next()?;
+            from.ends_with(".part").then_some((n, from))
+        })
+        .collect();
+    assert_eq!(
+        renames.len(),
+        4,
+        "the zip and three converted files: {done:?}"
+    );
+    for (n, part) in renames {
+        let wrote = done[..n]
+            .iter()
+            .rposition(|l| *l == format!("write {part}"))
+            .expect("written first");
+        assert!(
+            done[wrote..n].contains(&format!("sync {part}")),
+            "{part} is flushed between its write and its rename: {done:?}"
+        );
+    }
+}
+
+/// E-2, 16 S299: Delete Old Files sends nothing to the Recycle Bin when a converted file no
+/// longer reads back and passes the check.
+#[test]
+fn delete_old_files_checks_each_converted_file_first() {
+    let world = World::new();
+    let ports = TestPorts::default();
+    let plan = scan(&world.data, &ports);
+    let (report, _) = world.run(&plan, &ports);
+    let good = world.data.profiles_dir().join("good.xml");
+    std::fs::write(&good, "<profile version=\"17\"><inputs>").expect("damaged");
+    let why = delete_old(&report, &ports).expect_err("not sent");
+    assert!(why.contains("good.xml"), "{why}");
+    assert!(ports.trashed.borrow().is_empty());
+    std::fs::remove_file(&good).expect("removed");
+    assert!(delete_old(&report, &ports).is_err(), "a missing file too");
+    assert!(ports.trashed.borrow().is_empty());
+}
+
+/// E-8, 16 S280: a converted profile renamed or deleted after the run doesn't bring its
+/// original back from the Old layout folder at the next start.
+#[test]
+fn a_converted_file_renamed_or_deleted_doesnt_bring_its_original_back() {
+    let world = World::new();
+    let ports = TestPorts::default();
+    let plan = scan(&world.data, &ports);
+    world.run(&plan, &ports);
+    let profiles = world.data.profiles_dir();
+    std::fs::rename(profiles.join("good.xml"), profiles.join("flight.xml")).expect("renamed");
+    let again = scan(&world.data, &ports);
+    let shown: Vec<&str> = again.profiles.iter().map(|i| i.shown.as_str()).collect();
+    assert_eq!(shown, ["Games/bad.xml"]);
+    std::fs::remove_file(profiles.join("flight.xml")).expect("deleted");
+    std::fs::remove_file(world.root.join("recovery").join("one.json")).expect("deleted");
+    let again = scan(&world.data, &ports);
+    let shown: Vec<&str> = again.profiles.iter().map(|i| i.shown.as_str()).collect();
+    assert_eq!(shown, ["Games/bad.xml"]);
+    assert!(again.recovery.is_empty());
+}
+
+/// Two old profiles sharing one Tempo t1 between two buttons (a duplicated profile: the same
+/// old ids), and OSC's file with a Feedback row naming t1.
+fn osc_world() -> (World, PathBuf) {
+    let world = World::new();
+    let profiles = world.data.profiles_dir();
+    for (name, button) in [("shared.xml", 1), ("shared copy.xml", 5)] {
+        let text = profile(
+            16,
+            &[
+                input("button", "1", "Default", &["r1"]),
+                input("button", "2", "Default", &["r2"]),
+            ],
+            &[
+                root("r1", "", &["t1"]),
+                root("r2", "", &["t1"]),
+                tempo("t1", &["v1"], &[]),
+                vjoy("v1", button),
+            ],
+        );
+        write(&profiles.join(name), &text);
+    }
+    let osc = world.data.modules_dir().join("OSC").join("module.json");
+    let file = serde_json::json!({
+        "server": {"port": 9000},
+        "feedback": [
+            {"name": "Tempo light", "source": {"kind": "action_state", "device": "d", "input": "i", "action": "t1"}},
+        ],
+    });
+    write(&osc, &file.to_string());
+    (world, osc)
+}
+
+fn row_ids(osc: &Path) -> Vec<String> {
+    let doc: serde_json::Value = serde_json::from_str(&read(osc)).expect("JSON");
+    let source = &doc["feedback"][0]["source"];
+    assert!(source.get("action").is_none(), "never both");
+    source["actions"]
+        .as_array()
+        .map(|a| {
+            a.iter()
+                .filter_map(|v| v.as_str().map(str::to_owned))
+                .collect()
+        })
+        .unwrap_or_default()
+}
+
+/// E-10, E-13, 16 S311-S313: the scan lists OSC's file when a profile's conversion splits an
+/// action its row names; the run rewrites the row to name every copy of every profile.
+#[test]
+fn a_full_run_rewrites_osc_rows_to_name_every_copy() {
+    let (world, osc) = osc_world();
+    let ports = TestPorts::default();
+    let plan = scan(&world.data, &ports);
+    assert!(plan.osc.is_some(), "OSC (1) is listed");
+    let (report, _) = world.run(&plan, &ports);
+    assert!(
+        report.failed.iter().all(|(i, _)| i.shown != "OSC"),
+        "{:?}",
+        report.failed
+    );
+    let ids = row_ids(&osc);
+    assert_eq!(ids.len(), 3, "t1 and one copy in each profile: {ids:?}");
+    assert_eq!(ids[0], "t1");
+}
+
+/// E-13: after a run that stopped before OSC's file, the next start still lists it and the
+/// row names every copy made in the earlier run.
+#[test]
+fn osc_rows_keep_their_copies_after_a_run_that_stopped_partway() {
+    let (world, osc) = osc_world();
+    let ports = TestPorts {
+        fs: TestFs {
+            refuse_writes_to: Some(PathBuf::from(format!("{}.part", osc.display()))),
+            ..TestFs::default()
+        },
+        ..TestPorts::default()
+    };
+    let plan = scan(&world.data, &ports);
+    let (report, _) = world.run(&plan, &ports);
+    assert!(report.failed.iter().any(|(i, _)| i.shown == "OSC"));
+    let ports = TestPorts::default();
+    let again = scan(&world.data, &ports);
+    assert!(again.osc.is_some(), "OSC is listed again");
+    assert!(again
+        .profiles
+        .iter()
+        .all(|i| !i.shown.starts_with("shared")));
+    world.run(&again, &ports);
+    let ids = row_ids(&osc);
+    assert_eq!(ids.len(), 3, "{ids:?}");
 }

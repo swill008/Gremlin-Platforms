@@ -7,6 +7,7 @@ mod carriers;
 mod files;
 mod lists;
 mod points;
+mod safety;
 mod splits;
 
 use std::cell::RefCell;
@@ -191,6 +192,10 @@ impl Drop for Dir {
 pub(super) struct TestFs {
     pub damage_zips: bool,
     pub refuse_writes_to: Option<PathBuf>,
+    /// A part file's rename to this path fails (a file lock, for example).
+    pub refuse_renames_to: Option<PathBuf>,
+    /// Every write, flush and rename, in order: "write P", "sync P", "rename A -> B".
+    pub done: RefCell<Vec<String>>,
 }
 
 impl ConvertFs for TestFs {
@@ -198,6 +203,9 @@ impl ConvertFs for TestFs {
         std::fs::read(path)
     }
     fn write(&self, path: &Path, bytes: &[u8]) -> std::io::Result<()> {
+        self.done
+            .borrow_mut()
+            .push(format!("write {}", path.display()));
         if self.refuse_writes_to.as_deref() == Some(path) {
             return Err(std::io::Error::other("no space left"));
         }
@@ -208,7 +216,20 @@ impl ConvertFs for TestFs {
         std::fs::write(path, bytes)
     }
     fn rename(&self, from: &Path, to: &Path) -> std::io::Result<()> {
+        let from_part = from.to_string_lossy().ends_with(".part");
+        if from_part && self.refuse_renames_to.as_deref() == Some(to) {
+            return Err(std::io::Error::other("the file is in use"));
+        }
+        self.done
+            .borrow_mut()
+            .push(format!("rename {} -> {}", from.display(), to.display()));
         std::fs::rename(from, to)
+    }
+    fn sync(&self, path: &Path) -> std::io::Result<()> {
+        self.done
+            .borrow_mut()
+            .push(format!("sync {}", path.display()));
+        Ok(())
     }
     fn remove(&self, path: &Path) -> std::io::Result<()> {
         std::fs::remove_file(path)
