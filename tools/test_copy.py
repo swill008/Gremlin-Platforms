@@ -14,6 +14,16 @@ fingerprinted (relative path, size, modified time of every file) before the
 start and after the stop, and `RealDataChanged` is raised on any difference.
 What the user's own running program writes is left out of the fingerprint:
 `EXCLUDED` lists it, and `report()` says so.
+
+Off-screen defaults (`start`, one place: `screen_setup`): a deploy folder has no
+app/lib/fonts, so Qt's off-screen platform draws NO text unless QT_QPA_FONTDIR names
+the Windows fonts, and its screen is only 800x800. A copy started without
+`--test-screen` therefore gets QT_QPA_FONTDIR=<Windows>/Fonts in its process
+environment (kept if already set) and `-platform offscreen:configfile=<json>` for a
+1920x1200 screen (`SCREEN_W` x `SCREEN_H`; an `args` list that has its own
+`-platform` is left alone). `--qt-env QT_QPA_FONTDIR=...` is NOT the way: that flag
+only takes the checked list of 13 S135, which does not hold this variable, so the
+program refuses it. (Change the list only through the spec.)
 """
 
 from __future__ import annotations
@@ -51,6 +61,8 @@ SKIP_TOP = {
     "updates",
     "export",
 }
+SCREEN_W, SCREEN_H = 1920, 1200
+SCREEN_FILE = "offscreen-screen.json"
 TEXT_SUFFIXES = {".json", ".jsonl", ".xml", ".txt", ".ini", ".cfg", ".toml"}
 
 
@@ -288,6 +300,55 @@ def resource_dir_for(exe: Path | str) -> Path | None:
     return res if (res / "qml" / "Main.qml").is_file() else None
 
 
+def fonts_folder() -> Path:
+    return Path(os.environ.get("WINDIR", "C:/Windows")) / "Fonts"
+
+
+def screen_config_arg(file: Path) -> str:
+    """Qt's `-platform` value for an off-screen screen described by `file`. A drive
+    letter's colon breaks Qt's option parser, so the file is named as a UNC path
+    (`//localhost/E$/dir/file`) when it has a drive."""
+    path = str(file.resolve()).replace("\\", "/")
+    if len(path) > 1 and path[1] == ":":
+        path = f"//localhost/{path[0]}${path[2:]}"
+    return f"offscreen:configfile={path}"
+
+
+def screen_setup(
+    home: Path, env: dict[str, str], args: list[str], screen: str | None
+) -> list[str]:
+    """The off-screen defaults (module docstring): fills `env` with the fonts folder and
+    returns `args` with the 1920x1200 screen. Nothing when `screen` names a real screen."""
+    if screen:
+        return args
+    fonts = fonts_folder()
+    if "QT_QPA_FONTDIR" not in env and fonts.is_dir():
+        env["QT_QPA_FONTDIR"] = str(fonts)
+    if any(a.startswith("-platform") for a in args):
+        return args
+    file = home / SCREEN_FILE
+    file.write_text(
+        json.dumps(
+            {
+                "screens": [
+                    {
+                        "name": "s",
+                        "x": 0,
+                        "y": 0,
+                        "width": SCREEN_W,
+                        "height": SCREEN_H,
+                        "logicalDpiX": 96,
+                        "logicalDpiY": 96,
+                        "dpr": 1,
+                    }
+                ]
+            }
+        ),
+        encoding="utf-8",
+    )
+    return args + ["-platform", screen_config_arg(file)]
+
+
 def _clean_env() -> dict[str, str]:
     env = dict(os.environ)
     env.pop(ctl.ENDPOINT_ENV, None)
@@ -324,6 +385,25 @@ class TestCopy:
     def call(self, name: str, args: dict | None = None) -> dict:
         assert self.client is not None, "not connected"
         return self.client.call(name, **(args or {}))
+
+    def send_axis(self, device: str, axis: int, value: float) -> dict:
+        """`test.send_input` of an axis, then the clock stepped past Trace's axis-rate window
+        (`axis_step_ms`). The program's clock in a test copy is fake and moves only by
+        `test.step_clock`: an axis move inside the window of the axis's last record (Run
+        start's refresh made one) is held until the window ends (06 S203, 16 S110), so
+        without the step the editor's lights, value labels and status bar stay as they were.
+        A real stick has real time pass, which is why it lit at once."""
+        answer = self.call(
+            "test.send_input",
+            {"device": device, "kind": "axis", "id": axis, "value": value},
+        )
+        self.call("test.step_clock", {"ms": self.axis_step_ms()})
+        return answer
+
+    def axis_step_ms(self) -> int:
+        """One whole axis-rate window (plus 10 ms) from the copy's Trace axis rate."""
+        rate = float(self.call("trace.controls").get("axis_rate") or 10.0)
+        return int(1000 / max(rate, 0.1)) + 10
 
     def stop(self, timeout_s: float = 20) -> None:
         try:
@@ -372,9 +452,10 @@ def start(
         home.mkdir(parents=True)
         copy_user_data(home, Path(copy_from))
     home.mkdir(parents=True, exist_ok=True)
+    env = _clean_env()
+    args = screen_setup(home, env, list(args), screen)  # type: ignore[arg-type]
     command = build_command(home, exe=exe, screen=screen, qt_env=qt_env, args=args)
     log = open(home / "program-output.txt", "w", encoding="utf-8", errors="replace")
-    env = _clean_env()
     res = resource_dir_for(command[0])
     if res is not None and "GREMLIN_RESOURCE_DIR" not in env:
         env["GREMLIN_RESOURCE_DIR"] = str(res)
