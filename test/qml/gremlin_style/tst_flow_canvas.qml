@@ -230,6 +230,15 @@ TestCase {
         compare(win.ed.checks[win.ed.checks.length - 1], ["b1", "short", "b3"])
     }
 
+    function test_a_drag_from_a_boxs_way_in_onto_a_point_connects_it() {
+        // From Map to vJoy's way in back to Tempo, nearest its long point (16 S78).
+        dragPath(824, 168, 700, 77, true)
+        var adds = callsOf("connection.add")
+        compare(adds.length, 1)
+        compare(adds[0].args, { from: "b1", point: "long", to: "b3" })
+        compare(win.ed.checks[win.ed.checks.length - 1], ["b1", "long", "b3"])
+    }
+
     function test_release_over_a_red_target_runs_connection_add_once_and_makes_no_step() {
         var sentence = "Not connected: that would make a loop without a Wait box."
         win.ed.refuse = sentence

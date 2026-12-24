@@ -66,6 +66,34 @@ function nodeAt(nodes, px, py, layout) {
     return null
 }
 
+// The action box whose way in is within `radius` of (px, py), or null (a
+// connection drawn the other way starts there, 16 S78).
+function inPointAt(nodes, px, py, layout, radius) {
+    for (var i = nodes.length - 1; i >= 0; i--) {
+        if (nodes[i].kind !== "box")
+            continue
+        var q = inPoint(nodes[i], layout)
+        if ((px - q.x) * (px - q.x) + (py - q.y) * (py - q.y) <= radius * radius)
+            return nodes[i]
+    }
+    return null
+}
+
+// The out point nearest (px, py) of a node, or null when it has none.
+function nearestOut(node, px, py, layout) {
+    var pts = outPoints(node, layout)
+    var best = null
+    var dist = Infinity
+    for (var i = 0; i < pts.length; i++) {
+        var d = (px - pts[i].x) * (px - pts[i].x) + (py - pts[i].y) * (py - pts[i].y)
+        if (d < dist) {
+            dist = d
+            best = pts[i]
+        }
+    }
+    return best
+}
+
 // The out point within `radius` of (px, py): {node, point}, or null.
 function pointAt(nodes, px, py, layout, radius) {
     for (var i = nodes.length - 1; i >= 0; i--) {

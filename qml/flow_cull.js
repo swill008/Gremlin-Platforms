@@ -307,6 +307,9 @@ function hitAt(made, frames, scrolls, layout, zoom, wx, wy) {
     var p = Hit.pointAt(L.nodes, wx, cy, layout, 8 / zoom)
     if (p)
         return { kind: "point", node: p.node, point: p.point.name, lane: li, x: wx, y: cy }
+    var into = Hit.inPointAt(L.nodes, wx, cy, layout, 8 / zoom)
+    if (into)
+        return { kind: "inpoint", node: into, lane: li, x: wx, y: cy }
     var n = Hit.nodeAt(L.nodes, wx, cy, layout)
     if (n)
         return { kind: n.kind, node: n, lane: li, x: wx, y: cy }

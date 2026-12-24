@@ -203,10 +203,14 @@ Item {
     function dragTo(wx, wy) {
         if (drag.kind === "connect") {
             var s = FlowDrag.pointer(drag, wx, wy)
-            var on = FlowDrag.targetOf(drag, hitAt(wx, wy))
-            if (on !== drag.to) {
-                var refused = on && !drag.pending && editor ? editor.checkConnection(drag.from, drag.point, on) : ""
-                s = FlowDrag.over(s, on, refused)
+            var hit = hitAt(wx, wy)
+            if (hit.lane >= 0)
+                hit.mode = chart.lanes[hit.lane].mode
+            var cand = FlowDrag.candidate(drag, hit, layout)
+            if ((cand ? cand.to : "") !== drag.to || (cand && cand.point !== drag.point)) {
+                var a = FlowDrag.checkArgs(drag, cand)
+                var refused = a && editor ? editor.checkConnection(a[0], a[1], a[2]) : ""
+                s = FlowDrag.over(s, cand, refused)
             }
             _setDrag = s
         } else if (drag.kind === "move") {

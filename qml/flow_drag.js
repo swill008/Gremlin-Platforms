@@ -3,6 +3,7 @@
 
 .pragma library
 .import "flow_select.js" as Select
+.import "flow_hit.js" as Hit
 
 // The Binding Flow Editor's drags as a small state machine (16 S78, S79, S82,
 // S96, S200-S203). Pure: each step takes the state and answers the next one;
@@ -22,7 +23,15 @@ function idle() {
 // belongs to when it is a picked control with no binding yet (16 S63), as
 // {device, control, mode}; else null.
 function startConnect(from, point, pending, x, y) {
-    return { kind: "connect", from: from, point: point, pending: pending,
+    return { kind: "connect", reverse: false, into: "", from: from, point: point, pending: pending,
+             x0: x, y0: y, x: x, y: y, to: "", refused: "" }
+}
+
+// A connection drawn the other way (16 S78): from the way in of box `into`
+// to a box's (or a control's box's) out point; the candidate under the pointer
+// fills `from`, `point` and `pending`.
+function startReverse(into, x, y) {
+    return { kind: "connect", reverse: true, into: into, from: "", point: "", pending: null,
              x0: x, y0: y, x: x, y: y, to: "", refused: "" }
 }
 
@@ -33,12 +42,49 @@ function pointer(state, x, y) {
     return s
 }
 
-// Over a candidate target (a box id, "" for none) with the refusal sentence
-// checkConnection answered for it ("" when it fits, 16 S79).
-function over(state, to, refused) {
+// The other end under `hit` (flow_cull.js hitAt): {to, from, point, pending}
+// with `to` the box to highlight, or null. One way the end is another action
+// box; the other way a box or control's box with an out point, at the point
+// nearest the pointer.
+function candidate(state, hit, layout) {
+    var n = hit.node
+    if (!n)
+        return null
+    if (!state.reverse) {
+        if (n.kind !== "box" || n.id === state.from)
+            return null
+        return { to: n.id, from: state.from, point: state.point, pending: state.pending }
+    }
+    if (n.id === state.into)
+        return null
+    var out = Hit.nearestOut(n, hit.x, hit.y, layout)
+    if (!out)
+        return null
+    var pending = n.kind === "pending"
+        ? { device: n.binding.control.device, control: n.binding.control.control, mode: hit.mode }
+        : null
+    return { to: n.id, from: pending ? "" : n.id, point: out.name, pending: pending }
+}
+
+// What checkConnection is asked for a candidate: [from, point, to], or null
+// (none, or a picked control with no binding yet: nothing to check).
+function checkArgs(state, cand) {
+    if (!cand || cand.pending)
+        return null
+    return [cand.from, cand.point, state.reverse ? state.into : cand.to]
+}
+
+// Over a candidate (null for none) with the refusal sentence checkConnection
+// answered for it ("" when it fits, 16 S79).
+function over(state, cand, refused) {
     var s = _copy(state)
-    s.to = to || ""
+    s.to = cand ? cand.to : ""
     s.refused = s.to ? (refused || "") : ""
+    if (s.reverse) {
+        s.from = cand ? cand.from : ""
+        s.point = cand ? cand.point : ""
+        s.pending = cand ? cand.pending : null
+    }
     return s
 }
 
@@ -48,11 +94,12 @@ function over(state, to, refused) {
 function finishConnect(state) {
     if (state.kind !== "connect" || !state.to)
         return null
+    var to = state.reverse ? state.into : state.to
     if (state.pending) {
         return { id: "binding.add", args: { device: state.pending.device, control: state.pending.control,
-                                            mode: state.pending.mode, to: state.to } }
+                                            mode: state.pending.mode, to: to } }
     }
-    return { id: "connection.add", args: { from: state.from, point: state.point, to: state.to } }
+    return { id: "connection.add", args: { from: state.from, point: state.point, to: to } }
 }
 
 // A move of `ids` whose drawn places are `places` ({id: {x, y}}).
@@ -167,6 +214,8 @@ function press(hit, running, selection, nodes, lanes, add, wx, wy, scale) {
             : null
         return { drag: startConnect(pending ? "" : n.id, hit.point, pending, wx, wy), call: null }
     }
+    if (hit.kind === "inpoint")
+        return { drag: running ? idle() : startReverse(hit.node.id, wx, wy), call: null }
     if (hit.kind === "box" || hit.kind === "start") {
         var id = hit.node.id
         var chosen = Select.hasBox(selection, id)
@@ -185,11 +234,6 @@ function press(hit, running, selection, nodes, lanes, add, wx, wy, scale) {
     if (hit.kind === "chart")
         return { drag: startBand(wx, wy, add, scale), call: null }
     return { drag: idle(), call: null }
-}
-
-// The box a connection drag is over at `hit`: another action box, else "".
-function targetOf(state, hit) {
-    return hit.node && hit.node.kind === "box" && hit.node.id !== state.from ? hit.node.id : ""
 }
 
 // What letting the mouse go runs. A move that never started is a click: with
@@ -211,7 +255,7 @@ function release(state, pressed, add, selected, top, bottom) {
 // A double-click: a box's or control's box's settings (16 S83, S85); a Claim
 // gate opens Module Setup (16 S72); nothing elsewhere.
 function doubleClick(hit) {
-    if (hit.kind === "box" || hit.kind === "start")
+    if (hit.kind === "box" || hit.kind === "start" || hit.kind === "inpoint")
         return { id: "box.edit", args: { box: hit.node.id } }
     if (hit.kind === "gate" && hit.gate.gate === "claim")
         return { id: "gate.open", args: { start: hit.gate.start, gate: "claim" } }
@@ -224,6 +268,8 @@ function menuContext(hit) {
         return { kind: hit.node.kind, node: hit.node, point: hit.point }
     if (hit.kind === "box" || hit.kind === "start" || hit.kind === "pending")
         return { kind: hit.kind, node: hit.node }
+    if (hit.kind === "inpoint")
+        return { kind: "box", node: hit.node }
     if (hit.kind === "connection")
         return { kind: "connection", connection: hit.connection }
     if (hit.kind === "chart")
