@@ -283,6 +283,34 @@ def test_the_moved_saves_go_through_the_shared_save() -> None:
         assert "module_file_io::write_bytes(" in program, path
 
 
+# The converter (16 S277-S306, OT-8): its file port and the core module that flushed by itself.
+_CONVERTER = (
+    "native/crates/app/src/converter_host.rs",
+    "native/crates/core/src/converter/plan.rs",
+)
+
+
+def test_the_converter_writes_through_the_shared_save() -> None:
+    """01 S242, 16 S291: the converter's files (profiles, Library configurations,
+    recovery copies, OSC's module file, the zip) are written through the shared owner:
+    each part file by `module_file_io::write_part`, flushed by `flush_to_disk` and renamed
+    by `rename_guarded`. Fails on the old code: converter_host.rs's RealFs wrote and
+    renamed with std::fs, and converter/plan.rs opened files itself to flush them."""
+    found = writers()
+    for path in _CONVERTER:
+        assert path not in found, (path, found.get(path))
+        assert path not in ALLOWED, path
+    host = (_ROOT / _CONVERTER[0]).read_text(encoding="utf-8")
+    real_fs = re.search(r"impl ConvertFs for RealFs \{(.*?)\n\}", host, re.S)
+    assert real_fs, "RealFs's ConvertFs impl is gone"
+    for call in ("write_part(", "flush_to_disk(", "rename_guarded("):
+        assert f"module_file_io::{call}" in real_fs.group(1), call
+    owner = (_ROOT / _OWNER).read_text(encoding="utf-8")
+    assert re.search(r"#\[track_caller\]\s*pub fn write_part\(", owner)
+    assert "pub fn rename_guarded(" in owner
+    assert "pub fn flush_to_disk(" in owner
+
+
 def test_every_listed_file_still_writes_and_has_a_reason() -> None:
     found = writers()
     for path, reason in ALLOWED.items():

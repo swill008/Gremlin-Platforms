@@ -25,7 +25,8 @@ pub trait ConvertFs {
     fn write(&self, path: &Path, bytes: &[u8]) -> std::io::Result<()>;
     /// Flushes the file's bytes to the disk before it returns (16 S291; box review E-2): the
     /// conversion calls it on every part file before renaming it, so a power cut never leaves a
-    /// torn file under the old name. The real port calls [`flush_to_disk`].
+    /// torn file under the old name. The real port calls
+    /// [`crate::module_file_io::flush_to_disk`].
     fn sync(&self, path: &Path) -> std::io::Result<()>;
     fn rename(&self, from: &Path, to: &Path) -> std::io::Result<()>;
     fn remove(&self, path: &Path) -> std::io::Result<()>;
@@ -33,15 +34,6 @@ pub trait ConvertFs {
     /// Files under `folder`, every depth.
     fn list(&self, folder: &Path) -> std::io::Result<Vec<PathBuf>>;
     fn size(&self, path: &Path) -> std::io::Result<u64>;
-}
-
-/// ONE-TIME (OT-8): flushes a written file to the disk (`File::sync_all`, FlushFileBuffers on
-/// Windows, which needs the file open for writing).
-pub fn flush_to_disk(path: &Path) -> std::io::Result<()> {
-    std::fs::OpenOptions::new()
-        .write(true)
-        .open(path)?
-        .sync_all()
 }
 
 /// ONE-TIME (OT-8): what a conversion reaches the program for.

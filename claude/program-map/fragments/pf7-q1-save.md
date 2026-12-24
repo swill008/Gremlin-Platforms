@@ -17,3 +17,27 @@ section: 2
 page: 13
 section: 11
 - Q1FIX-SAVE (2026-12-24, S189): `rs:app::test_mode::fake_bin::tests::a_later_start_over_the_same_home_never_replaces_an_earlier_item` (red on 81274781b: the second start's `1 system.log` replaced the first's).
+
+page: 01
+section: 2
+- The converter's files through the shared save (2026-12-24, Q1FIX-SAVE, `pf7/q1-save`; Spec: S242; 16 S291): `core/src/module_file_io.rs` gains `write_part` (a part file the caller names, written whole and flushed before it returns, one FILE line naming the caller; an open Windows refuses for a moment waits like a swap), `rename_guarded` (the swap made public: a failed rename is tried again after each of `SWAP_WAITS`, every rename under the read gate) and `flush_to_disk` (moved from `core/src/converter/plan.rs`, which no longer opens files); `app/src/converter_host.rs` `RealFs` (now over the program's clock: `RealFs::new`, `RealPorts::new`) writes, flushes and renames through them. The converter's order (write the part, flush, read back and check, rename; a failure removes the part and keeps the original) is unchanged.
+
+page: 01
+section: 4
+- `module_file_io::{write_part, rename_guarded, flush_to_disk}` (2026-12-24, Q1FIX-SAVE): the converter's part files and renames (16 S291); `rename_guarded` is also the shared save's own swap.
+
+page: 01
+section: 11
+- Q1FIX-SAVE (2026-12-24, S242): `rs:core::module_file_io::tests::a_guarded_rename_waits_out_a_refusal` (Windows: refused every time it fails with both files as they were; let go, one wait), `rs:core::module_file_io::tests::write_part_writes_the_whole_file_and_waits_out_a_refusal`, `rs:core::module_file_io::tests::flush_to_disk_keeps_the_bytes_and_refuses_a_missing_file` (pins), `rs:core::file_trace::tests::a_converter_part_file_gives_one_file_line_naming_the_part`, and the guard `test/unit/test_one_safe_save.py::test_the_converter_writes_through_the_shared_save` (red on 81274781b).
+
+page: 16
+section: 2
+- Q1FIX-SAVE (2026-12-24, `pf7/q1-save`; Spec: 01 S242; 16 S291): `app/converter_host.rs` `RealFs` writes each part file with `module_file_io::write_part`, flushes it with `module_file_io::flush_to_disk` and renames with `module_file_io::rename_guarded`, so an original or part file another program holds for a moment is waited out instead of failing the file; `converter::flush_to_disk` moved to `module_file_io::flush_to_disk` (`converter/plan.rs`, `converter/mod.rs`).
+
+page: 16
+section: 4
+- Q1FIX-SAVE (2026-12-24): `converter::flush_to_disk` is now `module_file_io::flush_to_disk`; the real port is `RealPorts::new(clock)` over `RealFs::new(clock)` (`app/converter_host.rs`).
+
+page: 16
+section: 11
+- Q1FIX-SAVE (2026-12-24; 01 S242, 16 S291): `rs:app::converter_host::tests::an_original_held_for_a_moment_is_waited_out_and_converted` (Windows; red on 81274781b: the file failed with "The converted file couldn't be saved"), `test/unit/test_one_safe_save.py::test_the_converter_writes_through_the_shared_save`.

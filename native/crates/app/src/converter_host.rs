@@ -2,7 +2,8 @@
 
 //! ONE-TIME (OT-8): the program's side of the window **Update your files for the Binding Flow
 //! Editor** (16 S277-S306; 01 S263-S268): the files the converter reads and writes
-//! ([`RealFs`] over `std::fs`), the Recycle Bin ([`crate::recycle_bin`]), File Explorer
+//! ([`RealFs`]: written, flushed and renamed by the shared save's owner, 01 S242), the Recycle
+//! Bin ([`crate::recycle_bin`]), File Explorer
 //! ([`crate::log_files_host::show`]) and the start gate that holds the rest of the start until
 //! the window closes ([`StartGate`]). The window's rules are `gremlin_ui::convert_window`; the
 //! conversion itself is `gremlin_core::converter`. The real Recycle Bin and File Explorer are real
@@ -14,17 +15,28 @@ use std::sync::{Arc, Mutex};
 use std::time::SystemTime;
 
 use gremlin_core::clock::Clock;
-use gremlin_core::converter::{
-    self, flush_to_disk, ConvertFs, ConvertPlan, ConvertPorts, Progress, Report,
-};
+use gremlin_core::converter::{self, ConvertFs, ConvertPlan, ConvertPorts, Progress, Report};
 use gremlin_core::data_folder::DataFolders;
+use gremlin_core::module_file_io;
 use gremlin_os_win::process_paths::{local_offset, unix_to_local};
 use gremlin_ui::convert_window::ConvertEnv;
 
 use crate::shell::start_steps::{Closed, StartConvert};
 
-/// The files over `std::fs`.
-pub(crate) struct RealFs;
+/// The files on the disk. Every part file the conversion writes (the zip, each converted file, the
+/// list of split actions) is written whole and flushed by the shared save's owner, and renamed by
+/// its guarded rename, which waits out a moment's refusal (01 S242; 16 S291). The conversion's
+/// own order (write, flush, read back and check, then rename) is `gremlin_core::converter`'s.
+pub(crate) struct RealFs {
+    /// The program's clock: the guarded rename's waits.
+    clock: Arc<dyn Clock>,
+}
+
+impl RealFs {
+    pub(crate) fn new(clock: Arc<dyn Clock>) -> Self {
+        Self { clock }
+    }
+}
 
 fn walk(folder: &Path, out: &mut Vec<PathBuf>) -> std::io::Result<()> {
     for entry in std::fs::read_dir(folder)? {
@@ -43,13 +55,13 @@ impl ConvertFs for RealFs {
         std::fs::read(path)
     }
     fn write(&self, path: &Path, bytes: &[u8]) -> std::io::Result<()> {
-        std::fs::write(path, bytes)
+        module_file_io::write_part(path, bytes, &*self.clock)
     }
     fn sync(&self, path: &Path) -> std::io::Result<()> {
-        flush_to_disk(path)
+        module_file_io::flush_to_disk(path)
     }
     fn rename(&self, from: &Path, to: &Path) -> std::io::Result<()> {
-        std::fs::rename(from, to)
+        module_file_io::rename_guarded(from, to, &*self.clock)
     }
     fn remove(&self, path: &Path) -> std::io::Result<()> {
         std::fs::remove_file(path)
@@ -70,19 +82,28 @@ impl ConvertFs for RealFs {
 
 /// The real ports: the files, and the Recycle Bin (guarded, [`crate::recycle_bin::recycle`]).
 pub(crate) struct RealPorts {
-    /// The program's clock (test mode's shifted clock too), for the zip's date.
-    pub(crate) clock: Arc<dyn Clock>,
+    /// The files, over the program's clock (test mode's shifted clock too): the zip's date and
+    /// the renames' waits.
+    fs: RealFs,
+}
+
+impl RealPorts {
+    pub(crate) fn new(clock: Arc<dyn Clock>) -> Self {
+        Self {
+            fs: RealFs::new(clock),
+        }
+    }
 }
 
 impl ConvertPorts for RealPorts {
     fn fs(&self) -> &dyn ConvertFs {
-        &RealFs
+        &self.fs
     }
     fn trash(&self, folder: &Path) -> Result<(), String> {
         crate::recycle_bin::recycle(folder)
     }
     fn now(&self) -> SystemTime {
-        self.clock.now()
+        self.fs.clock.now()
     }
 }
 
@@ -160,7 +181,7 @@ impl ConverterHost {
     pub(crate) fn install(folders: Arc<DataFolders>, clock: Arc<dyn Clock>) -> Arc<Self> {
         let host = Self::with_ports(
             folders,
-            Arc::new(RealPorts { clock }),
+            Arc::new(RealPorts::new(clock)),
             Arc::new(crate::log_files_host::show),
             Arc::new(real_documents),
             Arc::new(crate::tray_host::update_waiting),
