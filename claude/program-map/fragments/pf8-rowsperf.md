@@ -5,7 +5,7 @@ section: 3
 page: 16
 section: 10
 - **PF8-ROWSPERF-REST** (2026-12-24, open; for the lead): what still costs on the Device Bindings page with many bindings after PF8-ROWSPERF, from stack samples of a 2000-binding open on trial build 2 (`resolve_freeze.py`, 8 samples): (a) `hover.rs` `box_element` looks every box up by scanning the whole library with `normalize_uuid` per entry, once per box of every binding's picture (bindings x library; 3 of 8 samples); owner `PictureSource`, which could keep one id index as `SummaryView::box_of` does; (b) `flow_layout::lay_out` per binding (`order::plan` walks every box of the profile for each binding's picture; 1 of 8); (c) `binding_summary/path.rs` `Paths::new` runs `loops_without_wait` (a walk of the whole graph) for every row, not once per view; (d) the page builds its rows three times per open (`setMode`, `setDevice` and a third rebuild; Response Times says "Build the Device Bindings rows: ... (3 times)"); (e) the rows' `paths` and `hover` JSON are cloned whole in `rebuild_rows` and `publish` (1 of 8). (f) `bindings.add` with the Device Bindings page open rebuilds the rows about five times per add (Response Times lists one "Build the Device Bindings rows" line per rebuild): with 500 bindings it takes 2.0 s per call on trial build 2 and 0.68 s after PF8-ROWSPERF, so an `api.batch` of 50 adds still runs out of its 30 s there (14 of 50 done before, 41 of 50 after); from Home an add takes about 0.09 s and 50 adds take about 5 s, which fits (both builds).
-- **PF8-ROWSPERF-SUMMARYVIEW** (2026-12-24, open; ROWS-PERF-4): a Device Bindings build still makes a second `SummaryView` (one in `details_of`, one in `leaves_of` for the Output choices); taking the Output choices from the leaves `details_of` returns would drop it but needs a page hook between the ask and the rows. The "Build the Device Bindings rows" step (`list.bindings_rows`) now covers the whole build (snapshot, `before_rebuild`, rows), pinned by `control_layout::tests::scan_batch::the_rows_step_covers_the_snapshot_and_the_leaves` (uses `trace_response::is_open`).
+- **PF8-ROWSPERF-SUMMARYVIEW** (2026-12-24, open; ROWS-PERF-4): a Device Bindings build still makes a second `SummaryView` (one in `details_of`, one in `leaves_of` for the Output choices); taking the Output choices from the leaves `details_of` returns would drop it but needs a page hook between the ask and the rows. (The step span is no longer a gap: see section 3 below.)
 
 page: 16
 section: 11
@@ -26,3 +26,19 @@ section: 3
 page: 16
 section: 2
 - PF8-ROWSPERF round 3 (2026-12-24): `native/crates/ui/src/binding_pages/testkit.rs` (the page fake: `leaves_of` takes the build's facts), `native/crates/ui/src/backends/hardware_layout/tests.rs` (the real-profile page `world_over(xml, buttons, facts)` and the one-snapshot pin), `native/crates/ui/src/backends/layout_profile/test_world.rs` (`button_rows_profile`, a profile of N bound buttons, shared by the graph and snapshot pins) and `native/crates/ui/src/backends/device_map_pairing/count_facts.rs` (`CountingFacts::snapshots`, how many `AskOnce` snapshots were taken).
+
+page: 16
+section: 3
+- PF8-ROWSPERF round 4 (2026-12-24): the "Build the Device Bindings rows" step (`list.bindings_rows`, `ControlLayout::rebuild` in `control_layout/rows_build.rs`) covers the whole build: `build_facts`, the `AskOnce` snapshot, `Page::before_rebuild` (Device Bindings' `leaves_of`) and the rows, so Response Times' figure is what a build costs.
+
+page: 01
+section: 2
+- ROWS-PERF-5 (2026-12-24): `native/crates/core/src/trace_response.rs`: `is_open(id)` (whether a `timed` step `id` is running on this thread, measured or not) and its thread-local `RUNNING` list (pushed in `Open::with_detail`, popped in `Open`'s drop, also on unwind) exist in test builds and with the `count-graph-builds` feature only (`#[cfg(any(test, feature = "count-graph-builds"))]`); the shipped program records nothing while Tracing is off (S205, "Off means off"). Used by the tests of what a step covers (`gremlin_ui` turns the feature on as a dev-dependency).
+
+page: 16
+section: 2
+- ROWS-PERF-5 (2026-12-24): the page fake `native/crates/ui/src/binding_pages/testkit.rs` has `FakePage::leaves_of_in_rows_step` (for each `leaves_of`, whether "list.bindings_rows" was running); `native/crates/ui/src/backends/device_map_pairing/count_facts.rs` has `CountingFacts::snapshots_in_rows_step()` (for each `AskOnce` snapshot, whether the step was running).
+
+page: 16
+section: 11
+- PF8-ROWSPERF round 4 (`pf8/rowsperf`; Spec: 01 S205, no behaviour change): `rs:ui::binding_pages::control_layout::tests::scan_batch::the_rows_step_covers_the_snapshot` (fails on 3077d2ab6: the step began after the snapshot, so the figure left it out; the test sees the snapshot taken outside the step, and does not compile there without `is_open`), `rs:ui::binding_pages::hardware_layout::tests::the_rows_step_covers_the_output_choices_leaves` (fails on 3077d2ab6: `before_rebuild`'s `leaves_of` ran before the step began; it also asserts the step has ended after the build) and `rs:core::trace_response::tests::is_open_follows_the_nesting_of_timed_steps_and_the_pop_on_unwind` (new; guards the cfg-gated list: nesting and the pop on unwind).

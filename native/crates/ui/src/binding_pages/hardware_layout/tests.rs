@@ -617,6 +617,10 @@ fn the_rows_step_covers_the_output_choices_leaves() {
     m.rebuild();
     let inside = m.page.b.base.leaves_of_in_rows_step.borrow().clone();
     assert_eq!(inside, vec![true], "the one leaves_of runs inside the step");
+    assert!(
+        !gremlin_core::trace_response::is_open("list.bindings_rows"),
+        "the step ends with the build"
+    );
 }
 
 /// Does not compile on the old code (the fake has no `leaves_of` counter there; before ROWS-PERF
