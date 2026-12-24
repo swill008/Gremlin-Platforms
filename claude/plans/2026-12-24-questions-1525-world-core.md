@@ -75,3 +75,5 @@ RESTATED (~15:31 PC clock, the user: "restate the open questions"), chat numbers
     do today; c) "...this control's first binding.". OPEN.
  19 (57B) one press reaching an on-press Tempo twice leaves its long button set: a) (rec) every reset's press holds until
     that control's next release; changes 06 S191's lost-release clause; b) keep. OPEN.
+ANSWERED (~15:33 PC clock): "approved as recommended" = 4 a, 5 a, 18 a, 19 a. Build: 61 (4a) and 59 (18a) on the box's f8b;
+65 closed (not a fault, the glossary's words); 57B (19a) on the PC (F57B writer, pf9/f57b off pf9/f57).
