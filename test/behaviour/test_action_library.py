@@ -228,6 +228,7 @@ def test_show_and_level_are_kept_and_find_is_not(ui: Ui, folder: Path) -> None:
     flow_file(folder, "Plain repeater", level="simple")  # no "toggle": only an empty Find shows it
     title = open_library(ui)
     ui.act(LIBRARY, "actionLibrary.filter", show="flows", level="simple", find="toggle")
+    shows(ui, title, "Quiet toggle")  # a positive wait: the list is read, so the two gone checks mean something
     gone(ui, title, "Busy repeater")
     gone(ui, title, "Plain repeater")
     ui.close(title)
@@ -249,6 +250,9 @@ def test_fits_starts_as_the_editors_shown_control_and_is_not_kept(ui: Ui, folder
     ui.call("window.open", id="tools.bindingFlowEditor", args={"device": STICK_ID, "control": "axis 1"})
     ui.wait_for(EDITOR, stable=True)
     title = open_library(ui)
+    # A positive wait first, so the gone check below can't pass on a list not yet read: Plain actions has
+    # rows that fit an axis (a guess to check against the built program at the merge, like the names above).
+    shows(ui, title, "Plain actions")
     gone(ui, title, "Quiet toggle")  # Fits started as an axis
     ui.close(title)
     ui.wait_for(title, gone=True)
