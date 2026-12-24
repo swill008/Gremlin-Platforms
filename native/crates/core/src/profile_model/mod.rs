@@ -23,6 +23,7 @@ mod saved;
 mod snapshots;
 mod undo_list;
 mod undo_record;
+mod unfinished_ask;
 
 pub mod actions;
 pub mod library_ops;
@@ -65,6 +66,7 @@ pub use undo_list::{
     PagePart, PageRestore, StepKind, StepPlace, UndoOutcome, BINDING_UNDO_STEPS, CANT_PUT_BACK,
 };
 pub use undo_record::ModelChange;
+pub use unfinished_ask::check_unfinished;
 pub use validity::{
     ActionDefaults, ActionRules, CreateCtx, CreateEnv, NoWriteEnv, Template, WriteCtx, WriteEnv,
     WriteHook, Written,

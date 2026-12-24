@@ -1011,3 +1011,57 @@ fn undo_delete_mode_after_a_rename_names_the_mode_as_it_is() {
         "{text}"
     );
 }
+
+#[test]
+fn a_labelled_unfinished_box_is_named_by_its_label_in_the_window_and_in_the_api() {
+    // 04 S11; 13 S61: one box name, the box's own label else its kind's shown name, in the
+    // window's list (`unfinished_actions`) and in the API's (`unfinished_boxes`).
+    let plain = a_box(3, "play-sound", &prop("string", "filename", ""));
+    let labelled = a_box(
+        3,
+        "play-sound",
+        &[
+            prop("string", "action-label", "Alarm"),
+            prop("string", "filename", ""),
+        ]
+        .concat(),
+    );
+    let text = ops_text();
+    assert!(text.contains(&plain));
+    let mut model = ProfileModel::load(&text.replace(&plain, &labelled), None, &ctx()).unwrap();
+    python_ids(&mut model, 1);
+    assert_eq!(
+        model.unfinished_actions().first().map(String::as_str),
+        Some("Alarm: Choose a sound file.")
+    );
+    let named = model.unfinished_boxes();
+    assert!(
+        named[0].starts_with("Alarm in ") && named[0].ends_with(": Choose a sound file."),
+        "{named:?}"
+    );
+}
+
+#[test]
+fn the_save_question_passes_unfinished_boxes_only_when_told_and_names_each_when_not() {
+    // 04 S11; 13 S20, S61, S69: one check for every write.
+    let boxes = vec![
+        "Play Sound in Button 1 (Default): Choose a sound file.".to_owned(),
+        "Run Command (Default): Choose a program.".to_owned(),
+    ];
+    assert_eq!(
+        check_unfinished(boxes.clone(), true, "No", "", "save"),
+        Ok(boxes.clone())
+    );
+    assert_eq!(
+        check_unfinished(vec![], false, "No", "", "save"),
+        Ok(vec![])
+    );
+    let text =
+        check_unfinished(boxes, false, "The copy wasn't written", ", or x", "export").unwrap_err();
+    assert_eq!(
+        text,
+        "The copy wasn't written: 2 boxes aren't finished and would be left out: Play Sound in \
+         Button 1 (Default): Choose a sound file; Run Command (Default): Choose a program. \
+         Finish them first, or give without_unfinished: true to export without them, or x."
+    );
+}

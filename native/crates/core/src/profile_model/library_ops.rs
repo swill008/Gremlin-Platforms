@@ -250,10 +250,8 @@ impl ProfileModel {
                     });
                     controls.extend(came_from.map(control));
                 }
-                // Its own label, else its kind's name as the window's list says it.
-                let kind = action.attribute("type").unwrap_or_default();
-                let name = super::flow_edit::own_label(action)
-                    .unwrap_or_else(|| rules.name_of(kind).unwrap_or(kind).to_owned());
+                // The one box name, as the window's list says it.
+                let name = super::box_name(action);
                 Some(match (controls.is_empty(), lane) {
                     (false, _) => format!("{name} in {}: {first}", controls.join(", ")),
                     (true, Some(lane)) => format!("{name} ({}): {first}", lane.mode),

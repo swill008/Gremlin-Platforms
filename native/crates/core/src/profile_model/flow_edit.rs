@@ -987,7 +987,7 @@ pub fn box_name(action: &Element) -> String {
 }
 
 /// A box's own label (its `action-label`), when it has one that isn't blank.
-pub(super) fn own_label(action: &Element) -> Option<String> {
+fn own_label(action: &Element) -> Option<String> {
     action
         .elements()
         .find(|p| {
