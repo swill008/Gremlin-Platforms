@@ -193,6 +193,10 @@ pub enum GremlinError {
 /// ONE-TIME (OT-8): what an old-layout file says (04 S25, 16 S304, S305).
 pub const OLD_LAYOUT_SENTENCE: &str = "This file uses the old layout. Update it to open it.";
 
+/// What a file nested deeper than the reader's depth limit says (`profile_xml::MAX_DEPTH`; F7:
+/// refused, never a stack overflow), from the reader and the window's plain sentence alike.
+pub const NESTED_TOO_DEEPLY_SENTENCE: &str = "This file is nested too deeply to read.";
+
 /// ONE-TIME (OT-8): what a file in the new layout that says version 14, 15 or 16 says, from
 /// the reader and the converter alike (16 S279: old files are found by their shape). Such a
 /// file is not converted and nothing in it changes.

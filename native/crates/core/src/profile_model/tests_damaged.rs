@@ -6,8 +6,9 @@
 
 use super::*;
 use crate::device_pack::xml_error::{plain_read_reason, FileKind};
+use crate::error::NESTED_TOO_DEEPLY_SENTENCE;
 use crate::flow::xml::{connections_of, lane_of};
-use crate::profile_xml::{Binding, MAX_DEPTH, NESTED_TOO_DEEPLY_SENTENCE};
+use crate::profile_xml::{Binding, MAX_DEPTH};
 
 /// What a file that didn't open says: the load's own text and the window's sentence.
 fn refusal(text: &str) -> (String, String) {

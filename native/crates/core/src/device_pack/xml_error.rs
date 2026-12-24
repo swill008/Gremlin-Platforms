@@ -319,8 +319,8 @@ pub fn plain_read_reason(kind: FileKind, reason: &str) -> String {
         }
     }
     // F7: a file nested too deeply is refused in the reader's own sentence.
-    if reason.contains(crate::profile_xml::NESTED_TOO_DEEPLY_SENTENCE) {
-        return crate::profile_xml::NESTED_TOO_DEEPLY_SENTENCE.to_owned();
+    if reason.contains(crate::error::NESTED_TOO_DEEPLY_SENTENCE) {
+        return crate::error::NESTED_TOO_DEEPLY_SENTENCE.to_owned();
     }
     let xml_parse = reason.contains(": line ") && reason.contains(", column ");
     if reason.contains("no element found") {

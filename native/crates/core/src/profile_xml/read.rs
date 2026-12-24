@@ -3,7 +3,9 @@
 //! Reading a profile file: the XML text into a [`Profile`] and [`Element`] trees. Only version
 //! 17 is read (04 S25); the older layouts are refused with [`GremlinError::old_layout`].
 
-use crate::error::{already_new_layout_sentence, ErrorText, GremlinError, Result};
+use crate::error::{
+    already_new_layout_sentence, ErrorText, GremlinError, Result, NESTED_TOO_DEEPLY_SENTENCE,
+};
 use crate::flow::xml::{connections_of, for_each_id, fresh_duplicate_ids, place_of, FreshIds};
 use crate::profile_model::normalize_uuid;
 
@@ -15,9 +17,6 @@ use super::{
 /// ONE-TIME (OT-8): the versions of the layout before the Binding Flow Editor, each binding a
 /// list of actions (04 S25). Once the converter goes they get the "only version 17" sentence.
 pub(crate) const OLD_VERSIONS: [u32; 3] = [14, 15, 16];
-
-/// What a file nested deeper than [`MAX_DEPTH`] says (F7: refused, never a stack overflow).
-pub const NESTED_TOO_DEEPLY_SENTENCE: &str = "This file is nested too deeply to read.";
 
 /// The most levels of elements the reader takes, the root counted as 1. The deepest file the
 /// program writes has 8; the reader and what works on its trees (each walks one level per
