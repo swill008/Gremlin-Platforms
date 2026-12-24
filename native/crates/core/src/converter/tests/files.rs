@@ -15,8 +15,9 @@ use crate::converter::{
     Progress, Report, OLD_FOLDER,
 };
 use crate::data_folder::DataFolders;
+use crate::device_zip::WIRES_ENTRY;
 use crate::profile_model::{LoadContext, ProfileModel};
-use crate::stores::RecoveryCopy;
+use crate::stores::{PackMembers, RecoveryCopy};
 
 /// An old profile with the settings the program needs to open it once converted (H9): the
 /// builder's `<settings/>` is itself one the program refuses ("Element settings has no
@@ -685,6 +686,82 @@ fn a_recovery_copy_the_program_wont_open_is_not_swapped_in() {
     assert!(part_files(&root.join("recovery")).is_empty());
 }
 
+/// The old pack fixture with the H9 case's blocks added to its Default mode: an input, its root,
+/// and an old action with no type (as in `h9_action_no_type_v16.xml`).
+fn pack_with_an_action_with_no_type() -> Vec<u8> {
+    let mut pack = PackMembers::read(&fixture("imp1_pack_v1.gmap")).expect("a pack");
+    let (_, wires) = pack
+        .members
+        .iter_mut()
+        .find(|(name, _)| name == WIRES_ENTRY)
+        .expect("its wires");
+    let mut doc: serde_json::Value = serde_json::from_slice(wires).expect("json");
+    let mode = doc["modes"]
+        .as_array_mut()
+        .expect("modes")
+        .iter_mut()
+        .find(|m| m["name"] == "Default")
+        .expect("the Default mode");
+    mode["inputs"].as_array_mut().expect("inputs").push(
+        "<input><device-id>97b77b40-07d8-11f0-8028-444553540000</device-id><input-type>button\
+         </input-type><mode>Default</mode><input-id>9</input-id><action-configuration>\
+         <root-action>eeeeeeee-0000-4000-8000-000000000001</root-action><behavior>button\
+         </behavior></action-configuration></input>"
+            .into(),
+    );
+    let actions = doc["actions"].as_array_mut().expect("actions");
+    actions.push(
+        "<action id=\"bbbbbbbb-0000-4000-8000-00000000000a\"><property type=\"string\"><name>\
+         action-label</name><value>x</value></property><property type=\"activation-mode\"><name>\
+         activation-mode</name><value>both</value></property></action>"
+            .into(),
+    );
+    actions.push(
+        "<action id=\"eeeeeeee-0000-4000-8000-000000000001\" type=\"root\"><actions><action-id>\
+         bbbbbbbb-0000-4000-8000-00000000000a</action-id></actions><property type=\"string\">\
+         <name>action-label</name><value/></property><property type=\"activation-mode\"><name>\
+         activation-mode</name><value>disallowed</value></property></action>"
+            .into(),
+    );
+    *wires = serde_json::to_vec_pretty(&doc).expect("json");
+    pack.write().expect("written")
+}
+
+/// H9 (lead 2026-12-24, second commit), 16 S296: the read-back opens the profile inside a
+/// converted pack with the profile reader too; a pack whose profile wouldn't open is refused like
+/// a profile: not swapped in, its original byte for byte in its place, listed with the reason.
+#[test]
+fn a_pack_whose_profile_the_program_wont_open_is_not_swapped_in() {
+    let dir = Dir::new();
+    let data = DataFolders::new(dir.0.join("home"), None);
+    let library = data.library_dir();
+    let setup = serde_json::json!({
+        "format": 1,
+        "devices": [{"key": "dev-1", "name": "Left stick", "setups": [
+            {"key": "set-1", "name": "Before Copy", "origin": "autosave", "file": "Left stick/a.gmap"}
+        ]}],
+    });
+    write(&library.join("library.json"), &setup.to_string());
+    std::fs::create_dir_all(library.join("Left stick")).expect("folder");
+    let at = library.join("Left stick").join("a.gmap");
+    let before = pack_with_an_action_with_no_type();
+    std::fs::write(&at, &before).expect("written");
+    let ports = TestPorts::default();
+    let plan = scan(&data, &ports);
+    assert_eq!(plan.configurations.len(), 1, "the pack is listed");
+    let out = dir.0.join("Documents");
+    std::fs::create_dir_all(&out).expect("folder");
+    let report = run(&plan, &out.join("old layout.zip"), &ports, &|_| {});
+    assert!(report.converted.is_empty(), "{report:?}");
+    let (_, why) = report.failed.first().expect("listed as failed");
+    assert!(
+        why.contains("Incomplete library action specification"),
+        "the reader's reason: {why}"
+    );
+    assert_eq!(std::fs::read(&at).expect("in its place"), before);
+    assert!(part_files(&library).is_empty());
+}
+
 /// E-2, 16 S291: every part file, the zip's too, is flushed to the disk before it is renamed.
 #[test]
 fn every_part_file_is_flushed_before_its_rename() {
@@ -734,6 +811,39 @@ fn delete_old_files_checks_each_converted_file_first() {
     std::fs::remove_file(&good).expect("removed");
     assert!(delete_old(&report, &ports).is_err(), "a missing file too");
     assert!(ports.trashed.borrow().is_empty());
+}
+
+/// H9 (lead 2026-12-24, second commit), 16 S299: Delete Old Files' re-check runs the program's
+/// own reader on each converted file before its original goes: a converted file that still
+/// passes the S292 check but wouldn't open (here its Startup Mode taken out) keeps its original,
+/// with the reader's reason. An original goes only when its converted file opens.
+#[test]
+fn delete_old_files_keeps_the_original_of_a_converted_file_that_wont_open() {
+    let world = World::new();
+    let ports = TestPorts::default();
+    let plan = scan(&world.data, &ports);
+    let (report, _) = world.run(&plan, &ports);
+    let good = world.data.profiles_dir().join("good.xml");
+    let converted = read(&good);
+    let wont_open = converted.replacen("<startup-mode>Last Active</startup-mode>", "", 1);
+    assert_ne!(wont_open, converted, "the Startup Mode is taken out");
+    std::fs::write(&good, &wont_open).expect("written");
+    let why = delete_old(&report, &ports).expect_err("not sent");
+    assert!(why.contains("good.xml"), "{why}");
+    assert!(
+        why.contains("Element settings has no subelement with name startup-mode"),
+        "the reader's reason: {why}"
+    );
+    assert!(ports.trashed.borrow().is_empty(), "nothing went to the bin");
+    let kept = world
+        .root
+        .join(OLD_FOLDER)
+        .join("profiles")
+        .join("good.xml");
+    assert_eq!(read(&kept), good_profile(), "the original is still there");
+    std::fs::write(&good, &converted).expect("put back");
+    delete_old(&report, &ports).expect("sent once it opens");
+    assert_eq!(ports.trashed.borrow().len(), 1);
 }
 
 /// E-8, 16 S280: a converted profile renamed or deleted after the run doesn't bring its

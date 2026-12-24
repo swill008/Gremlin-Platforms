@@ -21,7 +21,9 @@ use super::originals_zip::{self, part_path};
 use super::plan::{store_copies, stored_copies};
 use super::{ids_from, ConvertPlan, ConvertPorts, KeptByHand, PlanItem, Unused, OLD_FOLDER};
 use crate::device_zip::{GMAP_JSON, WIRES_ENTRY};
-use crate::profile_model::{LoadContext, ProfileModel};
+use crate::profile_model::actions::et_tostring;
+use crate::profile_model::{settings, LoadContext, ProfileModel, Settings};
+use crate::profile_xml::{self, Node};
 use crate::stores::{ModuleFile, PackMembers, RecoveryCopy, GMAP_VERSION};
 
 /// ONE-TIME (OT-8): the file being done, "n of m" (16 S294).
@@ -172,8 +174,9 @@ fn check(carrier: Carrier, old: &[u8], new: &[u8]) -> Result<(), String> {
 /// H9 (Q3), 16 S296: the program's own reader opens the converted file read back, as the program
 /// opens that kind of file: a profile as Open does ([`ProfileModel::load_python`]), a recovery
 /// copy's profile as Restore does, a pack with the device-file reader
-/// ([`readable_pack`](crate::library_build::readable_pack)). OSC's file is read by its own reader
-/// in [`check`] already. `Err` is the reader's reason.
+/// ([`readable_pack`](crate::library_build::readable_pack)) and then the profile inside it with
+/// the profile reader (the lead, 2026-12-24). OSC's file is read by its own reader in [`check`]
+/// already. `Err` is the reader's reason.
 fn opens(carrier: Carrier, new: &[u8]) -> Result<(), String> {
     let refused = |e: &dyn std::fmt::Display| format!("The converted file can't be read: {e}");
     let profile = |text: &str| {
@@ -187,13 +190,32 @@ fn opens(carrier: Carrier, new: &[u8]) -> Result<(), String> {
             let copy = RecoveryCopy::read(&text_of(new)?).map_err(|e| refused(&e))?;
             profile(&copy.xml)
         }
-        Carrier::Pack => crate::library_build::readable_pack(new).map_err(|e| refused(&e)),
+        Carrier::Pack => {
+            crate::library_build::readable_pack(new).map_err(|e| refused(&e))?;
+            profile(&pack_profile(new)?)
+        }
         Carrier::Osc => Ok(()),
     }
 }
 
+/// The profile inside a pack: its wires' inputs and boxes (the root the check reads) as a
+/// version 17 profile, with the settings a new profile has, as a pack carries none.
+fn pack_profile(pack: &[u8]) -> Result<String, String> {
+    let (wires, _) = wires_of(pack)?;
+    let mut root = wires_root(&wires).map_err(|e| e.to_string())?;
+    root.attributes.push((
+        "version".to_owned(),
+        profile_xml::CURRENT_VERSION.to_string(),
+    ));
+    let settings = Settings::default().to_element(settings::FALLBACK_MACRO_DELAY);
+    root.children.push(Node::Element(settings));
+    Ok(et_tostring(&root))
+}
+
 /// ONE-TIME (OT-8): the check of a converted file against its original (16 S292), the kind of
-/// file told by the original: Delete Old Files runs it again first (box review E-2).
+/// file told by the original, then the program's own reader on the converted file (H9): Delete
+/// Old Files runs it again first, so an original goes only when its converted file opens (box
+/// review E-2; the lead, 2026-12-24).
 pub(super) fn check_again(old: &[u8], new: &[u8]) -> Result<(), String> {
     let carrier = if is_old_layout_pack(old) {
         Carrier::Pack
@@ -207,7 +229,8 @@ pub(super) fn check_again(old: &[u8], new: &[u8]) -> Result<(), String> {
             Carrier::Osc
         }
     };
-    check(carrier, old, new)
+    check(carrier, old, new)?;
+    opens(carrier, new)
 }
 
 /// Writes the converted bytes as a part file, flushes it to the disk (box review E-2), reads it
