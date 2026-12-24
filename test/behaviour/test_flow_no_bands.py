@@ -208,7 +208,9 @@ def chart(ui: Ui, title: str) -> dict[str, Any]:
     """The chart JSON. NOT YET BUILT (box/flowread): `window.read` on the Binding
     Flow Editor answers one `flowEditor` key with it (the user, question 35 a); the
     one seam, the same in the mode-filter test file."""
-    return ui.call("window.read", window=title)["flowEditor"]
+    answer = ui.call("window.read", window=title)
+    assert "flowEditor" in answer, f"no flowEditor chart in the read: {list(answer)}"
+    return answer["flowEditor"]
 
 
 Rect = tuple[int, int, int, int]  # world x, y, width, height
@@ -269,12 +271,12 @@ def snap_up(value: int, grid: int) -> int:
 def snapped(ui: Ui, title: str, *, on: bool, size: int = 8) -> Iterator[None]:
     """Snap to Grid on or off with a grid size, then back to the default (on, 8)."""
     ui.act(title, "flowEditor.snap.grid", on=on)  # NOT YET MERGED: box/grid
-    ui.act(title, "flowEditor.grid.size", size=size)  # NOT YET MERGED: box/grid
+    ui.act(title, "flowEditor.grid.size", size=str(size))  # NOT YET MERGED: box/grid
     try:
         yield
     finally:
         ui.act(title, "flowEditor.snap.grid", on=True)
-        ui.act(title, "flowEditor.grid.size", size=8)
+        ui.act(title, "flowEditor.grid.size", size="8")
 
 
 def move_to(ui: Ui, title: str, start: str, x: int, y: int) -> None:
@@ -452,7 +454,8 @@ def test_a_drop_on_empty_map_joins_the_status_bars_mode(
     dropped = ui.act(title, "flowEditor.box.add", kind="map-to-vjoy", x=40, y=40)
     assert dropped["ran"] is True, dropped
     got = need(program, "profile.get", part="xml")
-    # The key is assumed: 13 S68 says "the text a Save would write", no key named.
+    # The key is assumed: 13 S68 says "the text a Save would write", no key named. The
+    # <lane> count also assumes profile.get gives the unsaved model text (unconfirmed).
     text = str(got.get("xml", got)) if isinstance(got, dict) else str(got)
     lanes = re.findall(r"<lane\b[^>]*>", text)
     assert len(lanes) == 1, lanes
