@@ -318,7 +318,7 @@ impl<'a> Actions<'a> {
         let mut parts = vec![after];
         let beside: Vec<BoxConnection> = start
             .into_iter()
-            .filter(|c| !into_first(*c))
+            .filter(|c| !into_first(c))
             .cloned()
             .collect();
         if !beside.is_empty() {
@@ -786,12 +786,7 @@ mod tests {
             boxed("n", "0.4", None, &[("k1", OUT, "a")]),
             boxed("a", "0.1", None, &[]),
         ];
-        let one_curve = curved(
-            &lone,
-            &start("s", &[("c", "n")]),
-            &shape(&lone[0], None),
-            false,
-        );
+        let one_curve = curved(&lone, &start("s", &[("c", "n")]), &shape(&lone[0], None));
         assert_eq!(read(&both_to_a), one_curve);
     }
 }
