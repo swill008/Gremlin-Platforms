@@ -400,7 +400,7 @@
    "feedback": [
     [
      2,
-     "Mode 'Gone' no longer exists. Pick another mode."
+     "Mode 'Gone' isn't in this profile. Make it in Manage Modes or pick another mode."
     ]
    ]
   },
@@ -416,7 +416,7 @@
    "feedback": [
     [
      2,
-     "Mode 'Gone', 'Lost & found' no longer exists. Pick another mode."
+     "Mode 'Gone', 'Lost & found' isn't in this profile. Make it in Manage Modes or pick another mode."
     ]
    ]
   },
