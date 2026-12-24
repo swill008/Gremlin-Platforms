@@ -448,6 +448,13 @@ flowEditor.box.ok
 flowEditor.box.set.activateOnPress
 flowEditor.box.set.activateOnRelease
 flowEditor.box.set.label
+flowEditor.box.value.cancel
+flowEditor.box.value.check
+flowEditor.box.value.choices
+flowEditor.box.value.edit
+flowEditor.box.value.set
+flowEditor.boxes.edit
+flowEditor.boxes.set
 flowEditor.connection.add
 flowEditor.connection.delete
 flowEditor.connection.fromSetup
