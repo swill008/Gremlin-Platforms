@@ -36,7 +36,8 @@ pub const INTERVAL: Duration = Duration::from_secs(60);
 
 /// The file calls recovery copies need, over their folder.
 pub trait RecoveryFs: Send + Sync {
-    fn read(&self, path: &Path) -> io::Result<String>;
+    /// The file's bytes (the reader takes a BOM and bytes that aren't UTF-8, R1).
+    fn read_bytes(&self, path: &Path) -> io::Result<Vec<u8>>;
     /// Writes `text`, making the folder first; a half-written file never shows under `path`
     /// (write a `.tmp` file, then replace).
     fn write_atomic(&self, path: &Path, text: &str) -> io::Result<()>;
@@ -50,8 +51,8 @@ pub trait RecoveryFs: Send + Sync {
 pub struct StdFs;
 
 impl RecoveryFs for StdFs {
-    fn read(&self, path: &Path) -> io::Result<String> {
-        std::fs::read_to_string(path)
+    fn read_bytes(&self, path: &Path) -> io::Result<Vec<u8>> {
+        std::fs::read(path)
     }
 
     /// Through the one shared save (01 S242), on the program clock.
@@ -81,6 +82,10 @@ pub struct Offer {
     pub name: String,
     /// When the copy was kept (local time, "YYYY-MM-DDTHH:MM:SS"); may be empty.
     pub saved_at: String,
+    /// What the offer says about the copy before it is restored: the shared sentence
+    /// ([`crate::error::CHARACTERS_REPLACED_SENTENCE`]) when a byte that isn't UTF-8 was
+    /// replaced to read it (R1); None when it read cleanly.
+    pub warning: Option<String>,
 }
 
 /// A copy read back for Restore. The caller builds the profile from `xml` (as opened from
@@ -274,10 +279,14 @@ impl ProfileRecovery {
 
     // --- offering --------------------------------------------------------------
 
-    /// The copy's `(savedAt, xml)`; None when there is none or it is damaged (not JSON, not
-    /// an object, no `xml` string).
-    fn read(&self, path: Option<&str>) -> Option<(String, String)> {
-        let text = self.fs.read(&self.file_for(path)).ok()?;
+    /// The copy's `(savedAt, xml)` and whether a byte that isn't UTF-8 had to be replaced to
+    /// read it; None when there is none or it is damaged (not JSON, not an object, no `xml`
+    /// string). A BOM in front is read past (R1).
+    fn read(&self, path: Option<&str>) -> Option<(String, String, bool)> {
+        let data = self.fs.read_bytes(&self.file_for(path)).ok()?;
+        let data = data.strip_prefix(b"\xEF\xBB\xBF").unwrap_or(&data);
+        let text = String::from_utf8_lossy(data);
+        let replaced = matches!(text, std::borrow::Cow::Owned(_));
         let Value::Object(doc) = crate::pyjson::parse(&text).ok()? else {
             return None;
         };
@@ -287,7 +296,7 @@ impl ProfileRecovery {
             .and_then(Value::as_str)
             .unwrap_or("")
             .to_string();
-        Some((saved_at, xml))
+        Some((saved_at, xml, replaced))
     }
 
     /// The copy kept for this profile path, or None. A copy this session wrote is no crash's
@@ -296,7 +305,7 @@ impl ProfileRecovery {
         if self.written.contains_key(&self.file_for(path)) {
             return None;
         }
-        let (saved_at, _) = self.read(path)?;
+        let (saved_at, _, replaced) = self.read(path)?;
         let where_ = path.unwrap_or("");
         let name = if where_.is_empty() {
             "Untitled".to_string()
@@ -307,6 +316,7 @@ impl ProfileRecovery {
             path: where_.to_string(),
             name,
             saved_at,
+            warning: replaced.then(|| crate::error::CHARACTERS_REPLACED_SENTENCE.to_owned()),
         })
     }
 
@@ -337,7 +347,7 @@ impl ProfileRecovery {
         current_snapshot: Option<&str>,
         build: impl FnOnce(&Restored, &Path) -> Option<T>,
     ) -> Option<T> {
-        let (_, xml) = self.read(path)?;
+        let (_, xml, _) = self.read(path)?;
         let target = self.file_for(path);
         let scratch = target.with_extension("restoring.xml");
         let same = self.key_of(current_path) == self.key_of(path);
@@ -470,12 +480,20 @@ mod tests {
 
     #[derive(Clone, Default)]
     struct MemFs {
-        files: Arc<Mutex<HashMap<PathBuf, String>>>,
+        files: Arc<Mutex<HashMap<PathBuf, Vec<u8>>>>,
         fail_writes: Arc<AtomicBool>,
     }
 
-    impl RecoveryFs for MemFs {
+    impl MemFs {
+        /// The file as text (the tests' files are UTF-8).
         fn read(&self, path: &Path) -> io::Result<String> {
+            self.read_bytes(path)
+                .map(|data| String::from_utf8_lossy(&data).into_owned())
+        }
+    }
+
+    impl RecoveryFs for MemFs {
+        fn read_bytes(&self, path: &Path) -> io::Result<Vec<u8>> {
             lock(&self.files)
                 .get(path)
                 .cloned()
@@ -485,7 +503,7 @@ mod tests {
             if self.fail_writes.load(Ordering::SeqCst) {
                 return Err(io::Error::from(io::ErrorKind::PermissionDenied));
             }
-            lock(&self.files).insert(path.to_path_buf(), text.to_string());
+            lock(&self.files).insert(path.to_path_buf(), text.as_bytes().to_vec());
             Ok(())
         }
         fn remove(&self, path: &Path) -> io::Result<()> {
@@ -887,4 +905,7 @@ mod tests {
         assert!(fs.read(&file).unwrap().contains("edit 2"));
         assert_eq!(clock.timers(), 0);
     }
+
+    /// The damaged-file study's recovery copy faults (Q3b R1, R2).
+    mod damaged;
 }
