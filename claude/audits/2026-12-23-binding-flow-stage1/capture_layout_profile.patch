@@ -1,0 +1,45 @@
+# ONE-TIME capture edit (job 69, checkpoint C): never committed to the test; with GOLDEN_CAPTURE=<file> the replay
+# writes each step's answer and profile text instead of comparing; the U1 a) check then took only the layout parts.
+diff --git a/native/crates/ui/src/backends/layout_profile/tests.rs b/native/crates/ui/src/backends/layout_profile/tests.rs
+index 231c2e864..0418ce371 100644
+--- a/native/crates/ui/src/backends/layout_profile/tests.rs
++++ b/native/crates/ui/src/backends/layout_profile/tests.rs
+@@ -130,6 +130,8 @@ fn call(layout: &mut RustLayoutProfile, name: &str, args: &[Value]) -> Result<Va
+ fn every_call_gives_the_saved_answer_and_profile() {
+     let golden: Value = serde_json::from_str(GOLDEN).unwrap();
+     let mut calls = 0;
++    let capture = std::env::var("GOLDEN_CAPTURE").ok();
++    let mut cap: Vec<Value> = Vec::new();
+     for run in golden["runs"].as_array().unwrap() {
+         let name = run["name"].as_str().unwrap();
+         let world = match run["profile"].as_str() {
+@@ -143,6 +145,19 @@ fn every_call_gives_the_saved_answer_and_profile() {
+             let at = format!("{name} step {n}: {} {}", step["call"], step["args"]);
+             let args = step["args"].as_array().unwrap();
+             let got = call(&mut layout, step["call"].as_str().unwrap(), args);
++            if capture.is_some() {
++                let mut rec = serde_json::Map::new();
++                rec.insert("run".into(), json!(name));
++                rec.insert("n".into(), json!(n));
++                match &got {
++                    Ok(answer) => rec.insert("result".into(), answer.clone()),
++                    Err(e) => rec.insert("raise".into(), raised(e)),
++                };
++                rec.insert("xml".into(), json!(world.xml()));
++                cap.push(Value::Object(rec));
++                calls += 1;
++                continue;
++            }
+             match (&got, step.get("raise")) {
+                 (Ok(answer), None) => assert_eq!(answer, &step["result"], "{at}: answer"),
+                 (Err(e), Some(want)) => assert_eq!(&raised(e), want, "{at}: raise"),
+@@ -163,6 +178,9 @@ fn every_call_gives_the_saved_answer_and_profile() {
+             calls += 1;
+         }
+     }
++    if let Some(path) = capture {
++        std::fs::write(path, serde_json::to_string(&cap).unwrap()).unwrap();
++    }
+     assert!(calls > 150, "{calls} calls");
+ }
+ 
