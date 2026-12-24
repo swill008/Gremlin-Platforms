@@ -8,6 +8,7 @@
 use std::collections::{BTreeSet, HashMap, HashSet};
 use std::sync::Arc;
 
+use gremlin_actions::action_feedback::unknown_note;
 use gremlin_actions::condition::mode_test;
 use gremlin_core::action_registry;
 use gremlin_core::binding_summary::{self, gates_in};
@@ -1016,6 +1017,9 @@ fn box_json(p: BoxParts) -> Value {
     // A box whose settings can't be read runs nothing (16 S5): that is the box's problem.
     if health::boxes::is_unreadable(p.model, p.action) {
         entry["mark"] = json!({"kind": "error", "text": health::boxes::UNREADABLE_WHY});
+    } else if action_registry::get(kind).is_none() {
+        // A kind this program doesn't have is kept as written and runs nothing (16 S5).
+        entry["mark"] = json!({"kind": "error", "text": unknown_note(kind)});
     } else if let Some(text) = cant_send.or_else(missing) {
         entry["mark"] = json!({"kind": "error", "text": text});
     } else if p.looped {
@@ -1106,3 +1110,5 @@ mod tests;
 mod tests_loop;
 #[cfg(test)]
 mod tests_modes;
+#[cfg(test)]
+mod tests_unknown;

@@ -100,7 +100,8 @@ Item {
     property real coveredLeft: 0
     property real coveredRight: 0
     // A panel that closes gives its room back: the scroll comes back inside the chart.
-    onCoveredRightChanged: if (_ready) _scrollTo(_view.contentX, _view.contentY)
+    onCoveredRightChanged: if (_ready) _coverChanged()
+    onCoveredLeftChanged: if (_ready) _coverChanged()
     property bool _ready: false
     property var _pressHit: null
     property bool _pressAdd: false
@@ -272,8 +273,32 @@ Item {
 
     // The view's place, kept inside the world as it is drawn at this zoom.
     function _scrollTo(x, y) {
-        _view.contentX = Wld.clampPlace(x, _spanW(zoom) * zoom + coveredRight, _view.width)
+        _view.contentX = _clampAcross(x)
         _view.contentY = Wld.clampPlace(y, _spanH(zoom) * zoom, _view.height)
+    }
+
+    // The place across kept inside the world. An open unpinned panel over the left edge makes
+    // room for the view to go that far left of the world's start, so the chart's first boxes can
+    // be brought out from under it (16 S105); a closed panel gives it back.
+    function _clampAcross(x) {
+        return Wld.clampPlace(x + coveredLeft, _spanW(zoom) * zoom + coveredRight + coveredLeft, _view.width)
+               - coveredLeft
+    }
+
+    // A panel opened, closed or resized over the chart: the scroll comes back inside the world,
+    // and a found path that has gone under the panel comes out from under it (16 S105).
+    function _coverChanged() {
+        _scrollTo(_view.contentX, _view.contentY)
+        var r = Zoom.bounds(foundPaths)
+        if (!r)
+            return
+        var from = r.x * zoom
+        var to = (r.x + r.w) * zoom
+        var under = (coveredLeft > 0 && from < _view.contentX + coveredLeft && to > _view.contentX)
+                 || (coveredRight > 0 && to > _view.contentX + _view.width - coveredRight
+                     && from < _view.contentX + _view.width)
+        if (under)
+            Qt.callLater(_showFound)
     }
 
     // ---- reads for the bands -------------------------------------------------
@@ -637,7 +662,7 @@ Item {
         var steps = -(wheel.angleDelta.y || wheel.angleDelta.x) / 120
         var by = steps * layout.box.h
         if ((wheel.modifiers & Qt.ShiftModifier) || sideways) {
-            _view.contentX = Math.max(0, Math.min(_view.contentWidth - _view.width, _view.contentX + by * zoom))
+            _view.contentX = _clampAcross(_view.contentX + by * zoom)
             return
         }
         _view.contentY = Math.max(0, Math.min(_view.contentHeight - _view.height, _view.contentY + by * zoom))
@@ -880,7 +905,7 @@ Item {
         onPositionChanged: function(mouse) {
             if (!pressed)
                 return
-            _view.contentX = Wld.panned(grabX, startX, mouse.x, _view.contentWidth, _view.width)
+            _view.contentX = _canvas._clampAcross(grabX - (mouse.x - startX))
             _view.contentY = Wld.panned(grabY, startY, mouse.y, _view.contentHeight, _view.height)
         }
     }
