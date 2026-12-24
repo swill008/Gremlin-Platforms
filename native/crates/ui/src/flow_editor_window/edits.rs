@@ -506,10 +506,11 @@ impl FlowEditor {
             } else {
                 None
             };
+            // The box lives in the band the point is in, at that point (D-16-WORLD-CANVAS).
             return placed
-                .map(|(lane, place)| Target::Lane {
+                .map(|lane| Target::Lane {
                     lane,
-                    place: Some(place),
+                    place: Some(Place { x, y }),
                 })
                 .ok_or_else(|| Refusal(NOT_ON_A_ROW.to_owned()));
         }
@@ -715,9 +716,10 @@ impl FlowEditor {
     // ---- bindings (16 S21, S63; 13 S172; USER 6 a) ------------------------------------------
 
     /// `flowEditor.control.place {device, control, x, y}` (16 S63, D-16-FREE-CONTROL): a control
-    /// dragged from the Setup tree onto empty chart at the drawn point (x, y). With a binding in
-    /// that lane's mode it shows the control, as picking it does; else its free control box goes
-    /// there, one step "Place <control>". A point the chart can't place is refused.
+    /// dragged from the Setup tree onto empty chart at the point (x, y) of the world plane. With
+    /// a binding in the mode of the band there it shows the control, as picking it does; else its
+    /// free control box goes there, in that mode, one step "Place <control>". A point the chart
+    /// can't place is refused.
     pub fn place_control(&mut self, device: &str, control: &str, x: i32, y: i32) -> String {
         let Some((input_type, id)) = parse_control(control) else {
             return self.refuse(format!("No control {control}."));
@@ -728,15 +730,10 @@ impl FlowEditor {
         let lane = (x >= 0 && y >= 0)
             .then(|| chart::band_at(&laid, Place { x, y }))
             .flatten()
-            .map(|(lane, _)| lane.mode);
+            .map(|lane| lane.mode);
         let Some(mode) = lane else {
             return self.refuse(NOT_ON_A_ROW.to_owned());
         };
-        let top = laid
-            .lanes
-            .iter()
-            .find(|lane| lane.mode == mode)
-            .map_or(0, |lane| lane.top);
         let key = InputKey::new(&normalize_uuid(device), input_type, id, &mode);
         if self
             .read(|m| !m.starts_of(&key).is_empty())
@@ -746,7 +743,7 @@ impl FlowEditor {
         }
         let known = self.known();
         let name = control_label(known.facts(), &key.device_id, input_type, id);
-        let place = Place { x, y: y - top };
+        let place = Place { x, y };
         answer(self.edit(StepKind::Wiring, &format!("Place {name}"), |m| {
             m.place_free_control(&key, place)
         }))
@@ -790,11 +787,10 @@ impl FlowEditor {
             format!("Add binding {control_name}")
         };
         // A free control box of the control becomes the binding where it is (16 S63,
-        // D-16-FREE-CONTROL): its place, from its lane's top, is turned into the new binding's.
+        // D-16-FREE-CONTROL): its place is the new binding's.
         let free_at = self
             .read(|m| m.free_control_of(&key).map(|f| f.place))
             .flatten();
-        let view = self.view.clone();
         let result = self.edit(StepKind::Wiring, &label, |m| {
             let start = m.add_start(&key, input_type)?;
             if !to.is_empty() {
@@ -809,22 +805,13 @@ impl FlowEditor {
                 first = Some(made);
             }
             if let Some(free) = free_at {
-                let (_, laid) = chart::lay_out(m, &view);
-                let band = laid.members.get(&start).map(|member| member.band_top);
-                let lane = laid.lanes.iter().find(|lane| lane.mode == key.mode);
-                if let (Some(band_top), Some(lane)) = (band, lane) {
-                    let place = Place {
-                        x: free.x,
-                        y: lane.top + free.y - band_top,
+                m.move_boxes(&[(start.as_str(), free)])?;
+                if let Some(made) = &first {
+                    let after = Place {
+                        x: free.x + (1 + GATES) * COLUMN,
+                        y: free.y,
                     };
-                    m.move_boxes(&[(start.as_str(), place)])?;
-                    if let Some(made) = &first {
-                        let after = Place {
-                            x: free.x + (1 + GATES) * COLUMN,
-                            y: place.y,
-                        };
-                        m.move_boxes(&[(made.as_str(), after)])?;
-                    }
+                    m.move_boxes(&[(made.as_str(), after)])?;
                 }
             }
             Ok(start)
@@ -878,8 +865,8 @@ impl FlowEditor {
     }
 
     /// Where a box inserted after `from` goes (D-16-MOVE-ANY; 16 S99): just right of it (of a
-    /// start's last drawn gate), the first row down that no drawn item covers, as a saved place
-    /// in `from`'s band. Nothing else moves. None when the chart doesn't draw `from`.
+    /// start's last drawn gate), the first row down that no drawn item covers, a point on the
+    /// world plane. Nothing else moves. None when the chart doesn't draw `from`.
     fn place_after(&self, from: &str) -> Option<Place> {
         self.with_chart(|c| {
             let gates = [flow::Gate::Claim, flow::Gate::Mode].map(|g| flow::gate_id(from, g));
@@ -906,11 +893,7 @@ impl FlowEditor {
                 }
                 at.y += ROW;
             }
-            let band_top = c.laid.members.get(from)?.band_top;
-            Some(Place {
-                x: at.x,
-                y: at.y - band_top,
-            })
+            Some(at)
         })
         .flatten()
     }

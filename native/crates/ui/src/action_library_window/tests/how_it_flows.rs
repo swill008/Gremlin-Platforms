@@ -138,6 +138,9 @@ fn saved_places_keep_their_shape_and_others_are_laid_out() {
     assert_eq!((x2 - x1, y2 - y1), (220, 60), "the shape is kept");
     assert_eq!(x1, i64::from(LEFT + (1 + GATES) * COLUMN));
     assert_eq!(c["openEnds"][0]["x"], LEFT);
+    // The topmost saved box is on the lane's first row, beside its open end (a saved place is a
+    // world point, D-16-WORLD-CANVAS).
+    assert_eq!(c["openEnds"][0]["y"], y1, "the open end sits on its box's row");
     let (x3, y3) = at("b3");
     assert!(
         (x3, y3) != (x1, y1) && (x3, y3) != (x2, y2),

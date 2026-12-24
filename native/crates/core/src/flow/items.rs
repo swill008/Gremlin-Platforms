@@ -4,8 +4,8 @@
 //! S96; D-16-MOVE-ANY): a binding's Mode and Claim gates and a mode lane's inherited chip. Each
 //! can be selected and moved like a box, and its place is saved: a gate's on its binding start
 //! (`<place gate="mode" x y>`, measured from the start's own place, so the gates follow their
-//! control box), the chip's with its lane (`<modes><place mode x y>`, measured from the chip's
-//! row). The one owner of their ids: every reader and writer of a selection, a move or a place
+//! control box), the chip's with its lane (`<modes><place mode x y>`, a point on the chart's
+//! world plane, D-16-WORLD-CANVAS). The one owner of their ids: every reader and writer of a selection, a move or a place
 //! goes through [`item_of`].
 //!
 //! A box's and a start's id is a uuid, so it never holds a `/`: a gate is `<start>/mode` or

@@ -16,7 +16,7 @@ use gremlin_actions::condition::mode_test;
 use gremlin_core::action_library::{NoteTarget, SavedFlow};
 use gremlin_core::action_registry;
 use gremlin_core::flow::{place_of, BoxConnection, BoxId, FlowGraph, Place, StartRef};
-use gremlin_core::flow_layout::{self, LayoutInput, Shown, BOX, COLUMN, GATES, LEFT};
+use gremlin_core::flow_layout::{self, LayoutInput, Shown, BOX, COLUMN, GATES, LANE_HEAD, LEFT};
 use gremlin_core::profile_model::box_name;
 use gremlin_core::usages::UsageFacts;
 use serde_json::{json, Value};
@@ -27,6 +27,9 @@ use crate::flow_editor_window::chart::lone_box_line;
 const LANE: &str = "flow";
 /// Where the leftmost saved box goes: the first box column after an open end's two gates.
 const FIRST_BOX_X: i32 = LEFT + (1 + GATES) * COLUMN;
+/// Where the topmost saved box goes: the one lane's first row, below its title (a saved place is
+/// a point on the layout's world plane, D-16-WORLD-CANVAS).
+const FIRST_BOX_Y: i32 = LANE_HEAD;
 
 /// The made-up start of open end `n`: an id no box of a kept flow has (A's ids are `b1..`).
 pub fn open_end_id(n: u32) -> String {
@@ -165,7 +168,7 @@ pub fn how_it_flows(flow: &SavedFlow, facts: &dyn UsageFacts) -> Value {
 }
 
 /// The boxes' saved places, moved as one so the leftmost is at [`FIRST_BOX_X`] and the topmost
-/// at 0 (their shape kept).
+/// at [`FIRST_BOX_Y`] (their shape kept).
 fn saved_places(flow: &SavedFlow) -> HashMap<BoxId, Place> {
     let saved: Vec<(BoxId, Place)> = flow
         .boxes
@@ -185,7 +188,7 @@ fn saved_places(flow: &SavedFlow) -> HashMap<BoxId, Place> {
                 id,
                 Place {
                     x: p.x.saturating_sub(min_x).saturating_add(FIRST_BOX_X),
-                    y: p.y.saturating_sub(min_y),
+                    y: p.y.saturating_sub(min_y).saturating_add(FIRST_BOX_Y),
                 },
             )
         })
