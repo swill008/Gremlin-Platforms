@@ -295,8 +295,10 @@ TestCase {
     function insideTheChart(where) {
         var world = find("flowCanvasWorld")
         var area = { x: 0, y: 0, w: win.canvas.chartWidth, h: win.canvas.stackHeight }
-        compare(find("flowCanvasView").contentWidth, area.w * win.canvas.zoom,
+        // The view scrolls as far as the chart and the margin past it (16 S338).
+        compare(find("flowCanvasView").contentWidth, win.canvas._spanW(win.canvas.zoom) * win.canvas.zoom,
                 where + ": the view scrolls as far as the chart")
+        verify(find("flowCanvasView").contentWidth >= area.w * win.canvas.zoom, where + ": the view reaches the chart")
         var frames = ["flowBoxNoteFrame", "flowGatePause", "flowFoundOutline"]
         var seen = 0
         walkAll(win.contentItem, function(item) {

@@ -48,7 +48,8 @@ ShortcutsWindow {
         { group: "Mouse", text: "Insert, Move Earlier, Move Later, Delete", keys: "Right-click" },
         { group: "Mouse", text: "Place a Plain action", keys: "Drag a row onto the chart" },
         { group: "Mouse", text: "Zoom at the pointer", keys: "Wheel" },
-        { group: "Mouse", text: "Scroll a lane, then the chart", keys: "Ctrl+wheel" },
-        { group: "Mouse", text: "Scroll across", keys: "Shift+wheel" }
+        { group: "Mouse", text: "Scroll up and down", keys: "Ctrl+wheel" },
+        { group: "Mouse", text: "Scroll across", keys: "Shift+wheel" },
+        { group: "Mouse", text: "Pan the chart", keys: "Middle-drag, or Space + left-drag" }
     ]
 }

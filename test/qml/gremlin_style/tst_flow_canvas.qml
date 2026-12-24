@@ -503,48 +503,53 @@ TestCase {
         verify(find("flowBox:s0") === null)
     }
 
-    // A small lane scroll or a resize step keeps the boxes already made
+    // A small scroll or a resize step keeps the boxes already made
     // (16 S103); before, each one made every box again.
-    function test_a_small_lane_scroll_or_resize_remakes_nothing() {
+    function test_a_small_scroll_or_resize_remakes_nothing() {
         win.ed.chartJson = bigChart()
+        var view = find("flowCanvasView")
         var box = find("flowBox:s2")
         var lane = find("flowLane:Default")
         verify(box !== null)
-        win.canvas.setLaneScroll(0, 40)
-        compare(win.canvas.scrollOf(0), 40)
+        view.contentY = 40
         verify(find("flowBox:s2") === box)
         win.height = 660
         verify(find("flowLane:Default") === lane)
         verify(find("flowBox:s2") === box)
         // Far away, what is made follows.
-        win.canvas.setLaneScroll(0, 20000)
+        view.contentY = 20000
         verify(find("flowBox:s2") === null)
     }
 
     // A new view (status_json.shown) brings each lane's first binding into view (2.3).
     function test_a_new_view_brings_its_bindings_into_view() {
         win.ed.chartJson = bigChart()
-        win.canvas.setLaneScroll(0, 20000)
+        var view = find("flowCanvasView")
+        view.contentY = 20000
         verify(find("flowBox:s0") === null)
         win.ed.statusJson = JSON.stringify({ view: "View 100%", shown: "Showing: Stick · Button 1" })
         tryVerify(function() { return find("flowBox:s0") !== null })
-        compare(win.canvas.scrollOf(0), 0)
+        compare(view.contentY, 0)
     }
 
-    function test_a_scrolling_lane_says_how_many_are_shown() {
+    // 16 S104 is removed (D-16-WORLD-CANVAS): a band has no count of what it
+    // shows and no scroll of its own. Fails on the old code: a tall lane's title
+    // was the editor's "<n> shown" text and the lane had a scroll bar.
+    function test_a_band_title_is_its_own_with_no_count_and_no_scroll() {
+        compare(find("flowLaneTitle", find("flowLane:Default")).text, "Mode Default")
+        win.ed.chartJson = bigChart()
         compare(find("flowLaneTitle", find("flowLane:Default")).text, "Mode Default")
         compare(win.ed.titles.length, 0)
-        win.ed.chartJson = bigChart()
-        var text = find("flowLaneTitle", find("flowLane:Default")).text
-        var last = win.ed.titles[win.ed.titles.length - 1]
-        compare(last[0], "Default")
-        verify(last[1] > 0 && last[1] < 500, "shown " + last[1])
-        compare(text, "Mode Default · " + last[1] + " shown")
+        compare(find("flowLaneScroll"), null)
+        compare(win.canvas.scrollOf, undefined)
+        compare(win.canvas.setLaneScroll, undefined)
     }
 
-    function test_places_sent_undo_the_lanes_own_scroll() {
+    // The world is one plane: after a pan the places sent are world places
+    // (also true of the old code, whose lane scroll was undone; kept as a pin).
+    function test_places_sent_are_world_places_after_a_pan() {
         win.ed.chartJson = bigChart()
-        win.canvas.setLaneScroll(0, 800)
+        find("flowCanvasView").contentY = 800
         // x 700 is empty chart beside the boxes' columns.
         verify(win.canvas.dropAt("Map to vJoy", 700, 300))
         var ins = callsOf("flow.insert")
@@ -789,8 +794,7 @@ TestCase {
         var y0 = view.contentY
         wheel(Qt.ControlModifier, 0, -120)
         compare(callsOf("zoom").length, zooms)
-        verify(view.contentY > y0 || win.canvas.scrollOf(0) > 0,
-               "Ctrl+wheel scrolls down: " + view.contentY + " " + win.canvas.scrollOf(0) + " " + view.contentHeight + " " + view.height)
+        verify(view.contentY > y0, "Ctrl+wheel scrolls down: " + view.contentY + " " + view.contentHeight + " " + view.height)
         compare(view.contentX, x0)
         var y1 = view.contentY
         wheel(Qt.ShiftModifier, 0, -120)
@@ -860,5 +864,116 @@ TestCase {
         tryVerify(function() { return m.opened })
         compare(m.context.kind, "chart")
         m.close()
+    }
+
+    // ---- the world (16 S338, D-16-WORLD-CANVAS) --------------------------------
+
+    function zoomed200() {
+        win.ed.zoomPercent = 200
+        wait(50)
+        return find("flowCanvasView")
+    }
+
+    // A drag of the middle button anywhere pans the view with a closed hand and
+    // selects nothing. On the old code there was no pan area and no middle drag.
+    function test_a_middle_drag_pans_with_a_closed_hand_and_selects_nothing() {
+        var view = zoomed200()
+        var pan = find("flowCanvasPan")
+        verify(pan !== null, "the canvas has a pan area")
+        view.contentX = 300
+        view.contentY = 200
+        mousePress(pan, 400, 300, Qt.MiddleButton)
+        compare(pan.cursorShape, Qt.ClosedHandCursor)
+        mouseMove(pan, 350, 280, 0, Qt.MiddleButton)
+        mouseMove(pan, 300, 250, 0, Qt.MiddleButton)
+        compare(view.contentX, 400)
+        compare(view.contentY, 250)
+        mouseRelease(pan, 300, 250, Qt.MiddleButton)
+        compare(pan.cursorShape, Qt.ArrowCursor)
+        compare(win.calls.length, 0)
+    }
+
+    // Space + left-drag pans, with an open hand while Space is held; without
+    // Space a left-drag does not pan (it is a band). On the old code Space did
+    // nothing and a left-drag on empty chart only drew a band.
+    function test_space_and_a_left_drag_pans_with_an_open_hand() {
+        var view = zoomed200()
+        var pan = find("flowCanvasPan")
+        verify(pan !== null, "the canvas has a pan area")
+        win.canvas.forceActiveFocus()
+        view.contentX = 300
+        view.contentY = 200
+        compare(win.canvas.spaceHeld, false)
+        compare(pan.cursorShape, Qt.ArrowCursor)
+        keyPress(Qt.Key_Space)
+        compare(win.canvas.spaceHeld, true)
+        compare(pan.cursorShape, Qt.OpenHandCursor)
+        mousePress(pan, 400, 300, Qt.LeftButton)
+        compare(pan.cursorShape, Qt.ClosedHandCursor)
+        mouseMove(pan, 330, 260, 0, Qt.LeftButton)
+        mouseMove(pan, 300, 250, 0, Qt.LeftButton)
+        compare(view.contentX, 400)
+        compare(view.contentY, 250)
+        mouseRelease(pan, 300, 250, Qt.LeftButton)
+        keyRelease(Qt.Key_Space)
+        compare(win.canvas.spaceHeld, false)
+        compare(pan.cursorShape, Qt.ArrowCursor)
+        compare(win.calls.length, 0)
+        // Space let go: a left-drag on empty chart is a band again, no pan.
+        var m = mouse()
+        mousePress(m, 1500, 900)
+        mouseMove(m, 1400, 850, 0, Qt.LeftButton)
+        mouseRelease(m, 1400, 850)
+        compare(view.contentX, 400)
+        compare(callsOf("select.area").length, 1)
+    }
+
+    // The canvas reaches past the outermost item by a margin: at 200% the last
+    // box ends at 1184 and the world goes on 120 units past it across and 112
+    // below the chart's foot. On the old code the scroll range ended at the
+    // chart (2416 x 1040).
+    function test_the_scroll_range_reaches_past_the_outermost_item_by_a_margin() {
+        var view = zoomed200()
+        verify(view.contentWidth >= (1184 + 120) * 2, "across: " + view.contentWidth)
+        verify(view.contentHeight >= (520 + 112) * 2, "down: " + view.contentHeight)
+        // Every part of that room takes clicks: a band starts in the margin.
+        view.contentX = view.contentWidth - view.width
+        view.contentY = view.contentHeight - view.height
+        var m = mouse()
+        var x = view.contentWidth - 30
+        var y = view.contentHeight - 30
+        mousePress(m, x, y)
+        mouseMove(m, x - 200, y - 100, 0, Qt.LeftButton)
+        mouseRelease(m, x - 200, y - 100)
+        var areas = callsOf("select.area")
+        compare(areas.length, 1)
+        compare(areas[0].args.width, 100)
+        compare(areas[0].args.height, 50)
+        compare(areas[0].args.x, (x - 200) / 2)
+    }
+
+    // A right-click in the margin, past every item and the last lane, opens the
+    // chart's menu (a pin: the old canvas took right-clicks over its whole view too).
+    function test_a_right_click_in_the_margin_opens_the_chart_menu() {
+        var view = zoomed200()
+        win.ed.kinds = JSON.stringify({ quick: [{ tag: "tempo", name: "Tempo" }], groups: [] })
+        view.contentX = view.contentWidth - view.width
+        view.contentY = view.contentHeight - view.height
+        mouseClick(mouse(), view.contentWidth - 30, view.contentHeight - 30, Qt.RightButton)
+        tryVerify(function() { return win.canvas.menu.opened })
+        compare(win.canvas.menu.context.kind, "chart")
+        win.canvas.menu.close()
+    }
+
+    // 16 S104 is removed: Ctrl+wheel scrolls the canvas up and down only, also
+    // over a lane taller than the view. On the old code the lane scrolled and
+    // the canvas stayed.
+    function test_ctrl_wheel_scrolls_the_canvas_over_a_tall_lane() {
+        win.ed.chartJson = bigChart()
+        var view = find("flowCanvasView")
+        var y0 = view.contentY
+        wheel(Qt.ControlModifier, 0, -120)
+        verify(view.contentY > y0, "the canvas scrolled: " + view.contentY)
+        compare(find("flowLaneScroll"), null)
     }
 }

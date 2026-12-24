@@ -315,7 +315,7 @@ TestCase {
     function test_a_found_path_comes_into_view_outlined_at_35_percent() {
         win.ed.chartJson = chart(60, 4, false)
         win.ed.zoomPercent = 35
-        win.canvas.setLaneScroll(0, 100000)
+        win.canvas._scrollTo(0, 100000)
         verify(find("flowBox:s0_2") === null, "Button 3 starts out of view")
         win.ed.foundJson = JSON.stringify({ device: "dev", control: "button 3" })
         win.ed.found()
@@ -328,10 +328,12 @@ TestCase {
         verify(find("flowFoundOutline", path).visible)
     }
 
-    // 16 S105: "in every lane that has one".
+    // 16 S105: "in every lane that has one". The lanes are one world now (no
+    // scroll of their own), so both paths come into view together when they fit
+    // the view at the zoom: 30% here (at 35% the two are further apart than the view).
     function test_a_control_found_in_two_lanes_shows_both_paths() {
         win.ed.chartJson = chart(60, 4, false)
-        win.ed.zoomPercent = 35
+        win.ed.zoomPercent = 30
         win.ed.foundJson = JSON.stringify({ device: "dev", control: "button 40" })
         win.ed.found()
         tryVerify(function() { return find("flowFoundPath:s0_39") !== null && find("flowFoundPath:s1_0") !== null })
@@ -349,7 +351,6 @@ TestCase {
         win.ed.statusJson = JSON.stringify({ shown: "Showing: everything (1 device, 2 modes, 70 bindings)" })
         wait(50)
         compare(view().contentY, 0)
-        compare(win.canvas.scrollOf(0), 0)
         verify(wholeInView(find("flowLaneTitle", find("flowLane:Default"))))
         view().contentY = view().contentHeight - view().height
         verify(view().contentY > 100)
@@ -389,7 +390,7 @@ TestCase {
 
     function test_nothing_is_drawn_outside_the_view() {
         win.ed.chartJson = chart(60, 10, false)
-        win.canvas.setLaneScroll(0, 2000)
+        win.canvas._scrollTo(0, 2000)
         wait(50)
         // Made but out of view: rows above and below the lane's window.
         verify(find("flowGate:s0_20/mode") !== null)
@@ -397,7 +398,7 @@ TestCase {
         var bad = bandsClean(grabImage(win.contentItem))
         compare(bad, [], "drawn over the bands at 100%")
         win.ed.zoomPercent = 35
-        win.canvas.setLaneScroll(0, 2500)
+        win.canvas._scrollTo(0, 2500)
         wait(50)
         bad = bandsClean(grabImage(win.contentItem))
         compare(bad, [], "drawn over the bands at 35%")

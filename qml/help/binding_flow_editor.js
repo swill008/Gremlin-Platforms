@@ -266,7 +266,6 @@ function topics() {
                 + _good([
                     "The gates are read-only. They aren't saved in the profile and they aren't Undo steps.",
                     "A mode's own bindings for a control replace its parent's. For a control it has no bindings for, the parent's run.",
-                    "When a lane has more bindings than are drawn, its title says how many are shown, for example \"Mode Default · 12 of 74 bindings shown (the lane scrolls)\".",
                     "Switching modes stays allowed while the profile is running. The status bar and the Mode gates follow the current mode."
                 ]),
             related: ["binding-flow-editor-setup", "modes-modes", "binding-flow-editor-running"]
@@ -281,7 +280,7 @@ function topics() {
                     "Choose <b>Arrange › Tidy Everything</b> to lay out every box in the shown lanes, or <b>Tidy Selection</b> for the selected boxes.",
                     "Use the Align and Distribute commands on the <b>Arrange</b> menu to line boxes up.",
                     "Zoom with <b>View › Zoom In</b> and <b>Zoom Out</b>, from 10% to 400%. <b>Zoom to Fit</b> shows everything.",
-                    "The mouse wheel zooms at the pointer, as in the Device Mapping Editor. <b>Shift+wheel</b> scrolls across. <b>Ctrl+wheel</b> scrolls up and down, a tall lane first, then the chart."
+                    "The mouse wheel zooms at the pointer, as in the Device Mapping Editor. <b>Shift+wheel</b> scrolls across. <b>Ctrl+wheel</b> scrolls up and down. To pan, drag with the middle mouse button anywhere, or hold <b>Space</b> and drag with the left button; the pointer is a hand while you pan. The chart reaches past the outermost box, so you can drag a box into empty space."
                 ])
                 + _good([
                     "A box's place is saved on the box in the profile. It travels with the binding in an export, a Device Library configuration, a restore and a Device Pack.",

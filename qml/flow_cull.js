@@ -5,16 +5,13 @@
 .import "flow_hit.js" as Hit
 .import "flow_zoom.js" as Zoom
 
-// Which parts of the Binding Flow Editor's chart are made, and where each lane
-// is drawn (16 S103, S104). Pure: the chart (chart_json parsed), the lanes'
-// own scrolls and the view come in as arguments.
+// Which parts of the Binding Flow Editor's chart are made, and where each band
+// is (16 S103, S338). Pure: the chart (chart_json parsed) and the view come in
+// as arguments.
 //
-// Places: chart_json gives every place in chart units, lanes stacked by their
-// full heights (R4). On the canvas each lane is drawn at most as tall as the
-// chart's visible height less the next lane's title row (user question 15 a),
-// and scrolls on its own; "screen" places below are chart units of that drawn
-// stack (unzoomed). `chartY()` undoes a lane's scroll, so every x, y the canvas
-// sends is a drawn place in chart units again.
+// Places: chart_json gives every place in chart units, on one plane (the world,
+// flow_world.js): a band is a titled starting area behind its items, and an
+// item can be moved anywhere. A lane has no scroll of its own (16 S104 is gone).
 
 // chart_json's `layout` (flow_layout's constants); a chart with none draws
 // nothing, so no constant is copied here.
@@ -78,92 +75,37 @@ function firstBindings(chart) {
     return out
 }
 
-// Each lane's drawn frame: {index, mode, top, height (chart), screenTop,
-// drawnHeight, maxScroll}. viewH and titleRow are in chart units.
-function laneFrames(chart, viewH, titleRow) {
-    var lanes = chart.lanes
+// Each lane's band: {index, mode, top, height}, chart units.
+function laneFrames(chart) {
     var out = []
-    var screen = lanes.length ? lanes[0].top : 0
-    var cap = Math.max(titleRow * 2, viewH - titleRow)
-    for (var i = 0; i < lanes.length; i++) {
-        var l = lanes[i]
-        if (i > 0)
-            screen += Math.max(0, l.top - (lanes[i - 1].top + lanes[i - 1].height))
-        var drawn = Math.min(l.height, cap)
-        out.push({ index: i, mode: l.mode, top: l.top, height: l.height, screenTop: screen,
-                   drawnHeight: drawn, maxScroll: Math.max(0, l.height - drawn) })
-        screen += drawn
+    for (var i = 0; i < chart.lanes.length; i++) {
+        var l = chart.lanes[i]
+        out.push({ index: i, mode: l.mode, top: l.top, height: l.height })
     }
     return out
 }
 
-// The drawn stack's height: the lanes as drawn, plus the chart's foot.
+// The stack's height: the bands, plus the chart's foot.
 function stackHeight(chart, frames) {
     if (!frames.length)
         return chart.size.h
     var last = frames[frames.length - 1]
-    var foot = Math.max(0, chart.size.h - (last.top + last.height))
-    return last.screenTop + last.drawnHeight + foot
+    return Math.max(chart.size.h, last.top + last.height)
 }
 
-function scrollOf(scrolls, i) {
-    return (scrolls && scrolls[i]) || 0
-}
-
-function screenY(frame, scroll, chartY) {
-    return frame.screenTop + chartY - frame.top - scroll
-}
-
-function chartY(frame, scroll, sy) {
-    return frame.top + sy - frame.screenTop + scroll
-}
-
-// The lane whose drawn frame holds screen y `sy`, or -1.
-function laneAt(frames, sy) {
+// The band whose rectangle holds chart y `y`, or -1.
+function laneAt(frames, y) {
     for (var i = 0; i < frames.length; i++) {
         var f = frames[i]
-        if (sy >= f.screenTop && sy < f.screenTop + f.drawnHeight)
+        if (y >= f.top && y < f.top + f.height)
             return i
     }
     return -1
 }
 
-// A screen place as a drawn place (R4): {x, y, lane}; outside every lane the
-// place is the screen place (it belongs to no lane).
-function toDrawn(frames, scrolls, sx, sy) {
-    var i = laneAt(frames, sy)
-    if (i < 0)
-        return { x: sx, y: sy, lane: -1 }
-    return { x: sx, y: chartY(frames[i], scrollOf(scrolls, i), sy), lane: i }
-}
-
-// A lane's scroll kept inside its range.
-function clampScroll(frame, s) {
-    return Math.max(0, Math.min(frame.maxScroll, s))
-}
-
-// The scroll that shows chart y `y` (the top of something `h` tall) in its
-// lane, or the scroll it has when it is in view already: in the middle of the
-// lane's window, or from its top, under the lane's title row, when it is taller.
-function scrollToShow(frame, scroll, y, h, titleRow) {
-    var top = y - frame.top
-    if (top - titleRow >= scroll && top + h <= scroll + frame.drawnHeight)
-        return scroll
-    if (h + titleRow > frame.drawnHeight)
-        return clampScroll(frame, top - titleRow)
-    return clampScroll(frame, top - (frame.drawnHeight - h) / 2)
-}
-
-// How many of a lane's bindings are drawn in its window (16 S104).
-function shownBindings(lane, frame, scroll, layout) {
-    var n = 0
-    var list = lane.bindings || []
-    for (var i = 0; i < list.length; i++) {
-        var y = list[i].place.y - frame.top
-        if (y + layout.box.h > scroll && y < scroll + frame.drawnHeight)
-            n++
-    }
-    return n
+// A place and the band under it (a place outside every band has none): {x, y, lane}.
+function toDrawn(frames, x, y) {
+    return { x: x, y: y, lane: laneAt(frames, y) }
 }
 
 // Where a binding's last gate lets its connections out (the middle of its right
@@ -227,33 +169,6 @@ function _bounds(pts) {
     return { x: x0, y: y0, w: Math.max(1, x1 - x0), h: Math.max(1, y1 - y0) }
 }
 
-// Each lane's window cut to `view` (screen units), in chart units, or null
-// where the lane is out of view; `grow` adds that part of the lane's drawn
-// height above and below, so a small lane scroll stays inside it.
-function windows(frames, scrolls, view, grow) {
-    var out = []
-    for (var i = 0; i < frames.length; i++) {
-        var f = frames[i]
-        var y0 = Math.max(f.screenTop, view.y)
-        var y1 = Math.min(f.screenTop + f.drawnHeight, view.y + view.h)
-        var g = f.drawnHeight * (grow || 0)
-        out.push(y1 <= y0 ? null
-                 : { x: view.x, y: chartY(f, scrollOf(scrolls, i), y0) - g, w: view.w, h: y1 - y0 + 2 * g })
-    }
-    return out
-}
-
-// Whether every lane window of `now` is inside the grown one `made` was culled for.
-function windowsInside(now, made) {
-    if (!made || now.length !== made.length)
-        return false
-    for (var i = 0; i < now.length; i++) {
-        if (now[i] && !(made[i] && inside(now[i], made[i])))
-            return false
-    }
-    return true
-}
-
 // The gates of one binding as drawn: [{start, gate: "mode" | "claim" |
 // "folded", mode, text, state, pause, words, x, y, w, legX}] (16 S70-S72, S75,
 // S102; `legX`: where the short line into the gate starts, the right edge of
@@ -308,20 +223,18 @@ function chipOf(lane, layout) {
 }
 
 // What is made now (16 S103): per lane the nodes, gates and connections whose
-// place meets the lane's window (`rects`, windows()'s answer), in chart places,
-// so a lane's scroll inside its grown window remakes nothing: [{nodes, gates,
-// connections}].
-function visible(chart, all, rects, layout, chips) {
+// place meets `rect` (the grown view, chart units), wherever they were moved
+// to: [{nodes, gates, connections, chips}].
+function visible(chart, all, rect, layout, chips) {
     var lanes = []
-    for (var i = 0; i < rects.length; i++)
+    for (var i = 0; i < chart.lanes.length; i++)
         lanes.push({ nodes: [], gates: [], connections: [], chips: [] })
     var bw = layout.box.w
     var bh = layout.box.h
     var seen = {}
     for (var id in all) {
         var n = all[id]
-        var r = rects[n.lane]
-        if (r && Hit.intersects(r, { x: n.x, y: n.y, w: bw, h: bh })) {
+        if (lanes[n.lane] && Hit.intersects(rect, { x: n.x, y: n.y, w: bw, h: bh })) {
             lanes[n.lane].nodes.push(n)
             seen[id] = true
         }
@@ -331,12 +244,12 @@ function visible(chart, all, rects, layout, chips) {
         for (var j = 0; j < list.length; j++) {
             var gs = gatesOf(list[j], chart.lanes[li].mode, layout, chips)
             for (var g = 0; g < gs.length; g++) {
-                if (rects[li] && Hit.intersects(rects[li], { x: gs[g].x, y: gs[g].y, w: gs[g].w, h: bh }))
+                if (Hit.intersects(rect, { x: gs[g].x, y: gs[g].y, w: gs[g].w, h: bh }))
                     lanes[li].gates.push(gs[g])
             }
         }
         var chip = chipOf(chart.lanes[li], layout)
-        if (chip && lanes[li])
+        if (chip)
             lanes[li].chips.push(chip)
     }
     for (var k = 0; k < chart.connections.length; k++) {
@@ -346,17 +259,15 @@ function visible(chart, all, rects, layout, chips) {
         if (!from || !to || from.lane !== to.lane)
             continue
         var pts = pathOf(c, from, to, layout)
-        var lr = rects[from.lane]
-        if (lr && (seen[c.from] || seen[c.to] || Hit.intersects(lr, _bounds(pts))))
+        if (seen[c.from] || seen[c.to] || Hit.intersects(rect, _bounds(pts)))
             lanes[from.lane].connections.push({ id: c.id, c: c, pts: pts })
     }
     return lanes
 }
 
 // The connections that cross from one lane into another (a shared box, 16
-// S69), in screen places, each end in its own lane's drawn window: they follow
-// the lanes' scrolls, and there are few.
-function crossings(chart, all, frames, scrolls, view, layout) {
+// S69), in chart places: there are few.
+function crossings(chart, all, view, layout) {
     var cross = []
     for (var k = 0; view && k < chart.connections.length; k++) {
         var c = chart.connections[k]
@@ -364,24 +275,14 @@ function crossings(chart, all, frames, scrolls, view, layout) {
         var to = all[c.to]
         if (!from || !to || from.lane === to.lane)
             continue
-        var fs = frames[from.lane]
-        var ts = frames[to.lane]
-        if (!fs || !ts)
-            continue
         var pts = pathOf(c, from, to, layout)
-        var a = pts[0]
-        var b = pts[pts.length - 1]
-        var sa = { x: a.x, y: _clampY(fs, screenY(fs, scrollOf(scrolls, from.lane), a.y)) }
-        var sb = { x: b.x, y: _clampY(ts, screenY(ts, scrollOf(scrolls, to.lane), b.y)) }
+        var sa = pts[0]
+        var sb = pts[pts.length - 1]
         var line = [sa, { x: (sa.x + sb.x) / 2, y: sa.y }, { x: (sa.x + sb.x) / 2, y: sb.y }, sb]
         if (Hit.intersects(view, _bounds(line)))
             cross.push({ id: c.id, c: c, pts: line })
     }
     return cross
-}
-
-function _clampY(frame, y) {
-    return Math.max(frame.screenTop, Math.min(frame.screenTop + frame.drawnHeight, y))
 }
 
 // The view grown by half its size on every side: what is made stays made while
@@ -396,41 +297,42 @@ function inside(view, made) {
         && view.x + view.w <= made.x + made.w && view.y + view.h <= made.y + made.h
 }
 
-// What is under the point (wx, wy) of the drawn stack (chart units): an out
-// point, a box ("start", "pending" or "box"), a gate, a connection or empty
-// chart, each with the drawn place under the pointer as x, y (R4). `made` is
-// visible()'s answer and `crossed` crossings()'s; the point and line reach
-// are view pixels at `zoom`.
-function hitAt(made, crossed, frames, scrolls, layout, zoom, wx, wy) {
+// What is under the point (wx, wy) of the world (chart units): an out point, a
+// box ("start", "pending" or "box"), a gate, a connection or empty chart, each
+// with the place under the pointer as x, y and the band under it as `lane` (-1:
+// none). `made` is visible()'s answer and `crossed` crossings()'s; the point
+// and line reach are view pixels at `zoom`. An item is hit wherever it was
+// moved to, in a band or not.
+function hitAt(made, crossed, frames, layout, zoom, wx, wy) {
     var tol = 5 / zoom
-    var cross = Hit.connectionAt(crossed, wx, wy, tol)
     var li = laneAt(frames, wy)
-    if (li < 0) {
-        if (cross)
-            return { kind: "connection", connection: cross.id, lane: -1, x: wx, y: wy }
-        return { kind: "chart", lane: -1, x: wx, y: wy }
+    var cross = Hit.connectionAt(crossed, wx, wy, tol)
+    var L = { nodes: [], gates: [], connections: [], chips: [] }
+    for (var i = 0; i < made.length; i++) {
+        L.nodes = L.nodes.concat(made[i].nodes)
+        L.gates = L.gates.concat(made[i].gates)
+        L.connections = L.connections.concat(made[i].connections)
+        L.chips = L.chips.concat(made[i].chips || [])
     }
-    var cy = chartY(frames[li], scrollOf(scrolls, li), wy)
-    var L = made[li] || { nodes: [], gates: [], connections: [] }
-    var p = Hit.pointAt(L.nodes, wx, cy, layout, 8 / zoom)
+    var p = Hit.pointAt(L.nodes, wx, wy, layout, 8 / zoom)
     if (p)
-        return { kind: "point", node: p.node, point: p.point.name, lane: li, x: wx, y: cy }
-    var into = Hit.inPointAt(L.nodes, wx, cy, layout, 8 / zoom)
+        return { kind: "point", node: p.node, point: p.point.name, lane: li, x: wx, y: wy }
+    var into = Hit.inPointAt(L.nodes, wx, wy, layout, 8 / zoom)
     if (into)
-        return { kind: "inpoint", node: into, lane: li, x: wx, y: cy }
-    var n = Hit.nodeAt(L.nodes, wx, cy, layout)
+        return { kind: "inpoint", node: into, lane: li, x: wx, y: wy }
+    var n = Hit.nodeAt(L.nodes, wx, wy, layout)
     if (n)
-        return { kind: n.kind, node: n, lane: li, x: wx, y: cy }
-    var g = Hit.gateAt(L.gates, wx, cy, layout)
+        return { kind: n.kind, node: n, lane: li, x: wx, y: wy }
+    var g = Hit.gateAt(L.gates, wx, wy, layout)
     if (g)
-        return { kind: "gate", gate: g, lane: li, x: wx, y: cy }
-    var chip = Hit.chipAt(L.chips || [], wx, cy)
+        return { kind: "gate", gate: g, lane: li, x: wx, y: wy }
+    var chip = Hit.chipAt(L.chips, wx, wy)
     if (chip)
-        return { kind: "chip", chip: chip, lane: li, x: wx, y: cy }
-    var c = Hit.connectionAt(L.connections, wx, cy, tol) || cross
+        return { kind: "chip", chip: chip, lane: li, x: wx, y: wy }
+    var c = Hit.connectionAt(L.connections, wx, wy, tol) || cross
     if (c)
-        return { kind: "connection", connection: c.id, lane: li, x: wx, y: cy }
-    return { kind: "chart", lane: li, x: wx, y: cy }
+        return { kind: "connection", connection: c.id, lane: li, x: wx, y: wy }
+    return { kind: "chart", lane: li, x: wx, y: wy }
 }
 
 // The order number drawn on connection `c`: only when its point has two or
@@ -467,37 +369,15 @@ function pointLabelOf(all, c) {
     return ""
 }
 
-// The lane scrolls that show the boxes `ids` (16 S105), and the drawn rectangle
-// round them (null when none is drawn): {scrolls, rect}.
-function bringIntoView(all, frames, scrolls, ids, layout, titleRow) {
+// The drawn rectangle round the boxes `ids` (16 S105), or null when none is drawn.
+function bringIntoView(all, ids, layout) {
     var rects = []
     for (var i = 0; i < ids.length; i++) {
         var n = all[ids[i]]
         if (n)
-            rects.push({ lane: n.lane, x: n.x, y: n.y, w: layout.box.w, h: layout.box.h })
+            rects.push({ x: n.x, y: n.y, w: layout.box.w, h: layout.box.h })
     }
-    return bringRectsIntoView(frames, scrolls, rects, titleRow)
-}
-
-// The lane scrolls that show each rectangle `rects` ({lane, x, y, w, h}, chart
-// places) in its lane, whole or from its top (scrollToShow), and the drawn
-// rectangle round them (null when none is drawn): {scrolls, rect}.
-function bringRectsIntoView(frames, scrolls, rects, titleRow) {
-    var next = {}
-    for (var k in scrolls)
-        next[k] = scrolls[k]
-    var shown = []
-    for (var i = 0; i < rects.length; i++) {
-        var r = rects[i]
-        var f = frames[r.lane]
-        if (!f)
-            continue
-        next[r.lane] = scrollToShow(f, next[r.lane] || 0, r.y, r.h, titleRow)
-        var y = screenY(f, next[r.lane], r.y)
-        var bottom = Math.min(y + r.h, f.screenTop + f.drawnHeight)
-        shown.push({ x: r.x, y: y, w: r.w, h: Math.max(1, bottom - y) })
-    }
-    return { scrolls: next, rect: Zoom.bounds(shown) }
+    return Zoom.bounds(rects)
 }
 
 // The band under a row of boxes (16 S79, S105, S108, S109), in chart units
