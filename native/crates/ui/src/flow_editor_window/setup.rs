@@ -2,7 +2,7 @@
 
 //! The Setup panel (16 S62, S63; 13 S169): the tree of every device with its controls, the
 //! Keyboard's bound keys (USER 11 a), the Logical Device, the modes and the outputs, with the
-//! filters **All**, **Bound** and **Not bound** and the Find box; and the one reading of a
+//! filters **All**, **Bound** and **No actions** and the Find box; and the one reading of a
 //! control's text (R5): `"<InputType::name()> <profile file id>"`, a key's id `extended << 8 |
 //! scan code`, the device its `normalize_uuid` guid.
 

@@ -50,9 +50,9 @@ DRAFT, not approved: lines for the next release (the version is not decided yet;
 
 - **Claude's Gremlin tools.** A self-check, `python -m tools.gremlin_mcp.server --selftest`, and a tool for any call by name. New tools check that every window opens, sweep the UI scales and soak a test copy for hours. Others hunt flaky tests, read a diagnostics zip and read crash dump files.
 
-- **The Binding Flow Editor.** A new window shows a binding as boxes joined by connections: the control, its actions and its outputs. Open it with the new **Flow Editor** button on the toolbar or **Tools › Mapping › Binding Flow Editor**. You can also use **Edit in Flow Editor** on any binding row (or Enter, a double press of the mouse button or Ctrl+E). It has a **Setup** tree with a find box and the filters **All**, **Bound** and **No actions**. It also has a canvas with one lane for each mode, and a status bar. It opens as you left it and remembers its size, place and panels.
+- **The Binding Flow Editor.** A new window shows a binding as boxes joined by connections: the control, its actions and its outputs. Open it with the new **Flow Editor** button on the toolbar or **Tools › Mapping › Binding Flow Editor**. You can also use **Edit in Flow Editor** on any binding row (or Enter or Ctrl+E on the selected row). It has a **Setup** tree with a find box and the filters **All**, **Bound** and **No actions**. It also has a canvas with one lane for each mode, and a status bar. It opens as you left it and remembers its size, place and panels.
 
-- **Draw connections.** Drag from one box's point to another box to join them. A box with several connections coming in is one box with one memory. Several connections can leave one point, and they run in a numbered order that you can change with **Move Earlier** and **Move Later**. A connection that can't be made is refused with one line in the status bar saying why. Delete removes the chosen boxes and connections as one step, and the boxes after them stay.
+- **Draw connections.** Drag from one box's point to another box to join them. A box with several connections coming in is one box with one memory. Several connections can leave one point, and they run in a numbered order that you can change with **Move Earlier** and **Move Later**. A connection that can't be made is refused with one line in the status bar saying why. Delete removes the selected boxes and connections as one step, and the boxes after them stay.
 
 - **The Wait action.** **Wait** (under **Logic and Timing**) waits at least 10 ms. A connection that goes back to an earlier box is allowed only when a Wait box is on the way round. Its repeat setting uses the Macro's words **Hold**, **Count** and **Toggle**. Nothing else is held up while it waits, and every loop ends when the profile stops.
 
@@ -60,19 +60,19 @@ DRAFT, not approved: lines for the next release (the version is not decided yet;
 
 - **Merge Axis and Dual Axis Deadzone are one box for each use.** Their settings keep only **First axis** and **Second axis**, each set by pressing the axis. Two axes share one box when you draw a second connection into it.
 
-- **See a press travel.** While the profile is running, the editor lights the control, gates, boxes and connections a press took in green, and fades them after 2 seconds. A box that ran more than once shows "×3", or "round 3" in a Wait loop. A press that stopped turns its box red and says why. An axis shows its value on the lit connections, and hovering a connection shows its time. The status bar shows the last press and its whole time.
+- **See a press travel.** While the profile is running, the editor lights the control, gates, boxes and connections a press took in green, and fades them after 2 seconds. A box that ran more than once shows "×3", or "round 3" in a Wait loop. A press that stopped turns its box red and says why. An axis shows its value on the lit connections, and hovering a connection shows its time. The status bar shows the last press and its whole time. A press and its release that come almost together show both sets of lights.
 
-- **Gates show who may run.** Each path starts with its control, then a **Mode** gate (active, not active, or inherited from the parent mode) and a **Claim** gate. While the profile is paused a **Pause** gate shows too. A mode that inherits shows its inherited bindings as one dashed chip.
+- **Gates show who may run.** Each path starts with its control, then a **Mode** gate (**active**, **active (inherited by `<child>`)** or **not active**) and a **Claim** gate. While the profile is paused a **Pause** gate shows too. A mode that inherits shows its inherited bindings as one dashed chip.
 
 - **Follow a press.** Press a control on a device and the editor finds it in the Setup tree and in every lane. **View › Follow Presses** also switches the chart to that control.
 
-- **Tidy and arrange.** **Tidy Everything**, **Tidy Selection**, Align, Distribute, **Zoom to Selection** and **Zoom to Fit** are in the **Arrange** menu. A box keeps the place you gave it, in the profile, in a flow, and when a binding is copied. The canvas zooms from 10% to 400%, and a profile with hundreds of bindings opens and scrolls without freezing.
+- **Tidy and arrange.** **Tidy Everything**, **Tidy Selection**, Align, Distribute, **Zoom to Selection** and **Zoom to Fit** are in the **Arrange** menu. A box keeps the place you gave it, in the profile and when a binding is copied. The canvas zooms from 10% to 400%, and a profile with hundreds of bindings opens and scrolls without freezing.
 
 - **Small paths on the binding pages.** On Device Bindings, Keyboard, Logical Device and OSC, a row with more than one plain output shows a small path of its boxes. A fork shows each point named, for example short and long. After three paths it says "+N more bindings". Hover a row to see its picture, the gates and **Edit in Flow Editor**.
 
 - **Duplicate a box.** **Duplicate** (Ctrl+D, or the box's context menu) makes an independent copy of a box and its settings.
 
-- **Update your files.** At the first start, the window **Update your files for the Binding Flow Editor** finds the files in the old layout. These are profiles, Device Library configurations, Device Packs, recovery copies and OSC files. **Save Zip and Convert** first saves every original in a zip and reads it back. Then it converts each file and checks it again. The originals go to an **Old layout (before Binding Flow)** folder. **Delete Old Files…** sends that folder to the Recycle Bin. **Not Now** changes nothing. An old file opened later offers **Update Files…**.
+- **Update your files.** At the first start, the window **Update your files for the Binding Flow Editor** finds the files in the old layout. These are profiles, Device Library configurations, Device Packs, recovery copies and OSC files. **Save Zip and Convert** first saves every original in a zip and reads it back. Then it converts each file and checks it again. The originals go to an **Old layout (before Binding Flow)** folder. **Delete Old Files…** sends that folder to the Recycle Bin. **Not Now** changes nothing. An old file opened later offers **Update Files…**. A value changer inside a Condition converts too. While the window is converting, `program.exit` answers that the program is busy. If you put an old file back where a converted one was and convert again, the earlier original is kept as `<name> (earlier 1)`.
 
 - **Loop without a Wait box in Health.** A profile that holds such a loop opens, and Health names the boxes in a line of its own. When it runs, only those boxes are left out.
 
@@ -136,9 +136,9 @@ DRAFT, not approved: lines for the next release (the version is not decided yet;
 
 - **Control boxes hold their own settings.** **Treat as**, the virtual button settings and the Note are edited in the control box's own window. A control with several bindings in a mode has one control box for each.
 
-- **Run is never blocked.** Pressing Run while a box's settings window is open no longer blocks it: your changes stay, and OK works again once the profile stops.
+- **Run is never blocked.** Choosing Run while a box's settings window is open no longer blocks it: your changes stay, and OK works again once the profile stops.
 
-- **While the profile is running** you can look, scroll, zoom, select, move boxes and change modes. The library items are grayed.
+- **While the profile is running** you can look, scroll, zoom, select, move boxes and change modes. The Action Library's rows are grayed.
 
 - **An id is one id however it is written.** Braces, capitals and no hyphens all mean the same id. This holds in a profile file, a copy, History's Restore, a Device Pack, the Library and the control API. Boxes added from outside get new ids so nothing already in the profile is replaced.
 
@@ -168,9 +168,7 @@ DRAFT, not approved: lines for the next release (the version is not decided yet;
 
 - **Help › Keyboard Shortcuts… (Ctrl+K)** lists the editor's shortcuts.
 
-- **Trace line for OSC feedback.** A row that names several copies of a box reads "action <first id> (+n copies)".
-
-- **The Device Bindings page opens faster with many bindings.** A profile with a lot of bindings no longer makes the page wait before it shows.
+- **Trace line for OSC feedback.** A row that names several copies of a box reads "action `<first id>` (+n copies)".
 
 ### 🗑️ Removed
 
@@ -190,14 +188,4 @@ DRAFT, not approved: lines for the next release (the version is not decided yet;
 
 - **Moving a box no longer makes OK fail** in an open settings window with "This input was changed while its action editor was open.".
 
-- **A quick tap keeps its lights.** When a press and its release come almost together, the live view shows the lights of the press beside the lights of the release.
-
-- **A value changer inside a Condition now converts.** A profile that has one inside a Condition is converted to connections when you update your files.
-
-- **The exit command waits for a conversion.** While the update window is converting your files, `program.exit` answers that the program is busy, and the program does not end.
-
 - **Every save flushes to the disk first.** The temporary file and the History file are written through to the disk before the swap or the next line. A power cut can't leave half a file.
-
-- **Recovery copies are never written over unread.** A second conversion of the same place keeps the earlier original.
-
-- **The tray no longer crashes the program.** A second thread read the tray's state while it was changing. The flags other threads read are now safe to read.
