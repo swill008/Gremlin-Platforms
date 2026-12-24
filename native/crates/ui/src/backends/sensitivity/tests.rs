@@ -12,12 +12,12 @@
 //! part in the step now (no `orderedItems`, no `applyEdit`), and the settings dialog is the
 //! profile's, not the page's pane (no `canDelete`, `paneDirty`, `endPane`).
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeMap;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 
 use gremlin_core::event::InputType;
-use gremlin_core::flow::Lane;
+use gremlin_core::flow::{FlowGraph, Lane};
 use gremlin_core::layout_world::LayoutWorld;
 use gremlin_core::library_profiles::OpenProfile;
 use gremlin_core::profile_model::{CreateEnv, DraftId, InputKey, ProfileModel};
@@ -179,6 +179,10 @@ impl LayoutWorld for FakeWorld {
     fn paused(&self) -> bool {
         self.inner.paused()
     }
+
+    fn logical_uids(&self) -> Vec<(InputType, i64, String)> {
+        self.inner.logical_uids()
+    }
 }
 
 impl SensitivityWorld for FakeWorld {
@@ -307,9 +311,10 @@ fn is_piece(element: &Element) -> bool {
     )
 }
 
-/// The settings of the window's boxes in an open profile, each once.
-fn pieces_of(world: &TestWorld) -> BTreeSet<String> {
-    world
+/// The settings of every one of the window's boxes in an open profile, sorted: a box made twice
+/// is listed twice, so a count that changes fails.
+fn pieces_of(world: &TestWorld) -> Vec<String> {
+    let mut all: Vec<String> = world
         .run_model(|model| {
             model
                 .library()
@@ -318,14 +323,17 @@ fn pieces_of(world: &TestWorld) -> BTreeSet<String> {
                 .map(|a| settings_text(a, true))
                 .collect()
         })
-        .expect("a profile")
+        .expect("a profile");
+    all.sort();
+    all
 }
 
 /// The settings of the window's boxes in the old program's saved profile text (the golden's
-/// `xml`, its library without its lists): the layout of the boxes is not part of it.
-fn pieces_of_saved(xml: &str) -> BTreeSet<String> {
+/// `xml`, its library without its lists), sorted: the layout of the boxes is not part of it. The
+/// old program made the pieces once and gave every selected axis the same ones.
+fn pieces_of_saved(xml: &str) -> Vec<String> {
     let profile = parse_element(xml).expect("the saved profile");
-    profile
+    let mut all: Vec<String> = profile
         .child("library")
         .map(|library| {
             library
@@ -334,7 +342,70 @@ fn pieces_of_saved(xml: &str) -> BTreeSet<String> {
                 .map(|a| settings_text(a, true))
                 .collect()
         })
-        .unwrap_or_default()
+        .unwrap_or_default();
+    all.sort();
+    all
+}
+
+/// The axes that have the window's pieces: the starts that reach one.
+fn axes_with_pieces(world: &TestWorld) -> usize {
+    world
+        .run_model(|model| {
+            let graph = FlowGraph::of(model.document());
+            graph
+                .starts()
+                .iter()
+                .filter(|s| {
+                    graph.reach(&[s.start.as_str()]).iter().any(|id| {
+                        matches!(
+                            graph.kind(id),
+                            Some("axis-sensitivity" | "response-curve" | "condition")
+                        )
+                    })
+                })
+                .count()
+        })
+        .expect("a profile")
+}
+
+/// What the replay's boxes are connected as, which a set of settings cannot show (05 S156): no
+/// piece is reached from two starts (each selected axis has its own), a Condition has one
+/// connection on `true` and one on `false`, to a curve piece each, and every curve piece of a
+/// start sends to the same outputs, in the same order.
+fn check_wiring(world: &TestWorld, what: &str) {
+    world
+        .run_model(|model| {
+            let graph = FlowGraph::of(model.document());
+            let curve =
+                |id: &str| matches!(graph.kind(id), Some("axis-sensitivity" | "response-curve"));
+            for start in graph.starts() {
+                let reached = graph.reach(&[start.start.as_str()]);
+                let mut outputs: Option<Vec<String>> = None;
+                for id in &reached {
+                    let kind = graph.kind(id).unwrap_or_default();
+                    if matches!(kind, "axis-sensitivity" | "response-curve" | "condition") {
+                        let from = graph.starts_reaching(id).len();
+                        assert_eq!(from, 1, "{what}: {kind} is reached from {from} starts");
+                    }
+                    if kind == "condition" {
+                        for point in ["true", "false"] {
+                            let out = graph.out(id, point);
+                            assert_eq!(out.len(), 1, "{what}: one connection on {point}");
+                            assert!(curve(&out[0].to), "{what}: {point} goes to a curve piece");
+                        }
+                    }
+                    if curve(id) {
+                        let outs: Vec<String> =
+                            graph.out(id, "out").iter().map(|c| c.to.clone()).collect();
+                        match &outputs {
+                            Some(first) => assert_eq!(first, &outs, "{what}: the pieces' outputs"),
+                            None => outputs = Some(outs),
+                        }
+                    }
+                }
+            }
+        })
+        .expect("a profile");
 }
 
 /// What a page's dialog is doing while a step runs.
@@ -495,9 +566,18 @@ fn the_golden_replays_over_the_backend() {
             .unwrap_or_default();
         assert_eq!(lines, wanted, "{what}: INFO Sensitivity lines");
         if let Some(xml) = step["xml"].as_str().filter(|_| name.ends_with("_write")) {
-            // The write made the pieces the old program saved: the same settings (the layout
-            // of the boxes is the new program's).
-            assert_eq!(pieces_of(&rig.world.inner), pieces_of_saved(xml), "{what}");
+            // The write made the pieces the old program saved: the same settings, but each
+            // selected axis has its own copy of them (answer 2 a: one step per axis; a shared
+            // box would send one axis's value to the other axis's outputs), so the count is the
+            // old set once per axis. The layout of the boxes is the new program's.
+            let axes = axes_with_pieces(&rig.world.inner);
+            let mut wanted: Vec<String> = Vec::new();
+            for _ in 0..axes {
+                wanted.extend(pieces_of_saved(xml));
+            }
+            wanted.sort();
+            assert_eq!(pieces_of(&rig.world.inner), wanted, "{what}");
+            check_wiring(&rig.world.inner, &what);
         }
         compared += 1;
     }

@@ -27,15 +27,21 @@ use gremlin_core::osc_device::OscDevice;
 use gremlin_core::osc_files::{clean_feedback, find_companion_target, OscError, OscResult};
 use gremlin_core::osc_rows::OscRow;
 use gremlin_core::owners::{Doc, OscFilesOwner};
+use gremlin_core::profile_model::StepPlace;
 use gremlin_core::py_repr::value_str;
 use serde_json::{json, Map, Value};
 
+use super::layout_profile::{MakeRestore, RustLayoutProfile};
 use super::osc_feedback::StatefulActions;
 use super::Clipboard;
 use crate::binding_pages::control_layout::{Event, ProfileAccess, RowChange};
+use crate::binding_pages::hardware_layout::normalize;
 use crate::binding_pages::keyboard_layout::KeyLayout;
 use crate::binding_pages::live_follow::{may_follow, FollowState};
-use crate::binding_pages::osc_layout::{OscBackend, OscEvent, OscInput, OscNotice, FEEDBACK_WHO};
+use crate::binding_pages::osc_layout::{
+    OscBackend, OscEvent, OscInput, OscNotice, FEEDBACK_WHO, KEY_PREFIX,
+};
+use crate::binding_pages::page_restore::RedrawNotice;
 use crate::binding_pages::qt_base::EventQueue;
 use crate::osc_feedback_window::{self as fw, FeedbackBackend};
 
@@ -244,6 +250,128 @@ pub struct RustOscBackend<P: ProfileAccess> {
     notices: Notices,
 }
 
+/// `rows.to_dict()["inputs"]`.
+fn rows_of(device: &OscDevice) -> Value {
+    device
+        .to_dict()
+        .get("inputs")
+        .cloned()
+        .unwrap_or(Value::Null)
+}
+
+/// `rows.load_dict({"inputs": rows}, keep_unreadable=True)` then `rows.mark_dirty()`.
+fn load_rows_on(device: &OscDevice, rows: &Value) {
+    // `load_dict` counts as saved; this is an edit to save. One step, so no save comes
+    // between the two.
+    let data = json!({ "inputs": rows });
+    device.with_rows(|r| {
+        r.load_dict(&data, true);
+        r.mark_dirty();
+    });
+}
+
+/// `rows.set_layout(layout, names)` (keys `osc:<uid>`).
+fn set_layout_on(device: &OscDevice, layout: &KeyLayout, names: &[(String, String)]) {
+    let group_of: Map<String, Value> = layout
+        .group_of
+        .iter()
+        .map(|(k, v)| (k.clone(), Value::String(v.clone())))
+        .collect();
+    let mut doc = Map::new();
+    doc.insert("groups".into(), json!(layout.groups));
+    doc.insert("order".into(), json!(layout.order));
+    doc.insert("group_of".into(), Value::Object(group_of));
+    let names: Map<String, Value> = names
+        .iter()
+        .map(|(k, v)| (k.clone(), Value::String(v.clone())))
+        .collect();
+    device.set_layout(doc, names);
+}
+
+/// The feedback rows as stored (uncleaned).
+fn stored_on(files: &dyn OscFilesOwner) -> Vec<Value> {
+    quietly("stored_feedback", files.stored_feedback(), Vec::new())
+}
+
+fn write_feedback_on(files: &dyn OscFilesOwner, rows: &[Value]) -> Result<(), String> {
+    files
+        .write_feedback(&docs_of(rows), FEEDBACK_WHO)
+        .map(|_| ())
+        .map_err(|error| why(&error))
+}
+
+/// B1: puts a page step's memento (OSC's rows, its feedback rows and the page's groups, order and
+/// names, as `OscStore::memento` makes it) into OSC's owners: the same writes
+/// `OscStore::restore` makes through the backend, over the `Send` owners alone, so an Undo
+/// played while the page is unloaded still lands.
+fn restore_on(device: &OscDevice, files: &dyn OscFilesOwner, memo: &Value) -> Result<(), String> {
+    if !gremlin_core::json_value::py_eq(&rows_of(device), &memo["rows"]) {
+        load_rows_on(device, &memo["rows"]);
+    }
+    let stored = Value::Array(stored_on(files));
+    if !gremlin_core::json_value::py_eq(&stored, &memo["feedback"]) {
+        let rows: Vec<Value> = memo["feedback"].as_array().cloned().unwrap_or_default();
+        write_feedback_on(files, &rows)?;
+    }
+    let strs = |v: &Value| -> Vec<String> {
+        v.as_array()
+            .map(|a| a.iter().map(value_str).collect())
+            .unwrap_or_default()
+    };
+    let keyed = |v: &Value| -> Vec<(String, String)> {
+        v.as_object()
+            .map(|o| {
+                o.iter()
+                    .map(|(uid, n)| (format!("{KEY_PREFIX}{uid}"), value_str(n)))
+                    .collect()
+            })
+            .unwrap_or_default()
+    };
+    let layout = normalize(&KeyLayout {
+        groups: strs(&memo["groups"]),
+        order: strs(&memo["order"])
+            .into_iter()
+            .map(|uid| format!("{KEY_PREFIX}{uid}"))
+            .collect(),
+        group_of: keyed(&memo["group_of"]),
+    });
+    set_layout_on(device, &layout, &keyed(&memo["names"]));
+    Ok(())
+}
+
+/// B1: what the OSC page's Undo and Redo put back, kept by the backend (not by a page that may
+/// be unloaded): OSC's owners are written from the step's memento, then the notice tells a
+/// loaded page to read them. The restore holds only `Arc`s.
+pub fn restore_maker(
+    device: Arc<OscDevice>,
+    files: Arc<dyn OscFilesOwner>,
+    notice: RedrawNotice,
+) -> MakeRestore {
+    Arc::new(move || {
+        let (device, files, notice) = (Arc::clone(&device), Arc::clone(&files), notice.clone());
+        Box::new(move |memo: &Value| {
+            if let Err(error) = restore_on(&device, &*files, memo) {
+                raised("restore", &error);
+            }
+            notice.notify();
+        })
+    })
+}
+
+/// The OSC place's restore, registered once on the profile questions of the page being made
+/// (they put it on every model they edit, B1).
+pub fn keep_restore(profile: &RustLayoutProfile, parts: &OscPageParts) {
+    profile.keep_restore(
+        StepPlace::Osc,
+        parts.redraw.clone(),
+        restore_maker(
+            Arc::clone(&parts.device),
+            Arc::clone(&parts.files),
+            parts.redraw.clone(),
+        ),
+    );
+}
+
 /// What the program gives the OSC page (made once at start).
 pub struct OscPageParts {
     /// OSC's rows and their file (the program's one OSC device, `app::program_owners`).
@@ -261,6 +389,8 @@ pub struct OscPageParts {
     pub env: Rc<dyn OscPageEnv>,
     pub clock: Arc<dyn Clock>,
     pub clipboard: Arc<dyn Clipboard>,
+    /// The place's "the saved layout changed" notice, one for the program (B1).
+    pub redraw: RedrawNotice,
 }
 
 /// The backend of one new `OscLayoutModel`: `profile` is the page's `ProfileAccess` (PG-P's
@@ -370,36 +500,13 @@ impl<P: ProfileAccess> OscBackend for RustOscBackend<P> {
         )
     }
     fn set_layout(&mut self, layout: &KeyLayout, names: &[(String, String)]) {
-        let group_of: Map<String, Value> = layout
-            .group_of
-            .iter()
-            .map(|(k, v)| (k.clone(), Value::String(v.clone())))
-            .collect();
-        let mut doc = Map::new();
-        doc.insert("groups".into(), json!(layout.groups));
-        doc.insert("order".into(), json!(layout.order));
-        doc.insert("group_of".into(), Value::Object(group_of));
-        let names: Map<String, Value> = names
-            .iter()
-            .map(|(k, v)| (k.clone(), Value::String(v.clone())))
-            .collect();
-        self.device.set_layout(doc, names);
+        set_layout_on(&self.device, layout, names);
     }
     fn rows_dict(&self) -> Value {
-        self.device
-            .to_dict()
-            .get("inputs")
-            .cloned()
-            .unwrap_or(Value::Null)
+        rows_of(&self.device)
     }
     fn load_rows(&mut self, rows: &Value) {
-        // `load_dict` counts as saved; this is an edit to save. One step, so no save comes
-        // between the two.
-        let data = json!({ "inputs": rows });
-        self.device.with_rows(|r| {
-            r.load_dict(&data, true);
-            r.mark_dirty();
-        });
+        load_rows_on(&self.device, rows);
     }
     fn delete_row(&mut self, uid: &str) {
         if let Err(error) = self.device.delete(uid) {
@@ -410,7 +517,7 @@ impl<P: ProfileAccess> OscBackend for RustOscBackend<P> {
     // --- The feedback rows in OSC's module file.
 
     fn stored_feedback(&self) -> Vec<Value> {
-        quietly("stored_feedback", self.files.stored_feedback(), Vec::new())
+        stored_on(&*self.files)
     }
     fn read_feedback(&self) -> Vec<Value> {
         values_of(quietly(
@@ -420,10 +527,7 @@ impl<P: ProfileAccess> OscBackend for RustOscBackend<P> {
         ))
     }
     fn write_feedback(&mut self, rows: &[Value]) -> Result<(), String> {
-        self.files
-            .write_feedback(&docs_of(rows), FEEDBACK_WHO)
-            .map(|_| ())
-            .map_err(|error| why(&error))
+        write_feedback_on(&*self.files, rows)
     }
     fn read_targets(&self) -> Vec<Value> {
         values_of(quietly(

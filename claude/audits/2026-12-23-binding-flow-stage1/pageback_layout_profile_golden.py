@@ -6,7 +6,9 @@
 # 2. Takes the profile text after each step from the program's real output on the converted profile fixtures
 #    (a throwaway run of the test's own `call` replay; `<new_output.json>` = [{name, steps: [{result|raise, xml?}]}]).
 #    U1 a: only the old-layout parts of a profile text change (ids, `<binding>` + `<connect>` for the lists, places,
-#    lanes); `check_layout_only` below refuses any other difference. A recorded answer (`result`, `raise`) is never
+#    lanes); `check_layout_only` below REFUSES any other difference: the script stops, writes
+#    nothing and names the step (the three steps of "edits" whose text depended on a dropped
+#    step are named in NO_LONGER_APPLIES and lose their `xml`, never silently). A recorded answer (`result`, `raise`) is never
 #    taken from the new output: where it differs, the old value stays and the step is listed (FAULT).
 # Usage: python3 pageback_layout_profile_golden.py <expected.json> <new_output.json>   (rewrites it in place)
 import json
@@ -16,7 +18,9 @@ from collections import Counter, OrderedDict
 
 GONE = {'sequences', 'sequence_count', 'snapshot', '$snapshot_as', 'restore_input', 'remove_binding',
         'draft_open', 'draft_reopen', 'draft_state', 'draft_commit', 'draft_discard', '$mode_renamed'}
-EDITS_KEEP = {0, 1, 2, 3, 6, 7, 31, 32, 33}  # the steps of "edits" that do not depend on a dropped one
+EDITS_KEEP = {0, 1, 2, 3, 6, 7, 31, 32, 33}
+# (run, step after pruning) whose old profile text depended on a dropped step: 'edits' 6-8.
+NO_LONGER_APPLIES = {('edits', 6), ('edits', 7), ('edits', 8)}  # the steps of "edits" that do not depend on a dropped one
 
 
 def layout_view(text):
@@ -48,7 +52,7 @@ path, new_path = sys.argv[1], sys.argv[2]
 raw = open(path, newline='').read()
 golden = json.loads(raw, object_pairs_hook=OrderedDict)
 new = json.load(open(new_path))
-runs, faults, redone = [], [], []
+runs, faults, redone, refused = [], [], [], []
 for run, got in zip([r for r in golden['runs'] if r['name'] != 'drafts'], new):
     steps = []
     for index, step in enumerate(run['steps']):
@@ -65,13 +69,22 @@ for run, got in zip([r for r in golden['runs'] if r['name'] != 'drafts'], new):
         if not same:
             faults.append((run['name'], n, step['call']))
         if 'xml' in step:
-            if not check_layout_only(step['xml'], out['xml']):
-                redone.append((run['name'], n, step['call']))  # a changed script, not a layout change
-            step['xml'] = out['xml']
+            if (run['name'], n) in NO_LONGER_APPLIES:
+                # The old text holds the effect of steps this script dropped: not a layout
+                # difference, so it is not compared any more (named, never taken silently).
+                del step['xml']
+                redone.append((run['name'], n, step['call']))
+            elif check_layout_only(step['xml'], out['xml']):
+                step['xml'] = out['xml']
+            else:
+                refused.append((run['name'], n, step['call']))
     run['steps'] = steps
     runs.append(run)
+if refused:
+    # No silent take (U1 a): a text that differs by more than the layout stops the script.
+    sys.exit('REFUSED, not layout-only: %s' % refused)
 golden['runs'] = runs
 open(path, 'w', newline='').write(json.dumps(golden, indent=1, ensure_ascii=False))
 print('steps', sum(len(r['steps']) for r in runs))
 print('FAULT (answer differs, old value kept):', faults)
-print('profile text of a changed script (not a layout difference):', redone)
+print('profile text no longer compared (a dropped step changed it):', redone)

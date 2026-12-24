@@ -7,7 +7,7 @@
 
 use std::collections::BTreeMap;
 
-use gremlin_core::event::{InputType, UUID_LOGICAL_DEVICE};
+use gremlin_core::event::InputType;
 use gremlin_core::profile_model::{
     normalize_uuid, CreateEnv, InputKey as CoreKey, ProfileModel, Refusal,
 };
@@ -18,6 +18,8 @@ use crate::binding_pages::control_layout::{InputKey, ProfileEdits};
 
 pub(super) struct ModelEdits<'a> {
     pub(super) model: &'a mut ProfileModel,
+    /// The Logical Device's controls with their uids, read before the lock.
+    pub(super) uids: &'a [(InputType, i64, String)],
 }
 
 impl ModelEdits<'_> {
@@ -116,38 +118,15 @@ impl ProfileEdits for ModelEdits<'_> {
     }
 
     fn detach_logical_links(&mut self, kind: InputType, id: i64) -> Result<(), Refusal> {
-        crate::backends::logical_layout::detach_logical_links(self.model, kind, id)
+        crate::backends::logical_layout::detach_logical_links(self.model, kind, id, self.uids)
     }
 
-    fn add_logical_link(&mut self, records: &[Value]) -> Result<(), Refusal> {
-        // The record names the Logical Device's control, so the box's settings come from it:
-        // the controls' uids are read first, the model is lent to the call.
-        let logical = normalize_uuid(UUID_LOGICAL_DEVICE);
-        let uids: Vec<(InputType, i64, String)> = self
-            .model
-            .inputs()
-            .filter(|i| i.device_id == logical)
-            .filter_map(|i| {
-                let kind = InputType::from_name(&i.input_type).ok()?;
-                let id = i.input_id.trim().parse().ok()?;
-                let uid = i.osc_uid.clone().filter(|u| !u.is_empty())?;
-                Some((kind, id, uid))
-            })
-            .collect();
-        let uid_of = |kind: InputType, id: i64| {
-            uids.iter()
-                .find(|(k, i, _)| *k == kind && *i == id)
-                .map(|(_, _, uid)| uid.clone())
-        };
-        crate::backends::logical_layout::add_logical_links(
-            self.model,
-            records,
-            &CreateEnv::default(),
-            &uid_of,
-        )
+    fn add_logical_link(&mut self, records: &[Value], env: &CreateEnv) -> Result<(), Refusal> {
+        // `env` and the Logical Device's uids were read before the profile's lock (R7, row 35).
+        crate::backends::logical_layout::add_logical_links(self.model, records, env, self.uids)
     }
 
-    fn remove_logical_link(&mut self, records: &[Value]) -> Result<(), Refusal> {
-        crate::backends::logical_layout::remove_logical_links(self.model, records)
+    fn remove_logical_link(&mut self, records: &[Value], _env: &CreateEnv) -> Result<(), Refusal> {
+        crate::backends::logical_layout::remove_logical_links(self.model, records, self.uids)
     }
 }

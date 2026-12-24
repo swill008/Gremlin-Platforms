@@ -257,6 +257,8 @@ pub(crate) struct TestWorld {
     pub(crate) paused: AtomicBool,
     /// R6: how many times a page announced a change.
     pub(crate) announced: Mutex<u32>,
+    /// The Logical Device's controls with their uids (`logical_uids`).
+    pub(crate) logical_uids: Mutex<Vec<(InputType, i64, String)>>,
     /// How many times the profile was asked for (`with`): a batch is one.
     pub(crate) with_calls: std::sync::atomic::AtomicU32,
 }
@@ -272,6 +274,7 @@ impl TestWorld {
             active_mode: Mutex::new(String::new()),
             paused: AtomicBool::new(false),
             announced: Mutex::new(0),
+            logical_uids: Mutex::new(Vec::new()),
             with_calls: std::sync::atomic::AtomicU32::new(0),
         })
     }
@@ -363,6 +366,9 @@ impl LayoutWorld for TestWorld {
     }
     fn paused(&self) -> bool {
         self.paused.load(Ordering::SeqCst)
+    }
+    fn logical_uids(&self) -> Vec<(InputType, i64, String)> {
+        lock(&self.logical_uids).clone()
     }
 }
 

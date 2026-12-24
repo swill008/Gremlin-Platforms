@@ -173,6 +173,10 @@ impl LayoutWorld for AppSensitivityWorld {
     fn paused(&self) -> bool {
         self.layout.paused()
     }
+
+    fn logical_uids(&self) -> Vec<(InputType, i64, String)> {
+        self.layout.logical_uids()
+    }
 }
 
 impl SensitivityWorld for AppSensitivityWorld {

@@ -129,6 +129,23 @@ fn saved_control(action: &Element) -> Option<(InputType, i64)> {
     Some((kind, id))
 }
 
+/// The Logical Device's controls with their uids (`LayoutWorld::logical_uids`).
+pub(crate) type Uids<'a> = &'a [(InputType, i64, String)];
+
+/// The control a `Map to Logical Device` box names: the one its `logical-input-uid` names when
+/// the Logical Device has it (the box follows a renumbered control), else its saved type and
+/// number.
+fn named_control(action: &Element, uids: Uids<'_>) -> Option<(InputType, i64)> {
+    let by_uid = property_text(action, "logical-input-uid")
+        .filter(|u| !u.is_empty())
+        .and_then(|uid| {
+            uids.iter()
+                .find(|(_, _, u)| *u == uid)
+                .map(|(kind, id, _)| (*kind, *id))
+        });
+    by_uid.or_else(|| saved_control(action))
+}
+
 /// `<property>`'s value set in place; false when the action has no such property.
 fn set_property(action: &mut Element, name: &str, value: &str) -> bool {
     for node in &mut action.children {
@@ -183,15 +200,16 @@ fn linked(model: &ProfileModel, wanted: &dyn Fn(&Element) -> bool) -> Vec<Found>
 }
 
 /// Delete of a Logical Device control (09 S26): every `Map to Logical Device` box a hardware
-/// start reaches that writes this control (its saved type and number) is deleted with its
+/// start reaches that writes this control (the one its uid names) is deleted with its
 /// connections; the boxes after it stay (16 S9). The caller makes it one step ([`ProfileModel::
 /// record_step`], or the page's `edit_step`).
 pub(crate) fn detach_logical_links(
     model: &mut ProfileModel,
     kind: InputType,
     id: i64,
+    uids: Uids<'_>,
 ) -> Result<(), Refusal> {
-    let mut doomed: Vec<String> = linked(model, &|a| saved_control(a) == Some((kind, id)))
+    let mut doomed: Vec<String> = linked(model, &|a| named_control(a, uids) == Some((kind, id)))
         .into_iter()
         .map(|f| f.action)
         .collect();
@@ -249,7 +267,7 @@ fn link_settings(
     created: &Element,
     record: &Value,
     (kind, id): (InputType, i64),
-    uid_of: &dyn Fn(InputType, i64) -> Option<String>,
+    uids: Uids<'_>,
 ) -> Element {
     let mut node = Element::new("action");
     node.set_attribute("type", TAG);
@@ -257,7 +275,11 @@ fn link_settings(
     let mut push = |p: Element| node.children.push(Node::Element(p));
     push(prop("int", "logical-input-id", &id.to_string()));
     push(prop("input_type", "logical-input-type", kind.name()));
-    if let Some(uid) = uid_of(kind, id) {
+    let uid = uids
+        .iter()
+        .find(|(k, i, _)| *k == kind && *i == id)
+        .map(|(_, _, uid)| uid.clone());
+    if let Some(uid) = uid {
         push(prop("string", "logical-input-uid", &uid));
     }
     if kind == InputType::JoystickAxis {
@@ -291,12 +313,12 @@ fn link_settings(
 /// hardware control's first start after that start's other connections, the start made when the
 /// control has none; a control already linked in the record's mode is left as it is. A record
 /// that names no input or control is skipped. `env` was read before the profile's lock (R7);
-/// `uid_of` gives a Logical Device control's uid. Makes no step: the caller's `edit_step` does.
+/// `uids` are the Logical Device's controls with their uids, read before the lock. Makes no step: the caller's `edit_step` does.
 pub(crate) fn add_logical_links(
     model: &mut ProfileModel,
     records: &[Value],
     env: &CreateEnv,
-    uid_of: &dyn Fn(InputType, i64) -> Option<String>,
+    uids: Uids<'_>,
 ) -> Result<(), Refusal> {
     let editor = installed();
     for record in records {
@@ -304,7 +326,7 @@ pub(crate) fn add_logical_links(
         else {
             continue;
         };
-        let wanted = |a: &Element| saved_control(a) == Some(control);
+        let wanted = |a: &Element| named_control(a, uids) == Some(control);
         if linked(model, &wanted).iter().any(|f| f.key == key) {
             continue;
         }
@@ -322,7 +344,7 @@ pub(crate) fn add_logical_links(
             .action(&made)
             .cloned()
             .unwrap_or_else(|| Element::new("action"));
-        model.set_box_settings(&made, &link_settings(&created, record, control, uid_of))?;
+        model.set_box_settings(&made, &link_settings(&created, record, control, uids))?;
         if let Some(editor) = &editor {
             editor.start_new_box(model, &made);
         }
@@ -333,16 +355,17 @@ pub(crate) fn add_logical_links(
 /// Assign Hardware turned off: for each record, the box of its link and its connections go, the
 /// boxes after it stay (16 S9). Of several links from the input to the control, the last one of
 /// the first start that has one. A record with no such link is skipped. The control is matched
-/// by its saved type and number. Makes no step.
+/// by the one its box's uid names. Makes no step.
 pub(crate) fn remove_logical_links(
     model: &mut ProfileModel,
     records: &[Value],
+    uids: Uids<'_>,
 ) -> Result<(), Refusal> {
     for record in records {
         let (Some((key, _)), Some(control)) = (record_key(record), record_control(record)) else {
             continue;
         };
-        let mut mine = linked(model, &|a| saved_control(a) == Some(control));
+        let mut mine = linked(model, &|a| named_control(a, uids) == Some(control));
         mine.retain(|f| f.key == key);
         let Some(start) = mine.first().map(|f| f.start.clone()) else {
             continue;

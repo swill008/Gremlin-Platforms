@@ -23,17 +23,32 @@ use crate::profile_host::ProfileHost;
 pub struct AppLayoutWorld {
     host: Arc<ProfileHost>,
     names: Option<Arc<AppInputNames>>,
+    /// The Logical Device's rows, for its controls' uids.
+    logical: Option<Arc<gremlin_core::logical_device::LogicalDeviceRows>>,
 }
 
 impl AppLayoutWorld {
     pub fn new(host: Arc<ProfileHost>) -> Self {
-        Self { host, names: None }
+        Self {
+            host,
+            names: None,
+            logical: None,
+        }
     }
 
     /// The names a stick gives its inputs (`DeviceDatabase().get_mapping_by_uuid(...)`); the
     /// pages show none without it.
     pub(crate) fn with_input_names(mut self, names: Arc<AppInputNames>) -> Self {
         self.names = Some(names);
+        self
+    }
+
+    /// The Logical Device's rows: Assign Hardware names a control by its uid.
+    pub(crate) fn with_logical_rows(
+        mut self,
+        rows: Arc<gremlin_core::logical_device::LogicalDeviceRows>,
+    ) -> Self {
+        self.logical = Some(rows);
         self
     }
 }
@@ -79,6 +94,16 @@ impl LayoutWorld for AppLayoutWorld {
 
     fn paused(&self) -> bool {
         crate::flow_editor_host::env::gate_state().1
+    }
+
+    fn logical_uids(&self) -> Vec<(InputType, i64, String)> {
+        self.logical.as_ref().map_or_else(Vec::new, |rows| {
+            rows.ordered()
+                .into_iter()
+                .filter(|row| !row.uid.is_empty())
+                .map(|row| (row.kind, row.id, row.uid))
+                .collect()
+        })
     }
 }
 

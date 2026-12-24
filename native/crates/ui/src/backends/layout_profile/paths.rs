@@ -4,19 +4,15 @@
 //! 05 S142; addendum D5, R8): one [`SummaryView`] and one [`FlowGraph`] over the open profile, the
 //! gates' facts and R8's state (the active mode, paused) taken before the lock (R7).
 
-use std::collections::HashMap;
-
-use gremlin_core::binding_summary::{gates_in, RowPaths, SummaryView};
+use gremlin_core::binding_summary::{RowPaths, SummaryView};
 use gremlin_core::event::InputType;
-use gremlin_core::flow::{BoxId, Lane, Place};
-use gremlin_core::flow_layout::{lanes_of, lay_out, places_of, LayoutInput, Shown};
+use gremlin_core::flow::StartRef;
 use gremlin_core::health::Facts;
-use gremlin_core::profile_model::{normalize_uuid, ProfileModel};
-use gremlin_core::profile_xml::Element;
-use gremlin_core::usages::UsageFacts;
+use gremlin_core::profile_model::normalize_uuid;
 use serde_json::{json, Value};
 
 use super::{core_id, RustLayoutProfile};
+use crate::binding_pages::control_layout::hover::PictureSource;
 use crate::binding_pages::control_layout::RowPicture;
 
 /// What a row with nothing to show has: no paths, no bindings.
@@ -32,111 +28,29 @@ fn empty_picture() -> RowPicture {
     }
 }
 
-/// The text of a box's property.
-fn prop(element: &Element, name: &str) -> Option<String> {
-    element
-        .elements()
-        .filter(|e| e.tag == "property")
-        .find(|p| p.child("name").and_then(Element::text).as_deref() == Some(name))
-        .and_then(|p| p.child("value").and_then(Element::text))
-}
-
-/// A box's name on the chart: its label when it has one, else its kind's shown name.
-fn box_name(element: &Element) -> String {
-    prop(element, "action-label")
-        .filter(|label| !label.trim().is_empty())
-        .unwrap_or_else(|| {
-            gremlin_core::action_registry::shown_name(element.attribute("type").unwrap_or(""))
-        })
-}
-
-/// What one row's hover needs besides the profile: the facts and R8's state.
-struct HoverEnv<'a> {
-    facts: &'a dyn UsageFacts,
-    active_mode: &'a str,
-    paused: bool,
-    placed: HashMap<BoxId, Place>,
-    lanes: HashMap<BoxId, Lane>,
-}
-
-/// D5: `{"bindings": [{start, gates, boxes: [{id, kind, name, place}], connections: [{id, from,
-/// point, to, order}]}]}` in the control's binding order; `{"bindings": []}` for a row with none.
-fn hover_of(
-    model: &ProfileModel,
+/// The starts of the control `kind` `id_text` of `device` in `mode`, in its binding order: what
+/// the hover picture of its row is made from (16 S118).
+fn starts_of_row(
     view: &SummaryView<'_>,
-    env: &HoverEnv<'_>,
     device: &str,
     kind: InputType,
     id_text: &str,
     mode: &str,
-) -> Value {
-    let profile = view.profile();
-    let input = profile.inputs.iter().find(|input| {
+) -> Vec<StartRef> {
+    let Some(input) = view.profile().inputs.iter().find(|input| {
         input.mode == mode
             && input.input_type == kind.name()
             && input.input_id.trim() == id_text
             && normalize_uuid(&input.device_id) == device
-    });
-    let Some(input) = input else {
-        return json!({"bindings": []});
+    }) else {
+        return Vec::new();
     };
-    let graph = view.graph();
-    let mut bindings = Vec::new();
-    for binding in &input.bindings {
-        let Some(start) = graph.starts().iter().find(|s| s.start == binding.id) else {
-            continue;
-        };
-        let gates = gates_in(
-            graph,
-            profile,
-            start,
-            env.facts as &dyn Facts,
-            env.active_mode,
-            env.paused,
-        );
-        let laid = lay_out(&LayoutInput {
-            graph,
-            modes: model.mode_list(),
-            shown: Shown::Binding {
-                start: binding.id.clone(),
-            },
-            placed: &env.placed,
-            lanes: &env.lanes,
-        });
-        let reached = graph.reach(&[binding.id.as_str()]);
-        let boxes: Vec<Value> = reached
-            .iter()
-            .filter_map(|id| {
-                let element = view.box_of(id)?;
-                let place = laid.places.get(id)?;
-                Some(json!({
-                    "id": id,
-                    "kind": element.attribute("type").unwrap_or(""),
-                    "name": box_name(element),
-                    "place": {"x": place.x, "y": place.y},
-                }))
-            })
-            .collect();
-        let mut connections = Vec::new();
-        for from in std::iter::once(&binding.id).chain(&reached) {
-            for connection in graph.outs(from) {
-                connections.push(json!({
-                    "id": connection.id,
-                    "from": connection.from,
-                    "point": connection.point,
-                    "to": connection.to,
-                    "order": connection.order,
-                }));
-            }
-        }
-        bindings.push(json!({
-            "start": binding.id,
-            "gates": serde_json::to_value(gates).unwrap_or(Value::Null),
-            "boxes": boxes,
-            "connections": connections,
-        }));
-    }
-    json!({"bindings": bindings})
+    input
+        .bindings
+        .iter()
+        .filter_map(|b| view.graph().starts().iter().find(|s| s.start == b.id))
+        .cloned()
+        .collect()
 }
 
 impl RustLayoutProfile {
@@ -158,13 +72,14 @@ impl RustLayoutProfile {
         self.run(|model| {
             let profile = model.document();
             let view = SummaryView::of(profile);
-            let env = HoverEnv {
-                facts: facts.as_ref(),
-                active_mode: &active_mode,
+            // The hover picture has one owner: the rows' `hover` role (16 S121, D5).
+            let source = PictureSource::new(
+                profile,
+                view.graph(),
+                facts.as_ref() as &dyn Facts,
+                &active_mode,
                 paused,
-                placed: places_of(profile),
-                lanes: lanes_of(profile),
-            };
+            );
             let rules = model.rules();
             rows.iter()
                 .map(|(kind, id)| {
@@ -173,7 +88,8 @@ impl RustLayoutProfile {
                         view.row_paths(facts.as_ref(), rules, &device, kind.name(), &text, mode);
                     RowPicture {
                         paths: serde_json::to_value(paths).unwrap_or(Value::Null),
-                        hover: hover_of(model, &view, &env, &device, *kind, &text, mode),
+                        hover: source
+                            .control_pictures(&starts_of_row(&view, &device, *kind, &text, mode)),
                     }
                 })
                 .collect::<Vec<_>>()

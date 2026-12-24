@@ -24,13 +24,16 @@ use gremlin_core::pytext;
 use gremlin_core::references::{axis_long_name, IdKey};
 use serde_json::Value;
 
+use super::layout_profile::{MakeRestore, RustLayoutProfile};
 use crate::binding_pages::control_layout::{Event, InputKey, Leaf, ProfileAccess, RowChange};
 use crate::binding_pages::hardware_layout::{
-    DeviceInfo, HardwareBackend, HardwareEnv, HardwareEvent,
+    held_of_memento, DeviceInfo, HardwareBackend, HardwareEnv, HardwareEvent,
 };
 use crate::binding_pages::keyboard_layout::KeyLayout;
 use crate::binding_pages::logical_layout::Claim;
+use crate::binding_pages::page_restore::RedrawNotice;
 use crate::binding_pages::qt_base::EventQueue;
+use gremlin_core::profile_model::StepPlace;
 
 use gremlin_core::json_value::truthy as py_truthy;
 
@@ -86,6 +89,56 @@ impl FollowsDevice for super::layout_profile::RustLayoutProfile {
     fn set_guid(&self, uuid: &str) {
         super::layout_profile::RustLayoutProfile::set_guid(self, uuid);
     }
+}
+
+/// The device's held layout set to `layout` and `names` (`set_pending`, and the restore of an
+/// Undo or Redo of a page step).
+fn write_held(
+    held: &HeldLayouts,
+    guid: &str,
+    layout: &KeyLayout,
+    names: &[(String, String)],
+    device_name: &str,
+) {
+    let doc = gremlin_core::held_layouts::Layout {
+        groups: layout.groups.clone(),
+        order: layout.order.clone(),
+        group_of: layout.group_of.clone(),
+    };
+    let named = dedupe_pairs(names);
+    held.set_pending_layout(guid, Some(&doc.to_value()), &named, device_name);
+}
+
+/// B1: what the Device Bindings page's Undo and Redo put back, kept by the backend (not by a
+/// page that may be unloaded): the device's held layout is written from the step's memento,
+/// then the notice tells a loaded page to read it (an unloaded one reads it when it loads).
+/// The restore holds only `Arc`s: the held layouts and the notice.
+pub fn restore_maker(held: Arc<HeldLayouts>, notice: RedrawNotice) -> MakeRestore {
+    Arc::new(move || {
+        let (held, notice) = (Arc::clone(&held), notice.clone());
+        Box::new(move |memo: &Value| {
+            if let Some(write) = held_of_memento(memo) {
+                write_held(
+                    &held,
+                    &write.guid,
+                    &write.layout,
+                    &write.names,
+                    &write.device_name,
+                );
+            }
+            notice.notify();
+        })
+    })
+}
+
+/// The Device Bindings place's restore, registered once on the profile questions of the page
+/// being made (they put it on every model they edit, B1).
+pub fn keep_restore(profile: &RustLayoutProfile, parts: &HardwarePageParts) {
+    profile.keep_restore(
+        StepPlace::DeviceBindings,
+        parts.redraw.clone(),
+        restore_maker(Arc::clone(&parts.held), parts.redraw.clone()),
+    );
 }
 
 /// The page's backend.
@@ -266,14 +319,7 @@ impl<P: ProfileAccess + FollowsDevice> HardwareEnv for RustHardwareBackend<P> {
         names: &[(String, String)],
         device_name: &str,
     ) {
-        let doc = gremlin_core::held_layouts::Layout {
-            groups: layout.groups.clone(),
-            order: layout.order.clone(),
-            group_of: layout.group_of.clone(),
-        };
-        let named = dedupe_pairs(names);
-        self.held
-            .set_pending_layout(guid, Some(&doc.to_value()), &named, device_name);
+        write_held(&self.held, guid, layout, names, device_name);
     }
 
     fn follow_device(&self, uuid: &str) {
@@ -327,6 +373,8 @@ pub struct HardwarePageParts {
     /// The connected devices and the device database.
     pub devices: Rc<dyn HardwareDevices>,
     pub hub: Arc<dyn NoticeHub>,
+    /// The place's "the saved layout changed" notice, one for the program (B1).
+    pub redraw: RedrawNotice,
 }
 
 /// The backend of one new `HardwareLayoutModel` (`hardware_python::make_backend` over

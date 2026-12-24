@@ -43,7 +43,9 @@ fn profile_text(bindings: usize) -> String {
 }
 
 /// `scan_counts_uses_over_connections`: one use per box the input's starts reach, so six
-/// bindings to six Map to vJoy boxes are six uses.
+/// bindings to six Map to vJoy boxes are six uses. This is `input_scan`'s walk over the new
+/// layout (a regression pin: the old walk gave the same count over lists, so the test does not
+/// fail on the old program except by not reading a version 17 profile).
 #[test]
 fn scan_counts_uses_over_connections() {
     let world = TestWorld::from_xml(&profile_text(6));

@@ -19,7 +19,7 @@
 //! are 8 bits in the profile file, so a key with a scan code over 255 reads back as its low
 //! byte (the page keeps the wider number in memory until the next save).
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashSet};
 use std::sync::{Arc, Mutex};
 
 use gremlin_core::binding_summary::{binding_leaves, item_leaves, item_note};
@@ -40,6 +40,7 @@ use crate::action_editors::offered::{offered_kinds, OfferedKinds};
 use crate::binding_pages::control_layout::{
     InputKey, InputScan, Leaf, PageError, ProfileAccess, ProfileEdits, Res, RowPicture, UndoState,
 };
+use crate::binding_pages::page_restore::RedrawNotice;
 use crate::binding_pages::qt_base::LayoutHost;
 
 mod edits;
@@ -56,6 +57,22 @@ pub struct RustLayoutProfile {
     world: Arc<dyn LayoutWorld>,
     /// The page's device; the Device Bindings page follows its device (`set_guid`).
     guid: Arc<Mutex<String>>,
+    /// The page's once-made restore (B1) and the notice it sends, kept by the backend, not the
+    /// page: [`Self::keep_restore`].
+    restore: Arc<Mutex<Option<KeptRestore>>>,
+    /// The open models the restore is registered on (a new profile is a new model).
+    registered: Arc<Mutex<HashSet<u64>>>,
+}
+
+/// Makes the place's [`PageRestore`]: it holds only `Arc`s (the saved layout's owner and the
+/// notice), so it outlives every page and runs on whichever thread plays Undo (16 S88).
+pub type MakeRestore = Arc<dyn Fn() -> PageRestore + Send + Sync>;
+
+#[derive(Clone)]
+struct KeptRestore {
+    place: StepPlace,
+    notice: RedrawNotice,
+    make: MakeRestore,
 }
 
 // ---- keys ---------------------------------------------------------------------------------
@@ -158,6 +175,30 @@ impl RustLayoutProfile {
         Self {
             world,
             guid: Arc::new(Mutex::new(guid.to_owned())),
+            restore: Arc::new(Mutex::new(None)),
+            registered: Arc::new(Mutex::new(HashSet::new())),
+        }
+    }
+
+    /// B1: the backend's restore for `place`, with the notice it sends after it has written the
+    /// saved layout. It is registered on the open model before the first page step the model
+    /// gets (and again on every new model), whether or not a page is loaded when Undo plays it.
+    pub fn keep_restore(&self, place: StepPlace, notice: RedrawNotice, make: MakeRestore) {
+        *lock(&self.restore) = Some(KeptRestore {
+            place,
+            notice,
+            make,
+        });
+        lock(&self.registered).clear();
+    }
+
+    /// Registers the kept restore on `model` once.
+    fn ensure_restore(&self, model: &mut ProfileModel) {
+        let Some(kept) = lock(&self.restore).clone() else {
+            return;
+        };
+        if lock(&self.registered).insert(model.id()) {
+            model.set_page_restore(kept.place, Some((kept.make)()));
         }
     }
 
@@ -368,10 +409,15 @@ impl ProfileAccess for RustLayoutProfile {
         page: Option<PagePart>,
         edit: &mut dyn FnMut(&mut dyn ProfileEdits) -> Result<(), Refusal>,
     ) -> Res<()> {
-        let body = |model: &mut ProfileModel| edit(&mut edits::ModelEdits { model });
-        let done = self.run(|model| match page {
-            Some(part) => model.record_step_with_page(place, kind, label, part, body),
-            None => model.record_step(place, kind, label, body),
+        // R7: the program is asked before the profile's lock.
+        let uids = self.world.logical_uids();
+        let body = |model: &mut ProfileModel| edit(&mut edits::ModelEdits { model, uids: &uids });
+        let done = self.run(|model| {
+            self.ensure_restore(model);
+            match page {
+                Some(part) => model.record_step_with_page(place, kind, label, part, body),
+                None => model.record_step(place, kind, label, body),
+            }
         });
         match done {
             // The step is made and the profile's lock is let go: the pages and the editor
@@ -387,8 +433,11 @@ impl ProfileAccess for RustLayoutProfile {
 
     fn push_page_step(&mut self, place: StepPlace, label: &str, part: PagePart, passes_lock: bool) {
         self.run(|model| {
+            self.ensure_restore(model);
+            // S1: the stick's guid goes with a Device Bindings step (W2-CORE 6703d0f87).
             model.push_page_step(
                 place,
+                part.device,
                 label,
                 part.modes,
                 part.before,
@@ -398,8 +447,8 @@ impl ProfileAccess for RustLayoutProfile {
         });
     }
 
-    fn set_page_restore(&mut self, place: StepPlace, restore: PageRestore) {
-        self.run(|model| model.set_page_restore(place, Some(restore)));
+    fn redraw_notice(&self) -> Option<RedrawNotice> {
+        lock(&self.restore).as_ref().map(|kept| kept.notice.clone())
     }
 
     fn undo(&mut self) -> Res<Option<UndoOutcome>> {
@@ -427,8 +476,8 @@ impl ProfileAccess for RustLayoutProfile {
         })
     }
 
-    fn forget_page_steps(&mut self, place: StepPlace) {
-        self.run(|model| model.forget_page_steps(place));
+    fn forget_page_steps(&mut self, place: StepPlace, device: Option<&str>) {
+        self.run(|model| model.forget_page_steps(place, device));
     }
 }
 

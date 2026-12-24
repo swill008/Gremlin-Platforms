@@ -13,6 +13,7 @@ use serde_json::json;
 
 use super::super::test_world::{ScenarioFacts, TestWorld};
 use super::super::*;
+use crate::binding_pages::page_restore::RedrawNotice;
 
 const STICK: &str = "11111111-1111-4111-8111-111111111111";
 
@@ -220,20 +221,38 @@ fn a_step_announces_once_and_a_refused_one_not_at_all() {
     assert_eq!(announced(&world), 2, "an Undo is announced too");
 }
 
+/// B1: the restore belongs to the backend, not to a page that may be unloaded. Fails on the code
+/// before the follow-up: the page registered its restore only when it pushed a step, so a step
+/// whose page was gone was put back by nobody (16 S88, answer 8 a).
 #[test]
-fn a_page_step_is_put_back_through_the_page_s_restore() {
-    let (_world, mut layout) = open(&[(1, "Default", 1)]);
+fn a_page_step_is_put_back_by_the_backend_when_its_page_is_gone() {
+    let (world, layout) = open(&[(1, "Default", 1)]);
     let seen: Arc<Mutex<Vec<serde_json::Value>>> = Arc::default();
-    let sink = Arc::clone(&seen);
-    layout.set_page_restore(
+    let notice = RedrawNotice::new();
+    let told = Arc::new(std::sync::atomic::AtomicUsize::new(0));
+    let count = Arc::clone(&told);
+    notice.listen(Arc::new(move || {
+        count.fetch_add(1, Ordering::SeqCst);
+    }));
+    let (sink, again) = (Arc::clone(&seen), notice.clone());
+    layout.keep_restore(
         StepPlace::Osc,
-        Box::new(move |value| sink.lock().unwrap().push(value.clone())),
+        notice.clone(),
+        Arc::new(move || {
+            let (sink, again) = (Arc::clone(&sink), again.clone());
+            Box::new(move |value| {
+                sink.lock().unwrap().push(value.clone());
+                again.notify();
+            })
+        }),
     );
+    let mut layout = layout;
     layout.push_page_step(
         StepPlace::Osc,
         "Rename Group",
         PagePart {
             modes: Vec::new(),
+            device: None,
             before: json!({"name": "A"}),
             after: json!({"name": "B"}),
         },
@@ -243,17 +262,29 @@ fn a_page_step_is_put_back_through_the_page_s_restore() {
         layout.undo_state(StepPlace::Osc).undo_label.as_deref(),
         Some("Rename Group")
     );
+    assert!(
+        layout.redraw_notice().is_some(),
+        "the backend owns the notice"
+    );
+    // The page that made the step goes; a new page (no registration of its own) undoes it.
+    drop(layout);
+    let mut next = world.profile(STICK);
     assert_eq!(
-        layout.undo().unwrap(),
+        next.undo().unwrap(),
         Some(UndoOutcome::Page {
             place: StepPlace::Osc
         })
     );
     assert_eq!(*seen.lock().unwrap(), vec![json!({"name": "A"})]);
-    layout.redo().unwrap();
+    assert_eq!(
+        told.load(Ordering::SeqCst),
+        1,
+        "the redraw notice went out once"
+    );
+    next.redo().unwrap();
     assert_eq!(seen.lock().unwrap()[1], json!({"name": "B"}));
-    layout.forget_page_steps(StepPlace::Osc);
-    assert!(!layout.undo_state(StepPlace::Osc).can_undo);
+    next.forget_page_steps(StepPlace::Osc, None);
+    assert!(!next.undo_state(StepPlace::Osc).can_undo);
 }
 
 #[test]
@@ -323,4 +354,148 @@ fn paths_of_returns_row_paths_for_a_batch_under_one_lock() {
     assert_eq!(first["connections"][0]["to"], json!(uid(101)));
     assert_eq!(first["gates"]["mode"]["state"], json!("active"));
     assert!(pictures[0].paths["paths"].as_array().unwrap().len() >= 1);
+}
+
+/// A button start of `STICK` button 1 with a connection to each Map to Logical Device box:
+/// `(id, saved control number, uid it names)`.
+fn linked_profile(links: &[(&str, i64, &str)]) -> String {
+    let mut start = String::new();
+    let mut library = String::new();
+    for (n, (id, saved, uid)) in links.iter().enumerate() {
+        start.push_str(&format!(
+            "<connect id=\"{}\" to=\"{id}\"/>",
+            uid_n(8000 + n)
+        ));
+        library.push_str(&format!(
+            "<action id=\"{id}\" type=\"map-to-logical-device\">\
+             <property type=\"int\"><name>logical-input-id</name><value>{saved}</value></property>\
+             <property type=\"input_type\"><name>logical-input-type</name><value>button</value></property>\
+             <property type=\"string\"><name>logical-input-uid</name><value>{uid}</value></property>\
+             <property type=\"bool\"><name>button-inverted</name><value>False</value></property>\
+             </action>"
+        ));
+    }
+    format!(
+        "<profile version=\"17\"><inputs><input><device-id>{STICK}</device-id>\
+         <input-type>button</input-type><mode>Default</mode><input-id>1</input-id>\
+         <binding id=\"{}\"><behavior>button</behavior>{start}</binding></input></inputs>\
+         <settings><startup-mode>Last Active</startup-mode>\
+         <macro-default-delay>0.05</macro-default-delay>\
+         <macro-delay-source>options</macro-delay-source></settings>\
+         <library>{library}</library><modes><mode>Default</mode></modes></profile>",
+        uid_n(7000)
+    )
+}
+
+fn uid_n(n: usize) -> String {
+    format!("00000000-0000-4000-8000-{:012}", n + 5000)
+}
+
+fn link_ids(world: &TestWorld) -> Vec<String> {
+    world
+        .run_model(|m| {
+            m.document()
+                .library
+                .iter()
+                .filter(|a| a.attribute("type") == Some("map-to-logical-device"))
+                .filter_map(|a| a.attribute("id").map(str::to_owned))
+                .collect()
+        })
+        .unwrap()
+}
+
+/// Assign Hardware through the page's step writes the control's own uid (16 S4, S134). Fails on
+/// the code before the follow-up: `ModelEdits` looked the uid up in the inputs' `osc_uid`, which
+/// a Logical Device control never has, so the box was written with no `logical-input-uid`.
+#[test]
+fn assign_hardware_through_the_page_step_writes_the_controls_uid() {
+    gremlin_actions::registry::install();
+    let world = TestWorld::from_xml(&profile_text(&[(2, "Default", 1)]));
+    *world.logical_uids.lock().unwrap() =
+        vec![(InputType::JoystickButton, 2, "uid-of-logical-2".to_owned())];
+    let mut layout = world.profile(STICK);
+    let record = json!({
+        "guid": STICK, "src_type": 3, "src_id": 5, "mode": "Default",
+        "logical_type": 3, "logical_id": 2, "axis_mode": "absolute", "scale": 1.0,
+        "invert": false, "op": "add",
+    });
+    layout
+        .edit_step(
+            StepPlace::LogicalDevice,
+            StepKind::Wiring,
+            "Assign Hardware to Button 2",
+            None,
+            &mut |edits| {
+                edits.add_logical_link(std::slice::from_ref(&record), &CreateEnv::default())
+            },
+        )
+        .unwrap();
+    let uids: Vec<String> = world
+        .run_model(|m| {
+            m.document()
+                .library
+                .iter()
+                .filter(|a| a.attribute("type") == Some("map-to-logical-device"))
+                .filter_map(|a| gremlin_core::wiring::property_text(a, "logical-input-uid"))
+                .collect()
+        })
+        .unwrap();
+    assert_eq!(uids, ["uid-of-logical-2"]);
+    assert_eq!(
+        layout.start_count(&button(5, "Default")),
+        1,
+        "the start was made"
+    );
+    layout.undo().unwrap();
+    assert!(link_ids(&world).is_empty(), "one Undo takes the link back");
+}
+
+/// Delete of a Logical Device control removes the writer boxes its uid names, and no other
+/// control's, even where saved numbers disagree (the box that names uid-b2 says number 7; the
+/// one that says number 2 names uid-b3). Fails before the follow-up: the match was by saved
+/// type and number, so it deleted the wrong box.
+#[test]
+fn delete_through_the_page_step_removes_only_that_controls_writers() {
+    gremlin_actions::registry::install();
+    let (a, b) = (uid_n(9001), uid_n(9002));
+    let world = TestWorld::from_xml(&linked_profile(&[
+        (a.as_str(), 7, "uid-b2"),
+        (b.as_str(), 2, "uid-b3"),
+    ]));
+    *world.logical_uids.lock().unwrap() = vec![
+        (InputType::JoystickButton, 2, "uid-b2".to_owned()),
+        (InputType::JoystickButton, 3, "uid-b3".to_owned()),
+    ];
+    let mut layout = world.profile(STICK);
+    layout
+        .edit_step(
+            StepPlace::LogicalDevice,
+            StepKind::Wiring,
+            "Delete Button 2",
+            None,
+            &mut |edits| edits.detach_logical_links(InputType::JoystickButton, 2),
+        )
+        .unwrap();
+    assert_eq!(
+        link_ids(&world),
+        [b.clone()],
+        "only the box naming uid-b2 went"
+    );
+    // Removing one link through the page's step takes the box its uid names too.
+    let record = json!({
+        "guid": STICK, "src_type": 3, "src_id": 1, "mode": "Default",
+        "logical_type": 3, "logical_id": 3, "op": "remove",
+    });
+    layout
+        .edit_step(
+            StepPlace::LogicalDevice,
+            StepKind::Wiring,
+            "Assign Hardware to Button 3",
+            None,
+            &mut |edits| {
+                edits.remove_logical_link(std::slice::from_ref(&record), &CreateEnv::default())
+            },
+        )
+        .unwrap();
+    assert!(link_ids(&world).is_empty());
 }

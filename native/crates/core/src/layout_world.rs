@@ -36,4 +36,7 @@ pub trait LayoutWorld: OpenProfile {
     fn active_mode(&self) -> String;
     /// R8: the profile is paused (16 S75).
     fn paused(&self) -> bool;
+    /// The Logical Device's own controls with their uids, read before the profile's lock
+    /// (R7): a Map to Logical Device box names its control by uid first (16 S4, S134).
+    fn logical_uids(&self) -> Vec<(InputType, i64, String)>;
 }

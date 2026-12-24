@@ -485,7 +485,8 @@ fn write(env: &WriteEnv<'_>, key: &str, label: &str, job: &Job<'_>) -> Result<bo
             return;
         };
         let Some(facts) = facts.as_deref().map(|f| f as &dyn UsageFacts) else {
-            outcome = Some(Err(Refusal(FACTS_NOT_READY.to_owned())));
+            // Not a spec sentence: logged, and nothing is written (as for a missing page).
+            log::info!(target: "system", "Sensitivity: not written: {FACTS_NOT_READY}");
             return;
         };
         outcome = Some(model.record_step(

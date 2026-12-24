@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! `ControlPicker` as QML sees it: the four properties, `changed`, `refresh()` and `pick(row)`,
-//! over the real editors' backend with a Map to Logical Device box (opened on its draft) that drives
-//! button 2 of a Logical Device with buttons 1 and 2. Off-screen, in a child copy of the test program
+//! over the real editors' backend with a Map to Logical Device action that drives button 2
+//! of a Logical Device with buttons 1 and 2. Off-screen, in a child copy of the test program
 //! (Qt allows one application per process).
 
 use std::sync::{Arc, Mutex};
@@ -12,7 +12,8 @@ use serde_json::{json, Value};
 
 use gremlin_core::action_write::read_int;
 use gremlin_core::event::InputType;
-use gremlin_core::flow::FlowGraph;
+use gremlin_core::profile_model::library_ops::ItemRef;
+use gremlin_core::profile_model::InputKey;
 
 use crate::action_editor_backend::fields::set_property;
 use crate::action_editor_backend::rest_world::{IdFields, Identifiers, PickerFacts};
@@ -21,6 +22,7 @@ use crate::action_editor_backend::RustEditorBackend;
 use crate::action_editor_backend::{self as backend, map_to_logical_device, Record};
 use crate::action_editor_host::Handle;
 use crate::action_editor_models as models;
+use crate::profile_qml::bindings::BindingAt;
 use crate::profile_qml::fake::{self, FakePort};
 use crate::profile_qml::with_open;
 use crate::profile_qml_model::qml_check;
@@ -54,23 +56,20 @@ impl Identifiers for Ids {
     }
 }
 
-/// The backend over the golden profile, its port, the first Map to Logical Device box an input's
-/// start reaches (set to drive button 2) and the handle of the editor opened on a draft of it.
+/// The backend over the golden profile, its port, and a Map to Logical Device editor's
+/// action id and handle; the action drives button 2.
 fn open() -> (Arc<RustEditorBackend>, Arc<FakePort>, String, Handle) {
     let mut model = fake::load("actions_all.xml");
     model.set_rules(Some(Arc::new(gremlin_actions::validity::rules())));
-    let graph = FlowGraph::of(model.document());
-    let starts: Vec<&str> = graph.starts().iter().map(|s| s.start.as_str()).collect();
-    let action = graph
-        .reach(&starts)
-        .into_iter()
-        .find(|id| graph.kind(id) == Some("map-to-logical-device"))
-        .expect("no Map to Logical Device box is reached in the golden profile");
-    model.edit_action(&action, |a| {
-        set_property(a, "logical-input-type", "input_type", "button");
-        set_property(a, "logical-input-id", "int", "2");
-    });
-    let draft = model.open_box_draft(&action).expect("the box's draft");
+    let inputs: Vec<(InputKey, Vec<String>)> = model
+        .inputs()
+        .map(|i| {
+            (
+                InputKey::of(i),
+                i.bindings.iter().map(|b| b.root_action.clone()).collect(),
+            )
+        })
+        .collect();
     let port = Arc::new(FakePort::new(Some(model)));
     let world = Arc::new(FakeWorld {
         port: Arc::clone(&port),
@@ -79,8 +78,34 @@ fn open() -> (Arc<RustEditorBackend>, Arc<FakePort>, String, Handle) {
     });
     let editors = Arc::new(RustEditorBackend::new(port.clone(), world));
     map_to_logical_device::register(&editors, Arc::new(Ids));
-    let handle = editors.open_box_editor(draft).expect("the editor");
-    (editors, port, action, handle)
+    for (key, roots) in inputs {
+        for root in roots {
+            let at = BindingAt {
+                item: ItemRef::Input(key.clone()),
+                root,
+            };
+            let nodes = editors.tree(&at).tree().nodes().to_vec();
+            for (node, n) in nodes.iter().enumerate() {
+                let tag = with_open(&*port, |m| {
+                    m.action(&n.action)
+                        .and_then(|a| a.attribute("type").map(str::to_owned))
+                })
+                .flatten();
+                if tag.as_deref() != Some("map-to-logical-device") {
+                    continue;
+                }
+                with_open(&*port, |m| {
+                    m.edit_action(&n.action, |a| {
+                        set_property(a, "logical-input-type", "input_type", "button");
+                        set_property(a, "logical-input-id", "int", "2");
+                    })
+                });
+                let handle = editors.open_editor(&at, node, 0).expect("the editor");
+                return (editors, port, n.action.clone(), handle);
+            }
+        }
+    }
+    panic!("no Map to Logical Device action in the golden profile");
 }
 
 const QML: &str = r#"
@@ -178,22 +203,12 @@ fn the_picker_works_in_qml_off_screen() {
         "2:Button 1|Button 2 — Fire ; index=1 ; cant=Logical Device Button 2 is not Found. ; \
          label=Button 2 ; changes=1"
     );
-    // `pick(0)` (button 1) went through the identifier's rule: the draft drives button 1, and
-    // the box itself still button 2 until OK (05 S21).
-    let draft = editors
-        .record(handle)
-        .and_then(|r| r.draft())
-        .expect("the editor's draft");
-    let (in_draft, in_box) = with_open(&*port, |m| {
-        let id_of = |a: &gremlin_core::profile_xml::Element| {
-            read_int(a, "logical-input-id").and_then(|i| i.as_i64())
-        };
-        (
-            m.draft_settings(draft).and_then(id_of),
-            m.action(&action).and_then(id_of),
-        )
+    // `pick(0)` (button 1) went through the identifier's rule: the action drives button 1.
+    let id = with_open(&*port, |m| {
+        m.action(&action)
+            .and_then(|a| read_int(a, "logical-input-id"))
+            .and_then(|i| i.as_i64())
     })
-    .expect("the open profile");
-    assert_eq!(in_draft, Some(1));
-    assert_eq!(in_box, Some(2));
+    .flatten();
+    assert_eq!(id, Some(1));
 }

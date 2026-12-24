@@ -40,6 +40,7 @@ use super::{
 use crate::layout_world::AppLayoutWorld;
 use crate::profile_host::ProfileHost;
 use crate::runtime::Runtime;
+use gremlin_ui::binding_pages::page_restore::RedrawNotice;
 
 /// What the program holds that the four pages need.
 pub(crate) struct LayoutPagesParts<'a> {
@@ -65,8 +66,20 @@ pub(crate) struct LayoutPagesParts<'a> {
     pub highlight_held: Option<Arc<dyn Fn() -> bool + Send + Sync>>,
 }
 
+/// The places' "the saved layout changed" notices, one each for the program: they outlive every
+/// page model, so an Undo played while a page is unloaded still reaches the page that loads
+/// next (B1).
+#[derive(Default)]
+struct Redraws {
+    hardware: RedrawNotice,
+    keyboard: RedrawNotice,
+    logical: RedrawNotice,
+    osc: RedrawNotice,
+}
+
 /// What a new page model is made of (the makers the models call, on the main thread).
 struct AppPageMakers {
+    redraw: Redraws,
     held: Arc<HeldLayouts>,
     files: Arc<dyn LayoutFiles>,
     /// Which controls a device has, plugged in or not (03 S151).
@@ -146,7 +159,9 @@ impl LayoutPageMakers for AppPageMakers {
                 self.names.clone(),
             )),
             hub: Arc::clone(&self.hub),
+            redraw: self.redraw.hardware.clone(),
         };
+        hardware_layout::keep_restore(&profile, &parts);
         let backend =
             hardware_layout::install(&parts, profile, Box::new(self.notes()), queue, inputs);
         HardwareMade { backend, host }
@@ -159,7 +174,9 @@ impl LayoutPageMakers for AppPageMakers {
             keys: Arc::clone(&self.keys),
             layout: Arc::clone(&self.key_layout),
             follow: Arc::clone(&self.follow),
+            redraw: self.redraw.keyboard.clone(),
         };
+        keyboard_layout::keep_restore(&profile, &parts);
         let backend = keyboard_layout::install(&parts, profile, Box::new(self.notes()), queue);
         KeyboardMade { backend, host }
     }
@@ -172,7 +189,9 @@ impl LayoutPageMakers for AppPageMakers {
             osc: Rc::new(AppOscRefs(Arc::clone(&self.osc))) as Rc<dyn OscRefs>,
             env: self.logical_env.make(),
             hub: Arc::clone(&self.hub),
+            redraw: self.redraw.logical.clone(),
         };
+        logical_layout::keep_restore(&profile, &parts);
         let backend = logical_layout::install(&parts, profile, queue);
         LogicalMade { backend, host }
     }
@@ -192,7 +211,9 @@ impl LayoutPageMakers for AppPageMakers {
             }),
             clock: Arc::clone(&self.clock),
             clipboard: Arc::new(QtClipboard),
+            redraw: self.redraw.osc.clone(),
         };
+        osc_layout::keep_restore(&profile, &parts);
         let backend = osc_layout::install(&parts, profile, queue, notices);
         OscMade { backend, host }
     }
@@ -313,11 +334,23 @@ pub(crate) fn page_world(
     profile: Arc<ProfileHost>,
     names: Option<Arc<crate::device_names::AppInputNames>>,
 ) -> Arc<AppLayoutWorld> {
-    let world = AppLayoutWorld::new(profile);
-    Arc::new(match names {
-        Some(names) => world.with_input_names(names),
-        None => world,
-    })
+    page_world_over(profile, names, None)
+}
+
+/// [`page_world`] that also knows the Logical Device's rows (their controls' uids).
+fn page_world_over(
+    profile: Arc<ProfileHost>,
+    names: Option<Arc<crate::device_names::AppInputNames>>,
+    logical: Option<Arc<LogicalDeviceRows>>,
+) -> Arc<AppLayoutWorld> {
+    let mut world = AppLayoutWorld::new(profile);
+    if let Some(names) = names {
+        world = world.with_input_names(names);
+    }
+    if let Some(rows) = logical {
+        world = world.with_logical_rows(rows);
+    }
+    Arc::new(world)
 }
 
 /// Installs the four binding pages: makes the one `HeldLayouts` (also the module store's,
@@ -391,7 +424,12 @@ pub(crate) fn install_program(parts: LayoutPagesParts<'_>) -> bool {
         hub: Arc::clone(&notices),
         profile: Arc::clone(&profile),
         facts: engine.program_facts(),
-        world: page_world(Arc::clone(&profile), world_names),
+        world: page_world_over(
+            Arc::clone(&profile),
+            world_names,
+            Some(Arc::clone(&logical)),
+        ),
+        redraw: Redraws::default(),
         follow,
         keys,
         key_layout,

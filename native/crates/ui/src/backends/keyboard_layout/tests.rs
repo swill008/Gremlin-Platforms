@@ -121,6 +121,7 @@ fn world(layout_table: &Value) -> World {
                 runtime_active,
             }
         }),
+        redraw: crate::binding_pages::page_restore::RedrawNotice::new(),
     };
     World {
         files,
@@ -787,4 +788,34 @@ fn race_a_save_and_a_key_layout_change_during_page_edits() {
             name
         );
     }
+}
+
+/// B1: an Undo or Redo of a Keyboard page step lands in the Keyboard's held layout through the
+/// backend's restore, with no page loaded, and the redraw notice goes out once. Fails on the code
+/// before the follow-up: only a page registered a restore, so an unloaded page's step was lost.
+#[test]
+fn the_backend_puts_a_page_step_back_into_the_held_layout_with_no_page() {
+    let w = world(&golden()["layout"].clone());
+    let notice = crate::binding_pages::page_restore::RedrawNotice::new();
+    let told = Arc::new(AtomicUsize::new(0));
+    let count = Arc::clone(&told);
+    notice.listen(Arc::new(move || {
+        count.fetch_add(1, Ordering::SeqCst);
+    }));
+    let mut restore = restore_maker(Arc::clone(&w.parts.held), notice)();
+    restore(&json!({
+        "groups": ["Letters"], "order": [30], "group_of": {"30": "Letters"}, "names": {"30": "Mine"},
+    }));
+    let held = w
+        .parts
+        .held
+        .pending_layout(KEYBOARD_GUID)
+        .expect("the layout was held");
+    assert!(
+        held.names
+            .contains(&("key:30".to_owned(), "Mine".to_owned())),
+        "{:?}",
+        held.names
+    );
+    assert_eq!(told.load(Ordering::SeqCst), 1, "the notice went out once");
 }

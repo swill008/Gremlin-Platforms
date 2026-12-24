@@ -512,6 +512,9 @@ mod window {
         fn paused(&self) -> bool {
             false
         }
+        fn logical_uids(&self) -> Vec<(InputType, i64, String)> {
+            Vec::new()
+        }
     }
 
     impl BackendWorld for World {
@@ -644,6 +647,9 @@ mod window {
         }
         fn paused(&self) -> bool {
             self.inner.paused()
+        }
+        fn logical_uids(&self) -> Vec<(InputType, i64, String)> {
+            self.inner.logical_uids()
         }
     }
 

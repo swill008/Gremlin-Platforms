@@ -27,12 +27,17 @@ use crate::binding_pages::live_follow::FollowState;
 use crate::binding_pages::logical_layout::{
     AssignModule, KeyInfo, LinkSource, LogicalBackend, LogicalEvent, LogicalHooks, OscRow, SrcId,
 };
+use crate::binding_pages::page_restore::RedrawNotice;
 use crate::binding_pages::qt_base::EventQueue;
+use gremlin_core::profile_model::StepPlace;
+
+use super::layout_profile::{MakeRestore, RustLayoutProfile};
 
 mod links;
 #[cfg(test)]
 mod tests;
 
+pub(crate) use links::{add_logical_links, detach_logical_links, remove_logical_links};
 pub use links::{OscRefs, ProfileLinks, ProfileModels};
 
 /// `dill.UUID_Keyboard`.
@@ -41,20 +46,15 @@ pub const KEYBOARD_GUID: &str = gremlin_core::event::UUID_KEYBOARD;
 pub const OSC_GUID: &str = gremlin_core::device_class::UUID_OSC;
 
 /// The `Map to Logical Device` actions inside the profile's bindings (`links_for`,
-/// `link_record`, `add_link`, `remove_link`, `detach_links`, action by id and the
-/// writers' settings). The program's is over the open profile.
+/// `link_record`, action by id and the writers' settings; the edits themselves are the
+/// free functions `add_logical_links`, `remove_logical_links` and `detach_logical_links`,
+/// run inside the page's one step). The program's is over the open profile.
 pub trait LogicalLinks {
     /// `links_for(kind, id)`: the writers of a logical input, profile order; each keeps its
     /// place in the answer as its handle (the last answer is what `link_record` reads).
     fn links_for(&self, kind: InputType, id: i64) -> Vec<LinkSource>;
     /// `link_record(handle, op)`.
     fn link_record(&self, handle: usize, op: &str) -> Value;
-    /// Adds the link; true when it was made.
-    fn add_link(&mut self, record: &Value) -> bool;
-    /// Removes the link; true when it was found.
-    fn remove_link(&mut self, record: &Value) -> bool;
-    /// `detach_links(kind, id)`: the `"remove"` records of what it took out.
-    fn detach_links(&mut self, kind: InputType, id: i64) -> Vec<Value>;
     /// True when an action with that id exists.
     fn action_exists(&self, id: &str) -> bool;
     /// `action.axis_mode = AxisMode.to_enum(mode)`; `GremlinError` for an unknown mode.
@@ -103,6 +103,52 @@ fn type_of_value(value: i64) -> Option<InputType> {
         4 => Some(InputType::JoystickHat),
         _ => None,
     }
+}
+
+/// `store_restore(text)` over the rows' owner: the memento's types are `InputType` values.
+fn restore_rows(rows: &LogicalDeviceRows, memento: &Value) -> Res<()> {
+    let mut memo: Map<String, Value> = memento.as_object().cloned().unwrap_or_default();
+    let Some(Value::Array(inputs)) = memo.get_mut("inputs") else {
+        return Err(PageError::NotFound("'inputs'".into()));
+    };
+    for entry in inputs {
+        let kind = entry["type"].as_i64().and_then(type_of_value);
+        match kind {
+            Some(kind) => entry["type"] = Value::from(kind.name()),
+            None => {
+                return Err(PageError::BadValue(format!(
+                    "{} is not an input type",
+                    entry["type"]
+                )))
+            }
+        }
+    }
+    rows.restore_checked(&memo).map_err(|e| raise(&e))
+}
+
+/// B1: what the Logical Device page's Undo and Redo put back, kept by the backend (not by a page
+/// that may be unloaded): the memento goes into the rows' owner, which the program holds for
+/// good, then the notice tells a loaded page to rebuild. The restore holds only `Arc`s.
+pub fn restore_maker(rows: Arc<LogicalDeviceRows>, notice: RedrawNotice) -> MakeRestore {
+    Arc::new(move || {
+        let (rows, notice) = (Arc::clone(&rows), notice.clone());
+        Box::new(move |memo: &Value| {
+            if let Err(error) = restore_rows(&rows, memo) {
+                log::error!("Logical Device page: restore raised: {error}");
+            }
+            notice.notify();
+        })
+    })
+}
+
+/// The Logical Device place's restore, registered once on the profile questions of the page
+/// being made (they put it on every model they edit, B1).
+pub fn keep_restore(profile: &RustLayoutProfile, parts: &LogicalPageParts) {
+    profile.keep_restore(
+        StepPlace::LogicalDevice,
+        parts.redraw.clone(),
+        restore_maker(Arc::clone(&parts.rows), parts.redraw.clone()),
+    );
 }
 
 /// A store error as the slot sees it: an identifier that isn't there, or a refused step.
@@ -246,23 +292,7 @@ impl<P: ProfileAccess> Page for RustLogicalBackend<P> {
     }
     /// `store_restore(text)`.
     fn restore_memento(&mut self, memento: &Value) -> Res<()> {
-        let mut memo: Map<String, Value> = memento.as_object().cloned().unwrap_or_default();
-        let Some(Value::Array(inputs)) = memo.get_mut("inputs") else {
-            return Err(PageError::NotFound("'inputs'".into()));
-        };
-        for entry in inputs {
-            let kind = entry["type"].as_i64().and_then(type_of_value);
-            match kind {
-                Some(kind) => entry["type"] = Value::from(kind.name()),
-                None => {
-                    return Err(PageError::BadValue(format!(
-                        "{} is not an input type",
-                        entry["type"]
-                    )))
-                }
-            }
-        }
-        self.rows.restore_checked(&memo).map_err(|e| raise(&e))
+        restore_rows(&self.rows, memento)
     }
     fn group_names(&self) -> Vec<String> {
         self.rows.group_names()
@@ -345,15 +375,6 @@ impl<P: ProfileAccess> LogicalBackend for RustLogicalBackend<P> {
     fn link_record(&self, source: &LinkSource, op: &str) -> Value {
         self.links.link_record(source.handle, op)
     }
-    fn add_link(&mut self, record: &Value) -> bool {
-        self.links.add_link(record)
-    }
-    fn remove_link(&mut self, record: &Value) -> bool {
-        self.links.remove_link(record)
-    }
-    fn detach_links(&mut self, kind: InputType, id: i64) -> Vec<Value> {
-        self.links.detach_links(kind, id)
-    }
     fn device_name(&self, guid: &str) -> String {
         self.env.device_name(guid)
     }
@@ -416,6 +437,8 @@ pub struct LogicalPageParts {
     /// Devices, the keyboard table, the claims, OSC's rows, the options and run state.
     pub env: Rc<dyn LogicalPageEnv>,
     pub hub: Arc<dyn NoticeHub>,
+    /// The place's "the saved layout changed" notice, one for the program (B1).
+    pub redraw: RedrawNotice,
 }
 
 /// The backend of one new `LogicalLayoutModel` (`logical_python::make` over

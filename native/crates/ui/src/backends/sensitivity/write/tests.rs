@@ -63,6 +63,10 @@ impl LayoutWorld for Counted {
     fn paused(&self) -> bool {
         self.inner.paused()
     }
+
+    fn logical_uids(&self) -> Vec<(InputType, i64, String)> {
+        self.inner.logical_uids()
+    }
 }
 
 /// X Axis with `tags` connected from its start, in order: the axis's other boxes.
@@ -617,9 +621,8 @@ fn a_write_without_its_input_or_facts_writes_nothing() {
             &state(false, false, "held"),
             &HashMap::new()
         ),
-        Err(EditorError::Refused(
-            "The program's facts are not ready".to_owned()
-        ))
+        Ok(false),
+        "no facts: logged, nothing written"
     );
     assert_eq!(world.announced.load(Ordering::SeqCst), 0);
     assert_eq!(count_of(&world, "axis-sensitivity"), 0);

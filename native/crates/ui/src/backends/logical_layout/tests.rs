@@ -385,24 +385,31 @@ mod links_boxes {
         }
     }
 
+    /// The Logical Device's controls with their uids, as `LayoutWorld::logical_uids` gives them.
+    pub(super) fn uids_of(rows: &LogicalDeviceRows) -> Vec<(InputType, i64, String)> {
+        rows.ordered()
+            .into_iter()
+            .filter(|r| !r.uid.is_empty())
+            .map(|r| (r.kind, r.id, r.uid))
+            .collect()
+    }
+
     /// Assign Hardware's records added as one step, as the page's `edit_step` makes it.
     pub(super) fn add_links(open: &Open, rows: &LogicalDeviceRows, label: &str, records: &[Value]) {
         open.0
             .borrow_mut()
             .record_step(StepPlace::LogicalDevice, StepKind::Wiring, label, |m| {
-                super::links::add_logical_links(m, records, &CreateEnv::default(), &|k, i| {
-                    rows.uid_of(k, i)
-                })
+                super::links::add_logical_links(m, records, &CreateEnv::default(), &uids_of(rows))
             })
             .unwrap();
     }
 
     /// The records removed as one step.
-    fn remove_links(open: &Open, label: &str, records: &[Value]) {
+    fn remove_links(open: &Open, rows: &LogicalDeviceRows, label: &str, records: &[Value]) {
         open.0
             .borrow_mut()
             .record_step(StepPlace::LogicalDevice, StepKind::Wiring, label, |m| {
-                super::links::remove_logical_links(m, records)
+                super::links::remove_logical_links(m, records, &uids_of(rows))
             })
             .unwrap();
     }
@@ -651,7 +658,7 @@ mod links_boxes {
             &button(3, &[("s1", &["k0", "lnk"])]),
             &(key_box("k0") + &key_box("k1") + &link_box("lnk", 2, "u2", &["k1"])),
         );
-        let (open, links, _rows) = links_over(&text);
+        let (open, links, rows) = links_over(&text);
         let writers = links.links_for(InputType::JoystickButton, 2);
         assert_eq!(writers.len(), 1);
         let made = links.link_record(writers[0].handle, "remove");
@@ -659,7 +666,7 @@ mod links_boxes {
             (made["op"].as_str(), made["src_id"].as_i64()),
             (Some("remove"), Some(3))
         );
-        remove_links(&open, LABEL, &[made]);
+        remove_links(&open, &rows, LABEL, &[made]);
         {
             let model = open.0.borrow();
             assert_eq!(outs(&model, "s1"), ["k0"], "the box left the start");
@@ -695,12 +702,17 @@ mod links_boxes {
                 + &link_box("lnk-b", 2, "u2", &[])
                 + &link_box("other", 1, "u1", &[])),
         );
-        let (open, _links, _rows) = links_over(&text);
+        let (open, _links, rows) = links_over(&text);
         {
             let mut model = open.0.borrow_mut();
             model
                 .record_step(StepPlace::LogicalDevice, StepKind::Wiring, "Delete", |m| {
-                    super::links::detach_logical_links(m, InputType::JoystickButton, 2)
+                    super::links::detach_logical_links(
+                        m,
+                        InputType::JoystickButton,
+                        2,
+                        &uids_of(&rows),
+                    )
                 })
                 .unwrap();
         }
@@ -785,6 +797,10 @@ mod links_boxes {
         ])
     }
 
+    /// Step #28 of the saved calls was an Undo of a removed link that put it back at its old
+    /// place (a `child_index` of the old layout); here it is a plain Assign Hardware add, which
+    /// puts the link after the start's other connections (16 S134), because Undo is the model's.
+    ///
     /// The calls of the old program's link test, replayed over a version 17 profile: the rows
     /// each answers, whether it changed the profile, and the profile after it (the converted
     /// text of the first, then the program's own saved answers; ids are compared by first
@@ -838,7 +854,7 @@ mod links_boxes {
                     let id = call[2].as_i64().unwrap();
                     model
                         .record_step(StepPlace::LogicalDevice, StepKind::Wiring, "Delete", |m| {
-                            super::links::detach_logical_links(m, kind, id)
+                            super::links::detach_logical_links(m, kind, id, &uids_of(&rows))
                         })
                         .unwrap();
                 }
@@ -847,7 +863,7 @@ mod links_boxes {
                     assert_eq!(json!(changed(&open)), step["ok"], "{at}");
                 }
                 "remove_link" => {
-                    remove_links(&open, "Assign Hardware", &[record_arg(1)]);
+                    remove_links(&open, &rows, "Assign Hardware", &[record_arg(1)]);
                     assert_eq!(json!(changed(&open)), step["ok"], "{at}");
                 }
                 "action_exists" => {
@@ -1007,4 +1023,43 @@ fn race_page_edits_against_the_run() {
         assert!(run.wait(Duration::from_secs(20)), "the Run thread stopped");
     }
     assert!(torn.lock().unwrap().is_empty());
+}
+
+/// B1: an Undo or Redo of a Logical Device page step lands in the rows' owner through the
+/// backend's restore, with no page loaded, and the redraw notice goes out once. Fails on the code
+/// before the follow-up: only a page registered a restore, so an unloaded page's step was lost.
+#[test]
+fn the_backend_puts_a_page_step_back_into_the_rows_with_no_page() {
+    let hub: Arc<dyn NoticeHub> = Arc::new(CountHub::default());
+    let rows = owner(&hub);
+    rows.edit(|r| {
+        r.create_many(InputType::JoystickButton, 2, "", "").unwrap();
+    });
+    // The memento the page's step holds: types as `InputType` values.
+    let mut before = serde_json::Value::Object(rows.memento_doc());
+    if let Some(serde_json::Value::Array(inputs)) = before.get_mut("inputs") {
+        for entry in inputs {
+            let kind = entry["type"]
+                .as_str()
+                .and_then(gremlin_core::logical_rows::kind_of);
+            if let Some(kind) = kind {
+                entry["type"] = serde_json::Value::from(super::type_value(kind));
+            }
+        }
+    }
+    let held = rows.ordered().len();
+    rows.edit(|r| {
+        r.create_many(InputType::JoystickButton, 1, "", "").unwrap();
+    });
+    assert_eq!(rows.ordered().len(), held + 1);
+    let notice = crate::binding_pages::page_restore::RedrawNotice::new();
+    let told = Arc::new(std::sync::atomic::AtomicUsize::new(0));
+    let count = Arc::clone(&told);
+    notice.listen(Arc::new(move || {
+        count.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+    }));
+    let mut restore = super::restore_maker(Arc::clone(&rows), notice)();
+    restore(&before);
+    assert_eq!(rows.ordered().len(), held, "the restore put the rows back");
+    assert_eq!(told.load(std::sync::atomic::Ordering::SeqCst), 1);
 }
