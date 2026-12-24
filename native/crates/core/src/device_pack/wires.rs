@@ -284,6 +284,9 @@ impl<'a> PackImport<'a> {
     /// The one way back for every step of [`Self::wire_steps`] that fails.
     pub(super) fn undo_wire_steps(&self, profile: &mut ProfileModel, undo: &WiresUndo) {
         let _ = put_inputs_back(profile, &undo.uid, &undo.restore, &undo.added);
+        if undo.remembered {
+            profile.forget_device_name(&undo.uid);
+        }
         for mode in undo.modes.iter().rev() {
             let _ = profile.delete_mode(mode);
         }
@@ -412,6 +415,7 @@ impl<'a> PackImport<'a> {
             .any(|d| d.device_id == uid)
         {
             profile.remember_device(&uid, target_name);
+            undo.remembered = true;
         }
         let mut notes = vec![format!(
             "Replaced the actions of {target_name} in {}. {had} {} had actions there before. Save \

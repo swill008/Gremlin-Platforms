@@ -358,17 +358,36 @@ ids stay, each must be a box in the profile, and none may come as a block. Only 
 made canonical, with its new id, in file order). The Device Pack apply has no id finder of its own: its plan's choice of
 boxes, its shared boxes and its question facts follow ids through `for_each_id` on canonical blocks
 (`device_pack::refs::ids_in`), the wires go in through `add_inputs` with the shared set, and the device's module file is
-written after the wires so its Feedback rows follow the ids `add_inputs` moved (09 S158). This holds on every way in, so
+written after the wires so its Feedback rows follow the ids `add_inputs` moved (09 S158); when that write fails, the
+wires are taken back (`take_wires_back`, the device-list entry they added included) and every file the import wrote is
+put back (`undo_writes`), 08 S79. This holds on every way in, so
 LOAD, ENGINE, UNDO and every other reader compare ids raw, and agree with `FlowGraph`, which also compares through
 `normalize_uuid` (ids it hands back are the ones given).
 
-RF-5 known gaps (job 61 follow-up 4, left for the lead): (1) a `<connect>` with no `id` attribute is never visited by
+RF-5 known gaps (job 61 follow-ups 4 and 5, left for the lead): (1) a `<connect>` with no `id` attribute is never visited by
 `for_each_id`: it is read as id `""` and written back as `id=""`, so with a hand-written profile that already has one,
 the two share `""` and `move_connection` / `take_connection` act on the first (an explicit `id=""` is remapped); the fix
 belongs at the reader (refuse it or give it a fresh id), a spec question. (2) Two incoming starts or connections with the
 same id that is not taken are both added (two incoming boxes with one id are refused); existing ids are not touched.
 (3) `profile_diff.rs` (about line 389) keeps its own rule for which attribute is an id (`id` on `<action>` only), outside
 `for_each_id`, so a remapped copy's connection ids still show as differences.
+(4) A kept copy can reuse an id an import has since taken (`profile_model/snapshots.rs:113`, `put_input`): input A's box X
+is freed when its binding is deleted, a pack imported onto another stick keeps X, and restoring A's old copy from History
+then overwrites that box in place (04 S74), so the two inputs share one box; whether that is wanted is a spec question.
+(5) The export still finds box ids by UUID text (`device_zip/wires.rs:28-70`, `uuid_matches` and its `ids_in`, in
+`only_modes`): a box with an id that is not a UUID is left out of an export limited to some modes, and the import then
+refuses the pack ("links to an invalid library item").
+(6) `add_inputs` checks only the starts' links against the boxes (`known` in `parse_input`,
+`profile_model/snapshots.rs:181-184`), not a box's own `<connect to>`: a box-to-box link to a box already here that is
+not shared and not sent is moved by `remap_action_ids` (`snapshots.rs:233-241`) to a fresh id that names nothing, and
+dangles until the next load drops it; only a hand-edited pack reaches this.
+(7) Ids that differ only in case are handled unevenly: the duplicate-block check compares exact text
+(`profile_model/snapshots.rs:167`) while the shared check uses `id_key`, so a block `FIRE` that is not shared next to a
+shared `fire` is refused as "Duplicate library action entry"; two taken ids of a pack that differ only in case each get
+their own fresh id (`snapshots.rs:236`, keyed by exact text), and `feedback_moved` takes the first `id_key` match
+(`device_pack/apply.rs:580`), which may be the other's. Only contrived files reach this.
+(8) Restore Import (`device_pack/undo.rs:128`) leaves a device-list entry the import added: `WiresUndo::remembered` is
+read only when a failed import takes its wires back.
 
 A box is a Wait box when its kind is `action_registry::WAIT`. Health's loop check and LOAD read loops through
 `FlowGraph::of(profile).loops_without_wait()`; there is no separate loop report type.

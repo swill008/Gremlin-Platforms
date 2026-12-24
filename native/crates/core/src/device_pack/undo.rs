@@ -169,6 +169,7 @@ impl ImportUndo {
                             logical: Vec::new(),
                             osc: Vec::new(),
                             osc_targets: Vec::new(),
+                            remembered: false,
                         });
                     }
                     let mut kept: Vec<String> = Vec::new();
