@@ -208,3 +208,34 @@ pub(crate) fn other_device_names(
         })
         .collect()
 }
+
+// ---- what the plan before inserting a flow reads too (16 S194-S197, 08 S149) ---------------
+
+/// An input a link is used at, for [`Facts::link`] (the control a flow is inserted onto).
+pub(crate) use super::facts::Place as LinkPlace;
+
+/// The sound an action names is on this PC (the import's own rule, `sound_file_here`).
+pub(crate) fn sound_here(store: &dyn PackStore, world: &dyn PackWorld, path: &str) -> bool {
+    PackImport::new(store, world)
+        .sound_file_here(path)
+        .is_some()
+}
+
+/// What the vJoy with this number has here (None: it isn't here), as the import reads it.
+pub(crate) fn vjoy_controls(
+    store: &dyn PackStore,
+    world: &dyn PackWorld,
+    number: i64,
+) -> Option<crate::profile_model::Controls> {
+    PackImport::new(store, world).vjoy_limits(number)
+}
+
+/// A row's text as the import reads it (`first_text`): "" when it has none.
+pub(crate) fn row_text(row: &Doc, key: &str) -> String {
+    first_text(&[row.get(key)])
+}
+
+/// "Button", "Axis": a kind word as the import's lines start it.
+pub(crate) fn kind_word(kind: &str) -> String {
+    capitalize(kind)
+}

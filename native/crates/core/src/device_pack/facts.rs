@@ -43,14 +43,14 @@ impl Facts {
     }
 }
 
-/// An input the file's actions are on.
+/// An input the file's actions are on (also the control a flow is inserted onto).
 #[derive(Debug, Clone, PartialEq, Eq)]
-struct Place {
-    mode: String,
-    kind: &'static str,
-    number: i64,
+pub(crate) struct Place {
+    pub(crate) mode: String,
+    pub(crate) kind: &'static str,
+    pub(crate) number: i64,
     /// "Button 20", "X Axis".
-    label: String,
+    pub(crate) label: String,
 }
 
 /// What an action names, and the inputs (by their place in the plan) that reach it.
@@ -278,8 +278,9 @@ impl PackImport<'_> {
 
 impl Facts {
     /// A program or profile the actions at `places` start. One a saved setup keeps linked is
-    /// nothing to ask about.
-    fn link(
+    /// nothing to ask about. The plan before inserting a flow words its links by this one
+    /// rule too (16 S197, 08 S149: `keep_links` false, so each one shows Link...).
+    pub(crate) fn link(
         &mut self,
         kind: &str,
         path: &str,
