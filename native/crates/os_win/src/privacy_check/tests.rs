@@ -381,6 +381,41 @@ fn conversion_is_not_the_word_version() {
     assert!(kinds("Gremlin version 1.2.3, build 10.0.0.1", &[]).is_empty());
 }
 
+/// Fails on the old code: one version word hid every dotted number after it on the line.
+#[test]
+fn a_second_dotted_number_after_a_version_word_is_still_an_address() {
+    assert_eq!(
+        kinds(
+            "Gremlin version 1.2.3.4, OSC sender 192.168.1.5 blocked",
+            &[]
+        ),
+        vec![Kind::NetworkAddress]
+    );
+    assert!(kinds("DriverVersion 2.1.9.1", &[]).is_empty());
+    assert!(kinds("Gremlin version 1.2.3.4", &[]).is_empty());
+}
+
+/// Fails on the old code: `C:\Users\Public` and `C:\ProgramData` were reported as private paths.
+#[test]
+fn the_public_and_program_data_folders_are_not_private() {
+    let list = allowed_folders();
+    for var in ["PUBLIC", "ProgramData"] {
+        if let Some(value) = std::env::var_os(var).filter(|v| !v.is_empty()) {
+            assert!(list.contains(&PathBuf::from(value)), "{var}: {list:?}");
+        }
+    }
+    let allowed = vec![
+        PathBuf::from(r"C:\Users\Public"),
+        PathBuf::from(r"C:\ProgramData"),
+    ];
+    assert!(kinds(r"read C:\Users\Public\Documents\x.txt", &allowed).is_empty());
+    assert!(kinds(r"read C:\ProgramData\Gremlin\x.log", &allowed).is_empty());
+    assert_eq!(
+        kinds(r"read C:\Users\Publicity\x.txt", &allowed),
+        vec![Kind::FullPath]
+    );
+}
+
 /// Fails on the old code: "serial_no" and "serial no" gave no hit.
 #[test]
 fn serial_no_is_found_as_serial_number_is() {
