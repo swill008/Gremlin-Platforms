@@ -319,13 +319,11 @@ impl cxx_qt::Initialize for qobject::Diagnostics {
         let started = start_worker(
             "Diagnostics list",
             Box::new(move || {
-                // The quick listing at once, then the complete one with the slow reads.
-                let quick = first();
-                if !quick.is_blank() {
-                    let _ = handle.queue(move |model| model.listing_arrived(quick));
-                }
-                let listing = job();
-                let _ = handle.queue(move |model| model.listing_arrived(listing));
+                // The quick listing at once, then the complete one with the slow reads; always
+                // told, a panic included (the tree is never left waiting).
+                rules::run_listing(first, job, |listing| {
+                    let _ = handle.queue(move |model| model.listing_arrived(listing));
+                });
             }),
         );
         let env = Arc::new(ModelEnv {
@@ -552,9 +550,11 @@ impl qobject::Diagnostics {
             "Diagnostics check",
             Box::new(move || {
                 let tell = progress_teller(handle.clone(), |model, p| model.check_progress(p));
-                let preview = job(&tell);
-                // The window closed meanwhile: nobody to show it to.
-                let _ = handle.queue(move |model| model.check_arrived(preview));
+                // Always told, a panic included (the spinner never runs for good); the window
+                // closed meanwhile: nobody to show it to.
+                rules::run_check(job, &tell, |preview| {
+                    let _ = handle.queue(move |model| model.check_arrived(preview));
+                });
             }),
         );
         if started.is_err() {
@@ -731,9 +731,8 @@ impl qobject::Diagnostics {
         if start {
             self.as_mut().start_check();
         }
-        let line = saved.line();
         if let Some(st) = self.as_mut().rust_mut().st.as_mut() {
-            st.finish(saved.ok, &line);
+            st.finish_saved(&saved);
         }
         self.deliver();
     }
