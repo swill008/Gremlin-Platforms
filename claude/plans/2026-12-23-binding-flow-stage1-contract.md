@@ -3,7 +3,9 @@
 Written by the architect (Opus) on 2026-12-23, 17:25-17:52, for to-do 249: the user said "go" to Stage 1 at 17:20,
 and the contract comes first. Reviewed 17:52-18:12 (the PC's Opus review, `CONTRACT-REVIEW.md`; the lead's own check
 17:53-17:56; the helper box's three-part review, job 26, 17:58-18:06) and corrected by CONTRACT-FIX (Opus) from 18:13
-(its report, `CONTRACT-FIX.md` in the same scratch folder, lists every finding and what was done with it). Stage 1 is R1-R16 and R23 of the design: connections in the profile (format 17), the
+(its report, `CONTRACT-FIX.md` in the same scratch folder, lists every finding and what was done with it), confirmed
+18:44-18:58 (`CONTRACT-CONFIRM.md`) and corrected again by CONTRACT-FIX2 (Opus) from 19:00 (`CONTRACT-FIX2.md`: the
+confirm's 16 items and the owners of the lead's fixture list, `FIXTURE-LIST.md`). Stage 1 is R1-R16 and R23 of the design: connections in the profile (format 17), the
 action registry, the engine, the one Undo list, the Binding Flow Editor with its live layer and docked Plain actions,
 the small paths on the binding pages and the ways in, the control API, the one-time converter and its window, and the
 removal of the tree editor and the Reference action. Stage 2 (Action Library window, flows) and stage 3 (Preview,
@@ -55,9 +57,9 @@ These come from `.claude/CLAUDE.md` and the memory rules; they go into every bri
   (the highest number there is TMP-1242; the lead gives the next one).
 - One-time code: the converter only, as OT-8 (section 8).
 - Files stay under 1,500 lines (tests under 2,000), split by subject; a split is a pure move in its own commit. Each
-  report gives the line count of every changed file before and after. Near the limit now: `core/output.rs` 1472,
-  `qml/help/tools.js` 1460, `actions/validity.rs` 1399, `N/app/tests/window_audit.rs` 1398, `app/profile_host.rs`
-  1356, `core/profile_xml.rs` 1352, `core/stores.rs` 1341, `core/osc_files.rs` 1306, `qml/OscPage.qml` 1263,
+  report gives the line count of every changed file before and after. Near the limit now (this tree, after the splits
+  made before wave 0): `core/output.rs` 1472, `N/app/tests/window_audit.rs` 1398, `app/profile_host.rs` 1356,
+  `core/stores.rs` 1341, `core/osc_files.rs` 1306, `qml/OscPage.qml` 1263,
   `core/profile_model/library_ops.rs` 1206, `qml/ControlTree.qml` 1202, `actions/macro_action.rs` 1156,
   `ui/binding_pages/hardware_layout.rs` 1155, `app/shell/program.rs` 1151, `core/health.rs` 1146. New code goes into new
   files beside them.
@@ -88,7 +90,10 @@ merged:
 git worktree add E:\RustBuild\wt\bf-<group> -b bf/<group> bf/stage1
 ```
 
-`bf/stage1` is cut from mem/tools at the commit that holds this contract. Worktrees are removed once merged.
+`bf/stage1` is cut from mem/tools at the commit that holds this contract. The commit that tracked it (18e6efa91) also
+added its line to `claude/plans/README.md` (the lead's, as `test/unit/test_docs_index_covers_files.py` fails without
+it; MAP owns that README only in wave 3); the lead's later commits of this file keep that line current. Worktrees are
+removed once merged.
 
 | Wave | Groups (count) | Needs from the wave before |
 |---|---|---|
@@ -105,8 +110,8 @@ the file as merged and the later owner starts from that):
 
 | File | Earlier owner (wave) | Later owner (wave) |
 |---|---|---|
-| `actions/tempo.rs`, `actions/tempo/test_util.rs` (made by REG's pure move) | REG (0) | TIMED (1) |
-| `actions/validity.rs`, `actions/validity/tests.rs` (made by REG's pure move) | REG (0) | LEAVES (1) |
+| `actions/tempo.rs`, `actions/tempo/test_util.rs` (the pure move 84757a879, made before wave 0) | REG (0) | TIMED (1) |
+| `actions/validity.rs`, `actions/validity/tests.rs` (the pure move b61d36338, made before wave 0) | REG (0) | LEAVES (1) |
 | `actions/wait.rs` | REG (0, the declaration) | WAIT (1, the run object) |
 | the 20 kind files a wave 1 group changes (`condition.rs` COND; `tempo.rs`, `double_tap.rs`, `smart_toggle.rs` TIMED; `chain.rs`, `hat_buttons.rs`, `axis_delta.rs`, `split_axis.rs`, `merge_axis.rs`, `dual_axis_deadzone.rs`, `response_curve.rs`, `axis_sensitivity.rs` SHAPES; `pause_resume.rs`, `load_profile.rs`, `change_mode.rs`, `map_to_keyboard.rs`, `play_sound.rs`, `run_command.rs`, `send_osc.rs`, `text_to_speech.rs` LEAVES) | REG (0, `declaration()`) | that group (1): keep REG's `declaration()` and report any fact changed |
 | `N/actions/tests/registry.rs` | REG (0) | GUARDS (3) |
@@ -114,6 +119,7 @@ the file as merged and the later owner starts from that):
 | `core/profile_model/load.rs` | UNDO (0, lines 184-200, the edit lock) | LOAD (1, the rest) |
 | `core/wiring/tests.rs` | TESTKIT (0, the helpers) | ENGINE (1, its `mod` lines and the rest) |
 | `core/flow.rs` | FLOW (0) | the lead adds FORMAT's `mod of_profile;` at FORMAT's merge (3.15) |
+| `test/unit/test_scroll_bars_and_growing_text_qml.py` | PINS (2, the `_KNOWN_UNFIXED` counts of the QML files wave 2 changes and the new QML) | REMOVE (3, the entries of the files it deletes out) |
 
 The switch has no bridge (decision A: "switched in one batch, no bridge"). So from the moment FORMAT and TESTKIT are
 merged, the crates compile again only when every group that reads the old shapes is merged: the core and actions
@@ -216,7 +222,7 @@ boxes:
 
 ### 3.2 Rust types of the file (FORMAT, `core/profile_xml/`)
 
-`core/profile_xml.rs` (1352) is split first, a pure move, into `core/profile_xml/{mod.rs (the types and Element),
+`core/profile_xml.rs` was split before wave 0 (f23688c6c, a pure move) into `core/profile_xml/{mod.rs (the types and Element),
 read.rs, write.rs, tests.rs}` with the same public paths, then changed:
 
 ```rust
@@ -413,6 +419,13 @@ The JSON form, the same in `actions.types`, `kinds_json` (3.10) and the golden t
 is `[]` for None, `["out"]` for Out, the names for Named (`["short", "long"]`), and `{"set": "steps"}` or
 `{"set": "directions"}` for FromSettings (13 S71).
 
+A JSON table can't carry a `names` function, and the two that exist live in `actions/chain.rs` and
+`actions/hat_buttons.rs`. So in core's unit tests the golden table's two FromSettings kinds get the undeclared tag's
+rule as their `names`: `point_names("chain", …)` and `point_names("hat-buttons", …)` give the distinct `point`s of
+the box's `<connect>`s, in file order. A core test that needs their real points (DRAFT's Chain commit test, EDIT's
+`points_of` test) puts in its own declarations with `with_declarations`, with a `names` written in the test (`steps`
+3 gives "1", "2", "3"). The real functions are tested in the actions crate (REG's `point_names` test).
+
 The 27 kinds. Names, inputs and headings are today's (`health::action_name`, `plugin_table::PLUGINS`,
 `qml/action_kinds.js:12-31`); inputs: A axis, B button, H hat, K key. The memory column was checked against each
 kind's run object (Condition keeps the branch the last press took, `condition.rs:531`; a Cycle keeps its position,
@@ -598,6 +611,39 @@ Who drives a box draft: EDBACK's `edit_box(id)` calls `open_box_draft` and gives
 the draft with `draft_settings` and `set_draft_settings`; EDBACK's `box_ok(draft)` runs
 `record_step(FlowEditor, Settings, "Edit <name>", |m| m.commit_box_draft(draft))` and `box_cancel(draft)` runs
 `discard_box_draft`. The pages open no box drafts in stage 1 (their Edit in Flow Editor opens the editor).
+
+What an editor works for: `ItemRef` (`library_ops.rs:30-33`) keeps its name and its two variants, so the callers that
+build `ItemRef::Input(key)` don't change. `Input(InputKey)` is an input itself (CONTROLBOX's `BindingAt`, below);
+`Draft(DraftId)` is now a box draft, no longer a pane's copy of an input. Every reader that today takes the input out
+of a pane draft (`ItemRef::Draft(d) => model.draft(*d).map(|d| d.item()…)`: `app/editor_world.rs:277, 339`,
+`app/editor_worlds/curve_world.rs:67-68`, `app/editor_worlds/picker.rs:38-39`,
+`ui/action_editor_backend/response_curve.rs:582-583`, `ui/action_editor_backend/play_sound.rs:24`) calls DRAFT's one
+reader instead:
+
+```rust
+// core/profile_model/box_drafts.rs (DRAFT)
+impl ProfileModel {
+    /// The input an editor works for: `Input(key)` that input; `Draft(d)` the input of the first start that reaches
+    /// the draft's box (`FlowGraph::starts_reaching`, first in its order, 16 S6: its input type is what reaches the
+    /// box). None when no start reaches the box (it has only its `<lane>`), or the draft or the input is gone.
+    pub fn item_input(&self, item: &ItemRef) -> Option<&Input>;
+    pub fn draft_box(&self, draft: DraftId) -> Option<&str>;   // the box a draft edits
+}
+```
+
+The editor record follows the box (FORMS-A, `ui/action_editor_backend.rs:172-180`): `Record.at: BindingAt` becomes
+`Record.item: ItemRef` (always `ItemRef::Draft` of the box draft the form was opened with), and `Record.action` is
+the box's id. `node` and `parent` go with the tree, `pending` with `insert_action`, `released` with `release`;
+`enumeration_index` stays (`map_to_xbox.rs:183`). `EditorWorld::binding_redrawn` and `editor_objects` (the tree's
+redraw and `getActions`' objects, `action_editor_backend.rs:113-116`) lose their callers and go; each implementor's
+owner deletes its two methods in wave 2: `app/editor_world.rs` with its `EditorUi` trait and `QtEditorUi`,
+`app/editor_worlds/tests.rs` and `app/editor_install/tests.rs` (FORMS-B), `ui/sensitivity_world/qt.rs` (PAGEBACK),
+`ui/action_editor_backend/tests.rs` (FORMS-A); `ui/action_tree_editors/tests.rs` goes with CONTROLBOX's deletion.
+The trait's other methods (`start_new`, `actions_for`, `create_env`, …) keep their signatures. CONTROLBOX's
+`BindingAt { item, root }` (`ui/profile_qml/bindings.rs:47`) keeps its fields and methods: `item` is
+`ItemRef::Input` of the start's input and `root` is the start's id (a converted file keeps the old Root's id as the
+start's id, 3.1), so its holders (`ui/profile_qml/buttons.rs`, the app's test worlds, `app/test_mode/main_run/tests/e2e.rs`)
+build it as today.
 
 What goes with the pane (DRAFT): the whole-binding pane drafts `open_draft`, `copy_binding`, `draft_fingerprint`,
 `draft_set_mode`, `draft_set_behavior` and every other `draft_*` of the pane (`library_ops.rs:240-246`, `:931`),
@@ -825,9 +871,15 @@ pub fn row_paths(profile: &Profile, device: &str, input_type: &str, input_id: &s
 
 // core/binding_summary/gates.rs: the gate texts, one owner for the editor's chart and the rows' hover (16 S70-S75)
 #[derive(serde::Serialize)] pub struct GateText { pub text: String, pub state: String /* "active", "not active", "inherited" */ }
-#[derive(serde::Serialize)] pub struct Gates { pub mode: GateText, pub claim: GateText, pub pause: bool }
-pub fn gates(profile: &Profile, start: &StartRef, facts: &crate::health::Facts, active_mode: &str, paused: bool) -> Gates;
+#[derive(serde::Serialize)] pub struct Gates { pub mode: GateText,
+    #[serde(skip_serializing_if = "Option::is_none")] pub claim: Option<GateText>, // None: every output on the path is an Xbox output (question 14 a)
+    pub pause: bool }
+pub fn gates(profile: &Profile, start: &StartRef, facts: &dyn crate::health::Facts, active_mode: &str, paused: bool) -> Gates;
 ```
+
+`claim` is None, and no Claim gate is drawn, on a path whose outputs are all Xbox outputs (the record's
+`ClaimStep::NoClaimStep`, `core/wiring/path_record.rs:65-66`); a path with a vJoy output too has the vJoy claim
+(question 14 a). EDBACK's `chart_json`, ROWS-RUST's `hover` role and EDCANVAS's gate read the same `Option`.
 
 `cant_send` is today's chip tooltip text (16 S122). `action_name` goes (the registry's `shown_name`). The rows' hover
 picture (16 S121) is drawn from the row's `hover` role: `{start, gates (Gates), boxes: [{id, kind, name, place}],
@@ -846,7 +898,7 @@ Properties (each `QString` JSON unless named; NOTIFY `changed` unless named):
 | Property | What |
 |---|---|
 | `title` | the window title |
-| `chart_json` | `{lanes: [{mode, title, active, total, shown, bindings: [{start, control: {device, device_name, control, label, treat_as?}, gates: {mode: {text, state}, claim: {text}, pause: bool}, boxes, connections}], inherited: {text, sub}}]}`; a box `{id, kind, name, line, place: {x, y}, placed: bool, points: [{name, label, number_shown}], mark?: {kind: warning or error, text}, shared?: text, treat_as?: text, keeps_running_while_paused: bool}`; a connection `{id, from, point, to, order, number?, loop_back: bool}` |
+| `chart_json` | `{lanes: [{mode, title, active, total, shown, bindings: [{start, control: {device, device_name, control, label, treat_as?}, gates: {mode: {text, state}, claim?: {text} (left out when no Claim gate is drawn, 3.9), pause: bool}, boxes, connections}], inherited: {text, sub}}]}`; a box `{id, kind, name, line, place: {x, y}, placed: bool, points: [{name, label, number_shown}], mark?: {kind: warning or error, text}, shared?: text, treat_as?: text, keeps_running_while_paused: bool}`; a connection `{id, from, point, to, order, number?, loop_back: bool}` |
 | `visible_json` | the same shape, only what is in the viewport (16 S103) |
 | `setup_json` | the Setup tree: devices with controls (each `{id, device, control, label, bound}`), the Logical Device, modes, outputs; every row has an `id` (`"<device>/<control>"`, `"mode/<name>"`, `"output/<name>"`) that `setup_select(row)` takes |
 | `library_json` | the docked panel: `{fits: {text, on}, groups: [{title: "Plain actions (n)", open, rows: [{name, tag, heading, what_it_does, enabled}]}]}`; the rows in `offered_kinds` order (16 S135) |
@@ -877,6 +929,10 @@ uses the shown control's type), `library_filter(find)`, `fits_toggle()`, `insert
 `library`: pinned, open, width, kept in the program settings through `ui/device_map/options.rs`
 `side_panel_state(cfg, "flow-setup")` and `"flow-library"`, the dict the Device Mapping Editor's panels use, 16 S55,
 S65, 01 S261; EDBACK adds the two ids' defaults beside `register_panels` if `clean_side` needs them), `reset_panels()`.
+Only if the user answers a) to questions 9 and 10 (the readings this contract is written to): `add_binding(device,
+control, mode)` (a start on a control with none in that mode, through `add_start`, as one Undo step; the id
+`flowEditor.binding.add`) and `move_binding(start, earlier)` (through `move_start`, among that control's starts in the
+mode; the ids `flowEditor.binding.moveEarlier` and `flowEditor.binding.moveLater`).
 The last filter and Follow Presses are kept in the window memory (`ToolWindowMemory` `binding-flow-editor`, EDFRAME).
 Signals: `changed`, `lightsChanged`, `found`, `openSettings(json)`, `closeSettings`. The canvas menu's rows run the
 declared ids of 3.11 (`flowEditor.box.add` with its `kind`, and the others), so they need no ids of their own.
@@ -1105,6 +1161,7 @@ comes with the merge of the group that deletes the file, in the same batch as th
 | `app/shell/program.rs` | install the `FlowEditorEnv` (EDBACK) and the converter host (CONVWIN) beside the Log Files host (`program/screens.rs:92` pattern) | |
 | CARRY's test parents | `mod connections;` in `core/device_pack/tests/mod.rs` and `core/library_copy/tests/mod.rs`, `mod places;` in `core/history_profile/tests.rs`, `#[cfg(test)] mod tests_connections;` in `app/shell/data_calls.rs` (CARRY) | |
 | `N/app/tests/data/action_ids.txt` | regenerated with `write_action_ids`; the diff must be exactly 3.11's added and removed ids plus Wait's `editor.wait.*` | |
+| `test/golden_files/README.md` | the line of `profile/v17_sample.xml` (FORMAT; REG owns the file in wave 0) | |
 | `Cargo.toml` files | none expected (`zip` is already a core dependency) | |
 
 Lines not in this table belong to the file's owner: `mod wait;` in `actions/gmap_write/mod.rs` and the registrations
@@ -1147,16 +1204,17 @@ it owns. A file passed between waves is named in section 2's table and in both b
 (the frozen table core's unit tests read, 3.4). Changes: the 26 kept kind files under `actions/` (one `declaration()`
 each; Chain's and Hat as Buttons' `names` functions in `chain.rs` and `hat_buttons.rs`; 20 of the files pass to their
 wave 1 owner, section 2), `N/actions/tests/registry.rs` (rewritten against the registry; passes to GUARDS in wave 3),
-`test/golden_files/README.md` (the new golden's line; passes to LEAVES in wave 1). Two pure moves first, each its own
-commit: the test helpers of `actions/tempo.rs` into `actions/tempo/test_util.rs`, and the tests of
-`actions/validity.rs` into `actions/validity/tests.rs` (both pass on in wave 1: to TIMED and to LEAVES). It does not
+`test/golden_files/README.md` (the new golden's line; passes to LEAVES in wave 1). The two pure moves were made before
+wave 0 (84757a879, b61d36338): the test helpers of `actions/tempo.rs` are in `actions/tempo/test_util.rs` and the tests
+of `actions/validity.rs` in `actions/validity/tests.rs` (both pass on in wave 1: to TIMED and to LEAVES). It does not
 touch `N/actions/tests/common/mod.rs` (LEAVES). Spec: 16 S47, S48, S49, S50 (declarations); 05 S3. Tests: every
 builder tag has a declaration and the reverse (fails today: no registry); `declarations()` equals the golden table
 (fails: no registry); each kind's `point_names` are those of 3.4's table, Chain's from `steps` and Hat as Buttons' from
 `button-count` (fails: no registry); Wait is declared under Logic and Timing (fails: no Wait); `runs_while_paused`
-only for pause-resume and load-profile; `has_feedback_state` only for smart-toggle and tempo. At checkpoint A the code
-compiles and the two-way tag test fails (Wait has no builder yet, Reference and Root no declaration): it passes once
-WAIT and LEAVES are merged, and section 9 lists it as expected until then.
+only for pause-resume and load-profile; `has_feedback_state` only for smart-toggle and tempo. The two-way tag test is
+in the actions crate (`N/actions/tests/registry.rs`), whose tests are not run at checkpoint A (section 9): it would fail
+there (Wait has no builder yet, Reference and Root no declaration) and passes at checkpoint B, once WAIT and LEAVES are
+merged.
 
 **FLOW** (Opus; H). New: `core/flow.rs`, `core/flow/{xml,graph,places}.rs` and their tests. Not
 `core/flow/of_profile.rs` (FORMAT). Spec: 16 S1 (graph side), S2, S7 (graph side), S19, S20 (order), S24 (the rule),
@@ -1167,10 +1225,11 @@ on a three-box loop lists its boxes; `reach` on a looped graph ends and lists ea
 settings and connections. Graphs are built by hand with `FlowGraph::from_parts`. All fail today: the module doesn't
 exist.
 
-**FORMAT** (Opus; H). Changes: `core/profile_xml.rs` split into `core/profile_xml/` (pure move, own commit) then the
+**FORMAT** (Opus; H). Changes: `core/profile_xml/{mod,read,write,tests}.rs` (split before wave 0, f23688c6c): the
 version 17 reader and writer (3.1, 3.2), with `is_old_layout`; `core/error.rs` (`OldLayout`);
 `core/device_pack/xml_error.rs`. New: `core/flow/of_profile.rs` (`FlowGraph::of`, 3.2; its `mod` line is merge-only),
-`test/golden_files/profile/v17_sample.xml` (hand-written, every kind of child). Every old-layout branch carries
+`test/golden_files/profile/v17_sample.xml` (hand-written, every kind of child; its line in the
+golden files' README is merge-only, 3.15: FORMAT's report gives the line). Every old-layout branch carries
 `ONE-TIME (OT-8)` (section 8). Spec: 16 S3, S5, S279 (the shape test); 04 S1, S14, S25, S31, S68, S69; 09 S48. Tests:
 a version 17 round trip keeps boxes, connections with their order, places and lanes byte-for-byte; an unknown kind
 keeps its connections and place (16 S5); versions 14, 15, 16 and a file holding `<action-configuration>` give
@@ -1200,7 +1259,7 @@ window), `qml/help/flow_action_kinds.js` (the kinds' topics split out by subject
 lines, stays well under 1,500: Wait, the Condition's mode test, Merge Axis and Dual Axis Deadzone without pick lists,
 the ten forms without lists). Changes: `qml/help/index.js`, `qml/help/device_bindings_actions.js` (rewritten: Edit in
 Flow Editor and Insert for Add Action, no Reference topic), `getting_started.js`, `home_devices.js`,
-`logical_device.js`, `osc.js`, `options_profile.js` (their "Add Action" lines). Not `tools.js` (1460). Spec: 05 S11; 16
+`logical_device.js`, `osc.js`, `options_profile.js` (their "Add Action" lines). Not `tools.js` (1099). Spec: 05 S11; 16
 S56 (names: Binding Flow Editor, Flow Editor only on the button and in Edit in Flow Editor, never "Flow window").
 Tests: the Help guards (`test_help_*.py`, `test_checkbox_words.py`) keep passing; a new check in
 `test/unit/test_help_binding_flow.py` that every new topic is in the index and no Help text says "Add Action" or "Flow
@@ -1313,7 +1372,8 @@ removes the boxes only it reaches and keeps a box another start reaches; `move_s
 settings and no connections; Move Earlier on the first is a no-op; a mode rename reaches a mode test and a lane.
 
 **DRAFT** (Opus; H). Changes: `core/profile_model/{library_ops,snapshots}.rs`, `core/profile_model/tests_ops.rs`. New:
-`core/profile_model/box_drafts.rs` (the box drafts, `box_drafts_have_edits`, `DraftId::number` and `from_number`).
+`core/profile_model/box_drafts.rs` (the box drafts, `box_drafts_have_edits`, `DraftId::number` and `from_number`,
+`item_input` and `draft_box`, 3.5).
 Deletes: the pane drafts and every function 3.5 lists as going with the pane. `put_input` removes nothing; the
 snapshot carries the boxes of 3.5. Spec: 16 S23 (the commit removes the points that went), S53, S87 (the rule), S98;
 04 S9, S11, S12, S73, S74; 05 S21, S22, S26, S27, S34, S41, S62, S63, S65, S66, S194 (the stale OK); 13 S68 (the
@@ -1322,7 +1382,8 @@ holds every attribute); a settings change to the same box from elsewhere makes O
 nothing changed makes no step; a Chain draft from `steps` 3 to 2 removes point 3's connections in the same step
 (fails: no points today); `box_drafts_have_edits` is true only after a draft's settings change; a snapshot carries
 boxes, connections, places and a box whose `<lane binding>` names the input's start, and `put_input` of it removes
-nothing (fails: `put_input` calls `release` today).
+nothing (fails: `put_input` calls `release` today); `item_input` of a box draft gives the input of the first start
+that reaches the box, and None for a box with only its lane (fails: no box drafts).
 
 **LOAD** (Sonnet; H). Changes: `core/profile_model/{load,validity,mod,modes,saved}.rs` (`load.rs` from UNDO, except
 the lock lines UNDO wrote; `mod.rs` except the merge-only lines of 3.15), `core/profile_model/tests.rs`. New:
@@ -1360,14 +1421,19 @@ tests and testdata of `core/binding_summary/`. New: `core/binding_summary/path.r
 (3.9). Spec: 16 S70, S71, S73, S75 (the gate texts), S116, S117, S118, S119, S120 (data), S122; 05 S16, S17, S45
 (marks on tags), S138, S142; 10 S79. Tests: one plain output gives `plain` and no tags; a Tempo fork names short and
 long; a join meets at one output; a Wait loop gives `repeats`; four bindings give three paths and `more` 1; eight tags
-fold after six; `gates` says "claimed: <device>" and "not claimed" and the Mode gate's three states. All fail today
-(rows read lists; no gates).
+fold after six; `gates` says "claimed: <device>" and "not claimed" and the Mode gate's three states, and gives no
+Claim gate (`claim` None) on a path whose outputs are all Xbox outputs. All fail today (rows read lists; no gates).
 
 **READERS** (Sonnet; H). Changes: `core/{usages,usages/actions,action_analysis,action_write,auto_mapping,binding_edit,
 rules,bound_unclaimed,doctor_profile,device_sounds,pack_refs,mode_notice}.rs`, `core/search_index/profile_rows.rs` and
 their tests, `N/actions/tests/auto_mapping_golden.rs`. Deletes: `core/action_tree.rs` and `core/action_tree/` (its
 tests and testdata), after switching its core reader `core/action_analysis.rs:18` (LEAVES switches
-`actions/action_feedback.rs:28` and is merged first); its `pub mod` line goes at READERS' merge (3.15). Spec: 16 S4
+`actions/action_feedback.rs:28` and is merged first); its `pub mod` line goes at READERS' merge (3.15). It keeps the
+fields of `search_index::SearchRow` and `binding_edit::RowRef` and the signatures of `binding_edit`'s public functions
+(`remove_binding(model, env, row)`, `change_vjoy_target`, `link_file`, `undo`, `describe`): `binding_index` is the
+start's place (`n - 1`) and `path` the box ids from the start in reach order, so their ui callers
+(`ui/backends/{binding_edits,health,search}.rs`, `ui/health_window.rs`, `ui/search_model.rs`, `ui/search_window/`),
+which no group owns, need no change; a field that must change goes to the lead first. Spec: 16 S4
 (Search's text, Auto Mapping, Search's fix), S27 (seen-sets); 06 S200; 01 S164; 08 S90, S95, S98. Tests: Search's
 binding text and the axis row's warnings finish on a looped file and count each box once (fails: `extract_sequences`
 and `leaf_actions` have no seen-set); Auto Mapping writes a start with a connection.
@@ -1429,12 +1495,14 @@ registers one observer and closing it removes it (fails: no window; kept pin: wi
 registered); `select_box_by_label` with two boxes of one name answers the sentence; `press_found` sets `found_json`.
 All fail today: the window doesn't exist.
 
-**EDFRAME** (Opus; P). New: `qml/WindowBindingFlowEditor.qml` (under 700 lines), `qml/FlowMenuBar.qml`,
+**EDFRAME** (Opus; P, and Q for the two Rust tests below). New: `qml/WindowBindingFlowEditor.qml` (under 700 lines), `qml/FlowMenuBar.qml`,
 `qml/FlowStatusBar.qml`, `qml/FlowSetupPanel.qml`, `qml/FlowLibraryPanel.qml`, `qml/FlowBoxSettings.qml` (loads a
 box's form by `form`, sets the form's `inLoop`, shows the title, OK and Cancel, not modal; the box's label and Activate
 on press / release per question 3), `qml/flow_actions.js` (the window's declared actions, 3.11). Changes:
-`qml/SidePanel.qml` and `qml/ShortcutsWindow.qml` per question 5. The last filter and Follow Presses go in the window
-memory. Spec: 16 S54-S60, S62, S64, S65, S66, S83, S84, S85 (opens the control box dialog), S86, S92, S94, S127, S128,
+`qml/SidePanel.qml` and `qml/ShortcutsWindow.qml` per question 5, with the two Rust tests that read the side panel's
+QML at compile time, `ui/side_panel_state_qml_tests.rs` (`:60-61`, `SidePanel.qml` and `DeviceMapSidePanels.qml`) and
+`ui/qml_text_tests.rs` (`:19`), where the rewording reaches what they cut out. The last filter and Follow Presses go
+in the window memory. Spec: 16 S54-S60, S62, S64, S65, S66, S83, S84, S85 (opens the control box dialog), S86, S92, S94, S127, S128,
 S157, S158, S159, S160, S161; 01 S57, S66, S261; 05 S26, S28, S29, S30, S32, S189, S194 (not modal); 06 S84; 09 S195,
 S196. Tests: `N/app/tests/window_audit_flow.rs` (new; opens the window through `tools.bindingFlowEditor` and reads it
 clean: fails today, no window) and a source check that every menu row and button has its id of 3.11.
@@ -1451,8 +1519,10 @@ and below 60% boxes draw as chips (fails today: no canvas).
 
 **CONTROLBOX** (Sonnet; Q). New: `qml/FlowControlSettings.qml`. Changes: `qml/InputBehavior.qml`,
 `qml/HatDirectionSelector.qml` (re-hosted, ids kept), `ui/profile_qml.rs` (`pub mod action_tree;` out),
-`ui/profile_qml/bindings.rs` (keyed by a start's id), `ui/profile_qml_model.rs` and `ui/profile_qml_model/bindings.rs`
-(off `action_tree_editors`), `ui/profile_qml/tests.rs` (their parts). Deletes: the ui half of the tree editor,
+`ui/profile_qml/bindings.rs` (keyed by a start's id; `BindingAt` keeps its fields and methods, 3.5),
+`ui/profile_qml/buttons.rs` (it holds a `BindingAt`; only if a `BindingAt` method it calls changes),
+`ui/profile_qml_model.rs` and `ui/profile_qml_model/bindings.rs` (off `action_tree_editors`), `ui/profile_qml/tests.rs`
+(their parts). Deletes: the ui half of the tree editor,
 `ui/action_tree_editors.rs` and `ui/action_tree_editors/tests.rs`, `ui/profile_qml/action_tree.rs` and
 `ui/profile_qml/action_tree/` (their readers are switched in this wave: `app/editor_world.rs` FORMS-B;
 `ui/action_editor_backend.rs`, `base_calls.rs`, `fields.rs` FORMS-A; CONTROLBOX's own files), merged in the batch
@@ -1488,7 +1558,11 @@ kinds as today); kept pin: the screens fixture runs a Tempo connected to a Smart
 3.5, with the box's point counts for the asking forms; Wait's `FIELDS` entry; names, forms and icons from the
 registry; off `action_tree` and `KNOWN_TAGS`), `ui/action_editors.cpp` (the Reference `#include` and branch out),
 `ui/action_editor_backend/{tests,rest_tests,unknown_tests}.rs`, `ui/action_editor_backend/macro_tag/tests.rs` and the
-testdata (`detached.json`), `ui/options_window.rs`, `ui/options_window_model.rs`,
+testdata (`detached.json`), and the rest of the backend folder, which follows the record's new shape (3.5: `item`
+for `at`, the readers of `item_input`): `ui/action_editor_backend/{response_curve,map_to_xbox,map_to_keyboard,
+map_to_logical_device,send_osc,rest_world,macro_tag,shared_vjoy_tests,vjoy_button_targets_tests}.rs`,
+`ui/action_editor_backend/macro_tag/` and `ui/action_editor_backend/map_to_logical_device/tests.rs`, and every file of
+`ui/action_editor_backend/testdata/` but `condition.json` (FORMS-B); `ui/options_window.rs`, `ui/options_window_model.rs`,
 `ui/backends/options_window/layout.rs` (Add Action Menu from `offered_order`, Wait added, Reference gone). New:
 `ui/action_kinds_model.rs`, `ui/action_editors/offered.rs` (3.10a). Deletes: `ui/action_editor_backend/reference.rs`,
 `ui/action_editor_models/reference_model.rs`, `ui/action_editor_reference_model_bridge.rs`,
@@ -1502,11 +1576,20 @@ lists today); `offered_kinds` keeps the person's order and hides a hidden kind (
 map_editors,response_curve,simple_editors}_bridge.rs` (`get_actions`, `append_action`, `drop_action`,
 `remove_action` out of every declaration), `ui/action_editor_models.rs` (the Unknown action's bridge: the same four
 declarations and `root_action_id` out; `pub mod reference_model;` out), `ui/action_editor_models/{group_b,qt_support,
-macro_editor}.rs`, `ui/action_editor_backend/{axis_pair,condition,merge_axis}.rs` and
-`ui/action_editor_backend/condition/tests.rs` (pick lists out; the mode test's rows), `app/editor_world.rs`
-(`actions_for` from `offered_for`; off `action_tree_editors`). Spec: 16 S16, S45, S129, S130; 05 S120, S191, S192,
-S195 (backend). Tests: a Merge Axis editor has no pick list call (fails: `pick_list` today); a new mode test starts on
-the mode given by the editor (16 S45).
+macro_editor}.rs`, `ui/action_editor_backend/{axis_pair,condition,merge_axis}.rs`,
+`ui/action_editor_backend/condition/tests.rs` and `ui/action_editor_backend/testdata/condition.json` (pick lists out;
+the mode test's rows), the forms' pick-list rule `ui/action_editors/axis_pair.rs` (`:100-131` emits
+`library.used_elsewhere`, `library.adopt`, `binding.append_action`, `binding.remove_action` and
+`binding.rootActionChanged`, which 16 S16 removes) with `ui/action_editors/axis_pair/tests.rs` and
+`ui/action_editors/testdata/axis_pair_golden.json`, `app/editor_world.rs` (`actions_for` from `offered_for`; off
+`action_tree_editors`; `EditorUi` loses `binding_redrawn` and `editor_objects`, 3.5), and the app's editor worlds with
+their tests, `app/editor_worlds.rs` and every file under `app/editor_worlds/` (`curve_world.rs` and `picker.rs` read
+`item_input` and `Record.item`, 3.5; `curve_world/tests.rs:60` `add_binding(&key)` becomes `add_start`;
+`lists/tests.rs` and `curve_world/tests.rs` build the new `Record`; the `EditorUi` stand-in in `tests.rs`), and
+`app/editor_install/tests.rs` (its `EditorUi` stand-in). Spec: 16 S16, S45, S129, S130; 05 S120, S191, S192, S195
+(backend). Tests: a Merge Axis editor has no pick list call (fails: `pick_list` today); a new mode test starts on the
+mode given by the editor (16 S45); the Response Curve editor of a box draft follows the axis of the first start that
+reaches the box (`curve_world`, fails: no box drafts).
 
 **FORMS-QML** (Sonnet; P). Changes: `action_plugins/{condition,tempo,double_tap,split_axis,axis_delta,
 dual_axis_deadzone,merge_axis,chain,smart_toggle,hat_buttons}/*Action.qml` (no child lists, drop areas or
@@ -1541,7 +1624,11 @@ S17, S20, S74, S121, S126, S131, S135, S142; 09 S10, S12, S129, S130, S135, S197
 only. The menu's expected order (`test/unit/control_menu_expected.json` and its harness) is PINS's: ROWS-QML sends
 PINS S132's order with no Add Action.
 
-**ROWS-RUST** (Opus; Q). Changes: `ui/binding_pages/control_layout.rs` (`mod pane;` out, `mod flow_calls;` in),
+**ROWS-RUST** (Opus; Q). Changes: `ui/binding_pages.rs` (its `forward_profile!` macro, `:153-283`, forwards the page
+trait's calls to PAGEBACK's layout profile backend; each forwarded call the trait drops or changes,
+`control_layout/traits.rs:39, 41, 66, 74, 86, 246`, follows it: `undo_waits(pane_open)`, `sequences`, `leaves`,
+`remove_binding(real, index)`, `draft_open`, `draft_reopen`, `draft_state`, `draft_commit`, `draft_discard`),
+`ui/binding_pages/control_layout.rs` (`mod pane;` out, `mod flow_calls;` in),
 `ui/binding_pages/control_layout/{rows,rows_build,traits,edit,state,undo,events,filter}.rs` and their tests,
 `ui/binding_pages/testkit.rs`, `ui/binding_pages/random_walk.rs`; `ui/binding_pages/{hardware_layout,keyboard_layout,
 logical_layout,qt_base,keyboard_qt}.rs` and `ui/binding_pages/osc_layout/*` with their tests and goldens;
@@ -1571,9 +1658,15 @@ that declared one declares `edit_in_flow`, `insert_kinds` and `insert_item` (fai
 `ui/backends/layout_profile.rs` (+ tests, testdata: the pane draft calls go), `ui/backends/sensitivity.rs`,
 `ui/backends/sensitivity/{read,write}.rs` (+ tests; its `pane_dirty` becomes "a settings dialog has edits"),
 `ui/sensitivity_world.rs`, `ui/sensitivity_world/{side,window,tests}.rs` (the `pane_dirty` they implement),
+`ui/sensitivity_world/qt.rs` (an `EditorWorld`: `binding_redrawn` and `editor_objects` out, 3.5),
+`ui/sensitivity_window/texts.rs` (`kept_write_problem`'s `pane_open` callback and its `PANE_OPEN` text, `:66-84`,
+05 S156: the caller's fact is now "a settings dialog has edits"),
 `ui/backends/logical_layout/links.rs`, `ui/backends/keyboard_layout*`, and the test files with old-layout XML
 `ui/backends/device_map_pairing/card_tests.rs`, `ui/backends/xbox_page/count_tests.rs`,
-`ui/control_picker_model/tests.rs`. Spec: 16 S4 (Sensitivity, Logical Device links); 05 S156, S157. Tests: the
+`ui/control_picker_model/tests.rs`, `ui/backends/logical_layout/tests.rs` (section 4.5). PAGEBACK is merged in batch
+10 with ROWS-RUST, whose page forwarder (`binding_pages.rs`) forwards to `layout_profile.rs`; between FORMS-A's trait change (batch
+8) and batch 10, `ui/sensitivity_world/qt.rs` is an expected error (section 9).
+Spec: 16 S4 (Sensitivity, Logical Device links); 05 S156, S157. Tests: the
 Sensitivity window's Save writes a Condition with its true and false connections and reads them back (fails: it
 writes lists).
 
@@ -1583,8 +1676,9 @@ copies in `app/log_files_host.rs:85-95` and `app/plugin_host/program.rs:111` cal
 `app/shell/start_steps/convert_tests.rs`. Changes: `app/shell/start_steps.rs` (also `plugin_names()` at `:569`
 becomes `offered_order()`), `app/shell/start_steps/tests.rs` (`PLUGINS.len()` at `:733`, `:763` from the registry),
 `app/shell/program/install.rs`, `app/shell/program/start_window.rs`, `ui/window_plumbing/tray.rs`, `app/tray_host.rs`,
-`ui/main_window/backend/profile_files.rs`, `app/shell/data_calls/profile.rs` (the old-layout answer, and the
-`profile.state` key `settings_open`, 3.12), `app/shell/start_steps/show_tests.rs` (the start order pin). Spec: 16
+`ui/main_window/backend/profile_files.rs`, `app/shell/data_calls/profile.rs` (the old-layout answer, the
+`profile.state` key `settings_open` at `:45`, 3.12, and at `:284` a failed import's clean-up, `model.release(&added)`,
+which removes the boxes it added with `delete_boxes` since `release` goes in wave 1, 3.5), `app/shell/start_steps/show_tests.rs` (the start order pin). Spec: 16
 S277, S278, S280-S285, S288, S293 (open), S294, S295, S298, S299, S300, S301, S303, S304, S305; 01 S9, S263, S264,
 S265, S266, S267, S268; 04 S22, S106, S107; 10 S85, S86; 13 S68 (the key), S161 (`convert`), S184, S185, S186. Tests:
 a test home with an old profile shows the window before the last profile opens (fails: no gate); Not Now starts with a
@@ -1605,7 +1699,9 @@ ids is on when either is on (fails: one id today); the editor shows such a row a
 RootActionNode,ActionDragDropArea,InputItemBinding,InputItemBindingConfigurationHeader,InputConfiguration,
 ActionSelector}.qml` and any file of the Reference action left. Changes: `ui/window_placement.rs`
 (`action_pane_width`, `set_action_pane_width`, `:539-545`) and `ui/window_placement_model.rs` (`:114`, `:117`,
-`:434-440`): read only by `qml/ActionPane.qml:300`, so they go with it. The Rust halves of the tree editor went in
+`:434-440`): read only by `qml/ActionPane.qml:300`, so they go with it; `test/unit/test_scroll_bars_and_growing_text_qml.py`
+(from PINS: the `_KNOWN_UNFIXED` entries of the files it deletes, `ActionPane.qml` and `ActionSelector.qml`, out, or
+the ratchet fails on a stale count, `:329-336`). The Rust halves of the tree editor went in
 waves 1 and 2 (READERS, CONTROLBOX). Spec: 16 S124, S131, S150 (the controls whose ids go); 05 S17. Tests:
 `test/unit/test_row_lookup.py` (`ActionNode.qml` out of NOT_MOVED_YET), and a guard that no QML or Rust file names a
 deleted file (in GUARDS). Before deleting, it greps the repository's named folders for each file's name and stops on
@@ -1613,8 +1709,9 @@ any reader left.
 
 **FIXTURES** (Haiku; P, after the lead's run). The lead runs the converter's tool test once over the repository's
 test data (section 6); FIXTURES fixes what it reports: the expected JSON and golden texts that pin today's shapes, the
-text fixtures it could not convert (each named, with the reason), and `test/behaviour/osc_support.py` and
-`test/parity_ui` builders that write the old layout. Not the files PINS owns (section 6). Spec: 16 S290 (the test
+text fixtures it could not convert (each named, with the reason), and `test/behaviour/osc_support.py` and the
+`test/parity_ui` builders that write the old layout (`test/parity_ui/{pack_helpers,test_share_devices,
+test_vjoy_viewer_complaint,test_vjoy_viewer_modes}.py`, section 4.5). Not the files PINS owns (section 6). Spec: 16 S290 (the test
 data converted by the converter).
 
 **GUARDS** (Sonnet; P, Q for the Rust guard). New: `test/unit/test_flow_names.py` (no type named bare `Connection` in
@@ -1634,22 +1731,66 @@ the lead's, before wave 0. Spec: CLAUDE.md change control 6; 16 sections 2, 10, 
 
 ### 4.5 Test files with old-layout XML whose program file no group changes
 
-Found by the reviews (`tests_owned.py`, `git grep root_action`); each owner rewrites the file's old-layout XML in its
-own wave, so none is found only at the end:
+Found by the reviews (`tests_owned.py`, `git grep root_action`) and by the scan of the lead's fixture list, re-run by
+CONTRACT-FIX2 (`git grep` over `native/crates`, `test`, `tools` and `action_plugins` for `<root-action`,
+`<action-configuration`, `<action-id>`, `root_action`, the old list tags such as `true-actions` and `chain-0`, and a
+profile root of version 14, 15 or 16, quoted plain or `\"`-escaped). Each owner rewrites the file's old-layout XML in
+its own wave, so none is found only at the end. A core or actions file must be rewritten in wave 1, since core's and
+the actions crate's tests run at checkpoint B:
 
 | File | Owner (wave) |
 |---|---|
 | `N/actions/tests/auto_mapping_golden.rs` | READERS (1) |
-| `N/actions/tests/plugin_link.rs`, `actions/macro_action/tests.rs` | LEAVES (1) |
+| `N/actions/tests/plugin_link.rs`, `actions/macro_action/tests.rs`, `N/actions/tests/save_drafts.rs` (`:67`, a Condition with `<true-actions/><false-actions/>`) | LEAVES (1) |
 | `core/imported_setup/tests.rs`, `app/imported_setups/tests.rs`, `app/library_wiring/tests.rs` | LIBRARY (1) |
 | `core/device_pack/export/tests/export_fixes.rs`, `app/pack_owners/xi_fix_x4_tests.rs` | PACK (1) |
-| `app/shell/diff_calls/tests.rs` | HISTORY (1) |
-| `app/doctor_checks/profile/tests.rs`, `app/mapper_wiring/tests.rs`, `app/test_mode/main_run/tests/{e2e,gripes1}.rs`, `app/test_mode/tests/{osc_and_options,seed_and_hooks}.rs` | APPREAD (2) |
+| the tests of `device_pack.rs`: `core/device_pack/tests/{mod,import_core_fixes,imported_action_refs,library_port_import_undo,refusals,same_file,share_in,undo}.rs` (`imported_action_refs.rs:635` reads `b.root_action`, so core does not compile at checkpoint B without it; `same_file.rs:192-198` pins "only versions 14 and 15 and 16"); the tests of `device_zip.rs`: `core/device_zip/tests.rs`, `core/device_zip/xi_fix_x3_tests.rs` | PACK (1) |
+| `app/shell/diff_calls/tests.rs`, `core/history/tests.rs` (the tests of `history.rs`) | HISTORY (1) |
+| `core/search_index/tests.rs` (the tests of `search_index.rs`) | READERS (1) |
+| `app/doctor_checks/profile/tests.rs`, `app/mapper_wiring/tests.rs`, `app/test_mode/main_run/tests/{e2e,gripes1}.rs`, `app/test_mode/tests/{osc_and_options,seed_and_hooks}.rs`, `app/test_mode/tests/runtime_and_pump.rs` (version 16 profiles, `:651`, `:921`, `:960`, `:1223`), `app/runtime/tests.rs` (`:1174`, a version 14 profile) | APPREAD (2) |
 | `app/plugin_host/tests.rs` | API (2) |
 | `ui/action_editor_backend/condition/tests.rs` | FORMS-B (2) |
 | `ui/action_editor_backend/macro_tag/tests.rs`, `ui/action_editor_backend/testdata/detached.json` | FORMS-A (2) |
-| `ui/backends/device_map_pairing/card_tests.rs`, `ui/backends/xbox_page/count_tests.rs`, `ui/control_picker_model/tests.rs` | PAGEBACK (2) |
+| `ui/backends/device_map_pairing/card_tests.rs`, `ui/backends/xbox_page/count_tests.rs`, `ui/control_picker_model/tests.rs`, `ui/backends/logical_layout/tests.rs` (`:629`, a version 16 profile) | PAGEBACK (2) |
 | `test/behaviour/test_description_reference.py`, `test/behaviour/profiles/amore_description_reference.xml` (the Reference action's behaviour test: deleted, 16 S15) | PINS (2) |
+| `test/parity_ui/{pack_helpers,test_share_devices,test_vjoy_viewer_complaint,test_vjoy_viewer_modes}.py` (Python builders that write the old layout) | FIXTURES (3) |
+
+### 4.5a Every Rust and Python file with old-layout XML, by the group that rewrites it
+
+The same scan, every file with its owner by the blocks above, the tests rule (section 1's "Ownership of tests") and
+the table of 4.5: 179 files (174 Rust, 5 Python), all owned. A file passed between waves is listed under its later
+owner, which rewrites its XML (the kind files under REG's `declaration()`, section 2). The lead copies each group's
+row into its brief. The 167 text files with the old layout (130 `.xml`, 35 `.json`, one `.txt`, one `.md`) are the
+fixture conversion's (section 6);
+the 9 packs go through `convert_pack`.
+
+| Owner (wave) | Files | Files with old-layout XML or `root_action` |
+|---|---|---|
+| FORMAT (0) | 4 | `core/profile_xml/mod.rs`, `core/profile_xml/read.rs`, `core/profile_xml/tests.rs`, `core/profile_xml/write.rs` |
+| TESTKIT (0) | 2 | `actions/props.rs`, `actions/testkit.rs` |
+| COND (1) | 3 | `actions/condition.rs`, `actions/condition/tests.rs`, `actions/gmap_write/condition.rs` |
+| DRAFT (1) | 3 | `core/profile_model/library_ops.rs`, `core/profile_model/snapshots.rs`, `core/profile_model/tests_ops.rs` |
+| EDIT (1) | 3 | `core/profile_model/actions.rs`, `core/profile_model/inputs.rs`, `core/profile_model/library.rs` |
+| ENGINE (1) | 4 | `core/wiring/callbacks.rs`, `core/wiring/runtime.rs`, `core/wiring/tests.rs`, `core/wiring/tests/build.rs` |
+| HEALTH (1) | 3 | `app/search_health/tests.rs`, `core/health.rs`, `core/health/tests.rs` |
+| HISTORY (1) | 7 | `app/profile_host/tests.rs`, `app/shell/diff_calls/tests.rs`, `core/history/describe_text.rs`, `core/history/tests.rs`, `core/history_profile/tests.rs`, `core/profile_diff.rs`, `core/profile_diff/tests.rs` |
+| LEAVES (1) | 15 | `N/actions/tests/plugin_link.rs`, `N/actions/tests/save_drafts.rs`, `actions/action_feedback/tests.rs`, `actions/change_mode.rs`, `actions/macro_action/tests.rs`, `actions/map_to_keyboard.rs`, `actions/map_to_vjoy/tests.rs`, `actions/pause_resume.rs`, `actions/play_sound.rs`, `actions/run_command.rs`, `actions/send_osc.rs`, `actions/text_to_speech.rs`, `actions/unplug_tests.rs`, `actions/validity.rs`, `actions/validity/tests.rs` |
+| LIBRARY (1) | 7 | `app/imported_setups/tests.rs`, `app/library_store/tests.rs`, `app/library_wiring/tests.rs`, `core/imported_setup/tests.rs`, `core/library_contents/canon.rs`, `core/library_copy/helpers.rs`, `core/library_profiles.rs` |
+| LOAD (1) | 3 | `core/profile_model/load.rs`, `core/profile_model/mod.rs`, `core/profile_model/tests.rs` |
+| PACK (1) | 15 | `app/pack_owners/xi_fix_x4_tests.rs`, `core/device_pack/export/tests/export_fixes.rs`, `core/device_pack/plan.rs`, `core/device_pack/tests/import_core_fixes.rs`, `core/device_pack/tests/imported_action_refs.rs`, `core/device_pack/tests/library_port_import_undo.rs`, `core/device_pack/tests/mod.rs`, `core/device_pack/tests/refusals.rs`, `core/device_pack/tests/same_file.rs`, `core/device_pack/tests/share_in.rs`, `core/device_pack/tests/undo.rs`, `core/device_zip/actions.rs`, `core/device_zip/collect.rs`, `core/device_zip/tests.rs`, `core/device_zip/xi_fix_x3_tests.rs` |
+| READERS (1) | 18 | `N/actions/tests/auto_mapping_golden.rs`, `core/action_analysis/tests.rs`, `core/action_tree.rs`, `core/action_tree/tests.rs`, `core/action_write.rs`, `core/auto_mapping.rs`, `core/binding_edit.rs`, `core/binding_edit/tests.rs`, `core/bound_unclaimed.rs`, `core/device_sounds.rs`, `core/doctor_profile.rs`, `core/doctor_profile/tests.rs`, `core/rules.rs`, `core/rules/tests.rs`, `core/search_index/profile_rows.rs`, `core/search_index/tests.rs`, `core/usages.rs`, `core/usages/tests.rs` |
+| RECORD (1) | 2 | `core/wiring/path_record.rs`, `core/wiring/path_record/tests.rs` |
+| SHAPES (1) | 12 | `actions/axis_common.rs`, `actions/axis_delta.rs`, `actions/chain.rs`, `actions/dual_axis_deadzone.rs`, `actions/gmap_write/axis_delta.rs`, `actions/gmap_write/chain.rs`, `actions/gmap_write/dual_axis_deadzone.rs`, `actions/gmap_write/hat_buttons.rs`, `actions/gmap_write/split_axis.rs`, `actions/merge_axis.rs`, `actions/response_curve.rs`, `actions/split_axis.rs` |
+| SUMMARY (1) | 5 | `core/binding_summary.rs`, `core/binding_summary/tests.rs`, `core/library_contents.rs`, `core/library_contents/speed_tests.rs`, `core/library_contents/tests.rs` |
+| TIMED (1) | 5 | `actions/double_tap.rs`, `actions/gmap_write/double_tap.rs`, `actions/gmap_write/tempo.rs`, `actions/tempo.rs`, `actions/tempo/test_util.rs` |
+| API (2) | 5 | `app/binding_builder.rs`, `app/plugin_host/apply.rs`, `app/plugin_host/tests.rs`, `app/shell/data_calls/bindings_read.rs`, `app/shell/data_calls/helpers.rs` |
+| APPREAD (2) | 16 | `app/doctor_checks/profile/tests.rs`, `app/hardware_world.rs`, `app/layout_pages.rs`, `app/mapper_wiring/tests.rs`, `app/runtime/tests.rs`, `app/scripts.rs`, `app/test_mode/main_run/tests/e2e.rs`, `app/test_mode/main_run/tests/gripes1.rs`, `app/test_mode/screens.rs`, `app/test_mode/tests/osc_and_options.rs`, `app/test_mode/tests/runtime_and_pump.rs`, `app/test_mode/tests/seed_and_hooks.rs`, `app/trace_targets.rs`, `app/trace_targets/parity_tests.rs`, `app/viewer_owners.rs`, `app/viewer_owners/tests.rs` |
+| CONTROLBOX (2) | 6 | `ui/action_tree_editors/tests.rs`, `ui/profile_qml/action_tree/tests.rs`, `ui/profile_qml/bindings.rs`, `ui/profile_qml/tests.rs`, `ui/profile_qml_model.rs`, `ui/profile_qml_model/bindings.rs` |
+| FORMS-A (2) | 10 | `ui/action_editor_backend/base_calls.rs`, `ui/action_editor_backend/detached.rs`, `ui/action_editor_backend/macro_tag/tests.rs`, `ui/action_editor_backend/play_sound.rs`, `ui/action_editor_backend/reference.rs`, `ui/action_editor_backend/tests.rs`, `ui/action_editor_backend/unknown_tests.rs`, `ui/action_editor_host.rs`, `ui/action_editor_host/tests.rs`, `ui/action_editor_reference_model_bridge.rs` |
+| FORMS-B (2) | 13 | `ui/action_editor_backend/axis_pair.rs`, `ui/action_editor_backend/condition.rs`, `ui/action_editor_backend/condition/tests.rs`, `ui/action_editor_condition_model_bridge.rs`, `ui/action_editor_effect_editors_bridge.rs`, `ui/action_editor_group_b_bridge.rs`, `ui/action_editor_macro_editor_bridge.rs`, `ui/action_editor_map_editors_bridge.rs`, `ui/action_editor_models.rs`, `ui/action_editor_models/group_b.rs`, `ui/action_editor_models/qt_support.rs`, `ui/action_editor_response_curve_bridge.rs`, `ui/action_editor_simple_editors_bridge.rs` |
+| PAGEBACK (2) | 11 | `ui/backends/device_map_pairing/card_tests.rs`, `ui/backends/hardware_layout.rs`, `ui/backends/layout_profile.rs`, `ui/backends/layout_profile/tests/scan_count.rs`, `ui/backends/logical_layout/links.rs`, `ui/backends/logical_layout/tests.rs`, `ui/backends/sensitivity/read.rs`, `ui/backends/sensitivity/tests.rs`, `ui/backends/sensitivity/write.rs`, `ui/backends/xbox_page/count_tests.rs`, `ui/control_picker_model/tests.rs` |
+| ROWS-RUST (2) | 2 | `ui/binding_pages/control_layout/traits.rs`, `ui/binding_pages/hardware_layout.rs` |
+| FIXTURES (3) | 5 | `test/behaviour/osc_support.py`, `test/parity_ui/pack_helpers.py`, `test/parity_ui/test_share_devices.py`, `test/parity_ui/test_vjoy_viewer_complaint.py`, `test/parity_ui/test_vjoy_viewer_modes.py` |
 
 ## 5. What needs cargo, and where
 
@@ -1693,7 +1834,11 @@ their order) and places. Fails today: there are no connections to carry.
 pane, and is the one owner of each in wave 2: `test/unit/control_menu_harness.qml`, `control_menu_pages.js`,
 `control_menu_expected.json` (S132's order, from ROWS-QML's report), `test_control_menu.py`, `test_open_ids.py` (the
 new open id, from SHELL's report), `test_help_show_links.py`, `test/unit/qml/SidePanelHarness.qml` (if question 5 is
-a)), `test/parity_ui/test_every_window_opens.py` (adds `tools.bindingFlowEditor`), `test/qml/**` tests that drive
+a)), `test/parity_ui/test_every_window_opens.py` (adds `tools.bindingFlowEditor`),
+`test/unit/test_scroll_bars_and_growing_text_qml.py` (the `_KNOWN_UNFIXED` ratchet, `:216-260`: the counts of the
+QML files wave 2 changes, from the QML groups' reports; today it lists ConditionAction, DualAxisDeadzoneAction,
+OptionActionSequenceOrdering, ControlTree, DeviceBindingsPage and LogicalPage among them; and the new QML under its
+growth check; the file passes to REMOVE in wave 3), `test/qml/**` tests that drive
 ActionPane or ActionNode, the Reference behaviour test (`test/behaviour/test_description_reference.py` and
 `test/behaviour/profiles/amore_description_reference.xml`, deleted: 16 S15) and the `test/behaviour/profiles`
 fixtures that the converter can't reach (named in the conversion run's report; FIXTURES takes every other file the run
@@ -1701,12 +1846,12 @@ reports). It changes only expectations that the spec changes, and lists each wit
 
 **The fixture conversion** (lead, at checkpoint B, once the core and actions crates compile):
 `cargo test -p gremlin_core --test convert_fixtures -- --ignored`, run from the lead's `bf/stage1` checkout with
-`CARGO_TARGET_DIR=E:\RustBuild\j3`, converts in place every text fixture in the named test folders (about 154 files;
+`CARGO_TARGET_DIR=E:\RustBuild\j3`, converts in place every text fixture in the named test folders (167 text files by the scan of 4.5;
 the 9 tracked `.gmap` and `.zip` packs through `convert_pack`), keeps the old-shape copies only under
 `core/converter/testdata/`, and prints what it could not convert. The lead reads the diff and commits it to
 `bf/stage1` as one commit (`Spec: 16 S290`) before the crates' tests run and before wave 2's worktrees are cut. The
-about 93 Rust files with old-layout XML written inline are rewritten by the group that owns each file, in its own wave
-(section 4.5 lists the ones whose program file nobody changes). FIXTURES (wave 3) fixes what the run reports, apart
+174 Rust files with old-layout XML written inline are rewritten by the group that owns each file, in its own wave
+(section 4.5 lists the ones whose program file nobody changes, 4.5a every one by owner). FIXTURES (wave 3) fixes what the run reports, apart
 from the files PINS owns.
 
 ## 7. Spec, map and Help
@@ -1759,10 +1904,10 @@ from the files PINS owns.
   | 5 | SHAPES, WAIT, LEAVES, LAYOUT | WAIT before LEAVES (LEAVES registers Wait's rule, template and writer, 3.4a); LEAVES deletes `plugin_table.rs` and the Reference action, and switches `action_feedback.rs` off `action_tree` |
   | 6 | SUMMARY, READERS, HISTORY, PACK, LIBRARY | READERS deletes `core/action_tree.rs` after LEAVES; PACK's row forms before CONVERT |
   | 7 | HEALTH, CONVERT | HEALTH deletes `action_name` after every core reader's owner is merged; CONVERT last; then checkpoint B |
-  | 8 | FORMS-A, FORMS-B, CONTROLBOX | the ui tree editor and the Reference editor are deleted in the batch that switches their readers |
+  | 8 | FORMS-A, FORMS-B, CONTROLBOX | the ui tree editor and the Reference editor are deleted in the batch that switches their readers; FORMS-A's `Record` and `EditorWorld` change with FORMS-B's editor worlds, which read them |
   | 9 | FORMS-QML, EDBACK, EDFRAME, EDCANVAS | the editor |
-  | 10 | API, APPREAD, ROWS-RUST, ROWS-BRIDGE, ROWS-QML | the bridges with the row calls they expose |
-  | 11 | PAGEBACK, SHELL, CONVWIN, OSC | |
+  | 10 | API, APPREAD, ROWS-RUST, ROWS-BRIDGE, ROWS-QML, PAGEBACK | the bridges with the row calls they expose; PAGEBACK's `layout_profile.rs` with ROWS-RUST's `ui/binding_pages.rs`, which forwards to it |
+  | 11 | SHELL, CONVWIN, OSC | |
   | 12 | E2E, CARRY, PINS | then checkpoint C |
   | 13 | REMOVE, FIXTURES, GUARDS, MAP | then checkpoint D |
 
@@ -1777,8 +1922,9 @@ from the files PINS owns.
   after every batch.
 - Checkpoints:
   - **A** after batch 1: the non-Qt crates compile, clippy and fmt are clean, and core's tests pass under Wine on the
-    helper box, except the one expected failure, REG's two-way tag test (Wait has no builder, Reference and Root no
-    declaration, until WAIT and LEAVES are merged). Tag `bf-s1-a`.
+    helper box. The actions crate's tests are not run until checkpoint B: REG's two-way tag test, which is one of
+    them, would fail until WAIT and LEAVES are merged (Wait has no builder, Reference and Root no declaration).
+    Tag `bf-s1-a`.
   - **B** after batch 7, in three steps: (1) the core and actions crates compile, clippy and fmt clean (helper box);
     (2) the fixture conversion run and its commit (section 6); (3) core's tests on the helper box under Wine and the
     actions crate's tests in `E:\RustBuild\j3` pass, except tests that read a fixture the run reported as not
@@ -1815,8 +1961,8 @@ from the files PINS owns.
 2. **ENGINE is the critical path and the hardest part** (one live object per box with re-entry, emit from timers, the
    pause path rule, releases after a mode change, Wait rounds and the Logical Device chain). Opus, its own tests first,
    a read-only review on the helper box at once after its merge.
-3. **The fixtures.** About 154 text fixtures, 9 tracked packs and about 93 Rust files with inline XML hold the old
-   layout (the code map's 29 packs are 9 in this tree). The converter converts the files; each owner rewrites inline
+3. **The fixtures.** 167 text files, 9 tracked packs, 174 Rust files and 5 Python files with inline XML hold the old
+   layout (the scan of 4.5) (the code map's 29 packs are 9 in this tree). The converter converts the files; each owner rewrites inline
    XML; FIXTURES takes the rest. A converter bug would spread into every fixture: CONVERT's own tests and
    `same_meaning` run before the tool does.
 4. **Open questions** (section 12) block the groups named under each. They are asked before wave 0 starts; the ones
@@ -2116,6 +2262,23 @@ a spec text fix that the user's earlier answers already settle.
      lead corrects 13 S176's stage tag. Why: page 16's own stage split already decides it.
 
    Blocks: EDBACK, EDFRAME, MAP.
+
+**19. Confirm how 16 S118 and S85 read under question 2 a)?**
+
+   Question 2 a) gives each binding its own start, ordered by `BindingId.n`, and names the rewrites of 04 S68, 06 S197
+   and 04 S76. Two more page 16 lines were written for one start per control and mode: S118 shows a control's small
+   paths "in the order of its connections out of the control (16 S19)", and S85 edits Treat as, the virtual button
+   and the Note "in the control box's own settings dialog (double-click the control box)". Under 2 a) a control with
+   two bindings has two starts, each with one set of connections and its own Treat as.
+
+   - a) The lead rewrites S118's order as "in the order of the control's bindings (the order Move Earlier and Move
+     Later change), each binding's path in the order of its connections", and S85 as "each binding's start is drawn as
+     the control's box and has its own settings dialog (double-click it) for that binding's Treat as, virtual button
+     and Note". Why: it says what question 2 a) already decided, with nothing added.
+   - b) Leave S118 and S85 as written and read them per binding, with no text change (the spec then says one thing
+     and the build does another).
+
+   Blocks: SUMMARY, ROWS-RUST, ROWS-QML, EDBACK, EDFRAME, CONTROLBOX.
 
 ### Details decided by the contract
 
