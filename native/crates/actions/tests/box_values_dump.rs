@@ -3,10 +3,11 @@
 //! The dump `test/unit/test_flow_value_steps.py` pins against the forms (16 S324; contract 3.2, 5.7): every declared
 //! `ValueEditor::Number` of the registry as `native/crates/app/tests/data/box_values.json`,
 //!
-//! `{"values": [{"kind", "key", "step", "min", "max", "decimals"}, ...]}`
+//! `{"values": [{"kind", "key", "step", "min", "max", "decimals", "scale"}, ...]}`
 //!
 //! `step`, `min` and `max` are the stored units the form's field uses (Tempo's seconds: `scale` does not enter),
-//! `decimals` the places the form shows. The file is written when it differs, so a changed declaration shows up in
+//! `decimals` the places the box shows in its shown units, `scale` the shown units per stored unit (1000 for a
+//! number shown in ms): the pin converts the form's places by it. The file is written when it differs, so a changed declaration shows up in
 //! the next commit, and read back so the writing is checked.
 
 use std::path::PathBuf;
@@ -26,6 +27,7 @@ fn dump() -> Value {
                     min,
                     max,
                     decimals,
+                    scale,
                     ..
                 } => Some(json!({
                     "kind": d.tag,
@@ -34,6 +36,7 @@ fn dump() -> Value {
                     "min": min,
                     "max": max,
                     "decimals": decimals,
+                    "scale": scale,
                 })),
                 _ => None,
             })

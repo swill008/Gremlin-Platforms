@@ -8,10 +8,12 @@ A Rust test dumps every declared `ValueEditor::Number` of the registry to
 `native/crates/app/tests/data/box_values.json` (the `action_ids.txt` pattern):
 
     {"values": [{"kind": "tempo", "key": "threshold", "step": 0.05, "min": 0, "max": 100,
-                 "decimals": 2}, ...]}
+                 "decimals": 0, "scale": 1000}, ...]}
 
 `step`, `min` and `max` are in the form's units (Tempo's seconds, not the shown ms: `scale` does
-not enter), `decimals` the places the form shows (0 for a whole-number box). This pin reads each
+not enter), `decimals` the places the box shows in its shown units (0 for a whole-number box) and
+`scale` the shown units per form unit: the form's places are compared in the box's units, less
+log10(scale) and never below 0 (Tempo's 2 places in seconds are whole ms). This pin reads each
 one's field in `action_plugins/<dir>/<Name>Action.qml` and compares. The forms name a number
 two ways, and both are read: `stepSize` with `from` / `to` (a whole-number spin box, Qt's own
 defaults 1 and 0 to 99 when a property is absent), or `stepSize` with `minValue` / `maxValue`
@@ -25,6 +27,7 @@ Fails today: the dump does not exist, and `ActionDeclaration` has no `box_values
 from __future__ import annotations
 
 import json
+import math
 import pathlib
 import re
 
@@ -169,6 +172,9 @@ def test_each_number_equals_its_form_field() -> None:
         row = dumped.get((kind, key))
         assert row is not None, f"{kind}.{key} is not in the dump"
         got = {k: float(row[k]) for k in ("step", "min", "max", "decimals")}
+        scale = float(row.get("scale", 1))
+        if scale != 1:
+            want = {**want, "decimals": max(0.0, want["decimals"] - round(math.log10(scale)))}
         assert got == want, f"{kind}.{key} ({object_name}): declared {got}, the form has {want}"
 
 
