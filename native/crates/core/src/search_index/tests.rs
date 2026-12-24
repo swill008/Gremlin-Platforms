@@ -934,13 +934,11 @@ const STICK: &str = "11111111-2222-3333-4444-555555555555";
 const OTHER: &str = "66666666-7777-8888-9999-000000000000";
 
 fn link_property(value: &str) -> String {
-    format!(
-        "<property type=\"string\"><name>plugin-command</name><value>{value}</value></property>"
-    )
+    format!(" plugin-command=\"{value}\"")
 }
 
-/// One root bound to a button, with `link` as its `plugin-command` property when given, and
-/// one Map to Keyboard (Left Control) or Map to vJoy (vJoy 1 button 7) under it.
+/// One start bound to a button, with `link` as its `plugin-command` attribute when given, and
+/// one Map to Keyboard (Left Control) or Map to vJoy (vJoy 1 button 7) after it.
 fn bound(
     id: &str,
     device: &str,
@@ -952,8 +950,8 @@ fn bound(
     let child = format!("{id}-child");
     let input = format!(
         "<input><device-id>{device}</device-id><input-type>button</input-type><mode>{mode}</mode>\
-<input-id>{button}</input-id><action-configuration><root-action>{id}</root-action>\
-<behavior>button</behavior></action-configuration></input>"
+<input-id>{button}</input-id><binding id=\"{id}\"{link}><behavior>button</behavior>\
+<connect id=\"{id}-link\" to=\"{child}\"/></binding></input>"
     );
     let output = if vjoy {
         format!(
@@ -969,17 +967,14 @@ fn bound(
 <property type=\"bool\"><name>is-extended</name><value>False</value></property></input></action>"
         )
     };
-    let library = format!(
-        "<action id=\"{id}\" type=\"root\"><actions><action-id>{child}</action-id></actions>{link}</action>{output}"
-    );
-    (input, library)
+    (input, output)
 }
 
 fn profile_text(parts: &[(String, String)]) -> String {
     let inputs: String = parts.iter().map(|p| p.0.as_str()).collect();
     let library: String = parts.iter().map(|p| p.1.as_str()).collect();
     format!(
-        "<profile version=\"14\"><inputs>{inputs}</inputs>\
+        "<profile version=\"17\"><inputs>{inputs}</inputs>\
 <settings><startup-mode>Default</startup-mode><macro-default-delay>0.05</macro-default-delay></settings><library>{library}</library>\
 <modes><mode>Default</mode><mode parent=\"Default\">Combat</mode></modes><devices/></profile>"
     )
@@ -1272,4 +1267,26 @@ fn a_guid_the_caller_knows_is_the_model_is_enough_when_no_ids_were_known() {
     assert_eq!(none["controls"], serde_json::json!([]));
     let known = control_facts(&rows, (0x231D, 0x0200), &nobody, &[STICK.to_owned()]);
     assert_eq!(known["controls"].as_array().unwrap().len(), 2);
+}
+
+/// 16 S4, S27, 06 S200: Search's rows of a looped file finish and hold each box once, and each
+/// row's binding text names the leaves once. Fails on the old code: the walks had no seen-set (and
+/// read the old layout, so the rows were empty).
+#[test]
+fn a_looped_file_gives_one_row_per_box() {
+    let text = format!(
+        "<profile version=\"17\"><inputs><input><device-id>{STICK}</device-id>\
+<input-type>button</input-type><mode>Default</mode><input-id>5</input-id>\
+<binding id=\"s\"><behavior>button</behavior><connect id=\"k1\" to=\"t\"/></binding></input></inputs>\
+<settings><startup-mode>Default</startup-mode></settings><library>\
+<action id=\"t\" type=\"tempo\"><connect id=\"k2\" point=\"short\" to=\"d\"/><connect id=\"k3\" point=\"long\" to=\"d\"/></action>\
+<action id=\"d\" type=\"description\"><connect id=\"k4\" point=\"out\" to=\"t\"/><connect id=\"k5\" point=\"out\" to=\"m\"/></action>\
+<action id=\"m\" type=\"map-to-keyboard\"/></library>\
+<modes><mode>Default</mode></modes><devices/></profile>"
+    );
+    let facts = Hooked::new("partly");
+    let rows = rows_of(&text, &*facts);
+    let tags: Vec<&str> = rows.iter().map(|r| r.action_tag.as_str()).collect();
+    assert_eq!(tags, ["tempo", "description", "map-to-keyboard"]);
+    assert!(rows.iter().all(|r| r.binding_index == 0));
 }

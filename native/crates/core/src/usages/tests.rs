@@ -314,13 +314,13 @@ fn xbox_target_defaults_to_a_and_normalises_a_good_one() {
 /// Profile declared a missing profile.
 #[test]
 fn a_file_waiting_for_a_link_shows_its_name_and_is_no_missing_file() {
-    let text = "<profile version=\"16\"><inputs>\
+    let text = "<profile version=\"17\"><inputs>\
         <input><device-id>11111111-1111-4111-8111-111111111111</device-id><input-type>button</input-type><mode>Default</mode><input-id>1</input-id>\
-        <action-configuration><root-action>r</root-action><behavior>button</behavior></action-configuration></input></inputs><library>\
+        <binding id=\"r\"><behavior>button</behavior><connect id=\"k1\" to=\"a\"/><connect id=\"k2\" to=\"p\"/></binding></input></inputs><library>\
         <action id=\"a\" type=\"run-command\"><property type=\"string\"><name>executable</name><value>&lt;unlinked&gt;C:\\t\\hello.exe</value></property>\
         <property type=\"string\"><name>arguments</name><value>--quiet</value></property></action>\
         <action id=\"p\" type=\"load-profile\"><property type=\"string\"><name>load-profile</name><value>&lt;user&gt;\\flying.xml</value></property></action>\
-        <action id=\"r\" type=\"root\"><actions><action-id>a</action-id><action-id>p</action-id></actions></action></library>\
+        </library>\
         <modes><mode>Default</mode></modes></profile>";
     let profile = crate::profile_xml::read(text).unwrap();
     let uses = iter_usages(&profile, &Fake::default());
@@ -521,4 +521,49 @@ fn a_slice_for_one_device_reads_the_same_uses_as_the_whole_profile() {
     }
     assert!(rows > 300, "{rows} rows");
     assert!(smaller, "the slice leaves something out");
+}
+
+const LOOPED: &str = "<profile version=\"17\"><inputs>\
+    <input><device-id>11111111-1111-4111-8111-111111111111</device-id><input-type>button</input-type><mode>Default</mode><input-id>1</input-id>\
+    <binding id=\"s\"><behavior>button</behavior><connect id=\"k1\" to=\"t\"/></binding></input></inputs><library>\
+    <action id=\"t\" type=\"tempo\"><connect id=\"k2\" point=\"short\" to=\"d\"/><connect id=\"k3\" point=\"long\" to=\"d\"/></action>\
+    <action id=\"d\" type=\"description\"><connect id=\"k4\" point=\"out\" to=\"t\"/><connect id=\"k5\" point=\"out\" to=\"m\"/></action>\
+    <action id=\"m\" type=\"map-to-keyboard\"/></library>\
+    <modes><mode>Default</mode></modes></profile>";
+
+/// 16 S27, 06 S200: Search's binding text and the uses of a looped file finish and count each box
+/// once (Tempo and Description loop, and the Tempo has two connections into one box). Fails on the
+/// old code: `leaf_actions` had no seen-set, and the layout is the old one.
+#[test]
+fn a_looped_file_gives_its_text_and_uses_with_each_box_once() {
+    let profile = crate::profile_xml::read(LOOPED).unwrap();
+    let uses = iter_usages(&profile, &Fake::default());
+    let acts: Vec<&str> = uses
+        .iter()
+        .filter(|r| r.usage.role == "uses-action")
+        .map(|r| r.usage.action_tag.as_str())
+        .collect();
+    assert_eq!(acts, ["tempo", "description", "map-to-keyboard"]);
+    let reads = uses.iter().find(|r| r.usage.role == "reads-input").unwrap();
+    assert_eq!(reads.usage.text, "Map to Keyboard: Keyboard");
+    let boxes: Vec<&str> = reached_boxes(&profile, "s")
+        .iter()
+        .filter_map(|b| b.attribute("id"))
+        .collect();
+    assert_eq!(boxes, ["t", "d", "m"]);
+    // The route a press takes to the keyboard box: through the Tempo and the Description.
+    let last = uses
+        .iter()
+        .rfind(|r| r.usage.role == "uses-action")
+        .unwrap();
+    assert_eq!(last.usage.path, ["Tempo", "Description", "Map to Keyboard"]);
+}
+
+/// Every kind the binding text steps through is a registered kind: a renamed or removed kind
+/// would otherwise leave a dead name in the list.
+#[test]
+fn every_routing_kind_is_a_registered_kind() {
+    for tag in WRAPPERS {
+        assert!(crate::action_registry::get(tag).is_some(), "{tag}");
+    }
 }

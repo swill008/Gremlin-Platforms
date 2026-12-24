@@ -52,9 +52,6 @@ pub(super) fn plain(text: &str) -> String {
         .replace(CANT_SEND, "")
 }
 
-/// The root property that links a binding to a program command (`plugin-command`, 15 S10).
-const PLUGIN_COMMAND: &str = "plugin-command";
-
 type LinkKey = (String, i64, IdKey, String, usize);
 
 /// Each binding's plugin link, by device, input type, input id, mode and binding index: the
@@ -66,9 +63,10 @@ fn plugin_links(profile: &Profile) -> HashMap<LinkKey, Link> {
             continue;
         };
         for (index, binding) in item.bindings.iter().enumerate() {
-            let link = profile
-                .action(&binding.root_action)
-                .and_then(|root| crate::usages::actions::prop(root, PLUGIN_COMMAND))
+            // The link is the start's `plugin-command` attribute (15 S10).
+            let link = binding
+                .plugin_command
+                .as_deref()
                 .and_then(|value| Link::from_property(value.trim()));
             if let Some(link) = link {
                 links.insert(

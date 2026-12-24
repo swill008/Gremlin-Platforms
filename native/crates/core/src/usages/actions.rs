@@ -6,9 +6,9 @@
 //! (`summarize_action`, `collect_leaves`).
 
 use super::UsageFacts;
+use crate::action_registry::shown_name;
 use crate::event::InputType;
 use crate::file_refs;
-use crate::action_registry::shown_name;
 use crate::health::{osc_cant_send, vjoy_cant_send, xbox_cant_send, Facts};
 use crate::modules::{guid_key, kind_of, Kind, UUID_OSC};
 use crate::profile_xml::{Element, Profile};
@@ -443,6 +443,9 @@ fn condition_entries(
         .into_iter()
         .map(|entry| match prop(entry, "condition-type").as_deref() {
             Some("current_input") => Some(Vec::new()),
+            // The mode test reads no input (16 S41). It is not yet a use of its modes in Who uses
+            // what: that needs a new role, which is a spec question.
+            Some("current_mode") => Some(Vec::new()),
             Some("joystick") => Some(joystick_condition(facts, entry, held)),
             Some("keyboard") => Some(keyboard_condition(facts, entry)),
             Some("vjoy") => Some(vjoy_condition(facts, entry)),
