@@ -174,11 +174,13 @@ def test_one_window_opens_again_and_raises_it(ui: Ui, folder: Path) -> None:
 
 
 def test_a_file_put_there_by_hand_shows_after_focus(ui: Ui, folder: Path) -> None:
-    """16 S170: the window reads the folder again when it gets focus (here: opened again). Fails before this
-    batch: no window."""
+    """16 S170: the window reads the folder again when it gets focus (here: the focus goes to the Health
+    window, as it would to the file browser, and comes back when the Library is opened again; opening a
+    window that already has the focus gives it none). Fails before this batch: no window."""
     title = open_library(ui)
     flow_file(folder, "Hand placed")
-    open_library(ui)
+    ui.call("window.open", id="tools.health")
+    assert open_library(ui) == title
     shows(ui, title, "Hand placed")
 
 
