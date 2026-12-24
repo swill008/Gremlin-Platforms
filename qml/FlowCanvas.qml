@@ -208,8 +208,17 @@ Item {
         bringIntoView(Cull.firstBindings(chart))
     }
 
+    // A found control's paths come into view; when they don't fit the view the
+    // zoom goes down just enough to show them all, and stays (16 S105,
+    // D-16-WORLD-CANVAS). Paths that fit change no zoom.
     function _showFound() {
-        _bring(Zoom.bounds(foundPaths))
+        var r = Zoom.bounds(foundPaths)
+        if (r && (r.w * zoom > _visibleWidth() || r.h * zoom > _view.height)) {
+            var p = Zoom.fit(r.w, r.h, _visibleWidth(), _view.height, layout)
+            if (p < percent)
+                run("zoom", { percent: p })
+        }
+        _bring(r)
     }
 
     // Scrolls the chart so the rectangle `r` is in view: each way, where it is

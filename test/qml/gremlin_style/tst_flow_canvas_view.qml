@@ -328,9 +328,33 @@ TestCase {
         verify(find("flowFoundOutline", path).visible)
     }
 
-    // 16 S105: "in every lane that has one". The lanes are one world now (no
-    // scroll of their own), so both paths come into view together when they fit
-    // the view at the zoom: 30% here (at 35% the two are further apart than the view).
+    // 16 S105 (D-16-WORLD-CANVAS): paths in two bands farther apart than the view
+    // zoom out just enough to show both, and stay there. Fails on the old code:
+    // the zoom stayed 35 and the second path was below the view.
+    function test_paths_farther_apart_than_the_view_zoom_out_to_show_both() {
+        win.ed.chartJson = chart(60, 4, false)
+        win.ed.zoomPercent = 35
+        win.ed.foundJson = JSON.stringify({ device: "dev", control: "button 40" })
+        win.ed.found()
+        tryVerify(function() { return find("flowFoundPath:s0_39") !== null && find("flowFoundPath:s1_0") !== null })
+        wait(50)
+        verify(win.ed.zoomPercent < 35 && win.ed.zoomPercent >= 10, "zoom " + win.ed.zoomPercent)
+        verify(wholeInView(find("flowFoundPath:s0_39")), JSON.stringify(inView(find("flowFoundPath:s0_39"))))
+        verify(wholeInView(find("flowFoundPath:s1_0")), JSON.stringify(inView(find("flowFoundPath:s1_0"))))
+    }
+
+    // Paths that already fit change no zoom.
+    function test_paths_that_fit_the_view_do_not_change_the_zoom() {
+        win.ed.chartJson = chart(60, 4, false)
+        win.ed.zoomPercent = 30
+        win.ed.foundJson = JSON.stringify({ device: "dev", control: "button 40" })
+        win.ed.found()
+        tryVerify(function() { return find("flowFoundPath:s0_39") !== null })
+        wait(50)
+        compare(win.ed.zoomPercent, 30)
+    }
+
+    // 16 S105: "in every lane that has one".
     function test_a_control_found_in_two_lanes_shows_both_paths() {
         win.ed.chartJson = chart(60, 4, false)
         win.ed.zoomPercent = 30
