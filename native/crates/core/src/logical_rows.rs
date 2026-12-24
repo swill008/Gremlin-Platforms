@@ -102,9 +102,16 @@ pub(crate) const SAME_UID_REASON: &str = "a control with the same uid is already
 /// earlier control of the file has is skipped, for both loads: `first` is that earlier
 /// control's place and entry. Its uid as written differs only in capitals: the reason names
 /// it ("its uid differs from Button 7's only in capitals, so it is the same uid"); the same
-/// text, or no earlier control of the file (a fresh uid made at load), is today's reason.
+/// text (spaces around it aside), or no earlier control of the file (a fresh uid made at load),
+/// is today's reason.
 pub(crate) fn same_uid_reason(entry: &Value, first: Option<(usize, &Value)>) -> String {
-    let written = |e: &Value| e.get("uid").and_then(Value::as_str).map(str::to_owned);
+    // Spaces around a uid are not part of it (`canonical_logical_uid`): a copy that differs
+    // only in them is a true duplicate.
+    let written = |e: &Value| {
+        e.get("uid")
+            .and_then(Value::as_str)
+            .map(|u| u.trim().to_owned())
+    };
     match first {
         Some((at, earlier)) if written(earlier) != written(entry) => format!(
             "its uid differs from {}'s only in capitals, so it is the same uid",

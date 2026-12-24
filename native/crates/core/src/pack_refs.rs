@@ -110,14 +110,15 @@ pub fn rewrite(block: &str, moves: &RefMoves) -> String {
 
 /// C3 (Q3c): the Logical Device uids the action names, in the one canonical (lower) case the
 /// program writes them in, so every exact lookup (the editor's, the Run's, a script's) finds the
-/// input they name. A uid's text changes only when its case differs. True when one did. Called
+/// input they name. A uid's text changes only when its case or padding differs. True when one did. Called
 /// by the one duplicate-id owner of every way in ([`crate::flow::fresh_duplicate_ids`]).
-/// THE one canonical case of a Logical Device uid (C3): lower case, the way the program writes
-/// them. The actions' uids ([`lower_logical_uids`]) and the Logical Device file's two loads
-/// (`LogicalRows`, `wiring::LogicalDevice`) all take it from here, so an action and its row match
-/// whatever case the file used. The text is the same when its case already is.
+/// THE one canonical form of a Logical Device uid (C3): no spaces around it, and lower case, the
+/// way the program writes them (as the import's own reading, `id_text`, takes it). The actions'
+/// uids ([`lower_logical_uids`]) and the Logical Device file's two loads (`LogicalRows`,
+/// `wiring::LogicalDevice`) all take it from here, so an action and its row match whatever case
+/// or padding the file used. The text is the same when it already is in that form.
 pub fn canonical_logical_uid(uid: &str) -> String {
-    uid.to_lowercase()
+    uid.trim().to_lowercase()
 }
 
 pub fn lower_logical_uids(action: &mut Element) -> bool {
@@ -219,7 +220,7 @@ impl<'a> Walk<'a> {
         self.changed |= set_value(node, name, text);
     }
 
-    /// [`lower_logical_uids`]: the property's text in lower case, when it differs.
+    /// [`lower_logical_uids`]: the property's text in the canonical form, when it differs.
     fn lower_value(&mut self, node: &mut Element, name: &str) {
         let Some(text) = value(node, name).filter(|_| self.lower_logical) else {
             return;
@@ -230,7 +231,7 @@ impl<'a> Walk<'a> {
         }
     }
 
-    /// [`lower_logical_uids`]: the attribute's text in lower case, when it differs.
+    /// [`lower_logical_uids`]: the attribute's text in the canonical form, when it differs.
     fn lower_attribute(&mut self, node: &mut Element, name: &str) {
         let Some(text) = node.attribute(name).filter(|_| self.lower_logical) else {
             return;

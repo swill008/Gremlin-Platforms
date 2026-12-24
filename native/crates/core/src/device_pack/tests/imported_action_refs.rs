@@ -740,6 +740,60 @@ fn a_logical_uid_in_capitals_finds_the_input_the_import_made() {
     }
 }
 
+/// V2b (the lead: "Trim inside pack_refs::canonical_logical_uid"): a pack's Logical uid with
+/// spaces around it. Fails on the old code: the import made the input with the trimmed uid
+/// (`id_text` trims) and said "Added", while the box kept the spaces, so neither the editor's
+/// lookup nor the Run's found it. Now the box holds the canonical form, so both find the input the
+/// report says it added; a row in the file with spaces around its uid is found by it too.
+#[test]
+fn a_logical_uid_with_spaces_around_it_finds_the_input_the_import_made() {
+    for padded in [format!("  {L_UID} "), format!(" {} ", L_UID.to_uppercase())] {
+        let wires = L0_LOWER.replace(L_UID, &padded);
+        let wires: Value = serde_json::from_str(&wires).unwrap();
+        let world = World::default();
+        let mut sel = selection(&["wire:Default"]);
+        sel.create_logical = true;
+        let mut profile = empty_profile();
+        let out = import(&world, &file(&wires, &[]), &sel, &mut profile);
+        says(&out, "Added to the Logical Device: Button 7.");
+        let (kind, number, made) = lock(&world.logical)[0].clone();
+        assert_eq!(made, L_UID, "{padded:?}");
+        // The uid property's whole text, as the box holds it.
+        let text: String = profile.library().iter().map(et_tostring).collect();
+        let at = text
+            .find("<name>uid</name><value>")
+            .expect("the box names a uid")
+            + 23;
+        let written = text[at..at + text[at..].find("</value>").unwrap()].to_owned();
+        // The editor's lookup, of the row as the import made it and as a file with spaces holds it.
+        for row_uid in [made.clone(), padded.clone()] {
+            let mut rows = LogicalRows::new(Arc::new(|| "fresh".to_owned()), Default::default());
+            rows.load_dict(
+                &serde_json::json!({"controls": [
+                    {"type": "button", "id": number, "label": "", "uid": row_uid}
+                ], "groups": []}),
+                false,
+            );
+            assert_eq!(
+                rows.resolve_reference(Some(&written), Some(kind), Some(number))
+                    .0,
+                Some(Ident::new(kind, number)),
+                "{padded:?} / {row_uid:?}"
+            );
+            // The Run's.
+            let row =
+                serde_json::json!({"type": "button", "id": number, "label": "", "uid": row_uid});
+            let (run, _) = crate::wiring::LogicalDevice::from_rows(&[row]);
+            assert_eq!(
+                run.resolve(&written, kind, 7),
+                Some((kind, 7)),
+                "{padded:?} / {row_uid:?}"
+            );
+        }
+        assert_eq!(written, L_UID, "{padded:?}");
+    }
+}
+
 /// C3 follow-up (the lead: "the 'same box already here?' check, a capitals pack box against a
 /// lowered profile box"): the profile's box got its Logical uid in lower case when it came in;
 /// the same file's box, still in capitals, is the same box, so a second mode imported from that
