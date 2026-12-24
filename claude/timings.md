@@ -3494,3 +3494,9 @@ progress updates). Log those from now on so whole-batch quotes are measured.
 | 2026-12-23 | Spec pass 3 (overnight decisions) + check + fix + re-check | spec pass | rough 15-25 min | 2 + 6 + 2 + 3 min (lead fix 4 min) | 22:27-22:46 |
 | 2026-12-23 | GUARDS early (wave 3 tests) + check + 2 apply rounds + 2 re-checks | guard tests with simulation checks | rough 20-30 min | write 7; check 10; apply 20 + 12; re-checks 8 + 7 | 22:37-23:22 |
 | 2026-12-23 | FX-ENGINE3 (Opus, cargo) + check | agent fix with cargo | 9-24 min (3 items) | 22 + 6 min | 22:17-22:45 |
+| 2026-12-23 | B-FINAL: 3 merges + Round 6 (8 items) + core/actions to 0 failures, cargo | checkpoint merge and fix round with cargo | rough 20-30 min | 23 min | 23:12-23:35 |
+| 2026-12-23 | CHECK-B-FINAL (Opus, read only) | adversarial check of a checkpoint | about 15 min | 11 min | 23:36-23:47 |
+| 2026-12-23 | B-FOLLOW (Sonnet, cargo: one real-path test + nits) + re-check | agent fix with cargo | rough 10-15 min | 14 + 1 min | 23:38-23:53 |
+| 2026-12-23 | Box job 70: checkpoint B gate on the VM (core + actions tests, clippy, fmt, native-check) | box checkpoint gate | no timing data yet | about 10 min (native-check 126 s) | 23:43-23:53 |
+| 2026-12-24 | Box job 61: wave 0 fix round 2 (7 items, Opus, with 3 questions to the lead) | box agent fix with cargo | no timing data yet | about 25 min | 23:42-00:07 |
+| 2026-12-24 | MAP-W2: wave 2 + early wave 3 map lines (23 branches) | map batch | rough 30-45 min | about 21 min | 23:45-00:06 |
