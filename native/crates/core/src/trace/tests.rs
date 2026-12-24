@@ -332,6 +332,34 @@ fn ticks_round_trip_in_the_saved_json() {
     assert!(u.ticked_devices().is_empty());
 }
 
+/// After-checkpoint question 12 a: `set_device_all` turns only a device's "all" flag on or off,
+/// so the Save Diagnostics countdown, which set it, leaves the single controls selected on the
+/// Trace tab meanwhile. Fails on the old code: there was only `set_device`, whose off cleared
+/// every selection of the device.
+#[test]
+fn clearing_a_devices_all_flag_keeps_its_single_controls() {
+    let (t, _c, _d) = make("all_flag");
+    let other: DeviceKey = 9;
+    t.set_device_all(DEV, true);
+    assert!(t.ticked(DEV, Kind::Hat, 4), "all its controls");
+    // Selected one by one while the flag is on (the Trace tab during the countdown).
+    t.set_tick(DEV, Kind::Button, 2, true);
+    t.set_device_all(DEV, false);
+    assert!(t.ticked(DEV, Kind::Button, 2), "a single control stays");
+    assert!(!t.ticked(DEV, Kind::Hat, 4), "the rest goes with the flag");
+    assert!(!t.device_ticks(DEV).all);
+    // Nothing else selected: the device leaves the list, as a cleared device does.
+    t.set_device_all(other, true);
+    t.set_device_all(other, false);
+    assert_eq!(t.ticked_devices(), vec![DEV]);
+    assert!(!t
+        .ticks_json()
+        .contains("00000000-0000-0000-0000-000000000009"));
+    // A device with no selection is left as it is.
+    t.set_device_all(other, false);
+    assert_eq!(t.ticked_devices(), vec![DEV]);
+}
+
 #[test]
 fn a_mouse_write_is_an_output_line_for_a_ticked_current_input() {
     let (t, _c, _d) = make("mouse-output");
@@ -679,7 +707,8 @@ fn the_file_appends_rolls_over_and_clears() {
     assert!(t.file_size() > size);
     let text = std::fs::read_to_string(&path).unwrap();
     assert!(text.contains("first") && text.contains("second"));
-    // A tiny limit rolls over into trace.log.1 (one backup).
+    // A tiny limit rolls over into trace.log.1 (one older copy: the default of Older copies to
+    // keep of each log; more are in tests/rollover.rs).
     // The size is the option `logs/trace-max-mb` (a whole MB), read at each line.
     config
         .set("global", "logs", "trace-max-mb", Setting::Int(1))
@@ -795,18 +824,23 @@ fn config_in(dir: &Path, clock: &VirtualClock) -> Arc<Config> {
 /// Registers the trace size option the way the settings registry does (`global/logs/trace-max-mb`,
 /// its range and default from its owner, `log_file::limits::TRACE_MAX_MB`, 01 S248).
 fn register_trace_size(config: &Config) {
-    let size = crate::log_file::limits::TRACE_MAX_MB;
+    register_log_setting(config, crate::log_file::limits::TRACE_MAX_MB);
+}
+
+/// Registers one Options › Logs number the way the settings registry does (`global/logs/<name>`,
+/// its range and default from its owner, `log_file::limits`, 01 S248).
+fn register_log_setting(config: &Config, setting: crate::log_file::limits::Setting) {
     let mut range = serde_json::Map::new();
-    range.insert("min".to_owned(), size.low.into());
-    range.insert("max".to_owned(), size.high.into());
+    range.insert("min".to_owned(), setting.low.into());
+    range.insert("max".to_owned(), setting.high.into());
     config
         .register(
             crate::log_file::limits::SECTION,
             crate::log_file::limits::GROUP,
-            size.name,
+            setting.name,
             PropertyType::Int,
-            Setting::Int(size.default),
-            "Trace file up to (MB).",
+            Setting::Int(setting.default),
+            "An Options › Logs number.",
             range,
             false,
         )
@@ -814,8 +848,8 @@ fn register_trace_size(config: &Config) {
 }
 
 /// A rollover that cannot move trace.log aside (another program holds it open) deletes
-/// nothing: trace.log.1 stays as it was, the file keeps growing, and the next try waits
-/// instead of repeating on every line.
+/// nothing: trace.log.1 stays as it was, the file keeps growing, and the next try waits the
+/// shared `log_file::RETRY` (01 S249) instead of repeating on every line.
 #[cfg(windows)]
 #[test]
 fn a_rollover_that_cannot_move_the_file_deletes_nothing_and_backs_off() {
@@ -848,7 +882,7 @@ fn a_rollover_that_cannot_move_the_file_deletes_nothing_and_backs_off() {
     assert_eq!(t.rotations(), 1, "one try, then it waits");
     // After the wait, with the file free, it rolls over.
     drop(_holder);
-    clock.step(file_io::ROTATE_BACKOFF + Duration::from_secs(1));
+    clock.step(crate::log_file::RETRY + Duration::from_secs(1));
     t.event("after the wait");
     t.file_sync();
     assert_eq!(t.rotations(), 2);
@@ -1035,5 +1069,6 @@ fn labels_run_with_the_tracer_lock_free() {
 }
 
 mod change_hook;
+mod rollover;
 mod selected_words;
 mod settings;

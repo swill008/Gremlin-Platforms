@@ -65,11 +65,11 @@ impl State {
                 detail: text.clone(),
                 warning: false,
             });
-            self.write_file(&text);
-            self.last_date = Some(day);
+            self.write_file(&text, &day);
+            self.last_date = Some(day.clone());
         }
         let shown = if control.is_empty() { "-" } else { control };
-        self.write_file(&format!("{stamp}  {shown}  {point}  {detail}"));
+        self.write_file(&format!("{stamp}  {shown}  {point}  {detail}"), &day);
         self.push_line(Line {
             stamp,
             control: control.to_owned(),
@@ -96,9 +96,13 @@ impl State {
                 self.add(RESPONSE, "Response Times", text, warning, None);
             }
             if !places.is_empty() {
-                let stamp = self.stamp(self.clock.now());
+                let now = self.clock.now();
+                let (stamp, day) = (self.stamp(now), self.day(now));
                 for place in places {
-                    self.write_file(&format!("{stamp}  Response Times  {RESPONSE}  {place}"));
+                    self.write_file(
+                        &format!("{stamp}  Response Times  {RESPONSE}  {place}"),
+                        &day,
+                    );
                 }
                 self.push_line(Line {
                     stamp,
@@ -129,7 +133,7 @@ impl State {
         self.add(EVENT, "", text, false, None);
     }
 
-    // --- the file (rotating, one backup) ---
+    // --- the file (rotating, its older copies as Options › Logs keeps them) ---
 
     /// Starts trace.log's writer (tracing on), again after it stopped at a quit.
     pub(super) fn open_file(&mut self) {
@@ -159,10 +163,11 @@ impl State {
         u32::try_from(mb).unwrap_or(u32::MAX)
     }
 
-    /// Queues a line for the file; the writer thread appends it (and rolls the file over).
-    pub(super) fn write_file(&mut self, text: &str) {
+    /// Queues a line of the local date `day` for the file; the writer thread appends it (and
+    /// rolls the file over, and starts a new or emptied file with that date).
+    pub(super) fn write_file(&mut self, text: &str, day: &str) {
         if let Some(writer) = self.file.as_ref() {
-            writer.line(text);
+            writer.line(text, day);
         }
     }
 
@@ -344,12 +349,6 @@ impl State {
             }
         }
     }
-}
-
-pub(super) fn older_path(path: &Path) -> PathBuf {
-    let mut name = path.file_name().unwrap_or_default().to_os_string();
-    name.push(".1");
-    path.with_file_name(name)
 }
 
 pub(super) fn open_append(path: &Path) -> std::io::Result<(File, u64)> {

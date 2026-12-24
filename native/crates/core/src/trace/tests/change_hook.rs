@@ -28,6 +28,7 @@ fn every_setter_fires_the_change_hook() {
     };
     silent("set_tick", &|| t.set_tick(DEV, Kind::Axis, 1, true));
     silent("set_device", &|| t.set_device(DEV, true));
+    silent("set_device_all", &|| t.set_device_all(DEV, false));
     silent("set_oos", &|| t.set_oos(DEV, true));
     silent("set_hidhide", &|| t.set_hidhide(true));
     silent("set_screen_saver", &|| t.set_screen_saver(true));

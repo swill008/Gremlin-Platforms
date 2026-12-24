@@ -755,11 +755,6 @@ fn the_logs_rows_have_the_pictures_names_and_the_line_under_them() {
             "Crash dumps to keep",
         ]
     );
-    // The Trace's old Max size keeps its own name in History.
-    assert_eq!(
-        layout::entry_title("max-mb", "debug/trace/max-mb"),
-        "Max mb"
-    );
     assert_eq!(
         layout::group_note(&[key("global", "logs", "max-mb")]),
         "When a log is full, the oldest copy is deleted."

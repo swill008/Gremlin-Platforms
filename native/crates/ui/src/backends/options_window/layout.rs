@@ -109,7 +109,7 @@ const KEY_TITLES: &[(&str, &str)] = &[
         "global/control/allow-other-programs",
         "Allow control from other programs",
     ),
-    // Options › Logs (01 S248), by full key: the old `debug/trace/max-mb` keeps its own name.
+    // Options › Logs (01 S248), by full key.
     ("global/logs/max-mb", "Each log is up to (MB)"),
     ("global/logs/copies", "Older copies to keep of each log"),
     (
