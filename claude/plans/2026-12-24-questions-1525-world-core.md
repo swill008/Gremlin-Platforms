@@ -91,3 +91,11 @@ ANSWERED (~15:33 PC clock): "approved as recommended" = 4 a, 5 a, 18 a, 19 a. Bu
     prep jobs (merge dry run, spec/Help drafts for no bands + Show Only a Mode, trial 9 what-to-check list, new-words list,
     What's New draft lines, the Show Only a Mode plan) and 24 a) DIMMED: the other modes stay visible but faint and can't
     be clicked; frames always stay normal.
+25-30. (chat 25-30, ~16:06, from the prep: MODEFILTER-CONTRACT.md and WORDS-T9.md in claude/plans/2026-12-24-trial9-prep/)
+    ANSWERED ~16:08: "approved as recommended" = 25 a) the Show Only a Mode choice is kept program-wide like Follow
+    Presses; a mode the profile lacks = all modes; Show Everything leaves it alone (the submenu's first row is "All
+    Modes"); 26 a) the control API still acts on a dimmed box (only clicks, area select, Select All and Ctrl+click skip
+    dimmed items); 27 a) Tidy Everything tidies everything shown, dimmed too; 28 a) a frame drag carries only the normal
+    boxes inside; 29 a) an unknown-kind box keeps its "can't run" mark (16 S5 stays; supersedes the 13:20 "no extra mark");
+    30 a) the new sentences in WORDS-T9.md approved as written, into the glossary at the next spec pass (the one
+    central-box fragment's full sentence asked from the box; it joins the list when it comes).
