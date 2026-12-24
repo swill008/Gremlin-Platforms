@@ -5,7 +5,7 @@
 //! two builds to see that the second build asks afresh.
 
 use std::collections::{BTreeMap, BTreeSet};
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::Mutex;
 
 use gremlin_core::event::InputType;
@@ -22,6 +22,10 @@ pub(crate) struct CountingFacts {
     asked: Mutex<BTreeMap<String, usize>>,
     /// vJoy devices read as turned off while this is set.
     vjoy_is_off: AtomicBool,
+    /// How many times an `AskOnce` asked these facts for its snapshot of the program.
+    snapshots: AtomicUsize,
+    /// For each snapshot, whether the Device Bindings rows' step was running when it was taken.
+    snapshot_in_rows_step: Mutex<Vec<bool>>,
 }
 
 impl CountingFacts {
@@ -36,9 +40,22 @@ impl CountingFacts {
         self.vjoy_is_off.store(off, Ordering::SeqCst);
     }
 
-    /// Forgets what was asked so far.
+    /// Forgets what was asked so far, and the snapshots.
     pub(crate) fn reset(&self) {
         lock(&self.asked).clear();
+        self.snapshots.store(0, Ordering::SeqCst);
+        lock(&self.snapshot_in_rows_step).clear();
+    }
+
+    /// For each snapshot taken, whether the "Build the Device Bindings rows" step was running.
+    pub(crate) fn snapshots_in_rows_step(&self) -> Vec<bool> {
+        lock(&self.snapshot_in_rows_step).clone()
+    }
+
+    /// How many snapshots of the program were taken from these facts (one per
+    /// [`gremlin_core::usages::AskOnce`] made over them).
+    pub(crate) fn snapshots(&self) -> usize {
+        self.snapshots.load(Ordering::SeqCst)
     }
 
     /// How many questions were asked in all.
@@ -125,6 +142,12 @@ impl Facts for CountingFacts {
 }
 
 impl UsageFacts for CountingFacts {
+    fn snapshot_for_build(&self) -> Option<Box<dyn UsageFacts + '_>> {
+        self.snapshots.fetch_add(1, Ordering::SeqCst);
+        lock(&self.snapshot_in_rows_step)
+            .push(gremlin_core::trace_response::is_open("list.bindings_rows"));
+        None
+    }
     fn vjoy_module_name(&self, vjoy_id: u32) -> String {
         self.note(format!("module name {vjoy_id}"));
         String::new()

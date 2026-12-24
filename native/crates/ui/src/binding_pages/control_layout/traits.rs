@@ -33,20 +33,36 @@ pub trait ProfileAccess {
     fn find_input(&self, guid: &str, kind: InputType, id: i64, mode: &str) -> Option<InputKey>;
     /// The input's leaves (each action's tag, label and target).
     fn leaves(&self, real: Option<&InputKey>) -> Vec<Leaf>;
-    /// What the input's bindings use and lack.
-    fn scan(&self, real: Option<&InputKey>) -> InputScan;
     /// The program's facts a build of the rows asks through one
-    /// [`gremlin_core::usages::AskOnce`] (made at the top of the build and passed to every
-    /// [`ProfileAccess::scan_in`]); `None` (the default): the page asks no facts.
+    /// [`gremlin_core::usages::AskOnce`] (made at the top of the build and passed to
+    /// [`ProfileAccess::details_of`]); `None` (the default): the page asks no facts.
     fn build_facts(&self) -> Option<Arc<dyn UsageFacts + Send + Sync>> {
         None
     }
-    /// [`ProfileAccess::scan`] over one build's answers `facts`, so a question is asked once for
-    /// the whole build, not once per row. The default ignores them.
-    fn scan_in(&self, real: Option<&InputKey>, facts: &dyn UsageFacts) -> InputScan {
-        let _ = facts;
-        self.scan(real)
+    /// [`ProfileAccess::leaves`] of every row of a build, in `reals`' order: the profile's
+    /// connections are walked once for all of them, not once per row. `facts` are the build's one
+    /// set of answers (`None`: the profile asks its own). The default asks each.
+    fn leaves_of(
+        &self,
+        reals: &[Option<InputKey>],
+        _facts: Option<&dyn UsageFacts>,
+    ) -> Vec<Vec<Leaf>> {
+        reals
+            .iter()
+            .map(|real| self.leaves(real.as_ref()))
+            .collect()
     }
+    /// Each row's scan (what its bindings use and lack, over the build's answers `facts`; `None`:
+    /// the program's own) and leaves in `mode`, in `rows`' order, under one lock: one walk of the
+    /// profile's connections for every row of a build, not one per row (as
+    /// [`ProfileAccess::paths_of`]).
+    fn details_of(
+        &self,
+        guid: &str,
+        rows: &[(InputType, i64)],
+        mode: &str,
+        facts: Option<&dyn UsageFacts>,
+    ) -> Vec<(InputScan, Vec<Leaf>)>;
     /// The device's inputs in the profile.
     fn device_inputs(&self) -> Vec<InputKey>;
     /// The input's bindings: its starts in its mode (3.1). Was `sequence_count`.
@@ -298,8 +314,9 @@ pub trait Page: ProfileAccess {
     fn filtering(&self, filter: &Filter) -> bool {
         default_filtering(filter)
     }
-    /// Runs at the start of every rebuild (Device Bindings: the Output choices).
-    fn before_rebuild(&mut self, _mode: &str) {}
+    /// Runs at the start of every rebuild (Device Bindings: the Output choices), with the build's
+    /// one set of answers `facts` (`None`: the page asks no facts).
+    fn before_rebuild(&mut self, _mode: &str, _facts: Option<&dyn UsageFacts>) {}
     /// Runs after a rebuild's signals (Device Bindings: `filtersChanged`).
     fn after_rebuild(&mut self) {}
     fn sort_system_label(&self) -> String {

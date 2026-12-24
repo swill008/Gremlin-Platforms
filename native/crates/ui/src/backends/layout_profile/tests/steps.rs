@@ -401,6 +401,58 @@ fn paths_of_returns_row_paths_for_a_batch_under_one_lock() {
     assert!(!pictures[0].paths["paths"].as_array().unwrap().is_empty());
 }
 
+/// Fails on the old code (no `details_of` or `leaves_of`): a build of the rows asked each row's
+/// `scan_in` and `leaves` alone, each under its own lock and each over a walk of the whole profile
+/// (`FlowGraph::of` in `item_usages_for`, `SummaryView::of` in `item_leaves`), so N rows took 2N
+/// locks and made 2N graphs, 3N on Device Bindings with its Output choices (the 500-binding
+/// Device Bindings page spent 264 ms of its 386 ms open in those walks, ROWS-PERF 2026-12-24).
+/// Now one lock for every row of the build, with the answers each row gets alone.
+#[test]
+fn a_build_asks_every_row_s_scan_and_leaves_under_one_lock() {
+    let (world, layout) = open(&[(1, "Default", 2), (2, "Default", 1), (3, "Default", 3)]);
+    world.set_facts(ScenarioFacts::from_spec(&json!({}), &json!({})));
+    let rows = [
+        (InputType::JoystickButton, 1),
+        (InputType::JoystickButton, 2),
+        (InputType::JoystickButton, 3),
+        (InputType::JoystickButton, 9),
+    ];
+    let source = layout.build_facts().expect("the world has facts");
+    let once = gremlin_core::usages::AskOnce::new(source.as_ref());
+    let locks = || world.with_calls.load(Ordering::SeqCst);
+    let before = locks();
+    let found = layout.details_of(STICK, &rows, "Default", Some(&once));
+    assert_eq!(
+        locks() - before,
+        1,
+        "one lock for the build's scans and leaves"
+    );
+    let reals: Vec<Option<InputKey>> = rows
+        .iter()
+        .map(|(kind, id)| layout.find_input(STICK, *kind, *id, "Default"))
+        .collect();
+    let before = locks();
+    let leaves = layout.leaves_of(&reals, Some(&once));
+    assert_eq!(locks() - before, 1, "one lock for the build's leaves");
+    assert_eq!(found.len(), rows.len(), "in the rows' order");
+    assert_eq!(leaves.len(), rows.len());
+    for (n, real) in reals.iter().enumerate() {
+        assert_eq!(
+            found[n].0,
+            super::scan_of_row(&layout, real.as_ref(), Some(&once)),
+            "row {n}'s scan"
+        );
+        assert_eq!(found[n].1, layout.leaves(real.as_ref()), "row {n}'s leaves");
+        assert_eq!(leaves[n], found[n].1, "row {n}'s leaves alone");
+    }
+    assert_eq!(found[2].1.len(), 3, "three bindings, three leaves");
+    assert_eq!(
+        found[3],
+        (InputScan::default(), Vec::new()),
+        "no input, nothing"
+    );
+}
+
 /// The Map to Logical Device boxes of a test profile: `(id, saved control number, uid)`.
 type Links<'a> = &'a [(&'a str, i64, &'a str)];
 

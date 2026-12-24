@@ -298,6 +298,11 @@ struct Frame {
 
 thread_local! {
     static OPEN: RefCell<Vec<Frame>> = const { RefCell::new(Vec::new()) };
+    /// The ids of the `timed` steps running on this thread, measured or not ([`is_open`]). Test
+    /// builds and `count-graph-builds` only: the shipped program records nothing while Tracing
+    /// is off.
+    #[cfg(any(test, feature = "count-graph-builds"))]
+    static RUNNING: RefCell<Vec<&'static str>> = const { RefCell::new(Vec::new()) };
     /// Set by the heartbeat: this is the main (window) thread, whose steps the freeze report names.
     static IS_MAIN: Cell<bool> = const { Cell::new(false) };
 }
@@ -800,6 +805,13 @@ pub fn timed<R>(id: &'static str, f: impl FnOnce() -> R) -> R {
     f()
 }
 
+/// Whether a [`timed`] step `id` is running on this thread now, whether or not the row measures
+/// it. For the tests of what a step covers.
+#[cfg(any(test, feature = "count-graph-builds"))]
+pub fn is_open(id: &str) -> bool {
+    RUNNING.with(|running| running.borrow().contains(&id))
+}
+
 /// [`timed`] for a step that names what it is about (a window or a page): the line says
 /// "<step>: <detail>".
 pub fn timed_detail<R>(id: &'static str, detail: &str, f: impl FnOnce() -> R) -> R {
@@ -929,12 +941,21 @@ impl<'a> Open<'a> {
 
     fn with_detail(tracer: &'a Tracer, id: &'static str, detail: &str) -> Self {
         tracer.response().begin_detail(id, detail);
+        #[cfg(any(test, feature = "count-graph-builds"))]
+        RUNNING.with(|running| running.borrow_mut().push(id));
         Self { tracer, id }
     }
 }
 
 impl Drop for Open<'_> {
     fn drop(&mut self) {
+        #[cfg(any(test, feature = "count-graph-builds"))]
+        RUNNING.with(|running| {
+            let mut running = running.borrow_mut();
+            if let Some(at) = running.iter().rposition(|id| *id == self.id) {
+                running.remove(at);
+            }
+        });
         self.tracer.response().end(self.tracer, self.id);
     }
 }

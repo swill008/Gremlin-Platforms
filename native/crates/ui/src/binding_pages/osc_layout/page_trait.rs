@@ -180,7 +180,11 @@ impl<B: OscBackend> Page for OscPage<B> {
     fn sort_system_label(&self) -> String {
         "Sort by Address".into()
     }
-    fn before_rebuild(&mut self, _mode: &str) {
+    fn before_rebuild(
+        &mut self,
+        _mode: &str,
+        _facts: Option<&dyn gremlin_core::usages::UsageFacts>,
+    ) {
         self.seen = self.b.seen_addresses();
         self.place_feedback();
     }
