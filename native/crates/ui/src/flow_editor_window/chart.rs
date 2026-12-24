@@ -191,10 +191,16 @@ pub fn kept_places(model: &ProfileModel) -> HashMap<String, Place> {
     placed
 }
 
-/// The layout of what the window shows, every box `BOX.h` high (the tests' plain layout).
-pub fn lay_out(model: &ProfileModel, view: &View) -> (FlowGraph, Laid) {
+/// The layout of what the window shows, each box as tall as the window draws it (16 S324), so a
+/// band's top and a lane's top are the drawn ones.
+pub fn lay_out(model: &ProfileModel, known: &Known, view: &View) -> (FlowGraph, Laid) {
     let graph = FlowGraph::of(model.document());
-    let laid = lay_out_graph(model, view, &graph, &HashMap::new());
+    let names = Names::new(model.document(), known.facts());
+    let heights: HashMap<String, i32> = lines_of_boxes(&graph, &names, known)
+        .into_iter()
+        .map(|(id, (_, h))| (id, h))
+        .collect();
+    let laid = lay_out_graph(model, view, &graph, &heights);
     (graph, laid)
 }
 

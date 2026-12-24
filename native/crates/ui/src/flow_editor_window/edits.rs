@@ -809,7 +809,7 @@ impl FlowEditor {
                 first = Some(made);
             }
             if let Some(free) = free_at {
-                let (_, laid) = chart::lay_out(m, &view);
+                let (_, laid) = chart::lay_out(m, &known, &view);
                 let band = laid.members.get(&start).map(|member| member.band_top);
                 let lane = laid.lanes.iter().find(|lane| lane.mode == key.mode);
                 if let (Some(band_top), Some(lane)) = (band, lane) {
