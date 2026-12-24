@@ -4,7 +4,7 @@
 //! G2-G6; spec 01 S7-S11, S26, S85, S126, S186, S194). Each step
 //! is one owner call, in this order:
 //!
-//! * [`install_action_kinds`]: the first step, called by `main` before anything else.
+//! * [`install_action_kinds`]: the first step, called by `main` right after the DLL rule.
 //! * [`register_settings`], then [`tidy_settings`]: every setting registered and the data
 //!   folders made; the trace's own settings attached before `purge_unused` (or the saved selections
 //!   go), then `purge_unused`.

@@ -2,7 +2,8 @@
 
 //! The Add Action Menu's list over a start in a process of its own (05 S6, S7): the start's
 //! settings tidy (`tidy_settings`, `update_action_priorities`) reads the action kinds, so they
-//! must be installed before it: the start's first step (`install_action_kinds`, called by `main`) does so. In one test process another test may
+//! must be installed before it: the start's first step (`install_action_kinds`, called by
+//! `main`) does so. In one test process another test may
 //! install the kinds first, which hid the fault (nothing installed them before the tidy, so the
 //! stored list was replaced with `[]` at every start); here the parent test runs the child test
 //! alone in a new process of this same test program.
