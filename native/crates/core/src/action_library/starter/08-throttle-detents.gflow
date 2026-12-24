@@ -1,7 +1,7 @@
 <?xml version="1.0" ?>
 <gremlin-flow format="1" program="2.0.7">
     <name>Throttle detents</name>
-    <description>The axis goes on to vJoy 1's X axis, and vJoy 1 button 1 is held while the axis is in one zone at the bottom of its travel. This flow has one zone.</description>
+    <description>Your axis goes on to vJoy 1's Z Axis unchanged. While it's in the zone at the bottom of its travel, vJoy 1 Button 1 is held. This flow has one zone.</description>
     <level>advanced</level>
     <open-end n="1" to="b1"/>
     <boxes>
@@ -61,7 +61,7 @@
             </property>
             <property type="int">
                 <name>vjoy-input-id</name>
-                <value>1</value>
+                <value>3</value>
             </property>
             <property type="input_type">
                 <name>vjoy-input-type</name>
@@ -203,11 +203,11 @@
         <how-it-flows>
             <note open-end="1">your control connects here</note>
             <note box="b1">hands the axis on unchanged</note>
-            <note box="b2">sends to vJoy 1's X axis (change it)</note>
+            <note box="b2">sends to vJoy 1's Z Axis (change it)</note>
             <note box="b3">tests whether the axis is in the zone (change the zone)</note>
-            <note box="b4">held in the zone: vJoy 1 button 1 (change it)</note>
+            <note box="b4">held in the zone: vJoy 1 Button 1 (change it)</note>
             <note box="b5">outside the zone: lets the button go</note>
         </how-it-flows>
-        <settings-to-change>The zone (-1.0 to -0.9) in Condition; the axis (vJoy 1, X axis) and the button (vJoy 1, button 1) in the Map to vJoy boxes.</settings-to-change>
+        <settings-to-change>The zone (-1.0 to -0.9) in Condition. The axis (vJoy 1, Z Axis) and the button (vJoy 1, Button 1) in the Map to vJoy boxes.</settings-to-change>
     </texts>
 </gremlin-flow>

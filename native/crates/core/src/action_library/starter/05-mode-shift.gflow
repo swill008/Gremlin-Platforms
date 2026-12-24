@@ -1,7 +1,7 @@
 <?xml version="1.0" ?>
 <gremlin-flow format="1" program="2.0.7">
     <name>Mode shift</name>
-    <description>While the button is held, the profile is in the mode Shift; letting go goes back to the mode it was in.</description>
+    <description>While you hold your button, the profile is in the mode Shift. When you let go, it goes back to the mode it was in.</description>
     <level>advanced</level>
     <open-end n="1" to="b1"/>
     <boxes>

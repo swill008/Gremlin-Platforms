@@ -1,7 +1,7 @@
 <?xml version="1.0" ?>
 <gremlin-flow format="1" program="2.0.7">
     <name>Double tap for a second button</name>
-    <description>One press sends vJoy 1 button 1; two quick presses send button 2 instead. A single press goes out once the double-tap time has passed.</description>
+    <description>One press sends vJoy 1 Button 1; two quick presses send Button 2 instead. A single press goes out once the double-tap time has passed.</description>
     <level>simple</level>
     <open-end n="1" to="b1"/>
     <boxes>
@@ -82,13 +82,13 @@
         </action>
     </boxes>
     <texts>
-        <where-to-use>A button you want to do a second job with a quick double press. Not for an axis or a hat.</where-to-use>
+        <where-to-use>A button that does a second job when you press it twice quickly. Not for an axis or a hat.</where-to-use>
         <how-it-flows>
             <note open-end="1">your control connects here</note>
             <note box="b1">tells one press from two quick ones (0.5 s)</note>
-            <note box="b2">one press: vJoy 1 button 1 (change it)</note>
-            <note box="b3">two quick presses: vJoy 1 button 2 (change it)</note>
+            <note box="b2">a single press: vJoy 1 Button 1 (change it)</note>
+            <note box="b3">a double press: vJoy 1 Button 2 (change it)</note>
         </how-it-flows>
-        <settings-to-change>The double-tap time (0.5 s) in Double Tap; the two buttons (vJoy 1, buttons 1 and 2) in the Map to vJoy boxes.</settings-to-change>
+        <settings-to-change>The double-tap threshold (0.5 s) in Double Tap; the two buttons (vJoy 1, Buttons 1 and 2) in the Map to vJoy boxes.</settings-to-change>
     </texts>
 </gremlin-flow>

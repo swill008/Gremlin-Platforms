@@ -34,7 +34,7 @@
         </action>
     </boxes>
     <texts>
-        <where-to-use>A button that steps through your modes, for example flying, landing and combat. Not for an axis or a hat.</where-to-use>
+        <where-to-use>A button that steps through your modes, one press at a time. Not for an axis or a hat.</where-to-use>
         <how-it-flows>
             <note open-end="1">your control connects here</note>
             <note box="b1">goes to the next mode at each press (pick your modes)</note>

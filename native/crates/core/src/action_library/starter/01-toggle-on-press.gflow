@@ -1,7 +1,7 @@
 <?xml version="1.0" ?>
 <gremlin-flow format="1" program="2.0.7">
     <name>Toggle on press</name>
-    <description>Each press turns vJoy 1 button 1 on, the next turns it off. Holding the button past half a second holds it on only while held.</description>
+    <description>One press turns vJoy 1 Button 1 on, and the next press turns it off. If you hold your button longer than half a second, Button 1 stays on only until you let go.</description>
     <level>simple</level>
     <open-end n="1" to="b1"/>
     <boxes>
@@ -50,12 +50,12 @@
         </action>
     </boxes>
     <texts>
-        <where-to-use>A button that should stay on after you let go: lights, gear, a mode you leave on. Not for an axis or a hat.</where-to-use>
+        <where-to-use>A button that should stay on after you let go: lights, gear, a switch you leave on. Not for an axis or a hat.</where-to-use>
         <how-it-flows>
             <note open-end="1">your control connects here</note>
-            <note box="b1">turns on or off at each press; held, it holds</note>
-            <note box="b2">presses vJoy 1 button 1 (change it)</note>
+            <note box="b1">turns on or off at each press, or stays on while held</note>
+            <note box="b2">presses vJoy 1 Button 1 (change it)</note>
         </how-it-flows>
-        <settings-to-change>The vJoy device and button (vJoy 1, button 1) in Map to vJoy; the hold time (0.5 s) in Smart Toggle.</settings-to-change>
+        <settings-to-change>The vJoy device and button (vJoy 1, Button 1) in Map to vJoy; the hold time (0.5 s) in Smart Toggle.</settings-to-change>
     </texts>
 </gremlin-flow>

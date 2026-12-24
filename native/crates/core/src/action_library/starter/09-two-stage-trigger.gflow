@@ -1,7 +1,7 @@
 <?xml version="1.0" ?>
 <gremlin-flow format="1" program="2.0.7">
     <name>Two-stage trigger</name>
-    <description>Pressing the button sends vJoy 1 button 1 at once; holding it past half a second adds button 2. Letting go lets go of both.</description>
+    <description>Your press sends vJoy 1 Button 1 at once, and holding longer than half a second adds Button 2. When you let go, both buttons go off.</description>
     <level>advanced</level>
     <open-end n="1" to="b1"/>
     <boxes>
@@ -82,13 +82,13 @@
         </action>
     </boxes>
     <texts>
-        <where-to-use>One button you want to act as a two-stage trigger. Not needed when your trigger already shows two buttons.</where-to-use>
+        <where-to-use>One button you want to act as a two-stage trigger. You don't need it if your trigger already shows as two buttons.</where-to-use>
         <how-it-flows>
             <note open-end="1">your control connects here</note>
-            <note box="b1">stage 1 at the press, stage 2 after 0.5 s held</note>
-            <note box="b2">stage 1: vJoy 1 button 1 (change it)</note>
-            <note box="b3">stage 2: vJoy 1 button 2 (change it)</note>
+            <note box="b1">stage 1 at the press, stage 2 after 0.5 s of holding</note>
+            <note box="b2">stage 1: vJoy 1 Button 1 (change it)</note>
+            <note box="b3">stage 2: vJoy 1 Button 2 (change it)</note>
         </how-it-flows>
-        <settings-to-change>The time before stage 2 (0.5 s) in Tempo; the two buttons (vJoy 1, buttons 1 and 2) in the Map to vJoy boxes.</settings-to-change>
+        <settings-to-change>The long-press threshold (0.5 s), the time before stage 2, in Tempo. The two buttons (vJoy 1, Buttons 1 and 2) in the Map to vJoy boxes.</settings-to-change>
     </texts>
 </gremlin-flow>

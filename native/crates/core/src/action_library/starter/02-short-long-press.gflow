@@ -1,7 +1,7 @@
 <?xml version="1.0" ?>
 <gremlin-flow format="1" program="2.0.7">
     <name>Short / long press</name>
-    <description>A short press sends vJoy 1 button 1; holding the button past half a second sends button 2 instead.</description>
+    <description>A quick press taps vJoy 1 Button 1 when you let go. If you hold your button longer than half a second, Button 2 is held instead until you let go.</description>
     <level>simple</level>
     <open-end n="1" to="b1"/>
     <boxes>
@@ -86,9 +86,9 @@
         <how-it-flows>
             <note open-end="1">your control connects here</note>
             <note box="b1">tells a short press from a long one (0.5 s)</note>
-            <note box="b2">a short press: vJoy 1 button 1 (change it)</note>
-            <note box="b3">a long press: vJoy 1 button 2 (change it)</note>
+            <note box="b2">a short press: vJoy 1 Button 1 (change it)</note>
+            <note box="b3">a long press: vJoy 1 Button 2 (change it)</note>
         </how-it-flows>
-        <settings-to-change>The time that counts as long (0.5 s) in Tempo; the two buttons (vJoy 1, buttons 1 and 2) in the Map to vJoy boxes.</settings-to-change>
+        <settings-to-change>The long-press threshold (0.5 s) in Tempo; the two buttons (vJoy 1, Buttons 1 and 2) in the Map to vJoy boxes.</settings-to-change>
     </texts>
 </gremlin-flow>

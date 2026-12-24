@@ -1,7 +1,7 @@
 <?xml version="1.0" ?>
 <gremlin-flow format="1" program="2.0.7">
     <name>Axis curve (gentle center)</name>
-    <description>Makes the axis gentler near the center for fine control, while a full move still reaches the ends. The axis goes to vJoy 1's X axis.</description>
+    <description>It makes your axis gentler near the center for fine control, and a full move still reaches the ends. The axis then goes to vJoy 1's X Axis.</description>
     <level>simple</level>
     <open-end n="1" to="b1"/>
     <boxes>
@@ -102,8 +102,8 @@
         <how-it-flows>
             <note open-end="1">your control connects here</note>
             <note box="b1">softens the middle of the axis (change the curve)</note>
-            <note box="b2">sends to vJoy 1's X axis (change it)</note>
+            <note box="b2">sends to vJoy 1's X Axis (change it)</note>
         </how-it-flows>
-        <settings-to-change>The curve in Response Curve; the axis (vJoy 1, X axis) in Map to vJoy.</settings-to-change>
+        <settings-to-change>The curve in Response Curve; the axis (vJoy 1, X Axis) in Map to vJoy.</settings-to-change>
     </texts>
 </gremlin-flow>
