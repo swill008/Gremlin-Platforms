@@ -8,7 +8,7 @@ S107, S109).
 The program in test mode on a test copy, driven only through the control API:
 the Binding Flow Editor is opened with `window.open {id: tools.bindingFlowEditor,
 args}` and read with `window.read` (the QML objectNames of contract 3.4:
-`flowCentralGate:<lane>:<kind>:<device>`, `flowCentralTitle`, `flowCentralState`,
+`flowCentralGate:<mode>:<kind>:<device>`, `flowCentralTitle`, `flowCentralState`,
 `flowCentralCount`, `flowCentralNumber:<start>:<kind>:left|right`,
 `flowCentralPoint:<start>:<kind>:left|right`, `flowCentralWords:<start>:<kind>`,
 and `flowGate:<start>/<gate>` for a gate of one path). Nothing here imports the

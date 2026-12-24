@@ -3,9 +3,9 @@
 // qml/FlowCentralGate.qml, qml/flow_central.js and the parts of qml/FlowGate.qml
 // and qml/flow_cull.js that draw a gate several paths pass ONCE (16 S70-S73,
 // S75, S102, S107, S109: the central box, D-6; contract 6.4). The chart is
-// chart_json in its new shape (lane `central`, binding `through`, 3.3), made by
-// flow_cull.js visible() and drawn by a small host that repeats what FlowLane
-// does with it (the merge-only lines of the contract's 4.3), so no other file's
+// chart_json in its no-bands shape (one top-level `central` with a `mode` on each
+// gate, binding `through`, 3.3; D-16-NO-BANDS), made by flow_cull.js visible()
+// and drawn by a small host that repeats what FlowItems.qml does with it (the merge-only lines of the contract's 4.3), so no other file's
 // code is needed. The platform is asserted offscreen by the runner; any QML
 // warning fails the case. Every case fails on the code before this change: no
 // FlowCentralGate, flow_cull.js makes nothing from `central`.
@@ -41,13 +41,13 @@ TestCase {
             rows.push(row(numbers[i], kind, x, (labels || {})[numbers[i]]))
         var first = numbers[0]
         var last = numbers[numbers.length - 1]
-        return { kind: kind, device: kind === "mode" ? null : "dev", gate: index,
+        return { kind: kind, device: kind === "mode" ? null : "dev", gate: index, mode: 0,
                  place: { x: x, y: 132 }, size: { w: 160, h: 72 + 20 * (last - first + 1) },
                  title: kind === "mode" ? "Mode: Default" : kind === "claim" ? "Claim" : "Pause",
                  state: { text: state, state: "active" }, count: count, tip: "", rows: rows }
     }
 
-    // Six paths of one lane. Mode holds all six (path 4 says "4 · not active"),
+    // Six paths of one mode. Mode holds all six (path 4 says "4 · not active"),
     // Claim paths 1, 2, 4, 5, 6 (path 3 is Xbox only: no point there); while
     // paused a Pause gate after Claim holds all six and every box is one column
     // further right (D-8).
@@ -66,24 +66,23 @@ TestCase {
                 through.push({ kind: "claim", gate: 1, number: k, left: { x: 424, y: py(k) }, right: { x: 584, y: py(k) } })
             if (paused)
                 through.push({ kind: "pause", gate: 2, number: k, left: { x: 624, y: py(k) }, right: { x: 784, y: py(k) } })
-            bindings.push({ start: "s" + k, n: 0, placed: false,
+            bindings.push({ mode: 0, tag: "", start: "s" + k, n: 0, placed: false,
                             control: { device: "dev", device_name: "T.16000M", control: "button " + k, label: "Button " + k },
                             place: { x: 24, y: 40 + 80 * (k - 1) },
                             gates: { mode: { text: "active", state: "active" } }, gate_places: {}, through: through })
             // While paused a box's place is its drawn point, one column right (16 S75; no
             // `origin`, 13 S125 answer 3a).
-            boxes.push({ id: "m" + k, kind: "map-to-vjoy", name: "Map to vJoy", line: "", lane: 0, binding: "s" + k,
+            boxes.push({ id: "m" + k, kind: "map-to-vjoy", name: "Map to vJoy", line: "", mode: 0, binding: "s" + k,
                          place: { x: 624 + shift, y: 40 + 80 * (k - 1) }, placed: false,
                          keeps_running_while_paused: false, points: [] })
             connections.push({ id: "c" + k, from: "s" + k, point: "", to: "m" + k, order: 0, loop_back: false })
         }
         return { layout: layout, bounds: { x: 0, y: 0, w: 1300, h: 540 },
-                 lanes: [{ mode: "Default", parent: "", title: "Mode Default", active: true,
-                           rect: { x: 0, y: 0, w: 1300, h: 540 }, bindings: bindings, central: central }],
+                 modes: [{ mode: "Default", parent: "" }], bindings: bindings, central: central,
                  boxes: boxes, connections: connections }
     }
 
-    // A one-path lane while paused (D-8): its own Mode, Claim and Pause gates.
+    // One path while paused (D-8): its own Mode, Claim and Pause gates.
     function onePathChart(withClaim) {
         var places = { mode: { x: 224, y: 40 }, pause: { x: withClaim ? 624 : 424, y: 40 } }
         var gates = { mode: { text: "active", state: "active" },
@@ -93,11 +92,10 @@ TestCase {
             gates.claim = { text: "claimed: T.16000M", state: "active" }
         }
         return { layout: layout, bounds: { x: 0, y: 0, w: 900, h: 200 },
-                 lanes: [{ mode: "Default", parent: "", title: "Mode Default", active: true,
-                           rect: { x: 0, y: 0, w: 900, h: 120 }, bindings: [{
-                               start: "s9", n: 0, placed: false,
-                               control: { device: "dev", device_name: "T.16000M", control: "button 9", label: "Button 9" },
-                               place: { x: 24, y: 40 }, gates: gates, gate_places: places }] }],
+                 modes: [{ mode: "Default", parent: "" }], central: [],
+                 bindings: [{ mode: 0, tag: "", start: "s9", n: 0, placed: false,
+                              control: { device: "dev", device_name: "T.16000M", control: "button 9", label: "Button 9" },
+                              place: { x: 24, y: 40 }, gates: gates, gate_places: places }],
                  boxes: [], connections: [] }
     }
 
@@ -109,7 +107,8 @@ TestCase {
             height: 620
             visible: true
 
-            property var chart: ({ lanes: [], boxes: [], connections: [], bounds: { x: 0, y: 0, w: 0, h: 0 } })
+            property var chart: ({ modes: [], bindings: [], central: [], boxes: [], connections: [],
+                                   bounds: { x: 0, y: 0, w: 0, h: 0 } })
             property bool chips: false
             property real zoom: 1
             property string hoverStart: ""
@@ -119,8 +118,7 @@ TestCase {
             property var notes: ({})
             property var boxLit: ({})
             readonly property var nodes: Cull.nodes(chart)
-            readonly property var made: Cull.visible(chart, nodes, { x: 0, y: 0, w: 3000, h: 3000 }, testCase.layout, chips)[0]
-                                        || ({ nodes: [], gates: [], connections: [], chips: [], central: [], pieces: [] })
+            readonly property var made: Cull.visible(chart, nodes, { x: 0, y: 0, w: 3000, h: 3000 }, testCase.layout, chips)
             property alias content: _content
 
             Item {
@@ -151,7 +149,6 @@ TestCase {
                     delegate: FlowCentralGate {
                         required property var modelData
                         gate: modelData
-                        laneIndex: 0
                         chip: _win.chips
                         zoom: _win.zoom
                         hoverStart: _win.hoverStart
@@ -345,9 +342,7 @@ TestCase {
     // Fails on the old code: hitAt knows no point, piece or central box.
     function test_hits_name_the_point_the_piece_and_the_gate() {
         win.chart = chartOf(false)
-        var frames = Cull.laneFrames(win.chart, 600, 24)
-        var made = [win.made]
-        function hit(x, y) { return Cull.hitAt(made, [], frames, layout, 1, x, y) }
+        function hit(x, y) { return Cull.hitAt(win.made, layout, 1, x, y) }
         var p = hit(224, py(3))
         compare(p.kind, "centralPoint")
         compare(p.start, "s3")
@@ -517,7 +512,7 @@ TestCase {
     // chip under the last gate; folded it reads "Mode · Claim · Pause" ("Mode ·
     // Pause" for an Xbox-only path) (L22). Fails on the old code: the Pause chip
     // `flowGatePause` under the gate, and a one-path Pause place is ignored.
-    function test_a_one_path_lane_draws_its_own_pause_gate() {
+    function test_one_path_draws_its_own_pause_gate() {
         win.chart = onePathChart(true)
         var pause = find("flowGate:s9/pause")
         verify(pause !== null)
@@ -546,8 +541,8 @@ TestCase {
         compare(find("flowGateText", find("flowGate:s9/folded")).text, "Mode · Pause")
         // Not paused: only the Mode and Claim gates, folded "Mode · Claim".
         var plain = onePathChart(true)
-        delete plain.lanes[0].bindings[0].gate_places.pause
-        delete plain.lanes[0].bindings[0].gates.pause
+        delete plain.bindings[0].gate_places.pause
+        delete plain.bindings[0].gates.pause
         win.chart = plain
         compare(find("flowGateText", find("flowGate:s9/folded")).text, "Mode · Claim")
     }

@@ -78,8 +78,9 @@ TestCase {
         return JSON.stringify({ status: record.status || "", controls: [entry] })
     }
 
-    function binding(start, control, top) {
-        return { start: start, n: 0, placed: false,
+    // `tag`: the mode tag chart_json gives with two or more modes ("" for one).
+    function binding(start, control, top, mode, tag) {
+        return { mode: mode || 0, tag: tag || "", start: start, n: 0, placed: false,
                  control: { device: "dev", device_name: "T.16000M", control: control,
                             label: control.charAt(0).toUpperCase() + control.slice(1) },
                  place: { x: 24, y: top },
@@ -101,14 +102,13 @@ TestCase {
     function pausedChart() {
         return JSON.stringify({
             layout: layout, bounds: { x: 0, y: 0, w: 1000, h: 200 },
-            lanes: [{ mode: "Default", title: "Mode Default", active: true, rect: { x: 0, y: 0, w: 1000, h: 160 },
-                      bindings: [pausedBinding("sP", "button 5", 40)] }],
+            modes: [{ mode: "Default", parent: "" }], bindings: [pausedBinding("sP", "button 5", 40)], central: [],
             boxes: [], connections: []
         })
     }
 
     function box(id, kind, name, start, x, y, points) {
-        return { id: id, kind: kind, name: name, line: "", lane: 0, binding: start,
+        return { id: id, kind: kind, name: name, line: "", mode: 0, binding: start,
                  place: { x: x, y: y }, placed: false,
                  keeps_running_while_paused: false, points: points }
     }
@@ -130,13 +130,14 @@ TestCase {
         return w
     }
 
-    // Two rows of one lane, as flow_layout places them (LEFT 24, COLUMN 200,
+    // Two rows of one mode, as flow_layout places them (LEFT 24, COLUMN 200,
     // ROW): Button 1 -> Map to Keyboard -> Wait, the Wait box looping back
     // under the row (16 S79), and below it Button 3 -> Map to vJoy, whose
     // found frame runs where that loop's note runs (the trial's picture). With
     // `farBox`, Button 3 goes on to a second box at x 824, under the loop's
-    // caption, so its found frame's top runs under it (CHECK-LIVEFIX).
-    function loopUnderFound(withLoop, farBox) {
+    // caption, so its found frame's top runs under it (CHECK-LIVEFIX). `tag`:
+    // each control box's mode tag, as with two or more modes (16 S69).
+    function loopUnderFound(withLoop, farBox, tag) {
         var top2 = 40 + row
         var connections = [
             { id: "cb1", from: "sB", point: "", to: "k", order: 0, loop_back: false },
@@ -153,11 +154,10 @@ TestCase {
             boxes.push(box("m2", "map-to-vjoy", "Map to vJoy", "sA", 824, top2, []))
             connections.push({ id: "ca2", from: "m", point: "out", to: "m2", order: 0, loop_back: false })
         }
-        var bindings = [binding("sB", "button 1", 40), binding("sA", "button 3", top2)]
+        var bindings = [binding("sB", "button 1", 40, 0, tag), binding("sA", "button 3", top2, 0, tag)]
         return JSON.stringify({
             layout: layout, bounds: { x: 0, y: 0, w: widthOf(bindings, boxes), h: top2 + row + 16 },
-            lanes: [{ mode: "Default", title: "Mode Default", active: true,
-                      rect: { x: 0, y: 0, w: widthOf(bindings, boxes), h: top2 + row + 16 }, bindings: bindings }],
+            modes: [{ mode: "Default", parent: "" }], bindings: bindings, central: [],
             boxes: boxes,
             connections: connections
         })
@@ -177,8 +177,7 @@ TestCase {
                      box("m", "map-to-vjoy", "Map to vJoy", "sA", 824 + on, 40, [])]
         return JSON.stringify({
             layout: layout, bounds: { x: 0, y: 0, w: widthOf([b], boxes), h: 40 + row + 16 },
-            lanes: [{ mode: "Default", title: "Mode Default", active: true,
-                      rect: { x: 0, y: 0, w: widthOf([b], boxes), h: 40 + row + 16 }, bindings: [b] }],
+            modes: [{ mode: "Default", parent: "" }], bindings: [b], central: [],
             boxes: boxes,
             connections: [{ id: "c1", from: "sA", point: "", to: "c", order: 0, loop_back: false },
                           { id: "c2", from: "c", point: "true", to: "m", order: 0, loop_back: false }]
@@ -186,23 +185,19 @@ TestCase {
     }
 
     // Mode Default with Button 1; Mode Combat (inherits from Default) with the
-    // inherited chip on its first row and its own Button 40 on the next, as
-    // flow_layout places them (LANE_HEAD 40, LANE_GAP 24), rows 80 apart: the
-    // chip's cases need no more room under a row than that.
+    // inherited chip first in its rows and its own Button 40 on the next, below
+    // Default's (no bands, D-16-NO-BANDS), rows 80 apart: the chip's cases need no
+    // more room under a row than that.
     function inheritedChart() {
         return JSON.stringify({
             layout: layout, bounds: { x: 0, y: 0, w: 784, h: 376 },
-            lanes: [
-                { mode: "Default", parent: "", title: "Mode Default", active: true,
-                  rect: { x: 0, y: 0, w: 784, h: 136 }, bindings: [binding("s0", "button 1", 40)] },
-                { mode: "Combat", parent: "Default", title: "Mode Combat · inherits from Default",
-                  active: false, rect: { x: 0, y: 160, w: 784, h: 216 },
-                  inherited: { text: "Button 1, Button 2, X Axis · inherited from Default",
-                               sub: "they run Default's paths above",
-                               id: "inherited/Combat", place: { x: 24, y: 200 } },
-                  bindings: [binding("s1", "button 40", 280)] }
-            ],
-            boxes: [], connections: []
+            modes: [{ mode: "Default", parent: "" },
+                    { mode: "Combat", parent: "Default",
+                      inherited: { text: "Button 1, Button 2, X Axis · inherited from Default",
+                                   sub: "they run Default's paths above",
+                                   id: "inherited/Combat", place: { x: 24, y: 200 }, tag: "" } }],
+            bindings: [binding("s0", "button 1", 40), binding("s1", "button 40", 280, 1)],
+            central: [], boxes: [], connections: []
         })
     }
 
@@ -432,6 +427,39 @@ TestCase {
         }
     }
 
+    // Each mode tag drawn (FlowModeTag.qml, 16 S69) is over no label: it sits
+    // in the foot of the band, over its control's column.
+    function tagsOverNoLabel(where) {
+        var all = labels()
+        var seen = 0
+        walkAll(win.contentItem, function(item) {
+            if (item.objectName !== "flowModeTag" || !item.visible)
+                return
+            seen++
+            for (var i = 0; i < all.length; i++)
+                compare(overlap(rectOf(item), all[i].r), 0, where + ": the mode tag " + JSON.stringify(rectOf(item))
+                        + " is over " + all[i].name + " " + JSON.stringify(all[i].r))
+        })
+        verify(seen >= 2, where + ": mode tags found: " + seen)
+    }
+
+    // Whether `a` is drawn over `b`, two items of one layer: a higher z, or
+    // the same z and later in its parent's children.
+    function drawnOver(a, b) {
+        verify(a.parent === b.parent, "not one layer")
+        if (a.z !== b.z)
+            return a.z > b.z
+        var kids = a.parent.children
+        var ia = -1, ib = -1
+        for (var i = 0; i < kids.length; i++) {
+            if (kids[i] === a)
+                ia = i
+            if (kids[i] === b)
+                ib = i
+        }
+        return ia > ib
+    }
+
     function showFound(control) {
         win.ed.foundJson = JSON.stringify({ device: "dev", control: control })
         win.ed.found()
@@ -521,6 +549,60 @@ TestCase {
         atEveryZoomAndFont(function(where) {
             noLabelOnTheEdges(find("flowFoundOutline", find("flowFoundPath:sA")), where)
             noOverlappingLabels(where)
+        })
+    }
+
+    // The two cases above with two modes: each control box carries its mode
+    // tag above it (16 S69, D-16-NO-BANDS), in the foot of the band between the
+    // rows, and Button 3 is found. The frame's top keeps to its room, so the
+    // loop's line, mark and note stay off its edges, and no tag is over a
+    // label. Fails on 950923b5c: the frame went round the tag, its top 18
+    // higher, and the loop's mark is on its top edge at 100% (trial 3, P05b).
+    function test_with_mode_tags_the_loops_note_and_the_found_frame_keep_apart() {
+        win.ed.chartJson = loopUnderFound(true, false, "Default")
+        win.ed.running = true
+        win.ed.lightsJson = oneControl({ event: "press", at_ms: 1,
+                                             boxes: [{ id: "k", stop: "stopped here: Button 1 isn't held (nothing on false)" },
+                                                     { id: "m", count: "×3" }] })
+        showFound("button 3")
+        verify(find("flowModeTag", find("flowBox:sA")).visible)
+        atEveryZoomAndFont(function(where) {
+            noLabelOnTheEdges(find("flowFoundOutline", find("flowFoundPath:sA")), where)
+            noOverlappingLabels(where)
+            tagsOverNoLabel(where)
+        })
+    }
+
+    // Fails on 950923b5c: as above, Button 3's box under the loop's caption.
+    function test_with_mode_tags_a_loops_caption_keeps_clear_of_the_next_rows_found_frame() {
+        win.ed.chartJson = loopUnderFound(true, true, "Default")
+        win.ed.running = true
+        win.ed.lightsJson = oneControl({ event: "press", at_ms: 1, boxes: [{ id: "m2", count: "×2" }] })
+        showFound("button 3")
+        verify(find("flowModeTag", find("flowBox:sA")).visible)
+        atEveryZoomAndFont(function(where) {
+            noLabelOnTheEdges(find("flowFoundOutline", find("flowFoundPath:sA")), where)
+            noOverlappingLabels(where)
+            tagsOverNoLabel(where)
+        })
+    }
+
+    // A found control's mode tag sits on its frame's top edge and is drawn over
+    // it: the frame is drawn under the boxes (FlowItems.qml), so its line runs
+    // behind the tag, never through its words. Fails on 950923b5c: the frame
+    // went round the tag (its top edge 18 higher, off the tag) and was drawn
+    // over everything (z 1).
+    function test_a_mode_tag_is_drawn_over_its_found_frames_top_edge() {
+        win.ed.chartJson = loopUnderFound(true, false, "Default")
+        showFound("button 3")
+        atEveryZoomAndFont(function(where) {
+            var tag = find("flowModeTag", find("flowBox:sA"))
+            var outline = find("flowFoundOutline", find("flowFoundPath:sA"))
+            verify(tag.visible, where)
+            verify(overlap(rectOf(tag), edgesOf(outline)[0]) > 0, where + ": the frame's top edge "
+                   + JSON.stringify(edgesOf(outline)[0]) + " does not run across the tag " + JSON.stringify(rectOf(tag)))
+            verify(drawnOver(find("flowBox:sA"), find("flowFoundPath:sA")),
+                   where + ": the found frame is drawn over the control box and its tag")
         })
     }
 
@@ -700,8 +782,7 @@ TestCase {
         win.ed.chartJson = inheritedChart()
         win.ed.zoomPercent = 35
         verify(win.canvas.chips)
-        var combat = find("flowLane:Combat")
-        var chip = find("flowInheritedChip", combat)
+        var chip = find("flowInheritedChip")
         verify(chip.visible)
         var text = find("flowInheritedText", chip)
         verify(text.visible)
@@ -711,29 +792,29 @@ TestCase {
         verify(!text.truncated, "the whole of the inherited chip's words show")
         verify(!find("flowInheritedSub", chip).visible)
         // It stays on its own row, above the mode's own first binding.
-        verify(chip.y + chip.height <= find("flowBox:s1", combat).y,
-               "chip bottom " + (chip.y + chip.height) + ", next row " + find("flowBox:s1", combat).y)
+        verify(chip.y + chip.height <= find("flowBox:s1").y,
+               "chip bottom " + (chip.y + chip.height) + ", next row " + find("flowBox:s1").y)
     }
 
     // A guard on the fix: at every chip zoom the chip keeps one box's height on
-    // its row, its words inside it; at 60% and above it is as before (12 px,
-    // three boxes wide, the second line shown).
+    // its row, its words inside it and the chip inside the world; at 60% and
+    // above it is as before (12 px, three boxes wide, the second line shown).
     function test_the_inherited_chip_keeps_its_row_at_every_zoom() {
         win.ed.chartJson = inheritedChart()
-        var combat = find("flowLane:Combat")
         var zooms = [10, 20, 35, 59]
         for (var i = 0; i < zooms.length; i++) {
             win.ed.zoomPercent = zooms[i]
-            var chip = find("flowInheritedChip", combat)
+            var chip = find("flowInheritedChip")
             var text = find("flowInheritedText", chip)
-            verify(chip.y + chip.height <= find("flowBox:s1", combat).y, zooms[i] + "%: the chip reaches the next row")
+            verify(chip.y + chip.height <= find("flowBox:s1").y, zooms[i] + "%: the chip reaches the next row")
             verify(text.contentHeight <= text.height + 0.5
                    && text.mapToItem(chip, 0, 0).y + text.height <= chip.height + 0.5,
                    zooms[i] + "%: words " + text.contentHeight + " high in a chip " + chip.height + " high")
-            verify(chip.x + chip.width <= combat.width + 0.5, zooms[i] + "%: the chip runs past the lane")
+            verify(chip.x + chip.width <= win.canvas._spanW(win.canvas.zoom) + 0.5,
+                   zooms[i] + "%: the chip runs past the world")
         }
         win.ed.zoomPercent = 100
-        chip = find("flowInheritedChip", combat)
+        chip = find("flowInheritedChip")
         compare(find("flowInheritedText", chip).font.pixelSize, 12)
         compare(chip.width, layout.box.w * 3)
         verify(find("flowInheritedSub", chip).visible)
@@ -742,7 +823,7 @@ TestCase {
 
     // ---- the Pause gate (16 S75, S109; D-8) ------------------------------------
 
-    // A one-path lane while paused draws its Pause gate as a gate of its own in
+    // One path while paused draws its Pause gate as a gate of its own in
     // the column after Claim, titled "Pause", and no small chip under the last
     // gate; the reason "not run: paused" is the Pause gate's note, not the Mode
     // gate's (16 S109). Fails on the old code: `gates.pause` was a truth value
@@ -767,7 +848,7 @@ TestCase {
         win.ed.lightsJson = ""
     }
 
-    // At 35% the lane's gates fold into one chip over the three columns.
+    // At 35% the path's gates fold into one chip over the three columns.
     function test_the_folded_chip_names_the_pause_gate_while_paused() {
         win.ed.paused = true
         win.ed.chartJson = pausedChart()

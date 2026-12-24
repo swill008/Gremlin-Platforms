@@ -45,12 +45,3 @@ function clampPlace(place, contentSize, viewSize) {
 function panned(grab, start, now, contentSize, viewSize) {
     return clampPlace(grab - (now - start), contentSize, viewSize)
 }
-
-// A band (a mode's starting area) as a rectangle on the world, chart units:
-// chart_json's `rect` for the band (WORLD-CORE's world rect, as wide as the
-// chart's bounds); none for a lane chart_json doesn't have.
-function bandRect(lane) {
-    if (lane && lane.rect)
-        return { x: lane.rect.x, y: lane.rect.y, w: lane.rect.w, h: lane.rect.h }
-    return { x: 0, y: 0, w: 0, h: 0 }
-}

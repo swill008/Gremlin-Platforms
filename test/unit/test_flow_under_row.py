@@ -69,3 +69,15 @@ def test_the_bands_parts_fit_in_order() -> None:
     assert b["CAPTION_DY"] >= b["LINE_W"] / 2, b
     assert b["LOOP_BAND"] == b["LOOP_Y"] + b["CAPTION_DY"] + b["CAPTION_H"]
     assert b["LOOP_BAND"] + b["EDGE_ROOM"] <= b["UNDER_ROW"], b
+
+
+def test_a_mode_tag_fits_the_foot_of_the_band() -> None:
+    # A control box's mode tag (16 S69, D-16-NO-BANDS) stands in the band's
+    # foot, over its control's column: below the row above's words and its
+    # found frame's bottom edge at its widest, and reaching above its own row's
+    # found frame top at its widest, which runs under it (pathRect() leaves the
+    # tag out).
+    b = _band()
+    assert b["TAG_ROOM"] == b["TAG_H"] + b["TAG_GAP"]
+    assert b["NOTE_BAND"] + b["EDGE_ROOM"] <= b["UNDER_ROW"] - b["TAG_ROOM"], b
+    assert b["EDGE_ROOM"] - (b["EDGE_ROOM"] - b["EDGE_MAX"]) / 2 <= b["TAG_ROOM"], b

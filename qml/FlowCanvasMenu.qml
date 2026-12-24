@@ -4,6 +4,7 @@
 import QtQuick
 import Gremlin.Menus
 import "control_menu_insert.js" as InsertMenu
+import "flow_cull.js" as Cull
 
 // The right-click menu of the Binding Flow Editor's chart, on the program's
 // shared ContextMenu. Each row runs a declared id through the canvas's `act`
@@ -178,7 +179,7 @@ ContextMenu {
         }
         if (ctx.kind === "pending") {
             var p = ctx.node.binding
-            var mode = canvas.chart.lanes[ctx.node.lane].mode
+            var mode = Cull.modeName(canvas.chart, ctx.node.binding.mode)
             var ins = insertRows("", "", function(tag) {
                 return { id: "binding.add", args: { device: p.control.device, control: p.control.control,
                                                     mode: mode, kind: tag } }

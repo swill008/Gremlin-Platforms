@@ -191,14 +191,11 @@ ApplicationWindow {
 
     // The shown name of a binding's device, as the chart draws it; else the GUID.
     function _deviceNameOf(start, guid) {
-        var lanes = (_parse(_editor.chartJson) || {}).lanes || []
-        for (var l = 0; l < lanes.length; l++) {
-            var bindings = lanes[l].bindings || []
-            for (var b = 0; b < bindings.length; b++) {
-                var c = bindings[b].control || {}
-                if (bindings[b].start === start && c.device_name)
-                    return String(c.device_name)
-            }
+        var bindings = (_parse(_editor.chartJson) || {}).bindings || []
+        for (var b = 0; b < bindings.length; b++) {
+            var c = bindings[b].control || {}
+            if (bindings[b].start === start && c.device_name)
+                return String(c.device_name)
         }
         return String(guid)
     }
@@ -241,8 +238,8 @@ ApplicationWindow {
     }
 
     // A row of Insert › Action…: add_box with no place lays it out (after the shown control's
-    // first binding when one control is shown, else in the current mode's lane; the rule is
-    // Rust's, 2.1).
+    // first binding when one control is shown, else on the next free row below the lowest
+    // item, in the current mode; the rule is Rust's, 2.1).
     function insertKind(tag) {
         return act("box.add", { kind: tag }, "menu-item")
     }

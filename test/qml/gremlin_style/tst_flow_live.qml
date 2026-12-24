@@ -67,7 +67,7 @@ TestCase {
                 anchors.fill: parent
                 property var editor: _ed
                 property var drag: ({ kind: "" })
-                property var chart: ({ lanes: [] })
+                property var chart: ({ modes: [], bindings: [] })
                 function bringIntoView(ids) {}
 
                 FlowLive {

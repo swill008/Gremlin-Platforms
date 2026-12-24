@@ -9,12 +9,13 @@ import Gremlin.Style
 // it names and "they run <parent>'s paths above", both from chart_json's
 // `inherited`. It stays one chip at every zoom (16 S102): below 60% its first
 // line only, about 10 px on screen as a box's chip title is, smaller only to
-// fit the one box's height the lane gives it (PF7 F4).
+// fit the one box's height FlowItems.qml gives it (PF7 F4). Above it the mode's
+// tag when the profile has two or more modes (FlowModeTag.qml, D-16-NO-BANDS).
 Item {
     id: _chip
     objectName: "flowInheritedChip"
 
-    // chart_json lane `inherited`: {text, sub}.
+    // chart_json mode `inherited`: {text, sub, id, place, tag}.
     property var inherited: null
     property bool chip: false
     // Selected (D-16-MOVE-ANY): the chip is selected and moved like a box.
@@ -25,9 +26,9 @@ Item {
     readonly property int _chipPx: Math.max(1, Math.floor(Math.min(10 / Math.max(0.01, zoom),
                                                                    (height - 12) * 100 / Math.max(1, _line.height))))
 
-    // A chip takes the height the lane gives it (one box); else its two lines.
+    // A chip takes the height FlowItems.qml gives it (one box); else its two lines.
     implicitHeight: chip ? 0 : _col.implicitHeight + 12
-    // What its words need on one line: the lane widens a chip to this.
+    // What its words need on one line: FlowItems.qml widens a chip to this.
     implicitWidth: Math.ceil(_measure.advanceWidth) + 24
 
     // A line's height for a 100 px font of the words' family.
@@ -52,6 +53,11 @@ Item {
             fillColor: Style.bgWell
             PathRectangle { x: 0.5; y: 0.5; width: _chip.width - 1; height: _chip.height - 1; radius: 8 }
         }
+    }
+
+    FlowModeTag {
+        x: 10
+        text: _chip.inherited ? (_chip.inherited.tag || "") : ""
     }
 
     Column {

@@ -164,7 +164,7 @@ function list(w) {
     var boxArg = arg("box", "string", true, "The box's id as bindings.get gives it, or a label one box has.")
     // Selecting and moving take every item of the chart (D-16-MOVE-ANY): a box, a gate, a chip.
     var itemArg = arg("box", "string", true, "The box's id as bindings.get gives it, or a label one box has; "
-                      + "a gate as \"<start>/mode\" or \"<start>/claim\"; a lane's inherited chip as \"inherited/<mode>\".")
+                      + "a gate as \"<start>/mode\" or \"<start>/claim\"; a mode's inherited chip as \"inherited/<mode>\".")
     var connectionArg = arg("connection", "string", true, "The connection's id as bindings.get gives it.")
     var bindingArg = arg("binding", "string", true, "The binding's id (its start's id, as bindings.list gives it).")
     var onArg = arg("on", "bool", false, "On or off; left out, it flips.")
@@ -308,7 +308,7 @@ function list(w) {
                     arg("gate", "choice", true, "The gate.", ["mode", "claim"]) ] }),
         a("central.split", "Split into Gates",
           function(args) { return answer(w.editor.splitCentral(String(args.central))) },
-          { args: [ arg("central", "string", true, "The central box's id, as chart_json's lane central gives it.") ] }),
+          { args: [ arg("central", "string", true, "The central box's id, as chart_json's central gives it.") ] }),
         a("central.move", "Move a Central Box",
           function(args) {
               return answer(w.editor.moveCentral(String(args.central), Math.round(Number(args.x)), Math.round(Number(args.y))))
@@ -356,7 +356,8 @@ function list(w) {
                          arg("to", "string", false, "A box to connect the new binding to, in the same step."),
                          arg("kind", "string", false, "An action tag: a box of that kind is added after it, in the same step.") ] })),
         // A control dropped from the Setup tree on empty chart: its free control box goes there
-        // (16 S63, D-16-FREE-CONTROL); with a binding in that lane's mode it is shown instead.
+        // (16 S63, D-16-FREE-CONTROL), in the mode the status bar shows (answer 13 a); with a
+        // binding in that mode it is shown instead.
         a("control.place", "Place a Control",
           function(args) {
               return answer(w.editor.placeControl(String(args.device), String(args.control),
