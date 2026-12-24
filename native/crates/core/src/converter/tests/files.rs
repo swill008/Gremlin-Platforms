@@ -538,6 +538,50 @@ fn osc_world() -> (World, PathBuf) {
     (world, osc)
 }
 
+/// The ids of each converted profile's Tempo boxes, in the order of the profiles.
+fn tempo_ids(world: &World) -> Vec<Vec<String>> {
+    ["shared.xml", "shared copy.xml"]
+        .iter()
+        .map(|name| {
+            let text = read(&world.data.profiles_dir().join(name));
+            let profile = profile_xml::read(&text).expect("the version 17 reader reads it");
+            boxes_of_kind(&profile, "tempo")
+                .iter()
+                .filter_map(|b| b.attribute("id").map(str::to_owned))
+                .collect()
+        })
+        .collect()
+}
+
+/// Round 6, 16 S311-S313: each converted profile holds t1 and one copy of it, two ids within
+/// the file (the copy's id comes from its own place, D-1 b), and the row names exactly those. The
+/// duplicated profile has the same old content, so its copy has the same id: one row of two ids
+/// covers every copy of every profile.
+fn assert_the_row_names_every_copy(world: &World, ids: &[String]) {
+    for (n, in_file) in tempo_ids(world).iter().enumerate() {
+        assert_eq!(
+            in_file.len(),
+            2,
+            "profile {n}: t1 and its copy: {in_file:?}"
+        );
+        assert_ne!(
+            in_file[0], in_file[1],
+            "profile {n}: two ids within one file"
+        );
+        let mut named = ids.to_vec();
+        let mut held = in_file.clone();
+        named.sort();
+        held.sort();
+        assert_eq!(named, held, "profile {n}: the row names its copies");
+    }
+    assert_eq!(
+        ids.len(),
+        2,
+        "t1 and its copy, the same in both profiles: {ids:?}"
+    );
+    assert_eq!(ids[0], "t1");
+}
+
 fn row_ids(osc: &Path) -> Vec<String> {
     let doc: serde_json::Value = serde_json::from_str(&read(osc)).expect("JSON");
     let source = &doc["feedback"][0]["source"];
@@ -553,7 +597,8 @@ fn row_ids(osc: &Path) -> Vec<String> {
 }
 
 /// E-10, E-13, 16 S311-S313: the scan lists OSC's file when a profile's conversion splits an
-/// action its row names; the run rewrites the row to name every copy of every profile.
+/// action its row names; the run rewrites the row to name every copy of every profile (the
+/// duplicated profile's copy has the same id, Round 6).
 #[test]
 fn a_full_run_rewrites_osc_rows_to_name_every_copy() {
     let (world, osc) = osc_world();
@@ -566,9 +611,7 @@ fn a_full_run_rewrites_osc_rows_to_name_every_copy() {
         "{:?}",
         report.failed
     );
-    let ids = row_ids(&osc);
-    assert_eq!(ids.len(), 3, "t1 and one copy in each profile: {ids:?}");
-    assert_eq!(ids[0], "t1");
+    assert_the_row_names_every_copy(&world, &row_ids(&osc));
 }
 
 /// E-13: after a run that stopped before OSC's file, the next start still lists it and the
@@ -594,6 +637,5 @@ fn osc_rows_keep_their_copies_after_a_run_that_stopped_partway() {
         .iter()
         .all(|i| !i.shown.starts_with("shared")));
     world.run(&again, &ports);
-    let ids = row_ids(&osc);
-    assert_eq!(ids.len(), 3, "{ids:?}");
+    assert_the_row_names_every_copy(&world, &row_ids(&osc));
 }
