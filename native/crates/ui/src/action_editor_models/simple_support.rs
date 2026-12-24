@@ -15,20 +15,6 @@ pub(super) fn val_of(v: &Value) -> Option<Val> {
         Value::Number(n) if !n.is_f64() => Val::I(n.as_i64()?),
         Value::Number(n) => Val::F(n.as_f64()?),
         Value::String(t) => Val::S(t.clone()),
-        Value::Array(items) if items.iter().all(Value::is_array) && !items.is_empty() => Val::LL(
-            items
-                .iter()
-                .map(|l| {
-                    l.as_array()
-                        .map(|ids| {
-                            ids.iter()
-                                .map(|id| id.as_str().unwrap_or_default().to_owned())
-                                .collect()
-                        })
-                        .unwrap_or_default()
-                })
-                .collect(),
-        ),
         Value::Array(items) => Val::L(
             items
                 .iter()
@@ -48,7 +34,6 @@ pub(super) fn val_json(v: &Val) -> Value {
         Val::S(x) => json!(x),
         Val::B(x) => json!(x),
         Val::L(x) => json!(x),
-        Val::LL(x) => json!(x),
     }
 }
 
@@ -177,11 +162,6 @@ pub(super) fn val_list(v: Option<Val>) -> QList<QVariant> {
         Some(Val::L(items)) => {
             for item in items {
                 list.append(QVariant::from(&QString::from(item.as_str())));
-            }
-        }
-        Some(Val::LL(items)) => {
-            for item in items {
-                list.append(variant_of(&json!(item)));
             }
         }
         _ => {}
