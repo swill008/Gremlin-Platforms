@@ -455,34 +455,158 @@ fn condition_entries(
         .collect()
 }
 
-/// The References list's words for each `condition` of a Condition, in file order (the
-/// order the Condition action tests them): "Condition: Throttle Button 3", more than one
-/// joined by ", "; "" for one that reads nothing else (the binding's own input) or of an
-/// unknown type. The Path row and `binding.explain` name a false condition with them (06
-/// S196), so the words have this one owner.
+/// What each `condition` of a Condition says when it is false, in file order (the order the
+/// Condition action tests them): [`ConditionTest::when_false`] ("Throttle Button 3 isn't
+/// held"); "" for one that reads only the binding's own input or of an unknown type. The Path
+/// row, the chart's stop reason and `binding.explain` name a false test with them (16 S109,
+/// 06 S196).
 pub(crate) fn condition_words(
     facts: &dyn Facts,
     action: &Element,
     held: Option<&Profile>,
 ) -> Vec<String> {
-    condition_entries(facts, action, held)
+    condition_tests(facts, action, held, None)
         .into_iter()
-        .enumerate()
-        .map(|(n, own)| {
-            own.unwrap_or_default()
-                .into_iter()
-                .map(|reference| in_condition(n + 1, reference).text)
-                .collect::<Vec<_>>()
-                .join(", ")
-        })
+        .map(|test| test.map(|t| t.when_false).unwrap_or_default())
         .collect()
 }
 
-fn joystick_condition(
+// ---- A Condition's tests in words ----------------------------------------------------------
+
+/// One test of a Condition in words (16 S67, S109): what it asks ("Button 5 held?") and what
+/// is so when it is false ("Button 5 isn't held"). The one owner of these words: the chart's
+/// box line asks, and the reason the Condition notes where a press stopped says the false one.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ConditionTest {
+    pub asks: String,
+    pub when_false: String,
+}
+
+/// Each `condition` of a Condition in file order, in words; None for one that reads only the
+/// binding's own input, or of an unknown type. A control of `own_device` (the binding's device,
+/// which its control box already names) is named without the device ("Button 5"); any other
+/// with it ("Throttle Button 5").
+pub fn condition_tests(
+    facts: &dyn Facts,
+    action: &Element,
+    held: Option<&Profile>,
+    own_device: Option<&str>,
+) -> Vec<Option<ConditionTest>> {
+    let mut entries = Vec::new();
+    collect(action, "condition", &mut entries);
+    entries
+        .into_iter()
+        .map(|entry| test_words(facts, entry, held, own_device))
+        .collect()
+}
+
+fn test_words(
     facts: &dyn Facts,
     entry: &Element,
     held: Option<&Profile>,
-) -> Vec<Reference> {
+    own_device: Option<&str>,
+) -> Option<ConditionTest> {
+    let texts = |found: Vec<Reference>| found.into_iter().map(|r| r.text).collect();
+    let kind = prop(entry, "condition-type");
+    let controls: Vec<String> = match kind.as_deref() {
+        Some("current_mode") => return mode_words(entry),
+        Some("joystick") => joystick_states(facts, entry)
+            .into_iter()
+            .map(|(guid, input_type, id)| {
+                let control = input_label(facts, input_type, &IdKey::Num(id));
+                if own_device.is_some_and(|own| guid_key(own) == guid_key(&guid)) {
+                    control
+                } else {
+                    format!("{} {control}", device_name(facts, &guid, held))
+                }
+            })
+            .collect(),
+        Some("keyboard") => texts(keyboard_condition(facts, entry)),
+        Some("vjoy") => texts(vjoy_condition(facts, entry)),
+        Some("logical_device") => texts(logical_condition(facts, entry)),
+        _ => return None,
+    };
+    if controls.is_empty() {
+        return None;
+    }
+    let switches = matches!(kind.as_deref(), Some("joystick" | "keyboard"));
+    let state = state_words(entry, switches);
+    let several = controls.len() > 1;
+    let controls = controls.join(" and ");
+    Some(ConditionTest {
+        asks: format!("{controls} {state}?"),
+        when_false: if several {
+            format!("{controls} aren't all {state}")
+        } else {
+            format!("{controls} isn't {state}")
+        },
+    })
+}
+
+/// What a test's comparator asks of its controls, in the form's words: "held" / "released"
+/// (Press / Release), "toggled on" (for keys and stick buttons, 05 S161), "between -0.5 and
+/// 0.5", "north or west".
+fn state_words(entry: &Element, switches: bool) -> String {
+    let Some(comp) = entry.child("comparator") else {
+        return String::new();
+    };
+    match prop(comp, "comparator-type").as_deref() {
+        Some("range") => {
+            let limit = |name| {
+                prop(comp, name)
+                    .and_then(|t| t.trim().parse::<f64>().ok())
+                    .unwrap_or(0.0)
+            };
+            format!(
+                "between {} and {}",
+                limit("lower-limit"),
+                limit("upper-limit")
+            )
+        }
+        Some("direction") => comp
+            .elements()
+            .filter(|p| {
+                p.tag == "property"
+                    && p.child("name").and_then(Element::text).as_deref() == Some("direction")
+            })
+            .filter_map(|p| p.child("value").and_then(Element::text))
+            .map(|d| d.trim().to_lowercase())
+            .collect::<Vec<_>>()
+            .join(" or "),
+        _ if switches && prop(comp, "test").as_deref() == Some("switched") => {
+            "toggled on".to_owned()
+        }
+        _ if prop_bool(comp, "is-pressed") => "held".to_owned(),
+        _ => "released".to_owned(),
+    }
+}
+
+/// A **current mode is …** test (16 S41): "current mode is Combat?" / "current mode isn't
+/// Combat"; None when it names no mode (unfinished, 16 S44).
+fn mode_words(entry: &Element) -> Option<ConditionTest> {
+    let modes: Vec<String> = entry
+        .child("modes")
+        .map(|modes| {
+            modes
+                .elements()
+                .filter(|e| e.tag == "mode")
+                .filter_map(Element::text)
+                .filter(|name| !name.trim().is_empty())
+                .collect()
+        })
+        .unwrap_or_default();
+    if modes.is_empty() {
+        return None;
+    }
+    let modes = modes.join(" or ");
+    Some(ConditionTest {
+        asks: format!("current mode is {modes}?"),
+        when_false: format!("current mode isn't {modes}"),
+    })
+}
+
+/// A Joystick test's inputs: device id, input type and number (an OSC input's current ones).
+fn joystick_states(facts: &dyn Facts, entry: &Element) -> Vec<(String, InputType, i64)> {
     let mut found = Vec::new();
     for state in entry.elements().filter(|e| e.tag == "input") {
         let (Some(guid), Some(mut input_type), Some(mut id)) = (
@@ -501,17 +625,28 @@ fn joystick_condition(
                 (input_type, id) = (t, i);
             }
         }
-        let id = IdKey::Num(id);
-        let text = format!(
-            "{} {}",
-            device_name(facts, &guid, held),
-            input_label(facts, input_type, &id)
-        );
-        found.push(
-            Reference::new("checks-input", refs::input_ref(&guid, input_type, id)).with_text(text),
-        );
+        found.push((guid, input_type, id));
     }
     found
+}
+
+fn joystick_condition(
+    facts: &dyn Facts,
+    entry: &Element,
+    held: Option<&Profile>,
+) -> Vec<Reference> {
+    joystick_states(facts, entry)
+        .into_iter()
+        .map(|(guid, input_type, id)| {
+            let id = IdKey::Num(id);
+            let text = format!(
+                "{} {}",
+                device_name(facts, &guid, held),
+                input_label(facts, input_type, &id)
+            );
+            Reference::new("checks-input", refs::input_ref(&guid, input_type, id)).with_text(text)
+        })
+        .collect()
 }
 
 fn keyboard_condition(facts: &dyn Facts, entry: &Element) -> Vec<Reference> {

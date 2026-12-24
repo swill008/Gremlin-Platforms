@@ -3,7 +3,8 @@
 //! Condition: sends what arrives along its true or its false point (16 S18, 05 S80a) by tests on
 //! other inputs' state (a stick input, keys, a vJoy output, a Logical Device control, or the
 //! binding's own input) and on the current mode (16 S41), joined by All or Any. The release goes
-//! to the point the press took (05 S145, 16 S43).
+//! to the point the press took (05 S145, 16 S43); a press a false test stopped, with nothing on
+//! false, stops its release there too, with the press's reason (16 S107, S109).
 
 use std::sync::Arc;
 
@@ -551,9 +552,10 @@ struct Condition {
     behavior: InputType,
     operator: Operator,
     tests: Vec<Test>,
-    /// Each test's References words, in the same order, taken with the program's device
-    /// names when the Run was built ([`BuildContext::condition_words`]): the input thread
-    /// never looks a name up.
+    /// What each test says when it is false, in the same order ("Throttle Button 5 isn't
+    /// held", core's one owner of a Condition's words), taken with the program's device names
+    /// when the Run was built ([`BuildContext::condition_words`]): the input thread never looks
+    /// a name up.
     words: Vec<String>,
     logical: LogicalDevice,
     /// OSC's rows (`osc_rows()`), for a test on an OSC input.
@@ -563,6 +565,9 @@ struct Condition {
     false_connected: bool,
     /// The point the last press (hat push, axis move) took: the release goes there.
     cache: Option<Branch>,
+    /// The tests' answers of that press when a false test stopped it, with nothing on false: its
+    /// release stops there with the press's own reason (16 S107, S109).
+    stopped: Option<Vec<bool>>,
 }
 
 impl Condition {
@@ -594,8 +599,8 @@ impl Condition {
         }
     }
 
-    /// "condition false" with the References words of the conditions that are false
-    /// ("Condition: Throttle Button 3"; none for those that read only the binding's input).
+    /// "condition false" with the words of the tests that are false ("Throttle Button 3 isn't
+    /// held"; none for those that read only the binding's input).
     fn condition_false(&self, outcomes: &[bool]) -> Reason {
         let condition = self
             .words
@@ -612,28 +617,28 @@ impl Condition {
     /// is raised: the call ends (the core catches the panic and logs
     /// it), no point is taken and the Condition's memory of the last point stays as it was.
     /// A false test with nothing connected to the false point is the binding's reason while
-    /// the wiring builds a record (06 S196); with a connection there, the press goes along it.
+    /// the wiring builds a record (06 S196), and the tests' answers come back with the point so
+    /// its release can say the same; with a connection there, the press goes along it.
     /// `Err`: a vJoy output's driver fails (the reason).
     fn select(
         &self,
         value: &Value,
         inputs: &dyn InputState,
         mode: &str,
-    ) -> std::result::Result<Branch, String> {
+    ) -> std::result::Result<(Branch, Option<Vec<bool>>), String> {
         Ok(match self.outcomes(value, inputs, mode) {
-            Ok(outcomes) if self.truth(&outcomes) => Branch::True,
+            Ok(outcomes) if self.truth(&outcomes) => (Branch::True, None),
+            Ok(_) if self.false_connected => (Branch::False, None),
             Ok(outcomes) => {
-                if !self.false_connected {
-                    // Made only while a record is built: one check otherwise.
-                    note_reason(|| self.condition_false(&outcomes));
-                }
-                Branch::False
+                // Made only while a record is built: one check otherwise.
+                note_reason(|| self.condition_false(&outcomes));
+                (Branch::False, Some(outcomes))
             }
             // `MissingOscInput` was logged (bounded) and traced where it was found.
-            Err(Failure::Gremlin(e)) if is_missing_osc(&e) => Branch::Neither,
+            Err(Failure::Gremlin(e)) if is_missing_osc(&e) => (Branch::Neither, None),
             Err(Failure::Gremlin(e)) => {
                 log::error!(target: "system", "ConditionAction: Error executing condition - {e}");
-                Branch::Neither
+                (Branch::Neither, None)
             }
             Err(Failure::VJoy(reason)) => return Err(reason),
             Err(Failure::Raised(text)) => panic!("{text}"),
@@ -642,12 +647,31 @@ impl Condition {
 
     /// [`select`](Self::select) for a running binding, in the mode the program is in now
     /// (16 S42): a failing vJoy driver pauses the profile and takes no point.
-    fn pick(&self, value: &Value, ctx: &ActionContext<'_>) -> Branch {
+    fn pick(&self, value: &Value, ctx: &ActionContext<'_>) -> (Branch, Option<Vec<bool>>) {
         self.select(value, ctx.inputs(), ctx.current_mode())
             .unwrap_or_else(|reason| {
                 ctx.request(Request::VJoyFailed(reason));
-                Branch::Neither
+                (Branch::Neither, None)
             })
+    }
+
+    /// A press's point, kept for its release, with the tests' answers when they stopped it.
+    fn keep(&mut self, (branch, stopped): (Branch, Option<Vec<bool>>)) -> Branch {
+        self.cache = Some(branch);
+        self.stopped = stopped;
+        branch
+    }
+
+    /// The point the last press took, for its release (taken: the next press picks again). A
+    /// press a false test stopped, with nothing on false, stops its release here too, with the
+    /// press's own reason (16 S107, S109). None: no press was seen.
+    fn take_press(&mut self) -> Option<Branch> {
+        let stopped = self.stopped.take();
+        let branch = self.cache.take()?;
+        if let Some(outcomes) = stopped {
+            note_reason(|| self.condition_false(&outcomes));
+        }
+        Some(branch)
     }
 
     /// The connections of `branch`'s point run, each with its own copy of the value (16 S17,
@@ -668,13 +692,13 @@ impl Condition {
     fn process_button(&mut self, event: &Event, value: &Value, ctx: &mut ActionContext<'_>) {
         // Truthiness: a hat, centred too, is true.
         if truthy(value.current) {
-            let branch = self.pick(value, ctx);
-            self.cache = Some(branch);
+            let picked = self.pick(value, ctx);
+            let branch = self.keep(picked);
             self.send(branch, event, value, ctx);
         } else {
-            let branch = match self.cache.take() {
+            let branch = match self.take_press() {
                 Some(b) => b,
-                None => self.pick(value, ctx),
+                None => self.pick(value, ctx).0,
             };
             self.send(branch, event, value, ctx);
         }
@@ -683,15 +707,15 @@ impl Condition {
     /// An axis: every move is evaluated; a change of point resets the boxes after the old
     /// one so what they left running stops (05 S145).
     fn process_axis(&mut self, event: &Event, value: &Value, ctx: &mut ActionContext<'_>) {
-        let branch = self.pick(value, ctx);
+        let picked = self.pick(value, ctx);
         if let Some(old) = self.cache {
-            if old != branch {
+            if old != picked.0 {
                 if let Some(point) = old.point() {
                     ctx.reset_point(point);
                 }
             }
         }
-        self.cache = Some(branch);
+        let branch = self.keep(picked);
         self.send(branch, event, value, ctx);
     }
 
@@ -699,14 +723,15 @@ impl Condition {
     /// changes point first centres the old one.
     fn process_hat(&mut self, event: &Event, value: &Value, ctx: &mut ActionContext<'_>) {
         if value.current == InputValue::Hat(HatDirection::Center) {
-            let branch = match self.cache.take() {
+            let branch = match self.take_press() {
                 Some(b) => b,
-                None => self.pick(value, ctx),
+                None => self.pick(value, ctx).0,
             };
             self.send(branch, event, value, ctx);
             return;
         }
-        let branch = self.pick(value, ctx);
+        let picked = self.pick(value, ctx);
+        let branch = picked.0;
         if let Some(old) = self.cache {
             if old != branch {
                 let mut centre = event.clone();
@@ -716,7 +741,7 @@ impl Condition {
                 self.send(old, &centre, &centre_value, ctx);
             }
         }
-        self.cache = Some(branch);
+        self.keep(picked);
         self.send(branch, event, value, ctx);
     }
 }
@@ -729,8 +754,9 @@ impl Action for Condition {
         }
         if value.mode_type() == ModeType::Foreign {
             // The press happened in another mode (06 S38, 16 S43): the release goes only
-            // along the point that took the press, never a newly picked one.
-            if let Some(branch) = self.cache.take() {
+            // along the point that took the press, never a newly picked one, and stops where
+            // the press stopped (16 S109).
+            if let Some(branch) = self.take_press() {
                 self.send(branch, event, value, ctx);
             }
             return true;
@@ -751,9 +777,10 @@ impl Action for Condition {
 
     /// `binding.explain` (13 S147), the record `process` would make (06 S196), running
     /// nothing, in `mode`: a false test with nothing connected to the false point is "condition
-    /// false" with the false conditions' words; otherwise the point the test picks (or, for a
-    /// release, the point its press took). As at Run, an error that takes no point gives no
-    /// reason and a raised one ends the binding.
+    /// false" with the false tests' words; otherwise the point the test picks. A release goes
+    /// along the point its press took, and where a false test stopped the press, stops with the
+    /// press's reason (16 S107, S109). As at Run, an error that takes no point gives no reason
+    /// and a raised one ends the binding.
     fn explain(&self, value: &Value, inputs: &dyn InputState, mode: &str) -> Explain {
         // A copy: asking changes nothing.
         let mut activation = self.activation;
@@ -765,6 +792,11 @@ impl Action for Condition {
             InputType::JoystickHat => value.current == InputValue::Hat(HatDirection::Center),
             _ => !truthy(value.current),
         };
+        if release {
+            if let (Some(Branch::False), Some(outcomes)) = (self.cache, &self.stopped) {
+                return Explain::Stop(self.condition_false(outcomes));
+            }
+        }
         let branch = match (release, self.cache) {
             (true, Some(branch)) => branch,
             _ => match self.outcomes(value, inputs, mode) {
@@ -836,6 +868,7 @@ fn build_with(element: &Element, ctx: &BuildContext<'_>, behavior: InputType) ->
         osc,
         false_connected,
         cache: None,
+        stopped: None,
     })
 }
 

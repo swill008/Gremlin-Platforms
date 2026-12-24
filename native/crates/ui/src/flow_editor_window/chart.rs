@@ -20,12 +20,13 @@ use gremlin_core::health::{self, Facts};
 use gremlin_core::modules::{Claim, Kind};
 use gremlin_core::profile_model::{box_name, normalize_uuid, ProfileModel};
 use gremlin_core::profile_xml::{Binding, Element, Input, Profile};
-use gremlin_core::usages::UsageFacts;
+use gremlin_core::usages::{self, UsageFacts};
 use gremlin_core::wiring::LogicalDevice;
 use serde_json::{json, Map, Value};
 
 use super::setup::{control_label, device_name};
 use super::View;
+use crate::action_editors::curve;
 use crate::backends::flow_editor::FlowRunState;
 
 /// A box on a loop with no Wait box (3.14, 01 S270's hover).
@@ -192,8 +193,9 @@ pub fn property(action: &Element, name: &str) -> Option<String> {
 }
 
 /// The box's settings line (16 S67): the Wait box's "200 ms · Hold" (glossary row 284), an
-/// output's destination, else nothing.
-fn box_line(facts: &dyn UsageFacts, action: &Element) -> String {
+/// output's destination, else the box's own settings ([`settings_line`]); never its title
+/// again. `own` is the binding's control the box is drawn for (its device and the profile).
+fn box_line(facts: &dyn UsageFacts, action: &Element, own: Own<'_>) -> String {
     if action.attribute("type") == Some(action_registry::WAIT) {
         let ms = property(action, "wait-ms").unwrap_or_default();
         let repeat = property(action, "repeat-mode").unwrap_or_default();
@@ -209,18 +211,28 @@ fn box_line(facts: &dyn UsageFacts, action: &Element) -> String {
         };
     }
     let (name, line) = binding_summary::summarize_action(facts, action);
-    // The summary falls back to the kind's name for a box with no destination: that is the
-    // title already, never the settings line (16 S67).
-    if line != name {
+    // The summary falls back to the kind's name or the box's Label for a box with no
+    // destination: that is the title already, never the settings line (16 S67).
+    if line != name && line != box_name(action) {
         return line;
     }
-    settings_line(action)
+    settings_line(facts, action, own)
+}
+
+/// What a box's line knows of the binding it is drawn for: the profile, and its control's
+/// device (a Condition's test of that device names the control alone, as picture 03 does).
+#[derive(Clone, Copy)]
+struct Own<'a> {
+    profile: &'a Profile,
+    device: Option<&'a str>,
 }
 
 /// The settings line of a box that sends nowhere (16 S67), from its own settings: Tempo's
-/// threshold, Smart Toggle's one memory, a Condition's tests, a Response Curve's shape; else
-/// nothing.
-fn settings_line(action: &Element) -> String {
+/// threshold, Smart Toggle's one memory, a Condition's test in core's words ("Button 5
+/// held?", the words its stop reason says false, 16 S109), a Response Curve's curve type in
+/// its form's words; else nothing. The kinds are listed here: a known gap, each kind declaring
+/// its own line is the clean owner.
+fn settings_line(facts: &dyn UsageFacts, action: &Element, own: Own<'_>) -> String {
     match action.attribute("type").unwrap_or_default() {
         "tempo" => property(action, "threshold")
             .and_then(|t| t.trim().parse::<f64>().ok())
@@ -228,34 +240,41 @@ fn settings_line(action: &Element) -> String {
             .unwrap_or_default(),
         "smart-toggle" => "one memory".to_owned(),
         "condition" => {
-            let tests = count_tests(action);
+            let facts: &dyn Facts = facts;
+            let tests = usages::condition_tests(facts, action, Some(own.profile), own.device);
             let word = match property(action, "logical-operator")
                 .as_deref()
                 .map(str::trim)
             {
-                Some("any") if tests > 1 => "any of ",
-                Some(_) if tests > 1 => "all of ",
-                _ => "",
+                Some("any") => "any of",
+                _ => "all of",
             };
-            match tests {
-                0 => String::new(),
-                1 => "1 test".to_owned(),
-                n => format!("{word}{n} tests"),
+            match tests.as_slice() {
+                [] => String::new(),
+                [Some(test)] => test.asks.clone(),
+                [None] => "1 test".to_owned(),
+                many => format!("{word} {} tests", many.len()),
             }
         }
         "response-curve" => property(action, "curve-type")
-            .map(|kind| kind.trim().to_owned())
+            .map(|stored| curve_words(stored.trim()))
             .unwrap_or_default(),
         _ => String::new(),
     }
 }
 
-/// The `condition` tests inside a Condition box.
-fn count_tests(element: &Element) -> usize {
-    element
-        .elements()
-        .map(|child| usize::from(child.tag == "condition") + count_tests(child))
-        .sum()
+/// A Response Curve's stored curve type ("CubicSpline") in its form's words ("Cubic Spline",
+/// `curve::Kind::name`): the file writes the form's name without its spaces.
+fn curve_words(stored: &str) -> String {
+    [
+        curve::Kind::PiecewiseLinear,
+        curve::Kind::CubicSpline,
+        curve::Kind::CubicBezierSpline,
+    ]
+    .into_iter()
+    .map(curve::Kind::name)
+    .find(|name| name.replace(' ', "") == stored)
+    .map_or_else(|| stored.to_owned(), str::to_owned)
 }
 
 /// The words of what a kind takes ("a button", "an axis", "a hat"), 16 S190 and 3.5.
@@ -281,15 +300,19 @@ pub fn starts_by_id(profile: &Profile) -> HashMap<&str, (&Input, &Binding)> {
         .collect()
 }
 
-/// The lane's title (16 S69): "Mode <name>", or "Mode <name> · inherits from <parent>".
-pub fn lane_heading(model: &ProfileModel, mode: &str) -> String {
-    let parent = model
+/// The mode's parent, None for a mode that inherits from none.
+fn mode_parent(model: &ProfileModel, mode: &str) -> Option<String> {
+    model
         .mode_list()
         .iter()
         .find(|m| m.name == mode)
         .and_then(|m| m.parent.clone())
-        .filter(|p| !p.is_empty());
-    match parent {
+        .filter(|p| !p.is_empty())
+}
+
+/// The lane's title (16 S69): "Mode <name>", or "Mode <name> · inherits from <parent>".
+pub fn lane_heading(model: &ProfileModel, mode: &str) -> String {
+    match mode_parent(model, mode) {
         Some(parent) => format!("Mode {mode} · inherits from {parent}"),
         None => format!("Mode {mode}"),
     }
@@ -408,8 +431,12 @@ pub fn build(model: &ProfileModel, known: &Known, view: &View, picked: &str) -> 
             bindings.push(pending);
         }
         let heading = lane_heading(model, &lane.mode);
+        // The mode's parent ("" for none): a control box in a child's lane is the mode's own
+        // (picture 03, "Combat's own"), in a root's lane "your control".
+        let parent = mode_parent(model, &lane.mode).unwrap_or_default();
         let mut entry = json!({
             "mode": lane.mode,
+            "parent": parent,
             "title": heading,
             "active": lane.mode == known.run.mode,
             "total": lane.bindings_total,
@@ -439,11 +466,20 @@ pub fn build(model: &ProfileModel, known: &Known, view: &View, picked: &str) -> 
         let Some(action) = doc.action(id) else {
             continue;
         };
+        let own = Own {
+            profile: doc,
+            device: member
+                .binding
+                .as_deref()
+                .and_then(|start| names.start(start))
+                .map(|(input, _)| input.device_id.as_str()),
+        };
         boxes.push(box_json(BoxParts {
             model,
             graph: &graph,
             names: &names,
             facts: usage,
+            own,
             id,
             action,
             lane: member.lane,
@@ -524,12 +560,13 @@ fn size_json(laid: &Laid) -> Value {
 }
 
 /// Starts as the chip names them: buttons first, then axes, hats and the rest, each by number
-/// ("Button 2, Button 3, X Axis", 16 S74), not the order the lane drew them in.
+/// ("Button 2, Button 3, X Axis", 16 S74), not the order the lane drew them in. The type is read
+/// as everywhere else ([`InputType::from_name`]).
 fn in_control_order(starts: &[StartRef]) -> Vec<&StartRef> {
-    let rank = |start: &StartRef| match start.input_type.trim() {
-        "button" => 0,
-        "axis" => 1,
-        "hat" => 2,
+    let rank = |start: &StartRef| match InputType::from_name(start.input_type.trim()) {
+        Ok(InputType::JoystickButton) => 0,
+        Ok(InputType::JoystickAxis) => 1,
+        Ok(InputType::JoystickHat) => 2,
         _ => 3,
     };
     let mut sorted: Vec<&StartRef> = starts.iter().collect();
@@ -676,6 +713,7 @@ struct BoxParts<'a> {
     graph: &'a FlowGraph,
     names: &'a Names<'a>,
     facts: &'a dyn UsageFacts,
+    own: Own<'a>,
     id: &'a str,
     action: &'a Element,
     lane: usize,
@@ -706,7 +744,7 @@ fn box_json(p: BoxParts) -> Value {
         "id": p.id,
         "kind": kind,
         "name": p.names.name(p.id),
-        "line": box_line(p.facts, p.action),
+        "line": box_line(p.facts, p.action, p.own),
         "lane": p.lane,
         "place": place_json(p.place.unwrap_or(Place { x: LEFT, y: 0 })),
         "placed": p.placed,
@@ -800,34 +838,4 @@ pub fn control_starts(graph: &FlowGraph, device: &str, control: &str, mode: &str
 }
 
 #[cfg(test)]
-mod order_tests {
-    use super::*;
-
-    fn start(kind: &str, id: &str) -> StartRef {
-        StartRef {
-            device: "d".to_owned(),
-            input_type: kind.to_owned(),
-            input_id: id.to_owned(),
-            mode: "Default".to_owned(),
-            start: format!("{kind}{id}"),
-            n: 1,
-        }
-    }
-
-    /// 16 S74 (PF fault N7): the inherited chip names Button 2, Button 3, X Axis whatever order
-    /// the lane drew the starts in. Fails on the old code: it kept the lane's order.
-    #[test]
-    fn the_inherited_chip_names_buttons_first_then_axes_by_number() {
-        let starts = [
-            start("button", "3"),
-            start("axis", "1"),
-            start("button", "10"),
-            start("button", "2"),
-        ];
-        let order: Vec<&str> = in_control_order(&starts)
-            .iter()
-            .map(|s| s.start.as_str())
-            .collect();
-        assert_eq!(order, ["button2", "button3", "button10", "axis1"]);
-    }
-}
+mod tests;
