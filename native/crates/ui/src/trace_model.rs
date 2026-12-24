@@ -280,7 +280,7 @@ pub mod qobject {
 use std::pin::Pin;
 use std::sync::{Arc, Mutex};
 
-use cxx_qt::CxxQtType;
+use cxx_qt::{CxxQtType, Threading};
 use cxx_qt_lib::{
     QByteArray, QHash, QHashPair_i32_QByteArray, QList, QMap, QMapPair_QString_QVariant,
     QModelIndex, QString, QVariant,
