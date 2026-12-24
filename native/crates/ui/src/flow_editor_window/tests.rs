@@ -265,6 +265,11 @@ pub(super) fn parsed(text: &str) -> Value {
     serde_json::from_str(text).expect("JSON")
 }
 
+/// The fake profile starts or stops running (the insert tests switch it).
+pub(super) fn set_running(env: &Fake, on: bool) {
+    env.running.store(on, Ordering::SeqCst);
+}
+
 fn undo_label(env: &Fake) -> Option<String> {
     env.model.lock().unwrap().binding_undo_label()
 }

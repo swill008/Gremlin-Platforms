@@ -3,6 +3,7 @@
 
 .pragma library
 .import Gremlin.Menus 1.0 as Menus
+.import "flow_insert_actions.js" as InsertActions
 
 // The Binding Flow Editor's declared actions (13 S161, S168-S177; 16 S61): one list, written
 // once, that the window declares under its key `flowEditor` when it opens. Every menu row,
@@ -326,17 +327,6 @@ function list(w) {
               return r
           },
           { args: [ arg("find", "string", false, "The text in Find."),
-                    arg("fits", "choice", false, "any: every row; control: only what fits the shown control.", ["any", "control"]) ] }),
-        a("flow.insert", "Insert",
-          function(args) {
-              function put(onto) {
-                  return answer(w.editor.insertItem(String(args.item), _place(args.x), _place(args.y), onto))
-              }
-              return args.onto === undefined ? put("") : _withBox(w, args.onto, put)
-          },
-          edit({ args: [ arg("item", "string", true, "A Plain action's shown name."),
-                         arg("x", "number", false, "Where it is dropped (a drawn place); left out, it is connected to the shown control (16 S189)."),
-                         arg("y", "number", false, "Where it is dropped."),
-                         arg("onto", "string", false, "The box it is dropped on.") ] }))
-    ]
+                    arg("fits", "choice", false, "any: every row; control: only what fits the shown control.", ["any", "control"]) ] })
+    ].concat(InsertActions.actions(w, arg, edit, answer, _withBox, _place))
 }
