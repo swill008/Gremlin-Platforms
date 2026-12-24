@@ -227,6 +227,62 @@ fn a_box_another_control_reaches_stays_with_its_other_connection() {
     assert!(has_box(&model, "p"));
 }
 
+/// 16 S9, 04 S14 (B-8, the one delete rule): a box this binding's start and another binding's
+/// lane box both lead to stays when Search removes this binding's way into it, with the lane
+/// box's connection, as `remove_start` keeps it; Undo puts the way back. Fails on the old code:
+/// `starts_reaching` found no start once the way was gone (a lane box is no start), so the box
+/// was deleted and the other binding's lane box lost its connection.
+#[test]
+fn a_box_another_bindings_lane_box_leads_to_stays() {
+    let library = [
+        vjoy("x", "button", 12, ""),
+        vjoy("k", "button", 13, ""),
+        vjoy("z", "button", 14, ""),
+        vjoy(
+            "y",
+            "button",
+            15,
+            "<connect id=\"y-0\" point=\"out\" to=\"x\"/><lane mode=\"Default\" binding=\"s7\"/>",
+        ),
+    ]
+    .concat();
+    let text = format!(
+        "<profile version=\"17\"><inputs>{}{}</inputs><settings><startup-mode>Default</startup-mode>\
+<macro-default-delay>0.05</macro-default-delay></settings><library>{library}</library>\
+<modes><mode>Default</mode></modes></profile>",
+        input(6, "s6", &["x", "k"]),
+        input(7, "s7", &["z"]),
+    );
+    let mut model = ProfileModel::load(&text, None, &LoadContext::default()).unwrap();
+    model.mark_clean();
+    let mut env = TestEnv::new();
+    env.targets.insert(
+        "x".to_owned(),
+        vec![vec![
+            "vjoy".into(),
+            "1".into(),
+            "button".into(),
+            "12".into(),
+        ]],
+    );
+    let mut record = remove_binding(&mut model, &env, &row(6, "map-to-vjoy", Some("12"))).unwrap();
+    assert_eq!(record.kind, UndoKind::RemoveAction);
+    assert!(
+        has_box(&model, "x"),
+        "the other binding's lane box still leads to it"
+    );
+    let graph = FlowGraph::of(model.document());
+    let from: Vec<&str> = graph.ins("x").iter().map(|c| c.from.as_str()).collect();
+    assert_eq!(from, ["y"], "only this binding's way went");
+    assert!(graph.is_covered("x"));
+    assert!(has_box(&model, "k"));
+    undo(&mut model, &env, &mut record).unwrap();
+    let graph = FlowGraph::of(model.document());
+    let mut from: Vec<&str> = graph.ins("x").iter().map(|c| c.from.as_str()).collect();
+    from.sort_unstable();
+    assert_eq!(from, ["s6", "y"]);
+}
+
 /// The route the row names finds the box, by ids and by the names Search shows.
 #[test]
 fn a_row_finds_its_box_by_route_ids_or_names() {

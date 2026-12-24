@@ -212,6 +212,61 @@ fn a_loop_neither_hangs_the_layout_nor_pushes_its_first_box_right() {
     assert_eq!(at(&laid, "c").y, laid.lanes[0].rest_top);
 }
 
+/// 16 S99, S121, S79 (D-3): a loop through a Wait box (w -> sm -> w, and sm on to vj) is drawn
+/// whole in its binding's band wherever its binding enters it, in all three views: entered
+/// before the Wait box, at sm, and at the Wait box, w; each box by its depth along the way in.
+/// Fails on the old code for the entry at w: the walk skipped `loop_returns` (here w -> sm, the
+/// connection that leaves the Wait box), so sm and vj were not drawn in the control's and the
+/// hover's views, and were put in the lane's rest rows, with no binding, in the view of
+/// everything.
+#[test]
+fn a_wait_loop_is_drawn_whole_wherever_its_binding_enters_it() {
+    for (entry, columns) in [
+        ("sm", [("sm", 3), ("w", 4), ("vj", 4)]),
+        ("w", [("w", 3), ("sm", 4), ("vj", 5)]),
+    ] {
+        let chart = Chart::new(profile(
+            &[button(1, "Default", &[("s1", &[entry])])],
+            &[
+                node("w", "wait", &[("out", "sm")]),
+                node("sm", "smart-toggle", &[("out", "w"), ("out", "vj")]),
+                node("vj", "map-to-vjoy", &[]),
+            ],
+            "<mode>Default</mode>",
+        ));
+        let views = [
+            Shown::Everything,
+            Shown::Control {
+                device: DEV.to_owned(),
+                control: "button 1".to_owned(),
+            },
+            Shown::Binding {
+                start: "s1".to_owned(),
+            },
+        ];
+        for shown in views {
+            let laid = lay_out(&chart.input(shown.clone()));
+            assert_eq!(laid.places.len(), 4, "entered at {entry}, {shown:?}");
+            for (id, column) in columns {
+                let member = laid
+                    .members
+                    .get(id)
+                    .unwrap_or_else(|| panic!("{id} is not drawn (entered at {entry}, {shown:?})"));
+                assert_eq!(
+                    (member.lane, member.binding.as_deref()),
+                    (0, Some("s1")),
+                    "{id}, entered at {entry}, {shown:?}"
+                );
+                assert_eq!(
+                    at(&laid, id).x,
+                    LEFT + column * COLUMN,
+                    "{id}, entered at {entry}, {shown:?}"
+                );
+            }
+        }
+    }
+}
+
 /// 16 S96, S99: a box with a saved place keeps it, and the boxes laid out round it stay where
 /// they were.
 #[test]

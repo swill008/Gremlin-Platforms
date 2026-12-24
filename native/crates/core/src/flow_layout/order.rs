@@ -10,17 +10,19 @@
 //! their `<lane mode>` names (the first lane when it names none), and last any box still not
 //! drawn (one on a loop no binding enters).
 //!
-//! A box's depth is its longest way from its control (a start is 0, a box nothing drawn reaches
-//! is 1) over the connections that go forward: not a Wait loop's return
-//! (`FlowGraph::loop_returns`, 16 S79), and not, on a loop with no Wait box (16 S25), the
-//! connection the walk meets that leads back into the way it came. So every connection that
-//! counts runs left to right, and a loop never makes the walk go round.
+//! The walk follows every connection, a Wait loop's return (16 S79) included, so a loop entered
+//! at its Wait box draws the boxes after the Wait box too. A box's depth is its longest way from
+//! its control (a start is 0, a box nothing drawn reaches is 1) over the connections that go
+//! forward: every one but the connection the walk meets that leads back into the way it came,
+//! on any loop, with a Wait box (16 S24) or without (16 S25). So every connection that counts
+//! runs left to right, and a loop never makes the walk go round. Which connection is a Wait
+//! loop's return (`FlowGraph::loop_returns`) is only the chart's dashed mark.
 
 use std::collections::{HashMap, HashSet, VecDeque};
 
 use super::lanes::ShownLane;
 use super::{LayoutInput, Shown};
-use crate::flow::{BoxConnection, BoxId, ConnectionId, FlowGraph};
+use crate::flow::{BoxConnection, BoxId, FlowGraph};
 
 /// One box or start of a band, in the order the walk met it.
 pub(super) struct Visit {
@@ -55,7 +57,6 @@ pub(super) fn plan(input: &LayoutInput, lanes: &[ShownLane]) -> Plan {
     let graph = input.graph;
     let mut walk = Walk {
         graph,
-        returns: graph.loop_returns(),
         drawn: HashSet::new(),
         forward: Vec::new(),
     };
@@ -111,7 +112,6 @@ pub(super) fn plan(input: &LayoutInput, lanes: &[ShownLane]) -> Plan {
 /// The walk of one view.
 struct Walk<'g> {
     graph: &'g FlowGraph,
-    returns: HashSet<ConnectionId>,
     drawn: HashSet<BoxId>,
     /// The connections that go forward, as (from, to).
     forward: Vec<(BoxId, BoxId)>,
@@ -144,10 +144,7 @@ impl<'g> Walk<'g> {
             };
             *next += 1;
             let to = connection.to.as_str();
-            if graph.kind(to).is_none()
-                || self.returns.contains(&connection.id)
-                || on_path.contains(to)
-            {
+            if graph.kind(to).is_none() || on_path.contains(to) {
                 continue;
             }
             let Some(&from) = path.last() else {

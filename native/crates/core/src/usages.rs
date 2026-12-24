@@ -205,7 +205,9 @@ const WRAPPERS: [&str; 6] = [
 ];
 
 /// `collect_leaves`: (tag, type label, destination) of the boxes the start reaches that act,
-/// leaving out the boxes that only route.
+/// leaving out the boxes that only route, past every box (Search's binding text). The binding
+/// rows' leaves stop at the action that ends each way
+/// (`binding_summary::leaves_up_to_actions`).
 pub(crate) fn collect_leaves(
     facts: &dyn UsageFacts,
     profile: &Profile,

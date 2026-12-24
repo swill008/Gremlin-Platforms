@@ -109,6 +109,7 @@ fn profile() -> Profile {
         input("button", 2, "Combat", &[("s9", &["k9"])]),
         input("axis", 1, "Default", &[("s10", &["rc10"])]),
         input("button", 11, "Default", &[("s11", &["la"])]),
+        input("button", 12, "Default", &[("s12", &["sm4"])]),
     ]
     .concat();
     let library = [
@@ -225,15 +226,23 @@ fn a_join_meets_at_one_output() {
     assert!(!tags[0].joins);
 }
 
-/// 16 S117: a loop through a Wait box is drawn as "repeats" on the box it comes back to.
+/// 16 S117, S19 (D-2): a loop through a Wait box is drawn as "repeats" on the box the walk
+/// comes back to, and every box after the Wait box is drawn, wherever the loop is entered:
+/// Button 4 enters w4 -> sm4 -> w4 at the Wait box, Button 12 before it, at sm4. Fails on the
+/// old code for Button 4: the walk skipped `loop_returns` (here w4 -> sm4, the connection that
+/// leaves the Wait box), so the path was only w4, with sm4 and k4 folded into "+2".
 #[test]
-fn a_wait_loop_repeats() {
-    let row = paths_of(&profile(), 4);
-    let tags = &row.paths[0].tags;
-    assert_eq!(ids(tags), ["w4", "sm4", "k4"]);
-    let repeats: Vec<bool> = tags.iter().map(|t| t.repeats).collect();
-    assert_eq!(repeats, [true, false, false]);
-    assert!(tags.iter().all(|t| !t.joins));
+fn a_wait_loop_repeats_wherever_it_is_entered() {
+    let profile = profile();
+    for (number, order) in [(4, ["w4", "sm4", "k4"]), (12, ["sm4", "w4", "k4"])] {
+        let row = paths_of(&profile, number);
+        let path = &row.all[0];
+        assert_eq!(ids(&path.tags), order, "Button {number}");
+        let repeats: Vec<bool> = path.tags.iter().map(|t| t.repeats).collect();
+        assert_eq!(repeats, [true, false, false], "Button {number}");
+        assert!(path.tags.iter().all(|t| !t.joins), "Button {number}");
+        assert_eq!(path.folded, 0, "Button {number}");
+    }
 }
 
 /// 16 S118: a control with four bindings shows three, then "+1 more bindings"; the hover has

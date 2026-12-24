@@ -1,12 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! What the control pages say about a binding (with the
-//! row summary of the Sensitivity shape, 05 S14, S43, S121, S142, S155-S160): an
-//! action's type label and destination, the leaves of a binding (walking through the boxes
-//! that only route), one row per binding of an input, the bindings' Notes, whether a binding
-//! is one plain map, the Type box's names, the Sensitivity window's pieces recognised on an
-//! axis binding, the rows' small paths ([`row_paths`], 16 S116-S122) and the gates of a path
-//! ([`gates`], 16 S70-S75).
+//! What the control pages say about a binding (with the row summary of the Sensitivity shape,
+//! 05 S14, S43, S121, S142, S155-S160): an action's type label and destination, the leaves of a
+//! binding (walking through the boxes that only route, up to the action that ends each way),
+//! one row per binding of an input, the bindings' Notes, whether a binding is one plain map, the
+//! Type box's names, the Sensitivity window's pieces recognised on an axis binding, the rows'
+//! small paths ([`row_paths`], 16 S116-S122) and the gates of a path ([`gates`], 16 S70-S75).
 //!
 //! A binding is a start (`<binding id>`, the control's box) and the boxes its connections
 //! reach (16 S1, S2); every walk goes through [`FlowGraph`], the one walker, with its
@@ -138,11 +137,14 @@ impl<'a> SummaryView<'a> {
     }
 
     /// The leaves reached from these starts or boxes (a box in `from` counts), each once, in
-    /// the order a press first reaches them (16 S19). A box that only routes (a timing or
-    /// logic box with points, 16 S18) and a note box are walked through; a value changer
-    /// (16 S17) is a leaf and is walked through; any other box is a leaf that ends the walk,
-    /// as an action with lists inside it did before.
-    pub fn leaves_from(&self, from: &[&str]) -> Vec<&'a Element> {
+    /// the order a press first reaches them (16 S19), up to the action that ends each way. A
+    /// box that only routes (a timing or logic box with points, 16 S18, the Wait box included)
+    /// and a note box are walked through; a value changer (16 S17) is a leaf and is walked
+    /// through; any other box is a leaf that ends the walk, as an action with lists inside it
+    /// did before. Not Search's leaves (`usages::collect_leaves`, which walks past every box and
+    /// leaves out its own list of routing kinds): the binding rows and the Library's Bindings
+    /// tab stop at the action.
+    pub fn leaf_boxes_up_to_actions(&self, from: &[&str]) -> Vec<&'a Element> {
         let mut seen: HashSet<String> = HashSet::new();
         let mut found = Vec::new();
         let mut stack: Vec<String> = from.iter().rev().map(|id| (*id).to_owned()).collect();
@@ -172,9 +174,10 @@ impl<'a> SummaryView<'a> {
         found
     }
 
-    /// (tag, type label, destination) of the leaves reached from `from`.
-    pub fn leaves(&self, facts: &dyn UsageFacts, from: &[&str]) -> Vec<Leaf> {
-        self.leaves_from(from)
+    /// (tag, type label, destination) of the leaves reached from `from`, up to the action
+    /// that ends each way ([`leaf_boxes_up_to_actions`](Self::leaf_boxes_up_to_actions)).
+    pub fn leaves_up_to_actions(&self, facts: &dyn UsageFacts, from: &[&str]) -> Vec<Leaf> {
+        self.leaf_boxes_up_to_actions(from)
             .into_iter()
             .map(|leaf| {
                 let (label, dest) = summarize_action(facts, leaf);
@@ -193,7 +196,7 @@ impl<'a> SummaryView<'a> {
     ) -> Vec<SequenceRow> {
         let mut out: Vec<SequenceRow> = Vec::new();
         for (index, start) in item.bindings.iter().enumerate() {
-            let leaves = self.leaves(facts, &[start.id.as_str()]);
+            let leaves = self.leaves_up_to_actions(facts, &[start.id.as_str()]);
             match leaves.as_slice() {
                 [(_, label, dest)] => out.push((index, label.clone(), dest.clone())),
                 [] => {
@@ -218,7 +221,7 @@ impl<'a> SummaryView<'a> {
             };
             let shaped = summary_of(&found);
             let dests: Vec<String> = self
-                .leaves(facts, &found.after_ids())
+                .leaves_up_to_actions(facts, &found.after_ids())
                 .into_iter()
                 .map(|(_, _, d)| d)
                 .filter(|d| !d.is_empty())
@@ -246,8 +249,14 @@ impl<'a> SummaryView<'a> {
         let mut out: Vec<Does> = Vec::new();
         for start in &item.bindings {
             let (leaves, mut shape) = match self.recognise(facts, start, input_name) {
-                Some(found) => (self.leaves_from(&found.after_ids()), summary_of(&found)),
-                None => (self.leaves_from(&[start.id.as_str()]), String::new()),
+                Some(found) => (
+                    self.leaf_boxes_up_to_actions(&found.after_ids()),
+                    summary_of(&found),
+                ),
+                None => (
+                    self.leaf_boxes_up_to_actions(&[start.id.as_str()]),
+                    String::new(),
+                ),
             };
             if leaves.is_empty() {
                 let action = if shape.is_empty() {
@@ -380,10 +389,12 @@ fn find_action<'a>(profile: &'a Profile, id: &str) -> Option<&'a Element> {
     })
 }
 
-/// `collect_leaves(id)`: (tag, type label, destination) of the leaves reached from a start or
-/// a box (the box counts), walking through the boxes that route.
-pub fn collect_leaves(facts: &dyn UsageFacts, profile: &Profile, from: &str) -> Vec<Leaf> {
-    SummaryView::of(profile).leaves(facts, &[from])
+/// `collect_leaves(id)` of the binding pages: (tag, type label, destination) of the leaves
+/// reached from a start or a box (the box counts), walking through the boxes that route, up to
+/// the action that ends each way ([`SummaryView::leaf_boxes_up_to_actions`]; Search's
+/// `usages::collect_leaves` walks past every box).
+pub fn leaves_up_to_actions(facts: &dyn UsageFacts, profile: &Profile, from: &str) -> Vec<Leaf> {
+    SummaryView::of(profile).leaves_up_to_actions(facts, &[from])
 }
 
 /// `sequences_for_item(item)`: one row per binding (index, type label, destination).
@@ -469,7 +480,7 @@ pub fn binding_leaves(
     index: usize,
 ) -> Option<Vec<Leaf>> {
     let start = item.bindings.get(index)?;
-    Some(SummaryView::of(profile).leaves(facts, &[start.id.as_str()]))
+    Some(SummaryView::of(profile).leaves_up_to_actions(facts, &[start.id.as_str()]))
 }
 
 /// `item_leaves(item)`: every action of every binding of an input.
@@ -477,7 +488,7 @@ pub fn item_leaves(facts: &dyn UsageFacts, profile: &Profile, item: &Input) -> V
     let view = SummaryView::of(profile);
     item.bindings
         .iter()
-        .flat_map(|start| view.leaves(facts, &[start.id.as_str()]))
+        .flat_map(|start| view.leaves_up_to_actions(facts, &[start.id.as_str()]))
         .collect()
 }
 
