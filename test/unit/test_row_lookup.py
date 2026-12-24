@@ -56,7 +56,6 @@ MOVED = (
 NOT_MOVED_YET = frozenset(
     {
         "action_kinds.js",
-        "ActionNode.qml",
         "ConfigGroup.qml",
         "control_menu.js",
         "DeviceBindingsPage.qml",

@@ -1201,33 +1201,6 @@
    "key": [
     "global",
     "internal",
-    "action-pane-width"
-   ],
-   "type": "int",
-   "value": 560,
-   "description": "Saved main window placement.",
-   "properties": {
-    "min": -100000,
-    "max": 100000
-   },
-   "expose": false
-  },
-  {
-   "key": [
-    "global",
-    "internal",
-    "close-pane-after-ok"
-   ],
-   "type": "bool",
-   "value": false,
-   "description": "Saved main window placement.",
-   "properties": {},
-   "expose": false
-  },
-  {
-   "key": [
-    "global",
-    "internal",
     "device-map-options-group"
    ],
    "type": "string",
