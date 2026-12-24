@@ -7,19 +7,17 @@
 
 use std::path::PathBuf;
 
+use gremlin_core::action_registry;
 use gremlin_core::event::InputType;
+use gremlin_core::flow::FlowGraph;
 use gremlin_core::modules::{guid_key, GateSources};
 use gremlin_core::owners::Doc;
 use gremlin_core::references::{self as refs, IdKey};
-use gremlin_core::usages::{children_of, input_id_of};
+use gremlin_core::usages::{input_id_of, reached_boxes_in};
 use gremlin_ui::backends::calibration::{CalibrationFeed, JoystickEvent};
 
 use super::facts::TestFacts;
 use super::*;
-
-/// The actions that have a state to send (`action_state._has_state`: a functor with
-/// `feedback_state`): Smart Toggle and Tempo.
-const STATEFUL: [&str; 2] = ["smart-toggle", "tempo"];
 
 impl Engine {
     /// The connected devices the module layer reads (`device_initialization.physical_devices`).
@@ -177,11 +175,13 @@ impl Engine {
             .unwrap_or_default()
     }
 
-    /// `action_state.stateful_actions(profile)` of the open profile: (action id,
-    /// "<input> · <mode> · <action>"), sorted by label; none when no profile is open.
+    /// `action_state.stateful_actions(profile)` of the open profile, for the kinds with
+    /// `has_feedback_state`: (action id, "<input> · <mode> · <action>"), sorted by label; none
+    /// when no profile is open.
     pub(crate) fn stateful_actions(&self) -> Option<Vec<(String, String)>> {
         let profile = self.open_profile()?;
         let facts = self.health_facts();
+        let graph = FlowGraph::of(&profile);
         let mut found: Vec<(String, String)> = Vec::new();
         for item in &profile.inputs {
             let label = self.input_label(&facts, item);
@@ -191,18 +191,15 @@ impl Engine {
                 item.mode.as_str()
             };
             for binding in &item.bindings {
-                let Some(root) = profile.action(&binding.root_action) else {
-                    continue;
-                };
-                let mut stack = vec![root];
-                while let Some(action) = stack.pop() {
-                    stack.extend(children_of(&profile, action));
+                // The boxes the start reaches; a kind sends a state when its declaration says so
+                // (`has_feedback_state`, 16 S47).
+                for action in reached_boxes_in(&graph, &profile, &binding.id) {
                     let tag = action.attribute("type").unwrap_or("");
-                    if !STATEFUL.contains(&tag) {
+                    if !action_registry::get(tag).is_some_and(|d| d.has_feedback_state) {
                         continue;
                     }
                     let id = action.attribute("id").unwrap_or("").to_owned();
-                    let text = format!("{label} · {mode} · {}", health::action_name(tag));
+                    let text = format!("{label} · {mode} · {}", action_registry::shown_name(tag));
                     if !found.iter().any(|(i, t)| *i == id && *t == text) {
                         found.push((id, text));
                     }
@@ -316,19 +313,17 @@ mod tests {
         assert_eq!(engine.stateful_actions(), None, "no profile");
         let stick = guid_text(&gremlin_drivers::fakes::stick_guid());
         let profile = format!(
-            r#"<?xml version="1.0"?><profile version="16"><inputs>
+            r#"<?xml version="1.0"?><profile version="17"><inputs>
             <input><device-id>{stick}</device-id><input-type>button</input-type><mode>Fly</mode>
-              <input-id>3</input-id><action-configuration><root-action>root1</root-action>
-              <behavior>button</behavior></action-configuration></input>
+              <input-id>3</input-id><binding id="root1"><behavior>button</behavior>
+              <connect id="c1" to="tempo1"/></binding></input>
             <input><device-id>{stick}</device-id><input-type>button</input-type><mode>Default</mode>
               <input-id>4</input-id><action-name>My fire</action-name>
-              <action-configuration><root-action>root2</root-action><behavior>button</behavior>
-              </action-configuration></input>
+              <binding id="root2"><behavior>button</behavior>
+              <connect id="c2" to="toggle2"/></binding></input>
             </inputs><library>
-            <action id="root1" type="root"><actions><action-id>tempo1</action-id></actions></action>
-            <action id="tempo1" type="tempo"><long-actions><action-id>toggle1</action-id></long-actions></action>
+            <action id="tempo1" type="tempo"><connect id="c3" point="long" to="toggle1"/></action>
             <action id="toggle1" type="smart-toggle"/>
-            <action id="root2" type="root"><actions><action-id>toggle2</action-id></actions></action>
             <action id="toggle2" type="smart-toggle"/>
             </library><modes><mode>Default</mode><mode>Fly</mode></modes></profile>"#
         );
@@ -355,6 +350,88 @@ mod tests {
             "{labels:?}"
         );
         assert!(found.iter().any(|(id, _)| id == "toggle1"));
+        engine.shutdown();
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    /// 16 S47: a kind sends a state when its declaration says `has_feedback_state`, not when it
+    /// is on a hand list. A stand-in kind flagged true is listed; Smart Toggle declared false
+    /// is not. Old code: the hand list `STATEFUL` (Smart Toggle and Tempo) is used and the
+    /// registry is not read.
+    #[test]
+    fn the_stateful_actions_follow_has_feedback_state() {
+        use gremlin_core::action_registry::{ActionDeclaration, Heading, Points};
+        let (engine, dir) = engine("stateful-flag");
+        let stick = guid_text(&gremlin_drivers::fakes::stick_guid());
+        let profile = format!(
+            r#"<?xml version="1.0"?><profile version="17"><inputs>
+            <input><device-id>{stick}</device-id><input-type>button</input-type><mode>Default</mode>
+              <input-id>5</input-id><binding id="s1"><behavior>button</behavior>
+              <connect id="c1" to="flagged1"/></binding></input>
+            </inputs><library>
+            <action id="flagged1" type="stand-in-state"><connect id="c2" to="toggle1"/></action>
+            <action id="toggle1" type="smart-toggle"/>
+            </library><modes><mode>Default</mode></modes></profile>"#
+        );
+        let path = dir.join("p.xml");
+        fs::write(&path, profile).unwrap();
+        let flagged = ActionDeclaration {
+            tag: "stand-in-state",
+            name: "Stand In State",
+            heading: Heading::Other,
+            inputs: &[InputType::JoystickButton],
+            points: Points::Out,
+            point_type: None,
+            changes_value: false,
+            runs_while_paused: false,
+            keeps_memory: false,
+            has_feedback_state: true,
+            is_timing_box: false,
+            what_it_does: "",
+            form: "",
+            icon: "",
+        };
+        let mut toggle = action_registry::get("smart-toggle")
+            .expect("declared")
+            .clone();
+        toggle.has_feedback_state = false;
+        let found = action_registry::with_declarations(vec![flagged, toggle], || {
+            engine.open_here(path.to_str().unwrap()).unwrap();
+            engine.stateful_actions().expect("a profile is open")
+        });
+        assert_eq!(found.len(), 1, "{found:?}");
+        assert_eq!(found[0].0, "flagged1");
+        assert!(
+            found[0].1.ends_with("Default · Stand In State"),
+            "{found:?}"
+        );
+        engine.shutdown();
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    /// 16 S4: the open profile's stateful boxes are the ones a start reaches; a Smart Toggle no
+    /// connection reaches (it only has a lane) is not listed. Old code: it walks `root_action`,
+    /// which a start has not.
+    #[test]
+    fn a_stateful_box_no_start_reaches_is_not_listed() {
+        let (engine, dir) = engine("stateful-reach");
+        let stick = guid_text(&gremlin_drivers::fakes::stick_guid());
+        let profile = format!(
+            r#"<?xml version="1.0"?><profile version="17"><inputs>
+            <input><device-id>{stick}</device-id><input-type>button</input-type><mode>Default</mode>
+              <input-id>6</input-id><binding id="s1"><behavior>button</behavior>
+              <connect id="c1" to="toggle1"/></binding></input>
+            </inputs><library>
+            <action id="toggle1" type="smart-toggle"/>
+            <action id="toggle2" type="smart-toggle"><lane mode="Default"/></action>
+            </library><modes><mode>Default</mode></modes></profile>"#
+        );
+        let path = dir.join("p.xml");
+        fs::write(&path, profile).unwrap();
+        engine.open_here(path.to_str().unwrap()).unwrap();
+        let found = engine.stateful_actions().expect("a profile is open");
+        let ids: Vec<&str> = found.iter().map(|(id, _)| id.as_str()).collect();
+        assert_eq!(ids, ["toggle1"]);
         engine.shutdown();
         let _ = fs::remove_dir_all(&dir);
     }

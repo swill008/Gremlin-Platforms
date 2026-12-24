@@ -441,9 +441,6 @@
       "sequences": [
        [
         {
-         "tag": "root"
-        },
-        {
          "tag": "description",
          "description": "Note"
         },
@@ -472,9 +469,6 @@
        null,
        [
         {
-         "tag": "root"
-        },
-        {
          "tag": "chain"
         }
        ]
@@ -486,9 +480,6 @@
       "input_id": 3,
       "sequences": [
        [
-        {
-         "tag": "root"
-        },
         {
          "tag": "map-to-vjoy",
          "dest_label": "vJoy 9 B1 (not claimed)"
@@ -506,9 +497,6 @@
       "input_id": 1,
       "sequences": [
        [
-        {
-         "tag": "root"
-        },
         {
          "tag": "pause-resume"
         },
@@ -536,9 +524,6 @@
       "sequences": [
        [
         {
-         "tag": "root"
-        },
-        {
          "tag": "map-to-vjoy",
          "dest_label": "vJoy 7 B3 (no output module)"
         },
@@ -555,9 +540,6 @@
       "sequences": [
        [
         {
-         "tag": "root"
-        },
-        {
          "tag": "map-to-vjoy",
          "dest_label": "vJoy 1 B1"
         }
@@ -571,9 +553,6 @@
       "sequences": [
        [
         {
-         "tag": "root"
-        },
-        {
          "tag": "change-mode",
          "change_type": "Switch",
          "target_modes": [
@@ -582,9 +561,6 @@
         }
        ],
        [
-        {
-         "tag": "root"
-        },
         {
          "tag": "text-to-speech",
          "text": "Gear up"
@@ -598,9 +574,6 @@
       "input_id": 1,
       "sequences": [
        [
-        {
-         "tag": "root"
-        },
         {
          "tag": "map-to-vjoy",
          "dest_label": "vJoy 1 X"
@@ -618,9 +591,6 @@
       "sequences": [
        [
         {
-         "tag": "root"
-        },
-        {
          "tag": "map-to-vjoy",
          "dest_label": "vJoy 2 Y"
         }
@@ -633,9 +603,6 @@
       "input_id": 2,
       "sequences": [
        [
-        {
-         "tag": "root"
-        },
         {
          "tag": "map-to-xbox",
          "dest_label": "Xbox 2 lx"
@@ -650,9 +617,6 @@
       "sequences": [
        [
         {
-         "tag": "root"
-        },
-        {
          "tag": "map-to-vjoy",
          "dest_label": "vJoy 1 H1"
         }
@@ -666,9 +630,6 @@
       "sequences": [
        [
         {
-         "tag": "root"
-        },
-        {
          "tag": "map-to-vjoy",
          "dest_label": "vJoy 1 B1"
         }
@@ -681,9 +642,6 @@
       "input_id": 0,
       "sequences": [
        [
-        {
-         "tag": "root"
-        },
         {
          "tag": "map-to-vjoy",
          "dest_label": "vJoy 1 B7 (not claimed)"

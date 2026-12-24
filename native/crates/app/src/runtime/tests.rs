@@ -1171,7 +1171,7 @@ fn shutdown_while_a_run_is_starting_ends_within_its_limits() {
     let profile = dir.join("p.xml");
     std::fs::write(
         &profile,
-        r#"<profile version="14"><modes><mode name="Default"/></modes><inputs/><library/><settings/></profile>"#,
+        r#"<profile version="17"><modes><mode name="Default"/></modes><inputs/><library/><settings/></profile>"#,
     )
     .unwrap();
     let engine = Arc::clone(runtime.engine().unwrap());

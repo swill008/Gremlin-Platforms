@@ -10,10 +10,11 @@ use std::sync::{Arc, Once, Weak};
 
 use gremlin_core::clock::Clock;
 use gremlin_core::dest_text::{self, DestFacts};
+use gremlin_core::flow::FlowGraph;
 use gremlin_core::notices::{Delivery, NoticeHub, Topic};
 use gremlin_core::profile_xml::{Element, Profile};
 use gremlin_core::trace::parse_uuid;
-use gremlin_core::usages::walk_actions;
+use gremlin_core::usages::reached_boxes_in;
 use gremlin_ui::backends::hardware_host::{HardwareWorld, PrintMode};
 use serde_json::{json, Value};
 
@@ -173,6 +174,7 @@ pub(crate) fn labels_json(profile: &Profile, guid: &str, facts: &LabelFacts<'_>)
         .iter()
         .map(|m| json!({"value": m.name, "parent": m.parent.clone().unwrap_or_default()}))
         .collect();
+    let graph = FlowGraph::of(profile);
     let mut inputs = serde_json::Map::new();
     if let Some(wanted) = parse_uuid(guid) {
         let rows: Vec<Value> = profile
@@ -189,14 +191,14 @@ pub(crate) fn labels_json(profile: &Profile, guid: &str, facts: &LabelFacts<'_>)
                 let sequences: Vec<Value> = item
                     .bindings
                     .iter()
-                    .map(|binding| match profile.action(&binding.root_action) {
-                        None => Value::Null,
-                        Some(root) => Value::Array(
-                            walk_actions(profile, root)
+                    .map(|binding| {
+                        // The boxes the start reaches, in order; no root entry (16 S4).
+                        Value::Array(
+                            reached_boxes_in(&graph, profile, &binding.id)
                                 .into_iter()
                                 .map(|a| action_json(facts, a))
                                 .collect(),
-                        ),
+                        )
                     })
                     .collect();
                 json!({
@@ -390,12 +392,16 @@ mod tests {
         format!("<property type=\"{kind}\"><name>{name}</name><value>{value}</value></property>")
     }
 
-    fn input(kind: &str, id: &str, mode: &str, root: &str) -> String {
+    /// An input with one binding start `start`, connected to each box of `to`, in order.
+    fn input(kind: &str, id: &str, mode: &str, start: &str, to: &[&str]) -> String {
+        let connects: String = to
+            .iter()
+            .map(|to| format!("<connect id=\"{start}:{to}\" to=\"{to}\"/>"))
+            .collect();
         format!(
             "<input><device-id>{STICK}</device-id><input-type>{kind}</input-type>\
-             <mode>{mode}</mode><input-id>{id}</input-id><action-configuration>\
-             <root-action>{root}</root-action><behavior>{kind}</behavior>\
-             </action-configuration></input>"
+             <mode>{mode}</mode><input-id>{id}</input-id><binding id=\"{start}\">\
+             <behavior>{kind}</behavior>{connects}</binding></input>"
         )
     }
 
@@ -406,17 +412,15 @@ mod tests {
             property("bool", "is-extended", "False")
         );
         let xml = format!(
-            "<profile version=\"16\"><inputs>{}{}{}</inputs><library>\
-             <action id=\"r1\" type=\"root\"><actions><action-id>k1</action-id></actions></action>\
-             <action id=\"r2\" type=\"root\"><actions><action-id>c1</action-id></actions></action>\
-             <action id=\"r3\" type=\"root\"><actions><action-id>d1</action-id></actions></action>\
+            "<profile version=\"17\"><inputs>{}{}{}{}</inputs><library>\
              <action id=\"k1\" type=\"map-to-keyboard\">{key}</action>\
              <action id=\"c1\" type=\"change-mode\">{}<target-mode>{}</target-mode></action>\
              <action id=\"d1\" type=\"description\">{}</action>\
              </library><modes><mode>Default</mode><mode>Combat</mode></modes></profile>",
-            input("button", "1", "Default", "r1"),
-            input("button", "2", "Default", "r2"),
-            input("button", "3", "Combat", "r3"),
+            input("button", "1", "Default", "r1", &["k1"]),
+            input("button", "2", "Default", "r2", &["c1"]),
+            input("button", "3", "Combat", "r3", &["d1"]),
+            input("button", "4", "Default", "r4", &["k1", "d1"]),
             property("string", "change-type", "Switch"),
             property("string", "name", "Combat"),
             property("string", "description", "Gear up"),
@@ -435,12 +439,12 @@ mod tests {
         let json = labels_json(&profile(), &STICK.to_uppercase(), &facts);
         assert_eq!(json["modes"][1], json!({"value": "Combat", "parent": ""}));
         let rows = &json["inputs"][STICK.to_uppercase()];
-        assert_eq!(rows.as_array().map(Vec::len), Some(3));
+        assert_eq!(rows.as_array().map(Vec::len), Some(4));
         assert_eq!(rows[0]["kind"], "btn");
         assert_eq!(rows[0]["input_id"], 1);
-        assert_eq!(rows[0]["sequences"][0][1]["keys"], json!(["a"]));
+        assert_eq!(rows[0]["sequences"][0][0]["keys"], json!(["a"]));
         assert_eq!(
-            rows[1]["sequences"][0][1]["target_modes"],
+            rows[1]["sequences"][0][0]["target_modes"],
             json!(["Combat"])
         );
         let profile = profile_from_json(&json);
@@ -461,6 +465,30 @@ mod tests {
         // Another device has no rows; no device id reads as none.
         let other = labels_json(&profile_of_none(), "not a device", &facts);
         assert_eq!(other["inputs"], json!({}));
+    }
+
+    /// 16 S4: a start sends the boxes it reaches in connection order, with no root entry first; a
+    /// start with no connection sends an empty walk. Old code: no start (`root_action`), so the
+    /// profile cannot be read as version 17 and the walks hold the old root entry first.
+    #[test]
+    fn a_start_with_two_connections_sends_its_boxes_in_connection_order() {
+        let dest = Quiet;
+        let key_name = |scan: u32, _extended: bool| (scan == 30).then(|| "a".to_owned());
+        let facts = LabelFacts {
+            dest: &dest,
+            key_name: &key_name,
+        };
+        let json = labels_json(&profile(), STICK, &facts);
+        let walk = &json["inputs"][STICK][3]["sequences"][0];
+        assert_eq!(walk.as_array().map(Vec::len), Some(2), "{walk}");
+        assert_eq!(walk[0]["tag"], "map-to-keyboard");
+        assert_eq!(walk[1]["tag"], "description");
+        let bare = "<profile version=\"17\"><inputs>".to_owned()
+            + &input("button", "9", "Default", "s9", &[])
+            + "</inputs><modes><mode>Default</mode></modes></profile>";
+        let bare = gremlin_core::profile_xml::read(&bare).unwrap();
+        let json = labels_json(&bare, STICK, &facts);
+        assert_eq!(json["inputs"][STICK][0]["sequences"], json!([[]]));
     }
 
     fn profile_of_none() -> Profile {

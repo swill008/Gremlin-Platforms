@@ -4,6 +4,7 @@
 //! code (`doctor_checks` does not exist there).
 
 use super::*;
+use gremlin_core::flow::BoxConnection;
 use gremlin_core::profile_xml::{parse_element, Binding, Element, Input, Mode};
 
 const FULL: Scope = Scope {
@@ -38,7 +39,6 @@ fn faulty_profile() -> Profile {
             })
             .collect(),
         library: vec![
-            element("<action id=\"r1\" type=\"root\"><actions><action-id>m1</action-id></actions></action>"),
             element("<action id=\"m1\" type=\"map-to-vjoy\"><property type=\"string\"><name>action-label</name><value>Fire</value></property></action>"),
         ],
         ..Profile::default()
@@ -50,9 +50,19 @@ fn faulty_profile() -> Profile {
         input_id: "1".to_owned(),
         osc_uid: None,
         bindings: vec![Binding {
-            root_action: "r1".to_owned(),
+            id: "r1".to_owned(),
             behavior: "button".to_owned(),
             virtual_button: None,
+            note: String::new(),
+            plugin_command: None,
+            place: None,
+            connections: vec![BoxConnection {
+                id: "c1".to_owned(),
+                from: "r1".to_owned(),
+                point: "out".to_owned(),
+                to: "m1".to_owned(),
+                order: 1,
+            }],
         }],
         action_name: String::new(),
     });

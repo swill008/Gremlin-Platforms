@@ -71,14 +71,12 @@ fn mode_order_and_texts_match_python() {
 const STICK: &str = "0a1b2c3d-4e5f-6071-8293-a4b5c6d7e8f9";
 
 /// A profile with Default and its child Combat, `bindings`: (mode, button, the actions of its
-/// one sequence as JSON) (the root first, as the walk gives it).
+/// one sequence as JSON), the boxes a start reaches in order (no root entry, 16 S4).
 fn bound(bindings: &[(&str, i64, &str)]) -> LabelProfile {
     let items: Vec<Value> = bindings
         .iter()
         .map(|(mode, button, actions)| {
-            let mut walked = vec![json!({"tag": "root"})];
-            let actions: Value = serde_json::from_str(actions).unwrap();
-            walked.extend(actions.as_array().unwrap().iter().cloned());
+            let walked: Value = serde_json::from_str(actions).unwrap();
             json!({"mode": mode, "kind": "btn", "input_id": button, "sequences": [walked]})
         })
         .collect();
@@ -216,4 +214,35 @@ fn the_pool_keeps_actions_without_a_short_text_searchable() {
     let profile = bound(&[("Default", 1, actions)]);
     assert_eq!(pool(&profile, 1), "Response Curve + Dual Axis Deadzone");
     assert!(action_labels(Some(&profile), STICK, "Default", false, true).is_empty());
+}
+
+/// 16 S4: a walk is the boxes a start reaches, with no root entry first. One real action is
+/// "something to run"; an empty walk (a start with no connection) is not, and leaves the parent
+/// mode's binding in place. A pin: it also holds on today's code (which skips `tag == "root"`);
+/// it is the check that `has_actions` stays right once the walks carry no root entry.
+#[test]
+fn a_walk_with_no_root_entry_counts_as_actions() {
+    let one = bound(&[(
+        "Default",
+        1,
+        r#"[{"tag": "map-to-vjoy", "dest_label": "vJoy 1 B5"}]"#,
+    )]);
+    assert_eq!(
+        action_labels(Some(&one), STICK, "Default", false, true),
+        vec![("btn:1".to_owned(), "vJoy 1 B5".to_owned())]
+    );
+    // The child's own empty start leaves the parent's binding in place (a child without
+    // actions inherits).
+    let inherited = bound(&[
+        (
+            "Default",
+            1,
+            r#"[{"tag": "map-to-vjoy", "dest_label": "vJoy 1 B5"}]"#,
+        ),
+        ("Combat", 1, "[]"),
+    ]);
+    assert_eq!(
+        action_labels(Some(&inherited), STICK, "Combat", false, true),
+        vec![("btn:1".to_owned(), "vJoy 1 B5".to_owned())]
+    );
 }

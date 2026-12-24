@@ -204,9 +204,9 @@ fn the_slot_maps_in_the_open_profile() {
             .inputs()
             .filter(|i| !i.bindings.is_empty())
             .map(|i| {
-                let root = &i.bindings[0].root_action;
-                let child = model.container(root, "actions").unwrap().remove(0);
-                let action = model.action(&child).unwrap();
+                let reached =
+                    gremlin_core::usages::reached_boxes(model.document(), &i.bindings[0].id);
+                let action = reached[0];
                 assert_eq!(action.attribute("type"), Some("map-to-vjoy"));
                 (i.input_id.clone(), i.device_id.clone())
             })

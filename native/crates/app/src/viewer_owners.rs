@@ -33,6 +33,7 @@ use gremlin_core::dest_text::DestFacts;
 use gremlin_core::device_class;
 use gremlin_core::error::{ErrorText, GremlinError, Result};
 use gremlin_core::event::{HatDirection, InputType};
+use gremlin_core::flow::FlowGraph;
 use gremlin_core::module_folders;
 use gremlin_core::module_pairing::ModulePairingPort;
 use gremlin_core::modules::{
@@ -46,7 +47,7 @@ use gremlin_core::pyfloat::python_int;
 use gremlin_core::references::{self, IdKey, Target};
 use gremlin_core::store_host::StoreHost;
 use gremlin_core::sync::lock;
-use gremlin_core::usages::{children_of, item_usages_alone, AskOnce, Ref, UsageFacts};
+use gremlin_core::usages::{item_usages_alone, reached_boxes_in, AskOnce, Ref, UsageFacts};
 use gremlin_ui::backends::viewer::{install, RustViewerBackend, ViewerOwners};
 use gremlin_ui::input_viewer_window::claimed::DeviceShape;
 use gremlin_ui::input_viewer_window::live_state::{LiveDevice, StateEntry};
@@ -365,22 +366,17 @@ fn first_target_mode(action: &Element) -> Option<String> {
     None
 }
 
-/// The partner text of the first Change Mode in `action` or the actions inside it (03
-/// S155): its target mode for a Switch or Temporary, else its word.
-fn change_mode_word(profile: &Profile, action: &Element, depth: usize) -> Option<String> {
-    if depth > 32 {
-        return None;
-    }
-    if action.attribute("type") == Some("change-mode") {
-        let kind = action_prop(action, "change-type").unwrap_or_default();
-        return match kind.as_str() {
-            "Previous" | "Unwind" | "Cycle" => Some(kind),
-            _ => Some(first_target_mode(action).unwrap_or_else(|| "Mode".to_owned())),
-        };
-    }
-    children_of(profile, action)
+/// The partner text of the first Change Mode among the boxes a start reaches, in reach order
+/// (03 S155): its target mode for a Switch or Temporary, else its word.
+fn change_mode_word(profile: &Profile, graph: &FlowGraph, start: &str) -> Option<String> {
+    let action = reached_boxes_in(graph, profile, start)
         .into_iter()
-        .find_map(|child| change_mode_word(profile, child, depth + 1))
+        .find(|a| a.attribute("type") == Some("change-mode"))?;
+    let kind = action_prop(action, "change-type").unwrap_or_default();
+    match kind.as_str() {
+        "Previous" | "Unwind" | "Cycle" => Some(kind),
+        _ => Some(first_target_mode(action).unwrap_or_else(|| "Mode".to_owned())),
+    }
 }
 
 impl DestFacts for AppViewerOwners {
@@ -593,10 +589,10 @@ impl ModulePairingPort for AppViewerOwners {
         let item = lock(&self.items).get(index).cloned()?;
         self.profile.with_open(|model| {
             let profile = model.document();
-            item.bindings.iter().find_map(|binding| {
-                let root = profile.action(&binding.root_action)?;
-                change_mode_word(profile, root, 0)
-            })
+            let graph = FlowGraph::of(profile);
+            item.bindings
+                .iter()
+                .find_map(|binding| change_mode_word(profile, &graph, &binding.id))
         })
     }
 }

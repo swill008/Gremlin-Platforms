@@ -1210,14 +1210,37 @@ mod hooks {
         assert_eq!(env.osc_target, Some(("t1".into(), "Mixer".into())));
         assert_eq!(env.logical_first, Some((2, "u2".into())));
         assert_eq!(env.vjoy_first, Some((1, Some(3))));
-        let id = host
-            .create_action("map-to-vjoy", InputType::JoystickButton, None, false)
-            .unwrap();
+        let id = made_box(&host, "map-to-vjoy", InputType::JoystickButton).unwrap();
         let made = host.with_open(|m| m.action(&id).cloned()).unwrap();
         assert_eq!(made.attribute("type"), Some("map-to-vjoy"));
         host.mark_clean();
         assert!(host.load_warnings().is_empty());
     }
+}
+
+/// Builds, in the open profile, a start that reaches a box whose connection leads to a box the
+/// library lacks, after the load (the load leaves such a connection out, and the model's own
+/// operations cannot make it: deleting a box takes the connections into it); the lost box's id.
+/// The rule checks (`PROFILE-DANGLING`) must name it.
+fn dangling_profile(w: &World) -> String {
+    let key = gremlin_core::profile_model::InputKey::new(
+        STICK,
+        gremlin_core::event::InputType::JoystickButton,
+        1,
+        "Default",
+    );
+    w.host.with_open(|model| {
+        let mut held = gremlin_core::profile_xml::Element::new("action");
+        held.set_attribute("id", "held-box");
+        held.set_attribute("type", "description");
+        gremlin_core::flow::add_connection(&mut held, "c-lost", "out", "lost-box", None);
+        model.add_action(held);
+        let start = model
+            .add_start(&key, gremlin_core::event::InputType::JoystickButton)
+            .unwrap();
+        model.connect(&start, "out", "held-box").unwrap();
+    });
+    "lost-box".to_owned()
 }
 
 /// The rule for hub subscribers during a Library change (page 14): a subscriber that
@@ -1267,17 +1290,7 @@ fn a_queued_subscriber_reads_the_finished_change() {
 fn the_rule_checks_name_an_action_an_input_uses_that_the_library_lost() {
     let w = world("rules", 0);
     assert!(w.rules_problems().is_empty());
-    let key = gremlin_core::profile_model::InputKey::new(
-        STICK,
-        gremlin_core::event::InputType::JoystickButton,
-        1,
-        "Default",
-    );
-    let root = w.host.with_open(|model| {
-        let root = model.add_binding(&key);
-        model.delete_action(&root);
-        root
-    });
+    let root = dangling_profile(&w);
     let found = w.rules_problems();
     assert!(
         found
@@ -1293,16 +1306,20 @@ fn the_rule_checks_name_an_action_an_input_uses_that_the_library_lost() {
 #[should_panic(expected = "PROFILE-DANGLING")]
 fn a_profile_world_left_damaged_fails_at_its_end() {
     let w = world("rules-fail", 0);
-    let key = gremlin_core::profile_model::InputKey::new(
-        STICK,
-        gremlin_core::event::InputType::JoystickButton,
-        1,
-        "Default",
-    );
-    w.host.with_open(|model| {
-        let root = model.add_binding(&key);
-        model.delete_action(&root);
-    });
+    dangling_profile(&w);
+}
+
+/// A new box of `tag` in the open profile's Default lane, made with the program's create
+/// environment for `tag` (the old `create_action` wrapper made the library action the same way);
+/// its id.
+fn made_box(host: &ProfileHost, tag: &str, input: InputType) -> Option<String> {
+    let env = host.create_env_for(tag, input);
+    let lane = gremlin_core::flow::Lane {
+        mode: "Default".to_owned(),
+        binding: None,
+    };
+    host.with_open(|open| open.add_box(tag, input, lane, None, &env))
+        .ok()
 }
 
 /// 05 (Map to Logical Device create): a new Map to Logical Device asks the program to make
@@ -1311,20 +1328,9 @@ fn a_profile_world_left_damaged_fails_at_its_end() {
 #[test]
 fn a_new_map_to_logical_device_has_the_logical_device_make_its_control() {
     let w = world("ensure-logical", 0);
-    w.host
-        .create_action(
-            "map-to-logical-device",
-            InputType::JoystickAxis,
-            None,
-            false,
-        )
-        .unwrap();
-    w.host
-        .create_action("map-to-logical-device", InputType::Keyboard, None, false)
-        .unwrap();
-    w.host
-        .create_action("play-sound", InputType::JoystickButton, None, false)
-        .unwrap();
+    made_box(&w.host, "map-to-logical-device", InputType::JoystickAxis).unwrap();
+    made_box(&w.host, "map-to-logical-device", InputType::Keyboard).unwrap();
+    made_box(&w.host, "play-sound", InputType::JoystickButton).unwrap();
     assert_eq!(
         *lock(&w.env.ensured),
         [InputType::JoystickAxis, InputType::JoystickButton]

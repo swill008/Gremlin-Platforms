@@ -514,7 +514,8 @@ fn parse_action_id(text: &str) -> Option<(usize, Target, usize)> {
     Some((script, target, parts.next()?.parse().ok()?))
 }
 
-/// Adds one binding of `profile` that runs the callback `id` of script `script`.
+/// Adds one binding of `profile` that runs the callback `id` of script `script`: a start
+/// connected to the callback's box (16 S4).
 fn push_binding(
     profile: &mut Profile,
     action_id: String,
@@ -534,9 +535,19 @@ fn push_binding(
         input_id,
         osc_uid: None,
         bindings: vec![Binding {
-            root_action: action_id,
+            connections: vec![gremlin_core::flow::BoxConnection {
+                id: format!("{action_id}:link"),
+                from: format!("{action_id}:start"),
+                point: gremlin_core::flow::OUT.to_owned(),
+                to: action_id.clone(),
+                order: 1,
+            }],
+            id: format!("{action_id}:start"),
             behavior: input_type.name().to_owned(),
             virtual_button: None,
+            note: String::new(),
+            plugin_command: None,
+            place: None,
         }],
         action_name: String::new(),
     });
@@ -1177,6 +1188,36 @@ mod tests {
     fn a_script_that_cant_load_is_named_by_its_file() {
         let line = failure_line(Path::new("C:/s/trim.py"), "Trim", "File not found");
         assert_eq!(line, "Script 'trim.py' couldn't load: File not found");
+    }
+
+    /// 16 S4: a script callback is a start connected to its box, not a root. Old code: the
+    /// binding was built with `root_action`, so it had no id and no connection.
+    #[test]
+    fn a_script_callback_is_a_start_connected_to_its_box() {
+        let mut profile = Profile::default();
+        push_binding(
+            &mut profile,
+            "script:0:i:1".to_owned(),
+            "dev",
+            InputType::JoystickButton,
+            "3".to_owned(),
+            "Default",
+        );
+        let binding = &profile.inputs[0].bindings[0];
+        assert_eq!(binding.id, "script:0:i:1:start");
+        assert_eq!(binding.connections.len(), 1);
+        let link = &binding.connections[0];
+        assert_eq!(
+            (link.from.as_str(), link.point.as_str(), link.to.as_str()),
+            (
+                "script:0:i:1:start",
+                gremlin_core::flow::OUT,
+                "script:0:i:1"
+            )
+        );
+        let reached = gremlin_core::usages::reached_boxes(&profile, &binding.id);
+        assert_eq!(reached.len(), 1);
+        assert_eq!(reached[0].attribute("type"), Some(ACTION_TAG));
     }
 
     #[test]

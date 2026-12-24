@@ -9,12 +9,13 @@ use std::collections::HashMap;
 use std::sync::{Arc, Mutex, OnceLock, Weak};
 
 use gremlin_core::dest_text;
+use gremlin_core::flow::FlowGraph;
 use gremlin_core::profile_xml::Profile;
 use gremlin_core::pytext;
 use gremlin_core::references::control_word;
 use gremlin_core::sync::lock;
 use gremlin_core::trace::{parse_uuid, Tracer};
-use gremlin_core::usages::walk_actions;
+use gremlin_core::usages::reached_boxes_in;
 use gremlin_ui::trace_window::Device;
 
 use crate::monitor_tap::Dest;
@@ -77,6 +78,7 @@ pub(crate) fn targets_in(
     label: &dyn Fn(&gremlin_core::profile_xml::Element) -> String,
 ) -> HashMap<(String, i32), String> {
     let wanted = parse_uuid(device);
+    let graph = FlowGraph::of(profile);
     let mut order: Vec<(String, i32)> = Vec::new();
     let mut found: HashMap<(String, i32), Vec<String>> = HashMap::new();
     for item in &profile.inputs {
@@ -94,10 +96,7 @@ pub(crate) fn targets_in(
         };
         let key = (kind.to_owned(), id);
         for binding in &item.bindings {
-            let Some(root) = profile.action(&binding.root_action) else {
-                continue;
-            };
-            for action in walk_actions(profile, root) {
+            for action in reached_boxes_in(&graph, profile, &binding.id) {
                 if action.attribute("type") != Some("map-to-vjoy") {
                     continue;
                 }

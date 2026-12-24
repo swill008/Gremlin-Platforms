@@ -648,7 +648,7 @@ fn a_profile_load_passes_a_vjoy_read_back_as_input() {
     assert!(!gate(&engine), "an unclaimed vJoy is dropped");
     let before = engine.told.cant_send_changes();
     let profile = profile_xml::read(
-            "<profile version=\"16\"><inputs/><settings><startup-mode>Default</startup-mode>             <vjoy-input-id>1</vjoy-input-id></settings><library/>             <modes><mode>Default</mode></modes><devices/></profile>",
+            "<profile version=\"17\"><inputs/><settings><startup-mode>Default</startup-mode>             <vjoy-input-id>1</vjoy-input-id></settings><library/>             <modes><mode>Default</mode></modes><devices/></profile>",
         )
         .unwrap();
     engine.profile_changed(&profile);
@@ -918,7 +918,7 @@ fn the_monitor_names_an_unplugged_stick_by_the_one_rule() {
     fs::write(
         w.dir.0.join("p.xml"),
         format!(
-            "<?xml version=\"1.0\" ?><profile version=\"16\"><inputs/><settings>\
+            "<?xml version=\"1.0\" ?><profile version=\"17\"><inputs/><settings>\
                  <startup-mode>Last Active</startup-mode>\
                  <macro-default-delay>0.05</macro-default-delay></settings><library/>\
                  <modes><mode>Default</mode></modes><scripts/><devices><device>\
@@ -957,7 +957,7 @@ fn the_open_profiles_owner_and_a_list_re_read_rename_a_shown_device() {
         fs::write(
             dir.join("p.xml"),
             format!(
-                "<?xml version=\"1.0\" ?><profile version=\"16\"><inputs/><settings>\
+                "<?xml version=\"1.0\" ?><profile version=\"17\"><inputs/><settings>\
                      <startup-mode>Last Active</startup-mode>\
                      <macro-default-delay>0.05</macro-default-delay></settings><library/>\
                      <modes><mode>Default</mode></modes><scripts/><devices><device>\
@@ -1220,7 +1220,7 @@ fn a_run_reads_and_writes_a_scripts_load_error_by_id_in_the_one_owner() {
         )
     };
     let profile = format!(
-            "<profile version=\"16\"><inputs/><settings><startup-mode>Default</startup-mode>\
+            "<profile version=\"17\"><inputs/><settings><startup-mode>Default</startup-mode>\
              <macro-default-delay>0.05</macro-default-delay></settings><library/><modes><mode>Default</mode></modes><scripts>{}{}</scripts></profile>",
             entry(FIRST, &script, "Counted"),
             entry(SECOND, &still_broken, "Broken"),

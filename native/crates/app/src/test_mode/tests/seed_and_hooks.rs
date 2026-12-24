@@ -416,13 +416,14 @@ fn a_logical_device_loop_raises_its_notice_once_per_run() {
     const LOGICAL_ROOT: &str = "df3f0bc6-58f0-5d76-bd01-c995c2e7dc6d";
     let profile =
         include_str!("../../../../../../test/behaviour/profiles/amore_map_to_logical_device.xml");
-    // The Logical Device's button 1 sends to its own button 1 again.
+    // The Logical Device's button 1 sends to its own button 1 again: the start (it keeps the old
+    // root's id) connects to the looping box instead of the one it reached.
     let at = profile
-        .find(&format!("<action id=\"{LOGICAL_ROOT}\""))
+        .find(&format!("<binding id=\"{LOGICAL_ROOT}\""))
         .unwrap();
-    let old = "<action-id>ead41f50-8f44-58d0-b090-489bd0bade19</action-id>";
+    let old = "to=\"ead41f50-8f44-58d0-b090-489bd0bade19\"";
     let from = at + profile[at..].find(old).unwrap();
-    let new = "<action-id>929a1b35-bde1-5a55-8486-4e86d7ef75ab</action-id>";
+    let new = "to=\"929a1b35-bde1-5a55-8486-4e86d7ef75ab\"";
     let looped = format!("{}{new}{}", &profile[..from], &profile[from + old.len()..]);
     let (engine, dir) = behaviour_engine("ldloop", &looped);
     let stick = stick_guid();
@@ -538,11 +539,15 @@ fn an_unfinished_action_is_left_out_of_the_run() {
         .unwrap();
     let end = start + loopback[start..].find("</input>").unwrap() + "</input>".len();
     let mut profile = format!("{}{}", &loopback[..start], &loopback[end..]);
-    let kb = "<action-id>5bc484b8-5afd-499d-98fb-d655bf1453d7</action-id>";
-    profile = profile.replacen(
-        kb,
-        &format!("{kb}<action-id>f9becf57-1f9a-4076-bee9-56dcf159c045</action-id>"),
-        1,
+    // A second connection after the one to the Map to vJoy: it reaches the unfinished Map to
+    // Keyboard.
+    let kb = "to=\"5bc484b8-5afd-499d-98fb-d655bf1453d7\"";
+    let at = profile.find(kb).unwrap();
+    let after = at + profile[at..].find("/>").unwrap() + "/>".len();
+    profile.insert_str(
+        after,
+        "<connect id=\"c0000000-0000-4000-8000-000000000f9b\" \
+         to=\"f9becf57-1f9a-4076-bee9-56dcf159c045\"/>",
     );
     let (engine, dir) = behaviour_engine("unfinished", &profile);
     engine
@@ -814,16 +819,12 @@ fn host_services_are_recorded_during_a_run_and_speech_goes_to_the_main_thread() 
     let prop = |kind: &str, name: &str, value: &str| {
         format!("<property type=\"{kind}\"><name>{name}</name><value>{value}</value></property>")
     };
-    let input = |id: u32, root: &str| {
+    let input = |id: u32, to: &str| {
         format!(
-                "<input><device-id>{stick}</device-id><input-type>button</input-type>                 <mode>Default</mode><input-id>{id}</input-id><action-configuration>                 <root-action>{root}</root-action><behavior>button</behavior>                 </action-configuration></input>"
-            )
-    };
-    let root = |id: &str, child: &str| {
-        format!(
-                "<action id=\"{id}\" type=\"root\"><actions><action-id>{child}</action-id>                 </actions>{}</action>",
-                prop("string", "activation-mode", "disallowed")
-            )
+            "<input><device-id>{stick}</device-id><input-type>button</input-type>\
+             <mode>Default</mode><input-id>{id}</input-id><binding id=\"start{id}\">\
+             <behavior>button</behavior><connect id=\"link{id}\" to=\"{to}\"/></binding></input>"
+        )
     };
     let dir = std::env::temp_dir().join(format!("gremlin-app-sound-{}", std::process::id()));
     let _ = fs::remove_dir_all(&dir);
@@ -832,25 +833,22 @@ fn host_services_are_recorded_during_a_run_and_speech_goes_to_the_main_thread() 
     fs::write(&sound, b"x").unwrap();
     let sound_path = sound.to_str().unwrap().replace('\\', "/");
     let xml = format!(
-            "<profile version=\"16\"><inputs>{}{}{}</inputs><library>             <action id=\"s\" type=\"play-sound\">{}{}{}</action>{}             <action id=\"c\" type=\"run-command\">{}{}{}</action>{}             <action id=\"t\" type=\"text-to-speech\">{}{}{}{}{}{}</action>{}             </library><modes><mode>Default</mode></modes></profile>",
-            input(1, "rs"),
-            input(2, "rc"),
-            input(3, "rt"),
+            "<profile version=\"17\"><inputs>{}{}{}</inputs><library>             <action id=\"s\" type=\"play-sound\">{}{}{}</action>             <action id=\"c\" type=\"run-command\">{}{}{}</action>             <action id=\"t\" type=\"text-to-speech\">{}{}{}{}{}{}</action>             </library><modes><mode>Default</mode></modes></profile>",
+            input(1, "s"),
+            input(2, "c"),
+            input(3, "t"),
             prop("string", "filename", &sound_path),
             prop("int", "volume", "35"),
             prop("string", "activation-mode", "press"),
-            root("rs", "s"),
             prop("string", "executable", "tool.exe"),
             prop("string", "arguments", "a b"),
             prop("string", "activation-mode", "press"),
-            root("rc", "c"),
             prop("string", "text", "hello"),
             prop("string", "queue-mode", "queue-back"),
             prop("float", "playback-rate", "0.25"),
             prop("float", "playback-volume", "0.5"),
             prop("float", "playback-pitch", "-0.5"),
             prop("string", "activation-mode", "press"),
-            root("rt", "t"),
         );
     let (engine, dir) = behaviour_engine("host", &xml);
     let stick_id = stick_guid();

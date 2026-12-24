@@ -628,7 +628,7 @@ fn every_profile_edit_is_refused_while_a_run_goes_and_works_after_stop() {
             .inputs()
             .find(|i| !i.bindings.is_empty())
             .expect("an input with a binding");
-        (InputKey::of(input), input.bindings[0].root_action.clone())
+        (InputKey::of(input), input.bindings[0].id.clone())
     });
     let item = InputItem::new(ItemRef::Input(key.clone()), 0);
     let binding = ItemBinding::new(
