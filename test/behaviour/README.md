@@ -113,7 +113,6 @@ stopped, loads the next profile (a copy in a temporary folder), calls
 | `test_change_mode.py` | new | per-mode bindings, inheritance, Switch to the current mode, Cycle from outside the list, release after a mode change (06 S38) |
 | `test_map_to_logical_device.py` | new | button, axis, hat, inverted button, unbound control; the second hop is waited for by stepping the clock |
 | `test_load_profile.py` | new | switch during a Run, the new profile runs, a missing file leaves the Run |
-| `test_description_reference.py` | new | Description changes no output; one action on two inputs (what Reference makes) |
 | `test_own_keys_and_stop_rest.py` | new | a key the program sends comes back as keyboard input (`profiles/key_loopback.xml`); Stop rests vJoy through recorded writes, which appear in `changes` |
 | `test_health.py` | new (W-MAP30) | the Health count in `state` (`avjoy_map_to_vjoy.xml`): a profile whose outputs are all there has no problems; a binding to a vJoy that is not there is counted; a button the vJoy lacks is counted; opening a good profile clears the count; 4 tests |
 | `test_state.py` | new | the `state` keys in Python's order, and Screen Saver Mode off; 2 tests |

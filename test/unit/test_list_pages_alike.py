@@ -2,9 +2,8 @@
 to-do 91, Method B: shared parts the pages use).
 
 Device Bindings, Logical Device, Keyboard and OSC share one shape through
-three shared parts, each written once:
-- the pane/leave functions live in ActionPane.qml; each page exposes its
-  pane as `actionPane`;
+two shared parts, each written once (the pane part went with the tree editor,
+16 S88-S91):
 - the Appearance toggle lives in PageAppearance.qml, which each page uses;
 - the right-click menu comes from ControlMenu.standardMenu (control_menu.js),
   which gives every page an "Appearance…" quick row.
@@ -89,23 +88,30 @@ def test_toggle_appearance_goes_through_request_close_display() -> None:
     assert "requestClose(" not in toggle.replace("requestCloseDisplay(", "")
 
 
-# --- the pane/leave functions: ActionPane ------------------------------------
+# --- no pane: the tree editor is gone ------------------------------------------
+#
+# 16 S88-S91, S115, S116 (stage 1): a row opens nothing in the page; boxes are
+# edited in the Binding Flow Editor window. ActionPane.qml and the pages'
+# `actionPane` alias and pane/leave functions go with the tree editor
+# (qml/ActionPane.qml is deleted by REMOVE). These fail today: every page still
+# has the alias and ActionPane.qml still holds the functions.
 
 
 @pytest.mark.parametrize("page", PAGES)
-def test_page_exposes_action_pane(page: str) -> None:
-    assert "property alias actionPane: _pane" in _source(page)
+def test_page_has_no_action_pane(page: str) -> None:
+    text = _source(page)
+    assert "actionPane" not in text
+    assert "ActionPane" not in text
+    assert "_pane" not in re.findall(r"\bid:\s*(\w+)", text)
 
 
 @pytest.mark.parametrize("page", PAGES)
 @pytest.mark.parametrize("name", PANE_FUNCTIONS)
 def test_pane_functions_not_in_page(page: str, name: str) -> None:
-    # Written once, in ActionPane.qml.
     assert not re.search(r"function\s+" + name + r"\s*\(", _source(page))
 
 
-@pytest.mark.parametrize("name", PANE_FUNCTIONS)
-def test_pane_functions_in_action_pane(name: str) -> None:
-    text = _source("ActionPane.qml")
-    _function_body(text, name)
-    assert len(re.findall(r"function\s+" + name + r"\s*\(", text)) == 1
+def test_action_pane_is_gone() -> None:
+    assert not (QML / "ActionPane.qml").exists()
+    for name in ("ActionNode", "RootActionNode", "ActionSelector", "ActionDragDropArea"):
+        assert not (QML / f"{name}.qml").exists(), name

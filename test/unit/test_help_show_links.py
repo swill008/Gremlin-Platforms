@@ -325,6 +325,21 @@ def test_owners_were_read() -> None:
     assert "chipsSide" in dme_targets()
 
 
+def test_the_flow_editor_ways_in_can_be_shown_by_help() -> None:
+    """16 S139, S143 (stage 1 item), S149: Help's "Show me" and "Open" links can
+    name the Binding Flow Editor's three ways in, so the new Help text
+    (device_bindings_actions.js) checks against real owners. Fails today:
+    the toolbar has no Flow Editor button, Tools > Mapping has no Binding Flow
+    Editor row and help_links.js does not allow tools.bindingFlowEditor."""
+    assert "flow editor" in toolbar_names()
+    mapping = {p for p in menu_paths() if p[:2] == ("tools", "mapping")}
+    assert ("tools", "mapping", "binding flow editor") in mapping
+    # Stage 1 shows no Action Library item (16 S143; it comes with stage 2).
+    assert ("tools", "mapping", "action library") not in mapping
+    allowed = _read(ROOT / "qml" / "help_links.js")
+    assert '"tools.bindingFlowEditor"' in allowed
+
+
 def test_every_show_link_names_something_real() -> None:
     broken, labels, menus = _all_broken()
     report = _describe(broken, labels, menus)

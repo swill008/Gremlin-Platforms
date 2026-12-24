@@ -11,7 +11,6 @@ import "control_menu.js" as ControlMenu
 Item {
     id: _root
     property bool editorLocked: false
-    property bool actionOpen: false
     property bool displayOpen: false
     property string _menuKey: "dev:button:1"
     property string _menuTitle: "Button 1"
@@ -46,11 +45,23 @@ Item {
         function sortByName() { _root.log("sortName") }
         function sortGroupNames() { _root.log("sortGroups") }
         function setUserName(k, v) { _root.log("setUserName " + k + "=" + v) }
+        // The row calls the pages' bridges declare (16 S149, ROWS-BRIDGE:
+        // edit_in_flow, insert_kinds, insert_item).
+        function editInFlow(row) { _root.log("editInFlow " + row) }
+        // insert_kinds(row): the JSON OfferedKinds the Insert submenu reads.
+        function insertKinds(row) {
+            return JSON.stringify({ quick: [{ tag: "tempo", name: "Tempo" }],
+                                    groups: [{ title: "Other", kinds: [{ tag: "wait", name: "Wait" }] }] })
+        }
+        function insertItem(row, tag) { _root.log("insertItem " + row + " " + tag) }
         function findQuery(k) { return { kind: "input", deviceGuid: "dev", inputType: 3, inputId: k } }
     }
     QtObject {
         id: _tree
         property var picked: []
+        // ControlTree's members the row menu reads (16 S137, S134).
+        property string firstPickedKey: picked.length > 0 ? String(picked[0]) : ""
+        function _rowOf(key) { return 0 }
         // A row or group is found by the key or title the menu gives it.
         function rowNamed(name, kinds) {
             return { key: String(name), title: "Button 1", userName: "Fire",
@@ -68,8 +79,6 @@ Item {
         return keys.filter(function(k) { return _layout.canDelete(k) })
     }
     function _selectedKeys() { return _picked.length > 0 ? _picked.slice() : [_menuKey] }
-    function _openNewPane(k, t) { log("newPane " + k) }
-    function addAction(k, t) { log("addAction " + k) }
     function _assignHardware() { log("assign") }
     function _renameRow() { log("renameRow") }
     function _renameGroup() { log("renameGroup") }
@@ -96,17 +105,13 @@ Item {
     function openTouchOsc() { log("touchOsc") }
     function listen() { log("listen") }
     function askClear() { log("askClear") }
-    function _openPane(p, s, t) { log("openPane " + p + " " + s) }
-    function openAction(p, s, t) { log("openAction " + p + " " + s) }
-    function deleteActionAsked(p, s, t) { log("deleteAction " + p + " " + s) }
-    function _askDeleteAction(p, s, t) { log("deleteAction " + p + " " + s) }
 
     // ControlMenu.standardMenu with the page's actions declared first, as
     // the real pages do (their rows run those actions).
     function stdMenu(opts) {
         opts.actionKey = opts.kind
         var specs = ControlMenu.standardActions(_root, opts.kind, {
-            layout: opts.layout, tree: _tree, addAction: opts.addAction,
+            layout: opts.layout, tree: _tree,
             clearName: opts.clearName, renameGroup: opts.renameGroup,
             sortSystemLabel: opts.sortSystemLabel })
         _actionOwner = ControlMenu.declare(_root, opts.kind, specs)
@@ -130,6 +135,12 @@ Item {
                 s += "|" + [it.value, it.min, it.max, it.step, it.go, it.integer].join(",")
             if (it.kind === "entry")
                 s += "|" + it.placeholder + (it.keepOpen ? "|keepOpen" : "")
+            // A submenu's own rows: "sub:" quick names, then each section.
+            if (it.kind === "submenu")
+                s += "|sub:" + it.quick.map(function(q) { return q.text }).join(",")
+                    + "/" + it.sections.map(function(g) {
+                        return g.title + ":" + g.items.map(function(q) { return q.text }).join(",")
+                    }).join(";")
             return s
         }
         return JSON.stringify({
@@ -143,7 +154,7 @@ Item {
     }
 
     function reset() {
-        editorLocked = false; actionOpen = false; displayOpen = false
+        editorLocked = false; displayOpen = false
         _menuKey = "dev:button:1"; _menuUser = "Fire"
         _menuOnRow = false; _menuOnGroup = false
         _layout.canDel = true; _picked = []; _tree.picked = []; calls = []
@@ -176,17 +187,35 @@ Item {
                                 groupDialog: _groupDialog.visible })
     }
 
-    function actionDump(kind) {
-        // The rows run <kind>.action.open / .action.delete, declared as a page does.
-        var specs = ControlMenu.standardActions(_root, kind, {
-            layout: _layout, tree: _tree, addAction: function() { },
-            openAction: function(k, s, t) { openAction(k, s, t) } })
-        _actionOwner = ControlMenu.declare(_root, kind, specs)
-        var m = ControlMenu.actionMenu({ kind: kind, title: _actionTitle,
-            page: _root, key: kind, row: _menuKey, seq: 0 })
-        calls = []
-        m.quick[0].run()
-        m.quick[1].run()
-        return JSON.stringify({ menu: JSON.parse(dump(m)), calls: calls })
+    // The actionId of every row of a menu by its text, for the declared ids
+    // the rows run (13 S163).
+    function idsOf(m) {
+        var all = m.quick.concat(m.header)
+        for (var s = 0; s < m.sections.length; s++)
+            all = all.concat(m.sections[s].items)
+        var out = {}
+        all.forEach(function(it) {
+            if (!it) return
+            out[it.text !== undefined ? it.text : it.label] = it.actionId || ""
+            // A submenu's rows by "Insert > Tempo".
+            if (it.kind === "submenu") {
+                var inner = it.quick
+                it.sections.forEach(function(g) { inner = inner.concat(g.items) })
+                inner.forEach(function(q) { if (q) out[it.text + " > " + q.text] = q.actionId || "" })
+            }
+        })
+        return JSON.stringify(out)
+    }
+
+    // The hint (shortcut) shown beside each row by its text (16 S115).
+    function hintsOf(m) {
+        var all = m.quick.concat(m.header)
+        for (var s = 0; s < m.sections.length; s++)
+            all = all.concat(m.sections[s].items)
+        var out = {}
+        all.forEach(function(it) {
+            if (it && it.hint) out[it.text !== undefined ? it.text : it.label] = it.hint
+        })
+        return JSON.stringify(out)
     }
 }

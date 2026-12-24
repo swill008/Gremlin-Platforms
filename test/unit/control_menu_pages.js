@@ -3,11 +3,12 @@
 
 // test_control_menu.py: each page's options for ControlMenu.standardMenu,
 // exactly as in the SB-MENU contract. One block per page after its marker.
+// No page passes addAction any more: Add Action is gone, the shared menu has
+// Edit in Flow Editor and Insert (16 S132, S133).
 
 // == logical ==
         return ControlMenu.standardMenu(_root, {
-            layout: _layout, kind: "logical", pageTitle: "Logical Device", manyNoun: "rows",
-            addAction: function() { _openNewPane(_menuKey, _menuTitle) },
+            layout: _layout, tree: _tree, kind: "logical", pageTitle: "Logical Device", manyNoun: "rows",
             quickBeforeHistory: function(st) { return [MenuModel.action("Assign Hardware", _assignHardware)] },
             rowItems: function(st) {
                 return [MenuModel.action(st.many ? "Delete " + st.count + " rows" : "Delete", function() {
@@ -26,9 +27,8 @@
 
 // == device-bindings ==
         return ControlMenu.standardMenu(_root, {
-            layout: _layout, kind: "device-bindings",
+            layout: _layout, tree: _tree, kind: "device-bindings",
             pageTitle: deviceName.length ? deviceName : "Device Bindings", manyNoun: "inputs",
-            addAction: function() { addAction(_menuKey, _menuTitle) },
             quickEnd: function(st) { return [MenuModel.action("Module Setup…", function() { openModuleSetup() })] },
             rowItems: function(st) {
                 return [!st.many && _layout.canDelete(_menuKey)
@@ -40,9 +40,8 @@
 
 // == keyboard ==
         return ControlMenu.standardMenu(_root, {
-            layout: _layout, kind: "keyboard", pageTitle: "Keyboard", manyNoun: "keys",
+            layout: _layout, tree: _tree, kind: "keyboard", pageTitle: "Keyboard", manyNoun: "keys",
             picked: _tree.picked,
-            addAction: function() { addAction(_menuKey, _menuTitle) },
             renameGroup: function() { _groupDialog.text = _groupName; _groupDialog.visible = true },
             clearName: function() { _layout.setUserName(_menuKey, "") },
             rowTitle: "Key", sortSystemLabel: "By Key Name",
@@ -61,8 +60,7 @@
 
 // == osc ==
         return ControlMenu.standardMenu(_root, {
-            layout: _layout, kind: "osc", pageTitle: "OSC", manyNoun: "inputs", rowSingleOnly: true,
-            addAction: function() { _openNewPane(_menuKey, _menuTitle) },
+            layout: _layout, tree: _tree, kind: "osc", pageTitle: "OSC", manyNoun: "inputs", rowSingleOnly: true,
             quickAfterAdd: function(st) {
                 return st.many ? [] : [MenuModel.action("Add Feedback", function() { addFeedback(_menuKey) })]
             },
