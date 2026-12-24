@@ -558,6 +558,8 @@ fn prepare_test_home(args: &[String]) -> Option<ExitCode> {
 fn main() -> ExitCode {
     // First thing: run-time library loads search only this folder and System32 (packaging P4).
     let _ = gremlin_os_win::dll_search::restrict_to_application_and_system();
+    // Then the start's first step, before any other (05 S6, S7).
+    shell::start_steps::install_action_kinds();
     let args: Vec<String> = std::env::args().skip(1).collect();
     if let Some(code) = prepare_test_home(&args) {
         return code;

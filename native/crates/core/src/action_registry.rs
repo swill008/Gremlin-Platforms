@@ -136,8 +136,8 @@ thread_local! {
     static STAND_IN: RefCell<Option<&'static [ActionDeclaration]>> = const { RefCell::new(None) };
 }
 
-/// Installs the table, from `actions::register_all`. The first table stays; a later call is ignored (tests build many
-/// factories).
+/// Installs the table, from `actions::registry::install` (the start's first step). The first table stays; a later
+/// call is ignored (many tests install it).
 pub fn install(declarations: Vec<ActionDeclaration>) {
     let mut sorted = declarations;
     sorted.sort_by_key(|d| d.tag);

@@ -5,11 +5,8 @@
 
 use super::MAIN_QML;
 use crate::context::Mode;
-use gremlin_core::clock::Clock;
 use gremlin_core::config::Config;
 use std::path::{Path, PathBuf};
-use std::sync::Arc;
-use std::time::Duration;
 
 /// The program folder: the one that holds `qml/Main.qml` (the install folder; from a build
 /// folder, the nearest parent that has it, or the `res` folder beside the exe's folder (13 S136:
@@ -108,18 +105,6 @@ pub(crate) fn dp(pixels: f64, scaling_off: bool, config: Option<&Config>) -> i32
     pixels
 }
 
-/// The settings over their file, saving the usual way: one write
-/// about a second after the last change (`deferred_write.schedule`, 1000 ms), and always at
-/// quit (`flush_deferred_writes`, S17).
-pub(crate) fn open_config(path: PathBuf, clock: Arc<dyn Clock>) -> Arc<Config> {
-    let config = Arc::new(Config::open(path, clock));
-    config.defer_saves(Some(SAVE_DELAY));
-    config
-}
-
-/// `deferred_write.schedule(.., delay_ms=1000)`.
-const SAVE_DELAY: Duration = Duration::from_secs(1);
-
 /// The folder the program works in: its own, wherever it was started from (upstream's
 /// `os.chdir(install_path)`). dill.dll writes its log to the current folder and does not
 /// load where it may not write, such as the Windows folder Start with Windows starts in.
@@ -135,8 +120,10 @@ pub(super) fn start_folder(mode: Mode, exe: &Path) -> Option<PathBuf> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use gremlin_core::clock::SystemClock;
+    use crate::shell::start_steps::open_config;
+    use gremlin_core::clock::{Clock, SystemClock};
     use gremlin_core::data_folder::DataFolders;
+    use std::sync::Arc;
 
     /// Started by Windows at sign-in the current folder is Windows' own, where dill.dll may not
     /// write its log and did not load: the program works in its own folder instead.

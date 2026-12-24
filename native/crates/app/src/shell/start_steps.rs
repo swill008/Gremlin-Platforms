@@ -4,6 +4,7 @@
 //! G2-G6; spec 01 S7-S11, S26, S85, S126, S186, S194). Each step
 //! is one owner call, in this order:
 //!
+//! * [`install_action_kinds`]: the first step, called by `main` right after the DLL rule.
 //! * [`register_settings`], then [`tidy_settings`]: every setting registered and the data
 //!   folders made; the trace's own settings attached before `purge_unused` (or the saved selections
 //!   go), then `purge_unused`.
@@ -567,6 +568,26 @@ pub(crate) fn announce_start_notices(
     }
 }
 
+/// The start's first step (05 S6, S7; 16 S47-S50): installs the action kinds, the one install in
+/// the program. `main` calls it before anything else but the DLL rule, so nothing can read the
+/// kinds before they are there; the settings tidy (`update_action_priorities`) fills the Add Action
+/// Menu's list from them.
+pub(crate) fn install_action_kinds() {
+    gremlin_actions::registry::install();
+}
+
+/// The settings over their file, saving the usual way: one write about a second after the last
+/// change (`deferred_write.schedule`, 1000 ms), and always at quit (`flush_deferred_writes`,
+/// S17). The start's settings steps open it first.
+pub(crate) fn open_config(path: PathBuf, clock: Arc<dyn Clock>) -> Arc<Config> {
+    let config = Arc::new(Config::open(path, clock));
+    config.defer_saves(Some(SAVE_DELAY));
+    config
+}
+
+/// `deferred_write.schedule(.., delay_ms=1000)`.
+const SAVE_DELAY: Duration = Duration::from_secs(1);
+
 /// `register_config_options` and the data folders (S25, S26). The settings are registered
 /// first because the folders read their own settings.
 pub(crate) fn register_settings(
@@ -721,6 +742,8 @@ pub(crate) fn apply_hidhide_on_start(config: &Config, driver: &dyn HidHide, off_
 
 #[cfg(test)]
 mod convert_tests;
+#[cfg(test)]
+mod kinds_first_tests;
 #[cfg(test)]
 mod show_tests;
 #[cfg(test)]
