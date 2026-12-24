@@ -7,14 +7,19 @@ use std::time::{Duration, SystemTime};
 
 use super::{action, axis, factory, profile, Watch, OWN};
 use crate::clock::{Clock, VirtualClock};
+use crate::error::Result;
 use crate::event::normalize_guid;
+use crate::event::{Event, InputValue, Value};
+use crate::flow::OUT;
 use crate::modules::TraceTap;
+use crate::profile_xml::Element;
 use crate::profile_xml::Profile;
 use crate::run_scope::{AtStop, HostTimer, TimerHost};
 use crate::sync::lock;
 use crate::trace::{self, Row, Tracer};
 use crate::wiring::observe::{ObserverId, Observers};
 use crate::wiring::path_record::records_built;
+use crate::wiring::{Action, ActionContext, ActionFactory, BuildContext};
 use crate::wiring::{LogicalDevice, ObserverSet, RunObserver, Wiring};
 
 /// What a host timer calls when it is due.
@@ -67,13 +72,22 @@ impl HandTimers {
 /// A wiring of `p` that reports only to `own`, started in Default, with its Run timers fired
 /// by hand.
 fn on_hand_timers(p: &Profile, own: &Arc<Observers>) -> (Arc<Mutex<Wiring>>, Arc<HandTimers>) {
+    on_hand_timers_with(p, own, &factory())
+}
+
+/// [`on_hand_timers`] with these builders.
+fn on_hand_timers_with(
+    p: &Profile,
+    own: &Arc<Observers>,
+    f: &ActionFactory,
+) -> (Arc<Mutex<Wiring>>, Arc<HandTimers>) {
     let host = Arc::new(HandTimers {
         clock: VirtualClock::new(SystemTime::UNIX_EPOCH, Duration::from_secs(100)),
         set: Mutex::default(),
     });
     let mut w = Wiring::build_with_observers(
         p,
-        &factory(),
+        f,
         LogicalDevice::default(),
         ObserverSet::Own(Arc::clone(own)),
     )
@@ -307,4 +321,100 @@ fn with_the_editor_closed_no_record_is_built_beyond_the_rate() {
     assert_eq!(records_built(), before + 1);
     assert!(watch.records().is_empty());
     assert_eq!(window_timers(&w), 0);
+}
+
+/// An Axis Delta's pulse as the real box makes it: a press now, the release 10 ms later from a
+/// Run timer, both sent on with a clone of the axis event (the later send, 06 S196).
+struct Pulse;
+
+impl Action for Pulse {
+    fn process(&mut self, event: &Event, _: &mut Value, ctx: &mut ActionContext<'_>) -> bool {
+        let press = Value::new(InputValue::Button(true), crate::event::ModeType::Native);
+        ctx.emit(OUT, event, &press);
+        let (from, event) = (ctx.current_box(), event.clone());
+        let _ = ctx.timer(
+            "test-pulse-release",
+            Duration::from_millis(10),
+            AtStop::Fire,
+            move |ctx| {
+                let release = Value::new(InputValue::Button(false), crate::event::ModeType::Native);
+                ctx.emit_from(from, OUT, &event, &release);
+            },
+        );
+        true
+    }
+}
+
+fn pulse(_: &Element, _: &BuildContext<'_>) -> Result<Option<Box<dyn Action>>> {
+    Ok(Some(Box::new(Pulse)))
+}
+
+/// 06 S203 (an axis value reaches the editor at most at Trace's axis rate): the later record of
+/// an axis event, a pulse release a box sends from its own timer, is inside the same rate
+/// window as the axis' first record: with many pulses inside one window the editor gets one
+/// record, and at the window's end the newest. Fails on 34829c79c: a later record went to every
+/// observer at once, so each release inside the window was one more record (here 4 more before
+/// the window ended).
+#[test]
+fn a_boxs_later_record_of_an_axis_event_is_held_to_the_axis_rate_window() {
+    let p = profile(
+        OWN,
+        &[("axis", "Default", 1, &[("s1", &[("c1", "p1")])])],
+        &[
+            action("p1", "axis-delta", &[], &[("out", "c2", "x1")]),
+            action(
+                "x1",
+                "map-to-xbox",
+                &[("xbox-device-id", "1"), ("xbox-target", "left-x")],
+                &[],
+            ),
+        ],
+    );
+    let mut f = factory();
+    f.register("axis-delta", pulse);
+    let own = Arc::new(Observers::new());
+    let watch = Arc::new(Watch {
+        device: normalize_guid(OWN),
+        wants: true,
+        rate: Some(10.0),
+        ..Watch::default()
+    });
+    own.add(Arc::clone(&watch) as Arc<dyn RunObserver>);
+    let (w, host) = on_hand_timers_with(&p, &own, &f);
+    // Five moves 5 ms apart: the first one's press record is the window's first, the rest are
+    // held; each one's release, 10 ms after its move, is a later record.
+    lock(&w).process_event(axis(OWN, 1, 0.0));
+    let last = move_axis(&w, &host, 0.0, 4);
+    host.clock.step(Duration::from_millis(30));
+    host.fire_due();
+    let records = watch.records();
+    assert_eq!(records.len(), 1, "{records:?}");
+    // The window's end: the newest record, once; it is the last release's (last move's value).
+    host.clock.step(Duration::from_millis(100));
+    host.fire_due();
+    let records = watch.records();
+    assert_eq!(records.len(), 2, "{records:?}");
+    assert!((records[1].raw - last).abs() < 1e-9, "{}", records[1].raw);
+    assert_eq!(window_timers(&w), 0);
+}
+
+/// 16 S112, D-16-NO-REFRESH-LIGHTS: an axis value the program sends itself (a synthetic axis
+/// event: the refresh at Run start or a mode change) reaches the wiring but builds no record
+/// for the editor, so nothing lights and the status bar stays; the same value from the stick
+/// does. Fails on 34829c79c: the refresh event's record went to the editor as a move.
+#[test]
+fn a_refresh_axis_event_builds_no_record_for_the_editor() {
+    let Watched { w, watch, .. } = watched_axis();
+    let mut refresh = axis(OWN, 1, 0.5);
+    refresh.synthetic = true;
+    let before = records_built();
+    lock(&w).process_event(refresh);
+    assert_eq!(
+        records_built(),
+        before,
+        "a record was built for the refresh"
+    );
+    assert!(watch.records().is_empty(), "{:?}", watch.records());
+    lock(&w).process_event(axis(OWN, 1, 0.5));
+    assert_eq!(watch.records().len(), 1);
 }
