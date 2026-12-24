@@ -49,7 +49,8 @@ pub(super) struct RunBox {
     /// left out.
     pub(super) action: Option<Box<dyn Action>>,
     /// Never runs: unfinished (05 S99), in a loop without a Wait box (16 S26), or reached by
-    /// no binding. A connection into it brings it nothing.
+    /// no binding (a box only past an unknown box, 16 S5, included). A connection into it
+    /// brings it nothing.
     pub(super) left_out: bool,
     /// A kind this program doesn't know (16 S5): it runs nothing and passes nothing on, so no
     /// walk of the Run goes on past it.
@@ -69,6 +70,12 @@ impl RunBox {
             .iter()
             .find(|p| p.name == point)
             .map(|p| Arc::clone(&p.links))
+    }
+
+    /// No walk of the Run goes on past it: it is left out (it gets nothing) or of a kind this
+    /// program doesn't know (it passes nothing on, 16 S5).
+    pub(super) fn passes_nothing_on(&self) -> bool {
+        self.left_out || self.unknown
     }
 
     /// A connection leaving it is a loop's return (16 S79): a Wait box with a loop through it,

@@ -119,7 +119,24 @@ pub(in crate::wiring) fn build(shared: &Shared<'_>) -> Result<Built> {
         });
     }
     let returns = graph.loop_returns();
-    let (types, clashes) = box_types(&graph, |start| inputs.get(start).map(|i| i.behavior), &out);
+    // A kind this program doesn't know passes nothing on (16 S5), so no type goes on past it.
+    let unknown: HashSet<BoxId> = graph
+        .boxes()
+        .iter()
+        .filter(|id| {
+            profile.action(id.as_str()).is_some()
+                && !shared
+                    .factory
+                    .is_registered(graph.kind(id.as_str()).unwrap_or_default())
+        })
+        .cloned()
+        .collect();
+    let stops: HashSet<BoxId> = out.union(&unknown).cloned().collect();
+    let (types, clashes) = box_types(
+        &graph,
+        |start| inputs.get(start).map(|i| i.behavior),
+        &stops,
+    );
     for clash in &clashes {
         if let Some(input) = inputs.get(&clash.start) {
             log::warn!(target: "system", "{}", clash.line(profile, &input.place));
@@ -151,7 +168,7 @@ pub(in crate::wiring) fn build(shared: &Shared<'_>) -> Result<Built> {
         boxes.push(RunBox {
             id: id.clone(),
             left_out: action.is_none(),
-            unknown: element.is_some() && !shared.factory.is_registered(&kind),
+            unknown: unknown.contains(id.as_str()),
             action,
             points: points(&graph, id, &index, &returns, &place, &mut told),
             monitor: element
@@ -269,7 +286,8 @@ impl TypeClash {
 /// what the first start that reaches it brings (`behavior` of a start id; a start with none is
 /// skipped), through each point's declared type (Axis Delta and Hat Buttons pass buttons), with
 /// that start's id. A box reached as two types keeps the first and is listed once in the clashes.
-/// The boxes in `out` pass nothing on.
+/// The boxes in `out` get a type but pass nothing on: the Run gives its loops without a Wait box
+/// and its boxes of a kind it doesn't know (16 S5), so a box only past them gets no type.
 pub(crate) fn box_types<'g>(
     graph: &'g FlowGraph,
     behavior: impl Fn(&str) -> Option<InputType>,

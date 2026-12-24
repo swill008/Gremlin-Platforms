@@ -16,7 +16,7 @@ use crate::output::VJoyWrite;
 use crate::profile_xml::Element;
 use crate::run_scope::AtStop;
 use crate::sync::lock;
-use crate::wiring::{Action, ActionContext, ActionProperty, BuildContext, Wiring};
+use crate::wiring::{Action, ActionContext, ActionProperty, BoxIndex, BuildContext, Wiring};
 
 /// 16 S19: the connections leaving one point run lowest number first, each to its end (the
 /// boxes after it included) before the next. Fails on the old code: no connections.
@@ -240,6 +240,92 @@ fn an_axis_deltas_release_keeps_the_properties_its_press_had() {
     clock.step(Duration::from_millis(20));
     assert!(t.wait_idle(LONG));
     assert_eq!(vjoy_buttons(&r), [(2, true)]);
+    lock(&w).stop();
+    assert!(t.stop(LONG).unwrap());
+}
+
+/// On a press, sets a Run timer whose own code sends on from `out` 10 ms later with
+/// DisableAutoRelease added around its `emit_from`: a press from a plain timer, or (`keeping`)
+/// a release from [`ActionContext::timer_keeping_properties`].
+struct AddsInTimer {
+    keeping: bool,
+}
+
+/// The timer's code of [`AddsInTimer`]: `value` along `out` of `from`, with DisableAutoRelease.
+fn send_with_no_auto_release(
+    ctx: &mut ActionContext<'_>,
+    from: BoxIndex,
+    event: &Event,
+    value: &Value,
+) {
+    ctx.with_property(ActionProperty::DisableAutoRelease, |ctx| {
+        ctx.emit_from(from, "out", event, value)
+    });
+}
+
+impl Action for AddsInTimer {
+    fn process(&mut self, event: &Event, value: &mut Value, ctx: &mut ActionContext<'_>) -> bool {
+        if value.current != InputValue::Button(true) {
+            return false;
+        }
+        let from = ctx.current_box();
+        let event = event.clone();
+        let delay = Duration::from_millis(10);
+        let _ = if self.keeping {
+            let release = Value::new(InputValue::Button(false), ModeType::Native);
+            ctx.timer_keeping_properties("adds", delay, AtStop::Cancel, move |ctx| {
+                send_with_no_auto_release(ctx, from, &event, &release);
+            })
+        } else {
+            let press = Value::new(InputValue::Button(true), ModeType::Native);
+            ctx.timer("adds", delay, AtStop::Cancel, move |ctx| {
+                send_with_no_auto_release(ctx, from, &event, &press);
+            })
+        };
+        true
+    }
+}
+
+/// Contract 3.6 (C-14): what a timer's own code adds around its `emit_from` travels with what
+/// it sends, from a plain timer and from one that keeps the properties passed down. Fails on
+/// today's code: `emit_from` sent only the properties saved when the timer was set, so the
+/// DisableAutoRelease added in the timer was lost in both (89d73cbb5's code kept it).
+#[test]
+fn what_a_timers_own_code_adds_travels_with_its_send() {
+    fn plain(_: &Element, _: &BuildContext<'_>) -> Result<Option<Box<dyn Action>>> {
+        Ok(Some(Box::new(AddsInTimer { keeping: false })))
+    }
+    fn keeping(_: &Element, _: &BuildContext<'_>) -> Result<Option<Box<dyn Action>>> {
+        Ok(Some(Box::new(AddsInTimer { keeping: true })))
+    }
+    fn probe(_: &Element, _: &BuildContext<'_>) -> Result<Option<Box<dyn Action>>> {
+        Ok(Some(Box::new(NoAutoReleaseProbe)))
+    }
+    let p = profile(
+        &[("button", "Default", "1", "r1", "")],
+        &[
+            root("r1", &["a", "k"]),
+            linked(action("a", "adds", &[]), &connects("a", "out", &["probe"])),
+            linked(
+                action("k", "adds-keeping", &[]),
+                &connects("k", "out", &["probe"]),
+            ),
+            action("probe", "probe", &[]),
+        ],
+        MODES,
+    );
+    let mut f = factory();
+    f.register("adds", plain);
+    f.register("adds-keeping", keeping);
+    f.register("probe", probe);
+    let (w, clock, t, r) = on_input_thread_with(&p, &f);
+    lock(&w).process_event(button(1, true));
+    assert!(vjoy_buttons(&r).is_empty());
+    clock.step(Duration::from_millis(20));
+    assert!(t.wait_idle(LONG));
+    let mut sent = vjoy_buttons(&r);
+    sent.sort_unstable();
+    assert_eq!(sent, [(1, true), (2, true)]);
     lock(&w).stop();
     assert!(t.stop(LONG).unwrap());
 }

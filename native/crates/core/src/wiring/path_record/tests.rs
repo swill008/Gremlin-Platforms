@@ -4,6 +4,7 @@
 
 use std::alloc::{GlobalAlloc, Layout, System};
 use std::cell::Cell;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, SystemTime};
 
@@ -19,7 +20,7 @@ use crate::profile_xml::{read, Element, Profile};
 use crate::run_scope::AtStop;
 use crate::sync::lock;
 use crate::trace::{self, Row, Tracer};
-use crate::wiring::actions::Explain;
+use crate::wiring::actions::{property_text, Explain};
 use crate::wiring::context::BoxIndex;
 use crate::wiring::observe::Observers;
 use crate::wiring::{
@@ -177,6 +178,53 @@ impl Action for Rounds {
     }
 }
 
+/// A Wait box whose loop runs to its end (as a Count or Toggle loop does): a press from outside
+/// its loop sends a press on from `out` `ROUNDS` times, every 10 ms, from its Run timer, and
+/// then the loop's closing release. While its loop runs it waits for that end, and it acts on
+/// what meets it there (the owner's release, what comes back round the loop) without starting
+/// again.
+struct HeldRounds(Arc<AtomicBool>);
+
+fn arm_held(
+    ctx: &ActionContext<'_>,
+    from: BoxIndex,
+    event: Event,
+    value: Value,
+    running: Arc<AtomicBool>,
+    left: u32,
+) {
+    let _ = ctx.timer(
+        "test-held-rounds",
+        Duration::from_millis(ROUND_MS),
+        AtStop::Cancel,
+        move |ctx| {
+            if left == 0 {
+                running.store(false, Ordering::SeqCst);
+                let mut release = value;
+                release.current = InputValue::Button(false);
+                ctx.emit_from(from, OUT, &event, &release);
+                return;
+            }
+            ctx.emit_from(from, OUT, &event, &value);
+            arm_held(ctx, from, event, value, running, left - 1);
+        },
+    );
+}
+
+impl Action for HeldRounds {
+    fn process(&mut self, event: &Event, value: &mut Value, ctx: &mut ActionContext<'_>) -> bool {
+        if value.current == InputValue::Button(true) && !self.0.swap(true, Ordering::SeqCst) {
+            let (from, running) = (ctx.current_box(), Arc::clone(&self.0));
+            arm_held(ctx, from, event.clone(), *value, running, ROUNDS);
+        }
+        true
+    }
+
+    fn waits_for_end(&self) -> bool {
+        self.0.load(Ordering::SeqCst)
+    }
+}
+
 /// A Wait box's Hold loop as far as the pause goes: a press keeps its control's release
 /// reaching the box while paused (16 S39). It passes on what reaches it.
 struct HoldLoop;
@@ -207,7 +255,10 @@ fn factory() -> ActionFactory {
     fn quiet(_: &Element, _: &BuildContext<'_>) -> Result<Option<Box<dyn Action>>> {
         Ok(Some(Box::new(Quiet)))
     }
-    fn rounds(_: &Element, _: &BuildContext<'_>) -> Result<Option<Box<dyn Action>>> {
+    fn rounds(e: &Element, _: &BuildContext<'_>) -> Result<Option<Box<dyn Action>>> {
+        if property_text(e, "test-runs-to-its-end").is_some() {
+            return Ok(Some(Box::new(HeldRounds(Arc::default()))));
+        }
         Ok(Some(Box::new(Rounds)))
     }
     fn hold(_: &Element, _: &BuildContext<'_>) -> Result<Option<Box<dyn Action>>> {
@@ -693,19 +744,47 @@ fn later_boxes(records: &[PathRecord]) -> Vec<Vec<(String, Vec<String>)>> {
         .collect()
 }
 
-/// Presses button 1 of `p` and lets `ROUNDS` sends of its Wait box go; what the observer got.
-fn press_and_play(p: &Profile) -> Vec<PathRecord> {
+/// Presses button 1 of `p` and lets `sends` sends of its Wait box go, 10 ms apart, letting go
+/// of the button right after send `release_after`; what the observer got.
+fn press_and_play(p: &Profile, sends: u32, release_after: Option<u32>) -> Vec<PathRecord> {
     let own = Arc::new(Observers::new());
     let watch = Watch::of(OWN, true);
     own.add(Arc::clone(&watch) as Arc<dyn RunObserver>);
     let (w, clock, t) = own_on_input_thread(p, &own);
     lock(&w).process_event(button(OWN, 1, true));
-    for _ in 0..ROUNDS {
+    for sent in 1..=sends {
         clock.step(Duration::from_millis(ROUND_MS));
         assert!(t.wait_idle(LONG));
+        if release_after == Some(sent) {
+            lock(&w).process_event(button(OWN, 1, false));
+        }
     }
     assert!(t.stop(LONG).unwrap());
     watch.records()
+}
+
+/// Button 1 of `OWN` into a Wait box with these settings in a loop: the Wait box sends on to a
+/// Condition (true) that sends back to the Wait box and on to Map to vJoy.
+fn wait_loop(settings: &[(&str, &str)]) -> Profile {
+    profile(
+        OWN,
+        &[("button", "Default", 1, &[("s1", &[("c1", "wait")])])],
+        &[
+            action("wait", "wait", settings, &[("out", "c2", "back")]),
+            action(
+                "back",
+                "condition",
+                &[],
+                &[("true", "c3", "wait"), ("true", "c4", "out")],
+            ),
+            vjoy_button("out"),
+        ],
+    )
+}
+
+/// The round each record is marked with.
+fn rounds_of(records: &[PathRecord]) -> Vec<Option<u32>> {
+    records.iter().map(|r| r.round).collect()
 }
 
 /// 06 S196, 16 S108, S79: each round of a Wait loop (a Wait box a connection leaving it comes
@@ -715,22 +794,8 @@ fn press_and_play(p: &Profile) -> Vec<PathRecord> {
 /// the Wait box set its count back, so every round was "round 1".
 #[test]
 fn a_wait_loop_gives_one_record_per_round() {
-    let p = profile(
-        OWN,
-        &[("button", "Default", 1, &[("s1", &[("c1", "wait")])])],
-        &[
-            action("wait", "wait", &[], &[("out", "c2", "back")]),
-            action(
-                "back",
-                "condition",
-                &[],
-                &[("true", "c3", "wait"), ("true", "c4", "out")],
-            ),
-            vjoy_button("out"),
-        ],
-    );
-    let records = press_and_play(&p);
-    let rounds: Vec<Option<u32>> = records.iter().map(|r| r.round).collect();
+    let records = press_and_play(&wait_loop(&[]), ROUNDS, None);
+    let rounds = rounds_of(&records);
     assert_eq!(rounds, [None, Some(1), Some(2), Some(3)], "{records:?}");
     let one_round = vec![
         ("wait".to_owned(), vec!["c2".to_owned()]),
@@ -763,9 +828,8 @@ fn a_plain_delays_later_send_is_its_own_record_with_no_round() {
             vjoy_button("out"),
         ],
     );
-    let records = press_and_play(&p);
-    let rounds: Vec<Option<u32>> = records.iter().map(|r| r.round).collect();
-    assert_eq!(rounds, [None; 4], "{records:?}");
+    let records = press_and_play(&p, ROUNDS, None);
+    assert_eq!(rounds_of(&records), [None; 4], "{records:?}");
     let one_send = vec![
         ("wait".to_owned(), vec!["c2".to_owned()]),
         ("out".to_owned(), Vec::new()),
@@ -780,6 +844,45 @@ fn a_plain_delays_later_send_is_its_own_record_with_no_round() {
             record.line_text()
         );
     }
+}
+
+/// 06 S196, 16 S108 (A-5, A-11): a Wait loop that runs to its end closes with a release, and
+/// that release is the loop's end, not a round: a record of its own with no round number, after
+/// rounds 1 to 3. Fails on 89d73cbb5's code, where every Wait send was numbered (the release
+/// read "round 1", as every round did), and on a count that numbered releases too ("round 4").
+#[test]
+fn a_wait_loops_closing_release_is_its_own_record_with_no_round() {
+    let p = wait_loop(&[("test-runs-to-its-end", "1")]);
+    let records = press_and_play(&p, ROUNDS + 1, None);
+    assert_eq!(
+        rounds_of(&records),
+        [None, Some(1), Some(2), Some(3), None],
+        "{records:?}"
+    );
+    let closing = &records[4];
+    assert_eq!(closing.bindings.len(), 1, "{closing:?}");
+    assert_eq!(closing.steps[0].box_id, "wait");
+    assert!(
+        !closing.line_text().contains(" · round "),
+        "{}",
+        closing.line_text()
+    );
+}
+
+/// 16 S108 (A-5, A-11): an arrival with no round that meets a running Wait loop (here the
+/// owner's release under a loop that runs to its end) is acted on but does not start the count
+/// again: the rounds go on 2, 3 after it, and the release itself is a record with no round.
+/// Fails on 89d73cbb5's code, where every round read "round 1", and on a count that any acted-on
+/// arrival from outside the loop set back (the rounds after the release read 1, 2).
+#[test]
+fn a_release_that_meets_a_running_wait_loop_keeps_its_count() {
+    let p = wait_loop(&[("test-runs-to-its-end", "1")]);
+    let records = press_and_play(&p, ROUNDS + 1, Some(1));
+    assert_eq!(
+        rounds_of(&records),
+        [None, Some(1), None, Some(2), Some(3), None],
+        "{records:?}"
+    );
 }
 
 /// 16 S26, S109, 05 S99: a press that reaches an unfinished box stops there: the live record

@@ -334,7 +334,7 @@ impl Dispatch {
             let Some(slot) = self.boxes.get_mut(index.0 as usize) else {
                 continue;
             };
-            if slot.left_out || slot.unknown {
+            if slot.passes_nothing_on() {
                 continue;
             }
             if let Some(action) = &mut slot.action {
@@ -369,7 +369,7 @@ impl Dispatch {
                 continue;
             };
             // A box left out gets nothing, and an unknown box passes nothing on (16 S5).
-            if slot.left_out || slot.unknown {
+            if slot.passes_nothing_on() {
                 continue;
             }
             let reads = slot.action.as_ref().is_some_and(|a| a.reads_axes_of(guid));

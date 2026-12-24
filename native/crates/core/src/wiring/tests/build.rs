@@ -266,6 +266,31 @@ fn a_shared_action_keeps_the_first_bindings_type() {
     assert_eq!(built, ["t:axis", "k:axis"]);
 }
 
+/// 16 S5, 05 S164 (A-9): an unknown box passes no input type on: a box past it that another
+/// start reaches works as that start's type, and a box only past it is not built. Fails on
+/// today's code: the type went on past the unknown box, so `t` was built as the first start's
+/// axis and `past` was built too (`["t:axis", "past:axis"]`).
+#[test]
+fn an_unknown_box_passes_no_input_type_on() {
+    let built = typed_wiring(
+        &[
+            ("axis", "Default", "1", "r1", ""),
+            ("hat", "Default", "1", "r2", ""),
+        ],
+        &[
+            root("r1", &["u"]),
+            linked(
+                action("u", "from-the-future", &[]),
+                &connects("u", "out", &["t", "past"]),
+            ),
+            root("r2", &["t"]),
+            typed("t", &[]),
+            typed("past", &[]),
+        ],
+    );
+    assert_eq!(built, ["t:hat"]);
+}
+
 /// 05 S164, 16 S6 (B-9): the one rule of a box's input type, the Run's and a load's, lists a box
 /// reached by starts of two types once, keeping the first type, and its warning names the box
 /// by its label and both types. Fails on today's code: the rule only logged, by the box's id and

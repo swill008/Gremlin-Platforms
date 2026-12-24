@@ -48,7 +48,8 @@ pub struct ActionContext<'a> {
     pub(super) live: bool,
     /// What the boxes before this one set around their emit (16 S10: it travels with it).
     pub(super) properties: Vec<ActionProperty>,
-    /// In a Run timer: the properties passed down when it was set, which its
+    /// In a Run timer: the properties passed down when it was set, with what its own code adds
+    /// around an emit ([`with_property`](Self::with_property)), which its
     /// [`emit_from`](Self::emit_from) sends on (contract 3.6). None outside a timer.
     pub(super) saved: Option<Vec<ActionProperty>>,
     /// The box running now ([`BoxIndex::NONE`] outside one).
@@ -177,7 +178,9 @@ impl<'a> ActionContext<'a> {
     }
 
     /// Runs `f` (an emit) with `property` added to what travels with it to every box it
-    /// reaches (`properties + [property]`, e.g. Smart Toggle's DisableAutoRelease).
+    /// reaches (`properties + [property]`, e.g. Smart Toggle's DisableAutoRelease). In a Run
+    /// timer it is added to what the timer's [`emit_from`](Self::emit_from) sends on, and to
+    /// what a timer set inside `f` keeps, as well.
     pub fn with_property<R>(
         &mut self,
         property: ActionProperty,
@@ -185,8 +188,16 @@ impl<'a> ActionContext<'a> {
     ) -> R {
         let len = self.properties.len();
         self.properties.push(property);
+        let saved_len = self.saved.as_mut().map(|saved| {
+            let before = saved.len();
+            saved.push(property);
+            before
+        });
         let result = f(self);
         self.properties.truncate(len);
+        if let (Some(saved), Some(before)) = (self.saved.as_mut(), saved_len) {
+            saved.truncate(before);
+        }
         result
     }
 
@@ -221,7 +232,8 @@ impl<'a> ActionContext<'a> {
         // A one-end box before this one (a press-only Condition) stays one-end when its timer
         // fires: no release would end a hold the timer's press started. What its emit_from
         // sends carries every property passed down now (a timer set in a timer: the first
-        // one's), and the binding the timer belongs to goes on (its rounds' record, 16 S108).
+        // one's, with what that timer's code added around it), and the binding the timer
+        // belongs to goes on (its rounds' record, 16 S108).
         let saved = self
             .saved
             .clone()
@@ -241,9 +253,9 @@ impl<'a> ActionContext<'a> {
             })
     }
 
-    /// Like [`timer`](Self::timer), but `f` runs with the properties the parents pass down
-    /// now: the release keeps `properties`. Other timers
-    /// start with none.
+    /// Like [`timer`](Self::timer), but `f`'s own code also sees the properties the parents
+    /// pass down now ([`properties`](Self::properties), [`has_property`](Self::has_property));
+    /// a plain timer's own code sees only OneEnd. Both timers' `emit_from` send them on.
     pub fn timer_keeping_properties<F>(
         &self,
         name: &str,
