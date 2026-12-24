@@ -45,6 +45,9 @@ fn refused(sentence: &str) -> String {
     json!({"refused": sentence}).to_string()
 }
 
+/// A new box's given point the chart can't place (13 S174).
+pub(super) const NOT_ON_A_ROW: &str = "That point isn't on the chart.";
+
 /// What a point passes (16 S6): a start its Treat as; a box's point its declared type, else
 /// what reaches the box.
 fn sent_type(m: &ProfileModel, from: &str) -> Option<InputType> {
@@ -394,14 +397,24 @@ impl FlowEditor {
             });
         }
         let run = self.env.run_state();
-        if x >= 0 && y >= 0 {
-            let laid = self.with_chart(|c| c.laid.clone());
-            if let Some((lane, place)) = laid.and_then(|l| chart::band_at(&l, Place { x, y })) {
-                return Ok(Target::Lane {
+        // A point is given unless both are below 0 (-1, -1: none, laid out). One the chart
+        // can't place (a coordinate off the chart, or no lane drawn) is refused, never put
+        // after the shown control's first binding (13 S174).
+        if x >= 0 || y >= 0 {
+            let Some(laid) = self.with_chart(|c| c.laid.clone()) else {
+                return Err(Refusal(NO_PROFILE.to_owned()));
+            };
+            let placed = if x >= 0 && y >= 0 {
+                chart::band_at(&laid, Place { x, y })
+            } else {
+                None
+            };
+            return placed
+                .map(|(lane, place)| Target::Lane {
                     lane,
                     place: Some(place),
-                });
-            }
+                })
+                .ok_or_else(|| Refusal(NOT_ON_A_ROW.to_owned()));
         }
         if let View::Control { device, control } = &self.view {
             if let Some((kind, id)) = parse_control(control) {
@@ -501,8 +514,9 @@ impl FlowEditor {
     }
 
     /// Insert › Action… and the canvas menu's Insert (13 S174; USER 12 a): `after` is "" or
-    /// `{"box": id, "point": name}`; `x < 0` lays the box out (connected after the shown
-    /// control's first binding when one control is shown, else in the current mode's lane).
+    /// `{"box": id, "point": name}`; no point (`x` and `y` below 0) lays the box out (connected
+    /// after the shown control's first binding when one control is shown, else in the current
+    /// mode's lane); a given point the chart can't place is refused [`NOT_ON_A_ROW`].
     pub fn add_box(&mut self, kind: &str, x: i32, y: i32, after: &str) -> String {
         let after = serde_json::from_str::<Value>(after).ok().and_then(|v| {
             let from = v["box"].as_str()?.to_owned();
@@ -521,7 +535,8 @@ impl FlowEditor {
     }
 
     /// A Plain action put in (16 S189, S202, S203; 13 S177): dropped on empty chart (`x`, `y`),
-    /// on a control's box (`onto`), or Enter on a panel row (`x < 0`). One step "Insert <name>".
+    /// on a control's box (`onto`), or Enter on a panel row (`x` and `y` below 0). One step
+    /// "Insert <name>".
     pub fn insert_item(&mut self, name: &str, x: i32, y: i32, onto: &str) -> String {
         let Some(tag) = tag_of_name(name) else {
             return refused(&self.refuse(format!("No Plain action is named {name}.")));

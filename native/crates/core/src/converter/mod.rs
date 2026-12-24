@@ -11,8 +11,11 @@
 //! It is the only reader of the old layout (04 S25) and has its own frozen table of the old list
 //! tags ([`old_reader`]); it writes only through the version 17 writer. A shared action that keeps
 //! a memory becomes one box per place (16 S307, S308); one that keeps none stays one box with
-//! several connections in (16 S309). Removed when the user says so (`claude/todo.md`, OT-8).
+//! several connections in (16 S309). A value changer inside a Condition, with actions after the
+//! Condition, has those actions connected from the end of each branch ([`carry`], 16 S314).
+//! Removed when the user says so (`claude/todo.md`, OT-8).
 
+mod carry;
 mod check;
 mod convert;
 mod delete;

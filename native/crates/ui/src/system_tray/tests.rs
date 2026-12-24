@@ -16,6 +16,8 @@ use crate::window_plumbing::tray as r;
 const NAME: &str = "system_tray::tests::the_tray_runs_over_a_backend_without_a_real_icon";
 const HIDDEN_NAME: &str =
     "system_tray::tests::a_window_hidden_to_the_tray_keeps_the_program_running_until_asked_to_quit";
+const RACE_NAME: &str =
+    "system_tray::tests::another_thread_reads_the_tray_while_the_window_goes_to_the_tray_and_back";
 const CHILD: &str = "GREMLIN_TRAY_CHILD";
 
 /// Absent, with the answers the flow reads and a record of what it was told.
@@ -325,4 +327,88 @@ fn a_window_hidden_to_the_tray_keeps_the_program_running_until_asked_to_quit() {
     system_tray_release(tray);
     let _ = std::fs::remove_file(&main_file);
     let _ = std::fs::remove_file(&other_file);
+}
+
+// The control API's `tray.set` (13 S153) asks Qt's thread for the menu's Show/Hide, then polls
+// "trayed" from its own thread until the window settles; `tray.state` reads "icon_present",
+// "trayed" and the recorded tool tip from that thread too. The study build aborted twice in 15
+// tray cycles (2026-12-24: "RefCell already borrowed" at system_tray.rs:293, "panic in ffi
+// function SystemTray::expose"): the API thread's read borrowed the tray's RefCell while Qt's
+// thread showed or hid the window. Old code: a panic inside an FFI function, the child aborts.
+#[test]
+fn another_thread_reads_the_tray_while_the_window_goes_to_the_tray_and_back() {
+    use std::sync::atomic::{AtomicBool, AtomicU64};
+
+    if std::env::var_os(CHILD).is_none() {
+        in_own_process(RACE_NAME);
+        return;
+    }
+    let args = vec!["gremlin_ui_tray_test.exe".to_owned()];
+    assert_ne!(app_shim::app_create(&args, false, "offscreen"), 0);
+    assert_eq!(app_shim::app_platform_name(), "offscreen");
+
+    let engine = app_shim::engine_create(&Vec::new(), "", &Vec::new());
+    let file = std::env::temp_dir().join(format!("gremlin-tray-race-{}.qml", std::process::id()));
+    std::fs::write(&file, QML).unwrap();
+    let mut errors = String::new();
+    assert_eq!(
+        app_shim::engine_load(engine, &file.to_string_lossy(), &mut errors),
+        1,
+        "{errors}"
+    );
+    let window = app_shim::engine_root_window(engine) as u64;
+    assert_ne!(window, 0);
+    let fake = Arc::new(Fake {
+        told: Mutex::default(),
+    });
+    let tray = new_system_tray(window, false, Arc::clone(&fake) as Arc<dyn TrayBackend>)
+        .map_err(|e| e.to_string())
+        .expect("the tray starts");
+    assert_eq!(system_tray_get(tray, "icon_present"), 1);
+
+    // The API thread's reads, as `QtTrayControl` makes them, without a pause.
+    let stop = Arc::new(AtomicBool::new(false));
+    let reads = Arc::new(AtomicU64::new(0));
+    let reader = {
+        let (stop, reads) = (Arc::clone(&stop), Arc::clone(&reads));
+        std::thread::spawn(move || {
+            while !stop.load(Ordering::SeqCst) {
+                let trayed = system_tray_get(tray, "trayed");
+                assert!(trayed == 0 || trayed == 1, "trayed read {trayed}");
+                assert_eq!(system_tray_get(tray, "icon_present"), 1);
+                let state: serde_json::Value =
+                    serde_json::from_str(&system_tray_read(tray)).expect("the tray's state");
+                assert_eq!(state["shown"], true, "{state}");
+                reads.fetch_add(1, Ordering::SeqCst);
+            }
+        })
+    };
+
+    // Qt's thread: the menu's Show/Hide (what `tray.set` asks for), then the queued steps.
+    let mut went_in = 0;
+    let mut came_out = 0;
+    for _ in 0..150 {
+        let before = system_tray_get(tray, "trayed");
+        let answer = system_tray_dispatch(tray, r::WM_COMMAND, u64::from(r::ID_SHOW), 0);
+        assert!(answer.is_some());
+        for _ in 0..4 {
+            app_shim::app_events_turn();
+        }
+        match (before, system_tray_get(tray, "trayed")) {
+            (0, 1) => went_in += 1,
+            (1, 0) => came_out += 1,
+            _ => {}
+        }
+    }
+    stop.store(true, Ordering::SeqCst);
+    reader.join().expect("the reading thread ran to the end");
+    assert!(reads.load(Ordering::SeqCst) > 0);
+    // The window really went to the tray and came back, again and again.
+    assert!(
+        went_in > 10 && came_out > 10,
+        "in {went_in}, out {came_out}"
+    );
+
+    system_tray_release(tray);
+    let _ = std::fs::remove_file(&file);
 }

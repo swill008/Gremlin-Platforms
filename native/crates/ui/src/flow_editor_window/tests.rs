@@ -721,6 +721,50 @@ fn a_drop_inside_a_band_belongs_to_that_binding() {
     assert_eq!(ed.check_insert("Map to Keyboard", "s1"), "");
 }
 
+/// 13 S174 (the lead's call, 2026-12-24): `flowEditor.box.add {x, y}` at a given point the chart
+/// can't place (left of it, above it) is refused "That point isn't on the chart." and
+/// changes nothing. A point on a binding's band is still placed in it, and no point still lays
+/// the box out after the shown control's first binding. Fails on the old code: the given point
+/// fell through to the shown control, and the box was made and connected after Button 1's
+/// binding (ran: true).
+#[test]
+fn a_box_added_at_a_point_the_chart_cant_place_is_refused() {
+    let env = fake();
+    let mut ed = editor(&env);
+    ed.show_control(STICK, "button 1", "");
+    let boxes = || env.model.lock().unwrap().document().library.len();
+    let before = boxes();
+    for (x, y) in [(-40, 100), (200, -10)] {
+        assert_eq!(
+            parsed(&ed.add_box("map-to-keyboard", x, y, "")),
+            json!({"refused": "That point isn't on the chart."}),
+            "({x}, {y})"
+        );
+        assert_eq!(ed.refusal(), "That point isn't on the chart.");
+    }
+    assert_eq!(boxes(), before, "nothing was made");
+    assert_eq!(undo_label(&env), None, "no step");
+
+    // On Button 1's band: placed there, nothing connected.
+    let made = parsed(&ed.add_box("map-to-keyboard", 200, 100, ""));
+    let id = made["box"].as_str().unwrap_or_else(|| panic!("{made}"));
+    let model = env.model.lock().unwrap();
+    let action = model.document().action(id).unwrap();
+    assert_eq!(
+        flow::lane_of(action).and_then(|l| l.binding).as_deref(),
+        Some("s1")
+    );
+    assert!(FlowGraph::of(model.document()).ins(id).is_empty());
+    drop(model);
+    // No point: laid out after the shown control's first binding (wave 2 question 12 a).
+    let made = parsed(&ed.add_box("map-to-keyboard", -1, -1, ""));
+    let id = made["box"].as_str().unwrap_or_else(|| panic!("{made}"));
+    let model = env.model.lock().unwrap();
+    let ins = FlowGraph::of(model.document()).ins(id).to_vec();
+    assert_eq!(ins.len(), 1);
+    assert_eq!(ins[0].from, "s1");
+}
+
 fn record(raw: f64, step_box: &str, runs: u32) -> PathRecord {
     PathRecord {
         device: STICK.to_owned(),

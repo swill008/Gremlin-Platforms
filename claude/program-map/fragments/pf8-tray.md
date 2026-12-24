@@ -1,0 +1,11 @@
+page: 01
+section: 2
+- TRAY-THREADS (2026-12-24, `pf8/tray`; Spec: 01 S173-S176, 13 S153; no behaviour change): `native/crates/ui/src/system_tray.rs` keeps the five flags `system_tray_get` answers (`icon_present`, `trayed`, `last_mode`, `hide_asked`, `adopt_queued`) as atomics in `Flags`, outside the `RefCell<Tray>` that only Qt's thread borrows; `native/crates/ui/src/system_tray.cpp` keeps the recorded calls behind a lock (`TrayGlue::record`, `calls_text`, `clear_calls`), so `system_tray_get` and `system_tray_read` may be called from any thread (the control API's `tray.set` and `tray.state` through `tray_host::QtTrayControl`, the Not responding dump's tray reader `tray_host::tray_trayed`).
+
+page: 01
+section: 10
+- **TRAY-RACE** (2026-12-24, closed 2026-12-24 on `pf8/tray`; S153, S173-S176): the study build (deploy-967) aborted twice in 15 `tray.set` cycles with "RefCell already borrowed" at `system_tray.rs:293` and "panic in ffi function SystemTray::expose". Cause: `tray.set` is a waiting call, so it runs on the control API's thread and polls `QtTrayControl::trayed` (`tray_host.rs:109-113`) every 20 ms; that reached `SystemTray::get`, which borrowed the tray's `RefCell` from that thread while Qt's thread borrowed it to show or hide the window (`expose`, the queued sync). Not a same-thread re-entry: no borrow in `system_tray.rs` is held across a call. Today's tree had the same path. Fixed at the owner: the flags other threads read are atomics, the `RefCell` is Qt's thread's only, and the C++ record of calls (read by `tray.state`'s tool tip) is behind a lock.
+
+page: 01
+section: 11
+- Tray read from another thread (TRAY-RACE, 2026-12-24, `pf8/tray`; S153, S173-S176): `rs:ui::system_tray::tests::another_thread_reads_the_tray_while_the_window_goes_to_the_tray_and_back` (off-screen, own child process): a second thread reads `trayed`, `icon_present` and `system_tray_read` without a pause while Qt's thread runs the menu's Show/Hide 150 times (what `tray.set` asks for) and the queued steps; the window goes to the tray and back each time, and nothing panics. Fails on the old code (01fceb8f5) in 11 of 11 runs, each within about 1.5 s: "RefCell already borrowed", then "panic in ffi function" in `get` (4), `later` (4), `visibility` (2) or `expose` (1, the study's crash site), and the child aborts; passes in 12 of 12 runs on the fix.

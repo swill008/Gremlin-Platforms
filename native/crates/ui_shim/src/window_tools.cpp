@@ -389,6 +389,10 @@ rust::String unsaved_windows_json()
     // tool windows, and on the main window the open page's displayUnsaved() and the Device
     // mapping editor's deviceMappingEditorNeedsLeave() (the questions its close asks).
     auto asks = [](QQuickWindow* w, const char* method) {
+        // Asked only where the function exists: invokeMethod on a missing one logs a warning.
+        const QByteArray signature = QByteArray(method) + "()";
+        if (w->metaObject()->indexOfMethod(signature.constData()) < 0)
+            return false;
         QVariant answer;
         const bool called = QMetaObject::invokeMethod(w, method, Q_RETURN_ARG(QVariant, answer));
         return called && answer.toBool();
@@ -401,6 +405,28 @@ rust::String unsaved_windows_json()
         if (asks(quick, "hasUnsavedWork") || asks(quick, "displayUnsaved")
             || asks(quick, "deviceMappingEditorNeedsLeave"))
             out.append(quick->title());
+    }
+    return compact(out);
+}
+
+rust::String busy_windows_json()
+{
+    // A window that can't let the program end now, whatever is discarded (the update window
+    // while it converts, 13 S61), says why through its QML busyReason(): a sentence, or "".
+    QJsonArray out;
+    for (QWindow* top : QGuiApplication::topLevelWindows()) {
+        auto* quick = qobject_cast<QQuickWindow*>(top);
+        if (quick == nullptr || !quick->isVisible())
+            continue;
+        // Asked only where the function exists: invokeMethod on a missing one logs a warning.
+        if (quick->metaObject()->indexOfMethod("busyReason()") < 0)
+            continue;
+        QVariant answer;
+        if (!QMetaObject::invokeMethod(quick, "busyReason", Q_RETURN_ARG(QVariant, answer)))
+            continue;
+        const QString reason = answer.toString();
+        if (!reason.isEmpty())
+            out.append(reason);
     }
     return compact(out);
 }

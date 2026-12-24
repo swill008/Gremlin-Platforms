@@ -173,17 +173,20 @@ fn actions_after_a_merge_axis_follow_its_own_connections() {
     assert!(kinds_after(&new, "r1", OUT) == ["merge-axis"]);
 }
 
-/// 16 S314, S296: a value changer inside a Condition changed what the actions after the
-/// Condition got; connections can't keep that, so the file fails with the reason.
+/// 16 S314: a value changer inside a Condition changed what the actions after the Condition got,
+/// so they follow the end of each branch: the curve's out point where it ran, the Condition's own
+/// point where the branch is empty. The refusals of what can't be shown the same are in
+/// `conditions.rs` (16 S296).
 #[test]
-fn a_value_changer_inside_a_condition_with_actions_after_it_fails_the_file() {
+fn a_value_changer_inside_a_condition_has_the_actions_after_it_follow_each_branch() {
     let condition = action(
         "k1",
         "condition",
         &format!(
-            "{}{}",
+            "{}{}{}",
             list("true-actions", &["rc"]),
-            list("false-actions", &[])
+            list("false-actions", &[]),
+            prop("activation-mode", "activation-mode", "both")
         ),
     );
     let old = profile(
@@ -196,9 +199,15 @@ fn a_value_changer_inside_a_condition_with_actions_after_it_fails_the_file() {
             vjoy("v1", 1),
         ],
     );
-    let failed = convert_profile_text(&old, &mut counter()).expect_err("can't keep it");
-    assert!(matches!(failed, ConvertError::CheckFailed(_)));
-    assert!(failed.to_string().contains("inside a Condition"));
+    let (done, new) = converted(&old);
+    assert_eq!(kinds_after(&new, "r1", OUT), ["condition"]);
+    let to = |from: &str, point: &str| -> Vec<String> {
+        outs(&new, from, point).into_iter().map(|c| c.to).collect()
+    };
+    assert_eq!(to("k1", "true"), ["rc"]);
+    assert_eq!(to("rc", OUT), ["v1"]);
+    assert_eq!(to("k1", "false"), ["v1"]);
+    same_meaning(&old, &done.text).expect("same meaning");
 }
 
 /// 16 S310, 05 Q3: a Reference placeholder ran nothing and leaves nothing; sharing is a second

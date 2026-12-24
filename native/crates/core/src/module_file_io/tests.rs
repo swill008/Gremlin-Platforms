@@ -768,6 +768,132 @@ fn write_part_writes_the_whole_file_and_waits_out_a_refusal() {
     assert!(blocked.is_dir(), "nothing was written in its place");
 }
 
+/// The real disk, with each step the shared save takes noted in order; a flush may be made to
+/// fail (a full disk).
+struct Noted {
+    steps: std::rc::Rc<std::cell::RefCell<Vec<&'static str>>>,
+    flush_fails: bool,
+}
+
+/// The temporary file of [`Noted`]: its writes are noted as one step.
+struct NotedFile {
+    file: fs::File,
+    steps: std::rc::Rc<std::cell::RefCell<Vec<&'static str>>>,
+}
+
+impl Write for NotedFile {
+    fn write(&mut self, buf: &[u8]) -> io::Result<usize> {
+        let mut steps = self.steps.borrow_mut();
+        if steps.last() != Some(&"write") {
+            steps.push("write");
+        }
+        drop(steps);
+        self.file.write(buf)
+    }
+    fn flush(&mut self) -> io::Result<()> {
+        self.file.flush()
+    }
+}
+
+impl SaveDisk for Noted {
+    type File = NotedFile;
+    fn create(&self, path: &Path) -> io::Result<NotedFile> {
+        self.steps.borrow_mut().push("create");
+        Ok(NotedFile {
+            file: Disk.create(path)?,
+            steps: std::rc::Rc::clone(&self.steps),
+        })
+    }
+    fn flush(&self, file: &NotedFile) -> io::Result<()> {
+        self.steps.borrow_mut().push("flush");
+        if self.flush_fails {
+            return Err(io::Error::from_raw_os_error(112));
+        }
+        Disk.flush(&file.file)
+    }
+    fn swap(&self, from: &Path, to: &Path, clock: &dyn Clock) -> io::Result<()> {
+        self.steps.borrow_mut().push("swap");
+        Disk.swap(from, to, clock)
+    }
+}
+
+impl AppendDisk for Noted {
+    type File = NotedFile;
+    fn open_append(&self, path: &Path) -> io::Result<NotedFile> {
+        self.steps.borrow_mut().push("open");
+        Ok(NotedFile {
+            file: Disk.open_append(path)?,
+            steps: std::rc::Rc::clone(&self.steps),
+        })
+    }
+    fn flush_appended(&self, file: &NotedFile) -> io::Result<()> {
+        self.steps.borrow_mut().push("flush");
+        if self.flush_fails {
+            return Err(io::Error::from_raw_os_error(112));
+        }
+        Disk.flush_appended(&file.file)
+    }
+}
+
+/// 01 S242 ("for every data file", the user, 2026-12-24): History's guarded append flushes the
+/// file to the disk after it adds the lines, so a power cut right after can't lose them; a
+/// flush that fails is the append's failure. Fails on the old code: the append wrote and
+/// stopped (open, write).
+#[test]
+fn a_guarded_append_is_flushed_after_the_write() {
+    let temp = Temp::new("append-flushed");
+    let path = temp.0.join("settings.jsonl");
+    let clock = Waits(Mutex::new(Vec::new()));
+    let disk = Noted {
+        steps: std::rc::Rc::default(),
+        flush_fails: false,
+    };
+    append_steps(&disk, &path, b"one\n", &clock).unwrap();
+    assert_eq!(*disk.steps.borrow(), ["open", "write", "flush"]);
+    assert_eq!(fs::read(&path).unwrap(), b"one\n");
+
+    let failing = Noted {
+        steps: std::rc::Rc::default(),
+        flush_fails: true,
+    };
+    let error = append_steps(&failing, &path, b"two\n", &clock).unwrap_err();
+    assert_eq!(*failing.steps.borrow(), ["open", "write", "flush"]);
+    assert_eq!(error.error.raw_os_error(), Some(112));
+    // The line was written in place before the flush failed; nothing was rewritten.
+    assert_eq!(fs::read(&path).unwrap(), b"one\ntwo\n");
+}
+
+/// 01 S242 (changed 2026-12-24): the shared save flushes the temporary file to the disk before
+/// it swaps it in, so a power cut right after a save can't leave an empty or damaged file; a
+/// flush that fails is the save's failure, with the old file as it was and no temporary file
+/// left. Fails on the old code: the save wrote the temporary file and swapped it in with no
+/// flush (create, write, swap).
+#[test]
+fn the_shared_save_flushes_the_temporary_file_before_the_swap() {
+    let temp = Temp::new("flushed-save");
+    let path = temp.0.join("profile.xml");
+    fs::write(&path, b"old").unwrap();
+    let clock = Waits(Mutex::new(Vec::new()));
+    let disk = Noted {
+        steps: std::rc::Rc::default(),
+        flush_fails: false,
+    };
+    save_steps(&disk, &path, b"new", &clock, "0123abcd").unwrap();
+    assert_eq!(*disk.steps.borrow(), ["create", "write", "flush", "swap"]);
+    assert_eq!(fs::read(&path).unwrap(), b"new");
+    assert!(!temp.0.join("profile.xml.0123abcd.tmp").exists());
+
+    let failing = Noted {
+        steps: std::rc::Rc::default(),
+        flush_fails: true,
+    };
+    let error = save_steps(&failing, &path, b"newer", &clock, "4567cdef").unwrap_err();
+    assert_eq!(*failing.steps.borrow(), ["create", "write", "flush"]);
+    assert_eq!(error.error.raw_os_error(), Some(112));
+    assert_eq!(fs::read(&path).unwrap(), b"new", "the old file as it was");
+    assert!(!temp.0.join("profile.xml.4567cdef.tmp").exists());
+}
+
 /// 16 S291 (box review E-2): the flush keeps the bytes as they are, makes no file and writes
 /// nothing; a missing file is an error. A pin: on the old code it was `converter::flush_to_disk`.
 #[test]

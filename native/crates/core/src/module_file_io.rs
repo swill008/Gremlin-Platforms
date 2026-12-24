@@ -374,8 +374,9 @@ pub fn flush_to_disk(path: &Path) -> io::Result<()> {
     fs::OpenOptions::new().write(true).open(path)?.sync_all()
 }
 
-/// `write_bytes`: writes the whole file safely: a temporary file, then a swap. A crash
-/// mid-write leaves the old file whole; a swap refused every time is an error with the old
+/// `write_bytes`: writes the whole file safely: a temporary file, flushed to the disk, then a
+/// swap (01 S242). A crash mid-write, or a power cut right after the save, leaves the old file
+/// or the new one whole; a swap refused every time is an error with the old
 /// file untouched (never written in place). No History here: module files are written
 /// through the module store, the one place History is hooked.
 ///
@@ -435,11 +436,14 @@ fn write_bytes_traced(
 /// the end in one write, through this owner like every other data file (01 S242). Guarded
 /// like a swap: an open Windows refuses for a moment (antivirus, an indexer) is tried again
 /// after each of [`SWAP_WAITS`], then the last refusal is returned. Its failure is not kept as
-/// the last write failure: History is not the user's save (gripe 93).
+/// the last write failure: History is not the user's save (gripe 93). There is no temporary
+/// file and no swap (01 S242): the lines are added in place, the earlier ones are never
+/// rewritten, and the file is flushed to the disk after the write, so a power cut right after
+/// can't lose the lines just added ("for every data file", the user's answer).
 #[track_caller]
 pub fn append_guarded(path: &Path, data: &[u8], clock: &dyn Clock) -> Result<(), WriteError> {
     let at = Location::caller();
-    let result = append_steps(path, data, clock);
+    let result = append_steps(&Disk, path, data, clock);
     crate::file_trace::written(
         at,
         path,
@@ -449,7 +453,32 @@ pub fn append_guarded(path: &Path, data: &[u8], clock: &dyn Clock) -> Result<(),
     result
 }
 
-fn append_steps(path: &Path, data: &[u8], clock: &dyn Clock) -> Result<(), WriteError> {
+/// The append's steps on the disk, apart so a test can see their order.
+trait AppendDisk {
+    /// The file, open for adding at its end (made when it is not there).
+    type File: Write;
+    /// Opens it ([`fs::OpenOptions`] create and append).
+    fn open_append(&self, path: &Path) -> io::Result<Self::File>;
+    /// Flushes the written file to the disk (`File::sync_all`, FlushFileBuffers on Windows).
+    fn flush_appended(&self, file: &Self::File) -> io::Result<()>;
+}
+
+impl AppendDisk for Disk {
+    type File = fs::File;
+    fn open_append(&self, path: &Path) -> io::Result<fs::File> {
+        fs::OpenOptions::new().create(true).append(true).open(path)
+    }
+    fn flush_appended(&self, file: &fs::File) -> io::Result<()> {
+        file.sync_all()
+    }
+}
+
+fn append_steps<D: AppendDisk>(
+    disk: &D,
+    path: &Path,
+    data: &[u8],
+    clock: &dyn Clock,
+) -> Result<(), WriteError> {
     let parent = match path.parent() {
         Some(p) if !p.as_os_str().is_empty() => p,
         _ => Path::new("."),
@@ -459,7 +488,7 @@ fn append_steps(path: &Path, data: &[u8], clock: &dyn Clock) -> Result<(), Write
         text: os_error_text(&error, &path_arg(path), OsStyle::Errno),
         error,
     };
-    let open = || fs::OpenOptions::new().create(true).append(true).open(path);
+    let open = || disk.open_append(path);
     let mut opened = open();
     for wait in SWAP_WAITS {
         if !opened.as_ref().is_err_and(refused_for_now) {
@@ -468,7 +497,9 @@ fn append_steps(path: &Path, data: &[u8], clock: &dyn Clock) -> Result<(), Write
         clock.sleep(wait);
         opened = open();
     }
-    opened.map_err(failed)?.write_all(data).map_err(failed)
+    let mut file = opened.map_err(failed)?;
+    file.write_all(data).map_err(failed)?;
+    disk.flush_appended(&file).map_err(failed)
 }
 
 /// Windows refused the file for the moment: access denied (5), sharing (32) or lock (33)
@@ -534,7 +565,48 @@ pub fn last_write_failure() -> Option<WriteFailure> {
     LAST_FAILURE.with(|last| last.borrow().clone())
 }
 
+/// The shared save's steps on the disk (01 S242), apart so a test can see their order.
+trait SaveDisk {
+    /// The temporary file, open for writing.
+    type File: Write;
+    /// Makes the temporary file (or empties one already there).
+    fn create(&self, path: &Path) -> io::Result<Self::File>;
+    /// Flushes the written file to the disk (`File::sync_all`, FlushFileBuffers on Windows).
+    fn flush(&self, file: &Self::File) -> io::Result<()>;
+    /// The swap: the temporary file replaces the real one ([`rename_guarded`]).
+    fn swap(&self, from: &Path, to: &Path, clock: &dyn Clock) -> io::Result<()>;
+}
+
+/// The real disk.
+struct Disk;
+
+impl SaveDisk for Disk {
+    type File = fs::File;
+    fn create(&self, path: &Path) -> io::Result<fs::File> {
+        fs::File::create(path)
+    }
+    fn flush(&self, file: &fs::File) -> io::Result<()> {
+        file.sync_all()
+    }
+    fn swap(&self, from: &Path, to: &Path, clock: &dyn Clock) -> io::Result<()> {
+        rename_guarded(from, to, clock)
+    }
+}
+
 fn write_bytes_steps(
+    path: &Path,
+    data: &[u8],
+    clock: &dyn Clock,
+    suffix: &str,
+) -> Result<(), WriteError> {
+    save_steps(&Disk, path, data, clock, suffix)
+}
+
+/// The temporary file written whole and flushed to the disk, then swapped in (01 S242), so a
+/// power cut right after a save can't leave an empty or damaged file. The file is closed
+/// before the swap.
+fn save_steps<D: SaveDisk>(
+    disk: &D,
     path: &Path,
     data: &[u8],
     clock: &dyn Clock,
@@ -550,24 +622,30 @@ fn write_bytes_steps(
         .map(|n| n.to_string_lossy().into_owned())
         .unwrap_or_default();
     let temporary = long_path(&path.with_file_name(format!("{name}.{suffix}.tmp")));
-    let result = fs::write(&temporary, data)
+    let written = || -> io::Result<()> {
+        let mut file = disk.create(&temporary)?;
+        file.write_all(data)?;
+        disk.flush(&file)
+    };
+    let result = written()
         .map_err(|error| WriteError {
             text: os_error_text(&error, &path_arg(&temporary), OsStyle::Errno),
             error,
         })
         .and_then(|()| {
-            rename_guarded(&temporary, path, clock).map_err(|error| WriteError {
-                text: os_error_text_paths(
-                    &error,
-                    &[&path_arg(&temporary), &path_arg(path)],
-                    OsStyle::WinError,
-                ),
-                error,
-            })
+            disk.swap(&temporary, path, clock)
+                .map_err(|error| WriteError {
+                    text: os_error_text_paths(
+                        &error,
+                        &[&path_arg(&temporary), &path_arg(path)],
+                        OsStyle::WinError,
+                    ),
+                    error,
+                })
         });
     if result.is_err() {
-        // The new data couldn't be written (a full disk) or the swap was refused every
-        // time: the file stays as it was. Writing it directly would only risk cutting it
+        // The new data couldn't be written or flushed (a full disk) or the swap was refused
+        // every time: the file stays as it was. Writing it directly would only risk cutting it
         // short.
         let _ = fs::remove_file(&temporary);
     }
