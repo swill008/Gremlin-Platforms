@@ -226,6 +226,9 @@ fn capitalize(text: &str) -> String {
 
 // ---- the comparison ------------------------------------------------------------------
 
+/// An input's (device id, type, number, mode) as the profile file holds them.
+type InputTuple = (String, String, String, String);
+
 /// `_names(root)`: device names by lower-case id.
 fn names(root: Option<&XElem>, out: &mut HashMap<String, String>) {
     let Some(root) = root else { return };
@@ -238,7 +241,7 @@ fn names(root: Option<&XElem>, out: &mut HashMap<String, String>) {
 }
 
 /// `_inputs(root)`: the inputs by (device id, type, number, mode), sorted.
-fn inputs(root: Option<&XElem>) -> BTreeMap<InputKey, &XElem> {
+fn inputs(root: Option<&XElem>) -> BTreeMap<InputTuple, &XElem> {
     let mut out = BTreeMap::new();
     if let Some(root) = root {
         for node in root.findall2("inputs", "input") {
@@ -343,7 +346,7 @@ pub fn changes(before: Option<&str>, after: &str, name: DeviceNames<'_>) -> Vec<
     names(before.as_ref(), &mut all_names);
     names(Some(&after), &mut all_names);
     let (old_inputs, new_inputs) = (inputs(before.as_ref()), inputs(Some(&after)));
-    let mut keys: Vec<&InputKey> = old_inputs.keys().chain(new_inputs.keys()).collect();
+    let mut keys: Vec<&InputTuple> = old_inputs.keys().chain(new_inputs.keys()).collect();
     keys.sort();
     keys.dedup();
     let mut out = Vec::new();
@@ -447,12 +450,13 @@ pub fn record_save(
     name: DeviceNames<'_>,
     by_api: &[ModelKey],
 ) {
-    // An Auto Mapping Tool run's inputs are in its group entry already (08 S140).
-    let run = history.take_run_marks(path);
-    // A save in which only places changed records nothing (08 S141, 16 S97).
+    // A save in which only places changed records nothing (08 S141, 16 S97), and leaves an Auto
+    // Mapping Tool run's marks for the save that records.
     if only_places_changed(before, after) {
         return;
     }
+    // An Auto Mapping Tool run's inputs are in its group entry already (08 S140).
+    let run = history.take_run_marks(path);
     let mut found = changes(before, after, name);
     if !run.is_empty() {
         found.retain(|c| {

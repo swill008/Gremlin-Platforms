@@ -73,7 +73,8 @@ fn register_with(api: &ControlApi, env: Env) {
              are the same. Bindings, boxes (in the order a press reaches them), connections \
              (from where to where, with their order numbers), modes, devices and settings are \
              compared; a box's place and every id are never a difference, and a file in the \
-             old layout is converted in memory first. Only reads.",
+             old layout is converted in memory first. A box no start reaches is named by its \
+             place among such boxes, so one more of them renumbers the later ones. Only reads.",
         )
         .reads()
         .arg("a", side("A profile file's path, or 'open' for the open profile."))

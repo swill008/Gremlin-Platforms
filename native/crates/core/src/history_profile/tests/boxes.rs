@@ -130,7 +130,12 @@ fn a_different_order_on_one_point_is_a_change() {
         )
     };
     assert_eq!(titles(&two("b1", "b2"), &two("b2", "b1")).len(), 1);
-    assert!(titles(&two("b1", "b2"), &two("b1", "b2")).is_empty());
+    // Only a connection's id differs: no change.
+    assert!(titles(
+        &two("b1", "b2"),
+        &two("b1", "b2").replace("\"c1\"", "\"k1\"")
+    )
+    .is_empty());
 }
 
 /// 08 S142, S2. Fails today: a start's boxes were not reached, so `actions` was empty. The text of

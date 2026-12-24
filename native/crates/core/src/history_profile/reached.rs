@@ -40,13 +40,41 @@ pub(crate) fn graph_of(input: &Element, library: &[Element]) -> FlowGraph {
     FlowGraph::from_parts(parts, library)
 }
 
-/// The indexes (into `library`) of the boxes this input covers, each once, in reach order: those
-/// its starts reach, then those whose lane names one of its starts, and what those reach.
+/// The ids of the boxes the starts `start_ids` cover, each once, in reach order (`FlowGraph::reach`,
+/// 16 S19): those the starts reach, then those whose lane names one of the starts, and what those
+/// reach (3.5: "every box its starts reach and every box whose `<lane binding>` names one of its
+/// starts"). The one rule of what an input covers in History and in the diff.
+pub(crate) fn covered_ids(
+    graph: &FlowGraph,
+    start_ids: &[&str],
+    library: &[Element],
+) -> Vec<String> {
+    let mut found = graph.reach(start_ids);
+    let mut seen: HashSet<String> = found.iter().cloned().collect();
+    for id in library
+        .iter()
+        .filter(|b| {
+            flow::lane_of(b)
+                .and_then(|lane| lane.binding)
+                .is_some_and(|binding| start_ids.contains(&binding.as_str()))
+        })
+        .filter_map(|b| b.attribute("id"))
+    {
+        for more in graph.reach(&[id]) {
+            if seen.insert(more.clone()) {
+                found.push(more);
+            }
+        }
+    }
+    found
+}
+
+/// The indexes (into `library`) of the boxes this input covers ([`covered_ids`]).
 pub(crate) fn reached(input: &Element, library: &[Element]) -> Vec<usize> {
     let graph = graph_of(input, library);
-    let ids: Vec<String> = starts(input)
+    let ids: Vec<&str> = starts(input)
         .iter()
-        .map(|s| s.attribute("id").unwrap_or_default().to_owned())
+        .map(|s| s.attribute("id").unwrap_or_default())
         .collect();
     let position: HashMap<&str, usize> = library
         .iter()
@@ -54,31 +82,10 @@ pub(crate) fn reached(input: &Element, library: &[Element]) -> Vec<usize> {
         .filter_map(|(i, b)| Some((b.attribute("id")?, i)))
         .rev()
         .collect();
-    let mut found: Vec<usize> = Vec::new();
-    let mut seen: HashSet<usize> = HashSet::new();
-    let mut take = |boxes: Vec<String>| {
-        for id in boxes {
-            if let Some(&i) = position.get(id.as_str()) {
-                if seen.insert(i) {
-                    found.push(i);
-                }
-            }
-        }
-    };
-    take(graph.reach(&ids.iter().map(String::as_str).collect::<Vec<_>>()));
-    let laned: Vec<&str> = library
+    covered_ids(&graph, &ids, library)
         .iter()
-        .filter(|b| {
-            flow::lane_of(b)
-                .and_then(|lane| lane.binding)
-                .is_some_and(|binding| ids.contains(&binding))
-        })
-        .filter_map(|b| b.attribute("id"))
-        .collect();
-    for id in laned {
-        take(graph.reach(&[id]));
-    }
-    found
+        .filter_map(|id| position.get(id.as_str()).copied())
+        .collect()
 }
 
 /// A copy for comparing: no `id` attribute, no place, connection or lane, white space trimmed.
