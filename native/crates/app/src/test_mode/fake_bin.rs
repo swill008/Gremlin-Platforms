@@ -21,9 +21,6 @@ use super::test_home::check_marked;
 /// The fake Recycle Bin's folder, in the test home.
 pub(crate) const FOLDER: &str = "Recycle Bin";
 
-/// The control call that reads what the fake was given (test mode only).
-pub(crate) const CALL: &str = "test.recycle_bin";
-
 /// One path the fake was given.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct Sent {

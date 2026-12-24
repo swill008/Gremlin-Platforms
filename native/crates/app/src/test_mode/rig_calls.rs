@@ -212,7 +212,7 @@ pub(super) fn register(api: &ControlApi, engine: &Arc<Engine>) {
         Engine::paths_call,
     );
     add(
-        super::fake_bin::CALL,
+        "test.recycle_bin",
         CallSpec::new(
             "Test mode: what the test's Recycle Bin was given, in order, and where each is now \
              (in the test home's Recycle Bin folder); the real Recycle Bin is never used.",

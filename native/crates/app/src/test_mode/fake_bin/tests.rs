@@ -156,7 +156,7 @@ fn test_recycle_bin_answers_what_the_fake_was_given() {
     bin.recycle(&file).unwrap();
     let (engine, engine_dir) = crate::test_mode::tests::engine("fake-bin-call");
     let api = crate::test_mode::calls::control_api(&engine, "test");
-    let reply = api.dispatch(CALL, Some(&serde_json::json!({})));
+    let reply = api.dispatch("test.recycle_bin", Some(&serde_json::json!({})));
     let r = &reply["result"];
     assert_eq!(r["on"], serde_json::json!(true), "{reply}");
     assert_eq!(
