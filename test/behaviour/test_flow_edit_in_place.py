@@ -275,21 +275,22 @@ def test_a_shared_address_changes_every_box_and_saves_in_one_write(
     ui: Ui, program: Program, osc_boxes: list[str], osc_file: Path
 ) -> None:
     """16 S325, 09 S47: the Mixer target's address changed from one box shows on all three; the
-    title shows *; the module file is untouched until `profile.save`, which writes it in one
-    write (one new History entry for the save); then Undo shows * again and puts the three
-    back. Fails today: no `box.value.set`, and the box has no shared value."""
+    change is unsaved (`state`'s `unsaved`: no title carries a * mark, 16 S54, 01 S57); the
+    module file is untouched until `profile.save`, which writes it in one write (one new History
+    entry for the save); then Undo makes it unsaved again and puts the three back. Fails today:
+    no `box.value.set`, and the box has no shared value."""
     first, second, third = osc_boxes
     assert osc_file.exists(), osc_file
     mtime = osc_file.stat().st_mtime_ns
     assert shown(ui, first, "target_address") == f"{MIXER_HOST}:{MIXER_PORT}"
-    need(program, "profile.save")  # a clean start: * shows only for the edit below
-    assert "*" not in editor_title(ui)
+    need(program, "profile.save")  # a clean start: unsaved only by the edit below
+    assert need(program, "state")["unsaved"] is False
     entries = len(need(program, "history.list")["entries"])
 
     assert set_value(ui, first, "target_address", "192.168.1.30:9100")["ran"] is True
     for box in osc_boxes:
         assert shown(ui, box, "target_address") == "192.168.1.30:9100", box
-    assert "*" in editor_title(ui)
+    assert need(program, "state")["unsaved"] is True
     stored = json.loads(osc_file.read_text(encoding="utf-8"))["targets"]
     assert osc_file.stat().st_mtime_ns == mtime and stored[0]["host"] == MIXER_HOST, "not yet"
 
@@ -301,7 +302,7 @@ def test_a_shared_address_changes_every_box_and_saves_in_one_write(
     assert len(need(program, "history.list")["entries"]) == entries + 1, "one entry for the save"
 
     assert run(ui, "undo")["ran"] is True
-    assert "*" in editor_title(ui), "Undo of a saved shared edit shows * again"
+    assert need(program, "state")["unsaved"] is True, "Undo of a saved shared edit is unsaved again"
     assert shown(ui, third, "target_address") == f"{MIXER_HOST}:{MIXER_PORT}"
     assert shown(ui, second, "target_address") == f"{MIXER_HOST}:{MIXER_PORT}"
 
