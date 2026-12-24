@@ -642,9 +642,8 @@ impl AppHistoryHost {
             .map(|s| history_profile::old_entry::snapshot_in_new_layout(&s))
             .transpose()?;
         let key = InputKey::new(&uid, kind, number, &mode);
-        // UNBUILT: for DISPLAY to build in the VM (post-C batch 2, V3 C6; the box can't build
-        // the app). `restore_input` is `put_input` that also gives the other inputs the kept
-        // copy changed.
+        // `restore_input` is `put_input` that also gives the other inputs the kept copy changed
+        // (C6).
         let (shared, changed) = t
             .profile
             .with_open(|model| {

@@ -886,6 +886,36 @@ fn a_restored_input_keeps_a_shared_box_one_and_names_the_other_control() {
     );
 }
 
+/// C6 (post-C batch 2, the lead: "a shared box may be restored (04 S74), and the notice names
+/// every other input it changed"; V3's `ProfileModel::restore_input`): restoring Button 5 puts
+/// the shared box back with other content, so Button 2's actions changed too; the notice says
+/// so after the "also used by" line, both kept. FAILS without V3's app hunk (ca52d5275): the
+/// notice named the other control only as a user of the box.
+#[test]
+fn a_restored_shared_box_names_the_other_input_it_changed() {
+    let (r, profile) = input_rig("input-shared-changed");
+    let start = format!(
+        "<input><device-id>{STICK}</device-id><input-type>button</input-type><mode>Default</mode>\
+         <input-id>5</input-id><binding id=\"s5\"><behavior>button</behavior>\
+         <connect id=\"c5\" to=\"x\"/></binding></input>"
+    );
+    let boxed = "<action id=\"x\" type=\"description\"><property type=\"string\">\
+         <name>action-label</name><value>was</value></property></action>";
+    let side = snapshot_of(&start, &[boxed]);
+    let entry = input_entry(Some(&profile), STICK, "button", "5", "Default");
+    let (ok, said) = r.host.restore_input(&entry, Some(&side));
+    assert!(ok, "{said}");
+    let used = said
+        .find(" is also used by ")
+        .expect("the used-by line stays");
+    let changed = said
+        .find(" This also changed the actions of ")
+        .unwrap_or_else(|| panic!("no C6 line: {said}"));
+    assert!(used < changed, "used, then changed: {said}");
+    assert!(said[changed..].contains("Button 2 in Default"), "{said}");
+    assert!(said.ends_with('.'), "{said}");
+}
+
 /// 08 S145, 16 S302: an input saved before the Binding Flow Editor is put back in the new layout,
 /// and the entry's side is not changed. Fails today: no converter.
 #[test]
