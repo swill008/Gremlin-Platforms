@@ -364,7 +364,7 @@ fn props(m: &Model) -> Value {
 }
 
 #[test]
-fn matches_the_python_device_bindings_page_step_by_step() {
+fn the_device_bindings_page_matches_the_saved_answers_step_by_step() {
     let mut g = golden();
     let mut steps_run = 0;
     for (si, sc) in g.scenarios().iter().enumerate() {
@@ -395,6 +395,36 @@ fn matches_the_python_device_bindings_page_step_by_step() {
         steps_run > 110,
         "the golden file holds the steps ({steps_run})"
     );
+}
+
+/// F1 probe (job 69 checkpoint C, the lead's call): in the recorded run
+/// delete_actions_pane_and_announce, step 16 deletes the mode Default; the steps of the one Undo
+/// list whose parts named it go (16 S91: "a step left with no part goes"), so the Undo at steps
+/// 20 and 21 must not put "Delete actions of Fire" / "... of Trigger" back into the deleted mode.
+/// Fails today (the fix goes to the Undo writer, at the one list's prune).
+#[test]
+fn a_deleted_mode_s_undo_steps_do_not_play_back_into_it() {
+    let g = golden();
+    let sc = g
+        .scenarios()
+        .into_iter()
+        .find(|s| s["name"] == "delete_actions_pane_and_announce")
+        .expect("the recorded run");
+    let log: Log = Rc::new(RefCell::new(Vec::new()));
+    let mut m = ControlLayout::new(HardwarePage::new(HFake::new(&sc["setup"], log.clone())));
+    m.rebuild();
+    let steps = sc["steps"].as_array().unwrap();
+    assert_eq!(
+        steps[16]["op"],
+        serde_json::json!({"op": "mode_deleted", "args": ["Default"]})
+    );
+    for (n, step) in steps.iter().enumerate().take(22) {
+        let _ = run_op(&mut m, &step["op"]);
+        if n == 20 || n == 21 {
+            let undone = props(&m)["undone"].as_str().unwrap_or_default().to_owned();
+            assert!(!undone.contains("Delete actions of"), "step {n}: {undone}");
+        }
+    }
 }
 
 #[test]
