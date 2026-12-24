@@ -2,12 +2,9 @@
 
 //! `PackImport`: its limits, device lookups and the Logical Device / OSC checks before the plan.
 
-use crate::event::InputType;
 use crate::file_refs::Places;
 use crate::library_copy::MissingLogical;
 use crate::modules::is_output_name;
-use crate::pack_refs::refs_of;
-use crate::pack_refs::PackRef;
 use crate::profile_model::actions::et_tostring;
 use crate::profile_model::Controls;
 use crate::profile_xml::parse_element;
@@ -101,47 +98,7 @@ impl<'a> PackImport<'a> {
     /// The Logical Device inputs the actions name that aren't here, each once. One named
     /// without a number (an axis of a Merge Axis, by its permanent id) gets a free number.
     pub(super) fn missing_logical(&self, action_xml: &[String]) -> Vec<MissingLogical> {
-        let here = |kind: &str, number: i64| {
-            InputType::from_name(kind).is_ok_and(|t| self.world.logical_exists(t, number))
-        };
-        let mut missing: Vec<MissingLogical> = Vec::new();
-        for found in action_xml.iter().flat_map(|block| refs_of(block)) {
-            let PackRef::Logical { uid, kind, number } = found else {
-                continue;
-            };
-            let is_here = if uid.is_empty() {
-                number == 0 || here(&kind, number)
-            } else {
-                self.world.logical_by_uid(&uid)
-            };
-            if is_here || InputType::from_name(&kind).is_err() {
-                continue;
-            }
-            let same = missing.iter().position(|(k, n, u)| {
-                (!uid.is_empty() && *u == uid)
-                    || (*k == kind && *n == number && (uid.is_empty() || u.is_empty()))
-            });
-            match same {
-                Some(at) => {
-                    if missing[at].1 == 0 {
-                        missing[at].1 = number;
-                    }
-                    if missing[at].2.is_empty() {
-                        missing[at].2 = uid;
-                    }
-                }
-                None => missing.push((kind, number, uid)),
-            }
-        }
-        for at in 0..missing.len() {
-            if missing[at].1 == 0 {
-                let kind = missing[at].0.clone();
-                let taken = |n: i64| missing.iter().any(|(k, m, _)| *k == kind && *m == n);
-                let free = (1..=999_i64).find(|n| !taken(*n) && !here(&kind, *n));
-                missing[at].1 = free.unwrap_or(1);
-            }
-        }
-        missing
+        super::plan_lines::missing_logical(self.world, action_xml)
     }
 
     /// The OSC rows the input blocks are on or the actions name that OSC's
@@ -152,132 +109,26 @@ impl<'a> PackImport<'a> {
         action_xml: &[String],
         pack_rows: Option<&Value>,
     ) -> Vec<Doc> {
-        let mut wanted: Vec<(String, String, i64)> = Vec::new();
-        for block in inputs {
-            let Ok(node) = parse_element(block) else {
-                continue;
-            };
-            if !is_osc_block(&node) {
-                continue;
-            }
-            let Some((_, number)) = input_ref(&node) else {
-                continue;
-            };
-            wanted.push((
-                osc_uid_of_block(&node).unwrap_or_default(),
-                find_text(&node, "input-type").unwrap_or_default(),
-                i64::try_from(number).unwrap_or(i64::MAX),
-            ));
-        }
-        for found in action_xml.iter().flat_map(|block| refs_of(block)) {
-            if let PackRef::Osc { uid, kind, number } = found {
-                if !uid.is_empty() || number != 0 {
-                    wanted.push((uid, kind, number));
-                }
-            }
-        }
-        let rows: Vec<&Doc> = pack_rows
-            .and_then(Value::as_array)
-            .map(|rows| rows.iter().filter_map(Value::as_object).collect())
-            .unwrap_or_default();
-        let mut missing: Vec<Doc> = Vec::new();
-        for (uid, kind, number) in wanted {
-            let Ok(input_type) = InputType::from_name(&kind) else {
-                continue;
-            };
-            let by_uid = (!uid.is_empty()).then_some(uid.as_str());
-            let (ident, _) = self.world.osc_resolve(by_uid, input_type, number);
-            if ident.is_some() {
-                continue;
-            }
-            let is_it = |row: &Doc| {
-                let held = row.get("uid").map(py_str);
-                by_uid.is_some() && held.as_deref() == by_uid
-            };
-            let row = match rows.iter().rev().copied().find(|row| is_it(row)) {
-                Some(row) => row.clone(),
-                None => {
-                    let mut row = Doc::new();
-                    row.insert("uid".into(), by_uid.map_or(Value::Null, Value::from));
-                    row.insert("type".into(), kind.into());
-                    row.insert("id".into(), number.into());
-                    row.insert("label".into(), "".into());
-                    row
-                }
-            };
-            if !missing.iter().any(|held| *held == row || is_it(held)) {
-                missing.push(row);
-            }
-        }
-        missing
+        super::plan_lines::missing_osc(self.world, inputs, action_xml, pack_rows)
     }
 
     /// The Send OSC targets the actions name that aren't here (08 S120): the ones to add, the
     /// ones here under another id (the same name), and the names the file can't bring.
     pub(super) fn plan_osc_targets(&self, plan: &mut Plan, pack_targets: Option<&Value>) {
-        let wanted: Vec<(String, String)> = plan
-            .actions
-            .iter()
-            .flat_map(|block| refs_of(block))
-            .filter_map(|found| match found {
-                PackRef::OscTarget { id, name } => Some((id, name)),
-                _ => None,
-            })
-            .collect();
-        if wanted.is_empty() {
-            return;
-        }
-        let text = |row: &Doc, key: &str| row.get(key).map(py_str).unwrap_or_default();
-        let plain = |name: &str| crate::pytext::casefold(&collapse(name));
-        let here = self.world.osc_targets();
-        for (id, stored_name) in wanted {
-            if here.iter().any(|t| text(t, "id") == id)
-                || plan.osc_target_moves.contains_key(&id)
-                || plan.osc_targets.iter().any(|t| text(t, "id") == id)
-            {
-                continue;
-            }
-            let row = pack_targets
-                .and_then(Value::as_array)
-                .into_iter()
-                .flatten()
-                .filter_map(Value::as_object)
-                .find(|t| text(t, "id") == id);
-            let name = first_text(&[
-                row.and_then(|r| r.get("name")),
-                Some(&Value::from(stored_name)),
-            ]);
-            let same = here
-                .iter()
-                .find(|t| !plain(&name).is_empty() && plain(&text(t, "name")) == plain(&name));
-            if let Some(same) = same {
-                plan.osc_target_moves.insert(id, text(same, "id"));
-            } else if let Some(row) = row {
-                plan.osc_targets.push(row.clone());
-            } else {
-                let shown = if name.is_empty() { id } else { name };
-                if !plan.lost_osc_targets.contains(&shown) {
-                    plan.lost_osc_targets.push(shown);
-                }
-            }
-        }
+        super::plan_lines::plan_osc_targets(
+            self.world,
+            &plan.actions,
+            pack_targets,
+            &mut plan.osc_target_moves,
+            &mut plan.osc_targets,
+            &mut plan.lost_osc_targets,
+        );
     }
 
     /// The other devices the file's actions use (08 S117), by name, or by id when this PC
     /// doesn't know them. The device the import goes onto is not another one.
     pub(super) fn other_device_names(&self, plan: &Plan, target_guid: &str) -> Vec<String> {
-        let target = parse_guid(target_guid).unwrap_or_default();
-        plan.other_devices
-            .iter()
-            .filter(|id| **id != target)
-            .map(|id| {
-                self.store
-                    .match_known_device("", id)
-                    .map(|known| known.name)
-                    .filter(|name| !name.trim().is_empty())
-                    .unwrap_or_else(|| id.clone())
-            })
-            .collect()
+        super::plan_lines::other_device_names(self.store, &plan.other_devices, target_guid)
     }
 
     /// OSC input blocks on their inputs' current type and number
