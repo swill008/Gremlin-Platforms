@@ -65,7 +65,7 @@ fn empty(path: &Path, logs_dir: &Path, activity: Option<&Arc<ActivityLog>>) -> R
 }
 
 /// File Explorer with `path` selected.
-fn show(path: &Path) {
+pub(crate) fn show(path: &Path) {
     if real_mode::refused() {
         return; // the file manager is the real desktop (SAFETY-REAL-MODE)
     }
@@ -78,19 +78,6 @@ fn show(path: &Path) {
         if let Err(e) = started {
             ::log::warn!(target: "system", "Log Files: File Explorer did not start: {e}");
         }
-    }
-}
-
-/// Moves a file to the Recycle Bin (nothing is deleted outright, 01 S250).
-fn recycle(path: &Path) -> Result<(), String> {
-    if real_mode::refused() {
-        return Err(real_mode::REFUSED_TEXT.to_owned());
-    }
-    let error = app_shim::file_move_to_trash(&path.display().to_string());
-    if error.is_empty() {
-        Ok(())
-    } else {
-        Err(error)
     }
 }
 
@@ -111,7 +98,7 @@ pub(crate) fn install(folders: &DataFolders, activity: Option<Arc<ActivityLog>>)
         live_logs: Arc::new(move || live_logs(&live_logs_dir)),
         records,
         empty: Arc::new(move |path: &Path| empty(path, &empty_logs_dir, activity.as_ref())),
-        recycle: Arc::new(recycle),
+        recycle: Arc::new(crate::recycle_bin::recycle),
         show: Arc::new(show),
         open_folder: Arc::new(|folder: &Path| {
             if !real_mode::refused() {

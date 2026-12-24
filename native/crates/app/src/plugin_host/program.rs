@@ -109,14 +109,9 @@ impl HostWorld for ProgramWorld {
     }
 
     fn to_recycle_bin(&self, folder: &Path) -> Result<(), String> {
-        let error = app_shim::file_move_to_trash(&folder.display().to_string());
-        if error.is_empty() {
-            Ok(())
-        } else {
-            Err(format!(
-                "The plugin's folder could not go to the Recycle Bin: {error}"
-            ))
-        }
+        crate::recycle_bin::recycle(folder).map_err(|error| {
+            format!("The plugin's folder could not go to the Recycle Bin: {error}")
+        })
     }
 
     fn say(&self, text: &str) {
