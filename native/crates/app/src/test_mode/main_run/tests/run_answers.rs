@@ -66,12 +66,20 @@ fn a_refused_run_or_stop_is_an_error_and_never_answers() {
     assert!(w.engine.run_stop().is_err());
     open.send(()).unwrap();
     // The held queue is still full for a moment after the gate opens: a wait asked then is
-    // refused like Run and Stop were, so ask again until the thread has drained it.
-    let mut tries = 0;
-    while !w.engine.wait_input(Duration::from_millis(50)) {
-        tries += 1;
-        assert!(tries < 200, "the input thread never drained its queue");
+    // refused like Run and Stop were (at once, not after the wait), so ask again until the
+    // thread has drained it. A refusal comes back at once, so each ask is followed by a real
+    // 2 ms wait (10 s in all): under load the input thread can need longer to run than a few
+    // hundred instant refusals take.
+    let pause = gremlin_core::sync::Event::new();
+    let mut drained = false;
+    for _ in 0..5000 {
+        if w.engine.wait_input(Duration::from_millis(50)) {
+            drained = true;
+            break;
+        }
+        pause.wait_timeout(Duration::from_millis(2));
     }
+    assert!(drained, "the input thread never drained its queue");
     assert!(w.heard().is_empty(), "no answer for a refused command");
     assert!(!w.engine.run_active());
 }
