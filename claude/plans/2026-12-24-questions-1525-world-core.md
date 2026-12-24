@@ -108,3 +108,8 @@ ANSWERED (~15:33 PC clock): "approved as recommended" = 4 a, 5 a, 18 a, 19 a. Bu
     without_unfinished saves without them) and 13 S61 (program.exit {save:true} asks first; without_unfinished / discard),
     marked "to be shown to the user", shown now. ANSWERED ~16:36: "approved as recommended" = a) both as written. The box
     applies them (+ S69, S314 already user-tagged) to section 8 in post-C 8 and deletes the two fragments.
+34. (chat 34, ~17:00) Delete the stray empty poetry venv a checker made on C:? ANSWERED ~17:01 "approved as recommended"
+    = a) deleted (gremlin-platforms-8APMvfeE-py3.13; the project venv untouched).
+35. (chat 35, ~17:02, from the box's e2e writers) Can the control API read the Binding Flow Editor's chart data?
+    ANSWERED ~17:03 "approved as recommended" = a) window.read on the editor answers a top-level `flowEditor` key with its
+    chart JSON (read-only, one owner); 13 S42 gains the sentence (D-13-FLOW-READ). The box builds it (box/flowread).
