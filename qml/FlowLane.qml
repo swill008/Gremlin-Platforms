@@ -90,6 +90,7 @@ Item {
                     lit: _lane.canvas.connectionLight(modelData.id).lit
                     value: _lane.canvas.connectionLight(modelData.id).value
                     number: _lane.canvas.numberOf(modelData.c)
+                    pointLabel: _lane.canvas.pointLabelOf(modelData.c)
                     shown: Cull.meets(_lane.window, Cull.lineBounds(modelData.pts))
                     chip: _lane.chips
                 }

@@ -59,6 +59,20 @@ Item {
         return window === undefined || Cull.meets(window, { x: x, y: y + dy, w: width, h: h })
     }
 
+    // The short line into the gate from the control's box or the gate before
+    // it (flow_cull.js gatesOf() `legX`), so the gate is on a line whatever
+    // the first box's place is (16 S68, S70, S71). Under the frame, as a
+    // connection passes under it.
+    Rectangle {
+        objectName: "flowGateLeg"
+        visible: !!_gate.gate && _gate.gate.legX !== undefined && _gate.gate.legX < _gate.gate.x
+        x: !!_gate.gate && _gate.gate.legX !== undefined ? _gate.gate.legX - _gate.gate.x : 0
+        width: -x
+        height: Cull.LINE_W * 0.75
+        y: _gate.height / 2 - height / 2
+        color: _gate.lit ? Style.okBright : Style.fgSoft
+    }
+
     Shape {
         objectName: "flowGateFrame"
         anchors.fill: parent

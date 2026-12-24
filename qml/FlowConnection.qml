@@ -29,6 +29,9 @@ Item {
     // The order number when its point has two or more connections, else "".
     property string number: ""
     property string value: ""
+    // The name drawn beside the out point ("short"), or "": the number sits past
+    // it (16 S68, S81).
+    property string pointLabel: ""
     // Some of the line is in the window it is clipped to (flow_cull.js meets()):
     // a line wholly outside is not shown.
     property bool shown: true
@@ -106,11 +109,20 @@ Item {
         verticalAlignment: Text.AlignVCenter
     }
 
-    // The order number beside the out point (16 S81).
+    // The point's name is drawn from 8 units right of the point (FlowBox.qml,
+    // 10 px); the number starts past its end.
+    TextMetrics {
+        id: _labelSize
+        text: _line.pointLabel
+        font.pixelSize: 10
+    }
+
+    // The order number beside the out point (16 S81), past the point's name.
     Rectangle {
         objectName: "flowConnectionNumber"
+        readonly property real clear: _line.pointLabel !== "" ? 8 + _labelSize.advanceWidth + 4 : 6
         visible: _line.number !== "" && _line.pts.length > 0
-        x: _line.pts.length ? _line.pts[0].x + 6 : 0
+        x: _line.pts.length ? _line.pts[0].x + clear : 0
         y: _line.pts.length ? _line.pts[0].y - height - 1 : 0
         width: _num.implicitWidth + 6
         height: _num.implicitHeight + 2
