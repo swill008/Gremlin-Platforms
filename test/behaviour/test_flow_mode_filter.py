@@ -38,7 +38,8 @@ Needs:
 - NOT YET MERGED: `flowEditor.frame.add {x, y, width, height, label}` and
   `flowEditor.frame.move {frame, x, y, alone}` (pf9/frames 918c1ba89);
   `chart["frames"]` (assumed shape above).
-- NOT YET BUILT (box/flowread; question 35 a, approved): the `flowEditor` key of `window.read`, read by the seam `chart()`.
+- NOT YET BUILT (box/flowread; question 35 a, approved): the `flowEditor` key of
+  `window.read`, read by the seam `chart()`.
 - Not here, the QML tests' (a click cannot be sent through the control API): a faint
   box cannot be clicked, selected or dragged; area select and Select All take no
   dim item (contract 7, test 6).
