@@ -128,7 +128,8 @@ The wave 2 addendum's section 7 (claude/plans/2026-12-23-binding-flow-stage1-wav
 8 a) Undo puts that device's layout back in its own saved layout, whichever device is shown.
 9 a) keep the Appearance settings that still act, renamed for the rows that remain; drop the ones with nothing left.
 10 a) bindings.list gives input.custom_name and inherited_from in stage 1.
-11 a) the Setup tree lists a Keyboard entry with the keys that have bindings; pressing a key finds it.
+11 a) the Setup tree lists a Keyboard entry with the keys that have bindings (Not bound lists no keys); pressing finds
+   joystick buttons, axes and hats only, not keys or the Logical Device.
 12 a) Insert > Action... is a submenu of the kinds that fit, in the Add Action Menu's order.
 13 a) Help > Keyboard Shortcuts... (Ctrl+K), id flowEditor.shortcuts.open; added to 16 S60.
 14 a) a new "current mode is" test starts on the dialog's own mode; 16 S45 and 05 S195 reworded.
