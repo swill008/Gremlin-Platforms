@@ -2,6 +2,7 @@
 
 //! [`Seam`] over the Qt shim (`gremlin_ui_shim::window_tools_ffi`).
 
+use cxx_qt_lib::QImage;
 use gremlin_core::notices::MainThread;
 use gremlin_ui_shim::window_tools_ffi as ffi;
 use serde_json::Value;
@@ -10,6 +11,17 @@ use super::place::{PlaceSeam, Screen, State};
 use super::{parse_tree, KeyPress, Seam, Tree, WinInfo};
 
 pub struct QtSeam;
+
+impl QtSeam {
+    /// Save Diagnostics' window picture: [`Seam::grab`]'s grab (the debug frame hidden) kept in
+    /// memory, saved nowhere; None when the window is gone or the grab gives nothing. Main
+    /// thread; the picture may then go to any thread to be encoded (`QImage` is reentrant and
+    /// its sharing is counted atomically). Not a [`Seam`] call: the trait is built without Qt.
+    pub fn grab_image(&self, window: usize) -> Option<QImage> {
+        let image = ffi::grab_window_image(window);
+        (!image.is_null()).then_some(image)
+    }
+}
 
 /// The titles of the shown windows with unsaved edits (`program.exit`); main thread.
 pub fn unsaved_windows() -> Vec<String> {

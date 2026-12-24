@@ -462,3 +462,32 @@ fn the_screens_are_listed_with_one_primary_and_a_gone_window_is_refused() {
         assert!(!set_window_state(0, 2), "no window at address 0");
     });
 }
+
+/// After-checkpoint question 27 a (01 S251): Save Diagnostics' window picture is taken on the
+/// Qt thread with the debug frame hidden, saved nowhere, and goes to another thread (this
+/// test's) to be read and encoded. Fails on the old code: `grab_window_image` did not exist
+/// (does not compile); the only grab saved its picture to a file on the Qt thread.
+#[test]
+fn a_window_picture_stays_in_memory_and_is_encoded_on_another_thread() {
+    use crate::pictures_ffi::{color_at_image, png_bytes, test_seams};
+
+    let image = with_app(|| {
+        assert_eq!(app_platform_name(), "offscreen", "refusing to go on");
+        let window = test_seams::window_new(40, 30, 0xFF33_6699, true);
+        assert_ne!(window, 0, "the off-screen test window");
+        let image = grab_window_image(window);
+        let frame = test_seams::window_frame_opacity(window);
+        test_seams::window_free(window);
+        assert!(
+            (frame - 0.7).abs() < 1e-9,
+            "the debug frame is shown again: {frame}"
+        );
+        assert!(grab_window_image(0).is_null(), "no window at address 0");
+        image
+    });
+    assert!(!image.is_null());
+    assert_eq!((image.width(), image.height()), (40, 30));
+    assert_eq!(color_at_image(&image, 5.0, 5.0), "#336699");
+    let png = png_bytes(&image).expect("the picture as PNG");
+    assert!(png.starts_with(b"\x89PNG\r\n\x1a\n"), "a PNG file");
+}
