@@ -93,12 +93,26 @@ fn computed_prefixes(masked: &str) -> Vec<(usize, String, bool)> {
     out
 }
 
+/// The calls that run an action by a literal id, with the argument that holds the id (0 is the
+/// first): `win.act("..")`, a window's own `_win._act("..")`, `runAction("..")`,
+/// `Commands.runOwn(owner, "..")`, `WindowActions.act(owner, runs, "..")`, `_do("..")`.
+const ACTION_CALLS: [(&str, usize); 6] = [
+    ("act", 0),
+    ("_act", 0),
+    ("runAction", 0),
+    ("runOwn", 1),
+    ("WindowActions.act", 2),
+    ("_do", 0),
+];
+
 /// What a program source runs by a literal id, with the line: `act("..")`, `runOwn(owner, "..")`,
 /// and (given `own_prefixes`, the window prefixes such as `deviceMap.`) a whole literal that starts
 /// with one.
 fn used_ids(masked: &str, own_prefixes: &[String]) -> Vec<(usize, String)> {
-    let mut out = call_literals(masked, "act", 0);
-    out.extend(call_literals(masked, "runOwn", 1));
+    let mut out: Vec<(usize, String)> = ACTION_CALLS
+        .iter()
+        .flat_map(|&(name, n)| call_literals(masked, name, n))
+        .collect();
     for (line, lit) in literals(masked) {
         if own_prefixes.iter().any(|p| lit.starts_with(p.as_str())) {
             out.push((line, lit));
@@ -389,6 +403,22 @@ mod fixtures {
         assert_eq!(
             bad,
             vec![("qml/A.qml:1".to_owned(), "libary.tab.".to_owned())]
+        );
+    }
+
+    /// Fails on the old reader: `_win._act(`, `runAction(` and `WindowActions.act(` were never
+    /// read, so ids in those forms were never checked. `xact(` is not `act(` and stays unread.
+    #[test]
+    fn the_underscore_and_runaction_forms_are_read() {
+        let text = "Item { a: _win._act(\"screenSaver.typo\")\n b: runAction(\"a.typo\")\n c: WindowActions.act(own, runs, \"b.typo\")\n d: xact(\"c.typo\") }";
+        let found = used_ids(&mask_comments(text), &[]);
+        assert_eq!(
+            found,
+            vec![
+                (1, "screenSaver.typo".to_owned()),
+                (2, "a.typo".to_owned()),
+                (3, "b.typo".to_owned()),
+            ]
         );
     }
 

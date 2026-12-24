@@ -121,8 +121,10 @@ pub fn call_literals(masked: &str, name: &str, n: usize) -> Vec<(usize, String)>
     while let Some(p) = masked[from..].find(&call) {
         let at = from + p;
         from = at + call.len();
+        // `xact(` and `_act(` are not `act(`. A name that starts with `_` (`_act`) may follow `_`.
         let before = masked[..at].chars().next_back();
-        if before.is_some_and(|c| c.is_alphanumeric() || c == '_') {
+        let joins = |c: char| c.is_alphanumeric() || (c == '_' && !name.starts_with('_'));
+        if before.is_some_and(joins) {
             continue;
         }
         let mut i = from;
