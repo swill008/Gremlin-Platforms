@@ -16,8 +16,13 @@ use super::FlowEditor;
 
 /// Every drawn item's drawn place, by the chart last made.
 fn drawn_all(ed: &FlowEditor) -> HashMap<String, Place> {
-    ed.with_chart(|c| c.items.iter().map(|(id, at, _)| (id.clone(), *at)).collect())
-        .unwrap()
+    ed.with_chart(|c| {
+        c.items
+            .iter()
+            .map(|(id, at, _)| (id.clone(), *at))
+            .collect()
+    })
+    .unwrap()
 }
 
 fn frames(ed: &FlowEditor) -> Vec<Frame> {
@@ -49,7 +54,11 @@ fn a_carried_move_is_one_undo_step_that_moves_exactly_what_is_fully_inside() {
     let mut ed = editor(&env);
     let (id, (x, y, w, h)) = frame_round_button_1(&mut ed);
     assert_eq!(ed.undo_text(), "Undo Insert Frame");
-    assert_eq!(ed.selection().frames, [id.clone()], "a new frame is selected");
+    assert_eq!(
+        ed.selection().frames,
+        std::slice::from_ref(&id),
+        "a new frame is selected"
+    );
     let before = drawn_all(&ed);
     let inside = ["s1", "s1/mode", "t1"];
     assert_eq!(ed.move_frame(&id, x + 300, y + 500, false), "");
@@ -101,10 +110,16 @@ fn deleting_a_frame_keeps_what_was_inside() {
     assert_eq!(ed.undo_text(), "Undo Rename frame Throttle");
     let before = drawn_all(&ed);
     assert_eq!(ed.select_box("t1", false), "");
-    assert!(ed.selection().frames.is_empty(), "a box selection has no frame");
+    assert!(
+        ed.selection().frames.is_empty(),
+        "a box selection has no frame"
+    );
     assert_eq!(ed.select_frame(&id, false), "");
     assert!(ed.selection().boxes.is_empty(), "a frame is selected alone");
-    assert_eq!(parsed(&ed.selection_json())["frames"], serde_json::json!([id]));
+    assert_eq!(
+        parsed(&ed.selection_json())["frames"],
+        serde_json::json!([id])
+    );
     assert_eq!(ed.delete_selection(), "");
     assert_eq!(ed.undo_text(), "Undo Delete frame Throttle");
     assert!(frames(&ed).is_empty());
@@ -150,7 +165,10 @@ fn the_chart_lists_the_frames_and_holds_them() {
     let frame = &chart["frames"][0];
     assert_eq!(frame["id"], id.as_str());
     assert_eq!(frame["label"], "Frame");
-    assert_eq!(frame["rect"], serde_json::json!({"x": x, "y": y, "w": w, "h": h}));
+    assert_eq!(
+        frame["rect"],
+        serde_json::json!({"x": x, "y": y, "w": w, "h": h})
+    );
     let inside: Vec<&str> = frame["inside"]
         .as_array()
         .unwrap()
@@ -158,7 +176,10 @@ fn the_chart_lists_the_frames_and_holds_them() {
         .filter_map(|v| v.as_str())
         .collect();
     assert!(inside.contains(&"s1") && inside.contains(&"s1/mode") && inside.contains(&"t1"));
-    assert!(!inside.contains(&"k1"), "a box partly inside is not carried");
+    assert!(
+        !inside.contains(&"k1"),
+        "a box partly inside is not carried"
+    );
     let far = parsed(&ed.add_frame(6000, 4000, 300, 200, "Far"));
     assert!(far["frame"].is_string());
     let bounds = &parsed(&ed.chart_json())["bounds"];
@@ -182,7 +203,10 @@ fn a_frame_carries_the_same_items_in_the_view_of_one_control() {
         .unwrap()
         .to_owned();
     assert_eq!(ed.show_control(STICK, "button 1", ""), "");
-    assert!(!drawn_all(&ed).contains_key("rc1"), "the view doesn't draw the X Axis binding");
+    assert!(
+        !drawn_all(&ed).contains_key("rc1"),
+        "the view doesn't draw the X Axis binding"
+    );
     assert_eq!(ed.move_frame(&id, x + 100, y + 700, false), "");
     assert_eq!(ed.show_everything(), "");
     assert_eq!(

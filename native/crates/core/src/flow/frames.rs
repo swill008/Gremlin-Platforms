@@ -123,7 +123,9 @@ pub(crate) fn frames_of<'a>(sections: impl Iterator<Item = &'a Element>) -> Vec<
     {
         let number = |name: &str| node.attribute(name)?.trim().parse::<i32>().ok();
         let (Some(id), Some(x), Some(y), Some(width), Some(height)) = (
-            node.attribute("id").map(str::trim).filter(|id| !id.is_empty()),
+            node.attribute("id")
+                .map(str::trim)
+                .filter(|id| !id.is_empty()),
             number("x"),
             number("y"),
             number("width"),

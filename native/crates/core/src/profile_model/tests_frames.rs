@@ -45,7 +45,10 @@ fn a_frame_round_trips_through_save_and_load() {
     });
     let frame = m.frame(&id).cloned().unwrap();
     // Drawn up and left: the corners in any order make the same rectangle.
-    assert_eq!((frame.x, frame.y, frame.width, frame.height), (20, 40, 380, 260));
+    assert_eq!(
+        (frame.x, frame.y, frame.width, frame.height),
+        (20, 40, 380, 260)
+    );
     let text = m.xml_text();
     assert!(
         text.contains(&format!(
@@ -64,8 +67,12 @@ fn a_frame_round_trips_through_save_and_load() {
 fn a_new_frame_is_numbered_and_never_smaller_than_a_box() {
     let mut m = model();
     let first = step(&mut m, "Insert Frame", |m| m.add_frame(0, 0, 0, 0, None));
-    let second = step(&mut m, "Insert Frame", |m| m.add_frame(0, 0, 500, 400, Some("  ")));
-    let third = step(&mut m, "Insert Frame", |m| m.add_frame(0, 0, 500, 400, None));
+    let second = step(&mut m, "Insert Frame", |m| {
+        m.add_frame(0, 0, 500, 400, Some("  "))
+    });
+    let third = step(&mut m, "Insert Frame", |m| {
+        m.add_frame(0, 0, 500, 400, None)
+    });
     let label = |id: &str| m.frame(id).unwrap().label.clone();
     assert_eq!(
         [label(&first), label(&second), label(&third)],
@@ -80,11 +87,19 @@ fn a_new_frame_is_numbered_and_never_smaller_than_a_box() {
 #[test]
 fn each_frame_edit_is_one_undo_step() {
     let mut m = model();
-    let a = step(&mut m, "Insert Frame", |m| m.add_frame(0, 0, 300, 200, None));
-    let b = step(&mut m, "Insert Frame", |m| m.add_frame(500, 0, 300, 200, None));
+    let a = step(&mut m, "Insert Frame", |m| {
+        m.add_frame(0, 0, 300, 200, None)
+    });
+    let b = step(&mut m, "Insert Frame", |m| {
+        m.add_frame(500, 0, 300, 200, None)
+    });
     let start: Vec<Frame> = m.frames().to_vec();
-    step(&mut m, "Move Frame", |m| m.set_frame_rect(&a, 40, 60, 300, 200));
-    step(&mut m, "Resize Frame", |m| m.set_frame_rect(&a, 40, 60, 600, 420));
+    step(&mut m, "Move Frame", |m| {
+        m.set_frame_rect(&a, 40, 60, 300, 200)
+    });
+    step(&mut m, "Resize Frame", |m| {
+        m.set_frame_rect(&a, 40, 60, 600, 420)
+    });
     step(&mut m, "Rename Frame", |m| m.rename_frame(&a, "Throttle"));
     step(&mut m, "Delete Frame", |m| m.delete_frame(&a));
     assert_eq!(m.frames().len(), 1);
@@ -95,12 +110,22 @@ fn each_frame_edit_is_one_undo_step() {
         assert_eq!(m.binding_undo_label().as_deref(), Some(label));
     }
     assert_eq!(m.frame(&a).map(|f| f.label.as_str()), Some("Frame"));
-    assert_eq!(m.frames(), start.as_slice(), "the deleted frame came back first");
+    assert_eq!(
+        m.frames(),
+        start.as_slice(),
+        "the deleted frame came back first"
+    );
     for _ in 0..4 {
         assert_eq!(m.binding_redo(), Ok(Some(UndoOutcome::Model)));
     }
-    assert_eq!(m.frames().iter().map(|f| f.id.as_str()).collect::<Vec<_>>(), [b.as_str()]);
-    assert_eq!(m.rename_frame(&b, " "), Err(Refusal(super::frames::EMPTY_LABEL.to_owned())));
+    assert_eq!(
+        m.frames().iter().map(|f| f.id.as_str()).collect::<Vec<_>>(),
+        [b.as_str()]
+    );
+    assert_eq!(
+        m.rename_frame(&b, " "),
+        Err(Refusal(super::frames::EMPTY_LABEL.to_owned()))
+    );
     assert!(m.delete_frame("nope").is_err());
 }
 
@@ -110,8 +135,12 @@ fn each_frame_edit_is_one_undo_step() {
 fn frame_edits_work_while_the_profile_is_running() {
     let mut m = model();
     m.set_edit_lock(Some(Box::new(|| true)));
-    let id = step(&mut m, "Insert Frame", |m| m.add_frame(0, 0, 300, 200, None));
-    step(&mut m, "Move Frame", |m| m.set_frame_rect(&id, 10, 10, 300, 200));
+    let id = step(&mut m, "Insert Frame", |m| {
+        m.add_frame(0, 0, 300, 200, None)
+    });
+    step(&mut m, "Move Frame", |m| {
+        m.set_frame_rect(&id, 10, 10, 300, 200)
+    });
     assert_eq!(m.binding_undo(), Ok(Some(UndoOutcome::Model)));
     assert_eq!(m.frame(&id).map(|f| (f.x, f.y)), Some((0, 0)));
     assert_eq!(
@@ -126,7 +155,9 @@ fn frame_edits_work_while_the_profile_is_running() {
 fn history_diff_and_the_recovery_compare_skip_a_frame_change() {
     let mut m = model();
     let before = m.xml_text();
-    let id = step(&mut m, "Insert Frame", |m| m.add_frame(0, 0, 300, 200, None));
+    let id = step(&mut m, "Insert Frame", |m| {
+        m.add_frame(0, 0, 300, 200, None)
+    });
     let added = m.xml_text();
     step(&mut m, "Rename Frame", |m| m.rename_frame(&id, "Throttle"));
     let renamed = m.xml_text();
@@ -135,9 +166,16 @@ fn history_diff_and_the_recovery_compare_skip_a_frame_change() {
     for (a, b) in [(&before, &added), (&added, &renamed), (&renamed, &deleted)] {
         assert_ne!(a, b);
         assert!(crate::history_profile::only_places_changed(Some(a), b));
-        assert_eq!(crate::flow::strip_places_text(a), crate::flow::strip_places_text(b));
+        assert_eq!(
+            crate::flow::strip_places_text(a),
+            crate::flow::strip_places_text(b)
+        );
         let diff = crate::profile_diff::diff_texts(a, b).unwrap();
-        assert!(diff.differences_json().is_empty(), "{:?}", diff.differences_json());
+        assert!(
+            diff.differences_json().is_empty(),
+            "{:?}",
+            diff.differences_json()
+        );
     }
 }
 

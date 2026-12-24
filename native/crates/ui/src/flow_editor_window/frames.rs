@@ -34,7 +34,7 @@ fn carried_items<'a>(
     })
 }
 
-/// The chart JSON's `frames` (hooked into `chart::build`): each frame's `id`, `label`,
+/// The chart JSON's `frames` (hooked into `chart::build_with`): each frame's `id`, `label`,
 /// `rect {x, y, w, h}` (a world rectangle) and `inside`, the ids of the drawn items a drag would
 /// carry now, with the gates of a carried control box (they move with it), for the drag's
 /// picture. Drawn in this order, behind every box and connection.
@@ -69,7 +69,7 @@ pub(super) fn chart_frames(frames: &[Frame], items: &[(String, Place, Size)]) ->
 }
 
 /// `bounds` (x, y, w, h) grown to hold every frame: the canvas grows to wherever its frames are
-/// too (hooked into `chart::build`).
+/// too (hooked into `chart::build_with`).
 pub(super) fn grow_bounds(bounds: (i32, i32, i32, i32), frames: &[Frame]) -> (i32, i32, i32, i32) {
     let (mut left, mut top) = (bounds.0, bounds.1);
     let (mut right, mut bottom) = (bounds.0 + bounds.2, bounds.1 + bounds.3);
@@ -97,7 +97,7 @@ impl FlowEditor {
             return self.with_chart(f);
         }
         let known = self.known();
-        self.read(|m| f(&chart::build(m, &known, &View::Everything, "")))
+        self.read(|m| f(&chart::build_with(m, &known, &View::Everything, "", None)))
     }
 
     /// The frame's label for a step name; "" when there is none.

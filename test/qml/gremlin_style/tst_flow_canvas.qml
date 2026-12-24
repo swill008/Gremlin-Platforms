@@ -587,8 +587,11 @@ TestCase {
         var chip = find("flowInheritedChip", items)
         compare(chip.x, 24)
         compare(chip.y, 440)
-        // The world's first child draws the items (a layer under them goes first).
-        verify(find("flowCanvasWorld").children[0] === items)
+        // The world's first child is the labelled frames' layer (D-16-FRAMES, drawn under
+        // every item); the second draws the items.
+        var world = find("flowCanvasWorld")
+        compare(world.children[0].objectName, "flowFrames")
+        verify(world.children[1] === items)
     }
 
     // 16 S69 (D-16-NO-BANDS question 3, the approved picture 1): with two or more

@@ -72,6 +72,10 @@ TestCase {
                 property bool canUndo: false
                 property bool canRedo: false
                 property bool followPresses: false
+                // What FlowMenuBar.qml reads since the split menus (Save as Flow…, Fade Highlights).
+                property string saveFlowReason: ""
+                property bool fadeHighlights: false
+                property bool insertOpen: false
                 signal found()
                 function checkConnection(from, point, to) { return "" }
                 function checkInsert(name, onto) { return "" }
