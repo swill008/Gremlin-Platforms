@@ -11,27 +11,28 @@
 //! comes through [`EditEnv`]. The old program's History is not written by these edits (its
 //! `binding_edit` makes no History note), so there is no History hook.
 //!
-//! A [`RowRef`] is a Search result row; actions are found by their id in the profile's
-//! library (the old program held the action objects, which the library's ids stand for).
+//! A [`RowRef`] is a Search result row; boxes are found by their id in the profile's library,
+//! reached from the row's binding start through its connections (16 S2).
 //!
-//! The old program kept action objects, the library keeps ids and data. Two things its objects
-//! do are kept here by small registries, per profile: an action released from the library
-//! stays editable (an Undo of a removed action can reach its parent after the parent's
-//! binding was removed), and a Map to vJoy keeps the settings of a type it was changed away
-//! from (a button's "inverted" survives a trip through an axis). Both live as long as the
-//! program runs, as the old objects lived as long as a record holds them. Both are keyed by
-//! the model's object generation of the action, so an action replaced by another object (a
-//! History restore, an import, a different-type replace) starts with nothing.
+//! Removing deletes the row's box and its connections; the boxes after it stay (16 S9), unless
+//! the row is the only box its start connects to, when the whole binding goes, the start and the
+//! boxes only it reaches (04 S71, as the Device Bindings page's delete does). An edit returns an
+//! [`Undo`] that puts the input back as it was (the snapshot of its start and boxes, `put_input`).
+//! One thing the old objects did is kept here by a small registry, per profile: a Map to vJoy
+//! keeps the settings of a type it was changed away from (a button's "inverted" survives a trip
+//! through an axis). It lives as long as the program runs, keyed by the model's object generation
+//! of the box, so a box replaced by another object (a History restore, an import, a
+//! different-type replace) starts with nothing.
 
 use std::collections::{HashMap, HashSet};
 use std::fmt;
 use std::sync::{LazyLock, Mutex};
 
 use crate::event::InputType;
-use crate::profile_model::{actions, normalize_uuid, InputKey, ProfileModel};
+use crate::flow::{settings_of, FlowGraph};
+use crate::profile_model::{actions, normalize_uuid, InputKey, InputSnapshot, ProfileModel};
 use crate::profile_xml::{Binding, Element, Node};
 
-const ROOT: &str = "root";
 const VJOY: &str = "map-to-vjoy";
 
 /// What a reference points at, each part as text.
@@ -181,7 +182,10 @@ pub struct RowRef {
     pub inherited_from: String,
     pub input_type: Option<InputType>,
     pub input_id: InputId,
+    /// The binding start's place among its input's starts, from 0 (`BindingId.n - 1`).
     pub binding_index: usize,
+    /// The box ids from the start to the row's box, in the order a press reaches them. The names
+    /// Search shows for the same route (`Usage.path`) find the box too.
     pub path: Vec<String>,
     pub action_tag: String,
     /// Tells two actions of the same name apart.
@@ -233,17 +237,11 @@ pub struct Undo {
     /// `describe()` of the edited binding.
     pub text: String,
     key: InputKey,
-    binding: Option<Binding>,
-    parent: String,
-    selector: String,
-    index: usize,
-    /// The removed action, or the Map to vJoy that was changed.
+    /// The removed box, or the Map to vJoy that was changed.
     pub action: String,
-    /// Library entries the removal released, and the library's order before.
-    released: Vec<Element>,
-    copied: HashMap<String, String>,
-    order: Vec<String>,
-    /// The Map to vJoy as it was before the change.
+    /// The input with its starts and boxes as they were before a removal.
+    before_input: Option<InputSnapshot>,
+    /// The box's settings as they were before a change.
     before: Option<Element>,
     pub done: bool,
 }
@@ -254,14 +252,8 @@ impl Undo {
             kind,
             text,
             key,
-            binding: None,
-            parent: String::new(),
-            selector: String::new(),
-            index: 0,
             action: String::new(),
-            released: Vec::new(),
-            copied: HashMap::new(),
-            order: Vec::new(),
+            before_input: None,
             before: None,
             done: false,
         }
@@ -270,14 +262,10 @@ impl Undo {
 
 // --- what the old objects kept ----------------------------------------------------
 
-/// Actions released from a profile's library, as the last record that released them saw
-/// them, by (profile id, action id, object generation); an Undo edits them, and the restore puts them back.
+/// The settings of each type a Map to vJoy was changed away from, by (profile id, box id,
+/// object generation): a box replaced by another object starts from the defaults.
 type ObjectKey = (u64, String, u64);
 
-static DETACHED: LazyLock<Mutex<HashMap<ObjectKey, Element>>> = LazyLock::new(Mutex::default);
-
-/// The settings of each type a Map to vJoy was changed away from, by (profile id, action id,
-/// object generation): an action replaced by another object starts from the defaults.
 static HIDDEN: LazyLock<Mutex<HashMap<ObjectKey, Hidden>>> = LazyLock::new(Mutex::default);
 
 #[derive(Clone)]
@@ -316,62 +304,6 @@ fn check_editable(row: &RowRef, env: &dyn EditEnv) -> Result<(), EditError> {
     Ok(())
 }
 
-/// The ids and containers directly inside an action: `(child id, its container's tag)`, in
-/// the order the editors list them.
-fn children_of(action: &Element) -> Vec<(String, String)> {
-    let mut out = Vec::new();
-    for container in action.elements() {
-        if container.tag == "property" || !actions::is_container(container) {
-            continue;
-        }
-        for entry in container.elements() {
-            if let Some(text) = entry.text() {
-                out.push((text.trim().to_owned(), container.tag.clone()));
-            }
-        }
-    }
-    out
-}
-
-/// One action found by the walk: `(id, parent id, its container, path)`.
-type Found = (String, Option<String>, String, Vec<String>);
-
-/// Every action and everything inside it, depth first, as the usages owner walks (the
-/// root's name is not in its children's paths).
-struct Walk<'a> {
-    model: &'a ProfileModel,
-    env: &'a dyn EditEnv,
-    seen: HashSet<String>,
-    out: Vec<Found>,
-}
-
-impl Walk<'_> {
-    fn visit(&mut self, id: &str, parent: Option<&str>, selector: &str, above: &[String]) {
-        let Some(action) = self.model.action(id) else {
-            return;
-        };
-        if !self.seen.insert(id.to_owned()) {
-            return;
-        }
-        let mut here = above.to_vec();
-        here.push(self.env.action_label(action));
-        self.out.push((
-            id.to_owned(),
-            parent.map(str::to_owned),
-            selector.to_owned(),
-            here.clone(),
-        ));
-        let below: &[String] = if action.attribute("type") == Some(ROOT) {
-            above
-        } else {
-            &here
-        };
-        for (child, sel) in children_of(action) {
-            self.visit(&child, Some(id), &sel, below);
-        }
-    }
-}
-
 fn item_of(model: &ProfileModel, row: &RowRef) -> Result<InputKey, String> {
     let guid = normalize_uuid(&row.device_guid);
     let mode = row.mode_of();
@@ -390,15 +322,48 @@ fn item_of(model: &ProfileModel, row: &RowRef) -> Result<InputKey, String> {
     Err(String::new())
 }
 
-/// What the lookup found: the input, the binding's index and its root, the action, its
-/// parent (None: the action is the root) and the parent's container.
+/// One box found by the walk of a start: its id and the route to it, as ids and as names.
+struct Found {
+    id: String,
+    route: Vec<String>,
+    names: Vec<String>,
+}
+
+/// What the lookup found: the input, the start, the box.
 struct Located {
     key: InputKey,
-    index: usize,
-    binding: Binding,
+    start: Binding,
     action: String,
-    parent: Option<String>,
-    selector: String,
+}
+
+/// Every box the start reaches, each once (06 S200), in reach order, with the route a press first
+/// takes to it.
+fn walk(model: &ProfileModel, env: &dyn EditEnv, graph: &FlowGraph, start: &Binding) -> Vec<Found> {
+    let mut seen: HashSet<String> = HashSet::new();
+    let mut out = Vec::new();
+    let mut stack: Vec<(String, Vec<String>, Vec<String>)> = start
+        .connections
+        .iter()
+        .rev()
+        .map(|c| (c.to.clone(), Vec::new(), Vec::new()))
+        .collect();
+    while let Some((id, above, above_names)) = stack.pop() {
+        let Some(action) = model.action(&id) else {
+            continue;
+        };
+        if !seen.insert(id.clone()) {
+            continue;
+        }
+        let mut route = above;
+        route.push(id.clone());
+        let mut names = above_names;
+        names.push(env.action_label(action));
+        for connection in graph.outs(&id).into_iter().rev() {
+            stack.push((connection.to.clone(), route.clone(), names.clone()));
+        }
+        out.push(Found { id, route, names });
+    }
+    out
 }
 
 fn locate(model: &ProfileModel, env: &dyn EditEnv, row: &RowRef) -> Result<Located, EditError> {
@@ -410,45 +375,37 @@ fn locate(model: &ProfileModel, env: &dyn EditEnv, row: &RowRef) -> Result<Locat
     };
     let key = item_of(model, row).map_err(|_| gone())?;
     let input = model.input(&key).ok_or_else(gone)?;
-    let Some(binding) = input.bindings.get(row.binding_index) else {
+    let Some(start) = input.bindings.get(row.binding_index) else {
         return Err(gone());
     };
-    let mut walker = Walk {
-        model,
-        env,
-        seen: HashSet::new(),
-        out: Vec::new(),
-    };
-    walker.visit(&binding.root_action, None, "", &[]);
-    let all = walker.out;
+    let graph = FlowGraph::of(model.document());
+    let all = walk(model, env, &graph, start);
     let found: Vec<&Found> = all
         .iter()
-        .filter(|(id, _, _, here)| {
+        .filter(|f| {
             let tag = model
-                .action(id)
+                .action(&f.id)
                 .and_then(|a| a.attribute("type"))
                 .unwrap_or_default();
-            tag == row.action_tag && (row.path.is_empty() || *here == row.path)
+            tag == row.action_tag
+                && (row.path.is_empty() || f.route == row.path || f.names == row.path)
         })
         .collect();
     if found.is_empty() {
         return Err(gone());
     }
-    let exact = found.iter().find(|(id, _, _, _)| {
-        let Some(action) = model.action(id) else {
+    let exact = found.iter().find(|f| {
+        let Some(action) = model.action(&f.id) else {
             return false;
         };
         (!row.target_keys.is_empty() && env.targets(action) == row.target_keys)
             || (!row.file.is_empty() && file_of(action).as_deref() == Some(row.file.as_str()))
     });
-    let (id, parent, selector, _) = exact.copied().unwrap_or(found[0]);
+    let chosen = exact.copied().unwrap_or(found[0]);
     Ok(Located {
         key,
-        index: row.binding_index,
-        binding: binding.clone(),
-        action: id.clone(),
-        parent: parent.clone(),
-        selector: selector.clone(),
+        start: start.clone(),
+        action: chosen.id.clone(),
     })
 }
 
@@ -508,14 +465,16 @@ pub fn device_name(guid: &str, model: Option<&ProfileModel>, env: &dyn EditEnv) 
 /// 'the Map to vJoy binding from Z Axis of HID Remapper 2DGG (Default mode)', for the
 /// Remove question and the Undo text.
 pub fn describe(row: &RowRef, model: Option<&ProfileModel>, env: &dyn EditEnv) -> String {
-    let action = [
-        row.action_name.as_str(),
-        row.path.last().map_or("", String::as_str),
-        row.action_tag.as_str(),
-    ]
-    .into_iter()
-    .find(|text| !text.is_empty())
-    .unwrap_or("action");
+    // The path holds box ids now, so the name comes from the kind (the name the path ended with).
+    let shown = if row.action_tag.is_empty() {
+        String::new()
+    } else {
+        crate::action_registry::shown_name(&row.action_tag)
+    };
+    let action = [row.action_name.as_str(), shown.as_str()]
+        .into_iter()
+        .find(|text| !text.is_empty())
+        .unwrap_or("action");
     let mut label = row.input_label.clone();
     if label.is_empty() {
         label = match row.input_type {
@@ -542,55 +501,10 @@ fn changed(model: &mut ProfileModel, env: &dyn EditEnv) {
     env.actions_changed();
 }
 
-/// `library.release(roots)`, noting what left and the order before, so undo puts each entry
-/// back in its place.
-fn release(model: &mut ProfileModel, roots: &[String], record: &mut Undo) {
-    let id_of = |e: &Element| e.attribute("id").unwrap_or_default().to_owned();
-    let before = model.entries();
-    record.order = before.iter().map(id_of).collect();
-    let copied = model.copy_marks();
-    model.release(roots);
-    let after: HashSet<String> = model.entries().iter().map(id_of).collect();
-    record.released = before
-        .into_iter()
-        .filter(|e| !after.contains(&id_of(e)))
-        .collect();
-    let gone: HashSet<String> = record.released.iter().map(id_of).collect();
-    let mut detached = locked(&DETACHED);
-    for e in &record.released {
-        let id = id_of(e);
-        detached.insert(
-            (model.id(), id.clone(), model.object_generation(&id)),
-            e.clone(),
-        );
-    }
-    drop(detached);
-    record.copied = copied
-        .into_iter()
-        .filter(|(k, _)| gone.contains(k))
-        .collect();
-}
-
-fn restore_library(model: &mut ProfileModel, record: &Undo) {
-    let mut detached = locked(&DETACHED);
-    let released: Vec<Element> = record
-        .released
-        .iter()
-        .map(|e| {
-            let id = e.attribute("id").unwrap_or_default().to_owned();
-            detached
-                .remove(&(model.id(), id.clone(), model.object_generation(&id)))
-                .unwrap_or_else(|| e.clone())
-        })
-        .collect();
-    drop(detached);
-    model.put_back(&released, &record.order);
-    model.put_copy_marks(record.copied.clone());
-}
-
-/// Removes the row's action from its input and mode; when it is the binding's only action
-/// (or the row is the binding itself), the whole binding goes, as the Device Bindings
-/// page's delete does.
+/// Removes the row's box from its input and mode: the box and its connections go and the boxes
+/// after it stay (16 S9). When it is the only box its binding start connects to (or the row is the
+/// binding itself), the whole binding goes, as the Device Bindings page's delete does: the start
+/// and the boxes only it reaches (04 S71).
 ///
 /// # Errors
 /// The row is a Device Library one, the profile runs, or the binding is no longer there.
@@ -602,44 +516,27 @@ pub fn remove_binding(
     check_editable(row, env)?;
     let at = locate(model, env, row)?;
     let text = describe(row, Some(model), env);
-    let root = at.binding.root_action.clone();
-    let only_child = || {
-        model.action(&root).is_some_and(|r| {
-            let kids = children_of(r);
-            kids.len() == 1 && kids[0].0 == at.action
-        })
-    };
-    let whole = match &at.parent {
-        None => true,
-        Some(parent) => *parent == root && only_child(),
-    };
-    let record = if whole {
-        let mut record = Undo::new(UndoKind::RemoveBinding, text, at.key.clone());
-        record.index = at.index;
-        record.binding = Some(at.binding.clone());
+    let whole = at.start.connections.len() == 1 && at.start.connections[0].to == at.action;
+    let mut record = Undo::new(
+        if whole {
+            UndoKind::RemoveBinding
+        } else {
+            UndoKind::RemoveAction
+        },
+        text,
+        at.key.clone(),
+    );
+    record.before_input = model.input_snapshot_keeping_empty(&at.key);
+    if whole {
         model
-            .remove_binding(&at.key, at.index)
-            .map_err(|e| model_error(&e))?;
-        release(model, std::slice::from_ref(&root), &mut record);
-        record
+            .remove_start(&at.start.id)
+            .map_err(|refused| EditError(refused.to_string()))?;
     } else {
-        let parent = at.parent.clone().unwrap_or_default();
-        let mut record = Undo::new(UndoKind::RemoveAction, text, at.key.clone());
-        let container = model.container(&parent, &at.selector).unwrap_or_default();
-        let index = container
-            .iter()
-            .position(|id| *id == at.action)
-            .unwrap_or_default();
-        record.parent = parent.clone();
-        record.selector = at.selector.clone();
-        record.index = index;
         record.action = at.action.clone();
         model
-            .remove_action(&parent, &at.selector, index)
-            .map_err(|e| model_error(&e))?;
-        release(model, std::slice::from_ref(&at.action), &mut record);
-        record
-    };
+            .delete_boxes(&[at.action.as_str()], &[])
+            .map_err(|refused| EditError(refused.to_string()))?;
+    }
     changed(model, env);
     Ok(record)
 }
@@ -714,8 +611,16 @@ pub fn link_file(
         at.key.clone(),
     );
     record.action = at.action.clone();
-    record.before = model.action(&at.action).cloned();
-    model.edit_action(&at.action, |action| set_property_text(action, name, path));
+    let mut settings = settings_of(
+        model
+            .action(&at.action)
+            .ok_or_else(|| EditError("That action is no longer in the profile.".to_owned()))?,
+    );
+    record.before = Some(settings.clone());
+    set_property_text(&mut settings, name, path);
+    model
+        .set_box_settings(&at.action, &settings)
+        .map_err(|refused| EditError(refused.to_string()))?;
     changed(model, env);
     Ok(record)
 }
@@ -837,52 +742,29 @@ pub fn change_vjoy_target(
         at.key.clone(),
     );
     record.action = at.action.clone();
-    record.before = model.action(&at.action).cloned();
+    let mut settings = settings_of(
+        model
+            .action(&at.action)
+            .ok_or_else(|| EditError("That action is no longer in the profile.".to_owned()))?,
+    );
+    record.before = Some(settings.clone());
     let key = (
         model.id(),
         at.action.clone(),
         model.object_generation(&at.action),
     );
     let mut hidden = locked(&HIDDEN).get(&key).cloned().unwrap_or_default();
-    model.edit_action(&at.action, |action| {
-        set_vjoy_target(action, vjoy_id, input_type, control_id, &mut hidden);
-    });
+    set_vjoy_target(&mut settings, vjoy_id, input_type, control_id, &mut hidden);
+    model
+        .set_box_settings(&at.action, &settings)
+        .map_err(|refused| EditError(refused.to_string()))?;
     locked(&HIDDEN).insert(key, hidden);
     changed(model, env);
     Ok(record)
 }
 
-/// `parent.insert_action(child, selector, Prepend, index)` on an action held outside the
-/// library (the end when `index` is past the container's last entry).
-fn insert_entry(
-    parent: &mut Element,
-    selector: &str,
-    index: usize,
-    child: &str,
-) -> Result<(), EditError> {
-    let Some(container) = actions::container_mut(parent, selector) else {
-        return fail(format!("no container '{selector}'"));
-    };
-    let places: Vec<usize> = container
-        .children
-        .iter()
-        .enumerate()
-        .filter(|(_, n)| matches!(n, Node::Element(_)))
-        .map(|(i, _)| i)
-        .collect();
-    let at = places
-        .get(index)
-        .copied()
-        .unwrap_or(container.children.len());
-    container
-        .children
-        .insert(at, Node::Element(Element::with_text("action-id", child)));
-    container.children.retain(|n| matches!(n, Node::Element(_)));
-    Ok(())
-}
-
-/// Puts the edit back exactly: the same actions (same ids) in the same places, the library
-/// in its order. Each record undoes once.
+/// Puts the edit back exactly: a removal puts the input back with its starts and boxes as they
+/// were (`put_input`), a change puts the box's settings back. Each record undoes once.
 ///
 /// # Errors
 /// The record was already undone, the profile runs, or the place it came from is gone.
@@ -900,47 +782,15 @@ pub fn undo(
     match record.kind {
         UndoKind::Target => {
             if let Some(before) = record.before.clone() {
-                model.edit_action(&record.action, |action| *action = before);
+                model
+                    .set_box_settings(&record.action, &before)
+                    .map_err(|refused| EditError(refused.to_string()))?;
             }
         }
-        UndoKind::RemoveBinding => {
-            if let Some(binding) = record.binding.clone() {
-                model
-                    .insert_binding(&record.key, record.index, binding)
-                    .map_err(|e| model_error(&e))?;
-            }
-            restore_library(model, record);
-        }
-        UndoKind::RemoveAction => {
-            if let Some(len) = model
-                .container(&record.parent, &record.selector)
-                .map(|c| c.len())
-            {
-                restore_library(model, record);
-                let at = record.index.min(len);
-                let place = (at < len).then_some(at);
-                model
-                    .insert_action(&record.parent, &record.selector, place, &record.action)
-                    .map_err(|e| model_error(&e))?;
-            } else {
-                // The parent's binding was removed since: the old program edited the parent where it
-                // is held; here that is the detached copy.
-                let key = (
-                    model.id(),
-                    record.parent.clone(),
-                    model.object_generation(&record.parent),
-                );
-                let mut detached = locked(&DETACHED);
-                let Some(parent) = detached.get_mut(&key) else {
-                    return fail(format!(
-                        "{}: no container '{}'",
-                        record.parent, record.selector
-                    ));
-                };
-                insert_entry(parent, &record.selector, record.index, &record.action)?;
-                drop(detached);
-                restore_library(model, record);
-            }
+        UndoKind::RemoveBinding | UndoKind::RemoveAction => {
+            model
+                .put_input(&record.key, record.before_input.as_ref(), false)
+                .map_err(|e| model_error(&e))?;
         }
     }
     record.done = true;
