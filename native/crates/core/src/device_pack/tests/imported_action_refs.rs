@@ -845,6 +845,30 @@ fn a_logical_input_of_a_kind_that_is_not_one_is_named() {
     }
 }
 
+/// V2b (the lead: "A Logical reference with NO type is named in the C4 sentence ... instead of
+/// being neither added nor named"): L3's Condition and Macro step with their type taken out.
+/// Fails on the old code: the report said only "Default: 1 action from the file.".
+#[test]
+fn a_logical_input_with_no_type_is_named() {
+    let knob =
+        r#"<property type=\"input_type\"><name>input-type</name><value>knob</value></property>"#;
+    for (wires, form) in [(L3_CONDITION, "Condition"), (L3_MACRO, "Macro step")] {
+        assert!(wires.contains(knob), "{form}: the fixture names its type");
+        let wires: Value = serde_json::from_str(&wires.replace(knob, "")).unwrap();
+        let world = World::default();
+        let mut sel = selection(&["wire:Default"]);
+        sel.create_logical = true;
+        let out = import(&world, &file(&wires, &[]), &sel, &mut empty_profile());
+        says(
+            &out,
+            "These actions use Logical Device inputs of a type the Logical Device doesn't \
+             have, so they do nothing until you choose another input: Input 7.",
+        );
+        assert!(!out.report.contains("Added to"), "{form}: {}", out.report);
+        assert!(world.is_empty(), "{form}");
+    }
+}
+
 /// C4 follow-up (the lead: "An LD reference of a real kind the LD has no controls of (key,
 /// mouse, virtual-button) gets the same C4 sentence and is left out, and the rest of the wires
 /// import goes on."). Fails on 2ed10b224: with Create missing on, the Logical Device refused to

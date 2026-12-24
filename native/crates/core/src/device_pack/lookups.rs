@@ -151,8 +151,9 @@ impl<'a> PackImport<'a> {
             || InputType::from_name(kind).is_ok_and(|t| self.world.logical_exists(t, number))
     }
 
-    /// C4 (Q3c): the Logical Device inputs the actions name by a kind that isn't one, or by a
-    /// real kind the Logical Device has no controls of ("key", "mouse", "virtual-button"), and
+    /// C4 (Q3c): the Logical Device inputs the actions name by a kind that isn't one, by no kind
+    /// at all ("Input 7"), or by a real kind the Logical Device has no controls of ("key",
+    /// "mouse", "virtual-button"), and
     /// that aren't here by their uid; each once, as the report names them ("Knob 7"). They can't
     /// be made, so the actions do nothing; the rest of the import goes on.
     pub(super) fn unknown_logical(&self, action_xml: &[String]) -> Vec<String> {
@@ -161,15 +162,18 @@ impl<'a> PackImport<'a> {
             let PackRef::Logical { uid, kind, number } = found else {
                 continue;
             };
-            if kind.is_empty()
-                || logical_kind(&kind).is_some()
-                || self.logical_is_here(&uid, &kind, number)
-            {
+            if logical_kind(&kind).is_some() || self.logical_is_here(&uid, &kind, number) {
                 continue;
             }
+            // A reference with no type at all is an input of no type: "Input 7".
+            let word = if kind.is_empty() {
+                "Input".to_owned()
+            } else {
+                capitalize(&kind)
+            };
             let shown = match number {
-                0 => format!("{} {uid}", capitalize(&kind)),
-                number => format!("{} {number}", capitalize(&kind)),
+                0 => format!("{word} {uid}"),
+                number => format!("{word} {number}"),
             };
             if !named.contains(&shown) {
                 named.push(shown);
