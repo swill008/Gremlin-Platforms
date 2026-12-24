@@ -604,3 +604,26 @@ fn the_control_api_s_page_calls_are_refused_with_the_same_sentence() {
     m.set_device(DEV, "Stick A");
     assert_eq!(m.layout_off_reason(), "");
 }
+
+/// Fails on the old code (`before_rebuild` asked `leaves` once per row, and the fake has no
+/// `leaves_of` counter to read there): the Output choices of a build come from ONE `leaves_of`
+/// call for every row, so the real profile walks its connections once, not once per row.
+#[test]
+fn a_build_asks_the_output_choices_in_one_leaves_call() {
+    let log: Log = Rc::new(RefCell::new(Vec::new()));
+    let mut m = ControlLayout::new(HardwarePage::new(HFake::new(&edits_setup(), log)));
+    m.set_device(DEV, "Stick A");
+    assert!(
+        m.page.store.ordered().len() >= 2,
+        "the scenario has several rows"
+    );
+    m.page.b.base.leaves_of_calls.set(0);
+    m.rebuild();
+    assert_eq!(
+        m.page.b.base.leaves_of_calls.get(),
+        1,
+        "one ask for every row's leaves"
+    );
+    m.rebuild();
+    assert_eq!(m.page.b.base.leaves_of_calls.get(), 2, "the next build asks afresh");
+}

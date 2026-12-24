@@ -9,6 +9,8 @@
 //! [`places`] takes places out before anything compares two copies (16 S97).
 
 pub mod graph;
+#[cfg(any(test, feature = "count-graph-builds"))]
+pub mod build_count; // ROWS-PERF-2: test-only counts of graph builds
 mod of_profile; // FlowGraph::of, the whole profile's graph (FORMAT, 16 S1, S2)
 pub mod places;
 pub mod xml;

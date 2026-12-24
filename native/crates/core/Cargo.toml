@@ -19,6 +19,9 @@ test-rules = []
 # owners. Release builds leave it out: without it the lock is the plain lock and nothing is
 # kept. A test build turns it on with `--features gremlin_core/lock-owners`.
 lock-owners = []
+# ROWS-PERF-2 (2026-12-24): test builds only. `flow::build_count` counts the graphs a thread
+# builds (`FlowGraph::of`, `SummaryView::of`), so a test can pin how many a rebuild makes.
+count-graph-builds = []
 
 [dependencies]
 time.workspace = true

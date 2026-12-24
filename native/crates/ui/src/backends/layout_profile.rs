@@ -12,7 +12,7 @@
 //! inside one step: [`ProfileAccess::edit_step`] runs it over [`ProfileEdits`] (`edits.rs`),
 //! then announces the change once the profile's lock is let go (R6). The rows' small paths and
 //! hover pictures come from `paths.rs`. This file only maps the page's key and answers onto
-//! them, and adds `input_scan` (`details_of`: one walk of the rows' inputs' uses).
+//! them, and adds `details_of` (one walk of the rows' inputs' uses).
 //!
 //! A keyboard key's id is the page's `key_id` (scan code, extended flag in bit 16); the
 //! profile holds `extended << 8 | scan code`, so the id is converted at this edge. Scan codes
@@ -135,7 +135,7 @@ fn output_device(found: &Ref) -> String {
     }
 }
 
-/// What an input's uses say of it (`input_scan`; the uses come from `item_usages_for`).
+/// What an input's uses say of it (`details_of`; the uses come from `item_usages_for`).
 fn scan_of(uses: impl Iterator<Item = Ref>) -> InputScan {
     let mut scan = InputScan::default();
     let mut texts: BTreeMap<usize, Vec<String>> = BTreeMap::new();
@@ -352,10 +352,10 @@ impl ProfileAccess for RustLayoutProfile {
         .unwrap_or_else(none)
     }
 
-    /// Every row's `input_scan` (what its bindings use and lack) and leaves under one lock: one
-    /// walk of the profile's uses
-    /// (`item_usages_for` over all the rows' inputs at once) and one [`SummaryView`] for the
-    /// leaves, so a build of the rows makes the profile's graph twice, not twice per row.
+    /// Every row's scan (what its bindings use and lack) and leaves under one lock: one walk of
+    /// the profile's uses (`item_usages_for` over all the rows' inputs at once) and one
+    /// [`SummaryView`] for the leaves, so a build of the rows makes the profile's graph twice,
+    /// not twice per row.
     fn details_of(
         &self,
         guid: &str,
@@ -371,9 +371,16 @@ impl ProfileAccess for RustLayoutProfile {
         let Some(program) = self.world.facts() else {
             return none();
         };
-        // The scans and the leaves ask the build's one set of answers (or one of their own).
-        let own = AskOnce::new(program.as_ref());
-        let facts = facts.unwrap_or(&own);
+        // The scans and the leaves ask the build's one set of answers (or one of their own,
+        // made only when the build passes none).
+        let own;
+        let facts: &dyn UsageFacts = match facts {
+            Some(facts) => facts,
+            None => {
+                own = AskOnce::new(program.as_ref());
+                &own
+            }
+        };
         self.run(|model| {
             let model = &*model;
             let items: Vec<Option<&Input>> = rows

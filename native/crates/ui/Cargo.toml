@@ -50,6 +50,8 @@ cxx-qt-lib = { workspace = true, optional = true }
 cxx-qt-build = { workspace = true, optional = true }
 
 [dev-dependencies]
+# ROWS-PERF-2: the rows' tests count the graphs a rebuild builds (`flow::build_count`).
+gremlin_core = { path = "../core", features = ["count-graph-builds"] }
 sha2.workspace = true
 # J2-W9B: the map store golden file lists pictures as a SHA-1 and replays hex bytes.
 # J2-W9A: the Modules page golden compares picture files by SHA-1.

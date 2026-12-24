@@ -11,6 +11,8 @@ impl FlowGraph {
     /// The graph of `profile`: each input's starts in file order, `n` from 1 (the
     /// `BindingId.n`), with their connections, and every box of the library.
     pub fn of(profile: &Profile) -> Self {
+        #[cfg(any(test, feature = "count-graph-builds"))]
+        super::build_count::graph_built();
         let starts = profile
             .inputs
             .iter()

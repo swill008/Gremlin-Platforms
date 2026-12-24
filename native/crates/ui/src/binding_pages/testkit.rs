@@ -114,6 +114,8 @@ pub(crate) struct FakePage {
     pub(crate) build_facts_calls: std::cell::Cell<usize>,
     /// How many times a build asked for its rows' scans and leaves (`details_of`).
     pub(crate) details_of_calls: std::cell::Cell<usize>,
+    /// How many times a build asked for its rows' leaves in one call (`leaves_of`).
+    pub(crate) leaves_of_calls: std::cell::Cell<usize>,
     pub(crate) scan_in_facts: RefCell<Vec<usize>>,
 }
 
@@ -194,6 +196,7 @@ impl FakePage {
             facts: None,
             build_facts_calls: std::cell::Cell::new(0),
             details_of_calls: std::cell::Cell::new(0),
+            leaves_of_calls: std::cell::Cell::new(0),
             scan_in_facts: RefCell::new(Vec::new()),
         }
     }
@@ -852,6 +855,10 @@ impl ProfileAccess for FakePage {
         real.and_then(|k| self.input_pos(k))
             .map(|at| Self::leaves_of(&self.inputs[at].seqs))
             .unwrap_or_default()
+    }
+    fn leaves_of(&self, reals: &[Option<InputKey>]) -> Vec<Vec<Leaf>> {
+        self.leaves_of_calls.set(self.leaves_of_calls.get() + 1);
+        reals.iter().map(|real| self.leaves(real.as_ref())).collect()
     }
     fn build_facts(
         &self,

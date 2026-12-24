@@ -102,6 +102,8 @@ pub struct SummaryView<'a> {
 
 impl<'a> SummaryView<'a> {
     pub fn of(profile: &'a Profile) -> Self {
+        #[cfg(any(test, feature = "count-graph-builds"))]
+        crate::flow::build_count::view_built();
         let mut boxes: HashMap<String, &'a Element> = HashMap::new();
         for element in &profile.library {
             let Some(id) = element.attribute("id") else {

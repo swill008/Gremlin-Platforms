@@ -14,6 +14,7 @@ use serde_json::{json, Value};
 use super::test_world::{repo_file, ScenarioFacts, TestWorld};
 use super::*;
 
+mod graph_builds;
 mod scan_count;
 mod steps;
 mod walk;

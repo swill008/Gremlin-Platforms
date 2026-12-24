@@ -43,7 +43,7 @@ fn profile_text(bindings: usize) -> String {
 }
 
 /// `scan_counts_uses_over_connections`: one use per box the input's starts reach, so six
-/// bindings to six Map to vJoy boxes are six uses. This is `input_scan`'s walk over the new
+/// bindings to six Map to vJoy boxes are six uses. This is `details_of`'s walk over the new
 /// layout (a regression pin: the old walk gave the same count over lists, so the test does not
 /// fail on the old program except by not reading a version 17 profile).
 #[test]
@@ -65,7 +65,7 @@ fn scan_counts_uses_over_connections() {
     );
 }
 
-/// Fails on the old code: `input_scan` walked the input with the raw facts, so a vJoy's off
+/// Fails on the old code: the old per-input scan walked the input with the raw facts, so a vJoy's off
 /// switch and claim were asked once per binding (6 times for 6 bindings); now once for the scan.
 #[test]
 fn a_scan_asks_each_question_once() {
