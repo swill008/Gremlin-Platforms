@@ -16,6 +16,7 @@ had no Accept Not Bound menu rows, no actions and no ACCEPTED NOT BOUND section.
 from __future__ import annotations
 
 import re
+import tempfile
 import time
 
 import pytest
@@ -255,5 +256,5 @@ def test_an_accepted_unbound_tab_screenshot(rig: Rig) -> None:
     accepted_section(rig)
     rig.ui.call("window.scroll", window=ELITE_WINDOW, item="elitePage", by=420)
     rig.ui.wait_for(ELITE_WINDOW, stable=True)
-    rig.ui.screenshot(ELITE_WINDOW, "E:/RustBuild/tmp/unbui-shot.png")
+    rig.ui.screenshot(ELITE_WINDOW, tempfile.gettempdir() + "/unbui-shot.png")
     forget_all(rig)

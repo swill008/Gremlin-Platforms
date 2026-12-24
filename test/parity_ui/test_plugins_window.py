@@ -81,6 +81,8 @@ DASH = "\u2014"
 # The command the Elite window maps: Landing Gear is Ctrl+L in the fixture files.
 COMMAND = "Landing Gear"
 LINK = "elite-dangerous:LandingGearToggle"
+# 15 S10: the link is the `plugin-command` attribute of the binding's start (v17).
+LINKED = f'plugin-command="{LINK}"'
 EA = "plugin.eliteDangerous."
 MAPPED_BUTTON = 7  # the Test Stick's button the test presses
 
@@ -690,7 +692,7 @@ def test_map_to_control_adds_a_keyboard_binding_with_its_note_and_link(
 ) -> None:
     """S9, S10, S16: pick a command, press a control (test.send_input), Map to
     Control adds a Map to Keyboard binding on that control, the command's name
-    as its Note, and the plugin-command link on the binding's root."""
+    as its Note, and the plugin-command link on the binding's start."""
     elite_ready(rig)
     set_elite_folder(rig)
     pick_command(rig)
@@ -698,8 +700,7 @@ def test_map_to_control_adds_a_keyboard_binding_with_its_note_and_link(
     map_it(rig)
     xml = rig.saved_profile()
     assert 'type="map-to-keyboard"' in xml, xml[-3000:]
-    assert f"<value>{LINK}</value>" in xml
-    assert re.search(r"<name>plugin-command</name>", xml)
+    assert LINKED in xml
     assert f"<input-id>{MAPPED_BUTTON}</input-id>" in xml
     assert COMMAND in xml  # the Note
 
@@ -744,12 +745,12 @@ def test_the_link_survives_save_and_reload(rig: Rig) -> None:
     press_control(rig)
     map_it(rig)
     xml = rig.saved_profile()
-    assert f"<value>{LINK}</value>" in xml
+    assert LINKED in xml
     rig.program.call("profile.load", path=str(rig.profile))
     again = rig.profile.read_text(encoding="utf-8")
-    assert f"<value>{LINK}</value>" in again
+    assert LINKED in again
     rig.program.call("profile.save")
-    assert f"<value>{LINK}</value>" in rig.profile.read_text(encoding="utf-8")
+    assert LINKED in rig.profile.read_text(encoding="utf-8")
     rig.wait(
         ELITE_WINDOW,
         lambda i: has_text(i, "Mapped"),

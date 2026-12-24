@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! `WindowPlacement` (01 S145 and the list pages' Appearance): where windows reopen, the pane and
-//! panel settings and the list pages' Appearance, all kept in the program's settings
+//! `WindowPlacement` (01 S145 and the list pages' Appearance): where windows reopen, the panel
+//! settings and the list pages' Appearance, all kept in the program's settings
 //! (`global/internal`).
 //!
 //! No Qt. The settings, the screens and the window are reached through [`Store`], [`Host`] and
@@ -24,8 +24,6 @@ pub const KEY_W: &str = "window-width";
 pub const KEY_H: &str = "window-height";
 pub const KEY_MAX: &str = "window-maximized";
 pub const KEY_DISPLAY_PANELS: &str = "display-panels";
-pub const KEY_CLOSE_PANE: &str = "close-pane-after-ok";
-pub const KEY_PANE_W: &str = "action-pane-width";
 pub const KEY_TOOLS: &str = "tool-windows";
 pub const KEY_TOOL_ROWS: &str = "tool-rows";
 pub const KEY_LIST_APPEARANCE: &str = "list-appearance";
@@ -521,31 +519,7 @@ pub fn save_tool_row_state(store: &dyn Store, name: &str, state_json: &str) {
     );
 }
 
-// ---- Panes and panels --------------------------------------------------------------------
-
-/// `closePaneAfterOk`.
-pub fn close_pane_after_ok(store: &dyn Store) -> bool {
-    store.ensure();
-    truthy(&store.get(KEY_CLOSE_PANE))
-}
-
-/// `setClosePaneAfterOk`.
-pub fn set_close_pane_after_ok(store: &dyn Store, close_after: bool) {
-    store.ensure();
-    store.set(KEY_CLOSE_PANE, Value::Bool(close_after));
-}
-
-/// `actionPaneWidth`.
-pub fn action_pane_width(store: &dyn Store) -> i64 {
-    store.ensure();
-    420.max(1600.min(int_or(&store.get(KEY_PANE_W), 560)))
-}
-
-/// `setActionPaneWidth`.
-pub fn set_action_pane_width(store: &dyn Store, width: i64) {
-    store.ensure();
-    store.set(KEY_PANE_W, Value::from(420.max(1600.min(width))));
-}
+// ---- Panels ------------------------------------------------------------------------------
 
 fn panel_key(kind: &str, device_id: &str) -> String {
     format!("{kind}|{}", pytext::lower(pytext::strip(device_id)))

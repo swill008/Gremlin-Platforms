@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import os
 import re
+import tempfile
 from pathlib import Path
 
 from . import wtools
@@ -29,7 +30,7 @@ from .test_plugins_window import (  # noqa: F401  (rig is the module fixture)
 )
 
 ACTION = "plugin.eliteDangerous.report.dismiss"
-SHOT = Path("E:/RustBuild/tmp/banner-shot.png")
+SHOT = Path(tempfile.gettempdir()) / "banner-shot.png"
 YELLOW = re.compile(
     r"^Elite reported problems loading your keybinds on \d{1,2} \S+ \d{4}\.$"
 )

@@ -385,7 +385,7 @@ fn test_mode_hidhide_answers_over_the_fake_driver_and_saves_the_divider() {
 // ---- window placement ------------------------------------------------------------------------
 
 #[test]
-fn placement_registers_its_twelve_settings_and_keeps_a_saved_value() {
+fn placement_registers_its_ten_settings_and_keeps_a_saved_value() {
     let dir = Folder::new("placement");
     let env = env_in(&dir.0, true, Vec::new());
     let placement = AppPlacement::new(Arc::clone(&env.config));
