@@ -8,6 +8,7 @@ import "flow_cull.js" as Cull
 import "flow_select.js" as Select
 import "flow_zoom.js" as Zoom
 import "flow_drag.js" as FlowDrag
+import "library_drag.js" as LibraryDrag
 import "flow_lights.js" as Lights
 
 // The Binding Flow Editor's canvas (16 S67-S82, S96, S99, S102-S113, S200-S203):
@@ -33,9 +34,9 @@ Item {
     // The right-click menu (FlowCanvasMenu.qml): its rows' model by context.
     readonly property alias menu: _menu
 
-    // The drag key the Action Library rows carry (EDFRAME): the DropArea's filter.
-    // Their drag is Drag.Internal (no mime data); the name is the item's `flowItem`.
-    readonly property string dragKey: "application/x-gremlin-flow-item"
+    // The data type the Action Library rows carry (16 S202, D-Q3 a): one system drag,
+    // read from its payload only (library_drag.js), never from the dragged item.
+    readonly property string dragKey: LibraryDrag.MIME
 
     readonly property var chart: Cull.parse(editor ? editor.chartJson : "")
     readonly property var layout: Cull.layoutOf(chart)
@@ -336,12 +337,12 @@ Item {
         return ctx ? _menu.openFor(ctx, item, ix, iy) : false
     }
 
-    // ---- drops from the Action Library panel (16 S200, S202, S203) ----------
+    // ---- drops from the Action Library (16 S200, S202, S203) ------------------
 
-    // The shown name of the row a drag or drop event carries ("" for anything else).
+    // The key of the row a drag or drop event carries ("" for anything else): read from
+    // the payload, so a row from the panel and from the Action Library window are one drag.
     function dragName(event) {
-        var source = event ? event.source : null
-        return source && source.flowItem !== undefined ? String(source.flowItem) : ""
+        return LibraryDrag.item(event)
     }
 
     // The target under view point (vx, vy) for a row named `name`; kept for the
@@ -349,7 +350,8 @@ Item {
     function dropCheck(name, vx, vy) {
         var w = _toWorld(vx, vy)
         var hit = hitAt(w.x, w.y)
-        _dropTarget = FlowDrag.dropTarget(name, hit, editor && editor.running,
+        // While the box Before you insert is open the chart takes no other insert (3.10 g).
+        _dropTarget = FlowDrag.dropTarget(name, hit, editor && (editor.running || editor.insertOpen),
                                           function(n, onto) { return editor ? editor.checkInsert(n, onto) : "x" })
         _dropAt = hit
         return _dropTarget

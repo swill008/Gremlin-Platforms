@@ -163,13 +163,15 @@ function finishBand(state, top, bottom) {
 }
 
 // A library row over the chart (16 S200, S202, S203): a target only on empty
-// chart (`onto` "") or a control's box (`onto` its start), and only where
-// checkInsert answers "" (16 S190).
+// chart (`onto` ""), on an in-point of a box, which counts as empty chart there
+// (16 S192: onto an open end of another flow nothing is connected; detail 3.10 b),
+// or on a control's box (`onto` its start), and only where checkInsert answers ""
+// (16 S190).
 function dropTarget(name, hit, running, checkInsert) {
     if (running || !name || !hit)
         return { ok: false, onto: "" }
     var onto
-    if (hit.kind === "chart")
+    if (hit.kind === "chart" || hit.kind === "inpoint")
         onto = ""
     else if (hit.kind === "start")
         onto = hit.node.id

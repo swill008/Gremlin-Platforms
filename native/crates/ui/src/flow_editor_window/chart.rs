@@ -13,6 +13,8 @@ use gremlin_core::action_registry;
 use gremlin_core::binding_summary::{self, gates_in};
 use gremlin_core::event::InputType;
 use gremlin_core::flow::{FlowGraph, Lane, Place, StartRef};
+use gremlin_core::flow_insert::lacks::lacks;
+use gremlin_core::flow_insert::plan_facts::PlanFacts;
 use gremlin_core::flow_layout::{
     self, Laid, LayoutInput, Shown, BOX, CHIP_BELOW_ZOOM, LEFT, ZOOM_MAX, ZOOM_MIN,
 };
@@ -411,7 +413,22 @@ fn place_json(place: Place) -> Value {
 
 /// The chart of `view` (2.1's `chart_json`). `picked` is the mode a picked control with no
 /// binding is drawn in (16 S63): its box with an empty out point, `pending`.
+#[cfg(test)]
 pub fn build(model: &ProfileModel, known: &Known, view: &View, picked: &str) -> Chart {
+    build_with(model, known, view, picked, None)
+}
+
+/// [`build`], with what this PC and the program have for the boxes (`lacks`, read before the
+/// lock): a box that names a missing mode it tests, Logical Device input, OSC input or target,
+/// or a sound this PC lacks is marked red with the core's one-line reason (16 S196, S197;
+/// D-Q12 a). A box whose output can't be sent keeps that mark first (one mark per box).
+pub fn build_with(
+    model: &ProfileModel,
+    known: &Known,
+    view: &View,
+    picked: &str,
+    lacks: Option<&PlanFacts>,
+) -> Chart {
     let doc = model.document();
     let (graph, laid) = lay_out(model, view);
     let names = Names::new(doc, known.facts());
@@ -501,6 +518,7 @@ pub fn build(model: &ProfileModel, known: &Known, view: &View, picked: &str) -> 
             place: laid.places.get(id).copied(),
             placed: saved.contains_key(id),
             looped: looped.contains(id),
+            lacks,
         }));
     }
 
@@ -733,6 +751,8 @@ struct BoxParts<'a> {
     place: Option<Place>,
     placed: bool,
     looped: bool,
+    /// The facts for the red marks of 16 S197 (None: not known).
+    lacks: Option<&'a PlanFacts>,
 }
 
 fn box_json(p: BoxParts) -> Value {
@@ -770,7 +790,8 @@ fn box_json(p: BoxParts) -> Value {
         .into_iter()
         .find(|r| r.role == "sends-output" && !r.why.is_empty())
         .map(|r| r.why);
-    if let Some(text) = cant_send {
+    let missing = || p.lacks.and_then(|facts| lacks(p.action, p.model, facts));
+    if let Some(text) = cant_send.or_else(missing) {
         entry["mark"] = json!({"kind": "error", "text": text});
     } else if p.looped {
         entry["mark"] = json!({"kind": "warning", "text": LOOP_TEXT});
