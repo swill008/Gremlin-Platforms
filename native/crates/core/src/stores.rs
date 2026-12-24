@@ -784,8 +784,19 @@ impl PackMembers {
         let raw = self.get(name).unwrap_or_default();
         let text = std::str::from_utf8(raw)
             .map_err(|e| bad("pack", &format!("Its {name} couldn't be read ({e}).")))?;
-        crate::pyjson::parse(text)
-            .map_err(|e| bad("pack", &format!("Its {name} couldn't be read ({e}).")))
+        let value = crate::pyjson::parse(text)
+            .map_err(|e| bad("pack", &format!("Its {name} couldn't be read ({e}).")))?;
+        // The Library's limit, refused in F7's sentence, which the window shows as it is.
+        if nested_too_deep(&value) {
+            return Err(bad(
+                "pack",
+                &format!(
+                    "{} (its {name})",
+                    crate::error::NESTED_TOO_DEEPLY_SENTENCE
+                ),
+            ));
+        }
+        Ok(value)
     }
 }
 
@@ -1142,7 +1153,9 @@ pub fn last_write_failure_notice_closed() -> String {
 /// The deepest nesting a document of a device file may have. The old reader went to 2998
 /// levels, but everything that walks the document after it (describe, import) goes one stack
 /// frame deeper for each, so a hostile file could end the program (A2-14). A module or wires
-/// file is a few levels deep.
+/// file is a few levels deep. The ONE limit of both readers of a device file: the Library's check
+/// ([`read_pack_problem`]) and the import window's ([`PackMembers::json`], as [`DevicePack::read`]
+/// reads each part).
 const MAX_NESTING: usize = 100;
 
 /// Whether a JSON value nests more than [`MAX_NESTING`] levels (counted without recursion).

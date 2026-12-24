@@ -92,3 +92,37 @@ fn two_boxes_with_one_id_are_both_imported_and_the_report_names_the_one_given_a_
     assert!(!out.report.contains("had the same id"), "{}", out.report);
     assert_eq!(vjoy_boxes(&profile).len(), 1);
 }
+
+const P2: &[u8] = include_bytes!("../testdata/q3b_p2_module_nested_2990.gmap");
+
+/// The JSON nesting limit (the lead: "Align the import window's JSON nesting limit with the
+/// Library's 100 levels, refusing with the reason", with question 6 (a)): the window's read
+/// (read_zip, as the window opens a file) refuses a part nested over the Library's limit with
+/// F7's sentence, and the Library refuses the same file; a part at the limit reads in both.
+/// Old code: the window read up to 2,998 levels.
+#[test]
+fn the_window_and_the_library_refuse_the_same_nesting() {
+    let pack_with = |levels: usize| {
+        let deep = format!(
+            "{{\"kind\":\"control.hardware\",\"device\":\"Left stick\",\"claim\":{{\"buttons\":[1],\"axes\":[],\"hats\":[],\"keys\":[],\"friendly\":{{}}}},\"nodes\":[],\"deep\":{}{}}}",
+            "[".repeat(levels - 1),
+            "]".repeat(levels - 1)
+        );
+        PackMembers {
+            members: vec![
+                ("gmap.json".to_owned(), LABEL.as_bytes().to_vec()),
+                ("module.json".to_owned(), deep.into_bytes()),
+            ],
+        }
+        .write()
+        .unwrap()
+    };
+    let sentence = crate::error::NESTED_TOO_DEEPLY_SENTENCE;
+    for (name, file) in [("101 levels", pack_with(101)), ("P2", P2.to_vec())] {
+        assert_eq!(read_zip(&file).err().as_deref(), Some(sentence), "{name}");
+        assert!(crate::stores::read_pack_problem(&file).is_some(), "{name}");
+    }
+    let at_limit = pack_with(100);
+    assert!(read_zip(&at_limit).is_ok());
+    assert_eq!(crate::stores::read_pack_problem(&at_limit), None);
+}
