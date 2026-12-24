@@ -725,17 +725,16 @@ def test_no_two_trace_rows_share_a_name(program: Program, ui: Ui) -> None:
     )
     opened: list[str] = []
     try:
-        items = wtools.wait(
+        # The rows are read from the view's own row names (every row of the tree,
+        # also those below the window's bottom edge: the list shows only the rows
+        # in view, so a Tick lookup misses a stick listed under an open one).
+        oos = " / Out-of-step check"
+        names = _names_when(
             ui,
-            LOG,
-            lambda i: bool(wtools.named_all(i, f"traceTick_device_{SECOND_STICK}")),
+            lambda n: f"{SECOND_STICK}{oos}" in n,
             "the second stick's row",
         )
-        devices = [
-            str(i["name"]).split("_", 2)[2]
-            for i in items
-            if str(i["name"]).startswith("traceTick_device_")
-        ]
+        devices = [n[: -len(oos)] for n in names if n.endswith(oos)]
         assert len(devices) >= 2, devices
         for device in devices:
             if not _has_controls(_row_names(ui), device):
