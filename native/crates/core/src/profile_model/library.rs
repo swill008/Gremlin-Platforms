@@ -1,8 +1,16 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The action library: reading, editing, adding, deleting and moving actions in it.
+//! The library of boxes: reading, editing, adding and deleting them, and the input type each
+//! box was bound or made with. Connections are `flow_edit`'s.
 
+use std::collections::HashSet;
+
+use super::flow_edit;
 use super::*;
+use crate::action_registry;
+use crate::event::InputType;
+use crate::flow;
+use crate::profile_xml::Element;
 
 impl ProfileModel {
     // ---- library -----------------------------------------------------------------
@@ -106,130 +114,35 @@ impl ProfileModel {
         self.obj_gen.get(id).copied().unwrap_or(0)
     }
 
-    /// A new empty Root action; returns its id.
-    pub fn create_root(&mut self) -> String {
-        let id = (self.new_id)();
-        self.add_action(actions::new_root(&id));
-        id
-    }
-
-    /// Deletes an action, used or not.
+    /// Deletes a box, used or not, with the connections into it (its own go with it).
     pub fn delete_action(&mut self, id: &str) {
-        let before = self.doc.library.len();
-        self.doc.library.retain(|a| a.attribute("id") != Some(id));
-        if before == self.doc.library.len() {
+        if self.doc.action(id).is_none() {
             log::warn!(target: "system", "Attempting to remove non-existent action with id {id}.");
         }
+        self.remove_boxes(&HashSet::from([id.to_owned()]));
         self.copied_from.remove(id);
         self.note_edit();
     }
 
-    /// Puts `child` into `parent`'s container `selector` (its XML tag, e.g. `actions`,
-    /// `true-actions`) at `index` (None: the end).
-    pub fn insert_action(
-        &mut self,
-        parent: &str,
-        selector: &str,
-        index: Option<usize>,
-        child: &str,
-    ) -> Result<()> {
-        if self.action(child).is_none() {
-            return Err(profile_error(format!(
-                "Invalid key for library action: {child}"
-            )));
-        }
-        let entry = Element::with_text("action-id", child);
-        self.with_container(parent, selector, |container| {
-            let ids: Vec<usize> = container
-                .children
-                .iter()
-                .enumerate()
-                .filter(|(_, n)| matches!(n, Node::Element(_)))
-                .map(|(i, _)| i)
-                .collect();
-            let at = match index {
-                Some(i) if i < ids.len() => ids[i],
-                _ => container.children.len(),
-            };
-            container.children.insert(at, Node::Element(entry));
-            container.children.retain(|n| matches!(n, Node::Element(_)));
-            Ok(())
-        })
-    }
-
-    /// Takes the action at `index` out of `parent`'s container;
-    /// returns its id. The action stays in the library ([`release`](Self::release) removes).
-    pub fn remove_action(&mut self, parent: &str, selector: &str, index: usize) -> Result<String> {
-        self.with_container(parent, selector, |container| {
-            container.children.retain(|n| matches!(n, Node::Element(_)));
-            if index >= container.children.len() {
-                return Err(profile_error(format!(
-                    "{parent}: attempting to remove action with invalid index ({index}) from \
-                     container '{selector}'"
-                )));
-            }
-            match container.children.remove(index) {
-                Node::Element(e) => Ok(e.text().unwrap_or_default().trim().to_owned()),
-                Node::Text(t) => Ok(t),
-            }
-        })
-    }
-
-    /// Moves an action inside one container (a drag in the action tree).
-    pub fn move_action(
-        &mut self,
-        parent: &str,
-        selector: &str,
-        from: usize,
-        to: usize,
-    ) -> Result<()> {
-        let id = self.remove_action(parent, selector, from)?;
-        self.insert_action(parent, selector, Some(to), &id)
-    }
-
-    /// The ids in one container of an action.
-    pub fn container(&self, parent: &str, selector: &str) -> Option<Vec<String>> {
-        self.action(parent)
-            .and_then(|a| actions::container_ids(a, selector))
-    }
-
-    pub(super) fn with_container<T>(
-        &mut self,
-        parent: &str,
-        selector: &str,
-        change: impl FnOnce(&mut Element) -> Result<T>,
-    ) -> Result<T> {
-        if self.refuse_edit() {
-            return Err(Self::refused_error());
-        }
-        let action = self
-            .doc
-            .library
-            .iter_mut()
-            .find(|a| a.attribute("id") == Some(parent))
-            .ok_or_else(|| profile_error(format!("Invalid key for library action: {parent}")))?;
-        let container = actions::container_mut(action, selector)
-            .ok_or_else(|| profile_error(format!("{parent}: no container '{selector}'")))?;
-        let out = change(container)?;
-        self.note_edit();
-        Ok(out)
-    }
-
-    /// Binds the behaviour (05 S164): the root and its actions take the
-    /// binding's behaviour, a container's actions the type it declares; an action two
-    /// bindings of different types share keeps the first and is logged once.
-    pub fn bind_behavior(&mut self, root: &str, behavior: InputType, place: &str) {
-        let Some(root_el) = self.doc.action(root) else {
+    /// Binds a start's input type at load (16 S6; 05 S164): each box it reaches takes the type
+    /// that arrives, through each point's type (a Tempo's points pass a button). A box two
+    /// bindings of different types reach keeps the first and is logged once.
+    pub fn bind_behavior(&mut self, start: &str, behavior: InputType, place: &str) {
+        self.bound_types.insert(start.to_owned(), behavior);
+        let Some(binding) = self
+            .inputs()
+            .flat_map(|i| &i.bindings)
+            .find(|b| b.id == start)
+        else {
             return;
         };
-        let root_type = root_el.attribute("type").unwrap_or_default().to_owned();
-        self.bound_types.insert(root.to_owned(), behavior);
-        let mut seen: HashSet<String> = HashSet::from([root.to_owned()]);
-        let inner = actions::child_behavior(&root_type, behavior);
-        let mut todo: Vec<(String, InputType)> = actions::child_ids(root_el)
-            .into_iter()
-            .map(|c| (c, inner))
+        let mut todo: Vec<(String, InputType)> = binding
+            .connections
+            .iter()
+            .rev()
+            .map(|c| (c.to.clone(), behavior))
             .collect();
+        let mut seen: HashSet<String> = HashSet::new();
         while let Some((id, mut wanted)) = todo.pop() {
             if !seen.insert(id.clone()) {
                 continue;
@@ -240,7 +153,7 @@ impl ProfileModel {
             let first = *self.bound_types.entry(id.clone()).or_insert(wanted);
             if first != wanted {
                 if self.clash_logged.insert(id.clone()) {
-                    let label = action_label(action);
+                    let label = flow_edit::box_name(action);
                     log::warn!(
                         target: "system",
                         "Action '{label}' is used by inputs of different types; at {place} it \
@@ -250,9 +163,12 @@ impl ProfileModel {
                 }
                 wanted = first;
             }
-            let inner =
-                actions::child_behavior(action.attribute("type").unwrap_or_default(), wanted);
-            todo.extend(actions::child_ids(action).into_iter().map(|c| (c, inner)));
+            let kind = action.attribute("type").unwrap_or_default();
+            let passed = action_registry::get(kind)
+                .and_then(|d| d.point_type)
+                .unwrap_or(wanted);
+            let next = flow::connections_of(action);
+            todo.extend(next.into_iter().rev().map(|c| (c.to, passed)));
         }
     }
 

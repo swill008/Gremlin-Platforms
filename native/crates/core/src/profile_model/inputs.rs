@@ -1,8 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Inputs and bindings: the input lists, bindings, behaviour, and what actions inputs use.
+//! Inputs: the input lists per device, the starts they hold, and the boxes their starts reach.
+//! A start's own edits (add, remove, move, Treat as, Note) are `flow_edit`'s.
+
+use std::collections::HashSet;
 
 use super::*;
+use crate::event::InputType;
+use crate::profile_xml::{Device, Input};
 
 impl ProfileModel {
     // ---- keeping the document in step --------------------------------------------
@@ -94,173 +99,44 @@ impl ProfileModel {
         Ok(())
     }
 
-    /// A new binding with a new Root, the input's own
-    /// type as behaviour. Returns the root's id.
-    pub fn add_binding(&mut self, key: &InputKey) -> String {
-        if self.refuse_edit() {
-            return String::new();
-        }
-        self.get_or_create_input(key);
-        let id = (self.new_id)();
-        self.doc.library.push(actions::new_root(&id));
-        let behavior = key.input_type.name().to_owned();
-        if let Some(input) = self.input_mut(key) {
-            input.bindings.push(Binding {
-                root_action: id.clone(),
-                behavior,
-                virtual_button: None,
-            });
-        }
-        self.note_edit();
-        self.sync();
-        id
-    }
-
-    /// Removes a binding from the input. Its actions stay in the library (Undo) but
-    /// are no longer saved.
-    pub fn remove_binding(&mut self, key: &InputKey, index: usize) -> Result<()> {
-        if self.refuse_edit() {
-            return Err(Self::refused_error());
-        }
-        let input = self
-            .input_mut(key)
-            .ok_or_else(|| profile_error(format!("No input {}", key.descriptor())))?;
-        if index >= input.bindings.len() {
-            return Err(profile_error(format!(
-                "{} has no binding {index}",
-                key.descriptor()
-            )));
-        }
-        input.bindings.remove(index);
-        self.note_edit();
-        self.sync();
-        Ok(())
-    }
-
-    /// Puts a binding back at `index` (clamped to the end): the undo of
-    /// [`remove_binding`](Self::remove_binding), `binding_edit`.
-    pub fn insert_binding(&mut self, key: &InputKey, index: usize, binding: Binding) -> Result<()> {
-        if self.refuse_edit() {
-            return Err(Self::refused_error());
-        }
-        let input = self
-            .input_mut(key)
-            .ok_or_else(|| profile_error(format!("No input {}", key.descriptor())))?;
-        let at = index.min(input.bindings.len());
-        input.bindings.insert(at, binding);
-        self.note_edit();
-        self.sync();
-        Ok(())
-    }
-
-    /// The binding header's behaviour change:
-    /// a new virtual button when one is needed, and the root's actions removed.
-    pub fn set_behavior(
-        &mut self,
-        key: &InputKey,
-        index: usize,
-        behavior: InputType,
-    ) -> Result<()> {
-        if self.refuse_edit() {
-            return Err(Self::refused_error());
-        }
-        let input = self
-            .input_mut(key)
-            .ok_or_else(|| profile_error(format!("No input {}", key.descriptor())))?;
-        let binding = input
-            .bindings
-            .get_mut(index)
-            .ok_or_else(|| profile_error(format!("{} has no binding {index}", key.descriptor())))?;
-        if InputType::from_name(&binding.behavior).ok() == Some(behavior) {
-            return Ok(());
-        }
-        binding.behavior = behavior.name().to_owned();
-        binding.virtual_button = if needs_virtual_button(key.input_type, behavior) {
-            default_virtual_button(key.input_type)
-        } else {
-            None
-        };
-        let root = binding.root_action.clone();
-        let removed = self
-            .doc
-            .library
-            .iter_mut()
-            .find(|a| a.attribute("id") == Some(root.as_str()))
-            .map(actions::clear_containers)
-            .unwrap_or_default();
-        self.release(&removed);
-        self.note_edit();
-        self.sync();
-        Ok(())
-    }
-
-    /// Replaces a binding's virtual button (the Virtual Button editor).
-    pub fn set_virtual_button(
-        &mut self,
-        key: &InputKey,
-        index: usize,
-        button: Element,
-    ) -> Result<()> {
-        if self.refuse_edit() {
-            return Err(Self::refused_error());
-        }
-        let binding = self
-            .input_mut(key)
-            .and_then(|i| i.bindings.get_mut(index))
-            .ok_or_else(|| profile_error(format!("{} has no binding {index}", key.descriptor())))?;
-        binding.virtual_button = Some(button);
-        self.note_edit();
-        self.sync();
-        Ok(())
-    }
-
-    /// The root actions of every binding of these inputs.
-    pub(super) fn roots_of<'a>(inputs: impl IntoIterator<Item = &'a Input>) -> Vec<String> {
+    /// The starts of these inputs (a binding is a start, 16 S70).
+    pub(super) fn start_ids<'a>(inputs: impl IntoIterator<Item = &'a Input>) -> Vec<String> {
         inputs
             .into_iter()
-            .flat_map(|i| i.bindings.iter().map(|b| b.root_action.clone()))
+            .flat_map(|i| i.bindings.iter().map(|b| b.id.clone()))
             .collect()
     }
 
-    /// Ids of every action an input uses, with every action inside them.
+    /// Ids of every box a start reaches (16 S2).
     pub fn in_use(&self) -> HashSet<String> {
-        let roots = Self::roots_of(self.inputs());
-        actions::reachable(&self.doc.library, &roots)
-            .into_iter()
-            .map(str::to_owned)
-            .collect()
+        let starts = Self::start_ids(self.inputs());
+        let starts: Vec<&str> = starts.iter().map(String::as_str).collect();
+        self.flow_graph().reach(&starts).into_iter().collect()
     }
 
-    /// The inputs that use this action (directly or inside another).
+    /// The inputs whose starts reach this box (04 S71, 05 S62), each once, in start order.
     pub fn users_of(&self, id: &str) -> Vec<InputKey> {
-        self.inputs()
-            .filter(|i| actions::reachable(&self.doc.library, &Self::roots_of([*i])).contains(&id))
-            .map(InputKey::of)
-            .collect()
-    }
-
-    /// The one removal rule: these actions and everything in
-    /// them leave the library unless an input uses them.
-    pub fn release(&mut self, roots: &[String]) {
-        let mut keep = self.in_use();
-        keep.extend(self.draft_held());
-        let gone: HashSet<String> = actions::reachable(&self.doc.library, roots)
-            .into_iter()
-            .filter(|id| !keep.contains(*id))
-            .map(str::to_owned)
-            .collect();
-        self.doc
-            .library
-            .retain(|a| a.attribute("id").is_none_or(|id| !gone.contains(id)));
-        for id in &gone {
-            self.copied_from.remove(id);
+        let mut users: Vec<InputKey> = Vec::new();
+        for start in self.flow_graph().starts_reaching(id) {
+            let key = InputKey::new(
+                &start.device,
+                InputType::from_name(&start.input_type).unwrap_or(InputType::Invalid),
+                start.input_id.trim().parse().unwrap_or(0),
+                &start.mode,
+            );
+            if !users.contains(&key) {
+                users.push(key);
+            }
         }
-        self.note_edit();
+        users
     }
 
-    /// Removes these inputs of a device and the actions only they used.
+    /// Removes these inputs of a device with their starts, as
+    /// [`remove_start`](Self::remove_start) removes one: the boxes only their starts reach go
+    /// with them, and a box another start reaches stays (the one removal rule, 04 S71).
     pub fn drop_inputs(&mut self, device_id: &str, doomed: &[InputKey]) {
         let device_id = normalize_uuid(device_id);
+        let graph = self.flow_graph();
         let mut removed = Vec::new();
         if let Some((_, items)) = self.groups.iter_mut().find(|(d, _)| *d == device_id) {
             let doomed: HashSet<&InputKey> = doomed.iter().collect();
@@ -270,9 +146,14 @@ impl ProfileModel {
             *items = kept;
             removed = gone;
         }
-        let roots = Self::roots_of(&removed);
+        if removed.is_empty() {
+            return;
+        }
+        let starts: HashSet<String> = Self::start_ids(&removed).into_iter().collect();
+        let boxes = self.owned_boxes(&graph, &starts, None);
+        self.remove_boxes(&boxes);
+        self.note_edit();
         self.sync();
-        self.release(&roots);
     }
 
     /// Removes every device with no inputs left: the empty groups leave the profile.

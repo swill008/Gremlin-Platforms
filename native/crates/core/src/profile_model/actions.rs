@@ -1,95 +1,16 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Library actions as data: the ids inside an action, its containers, a new Root, the
-//! input type each loaded action works as (05 S164), and compact XML text as the old program's
-//! `ElementTree.tostring` writes it (snapshots, Device Pack blocks).
+//! A box's settings as data: properties, the ids and mode names inside them (a swap, a mode
+//! rename), and compact XML text as the old program's `ElementTree.tostring` writes it
+//! (snapshots, Device Pack blocks). A box keeps no list of actions (16 S1): its connections are
+//! `crate::flow`'s.
 
-use std::collections::HashSet;
-
-use crate::event::InputType;
+use crate::flow::{lane_of, set_lane};
 use crate::profile_xml::{Element, Node};
 
-/// The `<action-id>` texts anywhere inside an action, in document order.
-pub fn child_ids(action: &Element) -> Vec<String> {
-    let mut out = Vec::new();
-    collect_ids(action, &mut out);
-    out
-}
-
-fn collect_ids(element: &Element, out: &mut Vec<String>) {
-    for child in element.elements() {
-        if child.tag == "action-id" {
-            if let Some(text) = child.text() {
-                out.push(text.trim().to_owned());
-            }
-        } else {
-            collect_ids(child, out);
-        }
-    }
-}
-
-/// True when a direct child element of an action is an id list (`<actions>`,
-/// `<true-actions>`, `<chain-1/>`, `<North>`): it holds only `<action-id>` entries.
-pub fn is_container(element: &Element) -> bool {
-    element.tag != "property"
-        && element.attributes.is_empty()
-        && element.children.iter().all(|node| match node {
-            Node::Element(e) => e.tag == "action-id",
-            Node::Text(t) => t.trim().is_empty(),
-        })
-}
-
-/// The container `selector` (its XML tag) of an action.
-pub fn container_mut<'a>(action: &'a mut Element, selector: &str) -> Option<&'a mut Element> {
-    action.children.iter_mut().find_map(|node| match node {
-        Node::Element(e) if e.tag == selector && is_container(e) => Some(e),
-        _ => None,
-    })
-}
-
-/// The ids in one container, in order.
-pub fn container_ids(action: &Element, selector: &str) -> Option<Vec<String>> {
-    action
-        .elements()
-        .find(|e| e.tag == selector && is_container(e))
-        .map(|c| {
-            c.elements()
-                .filter_map(Element::text)
-                .map(|t| t.trim().to_owned())
-                .collect()
-        })
-}
-
-/// Empties every container of an action; returns the ids taken out.
-pub fn clear_containers(action: &mut Element) -> Vec<String> {
-    let mut removed = Vec::new();
-    for node in &mut action.children {
-        if let Node::Element(e) = node {
-            if is_container(e) && e.elements().next().is_some() {
-                removed.extend(e.elements().filter_map(Element::text));
-                e.children.clear();
-            }
-        }
-    }
-    removed.into_iter().map(|t| t.trim().to_owned()).collect()
-}
-
-/// A new Root action as the old program wrote it (label "Root", activation
-/// disallowed, no actions).
-pub fn new_root(id: &str) -> Element {
-    let mut root = Element::new("action");
-    root.set_attribute("id", id);
-    root.set_attribute("type", "root");
-    root.children.push(Node::Element(Element::new("actions")));
-    root.children
-        .push(Node::Element(property("string", "action-label", "Root")));
-    root.children.push(Node::Element(property(
-        "activation-mode",
-        "activation-mode",
-        "disallowed",
-    )));
-    root
-}
+/// A Condition's kind, and the condition type of its **current mode is …** test (16 S41).
+const CONDITION: &str = "condition";
+const MODE_TEST: &str = "current_mode";
 
 /// `<property type=..><name>..</name><value>..</value></property>`.
 pub fn property(kind: &str, name: &str, value: &str) -> Element {
@@ -100,15 +21,6 @@ pub fn property(kind: &str, name: &str, value: &str) -> Element {
     p.children
         .push(Node::Element(Element::with_text("value", value)));
     p
-}
-
-/// The type an action's children work as when it works as `behavior`: Axis Delta and
-/// Hat Buttons hold button actions.
-pub fn child_behavior(action_type: &str, behavior: InputType) -> InputType {
-    match action_type {
-        "axis-delta" | "hat-buttons" => InputType::JoystickButton,
-        _ => behavior,
-    }
 }
 
 /// Every element in these trees with a `<property type="uuid">` whose value is `old`,
@@ -177,25 +89,94 @@ pub fn rename_named_value(parent: &mut Element, name: &str, old: &str, new: &str
     changed
 }
 
-/// Every id reachable from `roots` through the library, each once, parents first;
-/// ids not in the library are left out.
-pub fn reachable<'a>(library: &'a [Element], roots: &[String]) -> Vec<&'a str> {
-    let find = |id: &str| library.iter().find(|a| a.attribute("id") == Some(id));
-    let mut found = Vec::new();
-    let mut seen: HashSet<&str> = HashSet::new();
-    let mut pending: std::collections::VecDeque<String> = roots.iter().cloned().collect();
-    while let Some(id) = pending.pop_front() {
-        let Some(action) = find(&id) else { continue };
-        let Some(own) = action.attribute("id") else {
-            continue;
-        };
-        if !seen.insert(own) {
-            continue;
-        }
-        found.push(own);
-        pending.extend(child_ids(action));
+/// A mode renamed in one box (16 S44; 04 S44): the modes of its Condition's **current mode is …**
+/// tests and its `<lane mode>`. True when one changed. The one rename of a box, for the library
+/// and for the copies kept outside it (the Undo list's steps,
+/// `ProfileModel::rename_mode_in_binding_steps`).
+pub fn rename_mode_in_box(action: &mut Element, old: &str, new: &str) -> bool {
+    let mut changed = false;
+    if action.attribute("type") == Some(CONDITION) {
+        each_mode_test(action, &mut |test| {
+            for mode in test_modes(test) {
+                if mode.text().as_deref().map(str::trim) == Some(old) {
+                    mode.set_text(new);
+                    changed = true;
+                }
+            }
+        });
     }
-    found
+    if let Some(mut lane) = lane_of(action).filter(|lane| lane.mode == old) {
+        new.clone_into(&mut lane.mode);
+        set_lane(action, Some(lane));
+        changed = true;
+    }
+    changed
+}
+
+/// A deleted mode taken out of a Condition's **current mode is …** tests (16 S44; 04 S46). True
+/// when a test is left with no mode (unfinished, 05 S45).
+pub(super) fn forget_mode_in_box(action: &mut Element, mode: &str) -> bool {
+    let mut emptied = false;
+    if action.attribute("type") != Some(CONDITION) {
+        return false;
+    }
+    each_mode_test(action, &mut |test| {
+        let mut had = false;
+        for modes in test_lists(test) {
+            let before = modes.children.len();
+            modes.children.retain(|node| {
+                !matches!(node, Node::Element(e)
+                    if e.tag == "mode" && e.text().as_deref().map(str::trim) == Some(mode))
+            });
+            had |= modes.children.len() != before;
+        }
+        if had && test_modes(test).next().is_none() {
+            emptied = true;
+        }
+    });
+    emptied
+}
+
+/// Calls `f` with every `<condition>` under `element` whose type is the mode test.
+fn each_mode_test(element: &mut Element, f: &mut dyn FnMut(&mut Element)) {
+    for node in &mut element.children {
+        let Node::Element(child) = node else { continue };
+        if child.tag == CONDITION && is_mode_test(child) {
+            f(child);
+        } else {
+            each_mode_test(child, f);
+        }
+    }
+}
+
+fn is_mode_test(condition: &Element) -> bool {
+    condition.elements().any(|p| {
+        p.tag == "property"
+            && p.child("name").and_then(Element::text).as_deref() == Some("condition-type")
+            && p.child("value")
+                .and_then(Element::text)
+                .as_deref()
+                .map(str::trim)
+                == Some(MODE_TEST)
+    })
+}
+
+/// A mode test's `<modes>` lists.
+fn test_lists(test: &mut Element) -> impl Iterator<Item = &mut Element> {
+    test.children.iter_mut().filter_map(|node| match node {
+        Node::Element(e) if e.tag == "modes" => Some(e),
+        _ => None,
+    })
+}
+
+/// The `<mode>` entries of a mode test, in order.
+fn test_modes(test: &mut Element) -> impl Iterator<Item = &mut Element> {
+    test_lists(test)
+        .flat_map(|modes| modes.children.iter_mut())
+        .filter_map(|node| match node {
+            Node::Element(e) if e.tag == "mode" => Some(e),
+            _ => None,
+        })
 }
 
 /// An element as compact XML text.
