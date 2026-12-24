@@ -1,0 +1,37 @@
+[
+ {
+  "id": "aaaaaaaa-0000-4000-8000-000000000101",
+  "loaded": true,
+  "xml": "<action id=\"aaaaaaaa-0000-4000-8000-000000000101\" type=\"wait\"><property type=\"int\"><name>wait-ms</name><value>200</value></property><property type=\"string\"><name>repeat-mode</name><value>hold</value></property><property type=\"int\"><name>repeat-count</name><value>2</value></property><property type=\"string\"><name>action-label</name><value>Wait</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>disallowed</value></property></action>"
+ },
+ {
+  "id": "aaaaaaaa-0000-4000-8000-000000000102",
+  "loaded": true,
+  "xml": "<action id=\"aaaaaaaa-0000-4000-8000-000000000102\" type=\"wait\"><property type=\"int\"><name>wait-ms</name><value>10</value></property><property type=\"string\"><name>repeat-mode</name><value>count</value></property><property type=\"int\"><name>repeat-count</name><value>3</value></property><property type=\"string\"><name>action-label</name><value>Größe 日本 😀 &amp; &lt;x&gt; \"q\" 'a'</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>disallowed</value></property></action>"
+ },
+ {
+  "id": "aaaaaaaa-0000-4000-8000-000000000103",
+  "loaded": true,
+  "xml": "<action id=\"aaaaaaaa-0000-4000-8000-000000000103\" type=\"wait\"><property type=\"int\"><name>wait-ms</name><value>1000</value></property><property type=\"string\"><name>repeat-mode</name><value>toggle</value></property><property type=\"int\"><name>repeat-count</name><value>1</value></property><property type=\"string\"><name>action-label</name><value>Wait</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>both</value></property></action>"
+ },
+ {
+  "id": "aaaaaaaa-0000-4000-8000-000000000104",
+  "loaded": false,
+  "xml": null
+ },
+ {
+  "id": "aaaaaaaa-0000-4000-8000-000000000105",
+  "loaded": false,
+  "xml": null
+ },
+ {
+  "id": "aaaaaaaa-0000-4000-8000-000000000106",
+  "loaded": false,
+  "xml": null
+ },
+ {
+  "id": "aaaaaaaa-0000-4000-8000-000000000107",
+  "loaded": false,
+  "xml": null
+ }
+]
