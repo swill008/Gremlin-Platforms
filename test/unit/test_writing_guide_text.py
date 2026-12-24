@@ -270,6 +270,15 @@ def test_the_unplugged_device_chip_reads_not_connected() -> None:
     assert 'a "not plugged in" chip' not in draft
 
 
+def test_the_setup_filter_reads_no_actions() -> None:
+    """16 S62 and glossary row 12: the Setup panel's third filter is No actions
+    ("Not bound" is for a plugin's game command only, row 425). The key stays
+    notBound, so ids and object names are unchanged."""
+    panel = _text("qml/FlowSetupPanel.qml")
+    assert '["No actions", "notBound"]' in panel
+    assert '["Not bound", "notBound"]' not in panel
+
+
 # "click" is for a step in Help only; a tool tip, an about: line and a release note
 # say select. These lines wait for the user's wording or belong to other owners; an
 # entry goes when its line is reworded (the test after this one fails if it is stale).

@@ -139,7 +139,7 @@ pub struct TreeDevice {
     pub name: String,
     pub plugged: bool,
     pub controls: Vec<SetupControl>,
-    /// The Keyboard: only its bound keys are listed, and never as not bound.
+    /// The Keyboard: only its bound keys are listed, and never under No actions.
     pub keyboard: bool,
 }
 
