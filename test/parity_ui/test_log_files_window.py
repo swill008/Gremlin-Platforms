@@ -9,21 +9,25 @@ test/unit/test_debug_menu_log_files.py, only read the QML text for the words
 and ask to clear files as a person does, and read what the window shows.
 
 What is deliberately not driven: Clear with "yes" (the files go to the real
-Recycle Bin, which a test must not fill) and Show (File Explorer); the questions
-are asked and answered "no". The tests fail on today's code only if the
-window's own action is broken, so their value is end-to-end coverage.
+Recycle Bin, which a test must not fill) and Show (File Explorer). A question is
+answered "no" the way a person does: `action.run` without `confirm` leaves the
+question open and reports it (`asked`, 13 S123; `confirm: false` is the same as
+no `confirm`), then the box's own `message.cancel` answers No.
 """
 
 from __future__ import annotations
 
 import re
+import time
+from typing import Any
 
 from behaviour.harness import Program  # pyright: ignore[reportMissingImports]
 
-from .harness import Item, Ui, named, texts
+from .harness import POLL_S, WAIT_S, Item, Ui, named, texts
 
 TITLE = "Log Files"
 OTHER = "zz-gap9-other.log"
+SECOND = "zz-gap9-second.log"
 SEEDED = 2048
 QT_OLD = "seeded qt line, to be emptied"
 
@@ -36,22 +40,62 @@ def _logs(program: Program):  # noqa: ANN202
 
 def _seed(program: Program) -> None:
     """One log of the program's own that is in use (qt.log is only appended
-    to, so a test may fill it first) and one other log, before the window lists."""
+    to, so a test may fill it first) and two other logs (both in "Other logs",
+    neither an older copy), before the window lists."""
     logs = _logs(program)
     (logs / OTHER).write_text("x" * SEEDED, encoding="utf-8")
+    (logs / SECOND).write_text("y" * 1024, encoding="utf-8")
     (logs / "qt.log").write_text((QT_OLD + "\n") * 40, encoding="utf-8")
 
 
 def _open(program: Program, ui: Ui) -> list[Item]:
     _seed(program)
     ui.open("debug.logFiles", TITLE)
-    # The files are listed on a worker: the window shows the seeded log when done.
-    ui.wait_for(TITLE, text=OTHER)
+    _wait_listed(ui)
     ui.wait_for(TITLE, stable=True)
     return ui.read(TITLE)
 
 
-def _action(ui: Ui, action: str) -> dict[str, object]:
+def _wait_listed(ui: Ui) -> None:
+    """The files are listed on a worker. The list shows only the rows in view
+    (the group "Other logs" starts folded and the window is short), so the
+    seeded files are looked for in the window's own list data: the row choices
+    of its `logFiles.select` action (01 S250, 13 S124), which name every file."""
+    deadline = time.monotonic() + WAIT_S
+    names: list[str] = []
+    while True:
+        choices = _action(ui, "logFiles.select")["args"][0]["choices"]
+        names = [str(c) for c in choices]
+        if OTHER in names and SECOND in names:
+            return
+        assert time.monotonic() < deadline, f"the seeded logs were never listed: {names}"
+        time.sleep(POLL_S)
+
+
+def _selected(ui: Ui) -> int:
+    """The window's own count of selected files ("3 selected, 5 KB")."""
+    found = re.match(r"(\d+) selected", _summary(ui))
+    assert found, _summary(ui)
+    return int(found.group(1))
+
+
+def _ask_then_no(ui: Ui, action: str, **args: object) -> str:
+    """Runs a destructive action without `confirm`: the shared question is
+    asked (`asked` names it) and stays open; the box's own No (`message.cancel`)
+    answers it and the box is gone. Returns the question's title."""
+    answer = ui.act(TITLE, action, **args)
+    assert answer["ran"] is True and answer.get("asked"), answer
+    deadline = time.monotonic() + WAIT_S
+    while "message" not in [p.get("popupKind") for p in ui.popups()]:
+        assert time.monotonic() < deadline, "the question never opened"
+        time.sleep(POLL_S)
+    no = ui.act(TITLE, "message.cancel")
+    assert no["ran"] is True, no
+    assert "message" not in [p.get("popupKind") for p in ui.popups()]
+    return str(answer["asked"])
+
+
+def _action(ui: Ui, action: str) -> dict[str, Any]:
     rows = {str(r["id"]): r for r in ui.actions(TITLE)}
     assert action in rows, (action, sorted(rows))
     return rows[action]
@@ -94,14 +138,16 @@ def test_select_none_all_and_suggested_change_the_summary_and_buttons(
     assert summary.startswith("1 selected, 2 KB"), summary
     assert _action(ui, "logFiles.clear")["enabled"] is True
     assert _action(ui, "logFiles.suggested").get("checked") is False
-    # All selects every file that can be cleared (not the logs in use).
+    # All selects every file that can be cleared (not the logs in use): at least
+    # the two seeded ones, whatever else the home holds.
     ui.act(TITLE, "logFiles.all")
-    every = _summary(ui)
-    assert not every.startswith("0 selected") and not every.startswith("1 selected")
-    # Suggested is the older copies only: the other log is not in it.
+    every = _selected(ui)
+    assert every >= 2, _summary(ui)
+    # Suggested is the older copies only: neither seeded log is in it, so it
+    # selects at least two fewer than All (any home).
     ui.act(TITLE, "logFiles.suggested")
     assert _action(ui, "logFiles.suggested").get("checked") is True
-    assert not _summary(ui).startswith("1 selected, 2 KB"), _summary(ui)
+    assert _selected(ui) <= every - 2, (_summary(ui), every)
 
 
 def test_clear_asks_the_shared_question_and_no_leaves_the_file(
@@ -110,12 +156,14 @@ def test_clear_asks_the_shared_question_and_no_leaves_the_file(
     _open(program, ui)
     ui.act(TITLE, "logFiles.none")
     ui.act(TITLE, "logFiles.select", row=OTHER, checked=True)
-    # confirm=False answers the question "no": nothing is moved.
-    ui.act(TITLE, "logFiles.clear", confirm=False)
+    # The question is asked, the box's No answers it: nothing is moved.
+    title = _ask_then_no(ui, "logFiles.clear")
+    assert title.startswith("Clear ") and title.endswith("?"), title
     assert (_logs(program) / OTHER).is_file()
     assert _summary(ui).startswith("1 selected"), _summary(ui)
-    ui.act(TITLE, "logFiles.clearAll", confirm=False)
+    assert _ask_then_no(ui, "logFiles.clearAll") == "Clear all logs?"
     assert (_logs(program) / OTHER).is_file()
+    assert (_logs(program) / SECOND).is_file()
 
 
 def test_empty_asks_first_then_empties_the_log_in_use_in_place(
@@ -124,9 +172,10 @@ def test_empty_asks_first_then_empties_the_log_in_use_in_place(
     _open(program, ui)
     qt_log = _logs(program) / "qt.log"
     assert QT_OLD in qt_log.read_text(encoding="utf-8")
-    ui.act(TITLE, "logFiles.empty", row="qt.log", confirm=False)
+    _ask_then_no(ui, "logFiles.empty", row="qt.log")
     assert QT_OLD in qt_log.read_text(encoding="utf-8")
-    ui.act(TITLE, "logFiles.empty", row="qt.log", confirm=True)
+    done = ui.act(TITLE, "logFiles.empty", row="qt.log", confirm=True)
+    assert done["ran"] is True and not done.get("asked"), done
     ui.idle()
     # The log stays and the program may write to it again; the old lines are gone.
     assert qt_log.is_file()
