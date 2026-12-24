@@ -326,6 +326,8 @@ fn run_op(m: &mut Model, op: &Value) -> Res<Value> {
             unit
         }
         "mode_deleted" => {
+            // The profile model deletes the mode first; the page only hears the notice.
+            m.page.b.base.delete_mode(&a(0));
             m.on_mode_deleted(&a(0));
             unit
         }
@@ -529,6 +531,56 @@ fn a_discard_forgets_only_that_devices_steps() {
         .map(|s| s.label.clone())
         .collect();
     assert_eq!(left, ["New Group Throttle"], "only Stick A's step went");
+}
+
+/// A deleted mode takes the Undo steps that name it (16 S91): two "Delete actions of …" steps
+/// in Default, then Default is deleted; Undo has nothing to take back and plays nothing into
+/// the deleted mode. Fails on f4bceb0e3: the fake's list kept both steps, and #20/#21 of
+/// golden.json's delete_actions_pane_and_announce played them back (c-regen-pages-check F1).
+#[test]
+fn a_deleted_mode_takes_its_undo_steps_with_it() {
+    let setup = golden().data["scenarios"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|s| s["name"] == "delete_actions_pane_and_announce")
+        .unwrap()["setup"]
+        .clone();
+    let log: Log = Rc::new(RefCell::new(Vec::new()));
+    let mut m = ControlLayout::new(HardwarePage::new(HFake::new(&setup, log)));
+    m.rebuild();
+    let op = |text: &str| -> Value { serde_json::from_str(text).unwrap() };
+    run_op(
+        &mut m,
+        &op(&format!(
+            r#"{{"op":"setDevice","args":["{DEV}","Stick A"]}}"#
+        )),
+    )
+    .unwrap();
+    assert!(m.delete_actions("parent:button:2").unwrap());
+    assert!(m.delete_actions("parent:button:1").unwrap());
+    m.undo().unwrap();
+    assert!(m.can_undo() && m.can_redo());
+    run_op(&mut m, &op(r#"{"op":"mode_deleted","args":["Default"]}"#)).unwrap();
+    assert!(!m.can_undo() && !m.can_redo(), "{:?}", m.undo_tip());
+    assert_eq!(
+        (m.undo_tip(), m.redo_tip(), m.undone()),
+        (String::new(), String::new(), String::new())
+    );
+    let modes = |m: &Model| {
+        m.page
+            .b
+            .base
+            .inputs
+            .iter()
+            .map(|i| i.mode.clone())
+            .collect::<Vec<_>>()
+    };
+    let before = modes(&m);
+    m.undo().unwrap();
+    m.redo().unwrap();
+    assert_eq!(modes(&m), before);
+    assert!(!before.iter().any(|mode| mode == "Default"), "{before:?}");
 }
 
 // -- no device shown (the lead, checkpoint C, D1 follow-up) -----------------------------------

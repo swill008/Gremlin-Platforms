@@ -17,6 +17,7 @@ use gremlin_core::event::InputType;
 
 mod binding_counts;
 mod one_list;
+mod row_paths;
 mod scan_batch;
 mod walk;
 
@@ -85,6 +86,8 @@ fn run_op(m: &mut ControlLayout<FakePage>, op: &Value) -> Result<Value, PageErro
             Ok(Value::Null)
         }
         "mode_deleted" => {
+            // The profile model deletes the mode first; the page only hears the notice.
+            m.page.delete_mode(&a(0));
             m.on_mode_deleted(&a(0));
             Ok(Value::Null)
         }
