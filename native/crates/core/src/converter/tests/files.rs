@@ -45,7 +45,7 @@ fn good_profile() -> String {
 
 /// An old profile the converter can't keep (a value changer inside a Condition acting on press
 /// only, with an action after the Condition: 16 S314, S296).
-fn failing_profile() -> String {
+pub(super) fn failing_profile() -> String {
     let condition = action(
         "k1",
         "condition",

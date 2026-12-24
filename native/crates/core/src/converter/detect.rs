@@ -34,13 +34,17 @@ pub(super) fn check_old_root(root: &Element) -> Result<(), ConvertError> {
     }
 }
 
-/// ONE-TIME (OT-8): true when the text is a profile in the old layout, or one that says version
-/// 14, 15 or 16: the window lists it, so the report can say why one in the new layout is not
-/// converted ([`check_old_root`]).
+/// ONE-TIME (OT-8): true when the text is a profile in the old layout, by the one shape rule the
+/// reader uses too (16 S279; the lead, S1 a): the old shape, or version 14, 15 or 16 without the
+/// new shape ([`profile_xml::is_new_layout`]). A file in the new layout that only SAYS 14-16 (H6)
+/// is not listed: the reader names it at Open with the shared sentence. A file in the old shape
+/// that the converter refuses for another reason is listed, and the report gives its reason
+/// (16 S280).
 pub fn is_old_layout_profile(text: &str) -> bool {
     parse_element(text).is_ok_and(|root| {
         root.tag == "profile"
-            && (profile_xml::is_old_layout(&root) || says_old_version(&root).is_some())
+            && (profile_xml::is_old_layout(&root)
+                || (says_old_version(&root).is_some() && !profile_xml::is_new_layout(&root)))
     })
 }
 

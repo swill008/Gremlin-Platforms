@@ -150,30 +150,55 @@ fn a_new_layout_file_that_says_an_old_version_is_not_converted() {
     );
 }
 
-/// Q3 F6 (H6), 16 S296: Update Files lists such a file in the report with the reason, and
-/// leaves it as it was, in its place.
+/// Q3 F6 (H6), the lead's S1 (a): Update Files does not list a file in the new layout that only
+/// SAYS version 14, 15 or 16 (the reader names it at Open), and leaves it as it was.
 #[test]
-fn the_report_lists_a_new_layout_file_that_says_an_old_version() {
+fn update_files_does_not_list_a_new_layout_file_that_says_an_old_version() {
     let dir = Dir::new();
     let data = DataFolders::new(dir.0.join("home"), None);
     let place = data.profiles_dir().join("marked.xml");
     let h6 = q3("q3-H6-v17-marked-16.xml");
     std::fs::create_dir_all(data.profiles_dir()).expect("folder");
     std::fs::write(&place, &h6).expect("written");
+    for version in [14, 15, 16] {
+        let text = h6.replace("version=\"16\"", &format!("version=\"{version}\""));
+        assert!(!is_old_layout_profile(&text), "version {version}");
+    }
     let ports = TestPorts::default();
     let plan = scan(&data, &ports);
-    assert_eq!(plan.profiles.len(), 1, "listed, so the report can say why");
-    let zip = dir.0.join("old.zip");
-    let report = run(&plan, &zip, &ports, &|_| {});
-    assert!(report.converted.is_empty(), "{:?}", report.converted);
-    assert_eq!(report.failed.len(), 1);
-    assert_eq!(report.failed[0].1, ALREADY_NEW_16);
+    assert!(plan.profiles.is_empty(), "not listed");
+    let report = run(&plan, &dir.0.join("old.zip"), &ports, &|_| {});
+    assert!(report.converted.is_empty() && report.failed.is_empty());
     assert_eq!(std::fs::read_to_string(&place).expect("kept"), h6);
+}
+
+/// The lead's S1 (a), 16 S280: a file in the OLD shape that the converter refuses for another
+/// reason stays listed, and the report gives its reason; the file stays in its place.
+#[test]
+fn an_old_shape_file_the_converter_refuses_stays_listed_with_its_reason() {
+    let dir = Dir::new();
+    let data = DataFolders::new(dir.0.join("home"), None);
+    let place = data.profiles_dir().join("bad.xml");
+    let bad = super::files::failing_profile();
+    std::fs::create_dir_all(data.profiles_dir()).expect("folder");
+    std::fs::write(&place, &bad).expect("written");
+    assert!(is_old_layout_profile(&bad));
+    let ports = TestPorts::default();
+    let plan = scan(&data, &ports);
+    assert_eq!(plan.profiles.len(), 1, "listed");
+    let report = run(&plan, &dir.0.join("old.zip"), &ports, &|_| {});
+    assert_eq!(report.failed.len(), 1);
+    assert!(
+        report.failed[0].1.contains("Condition"),
+        "{}",
+        report.failed[0].1
+    );
+    assert_eq!(std::fs::read_to_string(&place).expect("kept"), bad);
 }
 
 /// Q3 F6 (H6): opening such a file (the program's profile reader) and converting it say the same
 /// words, from one sentence (`crate::error::already_new_layout_sentence`), and the file is the
-/// same, byte for byte, afterwards.
+/// same, byte for byte, afterwards (it is not listed, so Update Files leaves it alone).
 #[test]
 fn opening_and_converting_a_new_layout_file_that_says_an_old_version_say_the_same() {
     let dir = Dir::new();
@@ -184,6 +209,9 @@ fn opening_and_converting_a_new_layout_file_that_says_an_old_version_say_the_sam
     std::fs::write(&place, &h6).expect("written");
     let bytes = std::fs::read(&place).expect("read");
     let opened = profile_xml::read(&h6).expect_err("not opened").to_string();
+    let converting = convert_profile_text(&h6, &mut counter())
+        .expect_err("not converted")
+        .to_string();
     let ports = TestPorts::default();
     let report = run(
         &scan(&data, &ports),
@@ -192,7 +220,8 @@ fn opening_and_converting_a_new_layout_file_that_says_an_old_version_say_the_sam
         &|_| {},
     );
     assert_eq!(opened, crate::error::already_new_layout_sentence(16));
-    assert_eq!(report.failed.len(), 1);
-    assert_eq!(report.failed[0].1, opened, "the same words");
+    assert_eq!(opened, ALREADY_NEW_16);
+    assert_eq!(converting, opened, "the same words");
+    assert!(report.failed.is_empty() && report.converted.is_empty());
     assert_eq!(std::fs::read(&place).expect("kept"), bytes, "byte for byte");
 }
