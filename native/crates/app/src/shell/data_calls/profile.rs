@@ -316,10 +316,14 @@ pub(super) fn profile_import(w: &World, args: &Map<String, Value>) -> Result<Val
                             model.put_input(key, None, false)?;
                         }
                     }
+                    // Their places are the file's profile's world points: the incoming items of
+                    // each mode move as one block onto the first free row of its band here (16 S97).
+                    let (inputs, actions) =
+                        model.place_arrivals(&batch.inputs, &batch.actions, &mut [])?;
                     model.add_inputs(
                         &batch.device,
-                        &batch.inputs,
-                        &batch.actions,
+                        &inputs,
+                        &actions,
                         &std::collections::HashSet::new(),
                     )
                 })();

@@ -11,6 +11,7 @@
 //! and the edit operations (bindings, behaviour, library actions, modes, swaps, snapshots).
 //! The saved text has the old program's form: only the actions an input uses are written.
 
+mod arrival;
 mod box_drafts;
 mod box_mode;
 mod devices;

@@ -291,7 +291,7 @@ fn row_step(input: &LayoutInput, band: &Band) -> i32 {
 }
 
 /// A box's height on the chart: `heights`' value, at least `BOX.h` (and kept within [`FAR`]).
-fn height_of(input: &LayoutInput, id: &str) -> i32 {
+pub(super) fn height_of(input: &LayoutInput, id: &str) -> i32 {
     input
         .heights
         .get(id)
@@ -302,15 +302,15 @@ fn height_of(input: &LayoutInput, id: &str) -> i32 {
 
 /// A rectangle on the world plane.
 #[derive(Clone, Copy)]
-struct Rect {
-    x: i32,
-    y: i32,
-    w: i32,
-    h: i32,
+pub(super) struct Rect {
+    pub(super) x: i32,
+    pub(super) y: i32,
+    pub(super) w: i32,
+    pub(super) h: i32,
 }
 
 impl Rect {
-    fn meets(&self, other: &Rect) -> bool {
+    pub(super) fn meets(&self, other: &Rect) -> bool {
         self.x < other.x + other.w
             && other.x < self.x + self.w
             && self.y < other.y + other.h
@@ -400,7 +400,7 @@ fn cells_of(band_top: i32, row: i32, col: i32, width: i32, step: i32) -> Rect {
 
 /// What an item drawn at `at` covers: a box, or a start with its gates' columns (`width` 3),
 /// `height` tall ([`height_of`]; a gate and a free control box are `BOX.h`).
-fn box_rect(at: Place, width: i32, height: i32) -> Rect {
+pub(super) fn box_rect(at: Place, width: i32, height: i32) -> Rect {
     Rect {
         x: at.x,
         y: at.y,
@@ -470,7 +470,7 @@ fn moved_gates(input: &LayoutInput, start: &str, start_at: Place) -> Vec<Place> 
 }
 
 /// The columns a member covers: a start's gates come with it.
-fn span(is_start: bool) -> i32 {
+pub(super) fn span(is_start: bool) -> i32 {
     if is_start {
         1 + GATES
     } else {

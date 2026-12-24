@@ -716,6 +716,7 @@ const ALL_ITEMS: [&str; 13] = [
     "wire:Combat",
 ];
 
+mod arrival;
 mod connections;
 mod damaged;
 mod flow_import;
