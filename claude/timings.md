@@ -3562,3 +3562,8 @@ progress updates). Log those from now on so whole-batch quotes are measured.
 | 2026-12-24 | Lead: merge box post-C 2 (d89734987) into pf/trial2 -> 648d35666 (1 conflict: the box's plugin_host/tests/applier.rs vs trial 2's subject split; its one new test moved to binding_requests.rs); compile check fmt + 4 clippy: clean | merge + compile check | ~4 + 4-8 min | 4 + 2 min | 12:40-12:46 |
 | 2026-12-24 | SCOUT-TOGGLE (Opus, read only): V-1 stuck Smart Toggle output + V-2 off tap not lit, traced to causes, fixes, failing tests, 2 spec questions | Opus trace | 10-15 min | 6 min | 12:40-12:46 |
 | 2026-12-24 | FIX-SHARP (Sonnet, no cargo): 22 chart Text items QtRendering, guard extended (7 fail on old code), 16 S335 + D-16-SHARP-TEXT | Sonnet non-cargo fix | 5-10 min | 2 min | 12:45-12:46 |
+| 2026-12-24 | CHECK-COPY (Sonnet): check plan part 1 on test copy A (F19, F02-F11, F16, F22, L, T7 rows), 164 tool calls; many steps not run | agent functional test | rough guess 60-90 min | 22 min | 12:26-12:48 |
+| 2026-12-24 | CHECK-COPY-2 (Sonnet): check plan part 2 on test copy B (F12-F15, F17, F18, F20, F21, T7-D..K), 201 tool calls | agent functional test | rough guess 60-90 min | 21 min | 12:28-12:49 |
+| 2026-12-24 | FIX-OPEN (Sonnet, no cargo): one device lookup for window.open + editor + data calls; 2 commits + follow-up | Rust fix without cargo | 10-15 min | 4 + 2 min | 12:46-12:52 |
+| 2026-12-24 | FIX-PANELS (Sonnet, no cargo): items 5, 6, 16 + follow-ups C2-3, CP-22 (not a fault), 2 QML tests | QML/Rust fix without cargo | 10-15 min | 2 + 2 min | 12:45-12:53 |
+| 2026-12-24 | FIX-API (Sonnet, no cargo): items 7, 8, 10, 15 (9 not a fault) | Rust fix without cargo | 15-20 min | 5 min | 12:46-12:51 |
