@@ -31,4 +31,9 @@ pub trait LayoutWorld: OpenProfile {
     fn show_notification(&self, title: &str, text: &str);
     /// `signal.actionsChanged.emit()`.
     fn actions_changed(&self);
+    /// R8: the Mode gate's "active" mode (16 S70, S73): the Run's mode while the profile is
+    /// running, else the main window's mode, "" when neither.
+    fn active_mode(&self) -> String;
+    /// R8: the profile is paused (16 S75).
+    fn paused(&self) -> bool;
 }

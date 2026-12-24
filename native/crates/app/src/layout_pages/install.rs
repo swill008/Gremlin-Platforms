@@ -29,7 +29,6 @@ use gremlin_ui::binding_pages::qt_base::EventQueue;
 use gremlin_ui::control_layout_model::deliver_notice;
 use gremlin_ui::layout_pages::{
     install as install_makers, HardwareMade, KeyboardMade, LayoutPageMakers, LogicalMade, OscMade,
-    QtPaneModels,
 };
 use gremlin_ui::main_thread_qt::QtMainThread;
 use gremlin_ui_shim::app_ffi::app_shim;
@@ -121,7 +120,6 @@ impl AppPageMakers {
     fn profile(&self, guid: &str) -> (RustLayoutProfile, Arc<RustLayoutProfile>) {
         let own = RustLayoutProfile::new(
             Arc::clone(&self.world) as Arc<dyn gremlin_core::layout_world::LayoutWorld>,
-            Arc::new(QtPaneModels),
             guid,
         );
         let host = Arc::new(own.clone());

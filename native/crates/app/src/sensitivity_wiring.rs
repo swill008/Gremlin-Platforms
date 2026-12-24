@@ -165,6 +165,14 @@ impl LayoutWorld for AppSensitivityWorld {
     fn actions_changed(&self) {
         self.layout.actions_changed();
     }
+
+    fn active_mode(&self) -> String {
+        self.layout.active_mode()
+    }
+
+    fn paused(&self) -> bool {
+        self.layout.paused()
+    }
 }
 
 impl SensitivityWorld for AppSensitivityWorld {

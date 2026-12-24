@@ -42,6 +42,11 @@ impl OpenProfile for AppLayoutWorld {
     fn with(&self, f: &mut dyn FnMut(Option<&mut ProfileModel>)) {
         self.host.with_open(|model| f(Some(model)));
     }
+
+    /// R6: the pages and the editor follow every change, once the lock is let go.
+    fn announce(&self) {
+        OpenProfile::announce(self.host.as_ref());
+    }
 }
 
 impl LayoutWorld for AppLayoutWorld {
@@ -66,6 +71,14 @@ impl LayoutWorld for AppLayoutWorld {
 
     fn actions_changed(&self) {
         self.host.send_notice(Notice::Plain(Topic::ActionsChanged));
+    }
+
+    fn active_mode(&self) -> String {
+        crate::flow_editor_host::env::gate_state().0
+    }
+
+    fn paused(&self) -> bool {
+        crate::flow_editor_host::env::gate_state().1
     }
 }
 
@@ -133,5 +146,41 @@ mod tests {
         layout.show_notification("Title", "Text");
         layout.actions_changed();
         assert_eq!(*heard.lock().unwrap(), ["Title|Text", "ActionsChanged"]);
+    }
+
+    /// Fails on the old code: `AppLayoutWorld` implemented only `with`, so `announce` was the
+    /// trait's empty default and a page's edit told nobody (R6, 16 S120).
+    #[test]
+    fn a_page_edit_through_the_world_counts_one_announce() {
+        use std::sync::atomic::Ordering;
+        let w = world("layout-world-announce", 0);
+        let layout = AppLayoutWorld::new(Arc::clone(&w.host));
+        let heard: Arc<Mutex<Vec<Topic>>> = Arc::default();
+        for topic in [Topic::ConfigChanged, Topic::ProfileChanged] {
+            let heard = Arc::clone(&heard);
+            w.hub.subscribe(
+                topic,
+                Delivery::Auto,
+                Arc::new(move |notice| heard.lock().unwrap().push(notice.topic())),
+            );
+        }
+        let key = InputKey::new(
+            "11111111-1111-4111-8111-111111111111",
+            InputType::JoystickButton,
+            3,
+            "Default",
+        );
+        layout.with(&mut |model| {
+            model
+                .expect("the owner always holds a profile")
+                .get_or_create_input(&key);
+        });
+        layout.announce();
+        w.main.run_pending();
+        assert_eq!(
+            *heard.lock().unwrap(),
+            vec![Topic::ConfigChanged, Topic::ProfileChanged]
+        );
+        assert_eq!(w.env.bindings_notified.load(Ordering::SeqCst), 1);
     }
 }
