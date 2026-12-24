@@ -75,8 +75,12 @@ Only valid concerns are tracked here (user, 2026-12-11: "I want to track only va
 
 233. OPEN (checked 2026-12-21) The control-tool pipe test `test_received_nan_or_infinity_text_refused_as_bad_frame[{"a":Infinity}]` failed once with "no frame arrived in time" (its 5 s limit) while all 6 unit parts ran together during the 2.0.7 release checks; it passed in 9 runs alone. Test code only (tools/gremlin_mcp), not the program.
     Proof: test/unit/test_pipe_wire.py (the NaN/Infinity parametrize); tools/gremlin_mcp/pipe_wire.py:624 (the timeout raise); run log E:\Claude\gremlin-test-run.log 2026-12-21 20:00.
+265. OPEN (2026-12-24, trial 9) Words round 2: every new on-screen or control-API sentence added after the user's question-30 approval (E:/RustBuild/tmp/check-stage1/WORDS-T9b.md: the grid's refusals and action labels, "That gate is part of a central box.", "Select a box, a connection or a frame to delete.", and others) goes to the user for approval, then into the glossary.
+266. OPEN (2026-12-24, trial 9) Three no-bands display gaps to fix at the final merge: WORLD-ABOVE-ORIGIN (an item moved above or left of the map's start can't be scrolled to); a found path brought to the view's top cuts its mode tag; box culling ignores the tag's room.
+267. OPEN (2026-12-24, trial 9) The end-to-end behaviour tests' assumptions to confirm on the first trial 9 run (box/e2e: profile.get {part: "xml"}'s key; the frames test's empty canvas point; the inherited chip's dim not covered); real mouse gestures on dimmed boxes, a real Ctrl-drag and a Library drop stay with QML tests.
 
 ## Hands-on checks (the user)
+268. OPEN (2026-12-24, trial 9 live check) With the user after the trial 9 install: item 50 (double-clicking a Claim gate leaves the main window behind), item 53 (Stage 2's Action Library drag, live), FIX-LIST 6/56 (Keyboard Shortcuts' keys on one line on the real window).
 
 5. HANDS-ON (checked 2026-12-16) The person-only checks from the 2026-10-07 hands-on run are still to be done by the user.
     They are the "Needs a person" sections of each file in claude/hands-on-results/ (real sticks, sound, native dialogs, network and update, a fresh exe). The program-run part (247 rows) and its fixes and decisions (old 5a, 5b) were done 2026-10-07.
