@@ -221,7 +221,7 @@ fn control(kind: InputType, index: u32, label: &str) -> SetupControl {
 }
 
 fn fake_with(controls: Vec<SetupControl>) -> Arc<Fake> {
-    gremlin_actions::registry::install();
+    crate::binding_pages::testkit::ensure_registry();
     let running = Arc::new(AtomicBool::new(false));
     let mut model = ProfileModel::load(PROFILE, None, &LoadContext::default()).expect("loads");
     model.set_rules(Some(Arc::new(gremlin_actions::validity::rules())));

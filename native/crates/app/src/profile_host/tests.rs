@@ -260,6 +260,7 @@ impl Drop for World {
 }
 
 pub(crate) fn world(tag: &str, offset_seconds: i32) -> World {
+    crate::test_registry::ensure_registry();
     let dir = TempDir::new(tag);
     let env = TestEnv::new(&dir.0);
     let clock = VirtualClock::new(

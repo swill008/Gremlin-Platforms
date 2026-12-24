@@ -97,7 +97,7 @@ fn open_condition_model() -> (Arc<FakePort>, gremlin_core::profile_model::DraftI
         assert_ne!(app_shim::app_create(&args, false, "offscreen"), 0);
     }
     assert_eq!(app_shim::app_platform_name(), "offscreen");
-    gremlin_actions::registry::install();
+    crate::binding_pages::testkit::ensure_registry();
     let golden: serde_json::Value = serde_json::from_str(GOLDEN).unwrap();
     let mut model = fake::load("actions_all.xml");
     model.set_rules(Some(Arc::new(gremlin_actions::validity::rules())));

@@ -48,6 +48,7 @@ fn the_wires_read_the_output_modules_claims() {
 /// layout the condition failed to write and was dropped, and Send OSC kept a stale name.
 #[test]
 fn the_program_wires_write_keyboard_conditions_and_send_osc_names() {
+    crate::test_registry::ensure_registry();
     use gremlin_core::device_zip::collect_wires;
     use gremlin_core::profile_model::{LoadContext, ProfileModel};
 

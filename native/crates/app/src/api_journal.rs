@@ -252,7 +252,7 @@ mod tests {
     const STICK: &str = "11111111-1111-4111-8111-111111111111";
 
     fn slot(running: &Arc<AtomicBool>) -> OpenSlot {
-        gremlin_actions::registry::install();
+        crate::test_registry::ensure_registry();
         let mut model = ProfileModel::new();
         model.set_rules(Some(Arc::new(gremlin_actions::validity::rules())));
         let flag = Arc::clone(running);

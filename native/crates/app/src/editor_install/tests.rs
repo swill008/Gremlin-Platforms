@@ -97,6 +97,7 @@ const TTS_ACTION: &str = "2b6fb713-54d1-50b8-bdf0-da0c0b102b32";
 /// The editors' warning of the library's Text to Speech action, with the speech answer the
 /// given host gives (what `install_program` wires through [`speech_source`]).
 fn tts_warnings(host: Host) -> Vec<serde_json::Value> {
+    crate::test_registry::ensure_registry();
     use gremlin_core::profile_model::{LoadContext, ProfileModel};
     use gremlin_ui::action_editor_backend::EditorWorld;
 

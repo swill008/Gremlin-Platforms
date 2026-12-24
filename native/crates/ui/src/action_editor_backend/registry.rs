@@ -73,7 +73,7 @@ mod tests {
     /// added here and to `TAGS`), and each is a kind the action registry declares (16 S47).
     #[test]
     fn the_tags_are_the_nine_family_tags_in_order_and_registry_kinds() {
-        gremlin_actions::registry::install();
+        crate::binding_pages::testkit::ensure_registry();
         let mut sorted = TAGS;
         sorted.sort_unstable();
         assert_eq!(sorted, TAGS);

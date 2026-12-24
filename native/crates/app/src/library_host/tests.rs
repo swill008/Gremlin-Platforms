@@ -166,6 +166,7 @@ fn the_steps_read_historys_entries_newest_first_from_a_time_on() {
 /// its file, written whole; the profile opened stays as its file says.
 #[test]
 fn a_library_change_while_a_profile_loads_lands_on_one_profile_whole() {
+    crate::test_registry::ensure_registry();
     for round in 0..8 {
         let w = world(&format!("lib-race-{round}"), 0);
         let source = include_str!("../../../core/src/profile_model/testdata/ops_in.xml");

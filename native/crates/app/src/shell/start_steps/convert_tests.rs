@@ -294,7 +294,7 @@ fn a_late_failure_of_the_held_start_is_reported() {
 /// `plugin_table`, which the registry replaces.
 #[test]
 fn update_action_priorities_keeps_shown_names_and_adds_wait_at_the_end() {
-    gremlin_actions::registry::install();
+    crate::test_registry::ensure_registry();
     let dir = temp("priorities");
     let clock: Arc<dyn Clock> = Arc::new(SystemClock);
     let config = Arc::new(Config::open(dir.join("configuration.json"), clock));
