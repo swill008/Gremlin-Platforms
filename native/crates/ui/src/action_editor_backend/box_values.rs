@@ -47,6 +47,9 @@ mod table;
 #[cfg(test)]
 mod tests;
 
+// The control box's values (3.11) by the one path its callers use.
+pub use control::{control_check, control_choices, control_lines, control_values, control_write};
+
 /// How two values on one line are joined (C-4): the row chips' joiner, drawn in the note grey.
 pub const JOINER: &str = gremlin_core::binding_summary::CHIP_JOINER;
 
@@ -230,6 +233,17 @@ pub fn declared_value(tag: &str, key: &str) -> Result<&'static BoxValue, EditorE
 /// caller asks (the chart's lines, the flow editor's value path), so no list of shared values is kept elsewhere.
 pub fn shared_of(kind: &str, key: &str) -> Option<SharedItem> {
     declared(kind).iter().find(|v| v.key == key)?.shared
+}
+
+/// The box's own shared item for its value `key`, with the item's shown name (3.7), on top of [`shared_of`]: a Send
+/// OSC box's target (by id), the Logical Device input a box sends to (by uid), Change Mode's mode. None for a value
+/// of the box's own, Reply to sender, or an item the box names that isn't there.
+pub fn shared_item_of(action: &Element, key: &str, facts: &ValueFacts) -> Option<(SharedRef, String)> {
+    match shared_of(action.attribute("type").unwrap_or_default(), key)? {
+        SharedItem::OscTarget => osc::shared_target(action, facts),
+        SharedItem::LogicalInput => logical::shared_input(action, facts),
+        SharedItem::Mode => modes::shared_mode(action),
+    }
 }
 
 /// One value's words on its line, with the joining words that belong to it.

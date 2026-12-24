@@ -11,6 +11,7 @@ use gremlin_core::health::Facts;
 use gremlin_core::profile_model::ProfileModel;
 use gremlin_core::profile_xml::Element;
 use gremlin_core::usages;
+use gremlin_core::usages::shared_items::SharedRef;
 
 use super::super::{CallCx, RustEditorBackend};
 use super::{table, Choice, ChoiceState, Own, Seg, ValueFacts};
@@ -31,6 +32,12 @@ fn target_modes(action: &Element) -> Vec<String> {
             })
         })
         .unwrap_or_default()
+}
+
+/// Change Mode's mode as a shared item (3.7): the mode it names, by name; None when it names none.
+pub(super) fn shared_mode(action: &Element) -> Option<(SharedRef, String)> {
+    let mode = target_modes(action).into_iter().find(|m| !m.is_empty())?;
+    Some((SharedRef::Mode(mode.clone()), mode))
 }
 
 fn change_type(action: &Element) -> String {

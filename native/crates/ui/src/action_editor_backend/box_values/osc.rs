@@ -9,6 +9,7 @@ use serde_json::{json, Map, Value};
 use gremlin_core::action_registry::BoxValue;
 use gremlin_core::flow_insert::shared_edit::SharedEdit;
 use gremlin_core::profile_xml::Element;
+use gremlin_core::usages::shared_items::SharedRef;
 
 use super::super::send_osc::{read_data, OscChanges, OscState};
 use super::super::CallCx;
@@ -93,6 +94,13 @@ pub(super) fn segments(values: &[BoxValue], action: &Element, facts: &ValueFacts
         out.push(Seg::of(max, number_text(&max.editor, state.input_max)).after(" \u{2013} "));
     }
     out
+}
+
+/// The box's target as a shared item (3.7): its id and name; None for Reply to sender or a target that isn't there.
+pub(super) fn shared_target(action: &Element, facts: &ValueFacts) -> Option<(SharedRef, String)> {
+    let state = read_data(action).ok()?;
+    let held = targets(facts).into_iter().find(|t| t.id == state.target)?;
+    Some((SharedRef::OscTarget(held.id), held.name))
 }
 
 /// The form's own target choices (`SendOscEditor::target_choices`): every target, "Reply to sender", and a missing

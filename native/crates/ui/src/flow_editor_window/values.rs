@@ -234,7 +234,7 @@ impl FlowEditor {
                 .collect::<String>();
             let shared = value
                 .shared
-                .and_then(|_| box_values::shared_of(action, value.key, facts));
+                .and_then(|_| box_values::shared_item_of(action, value.key, facts));
             Ok(Found {
                 box_id: box_id.to_owned(),
                 box_name: name,

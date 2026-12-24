@@ -137,7 +137,7 @@ pub fn box_lines_json(
     let lines = kept(box_values::lines_of(action, value_facts, own));
     let mut shared: HashMap<&str, Value> = HashMap::new();
     for value in declared.iter().filter(|v| v.shared.is_some()) {
-        if let Some((item, name)) = box_values::shared_of(action, value.key, value_facts) {
+        if let Some((item, name)) = box_values::shared_item_of(action, value.key, value_facts) {
             let n = used_by.count(&item);
             shared.insert(
                 value.key,

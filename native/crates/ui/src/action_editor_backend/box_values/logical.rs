@@ -12,6 +12,7 @@ use gremlin_core::event::InputType;
 use gremlin_core::flow_insert::shared_edit::SharedEdit;
 use gremlin_core::logical_rows::LogicalRow;
 use gremlin_core::profile_xml::Element;
+use gremlin_core::usages::shared_items::SharedRef;
 
 use super::super::{CallCx, RustEditorBackend};
 use super::{table, Choice, Seg, ValueFacts};
@@ -67,6 +68,14 @@ pub(super) fn segments(values: &[BoxValue], action: &Element, facts: &ValueFacts
         }
     }
     out
+}
+
+/// The input the box sends to as a shared item (3.7): its uid and its choice label; None when the Logical Device has
+/// no such input.
+pub(super) fn shared_input(action: &Element, facts: &ValueFacts) -> Option<(SharedRef, String)> {
+    let (kind, id) = target(action);
+    let row = row_of(facts, kind, id)?;
+    Some((SharedRef::LogicalInput(row.uid.clone()), row.choice_label()))
 }
 
 /// The Logical Device's inputs of the box's kind (question 2 a), by their `choice_label`; the box's input ticked.
