@@ -38,11 +38,10 @@ fn seen() -> Vec<String> {
     SEEN.with(|s| std::mem::take(&mut *s.borrow_mut()))
 }
 
-/// Records "label value mode-type" for every value its activation lets through.
+/// Records "label value mode-type" for every value its activation lets through. A leaf: nothing leaves it.
 struct Recorder {
     label: String,
     activation: Activation,
-    always: bool,
 }
 
 impl Action for Recorder {
@@ -64,17 +63,12 @@ impl Action for Recorder {
     fn waits_for_end(&self) -> bool {
         self.activation.awaiting_end()
     }
-
-    fn always_execute(&self) -> bool {
-        self.always
-    }
 }
 
 fn build_recorder(e: &Element, _: &BuildContext<'_>) -> Result<Option<Box<dyn Action>>> {
     Ok(Some(Box::new(Recorder {
         label: property_text(e, "label").unwrap_or_default(),
         activation: Activation::from_element(e)?,
-        always: property_text(e, "always").as_deref() == Some("True"),
     })))
 }
 
@@ -82,14 +76,15 @@ fn build_unfinished(_: &Element, _: &BuildContext<'_>) -> Result<Option<Box<dyn 
     Ok(None)
 }
 
-/// Doubles the value for the actions after it.
+/// Doubles the value for the boxes after it (its one point, `out`).
 struct Doubler;
 
 impl Action for Doubler {
-    fn process(&mut self, _: &Event, value: &mut Value, _: &mut ActionContext<'_>) -> bool {
+    fn process(&mut self, event: &Event, value: &mut Value, ctx: &mut ActionContext<'_>) -> bool {
         if let InputValue::Axis(v) = value.current {
             value.current = InputValue::Axis(v * 2.0);
         }
+        ctx.emit("out", event, value);
         true
     }
 }
@@ -98,17 +93,18 @@ fn build_doubler(_: &Element, _: &BuildContext<'_>) -> Result<Option<Box<dyn Act
     Ok(Some(Box::new(Doubler)))
 }
 
-/// Asks for a switch to its mode on press (a stand-in for Change Mode).
+/// Asks for a switch to its mode on press (a stand-in for Change Mode); the boxes after it (its point `out`) run.
 struct Switcher {
     mode: String,
     requests: Requests,
 }
 
 impl Action for Switcher {
-    fn process(&mut self, _: &Event, value: &mut Value, _: &mut ActionContext<'_>) -> bool {
+    fn process(&mut self, event: &Event, value: &mut Value, ctx: &mut ActionContext<'_>) -> bool {
         if value.current == InputValue::Button(true) {
             self.requests.push(Request::SwitchMode(self.mode.clone()));
         }
+        ctx.emit("out", event, value);
         true
     }
 }
@@ -133,7 +129,7 @@ fn prop(name: &str, value: &str) -> String {
     format!("<property type=\"string\"><name>{name}</name><value>{value}</value></property>")
 }
 
-/// A library action of `tag` with these properties.
+/// A library action of `tag` with these properties (no connections; add [`connects`] after the settings).
 fn action(id: &str, tag: &str, props: &[(&str, &str)]) -> String {
     let body: String = props.iter().map(|(n, v)| prop(n, v)).collect();
     format!("<action id=\"{id}\" type=\"{tag}\">{body}</action>")
@@ -147,33 +143,72 @@ fn recorder(id: &str, label: &str, activation: &str) -> String {
     )
 }
 
+/// The connections leaving `point` of the box `from`, to `to` in order (version 17: `<connect id point to>`).
+/// A box's settings come first in its XML, then these. Ids are `c-<from>-<point>-<n>`.
+fn connects(from: &str, point: &str, to: &[&str]) -> String {
+    to.iter()
+        .enumerate()
+        .map(|(i, t)| {
+            format!(
+                "<connect id=\"c-{from}-{point}-{}\" point=\"{point}\" to=\"{t}\"/>",
+                i + 1
+            )
+        })
+        .collect()
+}
+
+/// A binding start with these boxes after it (its one point, `out`, so no `point` attribute). It stands in the
+/// library list a [`profile`] is given: the input that names `id` takes it as its `<binding>`; the rest is the
+/// library.
 fn root(id: &str, children: &[&str]) -> String {
-    let ids: String = children
+    let inner: String = children
         .iter()
-        .map(|c| format!("<action-id>{c}</action-id>"))
+        .enumerate()
+        .map(|(i, t)| format!("<connect id=\"c-{id}-{}\" to=\"{t}\"/>", i + 1))
         .collect();
-    format!(
-        "<action id=\"{id}\" type=\"root\"><actions>{ids}</actions>{}</action>",
-        prop("activation-mode", "disallowed")
-    )
+    format!("<binding id=\"{id}\">{inner}</binding>")
+}
+
+fn is_start(library_item: &str) -> bool {
+    library_item.starts_with("<binding ")
+}
+
+/// The `<binding>` of an input: the start `root` found in `library` with `head` (Treat as, virtual button) after its
+/// opening tag. A second input naming the same `root` gets its own start id (`<root>~2`) and connection ids, as a
+/// profile's start ids are unique. `used` holds the roots already taken. A name with no start is a start with no
+/// connections.
+fn binding_xml(library: &[String], root: &str, head: &str, used: &mut Vec<String>) -> String {
+    let open = format!("<binding id=\"{root}\">");
+    let found = library.iter().find(|s| s.starts_with(&open));
+    let times = used.iter().filter(|u| u.as_str() == root).count();
+    used.push(root.to_owned());
+    let id = if times == 0 {
+        root.to_owned()
+    } else {
+        format!("{root}~{}", times + 1)
+    };
+    let body = found.map_or("</binding>", |s| &s[open.len()..]);
+    let body = body.replace(&format!("c-{root}-"), &format!("c-{id}-"));
+    format!("<binding id=\"{id}\">{head}{body}")
 }
 
 /// One input: (type, mode, id, root id, virtual-button XML or "").
 type In<'a> = (&'a str, &'a str, &'a str, &'a str, &'a str);
 
 fn profile(inputs: &[In<'_>], library: &[String], modes: &str) -> Profile {
-    let mut xml = String::from("<profile version=\"16\"><inputs>");
+    let mut xml = String::from("<profile version=\"17\"><inputs>");
+    let mut used = Vec::new();
     for (kind, mode, id, root, vb) in inputs {
         let behavior = if vb.is_empty() { kind } else { &"button" };
+        let head = format!("<behavior>{behavior}</behavior>{vb}");
         xml.push_str(&format!(
             "<input><device-id>{STICK}</device-id><input-type>{kind}</input-type>\
-             <mode>{mode}</mode><input-id>{id}</input-id><action-configuration>\
-             <root-action>{root}</root-action><behavior>{behavior}</behavior>{vb}\
-             </action-configuration></input>"
+             <mode>{mode}</mode><input-id>{id}</input-id>{}</input>",
+            binding_xml(library, root, &head, &mut used)
         ));
     }
     xml.push_str("</inputs><library>");
-    for a in library {
+    for a in library.iter().filter(|a| !is_start(a)) {
         xml.push_str(a);
     }
     xml.push_str(&format!("</library><modes>{modes}</modes></profile>"));

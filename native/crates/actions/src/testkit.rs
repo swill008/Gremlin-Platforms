@@ -25,24 +25,54 @@ pub fn action(id: &str, tag: &str, body: &str) -> String {
     format!("<action id=\"{id}\" type=\"{tag}\">{body}</action>")
 }
 
-pub fn ids(tag: &str, children: &[&str]) -> String {
-    let inner: String = children
-        .iter()
-        .map(|c| format!("<action-id>{c}</action-id>"))
-        .collect();
-    format!("<{tag}>{inner}</{tag}>")
+/// The connections leaving `point` of the box `from`, to `to` in order (version 17: `<connect id point to>`).
+/// A box's settings come first in its XML, then these (3.1). Ids are `c-<from>-<point>-<n>`.
+pub fn connects(from: &str, point: &str, to: &[&str]) -> String {
+    to.iter()
+        .enumerate()
+        .map(|(i, t)| {
+            format!(
+                "<connect id=\"c-{from}-{point}-{}\" point=\"{point}\" to=\"{t}\"/>",
+                i + 1
+            )
+        })
+        .collect()
 }
 
+/// A binding start with these boxes after it (its one point, `out`, so no `point` attribute). It stands in the
+/// library list a [`profile`] is given: the input that names `id` takes it as its `<binding>`
+/// (see [`binding_xml`]), the rest is the library.
 pub fn root(id: &str, children: &[&str]) -> String {
-    action(
-        id,
-        "root",
-        &format!(
-            "{}{}",
-            ids("actions", children),
-            prop("activation-mode", "activation-mode", "disallowed")
-        ),
-    )
+    let inner: String = children
+        .iter()
+        .enumerate()
+        .map(|(i, t)| format!("<connect id=\"c-{id}-{}\" to=\"{t}\"/>", i + 1))
+        .collect();
+    format!("<binding id=\"{id}\">{inner}</binding>")
+}
+
+/// True for a start made by [`root`].
+pub fn is_start(library_item: &str) -> bool {
+    library_item.starts_with("<binding ")
+}
+
+/// The `<binding>` of an input: the start `root` found in `library` with `head` (Treat as, virtual button) after its
+/// opening tag. A second input naming the same `root` gets its own start id (`<root>~2`) and connection ids, as a
+/// profile's start ids are unique. `used` holds the roots already taken. A name with no start is a start with no
+/// connections.
+pub fn binding_xml(library: &[String], root: &str, head: &str, used: &mut Vec<String>) -> String {
+    let open = format!("<binding id=\"{root}\">");
+    let found = library.iter().find(|s| s.starts_with(&open));
+    let times = used.iter().filter(|u| u.as_str() == root).count();
+    used.push(root.to_owned());
+    let id = if times == 0 {
+        root.to_owned()
+    } else {
+        format!("{root}~{}", times + 1)
+    };
+    let body = found.map_or("</binding>", |s| &s[open.len()..]);
+    let body = body.replace(&format!("c-{root}-"), &format!("c-{id}-"));
+    format!("<binding id=\"{id}\">{head}{body}")
 }
 
 /// A probe writing vJoy 1 input `output` with `activation`.
@@ -58,21 +88,22 @@ pub fn probe(id: &str, output: u32, activation: &str) -> String {
     )
 }
 
-/// One binding: (device, input type, input id, root id), in mode Default.
+/// One binding: (device, input type, input id, start id), in mode Default.
 pub type In<'a> = (&'a str, &'a str, &'a str, &'a str);
 
 pub fn profile(inputs: &[In<'_>], library: &[String]) -> Profile {
-    let mut xml = String::from("<profile version=\"16\"><inputs>");
+    let mut xml = String::from("<profile version=\"17\"><inputs>");
+    let mut used = Vec::new();
     for (device, kind, id, root) in inputs {
+        let head = format!("<behavior>{kind}</behavior>");
         xml.push_str(&format!(
             "<input><device-id>{device}</device-id><input-type>{kind}</input-type>\
-             <mode>Default</mode><input-id>{id}</input-id><action-configuration>\
-             <root-action>{root}</root-action><behavior>{kind}</behavior>\
-             </action-configuration></input>"
+             <mode>Default</mode><input-id>{id}</input-id>{}</input>",
+            binding_xml(library, root, &head, &mut used)
         ));
     }
     xml.push_str("</inputs><library>");
-    for a in library {
+    for a in library.iter().filter(|a| !is_start(a)) {
         xml.push_str(a);
     }
     xml.push_str("</library><modes><mode>Default</mode><mode>Other</mode></modes></profile>");
