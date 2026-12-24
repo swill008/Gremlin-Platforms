@@ -57,3 +57,11 @@ section: 11
 page: 13
 section: 10
 - **Q1-CONV-S61** (open, 2026-12-24; Q1FIX-SAVE; S61, 16 S294; for the lead and the user): `program.exit` while the update window converts now answers `busy`, but in S61's words, "Unsaved changes in ... "Update your files for the Binding Flow Editor"", although the window has no unsaved changes: it is converting. With `discard: true` the quit still goes ahead mid-conversion (16 S291 keeps each file whole or its original in the Old layout folder). The words, and whether discard may end a conversion, are not decided.
+
+page: 16
+section: 2
+- Q1FIX-SAVE (2026-12-24, `pf7/q1-save`; Spec: 16 S289, S291): `core/converter/run.rs` `keep_earlier`: when a second conversion moves an original into the Old layout folder where an earlier run's original of the same place still is (the person put an old-layout file back where a converted one was), the earlier one is first renamed `<name> (earlier n).<ext>` (first free number), so the move never replaces it; the place's own name stays the original of the file now in the place, which Delete Old Files checks and a stopped run reads back.
+
+page: 16
+section: 11
+- Q1FIX-SAVE (2026-12-24, S289, S291): `rs:core::converter::tests::files::a_second_conversion_of_the_same_place_keeps_the_earlier_original` (red on 81274781b: the earlier original was replaced, `good (earlier 1).xml` missing).
