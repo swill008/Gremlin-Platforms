@@ -208,6 +208,8 @@ fn read_root(root: &Element, version: u32, mend: bool) -> Result<(Profile, Fresh
         modes,
         lane_places,
         free_controls,
+        // GRID hook (D-16-NO-BANDS): the ruler guides' layout entries in `<inputs>`.
+        guides: crate::flow::grid::guides_of(sections("inputs").flat_map(|s| s.elements())),
         scripts: root
             .child("scripts")
             .cloned()

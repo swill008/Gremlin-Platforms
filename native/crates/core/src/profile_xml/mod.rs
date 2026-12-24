@@ -263,6 +263,9 @@ pub struct Profile {
     /// The control boxes put on the chart with no binding yet, in the order put there (16 S63,
     /// D-16-FREE-CONTROL): layout entries at the end of `<inputs>`, never bindings (04 S68).
     pub free_controls: Vec<crate::flow::FreeControl>,
+    /// GRID hook (D-16-NO-BANDS, 16 S339): the Flow Editor's ruler guides, layout entries after the
+    /// free control boxes (`<inputs><place guide x>`, [`crate::flow::grid`]).
+    pub guides: crate::flow::grid::Guides,
     /// `<scripts>` kept as read.
     pub scripts: Element,
     pub devices: Vec<Device>,
@@ -282,6 +285,7 @@ impl Default for Profile {
             }],
             lane_places: std::collections::BTreeMap::new(),
             free_controls: Vec::new(),
+            guides: crate::flow::grid::Guides::default(),
             scripts: Element::new("scripts"),
             devices: Vec::new(),
         }
