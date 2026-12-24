@@ -429,16 +429,21 @@ fn a_step_kept_as_saved_reads_with_its_problem_and_can_be_moved_and_removed() {
 
 #[test]
 fn an_unfinished_step_is_marked_and_a_filled_in_one_is_not() {
-    let (backend, port, _world, _tag, h) = macro_editor();
+    let (backend, _port, _world, _tag, h) = macro_editor();
+    // The steps are the draft's until OK (05 S21, 16 S127): its settings hold the mark.
+    let held = || {
+        let settings = backend.on_editor(h, |cx| cx.settings()).unwrap().unwrap();
+        gremlin_core::profile_model::actions::et_tostring(&settings)
+    };
     let new = [create("key", json!({"key": null, "is_pressed": true}))];
     on(&backend, h, |cx, t| t.write(cx, &no_fields(), &new));
     let (made, _) = on(&backend, h, |cx, t| t.insert(cx, 0));
-    assert!(port.xml().contains("unfinished=\"true\""));
+    assert!(held().contains("unfinished=\"true\""));
     let key = json!({"key": ["x", 30, false]});
     on(&backend, h, |cx, t| {
         t.step_write(cx, made, key.as_object().unwrap())
     });
-    assert!(!port.xml().contains("unfinished"));
+    assert!(!held().contains("unfinished"));
     let (_, read) = on(&backend, h, |cx, t| t.step_read(cx, made));
     assert_eq!(read["key"], json!(["K62", 30, false]));
 }
