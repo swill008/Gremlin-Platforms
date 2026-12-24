@@ -97,17 +97,22 @@ impl History {
         }
     }
 
-    /// Every entry (of one area, or all), newest first.
+    /// Every entry (of one area, or all), newest first. An id two entries have is given anew to
+    /// each later one (H1, [`fresh_repeated_ids`]), across all the areas, so every listing and
+    /// every lookup by id agree.
     pub fn entries(&self, area: Option<&str>) -> Vec<Entry> {
         self.settle();
         let mut found: Vec<Entry> = Vec::new();
-        match area {
-            Some(a) => found.extend(self.lines(a)),
-            None => {
-                for (a, _) in AREAS {
-                    found.extend(self.lines(a));
-                }
+        let mut areas: Vec<(&str, Vec<Entry>)> =
+            AREAS.iter().map(|(a, _)| (*a, self.lines(a))).collect();
+        fresh_repeated_ids(&mut areas);
+        for (a, lines) in areas {
+            if area.is_none_or(|want| want == a) {
+                found.extend(lines);
             }
+        }
+        if let Some(other) = area.filter(|a| !is_area(a)) {
+            found.extend(self.lines(other));
         }
         found.sort_by(|a, b| at_of(b).total_cmp(&at_of(a)));
         found
@@ -324,5 +329,40 @@ impl History {
                 bytes,
             )
         })
+    }
+}
+
+/// H1 (the lead: "the same fresh-id rule on read, so Restore always acts on the row it shows";
+/// 08 S28, S38): in file order (the areas in [`AREAS`] order, each file oldest first) the first
+/// entry with an id keeps it, and each later one is given a fresh id. The fresh id is made from
+/// the id, the area and a number counted up until it is free, so every read gives the same one
+/// and the window's row and its Restore find the same entry. Nothing is written back.
+fn fresh_repeated_ids(areas: &mut [(&str, Vec<Entry>)]) {
+    let mut taken: HashSet<String> = areas
+        .iter()
+        .flat_map(|(_, lines)| lines.iter().map(|e| str_of(e, "id").to_string()))
+        .collect();
+    let mut seen: HashSet<String> = HashSet::new();
+    for (area, lines) in areas.iter_mut() {
+        for entry in lines.iter_mut() {
+            let id = str_of(entry, "id").to_string();
+            if id.is_empty() || seen.insert(id.clone()) {
+                continue;
+            }
+            let mut n: u64 = 2;
+            let fresh = loop {
+                let mut h = Sha1::new();
+                h.update(format!("{id}\n{area}\n{n}"));
+                let mut made = hex::encode(h.finalize());
+                made.truncate(32);
+                if !taken.contains(&made) {
+                    break made;
+                }
+                n += 1;
+            };
+            taken.insert(fresh.clone());
+            seen.insert(fresh.clone());
+            entry.insert("id".into(), fresh.into());
+        }
     }
 }

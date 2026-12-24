@@ -1219,3 +1219,6 @@ fn norm_keeps_its_result_after_the_move() {
     assert_eq!(helpers::norm(None), "");
     assert_eq!(helpers::id_of(Some(&json!("{AB-12}"))), "ab12");
 }
+
+/// The damaged-file study's History faults (Q3b H1-H3).
+mod damaged;
