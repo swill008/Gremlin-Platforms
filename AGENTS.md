@@ -21,6 +21,10 @@ decision wins where they disagree). The plan and working rules are in
 - Every commit touching `qml/`, `action_plugins/`, `dill/`, `vigem/`, `vjoy/`,
   `theme/`, `native/` or `plugins/` carries `Spec: <page> <S/Q refs>` or
   `Spec: none (no behaviour change)`; `test/unit/test_spec_line.py` checks it.
+- Map entries (sections 2, 3, 4, 5, 10, 11) go in a fragment file on your branch,
+  `claude/program-map/fragments/<branch>.md` (format in its README), not straight on the
+  pages; one map owner applies them after the merge with `tools/apply_map_fragments.py`
+  (user, 2026-12-24).
 
 ## Layout
 

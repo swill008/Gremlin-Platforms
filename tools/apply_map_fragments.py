@@ -43,7 +43,10 @@ def _fragment_dir(repo: Path) -> Path:
 
 def _parse(path: Path) -> list[tuple[str, str, str, str]]:
     """The (source, page, section, entry) blocks of one fragment file."""
-    text = path.read_text(encoding="utf-8-sig").replace("\r\n", "\n")
+    try:
+        text = path.read_text(encoding="utf-8-sig").replace("\r\n", "\n")
+    except UnicodeDecodeError:
+        raise FragmentError(f"{path.name}: not UTF-8 (save it as UTF-8; PowerShell 5's > writes UTF-16)") from None
     blocks = [b for b in re.split(r"\n\s*\n", text.strip("\n")) if b.strip()]
     out = []
     for n, block in enumerate(blocks, 1):
@@ -65,9 +68,11 @@ def _parse(path: Path) -> list[tuple[str, str, str, str]]:
                     f"{where}: a 'page:' or 'section:' line inside an entry "
                     "(a blank line is missing between two blocks)"
                 )
-            if line.startswith("#"):
+            if re.match(r" {0,3}#", line):
                 raise FragmentError(f"{where}: an entry line starts with '#' (a heading)")
         entry = "\n".join(lines[2:]).strip("\n")
+        if not entry.strip():
+            raise FragmentError(f"{where}: the entry is empty")
         out.append((where, page.group(1).zfill(2), section.group(1), entry))
     return out
 
