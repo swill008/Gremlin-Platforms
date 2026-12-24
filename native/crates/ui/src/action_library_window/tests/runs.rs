@@ -10,7 +10,7 @@ use serde_json::json;
 use super::{fake, group, names, parsed, press, window};
 
 /// 16 S172, 13 S179, A-Q11 a: Rename takes one line cut to 40 on Mine and Imported; a built-in
-/// is read-only; a Plain action can't be renamed; a name its group already holds is refused
+/// is read-only; a Plain action is part of the program; a name its group already holds is refused
 /// with S183's sentence; no name is `bad_args`.
 #[test]
 fn rename_takes_one_line_of_40_and_a_builtin_is_read_only() {
@@ -50,7 +50,7 @@ fn rename_takes_one_line_of_40_and_a_builtin_is_read_only() {
     assert_eq!(win.refusal(), "Built-in items are read-only.");
     assert_eq!(
         win.rename("Tempo", "Mine now"),
-        "A Plain action can't be renamed."
+        "A Plain action is part of the program, so it can't be changed."
     );
     assert_eq!(
         win.rename(&selected, "taken"),
@@ -187,13 +187,15 @@ fn the_store_errors_map_to_codes() {
     );
 }
 
-/// Contract B 4.1 "as rename" (main's answer Q2 a, a WORDS point): a Plain action answers
-/// Rename's sentence on Edit Description, Delete, its question and Show in Folder.
+/// 16 S171, S172, S174 (contract B 4.1 "as rename"; the user's words, 2026-12-24): a Plain
+/// action answers one sentence on Rename, Edit Description, Delete, its question and Show in
+/// Folder, and nothing is shown or written.
 #[test]
-fn a_plain_action_answers_renames_sentence_on_describe_delete_and_show_in_folder() {
+fn a_plain_action_is_part_of_the_program_on_rename_describe_delete_and_show_in_folder() {
     let env = fake();
     let mut win = window(&env);
-    let sentence = "A Plain action can't be renamed.";
+    let sentence = "A Plain action is part of the program, so it can't be changed.";
+    assert_eq!(win.rename("Tempo", "Mine now"), sentence);
     assert_eq!(win.describe("Tempo", "words"), sentence);
     assert_eq!(win.delete_question("plain:tempo"), sentence);
     assert_eq!(win.delete("Tempo"), sentence);

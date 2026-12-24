@@ -16,13 +16,10 @@ use crate::backends::action_library::ActionLibraryEnv;
 
 /// 16 S173; B-Q9 a.
 pub const PLAIN_DUPLICATE: &str = "A Plain action can't be duplicated.";
-/// 16 S172; B-Q9 a.
-pub const PLAIN_RENAME: &str = "A Plain action can't be renamed.";
-/// A Plain action on Edit Description, Delete and Show in Folder: contract B 4.1 says "as
-/// rename", so Rename's sentence. A WORDS point (main's answer Q2 a, 2026-12-24): it reads oddly
-/// for Delete and Show in Folder, and the lead or the user may word them; one constant to change.
-/// The menus and buttons never offer these for a Plain action; only the API meets it.
-pub const PLAIN_OTHER: &str = PLAIN_RENAME;
+/// A Plain action on Rename, Edit Description, Delete and Show in Folder (16 S171, S172, S174;
+/// contract B 4.1 "as rename"): the user's words, approved word for word on 2026-12-24 (relayed
+/// by main). The menus and buttons never offer these for a Plain action; only the API meets it.
+pub const PLAIN_OTHER: &str = "A Plain action is part of the program, so it can't be changed.";
 /// 16 S171 (Show in Folder of a built-in); B-Q9 a with the words table's B17.
 pub const BUILT_IN_NO_FILE: &str = "A built-in flow is part of the program, so it has no file.";
 /// 13 S179.
@@ -106,7 +103,7 @@ pub fn duplicate(store: &ActionLibrary, key: &RowKey) -> Result<ItemKey, Answer>
 /// 16 S172: one line cut to 40 (the store's rule); answers the item's key (it changes with the
 /// file name).
 pub fn rename(store: &ActionLibrary, key: &RowKey, name: &str) -> Result<ItemKey, Answer> {
-    let item = flow_key(key, PLAIN_RENAME)?;
+    let item = flow_key(key, PLAIN_OTHER)?;
     store.rename(item, name).map_err(|e| of_store_error(&e))
 }
 
