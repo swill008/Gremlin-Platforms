@@ -534,3 +534,81 @@ fn a_change_mode_switch_with_no_mode_is_listed_and_counts() {
     assert!(!back.iter().any(|c| c == "noModeChosen"), "{back:?}");
     assert_eq!(count, none + 1, "the line counts in the toolbar's number");
 }
+
+/// An open-profile holder the test fills after the index was built.
+#[derive(Default)]
+pub(crate) struct Holder {
+    profile: Mutex<Option<gremlin_core::profile_model::ProfileModel>>,
+}
+
+impl gremlin_core::library_profiles::OpenProfile for Holder {
+    fn with(&self, f: &mut dyn FnMut(Option<&mut gremlin_core::profile_model::ProfileModel>)) {
+        f(lock(&self.profile).as_mut());
+    }
+}
+
+/// A ready index with no open profile, a holder, and a fake clock that never fires the follow
+/// timer: `open_new_profile` then puts the realistic profile in the holder and sends the
+/// notice, so the new rows are waiting out the 300 ms.
+pub(crate) fn pending_notice_over(facts: &Arc<FakeFacts>) -> (Made, impl Fn()) {
+    let holder = Arc::new(Holder::default());
+    let folder = std::env::temp_dir().join(format!("gp-main-health-pending-{}", std::process::id()));
+    std::fs::create_dir_all(&folder).expect("a temporary profiles folder");
+    let mut config = IndexConfig::new(
+        move || folder.clone(),
+        Arc::clone(facts) as Arc<dyn IndexFacts>,
+    );
+    config.registry = Box::leak(Box::new(Registry::new()));
+    config.clock = Arc::new(gremlin_core::clock::VirtualClock::starting_now());
+    config.open = Some(Arc::clone(&holder) as Arc<dyn gremlin_core::library_profiles::OpenProfile>);
+    let index = SearchIndex::new(config);
+    index.build_with(None);
+    assert!(index.wait(Duration::from_secs(30)), "the index built");
+    let results = HealthResults::new(
+        Arc::clone(&index),
+        Arc::clone(facts) as Arc<dyn HealthFacts>,
+    );
+    let count = HealthCount::new(Arc::clone(&index), Arc::clone(&results));
+    let notice_index = Arc::clone(&index);
+    let open_new_profile = move || {
+        let model = gremlin_core::profile_model::ProfileModel::load(
+            REALISTIC,
+            None,
+            &gremlin_core::profile_model::LoadContext::default(),
+        )
+        .expect("the realistic profile");
+        *lock(&holder.profile) = Some(model);
+        notice_index.profile_notice();
+    };
+    (
+        Made {
+            index,
+            results,
+            facts: Arc::clone(facts),
+            count,
+        },
+        open_new_profile,
+    )
+}
+
+/// Right after a profile notice (`profile.load`), the toolbar number is the new profile's, not
+/// the one before's: `count` settles the waiting rebuild. Fails on the old code: `count` read
+/// the open rows as they were before the 300 ms, so it was 0 for the profile just opened.
+#[test]
+fn the_count_settles_a_waiting_notice_first() {
+    let facts = FakeFacts::new(true);
+    let (made, open_new_profile) = pending_notice_over(&facts);
+    assert_eq!(made.count.count(), 0, "no profile is open yet");
+    open_new_profile();
+    assert!(made.count.count() > 0, "the new profile's finding, not the old 0");
+}
+
+/// `health.list` right after a notice lists the new profile's rows, as `count` does.
+#[test]
+fn open_findings_settles_a_waiting_notice_first() {
+    let facts = FakeFacts::new(true);
+    let (made, open_new_profile) = pending_notice_over(&facts);
+    assert!(made.count.open_findings().unwrap().is_empty());
+    open_new_profile();
+    assert!(!made.count.open_findings().unwrap().is_empty());
+}

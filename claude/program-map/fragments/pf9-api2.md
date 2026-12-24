@@ -9,3 +9,5 @@ section: 2
 page: 13
 section: 11
 - Control calls fixes (2026-12-24, pf9/api2): [test: rs:app::shell::profile_calls::tests::profile_load_reads_the_file_once_and_leaves_the_runs_copy_to_the_window, rs:app::shell::data_calls::tests_connections::bindings_move_says_places_from_one, rs:core::search_index::tests::settling_the_open_profile_does_not_wait_for_the_delay, rs:core::device_pack::tests::import_core_fixes::refusals_the_import_makes_are_asked_before_the_autosave]
+
+- Tests (main_health/tests.rs, shell/profile_calls/tests.rs): `HealthCount::count`, `open_findings` and `profile_load` settle a waiting profile notice (`pending_notice_over`; `set_test_program_health` is a test-only per-thread count for `program_health()`).

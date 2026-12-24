@@ -567,3 +567,33 @@ fn profile_load_of_an_old_file_answers_failed_with_the_sentence_and_opens_no_win
     );
     w.finish();
 }
+
+/// `profile.load` works out Health for the new profile before it answers, so `health.list` or
+/// `state` read straight after it give the new count (13 S72). Fails on the old code: the answer
+/// came while the profile notice's rebuild still waited, so the open rows were the old profile's.
+#[test]
+fn profile_load_settles_health_before_it_answers() {
+    use crate::main_health::tests::{pending_notice_over, FakeFacts};
+    let w = world("ctl-health");
+    let engine = Arc::clone(w.runtime.engine().unwrap());
+    let window = Arc::new(FakeWindow::default());
+    *lock(&window.takes) = true;
+    let parts = Parts {
+        engine,
+        window: window.clone(),
+        waits: crate::main_run::program_waits(),
+    };
+    let facts = FakeFacts::new(true);
+    let (made, open_new_profile) = pending_notice_over(&facts);
+    crate::main_health::set_test_program_health(Some(Arc::clone(&made.count)));
+    open_new_profile();
+    let file = w.dir.join("health.xml");
+    std::fs::write(&file, "<profile/>").unwrap();
+    let path = file.display().to_string();
+    let answer = profile_load(&parts, &args(&path));
+    crate::main_health::set_test_program_health(None);
+    answer.unwrap();
+    // Read the index's rows, not `count()` (which settles itself): they are already the new ones.
+    assert!(made.index.rows().iter().any(|row| row.source == "open"));
+    w.finish();
+}

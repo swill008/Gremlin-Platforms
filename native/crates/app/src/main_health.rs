@@ -142,7 +142,24 @@ pub(crate) fn set_program_health(count: Arc<HealthCount>) {
 
 /// The program's Health count; `None` before the program's Search and Health are installed.
 pub(crate) fn program_health() -> Option<Arc<HealthCount>> {
+    #[cfg(test)]
+    if let Some(count) = TEST_HEALTH.with(|held| held.borrow().clone()) {
+        return Some(count);
+    }
     PROGRAM_HEALTH.get().cloned()
+}
+
+#[cfg(test)]
+thread_local! {
+    /// The count a test gives the calling thread's `program_health()` (never the process's).
+    static TEST_HEALTH: std::cell::RefCell<Option<Arc<HealthCount>>> =
+        const { std::cell::RefCell::new(None) };
+}
+
+/// A test's count for `program_health()` on this thread only (`None` takes it away).
+#[cfg(test)]
+pub(crate) fn set_test_program_health(count: Option<Arc<HealthCount>>) {
+    TEST_HEALTH.with(|held| *held.borrow_mut() = count);
 }
 
 /// One binding output that can't be sent (a dictionary of `output.cant_send_bindings`).
