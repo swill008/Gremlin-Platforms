@@ -19,6 +19,7 @@ pub mod clock;
 pub mod config;
 pub mod control;
 pub mod control_safe; // 13 S138: the control API calls whose arguments may be shown
+pub mod converter; // 16 S277-S314: the one-time converter of the old layout to format 17 (OT-8)
 pub mod data_folder;
 pub mod dest_error;
 pub mod dest_text;
