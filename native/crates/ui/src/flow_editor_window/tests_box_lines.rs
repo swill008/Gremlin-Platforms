@@ -234,3 +234,35 @@ fn the_next_free_row_lands_on_the_grid_while_snap_to_grid_is_on() {
         serde_json::json!({"x": up(24), "y": up(3000 + 88 + UNDER_ROW)})
     );
 }
+
+/// 16 S97, S324 (the lead, 2026-12-24: arrival's callers passed empty heights, so a box with
+/// value lines could be overlapped): items that come from another profile land below the boxes
+/// as tall as the chart last drew them: with Button 1's Send OSC box (88 tall) the lowest item,
+/// an incoming binding's top is `UNDER_ROW` below its drawn bottom, not below `BOX.h`. Fails on
+/// d30865f7a: `place_arrivals` laid out with no heights (and into the mode's band).
+#[test]
+fn an_import_lands_below_a_tall_box_as_it_is_drawn() {
+    use super::tests_values::STICK;
+    use gremlin_core::flow_layout::{LEFT, UNDER_ROW};
+    let env = env();
+    let mut ed = editor(&env);
+    assert_eq!(ed.move_box("osc1", 624, 3000), "");
+    let chart = parsed(&ed.chart_json());
+    assert_eq!(chart_box(&chart, "osc1")["h"], 88, "the case");
+    let input = format!(
+        "<input><device-id>{STICK}</device-id><input-type>button</input-type><mode>Default</mode>\
+         <input-id>12</input-id><binding id=\"aaaaaaaa-0000-4000-8000-0000000000c1\">\
+         <behavior>button</behavior><place x=\"0\" y=\"0\"/></binding></input>"
+    );
+    let (moved, _) = env
+        .with(|m| m.place_arrivals(std::slice::from_ref(&input), &[], &mut []))
+        .unwrap();
+    assert!(
+        moved[0].contains(&format!(
+            "<place x=\"{LEFT}\" y=\"{}\"",
+            3000 + 88 + UNDER_ROW
+        )),
+        "{}",
+        moved[0]
+    );
+}

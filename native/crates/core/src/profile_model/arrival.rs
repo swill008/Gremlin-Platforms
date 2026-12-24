@@ -24,7 +24,8 @@ impl ProfileModel {
     /// [`add_inputs`](Self::add_inputs), and `free` (a Device Pack's or a Device Library
     /// configuration's free control boxes), with every place moved: all the incoming items keep
     /// their shape and move as one block onto the first free rows below everything here, its
-    /// left on the left edge (on the grid while Snap to Grid is on, [`Self::new_item_grid`]). An item with no place stays without one; a text
+    /// left on the left edge (on the grid while Snap to Grid is on, [`Self::new_item_grid`]),
+    /// below the boxes as tall as the chart last drew them ([`Self::drawn_heights`]). An item with no place stays without one; a text
     /// that moves nothing comes back as it was. Call it where items come from another profile,
     /// never for a restore, a whole-profile import or a move inside this profile.
     pub fn place_arrivals(
@@ -85,7 +86,7 @@ impl ProfileModel {
             shown: Shown::Everything,
             placed: &placed,
             lanes: &lanes,
-            heights: &Default::default(),
+            heights: self.drawn_heights(),
             central: &central,
         };
         let items: Vec<Arriving> = arriving.iter().map(|(_, a)| a.clone()).collect();

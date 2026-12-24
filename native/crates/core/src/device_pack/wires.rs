@@ -262,7 +262,7 @@ impl<'a> PackImport<'a> {
         target_guid: &str,
         target_name: &str,
         moves: &RefMoves,
-        create_logical: bool,
+        (create_logical, keep_places): (bool, bool),
         profile: Option<&mut ProfileModel>,
     ) -> WiresDone {
         let not_done = |note: &str| WiresDone {
@@ -295,6 +295,7 @@ impl<'a> PackImport<'a> {
             target_name,
             moves,
             create_logical,
+            keep_places,
         };
         match self.wire_steps(&steps, profile, &mut undo) {
             Ok((notes, moved)) => WiresDone {
@@ -445,12 +446,18 @@ impl<'a> PackImport<'a> {
         // ones go first, so the places that come land beside what stays.
         undo.free = Some(profile.document().free_controls.clone());
         profile.replace_free_controls_of(&uid, &plan.modes, &[]);
-        // The places are the file's profile's world points: the incoming items of each mode move
-        // as one block onto the first free row of that mode's band here (16 S97; 08 S148).
+        // The places are the file's profile's world points: all the incoming items move as one
+        // block onto the first free rows below everything here (16 S97; 08 S148, D-16-NO-BANDS),
+        // except Make Active of the program's own backup, which puts them back where they were,
+        // like a restore (question 36 a).
         let mut free = plan.free.clone();
-        let (osc_inputs, fresh) = profile
-            .place_arrivals(&osc_inputs, &fresh, &mut free)
-            .map_err(|e| e.to_string())?;
+        let (osc_inputs, fresh) = if steps.keep_places {
+            (osc_inputs, fresh)
+        } else {
+            profile
+                .place_arrivals(&osc_inputs, &fresh, &mut free)
+                .map_err(|e| e.to_string())?
+        };
         let added = profile
             .add_inputs(&uid, &osc_inputs, &fresh, &shared)
             .map_err(|e| e.to_string())?;
@@ -569,6 +576,8 @@ pub(super) struct WireSteps<'p> {
     target_name: &'p str,
     moves: &'p RefMoves,
     create_logical: bool,
+    /// Make Active of an autosave: the places stay as saved (`Selection::keep_places`).
+    keep_places: bool,
 }
 
 /// Each id the profile already had, as the pack writes it (made canonical), with the new one the

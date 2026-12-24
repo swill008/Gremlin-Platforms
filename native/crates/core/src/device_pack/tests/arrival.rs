@@ -148,6 +148,7 @@ fn a_library_configuration_lands_its_boxes_and_free_control_box_as_one_block() {
         guid: RIGHT,
         choices: &choices,
         keep_links: true,
+        keep_places: false,
     };
     let port: &dyn PackPort = &imp;
     let applied = port.apply(
@@ -308,4 +309,38 @@ fn a_restore_keeps_the_points_as_they_were_saved() {
     profile.put_input(&key, Some(&snapshot), false).unwrap();
     assert_eq!(box_place(&profile, "smart-toggle"), toggle);
     assert_eq!(box_place(&profile, "map-to-vjoy"), vjoy);
+}
+
+/// 16 S97, 10 S87 (the user, question 36 a: "the Swap's automatic backup puts its boxes back
+/// where they were, like a restore"): an import asked to keep its places (Make Active of the
+/// program's own autosave, `Selection::keep_places`) puts every box back at the point it was
+/// saved at, though the block would land elsewhere. Fails to build on d30865f7a: there is no
+/// `keep_places`; the library_store tests (app) are the ones red there.
+#[test]
+fn make_active_of_an_autosave_keeps_the_saved_places() {
+    let pack = simple_pack(SIMPLE_MODULE, &combat_wires(None));
+    let mut profile = target();
+    let dir = Dir::new();
+    let store = FakeStore::new(&dir.0);
+    let keep = Selection {
+        keep_places: true,
+        ..selection(&["wire:Combat"])
+    };
+    let out = PackImport::new(&store, &NoWorld).apply_zip(
+        &pack,
+        "Right stick",
+        &keep,
+        Some(&mut profile),
+        false,
+        RIGHT,
+    );
+    assert!(out.ok, "{}", out.error);
+    assert_eq!(
+        box_place(&profile, "smart-toggle"),
+        Place { x: 40, y: 2000 }
+    );
+    assert_eq!(
+        box_place(&profile, "map-to-vjoy"),
+        Place { x: 400, y: 1940 }
+    );
 }

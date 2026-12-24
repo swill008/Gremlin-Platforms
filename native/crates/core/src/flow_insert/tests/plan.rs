@@ -539,6 +539,7 @@ fn the_moved_line_builders_answer_as_before() {
         guid: STICK,
         choices: &choices,
         keep_links: false,
+        keep_places: false,
     };
     let wired = PackPort::plan_wires(
         &import,

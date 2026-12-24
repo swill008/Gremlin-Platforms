@@ -117,7 +117,12 @@ pub fn keep(
         description: String::new(),
         made_by: String::new(),
         made: String::new(),
-        origin: if autosave { "autosave" } else { "user" }.to_owned(),
+        origin: if autosave {
+            super::plan::AUTOSAVE
+        } else {
+            "user"
+        }
+        .to_owned(),
         own: !autosave,
         reason: if autosave {
             setup_name.to_owned()

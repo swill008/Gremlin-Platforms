@@ -440,7 +440,7 @@ impl<'a> PackImport<'a> {
             &guid,
             &target,
             &moves,
-            selection.create_logical,
+            (selection.create_logical, selection.keep_places),
             profile.as_deref_mut(),
         );
         let (mut wire_notes, wires_undo) = (wires.notes, wires.undo);

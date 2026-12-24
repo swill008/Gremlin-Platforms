@@ -4,6 +4,10 @@
 
 use super::*;
 
+/// The `origin` of a setup the program saved by itself (an autosave: before a Swap, a Copy, a
+/// Make Active ...), as `support.rs` writes it.
+pub(super) const AUTOSAVE: &str = "autosave";
+
 // ---- Copy to Another Stick --------------------------------------------------------
 
 /// What the bindings of a plan do, over every profile they go into.
@@ -159,6 +163,7 @@ impl PutBack<'_> {
             guid,
             choices: &self.choices,
             keep_links: self.keep_links,
+            keep_places: false,
         }
     }
 }
@@ -500,6 +505,7 @@ impl Copier<'_> {
             guid: target_guid,
             choices,
             keep_links: keeps_links(&checked.setup),
+            keep_places: false,
         };
         let got = match self.gather(
             setup_key,
@@ -656,6 +662,8 @@ impl Copier<'_> {
             guid: target_guid,
             choices,
             keep_links: keeps_links(&checked.setup),
+            // Make Active of the program's own backup puts its places back (question 36 a).
+            keep_places: active.is_some() && checked.setup.origin == AUTOSAVE,
         };
         let (reason, label) = if active.is_some() {
             let title = setup_title(&checked.setup);

@@ -138,6 +138,8 @@ pub fn selection_of(chosen: &Doc) -> Selection {
             .collect(),
         // What comes in a file waits until the user links it (08 S137).
         keep_links: false,
+        // The Device Pack window's own import: always one block below everything (16 S97).
+        keep_places: false,
     }
 }
 

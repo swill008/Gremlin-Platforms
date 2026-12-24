@@ -40,6 +40,7 @@ impl ProfileModel {
             api_changed: Vec::new(),
             first_places: HashMap::new(),
             new_item_grid: None,
+            drawn_heights: HashMap::new(),
             binding_undo: undo_list::BindingUndo::default(),
             insert_made_modes: Vec::new(),
             insert_outside: None,
