@@ -41,6 +41,8 @@ Item {
     readonly property string title: isBox ? node.box.name : (control ? control.device_name + " · " + control.label : "")
     readonly property string line: isBox ? (node.box.line || "") : ownLine
     readonly property string tag: control && control.treat_as ? control.treat_as : ""
+    // The note says where a press stopped (16 S109): drawn in its red frame.
+    readonly property bool _stopNote: note !== "" && light === "stop"
     readonly property var points: {
         var pts = Hit.outPoints(node, layout)
         for (var i = 0; i < pts.length; i++) {
@@ -201,15 +203,28 @@ Item {
         elide: Text.ElideRight
     }
 
-    // The live words under the box: count, values, where it stopped.
+    // The live words under the box: count, values, where it stopped (16 S108-S110).
+    // No line wraps, so the words stay in the gap above the next row; where a
+    // press stopped they sit in a red frame as long as the words (picture 05).
+    Rectangle {
+        objectName: "flowBoxNoteFrame"
+        visible: _box._stopNote
+        y: parent.height + 2
+        width: _note.implicitWidth + 2 * _note.x
+        height: _note.implicitHeight + 2
+        radius: height / 2
+        color: Style.dangerFill
+        border.color: Style.danger
+    }
     Text {
+        id: _note
         objectName: "flowBoxNote"
         visible: _box.note !== ""
-        y: parent.height + 2
-        width: parent.width * 1.5
+        x: _box._stopNote ? 7 : 0
+        y: parent.height + (_box._stopNote ? 3 : 2)
         text: _box.note
-        color: _box.light === "stop" ? Style.dangerText : Style.okText
+        color: _box._stopNote ? Style.fgStrong : Style.okText
         font.pixelSize: 10
-        wrapMode: Text.WordWrap
+        wrapMode: Text.NoWrap
     }
 }
