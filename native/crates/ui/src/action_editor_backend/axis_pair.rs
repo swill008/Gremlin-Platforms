@@ -370,18 +370,20 @@ mod tests {
         assert!(bridge.contains("setAxisFromInputs"));
     }
 
-    /// FORMS-QML's two axis rows call `setFirstAxisFromInput` / `setSecondAxisFromInput`, and
-    /// the shared `setAxisFromInputs(which, inputs)` stays (05 S120, USER 5 a); both models
-    /// have all three. Fails on the branch's first form, which had only the shared one.
+    /// ONE way to take an axis from the listener: `setAxisFromInputs(which, inputs)` (05 S120,
+    /// what FORMS-QML's rows call); both models have it, and the separate first/second
+    /// invokables are gone. Fails on 3c6f96331, which still had `setFirstAxisFromInput` and
+    /// `setSecondAxisFromInput`.
     #[test]
-    fn both_axis_models_take_an_axis_from_the_listener_by_the_names_the_forms_call() {
+    fn both_axis_models_take_an_axis_from_the_listener_one_way() {
         let bridge = include_str!("../action_editor_group_b_bridge.rs");
-        for name in [
-            "setAxisFromInputs",
-            "setFirstAxisFromInput",
-            "setSecondAxisFromInput",
-        ] {
-            assert_eq!(bridge.matches(name).count(), 2, "{name}: one per model");
+        assert_eq!(
+            bridge.matches("setAxisFromInputs").count(),
+            2,
+            "one per model"
+        );
+        for gone in ["setFirstAxisFromInput", "setSecondAxisFromInput"] {
+            assert!(!bridge.contains(gone), "the bridge still has {gone}");
         }
     }
 

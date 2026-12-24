@@ -131,8 +131,33 @@ fn a_damaged_list_gives_the_default_order_never_an_empty_menu() {
 fn the_json_form_has_quick_and_groups() {
     registry();
     let menu = offered_kinds(Some(InputType::JoystickButton), true, &json!([]));
-    let form = menu.to_json();
+    let form = serde_json::to_value(&menu).unwrap();
     assert_eq!(form["quick"].as_array().unwrap().len(), 3);
     assert!(form["groups"][0]["title"].is_string());
     assert!(form["groups"][0]["kinds"][0]["tag"].is_string());
+}
+
+/// The JSON the menu has always been read in (`{quick: [{tag, name}], groups: [{title, kinds:
+/// [{tag, name}]}]}`), written out by hand: serde's output for the same value must equal it.
+#[test]
+fn serde_gives_the_json_shape_the_panel_and_menus_read() {
+    registry();
+    let by_hand = |k: &OfferedKind| json!({"tag": k.tag, "name": k.name});
+    for input in [
+        None,
+        Some(InputType::JoystickButton),
+        Some(InputType::JoystickAxis),
+        Some(InputType::JoystickHat),
+    ] {
+        let menu = offered_kinds(input, true, &json!([]));
+        let expected = json!({
+            "quick": menu.quick.iter().map(by_hand).collect::<Vec<_>>(),
+            "groups": menu.groups.iter().map(|g| json!({
+                "title": g.title,
+                "kinds": g.kinds.iter().map(by_hand).collect::<Vec<_>>(),
+            })).collect::<Vec<_>>(),
+        });
+        assert_eq!(serde_json::to_value(&menu).unwrap(), expected);
+        assert!(!menu.quick.is_empty() && !menu.groups.is_empty());
+    }
 }

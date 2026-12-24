@@ -309,14 +309,6 @@ pub mod qobject {
         #[qinvokable]
         #[cxx_name = "setAxisFromInputs"]
         fn set_axis_from_inputs(self: Pin<&mut MergeAxisModel>, which: i32, data: &QList_QVariant);
-        /// The same for axis 1 and axis 2 alone (the forms' two rows call these).
-        #[qinvokable]
-        #[cxx_name = "setFirstAxisFromInput"]
-        fn set_first_axis_from_input(self: Pin<&mut MergeAxisModel>, data: &QList_QVariant);
-
-        #[qinvokable]
-        #[cxx_name = "setSecondAxisFromInput"]
-        fn set_second_axis_from_input(self: Pin<&mut MergeAxisModel>, data: &QList_QVariant);
         // END EDITOR MergeAxisModel
         // BEGIN EDITOR DualAxisDeadzoneModel
         #[qobject]
@@ -410,14 +402,6 @@ pub mod qobject {
             which: i32,
             data: &QList_QVariant,
         );
-        /// The same for axis 1 and axis 2 alone (the forms' two rows call these).
-        #[qinvokable]
-        #[cxx_name = "setFirstAxisFromInput"]
-        fn set_first_axis_from_input(self: Pin<&mut DualAxisDeadzoneModel>, data: &QList_QVariant);
-
-        #[qinvokable]
-        #[cxx_name = "setSecondAxisFromInput"]
-        fn set_second_axis_from_input(self: Pin<&mut DualAxisDeadzoneModel>, data: &QList_QVariant);
         // END EDITOR DualAxisDeadzoneModel
     }
 }

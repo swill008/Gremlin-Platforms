@@ -7,7 +7,7 @@
 
 use std::collections::HashMap;
 
-use serde_json::{json, Value};
+use serde_json::Value;
 
 use gremlin_core::action_registry::{self, Heading};
 use gremlin_core::event::InputType;
@@ -41,30 +41,12 @@ pub struct OfferedGroup {
 }
 
 /// What the menu shows: the quick adds, then the rest by heading (not repeating the quick three).
+/// Its JSON (serde) is `{quick: [{tag, name}], groups: [{title, kinds: [{tag, name}]}]}`: the form
+/// the editor's panel, the menus and the rows' Insert read.
 #[derive(Clone, Debug, PartialEq, Eq, serde::Serialize)]
 pub struct OfferedKinds {
     pub quick: Vec<OfferedKind>,
     pub groups: Vec<OfferedGroup>,
-}
-
-impl OfferedKind {
-    fn to_json(&self) -> Value {
-        json!({"tag": self.tag, "name": self.name})
-    }
-}
-
-impl OfferedKinds {
-    /// `{quick: [{tag, name}], groups: [{title, kinds: [{tag, name}]}]}`: the JSON form the
-    /// editor's panel, the menus and the rows' Insert read.
-    pub fn to_json(&self) -> Value {
-        json!({
-            "quick": self.quick.iter().map(OfferedKind::to_json).collect::<Vec<_>>(),
-            "groups": self.groups.iter().map(|g| json!({
-                "title": g.title,
-                "kinds": g.kinds.iter().map(OfferedKind::to_json).collect::<Vec<_>>(),
-            })).collect::<Vec<_>>(),
-        })
-    }
 }
 
 /// (shown name, tag) of the kinds that fit: `input` None is every kind (Fits off, 05 S4); a map to
