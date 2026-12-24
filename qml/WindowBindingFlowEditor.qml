@@ -25,8 +25,8 @@ import "flow_actions.js" as FlowActions
 // (WindowPlacement's tool row `binding-flow-editor`), so it opens again as it was left.
 //
 // SHELL's MainWindows.openBindingFlowEditor and HEALTH call showControl / showEverything; the
-// main window's Load, New and Quit call guardSettings; Run's question calls
-// settingsHaveEdits, pressOk and pressCancel (06 Q6, wave 2 question 7 b).
+// main window's Load, New, Recent and Quit call guardSettings (05 S26). Run just runs: it
+// asks nothing about an open dialog (wave 2 question 7 a).
 ApplicationWindow {
     id: _win
     font.pixelSize: Style.fontSize
@@ -81,13 +81,27 @@ ApplicationWindow {
 
     // ---- the window's members (addendum 2.2) -----------------------------------------------
 
-    // Shows one control (16 S142): "" or the JSON text of {error, code}; raises the window.
+    // Shows one control (16 S142): "" or the object {error, code} (not_found, bad_args);
+    // raises the window and, once the chart is made again, scrolls its boxes into view.
     function showControl(device, control, mode) {
         _raise()
-        var r = String(_editor.showControl(String(device), String(control), String(mode || "")) || "")
-        if (!r.length)
-            rememberShown({ device: String(device), control: String(control), mode: String(mode || "") })
-        return r
+        var r = _parse(_editor.showControl(String(device), String(control), String(mode || "")))
+        if (r !== null && typeof r === "object")
+            return r
+        rememberShown({ device: String(device), control: String(control), mode: String(mode || "") })
+        Qt.callLater(_bringShownIntoView)
+        return ""
+    }
+
+    // The shown control's boxes (its starts, or its pending box) in view (16 S105, S142).
+    function _bringShownIntoView() {
+        var nodes = _canvas.nodes || {}
+        var ids = []
+        for (var id in nodes) {
+            if (nodes[id].kind !== "box")
+                ids.push(id)
+        }
+        _canvas.bringIntoView(ids)
     }
 
     // Raises the window as it was left (16 S141): nothing in it changes.
@@ -108,7 +122,7 @@ ApplicationWindow {
     // there is nothing to ask. A Save that is refused (the box changed meanwhile, 16 S87)
     // keeps the dialog open and proceed() is not called.
     function guardSettings(proceed) {
-        if (!settingsHaveEdits()) {
+        if (!_hasEdits()) {
             proceed()
             return
         }
@@ -118,19 +132,16 @@ ApplicationWindow {
                       + "”. If you leave now, they'll be lost.")
     }
 
-    // The open settings dialog holds changes not applied yet (a box's draft, or the control
-    // box's held edits, 13 S68).
-    function settingsHaveEdits() {
+    // The open settings dialog holds changes not applied yet: a box's draft differs from its
+    // box, or the control box holds edits (EDBACK's settings_have_edits; USER 1 a, 13 S68).
+    function _hasEdits() {
         return _boxDialog.isOpen && !!_editor.settingsHaveEdits()
     }
 
-    // The open dialog's OK (one Undo step) and Cancel, for the main window's Run question
-    // (wave 2 question 7 b): "" when done, else the refusal (Commands.refused).
-    function pressOk() {
-        return _boxDialog.ok()
-    }
-    function pressCancel() {
-        _boxDialog.cancel()
+    // For program.exit, which asks every window before Quit: edits in the open settings
+    // dialog would be lost (05 S26).
+    function hasUnsavedWork() {
+        return !_allowClose && _hasEdits()
     }
 
     // ---- what the declared actions call (flow_actions.js) ------------------------------------
@@ -148,13 +159,28 @@ ApplicationWindow {
     }
 
     // A Claim gate's double-click (16 S72): that device's Module Setup, as the pages open it.
-    function openModuleSetup(guid) {
+    // A device with none now (unplugged, no card) answers not_ready with its name (2.2).
+    function openModuleSetup(guid, start) {
         var main = Helpers.mainWindow()
         var card = main && typeof main._cardForGuid === "function" ? main._cardForGuid(guid) : null
         if (!card)
-            throw Commands.fail("not_found", "That device has no Module Setup to open.")
+            return { error: _deviceNameOf(start, guid) + " has no Module Setup now.", code: "not_ready" }
         main.openConfigureModule("source", card)
         return undefined
+    }
+
+    // The shown name of a binding's device, as the chart draws it; else the GUID.
+    function _deviceNameOf(start, guid) {
+        var lanes = (_parse(_editor.chartJson) || {}).lanes || []
+        for (var l = 0; l < lanes.length; l++) {
+            var bindings = lanes[l].bindings || []
+            for (var b = 0; b < bindings.length; b++) {
+                var c = bindings[b].control || {}
+                if (bindings[b].start === start && c.device_name)
+                    return String(c.device_name)
+            }
+        }
+        return String(guid)
     }
 
     function undoWhy() {
@@ -168,49 +194,14 @@ ApplicationWindow {
         return _editor.settingsOpen ? "Close the box's settings first." : "There is nothing to redo."
     }
 
-    // box.edit (16 S83, S85): the answer opens the dialog, or raises the one that is open (one
-    // at a time, wave 2 question 4 a).
+    // box.edit (16 S83, S85): the editor's openSettings opens the dialog, or raises the one
+    // that is open (one at a time, wave 2 question 4 a); the run answers edit_box's JSON.
     function editBoxNow(box) {
         var r = String(_editor.editBox(box) || "")
         var j = _parse(r)
-        if (j && typeof j === "object" && j.draft !== undefined) {
-            _boxDialog.openWith(j)
+        if (j && typeof j === "object" && j.draft !== undefined)
             return j
-        }
         return FlowActions.answer(r)
-    }
-
-    // box.move: a box dragged with others selected takes them along (16 S96, one step).
-    function moveJson(box, x, y) {
-        var chart = _parse(_editor.chartJson) || {}
-        var selected = (_parse(_editor.selectionJson) || {}).boxes || []
-        var moved = [{ id: box, x: x, y: y }]
-        var from = _placeOf(chart, box)
-        if (from && selected.indexOf(box) >= 0) {
-            for (var i = 0; i < selected.length; i++) {
-                var p = selected[i] === box ? null : _placeOf(chart, selected[i])
-                if (p)
-                    moved.push({ id: selected[i], x: p.x + x - from.x, y: p.y + y - from.y })
-            }
-        }
-        return JSON.stringify(moved)
-    }
-
-    function _placeOf(chart, id) {
-        var boxes = chart.boxes || []
-        for (var i = 0; i < boxes.length; i++) {
-            if (boxes[i].id === id)
-                return boxes[i].place
-        }
-        var lanes = chart.lanes || []
-        for (var l = 0; l < lanes.length; l++) {
-            var bindings = lanes[l].bindings || []
-            for (var b = 0; b < bindings.length; b++) {
-                if (bindings[b].start === id)
-                    return bindings[b].place
-            }
-        }
-        return null
     }
 
     // The control picked in Setup ({device, control}, or null), for Show Only the Picked Control.
@@ -223,50 +214,17 @@ ApplicationWindow {
         return boxes.length === 1 ? String(boxes[0]) : ""
     }
 
-    // box.add's `after`: "" (none), a box or start id (its one out point), or the JSON as given.
-    function afterJson(after) {
-        if (after === undefined || after === null || !String(after).length)
-            return ""
-        var j = _parse(after)
-        return (j && typeof j === "object") ? JSON.stringify(j) : JSON.stringify({ box: String(after), point: "" })
-    }
-
     // Insert › Action… (wave 2 question 12 a): what fits the shown control, in the Add Action
     // Menu's order ({quick, groups}, 3.10a).
     function offeredKinds() {
         return _parse(_editor.insertMenu("", "")) || { quick: [], groups: [] }
     }
 
-    // A row of Insert › Action…: connected after the shown control's first binding when one
-    // control is shown (a control with no binding gets one in the same step, 16 S63), else
-    // laid out in the current mode's lane.
+    // A row of Insert › Action…: add_box with no place lays it out (after the shown control's
+    // first binding when one control is shown, else in the current mode's lane; the rule is
+    // Rust's, 2.1).
     function insertKind(tag) {
-        var one = _oneShownControl()
-        if (one && !one.start.length)
-            return act("binding.add", { device: one.device, control: one.control, mode: one.mode, kind: tag }, "menu-item")
-        if (one)
-            return act("box.add", { kind: tag, after: one.start }, "menu-item")
         return act("box.add", { kind: tag }, "menu-item")
-    }
-
-    function _oneShownControl() {
-        var lanes = (_parse(_editor.chartJson) || {}).lanes || []
-        var key = ""
-        var found = null
-        for (var l = 0; l < lanes.length; l++) {
-            var bindings = lanes[l].bindings || []
-            for (var b = 0; b < bindings.length; b++) {
-                var c = bindings[b].control || {}
-                var k = String(c.device) + "/" + String(c.control)
-                if (key.length && k !== key)
-                    return null
-                key = k
-                if (!found || (lanes[l].active && !found.active))
-                    found = { device: String(c.device), control: String(c.control), mode: String(lanes[l].mode),
-                              start: String(bindings[b].start || ""), active: !!lanes[l].active }
-            }
-        }
-        return found
     }
 
     // ---- the window memory: filter, Follow Presses, the control shown (16 S55, S141) --------
@@ -278,15 +236,14 @@ ApplicationWindow {
         keepView()
     }
 
-    // A Setup pick: a control row "<device>/<control>" is shown alone, a device row shows
-    // that device; a mode or output row only selects (16 S62, S63).
+    // A Setup pick: a control row "<device>/<control>" is shown alone, a device row
+    // "<device>/" shows that device's controls (kept with control ""); a mode or output row
+    // only selects (16 S62, S63).
     function rememberPick(row) {
         if (row.indexOf("mode/") === 0 || row.indexOf("output/") === 0)
             return
         var at = row.indexOf("/")
-        if (at <= 0 || at === row.length - 1)
-            rememberShown(null)
-        else
+        if (at > 0)
             rememberShown({ device: row.substring(0, at), control: row.substring(at + 1), mode: "" })
     }
 
@@ -306,10 +263,22 @@ ApplicationWindow {
         if (kept.followPresses)
             _editor.setFollowPresses(true)
         if (kept.shown && kept.shown.device) {
-            if (String(_editor.showControl(kept.shown.device, kept.shown.control, kept.shown.mode || "") || "").length)
-                kept.shown = null
-            _shown = kept.shown
+            var s = kept.shown
+            var r = String((s.control ? _editor.showControl(s.device, s.control, s.mode || "")
+                                      : _editor.setupSelect(s.device + "/")) || "")
+            _shown = r.length ? null : s
         }
+    }
+
+    // A press at this window point is on the chart: not on a side panel or the box dialog.
+    function _onChart(scenePoint) {
+        var over = [_setupSide, _librarySide, _boxDialog]
+        for (var i = 0; i < over.length; i++) {
+            var item = over[i]
+            if (item.visible && item.contains(item.mapFromItem(null, scenePoint.x, scenePoint.y)))
+                return false
+        }
+        return true
     }
 
     function _raise() {
@@ -331,8 +300,11 @@ ApplicationWindow {
         // With Follow Presses on, a press shows its control (16 S106): kept as shown.
         function onFound() {
             var f = _win._parse(_editor.foundJson)
-            if (f && _editor.followPresses)
-                _win.rememberShown({ device: String(f.device), control: String(f.control), mode: "" })
+            var s = _win._shown
+            if (!f || !_editor.followPresses
+                    || (s && s.device === String(f.device) && s.control === String(f.control)))
+                return
+            _win.rememberShown({ device: String(f.device), control: String(f.control), mode: "" })
         }
     }
 
@@ -349,7 +321,7 @@ ApplicationWindow {
     }
 
     onClosing: (e) => {
-        if (!_allowClose && settingsHaveEdits()) {
+        if (!_allowClose && _hasEdits()) {
             e.accepted = false
             guardSettings(function() {
                 _win._allowClose = true
@@ -412,6 +384,10 @@ ApplicationWindow {
         font.pixelSize: Style.dp(12)
         elide: Text.ElideRight
         width: Math.min(implicitWidth, Style.dp(120))
+        // A cut word shows in full on hover (09 S196).
+        HoverHandler { id: _runWordHover }
+        ToolTip.visible: _runWordHover.hovered && truncated
+        ToolTip.text: text
     }
 
     ColumnLayout {
@@ -453,7 +429,9 @@ ApplicationWindow {
                 }
             }
 
-            // The chart (EDCANVAS): a press on it folds an unpinned panel (07 S129).
+            // The chart (EDCANVAS): a press on it folds an unpinned panel (07 S129). Qt gives
+            // the press to this handler also when it lands on an unpinned panel or the box
+            // dialog drawn over the chart, so those presses are left out.
             Item {
                 id: _chartArea
                 Layout.fillWidth: true
@@ -466,7 +444,7 @@ ApplicationWindow {
                 }
                 PointHandler {
                     onActiveChanged: {
-                        if (active) {
+                        if (active && _win._onChart(point.scenePosition)) {
                             _setupSide.foldIfUnpinned()
                             _librarySide.foldIfUnpinned()
                         }

@@ -200,3 +200,26 @@ def test_no_word_says_flow_window() -> None:
     # The run state's words are the editor's (16 S57: Running / Stopped, glossary).
     window = _text("WindowBindingFlowEditor.qml")
     assert "run_word" in window and "Not running" not in window
+
+
+# The arguments that name a box (13 S170, S172; addendum 2.1 `box_named`, 2.2).
+_BOX_ARGS = re.compile(r'\bboxArg\b|arg\("(?:box|from|to|onto|after)"')
+
+
+def test_every_run_naming_a_box_asks_box_named_first() -> None:
+    """A run whose argument names a box resolves it through the editor's boxNamed (a label one
+    box has, or not_found / bad_args as is), and a box move is Rust's move_box (16 S96)."""
+    src = _code(_text("flow_actions.js"))
+    starts = [m.start() for m in re.finditer(r'\ba\("', src)]
+    naming = []
+    for start, end in zip(starts, starts[1:] + [len(src)]):
+        part = src[start:end]
+        if _BOX_ARGS.search(part):
+            naming.append(re.match(r'a\("([^"]+)"', part).group(1))
+            assert "_withBox(w, " in part, f"{naming[-1]}: names a box but does not ask boxNamed"
+    assert {"select.box", "box.move", "connection.add", "box.add", "box.edit", "flow.insert"} <= set(naming)
+    assert "w.editor.boxNamed(" in src and "w.editor.moveBox(" in src
+    for name in FRAME + ["flow_actions.js"]:
+        code = _code(_text(name))
+        for gone in ("moveBoxes", "selectBoxByLabel", "pressOk", "pressCancel", "moveJson"):
+            assert gone not in code, f"{name}: {gone} is gone (addendum 2.1, 2.2)"

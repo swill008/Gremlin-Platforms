@@ -135,8 +135,8 @@ Item {
                 cursorShape: Qt.PointingHandCursor
                 onClicked: _win.act("library.filter", { fits: _library.fits.on ? "any" : "control" })
                 ToolTip.visible: containsMouse
-                ToolTip.text: _library.fits.on ? "Click to show every action"
-                                               : "Click to show only what fits the picked control"
+                ToolTip.text: _library.fits.on ? "Show every action"
+                                               : "Show only what fits the picked control"
             }
         }
 
@@ -234,9 +234,10 @@ Item {
                     anchors.fill: parent
                     visible: !_row.isGroup
                     hoverEnabled: true
-                    enabled: _row.modelData.enabled
                     cursorShape: Qt.PointingHandCursor
-                    drag.target: _win.editor.running ? null : _ghost
+                    // A greyed row still shows its card and can be picked to read (16 S92);
+                    // only its drag stops (S94).
+                    drag.target: _win.editor.running || !_row.modelData.enabled ? null : _ghost
                     drag.threshold: Style.dp(6)
                     onClicked: _win.act("library.select", { row: _row.modelData.name })
                     drag.onActiveChanged: {
@@ -260,7 +261,6 @@ Item {
                         _ghost.y = 0
                     }
                     ToolTip.visible: containsMouse && !drag.active && _row.modelData.what.length > 0
-                    ToolTip.delay: 500
                     ToolTip.text: _library._firstSentence(_row.modelData.what)
                 }
             }

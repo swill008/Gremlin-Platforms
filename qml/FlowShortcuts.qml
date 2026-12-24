@@ -2,27 +2,38 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 // The Binding Flow Editor's Keyboard Shortcuts window (Help › Keyboard Shortcuts…, Ctrl+K;
-// 16 S58, wave 2 question 13 a): the shared window, with its own size and place, its pin
-// kept as the editor's `shortcuts` panel state (`flow-shortcuts`), and the keys and mouse
-// moves of the chart that no menu shows (16 S78, S81-S83, S96, S102, S105).
+// 16 S58, wave 2 question 13 a): the shared window, with its own size and place, its own key
+// `flowShortcuts` in the action list (13 S6, S161), its pin kept as the editor's `shortcuts`
+// panel state (`flow-shortcuts`), and the keys and mouse moves of the chart that no menu
+// shows (16 S78, S81-S83, S96, S102, S105). Its title stays the glossary's "Keyboard
+// Shortcuts" (U4).
 // Part of WindowBindingFlowEditor.qml (_shortcutsWin); names it uses are the window's.
 
 import QtQuick
 
 ShortcutsWindow {
     memoryName: "binding-flow-editor-shortcuts"
+    windowKey: "flowShortcuts"
+    // The kept pin is read once; only a later change is written back.
+    property bool _restored: false
     Component.onCompleted: {
         try {
             pinned = !!(JSON.parse(String(_win.editor.panelState("shortcuts") || "{}")) || {}).pinned
         } catch (e) {
             pinned = false
         }
+        _restored = true
     }
-    onPinnedChanged: _win.editor.setPanelState("shortcuts", JSON.stringify({ pinned: pinned }))
+    onPinnedChanged: {
+        if (_restored)
+            _win.editor.setPanelState("shortcuts", JSON.stringify({ pinned: pinned }))
+    }
     keyRows: [
         { group: "Keys", text: "Open the selected box's settings", keys: "Enter" },
         { group: "Keys", text: "Cancel a drag", keys: "Esc" },
-        { group: "Keys", text: "In the Action Library: insert the selected row", keys: "Enter" }
+        { group: "Keys", text: "In the Action Library: insert the selected row", keys: "Enter" },
+        { group: "Keys", text: "Delete", keys: "Backspace" },
+        { group: "Keys", text: "Redo", keys: "Ctrl+Shift+Z" }
     ]
     mouseRows: [
         { group: "Mouse", text: "Draw a connection", keys: "Drag from a connection point to a box" },

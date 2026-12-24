@@ -24,6 +24,8 @@ Window {
     property var menuBar: null
     // The name its size and place are kept under: each editor's window has its own.
     property string memoryName: "device-mapping-editor-shortcuts"
+    // Its key in the action list (13 S6, S161): each editor's window has its own.
+    property string windowKey: "shortcuts"
     // Keys with no menu item: [{ group: "Keys", text, keys }].
     property var keyRows: []
     // The mouse moves: [{ group: "Mouse", text, keys }].
@@ -73,7 +75,7 @@ Window {
     }
     onVisibleChanged: {
         if (visible && !_actions.length) {
-            _actions = Commands.openWindow(_win, "shortcuts")
+            _actions = Commands.openWindow(_win, _win.windowKey)
             Commands.defineActions(_actions, _declared())
         } else if (!visible) {
             _actions = WindowActions.closeWindow(_actions)

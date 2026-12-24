@@ -200,6 +200,9 @@ Item {
                     anchors.verticalCenter: parent.verticalCenter
                     text: _row.modelData.text
                     elide: Text.ElideRight
+                    // A cut device or control name shows in full on hover (09 S196).
+                    ToolTip.visible: _rowArea.containsMouse && truncated
+                    ToolTip.text: text
                     font.pixelSize: Style.dp(12)
                     font.bold: _row.modelData.kind === "device" || _row.modelData.kind === "heading"
                     color: _row.modelData.muted ? Style.fgMuted

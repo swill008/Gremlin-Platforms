@@ -40,7 +40,10 @@ Rectangle {
 
     readonly property var model: draft !== 0 ? _boxForm.action : null
     readonly property bool _stopped: !_win.editor.running
-    readonly property bool _activation: !!model && model.actionBehavior === "button" && !!model.canChangeActivation
+    // Activate on press / release: a button's box, and a box nothing reaches yet (behavior
+    // "", stage 1 question 7 a); hidden for an axis or hat (16 S83, ActionNode's rule).
+    readonly property bool _activation: !!model && !!model.canChangeActivation
+                                        && (model.actionBehavior === "button" || model.actionBehavior === "")
 
     visible: isOpen
     width: Math.min(Style.dp(500), parent ? parent.width - Style.dp(40) : Style.dp(500))
@@ -52,10 +55,15 @@ Rectangle {
 
     BoxForm { id: _boxForm }
 
-    // Opens for edit_box's answer {form, title, box, mode, in_loop, draft}; the dialog that is
-    // open already comes to the front unchanged (one at a time).
+    // Opens for edit_box's answer {form, title, box, mode, in_loop, draft}. The dialog that is
+    // open already comes to the front with its edits kept (one at a time); told again after
+    // its mode was renamed, it takes the new title and mode (05 S29).
     function openWith(j) {
         if (isOpen && String(j.box) === boxId && Number(j.draft) === draft) {
+            title = String(j.title || "")
+            mode = String(j.mode || "")
+            if (_form.item && _form.item.shownMode !== undefined)
+                _form.item.shownMode = mode
             _flash.restart()
             return
         }
@@ -179,6 +187,10 @@ Rectangle {
                 font.pixelSize: Style.dp(13)
                 font.bold: true
                 color: Style.fg
+                // A cut title (a long device name) shows in full on hover (09 S196).
+                HoverHandler { id: _titleHover }
+                ToolTip.visible: _titleHover.hovered && truncated
+                ToolTip.text: text
                 DragHandler {
                     target: _dlg
                     xAxis.minimum: 0
@@ -251,7 +263,8 @@ Rectangle {
             }
         }
 
-        // The action's own form (16 S127, S129).
+        // The action's own form (16 S127, S129). While the profile runs the form is greyed but
+        // still scrolls, so a long one can be read to the end (16 S92, 05 S32).
         ScrollView {
             id: _scroll
             Layout.fillWidth: true
@@ -259,10 +272,10 @@ Rectangle {
             Layout.preferredHeight: Math.min(_form.implicitHeight, Style.dp(520))
             contentWidth: availableWidth
             clip: true
-            enabled: _dlg._stopped
             Loader {
                 id: _form
                 width: _scroll.availableWidth
+                enabled: _dlg._stopped
                 onLoaded: {
                     if (item.inLoop !== undefined)
                         item.inLoop = _dlg.inLoop

@@ -12,8 +12,7 @@
 //!   line of Qt's messages;
 //! * opens it again on a control of the Test Stick (`args: {device, control}`, 16 S142): one
 //!   window (16 S54), still clean;
-//! * asks for a control the stick does not have: `not_found`, and the window is unchanged
-//!   (13 S162);
+//! * asks for a control the stick does not have: `not_found` (13 S162);
 //! * closes it and ends the program, then reads the rest of `qt.log`.
 //!
 //! It fails today: `tools.bindingFlowEditor` is no menu command, so `window.open` refuses and
