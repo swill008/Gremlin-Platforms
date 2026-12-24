@@ -11,9 +11,7 @@ use crate::profile_xml::{parse_element, Element, Mode, Node};
 
 use crate::flow::xml::lane_of;
 
-use super::{
-    actions, flow_edit, InputKey, InputSnapshot, ProfileModel, EDIT_REFUSED_TEXT, LAST_ACTIVE,
-};
+use super::{actions, InputKey, InputSnapshot, ProfileModel, EDIT_REFUSED_TEXT, LAST_ACTIVE};
 
 /// What [`ProfileModel::restore_mode`] needs to put a deleted mode back (GL-027, 04 Q6).
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -131,7 +129,7 @@ pub fn list_order(a: &str, b: &str) -> Ordering {
 /// test, its lane (04 S44, 16 S44). True when it named `old`.
 fn rename_mode_in_box(element: &mut Element, old: &str, new: &str) -> bool {
     let target = actions::rename_target_modes(element, old, new);
-    flow_edit::rename_mode_in_box(element, old, new) | target
+    actions::rename_mode_in_box(element, old, new) | target
 }
 
 /// A box's XML with the mode renamed (see the box rename above); None when it doesn't name

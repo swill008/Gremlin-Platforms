@@ -11,7 +11,9 @@
 //! and the edit operations (bindings, behaviour, library actions, modes, swaps, snapshots).
 //! The saved text has the old program's form: only the actions an input uses are written.
 
+mod box_drafts;
 mod devices;
+mod flow_edit;
 mod inputs;
 mod library;
 mod load;
@@ -31,6 +33,8 @@ pub mod validity;
 
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod tests_flow_edit;
 #[cfg(test)]
 mod tests_load;
 #[cfg(test)]
@@ -52,9 +56,7 @@ use crate::profile_xml::{
     self, input_element, parse_element, Binding, Device, Element, Input, Node, Profile,
 };
 
-pub use library_ops::{
-    is_draft_outdated, CommitAt, Draft, DraftId, ItemRef, Mark, VjoyInput, DRAFT_OUTDATED,
-};
+pub use library_ops::{DraftId, ItemRef, VjoyInput, DRAFT_OUTDATED};
 pub use load_error::ProfileLoadError;
 pub use modes::{DeletedMode, ModeChange, ModeEdit, RenamedMode};
 pub use refusal::Refusal;
@@ -63,6 +65,7 @@ pub use settings::{Settings, LAST_ACTIVE};
 pub use undo_list::{
     PageRestore, StepKind, StepPlace, UndoOutcome, BINDING_UNDO_STEPS, CANT_PUT_BACK,
 };
+pub use undo_record::ModelChange;
 pub use validity::{
     ActionDefaults, ActionRules, CreateCtx, CreateEnv, NoWriteEnv, Template, WriteCtx, WriteEnv,
     WriteHook, Written,
@@ -413,8 +416,8 @@ pub struct ProfileModel {
     load_warnings: Vec<String>,
     unknown_types: Vec<String>,
     bound_types: HashMap<String, InputType>,
-    /// The input type an action was made with (`Library.create`) or a copy took from its
-    /// original (`clone_action`); a binding read from a file sets `bound_types` over it.
+    /// The input type a box was made with (`Library.create`) or a copy took from its
+    /// original (`duplicate_box`); a binding read from a file sets `bound_types` over it.
     made_types: HashMap<String, InputType>,
     clash_logged: HashSet<String>,
     new_id: IdSource,
@@ -425,11 +428,8 @@ pub struct ProfileModel {
     osc: Option<OscLookup>,
     osc_missing: Vec<InputKey>,
     scripts_dir: Option<String>,
-    drafts: Vec<Draft>,
-    next_draft: u64,
-    /// Legacy copy -> original marks of
-    /// `clone_action(draft=True)`.
-    copied_from: HashMap<String, String>,
+    /// The settings dialogs' drafts of single boxes (16 S53, S87).
+    box_drafts: box_drafts::BoxDrafts,
     change_guards: Vec<ChangeGuard>,
     /// Which "object" each library action is: the library holds objects, and an
     /// in-place edit keeps the object while a replacement is a new one. `change` puts back

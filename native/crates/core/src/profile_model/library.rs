@@ -120,7 +120,6 @@ impl ProfileModel {
             log::warn!(target: "system", "Attempting to remove non-existent action with id {id}.");
         }
         self.remove_boxes(&HashSet::from([id.to_owned()]));
-        self.copied_from.remove(id);
         self.note_edit();
     }
 
