@@ -197,7 +197,11 @@ pub fn entry(row: &Map<String, Value>) -> Value {
         "kind": source.get("kind").cloned().unwrap_or(Value::Null),
         "device": text(&source, "device"),
         "input": text(&source, "input"),
-        "action": or_empty(&source, "action"),
+        // The first box of the row (16 S311: a row of copies shows its first copy's box).
+        "action": gremlin_core::osc_files::action_ids(&source)
+            .into_iter()
+            .next()
+            .map_or_else(|| json!(""), Value::String),
         "target": row.get("target").cloned().unwrap_or(Value::Null),
         "address": row.get("address").cloned().unwrap_or(Value::Null),
         "min": show(row.get("min").and_then(float_of).unwrap_or(0.0)),
@@ -728,12 +732,15 @@ impl Feedback {
                 }
             }
             "action" => {
+                // One id replaces the whole row, a list of copies too (16 S311); none clears
+                // both forms.
                 let text = strip(if value.truthy { &value.text } else { "" });
-                if text.is_empty() {
-                    source.remove("action");
+                let ids: Vec<String> = if text.is_empty() {
+                    Vec::new()
                 } else {
-                    source.insert("action".into(), json!(text));
-                }
+                    vec![text.to_owned()]
+                };
+                gremlin_core::osc_files::set_action_ids(&mut source, &ids);
             }
             "showUnder" | "show_under" => {
                 let text = strip(if value.truthy { &value.text } else { "" });

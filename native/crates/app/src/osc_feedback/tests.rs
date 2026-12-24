@@ -988,3 +988,76 @@ fn a_numeric_row_on_the_mode_name_is_refused_and_logged() {
     assert!(logged.iter().all(|l| l
         == "OSC feedback: row for /mode not sent: A mode name is text. Set Type to Auto or Text, or pick a different source."));
 }
+
+// ---- Rows that name several boxes (16 S311, S312; 09 S158) ----
+
+fn copies_row(ids: Json) -> FeedbackRow {
+    row(json!({"source": {"kind": "action_state", "actions": ids},
+               "address": "/c", "off_value": 0, "on_value": 1}))
+}
+
+/// Fails on today's code: only `action` is read, so a row with `actions` has no box and sends
+/// nothing.
+#[test]
+fn a_row_with_two_ids_is_on_when_either_is_on() {
+    let fake = Fake::default();
+    let r = copies_row(json!(["a", "b"]));
+    assert_eq!(r.source.actions, ["a", "b"]);
+    lock(&fake.actions).insert("a".into(), false);
+    lock(&fake.actions).insert("b".into(), true);
+    assert_eq!(value(&r, &fake), Some(vec![Val::Int(1)]), "b is on");
+    lock(&fake.actions).insert("b".into(), false);
+    assert_eq!(value(&r, &fake), Some(vec![Val::Int(0)]), "both off");
+    lock(&fake.actions).insert("a".into(), true);
+    assert_eq!(value(&r, &fake), Some(vec![Val::Int(1)]), "a is on");
+}
+
+/// Fails on today's code (no list is read).
+#[test]
+fn a_list_row_with_one_known_id_uses_it_and_with_none_sends_nothing() {
+    let fake = Fake::default();
+    let r = copies_row(json!(["a", "b"]));
+    assert_eq!(value(&r, &fake), None, "no id in the profile: nothing");
+    lock(&fake.actions).insert("b".into(), false);
+    assert_eq!(
+        value(&r, &fake),
+        Some(vec![Val::Int(0)]),
+        "one known id, off"
+    );
+    lock(&fake.actions).insert("b".into(), true);
+    assert_eq!(
+        value(&r, &fake),
+        Some(vec![Val::Int(1)]),
+        "one known id, on"
+    );
+}
+
+/// Fails on today's code: `Source` has no `actions`.
+#[test]
+fn rows_are_loaded_keeping_the_list_form() {
+    let list = copies_row(json!(["a", " b ", "a"]));
+    assert_eq!(list.source.actions, ["a", "b"]);
+    assert_eq!(
+        list.source.action.as_deref(),
+        Some("a"),
+        "action is the first id"
+    );
+    let one = copies_row(json!(["z"]));
+    assert_eq!(one.source.actions, ["z"], "a list of one is one box");
+    assert_eq!(one.source.action.as_deref(), Some("z"));
+    let plain = row(json!({"source": {"kind": "action_state", "action": "q"}}));
+    assert_eq!(plain.source.actions, ["q"]);
+}
+
+/// Fails on today's code: the trace names a row by `action` only.
+#[test]
+fn the_trace_names_a_list_row_by_its_first_id_and_the_count() {
+    let fake = Fake::default();
+    let text = |r: &FeedbackRow| source_text(&r.source, &fake);
+    assert_eq!(text(&copies_row(json!(["a", "b"]))), "action a (+1 copy)");
+    assert_eq!(
+        text(&copies_row(json!(["a", "b", "c"]))),
+        "action a (+2 copies)"
+    );
+    assert_eq!(text(&copies_row(json!(["a"]))), "action a");
+}

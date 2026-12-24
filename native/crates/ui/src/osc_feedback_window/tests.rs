@@ -322,3 +322,92 @@ fn a_numeric_type_on_the_mode_name_is_refused_with_a_message() {
     );
     assert_eq!(be.left(), 0, "nothing was written");
 }
+
+// ---- Rows that name several boxes (16 S311) ----
+
+fn list_row() -> Value {
+    json!({"id": "c", "enabled": true,
+           "source": {"kind": "action_state", "actions": ["a", "b", "c"]},
+           "target": "reply", "address": "/c", "min": 0.0, "max": 1.0, "type": "auto"})
+}
+
+/// Sets the row's Action as the editor does and returns the row the model must write; the
+/// replay fails when the write differs.
+fn choose_action(row: Value, text: &str) -> Value {
+    let be = Replay {
+        calls: Mutex::new(VecDeque::new()),
+        muted: AtomicBool::new(false),
+        choices: json!({"logical": [], "osc": [], "action": []}),
+        vjoy: vec![1],
+    };
+    let reads = |rows: &Value| {
+        vec![
+            json!({"m": "read_server", "a": [], "r": {}}),
+            json!({"m": "read_feedback", "a": [], "r": rows}),
+            json!({"m": "read_targets", "a": [], "r": []}),
+        ]
+    };
+    be.set(&Value::Array(reads(&json!([row]))));
+    let mut f = Feedback::new(&be);
+    // The model's write, which the replay hands back verbatim in the next step.
+    let mut calls = vec![json!({"m": "write_feedback", "a": null, "r": true})];
+    calls.push(json!({"m": "take_notices", "a": [], "r": []}));
+    calls.extend(reads(&json!([row])));
+    // The write's argument is checked below by a second, exact replay.
+    let mut want = row.clone();
+    let source = want["source"].as_object_mut().unwrap();
+    source.shift_remove("actions");
+    source.shift_remove("action");
+    if !text.is_empty() {
+        source.insert("action".into(), json!(text));
+    }
+    calls[0]["a"] = json!([[want.clone()]]);
+    be.set(&Value::Array(calls));
+    let (ok, _) = f
+        .set_row_value(&be, 0, "action", &arg_of(&json!(text)))
+        .unwrap();
+    assert!(ok);
+    assert_eq!(be.left(), 0, "the row was written");
+    want
+}
+
+/// Fails on today's code: `entry` reads only `action`, so a list row shows no box.
+#[test]
+fn a_row_with_copies_shows_the_first_boxes_id() {
+    let e = entry(list_row().as_object().unwrap());
+    assert_eq!(e["action"], "a");
+    let plain = json!({"id": "p", "source": {"kind": "action_state", "action": "z"}});
+    assert_eq!(entry(plain.as_object().unwrap())["action"], "z");
+    let none = json!({"id": "n", "source": {"kind": "mode"}});
+    assert_eq!(entry(none.as_object().unwrap())["action"], "");
+}
+
+/// Fails on today's code: the old arm kept `actions` next to the new `action`, so the row held
+/// both forms and the write argument does not match.
+#[test]
+fn choosing_another_action_replaces_the_list_with_one_id() {
+    let wrote = choose_action(list_row(), "x");
+    let source = wrote["source"].as_object().unwrap();
+    assert_eq!(source.get("action"), Some(&json!("x")));
+    assert!(!source.contains_key("actions"));
+}
+
+/// Fails on today's code: `actions` stayed in the row.
+#[test]
+fn clearing_the_action_removes_both_keys() {
+    let wrote = choose_action(list_row(), "");
+    let source = wrote["source"].as_object().unwrap();
+    assert!(!source.contains_key("action") && !source.contains_key("actions"));
+}
+
+/// Fails on today's code: the editor has no copies label.
+#[test]
+fn the_copies_label_is_in_the_editor_qml() {
+    let qml = include_str!("../../../../../qml/OscFeedbackEditor.qml");
+    assert!(qml.contains("objectName: \"oscFeedbackCopies\""));
+    assert!(qml.contains("_root.draft.copies"));
+    assert!(qml.contains("\"(+1 copy)\""));
+    assert!(qml.contains("\" copies)\""));
+    // The picker still holds the first id.
+    assert!(qml.contains("saved: _root.draft.action"));
+}

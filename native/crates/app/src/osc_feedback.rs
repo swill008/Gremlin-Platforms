@@ -63,7 +63,11 @@ pub struct Source {
     pub kind: String,
     pub device: Option<String>,
     pub input: Option<String>,
+    /// The first box id (`action`, or the first of `actions`).
     pub action: Option<String>,
+    /// Every box id the row names, in order: one, or the copies of a split Smart Toggle or
+    /// Tempo (16 S311); empty when none. `action` is its first.
+    pub actions: Vec<String>,
 }
 
 /// An off or on value: a number, or text such as "#2a7a46".
@@ -130,6 +134,7 @@ impl FeedbackRow {
             _ => None,
         };
         let source = row.get("source").and_then(Json::as_object);
+        let actions = source.map(osc_files::action_ids).unwrap_or_default();
         let part = |key: &str| match source.and_then(|s| s.get(key)) {
             Some(Json::String(s)) => Some(s.clone()),
             Some(Json::Number(n)) => Some(n.to_string()),
@@ -146,7 +151,8 @@ impl FeedbackRow {
                     .to_owned(),
                 device: part("device"),
                 input: part("input"),
-                action: part("action"),
+                action: actions.first().cloned(),
+                actions,
             },
             target: text("target"),
             address: text("address"),
@@ -338,10 +344,41 @@ pub fn source_text(source: &Source, sources: &dyn FeedbackSources) -> String {
                 || format!("OSC input {}", part(&source.input)),
                 |(name, _)| name,
             ),
-        "action_state" => format!("action {}", part(&source.action)),
+        "action_state" => match source.actions.len() {
+            0 | 1 => format!("action {}", part(&source.action)),
+            n => format!(
+                "action {} (+{} {})",
+                source.actions[0],
+                n - 1,
+                copies(n - 1)
+            ),
+        },
         "paused" => "Running / Paused".to_owned(),
         other => format!("unknown source {other}"),
     }
+}
+
+/// "copy" or "copies" for a count (16 S311: "(+1 copy)", "(+n copies)").
+fn copies(n: usize) -> &'static str {
+    if n == 1 {
+        "copy"
+    } else {
+        "copies"
+    }
+}
+
+/// The state of a row's boxes: on when any is on; off when one known box is off and none is
+/// on; None when no box is known (nothing is sent: 09 S158).
+fn boxes_on(source: &Source, sources: &dyn FeedbackSources) -> Option<bool> {
+    let mut known = None;
+    for id in &source.actions {
+        match sources.action_state(id) {
+            Some(true) => return Some(true),
+            Some(false) => known = Some(false),
+            None => {}
+        }
+    }
+    known
 }
 
 /// A vJoy source's numbers (`int(source["device"])`); None when either isn't a whole number.
@@ -367,9 +404,7 @@ fn raw_of(source: &Source, sources: &dyn FeedbackSources) -> Option<Raw> {
         "osc_input" => sources
             .osc_input(source.input.as_deref()?)
             .map(|(_, value)| value.into()),
-        "action_state" => sources
-            .action_state(source.action.as_deref()?)
-            .map(Raw::Bool),
+        "action_state" => boxes_on(source, sources).map(Raw::Bool),
         // On while the profile runs, off while it is paused (RP1).
         "paused" => sources.paused().map(|paused| Raw::Bool(!paused)),
         _ => None,
@@ -1102,6 +1137,7 @@ mod py_text_tests {
             device: Some("\u{ff11}".into()),
             input: Some("1_0".into()),
             action: None,
+            actions: Vec::new(),
         };
         assert_eq!(vjoy_numbers(&source), Some((1, 10)));
     }
