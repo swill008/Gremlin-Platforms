@@ -10,7 +10,6 @@
 
 use std::collections::{HashMap, HashSet, VecDeque};
 
-use crate::action_write::first_property;
 use crate::flow::{
     add_connection, connections_of, place_of, set_place, settings_of, BoxConnection, BoxId,
     FlowGraph, Place,
@@ -18,11 +17,9 @@ use crate::flow::{
 use crate::profile_model::normalize_uuid;
 use crate::profile_xml::{Element, Profile};
 
-use super::flow::{number_open_ends, FlowLevel, FlowOscTarget, OpenEnd, SavedFlow};
-
-/// The Send OSC kind, and its `target` that answers the sender (names no target).
-const SEND_OSC: &str = "send-osc";
-const REPLY: &str = "reply";
+use super::flow::{
+    number_open_ends, osc_targets_named, FlowLevel, FlowOscTarget, OpenEnd, SavedFlow,
+};
 
 /// What the cut reads: the open profile, its graph, the editor's selection and where each shown
 /// box is drawn.
@@ -128,12 +125,13 @@ pub fn cut(input: &CutInput) -> Result<Cut, NoBoxes> {
         .map(|b| rebuilt(b, &kept, &drawn, &mut dropped))
         .collect();
     let (open_ends, ends) = open_ends(input, &chosen, &kept, &drawn);
+    let osc_targets = osc_rows(&boxes, input.osc_targets);
     Ok(Cut {
         flow: SavedFlow {
             name: String::new(),
             description: String::new(),
             level: FlowLevel::Advanced,
-            osc_targets: osc_rows(&chosen, input.osc_targets),
+            osc_targets,
             boxes,
             open_ends,
             texts: None,
@@ -241,28 +239,13 @@ fn open_ends(
     (numbered, ends)
 }
 
-/// Rule 5: the rows of the targets the kept Send OSC boxes name, once each, in first-use order.
-/// The target is read as `pack_refs` reads it: the box's `target` setting, trimmed; empty and
-/// "reply" name none (`action_library::flow`'s own reader is private).
-fn osc_rows(chosen: &[&Element], targets: &[FlowOscTarget]) -> Vec<FlowOscTarget> {
-    let mut rows: Vec<FlowOscTarget> = Vec::new();
-    for b in chosen
+/// Rule 5: the rows of the targets the kept Send OSC boxes name, once each, in first-use order
+/// (`flow::osc_targets_named` is the one reader of which target a box names).
+fn osc_rows(boxes: &[Element], targets: &[FlowOscTarget]) -> Vec<FlowOscTarget> {
+    osc_targets_named(boxes)
         .iter()
-        .filter(|b| b.attribute("type") == Some(SEND_OSC))
-    {
-        let id = first_property(b, "target")
-            .and_then(|p| p.child("value"))
-            .and_then(Element::text)
-            .unwrap_or_default();
-        let id = id.trim();
-        if id.is_empty() || id == REPLY || rows.iter().any(|row| row.id == id) {
-            continue;
-        }
-        if let Some(row) = targets.iter().find(|t| t.id == id) {
-            rows.push(row.clone());
-        }
-    }
-    rows
+        .filter_map(|id| targets.iter().find(|t| &t.id == id).cloned())
+        .collect()
 }
 
 /// How ids are compared, as the graph compares them.
