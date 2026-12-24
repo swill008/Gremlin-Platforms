@@ -22,14 +22,12 @@ use super::library_panel::{doesnt_fit, tag_of_name};
 use super::setup::{control_label, device_name, held_name, parse_control};
 use super::{answer, Dialog, FlowEditor, View, CONTROL_FORM, NO_PROFILE};
 use crate::action_editor_backend::{self, RustEditorBackend};
-use crate::action_editors::offered::{offered_kinds, OfferedKinds};
+use crate::action_editors::offered::OfferedKinds;
 
-/// The kinds offered for `input` (None: every kind), in the person's order (16 S135).
+/// The kinds offered for `input` (None: every kind), in the person's order (16 S135): the one
+/// owner is the Action Library's row builder (`action_library_window::rows::offered`).
 pub(super) fn offered(input: Option<InputType>) -> OfferedKinds {
-    match action_editor_backend::installed() {
-        Some(backend) => backend.offered(input),
-        None => offered_kinds(input, false, &Value::Null),
-    }
+    crate::action_library_window::rows::offered(input)
 }
 
 /// A new box's template settings, asked before the lock (R7).
