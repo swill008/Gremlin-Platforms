@@ -6,6 +6,7 @@
 use std::sync::atomic::{AtomicUsize, Ordering};
 
 use gremlin_core::clock::VirtualClock;
+use gremlin_core::doctor::{Outcome, Scope};
 
 use super::*;
 
@@ -47,6 +48,18 @@ fn the_first_checks_register_under_their_areas() {
             "versions"
         ]
     );
+    // A-DC-8: the registered checks also answer. The folders check reads this start's folders, so
+    // it has an ok line. The access check reads facts the shell installs once at start (a
+    // process-wide slot other tests fill), so here only that it gives lines of its own area.
+    let folders = doctor.run(Some("folders"), &Scope::FULL);
+    assert!(
+        folders.checks.iter().any(|c| c.result == Outcome::Ok),
+        "{:?}",
+        folders.checks
+    );
+    let access = doctor.run(Some("access"), &Scope::FULL);
+    assert!(!access.checks.is_empty());
+    assert!(access.checks.iter().all(|c| c.area == "access"));
     let _ = std::fs::remove_dir_all(&dir);
 }
 
@@ -63,6 +76,8 @@ fn the_previous_run_line_is_shown_as_last_run() {
         crash_line: None,
     });
     assert_eq!(clean.check, "Last run");
+    // A-DC-8: the id stays in the answer; only the shown name is a word.
+    assert_eq!(clean.area, "previous-run");
     let unclean = check_result(&PreviousExit {
         clean: false,
         last_start: None,
@@ -70,4 +85,5 @@ fn the_previous_run_line_is_shown_as_last_run() {
         crash_line: None,
     });
     assert_eq!(unclean.check, "Last run");
+    assert_eq!(unclean.area, "previous-run");
 }

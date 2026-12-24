@@ -159,17 +159,6 @@ impl Doctor {
     }
 }
 
-/// The word the report line shows before the check's name: the area, except for the last-run
-/// line, whose area is an id ("previous-run") a person does not read; it shows the check's
-/// name. The id itself stays in the answer.
-fn shown_area<'a>(area: &'a str, check: &'a str) -> &'a str {
-    if area == "previous-run" {
-        check
-    } else {
-        area
-    }
-}
-
 /// One check's lines; a panic gives one problem line.
 fn run_one(check: &DoctorCheck, scope: &Scope) -> Vec<CheckResult> {
     match catch_unwind(AssertUnwindSafe(|| (check.run)(scope))) {
@@ -250,11 +239,12 @@ impl Report {
     }
 
     /// The README block (setting 31): the counts, then each line with its fix and where it
-    /// was read.
+    /// was read. A line shows the check's name; the area is an id (`previous-run`,
+    /// `log-when-not-responding`) a person does not read, so it stays in the answer only.
     ///
     /// ```text
     /// Doctor: 1 problem, 0 warnings, 3 ok
-    /// problem  folders · Data folder location: The profiles folder ...
+    /// problem  Data folder location: The profiles folder ...
     ///          fix: Options › Folders: choose a folder inside the data folder, ...
     ///          read from: the folder settings (Options › Folders)
     /// ```
@@ -268,9 +258,8 @@ impl Report {
         );
         for line in &self.checks {
             out.push_str(&format!(
-                "{:<8} {} · {}: {}\n",
+                "{:<8} {}: {}\n",
                 line.result.word(),
-                shown_area(&line.area, &line.check),
                 line.check,
                 line.detail
             ));

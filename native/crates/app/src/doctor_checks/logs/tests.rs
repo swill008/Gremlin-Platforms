@@ -89,6 +89,36 @@ fn past_the_shown_errors_the_rest_are_counted() {
     );
 }
 
+/// A-DC-4b: one more error reads in the singular; an error from another day than the start's
+/// shows its date. Fails on the old code: "1 more different errors" and the time only.
+#[test]
+fn one_more_error_reads_in_the_singular_and_another_day_shows_its_date() {
+    let mut log: Vec<String> = (0..SHOWN)
+        .map(|n| format!("2026-12-22 15:10:00      ERROR Error number {n}"))
+        .collect();
+    log.push("2026-12-23 00:10:20      ERROR Past midnight".to_owned());
+    let found = lines(&log, SINCE, &[]);
+    assert_eq!(found.len(), SHOWN + 1);
+    assert_eq!(
+        found[SHOWN].detail,
+        "1 more different error since this start."
+    );
+    assert_eq!(found[0].detail, "\"Error number 0\" (at 15:10:00).");
+    let late = lines(
+        &owned(&["2026-12-23 00:10:20      ERROR Past midnight"]),
+        SINCE,
+        &[],
+    );
+    assert_eq!(
+        late[0].detail,
+        "\"Past midnight\" (at 2026-12-23 00:10:20)."
+    );
+    assert_eq!(
+        late[0].source,
+        "system.log and its older copies since this start"
+    );
+}
+
 /// The check reads `system.log.1` first, then `system.log`, from the logs folder, from the
 /// start's time on.
 #[test]

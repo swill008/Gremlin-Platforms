@@ -3,15 +3,17 @@
 //! Doctor, access (01 S237): whether the log folder can be written (the folders check tests
 //! the data folders), and whether the program runs as administrator. The folder check makes one empty file in the folder and
 //! removes it again, the way the program's own safe write makes a temporary file first. The
+//! one writer of that file is [`folder_writable`]; the folders check calls it too. The
 //! folders and the administrator answer are handed in once at start ([`install`]); the folders
 //! are fixed for the session (`DataFolders::freeze_start_folders`).
 //!
-//! [`row`] and [`folder_writable`] are also what the settings checks use.
+//! [`row`] is also what the other checks use.
 
 use std::fs::OpenOptions;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::{Arc, Mutex, OnceLock};
+use std::time::Duration;
 
 use gremlin_core::doctor::{CheckResult, DoctorCheck, Outcome, Scope};
 use gremlin_core::sync::lock;
@@ -60,22 +62,89 @@ pub(super) fn row(
 
 static PROBES: AtomicU32 = AtomicU32::new(0);
 
-/// `Ok` when an empty file can be made in `dir` (and is removed again); else why not.
-pub(super) fn folder_writable(dir: &Path) -> Result<(), String> {
-    if !dir.is_dir() {
-        return Err("the folder does not exist".to_owned());
+/// The start of the write check's file name; the process id, a count and `.tmp` follow.
+pub(super) const PROBE_PREFIX: &str = ".gremlin-doctor-write-check-";
+
+/// The fix for a test file the check could not remove.
+pub(super) const LEFT_FIX: &str = "Delete the file whose name starts with \
+    .gremlin-doctor-write-check- from the folder; the folder itself can be written.";
+
+/// A probe older than this was left by a run that ended in between (a crash); a younger one
+/// may be another copy's, in use now.
+const STALE_PROBE: Duration = Duration::from_secs(60);
+
+/// What trying to write in a folder found.
+#[derive(Debug, PartialEq, Eq)]
+pub(super) enum Writable {
+    /// A file was made and removed.
+    Yes,
+    /// A file was made, so the folder can be written, but removing it failed (why); the file
+    /// is left in the folder.
+    YesButProbeLeft(String),
+    /// A file could not be made (why).
+    No(String),
+}
+
+/// What making the test file and removing it found, from the two results.
+pub(super) fn classify(made: Result<(), String>, removed: Result<(), String>) -> Writable {
+    match (made, removed) {
+        (Err(why), _) => Writable::No(why),
+        (Ok(()), Err(why)) => Writable::YesButProbeLeft(why),
+        (Ok(()), Ok(())) => Writable::Yes,
     }
+}
+
+/// Removes the test files an earlier run left in `dir` (not this process's, and not a young
+/// one); a failure to remove one is ignored, the next check tries again.
+fn sweep_old_probes(dir: &Path) {
+    let Ok(entries) = std::fs::read_dir(dir) else {
+        return;
+    };
+    let mine = std::process::id().to_string();
+    for entry in entries.flatten() {
+        let name = entry.file_name().to_string_lossy().into_owned();
+        let Some(rest) = name.strip_prefix(PROBE_PREFIX) else {
+            continue;
+        };
+        if rest.split('-').next() == Some(mine.as_str()) {
+            continue;
+        }
+        let old = entry
+            .metadata()
+            .and_then(|m| m.modified())
+            .ok()
+            .and_then(|t| t.elapsed().ok())
+            .is_some_and(|age| age >= STALE_PROBE);
+        if old {
+            let _ = std::fs::remove_file(entry.path());
+        }
+    }
+}
+
+/// Tries to make an empty file in `dir` and remove it again (after sweeping the ones an
+/// earlier run left): the one writer of the doctor's test file.
+pub(super) fn folder_writable(dir: &Path) -> Writable {
+    if !dir.is_dir() {
+        return Writable::No("the folder does not exist".to_owned());
+    }
+    sweep_old_probes(dir);
     let probe = dir.join(format!(
-        ".doctor-write-test-{}-{}",
+        "{PROBE_PREFIX}{}-{}.tmp",
         std::process::id(),
         PROBES.fetch_add(1, Ordering::Relaxed)
     ));
-    OpenOptions::new()
+    let made = OpenOptions::new()
         .write(true)
         .create_new(true)
         .open(&probe)
-        .map_err(|e| e.to_string())?;
-    std::fs::remove_file(&probe).map_err(|e| format!("a test file could not be removed: {e}"))
+        .map(drop)
+        .map_err(|e| e.to_string());
+    if made.is_err() {
+        return classify(made, Ok(()));
+    }
+    let removed = std::fs::remove_file(&probe)
+        .map_err(|e| format!("the test file could not be removed: {e}"));
+    classify(made, removed)
 }
 
 /// What the administrator line looks at (named by its subject, never by a state: the line
@@ -92,9 +161,14 @@ fn capitalised(label: &str) -> String {
 }
 
 fn folder_row(label: &str, dir: &Path) -> CheckResult {
+    row_for(label, dir, folder_writable(dir))
+}
+
+/// The line for what trying to write in the `label` folder found.
+fn row_for(label: &str, dir: &Path, found: Writable) -> CheckResult {
     let check = format!("{} folder writing", capitalised(label));
-    match folder_writable(dir) {
-        Ok(()) => row(
+    match found {
+        Writable::Yes => row(
             "access",
             &check,
             Outcome::Ok,
@@ -102,7 +176,15 @@ fn folder_row(label: &str, dir: &Path) -> CheckResult {
             "",
             "a test file made and removed in the folder",
         ),
-        Err(why) => row(
+        Writable::YesButProbeLeft(why) => row(
+            "access",
+            &check,
+            Outcome::Warning,
+            format!("{}: a test file is left in the folder ({why}).", dir.display()),
+            LEFT_FIX,
+            "a test file made and removed in the folder",
+        ),
+        Writable::No(why) => row(
             "access",
             &check,
             Outcome::Problem,
@@ -158,7 +240,7 @@ pub(crate) fn checks() -> Vec<DoctorCheck> {
         DoctorCheck {
             page: "01",
             area: "access",
-            name: "folders-writable",
+            name: "Logs folder writing",
             run: Arc::new(|_scope: &Scope| {
                 let held = lock(slot()).clone();
                 match held {
@@ -170,7 +252,7 @@ pub(crate) fn checks() -> Vec<DoctorCheck> {
         DoctorCheck {
             page: "01",
             area: "access",
-            name: "administrator",
+            name: ADMIN_CHECK,
             run: Arc::new(|_scope: &Scope| {
                 let held = lock(slot()).clone();
                 match held {

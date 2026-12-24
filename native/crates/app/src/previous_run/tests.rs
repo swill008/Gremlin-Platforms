@@ -183,6 +183,21 @@ fn the_doctor_check_warns_after_an_unclean_run_and_is_ok_otherwise() {
     assert_eq!(checks()[0].page, "01");
 }
 
+/// A-DC-4a: the fix text is plain words; it names no control command. Fails on the old code:
+/// it read "crash.list names the dumps and lines; ...".
+#[test]
+fn the_fix_text_names_no_command() {
+    let unclean = PreviousExit {
+        clean: false,
+        last_start: None,
+        dump: None,
+        crash_line: None,
+    };
+    let fix = check_result(&unclean).fix;
+    assert!(!fix.contains("crash.list"), "{fix}");
+    assert!(fix.contains("Save Diagnostics"), "{fix}");
+}
+
 #[test]
 fn the_lists_are_newest_first() {
     let dir = logs("lists");

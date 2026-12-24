@@ -397,7 +397,8 @@ pub(crate) fn check_result_for(previous: &PreviousExit, marker: &MarkerState) ->
                 previous.dump.as_deref().unwrap_or("none"),
                 previous.crash_line.as_deref().unwrap_or("no line"),
             ),
-            "crash.list names the dumps and lines; send the dump only by choice.".to_owned(),
+            "Save Diagnostics lists the crash dumps and lines; send a dump only if you choose to."
+                .to_owned(),
         )
     };
     match marker {
