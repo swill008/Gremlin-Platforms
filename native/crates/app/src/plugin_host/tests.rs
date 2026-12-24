@@ -774,6 +774,38 @@ fn refused_while_a_settings_dialog_has_edits() {
     );
 }
 
+/// 15 S9 (PLG-PANE-CHECK), 16 S85: a control box dialog holding edits refuses the plugin's add
+/// with the one sentence and changes nothing; once its edits are dropped the add goes through.
+/// Fails on the old code: the Applier read an editor's flag through the installed editor env,
+/// never the open profile.
+#[test]
+fn refused_while_a_control_box_dialog_holds_edits() {
+    let desk = desk();
+    {
+        let mut guard = lock(&desk.slot.profile);
+        guard.as_mut().unwrap().set_held_edits(41, true);
+    }
+    let text = with_model(&desk, ProfileModel::xml_text_keeping_unfinished);
+    let added = desk
+        .applier
+        .add("elite-dangerous", &request(5, false, keyboard()));
+    assert!(!added.undo);
+    assert_eq!(added.preview.refused, PANE_OPEN);
+    assert_eq!(
+        with_model(&desk, ProfileModel::xml_text_keeping_unfinished),
+        text
+    );
+    {
+        let mut guard = lock(&desk.slot.profile);
+        guard.as_mut().unwrap().set_held_edits(41, false);
+    }
+    assert!(
+        desk.applier
+            .add("elite-dangerous", &request(5, false, keyboard()))
+            .undo
+    );
+}
+
 /// 05 S115, S120, addendum L5: the Applier gives each new box its own start (the program's
 /// editor backend; here a fake that starts a Map to vJoy on output 99) inside the add's one
 /// change, before the request's settings are written, so the request's output wins. Undo takes

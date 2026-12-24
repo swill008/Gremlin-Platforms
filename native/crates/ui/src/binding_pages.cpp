@@ -66,13 +66,14 @@ bool gremlin_ui_layout_notice(const QString& name, const QString& a, const QStri
                    list.end());
         copy = list;
     }
-    // Creation order, as the Python models' connections to the signal hub were made. The four
+    // Creation order, as the Python models' connections to the signal hub were made. The five
     // notices every page has go to the base's `onProgramNotice`; any other one (a page's own:
     // the Device Bindings page's input, config, devices and pending) goes to the page's
     // `_onNotice`, and a page without that method skips it.
     const bool base_notice = name == QLatin1String("_on_profile")
         || name == QLatin1String("_on_mode_renamed") || name == QLatin1String("_on_mode_deleted")
-        || name == QLatin1String("_on_cant_send");
+        || name == QLatin1String("_on_cant_send")
+        || name == QLatin1String("_on_settings_edits");
     static const QByteArray own_notice("_onNotice(QString,QString,QString)");
     for (const auto& entry : copy) {
         QObject* object = entry.data();

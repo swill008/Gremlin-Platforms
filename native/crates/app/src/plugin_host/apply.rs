@@ -9,7 +9,7 @@
 //! owner of the profile.
 //!
 //! - Refused while the profile runs (04 S49) or while a settings dialog of the Binding Flow
-//!   Editor has edits not applied (15 PLG-PANE-CHECK; `settings_have_edits`).
+//!   Editor has edits not applied (15 PLG-PANE-CHECK; `ProfileModel::settings_have_edits`).
 //! - Map to Keyboard (modifiers first) and Map to vJoy (a hat direction or the end of an axis
 //!   from a button, 05 S185, S186); the start's Note is the request's note and its
 //!   `plugin-command` attribute the link (15 S10, 3.1).
@@ -45,8 +45,8 @@ use gremlin_core::usages::reached_boxes_in;
 use serde_json::{json, Map, Value};
 
 use crate::binding_builder::{
-    build, drop_property, property_text, set_property, settings_have_edits, write_keys, NewAction,
-    NewBinding, NewBoxes, ProgramBoxes,
+    build, drop_property, property_text, set_property, write_keys, NewAction, NewBinding, NewBoxes,
+    ProgramBoxes,
 };
 pub(crate) use crate::binding_builder::{NO_PROFILE, PANE_OPEN, RUNNING};
 /// Map to vJoy, hat output from a button (05 S185).
@@ -261,7 +261,7 @@ impl Applier {
                 Err(OTHER_PROFILE.to_owned())
             } else if model.edits_locked() {
                 Err(RUNNING.to_owned())
-            } else if settings_have_edits(model) {
+            } else if model.settings_have_edits() {
                 Err(PANE_OPEN.to_owned())
             } else {
                 model
@@ -476,7 +476,7 @@ impl Applier {
         if model.edits_locked() {
             return Err(RUNNING.to_owned());
         }
-        if settings_have_edits(model) {
+        if model.settings_have_edits() {
             return Err(PANE_OPEN.to_owned());
         }
         let key = request_key(request, model, &self.world);
@@ -873,7 +873,7 @@ fn remove_linked(
     if model.edits_locked() {
         return Err(RUNNING.to_owned());
     }
-    if settings_have_edits(model) {
+    if model.settings_have_edits() {
         return Err(PANE_OPEN.to_owned());
     }
     // The starts, found first: nothing is changed while the model is read.

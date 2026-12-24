@@ -432,9 +432,10 @@ impl SensitivityRust {
     // ---- a settings dialog with edits ---------------------------------------------------
 
     /// A settings dialog of the open profile has edits (05 S156): one fact for every axis, the
-    /// profile's (`box_drafts_have_edits`). False with no profile open.
+    /// profile's (`ProfileModel::settings_have_edits`: a box draft with edits or a control box
+    /// dialog holding edits, 13 S58 (4), 16 S85). False with no profile open.
     fn dialog_has_edits(&self) -> bool {
-        self.with_profile(ProfileModel::box_drafts_have_edits)
+        self.with_profile(ProfileModel::settings_have_edits)
             .unwrap_or(false)
     }
 

@@ -49,8 +49,8 @@ use serde_json::{json, Map, Value};
 use super::profile_calls::{BackendObject, Window};
 use crate::api_journal::{Journal, Step};
 use crate::binding_builder::{
-    build, fill_box, property_text, set_property, settings_have_edits, write_keys, NewAction,
-    NewBinding, NewBoxes, ProgramBoxes, NO_PROFILE, PANE_OPEN, RUNNING,
+    build, fill_box, property_text, set_property, write_keys, NewAction, NewBinding, NewBoxes,
+    ProgramBoxes, NO_PROFILE, PANE_OPEN, RUNNING,
 };
 use crate::plugin_host::apply::ClaimPort;
 use crate::profile_host::ProfileHost;

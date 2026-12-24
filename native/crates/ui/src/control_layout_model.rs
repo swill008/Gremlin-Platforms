@@ -92,6 +92,12 @@ pub mod qobject {
         fn groups_changed(self: Pin<&mut ControlLayoutModel>);
         #[qsignal]
         fn selection_changed(self: Pin<&mut ControlLayoutModel>);
+        /// The open profile's "a box's settings dialog has edits not applied" turned
+        /// (`ProfileModel::settings_have_edits`; the hub's `settingsHaveEditsChanged`, passed on
+        /// as it comes: the page holds no fact of its own). The Sensitivity window, whose one
+        /// handle is its page, asks its waiting Save again.
+        #[qsignal]
+        fn settings_have_edits_changed(self: Pin<&mut ControlLayoutModel>);
 
         fn get_can_undo(self: &ControlLayoutModel) -> bool;
         fn get_can_redo(self: &ControlLayoutModel) -> bool;
@@ -195,8 +201,8 @@ pub mod qobject {
         fn notice(self: Pin<&mut ControlLayoutModel>, name: &QString);
         /// One of the program's change notices, as the notice hub sends them
         /// to every page model (`on_profile`, `on_mode_renamed(old, new)`,
-        /// `on_mode_deleted(mode)`, `on_cant_send`); called for every live model, in creation
-        /// order, by [`deliver_notice`].
+        /// `on_mode_deleted(mode)`, `on_cant_send`, `on_settings_edits`); called for every live
+        /// model, in creation order, by [`deliver_notice`].
         #[qinvokable]
         fn on_program_notice(
             self: Pin<&mut ControlLayoutModel>,
@@ -601,6 +607,10 @@ impl qobject::ControlLayoutModel {
             "_on_mode_renamed" => BaseCall::OnModeRenamed(a, b),
             "_on_mode_deleted" => BaseCall::OnModeDeleted(a),
             "_on_cant_send" => BaseCall::OnCantSend,
+            "_on_settings_edits" => {
+                self.settings_have_edits_changed();
+                return;
+            }
             other => {
                 log::error!("ControlLayoutModel: no notice {other}");
                 return;
@@ -674,7 +684,8 @@ pub(crate) fn map_of(map: &Map<String, Value>) -> VariantMap {
 }
 
 /// One of the program's change notices for every live page model, in creation order, now (the
-/// notice hub's `profileChanged`, `modeRenamed`, `modeDeleted`, `cantSendChanged`): `name` is
+/// notice hub's `profileChanged`, `modeRenamed`, `modeDeleted`, `cantSendChanged`,
+/// `settingsHaveEditsChanged`): `name` is
 /// the hook's name, `a` and `b` its arguments. From another thread it is queued to the
 /// main thread. A page's own notice (the Device Bindings page's `on_config_changed`,
 /// `on_devices_changed`, `on_input_changed`, `on_pending`) goes to that page's `_onNotice`.

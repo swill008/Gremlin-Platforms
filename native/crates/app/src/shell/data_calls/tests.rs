@@ -700,6 +700,33 @@ fn writes_are_refused_while_running_or_a_settings_dialog_has_edits() {
     desk.ok("undo", json!({}));
 }
 
+/// 13 S58 (4), 16 S85: a control box dialog holding edits (its model told the open profile,
+/// `set_held_edits`) is a settings dialog with edits not applied: writes are refused
+/// `not_ready` with the one sentence and `profile.state` says `settings_open`; the edits
+/// dropped, both clear. The API reads the model's one fact, the same the editor, the
+/// Sensitivity window and the Applier read. Fails on the old code: the API read an editor's
+/// flag through the installed editor env, which no profile's held edits set.
+#[test]
+fn held_control_box_edits_refuse_writes_and_show_in_profile_state() {
+    let desk = desk();
+    let before = desk.xml();
+    desk.with(|m| m.set_held_edits(41, true));
+    let answer = desk.call("bindings.add", keyboard_add(3));
+    assert_eq!(answer["code"], "not_ready", "{answer}");
+    assert_eq!(answer["error"], PANE_OPEN);
+    assert_eq!(
+        desk.ok("profile.state", json!({}))["settings_open"],
+        json!(true)
+    );
+    assert_eq!(desk.xml(), before);
+    desk.with(|m| m.set_held_edits(41, false));
+    assert_eq!(
+        desk.ok("profile.state", json!({}))["settings_open"],
+        json!(false)
+    );
+    desk.ok("bindings.add", keyboard_add(3));
+}
+
 /// 13 S58 (4), S68 (addendum 2.5): `bindings.set` reads `settings_have_edits` inside the lend:
 /// a held settings dialog refuses it as `not_ready` with the Applier's sentence, and the
 /// binding is unchanged. Fails on the old code: the refusal read the World's `pane_dirty`

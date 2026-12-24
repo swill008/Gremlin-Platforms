@@ -137,7 +137,6 @@ struct Fake {
     panels: Mutex<Map<String, Value>>,
     observers: Observers,
     paused: AtomicBool,
-    edits: Mutex<std::sync::Weak<AtomicBool>>,
 }
 
 /// A Run observer that hears nothing (the rules are handed news directly).
@@ -200,13 +199,17 @@ impl FlowEditorEnv for Fake {
     fn unwatch(&self, id: ObserverId) {
         self.observers.remove(id);
     }
-    fn edits_flag(&self, flag: Arc<AtomicBool>) {
-        *self.edits.lock().unwrap() = Arc::downgrade(&flag);
-    }
-    fn control_box_has_edits(&self) -> bool {
-        let flag = self.edits.lock().unwrap().upgrade();
-        flag.is_some_and(|f| f.load(Ordering::SeqCst))
-    }
+}
+
+/// The address the tests give the control box dialog's model (no Qt object is made).
+const CONTROL_MODEL: usize = 41;
+
+/// The control box dialog's model tells the profile it holds edits, as `report_held` does.
+fn hold_control_edits(env: &Fake, held: bool) {
+    env.model
+        .lock()
+        .unwrap()
+        .set_held_edits(CONTROL_MODEL as u64, held);
 }
 
 fn control(kind: InputType, index: u32, label: &str) -> SetupControl {
@@ -242,7 +245,6 @@ fn fake_with(controls: Vec<SetupControl>) -> Arc<Fake> {
         panels: Mutex::new(Map::new()),
         observers: Observers::new(),
         paused: AtomicBool::new(false),
-        edits: Mutex::new(std::sync::Weak::new()),
     })
 }
 
@@ -744,7 +746,7 @@ fn a_deleted_mode_closes_its_settings_dialog() {
         "The mode Combat was deleted, so its action editor closed."
     );
     assert!(ed.take_out().contains(&Out::CloseSettings));
-    assert!(!env.model.lock().unwrap().box_drafts_have_edits());
+    assert!(!env.model.lock().unwrap().settings_have_edits());
     assert!(
         ed.can_undo() || undo_label(&env).is_none(),
         "settings no longer open"
@@ -825,15 +827,19 @@ fn the_control_box_dialog_writes_its_edits_at_ok() {
     assert_eq!(opened["draft"], 0);
     assert!(ed.take_out().contains(&Out::MakeControlModel));
     assert!(!ed.can_undo());
-    ed.edits_flag().store(true, Ordering::SeqCst);
-    assert!(env.control_box_has_edits());
+    ed.set_control_model(CONTROL_MODEL);
+    hold_control_edits(&env, true);
+    assert!(ed.settings_have_edits());
     let edits = ControlEdits {
         note: Some("Fire".to_owned()),
         ..ControlEdits::default()
     };
     assert_eq!(ed.box_ok_control(edits), "");
     assert!(!ed.settings_open());
-    assert!(!env.control_box_has_edits(), "the model is let go");
+    assert!(
+        !env.model.lock().unwrap().settings_have_edits(),
+        "the dialog's held edits go with it"
+    );
     assert_eq!(undo_label(&env).as_deref(), Some("Edit Button 1"));
     let model = env.model.lock().unwrap();
     let note = model
@@ -887,21 +893,21 @@ fn the_chart_names_lanes_boxes_and_points() {
     assert_eq!(ed.lane_title("Default", 2), "Mode Default");
 }
 
-/// USER 1 a), REV-W2-EDBACK should-fix 3 (the lead's (c)): each editor's held-edits flag is
-/// its own, reached through its own env; one editor's held edits never show in another's
-/// env, and a dropped editor's flag reads false. Fails on the old code: one process-wide list
-/// answered for every editor.
+/// USER 1 a), REV-W2-EDBACK should-fix 3 (the lead's (c)): held edits are the open profile's
+/// (`ProfileModel::set_held_edits`), never a process-wide list: one editor's held edits never
+/// show in another profile's editor.
 #[test]
 fn two_editors_never_see_each_others_held_edits() {
     let (first_env, second_env) = (fake(), fake());
-    let first = editor(&first_env);
+    let mut first = editor(&first_env);
     let second = editor(&second_env);
-    first.edits_flag().store(true, Ordering::SeqCst);
-    assert!(first_env.control_box_has_edits());
-    assert!(!second_env.control_box_has_edits());
-    drop(first);
-    assert!(!first_env.control_box_has_edits(), "drop clears it");
-    drop(second);
+    first.edit_box("s1");
+    first.set_control_model(CONTROL_MODEL);
+    hold_control_edits(&first_env, true);
+    assert!(first.settings_have_edits());
+    assert!(!second.settings_have_edits());
+    assert_eq!(first.box_cancel(0), "");
+    assert!(!first.settings_have_edits(), "Cancel drops them");
 }
 
 /// REV should-fix 1: a record asks only for the lights; the rest of the window (`changed`) is
@@ -1024,7 +1030,8 @@ fn settings_have_edits_counts_held_edits_and_box_drafts() {
         !ed.settings_have_edits(),
         "the control box dialog holds nothing yet"
     );
-    ed.edits_flag().store(true, Ordering::SeqCst);
+    ed.set_control_model(CONTROL_MODEL);
+    hold_control_edits(&env, true);
     assert!(ed.settings_have_edits(), "held control box edits");
     assert_eq!(ed.box_cancel(0), "");
     assert!(!ed.settings_have_edits());

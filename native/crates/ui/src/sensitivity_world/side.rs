@@ -29,7 +29,8 @@ pub trait QtOps: Send + Sync {
     /// Watches the model: when it is destroyed `model_gone(handle)` follows.
     fn watch(&self, model: usize, handle: u64);
     fn alive(&self, model: usize) -> bool;
-    /// The page's `paneModelChanged()` calls the model's `onPaneChanged` (0: none).
+    /// The page's `settingsHaveEditsChanged()` calls the model's `onSettingsHaveEditsChanged`
+    /// (0: none).
     fn set_layout(&self, model: usize, layout: usize) -> bool;
     /// The Backend's `activityChanged()`, `runStartHandled(ok, error)` and `runStopHandled()`
     /// each call the model's `refresh`.

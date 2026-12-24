@@ -10,7 +10,7 @@
 //! profile, Save and Remove (the page's `applyEdit` step), the page model's slots (the row,
 //! the panes), the precision button's objects, the live input feed, the two timers and the
 //! Advanced curves' data. The program's side calls back into this object through its invokables
-//! (`onPaneChanged`, `onCurveEdited`, `flushLive`, `pollPrecision`, `heardAxis`,
+//! (`onSettingsHaveEditsChanged`, `onCurveEdited`, `flushLive`, `pollPrecision`, `heardAxis`,
 //! `heardButton`, `heardKey`, `refresh`), at once on the Qt thread.
 //!
 //! Every slot runs its rule, takes what the rule recorded in order (trace lines, signals,
@@ -233,8 +233,10 @@ pub mod qobject {
         fn remove(self: Pin<&mut SensitivityWindowModel>) -> bool;
 
         // What the program's side and the tests call (they were private slots of the old model).
+        /// The page's `settingsHaveEditsChanged()`: a Save that waited on a settings dialog's
+        /// edits is asked again (13 S58 (4), 05 S156).
         #[qinvokable]
-        fn on_pane_changed(self: Pin<&mut SensitivityWindowModel>);
+        fn on_settings_have_edits_changed(self: Pin<&mut SensitivityWindowModel>);
         #[qinvokable]
         fn on_curve_edited(self: Pin<&mut SensitivityWindowModel>, curve: &QString);
         #[qinvokable]

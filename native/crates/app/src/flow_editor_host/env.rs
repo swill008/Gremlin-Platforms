@@ -10,8 +10,7 @@
 //!
 //! It also holds the one reading of R8 for the pages: [`gate_state`].
 
-use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{Arc, Mutex, Weak};
+use std::sync::{Arc, Weak};
 
 use gremlin_core::config::Config;
 use gremlin_core::device_class::UUID_LOGICAL_DEVICE;
@@ -19,7 +18,6 @@ use gremlin_core::event::InputType;
 use gremlin_core::library_profiles::OpenProfile;
 use gremlin_core::notices::NoticeHub;
 use gremlin_core::profile_model::{normalize_uuid, ProfileModel};
-use gremlin_core::sync::lock;
 use gremlin_core::usages::UsageFacts;
 use gremlin_core::wiring::observe::ObserverId;
 use gremlin_ui::backends::flow_editor::{
@@ -83,8 +81,6 @@ pub(crate) struct ProgramFlowEnv {
     pub(crate) devices: Option<Arc<DeviceList>>,
     pub(crate) engine: Option<Weak<Engine>>,
     pub(crate) watches: Watches,
-    /// The open editor's held-edits flag (USER 1 a); a dropped editor's reads false.
-    pub(crate) edits: Mutex<Weak<AtomicBool>>,
 }
 
 impl ProgramFlowEnv {
@@ -233,14 +229,5 @@ impl FlowEditorEnv for ProgramFlowEnv {
 
     fn unwatch(&self, id: ObserverId) {
         self.watches.unwatch(id);
-    }
-
-    fn edits_flag(&self, flag: Arc<AtomicBool>) {
-        *lock(&self.edits) = Arc::downgrade(&flag);
-    }
-
-    fn control_box_has_edits(&self) -> bool {
-        let flag = lock(&self.edits).upgrade();
-        flag.is_some_and(|f| f.load(Ordering::SeqCst))
     }
 }

@@ -61,7 +61,7 @@ pub(super) fn edit_check(model: &ProfileModel) -> Result<(), CallError> {
     if model.edits_locked() {
         return Err(not_ready(RUNNING));
     }
-    if settings_have_edits(model) {
+    if model.settings_have_edits() {
         return Err(not_ready(PANE_OPEN));
     }
     Ok(())

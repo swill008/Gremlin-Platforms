@@ -294,6 +294,12 @@ fn follow_hub(hub: &Arc<dyn NoticeHub>) {
         Topic::CantSendChanged,
         Box::new(|_| deliver_notice("_on_cant_send", "", "")),
     );
+    // A box's settings dialog's edits turned (13 S58 (4)): every page passes it on as its
+    // `settingsHaveEditsChanged` (the Sensitivity window's own page model too).
+    say(
+        Topic::SettingsHaveEditsChanged,
+        Box::new(|_| deliver_notice("_on_settings_edits", "", "")),
+    );
     // The Logical Device page's own: its store changed or was read again.
     say(
         Topic::LogicalDeviceModified,

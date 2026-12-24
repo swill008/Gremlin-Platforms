@@ -22,7 +22,6 @@ mod status;
 mod tests;
 
 use std::cell::RefCell;
-use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
 use std::time::UNIX_EPOCH;
 
@@ -190,16 +189,7 @@ pub struct FlowEditor {
     last_event: Option<String>,
     dialog: Option<Dialog>,
     chart: RefCell<Option<Chart>>,
-    /// The control box model stores whether it holds edits here (USER 1 a).
-    edits_flag: Arc<AtomicBool>,
     out: Vec<Out>,
-}
-
-impl Drop for FlowEditor {
-    /// The window goes: its held-edits flag reads false (USER 1 a; the env keeps no other).
-    fn drop(&mut self) {
-        self.edits_flag.store(false, Ordering::SeqCst);
-    }
 }
 
 /// "" when done, else the sentence.
@@ -217,8 +207,6 @@ fn now_ms() -> u64 {
 impl FlowEditor {
     /// A window opened as it was left: everything shown the first time (16 S141).
     pub fn new(env: Arc<dyn FlowEditorEnv>) -> Self {
-        let edits_flag = Arc::new(AtomicBool::new(false));
-        env.edits_flag(Arc::clone(&edits_flag));
         Self {
             env,
             view: View::Everything,
@@ -235,7 +223,6 @@ impl FlowEditor {
             last_event: None,
             dialog: None,
             chart: RefCell::new(None),
-            edits_flag,
             out: Vec::new(),
         }
     }
@@ -247,11 +234,6 @@ impl FlowEditor {
     /// What the Qt object must do now, oldest first.
     pub fn take_out(&mut self) -> Vec<Out> {
         std::mem::take(&mut self.out)
-    }
-
-    /// The held-edits flag CONTROLBOX's model stores into (`set_edits_flag`).
-    pub fn edits_flag(&self) -> Arc<AtomicBool> {
-        Arc::clone(&self.edits_flag)
     }
 
     // ---- reading the profile --------------------------------------------------------------
@@ -457,12 +439,11 @@ impl FlowEditor {
     }
 
     /// A settings dialog holds edits not applied yet (05 S26: EDFRAME's leave-the-editor guard
-    /// and its program-exit check): the control box dialog's held edits (USER 1 a; this
-    /// editor's own flag, the one its env answers `control_box_has_edits` from) or an open box
-    /// draft that differs from its box.
+    /// and its program-exit check): the profile's one fact (`ProfileModel::settings_have_edits`:
+    /// the control box dialog's held edits, USER 1 a), or an open box draft that differs from
+    /// its box). False with no profile open.
     pub fn settings_have_edits(&self) -> bool {
-        self.edits_flag.load(Ordering::SeqCst)
-            || self.read(|m| m.box_drafts_have_edits()).unwrap_or(false)
+        self.read(|m| m.settings_have_edits()).unwrap_or(false)
     }
 
     pub fn dialog(&self) -> Option<&Dialog> {
@@ -986,8 +967,12 @@ impl FlowEditor {
                 self.read(|m| m.discard_box_draft(draft));
             }
             Some(Dialog::Control { model, .. }) => {
-                self.read(|m| m.set_settings_open(false));
-                self.edits_flag.store(false, Ordering::SeqCst);
+                // The dialog's edits go with it: the profile holds none for it from now on (the
+                // model itself is freed later).
+                self.read(|m| {
+                    m.set_settings_open(false);
+                    m.set_held_edits(model as u64, false);
+                });
                 if model != 0 {
                     self.out.push(Out::FreeModel(model));
                 }

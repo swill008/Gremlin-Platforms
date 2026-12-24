@@ -6,7 +6,7 @@
 //! when the box's inputs changed while the dialog was open (16 S87; 05 S194); a place is not part
 //! of what is compared, so moving boxes never makes OK fail (16 S53, S98).
 
-use std::collections::HashSet;
+use std::collections::{BTreeSet, HashSet};
 use std::result::Result;
 
 use super::*;
@@ -35,6 +35,9 @@ pub struct BoxDrafts {
     open: Vec<BoxDraft>,
     /// The number of the newest draft; numbers start at 1 (0 is no draft, 3.10's control box).
     newest: u64,
+    /// The control box dialogs (16 S85; USER 1 a)) that hold edits not applied, each named by
+    /// its dialog model ([`ProfileModel::set_held_edits`]).
+    held: BTreeSet<u64>,
 }
 
 impl DraftId {
@@ -184,9 +187,28 @@ impl ProfileModel {
         self.set_settings_open(!self.box_drafts.open.is_empty());
     }
 
-    /// True when an open draft's settings differ from its box's (13 S68 `settings_open`; 05 S26:
-    /// closing asks first; 15 PLG-PANE-CHECK). A draft whose box is gone has nothing to apply.
-    pub fn box_drafts_have_edits(&self) -> bool {
+    /// A box's settings dialog has edits not applied (13 S58 (4), S68 `settings_open`; 05 S21,
+    /// S26: closing asks first; 15 S9 PLG-PANE-CHECK; 16 S85): an open draft whose settings differ
+    /// from its box's, or a control box dialog that holds edits ([`Self::set_held_edits`]). The
+    /// one fact every reader asks: the editor's leave check, the Sensitivity window's Save, the
+    /// plugin Applier and the control API's writes.
+    pub fn settings_have_edits(&self) -> bool {
+        !self.box_drafts.held.is_empty() || self.box_drafts_have_edits()
+    }
+
+    /// The control box dialog `holder` (16 S85: it keeps its changes until OK; USER 1 a)) holds
+    /// edits not applied (`held`), or holds none (its edits were dropped, or it closed).
+    pub fn set_held_edits(&mut self, holder: u64, held: bool) {
+        if held {
+            self.box_drafts.held.insert(holder);
+        } else {
+            self.box_drafts.held.remove(&holder);
+        }
+    }
+
+    /// True when an open draft's settings differ from its box's. A draft whose box is gone has
+    /// nothing to apply.
+    fn box_drafts_have_edits(&self) -> bool {
         self.box_drafts.open.iter().any(|d| {
             self.doc.action(&d.box_id).is_some_and(|a| {
                 actions::et_tostring(&flow::settings_of(a)) != actions::et_tostring(&d.settings)
@@ -227,9 +249,11 @@ impl ProfileModel {
             .collect()
     }
 
-    /// Puts back the open drafts `change` kept (a failed change).
+    /// Puts back the open drafts `change` kept (a failed change); the held control box edits
+    /// are the dialogs' own and stay as they are.
     pub(super) fn put_box_drafts(&mut self, drafts: BoxDrafts) {
-        self.box_drafts = drafts;
+        let held = std::mem::take(&mut self.box_drafts.held);
+        self.box_drafts = BoxDrafts { held, ..drafts };
         self.set_settings_open(!self.box_drafts.open.is_empty());
     }
 

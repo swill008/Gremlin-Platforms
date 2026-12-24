@@ -396,3 +396,34 @@ fn a_draft_of_no_box_or_a_closed_draft_is_refused() {
         Err(Refusal(DRAFT_CLOSED.to_owned()))
     );
 }
+
+/// 13 S58 (4), S68; 05 S21; 15 S9; 16 S85: "a box's settings dialog has edits not applied" is
+/// one fact, the model's: an open box draft with edits, or a control box dialog holding edits.
+/// Fails on the old code: there was no `settings_have_edits` and no held store in the model
+/// (the control box's held edits were an editor's flag the model never saw).
+#[test]
+fn settings_have_edits_counts_box_drafts_and_held_control_box_edits() {
+    let mut m = model();
+    assert!(!m.settings_have_edits(), "no dialog open");
+    m.set_held_edits(7, true);
+    assert!(m.settings_have_edits(), "a control box dialog holds edits");
+    m.set_held_edits(9, true);
+    m.set_held_edits(7, false);
+    assert!(
+        m.settings_have_edits(),
+        "the other dialog still holds edits"
+    );
+    m.set_held_edits(9, false);
+    assert!(!m.settings_have_edits(), "nothing held");
+    m.set_held_edits(9, false);
+    assert!(!m.settings_have_edits(), "clearing twice is no edit");
+    let draft = m.open_box_draft(TEMPO).unwrap();
+    assert!(!m.settings_have_edits(), "a draft as its box is");
+    edit_draft(&mut m, draft, "action-label", "Shoot");
+    assert!(m.settings_have_edits(), "a box draft with edits");
+    m.set_held_edits(3, true);
+    m.discard_box_draft(draft);
+    assert!(m.settings_have_edits(), "the held edits outlive the draft");
+    m.set_held_edits(3, false);
+    assert!(!m.settings_have_edits());
+}

@@ -415,6 +415,16 @@ impl Drop for Lent<'_> {
             *devices = now;
         }
         drop(devices);
+        // The one fact "a box's settings dialog has edits not applied" (13 S58 (4), 16 S85):
+        // every lend that turned it (a draft edited, applied or dropped; a control box dialog's
+        // held edits set or cleared; a box deleted under a draft; another profile opened) is
+        // told once, after the lock is let go (the hub holds it back until then).
+        let edits = self.slots.open.settings_have_edits();
+        if self.host.edits_told.swap(edits, Ordering::SeqCst) != edits {
+            self.host
+                .notices
+                .send(Notice::Plain(Topic::SettingsHaveEditsChanged), Origin::Rust);
+        }
         LENT.with(|lent| {
             lent.borrow_mut().pop();
         });
@@ -441,6 +451,8 @@ pub struct ProfileHost {
     timer: Mutex<Option<RecoveryTimer>>,
     /// A Library change sent `profileChanged` itself.
     said: Arc<AtomicBool>,
+    /// The open profile's `settings_have_edits` as last told (`settingsHaveEditsChanged`).
+    edits_told: AtomicBool,
     /// Counts the profiles that have been the open one: another is open when it changes
     /// (Search's Undo lasts for one profile).
     serial: AtomicU64,
@@ -484,6 +496,7 @@ impl ProfileHost {
             recovery: Mutex::new(recovery),
             timer: Mutex::new(None),
             said: Arc::new(AtomicBool::new(false)),
+            edits_told: AtomicBool::new(false),
             serial: AtomicU64::new(1),
             renamed: Mutex::new(None),
         };

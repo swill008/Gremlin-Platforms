@@ -20,8 +20,9 @@ QObject* gremlin_ui_sensitivity_object(std::size_t address);
 void gremlin_ui_sens_watch(std::size_t model, std::uint64_t handle);
 // Whether the model is watched and not destroyed yet.
 bool gremlin_ui_sens_alive(std::size_t model);
-// The page the model asks (0: none): its `paneModelChanged()` calls the model's
-// `onPaneChanged`; an earlier page is let go. False when the connection was not made.
+// The page the model asks (0: none): its `settingsHaveEditsChanged()` (a binding page's,
+// `ControlLayoutModel`) calls the model's `onSettingsHaveEditsChanged`; an earlier page is let
+// go. False when the connection was not made (no page, or not a binding page).
 bool gremlin_ui_sens_set_layout(std::size_t model, std::size_t layout);
 // The Backend's `activityChanged()` (at `owner`) calls the model's `refresh`.
 bool gremlin_ui_sens_follow_activity(std::size_t model, std::size_t owner);
@@ -32,7 +33,6 @@ QVariant gremlin_ui_sens_page_invoke(std::size_t model, const QString& name,
 // A property of the model's page (invalid when there is none).
 QVariant gremlin_ui_sens_page_property(std::size_t model, const QString& name);
 QString gremlin_ui_sens_variant_text(const QVariant& value);
-bool gremlin_ui_sens_variant_bool(const QVariant& value);
 // The Response Curve editor at `editor` calls the model's `onCurveEdited(slot)` when it is
 // edited; its Deadzone object is made now so its edits are heard.
 bool gremlin_ui_sens_wire_editor(std::size_t editor, std::size_t model, const QString& slot);
