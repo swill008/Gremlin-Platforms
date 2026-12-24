@@ -63,7 +63,8 @@ RowLayout {
         // A HoverHandler, as the Library's status bar: hovered isn't set
         // everywhere (off-screen, touch).
         HoverHandler { id: _undoHover }
-        ToolTip.visible: _undoHover.hovered && _root.undoTip.length > 0
+        // A greyed button shows its reason (DisabledReason), not the step it would put back.
+        ToolTip.visible: _undoHover.hovered && _undo.enabled && _root.undoTip.length > 0
         ToolTip.text: _root.undoTip
     }
 
@@ -92,7 +93,7 @@ RowLayout {
         // A HoverHandler, as the Library's status bar: hovered isn't set
         // everywhere (off-screen, touch).
         HoverHandler { id: _redoHover }
-        ToolTip.visible: _redoHover.hovered && _root.redoTip.length > 0
+        ToolTip.visible: _redoHover.hovered && _redo.enabled && _root.redoTip.length > 0
         ToolTip.text: _root.redoTip
     }
 

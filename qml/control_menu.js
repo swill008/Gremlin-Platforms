@@ -126,6 +126,17 @@ function aimGroup(page, tree, name) {
     return r
 }
 
+// Why a greyed Undo or Redo waits (05 S36): the Run first, then an open box settings
+// dialog, else there is nothing to put back. The same sentences as Style's
+// stopToEdit, closeSettingsToUndo and closeSettingsToRedo (this library has no Style).
+function _undoWhy(page, L, word) {
+    if (page.editorLocked)
+        return "Stop the profile to change this."
+    if (L.settingsOpen)
+        return "Close the box's settings to " + word + "."
+    return "Nothing to " + word + "."
+}
+
 function _unlocked(page) {
     return !page.editorLocked
 }
@@ -247,11 +258,11 @@ function standardActions(page, key, o) {
           } },
         { id: key + ".undo", text: "Undo", page: key,
           enabled: function() { return !!L.canUndo },
-          reason: function() { return "Nothing to undo." },
+          reason: function() { return _undoWhy(page, L, "undo") },
           run: function() { L.undo() } },
         { id: key + ".redo", text: "Redo", page: key,
           enabled: function() { return !!L.canRedo },
-          reason: function() { return "Nothing to redo." },
+          reason: function() { return _undoWhy(page, L, "redo") },
           run: function() { L.redo() } },
         // Edit in Flow Editor (16 S133, S136, S147): also while the profile runs.
         { id: key + ".row.editInFlow", text: "Edit in Flow Editor", page: key,

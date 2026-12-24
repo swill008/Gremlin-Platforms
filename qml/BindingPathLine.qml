@@ -49,6 +49,10 @@ Item {
         property string why: ""
         property bool warned: false
         readonly property bool cant: why.length > 0 && !warned
+        // The red mark is drawn once (16 S122): a vJoy output's label arrives already marked
+        // by the one label owner (core `usages::actions::vjoy_dest`); another kind of output's
+        // does not, so the chip adds it only then.
+        readonly property string shown: cant && label.indexOf("\u26a0") !== 0 ? "\u26a0 " + label : label
         implicitWidth: Math.min(_text.implicitWidth, Style.dp(320)) + Style.dp(12)
         implicitHeight: _text.implicitHeight + Style.dp(4)
         color: _line.bgColor
@@ -58,7 +62,7 @@ Item {
         Label {
             id: _text
             anchors.centerIn: parent
-            text: (_chip.cant ? "⚠ " : "") + _chip.label
+            text: _chip.shown
             color: _chip.cant ? Style.danger : _line.textColor
             font.family: _line.family
             font.pixelSize: Style.dp(_line.fontSize)
