@@ -116,7 +116,6 @@ impl ProfileModel {
         if let Some(refusal) = self.lock_refusal(false) {
             return Err(refusal);
         }
-        let in_step = self.binding_undo.capturing.load(Ordering::SeqCst);
         let mut made = Vec::new();
         for name in modes {
             // The profile's own mode check, capitals and spacing ignored (review s2 finding 4): a
@@ -128,22 +127,28 @@ impl ProfileModel {
             self.add_mode(name).map_err(|e| Refusal(e.to_string()))?;
             let parent = (name != MADE_MODES_GO_UNDER && self.mode_exists(MADE_MODES_GO_UNDER))
                 .then_some(MADE_MODES_GO_UNDER);
-            if in_step {
-                self.insert_made_modes.push(Mode {
-                    name: name.clone(),
-                    parent: None,
-                });
-            }
+            self.note_made_mode(name, parent);
             if let Some(parent) = parent {
                 self.set_parent(name, Some(parent))
                     .map_err(|e| Refusal(e.to_string()))?;
-                if let Some(m) = self.insert_made_modes.last_mut().filter(|_| in_step) {
-                    m.parent = Some(parent.to_owned());
-                }
             }
             made.push(name.clone());
         }
         Ok(made)
+    }
+
+    /// The step's record of a mode it made (16 S196, S198), the one owner of that record: inside
+    /// a step (a capture) the mode and the parent it is put under go into the step's made modes,
+    /// so the step's Undo takes the mode back after the boxes and its Redo puts it back first;
+    /// outside a step nothing is recorded. The insert's modes and a box's New Mode... are
+    /// recorded here.
+    pub(super) fn note_made_mode(&mut self, name: &str, parent: Option<&str>) {
+        if self.binding_undo.capturing.load(Ordering::SeqCst) {
+            self.insert_made_modes.push(Mode {
+                name: name.to_owned(),
+                parent: parent.map(str::to_owned),
+            });
+        }
     }
 
     /// The insert inside its step.
