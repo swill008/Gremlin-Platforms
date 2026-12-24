@@ -353,11 +353,6 @@ impl Inner {
         }
     }
 
-    /// Whether the sequence under way was started by `source`'s press.
-    fn sequence_of(&self, source: u64) -> bool {
-        self.state != State::Wait && self.press_source == source
-    }
-
     /// What the sequence under way holds, and who holds it.
     fn holding(&self) -> Held {
         Held {
@@ -470,9 +465,19 @@ impl Action for Tempo {
         inner.from = ctx.current_box();
         let source = ctx.hold_source(0);
         // A release lets go of what a reset left held by its press, from another mode too
-        // (06 S38); it goes on to the sequence under way only when that is its own.
-        if !pressed && inner.left.release(source, event, value, ctx) && !inner.sequence_of(source) {
-            return true;
+        // (06 S38). It goes on to the sequence under way only when that is its own: a release
+        // ends what its own press started (06 S191). With none under way, one that ended
+        // nothing goes on, as a stray release does.
+        if !pressed {
+            let ended = inner.left.release(source, event, value, ctx);
+            let goes_on = if inner.state == State::Wait {
+                !ended
+            } else {
+                inner.press_source == source
+            };
+            if !goes_on {
+                return ended;
+            }
         }
         // From another mode (06 S38) a press never starts a sequence; a release ends the
         // one under way.

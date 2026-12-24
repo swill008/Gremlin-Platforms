@@ -978,6 +978,18 @@ fn one_box_fed_by_two(
     first: &str,
     second: &str,
 ) -> gremlin_core::profile_xml::Profile {
+    one_box_fed_by(&[1, 2], tag, settings, first, second)
+}
+
+/// [`one_box_fed_by_two`] with the stick buttons `feeds` (never 3 or 4) feeding the box, each
+/// through its own start `r<n>`.
+fn one_box_fed_by(
+    feeds: &[u32],
+    tag: &str,
+    settings: &str,
+    first: &str,
+    second: &str,
+) -> gremlin_core::profile_xml::Profile {
     use crate::props::testkit::{profile, root};
     use crate::testkit::{action, connects, prop};
     let body = format!(
@@ -986,9 +998,12 @@ fn one_box_fed_by_two(
         connects("c", first, &["own"]),
         connects("c", second, &["own2"]),
     );
-    let library = [
-        root("r1", "c"),
-        root("r2", "c"),
+    let starts: Vec<(String, String)> = feeds
+        .iter()
+        .map(|n| (n.to_string(), format!("r{n}")))
+        .collect();
+    let mut library: Vec<String> = starts.iter().map(|(_, start)| root(start, "c")).collect();
+    library.extend([
         root("r3", "p5"),
         root("r4", "p6"),
         action("c", tag, &body),
@@ -996,16 +1011,13 @@ fn one_box_fed_by_two(
         map_on("own2", 6, "False", "both"),
         map_on("p5", 5, "False", "both"),
         map_on("p6", 6, "False", "both"),
-    ];
-    profile(
-        &[
-            ("button", "1", "r1"),
-            ("button", "2", "r2"),
-            ("button", "3", "r3"),
-            ("button", "4", "r4"),
-        ],
-        &library,
-    )
+    ]);
+    let mut inputs: Vec<(&str, &str, &str)> = starts
+        .iter()
+        .map(|(n, start)| ("button", n.as_str(), start.as_str()))
+        .collect();
+    inputs.extend([("button", "3", "r3"), ("button", "4", "r4")]);
+    profile(&inputs, &library)
 }
 
 /// 05 S89, 16 S10, 06 S191: one Chain fed by two controls ends each step with the release of the
@@ -1172,6 +1184,60 @@ fn a_reset_of_a_shared_combined_double_tap_leaves_no_hold_behind() {
         }
     }
     assert!(stuck.is_empty(), "held after the reset: {stuck:?}");
+}
+
+/// 06 S191, 16 S10 (PF9-HOLDS-2, taken as recommended a) under the user's Stage 1 rule,
+/// 2026-12-24): while a Tempo's or Double Tap's sequence is under way, only the release of its
+/// own press ends it. Three controls feed one box: control 1 holds through it (the exclusive
+/// Double Tap after a first tap), control 2's press resets it, and control 5 starts a new
+/// sequence that holds Button 5 (the Double Tap's once past its threshold). Control 2 lets go
+/// (its press held nothing: ignored), then control 1 (what the reset left it is let go): control
+/// 5 still holds Button 5 until its own release ends it, and nothing is held at the end. Fails
+/// on 0be465d15 and 648d35666: control 2's release went to the box's state machine and ended
+/// control 5's sequence, so control 5's release found the box waiting, which sends nothing
+/// (tempo.rs:243, double_tap.rs:83), and Button 5 stayed held.
+#[test]
+fn a_release_ends_only_the_sequence_of_its_own_press() {
+    let cases = [
+        ("tempo", "press", "short", "long", false, 0),
+        ("double-tap", "exclusive", "single", "double", true, 200),
+    ];
+    let mut wrong = Vec::new();
+    for (tag, activate_on, first, second, tap_first, hold_ms) in cases {
+        let settings = timed_settings(activate_on);
+        let p = one_box_fed_by(&[1, 2, 5], tag, &settings, first, second);
+        let live = Live::new(&p, register_containers);
+        if tap_first {
+            live.send(button(1, true));
+            live.send(button(1, false));
+        }
+        live.send(button(1, true));
+        live.send(button(2, true));
+        live.send(button(5, true));
+        live.advance(hold_ms);
+        live.send(button(2, false));
+        live.send(button(1, false));
+        if !button_on(&live.rec, 5) {
+            wrong.push(format!(
+                "{tag}: another control's release let go of control 5's hold"
+            ));
+        }
+        live.send(button(5, false));
+        if button_on(&live.rec, 5) {
+            wrong.push(format!("{tag}: control 5's own release left Button 5 held"));
+        }
+        live.advance(300);
+        for probe in [3, 4] {
+            live.send(button(probe, true));
+            live.send(button(probe, false));
+        }
+        for number in [5, 6] {
+            if button_on(&live.rec, number) {
+                wrong.push(format!("{tag}: Button {number} is held at the end"));
+            }
+        }
+    }
+    assert!(wrong.is_empty(), "{wrong:?}");
 }
 
 /// 16 S12, 06 S191: one press that reaches one box by two connections (here its start's two
