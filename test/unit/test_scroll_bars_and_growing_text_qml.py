@@ -285,14 +285,41 @@ _KNOWN_UNFIXED = {
     "WindowScreenSaverMode.qml": 6,
     "WindowWhatsNew.qml": 1,
     "XboxPadCard.qml": 2,
+    # theme/ and plugins/ joined the scan 2026-12-23 (job 32 part T, T-6); keyed by their
+    # path from the repo root. Listed, not fixed (D-GROWTH-WHEN-TOUCHED: a growth place is
+    # fixed when its window is next changed).
+    "theme/Gremlin/Menus/ContextMenu.qml": 2,
+    "plugins/elite-dangerous/ui/CommandList.qml": 1,
+    "plugins/elite-dangerous/ui/CompareView.qml": 1,
+    "plugins/elite-dangerous/ui/ConflictsView.qml": 2,
+    "plugins/elite-dangerous/ui/HardwareSection.qml": 4,
+    "plugins/elite-dangerous/ui/KeybindsBar.qml": 1,
+    "plugins/elite-dangerous/ui/KeybindsProperties.qml": 1,
+    "plugins/elite-dangerous/ui/SnapshotList.qml": 1,
+    "plugins/example/ui/Main.qml": 1,
 }
+
+
+# The growth scan covers every QML place the program loads from: qml/, action_plugins/,
+# theme/ and plugins/.
+_GROW_QML = (
+    _QML
+    + sorted((_ROOT / "theme").glob("**/*.qml"))
+    + sorted((_ROOT / "plugins").glob("**/*.qml"))
+)
+
+
+def _grow_key(path: pathlib.Path) -> str:
+    # qml/ and action_plugins/ files are listed by name; theme/ and plugins/ by path.
+    rel = path.relative_to(_ROOT).as_posix()
+    return rel if rel.startswith(("theme/", "plugins/")) else path.name
 
 
 def test_no_button_or_drop_down_text_grows_without_a_limit() -> None:
     found: dict[str, list[str]] = {}
-    for path in _QML:
+    for path in _GROW_QML:
         if problems := _grow_problems(path):
-            found[path.name] = problems
+            found[_grow_key(path)] = problems
     worse = {
         name: probs
         for name, probs in found.items()

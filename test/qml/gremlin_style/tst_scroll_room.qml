@@ -80,7 +80,8 @@ TestCase {
     function test_scroll_view_that_fits_keeps_no_room() {
         var sv = createTemporaryObject(scrollMaker, testCase, { tall: 50 })
         waitForRendering(sv)
-        tryCompare(sv, "contentHeight", 50)
+        tryCompare(sv.contentItem, "contentHeight", 50, 3000, "the view took the content height")
+        tryCompare(sv, "availableWidth", 300, 3000, "no room is taken from the width")
         compare(sv.rightPadding, 0)
         compare(sv.availableWidth, 300)
     }
@@ -149,7 +150,7 @@ TestCase {
             if (heightAt(w) < heightAt(w - barWidth)) { start = w; break }
         }
         if (start < 0)
-            skip("no width where the bar changes the number of lines")
+            fail("no width where the bar changes the number of lines: the test cannot measure")
         var sv = createTemporaryObject(wrapMaker, testCase, { words: words, width: start, height: heightAt(start) })
         var flips = 0
         var last = null
