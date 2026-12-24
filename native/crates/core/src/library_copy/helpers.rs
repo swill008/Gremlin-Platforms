@@ -4,6 +4,19 @@
 //! the scans of what a profile names, and the module-file readers.
 
 use super::*;
+use crate::flow::{lane_of, FlowGraph};
+
+/// ONE-TIME (OT-8): the old-layout branch of this function goes with the converter.
+/// Why a configuration can't be read, as the window says it (10 S85, S86; 16 S304): a file in
+/// the old layout gets the program's one sentence alone, so the update window can follow it;
+/// any other reason follows "The configuration couldn't be read: ".
+pub(super) fn unread(why: &str) -> String {
+    if why.contains(crate::error::OLD_LAYOUT_SENTENCE) {
+        crate::error::OLD_LAYOUT_SENTENCE.to_owned()
+    } else {
+        format!("The configuration couldn't be read: {why}")
+    }
+}
 
 /// A folder for the packs of a device's current settings (S22): removed on drop.
 pub struct Scratch {
@@ -279,17 +292,29 @@ pub(super) fn inputs_of(profile: &ProfileModel, uid: &str) -> Vec<Input> {
         .collect()
 }
 
-/// `reachable(Profile.roots_of([item]))` as library elements.
-fn tree_of<'a>(profile: &'a ProfileModel, item: &Input) -> Vec<&'a Element> {
-    let roots: Vec<String> = item
-        .bindings
+/// The boxes of an input: those its starts reach (`FlowGraph::reach`, the one walk, as
+/// `usages::reached_boxes` does for one start) through their connections, and those only a
+/// lane of its starts holds (04 S14), each once (`graph` is the profile's, made once).
+fn tree_of<'a>(profile: &'a ProfileModel, graph: &FlowGraph, item: &Input) -> Vec<&'a Element> {
+    let starts: Vec<&str> = item.bindings.iter().map(|b| b.id.as_str()).collect();
+    let mut ids: Vec<String> = graph.reach(&starts);
+    let mut seen: std::collections::HashSet<String> = ids.iter().cloned().collect();
+    let held: Vec<&str> = profile
+        .library()
         .iter()
-        .map(|b| b.root_action.clone())
+        .filter(|a| {
+            lane_of(a)
+                .and_then(|lane| lane.binding)
+                .is_some_and(|start| starts.contains(&start.as_str()))
+        })
+        .filter_map(|a| a.attribute("id"))
         .collect();
-    actions::reachable(&profile.document().library, &roots)
-        .into_iter()
-        .filter_map(|id| profile.action(id))
-        .collect()
+    for id in graph.reach(&held) {
+        if seen.insert(id.clone()) {
+            ids.push(id);
+        }
+    }
+    ids.iter().filter_map(|id| profile.action(id)).collect()
 }
 
 /// An action's property value (`<property><name>..</name><value>..</value>`).
@@ -371,8 +396,9 @@ fn macro_vjoy_steps(node: &Element, sends: &mut Vec<(i64, String, i64)>) {
 /// `pack_refs::refs_of`, the list Import moves by, so what is counted is what is moved.
 pub(super) fn vjoy_actions(profile: &ProfileModel, uid: &str) -> Vec<VjoyUse> {
     let mut found = Vec::new();
+    let graph = FlowGraph::of(profile.document());
     for item in inputs_of(profile, uid) {
-        for action in tree_of(profile, &item) {
+        for action in tree_of(profile, &graph, &item) {
             let sends = vjoy_sends(action);
             let mut named = Vec::new();
             for r in refs_of(&actions::et_tostring(action)) {

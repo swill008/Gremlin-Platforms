@@ -67,26 +67,21 @@ fn the_program_wires_write_keyboard_conditions_and_send_osc_names() {
     );
     let text = format!(
         r#"<?xml version="1.0" ?>
-<profile version="14">
+<profile version="17">
     <inputs>
         <input>
             <device-id>11111111-2222-3333-4444-555555555555</device-id>
             <input-type>button</input-type>
             <mode>Default</mode>
             <input-id>5</input-id>
-            <action-configuration>
-                <root-action>aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa</root-action>
+            <binding id="aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa">
                 <behavior>button</behavior>
-            </action-configuration>
+                <connect id="dddddddd-dddd-dddd-dddd-dddddddddddd" to="cccccccc-cccc-cccc-cccc-cccccccccccc"/>
+            </binding>
         </input>
     </inputs>
     <settings><startup-mode>Default</startup-mode><macro-default-delay>0.05</macro-default-delay></settings>
     <library>
-        <action id="aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa" type="root">
-            <actions><action-id>cccccccc-cccc-cccc-cccc-cccccccccccc</action-id></actions>
-            <property type="string"><name>action-label</name><value>Root</value></property>
-            <property type="activation-mode"><name>activation-mode</name><value>disallowed</value></property>
-        </action>
         <action id="cccccccc-cccc-cccc-cccc-cccccccccccc" type="condition">
             <property type="string"><name>logical-operator</name><value>any</value></property>
             <condition>
@@ -100,10 +95,10 @@ fn the_program_wires_write_keyboard_conditions_and_send_osc_names() {
                     <property type="bool"><name>is-extended</name><value>False</value></property>
                 </input>
             </condition>
-            <true-actions><action-id>bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb</action-id></true-actions>
-            <false-actions/>
             <property type="string"><name>action-label</name><value>Condition</value></property>
             <property type="activation-mode"><name>activation-mode</name><value>both</value></property>
+            <place x="220" y="40"/>
+            <connect id="eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee" point="true" to="bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb"/>
         </action>
         <action id="bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb" type="send-osc">
             <property type="string"><name>target</name><value>{id}</value></property>
@@ -111,6 +106,7 @@ fn the_program_wires_write_keyboard_conditions_and_send_osc_names() {
             <property type="string"><name>address</name><value>/x</value></property>
             <property type="string"><name>action-label</name><value>Send OSC</value></property>
             <property type="activation-mode"><name>activation-mode</name><value>press</value></property>
+            <place x="440" y="40"/>
         </action>
     </library>
     <modes><mode>Default</mode></modes>
@@ -136,6 +132,14 @@ fn the_program_wires_write_keyboard_conditions_and_send_osc_names() {
         actions.iter().any(|a| a.contains("type=\"condition\"")
             && a.contains("<name>scan-code</name><value>30</value>")),
         "the keyboard condition is written: {actions:?}"
+    );
+    // The boxes' connections and places go with them (16 S97).
+    assert!(
+        actions.iter().any(|a| a.contains("type=\"condition\"")
+            && a.contains("point=\"true\"")
+            && a.contains("bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb")
+            && a.contains("x=\"220\"")),
+        "the condition's connection and place are written: {actions:?}"
     );
     let osc = actions
         .iter()

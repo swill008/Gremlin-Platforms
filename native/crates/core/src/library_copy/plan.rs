@@ -334,7 +334,7 @@ impl Copier<'_> {
         let ids = self
             .packs
             .item_ids(&pack)
-            .map_err(|e| OpResult::fail(format!("The configuration couldn't be read: {e}")))?;
+            .map_err(|e| OpResult::fail(super::helpers::unread(&e)))?;
         Ok(Checked {
             source,
             setup,
@@ -432,9 +432,7 @@ impl Copier<'_> {
             }
         }
         if !failed.is_empty() {
-            return Err(OpResult::fail(format!(
-                "The configuration couldn't be read: {failed}"
-            )));
+            return Err(OpResult::fail(super::helpers::unread(&failed)));
         }
         got.source_modes = source_modes;
         if self.profiles.running() {
@@ -466,7 +464,7 @@ impl Copier<'_> {
         let target = checked.target.clone();
         let parts = checked.parts.clone();
         if let Err(e) = self.packs.readable(&checked.pack) {
-            return OpResult::fail(format!("The configuration couldn't be read: {e}"));
+            return OpResult::fail(super::helpers::unread(&e));
         }
         let limits = self.packs.device_limits(target_guid);
         let mut warnings: Vec<String> = Vec::new();

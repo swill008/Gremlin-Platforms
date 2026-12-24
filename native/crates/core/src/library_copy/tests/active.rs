@@ -581,3 +581,62 @@ fn make_active_of_a_built_in_input_needs_no_plugged_in_stick() {
     let mark = dev.active.unwrap();
     assert_eq!((mark.setup, mark.profile), (key, open));
 }
+
+/// 10 S85: a configuration in the old layout is not made active. It is refused, with the
+/// program's one sentence alone, by the plan, Make Active and Copy, before any edit is kept or
+/// autosave made, and nothing changes. Old code: the refusal read "The configuration couldn't
+/// be read: " before the sentence, and Make Active went on to keep the edits first.
+#[test]
+fn a_configuration_in_the_old_layout_is_not_made_active() {
+    let sentence = crate::error::OLD_LAYOUT_SENTENCE;
+    let dir = Dir::new();
+    let lib = library(&dir, &[]);
+    let mut rig = own_stick(&lib);
+    rig.build.stick_is("m1", "b1");
+    let there = write(&dir, "there.xml", XML.as_bytes());
+    let key = keep(
+        &lib,
+        "Stick A",
+        A,
+        "Before",
+        false,
+        &["setup", "bindings"],
+        None,
+        "",
+        std::slice::from_ref(&there),
+    );
+    rig.packs.old_layout = true;
+    let profiles = opened(&dir);
+    let copier = rig.copier_over(&profiles);
+    let none = Choices::default();
+    let plan = copier.plan_active(&key, &none);
+    assert!(!plan.ok);
+    assert_eq!(plan.error, sentence);
+    for edits in ["", "new"] {
+        let made = copier.make_active(&key, &none, edits);
+        assert!(!made.ok);
+        assert_eq!(made.error, sentence);
+    }
+    assert!(rig.build.calls().is_empty(), "no autosave was made");
+    assert!(
+        rig.packs.applied().is_empty(),
+        "nothing was put on the stick"
+    );
+    assert_eq!(stick_a(&lib).active, None);
+    assert_eq!(fs::read(&there).unwrap(), XML.as_bytes());
+
+    let (mut rig, key) = copy_rig(&lib);
+    rig.packs.old_layout = true;
+    let copied = rig.copier().copy(
+        &key,
+        "Stick B",
+        B,
+        &parts(&["setup", "bindings"]),
+        &[],
+        &[],
+        &none,
+    );
+    assert!(!copied.ok);
+    assert_eq!(copied.error, sentence);
+    assert!(rig.packs.applied().is_empty());
+}

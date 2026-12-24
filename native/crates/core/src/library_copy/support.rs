@@ -355,6 +355,9 @@ pub struct FakePacks {
     pub changed: Vec<String>,
     /// What was counted as used when Undo checked for later saves.
     pub asked_used: Mutex<Vec<BTreeSet<String>>>,
+    /// The pack is in the old layout: the pack reader refuses it with the program's sentence
+    /// (10 S85).
+    pub old_layout: bool,
 }
 
 impl FakePacks {
@@ -387,6 +390,14 @@ impl FakePacks {
             taken: Mutex::new(Vec::new()),
             changed: Vec::new(),
             asked_used: Mutex::new(Vec::new()),
+            old_layout: false,
+        }
+    }
+    fn refusal(&self) -> Result<(), String> {
+        if self.old_layout {
+            Err(crate::error::OLD_LAYOUT_SENTENCE.to_owned())
+        } else {
+            Ok(())
         }
     }
     pub fn applied(&self) -> Vec<ApplyCall> {
@@ -396,10 +407,11 @@ impl FakePacks {
 
 impl PackPort for FakePacks {
     fn item_ids(&self, _pack: &str) -> Result<PackIds, String> {
+        self.refusal()?;
         Ok(self.ids.clone())
     }
     fn readable(&self, _pack: &str) -> Result<(), String> {
-        Ok(())
+        self.refusal()
     }
     fn checked_ids(&self, _pack: &str) -> Result<Controls, String> {
         Ok(self.checked.clone())
