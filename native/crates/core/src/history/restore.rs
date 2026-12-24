@@ -28,6 +28,12 @@ impl History {
                 "That version of the profile isn't kept anymore.".into(),
             );
         };
+        // ONE-TIME (OT-8): an old whole profile is written as a copy in the new layout (16 S302,
+        // 08 S145); the entry holds what it held.
+        let text = match crate::history_profile::old_entry::profile_in_new_layout(&text) {
+            Ok(text) => text,
+            Err(why) => return (false, format!("It couldn't be restored: {why}")),
+        };
         let original = Self::profile_path(entry);
         let at = at_of(entry);
         let stamp = civil(at, self.host.local_offset(at))

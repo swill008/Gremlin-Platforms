@@ -17,6 +17,7 @@ use std::collections::{BTreeMap, HashMap};
 use serde_json::{Map, Value};
 
 use crate::event::InputType;
+use crate::flow::strip_places_text;
 use crate::history::{made_by, History};
 use crate::profile_model::actions::et_tostring;
 use crate::profile_model::{normalize_uuid, InputKey as ModelKey, InputSnapshot};
@@ -25,6 +26,9 @@ use crate::references::{axis_long_name, IdKey};
 use crate::stores::history_pack_text;
 
 use crate::pytext::{is_space as py_space, strip};
+
+pub mod old_entry;
+pub(crate) mod reached;
 
 /// The parts of a profile compared as a whole, with the words a title uses (`SECTIONS`).
 /// The Logical Device and OSC are not here: each has its own module file.
@@ -41,9 +45,6 @@ const WORDS: [(&str, &str); 4] = [
     ("hat", "Hat"),
     ("key", "Key"),
 ];
-
-/// How deep an action may name another before it is left as its id.
-const DEEPEST: usize = 50;
 
 /// One change a save made (`changes()` item): kind "input" or "section".
 #[derive(Debug, Clone, PartialEq)]
@@ -223,33 +224,7 @@ fn capitalize(text: &str) -> String {
     }
 }
 
-/// `_UUID.match(text)`.
-fn is_uuid(text: &str) -> bool {
-    let groups: Vec<&str> = text.split('-').collect();
-    groups.len() == 5
-        && groups
-            .iter()
-            .zip([8, 4, 4, 4, 12])
-            .all(|(g, n)| g.len() == n && g.bytes().all(|b| b.is_ascii_hexdigit()))
-}
-
 // ---- the comparison ------------------------------------------------------------------
-
-type Actions<'a> = HashMap<String, &'a XElem>;
-type InputKey = (String, String, String, String);
-
-/// `_actions(root)`: the library's actions by lower-case id (a later one wins).
-fn actions(root: Option<&XElem>) -> Actions<'_> {
-    let mut out = HashMap::new();
-    if let Some(root) = root {
-        for node in root.findall2("library", "action") {
-            if let Some(id) = node.get("id").filter(|id| !id.is_empty()) {
-                out.insert(id.to_lowercase(), node);
-            }
-        }
-    }
-    out
-}
 
 /// `_names(root)`: device names by lower-case id.
 fn names(root: Option<&XElem>, out: &mut HashMap<String, String>) {
@@ -260,62 +235,6 @@ fn names(root: Option<&XElem>, out: &mut HashMap<String, String>) {
             out.insert(key, squeezed(node.findtext("device-name").unwrap_or("")));
         }
     }
-}
-
-/// `_resolved(node, actions)`: a copy with every action id replaced by the action it
-/// names (its own id left out), as `profile_xml` holds it; compared, never written.
-fn resolved(node: &XElem, actions: &Actions<'_>, depth: usize) -> Element {
-    let mut copy = Element::new(&node.tag);
-    copy.attributes = node
-        .attrib
-        .iter()
-        .filter(|(k, _)| k != "id")
-        .cloned()
-        .collect();
-    let text = strip(node.text.as_deref().unwrap_or(""));
-    let target = if is_uuid(text) {
-        actions.get(&text.to_lowercase())
-    } else {
-        None
-    };
-    match target {
-        Some(target) if depth < DEEPEST => {
-            copy.children
-                .push(Node::Element(resolved(target, actions, depth + 1)));
-        }
-        _ => {
-            if !text.is_empty() {
-                copy.children.push(Node::Text(text.to_owned()));
-            }
-        }
-    }
-    for child in &node.children {
-        copy.children
-            .push(Node::Element(resolved(child, actions, depth)));
-    }
-    copy
-}
-
-/// `_used_actions(node, actions)`: the XML of every action the input uses, children
-/// included, in the order they are found.
-fn used_actions(node: &XElem, actions: &Actions<'_>) -> Vec<Value> {
-    let mut found: Vec<String> = Vec::new();
-    let mut pending = vec![node];
-    while let Some(current) = pending.pop() {
-        for element in current.iter() {
-            let text = strip(element.text.as_deref().unwrap_or("")).to_lowercase();
-            if let Some(action) = actions.get(&text) {
-                if !found.contains(&text) {
-                    found.push(text);
-                    pending.push(action);
-                }
-            }
-        }
-    }
-    found
-        .iter()
-        .map(|id| Value::String(actions[id].tostring()))
-        .collect()
 }
 
 /// `_inputs(root)`: the inputs by (device id, type, number, mode), sorted.
@@ -340,13 +259,50 @@ fn inputs(root: Option<&XElem>) -> BTreeMap<InputKey, &XElem> {
     out
 }
 
-fn input_doc(node: Option<&XElem>, actions: &Actions<'_>) -> Value {
+/// The boxes of a profile's library: the elements as `profile_xml` holds them, beside the
+/// `ElementTree` copies the entries' texts are made from.
+struct Library<'a> {
+    texts: Vec<&'a XElem>,
+    elements: Vec<Element>,
+}
+
+/// `_actions(root)`: the library's boxes (`<action>`), in file order.
+fn library(root: Option<&XElem>) -> Library<'_> {
+    let texts: Vec<&XElem> = root
+        .into_iter()
+        .flat_map(|root| root.findall2("library", "action"))
+        .collect();
+    let elements = texts.iter().map(|x| x.to_element()).collect();
+    Library { texts, elements }
+}
+
+/// What one input covers (08 S142): the boxes its starts reach, in reach order, and its shape
+/// for comparing (ids and places left out, 08 S3, S141).
+fn covered(node: &XElem, library: &Library<'_>) -> (Vec<usize>, String) {
+    let input = node.to_element();
+    let boxes = reached::reached(&input, &library.elements);
+    let shape = reached::shape(&input, &library.elements, &boxes);
+    (boxes, et_tostring(&shape))
+}
+
+/// The entry's side for an input: its text and the text of every box it covers, places and
+/// all, so a restore puts them back (16 S97).
+fn input_doc(node: Option<&XElem>, library: &Library<'_>) -> Value {
     let Some(node) = node else {
         return Value::Null;
     };
+    let (boxes, _) = covered(node, library);
     let mut doc = Map::new();
     doc.insert("input".into(), Value::String(node.tostring()));
-    doc.insert("actions".into(), Value::Array(used_actions(node, actions)));
+    doc.insert(
+        "actions".into(),
+        Value::Array(
+            boxes
+                .into_iter()
+                .map(|i| Value::String(library.texts[i].tostring()))
+                .collect(),
+        ),
+    );
     Value::Object(doc)
 }
 
@@ -354,9 +310,9 @@ fn input_doc(node: Option<&XElem>, actions: &Actions<'_>) -> Value {
 /// being the name the saved profile stored for it ("" when none).
 pub type DeviceNames<'a> = &'a dyn Fn(&str, &str) -> String;
 
-/// "Added the actions of EVO L Button 3 in Run": an axis reads its name from the one axis
-/// table ("X Axis", 02 S150, gripe 94); the other inputs are "<Type> <number>".
-fn input_title(verb: &str, device: &str, kind: &str, number: &str, mode: &str) -> String {
+/// "EVO L Button 3 in Run": a control as History names it (an axis reads its name from the one
+/// axis table, "X Axis", 02 S150, gripe 94; the other inputs are "<Type> <number>").
+pub fn control_title(device: &str, kind: &str, number: &str, mode: &str) -> String {
     let word = WORDS
         .iter()
         .find(|(k, _)| *k == kind)
@@ -365,7 +321,15 @@ fn input_title(verb: &str, device: &str, kind: &str, number: &str, mode: &str) -
         ("axis", Ok(id)) => axis_long_name(&IdKey::Num(id)),
         _ => format!("{word} {number}"),
     };
-    format!("{verb} the actions of {device} {control} in {mode}")
+    format!("{device} {control} in {mode}")
+}
+
+/// "Added the actions of EVO L Button 3 in Run".
+fn input_title(verb: &str, device: &str, kind: &str, number: &str, mode: &str) -> String {
+    format!(
+        "{verb} the actions of {}",
+        control_title(device, kind, number, mode)
+    )
 }
 
 /// `changes(before_text, after_text)`: what a save changed; each device is named by `name`.
@@ -374,7 +338,7 @@ pub fn changes(before: Option<&str>, after: &str, name: DeviceNames<'_>) -> Vec<
     let Some(after) = parse(Some(after)) else {
         return Vec::new();
     };
-    let (old_actions, new_actions) = (actions(before.as_ref()), actions(Some(&after)));
+    let (old_library, new_library) = (library(before.as_ref()), library(Some(&after)));
     let mut all_names = HashMap::new();
     names(before.as_ref(), &mut all_names);
     names(Some(&after), &mut all_names);
@@ -385,8 +349,8 @@ pub fn changes(before: Option<&str>, after: &str, name: DeviceNames<'_>) -> Vec<
     let mut out = Vec::new();
     for key in keys {
         let (old, new) = (old_inputs.get(key).copied(), new_inputs.get(key).copied());
-        let shape = |n: Option<&XElem>, a: &Actions<'_>| n.map(|n| et_tostring(&resolved(n, a, 0)));
-        if shape(old, &old_actions) == shape(new, &new_actions) {
+        let shape = |n: Option<&XElem>, l: &Library<'_>| n.map(|n| covered(n, l).1);
+        if shape(old, &old_library) == shape(new, &new_library) {
             continue;
         }
         let (device_id, kind, number, mode) = key;
@@ -409,8 +373,8 @@ pub fn changes(before: Option<&str>, after: &str, name: DeviceNames<'_>) -> Vec<
             kind: "input".into(),
             title: input_title(verb, &device, kind, number, mode),
             subject,
-            before: input_doc(old, &old_actions),
-            after: input_doc(new, &new_actions),
+            before: input_doc(old, &old_library),
+            after: input_doc(new, &new_library),
         });
     }
     for (tag, label) in SECTIONS {
@@ -462,6 +426,14 @@ fn changed_by_api(change: &Change, by_api: &[ModelKey]) -> bool {
     })
 }
 
+/// The two texts differ, and only in boxes' places (08 S141).
+pub fn only_places_changed(before: Option<&str>, after: &str) -> bool {
+    match before {
+        Some(before) if before != after => strip_places_text(before) == strip_places_text(after),
+        _ => false,
+    }
+}
+
 /// `_record(path, before_text, after_text)`: the entries of one save, written at once
 /// (`write_now`; runs on History's writer). `path` is `str(Path(path))`, `file_name`
 /// `path.name`. The entries of the inputs in `by_api` are marked "(by API)" whoever saves
@@ -475,9 +447,13 @@ pub fn record_save(
     name: DeviceNames<'_>,
     by_api: &[ModelKey],
 ) {
-    let mut found = changes(before, after, name);
     // An Auto Mapping Tool run's inputs are in its group entry already (08 S140).
     let run = history.take_run_marks(path);
+    // A save in which only places changed records nothing (08 S141, 16 S97).
+    if only_places_changed(before, after) {
+        return;
+    }
+    let mut found = changes(before, after, name);
     if !run.is_empty() {
         found.retain(|c| {
             if c.kind != "input" {

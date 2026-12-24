@@ -192,7 +192,8 @@ impl ProfileRecovery {
         }
         let target = self.file_for(fpath);
         let text = build_xml();
-        if saved_snapshot == Some(text.as_str()) {
+        // A move of boxes alone writes no copy (04 S104): places are left out of the compare.
+        if saved_snapshot.is_some_and(|saved| same_but_places(saved, &text)) {
             if self.written.contains_key(&target) {
                 self.remove(&target);
             }
@@ -200,7 +201,12 @@ impl ProfileRecovery {
             return;
         }
         let text = build_copy();
-        if self.written.get(&target) == Some(&text) && self.fs.is_file(&target) {
+        if self
+            .written
+            .get(&target)
+            .is_some_and(|written| same_but_places(written, &text))
+            && self.fs.is_file(&target)
+        {
             self.seen = Some(seen);
             return;
         }
@@ -364,6 +370,11 @@ impl ProfileRecovery {
         self.seen = None;
         Some(built)
     }
+}
+
+/// The two texts are the same, or differ only in boxes' places (04 S104, 16 S97).
+fn same_but_places(a: &str, b: &str) -> bool {
+    a == b || crate::flow::strip_places_text(a) == crate::flow::strip_places_text(b)
 }
 
 /// The repeating timer behind the copy: calls `tick`
@@ -697,6 +708,26 @@ mod tests {
         assert!(keeper.offer_for(Some(A)).is_none());
         keeper.saved(Some(A));
         assert!(!fs.is_file(&keeper.file_for(Some(A))));
+    }
+
+    // 04 S104: a move of boxes alone writes no copy; with a real change kept, a move rewrites none.
+    // Fails on the old code: the text differed by the place, so a copy was written.
+    #[test]
+    fn a_move_of_boxes_alone_writes_no_copy() {
+        let (fs, _clock, mut keeper) = setup();
+        let saved = "<profile><library><action id=\"a\"><place x=\"1\" y=\"1\"/></action></library></profile>";
+        let moved = "<profile><library><action id=\"a\"><place x=\"9\" y=\"9\"/></action></library></profile>";
+        let edited = "<profile><library><action id=\"a\" type=\"t\"><place x=\"9\" y=\"9\"/></action></library></profile>";
+        let target = keeper.file_for(Some(A));
+        keeper.tick(1, 1, Some(A), || moved.to_owned(), Some(saved));
+        assert!(!fs.is_file(&target), "a move alone kept a copy");
+        keeper.tick(1, 2, Some(A), || edited.to_owned(), Some(saved));
+        assert!(fs.is_file(&target));
+        let kept = fs.read(&target).unwrap();
+        // Moved again: the copy is not written again.
+        let moved_more = edited.replace("x=\"9\"", "x=\"50\"");
+        keeper.tick(1, 3, Some(A), || moved_more.clone(), Some(saved));
+        assert_eq!(fs.read(&target).unwrap(), kept);
     }
 
     // A restore into a different open profile has nothing to compare with.
