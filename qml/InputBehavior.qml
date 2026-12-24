@@ -35,7 +35,8 @@ Item {
             title: "Treat as " + kind[0].toUpperCase() + kind.slice(1) + "?",
             text: "Changing how this input is treated removes the "
                 + (n === 1 ? "connection it has now." : n + " connections it has now."),
-            undoable: false,
+            undoable: true,
+            note: "It is applied when you press OK, and Undo takes it back.",
             action: "Change and Remove",
             onAccept: function() {
                 if (_root.inputBinding === b)
@@ -48,19 +49,19 @@ Item {
         ActionKinds.press("editor.behavior.treatAs.button", "Button",
             function(n, a) { n.treatAs("button") },
             { checked: function(n) { return n.inputBinding && n.inputBinding.behavior == "button" },
-              destructive: true, undoable: false,
+              destructive: true, undoable: true,
               enabled: function(n) { return n.hasChoice },
               reason: function(n) { return "This input has no choice." } }),
         ActionKinds.press("editor.behavior.treatAs.axis", "Axis",
             function(n, a) { n.treatAs("axis") },
             { checked: function(n) { return n.inputBinding && n.inputBinding.behavior == "axis" },
-              destructive: true, undoable: false,
+              destructive: true, undoable: true,
               enabled: function(n) { return n.hasChoice && n.inputBinding.inputType == "axis" },
               reason: function(n) { return "Only an axis can be treated as an axis." } }),
         ActionKinds.press("editor.behavior.treatAs.hat", "Hat",
             function(n, a) { n.treatAs("hat") },
             { checked: function(n) { return n.inputBinding && n.inputBinding.behavior == "hat" },
-              destructive: true, undoable: false,
+              destructive: true, undoable: true,
               enabled: function(n) { return n.hasChoice && n.inputBinding.inputType == "hat" },
               reason: function(n) { return "Only a hat can be treated as a hat." } }),
     ])

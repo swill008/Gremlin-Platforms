@@ -7,7 +7,7 @@ use super::*;
 
 // ---- InputItemModel -----------------------------------------------------------------------
 
-/// Rust state behind `InputItemModel`: one binding model per binding (by its root action),
+/// Rust state behind `InputItemModel`: one binding model per binding (by its start),
 /// reused while the binding stays (GL-254, 05 RB18).
 #[derive(Default)]
 pub struct InputItemModelRust {
@@ -137,14 +137,13 @@ pub struct InputItemBindingModelRust {
     virtual_button: usize,
     /// This model's own address.
     me: usize,
-    /// The start whose hold this model opened (the control box dialog's model).
-    held: Option<String>,
+    /// True for the control box dialog's model (it owns a hold and is registered).
+    held: bool,
 }
 
 impl Drop for InputItemBindingModelRust {
     fn drop(&mut self) {
-        if let Some(start) = self.held.take() {
-            crate::profile_qml::bindings::release(&start);
+        if self.held {
             let me = self.me;
             let flag = HELD_MODELS.with(|h| {
                 let mut h = h.borrow_mut();
@@ -173,10 +172,24 @@ impl cxx_qt::Initialize for qobject::InputItemBindingModel {
             } else {
                 ItemBinding::new(at.clone(), index)
             };
-            // The virtual button model is made after the hold opens, so it reads the hold.
-            let vb = make_child("VirtualButtonModel", me, Init::VirtualButton(at.clone()));
+            // The virtual button model shares this model's hold.
+            let hold = st.hold().cloned();
+            if let Some(hold) = &hold {
+                HELD_MODELS.with(|h| {
+                    h.borrow_mut().push(HeldModel {
+                        address: me,
+                        hold: hold.clone(),
+                        flag: None,
+                    });
+                });
+            }
+            let vb = make_child(
+                "VirtualButtonModel",
+                me,
+                Init::VirtualButton(at.clone(), hold),
+            );
             let mut state = self.as_mut().rust_mut();
-            state.held = held.then(|| at.root.clone());
+            state.held = held;
             state.st = Some(st);
             state.virtual_button = vb;
             state.me = me;
@@ -199,7 +212,9 @@ impl qobject::InputItemBindingModel {
         };
         match b.set_behavior(p.as_ref(), &value.to_string()) {
             Ok(outs) => {
-                report_held(&b.at().root);
+                if let Some(hold) = b.hold() {
+                    report_held(hold);
+                }
                 replay(outs, |_| self.as_mut().behavior_changed())
             }
             Err(e) => raised("behavior", &e),
@@ -230,7 +245,9 @@ impl qobject::InputItemBindingModel {
         };
         match b.set_note(p.as_ref(), &value.to_string()) {
             Ok(outs) => {
-                report_held(&b.at().root);
+                if let Some(hold) = b.hold() {
+                    report_held(hold);
+                }
                 replay(outs, |_| self.as_mut().note_changed())
             }
             Err(e) => raised("note", &e),

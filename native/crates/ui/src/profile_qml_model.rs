@@ -496,7 +496,7 @@ use gremlin_core::event::HatDirection;
 use gremlin_core::notices::{Delivery, Notice, NoticeHub, SubscriptionId, Topic};
 use gremlin_core::profile_model::library_ops::ItemRef;
 
-use crate::profile_qml::bindings::{BindingAt, InputItem, ItemBinding};
+use crate::profile_qml::bindings::{BindingAt, Hold, InputItem, ItemBinding};
 use crate::profile_qml::buttons::{HatDirections, VirtualButton};
 use crate::profile_qml::modes::{ModeHierarchy, ModeList};
 use crate::profile_qml::selection::Selection;
@@ -572,7 +572,7 @@ fn replay(outs: Vec<Out>, mut signal: impl FnMut(&'static str)) {
 enum Init {
     InitialValues(VjoyDevice),
     Selection(Selection),
-    VirtualButton(BindingAt),
+    VirtualButton(BindingAt, Option<Hold>),
     Hat(Vec<HatDirection>),
     InputItem(ItemRef, i32),
     Binding(BindingAt, Option<i32>),
@@ -630,8 +630,7 @@ pub fn make(name: &str, parent: &cxx_qt::QObject) -> Option<usize> {
     (!made.is_null()).then_some(made as usize)
 }
 
-/// An `InputItemModel` over an input or a pane's copy of one, a child of `parent`
-/// (Backend's `getInputItem`, the binding pages' pane).
+/// An `InputItemModel` over an input, a child of `parent` (Backend's `getInputItem`).
 pub fn new_input_item(parent: usize, item: ItemRef, enumeration_index: i32) -> usize {
     make_child(
         "InputItemModel",
@@ -645,14 +644,14 @@ pub fn new_input_item(parent: usize, item: ItemRef, enumeration_index: i32) -> u
 pub use crate::profile_qml::bindings::HeldEdits as HeldBindingEdits;
 
 thread_local! {
-    /// The control box dialog models made by [`new_binding`]: address to start id.
+    /// The control box dialog models, registered when each is made.
     static HELD_MODELS: RefCell<Vec<HeldModel>> = const { RefCell::new(Vec::new()) };
 }
 
-/// One dialog model: its address, its start and the editor's flag (true while it holds an edit).
+/// One dialog model: its address, its own hold and the editor's flag (true while it holds an edit).
 struct HeldModel {
     address: usize,
-    start: String,
+    hold: Hold,
     flag: Option<Arc<AtomicBool>>,
 }
 
@@ -662,16 +661,17 @@ struct HeldModel {
 pub fn set_edits_flag(address: usize, has_edits: Arc<AtomicBool>) {
     HELD_MODELS.with(|h| {
         if let Some(m) = h.borrow_mut().iter_mut().find(|m| m.address == address) {
+            has_edits.store(m.hold.has_edits(), Ordering::SeqCst);
             m.flag = Some(has_edits);
         }
     });
 }
 
-/// Stores into the flags of the dialog models of `start` whether they hold an edit.
-pub(crate) fn report_held(start: &str) {
-    let on = crate::profile_qml::bindings::held(start).is_some_and(|e| !e.is_empty());
+/// Stores into the flag of the dialog model that owns `hold` whether it holds an edit.
+pub(crate) fn report_held(hold: &Hold) {
+    let on = hold.has_edits();
     HELD_MODELS.with(|h| {
-        for m in h.borrow().iter().filter(|m| m.start == start) {
+        for m in h.borrow().iter().filter(|m| m.hold.same_as(hold)) {
             if let Some(flag) = &m.flag {
                 flag.store(on, Ordering::SeqCst);
             }
@@ -680,37 +680,27 @@ pub(crate) fn report_held(start: &str) {
 }
 
 /// The `InputItemBindingModel` of the control box's settings dialog (16 S85; USER 1 a)): a child
-/// of `parent` over one binding, which holds its Treat as, virtual button and Note edits until the
-/// editor's OK writes them ([`held_binding_edits`]) and drops the model (`delete_later`).
+/// of `parent` over one binding. It owns a fresh hold of its Treat as, virtual button and Note
+/// edits until the editor's OK writes them ([`held_binding_edits`]) and drops the model
+/// (`delete_later`); no other model of the binding sees them.
 pub fn new_binding(parent: usize, at: BindingAt, enumeration_index: i32) -> usize {
-    let start = at.root.clone();
-    let made = make_child(
+    make_child(
         "InputItemBindingModel",
         parent,
         Init::HeldBinding(at, Some(enumeration_index)),
-    );
-    if made != 0 {
-        HELD_MODELS.with(|h| {
-            h.borrow_mut().push(HeldModel {
-                address: made,
-                start,
-                flag: None,
-            });
-        });
-    }
-    made
+    )
 }
 
 /// What the dialog model at `address` holds (Qt thread). None for an address `new_binding` did not
 /// make, or when nothing is held.
 pub fn held_binding_edits(address: usize) -> Option<HeldBindingEdits> {
-    let start = HELD_MODELS.with(|h| {
+    let hold = HELD_MODELS.with(|h| {
         h.borrow()
             .iter()
             .find(|m| m.address == address)
-            .map(|m| m.start.clone())
+            .map(|m| m.hold.clone())
     })?;
-    crate::profile_qml::bindings::held(&start).filter(|e| !e.is_empty())
+    Some(hold.edits()).filter(|e| !e.is_empty())
 }
 
 /// A `LabelValueSelectionModel`, a child of `parent` (the action editors' pick lists).

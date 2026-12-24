@@ -10,7 +10,7 @@ use gremlin_core::event::{AxisButtonDirection, HatDirection};
 use gremlin_core::profile_xml::{Element, Node};
 use gremlin_core::py_repr::float_repr;
 
-use super::bindings::BindingAt;
+use super::bindings::{BindingAt, Hold};
 use super::{edit_refused, with_open, Out, ProfilePort, SlotError};
 
 /// The hat directions in the order of the models' properties (`hatNorth` ...
@@ -91,11 +91,23 @@ pub fn set_hat_state(
 #[derive(Debug, Clone)]
 pub struct VirtualButton {
     at: BindingAt,
+    /// The control box dialog's hold, shared with its binding model (None: writes the profile).
+    hold: Option<Hold>,
 }
 
 impl VirtualButton {
     pub fn new(at: BindingAt) -> Self {
-        Self { at }
+        Self { at, hold: None }
+    }
+
+    /// The virtual button of the control box dialog's binding: its edits go into `hold`.
+    pub fn held(at: BindingAt, hold: Option<Hold>) -> Self {
+        Self { at, hold }
+    }
+
+    /// The dialog's hold, if any.
+    pub fn hold(&self) -> Option<&Hold> {
+        self.hold.as_ref()
     }
 
     pub fn at(&self) -> &BindingAt {
@@ -103,7 +115,7 @@ impl VirtualButton {
     }
 
     fn read(&self, port: &dyn ProfilePort) -> Option<Element> {
-        with_open(port, |m| self.at.virtual_button(m)).flatten()
+        with_open(port, |m| self.at.virtual_button_in(m, self.hold.as_ref())).flatten()
     }
 
     fn edit(
@@ -115,13 +127,15 @@ impl VirtualButton {
             return Ok(false);
         }
         let Some(result) = with_open(port, |m| {
-            let Some(mut button) = self.at.virtual_button(m) else {
+            let Some(mut button) = self.at.virtual_button_in(m, self.hold.as_ref()) else {
                 return Ok(false);
             };
             if !change(&mut button) {
                 return Ok(false);
             }
-            self.at.set_virtual_button(m, button).map(|()| true)
+            self.at
+                .set_virtual_button_in(m, button, self.hold.as_ref())
+                .map(|()| true)
         }) else {
             return Ok(false);
         };

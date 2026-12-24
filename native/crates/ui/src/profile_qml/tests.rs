@@ -16,10 +16,10 @@ use gremlin_core::flow::OUT;
 use gremlin_core::notices::{Notice, Topic};
 use gremlin_core::profile_model::library_ops::ItemRef;
 use gremlin_core::profile_model::InputKey;
-use gremlin_core::profile_model::{CreateEnv, StepKind, StepPlace};
+use gremlin_core::profile_model::{StepKind, StepPlace};
 use serde_json::{json, Value};
 
-use super::bindings::{held, release, take_held, BindingAt, InputItem, ItemBinding};
+use super::bindings::{BindingAt, InputItem, ItemBinding};
 use super::buttons::{HatDirections, VirtualButton};
 use super::fake::{load, FakePort};
 use super::modes::{ModeHierarchy, ModeList};
@@ -409,7 +409,7 @@ fn vjoy_of(gold: &Value) -> Vec<(i64, Vec<i64>)> {
 }
 
 #[test]
-fn settings_match_the_python_models_step_by_step() {
+fn settings_match_the_saved_answers_step_by_step() {
     let gold = golden();
     let mut port = FakePort::with_file("actions_all.xml");
     port.options_delay = gold["options_delay"].as_f64().expect("options delay");
@@ -627,7 +627,7 @@ fn roots_of(port: &FakePort, item: &InputItem) -> Value {
 }
 
 #[test]
-fn bindings_and_virtual_buttons_match_the_python_models_step_by_step() {
+fn bindings_and_virtual_buttons_match_the_saved_answers_step_by_step() {
     let gold = golden();
     let steps = gold["bindings"]["steps"].as_array().expect("steps");
     // The ids the old program's uuid4 gave the new bindings (its load used some first).
@@ -936,22 +936,8 @@ const ANALYSIS: &str = include_str!("../../../core/src/action_analysis/testdata/
 fn a_binding_shows_the_warnings_of_its_action_sequence() {
     let expected: Value = serde_json::from_str(ANALYSIS).expect("golden json");
     let crafted = &expected["profiles"][0];
-    // The recorded text is converted here while the file still holds the old layout (the same
-    // ids every time, `ids_from`); the cases' roots are the starts' ids (a start keeps its old
-    // root's id).
-    let old = crafted["xml"].as_str().expect("xml");
-    let text = if gremlin_core::converter::is_old_layout_profile(old) {
-        gremlin_core::converter::convert_profile_text(
-            old,
-            &mut gremlin_core::converter::ids_from(old),
-        )
-        .expect("the crafted profile converts")
-        .text
-    } else {
-        old.to_owned()
-    };
     let model = gremlin_core::profile_model::ProfileModel::load(
-        &text,
+        crafted["xml"].as_str().expect("xml"),
         None,
         &gremlin_core::profile_model::LoadContext::default(),
     )
@@ -1188,41 +1174,38 @@ fn dropping_a_row_moves_the_start() {
 
 // ---- the control box dialog keeps its changes until OK (USER 1 a) ------------------------
 
-/// Whether the hold on `start` holds an edit (what the model tells the editor's flag).
-fn has_edits(start: &str) -> bool {
-    held(start).is_some_and(|e| !e.is_empty())
+/// The axis 1 start of the golden profile and the binding at it.
+fn axis_start(port: &FakePort) -> (String, BindingAt) {
+    let axis_key = key(InputType::JoystickAxis, 1);
+    let start = with_open(port, |m| m.starts_of(&axis_key)[0].clone()).expect("profile");
+    let at = BindingAt {
+        item: ItemRef::Input(axis_key),
+        root: start.clone(),
+    };
+    (start, at)
 }
-
-/// The holds are the process's: the tests that open one run one at a time.
-static HOLDS: Mutex<()> = Mutex::new(());
 
 #[test]
 fn the_control_box_dialog_holds_its_edits_until_ok() {
-    let _one = HOLDS.lock().unwrap_or_else(|e| e.into_inner());
     let port = FakePort::with_file("actions_all.xml");
-    let axis_key = key(InputType::JoystickAxis, 1);
-    let start = with_open(&port, |m| m.starts_of(&axis_key)[0].clone()).expect("profile");
-    let at = BindingAt {
-        item: ItemRef::Input(axis_key.clone()),
-        root: start.clone(),
-    };
+    let (start, at) = axis_start(&port);
     let dialog = ItemBinding::held(at.clone(), None);
+    let hold = dialog.hold().expect("a hold").clone();
     let before = port.xml();
-    assert!(!has_edits(&start));
+    assert!(!hold.has_edits());
     // Treat as, the virtual button and the Note read back from the dialog, and write nothing.
     let outs = dialog.set_behavior(&port, "button").expect("behavior");
     assert_eq!(outs, vec![Out::Signal("behaviorChanged")]);
     assert_eq!(dialog.behavior(&port), "button");
-    let vb = VirtualButton::new(at.clone());
+    let vb = VirtualButton::held(at, Some(hold.clone()));
     vb.set_lower_limit(&port, 0.5).expect("lower");
     assert_eq!(vb.lower_limit(&port), 0.5);
     dialog.set_note(&port, "Roll").expect("note");
     assert_eq!(dialog.note(&port), "Roll");
     assert_eq!(port.xml(), before);
-    assert!(has_edits(&start));
+    assert!(hold.has_edits());
     // OK: the held edits are written in one Undo step.
-    let held = take_held(&start).expect("a hold");
-    assert!(!has_edits(&start));
+    let held = hold.edits();
     with_open(&port, |m| {
         m.record_step(
             StepPlace::FlowEditor,
@@ -1233,33 +1216,68 @@ fn the_control_box_dialog_holds_its_edits_until_ok() {
         .expect("OK");
         assert_eq!(m.binding_undo_label().as_deref(), Some("Edit Axis 1"));
     });
-    assert_eq!(dialog.action_count(&port), 0);
-    assert_eq!(vb.lower_limit(&port), 0.5);
-    assert_eq!(dialog.note(&port), "Roll");
+    let row = ItemBinding::new(dialog.at().clone(), None);
+    assert_eq!(row.action_count(&port), 0);
+    assert_eq!(row.behavior(&port), "button");
+    assert_eq!(row.note(&port), "Roll");
     with_open(&port, |m| m.binding_undo().expect("undo"));
     assert_eq!(port.xml(), before);
 }
 
 #[test]
-fn cancel_drops_what_the_dialog_held() {
-    let _one = HOLDS.lock().unwrap_or_else(|e| e.into_inner());
+fn a_dialogs_hold_is_its_own() {
     let port = FakePort::with_file("actions_all.xml");
-    let button1 = key(InputType::JoystickButton, 1);
-    let start = with_open(&port, |m| m.starts_of(&button1)[0].clone()).expect("profile");
-    let at = BindingAt {
-        item: ItemRef::Input(button1),
-        root: start.clone(),
-    };
-    let dialog = ItemBinding::held(at.clone(), Some(0));
+    let (_, at) = axis_start(&port);
+    let first = ItemBinding::held(at.clone(), None);
     let before = port.xml();
-    dialog.set_note(&port, "Never saved").expect("note");
-    assert!(has_edits(&start));
-    release(&start);
-    assert!(!has_edits(&start));
-    assert!(held(&start).is_none());
+    first.set_note(&port, "Never saved").expect("note");
+    first.set_behavior(&port, "button").expect("behavior");
+    // A page row's model of the same binding sees and writes the profile, not the dialog's hold.
+    let row = ItemBinding::new(at.clone(), None);
+    assert_eq!(row.note(&port), "");
+    assert_eq!(row.behavior(&port), "axis");
+    // A dialog made for the same start while the first is still alive starts clean, and what it
+    // holds does not reach the first.
+    let second = ItemBinding::held(at, None);
+    assert_eq!(second.note(&port), "");
+    assert_eq!(second.behavior(&port), "axis");
+    second.set_note(&port, "Other").expect("note");
+    assert_eq!(first.note(&port), "Never saved");
+    // Cancel: dropping a dialog's model drops its hold and leaves the profile as it was.
+    drop((first, second));
     assert_eq!(port.xml(), before);
-    // With no hold open the same call writes at once, as a page row's model does.
-    let row = ItemBinding::new(at, Some(0));
+    // With no hold the same call writes at once, as a page row's model does.
     row.set_note(&port, "Saved").expect("note");
     assert!(port.xml().contains("Saved"));
+}
+
+#[test]
+fn the_dialog_counts_only_the_connections_still_to_go() {
+    let port = FakePort::with_file("actions_all.xml");
+    let (_, at) = axis_start(&port);
+    let dialog = ItemBinding::held(at, None);
+    let hold = dialog.hold().expect("a hold").clone();
+    assert_eq!(dialog.action_count(&port), 1);
+    dialog.set_behavior(&port, "button").expect("behavior");
+    // The cut is pending: asking again would name a connection OK does not remove.
+    assert_eq!(dialog.action_count(&port), 0);
+    // Back to where it started: nothing is held (the virtual button and Treat as are the profile's).
+    dialog.set_behavior(&port, "axis").expect("behavior");
+    assert!(!hold.has_edits());
+    assert_eq!(dialog.action_count(&port), 1);
+    // A Note equal to the profile's holds nothing.
+    dialog.set_note(&port, "x").expect("note");
+    assert!(hold.has_edits());
+    dialog.set_note(&port, "").expect("note");
+    assert!(!hold.has_edits());
+}
+
+/// 16 S85: the Treat as question's last line must not say the change can't be undone (OK writes it
+/// as one Undo step), and its words name connections.
+#[test]
+fn the_treat_as_question_does_not_say_it_cannot_be_undone() {
+    let qml = include_str!("../../../../../qml/InputBehavior.qml");
+    assert!(!qml.contains("undoable: false"));
+    assert!(qml.contains("note: \""));
+    assert!(qml.contains("connection it has now."));
 }

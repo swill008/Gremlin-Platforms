@@ -8,14 +8,15 @@
 //! as the start's id). The binding's warnings are `gremlin_core::action_analysis` over the open
 //! profile. Not here: the binding's boxes, which the Binding Flow Editor owns.
 //!
-//! The control box's settings dialog keeps its changes until OK (16 S83, S85; USER 1 a)): a
-//! model made for it [`hold`]s its start, and while a hold is open the Treat as, virtual button
-//! and Note setters write into the hold, not the profile. The editor's OK reads the hold
-//! ([`take_held`]) and writes it with [`HeldEdits::apply`] inside its one Undo step; Cancel
-//! drops it ([`release`]). A binding with no hold writes at once, as a page row's model does.
+//! The control box's settings dialog keeps its changes until OK (16 S83, S85; USER 1 a)): the
+//! model made for it owns a [`Hold`], and while it does the Treat as, virtual button and Note
+//! setters write into that hold, not the profile. Only that model and its `VirtualButtonModel`
+//! share the hold: any other model of the same binding (a page row's) sees and writes the
+//! profile. The editor's OK reads the hold ([`Hold::edits`]) and writes it with
+//! [`HeldEdits::apply`] inside its one Undo step; Cancel drops the model and with it the hold.
+//! A model with no hold writes at once, as a page row's model does.
 
-use std::collections::HashMap;
-use std::sync::Mutex;
+use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use gremlin_core::action_analysis::sequence_feedback;
@@ -82,34 +83,34 @@ impl HeldEdits {
     }
 }
 
-/// The open holds, by start id (one control box dialog at a time, USER 4 a)).
-static HELD: Mutex<Option<HashMap<String, HeldEdits>>> = Mutex::new(None);
+/// The edits one dialog model holds (and its virtual button model, which shares them). Each
+/// dialog opens a fresh one; nothing is shared between dialogs or with a page row's model.
+#[derive(Debug, Clone, Default)]
+pub struct Hold(Arc<Mutex<HeldEdits>>);
 
-fn with_held<T>(f: impl FnOnce(&mut HashMap<String, HeldEdits>) -> T) -> T {
-    let mut guard = HELD.lock().unwrap_or_else(|e| e.into_inner());
-    f(guard.get_or_insert_with(HashMap::new))
-}
+impl Hold {
+    pub fn new() -> Self {
+        Self::default()
+    }
 
-/// Opens a hold on a start: its settings are edited in the hold until [`take_held`] or [`release`].
-pub fn hold(start: &str) {
-    with_held(|h| {
-        h.entry(start.to_owned()).or_default();
-    });
-}
+    /// What is held now.
+    pub fn edits(&self) -> HeldEdits {
+        self.with(|e| e.clone())
+    }
 
-/// The start's held edits (None: no hold is open on it).
-pub fn held(start: &str) -> Option<HeldEdits> {
-    with_held(|h| h.get(start).cloned())
-}
+    /// True while the hold holds an edit.
+    pub fn has_edits(&self) -> bool {
+        self.with(|e| !e.is_empty())
+    }
 
-/// Closes the hold and gives its edits (the dialog's OK).
-pub fn take_held(start: &str) -> Option<HeldEdits> {
-    with_held(|h| h.remove(start))
-}
+    /// The same hold (not an equal one).
+    pub fn same_as(&self, other: &Hold) -> bool {
+        Arc::ptr_eq(&self.0, &other.0)
+    }
 
-/// Closes the hold and drops its edits (the dialog's Cancel, a forced close).
-pub fn release(start: &str) {
-    drop(take_held(start));
+    fn with<T>(&self, f: impl FnOnce(&mut HeldEdits) -> T) -> T {
+        f(&mut self.0.lock().unwrap_or_else(|e| e.into_inner()))
+    }
 }
 
 /// What Treat as `behavior` gives an input of `input_type`: a virtual button for an axis or a hat
@@ -145,38 +146,48 @@ impl BindingAt {
     }
 
     /// What the binding is treated as: the hold's, else the profile's.
-    fn behavior_now(&self, m: &ProfileModel) -> Option<InputType> {
-        held(&self.root)
-            .and_then(|h| h.behavior)
+    pub fn behavior_in(&self, m: &ProfileModel, hold: Option<&Hold>) -> Option<InputType> {
+        hold.and_then(|h| h.edits().behavior)
             .or_else(|| InputType::from_name(&self.binding(m)?.behavior).ok())
     }
 
-    /// The binding's `<virtual-button>` (None: it has none), the hold's when it holds one.
+    /// The binding's `<virtual-button>` (None: it has none).
     pub fn virtual_button(&self, m: &ProfileModel) -> Option<Element> {
+        self.virtual_button_in(m, None)
+    }
+
+    /// The same, the hold's when it holds one.
+    pub fn virtual_button_in(&self, m: &ProfileModel, hold: Option<&Hold>) -> Option<Element> {
         let binding = self.binding(m)?;
-        match held(&self.root).and_then(|h| h.virtual_button) {
+        match hold.and_then(|h| h.edits().virtual_button) {
             Some(button) => button,
             None => binding.virtual_button.clone(),
         }
     }
 
-    /// Writes the binding's virtual button (into the hold when one is open).
+    /// Writes the binding's virtual button.
     pub fn set_virtual_button(
         &self,
         m: &mut ProfileModel,
         button: Element,
+    ) -> Result<(), SlotError> {
+        self.set_virtual_button_in(m, button, None)
+    }
+
+    /// The same, into the hold when one is given.
+    pub fn set_virtual_button_in(
+        &self,
+        m: &mut ProfileModel,
+        button: Element,
+        hold: Option<&Hold>,
     ) -> Result<(), SlotError> {
         if self.binding(m).is_none() {
             return Err(SlotError::ProfileData(
                 "The binding is no longer in its input".to_owned(),
             ));
         }
-        let held = with_held(|h| {
-            h.get_mut(&self.root)
-                .map(|e| e.virtual_button = Some(Some(button.clone())))
-                .is_some()
-        });
-        if held {
+        if let Some(hold) = hold {
+            hold.with(|e| e.virtual_button = Some(Some(button)));
             return Ok(());
         }
         m.set_virtual_button(&self.root, Some(button))
@@ -184,9 +195,8 @@ impl BindingAt {
     }
 
     /// The binding's Note (the hold's when it holds one).
-    pub fn note(&self, m: &ProfileModel) -> String {
-        held(&self.root)
-            .and_then(|h| h.note)
+    pub fn note_in(&self, m: &ProfileModel, hold: Option<&Hold>) -> String {
+        hold.and_then(|h| h.edits().note)
             .or_else(|| self.binding(m).map(|b| b.note.clone()))
             .unwrap_or_default()
     }
@@ -367,6 +377,8 @@ pub struct ItemBinding {
     at: BindingAt,
     enumeration_index: Option<i32>,
     last_feedback_check: Option<Duration>,
+    /// The control box dialog's hold (None: a page row's model, which writes at once).
+    hold: Option<Hold>,
 }
 
 /// The binding model's rate limit on warning refreshes (the old program's 0.1 s).
@@ -380,7 +392,22 @@ impl ItemBinding {
             at,
             enumeration_index,
             last_feedback_check: None,
+            hold: None,
         }
+    }
+
+    /// A binding model for the control box's settings dialog: it owns a fresh [`Hold`], so its
+    /// edits wait for OK and no other model sees them.
+    pub fn held(at: BindingAt, enumeration_index: Option<i32>) -> Self {
+        Self {
+            hold: Some(Hold::new()),
+            ..Self::new(at, enumeration_index)
+        }
+    }
+
+    /// The dialog's hold (None for a page row's model).
+    pub fn hold(&self) -> Option<&Hold> {
+        self.hold.as_ref()
     }
 
     pub fn at(&self) -> &BindingAt {
@@ -395,15 +422,8 @@ impl ItemBinding {
             .unwrap_or_default()
     }
 
-    /// A binding model for the control box's settings dialog: its edits are held until OK
-    /// ([`hold`]); the model's owner [`release`]s the hold when it goes.
-    pub fn held(at: BindingAt, enumeration_index: Option<i32>) -> Self {
-        hold(&at.root);
-        Self::new(at, enumeration_index)
-    }
-
     fn behavior_type(&self, port: &dyn ProfilePort) -> Option<InputType> {
-        with_open(port, |m| self.at.behavior_now(m)).flatten()
+        with_open(port, |m| self.at.behavior_in(m, self.hold.as_ref())).flatten()
     }
 
     /// `behavior`: what the binding treats the input as; a key's binding reads as a button.
@@ -417,7 +437,8 @@ impl ItemBinding {
 
     /// The `behavior` setter (Treat as): a virtual button when one is needed, and every
     /// connection of the binding's start removed (05 S46; the dialog asks first). With a hold
-    /// open nothing is written: the hold gets the behaviour and the virtual button it gives.
+    /// nothing is written: the hold gets the behaviour and the virtual button it gives, and
+    /// going back to the profile's behaviour drops both (nothing is left to apply).
     pub fn set_behavior(&self, port: &dyn ProfilePort, text: &str) -> Result<Vec<Out>, SlotError> {
         if edit_refused(port) {
             return Ok(Vec::new());
@@ -427,17 +448,22 @@ impl ItemBinding {
             let Some(binding) = self.at.binding(m) else {
                 return Ok(false);
             };
-            if self.at.behavior_now(m) == Some(behavior) {
+            if self.at.behavior_in(m, self.hold.as_ref()) == Some(behavior) {
                 return Ok(false);
             }
-            let input_type = input_type_of(m, &self.at.item).unwrap_or(InputType::Invalid);
-            let kept = with_held(|h| {
-                h.get_mut(&binding.id).map(|e| {
-                    e.behavior = Some(behavior);
-                    e.virtual_button = Some(virtual_button_for(input_type, behavior));
-                })
-            });
-            if kept.is_some() {
+            if let Some(hold) = &self.hold {
+                let input_type = input_type_of(m, &self.at.item).unwrap_or(InputType::Invalid);
+                let back = InputType::from_name(&binding.behavior).ok() == Some(behavior);
+                hold.with(|e| {
+                    (e.behavior, e.virtual_button) = if back {
+                        (None, None)
+                    } else {
+                        (
+                            Some(behavior),
+                            Some(virtual_button_for(input_type, behavior)),
+                        )
+                    };
+                });
                 return Ok(true);
             }
             m.set_behavior(&self.at.root, behavior)
@@ -445,11 +471,10 @@ impl ItemBinding {
                 .map_err(|e| refused(&e))
         })
         .unwrap_or(Ok(false))?;
-        let written = held(&self.at.root).is_none();
-        Ok(match (changed, written) {
+        Ok(match (changed, self.hold.is_some()) {
             (false, _) => Vec::new(),
-            (true, false) => vec![Out::Signal("behaviorChanged")],
-            (true, true) => vec![
+            (true, true) => vec![Out::Signal("behaviorChanged")],
+            (true, false) => vec![
                 Out::Signal("behaviorChanged"),
                 Out::Notice(Notice::Plain(Topic::ActionsChanged)),
                 Out::Notice(Notice::Plain(Topic::ReloadCurrentInputItem)),
@@ -459,23 +484,25 @@ impl ItemBinding {
 
     /// `note`: the binding's Note (the hold's when it holds one).
     pub fn note(&self, port: &dyn ProfilePort) -> String {
-        with_open(port, |m| self.at.note(m)).unwrap_or_default()
+        with_open(port, |m| self.at.note_in(m, self.hold.as_ref())).unwrap_or_default()
     }
 
-    /// The `note` setter (05 S43). With a hold open nothing is written.
+    /// The `note` setter (05 S43). With a hold nothing is written; the text the profile already
+    /// has leaves nothing held.
     pub fn set_note(&self, port: &dyn ProfilePort, text: &str) -> Result<Vec<Out>, SlotError> {
         if edit_refused(port) {
             return Ok(Vec::new());
         }
         let changed = with_open(port, |m| {
-            if self.at.binding(m).is_none() || self.at.note(m) == text {
+            let Some(binding) = self.at.binding(m) else {
+                return Ok(false);
+            };
+            if self.at.note_in(m, self.hold.as_ref()) == text {
                 return Ok(false);
             }
-            let kept = with_held(|h| {
-                h.get_mut(&self.at.root)
-                    .map(|e| e.note = Some(text.to_owned()))
-            });
-            if kept.is_some() {
+            if let Some(hold) = &self.hold {
+                let same = binding.note == text;
+                hold.with(|e| e.note = (!same).then(|| text.to_owned()));
                 return Ok(true);
             }
             m.set_note(&self.at.root, text)
@@ -490,10 +517,18 @@ impl ItemBinding {
         })
     }
 
-    /// `actionCount()`: the connections out of the start, which a change of Treat as removes
-    /// (05 S46: the dialog asks first).
+    /// `actionCount()`: the connections out of the start which a change of Treat as will remove
+    /// (05 S46: the dialog asks first). While the hold already holds a Treat as change, that
+    /// cut is pending and there is nothing more to remove: 0.
     pub fn action_count(&self, port: &dyn ProfilePort) -> i32 {
         with_open(port, |m| {
+            if self
+                .hold
+                .as_ref()
+                .is_some_and(|h| h.edits().behavior.is_some())
+            {
+                return 0;
+            }
             self.at.binding(m).map_or(0, |b| {
                 i32::try_from(b.connections.len()).unwrap_or(i32::MAX)
             })
@@ -510,7 +545,7 @@ impl ItemBinding {
             };
             let behavior = self
                 .at
-                .behavior_now(m)
+                .behavior_in(m, self.hold.as_ref())
                 .map_or(binding.behavior.as_str(), |t| t.name());
             sequence_feedback(m, &binding.id, behavior)
         })
