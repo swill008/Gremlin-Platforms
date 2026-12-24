@@ -75,6 +75,28 @@ impl ProfileModel {
         snapshot: Option<&InputSnapshot>,
         check_only: bool,
     ) -> Result<()> {
+        self.put_input_inner(key, snapshot, check_only).map(|_| ())
+    }
+
+    /// [`Self::put_input`] for History's Restore, which says what it did: the other inputs the
+    /// kept copy changed, each once, in the profile's order (C6, post-C batch 2: "a shared box may
+    /// be restored (04 S74), and the notice names every other input it changed"). An input is
+    /// changed when it held ([`boxes_of`]) a box the copy put back with other content, or of
+    /// another kind.
+    pub fn restore_input(
+        &mut self,
+        key: &InputKey,
+        snapshot: Option<&InputSnapshot>,
+    ) -> Result<Vec<InputKey>> {
+        self.put_input_inner(key, snapshot, false)
+    }
+
+    fn put_input_inner(
+        &mut self,
+        key: &InputKey,
+        snapshot: Option<&InputSnapshot>,
+        check_only: bool,
+    ) -> Result<Vec<InputKey>> {
         self.note_edit();
         let parsed = match snapshot {
             Some(snap) => {
@@ -91,7 +113,7 @@ impl ProfileModel {
             None => None,
         };
         if check_only {
-            return Ok(());
+            return Ok(Vec::new());
         }
         // F1-F3 (post-C batch 1): a kept copy has no notice of its own, so what the repair did
         // is said once in the log, in the lead's line, naming the input.
@@ -103,6 +125,10 @@ impl ProfileModel {
             }
             (library, input)
         });
+        let others = parsed
+            .as_ref()
+            .map(|(library, _)| self.others_changed_by(key, library))
+            .unwrap_or_default();
         let device = key.device_id.clone();
         if let Some((_, items)) = self.groups.iter_mut().find(|(d, _)| *d == device) {
             items.retain(|i| !key.matches(i));
@@ -135,7 +161,36 @@ impl ProfileModel {
             self.group_mut(&device).push(input);
         }
         self.sync();
-        Ok(())
+        Ok(others)
+    }
+
+    /// The inputs other than `key`'s that hold a box `library` (a kept copy's boxes) puts back
+    /// with other content (C6), before it is put back.
+    fn others_changed_by(&self, key: &InputKey, library: &[Element]) -> Vec<InputKey> {
+        let changed: HashSet<&str> = library
+            .iter()
+            .filter_map(|fresh| {
+                let id = fresh.attribute("id")?;
+                self.doc
+                    .action(id)
+                    .is_some_and(|here| here != fresh)
+                    .then_some(id)
+            })
+            .collect();
+        if changed.is_empty() {
+            return Vec::new();
+        }
+        let mut others: Vec<InputKey> = Vec::new();
+        for input in self.inputs().filter(|i| !key.matches(i)) {
+            let holds = boxes_of(input, &self.doc.library)
+                .iter()
+                .any(|id| changed.contains(id.as_str()));
+            let other = InputKey::of(input);
+            if holds && !others.contains(&other) {
+                others.push(other);
+            }
+        }
+        others
     }
 
     /// Adds inputs, and the boxes they hold, given as XML (a Device Pack, a Library copy, a control

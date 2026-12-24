@@ -762,6 +762,7 @@ fn an_action_and_its_logical_row_match_whatever_case_either_file_used() {
 
 const Q3C_OPEN: &str = include_str!("testdata/q3c_h_open_profile.xml");
 const Q3C_STICK: &str = "a0a0a0a0-0000-4000-8000-0000000000a1";
+const Q3C_OTHER_STICK: &str = "b1b1b1b1-0000-4000-8000-0000000000b2";
 
 /// The "before" copy of a History input entry (one JSON line), as the Restore reads it.
 fn kept_before(line: &str) -> InputSnapshot {
@@ -781,6 +782,35 @@ fn kept_before(line: &str) -> InputSnapshot {
 /// The row the study's entries are for: the stick's Button 9 in Default.
 fn button_9() -> InputKey {
     InputKey::new(Q3C_STICK, InputType::JoystickButton, 9, "Default")
+}
+
+/// The description text of the box `id` in the profile.
+fn description_of(model: &ProfileModel, id: &str) -> (String, String) {
+    let action = model.document().action(id).unwrap();
+    let text = action
+        .elements()
+        .find(|p| p.child("name").and_then(Element::text).as_deref() == Some("description"))
+        .and_then(|p| p.child("value"))
+        .and_then(Element::text)
+        .unwrap_or_default();
+    (
+        action.attribute("type").unwrap_or_default().to_owned(),
+        text,
+    )
+}
+
+/// The control (H0): a kept copy of Button 9 goes back on Button 9, and no other input is named.
+#[test]
+fn a_kept_copy_of_its_own_control_goes_back_on_its_row() {
+    let mut model = load(Q3C_OPEN);
+    let kept = kept_before(include_str!("testdata/q3c_h0_input_entry_control.jsonl"));
+    let others = model.restore_input(&button_9(), Some(&kept)).unwrap();
+    assert!(others.is_empty(), "{others:?}");
+    assert_eq!(model.input(&button_9()).unwrap().bindings.len(), 1);
+    assert_eq!(
+        description_of(&model, "5a5a0003-0000-4000-8000-000000000009"),
+        ("description".into(), "button 9 kept".into())
+    );
 }
 
 /// C5 (H4; the lead: "Restore puts the copy back on ITS row. If the kept copy names another
@@ -830,4 +860,32 @@ fn a_kept_copy_that_names_another_control_is_refused_and_the_row_stays() {
         );
         assert_eq!(model.xml_text(), before, "{to}");
     }
+}
+
+/// C6 (H5; the lead: "a shared box may be restored (04 S74), and the notice names every other
+/// input it changed"): Button 9's kept copy holds a Smart Toggle with the id of the other
+/// stick's Description box. It is restored, one box for both, and the Restore names the other
+/// stick's Button 1, the input it changed. Old code: it was restored and nothing named it.
+#[test]
+fn a_kept_box_that_another_input_holds_is_restored_and_that_input_is_named() {
+    let mut model = load(Q3C_OPEN);
+    let kept = kept_before(include_str!(
+        "testdata/q3c_h5_box_takes_other_inputs_box_id.jsonl"
+    ));
+    let others = model.restore_input(&button_9(), Some(&kept)).unwrap();
+    let other_button_1 = InputKey::new(Q3C_OTHER_STICK, InputType::JoystickButton, 1, "Default");
+    assert_eq!(others, vec![other_button_1.clone()]);
+    assert_eq!(
+        description_of(&model, "5a5a0003-0000-4000-8000-000000000001"),
+        ("smart-toggle".into(), "button 9 kept".into()),
+        "the shared box is restored (04 S74)"
+    );
+    let binding = &model.input(&other_button_1).unwrap().bindings[0];
+    assert_eq!(
+        binding.connections[0].to,
+        "5a5a0003-0000-4000-8000-000000000001"
+    );
+    // The same copy again changes nothing more, so nothing is named.
+    let again = model.restore_input(&button_9(), Some(&kept)).unwrap();
+    assert!(again.is_empty(), "{again:?}");
 }
