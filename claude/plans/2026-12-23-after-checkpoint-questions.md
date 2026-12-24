@@ -1,5 +1,7 @@
 # Questions after the checkpoint (one stable list, 2026-12-23)
 
+**Answered 2026-12-23 19:29, the user: "all 50 questions approved as recommended."** Every question's a) holds. The work is done by the FQ groups on their own branches (claude/timings.md rows "FQ-*").
+
 These are the decisions the after-checkpoint fixes could not make on their own. The fixes that needed no answer are done: they were written on their branches, checked by reading and formatting only, and wait for the batch build. What is left here changes a spec statement, a visible word, or a behavior the user should choose. The numbers below stay fixed while you answer: question 14 is always question 14, in every message, even after others are answered. Each question names the plan item ids in brackets, so you can find the longer text in `claude/plans/2026-12-23-after-checkpoint-fix-plans.md`. Effort figures come from `claude/timings.md` and name the kind they come from. Nothing in this file has been built or run yet; an answer only starts the work, and every code change still goes through the next batch build.
 
 Words used: the glossary's select and clear (never tick), and "the profile is running". Acronyms are spelled out once: MAC (media access control) address, UNC (Universal Naming Convention) path, DNS (Domain Name System) host name, OSC (Open Sound Control), NT (Windows NT) device path.
