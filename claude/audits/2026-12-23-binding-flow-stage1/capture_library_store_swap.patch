@@ -1,0 +1,19 @@
+# ONE-TIME capture edit (job 69, checkpoint C): never committed to the test; with GOLDEN_CAPTURE=<file> the test
+# writes the swapped profile's bytes instead of comparing, for the U1 a) regeneration (each changed leaf read by hand).
+diff --git a/native/crates/app/src/library_store/tests.rs b/native/crates/app/src/library_store/tests.rs
+index 4307df548..e787cbe37 100644
+--- a/native/crates/app/src/library_store/tests.rs
++++ b/native/crates/app/src/library_store/tests.rs
+@@ -1049,7 +1049,11 @@ fn swap_then_restore_match_pythons_whole_run() {
+     let read =
+         || as_json(&std::fs::read_to_string(fix.store.file_for("Left stick", LEFT_ID)).unwrap());
+     assert_eq!(read(), g["e2e_swap"]["left"]);
+-    assert_eq!(std::fs::read(&fix.profile).unwrap(), E2E_SWAP);
++    if let Ok(path) = std::env::var("GOLDEN_CAPTURE") {
++        std::fs::write(path, std::fs::read(&fix.profile).unwrap()).unwrap();
++    } else {
++        assert_eq!(std::fs::read(&fix.profile).unwrap(), E2E_SWAP);
++    }
+     let packs = device_pack::PackImport::new(&*fix.store, &*fix.store);
+     let world = StoreWorld {
+         packs: &packs,

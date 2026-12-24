@@ -1,0 +1,55 @@
+# ONE-TIME capture edit (job 69, checkpoint C): never committed to the test; with GOLDEN_CAPTURE=<file> the test
+# writes each scenario step's record and every hashed text instead of comparing, for the U1 a) regeneration (each changed leaf read by hand).
+diff --git a/native/crates/app/src/profile_host/tests.rs b/native/crates/app/src/profile_host/tests.rs
+index f2a92765a..c7a51d135 100644
+--- a/native/crates/app/src/profile_host/tests.rs
++++ b/native/crates/app/src/profile_host/tests.rs
+@@ -14,7 +14,17 @@ use std::sync::{Arc, Mutex};
+ use std::time::{Duration, SystemTime};
+ 
+ use gremlin_core::clock::{Clock, VirtualClock};
+-use gremlin_core::fingerprint::{profile_recovery_key, python_json_dumps_sorted, sha1_hex};
++use gremlin_core::fingerprint::{profile_recovery_key, python_json_dumps_sorted};
++
++static HASHED: Mutex<Vec<(String, String)>> = Mutex::new(Vec::new());
++
++fn sha1_hex(data: &[u8], len: usize) -> String {
++    let hash = gremlin_core::fingerprint::sha1_hex(data, len);
++    if std::env::var("GOLDEN_CAPTURE").is_ok() {
++        lock(&HASHED).push((hash.clone(), String::from_utf8_lossy(data).into_owned()));
++    }
++    hash
++}
+ use gremlin_core::library_profiles::{ProfileFiles, ProfileHistory};
+ use gremlin_core::notices::hub::Hub;
+ use gremlin_core::notices::{Delivery, Notice, NoticeHub, Topic};
+@@ -479,6 +489,7 @@ fn step(world: &World, op: &[Value]) -> Value {
+ fn every_scenario_matches_the_python_record() {
+     let expected: Value = serde_json::from_str(EXPECTED).unwrap();
+     let offset = i32::try_from(expected["utc_offset_seconds"].as_i64().unwrap()).unwrap();
++    let mut cap: Vec<Value> = Vec::new();
+     for scenario in expected["scenarios"].as_array().unwrap() {
+         let name = scenario["name"].as_str().unwrap();
+         let world = world(name, offset);
+@@ -495,6 +506,10 @@ fn every_scenario_matches_the_python_record() {
+                 "events": lock(&world.env.events).clone(),
+                 "copies": copies(&world),
+             });
++            if std::env::var("GOLDEN_CAPTURE").is_ok() {
++                cap.push(json!({"scenario": name, "index": index, "got": got}));
++                continue;
++            }
+             assert_eq!(
+                 scrub(got),
+                 scrub(want.clone()),
+@@ -502,6 +517,10 @@ fn every_scenario_matches_the_python_record() {
+             );
+         }
+     }
++    if let Ok(path) = std::env::var("GOLDEN_CAPTURE") {
++        let hashed: serde_json::Map<String, Value> = lock(&HASHED).iter().map(|(h, t)| (h.clone(), json!(t))).collect();
++        std::fs::write(path, json!({"steps": cap, "hashed": hashed}).to_string()).unwrap();
++    }
+ }
+ 
+ #[test]

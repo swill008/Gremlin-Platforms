@@ -1,0 +1,32 @@
+# ONE-TIME capture edit (job 69, checkpoint C): never committed to the test; with GOLDEN_CAPTURE=<file> the test
+# writes every library line and plugin name instead of comparing, for the U1 a) regeneration (each changed leaf read by hand).
+diff --git a/native/crates/app/src/history_host/tests.rs b/native/crates/app/src/history_host/tests.rs
+index 632fe7035..a11b3a0df 100644
+--- a/native/crates/app/src/history_host/tests.rs
++++ b/native/crates/app/src/history_host/tests.rs
+@@ -360,6 +360,12 @@ fn library_lines_and_plugin_names_are_python_s() {
+         let cases = doc["texts"][key].as_array().unwrap();
+         for case in cases {
+             let side = case["side"].as_object();
++            if let Ok(path) = std::env::var("GOLDEN_CAPTURE") {
++                let line = json!({"key": key, "case": case, "got": r.host.library_text(side)});
++                let mut f = std::fs::OpenOptions::new().create(true).append(true).open(&path).unwrap();
++                std::io::Write::write_all(&mut f, format!("{line}\n").as_bytes()).unwrap();
++                continue;
++            }
+             assert_eq!(
+                 r.host.library_text(side),
+                 case["out"].as_str().unwrap(),
+@@ -370,6 +376,12 @@ fn library_lines_and_plugin_names_are_python_s() {
+     for key in ["pluginName", "pluginNameMore"] {
+         let cases = doc["texts"][key].as_array().unwrap();
+         for case in cases {
++            if let Ok(path) = std::env::var("GOLDEN_CAPTURE") {
++                let line = json!({"key": key, "case": case, "got": r.host.plugin_name(case["tag"].as_str().unwrap())});
++                let mut f = std::fs::OpenOptions::new().create(true).append(true).open(&path).unwrap();
++                std::io::Write::write_all(&mut f, format!("{line}\n").as_bytes()).unwrap();
++                continue;
++            }
+             assert_eq!(
+                 r.host.plugin_name(case["tag"].as_str().unwrap()),
+                 case["out"].as_str().unwrap()
