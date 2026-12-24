@@ -510,7 +510,7 @@ pub(super) fn place_json(place: Place) -> Value {
 ///   names that the list doesn't, after them), each `{mode, parent, inherited?}`: `mode` (text,
 ///   its name), `parent` (text, "" for none); for a child mode that runs bindings of its parents,
 ///   `inherited {text, sub, id, place, tag}`: the dashed chip (16 S74), `text` ("Button 2 ·
-///   inherited from Default"), `sub` ("they run Default's paths above"), `id` (its item id,
+///   inherited from Default"), `sub` ("they run Default's paths"), `id` (its item id,
 ///   `inherited/<mode>`), `place` (its drawn point), `tag` (as below). A mode entry is NOT a
 ///   strip: it has no `title`, `rect`, `active`, `bindings` or `central`.
 /// - `bindings` (top level; the drawn order: the modes in order, in each its bindings in the
@@ -834,7 +834,7 @@ fn in_control_order(starts: &[StartRef]) -> Vec<&StartRef> {
 }
 
 /// The dashed chip of a child's inherited bindings (16 S74): "Button 2, Button 3, X Axis ·
-/// inherited from Default", "they run Default's paths above".
+/// inherited from Default", "they run Default's paths".
 fn inherited_json(names: &Names, inherited: &[StartRef]) -> Value {
     let mut controls: Vec<String> = Vec::new();
     let mut parents: Vec<String> = Vec::new();
@@ -850,7 +850,7 @@ fn inherited_json(names: &Names, inherited: &[StartRef]) -> Value {
     let parents = parents.join(", ");
     json!({
         "text": format!("{} · inherited from {parents}", controls.join(", ")),
-        "sub": format!("they run {parents}'s paths above"),
+        "sub": format!("they run {parents}'s paths"),
     })
 }
 

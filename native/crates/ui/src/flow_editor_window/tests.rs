@@ -1268,6 +1268,11 @@ fn the_chart_names_modes_boxes_and_points() {
         chart["modes"][1]["inherited"]["text"],
         "Button 1, X Axis · inherited from Default"
     );
+    // The user, question 43 a: "they run <parent>'s paths" ("above" dropped, D-16-NO-BANDS).
+    assert_eq!(
+        chart["modes"][1]["inherited"]["sub"],
+        "they run Default's paths"
+    );
     let tempo = chart["boxes"]
         .as_array()
         .unwrap()
