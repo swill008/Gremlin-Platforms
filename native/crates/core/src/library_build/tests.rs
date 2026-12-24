@@ -24,6 +24,23 @@ const LEFT_ID: &str = "97b77b40-07d8-11f0-8028-444553540000";
 
 type Members = Vec<(String, Vec<u8>)>;
 
+/// A `.gmap` file's entries, each name with its contents, in order: what two exports are
+/// compared by. Their bytes also hold each entry's DOS time stamp (the second it was written,
+/// `PackMembers::write`), so two writes of the same entries in different seconds differ.
+fn entries(zip: &[u8]) -> Members {
+    PackMembers::read(zip).unwrap().members
+}
+
+/// The same entries written again with another time stamp (1980-01-01 00:00): the expected file
+/// never shares the export's stamp, so the compare can only pass on the entries, whatever the
+/// second each was written in.
+fn restamped(zip: &[u8]) -> Vec<u8> {
+    PackMembers::read(zip)
+        .unwrap()
+        .write_at(zip::DateTime::default())
+        .unwrap()
+}
+
 struct Dir(PathBuf);
 
 impl Dir {
@@ -592,7 +609,10 @@ fn export_setup_writes_the_pack_where_picked_and_logs_it() {
     let out = build.export_setup(&key, &dir.0.join("out").join("shared"), &port);
     assert!(out.ok, "{}", out.error);
     let file = dir.0.join("out").join("shared.gmap");
-    assert_eq!(std::fs::read(&file).unwrap(), want);
+    assert_eq!(
+        entries(&std::fs::read(&file).unwrap()),
+        entries(&restamped(&want))
+    );
     assert_eq!(out.path, file.display().to_string());
     assert_eq!(out.device, "Left stick");
     assert_eq!(out.size_text, size_text(want.len()));
@@ -695,7 +715,7 @@ fn export_current_builds_the_current_settings_and_keeps_no_saved_setup() {
     let want = build.current_pack(&key, Some(&profile())).unwrap().data;
     // What goes out has no exact copy of the folder (10 S14).
     let want = crate::share_file::clean(&want, &port.places()).unwrap();
-    assert_eq!(written, want);
+    assert_eq!(entries(&written), entries(&restamped(&want)));
     assert_eq!(out.size_text, size_text(written.len()));
     assert!(
         lib.devices().into_iter().next().unwrap().setups.is_empty(),
