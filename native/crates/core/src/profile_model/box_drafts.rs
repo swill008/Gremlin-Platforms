@@ -134,16 +134,39 @@ impl ProfileModel {
     /// [`DRAFT_OUTDATED`] when the box's inputs changed since the dialog opened (16 S87; places
     /// don't count, 16 S53); and for a draft that isn't open.
     pub fn commit_box_draft(&mut self, draft: DraftId) -> Result<bool, Refusal> {
+        self.commit_box_drafts(&[draft])
+    }
+
+    /// OK of several drafts as one write (the several-box window, 16 S83, S328; contract 3.9):
+    /// every draft is checked first ([`DRAFT_OUTDATED`], 16 S87), then each is written as
+    /// [`Self::commit_box_draft`] writes one. So a draft's write never makes the next draft look
+    /// outdated when their boxes share a start (each one's inputs hold the other box). `Ok(true)`
+    /// when any box changed. Refused before anything is written, every draft left open.
+    pub fn commit_box_drafts(&mut self, drafts: &[DraftId]) -> Result<bool, Refusal> {
         if self.refuse_edit() {
             return Err(Refusal::running());
         }
+        for draft in drafts {
+            let Some(open) = self.box_draft(*draft) else {
+                return Err(Refusal(DRAFT_CLOSED.to_owned()));
+            };
+            if fingerprint(self, &open.box_id) != open.base {
+                return Err(Refusal(DRAFT_OUTDATED.to_owned()));
+            }
+        }
+        let mut changed = false;
+        for draft in drafts {
+            changed |= self.write_box_draft(*draft)?;
+        }
+        Ok(changed)
+    }
+
+    /// One checked draft onto its box, and the draft closed (the rest of OK, 05 S22, 16 S23).
+    fn write_box_draft(&mut self, draft: DraftId) -> Result<bool, Refusal> {
         let Some(open) = self.box_draft(draft).cloned() else {
             return Err(Refusal(DRAFT_CLOSED.to_owned()));
         };
         let outdated = || Refusal(DRAFT_OUTDATED.to_owned());
-        if fingerprint(self, &open.box_id) != open.base {
-            return Err(outdated());
-        }
         let Some(action) = self.doc.action(&open.box_id).cloned() else {
             return Err(outdated());
         };
