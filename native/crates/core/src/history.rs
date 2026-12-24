@@ -176,8 +176,8 @@ pub use filters::{matches, thing};
 use helpers::*;
 pub use helpers::{at_shown, shown_value, size_text};
 pub use prune::{
-    clear_area, is_kept_copy_name, kept_copy_whole, prune_area, writable_line, Limit, PruneError,
-    PruneStep, Unwritable,
+    clear_area, is_kept_copy_name, kept_copy_whole, prune_area, prune_area_keeping, writable_line,
+    Limit, PruneError, PruneStep, Unwritable,
 };
 
 #[cfg(test)]

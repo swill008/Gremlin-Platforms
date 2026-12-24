@@ -218,11 +218,26 @@ impl History {
     pub fn prune_with(&self, oldest: f64, limit: Limit) -> Result<(), PruneError> {
         let mut needed: HashSet<String> = lock(&self.kept_now).clone();
         let _w = lock(&self.write);
+        // The lines the clean-up couldn't read are kept (H3), and the kept files they name too.
+        let mut unread: Vec<String> = Vec::new();
         for (area, _) in AREAS {
             let Some(data) = self.files.read_area(area) else {
                 continue;
             };
-            match prune_area(&data, oldest, limit) {
+            let (step, lines) = prune_area_keeping(&data, oldest, limit);
+            match lines.len() {
+                0 => {}
+                1 => log::warn!(
+                    "History: 1 line in {} couldn't be read; it was kept.",
+                    self.files.area_file(area)
+                ),
+                n => log::warn!(
+                    "History: {n} lines in {} couldn't be read; they were kept.",
+                    self.files.area_file(area)
+                ),
+            }
+            unread.extend(lines);
+            match step {
                 PruneStep::Same(refs) => needed.extend(refs),
                 PruneStep::Write(text, refs) => {
                     self.files.write_area(area, &text).map_err(PruneError::Os)?;
@@ -232,7 +247,7 @@ impl History {
             }
         }
         for (name, _) in self.files.kept_list() {
-            if !needed.contains(&name) {
+            if !needed.contains(&name) && !unread.iter().any(|line| line.contains(&name)) {
                 let _ = self.files.kept_remove(&name);
             }
         }

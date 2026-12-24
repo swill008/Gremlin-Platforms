@@ -184,15 +184,46 @@ impl Limit {
 /// A line with bytes that aren't UTF-8 (read with each one replaced) is written again from its
 /// own bytes, never with U+FFFD, and never trimmed (the lead's H2 words): it stays whole.
 pub fn prune_area(data: &(impl AsRef<[u8]> + ?Sized), oldest: f64, limit: Limit) -> PruneStep {
-    let data = data.as_ref();
+    prune_area_keeping(data.as_ref(), oldest, limit).0
+}
+
+/// [`prune_area`], with the lines it couldn't read (as text, each byte that isn't UTF-8
+/// replaced; for the log line and the kept files they name). The lead's H3 words: "KEEP the
+/// lines the clean-up couldn't read, as 08 S21 says (skipped, not deleted)": each is written
+/// back byte for byte, in its place (a line cut short at the end stays cut, with no line end
+/// added: the next entry starts on a line of its own). They don't count toward the size limit,
+/// so the same entries go as before. A line of only spaces is no entry and still goes.
+pub fn prune_area_keeping(data: &[u8], oldest: f64, limit: Limit) -> (PruneStep, Vec<String>) {
+    /// A line of the file, in order: an entry read (its place in `kept`), or one it couldn't
+    /// read (its bytes, with its line end when it had one).
+    enum Piece<'d> {
+        Entry(usize),
+        Unread(&'d [u8]),
+    }
+    let mut pieces: Vec<Piece<'_>> = Vec::new();
+    let mut unread: Vec<String> = Vec::new();
     // Each line read: its entry and, when a byte had to be replaced, its own bytes.
     let mut kept: Vec<Entry> = Vec::new();
     let mut raw: Vec<Option<&[u8]>> = Vec::new();
+    let mut at = 0usize;
     for line in data.split(|b| *b == b'\n') {
+        let end = (at + line.len() + 1).min(data.len());
+        let whole = &data[at..end];
+        at = end;
         let text = String::from_utf8_lossy(line);
+        if text.trim().is_empty() {
+            continue;
+        }
         let replaced = matches!(text, std::borrow::Cow::Owned(_));
-        for entry in history_parse(&text) {
+        let read = history_parse(&text);
+        if read.is_empty() {
+            pieces.push(Piece::Unread(whole));
+            unread.push(text.into_owned());
+            continue;
+        }
+        for entry in read {
             if at_of(&entry) >= oldest || is_cleared(&entry) {
+                pieces.push(Piece::Entry(kept.len()));
                 kept.push(entry);
                 raw.push(replaced.then_some(line));
             }
@@ -215,7 +246,7 @@ pub fn prune_area(data: &(impl AsRef<[u8]> + ?Sized), oldest: f64, limit: Limit)
             }
             None => match writable_line(entry) {
                 Ok(line) => lines.push(line.into_bytes()),
-                Err(e) => return PruneStep::Fail(e),
+                Err(e) => return (PruneStep::Fail(e), unread),
             },
         }
     }
@@ -231,23 +262,26 @@ pub fn prune_area(data: &(impl AsRef<[u8]> + ?Sized), oldest: f64, limit: Limit)
         total -= lines[i].len() as i128;
         dropped.insert(i);
     }
-    let new_text: Vec<u8> = lines
-        .iter()
-        .enumerate()
-        .filter(|(i, _)| !dropped.contains(i))
-        .flat_map(|(_, l)| l.iter().copied())
-        .collect();
+    let mut new_text: Vec<u8> = Vec::with_capacity(data.len());
+    for piece in &pieces {
+        match piece {
+            Piece::Entry(i) if !dropped.contains(i) => new_text.extend_from_slice(&lines[*i]),
+            Piece::Entry(_) => {}
+            Piece::Unread(bytes) => new_text.extend_from_slice(bytes),
+        }
+    }
     let mut needed = HashSet::new();
     for (i, item) in kept.iter().enumerate() {
         if !dropped.contains(&i) {
             file_refs(&Value::Object(item.clone()), &mut needed);
         }
     }
-    if new_text == data {
+    let step = if new_text == data {
         PruneStep::Same(needed)
     } else {
         PruneStep::Write(new_text, needed)
-    }
+    };
+    (step, unread)
 }
 
 /// What Clear History leaves of one area file (`clear_all`): its "History cleared"

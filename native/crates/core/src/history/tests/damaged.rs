@@ -134,3 +134,66 @@ fn a_file_read_with_a_replaced_character_gives_the_shared_warning() {
     assert_eq!(h.read_warning(), None);
     let _ = std::fs::remove_dir_all(dir);
 }
+
+const H3: &[u8] = include_bytes!("../testdata/q3b_h3_wrong_type_line.jsonl");
+
+fn logged(text: &str) -> bool {
+    crate::log::tests::test_log()
+        .lines()
+        .iter()
+        .any(|l| l.contains(text))
+}
+
+/// H3 (the lead: "KEEP the lines the clean-up couldn't read, as 08 S21 says (skipped, not
+/// deleted), with one log line per file naming the count. Nothing deleted."): the entry whose
+/// `at` is text is not listed, and when the clean-up writes the file again for another entry it
+/// is written back byte for byte, in its place, with a line saying so; a line cut short at the
+/// end (a crash) stays too. Old code: the clean-up deleted both, and nothing said so.
+#[test]
+fn the_clean_up_keeps_the_lines_it_couldnt_read_and_says_so() {
+    crate::log::tests::test_log();
+    let (h, _, dir, _) = setup(FakeHost::default());
+    let cut = b"{\"id\": \"cut0\", \"at\": 17800";
+    put(&dir, "profile", &[OLD_LINE, H3, cut].concat());
+    assert_eq!(ids(&h.entries(None)), ["aaaa0000aaaa0000", "old0"]);
+    h.prune_with(1000.0, Limit::Int(1 << 30)).unwrap();
+    let file = std::fs::read(dir.join("profile.jsonl")).unwrap();
+    assert_eq!(
+        String::from_utf8_lossy(&file),
+        String::from_utf8_lossy(&[H3, cut].concat())
+    );
+    let shown = h.files.area_file("profile");
+    assert!(logged(&format!(
+        "History: 2 lines in {shown} couldn't be read; they were kept."
+    )));
+    // Read again: the same entry is listed, and a clean-up with nothing to drop leaves it all.
+    assert_eq!(ids(&h.entries(None)), ["aaaa0000aaaa0000"]);
+    h.prune_with(1000.0, Limit::Int(1 << 30)).unwrap();
+    assert_eq!(
+        std::fs::read(dir.join("profile.jsonl")).unwrap(),
+        [H3, cut].concat()
+    );
+    let _ = std::fs::remove_dir_all(dir);
+}
+
+/// H3, "Nothing deleted": a kept copy (a picture) that only a line the clean-up couldn't read
+/// names stays, so the kept line still has it. Old code: the line went, and its picture with it.
+#[test]
+fn a_kept_copy_only_an_unread_line_names_stays() {
+    let (first, host, dir, clock) = setup(FakeHost::default());
+    let name = first.keep_file(b"a picture", "map.png");
+    assert!(!name.is_empty());
+    // The next session: nothing of this session holds the copy.
+    let h = History::new(Box::new(FolderFiles::new(&dir)), host, clock);
+    let unread = format!(
+        "{{\"id\": \"bad0\", \"at\": \"1780000030\", \"area\": \"profile\", \"after\": {{\"keptFile\": \"{name}\"}}}}\n"
+    );
+    put(&dir, "profile", &[OLD_LINE, unread.as_bytes()].concat());
+    h.prune_with(1000.0, Limit::Int(1 << 30)).unwrap();
+    assert!(h.files.kept_list().iter().any(|(n, _)| *n == name));
+    assert_eq!(
+        std::fs::read(dir.join("profile.jsonl")).unwrap(),
+        unread.as_bytes()
+    );
+    let _ = std::fs::remove_dir_all(dir);
+}
