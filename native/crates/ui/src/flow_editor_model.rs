@@ -17,8 +17,6 @@
 #[cxx_qt::bridge]
 pub mod qobject {
     unsafe extern "C++" {
-        include!(<QtCore/QObject>);
-        type QObject;
         include!("cxx-qt-lib/qstring.h");
         type QString = cxx_qt_lib::QString;
     }
@@ -615,8 +613,8 @@ impl qobject::FlowEditor {
         self.step(|r| r.box_cancel(draft))
     }
 
-    fn control_box_model(&self) -> *mut qobject::QObject {
-        self.read(Rules::control_box_model) as *mut qobject::QObject
+    fn control_box_model(&self) -> *mut cxx_qt::QObject {
+        self.read(Rules::control_box_model) as *mut cxx_qt::QObject
     }
 
     fn insert_menu(&self, from: &QString, point: &QString) -> QString {
