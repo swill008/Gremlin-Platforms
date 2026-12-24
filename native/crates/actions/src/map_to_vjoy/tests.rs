@@ -650,6 +650,44 @@ fn a_latched_smart_toggle_holds_the_button() {
     assert!(!on(&live.rec));
 }
 
+/// Two controls feed one Smart Toggle (16 S11): the toggle holds the vJoy button, so either
+/// control's switch-off lets go (06 S191, D-06-HOLDER). Fails on the old code: the hold was by
+/// the start of the control that switched it on, so the release through the other control's
+/// start found no hold and the button stayed down.
+#[test]
+fn two_controls_on_one_smart_toggle_let_go_of_the_vjoy_button() {
+    use crate::props::testkit::{profile, root};
+    use crate::testkit::{action, connects, prop};
+    let activation = prop("activation-mode", "activation-mode", "disallowed");
+    let toggle = action(
+        "t",
+        "smart-toggle",
+        &format!(
+            "{}{activation}{}",
+            prop("float", "delay", "5.0"),
+            connects("t", "out", &["own"])
+        ),
+    );
+    let library = [
+        root("r1", "t"),
+        root("r2", "t"),
+        map("own", "False", "both"),
+        toggle,
+    ];
+    let p = profile(&[("button", "1", "r1"), ("button", "2", "r2")], &library);
+    for (on_with, off_with) in [(1, 2), (2, 1)] {
+        let live = Live::new(&p, register_containers);
+        let tap = |id: u32| {
+            live.send(button(id, true));
+            live.send(button(id, false));
+        };
+        tap(on_with);
+        assert!(on(&live.rec), "{on_with} switched it on");
+        tap(off_with);
+        assert!(!on(&live.rec), "{off_with} switched it off: nobody holds it");
+    }
+}
+
 /// Tempo (held past its threshold), Double Tap and Chain let go of every hold they made:
 /// another input's tap afterwards leaves the button up.
 #[test]
@@ -1302,4 +1340,87 @@ fn stop_lets_go_of_a_held_direction() {
     );
     w.process_event(button(2, false));
     assert_eq!(hat_now(&rec), HatDirection::Center, "nothing to return to");
+}
+
+// ---- 06 S191, D-06-HOLDER: what a Smart Toggle holds, with more than one control ----
+
+/// Stick buttons 1 and 2 (and 3 when `toggles` is 2) each run a Smart Toggle into the one
+/// shared `own` action; with one toggle, buttons 1 and 2 feed that same toggle (16 S11).
+fn toggles_into(own: &str, toggles: u32) -> gremlin_core::profile_xml::Profile {
+    use crate::props::testkit::{profile, root};
+    use crate::testkit::{action, connects, prop};
+    let id = own.split('"').nth(1).unwrap_or_default().to_owned();
+    let toggle = |name: &str| {
+        action(
+            name,
+            "smart-toggle",
+            &format!(
+                "{}{}{}",
+                prop("float", "delay", "5.0"),
+                prop("activation-mode", "activation-mode", "disallowed"),
+                connects(name, "out", &[id.as_str()])
+            ),
+        )
+    };
+    let mut library = vec![own.to_owned(), toggle("t1")];
+    library.push(root("r1", "t1"));
+    if toggles == 2 {
+        library.push(toggle("t2"));
+        library.push(root("r2", "t2"));
+    } else {
+        library.push(root("r2", "t1"));
+    }
+    profile(&[("button", "1", "r1"), ("button", "2", "r2")], &library)
+}
+
+fn tap_button(live: &Live, id: u32) {
+    live.send(button(id, true));
+    live.send(button(id, false));
+}
+
+/// 05 S185: a hat direction from a button, held by a Smart Toggle that two controls feed:
+/// either control's switch-off centres the hat. Fails on the old code: the hold was by the
+/// start of the control that switched it on, so the other control's release found none and
+/// the hat stayed off centre.
+#[test]
+fn two_controls_on_one_smart_toggle_let_go_of_a_hat_direction() {
+    let p = toggles_into(&hat_from_button("own", "north"), 1);
+    for (on_with, off_with) in [(1, 2), (2, 1)] {
+        let live = Live::new(&p, register_containers);
+        tap_button(&live, on_with);
+        assert_eq!(hat_now(&live.rec), HatDirection::North, "{on_with} on");
+        tap_button(&live, off_with);
+        assert_eq!(hat_now(&live.rec), HatDirection::Center, "{off_with} off");
+    }
+}
+
+/// 05 S186: the same for an axis end from a button.
+#[test]
+fn two_controls_on_one_smart_toggle_let_go_of_an_axis_end() {
+    let p = toggles_into(&axis_from_button("own", "absolute", "upper"), 1);
+    for (on_with, off_with) in [(1, 2), (2, 1)] {
+        let live = Live::new(&p, register_containers);
+        tap_button(&live, on_with);
+        assert_eq!(axis_now(&live.rec), 1.0, "{on_with} on");
+        tap_button(&live, off_with);
+        assert_eq!(axis_now(&live.rec), 0.0, "{off_with} off");
+    }
+}
+
+/// Two Smart Toggles into one Map to vJoy are two holders: the button lets go only when
+/// the last of them switches off, whichever switched on first. (Also green on the old code:
+/// it guards the new holder rule against merging two toggles into one source.)
+#[test]
+fn two_smart_toggles_into_one_map_hold_it_until_the_last_lets_go() {
+    let p = toggles_into(&map("own", "False", "both"), 2);
+    for (first, second) in [(1, 2), (2, 1)] {
+        let live = Live::new(&p, register_containers);
+        tap_button(&live, first);
+        tap_button(&live, second);
+        assert!(on(&live.rec), "both on");
+        tap_button(&live, first);
+        assert!(on(&live.rec), "{second}'s toggle still holds it");
+        tap_button(&live, second);
+        assert!(!on(&live.rec), "nobody holds it");
+    }
 }

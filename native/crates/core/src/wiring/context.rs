@@ -94,8 +94,8 @@ impl<'a> ActionContext<'a> {
     /// the timer's properties: those passed down when it was set for a
     /// [`timer_keeping_properties`](Self::timer_keeping_properties) (contract 3.6: an Axis
     /// Delta's release keeps a Smart Toggle's DisableAutoRelease), none but OneEnd for a plain
-    /// timer (Double Tap's timeout), with what the timer's own code adds around it. A Wait box's
-    /// send is a record of its own, a round of its loop when it has one (16 S108). From a timer
+    /// timer (Double Tap's timeout), with what the timer's own code adds around it. The sending box's send (a Wait,
+    /// Tempo, Double Tap or Axis Delta timer) is a record of its own, a round of its loop when it has one (16 S108). From a timer
     /// fired at Stop it still reaches the outputs (Tempo's, Double Tap's and Axis Delta's pulse
     /// release); what the boxes it reaches request or send to the Logical Device is dropped.
     pub fn emit_from(&mut self, from: BoxIndex, point: &str, event: &Event, value: &Value) -> bool {
@@ -151,8 +151,15 @@ impl<'a> ActionContext<'a> {
     /// box's run object holds by, with the binding start the event came through, so each input
     /// into one shared box (16 S309) holds as a source of its own and the output lets go with
     /// the last of them. A release comes through its press's start, after a mode change too
-    /// (06 S38), and a Run timer goes on with the start of the event that set it.
+    /// (06 S38), and a Run timer goes on with the start of the event that set it. Under a box
+    /// that holds (a Smart Toggle's DisableAutoRelease) the holder box is the source instead of
+    /// the start, so two controls into one Smart Toggle are one holder (D-06-HOLDER).
     pub fn hold_source(&self, own: u32) -> u64 {
+        // Under a box that holds (a Smart Toggle) the holder is the source, whichever control
+        // fed it (06 S191, D-06-HOLDER); the top bit tells it from a start's number.
+        if let Some(holder) = self.walk.holder {
+            return (u64::from(own) << 32) | 0x8000_0000 | u64::from(holder.0);
+        }
         // 0: a run no binding started.
         let start = self
             .walk
@@ -225,7 +232,13 @@ impl<'a> ActionContext<'a> {
     ) -> R {
         let len = self.properties.len();
         self.properties.push(property);
+        // A box that sends on under DisableAutoRelease holds what its outputs write (06 S191).
+        let holder = self.walk.holder;
+        if property == ActionProperty::DisableAutoRelease && self.current != BoxIndex::NONE {
+            self.walk.holder = Some(self.current);
+        }
         let result = f(self);
+        self.walk.holder = holder;
         self.properties.truncate(len);
         result
     }

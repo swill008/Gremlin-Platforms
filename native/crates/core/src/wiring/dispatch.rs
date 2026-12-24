@@ -382,7 +382,8 @@ impl Dispatch {
         Some((PathBuilder::new(self.run_scope.clock(), line), held))
     }
 
-    /// The record of a Wait box's later send (06 S196), when one is wanted: its event's PATH
+    /// The record of the sending box's later send (a Wait, Tempo, Double Tap or Axis
+    /// Delta timer, 06 S196), when one is wanted: its event's PATH
     /// line while its control is selected, or an observer that wants every record. `round`:
     /// round n of its loop (16 S108); None for a plain delay's send or a loop's closing release.
     pub(in crate::wiring) fn later_record(

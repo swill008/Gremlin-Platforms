@@ -577,6 +577,55 @@ mod tests {
         }
     }
 
+    /// Two controls feed one Smart Toggle (16 S11) that holds Logical button 1: either control's
+    /// switch-off lets go (06 S193, D-06-HOLDER). Fails on the old code: the hold was by the start
+    /// of the control that switched it on, so the other control's release found no hold and the
+    /// Logical button stayed pressed.
+    #[test]
+    fn two_controls_on_one_smart_toggle_let_go_of_the_logical_button() {
+        let toggle = action(
+            "t",
+            "smart-toggle",
+            &format!(
+                "{}{}{}",
+                prop("float", "delay", "5.0"),
+                prop("activation-mode", "activation-mode", "disallowed"),
+                connects("t", "out", &["a1"])
+            ),
+        );
+        let all = vec![
+            to_ld("a1", "button", 1, &inverted(false)),
+            probe("v1", 1, "both"),
+            root("s1", &["t"]),
+            root("s2", &["t"]),
+            root("l1", &["v1"]),
+            toggle,
+        ];
+        let p = profile(
+            &[
+                (STICK, "button", "1", "s1"),
+                (STICK, "button", "2", "s2"),
+                (LD, "button", "1", "l1"),
+            ],
+            &all,
+        );
+        for (on_with, off_with) in [(1, 2), (2, 1)] {
+            let (mut w, rec) = wiring(
+                &p,
+                &factory(&[register, crate::smart_toggle::register]),
+                logical(),
+            );
+            w.process_event(button(STICK, on_with, true));
+            w.process_event(button(STICK, on_with, false));
+            assert!(ld_on(&w), "{on_with} switched it on");
+            writes(&rec);
+            w.process_event(button(STICK, off_with, true));
+            w.process_event(button(STICK, off_with, false));
+            assert!(!ld_on(&w), "{off_with} switched it off: nobody holds it");
+            assert_eq!(writes(&rec), [VJoyWrite::Button(1, false)]);
+        }
+    }
+
     /// The releases after a mode change still end their own hold (06 S38): none gets stuck.
     #[test]
     fn a_hold_ends_with_its_release_after_a_mode_change() {

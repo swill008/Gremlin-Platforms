@@ -447,27 +447,11 @@ mod tests {
         );
     }
 
-    /// The reason records of [`TAPPED`] (each event's, 06 S196), for the live view's tests.
-    struct TapRecords(std::sync::Mutex<Vec<gremlin_core::wiring::PathRecord>>);
-
     /// The stick of the tap test, so the tests running beside it add none of its records.
     const TAPPED: &str = "7e570016-0107-4e57-8e57-000000000107";
 
-    impl gremlin_core::wiring::RunObserver for TapRecords {
-        fn path(&self, record: &gremlin_core::wiring::PathRecord) {
-            if record
-                .device
-                .trim_matches(['{', '}'])
-                .eq_ignore_ascii_case(TAPPED)
-            {
-                gremlin_core::sync::lock(&self.0).push(record.clone());
-            }
-        }
-
-        fn wants_path(&self) -> bool {
-            true
-        }
-    }
+    /// The stick of the Tempo pulse test (its own, so the two tests' records never mix).
+    const PULSED: &str = "7e570016-0107-4e57-8e57-000000000108";
 
     /// Each record's boxes (in run order) with the points they sent on, and its outputs.
     fn tap_steps(
@@ -499,22 +483,10 @@ mod tests {
         use gremlin_core::output::{Outputs, VJoyWrite, Write};
         use gremlin_core::wiring::{observers, RunObserver, Wiring};
         use std::sync::{Arc, Mutex};
-        let map = crate::testkit::action(
-            "v5",
-            "map-to-vjoy",
-            &[
-                crate::testkit::prop("int", "vjoy-device-id", "1"),
-                crate::testkit::prop("int", "vjoy-input-id", "5"),
-                crate::testkit::prop("input_type", "vjoy-input-type", "button"),
-                crate::testkit::prop("bool", "button-inverted", "False"),
-                crate::testkit::prop("activation-mode", "activation-mode", "both"),
-            ]
-            .concat(),
-        );
         let p = profile_on(
             &[(TAPPED, 3, "Default", "r")],
             &[
-                map,
+                map_vjoy("v5", 5),
                 tempo_box("t", "press", "0.3", &["s"], &[]),
                 action(
                     "s",
@@ -526,8 +498,7 @@ mod tests {
             ],
             ONE_MODE,
         );
-        let mut f = factory();
-        crate::map_to_vjoy::register(&mut f);
+        let f = factory();
         let mut w = Wiring::build(&p, &f).unwrap();
         let (outputs, rec) = Outputs::recording();
         w.set_outputs(outputs);
@@ -540,7 +511,7 @@ mod tests {
                 InputValue::Button(pressed),
             )
         };
-        let watch = Arc::new(TapRecords(Mutex::default()));
+        let watch = Arc::new(DeviceRecords(Mutex::default(), TAPPED));
         let id = observers().add(Arc::clone(&watch) as Arc<dyn RunObserver>);
         let mut taps = Vec::new();
         for _ in 0..2 {
@@ -585,13 +556,15 @@ mod tests {
 
     /// 16 S11: two controls feed one Smart Toggle: a press of either flips the same toggle. Two
     /// copies (one a place, as before) would each toggle on, and the second control would never
-    /// let go.
+    /// let go. With the real Map to vJoy (06 S191, D-06-HOLDER): the toggle holds the button, so
+    /// the switch-off from the other control lets go (it held by the start of the control that
+    /// switched on, so the release through the other start found no hold: button stuck on).
     #[test]
     fn two_controls_flip_one_smart_toggle() {
         let p = profile(
             &[(1, "Default", "r1"), (2, "Default", "r2")],
             &[
-                vjoy("v1", 1),
+                map_vjoy("v1", 1),
                 action(
                     "s",
                     "smart-toggle",
@@ -612,5 +585,51 @@ mod tests {
         assert_eq!(g.buttons(), [1]);
         g.tap(1);
         assert_eq!(g.buttons(), NONE);
+    }
+
+    /// 06 S196, D-06-TIMER-RECORD: Button 3 -> Tempo (on release) -> Smart Toggle -> Map to vJoy
+    /// button 5, tapped twice. The off tap's pulse press meets the latched toggle and sends
+    /// nothing on; the vJoy release comes from the pulse's release 50 ms later, sent from a Run
+    /// timer. That later send is a record of its own (as a Wait's is), starting with the Tempo
+    /// box, and it names the output. Fails on the old code: only a Wait box's timer send made a
+    /// record, so the release reached Map to vJoy with no record and the last record had no output.
+    #[test]
+    fn a_tempo_pulse_that_switches_the_toggle_off_records_its_output() {
+        use gremlin_core::wiring::{observers, RunObserver};
+        use std::sync::{Arc, Mutex};
+        let p = profile_on(
+            &[(PULSED, 3, "Default", "r")],
+            &[
+                map_vjoy("v5", 5),
+                tempo_box("t", "release", "0.3", &["s"], &[]),
+                action(
+                    "s",
+                    "smart-toggle",
+                    &[("delay", "0.5")],
+                    &connects("out", &["v5"]),
+                ),
+                start("r", &["t"]),
+            ],
+            ONE_MODE,
+        );
+        let mut run = Run::new(&p).on(PULSED);
+        let watch = Arc::new(DeviceRecords(Mutex::default(), PULSED));
+        let id = observers().add(Arc::clone(&watch) as Arc<dyn RunObserver>);
+        for _ in 0..2 {
+            run.press(3);
+            run.step(100);
+            run.release(3);
+            run.step(100);
+            run.step(10);
+        }
+        observers().remove(id);
+        assert_eq!(run.buttons(), NONE, "the second tap switched it off");
+        let records = gremlin_core::sync::lock(&watch.0).clone();
+        let last = records.last().expect("records were made");
+        assert_eq!(last.outputs, ["vJoy 1 button 5"], "{last:?}");
+        let first = &last.steps[0];
+        assert_eq!(first.box_id, "t");
+        assert_eq!(first.came_in_on, None, "a later send has no connection in");
+        assert_eq!(last.round, None);
     }
 }

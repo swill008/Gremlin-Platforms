@@ -32,6 +32,7 @@ impl Dispatch {
             return Some(Walk {
                 start: Some(start),
                 only: None,
+                holder: None,
             });
         }
         let paused = &self.callbacks[start].paused_path;
@@ -41,6 +42,7 @@ impl Dispatch {
             return runs.then(|| Walk {
                 start: Some(start),
                 only: None,
+                holder: None,
             });
         }
         let held = is_end_value(event.value, false)
@@ -54,6 +56,7 @@ impl Dispatch {
         Some(Walk {
             start: Some(start),
             only: Some(only),
+            holder: None,
         })
     }
 
