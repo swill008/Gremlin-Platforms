@@ -264,6 +264,27 @@ pub(crate) struct FakeSide {
     links: Vec<Value>,
 }
 
+// TEMP (TMP-1244): removed at GP item 1 (when the page fake holds a real v17 Profile and runs the real core list).
+impl FakeSide {
+    /// The side without what is in `mode`: its inputs and its links there.
+    fn without_mode(&self, mode: &str) -> Self {
+        Self {
+            inputs: self
+                .inputs
+                .iter()
+                .filter(|i| i.mode != mode)
+                .cloned()
+                .collect(),
+            links: self
+                .links
+                .iter()
+                .filter(|l| l["mode"] != mode)
+                .cloned()
+                .collect(),
+        }
+    }
+}
+
 pub(crate) struct FakeStep {
     pub(crate) label: String,
     pub(crate) place: StepPlace,
@@ -297,6 +318,37 @@ pub(crate) struct FakeUndo {
 }
 
 impl FakeUndo {
+    /// After `mode` was deleted, as the one list does it (16 S91; core `forget_mode_steps`) at
+    /// the fake's grain (its steps hold whole inputs and links, no boxes): a step's page part
+    /// goes when it names the mode, its profile part loses the inputs and links in the mode
+    /// and goes when nothing else of it changed, and a step left with no part goes. When the
+    /// newest Redo step goes, "Undone: …" no longer names it.
+    // TEMP (TMP-1244): removed at GP item 1 (when the page fake holds a real v17 Profile and runs the real core list).
+    fn forget_mode(&mut self, mode: &str) {
+        let without = |mut step: FakeStep| {
+            step.page = step.page.filter(|p| !p.modes.iter().any(|m| m == mode));
+            step.profile = step.profile.and_then(|(before, after)| {
+                let (before, after) = (before.without_mode(mode), after.without_mode(mode));
+                (before != after).then_some((before, after))
+            });
+            (step.page.is_some() || step.profile.is_some()).then_some(step)
+        };
+        let newest_redo = self.redo.len();
+        self.undo = std::mem::take(&mut self.undo)
+            .into_iter()
+            .filter_map(without)
+            .collect();
+        let mut redo = Vec::new();
+        for (at, step) in std::mem::take(&mut self.redo).into_iter().enumerate() {
+            match without(step) {
+                Some(step) => redo.push(step),
+                None if at + 1 == newest_redo => self.just_undid = false,
+                None => {}
+            }
+        }
+        self.redo = redo;
+    }
+
     fn push(&mut self, step: FakeStep) {
         self.redo.clear();
         self.undo.push(step);
@@ -1027,6 +1079,16 @@ impl ProfileAccess for FakePage {
 }
 
 impl FakePage {
+    /// A mode deleted in the profile, as the program's profile model deletes it before the
+    /// pages hear of it (core `ProfileModel::delete_mode`): the mode, its inputs and its
+    /// Logical Device links go, and the one list forgets what of its steps names the mode.
+    pub(crate) fn delete_mode(&mut self, mode: &str) {
+        self.modes.retain(|m| m != mode);
+        self.inputs.retain(|i| i.mode != mode);
+        self.links.retain(|l| l["mode"] != mode);
+        self.undo.forget_mode(mode);
+    }
+
     /// The program's wiring when this fake answers a real backend's profile questions (B1): the
     /// list plays a page step through the place's backend restore, which the program keeps on
     /// the profile questions before it installs the backend (app `layout_pages/install.rs`,
