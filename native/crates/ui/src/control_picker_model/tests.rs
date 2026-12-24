@@ -12,6 +12,7 @@ use serde_json::{json, Value};
 
 use gremlin_core::action_write::read_int;
 use gremlin_core::event::InputType;
+use gremlin_core::flow::FlowGraph;
 
 use crate::action_editor_backend::fields::set_property;
 use crate::action_editor_backend::rest_world::{IdFields, Identifiers, PickerFacts};
@@ -67,22 +68,25 @@ fn open() -> (Arc<RustEditorBackend>, Arc<FakePort>, String, Handle) {
     });
     let editors = Arc::new(RustEditorBackend::new(port.clone(), world));
     map_to_logical_device::register(&editors, Arc::new(Ids));
-    // The first Map to Logical Device box of the golden profile, over a draft of its settings.
+    // The first Map to Logical Device box a start reaches (the flow graph's walk), set to
+    // button 2, then a draft of it.
     let action = with_open(&*port, |m| {
-        m.library()
-            .iter()
-            .find(|a| a.attribute("type") == Some("map-to-logical-device"))
-            .and_then(|a| a.attribute("id").map(str::to_owned))
+        let graph = FlowGraph::of(m.document());
+        let starts: Vec<String> = graph.starts().iter().map(|s| s.start.clone()).collect();
+        let from: Vec<&str> = starts.iter().map(String::as_str).collect();
+        graph.reach(&from).into_iter().find(|id| {
+            m.action(id)
+                .is_some_and(|a| a.attribute("type") == Some("map-to-logical-device"))
+        })
     })
     .flatten()
-    .expect("no Map to Logical Device action in the golden profile");
+    .expect("no Map to Logical Device box is reached from a start in the golden profile");
     let draft = with_open(&*port, |m| {
-        let draft = m.open_box_draft(&action).expect("a draft");
-        let mut settings = m.draft_settings(draft).cloned().expect("its settings");
-        set_property(&mut settings, "logical-input-type", "input_type", "button");
-        set_property(&mut settings, "logical-input-id", "int", "2");
-        m.set_draft_settings(draft, settings);
-        draft
+        m.edit_action(&action, |a| {
+            set_property(a, "logical-input-type", "input_type", "button");
+            set_property(a, "logical-input-id", "int", "2");
+        });
+        m.open_box_draft(&action).expect("a draft")
     })
     .unwrap();
     let handle = editors.open_box_editor(draft).expect("the editor");
@@ -185,13 +189,23 @@ fn the_picker_works_in_qml_off_screen() {
          label=Button 2 ; changes=1"
     );
     // `pick(0)` (button 1) went through the identifier's rule: the action drives button 1.
-    let settings = editors
-        .on_editor(handle, |cx| cx.settings())
-        .unwrap()
-        .expect("the draft's settings");
-    assert_eq!(
-        read_int(&settings, "logical-input-id").and_then(|i| i.as_i64()),
-        Some(1)
-    );
-    let _ = (port, action);
+    let draft = editors
+        .record(handle)
+        .and_then(|r| r.draft())
+        .expect("the editor's draft");
+    let held = with_open(&*port, |m| {
+        m.draft_settings(draft)
+            .and_then(|a| read_int(a, "logical-input-id"))
+            .and_then(|i| i.as_i64())
+    })
+    .flatten();
+    assert_eq!(held, Some(1));
+    // The box itself still says button 2 until OK (05 S21).
+    let live = with_open(&*port, |m| {
+        m.action(&action)
+            .and_then(|a| read_int(a, "logical-input-id"))
+            .and_then(|i| i.as_i64())
+    })
+    .flatten();
+    assert_eq!(live, Some(2));
 }
