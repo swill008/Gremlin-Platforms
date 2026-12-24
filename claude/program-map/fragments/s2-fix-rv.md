@@ -29,3 +29,19 @@ section: 10
 page: 16
 section: 11
 - S2 review fixes, cut part (`s2/fix-cut`; findings/s2-fix-rv.md): S180, S191 (open end 1's stick through the one rule `flow::is_stick`; a vJoy is no stick) [test: rs:core::action_library::cut::tests::a_vjoy_control_is_no_stick]; S180, S191 (end 1 from an unselected box: the one stick that reaches it, else none) [test: rs:core::action_library::cut::tests::open_end_one_from_an_unselected_box_takes_the_one_stick_that_reaches_it]; S180, S184 (the cut brings each named OSC input's row) [test: rs:core::action_library::cut::tests::the_cut_brings_the_row_of_each_osc_input_its_boxes_name].
+
+page: 16
+section: 10
+- **S2RV-N7A** (open, 2026-12-24; review s2 nit 7 a; D-EDIT; S198): `make_modes_for_insert` records the modes it makes only inside a capture (`profile_model/flow_insert.rs`); nothing stops a caller running it outside the insert's step, and then Undo leaves the modes. A debug assert or one combined entry point would hold it.
+
+page: 16
+section: 10
+- **S2RV-N7B** (open, 2026-12-24; review s2 nit 7 b; D-EDIT, main sent it there; S195): the plan offers an in-use vJoy its own number in `choices`, and `qml/LibraryBefore.qml:130,165` appends `name` again and labels it "(not on this PC)", so both entries read "vJoy 1 (not on this PC)"; its line "<name> isn't on this PC, and N actions send to it." is wrong for a here-and-in-use vJoy too. QML, not built on the box.
+
+page: 16
+section: 10
+- **S2RV-N7C** (open, 2026-12-24; review s2 nit 7 c; D-EDIT; 09 S200): created OSC targets keep the source profile's target id (`plan_lines::plan_osc_targets`, as the Device Pack does; contract D said "a new id"); D-EDIT must not remap them.
+
+page: 16
+section: 11
+- S2 review fixes, insert part (`s2/fix-d`; findings/s2-fix-rv.md): S191, S194 (a drop on a Keyboard, Logical Device, OSC or vJoy control leaves the stick ids alone; `ProfileModel::drop_stick` over `flow::is_stick`) [test: rs:core::profile_model::tests_flow_insert::a_drop_on_a_keyboard_logical_device_osc_or_vjoy_control_leaves_the_stick_ids_alone, rs:core::flow_insert::tests::plan::on_a_keyboard_logical_device_osc_or_vjoy_control_the_flows_own_stick_stays_listed]; S196, S197, 04 S40 (tested modes match case-blind; an insert never makes a mode the profile has in other capitals) [test: rs:core::flow_insert::tests::plan::a_tested_mode_that_differs_only_in_capitals_is_the_profiles_own, rs:core::profile_model::tests_flow_insert::an_insert_never_makes_a_mode_that_differs_only_in_capitals]; S197, 09 S200 (a missing OSC input comes with the flow file's row) [test: rs:core::flow_insert::tests::plan::a_missing_osc_input_comes_with_the_flow_files_row].
