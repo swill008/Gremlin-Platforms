@@ -63,7 +63,6 @@ TestCase {
                 property string refuse: ""
                 property string insertRefuse: ""
                 property var checks: []
-                property var titles: []
                 signal found()
                 function checkConnection(from, point, to) {
                     checks.push([from, point, to])
@@ -74,10 +73,6 @@ TestCase {
                 property string setupRefuse: ""
                 function checkFromSetup(device, control, target) { return setupRefuse }
                 function connectionMoveReason(c, earlier) { return "" }
-                function laneTitle(mode, shown) {
-                    titles.push([mode, shown])
-                    return "Mode " + mode + " · " + shown + " shown"
-                }
                 // What insertMenu answers (OfferedKinds JSON).
                 property string kinds: "{\"quick\":[],\"groups\":[]}"
                 function insertMenu(box, point) { return kinds }
@@ -112,36 +107,35 @@ TestCase {
     function smallChart() {
         return JSON.stringify({
             layout: layout,
-            size: { w: 1200, h: 520 },
+            bounds: { x: 0, y: 0, w: 1200, h: 520 },
             lanes: [
-                { mode: "Default", title: "Mode Default", active: true, total: 1, top: 0, height: 400,
-                  rest_top: 300,
+                { mode: "Default", title: "Mode Default", active: true, rect: { x: 0, y: 0, w: 1200, h: 400 },
                   bindings: [{ start: "s1", n: 0, placed: false,
                                control: { device: "dev", device_name: "T.16000M", control: "button 3",
                                           label: "Button 3" },
-                               place: { x: 24, y: 40 }, origin: { x: 0, y: 0 },
+                               place: { x: 24, y: 40 },
                                gates: { mode: { text: "Mode: Default · active", state: "active" },
                                         claim: { text: "claimed: T.16000M", state: "active" }, pause: false },
                                gate_places: { mode: { x: 224, y: 40 }, claim: { x: 424, y: 40 } } }] },
-                { mode: "Combat", title: "Mode Combat · inherits from Default", active: false, total: 0,
-                  top: 400, height: 120, rest_top: 440, inherited_top: 440,
+                { mode: "Combat", title: "Mode Combat · inherits from Default", active: false,
+                  rect: { x: 0, y: 400, w: 1200, h: 120 },
                   inherited: { text: "Button 3 · inherited from Default", sub: "they run Default's paths above",
-                               id: "inherited/Combat", place: { x: 24, y: 440 }, origin: { x: 0, y: 440 } },
+                               id: "inherited/Combat", place: { x: 24, y: 440 } },
                   bindings: [] }
             ],
             boxes: [
                 { id: "b1", kind: "tempo", name: "Tempo", line: "short 300 ms", lane: 0, binding: "s1",
-                  place: { x: 624, y: 40 }, origin: { x: 0, y: 0 }, placed: false, keeps_running_while_paused: false,
+                  place: { x: 624, y: 40 }, placed: false, keeps_running_while_paused: false,
                   points: [{ name: "short", label: "short", number_shown: true },
                            { name: "long", label: "long", number_shown: false }] },
                 { id: "b2", kind: "smart-toggle", name: "Smart Toggle", line: "one memory", lane: 0,
-                  place: { x: 824, y: 40 }, origin: { x: 0, y: 20 }, placed: false, keeps_running_while_paused: false,
+                  place: { x: 824, y: 40 }, placed: false, keeps_running_while_paused: false,
                   points: [{ name: "out", label: "out", number_shown: false }] },
                 { id: "b3", kind: "map-to-vjoy", name: "Map to vJoy", line: "vJoy 1 · Button 5", lane: 0,
-                  place: { x: 824, y: 140 }, origin: { x: 0, y: 20 }, placed: false, keeps_running_while_paused: false,
+                  place: { x: 824, y: 140 }, placed: false, keeps_running_while_paused: false,
                   points: [] },
                 { id: "b4", kind: "wait", name: "Wait", line: "200 ms", lane: 0,
-                  place: { x: 1024, y: 140 }, origin: { x: 0, y: 0 }, placed: false, keeps_running_while_paused: false,
+                  place: { x: 1024, y: 140 }, placed: false, keeps_running_while_paused: false,
                   points: [{ name: "out", label: "", number_shown: false }] }
             ],
             connections: [
@@ -170,9 +164,9 @@ TestCase {
                          keeps_running_while_paused: false })
         }
         return JSON.stringify({
-            layout: layout, size: { w: 800, h: 40 + 80 * 500 },
-            lanes: [{ mode: "Default", title: "Mode Default", active: true, total: 500, top: 0,
-                      height: 40 + 80 * 500, rest_top: 40 + 80 * 500, bindings: bindings }],
+            layout: layout, bounds: { x: 0, y: 0, w: 800, h: 40 + 80 * 500 },
+            lanes: [{ mode: "Default", title: "Mode Default", active: true,
+                      rect: { x: 0, y: 0, w: 800, h: 40 + 80 * 500 }, bindings: bindings }],
             boxes: boxes, connections: []
         })
     }
@@ -339,8 +333,9 @@ TestCase {
 
     // ---- selecting and moving (16 S82, S96) -----------------------------------
 
-    // One call for the grabbed box, in saved units (drawn place less its
-    // `origin`, user question 16 a); Rust moves the rest of the selection.
+    // One call for the grabbed box, at its world point (its drawn place as it
+    // is, D-16-WORLD-CANVAS); Rust moves the rest of the selection. Fails on the
+    // old code: it sent the drawn place less the box's `origin` (its band's top).
     function test_a_move_of_selected_boxes_is_one_call_on_release() {
         win.ed.selectionJson = JSON.stringify({ boxes: ["b2", "b3"], connections: [] })
         var m = mouse()
@@ -353,7 +348,7 @@ TestCase {
         mouseRelease(m, 910, 70)
         var moves = callsOf("box.move")
         compare(moves.length, 1)
-        compare(moves[0].args, { box: "b2", x: 854, y: 40 })
+        compare(moves[0].args, { box: "b2", x: 854, y: 60 })
         compare(callsOf("select.box").length, 0)
     }
 
@@ -384,8 +379,9 @@ TestCase {
 
     // D-16-MOVE-ANY (16 S72, S74, S96): a gate and a lane's inherited chip take a
     // click selection and a drag moves them, one box.move on release in saved
-    // units (a gate's from its control's box, the chip's from its row). Fails
-    // on the old code: a press on a gate or a chip ran nothing.
+    // units (a gate's from its control's box, the chip's its world point,
+    // D-16-WORLD-CANVAS). Fails on the old code: a press on a gate or a chip ran
+    // nothing; then the chip's place was sent from its row's top.
     function test_a_gate_takes_a_click_selection_and_a_drag_moves_it() {
         mouseClick(mouse(), 300, 68)
         var picks = callsOf("select.box")
@@ -411,7 +407,7 @@ TestCase {
         dragPath(p.x, p.y, p.x + 40, p.y + 12, true)
         var moves = callsOf("box.move")
         compare(moves.length, 1)
-        compare(moves[0].args, { box: "inherited/Combat", x: 64, y: 12 })
+        compare(moves[0].args, { box: "inherited/Combat", x: 64, y: 452 })
     }
 
     // ---- zoom and lanes (16 S102-S104) -----------------------------------------
@@ -555,7 +551,6 @@ TestCase {
         compare(find("flowLaneTitle", find("flowLane:Default")).text, "Mode Default")
         win.ed.chartJson = bigChart()
         compare(find("flowLaneTitle", find("flowLane:Default")).text, "Mode Default")
-        compare(win.ed.titles.length, 0)
         compare(find("flowLaneScroll"), null)
         compare(win.canvas.scrollOf, undefined)
         compare(win.canvas.setLaneScroll, undefined)

@@ -1,0 +1,39 @@
+page: 16
+section: 2
+- `core/flow_layout.rs` `Bands::of`, `core/flow_layout/arrange.rs` `row_step`, `height_of`, `cells_of`, `box_rect`, `Taken::of` (branch pf9/t9world, the merge of pf9/world into trial 9; 16 S99, S324; D-16-WORLD-CANVAS): the world plane with Stage 2's box heights: `Bands::of` takes the heights, a band's rows step by its tallest box plus the gap (a cell is one row step tall), a placed box or control box covers its own height on the world plane (a gate and a free control box `BOX.h`); `Laid::saved_place` of a box is its drawn point less the paused Pause-column shift (`shift_x`, 16 S75); the cells grid (`take`, `free`, `first_free`, `Cover`, `gate_cover`) deleted.
+
+page: 16
+section: 2
+- `ui/flow_editor_window/chart.rs` (branch pf9/t9world; 16 S75, S104; D-16-WORLD-CANVAS): the chart JSON is WORLD-CORE's shape (`bounds`, band `rect`) with Stage 2's lane `central`, binding `through` and box `lines`, `values`, `h`; `bounds` take the gates drawn once and the Pause gates; a box drawn one column right while paused carries `origin {x, y}` (that offset, `BoxParts::shift`) and no other item has an `origin`; `chart::lay_out` and `chart::build` are the tests' only (`cfg(test)`); `ui/binding_pages/control_layout/hover.rs` `PictureSource` lays out in its bands made once with no heights (a picture shows no value lines).
+
+page: 16
+section: 2
+- `ui/action_library_window/how_it_flows.rs` `FIRST_BOX_Y` (branch pf9/t9world; 16 S163; D-16-WORLD-CANVAS): a saved place is a world point, so How it flows puts the saved shape's top on its one lane's first row (`LANE_HEAD`), beside its open ends.
+
+page: 16
+section: 2
+- `qml/flow_cull.js` (`parse`, `boundsRight`, `boundsBottom`, `laneFrames`, `nodes`, `chipOf`, `chartRight`), `qml/flow_drag.js` (`finishMove`), `qml/FlowCanvas.qml` (`stackHeight`, `zoomFit`, `_widthAt`, `_spanW`), `qml/flow_world.js` (`bandRect`), `qml/FlowLane.qml` (branch pf9/t9world, WORLD-VIEW-QML; 16 S96, S104, S338; D-16-WORLD-CANVAS): the canvas reads the world JSON: the world's extent, Zoom to Fit and the scroll range from `bounds`, each band's frame and rectangle from its `rect`, a move sends a box's or an inherited chip's drawn point as it is, a gate's less its control box's and a box drawn off its place while paused less its `origin`; `Cull.stackHeight` deleted (the bounds' bottom), `bandRect`'s lane-top fallback deleted.
+
+page: 16
+section: 10
+- **WORLD-VIEW-QML** (closed 2026-12-24 by pf9/t9world, the merge of pf9/world into trial 9; D-16-WORLD-CANVAS): the QML canvas reads `bounds`, band `rect` and world points (see section 2); the Qt Quick tests feed the new shape.
+
+page: 16
+section: 10
+- **WORLD-ABOVE-ORIGIN** (open, 2026-12-24, pf9/t9world; 16 S338): an item moved left of or above the world's origin (a negative place: `bounds` `x` or `y` below 0) is outside the canvas's scrollable content, which starts at the origin (`qml/FlowCanvas.qml` maps a content place to the world place times the zoom); it can't be scrolled to or dragged back. Nothing clamps a move to the origin. To fix with the world view: offset the content by the bounds' top left.
+
+page: 16
+section: 10
+- **TIDY-HEIGHTS** (open, 2026-12-24, pf9/t9world; 16 S100, S324): the editor's Tidy (`edits.rs` `tidy`) lays out with every box `BOX.h` high (no heights), while the chart's bands and the boxes with no place use each box's height, so after Tidy a band's rows with a taller box are spaced by `ROW`, not by its tallest box. Was so on the base too (Stage 2); the heights come from `lines_of_boxes`, which needs the chart's facts.
+
+page: 16
+section: 10
+- **PAUSED-ORIGIN** (open, 2026-12-24, pf9/t9world; 13 S125, 16 S75; a question for the user, with 13 S125's open origin question): with world points no item carries an `origin` (WORLD-CORE), but Stage 2 draws every action box one column right while paused and the canvas must send its place, so a box drawn off its place while paused keeps an `origin {x: COLUMN, y: 0}` (its drawn offset) and only then; the alternative is a field of another name, or Rust taking the drawn point for a move.
+
+page: 16
+section: 11
+- `native/crates/core/src/flow_layout/tests.rs` (branch pf9/t9world; 16 S96, S100, S324): `saved_places_and_tidy_keep_their_rule` reads world points (the saved place beside a taller box is the drawn point; Tidy's row gap measured from the box above); `native/crates/ui/src/action_library_window/tests/how_it_flows.rs` `saved_places_keep_their_shape_and_others_are_laid_out` also asserts the open end sits on its placed box's row (16 S163; fails on the merge without `FIRST_BOX_Y`).
+
+page: 16
+section: 11
+- `test/qml/gremlin_style/tst_flow_canvas.qml`, `tst_flow_canvas_view.qml`, `tst_flow_central_gates.qml`, `tst_flow_chart_marks.qml`, `tst_flow_connection_value.qml`, `tst_flow_lane_words.qml` (branch pf9/t9world, WORLD-VIEW-QML; 16 S96, S104, S338; D-16-WORLD-CANVAS): the charts are fed in the world shape (`bounds`, band `rect`, no `size`, `total`, `top`, `height`, `rest_top`, `inherited_top`, no `origin` but a paused box's, no `laneTitle` read on the stand-in editor); `test_a_move_of_selected_boxes_is_one_call_on_release` now sends the box's drawn point ({b2, 854, 60}; it was the drawn place less the band-top origin, 40) and `test_the_inherited_chip_takes_a_click_selection_and_a_drag_moves_it` the chip's world point ({64, 452}; it was from its row's top, 12).

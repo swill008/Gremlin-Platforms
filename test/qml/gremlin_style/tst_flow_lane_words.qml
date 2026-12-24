@@ -5,8 +5,8 @@
 // found frame's edges, the live words of a box or gate, a Pause gate and a
 // loop's line, uprights and caption drawn over one another (16 S75, S79, S105,
 // S108, S109), or cut at the chart's right edge. The charts are as the program
-// sends them: chart_json's size is its last box's right edge (chart.rs
-// size_json), a binding's "not run: ..." words are its Mode gate's
+// sends them: chart_json's bounds end at its last box's right edge (chart.rs
+// bounds_of), a binding's "not run: ..." words are its Mode gate's
 // (lights.rs). The live-view cases run at 100%, 60% and 35% zoom, with the
 // runner's font and with a larger one, as Segoe UI's lines are taller; words
 // are measured as painted (contentWidth, contentHeight), not by their items.
@@ -54,7 +54,6 @@ TestCase {
                 signal found()
                 function checkConnection(from, point, to) { return "" }
                 function checkInsert(name, onto) { return "" }
-                function laneTitle(mode, shown) { return "Mode " + mode + " · " + shown + " shown" }
                 function insertMenu(box, point) { return "{\"quick\":[],\"groups\":[]}" }
                 function pressFound(device, control) {}
             }
@@ -83,7 +82,7 @@ TestCase {
         return { start: start, n: 0, placed: false,
                  control: { device: "dev", device_name: "T.16000M", control: control,
                             label: control.charAt(0).toUpperCase() + control.slice(1) },
-                 place: { x: 24, y: top }, origin: { x: 0, y: 0 },
+                 place: { x: 24, y: top },
                  gates: { mode: { text: "active", state: "active" },
                           claim: { text: "claimed: T.16000M", state: "active" } },
                  gate_places: { mode: { x: 224, y: top }, claim: { x: 424, y: top } } }
@@ -101,23 +100,23 @@ TestCase {
 
     function pausedChart() {
         return JSON.stringify({
-            layout: layout, size: { w: 1000, h: 200 },
-            lanes: [{ mode: "Default", title: "Mode Default", active: true, total: 1, top: 0, height: 160,
-                      rest_top: 140, bindings: [pausedBinding("sP", "button 5", 40)] }],
+            layout: layout, bounds: { x: 0, y: 0, w: 1000, h: 200 },
+            lanes: [{ mode: "Default", title: "Mode Default", active: true, rect: { x: 0, y: 0, w: 1000, h: 160 },
+                      bindings: [pausedBinding("sP", "button 5", 40)] }],
             boxes: [], connections: []
         })
     }
 
     function box(id, kind, name, start, x, y, points) {
         return { id: id, kind: kind, name: name, line: "", lane: 0, binding: start,
-                 place: { x: x, y: y }, origin: { x: 0, y: 0 }, placed: false,
+                 place: { x: x, y: y }, placed: false,
                  keeps_running_while_paused: false, points: points }
     }
 
     // flow_layout's row pitch (ROW: the box height and the band under a row).
     readonly property int row: layout.box.h + Cull.UNDER_ROW
 
-    // chart_json's width as chart.rs size_json gives it: the right edge of the
+    // chart_json's width as chart.rs bounds_of gives it: the right edge of the
     // rightmost control's box, gate or box.
     function widthOf(bindings, boxes) {
         var w = 0
@@ -156,9 +155,9 @@ TestCase {
         }
         var bindings = [binding("sB", "button 1", 40), binding("sA", "button 3", top2)]
         return JSON.stringify({
-            layout: layout, size: { w: widthOf(bindings, boxes), h: top2 + row + 16 },
-            lanes: [{ mode: "Default", title: "Mode Default", active: true, total: 2, top: 0,
-                      height: top2 + row + 16, rest_top: top2 + row, bindings: bindings }],
+            layout: layout, bounds: { x: 0, y: 0, w: widthOf(bindings, boxes), h: top2 + row + 16 },
+            lanes: [{ mode: "Default", title: "Mode Default", active: true,
+                      rect: { x: 0, y: 0, w: widthOf(bindings, boxes), h: top2 + row + 16 }, bindings: bindings }],
             boxes: boxes,
             connections: connections
         })
@@ -176,9 +175,9 @@ TestCase {
         var boxes = [box("c", "condition", "Condition", "sA", 624, 40, out),
                      box("m", "map-to-vjoy", "Map to vJoy", "sA", 824, 40, [])]
         return JSON.stringify({
-            layout: layout, size: { w: widthOf([b], boxes), h: 40 + row + 16 },
-            lanes: [{ mode: "Default", title: "Mode Default", active: true, total: 1, top: 0,
-                      height: 40 + row + 16, rest_top: 40 + row, bindings: [b] }],
+            layout: layout, bounds: { x: 0, y: 0, w: widthOf([b], boxes), h: 40 + row + 16 },
+            lanes: [{ mode: "Default", title: "Mode Default", active: true,
+                      rect: { x: 0, y: 0, w: widthOf([b], boxes), h: 40 + row + 16 }, bindings: [b] }],
             boxes: boxes,
             connections: [{ id: "c1", from: "sA", point: "", to: "c", order: 0, loop_back: false },
                           { id: "c2", from: "c", point: "true", to: "m", order: 0, loop_back: false }]
@@ -191,15 +190,15 @@ TestCase {
     // chip's cases need no more room under a row than that.
     function inheritedChart() {
         return JSON.stringify({
-            layout: layout, size: { w: 784, h: 376 },
+            layout: layout, bounds: { x: 0, y: 0, w: 784, h: 376 },
             lanes: [
-                { mode: "Default", parent: "", title: "Mode Default", active: true, total: 1, top: 0,
-                  height: 136, rest_top: 120, bindings: [binding("s0", "button 1", 40)] },
+                { mode: "Default", parent: "", title: "Mode Default", active: true,
+                  rect: { x: 0, y: 0, w: 784, h: 136 }, bindings: [binding("s0", "button 1", 40)] },
                 { mode: "Combat", parent: "Default", title: "Mode Combat · inherits from Default",
-                  active: false, total: 1, top: 160, height: 216, rest_top: 360, inherited_top: 200,
+                  active: false, rect: { x: 0, y: 160, w: 784, h: 216 },
                   inherited: { text: "Button 1, Button 2, X Axis · inherited from Default",
                                sub: "they run Default's paths above",
-                               id: "inherited/Combat", place: { x: 24, y: 200 }, origin: { x: 0, y: 200 } },
+                               id: "inherited/Combat", place: { x: 24, y: 200 } },
                   bindings: [binding("s1", "button 40", 280)] }
             ],
             boxes: [], connections: []
@@ -568,7 +567,7 @@ TestCase {
         atEveryZoomAndFont(function(where) {
             verify(find("flowBoxNoteFrame", find("flowBox:w")).visible, where)
             var loop = find("flowConnection:loop")
-            verify(loop.pts[1].x > JSON.parse(win.ed.chartJson).size.w, where + ": the upright at "
+            verify(loop.pts[1].x > JSON.parse(win.ed.chartJson).bounds.w, where + ": the upright at "
                    + loop.pts[1].x + " is not past the chart's last box")
             insideTheChart(where)
             noOverlappingLabels(where)
@@ -597,13 +596,13 @@ TestCase {
             win.ed.running = true
             win.ed.lightsJson = oneControl({ event: "press", at_ms: 1, boxes: [{ id: one.box, stop: longStop }] })
             showFound(one.found)
-            verify(find("flowCanvasView").width < JSON.parse(one.json).size.w, "the view is narrower than the chart")
+            verify(find("flowCanvasView").width < JSON.parse(one.json).bounds.w, "the view is narrower than the chart")
             atEveryZoomAndFont(function(where) {
                 where = "chart " + c + ", " + where
                 var view = find("flowCanvasView")
                 var note = find("flowBoxNote", find("flowBox:" + one.box))
                 var words = paintedOf(note, find("flowCanvasWorld"))
-                verify(words.x + words.w > JSON.parse(one.json).size.w, where + ": the case is the check's: the words "
+                verify(words.x + words.w > JSON.parse(one.json).bounds.w, where + ": the case is the check's: the words "
                        + JSON.stringify(words) + " end inside the chart's last box")
                 insideTheChart(where)
                 // Scrolled to its right end, the view shows the words whole.

@@ -60,7 +60,6 @@ TestCase {
                 signal found()
                 function checkConnection(from, point, to) { return "" }
                 function checkInsert(name, onto) { return "" }
-                function laneTitle(mode, shown) { return "Mode " + mode + " · " + shown + " shown" }
                 function insertMenu(box, point) { return "{\"quick\":[],\"groups\":[]}" }
                 function pressFound(device, control) {}
             }
@@ -95,7 +94,7 @@ TestCase {
         return { start: "s" + lane + "_" + i, n: 0, placed: false,
                  control: { device: "dev", device_name: "T.16000M", control: control,
                             label: control.charAt(0).toUpperCase() + control.slice(1) },
-                 place: { x: 24, y: top }, origin: { x: 0, y: 0 },
+                 place: { x: 24, y: top },
                  gates: { mode: { text: lane === 0 ? "active" : "not active",
                                   state: lane === 0 ? "active" : "not active" },
                           claim: { text: "claimed: T.16000M", state: "active" }, pause: false },
@@ -115,7 +114,7 @@ TestCase {
             var b = binding(lane, i, top, control)
             var id = "x" + lane + "_" + i
             boxes.push({ id: id, kind: "map-to-vjoy", name: "Map to vJoy", line: "vJoy 1 · Button " + (i + 1),
-                         lane: lane, binding: b.start, place: { x: 624, y: top }, origin: { x: 0, y: 0 },
+                         lane: lane, binding: b.start, place: { x: 624, y: top },
                          placed: false, points: [], keeps_running_while_paused: false })
             connections.push({ id: "c" + id, from: b.start, point: "", to: id, order: 0, loop_back: false })
             return b
@@ -124,25 +123,25 @@ TestCase {
         for (var i = 0; i < n0; i++)
             first.push(add(0, i, 40 + 80 * i, "button " + (i + 1)))
         var h0 = 40 + 80 * n0 + 16
-        lanes.push({ mode: "Default", parent: "", title: "Mode Default", active: true, total: n0, top: 0,
-                     height: h0, rest_top: h0 - 16, bindings: first })
+        var w = wide ? 3160 : 784
+        lanes.push({ mode: "Default", parent: "", title: "Mode Default", active: true,
+                     rect: { x: 0, y: 0, w: w, h: h0 }, bindings: first })
         var top1 = h0 + 24
         var second = []
         for (var j = 0; j < n1; j++)
             second.push(add(1, j, top1 + 120 + 80 * j, j === 0 ? "button 40" : "button " + (101 + j)))
         var h1 = 120 + 80 * n1 + 16
         lanes.push({ mode: "Combat", parent: "Default", title: "Mode Combat · inherits from Default",
-                     active: false, total: n1,
-                     top: top1, height: h1, rest_top: top1 + h1 - 16, inherited_top: top1 + 40,
+                     active: false, rect: { x: 0, y: top1, w: w, h: h1 },
                      inherited: { text: "Button 1, Button 2 · inherited from Default",
                                   sub: "they run Default's paths above" },
                      bindings: second })
         if (wide)
             boxes.push({ id: "far", kind: "wait", name: "Wait", line: "200 ms · Hold", lane: 0,
-                         place: { x: 3000, y: 40 }, origin: { x: 0, y: 0 }, placed: false,
+                         place: { x: 3000, y: 40 }, placed: false,
                          points: [{ name: "out", label: "", number_shown: false }],
                          keeps_running_while_paused: false })
-        return JSON.stringify({ layout: layout, size: { w: wide ? 3160 : 784, h: top1 + h1 },
+        return JSON.stringify({ layout: layout, bounds: { x: 0, y: 0, w: w, h: top1 + h1 },
                                 lanes: lanes, boxes: boxes, connections: connections })
     }
 
@@ -151,19 +150,19 @@ TestCase {
     function loopChart() {
         var b = binding(0, 0, 40, "button 3")
         return JSON.stringify({
-            layout: layout, size: { w: 1200, h: 400 },
-            lanes: [{ mode: "Default", title: "Mode Default", active: true, total: 1, top: 0, height: 400,
-                      rest_top: 300, bindings: [b] }],
+            layout: layout, bounds: { x: 0, y: 0, w: 1200, h: 400 },
+            lanes: [{ mode: "Default", title: "Mode Default", active: true, rect: { x: 0, y: 0, w: 1200, h: 400 },
+                      bindings: [b] }],
             boxes: [
                 { id: "t", kind: "tempo", name: "Tempo", line: "", lane: 0, binding: "s0_0",
-                  place: { x: 624, y: 40 }, origin: { x: 0, y: 0 }, placed: false, keeps_running_while_paused: false,
+                  place: { x: 624, y: 40 }, placed: false, keeps_running_while_paused: false,
                   points: [{ name: "short", label: "short", number_shown: false },
                            { name: "long", label: "long", number_shown: false }] },
                 { id: "k", kind: "map-to-keyboard", name: "Map to Keyboard", line: "F24", lane: 0, binding: "s0_0",
-                  place: { x: 824, y: 120 }, origin: { x: 0, y: 0 }, placed: false, keeps_running_while_paused: false,
+                  place: { x: 824, y: 120 }, placed: false, keeps_running_while_paused: false,
                   points: [{ name: "out", label: "", number_shown: false }] },
                 { id: "w", kind: "wait", name: "Wait", line: "200 ms · Hold", lane: 0, binding: "s0_0",
-                  place: { x: 1024, y: 120 }, origin: { x: 0, y: 0 }, placed: false, keeps_running_while_paused: false,
+                  place: { x: 1024, y: 120 }, placed: false, keeps_running_while_paused: false,
                   points: [{ name: "out", label: "", number_shown: false }] }
             ],
             connections: [

@@ -68,16 +68,20 @@ TestCase {
                 through.push({ kind: "pause", gate: 2, number: k, left: { x: 624, y: py(k) }, right: { x: 784, y: py(k) } })
             bindings.push({ start: "s" + k, n: 0, placed: false,
                             control: { device: "dev", device_name: "T.16000M", control: "button " + k, label: "Button " + k },
-                            place: { x: 24, y: 40 + 80 * (k - 1) }, origin: { x: 0, y: 0 },
+                            place: { x: 24, y: 40 + 80 * (k - 1) },
                             gates: { mode: { text: "active", state: "active" } }, gate_places: {}, through: through })
-            boxes.push({ id: "m" + k, kind: "map-to-vjoy", name: "Map to vJoy", line: "", lane: 0, binding: "s" + k,
-                         place: { x: 624 + shift, y: 40 + 80 * (k - 1) }, origin: { x: shift, y: 0 }, placed: false,
-                         keeps_running_while_paused: false, points: [] })
+            var box = { id: "m" + k, kind: "map-to-vjoy", name: "Map to vJoy", line: "", lane: 0, binding: "s" + k,
+                        place: { x: 624 + shift, y: 40 + 80 * (k - 1) }, placed: false,
+                        keeps_running_while_paused: false, points: [] }
+            // A box drawn one column right while paused carries that offset (16 S75).
+            if (shift)
+                box.origin = { x: shift, y: 0 }
+            boxes.push(box)
             connections.push({ id: "c" + k, from: "s" + k, point: "", to: "m" + k, order: 0, loop_back: false })
         }
-        return { layout: layout, size: { w: 1300, h: 540 },
-                 lanes: [{ mode: "Default", parent: "", title: "Mode Default", active: true, total: 6, top: 0,
-                           height: 540, rest_top: 520, bindings: bindings, central: central }],
+        return { layout: layout, bounds: { x: 0, y: 0, w: 1300, h: 540 },
+                 lanes: [{ mode: "Default", parent: "", title: "Mode Default", active: true,
+                           rect: { x: 0, y: 0, w: 1300, h: 540 }, bindings: bindings, central: central }],
                  boxes: boxes, connections: connections }
     }
 
@@ -90,12 +94,12 @@ TestCase {
             places.claim = { x: 424, y: 40 }
             gates.claim = { text: "claimed: T.16000M", state: "active" }
         }
-        return { layout: layout, size: { w: 900, h: 200 },
-                 lanes: [{ mode: "Default", parent: "", title: "Mode Default", active: true, total: 1, top: 0,
-                           height: 120, rest_top: 100, bindings: [{
+        return { layout: layout, bounds: { x: 0, y: 0, w: 900, h: 200 },
+                 lanes: [{ mode: "Default", parent: "", title: "Mode Default", active: true,
+                           rect: { x: 0, y: 0, w: 900, h: 120 }, bindings: [{
                                start: "s9", n: 0, placed: false,
                                control: { device: "dev", device_name: "T.16000M", control: "button 9", label: "Button 9" },
-                               place: { x: 24, y: 40 }, origin: { x: 0, y: 0 }, gates: gates, gate_places: places }] }],
+                               place: { x: 24, y: 40 }, gates: gates, gate_places: places }] }],
                  boxes: [], connections: [] }
     }
 
@@ -107,7 +111,7 @@ TestCase {
             height: 620
             visible: true
 
-            property var chart: ({ lanes: [], boxes: [], connections: [], size: { w: 0, h: 0 } })
+            property var chart: ({ lanes: [], boxes: [], connections: [], bounds: { x: 0, y: 0, w: 0, h: 0 } })
             property bool chips: false
             property real zoom: 1
             property string hoverStart: ""

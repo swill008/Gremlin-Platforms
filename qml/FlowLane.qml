@@ -39,7 +39,7 @@ Item {
                                       : lane.parent ? qsTr("%1's own").arg(lane.mode) : qsTr("your control")
 
     // The band's rectangle on the world (flow_world.js bandRect()).
-    readonly property var rect: Wld.bandRect(lane, frame, canvas ? canvas.chartWidth : 0)
+    readonly property var rect: Wld.bandRect(lane)
     x: rect.x
     y: rect.y
     width: rect.w

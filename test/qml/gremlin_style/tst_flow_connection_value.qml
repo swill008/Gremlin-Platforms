@@ -47,7 +47,6 @@ TestCase {
                 signal found()
                 function checkConnection(from, point, to) { return "" }
                 function checkInsert(name, onto) { return "" }
-                function laneTitle(mode, shown) { return "Mode " + mode }
                 function insertMenu(box, point) { return "{\"quick\":[],\"groups\":[]}" }
                 function pressFound(device, control) {}
             }
@@ -77,25 +76,24 @@ TestCase {
     function axisChart() {
         return JSON.stringify({
             layout: layout,
-            size: { w: 1200, h: 200 },
+            bounds: { x: 0, y: 0, w: 1200, h: 200 },
             lanes: [
-                { mode: "Default", title: "Mode Default", active: true, total: 1, top: 0, height: 200,
-                  rest_top: 140,
+                { mode: "Default", title: "Mode Default", active: true, rect: { x: 0, y: 0, w: 1200, h: 200 },
                   bindings: [{ start: "s1", n: 0, placed: false,
                                control: { device: "dev", device_name: "T.16000M", control: "axis 1",
                                           label: "X Axis" },
-                               place: { x: 24, y: 40 }, origin: { x: 0, y: 0 },
+                               place: { x: 24, y: 40 },
                                gates: { mode: { text: "active", state: "active" },
                                         claim: { text: "claimed: T.16000M", state: "active" }, pause: false },
                                gate_places: { mode: { x: 224, y: 40 }, claim: { x: 424, y: 40 } } }] }
             ],
             boxes: [
                 { id: "b1", kind: "response-curve", name: "Response Curve", line: "", lane: 0, binding: "s1",
-                  place: { x: 624, y: 40 }, origin: { x: 0, y: 0 }, placed: false,
+                  place: { x: 624, y: 40 }, placed: false,
                   keeps_running_while_paused: false,
                   points: [{ name: "out", label: "", number_shown: false }] },
                 { id: "b2", kind: "map-to-vjoy", name: "Map to vJoy", line: "vJoy 1 · X Axis", lane: 0,
-                  place: { x: 824, y: 40 }, origin: { x: 0, y: 0 }, placed: false,
+                  place: { x: 824, y: 40 }, placed: false,
                   keeps_running_while_paused: false, points: [] }
             ],
             connections: [
