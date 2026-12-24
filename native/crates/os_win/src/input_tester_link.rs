@@ -4,16 +4,16 @@
 //!
 //!
 //! Finds and starts the tester (Tools > Input Tester...), writes what Gremlin expects it to see
-//! to `<data>\tester\expected.json`, and while a tester it started runs: writes the file again
-//! on a device or HidHide change and watches `result.json` (the result hooks). Gremlin's last
-//! HidHide change (time and what) is kept here and written to `expected.json`
+//! to `<data folder>\tester\expected.json`, and while a tester it started runs: writes the file
+//! again on a device or HidHide change and watches `result.json` (the result hooks). Gremlin's
+//! last HidHide change (time and what) is kept here and written to `expected.json`
 //! (`hidhide_changed_at`, `hidhide_change`). HidHide is only read here, never written.
 //!
 //! The one owner is [`TesterLink`]; its callers use its methods only. What it takes when it is
 //! made, each a seam so a test never starts a process or reads a device:
 //!
-//! * [`Host`]: the tester exe's place, the data folder, the local time, the saved-setup
-//!   fingerprint, the device-change hook and the trace line;
+//! * [`Host`]: the tester exe's place, the user and data folders, the local time, the
+//!   saved-setup fingerprint, the device-change hook and the trace line;
 //! * [`Launcher`]: starting the tester ([`Child`]) and raising its window; the real one is
 //!   [`real::RealLauncher`], which refuses under any test run;
 //! * [`Sources`]: the facts `expected.json` is built from (HidHide, the sticks, vJoy, Xbox);
@@ -84,7 +84,11 @@ pub trait Launcher: Send + Sync {
 pub trait Host: Send + Sync {
     /// `_expected_tester_path()`: where the tester is (or would be once built).
     fn tester_exe(&self) -> String;
-    /// `gremlin_dir()`: the user data folder (`--gremlin-dir`).
+    /// The user folder, passed as `--gremlin-dir`: the tester reads `configuration.json` (its
+    /// log settings) and `logs\` there.
+    fn user_folder(&self) -> String;
+    /// The data folder, passed as `--tester-root`: its `tester\` folder holds expected.json,
+    /// result.json and tester.log (02 S106, S107, S116).
     fn data_folder(&self) -> String;
     /// `datetime.now()` in the local zone.
     fn local_now(&self) -> LocalTime;
@@ -312,7 +316,7 @@ struct State {
     result_stamp: Option<SystemTime>,
     setup_stamp: Option<String>,
     last_change: Option<(LocalTime, String)>,
-    /// The program's start flags the tester gets after `--gremlin-dir` (02 S155).
+    /// The program's start flags the tester gets after its two folders (02 S155).
     pass_on: Vec<String>,
 }
 
@@ -370,6 +374,7 @@ impl TesterLink {
         self.tester_path().is_some()
     }
 
+    /// `<data folder>\tester`: the tester finds it under its `--tester-root`.
     pub fn tester_dir(&self) -> PathBuf {
         PathBuf::from(self.inner.host.data_folder()).join("tester")
     }
@@ -676,9 +681,16 @@ impl TesterLink {
         lock(&self.inner.state).pass_on = args;
     }
 
-    /// What a started tester gets: `--gremlin-dir <data folder>`, then the flags passed on.
+    /// What a started tester gets: `--gremlin-dir <user folder>`, `--tester-root <data folder>`,
+    /// then the flags passed on.
     pub fn launch_args(&self) -> Vec<String> {
-        let mut args = vec!["--gremlin-dir".to_owned(), self.inner.host.data_folder()];
+        let host = &self.inner.host;
+        let mut args = vec![
+            "--gremlin-dir".to_owned(),
+            host.user_folder(),
+            "--tester-root".to_owned(),
+            host.data_folder(),
+        ];
         args.extend(lock(&self.inner.state).pass_on.iter().cloned());
         args
     }

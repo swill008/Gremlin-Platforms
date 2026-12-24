@@ -78,12 +78,15 @@ pub(crate) struct TesterInputs<'a> {
     pub(crate) clock: Arc<dyn Clock>,
     /// The folder of the program's exe (the tester is beside it).
     pub(crate) program_dir: &'a Path,
-    /// The user data folder (`--gremlin-dir`).
+    /// The user folder (`--gremlin-dir`): the tester reads `configuration.json` and `logs\` there.
+    pub(crate) user_folder: &'a Path,
+    /// The data folder (`--tester-root`): its `tester\` holds expected.json, result.json and
+    /// tester.log (02 S106, S107, S116).
     pub(crate) data_folder: &'a Path,
     /// The modules folder (the Xbox pads' modules).
     pub(crate) modules: &'a Path,
     pub(crate) test_mode: bool,
-    /// The start flags every tester it starts gets after `--gremlin-dir`
+    /// The start flags every tester it starts gets after its two folders
     /// (`StartFlags::tester_args`, 02 S155).
     pub(crate) tester_args: Vec<String>,
 }
@@ -496,6 +499,7 @@ pub(crate) fn build(inputs: TesterInputs<'_>) -> TesterWiring {
     let link = tester_link(
         AppHost::new(
             inputs.program_dir,
+            inputs.user_folder,
             inputs.data_folder,
             Arc::clone(&clock),
             ports,

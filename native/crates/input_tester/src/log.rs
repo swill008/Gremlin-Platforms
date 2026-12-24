@@ -3,12 +3,13 @@
 //! `tester.log`: the tester's own log
 //! (D-02-INPUT-TESTER addendum 2026-10-10, item 2).
 //!
-//! Lines are `HH:MM:SS.mmm  <text>`, kept in a ring for the Logs tab. With a valid
-//! `--gremlin-dir` they also go to `<gremlin-dir>\tester\tester.log`, which rotates while it
-//! is written at the size and number of older copies set on Gremlin-Platforms' Options › Logs
-//! (02 S116, 01 S249), read from `<gremlin-dir>\configuration.json` again whenever it changes;
-//! when it can't be read, 1 MB and one older copy. A refused rotation is tried again
-//! `log_file::RETRY` later, not at every line. Plain mode keeps the lines in memory only.
+//! Lines are `HH:MM:SS.mmm  <text>`, kept in a ring for the Logs tab. Opened from
+//! Gremlin-Platforms they also go to `<data folder>\tester\tester.log` (the `--tester-root`
+//! folder), which rotates while it is written at the size and number of older copies set on
+//! Gremlin-Platforms' Options › Logs (02 S116, 01 S249), read from the user folder's
+//! `configuration.json` (`--gremlin-dir`) again whenever it changes; when it can't be read, 1 MB
+//! and one older copy. A refused rotation is tried again `log_file::RETRY` later, not at every
+//! line. Plain mode keeps the lines in memory only.
 
 use std::collections::VecDeque;
 use std::io::Write;
@@ -26,16 +27,9 @@ pub const FILE_NAME: &str = "tester.log";
 pub const RING_LINES: usize = 5000;
 pub const WARN_MARK: &str = "⚠ ";
 
-/// `<gremlin-dir>\tester\tester.log`.
-pub fn log_path(gremlin_dir: &Path) -> PathBuf {
-    gremlin_dir.join("tester").join(FILE_NAME)
-}
-
-/// The log settings of the Gremlin folder a [`log_path`] is in: its `configuration.json`.
-fn settings_of(log: &Path) -> Option<PathBuf> {
-    log.parent()
-        .and_then(Path::parent)
-        .map(|gremlin| gremlin.join(SETTINGS_FILE))
+/// `<tester root>\tester\tester.log`.
+pub fn log_path(tester_root: &Path) -> PathBuf {
+    tester_root.join("tester").join(FILE_NAME)
 }
 
 /// Ring of the last [`RING_LINES`] lines plus the optional rotating file.
@@ -53,13 +47,19 @@ pub struct TesterLog {
 }
 
 impl TesterLog {
-    /// The log at `path` (none: the window only), following the Gremlin folder's settings.
+    /// The log at `path` (none: the window only), at 1 MB and one older copy until
+    /// [`TesterLog::following`] names the user folder whose log settings it follows.
     pub fn new(path: Option<PathBuf>, now: NowFn) -> Self {
-        let limits = path
-            .as_deref()
-            .and_then(settings_of)
-            .map_or_else(|| fixed(Limits::DEFAULT), from_settings_file);
-        Self::with_limits(path, now, limits, RING_LINES)
+        Self::with_limits(path, now, fixed(Limits::DEFAULT), RING_LINES)
+    }
+
+    /// The same log rotating by the log settings in `user_folder`'s `configuration.json`
+    /// (02 S116, 01 S249), read again whenever it changes; none: 1 MB and one older copy.
+    pub fn following(mut self, user_folder: Option<&Path>) -> Self {
+        if let Some(folder) = user_folder {
+            self.limits = from_settings_file(folder.join(SETTINGS_FILE));
+        }
+        self
     }
 
     pub fn with_limits(path: Option<PathBuf>, now: NowFn, limits: LimitsFn, ring: usize) -> Self {
@@ -205,7 +205,7 @@ mod tests {
     }
 
     // 02 S116, 01 S249: tester.log follows Gremlin-Platforms' Options › Logs, read from the
-    // Gremlin folder's settings file at each line. The size is 2 MB, not the default 1 MB, so a
+    // user folder's settings file at each line. The size is 2 MB, not the default 1 MB, so a
     // reader that ignored `max-mb` fails. Fails on the old code: 1 MB and one older copy, fixed
     // (`MAX_BYTES`), and no settings were read.
     #[test]
@@ -220,7 +220,7 @@ mod tests {
         }}});
         std::fs::write(dir.join(SETTINGS_FILE), settings.to_string()).unwrap_or_default();
         let path = log_path(&dir);
-        let mut log = TesterLog::new(Some(path.clone()), fixed_now());
+        let mut log = TesterLog::new(Some(path.clone()), fixed_now()).following(Some(&dir));
         let size = |file: &Path| std::fs::metadata(file).map_or(0, |m| m.len());
         // Each line is 1015 bytes: about 2066 lines fill 2 MB.
         let text = "z".repeat(1000);
@@ -249,6 +249,45 @@ mod tests {
                 copy.display()
             );
         }
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    // 02 S116 (question 14 a, D-TESTERLOG): with a moved data folder tester.log is written in
+    // `<tester root>\tester` and rotates by the user folder's Options › Logs; a settings file in
+    // the data folder is not the program's and is not read, and nothing goes to the user
+    // folder's `tester\`. Fails on the old code: the settings were the log's own Gremlin folder's
+    // (here the data folder's 7 MB and two copies) and there was no `following`.
+    #[test]
+    fn the_log_follows_the_tester_root() {
+        const MB: u64 = 1024 * 1024;
+        let dir = temp("root");
+        let (user, root) = (dir.join("user"), dir.join("moved data"));
+        let entry = |value: &str| serde_json::json!({"data_type": "int", "expose": true, "properties": {}, "value": value});
+        let settings = |max_mb: &str, copies: &str| {
+            serde_json::json!({"global": {"logs": {
+                "max-mb": entry(max_mb),
+                "copies": entry(copies),
+            }}})
+            .to_string()
+        };
+        for (folder, max_mb, copies) in [(&user, "3", "4"), (&root, "7", "2")] {
+            std::fs::create_dir_all(folder).unwrap_or_default();
+            std::fs::write(folder.join(SETTINGS_FILE), settings(max_mb, copies))
+                .unwrap_or_default();
+        }
+        let mut log = TesterLog::new(Some(log_path(&root)), fixed_now()).following(Some(&user));
+        log.add("one", false);
+        let file = root.join("tester").join(FILE_NAME);
+        assert_eq!(log.path(), Some(file.as_path()));
+        assert!(file.is_file(), "tester.log is in the data folder");
+        assert!(!user.join("tester").exists(), "nothing in the user folder");
+        assert_eq!(
+            (log.limits)(),
+            Limits {
+                max_bytes: 3 * MB,
+                copies: 4
+            }
+        );
         let _ = std::fs::remove_dir_all(&dir);
     }
 

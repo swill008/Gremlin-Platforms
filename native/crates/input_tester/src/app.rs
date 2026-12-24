@@ -7,7 +7,7 @@
 //! The start flags it shares with the program (02 S155, [`Tools`]): `--qml-debug*` starts the QML
 //! debug server and `--qml-census` the QML object census before the engine is made
 //! (`gremlin_qt_tools`, the program's own code); `--memory-lines` writes the memory lines at the
-//! window's open (after it loads) and close. Their lines go to tester.log (with a data folder;
+//! window's open (after it loads) and close. Their lines go to tester.log (with a tester root;
 //! without one, tester.log is not a file and the start's notes go to stderr). Without a flag
 //! nothing changes.
 
@@ -66,8 +66,14 @@ pub fn dill_path(exe_dir: &Path, root: &Path) -> PathBuf {
     .unwrap_or_else(|| exe_dir.join("dill.dll"))
 }
 
-/// The core over the real drivers and Windows.
-pub fn real_core(gremlin_dir: Option<&str>, exe: &Path, root: &Path) -> TesterCore {
+/// The core over the real drivers and Windows, with the user folder and the tester root
+/// ([`TesterCore::new`]).
+pub fn real_core(
+    user_folder: Option<&str>,
+    tester_root: Option<&str>,
+    exe: &Path,
+    root: &Path,
+) -> TesterCore {
     let exe_dir = exe.parent().map_or_else(PathBuf::new, Path::to_path_buf);
     let hardware = RealHardware::load(&dill_path(&exe_dir, root));
     let clock = Arc::new(SystemClock);
@@ -88,7 +94,7 @@ pub fn real_core(gremlin_dir: Option<&str>, exe: &Path, root: &Path) -> TesterCo
         exe_dir,
         cwd: std::env::current_dir().unwrap_or_default(),
     };
-    TesterCore::new(gremlin_dir, deps)
+    TesterCore::new(user_folder, tester_root, deps)
 }
 
 /// Starts `args[0]` with the rest, detached from this process.
@@ -189,10 +195,15 @@ pub fn run(argv: Vec<String>) -> i32 {
         return 1;
     };
     let args = TesterArgs::read(argv.get(1..).unwrap_or_default());
-    let gremlin_dir = args.data_folder();
-    let core = real_core(gremlin_dir.as_deref(), &exe, &root);
+    let (user_folder, tester_root) = (args.user_folder(), args.tester_root());
+    let core = real_core(user_folder.as_deref(), tester_root.as_deref(), &exe, &root);
     let now = timefmt::now_fn(Arc::new(SystemClock));
-    let mut tools = Tools::at_start(args.tools, gremlin_dir.as_deref(), now);
+    let mut tools = Tools::at_start(
+        args.tools,
+        user_folder.as_deref(),
+        tester_root.as_deref(),
+        now,
+    );
     let opened = Window::open_qml(core, &root, &root.join(WINDOW_QML), || {
         tools.before_engine();
     });
@@ -222,7 +233,7 @@ const CLOSE_LINES_LIMIT: Duration = Duration::from_secs(2);
 /// The start flags the tester shares with the program (02 S155) and where their lines go.
 pub struct Tools {
     flags: ToolFlags,
-    /// tester.log for the tools' lines: with a data folder and a flag that writes; else None.
+    /// tester.log for the tools' lines: with a tester root and a flag that writes; else None.
     log: Option<Arc<Mutex<TesterLog>>>,
     /// `--memory-lines`.
     memory: Arc<Start>,
@@ -232,18 +243,29 @@ pub struct Tools {
 
 impl Tools {
     /// Reads nothing and starts nothing: makes the process reader only for `--memory-lines`
-    /// with a data folder, and says on stderr when the flag can write nothing.
-    pub fn at_start(flags: ToolFlags, data_folder: Option<&str>, now: NowFn) -> Self {
-        let memory = Start::at_start(flags.memory_lines, data_folder, || {
+    /// with a tester root (where tester.log is a file, rotating by the user folder's log
+    /// settings), and says on stderr when the flag can write nothing.
+    pub fn at_start(
+        flags: ToolFlags,
+        user_folder: Option<&str>,
+        tester_root: Option<&str>,
+        now: NowFn,
+    ) -> Self {
+        let memory = Start::at_start(flags.memory_lines, tester_root, || {
             Arc::new(gremlin_os_win::memory::WindowsMemory::new()) as Arc<dyn MemorySource>
         });
         if let Some(note) = memory.note() {
             say_on_stderr(note);
         }
         let writes = flags.qml_debug.is_some() || flags.qml_census || memory.lines().is_some();
-        let log = valid_gremlin_dir(data_folder)
+        let user_folder = valid_gremlin_dir(user_folder);
+        let log = valid_gremlin_dir(tester_root)
             .filter(|_| writes)
-            .map(|dir| Arc::new(Mutex::new(TesterLog::new(Some(log_path(&dir)), now))));
+            .map(|dir| {
+                let log =
+                    TesterLog::new(Some(log_path(&dir)), now).following(user_folder.as_deref());
+                Arc::new(Mutex::new(log))
+            });
         Self {
             flags,
             log,
