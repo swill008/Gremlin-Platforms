@@ -172,6 +172,8 @@ KEPT_OLD_ON_PURPOSE = (
     # W1 F6: a new-layout file that says version 14-16, on purpose.
     "native/crates/core/src/profile_model/testdata/q3_h6_v17_marked_16.xml",
     "native/crates/core/src/profile_model/tests_damaged.rs",
+    # V3: a History snapshot in the new layout that says version 16, on purpose.
+    "native/crates/core/src/history/testdata/q3c_hp1_snapshot_v17_marked_16.xml",
 )
 # (iv) Guards that quote an old name to forbid it (each with its reason), and this
 # guard, which quotes the patterns.
