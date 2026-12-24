@@ -16,7 +16,8 @@
 //   group     the palette's grouping, e.g. "File" (usually the menu's name)
 //   shortcut  optional key sequence, e.g. "Ctrl+S"; shown in menus
 //   keywords  optional extra words the palette matches
-//   run       function()
+//   run       function(args): args is undefined when the caller passes none
+//   optional  optional [names] of the arguments run reads when a caller gives them
 //   enabled   optional function() -> bool (default: always)
 //   visible   optional function() -> bool (default: always)
 //   checked   optional function() -> bool, for on/off commands
@@ -123,8 +124,11 @@ function shortcutOf(id) {
 
 // Runs a command if it can be used now. Returns whether it ran. kind says what the user
 // used, for the User actions row of Trace (01 S227): "button" (the default), "menu-item" or
-// "shortcut"; a checkable command is a "select".
-function trigger(id, kind) {
+// "shortcut"; a checkable command is a "select". args go to the command's run (undefined
+// from the menus, shortcuts and palette; {} from runAction when the caller passes none). Returns false when
+// the command can't be used now, the run's answer when it is an object with a string error
+// and a string code, else true (a run that answers "" reads as ran).
+function trigger(id, kind, args) {
     var c = get(id)
     if (!c || !isAvailable(id))
         return false
@@ -133,7 +137,9 @@ function trigger(id, kind) {
         var w = _windowOf(_tokenOfOwner(owner))
         _used(w ? _titleOf(w.win) : owner, isCheckable(id) ? "select" : (kind || "button"), id, textOf(id))
     }
-    c.run()
+    var r = c.run(args)
+    if (r && typeof r === "object" && typeof r.error === "string" && typeof r.code === "string")
+        return r
     return true
 }
 
@@ -271,7 +277,7 @@ function _defineRow(item, owner, path, at) {
 var _windows = []       // [{ token, key, win }] in the order they opened
 var _actions = {}       // token -> [action] (each with its owner)
 var _nextToken = 1
-var _opener = null      // function(name) -> bool: opens a closed window (window_registry)
+var _opener = null      // function(name) -> bool or {error, code}: opens a closed window (window_registry)
 var _questions = null   // confirm.js, handed over by the bridge (S123)
 
 // A window opened: its owner token. win is the QML Window (its title is read live);
@@ -302,6 +308,30 @@ function tokenOf(win) {
             return _windows[i].token
     }
     return ""
+}
+
+// The token of the window an item sits in: the first ancestor (or the item) that is a
+// registered window or its contentItem; "" when none. It walks `parent` only (an item made
+// by a Loader or createObject has its parent before it completes) and never reads
+// Window.window, so an item with no window yet answers "". A form inside the Binding Flow
+// Editor's box dialog finds the editor window in this way (13 S167).
+function tokenOfItem(item) {
+    for (var p = item; p; p = p.parent) {
+        for (var i = 0; i < _windows.length; i++) {
+            var w = _windows[i].win
+            if (!w)
+                continue
+            if (w === p || w.contentItem === p)
+                return _windows[i].token
+        }
+    }
+    return ""
+}
+
+// What an action's run answers to say "not now": {actionRefused: true, reason}. runAction
+// shows it as {ran: false, reason}; runOwn returns it as it is (the editor's own runs).
+function refused(sentence) {
+    return { actionRefused: true, reason: String(sentence) }
 }
 
 function _tokenOfOwner(owner) {
@@ -456,10 +486,13 @@ function _findOrOpen(wanted) {
     if (_opener) {
         var opened = false
         try {
-            opened = !!_opener(String(wanted))
+            opened = _opener(String(wanted))
         } catch (e) {
             opened = false
         }
+        // An opener that cannot open the window now answers {error, code} (13 S161).
+        if (opened && typeof opened === "object" && typeof opened.error === "string")
+            return { error: opened.error, code: String(opened.code || "not_ready") }
         if (opened) {
             found = _findWindowObj(wanted)
             if (found)
@@ -529,8 +562,15 @@ function _record(w, a) {
     return r
 }
 
+// A menu command's optional arguments, listed as optional text arguments (13 S121).
+function _optionalArgs(c) {
+    return (c.optional || []).map(function(n) {
+        return { name: String(n), type: "string", required: false }
+    })
+}
+
 function _commandRecord(w, c) {
-    var r = { id: c.id, text: String(c.text || ""), window: w.key, args: [],
+    var r = { id: c.id, text: String(c.text || ""), window: w.key, args: _optionalArgs(c),
               enabled: isEnabled(c.id) }
     if (!r.enabled)
         r.reason = c.reason ? String(_ask(c.reason, {}, "")) || "It can't be used now."
@@ -582,6 +622,7 @@ function _typeOk(type, value, choices) {
     case "int": return typeof value === "number" && Math.floor(value) === value && isFinite(value)
     case "number": return typeof value === "number" && isFinite(value)
     case "bool": return typeof value === "boolean"
+    case "object": return value !== null && typeof value === "object" && !Array.isArray(value)
     case "choice": return choices !== null && choices.indexOf(String(value)) >= 0
     default: return typeof value === "string"
     }
@@ -612,7 +653,7 @@ function _checkArgs(a, args) {
                 return "'" + d.name + "' must be one of: " + (choices || []).join(", ") + "."
             return "'" + d.name + "' must be " + (type === "int" ? "a whole number"
                 : type === "number" ? "a number" : type === "bool" ? "true or false"
-                : "text") + "."
+                : type === "object" ? "an object" : "text") + "."
         }
     }
     return ""
@@ -653,16 +694,19 @@ function runAction(title, id, args, confirm) {
     if (!command && !a)
         return { error: "No action called '" + id + "' in " + w.win.title + ".", code: "not_found" }
     if (command) {
-        for (var k in given)
-            return { error: "'" + id + "' has no argument '" + k + "'. It takes none.",
-                     code: "bad_args" }
+        var badCommand = _checkArgs({ id: id, args: _optionalArgs(command) }, given)
+        if (badCommand.length)
+            return { error: badCommand, code: "bad_args" }
         if (confirm && !command.destructive)
             return { error: "'" + id + "' asks no question, so confirm can't be used.",
                      code: "bad_args" }
         a = { id: id, destructive: command.destructive,
               enabled: function() { return isEnabled(id) },
               reason: command.reason,
-              run: function() { return trigger(id) ? undefined : null } }
+              run: function(g) {
+                  var r = trigger(id, undefined, g)
+                  return r === true ? undefined : (r === false ? null : r)
+              } }
     } else {
         var bad = _checkArgs(a, given)
         if (bad.length)
@@ -693,6 +737,9 @@ function runAction(title, id, args, confirm) {
     }
     if (result === null && command)
         return { ran: false, reason: "It can't be used now." }
+    // A run may refuse as Commands.refused(sentence): it could not run now.
+    if (result && typeof result === "object" && result.actionRefused === true)
+        return { ran: false, reason: String(result.reason || "It can't be used now.") }
     // A run may also answer a bad row or value as {error, code} (as fail() throws it).
     if (result && typeof result === "object" && typeof result.error === "string"
             && typeof result.code === "string")

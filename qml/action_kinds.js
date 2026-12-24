@@ -5,50 +5,26 @@
 
 .import Gremlin.Menus 1.0 as Menus
 
-// What kind of action each is. The action's right-click menu adds actions
-// under these headings, and Options → Actions → Add Action Menu lists them
-// the same way, so the two always agree. An action not listed here (a new
-// one) is "other".
-var kinds = {
-    "Map to vJoy": "map", "Map to Xbox": "map", "Map to Keyboard": "map",
-    "Map to Mouse": "map", "Map to Logical Device": "map",
-    "Response Curve": "axis", "Axis Sensitivity": "axis", "Axis Delta": "axis",
-    "Dual Axis Deadzone": "axis", "Merge Axis": "axis", "Split Axis": "axis",
-    "Hat as Buttons": "axis",
-    "Condition": "logic", "Chain": "logic", "Double Tap": "logic", "Tempo": "logic",
-    "Smart Toggle": "logic", "Macro": "logic", "Change Mode": "logic", "Reference": "logic"
-}
-
-// The headings, in order.
-var order = ["map", "axis", "logic", "other"]
-var titles = { "map": "Map to", "axis": "Axis and Hat", "logic": "Logic and Timing", "other": "Other" }
-
-// Not an action anyone adds (the top of every binding).
-var internal = { "Root": true }
-
-function kindOf(name) {
-    return kinds[name] || "other"
-}
-
 // ---- The action editor's declared actions (13 S119-S127, to-do 214) ----
 //
-// An editor (an action's own editor in action_plugins/, the action header,
-// the pane, the selectors) declares its actions here once per kind and takes
+// An editor (an action's own editor in action_plugins/) declares its actions here once per kind and takes
 // them away when its last copy goes. Several copies of one kind can be on a
 // page (two Map to vJoy actions): the actions are declared once, every action
 // has an optional `action` argument naming the editor (its label or name,
 // matched without case), and a click passes its own editor.
+//
+// The same kind can be open in two windows (the Response Curve form in the Binding Flow
+// Editor and in the Sensitivity window), so the actions are declared once per kind and
+// per window: the entry's key is `type + "@" + token`, the token of the window the editor
+// sits in (Commands.tokenOfItem walks its parents; 13 S167). The registry of kinds, their
+// headings and titles, is the ActionRegistry (L16), not this file.
 //
 // A spec written by an editor:
 //   { id, text, args: [..], enabled(node, args), reason(node, args),
 //     checked(node), destructive, undoable, run(node, args) }
 // `node` is the editor's own item. Ids are "editor.<kind>.<verb>[.<object>]".
 
-var _types = {}
-
-function _typeOf(id) {
-    return String(id).split(".")[1]
-}
+var _types = {}         // type + "@" + window token -> { type, nodes, specs, owner, token }
 
 function _nameOf(n) {
     if (!n)
@@ -79,8 +55,9 @@ function _names(list) {
     })
 }
 
-function _resolve(type, args) {
-    var t = _types[type]
+function _resolve(key, args) {
+    var t = _types[key]
+    var type = t ? t.type : String(key).split("@")[0]
     if (args && args._node)
         return args._node
     var list = t ? t.nodes : []
@@ -105,11 +82,11 @@ function _resolve(type, args) {
         + _names(m).join(", "))
 }
 
-function _wrap(type, s) {
+function _wrap(key, s) {
     var nodeArg = { name: "action", type: "choice", required: false,
         about: "Which editor, when several are open: its label or name.",
         choices: function() {
-            var t = _types[type]
+            var t = _types[key]
             return t ? _names(t.nodes) : []
         } }
     var args = [nodeArg]
@@ -120,7 +97,7 @@ function _wrap(type, s) {
         if (typeof a.choices === "function") {
             copy.choices = (function(f) {
                 return function() {
-                    try { return f(_resolve(type, {})) } catch (e) { return [] }
+                    try { return f(_resolve(key, {})) } catch (e) { return [] }
                 }
             })(a.choices)
         }
@@ -128,11 +105,11 @@ function _wrap(type, s) {
     }
     var w = { id: s.id, text: s.text, args: args,
         destructive: !!s.destructive, undoable: !!s.undoable,
-        run: function(a) { a = a || {}; return s.run(_resolve(type, a), a) } }
+        run: function(a) { a = a || {}; return s.run(_resolve(key, a), a) } }
     w.enabled = function(a) {
         try {
             a = a || {}
-            var n = _resolve(type, a)
+            var n = _resolve(key, a)
             return s.enabled ? !!s.enabled(n, a) : true
         } catch (e) {
             return false
@@ -141,7 +118,7 @@ function _wrap(type, s) {
     w.reason = function(a) {
         try {
             a = a || {}
-            var n = _resolve(type, a)
+            var n = _resolve(key, a)
             if (s.enabled && !s.enabled(n, a))
                 return s.reason ? s.reason(n, a) : "Not available now."
             return ""
@@ -151,63 +128,81 @@ function _wrap(type, s) {
     }
     if (s.checked) {
         w.checked = function() {
-            try { return !!s.checked(_resolve(type, {})) } catch (e) { return false }
+            try { return !!s.checked(_resolve(key, {})) } catch (e) { return false }
         }
     }
     return w
 }
 
-// An editor calls this when it loads. `key` is the window it sits in ("main"
-// for the binding pages' editors, "scripts" for the Script Manager).
+// The token of the window `key` names ("scripts" for the Script Manager's editors).
+function _tokenOfKey(cmds, key) {
+    var open = typeof cmds.windowKeys === "function" ? (cmds.windowKeys() || []) : []
+    for (var k = 0; k < open.length; k++) {
+        if (open[k].key === key)
+            return open[k].token
+    }
+    return ""
+}
+
+// An editor calls this when it loads. The window it declares under is the one `key` names
+// when given, else the window the item sits in, else the "main" window.
 function attach(item, type, specs, key) {
-    var t = _types[type]
+    var cmds = Menus.Commands
+    var token = ""
+    if (key)
+        token = _tokenOfKey(cmds, key)
+    if (!token && typeof cmds.tokenOfItem === "function")
+        token = cmds.tokenOfItem(item)
+    if (!token)
+        token = _tokenOfKey(cmds, "main")
+    var id = type + "@" + token
+    var t = _types[id]
     if (!t) {
-        t = _types[type] = { nodes: [], specs: {}, owner: "", token: "" }
+        t = _types[id] = { type: type, nodes: [], specs: {}, owner: "", token: token }
         for (var i = 0; i < specs.length; i++)
             t.specs[specs[i].id] = specs[i]
-        var cmds = Menus.Commands
-        if (typeof cmds.windowKeys === "function" && typeof cmds.defineActions === "function") {
-            var open = cmds.windowKeys() || []
-            for (var k = 0; k < open.length; k++) {
-                if (open[k].key === (key || "main")) {
-                    t.token = open[k].token
-                    break
-                }
-            }
-            if (t.token) {
-                t.owner = t.token + "/editor:" + type
-                try {
-                    cmds.defineActions(t.owner, specs.map(function(s) { return _wrap(type, s) }))
-                } catch (e) {
-                    console.log("Action editor " + type + ": " + e)
-                    t.owner = ""
-                }
+        if (token && typeof cmds.defineActions === "function") {
+            t.owner = token + "/editor:" + type
+            try {
+                cmds.defineActions(t.owner, specs.map(function(s) { return _wrap(id, s) }))
+            } catch (e) {
+                console.log("Action editor " + type + ": " + e)
+                t.owner = ""
             }
         }
     }
     t.nodes.push(item)
 }
 
-// An editor calls this as it goes; the last one of a kind takes the actions away.
-function detach(item, type) {
-    var t = _types[type]
+// The entry an item was attached under (found by the item, never by the window again).
+function _entryOf(item) {
+    for (var id in _types) {
+        if (_types[id].nodes.indexOf(item) >= 0)
+            return id
+    }
+    return ""
+}
+
+// An editor calls this as it goes; the last one of a kind in a window takes that
+// window's actions away.
+function detach(item) {
+    var id = _entryOf(item)
+    var t = id ? _types[id] : null
     if (!t)
         return
-    var at = t.nodes.indexOf(item)
-    if (at >= 0)
-        t.nodes.splice(at, 1)
+    t.nodes.splice(t.nodes.indexOf(item), 1)
     if (t.nodes.length === 0) {
         if (t.owner)
             Menus.Commands.removeOwner(t.owner)
-        delete _types[type]
+        delete _types[id]
     }
 }
 
 // What a control's click calls: the declared action, for this editor. With no
 // registry (no window token yet) the spec's own code runs directly.
 function run(item, id, args) {
-    var type = _typeOf(id)
-    var t = _types[type]
+    var entry = _entryOf(item)
+    var t = entry ? _types[entry] : null
     if (!t)
         return undefined
     var a = args || {}

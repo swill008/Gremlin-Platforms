@@ -9,7 +9,6 @@ import QtQuick.Window
 
 import Gremlin.Backend
 import Gremlin.Base
-import Gremlin.Compact as Compact
 import Gremlin.Profile
 import Gremlin.UI
 import "../../qml"
@@ -20,158 +19,38 @@ Item {
     id: _root
 
     property DualAxisDeadzoneModel action
-    property LabelValueSelectionModel deadzoneListModel: action.deadzoneActionList
 
+    // First axis and Second axis are set by pressing the axis on a stick (the listener
+    // below) or, from the control API, by naming it (16 S130, 05 S120).
     Component.onCompleted: ActionKinds.attach(_root, "dualAxisDeadzone", [
-        ActionKinds.press("editor.dualAxisDeadzone.add.deadzone", "New",
-            function(n, a) { n.action.newDeadzone() }),
-        ActionKinds.press("editor.dualAxisDeadzone.rename.deadzone", "Rename",
-            function(n, a) { n.openRename() }),
-        ActionKinds.press("editor.dualAxisDeadzone.rename.accept", "OK (Rename box)",
-            function(n, a) { n.acceptRename() },
-            { enabled: function(n) { return n.renameOpen },
-              reason: function(n) { return "The Rename box is not open." } }),
-        ActionKinds.press("editor.dualAxisDeadzone.rename.cancel", "Cancel (Rename box)",
-            function(n, a) { n.cancelRename() },
-            { enabled: function(n) { return n.renameOpen },
-              reason: function(n) { return "The Rename box is not open." } }),
-        ActionKinds.press("editor.dualAxisDeadzone.set.axis.first", "Use This Axis (first axis)",
-            function(n, a) { n.action.axis1 = uiState.currentInput }),
-        ActionKinds.press("editor.dualAxisDeadzone.set.axis.second", "Use This Axis (second axis)",
-            function(n, a) { n.action.axis2 = uiState.currentInput }),
+        ActionKinds.press("editor.dualAxisDeadzone.set.axis.first", "First axis",
+            function(n, a) { n.action.setAxisFromInputs(1, _root.axisInput(a)) },
+            { args: _root.axisArgs }),
+        ActionKinds.press("editor.dualAxisDeadzone.set.axis.second", "Second axis",
+            function(n, a) { n.action.setAxisFromInputs(2, _root.axisInput(a)) },
+            { args: _root.axisArgs }),
     ])
-    Component.onDestruction: ActionKinds.detach(_root, "dualAxisDeadzone")
+    Component.onDestruction: ActionKinds.detach(_root)
 
-    // The Rename action's own step: the name box.
-    function openRename() { _dialog.open() }
-    readonly property bool renameOpen: _dialog.opened
-    function acceptRename() { _dialog.accept() }
-    function cancelRename() { _dialog.reject() }
+    readonly property var axisArgs: [
+        { name: "device", type: "string", required: true,
+          about: "The device's id." },
+        { name: "axis", type: "int", required: true,
+          about: "The axis's id on that device." }
+    ]
+
+    // The listener's own shape (deviceGuid, eventType, identifier) for a named axis.
+    function axisInput(args) {
+        return [{ deviceGuid: args.device, eventType: "axis", identifier: args.axis }]
+    }
 
     implicitHeight: _content.height
-
-    Connections {
-        target: action
-
-        function onModelChanged() {
-            deadzoneListModel.currentValue = _root.action.deadzone
-        }
-    }
-
-
-    // Dialog to change the label of the current action
-    Dialog {
-        id: _dialog
-
-        anchors.centerIn: Overlay.overlay
-
-        // The program's own OK and Cancel (actions), not Qt's stock buttons.
-        footer: RowLayout {
-            Item { Layout.fillWidth: true }
-            Button {
-                objectName: "dualAxisDeadzoneRenameCancel"
-                actionId: "editor.dualAxisDeadzone.rename.cancel"
-                text: "Cancel"
-                Layout.margins: Style.dp(8)
-                onClicked: _root.cancelRename()
-            }
-            Button {
-                objectName: "dualAxisDeadzoneRenameOk"
-                actionId: "editor.dualAxisDeadzone.rename.accept"
-                text: "OK"
-                highlighted: true
-                Layout.margins: Style.dp(8)
-                onClicked: _root.acceptRename()
-            }
-        }
-        modal: true
-        focus: true
-
-        title: "Rename Action"
-
-        Row {
-            anchors.fill: parent
-
-            JGTextField {
-                objectName: "dualAxisDeadzoneLabel"
-                id: _actionLabel
-
-                width: Style.dp(400)
-                focus: true
-
-                text: action.label
-                placeholderText: "Action label"
-
-                onAccepted: () => { _dialog.accept() }
-            }
-        }
-
-        onAccepted: () => { action.label = _actionLabel.text }
-    }
 
     ColumnLayout {
         id: _content
 
         anchors.left: parent.left
         anchors.right: parent.right
-
-        // +-------------------------------------------------------------------
-        // | Deadzone instance selection and management
-        // +-------------------------------------------------------------------
-        // Wraps the picker (and its buttons) onto the next line in a narrow
-        // pane.
-        Flow {
-            Layout.fillWidth: true
-
-            spacing: Style.dp(5)
-
-            Label {
-                width: Style.dp(150)
-                height: _instanceRow.height
-                verticalAlignment: Text.AlignVCenter
-
-                text: "Deadzone instance"
-            }
-
-            LabelValueComboBox {
-                objectName: "dualAxisDeadzoneInstance"
-                id: _instanceRow
-
-                model: _root.deadzoneListModel
-
-                Component.onCompleted: () => {
-                    _root.deadzoneListModel.currentValue = _root.action.deadzone
-                }
-
-                onSelectionChanged: () => {
-                    _root.action.deadzone = _root.deadzoneListModel.currentValue
-                }
-            }
-
-            // New and Rename follow the list, or go onto the next line.
-            Row {
-                height: _instanceRow.height
-                spacing: Style.dp(5)
-
-                IconButton {
-                    anchors.verticalCenter: parent.verticalCenter
-                    text: bsi.icons.add_new
-                    font.pixelSize: Style.dp(24)
-
-                    actionId: "editor.dualAxisDeadzone.add.deadzone"
-                    onClicked: () => ActionKinds.run(_root, actionId)
-                }
-
-                IconButton {
-                    anchors.verticalCenter: parent.verticalCenter
-                    text: bsi.icons.rename
-                    font.pixelSize: Style.dp(24)
-
-                    actionId: "editor.dualAxisDeadzone.rename.deadzone"
-                    onClicked: () => ActionKinds.run(_root, actionId)
-                }
-            }
-        }
 
         // Deadzone configuration: wraps onto a second line in a narrow pane
         // rather than running past its right edge.
@@ -248,15 +127,14 @@ Item {
                     font.family: Style.uiFont
                     font.weight: 600
                 }
-                Label {
-                    text: _root.action.axis1.label
-                }
-                Compact.RecordButton {
-                    // Takes the axis whose actions are open (26).
-                    description: "Use This Axis"
-                    actionId: "editor.dualAxisDeadzone.set.axis.first"
+                InputListener {
+                    objectName: "dualAxisDeadzoneFirstAxis"
+                    actionKey: "dualAxisDeadzoneFirstListener"
 
-                    onClicked: () => ActionKinds.run(_root, actionId)
+                    text: _root.action.axis1.label
+                    multipleInputs: false
+                    eventTypes: ["axis"]
+                    callback: (inputs) => { if (inputs.length > 0) _root.action.setAxisFromInputs(1, inputs) }
                 }
             }
 
@@ -267,93 +145,20 @@ Item {
                     font.family: Style.uiFont
                     font.weight: 600
                 }
-                Label {
+                InputListener {
+                    objectName: "dualAxisDeadzoneSecondAxis"
+                    actionKey: "dualAxisDeadzoneSecondListener"
+
                     text: _root.action.axis2.label
-                }
-                Compact.RecordButton {
-                    // Takes the axis whose actions are open (26).
-                    description: "Use This Axis"
-                    actionId: "editor.dualAxisDeadzone.set.axis.second"
-
-                    onClicked: () => ActionKinds.run(_root, actionId)
+                    multipleInputs: false
+                    eventTypes: ["axis"]
+                    callback: (inputs) => { if (inputs.length > 0) _root.action.setAxisFromInputs(2, inputs) }
                 }
             }
         }
 
-        // +-------------------------------------------------------------------
-        // | First axis actions
-        // +-------------------------------------------------------------------
-        ActionSelector {
-            objectName: "dualAxisDeadzoneFirstActions"
-            Layout.fillWidth: true
-            label: "First axis"
-            actionNode: _root.action
-            callback: (x) => { _root.action.appendAction(x, "first") }
-        }
-
-        Rectangle {
-            id: _firstDivider
-            Layout.fillWidth: true
-            height: Style.dp(2)
-            color: Style.lowColor
-        }
-
-        Repeater {
-            model: _root.action.getActions("first")
-
-            delegate: ActionNode {
-                action: modelData
-                parentAction: _root.action
-                containerName: "first"
-
-                Layout.fillWidth: true
-            }
-        }
-
-        // +-------------------------------------------------------------------
-        // | Second axis actions
-        // +-------------------------------------------------------------------
-        ActionSelector {
-            objectName: "dualAxisDeadzoneSecondActions"
-            Layout.fillWidth: true
-            label: "Second axis"
-            actionNode: _root.action
-            callback: (x) => { _root.action.appendAction(x, "second") }
-        }
-
-        Rectangle {
-            id: _secondDivider
-            Layout.fillWidth: true
-            height: Style.dp(2)
-            color: Style.lowColor
-        }
-
-        Repeater {
-            model: _root.action.getActions("second")
-
-            delegate: ActionNode {
-                action: modelData
-                parentAction: _root.action
-                containerName: "second"
-
-                Layout.fillWidth: true
-            }
-        }
-    }
-
-    // Drop action for insertion into empty/first slot of the short actions
-    ActionDragDropArea {
-        target: _firstDivider
-        dropCallback: (drop) => {
-            modelData.dropAction(drop.text, modelData.sequenceIndex, "first");
-        }
-    }
-
-    // Drop action for insertion into empty/first slot of the long actions
-    ActionDragDropArea {
-        target: _secondDivider
-        dropCallback: (drop) => {
-            modelData.dropAction(drop.text, modelData.sequenceIndex, "second");
+        FormPointsNote {
+            line: "First and Second are this box's two connection points: connect them on the chart."
         }
     }
 }

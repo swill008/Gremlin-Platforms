@@ -32,9 +32,21 @@ Item {
         ActionKinds.choice("editor.mapToMouse.set.direction.xAxis", "X Axis", "direction", 90),
         ActionKinds.choice("editor.mapToMouse.set.direction.yAxis", "Y Axis", "direction", 0),
     ])
-    Component.onDestruction: ActionKinds.detach(_root, "mapToMouse")
+    Component.onDestruction: ActionKinds.detach(_root)
 
     implicitHeight: _content.height
+
+    // The part of the settings for an input type: the type the box takes from its
+    // connections, which the model answers as actionBehavior. A box with no type yet
+    // answers "" (L6) and shows every part, so its saved settings can be seen and changed
+    // before it is connected (U3).
+    function showsPart(type) {
+        var behavior = _root.action.actionBehavior
+        // Only "button", "axis" and "hat" name a type (L6); "" or anything else shows all.
+        if (behavior !== "button" && behavior !== "axis" && behavior !== "hat")
+            return true
+        return behavior === type
+    }
 
     // Templates: each use is named by its Loader (mapToMouse...), so these names never show.
     Component { id: _baseSpinBox;         Base.SpinBox         { objectName: "mapToMouseSpinBoxTemplate" } }
@@ -65,7 +77,7 @@ Item {
 
                 text: "Button"
                 actionId: "editor.mapToMouse.set.mode.button"
-                visible: inputBinding && inputBinding.behavior === "button"
+                visible: _root.showsPart("button")
 
                 checked: _root.action.mode === "Button"
                 onClicked: ActionKinds.run(_root, actionId)
@@ -106,7 +118,7 @@ Item {
 
         // Motion configuration for button-like inputs.
         GridLayout {
-            visible: _mode_motion.checked && inputBinding && inputBinding.behavior === "button"
+            visible: _mode_motion.checked && _root.showsPart("button")
 
             // Label and box pairs: two pairs a line when they fit, else one,
             // else each box under its label.
@@ -207,7 +219,7 @@ Item {
 
         // Motion configuration for axis inputs.
         ColumnLayout {
-            visible: _mode_motion.checked && inputBinding && inputBinding.behavior === "axis"
+            visible: _mode_motion.checked && _root.showsPart("axis")
 
             RowLayout {
                 Label {
@@ -283,7 +295,7 @@ Item {
 
         // Motion configuration for hat inputs.
         GridLayout {
-            visible: _mode_motion.checked && inputBinding && inputBinding.behavior === "hat"
+            visible: _mode_motion.checked && _root.showsPart("hat")
 
             // Label and box pairs, one per line; labels keep their text width.
             // Too narrow for a label beside its box, each box goes under its

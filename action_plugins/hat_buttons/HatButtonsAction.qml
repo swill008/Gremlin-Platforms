@@ -26,23 +26,23 @@ Item {
             function(n, a) { n.setButtonCount(8) },
             { checked: function(n) { return n.action.buttonCount == 8 } }),
     ])
-    Component.onDestruction: ActionKinds.detach(_hat, "hatButtons")
+    Component.onDestruction: ActionKinds.detach(_hat)
 
-    // 4 way asks first when it would remove the diagonals' actions.
+    // 4 way asks first when it would remove the diagonals' connections (05 S49).
     function setButtonCount(count) {
         if (count !== 4) {
             _hat.action.buttonCount = count
             return
         }
-        // The diagonals' actions would go: ask first.
-        var lost = _hat.action.actionsDroppedBy(4)
+        // The diagonals' connections would go: ask first.
+        var lost = _hat.action.connectionsLostBy(4)
         if (!lost) {
             _hat.action.buttonCount = 4
             return
         }
         _modeGate.confirmThen("Switch to 4 way",
-            (lost === 1 ? "1 action" : lost + " actions")
-            + " on the diagonal directions (North-East, South-East, South-West, North-West) will be removed. North, East, South and West keep theirs.",
+            (lost === 1 ? "1 connection" : lost + " connections")
+            + " from the diagonal directions (North-East, South-East, South-West, North-West) will be removed. North, East, South and West keep theirs.",
             "Switch to 4 way", function() { _hat.action.buttonCount = 4 }, null, true)
     }
 
@@ -62,7 +62,7 @@ Item {
                 autoExclusive: false
                 checkable: false
                 text: "4 way"
-                checked: _root.action.buttonCount == 4
+                checked: _hat.action.buttonCount == 4
 
                 actionId: "editor.hatButtons.set.buttonCount.four"
                 onClicked: ActionKinds.run(_hat, actionId)
@@ -71,58 +71,19 @@ Item {
                 autoExclusive: false
                 checkable: false
                 text: "8 way"
-                checked: _root.action.buttonCount == 8
+                checked: _hat.action.buttonCount == 8
 
                 actionId: "editor.hatButtons.set.buttonCount.eight"
                 onClicked: ActionKinds.run(_hat, actionId)
             }
         }
 
-        Repeater {
-            model: _root.action.buttonCount
-
-            delegate: ButtonContainer {}
+        FormPointsNote {
+            line: "Each direction is one of this box's connection points: connect them on the chart."
         }
     }
 
-    component ButtonContainer : ColumnLayout {
-        Layout.fillWidth: true
-
-        ActionSelector {
-            objectName: "hatButtonsActions_" + index
-            Layout.fillWidth: true
-            label: _root.action.buttonName(index)
-            actionNode: _root.action
-            callback: function(x) {
-                _root.action.appendAction(x, _root.action.buttonName(index));
-            }
-        }
-
-        Rectangle {
-            Layout.fillWidth: true
-            height: Style.dp(2)
-            color: Style.lowColor
-        }
-
-        ListView {
-            id: _buttonSequence
-
-            model: _root.action.getActions(_root.action.buttonName(index))
-
-            Layout.fillWidth: true
-            implicitHeight: contentHeight
-
-            delegate: ActionNode {
-                action: modelData
-                parentAction: _root.action
-                containerName: _root.action.buttonName(index)
-
-                width: _buttonSequence.width
-            }
-        }
-    }
-
-    // Asks before 4 way drops the diagonals' actions.
+    // Asks before 4 way drops the diagonals' connections.
     DismissibleDialog {
         id: _modeGate
     }

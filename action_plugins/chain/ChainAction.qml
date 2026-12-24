@@ -19,15 +19,42 @@ Item {
 
     property ChainModel action
 
+    // Lowering the number of steps asks first when a step that goes has connections:
+    // the draft's commit removes those connections (16 S23, 05 S192). A raise writes at
+    // once; the model refuses fewer than 1.
+    function setSteps(count) {
+        var steps = _edit.action.steps
+        if (count >= steps) {
+            _edit.action.steps = count
+            return
+        }
+        var lost = _edit.action.connectionsLostBy(count)
+        if (!lost) {
+            _edit.action.steps = count
+            return
+        }
+        _stepsGate.confirmThen("Fewer Steps",
+            (lost === 1 ? "1 connection" : lost + " connections") + " from "
+            + (count + 1 === steps ? "step " + steps : "steps " + (count + 1) + " to " + steps)
+            + " will be removed. "
+            + (count === 1 ? "Step 1 keeps its connections." : "Steps 1 to " + count + " keep theirs."),
+            "Remove Steps", function() { _edit.action.steps = count },
+            function() { _stepsBox.value = Qt.binding(function() { return _edit.action.steps }) },
+            true)
+    }
+
     Component.onCompleted: ActionKinds.attach(_edit, "chain", [
-        ActionKinds.press("editor.chain.add.sequence", "Add Chain Sequence",
-            function(n, a) { n.action.addSequence() }),
-        ActionKinds.press("editor.chain.remove.sequence", "Remove",
-            function(n, a) { n.action.removeSequence(a.row - 1) },
-            { args: [{ name: "row", type: "int", required: true,
-                       about: "The chain sequence's number, counting from 1." }] }),
+        ActionKinds.press("editor.chain.add.sequence", "Add Step",
+            function(n, a) { n.setSteps(n.action.steps + 1) },
+            { enabled: function(n, a) { return n.action.steps < 99 },
+              reason: function(n, a) { return "A Chain has at most 99 steps." } }),
+        ActionKinds.press("editor.chain.remove.sequence", "Remove Step",
+            function(n, a) { n.setSteps(n.action.steps - 1) },
+            { destructive: true,
+              enabled: function(n, a) { return n.action.steps > 1 },
+              reason: function(n, a) { return "A Chain has at least 1 step." } }),
     ])
-    Component.onDestruction: ActionKinds.detach(_edit, "chain")
+    Component.onDestruction: ActionKinds.detach(_edit)
 
     implicitHeight: _content.height
 
@@ -37,7 +64,7 @@ Item {
         anchors.left: parent.left
         anchors.right: parent.right
 
-        // Wraps Add Chain Sequence onto a second line in a narrow pane.
+        // Wraps Steps onto a second line in a narrow pane.
         Flow {
             Layout.fillWidth: true
             spacing: Style.dp(10)
@@ -53,75 +80,40 @@ Item {
                     objectName: "chainTimeout"
                     minValue: 0
                     maxValue: 3600
-                    value: _root.action.timeout
+                    value: _edit.action.timeout
                     stepSize: 0.1
 
                     onValueModified: (newValue) => {
-                        _root.action.timeout = newValue
+                        _edit.action.timeout = newValue
                     }
                 }
             }
 
-            Button {
-                text: "Add Chain Sequence"
-                actionId: "editor.chain.add.sequence"
+            RowLayout {
+                Label {
+                    text: "Steps"
+                }
 
-                onPressed: ActionKinds.run(_edit, actionId)
+                JGSpinBox {
+                    id: _stepsBox
+                    objectName: "chainSteps"
+
+                    value: _edit.action.steps
+                    from: 1
+                    to: 99
+
+                    onValueModified: () => { _edit.setSteps(value) }
+                }
             }
         }
 
-        Repeater {
-            model: _root.action.chainCount
-
-            delegate: ChainSet {}
+        FormPointsNote {
+            line: "Each step is one of this box's connection points: connect them on the chart."
         }
     }
 
-    component ChainSet : ColumnLayout {
-        Layout.fillWidth: true
-
-        RowLayout {
-            Layout.fillWidth: true
-
-            ActionSelector {
-                objectName: "chainSequence_" + index
-                Layout.fillWidth: true
-                label: "Sequence " + (index + 1)
-                actionNode: _root.action
-                callback: function(x) {
-                    _root.action.appendAction(x, index.toString());
-                }
-            }
-
-            IconButton {
-                text: bsi.icons.remove
-                actionId: "editor.chain.remove.sequence"
-
-                onClicked: ActionKinds.run(_edit, actionId, {row: index + 1})
-            }
-        }
-
-        Rectangle {
-            Layout.fillWidth: true
-            height: Style.dp(2)
-            color: Style.lowColor
-        }
-
-        ListView {
-            id: _chainSequence
-
-            model: _root.action.getActions(index.toString())
-
-            Layout.fillWidth: true
-            implicitHeight: contentHeight
-
-            delegate: ActionNode {
-                action: modelData
-                parentAction: _root.action
-                containerName: index.toString()
-
-                width: _chainSequence.width
-            }
-        }
+    // Asks before fewer steps drop connections.
+    DismissibleDialog {
+        id: _stepsGate
     }
 }

@@ -8,13 +8,12 @@ import QtQuick.Layouts
 import Gremlin.Backend
 import Gremlin.Style
 import Gremlin.UI
-import "action_kinds.js" as ActionKinds
 import QtQuick.Window
 import Gremlin.Menus
 import "window_actions.js" as WindowActions
 
 // Options → Actions → Add Action Menu: which actions the menu offers, under
-// the same headings it uses (action_kinds.js), in two columns. Dragging an
+// the same headings it uses (the action registry's), in two columns. Dragging an
 // action by its handle reorders it among its own kind; the other actions
 // keep their places (ActionSequenceOrdering.moveAmong).
 Item {
@@ -22,6 +21,33 @@ Item {
 
     implicitHeight: _content.implicitHeight
     implicitWidth: _content.implicitWidth
+
+    // The registry of kinds (3.10): each kind's name and heading, and the headings in
+    // order with their titles. A stored name no kind has reads as "other".
+    readonly property ActionRegistry _registry: ActionRegistry {}
+    readonly property var _headings: JSON.parse(_registry.headingsJson)
+    readonly property var _headingOfName: {
+        var out = {}
+        var kinds = JSON.parse(_registry.kindsJson)
+        for (var i = 0; i < kinds.length; i++)
+            out[kinds[i].name] = kinds[i].heading
+        return out
+    }
+    function headingOf(name) {
+        return _headingOfName[name] || "other"
+    }
+    function titleOf(heading) {
+        for (var i = 0; i < _headings.length; i++) {
+            if (_headings[i].heading === heading)
+                return _headings[i].title
+        }
+        return ""
+    }
+    // The two columns: the first two headings on the left, the last two on the right.
+    readonly property var _columns: [
+        _headings.slice(0, 2).map(function(h) { return h.heading }),
+        _headings.slice(2, 4).map(function(h) { return h.heading })
+    ]
 
 
     // Declared actions (13 S119-S125), added under the hosting window's owner
@@ -36,7 +62,7 @@ Item {
         "options.actionOrder.move": function(a) {
             var from = _root._indexOf(a.row)
             var before = a.before ? _root._indexOf(a.before) : -1
-            _data.moveAmong(_root.rowsOf(ActionKinds.kindOf(a.row)), from, before)
+            _data.moveAmong(_root.rowsOf(_root.headingOf(_root.nameAt(from))), from, before)
         }
     })
     // A click runs its declared action; with no hosting owner, its own code.
@@ -73,14 +99,13 @@ Item {
     function _names() {
         var out = []
         for (var i = 0; i < _data.rowCount(); i++)
-            if (!ActionKinds.internal[nameAt(i)])
-                out.push(nameAt(i))
+            out.push(nameAt(i))
         return out
     }
     function _indexOf(name) {
         var n = String(name || "").toLowerCase()
         for (var i = 0; i < _data.rowCount(); i++)
-            if (!ActionKinds.internal[nameAt(i)] && nameAt(i).toLowerCase() === n)
+            if (nameAt(i).toLowerCase() === n)
                 return i
         return -1
     }
@@ -107,7 +132,7 @@ Item {
         var out = []
         for (var i = 0; i < _data.rowCount(); i++) {
             var name = nameAt(i)
-            if (!ActionKinds.internal[name] && ActionKinds.kindOf(name) === kind)
+            if (headingOf(name) === kind)
                 out.push(i)
         }
         return out
@@ -118,8 +143,6 @@ Item {
         var shown = 0
         var all = 0
         for (var i = 0; i < _data.rowCount(); i++) {
-            if (ActionKinds.internal[nameAt(i)])
-                continue
             all++
             if (shownAt(i))
                 shown++
@@ -152,8 +175,8 @@ Item {
             rowSpacing: 0
 
             Repeater {
-                // Map to and Axis and Hat on the left, the rest on the right.
-                model: [["map", "axis"], ["logic", "other"]]
+                // The first two headings on the left, the rest on the right.
+                model: _root._columns
 
                 ColumnLayout {
                     required property var modelData
@@ -195,7 +218,7 @@ Item {
 
             Label {
                 Layout.topMargin: Style.dp(6)
-                text: ActionKinds.titles[_group.kind]
+                text: _root.titleOf(_group.kind)
                 color: Style.fgMuted
                 font.pixelSize: Style.dp(12)
             }

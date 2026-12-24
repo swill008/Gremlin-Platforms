@@ -22,7 +22,6 @@ Item {
 
     implicitHeight: _content.height
 
-    // Show all child nodes
     ColumnLayout {
         id: _content
 
@@ -50,24 +49,10 @@ Item {
                     }
                 }
             }
-
-            ActionSelector {
-                objectName: "smartToggleActions"
-                actionNode: _root.action
-                callback: function(x) { _root.action.appendAction(x, "children"); }
-            }
         }
 
-        Repeater {
-            model: _root.action.getActions("children")
-
-            delegate: ActionNode {
-                action: modelData
-                parentAction: _root.action
-                containerName: "children"
-
-                Layout.fillWidth: true
-            }
+        FormPointsNote {
+            line: "This box has one connection point: connect it on the chart."
         }
     }
 }
