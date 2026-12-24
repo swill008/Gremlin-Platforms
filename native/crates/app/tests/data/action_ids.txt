@@ -337,8 +337,6 @@ editor.axisSensitivity.set.shape.oneEnd
 editor.behavior.treatAs.axis
 editor.behavior.treatAs.button
 editor.behavior.treatAs.hat
-editor.binding.move
-editor.binding.remove
 editor.chain.add.sequence
 editor.chain.remove.sequence
 editor.changeMode.add.mode
@@ -387,16 +385,6 @@ editor.mapToVjoy.set.buttonInverted
 editor.mapToXbox.set.buttonInverted
 editor.mergeAxis.set.axis.first
 editor.mergeAxis.set.axis.second
-editor.node.add.sibling
-editor.node.move
-editor.node.remove
-editor.node.set.activateOnPress
-editor.node.set.activateOnRelease
-editor.node.set.expanded
-editor.pane.close
-editor.pane.ok
-editor.pane.resize
-editor.pane.set.closeAfterOk
 editor.pauseResume.set.operation.pause
 editor.pauseResume.set.operation.resume
 editor.pauseResume.set.operation.toggle
@@ -409,7 +397,6 @@ editor.responseCurve.move.point
 editor.responseCurve.reset.default
 editor.responseCurve.set.symmetric
 editor.runCommand.select.file
-editor.selector.add.action
 editor.sendOsc.add.value
 editor.sendOsc.remove.value
 editor.sensitivity
