@@ -39,6 +39,23 @@ TestCase {
             property alias canvas: _canvas
             property var calls: []
 
+            // What FlowMenuBar.qml reads of the window (the real one is WindowBindingFlowEditor).
+            property var editor: _ed
+            property var setupSide: ({ open: false })
+            property var librarySide: ({ open: false })
+            function pickedControl() { return null }
+            function offeredKinds() { return { quick: [], groups: [] } }
+            function act(id, args, how) { return undefined }
+
+            property alias bar: _bar
+            FlowMenuBar {
+                id: _bar
+                x: 0
+                y: 0
+                width: 600
+                z: 5
+            }
+
             QtObject {
                 id: _ed
                 property string chartJson: ""
@@ -50,6 +67,11 @@ TestCase {
                 property int zoomPercent: 100
                 property bool running: false
                 property bool paused: false
+                property string undoText: ""
+                property string redoText: ""
+                property bool canUndo: false
+                property bool canRedo: false
+                property bool followPresses: false
                 signal found()
                 function checkConnection(from, point, to) { return "" }
                 function checkInsert(name, onto) { return "" }
@@ -268,6 +290,33 @@ TestCase {
         compare(moves[0].args.alone, false)
         compare(moves[0].args.x, 110)
         compare(moves[0].args.y, 70)
+    }
+
+    // 16 S60, S92, S338 (question 31 a): the Insert menu stays on while the profile is running for
+    // its Frame row; Action… is greyed then. FlowMenuBar.qml's Insert menu used to be off whole.
+    function test_insert_frame_is_enabled_while_the_profile_runs() {
+        var bar = win.bar
+        var insert = null
+        for (var i = 0; i < bar.count; i++)
+            if (bar.menuAt(i).title === "Insert")
+                insert = bar.menuAt(i)
+        verify(insert !== null, "the Insert menu")
+        function row(name) {
+            for (var i = 0; i < insert.count; i++) {
+                var item = insert.itemAt(i)
+                if (item && item.objectName === name)
+                    return item
+            }
+            return null
+        }
+        win.ed.running = false
+        verify(insert.enabled, "Insert on while stopped")
+        verify(row("flowMenuInsertFrame").enabled, "Frame on while stopped")
+        verify(insert.menuAt(0).enabled, "Action... on while stopped")
+        win.ed.running = true
+        verify(insert.enabled, "the Insert menu stays on while running")
+        verify(row("flowMenuInsertFrame").enabled, "Frame on while running")
+        verify(!insert.menuAt(0).enabled, "Action... greyed while running")
     }
 
     // 16 S338: a frame is layout, so Delete takes a selection of frames alone while the profile

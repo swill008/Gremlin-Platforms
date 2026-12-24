@@ -306,7 +306,7 @@ function topics() {
                 ])
                 + _good([
                     "Nothing is put into a frame for you. A box belongs to a frame only while it sits fully inside it.",
-                    "Each change to a frame is one Undo step. Moving, resizing, renaming and deleting a frame also work while the profile is running; <b>Insert › Frame</b> is grayed then.",
+                    "Each change to a frame is one Undo step. Moving, resizing, renaming and deleting a frame also work while the profile is running, and so does drawing a frame with <b>Insert › Frame</b>; the rest of the Insert menu is grayed then.",
                     "A frame is saved with the profile's layout. It makes no History entry, and Compare doesn't count it.",
                     "<b>Tidy Everything</b> and <b>Tidy Selection</b> never move a frame.",
                     "Frames stay in the profile: an export of a device or a Device Library configuration doesn't take them."
@@ -326,7 +326,7 @@ function topics() {
                 + _good([
                     "Every way in to the editor opens it for looking and moving boxes only. A drop on a row does nothing.",
                     "<b>Undo</b> works only when the newest step is a move of boxes. It is grayed when the newest step is a change to the connections, and the list stays in order.",
-                    "Frames are layout too: you can move, resize, rename and delete a frame.",
+                    "Frames are layout too: you can draw, move, resize, rename and delete a frame.",
                     "Stop the profile to change a binding."
                 ]),
             related: ["binding-flow-editor-live", "binding-flow-editor-move-and-tidy", "device-bindings-actions-q-cannot-edit"]
