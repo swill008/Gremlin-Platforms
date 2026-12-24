@@ -3596,3 +3596,4 @@ progress updates). Log those from now on so whole-batch quotes are measured.
 | 2026-12-24 | AXIS2 (Sonnet, no cargo): the editor asks the one Significance rule; AXISMOVE's 5% rule and plumbing removed; tests rewritten | Rust/QML fix without cargo | 10-20 min | 2 min | 14:32-14:34 |
 | 2026-12-24 | BUILD-FIX3 (Sonnet, cargo in j3b): GATES-MOVE line compile-clean in 2 rounds (large_enum_variant, test profile settings, free-box button) + pf9/batch merged | batch compile fix | 20-30 min | 34 min | 14:11-14:45 |
 | 2026-12-24 | Lead: read hand-over after compaction, correct it, start MERGE9 workflow + GESTFIX + DIAGSCOUT + the trial 9 base Qt lines on the PC | lead planning | 5-10 min | 5 min | 14:36-14:41 |
+| 2026-12-24 | GESTFIX (Sonnet, no cargo): parity gesture tests' stick claims Button 1 via ph.write_device + re-plug; 4/4 pass on 8b, 4 fail on old | test fix | 3-8 min | 2 min | 14:39-14:41 |
