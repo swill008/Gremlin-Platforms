@@ -1055,10 +1055,40 @@ pub(crate) struct HotPlug {
     list: Arc<DeviceList>,
     sink: Arc<dyn HotPlugSink>,
     timer: Mutex<Option<TimerHandle>>,
+    /// The driver events told so far and how many of them a finished update has followed.
+    events: Mutex<Followed>,
+    /// Woken when an update has finished.
+    followed: Condvar,
     /// `terminate` was called: no more updates.
     closed: AtomicBool,
     delay: Duration,
     me: std::sync::Weak<HotPlug>,
+}
+
+/// [`HotPlug`]'s count of driver events: the list is current when `followed` has caught up
+/// with `told` and no update is half done.
+#[derive(Default)]
+struct Followed {
+    told: u64,
+    followed: u64,
+    /// Updates under way (a timer's and a `devices.rescan`'s can overlap).
+    running: u32,
+}
+
+/// The end of a [`HotPlug::run_update`], a panic included: the update no longer runs, it has
+/// followed the events told before it started, and the waiters are woken.
+struct UpdateEnd<'a> {
+    hot_plug: &'a HotPlug,
+    told: u64,
+}
+
+impl Drop for UpdateEnd<'_> {
+    fn drop(&mut self) {
+        let mut events = lock(&self.hot_plug.events);
+        events.running = events.running.saturating_sub(1);
+        events.followed = events.followed.max(self.told);
+        self.hot_plug.followed.notify_all();
+    }
 }
 
 impl HotPlug {
@@ -1075,13 +1105,17 @@ impl HotPlug {
             list,
             sink,
             timer: Mutex::new(None),
+            events: Mutex::default(),
+            followed: Condvar::new(),
             closed: AtomicBool::new(false),
             delay,
             me: me.clone(),
         })
     }
 
-    /// On the driver's thread.
+    /// On the driver's thread. The caller has already updated the driver's list (what
+    /// `DeviceList::initialize` reads) for this event, as `Engine::device_changed` does: the
+    /// next update counts the event as followed (`wait_listed`) because it reads that list.
     pub(crate) fn device_event(&self, device: &DeviceInfo, connected: bool) {
         if self.closed.load(Ordering::SeqCst) {
             return;
@@ -1103,16 +1137,23 @@ impl HotPlug {
         if self.closed.load(Ordering::SeqCst) {
             return;
         }
+        lock(&self.events).told += 1;
         match threads::timer("device list update", self.delay, move || {
             if let Some(me) = weak.upgrade() {
                 me.run_update();
             }
         }) {
             Ok(timer) => *slot = Some(timer),
-            Err(error) => self
-                .list
-                .env
-                .log(Level::Error, &format!("Device update not started: {error}")),
+            Err(error) => {
+                self.list
+                    .env
+                    .log(Level::Error, &format!("Device update not started: {error}"));
+                // No update is coming for the events told so far (the old timer was
+                // cancelled): a wait reads the list as it is instead of running out.
+                let mut events = lock(&self.events);
+                events.followed = events.told;
+                self.followed.notify_all();
+            }
         }
     }
 
@@ -1140,11 +1181,67 @@ impl HotPlug {
         }
     }
 
-    /// Runs the device list update.
+    /// Waits (real time, at most `limit`) until a finished update has followed every driver
+    /// event told so far, no update is half done (its listeners all told) and the device list
+    /// has (`present`) or hasn't the device (`guid` in any spelling): what `test.plug` and
+    /// `test.unplug` wait for (13 S47). False if that took longer (logged) or `terminate` came
+    /// first.
+    pub(crate) fn wait_listed(&self, guid: &str, present: bool, limit: Duration) -> bool {
+        let wanted = guid_key(guid);
+        let listed = || {
+            lock(&self.list.state)
+                .devices
+                .iter()
+                .any(|d| guid_key(&d.guid) == wanted)
+        };
+        let behind = |events: &Followed| {
+            events.running > 0 || events.followed < events.told || listed() != present
+        };
+        let (events, waited) = self
+            .followed
+            .wait_timeout_while(lock(&self.events), limit, |events| {
+                !self.closed.load(Ordering::SeqCst) && behind(events)
+            })
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        let caught_up = !behind(&events);
+        drop(events);
+        if waited.timed_out() {
+            self.list.env.log(
+                Level::Warn,
+                &format!(
+                    "Device list wait ran out after {} ms: {guid} {}",
+                    limit.as_millis(),
+                    if present {
+                        "not listed yet"
+                    } else {
+                        "still listed"
+                    }
+                ),
+            );
+        }
+        caught_up
+    }
+
+    /// Runs the device list update; it follows every driver event told before it starts (the
+    /// driver's list it reads already has them).
     pub(crate) fn run_update(&self) {
         if self.closed.load(Ordering::SeqCst) {
             return;
         }
+        let told = {
+            let mut events = lock(&self.events);
+            events.running += 1;
+            events.told
+        };
+        let _end = UpdateEnd {
+            hot_plug: self,
+            told,
+        };
+        self.update();
+    }
+
+    /// The update's steps: the list read again, then the listeners told what changed.
+    fn update(&self) {
         let ids = |list: &[DeviceInfo]| -> BTreeSet<String> {
             list.iter().map(|d| d.guid.clone()).collect()
         };
@@ -1232,12 +1329,16 @@ impl HotPlug {
         }
     }
 
-    /// `terminate`'s hot-plug part: the timer is cancelled and later events are ignored.
+    /// `terminate`'s hot-plug part: the timer is cancelled, later events are ignored and a
+    /// `wait_listed` under way ends now (no update is coming).
     pub(crate) fn terminate(&self) {
         self.closed.store(true, Ordering::SeqCst);
         let timer = lock(&self.timer).take();
         if let Some(timer) = timer {
             timer.cancel();
         }
+        // Under the lock, so a waiter between its check and its wait is not missed.
+        let _events = lock(&self.events);
+        self.followed.notify_all();
     }
 }

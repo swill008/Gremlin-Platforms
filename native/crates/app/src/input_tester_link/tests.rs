@@ -91,11 +91,18 @@ fn clock() -> Arc<VirtualClock> {
 #[test]
 fn the_tester_is_looked_for_beside_the_program() {
     let dir = folder("beside");
-    let host = AppHost::new(&dir.join("program"), &dir.join("data"), clock(), ports());
+    let host = AppHost::new(
+        &dir.join("program"),
+        &dir.join("user"),
+        &dir.join("data"),
+        clock(),
+        ports(),
+    );
     assert_eq!(
         host.tester_exe(),
         dir.join("program").join(TESTER_EXE).display().to_string()
     );
+    assert_eq!(host.user_folder(), dir.join("user").display().to_string());
     assert_eq!(host.data_folder(), dir.join("data").display().to_string());
     let link = tester_link(host, Arc::new(NoSources), clock(), false);
     assert!(!link.built());
@@ -111,7 +118,13 @@ fn the_tester_is_looked_for_beside_the_program() {
 fn the_real_launcher_starts_nothing_under_test() {
     let dir = folder("refuses");
     std::fs::write(dir.join("program").join(TESTER_EXE), b"not a program").expect("exe");
-    let host = AppHost::new(&dir.join("program"), &dir.join("data"), clock(), ports());
+    let host = AppHost::new(
+        &dir.join("program"),
+        &dir.join("user"),
+        &dir.join("data"),
+        clock(),
+        ports(),
+    );
     let link = tester_link(host, Arc::new(NoSources), clock(), false);
     assert!(link.built());
     let answer = link.launch(false);
@@ -131,7 +144,13 @@ fn the_real_launcher_starts_nothing_under_test() {
 fn test_mode_starts_nothing_and_answers_no_error() {
     let dir = folder("test_mode");
     std::fs::write(dir.join("program").join(TESTER_EXE), b"not a program").expect("exe");
-    let host = AppHost::new(&dir.join("program"), &dir.join("data"), clock(), ports());
+    let host = AppHost::new(
+        &dir.join("program"),
+        &dir.join("user"),
+        &dir.join("data"),
+        clock(),
+        ports(),
+    );
     let link = tester_link(host, Arc::new(NoSources), clock(), true);
     assert!(link.built());
     assert_eq!(link.launch(false), "");
@@ -142,7 +161,13 @@ fn test_mode_starts_nothing_and_answers_no_error() {
 #[test]
 fn the_local_time_follows_the_program_clock() {
     let dir = folder("time");
-    let host = AppHost::new(&dir.join("program"), &dir.join("data"), clock(), ports());
+    let host = AppHost::new(
+        &dir.join("program"),
+        &dir.join("user"),
+        &dir.join("data"),
+        clock(),
+        ports(),
+    );
     let now = host.local_now();
     let expected = unix_to_local(1_800_000_000, 0, &local_offset).expect("in range");
     assert_eq!(now, expected);

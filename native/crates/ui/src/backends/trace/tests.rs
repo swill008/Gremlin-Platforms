@@ -285,11 +285,24 @@ fn turning_on_clearing_and_turning_off_write_the_same_lines_and_file() {
     assert!(r.backend.lines().is_empty());
     let result = cleared(&r);
     assert_eq!(result, s(&want("clear_file")["result"]));
-    same(&state(&r), &want("clear_file"), &keys, "clear_file");
+    // An emptied trace.log starts with its date line (01 S149, after-checkpoint answer 11),
+    // which the old version did not write; the rest of the file is what it wrote.
+    let got = state(&r);
+    let file = std::fs::read_to_string(r.backend.path()).expect("trace.log");
+    let day = gremlin_core::trace::date_line("2023-11-15");
+    let first = file.split_inclusive('\n').next().unwrap_or_default();
+    assert_eq!(first.trim_end(), day, "the emptied file's first line");
+    let with_date = |step: &str| {
+        let mut w = want(step);
+        let size = w["file_size"].as_u64().expect("file size") + first.len() as u64;
+        w["file_size"] = Json::from(size);
+        w
+    };
+    same(&got, &with_date("clear_file"), &keys, "clear_file");
     r.backend.clear_notice();
     assert_eq!(r.backend.notice(), "");
     r.backend.set_enabled(false);
-    same(&state(&r), &want("off"), &keys, "off");
+    same(&state(&r), &with_date("off"), &keys, "off");
     assert!(r.backend.version() >= 0);
 }
 

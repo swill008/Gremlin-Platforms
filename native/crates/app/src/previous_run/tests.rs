@@ -145,7 +145,14 @@ fn a_marker_that_cannot_be_read_is_a_warning_and_not_known() {
         "{}",
         got.detail
     );
-    assert!(!got.detail.contains("ended cleanly"), "{}", got.detail);
+    // Not the clean verdict. (The folder in the marker's place also stops this run's marker, so
+    // the detail's second sentence rightly says the marker "that tells the next start whether
+    // this run ended cleanly" could not be put in place.)
+    assert!(
+        !got.detail.contains("The last run ended cleanly."),
+        "{}",
+        got.detail
+    );
     // A missing marker is still a clean first start.
     let fresh = logs("unreadable-fresh");
     let again = Record::new();

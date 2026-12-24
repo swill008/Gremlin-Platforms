@@ -91,8 +91,9 @@ pub struct Deps {
     pub cwd: PathBuf,
 }
 
-/// `--gremlin-dir` when it names an existing folder by full path, else `None` (plain
-/// tester: no comparison, and nothing is written anywhere).
+/// A folder argument (`--gremlin-dir`, `--tester-root`) when it names an existing folder by
+/// full path, else `None` (without a tester root, a plain tester: no comparison, and nothing is
+/// written anywhere).
 pub fn valid_gremlin_dir(value: Option<&str>) -> Option<PathBuf> {
     let value = value.filter(|v| !v.is_empty())?;
     let path = PathBuf::from(value);
@@ -225,7 +226,9 @@ type OpenKey = (String, String, bool, u32, String, String);
 
 pub struct TesterCore {
     deps: Deps,
-    gremlin_dir: Option<PathBuf>,
+    /// The folder whose `tester\` holds expected.json, result.json and tester.log (the data
+    /// folder, `--tester-root`); none: a plain tester.
+    tester_root: Option<PathBuf>,
     signals: Vec<Signal>,
     hid: Vec<HidDevice>,
     hid_skips: Vec<HidSkip>,
@@ -266,16 +269,24 @@ pub struct TesterCore {
 
 impl TesterCore {
     /// Starts the tester: logs the start line, reads devices and expected.json, compares,
-    /// loads the tester log.
-    pub fn new(gremlin_dir: Option<&str>, deps: Deps) -> Self {
-        let gremlin_dir = valid_gremlin_dir(gremlin_dir);
+    /// loads the tester log. `user_folder` (`--gremlin-dir`) holds the log settings and the
+    /// program's logs; `tester_root` (`--tester-root`) the tester's files (02 S106, S107, S116).
+    pub fn new(user_folder: Option<&str>, tester_root: Option<&str>, deps: Deps) -> Self {
+        let user_folder = valid_gremlin_dir(user_folder);
+        let tester_root = valid_gremlin_dir(tester_root);
         let started_at = (deps.now)();
-        let log = TesterLog::new(gremlin_dir.as_deref().map(log_path), Arc::clone(&deps.now));
-        let log_sources = logfiles::sources(gremlin_dir.as_deref(), &deps.exe_dir, Some(&deps.cwd));
+        let log = TesterLog::new(tester_root.as_deref().map(log_path), Arc::clone(&deps.now))
+            .following(user_folder.as_deref());
+        let log_sources = logfiles::sources(
+            user_folder.as_deref(),
+            tester_root.as_deref(),
+            &deps.exe_dir,
+            Some(&deps.cwd),
+        );
         let exe = deps.exe.clone();
         let mut core = Self {
             deps,
-            gremlin_dir,
+            tester_root,
             signals: Vec::new(),
             hid: Vec::new(),
             hid_skips: Vec::new(),
@@ -343,7 +354,7 @@ impl TesterCore {
     }
 
     fn log_start(&mut self) {
-        let mode = if self.gremlin_dir.is_some() {
+        let mode = if self.tester_root.is_some() {
             "compared with Gremlin-Platforms"
         } else {
             "not opened from Gremlin-Platforms (this log is kept in the window only)"
@@ -353,7 +364,7 @@ impl TesterCore {
     }
 
     fn log_expected(&mut self, first: bool) {
-        if self.gremlin_dir.is_none() {
+        if self.tester_root.is_none() {
             return;
         }
         let Some(expected) = self.expected.clone() else {
@@ -475,7 +486,7 @@ impl TesterCore {
     // Work -------------------------------------------------------------------------
 
     fn expected_file(&self) -> Option<PathBuf> {
-        self.gremlin_dir.as_deref().map(compare::expected_path)
+        self.tester_root.as_deref().map(compare::expected_path)
     }
 
     fn read_expected(&mut self) {
@@ -614,7 +625,7 @@ impl TesterCore {
             };
             let warn = self.verdict.verdict == "fail";
             self.log_line(&format!("Result: {head}"), warn);
-            if let Some(dir) = self.gremlin_dir.clone() {
+            if let Some(dir) = self.tester_root.clone() {
                 let written = timefmt::iso_seconds((self.deps.now)());
                 if let Err(error) =
                     result::write_result(&dir.join("tester"), &self.verdict, &written)

@@ -118,7 +118,12 @@ def test_the_window_opens_with_its_words_and_cancel_closes_it(
     )
     shown = texts(items)
     for word in ("Name", "Type", "Date", "Size", "Action", "Suggested", "All", "None"):
-        assert word in shown, (word, shown)
+        # The list is sorted by Size, largest first, until a heading is clicked
+        # (picture 7-log-files-window-after.png), so that heading reads "Size ▾".
+        assert word in shown or f"{word} \u25be" in shown or f"{word} \u25b4" in shown, (
+            word,
+            shown,
+        )
     assert "Open Logs Folder" in shown and "Cancel" in shown
     assert any(t.startswith("The program's log files") for t in shown)
     ui.act(TITLE, "logFiles.cancel")

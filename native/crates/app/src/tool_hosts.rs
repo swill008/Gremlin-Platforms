@@ -136,9 +136,10 @@ impl ToolBackends {
 }
 
 /// A stick came or went (`device_change_event`, any thread): the Reset Devices and HidHide
-/// windows list the devices again.
+/// windows and every open Trace tab list the devices again (01 S146 (3)).
 #[cfg(feature = "qt")]
 pub(crate) fn devices_changed() {
     gremlin_ui::reset_devices_model::devices_changed();
     gremlin_ui::hidhide_model::devices_changed();
+    gremlin_ui::trace_model::devices_changed();
 }

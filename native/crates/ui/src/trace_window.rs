@@ -198,7 +198,7 @@ pub trait TraceEnv: Send + Sync {
     /// Selects or clears the row with that key; an unknown key changes nothing.
     fn set_row(&self, row: &str, on: bool);
     fn clear_view(&self);
-    /// Clear Log: starts emptying trace.log in place (trace.log.1 stays) and returns at once,
+    /// Clear Log: starts emptying trace.log in place (every older copy stays) and returns at once,
     /// on the window's thread too; the result comes through `take_clear_result`.
     fn clear_file(&self);
     /// The last Clear Log's result once it is done, given once: "" when emptied, else why not.
@@ -885,7 +885,7 @@ impl TraceView {
         self.refresh();
     }
 
-    /// Clear Log: empties trace.log in place (trace.log.1 stays, S149 (5)) and clears the
+    /// Clear Log: empties trace.log in place (every older copy stays, S149 (5)) and clears the
     /// view. Never waits for the disk: the trace's writer does it, and the result shows when it
     /// is done (now, or at a later refresh). A failure shows in the tab.
     pub fn clear_file(&mut self) {
@@ -1103,6 +1103,13 @@ pub fn program_snapshot(info: &ProgramInfo) -> Vec<String> {
         if info.keep_on { "on" } else { "off" }
     ));
     lines
+}
+
+/// A stick came or went: every live Trace tab is told to list the devices again. `post` hands
+/// one tab the reload (on its own thread) and says false once that tab is gone, which drops its
+/// handle (the Qt side is `trace_model::devices_changed`).
+pub fn reload_all<H>(live: &mut Vec<H>, post: impl Fn(&H) -> bool) {
+    live.retain(|handle| post(handle));
 }
 
 #[cfg(test)]

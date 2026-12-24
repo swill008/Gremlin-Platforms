@@ -180,7 +180,7 @@ fn log_texts(core: &TesterCore) -> Vec<String> {
 fn a_plain_start_logs_and_shows_every_device_without_a_verdict() {
     let fake = fake();
     let exe_dir = folder("plain");
-    let mut core = TesterCore::new(None, deps(&fake, &exe_dir));
+    let mut core = TesterCore::new(None, None, deps(&fake, &exe_dir));
     assert!(!core.compare_mode());
     assert_eq!(core.verdict(), "none");
     assert_eq!(core.verdict_text(), "");
@@ -233,7 +233,7 @@ fn a_compared_start_writes_result_json_once_per_change() {
     let fake = fake();
     let dir = folder("compare");
     write_expected(&dir, EXPECTED);
-    let mut core = TesterCore::new(dir.to_str(), deps(&fake, &dir));
+    let mut core = TesterCore::new(dir.to_str(), dir.to_str(), deps(&fake, &dir));
     assert!(core.compare_mode());
     // Right Stick should be hidden but is seen: a problem.
     assert_eq!(core.verdict(), "fail");
@@ -279,7 +279,7 @@ fn an_unreadable_expected_file_is_named_once() {
     let fake = fake();
     let dir = folder("broken");
     write_expected(&dir, "{ nope");
-    let mut core = TesterCore::new(dir.to_str(), deps(&fake, &dir));
+    let mut core = TesterCore::new(dir.to_str(), dir.to_str(), deps(&fake, &dir));
     assert!(!core.compare_mode());
     let count = |core: &TesterCore| {
         log_texts(core)
@@ -306,7 +306,7 @@ fn an_unreadable_expected_file_is_named_once() {
 fn a_missing_expected_file_is_a_warning() {
     let fake = fake();
     let dir = folder("missing");
-    let core = TesterCore::new(dir.to_str(), deps(&fake, &dir));
+    let core = TesterCore::new(dir.to_str(), dir.to_str(), deps(&fake, &dir));
     assert!(core
         .log
         .lines()
@@ -323,7 +323,7 @@ fn hidhide_changed_after_the_start_shows_the_restart_banner() {
         &dir,
         r#"{"written": "2026-12-11T09:00:30", "hidhide_changed_at": "2026-12-11T09:00:30", "hidhide_change": "cloak"}"#,
     );
-    let mut core = TesterCore::new(dir.to_str(), deps(&fake, &dir));
+    let mut core = TesterCore::new(dir.to_str(), dir.to_str(), deps(&fake, &dir));
     assert_eq!(
         core.stale_banner(),
         "HidHide changed after this tester started (cloak, 09:00:30). HidHide only checks devices when they're opened, so what you see may be out of date."
@@ -337,7 +337,7 @@ fn hidhide_changed_after_the_start_shows_the_restart_banner() {
 fn live_values_activity_and_follow_input() {
     let fake = fake();
     let dir = folder("follow");
-    let mut core = TesterCore::new(None, deps(&fake, &dir));
+    let mut core = TesterCore::new(None, None, deps(&fake, &dir));
     core.take_signals();
     // Nothing moved: nothing is active.
     core.tick();
@@ -406,7 +406,7 @@ fn live_values_activity_and_follow_input() {
 fn selecting_a_row_changes_the_values_shown() {
     let fake = fake();
     let dir = folder("select");
-    let mut core = TesterCore::new(None, deps(&fake, &dir));
+    let mut core = TesterCore::new(None, None, deps(&fake, &dir));
     core.take_signals();
     core.set_selected_key("di:{B}");
     assert_eq!(core.selected()["name"], "Right Stick");
@@ -467,7 +467,7 @@ fn open_results_are_logged_once_each() {
             },
         ];
     });
-    let mut core = TesterCore::new(None, deps(&fake, &dir));
+    let mut core = TesterCore::new(None, None, deps(&fake, &dir));
     core.refresh();
     let lines = log_texts(&core);
     assert!(lines.contains(&"HID Stick \\\\?\\hid#a · open → access denied (5): refused, HidHide is hiding it from this program".to_owned()));
@@ -510,7 +510,7 @@ fn hid_lists_and_skips() {
             },
         ];
     });
-    let core = TesterCore::new(None, deps(&fake, &dir));
+    let core = TesterCore::new(None, None, deps(&fake, &dir));
     assert_eq!(
         core.hid_devices(),
         json!([{"path": "p", "vid": "044F", "pid": "0402", "name": "Warthog"}])
@@ -543,7 +543,7 @@ fn the_logs_tab_switches_sources_finds_and_filters() {
         "2026-12-11 08:00:00 INFO one\n2026-12-11 08:00:01 WARNING two\n2026-12-11 08:00:02 INFO Three\n",
     )
     .unwrap_or_default();
-    let mut core = TesterCore::new(dir.to_str(), deps(&fake, &dir));
+    let mut core = TesterCore::new(dir.to_str(), dir.to_str(), deps(&fake, &dir));
     assert_eq!(core.log_source(), "tester");
     let sources = core.log_sources();
     assert_eq!(sources.as_array().map(Vec::len), Some(4));
@@ -603,7 +603,7 @@ fn the_tester_log_status_names_no_fixed_number_of_copies() {
     let fake = fake();
     let dir = folder("status");
     write_expected(&dir, EXPECTED);
-    let core = TesterCore::new(dir.to_str(), deps(&fake, &dir));
+    let core = TesterCore::new(dir.to_str(), dir.to_str(), deps(&fake, &dir));
     assert_eq!(core.log_source(), "tester");
     let status = core.log_status();
     assert!(!status.contains("older copy"), "{status}");
@@ -621,7 +621,7 @@ fn follow_reloads_a_changed_file_and_the_tester_log_follows_itself() {
     let fake = fake();
     let dir = folder("follow-log");
     write_expected(&dir, EXPECTED);
-    let mut core = TesterCore::new(dir.to_str(), deps(&fake, &dir));
+    let mut core = TesterCore::new(dir.to_str(), dir.to_str(), deps(&fake, &dir));
     let before = core.log_lines().as_array().map_or(0, Vec::len);
     // A new tester line shows at once while the tester log is followed.
     core.refresh();
@@ -645,7 +645,7 @@ fn follow_reloads_a_changed_file_and_the_tester_log_follows_itself() {
 fn restart_starts_the_same_program_then_quits() {
     let fake = fake();
     let dir = folder("restart");
-    let mut core = TesterCore::new(None, deps(&fake, &dir));
+    let mut core = TesterCore::new(None, None, deps(&fake, &dir));
     core.restart_tester();
     with(&fake, |s| {
         assert_eq!(
@@ -674,7 +674,7 @@ fn restart_starts_the_same_program_then_quits() {
 fn copying_the_result_and_the_path() {
     let fake = fake();
     let dir = folder("copy");
-    let mut core = TesterCore::new(None, deps(&fake, &dir));
+    let mut core = TesterCore::new(None, None, deps(&fake, &dir));
     let text = core.copy_result();
     assert!(text.starts_with("Gremlin-Platforms Input Tester: No comparison\n"));
     core.copy_path();
@@ -697,10 +697,46 @@ fn steam_started_later_changes_the_warning() {
         &dir,
         r#"{"written": "2026-12-11T08:59:00", "hidhide": {"present": true, "cloak": true, "mode": "block", "apps": []}}"#,
     );
-    let mut core = TesterCore::new(dir.to_str(), deps(&fake, &dir));
+    let mut core = TesterCore::new(dir.to_str(), dir.to_str(), deps(&fake, &dir));
     assert_eq!(core.steam_warning(), "");
     with(&fake, |s| s.steam = true);
     core.check_changes();
     assert_eq!(core.steam_warning(), crate::compare::STEAM_LINE);
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+// 02 S106, S107, S116 (question 14 a, D-TESTERLOG): a tester opened with a moved data folder
+// (`--tester-root`) compares against `<data folder>\tester\expected.json` and writes
+// result.json and tester.log there; the Logs tab lists the program's logs from the user
+// folder (`--gremlin-dir`); nothing goes to the user folder's `tester\`.
+// Fails on the old code: the core took one folder, `--gremlin-dir` (does not compile), and
+// read and wrote `tester\` under it.
+#[test]
+fn a_moved_data_folder_keeps_the_testers_files_there() {
+    let fake = fake();
+    let dir = folder("moved");
+    let (user, data) = (dir.join("user"), dir.join("moved data"));
+    std::fs::create_dir_all(&user).unwrap_or_default();
+    write_expected(&data, EXPECTED);
+    let core = TesterCore::new(user.to_str(), data.to_str(), deps(&fake, &dir));
+    assert!(core.compare_mode());
+    assert_eq!(core.verdict(), "fail");
+    let tester = data.join("tester");
+    let result = std::fs::read_to_string(tester.join("result.json")).unwrap_or_default();
+    assert!(result.contains("\"verdict\": \"fail\""), "{result}");
+    let log = std::fs::read_to_string(tester.join("tester.log")).unwrap_or_default();
+    assert!(log.contains("  Started · "), "{log}");
+    assert!(!user.join("tester").exists(), "nothing in the user folder");
+    let path = |id: &str| {
+        core.log_sources
+            .iter()
+            .find(|s| s.id == id)
+            .and_then(|s| s.path.clone())
+    };
+    assert_eq!(path(logfiles::TESTER), Some(tester.join("tester.log")));
+    assert_eq!(
+        path(logfiles::TRACE),
+        Some(user.join("logs").join("trace.log"))
+    );
     let _ = std::fs::remove_dir_all(&dir);
 }

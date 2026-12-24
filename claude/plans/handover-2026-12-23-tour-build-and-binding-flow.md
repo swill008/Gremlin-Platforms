@@ -527,3 +527,168 @@ the helper box's Windows VM builds the whole program (cold 5 m, warm 1.5-2 m) an
 rules for this stretch: keep the box busy, use up to 20 agents when nothing heavy builds, status line with "agents N of
 20", real reasons in every recommendation, pictures are scope (variance and better designs welcome), upstream
 comparisons are left out for BINDING-FLOW (unique to us).
+
+## 14. State at 20:16: Stage 1 wave 1 written, merging
+
+**Read this first after a compaction.** Two worktrees matter: E:\RustBuild\wt\act-stage2 (branch mem/tools: records,
+spec, the after-checkpoint fixes; local only) and E:\RustBuild\wt\bf-stage1 (branch bf/stage1: the Stage 1
+integration branch). Lead records for Stage 1: E:\Claude\claude\s\386170182178\scratchpad\stage1\LEAD-CHECK.md
+(every lead decision, merge point and merge-time follow-up: read it before any merge), plus the box reports there
+(from-box-bf-*.md, BOX-REVIEW-WAVE1.md).
+
+Done since section 13:
+- The Stage 1 contract `claude/plans/2026-12-23-binding-flow-stage1-contract.md` (fix round 3, 5f9b230a8); the user
+  answered all 21 questions "a" (18 at 19:08, 19-21 at 19:53; in the spec, 2694dfe96 and earlier).
+- The 50 after-checkpoint questions (`claude/plans/2026-12-23-after-checkpoint-questions.md`) answered "all a" at
+  19:29; their fixes merged into mem/tools (crashes WCT-CRASH/WCT-CRASH2 proven, TRACE-FOLLOW, scroll bar, logs,
+  parity); MAP-KEEPER8 (cf54690a1) and TRACE-WORDS (459a6efb3) merged. Gate 46+47 (box) re-running on 717be42f4
+  after two lead compile fixes (TraceView Threading).
+- Wave 0 merged; checkpoint A green (tag bf-s1-a); UNDO-FIX, FLOWREG-FIX, FORMAT-FIX merged.
+- Wave 1 written: 14 PC groups (workflow wf_854f3345-63f, journal has every report) and 4 box groups, each fixed
+  after the box's Opus review (readers 3e5daeb6a, health 280642e7e, history 76f3d3001, library 0cc3b1a9e).
+
+Running now (do NOT start again):
+- WAVE1-MERGE (Opus), workflow task wpgzc2kxa, run wf_08ad792b-4f9: merges the 18 branches into bf/stage1 (HISTORY
+  after CONVERT), adds merge-only lines, FlowGraph::covered_by, the deleted-function callers, plugin_command literals,
+  the OT-8 lines. No cargo.
+- PC wave 2 prep (6 Sonnet, read only), task w7ypicu17, run wf_3d879621-a5d: files
+  E:\Claude\claude\s\386170182178\scratchpad\stage1\prep\<GROUP>.md for EDFRAME, EDCANVAS, FORMS-QML, SHELL,
+  ROWS-QML, ROWS-BRIDGE.
+- Box: job 48 review of the 14 PC wave 1 branches (findings\review-wave1-pc.md), job 49 wave 2 prep for its 10 groups
+  (EDBACK, CONTROLBOX, CONVWIN, FORMS-A, FORMS-B, ROWS-RUST, PAGEBACK, OSC, API, APPREAD; findings\w2prep-<group>.md),
+  gate 46+47 on 717be42f4.
+- SLOT-CHECK monitor (5 min; re-arm at each 30-min expiry).
+
+Next steps, in order:
+1. After WAVE1-MERGE: a compile fixer with cargo (one build folder, E:\RustBuild\j3) on bf/stage1 until core and
+   actions compile and their tests pass; fold in job 48's blockers; R-4 (08 S98 in core/profile_model/library_ops.rs)
+   to a fixer; then the fixture conversion (`cargo test -p gremlin_core --test convert_fixtures -- --ignored`) and
+   FIXTURES; then send bf/stage1 as a bundle for checkpoint B on the box.
+2. Wave 2: 16 code groups (box: the 10 above; PC: the 6 above) plus E2E, CARRY, PINS (already on bf/e2e, bf/carry,
+   bf/pins); briefs get the prep files and LEAD-CHECK decisions; then checkpoint C (whole workspace compiles).
+3. Wave 3 (REMOVE, FIXTURES, GUARDS, MAP), checkpoint D; then one build, every suite, window audit, picture compare
+   on a quiet VM.
+4. The user's word (19:31): install on their PC after the build (backup the data folder, silent install, wait for the
+   setup log), check every function against the spec, list faults, fix, rebuild, repeat.
+
+User rules added this stretch: status updates use the waves as parents with their groups as children (20:09); the box
+is not free; lead directs the PC/box split flexibly and keeps a load on the PC; a "yes" to the PC counts for the box's
+work too (quote the words when relaying).
+
+## 15. State at 21:25: overnight, wave 2 writing, checkpoint B next
+
+**Read this first after a compaction.** The user went to bed at 21:15 after "all approved as recommended" to Stage 1
+questions 1-10 (claude/plans/2026-12-23-binding-flow-stage1-questions.md). Memory overnight-authority-2026-12-23:
+take each new question's recommended option (mark "taken as recommended overnight" in the spec and that file's last
+section; list them in the morning); feature removal or safety changes still wait; install on the user's PC once the
+end-of-stage build passes its suites and the picture compare (backup first, keep the previous installer).
+
+Branches: bf/stage1 (E:\RustBuild\wt\bf-stage1) at 92d2c9243 = wave 0 + wave 1 + fixes from the box (fix-actions,
+fix-convert) and the PC (fix-model, fix-readers) + the lead's profile_diff lifetime fix 71faaeb15. bf/fix-engine
+(F-ENGINE) still in its apply step: merge it next. scout/b (E:\RustBuild\wt\bf-scout) is THROWAWAY (stubs), never merge.
+Lead records: E:\Claude\claude\s\386170182178\scratchpad\stage1\ (LEAD-CHECK.md, WAVE1-PC-BLOCKERS.md, W2-ANSWERS-
+OVERNIGHT.md, LATE-WAVE2-ITEMS.md, WAVE2-COMPILE-LIST.md, scout5/FAILURES.md: the 52 core + 15 actions failures left
+after the fixture run on the scout copy).
+
+Running (do NOT restart):
+- Wave 2 PC: workflow w2ph31hr1 (run wf_a2e5c0d8-f0d): EDFRAME, EDCANVAS, FORMS-QML, SHELL, ROWS-QML, ROWS-BRIDGE, each
+  write -> Opus check -> apply, worktrees E:\RustBuild\wt\bf-<group>, branches bf/<group> off 92d2c9243.
+- Wave 2 box: 10 groups (EDBACK, API, ROWS-RUST, CONTROLBOX, APPREAD, FORMS-A, FORMS-B, PAGEBACK, CONVWIN, OSC); bundles
+  come back as src\from-box-bf-<group>.bundle.
+- Wave 2 addendum review (wxbj136jk, run wf_6c373416-4ab): ADD-CHECK, ADD-COMPLETE, then ADD-FIX; send its changes to
+  all 16 writers as a follow-up (box: message; PC: an apply agent per group).
+- F-ENGINE apply (wh0q2kisb, run wf_c9b2ed2e-49e). MAP-W1 + check (wbgkf5k3q). SPEC-ANSWERS2 + check (way3t94up, on
+  spec/answers2 from mem/tools). Box: job 55 triage (findings\scout5-triage.md), 56 hand conversions (bf/fix-fixtures),
+  58 PLUG-LIST gate (fx/plug-list c2c2a2875).
+
+Next, in order:
+1. Merge bf/fix-engine into bf/stage1; COMPILE round (Opus, cargo j3): core+actions compile and clippy -D warnings
+   (warnings listed in WAVE1-PC-BLOCKERS.md), run the fixture conversion for real, merge bf/fix-fixtures, regenerate
+   N/app/tests/data/action_ids.txt, then the failing tests by owner (box triage), fixers in parallel (j3b, split-rust1,
+   split-rust2), then box checkpoint B (job 60). Job 61 (box): wave 0 fixes round 2 (LEAD-CHECK "Job 57").
+2. Merge spec/answers2 and fx/plug-list (after its gate) into mem/tools, then mem/tools into bf/stage1.
+3. Wave 2 merges (contract section 9 order + addendum section 5), checkpoint C (whole workspace), wave 3 (REMOVE,
+   FIXTURES, GUARDS, MAP; box's W3-ADDENDUM-FINAL.md with L1-L4 all a), checkpoint D.
+4. End: one build, every suite, window audit, picture compare; then install overnight (answer 10 a) and the
+   check-every-function loop; morning list for the user (overnight decisions; Q7 held: Run keeps its prompt).
+
+## 16. State at 22:30: wave 2 written and reviewed; checkpoint B round 2 running
+
+**Read this first after a compaction** (then section 15 for the overnight rules). The user is asleep (overnight
+authority, memory overnight-authority-2026-12-23); question 7 was answered by them at 21:30 (Run just runs).
+
+Lead records (E:\Claude\claude\s\386170182178\scratchpad\stage1\): WAVE1-PC-BLOCKERS.md (every wave 1 decision, Rounds
+2-5), W2-SYNC.md (every wave 2 merge item, C cleanup list), MERGE-ONLY-LINES.md (the box's ordered 205-line merge list),
+SEAM-B1.md (the page-restore seam), SPEC-PENDING.md (spec edits for the next spec pass), W2-ANSWERS-OVERNIGHT.md, the
+reports (PC-W2-REPORTS.md, w2box/*.md, REV-W2-*.md, COMPILE-B-REPORT.md, ...).
+
+Branches (all fetched into act-stage2):
+- bf/stage1 (E:\RustBuild\wt\bf-stage1): wave 0+1, the wave 1 fixes, COMPILE-B's round (002901326: clippy clean but
+  one rename, 130 fixtures converted, answers regenerated, 19 failures left). MERGE-B2 is merging bf/fx-flow, fx-holds,
+  fx-lib, fx-tests, fx-conv into it now (workflow wywbwbj0j, run wf_d66f9778-1f8), then B2-MODEL and B2-FIXTURES.
+- bf/fx-engine3 (FX-ENGINE3, workflow wgm3ko5md): one rate-window deadline, nested Wait rounds, reset_point; merge after.
+- bf/w2-core 6703d0f87: W2-CORE synced to the final addendum plus PagePart.device; merges FIRST at the wave 2 merge.
+- Box wave 2 heads (all review-fixed): osc 179c6dfae, appread a41820ce4, controlbox a14c11fcb, forms-a 529307ffb,
+  forms-b f4cf7a98b, convwin 798e47c2d, api dfef71619, edback bc0b9baf6, rows-rust 9b2bad314, pageback bb61489f2.
+- PC wave 2: bf/edframe, edcanvas, forms-qml, shell, rows-qml, rows-bridge, now in their SYNC pass (workflow w507r07uq);
+  test groups bf/e2e, bf/carry, bf/pins (written earlier).
+- mem/tools: records, spec answers merged (85084600b), plug fix merged (5bf2ead12), the wave 2 addendum committed (1e4d077f2).
+
+Next, in order:
+1. When checkpoint B round 2 ends: merge B2-MODEL, B2-FIXTURES and FX-ENGINE3 into bf/stage1; core+actions clippy and
+   tests clean = checkpoint B; bundle bf/stage1 to the box (src\bf-stage1.bundle) for its run 6 and job 61 (wave 0 fixes
+   round 2, LEAD-CHECK "Job 57"); the box gates checkpoint B.
+2. The wave 2 merge into bf/stage1: W2-CORE first, then contract section 9's batches with MERGE-ONLY-LINES.md and W2-SYNC.md;
+   then the C cleanup fixer (W2-SYNC "C cleanup" items 1-10); checkpoint C = the whole workspace compiles (VM).
+3. A spec pass (SPEC-PENDING.md) and a MAP pass (bf/map-w1 + CHECK-MAP-W1.md + every report's map lines).
+4. Wave 3 (W3-ADDENDUM-FINAL.md, L1-L4 a), checkpoint D, the end-of-stage build, suites, picture compare; then the
+   overnight install (answer 10 a) and the check-every-function loop; the morning list in the questions file.
+
+## 17. State at 23:45: checkpoint B met; the box merges wave 2
+
+**Read this first after a compaction** (then 16 and 15). Checkpoint B is met on bf/stage1 d8b5b1119 (local tag bf-s1-b):
+core lib 2351/0, core integration 9/0, actions lib 433/0, actions integration 59/0, clippy/fmt/guards clean
+(B-FINAL-REPORT.md). CHECK-B-FINAL (workflow w6evbccu1) may still report; a follow-up goes on top and to the box before
+its batch 8.
+
+The BOX now does (plan change 22:32, LEAD-CHECK.md): job 70 = the checkpoint B gate on Windows; job 61 = the wave 0 fixes
+round 2 (review\JOB61.md) on bf/job61; job 69 = the REAL wave 2 merge on bf/stage1-c (W2-CORE first, job 61 before batch
+8, batches 8-12 in contract section 9's order with merge-only-lines.md (192 lines) and W2-SYNC.md), then the C cleanup
+(W2-SYNC items 1-17 and 23), checkpoint C (whole workspace + both Qt lines, clippy, every test, the QML runner, the U1 a
+regenerations), then job 65 (server.py split), then batch 13 (wave 3: REMOVE, the items 18-22 fixer, FIXTURES, GUARDS,
+map-w1) on the lead's go. It returns ONLY src\from-box-bf-stage1-c.bundle + findings\stage1-c-report.md.
+
+All bundles sent: the 10 box groups, the PC's 6 (from-pc-bf-*), E2E/CARRY/PINS, W2-CORE (6703d0f87), the wave 3 branches
+(remove 4e8f4f4b0, guards 1770fc622, fixtures f2a3e42a2) and map-w1 (da2e2280d).
+
+On the PC: MAP-W2 (workflow w74qhlfip) writes the wave 2 + early wave 3 map lines on bf/map-w2 (off bf/map-w1).
+mem/tools holds the records and the spec (overnight decisions in the spec, 0e4e65a5f); mem/tools must be merged into
+bf/stage1-c when it comes back (the spec pass lives on mem/tools only).
+
+Next: fetch from-box-bf-stage1-c.bundle; check its report; merge mem/tools into it; the end-of-stage build (one build,
+every suite, window audit, picture compare against claude/plans PICTURE-CHECKLIST.md in the scratch); then the overnight
+install (backup the data folder, keep the previous installer, silent install, wait for the setup log) and the
+check-every-function loop; the morning list (claude/plans/2026-12-23-binding-flow-stage1-questions.md, its last section).
+
+## 18. State at 01:27 (2026-12-24): wave 2 merged on the box; the C cleanup running
+
+**Read this first after a compaction** (then 17, 16, 15). The box (job 69) merged ALL wave 2 batches 8-12 into
+bf/stage1-c (3c6f96331, then cleanup commits to c59f037c9+): the whole workspace compiles (ui qt_base, app qt, the
+no-features build, non-Qt), action_guard green (53/0). The C cleanup runs as five box fixers F1-F5 (LEAD-CHECK.md last
+lines: F1 NoteEdit/EditNoted removed, gate on a real change; F2 to_json + one axis setter; F3 the fake Recycle Bin
+(13 S189, test.recycle_bin); F4 one settings-have-edits fact owned by core ProfileModel, hub topic from the Lent drop,
+one Qt signal on ControlLayoutModel; F5 window key, comparator picker, What's New intro, then ModeShown on F4).
+The box's merge order: F3, F1, F2, F4, F5, F5b, job61-follow (with the caller mapping), item 14, the C regenerations
+(throwaway capture patches recorded under claude/audits/2026-12-23-binding-flow-stage1/), item 4 renames, git am of
+src\mem-tools-57da65ac7.patch, then checkpoint C.
+
+On the PC: bf/job61-follow (ids canonical on every way in through flow::xml::for_each_id; add_inputs(.., shared) ->
+AddedInputs; Device Pack apply on the one id list, module file written last) is on its LAST round (5); bundle it as
+src\from-pc-bf-job61-follow.bundle with round 5's caller mapping table. bf/edcanvas 2642cdc6c (noAction) sent.
+bf/map-w2 4ec61b969 holds the wave 2 map; the PC merges it into the box's result (11 hunks: stage1's tag repoints win,
+except the S33 tag) with the map pass: SPEC-PENDING.md's map items (S109 test tags, test.recycle_bin on 13 sections 2/4,
+README counts, gap lines).
+mem/tools: spec pass 4 merged (2976b6b69: 04 S109, 13 S189, 05 S21/S24/S155, 13 S58(4), 15 S9), the morning list
+(questions file, last sections) holds every overnight decision. Check fixtures in E:/RustBuild/tmp/check-stage1/; the check
+plan in the scratch stage1/CHECK-EVERY-FUNCTION.md; the runbook stage1/STAGE1-END-RUNBOOK.md (backup script
+E:/RustBuild/stage1-backup.ps1; previous installer kept in E:/RustBuild/backup/installers; first start: Not Now).

@@ -150,15 +150,19 @@ impl AppProgram {
         // The settings' trace, titles and History (`config.use`).
         crate::program_screens::install_config_hooks(runtime, config);
         // The Input Tester's link and the HidHide watch over the program's one HidHide driver.
-        let tester = match (runtime.engine(), runtime.devices()) {
-            (Some(engine), Some(devices)) => {
+        let tester = match (runtime.engine(), runtime.devices(), self.folders.as_deref()) {
+            (Some(engine), Some(devices), Some(folders)) => {
+                // `tester\` follows the data folder, where the Log Files window and Save
+                // Diagnostics read it (02 S116).
+                let data_folder = folders.data_folder();
                 let wiring = crate::tester_wiring::build(crate::tester_wiring::TesterInputs {
                     engine,
                     devices: Arc::clone(devices),
                     config: Arc::clone(config),
                     clock: Arc::clone(&self.clock),
                     program_dir: self.exe.parent().unwrap_or(Path::new("")),
-                    data_folder: &self.user_folder,
+                    user_folder: &self.user_folder,
+                    data_folder: Path::new(&data_folder),
                     modules: &self.user_folder.join("modules"),
                     test_mode: self.test_mode(),
                     tester_args: self.flags.tester_args(),

@@ -145,9 +145,9 @@ impl DiagSource for Noted {
         self.note("vjoy_report");
         String::new()
     }
-    fn window_count(&self) -> usize {
+    fn window_count(&self) -> Option<usize> {
         self.note("window_count");
-        1
+        Some(1)
     }
     fn window_screenshots(&self) -> Vec<diagnostics::Item> {
         self.note("window_screenshots");

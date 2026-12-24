@@ -418,12 +418,14 @@ pub(crate) fn check_result(previous: &PreviousExit) -> CheckResult {
 /// The check's result for how the last run ended and what this run did about its marker: a
 /// marker that could not be written is a Warning of its own (a crash of this run would not be
 /// noticed at the next start), also after a clean last run.
+#[cfg(test)]
 pub(crate) fn check_result_for(previous: &PreviousExit, marker: &MarkerState) -> CheckResult {
     check_result_with(previous, marker, None)
 }
 
-/// [`check_result_for`] with why the last run's marker could not be read, when it could not:
-/// the last run's end is then not known, which is a Warning and not "ended cleanly".
+/// The check's result, as `check_result_for` gives it, with why the last run's marker could
+/// not be read, when it could not: the last run's end is then not known, which is a Warning
+/// and not "ended cleanly".
 pub(crate) fn check_result_with(
     previous: &PreviousExit,
     marker: &MarkerState,

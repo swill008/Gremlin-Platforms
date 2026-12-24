@@ -20,6 +20,7 @@ Not moved (the old test file keeps them):
 from __future__ import annotations
 
 import pathlib
+import re
 import zipfile
 
 from behaviour.harness import Program  # pyright: ignore[reportMissingImports]
@@ -44,6 +45,23 @@ def _result_text(items: list[Item]) -> str:
         if text.startswith(("Diagnostics saved", "Diagnostics not saved")):
             return text
     return ""
+
+
+def _saved_line(dest: pathlib.Path) -> str:
+    """The line a save is expected to show: "Diagnostics saved to <zip>." and, when
+    the privacy check ran on it, " Privacy check: N lines may hold private details."
+    (01 S240, S253; the sentence is the save's, `Saved::line`). N is not pinned: it
+    counts what the check finds in the test home's own logs and paths."""
+    return f"{SAVED}{dest}."
+
+
+def _assert_saved(shown: str, dest: pathlib.Path) -> None:
+    head = _saved_line(dest)
+    assert shown.startswith(head), shown
+    rest = shown[len(head) :]
+    assert re.fullmatch(r"( Privacy check: \d+ lines? may hold private details\.)?", rest), (
+        shown
+    )
 
 
 def _listed(ui: Ui) -> list[Item]:
@@ -294,7 +312,7 @@ def test_debug_button_opens_it_and_saves_the_zip(
     ui.act(TITLE, "diagnostics.part", row="The open profile", checked=True)
     dest = tmp_path / "diag.zip"
     shown = _save_to(program, ui, dest)
-    assert shown == f"{SAVED}{dest}."
+    _assert_saved(shown, dest)
     with zipfile.ZipFile(dest) as zf:
         files = sorted(zf.namelist())
     assert {"README.txt", "versions.json", "devices.json"} <= set(files)
@@ -325,7 +343,7 @@ def test_the_description_heads_the_readme_and_show_zip_file_follows(
     _listed(ui)
     ui.act(TITLE, "diagnostics.describe", text="The stick stops after a minute.")
     dest = tmp_path / "described.zip"
-    assert _save_to(program, ui, dest) == f"{SAVED}{dest}."
+    _assert_saved(_save_to(program, ui, dest), dest)
     with zipfile.ZipFile(dest) as zf:
         readme = zf.read("README.txt").decode("utf-8")
     heading = readme.index("Please describe your issue here")
