@@ -82,7 +82,13 @@ fn profile_text() -> String {
     ]
     .concat();
     let library = [
-        vjoy("a1", "button", 5, ""),
+        // The one box with a button setting set: the replace test needs a "True" to keep or lose.
+        vjoy(
+            "a1",
+            "button",
+            5,
+            "<property type=\"bool\"><name>button-inverted</name><value>True</value></property>",
+        ),
         format!(
             "<action id=\"t\" type=\"tempo\"><connect id=\"t-0\" point=\"short\" to=\"b1\"/>\
 <connect id=\"t-1\" point=\"long\" to=\"b3\"/></action>"
@@ -135,6 +141,8 @@ fn env_with_targets() -> TestEnv {
         ("b2", "7"),
         ("b3", "8"),
         ("l1", "9"),
+        ("sh", "10"),
+        ("p", "11"),
     ] {
         env.targets.insert(
             id.to_owned(),

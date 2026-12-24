@@ -414,7 +414,7 @@ fn a_snapshot_carries_the_starts_boxes_connections_places_and_laned_boxes() {
         [fid(1), fid(2), fid(3), fid(8)],
         "reach order, then the lane"
     );
-    assert!(snap.actions[0].contains("<place x=\"40\" y=\"120\"/>"));
+    assert!(snap.actions[0].contains("<place x=\"40\" y=\"120\" />"));
     assert!(snap.actions[0].contains(&cid(6)));
     assert!(snap.actions[3].contains("<lane mode=\"Default\""));
 }

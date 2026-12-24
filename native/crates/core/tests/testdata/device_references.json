@@ -36,18 +36,6 @@
  ],
  "action_dual_axis_deadzone.xml": [
   [
-   "Root",
-   "97B77B40-07D8-11F0-8028-444553540000",
-   "axis",
-   1
-  ],
-  [
-   "Root",
-   "97B77B40-07D8-11F0-8028-444553540001",
-   "axis",
-   2
-  ],
-  [
    "Dual Axis Deadzone",
    "97B77B40-07D8-11F0-8028-444553540000",
    "axis",
@@ -72,18 +60,6 @@
    "97B77B40-07D8-11F0-8028-444553540001",
    "button",
    2
-  ],
-  [
-   "Root",
-   "97B77B40-07D8-11F0-8028-444553540000",
-   "button",
-   2
-  ],
-  [
-   "Root",
-   "97B77B40-07D8-11F0-8028-444553540001",
-   "button",
-   2
   ]
  ],
  "action_merge_axis.xml": [
@@ -103,22 +79,10 @@
  "action_tempo_simple.xml": [],
  "profile_auto_mapping_tool.xml": [
   [
-   "Root",
-   "97B77B40-07D8-11F0-8028-444553540000",
-   "button",
-   1
-  ],
-  [
    "Condition",
    "97B77B40-07D8-11F0-8028-444553540000",
    "button",
    1
-  ],
-  [
-   "Root",
-   "97B77B40-07D8-11F0-8028-444553540000",
-   "button",
-   12
   ],
   [
    "Condition",
