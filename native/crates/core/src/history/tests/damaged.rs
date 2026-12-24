@@ -218,15 +218,23 @@ fn whole_profile_entry(h: &History, text: &str) -> String {
 #[test]
 fn a_whole_profile_copy_the_program_cant_open_is_not_written() {
     let (h, host, dir, _) = setup(FakeHost::default());
-    for text in [
-        include_str!("../testdata/q3c_hp2_snapshot_cut_short.xml"),
-        include_str!("../testdata/q3c_hp3_snapshot_version_17_0.xml"),
+    for (text, reason) in [
+        (
+            include_str!("../testdata/q3c_hp2_snapshot_cut_short.xml"),
+            crate::profile_model::ProfileModel::load_python(
+                include_str!("../testdata/q3c_hp2_snapshot_cut_short.xml"),
+                None,
+                &Default::default(),
+            )
+            .expect_err("the kept text doesn't open")
+            .to_string(),
+        ),
+        // V3c (the lead): the reader's whole reason, as File › Load Profile gives it.
+        (
+            include_str!("../testdata/q3c_hp3_snapshot_version_17_0.xml"),
+            "A setting isn't a number: '17.0' isn't a whole number".to_owned(),
+        ),
     ] {
-        let reason =
-            crate::profile_model::ProfileModel::load_python(text, None, &Default::default())
-                .expect_err("the kept text doesn't open")
-                .detail()
-                .to_owned();
         let id = whole_profile_entry(&h, text);
         let r = h.restore(&id, "after", false);
         assert!(!r.ok, "{r:?}");
