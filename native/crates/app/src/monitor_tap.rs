@@ -124,6 +124,7 @@ mod tests {
             what_it_does: "",
             form: "",
             icon: "",
+            modes: None,
         };
         let action = MonitorAction {
             tag: "stand-in".to_owned(),

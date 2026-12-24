@@ -390,6 +390,7 @@ mod tests {
             what_it_does: "",
             form: "",
             icon: "",
+            modes: None,
         };
         let mut toggle = action_registry::get("smart-toggle")
             .expect("declared")
