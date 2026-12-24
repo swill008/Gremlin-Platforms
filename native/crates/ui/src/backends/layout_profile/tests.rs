@@ -8,8 +8,6 @@
 //! Undo, `remove_binding`, `sequences`, `sequence_count`) are out of the saved runs (16 S88-S91);
 //! the edits are tested as steps of the one Undo list in `tests/steps.rs`.
 
-use std::collections::BTreeMap;
-
 use gremlin_core::event::InputType;
 use serde_json::{json, Value};
 
@@ -206,7 +204,7 @@ fn a_keyboard_key_crosses_as_the_pages_key_id_and_is_held_as_the_profile_holds_i
     let world = TestWorld::empty();
     let mut layout = world.profile("6f1d2b61-d5a0-11cf-bfc7-444553540000");
     let page_id = 42 | 0x10000;
-    let mut make = |layout: &mut RustLayoutProfile, id: i64| {
+    let make = |layout: &mut RustLayoutProfile, id: i64| {
         let mut made = None;
         step(layout, "Create input", &mut |edits| {
             made = Some(edits.create_input(
