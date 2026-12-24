@@ -493,9 +493,8 @@ impl ProfileModel {
 
     // ---- modes ------------------------------------------------------------------------
 
-    /// A mode renamed (16 S44; 04 S44; 05 S71): every Change Mode target, **current mode is …**
-    /// test and `<lane mode>` that names it follows ([`rename_mode_in_box`]). The caller notes
-    /// the edit.
+    /// A mode renamed (16 S44; 04 S44; 05 S71): every **current mode is …** test that names it
+    /// and every `<lane mode>` follow. The caller notes the edit.
     pub fn rename_mode_in_mode_tests(&mut self, old: &str, new: &str) {
         for action in &mut self.doc.library {
             rename_mode_in_box(action, old, new);

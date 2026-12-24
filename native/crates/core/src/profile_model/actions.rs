@@ -89,13 +89,12 @@ pub fn rename_named_value(parent: &mut Element, name: &str, old: &str, new: &str
     changed
 }
 
-/// A mode renamed in one box (16 S44; 04 S44): its Change Mode targets, the modes of its
-/// Condition's **current mode is …** tests and its `<lane mode>`. True when one changed. The one
-/// rename of a box, for the library and for the copies kept outside it (the Undo list's steps,
-/// `ProfileModel::rename_mode_in_binding_steps`; the control API's journal;
-/// `modes::rename_mode_in_copy`).
+/// A mode renamed in one box (16 S44; 04 S44): the modes of its Condition's **current mode is …**
+/// tests and its `<lane mode>`. True when one changed. The one rename of a box, for the library
+/// and for the copies kept outside it (the Undo list's steps,
+/// `ProfileModel::rename_mode_in_binding_steps`).
 pub fn rename_mode_in_box(action: &mut Element, old: &str, new: &str) -> bool {
-    let mut changed = rename_target_modes(action, old, new);
+    let mut changed = false;
     if action.attribute("type") == Some(CONDITION) {
         each_mode_test(action, &mut |test| {
             for mode in test_modes(test) {

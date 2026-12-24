@@ -58,8 +58,9 @@ pub struct ModelChange {
     inputs: Vec<Changed<InputKey, Input>>,
     boxes: Vec<Changed<String, Element>>,
     modes: Vec<String>,
-    /// The inputs it changed and those whose starts reach a box it changed, each once.
-    named_inputs: Vec<InputKey>,
+    /// The inputs it changed and those whose starts reach a box it changed, each once: what
+    /// [`inputs`](Self::inputs) answers (`inputs` above is the changed inputs' copies).
+    marked: Vec<InputKey>,
 }
 
 /// The inputs and boxes before an edit.
@@ -262,7 +263,7 @@ impl ModelChange {
                 std::iter::once(c.key.mode.clone()).chain(held.map(|h| h.item.mode.clone()))
             })
             .collect();
-        let mut named: Vec<InputKey> = inputs.iter().map(|c| c.key.clone()).collect();
+        let mut marked: Vec<InputKey> = inputs.iter().map(|c| c.key.clone()).collect();
         if !boxes.is_empty() {
             // The graph reads `doc.inputs`, which follow the lists.
             model.sync();
@@ -272,14 +273,14 @@ impl ModelChange {
                 reaching(&model.doc, &ids),
             ] {
                 found.extend(modes);
-                named.extend(keys);
+                marked.extend(keys);
             }
         }
         Self {
             inputs,
             boxes,
             modes: each_once(found),
-            named_inputs: each_once(named),
+            marked: each_once(marked),
         }
     }
 
@@ -298,7 +299,7 @@ impl ModelChange {
     /// The inputs the change names, each once: those it changed, and those whose starts reach a
     /// box it changed, before or after. The control API marks them "(by API)" in History (13 S7).
     pub fn inputs(&self) -> &[InputKey] {
-        &self.named_inputs
+        &self.marked
     }
 
     /// Only places changed (04 S49): nothing came or went, and each item reads the same without
@@ -335,10 +336,10 @@ impl ModelChange {
             }
         }
         rename_in(&mut self.modes, old, new);
-        for key in self.named_inputs.iter_mut().filter(|k| k.mode == old) {
+        for key in self.marked.iter_mut().filter(|k| k.mode == old) {
             new.clone_into(&mut key.mode);
         }
-        self.named_inputs = each_once(std::mem::take(&mut self.named_inputs));
+        self.marked = each_once(std::mem::take(&mut self.marked));
     }
 }
 

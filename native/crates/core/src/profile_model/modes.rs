@@ -128,7 +128,16 @@ pub fn list_order(a: &str, b: &str) -> Ordering {
     fold(a).cmp(&fold(b)).then_with(|| a.cmp(b))
 }
 
-/// A box's XML with the mode renamed ([`actions::rename_mode_in_box`]); None when it doesn't name
+/// A box with the mode renamed wherever it names it: a Change Mode target, a Condition's mode
+/// test, its lane (04 S44, 16 S44). True when it named `old`. The whole-box rename of copies kept
+/// outside the library (the Undo list's steps, the control API's journal);
+/// [`actions::rename_mode_in_box`] is the mode tests and lane only.
+pub fn rename_mode_in_whole_box(element: &mut Element, old: &str, new: &str) -> bool {
+    let target = actions::rename_target_modes(element, old, new);
+    actions::rename_mode_in_box(element, old, new) | target
+}
+
+/// A box's XML with the mode renamed ([`rename_mode_in_whole_box`]); None when it doesn't name
 /// `old`. For copies kept outside the library (the API journal's steps, the pages' Undo steps).
 pub fn rename_mode_in_copy(action: &str, old: &str, new: &str) -> Option<String> {
     if !["change-mode", "current_mode", "<lane"]
@@ -138,7 +147,7 @@ pub fn rename_mode_in_copy(action: &str, old: &str, new: &str) -> Option<String>
         return None;
     }
     let mut element = parse_element(action).ok()?;
-    actions::rename_mode_in_box(&mut element, old, new).then(|| actions::et_tostring(&element))
+    rename_mode_in_whole_box(&mut element, old, new).then(|| actions::et_tostring(&element))
 }
 
 /// Renames the mode in a script's mode settings.
@@ -567,18 +576,18 @@ impl ProfileModel {
         // settings open dialogs hold.
         let originals = self.doc.library.clone();
         self.rename_mode_in_mode_tests(old, new);
-        for (action, before) in self.doc.library.iter().zip(originals) {
-            if before.attribute("type") != Some("change-mode") {
+        for (action, before) in self.doc.library.iter_mut().zip(originals) {
+            if action.attribute("type") != Some("change-mode") {
                 continue;
             }
-            // A Change Mode that named `new` before the rename (its target was deleted).
+            actions::rename_target_modes(action, old, new);
             if actions::rename_target_modes(&mut before.clone(), new, old) {
                 memo.actions.push((before, action.clone()));
             }
         }
         let (from, to) = (old.to_owned(), new.to_owned());
         let rename_box = move |element: &mut Element| {
-            actions::rename_mode_in_box(element, &from, &to);
+            rename_mode_in_whole_box(element, &from, &to);
         };
         self.rename_mode_in_binding_steps(old, new, &rename_box);
         self.rename_mode_in_box_drafts(&rename_box);

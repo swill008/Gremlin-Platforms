@@ -284,13 +284,7 @@ fn every_call_of_the_python_backend_gives_the_same_answer() {
                     ("blocks", blocks, p_blocks),
                 ] {
                     let mine: Value = serde_json::from_str(&mine).unwrap();
-                    // 16 S124: no action pane is left to close, so the window has no
-                    // "closesPanes" role; the old program's answers still carry it.
-                    let mut theirs = parsed(theirs);
-                    if let Some(shown) = theirs.as_object_mut().filter(|_| what == "shown") {
-                        shown.remove("closesPanes");
-                    }
-                    if mine != theirs {
+                    if mine != parsed(theirs) {
                         bad.push(format!(
                             "detail {what} {args}\n  Python {theirs}\n  Rust   {mine}"
                         ));

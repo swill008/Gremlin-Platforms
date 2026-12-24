@@ -1010,13 +1010,12 @@ fn a_page_s_discard_keeps_the_profile_half_of_a_combined_step() {
     assert_eq!(ids(&m), ["b"]);
 }
 
-/// 04 S44: the one public per-box rename (`actions::rename_mode_in_box`, which the Undo list's
-/// copies, the control API's journal and `rename_mode_in_copy` all use now) renames a Change Mode
-/// target too, so a held step renamed with it lets Undo find the box as the rename left it and
-/// put back its settings with the new target. Fails on the old code, for this direct call only:
-/// the public rename skipped Change Mode targets, so the step's copy kept the old mode. The
-/// user's own rename (`ProfileModel::rename_mode`) already renamed them in held copies through
-/// a private wrapper in `modes.rs`, which this change folded into the public rename.
+/// 04 S44: the public whole-box rename (`modes::rename_mode_in_whole_box`, which the user's own
+/// rename hands the Undo list's copies and which the control API's journal uses) renames a
+/// Change Mode target too, so a held step renamed with it lets Undo find the box as the rename
+/// left it and put back its settings with the new target. No behaviour change: the function was
+/// the private wrapper in `modes.rs` under another name, so on the old code this test does not
+/// compile; API's `a_journal_steps_change_mode_target_follows_a_rename` is the one that fails.
 #[test]
 fn a_held_step_s_change_mode_target_follows_a_rename() {
     let mut m = ProfileModel::new();
@@ -1027,7 +1026,7 @@ fn a_held_step_s_change_mode_target_follows_a_rename() {
     })
     .unwrap();
     let rename_box = |b: &mut Element| {
-        actions::rename_mode_in_box(b, "Combat", "Air");
+        modes::rename_mode_in_whole_box(b, "Combat", "Air");
     };
     rename_box(&mut m.doc.library[0]);
     m.rename_mode_in_binding_steps("Combat", "Air", &rename_box);
