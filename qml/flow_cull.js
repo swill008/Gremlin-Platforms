@@ -443,9 +443,19 @@ function bringRectsIntoView(frames, scrolls, rects, titleRow) {
     return { scrolls: next, rect: Zoom.bounds(shown) }
 }
 
+// How far under a box its live words reach (16 S109, S110): the note starts 2
+// units below the box (FlowBox.qml) and its frame is one line of 10 px words
+// high. The one place that says where those words are: a found path's frame
+// (below) clears them. Rows are 24 apart (flow_layout ROW less BOX_H), so the
+// frame's room above the next row's boxes is what is left of that gap.
+var NOTE_BAND = 16
+var FOUND_TOP = 4
+
 // The rectangle round one binding's path in its lane (16 S105): its control's
-// box, its gates and the boxes of its band, in chart places, `pad` round them:
-// {lane, x, y, w, h}, or null when the start is not drawn.
+// box, its gates and the boxes of its band, in chart places, `pad` round them
+// at the sides; above, FOUND_TOP; below, the room a box's live words need (the
+// previous row's words above the frame and this row's below it stay outside its
+// edges): {lane, x, y, w, h}, or null when the start is not drawn.
 function pathRect(chart, all, start, layout, pad) {
     var n = all[start]
     if (!n)
@@ -462,5 +472,6 @@ function pathRect(chart, all, start, layout, pad) {
             rects.push({ x: b.x, y: b.y, w: bw, h: bh })
     }
     var r = Zoom.bounds(rects)
-    return { lane: n.lane, x: r.x - pad, y: r.y - pad, w: r.w + 2 * pad, h: r.h + 2 * pad }
+    var below = NOTE_BAND + 1
+    return { lane: n.lane, x: r.x - pad, y: r.y - FOUND_TOP, w: r.w + 2 * pad, h: r.h + FOUND_TOP + below }
 }

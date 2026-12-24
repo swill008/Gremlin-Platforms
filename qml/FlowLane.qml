@@ -153,14 +153,16 @@ Item {
                         // About 2 px on screen at any zoom.
                         border.width: Math.max(1, 2 * _found.unit)
                     }
-                    // The words on the lane's own colour: another binding's loop
-                    // note or a box's live words can run in the same band (PF7
-                    // F3a), and these stay readable over them.
+                    // The words on the lane's own colour (PF7 F3a), clear of every
+                    // other label (see the y below).
                     Rectangle {
                         objectName: "flowBoxFoundBacking"
                         visible: _words.text !== ""
                         x: parent.width + 2 * _found.unit
-                        y: -2 * _found.unit
+                        // Level with the row's boxes, not its top edge: the band
+                        // between rows holds another binding's loop note and a box's
+                        // stop words, the row's own right side holds nothing.
+                        y: (_found.height - height) / 2
                         width: _words.implicitWidth + 8 * _found.unit
                         height: _words.implicitHeight + 4 * _found.unit
                         radius: height / 2

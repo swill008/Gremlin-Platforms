@@ -168,9 +168,8 @@ TestCase {
 
     // The trial: Button 3's "found: you pressed it" was drawn over Button 1's
     // "loops through the Wait box", both plain text, and neither could be read.
-    // The words now sit on their own backing above the lane, so they look the
-    // same whatever runs under them. Fails on the old code: the loop's note
-    // and line showed through between the letters.
+    // The words sit on their own backing level with the row's boxes, where no
+    // other label is (PF8 live-fix); they look the same whatever runs near them.
     function test_the_found_words_look_the_same_over_another_bindings_loop_note() {
         win.ed.chartJson = loopUnderFound(true)
         win.ed.foundJson = JSON.stringify({ device: "dev", control: "button 3", text: "found: you pressed it" })
@@ -183,8 +182,8 @@ TestCase {
         var note = find("flowLoopNote", find("flowConnection:loop"))
         verify(note.visible)
         var under = overlap(rectOf(words), rectOf(note))
-        verify(under > 40, "the loop's note runs under the found words (" + under + " px²): "
-               + JSON.stringify(rectOf(words)) + " " + JSON.stringify(rectOf(note)))
+        compare(under, 0, "the loop's note runs under the found words: "
+                + JSON.stringify(rectOf(words)) + " " + JSON.stringify(rectOf(note)))
         var over = pixelsIn(grabImage(win.contentItem), rectOf(words))
         verify(over.length > 0)
 
@@ -202,6 +201,112 @@ TestCase {
                 differ++
         }
         compare(differ, 0, differ + " of " + over.length + " pixels of the found words change with the loop's note under them")
+    }
+
+    // ---- PF8: no live-view label over another label or a frame edge ------------
+
+    // Every label the live view draws (16 S79, S105, S109): a loop's note, a
+    // box's live words (framed where a press stopped, else plain) and the found
+    // words' backing. Rectangles in window pixels, with a name for the message.
+    function labels() {
+        var out = []
+        var names = ["flowLoopNote", "flowBoxNoteFrame", "flowBoxFoundBacking"]
+        var seen = {}
+        function walk(item) {
+            if (names.indexOf(item.objectName) >= 0 && item.visible && item.width > 0)
+                out.push({ name: item.objectName, r: rectOf(item) })
+            for (var i = 0; i < item.children.length; i++)
+                walk(item.children[i])
+        }
+        walk(win.contentItem)
+        // A box's plain note (a count) has no frame; a stop's note sits in its frame.
+        var plain = []
+        function walkNotes(item) {
+            if (item.objectName === "flowBoxNote" && item.visible && item.text !== ""
+                    && !item.parent.children.some(function(c) {
+                        return c.objectName === "flowBoxNoteFrame" && c.visible }))
+                plain.push({ name: "flowBoxNote", r: rectOf(item) })
+            for (var i = 0; i < item.children.length; i++)
+                walkNotes(item.children[i])
+        }
+        walkNotes(win.contentItem)
+        return out.concat(plain)
+    }
+
+    function noOverlappingLabels() {
+        var all = labels()
+        verify(all.length >= 3, "labels found: " + all.length)
+        for (var i = 0; i < all.length; i++) {
+            for (var j = i + 1; j < all.length; j++)
+                compare(overlap(all[i].r, all[j].r), 0, all[i].name + " " + JSON.stringify(all[i].r)
+                        + " is over " + all[j].name + " " + JSON.stringify(all[j].r))
+        }
+    }
+
+    // The found frame's border, as four strips in window pixels: a label may sit
+    // inside the frame or outside it, never on its edge.
+    function edgesOf(outline) {
+        var r = rectOf(outline)
+        var t = Math.max(2, outline.border.width * win.canvas.zoom)
+        return [{ x: r.x, y: r.y, w: r.w, h: t }, { x: r.x, y: r.y + r.h - t, w: r.w, h: t },
+                { x: r.x, y: r.y, w: t, h: r.h }, { x: r.x + r.w - t, y: r.y, w: t, h: r.h }]
+    }
+
+    function noLabelOnTheEdges(outline) {
+        var all = labels()
+        var edges = edgesOf(outline)
+        for (var i = 0; i < all.length; i++) {
+            for (var e = 0; e < edges.length; e++)
+                compare(overlap(all[i].r, edges[e]), 0, all[i].name + " " + JSON.stringify(all[i].r)
+                        + " is on the found frame's edge " + JSON.stringify(edges[e]))
+        }
+    }
+
+    function showFound(control, text) {
+        win.ed.foundJson = JSON.stringify({ device: "dev", control: control, text: text })
+        win.ed.found()
+        tryVerify(function() { return find("flowFoundPath:" + (control === "button 1" ? "sB" : "sA")) !== null })
+        wait(50)
+    }
+
+    // Button 1's Map to Keyboard stopped the press ("current mode isn't Combat"),
+    // Button 1 found: the frame round the row's path used to end at the stop
+    // words, its green line drawn through them (trial 3, P05b). Fails on the old
+    // code: the frame's bottom edge crossed the words.
+    function test_the_found_frame_does_not_cross_the_stop_words() {
+        win.ed.chartJson = loopUnderFound(true)
+        win.ed.running = true
+        var words = "stopped here: current mode isn't Combat (nothing on false)"
+        win.ed.lightsJson = JSON.stringify({ event: "press", at_ms: 1, boxes: [{ id: "k", stop: words }] })
+        showFound("button 1", "found: you pressed it")
+        var frame = find("flowBoxNoteFrame", find("flowBox:k"))
+        verify(frame.visible)
+        var outline = find("flowFoundOutline", find("flowFoundPath:sB"))
+        var inside = rectOf(frame)
+        var edges = edgesOf(outline)
+        for (var e = 0; e < edges.length; e++)
+            compare(overlap(inside, edges[e]), 0, "the stop words' frame " + JSON.stringify(inside)
+                    + " is on the found frame's edge " + JSON.stringify(edges[e]))
+        // Inside the frame, not merely clear of its edges.
+        var out = rectOf(outline)
+        verify(inside.y + inside.h < out.y + out.h, "the stop words end below the found frame")
+        noLabelOnTheEdges(outline)
+        noOverlappingLabels()
+    }
+
+    // Button 3 found, under Button 1's loop: the found words, the loop's note and
+    // the row's frame keep apart (trial 3, P05b-d). Fails on the old code: the
+    // found words' backing sat over the loop's note.
+    function test_the_found_words_and_the_loops_note_keep_apart() {
+        win.ed.chartJson = loopUnderFound(true)
+        win.ed.running = true
+        win.ed.lightsJson = JSON.stringify({ event: "press", at_ms: 1,
+                                             boxes: [{ id: "k", stop: "stopped here: Button 1 isn't held (nothing on false)" },
+                                                     { id: "m", count: "×3" }] })
+        showFound("button 3", "found: you pressed it")
+        verify(find("flowLoopNote", find("flowConnection:loop")).visible)
+        noLabelOnTheEdges(find("flowFoundOutline", find("flowFoundPath:sA")))
+        noOverlappingLabels()
     }
 
     // ---- F4: the inherited chip at chip zoom (16 S74, S102) -------------------
