@@ -857,6 +857,10 @@ fn qt_log_rotates_while_written_at_the_log_settings() {
     });
     let clock: Arc<dyn Clock> = Arc::new(VirtualClock::starting_now());
     let mut log = qt_log::QtLog::open(&folder, limits, Arc::clone(&clock));
+    // At start a leftover qt.log is left as it is: not moved aside, not cut (01 S101; it
+    // rotates at its first write over the size). Fails on code that rotates at start.
+    assert_eq!(std::fs::read(&path).unwrap(), b"old run\n");
+    assert!(copies(&path).is_empty());
     // Each line is the 20-character stamp, 23 characters and the newline: 44 bytes, so two
     // lines fit in 100 bytes.
     for n in 0..9 {

@@ -49,11 +49,7 @@ impl Fake {
             ("system.log.2", 1_048_000, "2026-12-21 19:33"),
             ("trace.log.1", 5_242_880, "2026-12-15 04:37"),
             ("qt.log.1", 1_048_576, "2026-12-22 04:02"),
-            (
-                "system-before-2026-12-22.log",
-                1_005_568,
-                "2026-12-21 19:33",
-            ),
+            ("qt.log.2", 1_005_568, "2026-12-21 19:33"),
             ("crash.log", 10_240, "2026-12-20 10:00"),
             ("crash.log.1", 20_480, "2026-12-19 10:00"),
             ("dill_debug.log", 40_960, "2026-12-23 05:00"),
@@ -99,7 +95,7 @@ impl Fake {
         for (log, older) in [
             ("system.log", vec!["system.log.1", "system.log.2"]),
             ("trace.log", vec!["trace.log.1"]),
-            ("qt.log", vec!["qt.log.1"]),
+            ("qt.log", vec!["qt.log.1", "qt.log.2"]),
             ("crash.log", vec!["crash.log.1"]),
         ] {
             copies.insert(at(LOGS, log), older.iter().map(|n| at(LOGS, n)).collect());
@@ -200,9 +196,9 @@ fn done(list: &mut LogFiles, job: Option<Job>) -> bool {
     true
 }
 
-/// 01 S250: every file goes in its group. Logs in use, their older copies (crash.log's and the
-/// `-before-` copies too), other logs, the Input Tester's log and copy (not its other files),
-/// the crash dumps and the program records. Fails on the old code: there was no Log Files
+/// 01 S250: every file goes in its group. Logs in use, their older copies (crash.log's too),
+/// other logs, the Input Tester's log and copy (not its other files), the crash dumps and the
+/// program records. Fails on the old code: there was no Log Files
 /// window.
 #[test]
 fn every_file_goes_in_its_group() {
@@ -222,7 +218,7 @@ fn every_file_goes_in_its_group() {
         [
             "crash.log.1",
             "qt.log.1",
-            "system-before-2026-12-22.log",
+            "qt.log.2",
             "system.log.1",
             "system.log.2",
             "trace.log.1"
@@ -355,7 +351,7 @@ fn clear_moves_the_selected_files_to_the_recycle_bin() {
     assert!(failed);
     assert_eq!(
         message,
-        "5 files moved to the Recycle Bin. Not moved: trace.log.1 (the file is in use)."
+        "5 files went to the Recycle Bin. Not moved: trace.log.1 (the file is in use)."
     );
     // Clear All takes every file that can be cleared, never a log in use or a record.
     let job = list.clear_all();
@@ -592,7 +588,7 @@ fn clear_leaves_a_file_that_changed_since_the_list_was_shown() {
     assert!(failed);
     assert_eq!(
         message,
-        "5 files moved to the Recycle Bin. Not moved: system.log.1 (it changed since the list \
+        "5 files went to the Recycle Bin. Not moved: system.log.1 (it changed since the list \
          was shown)."
     );
     // The list is the folder as it is now.
@@ -602,6 +598,25 @@ fn clear_leaves_a_file_that_changed_since_the_list_was_shown() {
         .find(|r| r.key == "older/system.log.1")
         .unwrap();
     assert_eq!(row.file.bytes, 1_048_570);
+}
+
+/// 01 S250: only the older copies are selected at open, so a log made by hand with `-before-`
+/// in its name is an other log and starts unselected. Fails on the old code: the name put it in
+/// Older logs and it started selected, so Clear sent a backup the user made to the Recycle Bin.
+#[test]
+fn a_hand_made_before_copy_is_not_selected_at_open() {
+    let fake = Fake::picture();
+    fake.files.lock().unwrap().get_mut(LOGS).unwrap().push((
+        "system-before-2026-12-22.log".to_owned(),
+        1_005_568,
+        "2026-12-21 19:33".to_owned(),
+    ));
+    let list = listed(Arc::new(fake));
+    assert!(names(&list, Group::Other).contains(&"system-before-2026-12-22.log".to_owned()));
+    assert!(!names(&list, Group::Older).contains(&"system-before-2026-12-22.log".to_owned()));
+    assert!(!list.is_selected("other/system-before-2026-12-22.log"));
+    assert_eq!(list.selected_count(), 6);
+    assert!(list.is_suggested());
 }
 
 /// S5 of the logs review (01 S250: the window lists the program's log files): a file that
